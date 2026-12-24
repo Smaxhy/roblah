@@ -23,7 +23,7 @@ return function(K)
 		pieces = {
 			pillar = function(b: any, room: any, at: Vector3): BasePart
 				local p = b:solid(V3(5, room.H, 5), CFrame.new(at + V3(0, room.H / 2, 0)) * CFrame.Angles(0, 0.78, 0), CRYSTAL, M.Glass, { transparency = 0.2, name = "CrystalShaft", role = "crystal_shard" })
-				b:deco(V3(1.2, room.H * 0.7, 1.2), CFrame.new(at + V3(0, room.H * 0.4, 0)), PANES[math.floor(math.abs(at.Z)) % #PANES + 1], M.Neon, { name = "Core" })
+				b:deco(V3(1.15, room.H * 0.7, 1.15), CFrame.new(at + V3(0, room.H * 0.4, 0)), PANES[math.floor(math.abs(at.Z)) % #PANES + 1], M.SmoothPlastic, { name = "Core" })
 				return p
 			end,
 			cover = function(b: any, room: any, cf: CFrame): BasePart

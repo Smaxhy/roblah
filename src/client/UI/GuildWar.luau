@@ -18,14 +18,15 @@
 ]]
 
 local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
+local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local GuildWar = {}
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local C = Theme.colors
 -- (the two sides of a war keep one colour each: yours blue, theirs red, with the names beside)
-local blue = Color3.fromRGB(104, 172, 244)
-local red = Color3.fromRGB(240, 110, 108)
+local blue = Theme.tint.blue
+local red = Theme.tint.red
 
 local function make(class: string, props: any, par: Instance?): any
 	local v = Instance.new(class)
@@ -34,6 +35,21 @@ local function make(class: string, props: any, par: Instance?): any
 	end
 	v.Parent = par
 	return v
+end
+
+-- a side's logo: a player guild's own, or the crest of one of the city's guilds
+local function crest(side: any, size: number, parent: Instance, at: UDim2)
+	local art: any = nil
+	if side.npc then
+		pcall(function()
+			local Guilds = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
+			art = (require(script.Parent:WaitForChild("GuildUi")) :: any).crest(Guilds.byId[side.npc], size)
+		end)
+	end
+	art = art or GuildLogo.draw(nil, side.logo, { size = size })
+	art.AnchorPoint, art.Position = Vector2.new(0.5, 0.5), at
+	art.Parent = parent
+	Kit.raise(art, (parent :: any).ZIndex + 1)
 end
 
 function GuildWar.open(parent: Instance, call: any, toast: any)
@@ -104,15 +120,14 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		w0.clear()
 		order = 0
 		if not d or not d.ok then
-			row((d and d.error) or "Couldn't load the war screen. Try again.")
+			Kit.failed(list, nextOrder(), d and d.error, function()
+				task.spawn(paint)
+			end)
 			return
 		end
 		local rec = d.record or {}
 		head(if d.season and d.season.name then tostring(d.season.name) else "This season", string.format("Your score %d", rec.season or 0))
-		local mine = Kit.row({ parent = list, order = nextOrder(), title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0) })
-		if d.guild then
-			Kit.status(mine, if d.leader then "Leader" else "Member", "accent")
-		end
+		Kit.row({ parent = list, order = nextOrder(), icon = if d.guild then GuildLogo.draw(nil, d.logo, { size = 40 }) else nil, title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0), value = if d.guild then (if d.leader then "Leader" else "Member") else nil, valueColor = C.accentHi })
 		-- (the NPC Hunters won in wars: they walk into your Gates with you)
 		if #(d.roster or {}) > 0 then
 			head("Hunters you won")
@@ -124,8 +139,18 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				Kit.status(line, "Raids with you", "good")
 			end
 		end
+		-- (every server's guilds this week: server/Worldwide)
+		local board = d.board and d.board.rows or {}
+		if #board > 0 then
+			head("Best guilds this week", if d.board.here then "This server" else "Every server")
+		end
+		for i, g in board do
+			if i <= 5 then
+				Kit.row({ parent = list, name = "Guild_" .. i, order = nextOrder(), title = string.format("%d.  %s", g.place, tostring(g.name)), sub = string.format("%s%d won, %d lost", if g.by then "Led by " .. g.by .. ", " else "", g.wins or 0, g.losses or 0), value = tostring(g.points) })
+			end
+		end
 		if not d.guild then
-			row("You need a guild to go to war. Make or join one in Home and guild.")
+			row("You need a guild to go to war. Make or join one: Map, then Home and guild.")
 			return
 		end
 		local w = d.war
@@ -144,6 +169,12 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		elseif w and w.state == "live" then
 			head("The war", if w.left then tostring(w.left) .. " s left" else nil)
 			local target = math.max(1, w.target or 300)
+			-- (whose war it is: the two logos face each other)
+			local face = make("Frame", { Name = "Faces", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = nextOrder(), ZIndex = list.ZIndex + 1 }, list)
+			for i, s in { w.a, w.b } do
+				crest(s, 60, face, UDim2.fromScale(if i == 1 then 0.28 else 0.72, 0.5))
+			end
+			Kit.text({ Name = "Versus", Text = "against", FontFace = Theme.fonts.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(70, 18), ZIndex = list.ZIndex + 2, Parent = face })
 			Kit.meter({ parent = list, order = nextOrder(), label = w.a.name, value = w.a.score, max = target, color = if (w.side or "a") == "a" then blue else red })
 			Kit.meter({ parent = list, order = nextOrder(), label = w.b.name, value = w.b.score, max = target, color = if (w.side or "a") == "a" then red else blue })
 			for _, p in w.points or {} do
@@ -179,8 +210,9 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				if #(d.guilds or {}) > 0 then
 					head("Player guilds here", "They must accept")
 					for _, g in d.guilds do
+						Kit.row({ parent = list, order = nextOrder(), icon = GuildLogo.draw(nil, g.logo, { size = 40 }), title = tostring(g.name), sub = if g.busy then "At war" else "Free to fight" })
 						if not g.busy then
-							confirm(tostring(g.name), function()
+							confirm("Declare war on " .. tostring(g.name), function()
 								act("gwDeclare", { guild = g.id })
 							end)
 						end
@@ -194,18 +226,16 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 end
 
 -- ── the HUD ──
+-- (one line at the top right, client/HudSlots: the score, a mark a point in its holder's colour,
+-- and the time left)
+local line: any = nil
 local function hud(parent: Instance): any
 	local f = parent:FindFirstChild("GuildWarHud")
-	if f then
-		return f
+	if f and line and line.frame == f then
+		return line
 	end
-	f = make("Frame", { Name = "GuildWarHud", Size = UDim2.new(1, -24, 0, 54), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 60 }, parent)
-	make("UISizeConstraint", { MaxSize = Vector2.new(420, 54) }, f)
-	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
-	make("UIStroke", { Color = C.strokeHi, Transparency = Kit.KEYLINE }, f)
-	make("TextLabel", { Name = "Score", Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, TextColor3 = C.text, FontFace = Theme.fonts.title, TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = 61 }, f)
-	make("TextLabel", { Name = "Points", Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 30), BackgroundTransparency = 1, TextColor3 = C.sub, FontFace = Theme.fonts.uiMedium, TextSize = 12, RichText = true, Text = "", ZIndex = 61 }, f)
-	return f
+	line = Kit.cityLine({ parent = parent, name = "GuildWarHud", zIndex = 60 })
+	return line
 end
 
 local function colorOf(side: string?): string
@@ -220,7 +250,7 @@ end
 function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	local w = payload.guildWar
 	if payload.guildWarOffer and not payload.toast then
-		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open Home and guild to answer.", { notice = "important", title = "GUILD WAR", key = "guildwar" })
+		toast(tostring(payload.guildWarOffer.from) .. " declared war on your guild. Open the map, then Home and guild, to answer.", { notice = "important", title = "GUILD WAR", key = "guildwar" })
 	end
 	if type(w) ~= "table" then
 		return
@@ -252,13 +282,11 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 	local f = hud(parent)
 	local mine = w.side or "a"
 	local a, b = w.a, w.b
-	f.Score.Text = string.format("%s %d : %d %s%s", a.name, a.score, b.score, b.name, if w.left then string.format(" · %d:%02d", math.floor(w.left / 60), w.left % 60) else "")
 	local pts = {}
 	for _, p in w.points or {} do
-		table.insert(pts, string.format('<font color="%s">● %s</font>', colorOf(p.owner), (if p.relay then "2× " else "")..p.name))
+		table.insert(pts, string.format('<font color="%s">%s</font>', colorOf(p.owner), if p.relay then "◆" else "●"))
 	end
-	f.Points.Text = table.concat(pts, " ") .. (if w.master == "out" then ' <font color="rgb(255,200,90)">Master out</font>' else "")
-	local _ = mine
+	f.set(string.format("%s %d : %d %s", a.name, a.score, b.score, b.name), table.concat(pts, " ") .. (if w.left then string.format("  %d:%02d", math.floor(w.left / 60), w.left % 60) else ""), if w.master == "out" then Theme.tint.gold elseif mine == "b" then red else blue) -- (gold: a guild master is out there)
 end
 
 return GuildWar

@@ -1601,13 +1601,18 @@ function LS.install(pack: any): any
 			return v
 		end
 		-- the first steps teach the game and stay; after them the chapter says what's next
-		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true }
+		-- (and a Hunter's first Gate, a new rank's letter: nothing else is as near or worth as much)
+		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true, letter = true }
 		opening.nextGoal = function(sim: any, life: any, extra: any?): any
 			local g = nextGoal(sim, life, extra)
 			if TEACH[g.id] or not life.ls then
 				return g
 			end
 			local R = Opening.rankDayAge(life)
+			-- (not for good: who hasn't gone in by twenty has other plans)
+			if g.id == "gate" and life.age < 20 then
+				return g
+			end
 			if g.id == "rank" and R - (life.age or 0) <= 1 then
 				return g
 			end
@@ -1617,9 +1622,16 @@ function LS.install(pack: any): any
 			if g.id == "points" and type(extra) == "table" and (extra.free or 0) >= 3 then
 				return g
 			end
+			-- (the way to D, and to C, on the years between the chapter's own steps)
+			if g.id == "rankup" and (g.progress or 0) < 1 and life.age % 2 == 0 then
+				return g
+			end
 			local mine = api.goal(sim, life)
 			if mine then
 				return mine
+			end
+			if g.id == "rankup" then
+				return g
 			end
 			-- between two chapters: somebody you've not seen for longest, then the old goals in turn;
 			-- never the same Gate errand

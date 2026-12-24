@@ -1,7 +1,7 @@
 --[[
 	THE ISLANDS ARE ARCS (server/HunterLive/IslandArcs, IslandOps; Games/BitLeveling/IslandArcs).
 		lune run tests/island_arcs_check
-	  1. the clock: from UTC alone, the same for every server, one arc in two weeks, the islands in turn,
+	  1. the clock: from UTC alone, the same for every server, one arc every six hours or so, the islands in turn,
 	     never two at once, nothing rolled
 	  2. outside its arc an island is closed by every route, with the reason and the next crossing,
 	     and none of it exists; whoever is found out there is brought back
@@ -40,7 +40,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	print("1. the clock")
 	do
 		local from = 1767225600 -- (1 January 2026, 00:00 UTC)
-		local list = D.list(from, 168 * 86400)
+		local list = D.list(from, 25 * 86400)
 		local per: { [string]: number } = {}
 		local tight, close = 0, math.huge
 		for i, s in list do
@@ -53,18 +53,29 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				end
 			end
 		end
-		check(per.saltwind == 6 and per.jeju == 6, "one arc in two weeks: six of each in 24 weeks", (per.saltwind or 0) .. " / " .. (per.jeju or 0))
+		check(per.saltwind == 48 and per.jeju == 48, "one arc every six and a quarter hours: 48 of each in 25 days", (per.saltwind or 0) .. " / " .. (per.jeju or 0))
 		local turns, hours = true, {}
 		for i, s in list do
 			turns = turns and (i == 1 or s.arc ~= list[i - 1].arc)
-			hours[s.arc .. s.t0 % 86400] = true
+			hours[s.arc .. math.floor(s.t0 % 86400 / 3600)] = true
 		end
 		local kinds = 0
 		for _ in hours do
 			kinds += 1
 		end
-		check(turns and close >= 13 * 86400, "the two take turns, never less than 13 days apart", close / 86400)
-		check(kinds == 6, "each island comes at an hour for Europe, the Americas and Asia in turn", kinds)
+		check(turns and close == 6.25 * 3600, "the two take turns, each about every twelve hours", close / 3600)
+		check(kinds == 48, "the times move on an hour a day: in 25 days each island has come at every hour of the day", kinds)
+		-- (any day, whatever the hours a player keeps: a six-hour evening has one, and it isn't always the same island)
+		local evenings, which = 0, {}
+		for day = 0, 23 do
+			for _, s in list do
+				if s.t0 >= from + day * 86400 + 17 * 3600 and s.t0 < from + day * 86400 + 23.25 * 3600 then
+					evenings += 1
+					which[s.arc] = (which[s.arc] or 0) + 1
+				end
+			end
+		end
+		check(evenings == 24 and which.saltwind >= 8 and which.jeju >= 8, "every evening of six hours has one, both islands among them", evenings .. ": " .. (which.saltwind or 0) .. " / " .. (which.jeju or 0))
 		check(tight == 0, string.format("never both at once: at least %.0f hours between two arcs", close / 3600))
 		local same = true
 		for k = 0, 400 do
@@ -81,11 +92,30 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(same, "worked out from the UTC time alone: every server says the same")
 		local t0 = list[3].t0
 		check(D.at(t0 - C.build - 5).phase == "quiet" and D.at(t0 - C.build + 5).phase == "build" and D.at(t0 - 5).phase == "raise" and D.at(t0 + 5).phase == "open" and D.at(t0 + C.open + 5).phase == "after" and D.at(t0 + C.open + C.after + 5).phase == "quiet", "quiet, build, raise, open, after, quiet")
-		check(string.find(D.whenWords(t0, t0 - 26 * 3600), "UTC, in 1 day 2 hours", 1, true) ~= nil, "in words a friend can plan by: " .. D.whenWords(t0, t0 - 26 * 3600))
-		local mon = 1766966400 -- (Monday 29 December 2025)
-		local sat = D.nextOf("jeju", mon)
-		local day = (sat - mon) / 86400 % 7
-		check(string.find(D.dayWords(sat), if day < 6 then "Saturday" else "Sunday", 1, true) == 1 and day >= 5, "the day of the week is right", D.dayWords(sat))
+		check(string.find(D.whenWords(t0, t0 - 3 * 3600 - 1200), "UTC, in 3 hours 20 minutes", 1, true) ~= nil, "in words a friend can plan by: " .. D.whenWords(t0, t0 - 3 * 3600 - 1200))
+		check(string.find(D.dayWords(1766966400 + 5 * 86400 + 8 * 3600 + 900), "Saturday 08:15 UTC", 1, true) == 1, "the day of the week is right")
+		local far = 0
+		for k = 0, 200 do
+			local at = from + k * 7919
+			for _, id in D.ORDER do
+				far = math.max(far, D.nextOf(id, at) - at)
+			end
+		end
+		check(far <= 12.5 * 3600, "the next crossing to an island is never more than twelve and a half hours off", far / 3600)
+		local own = D.at(from, { slots = { { "Tue", 19, 0, "jeju" } } }).next
+		check(own.arc == "jeju" and string.find(D.dayWords(own.t0), "Tuesday 19:00", 1, true) == 1, "Config can still give a weekly list instead")
+		-- what a week of it comes to: a prepared crew of twelve on ten arcs, 45% of them won
+		local I = D.LOOT
+		local share = function(t: { number }): number
+			local n = 0
+			for place = 1, 12 do
+				n += t[math.min(place, #t)]
+			end
+			return n / 12
+		end
+		local found = 4.5 * share(I.weapon)
+		local mats = (4.5 * share(I.material) + 5.5 * (I.lost[1] + I.lost[2]) / 2 + 10 * I.chest) / 2
+		check(found > 0.3 and found < 0.7 and mats > 8 and mats < 15, string.format("a week of ten arcs: %.2f island weapons found, %.0f of each island's material (14 make a weapon)", found, mats))
 	end
 
 	for _, w in t.who do
@@ -166,11 +196,14 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	goTo(t0 - C.signs - 3600)
 	t.wait(3)
 	local plain = desk()
-	check(#desks > 3 and #t.named("ReliefStores") == 0 and not string.find(plain, "SALTWIND", 1, true), "a week before: nothing yet")
+	check(#desks > 3 and #t.named("ReliefStores") == 0 and not string.find(plain, "SALTWIND", 1, true), "two hours before: nothing yet")
 	goTo(t0 - C.signs + 60)
 	t.wait(3)
-	check(string.find(desk(), "SALTWIND ISLAND", 1, true) and string.find(desk(), string.upper(D.dayWords(t0)), 1, true), "six days before: every travel desk in the city names the day: " .. string.gsub(desk(), "\n", " / "))
+	check(string.find(desk(), "SALTWIND ISLAND", 1, true) and  string.find(desk(), "LEAVE IN 59 MINUTES", 1, true), "an hour before: every travel desk in the city counts it down: " .. string.gsub(desk(), "\n", " / "))
 	check(#t.named("ReliefStores") == 1, "and the stores begin to pile up at the harbour")
+	goTo(t0 - 45 * 60 + 2)
+	t.wait(3)
+	check(string.find(desk(), "LEAVE IN 45 MINUTES", 1, true) ~= nil and #t.named("ReliefStores") == 1, "and it goes down by the minute", desk())
 	goTo(t0 - C.build - 60)
 	t.wait(3)
 	check(R.run == nil and #t.named("ReliefForce") == 0, "31 minutes before: an ordinary day")
@@ -206,6 +239,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		home[w] = t.rootPos(w.p)
 	end
 	local m2 = t.mark()
+	table.clear(S.HunterLive.voice.last) -- (the harness jumped the half hour since the news)
+	S.HunterLive.lastHurt[ari.p] = { t = vnow() } -- (Ari is in a fight as the boats leave)
 	goTo(t0 + 1)
 	t.wait(3)
 	local run = R.run
@@ -214,7 +249,9 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	if not ev then
 		return
 	end
+	check(#t.fxTo(ari.p, "arcCall", m2) == 0, "not to somebody in a fight")
 	t.wait(20)
+	check(#t.fxTo(ari.p, "arcCall", m2) == 1, "Ari has hers when the fight is over, once")
 	local moved = false
 	for _, w in t.who do
 		moved = moved or (t.rootPos(w.p) - home[w]).Magnitude > 3
@@ -573,6 +610,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(hana.life.flags.saltwind_won and jun.life.flags.saltwind_won, "their lives remember it")
 	local mantle = hana.session.profile.Data.islandWear and hana.session.profile.Data.islandWear.saltwind
 	check(mantle, "the island's mantle, for a first win")
+	check(hana.session.profile.Data.islandDay.saltwind_won == math.floor(run.t0 / 86400) and ops.full(hana.p, "won") == false, "her full spoils of the day, taken")
 	check(bo.session.profile.Data.islandPaid.duty_saltwind == run.t0 and Craft.part(bo.life, "sea_glass") == 1 and not bo.life.flags.saltwind_won, "Bo is paid for the harbour: money, XP and one shard")
 	check(hana.session.profile.Data.islandPaid.saltwind == run.t0, "paid for this arc, on the record: another server won't pay it again")
 	check(islandParts() > 1000 and A.onIsland(t.rootPos(hana.p)), "the island stays for the quiet after; nobody is hurried off it")
@@ -798,13 +836,23 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			E.hurt(fight.m, 50, hana.life)
 			local c = run3.ev.scores[hana.p]
 			c.pts = math.max(c.pts, 12)
+			-- (Hana has had nothing from Saltwind today, Jun has won it already)
+			local today = math.floor(t3 / 86400)
+			hana.session.profile.Data.islandDay = {}
+			jun.session.profile.Data.islandDay = { saltwind_won = today }
+			E.hurt(fight.m, 50, jun.life)
+			run3.ev.scores[jun.p].pts = c.pts
 			local had, cash = Craft.part(hana.life, D.ARC.saltwind.material), hana.life.money or 0
+			local hadJ, cashJ = Craft.part(jun.life, D.ARC.saltwind.material), jun.life.money or 0
 			goTo(t3 + C.open + C.grace + 5)
 			t.wait(6)
 			local res = run3.ops.result
 			check(run3.over == "lost" and res and res.tasks == held and res.left <= 0.6 and res.score >= 28 and res.score < 100, "the boats leave without a win: " .. tostring(res and res.words), res and res.score)
 			local got = Craft.part(hana.life, D.ARC.saltwind.material) - had
-			check(got > 3 and got <= D.LOOT.lost[2] + D.LOOT.best and (hana.life.money or 0) > cash, string.format("and it pays for what was held: %d of the material, and money", got), got)
+			check(got >= 1 and got <= D.LOOT.lost[2] + D.LOOT.best and (hana.life.money or 0) > cash, string.format("and it pays for what was held: %d of the material, and money", got), got)
+			local gotJ, moneyJ, moneyH = Craft.part(jun.life, D.ARC.saltwind.material) - hadJ, (jun.life.money or 0) - cashJ, (hana.life.money or 0) - cash
+			check(gotJ == 0 and moneyJ > 0 and moneyJ < moneyH * 0.5, string.format("the full spoils are once a day for each island: Jun, who won it earlier today, has no more of the material and %d of Hana's %d", moneyJ, moneyH))
+			check(hana.session.profile.Data.islandDay.saltwind_lost == today and run3.ops.full(hana.p, "won") == true and run3.ops.full(hana.p, "lost") == false, "a day's lost arc doesn't use up the day's win")
 			check(Best.of("saltwind") and Best.of("saltwind").score == res.score and string.find(Best.words("saltwind"), "Best so far", 1, true), "the furthest any crew got is remembered: " .. tostring(Best.words("saltwind")))
 			check(Best.record("saltwind", { score = res.score - 5, words = "less" }, 3) == false and hana.session.profile.Data.islandBest.saltwind >= res.score, "a worse one doesn't replace it, and Hana's own best is on her record")
 			t.wait(12)

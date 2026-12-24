@@ -36,7 +36,7 @@ local function entryCard(parent: Instance, order: number, e)
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(2), Kit.padding(9, 12, 10, 16), Kit.list(3) })
+	}, { Kit.corner(3), Kit.padding(9, 12, 10, 16), Kit.list(3) })
 	Kit.stroke(C.stroke, 1, 0.5).Parent = card
 	local edgeLayer = new("Folder", { Parent = card })
 	new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(-9, 1), Size = UDim2.fromOffset(3, 16), ZIndex = 2, Parent = edgeLayer })
@@ -44,7 +44,7 @@ local function entryCard(parent: Instance, order: number, e)
 	if e.tag then
 		titleText ..= "   " .. Format.color(string.upper(Format.escape(e.tag)), if e.color then color else C.faint)
 	end
-	Kit.text({ Text = titleText, FontFace = F.display, TextSize = 15, LayoutOrder = 1, ZIndex = 2, Parent = card })
+	Kit.text({ Text = titleText, FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = card })
 	if e.sub then
 		Kit.text({ Text = Format.escape(e.sub), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = card })
 	end
@@ -88,7 +88,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 		LayoutOrder = 2,
 		ZIndex = 2,
 		Parent = content,
-	}, { Kit.corner(2), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
+	}, { Kit.corner(3), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
 	local body = new("Frame", {
 		Name = "Page",
 		BackgroundTransparency = 1,
@@ -140,13 +140,13 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 					n += 1
 					if n <= 40 then
 						local card = entryCard(body, n, e)
-						Kit.text({ Text = string.upper(sec.name), FontFace = F.displayMed, TextSize = 10, TextColor3 = C.faint, LayoutOrder = 0, ZIndex = 2, Parent = card })
+						Kit.text({ Text = string.upper(sec.name), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 0, ZIndex = 2, Parent = card })
 					end
 				end
 			end
 		end
 		if n == 0 then
-			Kit.text({ Text = "Nothing in the " .. string.lower(book) .. " matches that.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, ZIndex = 2, Parent = body })
+			Kit.empty(body, "Nothing in the " .. string.lower(book) .. " matches that. Try a shorter word.", 1)
 		elseif n > 40 then
 			Kit.text({ Text = string.format("%d more. Try a longer search.", n - 40), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 99, ZIndex = 2, Parent = body })
 		end

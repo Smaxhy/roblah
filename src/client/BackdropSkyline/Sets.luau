@@ -718,7 +718,7 @@ local function breakSet(B: any, f: Instance, ctx: any): any
 	if not B.lite then
 		smoke(B:point(cx - 34, 30, 620), 1.8)
 	end
-	local fire = B:part(f, V(10, 6, 0.6), B:at(cx + 25.2, 4, 700) * CFrame.Angles(0, math.rad(90), 0), rgb(255, 120, 30), M.Neon, { Name = "Fire" })
+	local fire = B:part(f, V(10, 6, 0.6), B:at(cx + 25.2, 4, 700) * CFrame.Angles(0, math.rad(90), 0), rgb(255, 120, 30), M.SmoothPlastic, { Name = "Fire", Transparency = 1 })
 	local fe = Instance.new("ParticleEmitter")
 	fe.Texture = "rbxasset://textures/particles/fire_main.dds"
 	fe.Color = ColorSequence.new(rgb(255, 200, 80), rgb(255, 70, 20))
@@ -726,7 +726,7 @@ local function breakSet(B: any, f: Instance, ctx: any): any
 	fe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 5), NumberSequenceKeypoint.new(1, 1) })
 	fe.Lifetime = NumberRange.new(0.8, 1.3)
 	fe.Speed = NumberRange.new(5, 9)
-	fe.Rate = 18
+	fe.Rate = 26
 	fe.Parent = fire
 	local light = Instance.new("PointLight")
 	light.Color = rgb(255, 130, 50)

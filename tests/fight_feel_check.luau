@@ -204,6 +204,60 @@ do
 	check(#bad == 0, string.format("%d ways of walking, struck from four sides at three weights: pushed and tipped along the blow, further the heavier", n), if #bad > 0 then #bad .. " wrong, " .. table.concat(bad, "; ", 1, math.min(#bad, 8)) else nil)
 end
 
+print("2b. a move moves what it lands on")
+do
+	local A = Loader.require(h.shared.Hunter.Abilities)
+	HF.use({ mods = { Abilities = A } })
+	h.reset()
+	local MA = h.optional("MonsterAnim")
+	local model = h.rig("plain_katana", V(0, 3, 0), 2)
+	h.player, me.Character = me, model
+	local foe = h.rig("plain_katana", V(0, 3, -8), 2)
+	local rec: any = { root = foe:FindFirstChild("HumanoidRootPart") }
+	MA.tracked[foe] = rec
+	local struck, held, stops, was, hold, stop = {}, 0, 0, MA.struck, MA.hold, F.hitstop
+	MA.struck = function(_, dir, force)
+		table.insert(struck, { dir, force })
+		rec.struckAt = h.now()
+		return true
+	end
+	MA.hold = function()
+		held += 1
+	end
+	F.hitstop = function(s, m)
+		stops += 1
+	end
+	local function cast(id: string, slot: string, z: number)
+		HF.move({ ability = id, slot = slot, player = 1, at = { 0, 3, 0 }, to = { 0, 3, z } })
+	end
+	h.advance(h.now() + 1)
+	MA.onHurt(foe, rec, 0.1)
+	check(#struck == 0, "a foe hurt by nothing of yours isn't yours to throw")
+	cast("cleave", "Q", -8)
+	MA.onHurt(foe, rec, 0.1)
+	MA.onHurt(foe, rec, 0.1)
+	check(#struck == 1 and struck[1][1].Z < -0.9 and stops == 1, "a move throws it away from you, once, and both stand on the blow", #struck .. " " .. stops)
+	h.advance(h.now() + 6)
+	local pull = nil
+	for _, ab in A.list do
+		if ab.pull and ab.mult > 0 and ab.kind ~= "projectile" and not ab.play then
+			pull = ab
+			break
+		end
+	end
+	if pull then
+		cast(pull.id, "R", -8)
+		MA.onHurt(foe, rec, 0.1)
+		check(#struck == 2 and struck[2][1].Z > 0.9 and struck[2][2] > struck[1][2], "a pull tips it toward you, and a bigger move throws harder", pull.id)
+	end
+	h.advance(h.now() + 12)
+	MA.onHurt(foe, rec, 0.1)
+	check(#struck == (if pull then 2 else 1), "and it is over when the move is")
+	MA.struck, MA.hold, F.hitstop = was, hold, stop
+	MA.tracked[foe] = nil
+	local _ = held
+end
+
 print("3. a way out")
 do
 	local worst, name, quickest, qname = 0, "", 0, ""
@@ -286,6 +340,26 @@ do
 		okAll = okAll and far < 4 and sum / n < 1 and (spare or 0) < 0.02 and row ~= nil
 	end
 	check(okAll, "degrees off its line over 24 blows, and back on it after", table.concat(lines, "; "))
+	-- (what stands out does so because the rest doesn't: an ordinary blow only knocks the view)
+	local was, n = F.punch, 0
+	F.punch = function()
+		n += 1
+	end
+	local function one(d: any): number
+		n = 0
+		local model = h.rig("plain_katana", V(0, 3, 0), 2)
+		h.player, me.Character = me, model
+		local full = { closing = true, at = { 0, 3, -4 }, dir = { 0, 0, -1 }, targets = { { 0, 3, -6 } }, ids = { 0 }, marks = { "" }, hit = true, element = "none", power = 1, player = 1 }
+		for k, v in d do
+			full[k] = v
+		end
+		HF.landed(full, true)
+		model:Destroy()
+		return n
+	end
+	local plain, crit, last = one({ combo = 1 }) + one({ combo = 2 }), one({ combo = 1, marks = { "crit" } }), one({ combo = 4 })
+	F.punch = was
+	check(plain == 0 and crit == 1 and last == 1, "the view closes in for a crit and for the last of a string, never for an ordinary blow", plain .. " " .. crit .. " " .. last)
 end
 
 print("5. the sound")
@@ -413,8 +487,7 @@ do
 			local n = 0
 			for i = 1, 3 do
 				local c = (shown() :: any):FindFirstChild("Step" .. i)
-				local bg = c.BackgroundColor3
-				if c.BackgroundTransparency < 0.1 and math.max(bg.R, bg.G, bg.B) > 0.85 then
+				if c.Sign:GetAttribute("State") == "done" then
 					n += 1
 				end
 			end
@@ -450,6 +523,23 @@ do
 		begin()
 		wait(1, true)
 		check(shown() == nil, "the next life doesn't see it")
+		-- (the owner, Dec 24: "the combo keybind is stuck on thr screen")
+		learned, saved = false, 0
+		begin()
+		wait(8, true)
+		check(shown() ~= nil, "someone who never plays it still sees it for a while")
+		wait(10, true)
+		check(shown() == nil and saved == 1, "then it goes for good by itself", saved)
+		learned = false
+		begin()
+		wait(1, true)
+		Hud.blow("L", "katana", { H = { does = "launch" } }, 9, 0.25)
+		local was = shown() ~= nil
+		for _ = 1, 30 do
+			h.advance(h.now() + 0.1) -- (the fight is over: nobody calls step)
+		end
+		local side = gui:FindFirstChild("Strings"):FindFirstChild("Side")
+		check(was and shown() == nil and not side.Visible, "when the fight stops, nothing of it is left on the screen")
 	end
 end
 

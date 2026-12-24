@@ -15,10 +15,10 @@ local new = Kit.new
 
 local Social = {}
 
-local GOLD = Color3.fromRGB(255, 214, 120)
-local SILVER = Color3.fromRGB(200, 206, 214)
-local BRONZE = Color3.fromRGB(196, 132, 82)
-local LUNACY = Color3.fromRGB(240, 92, 120) -- the premium currency's color
+local GOLD = Theme.tint.gold
+local SILVER = Theme.tint.silver
+local BRONZE = Theme.tint.orange
+local LUNACY = Theme.tint.red -- the premium currency's color
 
 local function clear(frame: Instance)
 	for _, child in frame:GetChildren() do
@@ -86,7 +86,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		end
 		Kit.text({ Text = Format.escape(board.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		if #board.entries == 0 then
-			Kit.text({ Text = "Nobody on this board yet. Finish a life to get on it.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = body })
+			Kit.empty(body, "The best lives go here. Live one to the end and yours is on it.", 1, "year")
 		end
 		for i, e in board.entries do
 			local rankColor = if e.rank == 1 then GOLD elseif e.rank == 2 then SILVER elseif e.rank == 3 then BRONZE else C.faint
@@ -98,14 +98,14 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				LayoutOrder = i + 1,
 				ZIndex = 2,
 				Parent = body,
-			}, { Kit.corner(2), Kit.padding(0, 12, 0, 10) })
+			}, { Kit.corner(3), Kit.padding(0, 12, 0, 10) })
 			Kit.stroke(if e.you then C.accent else C.stroke, 1, if e.you then 0.1 else 0.5).Parent = rowFrame
 			new("TextLabel", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(0, 40, 1, 0),
 				Text = "#" .. e.rank,
 				FontFace = F.display,
-				TextSize = if e.rank <= 3 then 20 else 15,
+				TextSize = if e.rank <= 3 then 22 else 14,
 				TextColor3 = rankColor,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 2,
@@ -118,7 +118,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				Size = UDim2.new(1, -150, 0, 20),
 				Text = string.upper(Format.escape(e.name or "?")) .. (if e.you then " (YOU)" else ""),
 				FontFace = F.displayMed,
-				TextSize = 15,
+				TextSize = 14,
 				TextColor3 = nameColor,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
@@ -153,7 +153,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				Text = Format.escape(e.display or Format.number(e.value)) .. (if (board.unit or "") ~= "" then '\n<font size="10" face="Oswald">' .. string.upper(board.unit) .. "</font>" else ""),
 				RichText = true,
 				FontFace = F.mono,
-				TextSize = 16,
+				TextSize = 17,
 				TextColor3 = if e.rank <= 3 then rankColor else C.money,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 2,
@@ -291,12 +291,12 @@ local function ribbon(parent: Instance, text: string, color: Color3, order: numb
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = F.display,
 		TextSize = 12,
-		TextColor3 = Color3.fromRGB(16, 12, 14),
+		TextColor3 = Theme.tint.shade,
 		Text = string.upper(text),
 		LayoutOrder = order,
 		ZIndex = 4,
 		Parent = parent,
-	}, { Kit.corner(11), Kit.padding(0, 10, 0, 10) })
+	}, { Kit.corner(10), Kit.padding(0, 10, 0, 10) })
 end
 
 function Social.store(ctx, layer: Instance)
@@ -314,7 +314,12 @@ function Social.store(ctx, layer: Instance)
 		if sheet.isClosed() then
 			return
 		end
-		local wide = content.AbsoluteSize.X >= 620
+		-- (one or two things to sell: a card with one under the other, not an empty page)
+		local few = store == nil or #store <= 2
+		if Theme.isHunter() then
+			sheet.hug(few)
+		end
+		local wide = Kit.sizeOf(content).X >= 620 and not (few and Theme.isHunter())
 		local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
 		local meta = ctx.state.meta or {}
 
@@ -340,7 +345,7 @@ function Social.store(ctx, layer: Instance)
 			{ "cur.light", string.upper((ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"), meta.glow or 0, GOLD },
 		} do
 			local pill = new("Frame", { Name = "Wallet_" .. i, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, ZIndex = 3, Parent = walletRow }, {
-				Kit.corner(18), Kit.padding(0, 14, 0, 40),
+				Kit.round(), Kit.padding(0, 14, 0, 40),
 			})
 			emblem(pill, w[1], 24, UDim2.new(0, -32, 0.5, 0), Vector2.new(0, 0.5), w[4])
 			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
@@ -357,12 +362,12 @@ function Social.store(ctx, layer: Instance)
 			PlaceholderColor3 = C.faint,
 			ClearTextOnFocus = false,
 			FontFace = F.mono,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 3,
 			Parent = codeRow,
-		}, { Kit.corner(4), Kit.stroke(C.stroke, 1, 0.2), Kit.padding(0, 10, 0, 10) })
+		}, { Kit.corner(5), Kit.stroke(C.stroke, 1, 0.2), Kit.padding(0, 10, 0, 10) })
 		-- (what's typed is kept as it changes, so the button never reads a box a re-render replaced)
 		local typed = ""
 		local box = codeBox :: TextBox
@@ -407,19 +412,27 @@ function Social.store(ctx, layer: Instance)
 			table.insert(names, t)
 		end
 		aisle = aisle or "Everything"
-		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, ZIndex = 2, Parent = content }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.min(#names, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+		-- (tabs only when they show different things)
+		local tabs = sellsLunacy or #tiers > 1
+		if not tabs then
+			aisle = "Everything"
+		end
+		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, Visible = tabs, ZIndex = 2, Parent = content }, {
+			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.clamp(#names, 5, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
-		for i, name in names do
+		for i, name in if tabs then names else {} do
 			local on = name == aisle
-			local b = Kit.button({ name = "Aisle_" .. i, text = "", style = if on then "primary" else "secondary", size = UDim2.fromScale(1, 1), order = i, zIndex = 3, onClick = function()
+			local b = Kit.button({ name = "Aisle_" .. i, text = "", style = if on then "secondary" else "ghost", size = UDim2.fromScale(1, 1), order = i, zIndex = 3, onClick = function()
 				aisle = name
 				fill(lastStore, lastNote)
 			end })
 			b.Parent = aisles
-			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.onAccent else C.sub)
+			if on then
+				new("Frame", { Name = "Mark", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(24, 2), ZIndex = 5, Parent = b })
+			end
+			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.text else C.sub)
 			-- (a short word on the button: "All" for everything; a long aisle name takes two lines)
-			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.onAccent else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
+			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.text else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
 		end
 
 		-- the promise, up front
@@ -497,7 +510,7 @@ function Social.store(ctx, layer: Instance)
 				ribbon(tags, text, color, nTags)
 			end
 			if item.key == bestKey then
-				tag("Best value", Color3.fromRGB(120, 230, 150))
+				tag("Best value", Theme.tint.green)
 			end
 			if item.bonus and not (item.key == bestKey and string.find(string.lower(item.bonus), "best", 1, true)) then
 				tag(item.bonus, LUNACY)
@@ -518,10 +531,10 @@ function Social.store(ctx, layer: Instance)
 				tags:Destroy()
 			end
 			Kit.text({ Text = Format.escape(item.name), FontFace = F.title, TextSize = if big then 22 else 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 3, Parent = body })
-			Kit.text({ Text = Format.escape(item.desc), FontFace = F.serif, TextSize = if big then 15 else 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 3, Parent = body })
+			Kit.text({ Text = Format.escape(item.desc), FontFace = F.serif, TextSize = if big then 14 else 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 3, Parent = body })
 			local n = lunacyOf(item)
 			if n and (item.price or 0) > 0 then
-				Kit.caps({ Text = string.format("%d %s  ·  %.1f per Robux", n, premium, n / item.price), FontFace = F.displayMed, TextSize = 11, TextColor3 = LUNACY, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 3, ZIndex = 3, Parent = body })
+				Kit.caps({ Text = string.format("%d %s  ·  %.1f per Robux", n, premium, n / item.price), FontFace = F.displayMed, TextSize = 12, TextColor3 = LUNACY, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 3, ZIndex = 3, Parent = body })
 			end
 			-- paid random items show their odds before you buy
 			if item.random and item.odds then
@@ -898,7 +911,7 @@ function Social.crew(ctx, layer: Instance)
 		if (not crew) or (#crew.members < (crew.max or 4)) then
 			Sheets.sectionTitle(content, "Invite someone in this server", nextOrder())
 			if #(state.players or {}) == 0 then
-				Kit.text({ Text = "Nobody else is here right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+				Kit.empty(content, "Players on this server go here. You have it to yourself.", nextOrder(), "invite")
 			end
 			for _, p in state.players or {} do
 				Sheets.row(content, nextOrder(), {
@@ -957,11 +970,11 @@ function Social.goals(ctx, layer: Instance)
 		local card = Kit.panel({ LayoutOrder = i, BackgroundColor3 = C.panelLo, ZIndex = 2, Parent = content }, nil, C.accent)
 		Kit.padding(12, 14, 12, 14).Parent = card
 		Kit.list(6).Parent = card
-		Kit.text({ Text = string.upper(Format.escape(a.name)), FontFace = F.display, TextSize = 16, LayoutOrder = 1, ZIndex = 2, Parent = card })
+		Kit.text({ Text = string.upper(Format.escape(a.name)), FontFace = F.display, TextSize = 17, LayoutOrder = 1, ZIndex = 2, Parent = card })
 		Kit.text({ Text = Format.escape(a.desc), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = card })
 		if a.progress then
-			local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 3, ZIndex = 2, Parent = card }, { Kit.corner(1) })
-			new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(math.clamp(a.progress, 0, 1), 0, 1, 0), ZIndex = 2, Parent = track }, { Kit.corner(1) })
+			local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 3, ZIndex = 2, Parent = card }, { Kit.corner(3) })
+			new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(math.clamp(a.progress, 0, 1), 0, 1, 0), ZIndex = 2, Parent = track }, { Kit.corner(3) })
 		end
 	end
 	-- side quests in progress
@@ -981,13 +994,13 @@ function Social.goals(ctx, layer: Instance)
 		end
 	end
 	if not life or #(life.ambitions or {}) == 0 then
-		Kit.text({ Text = "Nothing to aim for yet. Give it a year or two.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 9, ZIndex = 2, Parent = content })
+		Kit.empty(content, "Your goals go here. The first come in a year or two.", 9, "year")
 	end
 	if life then
 		Kit.text({
 			Text = string.format("This life's score so far: %s", Format.color(Format.number(life.score or 0), C.money)),
 			FontFace = F.displayMed,
-			TextSize = 15,
+			TextSize = 14,
 			LayoutOrder = 10,
 			ZIndex = 2,
 			Parent = content,

@@ -1,4 +1,5 @@
--- City dock sheets share one focus and one request at a time.
+-- City dock sheets share one focus and one request at a time. "friends" is the same window the
+-- title menu opens (UI/FriendsPlay), with Meet for a friend who is walking here.
 return function(gui,make,call,C,player,toast,mode)
  local old=gui:FindFirstChild("TravelDesk")
  if old then
@@ -6,9 +7,17 @@ return function(gui,make,call,C,player,toast,mode)
     old:Destroy()
     if same then return end
  end
+ if mode=="friends" then
+    require(script.Parent.UI:WaitForChild("FriendsPlay")).open(gui,call,{name="TravelDesk",mode=mode,toast=toast,meet=function(uid,close)
+        local res=call("meetFriend",{uid=uid})
+        if res and res.ok then close() toast("Together! Open Party or head to a Gate.",C.good)
+        elseif res and res.error then toast(res.error) end
+    end})
+    return
+ end
  local Kit=require(script.Parent.UI.Kit)
  local shop=mode=="shop"
- local w=Kit.window({parent=gui,name="TravelDesk",title=if shop then "Potion shop" else "Play together",size=Vector2.new(430,if shop then 420 else 480),zIndex=100})
+ local w=Kit.window({parent=gui,name="TravelDesk",title=if shop then "Potion shop" else "Bring a friend",size=Vector2.new(430,if shop then 420 else 480),zIndex=100})
  local panel=w.frame
  panel:SetAttribute("Mode",mode)
  local list=w.body
@@ -39,33 +48,7 @@ return function(gui,make,call,C,player,toast,mode)
     cash=button("Buy 1 for 2 million won",2,function() refresh("won") end,"primary")
     gems=button("Buy 1 for 4 crystals",3,function() refresh("crystals") end)
     cash.Visible,gems.Visible=false,false
-    Kit.note(list,"Drink to heal 24% of your health and 10% for friends within 18 studs. Wait 7 seconds between drinks. Once per run, a spare potion can save you at 18% health.",4)
+    Kit.note(list,"Drink to heal 24% of your health and 10% for friends within 18 m. Wait 7 seconds between drinks. Once per run, a spare potion can save you at 18% health.",4)
     refresh(nil)
-    return
  end
- status.Text="Looking for friends in this server…"
- button("Invite Roblox friends",1,function()
-    local service=game:GetService("SocialService")
-    if service:CanSendGameInviteAsync(player) and panel.Parent then service:PromptGameInvite(player) w.close()
-    else status.Text="Invites unavailable. Friends can join from Roblox if their settings allow it." end
- end)
- button("Open party menu",2,function()
-    w.close()
-    require(script.Parent.UI.PartySheet).open(gui,call,{toast=toast,currency="million won"})
- end)
- local count=0
- for _,p in game:GetService("Players"):GetPlayers() do
-    if p==player then continue end
-    if not panel.Parent then return end
-    local ok,yes=pcall(function() return player:IsFriendsWithAsync(p.UserId) end)
-    if ok and yes and p.Parent and panel.Parent then
-        count+=1
-        button("Meet "..p.Name,count+2,function()
-            local res=call("meetFriend",{uid=p.UserId})
-            if res and res.ok then w.close() toast("Together! Open Party or head to a Gate.",C.good)
-            else status.Text=(res and res.error) or "Can't meet right now." end
-        end)
-    end
- end
- if panel.Parent then status.Text=if count>0 then "Tap Meet to travel to a friend. Walk to a Gate together to start a raid." else "Invite a friend. Both enter the city, then reopen Friends to meet." end
 end

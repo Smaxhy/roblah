@@ -173,6 +173,7 @@ function Rig.new()
 
 	-- (a person's middle and far versions are joined meshes: counted as Hunter/GarbFar makes them)
 	local GarbFar = r.load(shared.Hunter.GarbFar)
+	local MonsterKit = r.load(shared.Hunter.MonsterKit)
 	-- a person, a monster, a boss, a weapon: what it draws near, further off, and as plain parts
 	function r.unit(model: any, o: any?): any
 		local u: any = { rows = {}, boss = o and o.boss, me = o and o.me, name = o and o.name or model.Name }
@@ -184,8 +185,25 @@ function Rig.new()
 				sockets[p:GetAttribute("MeshId")] = true
 			end
 		end
+		-- (a monster with a model of its own: its meshes near, the blocks under them further off)
+		local design = model:GetAttribute("MonsterDesign")
+		if design then
+			for _, g in MonsterKit.groups(design) do
+				if g.phase == 0 or g.phase == 10 then
+					table.insert(u.rows, { near = g.nt, lite = 0, far = 0, key = g.name })
+				end
+			end
+		end
+		u.design = design
 		for _, p in model:GetDescendants() do
 			if not p:IsA("BasePart") then
+				continue
+			end
+			if design then
+				if p.Transparency < 0.97 then
+					local n = Rig.SHAPE[shapeOf(p)] or 12
+					table.insert(u.rows, { near = 0, lite = n, far = n, key = shapeOf(p) .. p.Material.Name })
+				end
 				continue
 			end
 			local garb = p:GetAttribute("GarbMesh")
@@ -225,9 +243,14 @@ function Rig.new()
 		local joined: any = {}
 		function u.cost(d: number, L: any, step: number?): (number, number, { string })
 			local tris, n, keys = 0, 0, {}
-			local lite = u.beast and (step or (if u.boss then L.liteBoss else d > L.liteFrom) and 1 or 0) ~= 0
+			local lite = u.beast and (step or (if u.boss then L.liteBoss else d > (if u.design then select(2, MonsterKit.full(L.liteFrom, L.fullUnits)) else L.liteFrom)) and 1 or 0) ~= 0
+			if u.design and u.boss then
+				lite = false
+			end
 			local garb = 0
 			local dressed = d <= if u.boss then L.bossRadius else L.unitRadius
+			-- (on Low a monster's weapon keeps its plain blocks past 30 studs: KitDresser.armRadius)
+			local armR = if L.liteFrom <= 0 and u.beast and not u.boss then math.min(L.armRadius, 30) else L.armRadius
 			for _, e in u.rows do
 				local t = 0
 				if e.garb then
@@ -238,9 +261,9 @@ function Rig.new()
 						t = e.near
 					end
 				elseif e.arm then
-					t = if u.me then e.near elseif d <= L.armRadius then e.lite else 0
+					t = if u.me then e.near elseif d <= armR then e.lite else 0
 				elseif e.block then
-					t = if u.me or d <= L.armRadius then 0 else e.far
+					t = if u.me or d <= armR then 0 else e.far
 				elseif (step or 0) > 0 and not u.beast then
 					-- (its body and hair are in the joined mesh too)
 					garb += math.max(e.near, e.far)
@@ -376,7 +399,11 @@ function Rig.new()
 			if u.u.beast then
 				if not u.u.boss then
 					beasts += 1
-					step = if beasts <= L.fullUnits and u.d < L.liteFrom then 0 else 1
+					local most, reach = L.fullUnits, L.liteFrom
+					if u.u.design then
+						most, reach = MonsterKit.full(L.liteFrom, L.fullUnits)
+					end
+					step = if beasts <= most and u.d < reach then 0 else 1
 				else
 					step = if L.liteBoss then 1 else 0
 				end

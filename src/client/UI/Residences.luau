@@ -1,13 +1,15 @@
--- HOME AND GUILD (BitLeveling, client): your apartment, the city's guild homes, and this server's
+-- HOME AND GUILD (BitLeveling, client): the way home, the city's guild homes, and this server's
 -- player guilds. Drawn with the one window of the game (UI/Kit, docs/GUI.md).
---	Home     your apartment, the corner shop and the guild's houses, for sale at Garden Court
+--	Home     go home; the corner shop and the guild's houses, for sale at Garden Court
 --	Guild    your guild: meet up, ready, travel, war
 --	Members  who is in it and who asks to join; the guilds of this server when you have none
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local C = Theme.colors
+local Residences: any = nil
 
-return function(parent, call, route, toast)
+Residences = function(parent, call, route, toast, first: string?)
 	local old = parent:FindFirstChild("Residences")
 	if old then
 		old:Destroy()
@@ -19,7 +21,7 @@ return function(parent, call, route, toast)
 	end
 	local w = Kit.window({ parent = parent, name = "Residences", title = "Home and guild", size = Vector2.new(500, 620), zIndex = 85 })
 	local list = w.body
-	local page = "Home"
+	local page = first or "Home"
 	local order = 0
 	local function nextOrder(): number
 		order += 1
@@ -54,13 +56,28 @@ return function(parent, call, route, toast)
 		return b
 	end
 	local busy = false
+	local shown = false -- (a page has been drawn once)
 	local setTab: (string) -> ()
 	local paint: (string?, any?, any?) -> ()
+	-- the maker is a window of its own; this one is back on the guild's page after it
+	local function maker(d: any?)
+		w.close()
+		require(script.Parent:WaitForChild("GuildMaker") :: any).open(parent, call, toast, {
+			edit = d ~= nil, name = d and d.name, logo = d and d.logo, nameWait = d and d.nameWait,
+			done = function()
+				Residences(parent, call, route, toast, "Guild")
+			end,
+		})
+	end
 	paint = function(op, id, uid)
 		if busy then
 			return
 		end
 		busy = true
+		if not op and not shown then
+			w.clear()
+			Kit.empty(list, "Loading...", 1)
+		end
 		local ok, d = pcall(call, "hwGuildHome", { op = op, id = id, uid = uid })
 		if not ok then
 			d = nil
@@ -71,31 +88,41 @@ return function(parent, call, route, toast)
 		end
 		if not d or not d.ok then
 			toast(d and d.error or "Try again.")
+			if not shown then
+				w.clear()
+				Kit.again(list, d and d.error or "No answer from the server.", 1, function()
+					paint()
+				end)
+			end
 			return
 		end
+		shown = true
 		if op == "flat" or op == "hall" or op == "return" then
 			w.close()
 			return
 		end
 		w.clear()
 		order = 0
-		if op == "create" then
-			page = "Guild"
-		elseif op == "leave" then
+		if d.said then
+			toast(d.said)
+		end
+		if op == "leave" then
 			page = "Roster"
 		end
 		setTab(page)
 		if page == "Home" then
 			if d.inside then
-				note(if d.inHall then "You are in the guild hall. Meet at the council table or step out on the terrace." else "Your apartment is level " .. d.level .. ". Use the desk to make it better.")
+				note(if d.inHall then "You are in the guild hall. Meet at the council table or step out on the terrace." else "You are in a place of your own. The day book on the desk has what waits there.")
 				button("Return to street", "primary", function()
 					paint("return")
 				end)
-			elseif d.near then
-				section("Go in")
-				button("Enter my apartment", "primary", function()
+			else
+				button("Go home", "primary", function()
 					paint("flat")
 				end)
+			end
+			if not d.inside and d.near then
+				section("The guild houses")
 				if d.name then
 					button(if d.tower then "Enter the lodge and watchtower" elseif d.refinery then "Enter the guild lodge" else "Visit the guild hall", "secondary", function()
 						paint("hall")
@@ -124,21 +151,31 @@ return function(parent, call, route, toast)
 					end)
 					note("A lookout over the city for your guild.")
 				end
-			else
-				note("Your apartment and the guild houses are at Garden Court in Seoul. Every rail city has a guild entrance too.")
-				button("Show me the way", "primary", function()
+			elseif not d.inside then
+				note("The guild houses are at Garden Court in Seoul. Every rail city has a guild entrance too.")
+				button("Show me the way", "secondary", function()
 					w.close()
-					route("Home")
+					route("Guildhouse")
 				end)
 			end
-			note("Home upgrades stay with this life.", C.faint)
 			return
 		end
 		if page == "Guild" and not d.name then
-			note("A guild is a team for raids and wars. Take a free crest to lead one, or ask to join one.")
+			note("A guild is a team for raids and wars. Found your own, with its name and its logo, or ask to join one here.")
+			button("Found your own guild", "primary", function()
+				maker(nil)
+			end)
 		end
 		if page == "Guild" and d.name then
-			Kit.status(row({ title = d.name, sub = "Lasts until the leader leaves this server" }), if d.leader then "Leader" else "Member", "accent")
+			row({ icon = GuildLogo.draw(nil, d.logo, { size = 56 }), height = 76, title = d.name, sub = if d.leader then "You lead it. It opens wherever you walk the city" else "You are in it. Together whenever its leader is here" })
+			if d.leader then
+				if d.given then
+					note("Your guild has no name of its own yet. Pick one, and a logo: the first change is free of any wait.", C.accentHi)
+				end
+				button("Change its name or logo", if d.given then "primary" else "secondary", function()
+					maker(d)
+				end)
+			end
 			if not d.inside then
 				if d.rally then
 					local count, total = 0, 0
@@ -177,16 +214,22 @@ return function(parent, call, route, toast)
 			return
 		end
 		-- the members, or the guilds of this server
-		section(if d.name then "Members of " .. d.name else "Guilds of this server")
+		if d.name then
+			section("Members of " .. d.name)
+		else
+			section("Guilds of this server")
+		end
 		local shown = 0
 		for _, v in d.rows do
 			shown += 1
 			if v.id then
+				local art = GuildLogo.draw(nil, v.logo, { size = 40 })
+				local people = string.format("Led by %s. %d here", tostring(v.leader), v.people or 1)
 				if v.pending then
-					Kit.status(row({ title = v.name }), "Asked", "sub")
+					row({ icon = art, title = v.name, sub = people, value = "Asked", valueColor = C.sub })
 				else
-					row({ title = v.name, sub = if v.taken then "Ask to join" else "Free crest: create guild", open = true, onClick = function()
-						paint(if v.taken then "join" else "create", v.id)
+					row({ icon = art, title = v.name, sub = people .. ". Tap to ask to join", open = true, onClick = function()
+						paint("join", v.id)
 					end })
 				end
 			elseif v.pending then
@@ -205,13 +248,13 @@ return function(parent, call, route, toast)
 			end
 		end
 		if shown == 0 then
-			Kit.empty(list, "No one here yet.", nextOrder())
+			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end
 		button("Look again", "ghost", function()
 			paint()
 		end)
 		if d.name then
-			sure(if d.leader then "Close the guild" else "Leave the guild", "Tap again to leave", "danger", function()
+			sure(if d.leader then "Close the guild for good" else "Leave the guild", if d.leader then "Tap again: its name is free again" else "Tap again to leave", "danger", function()
 				paint("leave")
 			end)
 		end
@@ -225,3 +268,4 @@ return function(parent, call, route, toast)
 	end, page)
 	paint()
 end
+return Residences

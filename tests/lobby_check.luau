@@ -179,11 +179,53 @@ local function driver()
 	local after = host("crewState")
 	check(after.crew ~= nil and after.crew.lobby == nil and after.crew.together == nil, "the lobby should be gone once the lives have begun (the crew stays)")
 
+	-- ── a new life keeps the one you have: with every place taken, READY says so, and one can be
+	-- cleared from inside the lobby ──
+	local function clearPlaces(fn)
+		local res = fn("characterSlots", {})
+		for id, lifeId in res.ids or {} do
+			if tonumber(id) ~= res.active then
+				local gone = fn("characterSlots", { slot = tonumber(id), wipe = res.rows[tonumber(id)], lifeId = lifeId })
+				check(gone.ok, "a place nobody is living in couldn't be cleared: " .. tostring(gone.error))
+			end
+		end
+	end
+	if pack.keepLives then
+		local told = nil
+		for _ = 1, 4 do
+			check(host("lobbyOpen").ok, "the host couldn't open a lobby for the places test")
+			for _, fn in { ann, bo } do
+				clearPlaces(fn)
+				check(fn("crewTogetherReady", { first = "Room", confirm = true }).ok, "someone with a free place couldn't ready up")
+			end
+			local r = host("crewTogetherReady", { first = "Room", confirm = true })
+			if not r.ok then
+				told = r
+				break
+			end
+			check(host("crewTogetherStart").ok, "a round with a free place each didn't start")
+			wait(0.3)
+		end
+		check(told ~= nil and told.need == "slot", "with every place taken, READY should say so")
+		local before = host("friends").life
+		local kept = host("characterSlots", {})
+		local n = 0
+		for _ in kept.ids or {} do
+			n += 1
+		end
+		check(n == 3 and kept.free == false and before and before.alive, "all three lives should still be there")
+		clearPlaces(host)
+		check(host("crewTogetherReady", { first = "Room", confirm = true }).ok, "with a place cleared, READY works")
+		check(host("crewTogetherStart").ok, "and everybody begins")
+		wait(0.3)
+	end
+
 	-- ── "the City decides": still one age and one District for everybody ──
 	local seenDistricts, seenEras = {}, {}
 	for round = 1, 6 do
 		check(host("lobbyOpen").ok, "the host couldn't open a second lobby")
 		for _, fn in { host, ann, bo } do
+			clearPlaces(fn)
 			check(fn("crewTogetherReady", { first = "Again", confirm = true }).ok, "someone couldn't ready up in round " .. round)
 		end
 		local again = host("crewTogetherStart")
@@ -214,6 +256,7 @@ local function driver()
 			check(host("lobbyOpen").ok, "the host couldn't open a lobby for the side test")
 			check(host("lobbySet", { key = "side", value = wantSide }).ok and host("lobbySet", { key = "district", value = d }).ok, "the host couldn't set a side and a District")
 			for _, fn in { host, ann, bo } do
+				clearPlaces(fn)
 				fn("crewTogetherReady", { first = "Side", confirm = true })
 			end
 			local r = host("crewTogetherStart")
@@ -315,7 +358,7 @@ local function driver()
 				break
 			end
 		end
-		local handed = host("admin", { op = "event", target = 9003, id = card })
+		local handed = host("admin", { op = "event", target = 9003, id = card, sure = true })
 		wait(0.3)
 		local boLife = lifeOf(bo)
 		if handed.ok and boLife.pending then

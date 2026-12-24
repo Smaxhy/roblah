@@ -478,7 +478,7 @@ local function strike(p: any, m: any)
 end
 
 -- (the islands' calendar runs on the real UTC clock and holds everything big back round an arc:
--- the clock is pinned to a quiet Wednesday between two of them. Section 7 tries both sides)
+-- the clock is pinned to the quiet between two of them. Section 7 tries both sides)
 local isles = S.HunterLive.arcs and S.HunterLive.arcs.islands
 local function utc(at: number)
 	isles.shift = at - os.time()
@@ -486,9 +486,9 @@ end
 local nextArc = nil
 if isles then
 	nextArc = Loader.require(shared.Games.BitLeveling.IslandArcs).at(isles.now()).next
-	utc(nextArc.t0 - 3 * 86400)
+	utc(nextArc.t0 - 3 * 3600)
 end
-check(isles ~= nil and nextArc ~= nil and E.bigFree(fakeNow), "three days before the next island arc nothing holds the city's events back")
+check(isles ~= nil and nextArc ~= nil and E.bigFree(fakeNow), "three hours before the next island arc nothing holds the city's events back")
 
 -- the city, and where everyone stands
 H.hwWalk(A, sessA, { on = true })
@@ -1365,7 +1365,8 @@ if on(4) then
 	check(find("worldBoss") == nil and E.timers.boss > fakeNow, "a world boss whose time comes then waits")
 	utc(nextArc.t0 + 1200)
 	check(not E.bigFree(fakeNow), "and in the middle of the arc too")
-	utc(nextArc.t0 - 3 * 86400)
+	check(E.streetWait(fakeNow) <= 0, "but the street's own small events go on for whoever stayed", E.streetWait(fakeNow))
+	utc(nextArc.t0 - 3 * 3600)
 	isles.step = islesStep
 	-- no arc: it comes
 	E.timers.boss = fakeNow

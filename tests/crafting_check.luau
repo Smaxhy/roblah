@@ -342,21 +342,48 @@ Rig.run("crafting_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		check(C.useScroll(sim, fighter, "sc_mastery", ALL) == nil and C.scrollCount(fighter, "sc_mastery") == 1, "nothing is taught twice")
 	end
 
+	print("7b. a weapon from crystals alone: its parts are made on the way, or nothing is taken")
+	do
+		local l = fresh("fighter", 939)
+		l.money = 5000
+		for _, k in C.KINDS do
+			C.gain(l, k, 3, 12)
+		end
+		Forge.mats(l).cores[3] = 2
+		local total = C.total(l)
+		local text, why = C.craft(sim, l, "w_c", ALL)
+		check(text ~= nil and C.part(l, "ingot") == 0 and C.total(l) == total - 6 * 2 - 6, "a C weapon: six ingots and the crystals, in one press", why or text)
+		check(C.craftsLeft(l, nil) == C.CRAFTS_PER_YEAR - 1, "and it is one craft of the year")
+		local poor = fresh("fighter", 938)
+		poor.money = 5000
+		C.gain(poor, "stone", 3, 5)
+		C.gain(poor, "frost", 3, 6)
+		Forge.mats(poor).cores[3] = 2
+		local had, money = C.total(poor), poor.money
+		check(C.craft(sim, poor, "w_c", ALL) == nil and C.total(poor) == had and poor.money == money and C.part(poor, "ingot") == 0, "one part short: nothing is taken, nothing half made")
+	end
+
 	print("8. a year's crafts, and where crystals come from")
 	do
 		local l = fresh("fighter", 940)
+		C.gain(l, "radiant", 1, 100)
+		C.gain(l, "ember", 1, 100)
 		C.gain(l, "stone", 1, 100)
+		for _ = 1, 20 do
+			C.craft(sim, l, "p_ingot", ALL)
+		end
+		check(C.part(l, "ingot") == 20 and C.craftsLeft(l, nil) == C.CRAFTS_PER_YEAR, "parts don't use up a year's crafts")
 		local made = 0
 		for _ = 1, 20 do
-			if C.craft(sim, l, "p_ingot", ALL) then
+			if C.craft(sim, l, "n_ration", ALL) then
 				made += 1
 			end
 		end
 		check(made == C.CRAFTS_PER_YEAR, string.format("%d crafts a year", C.CRAFTS_PER_YEAR))
-		local _, why = C.craft(sim, l, "p_ingot", ALL)
+		local _, why = C.craft(sim, l, "n_ration", ALL)
 		check(type(why) == "string" and string.find(why, "AGE UP", 1, true), "the cap says so", why)
 		local ctx = { at = ALL.at, fx = Assets.fx({ estate = { owned = { workshop = { tier = 2 } } } }) }
-		check(C.craftsLeft(l, ctx.fx) == 2 * C.SLOT_CRAFTS and C.craft(sim, l, "p_ingot", ctx) ~= nil, "a workshop of your own adds slots")
+		check(C.craftsLeft(l, ctx.fx) == 2 * C.SLOT_CRAFTS and C.craft(sim, l, "n_ration", ctx) ~= nil, "a workshop of your own adds slots")
 		l.age += 1
 		check(C.craftsLeft(l, nil) == C.CRAFTS_PER_YEAR, "a new year, a fresh count")
 		local g = fresh("fighter", 941)

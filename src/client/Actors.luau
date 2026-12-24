@@ -8,7 +8,7 @@
 	only the root's CFrame. Nothing here has a Humanoid that thinks, collides or is sent anywhere.
 
 		local a = Actors.person(parent, { name, preset?, look?, weapon?, rank?, class?, civilian?, scale?, accessories? })
-		local m = Actors.monster(parent, "dire_wolf")
+		local m = Actors.monster(parent, "dire_wolf")      m:hold({ Jaw = CFrame, ... }, rate?)
 		a:place(groundCFrame)             stand there, facing its -Z
 		a:pose(pose, rate?)               ease to a pose (Actors.POSES, PlayerAnim.stancePose(...), a function(t))
 		a:snap(pose)                      the same, at once
@@ -17,7 +17,9 @@
 		a:look(point?)                    the head follows a point (nil: ahead)
 		a:sheathe(on)
 		a:step(dt)                        every frame
-		a:hide() / a:show() / a:destroy()
+		a:hide() / a:show() / a:destroy()     hidden, it waits in the wings (Actors.wings), where its
+		                                  clothes go on being made: shown, it's whole
+		a:whole() -> boolean, string?     a complete R6 body, held by its joints; and why not
 		a.ground (CFrame), a:head(), a:chest(), a:hand()       where it is now
 ]]
 
@@ -200,6 +202,51 @@ function Actors.person(parent: Instance, o: any): any
 	return self
 end
 
+-- a double of somebody who is really here, as they look now (a filmed scene moves the double, never them)
+function Actors.double(parent: Instance, character: Model): any
+	local PA = client("PlayerAnim")
+	local from = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (PA and from) then
+		return nil
+	end
+	local was = character.Archivable
+	character.Archivable = true
+	local ok, model = pcall(character.Clone, character)
+	character.Archivable = was
+	if not ok or not model then
+		return nil
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BodyMover") or d:IsA("ProximityPrompt") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			-- (what the kit draws in a part's place stays drawn, and the part stays unseen: client/KitDresser)
+			(d :: any).LocalTransparencyModifier = if d:GetAttribute("KitHidden") then 1 else 0
+		end
+	end
+	local self: any = setmetatable({ model = model, root = model:FindFirstChild("HumanoidRootPart"), scale = 1, t = 0, person = true }, Actors)
+	self.WM = hunter("WeaponModels")
+	model.Name = "Double"
+	-- (its joints start from the body's own rest, whatever the real one was doing at the time)
+	self.anim = { model = model, motors = {}, base = {} }
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") and (table.find(PA.JOINTS, d.Name) or table.find(PA.WRISTS, d.Name)) then
+			self.anim.motors[d.Name] = d
+			self.anim.base[d.Name] = (PA.restOf and PA.restOf(character, d.Name)) or d.C0
+			pcall(function()
+				(d :: any).Transform = CFrame.identity
+			end)
+		end
+	end
+	finish(self, parent)
+	self.now = full(POSES.stand)
+	self.goal = POSES.stand
+	self.rate = 8
+	self.family = model:GetAttribute("WeaponFamily")
+	self:place(from.CFrame * CFrame.new(0, -3, 0))
+	return self
+end
+
 function Actors.monster(parent: Instance, kind: string): any
 	local Monsters, MA = hunter("Monsters"), client("MonsterAnim")
 	if not Monsters then
@@ -228,6 +275,23 @@ function Actors.monster(parent: Instance, kind: string): any
 	return self
 end
 
+-- a beast's joints, laid over its own idling (the same way a boss's scene has them); eases there
+function Actors:hold(joints: { [string]: CFrame }, rate: number?): any
+	if self.person or not self.rig then
+		return self
+	end
+	if not self.held then
+		self.held = { joints = {}, still = 0 }
+		self.model:SetAttribute("Staged", true)
+		local Dance = client("BossDance")
+		if Dance and Dance.stage then
+			Dance.stage(self.model, self.held)
+		end
+	end
+	self.want, self.wantRate = joints, rate or 8
+	return self
+end
+
 -- ── where it stands ─────────────────────────────────────────────────────────
 function Actors:place(ground: CFrame): any
 	self.ground = ground
@@ -235,6 +299,58 @@ function Actors:place(ground: CFrame): any
 	self:_put()
 	return self
 end
+-- THE WINGS: where whoever isn't in the picture yet waits. Taken out of the game altogether, nobody
+-- dresses them (Hunter/GarbClient lets go of a figure without a parent after two seconds), and they
+-- would walk on as bare blocks. In a picture nobody sees, they are made in full like any other
+local wings: any = nil
+function Actors.wings(): Instance?
+	if wings and wings.Parent and wings.Parent.Parent and wings.Parent.Parent.Parent then
+		return wings
+	end
+	local player = game:GetService("Players").LocalPlayer
+	local host = player and player:WaitForChild("PlayerGui", 5)
+	if not host then
+		return nil
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "ActorsWings", false, -100
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Wings"
+	view.BackgroundTransparency, view.ImageTransparency = 1, 1
+	view.Size, view.Position = UDim2.fromOffset(2, 2), UDim2.fromOffset(-8, -8)
+	view.Parent = gui
+	local room = Instance.new("WorldModel")
+	room.Parent = view
+	gui.Parent = host
+	wings = room
+	return room
+end
+function Actors:whole(): (boolean, string?)
+	local model, root = self.model, self.root
+	if not (model and root and root.Parent) then
+		return false, "no body"
+	end
+	if not self.person then
+		return true
+	end
+	local held: { [any]: boolean } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
+			held[d.Part1.Name] = true
+		end
+	end
+	for _, name in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+		local limb = model:FindFirstChild(name)
+		if not limb then
+			return false, "no " .. name
+		end
+		if not held[name] then
+			return false, name .. " hangs on no joint"
+		end
+	end
+	return root.Anchored == true, "it isn't anchored"
+end
+
 function Actors:_put()
 	local rise = if self.person then 3 * self.scale else self.rise
 	self.root.CFrame = self.ground * CFrame.new(0, rise + (self.lift or 0), 0)
@@ -302,13 +418,22 @@ function Actors:sheathe(on: boolean): any
 	return self
 end
 function Actors:hide(): any
-	self.home = self.home or self.model.Parent
-	self.model.Parent = nil
+	if not self.hidden then
+		self.home = self.model.Parent or self.home
+		self.hidden = true
+		self.model.Parent = Actors.wings()
+	end
 	return self
 end
 function Actors:show(): any
-	if not self.model.Parent and self.home then
+	if self.hidden and self.home then
+		self.hidden = false
 		self.model.Parent = self.home
+		-- (where it was put, and how it stands, while it was away)
+		self:_put()
+		if self.person then
+			self:_apply()
+		end
 	end
 	return self
 end
@@ -389,6 +514,18 @@ function Actors:step(dt: number)
 		end
 	end
 	if not self.person then
+		if self.want then
+			local k = 1 - math.exp(-dt * self.wantRate)
+			local now = self.held.joints
+			for name in now do
+				if not self.want[name] then
+					now[name] = now[name]:Lerp(CFrame.identity, k)
+				end
+			end
+			for name, cf in self.want do
+				now[name] = (now[name] or CFrame.identity):Lerp(cf, k)
+			end
+		end
 		if self.MA and self.rig then
 			pcall(self.MA.animate, self.rig, dt, self.t)
 		end

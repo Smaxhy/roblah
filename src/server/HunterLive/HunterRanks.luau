@@ -22,6 +22,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Outbox = require(script.Parent.Parent.Outbox)
+
 local HunterRanksServer = {}
 
 HunterRanksServer.SEND_EVERY = 180
@@ -110,6 +112,9 @@ function HunterRanksServer.install(L: any): any
 			class = if class ~= "none" then class else nil,
 			reawakened = type(life.flags) == "table" and (life.flags.reawakened or life.flags.reawakened_public) and true or nil,
 			userId = player.UserId,
+			-- (the logo of their guild, presets only. Its name isn't kept here: other servers would
+			-- show it without asking Roblox's filter again)
+			logo = player:GetAttribute("GuildLogo"),
 		}
 		e.title = if rank > 0 then Ladder.classTitle(Sub, e.class, sub, tier) else nil
 		e.power = Rules.power(e)
@@ -120,6 +125,11 @@ function HunterRanksServer.install(L: any): any
 	function R.submit(player: Player, session: any, force: boolean?)
 		local e = R.entryOf(player, session)
 		if not e or (e.rank or 0) <= 0 then
+			return
+		end
+		-- (a life the mod menu changed counts on no board)
+		local life = lifeOf(session)
+		if life and life.tested then
 			return
 		end
 		local key = tostring(player.UserId)
@@ -139,35 +149,28 @@ function HunterRanksServer.install(L: any): any
 				cache[last.country] = nil
 			end
 		end
-		local card = { name = e.name, hunter = e.hunter, country = e.country, level = e.level, rank = e.rank, tier = e.tier, sub = e.sub, class = e.class, title = e.title }
+		local card = { name = e.name, hunter = e.hunter, country = e.country, level = e.level, rank = e.rank, tier = e.tier, sub = e.sub, class = e.class, title = e.title, logo = e.logo }
 		cards[key] = { card = card, at = now }
 		if not force and last and (last.power == e.power and last.country == e.country or now - last.at < HunterRanksServer.SEND_EVERY) then
 			return
 		end
 		local moved = last and last.country ~= e.country and last.country or nil
 		sent[player] = { at = now, power = e.power, country = e.country }
-		task.spawn(function()
+		-- (one that fails waits and is sent again: server/Outbox)
+		Outbox.send("rank_" .. key, function()
 			for _, board in { "world", e.country } do
 				local store = ordered(board)
 				if store then
-					pcall(function()
-						store:SetAsync(key, e.power)
-					end)
+					store:SetAsync(key, e.power)
 				end
 			end
-			if moved then
-				local store = ordered(moved)
-				if store then
-					pcall(function()
-						store:RemoveAsync(key)
-					end)
-				end
+			local store = moved and ordered(moved)
+			if store then
+				store:RemoveAsync(key)
 			end
 			local cs = cardStore()
 			if cs then
-				pcall(function()
-					cs:SetAsync(key, card)
-				end)
+				cs:SetAsync(key, card)
 			end
 		end)
 	end
@@ -269,6 +272,7 @@ function HunterRanksServer.install(L: any): any
 				tier = e.tier or 0,
 				mark = if (e.tier or 0) > 0 then Ladder.TIERS[e.tier].mark else nil,
 				title = e.title,
+				logo = if type(e.logo) == "string" then e.logo else nil,
 				power = e.power,
 				npc = e.npc or nil,
 				you = you or nil,
@@ -327,6 +331,11 @@ function HunterRanksServer.install(L: any): any
 				pcall(paintBoard)
 			end
 		end)
+	end)
+	-- (moving to another server: sent before the save is let go, server/FriendServers)
+	S.leaveHooks = S.leaveHooks or {}
+	table.insert(S.leaveHooks, function(player: Player, session: any)
+		R.submit(player, session, true)
 	end)
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
 		local session = S.sessions and S.sessions[player]

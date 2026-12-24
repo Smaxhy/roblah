@@ -527,7 +527,7 @@ function View.view(self: any, life: any): any
 	end
 	v.rep = self:repView(life)
 	local diff = self:difficultyDef(life)
-	v.difficulty = if diff then { id = life.difficulty, name = diff.name, color = diff.color } else nil
+	v.difficulty = if diff then { id = life.difficulty, name = diff.name, color = diff.color, lives = self:livesOf(life), loot = self:lootMult(life) } else nil
 	v.socialLeft = life.socialLeft
 	v.socialPerYear = self:socialPerYear(life)
 	v.jobs = Jobs.view(self, life)

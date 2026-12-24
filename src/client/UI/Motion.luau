@@ -343,19 +343,56 @@ local function focusRing(): Frame
 		Size = UDim2.new(1, 8, 1, 8),
 	})
 	make("UIStroke", { Color = color, Thickness = 2.5, Transparency = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = ringTemplate })
-	make("UICorner", { CornerRadius = UDim.new(0, 9), Parent = ringTemplate })
+	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = ringTemplate })
 	return ringTemplate :: Frame
 end
 
+-- (a press moves every button's edges the same few pixels, whatever its size: 5% of a small one, 1%
+-- of a row as wide as the page, nothing of a scrim)
+local function bySize(rec, k: number, px: number): number
+	local w = 0
+	pcall(function()
+		w = rec.button.AbsoluteSize.X
+	end)
+	if w <= 0 then
+		return k
+	end
+	local most = px * 2 / w
+	return 1 + math.clamp(k - 1, -most, most)
+end
+-- IS IT IN A ROW? A UIScale counts for a layout: a button that grows in a list, a grid or a frame
+-- that fits what it holds pushes everything after it aside (the owner: "menu breaks and shifts when
+-- u hover over"). Those keep their size and light up instead; so does one that isn't held by its
+-- middle, which would grow away to one side.
+local function inRow(inst: any): boolean
+	local row = false
+	pcall(function()
+		local parent = inst.Parent
+		row = parent:FindFirstChildWhichIsA("UILayout") ~= nil or (parent:IsA("GuiObject") and parent.AutomaticSize ~= Enum.AutomaticSize.None)
+	end)
+	return row
+end
+Motion.inRow = inRow
+local function steady(rec): boolean
+	if inRow(rec.button) then
+		return true
+	end
+	local middle = false
+	pcall(function()
+		local at = rec.button.AnchorPoint
+		middle = math.abs(at.X - 0.5) < 0.01 and math.abs(at.Y - 0.5) < 0.01
+	end)
+	return not middle
+end
 local function target(rec): number
-	if not rec.enabled or rec.loading then
+	if not rec.enabled or rec.loading or steady(rec) then
 		return 1
 	end
 	if rec.pressed then
-		return rec.opts.press or PRESS
+		return bySize(rec, rec.opts.press or PRESS, 4)
 	end
 	if rec.hover or rec.focused then
-		return rec.opts.hover or HOVER
+		return bySize(rec, rec.opts.hover or HOVER, 3)
 	end
 	return 1
 end
@@ -365,6 +402,26 @@ local function settle(rec, t: number?, style: Enum.EasingStyle?)
 		return
 	end
 	Motion.tween(rec.scale, t or 0.12, { Scale = target(rec) }, style or Enum.EasingStyle.Quad)
+	-- (one that keeps its size answers with light: brighter under the pointer, darker when pressed)
+	local want = if not rec.enabled or rec.loading or not steady(rec) then nil elseif rec.pressed then "down" elseif rec.hover or rec.focused then "up" else nil
+	if want == rec.lit or (want == nil and not rec.light) then
+		return
+	end
+	rec.lit = want
+	pcall(function()
+		if not rec.light then
+			if rec.button.AutomaticSize ~= Enum.AutomaticSize.None then
+				return
+			end
+			local layer = layerOf(rec.button, "Light", false)
+			rec.light = make("Frame", { Name = "Glow", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = layer.ZIndex, Parent = layer })
+			make("UICorner", { CornerRadius = cornerOf(rec.button), Parent = rec.light })
+		end
+		if want then
+			rec.light.BackgroundColor3 = if want == "down" then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
+		end
+		Motion.tween(rec.light, t or 0.12, { BackgroundTransparency = if want == "down" then 0.86 elseif want == "up" then 0.92 else 1 })
+	end)
 end
 
 local function cleanup(rec)
@@ -457,6 +514,7 @@ function Motion.attach(button: GuiButton, opts: any?): any
 			Motion.ripple(button, pos)
 		end
 	end
+	rec.pressAt = pressAt
 	local function release()
 		if rec.pressed then
 			rec.pressed = false
@@ -530,6 +588,29 @@ function Motion.attach(button: GuiButton, opts: any?): any
 	return rec
 end
 
+-- (client/UiSounds) a button that was made without UI/Motion gets it as it is first pointed at, and
+-- answers this very press. A box as big as the screen (a scrim) stays still.
+function Motion.wake(button: GuiButton, kind: string, input: any?)
+	if records[button] then
+		return
+	end
+	local rec = Motion.attach(button)
+	if kind == "press" then
+		rec.pressAt(input and input.Position)
+		if input and input.UserInputType == Enum.UserInputType.Touch then
+			Motion.haptic("tap")
+		end
+	elseif kind == "hover" then
+		if not touchOnly() then
+			rec.hover = true
+			settle(rec, 0.16, Enum.EasingStyle.Back)
+		end
+	else
+		rec.focused = true
+		settle(rec, 0.16, Enum.EasingStyle.Back)
+	end
+end
+
 function Motion.stateOf(button: Instance): any
 	local rec = records[button]
 	if not rec then
@@ -547,6 +628,7 @@ function Motion.stateOf(button: Instance): any
 		loading = rec.loading,
 		running = rec.running,
 		dropped = rec.dropped,
+		lit = rec.lit,
 		ripples = rec.ripples,
 		loops = #rec.loops,
 		cleaned = rec.cleaned,
@@ -766,8 +848,8 @@ end
 -- ── moments ─────────────────────────────────────────────────────────────────
 -- a soft pop: up a little, then back with a bounce
 function Motion.pop(inst: Instance, from: number?)
-	if Motion.level == "reduced" then
-		return
+	if Motion.level == "reduced" or inRow(inst) then
+		return -- (in a row it would push its neighbours)
 	end
 	local rec = records[inst]
 	local s = if rec then rec.scale else Motion.scaleOf(inst)
@@ -782,7 +864,7 @@ end
 
 -- a few beats of attention, then still
 function Motion.pulse(inst: Instance, beats: number?)
-	if Motion.level == "reduced" then
+	if Motion.level == "reduced" or inRow(inst) then
 		return
 	end
 	local s = Motion.scaleOf(inst)
@@ -912,7 +994,7 @@ end
 -- a sheet or a prompt coming in and going out: a quick scale (its scrim fades on its own)
 function Motion.enter(panel: Instance, from: number?)
 	local s = Motion.scaleOf(panel)
-	if Motion.level == "reduced" then
+	if Motion.level == "reduced" or inRow(panel) then
 		s.Scale = 1
 		return s
 	end

@@ -1,12 +1,12 @@
 --[[
 	THE EFFECTS ON A CLOCK, OFFLINE: the real client effect code (CombatFx, SkillFx, WeaponFx,
-	FxLayers, FxSprites, FxTextures, PostFx) loaded on @lune/roblox instances with the services
+	FxPieces, FxSprites, FxTextures, PostFx) loaded on @lune/roblox instances with the services
 	stubbed and a clock the caller moves by hand, so a move can be played, stepped to any instant,
 	dumped (for tools/vfx/render_fx.py), measured and checked for what it leaves behind.
 
 		local H = require("../tools/vfx/fx_harness")      (from tests/) or "./fx_harness" (tools/vfx)
 		local h = H.new({ tier = "high" | "base" | "low", root = "" (another checkout's dir/), })
-		h.CombatFx, h.SkillFx, h.WeaponFx, h.FxLayers (nil in an older checkout), h.Abilities, h.R6Rig
+		h.CombatFx, h.SkillFx, h.WeaponFx, h.FxPieces, h.Abilities, h.R6Rig
 		h.advance(t)      run the clock to t (delayed tasks, tweens, CombatFx's jobs, Debris)
 		h.now()           the clock
 		h.reset()         put everything back between scenes (and the clock to 0)
@@ -24,13 +24,14 @@ local Loader = require("../../tests/loader")
 
 local H = {}
 
--- the primitives a stack walk names a layer after (SkillFx's own and FxLayers' kinds)
+-- the primitives a stack walk names a layer after (SkillFx's own)
 local GENERIC = {
 	part = true, emitter = true, emit = true, burst = true, light = true, flare = true, pin = true, beamPair = true,
 	fadeBeam = true, tween = true, ns2 = true, texOf = true, Q = true, root = true, crowded = true, sound = true, shake = true,
 	newPart = true, tweenPart = true, livePart = true, wrapCall = true, record = true, stackOf = true,
 }
 
+local WRITES = { n = 0 }
 function H.new(opts: any?)
 	local O = opts or {}
 	local ROOT = O.root or ""
@@ -200,10 +201,40 @@ function H.new(opts: any?)
 				h.onEmit(pe, count)
 			end
 		end,
+		BulkMoveTo = function(_, parts, cfs)
+			for i, p in parts do
+				unwrap(p).CFrame = cfs[i]
+			end
+		end,
 		GetPlayingAnimationTracks = function()
 			return {}
 		end,
 	}
+	-- (GetPropertyChangedSignal: whoever listens is told, by a write, a tween or a BulkMoveTo)
+	local heard: { [any]: { [string]: { (any) -> () } } } = setmetatable({}, { __mode = "k" }) :: any
+	local function changed(real: any, key: string)
+		local list = heard[real] and heard[real][key]
+		for _, f in list or {} do
+			local ok, err = pcall(f)
+			if not ok and h.onError then
+				h.onError(err)
+			end
+		end
+	end
+	STUB.GetPropertyChangedSignal = function(real, key)
+		return { Connect = function(_, f)
+			heard[real] = heard[real] or {}
+			local list = heard[real][key] or {}
+			heard[real][key] = list
+			table.insert(list, f)
+			return { Connected = true, Disconnect = function()
+				local i = table.find(list, f)
+				if i then
+					table.remove(list, i)
+				end
+			end }
+		end }
+	end
 	local wrap
 	local function wrapOut(v)
 		if typeof(v) == "Instance" then
@@ -253,6 +284,7 @@ function H.new(opts: any?)
 				return wrapOut(v)
 			end,
 			__newindex = function(_, k, v)
+				WRITES.n += 1
 				if k == "Position" and real:IsA("BasePart") then
 					real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
 					return
@@ -265,6 +297,10 @@ function H.new(opts: any?)
 					end
 				end
 				real[k] = unwrap(v)
+				changed(real, k)
+				if h.onSet then
+					h.onSet(real, k)
+				end
 			end,
 		})
 	end
@@ -278,6 +314,9 @@ function H.new(opts: any?)
 		end
 		if KIND[className] and rec.on and rec.depth == 0 then
 			record(KIND[className], 1)
+		end
+		if h.onSet then
+			h.onSet(r, "new")
 		end
 		return wrap(r)
 	end }
@@ -333,11 +372,14 @@ function H.new(opts: any?)
 	local touch = O.tier == "low"
 	Loader.globals = {
 		-- (sounds: client/WorldSfx loads too, for a check to listen in on)
-		Random = if O.sounds then { new = function()
+		Random = if O.sounds or O.random then { new = function()
 			return { NextNumber = function(_, a, b)
 				return (a or 0) + math.random() * ((b or 1) - (a or 0))
 			end, NextInteger = function(_, a, b)
 				return math.random(a, b)
+			end, NextUnitVector = function()
+				local v = roblox.Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
+				return if v.Magnitude > 0.01 then v.Unit else roblox.Vector3.yAxis
 			end }
 		end } else nil,
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
@@ -457,11 +499,7 @@ function H.new(opts: any?)
 	local okCW, CombatWorld = pcall(Loader.require, client.CombatWorld)
 	h.CombatFx, h.SkillFx, h.WeaponFx = CombatFx, SkillFx, WeaponFx
 	h.CombatWorld = if okCW then CombatWorld else nil
-	h.FxLayers = optional("FxLayers")
-	-- (what FxLayers is drawing right now names the layer, and its phase, of whatever it draws)
-	rec.layerOf = function()
-		return h.FxLayers and h.FxLayers.current
-	end
+	h.FxPieces = optional("FxPieces")
 	h.FxSprites = optional("FxSprites")
 	h.PostFx = optional("PostFx")
 	h.GemMesh = optional("GemMesh")
@@ -492,13 +530,6 @@ function H.new(opts: any?)
 		return h.casterModel
 	end })
 	WeaponFx.parent = wrap(fxRoot)
-	if h.FxLayers and h.FxLayers.init then
-		h.FxLayers.init({ root = wrap(fxRoot), me = 1, shake = function(_at, amount)
-			h.shaken = math.max(h.shaken, amount or 0)
-		end, characterOf = function()
-			return h.casterModel
-		end })
-	end
 
 	-- every CombatFx draw call is one layer of whatever called it (its own pieces counted as the
 	-- pooled parts, sprites, planes, rigs and lights it took)
@@ -596,9 +627,6 @@ function H.new(opts: any?)
 				end
 			end
 		end
-		if h.FxLayers and h.FxLayers.step then
-			pcall(h.FxLayers.step, dt)
-		end
 		local keep = {}
 		for _, tw in tweens do
 			if tw.dead then
@@ -609,6 +637,7 @@ function H.new(opts: any?)
 				for key, goal in tw.goals do
 					pcall(function()
 						tw.real[key] = lerpV(tw.from[key], unwrap(goal), 1 - (1 - k) * (1 - k))
+						changed(tw.real, key)
 					end)
 				end
 				if k < 1 then
@@ -651,9 +680,6 @@ function H.new(opts: any?)
 			table.clear(CombatFx.jobs)
 		end)
 		pcall(CombatFx.cleanup)
-		if h.FxLayers and h.FxLayers.cleanup then
-			pcall(h.FxLayers.cleanup)
-		end
 		if h.CombatWorld then
 			pcall(h.CombatWorld.clear)
 		end
@@ -706,10 +732,6 @@ function H.new(opts: any?)
 		local ok, c = pcall(CombatFx.counts)
 		if ok then
 			out.pooledParts, out.sprites, out.planes, out.rigs, out.lightsOn, out.spotsOn = c.parts, c.sprites, c.planes, c.rigsBusy, c.lightsOn, c.spotsOn
-		end
-		if h.FxLayers and h.FxLayers.stats then
-			local okS, s = pcall(h.FxLayers.stats)
-			out.layers = if okS then s else nil
 		end
 		return out
 	end
@@ -778,7 +800,7 @@ function H.new(opts: any?)
 						gems[gem] = list
 					end
 				end
-				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
+				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if d:GetAttribute("Worn") then 1 elseif own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
 			elseif d:IsA("Beam") and (select(2, pcall(function()
 				return d.Enabled
 			end)) ~= false) and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
@@ -833,8 +855,7 @@ function H.new(opts: any?)
 	-- S-rank move every 1.6 s (staggered) at three of 20 monsters and swinging twice between, the
 	-- 20 monsters each striking a Hunter every 1.2 s, for 9 s, sampled every frame (1/30 s).
 	-- Returns the peaks (pooled parts, sprites, planes, lights, beam rigs, Highlights), the
-	-- particles emitted in any one second, the moves played, the composer's stats and each
-	-- move it began (h.FxLayers, when there is one).
+	-- particles emitted in any one second, solids and lines (client/FxPieces) and the script's time.
 	function h.groupFight(crew: number?): any
 		local Abilities, SkillFx, WeaponFx = h.Abilities, h.SkillFx, h.WeaponFx
 		local V, C3 = roblox.Vector3.new, roblox.Color3.fromRGB
@@ -848,17 +869,6 @@ function H.new(opts: any?)
 			end
 		end
 		h.reset()
-		local FL = h.FxLayers
-		local begun = {}
-		local begin = FL and FL.begin
-		if FL then
-			FL.resetStats()
-			FL.begin = function(...)
-				local M = begin(...)
-				table.insert(begun, M)
-				return M
-			end
-		end
 		local errs = {}
 		local onError = h.onError
 		h.onError = function(e)
@@ -882,12 +892,12 @@ function H.new(opts: any?)
 				local dir = (tg - hu.at).Unit
 				if (ab.cast or 0) > 0 then
 					h.at(t0, function()
-						SkillFx.cast({ fx = "abilityCast", ability = ab.id, element = ab.element, tier = ab.tier, slot = ab.slot, player = i, at = P(hu.at), cast = ab.cast, floor = 0 })
+						SkillFx.cast({ fx = "abilityCast", grade = 3, ability = ab.id, element = ab.element, tier = ab.tier, slot = ab.slot, player = i, at = P(hu.at), cast = ab.cast, floor = 0 })
 					end)
 				end
 				h.at(t0 + (ab.cast or 0), function()
 					SkillFx.play({
-						fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot,
+						fx = "ability", grade = 3, ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot,
 						player = i, rank = 6, at = P(hu.at), dir = P(dir), floor = 0, radius = ab.radius, range = ab.range, duration = ab.duration,
 						to = P(tg), from = P(hu.at), target = P(tg), hits = ab.hits or 3,
 						targets = { P(tg), P(monsters[((i * 7 + k) % 20) + 1]), P(monsters[((i * 11 + k) % 20) + 1]) },
@@ -913,8 +923,10 @@ function H.new(opts: any?)
 				end)
 			end
 		end
-		local peak = { parts = 0, sprites = 0, planes = 0, lights = 0, rigs = 0, highlights = 0 }
+		local peak = { parts = 0, sprites = 0, planes = 0, lights = 0, rigs = 0, highlights = 0, solids = 0, lines = 0 }
+		local spent, frames = 0, 0
 		local win, particlePeak, particles = {}, 0, 0
+		local wrote, mostWrote = 0, 0
 		local onEmit = h.onEmit
 		h.onEmit = function(_pe, n)
 			particles += n or 1
@@ -923,8 +935,13 @@ function H.new(opts: any?)
 		local t = 0
 		while t < 9 do
 			t += 1 / 30
+			local c0, w0 = os.clock(), WRITES.n
 			h.advance(t)
+			spent, frames, wrote = spent + os.clock() - c0, frames + 1, wrote + WRITES.n - w0
+			mostWrote = math.max(mostWrote, WRITES.n - w0)
 			local c = CombatFx.counts()
+			peak.solids = math.max(peak.solids, c.forms or 0)
+			peak.lines = math.max(peak.lines, h.FxPieces.linesOut())
 			local L = h.live()
 			peak.parts = math.max(peak.parts, c.parts)
 			peak.sprites = math.max(peak.sprites, c.sprites or 0)
@@ -944,14 +961,13 @@ function H.new(opts: any?)
 		end
 		h.onEmit = onEmit
 		h.onError = onError
-		if FL then
-			FL.begin = begin
-		end
 		local caps = if h.FxSprites and h.FxSprites.caps then h.FxSprites.caps() else { sprites = 0, planes = 0 }
 		return {
 			tier = CombatFx.tier(), peak = peak, particlePeak = particlePeak, particles = particles, casts = casts, blows = blows, strikes = strikes,
 			partCap = CombatFx.partCap(), caps = caps, lightCap = if CombatFx.tier() == "high" then CombatFx.LIGHT_CAP else 8,
-			stats = if FL then FL.stats() else nil, moves = begun, errors = errs,
+			ms = spent / frames * 1000, errors = errs,
+			-- (properties set a frame: the cost that doesn't hang on how busy this machine is)
+			writes = wrote / frames, writesPeak = mostWrote,
 		}
 	end
 

@@ -66,9 +66,9 @@ local DAY = {
 	key(6.4, 1.9, rgb(116, 102, 120), rgb(166, 148, 160), 0.1, 0.28, 1.4, 0.22, rgb(250, 194, 166), rgb(196, 128, 140), rgb(255, 238, 226), 0.008, 0.05, 0.1),
 	key(8.5, 2.3, rgb(112, 114, 126), rgb(168, 176, 190), 0.05, 0.25, 0.8, 0.1, rgb(204, 220, 240), rgb(190, 176, 168), rgb(255, 250, 240), 0, 0.06, 0.1),
 	key(13, 2.5, rgb(114, 120, 134), rgb(168, 180, 198), 0.02, 0.235, 0.5, 0.04, rgb(190, 214, 242), rgb(150, 176, 210), rgb(255, 253, 247), 0, 0.07, 0.11),
-	key(16, 2.35, rgb(116, 116, 128), rgb(168, 172, 186), 0.04, 0.24, 0.7, 0.12, rgb(214, 216, 228), rgb(210, 176, 152), rgb(255, 249, 238), 0, 0.07, 0.12),
-	key(17.7, 2.45, rgb(98, 106, 146), rgb(138, 150, 204), 0.09, 0.225, 0.9, 0.26, rgb(246, 206, 176), rgb(206, 142, 140), rgb(255, 248, 240), 0.004, 0.09, 0.14),
-	key(18.7, 1.75, rgb(98, 98, 142), rgb(132, 130, 184), 0.14, 0.245, 1, 0.16, rgb(204, 152, 172), rgb(142, 82, 122), rgb(255, 230, 226), 0.01, 0.06, 0.13),
+	key(16, 2.4, rgb(120, 114, 120), rgb(178, 170, 170), 0.04, 0.24, 0.7, 0.16, rgb(226, 214, 208), rgb(216, 176, 142), rgb(255, 247, 230), 0, 0.07, 0.12),
+	key(17.7, 2.6, rgb(120, 104, 116), rgb(182, 152, 156), 0.08, 0.225, 0.9, 0.3, rgb(252, 204, 158), rgb(220, 138, 112), rgb(255, 243, 224), 0.004, 0.09, 0.14),
+	key(18.7, 1.8, rgb(114, 98, 124), rgb(160, 132, 158), 0.14, 0.245, 1, 0.16, rgb(204, 152, 172), rgb(142, 82, 122), rgb(255, 230, 226), 0.01, 0.06, 0.13),
 	key(20, 1.5, rgb(90, 94, 132), rgb(116, 126, 168), 0.15, 0.25, 0.8, 0, rgb(108, 118, 174), rgb(62, 58, 104), rgb(232, 234, 255), 0.012, 0.05, 0.11),
 	key(24, 1.5, rgb(86, 94, 132), rgb(110, 126, 170), 0.15, 0.24, 0.6, 0, rgb(98, 120, 178), rgb(44, 52, 92), rgb(230, 236, 255), 0.012, 0.05, 0.1),
 }
@@ -216,7 +216,7 @@ local function D(shadow, air, density, tint, contrast, saturation, o)
 end
 local THEMES: { [string]: any } = {
 	-- rock and crystal: deep blue rock, the crystal's cyan or violet
-	cavern = D(rgb(82, 104, 138), rgb(38, 62, 92), 0.2, rgb(240, 250, 255), 0.1, 0.14),
+	cavern = D(rgb(104, 102, 120), rgb(38, 58, 84), 0.2, rgb(240, 250, 255), 0.1, 0.14),
 	mine = D(rgb(116, 104, 112), rgb(74, 58, 52), 0.18, rgb(255, 246, 230), 0.1, 0.14),
 	quarry = D(rgb(122, 118, 122), rgb(142, 128, 112), 0.18, rgb(255, 248, 234), 0.08, 0.1),
 	crevasse = D(rgb(96, 128, 160), rgb(92, 142, 178), 0.22, rgb(238, 249, 255), 0.08, 0.12, { exposure = 0.12, lamp = 0.42 }),
@@ -279,6 +279,24 @@ local THEMES: { [string]: any } = {
 	street = D(rgb(100, 108, 138), rgb(74, 82, 118), 0.21, rgb(246, 248, 255), 0.09, 0.1),
 	market = D(rgb(112, 104, 122), rgb(84, 62, 78), 0.2, rgb(255, 248, 238), 0.09, 0.14),
 	subway = D(rgb(110, 118, 128), rgb(68, 80, 92), 0.18, rgb(246, 252, 255), 0.09, 0.07),
+	luggage = D(rgb(112, 122, 134), rgb(86, 110, 126), 0.16, rgb(255, 250, 238), 0.08, 0.12),
+	-- E's own: warm, open, nothing hidden
+	orchard = D(rgb(128, 118, 104), rgb(214, 170, 124), 0.17, rgb(255, 248, 230), 0.08, 0.15),
+	pantry = D(rgb(130, 114, 100), rgb(162, 128, 92), 0.14, rgb(255, 249, 234), 0.08, 0.15),
+	lilypond = D(rgb(112, 120, 128), rgb(168, 144, 158), 0.2, rgb(255, 248, 244), 0.08, 0.16),
+	papergarden = D(rgb(104, 96, 98), rgb(188, 160, 140), 0.15, rgb(255, 250, 240), 0.08, 0.14),
+	-- S's own
+	leviathan = D(rgb(120, 96, 108), rgb(84, 48, 66), 0.21, rgb(255, 244, 246), 0.1, 0.16),
+	upturned = D(rgb(106, 112, 142), rgb(76, 82, 132), 0.17, rgb(250, 248, 255), 0.09, 0.14),
+	eclipse = D(rgb(124, 104, 112), rgb(170, 92, 72), 0.19, rgb(255, 246, 234), 0.1, 0.14),
+	glasswood = D(rgb(112, 124, 146), rgb(126, 140, 184), 0.2, rgb(246, 252, 255), 0.09, 0.14),
+	-- above S
+	worldspine = D(rgb(126, 108, 108), rgb(184, 92, 72), 0.2, rgb(255, 246, 238), 0.1, 0.13),
+	glasssea = D(rgb(112, 122, 164), rgb(52, 66, 122), 0.17, rgb(246, 249, 255), 0.11, 0.15),
+	choir = D(rgb(126, 120, 116), rgb(156, 138, 112), 0.15, rgb(255, 251, 240), 0.08, 0.1),
+	dyingstar = D(rgb(130, 108, 108), rgb(206, 116, 66), 0.2, rgb(255, 246, 236), 0.1, 0.14),
+	kingsroad = D(rgb(114, 102, 138), rgb(64, 46, 92), 0.19, rgb(252, 247, 255), 0.11, 0.15),
+	firstgate = D(rgb(118, 126, 154), rgb(104, 148, 206), 0.18, rgb(248, 252, 255), 0.09, 0.14),
 }
 WorldMoods.THEMES = THEMES
 -- (a Red Gate, a Double Dungeon's stone halls)
@@ -310,6 +328,51 @@ function WorldMoods.dungeon(theme: string?, accent: Color3?, kind: string?): any
 		m[k] = v
 	end
 	return m
+end
+
+-- the forest a Red Gate opens onto (server/HunterLive/RedForest): a dungeon under a night sky. The snow
+-- stays pale and readable; the red is in the sky, the moon and the far edge, never over everything.
+-- stage: "turn" (the Gate shows its colour, for a moment), "wood", "blizzard", "last" (the last
+-- stand), "dawn" (it is over)
+WorldMoods.STAGES_RED = {
+	turn = { hour = 0.4, exposure = 0.34, air = { density = 0.28, haze = 1.6, glare = 0, color = rgb(204, 72, 72) }, grade = { tint = rgb(255, 214, 208), contrast = 0.1, saturation = 0.06 } },
+	wood = { hour = 0.4, exposure = 0.34, air = { density = 0.22, haze = 1.4, glare = 0, color = rgb(196, 92, 104), decay = rgb(110, 34, 52) }, grade = { tint = rgb(244, 246, 255), contrast = 0.08, saturation = 0.1 } },
+	blizzard = { hour = 0.4, exposure = 0.36, air = { density = 0.42, haze = 2.4, glare = 0, color = rgb(178, 192, 218) }, grade = { tint = rgb(240, 245, 255), contrast = 0.04, saturation = 0 } },
+	last = { hour = 0.4, exposure = 0.36, air = { density = 0.25, haze = 1.8, glare = 0, color = rgb(226, 78, 78), decay = rgb(130, 24, 34) }, grade = { tint = rgb(255, 236, 232), contrast = 0.1, saturation = 0.1 } },
+	dawn = { hour = 6.6, exposure = 0.1, air = { density = 0.24, haze = 1.2, glare = 0.1, color = rgb(250, 204, 182) }, grade = { tint = rgb(255, 246, 238), contrast = 0.06, saturation = 0.12 } },
+}
+for name, change in WorldMoods.STAGES_RED do
+	WorldMoods.stage("redforest", name, change)
+end
+function WorldMoods.redForest(stage: string?): any
+	return WorldMoods.outdoor("redforest", 0.4, "clear", if stage and WorldMoods.STAGES_RED[stage] then stage else "wood")
+end
+
+-- a boss's room: the same place with the shade turned down, so the one strong light from behind the boss
+-- (DungeonLandmarks.key) and its fires draw the room. Still never under WorldMoods.FLOOR.
+WorldMoods.BOSS_SHADE = 0.8 -- (as far down as it goes, where the place can bear it)
+WorldMoods.DARKEST = 0.43 -- (the darkest floor the builder lays, as written: DungeonBuilder.FLOOR_MIN and a little under)
+function WorldMoods.bossRoom(m: any): any
+	local out = table.clone(m)
+	out.grade = table.clone(m.grade)
+	out.grade.contrast += 0.04
+	local floor = Color3.new(WorldMoods.DARKEST, WorldMoods.DARKEST, WorldMoods.DARKEST)
+	local k = WorldMoods.BOSS_SHADE
+	while k < 1 do
+		for _, name in { "ambient", "outdoor" } do
+			local c = m[name]
+			out[name] = Color3.new(c.R * k, c.G * k, c.B * k)
+		end
+		if WorldMoods.floorLight(out, floor) >= WorldMoods.FLOOR + 0.004 then
+			break
+		end
+		k += 0.04
+	end
+	if k >= 1 then
+		out.ambient, out.outdoor, out.grade = m.ambient, m.outdoor, m.grade
+	end
+	out.bossRoom = true
+	return out
 end
 
 -- the raid on Saltwind's outer terraces: a dungeon under the open sky

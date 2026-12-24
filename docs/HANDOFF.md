@@ -24,9 +24,10 @@ A short map of what exists now. The sections below go deeper.
 |---|---|---|---|
 | Association | standing in six tiers (Registered to Pillar), the levy on Gate income, quests, bounties, medals, a pension | `Games/BitLeveling/Association.luau`, `server/HunterEstate.luau`, `server/HunterLive/Association.luau`, `client/UI/AssociationUI.luau` | `association_check` |
 | Crafting | mana crystals as materials: refine, craft scrolls and gear parts, use them | `Games/BitLeveling/Crafting.luau`, `server/HunterEstate.luau` (`crView`, `crCraft`, `crRefine`, `crUse`) | `crafting_check` |
-| Assets | very expensive things that do something: buildings, relics, a lot, a healer on call | `Games/BitLeveling/Assets.luau`, `Estate.luau`, `client/UI/AssetsUI.luau` | `assets_check` |
+| My places | homes, buildings, relics and the auction on one screen. Each place has a lot in the city (three lanes of six), a street side and an inside that grow by tier, one decision a year, callers, trouble, staff, set spots | rules: `Games/BitLeveling/Assets.luau` (prices, effects), `Property.luau` (what happens there), `Homes.luau`; server: `HunterEstate.luau` (`as...`, `pl...`), `HunterLive/PlaceRooms.luau`, `Homes.luau`; looks: `Hunter/PlaceLook.luau`, `PlaceInside.luau`, `client/PlaceSets.luau`; screen: `client/UI/PlacesUI.luau` | `property_check`, `places_live_check`, `homes_check`, `assets_check` |
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
+| With friends | WITH FRIENDS on the title, or Friends in the city: ask, they say yes, PLAY TOGETHER moves everyone to a server of their own (`server/FriendServers`, a reserved server; the save is let go first and opened again if it fails, `server/SaveMoves`). Alone you are on a public server. Rankings, guild wars' week, island records, the auction and big news are the same on every server (`server/Worldwide`, failed writes in `server/Outbox`). Teleports only work in the published game: what to turn on and a five-step test are in [`FRIENDS.md`](FRIENDS.md). `tests/friends_server_check`, `tests/friends_live_check` |
 | Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
@@ -562,6 +563,8 @@ In order of what matters most for a real launch.
    a thumbnail and icon.
 
 ### Known limits (from BITLEVELING.md)
+
+- **A Gate near everybody, with four Hunters or more spread over the city:** a lone Hunter has one within 700 studs 96% of the time, four or fifteen about 55% (somebody can still wait 25 minutes). The knobs are `posted.every` (one posted Gate for this many walkers) and `posted.next` (seconds between them) in `server/HunterLive/Pacing.luau`; about 28 Gates an hour gives 70-75%. Measure with `lune run tests/gate_rate_check 4 60 look`.
 
 - NPCs and monsters chase and strike without pathfinding around buildings (dungeon rooms are open,
   so it holds there).
@@ -1517,7 +1520,7 @@ done twice; the account remembers (`stringsKnown`).
 - `CityDetail.luau`: the Association's court and its board spots, a landmark a district, shop names (one a
   shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
   that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
-- `HomeFurnish.luau`: what is in a home, by its size.
+- `Hunter/HomePlans` (each home's floor plan), `Hunter/HomeThings` (its furniture), `Hunter/RoomShell` (walls, windows, views), `Hunter/HomeLook` (its street side).
 
 ### The dungeons' rooms
 - `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen
@@ -1548,11 +1551,13 @@ the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
-- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.every`, `CLOCK.hours`: one arc in two weeks, the two
-  islands in turn, always at the weekend, the hour going round so Europe, the Americas and Asia each get an
-  evening. Counted from the UTC week, so every server says the same; nothing rolled. Six days before (`CLOCK.signs`)
-  every travel desk's board and the harbour's name the day, and the relief force's stores pile up on the deck. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
-  next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.period`: one arc every 6 h 15 min, the two islands in
+  turn (each every 12 h 30 min). Counted from the UTC time, so every server says the same; nothing rolled. The
+  start moves on an hour a day, so in 25 days each island has come at every hour. An hour before (`CLOCK.signs`)
+  every travel desk's board and the harbour's count it down, and the relief force's stores pile up on the deck.
+  The city hears of an arc twice: the news half an hour before, and one offer when the boats leave (`R.offer`; it
+  waits for the end of a fight, and a no stands for the whole arc). `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
+  next one in words. Config: `hunterLive.arcs.clock` (period, lengths, or `slots`, a weekly list), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
   Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`), and the island starts going up out at sea:
@@ -1571,13 +1576,19 @@ The islands are **not** places to travel to. They exist only while their arc run
   have a warden, later ones a caller; two tasks call at once and the one not done is lost, which strengthens
   the lord; the lord has four parts with splits (three places held at once), marks to share and to carry away, and
   ground that closes in; a Hunter comes back from one fall (one more with the doctor, and what the harbour sends).
+- **What it pays** (`Hunter/Drops.ISLAND`): the full spoils once a day (UTC) for each island and player: one win, one
+  loss, one harbour shift, one chest with material (`data.islandDay`, `ops.full`). After that 35% of the pay and next to
+  no material, no weapon, no first pick. Ten arcs in a week for a prepared crew: half an island weapon found, about 13
+  of each island's material (14 make a weapon), one S-rank weapon by first pick; less than Red and Enchanted hoards
+  bring in the same hours. The mantle and the title are won once.
 - **Everyone else** (`IslandDuty.luau`): the ferry harbour while it runs. Carry the wounded to the ambulance and
   stores to the boats, fend off strays of your own rank. Six loads give the crew one more return; a hand is
   paid once for each arc.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
-  while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
-  before until it is over.
+  while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 12 min
+  before until it is over. The streets' own small events, the Gates and the street scenes go on for whoever stays
+  (`E.streetWait`, `E.away`): `tests/city_pace_check 6 90 arc`.
 - **Never the end of a life**: a killing blow on an island is caught (`m.onLethal`, and a hook in
   `HunterLive/init`'s `Died`): the camp while the Hunter has a return left, else the city, and no more boats for them in that arc.
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
@@ -1678,7 +1689,7 @@ What the life does in the Hunter half:
 |---|---|---|
 | Home close | people at home have a warm word; a first talk each year brings you closer | blows hurt you a little less (`api.edge`, under Power's caps) |
 | Home cold | "We thought you were the postman." | that help is gone, and nobody rang |
-| A partner, a child | they stand in your home (`server/HunterLive/HomeFolk`); before you own one, somebody answers at the door | once a year, who was waiting up |
+| A partner, a child | they stand in your home, the rented room included (`server/HunterLive/PlaceRooms`) | once a year, who was waiting up |
 | A loan | letters on a stand by your door: hold J to pay | a tenth of what a Gate pays goes to the debt, coin for coin; the results plate says how much and what's left (`view.loan`) |
 | Body low | your own bed helps, once a year | a line on the way home; nothing is taken away |
 | A steady trade | | one small help by trade: healing, guard, Mana or finds |
@@ -1691,3 +1702,84 @@ family (five at most) is built when you come into your home and gone when you le
 
 To tune: the yearly drift is in `api.year`, how often each side gets its turn in `api.wants`, what
 an investment gives back in `LL.BETS`.
+
+## The mod menu (what it is made of)
+
+- **The door**: `server/Admin.luau` asks who may (Config.admin) on every press. `server/AdminTools/Guard`
+  bounds what is sent, how often, and what is asked about first.
+- **What it offers is data**: one line in `server/AdminTools/Actions.luau` plus one op makes a new action; the
+  search, the pins and "again" know it by themselves. Ops are in `Presets`, `Fight`, `Gates`, `World`, `Checks`.
+- **The screen**: `client/UI/AdminMenu` (only the rows in sight exist), `AdminIndex` (the search),
+  `AdminLocal` (slow motion, the dummy's numbers, cutscenes), `AdminChecks` (numbers, the walk, the report).
+- **Nothing leaks**: a test copies the life first ("Put my life back") and marks it `life.tested`; no board or
+  record counts such a life. `S.testing` is nil unless a switch is on, and everything ends in `S.adminLeft`.
+- **Tests**: `mod_menu_check` (door, search, screen; also with `phone`), `mod_tools_check` (the tools on the real server),
+  `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
+- A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.
+
+<<<<<<< HEAD
+## 20. A boss comes in, changes and falls (filmed scenes in a fight)
+
+| What | Where |
+| --- | --- |
+| Which boss comes in which way, and every hold time | `Games/BitLeveling/BossEntrances.luau` (server and client read the same table) |
+| The set a scene is built with | `client/BossSet.luau` (its header lists every tool) |
+| The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
+| Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
+| Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
+| The fight held for it | `server/HunterLive/Dungeon.luau`: `hold`, `phaseScene`, `lastBlow`, `D.skipIntro` |
+
+Hold times (`BossEntrances`):
+
+- An entrance: `Entrances.seconds(way, seen, mid)`, 4 to 7 s; 1.5 s when everyone there has met it.
+- A class trial's keeper: `Entrances.trials[tier]` is its way in, held for `Entrances.seconds` of it.
+- A phase change: `PHASE` 2.6 s, `PHASE_SEEN` 1.1 s. Held for less than 1.8 s it is words alone.
+- The last blow: `FALL` 3.1 s, nothing when seen.
+- An island's boss: `ISLAND` 6.2 s (`islands` says which way).
+
+Rules every scene keeps, each with a test in `tests/boss_scenes_check` or section 9 of
+`tests/boss_games_check`: nobody is hurt or moved while it runs; it ends where your camera is; a
+party skips it by majority; nothing over an open menu; one at a time; less of everything on Low. If a
+frame fails, the lens is lost, the boss goes, you fall, leave or get a new body, or the Gate ends,
+the camera is yours within a second. A scene takes the room's size from rays and the named spots as
+it plays, never from a table.
+=======
+## 20. The Red Gate is a forest
+
+A Red Gate (1 live Gate in 50, `HunterWork.RED`) looks like any other for three seconds. Then its light
+turns, the way back is gone and the wall in front falls onto one open snow forest at night, 1.9 million
+square studs, with no way out but the end of it. `HunterLive/RedForest.luau` is the play,
+`RedForestLand.luau` the ground (built spread over frames, removed after), `client/RedForestView.luau`
+the cold, the snow and the sounds, `WorldMoods.STAGES_RED` its light, `Scaling.RED_FOREST` every number.
+A story's own Red Gates keep their written rooms.
+
+- **Two ways to win**, one line on the screen: live through the clock (12 to 15 minutes by rank, a last
+  stand in the final 90 seconds; pays 45%, no Red Hoard), or put down both the war-leader in the pale camp
+  and the old bear in its den (the Red Hoard). When one falls the other comes for you, angrier.
+- **Enemies**: two bands on every walking round, camps, dens and archers' decks. A group nobody is near has no body, only
+  a place (`Group.pos`); it gets bodies at 185 studs and loses them at 265, 24 for one Hunter, five more for
+  each other, 42 at most. Hunts come all night. A Hunter never goes long without seeing or hearing one.
+- **The cold** runs down in 150 seconds away from a fire, slower while you move or fight, and never takes the
+  last fifth of your Health. Ten campfires and a beacon; lighting one takes 1.2 seconds and throws back what is near.
+- **No safe spot**: a deck, a rock, a cliff, the air or one fire gets you shot at or hunted.
+- **Five lost Hunters** can be reached in time or not. Flags on the life: `redforest` (nights, a count),
+  `redforest_both`, `redforest_survived`, `redforest_alone`, `redforest_saved` and `redforest_lost` (counts).
+- **A dropped connection** has three minutes to be back; after that it is a fall, written only by the
+  forest's own server. A server that closes or a forest that breaks costs nothing.
+- **Testing**: `S.HunterLive.dungeons.red.skip(inst, "last" | "elf" | "bear" | "blizzard" | "out")` with
+  `inst = S.HunterLive.dungeons.of(player)`. `tests/red_forest_check` walks it, `tests/red_hard_check` plays
+  whole nights with measured Hunters and prints the table, `tests/red_gate_check` covers the odds and the hoard.
+
+## 21. What else happens in a Gate
+
+`HunterLive/DungeonTurns.luau`: the halls a Gate's goal leaves alone each get one TURN, so a run is a goal, two
+to four turns and a boss found one way or another. Thirteen of them (`Turns.DEFS`, seven open to E-rank, all by B):
+mana kegs to run into, runaway lights, ones still stone, the gilded one, a burst for three quick kills, a gong
+that stops the hall, a champion's duel, a bounty on a clock, a chest that isn't, a roof that falls on them too, a
+hand through the wall,
+two bound together, a chained beast that fights for you. None waits, none holds a hall shut, none is ever a
+penalty. A Hunter never gets one of the last five (`life.hw.gateTurns`), nor twice in one Gate. A boss's room
+has kegs or a gong about one time in three, and the boss is found hurt, asleep or with two elites in three
+runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
+menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.
+>>>>>>> integ-1224g

@@ -73,6 +73,7 @@ KitDresser.RADIUS = 260 -- the live city is dressed within this many studs of th
 KitDresser.UNIT_RADIUS = 220 -- Hunters, NPCs and monsters
 KitDresser.BOSS_RADIUS = 420 -- a boss (it's big, and it's the point)
 KitDresser.ARM_RADIUS = 95 -- someone else's weapon wears its meshes this near; past it, its plain blocks
+KitDresser.MONSTER_ARMS_LOW = 30 -- (on Low, a monster's: armRadius)
 KitDresser.FAR = 1.35 -- undressed past RADIUS x FAR (a margin, so walking back and forth doesn't churn)
 -- a monster wears its far version past this (it gets its full one back a tenth nearer, so nothing flips
 -- to and fro); 0: always the far one (client/Graphics: Low). A boss goes by the level alone, and never
@@ -218,7 +219,6 @@ local function sync(rec: any, prop: string)
 		m.Transparency = meshAlpha(rec, p.Transparency)
 	elseif prop == "Color" then
 		m.Color = p.Color
-        if m:GetAttribute("DyedDetail") then pcall(MeshLibrary.detailSurface,m,p,m:GetAttribute("KitRole")) end
 	elseif prop == "Material" then
 		m.Material = p.Material
 	elseif prop == "Reflectance" then
@@ -335,6 +335,7 @@ local function serverDressed(unit: Instance): boolean
 	return false
 end
 
+local MonsterKit: any = nil -- (Hunter/MonsterKit: monsters with a design of their own)
 local function fromData(): boolean
 	return KitFromData ~= nil and KitFromData.source() == "data"
 end
@@ -342,7 +343,7 @@ end
 -- (a weapon's own meshes are always this client's, with a published kit too: Hunter/KitFromData.arm;
 -- what the server dressed is marked Dressed, and is left as it is)
 local function armed(unit: Instance): boolean
-	return unit:GetAttribute("WeaponBase") ~= nil and KitFromData ~= nil and KitFromData.arms ~= nil and KitFromData.arms()
+	return (unit:GetAttribute("WeaponBase") ~= nil or unit:GetAttribute("MonsterDesign") ~= nil) and KitFromData ~= nil and KitFromData.arms ~= nil and KitFromData.arms()
 end
 
 local function posOf(i: Instance): Vector3?
@@ -528,6 +529,9 @@ local function undressUnit(u: any)
 		end)
 	end
 	u.recs = {}
+	if MonsterKit then
+		pcall(MonsterKit.strip, u.unit) -- (a monster's own meshes: Hunter/MonsterKit)
+	end
 	if units[u.key] then
 		units[u.key] = nil
 		unitCount -= 1
@@ -535,12 +539,27 @@ local function undressUnit(u: any)
 end
 
 local function unitRadius(unit: Instance): number
-	return if unit:GetAttribute("Boss") then KitDresser.BOSS_RADIUS else KitDresser.UNIT_RADIUS
+	local far = if unit:GetAttribute("Boss") then KitDresser.BOSS_RADIUS else KitDresser.UNIT_RADIUS
+	return if MonsterKit then MonsterKit.reach(unit, far, KitDresser.UNIT_RADIUS < 200) else far
 end
 
+local function isMonster(unit: Instance): boolean
+	return unit:GetAttribute("Gait") ~= nil and unit:GetAttribute("R6Look") == nil
+end
+-- how near a unit's weapon wears its meshes: on Low a monster's only close to (its plain blocks,
+-- the same length and swing, read well enough past that; a boss's is what you watch)
+function KitDresser.armRadius(unit: Instance): number
+	if KitDresser.LITE_FROM <= 0 and isMonster(unit) and not unit:GetAttribute("Boss") then
+		return math.min(KitDresser.ARM_RADIUS, KitDresser.MONSTER_ARMS_LOW)
+	end
+	return KitDresser.ARM_RADIUS
+end
 -- how much of its weapon a unit shows: yours and a menu's all of it; someone else's a lighter one
 -- near, and its plain blocks far off (Hunter/MeshLibrary.armLevel)
 local function armLevel(unit: Instance, mode: string, u: any): string
+	if unit:GetAttribute("SmallPicture") then
+		return "lite" -- (a list's small picture, UI/ItemPreview: a page of forty in full is more than is kept)
+	end
 	if mode ~= "live" or not limited() then
 		return "full"
 	end
@@ -554,7 +573,8 @@ local function armLevel(unit: Instance, mode: string, u: any): string
 	local at = focus and posOf(unit)
 	if focus and at then
 		local d = (at - focus).Magnitude
-		if d > KitDresser.ARM_RADIUS * 1.3 or (d > KitDresser.ARM_RADIUS and (not u or u.arms ~= "lite")) then
+		local r = KitDresser.armRadius(unit)
+		if d > r * 1.3 or (d > r and (not u or u.arms ~= "lite")) then
 			return "none"
 		end
 	end
@@ -588,15 +608,16 @@ local function undressArms(u: any)
 	u.arms = "none"
 end
 -- ── a monster's level: its full meshes, or its far version ──
-local function isMonster(unit: Instance): boolean
-	return unit:GetAttribute("Gait") ~= nil and unit:GetAttribute("R6Look") == nil
-end
 local function bodyLevel(unit: Instance, mode: string): string
 	if mode ~= "live" or not limited() or not isMonster(unit) then
 		return "full"
 	end
+	local design = MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil
 	if unit:GetAttribute("Boss") then
-		return if KitDresser.LITE_BOSS then "lite" else "full"
+		return if KitDresser.LITE_BOSS and not design then "lite" else "full"
+	end
+	if design then
+		return "lite" -- (relevelAll gives the nearest ones their meshes)
 	end
 	local focus = focusAt()
 	local at = focus and posOf(unit)
@@ -609,6 +630,11 @@ local function relevel(u: any, level: string)
 		return
 	end
 	u.body = level
+	if MonsterKit and u.unit:GetAttribute("MonsterDesign") ~= nil then
+		-- (its own model: its meshes, or the blocks under them)
+		pcall(if level == "full" then MonsterKit.dress else MonsterKit.strip, u.unit)
+		return
+	end
 	local recs = u.recs
 	u.recs = {}
 	dressingUnit = u
@@ -652,11 +678,13 @@ KitDresser.relevel = relevel
 -- (four times a second) who wears which: the nearest in full, up to FULL_UNITS and LITE_FROM
 local function relevelAll(focus: Vector3)
 	local list = {}
+	local own = {} -- (those with a model of their own: Hunter/MonsterKit says how many)
 	for _, u in units do
 		local unit = u.unit
 		if unit.Parent and isMonster(unit) then
+			local design = MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil
 			if unit:GetAttribute("Boss") then
-				local want = if KitDresser.LITE_BOSS then "lite" else "full"
+				local want = if KitDresser.LITE_BOSS and not design then "lite" else "full"
 				-- (never in the middle of a move)
 				if u.body ~= want and unit:GetAttribute("Casting") == nil and unit:GetAttribute("Charging") == nil and os.clock() - (u.blowAt or -10) > 1.5 then
 					relevel(u, want)
@@ -664,7 +692,7 @@ local function relevelAll(focus: Vector3)
 			else
 				local at = posOf(unit)
 				if at then
-					table.insert(list, { u = u, d = (at - focus).Magnitude * (if u.body == "full" then 0.9 else 1) })
+					table.insert(if design then own else list, { u = u, d = (at - focus).Magnitude * (if u.body == "full" then 0.9 else 1) })
 				end
 			end
 		end
@@ -672,6 +700,18 @@ local function relevelAll(focus: Vector3)
 	table.sort(list, function(a, b)
 		return a.d < b.d
 	end)
+	if own[1] then
+		table.sort(own, function(a, b)
+			return a.d < b.d
+		end)
+		local most, reach = MonsterKit.full(KitDresser.LITE_FROM, KitDresser.FULL_UNITS)
+		for i, e in own do
+			local want = if i <= most and e.d < reach and not safeMode then "full" else "lite"
+			if e.u.body ~= want then
+				relevel(e.u, want)
+			end
+		end
+	end
 	local changes = 0
 	for i, e in list do
 		local want = if i <= KitDresser.FULL_UNITS and e.d < KitDresser.LITE_FROM * 0.9 then "full" else "lite"
@@ -800,6 +840,9 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	end
 	if mode == "live" and not unitNear(unit) then
 		-- (far off, or no room: it waits until it comes near)
+		if MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil then
+			MonsterKit.arm(unit:GetAttribute("MonsterDesign")) -- (its meshes are ready before it is)
+		end
 		waiting[keyOf(unit)] = { unit = unit, kind = kind }
 		return 0
 	end
@@ -828,6 +871,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	end
 	MeshLibrary.armLevel = armLevel(unit, mode :: string, u)
 	MeshLibrary.missed = false
+	MeshLibrary.armFirst = mode == "scene"
 	-- (one that wears some of its meshes already keeps to that level)
 	MeshLibrary.bodyLevel = if u and u.body then u.body else bodyLevel(unit, mode :: string)
 	if u then
@@ -851,6 +895,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	dressingUnit = nil
 	MeshLibrary.conceal = before
 	MeshLibrary.armLevel = "full"
+	MeshLibrary.armFirst = false
 	MeshLibrary.bodyLevel = "full"
 	lacking[keyOf(unit)] = if MeshLibrary.missed then { unit = unit, kind = kind } else nil
 	if not ok then
@@ -1091,7 +1136,7 @@ function KitDresser.tick(now: number?)
 		end
 	end
 	for _, u in units do
-		if u.arms == "lite" or u.arms == "none" then
+		if (u.arms == "lite" or u.arms == "none") and u.unit.Parent then
 			local level = armLevel(u.unit, "live", u)
 			if level ~= u.arms then
 				if level == "none" then
@@ -1242,6 +1287,10 @@ function KitDresser.start(opts: any?)
 		return require(hunter:WaitForChild("Monsters"))
 	end)
 	Monsters = if okM then M else nil
+	local okK, MK = pcall(function()
+		return require(hunter:WaitForChild("MonsterKit"))
+	end)
+	MonsterKit = if okK then MK else nil
 	-- a phone: a smaller radius and cap
 	pcall(function()
 		local UIS = game:GetService("UserInputService")

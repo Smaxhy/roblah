@@ -122,7 +122,7 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 		local rec: any = { n = p.Name, cf = cf, s = { r5(p.Size.X), r5(p.Size.Y), r5(p.Size.Z) }, c = { r5(p.Color.R), r5(p.Color.G), r5(p.Color.B) }, m = p.Material.Name, t = p.Transparency, r = p.Reflectance }
 		local g, role = p:GetAttribute("GarbMesh"), p:GetAttribute("KitRole")
 		if type(g) == "string" then
-			rec.garb, rec.t = g, 0
+			rec.garb, rec.t, rec.tint = g, 0, p:GetAttribute("GarbTint")
 			if p:GetAttribute("GarbClear") then continue end -- (a lens: not drawn here)
 		elseif p:IsA("MeshPart") then
 			if type(role) ~= "string" or p.Transparency > 0.97 then continue end

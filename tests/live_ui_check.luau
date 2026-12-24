@@ -113,7 +113,7 @@ end
 
 local gui = ProxyInstance.new("ScreenGui")
 local sampleBoard = {
-	modeName = "Normal World", gateYear = 10, beforeGates = false, city = "Seoul", country = "Korea", rank = "C", rewritten = false,
+	modeName = "Medium", gateYear = 10, beforeGates = false, city = "Seoul", country = "Korea", rank = "C", rewritten = false,
 	news = { { year = 10, tag = "canon", tone = "strange", text = "The Association confirms Korea's 10th S-rank Hunter." }, { year = 10, tag = "local", tone = "danger", text = "DUNGEON BREAK at Hongdae's main street." } },
 	recent = { { n = 1, year = 10, rank = 3, kind = "gate", place = "Hongdae", city = "Seoul", outcome = "break_contained", dead = 4, broke = true, player = { role = "fought", won = true } } },
 	history = { { kind = "awakened", age = 17, rank = 3, class = "fighter" }, { kind = "break", age = 24, rank = 3, place = "Hongdae", role = "fought" } },
@@ -311,7 +311,7 @@ local okFB, eFB = pcall(function()
 		local root = unwrap(gui):FindFirstChild("Forge", true)
 		assert(root, "no Forge")
 		assert(hasText(root, "Level ") and hasText(root, "weapon power"), "no weapon level on the card")
-		assert(root:FindFirstChild("Why", true), "a FORGE button that waits doesn't say why")
+		assert(root:FindFirstChild(if away then "Away" else "Why", true), "a FORGE button that waits doesn't say why")
 		assert(not hasText(root, " M won"), "money said as 'M won', not the game's own way")
 		local _, bad = wordsOf(root, "forge weapon")
 		assert(bad == nil, bad)
@@ -319,12 +319,15 @@ local okFB, eFB = pcall(function()
 			assert(root:FindFirstChild("Away", true), "away from a forge: no word on where to go")
 		end
 		handle.tab("buy")
-		assert(hasText(root, "SUPPLIES") and hasText(root, "Shortsword") and root:FindFirstChild("Why", true), "BUY: no supplies, no weapons, or a waiting BUY without a why")
-		assert(not hasText(root, "Twin Comets"), "BUY shows the life's own class first")
+		assert(root:FindFirstChild("Item_w_shortsword_1", true), "BUY: no picture of the weapon for sale")
+		assert(not root:FindFirstChild("Item_w_twin_comets_2", true), "BUY shows the life's own class first")
+		handle.pick("buy", "w_shortsword_1")
+		assert(hasText(root, "Shortsword") and hasText(root, "yours") and root:FindFirstChild(if away then "Away" else "Why", true), "BUY: the picked weapon isn't named, compared with yours, or waits without a why")
 		_, bad = wordsOf(root, "forge buy")
 		assert(bad == nil, bad)
 		handle.tab("sell")
-		assert(hasText(root, "Frostbite Saber") and hasText(root, "workshop pays") and root:FindFirstChild("Why", true), "SELL: no rows, or the one in hand without a why")
+		handle.pick("sell", "w_frostbite_saber_2+keen1")
+		assert(hasText(root, "Frostbite Saber") and hasText(root, "workshop pays") and root:FindFirstChild(if away then "Away" else "Why", true), "SELL: nothing to pick, or the one in hand without a why")
 		_, bad = wordsOf(root, "forge sell")
 		assert(bad == nil, bad)
 		ForgeUI.close()

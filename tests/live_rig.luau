@@ -41,9 +41,12 @@ function LiveRig.boot(opts: any?): any
 		return REAL[v] or v
 	end
 	env.unwrap = unwrap
-	local signal = { Connect = function()
+	-- (Once too: a boss's lights wait for its body's end that way. Without it every boss stopped half
+	-- made here, with an ordinary monster's Health, and only here)
+	local function quiet()
 		return { Disconnect = function() end, Connected = true }
-	end }
+	end
+	local signal = { Connect = quiet, Once = quiet }
 	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptHidden = true }
 	local serverLog = { all = {}, one = {}, onServer = nil }
 	env.serverLog = serverLog
@@ -119,6 +122,7 @@ function LiveRig.boot(opts: any?): any
 		end,
 		RemoveTag = function() end,
 	}
+	env.METHODS = METHODS -- (a test that walks its own bodies gives MoveTo a meaning: tests/play_pace_check)
 	local wrap
 	local function wrapOut(v: any): any
 		if typeof(v) == "Instance" then
@@ -163,6 +167,19 @@ function LiveRig.boot(opts: any?): any
 				end
 				if k == "Position" and real:IsA("BasePart") then
 					return real.CFrame.Position
+				end
+				if k == "Destroy" then
+					-- (gone, and still readable, as in Roblox: Lune raises on anything read off it)
+					return function()
+						real.Parent = nil
+					end
+				end
+				if (k == "AssemblyLinearVelocity" or k == "AssemblyAngularVelocity") and real:IsA("BasePart") then
+					-- (nothing moves by itself here: standing still unless something set it)
+					local okV, was = pcall(function()
+						return real[k]
+					end)
+					return if okV and was ~= nil then was else roblox.Vector3.zero
 				end
 				local okGet, v = pcall(function()
 					return real[k]
@@ -212,6 +229,16 @@ function LiveRig.boot(opts: any?): any
 	local queue = {}
 	local warnings = {}
 	env.warnings = warnings
+	-- (what breaks inside the server is caught there and warned: printed once here, or a test goes on
+	-- with a half-made boss and nobody hears of it)
+	local printed = {}
+	local function heard(text: string)
+		table.insert(warnings, text)
+		if string.find(text, ":%d+: ") and not printed[text] then
+			printed[text] = true
+			print("  [the server broke] " .. text)
+		end
+	end
 	local fakeNow = 1000
 	Loader.globals = {
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
@@ -222,7 +249,11 @@ function LiveRig.boot(opts: any?): any
 			return { ... }
 		end },
 		warn = function(...)
-			table.insert(warnings, table.concat({ ... }, " "))
+			local words = {}
+			for i = 1, select("#", ...) do
+				words[i] = tostring((select(i, ...)))
+			end
+			heard(table.concat(words, " "))
 		end,
 		os = setmetatable({ clock = function()
 			return fakeNow
@@ -269,7 +300,7 @@ function LiveRig.boot(opts: any?): any
 			local job = table.remove(queue, 1)
 			local ok, err = pcall(job.f, table.unpack(job.args, 1, job.args.n))
 			if not ok then
-				table.insert(warnings, "delayed job failed: " .. tostring(err))
+				heard("delayed job failed: " .. tostring(err))
 			end
 			n += 1
 		end
@@ -285,7 +316,7 @@ function LiveRig.boot(opts: any?): any
 	Config.pack = "BitLeveling"
 	Config.hunterLive = Config.hunterLive or {}
 	Config.hunterLive.civilians = opts.civilians or 2
-	Config.hunterLive.firstDelay = 1e9
+	Config.hunterLive.firstDelay = opts.firstDelay or 1e9
 	local Engine = Loader.require(shared.Engine)
 	local pack = Loader.pack(shared)
 	local sim = Engine.Sim.new(pack)
@@ -294,12 +325,17 @@ function LiveRig.boot(opts: any?): any
 	local rsReal = I.new("Folder")
 	local remotes = I.new("Folder")
 	remotes.Name = "Remotes"
-	Loader.attach(shared, "Remotes", remotes)
+	Loader.attach(shared, "Remotes", wrap(remotes)) -- (or a kill's own FX fails and that step of the monsters with it)
 	local wsReal = I.new("Workspace")
 	env.workspace = wrap(wsReal)
 	local players = {}
 	for i = 1, opts.players or 1 do
-		table.insert(players, { UserId = 700 + i, Name = "Hunter" .. i, DisplayName = "Hunter " .. i, Parent = wsReal, Character = nil, IsFriendsWith = function()
+		local attributes: { [string]: any } = {}
+		table.insert(players, { SetAttribute = function(_, k, v)
+			attributes[k] = v
+		end, GetAttribute = function(_, k)
+			return attributes[k]
+		end, UserId = 700 + i, Name = "Hunter" .. i, DisplayName = "Hunter " .. i, Parent = wsReal, Character = nil, IsFriendsWith = function()
 			return false
 		end, RequestStreamAroundAsync = function() end, Kick = function() end })
 	end
@@ -434,6 +470,23 @@ function LiveRig.boot(opts: any?): any
 			return { ok = true }
 		end,
 	}
+	-- (a player guild's name: Roblox's filter lets everything through, and the list of names taken
+	-- is a table here. tests/guild_logo_check makes both of them say no, or nothing)
+	S.filterText = function(_, text)
+		return text
+	end
+	env.guildNames = {}
+	S.guildStore = function()
+		return { UpdateAsync = function(_, key, fn)
+			local new = fn(env.guildNames[key])
+			env.guildNames[key] = if new ~= nil then new else env.guildNames[key]
+			return new
+		end, GetAsync = function(_, key)
+			return env.guildNames[key]
+		end, RemoveAsync = function(_, key)
+			env.guildNames[key] = nil
+		end }
+	end
 	env.S = S
 	-- a session's life, swapped for another
 	function env.setLife(i: number, life: any)
@@ -446,7 +499,7 @@ function LiveRig.boot(opts: any?): any
 		if heartbeat then
 			local ok, err = pcall(heartbeat, dt or 0.1)
 			if not ok then
-				table.insert(warnings, "heartbeat failed: " .. tostring(err))
+				heard("heartbeat failed: " .. tostring(err))
 			end
 		end
 		for _, fn in env.extraBeats do

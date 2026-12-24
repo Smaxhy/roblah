@@ -49,8 +49,8 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 	-- what a house is: its kind and seat, words, history, keepsake, perk
 	local function housePage(parent, house, order: number, center: boolean)
 		local align = if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-		Kit.text({ Text = Format.escape(string.upper(house.kind .. "  ·  " .. house.seat)), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, TextXAlignment = align, LayoutOrder = order, ZIndex = 2, Parent = parent })
-		Kit.text({ Text = "“" .. Format.escape(house.motto) .. "”", FontFace = F.serifItalic, TextSize = 15, TextColor3 = C.text, TextXAlignment = align, LayoutOrder = order + 1, ZIndex = 2, Parent = parent })
+		Kit.text({ Text = Format.escape(string.upper(house.kind .. "  ·  " .. house.seat)), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = align, LayoutOrder = order, ZIndex = 2, Parent = parent })
+		Kit.text({ Text = "“" .. Format.escape(house.motto) .. "”", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.text, TextXAlignment = align, LayoutOrder = order + 1, ZIndex = 2, Parent = parent })
 		Kit.text({ Text = Format.escape(house.lore), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order + 2, ZIndex = 2, Parent = parent })
 		if house.keepsake or house.elder then
 			Kit.text({
@@ -78,14 +78,14 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 			local page = Kit.panel({ Name = "NamePage", BackgroundColor3 = C.panelLo, LayoutOrder = 2, ZIndex = 2, Parent = content }, nil, C.accent)
 			Kit.padding(12, 14, 12, 14).Parent = page
 			Kit.list(5).Parent = page
-			Kit.text({ Text = Format.color(Format.escape(reading.name), reading.color), FontFace = F.display, TextSize = 24, LayoutOrder = 1, ZIndex = 2, Parent = page })
+			Kit.text({ Text = Format.color(Format.escape(reading.name), reading.color), FontFace = F.display, TextSize = 22, LayoutOrder = 1, ZIndex = 2, Parent = page })
 			if reading.house then
 				housePage(page, reading.house, 2, false)
 			elseif reading.flavor then
 				Kit.text({ Text = Format.escape(reading.flavor), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = page })
 			end
 		end
-		local narrow = content.AbsoluteSize.X > 0 and content.AbsoluteSize.X < 520
+		local narrow = Kit.sizeOf(content).X < 520
 		for i, t in album.tiers do
 			local color = if t.color then Theme.rgb(t.color) else C.text
 			Kit.text({ Text = Format.color(string.upper(t.name), color) .. "  ·  " .. Format.color(string.format("%d of %d found", t.seen, t.total), C.sub), FontFace = F.display, TextSize = 14, LayoutOrder = 10 * i, ZIndex = 2, Parent = content })
@@ -110,7 +110,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 					LayoutOrder = k,
 					ZIndex = 3,
 					Parent = grid,
-				}, { Kit.corner(4) })
+				}, { Kit.corner(5) })
 				if n.seen then
 					b.Activated:Connect(function()
 						ctx.sound("click")
@@ -275,7 +275,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 								idx = k
 							end
 						end
-						ctx.sound(if idx >= 3 then "win" else "coin")
+						ctx.sound(if idx >= 3 then "unlock" else "statUp")
 						if idx >= 3 and ctx.celebrate then
 							ctx.celebrate(string.upper(result.rolled.tierName or "Rare") .. " NAME", result.rolled.name, tierColor(state, result.rolled.tier))
 						end
@@ -291,7 +291,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 				style = if (state.rolls or 0) > 0 then "primary" else "ghost",
 				size = UDim2.new(1, 0, 0, 46),
 				order = 3,
-				textSize = 16,
+				textSize = 17,
 				zIndex = 2,
 				enabled = (state.rolls or 0) > 0,
 				onClick = function()
@@ -306,7 +306,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 					style = "primary",
 					size = UDim2.new(1, 0, 0, 42),
 					order = 3,
-					textSize = 15,
+					textSize = 14,
 					zIndex = 2,
 					onClick = function()
 						doRoll(true)
@@ -380,7 +380,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 				Kit.text({ Text = Format.escape(t.perk), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = r })
 			end
 			if t.examples and #t.examples > 0 then
-				Kit.text({ Text = (if t.count then tostring(t.count) .. " names, such as " else "e.g. ") .. Format.escape(table.concat(t.examples, ", ")), FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = r })
+				Kit.text({ Text = (if t.count then tostring(t.count) .. " names, such as " else "e.g. ") .. Format.escape(table.concat(t.examples, ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = r })
 			end
 		end
 		-- every name there is

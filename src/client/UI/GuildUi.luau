@@ -44,10 +44,10 @@ local GuildUi = {}
 local hooked: any = nil
 
 local WHITE = Color3.new(1, 1, 1)
-local GREEN = Color3.fromRGB(122, 214, 150)
-local AMBER = Color3.fromRGB(255, 190, 90)
-local RED = Color3.fromRGB(255, 110, 110)
-local TONES = { good = GREEN, danger = RED, plain = Color3.fromRGB(220, 226, 240), strange = Color3.fromRGB(176, 150, 255) }
+local GREEN = Theme.tint.green
+local AMBER = Theme.tint.gold
+local RED = Theme.tint.red
+local TONES = { good = GREEN, danger = RED, plain = Theme.tint.silver, strange = Theme.tint.violet }
 GuildUi.TONES = TONES
 GuildUi.GREEN, GuildUi.AMBER, GuildUi.RED = GREEN, AMBER, RED
 
@@ -251,7 +251,7 @@ function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size:
 				BorderSizePixel = 0,
 				ZIndex = z + 1,
 				Parent = plot,
-			}, { new("UICorner", { CornerRadius = UDim.new(0, 3) }) })
+			}, { Kit.corner(3) })
 			bar:SetAttribute("Year", p[1])
 			bar:SetAttribute("Rep", p[2])
 		end
@@ -261,9 +261,9 @@ function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size:
 			local word = if diff > 0 then string.format("up %d", diff) elseif diff < 0 then string.format("down %d", -diff) else "level"
 			-- (opts.short, a narrow box: the year it starts from is under the first column anyway)
 			local headText = if opts.short then string.format("REPUTATION · %s", string.upper(word)) else string.format("REPUTATION · %s SINCE GATE YEAR %d", string.upper(word), first[1])
-			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), Text = headText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 11, TextColor3 = C.sub, ZIndex = z, Parent = f })
-			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = C.faint, ZIndex = z, Parent = f })
-			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 11, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), Text = headText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 12, TextColor3 = C.faint, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 12, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
 		end
 	end
 	if parent then
@@ -379,7 +379,7 @@ function GuildUi.pill(parent: Instance, text: string, color: Color3, order: numb
 		Text = string.upper(text),
 		TextColor3 = color:Lerp(WHITE, 0.3),
 		FontFace = F.display,
-		TextSize = 11,
+		TextSize = 12,
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(color, 1, 0.45) })
@@ -442,7 +442,7 @@ function GuildUi.accessLine(parent: Instance, acc: any?, order: number)
 	end
 	local color = if acc.ok then GREEN else AMBER
 	local head = if acc.ok then ("ACCESS · " .. string.upper(acc.label or "")) else ("NO ACCESS · " .. string.upper(acc.label or ""))
-	Kit.text({ Name = "Access", Text = head, FontFace = F.display, TextSize = 11, TextColor3 = color, LayoutOrder = order, Parent = parent })
+	Kit.text({ Name = "Access", Text = head, FontFace = F.display, TextSize = 12, TextColor3 = color, LayoutOrder = order, Parent = parent })
 	if acc.how and acc.how ~= "" then
 		Kit.text({ Name = "How", Text = acc.how, FontFace = F.ui, TextSize = 12, TextColor3 = if acc.ok then C.sub else color:Lerp(C.sub, 0.4), LayoutOrder = order + 1, Parent = parent })
 	end
@@ -517,8 +517,10 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 	end
 	local function showAlerts()
 		clear()
-		if not view or #view.alerts == 0 then
-			note("No Gate alerts yet. They come when a Gate opens near you: your guild's, the Association roster's, a contract, an auction, a Red Gate warning.")
+		if not view then
+			return
+		elseif #view.alerts == 0 then
+			Kit.empty(body, "Gates near you and calls from your guild go here.", 1, "gate")
 			return
 		end
 		for i, a in view.alerts do
@@ -666,12 +668,17 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		header()
 		current()
 	end
-	task.spawn(function()
+	local function ask()
 		local res = if view then { guilds = view } else call("gdView")
-		if not open then
+		if open ~= frame then
 			return
 		end
-		view = res and res.guilds
+		if not res then
+			sub.Text = "Your alerts didn't come."
+			m.guard.fail()
+			return
+		end
+		view = res.guilds
 		header()
 		current()
 		-- read now that they're seen
@@ -681,7 +688,13 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 				opts.apply(r2)
 			end
 		end
-	end)
+	end
+	m.guard.retry = function()
+		sub.Text = "Loading your alerts..."
+		m.guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 end
 
 -- ── on the life screen: ALERTS and GUILD beside PARTY ──────────────────────
@@ -754,13 +767,13 @@ function GuildUi.attach(o: any)
 	end
 	-- GUILD beside PARTY (where the strip has room: a phone's is full, and the Hunter app has a
 	-- GUILD tab)
-	local guildPill = pill("Guild", "GUILD", Color3.fromRGB(200, 232, 255), 5, function()
+	local guildPill = pill("Guild", "GUILD", Theme.tint.silver, 5, function()
 		GuildUi.openGuild()
 	end)
 	-- ALERTS at the top right, beside STORE (client/App's quick bar), on every screen of a life
 	local alertsPill: TextButton? = nil
 	local alertsSmall = false
-	local ALERT_COLOR = Color3.fromRGB(255, 206, 110)
+	local ALERT_COLOR = Theme.tint.gold
 	local shown, count = false, 0
 	local function paint()
 		if alertsPill then

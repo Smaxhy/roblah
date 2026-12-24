@@ -1,0 +1,482 @@
+--[[
+	EFFECTS WITHOUT OUR OWN PICTURES AND MESHES: what a player sees where Roblox doesn't give the
+	client editable memory (seen in a real play-test: "vfx dont work, it's just blocks"):
+	  - every picture name the effect code asks for has a stand-in made of what ships with Roblox
+	    (client/FxShipped), and only files that are really in the client are named
+	  - every effect a player sees is played (moves, blows, staffs, monsters' marks and attacks, floor
+	    marks, bosses, a Hunter's own, weapons, Gates, scenes), and every frame every part in the world
+	    that is not a body is looked at (tests/block_census): no lit (Neon) shape, no plain block, no
+	    flat sheet, no bare ribbon, no plain square
+	    (the plays of tests/play_fx_check and the weapons of tests/weapon_sweep_check are counted there)
+	  - every move draws something of light, nothing fails, and the caps hold
+	Run: lune run tests/plain_fx_check [low|base|high] [part/of] [section,section] [table]
+	     (e.g. base 1/4 moves: every fourth move; table: prints every row, with its place in the code)
+]]
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local H = require("../tools/vfx/fx_harness")
+local Census = require("./block_census")
+local V = roblox.Vector3.new
+local failed = 0
+local function check(ok: any, name: string, extra: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil and extra ~= "" then " (" .. tostring(extra) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+local TIER, part, of, only, TABLE = "base", nil, nil, nil, false
+for _, a in process.args do
+	if a == "low" or a == "base" or a == "high" then
+		TIER = a
+	elseif string.match(a, "^%d+/%d+$") then
+		part, of = string.match(a, "(%d+)/(%d+)")
+	elseif a == "table" then
+		TABLE = true
+	elseif a ~= "--" then
+		only = only or {}
+		for w in string.gmatch(a, "%a+") do
+			only[w] = true
+		end
+	end
+end
+local h = H.new({ tier = TIER, step = 1 / 30, noImages = true })
+local Shipped, Sprites, A = h.optional("FxShipped"), h.FxSprites, h.Abilities
+check(Shipped ~= nil, "client/FxShipped loads")
+
+-- 1. names
+local IN_CLIENT = {}
+for _, n in { "common_alpha.dds", "explosion_alpha.dds", "explosion_color.dds", "explosion01_core_main.dds", "explosion01_implosion_main.dds", "explosion01_shockwave_main.dds", "explosion01_smoke_main.dds", "fire_main.dds", "fire_sparks_main.dds", "forcefield_glow_main.dds", "forcefield_vortex_main.dds", "smoke_main.dds", "sparkles_main.dds", "SquareParticle.png" } do
+	IN_CLIENT["rbxasset://textures/particles/" .. n] = true
+end
+local unknown = {}
+for name, id in Shipped.TEX do
+	if not IN_CLIENT[id] then
+		table.insert(unknown, name .. " = " .. id)
+	end
+end
+check(#unknown == 0, "only textures every Roblox client has", table.concat(unknown, ", "))
+local none, asked = {}, 0
+for _, file in fs.readDir("src/client") do
+	if string.match(file, "%.luau$") then
+		local src = fs.readFile("src/client/" .. file)
+		for _, pat in { "%.emit%(\"([%w_]+)\"", "%.plane%(\"([%w_]+)\"", "%.burst%(\"([%w_]+)\"", "spr%(\"([%w_]+)\"", "pics%(\"([%w_]+)\"", "picture%(\"([%w_]+)\"" } do
+			for name in string.gmatch(src, pat) do
+				if not (file == "FxTextures.luau") then
+					asked += 1
+					if not Sprites.can(name) and not Sprites.can(name, "plane") then
+						none[file .. " " .. name] = true
+					end
+				end
+			end
+		end
+	end
+end
+local list = {}
+for k in none do
+	table.insert(list, k)
+end
+check(asked > 100 and #list == 0, "every picture asked for has a stand-in", table.concat(list, ", "))
+
+-- 2. everything there is to see, a frame at a time
+local errors = {}
+h.onError = function(e)
+	table.insert(errors, tostring(e))
+end
+h.onWarn = h.onError
+local own: { [any]: boolean } = {} -- (what stands in the world: bodies, floors)
+local function body(d: any): boolean
+	if own[d] then
+		return true
+	end
+	local m = d:FindFirstAncestorOfClass("Model")
+	while m do
+		if own[m] then
+			return true
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return d.Name == "Figure" -- (a summoned figure is built like the players)
+end
+local census = Census(h, body)
+local over, dark = {}, {}
+local steppers: { () -> () } = {}
+local DT = 1 / 30
+local function run(t: number, name: string)
+	local till = h.now() + t
+	while h.now() < till - 1e-6 do
+		h.advance(h.now() + DT)
+		for _, f in steppers do
+			f()
+		end
+		census.look(name, DT)
+	end
+	local c = Shipped.counts()
+	local caps = Shipped.caps()
+	if c.emitters > caps.emitters or c.beams > caps.beams then
+		over[name] = c.emitters .. " emitters, " .. c.beams .. " beams"
+	end
+end
+local function P(v: any)
+	return { v.X, v.Y, v.Z }
+end
+local C3 = roblox.Color3.fromRGB
+local at, to = V(0, 3, 5), V(0, 3, -7)
+local made = 0
+h.onEmit = function(pe, n)
+	made += n or 1
+	census.emitted(pe)
+end
+local function drawn(): number
+	return made + Shipped.drawn
+end
+local function say(t: any): string
+	local l, n = {}, 0
+	for k, v in t do
+		n += 1
+		if n <= 14 then
+			table.insert(l, k .. ": " .. v)
+		end
+	end
+	return n .. ": " .. table.concat(l, "; ")
+end
+local sections: { { any } } = {}
+local function section(name: string, f: () -> ())
+	table.insert(sections, { name, f })
+end
+local function pulse(name: string, t: number, f: () -> ())
+	local ok, err = pcall(f)
+	if not ok then
+		table.insert(errors, name .. ": " .. tostring(err))
+	end
+	run(t, name)
+end
+local F = h.CombatFx
+local ELEMENTS = { "physical", "fire", "frost", "lightning", "earth", "holy", "void", "venom", "wind", "water", "life", "mana", "sound" }
+local function stand(base: string?, where: any?, stars: number?, shiny: boolean?): any
+	local m = h.rig(base or "plain_katana", where or V(0, 3, 5), stars or 2, shiny)
+	own[h.unwrap(m)] = true
+	return m
+end
+
+section("moves", function()
+	h.casterModel = stand()
+	local moves = 0
+	for i, ab in A.list do
+		if not ab.play and ab.shape and (not of or i % tonumber(of) == tonumber(part) - 1) then
+			moves += 1
+			local class = if ab.class == "any" then "fighter" else ab.class
+			local d = {
+				fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = class,
+				player = 1, rank = 4, at = P(at), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = math.min(ab.duration or 1, 1), to = P(to),
+				targets = { P(to), P(to + V(5, 0, 2)) }, healed = { P(at) }, cast = 0.3, grade = 0,
+			}
+			local before = drawn()
+			pcall(function()
+				d.fx = "abilityCast"
+				h.SkillFx.cast(d)
+			end)
+			run(0.3, ab.id)
+			d.fx = "ability"
+			local ok, err = pcall(h.SkillFx.play, d)
+			if not ok then
+				table.insert(errors, ab.id .. ": " .. tostring(err))
+			end
+			run(0.9, ab.id)
+			if drawn() - before < 3 then
+				dark[ab.id] = tostring(drawn() - before)
+			end
+			h.advance(h.now() + 1.2)
+			h.reset()
+		end
+	end
+	check(moves > 5, "the moves are cast", moves)
+	check(next(dark) == nil, "every move draws light", say(dark))
+end)
+
+section("blows", function()
+	for _, el in ELEMENTS do
+		for w = 0, 3 do
+			pulse("hit " .. el, 0.6, function()
+				F.impact(V(0, 3, 0), { element = el, weight = w, dir = V(0, 0, -1), me = true, floor = 0 })
+			end)
+		end
+		pulse("mark " .. el, 0.5, function()
+			F.decal(V(0, 0, 0), el, 4, 1)
+			F.elementBurst(V(0, 3, 0), el, 1.4)
+			F.flourish(V(4, 3, 0), el, 1)
+			F.crystals(V(-4, 3, 0), F.palette(el).core, 6)
+		end)
+	end
+	for _, c in {
+		{ "bossPhase", at, nil, 0, 8 }, { "bossFall", at, nil, 0, 8 }, { "bossSummon", at, 3 }, { "bossOpen", at, 0.4 }, { "chest", at, true, true, true, true }, { "chest", at }, { "door", at }, { "roomClear", at }, { "kill", at, 3 }, { "kill", at, 8 },
+		{ "dissolve", nil, nil, at }, { "volatileBurst", at, 8 }, { "trapSpikes", V(0, 0, 0), 6, true }, { "slam", V(0, 0, 0), 10, nil, true }, { "parry", at, V(0, 0, -1), true }, { "guard", at, V(0, 0, -1), nil, true }, { "potion", at }, { "playerHit", at, 3, true },
+		{ "elite", at, "burning" }, { "sealed", at, true }, { "allyDown", at }, { "stagger", at, nil, 0.6 }, { "windup", at, C3(255, 90, 60), 0.5, 0 }, { "statusHit", at, "burn" }, { "statusHit", at, "chill" }, { "statusHit", at, "poison" }, { "statusHit", at, "bleed" },
+		{ "cinematic", at, C3(255, 180, 90), { mine = true, ult = true } }, { "shards", at, 8 }, { "debris", at, 8 }, { "chips", at, 8, C3(120, 110, 100) }, { "sphere", at, C3(120, 200, 255), 1, 6, 0.4 }, { "afterimage", nil, C3(120, 200, 255), 0.4, at },
+		{ "dash", at, to, C3(120, 200, 255) }, { "duelGo" }, { "duelEnd", true }, { "bolt", at, to, { color = C3(200, 230, 255) } }, { "streak", at, to, C3(200, 230, 255), 0.6, 0.3 }, { "slashArc", roblox.CFrame.new(at), { color = C3(200, 230, 255), radius = 5 } },
+	} do
+		pulse(c[1], 0.9, function()
+			F[c[1]](table.unpack(c, 2, 7))
+		end)
+	end
+	for _, kind in { "burst", "chain", "execute", "heal", "shield", "bleed", "frost", "shock" } do
+		pulse("proc " .. kind, 0.5, function()
+			F.proc({ kind = kind, element = "fire", rank = 5, at = P(at), to = P(to) })
+		end)
+	end
+end)
+
+section("staffs", function()
+	local MB = h.optional("MageBeamFx")
+	local Specs = require("./loader").require(h.shared.Hunter.MageBeams)
+	local specs = {}
+	for fam in Specs.FAMILY do
+		table.insert(specs, Specs.spec(fam, 5, "none"))
+	end
+	for el in Specs.ELEMENT do
+		table.insert(specs, Specs.spec("staff", 4, el))
+	end
+	for _, spec in specs do
+		local folder = roblox.Instance.new("Folder")
+		folder.Parent = h.workspace
+		pulse("a staff's shot, " .. tostring(spec.pattern), 0.6, function()
+			MB.draw(h.wrap(folder), V(0, 4, 5), V(0, 3, -18), spec, 2)
+		end)
+		folder:Destroy()
+	end
+end)
+
+local function stage(): any
+	local f = roblox.Instance.new("Folder")
+	f.Parent = h.workspace
+	return f
+end
+section("monsters", function()
+	local MA = h.optional("MonsterAnim")
+	MA.fxParent = h.wrap(stage())
+	table.insert(steppers, function()
+		MA.stepFx(DT)
+	end)
+	for _, bare in { false, true } do
+		if bare then
+			MA.noFx(true) -- (client/CombatFx missing or broken: the soft stand-ins)
+		end
+		for _, kind in { "tele_ring", "tele_cone", "tele_line", "shot:ball", "shot:arrow", "shot:boulder", "burst", "cone", "beam", "rain", "bolt", "meteor", "quake", "heal", "buff", "summon", "dust", "cloud", "blink", "shield" } do
+			local what, how = string.match(kind, "^([%a_]+):?(%a*)")
+			pulse((if bare then "(no CombatFx) " else "") .. "a monster's " .. kind, 1.4, function()
+				MA.fx({ what = what, kind = if how ~= "" then how else nil, at = P(at), to = P(to), points = { P(to) }, dir = { 0, 0, -1 }, r = 8, n = 5, t = 0.8, w = 4, len = 20, a = 60, angle = 30, c = { 255, 90, 60 }, seed = 4 })
+			end)
+		end
+	end
+	MA.noFx(false)
+end)
+
+section("marks", function()
+	local CW = h.optional("CombatWorld")
+	CW.init({ root = h.wrap(stage()) })
+	table.insert(steppers, function()
+		CW.step(DT)
+	end)
+	for i, source in { "monster", "elite", "boss", "trap" } do
+		for j, shape in { "circle", "line", "cone", "ring" } do
+			pulse("a floor mark, " .. shape .. " of a " .. source, 1.1, function()
+				CW.telegraph({ id = i * 10 + j, shape = shape, source = source, at = { 0, 0, 0 }, dir = { 0, 0, -1 }, radius = 10, inner = 5, width = 6, length = 22, angle = 80, time = 1 })
+			end)
+			pulse("a floor mark lands, " .. shape .. " of a " .. source, 0.6, function()
+				CW.telegraphEnd({ id = i * 10 + j, hit = true })
+			end)
+		end
+	end
+end)
+
+section("hunters", function()
+	local me = stand("crystal_longsword", V(0, 3, 5), 5, true)
+	local PF = h.optional("PlayerFx")
+	PF.root = h.wrap(stage())
+	table.insert(steppers, function()
+		PF.step(DT)
+	end)
+	PF.setLocal(me)
+	PF.watch(me)
+	for _, name in { "charge", "runes", "levelUp", "awaken", "flinch", "footstep" } do
+		pulse("a Hunter's " .. name, 1.2, function()
+			PF[name](me, if name == "footstep" then "Right" else C3(120, 200, 255), if name == "footstep" then true else 0.6)
+		end)
+	end
+	pulse("a Hunter's afterimage", 0.6, function()
+		PF.afterimage(me, C3(190, 140, 255), V(1, 0, 0))
+	end)
+	pulse("a Hunter's guard", 0.6, function()
+		PF.guard(me, true)
+	end)
+	pulse("a Hunter's guard put down", 0.4, function()
+		PF.guard(me, false)
+	end)
+	for _, el in { "burn", "chill", "poison", "bleed", "weaken" } do
+		h.unwrap(me):SetAttribute("Status_" .. el, 1)
+	end
+	local RF, MF = h.optional("RunFx"), h.optional("MoveFx")
+	pulse("a run and a dash", 0.8, function()
+		RF.burst(me, V(0, 0, -1))
+		RF.footfall(me, "Right")
+		MF.dash(me, V(0, 0, -1), "dash", V(0, 3, 9))
+		MF.land(me, 1, true)
+	end)
+	local Beats = h.optional("MoveBeats")
+	for i, el in ELEMENTS do
+		pulse("a class upgraded, " .. el, 1.6, function()
+			Beats.rise(V(0, 0, 5), { color = roblox.Color3.fromHSV(i / 13, 0.7, 1), element = el, tier = 4 + i % 3, wait = 0.8 })
+		end)
+		pulse("a monster's blow lands, " .. el, 0.8, function()
+			Beats.monster(at, 0, roblox.Color3.fromHSV(i / 13, 0.7, 1), el, 6, true)
+		end)
+		h.reset()
+	end
+	pulse("a boss falls", 1.4, function()
+		Beats.fall(at, 0, C3(200, 60, 60), 8)
+		Beats.turn(at, 0, C3(200, 60, 60), 8)
+	end)
+end)
+
+section("weapons", function()
+	local Weapons = require("./loader").require(h.shared.Hunter.Weapons)
+	local WFX, SFX, EFX, PFX = h.optional("WeaponFx"), h.optional("SignatureFx"), h.optional("EnchantFx"), h.optional("PurposeFx")
+	WFX.parent = h.wrap(stage())
+	local had, n = {}, 0
+	for _, w in Weapons.list do
+		if had[w.family .. tostring(w.element)] or (of and n % tonumber(of) ~= tonumber(part) - 1) then
+			n += 1
+			continue
+		end
+		had[w.family .. tostring(w.element)] = true
+		n += 1
+		local me = stand(w.id, V(0, 3, 5), 5, true)
+		pulse("a " .. w.family .. " in hand (" .. w.id .. ")", 0.4, function()
+			WFX.equip(me)
+			WFX.swing(me, { direction = V(0, 0, -1), target = V(0, 3, 0), power = 25, reach = 8 })
+		end)
+		pulse("a " .. w.family .. " hits (" .. w.id .. ")", 0.6, function()
+			WFX.hit(V(0, 3, 0), WFX.elementOf(me), 3, { heavy = true })
+		end)
+		pulse("a " .. w.family .. "'s heavy (" .. w.id .. ")", 0.7, function()
+			SFX.contact(me, { step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
+			SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
+		end)
+		h.reset()
+		h.unwrap(me):Destroy()
+	end
+	local me = stand("plain_katana", V(0, 3, 5), 5)
+	for fam in EFX.TOUCH do
+		pulse("an enchant's touch, " .. fam, 0.5, function()
+			me:SetAttribute("WeaponEnchantFamily", fam)
+			me:SetAttribute("WeaponEnchantColor", C3(255, 170, 80))
+			me:SetAttribute("WeaponEnchantPrime", 5)
+			me:SetAttribute("WeaponElement", "fire")
+			EFX.hit(me, V(0, 3, 0), V(0, 0, -1), 2)
+		end)
+	end
+	for _, d in { { fx = "guarded", from = { 0, 3, 5 } }, { fx = "guardSmash", model = me }, { fx = "answers", what = "guard" }, { fx = "answers", what = "hard" }, { fx = "answers", what = "dodge" } } do
+		pulse("a foe's answer, " .. d.fx, 0.6, function()
+			d.at = { 0, 3, 0 }
+			PFX.answer(d)
+		end)
+	end
+	for id, move in require("./loader").require(h.shared.Hunter.ComboStrings).MOVES do
+		pulse("a string's end, " .. id, 0.5, function()
+			PFX.hit(V(0, 3, 0), move, { dir = V(0, 0, -1), model = me, step = 1, last = true })
+			PFX.shot(me, V(0, 4, 4), V(0, 3, -12), { string = id, element = "fire", arrow = id == "pierceShot" })
+		end)
+	end
+end)
+
+section("gates", function()
+	local G = h.optional("GateVfx")
+	table.insert(steppers, function()
+		G.stepAll(DT)
+	end)
+	local looks = {}
+	for hint in G.HINTS do
+		table.insert(looks, hint)
+	end
+	table.sort(looks)
+	for i, hint in { "", "red", table.unpack(looks) } do
+		local g
+		pulse("a Gate" .. (if hint ~= "" then ", " .. hint else ""), 0.8, function()
+			g = G.new(h.wrap(stage()), roblox.CFrame.new(0, 8, -20), 6, { red = hint == "red", rank = 3 + i % 4, quality = if TIER == "low" then "lite" else "full", look = if i > 2 then { hint = hint, swirl = C3(140, 220, 160), glow = C3(140, 220, 160), rim = C3(230, 255, 230) } else nil })
+			g:open(0.3)
+			g:surge(2)
+		end)
+		pulse("a Gate shuts", 0.4, function()
+			g:close(0.3)
+			G.flash(h.wrap(stage()), V(0, 8, -20), C3(120, 200, 255), 8, 0.3)
+		end)
+		pcall(function()
+			g:destroy()
+		end)
+	end
+end)
+
+section("scenes", function()
+	local St = h.optional("StageFx").new(h.wrap(stage()), { lite = TIER == "low" })
+	local c = C3(255, 150, 80)
+	pulse("a scene's flash", 0.5, function()
+		St:flash(at, c, 6, 0.3)
+		St:flash(at, c, 2, 0.3)
+	end)
+	pulse("a scene's ring", 0.6, function()
+		St:ring(V(0, 0.2, 0), c, 8, 0.5)
+	end)
+	pulse("a scene's blow", 0.8, function()
+		St:blow(at, V(0, 0, 5), c, V(0, 0, -1), 6)
+	end)
+	pulse("a scene's landing", 0.9, function()
+		St:arrive(V(0, 0, 5), c)
+		St:dust(V(0, 0, 5), 1)
+		St:sparks(at, c, 12, 20, 0.4)
+		St:charge(at, c, 0.5)
+	end)
+	pulse("a scene's cut", 0.5, function()
+		St:slash(roblox.CFrame.new(at), c, 8, 0.3)
+	end)
+	pulse("a scene's shatter", 0.8, function()
+		St:shatter(stand("plain_katana", V(0, 3, -6)), c)
+	end)
+end)
+
+for _, s in sections do
+	if not only or only[s[1]] then
+		own = {}
+		h.reset()
+		for _, d in h.workspace:GetDescendants() do
+			own[d] = true
+		end
+		local t = os.clock()
+		s[2]()
+		table.clear(steppers)
+		if TABLE then
+			print(string.format("        %s: %.0f s", s[1], os.clock() - t))
+		end
+	end
+end
+
+-- 3. what a player would call a block
+local rows, bad, secs = census.rows(), 0, 0
+local lines = {}
+for _, r in rows do
+	bad += 1
+	secs += r.seconds
+	table.insert(lines, string.format("%-6s %-60s %-10s %-9s %-13s %-12s %-16s x%-3d %5.2f s  %s", r.kind, r.who, string.sub(r.name, 1, 10), r.shape, r.material, r.color, r.size, r.n, r.seconds, table.concat(r.at, ", ", 1, math.min(#r.at, 3)) .. (if #r.at > 3 then " +" .. #r.at - 3 else "")))
+end
+if TABLE then
+	for _, l in lines do
+		print(l)
+	end
+end
+if process.env.CENSUS_OUT then
+	fs.writeFile(process.env.CENSUS_OUT, require("@lune/serde").encode("json", rows))
+end
+check(#errors == 0, "nothing fails", #errors .. ": " .. tostring(errors[1]) .. " / " .. tostring(errors[2]) .. " / " .. tostring(errors[3]))
+check(bad == 0, "nothing a player sees is a block, a lit shape or a bare sheet", bad .. " kinds, " .. string.format("%.1f", secs) .. " s in all: " .. table.concat(lines, "\n        ", 1, math.min(#lines, 6)))
+check(next(over) == nil, "the caps hold", say(over))
+print(failed == 0 and "\nplain effects (" .. TIER .. "): all good" or ("\nplain effects (" .. TIER .. "): " .. failed .. " failed"))
+process.exit(if failed == 0 then 0 else 1)

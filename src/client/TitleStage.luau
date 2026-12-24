@@ -83,8 +83,11 @@ function TitleStage.start(o: any?): any
 	local fx = StageFx.new(folder, {})
 	local you: any = nil
 	local others: { any } = {}
-	local wanted: any = nil
-	local up = false
+	-- (you, known already; else, if it's still on its way, a moment's wait for it: the stranger is
+	-- for somebody who has never lived, not for who you were a second ago)
+	local wanted: any = if opts.you then { person = opts.you, life = opts.life } else nil
+	local waitBy = if opts.wait and not wanted then os.clock() + 3 else 0
+	local up, whole = false, false
 	local place = TitleStage.PLACES[handle.place]
 	local key, rim: any = nil, nil
 	local calm = false
@@ -92,8 +95,9 @@ function TitleStage.start(o: any?): any
 		calm = (require(script.Parent.UI.Motion) :: any).reduced() == true
 	end)
 
+	-- (the place is up and the character is whole: never a half-dressed one)
 	function handle.ready(): boolean
-		return up and you ~= nil
+		return up and whole
 	end
 	function handle.frame(k: number)
 		zoomTo = k
@@ -142,6 +146,7 @@ function TitleStage.start(o: any?): any
 		p.scale = if life then sizeOf(life.age) else 1
 		you = Actors.person(folder, p) or Actors.person(folder, stranger())
 		if not you then
+			whole = true -- (nobody could be built: the place alone)
 			return
 		end
 		you:place(spot(0, 0) * CFrame.Angles(0, math.rad(-14), 0))
@@ -154,7 +159,7 @@ function TitleStage.start(o: any?): any
 		local family = TitleStage.family(life)
 		if not life then
 			-- (the next one, already looking up at you)
-			family = { { id = "title:kid", kind = "child", age = 7, look = { hair = "k_twin_buns", hairDye = "brown", skin = "light", face = "print_smile", figure = "feminine", top = "hoodie", topColor = "cream", trim = "gold", bottom = "cargo", bottomColor = "navy", shoes = "sneakers" } } }
+			family = { { id = "title:kid", kind = "child", age = 7, look = { hair = "k_twin_buns", hairDye = "brown", skin = "light", face = "curious", figure = "feminine", top = "hoodie", topColor = "cream", trim = "gold", bottom = "cargo", bottomColor = "navy", shoes = "sneakers" } } }
 		end
 		for i, r in family do
 			local look = r.look
@@ -178,6 +183,16 @@ function TitleStage.start(o: any?): any
 			end
 		end
 		folder:SetAttribute("Cast", 1 + #others)
+		local mine = you
+		task.spawn(function()
+			local Ready = optional("FigureReady")
+			if Ready then
+				pcall(Ready.wait, mine.model, 6)
+			end
+			if you == mine then
+				whole = true
+			end
+		end)
 	end
 	function handle.setYou(look: any, ap: any?, build: any?, life: any?)
 		local p: any = {}
@@ -186,7 +201,9 @@ function TitleStage.start(o: any?): any
 		end
 		p.look = look
 		wanted = { person = p, life = life }
-		pcall(people)
+		if up and waitBy == 0 then
+			pcall(people)
+		end
 	end
 	function handle.destroy()
 		if dead then
@@ -229,8 +246,21 @@ function TitleStage.start(o: any?): any
 		end
 		lampAt(key, -5, 7, -8)
 		lampAt(rim, 4.5, 7, 5)
+		while not dead and wanted == nil and os.clock() < waitBy do
+			task.wait()
+		end
+		if dead then
+			return
+		end
+		waitBy = 0
 		up = true
-		people()
+		-- (a look that can't be built: the stranger; and the camera takes its place whatever happens)
+		if not pcall(people) then
+			wanted = nil
+			if not pcall(people) then
+				whole = true
+			end
+		end
 		local t = 0
 		Skyline.hold(function(dt: number)
 			t += dt

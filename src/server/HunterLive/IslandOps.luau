@@ -31,6 +31,7 @@
 			ops.goals               { { def, state = "open" | "busy" | "done", n, have, at } }
 ]]
 
+local Drops = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Drops")) :: any
 local Ops = {}
 
 local V = Vector3.new
@@ -770,10 +771,16 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					c.got[player.UserId] = true
 					life.flags[key] = run.t0
 					local own = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-					ops.material(life, Data.LOOT.chest)
-					L.Forge.gain(life, Data.LOOT.chestCrystals[own], own, 0)
+					-- (the material: in the day's first one here. The crystals: in full until this
+					-- island's day is paid, then a share: Hunter/Drops ISLAND)
+					local first = ops.full(player, "chest", true)
+					local n = math.max(1, math.floor(Data.LOOT.chestCrystals[own] * (if first or ops.full(player, "won") then 1 else Data.LOOT.again) + 0.5))
+					if first then
+						ops.material(life, Data.LOOT.chest)
+					end
+					L.Forge.gain(life, n, own, 0)
 					points(player, P.chest)
-					Kit.grant(L, player, { log = string.format("You found a chest hidden on %s.", def.name) }, string.format("An old chest: %s and %d Forge crystals.", ops.materialWords(Data.LOOT.chest), Data.LOOT.chestCrystals[own]))
+					Kit.grant(L, player, { log = string.format("You found a chest hidden on %s.", def.name) }, string.format("An old chest: %s%d Forge crystals.", if first then ops.materialWords(Data.LOOT.chest) .. " and " else "", n))
 					return true
 				end,
 			})
@@ -1072,7 +1079,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return R.fell(player, hum)
 		end
 		table.insert(g.list, q)
-		fight = { m = q, max = q.hum.MaxHealth, phase = 1, castAt = now + 9, home = from, hall = hall, rank = rank, openAt = now + 6 }
+		fight = { m = q, max = q.hum.MaxHealth, phase = 1, castAt = now + 10, home = from, hall = hall, rank = rank, openAt = now + 7 }
 		fight.score = Score.island(Score.bind(q.model, B.score, B.kind, rank, nil), false)
 		pcall(function()
 			q.model:SetAttribute("Dance", fight.score.script)
@@ -1104,17 +1111,17 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		R.light(run.arc, "finale")
 		E.announce(def.news.queen, "danger", false)
 		-- her entrance: everybody in the hall watches it, nobody is hit in it
-		q.busyUntil = math.max(q.busyUntil or 0, now + 4.6)
-		q.cool = math.max(q.cool or 0, now + 5)
+		q.busyUntil = math.max(q.busyUntil or 0, now + 5.6)
+		q.cool = math.max(q.cool or 0, now + 6)
 		for _, p in ashore() do
 			local w = L.walking[p]
 			if w then
-				w.invulnUntil = math.max(w.invulnUntil or 0, now + 4.6)
+				w.invulnUntil = math.max(w.invulnUntil or 0, now + 5.6)
 			end
 		end
 		pcall(function()
 			local cf, size = q.model:GetBoundingBox()
-			E.cine(near(hall, 260), { kind = "worldBoss", island = def.route, title = string.upper(B.name), sub = B.line, rank = rank, hold = 4, scale = B.scale, body = q.model, at = pack3(q.model.PrimaryPart.Position), center = pack3(cf.Position), extent = pack3(size), score = fight.score })
+			E.cine(near(hall, 260), { kind = "worldBoss", island = def.route, title = string.upper(B.name), sub = B.line, rank = rank, hold = 5.4, scale = B.scale, body = q.model, at = pack3(q.model.PrimaryPart.Position), center = pack3(cf.Position), extent = pack3(size), score = fight.score })
 		end)
 	end
 	-- her dances: marked on the ground first, each hit once
@@ -1242,6 +1249,25 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		local name = C and C.PARTS[def.material] and C.PARTS[def.material].name or "island glass"
 		return n .. " " .. string.lower(name) .. (if n == 1 then "" else "s")
 	end
+	-- the full spoils: once a day for each island, on the player's own record (Hunter/Drops ISLAND).
+	-- what: "won", "lost", "chest", "duty". take: they are taken now. (One from the mod menu is always
+	-- full, and uses nothing up.)
+	function ops.full(player: any, what: string, take: boolean?): boolean
+		local session = S.sessions[player]
+		local data = session and session.profile and session.profile.Data
+		if not data then
+			return false
+		elseif run.forced then
+			return true
+		end
+		data.islandDay = type(data.islandDay) == "table" and data.islandDay or {}
+		local key = run.arc .. "_" .. what
+		local full = Drops.islandFull(data.islandDay, key, run.t0)
+		if full and take then
+			data.islandDay[key] = math.floor(run.t0 / 86400)
+		end
+		return full
+	end
 	local function pay(outcome: string): { [any]: string }
 		local lines: { [any]: string } = {}
 		local LOOT = Data.LOOT
@@ -1268,10 +1294,28 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				S.sessions[p].profile.Data.islandPaid[run.arc] = run.t0
 			end
 		end
+		-- (whose day here is paid already gets the lesser share of everything: Hunter/Drops ISLAND.
+		-- A day's lost arc doesn't use up the win's; a win does for a loss after it)
+		local full: { [any]: boolean } = {}
+		ev.less = {}
+		for _, p in ranked do
+			full[p] = ops.full(p, "won", false) and (outcome == "won" or ops.full(p, "lost", false))
+			if table.find(paidNow, p) then
+				ops.full(p, if outcome == "won" then "won" else "lost", true)
+			end
+			if not full[p] then
+				ev.less[p] = LOOT.again
+			end
+		end
 		if outcome == "won" then
-			local top = table.clone(LOOT.top)
-			top[1] = table.clone(top[1])
-			local first = Kit.topLoot(L, paidNow, top, ev.rank, "the operation on " .. def.name)
+			-- (first pick goes by place among those who still have it coming)
+			local fresh1 = {}
+			for _, p in paidNow do
+				if full[p] then
+					table.insert(fresh1, p)
+				end
+			end
+			local first = Kit.topLoot(L, fresh1, LOOT.top, ev.rank, "the operation on " .. def.name)
 			for p, line in first do
 				lines[p] = line
 			end
@@ -1283,15 +1327,20 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			end
 			-- (a lost arc pays for what was held; the crew that got further than any before, a little more)
 			local n = if outcome == "won" then LOOT.material[math.min(place, #LOOT.material)] else math.floor(LOOT.lost[1] + (LOOT.lost[2] - LOOT.lost[1]) * ops.result.score / 100 + 0.5) + (if ops.result.beaten then LOOT.best else 0)
-			ops.material(life, n)
-			local bits = { ops.materialWords(n) }
+			if not full[p] then
+				n = if outcome == "won" then 1 else 0
+			end
+			if n > 0 then
+				ops.material(life, n)
+			end
+			local bits = if n > 0 then { ops.materialWords(n) } else {}
 			local kept = S.sessions[p].profile.Data
 			kept.islandBest = type(kept.islandBest) == "table" and kept.islandBest or {}
 			kept.islandBest[run.arc] = math.max(tonumber(kept.islandBest[run.arc]) or 0, ops.result.score)
 			local found = nil
 			if outcome == "won" then
 				life.flags[run.arc .. "_won"] = true
-				if rng:NextNumber() < LOOT.weapon[math.min(place, #LOOT.weapon)] then
+				if full[p] and rng:NextNumber() < LOOT.weapon[math.min(place, #LOOT.weapon)] then
 					found = ops.arm(p, life, LOOT.stars[math.min(place, #LOOT.stars)])
 				end
 				if found then
@@ -1316,6 +1365,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						pcall(L.progress.count, p, session, def.title1, 1)
 					end
 				end
+			end
+			if not full[p] then
+				table.insert(bits, "less than the first time (each island's full spoils are once a day)")
 			end
 			local text = "FROM " .. string.upper(def.name) .. "  •  " .. table.concat(bits, ", ") .. "."
 			Kit.grant(L, p, { log = string.format("You brought home from %s: %s.", def.name, table.concat(bits, ", ")) }, text)
@@ -1911,10 +1963,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		ops.result = R.best.measure(ops, fight, outcome)
 		local crew = 0
+		local tested = false -- (somebody on a test life was in it: it sets no record)
 		for _, e in E.standings(ev) do
 			crew += if e.c.pts >= Data.LOOT.minPoints then 1 else 0
+			local s = S.sessions[e.player]
+			tested = tested or (s ~= nil and s.profile.Data.life ~= nil and s.profile.Data.life.tested == true)
 		end
-		ops.result.beaten = not ops.nobody and crew > 0 and not run.forced and R.best.record(run.arc, ops.result, crew)
+		ops.result.beaten = not ops.nobody and crew > 0 and not run.forced and not tested and R.best.record(run.arc, ops.result, crew)
 		if outcome ~= "won" then
 			ev.part = 0.2 + 0.5 * ops.result.score / 100
 		end
@@ -1931,8 +1986,18 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		ops.last = { outcome = outcome, held = ops.result, ranking = rows, at = R.now(), stage = ops.stage }
 		R.lastResult = ops.last
 		for player in L.walking do
-			if player.Parent then
+			-- (whoever had a part in it or is out there; for the rest of the city it is news)
+			local mine, root = ev.scores[player], Kit.rootOf(player)
+			if player.Parent and (mine and mine.pts > 0 or root and R.on(root.Position) == run.arc) then
 				tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player], result = if outcome == "won" or ops.nobody then nil else ops.result.words .. (if ops.result.beaten then ". Further than any crew before you." else ".") } })
+			end
+		end
+		-- (every server hears of an island freed, or of a crew that got further than any before)
+		if S.World and crew > 0 and not ops.nobody and not run.forced and not tested then
+			if outcome == "won" then
+				pcall(S.World.news, string.format("%s is free. A crew of %d held it.", def.name, crew), "good")
+			elseif ops.result.beaten then
+				pcall(S.World.news, string.format("%s: a crew of %d got further than any before. %s.", def.name, crew, ops.result.words))
 			end
 		end
 		tools.news(if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost .. " The crew got this far: " .. ops.result.words .. ".", if outcome == "won" then "good" else "bad")

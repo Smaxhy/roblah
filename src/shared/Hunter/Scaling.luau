@@ -289,6 +289,20 @@ Scaling.SOFT_DMG = { 1, 1, 1.05, 1.1, 1.15, 1.25 }
 Scaling.RAID_HP = { 1.45, 1.4, 1.5, 1.6, 1.75, 1.75 }
 Scaling.RAID_DMG = { 1.1, 1.1, 1.1, 1.25, 1.35, 1.5 }
 
+-- GATES ABOVE S (Games/BitLeveling/DungeonTypes.PLUS; S+, SS+, SSS+): an S-rank raid's numbers times
+-- these. They open only for a Hunter who holds that class upgrade (Hunter/Ladder), whose own hits
+-- are that much heavier; the haul grows a little faster than the fight does.
+Scaling.PLUS = { { hp = 1.45, dmg = 1.16, haul = 1.5 }, { hp = 1.9, dmg = 1.3, haul = 2.2 }, { hp = 2.5, dmg = 1.45, haul = 3.2 } }
+-- WHAT A GATE'S GOAL PAYS at its end (server/HunterLive/DungeonGoals): crystals and a chest by how much it
+-- asks on top of the fighting. Half the crystals and the small chest when some of it went wrong.
+Scaling.GOAL = {
+	crystals = 3, big = 1.3, -- (an effort of `big` and more leaves the big chest, from C-rank up)
+	effort = {
+		clear = 0.7, lamps = 1, thief = 1.1, pup = 1.2, stones = 1.1, hoard = 1.35, source = 1.2, captives = 1.2, carry = 1.4, sleepers = 1.4,
+		seal = 1.3, hunt = 1.2, feud = 1, escort = 1.6, fall = 1.2, follower = 1.4, siege = 1.6, stalker = 1.5,
+	},
+}
+
 -- ── PRESSURE: monsters answer a strong party ──
 -- lead: the party's unit over a typical one's (the median Hunter's). A fifth stronger than
 -- typical is normal and changes nothing; past that their Health follows a root of the lead, and
@@ -314,7 +328,7 @@ end
 -- ── going in alone, or together ──
 -- alone from C up a Gate is a little harder; each rank it stands over you, more; every extra
 -- Hunter inside adds Health. (Dungeon.raidScale)
-Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.34, peerDmg = 0.07, most = 5 }
+Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.4, peerDmg = 0.12, most = 5 }
 function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?): (number, number)
 	local P = Scaling.PARTY
 	local g = math.clamp(gap, 0, 3)
@@ -354,7 +368,7 @@ function Scaling.openBoss(rank: number, n: number, part: number?, floor: number?
 	return Scaling.typicalUnit(r) * O.rate[r] * math.max(floor or O.floor, n) * Scaling.openTime(n) * (part or 1)
 end
 
--- AN ISLAND'S ARC, once in two weeks: for a full crew of S-ranks with real builds, and most crews
+-- AN ISLAND'S ARC, one every six hours or so: for a full crew of S-ranks with real builds, and most crews
 -- lose it. On top of OPEN: hp and dmg times the lord's; floor: its Health is never set for fewer;
 -- take: how much of a blow lands on it with n Hunters near (fewer than `floor` barely scratch it);
 -- pack and elite: Health of what holds the island over an ordinary one of the rank, bite: its blows;
@@ -372,14 +386,29 @@ function Scaling.islandTake(n: number): number
 	return math.min(1, 0.2 + 0.8 * (math.max(0, n) / I.floor) ^ 1.5)
 end
 
+-- THE RED GATE'S FOREST (server/HunterLive/RedForest; tests/red_hard_check plays it out). The Gate is
+-- already a rank worse inside than it read (HunterLive/Hunts); one that read as what it is, an S-rank,
+-- has `above` on top. hp and dmg: a monster of the forest, over a raid's of that rank (you meet them a
+-- few at a time, all the time, with no doors between). minutes: how long there is to live through. A
+-- boss: x what a boss of the Gate's rank has. angry: the one left, once the other is down.
+Scaling.RED_FOREST = {
+	above = { hp = 2.6, dmg = 2.97, boss = 2.97 },
+	crowd = { hp = 0.7, dmg = 0.08, head = 2 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
+	hp = { 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }, dmg = { 0.96, 0.96, 1.36, 1.45, 2.18, 2.27 },
+	minutes = { 12, 12.5, 13, 13.5, 14, 15 },
+	boss = { hp = { 0.09, 0.094, 0.12, 0.16, 0.25, 0.276 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
+	pay = 0.45, -- (holding out: this much of what both bosses pay)
+	cold = { empty = 150, fill = 8, hurt = 0.012, least = 0.2 }, -- (seconds from warm to frozen; to warm up again; Health a second then, and never under this much)
+}
+
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
--- learned; two or three who watch each other's backs win about half. Health and blows of everything
+-- learned; two or three who watch each other's backs win more often than not. Health and blows of everything
 -- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
 -- than three get half of three's. Two ranks over is nobody's fair fight: no help.
 Scaling.UNDERDOG = {
-	allies = { hp = { 1, 0.72, 0.52, 0.53, 0.49, 0.48 }, dmg = { 1, 0.72, 0.73, 0.71, 0.67, 0.63 } },
-	two = { hp = { 1, 0.8, 0.65, 0.65, 0.6, 0.6 }, dmg = { 1, 0.73, 0.7, 0.67, 0.63, 0.63 } },
-	three = { hp = { 1, 0.87, 0.75, 0.75, 0.68, 0.65 }, dmg = { 1, 0.86, 0.75, 0.75, 0.75, 0.75 } },
+	allies = { hp = { 1, 0.83, 0.6, 0.61, 0.56, 0.55 }, dmg = { 1, 0.79, 0.8, 0.78, 0.74, 0.69 } },
+	two = { hp = { 1, 0.92, 0.75, 0.75, 0.69, 0.69 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
+	three = { hp = { 1, 1, 0.86, 0.86, 0.78, 0.75 }, dmg = { 1, 0.95, 0.83, 0.83, 0.83, 0.83 } },
 }
 function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
 	if gap ~= 1 or hunters + npcs < 2 then
@@ -396,13 +425,13 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 58, 61, 75, 80, 93, 96 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 47, 49, 60, 64, 74, 77 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
 	kind = { 1.4, 1.75 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
 	party = { 1, 1.55, 2.05, 2.5, 2.95, 3.4 }, -- (its Health for one Hunter, two, three...)
-	dmg = { 1.25, 1.08, 0.98, 1.05, 0.96, 1.02 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.1, 0.95, 0.86, 0.92, 0.85, 0.9 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,

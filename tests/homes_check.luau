@@ -1,16 +1,17 @@
 --[[
 	THE LIFE'S HOME IN THE WALKED CITY (server/HunterLive/Homes.luau), on @lune/roblox instances.
 		lune run tests/homes_check
-	  1. a bigger home is a bigger place: every tier's floor is bigger than the one before, with as
-	     many rooms or more, and every BitLeveling home (Games/BitLeveling/Homes) has its own tier,
-	     dearer homes bigger
-	  2. every tier builds: a floor, walls, a roof, lamps; a forge bench, a gear rack, a bed and the
-	     front door, each with its prompt (on J, clear of the fight's keys); you come in inside the
-	     walls, facing in, clear of the furniture
-	  3. each player's inside has a slot of its own: far apart, far below the city, clear of the
-	     Gates (Y = -1600)
-	  4. out: on the street in front of the door (a few studs out, the same height), facing the
-	     road; the door is a South Bank street door, the one nearest the district's middle
+	  1. every BitLeveling home (Games/BitLeveling/Homes) has its own plan, its own house on the
+	     street and its own lot, dearer homes later; what it adds is said
+	  2. every home builds, with none and with all of its rooms added: floors, walls, lamps; a
+	     forge, a gear rack, a bed, a wardrobe, a chest, the day book, the UPGRADE board and the front
+	     door, each with its prompt (on J, clear of the fight's keys), a sign in every room that isn't
+	     added yet; a kitchen and a table to work at; set spots, places for the family and callers;
+	     you come in on a floor, clear of the furniture
+	  3. each player's inside has a slot of its own: far apart, far below the city, clear of the Gates
+	  4. the street side: in its triangles near, far and between, no two alike; bigger every time;
+	     what was added shows; out of the door you stand in front of it, facing the road
+	The floor plans themselves (overlaps, windows, walking, floating): tests/home_plans_check.
 	Exit code 1 on any failure.
 ]]
 
@@ -36,7 +37,6 @@ Loader.globals = {
 }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Homes = Loader.require(server.HunterLive.Homes)
-local HomeFolk = Loader.require(server.HunterLive.HomeFolk)
 local HomeDefs = Loader.require(shared.Games.BitLeveling.Homes)
 
 local failures = 0
@@ -47,128 +47,108 @@ local function check(ok: any, msg: string, detail: string?)
 	end
 end
 
-print("1. a bigger home is a bigger place")
-local last = nil
-for t = 1, #Homes.TIERS do
-	local p = Homes.plan(t)
-	local area = p.w * p.d
-	if last then
-		check(area > last.area * 1.3, string.format("tier %d (%dx%d) is well bigger than tier %d", t, p.w, p.d, t - 1), string.format("%d vs %d", area, last.area))
-		check(p.rooms >= last.rooms and p.h >= last.h, string.format("tier %d has as many rooms and as high a roof or more", t))
-	end
-	last = { area = area, rooms = p.rooms, h = p.h }
-end
-check(#Homes.TIERS >= 6, "six tiers or more")
-check(Homes.plan(1).rooms == 1 and Homes.plan(#Homes.TIERS).rooms >= 4, "a rooftop room is one room; the top home has four or more")
-check(#Homes.plan(#Homes.TIERS).pillars > 0, "the top homes have a pillared hall")
-local seen, prevPrice, prevTier = {}, -1, 0
-for _, id in HomeDefs.order do
-	local def = HomeDefs[id]
-	local t = def and def.tier
-	check(type(t) == "number" and Homes.TIERS[t] ~= nil, id .. " has a tier the city builds")
-	check(not seen[t], id .. " is a tier of its own")
-	seen[t or 0] = true
-	check(def.price > prevPrice and t > prevTier, id .. ": dearer, and bigger")
-	prevPrice, prevTier = def.price, t or 0
-end
+local Defs = Loader.require(shared.Games.BitLeveling.Homes)
+local HomeLook = Loader.require(shared.Hunter.HomeLook)
+local Property = Loader.require(shared.Games.BitLeveling.Property)
 
-print("2. every tier builds, with the bench, the rack, the bed and the door")
-for t = 1, #Homes.TIERS do
-	local folder = I.new("Folder")
-	local at = Homes.slotAt(t)
-	local ok, model, plan = pcall(Homes.build, folder, t, at)
-	check(ok, "tier " .. t .. " builds", if ok then nil else tostring(model))
-	if ok then
-		check(model.Parent == folder and model:GetAttribute("Tier") == t, "tier " .. t .. ": the model, under the folder")
-		local counts: { [string]: number } = {}
-		local prompts: { [string]: any } = {}
-		local solid = {}
+print("1. a home for each price")
+local prev = -1
+for i, id in HomeDefs.order do
+	local def = HomeDefs[id]
+	check(def.tier == i and Homes.PLANS[i] ~= nil and Homes.PLANS[i].id == id, id .. " has a floor plan of its own")
+	check(HomeLook.ORDER[i] == id and HomeLook.SIZE[id] ~= nil and Property.LOTS[id] ~= nil, id .. " has a house and a lot of its own")
+	check(def.price > prev and type(def.adds) == "string" and #def.adds > 20, id .. ": dearer, and it says what it adds")
+	check(Property.spotsIn("home", i) >= 1, id .. ": has set spots")
+	prev = def.price
+end
+check(Homes.TOP == #HomeDefs.order and Homes.PLANS[0] ~= nil, "and a rented room for everybody else")
+
+print("2. every home builds")
+for t = 0, Homes.TOP do
+	for _, rooms in { 0, 3 } do
+		local tag = string.format("home %d, %d rooms added: ", t, rooms)
+		local folder, at = I.new("Folder"), Homes.slotAt(t + 1)
+		local ok, model, got = pcall(Homes.build, folder, t, at, rooms, { ride = "gw_ride_sports", owner = "Mina" })
+		check(ok, tag .. "builds", if ok then nil else tostring(model))
+		if not ok then
+			continue
+		end
+		check(model.Parent == folder and model:GetAttribute("Tier") == t, tag .. "under the folder")
+		local prompts, counts, solid, loose = {}, {}, {}, 0
 		for _, d in model:GetDescendants() do
 			counts[d.Name] = (counts[d.Name] or 0) + 1
 			if d:IsA("ProximityPrompt") then
 				prompts[d.Name] = d
-			end
-			if d:IsA("BasePart") then
-				check(d.Anchored, d.Name .. " is anchored")
-				if d.CanCollide and d.Name ~= "Floor" and d.Name ~= "Rug" and d.Name ~= "Mat" then
+			elseif d:IsA("BasePart") then
+				loose += if d.Anchored then 0 else 1
+				if d.CanCollide and not string.find(d.Name, "Floor", 1, true) then
 					table.insert(solid, d)
 				end
 			end
 		end
-		check((counts.Floor or 0) == 1 and (counts.Ceiling or 0) == 1 and (counts.Wall or 0) >= 4, "tier " .. t .. ": floor, roof, walls")
-		check((counts.Lamp or 0) >= 1 and (counts.PointLight or 0) >= (counts.Lamp or 0), "tier " .. t .. ": lit by its lamps")
-		check((counts.InnerWall or 0) == 2 * #plan.walls, "tier " .. t .. ": its rooms' walls, each with a doorway")
-		for name, host in { ForgePrompt = "ForgeBench", GearPrompt = "GearRack", RestPrompt = "Bed", LeavePrompt = "FrontDoor" } do
+		check(loose == 0, tag .. "everything is anchored", tostring(loose))
+		check((counts.Wall or 0) >= 4 and (counts.Lamp or 0) >= 1 and (counts.PointLight or 0) >= counts.Lamp, tag .. "walls and lamps")
+		local missing = {}
+		for _, name in { "ForgePrompt", "GearPrompt", "RestPrompt", "LookPrompt", "StorePrompt", "DeskPrompt", "BoardPrompt", "LeavePrompt" } do
 			local pp = prompts[name]
-			check(pp ~= nil and pp.Parent and pp.Parent.Name == host, string.format("tier %d: %s on the %s", t, name, host))
-			if pp then
-				check(pp.KeyboardKeyCode == roblox.Enum.KeyCode.J, string.format("tier %d: %s is on J (E, F and V are the fight's)", t, name))
+			if name == "StorePrompt" and t == 0 then
+				continue -- (one room: what you own is on the gear rack)
+			end
+			if not pp or pp.KeyboardKeyCode ~= roblox.Enum.KeyCode.J then
+				table.insert(missing, name)
 			end
 		end
-		-- you come in inside the walls, facing in, with room to stand
-		local spawn = CFrame.new(at) * plan.spawn
-		local local_ = spawn.Position - at
-		check(math.abs(local_.X) < plan.w / 2 - 2 and math.abs(local_.Z) < plan.d / 2 - 2 and local_.Y > 0 and local_.Y < plan.h, "tier " .. t .. ": you come in inside the walls")
-		check(spawn.LookVector.Z < -0.9, "tier " .. t .. ": facing into the home")
-		local clear = true
+		check(#missing == 0, tag .. "everything a home does, on J", table.concat(missing, ", "))
+		local signs = 0
+		for _ in got.signs do
+			signs += 1
+		end
+		check(signs == (if rooms == 0 and t >= 3 then 2 else 0), tag .. "a sign in every empty room (what is only a corner is on the board)", tostring(signs))
+		check(got.steps[1] ~= nil and got.steps[2] ~= nil and got.steps[1] ~= got.steps[2], tag .. "a kitchen and a table")
+		check(#got.spots == Property.spotsIn("home", t) and #got.family >= 1 and #got.wait >= 1, tag .. "set spots, family, callers", #got.spots .. " spots")
+		check(got.crest ~= nil or t == 0, tag .. "the owner's name on the wall")
+		check(got.bench ~= nil and got.rack ~= nil and got.bed ~= nil, tag .. "a bench, a rack and a bed to walk to")
+		local spawn = CFrame.new(at) * got.spawn
+		local clear, floor = true, false
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.CanCollide and string.find(d.Name, "Floor", 1, true) then
+				local l = d.CFrame:PointToObjectSpace(spawn.Position)
+				floor = floor or (math.abs(l.X) < d.Size.X / 2 and math.abs(l.Z) < d.Size.Z / 2 and l.Y > 0 and l.Y < 5)
+			end
+		end
 		for _, part in solid do
-			local l = part.CFrame:PointToObjectSpace(spawn.Position)
-			local half = part.Size / 2
-			if math.abs(l.X) < half.X + 1.5 and math.abs(l.Y) < half.Y + 2.5 and math.abs(l.Z) < half.Z + 1.5 then
+			local l, half = part.CFrame:PointToObjectSpace(spawn.Position), part.Size / 2
+			if math.abs(l.X) < half.X + 1.3 and math.abs(l.Y) < half.Y + 2.5 and math.abs(l.Z) < half.Z + 1.3 then
 				clear = false
 				print("    (in the way: " .. part.Name .. ")")
 			end
 		end
-		check(clear, "tier " .. t .. ": nothing solid where you come in")
-		-- whoever lives there has somewhere to stand (server/HunterLive/HomeFolk)
-		local spots = HomeFolk.spots(model, at, plan, HomeFolk.MOST)
-		local inside = true
-		for _, p in spots do
-			inside = inside and math.abs(p.X) < plan.w / 2 - 3 and math.abs(p.Z) < plan.d / 2 - 3
-		end
-		check(#spots >= math.min(HomeFolk.MOST, 2 + t) and inside, "tier " .. t .. ": room for the family to stand (" .. #spots .. ")")
-		-- nothing stands in an inside wall (the rooms' walls go round the furniture), and no lamp
-		-- hangs in one
-		local function box(part: any): (Vector3, Vector3)
-			local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
-			local half = part.Size / 2
-			for _, sx in { -1, 1 } do
-				for _, sy in { -1, 1 } do
-					for _, sz in { -1, 1 } do
-						local c = part.CFrame:PointToWorldSpace(Vector3.new(sx * half.X, sy * half.Y, sz * half.Z))
-						lo, hi = lo:Min(c), hi:Max(c)
-					end
+		check(clear and floor, tag .. "you come in on a floor, with room to stand")
+		if got.board then
+			Homes.dressBoard(got, { title = "Next", line = "$1", adds = "More." }, HomeLook.ORDER[math.min(6, t + 1)])
+			local next_ = model:FindFirstChild("NextHome")
+			local far = 0
+			for _, d in if next_ then next_:GetDescendants() else {} do
+				if d:IsA("BasePart") then
+					far = math.max(far, (d.CFrame.Position - got.board.CFrame.Position).Magnitude)
 				end
 			end
-			return lo, hi
-		end
-		local walls, things = {}, {}
-		for _, dd in model:GetDescendants() do
-			if dd:IsA("BasePart") then
-				if dd.Name == "InnerWall" or dd.Name == "Lintel" then
-					table.insert(walls, dd)
-				elseif dd.Name ~= "Wall" and dd.Name ~= "Floor" and dd.Name ~= "Ceiling" and dd.Name ~= "Skirting" and dd.Name ~= "Window" then
-					table.insert(things, dd)
+			check(next_ ~= nil and far > 1 and far < 7, tag .. "the next home stands on its board", tostring(far))
+			-- (its longest words: all of them on the page)
+			for _, id in HomeLook.ORDER do
+				local def = Defs[id]
+				local low, wide = 0, 0
+				Homes.dressBoard(got, { title = def.name, line = "4,500 million won", adds = def.adds }, id)
+				local page = nil
+				for _, g in got.board:GetChildren() do
+					page = if g:IsA("SurfaceGui") then g else page
 				end
-			end
-		end
-		local through = {}
-		for _, a in things do
-			local alo, ahi = box(a)
-			for _, b in walls do
-				local blo, bhi = box(b)
-				local eps = 0.05
-				if alo.X < bhi.X - eps and ahi.X > blo.X + eps and alo.Y < bhi.Y - eps and ahi.Y > blo.Y + eps and alo.Z < bhi.Z - eps and ahi.Z > blo.Z + eps then
-					table.insert(through, a.Name)
-					break
+				for _, l in page:GetChildren() do
+					low = math.max(low, l.Position.Y.Offset + l.Size.Y.Offset)
+					wide = math.max(wide, #l.Text * l.TextSize * (if string.find(l.Text, "million") then 0.52 else 0.62))
 				end
+				check(low <= 490 and wide <= 306, tag .. "the board's words about " .. id .. " stay on it", low .. " " .. wide)
 			end
-		end
-		check(#through == 0, "tier " .. t .. ": nothing stands in an inside wall", table.concat(through, ", "))
-		-- the bench, the rack and the bed are inside, in reach of the floor
-		for _, key in { "bench", "rack", "bed" } do
-			local v = plan[key]
-			check(math.abs(v.X) < plan.w / 2 and math.abs(v.Z) < plan.d / 2, string.format("tier %d: the %s is inside", t, key))
 		end
 	end
 end
@@ -182,35 +162,44 @@ for a = 1, 32 do
 	local y = Homes.slotAt(a).Y
 	check(y < -500 and math.abs(y - -1600) > 400, "slot " .. a .. " is far below the city and clear of the Gates")
 end
-local biggest = Homes.TIERS[#Homes.TIERS]
-check(min > math.max(biggest.w, biggest.d) + 40, "the slots are far apart (" .. math.floor(min) .. " studs)")
+local widest = 0
+for t = 0, Homes.TOP do
+	local _, got = Homes.build(I.new("Folder"), t, Vector3.new(0, 0, 0), 3)
+	widest = math.max(widest, got.w, got.d)
+end
+check(min > widest + 40, string.format("the slots are far apart (%d studs, the widest home %d)", math.floor(min), math.floor(widest)))
 
-print("4. out onto the street in front of the door")
-local door = { door = Vector3.new(100, 0.6, 50), dir = Vector3.new(0, 0, 1) }
-local out = Homes.streetFor(door)
-local d = out.Position - door.door
-check(d.Z > 2 and d.Z < 10 and math.abs(d.X) < 0.01, "you stand a few studs out in front of the door", tostring(d))
-check(d.Y > 0 and d.Y < 5, "at the street's height")
-check(out.LookVector:Dot(door.dir) > 0.99, "facing the road, the door behind you")
-local fakeMap = {
-	shops = {
-		{ door = Vector3.new(0, 0.6, 0), dir = Vector3.new(1, 0, 0) },
-		{ door = Vector3.new(500, 0.6, 500), dir = Vector3.new(0, 0, 1) },
-		{ door = Vector3.new(520, 0.6, 520), dir = Vector3.new(0, 0, -1) },
-	},
-	district = function(id)
-		return if id == "southbank" then { i0 = 4, j0 = 4, i1 = 6, j1 = 6 } else nil
-	end,
-	blockCenter = function(i, j)
-		return Vector3.new(i * 100, 0, j * 100)
-	end,
-	districtAt = function(pos)
-		return if pos.X > 300 then { id = "southbank" } else { id = "downtown" }
-	end,
-}
-local picked = Homes.pickDoor(fakeMap)
-check(picked == fakeMap.shops[2], "the South Bank door nearest the district's middle")
-
+print("4. the street side")
+local seen = {}
+for i, id in HomeLook.ORDER do
+	local n = {}
+	for lv = 1, 4 do
+		for _, detail in { "full", "lite", "far" } do
+			local o = HomeLook.outside(nil, CFrame.new(), id, lv, { detail = detail, name = "House", owner = "Mina", works = true })
+			n[detail] = math.max(n[detail] or 0, HomeLook.triangles(o.model))
+			if detail == "full" then
+				n[lv] = #o.model:GetDescendants()
+			end
+		end
+	end
+	check(n.full <= 3000 and n.lite <= 1200 and n.far <= 200, id .. ": in its triangles", string.format("%d full, %d lite, %d far", n.full, n.lite, n.far))
+	check(n[2] > n[1] and n[3] > n[2] and n[4] > n[3], id .. ": every room added shows outside")
+	check(not seen[n[1]], id .. ": like no other")
+	seen[n[1]] = true
+	local folder = I.new("Folder")
+	local at = CFrame.new(40, 0.6, 20) * CFrame.Angles(0, math.pi / 2, 0)
+	local mass, door = HomeLook.solid(folder, at, id)
+	local out = HomeLook.street(at, id)
+	local to = out.Position - door.CFrame.Position
+	check(mass.CanCollide and Vector3.new(to.X, 0, to.Z).Magnitude < 9 and math.abs(to.Y) < 3, id .. ": out of the door you stand right before it", tostring(to))
+	check(out.LookVector:Dot(Vector3.new(to.X, 0, to.Z).Unit) > 0.9, id .. ": facing the road")
+	for _, d in folder:GetChildren() do
+		if d.Name == "Mass" then
+			local l = d.CFrame:PointToObjectSpace(out.Position)
+			check(math.abs(l.X) > d.Size.X / 2 + 1 or math.abs(l.Z) > d.Size.Z / 2 + 1, id .. ": in the open")
+		end
+	end
+end
 if failures > 0 then
 	print(string.format("\n%d FAILED", failures))
 	process.exit(1)

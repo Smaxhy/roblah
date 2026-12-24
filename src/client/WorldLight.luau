@@ -150,6 +150,12 @@ function WorldLight.enter(theme: string?, accent: Color3?, kind: string?)
 	-- (a room you have just been put in is never seen in the last place's light)
 	now = nil
 end
+-- (client/DungeonMood: you walked into the boss's room, or out of it)
+function WorldLight.bossRoom(on: boolean)
+	if dungeon then
+		(dungeon :: any).boss = on
+	end
+end
 function WorldLight.leave()
 	dungeon = nil
 	now = nil
@@ -206,8 +212,11 @@ local function wanted(): any
 		where = "dungeon:" .. tostring(dungeon.theme)
 		if dungeon.theme == "coast" then
 			return Moods.coast()
+		elseif dungeon.theme == "redforest" then
+			return Moods.redForest(dungeon.light)
 		end
-		return Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
+		local m = Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
+		return if dungeon.boss then Moods.bossRoom(m) else m
 	end
 	local folder = cityFolder()
 	if folder and (regions == nil or #regions == 0) then

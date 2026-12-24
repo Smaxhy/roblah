@@ -69,6 +69,7 @@ Accessories.STAT_NAMES = { strength = "Strength", intelligence = "Intelligence",
 	(gloves, a mask, a cape, wings) in place of the look's own: R6Rig draws it with that piece's
 	shapes and kit meshes. Ids never change: a save, a life's charm and the items that carry an
 	accessory's stats all point at them. ]]
+local BodyGear = require(script.Parent:WaitForChild("BodyGear") :: any) :: any
 Accessories.SLOTS = {
 	{ id = "head", name = "Head", max = 1, spots = { "head" } },
 	{ id = "face", name = "Face", max = 1, spots = { "face" } },
@@ -83,14 +84,22 @@ Accessories.MAX_WORN = 6
 -- the places on the body the rig draws them (each in one slot; `cap` at once)
 Accessories.SPOTS = {
 	head = { slot = "head", cap = 1 }, face = { slot = "face", cap = 1 }, neck = { slot = "neck", cap = 1 },
-	chest = { slot = "neck", cap = 1 }, ear = { slot = "ears", cap = 1 }, wrist = { slot = "wrists", cap = 2 },
+	chest = { slot = "neck", cap = 1 }, ear = { slot = "ears", cap = 2 }, wrist = { slot = "wrists", cap = 2 },
 	hand = { slot = "hands", cap = 2 }, gloves = { slot = "hands", cap = 1 }, waist = { slot = "waist", cap = 1 },
 	hip = { slot = "waist", cap = 1 }, back = { slot = "back", cap = 1 }, shoulder = { slot = "back", cap = 1 },
 	float = { slot = "back", cap = 1 },
 }
+-- (body gear, Hunter/BodyGear: places of their own, for what's equipped, not for the creator's list)
+Accessories.BODY_SLOTS = {}
+for _, spot in BodyGear.SPOT do
+	table.insert(Accessories.BODY_SLOTS, { id = spot, name = spot, max = 1, spots = { spot }, body = true })
+	Accessories.SPOTS[spot] = { slot = spot, cap = 1, body = true }
+end
 local SLOT_BY_ID = {}
-for _, s in Accessories.SLOTS do
-	SLOT_BY_ID[s.id] = s
+for _, slots in { Accessories.SLOTS, Accessories.BODY_SLOTS } do
+	for _, s in slots do
+		SLOT_BY_ID[s.id] = s
+	end
 end
 -- the kinds the rig can draw, by spot
 Accessories.KINDS = {
@@ -335,7 +344,17 @@ local byId = {}
 for _, a in list do
 	byId[a.id] = a
 end
+-- (body gear isn't in the list: it's drawn when it's equipped, never picked in the creator)
+for _, p in BodyGear.list do
+	local id = "acc_" .. string.sub(p.id, 4)
+	byId[id] = { id = id, name = p.name, class = p.class, grade = ({ "E", "D", "C", "B", "A", "S" })[p.grade], slot = p.spot, spot = p.spot, kind = p.model, color = p.color, glow = p.glow, mix = {}, desc = p.desc, body = true }
+end
 
+-- the pack's older charms (Games/BitLeveling/Gear) have no piece of their own here: what each is worn as
+Accessories.GEAR_LOOK = {
+	gw_alert_band = "acc_leather_band", gw_crystal_charm = "acc_mana_pendant", gw_core_pendant = "acc_golem_core", gw_s_core_pendant = "acc_starcore_amulet",
+	gw_healing_potion = "acc_venom_vial",
+}
 function Accessories.find(id: any): any
 	return if type(id) == "string" then byId[id] else nil
 end
@@ -370,7 +389,8 @@ end
 
 -- what a list of ids can wear together: known ids, each slot up to its `max`, each spot up to its
 -- `cap`, `max` (MAX_WORN) in all; first come, first kept
-function Accessories.fit(ids: any, max: number?): { string }
+-- (worn: what is equipped, all of it shown: only each place on the body has a limit then)
+function Accessories.fit(ids: any, max: number?, worn: boolean?): { string }
 	local out = {}
 	if type(ids) ~= "table" then
 		return out
@@ -380,7 +400,7 @@ function Accessories.fit(ids: any, max: number?): { string }
 		local a = byId[ids[i]]
 		if a and not seen[a.id] and #out < (max or Accessories.MAX_WORN) then
 			local slot, spot = SLOT_BY_ID[a.slot], Accessories.SPOTS[a.spot]
-			if slot and spot and (inSlot[a.slot] or 0) < slot.max and (atSpot[a.spot] or 0) < spot.cap then
+			if slot and spot and (worn or (inSlot[a.slot] or 0) < slot.max) and (atSpot[a.spot] or 0) < spot.cap then
 				inSlot[a.slot] = (inSlot[a.slot] or 0) + 1
 				atSpot[a.spot] = (atSpot[a.spot] or 0) + 1
 				seen[a.id] = true

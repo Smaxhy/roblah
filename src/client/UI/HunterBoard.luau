@@ -17,24 +17,25 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local Board = {}
 
 local TONES = {
-	danger = Color3.fromRGB(255, 120, 120),
-	strange = Color3.fromRGB(176, 150, 255),
-	good = Color3.fromRGB(122, 214, 150),
-	plain = Color3.fromRGB(220, 226, 240),
+	danger = Theme.tint.red,
+	strange = Theme.tint.violet,
+	good = Theme.tint.green,
+	plain = Theme.tint.silver,
 }
 local TAG_WORDS = { ["local"] = "LOCAL", national = "NATIONAL", world = "WORLD", canon = "STORY", live = "LIVE" }
 local TAG_COLORS = {
-	["local"] = Color3.fromRGB(92, 164, 255),
-	national = Color3.fromRGB(120, 200, 220),
-	world = Color3.fromRGB(150, 160, 190),
-	canon = Color3.fromRGB(176, 130, 255),
-	live = Color3.fromRGB(255, 90, 100),
+	["local"] = Theme.tint.blue,
+	national = Theme.tint.teal,
+	world = Theme.tint.sub,
+	canon = Theme.tint.violet,
+	live = Theme.tint.red,
 }
 local OUTCOMES = {
 	cleared = "Cleared",
@@ -70,7 +71,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 		Text = text,
 		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
 		FontFace = F.display,
-		TextSize = 11,
+		TextSize = 12,
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, { Kit.corner(5), Kit.padding(0, 8, 0, 8) })
@@ -115,6 +116,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
 	sub.Text = "Loading..."
+	local guard = m.guard
 
 	local board: any = nil
 	local function clear()
@@ -127,10 +129,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function note(text: string, order: number?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = order or 1, Parent = body })
 	end
+	-- (a tab picked before the news is here: still "Loading...")
 	local function showNews()
 		clear()
-		if not board or #board.news == 0 then
-			note(if board and board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
+		if not board then
+			return
+		elseif #board.news == 0 then
+			Kit.empty(body, if board.beforeGates then "The news goes here. There are no Gates yet." else "The news goes here. Every year brings some.", 1, "year")
 			return
 		end
 		for i, n in board.news do
@@ -143,8 +148,10 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	end
 	local function showIncidents()
 		clear()
-		if not board or #board.recent == 0 then
-			note("No Gates near you yet.")
+		if not board then
+			return
+		elseif #board.recent == 0 then
+			Kit.empty(body, "Gates near you go here, year by year.", 1, "year")
 			return
 		end
 		for i, r in board.recent do
@@ -172,15 +179,24 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			return
 		end
 		local c = board.counts or {}
+		-- (nine zeros are nothing to look at)
+		local any = #(board.history or {}) > 0
+		for _, n in c do
+			any = any or (tonumber(n) or 0) > 0
+		end
+		if not any then
+			Kit.empty(body, "What you live through goes here: Gates near you, raids, the people you save.", 1, "gate")
+			return
+		end
 		-- the totals as tiles
 		local tiles = new("Frame", { Name = "Totals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = body }, {
 			new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 62), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, t in { { "Lived through", c.witnessed }, { "Survived", c.survived }, { "Raids", c.raids }, { "Red Gates", c.red }, { "Double Dungeons", c.double }, { "People saved", c.saved } } do
 			local tile = HunterUi.row(tiles, i, nil, 62)
-			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 20, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
+			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 22, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
 			-- (its name at a size you can read: two lines when it needs them, never cut)
-			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
+			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
 		end
 		for i, h in board.history do
 			local what = KIND_WORDS[h.kind] or h.kind
@@ -216,7 +232,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		clear()
 		local list = liveList or {}
 		if #list == 0 then
-			note("Nothing is happening in the live city right now. Walk the city and you'll be there when it does.")
+			Kit.empty(body, "Gates open in the city right now go here. It is quiet at the moment.", 1, "gate")
 			return
 		end
 		for i, s in list do
@@ -236,12 +252,17 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showEndings()
 		clear()
 		if not fates then
-			note("Loading your endings...")
+			guard.loading()
 			task.spawn(function()
 				local res = call("hwFates")
-				fates = (res and res.fates) or { list = {}, found = 0, total = 0 }
-				if open and current == showEndings then
-					showEndings()
+				fates = res and res.fates
+				if open == frame and current == showEndings then
+					if fates then
+						showEndings()
+					else
+						guard.retry = showEndings
+						guard.fail()
+					end
 				end
 			end)
 			return
@@ -263,7 +284,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				if not f.canon then
 					local nc = pill(slot, "NON-CANON", C.strange, 2)
 					nc.Position = UDim2.fromOffset(0, 18)
-					nc.TextSize = 11
+					nc.TextSize = 12
 					nc.Size = UDim2.fromOffset(0, 17)
 				end
 				return if f.canon then 70 else 90
@@ -280,13 +301,20 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showRanks()
 		clear()
 		if not ranks or (ranksBoard ~= nil and ranks.country ~= ranksBoard) then
-			note("Loading the rankings...")
+			guard.loading()
 			task.spawn(function()
 				local res = call("hwRanks", if ranksBoard then { country = ranksBoard } else nil)
-				ranks = (res and res.ranks) or { entries = {}, countries = {} }
-				ranksBoard = ranks.country
-				if open and current == showRanks then
-					showRanks()
+				ranks = res and res.ranks
+				if ranks then
+					ranksBoard = ranks.country
+				end
+				if open == frame and current == showRanks then
+					if ranks then
+						showRanks()
+					else
+						guard.retry = showRanks
+						guard.fail()
+					end
 				end
 			end)
 			return
@@ -330,10 +358,12 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if y then
 			note(string.format("You: %s-rank%s  ·  Level %d  ·  Power %d%s", tostring(y.letter or "-"), if y.mark then " " .. y.mark else "", y.level or 1, y.power or 0, if y.place then string.format("  ·  #%d here", y.place) else "  ·  not in the top 50 here"), 1)
 		else
-			note("Awaken and get a rank to be on the boards.", 1)
+			if #(ranks.entries or {}) > 0 then
+				note("Awaken and get a rank to be on the boards.", 1)
+			end
 		end
 		if #(ranks.entries or {}) == 0 then
-			note("Nobody on this board yet.", 2)
+			Kit.empty(body, "The best Hunters go here. The first place is still free.", 2, "gate")
 			return
 		end
 		for i, e in ranks.entries do
@@ -354,6 +384,11 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end
 			entry(body, 10 + i, if e.you then C.accent elseif (e.tier or 0) >= 3 then Theme.rankTrim else nil, function(slot)
 				pill(slot, "#" .. tostring(e.place or i), if e.you then C.accent else C.sub, 1, 44).Position = UDim2.fromOffset(0, 7)
+				-- (their guild's logo)
+				if e.logo and GuildLogo.read(e.logo) then
+					GuildLogo.draw(slot, e.logo, { size = 30, position = UDim2.fromOffset(50, 2) })
+					return 80
+				end
 				return 44
 			end, who, if e.you then C.accentHi else C.text, table.concat(bits, " · "))
 		end
@@ -362,7 +397,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showYou()
 		clear()
 		if #Notices.log == 0 then
-			note("Nothing yet. What happens around you is kept here.")
+			Kit.empty(body, "What happens around you is kept here.", 1, "gate")
 			return
 		end
 		local tones = { good = C.good, warning = TONES.danger, danger = TONES.danger }
@@ -395,10 +430,17 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	else
 		m.setTab("news")
 	end
-	task.spawn(function()
+	local function ask()
 		local res = call("hwBoard")
 		board = res and res.board
-		if not open then
+		if open ~= frame then
+			return
+		end
+		if not res then
+			-- (nothing came: it isn't the same as nothing to read)
+			sub.Text = "The news didn't come."
+			clear()
+			guard.fail()
 			return
 		end
 		if board then
@@ -409,8 +451,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			sub.Text = "Start a life to follow the world's news."
 		end
 		current()
-	end)
-	local _ = frame
+	end
+	guard.retry = function()
+		sub.Text = "Loading..." -- (the endings and the rankings ask for themselves)
+		guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 end
 
 return Board

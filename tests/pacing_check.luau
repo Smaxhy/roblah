@@ -370,6 +370,18 @@ do
 	check(picked ~= nil and typeof(picked.pos) == "Vector3" and type(picked.label) == "string", "Map.pickSite still picks somewhere (through Pacing)")
 end
 
+print("4. a posted Gate for whoever has none")
+do
+	local P = Pacing.new(nil, function()
+		return 0.9
+	end)
+	local at = roblox.Vector3.new(0, 0, 0)
+	local d = { { at = at, rank = 2, posted = false } }
+	check(Pacing.wantsPosted(P, { { at = at, rank = 1 } }, d) == nil, "an E-rank with a D beside them has one")
+	check(Pacing.wantsPosted(P, { { at = at, rank = 1, new = true } }, d) ~= nil, "who has never cleared one still needs an E")
+	check(Pacing.wantsPosted(P, { { at = at, rank = 1, new = true } }, { { at = at, rank = 1 } }) == nil, "and an E is enough")
+end
+
 print(if failures == 0 then "\npacing_check: all held" else "\npacing_check: " .. failures .. " FAILED")
 if failures > 0 then
 	process.exit(1)

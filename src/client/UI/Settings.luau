@@ -105,7 +105,7 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 		style = "ghost",
 		size = UDim2.fromOffset(32, 30),
 		position = UDim2.new(0, 0, 0, 22),
-		textSize = 16,
+		textSize = 17,
 		zIndex = 2,
 		onClick = function()
 			set(v - 0.1, true)
@@ -117,7 +117,7 @@ function Settings.slider(parent: Instance, order: number, label: string, value: 
 		style = "ghost",
 		size = UDim2.fromOffset(32, 30),
 		position = UDim2.new(1, -32, 0, 22),
-		textSize = 16,
+		textSize = 17,
 		zIndex = 2,
 		onClick = function()
 			set(v + 0.1, true)
@@ -187,7 +187,7 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 		local b = new("TextButton", {
 			Name = "Choice_" .. opt.id, AutoButtonColor = false, BorderSizePixel = 0, Text = opt.name, FontFace = F.uiBold, TextSize = 13,
 			Size = UDim2.new(1 / #options, 0, 1, 0), LayoutOrder = i, ZIndex = 3, Parent = row,
-		}, { Kit.corner(6) })
+		}, { Kit.corner(5) })
 		buttons[opt.id] = b
 		b.Activated:Connect(function()
 			picked = opt.id
@@ -262,7 +262,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 		local clash = Binds.conflictText(id)
 		local picking = listening ~= nil and listening.id == id
 		r.key.Text = if picking then "PRESS A KEY" else Binds.label(id)
-		r.key.BackgroundColor3 = if picking then C.accent elseif clash then Color3.fromRGB(72, 26, 30) else C.panelLo
+		r.key.BackgroundColor3 = if picking then C.accent elseif clash then Theme.dim.red else C.panelLo
 		r.key.TextColor3 = if picking then C.onAccent else C.text
 		r.stroke.Color = if clash then C.crimsonHi elseif picking then C.accentHi else C.stroke
 		r.note.Text = r.error or clash or r.hint or ""
@@ -283,14 +283,14 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 		for _, group in Rules.GROUPS do
 			Sheets.sectionTitle(content, group, nextOrder())
 			for _, a in Rules.ACTIONS do
-				if a.group == group then
+				if a.group == group and not (Rules.hidden and Rules.hidden(a)) then
 					local holder = new("Frame", {
 						Name = "Bind_" .. a.id, BackgroundColor3 = C.panelHi, BorderSizePixel = 0,
 						Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
 					}, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
 					local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, -116, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = holder }, { Kit.list(2) })
 					Kit.text({ Name = "Name", Text = a.name, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = words })
-					local note = Kit.text({ Name = "Note", Text = a.hint or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, TextWrapped = true, LayoutOrder = 2, ZIndex = 2, Parent = words })
+					local note = Kit.text({ Name = "Note", Text = a.hint or "", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, LayoutOrder = 2, ZIndex = 2, Parent = words })
 					local key = new("TextButton", {
 						Name = "Key", AutoButtonColor = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(108, 32),
 						BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, ZIndex = 3, Parent = holder,
@@ -388,6 +388,40 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 	return sheet
 end
 
+-- what is playing now, as the music library names it (only here: never on the screen)
+function Settings.nowPlaying(parent: Instance, order: number)
+	local line = new("TextLabel", {
+		Name = "NowPlaying",
+		BackgroundTransparency = 1,
+		Text = "",
+		FontFace = F.uiMedium,
+		TextSize = 13,
+		TextColor3 = C.sub,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Size = UDim2.new(1, 0, 0, 20),
+		LayoutOrder = order,
+		ZIndex = 2,
+		Parent = parent,
+	})
+	local function show()
+		local ok, now = pcall(function()
+			return (require(script.Parent.Parent.Music) :: any).now()
+		end)
+		line.Text = if ok and now then string.format("Playing now: %s, by %s", tostring(now.name), tostring(now.by)) else "Nothing is playing right now"
+	end
+	show()
+	task.spawn(function()
+		while line.Parent do
+			task.wait(2)
+			if line.Parent then
+				show()
+			end
+		end
+	end)
+	return line
+end
+
 function Settings.open(ctx, layer: Instance)
     local sheet=Sheets.open(layer,"Settings",nil,{tall=true,center=true})
 	local content = sheet.content
@@ -421,8 +455,12 @@ function Settings.open(ctx, layer: Instance)
 	Settings.slider(content, nextOrder(), "Music volume", settings.musicVolume or 0.6, function(v)
 		ctx.actions.setSetting("musicVolume", v)
 	end)
+	Settings.nowPlaying(content, nextOrder())
 	Settings.slider(content, nextOrder(), "Effects volume", settings.sfxVolume or 0.8, function(v)
 		ctx.actions.setSetting("sfxVolume", v)
+	end)
+	Settings.slider(content, nextOrder(), "Button and menu sounds", settings.uiVolume or 0.7, function(v)
+		ctx.actions.setSetting("uiVolume", v)
 	end)
 
 	Sheets.sectionTitle(content, "Display", nextOrder())
@@ -451,6 +489,10 @@ function Settings.open(ctx, layer: Instance)
 	-- is on the News page
 	Settings.choice(content, nextOrder(), "Notices", { { id = "all", name = "All" }, { id = "important", name = "Important" }, { id = "quiet", name = "Quiet" } }, settings.notices or "important", function(id)
 		ctx.actions.setSetting("notices", id)
+	end)
+	-- (UI/FirstTips) one line, the first time you do something
+	Settings.choice(content, nextOrder(), "Tips the first time", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.tips == false then "off" else "on", function(id)
+		ctx.actions.setSetting("tips", id == "on")
 	end)
 	-- (UI/Motion) Reduced: no idle glows or pulses, no rolling numbers, ripples or sweeps, no
 	-- screen shake; things change at once. (Lite fight effects also shorten the menus' motion.)
@@ -488,7 +530,7 @@ function Settings.open(ctx, layer: Instance)
 	Kit.text({
 		Text = "Playing on " .. Layout.kind() .. ".",
 		FontFace = F.ui,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = C.faint,
 		LayoutOrder = nextOrder(),
 		ZIndex = 2,
@@ -505,7 +547,12 @@ function Settings.open(ctx, layer: Instance)
 	link("Surnames", "Family name", "Roll for a family name. Rarer names carry a small trait.", function()
 		ctx.actions.openSurnames()
 	end)
-	link("Guide", Theme.word("guide", "Guidebook"), if Theme.isHunter() then "How to play, and what everything does: stats, fights, talents, gear, guilds." else "How to play, and what everything does: stats, fights, talents, gear, factions.", function()
+	if Theme.isHunter() then
+		link("HowTo", "How to play", "Six short cards.", function()
+			ctx.actions.openHowTo()
+		end, C.accent)
+	end
+	link("Guide", Theme.word("guide", "Guidebook"), if Theme.isHunter() then "What everything does: stats, fights, talents, gear, guilds." else "How to play, and what everything does: stats, fights, talents, gear, factions.", function()
 		ctx.actions.openGuide()
 	end, C.accent)
 	link("Tutorial", "Quick tour", "The tour of the screen again.", function()
@@ -528,7 +575,7 @@ function Settings.open(ctx, layer: Instance)
 		Kit.text({
 			Text = (ctx.info.meta and ctx.info.meta.fanNote) or "A fan game set in Project Moon's City. Not affiliated with or endorsed by Project Moon.",
 			FontFace = F.serifItalic,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,

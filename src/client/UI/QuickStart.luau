@@ -37,6 +37,7 @@ local Tip = require(script.Parent.Tip)
 local RigView = require(script.Parent.RigView)
 local BirthSteps = require(script.Parent.BirthSteps)
 local Alerts = require(script.Parent.Alerts)
+local LookPics = require(script.Parent.LookPics) :: any -- (a picture for every option of the look)
 
 local Avatar = AvatarView.Avatar
 
@@ -74,7 +75,7 @@ local TABS = {
 local HUNTER_TABS = {
 	{ id = "where", name = "Where", birth = true },
 	{ id = "family", name = "Family", birth = true },
-	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "eyes", "face", "beard" } },
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "hairTint", "hairDye2", "eyeShape", "eyes", "eyes2", "face", "mouth", "brows", "beard" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
 	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
@@ -83,7 +84,7 @@ local HUNTER_TABS = {
 }
 -- (a step this narrow or less: the step bar scrolls sideways instead, a phone's eight steps)
 local STEP_MIN = 70
-local AMBER = Color3.fromRGB(240, 170, 70)
+local AMBER = Theme.tint.gold
 local function tabList()
 	return if Theme.isHunter() then HUNTER_TABS else TABS
 end
@@ -92,7 +93,7 @@ local FIRST_PIECES = { top = "tee", topColor = "charcoal", bottoms = "trousers",
 -- categories shown as round color swatches
 local SWATCH = { skin = true, hairColor = true, eyes = true, frame = true, topColor = true, bottomsColor = true, shoesColor = true }
 -- (the R6 look) the lists shown as round colour swatches, and the tops by kind
-local R6_SWATCH = { SKIN = true, PALETTE = true, EYES = true, HAIR_DYES = true }
+local R6_SWATCH = { SKIN = true, PALETTE = true, EYES = true, EYES2 = true, HAIR_DYES = true }
 local TOP_GROUPS = { "Everyday", "Coats", "Uniforms", "Robes", "Combat", "Traditional" }
 
 local HEADER_H = 52
@@ -158,6 +159,10 @@ function QuickStart.new(ctx, parent: Instance)
 		if gui then
 			gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(widen)
 		end
+		-- (the column it stands in may get its size a frame after the screen does)
+		if parent:IsA("GuiObject") then
+			parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(widen)
+		end
 		widen()
 	end)
 	local panel: any = Kit.panel({ Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, Parent = frame })
@@ -191,7 +196,7 @@ function QuickStart.new(ctx, parent: Instance)
 	new("Frame", { BackgroundColor3 = C.stroke, BorderSizePixel = 0, Size = UDim2.new(1, 28, 0, 1), Position = UDim2.fromOffset(-14, -12), Parent = footer })
 
 	-- the stage (left / top) and the tabbed chooser (right / below)
-	local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Parent = body }, { Kit.corner(2) })
+	local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Parent = body }, { Kit.corner(3) })
 	Kit.stroke(C.stroke, 1, 0.2).Parent = stage
 	local chooser = new("Frame", { Name = "Chooser", BackgroundTransparency = 1, Parent = body })
 	local tabsBar = new("ScrollingFrame", {
@@ -341,7 +346,6 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 		return Looks.clean(r)
 	end
-	local fetchHair -- forward
 	local function ensureR6()
 		if r6look or not RigView.on() then
 			return
@@ -349,18 +353,28 @@ function QuickStart.new(ctx, parent: Instance)
 		local Looks = RigView.modules().Looks
 		local life = ctx.state.life
 		local have = life and life.appearance and life.appearance.r6
+		-- (known already: the title asked for it. Else a new face is dealt, and yours takes over)
+		local saved = ctx.state.r6Saved
+		if saved and type(saved.owned) == "table" then
+			r6Owned = saved.owned
+		end
+		if type(have) ~= "table" and saved and type(saved.look) == "table" then
+			have = saved.look
+		end
 		r6look = if type(have) == "table" then Looks.clean(have) else dealR6()
 		-- (the look the server keeps for you: the one you walk in now)
 		if not r6Asked and ctx.actions.r6Get then
 			r6Asked = true
 			task.spawn(function()
 				local res = ctx.actions.r6Get()
+				if not res then
+					r6Asked = false -- (asked again the next time)
+				end
 				if res and type(res.owned) == "table" then
 					r6Owned = res.owned
 				end
-				if res and type(res.look) == "table" and not r6Touched then
+				if res and type(res.look) == "table" and not r6Touched and type(have) ~= "table" then
 					r6look = Looks.clean(res.look)
-					fetchHair(r6look.hair)
 					if frame.Visible then
 						showFigureLater()
 						if tab == "body" or tab == "clothes" or tab == "extras" then
@@ -389,19 +403,6 @@ function QuickStart.new(ctx, parent: Instance)
 	end
 	function showFigureLater()
 		showFigure(false)
-	end
-	-- a haircut the server hasn't fetched yet: ask for it, then draw it
-	function fetchHair(id: any)
-		local cache = (game:GetService("ReplicatedStorage") :: any):FindFirstChild("HunterHairCache")
-		if type(id) ~= "number" or id <= 0 or not ctx.actions.r6Hair or (cache and cache:FindFirstChild(tostring(id))) then
-			return
-		end
-		task.spawn(function()
-			local res = ctx.actions.r6Hair(id)
-			if res and res.ok and r6look and r6look.hair == id then
-				showFigure(false)
-			end
-		end)
 	end
 	local function glowName(): string
 		return (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
@@ -440,7 +441,6 @@ function QuickStart.new(ctx, parent: Instance)
 			-- (one basic outfit on a new face: never a whole set picked for you)
 			r6look = dealR6()
 			r6Touched = true
-			fetchHair(r6look.hair)
 		end
 		for _, category in (cos and cos.order) or {} do
 			local choices = {}
@@ -522,10 +522,10 @@ function QuickStart.new(ctx, parent: Instance)
 			PlaceholderColor3 = C.faint,
 			ClearTextOnFocus = false,
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = C.text,
 			Parent = stage,
-		}, { Kit.corner(2), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
+		}, { Kit.corner(3), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
 		box:GetPropertyChangedSignal("Text"):Connect(function()
 			if #box.Text > 20 then
 				box.Text = string.sub(box.Text, 1, 20)
@@ -739,7 +739,7 @@ function QuickStart.new(ctx, parent: Instance)
 				Text = "",
 				LayoutOrder = i,
 				Parent = g,
-			}, { Kit.corner(2) })
+			}, { Kit.corner(3) })
 			Kit.stroke(C.stroke, 1, 0.3).Parent = card
 			local scale = popIn(card, i)
 			-- the card shows the whole look; picking it gives you the pieces you have
@@ -776,7 +776,7 @@ function QuickStart.new(ctx, parent: Instance)
 				Text = Format.escape(string.upper(ident.name)),
 				TextWrapped = true,
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = C.text,
 				Parent = card,
 			})
@@ -827,12 +827,12 @@ function QuickStart.new(ctx, parent: Instance)
 							BorderSizePixel = 0,
 							Text = if ok then "" else "LOCK",
 							FontFace = F.display,
-							TextSize = 9,
+							TextSize = 12,
 							TextColor3 = C.text,
 							TextStrokeTransparency = 0.3,
 							LayoutOrder = i,
 							Parent = g,
-						}, { Kit.corner(20) })
+						}, { Kit.round() })
 					else
 						btn = new("TextButton", {
 							Name = "LookOption",
@@ -843,11 +843,11 @@ function QuickStart.new(ctx, parent: Instance)
 							RichText = true,
 							TextWrapped = true,
 							FontFace = F.displayMed,
-							TextSize = if big then 14 elseif lockText then 11 else 12,
+							TextSize = if big then 14 elseif lockText then 12 else 12,
 							TextColor3 = if ok then C.text else C.sub,
 							LayoutOrder = i,
 							Parent = g,
-						}, { Kit.corner(2), Kit.padding(0, 8, 0, 8) })
+						}, { Kit.corner(3), Kit.padding(0, 8, 0, 8) })
 						if option.color and not swatch then
 							new("Frame", { BackgroundColor3 = Theme.rgb(option.color), BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.fromOffset(-8, 0), Parent = btn })
 						end
@@ -917,9 +917,7 @@ function QuickStart.new(ctx, parent: Instance)
 				sfx("click")
 				pulse(scale)
 				paint()
-				if field == "hair" then
-					fetchHair(o.id)
-				end
+				LookPics.changed()
 				showFigure(true)
 				-- a locked piece: it's tried on; how to get it, or BUY it now
 				if U and not U.owns(ownedMap(), field, o.id) then
@@ -957,11 +955,11 @@ function QuickStart.new(ctx, parent: Instance)
 						BorderSizePixel = 0,
 						Text = if o.color then "" else "–",
 						FontFace = F.display,
-						TextSize = 16,
+						TextSize = 17,
 						TextColor3 = C.text,
 						LayoutOrder = i,
 						Parent = g,
-					}, { Kit.corner(22) })
+					}, { Kit.round() })
 				else
 					b = new("TextButton", {
 						Name = "LookOption",
@@ -975,13 +973,26 @@ function QuickStart.new(ctx, parent: Instance)
 						TextColor3 = C.text,
 						LayoutOrder = i,
 						Parent = g,
-					}, { Kit.corner(2), Kit.padding(0, 8, 0, 8) })
+					}, { Kit.corner(3), Kit.padding(0, 8, 0, 8) })
+				end
+				local pictured = not swatch and LookPics.has(field)
+				if pictured then
+					-- (the thing itself, its name under it)
+					b.Text = ""
+					local pad = b:FindFirstChildOfClass("UIPadding")
+					if pad then
+						pad:Destroy()
+					end
 				end
 				b:SetAttribute("Field", field)
 				b:SetAttribute("Option", tostring(o.id))
 				local shut = U ~= nil and not U.owns(ownedMap(), field, o.id)
 				b:SetAttribute("Locked", shut)
-				if shut and not swatch then
+				if pictured then
+					LookPics.tile(b, field, o.id, function()
+						return r6look
+					end, { name = o.name, why = if shut then U.short(U.rule(field, o.id)) else nil })
+				elseif shut and not swatch then
 					-- (locked: the name to the top, a lock, and how to get it under it)
 					b.TextYAlignment = Enum.TextYAlignment.Top
 					b.TextColor3 = C.sub
@@ -994,11 +1005,11 @@ function QuickStart.new(ctx, parent: Instance)
 						Text = U.short(U.rule(field, o.id)),
 						TextTruncate = Enum.TextTruncate.AtEnd,
 						FontFace = F.ui,
-						TextSize = 11,
+						TextSize = 12,
 						TextColor3 = Theme.rankTrim,
 						Parent = b,
 					})
-					local lockIcon = new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, 4), Size = UDim2.fromOffset(8, 7), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, Parent = b }, { Kit.corner(2) })
+					local lockIcon = new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, 4), Size = UDim2.fromOffset(8, 7), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, Parent = b }, { Kit.corner(3) })
 					local _ = lockIcon
 				end
 				local st = Kit.stroke(C.stroke, 1, 0.35)
@@ -1042,11 +1053,11 @@ function QuickStart.new(ctx, parent: Instance)
 					end
 					table.insert(groups, { name = if #sculpted > 0 then "More hair" else nil, items = others })
 				end
-				local cell = UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
+				local cell = if LookPics.has(field) then UDim2.new(if wide then 1 / 4 else 1 / 3, -6, 0, 122) else UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
 				for _, grp in groups do
 					if grp.name then
 						order += 1
-						Kit.caps({ Text = grp.name, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = order, Parent = options })
+						Kit.caps({ Text = grp.name, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = order, Parent = options })
 					end
 					order += 1
 					local g = grid(order, cell)
@@ -1140,7 +1151,7 @@ function QuickStart.new(ctx, parent: Instance)
 						Size = UDim2.new(1, -110, 0, 22),
 						Text = Format.escape(string.upper(a.name)),
 						FontFace = F.title,
-						TextSize = 18,
+						TextSize = 17,
 						TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2),
 						TextXAlignment = Enum.TextXAlignment.Left,
 						ZIndex = 2,
@@ -1187,7 +1198,7 @@ function QuickStart.new(ctx, parent: Instance)
 						BackgroundColor3 = color,
 						Text = if Theme.isHunter() then "PICKED" else "LEANING",
 						FontFace = F.display,
-						TextSize = 10,
+						TextSize = 12,
 						TextColor3 = C.onAccent,
 						Visible = false,
 						ZIndex = 3,
@@ -1232,7 +1243,7 @@ function QuickStart.new(ctx, parent: Instance)
 					Text = "",
 					LayoutOrder = i,
 					Parent = g,
-				}, { Kit.corner(2) })
+				}, { Kit.corner(3) })
 				local stroke = Kit.stroke(C.stroke, 1, 0.4)
 				stroke.Parent = b
 				local scale = popIn(b, i)
@@ -1256,7 +1267,7 @@ function QuickStart.new(ctx, parent: Instance)
 					TextWrapped = true,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					FontFace = F.serif,
-					TextSize = 11,
+					TextSize = 12,
 					TextColor3 = C.sub,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextYAlignment = Enum.TextYAlignment.Top,
@@ -1269,7 +1280,7 @@ function QuickStart.new(ctx, parent: Instance)
 					Size = UDim2.fromOffset(20, 20),
 					Text = "OK",
 					FontFace = F.display,
-					TextSize = 16,
+					TextSize = 17,
 					TextColor3 = color,
 					Visible = false,
 					Parent = b,
@@ -1342,13 +1353,13 @@ function QuickStart.new(ctx, parent: Instance)
 				Text = "",
 				LayoutOrder = 1 + i,
 				Parent = options,
-			}, { Kit.corner(2), Kit.padding(10, 12, 10, 14), Kit.list(4) })
+			}, { Kit.corner(3), Kit.padding(10, 12, 10, 14), Kit.list(4) })
 			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
 			local scale = popIn(b, i)
 			Kit.text({
 				Text = Format.color(Format.escape(string.upper(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else " · " .. Format.color(Format.escape(string.upper(e.years or "")), C.faint)),
 				FontFace = F.display,
-				TextSize = 16,
+				TextSize = 17,
 				LayoutOrder = 1,
 				Parent = b,
 			})
@@ -1368,7 +1379,7 @@ function QuickStart.new(ctx, parent: Instance)
 				for _, h in e.has do
 					table.insert(parts, Format.escape(string.upper(h)))
 				end
-				Kit.text({ Text = table.concat(parts, "   ·   "), FontFace = F.displayMed, TextSize = 11, TextColor3 = if on then C.accentHi else C.faint, LayoutOrder = 3, Parent = b })
+				Kit.text({ Text = table.concat(parts, "   ·   "), FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.accentHi else C.faint, LayoutOrder = 3, Parent = b })
 			end
 			b.Activated:Connect(function()
 				eraPick = e.id
@@ -1379,11 +1390,7 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 
-	function fillOptions()
-		clear(options)
-		talentCard = nil
-		ensureLook()
-		ensureR6()
+	local function fillStep()
 		if tab == "where" or tab == "family" or tab == "talent" then
 			talentCard = birth.fill(tab, options, wide)
 		elseif tab == "looks" then
@@ -1405,6 +1412,23 @@ function QuickStart.new(ctx, parent: Instance)
 					end
 				end
 			end
+		end
+	end
+	function fillOptions()
+		LookPics.hold() -- (the pictures that are still right go back into the new list)
+		clear(options)
+		talentCard = nil
+		ensureLook()
+		ensureR6()
+		-- (a step that breaks says so and can be tried again; the others and BE BORN stay)
+		local ok, err = pcall(fillStep)
+		if not ok then
+			warn("[BitLeveling] the creator's step " .. tostring(tab) .. " broke: " .. tostring(err))
+			clear(options)
+			Kit.text({ Name = "StepBroke", Text = "This step didn't load.", FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, Parent = options })
+			Kit.button({ name = "StepAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = 2, textSize = 17, parent = options, onClick = function()
+				fillOptions()
+			end })
 		end
 		options.CanvasPosition = Vector2.new(0, 0)
 	end
@@ -1460,7 +1484,11 @@ function QuickStart.new(ctx, parent: Instance)
 		fillOptions()
 	end
 
+	local beginning = false -- (one press is one birth: a second one used to end the life just begun)
 	local function begin()
+		if beginning then
+			return
+		end
 		-- (BitLeveling) both spins first: BE BORN says which, and takes you there
 		local missing = birth.missing()
 		if missing then
@@ -1506,15 +1534,30 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 		end
 		sfx("confirm")
-		if ctx.state.together then
-			ctx.actions.togetherReady(origin, typed, nil, look, choices)
-		else
+		beginning = true
+		if bornBtn then
+			bornBtn.AutoButtonColor = false
+		end
+		local ok, err = pcall(function()
+			if ctx.state.together then
+				ctx.actions.togetherReady(origin, typed, nil, look, choices)
+				return
+			end
 			-- (BitLeveling) the place picked in WHERE; the server checks the spins were done
 			local district = birth.district()
 			if birth.on() then
 				choices.spins = true
 			end
-			ctx.actions.newLife(origin, typed, district, look, choices)
+			local done = ctx.actions.newLife(origin, typed, district, look, choices)
+			-- (the server is missing a spin this screen thought was done: to that step)
+			local need = ctx.state.lastNeed
+			if done == false and need and tabButtons[need] then
+				openStep(need)
+			end
+		end)
+		beginning = false
+		if not ok then
+			warn("[BitLeveling] being born broke: " .. tostring(err))
 		end
 	end
 
@@ -1555,7 +1598,7 @@ function QuickStart.new(ctx, parent: Instance)
 			size = UDim2.new(0.5, -4, 1, 0),
 			position = UDim2.new(1, 0, 0, 0),
 			anchor = Vector2.new(1, 0),
-			textSize = 20,
+			textSize = 22,
 			onClick = begin,
 		})
 		bornBtn:SetAttribute("Locked", missing ~= nil)
@@ -1572,7 +1615,7 @@ function QuickStart.new(ctx, parent: Instance)
 				Size = UDim2.new(1, 0, 0, 22),
 				Text = string.upper(label),
 				FontFace = F.display,
-				TextSize = 18,
+				TextSize = 17,
 				TextColor3 = C.sub,
 				Parent = bornBtn,
 			})
@@ -1718,11 +1761,16 @@ function QuickStart.new(ctx, parent: Instance)
 		frame = frame,
 		refresh = function(id: string?)
 			modeId = id
-			look = nil
-			r6look = nil
-			r6Touched = false
-			r6Asked = false
-			typed = ""
+			-- (back to the menu and in again: what you had made is still there. A life born, or
+			-- another slot, starts from nothing)
+			if ctx.state.creatorFresh ~= false or not r6Touched then
+				look = nil
+				r6look = nil
+				r6Touched = false
+				r6Asked = false
+				typed = ""
+			end
+			ctx.state.creatorFresh = false
 			-- (BitLeveling: a new life starts at the first step, WHERE)
 			if not tabButtons[tab] or birth.on() then
 				tab = "looks"

@@ -1,6 +1,6 @@
 --[[
 	THE FIGHT, DRAWN IN THE WORLD (BitLeveling): what is about a place is shown at that place,
-	built from parts (docs/GUI_RESEARCH.md, decisions 13 to 16).
+	in light and see-through ground, never blocks (docs/GUI_RESEARCH.md, decisions 13 to 16).
 
 	  telegraphs   a blow that is coming, on the floor where it will land: an outline that says
 	               where, and a fill that grows from the source and meets the outline when the
@@ -27,6 +27,7 @@
 ]]
 
 local CombatWorld = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 -- (v-fx) the layers where a marked blow lands, and the pooled light under a boss's mark
 local CombatFx: any = nil
@@ -40,6 +41,7 @@ local function fx(): any
 	return CombatFx or nil
 end
 
+local FloorMarks = require(script.Parent:WaitForChild("FloorMarks")) :: any
 local WARN = Color3.fromRGB(255, 160, 60)
 local DANGER = Color3.fromRGB(255, 64, 76)
 local GOLD = Color3.fromRGB(255, 206, 110)
@@ -96,16 +98,13 @@ local function folder(name: string): Instance
 	return f
 end
 
--- a flat direction, and a frame at a point that faces along one (its -Z is the direction)
+-- a flat direction
 local function flat(dir: Vector3): Vector3
 	local d = Vector3.new(dir.X, 0, dir.Z)
 	if d.Magnitude < 0.001 then
 		return Vector3.new(0, 0, -1)
 	end
 	return d.Unit
-end
-local function facing(at: Vector3, dir: Vector3): CFrame
-	return CFrame.new(at) * CFrame.Angles(0, math.atan2(-dir.X, -dir.Z), 0)
 end
 -- a camera's frame: at `from`, looking at `to` (built from its axes)
 local function lookFrom(from: Vector3, to: Vector3): CFrame
@@ -116,111 +115,24 @@ local function lookFrom(from: Vector3, to: Vector3): CFrame
 end
 
 -- ── telegraphs ──────────────────────────────────────────────────────────────
--- Each shape is an outline (drawn once, faint) and a fill (redrawn as it grows). `grow(p)`
--- sets the fill for progress p in 0..1.
+-- (drawn by client/FloorMarks: an edge of light, the ground inside dark, and darts or a disc that
+-- light up as the blow comes)
 local LIFT = 0.14 -- (just above the floor, never under it)
-local THICK = 0.12
-
-local SHAPES: { [string]: (any, Instance, Color3, boolean) -> (number) -> () } = {}
-
-function SHAPES.circle(d: any, f: Instance, color: Color3, heavy: boolean)
-	local at = v3(d.at) + Vector3.new(0, LIFT, 0)
-	local r = math.max(1, tonumber(d.radius) or 6)
-	local lay = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)) -- (a cylinder lies along its X)
-	part({ Name = "Outline", Shape = Enum.PartType.Cylinder, Size = Vector3.new(THICK, r * 2, r * 2), CFrame = lay, Color = color, Transparency = if heavy then 0.62 else 0.74 }, f)
-	-- the rim: blocks round the edge, so where it ends is a line, not a guess
-	local n = if heavy then 28 else 16
-	for i = 0, n - 1 do
-		local a = i / n * math.pi * 2
-		part({ Name = "Rim", Size = Vector3.new(r * 2 * math.pi / n * (if heavy then 0.98 else 0.6), THICK * 1.4, if heavy then 0.5 else 0.3), CFrame = CFrame.new(at + Vector3.new(math.cos(a) * r, 0.02, math.sin(a) * r)) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = color:Lerp(WHITE, 0.25), Transparency = 0.1 }, f)
+local function spec(d: any): (string, any)
+	local at, dir = v3(d.at) + Vector3.new(0, LIFT, 0), flat(v3(d.dir))
+	local shape = d.shape or "circle"
+	if shape == "line" then
+		return "lane", { at = at, dir = dir, length = math.max(1, tonumber(d.length) or 20), width = math.max(0.5, tonumber(d.width) or 4) }
+	elseif shape == "cone" then
+		return "cone", { at = at, dir = dir, length = math.max(1, tonumber(d.length) or tonumber(d.radius) or 12), angle = tonumber(d.angle) or 60 }
+	elseif shape == "ring" then
+		-- (the server gives the hole in the middle; an older feed gave the band's width)
+		local outer = math.max(2, tonumber(d.radius) or 14)
+		local hole = tonumber(d.inner)
+		local band = math.clamp(if hole then outer - hole else tonumber(d.width) or outer * 0.4, 0.5, outer)
+		return "ring", { at = at, radius = outer, inner = outer - band }
 	end
-	local fill = part({ Name = "Fill", Shape = Enum.PartType.Cylinder, Size = Vector3.new(THICK, 0.2, 0.2), CFrame = lay * CFrame.new(THICK, 0, 0), Color = color, Transparency = 0.42 }, f)
-	return function(p: number)
-		local s = math.max(0.2, r * 2 * p)
-		fill.Size = Vector3.new(THICK, s, s)
-	end
-end
-
-function SHAPES.line(d: any, f: Instance, color: Color3, heavy: boolean)
-	local at = v3(d.at) + Vector3.new(0, LIFT, 0)
-	local dir = flat(v3(d.dir))
-	local len = math.max(1, tonumber(d.length) or 20)
-	local w = math.max(0.5, tonumber(d.width) or 4)
-	local look = facing(at, dir)
-	part({ Name = "Outline", Size = Vector3.new(w, THICK, len), CFrame = look * CFrame.new(0, 0, -len / 2), Color = color, Transparency = if heavy then 0.62 else 0.74 }, f)
-	for _, side in { -1, 1 } do
-		part({ Name = "Rim", Size = Vector3.new(if heavy then 0.5 else 0.3, THICK * 1.4, len), CFrame = look * CFrame.new(side * w / 2, 0.02, -len / 2), Color = color:Lerp(WHITE, 0.25), Transparency = 0.1 }, f)
-	end
-	part({ Name = "Rim", Size = Vector3.new(w, THICK * 1.4, if heavy then 0.5 else 0.3), CFrame = look * CFrame.new(0, 0.02, -len), Color = color:Lerp(WHITE, 0.25), Transparency = 0.1 }, f)
-	local fill = part({ Name = "Fill", Size = Vector3.new(w, THICK, 0.1), CFrame = look, Color = color, Transparency = 0.42 }, f)
-	return function(p: number)
-		local l = math.max(0.1, len * p)
-		fill.Size = Vector3.new(w, THICK, l)
-		fill.CFrame = look * CFrame.new(0, THICK, -l / 2)
-	end
-end
-
-function SHAPES.cone(d: any, f: Instance, color: Color3, heavy: boolean)
-	local at = v3(d.at) + Vector3.new(0, LIFT, 0)
-	local dir = flat(v3(d.dir))
-	local len = math.max(1, tonumber(d.length) or tonumber(d.radius) or 12)
-	local angle = math.rad(math.clamp(tonumber(d.angle) or 60, 10, 340))
-	local yaw = math.atan2(-dir.X, -dir.Z)
-	-- a fan of slices from the point: each as wide at its far end as its share of the arc
-	local n = math.max(3, math.ceil(math.deg(angle) / 12))
-	local step = angle / n
-	local slices = {}
-	for i = 0, n - 1 do
-		local a = yaw - angle / 2 + step * (i + 0.5)
-		local turn = CFrame.new(at) * CFrame.Angles(0, a, 0)
-		local wide = 2 * len * math.tan(step / 2) * 1.04
-		part({ Name = "Outline", Size = Vector3.new(wide, THICK, len), CFrame = turn * CFrame.new(0, 0, -len / 2), Color = color, Transparency = if heavy then 0.72 else 0.82 }, f)
-		-- the far edge
-		part({ Name = "Rim", Size = Vector3.new(wide, THICK * 1.4, if heavy then 0.5 else 0.3), CFrame = turn * CFrame.new(0, 0.02, -len), Color = color:Lerp(WHITE, 0.25), Transparency = 0.1 }, f)
-		table.insert(slices, { turn = turn, fill = part({ Name = "Fill", Size = Vector3.new(0.1, THICK, 0.1), CFrame = turn, Color = color, Transparency = 0.55 }, f) })
-	end
-	-- its two sides
-	for _, side in { -1, 1 } do
-		local turn = CFrame.new(at) * CFrame.Angles(0, yaw + side * angle / 2, 0)
-		part({ Name = "Rim", Size = Vector3.new(if heavy then 0.5 else 0.3, THICK * 1.4, len), CFrame = turn * CFrame.new(0, 0.02, -len / 2), Color = color:Lerp(WHITE, 0.25), Transparency = 0.1 }, f)
-	end
-	return function(p: number)
-		local l = math.max(0.1, len * p)
-		local wide = 2 * l * math.tan(step / 2) * 1.04
-		for _, s in slices do
-			s.fill.Size = Vector3.new(wide, THICK, l)
-			s.fill.CFrame = s.turn * CFrame.new(0, THICK, -l / 2)
-		end
-	end
-end
-
-function SHAPES.ring(d: any, f: Instance, color: Color3, heavy: boolean)
-	local at = v3(d.at) + Vector3.new(0, LIFT, 0)
-	local outer = math.max(2, tonumber(d.radius) or 14)
-	-- (the server gives the hole in the middle; an older feed gave the band's width)
-	local hole = tonumber(d.inner)
-	local band = math.clamp(if hole then outer - hole else tonumber(d.width) or outer * 0.4, 0.5, outer)
-	local inner = outer - band
-	local n = math.clamp(math.ceil(outer * 1.4), 14, 30)
-	local pieces = {}
-	for i = 0, n - 1 do
-		local a = i / n * math.pi * 2
-		local turn = CFrame.new(at) * CFrame.Angles(0, a, 0)
-		local midR = inner + band / 2
-		part({ Name = "Outline", Size = Vector3.new(midR * 2 * math.pi / n * 1.12, THICK, band), CFrame = turn * CFrame.new(0, 0, -midR), Color = color, Transparency = if heavy then 0.66 else 0.78 }, f)
-		part({ Name = "Rim", Size = Vector3.new(outer * 2 * math.pi / n * 1.02, THICK * 1.4, if heavy then 0.5 else 0.3), CFrame = turn * CFrame.new(0, 0.02, -outer), Color = color:Lerp(WHITE, 0.25), Transparency = 0.1 }, f)
-		part({ Name = "Rim", Size = Vector3.new(inner * 2 * math.pi / n * 1.02, THICK * 1.4, 0.3), CFrame = turn * CFrame.new(0, 0.02, -inner), Color = color:Lerp(WHITE, 0.25), Transparency = 0.3 }, f)
-		table.insert(pieces, { turn = turn, fill = part({ Name = "Fill", Size = Vector3.new(0.1, THICK, 0.1), CFrame = turn, Color = color, Transparency = 0.45 }, f) })
-	end
-	return function(p: number)
-		-- the band fills from its inner edge outward
-		local w = math.max(0.1, band * p)
-		local r = inner + w / 2
-		for _, s in pieces do
-			s.fill.Size = Vector3.new(r * 2 * math.pi / n * 1.12, THICK, w)
-			s.fill.CFrame = s.turn * CFrame.new(0, THICK, -r)
-		end
-	end
+	return "circle", { at = at, radius = math.max(1, tonumber(d.radius) or 6) }
 end
 
 -- the middle of a mark and how far it reaches (where it lands, and how big)
@@ -257,7 +169,6 @@ function CombatWorld.telegraph(d: any): any
 			end
 		end
 	end)
-	local build = SHAPES[d.shape or "circle"] or SHAPES.circle
 	local source = d.source or "monster"
 	local heavy = source == "boss" or source == "elite"
 	local color = if source == "trap" then TRAP elseif source == "elite" then ELITE elseif heavy or d.unblockable then DANGER else WARN
@@ -265,27 +176,17 @@ function CombatWorld.telegraph(d: any): any
 	if telegraphs[id] then
 		telegraphs[id].folder:Destroy()
 	end
-	local f = folder("Telegraph")
-	local ok, grow = pcall(build, d, f, color, heavy)
+	local ok, mark = pcall(function()
+		local kind, how = spec(d)
+		return FloorMarks.new(kind, how, root, { color = color, heavy = heavy })
+	end)
 	if not ok then
-		f:Destroy()
+		warn("[CombatWorld] a floor mark: " .. tostring(mark))
 		return nil
 	end
-	-- (v-fx) the ground inside goes dark, so the rim and the fill burn against it
-	local rims = {}
-	for _, p in f:GetChildren() do
-		if p:IsA("BasePart") then
-			if p.Name == "Outline" then
-				p.Color = color:Lerp(Color3.new(0, 0, 0), 0.72)
-				p.Material = Enum.Material.SmoothPlastic
-				p.Transparency = if heavy then 0.38 else 0.5
-			elseif p.Name == "Rim" then
-				table.insert(rims, { part = p, base = p.Transparency })
-			end
-		end
-	end
+	local f, grow = mark.folder, mark.grow
 	local center, reach = extent(d)
-	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, rims = rims, source = source, center = center, reach = reach, heavy = heavy }
+	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, mark = mark, source = source, center = center, reach = reach, heavy = heavy }
 	-- embers rising off a heavy mark, and a light swelling under it
 	if heavy or source == "trap" then
 		pcall(function()
@@ -325,14 +226,8 @@ function CombatWorld.telegraphEnd(d: any)
 	if not t then
 		return
 	end
-	t.grow(1)
+	t.mark.land(d.hit)
 	t.done = 0
-	for _, p in t.folder:GetChildren() do
-		if p:IsA("BasePart") and p.Name == "Fill" then
-			p.Color = if d.hit then t.color:Lerp(WHITE, 0.55) else t.color:Lerp(WHITE, 0.3)
-			p.Transparency = if d.hit then 0.3 else 0.45
-		end
-	end
 	if t.embers then
 		t.embers.Enabled = false
 	end
@@ -341,14 +236,14 @@ function CombatWorld.telegraphEnd(d: any)
 	if F then
 		local ground = t.center + Vector3.new(0, 0.1, 0)
 		if t.source == "trap" then
-			pcall(F.trapSpikes, ground, t.reach, d.hit)
+			Watch.try("CombatWorld: trapSpikes", F.trapSpikes, ground, t.reach, d.hit)
 		elseif d.beat then
             -- The directed impact already follows the damaging shape.
             return
         elseif t.source == "elite" then
-			pcall(F.volatileBurst, ground, t.reach)
+			Watch.try("CombatWorld: volatileBurst", F.volatileBurst, ground, t.reach)
 		else
-			pcall(F.slam, ground, t.reach, t.color, d.hit)
+			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit)
 		end
 	end
 end
@@ -529,20 +424,51 @@ function CombatWorld.mark(model: any, locked: boolean?)
 	local f = folder("TargetMark")
 	local color = if locked then WARN else Color3.fromRGB(160, 200, 255)
 	local pieces = {}
-	-- a ring of blocks on the floor under it: broken when it is only where your next blow
-	-- goes, closed when you are locked on
-	local n = 12
+	-- a ring of light on the floor under it: broken when it is only where your next blow goes, closed
+	-- when you are locked on
+	local anchor = part({ Name = "Mark", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1 }, f)
+	local n = if locked then 4 else 6
+	local span = math.pi * 2 / n * (if locked then 1 else 0.5)
 	for i = 0, n - 1 do
-		if locked or i % 2 == 0 then
-			table.insert(pieces, { a = i / n * math.pi * 2, p = part({ Name = "Mark", Size = Vector3.new(r * 2 * math.pi / n * (if locked then 0.9 else 0.5), 0.14, if locked then 0.45 else 0.3), Color = color, Transparency = if locked then 0.05 else 0.45 }, f) })
+		local ends = {}
+		for k = 0, 1 do
+			local a = i / n * math.pi * 2 + span * k
+			ends[k + 1] = Instance.new("Attachment")
+			ends[k + 1].CFrame = CFrame.fromMatrix(Vector3.new(math.cos(a), 0, math.sin(a)) * r, Vector3.new(-math.sin(a), 0, math.cos(a)), Vector3.yAxis)
+			ends[k + 1].Parent = anchor
 		end
+		local beam = Instance.new("Beam")
+		beam.Name = "Mark"
+		beam.Attachment0, beam.Attachment1 = ends[1], ends[2]
+		beam.FaceCamera = true
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2
+		beam.Segments = if locked then 12 else 6
+		beam.CurveSize0, beam.CurveSize1 = 4 / 3 * math.tan(span / 4) * r, 4 / 3 * math.tan(span / 4) * r
+		beam.Width0, beam.Width1 = if locked then 0.4 else 0.26, if locked then 0.4 else 0.26
+		beam.Color = ColorSequence.new(color)
+		beam.Transparency = NumberSequence.new(if locked then 0.05 else 0.45)
+		beam.Parent = anchor
+		table.insert(pieces, beam)
 	end
 	local over = nil
 	if locked then
-		-- and a mark over its head
-		over = part({ Name = "Over", Size = Vector3.new(0.9, 0.9, 0.9), Color = color, Transparency = 0.1 }, f)
+		-- and a dart of light over its head, pointing down at it
+		over = part({ Name = "Over", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1 }, f)
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position, b.Position = Vector3.new(0, 0.9, 0), Vector3.new(0, -0.6, 0)
+		a.Parent, b.Parent = over, over
+		local beam = Instance.new("Beam")
+		beam.Name = "Over"
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera = true
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2
+		beam.Segments = 1
+		beam.Width0, beam.Width1 = 1.1, 0
+		beam.Color = ColorSequence.new(color)
+		beam.Transparency = NumberSequence.new(0.1)
+		beam.Parent = over
 	end
-	marker = { model = model, locked = locked == true, folder = f, pieces = pieces, over = over, r = r, turn = 0, height = (tonumber(model:GetAttribute("Size")) or 1) * 5 + 3 }
+	marker = { model = model, locked = locked == true, folder = f, pieces = pieces, anchor = anchor, over = over, r = r, turn = 0, height = (tonumber(model:GetAttribute("Size")) or 1) * 5 + 3 }
 end
 
 -- ── every frame ───────────────────────────────────────────────────────────────
@@ -550,11 +476,7 @@ function CombatWorld.step(dt: number)
 	for id, t in telegraphs do
 		if t.done then
 			t.done += dt
-			for _, p in t.folder:GetChildren() do
-				if p:IsA("BasePart") then
-					p.Transparency = math.min(1, p.Transparency + dt * 5)
-				end
-			end
+			t.mark.fade(t.done * 5)
 			if t.done > 0.25 then
 				t.folder:Destroy()
 				telegraphs[id] = nil
@@ -565,10 +487,7 @@ function CombatWorld.step(dt: number)
 			t.grow(p)
 			-- (the rim beats, faster and whiter as the blow nears)
 			local beat = 0.5 + 0.5 * math.sin(t.age * (7 + 26 * p * p))
-			for _, r in t.rims do
-				r.part.Transparency = math.clamp(r.base + beat * 0.35 * (1 - p * 0.6), 0, 1)
-				r.part.Color = t.color:Lerp(WHITE, 0.2 + 0.5 * p * beat)
-			end
+			t.mark.beat(1 - beat * 0.35 * (1 - p * 0.6), 0.2 + 0.5 * p * beat)
 			if t.light then
 				t.light.Brightness = 0.4 + 3 * p * p
 			end
@@ -619,12 +538,9 @@ function CombatWorld.step(dt: number)
 			-- (the floor under it: its feet, as near as the root says)
 			local hum = m.model:FindFirstChildOfClass("Humanoid")
 			local feet = if hum then hrp.Position.Y - hrp.Size.Y / 2 - hum.HipHeight else base.Y
-			for _, piece in m.pieces do
-				local a = piece.a + m.turn
-				piece.p.CFrame = CFrame.new(hrp.Position.X + math.cos(a) * m.r, feet + 0.16, hrp.Position.Z + math.sin(a) * m.r) * CFrame.Angles(0, -a + math.pi / 2, 0)
-			end
+			m.anchor.CFrame = CFrame.new(hrp.Position.X, feet + 0.16, hrp.Position.Z) * CFrame.Angles(0, -m.turn, 0)
 			if m.over then
-				m.over.CFrame = CFrame.new(hrp.Position.X, feet + m.height + math.sin(m.turn * 2) * 0.25, hrp.Position.Z) * CFrame.Angles(math.rad(45), m.turn, math.rad(45))
+				m.over.CFrame = CFrame.new(hrp.Position.X, feet + m.height + math.sin(m.turn * 2) * 0.25, hrp.Position.Z)
 			end
 		end
 	end

@@ -259,6 +259,39 @@ function Crews.install(S)
 		pushCrew(crew, { toast = (if p then p.DisplayName else "Someone") .. (why or S.say(" left the crew.")) })
 	end
 	Crews.leave = leave
+	-- friends who came to a server together (server/FriendServers): one team at once, nobody asked
+	-- again. They didn't agree to grow up together, so each still ages up alone (the captain can
+	-- turn that on)
+	function Crews.gather(leader: number, ids: { number })
+		if #ids < 2 then
+			return
+		end
+		local first = if table.find(ids, leader) then leader else ids[1]
+		local crew = crews[crewOf[first] or 0]
+		for _, id in ids do
+			crew = crew or crews[crewOf[id] or 0]
+		end
+		if not crew then
+			nextId += 1
+			crew = { id = nextId, leader = first, members = { first }, proposal = nil, run = nil, syncAge = false }
+			crews[nextId] = crew
+			crewOf[first] = nextId
+		end
+		local more = false
+		for _, id in ids do
+			if not crewOf[id] and playerOf(id) and #crew.members < MAX_CREW then
+				table.insert(crew.members, id)
+				crewOf[id] = crew.id
+				more = true
+			end
+		end
+		if more then
+			if crew.leader ~= leader and table.find(crew.members, leader) and not crew.run and not crew.proposal then
+				crew.leader = leader
+			end
+			pushCrew(crew)
+		end
+	end
 
 	local function create(userId: number)
 		nextId += 1
@@ -621,6 +654,12 @@ function Crews.install(S)
 		if type(payload) ~= "table" then
 			return { ok = false, error = "Bad request." }
 		end
+		-- (the life they have is kept: with no place left for one more they're told now, not when
+		-- the host starts everybody)
+		local why = _session and _session.profile and S.noRoom and S.noRoom(player, _session.profile.Data)
+		if why then
+			return { ok = false, error = why, need = "slot" }
+		end
 		crew.together = crew.together or { picks = {}, shown = {} }
 		crew.together.shown = crew.together.shown or {}
 		crew.together.picks[player.UserId] = payload
@@ -822,6 +861,10 @@ function Crews.install(S)
 			local life = session.profile.Data.life
 			if life and life.alive and pick.confirm ~= true then
 				return { ok = false, error = p.DisplayName .. " still has a life going." }
+			end
+			-- (before anybody's life begins: nobody is left behind halfway through)
+			if S.noRoom and S.noRoom(p, session.profile.Data) then
+				return { ok = false, error = p.DisplayName .. (if p.Character then " is still in the city." else " has no free place for a new life.") }
 			end
 			table.insert(members, { player = p, session = session, pick = pick })
 		end

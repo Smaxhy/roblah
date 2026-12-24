@@ -441,7 +441,8 @@ function Sim:appearance(life)
 		life.look = Avatar.randomLook(self.pack, hashRoll(tostring(life.id)))
 	end
 	local gear = {}
-	for slot, id in life.gear or {} do
+	local shown = self.pack.wearables and self.pack.wearables.shownGear -- (less what the gear page hides)
+	for slot, id in (if shown then shown(life) else life.gear) or {} do
 		gear[slot] = id
 	end
 	local conditions = {}
@@ -1245,8 +1246,12 @@ function Sim:killRelation(life, spec: any, extra)
 	end
 end
 
-function Sim:kill(life, report, cause: string)
+-- (final: nothing brings them back: old age, or a life the player walked away from)
+function Sim:kill(life, report, cause: string, final: boolean?)
 	if not life.alive then
+		return
+	end
+	if not final and self:spare(life, report) then
 		return
 	end
 	life.alive = false
@@ -1426,6 +1431,59 @@ function Sim:difficultyDef(life)
 		return nil
 	end
 	return d[life.difficulty or ""] or d[d.default or ""]
+end
+-- is this life in the harder world (Hard, Extreme)?
+function Sim:hardWorld(life): boolean
+	local d = self:difficultyDef(life)
+	return d ~= nil and d.world == "crisis"
+end
+-- LOOT by difficulty: how much of it (0.75, 1, 1.25, 2)
+-- (inside a Gate it is the Gate's: server/HunterLive/Dungeon sets sim.lootFor)
+function Sim:lootMult(life): number
+	local d = (self.lootFor and self.lootFor(life)) or self:difficultyDef(life)
+	return (d and tonumber(d.loot)) or 1
+end
+-- an amount of something found, at this life's difficulty (never nothing where there was something)
+function Sim:lootCount(life, n: number): number
+	local m = self:lootMult(life)
+	if m == 1 or n <= 0 then
+		return n
+	end
+	return math.max(1, math.floor(n * m + 0.5))
+end
+-- how often a thing that can drop is rolled for: 0, 1 or 2 times (0.75: a quarter of the rolls are
+-- lost; 1.25: a quarter come twice). `dice` gives 0 to 1
+function Sim:lootRolls(life, dice: () -> number): number
+	local m = self:lootMult(life)
+	if m == 1 then
+		return 1
+	end
+	local whole = math.floor(m)
+	return whole + (if dice() < m - whole then 1 else 0)
+end
+-- LIVES by difficulty: { left, total } (the one being lived counts)
+function Sim:livesOf(life): any
+	local d = self:difficultyDef(life)
+	local total = math.max(1, math.floor((d and tonumber(d.lives)) or 1))
+	return { left = math.max(1, total - (tonumber(life.livesUsed) or 0)), total = total }
+end
+-- (what one fall takes is one life: the fight's end, its record and its report all come here for it)
+Sim.SPARE_FOR = 8
+local sparedAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+function Sim:spare(life, report): boolean
+	if sparedAt[life] and os.clock() - sparedAt[life] < Sim.SPARE_FOR then
+		life.stats[self.vital] = math.max(life.stats[self.vital] or 0, 1)
+		return true
+	end
+	if self:livesOf(life).left <= 1 then
+		return false
+	end
+	life.livesUsed = (tonumber(life.livesUsed) or 0) + 1
+	sparedAt[life] = os.clock()
+	life.stats[self.vital] = math.max(life.stats[self.vital] or 0, 60)
+	local left = self:livesOf(life).left
+	self:push(life, report, { kind = "system", tone = "good", text = string.format("You fell, and you got back up. %s", if left == 1 then "This is your last life." else string.format("%d lives left.", left)) })
+	return true
 end
 
 -- ── WHY (the line under an event that says where it came from) ─────────────
@@ -5290,7 +5348,12 @@ end
 
 -- Runs queued events until one needs a choice, the queue empties, or the life ends.
 -- Capped per call so two events that trigger each other can't loop forever.
-function Sim:advance(life: any, report: any)
+-- `now`: show the next card even if this life is out in the walked city (server/HunterLive sets
+-- `cardsWait`: a card there would be out of sight and hold everything up, so it waits at home).
+function Sim:advance(life: any, report: any, now: boolean?)
+	if not now and self.cardsWait and self.cardsWait(life) then
+		return
+	end
 	local processed = 0
 	-- (a solo run in progress holds the queue: its cards come first, the rest after)
 	while life.alive and life.pending == nil and #life.queue > 0 and not (life.run and not life.run.crew) do
@@ -5525,14 +5588,14 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 		Market.householdYear(self, life, report)
 		Turf.year(self, life, report)
 	end
-	if life.alive and pack.hunterWorld and life.age<=12 and life.difficulty=="crisis" then
+	if life.alive and pack.hunterWorld and life.age<=12 and self:hardWorld(life) then
   life.stats[self.vital]=math.max(15,life.stats[self.vital])
  end
  if life.alive and life.stats[self.vital] <= 0 then
   -- an old body running out is old age, not wounds (unless it was something specific)
 		local causes = pack.deathCauses.oldAge
 		if life.age >= math.max(65, Body.lifespan(self, life) - 5) and causes then
-			self:kill(life, report, if type(causes) == "table" then Rng.pick(life, causes) else causes)
+			self:kill(life, report, if type(causes) == "table" then Rng.pick(life, causes) else causes, true)
 		else
 			self:kill(life, report, pack.deathCauses.wounds)
 		end
@@ -5543,7 +5606,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 		if Rng.chance(life, p) then
 			local causes = pack.deathCauses.oldAge
 			local cause = if type(causes) == "table" then Rng.pick(life, causes) else causes
-			self:kill(life, report, cause or "Died of old age")
+			self:kill(life, report, cause or "Died of old age", true)
 		end
 	end
 	if not life.alive then
@@ -6927,7 +6990,7 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 		life.sceneRel = rel.id
 		table.insert(life.queue, 1, scene.id)
 		self:advance(life, report)
-		if life.pending ~= scene.id then
+		if life.pending ~= scene.id and not table.find(life.queue, scene.id) then
 			life.sceneRel = nil
 		end
 		self:checkAmbitions(life, report)
@@ -7181,6 +7244,10 @@ function Sim:view(life: any): any
 	self.viewSeq = (self.viewSeq or 0) + 1
 	if type(v) == "table" then
 		v.seq = self.viewSeq
+		-- (cards kept for when you're home from the city: Sim:advance)
+		if life.alive and not life.pending and #life.queue > 0 and self.cardsWait and self.cardsWait(life) then
+			v.waiting = #life.queue
+		end
 		-- (BitLeveling) the Gates around this life, in brief (the full board: HunterWorld.view)
 		if life.gw and self.pack.hunterWorld then
 			v.hw = HunterWorld.summary(self, life)

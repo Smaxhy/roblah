@@ -639,6 +639,48 @@ GarbSets.WORN_ARMOR = {
 	gw_captain_harness = { pieces = { { "g_captain_chest", { main = "#2f3a63~m", trim = "gold~m", second = "#c23a44" } }, { "g_captain_shoulder", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_gorget", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_belt_ornate", { leather = "darkhide", trim = "gold~m", metal = "#c23a44" } }, { "a_tasset_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_bracer_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "a_greave_plate", { main = "#2f3a63~m", trim = "gold~m" } }, { "w_cape_half", { main = "#a02834", trim = "gold" } } } },
 }
 
+-- THE VAULT SETS (Games/BitLeveling/Gear: "vault_mantle1".."vault_shell6", out of the Gates' own crystals):
+-- six makes, E to S, each a coat you fight in (the mantle) and a plate (the carapace). Each make has its
+-- colours, and a richer cut than the one before it
+do
+	local VAULT = {
+		{ main = "#5a3026", deep = "#34211d", trim = "#e0703a", metal = "#8c6a58~m", glow = "#ff8a3c~g" }, -- Cinder
+		{ main = "#34507c", deep = "#22334f", trim = "#c4dcf6", metal = "#c8d4e4~m", glow = "#a8dcff~g" }, -- Moonwell
+		{ main = "#33553d", deep = "#243629", trim = "#b28f52", metal = "#76807a~m", glow = "#9be86a~g" }, -- Ironpine
+		{ main = "#1f5f6c", deep = "#17404c", trim = "#a7f0ea", metal = "#9fc4cc~m", glow = "#6ff2ff~g" }, -- Stormglass
+		{ main = "#8c2027", deep = "#4c161d", trim = "#e8b850", metal = "#e8b850~m", glow = "#ffb04a~g" }, -- Ember Court
+		{ main = "#2a2138", deep = "#17121f", trim = "#d2ab55", metal = "#d2ab55~m", glow = "#b578ff~g" }, -- Eclipse
+	}
+	for n, c in VAULT do
+		local cloth = { main = c.main, trim = c.trim, metal = c.metal, fur = "#cfc4ae" }
+		local under = { main = c.deep, trim = c.trim }
+		local shirt = { "w_shirt", { main = c.deep } }
+		local over = { "w_mantle", { main = c.deep, trim = c.trim } }
+		local overArm = { "w_mantle_arm", { main = c.deep, trim = c.trim } }
+		local belt = { "w_belt", { leather = "darkhide", metal = c.metal } }
+		local rich = { "a_belt_ornate", { leather = "darkhide", trim = c.metal, metal = c.glow } }
+		local plate = { main = c.main .. "~m", trim = c.trim .. "~m", metal = c.metal, second = c.deep .. "~m", leather = "darkhide" }
+		local hide = { main = c.main, trim = c.trim, metal = c.metal, leather = "darkhide" }
+		local lit = { glow = c.glow }
+		GarbSets.WORN_ARMOR["vault_mantle" .. n] = { top = true, pieces = ({
+			{ shirt, { "w_wrap", cloth }, { "w_sleeve_rolled", cloth }, over, overArm, belt, { "w_tails_knee", cloth } },
+			{ shirt, { "w_coat", cloth }, { "w_collar_stand", cloth }, { "w_sleeve_bell", cloth }, { "w_sleeve_under", under }, over, overArm, { "w_sash", { main = c.trim, trim = c.metal } }, { "w_tails_knee", cloth } },
+			{ shirt, { "w_coat", cloth }, { "w_sleeve_long", cloth }, over, overArm, { "w_collar_fur", { main = "#b9ab90" } }, { "a_bracer_leather", hide }, { "w_straps", { leather = "darkhide", metal = c.metal } }, belt, { "w_belt_pouches", { leather = "leather", metal = c.metal } }, { "w_tails_ankle", cloth } },
+			{ shirt, { "w_coat", cloth }, { "w_lapels", under }, { "w_collar_high", cloth }, { "w_sleeve_wide", cloth }, { "w_sleeve_under", under }, { "a_sh_layered", plate }, { "a_sh_rune", lit }, { "a_rune_chest", lit }, rich, { "w_robe_split", cloth }, { "w_robe_rune", lit } },
+			{ shirt, { "w_coat", cloth }, { "w_buttons2", { main = c.main, trim = c.trim, metal = c.metal } }, { "w_collar_flare", cloth }, { "w_sleeve_long", cloth }, { "a_sh_winged", plate }, { "a_bracer_rune", { main = c.deep .. "~m", trim = c.metal, glow = c.glow } }, rich, { "w_tabard", under }, { "w_robe_split", cloth }, { "w_cape_half", { main = c.deep, trim = c.trim } } },
+			{ shirt, { "w_coat", cloth }, { "w_lapels", under }, { "w_collar_flare", cloth }, { "w_sleeve_bell", cloth }, { "w_sleeve_under", under }, { "s_night_sh", { armor = "#3a3050~m", trim = c.metal, main = c.main, glow = c.glow } }, { "a_core", lit }, rich, { "w_robe_floor", cloth }, { "w_robe_rune", lit }, { "s_moon_back", { armor = "#3a3050~m", trim = c.metal, metal = c.metal, glow = c.glow } } },
+		} :: any)[n] }
+		GarbSets.WORN_ARMOR["vault_shell" .. n] = { pieces = ({
+			{ { "a_leather", hide }, { "a_sh_leather", hide }, { "a_bracer_leather", hide }, belt, { "a_knee", hide } },
+			{ { "a_scale", plate }, { "a_sh_round", plate }, { "a_gorget", plate }, { "a_bracer_leather", hide }, belt, { "a_tasset_leather", hide }, { "a_greave_leather", hide } },
+			{ { "a_brigandine", plate }, { "a_gorget", plate }, { "a_sh_plate", plate }, { "w_collar_fur", { main = "#b9ab90" } }, { "a_bracer_plate", plate }, belt, { "a_tasset_leather", hide }, { "a_greave_plate", plate } },
+			{ { "a_muscle", plate }, { "a_plate_rune", lit }, { "a_gorget", plate }, { "a_sh_layered", plate }, { "a_sh_rune", lit }, { "a_bracer_rune", { main = c.main .. "~m", trim = c.trim .. "~m", glow = c.glow } }, rich, { "a_tasset_plate", plate }, { "a_greave_plate", plate } },
+			{ { "a_ornate", plate }, { "a_gorget", plate }, { "a_sh_winged", plate }, { "a_sh_rune", lit }, { "a_gauntlet", plate }, rich, { "a_tasset_plate", plate }, { "a_greave_plate", plate }, { "a_leg_rune", lit }, { "w_cape_half", { main = c.deep, trim = c.trim } } },
+			{ { "a_plate", plate }, { "a_core", lit }, { "a_gorget", plate }, { "s_eclipse_sh2", { armor = "#3a3050~m", glow = c.glow }, side = "R" }, { "s_eclipse_sh", { armor = "#3a3050~m", dark = c.deep, glow = c.glow }, side = "L" }, { "a_gauntlet", plate }, { "a_bracer_rune", { main = c.main .. "~m", trim = c.metal, glow = c.glow } }, rich, { "a_tasset_plate", plate }, { "a_greave_plate", plate }, { "a_leg_rune", lit }, { "w_cape_long", { main = c.deep, trim = c.trim } } },
+		} :: any)[n] }
+	end
+end
+
 -- THE BOOTS EQUIPPED ON THE GEAR PAGE (Hunter/Wearables, slot "feet"): the pair of Looks.SHOES each
 -- is worn as, in the place of the look's own
 GarbSets.WORN_BOOTS = {
@@ -661,6 +703,7 @@ local JEWEL: { [string]: { [string]: string } } = {
 	face = { domino = "domino", goggles = "goggles", visor = "visor" },
 	float = { crystal = "f_crystal", orbs = "f_orbs", rune = "f_rune", blades = "f_blades", feather = "f_feather", orb = "f_orb" },
 }
+local BODY_GEAR = { pads = true, band = true, rig = true, thigh = true, aura = true }
 function GarbSets.jewel(spot: string, kind: string): { string }?
 	if spot == "neck" then
 		if kind == "torc" or kind == "choker" then
@@ -680,6 +723,9 @@ function GarbSets.jewel(spot: string, kind: string): { string }?
 		return { if kind == "diadem" then "h_ornate" elseif kind == "laurel" then "h_leaves" elseif kind == "hairpin" then "h_hairpin" elseif kind == "halo" then "h_halo" else "h_circlet" }
 	elseif spot == "ear" then
 		return { if kind == "stud" or kind == "hoop" or kind == "cuff" or kind == "feather" then "h_ear_" .. kind else "h_ear_drop" }
+	end
+	if BODY_GEAR[spot] then
+		return { "b_" .. kind } -- (body gear: Hunter/BodyGear names its model)
 	end
 	local piece = JEWEL[spot] and JEWEL[spot][kind]
 	return if piece then { "j_" .. piece } else nil
@@ -796,11 +842,10 @@ function GarbSets.extra(id: string, headwear: any?): ({ any }?, boolean?)
 end
 
 -- the haircut that shows under a hat with a brim (nil: the look's own cut shows)
-local LONG = { hair_long_straight = true, hair_long_wavy = true, hair_hime = true, hair_twintails = true, hair_ponytail_low = true, hair_braid = true, hair_wolf = true, hair_locs = true }
-function GarbSets.hatCut(headwear: string?, extra: string?, kit: string?): string?
+function GarbSets.hatCut(headwear: string?, extra: string?, kit: string?, long: boolean?): string?
 	local own = headwear ~= nil and headwear ~= "none"
 	if LID[headwear or ""] or (not own and (extra == "cap" or extra == "beanie")) then
-		return if kit == "hair_buzz" then kit elseif LONG[kit or ""] then "hair_hat_long" else "hair_hat"
+		return if kit == "hair_buzz" then kit elseif long then "hair_hat_long" else "hair_hat"
 	end
 	return nil
 end

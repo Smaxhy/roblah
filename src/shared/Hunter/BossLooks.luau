@@ -82,6 +82,16 @@ local function meshLibrary(): any
 	end
 	return MeshLib or nil
 end
+local KitMod: any = nil
+local function weaponKit(): any
+	if KitMod == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:WaitForChild("WeaponKit"))
+		end)
+		KitMod = if ok then m else false
+	end
+	return KitMod or nil
+end
 local Data: any = nil
 local function bitLeveling(): any
 	if Data == nil then
@@ -212,6 +222,36 @@ local PLACE = {
 		"core.void", "wings.void", "orbit.void*5", "crown.void" },
 	celestial = { pal = { c = rgb(186, 180, 160), a = rgb(255, 205, 90), e = rgb(255, 250, 220) }, aura = "stars",
 		"wings.seraph", "halo.ring", "rings", "eyes.many" },
+	orchard = { pal = { c = rgb(150, 86, 48), a = rgb(206, 58, 48), e = rgb(255, 226, 130) }, aura = "leaves",
+		"tusks", "crown.laurel", "flowers.blossoms", "bulk.hump" },
+	pantry = { pal = { c = rgb(134, 112, 96), a = rgb(244, 196, 84), e = rgb(255, 236, 170) }, aura = "dust",
+		"crown.coronet", "cape.royal", "weapon.ladle", "belt.champion^2" },
+	luggage = { pal = { c = rgb(140, 84, 50), a = rgb(200, 156, 84), e = rgb(255, 224, 140) }, aura = "dust",
+		"lamps.lantern", "belt.tool", "pack.wares", "chains^2" },
+	lilypond = { pal = { c = rgb(96, 140, 84), a = rgb(250, 150, 190), e = rgb(255, 236, 170) }, aura = "bubbles",
+		"flowers.lily", "beard.moss", "crown.pearl", "orbit.bubbles*4^2" },
+	papergarden = { pal = { c = rgb(236, 226, 204), a = rgb(206, 58, 54), e = rgb(255, 210, 150) }, aura = "petals",
+		"orbit.pages*5", "lamps.paper", "collar.ruff" },
+	leviathan = { pal = { c = rgb(96, 60, 84), a = rgb(222, 206, 180), e = rgb(90, 226, 210) }, aura = "bubbles", grand = "orbit.bubbles*6",
+		"core.heart", "spines.bone", "barnacles", "lamps.angler" },
+	upturned = { pal = { c = rgb(92, 84, 130), a = rgb(226, 190, 110), e = rgb(255, 224, 160) }, aura = "motes", grand = "orbit.rocks*6",
+		"hat.top", "monocle", "keys@hip", "collar.ruff" },
+	eclipse = { pal = { c = rgb(60, 44, 52), a = rgb(224, 170, 80), e = rgb(255, 210, 120) }, aura = "embers", grand = "orbit.gears*6",
+		"halo.sun", "core.clock", "crown.sun" },
+	glasswood = { pal = { c = rgb(130, 180, 196), a = rgb(220, 246, 250), e = rgb(196, 160, 255) }, aura = "sparks", grand = "orbit.shards*6",
+		"crest.lightning", "shards.crystal@back", "collar.frill" },
+	worldspine = { pal = { c = rgb(222, 208, 180), a = rgb(150, 110, 90), e = rgb(255, 90, 66) }, aura = "dust", grand = "orbit.rocks*6",
+		"horns.great", "spines.bone", "chains", "core.void" },
+	glasssea = { pal = { c = rgb(66, 80, 130), a = rgb(206, 224, 255), e = rgb(226, 238, 255) }, aura = "stars", grand = "orbit.wisps*6",
+		"halo.crescent", "crown.pearl", "weapon.anchor" },
+	choir = { pal = { c = rgb(220, 212, 196), a = rgb(226, 178, 84), e = rgb(255, 236, 180) }, aura = "motes", grand = "orbit.pages*6",
+		"mask.porcelain", "halo.rose", "cape.long", "crown.coronet" },
+	dyingstar = { pal = { c = rgb(255, 170, 80), a = rgb(80, 60, 62), e = rgb(255, 246, 214) }, aura = "embers", grand = "orbit.meteors*6",
+		"core.star", "crown.volcano", "bulk.cinder", "halo.flare" },
+	kingsroad = { pal = { c = rgb(74, 58, 92), a = rgb(206, 168, 90), e = rgb(200, 130, 255) }, aura = "void", grand = "orbit.candles*6",
+		"crown.iron", "cape.royal", "collar.torc", "orbit.wisps*4" },
+	firstgate = { pal = { c = rgb(150, 160, 184), a = rgb(80, 160, 255), e = rgb(206, 232, 255) }, aura = "void", grand = "orbit.runes*6",
+		"rings", "core.void", "shards.star@back", "horns.great" },
 }
 
 -- the mid-bosses (mid_<place>): a smaller look of their own
@@ -270,6 +310,21 @@ local MID = {
 	starfall = { pal = { c = rgb(120, 120, 200), e = rgb(255, 250, 220) }, "core.star", "shards.star@back" },
 	rift = { pal = { c = rgb(40, 30, 60), e = rgb(220, 160, 255) }, "orbit.void*3", "eyes.mono" },
 	celestial = { pal = { c = rgb(200, 200, 210), e = rgb(255, 250, 220) }, "halo.ring", "offhand.horn", "wings.feather" },
+	orchard = { pal = { c = rgb(210, 140, 60), e = rgb(255, 230, 140) }, "hat.straw", "beard.roots" },
+	pantry = { pal = { c = rgb(196, 50, 70), e = rgb(255, 200, 200) }, "hat.chef", "bulk.wobble" },
+	luggage = { pal = { c = rgb(60, 92, 116), e = rgb(255, 224, 140) }, "hat.cap", "pack.wares" },
+	lilypond = { pal = { c = rgb(90, 150, 170), e = rgb(255, 170, 210) }, "crest.plume", "flowers.lily" },
+	papergarden = { pal = { c = rgb(246, 238, 216), e = rgb(255, 150, 120) }, "crest.feather", "lamps.paper" },
+	leviathan = { pal = { c = rgb(110, 90, 70), e = rgb(90, 226, 210) }, "lamps.lantern", "barnacles", "offhand.horn" },
+	upturned = { pal = { c = rgb(90, 90, 120), e = rgb(255, 214, 140) }, "lamps.lantern", "hat.top" },
+	eclipse = { pal = { c = rgb(90, 60, 56), e = rgb(255, 196, 96) }, "pendulum", "halo.sun" },
+	glasswood = { pal = { c = rgb(150, 206, 214), e = rgb(220, 246, 250) }, "weapon.warcleaver", "beard.icicle" },
+	worldspine = { pal = { c = rgb(180, 120, 90), e = rgb(255, 96, 70) }, "weapon.pick", "helm.hard", "spines.bone" },
+	glasssea = { pal = { c = rgb(80, 90, 130), e = rgb(206, 224, 255) }, "barnacles", "crown.pearl" },
+	choir = { pal = { c = rgb(226, 220, 206), e = rgb(255, 224, 160) }, "orbit.pages*4", "collar.ruff" },
+	dyingstar = { pal = { c = rgb(120, 80, 70), e = rgb(255, 214, 150) }, "beard.flame", "core.clock" },
+	kingsroad = { pal = { c = rgb(90, 40, 66), e = rgb(200, 130, 255) }, "crown.spiked", "cape.royal", "chains" },
+	firstgate = { pal = { c = rgb(140, 150, 176), e = rgb(120, 190, 255) }, "keys@hip", "helm.great", "rings" },
 }
 
 -- the classic bosses and the story's Gate bosses (their own ids in Bosses.luau)
@@ -299,6 +354,13 @@ local BOSS = {
 	-- (the high levels' new Gate bosses: Games/BitLeveling/Bosses)
 	stormwing_lord = { pal = { c = rgb(40, 50, 90), a = rgb(140, 180, 255), e = rgb(220, 235, 255) }, "crown.spiked", "halo.ring" },
 	last_furnace = { pal = { c = rgb(60, 20, 10), a = rgb(255, 150, 40), e = rgb(255, 230, 150) }, "crown.volcano", "orbit.rocks*5" },
+	-- (the three sealed Gates' keepers, Games/BitLeveling/Bosses_Trials: the doors, the glass, the thrones)
+	trial_boss_1 = { pal = { c = rgb(96, 100, 112), a = rgb(210, 170, 90), e = rgb(120, 210, 255) }, aura = "dust", grand = "orbit.runes*5",
+		"offhand.door", "weapon.runehammer", "keys@hip", "pauldrons.great" },
+	trial_boss_2 = { pal = { c = rgb(200, 214, 230), a = rgb(110, 130, 190), e = rgb(190, 240, 255) }, aura = "motes", grand = "orbit.mirrors*5",
+		"mask.porcelain", "plates.mirror", "offhand.scales", "collar.high" },
+	trial_boss_3 = { pal = { c = rgb(64, 54, 78), a = rgb(224, 186, 96), e = rgb(255, 200, 120) }, aura = "embers", grand = "orbit.stones*5",
+		"cape.royal", "chains", "halo.sun", "weapon.pillar" },
 	labyrinth_lord = { pal = { c = rgb(90, 60, 40), a = rgb(200, 170, 110), e = rgb(255, 210, 120) }, "horns.great", "pauldrons.great", "chains" },
 	-- the story's Gates
 	hc_brassjaw = { pal = { c = rgb(100, 120, 70), a = rgb(30, 30, 40), e = rgb(255, 230, 140) }, "eyes.button", "collar.trinkets", "crest.feather" },
@@ -326,6 +388,8 @@ local WORLD_STORY = {
 	tide = { pal = { c = rgb(30, 60, 90), a = rgb(220, 230, 240), e = rgb(120, 220, 255) }, aura = "bubbles", "crown.pearl", "collar.pearls", "orbit.bubbles*4" },
 	stone = { pal = { c = rgb(110, 104, 96), a = rgb(200, 170, 90), e = rgb(255, 190, 90) }, aura = "dust", "crown.iron", "bulk.stone", "weapon.runehammer" },
 	thorn = { pal = { c = rgb(70, 90, 50), a = rgb(200, 60, 90), e = rgb(255, 220, 120) }, aura = "petals", "crown.thorn", "cape.briar", "flowers.roses" },
+	breaker = { pal = { c = rgb(60, 70, 78), a = rgb(190, 150, 80), e = rgb(120, 220, 230) }, aura = "bubbles", "weapon.anchor", "barnacles", "chains", "plates.iron" },
+	echo = { pal = { c = rgb(54, 52, 74), a = rgb(220, 200, 140), e = rgb(150, 210, 255) }, aura = "sparks", "core.clock", "orbit.gears*4", "cape.tattered", "halo.ring" },
 	far_ash = { pal = { c = rgb(70, 40, 30), a = rgb(255, 140, 50), e = rgb(255, 230, 140) }, aura = "ash", "crown.volcano", "spines.lava", "bulk.cinder" },
 	far_flood = { pal = { c = rgb(40, 80, 70), a = rgb(120, 200, 160), e = rgb(200, 255, 220) }, aura = "bubbles", "crest.fin", "spines.coral", "lamps.angler" },
 	far_frost = { pal = { c = rgb(220, 235, 250), a = rgb(140, 200, 255), e = rgb(190, 240, 255) }, aura = "frost", "shards.ice@back", "cape.fur", "collar.spiked" },
@@ -655,7 +719,12 @@ local function clearHand(L: any, arm: BasePart)
 		end
 	end
 	for _, x in L.model:GetDescendants() do
-		if x:IsA("WeldConstraint") and x.Part0 == arm and x.Part1 and WEAPON_PARTS[x.Part1.Name] then
+		if x:IsA("WeldConstraint") and x.Part0 == arm and x.Part1 and x.Part1:GetAttribute("KitWeapon") then
+			-- (the modelled one: nothing is laid on its sockets any more)
+			for _, a in { "MeshRole", "MeshId", "KitWeapon" } do
+				x.Part1:SetAttribute(a, nil)
+			end
+		elseif x:IsA("WeldConstraint") and x.Part0 == arm and x.Part1 and WEAPON_PARTS[x.Part1.Name] then
 			hideFrom(x.Part1)
 		end
 	end
@@ -1442,6 +1511,54 @@ PIECES.rings = function(L, p)
 	ringOf(L, L.root, CF(0, L.mid + L.u * 0.4, 0) * ANG(16, 0, 0) * ANG(0, 0, 90), R, 10, math.max(0.15, L.u * 0.12), L.e, NEON, 0.2, nil, nil, "Ring")
 end
 
+-- the modelled one (tools/blender/wk_each_m.py, "b_..."): unseen sockets on the hand that holds it, `u`
+-- studs to a unit of the design; the pieces put since `before` are its plain blocks (Hunter/Monsters
+-- held() does the same for an ordinary monster's)
+local HANDS = 0
+local MATS: { [string]: Enum.Material } = { blade = METAL, dark = METAL, gold = METAL, cap = METAL, trim = METAL, wood = WOODM, stone = ROCK, ice = ICE, red = FABRIC, grip = FABRIC }
+local function modelled(L: any, host: BasePart, style: string, at: CFrame, u: number, before: number)
+	local WeaponKit = weaponKit()
+	local d = WeaponKit and (WeaponKit.design("mob_b_" .. style) or WeaponKit.design("mob_" .. style))
+	if not d then
+		return
+	end
+	local slots = {
+		blade = STEEL, dark = IRON, wood = WOOD, trim = GOLD, cap = IRON, grip = DARK, glow = L.e,
+		-- (a boss's own colours on what it carries)
+		red = if style == "shield" or style == "tome" then L.a else RED,
+	}
+	HANDS = HANDS % 900 + 1
+	local hand = "Kit" .. (HANDS + 90) .. "_"
+	local blocks = L.model:GetChildren()
+	local lead, most = nil, 0
+	for _, m in d.meshes do
+		local mat = if m.material == "Neon" then NEON else MATS[m.piece] or SMOOTH
+		local c = slots[m.piece] or WeaponKit.colourOf({ colors = slots }, m.colour)
+		-- (a socket isn't one more thing to see: not counted)
+		local added, budget = L.added, L.budget
+		L.budget = added + 1
+		local p = put(L, host, "Arm", m.size * u, at * CF(m.at[1] * u, m.at[2] * u, m.at[3] * u), c, mat, nil, 1)
+		L.added, L.budget = added, budget
+		p.CastShadow = mat ~= NEON
+		p:SetAttribute("Dressed", nil)
+		p:SetAttribute("CoveredBy", nil)
+		p:SetAttribute("MeshRole", m.mesh)
+		p:SetAttribute("MeshId", hand .. m.mesh)
+		p:SetAttribute("KitWeapon", true)
+		local big = m.size.X * m.size.Y + m.size.Y * m.size.Z + m.size.X * m.size.Z
+		if big > most then
+			lead, most = hand .. m.mesh, big
+		end
+	end
+	for i, p in blocks do
+		if i > before and p:IsA("BasePart") and p:GetAttribute("BossPiece") then
+			p:SetAttribute("Dressed", nil)
+			p:SetAttribute("MeshCover", lead)
+			p:SetAttribute("KitBlock", true)
+		end
+	end
+end
+
 -- ── in the hands ─────────────────────────────────────────────────────────────────────
 -- (the grip at the hand, the weapon forward and a little up, as Monsters' held())
 local TILT = ANG(18, 0, 0)
@@ -1466,6 +1583,7 @@ PIECES.weapon = function(L, p)
 	-- (sized to the arm that holds it, as the kind's own weapons are)
 	local u = math.max(hs.Y * 0.5, L.u * 0.6) * g
 	local style = p.style or "greatsword"
+	local before = #L.model:GetChildren()
 	local function shaft(len: number, w: number, c: Color3, m: Enum.Material?)
 		return put(L, host, "Shaft", V(w, w, len) * u, along(cf, len * u * 0.35), c, m or WOODM)
 	end
@@ -1532,6 +1650,7 @@ PIECES.weapon = function(L, p)
 		put(L, host, "Guard", V(1.3, 0.15, 0.18) * u, along(cf, 0.4 * u), GOLD, METAL)
 		put(L, host, "Edge", V(0.14, 0.15, 3.3) * u, along(cf, 2.2 * u, 0.25 * u), L.e, NEON)
 	end
+	modelled(L, host, style, cf * TILT * ANG(-90, 0, 0), u, before)
 end
 
 local OFFHAND = { "ledger", "lantern", "scales", "shield", "tome", "orb", "quill", "horn", "drum", "tray", "door", "bell" }
@@ -1548,6 +1667,7 @@ PIECES.offhand = function(L, p)
 	local g = L.g * p.s
 	local u = math.max(hs.Y * 0.4, L.u * 0.5) * g
 	local style = p.style or "lantern"
+	local before = #L.model:GetChildren()
 	local at = cf * CF(0, -0.35 * u, -0.25 * u)
 	if style == "ledger" or style == "tome" then
 		put(L, host, "Book", V(0.25, 1.1, 0.85) * u, at, if style == "tome" then L.a else rgb(90, 50, 40), SMOOTH)
@@ -1584,6 +1704,7 @@ PIECES.offhand = function(L, p)
 		put(L, host, "Bell", V(0.9, 0.9, 0.9) * u, cf * CF(0, -0.8 * u, 0), BRASS, METAL, "ball")
 		put(L, host, "BellMouth", V(0.2, 1.1, 1.1) * u, cf * CF(0, -1.1 * u, 0) * ANG(0, 0, 90), BRASS, METAL, "cyl")
 	end
+	modelled(L, host, if style == "ledger" then "tome" else style, cf, u, before)
 end
 
 -- ── on the back, at the hip, hanging ────────────────────────────────────────────────
@@ -2222,6 +2343,20 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 	opts = opts or {}
 	if model:GetAttribute("BossLook") == bossId and not opts.force then
 		return 0
+	end
+	-- (a boss with a model of its own: Hunter/MonsterKit; the pieces below are for what has none)
+	local okK, MonsterKit = pcall(function()
+		return require(script.Parent:FindFirstChild("MonsterKit") :: any)
+	end)
+	local own = if okK and MonsterKit then MonsterKit.forBoss(bossId) else nil
+	if own then
+		local i = BossLooks.info(bossId)
+		local rank = math.clamp(tonumber(opts.rank) or (i and i.rank) or tonumber(model:GetAttribute("Rank")) or 4, 1, 6)
+		if MonsterKit.rebody(model, own, rank) then
+			model:SetAttribute("BossLook", bossId)
+			model:SetAttribute("BossLookParts", 0)
+			return 0
+		end
 	end
 	strip(model)
 	local root = model.PrimaryPart

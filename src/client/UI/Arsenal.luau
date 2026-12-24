@@ -18,6 +18,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
 local Emblem = require(script.Parent.Emblem)
+local ItemPreview = require(script.Parent.ItemPreview) :: any
 local AvatarView = require(script.Parent.AvatarView)
 -- (v0.20) a weapon's stars, shine and enchants on its tile (BitLeveling)
 local okCard, WeaponCard = pcall(function()
@@ -30,12 +31,12 @@ local new = Kit.new
 local Arsenal = {}
 
 local RARITY = {
-	common = { name = "Common", color = Color3.fromRGB(150, 150, 156), rank = 1 },
-	uncommon = { name = "Uncommon", color = Color3.fromRGB(110, 196, 120), rank = 2 },
-	rare = { name = "Rare", color = Color3.fromRGB(96, 160, 236), rank = 3 },
-	epic = { name = "Epic", color = Color3.fromRGB(178, 110, 236), rank = 4 },
-	legendary = { name = "Legendary", color = Color3.fromRGB(240, 186, 70), rank = 5 },
-	unreal = { name = "Unreal", color = Color3.fromRGB(236, 80, 120), rank = 6 },
+	common = { name = "Common", color = Theme.rarity.common, rank = 1 },
+	uncommon = { name = "Uncommon", color = Theme.rarity.uncommon, rank = 2 },
+	rare = { name = "Rare", color = Theme.rarity.rare, rank = 3 },
+	epic = { name = "Epic", color = Theme.rarity.epic, rank = 4 },
+	legendary = { name = "Legendary", color = Theme.rarity.legendary, rank = 5 },
+	unreal = { name = "Unreal", color = Theme.rarity.unreal, rank = 6 },
 }
 Arsenal.RARITY = RARITY
 
@@ -122,6 +123,22 @@ local function heading(parent, text: string, order: number, _color: Color3?)
 	return Kit.section(parent, words or text, order, count)
 end
 
+-- a weapon or a piece you wear: its own model over the words (UI/ItemPreview, drawn once it's on
+-- screen); a tile's cell is that much taller
+local PICTURE = 84
+local function pictured(item: any): boolean
+	local id = item and item.id
+	return ItemPreview.has(id)
+end
+local function taller(items: { any }): number
+	for _, item in items do
+		if pictured(item) then
+			return PICTURE + 5
+		end
+	end
+	return 0
+end
+
 -- one item, framed in its rarity: { name, rarity, slot, effect, desc, set, price?, value?, ... }
 -- opts: { big, carried, note, noteColor, buttons = { { text, style, onClick, enabled } }, dim }
 function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Frame
@@ -137,10 +154,21 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.corner(8),
 		Kit.padding(12, 14, 12, 14),
 		Kit.list(5),
 	})
+	if pictured(item) then
+		local picture = new("Frame", {
+			Name = "Picture",
+			BackgroundColor3 = C.panelLo,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, PICTURE),
+			ZIndex = 3,
+			Parent = tile,
+		}, { Kit.corner(8) })
+		ItemPreview.lazy(picture, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = 4 })
+	end
 	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if opts.big then 30 else 24), LayoutOrder = 1, ZIndex = 3, Parent = tile }, {
 		Kit.list(8, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 	})
@@ -153,7 +181,7 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	Kit.text({
 		Text = Format.escape(item.name or "?"),
 		FontFace = F.displayMed,
-		TextSize = if opts.big then 18 else 15,
+		TextSize = if opts.big then 17 else 14,
 		TextColor3 = if opts.dim then C.faint else C.text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		AutomaticSize = Enum.AutomaticSize.None,
@@ -167,11 +195,11 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	local tags = (if item.grade then item.grade .. "-grade  ·  " else "") .. r.name .. "  ·  " .. slot.name .. (if item.set and item.setName then "  ·  " .. item.setName elseif item.set then "  ·  set" else "") .. (if item.unique then "  ·  one of a kind" else "")
 		-- (weapon levels) how far a weapon has grown with use (Hunter/WeaponLevels)
 		.. (if type(item.level) == "table" and item.level.level then "  ·  Lv " .. tostring(item.level.level) .. (if (item.level.bonus or 0) > 0 then " (+" .. tostring(item.level.bonus) .. "% power)" else "") else "")
-	Kit.caps({ Text = string.upper(tags), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = r.color, LayoutOrder = 2, ZIndex = 3, Parent = tile })
+	Kit.caps({ Text = string.upper(tags), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = r.color, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	-- (v0.20) an enchanted weapon's enchants, as chips in their colours
 	local enchants = if okCard and WeaponCard then WeaponCard.enchantsOf(item.id) else {}
 	if #enchants > 0 then
-		local chips = WeaponCard.chips(tile, enchants, { order = 2, size = UDim2.new(1, 0, 0, 18), textSize = 11 })
+		local chips = WeaponCard.chips(tile, enchants, { order = 2, size = UDim2.new(1, 0, 0, 18), textSize = 12 })
 		if chips then
 			chips.ZIndex = 3
 		end
@@ -238,7 +266,7 @@ local function grid(parent: Instance, order: number, columns: number, height: nu
 end
 
 local function columnsFor(content: Instance): number
-	local w = (content :: any).AbsoluteSize.X
+	local w = Kit.sizeOf(content).X
 	if w <= 0 then
 		return 2
 	end
@@ -271,7 +299,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	for _, g in life.gear or {} do
 		bySlot[g.slot] = g
 	end
-	local slots = grid(content, nextOrder(), columnsFor(content), if bySlot.weapon and okAttr then 238 else 204)
+	local slots = grid(content, nextOrder(), columnsFor(content), (if bySlot.weapon and okAttr then 238 else 204) + taller(life.gear or {}))
 	-- (an empty slot is a line and a sentence: they sit together under the full ones, in cells
 	-- their own size, not a whole item's height of nothing each)
 	local emptyOrder = nextOrder()
@@ -312,7 +340,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				empties = grid(content, emptyOrder, columnsFor(content), 78)
 			end
 			local empty = new("Frame", { BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = empties }, {
-				new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+				Kit.corner(8),
 				Kit.padding(12, 12, 12, 12),
 			})
 			Kit.caps({ Text = string.upper((SLOT[slot] or SLOT.tool).name) .. "  ·  EMPTY", Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
@@ -420,7 +448,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		for _, item in stash do
 			arms = arms or item.slot == "weapon"
 		end
-		local g = grid(content, nextOrder(), columnsFor(content), if arms and okAttr then 194 else 160)
+		local g = grid(content, nextOrder(), columnsFor(content), (if arms and okAttr then 194 else 160) + taller(stash))
 		for i, item in stash do
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]
@@ -457,9 +485,9 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				local open = (sk.wlevel or 0) <= lv
 				local need = sk.rank .. "-rank" .. (if sk.wlevel then "  ·  weapon Lv " .. tostring(sk.wlevel) else "") .. (if sk.mastery then "  ·  Weapon Mastery" else "")
 				local row = new("Frame", { Name = "Skill_" .. sk.id, BackgroundColor3 = C.panelHi, BackgroundTransparency = if open then 0 else 0.5, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-					new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+					Kit.corner(8),
 				})
-				Kit.caps({ Text = sk.slot, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 26, 1, 0), TextSize = 16, TextColor3 = if open then C.accentHi else C.faint or C.sub, ZIndex = 2, Parent = row })
+				Kit.caps({ Text = sk.slot, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 26, 1, 0), TextSize = 17, TextColor3 = if open then C.accentHi else C.faint or C.sub, ZIndex = 2, Parent = row })
 				Kit.text({ Text = Format.escape(sk.name), FontFace = F.uiBold or F.uiMedium, TextSize = 14, TextColor3 = C.text, Position = UDim2.fromOffset(42, 5), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -50, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
 				Kit.text({ Text = Format.escape((if open then "" else "Needs ") .. need .. "  ·  " .. (sk.desc or "")), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(42, 26), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -50, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
 			end
@@ -472,7 +500,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		Kit.text({ Text = "Save what you carry now as a set, then switch back to it in one tap. Works in a Gate too, between blows.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 		for _, lo in life.loadouts do
 			local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-				new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+				Kit.corner(8),
 				if lo.worn and lo.pieces > 0 then Kit.stroke(C.accent, 1.2, 0.25) else nil :: any,
 			})
 			local label = if lo.pieces == 0 then string.format("SET %d  ·  EMPTY", lo.n) else string.format("SET %d  ·  %s  ·  %d PIECE%s", lo.n, string.upper(lo.weapon or "NO WEAPON"), lo.pieces, if lo.pieces == 1 then "" else "S")
@@ -553,17 +581,22 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Kit.corner(8),
 		Kit.padding(10, 12, 10, 12),
 		Kit.list(4),
 	})
+	-- (the piece itself, on what a rarity's light falls on)
+	if item and item.id then
+		local stage = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelLo:Lerp(r.color, 0.16), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 0, ZIndex = 3, Parent = tile }, { Kit.corner(6) })
+		ItemPreview.lazy(stage, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 4 })
+	end
 	-- (every line wraps and the tile grows: the rows of the grid stand as tall as their tallest)
 	Kit.caps({
 		Text = string.upper(slotName) .. (if item then "  ·  " .. (item.grade or "?") .. "  ·  " .. string.upper(r.name) else "  ·  EMPTY"),
 		Size = UDim2.new(1, 0, 0, 14),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextWrapped = true,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = if item then r.color else C.faint,
 		LayoutOrder = 1,
 		ZIndex = 3,
@@ -577,10 +610,10 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		end
 		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if dim then C.faint elseif item.synergyOn then C.accentHi else C.sub, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
 	else
-		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 11, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	end
 	if note then
-		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 11, TextColor3 = noteColor or C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 4, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 12, TextColor3 = noteColor or C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 4, ZIndex = 3, Parent = tile })
 	end
 	if buttons and #buttons > 0 then
 		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 5, ZIndex = 3, Parent = tile }, {
@@ -595,7 +628,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 end
 
 local function wearColumns(content: Instance): number
-	local w = (content :: any).AbsoluteSize.X
+	local w = Kit.sizeOf(content).X
 	if w <= 0 then
 		return 2
 	end
@@ -747,7 +780,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	})
 	jb.Parent = content
 	heading(content, "Where wearables come from", nextOrder(), C.faint)
-	Kit.text({ Name = "WearOdds", Text = Format.escape(table.concat(W.odds or {}, "\n")), FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+	Kit.text({ Name = "WearOdds", Text = Format.escape(table.concat(W.odds or {}, "\n")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 end
 
 -- the Jeweller: ten pieces this year (best first), what they cost, and the odds
@@ -769,7 +802,7 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 		Kit.text({
 			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  new stock every year  ·  sells back at 35% of worth", C.faint),
 			FontFace = F.displayMed,
-			TextSize = 15,
+			TextSize = 14,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,
 			Parent = sheet.content,
@@ -786,6 +819,10 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			end
 			if it.canWear == false and it.why then
 				note ..= "  ·  " .. it.why
+			elseif it.owned then
+				note ..= Format.color("  ·  you have one", C.faint)
+			elseif it.better then
+				note ..= Format.color("  ·  better for you", C.good)
 			end
 			addStock(i, wearTile(g, it, it.kindName or it.kind or "", i, if it.enabled then { { text = "Buy", style = "primary", onClick = function()
 				ctx.actions.wear("wearBuy", { id = it.id }, function()
@@ -805,7 +842,7 @@ end
 
 -- ── the Workshop ───────────────────────────────────────────────────────────
 
--- the shop's tabs: one per kind of thing the pack sells (its gear slots), then homes and sets
+-- the shop's tabs: one per kind of thing the pack sells (its gear slots), then sets
 local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armour", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
 local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tank", ranger = "Ranger", healer = "Healer" }
 local CLASS_ORDER = { "fighter", "assassin", "ranger", "mage", "tanker", "healer" }
@@ -834,11 +871,12 @@ local function shopTabs(ctx, life): { any }
 			table.insert(tabs, { id = slot, name = name })
 		end
 	end
-	if type(life.homes) == "table" and #life.homes > 0 then
-		table.insert(tabs, { id = "homes", name = "Homes" })
-	end
 	if anySet then
 		table.insert(tabs, { id = "set", name = "Sets" })
+	end
+	-- (rings, belts, shoulder guards...: the Jeweller's, one press from the shop)
+	if Theme.isHunter() and life.wearables and #(life.wearables.shop or {}) > 0 then
+		table.insert(tabs, { id = "wear", name = "Accessories" })
 	end
 	return tabs
 end
@@ -865,40 +903,6 @@ local function chips(parent: Instance, order: number, width: number, list: { any
 	return row
 end
 
--- the HOMES tab: a home of your own (pack.homes.shop; Engine/Market.homesView)
-local function homesTab(ctx, content: Instance, life: any, nextOrder: () -> number, fill: () -> ())
-	Kit.text({ Text = "A home of your own. A bigger home is a bigger place to walk round in the city, with a forge bench, a gear rack and more room for your things. Your old home is sold for half when you move.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
-	local g = grid(content, nextOrder(), columnsFor(content), 200)
-	for i, h in life.homes or {} do
-		local bits = { "Size " .. tostring(h.tier) .. " of 6", "+" .. tostring(h.storage) .. " room", Format.money(h.upkeep, ctx.info) .. " a year" }
-		local note, color
-		if h.owned then
-			note, color = "You live here", C.good
-		elseif not h.enabled and h.reason then
-			note, color = h.reason, C.faint
-		else
-			note, color = Format.money(h.price, ctx.info), C.money
-		end
-		local buttons = nil
-		if h.owned and ctx.actions.sellHome then
-			buttons = { { text = "Sell for " .. Format.moneyShort(math.floor(h.price * 0.5 + 0.5)), style = "ghost", width = 150, onClick = function()
-				ctx.actions.sellHome(fill)
-			end } }
-		elseif h.enabled and ctx.actions.buyHome then
-			buttons = { { text = "Buy", style = "primary", onClick = function()
-				ctx.actions.buyHome(h.id, fill)
-			end } }
-		end
-		Arsenal.tile(g, { name = h.name, rarity = ({ "common", "uncommon", "rare", "epic", "legendary", "unreal" })[h.tier] or "common", slot = "home", desc = h.desc, effect = table.concat(bits, "  ·  ") }, i, {
-			dim = not h.enabled and not h.owned,
-			carried = h.owned,
-			note = note,
-			noteColor = color,
-			buttons = buttons,
-		})
-	end
-end
-
 function Arsenal.shop(ctx, layer: Instance)
 	local Sheets = require(script.Parent.Sheets) :: any
 	local sheet = Sheets.open(layer, if Theme.isHunter() then "Shop" else "Workshop", nil, { tall = true, wide = true })
@@ -917,7 +921,7 @@ function Arsenal.shop(ctx, layer: Instance)
 		Kit.text({
 			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  buying doesn't use an action  ·  what you replace goes in your stash", C.faint),
 			FontFace = F.displayMed,
-			TextSize = 15,
+			TextSize = 14,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,
 			Parent = sheet.content,
@@ -935,13 +939,13 @@ function Arsenal.shop(ctx, layer: Instance)
 			tab = if tabs[1] then tabs[1].id else "all"
 		end
 		chips(sheet.content, nextOrder(), 96, tabs, tab :: string, function(id)
+			if id == "wear" then
+				Arsenal.jeweller(ctx, layer)
+				return
+			end
 			tab, class, rank, shown = id, "all", "all", PAGE
 			fill()
 		end)
-		if tab == "homes" then
-			homesTab(ctx, sheet.content, life, nextOrder, fill)
-			return
-		end
 		local weapons = tab == "weapon" or tab == "tool"
 		-- (weapons: by class and by grade, every class at every grade)
 		if weapons then
@@ -1005,7 +1009,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			if group ~= lastGroup then
 				lastGroup = group
 				heading(sheet.content, group, nextOrder(), if tab == "set" or weapons then C.accentHi else Arsenal.rarity(item.rarity).color)
-				g = grid(sheet.content, nextOrder(), cols, 180)
+				g = grid(sheet.content, nextOrder(), cols, 180 + taller({ item }))
 			end
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]
@@ -1047,7 +1051,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			more.Parent = sheet.content
 		end
 		if #list == 0 then
-			Kit.text({ Text = "Nothing here for you yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
+			Kit.empty(sheet.content, "What you can buy goes here. Each year brings more.", nextOrder(), "year")
 		end
 	end
 	fill()

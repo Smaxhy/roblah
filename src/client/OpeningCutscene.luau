@@ -15,7 +15,7 @@
 	  2 CHILD     one face, lit by the Gate       7 IN
 	  3 ARRIVAL   they come down in light         8 NAME
 	  4 FACES     shield, staff, blade
-	  5 DANGER    a beast, a shield, a blade, quiet
+	  5 DANGER    a beast, a shield, a blade, quiet; the child's face
 	  6 PROMISE   "One day, that's you."
 	  7 YOU       the same face, twelve years on; the same street at first light; in
 	  8 NAME      the logo, which the title screen keeps
@@ -29,6 +29,9 @@
 		    opts.you = { look, weapon?, rank?, class? }   who walks in at the end (your own Hunter)
 		    opts.ready() -> bool    the title is up: until then the logo stays on the dark (the
 		                            title's own logo starts in the same spot, so nothing cuts)
+		    opts.prep               OpeningCutscene.prepare(pref), begun under the loading screen. Without
+		                            it the film gets ready itself, behind its black
+		    If somebody in it isn't whole in time, the short cut plays; if you aren't, none does
 		OpeningCutscene.plan(pref) -> { shots, length }        pure (tests, the picture strip)
 ]]
 
@@ -56,17 +59,19 @@ local CHILD_Z = 749
 local BLUE = Color3.fromRGB(120, 190, 255)
 local LAMP = Color3.fromRGB(255, 200, 140) -- a shop window, a street lamp: what lights a face here
 local PARTY = {
-	{ id = "redline", class = "ranger", dx = -11, z = 734, at = 0.95, color = Color3.fromRGB(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "print_calm" } },
-	{ id = "ione", class = "mage", dx = -6.6, z = 732, at = 0.55, color = Color3.fromRGB(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "print_smile", figure = "feminine" } },
-	{ id = "sable", class = "fighter", dx = -2.4, z = 729.5, at = 0.15, color = Color3.fromRGB(255, 200, 110), weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "jet", skin = "tan", face = "print_smirk", headwear = "sable_rings" } },
-	{ id = "tor", class = "tanker", dx = 2.4, z = 731, at = 0, color = Color3.fromRGB(255, 190, 90), weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "print_calm", beard = "full" } },
-	{ id = "vesper", class = "assassin", dx = 6.8, z = 730, at = 0.35, color = Color3.fromRGB(120, 230, 255), weapon = "shadowglass", look = { hair = "k_messy", hairDye = "white", skin = "tan", face = "print_smirk" } },
-	{ id = "lyra", class = "healer", dx = 11.2, z = 733.5, at = 0.75, color = Color3.fromRGB(150, 255, 210), weapon = "mercy_lantern", look = { hair = "k_twin_buns", hairDye = "peach", skin = "tan", face = "print_lash", headwear = "lyra_pins", figure = "feminine" } },
+	{ id = "redline", class = "ranger", dx = -11, z = 734, at = 0.95, color = Color3.fromRGB(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "focused" } },
+	{ id = "ione", class = "mage", dx = -6.6, z = 732, at = 0.55, color = Color3.fromRGB(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "soft", figure = "feminine" } },
+	{ id = "sable", class = "fighter", dx = -2.4, z = 729.5, at = 0.15, color = Color3.fromRGB(255, 200, 110), weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "jet", skin = "tan", face = "daring", headwear = "sable_rings" } },
+	{ id = "tor", class = "tanker", dx = 2.4, z = 731, at = 0, color = Color3.fromRGB(255, 190, 90), weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "resolute", beard = "full" } },
+	{ id = "vesper", class = "assassin", dx = 6.8, z = 730, at = 0.35, color = Color3.fromRGB(120, 230, 255), weapon = "shadowglass", look = { hair = "k_messy", hairDye = "white", skin = "tan", face = "smirk" } },
+	{ id = "lyra", class = "healer", dx = 11.2, z = 733.5, at = 0.75, color = Color3.fromRGB(150, 255, 210), weapon = "mercy_lantern", look = { hair = "k_twin_buns", hairDye = "peach", skin = "tan", face = "smile", headwear = "lyra_pins", figure = "feminine" } },
 }
 OpeningCutscene.PARTY = PARTY
-OpeningCutscene.CHILD = { look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "print_calm", top = "hoodie", topColor = "navy", trim = "crimson", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers", extra = "scarf", build = "slim" }, scale = 0.62 }
+OpeningCutscene.CHILD = { look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "curious", top = "hoodie", topColor = "navy", trim = "crimson", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers", extra = "scarf", build = "slim" }, scale = 0.62 }
 -- who it grows up to be, when nobody has made a Hunter yet: the same face, the same red scarf
-OpeningCutscene.GROWN = { preset = "fighter_c", look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "print_calm", trim = "crimson", back = "long_scarf", backColor = "crimson", extra = "none" }, weapon = "crystal_longsword", rank = 3, class = "fighter" }
+OpeningCutscene.GROWN = { preset = "fighter_c", look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "calm", trim = "crimson", back = "long_scarf", backColor = "crimson", extra = "none" }, weapon = "crystal_longsword", rank = 3, class = "fighter" }
+-- (white: it reads against a dark street, and the Gate's blue runs along its edges)
+local BEAST = "ice_bear_alpha"
 local CROWD = {
 	{ -9.5, 768, { hair = "k_side_swept", hairDye = "brown", skin = "tan", top = "windbreaker", topColor = "olive", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers" } },
 	{ -5.4, 766.5, { hair = "k_bob", hairDye = "brown", skin = "light", top = "hoodie", topColor = "cream", bottom = "cargo", bottomColor = "navy", shoes = "sneakers", figure = "feminine" } },
@@ -87,16 +92,19 @@ local function mix(a: number, b: number, k: number): number
 	return a + (b - a) * k
 end
 local V = Vector3.new
+local function rot(deg: number): CFrame
+	return CFrame.Angles(math.rad(deg), 0, 0)
+end
 -- (each: x from the street's middle, y, z)
 local SHOTS: { [string]: any } = {
-	city = { d = 2.8, cam = function(k)
+	city = { d = 2.5, cam = function(k)
 		local e = ease(k)
 		return V(mix(-9, 0, e), mix(66, 30, e), mix(916, 846, e)), V(0, mix(34, 20, e), 660), mix(56, 48, e)
 	end },
 	child = { d = 2, cam = function(k)
 		return V(mix(2.6, 2.1, k), 2.3, mix(742.6, 743.2, k)), V(0.1, 2.95, CHILD_Z), 38
 	end },
-	arrival = { d = 3.2, cam = function(k)
+	arrival = { d = 3.05, cam = function(k)
 		return V(mix(3.2, 2.9, out(k)), mix(2.9, 2.7, k), mix(754.6, 753.6, out(k))), V(1.9, 6.6, 716), 54
 	end },
 	faceTank = { d = 0.8, cam = function(k)
@@ -112,11 +120,15 @@ local SHOTS: { [string]: any } = {
 		-- (low behind the child, the Gate square behind the thing in the air: its outline is the shot)
 		return V(mix(-2.6, -2.2, k), 4.7, mix(755.8, 755.4, k)), V(0, mix(9.5, 10.5, k), 690), mix(52, 56, k)
 	end },
-	block = { d = 2.25, cam = function(k)
-		-- (from the shield's side)
-		return V(mix(-18.4, -17, out(k)), 3.4, mix(746.4, 745.6, out(k))), V(0, 5.4, 739.4), mix(50, 46, out(k))
+	block = { d = 2.05, cam = function(k)
+		-- (low and wide, from the shield's side: its head, the shield and the child in one picture)
+		return V(mix(-18.2, -16.8, out(k)), 1.7, mix(746.2, 745.4, out(k))), V(0, mix(5.2, 5, out(k)), 740.4), mix(52, 48, out(k))
 	end },
-	promise = { d = 2.5, cam = function(k)
+	boy = { d = 0.95, cam = function(k)
+		-- (what it was all for: close, his eyes on the one with the shield)
+		return V(mix(-2.7, -2.45, k), 2.75, mix(745.1, 745.3, k)), V(0.05, 2.95, CHILD_Z), 30
+	end },
+	promise = { d = 2.4, cam = function(k)
 		return V(mix(1.95, 1.75, k), 3.25, mix(753.4, 753.1, k)), V(-0.5, 4.2, 742), 40
 	end },
 	childLast = { d = 0.9, cam = function(k)
@@ -137,7 +149,7 @@ local SHOTS: { [string]: any } = {
 	end },
 }
 local ORDER = {
-	full = { "city", "child", "arrival", "faceTank", "faceMage", "faceBlade", "lunge", "block", "promise", "childLast", "you", "walk", "enter", "name" },
+	full = { "city", "child", "arrival", "faceTank", "faceMage", "faceBlade", "lunge", "block", "boy", "promise", "childLast", "you", "walk", "enter", "name" },
 	short = { "you", "walk", "enter", "name" },
 }
 function OpeningCutscene.plan(pref: string?): any
@@ -156,6 +168,149 @@ local LINES = {
 	promise = { 0.7, "One day, that's you." },
 	you = { 0.35, "Twelve years later." },
 }
+
+-- ── getting it ready ─────────────────────────────────────────────────────────
+-- everybody who is in it, built in the wings while the loading screen is up (client/init.client): the
+-- street standing, each body whole and dressed, its sounds and pictures here. Returns at once:
+--     prep.count(pref) -> done, total      prep.whole(pref) -> boolean      prep.why
+-- "short" only needs you and the street. Nobody is shown who isn't whole (OpeningCutscene.play)
+local function facing(Skyline: any): CFrame
+	return CFrame.lookAt(Vector3.zero, (Skyline.point(CX, 0.4, 600) - Skyline.point(CX, 0.4, 700)).Unit)
+end
+local FEW = { you = true }
+function OpeningCutscene.prepare(pref: string?, who: any?): any
+	local full = pref == "full"
+	local Skyline = optional("BackdropSkyline")
+	local Ready = optional("FigureReady")
+	local folder = Instance.new("Folder")
+	folder.Name = "OpeningCutscene"
+	folder:SetAttribute("ClientScene", true)
+	local prep: any = { cast = {}, all = {}, folder = folder, gone = false, made = 0, lost = 0, of = if full then 13 else 1, sounds = false }
+	local function add(id: string, a: any?, dx: number, z: number)
+		prep.made += 1
+		if not a then
+			prep.lost += 1
+			prep.why = id .. " couldn't be built"
+			return
+		end
+		if prep.gone then
+			a:destroy()
+			return
+		end
+		a:hide()
+		a.home = folder
+		a:place(CFrame.new(Skyline.point(CX + dx, 0.4, z)) * facing(Skyline))
+		prep.cast[id] = a
+		table.insert(prep.all, a)
+		task.wait()
+	end
+	function prep.count(p: string?, dressed: boolean?): (number, number)
+		local whole = p == "full"
+		local done, total = 0, 1
+		if Skyline and Skyline.isReady() and Skyline.stage("arrival") ~= nil then
+			done += 1
+		end
+		if whole then
+			total += 1
+			done += if prep.sounds then 1 else 0
+		end
+		for id, a in prep.cast do
+			if whole or FEW[id] then
+				local ok, d, t = pcall(Ready.count, a.model, dressed)
+				local fine, why = a:whole()
+				total += 1 + (if ok then t else 0)
+				done += (if fine then 1 else 0) + (if ok then d else 0)
+				if not fine then
+					prep.why = id .. ": " .. tostring(why)
+				end
+			end
+		end
+		if whole then
+			total += math.max(0, prep.of - prep.made) + prep.lost
+		elseif not prep.cast.you then
+			total += 1
+		end
+		return done, total
+	end
+	function prep.whole(p: string?, dressed: boolean?): boolean
+		if prep.gone or not Ready then
+			return false
+		end
+		if not prep.cast.you or (p == "full" and not (prep.built and prep.cast.child and prep.cast.tor)) then
+			return false
+		end
+		local d, t = prep.count(p, dressed)
+		return d >= t
+	end
+	function prep.destroy()
+		prep.gone = true
+		for _, a in prep.all do
+			a:destroy()
+		end
+		folder:Destroy()
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			Skyline.build()
+			while not prep.gone and not Skyline.isReady() do
+				task.wait()
+			end
+			if prep.gone then
+				return
+			end
+			Skyline.cinematic(true)
+			Skyline.shot("arrival", true) -- (its street goes up now, not when the film begins)
+			local room = Actors.wings() or folder
+			local G = who or OpeningCutscene.GROWN
+			local you = Actors.person(room, { name = "You", preset = G.preset, look = G.look, weapon = if G.weapon then (if type(G.weapon) == "table" then G.weapon else { base = G.weapon, stars = 3 }) else nil, rank = G.rank, class = G.class, civilian = G.civilian, accessories = G.accessories })
+			if you then
+				you:sheathe(true)
+			end
+			add("you", you, 0, CHILD_Z)
+			if full then
+				add("child", Actors.person(room, { name = "Child", look = OpeningCutscene.CHILD.look, civilian = true, scale = OpeningCutscene.CHILD.scale }), 0, CHILD_Z)
+				for _, p in PARTY do
+					if prep.gone then
+						return
+					end
+					add(p.id, Actors.person(room, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class }), p.dx, p.z)
+				end
+				add("beast", Actors.monster(room, BEAST), 0, GATE_Z)
+				local crowd = if Skyline.isLite() then 3 else 4
+				prep.of = 9 + crowd
+				for i = 1, crowd do
+					if prep.gone then
+						return
+					end
+					local c = CROWD[i]
+					add("crowd" .. i, Actors.person(room, { name = "Crowd" .. i, look = c[3], civilian = true }), c[1], c[2])
+				end
+			end
+			prep.built = true
+		end)
+		if not ok then
+			prep.why = tostring(err)
+		end
+	end)
+	-- (its sounds and pictures: asked for now, and waited for a few seconds, never for good)
+	task.spawn(function()
+		task.delay(6, function()
+			prep.sounds = true
+		end)
+		pcall(function()
+			local shared = ReplicatedStorage:WaitForChild("LifeSim", 5) :: any
+			local m = (require(shared:WaitForChild("Config", 5)) :: any).music
+			local list = m and m.enabled ~= false and m.moods and m.moods[(m.places and m.places.opening) or "hero"]
+			local want: { any } = {}
+			if list and list[1] then
+				table.insert(want, "rbxassetid://" .. tostring(list[1]))
+			end
+			game:GetService("ContentProvider"):PreloadAsync(want)
+		end)
+		prep.sounds = true
+	end)
+	return prep
+end
 
 -- ── playing it ──────────────────────────────────────────────────────────────
 function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal: (() -> ())?, opts: any?)
@@ -199,7 +354,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		f.Parent = gui
 		return f
 	end
-	local fade = frame({ Name = "Fade", Size = UDim2.fromScale(1, 1), ZIndex = 8 })
+	-- (Active: while the film is up no press goes through it to the title building behind)
+	local fade = frame({ Name = "Fade", Size = UDim2.fromScale(1, 1), ZIndex = 8, Active = true })
 	local barTop = frame({ Name = "BarTop", Size = UDim2.fromScale(1, 0.085), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 5 })
 	local barLow = frame({ Name = "BarLow", Size = UDim2.fromScale(1, 0.085), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 5 })
 	local vp = Vector2.new(1280, 720)
@@ -300,9 +456,18 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			tween(music, t, { Volume = musicFull * k })
 		end
 	end
+	-- the track's biggest part begins `ahead` seconds from now (moved while it is silent: the drop is
+	-- the blow, the choir is you, grown)
+	local riseAt = 0
+	local function leap(ahead: number)
+		if music and riseAt > ahead then
+			(music :: Sound).TimePosition = riseAt - ahead
+		end
+	end
 	pcall(function()
 		local shared = ReplicatedStorage:WaitForChild("LifeSim", 5) :: any
 		local m = (require(shared:WaitForChild("Config", 5)) :: any).music
+		riseAt = tonumber(m and m.openingRise) or 0
 		local list = m and m.enabled ~= false and m.moods and m.moods[(m.places and m.places.opening) or "hero"]
 		local mine = player:GetAttribute("IntroMusic")
 		musicFull = (m and m.volume or 0.35) * (if type(mine) == "number" then mine else 0.6) * 1.4
@@ -323,6 +488,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	folder:SetAttribute("ClientScene", true)
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "OpeningGrade"
+	local prep: any = o.prep
+	local unready: string? = nil
 	local ended = false
 	local function finish()
 		if ended then
@@ -349,6 +516,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			end)
 		end
 		folder:Destroy()
+		if prep then
+			prep.destroy()
+		end
 		grade:Destroy()
 	end
 
@@ -366,10 +536,11 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			return not skipped
 		end
 		if not hold(Skyline.isReady) then
+			unready = "the city isn't up"
 			return
 		end
 		Skyline.cinematic(true)
-		Skyline.shot(if full then "arrival" else "arrivalDawn", true)
+		Skyline.shot("arrival", true)
 		local camera = Workspace.CurrentCamera :: Camera
 		camera.CameraType = Enum.CameraType.Scriptable
 		local function look(shot: any, k: number)
@@ -390,6 +561,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		if not hold(function()
 			return Skyline.stage("arrival") ~= nil
 		end) then
+			unready = "the street isn't up"
 			return
 		end
 		local set = Skyline.stage("arrival")
@@ -397,59 +569,46 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		local lite = Skyline.isLite()
 		grade.Contrast, grade.Saturation = 0.06, 0.04
 		grade.Parent = Lighting
-		folder.Parent = Workspace
 		if full then
 			StageFx.warm()
 		end
 
 		-- the actors, each on its mark (made before the first frame: nothing is built mid-shot)
-		local waiting = Instance.new("Folder")
-		waiting.Name = "Waiting"
-		local cast: { [string]: any } = {}
-		local all: { any } = {}
+		if not prep then
+			prep = OpeningCutscene.prepare(pref, o.you)
+		end
+		-- (whole, or it isn't shown: the whole film, else its short end, which only needs you)
+		local wait_ = os.clock() + (if o.prep then 1.5 else 9)
+		hold(function()
+			return prep.whole(pref) or os.clock() > wait_
+		end)
+		if skipped or not live then
+			return
+		end
+		if not prep.whole(pref, true) then
+			if full and prep.whole("short", true) then
+				full = false
+				plan = OpeningCutscene.plan("short")
+			else
+				unready = prep.why or "it wasn't built in time"
+				return
+			end
+		end
+		local cast, all = prep.cast, prep.all
+		folder:Destroy()
+		folder = prep.folder
+		folder.Parent = Workspace
+		for id, a in cast do
+			-- (who is in the first picture comes on; the rest wait for their moment)
+			if full and (id == "child" or string.sub(id, 1, 5) == "crowd") then
+				a:show()
+			end
+		end
+		local you, tor = cast.you, cast.tor
 		local function mark(dx: number, z: number, y: number?): Vector3
 			return Skyline.point(CX + dx, y or 0.4, z)
 		end
-		local toGate = CFrame.lookAt(Vector3.zero, (mark(0, 600) - mark(0, 700)).Unit)
-		local function add(id: string, a: any?, dx: number, z: number)
-			if a then
-				a:place(CFrame.new(mark(dx, z)) * toGate)
-				cast[id] = a
-				table.insert(all, a)
-			end
-			return a
-		end
-		local G = o.you or OpeningCutscene.GROWN
-		local you = add("you", Actors.person(folder, { name = "You", preset = G.preset, look = G.look, weapon = if G.weapon then (if type(G.weapon) == "table" then G.weapon else { base = G.weapon, stars = 3 }) else nil, rank = G.rank, class = G.class, civilian = G.civilian, accessories = G.accessories }), 0, CHILD_Z)
-		if you then
-			you:sheathe(true)
-			you:hide()
-		end
-		local tor = nil
-		if full then
-			for _, p in PARTY do
-				if skipped then
-					return
-				end
-				local a = add(p.id, Actors.person(folder, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class }), p.dx, p.z)
-				if a then
-					a:hide()
-				end
-				task.wait()
-			end
-			tor = cast.tor
-			add("child", Actors.person(folder, { name = "Child", look = OpeningCutscene.CHILD.look, civilian = true, scale = OpeningCutscene.CHILD.scale }), 0, CHILD_Z)
-			for i, c in CROWD do
-				if i <= (if lite then 3 else 4) then
-					add("crowd" .. i, Actors.person(folder, { name = "Crowd" .. i, look = c[3], civilian = true }), c[1], c[2])
-				end
-			end
-			local beast = Actors.monster(folder, "threehead_hound")
-			if beast then
-				add("beast", beast, 0, GATE_Z)
-				beast:hide()
-			end
-		end
+		local toGate = facing(Skyline)
 		local fx = StageFx.new(folder, { lite = lite })
 		-- one lamp of our own on whoever the shot is about: the Gate's light on a face
 		local key = fx:lamp(BLUE, 16, 0)
@@ -578,8 +737,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				{ 0, function()
 					level(0.35, 0.3)
 					child:snap("wonder")
-					key.set(mark(3.4, 752.6, 5), 1.6, LAMP, 14)
-					warm.off()
+					-- (light on its face from our side, and a little on the child's back)
+					key.set(mark(-5, 733, 9), 4, Color3.fromRGB(196, 216, 255), 44)
+					warm.set(mark(-2.6, 754.4, 5.4), 1.3)
 					-- (the Gate flares behind it: the light it is cut out of)
 					rim.set(mark(0, 684, 22), 9, BLUE, 46)
 					if gate then
@@ -591,6 +751,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end)
 					if beast then
 						beast:show()
+						beast:hold({ Jaw = rot(16), Head = rot(6) }, 14)
 						beast:place(CFrame.new(mark(0, GATE_Z + 6)) * toGate * CFrame.Angles(0, math.pi, 0))
 						beast.model:SetAttribute("Moving", true)
 						beast:walk(mark(0, 684), 0.4, { ease = "in" })
@@ -603,6 +764,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					-- over their heads, at the one who can't run
 					if beast then
 						beast.leap = { t = 0, d = 0.9, from = mark(0, 684), to = mark(0, 736.5), high = 12 }
+						beast:hold({ Jaw = rot(38), Head = rot(8), Body = rot(9), LegR1 = rot(74), LegL1 = rot(58), LegR2 = rot(-46), LegL2 = rot(-34) }, 12)
 					end
 					if tor then
 						-- (he runs for the child as it goes over: he is there when it lands)
@@ -638,19 +800,23 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					if beast then
 						-- (the last of its fall, so the eye has where it comes from before it lands)
 						beast:place(CFrame.new(mark(0, 729, 5)) * toGate * CFrame.Angles(0, math.pi, 0))
-						beast.leap = { t = 0, d = 0.12, from = mark(0, 729, 5), to = mark(0, 735.4), high = 0 }
+						beast.leap = { t = 0, d = 0.12, from = mark(0, 729, 5), to = mark(0, 732.6), high = 0 }
+						beast:hold({ Jaw = rot(40), Head = rot(2), Body = rot(10), LegR1 = rot(64), LegL1 = rot(78) }, 40)
 					end
-					key.set(mark(-5, 742, 7), 3.6, Color3.fromRGB(255, 214, 160), 24)
-					warm.set(mark(-3, 748, 4.6), 1.6)
-					rim.set(mark(3, 733, 12), 5, BLUE, 26)
+					-- (one light for each of the three: its head, the shield, the child)
+					key.set(mark(-7, 744, 8), 2.1, Color3.fromRGB(255, 226, 190), 26)
+					warm.set(mark(-3, 748, 4.6), 1.8)
+					rim.set(mark(4, 731, 13), 6, BLUE, 28)
 				end },
 				{ 0.12, function()
 					local at = mark(0, 740.6, 4)
 					if beast then
 						beast.leap = nil
-						beast:place(CFrame.new(mark(0, 735.4)) * toGate * CFrame.Angles(0, math.pi, 0))
+						beast:place(CFrame.new(mark(0, 732.6)) * toGate * CFrame.Angles(0, math.pi, 0))
+						-- (both paws on the shield, its head over the top of it)
+						beast:hold({ Jaw = rot(30), Head = rot(-16), Body = rot(7), LegR1 = rot(58), LegL1 = rot(72) }, 16)
 					end
-					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 14, { beast and beast.model, tor and tor.model, child and child.model })
+					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 10, { beast and beast.model, tor and tor.model, child and child.model })
 					shake = 1.6
 					slow = 0.25
 					snd(function()
@@ -666,7 +832,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					local a = cast.vesper
 					if a then
 						a:show()
-						a:place(CFrame.new(mark(6.2, 733.2)) * CFrame.lookAt(Vector3.zero, (mark(0, 735.4) - mark(6.2, 733.2)).Unit))
+						a:place(CFrame.new(mark(6.2, 733.2)) * CFrame.lookAt(Vector3.zero, (mark(0, 733.4) - mark(6.2, 733.2)).Unit))
 						a:blow(2, "from", 30)
 						a:snap(a.goal)
 						a:blow(2, "to", 22)
@@ -697,8 +863,20 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					child:pose("huddle", 4)
 				end },
 			},
+			boy = {
+				{ 0, function()
+					-- (it is still coming down round him, blue; he has forgotten to be afraid)
+					child:snap("wonder")
+					child:look(mark(0, 743.4, 5.2))
+					key.set(mark(-3.6, 744.4, 5), 3.2, Color3.fromRGB(196, 220, 255), 16)
+					rim.set(mark(2.6, 751, 4.4), 5, BLUE, 12)
+					warm.set(mark(3, 746, 3.4), 1.4)
+					fx:flash(mark(1.4, 747, 5.2), BLUE, 1.2, 0.5)
+				end },
+			},
 			promise = {
 				{ 0, function()
+					leap(SHOTS.promise.d + SHOTS.childLast.d)
 					level(0.4, 1.6)
 					for _, id in { "ione", "redline" } do
 						if cast[id] then
@@ -740,6 +918,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end
 					if full then
 						Skyline.shot("arrivalDawn", true)
+					end
+					if not full then
+						leap(0.6)
 					end
 					level(1, 0.6)
 					if full then
@@ -832,8 +1013,14 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			end })
 		end
 
-		-- its pictures and meshes first, a moment at most
-		local until_ = os.clock() + (if full then 1.2 else 0.6)
+		if not full then
+			Skyline.shot("arrivalDawn", true)
+			local first1 = plan.shots[1]
+			local eye, to, fov = look(first1, 0)
+			camera.CFrame, camera.FieldOfView = CFrame.lookAt(eye, to), fov
+		end
+		-- (its light and its first picture settle)
+		local until_ = os.clock() + 0.3
 		hold(function()
 			return os.clock() > until_
 		end)
@@ -894,7 +1081,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					a.ground = CFrame.new(leap.from:Lerp(leap.to, k) + V(0, math.sin(k * math.pi) * leap.high, 0)) * a.ground.Rotation * CFrame.Angles(0, 0, 0)
 					a:_put()
 				end
-				if a.model.Parent then
+				if a.model.Parent and not a.hidden then
 					guarded(function()
 						a:step(step)
 					end)
@@ -933,10 +1120,12 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	end)
 	if not okPlay then
 		warn("[BitLeveling] the opening broke and was ended: " .. tostring(err))
+	elseif unready and not skipped then
+		warn("[BitLeveling] the opening wasn't whole in time (" .. unready .. "): straight to the title")
 	end
 
 	-- out: to the same dark the title comes up from, the logo still on it
-	local cut = skipped or not okPlay
+	local cut = skipped or not okPlay or unready ~= nil
 	if cut then
 		caption.Visible, skip.Visible = false, false
 		fade.BackgroundColor3 = C.shade
@@ -950,7 +1139,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	end
 	-- (the name on the dark until what's next is up, then away: this yields to nobody)
 	task.spawn(function()
-		barTop.Visible, barLow.Visible = false, false
+		barTop.Visible, barLow.Visible, skip.Visible = false, false, false
 		if o.ready then
 			if not logo then
 				logo = Logo.build(gui, { size = Logo.sizeFor(vp), z = 10 })
@@ -966,6 +1155,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				task.wait(0.05)
 			end
 		end
+		fade.Active = false -- (from here the presses are the title's)
 		tween(fade, 0.45, { BackgroundTransparency = 1 })
 		if logo then
 			tween(logo.line, 0.2, { TextTransparency = 1 })

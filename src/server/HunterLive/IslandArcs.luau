@@ -1,6 +1,6 @@
 --[[
 	WHEN THE ISLANDS EXIST (BitLeveling, server). Saltwind and Jeju are out at sea and closed: no
-	ferry, taxi, train, travel desk, flight or friend gets anyone there. A few times a week, at
+	ferry, taxi, train, travel desk, flight or friend gets anyone there. Every six hours or so, at
 	the same UTC minute on every server (Games/BitLeveling/IslandArcs), one of them has its arc:
 
 	  build    half an hour before: the news, the ferry harbour fills (IslandHarbor), a countdown
@@ -13,7 +13,9 @@
 	Nobody is taken there without saying yes. Whoever falls there is brought back alive (to the
 	camp if the doctor stayed, else to the city) and may sail again. A Hunter found out there
 	while it is closed is brought back by the patrol. Nothing else that is big starts by itself
-	or by hand from twenty minutes before until it is over (E.bigWait).
+	or by hand from twelve minutes before until it is over (E.bigWait); the city's own
+	small events, its Gates and its streets go on for whoever stays (E.streetWait, E.away).
+	The city hears of an arc twice: the news half an hour before, and one offer when the boats leave.
 
 		R = IslandArcs.install(L, tools)      tools = { Kit, E, A, scaleTo, mark, news, tell, homeSpot }
 			R.now(), R.shift               the UTC clock, and how far a test or the menu moved it
@@ -497,12 +499,35 @@ function IslandArcs.install(L: any, tools: any): any
 		if R.duty then
 			R.duty.open(run)
 		end
+		R.offer()
+	end
+	-- THE OFFER, one card for each arc: when the boats leave, or as soon after as the Hunter is out of
+	-- a fight or a Gate and nothing else has just spoken to them (CityVoice); not in its last stretch.
+	-- A no is a no: nothing about this arc is sent to them again
+	function R.offer()
+		local run = R.run
+		if not run or not run.ev or run.over then
+			return
+		end
+		run.asked = run.asked or {}
+		local def = run.def
+		local voice = S.HunterLive.voice
+		if not run.forced and R.now() > run.t0 + clock.open / 2 then
+			return
+		end
 		for player in L.walking do
+			if run.asked[player.UserId] or R.on((Kit.rootOf(player) or { Position = Vector3.zero }).Position) or not (run.forced or voice == nil or voice.may(player)) then
+				continue
+			end
+			run.asked[player.UserId] = true
+			if voice then
+				voice.took(player)
+			end
 			if not R.sails(player) then
 				tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = Data.NEEDS .. " The crew comes back from more falls for every six loads, and you're paid for it.", join = "harbour", yes = "GO TO THE HARBOUR", no = "NOT NOW" } })
 				continue
 			end
-			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. (if R.best.words(run.arc) then " " .. R.best.words(run.arc) .. "." else "") .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
+			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. (if R.best.words(run.arc) then " " .. R.best.words(run.arc) .. "." else "") .. (if S.FriendServers and S.FriendServers.own then " It takes about eight Hunters: with fewer, go to a public server first (Friends)." else "") .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
 		end
 	end
 	-- the operation is over (IslandOps says so): the quiet, then the boats home
@@ -582,6 +607,15 @@ function IslandArcs.install(L: any, tools: any): any
 		function E.handWait(now: number): number
 			return math.max(hand0 and hand0(now) or 0, R.hush())
 		end
+		-- (the streets' small events only wait for each other: a city whose crew is at sea still has
+		-- its breaks, storms and patrols, and they are meant for the ones who stayed)
+		function E.streetWait(now: number): number
+			return wait0 and wait0(now) or 0
+		end
+		function E.away(p: any): boolean
+			local root = Kit.rootOf(p)
+			return root ~= nil and R.on(root.Position) ~= nil
+		end
 		function E.bigFree(now: number): boolean
 			return R.hush() <= 0 and (free0 == nil or free0(now))
 		end
@@ -638,31 +672,39 @@ function IslandArcs.install(L: any, tools: any): any
 
 	-- ── the signs in the city ──
 	function R.signs(arc: string?, t0: number?)
-		for _, d in L.world:GetDescendants() do
-			if d.Name == "TravelDesk" and d:IsA("BasePart") then
-				pcall(function()
-					local t = d:FindFirstChildWhichIsA("TextLabel", true)
-					if not t then
-						return
-					end
-					local plain = d:GetAttribute("Plain") or t.Text
-					d:SetAttribute("Plain", plain)
-					if arc then
-						t.Text = string.upper(Data.ARC[arc].name) .. "\n" .. (if t0 then string.upper(Data.dayWords(t0)) else "THE BOATS ARE AT THE HARBOUR") .. "\nS-RANK RELIEF FORCE"
-						t.TextColor3 = Color3.fromRGB(255, 206, 120)
-					else
-						t.Text = plain
-						t.TextColor3 = Color3.new(1, 1, 1)
-					end
-				end)
+		-- (the boards are found once; the countdown changes them every minute)
+		if not R.desks or #R.desks == 0 then
+			R.desks = {}
+			for _, d in L.world:GetDescendants() do
+				if d.Name == "TravelDesk" and d:IsA("BasePart") then
+					table.insert(R.desks, d)
+				end
 			end
 		end
+		for _, d in R.desks do
+			pcall(function()
+				local t = d:FindFirstChildWhichIsA("TextLabel", true)
+				if not t then
+					return
+				end
+				local plain = d:GetAttribute("Plain") or t.Text
+				d:SetAttribute("Plain", plain)
+				if arc then
+					t.Text = string.upper(Data.ARC[arc].name) .. "\n" .. (if t0 then "THE BOATS LEAVE IN " .. string.upper(Data.leftWords(math.ceil(math.max(1, t0 - R.now()) / 60) * 60)) else "THE BOATS ARE AT THE HARBOUR") .. "\nS-RANK RELIEF FORCE"
+					t.TextColor3 = Color3.fromRGB(255, 206, 120)
+				else
+					t.Text = plain
+					t.TextColor3 = Color3.new(1, 1, 1)
+				end
+			end)
+		end
 		if harbor and not R.run then
-			if arc then
+			if arc and R.gathered ~= arc then
 				harbor.gather(arc)
-			else
+			elseif not arc then
 				harbor.empty()
 			end
+			R.gathered = arc
 		end
 	end
 	-- no rest out there but in the camp (init.luau's healing out of a fight asks)
@@ -696,25 +738,25 @@ function IslandArcs.install(L: any, tools: any): any
 					harbor.fill(run.arc)
 				end
 				news(run.def.news.build, "bad")
-				Kit.notice(L, E.cityPlayers(), { key = "arc:" .. run.arc, level = "important", title = string.upper(run.def.name), text = run.def.news.build, tone = "warning", ends = workspace:GetServerTimeNow() + 120 })
+				local n = { players = E.cityPlayers(), big = true, key = "arc:" .. run.arc, level = "important", title = string.upper(run.def.name), text = run.def.news.build, tone = "warning", ends = workspace:GetServerTimeNow() + 120 }
+				if S.HunterLive.voice then
+					S.HunterLive.voice.tell(n)
+				else
+					Kit.notice(L, n.players, n)
+				end
 			end
 		end
-		-- DAYS AHEAD: the city's own signs name the day (every travel desk's board, the harbour's), and
+		-- AN HOUR AHEAD: the city's own signs count it down (every travel desk's board, the harbour's), and
 		-- the relief force's stores start to pile up on the harbour's deck. One line of news when they do
 		local sign = R.auto and not run and at.next and at.next.t0 - t < clock.signs and at.next or nil
-		local key = if run then run.arc .. "!" elseif sign then sign.arc .. sign.t0 else nil
+		local key = if run then run.arc .. (if run.ev then "!" else math.ceil((run.t0 - t) / 60)) elseif sign then sign.arc .. math.ceil((sign.t0 - t) / 60) else nil
 		if key ~= R.signed then
 			R.signed = key
-			R.signs(if run then run.arc elseif sign then sign.arc else nil, if run then nil elseif sign then sign.t0 else nil)
+			R.signs(if run then run.arc elseif sign then sign.arc else nil, if run then (if run.ev then nil else run.t0) elseif sign then sign.t0 else nil)
 			if sign and not R.told["signs" .. sign.t0] then
 				R.told["signs" .. sign.t0] = true
-				news(string.format("%s The relief force sails on %s, and it wants S-rank Hunters.", Data.ARC[sign.arc].news.week, Data.dayWords(sign.t0)), "bad")
+				news(string.format("%s The relief force sails in %s, and it wants S-rank Hunters.", Data.ARC[sign.arc].news.week, Data.leftWords(math.ceil((sign.t0 - t) / 60) * 60)), "bad")
 			end
-		end
-		-- the day before: one line of news
-		if R.auto and at.next and at.next.t0 - t < 86400 and not R.told[at.next.t0] and not run then
-			R.told[at.next.t0] = true
-			news(Data.ARC[at.next.arc].news.week .. " " .. Data.dayWords(at.next.t0) .. ".", "bad")
 		end
 		if run then
 			local left = run.t0 - t
@@ -734,10 +776,6 @@ function IslandArcs.install(L: any, tools: any): any
 						news(run.def.news.raise, "bad")
 					end
 				end
-				if left <= 300 and left > 60 and not run.countdown[300] and not run.forced then
-					run.countdown[300] = true
-					Kit.notice(L, E.cityPlayers(), { key = "arc:" .. run.arc, level = "important", title = string.upper(run.def.name), text = string.format("The relief boats board in %s, at the ferry harbour.", Data.leftWords(300)), tone = "warning", ends = workspace:GetServerTimeNow() + 90 })
-				end
 				if left <= 0 and run.built then
 					begin(run)
 				end
@@ -745,6 +783,7 @@ function IslandArcs.install(L: any, tools: any): any
 				close(run)
 				run = nil
 			elseif run.ev and not run.over then
+				R.offer()
 				local limit = run.t0 + clock.open + (if run.forced then 600 else 0)
 				if t >= limit and run.ops.bossUp() and t < limit + clock.grace then
 					if not run.grace then

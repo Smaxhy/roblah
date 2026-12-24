@@ -143,6 +143,40 @@ check(#past == 0, "never through the foe", past)
 check(#slid == 0, "nor still sliding as it lands", slid)
 check(#shots == 0, "a shot leaves you where you stand", shots)
 check(#kept == 0, "walking and turning are yours again afterwards", kept)
+-- after a kill the next light blow goes further: from one foe into the next
+local short, walks = {}, 0
+for _, fam in Grips.FAMILY_LIST do
+	local move = Strings.of(fam).L
+	if Grips.of(fam).ranged == nil and not move.air then
+		local function gapAfter(rush: boolean): number
+			local me = body(V(0, 3, 0), fam)
+			local foe = body(V(1, 3, -13), nil)
+			table.clear(tracked)
+			tracked[foe] = { root = foe.root }
+			if rush then
+				Steer.rush()
+			end
+			Steer.blow(me, move, { 1, 3, -13 }, {})
+			local t = 0
+			while t < move.hit do
+				Steer.step(1 / 60)
+				local v = me.root.AssemblyLinearVelocity
+				me.root.CFrame = me.root.CFrame + V(v.X, 0, v.Z) / 60
+				t += 1 / 60
+			end
+			Steer.stop()
+			return (foe.root.Position - me.root.Position).Magnitude
+		end
+		local plain, rushed = gapAfter(false), gapAfter(true)
+		walks += 1
+		local reach = move.reach or (Grips.hitbox(fam, false) + (move.more or 0))
+		if rushed > reach + 1 or rushed > plain - 1 and plain > reach + 1 then
+			table.insert(short, string.format("%s: %.1f away after a kill, %.1f without, reaches %.1f, lands at %.2f s", fam, rushed, plain, reach, move.hit))
+		end
+		Steer._rushOver()
+	end
+end
+check(walks > 5 and #short == 0, "after a kill the next blow reaches a foe 13 studs off", short)
 if fails > 0 then
 	print("blow_steer_check: " .. fails .. " FAILED")
 	process.exit(1)

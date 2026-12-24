@@ -14,7 +14,12 @@
 	the Kit's (docs/GUI.md). Everything a button does is the app's own action (App passes them in).
 
 		local title = TitleMenu.show(parent, env)   -> { gui, menu(), setLook(look, ap), hide(), showAgain(), destroy() }
-	env = { OneLook?, direct? (back from the game: the logo is already in its place), hasLife, life?,
+		TitleMenu.plain(parent, env)   the same doors with nothing round them (show() broke)
+		TitleMenu.waiting(parent, again)   the same screen before your save is here: the logo, why, and
+		                                   TRY AGAIN -> { say(text), destroy() }
+	A part that breaks never takes the menu with it: the place behind it, the character and the
+	drawing each fall back (a plain column of the same buttons last of all).
+	env = { OneLook?, look, ap? (who stands there), waitLook? (it's still on its way), direct? (back from the game: the logo is already in its place), hasLife, life?,
 	        lifeLine, difficulties = { { id, name, desc } }, difficulty, modes, on = { continue,
 	        newLife(difficultyId, modeId), together(difficultyId), slots(slot?, wipe?, lifeId?),
 	        character, talentSpin, surnameSpin, walk, endings, legacy, settings, replay } }
@@ -98,6 +103,106 @@ local function screenSize(E: Vector2): (Vector2, number)
 	return vp, E.X / vp.X
 end
 
+-- who stands there, as client/TitleStage takes it (nil: not known)
+local function whoOf(env: any, look: any, ap: any): any
+	if type(look) ~= "table" then
+		return nil
+	end
+	local p: any = {}
+	if env.OneLook then
+		pcall(function()
+			for k, v in env.OneLook.opts(ap or { rank = 0 }) do
+				p[k] = v
+			end
+		end)
+	end
+	p.look = look
+	return p
+end
+
+-- ── before your save is here ──
+function TitleMenu.waiting(parent: Instance, again: () -> ()): any
+	local gui = make("Frame", { Name = "BitLevelingTitle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 1 }, parent)
+	gui:SetAttribute("Ready", true)
+	pcall(function()
+		local real = measure(parent)
+		local logo = Logo.build(gui, { size = Logo.sizeFor(real), z = 10 })
+		logo.frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		logo.frame.Position = UDim2.fromScale(0.5, 0.36)
+	end)
+	local words = make("TextLabel", { Name = "Said", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(1, -40, 0, 44), BackgroundTransparency = 1, Text = "Finding your save", TextWrapped = true, FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.sub, ZIndex = 10 }, gui)
+	local b = Kit.button({ name = "TryAgain", style = "primary", text = "TRY AGAIN", textSize = 17, size = UDim2.fromOffset(260, 56), position = UDim2.new(0.5, 0, 0.52, 60), anchor = Vector2.new(0.5, 0), zIndex = 10, onClick = function()
+		words.Text = "Asking again"
+		again()
+	end })
+	b.Parent = gui
+	return {
+		gui = gui,
+		say = function(text: string)
+			if words.Text ~= text then
+				words.Text = text
+			end
+		end,
+		destroy = function()
+			gui:Destroy()
+		end,
+	}
+end
+
+-- the last way out: the same doors, as plain as can be, if drawing the screen broke
+local function plainDoors(gui: Instance, env: any): any
+	local on = env.on or {}
+	local f = make("Frame", { Name = "Menu", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, gui)
+	make("UIScale", { Name = "Fit" }, f)
+	local col = make("Frame", { Name = "Tiles", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 330), ZIndex = 6 }, f)
+	local function born()
+		if on.newLife then
+			on.newLife(env.difficulty, env.modes and env.modes[1] and env.modes[1].id or nil)
+		end
+	end
+	local doors: { any } = { { "Play", "PLAY", born }, { "Tile_FRIENDS", "WITH FRIENDS", function()
+		if on.friends then
+			on.friends()
+		elseif on.together then
+			on.together(env.difficulty)
+		end
+	end }, { "More_SETTINGS", "SETTINGS", on.settings } }
+	if env.hasLife then
+		doors[1] = { "Tile_NEWLIFE", "NEW LIFE", born }
+		table.insert(doors, 1, { "Tile_CONTINUE", "CONTINUE", on.continue })
+		table.insert(doors, 2, { "Tile_CITY", "CITY", on.walk })
+	end
+	for i, d in doors do
+		local b = make("TextButton", { Name = d[1], Text = d[2], Position = UDim2.fromOffset(0, (i - 1) * 64), Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = if i == 1 then C.accent else C.panelHi, BorderSizePixel = 0, FontFace = F.display, TextSize = 17, TextColor3 = if i == 1 then C.onAccent else C.text, ZIndex = 7 }, col)
+		b.Activated:Connect(function()
+			if d[3] then
+				d[3]()
+			end
+		end)
+	end
+	return f
+end
+-- the whole screen as that, when show() itself broke: the same handle, with no place behind it
+function TitleMenu.plain(parent: Instance, env: any): any
+	local gui = make("Frame", { Name = "BitLevelingTitle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 1 }, parent)
+	gui:SetAttribute("Ready", true)
+	plainDoors(gui, env)
+	return {
+		gui = gui,
+		menu = function() end,
+		setLook = function() end,
+		hide = function()
+			gui.Visible = false
+		end,
+		showAgain = function()
+			gui.Visible = true
+		end,
+		destroy = function()
+			gui:Destroy()
+		end,
+	}
+end
+
 function TitleMenu.show(parent: Instance, env: any): any
 	local on = env.on or {}
 	local alive = true
@@ -109,14 +214,18 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end)
 	local stage: any = nil
 	if StageMod then
-		local ok, s = pcall(StageMod.start, { life = if env.hasLife then env.life else nil })
+		local ok, s = pcall(StageMod.start, { life = if env.hasLife then env.life else nil, you = whoOf(env, env.look, env.ap), wait = env.waitLook })
 		stage = if ok then s else nil
+		if not ok then
+			warn("[BitLeveling] the title goes on without its place: " .. tostring(s))
+		end
 	end
 
 	local handle: any = { gui = gui, stage = stage }
 	local body: Frame? = nil -- (everything on it: made again when the screen changes shape)
 	local pageOpen: string? = nil
 	local openPage: (string) -> ()
+	local draw: () -> ()
 	local closePage: () -> ()
 	local first = env.direct ~= true
 	local conns: { any } = {}
@@ -131,7 +240,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end)
 	end
 
-	local function draw()
+	local function compose()
 		if body then
 			body:Destroy()
 		end
@@ -173,10 +282,13 @@ function TitleMenu.show(parent: Instance, env: any): any
 
 		-- the buttons: everything after the first is quiet
 		local bigH, midH, gap = if short then 62 else 74, if short then 44 else 50, 8
+		-- (somebody to go back to: MY LIVES is one of the big ones. Nobody yet: a word at the foot)
+		local lives = env.hasLife or (env.otherLives or 0) > 0
+		local function myLives()
+			openPage("slots")
+		end
 		local more = {
-			{ "SLOTS", function()
-				openPage("slots")
-			end },
+			if lives then { "CHARACTER", on.character } else { "MY LIVES", myLives },
 			{ "SPINS", function()
 				openPage("spins")
 			end },
@@ -219,18 +331,22 @@ function TitleMenu.show(parent: Instance, env: any): any
 			make("UIPadding", { PaddingTop = UDim.new(0, if short then 7 else 10) }, main)
 			make("TextLabel", { Name = "Who", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if short then -7 else -10), Size = UDim2.new(1, -20, 0, 18), BackgroundTransparency = 1, Text = sub, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.onAccent, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 8 }, main)
 		end
+		-- (the "Play with friends" window, where the app has one; else YOUR NEW LIFE, for several)
+		local function friends()
+			if on.friends then
+				on.friends()
+			else
+				together = true
+				openPage("new")
+			end
+		end
 		local mids: { any } = if env.hasLife
 			then { { "Tile_NEWLIFE", "NEW LIFE", function()
 				together = false
 				openPage("new")
-			end }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", function()
-				together = true
-				openPage("new")
-			end }, { "Tile_CREATE", "CHARACTER", on.character } }
-			else { { "Tile_FRIENDS", "WITH FRIENDS", function()
-				together = true
-				openPage("new")
-			end }, { "Tile_CREATE", "CHARACTER", on.character } }
+			end }, { "Tile_LIVES", "MY LIVES", myLives }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", friends } }
+			elseif lives then { { "Tile_LIVES", "MY LIVES", myLives }, { "Tile_FRIENDS", "WITH FRIENDS", friends } }
+			else { { "Tile_FRIENDS", "WITH FRIENDS", friends }, { "Tile_CREATE", "CHARACTER", on.character } }
 		for i, m in mids do
 			local b = Kit.button({
 				name = m[1],
@@ -272,7 +388,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				closePage()
 			end })
 			back.Parent = card
-			local TITLES = { new = "YOUR NEW LIFE", slots = "SLOTS", spins = "SPINS" }
+			local TITLES = { new = "YOUR NEW LIFE", slots = "MY LIVES", spins = "SPINS" }
 			make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(104, 6), Size = UDim2.new(1, -208, 0, 44), Text = TITLES[pageOpen] or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, ZIndex = 10 }, card)
 			local needsGo = pageOpen == "new"
 			local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -28, 1, if needsGo then -56 - 76 else -68), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.stroke, ZIndex = 9 }, card)
@@ -327,20 +443,50 @@ function TitleMenu.show(parent: Instance, env: any): any
 			elseif pageOpen == "slots" then
 				focus(back)
 				local res = handle.slotRows
+				if not res then
+					-- (still on its way, or it didn't come)
+					Kit.note(list, if handle.slotMiss then "Your lives didn't come." else "Getting your lives", 0, if handle.slotMiss then C.bad else C.sub)
+					if handle.slotMiss then
+						row({ name = "SlotsAgain", title = "Try again", open = true, order = 1, onClick = function()
+							openPage("slots")
+						end })
+					end
+				end
 				for i, label in (res and res.rows) or {} do
 					local mine = i == res.active
-					row({ name = "Slot_" .. i, title = "Slot " .. i .. (if mine then ", playing" else ""), sub = label, selected = mine, open = not mine, order = i * 3, onClick = function()
-						on.slots(i)
+					-- (who: a name, an age and a rank, and one press goes on with them)
+					local who = res.lives and res.lives[tostring(i)]
+					local empty = string.find(label, "^Empty") ~= nil
+					local what = if empty then "A free place" elseif who then string.format("%s, %d", who.name, who.age) else label
+					local under = if empty then "Start a new life here"
+						elseif who and not who.alive then "This life is over"
+						else (if who and who.rank then who.rank .. "-rank Hunter. " else "") .. (if mine then "Playing now" else "Press to go on")
+					-- (their rank, in its colour: a Hunter is known by it. No rank yet: their first letter)
+					local letter = if empty then "+" elseif who and who.rank then who.rank else string.upper(string.sub(what, 1, 1))
+					local tone = if empty then C.sub elseif who and who.rank then (if Theme.rankIndex(who.rank) then Theme.rankColor(who.rank) else Theme.rankTrim) else C.text
+					local badge = make("TextLabel", { Name = "Badge", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromOffset(38, 38), Text = letter, FontFace = F.title, TextSize = if #letter > 1 then 14 else 17, TextColor3 = tone })
+					Kit.corner(8).Parent = badge
+					Kit.stroke(tone, 1.4, 0.35).Parent = badge
+					row({ name = "Slot_" .. i, title = what, sub = under, icon = badge, selected = mine and not empty, open = true, order = i * 3, onClick = function()
+						if empty then
+							-- (the server puts the new life in a free place, and keeps the one you have)
+							together = false
+							openPage("new")
+						elseif mine and env.hasLife and on.continue then
+							on.continue()
+						else
+							on.slots(i)
+						end
 					end })
 					if not mine and not string.find(label, "^Empty") and i <= (res.limit or 0) then
 						-- (asked twice: a life is gone for good)
 						if handle.wiping == i then
-							row({ name = "Keep_" .. i, title = "Keep it", order = i * 3 + 1, onClick = function()
+							row({ name = "Keep_" .. i, title = "Keep " .. (if who then who.name else "it"), order = 60 + i * 3 + 1, onClick = function()
 								handle.wiping = nil
 								draw()
 							end })
 							local gone = false
-							row({ name = "Sure_" .. i, title = "Delete slot " .. i .. " for good", sub = label, danger = true, order = i * 3 + 2, onClick = function()
+							row({ name = "Sure_" .. i, title = "Delete " .. (if who then who.name else "slot " .. i) .. " for good", sub = "This can't be undone", danger = true, order = 60 + i * 3 + 2, onClick = function()
 								if gone then
 									return
 								end
@@ -356,7 +502,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 								end
 							end })
 						else
-							row({ name = "Wipe_" .. i, title = "Clear slot " .. i, danger = true, order = i * 3 + 1, onClick = function()
+							row({ name = "Wipe_" .. i, title = "Clear " .. (if who then who.name else "slot " .. i), danger = true, order = 60 + i * 3 + 1, onClick = function()
 								handle.wiping = i
 								draw()
 							end })
@@ -368,7 +514,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 					handle.note = nil
 				end
 				if res and res.limit == 3 and (res.passId or 0) > 0 then
-					row({ name = "MoreSlots", title = "3 more slots", sub = "A Robux pass. Open Slots again after.", open = true, order = 40, onClick = function()
+					row({ name = "MoreSlots", title = "3 more places", sub = "A Robux pass. Open MY LIVES again after.", open = true, order = 40, onClick = function()
 						game:GetService("MarketplaceService"):PromptGamePassPurchase(game:GetService("Players").LocalPlayer, res.passId)
 					end })
 				end
@@ -377,6 +523,20 @@ function TitleMenu.show(parent: Instance, env: any): any
 			focus(main)
 		end
 		return f
+	end
+	local function plain()
+		if body then
+			body:Destroy()
+		end
+		pageOpen = nil
+		body = plainDoors(gui, env)
+	end
+	function draw()
+		local ok, err = pcall(compose)
+		if not ok then
+			warn("[BitLeveling] the title's menu broke, a plain one stands in: " .. tostring(err))
+			plain()
+		end
 	end
 
 	-- (what comes in slides the last few pixels; what it replaces is gone at once: one thing moves)
@@ -389,13 +549,28 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 	end
 	openPage = function(id: string)
+		-- (the page opens at once and fills when the server answers: it used to wait for the
+		-- answer first, and a slow one looked like a dead button)
+		local shown = false
 		if id == "slots" then
-			local res = on.slots and on.slots()
-			if not alive or not res or not res.rows then
-				return
-			end
-			handle.slotRows, handle.wiping = res, nil
+			handle.slotRows, handle.wiping, handle.slotMiss = nil, nil, false
+			local ask = {}
+			handle.slotAsk = ask
+			task.spawn(function()
+				local ok, res = pcall(function()
+					return on.slots and on.slots()
+				end)
+				if not alive or handle.slotAsk ~= ask then
+					return
+				end
+				handle.slotRows = if ok and type(res) == "table" and res.rows then res else nil
+				handle.slotMiss = handle.slotRows == nil
+				if shown and pageOpen == "slots" then
+					draw()
+				end
+			end)
 		end
+		shown = true
 		pageOpen = id
 		if stage then
 			stage.frame(1)
@@ -427,22 +602,27 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 	end
 	task.spawn(function()
-		local by = os.clock() + 8
-		while alive and stage and not stage.ready() and os.clock() < by do
+		-- (the menu is what matters: past a few seconds it opens on the dark, and the place comes
+		-- up behind it when it can)
+		local t0 = os.clock()
+		while alive and stage and not stage.ready() and os.clock() - t0 < 4 do
 			task.wait()
-		end
-		if alive and stage and stage.ready() then
-			tween(ground, 0.7, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
 		end
 		pcall(function()
 			gui:SetAttribute("Ready", true)
 		end)
+		while alive and stage and not stage.ready() and os.clock() - t0 < 30 do
+			task.wait(0.1)
+		end
+		if alive and stage and stage.ready() then
+			tween(ground, 0.7, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
+		end
 	end)
 
 	-- a screen that turns or is resized draws itself again; B and Escape go back a page
 	local E0 = measure(parent)
 	pcall(function()
-		table.insert(conns, parent:GetPropertyChangedSignal("Size"):Connect(function()
+		local function sized()
 			task.defer(function()
 				if not alive then
 					return
@@ -453,7 +633,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 					draw()
 				end
 			end)
-		end))
+		end
+		-- (the size it was given, and the one it really has: that comes a frame later in a new screen)
+		local column = parent :: any
+		table.insert(conns, column:GetPropertyChangedSignal("Size"):Connect(sized))
+		table.insert(conns, column:GetPropertyChangedSignal("AbsoluteSize"):Connect(sized))
 	end)
 	pcall(function()
 		table.insert(conns, UserInputService.InputBegan:Connect(function(input)
@@ -465,17 +649,16 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end)
 
 	function handle.menu() end
+	function handle.page(id: string)
+		if alive and gui.Visible then
+			openPage(id)
+		end
+	end
 	function handle.setLook(look: any, ap: any?)
 		if not (stage and look) then
 			return
 		end
-		local build: any = nil
-		if env.OneLook then
-			pcall(function()
-				build = env.OneLook.opts(ap or { rank = 0 })
-			end)
-		end
-		stage.setYou(look, ap, build, if env.hasLife then env.life else nil)
+		pcall(stage.setYou, look, ap, whoOf(env, look, ap), if env.hasLife then env.life else nil)
 	end
 	function handle.hide()
 		gui.Visible = false
@@ -493,12 +676,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 		handle.hidden = false
 		if StageMod then
 			ground.BackgroundTransparency = 0
-			local ok, s = pcall(StageMod.start, { life = if env.hasLife then env.life else nil })
+			local ok, s = pcall(StageMod.start, { life = if env.hasLife then env.life else nil, you = whoOf(env, handle.lastLook or env.look, handle.lastAp or env.ap) })
 			stage = if ok then s else nil
 			handle.stage = stage
-			if handle.lastLook then
-				handle.setLook(handle.lastLook, handle.lastAp)
-			end
 			task.spawn(function()
 				local by = os.clock() + 8
 				while alive and stage and not stage.ready() and os.clock() < by do

@@ -34,20 +34,20 @@ local new = Kit.new
 
 local AuctionBoard = {}
 local open: Frame? = nil
-local GOLD = Color3.fromRGB(255, 206, 110)
-local RISK_COLORS = { Color3.fromRGB(122, 214, 150), Color3.fromRGB(200, 214, 120), Color3.fromRGB(255, 190, 90), Color3.fromRGB(255, 130, 90), Color3.fromRGB(255, 90, 100) }
-local MOODS = { keen = Color3.fromRGB(255, 150, 90), steady = Color3.fromRGB(150, 190, 255), out = Color3.fromRGB(120, 124, 134) }
+local GOLD = Theme.tint.gold
+local RISK_COLORS = { Theme.tint.green, Theme.tint.gold, Theme.tint.gold, Theme.tint.orange, Theme.tint.red }
+local MOODS = { keen = Theme.tint.orange, steady = Theme.tint.blue, out = Theme.tint.faint }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 -- the ground of a Gate's diorama, by what's inside (its theme's words)
 local GROUNDS = {
-	{ { "ice", "snow", "frost" }, Color3.fromRGB(190, 214, 232), Color3.fromRGB(150, 220, 255) },
-	{ { "fire", "ash", "desert", "volcan" }, Color3.fromRGB(86, 40, 30), Color3.fromRGB(255, 120, 60) },
-	{ { "water", "swamp", "sea" }, Color3.fromRGB(34, 70, 72), Color3.fromRGB(90, 220, 200) },
-	{ { "insect", "crawler", "hive" }, Color3.fromRGB(70, 74, 40), Color3.fromRGB(190, 220, 90) },
-	{ { "undead", "grave", "bone" }, Color3.fromRGB(64, 58, 76), Color3.fromRGB(170, 150, 255) },
-	{ { "demon", "dark" }, Color3.fromRGB(60, 24, 34), Color3.fromRGB(255, 80, 110) },
-	{ { "wing", "wyvern", "drake" }, Color3.fromRGB(96, 92, 84), Color3.fromRGB(255, 200, 120) },
-	{ { "strange" }, Color3.fromRGB(40, 36, 64), Color3.fromRGB(176, 150, 255) },
+	{ { "ice", "snow", "frost" }, Theme.tint.silver, Theme.tint.teal },
+	{ { "fire", "ash", "desert", "volcan" }, Theme.dim.red, Theme.tint.orange },
+	{ { "water", "swamp", "sea" }, Theme.dim.teal, Theme.tint.green },
+	{ { "insect", "crawler", "hive" }, Theme.dim.gold, Theme.tint.gold },
+	{ { "undead", "grave", "bone" }, Theme.tint.stroke, Theme.tint.violet },
+	{ { "demon", "dark" }, Theme.tint.panelHi, Theme.tint.red },
+	{ { "wing", "wyvern", "drake" }, Theme.tint.stroke, Theme.tint.gold },
+	{ { "strange" }, Theme.tint.panelHi, Theme.tint.violet },
 }
 local function groundOf(theme: string?): (Color3, Color3)
 	local t = string.lower(theme or "")
@@ -58,7 +58,7 @@ local function groundOf(theme: string?): (Color3, Color3)
 			end
 		end
 	end
-	return Color3.fromRGB(70, 74, 84), Color3.fromRGB(120, 190, 255)
+	return Theme.tint.stroke, Theme.tint.blue
 end
 
 -- a Gate as a little 3D scene: the ground, the portal (the reading's rank colour), rocks and
@@ -66,20 +66,20 @@ end
 local function diorama(parent: Instance, lot: any, size: UDim2): ViewportFrame
 	local rankC = Theme.rankColors[math.clamp(lot.rank or 1, 1, 6)]
 	if lot.odd then
-		rankC = Color3.fromRGB(176, 150, 255)
+		rankC = Theme.tint.violet
 	end
 	local ground, glow = groundOf(lot.theme)
 	local vp = new("ViewportFrame", {
 		Name = "Diorama",
 		Size = size,
 		BackgroundColor3 = ground:Lerp(Color3.new(0, 0, 0), 0.55),
-		Ambient = Color3.fromRGB(120, 124, 140):Lerp(glow, 0.25),
-		LightColor = Color3.fromRGB(255, 250, 240):Lerp(rankC, 0.3),
+		Ambient = Theme.tint.faint:Lerp(glow, 0.25),
+		LightColor = Theme.tint.text:Lerp(rankC, 0.3),
 		LightDirection = Vector3.new(-0.3, -1, -0.4),
 		Parent = parent,
 	}, {
 		Kit.corner(8),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 170)) }),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.faint) }),
 	})
 	local model = new("Model", { Name = "Gate" })
 	local function part(shape: Enum.PartType, sizeV: Vector3, cf: CFrame, color: Color3, neon: boolean?)
@@ -102,7 +102,7 @@ local function diorama(parent: Instance, lot: any, size: UDim2): ViewportFrame
 	part(Enum.PartType.Cylinder, Vector3.new(0.7, 3.6, 3.6), face * CFrame.new(0.05, 0, 0), rankC:Lerp(Color3.new(1, 1, 1), 0.55), true)
 	if lot.odd then
 		-- a Double Dungeon's reading: a second ring inside the first
-		part(Enum.PartType.Cylinder, Vector3.new(0.8, 1.6, 1.6), face * CFrame.new(0.1, 0, 0), Color3.fromRGB(30, 20, 50), true)
+		part(Enum.PartType.Cylinder, Vector3.new(0.8, 1.6, 1.6), face * CFrame.new(0.1, 0, 0), Theme.dim.violet, true)
 	end
 	-- rocks and crystals about its foot (the same for the same lot)
 	local seed = 0
@@ -218,11 +218,11 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		local closed = lot.state ~= "open"
 		local rankI = math.clamp(lot.rank or 1, 1, 6)
 		local rankC = Theme.rankColors[rankI]
-		local edge = if lot.mine or lot.won then GOLD elseif lot.odd then Color3.fromRGB(176, 150, 255) else rankC
+		local edge = if lot.mine or lot.won then GOLD elseif lot.odd then Theme.tint.violet else rankC
 		local cardF = new("Frame", { Name = "Lot", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = body }, {
 			Kit.corner(12),
 			Kit.stroke(edge, if lot.mine then 2 else 1, if lot.mine then 0.05 else 0.45),
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 182, 202)) }),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.sub) }),
 			Kit.padding(10, 10, 10, 10),
 		})
 		-- the diorama, its badge on its corner
@@ -235,7 +235,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		badge.Parent = stage
 		Kit.raise(badge, 3)
 		if lot.odd then
-			new("TextLabel", { Name = "Odd", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 8), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(176, 150, 255), Text = "UNUSUAL READING", TextColor3 = C.panelLo, FontFace = F.display, TextSize = 11, ZIndex = 3, Parent = stage }, { Kit.corner(4), Kit.padding(0, 6, 0, 6) })
+			new("TextLabel", { Name = "Odd", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 8), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.tint.violet, Text = "UNUSUAL READING", TextColor3 = C.panelLo, FontFace = F.display, TextSize = 12, ZIndex = 3, Parent = stage }, { Kit.corner(5), Kit.padding(0, 6, 0, 6) })
 		end
 		-- the countdown, along the diorama's foot
 		local leftText
@@ -251,13 +251,13 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 			leftText = string.format("%d DAY%s LEFT", lot.left or 0, if (lot.left or 0) == 1 then "" else "S")
 			frac = math.clamp((lot.left or 0) / 5, 0, 1)
 		end
-		local clock = new("Frame", { Name = "Countdown", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 26), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, ZIndex = 3, Parent = stage }, { Kit.corner(6) })
-		new("Frame", { Name = "Fill", BackgroundColor3 = if closed then C.faint else GuildUi.AMBER, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(frac, 1), ZIndex = 3, Parent = clock }, { Kit.corner(6) })
+		local clock = new("Frame", { Name = "Countdown", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 26), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, ZIndex = 3, Parent = stage }, { Kit.corner(5) })
+		new("Frame", { Name = "Fill", BackgroundColor3 = if closed then C.faint else GuildUi.AMBER, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(frac, 1), ZIndex = 3, Parent = clock }, { Kit.corner(5) })
 		new("TextLabel", { Name = "Left", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = leftText, FontFace = F.display, TextSize = 13, TextColor3 = if closed then C.faint else Color3.new(1, 1, 1), ZIndex = 4, Parent = clock })
 
 		-- the words beside it (under it, on a phone)
 		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, dioramaH + 10) else UDim2.fromOffset(dw + 14, 0), Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(1, -(dw + 14), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = cardF }, { Kit.list(5) })
-		Kit.text({ Name = "Title", Text = string.format("%s-RANK GATE · %s, %s", LETTERS[rankI], tostring(lot.place), tostring(lot.city)), FontFace = F.display, TextSize = 15, TextColor3 = rankC:Lerp(Color3.new(1, 1, 1), 0.45), LayoutOrder = 1, Parent = words })
+		Kit.text({ Name = "Title", Text = string.format("%s-RANK GATE · %s, %s", LETTERS[rankI], tostring(lot.place), tostring(lot.city)), FontFace = F.display, TextSize = 14, TextColor3 = rankC:Lerp(Color3.new(1, 1, 1), 0.45), LayoutOrder = 1, Parent = words })
 		-- what's inside, and the risk as five pips
 		-- (what's inside and the risk share a line where they fit; a phone puts the risk under it)
 		local facts = new("Frame", { Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = words })
@@ -270,12 +270,12 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		local pips = new("Frame", { Name = "Risk", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = facts }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
-		new("TextLabel", { Name = "RiskWord", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "RISK", FontFace = F.display, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 0, Parent = pips }, { Kit.padding(0, 3, 0, 0) })
+		new("TextLabel", { Name = "RiskWord", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "RISK", FontFace = F.display, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 0, Parent = pips }, { Kit.padding(0, 3, 0, 0) })
 		for i = 1, 5 do
 			local on = i <= (lot.risk or 1)
 			new("Frame", { Name = "Pip", BackgroundColor3 = if on then riskC else C.panelLo, Size = UDim2.fromOffset(12, 12), LayoutOrder = i, Parent = pips }, { Kit.corner(3), Kit.stroke(riskC, 1, if on then 0.2 else 0.7) })
 		end
-		new("TextLabel", { Name = "RiskName", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(tostring(lot.riskName or "")), FontFace = F.display, TextSize = 11, TextColor3 = riskC, LayoutOrder = 6, Parent = pips }, { Kit.padding(0, 0, 0, 3) })
+		new("TextLabel", { Name = "RiskName", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(tostring(lot.riskName or "")), FontFace = F.display, TextSize = 12, TextColor3 = riskC, LayoutOrder = 6, Parent = pips }, { Kit.padding(0, 0, 0, 3) })
 
 		-- the bid bar: the reserve, the top bid, the likely yield along one line
 		local y1 = (lot.yield and lot.yield[1]) or 0
@@ -284,14 +284,14 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		local reserve = lot.reserve or 0
 		local top = math.max(y2, price, reserve, 1) * 1.1
 		local barWrap = new("Frame", { Name = "BidBar", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 47), LayoutOrder = 3, Parent = words })
-		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 12), Parent = barWrap }, { Kit.corner(6) })
+		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 12), Parent = barWrap }, { Kit.corner(5) })
 		-- (the yield's stretch, green: a bid under it should pay)
-		new("Frame", { Name = "Yield", BackgroundColor3 = GuildUi.GREEN, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromScale(y1 / top, 0), Size = UDim2.fromScale(math.max(0.01, (y2 - y1) / top), 1), ZIndex = 2, Parent = track }, { Kit.corner(6) })
+		new("Frame", { Name = "Yield", BackgroundColor3 = GuildUi.GREEN, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromScale(y1 / top, 0), Size = UDim2.fromScale(math.max(0.01, (y2 - y1) / top), 1), ZIndex = 2, Parent = track }, { Kit.corner(5) })
 		local filled = math.clamp(math.max(price, if lot.holder then price else 0) / top, 0, 1)
-		new("Frame", { Name = "Fill", BackgroundColor3 = if lot.mine then GOLD else MOODS.steady, BorderSizePixel = 0, Size = UDim2.fromScale(filled, 1), ZIndex = 3, Parent = track }, { Kit.corner(6) })
+		new("Frame", { Name = "Fill", BackgroundColor3 = if lot.mine then GOLD else MOODS.steady, BorderSizePixel = 0, Size = UDim2.fromScale(filled, 1), ZIndex = 3, Parent = track }, { Kit.corner(5) })
 		new("Frame", { Name = "Reserve", AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.new(reserve / top, 0, 0, -3), Size = UDim2.fromOffset(2, 18), ZIndex = 4, Parent = track })
-		new("TextLabel", { Name = "YieldWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 14), Text = string.format(if narrow then "YIELD %s–%s M" else "LIKELY YIELD %s–%s M", num(y1), num(y2)), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 11, TextColor3 = GuildUi.GREEN, Parent = barWrap })
-		new("TextLabel", { Name = "ReserveWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 14), Text = string.format("RESERVE %s", num(reserve)), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = C.faint, Parent = barWrap })
+		new("TextLabel", { Name = "YieldWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 14), Text = string.format(if narrow then "YIELD %s–%s M" else "LIKELY YIELD %s–%s M", num(y1), num(y2)), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 12, TextColor3 = GuildUi.GREEN, Parent = barWrap })
+		new("TextLabel", { Name = "ReserveWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 14), Text = string.format("RESERVE %s", num(reserve)), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 12, TextColor3 = C.faint, Parent = barWrap })
 		-- the top bid
 		local topText
 		if closed then
@@ -330,7 +330,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 				elseif b.rival then
 					mood ..= " · RIVAL"
 				end
-				new("TextLabel", { Name = "Mood", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 20), Size = UDim2.new(1, -44, 0, 15), Text = mood, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 11, TextColor3 = if b.holds then GOLD else moodC, Parent = chipF })
+				new("TextLabel", { Name = "Mood", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 20), Size = UDim2.new(1, -44, 0, 15), Text = mood, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 12, TextColor3 = if b.holds then GOLD else moodC, Parent = chipF })
 			end
 		end
 		if #(lot.bids or {}) > 0 then
@@ -341,7 +341,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 				end
 				table.insert(list, string.format("%s %s", tostring(b.name), num(b.amount)))
 			end
-			Kit.text({ Name = "LastBids", Text = "Last bids: " .. table.concat(list, " · "), FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 5, Parent = words })
+			Kit.text({ Name = "LastBids", Text = "Last bids: " .. table.concat(list, " · "), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 5, Parent = words })
 		end
 		if (lot.held or 0) > 0 then
 			Kit.text({ Name = "Held", Text = string.format("Your deposit held: %s", cash(lot.held)), FontFace = F.uiMedium, TextSize = 12, TextColor3 = GOLD, LayoutOrder = 6, Parent = words })
@@ -378,7 +378,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		end
 		local lots = view.lots or {}
 		if #lots == 0 then
-			note("No licences are up for auction near you this year. The Association auctions the big Gates (A and S), the odd readings and the strange ones; an alert tells you when.")
+			Kit.empty(body, "Big Gates up for auction go here. None near you this year.", 1, "year")
 			return
 		end
 		for i, lot in lots do
@@ -406,13 +406,16 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 	end
 	local function showLive()
 		clear()
-		local live = view and view.live
+		if not view then
+			return
+		end
+		local live = view.live
 		if not live or not live.running then
-			note("The live city isn't running. Its auction is held at the Association HQ while you walk the city.")
+			Kit.empty(body, "The city's own auction goes here. It runs while you walk the city.", 1, "gate")
 			return
 		end
 		if #live.lots == 0 then
-			note("Nothing under the hammer in the live city right now. When a big Gate opens and the Association auctions it, the board at the HQ lights up, and everyone on the server can bid.")
+			Kit.empty(body, "Big Gates in the city are auctioned here. None is up right now.", 1, "gate")
 			return
 		end
 		for i, lot in live.lots do
@@ -431,15 +434,26 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 	end)
 	current = if tab == "live" then showLive else showCity
 	m.setTab(tab)
-	task.spawn(function()
+	local function ask()
 		local res = if view then { guilds = view } else call("gdView")
-		if not open then
+		if open ~= frame then
 			return
 		end
-		view = res and res.guilds
+		if not res then
+			sub.Text = "The board didn't come."
+			m.guard.fail()
+			return
+		end
+		view = res.guilds
 		header()
 		current()
-	end)
+	end
+	m.guard.retry = function()
+		sub.Text = "Loading the board..."
+		m.guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 	-- the live board ticks
 	task.spawn(function()
 		local mine = frame
