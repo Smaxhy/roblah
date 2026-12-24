@@ -334,9 +334,11 @@ local function driver()
 					put(open2(room.layout))
 				elseif turn and turn.woke and use and not met then
 					for _, part in turn.things or {} do
-						if part.CanCollide then
-							solid = part.Name
-						end
+						pcall(function() -- (one that has burst is gone)
+							if part.CanCollide then
+								solid = part.Name
+							end
+						end)
 					end
 					if turn.broken then
 						stuck = "it broke"
