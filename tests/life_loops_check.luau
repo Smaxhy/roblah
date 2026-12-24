@@ -325,8 +325,8 @@ local stock = table.clone(weights)
 local LET = { "e", "d", "c", "b", "a", "s" }
 local BARE, MANY, WIDE, CHIPS, TWICE, YOUNG = {}, {}, {}, {}, {}, {}
 local chipsSeen = 0
-local view = sim.view
-sim.view = function(self: any, life: any)
+local view = sim.cardView
+sim.cardView = function(self: any, life: any)
 	local v = view(self, life)
 	if v.pending and META[life.pending] then
 		local shown = v.pending.title .. "|" .. v.pending.text

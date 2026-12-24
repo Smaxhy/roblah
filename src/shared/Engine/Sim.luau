@@ -7135,6 +7135,13 @@ function Sim:shopRow(life: any, id: string): any?
 end
 
 -- (v0.12) everything the screen is told about a life: Engine/View.luau
+-- only the card in front of a life, as Sim:view shows it (a whole view is a big thing to build:
+-- the headless players in tests/ answer tens of thousands of cards)
+function Sim:cardView(life: any): any
+	self:settlePending(life)
+	return { pending = View.pending(self, life) }
+end
+
 function Sim:view(life: any): any
 	local v = View.view(self, life)
 	-- (v0.18) every view of a life is numbered, in the order the server made them: a client that

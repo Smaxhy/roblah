@@ -110,7 +110,7 @@ local function licenceWay(life: any, index: number): boolean
 	end
 	return false
 end
-local isEnabledView = sim.view
+local isEnabledView = sim.cardView
 local state = sim.activityState
 sim.activityState = function(self: any, life: any, act: any)
 	if want == "civ" and act.id == "bl_register" then
@@ -125,7 +125,7 @@ for i = 3, #process.args do
 	for k = 1, 6 do
 		weights[k] = if table.find(LET, want) then (if LET[k] == want then 1 else 0) else stock[k]
 	end
-	sim.view = function(self: any, life: any)
+	sim.cardView = function(self: any, life: any)
 		local v = isEnabledView(self, life)
 		if want == "civ" and v.pending then
 			for _, c in v.pending.choices do

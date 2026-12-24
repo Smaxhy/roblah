@@ -197,7 +197,7 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 	while life.alive and life.pending and guard < 30 do
 		guard += 1
 		local ev = sim.eventsById[life.pending]
-		local v = sim:view(life)
+		local v = sim:cardView(life)
 		local opts, all = {}, {}
 		for _, c in (v.pending and v.pending.choices) or {} do
 			if c.enabled then
