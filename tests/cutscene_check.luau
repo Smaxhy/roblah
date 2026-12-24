@@ -24,6 +24,8 @@ local function check(ok, msg)
 	end
 end
 
+pcall(roblox.implementMethod, "Sound", "Play", function() end)
+pcall(roblox.implementMethod, "Sound", "Stop", function() end)
 -- the missing pivot methods (@lune/roblox has no PivotTo), done the way Roblox does them
 roblox.implementMethod("Model", "GetPivot", function(self)
 	local pp = self.PrimaryPart
@@ -124,6 +126,7 @@ local taskStub = {
 local RunService = { RenderStepped = signalOf(renderFns), Heartbeat = signalOf({}), IsStudio = function()
 	return false
 end }
+RunService.RenderStepped.Wait = function() taskStub.wait() return 1 / 30 end
 local TweenService = { Create = function(_, obj, info, goal)
 	local done = {}
 	return {
@@ -241,6 +244,7 @@ Loader.overrides["src/client/GateVfx.luau"] = {
 
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local Opening = Loader.require(client.OpeningCutscene)
+local watch = require("./r6_watch")(Loader.require(shared.Hunter.R6Rig))
 
 -- watch the set while it plays
 local seen = { hunters = {}, looks = {}, weapons = 0, monster = false, title = "" }
@@ -262,6 +266,15 @@ table.insert(renderFns, function()
 				seen.monster = true
 			end
 		end
+	end
+end)
+
+-- every couple of seconds: they are all the plain R6 character still
+local looked = -9
+table.insert(renderFns, function()
+	if now - looked >= 2 then
+		looked = now
+		watch.look()
 	end
 end)
 
@@ -308,6 +321,7 @@ for _, w in warnings do
 	end
 end
 check(#cueFails == 0, "no cue failed" .. (if #cueFails > 0 then ": " .. table.concat(cueFails, " | ") else ""))
+watch.done(check, "the film's people", 7)
 check(#seen.hunters == 6, string.format("six Hunters walk up (%s)", table.concat(seen.hunters, ", ")))
 local classes = {}
 for _, n in seen.hunters do

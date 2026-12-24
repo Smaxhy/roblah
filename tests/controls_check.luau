@@ -178,17 +178,17 @@ local function drive()
 	check(took() == "block:true block:false", "F: the guard goes up and comes down")
 	tap("Q")
 	tap("G")
-	check(took() == "skill:Q skill:G", "Q and G: skills")
+	check(took() == "skill:Q skillUp:Q skill:G skillUp:G", "Q and G: skills, and letting go is told too (moves you hold)")
 	tap("E")
 	local free = took()
 	prompt = true
 	tap("E")
-	check(free == "skill:E" and took() == "", "E is Skill 2, but with a prompt up the press is the prompt's", free)
+	check(free == "skill:E skillUp:E" and took() == "skillUp:E", "E is Skill 2, but with a prompt up the press is the prompt's", free)
 	prompt = false
 	Binds.bind("skillE", "Y")
 	prompt = true
 	tap("Y")
-	check(took() == "skill:E", "a skill moved off the interact key always casts")
+	check(took() == "skill:E skillUp:E", "a skill moved off the interact key always casts")
 	prompt = false
 	Binds.bind("dash", "X")
 	tap("X")
