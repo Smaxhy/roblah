@@ -1911,6 +1911,10 @@ function Dungeon.install(L: any)
 		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
 	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
+		-- (the rest of a string its change or its fall broke off: nothing is marked while a scene runs)
+		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
+			return
+		end
 		teleId += 1
 		local id = teleId
 		inst.teles = inst.teles or {}
