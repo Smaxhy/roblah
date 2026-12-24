@@ -431,7 +431,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		local w = find(chosen)
 		if not w then
-			Kit.empty(body, "Buy your first one here. Gates give the rest.", order(), { see = "GotoTheShop" })
+			Kit.empty(body, "Buy your first one here. Gates give the rest.", order(), { see = "Do" })
 			primary("Go to the shop", true, nil, function()
 				mode = "shop"
 				tabs.set("shop")
