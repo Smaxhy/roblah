@@ -3,7 +3,8 @@
 	Friends pages. You press a friend, they say yes, and PLAY TOGETHER takes everyone to a server of
 	your own (server/FriendServers says who is in it, and moves them).
 
-		FriendsPlay.open(gui, call, { toast, name?, mode?, meet? })   meet: beside a friend walking here
+		FriendsPlay.open(gui, call, { toast, name?, mode?, meet?, together? })
+		    meet: beside a friend walking here; together: the lobby, new lives started as one
 		FriendsPlay.push(payload, call, toast)     friendAsk, friendServer, friendTrip (client/App)
 		FriendsPlay.trip(on, text?)                the cover while you change servers
 
@@ -200,6 +201,13 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 				end
 			end)
 		end })
+		-- (the lobby: everyone born in the same year. From the title menu)
+		if opts.together and (s.own or #(s.players or {}) > 0) then
+			Kit.button({ name = "NewLives", text = "Start new lives together", plain = true, style = "secondary", size = UDim2.new(1, 0, 0, 44), order = at(), zIndex = list.ZIndex + 1, parent = list, onClick = function()
+				w.close()
+				opts.together()
+			end })
+		end
 		if s.own or s.vip then
 			local others = s.own and g and g.leader and (s.count or 1) > 1
 			Kit.button({ name = "ToPublic", text = "Back to a public server", plain = true, style = "secondary", size = UDim2.new(1, 0, 0, 44), order = at(), zIndex = list.ZIndex + 1, parent = list, onClick = function()
@@ -252,7 +260,7 @@ function FriendsPlay.trip(on: boolean, text: string?)
 	local gui = Kit.new("ScreenGui", { Name = "FriendTrip", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 140, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
 	local back = Kit.new("TextButton", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BackgroundTransparency = 0.08, BorderSizePixel = 0, AutoButtonColor = false, Text = "", Modal = true, Parent = gui })
 	Kit.new("TextLabel", { Name = "Words", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -32, 0, 34), Text = text or "Changing servers", FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextWrapped = true, ZIndex = 2, Parent = back })
-	Kit.new("TextLabel", { Name = "Safe", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.48, 24), Size = UDim2.new(1, -32, 0, 22), Text = "Your life is saved.", FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = back })
+	Kit.new("TextLabel", { Name = "Safe", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.48, 24), Size = UDim2.new(1, -32, 0, 22), Text = "Your life is saved as you go.", FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = back })
 	cover = gui
 	task.delay(FriendsPlay.TRIP_MOST, function()
 		if cover == gui then

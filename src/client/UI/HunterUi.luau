@@ -566,8 +566,8 @@ function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?)
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(0, s),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = if def then string.upper(def.name) else "NO CLASS YET",
-		FontFace = Theme.fonts.display,
+		Text = if def then def.name else "No class yet",
+		FontFace = Theme.fonts.title,
 		TextSize = ts,
 		TextColor3 = if def then def.color:Lerp(WHITE, 0.2) else Theme.colors.sub,
 		LayoutOrder = 2,
@@ -741,6 +741,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		end)
 	end)
 	Layers.open(frame, { scrim = scrim, close = opts.onClose })
+	Kit.headScene(frame, opts.name, 128, Z, opts.color)
 	local title = new("TextLabel", {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 12),
