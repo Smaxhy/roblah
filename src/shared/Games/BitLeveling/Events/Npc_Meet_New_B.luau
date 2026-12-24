@@ -118,7 +118,7 @@ add(M({ npc = "npc_imani_njoroge", kind = "acquaintance", bond = 24, weight = 5,
 add(M({ npc = "npc_mujin_ho", kind = "mentor", bond = 24, story = true, weight = 6,
 	when = { minAge = 16, minYear = 1 },
 	title = "The List on the Wall",
-	text = "The armour mender has a list on his wall: NOT SERVED. Eleven names. Some are famous. A guild man in a good coat is being shown out. 'By Friday, he says. No please.' The mender adds a name in pencil. Then he looks at you. 'Well? What've you broken?'",
+	text = "The armor mender has a list on his wall: NOT SERVED. Eleven names. Some are famous. A guild man in a good coat is being shown out. 'By Friday, he says. No please.' The mender adds a name in pencil. Then he looks at you. 'Well? What've you broken?'",
 	yes = { label = "Say please", log = "'Hm.' He mended your strap while you waited, and showed you how it had worn. You said thank you. He looked at the wall. 'You'll do.'", gains = { intelligence = 1 } },
 	no = { label = "Say you're only looking", log = "'Look with your hands in your pockets,' he said." },
 }))

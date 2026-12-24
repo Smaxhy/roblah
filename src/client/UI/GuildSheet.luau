@@ -131,13 +131,11 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local g = view.guild
 		if not g then
-			note(if view.applying then "You applied to "..tostring(view.applying)..". Watch for a test or interview." elseif view.rank then "A guild is a team of Hunters. Open Find a team, tap Can apply, then pick a crest to see the pay and entry test." else "A guild is a team that fights monsters together. You can look around now. Awaken and get a Hunter licence before applying.", 1)
-			local row = GuildUi.buttonRow(body, 2)
-			GuildUi.button(row, "Find a team", "primary", 1, function()
+			Kit.empty(body, if view.applying then "You applied to " .. tostring(view.applying) .. ". Watch for a test or an interview." elseif view.rank then "A guild is a team of Hunters. Pick a logo to see what it pays and what it asks." else "A guild is a team of Hunters. You can look around now, and join with a licence.", 1, { "Look at guilds", function()
 				m.setTab("directory")
 				current = GuildSheet._dir
 				current()
-			end)
+			end }, "guild")
 			return
 		end
 		local color = GuildUi.rgb(g.color, C.accent)
@@ -687,6 +685,10 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		view = res and res.guilds
 		header()
+		if view and not view.guild and opts.tab == nil and current == showMine and not view.applying then
+			current = showDirectory
+			m.setTab("directory")
+		end
 		current()
 	end)
 end

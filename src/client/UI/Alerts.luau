@@ -130,6 +130,7 @@ local function bang(parent: Instance, size: number, color: Color3)
 	return f
 end
 
+local makeRoom: () -> () -- (below)
 local function close(card: any)
 	if card.gone then
 		return
@@ -139,6 +140,9 @@ local function close(card: any)
 	if i then
 		table.remove(live, i)
 	end
+	task.delay(0.26, function()
+		makeRoom()
+	end)
 	local f = card.frame
 	Motion.exit(f, 0.94)
 	Kit.tween(f, 0.22, { BackgroundTransparency = 1 })
@@ -199,6 +203,28 @@ local function rest(host: Frame): UDim2
 	end)
 	return UDim2.fromOffset(0, -up)
 end
+-- (the page under the cards may have a place of its own for them: UI/Hud.roomForAlert, set by the app)
+Alerts.room = nil :: ((number) -> number?)?
+makeRoom = function()
+	local ask, host = Alerts.room, stack
+	if not ask or not host or not host.Parent or host.Parent.Name ~= "Column" then
+		return
+	end
+	local h = 0
+	if #live > 0 and seat == nil and not Layers.up() and not Kit.inCity then
+		local sc = (host.Parent :: Instance):FindFirstChildOfClass("UIScale")
+		local tall = Kit.measure(host, "AbsoluteSize").Y / (if sc and sc.Scale > 0 then sc.Scale else 1)
+		h = if tall > 20 then math.ceil(tall) else 64
+	end
+	local ok, y = pcall(ask :: any, h)
+	if ok and y then
+		host.Position = UDim2.fromOffset(0, y)
+		local pad = host:FindFirstChildOfClass("UIPadding")
+		if pad then
+			pad.PaddingTop = UDim.new(0, 0)
+		end
+	end
+end
 local function sit(host: Frame, where: string?)
 	seat = where
 	local low = where == "bottom"
@@ -215,6 +241,7 @@ Layers.onChange(function()
 		if #live == 0 and not Layers.up() then
 			sit(host, nil)
 		end
+		makeRoom()
 		Notices.redraw()
 	end
 end)
@@ -413,6 +440,8 @@ local function show(o: any, done: () -> ()): any
 		countLabel.Visible = true
 	end
 	table.insert(live, card)
+	makeRoom()
+	task.defer(makeRoom) -- (once its words are laid out, and their height is known)
 	f.Activated:Connect(function()
 		done()
 		if o.onTap then

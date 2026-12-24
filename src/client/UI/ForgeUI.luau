@@ -391,7 +391,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	end
 	local function forgePage()
 		if view.armor then
-			segments({ { "weapon", "Weapon" }, { "armour", "Armour" } }, part.forge, function(id)
+			segments({ { "weapon", "Weapon" }, { "armour", "Armor" } }, part.forge, function(id)
 				part.forge, pick = id, nil
 				render()
 			end)
@@ -694,7 +694,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	end
 
 	-- ── CRAFT ──
-	local CATS = { { "weapon", "Weapons" }, { "armor", "Armour" }, { "charm", "Accessories" }, { "scroll", "Scrolls" }, { "part", "Parts" } }
+	local CATS = { { "weapon", "Weapons" }, { "armor", "Armor" }, { "charm", "Accessories" }, { "scroll", "Scrolls" }, { "part", "Parts" } }
 	local function isPick(kind: string, id: any): boolean
 		return pick ~= nil and pick.kind == kind and pick.id == id
 	end

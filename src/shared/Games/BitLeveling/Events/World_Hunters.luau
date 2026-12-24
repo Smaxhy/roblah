@@ -220,7 +220,7 @@ return K.worlds({
 		choices = {
 			{ label = "Pay him out of your own share", requires = { min = { money = 2 } }, result = { money = -2, charisma = 2, sanity = 2, log = "He tried to refuse. You'd already put it in his hand. Three weeks later the guild paid him, and he paid you back to the won, and brought a cake his daughter had made." } },
 			{ label = "Go to the guild's office with him", clash = chk("charisma", 2, 5, 3, "A guild's accounts department"),
-				win = { charisma = 2, log = "You stood beside him at the desk, in armour, and said nothing at all. He was paid that afternoon, in full." },
+				win = { charisma = 2, log = "You stood beside him at the desk, in armor, and said nothing at all. He was paid that afternoon, in full." },
 				lose = { sanity = -1, log = "They told you both it was 'in processing'. You reported the guild to the porters' association. It went on the list." } },
 			{ label = "Tell him about the porters' association", result = { intelligence = 1, log = "He hadn't known it existed. They had the guild paying within a month, and him a member within two." } },
 		},
@@ -318,7 +318,7 @@ return K.worlds({
 		codex = "lx_hunter_customs",
 		choices = {
 			{ label = "Give it to your family", result = { charisma = 1, sanity = 3, log = "It hangs by the front door now. Everyone who leaves the house touches it on the way out. Nobody planned that. It just started." } },
-			{ label = "Keep it yourself", result = { willpower = 1, sanity = 1, log = "You wear it under your armour on every raid. It's dark now. You've never taken it off." } },
+			{ label = "Keep it yourself", result = { willpower = 1, sanity = 1, log = "You wear it under your armor on every raid. It's dark now. You've never taken it off." } },
 		},
 	},
 	{

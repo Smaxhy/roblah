@@ -288,7 +288,7 @@ add({ class = "mage", group = "mage", sig = true }, {
 	{ "chain_lightning", "Chain Lightning", "R", 4, "chain", "Lightning that jumps from monster to monster.", { element = "lightning", unlock = "sk_chain_lightning", range = 60, chains = 5, jump = 22, stun = 0.4 } },
 	{ "mana_shield", "Mana Shield", "T", 1, "dome", "Panes of hard mana around you and anyone close.", { element = "mana", unlock = "sk_mana_shield", radius = 14, duration = 6 } },
 	{ "meteor", "Meteor", "G", 5, "meteor", "Call a burning rock down from a sky that isn't there.", { element = "fire", unlock = "sk_meteor", range = 70, radius = 20, delay = 1.1, burn = 0.5, knock = 40 } },
-	{ "arcane_guardian", "Arcane Guardian", "G", 5, "construct", "An armoured guardian of mana steps out of a rune and fights for ten seconds.", { element = "mana", unlock = "sk_runic_circle", duration = 10, construct = { style = "knight", speed = 18, reach = 7 } } },
+	{ "arcane_guardian", "Arcane Guardian", "G", 5, "construct", "An armored guardian of mana steps out of a rune and fights for ten seconds.", { element = "mana", unlock = "sk_runic_circle", duration = 10, construct = { style = "knight", speed = 18, reach = 7 } } },
     {"glacier_well","Glacier Well","R",3,"implode","Drag enemies into a freezing point up to 94 studs away.",{element="frost",unlock="sk_flame_lance",range=94,radius=17,slow=.42,slowFor=3,delay=.55}},
     {"storm_relay","Storm Relay","Q",4,"chain","Arc between four targets and briefly interrupt them.",{element="lightning",unlock="sk_chain_lightning",range=110,chains=4,jump=21,stun=.26}},
     {"sky_fault","Sky Fault","E",4,"eruption","Launch enemies under your reticle from 82 studs away.",{element="earth",unlock="sk_runic_circle",range=82,radius=12,launch=true}},
@@ -344,7 +344,7 @@ add({ class = "healer", group = "healer", sig = true }, {
 })
 add({ class = "any", group = "craft", sig = true }, {
 	{ "blink", "Blink", "E", 3, "blink", "Vanish and reappear a few metres ahead.", { element = "mana", unlock = "sk_blink", range = 26 } },
-	{ "mana_armour", "Mana Armour", "T", 2, "ward", "Pull your mana tight over your skin.", { element = "mana", unlock = "sk_mana_armour", duration = 6 } },
+	{ "mana_armour", "Mana Armor", "T", 2, "ward", "Pull your mana tight over your skin.", { element = "mana", unlock = "sk_mana_armour", duration = 6 } },
 })
 -- the schools' first signature moves
 -- Paired disciplines. Each opener works alone and also sets up its class finisher.
@@ -429,7 +429,7 @@ add(school("frost"), {
 	{ "rime_lance", "Rime Lance", "Q", 3, "lance", "A lance of ice that pierces a line and slows it.", { slow = 0.5, slowFor = 3 } },
 	{ "glacial_wall", "Glacial Wall", "T", 3, "wall", "A wall of ice: whatever stays by it slows to a crawl.", { slow = 0.3, slowFor = 1, power = 0.5 } },
 	{ "frozen_prison", "Frozen Prison", "R", 4, "eruption", "Ice closes over everything in one spot and holds it.", { stun = 1.5, launch = false } },
-	{ "hoarfrost_armour", "Hoarfrost Armour", "T", 4, "ward", "A coat of hoarfrost that turns claws aside.", {} },
+	{ "hoarfrost_armour", "Hoarfrost Armor", "T", 4, "ward", "A coat of hoarfrost that turns claws aside.", {} },
 	{ "frost_domain", "Frost Domain", "G", 5, "field", "Winter takes a whole block: everything inside slows and freezes.", { slow = 0.25, slowFor = 1, size = 1.6 } },
 	{ "glacial_rush", "Glacial Rush", "E", 5, "dash", "A charge on a road of ice that freezes everything beside it.", { slow = 0.4, slowFor = 3, size = 1.3 } },
 })
@@ -500,7 +500,7 @@ add(school("venom"), {
 	{ "venom_spray", "Venom Spray", "R", 1, "cone", "A spray of venom over everything in front.", { burn = 0.2, power = 0.8 } },
 	{ "noxious_step", "Noxious Step", "E", 2, "dash", "Dash through them, leaving venom behind.", { burn = 0.2 } },
 	{ "miasma", "Miasma", "R", 2, "field", "A green fog that eats at whatever is inside it.", { slow = 0.7, slowFor = 1 } },
-	{ "corroding_mark", "Corroding Mark", "T", 3, "curse", "Venom eats at their armour: everything hits them harder.", { expose = true } },
+	{ "corroding_mark", "Corroding Mark", "T", 3, "curse", "Venom eats at their armor: everything hits them harder.", { expose = true } },
 	{ "serpent_fang", "Serpent Fang", "Q", 3, "strike", "Two quick bites of a venom-coated blade.", { hits = 2, burn = 0.3 } },
 	{ "toxic_bloom", "Toxic Bloom", "R", 4, "eruption", "Venom blooms out of the ground under them.", { burn = 0.4, launch = false } },
 	{ "thorned_veil", "Thorned Veil", "T", 4, "ward", "A veil of venom around you; blows land softer.", {} },
@@ -537,7 +537,7 @@ add(school("sound"), {
 	{ "echo_step", "Echo Step", "E", 2, "dash", "Ride your own echo across the street.", {} },
 	{ "battle_hymn", "Battle Hymn", "T", 3, "aura", "A hum that puts strength in everyone who hears it.", { allies = true, radius = 26 } },
 	{ "dissonance", "Dissonance", "R", 3, "curse", "A grinding note that saps their strength.", { center = "self", weaken = true } },
-	{ "shatter_chord", "Shatter Chord", "Q", 3, "cone", "One chord that cracks armour in front of you.", { stun = 0.5 } },
+	{ "shatter_chord", "Shatter Chord", "Q", 3, "cone", "One chord that cracks armor in front of you.", { stun = 0.5 } },
 	{ "resonance_barrier", "Resonance Barrier", "T", 4, "dome", "A humming dome that soaks up blows.", {} },
 	{ "roar_of_the_deep", "Roar of the Deep", "R", 4, "nova", "A sound so low the ground shakes with it.", { stun = 0.6, size = 1.3 } },
 	{ "tolling_bell", "Tolling Bell", "G", 5, "shockwave", "A bell only monsters can hear, tolling once.", { stun = 1.2, size = 1.6 } },
@@ -597,7 +597,7 @@ add(art("axe"), {
 add(art("hammer"), {
 	{ "heavy_swing", "Heavy Swing", "Q", 1, "slash", "A slow swing with all the weight behind it.", { knock = 30 } },
 	{ "hammer_rush", "Hammer Rush", "E", 2, "dash", "Run in behind the hammer's head.", { knock = 40 } },
-	{ "bone_breaker", "Bone Breaker", "Q", 2, "strike", "One blow where the armour is thin.", { hits = 1, expose = true, power = 1.2 } },
+	{ "bone_breaker", "Bone Breaker", "Q", 2, "strike", "One blow where the armor is thin.", { hits = 1, expose = true, power = 1.2 } },
 	{ "ground_pound", "Ground Pound", "R", 2, "nova", "Hit the street; everything near staggers.", { stun = 0.5 } },
 	{ "braced_stance", "Braced Stance", "T", 3, "ward", "Feet wide, weight low, nothing moves you.", {} },
 	{ "row_breaker", "Row Breaker", "R", 3, "cone", "A blow that rings through a whole row of them.", { size = 0.7, stun = 0.4 } },

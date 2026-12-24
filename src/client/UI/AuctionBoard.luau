@@ -378,7 +378,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		end
 		local lots = view.lots or {}
 		if #lots == 0 then
-			Kit.empty(body, "Big Gates up for auction go here. None near you this year.", 1, "year")
+			Kit.empty(body, "Big Gates up for auction go here. None near you this year.", 1, "guild", "bigGates")
 			return
 		end
 		for i, lot in lots do
@@ -411,11 +411,11 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		end
 		local live = view.live
 		if not live or not live.running then
-			Kit.empty(body, "The city's own auction goes here. It runs while you walk the city.", 1, "gate")
+			Kit.empty(body, "The city's own auction goes here. It runs while you walk the city.", 1, "gate", "bigGates")
 			return
 		end
 		if #live.lots == 0 then
-			Kit.empty(body, "Big Gates in the city are auctioned here. None is up right now.", 1, "gate")
+			Kit.empty(body, "Big Gates in the city are auctioned here. None is up right now.", 1, "gate", "bigGates")
 			return
 		end
 		for i, lot in live.lots do

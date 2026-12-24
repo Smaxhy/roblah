@@ -309,7 +309,7 @@ local MONARCHS = {
 					{ "swarm_1", "Queen of the Swarm", "A cloud of mana insects comes when you call, and moves like a single thought.", { fight = { base = 2 }, clash = { agility = { base = 2 } } } },
 					{ "swarm_2", "Stinging Cloud", "Ten thousand stings at once, all on the thing you're looking at.", { fight = { coinPower = 1 }, stats = { agility = 8 } } },
 					{ "swarm_3", "Locust Tide", "A tide of wings across the street, and nothing in front of it keeps its footing.", { fight = { base = 2 }, heads = 2 } },
-					{ "swarm_4", "Carapace", "The swarm settles over you like armour, and blows skid off it.", { toughness = 0.9, clash = { vitality = { base = 2 } } } },
+					{ "swarm_4", "Carapace", "The swarm settles over you like armor, and blows skid off it.", { toughness = 0.9, clash = { vitality = { base = 2 } } } },
 					{ "swarm_5", "Thousand Wings", "You can be anywhere the swarm is. The swarm is everywhere.", { fight = { coins = 1 }, clash = { agility = { base = 2 } } } },
 					{ "swarm_6", "Swarm Without End", "The sky over a whole block goes dark with wings, all of them yours.", { fight = { base = 4, coinPower = 2 }, heads = 3 }, "tested" },
 				},

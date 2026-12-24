@@ -128,7 +128,7 @@ return K.worlds({
 	{
 		id = "wl_hm_boots_upstairs", title = "Boots on the Stairs", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 3 },
-		text = "The neighbour upstairs is a D-rank Hunter. You know because at four in the morning, two or three times a week, you hear armoured boots on the stairs, very slowly, the steps of somebody too tired to lift their feet, and then a door, and then nothing.",
+		text = "The neighbour upstairs is a D-rank Hunter. You know because at four in the morning, two or three times a week, you hear armored boots on the stairs, very slowly, the steps of somebody too tired to lift their feet, and then a door, and then nothing.",
 		choices = {
 			{ label = "Leave soup outside their door", result = { charisma = 1, sanity = 2, log = "The flask was back on your doormat the next evening, washed, with a mana crystal chip inside it and a note: THANK YOU. IT WAS A BAD ONE." } },
 			{ label = "Say hello on the stairs one morning", result = { charisma = 1, log = "She was younger than you'd thought, and politer, and very embarrassed about the boots. 'I take them off at the door now,' she said. She didn't. You didn't mind." } },

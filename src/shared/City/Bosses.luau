@@ -140,7 +140,7 @@ return {
 			{ id = "quake", name = "Stamp", text = "stamps, and the street shakes everyone off their feet", power = 6, weight = 5, target = "all" },
 		},
 		phases = {
-			{ at = 0.5, line = "The Rhino's armour vents steam. \"Rhino engaging, full output.\"", base = 1, power = 3,
+			{ at = 0.5, line = "The Rhino's armor vents steam. \"Rhino engaging, full output.\"", base = 1, power = 3,
 				moves = { { id = "full", name = "Full Output", text = "charges at full output, through a wall to get to you", power = 15, weight = 8, heavy = true, base = 2, condition = "broken_ribs" } } },
 		},
 		barks = { start = { "Hostile confirmed. Rhino engaging." }, hurt = { "Damage noted.", "Continuing." }, phase = { "Full output." } },

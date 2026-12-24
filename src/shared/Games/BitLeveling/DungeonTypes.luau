@@ -115,7 +115,7 @@ local list = {
 		boss = {
 			name = "Quartermaster Grubb", title = "Keeper of the fort's stores", kind = "hobgoblin", tall = 14, cause = "Beaten by a hobgoblin quartermaster",
 			moves = { mv("spear", "Inventory Spear", "jabs with a spear it has signed out to itself", "bleed"), mv("stores", "Open the Stores", "kicks open the stores, and the whole garrison arms itself") },
-			phase = "Grubb puts on the good armour.", start = "*a bark of orders*", hurt = "*an outraged yelp*",
+			phase = "Grubb puts on the good armor.", start = "*a bark of orders*", hurt = "*an outraged yelp*",
 		},
 		gate = { swirl = { 110, 140, 210 }, rim = { 255, 160, 90 }, hint = "flames" },
 	},
@@ -128,7 +128,7 @@ local list = {
 		boss = {
 			name = "The Ossuary Knight", title = "It guards the deepest vault", kind = "grave_knight", tall = 16, cause = "Cut down in the bone vaults",
 			moves = { mv("blade", "Grave Sword", "brings down a sword older than the kingdom", "bleed"), mv("toll", "The Vault Bell", "rings the vault's bell, and the dead fall in behind it", "tremor") },
-			phase = "The Knight lifts its visor. There is cold blue fire inside.", start = "*armour creaking upright*", hurt = "*a rattle of bone*",
+			phase = "The Knight lifts its visor. There is cold blue fire inside.", start = "*armor creaking upright*", hurt = "*a rattle of bone*",
 		},
 		gate = { swirl = { 80, 200, 190 }, rim = { 190, 255, 230 }, hint = "bones" },
 	},
@@ -206,7 +206,7 @@ local list = {
 		boss = {
 			name = "The Steward of the Tower", title = "It keeps the tower for its master", kind = "demon_knight", tall = 18, cause = "Turned away by the steward of a black tower",
 			moves = { mv("blade", "Black Blade", "draws a blade that drinks the light", "bleed"), mv("court", "Court in Session", "calls the court to order, and the court attacks") },
-			phase = "The Steward sits on the throne. The tower bends toward it.", start = "You have no appointment.", hurt = "*armour ringing*",
+			phase = "The Steward sits on the throne. The tower bends toward it.", start = "You have no appointment.", hurt = "*armor ringing*",
 		},
 		gate = { swirl = { 120, 70, 220 }, rim = { 210, 170, 255 }, hint = "runes" },
 	},
@@ -410,7 +410,7 @@ local list = {
 		id = "burrows", name = "The Sandworm Burrows", kind = "tunnels bored through sand by something enormous",
 		lore = "Round tunnels in packed sand, ribbed where something pushed through them, old bones half buried in the floor. Every so often the whole Gate shivers.",
 		ranks = { 2, 3, 4 }, rarity = 0.8, places = { construction = 2, coast = 1.6, farmland = 1.3 }, wild = false,
-		families = { "centipedes", "scorpions", "beetles", "spiders", "rollbacks" }, foes = "tunnel centipedes, dune stalkers, trapdoor spiders and armoured beetles",
+		families = { "centipedes", "scorpions", "beetles", "spiders", "rollbacks" }, foes = "tunnel centipedes, dune stalkers, trapdoor spiders and armored beetles",
 		layouts = { "shaft", "descent", "gauntlet" }, hazard = "Sinking sand",
 		mid = { name = "Stingtail", title = "The scorpion at the crossing", monster = "sand_scorpion" },
 		boss = {
@@ -482,7 +482,7 @@ local list = {
 		id = "clockwork", name = "The Clockwork Foundry", kind = "a foundry of brass gears that is still running",
 		lore = "Gears the size of houses turning in the walls, pistons, pipes hissing steam, conveyor floors: a factory that builds soldiers, still running, with nobody to switch it off.",
 		ranks = { 3, 4, 5 }, rarity = 0.85, places = { industrial = 4, construction = 1.6 },
-		families = { "constructs", "golems", "dwarves", "gremlins", "orreries" }, foes = "living armour, clockwork hounds, iron golems and gremlin wreckers",
+		families = { "constructs", "golems", "dwarves", "gremlins", "orreries" }, foes = "living armor, clockwork hounds, iron golems and gremlin wreckers",
 		layouts = { "climb", "gauntlet", "loop" }, hazard = "Steam vents",
 		mid = { name = "Unit Seven", title = "The foreman the foundry built", monster = "iron_golem" },
 		boss = {
@@ -524,7 +524,7 @@ local list = {
 		id = "colosseum", name = "The Ancient Colosseum", kind = "an arena where something still holds games",
 		lore = "A floor of raked sand ringed by tiers of empty stone seats, arches, banners, iron gates in the walls. A crowd nobody can see roars at every good blow, and goes quiet when you look up.",
 		ranks = { 3, 4, 5, 6 }, rarity = 0.8, places = { plaza = 2, park = 1.4 }, red = true,
-		families = { "minotaurs", "centaurs", "lizardfolk", "constructs", "marionettes", "masques", "totems" }, foes = "minotaurs, centaurs and gladiator armour",
+		families = { "minotaurs", "centaurs", "lizardfolk", "constructs", "marionettes", "masques", "totems" }, foes = "minotaurs, centaurs and gladiator armor",
 		layouts = { "arena", "rush", "hub" }, hazard = "Spike traps",
 		mid = { name = "The Undefeated", title = "Champion of the sand", monster = "minotaur_raider" },
 		boss = {
@@ -608,7 +608,7 @@ local list = {
 		id = "citadel", name = "The Frozen Citadel", kind = "a castle built of ice by someone who loved winter",
 		lore = "Battlements of blue ice, banners frozen stiff on their poles, a stair up through towers of frost, and a court of knights that stand very still until you pass.",
 		ranks = { 4, 5 }, rarity = 0.8, places = { mountain = 2.6, coast = 1.2 }, red = true,
-		families = { "ice_elves", "trolls", "elementals", "constructs", "bears", "rimemoths" }, foes = "ice elf sentinels, rimesingers, frost trolls and frozen armour",
+		families = { "ice_elves", "trolls", "elementals", "constructs", "bears", "rimemoths" }, foes = "ice elf sentinels, rimesingers, frost trolls and frozen armor",
 		layouts = { "climb", "loop", "linear" }, hazard = "Frost glyphs",
 		mid = { name = "The Rime Knight", title = "First sword of the citadel", monster = "ice_elf_hunter" },
 		boss = {
@@ -620,7 +620,7 @@ local list = {
 	},
 	{
 		id = "lavatube", name = "The Lava Tubes", kind = "tunnels left by rivers of lava",
-		lore = "Round tunnels of black glass, lava still running in channels down the floor, cracks in the walls glowing orange. It's hot enough to make a Hunter's armour tick.",
+		lore = "Round tunnels of black glass, lava still running in channels down the floor, cracks in the walls glowing orange. It's hot enough to make a Hunter's armor tick.",
 		ranks = { 4, 5 }, rarity = 0.85, places = { mountain = 2.6, industrial = 1.6 }, wild = false,
 		families = { "elementals", "golems", "hounds", "slimes", "shellbacks", "cinderfolk" }, foes = "fire elementals, magma slimes, ember hounds and ember tortoises",
 		layouts = { "gauntlet", "descent", "field" }, hazard = "Lava cracks",

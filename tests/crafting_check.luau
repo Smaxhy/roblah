@@ -131,7 +131,7 @@ Rig.run("crafting_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		for _, r in C.RECIPES do
 			cats[r.cat] = (cats[r.cat] or 0) + 1
 		end
-		check((cats.part or 0) >= 5 and (cats.weapon or 0) >= 6 and (cats.armor or 0) >= 4 and (cats.charm or 0) >= 3 and (cats.scroll or 0) >= 10, "parts, weapons of every grade, armour, accessories and scrolls")
+		check((cats.part or 0) >= 5 and (cats.weapon or 0) >= 6 and (cats.armor or 0) >= 4 and (cats.charm or 0) >= 3 and (cats.scroll or 0) >= 10, "parts, weapons of every grade, armor, accessories and scrolls")
 	end
 
 	print("2. every recipe, crafted")

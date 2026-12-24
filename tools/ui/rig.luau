@@ -654,6 +654,12 @@ function Rig.guis(h, root: any?)
 					end
 				end
 			end
+			-- (a window as tall as its content, UI/Kit.hug: the renderer does the sum the game does)
+			if isGui then
+				for _, k in { "Hug", "HugBody", "FillRoot" } do
+					props[k] = real:GetAttribute(k)
+				end
+			end
 			if next(props) then
 				out.props = props
 			end

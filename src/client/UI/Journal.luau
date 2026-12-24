@@ -742,7 +742,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 		end
 		if not any then
-			Kit.empty(body, if kind == "main" then "Your story goes here. It fills as you grow." else "Side quests go here. Friends, Gates, guilds and the Forge open them.", nextOrder(), "year")
+			Kit.empty(body, if kind == "main" then "Your story goes here. It fills as you grow." else "Side quests go here. Friends, Gates, guilds and the Forge open them.", nextOrder(), nil, if kind == "main" then "story" else "side")
 		end
 	end
 
