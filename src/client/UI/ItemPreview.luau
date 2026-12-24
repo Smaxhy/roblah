@@ -351,6 +351,11 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 	return parts, { base = base, stars = stars, shiny = shiny, enchants = enchants, element = el }
 end
 
+-- (client/UI/ForgeStage builds the same weapon on its anvil) a weapon's visible parts into a model,
+-- and the box round some parts: centre, long axis, reach
+ItemPreview.build = weaponModel
+ItemPreview.shapeOf = shapeOf
+
 -- ── the holder: a framed viewport ──────────────────────────────────────────────────────────
 local function holder(parent: Instance?, opts: any, accent: Color3, tagText: string?): (Frame, ViewportFrame)
 	local corner = opts.corner or 8

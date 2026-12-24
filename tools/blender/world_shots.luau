@@ -228,6 +228,44 @@ if what == "city" then
 	end
 	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
 	print("city", #parts, "parts", #lights, "lights", #signs, "signs")
+elseif what == "smithy" then
+	-- the forge by tier, and the enchanting circle with stones in its sockets (Hunter/ForgePlace)
+	local FP = Loader.require(shared.Hunter.ForgePlace)
+	local R6 = Loader.require(shared.Hunter.R6Rig)
+	for t = 1, 3 do
+		local root = I.new("Folder")
+		local set = FP.forge(root, CF.new(0, 0, 0), t, {})
+		local okR, why = pcall(function()
+			local rig = R6.build(FP.SMITH.look, { npc = true, civilian = true, weapon = false })
+			FP.hammer(rig)
+			for _, d in rig:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CFrame = set.smith * d.CFrame -- (Lune's models have no PivotTo)
+				end
+			end
+			rig.Parent = root
+		end)
+		if not okR then
+			print("no smith:", why)
+		end
+		local parts, lights, signs = dump(root)
+		print("forge", t, FP.triangles(set.model), "triangles", #parts, "parts")
+		table.insert(places, { id = "forge" .. t, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+			shot("front", V3.new(1.5, 6.2, 12), V3.new(-0.6, 4, -4), 66),
+			shot("near", V3.new(4.5, 5.6, 6.5), V3.new(-1.6, 3.2, -2.5), 62),
+		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+	end
+	local root = I.new("Folder")
+	local set = FP.circle(root, CF.new(0, 0, 0), { slots = 5 })
+	local cols = { { 255, 120, 60 }, { 122, 170, 255 }, { 84, 220, 236 }, { 214, 30, 52 } }
+	for i, c in cols do
+		FP.crystal(root, set.sockets[i], roblox.Color3.fromRGB(c[1], c[2], c[3]), i + 1)
+	end
+	print("circle", FP.triangles(root), "triangles")
+	local parts, lights, signs = dump(root)
+	table.insert(places, { id = "circle", kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+		shot("front", V3.new(2, 8.5, 15), V3.new(0, 2.6, -1), 58),
+	}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 elseif what == "homes" then
 	-- the inside of a home of each size
 	local Homes = Loader.require(server.HunterLive.Homes)
