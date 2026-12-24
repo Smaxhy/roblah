@@ -970,7 +970,7 @@ function Events.install(L: any): any
 		ev.wave += 1
 		for k = 1, n do
 			local at = ev.spawnAt[(k - 1) % #ev.spawnAt + 1]
-			local m = Npcs.spawnMonster(ev.rank, at, inc.id, ev.firstKind)
+			local m = Npcs.holdLine(Npcs.spawnMonster(ev.rank, at, inc.id, ev.firstKind))
 			m.eventId = ev.id
 			m.model:SetAttribute("LiveEvent", ev.id)
 			table.insert(inc.monsters, m)
@@ -985,7 +985,7 @@ function Events.install(L: any): any
 	local function spawnKeeper(ev: any, now: number)
 		local inc = ev.inc
 		local kind = keeperKind(ev.firstKind, ev.rank)
-		local m = Npcs.spawnMonster(ev.rank, inc.pos, inc.id, kind, true)
+		local m = Npcs.holdLine(Npcs.spawnMonster(ev.rank, inc.pos, inc.id, kind, true))
 		m.eventId = ev.id
 		m.boss = true
 		local city = math.max(1, #cityPlayers())
@@ -1735,7 +1735,7 @@ function Events.install(L: any): any
 				local n = math.min(math.clamp(1 + #cityPlayers(), 2, 4), RD.cap - alive(ev.monsters))
 				for k = 1, n do
 					local a = k / math.max(1, n) * math.pi * 2
-					local m = Npcs.spawnMonster(ev.rank, inc.pos + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8), inc.id)
+					local m = Npcs.holdLine(Npcs.spawnMonster(ev.rank, inc.pos + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8), inc.id))
 					trackMonster(ev, m)
 				end
 				if n > 0 then

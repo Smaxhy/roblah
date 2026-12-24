@@ -1316,6 +1316,7 @@ function HunterLive.install(S)
 			-- one family comes out of a Gate (its own dungeon's): fighters, a support, a leader and
 			-- weaker kin (Hunter/Monsters.packFor, via Npcs.spawnPack)
 			for _, m in Npcs.spawnPack(inc.rank, inc.pos, inc.id, count) do
+				Npcs.holdLine(m)
 				table.insert(inc.monsters, m)
 			end
 			inc.monstersLeft = count

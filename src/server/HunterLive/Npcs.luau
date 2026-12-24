@@ -927,6 +927,14 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	return m
 end
 
+-- something that came out of a Gate into the street: for this long the NPC Hunters leave the kill
+-- to the players near it (Allies)
+Npcs.LINE = 50
+function Npcs.holdLine(m: any): any
+	m.line = os.clock() + Npcs.LINE
+	return m
+end
+
 -- a whole pack at once (what a break could call instead of choosing kinds itself)
 function Npcs.spawnPack(rank: number, at: Vector3, incidentId: number, count: number): { any }
 	local out = {}
