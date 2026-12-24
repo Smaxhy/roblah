@@ -50,15 +50,18 @@ if #args < 4 then
 		end
 	end
 end
--- (the blow is slowed: what's after it comes that much later on the clock)
-for _, s in plan.shots do
-	if s.id == "block" then
-		for _, m in moments do
-			if m.t > s.at then
-				m.t += math.min(0.42, (m.t - s.at) * 3)
+-- (time runs slow twice: with the beast in the air, and at the blow. What's after it comes later)
+local SLOW = { { id = "lunge", a = 0.62, b = 0.74, k = 0.2 }, { id = "block", a = 0.12, b = 0.24, k = 0.25 } }
+for _, m in moments do
+	local extra = 0
+	for _, w in SLOW do
+		for _, s in plan.shots do
+			if s.id == w.id then
+				extra += math.clamp(m.t - (s.at + w.a), 0, w.b - w.a) * (1 / w.k - 1)
 			end
 		end
 	end
+	m.t += extra
 end
 table.sort(moments, function(a, b)
 	return a.t < b.t

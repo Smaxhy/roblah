@@ -774,13 +774,27 @@ local function focusPoints()
 	end
 end
 
+local function nearFull(): boolean
+	local ok, yes = pcall(function()
+		local UIS = game:GetService("UserInputService")
+		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+			return false
+		end
+		local level = (game:GetService("Players").LocalPlayer :: Player):GetAttribute("Graphics")
+		return level ~= "Low"
+	end)
+	return ok and yes == true
+end
+
 -- a set goes up in its own thread (the caller, the intro or a screen, never waits on it)
 local function makeSet(name: string, d: any)
 	local entry: any = { pending = true, used = S.t, era = d.era }
 	S.sets[name] = entry
 	task.spawn(function()
 		local sub = setmetatable({ reg = freshReg(), made = 0, softWindows = true }, { __index = S.B })
-		local ctx = { GateVfx = gateModule(), lite = S.lite, noGate = d.era == "before" }
+		-- (`near`: what a film stands right in front of may have more in it than the rest of this
+		-- light city, on a machine that isn't a phone and isn't turned down)
+		local ctx = { GateVfx = gateModule(), lite = S.lite, near = nearFull(), noGate = d.era == "before" }
 		local set = Sets.make(name, sub, S.root, ctx)
 		if S.sets[name] ~= entry or S.away == "paused" then
 			Sets.drop(set)

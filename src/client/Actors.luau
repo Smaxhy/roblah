@@ -61,6 +61,8 @@ local POSES: { [string]: any } = {
 	stand = { root = { 0, 0, 0 }, ra = { 4, 7, 0 }, la = { 4, 7, 0 }, rl = { -2, 4 }, ll = { 3, 4 } },
 	ease = { root = { -2, 8, 0 }, neck = { 0, -8, 0 }, ra = { 2, 9, 0 }, la = { 8, 7, 0 }, rl = { 4, 6 }, ll = { -4, 6 } },
 	proud = { root = { -4, 0, 0 }, neck = { -4, 0, 0 }, ra = { -4, 14, 0 }, la = { -4, 14, 0 }, rl = { 0, 8 }, ll = { 0, 8 } },
+	-- at rest: arms close, one a little forward, the weight on one leg
+	relax = { root = { -2, 7, 0 }, neck = { 0, -6, 2 }, ra = { -5, 1, 0 }, la = { 11, 0, 0 }, rl = { 5, 5 }, ll = { -4, 3 } },
 	-- a child holding its own scarf, shoulders up, looking up
 	huddle = { root = { 5, 0, 0 }, neck = { -20, 0, 4 }, ra = { 58, -34, 0 }, la = { 52, -36, 0 }, rl = { 3, 2 }, ll = { -4, 2 } },
 	flinch = { root = { -16, 10, 0, 0.1 }, neck = { 12, -6, 0 }, ra = { 96, -30, 0 }, la = { 88, -34, 0 }, rl = { 20, 4 }, ll = { -20, 4 } },

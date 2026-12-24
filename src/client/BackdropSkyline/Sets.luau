@@ -339,7 +339,7 @@ local function arrival(B: any, f: Instance, ctx: any): any
 	local s = Plan.SETS.arrival
 	local cx, gz = s.x, 650
 	if ctx.GateVfx then
-		local ok, gate = pcall(ctx.GateVfx.new, f, B:at(cx, 20.5, gz), 20, { rank = 6, quality = if B.lite then "lite" else "full" })
+		local ok, gate = pcall(ctx.GateVfx.new, f, B:at(cx, 20.5, gz), 20, { rank = 6, quality = if ctx.near then "full" else "lite", fine = true })
 		if ok and gate then
 			gate:open(0.6)
 			table.insert(set.gates, gate)

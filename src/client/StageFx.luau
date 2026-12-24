@@ -25,6 +25,23 @@ local V = Vector3.new
 local WHITE = Color3.new(1, 1, 1)
 local NEON = Enum.Material.Neon
 
+local function optional(name: string): any
+	local ok, m = pcall(function()
+		return require(script.Parent:FindFirstChild(name) :: any)
+	end)
+	return if ok then m else nil
+end
+-- (the pieces' pictures take a moment to make: asked for as soon as a scene starts)
+function StageFx.warm()
+	if optional("FxPieces") then
+		task.spawn(function()
+			pcall(function()
+				optional("CombatFx").init({})
+			end)
+		end)
+	end
+end
+
 function StageFx.new(folder: Instance, opts: any?): any
 	local self: any = setmetatable({ folder = folder, lite = (opts and opts.lite) == true, rng = Random.new(5) }, StageFx)
 	return self
@@ -63,18 +80,56 @@ function StageFx:flash(at: Vector3, color: Color3, size: number, life: number)
 end
 
 function StageFx:ring(at: Vector3, color: Color3, radius: number, life: number)
-	-- (a ring of short arcs, thinning as it runs out)
-	local n = if self.lite then 22 else 30
+	-- (a BROKEN ring: short uneven strokes with gaps between them, thinning as it runs out)
+	local n = if self.lite then 26 else 44
 	for i = 1, n do
+		if self.rng:NextNumber() < 0.28 then
+			continue
+		end
+		local reach = radius
+		radius = reach * self.rng:NextNumber(0.9, 1.08)
 		local a = i / n * math.pi * 2
 		local function put(r: number): CFrame
 			return CFrame.new(at) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, r)
 		end
 		local r0 = radius * 0.12
 		local p = self:part({ Size = V(r0 * 6.4 / n, 0.14, 0.7), CFrame = put(r0), Color = color, Transparency = 0.1 })
-		tween(p, life, { Size = V(radius * 6.4 / n, 0.05, 0.12), CFrame = put(radius), Transparency = 1 }, Enum.EasingStyle.Quart)
+		tween(p, life, { Size = V(radius * self.rng:NextNumber(3, 6.6) / n, 0.05, 0.12), CFrame = put(radius), Transparency = 1 }, Enum.EasingStyle.Quart)
+		Debris:AddItem(p, life + 0.05)
+		radius = reach
+	end
+end
+
+-- THE BLOW: the one hit a scene is about, where it lands. The game's own great effect
+-- (client/FxPieces, the one an ultimate uses: the black frame with `models` white in it, the core
+-- and its rays, needles, the broken ring, the street's own stone breaking) where it can be had;
+-- without it a plain version made here. `ground` is the spot on the floor under it
+function StageFx:blow(at: Vector3, ground: Vector3, color: Color3, dir: Vector3?, size: number, models: { any }?): boolean
+	local pieces = optional("FxPieces")
+	if pieces and pieces.look and pieces.blow then
+		local ok = pcall(function()
+			local P = pieces.look({ at = at, dir = dir, hue = color, me = true, floor = ground.Y, ult = true, tier = 5 })
+			pieces.blow(P, at, 5, { R = size, dir = dir, frame = models })
+		end)
+		if ok then
+			return true
+		end
+	end
+	self:flash(at, color, size * 0.4, 0.3)
+	local n = if self.lite then 12 else 24
+	for i = 1, n do
+		local d = self.rng:NextUnitVector()
+		d = V(d.X, math.abs(d.Y) * 0.8, d.Z).Unit
+		local long = size * self.rng:NextNumber(0.35, 1.1)
+		local life = self.rng:NextNumber(0.12, 0.26)
+		local p = self:part({ Size = V(0.16, 0.16, long * 0.4), CFrame = CFrame.lookAt(at + d * long * 0.25, at + d * (long + 1)), Color = WHITE:Lerp(color, (i % 3) * 0.3) })
+		tween(p, life, { Size = V(0.02, 0.02, long), CFrame = CFrame.lookAt(at + d * long * 0.7, at + d * (long + 1)), Transparency = 1 })
 		Debris:AddItem(p, life + 0.05)
 	end
+	self:ring(ground + V(0, 0.2, 0), color, size, 0.6)
+	self:sparks(at, color, 22, 26, 0.6, dir or V(0, 0.5, 0))
+	self:dust(ground, 1.6)
+	return false
 end
 
 function StageFx:dust(at: Vector3, size: number?)

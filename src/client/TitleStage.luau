@@ -146,7 +146,7 @@ function TitleStage.start(o: any?): any
 		end
 		you:place(spot(0, 0) * CFrame.Angles(0, math.rad(-14), 0))
 		you:sheathe(true)
-		you:snap(if p.scale < 1 then "wonder" elseif p.civilian then "ease" else "proud")
+		you:snap(if p.scale < 1 then "wonder" else "relax")
 		local Looks: any = nil
 		pcall(function()
 			Looks = (require((ReplicatedStorage :: any):FindFirstChild("LifeSim").Hunter.Looks) :: any)
@@ -169,7 +169,7 @@ function TitleStage.start(o: any?): any
 				local a = Actors.person(folder, { name = "Family" .. i, look = look, civilian = true, scale = if child then sizeOf(r.age or 8) else 1 })
 				if a then
 					a:place(spot(if i == 1 then 3.1 else -3.3, if child then -0.5 else 1.2) * CFrame.Angles(0, math.rad(if i == 1 then 20 else -20), 0))
-					a:snap(if child then "wonder" else "ease")
+					a:snap(if child then "wonder" else "relax")
 					if child then
 						a:look(you:head())
 					end

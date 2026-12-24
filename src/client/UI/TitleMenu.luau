@@ -148,10 +148,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 2 }, f)
 		make("UIGradient", if tall
 			then { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.24, 0.85), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(0.68, 0.3), NumberSequenceKeypoint.new(1, 0.04) }) }
-			else { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.3, 0.32), NumberSequenceKeypoint.new(0.56, 1), NumberSequenceKeypoint.new(1, 1) }) }, shade)
+			else { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.3, 0.5), NumberSequenceKeypoint.new(0.56, 1), NumberSequenceKeypoint.new(1, 1) }) }, shade)
 		if not tall then
-			local low = make("Frame", { Name = "Low", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.24), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 2 }, f)
-			make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.15) }, low)
+			local low = make("Frame", { Name = "Low", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 2 }, f)
+			make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.5) }, low)
 		end
 
 		-- the logo: in the middle where the opening left it, then to its place
@@ -251,7 +251,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local foot = make("Frame", { Name = "More", BackgroundTransparency = 1, Position = if tall then UDim2.fromOffset(colX - 3, E.Y - 18 - moreH) else UDim2.fromOffset(M - 3, E.Y - 44 - (if short then 10 else 22)), Size = UDim2.fromOffset(if tall then colW + 6 else math.min(E.X - 2 * M + 6, #more * 128), moreH), ZIndex = 6 }, f)
 		local per = if tall then 3 else #more
 		for i, m in more do
-			local b = Kit.button({ name = "More_" .. m[1], style = "ghost", text = m[1], textSize = 14, size = UDim2.new(1 / per, -6, 0, 44), position = UDim2.new(((i - 1) % per) / per, 3, 0, math.floor((i - 1) / per) * 50), zIndex = 7, sound = "open", onClick = function()
+			local b = Kit.button({ name = "More_" .. m[1], style = "secondary", text = m[1], textSize = 14, size = UDim2.new(1 / per, -6, 0, 44), position = UDim2.new(((i - 1) % per) / per, 3, 0, math.floor((i - 1) / per) * 50), zIndex = 7, sound = "open", onClick = function()
 				if m[2] then
 					m[2]()
 				end

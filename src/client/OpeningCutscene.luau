@@ -54,6 +54,7 @@ local OpeningCutscene = {}
 local CX, GATE_Z = 600, 650
 local CHILD_Z = 749
 local BLUE = Color3.fromRGB(120, 190, 255)
+local LAMP = Color3.fromRGB(255, 200, 140) -- a shop window, a street lamp: what lights a face here
 local PARTY = {
 	{ id = "redline", class = "ranger", dx = -11, z = 734, at = 0.95, color = Color3.fromRGB(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "print_calm" } },
 	{ id = "ione", class = "mage", dx = -6.6, z = 732, at = 0.55, color = Color3.fromRGB(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "print_smile", figure = "feminine" } },
@@ -107,10 +108,11 @@ local SHOTS: { [string]: any } = {
 	faceBlade = { d = 0.8, cam = function(k)
 		return V(mix(9.6, 9.3, k), 3.6, mix(722.6, 723.1, k)), V(6.7, 4.2, 730), 38
 	end },
-	lunge = { d = 1.15, cam = function(k)
-		return V(mix(-2.6, -2.2, k), 2.6, mix(755.6, 755.2, k)), V(0, mix(9, 8, k), 690), mix(56, 60, k)
+	lunge = { d = 1.3, cam = function(k)
+		-- (low behind the child, the Gate square behind the thing in the air: its outline is the shot)
+		return V(mix(-2.6, -2.2, k), 4.7, mix(755.8, 755.4, k)), V(0, mix(9.5, 10.5, k), 690), mix(52, 56, k)
 	end },
-	block = { d = 2.2, cam = function(k)
+	block = { d = 2.25, cam = function(k)
 		-- (from the shield's side)
 		return V(mix(-18.4, -17, out(k)), 3.4, mix(746.4, 745.6, out(k))), V(0, 5.4, 739.4), mix(50, 46, out(k))
 	end },
@@ -340,8 +342,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		end
 		if music then
 			local m = music
-			tween(m, 1.6, { Volume = 0 })
-			task.delay(1.7, function()
+			-- (long enough to lie under the title's own music as that comes up: no silence between)
+			tween(m, 3.6, { Volume = 0 })
+			task.delay(3.8, function()
 				m:Destroy()
 			end)
 		end
@@ -395,6 +398,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		grade.Contrast, grade.Saturation = 0.06, 0.04
 		grade.Parent = Lighting
 		folder.Parent = Workspace
+		if full then
+			StageFx.warm()
+		end
 
 		-- the actors, each on its mark (made before the first frame: nothing is built mid-shot)
 		local waiting = Instance.new("Folder")
@@ -447,7 +453,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		local fx = StageFx.new(folder, { lite = lite })
 		-- one lamp of our own on whoever the shot is about: the Gate's light on a face
 		local key = fx:lamp(BLUE, 16, 0)
-		local warm = fx:lamp(Color3.fromRGB(255, 214, 170), 14, 0)
+		local warm = fx:lamp(LAMP, 14, 0)
+		-- (and the Gate's thin blue edge down one side of them)
+		local rim = fx:lamp(BLUE, 16, 0)
 
 		local shake = 0
 		local slow = 1 -- (time itself, for the one blow that matters)
@@ -479,7 +487,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			child = {
 				{ 0, function()
 					child:snap("huddle")
-					key.set(mark(1.4, 744, 4.4), 2.6)
+					key.set(mark(4.6, 744.6, 4.8), 3.4, LAMP, 20)
+					rim.set(mark(-2.6, 750.6, 4.2), 5, BLUE, 12)
 				end },
 				{ 0.9, function()
 					-- the ground jumps; the head comes up
@@ -496,6 +505,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			arrival = {
 				{ 0, function()
 					key.set(mark(0, 743, 9), 3.2, Color3.fromRGB(214, 226, 255), 30)
+					rim.set(mark(-2, 746, 4.6), 3, BLUE, 12)
 					warm.set(mark(3.4, 751.4, 4.6), 1.5)
 					child:look(nil)
 					for _, p in PARTY do
@@ -529,6 +539,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			faceTank = {
 				{ 0, function()
 					warm.off()
+					rim.off()
 					key.set(mark(0.4, 725, 5.4), 3)
 					if tor then
 						tor:snap("brace")
@@ -567,10 +578,12 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				{ 0, function()
 					level(0.35, 0.3)
 					child:snap("wonder")
-					key.set(mark(0, 738, 7), 2.6, Color3.fromRGB(255, 120, 90), 30)
-					warm.set(mark(-1.4, 753.4, 5), 1.2)
+					key.set(mark(3.4, 752.6, 5), 1.6, LAMP, 14)
+					warm.off()
+					-- (the Gate flares behind it: the light it is cut out of)
+					rim.set(mark(0, 684, 22), 9, BLUE, 46)
 					if gate then
-						gate:surge(1.6)
+						gate:surge(2)
 					end
 					shake = 0.9
 					snd(function()
@@ -580,22 +593,29 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						beast:show()
 						beast:place(CFrame.new(mark(0, GATE_Z + 6)) * toGate * CFrame.Angles(0, math.pi, 0))
 						beast.model:SetAttribute("Moving", true)
-						beast:walk(mark(0, 700), 0.5, { ease = "in" })
+						beast:walk(mark(0, 684), 0.4, { ease = "in" })
 						snd(function()
 							return WorldSfx.monster("hound", "roar", beast.root, { volume = 1.5 })
 						end)
 					end
 				end },
-				{ 0.5, function()
+				{ 0.4, function()
 					-- over their heads, at the one who can't run
 					if beast then
-						beast.leap = { t = 0, d = 0.66, from = mark(0, 700), to = mark(0, 736.5), high = 14 }
+						beast.leap = { t = 0, d = 0.9, from = mark(0, 684), to = mark(0, 736.5), high = 12 }
 					end
 					if tor then
 						-- (he runs for the child as it goes over: he is there when it lands)
-						tor:walk(mark(5.6, 741), 0.5, { ease = "in" })
+						tor:walk(mark(5.6, 741), 0.6, { ease = "in" })
 					end
 					child:pose("flinch", 9)
+				end },
+				{ 0.62, function()
+					-- time holds its breath with it in the air, black against the Gate
+					slow = 0.2
+				end },
+				{ 0.74, function()
+					slow = 1
 				end },
 			},
 			block = {
@@ -612,16 +632,21 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end
 					child:snap("flinch")
 					if beast then
+						-- (the last of its fall, so the eye has where it comes from before it lands)
+						beast:place(CFrame.new(mark(0, 729, 5)) * toGate * CFrame.Angles(0, math.pi, 0))
+						beast.leap = { t = 0, d = 0.12, from = mark(0, 729, 5), to = mark(0, 735.4), high = 0 }
+					end
+					key.set(mark(-5, 742, 7), 3.6, Color3.fromRGB(255, 214, 160), 24)
+					warm.set(mark(-3, 748, 4.6), 1.6)
+					rim.set(mark(3, 733, 12), 5, BLUE, 26)
+				end },
+				{ 0.12, function()
+					local at = mark(0, 740.6, 4)
+					if beast then
 						beast.leap = nil
 						beast:place(CFrame.new(mark(0, 735.4)) * toGate * CFrame.Angles(0, math.pi, 0))
 					end
-					local at = mark(0, 740.6, 4)
-					key.set(mark(-5, 742, 7), 3.6, Color3.fromRGB(255, 214, 160), 24)
-					warm.set(mark(-3, 748, 4.6), 1.6)
-					fx:flash(at, PARTY[4].color, 5, 0.4)
-					fx:ring(mark(0, 741, 0.7), PARTY[4].color, 15, 0.7)
-					fx:sparks(at, Color3.fromRGB(255, 226, 170), 22, 26, 0.6, V(0, 0.5, 0))
-					fx:dust(mark(0, 743), 1.6)
+					fx:blow(at, mark(0, 740.6, 0.5), PARTY[4].color, (mark(0, 730, 7) - at).Unit, 14, { beast and beast.model, tor and tor.model, child and child.model })
 					shake = 1.6
 					slow = 0.25
 					snd(function()
@@ -629,10 +654,10 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					end)
 					ui("slam", 0.5)
 				end },
-				{ 0.14, function()
+				{ 0.24, function()
 					slow = 1
 				end },
-				{ 0.55, function()
+				{ 0.62, function()
 					-- the blade, from the side nobody was watching
 					local a = cast.vesper
 					if a then
@@ -647,7 +672,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						end)
 					end
 				end },
-				{ 0.72, function()
+				{ 0.79, function()
 					if beast then
 						fx:shatter(beast.model, BLUE)
 						fx:flash(mark(0, 735, 5), BLUE, 7, 0.45)
@@ -677,6 +702,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						end
 					end
 					key.set(mark(2.6, 746.6, 6.2), 2.2, BLUE)
+					rim.set(mark(-2.4, 746.4, 4.4), 3.4, BLUE, 12)
 					warm.set(mark(2.8, 754.6, 5.4), 1.7)
 					if tor then
 						tor:place(CFrame.new(mark(-0.6, 742.6)) * toGate)
@@ -694,7 +720,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						tor:hide()
 					end
 					warm.off()
-					key.set(mark(0.8, 744.4, 4.6), 2.8, BLUE)
+					key.set(mark(3.6, 744.2, 4.8), 3.4, LAMP, 20)
+					rim.set(mark(-2.6, 750.4, 4.4), 5, BLUE, 12)
 					child:snap("stand")
 					child:look(nil)
 				end },
@@ -719,11 +746,13 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 						you:place(CFrame.new(mark(0, CHILD_Z)) * toGate)
 						you:snap("stand")
 					end
-					key.set(mark(1.4, 742, 6.4), 2.4, BLUE)
+					key.set(mark(5, 742, 7.4), 3.6, LAMP, 26)
+					rim.set(mark(-3.8, 751.4, 6.6), 5, BLUE, 16)
 				end },
 			},
 			walk = {
 				{ 0, function()
+					rim.off()
 					key.set(mark(0, 744, 8), 1.6, BLUE, 24)
 					warm.set(mark(2.4, 755.5, 7), 1.6)
 					-- (the one with the shield is at the cordon, to see it)
