@@ -65,6 +65,8 @@ E.own = {
 	trial_boss_2 = "shards",
 	trial_boss_3 = "fall",
 }
+-- a class trial's keeper, by its tier (`trial` on the scene; held for E.seconds of it)
+E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
 E.islands = { saltwind = "chrysalis", jeju = "crater" }
 E.ISLAND = 6.2

@@ -2641,7 +2641,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	-- its own way in (client/BossStagings), chosen by the server with the time it holds the fight
 	if model and model.Parent and tonumber(d.hold or max) >= 3 then
 		local Ways, Ent = mod("BossStagings"), shared_("BossEntrances")
-		local way = d.staging or (Ent and Ent.pick(d.boss, d.monster, d.theme))
+		local way = d.staging or (Ent and d.trial and Ent.trials[tonumber(d.trial) or 1]) or (Ent and Ent.pick(d.boss, d.monster, d.theme))
 		local film = Ways and way and Ways[way]
 		if film then
 			local info = bossInfo(d, rank, tint, spec)
