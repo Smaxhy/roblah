@@ -1,0 +1,241 @@
+--[[
+	THE PLACES PLAYERS OWN, AS THIS CLIENT SEES THEM ON THEIR LOTS. The server puts down one block and one
+	door on each lot, the same for everybody (Hunter/PlaceLook.solid), and says who owns what
+	(ReplicatedStorage.HunterPlaces, server/HunterLive/PlaceRooms). Each client draws a lot by one rule,
+	and the server uses the same one for whose inside the door leads to:
+
+		your own building if you have one there
+		else the finest on this server (the highest tier, then the lowest UserId), its owner's name on it
+		else boards, with what it costs
+
+	Near: the whole building. Farther: fewer parts, then the far version (under 200 triangles), then
+	nothing, by the player's own graphics level. Nothing here can be bumped into.
+
+	Inside, it hides the prompts of the work that isn't next and puts a mark over the one that is
+	(attributes PlaceStep, PlaceInside: the server's).
+
+		PlaceSets.start()      PlaceSets.whose(lot id, rows, me) -> row?, tier
+]]
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Tags = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlaceSets = {}
+
+-- { whole building within, fewer parts within, far version within }
+PlaceSets.RANGE = { low = { 0, 80, 320 }, medium = { 0, 150, 520 }, high = { 150, 150, 900 } }
+
+local PlaceLook: any, Assets: any, Money: any = nil, nil, nil
+local lots: { [string]: any } = {}
+local prompts: { [string]: ProximityPrompt } = {}
+local steps: { [ProximityPrompt]: boolean } = {}
+
+-- "cafe=2,0;studio=1,1766500000" -> { cafe = { tier, works }, ... }
+function PlaceSets.read(text: any): { [string]: any }
+	local out = {}
+	for id, tier, works in string.gmatch(if type(text) == "string" then text else "", "([%w_]+)=(%d+),(%d+)") do
+		out[id] = { tier = tonumber(tier), works = tonumber(works) }
+	end
+	return out
+end
+-- rows: { { user = number, owner = string, crest = Color3, owns = read(...) } }
+function PlaceSets.whose(id: string, rows: { any }, me: number): (any?, any?)
+	local best, own = nil, nil
+	for _, r in rows do
+		local o = r.owns[id]
+		if o then
+			if r.user == me then
+				return r, o
+			end
+			if not own or o.tier > own.tier or (o.tier == own.tier and r.user < best.user) then
+				best, own = r, o
+			end
+		end
+	end
+	return best, own
+end
+
+local function nameOf(id: string): string
+	local d = Assets and Assets.BY_ID and Assets.BY_ID[id]
+	return if d then d.name elseif id == "home_estate" then "Your estate" else "A place"
+end
+local function priceOf(id: string): string
+	local d = Assets and Assets.BY_ID and Assets.BY_ID[id]
+	local n = d and d.tiers and d.tiers[1] and d.tiers[1].price
+	return if n and Money then Money.say(n) else ""
+end
+local function now(): number
+	local ok, t = pcall(function()
+		return workspace:GetServerTimeNow()
+	end)
+	return if ok then t else os.time()
+end
+
+local function clear(s: any)
+	if s.set then
+		s.set.model:Destroy()
+	end
+	s.set, s.key = nil, nil
+end
+
+local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
+	local works = own ~= nil and own.works > now()
+	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works) }, "|") else nil
+	if s.key == key then
+		return false
+	end
+	clear(s)
+	s.key = key
+	if kind then
+		if row and own then
+			s.set = PlaceLook.outside(workspace, s.at, id, own.tier, { detail = kind, works = works, name = nameOf(id), owner = row.owner, crest = row.crest })
+		else
+			s.set = { model = PlaceLook.fence(workspace, s.at, { id = id, detail = kind, text = "FOR SALE\n" .. nameOf(id) .. "\n" .. priceOf(id) }), moving = {} }
+		end
+		-- (what this client built itself is dressed as such: client/KitDresser)
+		s.set.model:SetAttribute("ClientScene", true)
+	end
+	return true
+end
+
+local function rowsNow(pub: Instance): { any }
+	local rows = {}
+	for _, f in pub:GetChildren() do
+		local user = tonumber(f.Name)
+		if user then
+			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), owns = PlaceSets.read(f:GetAttribute("Owns")) })
+		end
+	end
+	return rows
+end
+
+-- (one building drawn a look: a phone never builds a street in one frame)
+local function look(pub: Instance, eye: Vector3)
+	local me = Players.LocalPlayer
+	local range = PlaceSets.RANGE[me and me:GetAttribute("Graphics")] or PlaceSets.RANGE.medium
+	local rows = rowsNow(pub)
+	local near = {}
+	for id, s in lots do
+		s.d = (s.at.Position - eye).Magnitude
+		table.insert(near, id)
+	end
+	table.sort(near, function(a, b)
+		return lots[a].d < lots[b].d
+	end)
+	for _, id in near do
+		local s = lots[id]
+		local row, own = PlaceSets.whose(id, rows, if me then me.UserId else 0)
+		s.row, s.own = row, own
+		-- (it lets go a little farther out than it takes hold: no flicker at the line)
+		local at = string.match(s.key or "", "^(%a+)")
+		local kind = if s.d <= range[1] + (if at == "full" then 14 else 0) then "full" elseif s.d <= range[2] + (if at == "full" or at == "lite" then 14 else 0) then "lite" elseif s.d <= range[3] + (if at then 20 else 0) then "far" else nil
+		local p = prompts[id]
+		if p and p.Parent then
+			local mine = row ~= nil and me ~= nil and row.user == me.UserId
+			p.ActionText = if row then "Go in" else "Look at the price"
+			p.ObjectText = if mine then nameOf(id) elseif row then row.owner .. "'s " .. nameOf(id) else nameOf(id)
+		end
+		if draw(id, s, kind, row, own) and kind then
+			return
+		end
+	end
+end
+
+-- ── the work inside ──
+local mark: any = nil
+local function work()
+	local me = Players.LocalPlayer
+	local turn = me and me:GetAttribute("PlaceStep")
+	local at: BasePart? = nil
+	for p in steps do
+		if not p.Parent then
+			steps[p] = nil
+			continue
+		end
+		local on = turn ~= nil and p:GetAttribute("Step") == turn
+		if p.Enabled ~= on then
+			p.Enabled = on
+		end
+		-- (two rooms can stand at once: the nearer one is yours)
+		if on and p.Parent:IsA("BasePart") then
+			local host = p.Parent :: BasePart
+			local ch = me.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and (root.Position - host.Position).Magnitude < 120 then
+				at = host
+			end
+		end
+	end
+	if not at then
+		if mark then
+			mark:Destroy()
+			mark = nil
+		end
+		return
+	end
+	if not mark then
+		local m = Instance.new("Part")
+		m.Name = "StepMark"
+		m.Anchored, m.CanCollide, m.CanTouch, m.CanQuery, m.CastShadow = true, false, false, false, false
+		m.Size = Vector3.new(0.7, 0.7, 0.7)
+		m.Color = Color3.fromRGB(236, 206, 140)
+		m.Material = Enum.Material.Neon
+		m.Parent = workspace
+		mark = m
+	end
+	local host = at :: BasePart
+	mark.CFrame = CFrame.new(host.Position + Vector3.new(0, host.Size.Y / 2 + 1.8 + math.sin(os.clock() * 3) * 0.25, 0)) * CFrame.Angles(math.rad(45), os.clock() * 1.4, math.rad(35))
+end
+
+function PlaceSets.start()
+	local ok = pcall(function()
+		local LS = ReplicatedStorage:WaitForChild("LifeSim")
+		PlaceLook = require(LS:WaitForChild("Hunter"):WaitForChild("PlaceLook")) :: any
+		local G = LS:WaitForChild("Games"):WaitForChild("BitLeveling")
+		Assets = require(G:WaitForChild("Assets")) :: any
+		Money = require(LS:WaitForChild("Engine"):WaitForChild("Money")) :: any
+	end)
+	if not ok then
+		return
+	end
+	local function tagged(tag: string, add: (any) -> ())
+		for _, p in Tags:GetTagged(tag) do
+			add(p)
+		end
+		Tags:GetInstanceAddedSignal(tag):Connect(add)
+	end
+	tagged("PlaceDoor", function(p)
+		prompts[p:GetAttribute("Place") or ""] = p
+	end)
+	tagged("PlaceStep", function(p)
+		steps[p] = true
+	end)
+	local pub: Instance? = nil
+	task.spawn(function()
+		pub = ReplicatedStorage:WaitForChild("HunterPlaces")
+		for name, at in (pub :: Instance):GetAttributes() do
+			if string.sub(name, 1, 3) == "at_" and typeof(at) == "CFrame" then
+				lots[string.sub(name, 4)] = { at = at }
+			end
+		end
+	end)
+	local slow = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		slow += dt
+		if slow >= 0.3 then
+			slow = 0
+			local cam = workspace.CurrentCamera
+			if cam and pub then
+				look(pub, cam.CFrame.Position)
+			end
+		end
+		if next(steps) then
+			work()
+		end
+	end)
+end
+
+PlaceSets.lots, PlaceSets.look, PlaceSets.work = lots, look, work
+return PlaceSets

@@ -1,0 +1,600 @@
+--[[
+	MY PLACES (BitLeveling): everything you own that has a door, and what you could own. One screen.
+		the streets   the three lanes players build on, every lot a picture: yours lit with its tier, the
+		              others with their price. What waits for you is listed first and has a dot
+		one place     its picture and address, GO THERE, trouble, who is waiting, and four parts:
+		              THIS YEAR (the one decision), PEOPLE, ON SHOW (set spots), BUILDING
+		              (upgrade, rooms, another home, sell)
+		AUCTION       the Association's grand auction: one relic a year, at its hammer price
+	In-game won only. The server does every check (server/HunterEstate: as..., pl...); this only asks.
+		PlacesUI.open(gui, call, toast?, view?, at?)   at = { id, call? } | { buy = id, home = tier? }
+		PlacesUI.close()      (the dot on HOME: life.estate.waiting)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Theme = require(script.Parent:WaitForChild("Theme"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local EstateKit = require(script.Parent:WaitForChild("EstateKit"))
+local Emblem = require(script.Parent:WaitForChild("Emblem"))
+local C, F = Theme.colors, Theme.fonts
+local new = Kit.new
+local cash = EstateKit.cash
+
+local PlacesUI = {}
+local open: Frame? = nil
+
+local PlaceLook: any, Property: any = nil, nil
+pcall(function()
+	local LS = ReplicatedStorage:WaitForChild("LifeSim", 5)
+	PlaceLook = require(LS:WaitForChild("Hunter", 5):WaitForChild("PlaceLook", 5) :: any)
+	Property = require(LS:WaitForChild("Games", 5):WaitForChild("BitLeveling", 5):WaitForChild("Property", 5) :: any)
+end)
+
+function PlacesUI.close()
+	if open then
+		open:Destroy()
+		open = nil
+	end
+end
+-- a building's picture: standing still, seen from across its street
+local function picture(parent: Instance, id: string, tier: number, detail: string, z: number): ViewportFrame?
+	if not PlaceLook or not PlaceLook.HEIGHT[id] then
+		return nil
+	end
+	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(150, 156, 172), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
+	pcall(function()
+		local set = PlaceLook.outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false })
+		local h = set.height + 8
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 28
+		local far = math.max(h, 36) * 2.35
+		cam.CFrame = CFrame.lookAt(Vector3.new(far * 0.42, h * 0.55 + 8, far * 0.92), Vector3.new(0, h * 0.44, 0))
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+	end)
+	return vp
+end
+
+function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, at: any?)
+	PlacesUI.close()
+	local m = HunterUi.modal(gui, { name = "Places", title = "My places", maxSize = Vector2.new(980, 720), zIndex = 25, onClose = PlacesUI.close })
+	open = m.frame
+	local body = m.body
+	local Z = 28
+	local size = Kit.measure(gui, "AbsoluteSize", Vector2.new(1200, 800))
+	local narrow = size.X > 1 and size.X < 700
+	local low = false
+	pcall(function()
+		low = game:GetService("Players").LocalPlayer:GetAttribute("Graphics") == "low"
+	end)
+
+	local view: any = first
+	local tab = "places"
+	local chosen: string? = nil
+	local part = "year" -- year | people | show | building
+	local spot: number? = nil -- the set spot being filled
+	local armed: string? = nil -- (selling asks twice)
+	local working = false
+	local render: () -> ()
+
+	local n = 0
+	local function order(): number
+		n += 1
+		return n
+	end
+	local function clear()
+		for _, ch in body:GetChildren() do
+			if ch:IsA("GuiObject") then
+				ch:Destroy()
+			end
+		end
+		n = 0
+	end
+	local function act(action: string, payload: any): boolean
+		if working then
+			return false
+		end
+		working = true
+		local ok, res = pcall(call, action, payload)
+		working = false
+		if not ok or type(res) ~= "table" then
+			res = { ok = false, error = "That didn't go through. Try again." }
+		end
+		if res.assets then
+			view = res.assets
+		end
+		if (res.toast or res.error) and toast then
+			toast(res.toast or res.error, if res.ok then C.good else C.crimsonHi)
+		end
+		if res.went then
+			PlacesUI.close()
+			return true
+		end
+		if open == m.frame then
+			render()
+		end
+		return res.ok == true
+	end
+	local function note(text: string, color: Color3?)
+		Kit.note(body, text, order(), color)
+	end
+	local function section(text: string, right: string?)
+		Kit.section(body, text, order(), right)
+	end
+	local function row(o: any): GuiObject
+		o.parent, o.order, o.zIndex = body, order(), Z
+		return Kit.row(o)
+	end
+	-- a line of buttons that share the width
+	local function buttons(items: { any })
+		local f = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = order(), ZIndex = Z, Parent = body })
+		for i, it in items do
+			Kit.button({ name = it.name, text = it.text, style = it.style or "secondary", enabled = it.ok ~= false, plain = true, textSize = 14, sound = it.sound, zIndex = Z + 1, position = UDim2.new((i - 1) / #items, if i > 1 then 4 else 0, 0, 0), size = UDim2.new(1 / #items, if #items > 1 then -4 else 0, 1, 0), parent = f, onClick = it.onClick })
+		end
+	end
+	local function assetRow(id: string): any
+		for _, g in (view and view.groups) or {} do
+			for _, r in g.rows do
+				if r.id == id then
+					return r
+				end
+			end
+		end
+		return nil
+	end
+	local function choose(id: string?, which: string?)
+		chosen, part, spot, armed = id, which or "year", nil, nil
+		render()
+		pcall(function()
+			body.CanvasPosition = Vector2.new()
+		end)
+	end
+	local function wants(id: string): number
+		local p = view and view.my and view.my.places[id]
+		return if p then #p.calls + (if p.trouble then 1 else 0) else 0
+	end
+
+	-- ── the streets ──
+	local function tile(host: Instance, id: string, i: number, columns: number)
+		local r = assetRow(id)
+		local home = view.my.places.home
+		local mine = if id == "home_estate" then home.tier == 6 and home.home ~= nil else r ~= nil and r.tier > 0
+		local tier = if id == "home_estate" then 1 else math.max(1, r and r.tier or 1)
+		local name, price = nil, 0
+		if id == "home_estate" then
+			local h = view.my.homes[6]
+			name, price = h and h.name or "Estate", h and h.price or 0
+		else
+			name, price = r and r.name or id, r and r.next and r.next.price or 0
+		end
+		local real = if id == "home_estate" then "home" else id
+		local b = new("TextButton", { Name = "Lot_" .. id, Text = "", AutoButtonColor = false, BackgroundColor3 = if mine then C.panelHi else C.panelLo, BorderSizePixel = 0, Position = UDim2.new(((i - 1) % columns) / columns, 0, 0, math.floor((i - 1) / columns) * 146), Size = UDim2.new(1 / columns, -8, 0, 138), ZIndex = Z, Parent = host }, { Kit.corner(8) })
+		local pic = new("Frame", { Name = "Ground", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 94), ClipsDescendants = true, ZIndex = Z, Parent = b })
+		local vp = picture(pic, id, tier, if mine and not low then "lite" else "far", Z + 1)
+		if vp and not mine then
+			vp.ImageTransparency = 0.45
+		end
+		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 96), Size = UDim2.new(1, -16, 0, 18), Text = name, FontFace = F.uiBold, TextSize = 13, TextColor3 = if mine then C.text else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
+		local state = if mine then (if r and r.shut then "Shut this year" elseif r and r.tiers > 1 then string.format("Yours, tier %d of %d", r.tier, r.tiers) else "Yours") else cash(price)
+		new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 114), Size = UDim2.new(1, -16, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if mine then (if r and r.shut then C.crimsonHi else C.good) elseif (view.money or 0) >= price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
+		if mine and wants(real) > 0 then
+			new("Frame", { Name = "Dot", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(10, 10), ZIndex = Z + 3, Parent = b }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+		end
+		b.Activated:Connect(function()
+			choose(real, if mine then "year" else "building")
+		end)
+	end
+	local function streets()
+		local my = view.my
+		local waiting = {}
+		for id in my.places do
+			if wants(id) > 0 then
+				table.insert(waiting, id)
+			end
+		end
+		table.sort(waiting)
+		if #waiting > 0 then
+			section("Waiting for you")
+			for _, id in waiting do
+				local p = my.places[id]
+				local bits = {}
+				if p.trouble then
+					table.insert(bits, p.trouble.what)
+				end
+				if #p.calls > 0 then
+					table.insert(bits, if #p.calls == 1 then p.calls[1].who else #p.calls .. " people are waiting")
+				end
+				row({ name = "Wait_" .. id, title = p.name, sub = table.concat(bits, ". "), open = true, onClick = function()
+					choose(id)
+				end })
+			end
+		end
+		if #(my.party or {}) > 0 then
+			section("Your party")
+			for _, p in my.party do
+				row({ name = "Visit_" .. p.user, title = "Visit " .. p.name, sub = p.at, open = true, onClick = function()
+					act("plVisit", { user = p.user })
+				end })
+			end
+		end
+		local home = my.places.home
+		section("Home")
+		local icon = Emblem.make("act.house", 24)
+		row({ name = "Home", icon = icon, title = home.name, sub = home.address, value = if (home.rooms or 0) > 0 then home.rooms .. (if home.rooms == 1 then " room added" else " rooms added") else nil, open = true, onClick = function()
+			choose("home")
+		end })
+		local columns = if narrow then 2 else 3
+		for b, block in (Property and Property.BLOCKS) or {} do
+			local ids = {}
+			for id, lot in Property.LOTS do
+				if lot[1] == b then
+					table.insert(ids, id)
+				end
+			end
+			table.sort(ids, function(x, y)
+				return Property.LOTS[x][2] < Property.LOTS[y][2]
+			end)
+			section(block.street, block.district)
+			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / columns) * 146 - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+			for i, id in ids do
+				tile(host, id, i, columns)
+			end
+		end
+		section("All together")
+		if type(view.last) == "table" then
+			note(string.format("Last year your places earned %s and cost %s to run.", cash(view.last.income), cash(view.last.upkeep)))
+		end
+		note(if #(view.effects or {}) > 0 then "They give you: " .. table.concat(view.effects, ", ") .. "." else "What you own works for you every year, and goes to your heir.")
+		buttons({ { name = "Heal", text = "Heal now, " .. (if (view.heal or 0) > 0 then cash(view.heal) else "free"), onClick = function()
+			act("asHeal", nil)
+		end } })
+	end
+
+	-- ── one place ──
+	local function buildingPart(id: string, p: any, r: any)
+		if id == "home" then
+			section("Rooms you can add")
+			for i, x in p.roomList do
+				local have = i <= (p.rooms or 0)
+				local line = row({ name = "Room_" .. i, title = x.name, sub = x.gives })
+				if have then
+					Kit.status(line, "Yours", "good")
+				elseif i == (p.rooms or 0) + 1 then
+					buttons({ { name = "AddRoom", text = "Add it for " .. cash(x.price), ok = (view.money or 0) >= x.price, sound = "confirm", onClick = function()
+						act("plRoom", nil)
+					end } })
+				end
+			end
+			note("Your rooms move house with you.")
+			section("Another home")
+			for _, h in view.my.homes do
+				if h.owned then
+					Kit.status(row({ name = "House_" .. h.id, title = h.name, sub = h.address }), "You live here", "good")
+				else
+					local pay = h.price - (p.sellFor or 0)
+					row({ name = "House_" .. h.id, title = h.name, sub = h.address .. ". " .. h.desc .. " Room for " .. h.storage .. " more things, " .. cash(h.upkeep) .. " a year.", value = cash(h.price), valueColor = if (view.money or 0) >= pay then C.money else C.faint, open = true, onClick = function()
+						armed = h.id
+						render()
+					end })
+					if armed == h.id then
+						note(if p.sellFor then string.format("Your old home is sold for %s, half of what it cost.", cash(p.sellFor)) else "You leave the rented room.")
+						buttons({ { name = "MoveIn", text = "Buy it and move in", ok = (view.money or 0) >= pay, sound = "confirm", onClick = function()
+							armed = nil
+							act("plHome", { id = h.id })
+						end }, { name = "Never", text = "Not now", style = "ghost", onClick = function()
+							armed = nil
+							render()
+						end } })
+					end
+				end
+			end
+			if p.sellFor then
+				buttons({ { name = "Sell", text = if armed == "sell" then "Sure? Sell for " .. cash(p.sellFor) else "Sell my home", style = if armed == "sell" then "danger" else "ghost", onClick = function()
+					if armed ~= "sell" then
+						armed = "sell"
+						render()
+						return
+					end
+					armed = nil
+					act("plSellHome", nil)
+				end } })
+			end
+			return
+		end
+		if not r then
+			return
+		end
+		if r.now then
+			section("What it gives you", string.format("Tier %d of %d", r.tier, r.tiers))
+			note(r.now.gives, if r.shut or r.idle then C.faint else C.good)
+			note(string.format("It costs %s a year%s.", if (r.now.upkeep or 0) > 0 then cash(r.now.upkeep) else "nothing", if (r.now.income or 0) > 0 then " and earns about " .. cash(r.now.income) else ""))
+		end
+		local x = r.next
+		if x then
+			section(if r.tier > 0 then "The next step: " .. x.name else x.name, cash(x.price))
+			note(x.gives, C.text)
+			note(string.format("It costs %s a year%s.", if (x.upkeep or 0) > 0 then cash(x.upkeep) else "nothing", if (x.income or 0) > 0 then " and earns about " .. cash(x.income) else ""))
+			if not x.ok then
+				Kit.note(body, x.why or "Not now.", order(), C.crimsonHi).Name = "Why"
+			end
+			buttons({ { name = "Buy", text = (if r.tier > 0 then "Build it for " else "Buy it for ") .. cash(x.price), style = if r.tier > 0 then "secondary" else "primary", ok = x.ok == true, sound = "confirm", onClick = function()
+				act("asBuy", { id = id })
+			end } })
+		elseif r.tier > 0 then
+			note("It can't get any finer.")
+		end
+		if r.tier > 0 then
+			if r.inherit then
+				note("Your heir keeps it.")
+			end
+			buttons({ { name = "Sell", text = if armed == id then "Sure? Sell for " .. cash(r.sellFor) else "Sell it", style = if armed == id then "danger" else "ghost", onClick = function()
+				if armed ~= id then
+					armed = id
+					render()
+					return
+				end
+				armed = nil
+				act("asSell", { id = id })
+			end } })
+		end
+	end
+	local function itemName(item: string): string
+		for _, list in { view.my.decor, view.my.trophies, view.my.weapons } do
+			for _, d in list do
+				if d.id == item then
+					return d.name
+				end
+			end
+		end
+		return "Something old"
+	end
+	local function showPart(id: string, p: any)
+		if spot then
+			local k = spot
+			section("Spot " .. k)
+			row({ name = "Item_none", title = "Leave it empty", selected = p.spots[k] == "", onClick = function()
+				spot = nil
+				act("plDecor", { id = id, spot = k, item = nil })
+			end })
+			local function put(item: any, sub: string?, value: string?, can: boolean)
+				row({ name = "Item_" .. item.id, title = item.name, sub = sub, value = value, enabled = can, selected = p.spots[k] == item.id, onClick = function()
+					spot = nil
+					act("plDecor", { id = id, spot = k, item = item.id })
+				end })
+			end
+			if #view.my.weapons > 0 then
+				section("Your weapons, on a rack")
+				for _, w in view.my.weapons do
+					put(w, nil, nil, true)
+				end
+			end
+			if #view.my.trophies > 0 then
+				section("Your trophies")
+				for _, t in view.my.trophies do
+					put(t, nil, nil, true)
+				end
+			else
+				note("Beat a Gate's boss and a trophy of it can stand here.")
+			end
+			section("Furniture")
+			for _, d in view.my.decor do
+				put(d, nil, if d.have then "Yours" else cash(d.price), d.have == true or (view.money or 0) >= d.price)
+			end
+			return
+		end
+		note("What stands here, for everyone who walks in. Pick a spot.")
+		for k, item in p.spots do
+			row({ name = "Spot_" .. k, title = if item ~= "" then itemName(item) else "Empty", sub = "Spot " .. k, open = true, onClick = function()
+				spot = k
+				render()
+			end })
+		end
+	end
+	local function peoplePart(id: string, p: any)
+		if #p.staff > 0 then
+			section("Who works here")
+		end
+		for _, s in p.staff do
+			row({ name = "Staff", title = s.name, sub = if s.kin then "Family" .. (if s.since then ", since you were " .. s.since else "") else nil })
+			if s.kin then
+				buttons({ { name = "LetGo", text = "Let them do something else", style = "ghost", onClick = function()
+					act("plHire", { id = id })
+				end } })
+			end
+		end
+		if id == "home" then
+			note("Your family lives its own life. Come home and they are glad to see you.")
+			return
+		end
+		section("Your family")
+		if #view.my.kin == 0 then
+			note("Nobody in your family is old enough to work here. Everyone over 16 can.")
+		end
+		for _, k in view.my.kin do
+			row({ name = "Kin_" .. k.kin, title = k.name, sub = k.at and k.at ~= id and "Works at " .. ((view.my.places[k.at] or {}).name or "another place") or "Less goes wrong with family here, and you grow closer.", onClick = function()
+				act("plHire", { id = id, kin = k.kin })
+			end })
+		end
+	end
+	local function one(id: string)
+		local p = view.my.places[id]
+		local r = assetRow(id)
+		buttons({ { name = "Back", text = "All places", style = "ghost", onClick = function()
+			if spot then
+				spot = nil
+				render()
+			else
+				choose(nil)
+			end
+		end } })
+		local look = if id == "home" then (if p.tier == 6 and p.home then "home_estate" else nil) else id
+		if look then
+			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 then 130 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
+			picture(pic, look, math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
+		end
+		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
+		note(if p then p.address else Property and Property.address(id) or "")
+		note(if p then p.doing else r and r.line or "", C.text)
+		if not p then
+			buildingPart(id, nil, r)
+			return
+		end
+		if r and r.shut then
+			note("It is shut this year: the upkeep wasn't paid. It opens again the year you can pay it.", C.crimsonHi)
+		elseif r and r.idle then
+			note(r.idle, C.crimsonHi)
+		end
+		local here = view.inside == id
+		if here then
+			note("You are here.", C.good)
+		else
+			buttons({ { name = "GoThere", text = "Go there", style = "primary", onClick = function()
+				act("plGo", { id = id })
+			end } })
+		end
+		-- (what only this place does)
+		if id == "private_gate" then
+			buttons({ { name = "OpenGate", text = "Open my Gate", ok = view.walking == true, onClick = function()
+				act("asGate", {})
+			end }, { name = "Practice", text = "Open it to practise", ok = view.walking == true, onClick = function()
+				act("asGate", { practice = true })
+			end } })
+		elseif id == "guards" then
+			buttons({ { name = "CallGuards", text = if view.walking then "Call them to me" else "Walk the city to call them", ok = view.walking == true, onClick = function()
+				act("asGuards", nil)
+			end } })
+		end
+		if p.trouble then
+			section("Something is wrong")
+			row({ name = "Trouble", title = p.trouble.what, sub = "It earns a quarter less until it is put right." })
+			buttons({ { name = "Fix", text = if here then p.fixes .. " yourself, free" else "Send someone, " .. cash(p.trouble.cost), onClick = function()
+				act("plFix", { id = id })
+			end } })
+			if not here then
+				note("Go there and you can do it yourself for free.")
+			end
+		end
+		if #p.calls > 0 then
+			section("Waiting for you")
+			for _, c in p.calls do
+				row({ name = "Call_" .. c.i, title = c.who, sub = c.ask })
+				local function answer(key: string): any
+					local x = c[key]
+					return { name = "Answer_" .. c.i .. key, text = x.text .. "\n" .. (if here then x.here else x.away), onClick = function()
+						if act("plAnswer", { id = id, call = c.i, pick = key }) and here and open == m.frame then
+							PlacesUI.close() -- (now do it: the mark is over the first bit of work)
+						end
+					end }
+				end
+				buttons({ answer("a"), answer("b") })
+			end
+			note(if here then "Pick one, then do it: two bits of work, for the whole reward." else "You can send word from anywhere for half. Go there and do it yourself for all of it.")
+		end
+		Kit.segments({ parent = body, order = order(), zIndex = Z, at = part, items = { { "year", "This year" }, { "people", "People" }, { "show", "On show" }, { "building", "Building" } }, onPick = function(which: string)
+			part, spot, armed = which, nil, nil
+			render()
+		end })
+		if part == "year" then
+			note("One decision, until you change it.")
+			for _, x in p.plans do
+				row({ name = "Plan_" .. x.key, title = x.name, sub = x.line, selected = x.key == p.plan, onClick = function()
+					act("plPlan", { id = id, key = x.key })
+				end })
+			end
+			if (p.good or 0) > 0 then
+				note(string.format("Its good name: %d of %d. People you treat well talk about it.", p.good, p.goodMax), C.good)
+			end
+		elseif part == "people" then
+			peoplePart(id, p)
+		elseif part == "show" then
+			showPart(id, p)
+		else
+			buildingPart(id, p, r)
+		end
+	end
+
+	-- ── the auction ──
+	local function auction()
+		note("Once a year the Association sells one relic from before the Gates. No bidding and no luck: pay the hammer price and it is yours. A new lot comes next year.")
+		local function lot(x: any, name: string, line: string, action: string, payload: any)
+			section(name, cash(x.price))
+			row({ name = "Lot", title = x.name, sub = x.gives })
+			if x.owned then
+				note("You own it.", C.good)
+				return
+			end
+			note(line)
+			if not x.ok then
+				note(if (view.age or 0) < 18 then "You have to be 18 to bid." else string.format("You have %s.", cash(view.money)), C.crimsonHi)
+			end
+			buttons({ { name = "Hammer", text = "Pay the hammer price", ok = x.ok == true, sound = "confirm", onClick = function()
+				act(action, payload)
+			end } })
+		end
+		local a = view.auction
+		if a then
+			lot(a, "This year's relic", "No upkeep, and your heir keeps it.", "asRelic", { id = a.id })
+			if a.gear then
+				lot(a.gear, "This year's equipment", "Sold nowhere else.", "asLot", nil)
+			end
+		end
+		section("Your relics")
+		if #(view.relics or {}) == 0 then
+			Kit.empty(body, "None yet.", order())
+		end
+		for _, r in view.relics or {} do
+			row({ name = "Relic", title = r.name, sub = r.gives })
+		end
+	end
+
+	render = function()
+		clear()
+		if not view or not view.my then
+			note("Counting what you own...")
+			return
+		end
+		m.sub.Text = string.format("You have %s. Your places cost %s a year and earn about %s.", cash(view.money), cash(view.upkeep), cash(view.income))
+		if tab == "auction" then
+			auction()
+		elseif chosen then
+			one(chosen)
+		else
+			streets()
+		end
+	end
+	m.tab("places", "PLACES", function()
+		tab = "places"
+		choose(nil)
+	end)
+	m.tab("auction", "AUCTION", function()
+		tab = "auction"
+		render()
+	end)
+	m.setTab(tab)
+	local function go(where: any)
+		if type(where) ~= "table" then
+			return
+		end
+		local id = where.buy or where.id
+		if type(id) == "string" then
+			chosen = if id == "home_estate" then "home" else id
+			part = if where.buy then "building" else "year"
+		end
+	end
+	go(at)
+	render()
+	if not (first and first.my) then
+		task.spawn(act, "asView", nil)
+	end
+	return {
+		tab = function(id: string)
+			tab = id
+			m.setTab(id)
+			render()
+		end,
+		choose = choose,
+	}
+end
+
+return PlacesUI

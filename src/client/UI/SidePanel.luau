@@ -807,7 +807,7 @@ local MORE = {
 	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
-	{ id = "assets", name = "Assets", icon = "misc.year", line = "Buildings, businesses and relics: what you own and what it gives.", action = "openAssets", hunter = true },
+	{ id = "places", name = "My places", icon = "act.house", line = "Your home, your buildings, and who is waiting for you there.", action = "openPlaces", hunter = true },
 
 	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.shield"},
     {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},

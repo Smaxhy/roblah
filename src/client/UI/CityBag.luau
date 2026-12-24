@@ -30,60 +30,6 @@ function Bag.reward(_gui,data)
     if data.item then gain.item={name=data.item,gearId=data.gearId,sold=data.sold} end
     require(script.Parent.Parent.Notices).gain(gain)
 end
-function Bag.home(gui,d,call)
-    local prev=gui:FindFirstChild("HomeBrief")
-    if prev then prev:Destroy() end
-    local f=box(gui,"HomeBrief",438,354)
-    f.Size=UDim2.fromScale(.85,.91)
-    f.ZIndex=80
-    local title=label(f,"",18,10,-70,30,18,white)
-    local function close() f:Destroy() end
-    Kit.closeButton(f,close,24).Position=UDim2.new(1,-6,0,4)
-    local list=Instance.new("ScrollingFrame",f)
-    list.Name="HomeActions"
-    list.Position=UDim2.fromOffset(14,48) list.Size=UDim2.new(1,-28,1,-57)
-    list.BackgroundTransparency=1 list.BorderSizePixel=0 list.ScrollBarThickness=4 list.ZIndex=23
-    list.ScrollBarImageColor3=C.strokeHi list.CanvasSize=UDim2.new() list.AutomaticCanvasSize=Enum.AutomaticSize.Y
-    local function page(name,tip)
-        title.Text=name list:ClearAllChildren() list.CanvasPosition=Vector2.zero
-        local note=label(list,tip,4,0,-12,48,14,dim)
-        note.TextWrapped=true
-        return note
-    end
-    local busy=false
-    local function action(name,txt,y,fn,primary)
-        local b=label(list,txt,1,y,-9,45,14,if primary then C.onAccent else white,function()
-            if busy then return end
-            busy=true
-            local ok,err=pcall(fn)
-            busy=false
-            if not ok then warn("[Home] "..tostring(err)) end
-        end)
-        b.Name=name b.TextWrapped=true b.TextXAlignment=Enum.TextXAlignment.Center
-        b.BackgroundTransparency=0 b.BackgroundColor3=if primary then C.accent else panel Instance.new("UICorner",b).CornerRadius=UDim.new(0,8)
-        return b
-    end
-
-    local function upgrades()
-        local h=d.house or {}
-        local offer=h.offer
-        local note=page("Apartment, level "..(h.level or 0).." of 3","You have "..(h.balance or 0).." million won. Upgrades last for this life.")
-        local details=label(list,if offer then offer.name..": "..offer.benefit else "Fully upgraded. Each clear earns an extra crystal, frame and lens.",3,54,-8,55,15,gold)
-        details.TextWrapped=true
-        if offer then
-            local confirmed=false
-            local buy
-            buy=action("Buy","Upgrade for "..offer.cost.." million won",120,function()
-                if not confirmed then confirmed=true buy.Text="Confirm: "..offer.cost.." million won" return end
-                local res=call("hwGuildHome",{op="upgrade",level=h.level})
-                if res and res.ok then d.house=res upgrades()
-                else note.Text=(res and res.error) or "Try again." confirmed=false buy.Text="Upgrade for "..offer.cost.." million won" end
-            end,true)
-        end
-        action("Done","Close",173,close)
-    end
-    upgrades()
-end
 function Bag.toggle(gui,call)
     local old=gui:FindFirstChild("CityBag")
     if old then old:Destroy() return end

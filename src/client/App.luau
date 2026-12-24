@@ -2158,7 +2158,7 @@ function App.start()
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
 		end
 	end
-	-- (the estate) the Association's screen, the ASSETS screen and the Forge's CRAFT tab: from
+	-- (the estate) the Association's screen, MY PLACES and the Forge's CRAFT tab: from
 	-- MORE on the life screen, or the Association's desk and bench in the city (the server
 	-- pushes openAssoc / openCraft)
 	local function estateGui(): ScreenGui
@@ -2174,13 +2174,14 @@ function App.start()
 			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab)
 		end
 	end
-	function actions.openAssets(view: any?)
-		local okA, AssetsUI = pcall(function()
-			return require(UI:WaitForChild("AssetsUI", 2)) :: any
+	-- MY PLACES (client/UI/PlacesUI). at: { id, call? } one of yours, { buy = id, home = tier? } one to buy
+	function actions.openPlaces(view: any?, at: any?)
+		local okA, PlacesUI = pcall(function()
+			return require(UI:WaitForChild("PlacesUI", 2)) :: any
 		end)
-		if okA and AssetsUI then
+		if okA and PlacesUI then
 			sound("click")
-			AssetsUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil)
+			PlacesUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, at)
 		end
 	end
 	function actions.openCraft()
@@ -2301,26 +2302,6 @@ function App.start()
 
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
-		if res then
-			applyResponse(res)
-			if after then
-				after()
-			end
-		end
-	end
-
-	-- (homes) a home of your own from the shop's HOMES tab, and selling it back
-	function actions.buyHome(id: string, after)
-		local res = call("buyHome", { id = id })
-		if res then
-			applyResponse(res)
-			if after then
-				after()
-			end
-		end
-	end
-	function actions.sellHome(after)
-		local res = call("sellHome", {})
 		if res then
 			applyResponse(res)
 			if after then
@@ -3665,6 +3646,19 @@ end
 		end
 		if payload.openCraft then
 			actions.openCraft()
+		end
+		-- a place's desk, a caller, a lot with nothing on it yet: MY PLACES at that page
+		if type(payload.openPlaces) == "table" then
+			actions.openPlaces(nil, payload.openPlaces)
+		end
+		-- the guild tower's table, the hangar's desk
+		if payload.openGuild and actions.openGuilds then
+			actions.openGuilds()
+		end
+		if payload.openTaxi then
+			pcall(function()
+				(require(script.Parent:WaitForChild("HunterLive", 2)) :: any).openTaxi()
+			end)
 		end
 		-- a gear rack (the home's) opened the life's Gear page
 		if payload.openGear then

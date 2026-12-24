@@ -2787,8 +2787,8 @@ local STATES = {
 		end,
 	},
 	{
-		name = "assets",
-		note = "ASSETS, OWNED: what you own with what each gives and its upkeep, all the effects added up, last year, WHAT TO BUY NEXT.",
+		name = "places",
+		note = "MY PLACES: who is waiting, home, and the three lanes with every building as a picture, yours lit.",
 		pack = "BitLeveling",
 		run = function(h)
 			local life = h.serverLife()
@@ -2806,36 +2806,64 @@ local STATES = {
 			As.sync(life)
 			h.pushLife()
 			h.wait(1.2)
-			local UI = h.ui("AssetsUI")
+			e.owned.cafe.calls, e.owned.cafe.trouble = { 1, 2 }, 1
+			local UI = h.ui("PlacesUI")
 			UI.open(overlay(h), function(action, payload)
 				return h.call(action, payload)
 			end, nil)
 			h.wait(1.2)
-			h.assert(h.has("Assets"), "the ASSETS screen didn't open")
-			h.assert(h.findText("WHAT TO BUY NEXT") ~= nil, "no next purchase")
+			h.assert(h.has("Places"), "MY PLACES didn't open")
+			h.assert(h.findText("WAITING FOR YOU") ~= nil and h.has("Lot_cafe") and h.has("Lot_guild_tower"), "no waiting list, or no streets")
 		end,
 	},
 	{
-		name = "assets-buildings",
-		note = "ASSETS, BUILDINGS: every building with its tiers, what the next one gives, its price and upkeep, and why you can't buy it yet.",
+		name = "places-one",
+		note = "MY PLACES, one place: its picture and address, GO THERE, trouble, who is waiting with two answers each, this year's decision.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_building"), "no BUILDINGS tab")
+			h.assert(h.press("Lot_cafe"), "the cafe can't be pressed")
 			h.wait(0.5)
+			h.assert(h.has("GoThere") and h.has("Fix") and h.has("Answer_1a") and h.has("Plan_high"), "something is missing on its page")
 		end,
 	},
 	{
-		name = "assets-auction",
-		note = "ASSETS, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
+		name = "places-show",
+		note = "MY PLACES, ON SHOW: what can stand on a set spot: your weapons, trophies and furniture.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_show"), "no ON SHOW")
+			h.wait(0.3)
+			h.assert(h.press("Spot_1"), "no spot")
+			h.wait(0.3)
+			h.assert(h.has("Item_f_plant"), "nothing to put there")
+		end,
+	},
+	{
+		name = "places-buy",
+		note = "MY PLACES, a building you don't own: its picture, what it gives, its price and one button.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.2)
+			h.press("Back")
+			h.wait(0.3)
+			h.assert(h.press("Lot_guild_tower"), "no guild tower on Crest Lane")
+			h.wait(0.5)
+			h.assert(h.has("Buy"), "no button to buy it")
+		end,
+	},
+	{
+		name = "places-auction",
+		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_auction"), "no AUCTION tab")
 			h.wait(0.5)
-			h.assert(h.findText("THE GRAND AUCTION") ~= nil, "no auction")
+			h.assert(h.findText("THIS YEAR'S RELIC") ~= nil, "no auction")
 		end,
 		after = function(h)
 			pcall(function()
-				h.ui("AssetsUI").close()
+				h.ui("PlacesUI").close()
 			end)
 		end,
 	},

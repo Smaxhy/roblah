@@ -136,8 +136,8 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 		local a = ctx.actions
 		if id == "job" and a.openLife then
 			a.openLife("Career")
-		elseif id == "home" and a.openAssets then
-			a.openAssets()
+		elseif id == "home" and a.openPlaces then
+			a.openPlaces()
 		elseif id == "family" and a.openFamily then
 			a.openFamily()
 		end
@@ -162,6 +162,9 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 			b.Activated:Connect(function()
 				go(d.id)
 			end)
+		end
+		if d.id == "home" then
+			self.dot = new("Frame", { Name = "Dot", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(8, 8), Visible = false, ZIndex = 5, Parent = b }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 		end
 		self.cells[d.id] = { button = b, icon = icon, word = word, value = value }
 	end
@@ -198,6 +201,9 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 			c.value.Text = Format.escape(f.value)
 			c.value.TextColor3 = f.color or (if f.quiet then C.sub else C.text)
 		end
+		-- (somebody waits at one of your places: a dot, never a pop-up)
+		local e = life and life.estate
+		self.dot.Visible = type(e) == "table" and (tonumber(e.waiting) or 0) > 0
 	end
 	self:shape(false)
 	return self

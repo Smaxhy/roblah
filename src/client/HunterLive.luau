@@ -160,6 +160,7 @@ function HunterLive.start(opts: any?)
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
 	-- (the forges of the streets and of your home: their look is drawn here, near and far)
 	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
+	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
@@ -876,14 +877,6 @@ function HunterLive.start(opts: any?)
             return
         end
         if type(d)=="table" and d.raidChoice then raidDialog(d) return end
-        if type(d)=="table" and d.apartment then
-            require(script.Parent.UI.CityBag).home(gui,{house=d.apartment},call)
-            return
-        end
-        if type(d)=="table" and d.arrival then
-            toast("Home. Use the desk to renovate or the door to go outside.",{notice="place",key="home"})
-            return
-        end
         if type(d)=="table" and d.pathFx then
             local tween=game:GetService("TweenService")
             local guard=d.pathFx=="Vanguard"
