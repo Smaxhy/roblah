@@ -6862,6 +6862,30 @@ function Dungeon.install(L: any)
 			send = function(inst: any, fx: string, d: any)
 				fxTo(inst, fx, d)
 			end,
+			-- (a share of a Hunter's Health back, and their mana at many times its pace for a moment)
+			mend = function(inst: any, player: Player, share: number, mana: number?)
+				local ch = player.Character
+				local h = ch and ch:FindFirstChildOfClass("Humanoid")
+				local root = rootOfPlayer(player)
+				if not ch or not h or h.Health <= 0 then
+					return
+				end
+				local n = math.min(h.MaxHealth - h.Health, h.MaxHealth * share)
+				if n >= 1 then
+					h.Health += n
+					if root then
+						fxTo(inst, "potion", { player = player.UserId, at = v3t(root.Position), amount = math.floor(n) })
+					end
+				end
+				if mana and mana > 1 then
+					ch:SetAttribute("ManaSurge", mana)
+					task.delay(4, function()
+						if ch.Parent and ch:GetAttribute("ManaSurge") == mana then
+							ch:SetAttribute("ManaSurge", nil)
+						end
+					end)
+				end
+			end,
 		}
 		D.goals = DungeonGoals.install(hands)
 		D.turns = Dungeon.Turns.install(hands)

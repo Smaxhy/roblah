@@ -6,7 +6,9 @@
 	     solid, and the hall opens
 	  3. every turn, left alone: the hall still opens as soon as the last monster is down
 	  4. a boss's room with kegs or a gong in it; and what the last hall leaves behind is gone
-		lune run tests/gate_turns_check [turn]
+	  5. what only this place does (server/HunterLive/DungeonOwn): every kind of place has one, each of its
+	     ten ways used and left alone, and every one of them stands up, steps and is gone again
+		lune run tests/gate_turns_check [turn|boss|own]
 	Exit code 1 on any failure.
 ]]
 
@@ -92,6 +94,37 @@ do
 	print("        at each rank: " .. table.concat(counts, ", "))
 	check(few == nil, "five or more at every rank", few)
 	check(words and #Turns.order >= 12, #Turns.order .. " of them, each one line")
+	-- (what only this place does)
+	local Types = h.require(h.sharedRoot.Games.BitLeveling.DungeonTypes)
+	local Own, bare, long, ways, hows = Turns.Own, "", "", {}, {}
+	for _, d in Types.list do
+		if #d.ranks > 0 then
+			local e = Own.OF[d.id]
+			if not e or not table.find(Own.HOW, e.how) or not e.name or not e.hint then
+				bare ..= " " .. d.id
+			else
+				hows[e.how] = (hows[e.how] or 0) + 1
+				if #e.line > 95 then
+					long ..= " " .. d.id .. ":" .. #e.line
+				end
+				for _, rank in d.ranks do
+					ways[rank] = ways[rank] or {}
+					ways[rank][e.how] = true
+				end
+			end
+		end
+	end
+	local least, told = 99, {}
+	for rank = 1, 6 do
+		local n = 0
+		for _ in ways[rank] or {} do
+			n += 1
+		end
+		least = math.min(least, n)
+		table.insert(told, LETTER[rank] .. " " .. n)
+	end
+	check(bare == "" and long == "", "every kind of place has something no other has, said in one line", bare .. long)
+	check(least >= 5, "and at every rank there are many ways of it (" .. table.concat(told, ", ") .. ")")
 	check(twice == 0 and never == "", "200 Gates at each rank: none twice, none of the last few, all of them come up", twice .. never)
 end
 
@@ -313,6 +346,97 @@ local function driver()
 		end,
 	}
 
+	-- (what only this place does, by how it works)
+	local function first(room: any): any
+		for _, m in room.monsters do
+			if D.hpOf(m) > 0 and m.model.PrimaryPart then
+				return m
+			end
+		end
+		return nil
+	end
+	local OWN: any = {
+		rails = function(_room, t)
+			if not t.blow and clock() >= t.ready then
+				put(t.posts[1].at + Vector3.new(2, 3, 0))
+			end
+			seen.ok = t.hits >= 1
+		end,
+		shake = function(_room, t)
+			for _, s in t.list do
+				if not s.at2 then
+					local m = first(_room)
+					if m and not seen.led then
+						m.lureAt, m.lureUntil = s.at, clock() + 3
+					end
+					put(s.at + Vector3.new(3, 3, 0))
+					break
+				end
+			end
+			seen.ok = t.hits >= 1
+		end,
+		light = function(_room, t)
+			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			for _, l in t.list do
+				if not l.back then
+					hum.Health = hum.MaxHealth * 0.5
+					put(l.at + Vector3.new(1, 3, 0))
+					wait(0.3)
+					seen.mended = seen.mended or (l.back ~= nil and hum.Health > hum.MaxHealth * 0.55 and p.Character:GetAttribute("ManaSurge") ~= nil)
+					break
+				end
+			end
+			seen.ok = seen.mended
+		end,
+		pods = function(_room, t)
+			for _, o in t.list do
+				if not o.gone then
+					put(o.at + Vector3.new(1, 3, 0))
+					break
+				end
+			end
+			seen.ok = t.popped >= 4
+		end,
+		maw = function(_room, t)
+			seen.ok = t.hits >= 1
+		end,
+		gust = function(room, t)
+			if t.heaps >= 1 then
+				seen.ok = true
+			elseif t.blow then
+				-- (they do end up near each other)
+				local m = first(room)
+				seen.at = m and m.lureAt
+			end
+		end,
+		echo = function(room, t)
+			strike(first(room), 0.3)
+			seen.ok = t.hits >= 1
+		end,
+		risen = function(room, t)
+			local m = first(room)
+			if t.rose == 0 and m then
+				m.hum.Health = 0
+			elseif t.rose >= 1 then
+				for _, o in room.monsters do
+					if D.hpOf(o) > 0 and o.hum.Health < o.hum.MaxHealth * 0.95 then
+						seen.ok = true
+					end
+				end
+			end
+		end,
+		called = function(_room, t)
+			if t.now then
+				strike(t.now.m, 0.5)
+			end
+			seen.ok = t.won >= 2
+		end,
+		beat = function(_room, t)
+			put(t.list[(t.k - 1) % #t.list + 1] + Vector3.new(2, 3, 0))
+			seen.ok = t.with >= 2
+		end,
+	}
+
 	local function walk(id: string, rank: number, use: any?)
 		seen = {}
 		D.forceTurn = id
@@ -398,6 +522,63 @@ local function driver()
 	for _, id in Turns.order do
 		if only == nil or only == id then
 			walk(id, Turns.DEFS[id].ranks[2], nil)
+		end
+	end
+	if only == nil or only == "own" then
+		print("5. what only this place does")
+		for k, how in Turns.Own.HOW do
+			walk("own:" .. how, k % 4 + 2, OWN[how])
+			walk("own:" .. how, 6 - k % 3, nil)
+		end
+		local inst = open(4, "clear")
+		if inst then
+			local room = nil
+			for _ = 1, 80 do
+				room = inst.rooms[1]
+				if #(room.monsters or {}) >= 3 then
+					break
+				end
+				put(open2(room.layout))
+				heal()
+				wait(0.25)
+			end
+			local broke, left, n, most = "", "", 0, 0
+			for place, e in Turns.Own.OF do
+				n += 1
+				room.turn = { id = "own", own = e }
+				D.turns.wake(inst, room, clock())
+				local parts = 0
+				for _ = 1, 24 do
+					heal()
+					for _, m in room.monsters do
+						m.hum.Health = math.max(m.hum.Health, m.hum.MaxHealth * 0.5)
+					end
+					if room.turn.posts and not room.turn.blow then
+						put(room.turn.posts[1].at + Vector3.new(2, 3, 0))
+					elseif room.turn.list and room.turn.list[1] and typeof(room.turn.list[1]) == "table" then
+						put(room.turn.list[1].at + Vector3.new(2, 3, 0))
+					end
+					wait(0.25)
+					parts = math.max(parts, #(room.turn.things or {}))
+				end
+				most = math.max(most, parts)
+				if room.turn.broken or not room.turn.woke then
+					broke ..= " " .. place
+				end
+				D.turns.cleared(inst, room)
+				for _, x in inst.layout.model:GetDescendants() do
+					if x:GetAttribute("Turn") == "own" then
+						left ..= " " .. place
+						break
+					end
+				end
+			end
+			check(broke == "", n .. " places: each one's own stands up and runs", broke)
+			check(left == "" and most <= 90, "and is gone again (" .. most .. " parts at most)", left)
+			room.turn = nil
+			D.abandon(inst)
+			session.profile.Data.life.battle = nil
+			wait(0.5)
 		end
 	end
 	if only == nil or only == "boss" then

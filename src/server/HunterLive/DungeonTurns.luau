@@ -12,7 +12,11 @@
 		Turns.mood(rank, seed, last)  how the boss is found this time (or nil): Turns.MOODS
 		Turns.install(X) -> { wake(inst, room, now), step(inst, room, now, dt), cleared(inst, room), boss(inst, room, boss, free) }
 		                       .line(room) -> a few words for the HUD's objective
-	  X: DungeonGoals.install's, and hurt(m, amount, player), rock(inst, at, radius, after), send(inst, fx, data)
+	  X: DungeonGoals.install's, and hurt(m, amount, player), rock(inst, at, radius, after), send(inst, fx, data),
+	     mend(inst, player, share of Health, mana)
+
+	One of a Gate's turns is the place's OWN (id "own", server/HunterLive/DungeonOwn): what no other kind of
+	place does. room.turn.own is its entry there; most Gates have it in one hall.
 
 	THE RULES: nothing to hold, wait for or read twice: you walk into a thing and it happens. A turn never
 	keeps a hall shut (every one of them is over when the last monster is), never punishes anybody for
@@ -22,7 +26,11 @@
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 
+local TweenService = game:GetService("TweenService")
+local Own = require(script.Parent.DungeonOwn)
+
 local Turns = {}
+Turns.Own = Own
 Turns.DEFS = {
 	kegs = { name = "Mana kegs", line = "Somebody left kegs of raw mana in here. Run into one and it rolls.", hint = "run into the kegs", ranks = { 1, 6 }, least = 3 },
 	runaways = { name = "Runaways", line = "Little lights, dozens of them, all running the other way. Catch some!", hint = "catch the little lights", ranks = { 1, 3 }, least = 3 },
@@ -42,6 +50,8 @@ Turns.order = { "kegs", "runaways", "statues", "gilded", "momentum", "gong", "du
 Turns.BOSS = { "kegs", "gong" }
 Turns.TUNE = {
 	most = 4, -- (halls with one, in a Gate)
+	own = 0.7, -- (how often a Gate with a single hall to give has the place's own in it; with two or more, always)
+	bossOwn = 0.4, -- (of the bosses' rooms that have something in them: the place's own, where it has one for that)
 	bossOdds = 0.35, -- (a boss's room with something to use in it)
 	keg = { reach = 15, share = 0.42, big = 0.14, boss = 0.03, speed = 62, far = 46, n = 5 },
 	runaways = { n = 9, stay = 16, speed = 13, near = 5, pay = 3 },
@@ -119,18 +129,42 @@ function Turns.assign(inst: any, seed: number, recent: { string }?, force: strin
 	end
 	local rng = Random.new((math.floor(tonumber(seed) or 1) * 3571 + 7) % 2147483647)
 	local n = math.min(#can, Turns.TUNE.most)
+	-- (the place's own takes one of them: forced, "own" or "own:rails" is any place's that works that way)
+	local how = force and string.match(force, "^own:?(%w*)$")
+	local own = n > 0 and (n > 1 or rng:NextNumber() < Turns.TUNE.own) or how ~= nil
 	local ids = Turns.choose({ rank = inst.rank, seed = seed, recent = recent, n = n })
+	local at = if own and #ids > 0 then rng:NextInteger(1, #ids) else 0
 	inst.turns = {}
+	local others = {}
 	for k, id in ids do
 		-- (spread out, when there are more halls than turns)
 		local room = can[math.floor((k - 0.5) * #can / #ids) + 1]
-		room.turn = { id = force or id }
+		local entry = if how or (k == at and not force) then Own.of(inst, room) else nil
+		if how and how ~= "" then
+			for _, e in Own.OF do
+				entry = if e.how == how and (entry == nil or entry.how ~= how) then e else entry
+			end
+		end
+		room.turn = if entry then { id = "own", own = entry } else { id = if how then id else force or id }
 		table.insert(inst.turns, room.turn.id)
+		if not entry then
+			table.insert(others, room.turn.id)
+		end
 	end
 	if boss and #(boss.layout.spawns or {}) >= 4 and rng:NextNumber() < Turns.TUNE.bossOdds then
-		boss.turn = { id = Turns.BOSS[rng:NextInteger(1, #Turns.BOSS)], boss = true }
+		local entry = Own.of(inst, boss)
+		if entry and Own.BOSS[entry.how] and rng:NextNumber() < Turns.TUNE.bossOwn then
+			boss.turn = { id = "own", own = entry, boss = true }
+		else
+			boss.turn = { id = Turns.BOSS[rng:NextInteger(1, #Turns.BOSS)], boss = true }
+		end
 	end
-	return inst.turns
+	return others -- (those to remember: the place's own is always its own)
+end
+
+-- what a hall's turn is called, says and needs
+function Turns.def(turn: any): any
+	return if turn.own then { name = turn.own.name, line = turn.own.line, hint = turn.own.hint, least = 3 } else Turns.DEFS[turn.id]
 end
 
 function Turns.install(X: any): any
@@ -249,6 +283,13 @@ function Turns.install(X: any): any
 			c:Destroy()
 		end
 	end
+	-- (the Gate steps four times a second: what moves is carried smoothly from one step to the next)
+	local function tween(p: BasePart, props: any, dt: number)
+		TweenService:Create(p, TweenInfo.new(math.clamp(dt, 0.1, 10), Enum.EasingStyle.Linear), props):Play()
+	end
+	local function glide(p: BasePart, cf: CFrame, dt: number)
+		tween(p, { CFrame = cf }, math.clamp(dt * 1.1, 0.1, 10))
+	end
 	-- (what it looks and sounds like: client/HunterLive COMBAT_FX.turn)
 	local function boom(at: Vector3, radius: number, color: Color3, inst: any, what: string?)
 		X.send(inst, "turn", { what = what or "burst", at = v3t(at), radius = radius, color = { math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255) } })
@@ -333,6 +374,55 @@ function Turns.install(X: any): any
 		m.def.dmg *= dmg or 1
 	end
 
+	-- ── one of theirs that fights for you (not one of the hall's: nobody has to beat it, it takes nothing) ──
+	local function ally(inst: any, turn: any, at: Vector3, kind: string, words: string, color: Color3, scale: number): any?
+		local ok, m = pcall(X.Npcs.spawnMonster, inst.rank, at + V3(0, 3, 0), inst.incident, kind, true)
+		if not ok or not m or not m.model.PrimaryPart then
+			return nil
+		end
+		m.inertUntil = math.huge
+		m.leaveBe = true
+		m.dungeon = inst.id
+		if scale ~= 1 then
+			pcall(function()
+				m.model:ScaleTo(scale)
+			end)
+		end
+		return { m = m, at = at, words = named(m, words, color, true), bite = T.beast.bite, big = T.beast.big, next = 0 }
+	end
+	-- it goes for the nearest of them until its time (a.till) is up: false when it's gone
+	local function fightsFor(inst: any, room: any, a: any, now: number): boolean
+		local m = a.m
+		local root = m.model and m.model.Parent and m.model.PrimaryPart
+		if not root then
+			return false
+		end
+		local prey, pd = nil, math.huge
+		for _, o in alive(room) do
+			local d = flat(posOf(o), root.Position)
+			if d < pd and not o.boss then
+				prey, pd = o, d
+			end
+		end
+		if now >= a.till or not prey then
+			X.fx("kill", { at = v3t(root.Position), rank = m.rank, kind = m.kind })
+			pcall(X.Npcs.removeMonster, m)
+			return false
+		end
+		m.lureAt, m.lureUntil = X.steer(m, root.Position, posOf(prey)), now + 0.7
+		m.hum.WalkSpeed = 30
+		pcall(function()
+			m.hum:MoveTo(m.lureAt)
+		end)
+		if pd < T.beast.near + (m.def.size or 1) * 2 and now >= a.next then
+			a.next = now + T.beast.every
+			X.fx("hit", { from = v3t(root.Position), to = v3t(posOf(prey)), rank = m.rank, kind = m.kind })
+			X.hurt(prey, prey.hum.MaxHealth * (if prey.elite or prey.mid or prey.turned then a.big else a.bite), a.by)
+			hush(prey, now + 0.5)
+		end
+		return true
+	end
+
 	-- ── KEGS: run into one and it rolls the way you ran, and bursts on the first thing it meets ──
 	G.kegs = {
 		wake = function(inst: any, room: any, turn: any)
@@ -405,7 +495,8 @@ function Turns.install(X: any): any
 					end
 					if not keg.gone then
 						local cf = CFrame.lookAt(keg.at + V3(0, 1.8, 0), keg.at + V3(0, 1.8, 0) + keg.dir) * CFrame.Angles(-keg.went / 1.7, 0, 0)
-						keg.body.CFrame, keg.band.CFrame = cf, cf
+						glide(keg.body, cf, dt)
+						glide(keg.band, cf, dt)
 					end
 				end
 			end
@@ -452,7 +543,7 @@ function Turns.install(X: any): any
 						to = r.at + V3(room.layout.center.X - r.at.X, 0, room.layout.center.Z - r.at.Z).Unit * T.runaways.speed * math.min(dt, 0.3)
 					end
 					r.at = to
-					r.body.CFrame = CFrame.new(to + V3(0, 1.4 + math.abs(math.sin(now * 9 + r.k)) * 1.2, 0))
+					glide(r.body, CFrame.new(to + V3(0, 1.4 + math.abs(math.sin(now * 9 + r.k)) * 1.2, 0)), dt)
 				end
 			end
 		end,
@@ -735,7 +826,7 @@ function Turns.install(X: any): any
 				return
 			end
 			-- (it breathes: whoever looks can tell)
-			turn.lid.CFrame = CFrame.new(turn.at + V3(0, 3.1 + math.max(0, math.sin(now * 1.9)) * 0.35, 0))
+			glide(turn.lid, CFrame.new(turn.at + V3(0, 3.1 + math.max(0, math.sin(now * 1.9)) * 0.35, 0)), 0.25)
 			local _, d = nearest(people(inst), turn.at)
 			if d < T.mimic.near then
 				local kinds = X.pack(inst, room, 1, 91)
@@ -805,9 +896,12 @@ function Turns.install(X: any): any
 						end
 					end
 				end
-				b.hand.CFrame = CFrame.new(b.from + V3(b.way * b.length * k, 4, 0))
+				if not b.went then
+					b.went = true
+					glide(b.hand, CFrame.new(b.from + V3(b.way * b.length, 4, 0)), T.sweep.across)
+				end
 				if k >= 1 then
-					boom(b.hand.Position, 12, rgb(150, 130, 160), inst)
+					boom(b.from + V3(b.way * b.length, 4, 0), 12, rgb(150, 130, 160), inst)
 					b.hand:Destroy()
 					turn.blow = nil
 				end
@@ -909,20 +1003,12 @@ function Turns.install(X: any): any
 					kind, size = k, (d.size or 1) * 1000 + (d.hp or 0)
 				end
 			end
-			local ok, m = pcall(X.Npcs.spawnMonster, inst.rank, at + V3(0, 3, 0), inst.incident, kind, true)
-			if not ok or not m or not m.model.PrimaryPart then
+			local a = ally(inst, turn, at, kind, "Break its chain", rgb(120, 230, 255), 1.35)
+			if not a then
 				turn.over = true
 				return
 			end
-			-- (not one of the hall's: nobody has to beat it, and it takes nothing)
-			m.inertUntil = math.huge
-			m.leaveBe = true
-			m.dungeon = inst.id
-			pcall(function()
-				m.model:ScaleTo(1.35)
-			end)
-			turn.words = named(m, "Break its chain", rgb(120, 230, 255), true)
-			turn.m, turn.at, turn.posts = m, at, {}
+			turn.ally, turn.m, turn.words, turn.at, turn.posts = a, a.m, a.words, at, {}
 			for k = 1, 3 do
 				local ang = k / 3 * math.pi * 2
 				local off = V3(math.cos(ang), 0, math.sin(ang)) * 7
@@ -935,55 +1021,51 @@ function Turns.install(X: any): any
 				return
 			end
 			local m = turn.m
-			local root = m.model and m.model.Parent and m.model.PrimaryPart
-			if not root then
+			if turn.ally.till then
+				turn.over = not fightsFor(inst, room, turn.ally, now)
+				return
+			end
+			if not (m.model and m.model.Parent and m.model.PrimaryPart) then
 				turn.over = true
 				return
 			end
-			if not turn.till then
-				hush(m, now + 0.7)
-				m.lureAt, m.lureUntil = turn.at, now + 0.7
-				local w, d = nearest(people(inst), turn.at)
-				if w and d < 8.5 then
-					turn.till, turn.by, turn.bite = now + T.beast.stay, w.player, 0
-					turn.words.Text = "Loose"
-					for _, p in turn.posts do
-						p:Destroy()
-					end
-					boom(turn.at + V3(0, 2, 0), 8, rgb(120, 230, 255), inst)
+			hush(m, now + 0.7)
+			m.lureAt, m.lureUntil = turn.at, now + 0.7
+			local w, d = nearest(people(inst), turn.at)
+			if w and d < 8.5 then
+				turn.till = now + T.beast.stay
+				turn.ally.till, turn.ally.by = turn.till, w.player
+				turn.words.Text = "Loose"
+				for _, p in turn.posts do
+					p:Destroy()
 				end
-				return
-			end
-			local list = alive(room)
-			local prey, pd = nil, math.huge
-			for _, o in list do
-				local d = flat(posOf(o), root.Position)
-				if d < pd and not o.boss then
-					prey, pd = o, d
-				end
-			end
-			if now >= turn.till or not prey then
-				turn.over = true
-				X.fx("kill", { at = v3t(root.Position), rank = m.rank, kind = m.kind })
-				pcall(X.Npcs.removeMonster, m)
-				return
-			end
-			m.lureAt, m.lureUntil = X.steer(m, root.Position, posOf(prey)), now + 0.7
-			m.hum.WalkSpeed = 30
-			pcall(function()
-				m.hum:MoveTo(m.lureAt)
-			end)
-			if pd < T.beast.near + (m.def.size or 1) * 2 and now >= turn.bite then
-				turn.bite = now + T.beast.every
-				local p, q = root.Position, posOf(prey)
-				X.fx("hit", { from = v3t(p), to = v3t(q), rank = m.rank, kind = m.kind })
-				X.hurt(prey, prey.hum.MaxHealth * (if prey.elite or prey.mid or prey.turned then T.beast.big else T.beast.bite), turn.by)
-				hush(prey, now + 0.5)
+				boom(turn.at + V3(0, 2, 0), 8, rgb(120, 230, 255), inst)
 			end
 		end,
 		stop = function(turn: any)
 			if turn.m and not turn.over then
 				pcall(X.Npcs.removeMonster, turn.m)
+			end
+		end,
+	}
+
+	-- ── WHAT ONLY THIS PLACE DOES (server/HunterLive/DungeonOwn) ──
+	local O = Own.install({
+		X = X, flat = flat, people = people, nearest = nearest, alive = alive, plain = plain, posOf = posOf, part = part, lamp = lamp, label = label,
+		named = named, unname = unname, boom = boom, blast = blast, hush = hush, spots = spots, inside = inside, glide = glide, tween = tween,
+		ally = ally, fightsFor = fightsFor,
+	})
+	G.own = {
+		wake = function(inst: any, room: any, turn: any, now: number)
+			O[turn.own.how].wake(inst, room, turn, now)
+		end,
+		step = function(inst: any, room: any, turn: any, now: number, dt: number)
+			O[turn.own.how].step(inst, room, turn, now, dt)
+		end,
+		stop = function(turn: any)
+			local g = O[turn.own.how]
+			if g.stop then
+				g.stop(turn)
 			end
 		end,
 	}
@@ -1008,7 +1090,7 @@ function Turns.install(X: any): any
 		if not turn then
 			return
 		end
-		local def = Turns.DEFS[turn.id]
+		local def = Turns.def(turn)
 		if not turn.boss and #alive(room) < def.least then
 			room.turn = nil
 			return
@@ -1055,7 +1137,7 @@ function Turns.install(X: any): any
 	end
 	function H.line(room: any): string?
 		local turn = room.turn
-		local def = turn and turn.woke and not turn.over and not turn.broken and Turns.DEFS[turn.id]
+		local def = turn and turn.woke and not turn.over and not turn.broken and Turns.def(turn)
 		return def and def.hint or nil
 	end
 	function H.cleared(_inst: any, room: any)
