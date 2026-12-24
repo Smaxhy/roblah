@@ -12,7 +12,11 @@
 	  camera shake     as set   as set   off                        (Kit.gfxShake x the player's own choice)
 	  sprint zoom      7        7        0                          (PlayerCamera.SPRINT_FOV)
 	  kit meshes       as built 0.6      0.3                        (KitDresser.CAP, UNITS, RADIUS)
-	  figures' detail  90       55       30 studs                   (Hunter/Garb.near: buckles, gems, thin trims)
+	  monsters         16 near  6 near   far versions only          (KitDresser.LITE_FROM, FULL_UNITS, LITE_BOSS)
+	  lamps            90       36       the 16 nearest             (client/Lamps; a boss's and a way out's always)
+	  figures' detail  60       40       22 studs                   (Hunter/Garb.near)
+	  people in full   9, 15    5, 10    only you, 4                (Hunter/Garb.most: so many others in full, so many
+	                                                               in the middle version, the rest in the far one)
 	  shadows          all      big      none                       (Lighting.GlobalShadows; small parts' CastShadow)
 	  particles        all      0.7      0.4 of each emitter's Rate (the world's, as it streams in)
 	  lights           all      all      no shadows, 0.7 range; small ones off
@@ -21,9 +25,11 @@
 	Streaming radius is the place's own (Workspace.StreamingTargetRadius can't be set by a client);
 	what Low does instead is draw less of what has streamed in.
 
-	AUTO measures the frame time for a few seconds once the city is up and picks a level (under
-	about 30 frames a second: Low; under about 48: Medium; else High). If the frame rate stays
-	poor for a long while afterwards it steps down once more; it never steps up by itself.
+	AUTO starts from a safe guess (Graphics.guess: touch only, screen size, Roblox's own graphics
+	slider), then follows the frame rate: a level down within about three seconds of a poor one (a
+	heavy fight), a level up only after a long steady stretch with room, and a level that turned
+	out too much isn't tried again for a while (longer each time). A change waits for the end of
+	your own blow, and a step up for the end of the fight. The player's own choice always wins.
 
 		Graphics.LEVELS, Graphics.PROFILE
 		Graphics.pick(avgDt) -> "low" | "medium" | "high"        (pure: Auto's choice)
@@ -43,18 +49,27 @@ local Graphics = {}
 Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
-	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, figures = 90, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
-	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, figures = 55, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, figures = 30, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
+	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, monsters = { 130, 16, false }, lamps = { 90, 260, 0 }, people = { 9, 15 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
+	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 4 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
 }
 -- a part with no side longer than this casts no shadow on Medium
 Graphics.SMALL = 3
 -- the crowd and the cars are only thinned past this many studs from the camera
 Graphics.CROWD_NEAR = 80
--- Auto: seconds measured, and the frame times (seconds) that pick Low and Medium
-Graphics.MEASURE = 5
+-- the frame times (seconds) that pick Low and Medium when a level is picked outright
 Graphics.LOW_DT = 1 / 30
 Graphics.MEDIUM_DT = 1 / 48
+-- Auto's pace (Graphics.autoStep)
+Graphics.AUTO = {
+	WINDOW = 2.5, -- seconds of frames looked at
+	SETTLE = 4, -- after a change or at the start: the world still arriving isn't the frame rate
+	DOWN = { high = 1 / 45, medium = 1 / 31 }, -- a level goes when the average frame is longer than this
+	STRAIGHT = 1 / 22, -- this bad on High: straight to Low
+	UP = { low = 1 / 48, medium = 1 / 56 }, -- room: every window shorter than this...
+	STEADY = 20, -- ...for this many seconds
+	RETRY = 60, RETRY_MOST = 900, -- a level that was too much waits this long, doubled each time
+}
 
 Graphics.level = "auto"
 Graphics.applied = "high"
@@ -67,6 +82,25 @@ function Graphics.pick(avgDt: number): string
 		return "medium"
 	end
 	return "high"
+end
+
+-- everything a level sets, worked out: what client/KitDresser and the world pass really keep to, on a
+-- PC or on a phone (tests/device_budget_check counts what is drawn with these)
+Graphics.DRESSER = { CAP = 2600, UNITS = 70, RADIUS = 260, UNIT_RADIUS = 220, BOSS_RADIUS = 420, ARM_RADIUS = 95 } -- (client/KitDresser's own)
+Graphics.PHONE = { CAP = 1000, UNITS = 30, RADIUS = 170, UNIT_RADIUS = 150, BOSS_RADIUS = 300, ARM_RADIUS = 60 }
+function Graphics.limits(level: string, phone: boolean?): any
+	local P = Graphics.PROFILE[level] or Graphics.PROFILE.high
+	local D = if phone then Graphics.PHONE else Graphics.DRESSER
+	local L = table.clone(P)
+	L.cap = math.floor(D.CAP * P.kit)
+	L.units = math.max(12, math.floor(D.UNITS * P.kit))
+	L.radius = D.RADIUS * (0.5 + 0.5 * P.kit)
+	L.unitRadius = D.UNIT_RADIUS * (0.5 + 0.5 * P.kit)
+	L.bossRadius = D.BOSS_RADIUS
+	L.armRadius = D.ARM_RADIUS
+	L.liteFrom, L.fullUnits, L.liteBoss = P.monsters[1], P.monsters[2], P.monsters[3]
+	L.crowdNear, L.small = Graphics.CROWD_NEAR, Graphics.SMALL
+	return L
 end
 
 local function sibling(name: string): any
@@ -103,16 +137,21 @@ local function fit(d: Instance, P: any)
 	elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
 		local b = base[d]
 		if b == nil then
-			b = { range = d.Range, shadows = d.Shadows, on = d.Enabled }
+			b = { range = d.Range, shadows = d.Shadows }
 			base[d] = b
 		end
 		d.Range = b.range * P.lightRange
 		d.Shadows = b.shadows and P.lightShadows
 		-- (Low: the small lamps go out; a light that was already off stays off)
+		-- (only what this put out is lit again: the street lamps come on and go off by themselves)
 		if P.lightRange < 1 and b.range <= 10 then
-			d.Enabled = false
-		else
-			d.Enabled = b.on
+			if d.Enabled then
+				b.put = true
+				d.Enabled = false
+			end
+		elseif b.put then
+			b.put = nil
+			d.Enabled = true
 		end
 	elseif d:IsA("BasePart") then
 		local b = base[d]
@@ -261,10 +300,21 @@ local function apply(level: string)
 		Dresser.UNITS = math.max(12, math.floor(kitBase.units * P.kit))
 		Dresser.RADIUS = kitBase.radius * (0.5 + 0.5 * P.kit)
 		Dresser.UNIT_RADIUS = kitBase.unitRadius * (0.5 + 0.5 * P.kit)
+		Dresser.LITE_FROM, Dresser.FULL_UNITS, Dresser.LITE_BOSS = P.monsters[1], P.monsters[2], P.monsters[3]
+	end
+	-- (the world's lamps: how many burn, how far off, and how much the shade is lifted for the rest)
+	local Lamps = sibling("Lamps")
+	if Lamps then
+		Lamps.COUNT, Lamps.FAR = P.lamps[1], P.lamps[2]
+	end
+	local WorldLight = sibling("WorldLight")
+	if WorldLight then
+		WorldLight.LIFT = P.lamps[3]
 	end
 	pcall(function()
 		-- (how far off a figure's buckles and thin trims are still drawn: Hunter/Garb)
-		(require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Garb) :: any).near = P.figures
+		local Garb = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Garb) :: any
+		Garb.near, Garb.most = P.figures, P.people
 	end)
 	pcall(function()
 		Graphics.shadowsBase = if Graphics.shadowsBase == nil then Lighting.GlobalShadows else Graphics.shadowsBase
@@ -282,9 +332,111 @@ local function apply(level: string)
 	end
 end
 
-local measuring: any = nil
-local function measure()
-	measuring = { t = 0, n = 0, wait = 3 }
+-- ── Auto ──
+local UP: { [string]: string } = { low = "medium", medium = "high" }
+local DOWN: { [string]: string } = { high = "medium", medium = "low" }
+local ORDER: { [string]: number } = { low = 1, medium = 2, high = 3 }
+
+-- the first level, before anything is measured, and the highest Auto goes to (a phone stays at
+-- Medium: High would only make it hot). d = { touch, keyboard, gamepad, short = the screen's short
+-- side, slider = Roblox's own graphics slider (0 automatic, 1 to 10) }
+function Graphics.guess(d: any): (string, string)
+	local slider = tonumber(d.slider) or 0
+	local first, most = "medium", "high"
+	if d.touch and not d.keyboard then
+		most = "medium"
+		first = if (tonumber(d.short) or 400) < 700 then "low" else "medium"
+	end
+	if slider >= 1 and slider <= 3 then
+		first = "low"
+	elseif slider >= 8 and most == "high" then
+		first = "high"
+	end
+	return first, most
+end
+
+function Graphics.autoNew(first: string, most: string?): any
+	return { level = first, most = most or "high", t = 0, n = 0, settle = Graphics.AUTO.SETTLE, steady = 0, clock = 0, tries = {}, notBefore = {} }
+end
+-- a frame of `dt`: the level to change to now, or nil. ctx = { blow = in the middle of your own blow,
+-- fight = in a fight, away = the window isn't in front }
+function Graphics.autoStep(A: any, dt: number, ctx: any?): string?
+	local C = Graphics.AUTO
+	A.clock += dt
+	if (ctx and ctx.away) or dt > 0.5 then -- (a long hitch is loading, not the frame rate)
+		A.t, A.n = 0, 0
+		return nil
+	end
+	if A.settle > 0 then
+		A.settle -= dt
+		return nil
+	end
+	A.t += dt
+	A.n += 1
+	if A.t >= C.WINDOW then
+		local avg = A.t / A.n
+		A.t, A.n = 0, 0
+		local limit = C.DOWN[A.level]
+		if limit and avg > limit then
+			A.want = if avg > C.STRAIGHT then "low" else DOWN[A.level]
+			A.steady = 0
+			-- (this level was too much: not again for a while)
+			A.tries[A.level] = (A.tries[A.level] or 0) + 1
+			A.notBefore[A.level] = A.clock + math.min(C.RETRY_MOST, C.RETRY * 2 ^ (A.tries[A.level] - 1))
+		else
+			if A.want and ORDER[A.want] < ORDER[A.level] then
+				A.want = nil -- (it passed before the change could be made)
+			end
+			local room = C.UP[A.level]
+			A.steady = if room and avg < room then A.steady + C.WINDOW else 0
+			local up = UP[A.level]
+			A.want = if up and ORDER[up] <= ORDER[A.most] and A.steady >= C.STEADY and A.clock >= (A.notBefore[up] or 0) then up else nil
+		end
+	end
+	local want = A.want
+	if not want then
+		return nil
+	end
+	-- (never in the middle of a blow, and nothing is added while you fight)
+	if ctx and (ctx.blow or (ctx.fight and ORDER[want] > ORDER[A.level])) then
+		return nil
+	end
+	A.level, A.want, A.settle, A.steady = want, nil, C.SETTLE, 0
+	return want
+end
+
+local auto: any = nil
+local away = false
+local function device(): any
+	local d: any = { short = 1080, slider = 0 }
+	pcall(function()
+		local UIS = game:GetService("UserInputService")
+		d.touch, d.keyboard, d.gamepad = UIS.TouchEnabled == true, UIS.KeyboardEnabled == true, UIS.GamepadEnabled == true
+	end)
+	pcall(function()
+		local v = (Workspace.CurrentCamera :: Camera).ViewportSize
+		d.short = math.min(v.X, v.Y)
+	end)
+	pcall(function()
+		d.slider = (UserSettings() :: any).GameSettings.SavedQualityLevel.Value
+	end)
+	return d
+end
+Graphics.device = device
+local Anim: any = nil
+local function busy(): any
+	local ctx: any = { away = away }
+	pcall(function()
+		local ch = Players.LocalPlayer.Character
+		if not ch then
+			return
+		end
+		ctx.fight = (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow()
+		Anim = Anim or sibling("PlayerAnim")
+		local phase = Anim and Anim.phase(ch)
+		ctx.blow = phase == "wind" or phase == "strike"
+	end)
+	return ctx
 end
 
 function Graphics.set(level: string?)
@@ -292,12 +444,13 @@ function Graphics.set(level: string?)
 	Graphics.level = l
 	if l == "auto" then
 		-- (what Auto last chose stays in force while it measures again)
-		apply(Graphics.autoPick or Graphics.applied or "high")
-		if started then
-			measure()
+		if not auto then
+			local first, most = Graphics.guess(device())
+			auto = Graphics.autoNew(first, most)
 		end
+		auto.want, auto.settle, auto.t, auto.n = nil, Graphics.AUTO.SETTLE, 0, 0
+		apply(auto.level)
 	else
-		measuring = nil
 		apply(l)
 	end
 end
@@ -313,10 +466,27 @@ function Graphics.start()
 			table.insert(queue, d)
 		end
 	end)
+	-- (the city's street lamps: the nearest few burn)
+	task.spawn(function()
+		local Lamps = sibling("Lamps")
+		local city = Lamps and Workspace:WaitForChild("BitLevelingCity", 120)
+		if city then
+			Lamps.city(city)
+		end
+	end)
 	if Graphics.level == "auto" then
-		measure()
+		Graphics.set("auto")
 	end
-	local slow, crowdAt = 0, 0
+	pcall(function()
+		local UIS = game:GetService("UserInputService")
+		UIS.WindowFocusReleased:Connect(function()
+			away = true
+		end)
+		UIS.WindowFocused:Connect(function()
+			away = false
+		end)
+	end)
+	local crowdAt = 0
 	RunService.Heartbeat:Connect(function(dt)
 		-- the world, a few hundred pieces a frame
 		local P = Graphics.PROFILE[Graphics.applied] or Graphics.PROFILE.high
@@ -336,27 +506,10 @@ function Graphics.start()
 		if Graphics.level ~= "auto" then
 			return
 		end
-		-- Auto: a few seconds measured (after a moment for the city to settle), then a choice
-		local M = measuring
-		if M then
-			if M.wait > 0 then
-				M.wait -= dt
-			elseif dt < 0.5 then -- (a long hitch is loading, not the frame rate)
-				M.t += dt
-				M.n += 1
-				if M.t >= Graphics.MEASURE then
-					measuring = nil
-					Graphics.autoPick = Graphics.pick(M.t / math.max(1, M.n))
-					apply(Graphics.autoPick)
-				end
-			end
-		elseif Graphics.applied ~= "low" then
-			-- (poor for twenty seconds running: one step down, never up)
-			slow = if dt > Graphics.LOW_DT * 1.15 and dt < 0.5 then slow + dt else math.max(0, slow - dt * 2)
-			if slow > 20 then
-				slow = 0
-				Graphics.autoPick = if Graphics.applied == "high" then "medium" else "low"
-				apply(Graphics.autoPick)
+		if auto then
+			local to = Graphics.autoStep(auto, dt, busy())
+			if to then
+				apply(to)
 			end
 		end
 	end)

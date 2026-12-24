@@ -821,7 +821,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		heading("WEAPON LEVELS")
 		note("A weapon grows as you use it: every hit, every monster it finishes, every Gate it clears. Each level past the first adds 1% to its damage, up to level 20. Stars, enchants and shine stay as they are, and the level stays with the weapon when you forge it.")
 		heading("WHERE TO WORK")
-		note("You can look at this screen anywhere, but you work at a forge: the weaponsmith on Market Street (the Forge marker on the city map), a forge stall in another city, or the anvil in your own home (apartment tier 2).")
+		note("You can look at this screen anywhere, but you work at a forge: the weaponsmith on Market Street (the Forge marker on the city map), a forge stall in another city, or the forge bench in your own home.")
 		heading("THE MARKET")
 		note(string.format("The Hunters' Market keeps %d%% of every sale. An enchanted weapon sells with its enchants.", math.floor(((view and view.economy and view.economy.fee) or 0.1) * 100 + 0.5)))
 	end
