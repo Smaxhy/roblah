@@ -99,6 +99,27 @@ if kit then
 		table.insert(list, kit .. ":" .. first[s].id)
 	end
 end
+-- --moves=<class>[/<n>/<of>]: EVERY move of that class (those with a play of their own are in --plays), one
+-- small frame each, 0.2 s after it lands, the same place and light for all
+local every = type(opt.moves) == "string" and string.split(opt.moves, "/") or nil
+if every then
+	out.layout = { cols = 16, w = 200, h = 116, pad = 1 }
+	kit = "moves"
+	local ids = {}
+	for _, ab in A.list do
+		if (ab.class == every[1] or (ab.class == "any" and every[1] == "any")) and not ab.play and ab.shape then
+			table.insert(ids, ab)
+		end
+	end
+	table.sort(ids, function(a, b)
+		return if a.shape ~= b.shape then a.shape < b.shape elseif a.element ~= b.element then tostring(a.element) < tostring(b.element) else a.id < b.id
+	end)
+	for i, ab in ids do
+		if not every[2] or (i - 1) % tonumber(every[3]) == tonumber(every[2]) - 1 then
+			table.insert(list, (if every[1] == "any" then "fighter" else every[1]) .. ":" .. ab.id)
+		end
+	end
+end
 -- --plays=<n>/<of>: every play and form (tests/move_play_check beats FILE; --beats=FILE), four frames each
 if opt.plays then
 	local PlayFx = h.optional("PlayFx")
@@ -277,6 +298,13 @@ for _, spec in list do
 		wait = math.clamp(far / (ab.speed or 130), 0.05, 1.2)
 	elseif type(ab.delay) == "number" then
 		wait = math.clamp(ab.delay, 0.05, 1.5)
+	end
+	if every then
+		run(math.max(0.02, wait) + 0.2)
+		shoot(ab.shape .. " " .. element .. " " .. id)
+		run(0.8)
+		PA.release(h.casterModel)
+		continue
 	end
 	if kit then
 		run(math.max(0.02, wait * 0.7))

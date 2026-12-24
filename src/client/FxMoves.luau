@@ -208,7 +208,8 @@ CLASS.ranger = {
 			X.pins(P, at, P.R * 0.55, 1 + w, { dir = d, life = 0.8 + w * 0.12 })
 			if w >= 3 then
 				X.ring(P, at, P.R * 0.9)
-				X.mark(P, at, P.R * 0.5, 1.6)
+				X.litter(P, at, P.R * 0.55, { life = 0.9 + w * 0.2 })
+				X.mark(P, at, P.R * 0.6, 1.6)
 			end
 		end
 		if w >= 4 then
@@ -226,15 +227,17 @@ CLASS.healer = {
 	hit = function(P: any, at: Vector3, o: any?)
 		local w = P.weight
 		local g = onFloor(P, at, 0)
-		X.core(P, at, P.R * (if w >= 5 then 0.55 else 0.4), { rays = 0.7 })
-		X.petals(P, g + UP * 0.5, P.R * 0.8, 3 + w * 2, { rise = 2 + w * 0.5, life = 1 })
+		X.core(P, at, P.R * (if w >= 5 then 0.6 else 0.42), { rays = 0.85 })
+		X.petals(P, g + UP * 0.5, P.R * 0.8, 4 + w * 3, { rise = 2 + w * 0.6, life = 1.1 })
+		X.sparks(P, g + UP * 0.6, P.R * 0.7, { n = 8 * w * P.q })
 		if w >= 3 then
-			X.ring(P, g, P.R * 0.9)
-			X.spikes(P, g, P.R * 0.5, "petal", { life = 0.8 + w * 0.12, rings = { { 0.35, 5, 0.8 }, { 0.8, 7, 1.2 } } })
-			X.cool(P, g, P.R * 0.45, 0.8, { flat = true })
+			X.ring(P, g, P.R * 0.95)
+			X.plumes(P, g, P.R * 0.6, { life = 0.9 + w * 0.18 })
+			X.cool(P, g, P.R * 0.55, 1, { flat = true })
+			X.embers(P, g, P.R * 0.55, 0.8 + w * 0.3)
 		end
 		if w >= 4 then
-			X.shafts(P, g + UP, P.R * 0.9, { alpha = 0.5 })
+			X.shafts(P, g + UP, P.R * 0.9, { alpha = 0.7, life = 1.2 })
 		end
 	end,
 }
@@ -1018,7 +1021,11 @@ local function mending(P: any, C: any, at: Vector3, big: boolean)
 		local o = round(j * 2.1) * (0.9 + (j % 3) * 0.4)
 		X.line(P, g + o, g + o + UP * (4.6 + (j % 3) * 1.3) * P.s, 0.34, 0.04, 1, { t0 = j * 0.05, grow = true, linger = true, bend = across(round(j * 2.1)) * 0.6, tr = 0.2, bright = 3 })
 	end
-	X.petals(P, g + UP * 0.4, 2.4, if big then 8 else 4, { rise = 4, life = 1.4 })
+	if P.soft then
+		X.blessed(P, at)
+	else
+		X.petals(P, g + UP * 0.4, 2.4, if big then 8 else 4, { rise = 4, life = 1.4 })
+	end
 	X.seal(P, g, 2.2 + P.weight * 0.2, 1.1, { figure = "healer", draw = 0.25 })
 end
 function SHAPE.renew(P, list, wait, C)

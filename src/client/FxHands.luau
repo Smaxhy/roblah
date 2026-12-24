@@ -24,7 +24,7 @@ local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
-local WARM = Color3.fromRGB(255, 214, 150)
+local WARM = Color3.fromRGB(255, 206, 104)
 local cos, sin, pi, max, min, clamp = math.cos, math.sin, math.pi, math.max, math.min, math.clamp
 
 local function fx(): any
@@ -51,7 +51,7 @@ function FxHands.look(I: any): any
 	local P = X.look({ at = I.at, dir = I.dir, element = I.el, tier = I.tier, ult = ult, me = I.me, floor = I.floor, class = class, model = I.model, targets = I.targets, to = I.to })
 	if class == "healer" and (I.el == "life" or I.el == "holy") then
 		-- (a healer's light is warm, whatever it is made of)
-		P.hot = P.hot:Lerp(WARM, 0.35)
+		P.hot = P.hot:Lerp(WARM, 0.3)
 		P.glow = P.hot
 	end
 	if I.awakened and I.pal then
@@ -93,55 +93,114 @@ end
 -- ══ the wind-up ══
 local WIND: { [string]: (any, number) -> () } = {}
 FxHands.WIND = WIND
+-- (a big one is read from across the room: FxPieces.build, and a shape of the class's own over it)
+local function hand(P: any): () -> Vector3
+	local h = head(P)
+	return function()
+		return h
+	end
+end
 function WIND.mage(P, t)
 	X.seal(P, P.at, (2.1 + P.tier * 0.28) * (if P.ult then 1.6 else 1), t + 0.25, { draw = t * 0.7, turn = 0.2, figure = "mage" })
 	X.gather(P, function()
 		return head(P)
-	end, t, { dim = if P.ult then 0.45 else nil })
+	end, t, { dim = if P.ult then 0.55 else nil })
 	if P.weight >= 4 then
 		local h = head(P) + P.dir * 0.8
 		X.frame(P, h, 1.4 + P.tier * 0.16, { life = t + 0.05, n = 4 })
 		X.frame(P, h, 1.4 + P.tier * 0.16, { life = t + 0.05, n = 4, turn = pi / 4, spin = -1, t0 = t * 0.3, color = P.hot })
+		X.build(P, hand(P), t, { kind = "shard" })
+	end
+	if P.weight >= 5 then
+		-- (three figures stacked overhead, each wider, turning against the one below)
+		for i = 0, 2 do
+			X.frame(P, P.at + UP * (4.6 + i * 1.7), 2 + i * 1.1, { n = 6 - i, life = t * (1 - i * 0.2) + 0.06, t0 = t * i * 0.2, normal = UP, w = 0.15, spin = if i % 2 == 0 then 1.5 else -1.5, color = if i == 1 then P.hot else P.hue })
+		end
 	end
 end
 function WIND.assassin(P, t)
-	-- (no circle: two hairlines shut on the blade like scissors, and the light goes)
+	-- (no circle: hairlines shut on the blade like scissors, and the light goes)
 	X.gather(P, function()
 		return head(P)
-	end, t, { n = 5, big = 0.5, R = 3, dim = if P.ult then 0.65 else 0.25 })
+	end, t, { n = 5, big = 0.5, R = 3, dim = if P.ult then 0.75 else 0.25 })
 	local h = head(P)
-	for _, k in { -1, 1 } do
-		X.line(P, h + P.right * k * 3.4 + UP * 1.9 * k, h, 0.01, 0.12, t * 0.55, { t0 = t * 0.4, grow = true, fold = true, color = P.hot, bright = 6 })
+	for i = 0, (if P.weight >= 5 then 5 elseif P.weight >= 4 then 2 else 0) do
+		local far, a = 3.4 + i * 1.5, 0.5 + i * 0.52
+		for _, k in { -1, 1 } do
+			X.line(P, h + (P.right * cos(a) + UP * sin(a)) * k * far, h, 0.01, 0.12 + i * 0.02, t * 0.5, { t0 = t * (0.4 - i * 0.05), grow = true, fold = true, color = P.hot, bright = 6 })
+		end
 	end
-	X.clones(P, 1, { t0 = t * 0.5, life = 0.22, color = P.dark })
+	if P.weight >= 4 then
+		X.build(P, hand(P), t, { kind = "knife", rings = false, n = if P.weight >= 5 then 12 else 5 })
+	end
+	X.clones(P, if P.weight >= 5 then 3 else 1, { t0 = t * 0.4, life = 0.3, every = t * 0.15, color = P.dark })
 end
 function WIND.fighter(P, t)
 	-- (weight goes down into the front foot: the floor gives, dust comes in to it)
 	X.gather(P, function()
 		return head(P)
-	end, t, { n = 7, dim = if P.ult then 0.45 else nil })
+	end, t, { n = 7, dim = if P.ult then 0.55 else nil })
 	local foot = P.at + P.dir * 0.6
 	X.seal(P, foot, 1.8 + P.tier * 0.22, t + 0.3, { draw = t * 0.6, tr = 0.05, figure = "fighter" })
 	X.dust(P, foot, 3 + P.tier * 0.35, { n = 6, inward = true, life = t + 0.2, alpha = 0.45 })
+	if P.weight >= 4 then
+		-- (the floor comes loose round them and hangs there)
+		X.build(P, hand(P), t, { kind = "rock", n = if P.weight >= 5 then 14 else 6, high = if P.weight >= 5 then 5.5 else 3 })
+		X.litter(P, P.at, if P.weight >= 5 then 4.5 else 2.6, { life = t + 0.2, t0 = t * 0.25 })
+	end
+	if P.weight >= 5 then
+		-- (and the blow drawn on the air before it is struck: up the back, over the head)
+		for i = -1, 1 do
+			X.line(P, X.onFloor(P, P.at - P.dir * 3.4, 0.4) + P.right * i * 0.7, P.at + UP * 6.6 + P.right * i * 0.25, 0.08, 0.5 - math.abs(i) * 0.2, t * 0.75, { t0 = t * (0.2 + math.abs(i) * 0.08), grow = true, linger = true, bend = -P.dir * 1.9, color = P.hue, color1 = P.hot, bright = 5 })
+		end
+	end
 end
 function WIND.tanker(P, t)
 	X.plates(P, P.at + UP * 0.2, P.dir, if P.weight >= 4 then 5 else 3, { life = t + 0.15, radius = 2.6 })
-	X.gather(P, P.at + UP * 0.6 + P.dir * 2.4, t, { n = 6, dim = if P.ult then 0.4 else nil })
+	X.gather(P, P.at + UP * 0.6 + P.dir * 2.4, t, { n = 6, dim = if P.ult then 0.5 else nil })
 	X.seal(P, P.at, 2.2 + P.tier * 0.2, t + 0.2, { draw = t * 0.5, figure = "tanker" })
+	if P.weight >= 4 then
+		X.build(P, function()
+			return P.at + UP * 0.8 + P.dir * 2.2
+		end, t, { kind = "plate", n = if P.weight >= 5 then 10 else 5, high = 4 })
+	end
+	if P.weight >= 5 then
+		-- (a wall of them behind, taller than they are, that will come down)
+		X.plates(P, P.at + UP * 3.4, -P.dir, 7, { life = t * 0.85, t0 = t * 0.2, radius = 3.2, size = 2.6, spread = 26 })
+	end
 end
 function WIND.ranger(P, t)
 	local h = head(P)
 	local to = P.targets[1] or P.to
 	X.gather(P, function()
 		return head(P)
-	end, t, { n = 5, big = 0.45, R = 2.6, dim = if P.ult then 0.4 else nil })
+	end, t, { n = 5, big = 0.45, R = 2.6, dim = if P.ult then 0.5 else nil })
 	X.line(P, h, to + UP * 0.4, 0.03, 0.06, t, { grow = true, tr = 0.4, color = P.hot, color1 = P.hue, bright = 3 })
 	X.seal(P, to, 1.7 * P.s, t + 0.2, { draw = t * 0.5, figure = "ranger" })
+	if P.weight >= 4 then
+		X.build(P, hand(P), t, { kind = "line", n = if P.weight >= 5 then 12 else 6 })
+		-- (a fan of shafts hung over the shoulder, each drawn back in its turn)
+		local n = if P.weight >= 5 then 9 else 4
+		for i = 1, X.count(P, n, 3) do
+			local a = (i - (n + 1) / 2) * (if P.weight >= 5 then 0.3 else 0.34)
+			local seat = P.at + UP * (2.6 + cos(a) * 2.6) + P.right * sin(a) * 4 - P.dir * 0.8
+			X.line(P, seat, seat + P.dir * 3.2 + (UP * cos(a) + P.right * sin(a)) * 0.2, 0.05, 0.26, t * (1 - i / n * 0.45), { t0 = t * i / n * 0.45, grow = true, linger = true, color = P.hue, color1 = P.hot, bright = 6 })
+		end
+	end
 end
 function WIND.healer(P, t)
-	X.seal(P, P.at, 2 + P.tier * 0.25, t + 0.4, { draw = t * 0.7, color = P.hue:Lerp(WARM, 0.45), figure = "healer" })
-	X.gather(P, P.at + UP * 0.6, t, { n = 8, dim = if P.ult then 0.35 else nil })
-	X.petals(P, X.onFloor(P, P.at, 0.3), 2.8, 7, { inward = true, rise = 3.6, life = t + 0.15 })
+	X.seal(P, P.at, (2 + P.tier * 0.25) * (if P.ult then 1.5 else 1), t + 0.4, { draw = t * 0.7, color = P.hue:Lerp(WARM, 0.45), figure = "healer" })
+	X.gather(P, P.at + UP * 0.6, t, { n = 8, dim = if P.ult then 0.4 else nil })
+	X.petals(P, X.onFloor(P, P.at, 0.3), 2.8, if P.weight >= 5 then 12 else 6, { inward = true, rise = 3.6, life = t + 0.15 })
+	if P.weight >= 4 then
+		X.build(P, function()
+			return P.at + UP * 0.8
+		end, t, { kind = "line", n = if P.weight >= 5 then 12 else 6, high = 5 })
+	end
+	if P.weight >= 5 then
+		-- (feathers open behind them, a pair of wings before the light)
+		X.plumes(P, P.at, 3.6, { life = t + 0.3, t0 = t * 0.3 })
+	end
 end
 function FxHands.cast(I: any, t: number): boolean
 	local f = WIND[FxHands.classOf(I)]
@@ -149,6 +208,13 @@ function FxHands.cast(I: any, t: number): boolean
 		return f ~= nil
 	end
 	local P = FxHands.look(I)
+	-- (it goes along with them: they can walk while they cast)
+	local from = I.caster and I.caster() or nil
+	if from then
+		P.shift = function(): Vector3
+			return I.caster() - from
+		end
+	end
 	local ok, err = pcall(f, P, t)
 	if not ok then
 		warn("[FxHands] " .. tostring(I.class) .. " wind-up: " .. tostring(err))
@@ -289,16 +355,17 @@ local function bloom(P: any, list: { Vector3 }, wait: number)
 	X.later(wait, function()
 		local w = P.weight
 		if w >= 5 then
-			X.dim(P, 0.6, 0.4)
+			X.dim(P, 0.75, 0.5)
 		end
 		X.core(P, P.at + UP * 0.8, P.R * 0.62, { rays = 0.8 })
 		X.ring(P, g, P.R * 1.1)
-		X.spikes(P, g, P.R * 0.62, "petal", { life = 1.2 + w * 0.14, rings = { { 0.3, 6, 0.8 }, { 0.6, 8, 1.15 }, { 0.92, 10, 1.45 } } })
+		X.plumes(P, g, P.R * 0.8, { life = 1.2 + w * 0.18 })
 		X.seal(P, g, P.R * 0.95, 1.5, { draw = 0.2, figure = "healer", color = P.hue:Lerp(WARM, 0.35) })
-		X.cool(P, g, P.R * 0.55, 1, { flat = true })
+		X.cool(P, g, P.R * 0.7, 1.1, { flat = true })
+		X.embers(P, g, P.R * 0.75, 0.9 + w * 0.3)
 		X.petals(P, g + UP * 0.6, P.R, 8 + w * 3, { rise = 4 + w, life = 1.6 })
 		X.sparks(P, g + UP * 0.5, P.R * 0.62, { n = (if w >= 5 then 70 else 24) * P.q })
-		X.shafts(P, g + UP * 1, P.R * 0.9, { alpha = 0.55, life = 1.2 })
+		X.shafts(P, g + UP * 1, P.R * 0.9, { alpha = 0.8, life = 1.5 })
 		if w >= 4 then
 			X.ring(P, P.at + UP * 0.6, P.R * 0.85, { up = true, t0 = 0.16 })
 		end
@@ -309,7 +376,12 @@ local function bloom(P: any, list: { Vector3 }, wait: number)
 				local o = X.round(j * 2.1) * 0.9
 				X.line(P, f + o, f + o + UP * (6 + j * 1.5) * P.s, 0.42, 0.05, 0.9, { t0 = 0.08 + i * 0.05 + j * 0.03, grow = true, linger = true, color = P.hot, color1 = P.hue, tr = 0.25, bright = 3 })
 			end
-			X.petals(P, f + UP * 0.5, 2.2, 4, { rise = 3.4, t0 = 0.1 + i * 0.05 })
+		end
+		-- (and everyone they mend is lit)
+		for i, at in P.I.healed or {} do
+			if i <= 5 then
+				X.blessed(P, at, { t0 = 0.12 + i * 0.05 })
+			end
 		end
 		if P.me and w >= 4 then
 			fx().shake(0.12)

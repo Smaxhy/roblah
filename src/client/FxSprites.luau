@@ -365,6 +365,7 @@ local function fill(r: any, tex: string, info: any, o: any)
 	r.brightEnd = ease(o.brightEnd)
 	r.frames = o.frames
 	r.shown = false
+	r.sNow, r.aNow, r.cNow, r.rotNow = nil, nil, nil, nil
 	r.gen = (r.gen or 0) + 1
 	setImage(r.img, info.content)
 	pcall(function()
@@ -411,6 +412,7 @@ function FxSprites.emit(tex: string, o: any): boolean
 	nSprites += 1
 	fill(r, tex, info, o)
 	r.p = o.at
+	r.follow = o.follow -- (how far whoever carries it has gone since: () -> Vector3)
 	r.v = if typeof(o.vel) == "Vector3" then o.vel else nil
 	r.a = if typeof(o.accel) == "Vector3" then o.accel else nil
 	r.drag = o.drag or 0
@@ -503,6 +505,7 @@ function FxSprites.plane(tex: string, o: any): boolean
 	nPlanes += 1
 	fill(r, tex, info, o)
 	r.cf = planeCF(o.at, normal, o.up)
+	r.cf0, r.follow = r.cf, o.follow
 	r.offset = o.offset or 0
 	r.lift = o.lift or 0
 	r.wipeBack = o.wipeBack == true
@@ -619,8 +622,13 @@ function FxSprites.step(dt: number)
 				r.shown = true
 				r.gui.Enabled = true
 			end
-			r.img.ImageTransparency = 1 - math.clamp(a, 0, 1)
-			if r.c1 then
+			-- (only what has changed enough to see is written: most of these stand still)
+			if not r.aNow or math.abs(a - r.aNow) > 0.008 or k > 0.95 then
+				r.img.ImageTransparency = 1 - math.clamp(a, 0, 1)
+			else
+				a = r.aNow
+			end
+			if r.c1 and (not r.cNow or math.abs(c.R - r.cNow.R) + math.abs(c.G - r.cNow.G) + math.abs(c.B - r.cNow.B) > 0.02) then
 				r.img.ImageColor3 = c
 			end
 			if r.brightEnd then
@@ -648,6 +656,9 @@ function FxSprites.step(dt: number)
 					end
 					r.att.Position = r.p
 				end
+				if r.follow then
+					r.att.Position = r.p + r.follow()
+				end
 				local rot = r.rot + r.spin * age
 				if r.align and r.v and cam then
 					local dx, dy = r.v:Dot(cam.RightVector), r.v:Dot(cam.UpVector)
@@ -655,10 +666,19 @@ function FxSprites.step(dt: number)
 						rot = math.deg(math.atan2(dx, dy))
 					end
 				end
-				r.img.Rotation = rot
-				r.gui.Size = UDim2.fromScale(s * r.aspect, s)
+				if rot ~= r.rotNow then
+					r.img.Rotation = rot
+				end
+				if not r.sNow or math.abs(s - r.sNow) > 0.004 * r.sNow then
+					r.gui.Size = UDim2.fromScale(s * r.aspect, s)
+				else
+					s = r.sNow
+				end
 				r.rotNow = rot
 			else
+				if r.follow then
+					r.cf = r.cf0 + r.follow()
+				end
 				r.img.Rotation = r.rot + r.spin * age
 				r.rotNow = r.img.Rotation
 				if r.wipe then
@@ -678,7 +698,10 @@ function FxSprites.step(dt: number)
 				r.part.Size = Vector3.new(math.max(0.05, s * r.aspect), math.max(0.05, s), 0.05)
 			end
 		end)
-		r.sNow, r.aNow, r.cNow = s, a, c
+		r.sNow, r.aNow = s, a
+		if not r.cNow or math.abs(c.R - r.cNow.R) + math.abs(c.G - r.cNow.G) + math.abs(c.B - r.cNow.B) > 0.02 then
+			r.cNow = c
+		end
 	end
 end
 

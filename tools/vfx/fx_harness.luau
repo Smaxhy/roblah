@@ -1,12 +1,12 @@
 --[[
 	THE EFFECTS ON A CLOCK, OFFLINE: the real client effect code (CombatFx, SkillFx, WeaponFx,
-	FxLayers, FxSprites, FxTextures, PostFx) loaded on @lune/roblox instances with the services
+	FxPieces, FxSprites, FxTextures, PostFx) loaded on @lune/roblox instances with the services
 	stubbed and a clock the caller moves by hand, so a move can be played, stepped to any instant,
 	dumped (for tools/vfx/render_fx.py), measured and checked for what it leaves behind.
 
 		local H = require("../tools/vfx/fx_harness")      (from tests/) or "./fx_harness" (tools/vfx)
 		local h = H.new({ tier = "high" | "base" | "low", root = "" (another checkout's dir/), })
-		h.CombatFx, h.SkillFx, h.WeaponFx, h.FxLayers (nil in an older checkout), h.Abilities, h.R6Rig
+		h.CombatFx, h.SkillFx, h.WeaponFx, h.FxPieces, h.Abilities, h.R6Rig
 		h.advance(t)      run the clock to t (delayed tasks, tweens, CombatFx's jobs, Debris)
 		h.now()           the clock
 		h.reset()         put everything back between scenes (and the clock to 0)
@@ -24,7 +24,7 @@ local Loader = require("../../tests/loader")
 
 local H = {}
 
--- the primitives a stack walk names a layer after (SkillFx's own and FxLayers' kinds)
+-- the primitives a stack walk names a layer after (SkillFx's own)
 local GENERIC = {
 	part = true, emitter = true, emit = true, burst = true, light = true, flare = true, pin = true, beamPair = true,
 	fadeBeam = true, tween = true, ns2 = true, texOf = true, Q = true, root = true, crowded = true, sound = true, shake = true,
@@ -457,11 +457,7 @@ function H.new(opts: any?)
 	local okCW, CombatWorld = pcall(Loader.require, client.CombatWorld)
 	h.CombatFx, h.SkillFx, h.WeaponFx = CombatFx, SkillFx, WeaponFx
 	h.CombatWorld = if okCW then CombatWorld else nil
-	h.FxLayers = optional("FxLayers")
-	-- (what FxLayers is drawing right now names the layer, and its phase, of whatever it draws)
-	rec.layerOf = function()
-		return h.FxLayers and h.FxLayers.current
-	end
+	h.FxPieces = optional("FxPieces")
 	h.FxSprites = optional("FxSprites")
 	h.PostFx = optional("PostFx")
 	h.GemMesh = optional("GemMesh")
@@ -492,13 +488,6 @@ function H.new(opts: any?)
 		return h.casterModel
 	end })
 	WeaponFx.parent = wrap(fxRoot)
-	if h.FxLayers and h.FxLayers.init then
-		h.FxLayers.init({ root = wrap(fxRoot), me = 1, shake = function(_at, amount)
-			h.shaken = math.max(h.shaken, amount or 0)
-		end, characterOf = function()
-			return h.casterModel
-		end })
-	end
 
 	-- every CombatFx draw call is one layer of whatever called it (its own pieces counted as the
 	-- pooled parts, sprites, planes, rigs and lights it took)
@@ -596,9 +585,6 @@ function H.new(opts: any?)
 				end
 			end
 		end
-		if h.FxLayers and h.FxLayers.step then
-			pcall(h.FxLayers.step, dt)
-		end
 		local keep = {}
 		for _, tw in tweens do
 			if tw.dead then
@@ -651,9 +637,6 @@ function H.new(opts: any?)
 			table.clear(CombatFx.jobs)
 		end)
 		pcall(CombatFx.cleanup)
-		if h.FxLayers and h.FxLayers.cleanup then
-			pcall(h.FxLayers.cleanup)
-		end
 		if h.CombatWorld then
 			pcall(h.CombatWorld.clear)
 		end
@@ -706,10 +689,6 @@ function H.new(opts: any?)
 		local ok, c = pcall(CombatFx.counts)
 		if ok then
 			out.pooledParts, out.sprites, out.planes, out.rigs, out.lightsOn, out.spotsOn = c.parts, c.sprites, c.planes, c.rigsBusy, c.lightsOn, c.spotsOn
-		end
-		if h.FxLayers and h.FxLayers.stats then
-			local okS, s = pcall(h.FxLayers.stats)
-			out.layers = if okS then s else nil
 		end
 		return out
 	end
@@ -833,8 +812,7 @@ function H.new(opts: any?)
 	-- S-rank move every 1.6 s (staggered) at three of 20 monsters and swinging twice between, the
 	-- 20 monsters each striking a Hunter every 1.2 s, for 9 s, sampled every frame (1/30 s).
 	-- Returns the peaks (pooled parts, sprites, planes, lights, beam rigs, Highlights), the
-	-- particles emitted in any one second, the moves played, the composer's stats and each
-	-- move it began (h.FxLayers, when there is one).
+	-- particles emitted in any one second, solids and lines (client/FxPieces) and the script's time.
 	function h.groupFight(): any
 		local Abilities, SkillFx, WeaponFx = h.Abilities, h.SkillFx, h.WeaponFx
 		local V, C3 = roblox.Vector3.new, roblox.Color3.fromRGB
@@ -848,17 +826,6 @@ function H.new(opts: any?)
 			end
 		end
 		h.reset()
-		local FL = h.FxLayers
-		local begun = {}
-		local begin = FL and FL.begin
-		if FL then
-			FL.resetStats()
-			FL.begin = function(...)
-				local M = begin(...)
-				table.insert(begun, M)
-				return M
-			end
-		end
 		local errs = {}
 		local onError = h.onError
 		h.onError = function(e)
@@ -913,7 +880,8 @@ function H.new(opts: any?)
 				end)
 			end
 		end
-		local peak = { parts = 0, sprites = 0, planes = 0, lights = 0, rigs = 0, highlights = 0 }
+		local peak = { parts = 0, sprites = 0, planes = 0, lights = 0, rigs = 0, highlights = 0, solids = 0, lines = 0 }
+		local spent, frames = 0, 0
 		local win, particlePeak, particles = {}, 0, 0
 		local onEmit = h.onEmit
 		h.onEmit = function(_pe, n)
@@ -923,8 +891,12 @@ function H.new(opts: any?)
 		local t = 0
 		while t < 9 do
 			t += 1 / 30
+			local c0 = os.clock()
 			h.advance(t)
+			spent, frames = spent + os.clock() - c0, frames + 1
 			local c = CombatFx.counts()
+			peak.solids = math.max(peak.solids, c.forms or 0)
+			peak.lines = math.max(peak.lines, h.FxPieces.linesOut())
 			local L = h.live()
 			peak.parts = math.max(peak.parts, c.parts)
 			peak.sprites = math.max(peak.sprites, c.sprites or 0)
@@ -944,14 +916,11 @@ function H.new(opts: any?)
 		end
 		h.onEmit = onEmit
 		h.onError = onError
-		if FL then
-			FL.begin = begin
-		end
 		local caps = if h.FxSprites and h.FxSprites.caps then h.FxSprites.caps() else { sprites = 0, planes = 0 }
 		return {
 			tier = CombatFx.tier(), peak = peak, particlePeak = particlePeak, particles = particles, casts = casts, blows = blows, strikes = strikes,
 			partCap = CombatFx.partCap(), caps = caps, lightCap = if CombatFx.tier() == "high" then CombatFx.LIGHT_CAP else 8,
-			stats = if FL then FL.stats() else nil, moves = begun, errors = errs,
+			ms = spent / frames * 1000, errors = errs,
 		}
 	end
 
