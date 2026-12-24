@@ -497,9 +497,9 @@ return {
 	-- Server-wide world events (Content/WorldEvents.luau): a breach, a festival...
 	worldEvents = {
 		enabled = true,
-		firstDelay = 180, -- seconds after the server starts before the first roll
-		every = 540, -- seconds between rolls
-		chance = 0.65, -- chance each roll starts one
+		firstDelay = 900, -- seconds after the server starts before the first roll
+		every = 1500, -- seconds between rolls
+		chance = 0.5, -- chance each roll starts one
 	},
 
 	-- (BitLeveling) THE LIVE CITY: Gates that open in real time in the walkable 3D city
@@ -511,7 +511,7 @@ return {
 		enabled = true,
 		opening = true, -- the opening cinematic when a player joins (a raid party walking into a Gate)
 		firstDelay = 45,
-		every = { 150, 320 }, -- its middle is the average gap between Gates (Normal, the middle eras)
+		every = { 240, 500 }, -- its middle is the average gap between Gates (Normal, the middle eras)
 		-- when and where (server/HunterLive/Pacing.luau; anything left out takes Pacing.DEFAULTS):
 		-- burst: after a quiet spell, the chance the next Gate follows close behind; near: the share
 		-- that open near someone walking (the rest are pointed to); spots: the share on open
@@ -527,11 +527,12 @@ return {
 		-- Seconds unless said otherwise; anything left out takes Events.DEFAULTS.
 		events = {
 			enabled = true,
-			first = 180, -- the first event, after someone walks into the city
-			every = { 540, 900 }, -- between events (shorter the more Hunters are walking)
-			gap = 145, -- never two big things (an event, a world boss, a Big Hunt, an arc) starting within this of each other
+			first = 420, -- the first event, after someone walks into the city
+			every = { 1080, 1620 }, -- between events (shorter the more Hunters are walking)
+			quiet = 540, -- after one is over: nothing new starts for this long
+			gap = 300, -- never two big things (an event, a world boss, a Big Hunt, an arc) starting within this of each other
 			breaks = { waves = { 3, 3, 4, 4, 5, 6 }, waveEvery = 28, escalateAfter = 50, maxSeconds = 300 },
-			worldBoss = { first = 480, every = { 1200, 1800 }, hold = 4, hpPerDmg = 700, maxSeconds = 780 },
+			worldBoss = { first = 1500, every = { 4200, 5700 }, hold = 4, hpPerDmg = 700, maxSeconds = 780 },
 			storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100 },
 			rain = { seconds = 150, every = 3, per = 2, cap = 24 },
 			red = { leakEvery = 14 },

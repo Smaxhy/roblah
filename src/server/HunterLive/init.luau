@@ -960,14 +960,6 @@ function HunterLive.install(S)
 		event:FireAllClients(data)
 	end
 
-	local function toastAll(text: string, onlyWalking: boolean?)
-		for player, session in S.sessions do
-			if not onlyWalking or (player.Character and player.Character:GetAttribute("HunterLive")) then
-				S.pushTo(player, { toast = text })
-			end
-		end
-	end
-
 	local function newsToScreen()
 		if not Map.screen then
 			return
@@ -1163,12 +1155,11 @@ function HunterLive.install(S)
 		Npcs.react(inc.ground or inc.pos, if inc.urban then 140 else 90, Map.shelters, Map.waypoints)
 		-- (who is near hears it's beside them; who is far off is told the way: the HUD's tracker
 		-- points at the nearest Gate too, when none is near)
-		for player, at in walkers() do
-			local d = Vector3.new(inc.pos.X - at.X, 0, inc.pos.Z - at.Z).Magnitude
-			if d <= 520 then
-				S.pushTo(player, { toast = string.format("LIVE: A Gate has opened at %s, near you (%s reading pending).", inc.label, rw) })
-			else
-				S.pushTo(player, { toast = string.format("LIVE: A Gate has opened at %s, %d m %s of you. Follow the Gate tracker.", inc.label, math.floor(d / 10 + 0.5) * 10, compass(at, inc.pos)) })
+		-- (only a Gate that fits them and stands near them; every other one is on the tracker and in the news)
+		if S.HunterLive.voice then
+			for player, at in walkers() do
+				local d = Vector3.new(inc.pos.X - at.X, 0, inc.pos.Z - at.Z).Magnitude
+				S.HunterLive.voice.tell({ players = { player }, key = "gate:" .. tostring(inc.id), title = "A GATE NEAR YOU", rank = inc.readRank, at = inc.pos, tone = "warning", text = string.format("%s, %d m %s of you. It looks %s.", inc.label, math.floor(d / 10 + 0.5) * 10, compass(at, inc.pos), rw) })
 			end
 		end
 		return inc
@@ -1332,6 +1323,7 @@ function HunterLive.install(S)
 			-- one family comes out of a Gate (its own dungeon's): fighters, a support, a leader and
 			-- weaker kin (Hunter/Monsters.packFor, via Npcs.spawnPack)
 			for _, m in Npcs.spawnPack(inc.rank, inc.pos, inc.id, count) do
+				Npcs.holdLine(m)
 				table.insert(inc.monsters, m)
 			end
 			inc.monstersLeft = count
@@ -1343,7 +1335,9 @@ function HunterLive.install(S)
 			-- (a break: the ring nobody walks into grows, and everyone near runs)
 			Npcs.addDanger(inc.id, inc.ground or inc.pos, Npcs.CLEAR + 12)
 			Npcs.react(inc.ground or inc.pos, 220, Map.shelters, Map.waypoints)
-			toastAll(string.format("DUNGEON BREAK at %s. Get to shelter.", inc.label))
+			if S.HunterLive.voice then
+				S.HunterLive.voice.tell({ key = "gate:" .. tostring(inc.id), title = "DUNGEON BREAK", anyRank = true, at = inc.pos, reach = 420, tone = "danger", text = string.format("%s: monsters are in the street. Fight, or get to a shelter.", inc.label) })
+			end
 			lifeNews(inc, string.format("LIVE: Dungeon Break at %s (%s).", inc.label, HW.rankWord(inc.rank)), "danger")
 			-- the Association sends Hunters to contain it (later, in a stretched world)
 			local _, mode = worldMode()
@@ -1397,7 +1391,7 @@ function HunterLive.install(S)
                     inc.collapseAt=t+32
                     if Map.collapseNear(inc.ground or inc.pos,90+inc.rank*20) then
                         inc.ruins=(inc.ruins or 0)+1
-                        toastAll("A building fell near "..tostring(inc.label)..". Repairs are underway.",true)
+                        lifeNews(inc,"LIVE: A building fell near "..tostring(inc.label)..". Repairs are underway.","danger")
                     end
                 end
             end
@@ -5162,7 +5156,7 @@ function HunterLive.install(S)
 	do
 		local ok, mod = pcall(GuildWarsLib.install, {
 			S = S, Npcs = Npcs, NpcHunters = Npcs.hunters, Map = Map, walking = walking, lifeOf = lifeOf, rankOf = rankOf,
-			toastAll = toastAll, folder = world, progress = Prog,
+			folder = world, progress = Prog,
 			addNews = function(life: any, text: string)
 				HW.addNews(life, "live", text, "plain")
 			end,
@@ -5873,6 +5867,17 @@ function HunterLive.install(S)
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 
+	-- (what the city puts on a Hunter's screen, and how often: CityVoice)
+	S.HunterLive.voice = require(script:WaitForChild("CityVoice")).install({
+		S = S, walking = walking, rankOf = rankOf,
+		hurtAt = function(p: Player): number
+			return if lastHurt[p] then lastHurt[p].t else -1e9
+		end,
+		inGate = function(p: Player): boolean
+			return (D and D.of(p) ~= nil) or (Ar ~= nil and Ar.of ~= nil and Ar.of(p) ~= nil)
+		end,
+	})
+
 	-- ── CITY EVENTS (server/HunterLive/Events.luau): the director, and what it needs of the city ──
 	if liveCfg.events ~= false and not (type(liveCfg.events) == "table" and liveCfg.events.enabled == false) then
 		local okEv, resEv = pcall(Events.install, {
@@ -5881,7 +5886,7 @@ function HunterLive.install(S)
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
 			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
 			applyStatus = applyStatus, dungeons = D, arena = Ar, progress = Prog, RANK_DMG = Scaling.units(),
-			worldMode = worldMode,
+			worldMode = worldMode, voice = S.HunterLive.voice,
 		})
 		if okEv then
 			Ev = resEv
@@ -5990,7 +5995,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()
@@ -6037,7 +6042,14 @@ function HunterLive.install(S)
 		if Npcs.hunters then
 			table.insert(workSteps, { "Cape light hunt", require(script.RogueHunt)({
 				S = S, walking = walking, arena = Ar, lifeOf = lifeOf, rankOf = rankOf, Forge = Forge, sim = sim,
-				npc = Npcs.hunters, world = world, Map = Map, toast = toastAll,
+				npc = Npcs.hunters, world = world, Map = Map,
+				-- (for whoever is out on the island: nobody else can come)
+				toast = function(text: string)
+					local isles = S.HunterLive.arcs and S.HunterLive.arcs.islands
+					if isles then
+						S.HunterLive.voice.inside(isles.players("jeju"), text, "warning", "THE CAPE LIGHT", "rogue")
+					end
+				end,
 				run = function()
 					local isles = S.HunterLive.arcs and S.HunterLive.arcs.islands
 					return isles and isles.run
@@ -6207,7 +6219,7 @@ function HunterLive.install(S)
 						end
 					end
 				end
-				if not w.dungeon and not (Ar and Ar.of and Ar.of(player)) and (not hurt or now - hurt.t >= CITY_REST) then
+				if not w.dungeon and not (Ar and Ar.of and Ar.of(player)) and (not hurt or now - hurt.t >= CITY_REST) and not (S.HunterLive.arcs and S.HunterLive.arcs.noRest and S.HunterLive.arcs.noRest(player)) then
 					local ch = player.Character
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")
 					if h and h.Health > 0 and h.Health < h.MaxHealth then

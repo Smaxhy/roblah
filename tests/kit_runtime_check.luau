@@ -555,7 +555,8 @@ for _, kitName in { "kit", "world" } do
 			table.insert(unpackBad, e[1] .. ": " .. tostring(m))
 			continue
 		end
-		local s = src[e[1]]
+		-- (a far version is made from the same mesh as its full one)
+		local s = src[e[1]] or src[(string.gsub(e[1], "_lite$", ""))]
 		if m.nv ~= e[5] or m.nt ~= e[6] then
 			table.insert(unpackBad, string.format("%s: %d/%d vertices, %d/%d triangles", e[1], m.nv, e[5], m.nt, e[6]))
 		end

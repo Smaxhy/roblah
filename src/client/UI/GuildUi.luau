@@ -861,9 +861,10 @@ function GuildUi.onPush(payload: any)
 	end
 	local a = payload.gateAlert
 	if type(a) == "table" and hooked.toast then
-		-- one card, and only when it is dangerous; an ordinary Gate is on the ALERTS page and the News
+		-- (the server says which are worth a card: one that is yours to walk into, and near. The rest
+		-- are on the ALERTS page and the News: server/HunterLive/CityVoice)
 		Notices.send({
-			level = if a.tone == "danger" then "important" else "news", tone = if a.tone == "danger" then "danger" else "info",
+			level = if a.quiet then "news" else "important", tone = if a.tone == "danger" then "danger" else "info",
 			key = "gate|" .. tostring(a.id or a.title), title = tostring(a.title or "GATE ALERT"), text = tostring(a.text or ""), icon = "act.gate",
 			onTap = function()
 				local acts = hooked.ctx and hooked.ctx.actions

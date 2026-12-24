@@ -21,7 +21,8 @@ local episodes={
 return function(L,Kit,spawn,street)
     local E,Map,N=L.events,L.Map,L.Npcs
     local hunters=N.hunters
-    local current,nextTime,rotation=nil,0,1
+    local current,nextTime,rotation=nil,os.clock()+3300,1
+    local lastAt=-math.huge
     local function life(p)
         local s=L.S.sessions[p]
         return s and L.lifeOf(s)
@@ -138,7 +139,7 @@ return function(L,Kit,spawn,street)
         ev.nextTell=0 ev.point=if s.mode=="relay" then spot(ev,1,27) else ev.at
         ev.objective=objective(ev)
         rotation=ev.chapter%4+1
-        nextTime=ev.t0+420
+        nextTime=ev.t0+5400 lastAt=ev.t0
     end
     -- One locked warning per attack. Intersecting shapes share a hit ledger.
 local serial=9600000
@@ -389,7 +390,7 @@ end
             for _,other in E.list do
                 if ({streetWar=true,invasion=true,worldBoss=true,bigHunt=true,saltwind=true,jeju=true})[other.kind] then return fail("A major battle is already underway.") end
             end
-            local wait=math.max(nextTime-now,E.bigWait(now))
+            local wait=math.max(lastAt+420-now,E.handWait(now))
             if wait>0 then return fail("The city needs "..math.ceil(wait).."s to regroup.") end
             if not launch(a.chapter) then return fail("The street is closed.") end
         elseif a.mode~="join" or not current or current.id~=a.id then return fail("This operation has ended.") end
@@ -406,6 +407,10 @@ end
         return {ok=true}
     end
     return function(now)
-        if now>=nextTime and not current then return launch(rotation) end
+        if now>=nextTime and not current then
+            -- (it waits its turn like everything big, and for Hunters it fits)
+            if not E.bigFree(now) or E.crowdRank()<2 then nextTime=now+90 return end
+            return launch(rotation)
+        end
     end
 end

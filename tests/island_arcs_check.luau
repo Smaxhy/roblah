@@ -1,7 +1,7 @@
 --[[
 	THE ISLANDS ARE ARCS (server/HunterLive/IslandArcs, IslandOps; Games/BitLeveling/IslandArcs).
 		lune run tests/island_arcs_check
-	  1. the clock: from UTC alone, the same for every server, each island a few times a week,
+	  1. the clock: from UTC alone, the same for every server, one arc in two weeks, the islands in turn,
 	     never two at once, nothing rolled
 	  2. outside its arc an island is closed by every route, with the reason and the next crossing,
 	     and none of it exists; whoever is found out there is brought back
@@ -18,9 +18,9 @@
 local Rig = require("./work_rig")
 local Loader = require("./loader")
 
-Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun", 502, 4, "healer" }, { "Ari", 503, 2, "mage" } }, maxSeconds = 20000 }, function(t)
+Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun", 502, 6, "healer" }, { "Ari", 503, 6, "mage" }, { "Bo", 504, 2, "tanker" } }, maxSeconds = 20000 }, function(t)
 	local check, S = t.check, t.S
-	local hana, jun, ari = t.who[1], t.who[2], t.who[3]
+	local hana, jun, ari, bo = t.who[1], t.who[2], t.who[3], t.who[4]
 	local A, E, T = S.HunterLive.arcs, S.HunterLive.events, S.HunterLive.travel
 	local Vector3 = t.Vector3
 	local CFrame = Loader.globals.CFrame
@@ -34,12 +34,13 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		return Loader.globals.os.clock() -- (the harness's own clock)
 	end
 	local C = R.clock
+	local noRest = R.noRest
 	local Map = t.h.require(t.h.serverRoot.HunterLive.Map)
 
 	print("1. the clock")
 	do
 		local from = 1767225600 -- (1 January 2026, 00:00 UTC)
-		local list = D.list(from, 70 * 86400)
+		local list = D.list(from, 168 * 86400)
 		local per: { [string]: number } = {}
 		local tight, close = 0, math.huge
 		for i, s in list do
@@ -52,11 +53,22 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 				end
 			end
 		end
-		check(per.saltwind == 30 and per.jeju == 30, "each island opens three times a week", (per.saltwind or 0) .. " / " .. (per.jeju or 0))
+		check(per.saltwind == 6 and per.jeju == 6, "one arc in two weeks: six of each in 24 weeks", (per.saltwind or 0) .. " / " .. (per.jeju or 0))
+		local turns, hours = true, {}
+		for i, s in list do
+			turns = turns and (i == 1 or s.arc ~= list[i - 1].arc)
+			hours[s.arc .. s.t0 % 86400] = true
+		end
+		local kinds = 0
+		for _ in hours do
+			kinds += 1
+		end
+		check(turns and close >= 13 * 86400, "the two take turns, never less than 13 days apart", close / 86400)
+		check(kinds == 6, "each island comes at an hour for Europe, the Americas and Asia in turn", kinds)
 		check(tight == 0, string.format("never both at once: at least %.0f hours between two arcs", close / 3600))
 		local same = true
 		for k = 0, 400 do
-			local at = from + k * 10007
+			local at = from + k * 24007
 			local a, b = D.at(at), D.at(at)
 			same = same and a.phase == b.phase and a.arc == b.arc and a.t0 == b.t0
 			-- (whatever a server's own past, the answer is the calendar's)
@@ -70,8 +82,10 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		local t0 = list[3].t0
 		check(D.at(t0 - C.build - 5).phase == "quiet" and D.at(t0 - C.build + 5).phase == "build" and D.at(t0 - 5).phase == "raise" and D.at(t0 + 5).phase == "open" and D.at(t0 + C.open + 5).phase == "after" and D.at(t0 + C.open + C.after + 5).phase == "quiet", "quiet, build, raise, open, after, quiet")
 		check(string.find(D.whenWords(t0, t0 - 26 * 3600), "UTC, in 1 day 2 hours", 1, true) ~= nil, "in words a friend can plan by: " .. D.whenWords(t0, t0 - 26 * 3600))
-		local sat = D.nextOf("jeju", 1766966400) -- (Monday 29 December 2025)
-		check(D.dayWords(sat) == "Thursday 01:00 UTC", "the day of the week is right", D.dayWords(sat))
+		local mon = 1766966400 -- (Monday 29 December 2025)
+		local sat = D.nextOf("jeju", mon)
+		local day = (sat - mon) / 86400 % 7
+		check(string.find(D.dayWords(sat), if day < 6 then "Saturday" else "Sunday", 1, true) == 1 and day >= 5, "the day of the week is right", D.dayWords(sat))
 	end
 
 	for _, w in t.who do
@@ -145,6 +159,18 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local function goTo(x: number)
 		R.shift += x - R.now()
 	end
+	local desks = t.named("TravelDesk")
+	local function desk(): string
+		return desks[1]:FindFirstChildWhichIsA("TextLabel", true).Text
+	end
+	goTo(t0 - C.signs - 3600)
+	t.wait(3)
+	local plain = desk()
+	check(#desks > 3 and #t.named("ReliefStores") == 0 and not string.find(plain, "SALTWIND", 1, true), "a week before: nothing yet")
+	goTo(t0 - C.signs + 60)
+	t.wait(3)
+	check(string.find(desk(), "SALTWIND ISLAND", 1, true) and string.find(desk(), string.upper(D.dayWords(t0)), 1, true), "six days before: every travel desk in the city names the day: " .. string.gsub(desk(), "\n", " / "))
+	check(#t.named("ReliefStores") == 1, "and the stores begin to pile up at the harbour")
 	goTo(t0 - C.build - 60)
 	t.wait(3)
 	check(R.run == nil and #t.named("ReliefForce") == 0, "31 minutes before: an ordinary day")
@@ -199,6 +225,41 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local r2 = jun.call("hwTravel", { to = "saltwind" })
 	check(r2.ok and T.where(jun.p) == "Saltwind Island", "Jun takes the same boat from the taxi", r2.error)
 
+	check(#t.fxTo(bo.p, "arcCall", m2) == 1 and t.fxTo(bo.p, "arcCall", m2)[1].arcCall.join == "harbour", "a D-rank is asked to the harbour instead")
+	local rb = bo.call("hwArcJoin", { arc = "saltwind" })
+	check(rb.ok == false and string.find(rb.error, "S-rank", 1, true) ~= nil and not A.onIsland(t.rootPos(bo.p)), "and can't sail: " .. tostring(rb.error))
+	do
+		local duty = R.duty
+		check(bo.call("hwArcJoin", { arc = "harbour" }).ok and #t.named("Duty_wounded") == 1, "he goes to the harbour, by his own press")
+		local function go(name: string): boolean
+			local th = duty.things[name]
+			t.put(bo.p, th.at + Vector3.new(2, 2, 0))
+			return duty.use(bo.p, th)
+		end
+		check(go("boat") == false, "nothing to load with empty hands")
+		local fast = go("stores") and go("boat")
+		check(not fast, "a crate can't be carried across in no time")
+		for k = 1, 6 do
+			if not duty.carry[bo.p] then
+				go(if k % 2 == 0 then "wounded" else "stores")
+			end
+			t.wait(2.7)
+			go(if duty.carry[bo.p].what == "stores" then "boat" else "ambulance")
+		end
+		check(duty.total == 6 and run.supplied == 1 and duty.carry[bo.p] == nil, "six loads: the crew out there has one more return", duty.total .. " / " .. run.supplied)
+		duty.nextStray = vnow()
+		t.wait(2.4)
+		local low = true
+		for _, m in duty.strays do
+			low = low and m.rank <= 2
+		end
+		check(#duty.strays >= 1 and low, "strays follow the boats in, of his own rank", #duty.strays)
+		for _, m in duty.strays do
+			m.hum.Health = 0
+		end
+		run.supplied = 0
+	end
+
 	-- helpers: what a Hunter does out there
 	local function kill(list: any)
 		for _, m in table.clone(list) do
@@ -245,8 +306,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		heal()
 		t.wait(1.2)
 	end
-	check(ops.stage == 2, "three waves broken: the island is open")
-	check(t.said(ari.p, m2, "Hunters are moving inland"), "and the news in the city says so")
+	check(ops.stage == 2, "four waves broken: the island is open")
+	check(not t.said(bo.p, m2, "Hunters are moving inland"), "and nobody in the city is interrupted for it")
 	t.wait(2)
 	do
 		local okV, errV = pcall(E.KINDS.saltwind.view, ev, hana.p, {})
@@ -275,6 +336,22 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		eliteSeen = eliteSeen or m.elite == true
 	end
 	check(eliteSeen, "an elite among them")
+	do
+		local w = b.group.warden
+		local other = nil
+		for _, m in b.group.list do
+			other = if m ~= w and m.guard then m else other
+		end
+		check(w and w.model:GetAttribute("PackRole") == "Warden" and other, "the pack has a warden")
+		if w and other then
+			other.model:PivotTo(w.model:GetPivot() * CFrame.new(6, 0, 0))
+			local with = other.guard(other, 1000, false, hana.life)
+			local own = w.guard(w, 1000, false, hana.life)
+			w.hum.Health = 0
+			local after = other.guard(other, 1000, false, hana.life)
+			check(with <= 450 and own == 1000 and after == 1000, string.format("while it stands %d of 1000 reaches the others; it falls, and all of it does", with))
+		end
+	end
 	check(use(hana, b.heart) == false, "the heart can't be burned while they stand")
 	kill(b.group.list)
 	t.wait(2.4)
@@ -330,7 +407,13 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	-- a fall: the camp, because the doctor stayed; and the life goes on
 	local hum = hana.p.Character:FindFirstChildOfClass("Humanoid")
 	local lifeWas = hana.life
-	check(R.fell(hana.p, hum) and hum.Health > 0 and lifeWas.alive and (t.rootPos(hana.p) - run.camp).Magnitude < 12, "a killing blow: she wakes in the camp, alive")
+	check(R.returnsLeft(hana.p) == 2 and R.fell(hana.p, hum) and hum.Health > 0 and lifeWas.alive and (t.rootPos(hana.p) - run.camp).Magnitude < 12, "a killing blow: she wakes in the camp, alive")
+	check(R.returnsLeft(hana.p) == 1, "one more fall, because the doctor stayed; then she is out of it")
+	t.put(hana.p, run.camp + Vector3.new(120, 4, 0))
+	local tired = S.HunterLive and t.h and hana.p
+	check(R.fell ~= nil and tired ~= nil and noRest(hana.p) == true, "out there nothing heals by itself")
+	t.put(hana.p, run.camp + Vector3.new(4, 4, 0))
+	check(noRest(hana.p) == false, "in the camp it does")
 	-- the camp is attacked, wears down and is lost, and is taken back
 	ops.camp.next = vnow()
 	t.wait(2.4)
@@ -424,7 +507,48 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	local n1 = #ops.groups.queen.list
 	q.hum.Health = ops.fight.max * 0.6
 	t.wait(1.5)
-	check(ops.fight.phase == 2 and #ops.groups.queen.list >= n1, "at two thirds she calls for help")
+	check(ops.fight.phase == 2 and #ops.groups.queen.list >= n1, "in each of her four parts she calls for help")
+	-- the split: three hives at once, or she drinks
+	for _ = 1, 30 do
+		if ops.fight.split then
+			break
+		end
+		heal()
+		t.wait(0.5)
+	end
+	local sp = ops.fight.split
+	check(sp and #sp.sites == 3 and #t.named("SplitSite") == 3, "SPLIT: three hives rise, far apart")
+	if sp then
+		check((sp.sites[1].at - sp.sites[2].at).Magnitude > 40, "nobody can hold two of them")
+		check(q.guard(q, 1000, false, hana.life) < share, "and little reaches her while they stand")
+		t.put(hana.p, sp.sites[1].at + Vector3.new(0, 3, 0))
+		t.put(jun.p, sp.sites[2].at + Vector3.new(0, 3, 0))
+		q.hum.Health = q.hum.MaxHealth * 0.6
+		sp.untilT = vnow() + 2
+		t.wait(3)
+		heal()
+		check(ops.fight.split == nil and q.hum.Health > q.hum.MaxHealth * 0.68, string.format("two of three held isn't enough: she drinks (%d%%)", q.hum.Health / q.hum.MaxHealth * 100))
+	end
+	-- the marks
+	local seen = {}
+	local was = nil
+	for _ = 1, 160 do
+		local mk = ops.fight and ops.fight.mark
+		if mk and mk ~= was then
+			was = mk
+			seen[mk.kind] = (seen[mk.kind] or 0) + 1
+			if mk.kind == "gather" then
+				t.put(hana.p, mk.at + Vector3.new(2, 3, 0))
+				t.put(jun.p, mk.at + Vector3.new(-2, 3, 0))
+			end
+		end
+		if seen.gather and seen.spread or not ops.fight then
+			break
+		end
+		heal()
+		t.wait(0.5)
+	end
+	check(seen.gather and seen.spread, "MARKS: one to share, one to carry away")
 	E.hurt(q, 900, hana.life)
 	E.hurt(q, 300, jun.life)
 
@@ -449,6 +573,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	check(hana.life.flags.saltwind_won and jun.life.flags.saltwind_won, "their lives remember it")
 	local mantle = hana.session.profile.Data.islandWear and hana.session.profile.Data.islandWear.saltwind
 	check(mantle, "the island's mantle, for a first win")
+	check(bo.session.profile.Data.islandPaid.duty_saltwind == run.t0 and Craft.part(bo.life, "sea_glass") == 1 and not bo.life.flags.saltwind_won, "Bo is paid for the harbour: money, XP and one shard")
 	check(hana.session.profile.Data.islandPaid.saltwind == run.t0, "paid for this arc, on the record: another server won't pay it again")
 	check(islandParts() > 1000 and A.onIsland(t.rootPos(hana.p)), "the island stays for the quiet after; nobody is hurried off it")
 	check(hana.call("hwWorldTravel", { to = "saltwind" }).ok == false, "no more boats out")
@@ -548,7 +673,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	hh.Health = hh.MaxHealth
 	check(use(hana, statue.socket) and statue.state == "done" and ward.lit and ops.carry[hana.p] == nil, "the grandfather takes the stone and wakes")
 	check(ops.sheltered(hana.p, ward.at + Vector3.new(20, 0, 0)) and not ops.sheltered(hana.p, ward.at + Vector3.new(150, 0, 60)), "his circle keeps the ash off")
-	-- falling with a stone in hand: it stays where it fell, and with no doctor she wakes in the city
+	-- falling with a stone in hand: it stays where it fell; the second fall, with no doctor, is the last
 	local s2 = ops.stones[2]
 	t.put(hana.p, s2.at + Vector3.new(10, 4, 0))
 	t.wait(2.2)
@@ -557,11 +682,32 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 	use(hana, s2.thing)
 	local n2 = #ops.stones
 	hh = hana.p.Character:FindFirstChildOfClass("Humanoid")
-	check(R.fell(hana.p, hh) and not A.onIsland(t.rootPos(hana.p)) and hana.life.alive and hh.Health > 0, "a fall with no doctor ashore: brought home to the city, alive")
+	check(R.fell(hana.p, hh) and A.onIsland(t.rootPos(hana.p)), "a first fall: brought round in the camp")
+	check(R.fell(hana.p, hh) and not A.onIsland(t.rootPos(hana.p)) and hana.life.alive and hh.Health > 0, "a second with no doctor ashore: brought home to the city, alive")
 	check(#ops.stones == n2 + 1, "the stone she carried lies where she fell")
 	t.wait(21)
+	local again = hana.call("hwWorldTravel", { to = "jeju" })
+	check(again.ok == false and not A.onIsland(t.rootPos(hana.p)), "and she can't sail again: " .. tostring(again.error))
+	run.out, run.falls = {}, {}
 	hana.call("hwWorldTravel", { to = "jeju" })
-	check(A.onIsland(t.rootPos(hana.p)), "and she may sail again")
+	check(A.onIsland(t.rootPos(hana.p)), "(the test sends her back)")
+	-- two calls at once: one is answered, the other is lost
+	do
+		local X = ops.hard
+		X.call, X.nextCall = nil, vnow()
+		t.wait(1.6)
+		local call = X.call
+		check(call and call.goals[1] ~= call.goals[2] and (call.goals[1].at - call.goals[2].at).Magnitude > 150, "TWO CALLS AT ONCE, far from each other")
+		if call then
+			local v2: any = {}
+			E.KINDS.jeju.view(ev, hana.p, v2)
+			check(string.find(v2.objective or "", "CALLING NOW", 1, true) == 1 and v2.goals[1].call ~= nil and v2.goals[2].call ~= nil, "the HUD says which, and how long: " .. tostring(v2.objective))
+			local hp0 = X.lost
+			call.untilT = vnow()
+			t.wait(1.6)
+			check(X.lost == hp0 + 2 and call.goals[1].state == "lost" and X.call == nil, "nobody went: both are lost, and he is stronger for it")
+		end
+	end
 	-- the menu's next: the stair, the drake, the end
 	local titleOf = E.start("islandNext")
 	t.wait(3)
@@ -639,6 +785,33 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Jun
 		end
 	end
 	check(sawBoss and sawBoss >= 200, string.format("the queen is awake %d s before the boats have to leave, and they wait %d s more for a fight", sawBoss or -1, C.grace))
+	-- 9. LOST: it still pays for what was held, and the best result stands for the next crew
+	do
+		local fight = run3.ops.fight
+		local Best = R.best
+		R.best.kept.saltwind = nil
+		check(fight ~= nil, "she is up for it")
+		if fight then
+			local held = run3.ops.doneCount()
+			fight.m.hum.Health = fight.m.hum.MaxHealth * 0.4
+			t.wait(1.5)
+			E.hurt(fight.m, 50, hana.life)
+			local c = run3.ev.scores[hana.p]
+			c.pts = math.max(c.pts, 12)
+			local had, cash = Craft.part(hana.life, D.ARC.saltwind.material), hana.life.money or 0
+			goTo(t3 + C.open + C.grace + 5)
+			t.wait(6)
+			local res = run3.ops.result
+			check(run3.over == "lost" and res and res.tasks == held and res.left <= 0.6 and res.score >= 28 and res.score < 100, "the boats leave without a win: " .. tostring(res and res.words), res and res.score)
+			local got = Craft.part(hana.life, D.ARC.saltwind.material) - had
+			check(got > 3 and got <= D.LOOT.lost[2] + D.LOOT.best and (hana.life.money or 0) > cash, string.format("and it pays for what was held: %d of the material, and money", got), got)
+			check(Best.of("saltwind") and Best.of("saltwind").score == res.score and string.find(Best.words("saltwind"), "Best so far", 1, true), "the furthest any crew got is remembered: " .. tostring(Best.words("saltwind")))
+			check(Best.record("saltwind", { score = res.score - 5, words = "less" }, 3) == false and hana.session.profile.Data.islandBest.saltwind >= res.score, "a worse one doesn't replace it, and Hana's own best is on her record")
+			t.wait(12)
+			local board = R.harbor.rows[1].list.saltwind.when.Text
+			check(R.run ~= nil or string.find(board, "Best so far", 1, true) ~= nil, "the harbour's board says what there is to beat", board)
+		end
+	end
 	E.start("islandEnd")
 	t.wait(3)
 	check(R.run == nil and not A.onIsland(t.rootPos(hana.p)), "and everyone is home again")

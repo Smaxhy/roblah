@@ -728,7 +728,8 @@ function Audit.run(opts: any?): any
 		end
 	end
 	for n in packed.kit do
-		if not askedKit[n] and not Audit.ALLOW_UNUSED[n] then
+		-- (a far version is asked for by its full one: MeshLibrary.liteOf)
+		if not askedKit[n] and not askedKit[(string.gsub(n, "_lite$", ""))] and not Audit.ALLOW_UNUSED[n] then
 			table.insert(gaps.packedUnused.kit, n)
 		end
 	end

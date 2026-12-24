@@ -50,8 +50,8 @@ Together.TUNE = {
 	postFor = 600, -- seconds a party post stays up
 	maxItems = 6, -- things a side can put in one trade
 	maxMoney = 100000,
-	rivalEvery = 420, -- seconds alone before your rival comes again
-	rivalFirst = 240, -- seconds alone before it first comes
+	rivalEvery = 2400, -- seconds alone before your rival comes again
+	rivalFirst = 900, -- seconds alone before it first comes
 	rivalLeash = 140,
 }
 local T = Together.TUNE
@@ -71,7 +71,6 @@ local lastAsk: { [string]: number } = {}
 local posts: { [Player]: any } = {}
 local partyAsks: { [Player]: { [Player]: number } } = {}
 local spot: { [Player]: any } = {}
-local seenIncidents: { [any]: boolean } = {}
 local tradeSerial = 0
 
 local function lifeOf(player: Player): any
@@ -330,14 +329,7 @@ function Together.step(now: number)
 		end
 	end
 	-- the spotlight
-	local incs = S.HunterLive and S.HunterLive.incidents or {}
-	local fresh = {}
-	for _, inc in incs do
-		if inc.id and not seenIncidents[inc.id] then
-			seenIncidents[inc.id] = true
-			table.insert(fresh, inc)
-		end
-	end
+	local voice = S.HunterLive and S.HunterLive.voice
 	for _, player in Players:GetPlayers() do
 		local ch = player.Character
 		local walkingNow = ch and ch:GetAttribute("HunterLive") and not ch:GetAttribute("Dungeon")
@@ -349,20 +341,17 @@ function Together.step(now: number)
 		if walkingNow then
 			local solo = alone(player)
 			st.solo = solo
-			-- (the city's moments come to you first, by name)
-			if solo then
-				for _, inc in fresh do
-					push(player, { toast = string.format("You're the Hunter on call: %s at %s. The city is counting on you.", if inc.broken then "a Dungeon Break" else "a Gate", tostring(inc.label or "the city")) })
-				end
-			end
 			-- (your rival, now and then, never in a fight or a card)
-			if solo and not st.fight and not st.asked and now - st.lastRival >= T.rivalEvery and not busy(player) then
+			if solo and not st.fight and not st.asked and now - st.lastRival >= T.rivalEvery and not busy(player) and (not voice or voice.may(player)) then
 				local life = lifeOf(player)
 				if life and rankOf(player) >= 1 then
 					local rival = Together.rivalOf(life)
 					st.asked = now
 					st.lastRival = now
-					push(player, { spotlight = { kind = "rival", name = rival.name, class = rival.class, wins = rival.wins or 0, losses = rival.losses or 0 }, toast = rival.name .. ", your rival, wants a fight. Open the Together menu to answer." })
+					if voice then
+						voice.took(player)
+					end
+					push(player, { spotlight = { kind = "rival", name = rival.name, class = rival.class, wins = rival.wins or 0, losses = rival.losses or 0 }, notice = { key = "rival", level = "important", title = "YOUR RIVAL", text = rival.name .. " wants a fight. Open the Together menu to answer.", tone = "warning", ends = workspace:GetServerTimeNow() + 60 } })
 				end
 			end
 			if st.asked and now - st.asked > 60 then
