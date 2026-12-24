@@ -5617,10 +5617,11 @@ function HunterLive.install(S)
                 session.enteringCity,session.backAt=nil,nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
                 -- (you wake up at home, server/HunterLive/PlaceRooms; back from your life you stand where you stood)
-                -- (their guild opens, or takes them in: server/HunterLive/Residences)
-                if S.guildArrive then task.spawn(S.guildArrive,player) end
                 if HomesApi then pcall(HomesApi.sync,player) if not back then pcall(HomesApi.enter,player) end end
             end
+            -- (their guild opens, or takes them in: server/HunterLive/Residences. Every time they walk,
+            -- so nobody in the city is left without theirs; it does nothing for whoever has it)
+            if S.guildArrive then task.spawn(S.guildArrive,player) end
             event:FireClient(player, { walk = true })
 		else
             local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
