@@ -3910,7 +3910,13 @@ end
 					end
 				end
 				if out then
-					if small then
+					-- (asked each time: a window measured before its first frame said a phone was wide, and
+					-- MOD lay under Roblox's own buttons)
+					local w = quickGui.AbsoluteSize.X
+					local thin = if w > 1 then w < 700 else small
+					city.box.UIListLayout.HorizontalAlignment = if thin then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
+					if thin then
+						city.box.AnchorPoint = Vector2.zero
 						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
 						city.box.Visible = not Layers.up()
 					else

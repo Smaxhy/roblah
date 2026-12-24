@@ -26,6 +26,8 @@ local Motion = require(script.Parent:WaitForChild("Motion"))
 local Tip = require(script.Parent:WaitForChild("Tip")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
+-- (a place's word under its sign has 48 to 60 px)
+local SHORT: { [string]: string } = { shoulders = "Pads", chest = "Rig" }
 
 local GearPage = {}
 
@@ -415,7 +417,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			if not p then
 				return
 			end
-			tiles[id] = tile({ parent = slots, name = "Slot_" .. id, px = size, position = UDim2.new(from or 0, x, 0, y), item = p.item, icon = p.icon, label = if px >= 48 and fpx >= 48 then p.name else nil, selected = at.slot == id, onClick = function()
+			tiles[id] = tile({ parent = slots, name = "Slot_" .. id, px = size, position = UDim2.new(from or 0, x, 0, y), item = p.item, icon = p.icon, label = if px >= 48 and fpx >= 48 then SHORT[id] or p.name else nil, selected = at.slot == id, onClick = function()
 				local was = tiles[at.slot]
 				if was then
 					Kit.pickTile(was, false, Arsenal.rarity(places[at.slot].item and places[at.slot].item.rarity).color)

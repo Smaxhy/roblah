@@ -1978,7 +1978,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function statLine(ab: any): string
-        local parts={string.format("%d MP",ab.mana),string.format("%.1fs CD",ab.cd)}
+        local parts={string.format("%d MP",ab.mana),string.format("%.1fs wait",ab.cd)}
         if (ab.mult or 0)>0 then table.insert(parts,string.format("%.2fx%s",ab.mult,if ab.tick then " / tick" else " power")) end
         if ab.range then table.insert(parts,string.format("%g m",ab.range)) end
         if ab.radius then table.insert(parts,string.format("%g radius",ab.radius)) end
@@ -2091,35 +2091,15 @@ function HunterLive.start(opts: any?)
 			local ab = r.ab
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
-			local lit = if r.unlocked then col else C.faint
-			local rowF = make("Frame", { Name = "Move_" .. ab.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 22 }, list)
-			make("UICorner", { CornerRadius = UDim.new(0, 8) }, rowF)
-			make("UIStroke", { Color = if equipped then col:Lerp(C.text, 0.2) else C.strokeHi, Transparency = if equipped then 0.2 else 0.88 }, rowF)
-			make("UIGradient", { Color = ColorSequence.new(C.panelHi:Lerp(lit, if equipped then 0.3 elseif r.unlocked then 0.16 else 0.02), C.panelHi:Lerp(C.panel, 0.3)) }, rowF)
-			-- (its mark, on a plate of its element's colour, and its rank's letter)
-			local plate = make("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = C.panelLo:Lerp(lit, 0.22), BorderSizePixel = 0, ZIndex = 23 }, rowF)
-			make("UICorner", { CornerRadius = UDim.new(0, 8) }, plate)
-			make("UIStroke", { Color = lit, Transparency = 0.45 }, plate)
-			local icon = require(script.Parent.UI.MoveIcon).make(ab.shape, 34, if r.unlocked then col:Lerp(C.text, 0.35) else C.faint, ab.kind)
-			icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-			icon.Parent = plate
-			GuiKit.raise(icon, 24)
-			make("TextLabel", { Name = "Rank", Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(16, 15), BackgroundTransparency = 1, Text = Abilities.TIER_LETTER[ab.tier], TextColor3 = lit:Lerp(C.text, 0.5), FontFace = F.display, TextSize = 12, ZIndex = 25 }, plate)
-			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(78, 8), Size = UDim2.new(1, -196, 0, 22), BackgroundTransparency = 1, Text = ab.name, TextColor3 = if r.unlocked then C.text else C.sub, FontFace = F.title, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23 }, rowF)
-			make("TextLabel", { Name = "Numbers", Position = UDim2.fromOffset(78, 30), Size = UDim2.new(1, -196, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = lit:Lerp(C.text, 0.4), FontFace = F.uiBold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23 }, rowF)
-			make("TextLabel", { Name = "What", Position = UDim2.fromOffset(78, 48), Size = UDim2.new(1, -196, 0, 38), TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, Text = ab.desc .. " " .. (ab.words or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23 }, rowF)
-			local act
-			if r.unlocked then
-				act = GuiKit.button({ name = "Use", text = if equipped then "In use" else "Use on " .. pickSlot, plain = true, style = if equipped then "secondary" else "primary", enabled = not equipped, textSize = 14, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -10, 0.5, 0), size = UDim2.fromOffset(98, 38), zIndex = 23, onClick = function() end })
-				act.Parent = rowF
-			else
-				act = make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(98, 60), BackgroundTransparency = 1, Text = r.why or "Locked", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, ZIndex = 23 }, rowF)
-			end
-			if r.unlocked and not equipped then
-				act.Activated:Connect(function()
-					equip(pickSlot, ab.id)
-				end)
-			end
+			require(script.Parent.UI.MoveRow).new({
+				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = pickSlot, why = r.why, order = i,
+				letter = Abilities.TIER_LETTER[ab.tier], numbers = statLine(effMove(ab.id) or ab),
+				onUse = function()
+					if not equipped then
+						equip(pickSlot, ab.id)
+					end
+				end,
+			})
 		end
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(function()
