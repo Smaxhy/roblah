@@ -188,7 +188,7 @@ function LookPics.take(field: string, id: any, look: any): any
 	vp.Active = false
 	vp.ImageTransparency = 1
 	vp.Ambient = Color3.fromRGB(150, 150, 164) -- art: soft daylight on the piece
-	vp.LightColor = Color3.fromRGB(255, 246, 236) -- art
+	vp.LightColor = Color3.fromRGB(255, 246, 236) -- art: daylight on a picture
 	vp.LightDirection = V3(0.45, -0.8, 0.75)
 	local cf, fov = camera(SHOT[field], model)
 	if SHOT[field].yaw > 90 then
@@ -396,7 +396,7 @@ function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any, sa
 	f.Position = UDim2.fromOffset(4, 4)
 	f.Size = UDim2.new(1, -8, 1, -(LookPics.NAME_H + 6))
 	f.ZIndex = b.ZIndex
-	Kit.corner(6).Parent = f
+	Kit.corner(Theme.radius.tag).Parent = f
 	f.Parent = b
 	Kit.new("TextLabel", {
 		Name = "OptionName",
@@ -415,8 +415,8 @@ function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any, sa
 	})
 	if say.why then
 		local foot = Kit.new("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 17), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = f.ZIndex + 2, Parent = f })
-		local lock = Kit.new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 5, 1, -4), Size = UDim2.fromOffset(8, 6), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, ZIndex = f.ZIndex + 3, Parent = foot }, { Kit.corner(2) })
-		Kit.new("Frame", { Name = "Bow", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(4, 5), BackgroundTransparency = 1, ZIndex = f.ZIndex + 3, Parent = lock }, { Kit.corner(100), Kit.stroke(Theme.rankTrim, 1, 0) })
+		local lock = Kit.new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 5, 1, -4), Size = UDim2.fromOffset(8, 6), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, ZIndex = f.ZIndex + 3, Parent = foot }, { Kit.corner(Theme.radius.hair) })
+		Kit.new("Frame", { Name = "Bow", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(4, 5), BackgroundTransparency = 1, ZIndex = f.ZIndex + 3, Parent = lock }, { Kit.round(), Kit.stroke(Theme.rankTrim, 1, 0) })
 		Kit.new("TextLabel", {
 			Name = "Why",
 			Position = UDim2.fromOffset(17, 0),
