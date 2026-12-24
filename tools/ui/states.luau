@@ -364,7 +364,14 @@ function States.cityMenu(h, sceneName: string, open: string?)
 			return def and Controls.label(def.key)
 		end,
 		life = function()
-			return { age = 24, key = "24", weapon = "w_greatsword", face = function(parent)
+			return { age = 24, key = "24", weapon = (function()
+				for _, g in h.state.life.gear or {} do
+					if g.slot == "weapon" then
+						return g.id
+					end
+				end
+				return "w_a"
+			end)(), face = function(parent)
 				local v = h.ui("AvatarView").new(h.ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
 				v.frame.Parent = parent
 				v:set(h.state.life.appearance)
@@ -426,9 +433,11 @@ function States.combatOff(h)
 	if over then
 		over:Destroy()
 	end
-	local old = h.realPlayerGui:FindFirstChild("HunterCombatHud")
-	if old then
-		old:Destroy()
+	for _, name in { "HunterCombatHud", "HunterCornerGui" } do
+		local old = h.realPlayerGui:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
 	end
 	for _, g in h.combatHidden or {} do
 		g.Enabled = true
@@ -914,6 +923,9 @@ local STATES = {
 			end, 30, "no life after the birth")
 			-- (the opening card comes first: the tour waits for a clear screen)
 			h.clearPending()
+			if h.ui("Theme").isHunter() then
+				h.ctx.actions.startTutorial() -- (here it is asked for, in Settings)
+			end
 			h.waitFor(function()
 				return h.has("TutorialCard")
 			end, 30, "the tour didn't start")
@@ -1193,7 +1205,7 @@ local STATES = {
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
 			h.ui("LadderPanel").open(layer, { call = function() end, view = {
-				class = "mage", title = "Mage", tier = 0, stored = 0, cap = 0, next = 1, nextMark = "S+", needLevel = 100, level = 12, licensed = true, why = "x", capWhy = "Class upgrades start at B-rank. A Hunter can awaken again to a higher rank.",
+				class = "mage", title = "Mage", tier = 0, stored = 0, cap = 0, next = 1, nextMark = "S+", needLevel = 100, level = 12, licensed = true, why = "Class upgrades start at B-rank. A Hunter can awaken again to a higher rank.", capWhy = "Class upgrades start at B-rank. A Hunter can awaken again to a higher rank.",
 				subs = { { id = "a", name = "Fire Mage", blurb = "Flames that spread from one monster to the next." }, { id = "b", name = "Frost Mage", blurb = "Slow them, stop them, break them." }, { id = "c", name = "Storm Caller", blurb = "Lightning that jumps, from across the street." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
 			} })
 			h.wait(0.3)
