@@ -4,10 +4,13 @@ local Debris=game:GetService("Debris")
 local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
 local palette={tide=Color3.fromRGB(72,221,255),stone=Color3.fromRGB(255,156,61),thorn=Color3.fromRGB(147,255,118),echo=Color3.fromRGB(213,130,255)}
 local gold=Color3.fromRGB(255,209,111)
-local function part(parent,cf,size,tint,alpha,mat)
+local Shipped=require(script.Parent:WaitForChild("FxShipped")) :: any
+local function part(parent,cf,size,tint,alpha,mat,shape)
     local p=Instance.new("Part")
     p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
     p.Size=size p.CFrame=cf p.Color=tint p.Transparency=alpha or 0 p.Material=mat or Enum.Material.Neon
+    if shape then p.Shape=shape end
+    Shipped.dress(p) -- (light is light, a broken wall is broken: never a plain block)
     p.Parent=parent
     return p
 end
@@ -20,15 +23,13 @@ local function crown(root,row)
     folder.Name="Crown_"..row.key folder.Parent=root
     local base=CF(V(unpack(row.at))+V(0,54,0))
     local tint=palette[row.key]
-    local disk=part(folder,base*A(0,0,math.pi/2),V(.55,38,38),Color3.fromRGB(18,9,37),.12,Enum.Material.SmoothPlastic)
-    disk.Shape=Enum.PartType.Cylinder
-    local rim=part(folder,disk.CFrame,V(.35,40,40),tint,.2)
-    rim.Shape=Enum.PartType.Cylinder
+    local disk=part(folder,base*A(0,0,math.pi/2),V(.55,38,38),Color3.fromRGB(18,9,37),.12,Enum.Material.SmoothPlastic,Enum.PartType.Cylinder)
+    local rim=part(folder,disk.CFrame,V(.35,40,40),tint,.2,nil,Enum.PartType.Cylinder)
     Tween:Create(rim,TweenInfo.new(1.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Size=V(.4,46,46),Transparency=.8}):Play()
     for i=1,12 do
         local cf=base*A(0,i*math.pi/6,0)*CF(0,0,13)
-        part(folder,cf*CF(0,2,0),V(7.2,3,1),tint,.12)
-        local shard=part(folder,cf*CF(0,6,0)*A(.18,0,math.pi/4),V(4,4,1),if i%2==0 then gold else tint,.18)
+        part(folder,cf*CF(0,2,0),V(7.6,1.6,1),tint,.12)
+        local shard=part(folder,cf*CF(0,6,0)*A(.18,0,0),V(2.6,if i%2==0 then 9 else 6,1),if i%2==0 then gold else tint,.1,nil,Enum.PartType.CornerWedge)
         Tween:Create(shard,TweenInfo.new(1.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{CFrame=shard.CFrame+V(0,if i%2==0 then 4 else 1,0)}):Play()
     end
     return folder
@@ -48,8 +49,7 @@ local function effects(root,d,sound)
             move(strip,t,{CFrame=dest,Transparency=1})
         end
         for i=1,10 do
-            local dust=part(root,CF(at+V(math.sin(i*4)*w*.4,2,math.cos(i*4)*z*.4)),V(3,3,3),Color3.fromRGB(144,135,129),.43,Enum.Material.SmoothPlastic)
-            dust.Shape=Enum.PartType.Ball
+            local dust=part(root,CF(at+V(math.sin(i*4)*w*.4,2,math.cos(i*4)*z*.4)),V(3,3,3),Color3.fromRGB(144,135,129),.43,Enum.Material.SmoothPlastic,Enum.PartType.Ball)
             move(dust,1.65,{Size=V(24,17,24),CFrame=dust.CFrame+V(0,6,0),Transparency=1})
         end
         sound("gate.break",at,.85,.66)
@@ -77,7 +77,7 @@ local function effects(root,d,sound)
             cf=cf*CF(0,2,r)*A(-.26,0,0)
             size=V(r*.36,7,1.4)
         end
-        local p=part(root,cf,size,tint,.17)
+        local p=part(root,cf,size,tint,.17,nil,Enum.PartType.CornerWedge)
         move(p,if d.star then .32 else .56,{CFrame=cf+V(0,6,0),Transparency=1,Size=size*1.2})
     end
     sound(if d.star then "bell.ring" else "gate.break",at,.4,if d.star then 1.4 else 1)
