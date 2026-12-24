@@ -65,7 +65,7 @@ env.task.spawn(function()
 	title = TitleMenu.show(holder, {
 		OneLook = OneLook, direct = PAGE ~= nil, hasLife = life ~= nil, life = life,
 		lifeLine = if life then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
-		difficulties = { { id = "normal", name = "Normal World", desc = "Gates are a danger you live beside." }, { id = "crisis", name = "High-Danger World", desc = "Gates in every street. Lives are shorter." } },
+		difficulties = { { id = "easy", name = "Easy", desc = "2 lives, weaker monsters and 0.75x loot, but no Monarch. Fall once and you get back up. The higher class upgrades need Hard." }, { id = "normal", name = "Medium", desc = "1 life and normal loot, but no Monarch. The world as the story tells it. The higher class upgrades need Hard." }, { id = "crisis", name = "Hard", desc = "1 life, 1.25x loot, and the way to Monarch. More Gates open, more of them break, and help comes late." }, { id = "extreme", name = "Extreme", desc = "1 life, 2x loot, and the way to Monarch. Monsters take far more and hit far harder. Most lives end early." } },
 		difficulty = "normal", modes = { { id = "life" } },
 		on = { continue = nothing, newLife = nothing, together = nothing, character = nothing, walk = nothing, settings = nothing, endings = nothing, legacy = nothing, replay = nothing, talentSpin = nothing, surnameSpin = nothing,
 			slots = function()

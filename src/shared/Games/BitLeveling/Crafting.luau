@@ -669,7 +669,7 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	local fx = ctx and ctx.fx
 	local needs = r.needs or {}
 	if (r.lab or 0) > ((fx and fx.lab) or 0) then
-		table.insert(out, string.format("Needs a research lab (tier %d). Buy one on the ASSETS screen.", r.lab))
+		table.insert(out, string.format("Needs a research lab (tier %d). Buy one in MY PLACES.", r.lab))
 	end
 	if r.class and C.classOf(life) ~= r.class then
 		table.insert(out, "Only a " .. C.CLASS_NAMES[r.class] .. " can use this" .. (if r.gives.scroll then " scroll." else "."))

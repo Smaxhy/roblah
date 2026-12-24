@@ -1088,7 +1088,7 @@ function Server.start()
 			if payload.confirm ~= true then
 				return { ok = false, error = "Your current life isn't over." }
 			end
-			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life")
+			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life", true)
 			recordDeath(session, current)
 		end
 		-- what the last life met goes on the list of things the next lives see far less of, so
@@ -1618,21 +1618,6 @@ startHunterRecord(data)
 		end
 		return lifeAction(player, session, function(life)
 			return sim:sellGear(life, payload.id)
-		end)
-	end
-
-	-- (pack.homes.shop) a home of your own, bought outright, and sold back for half
-	function handlers.buyHome(player, session, payload)
-		if type(payload) ~= "table" or type(payload.id) ~= "string" then
-			return { ok = false, error = "Bad request." }
-		end
-		return lifeAction(player, session, function(life)
-			return sim:buyHome(life, payload.id)
-		end)
-	end
-	function handlers.sellHome(player, session)
-		return lifeAction(player, session, function(life)
-			return sim:sellHome(life)
 		end)
 	end
 

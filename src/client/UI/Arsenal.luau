@@ -833,7 +833,7 @@ end
 
 -- ── the Workshop ───────────────────────────────────────────────────────────
 
--- the shop's tabs: one per kind of thing the pack sells (its gear slots), then homes and sets
+-- the shop's tabs: one per kind of thing the pack sells (its gear slots), then sets
 local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armour", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
 local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tank", ranger = "Ranger", healer = "Healer" }
 local CLASS_ORDER = { "fighter", "assassin", "ranger", "mage", "tanker", "healer" }
@@ -862,9 +862,6 @@ local function shopTabs(ctx, life): { any }
 			table.insert(tabs, { id = slot, name = name })
 		end
 	end
-	if type(life.homes) == "table" and #life.homes > 0 then
-		table.insert(tabs, { id = "homes", name = "Homes" })
-	end
 	if anySet then
 		table.insert(tabs, { id = "set", name = "Sets" })
 	end
@@ -891,40 +888,6 @@ local function chips(parent: Instance, order: number, width: number, list: { any
 		b.Parent = row
 	end
 	return row
-end
-
--- the HOMES tab: a home of your own (pack.homes.shop; Engine/Market.homesView)
-local function homesTab(ctx, content: Instance, life: any, nextOrder: () -> number, fill: () -> ())
-	Kit.text({ Text = "A home of your own. A bigger home is a bigger place to walk round in the city, with a forge bench, a gear rack and more room for your things. Your old home is sold for half when you move.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
-	local g = grid(content, nextOrder(), columnsFor(content), 200)
-	for i, h in life.homes or {} do
-		local bits = { "Size " .. tostring(h.tier) .. " of 6", "+" .. tostring(h.storage) .. " room", Format.money(h.upkeep, ctx.info) .. " a year" }
-		local note, color
-		if h.owned then
-			note, color = "You live here", C.good
-		elseif not h.enabled and h.reason then
-			note, color = h.reason, C.faint
-		else
-			note, color = Format.money(h.price, ctx.info), C.money
-		end
-		local buttons = nil
-		if h.owned and ctx.actions.sellHome then
-			buttons = { { text = "Sell for " .. Format.moneyShort(math.floor(h.price * 0.5 + 0.5)), style = "ghost", width = 150, onClick = function()
-				ctx.actions.sellHome(fill)
-			end } }
-		elseif h.enabled and ctx.actions.buyHome then
-			buttons = { { text = "Buy", style = "primary", onClick = function()
-				ctx.actions.buyHome(h.id, fill)
-			end } }
-		end
-		Arsenal.tile(g, { name = h.name, rarity = ({ "common", "uncommon", "rare", "epic", "legendary", "unreal" })[h.tier] or "common", slot = "home", desc = h.desc, effect = table.concat(bits, "  ·  ") }, i, {
-			dim = not h.enabled and not h.owned,
-			carried = h.owned,
-			note = note,
-			noteColor = color,
-			buttons = buttons,
-		})
-	end
 end
 
 function Arsenal.shop(ctx, layer: Instance)
@@ -966,10 +929,6 @@ function Arsenal.shop(ctx, layer: Instance)
 			tab, class, rank, shown = id, "all", "all", PAGE
 			fill()
 		end)
-		if tab == "homes" then
-			homesTab(ctx, sheet.content, life, nextOrder, fill)
-			return
-		end
 		local weapons = tab == "weapon" or tab == "tool"
 		-- (weapons: by class and by grade, every class at every grade)
 		if weapons then

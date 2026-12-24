@@ -112,6 +112,19 @@ do
 	run(6)
 	check(card ~= nil and card.key == "a", "then what waited")
 
+	-- a chest opened inside a Gate (all of it counts as a fight): said at once, and it stays to be read
+	fresh()
+	fighting = true
+	N.loot({ title = "CHEST OPENED", money = 3, crystals = 2, item = { name = "Frostwall Pavise", gearId = "x" } })
+	run(1)
+	check(card ~= nil and card.title == "CHEST OPENED" and string.find(card.text, "+3", 1, true) and string.find(card.text, "+2 crystals", 1, true) and string.find(card.text, "Frostwall Pavise", 1, true) and card.gearId == "x", "a chest says what it held at once, in a fight too", card and card.text)
+	run(2.5)
+	check(card ~= nil, "and stays up long enough to read")
+	run(3)
+	check(card == nil and open == 0, "then goes")
+	N.loot({})
+	check(card ~= nil and card.text ~= "", "an empty one says so")
+
 	fresh()
 	fighting, plate = true, true
 	N.gain({ item = { name = "Frostwall Pavise", gearId = "x" }, money = 5 })

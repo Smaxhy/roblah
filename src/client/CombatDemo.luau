@@ -142,6 +142,12 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 		s.hits = 5
 	elseif name == "won" or name == "lost" or name == "fled" then
 		s.dungeon = dungeon({ state = name, objective = if name == "won" then "The Gate is cleared. Take what's here, and leave by the way you came in." elseif name == "lost" then "The raid is lost." else "Clear the room", room = { index = 3, count = 3, kind = "boss", name = "The boss room", left = if name == "won" then 0 else 1, total = 1 }, summary = { kills = if name == "won" then 31 else 18, seconds = if name == "won" then 412 else 233, dealt = if name == "won" then 28640 else 12110, taken = if name == "won" then 1930 else 3410 } })
+		if name == "won" then
+			s.dungeon.clear = {
+				grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 540, seconds = 372, streak = 3, record = true,
+				bonus = { grade = 5, streak = 2 }, haul = { money = 42, crystals = 41, items = { "w_crystal_longsword_1", "wr_starlit_signet" }, xpFrom = 5200, xpTo = 6900 },
+			}
+		end
 		s.party = PARTY
 		s.vitals.hp = if name == "lost" then 0 else 188
 	end
@@ -176,6 +182,9 @@ function CombatDemo.show(hud: any, scene: any, danger: Color3?)
 	end
 	for _ = 1, 30 do
 		hud:step(1 / 60)
+	end
+	if hud.haul then
+		hud.haul:finish() -- (a still picture: the whole haul)
 	end
 end
 

@@ -403,9 +403,11 @@ function PurposeFx.answer(d: any)
 			F.coreFlash(at + UP * 1.5, Color3.fromRGB(255, 84, 72), 1.5, 0.12)
 		end
 	end
-	local W = mod("WorldSfx")
-	if W and W.play then
-		pcall(W.play, if d.fx == "guardSmash" then "shield.bang" else "metal.clang", at, { volume = if d.fx == "guardSmash" then 0.7 else 0.34, pitch = if d.what == "hard" then 0.7 else 1 })
+	local W, HS = mod("WorldSfx"), mod("HitSfx")
+	if d.fx == "guardSmash" and HS then
+		pcall(HS.moment, "guardBreak", at, d.player == nil or d.player == ((game:GetService("Players") :: any).LocalPlayer or {}).UserId)
+	elseif W and W.play then
+		pcall(W.play, "metal.clang", at, { volume = 0.34, pitch = if d.what == "hard" then 0.7 else 1 })
 	end
 end
 
