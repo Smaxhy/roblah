@@ -3608,6 +3608,39 @@ end
 			b.Activated:Connect(onClick)
 			return b
 		end
+		-- THE WALKED CITY's top right is BACK TO MY LIFE, the map, the bag and the menu
+		-- (UI/CityMenu's corner). These pills lay over them there and took the press meant for
+		-- MY LIFE: STORE and ALERTS stay in the life (the city's menu has News), and an admin's
+		-- MOD steps to the corner's left; on a narrow phone, to the free left edge.
+		local city: any = { out = false }
+		city.box = new("Frame", { Name = "QuickCity", BackgroundTransparency = 1, Visible = false, Parent = quickGui }, {
+			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if small then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }),
+		})
+		task.spawn(function()
+			while quickGui.Parent do
+				local out = inLiveCity()
+				if out ~= city.out then
+					city.out = out
+					bar.Visible = not out
+					city.box.Visible = out
+					if city.mod then
+						city.mod.Parent = if out then city.box else bar
+					end
+				end
+				if out then
+					if small then
+						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
+						city.box.Visible = not Layers.up()
+					else
+						-- (326: the corner's four buttons, UI/CityMenu)
+						city.box.AnchorPoint = bar.AnchorPoint
+						city.box.Position = bar.Position - UDim2.fromOffset(326 + 14, 0)
+						city.box.Size = UDim2.new(0, 160, bar.Size.Y.Scale, bar.Size.Y.Offset)
+					end
+				end
+				task.wait(0.2)
+			end
+		end)
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
 			pill("QuickStore", "STORE", Theme.tint.gold, 1, "tab.store", function()
 				actions.openStore()
@@ -3618,6 +3651,7 @@ end
 			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
 				actions.openAdmin()
 			end)
+			city.mod = mod
 			AdminMenu.hook(ctx, actions.openAdmin)
 			local okB, Binds = pcall(require, script.Parent:FindFirstChild("Binds") :: any)
 			if okB and not small and UserInputService.KeyboardEnabled then

@@ -141,6 +141,10 @@ Rig.run(h, function()
 	stand(street + V3.new(14, 3, 6))
 	local spot = at()
 	ground = spot.Y - 3
+	-- (the life's own pills, STORE, MOD and ALERTS, lay right over it and took the press)
+	h.wait(0.5)
+	local bar, box = h.realPlayerGui.LifeSimQuickBar.QuickBar, h.realPlayerGui.LifeSimQuickBar.QuickCity
+	check(not bar.Visible and box:FindFirstChild("QuickMod") ~= nil and (box.Position.X.Offset <= -326 or box.Position.X.Offset < 200), "nothing lies over it: the life's pills are put away, MOD stands to its left", tostring(box.Position))
 	check(h.press("Corner_life"), "it can be pressed")
 	local out = took(false)
 	check(not walking() and me.Character == nil, "out of the city", out)
