@@ -982,10 +982,30 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			end
 		end
 	end
+	-- (a weapon's blocks go only once every big piece of it is drawn: a blade without its grip, or half
+	-- a bow, is worse than plain blocks. "Kit1_w2389": the first hand's)
+	local short: { [string]: boolean }? = nil
+	local function whole(cover: string): boolean
+		local hand = string.match(cover, "^Kit%d+_")
+		if not hand then
+			return true
+		end
+		if not short then
+			local s: { [string]: boolean } = {}
+			for _, q in model:GetDescendants() do
+				if q:IsA("BasePart") and q:GetAttribute("KitWeapon") and not q:GetAttribute("Dressed") and not q:GetAttribute("MeshFine") then
+					local h = string.match(q:GetAttribute("MeshId") or "", "^Kit%d+_")
+					if h then s[h] = true end
+				end
+			end
+			short = s
+		end
+		return not (short :: any)[hand]
+	end
 	for _, p in parts do
 		local cover = p:GetAttribute("MeshCover")
 		local by = p:GetAttribute("CoveredBy")
-		if (type(cover) == "string" and covered[cover]) or (type(by) == "string" and dressedNames[by]) then
+		if (type(cover) == "string" and covered[cover] and whole(cover)) or (type(by) == "string" and dressedNames[by]) then
 			hide(p, nil)
 			p:SetAttribute("Dressed", true)
 			continue

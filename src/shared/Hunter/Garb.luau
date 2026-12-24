@@ -530,6 +530,9 @@ function Garb.startClient()
 	local Client = (require :: any)(script.Parent:WaitForChild("GarbClient"))
 	Garb.client = Client
 	Client.start()
+	-- (nobody is ever missing a limb, their hair or their face: a stand-in where no mesh came)
+	Garb.whole = (require :: any)(script.Parent:WaitForChild("WholeBody"))
+	Garb.whole.start(Client)
 end
 
 return Garb

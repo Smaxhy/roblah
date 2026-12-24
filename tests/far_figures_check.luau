@@ -331,7 +331,7 @@ function asset:CreateMeshPartAsync(c)
 end
 local services = {
 	CollectionService = { GetTagged = function() local o = {} for p in tagged do table.insert(o, p) end return o end, GetInstanceAddedSignal = function() return onTag end, GetInstanceRemovedSignal = function() return offTag end, AddTag = function() end },
-	RunService = { IsClient = function() return true end, RenderStepped = signal() },
+	RunService = { IsClient = function() return true end, RenderStepped = signal(), Heartbeat = signal() },
 	AssetService = asset, Players = { LocalPlayer = me },
 }
 globals({

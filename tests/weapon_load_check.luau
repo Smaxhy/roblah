@@ -396,6 +396,45 @@ do
 	KitFromData.arm(first)
 	check(KitFromData.armsDropped > before and most <= 30000 and gone and MeshLibrary.arms:FindFirstChild(first) ~= nil, string.format("eighty weapons through a keep of 30,000 triangles: never over it (%d), %d meshes let go, one of them built again when asked for", most, KitFromData.armsDropped - before))
 end
+print("6. a piece that never comes")
+do
+	-- (the device has no memory left for one of its meshes: the plain blocks stay, so nothing's missing)
+	local ask, box = MeshLibrary.arm, MeshLibrary.arms
+	MeshLibrary.arm = function() end
+	local bare, hidden, tried = {}, {}, 0
+	for i = 1, #Weapons.list, 9 do
+		local id = Weapons.list[i].id
+		local d = WeaponKit.of(Weapons.list[i])
+		local big = {}
+		for _, m in d.meshes do
+			if not m.fine then table.insert(big, m.mesh) end
+		end
+		if #big < 2 then continue end
+		tried += 1
+		MeshLibrary.arms = I.new("Folder")
+		for _, m in d.meshes do
+			if m.mesh ~= big[#big] and not MeshLibrary.arms:FindFirstChild(m.mesh) then
+				local p = I.new("MeshPart")
+				p.Name = m.mesh
+				p.Parent = MeshLibrary.arms
+			end
+		end
+		local rig = carrier(id)
+		MeshLibrary.dress(rig)
+		local _, blocks = look(rig)
+		if blocks == 0 then table.insert(bare, id) end
+		local p = I.new("MeshPart")
+		p.Name = big[#big]
+		p.Parent = MeshLibrary.arms
+		MeshLibrary.dress(rig)
+		_, blocks = look(rig)
+		if blocks > 0 then table.insert(hidden, id .. ": " .. blocks) end
+		rig:Destroy()
+	end
+	MeshLibrary.arm, MeshLibrary.arms = ask, box
+	check(#bare == 0, string.format("%d weapons with one big mesh missing keep their blocks", tried), bare)
+	check(#hidden == 0, "and lose them once it's there", hidden)
+end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")
 if fails > 0 then
 	process.exit(1)
