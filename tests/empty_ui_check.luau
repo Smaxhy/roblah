@@ -490,6 +490,12 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				print("  --    " .. id .. ": not from here")
 				continue
 			end
+			-- (pressed where it is: in a window. On a wide screen DO stands beside it already, and the
+			-- button gives way to it)
+			if at ~= "the city" then
+				pcall(A.openGoals)
+				h.wait(1)
+			end
 			local was, n, age, walking = picture(), answers, h.state.life and h.state.life.age, HL.walking
 			way.go()
 			local did = false
