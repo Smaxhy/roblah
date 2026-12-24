@@ -2644,7 +2644,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local function nameAlone()
 		P:screen(math.min(len, spec.hold + 0.55))
 		P:at(0, function()
-			if B then
+			if B and not d.asleep then
 				roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5, B.size.Z * 0.5))
 			end
 			card(table.clone(spec))

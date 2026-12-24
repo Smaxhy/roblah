@@ -15,7 +15,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local View = {}
-local ICE = Color3.fromRGB(196, 230, 255)
+local ICE = Color3.fromRGB(196, 230, 255) -- art: the forest itself
 local st: any = { on = false }
 
 local function level(): string
@@ -57,11 +57,12 @@ local function build(gui: any)
 	else
 		word.Font = Enum.Font.GothamBold
 	end
-	local back = make("Frame", { Name = "Track", Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = Color3.fromRGB(16, 20, 30), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 3 }, bar)
+	local back = make("Frame", { Name = "Track", Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = if Theme then Theme.colors.shade else Color3.new(), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 3 }, bar)
 	make("UICorner", { CornerRadius = UDim.new(1, 0) }, back)
-	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 176, 96), BorderSizePixel = 0, ZIndex = 4 }, back)
+	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = if Theme then Theme.tint.orange else ICE, BorderSizePixel = 0, ZIndex = 4 }, back)
 	make("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
 	st.bar, st.word, st.fill = bar, word, fill
+	st.cold, st.warm = if Theme then Theme.tint.blue else ICE, fill.BackgroundColor3
 end
 
 local function snow(on: boolean, storm: boolean?)
@@ -75,7 +76,7 @@ local function snow(on: boolean, storm: boolean?)
 	if not st.cloud then
 		local p = make("Part", { Name = "SnowCloud", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(110, 1, 110) })
 		local e = make("ParticleEmitter", {
-			Name = "Snow", Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(236, 244, 255)),
+			Name = "Snow", Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(236, 244, 255)), -- art: the forest itself
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.25), NumberSequenceKeypoint.new(0.85, 0.35), NumberSequenceKeypoint.new(1, 1) }),
 			EmissionDirection = Enum.NormalId.Bottom, Lifetime = NumberRange.new(3, 5), SpreadAngle = Vector2.new(20, 20), LightInfluence = 0.3, LightEmission = 0.4,
 		}, p)
@@ -102,7 +103,7 @@ local function tracks(at: Vector3, dir: Vector3)
 			hit = Workspace:Raycast(p + Vector3.new(0, 14, 0), Vector3.new(0, -40, 0))
 		end)
 		if hit then
-			local f = make("Part", { Name = "Track", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Size = Vector3.new(1.3, 0.08, 2.4), Color = Color3.fromRGB(104, 124, 164), Material = Enum.Material.SmoothPlastic, Transparency = 0.35 })
+			local f = make("Part", { Name = "Track", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Size = Vector3.new(1.3, 0.08, 2.4), Color = Color3.fromRGB(104, 124, 164), Material = Enum.Material.SmoothPlastic, Transparency = 0.35 }) -- art: the forest itself
 			f.CFrame = CFrame.lookAt(hit.Position + Vector3.new(0, 0.05, 0), hit.Position + Vector3.new(0, 0.05, 0) + flat)
 			f.Parent = Workspace.CurrentCamera or Workspace
 			TweenService:Create(f, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 14), { Transparency = 1 }):Play()
@@ -146,16 +147,16 @@ function View.cue(d: any, sound: any)
 		st.hush = os.clock() + 5
 	elseif d.cue == "turn" and st.ui then
 		-- (one breath of red over the screen, and it is gone)
-		local f = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(190, 26, 30), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 1 }, st.ui)
+		local f = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(190, 26, 30), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 1 }, st.ui) -- art: the forest itself
 		TweenService:Create(f, TweenInfo.new(1.4), { BackgroundTransparency = 1 }):Play()
 		task.delay(1.5, function()
 			f:Destroy()
 		end)
 	elseif Fx and at and d.cue == "open" then
-		pcall(Fx.debris, at, 14, Color3.fromRGB(96, 100, 114), 22, 2.4)
+		pcall(Fx.debris, at, 14, Color3.fromRGB(96, 100, 114), 22, 2.4) -- art: the forest itself
 		pcall(Fx.groundRing, at - Vector3.new(0, 7, 0), ICE, 26, { dust = true })
 	elseif Fx and at and (d.cue == "tree" or d.cue == "land") then
-		pcall(Fx.groundRing, at + Vector3.new(0, 0.3, 0), Color3.fromRGB(230, 240, 252), 12, { dust = true })
+		pcall(Fx.groundRing, at + Vector3.new(0, 0.3, 0), Color3.fromRGB(230, 240, 252), 12, { dust = true }) -- art: the forest itself
 	end
 end
 
@@ -232,7 +233,7 @@ function View.dungeon(gui: any, d: any)
 			local s = st.shown
 			st.bar.Visible = s < 97
 			st.fill.Size = UDim2.fromScale(math.clamp(s / 100, 0, 1), 1)
-			st.fill.BackgroundColor3 = Color3.fromRGB(120, 196, 255):Lerp(Color3.fromRGB(255, 176, 96), math.clamp((s - 15) / 45, 0, 1))
+			st.fill.BackgroundColor3 = st.cold:Lerp(st.warm, math.clamp((s - 15) / 45, 0, 1))
 			st.word.Text = if s < 3 then "FREEZING: FIND A FIRE" elseif s < 30 then "WARMTH: FIND A FIRE" else "WARMTH"
 			local cold = math.clamp((45 - s) / 45, 0, 1)
 			for _, f in st.edges do

@@ -2271,6 +2271,23 @@ function App.start()
 					end,
 				}
 			end
+			-- (what an empty window's button does: UI/Ways)
+			;(require(UI:WaitForChild("Ways")) :: any).start({
+				acts = actions,
+				life = function(): any
+					return state.life
+				end,
+				at = function(): string
+					if not inLiveCity() then
+						return "life"
+					end
+					local ch = player.Character
+					return if ch and ch:GetAttribute("Dungeon") ~= nil then "gate" else "city"
+				end,
+				city = function(): any
+					return HL
+				end,
+			})
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
@@ -2371,6 +2388,20 @@ function App.start()
 			sound("click")
 			local liveGui=playerGui:FindFirstChild("HunterLiveGui")
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
+		end
+	end
+	-- (an empty window's "Go to the shop": the Forge, on its shop)
+	function actions.openShop()
+		local okF, Forge = pcall(function()
+			return require(UI:WaitForChild("ForgeUI", 2)) :: any
+		end)
+		if okF and Forge then
+			sound("click")
+			local live = playerGui:FindFirstChild("HunterLiveGui")
+			local handle = Forge.open(if not partyGui.Enabled and live then live else partyGui, call, toast, nil)
+			if handle and handle.tab then
+				handle.tab("shop")
+			end
 		end
 	end
 	-- (the estate) the Association's screen, MY PLACES and the Forge's CRAFT tab: from
@@ -2547,7 +2578,7 @@ function App.start()
 	end
 
 	-- (builds) what's worn (Hunter/Wearables): wearEquip { id, slot? }, wearRemove { slot },
-	-- wearBuy { id }, wearSell { id }
+	-- wearBuy { id }, wearSell { id }, wearBest { id = "all" }
 	function actions.wear(what: string, payload: any, after)
 		local res = call(what, payload)
 		if res then

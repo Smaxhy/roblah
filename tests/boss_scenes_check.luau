@@ -23,10 +23,13 @@ local roblox = Stage.roblox
 local V, CF = roblox.Vector3.new, roblox.CFrame
 local only = {}
 -- (quick: each one once from end to end; the skips and the falls only for the ones named)
-local quick = false
+-- (light: only how much lighter each is on Low)
+local quick, light = false, false
 for _, a in process.args do
 	if a == "quick" then
 		quick = true
+	elseif a == "light" then
+		light = true
 	else
 		only[a] = true
 	end
@@ -290,6 +293,56 @@ do
 	end
 end
 
+-- LOW IS LIGHTER, by what costs a phone something: lamps (and their shadows) first, then the pieces and
+-- the lines of light that are drawn, then what the emitters give out
+local CFx = env.load("CombatFx")
+local function weigh(): (number, string)
+	local parts, lines, lamps, motes = 0, 0, 0, 0
+	for _, home in { env.workspace:FindFirstChild("Cinematic_bossIntro"), CFx.poolFolder() } do
+		for _, q in home:GetDescendants() do
+			if q:IsA("BasePart") then
+				parts += if q.Transparency < 1 then (if q.CastShadow then 1.5 else 1) else 0
+			elseif q:IsA("Beam") or q:IsA("Trail") then
+				lines += if q.Enabled then 1 else 0
+			elseif q:IsA("ParticleEmitter") then
+				motes += if q.Enabled then q.Rate else 0
+			elseif q:IsA("Light") then
+				lamps += if q.Enabled and q.Brightness > 0 then (if q.Shadows then 2 else 1) else 0
+			end
+		end
+	end
+	return parts + lines + lamps * 6 + motes / 10, string.format("%.0f pieces, %d lines, %d lamps, %.0f motes a second", parts, lines, lamps, motes)
+end
+local function lighter(who: string)
+	local got = {}
+	for _, level in { "high", "low" } do
+		player:SetAttribute("Graphics", level)
+		CFx.forceTier = level
+		CFx.refresh()
+		setUp(who)
+		Cine.play(data())
+		local most, what, all, n, s = 0, "", 0, 0, 0
+		while Cine.showing() and s < 9 do
+			step(1 / 10)
+			s += 1 / 10
+			local w, how = weigh()
+			all, n = all + w, n + 1
+			if w > most then
+				most, what = w, how
+			end
+		end
+		got[level] = { most, what, all / math.max(1, n) }
+		for _ = 1, 40 do
+			step(1 / 10)
+		end
+	end
+	player:SetAttribute("Graphics", nil)
+	CFx.forceTier = nil
+	CFx.refresh()
+	local h, l = got.high, got.low
+	check(l[1] <= math.max(14, h[1] * 0.75) and l[3] <= math.max(10, h[3] * 0.75), string.format("lighter on Low: %.0f at its most (%s), %.0f on High (%s); all through %.0f and %.0f", l[1], l[2], h[1], h[2], l[3], h[3]))
+end
+
 for _, way in ways do
 	if (next(only) and not only[way]) or only.beats then
 		continue
@@ -306,6 +359,10 @@ for _, way in ways do
 		continue
 	end
 	print(way .. " (" .. who .. ")")
+	lighter(who)
+	if light then
+		continue
+	end
 	-- 1, 2, 3: whole
 	setUp(who)
 	local was, root0 = look(), me.root.CFrame
@@ -329,7 +386,7 @@ for _, way in ways do
 	end
 	check(cur.length >= 3.8 and cur.length <= 5.05 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
 	check(math.abs((Ent.list[way] or { len = 0 }).len - cur.length / (plan.scaled or 1)) < 0.06, "the table has its true length", string.format("table %.2f, scene %.2f", (Ent.list[way] or { len = 0 }).len, cur.length / (plan.scaled or 1)))
-	local still, inside, wild, name, eye, moved, parts = true, 0, 0, false, nil, 0, 0
+	local still, inside, wild, name, eye, moved = true, 0, 0, false, nil, 0
 	local where = nil
 	local t = 0
 	while Cine.showing() and t < 12 do
@@ -347,8 +404,6 @@ for _, way in ways do
 			eye = cam.CFrame
 			local u = Cine.ui()
 			name = name or (u.card ~= nil and u.card.title == d.title)
-			local f = env.workspace:FindFirstChild("Cinematic_bossIntro")
-			parts = math.max(parts, f and #f:GetDescendants() or 0)
 		end
 	end
 	check(name, "its name is up")
@@ -449,20 +504,6 @@ for _, way in ways do
 		local g, b = whole(was)
 		check(over and g and #env.warnings == wn, how .. ": it ends, all as it was", if not over then "still on" elseif not g then b else env.warnings[#env.warnings])
 	end
-	-- 7: Low
-	env.workspace:SetAttribute("Graphics", "Low")
-	setUp(who)
-	Cine.play(data())
-	local low = 0
-	local s = 0
-	while Cine.showing() and s < 9 do
-		step(1 / 20)
-		s += 1 / 20
-		local f = env.workspace:FindFirstChild("Cinematic_bossIntro")
-		low = math.max(low, f and #f:GetDescendants() or 0)
-	end
-	env.workspace:SetAttribute("Graphics", nil)
-	check(low <= parts * 0.75 or parts < 12, string.format("lighter on Low: %d pieces of the set at most, %d on Full", low, parts))
 end
 
 force = nil

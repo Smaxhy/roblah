@@ -61,7 +61,8 @@ do
 	check(bc.role == "summoner" and bc.beh == "summoner", "a Beastcaller fights as a summoner", bc.role)
 	local roles = {}
 	for _, c in CLASSES do
-		roles[c] = NpcHunter.make({ class = c, rank = 3, sub = false, tier = 0 }).role
+		-- (by the class alone: a set with two or more things it calls up fights as a summoner)
+		roles[c] = NpcHunter.roleOf(c)
 	end
 	check(roles.tanker == "tank" and roles.healer == "healer" and roles.mage == "mage" and roles.assassin == "rogue" and roles.ranger == "ranger" and roles.fighter == "fighter",
 		"each class has its role (tank, healer, mage, rogue, ranger, fighter)")
@@ -266,14 +267,20 @@ if m then
 	local special0 = m.model:GetAttribute("Special") or 0
 	local h = p1.Character:FindFirstChildOfClass("Humanoid")
 	local hp0 = h and h.Health or 0
+	-- (the other one may come out of the parts above hurt, and heals meanwhile: it must never lose any)
+	local other = p2.Character and p2.Character:FindFirstChildOfClass("Humanoid")
+	local otherHp, otherHit = other and other.Health or 0, false
 	for _ = 1, 60 do
 		place(p1, base)
 		env.tick(0.25)
+		if other then
+			otherHit = otherHit or other.Health < otherHp - 0.01
+			otherHp = other.Health
+		end
 	end
 	local used = (m.model:GetAttribute("Special") or 0) - special0
 	check(used >= 1, string.format("it uses its moves (%d specials in 15 s)", used))
-	local h2 = p2.Character and p2.Character:FindFirstChildOfClass("Humanoid")
-	check(h2 == nil or h2.Health >= h2.MaxHealth, "the Hunter it wasn't sent against is never touched")
+	check(not otherHit, "the Hunter it wasn't sent against is never touched")
 	local _ = hp0
 	-- the fallen go, once
 	local died = 0

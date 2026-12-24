@@ -65,6 +65,7 @@ function OneLook.opts(ap: any, how: any?): any
 	-- the charm, then what's worn, as many as the rig draws together (Accessories.fit)
 	local list = {}
 	local charm = gear and gear.charm
+	charm = charm and Accessories.GEAR_LOOK[charm] or charm
 	if type(charm) == "string" and Accessories.find(charm) then
 		table.insert(list, charm)
 	end

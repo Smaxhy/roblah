@@ -411,6 +411,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		orderN += 1
 		return orderN
 	end
+	local toTab: (string) -> () = nil :: any -- (an empty page's button: another tab)
 	local function heading(text: string, color: Color3?, parent: Instance?)
 		return Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = parent or body })
 	end
@@ -1328,7 +1329,16 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local rows = b.rows or {}
 		if (b.total or 0) == 0 then
-			note(if anyFilter() then "Nothing for sale matches that. CLEAR the filters to see everything." else "Nothing is for sale right now. Weapons, wearables and materials come out of Gates: put yours up on the SELL tab.")
+			if anyFilter() then
+				Kit.empty(body, "Nothing for sale matches that.", nextOrder(), { "Show everything", function()
+					q = { sort = q.sort, page = 1 }
+					search()
+				end })
+			else
+				Kit.empty(body, "What Hunters sell goes here. Be the first today.", nextOrder(), { "Sell something", function()
+					toTab("sell")
+				end })
+			end
 		end
 		-- the spotlights (the first page, nothing filtered, a grid)
 		if (b.page or 1) == 1 and not anyFilter() and view == "grid" and #rows >= 4 then
@@ -1440,7 +1450,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local hist = if type(v.history) == "table" then v.history else {}
 		local wrap = new("Frame", { Name = "BidChart", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 120), LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(8), Kit.stroke(MANA, 1, 0.6) })
 		if #hist == 0 then
-			label(wrap, "Empty", if v.mode == "auction" then string.format("No bids yet. It starts at <b>%s</b>: the first bid takes it there.", cash(v.start or v.price)) else string.format("A fixed price: <b>%s</b>, no bidding. The first to buy it has it.", cash(v.price)), 12, C.sub, F.uiMedium, 0, { Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 0) })
+			label(wrap, "Empty", if v.mode == "auction" then string.format("It starts at <b>%s</b>: yours could be the first bid.", cash(v.start or v.price)) else string.format("A fixed price: <b>%s</b>, no bidding. The first to buy it has it.", cash(v.price)), 12, C.sub, F.uiMedium, 0, { Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 0) })
 			return wrap
 		end
 		local start = v.start or hist[1]
@@ -1940,7 +1950,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end
 	local function renderSell()
 		if not market.alive then
-			note("Start a life to sell what it carries. What the house owes you waits for it.")
+			Kit.empty(body, "Start a life to sell what it carries. What the house owes you waits for it.", nextOrder())
 			return
 		end
 		local lim = market.limits or {}
@@ -1952,7 +1962,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local s = market.sellables or { weapons = {} }
 		heading("WEAPONS")
 		if #(s.weapons or {}) == 0 then
-			note("You don't have any weapons. The shops sell plain ones; Gates drop the rest.")
+			Kit.empty(body, "Weapons you could sell go here. Shops sell plain ones, Gates drop the rest.", nextOrder(), "shop")
 		end
 		for _, v in s.weapons or {} do
 			card(nextOrder(), v, function(side)
@@ -1967,7 +1977,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		heading("WEARABLES").Name = "WearHeading"
 		local wears = s.accessories or {}
 		if #wears == 0 then
-			note("You don't have any wearables. Gates drop them, and the Jeweller sells a few each year.")
+			note("Pieces you could sell go here. Gates drop them, and the Jeweller sells a few each year.")
 		end
 		for i, v in wears do
 			card(nextOrder(), v, function(side)
@@ -2002,7 +2012,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		end
 		if not any then
-			note("No mana crystals or monster cores. Every Gate has crystals; a Gate's boss carries a core.")
+			note("Crystals and cores go here. Every Gate has crystals, and its boss carries a core.")
 		end
 	end
 
@@ -2011,7 +2021,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local lim = market.limits or {}
 		note(string.format("%d of %d listings up. Deposits held: they come back with a sale.", lim.listed or 0, lim.listings or 8))
 		if #(market.myListings or {}) == 0 then
-			note("Nothing up right now. SELL puts a weapon or materials up for every server.")
+			Kit.empty(body, "What you have up for sale goes here.", nextOrder(), { "Sell something", function()
+				toTab("sell")
+			end })
 		end
 		for _, v in market.myListings or {} do
 			local status
@@ -2053,7 +2065,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local lim = market.limits or {}
 		note(string.format("%d of %d bids out. Held from your money: %s (bids and deposits).", lim.bidding or 0, lim.bids or 20, cash(market.held)))
 		if #(market.myBids or {}) == 0 then
-			note("No bids out. BROWSE and BID: your money is held, and comes straight back if someone beats you.")
+			Kit.empty(body, "Your bids go here. If someone beats you, the money comes straight back.", nextOrder(), { "See what's for sale", function()
+				toTab("browse")
+			end })
 		end
 		for _, v in market.myBids or {} do
 			local status
@@ -2082,7 +2096,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- ── HISTORY ──
 	local function renderHistory()
 		if #(market.history or {}) == 0 then
-			note("Nothing yet. What you win, sell and get back is kept here.")
+			Kit.empty(body, "What you buy, win and sell is kept here.", nextOrder(), { "See what's for sale", function()
+				toTab("browse")
+			end })
 		end
 		for _, h in market.history or {} do
 			local tag = WHY[h.why] or { string.upper(h.why or "?"), C.sub }
@@ -2135,7 +2151,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			(tabs:FindFirstChild("Tab_bids") :: TextButton).Text = string.format("MY BIDS (%d)", lim.bidding or 0)
 		end)
 		if market.closed then
-			note("The Auction House can't reach Roblox's stores right now. Nothing of yours is lost: everything you have in it is kept, and it opens again by itself.", C.crimsonHi)
+			Kit.again(body, "The Auction House is closed for a moment. Everything of yours in it is safe.", nextOrder(), function()
+				local payload = table.clone(q)
+				act("mkOpen", payload, true)
+			end)
 			return
 		end
 		if tab == "browse" then
@@ -2183,6 +2202,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end)
 	m.setTab("browse")
 	render()
+	toTab = function(id: string)
+		m.setTab(id)
+		goTab(id)
+	end
 	-- the timers count down between fetches; a fetch now and then keeps the list fresh
 	task.spawn(function()
 		local ticks, idle = 0, 0
