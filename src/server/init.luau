@@ -1692,6 +1692,7 @@ startHunterRecord(data)
 	handlers.wearHide = wearHandler("hide", "slot") -- { slot, on = bool }: left off the model, still counted
 	handlers.wearBuy = wearHandler("buy", "id")
 	handlers.wearSell = wearHandler("sell", "id")
+	handlers.wearBest = wearHandler("best", "id") -- (id "all"): every place its best piece, in one press
 
 	function handlers.joinCareer(player, session, payload)
 		if type(payload) ~= "table" or type(payload.id) ~= "string" then

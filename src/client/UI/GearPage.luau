@@ -414,6 +414,12 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 					c:Destroy()
 				end
 			end
+			-- (one press instead of eighteen: every place gets the best piece you own for it)
+			if (tonumber(W.best) or 0) > 0 then
+				Kit.button({ name = "WearBest", text = if W.best == 1 then "Put on 1 better piece" else string.format("Put on %d better pieces", W.best), plain = true, style = "primary", textSize = 14, size = UDim2.new(1, 0, 0, 40), order = 0, zIndex = 4, onClick = function()
+					ctx.actions.wear("wearBest", { id = "all" }, refresh)
+				end }).Parent = right
+			end
 			local p = places[at.slot] or places.weapon or places[order[1]]
 			if not p then
 				return
@@ -443,6 +449,11 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			else
 				Kit.text({ Name = "ItemName", Text = p.name .. ": nothing on", FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = card })
 				Kit.text({ Name = "Where", Text = if p.wear then "Gates, chests, quests and the Jeweller have pieces for it." else "A shop, a Gate or a fight could change that.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = card })
+				if p.wear and #(W.shop or {}) > 0 then
+					buttonsFor(card, { { name = "ToJeweller", text = "See the Jeweller", onClick = function()
+						Arsenal.jeweller(ctx, layer, refresh)
+					end } })
+				end
 			end
 			-- what the bag has for this place
 			local mine = forPlace(p)
@@ -459,6 +470,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 						if say then
 							sub, subColor = say, if better == true then C.good elseif better == false then C.sub else C.sub
 						end
+					end
+					if e.item.better then
+						sub, subColor = "Better for you. " .. sub, C.good
 					end
 					local row = new("TextButton", { Name = "Pick_" .. e.id, AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 58), LayoutOrder = 2 + i, ZIndex = 3, Parent = right }, { Kit.corner(8) })
 					local t = tile({ parent = row, px = 46, position = UDim2.fromOffset(6, 6), item = e.item, icon = p.icon })

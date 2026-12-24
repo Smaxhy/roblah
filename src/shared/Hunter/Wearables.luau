@@ -1417,7 +1417,173 @@ function hooks.sell(sim: any, life: any, id: string): (number?, string?)
 	return pay, nil
 end
 
--- the Jeweller's stock this year: ten pieces it would sell this life, by its rank
+-- WHAT A PIECE IS WORTH TO YOU: its numbers in points (the budget's own prices above), your build's
+-- main stat for more, a stat it's weak in for less. Only to tell two pieces apart: nothing reads it
+-- in a fight
+local LIVE_POINT = { crit = 300, critMult = 33, hp = 66, dmg = 200, skill = 150, haste = 200, cool = 200, speed = 120, dodge = 200, heal = 80, fortune = 60, reflect = 60, execute = 60 }
+local function pointsOf(bonus: any, class: string?, build: any): number
+	if type(bonus) ~= "table" then
+		return 0
+	end
+	local main = class and Builds.CLASS_MAIN[class]
+	local n = 0
+	for stat, v in bonus.wear or {} do
+		local much = if stat == main or (build and stat == build.p) then 1.6 elseif build and stat == build.s then 1.25 elseif build and stat == build.w then 0.6 elseif stat == "charisma" or stat == "luck" then 0.6 else 0.9
+		n += v * much
+	end
+	local live = bonus.live or {}
+	for k, v in live do
+		if type(v) == "number" then
+			n += v * (LIVE_POINT[k] or 0) * (if k == "heal" and class == "healer" then 2.5 else 1)
+		end
+	end
+	if not live.hp then
+		n += (bonus.maxHealth or 0) / 4
+	end
+	local caster = if class == "mage" or class == "healer" then 1.3 else 0.8
+	n += (bonus.mana or 0) / 5 * caster + (bonus.manaRegen or 0) / 0.03 * caster
+	n += (1 - (bonus.wearGuard or bonus.toughness or 1)) * 150
+	for _, v in bonus.resistLive or {} do
+		n += v / 0.03 * 0.4
+	end
+	return n
+end
+local function classOf(life: any): string?
+	local b = type(life.build) == "table" and life.build or nil
+	local a = b and Builds.byId[b.arch or ""]
+	return a and a.class or nil
+end
+function hooks.score(life: any, w: any): number
+	local b = type(life.build) == "table" and life.build or nil
+	local n = pointsOf(Wearables.stats(w), classOf(life), b)
+	if b and w.synergy and b.arch == w.synergy then
+		n += pointsOf(Wearables.synergyBonus(w), classOf(life), b)
+	end
+	return n
+end
+-- the best of what's owned, place by place, the sets' bonuses counted: from what's on, one swap at a
+-- time, only while it gets better (so it never leaves you worse off). -> { [slot]: id }, how many change
+function hooks.best(sim: any, life: any): ({ [string]: string }, number)
+	local on: { [string]: string } = {}
+	local free: { [string]: number } = {} -- (a piece in the bag, how many of it)
+	local score: { [string]: number } = {}
+	local function known(id: string)
+		if not score[id] then
+			score[id] = hooks.score(life, byId[id])
+		end
+	end
+	for _, s in Wearables.SLOTS do
+		local id = life.gear and life.gear[s.id]
+		if Wearables.find(id) then
+			on[s.id] = id
+			known(id)
+		end
+	end
+	local kinds: { [string]: { string } } = {}
+	for _, id in wardrobe(life) do
+		local w = Wearables.find(id)
+		if w and canWear(sim, life, w) then
+			known(id)
+			if not free[id] then
+				kinds[w.slot] = kinds[w.slot] or {}
+				table.insert(kinds[w.slot], id)
+			end
+			free[id] = (free[id] or 0) + 1
+		end
+	end
+	if next(free) == nil then
+		return on, 0
+	end
+	local class, build = classOf(life), if type(life.build) == "table" then life.build else nil
+	local tier: { [string]: number } = {}
+	local function total(): number
+		local n, sets_, seen = 0, {}, {}
+		for _, id in on do
+			n += score[id]
+			local set = byId[id].set
+			if set and not seen[id] then
+				seen[id] = true
+				sets_[set] = (sets_[set] or 0) + 1
+			end
+		end
+		for id, k in sets_ do
+			for need, bonus in setById[id].tiers do
+				if k >= need then
+					local key = id .. need
+					tier[key] = tier[key] or pointsOf(Wearables.norm(bonus), class, build)
+					n += tier[key]
+				end
+			end
+		end
+		return n
+	end
+	local now = total()
+	for _ = 1, 4 do
+		local better = false
+		for _, s in Wearables.SLOTS do
+			for _, id in kinds[s.kind] or {} do
+				if (free[id] or 0) > 0 then
+					local was = on[s.id]
+					on[s.id] = id
+					local t = total()
+					if t > now + 0.05 then
+						now, better = t, true
+						free[id] -= 1
+						if was then
+							if free[was] == nil then
+								kinds[s.kind] = kinds[s.kind] or {}
+								table.insert(kinds[s.kind], was)
+							end
+							free[was] = (free[was] or 0) + 1
+						end
+					else
+						on[s.id] = was
+					end
+				end
+			end
+		end
+		if not better then
+			break
+		end
+	end
+	local changed = 0
+	for _, s in Wearables.SLOTS do
+		if on[s.id] ~= (life.gear and life.gear[s.id]) and on[s.id] then
+			changed += 1
+		end
+	end
+	return on, changed
+end
+-- put the best on, all in one go; what was there goes in the wardrobe
+function hooks.wearBest(sim: any, life: any): number
+	local best, n = hooks.best(sim, life)
+	if n == 0 then
+		return 0
+	end
+	life.gear = life.gear or {}
+	local wr = wardrobe(life)
+	for _, s in Wearables.SLOTS do
+		local was = life.gear[s.id]
+		if best[s.id] and best[s.id] ~= was and Wearables.find(was) then
+			table.insert(wr, was)
+		end
+	end
+	for _, s in Wearables.SLOTS do
+		local id = best[s.id]
+		if id and id ~= life.gear[s.id] then
+			local at = table.find(wr, id)
+			if at then
+				table.remove(wr, at)
+				life.gear[s.id] = id
+			end
+		end
+	end
+	return n
+end
+
+-- the Jeweller's stock this year: ten pieces it would sell this life, by its rank. (Seven of them you
+-- can wear today, made for your class or for anyone, each for another place while there are places
+-- left; the rest are whatever came in, one grade up at most: something to save for)
 function hooks.stock(sim: any, life: any): { string }
 	local rank = 0
 	local form = sim.pack and sim.pack.forms and sim.pack.forms[life.form or ""]
@@ -1432,9 +1598,27 @@ function hooks.stock(sim: any, life: any): { string }
 	table.sort(pool)
 	local rand = Builds.rand(tostring(life.id) .. ":jeweller:" .. tostring(life.year or life.age or 0))
 	local out = {}
-	for _ = 1, math.min(Wearables.SHOP_SIZE, #pool) do
-		local i = math.clamp(math.floor(rand() * #pool) + 1, 1, #pool)
-		table.insert(out, table.remove(pool, i))
+	local class = classOf(life)
+	local kinds: { [string]: boolean } = {}
+	for n = 1, math.min(Wearables.SHOP_SIZE, #pool) do
+		local from = pool
+		if n <= 7 then
+			from = {}
+			for _, id in pool do
+				local w = byId[id]
+				-- (today's grades: yours, and the two under it. A piece may be worn from one rank below it)
+				if not kinds[w.slot] and (w.class == "any" or class == nil or w.class == class) and w.grade <= math.max(1, math.min(6, rank + 1)) and w.grade >= rank - 1 and canWear(sim, life, w) then
+					table.insert(from, id)
+				end
+			end
+			if #from == 0 then
+				from = pool
+			end
+		end
+		local id = from[math.clamp(math.floor(rand() * #from) + 1, 1, #from)]
+		kinds[byId[id].slot] = true
+		table.remove(pool, table.find(pool, id) :: number)
+		table.insert(out, id)
 	end
 	-- best first
 	table.sort(out, function(a, b)
@@ -1467,7 +1651,7 @@ function hooks.buy(sim: any, life: any, id: string): (boolean, string?)
 end
 
 -- the gear page's buttons (server/init.luau: wearEquip, wearRemove, wearBuy, wearSell):
--- what = "equip" { id, slot? } | "remove" { slot } | "buy" { id } | "sell" { id }
+-- what = "equip" { id, slot? } | "remove" { slot } | "buy" { id } | "sell" { id } | "best" {}
 -- returns a report, or nil and why
 function hooks.act(sim: any, life: any, what: string, payload: any): (any, string?)
 	if not life.alive then
@@ -1529,6 +1713,12 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 			return nil, why
 		end
 		text = string.format("The Jeweller bought the %s for %s.", w.name, cash(pay))
+	elseif what == "best" then
+		local n = hooks.wearBest(sim, life)
+		if n == 0 then
+			return nil, "You already wear your best."
+		end
+		text, tone = if n == 1 then "You put on a better piece." else string.format("You put on %d better pieces.", n), "good"
 	else
 		return nil, "Bad request."
 	end
@@ -1844,12 +2034,24 @@ function hooks.view(sim: any, life: any): any
 			wornSets[w.set][w.id] = true
 		end
 	end
+	-- (is it better for you than what is there? the lowest of a pair counts)
+	local low: { [string]: number } = {}
+	for _, s in Wearables.SLOTS do
+		local on = Wearables.find(life.gear and life.gear[s.id])
+		low[s.kind] = math.min(low[s.kind] or math.huge, if on then hooks.score(life, on) else 0)
+	end
+	local function better(it: any): any
+		local w = byId[it.id]
+		it.better = it.canWear and hooks.score(life, w) > (low[w.slot] or 0) + 0.05 or nil
+		return it
+	end
+	local _, best = hooks.best(sim, life)
 	local wr = {}
 	local owned: { [string]: { [string]: boolean } } = {}
 	for _, id in wardrobe(life) do
 		local it = itemView(sim, life, id)
 		if it then
-			table.insert(wr, it)
+			table.insert(wr, better(it))
 			local w = byId[id]
 			if w.set then
 				owned[w.set] = owned[w.set] or {}
@@ -1903,7 +2105,11 @@ function hooks.view(sim: any, life: any): any
 			it.listPrice = if price ~= Wearables.price(id) then Wearables.price(id) else nil
 			it.enabled = life.alive ~= false and (life.money or 0) >= price and life.age >= 12
 			it.reason = if life.age < 12 then "Age 12+" elseif (life.money or 0) < price then "Needs " .. cash(price) else nil
-			table.insert(shop, it)
+			it.owned = table.find(wardrobe(life), id) ~= nil or nil
+			for _, on in life.gear or {} do
+				it.owned = it.owned or on == id or nil
+			end
+			table.insert(shop, better(it))
 		end
 	end
 	-- what all of it adds up to
@@ -1927,6 +2133,7 @@ function hooks.view(sim: any, life: any): any
 		shop = shop,
 		odds = Wearables.oddsLines(),
 		totals = totals,
+		best = best, -- (how many places the wardrobe has something better for: "Put on your best")
 		count = #list,
 	}
 end

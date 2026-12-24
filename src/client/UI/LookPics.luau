@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady")) :: any
 local Kit = require(script.Parent:WaitForChild("Kit")) :: any
+local Emblem = require(script.Parent:WaitForChild("Emblem")) :: any
 
 local LookPics = {}
 LookPics.AT_ONCE = 4 -- pictures being dressed at once
@@ -276,7 +277,15 @@ function LookPics.step(): boolean
 				if pic then
 					put(e, pic)
 				else
+					-- (can't be drawn here: a plain mark; the name under it and the press are the tile's own)
 					e.failed = true
+					pcall(function()
+						local mark = Emblem.make("tab.you", 30, Theme.colors.panelLo)
+						mark.Name = "NoPicture"
+						mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+						mark.Parent = e.slot
+						Kit.raise(mark, e.slot.ZIndex + 1)
+					end)
 				end
 				built = true
 				break
@@ -324,6 +333,10 @@ function LookPics.changed()
 		local key = keyOf(e.field, e.id, e.look())
 		if key ~= e.key then
 			drop(e.pic)
+			local mark = e.slot:FindFirstChild("NoPicture")
+			if mark then
+				mark:Destroy()
+			end
 			e.key, e.pic, e.failed = key, nil, nil
 		end
 	end

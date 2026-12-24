@@ -585,6 +585,11 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		Kit.padding(10, 12, 10, 12),
 		Kit.list(4),
 	})
+	-- (the piece itself, on what a rarity's light falls on)
+	if item and item.id then
+		local stage = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelLo:Lerp(r.color, 0.16), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 0, ZIndex = 3, Parent = tile }, { Kit.corner(6) })
+		ItemPreview.lazy(stage, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 4 })
+	end
 	-- (every line wraps and the tile grows: the rows of the grid stand as tall as their tallest)
 	Kit.caps({
 		Text = string.upper(slotName) .. (if item then "  ·  " .. (item.grade or "?") .. "  ·  " .. string.upper(r.name) else "  ·  EMPTY"),
@@ -814,6 +819,10 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			end
 			if it.canWear == false and it.why then
 				note ..= "  ·  " .. it.why
+			elseif it.owned then
+				note ..= Format.color("  ·  you have one", C.faint)
+			elseif it.better then
+				note ..= Format.color("  ·  better for you", C.good)
 			end
 			addStock(i, wearTile(g, it, it.kindName or it.kind or "", i, if it.enabled then { { text = "Buy", style = "primary", onClick = function()
 				ctx.actions.wear("wearBuy", { id = it.id }, function()
@@ -864,6 +873,10 @@ local function shopTabs(ctx, life): { any }
 	end
 	if anySet then
 		table.insert(tabs, { id = "set", name = "Sets" })
+	end
+	-- (rings, belts, shoulder guards...: the Jeweller's, one press from the shop)
+	if Theme.isHunter() and life.wearables and #(life.wearables.shop or {}) > 0 then
+		table.insert(tabs, { id = "wear", name = "Accessories" })
 	end
 	return tabs
 end
@@ -926,6 +939,10 @@ function Arsenal.shop(ctx, layer: Instance)
 			tab = if tabs[1] then tabs[1].id else "all"
 		end
 		chips(sheet.content, nextOrder(), 96, tabs, tab :: string, function(id)
+			if id == "wear" then
+				Arsenal.jeweller(ctx, layer)
+				return
+			end
 			tab, class, rank, shown = id, "all", "all", PAGE
 			fill()
 		end)
