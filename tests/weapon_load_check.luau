@@ -575,6 +575,23 @@ do
 		if blocks > 0 then table.insert(plain, string.format("%s: %d blocks", w.id, blocks)) end
 		screen:Destroy()
 	end
+	-- (however a list hands it over, a weapon is drawn as that weapon, never as the plain gem ring)
+	local ring = {}
+	for i = 1, #Weapons.list, 9 do
+		local w = Weapons.list[i]
+		local id = Weapons.gearId(w.id, 3, true)
+		for how, it in {
+			id = id, base = w.id, short = "w_" .. w.id, marks = id .. "+notreal9", kind = { kind = "weapon", id = id }, gear = { kind = "gear", gearId = id },
+			bare = { id = id }, item = { item = id }, k = { k = "w", id = w.id }, worn = { kind = "wearable", id = id },
+		} do
+			local screen = I.new("ScreenGui")
+			local h = ItemPreview.item(screen, it, {})
+			local m = h.viewport:FindFirstChildOfClass("Model")
+			if h.fallback or not m or m:GetAttribute("WeaponBase") ~= w.id then table.insert(ring, w.id .. " as " .. how) end
+			screen:Destroy()
+		end
+	end
+	check(#ring == 0, "a weapon handed over as an id, a base id, a reward or a list row is that weapon's model", ring)
 	-- (and in the hand: every one, not a few)
 	local hand = {}
 	for _, w in Weapons.list do
