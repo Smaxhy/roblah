@@ -840,6 +840,9 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	end
 	if mode == "live" and not unitNear(unit) then
 		-- (far off, or no room: it waits until it comes near)
+		if MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil then
+			MonsterKit.arm(unit:GetAttribute("MonsterDesign")) -- (its meshes are ready before it is)
+		end
 		waiting[keyOf(unit)] = { unit = unit, kind = kind }
 		return 0
 	end

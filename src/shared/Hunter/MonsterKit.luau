@@ -35,6 +35,7 @@ function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
 	end
 	return math.max(fullUnits * 2, 12), math.max(liteFrom, 90)
 end
+MonsterKit.SLICE = 0.003 -- seconds of unpacking a frame
 MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
 
 local V3 = Vector3.new
@@ -587,17 +588,30 @@ local function build(id: string)
 	local d = MonsterKit.design(id)
 	local From = sibling("KitFromData")
 	local gs = MonsterKit.groups(id)
+	-- (unpacked a piece at a time, a little a frame: a weak phone never stops for it)
+	local since = os.clock()
+	local function breathe()
+		local now = os.clock()
+		MonsterKit.stats.worst = math.max(MonsterKit.stats.worst, now - since)
+		if now - since > MonsterKit.SLICE then
+			MonsterKit.stats.seconds += now - since
+			task.wait()
+			since = os.clock()
+		end
+	end
+	for _, m in d.meshes do
+		shapeOf(m.mesh)
+		breathe()
+	end
 	local entries = {}
 	for _, g in gs do
+		local m = MonsterKit.mesh(d, g)
+		breathe()
 		table.insert(entries, { g.name, "", 0, 0, g.nv, g.nt, 3, make = function()
-			local t = os.clock()
-			local m = MonsterKit.mesh(d, g)
-			t = os.clock() - t
-			MonsterKit.stats.seconds += t
-			MonsterKit.stats.worst = math.max(MonsterKit.stats.worst, t)
 			return m
 		end })
 	end
+	MonsterKit.stats.seconds += os.clock() - since
 	local model, rep = From.extra(entries)
 	if not model then
 		return nil, rep and rep.why, rep and (rep.refused or string.sub(tostring(rep.why), 1, 7) == "stopped")
