@@ -17,7 +17,7 @@ local new = Kit.new
 
 local ChapterCard = {}
 
-local GOLD = Color3.fromRGB(226, 190, 112)
+local GOLD = Theme.tint.gold
 
 function ChapterCard.play(ctx, layer: Instance, entry)
 	if type(entry) ~= "table" then
@@ -49,7 +49,7 @@ function ChapterCard.play(ctx, layer: Instance, entry)
 	-- letterbox bars slide in
 	for _, top in { true, false } do
 		local bar = new("Frame", {
-			BackgroundColor3 = Color3.fromRGB(8, 8, 10),
+			BackgroundColor3 = Theme.tint.shade,
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0, if top then 0 else 1),
 			Position = UDim2.fromScale(0, if top then 0 else 1),
@@ -74,7 +74,7 @@ function ChapterCard.play(ctx, layer: Instance, entry)
 		Size = UDim2.new(1, 0, 0, 22),
 		Text = string.upper(entry.word or (if interlude then "Intervallo" else "Canto")) .. "  " .. tostring(entry.num or ""),
 		FontFace = F.display,
-		TextSize = 20,
+		TextSize = 22,
 		TextColor3 = accent,
 		TextXAlignment = if interlude then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 		TextTransparency = 1,
@@ -103,7 +103,7 @@ function ChapterCard.play(ctx, layer: Instance, entry)
 		TextTransparency = 1,
 		ZIndex = 63,
 		Parent = box,
-	}, { new("UITextSizeConstraint", { MaxTextSize = if interlude then 46 else 58, MinTextSize = 20 }) })
+	}, { new("UITextSizeConstraint", { MaxTextSize = if interlude then 48 else 48, MinTextSize = 22 }) })
 	local sub = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(0, 128),

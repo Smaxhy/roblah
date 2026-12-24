@@ -45,7 +45,7 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 	Kit.caps({
 		Text = string.format("Day %d of your streak", daily.streak or 1),
 		FontFace = F.display,
-		TextSize = 26,
+		TextSize = 28,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(1, 0, 0, 30),
 		LayoutOrder = 2,
@@ -70,14 +70,14 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 			LayoutOrder = i,
 			ZIndex = 2,
 			Parent = row,
-		}, { Kit.corner(2), Kit.stroke(if today then C.accentHi else C.stroke, 1, 0.2) })
+		}, { Kit.corner(3), Kit.stroke(if today then C.accentHi else C.stroke, 1, 0.2) })
 		new("TextLabel", {
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
 			Text = string.format('DAY %d\n<font size="16" face="RobotoMono">+%d</font>', i, amount),
 			RichText = true,
 			FontFace = F.displayMed,
-			TextSize = 10,
+			TextSize = 12,
 			TextColor3 = if today then C.onAccent elseif done then C.text else C.faint,
 			ZIndex = 3,
 			Parent = box,
@@ -113,7 +113,7 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 			return
 		end
 		done = true
-		ctx.sound("coin")
+		ctx.sound("money")
 		-- (UI/Motion) out like a prompt: a quick scale down as the shade lifts
 		Motion.exit(card, 0.94)
 		Kit.tween(scrim, 0.15, { BackgroundTransparency = 1 })
@@ -125,7 +125,7 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 		end)
 	end
 	Motion.enter(card, 0.92)
-	ctx.sound("win")
+	ctx.sound("unlock")
 	return close
 end
 
@@ -141,7 +141,7 @@ function Celebrate.world(ctx, parent: Instance)
 		Visible = false,
 		ZIndex = 6,
 		Parent = parent,
-	}, { Kit.corner(2), Kit.padding(0, 12, 0, 12) })
+	}, { Kit.corner(3), Kit.padding(0, 12, 0, 12) })
 	local stripes = Kit.stripes(strip, Color3.fromRGB(0, 0, 0), 0.78, 6)
 	stripes.ZIndex = 6
 	local head = Kit.caps({
@@ -197,7 +197,7 @@ function Celebrate.world(ctx, parent: Instance)
 		end
 		current = world
 		endsAt = os.clock() + (world.secondsLeft or 0)
-		strip.BackgroundColor3 = if world.tone == "danger" then C.crimson elseif world.tone == "strange" then Color3.fromRGB(34, 92, 88) else C.accentLo
+		strip.BackgroundColor3 = if world.tone == "danger" then C.crimson elseif world.tone == "strange" then Theme.dim.teal else C.accentLo
 		stripes.Visible = world.tone == "danger"
 		head.Text = string.upper(world.headline or world.name or "")
 		strip.Visible = true

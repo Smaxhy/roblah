@@ -10,7 +10,7 @@
 		JOBS       the missions board (server/HunterLive/Missions): jobs, exams, sponsors
 	Every button that can't be pressed says why. The server does every check
 	(server/HunterEstate: hqView, hqDo; server/HunterLive/Missions: hwWork); this only asks.
-		AssociationUI.open(gui, call, toast?, view?, tab?)   AssociationUI.close()
+		AssociationUI.open(gui, call, toast?, view?, tab?, getLicence?)   AssociationUI.close()
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -31,7 +31,7 @@ function AssociationUI.close()
 	end
 end
 
-function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, firstTab: string?)
+function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, firstTab: string?, getLicence: (() -> any)?)
 	AssociationUI.close()
 	local m = HunterUi.modal(gui, { name = "Association", title = "The Hunter Association", color = GOLD, maxSize = Vector2.new(900, 720), zIndex = 25, onClose = AssociationUI.close })
 	open = m.frame
@@ -75,7 +75,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			return false, view.away
 		end
 		if not (view and view.licensed) then
-			return false, "For licensed Hunters. The licence comes at 16."
+			return false, "Get your licence first. It's free."
 		end
 		return ok == true, why
 	end
@@ -324,7 +324,18 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			k.note(message.text, if message.good then C.good else C.crimsonHi)
 		end
 		if not view.licensed then
-			k.block(C.crimson, { { text = "The Association's services are for licensed Hunters. Awaken, then get your licence at 16.", color = C.text } }, nil)
+			-- GET MY LICENCE, here as on the life screen: one press (the App's action; server getLicence)
+			k.block(C.crimson, { { text = if view.canLicence then "Your licence is in the drawer with your name on it. No exam, no fee." else "This desk is for licensed Hunters. Your licence comes with your rank, on Rank Day, at 12.", color = C.text } }, if view.canLicence and getLicence then function(side)
+				k.button(side, "GET MY LICENCE", C.accent, true, function()
+					local res = getLicence()
+					if res and res.ok ~= false then
+						local fresh = call("hqView", nil)
+						view = fresh and fresh.assoc or view
+						message = { text = "Licensed. The city and its Gates are open to you.", good = true }
+						render()
+					end
+				end)
+			end else nil)
 		elseif view.away then
 			k.block(C.crimson, { { text = view.away, color = C.text } }, nil)
 		end

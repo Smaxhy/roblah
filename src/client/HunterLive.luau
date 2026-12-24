@@ -66,6 +66,7 @@ local Binds = require(script.Parent:WaitForChild("Binds")) -- (the player's own 
 local ShiftLock = require(script.Parent:WaitForChild("ShiftLock")) -- (the game's own shift lock, on a key the player picks)
 local C, F = Theme.colors, Theme.fonts
 local GuiKit = require(script.Parent.UI:WaitForChild("Kit"))
+local Layers = require(script.Parent.UI:WaitForChild("Layers")) :: any -- (one window at a time)
 
 local HunterLive = {
 	walking = false,
@@ -78,6 +79,7 @@ local HunterLive = {
 	openProgress = nil :: (() -> ())?,
 	onProg = nil :: ((any) -> ())?,
 	setWalking = nil :: ((boolean) -> ())?,
+	onHome = nil :: (() -> ())?, -- (set by App: back on the life screen)
 	call = nil :: any,
 	toast = nil :: any,
 	nudge = nil :: any,
@@ -88,8 +90,8 @@ local HunterLive = {
 }
 local started = false
 
-local BLUE = Color3.fromRGB(70, 150, 255)
-local RED = Color3.fromRGB(255, 50, 50)
+local BLUE = Theme.tint.blue
+local RED = Theme.tint.red
 local PING = "rbxasset://sounds/electronicpingshort.wav"
 local SLASH = "rbxasset://sounds/swordslash.wav"
 
@@ -158,6 +160,8 @@ function HunterLive.start(opts: any?)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
+	-- (the forges of the streets and of your home: their look is drawn here, near and far)
+	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
@@ -224,10 +228,14 @@ function HunterLive.start(opts: any?)
 		end,
 		keyOf = function(action: string): string?
 			local B = require(script.Parent:WaitForChild("Binds")) :: any
-			return B.label(action)
+			return if B.keyName(action) == "" then nil else B.label(action)
 		end,
 		toast = function(text: string)
 			Alerts.push(text, { level = "info" })
+		end,
+		-- (whose life it is: App knows it)
+		life = function(): any
+			return HunterLive.myLife and HunterLive.myLife()
 		end,
 	})
 	HunterLive.menu = menu
@@ -817,6 +825,9 @@ function HunterLive.start(opts: any?)
             row("Join raid",1,function() join(false) end)
         else
             row("Choose who goes in with you.",0)
+            -- (what your life outside lends you in here, in one line: life.loops)
+            local lends=HunterLive.lifeLends and HunterLive.lifeLends()
+            if lends then row(lends,90) end
             row("Enter solo",1,function() choose("solo") end)
             row("Wait for a guildmate",2,function() choose("guild") end)
             row("Or take a friend from anywhere in the city:",3)
@@ -1054,7 +1065,7 @@ function HunterLive.start(opts: any?)
 			local t=d.surge
 			if HunterLive.hud then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Color3.fromRGB(255,211,134))
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -1457,10 +1468,11 @@ function HunterLive.start(opts: any?)
 		if (readyAt[slot] or 0) > os.clock() then
 			return
 		end
-		if manaNow() < ab.mana then
+		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
+		if manaNow() < need then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP).", ab.name, ab.mana), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("Not enough MP for %s (%d MP).", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			abilitySfx("noMana", slot) -- (sfx)
 			return
@@ -1598,6 +1610,12 @@ function HunterLive.start(opts: any?)
 		if action == "attack" or action == "heavy" or action == "skill" or action == "dash" or action == "dodge" then
 			menu.acted()
 		end
+		-- (a key used three times needs no hint over the moves; the help key brings them all back)
+		if action == "help" then
+			hud:teach()
+		elseif not (type(data) == "table" and data.on == false) then
+			hud:used(action)
+		end
 		if action == "skill" then
 			if type(data) == "table" and type(data.slot) == "string" then
 				useAbility(data.slot)
@@ -1642,7 +1660,7 @@ function HunterLive.start(opts: any?)
                 local how,mash=anim.pressed(heavy)
                 if mash then StringsHud.mash() end
                 require(script.Parent.AttackBuffer).press({
-                    action=action,sure=how~="early",
+                    action=action,sure=how~="early",mash=mash,
                     ready=function() return if anim.held(player.Character) then 1 else anim.readyIn(player.Character,heavy) end,
                     fire=function()
                         local body=player.Character
@@ -1735,47 +1753,151 @@ function HunterLive.start(opts: any?)
 			if HunterLive.openBag then
 				HunterLive.openBag()
 			end
-		elseif action == "back" then
-			call("hwWalk", { on = false })
+		elseif action == "life" or action == "back" then
+			-- (the key brakes while you fly: client/Movement; the button always works)
+			local flying = false
+			pcall(function()
+				flying = (require(script.Parent:WaitForChild("Movement")) :: any).isFlying() == true
+			end)
+			if not (flying and type(data) == "table" and data.key) then
+				HunterLive.goLife()
+			end
 		end
 	end
+
+	-- MY LIFE: out of the city and back to the life's own screen, in one press. Never in the middle
+	-- of a fight (one line says so), and from inside a Gate by its way out first.
+	local goingLife = false
+	-- out of a Gate, and on to your life by itself
+	local function leaveThenLife()
+		if goingLife then
+			return
+		end
+		goingLife = true
+		hudAction("leave")
+		task.spawn(function()
+			local t = 0
+			while t < 10 do
+				t += task.wait(0.1)
+				local ch = player.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				if not HunterLive.walking or (dungeon == nil and hum and hum.Health > 0 and ch:GetAttribute("Dungeon") == nil) then
+					break
+				end
+			end
+			goingLife = false
+			if t < 10 and HunterLive.walking then
+				HunterLive.goLife()
+			end
+		end)
+	end
+	local function exitGateFirst(d: any)
+		if gui:FindFirstChild("ExitGate") then
+			gui.ExitGate:Destroy()
+			return
+		end
+		if d.kind ~= "duel" and (d.state == "won" or d.state == "lost" or d.state == "fled") then
+			leaveThenLife() -- (it's over: nothing to ask)
+			return
+		elseif d.kind == "duel" then
+			Notices.answer("Finish the duel first.", "warning")
+			return
+		elseif d.exitLocked then
+			Notices.answer("The way out is shut until the fight here is over.", "warning")
+			return
+		end
+		local w
+		w = GuiKit.window({ parent = gui, name = "ExitGate", title = "You're inside a Gate", fit = true, zIndex = 130 })
+		GuiKit.note(w.body, "Going back to your life means leaving this Gate now. The others can go on without you.", 1)
+		GuiKit.button({ text = "LEAVE, AND BACK TO MY LIFE", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 2, zIndex = w.body.ZIndex + 1, parent = w.body, onClick = function()
+			w.close()
+			leaveThenLife()
+		end })
+	end
+	function HunterLive.goLife()
+		if not HunterLive.walking or goingLife then
+			return
+		end
+		-- (a scene has the camera: wait for its end, then go)
+		if Cinematics.active() or Cinematics.returning() then
+			goingLife = true
+			task.spawn(function()
+				local t = 0
+				while (Cinematics.active() or Cinematics.returning()) and t < 30 do
+					t += task.wait(0.1)
+				end
+				goingLife = false
+				if t < 30 then
+					HunterLive.goLife()
+				end
+			end)
+			return
+		end
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if dungeon and ch and ch:GetAttribute("Dungeon") ~= nil then
+			exitGateFirst(dungeon)
+			return
+		end
+		if hum and hum.Health <= 0 then
+			Notices.answer("You've fallen. Wait a moment.", "warning")
+			return
+		end
+		local left = math.ceil((tonumber(ch and ch:GetAttribute("CombatUntil")) or 0) - Workspace:GetServerTimeNow())
+		if left > 0 then
+			Notices.answer(string.format("In combat. Get clear for %d s, then you can go.", left), "warning")
+			return
+		end
+		goingLife = true
+		local res = call("hwWalk", { on = false })
+		goingLife = false
+		if not res or res.ok == false then
+			Notices.answer((res and res.error) or "Can't leave right now. Try again.", "warning")
+		end
+	end
+	Event.OnClientEvent:Connect(function(d)
+		if type(d) == "table" and d.goLife then
+			HunterLive.goLife()
+		end
+	end)
 
 	-- ── the loadout panel: pick any unlocked move for each slot; search, and filter by group ──
 	local panel = make("Frame", { Name = "Loadout", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -24, 0.78, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 20 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(680, 560) }, panel)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, panel)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
-	make("TextLabel", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 24), BackgroundTransparency = 1, Text = "Your moves", TextColor3 = C.text, FontFace = F.display, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
+	make("TextLabel", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 24), BackgroundTransparency = 1, Text = "Your moves", TextColor3 = C.text, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
 	local subtitle = make("TextLabel", { Position = UDim2.fromOffset(16, 34), Size = UDim2.new(1, -32, 0, 16), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
-	local closeBtn = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(34, 30), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, closeBtn)
+	local closeBtn = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(34, 30), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 17, ZIndex = 21 }, panel)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, closeBtn)
 	-- the five slots, as tabs
 	local tabs = make("Frame", { Position = UDim2.fromOffset(12, 56), Size = UDim2.new(1, -24, 0, 44), BackgroundTransparency = 1, ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	-- a search box and the group chips
 	local search = make("TextBox", { Position = UDim2.fromOffset(12, 106), Size = UDim2.new(0.4, -12, 0, 30), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, search)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, search)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, search)
 	local chips = make("ScrollingFrame", { Position = UDim2.new(0.4, 6, 0, 106), Size = UDim2.new(0.6, -18, 0, 30), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
 	local list = make("ScrollingFrame", { Position = UDim2.fromOffset(12, 144), Size = UDim2.new(1, -24, 1, -190), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, list)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, list)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8) }, list)
 	local bestBtn = make("TextButton", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.fromOffset(200, 30), BackgroundColor3 = C.panelHi, Text = "USE THE BEST FOR THIS SLOT", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 13, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, bestBtn)
-	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -8), Size = UDim2.new(1, -230, 0, 30), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, bestBtn)
+	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -8), Size = UDim2.new(1, -230, 0, 30), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
 
+	Layers.toggle(panel, { shade = C.shade, see = 0.34 })
 	local pickSlot, pickGroup = "Q", "all"
 	local tabUi: { [string]: any } = {}
 	local chipUi: { [string]: any } = {}
 	local rebuild: () -> ()
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { LayoutOrder = i, Size = UDim2.new(0.2, -5, 1, 0), BackgroundColor3 = C.panelHi, Text = "", AutoButtonColor = true, ZIndex = 22 }, tabs)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, t)
+		make("UICorner", { CornerRadius = UDim.new(0, 5) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1.2 }, t)
 		local top = make("TextLabel", { Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Text = slot .. " · " .. Abilities.SLOT_INFO[slot].name, TextColor3 = C.accentHi, FontFace = F.display, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23 }, t)
-		local cur = make("TextLabel", { Position = UDim2.fromOffset(6, 21), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Text = "", TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, t)
+		local cur = make("TextLabel", { Position = UDim2.fromOffset(6, 21), Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1, Text = "", TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, t)
 		t.Activated:Connect(function()
 			pickSlot = slot
 			rebuild()
@@ -1783,7 +1905,7 @@ function HunterLive.start(opts: any?)
 		tabUi[slot] = { button = t, stroke = st, top = top, cur = cur }
 	end
 	local function chip(id: string, text: string, order: number)
-		local c = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, Text = text, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 11, ZIndex = 22 }, chips)
+		local c = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, Text = text, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, ZIndex = 22 }, chips)
 		make("UICorner", { CornerRadius = UDim.new(1, 0) }, c)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, c)
 		c.Activated:Connect(function()
@@ -1917,13 +2039,13 @@ function HunterLive.start(opts: any?)
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
 			local rowF = make("Frame", { Name = "Move_" .. ab.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 98), BackgroundColor3 = if equipped then C.panelHi:Lerp(C.accent, 0.14) else C.panelHi, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, rowF)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, rowF)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s   %s-rank", ab.name, Abilities.TIER_LETTER[ab.tier]), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 54), TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, Text = ab.desc .. " " .. (ab.words or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "ON "..pickSlot elseif r.unlocked then "PUT ON "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.onAccent else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, act)
+			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "ON "..pickSlot elseif r.unlocked then "PUT ON "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.onAccent else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 12, TextWrapped = true, ZIndex = 23 }, rowF)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, act)
 			if r.unlocked and not equipped then
 				act.Activated:Connect(function()
 					equip(pickSlot, ab.id)
@@ -1991,10 +2113,10 @@ function HunterLive.start(opts: any?)
 	-- ── THE LONG GAME: the panel (client/UI/ProgressionPanel), and what the server says ──
 	local ProgressionPanel = require(script.Parent:WaitForChild("UI"):WaitForChild("ProgressionPanel"))
 	local progDock: any = nil
-	local GOLD = Color3.fromRGB(255, 206, 110)
+	local GOLD = Theme.tint.gold
 	local function paintProgDock()
 		if progDock and type(prog) == "table" and prog.level then
-			progDock.sub = string.format("Hunter Level %d", prog.level)
+			progDock.sub = string.format("Hunter Level %d. Skill tree, moves", prog.level)
 		end
 	end
 	-- (the record changed: the moves on the bar are recosted and renamed)
@@ -2719,11 +2841,7 @@ function HunterLive.start(opts: any?)
 				end
 			end
 			dock.Visible = HunterLive.walking and dungeon == nil
-            if dungeon then
-                for _,name in {"HomeBrief","RaidOptions"} do
-                    local f=gui:FindFirstChild(name) if f then f:Destroy() end
-                end
-            end
+            if (dungeon ~= nil) ~= (was ~= nil) then Layers.clear() end -- (in or out: no window comes along)
 			hud:setDungeon(dungeon or false, silent)
 			-- (in or out, and when it is over: the last fight's marks don't come along)
 			if (dungeon == nil) ~= (was == nil) or (dungeon and dungeon.down == true and not (was and was.down)) or (dungeon and was and dungeon.state ~= was.state and (dungeon.state == "won" or dungeon.state == "lost" or dungeon.state == "fled")) then
@@ -2912,6 +3030,7 @@ function HunterLive.start(opts: any?)
 		root = fxRoot,
 		-- the HUD and the dock step aside while one plays (and come back as they were)
 		hud = function()
+			Layers.clear()
 			local was = { combatGui.Enabled, gui.Enabled }
 			combatGui.Enabled = false
 			gui.Enabled = false
@@ -3055,6 +3174,9 @@ function HunterLive.start(opts: any?)
             return
         end
         HunterLive.walking = on
+        GuiKit.inCity = on == true
+        if not on then hud:closeSummary() menu.setCorner(false) end
+        Layers.clear() -- (to your life, or out of it: no window comes along)
   if gui:FindFirstChild("CityLine") then gui.CityLine:Destroy() end
   if not on and gui:FindFirstChild("Residences") then gui.Residences:Destroy() end
         if not on then
@@ -3172,6 +3294,9 @@ function HunterLive.start(opts: any?)
 			end
 			table.clear(keptOrder)
 			WorldLight.finish()
+			if HunterLive.onHome then
+				task.defer(HunterLive.onHome) -- (App: a card that waits is on the screen at once)
+			end
 		end
 	end
 
@@ -3449,6 +3574,13 @@ function HunterLive.start(opts: any?)
 		promptOpen = function()
 			return promptOnE()
 		end,
+		stringOpen = function() -- (in the middle of a string: client/PlayerAnim keeps it)
+			local ok, open = pcall(function()
+				local str = (require(script.Parent.PlayerAnim) :: any).stringState()
+				return str ~= nil and str.path ~= "" and os.clock() <= str.close
+			end)
+			return ok and open == true
+		end,
 		onSwallowed = function(input)
 			-- (Studio's health block names a big layer that takes the clicks meant for blows)
 			if os.clock() - (HunterLive.swallowCheck or -100) < 10 then
@@ -3476,7 +3608,7 @@ function HunterLive.start(opts: any?)
 			return menuUp
 		end
 		menuAt, menuUp = os.clock(), false
-		if panel.Visible or ProgressionPanel.isOpen() or menu.isOpen() then
+		if panel.Visible or ProgressionPanel.isOpen() or menu.isOpen() or Layers.up() then
 			menuUp = true
 			return true
 		end
@@ -3576,7 +3708,8 @@ function HunterLive.start(opts: any?)
    local journal=require(script.Parent.TrailJournal)
    local itinerary=nil
    local storyRoute=nil
-   local function openStories()
+   local openStories
+   function openStories()
         if dungeon then toast("Finish your Gate first.") return end
         local nextStory=storyRoute
         storyRoute=nil
@@ -3591,15 +3724,15 @@ function HunterLive.start(opts: any?)
             else target=nil end
         end,nextStory)
    end
-   place("stories", openStories)
+   HunterLive.openStories=openStories
    Event.OnClientEvent:Connect(function(data)
        if type(data)=="table" and data.offDuty and HunterLive.walking and not dungeon then
            storyRoute=data.offDuty
            openStories()
        end
    end)
-   local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=15,FontFace = F.display},gui)
-   make("UICorner",{CornerRadius=UDim.new(0,9)},nav)
+   local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
+   make("UICorner",{CornerRadius=UDim.new(0, 8)},nav)
    function HunterLive.route(name)
     if not name then target=nil places=nil return end
     local res=call("hwPlaces",{})
@@ -3704,21 +3837,17 @@ function HunterLive.start(opts: any?)
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
     local here=root.Position
-    local frame=make("Frame",{Name="CityMap",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.86,.78),BackgroundColor3=C.panel,ZIndex=80},gui)
-    make("UISizeConstraint",{MaxSize=Vector2.new(550,360)},frame)
-    make("UICorner",{CornerRadius=UDim.new(0,14)},frame)
-    local function label(t,pos,size)
-     return make("TextButton",{Text=t,Position=pos,Size=size,BackgroundTransparency=1,FontFace = F.display,TextColor3=C.accentHi,TextSize=13,ZIndex=83},frame)
-    end
-    label(string.upper(res.city or "Seoul").."   /   N ↑",UDim2.fromOffset(0,2),UDim2.fromOffset(170,35)).Activated:Connect(function() target=nil frame:Destroy() end)
-    label("Close  ×",UDim2.new(1,-88,0,2),UDim2.fromOffset(85,35)).Activated:Connect(function() frame:Destroy() end)
-    local plot=make("Frame",{Position=UDim2.fromOffset(12,40),Size=UDim2.new(1,-150,1,-54),BackgroundColor3=C.panel,ClipsDescendants=true,ZIndex=81},frame)
+    local w=GuiKit.window({parent=gui,name="CityMap",title=res.city or "Seoul",sub="Press a place to follow the way there",size=Vector2.new(480,640),zIndex=80})
+    local frame,list,Z=w.frame,w.body,w.body.ZIndex+1
+    local plot=make("Frame",{Name="Plot",Size=UDim2.new(1,0,0,216),BackgroundColor3=C.panelLo,BorderSizePixel=0,ClipsDescendants=true,LayoutOrder=1,ZIndex=Z},list)
+    GuiKit.corner(8).Parent=plot
     local size=10
     for i=1,7 do
         for _,horizontal in {false,true} do
-            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=C.panelHi,ZIndex=81},plot)
+            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=C.panelHi,ZIndex=Z},plot)
         end
     end
+    make("TextLabel",{Name="North",Position=UDim2.fromOffset(8,4),Size=UDim2.fromOffset(60,16),BackgroundTransparency=1,Text="NORTH",FontFace=F.displayMed,TextSize=12,TextColor3=C.sub,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=Z+1},plot)
     for _,v in places do size=math.max(size,math.abs(v.X-here.X),math.abs(v.Z-here.Z)) end
     if not res.city then
         for _,snap in incidents do
@@ -3728,9 +3857,8 @@ function HunterLive.start(opts: any?)
             end
         end
     end
-    local function pin(v,t)
-     local b=label(t,UDim2.fromScale(.5+.41*(v.X-here.X)/size,.5+.41*(v.Z-here.Z)/size),UDim2.fromOffset(24,24))
-     b.Parent=plot b.AnchorPoint=Vector2.new(.5,.5) b.BackgroundTransparency=.05 b.BackgroundColor3=C.panel
+    local function pin(v,t,color)
+     local b=make("TextButton",{Name="Pin",Text=t,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5+.44*(v.X-here.X)/size,.5+.42*(v.Z-here.Z)/size),Size=UDim2.fromOffset(24,24),BackgroundColor3=color or C.panelHi,FontFace=F.display,TextSize=13,TextColor3=C.text,ZIndex=Z+2},plot)
      make("UICorner",{CornerRadius=UDim.new(1,0)},b)
      return b
     end
@@ -3738,29 +3866,33 @@ function HunterLive.start(opts: any?)
         for _,snap in incidents do
             if snap.closing then continue end
             local pt=v3(snap.pos)
-            local marker=pin(pt,({"E","D","C","B","A","S"})[snap.rank] or "?")
-            marker.BackgroundColor3=if snap.broke then Color3.fromRGB(140,46,57) else Color3.fromRGB(76,62,151)
-            marker.TextColor3=Color3.new(1,1,1)
+            local marker=pin(pt,({"E","D","C","B","A","S"})[snap.rank] or "?",if snap.broke then Theme.dim.red else Theme.dim.violet)
             marker.Activated:Connect(function()
                 target="Gate "..tostring(snap.id)
                 places[target]=pt
-                frame:Destroy()
+                w.close()
             end)
         end
     end
-    local legend=make("ScrollingFrame",{Position=UDim2.new(1,-136,0,40),Size=UDim2.new(0,132,1,-78),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ZIndex=82},frame)
-    make("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,3)},legend)
+    -- (you, in the middle: always over the rest)
+    local me=pin(here,"",C.accent)
+    me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3
+    make("UIStroke",{Color=C.text,Thickness=2},me)
+    -- the ways to get about, then the places
+    local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
+    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.nearestGate() end}} do
+        GuiKit.button({name="Go_"..e[1],text=e[2],plain=true,style="secondary",textSize=13,size=UDim2.new(1/3,if i==3 then 0 else -6,1,0),position=UDim2.fromScale((i-1)/3,0),zIndex=Z,parent=go,onClick=function()
+            w.close()
+            e[3]()
+        end})
+    end
     for i,name in order do
      local point=places[name]
      if not point then continue end
-     local function route() target=name frame:Destroy() end
+     local function route() target=name w.close() end
      pin(point,tostring(i)).Activated:Connect(route)
-     local b=label(i.."  "..name.."  "..math.floor((here-point).Magnitude),UDim2.new(),UDim2.fromOffset(126,38))
-     b.LayoutOrder=i b.Parent=legend b.TextWrapped=true b.BackgroundTransparency=.25 b.BackgroundColor3=C.panelHi
-     b.Activated:Connect(route)
+     GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." studs",height=44,selected=target==name,onClick=route})
     end
-    pin(here,"▲").TextColor3=Color3.fromRGB(255,190,88)
-    label("Call taxi",UDim2.new(1,-136,1,-36),UDim2.fromOffset(132,34)).Activated:Connect(function() frame:Destroy() HunterLive.openTaxi() end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
     local map=gui:FindFirstChild("CityMap")
@@ -3800,10 +3932,9 @@ function HunterLive.start(opts: any?)
            require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
        end
    end)
-   place("home", function()
-
-   require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
-  end)
+   HunterLive.openHome=function()
+       require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
+   end
 
     place("bag", function()
         -- (v-grips) the one Gear page (MORE, then Gear), in the city and in a Gate
@@ -3823,12 +3954,13 @@ function HunterLive.start(opts: any?)
 	-- THE TAXI (server: hwTravel): the city's stops, and home once you have one. A tap takes you
 	-- there; not in a Gate, a duel or a fight.
 	local taxi = make("Frame", { Name = "Taxi", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -24, 0.8, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 30 }, gui)
+	Layers.toggle(taxi, { shade = C.shade, see = 0.34 })
 	make("UISizeConstraint", { MaxSize = Vector2.new(420, 520) }, taxi)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, taxi)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, taxi)
 	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "Taxi and ferry", TextColor3 = C.text, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, taxi)
-	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 31 }, taxi)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, taxiClose)
+	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 17, ZIndex = 31 }, taxi)
+	make("UICorner", { CornerRadius = UDim.new(0, 5) }, taxiClose)
 	local taxiList = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -24, 1, -62), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 31 }, taxi)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, taxiList)
 	local function fillTaxi(res: any)
@@ -3838,16 +3970,16 @@ function HunterLive.start(opts: any?)
 			end
 		end
 		if type(res) ~= "table" or res.ok == false then
-			make("TextLabel", { Name = "Row", LayoutOrder = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = (type(res) == "table" and res.error) or "No taxi right now. Try again in a moment.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.crimsonHi, FontFace = F.uiMedium, TextSize = 15, ZIndex = 32 }, taxiList)
+			make("TextLabel", { Name = "Row", LayoutOrder = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = (type(res) == "table" and res.error) or "No taxi right now. Try again in a moment.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.crimsonHi, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
 			return
 		end
 		make("TextLabel", { Name = "Note", LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = if (tonumber(res.wait) or 0) > 0 then string.format("The next taxi comes in %d seconds.", res.wait) else "Pick a stop. The taxi is free.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
-        local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="The missing ferry (story)",TextColor3=C.text,TextSize=15,FontFace=F.display,ZIndex=32},taxiList)
+        local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="The missing ferry (story)",TextColor3=C.text,TextSize=14,FontFace=F.display,ZIndex=32},taxiList)
         story.Activated:Connect(function() taxi.Visible=false HunterLive.ferryGuide() end)
         for i, st in res.stops or {} do
 			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, if st.closed then 84 else 52), BackgroundTransparency = if st.closed then 0.45 else 0, BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
-			make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
+			make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
+			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, if st.closed then 52 else 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = st.closed == true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
 			b.Activated:Connect(function()
 				local r = call("hwTravel", { to = st.id })
@@ -3875,22 +4007,26 @@ function HunterLive.start(opts: any?)
 	taxiClose.Activated:Connect(function()
 		taxi.Visible = false
 	end)
-	-- the city's battles: joined from their own prompt while one is on (client/WarDesk,
-	-- client/CrownFront); started from here
-	place("battles", function()
+	-- STORIES AND BATTLES: who to meet, and the city's battles, which are joined from their own prompt
+	-- while one is on (client/WarDesk, client/CrownFront) and started from here
+	place("whatson", function()
 		local w
-		w = GuiKit.window({ parent = gui, name = "CityBattles", title = "City battles", size = Vector2.new(440, 300), zIndex = 90 })
-		GuiKit.note(w.body, "Anyone in this city can join a battle once it starts.", 1)
-		GuiKit.row({ parent = w.body, order = 2, title = "Street war", sub = "Fight rogue Hunters for a district", open = true, onClick = function()
+		w = GuiKit.window({ parent = gui, name = "CityBattles", title = "Stories and battles", size = Vector2.new(440, 420), zIndex = 90 })
+		GuiKit.section(w.body, "Stories", 1)
+		GuiKit.row({ parent = w.body, order = 2, title = "City stories", sub = "Someone to meet, and what came of it", open = true, onClick = function()
+			w.close()
+			HunterLive.openStories()
+		end })
+		GuiKit.section(w.body, "Battles, for anyone in this city", 3)
+		GuiKit.row({ parent = w.body, order = 4, title = "Street war", sub = "Fight rogue Hunters for a district", open = true, onClick = function()
 			w.close()
 			require(script.Parent.WarDesk).open(gui, call, toast)
 		end })
-		GuiKit.row({ parent = w.body, order = 3, title = "Defend the city", sub = "The Old Crowns attack three districts", open = true, onClick = function()
+		GuiKit.row({ parent = w.body, order = 5, title = "Defend the city", sub = "The Old Crowns attack three districts", open = true, onClick = function()
 			w.close()
 			require(script.Parent.CrownFront).on(gui, fxRoot, call, toast, sound, { open = true })
 		end })
 	end)
-    place("taxi", openTaxi)
 	-- (Hunter work: missions, the Big Hunt, travel and friends, crystals: client/WorkBoards)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
 	-- the keys and the camera, from the walk too (UI/Settings' Controls sheet)
@@ -3926,44 +4062,62 @@ function HunterLive.start(opts: any?)
 			call("hwWalk", { on = false })
 		end
 	end)
-    local exitButton=place("leave", function()
-		if HunterLive.walking then
-            local res=call("hwWalk",{on=false})
-            if not res or not res.ok then toast((res and res.error) or "Cannot leave right now.",C.crimsonHi) end
-		else
-			local res = call("hwWalk", { on = true })
-			if not res or res.ok == false then
-				toast((res and res.error) or "The city isn't open right now.", C.crimsonHi)
-			end
-		end
+	place("life", function()
+		HunterLive.goLife()
 	end)
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
-	exitButton.label = function()
-		local ch = player.Character
-		local left = math.max(0, math.ceil((ch and ch:GetAttribute("CombatUntil") or 0) - workspace:GetServerTimeNow()))
-		return if left > 0 then string.format("Leave (in a fight, %d s)", left) else "Leave the city"
-	end
     place("moves", function() HunterLive.openLoadout() end)
     place("strings", function() (require(script.Parent.UI.StringsHud) :: any).toggle(player.Character and player.Character:GetAttribute("WeaponFamily")) end)
-    progDock=place("tree", openProgress)
+	-- CLASS AND SKILLS: your class and what comes next, the skill tree, your moves: three pages under
+	-- one row of tabs (client/UI/PageTabs), each still on its own key
+	local PageTabs = require(script.Parent.UI:WaitForChild("PageTabs"))
+	local classPages = PageTabs.new(gui, { name = "ClassPages", tabs = {
+		{ id = "class", title = "Class", name = "LadderPanel", open = function()
+			local open = (require(script.Parent:WaitForChild("Movement")) :: any).openPanel
+			if open then
+				open(gui)
+			else -- (flight and the rest couldn't start: the page itself still can)
+				(require(script.Parent.UI:WaitForChild("LadderPanel")) :: any).open(gui, { call = call, toast = toast, onTrial = HunterLive.goLife })
+			end
+		end, close = function()
+			(require(script.Parent.UI:WaitForChild("LadderPanel")) :: any).close()
+		end },
+		{ id = "tree", title = "Skill tree", name = "ProgressionPanel", open = openProgress, close = ProgressionPanel.close },
+		{ id = "moves", title = "Moves", name = "Loadout", open = function()
+			HunterLive.openLoadout()
+		end, close = function()
+			panel.Visible = false
+		end },
+	} })
+	progDock = place("skills", function()
+		classPages.open()
+	end)
 	paintProgDock()
-	-- the class upgrades: subclass, S+ / SS+ / SSS+, the trial (client/Movement opens UI/LadderPanel)
-	place("class", function()
-		local M = require(script.Parent:WaitForChild("Movement")) :: any
-		if M.openPanel then
-			M.openPanel()
-		end
-	end)
 
-	-- your party: who's with you, who you could ask, their odds (client/UI/PartySheet)
-	local okParty, PartySheet = pcall(function()
-		return require(script.Parent:WaitForChild("UI"):WaitForChild("PartySheet"))
+	-- FRIENDS: your party (who's with you, who you could ask, their odds), the players here, and the
+	-- friends to bring in
+	local friendPages = PageTabs.new(gui, { name = "FriendPages", tabs = {
+		{ id = "party", title = "Party", name = "PartySheet", open = function()
+			(require(script.Parent.UI:WaitForChild("PartySheet")) :: any).open(gui, call, { toast = toast, currency = "million won" })
+		end, close = function()
+			(require(script.Parent.UI:WaitForChild("PartySheet")) :: any).close()
+		end },
+		{ id = "here", title = "Players here", name = "Together", open = function()
+			require(script.Parent.UI:WaitForChild("Together")).open(gui, call, toast)
+		end, close = function()
+			gui.Together:Destroy()
+		end },
+		{ id = "invite", title = "Invite", name = "TravelDesk", match = function(f)
+			return f:GetAttribute("Mode") == "friends"
+		end, open = function()
+			require(script.Parent.TravelDesk)(gui, make, call, C, player, toast, "friends")
+		end, close = function()
+			gui.TravelDesk:Destroy()
+		end },
+	} })
+	place("friends", function()
+		friendPages.open()
 	end)
-	if okParty and PartySheet then
-		place("party", function()
-			PartySheet.open(gui, call, {toast=toast,currency="million won"})
-		end)
-	end
 	-- (opening Gates, dropping weapons and chests to test with: the mod menu's Gates and Gear tabs, UI/AdminMenu)
 	-- the rest of the menu: what has a key of its own, and what only the fight menu shows
 	place("ride", function()
@@ -3971,15 +4125,6 @@ function HunterLive.start(opts: any?)
 	end)
 	place("work", function()
 		require(script.Parent.WorkBoards).open(call)
-	end)
-	place("help", function()
-		hudAction("help")
-	end)
-	place("together", function()
-		require(script.Parent.UI:WaitForChild("Together")).open(gui, call, toast)
-	end)
-	place("invite", function()
-		require(script.Parent.TravelDesk)(gui, make, call, C, player, toast, "friends")
 	end)
 	place("news", function()
 		Board.open(gui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })

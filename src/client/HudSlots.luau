@@ -9,26 +9,23 @@
 	This module owns WHERE they go. Each piece keeps deciding WHETHER it shows; this sets its
 	place, one slot each, by the size of the screen:
 
-	  a computer or a tablet (700 px wide and more)
-	    top middle, under the band kept for the target's and the boss's bar:
-	      one row of pills   UPGRADE, CRYSTALS
-	      the guild war's score under it
-	      alerts under that
-	    left, under the party list:   the job tracker
-	    right, under the Gate tracker: the city's event card (one at a time: client/LiveEvents);
-	    on a tablet the right side is the touch buttons', so it goes under the job tracker
-	  a phone (under 700 px)
-	    right, under the Gate tracker: one row of short pills
-	    left, under your own bars: the city's event card, the job tracker, the war's score
-	    (smaller); on a small phone what would reach the touch buttons is put away
-	    alerts under the boss's bar
+	  on the left     nothing but your own bars, and your party when you are in one
+	  top middle      (a computer or a tablet) under the band kept for the target's and the boss's
+	                  bar: one row of pills, UPGRADE and CRYSTALS; alerts under them
+	  top right       under the Gate's card (or at the top when there is no card): THE ONE LINE. A
+	                  battle's own line, a guild war's score, the job you took, the city's event:
+	                  one of them at a time. A new event has the line for its first seconds, then
+	                  the job you took has it back.
+	                  On a phone the pills are under that line.
+	  a small phone   what has no room there is put away: it never moves to the left
 
-	INSIDE A GATE only the fight's own HUD shows: the pills, the war's score, the job tracker and
-	the city's event card are put away (moved off the screen; each still thinks it is showing),
+	INSIDE A GATE only the fight's own HUD shows: the pills and the one line are put away (moved off the screen; each still thinks it is showing),
 	and come back when you walk out.
 
 		HudSlots.layout(W, H, o) -> { [name] = { x, y, w, h }, alertsTop = y }
-		    o: { inGate, touch, has = { upgrade, crystals, war, job, events }, size = { [name] = { w, h } } }
+		    o: { inGate, touch, has = { upgrade, crystals, rally, defend, war, job, events }, size = { [name] = { w, h } },
+		         fresh = the event is new, card = the Gate's card as it is now { x, y, w, h } (h 0: hidden) }
+		HudSlots.pick(has, fresh) -> name?      which of them has the line
 		    (pure: tests/hud_slots_check lays every screen size out and looks for overlaps)
 		HudSlots.reserved(W, H, inGate) -> { [name] = { x, y, w, h } }   the fight HUD's own places
 		HudSlots.compact() -> boolean          a phone: the pills use short words
@@ -50,7 +47,7 @@ function HudSlots.reserved(W: number, H: number, inGate: boolean?, touch: boolea
 	local out: { [string]: any } = {}
 	if W >= HudSlots.COMPACT_UNDER then
 		out.self = { x = 12, y = 68, w = 292, h = 94 }
-		out.party = { x = 12, y = 170, w = 186, h = 140 }
+		out.party = { x = 12, y = 170, w = 186, h = 66 }
 		out.bar = { x = W / 2 - 215, y = 68, w = 430, h = 62 } -- the target's or the boss's bar
 		out.tracker = { x = W - 280, y = 68, w = 268, h = 124 }
 		out.hits = { x = W - 70, y = H * 0.42, w = 58, h = 60 } -- (a string of blows and a combo's name sit under it, in a fight)
@@ -60,10 +57,12 @@ function HudSlots.reserved(W: number, H: number, inGate: boolean?, touch: boolea
 			out.moves = { x = W - 350, y = H - 480, w = 342, h = 472 }
 		end
 	else
-		out.self = { x = 8, y = 66, w = 182, h = 92 }
+		-- (drawn a little smaller on a narrower phone: CombatHud's own scale)
+		local k = math.clamp(W / 390, 0.78, 1)
+		out.self = { x = 8, y = 66, w = 182 * k, h = 92 }
 		-- (in the city the tracker carries its buttons and is taller; the target's bar is then
 		-- beside it, not across)
-		out.tracker = { x = W - 192, y = 66, w = 184, h = if inGate then 118 else 210 }
+		out.tracker = { x = W - 8 - 184 * k, y = 66, w = 184 * k, h = if inGate then 118 else 210 }
 		out.bar = { x = 8, y = 184, w = if inGate then W - 16 else W - 208, h = 58 }
 		out.hits = { x = W - 62, y = 318, w = 54, h = 52 }
 		out.moves = { x = W - 262, y = H - 250, w = 254, h = 242 } -- the touch buttons (the thumb's fan)
@@ -78,21 +77,36 @@ end
 local DEFAULT = {
 	upgrade = { w = 150, h = 30 },
 	crystals = { w = 132, h = 26 },
-	war = { w = 320, h = 58 },
-	rally = { w = 380, h = 46 },
-	defend = { w = 190, h = 36 },
-	job = { w = 210, h = 74 },
-	events = { w = 284, h = 150 },
+	war = { w = 268, h = 36 },
+	rally = { w = 268, h = 46 },
+	defend = { w = 268, h = 36 },
+	job = { w = 268, h = 36 },
+	events = { w = 268, h = 36 },
 }
 local DEFAULT_COMPACT = {
 	upgrade = { w = 92, h = 28 },
 	crystals = { w = 76, h = 26 },
-	war = { w = 180, h = 33 },
-	rally = { w = 180, h = 46 },
-	defend = { w = 180, h = 36 },
-	job = { w = 176, h = 70 },
-	events = { w = 176, h = 130 },
+	war = { w = 184, h = 36 },
+	rally = { w = 184, h = 46 },
+	defend = { w = 184, h = 36 },
+	job = { w = 184, h = 36 },
+	events = { w = 184, h = 36 },
 }
+-- what may have the one line, the first of them first
+HudSlots.LINES = { "rally", "defend", "war", "job", "events" }
+HudSlots.FRESH = 12 -- (seconds a new event has the line before the job you took)
+
+function HudSlots.pick(has: any, fresh: boolean?): string?
+	if fresh and has.events and not (has.rally or has.defend or has.war) then
+		return "events"
+	end
+	for _, name in HudSlots.LINES do
+		if has[name] then
+			return name
+		end
+	end
+	return nil
+end
 
 function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	local opts = o or {}
@@ -108,104 +122,47 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	local G = HudSlots.GAP
 	local out: { [string]: any } = {}
 	local R = HudSlots.reserved(W, H, inGate, opts.touch == true)
-	local function show(name: string): boolean
-		return has[name] == true and not inGate
+	local pills, total, tall = {}, -G, 0
+	for _, name in { "upgrade", "crystals" } do
+		if has[name] == true and not inGate then
+			local w, h = sz(name)
+			table.insert(pills, name)
+			total += w + G
+			tall = math.max(tall, h)
+		end
 	end
-	if not compact then
-		local y = R.bar.y + R.bar.h + G
-		-- one row of pills, in the middle
-		local pills = {}
-		for _, name in { "upgrade", "crystals" } do
-			if show(name) then
-				table.insert(pills, name)
-			end
+	local function row(x: number, y: number)
+		for _, name in pills do
+			local w, h = sz(name)
+			out[name] = { x = x, y = y + (tall - h) / 2, w = w, h = h }
+			x += w + G
 		end
-		if #pills > 0 then
-			local total, tall = -G, 0
-			for _, name in pills do
-				local w, h = sz(name)
-				total += w + G
-				tall = math.max(tall, h)
-			end
-			local x = W / 2 - total / 2
-			for _, name in pills do
-				local w, h = sz(name)
-				out[name] = { x = x, y = y + (tall - h) / 2, w = w, h = h }
-				x += w + G
-			end
-			y += tall + G
+	end
+	out.alertsTop = R.bar.y + R.bar.h + G
+	if not compact and #pills > 0 then
+		row(W / 2 - total / 2, out.alertsTop)
+		out.alertsTop += tall + G
+	end
+	-- the one line, under the Gate's card as tall as it is now
+	local card = opts.card or R.tracker
+	local y = if card.h > 0 then card.y + card.h + G else R.tracker.y
+	local line = if inGate then nil else HudSlots.pick(has, opts.fresh)
+	if line then
+		local h = select(2, sz(line))
+		local want = (if compact then DEFAULT_COMPACT else DEFAULT)[line]
+		local w = if compact then math.min(want.w, card.w) else want.w
+		local r = { x = card.x + card.w - w, y = y, w = w, h = h }
+		-- (a phone beside a Gate: its card is open with RESPOND and leaves no room; the line waits)
+		if not (compact and (HudSlots.overlap({ x = r.x, y = r.y, w = r.w, h = math.min(h, want.h) }, R.hits) or HudSlots.overlap(r, R.movesTop))) then
+			out[line] = r
+			y += math.min(h, want.h) + G
 		end
-		-- (a battle that is on now: its one prompt, client/WarDesk or client/CrownFront)
-		for _, name in { "war", "rally", "defend" } do
-			if show(name) then
-				local w, h = sz(name)
-				out[name] = { x = W / 2 - w / 2, y = y, w = w, h = h }
-				y += h + G
-			end
-		end
-		out.alertsTop = y
-		local ly = R.party.y + R.party.h + G
-		if show("job") then
-			local w, h = sz("job")
-			out.job = { x = 12, y = ly, w = w, h = h }
-			ly += h + G
-		end
-		if show("events") then
-			local w, h = sz("events")
-			if opts.touch then
-				-- (a tablet: the right side is the touch buttons', so it goes under the job tracker)
-				out.events = { x = 12, y = ly, w = w, h = h }
-			else
-				-- (left of the hit count, which sits at the right edge)
-				out.events = { x = R.hits.x - G - w, y = R.tracker.y + R.tracker.h + 50, w = w, h = h }
-			end
-		end
-	else
+	end
+	if compact and #pills > 0 then
 		-- (a small phone has no room for everything: what would reach the touch buttons is put away)
-		local function fits(r: any): boolean
-			return not HudSlots.overlap(r, R.moves) and not HudSlots.overlap(r, R.movesTop) and not HudSlots.overlap(r, R.hits)
-		end
-		-- one row of short pills, on the right, under the Gate tracker
-		local y = math.max(R.bar.y + R.bar.h, R.tracker.y + R.tracker.h) + G
-		local ly = R.bar.y + R.bar.h + G
-		local pills, total, tall = {}, -G, 0
-		for _, name in { "upgrade", "crystals" } do
-			if show(name) then
-				local w, h = sz(name)
-				table.insert(pills, name)
-				total += w + G
-				tall = math.max(tall, h)
-			end
-		end
-		if #pills > 0 then
-			local x = W - 8 - total
-			-- (a small phone: no room on the right, so the row leads the left column)
-			if fits({ x = x, y = y, w = total, h = tall }) then
-				for _, name in pills do
-					local w, h = sz(name)
-					out[name] = { x = x, y = y, w = w, h = h }
-					x += w + G
-				end
-			else
-				for _, name in pills do
-					local w, h = sz(name)
-					out[name] = { x = 8, y = ly, w = w, h = h }
-					ly += h + 6
-				end
-			end
-		end
-		out.alertsTop = R.bar.y + R.bar.h + G
-		-- the left column: the city's event card, the job tracker, the war's score
-		local roomW = W - 8 - 198 -- (clear of the right column)
-		for _, name in { "rally", "defend", "events", "job", "war" } do
-			if show(name) then
-				local w, h = sz(name)
-				local r = { x = 8, y = ly, w = math.min(w, roomW), h = h }
-				if fits(r) then
-					out[name] = r
-					ly += h + G
-				end
-			end
+		local r = { x = W - 8 - total, y = y, w = total, h = tall }
+		if not HudSlots.overlap(r, R.moves) and not HudSlots.overlap(r, R.movesTop) and not HudSlots.overlap(r, R.hits) then
+			row(r.x, y)
 		end
 	end
 	return out
@@ -219,7 +176,7 @@ end
 -- ── the live part: find the pieces, place them ─────────────────────────────────────────
 -- (the offline screenshots stand a character in: tools/ui/states)
 HudSlots.characterHook = nil :: (() -> any)?
-local st = { started = false, pieces = {} :: { [string]: any }, last = nil :: any }
+local st: any = { started = false, last = nil }
 
 local function viewport(): Vector2
 	local ok, v = pcall(function()
@@ -259,10 +216,12 @@ end
 -- (a ScreenGui that keeps Roblox's top bar inset draws its children that much lower)
 local function insetOf(piece: GuiObject): number
 	local g = piece:FindFirstAncestorOfClass("ScreenGui")
-	if g and not g.IgnoreGuiInset then
+	if g then
 		local ok, top = pcall(function()
-			local inset = game:GetService("GuiService"):GetGuiInset()
-			return inset.Y
+			if g.IgnoreGuiInset then
+				return 0
+			end
+			return game:GetService("GuiService"):GetGuiInset().Y
 		end)
 		return if ok and type(top) == "number" then top else 0
 	end
@@ -287,36 +246,43 @@ function HudSlots.step()
 			found[name] = piece
 			has[name] = piece.Visible and walking
 			local abs = piece.AbsoluteSize
-			local scale = piece:FindFirstChildOfClass("UIScale")
 			if abs.X > 1 and abs.Y > 1 then
 				size[name] = { w = abs.X, h = abs.Y }
 			end
-			-- (the war's score is drawn smaller on a phone)
-			if name == "war" then
-				local want = if compact then 0.56 else 1
-				if not scale then
-					scale = Instance.new("UIScale")
-					scale.Parent = piece
-				end
-				if math.abs(scale.Scale - want) > 0.01 then
-					scale.Scale = want
-				end
-				size[name] = { w = 320 * want, h = 58 * want }
-			end
 		end
+	end
+	-- (a new event: another one than the last time it had something to say)
+	local now = os.clock()
+	if has.events ~= st.hadEvents then
+		st.hadEvents = has.events
+		st.eventsAt = if has.events then now else nil
+	end
+	local fresh = st.eventsAt ~= nil and now - st.eventsAt < HudSlots.FRESH
+	-- the Gate's card, where it is and as tall as it is now (client/UI/CombatHud builds it anew
+	-- with the screen's size)
+	local gate = st.gate
+	if not gate or not gate:IsDescendantOf(pg) then
+		local g = pg:FindFirstChild("HunterCombatHud")
+		gate = g and g:FindFirstChild("Tracker", true)
+		st.gate = gate
+	end
+	local card: any = nil
+	if gate and gate:IsA("GuiObject") then
+		local p, s = gate.AbsolutePosition, gate.AbsoluteSize
+		card = { x = p.X, y = p.Y + insetOf(gate), w = s.X, h = if gate.Visible then s.Y else 0 }
 	end
 	local touch = false
 	pcall(function()
 		local UIS = game:GetService("UserInputService")
 		touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 	end)
-	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch })
+	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch, fresh = fresh, card = card })
 	for name, piece in found do
 		local r = L[name]
 		if r then
 			local dy = insetOf(piece)
-			if name == "rally" and size[name] and size[name].w > r.w + 1 then
-				piece.Size = UDim2.fromOffset(r.w, r.h) -- (a phone's left column is narrower)
+			if name ~= "upgrade" and name ~= "crystals" and name ~= "events" and math.abs(piece.AbsoluteSize.X - r.w) > 1 then
+				piece.Size = UDim2.fromOffset(r.w, r.h) -- (every line is as wide as the Gate's card)
 			end
 			piece.AnchorPoint = Vector2.new(0, 0)
 			piece.Position = UDim2.fromOffset(math.floor(r.x + 0.5), math.floor(r.y - dy + 0.5))

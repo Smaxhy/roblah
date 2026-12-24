@@ -1,4 +1,5 @@
 -- Night Crossing. Render the ship locally. No frame-by-frame network updates.
+local Theme=require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
 local colors={Color3.fromRGB(123,206,255),Color3.fromRGB(255,197,96),Color3.fromRGB(124,250,184)}
 local offsets={V(-31,7,411),V(0,7,439),V(31,7,411)}
@@ -25,7 +26,7 @@ local function begin(gui,folder,O,sea)
     local ui=make(gui,"Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.095),
         Size=UDim2.new(.83,0,0,91),BackgroundColor3=ink,BackgroundTransparency=.07,ZIndex=70})
     make(ui,"UISizeConstraint",{MaxSize=Vector2.new(418,91)})
-    make(ui,"UICorner",{CornerRadius=UDim.new(0,13)})
+    make(ui,"UICorner",{CornerRadius=UDim.new(0, 12)})
     local function label(y,h,size)
         return make(ui,"TextLabel",{Position=UDim2.fromOffset(6,y),Size=UDim2.new(1,-12,0,h),Text="",
             Font=Enum.Font.GothamBold,TextSize=size,TextColor3=white,TextWrapped=true,BackgroundTransparency=1,ZIndex=71})
@@ -40,7 +41,7 @@ local function begin(gui,folder,O,sea)
         k.Position=UDim2.new((i-1)/3,4,0,60)
         k.TextColor3=colors[i] k.Text=names[i]
         k.BackgroundColor3=colors[i]
-        make(k,"UICorner",{CornerRadius=UDim.new(0,6)})
+        make(k,"UICorner",{CornerRadius=UDim.new(0, 5)})
         s.keys[i]=k
         local peg=make(model,"Part",{Size=V(.1,.1,.1),Position=O+point+V(0,4,0),Anchored=true,
             CanTouch=false,CanCollide=false,CanQuery=false,Transparency=1})
@@ -109,12 +110,12 @@ return function(gui,folder,d,sound,toast)
             if state==s and s.flare.Parent then s.flare:Emit(28) end
         end) end
     end
-    s.line.TextColor3=if d.mode=="mistake" or d.mode=="lost" then Color3.fromRGB(255,154,139) else Color3.new(1,1,1)
+    s.line.TextColor3=if d.mode=="mistake" or d.mode=="lost" then Theme.tint.red else Color3.new(1,1,1)
     if d.mode=="sail" then s.goal=d.round/3 elseif d.mode=="win" then s.goal=1 end
     for i,k in s.keys do
         local active=d.index==i
         k.BackgroundTransparency=if active then 0 else .88
-        k.TextColor3=if active then Color3.fromRGB(13,24,37) else colors[i]
+        k.TextColor3=if active then Theme.tint.panel else colors[i]
         s.markers[i].TextSize=if active then 17 else 12
         s.markers[i].TextColor3=if active then Color3.new(1,1,1) else colors[i]
     end

@@ -509,6 +509,27 @@ function D.act(plan,seq)
     performing[actor]=state
  end
 end
+-- A FILMED SCENE HAS IT (client/BossSet): state = { joints = { name = CFrame }, body = CFrame?,
+-- still = 0..1 }, read every frame. The joints lie over its own idling (over nothing when it is
+-- still); body carries the whole of it from where the server has it. Let go, it eases home.
+local staged=setmetatable({},{__mode="k"})
+function D.stage(model,state) staged[model]=state end
+function D.unstage(model,state)
+ if staged[model]~=state then return end
+ state.leave=os.clock()
+end
+-- -> joints, body, still (nil when no scene has it)
+function D.staged(model)
+ local s=staged[model]
+ if not s then return nil end
+ if not s.leave then return s.joints,s.body,s.still end
+ local k=(os.clock()-s.leave)/.28
+ if k>=1 then staged[model]=nil return nil end
+ k=k*k*(3-2*k)
+ local out={}
+ for n,cf in s.joints do out[n]=cf:Lerp(CFrame.identity,k) end
+ return out,s.body and s.body:Lerp(CFrame.identity,k),s.still*(1-k)
+end
 -- Also used at the first impact of each combat beat.
 function D.accent(seq,beat,base,right,h,tint,fx)
  local route=routes[seq]
@@ -523,6 +544,7 @@ function D.accent(seq,beat,base,right,h,tint,fx)
  end
 end
 function D.motion(model,pose,add,now)
+ if staged[model] then return end
  local stage=performing[model]
  local sequence=if stage then stage.seq else model:GetAttribute("Dance")
  if not sequence then return end

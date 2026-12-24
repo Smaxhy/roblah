@@ -97,3 +97,14 @@ a leader's build readies the whole street before the long night.
 - From any card in the game: `result = { remember = { k = "kind", what = "the girl on the piano", where = "the stairs" } }`
   works on the life's own cards; for others call `pack.memory.add(sim, life, {...})`.
 - Text: under 330 characters, one picture, no right answer. Nothing hurts anybody under 13.
+
+## The years between the chapters
+
+Three more lives, played year by year before the life side was reworked: a civilian to 71 had 14
+years with nothing worth deciding, was at the top of the job at 22 with 49 years to go, and died
+with money there had been nothing to do with. Nobody could share a home with anyone. A Hunter's
+years were full, and all of one thing.
+
+Now there's one card a year about the life itself (HANDOFF section 19), and at 35, 50 and 65 one
+that decides what the life is remembered for (`Events/Loop_Turns.luau`, `LL.TURNS`): the epilogue
+starts with what was put first the most, and then with that.

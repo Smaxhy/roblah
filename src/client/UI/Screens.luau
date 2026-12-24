@@ -47,7 +47,7 @@ function Screens.loading(ctx, parent: Instance)
 	local title = Kit.text({
 		Text = "",
 		FontFace = F.display,
-		TextSize = 46,
+		TextSize = 48,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		LayoutOrder = 1,
 		Parent = box,
@@ -56,7 +56,7 @@ function Screens.loading(ctx, parent: Instance)
 	local status = Kit.text({
 		Text = "OPENING THE FILE...",
 		FontFace = F.type,
-		TextSize = 15,
+		TextSize = 14,
 		TextColor3 = C.sub,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		LayoutOrder = 3,
@@ -190,14 +190,14 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 		Kit.text({
 			Text = string.upper(Format.escape(info.meta.title)),
 			FontFace = F.display,
-			TextSize = 40,
+			TextSize = 34,
 			LayoutOrder = nextOrder(),
 			Parent = scroll,
 		})
 		Kit.text({
 			Text = Format.escape(info.meta.tagline),
 			FontFace = F.serifItalic,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = C.sub,
 			LayoutOrder = nextOrder(),
 			Parent = scroll,
@@ -292,12 +292,12 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 							Size = UDim2.fromOffset(38, 38),
 							Text = if ok then "" else "LOCK",
 							FontFace = F.display,
-							TextSize = 9,
+							TextSize = 12,
 							TextColor3 = C.text,
 							TextStrokeTransparency = 0.4,
 							LayoutOrder = i,
 							Parent = row,
-						}, { Kit.corner(2) })
+						}, { Kit.corner(3) })
 					else
 						btn = new("TextButton", {
 							Name = "LookOption",
@@ -309,11 +309,11 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 							Text = string.upper(Format.escape(option.name)) .. (if ok then "" else "\n" .. Format.color(lockText, C.faint)),
 							RichText = true,
 							FontFace = F.displayMed,
-							TextSize = if ok then 13 else 11,
+							TextSize = if ok then 13 else 12,
 							TextColor3 = if ok then C.text else C.sub,
 							LayoutOrder = i,
 							Parent = row,
-						}, { Kit.corner(2), Kit.padding(0, 12, 0, 12) })
+						}, { Kit.corner(3), Kit.padding(0, 12, 0, 12) })
 					end
 					local st = Kit.stroke(C.stroke, 1, 0.35)
 					st.Parent = btn
@@ -390,12 +390,12 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 			PlaceholderColor3 = C.faint,
 			ClearTextOnFocus = false,
 			FontFace = F.uiMedium,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			LayoutOrder = nextOrder(),
 			Parent = scroll,
-		}, { Kit.corner(2), Kit.stroke(C.stroke, 1, 0.3), Kit.padding(0, 12, 0, 12) })
+		}, { Kit.corner(3), Kit.stroke(C.stroke, 1, 0.3), Kit.padding(0, 12, 0, 12) })
 		local box: any = nameBox
 		box:GetPropertyChangedSignal("Text"):Connect(function()
 			typedName = box.Text
@@ -437,14 +437,14 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 				Text = "",
 				LayoutOrder = nextOrder(),
 				Parent = scroll,
-			}, { Kit.corner(2), Kit.padding(12, 14, 12, 14), Kit.list(4) })
+			}, { Kit.corner(3), Kit.padding(12, 14, 12, 14), Kit.list(4) })
 			local stroke = Kit.stroke(C.stroke, 1, 0.4)
 			stroke.Parent = frameCard
 			local dim = if o.unlocked then 0 else 0.4
 			Kit.text({
 				Text = string.upper(Format.escape(o.name)) .. Format.color("  ·  " .. string.upper(o.side or "either side"), C.faint),
 				FontFace = F.displayMed,
-				TextSize = 16,
+				TextSize = 17,
 				TextTransparency = dim,
 				LayoutOrder = 1,
 				Parent = frameCard,
@@ -596,11 +596,11 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 		ClipsDescendants = true,
 		Parent = scroll,
 	}, {
-		Kit.corner(14),
+		Kit.corner(12),
 		Kit.stroke(C.strokeHi, 1, 0.6),
 		Kit.list(0, nil, Enum.HorizontalAlignment.Center),
 	})
-	Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 158, 182), 90).Parent = card
+	Kit.gradient(Color3.new(1, 1, 1), Theme.tint.sub, 90).Parent = card
 	-- the fate's band: a wash of its color behind its name
 	local head = new("Frame", {
 		Name = "Fate",
@@ -611,7 +611,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 		LayoutOrder = 1,
 		Parent = card,
 	}, { Kit.padding(22, 22, 18, 22), Kit.list(6, nil, Enum.HorizontalAlignment.Center) })
-	Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(110, 116, 140), 90).Parent = head
+	Kit.gradient(Color3.new(1, 1, 1), Theme.tint.faint, 90).Parent = head
 	local function centered(parent: Instance, text: string, font, size: number, textColor: Color3, order: number, nm: string?)
 		return Kit.text({
 			Name = nm or "Line",
@@ -643,7 +643,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = text,
 			FontFace = F.display,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.25),
 			LayoutOrder = order,
 			Parent = tags,
@@ -766,7 +766,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = "READ",
 			FontFace = F.display,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
 			LayoutOrder = 4,
 			Parent = head,
@@ -791,7 +791,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 		BackgroundTransparency = 0.2,
 		Text = string.upper(Theme.word("closeFile", "Deceased")),
 		FontFace = F.display,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = C.sub,
 	}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.sub, 1, 0.6) })
 	seal.Parent = new("Folder", { Name = "SealLayer", Parent = card })
@@ -833,7 +833,7 @@ function Screens.death(ctx, parent: Instance)
 		text = if Theme.isHunter() then "Menu" else "Back to the menu",
 		style = if Theme.isHunter() then "secondary" else "primary",
 		size = if Theme.isHunter() then UDim2.new(0.32, -6, 1, 0) else UDim2.new(0.5, -6, 1, 0),
-		textSize = if Theme.isHunter() then 16 else 17,
+		textSize = if Theme.isHunter() then 17 else 17,
 		zIndex = 3,
 		parent = bar,
 		onClick = function()
@@ -890,12 +890,12 @@ function Screens.death(ctx, parent: Instance)
 			LayoutOrder = 1,
 			Parent = scroll,
 		}, {
-			Kit.corner(2),
+			Kit.corner(3),
 			Kit.stroke(C.paperEdge, 2, 0),
 			Kit.padding(22, 22, 22, 22),
 			Kit.list(8, nil, Enum.HorizontalAlignment.Center),
 		})
-		Kit.gradient(Color3.fromRGB(250, 241, 220), Color3.fromRGB(226, 212, 180)).Parent = card
+		Kit.gradient(Theme.tint.text, Theme.tint.silver).Parent = card
 		if Theme.isHunter() then
 			-- (the Hunter style drew its own record, fate first, above)
 			card.Visible = false
@@ -934,9 +934,9 @@ function Screens.death(ctx, parent: Instance)
 		if lantern.career then
 			centered(Format.escape(lantern.career), F.uiMedium, 13, C.inkSub, 4)
 		end
-		centered(Format.escape(lantern.cause), F.uiBold, 15, Color3.fromRGB(150, 52, 44), 5)
+		centered(Format.escape(lantern.cause), F.uiBold, 15, Theme.dim.red, 5)
 		centered("\"" .. Format.escape(lantern.epitaph) .. "\"", F.serifItalic, 17, C.ink, 6)
-		Kit.stamp(card, "Deceased", C.crimson, { Position = UDim2.new(0.78, 0, 0, 46), Rotation = 12, TextSize = 24 })
+		Kit.stamp(card, "Deceased", C.crimson, { Position = UDim2.new(0.78, 0, 0, 46), Rotation = 12, TextSize = 22 })
 		if lantern.highlights and #lantern.highlights > 0 then
 			local lines = {}
 			for _, h in lantern.highlights do
@@ -950,13 +950,13 @@ function Screens.death(ctx, parent: Instance)
 		if death then
 			local box = new("Frame", {
 				Name = "DeathReport",
-				BackgroundColor3 = Color3.fromRGB(214, 198, 164),
+				BackgroundColor3 = Theme.tint.silver,
 				BorderSizePixel = 0,
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				LayoutOrder = 8,
 				Parent = card,
-			}, { Kit.corner(2), Kit.stroke(C.paperEdge, 1, 0), Kit.padding(12, 14, 12, 14), Kit.list(5) })
+			}, { Kit.corner(3), Kit.stroke(C.paperEdge, 1, 0), Kit.padding(12, 14, 12, 14), Kit.list(5) })
 			local function line(text: string, font, size: number, color: Color3, o: number)
 				Kit.text({ Text = text, RichText = true, FontFace = font, TextSize = size, TextColor3 = color, LayoutOrder = o, Parent = box })
 			end
@@ -972,7 +972,7 @@ function Screens.death(ctx, parent: Instance)
 				line(Format.escape(l), F.serif, 14, C.ink, 2 + i)
 			end
 			if death.tips and #death.tips > 0 then
-				line("WHAT WOULD HAVE HELPED", F.display, 13, Color3.fromRGB(46, 110, 70), 20)
+				line("WHAT WOULD HAVE HELPED", F.display, 13, Theme.dim.green, 20)
 				for i, t in death.tips do
 					line("·  " .. Format.escape(t), F.ui, 13, C.inkSub, 20 + i)
 				end
@@ -1007,7 +1007,7 @@ function Screens.death(ctx, parent: Instance)
 			table.insert(facts, Format.color("FIGHTS WON ", C.faint) .. tostring(lantern.fightsWon))
 		end
 		if (lantern.lunacy or 0) > 0 then
-			table.insert(facts, Format.color("+" .. lantern.lunacy .. " " .. string.upper(info.lunacy or "Lunacy"), Color3.fromRGB(240, 92, 120)))
+			table.insert(facts, Format.color("+" .. lantern.lunacy .. " " .. string.upper(info.lunacy or "Lunacy"), Theme.tint.red))
 		end
 		if #facts > 0 and Theme.isHunter() then
 			-- (the Hunter style: each fact a chip, in a row that wraps)
@@ -1046,7 +1046,7 @@ function Screens.death(ctx, parent: Instance)
 			Kit.list(4).Parent = box
 			Kit.caps({ Text = "New records", FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, LayoutOrder = 0, Parent = box })
 			for i, name in lantern.records do
-				Kit.text({ Text = Format.escape(name) .. Format.color("  ·  +1 " .. info.meta.glowName, C.accent), FontFace = F.displayMed, TextSize = 15, LayoutOrder = i, Parent = box })
+				Kit.text({ Text = Format.escape(name) .. Format.color("  ·  +1 " .. info.meta.glowName, C.accent), FontFace = F.displayMed, TextSize = 14, LayoutOrder = i, Parent = box })
 			end
 		end
 		if not lantern.released then

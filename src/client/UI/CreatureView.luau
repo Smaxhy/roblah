@@ -128,11 +128,11 @@ function CreatureView.new(ctx, opts)
 		LayoutOrder = opts.order or 0,
 		ClipsDescendants = true,
 		ZIndex = opts.zIndex or 1,
-	}, { Kit.corner(2) })
+	}, { Kit.corner(3) })
 	-- a glow behind it, in whatever color it's lit with (set when a creature is set)
 	local glow = new("Frame", {
 		Name = "Glow",
-		BackgroundColor3 = Color3.fromRGB(200, 60, 50),
+		BackgroundColor3 = Theme.tint.red,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -416,7 +416,7 @@ function CreatureView:set(def)
 				break
 			end
 		end
-		self.glow.BackgroundColor3 = if lit then Color3.fromRGB(lit[1], lit[2], lit[3]) else Color3.fromRGB(120, 124, 150)
+		self.glow.BackgroundColor3 = if lit then Color3.fromRGB(lit[1], lit[2], lit[3]) else Theme.tint.faint
 		self.glow.BackgroundTransparency = if self.framing == "full" then 0.72 else 0.8
 	end
 

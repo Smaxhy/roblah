@@ -91,7 +91,7 @@ local function seat(ctx, parent: Instance, order: number, m, crew, opts)
 	Kit.edge(card, edge, 3)
 
 	-- the face: the character they made, the life they're living, or nobody yet
-	local face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(50, 54), ClipsDescendants = true, ZIndex = 3, Parent = card }, { Kit.corner(4) })
+	local face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(50, 54), ClipsDescendants = true, ZIndex = 3, Parent = card }, { Kit.corner(5) })
 	local look = made and made.look
 	local appearance = if look then { look = look, age = 20, form = "human", sanity = 0 } elseif m.character and m.character.appearance then m.character.appearance else nil
 	if appearance then
@@ -161,7 +161,7 @@ local function seat(ctx, parent: Instance, order: number, m, crew, opts)
 		TextColor3 = if ready then C.good:Lerp(Color3.new(1, 1, 1), 0.25) else C.faint,
 		ZIndex = 3,
 		Parent = card,
-	}, { Kit.corner(4) })
+	}, { Kit.corner(5) })
 	if not ready then
 		Kit.stroke(C.stroke, 1, 0.3).Parent = state
 	end
@@ -298,7 +298,7 @@ local function picker(ctx, parent: Instance, order: number, spec)
 				AutomaticSize = Enum.AutomaticSize.Y,
 				Text = string.upper(Format.escape(if o.locked then "Locked" else o.sub)),
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = if o.locked then C.crimsonHi else C.faint,
 				TextTransparency = dim * 0.6,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -417,8 +417,8 @@ function Lobby.show(ctx, parent: Instance, opts)
 
 	-- ── the head ──
 	local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextA(), ZIndex = 3, Parent = colA }, { Kit.list(2) })
-	Kit.text({ Text = "WITH FRIENDS", FontFace = F.type, TextSize = if wide then 15 else 13, TextColor3 = C.crimsonHi, LayoutOrder = 1, ZIndex = 3, Parent = head })
-	Kit.text({ Name = "Title", Text = "LOBBY", FontFace = F.display, TextSize = if wide then 54 else 38, LayoutOrder = 2, ZIndex = 3, Parent = head })
+	Kit.text({ Text = "WITH FRIENDS", FontFace = F.type, TextSize = if wide then 14 else 13, TextColor3 = C.crimsonHi, LayoutOrder = 1, ZIndex = 3, Parent = head })
+	Kit.text({ Name = "Title", Text = "LOBBY", FontFace = F.display, TextSize = if wide then 48 else 34, LayoutOrder = 2, ZIndex = 3, Parent = head })
 	Kit.text({
 		Text = if Theme.isHunter() then "The host sets the world. Everyone makes a character. Then you all begin in the same place, the same year, already friends." else "The host sets the City. Everyone makes a character. Then you all begin in the same place, the same year, already friends.",
 		FontFace = F.serifItalic,
@@ -471,7 +471,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 					Text = Format.escape(p.name or "Someone") .. (if p.inCrew then Format.color("   in another lobby", C.faint) else ""),
 					RichText = true,
 					FontFace = F.displayMed,
-					TextSize = 15,
+					TextSize = 14,
 					TextColor3 = C.text,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Enum.TextTruncate.AtEnd,
@@ -635,7 +635,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				icon.Position = UDim2.new(0, 12, 0.5, 0)
 				icon.ZIndex = 4
 				icon.Parent = row
-				Kit.caps({ Text = r[1], FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, Position = UDim2.fromOffset(40, 6), Size = UDim2.new(1, -52, 0, 14), ZIndex = 3, Parent = row })
+				Kit.caps({ Text = r[1], FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, Position = UDim2.fromOffset(40, 6), Size = UDim2.new(1, -52, 0, 14), ZIndex = 3, Parent = row })
 				new("TextLabel", {
 					Name = "Value",
 					BackgroundTransparency = 1,
@@ -643,7 +643,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 					Size = UDim2.new(1, -52, 0, 20),
 					Text = string.upper(Format.escape(r[2])),
 					FontFace = F.display,
-					TextSize = 16,
+					TextSize = 17,
 					TextColor3 = C.text,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Enum.TextTruncate.AtEnd,
@@ -691,7 +691,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			Name = "Ready",
 			Text = status,
 			FontFace = F.display,
-			TextSize = 15,
+			TextSize = 14,
 			TextColor3 = if everyone then C.good else C.sub,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,

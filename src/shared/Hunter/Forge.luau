@@ -235,14 +235,17 @@ function Forge.forgeCost(base: string, stars: number, shiny: boolean?): any?
 	}
 end
 -- reaching level lv of an enchant (from lv - 1) on a weapon of this grade
-function Forge.enchantCost(grade: number, lv: number): any?
+-- (id: a great one is dearer: Enchants.GREAT_COST)
+function Forge.enchantCost(grade: number, lv: number, id: string?): any?
 	if lv < 1 or lv > Enchants.MAX_LEVEL then
 		return nil
 	end
+	local def = id and Enchants.byId[id]
+	local more = if def and def.great then Enchants.GREAT_COST else { money = 1, crystals = 1, cores = 0 }
 	return {
-		money = round(E.enchant.money[grade] * E.enchant.level[lv]),
-		crystals = round(E.enchant.crystals[grade] * E.enchant.crystalLevel[lv]),
-		cores = E.enchant.cores[lv],
+		money = round(E.enchant.money[grade] * E.enchant.level[lv] * more.money),
+		crystals = round(E.enchant.crystals[grade] * E.enchant.crystalLevel[lv] * more.crystals),
+		cores = E.enchant.cores[lv] + more.cores,
 		coreGrade = grade,
 	}
 end
@@ -556,12 +559,18 @@ function Forge.addEnchant(life: any, gearId: any, key: any, replaceId: any?): (s
 			return nil, "It already has " .. Enchants.byId[e.id].name .. ". Raise it, or take it off first."
 		end
 	end
+	if Enchants.byId[e.id].great then
+		local other = Enchants.great(list)
+		if other then
+			return nil, "One great enchant a weapon. It carries " .. Enchants.byId[other.id].name .. ": swap that one."
+		end
+	end
 	if #(list :: { any }) >= Enchants.slots(stars, shiny) then
 		return nil, "No free slot: forge another star, or take an enchant off."
 	end
 	local new = table.clone(list :: { any })
 	table.insert(new, e)
-	return commit(life, gearId, Weapons.gearId(base :: string, stars :: number, shiny, new), Forge.enchantCost(Weapons.byId[base].grade, 1))
+	return commit(life, gearId, Weapons.gearId(base :: string, stars :: number, shiny, new), Forge.enchantCost(Weapons.byId[base].grade, 1, e.id))
 end
 -- an enchant +1 level (by its id: "keen", "infuse", "bane")
 function Forge.raise(life: any, gearId: any, enchantId: any): (string?, string?)
@@ -578,7 +587,7 @@ function Forge.raise(life: any, gearId: any, enchantId: any): (string?, string?)
 				return nil, Enchants.name(c) .. " is as strong as an enchant gets."
 			end
 			c.lv += 1
-			cost = Forge.enchantCost(Weapons.byId[base].grade, c.lv)
+			cost = Forge.enchantCost(Weapons.byId[base].grade, c.lv, c.id)
 		end
 		table.insert(new, c)
 	end
@@ -871,7 +880,7 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 			local nxt = { id = e.id, param = e.param, lv = e.lv + 1 }
 			ev.nextName = Enchants.name(nxt)
 			ev.nextDesc = Enchants.describe(nxt)
-			ev.raise = Forge.discounted(life, Forge.enchantCost(g, e.lv + 1))
+			ev.raise = Forge.discounted(life, Forge.enchantCost(g, e.lv + 1, e.id))
 			ev.raiseOk, ev.raiseWhy = Forge.afford(life, ev.raise)
 			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up), grown)
 		end
@@ -892,6 +901,16 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 	if stats.slots > 0 then
 		v.add = Forge.discounted(life, Forge.enchantCost(g, 1))
 		v.addOk, v.addWhy = Forge.afford(life, v.add)
+		-- (a great one: dearer; and one a weapon)
+		v.addGreat = Forge.discounted(life, Forge.enchantCost(g, 1, "redtithe"))
+		v.addGreatOk, v.addGreatWhy = Forge.afford(life, v.addGreat)
+		local big = Enchants.great(list)
+		v.great = big and big.id or nil
+	end
+	-- (the pairs its enchants make together)
+	v.pairs = {}
+	for _, p in Enchants.pairs(list) do
+		table.insert(v.pairs, { id = p.id, name = p.name, line = p.line })
 	end
 	-- (weapon levels) how far it has grown with use
 	v.level = WeaponLevels.view(life, gearId)

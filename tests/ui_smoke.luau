@@ -705,7 +705,8 @@ local function playUntil(life, predicate, maxYears)
 			lastReport = sim:choose(life, Engine.Rng.pick(brain, opts))
 		else
 			for _, a in sim:view(life).activities do
-				if a.enabled and a.id ~= "move_down" and life.actionsLeft > 0 and not life.pending then
+				-- (a practice Gate is a real fight, from twelve now: nobody here to fight it)
+				if a.enabled and a.id ~= "move_down" and string.sub(a.id, 1, 12) ~= "bl_practice_" and life.actionsLeft > 0 and not life.pending then
 					lastReport = sim:doActivity(life, a.id) or lastReport
 				end
 			end

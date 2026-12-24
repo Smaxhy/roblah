@@ -412,6 +412,13 @@ function HitFeel.landed(d: any, now: boolean?)
 			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
 		})
 		F.noteHit(at, el)
+		-- (an enchanted weapon's own touch over the hit, by its strongest enchant: client/EnchantFx)
+		if i <= 2 and not small then
+			local E = mod("EnchantFx")
+			if E then
+				pcall(E.hit, ch, spot, way, force * k)
+			end
+		end
 		if mv and i <= 3 then
 			local P = mod("PurposeFx")
 			local okP, why = true, nil

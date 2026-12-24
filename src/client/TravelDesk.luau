@@ -8,7 +8,7 @@ return function(gui,make,call,C,player,toast,mode)
  end
  local Kit=require(script.Parent.UI.Kit)
  local shop=mode=="shop"
- local w=Kit.window({parent=gui,name="TravelDesk",title=if shop then "Potion shop" else "Play together",size=Vector2.new(430,if shop then 420 else 480),zIndex=100})
+ local w=Kit.window({parent=gui,name="TravelDesk",title=if shop then "Potion shop" else "Bring a friend",size=Vector2.new(430,if shop then 420 else 480),zIndex=100})
  local panel=w.frame
  panel:SetAttribute("Mode",mode)
  local list=w.body

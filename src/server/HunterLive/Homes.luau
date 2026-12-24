@@ -13,6 +13,7 @@
 		a forge bench   (J: the Forge, as at the weaponsmith's: HunterForge.openFor)
 		a gear rack     (J: the life's Gear page: equip, sell, the stash, the shop)
 		a bed           (J: rest, and your health comes back)
+		whoever lives with you (J: they say something: server/HunterLive/HomeFolk)
 		the front door  (J: out onto the street in front of the house, facing the road)
 
 		Homes.TIERS, Homes.plan(tier)     the inside, as numbers (tests read it)
@@ -39,6 +40,8 @@ Homes.SLOT = 420
 Homes.PER_ROW = 8
 -- how far in front of the house the street is (studs out from the door)
 Homes.STREET = 5
+
+local ForgePlace: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ForgePlace") :: ModuleScript)
 
 local V = Vector3.new
 
@@ -248,14 +251,12 @@ function Homes.build(parent: Instance, tier: number, at: Vector3): (Model, any)
 		light.Color = Color3.fromRGB(255, 232, 200)
 		light.Parent = lamp
 	end
-	-- the forge bench: an anvil on a bench, a small fire beside it
-	local bench = part(m, { Name = "ForgeBench", Size = V(3, 3, 6), Position = at + p.bench + V(0, 1.5, 0), Color = Color3.fromRGB(90, 70, 52), Material = Enum.Material.Wood })
-	part(m, { Name = "Anvil", Size = V(1.4, 1.2, 2.6), Position = at + p.bench + V(0, 3.6, -0.8), Color = Color3.fromRGB(58, 60, 66), Material = Enum.Material.Metal })
-	local fire = part(m, { Name = "BenchFire", Shape = Enum.PartType.Ball, Size = V(1.2, 1.2, 1.2), Position = at + p.bench + V(0, 3.6, 1.8), Color = Color3.fromRGB(255, 130, 40), Material = Enum.Material.Neon, CanCollide = false })
-	local fl = Instance.new("PointLight")
-	fl.Color, fl.Range, fl.Brightness = Color3.fromRGB(255, 150, 70), 12, 1.6
-	fl.Parent = fire
-	prompt(bench, "ForgePrompt", "Forge", "Forge bench")
+	-- the forge: an anvil on its block by the wall, its hearth and trough beside it (each client that
+	-- comes near draws them: client/ForgeSets). A better home has a finer one.
+	local spot = CFrame.new(at + p.bench + V(-1.4, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+	local bench = part(m, { Name = "ForgeBench", Size = V(3.2, 1.4, 2.4), Position = spot.Position, Color = Color3.fromRGB(78, 78, 84), Material = Enum.Material.Slate })
+	ForgePlace.solid(m, spot, bench, { room = true, tier = math.ceil(p.tier / 2) })
+	prompt(bench, "ForgePrompt", "Forge", "Your forge")
 	-- the gear rack: a frame with a sword on it
 	local rack = part(m, { Name = "GearRack", Size = V(1.2, 6, 6), Position = at + p.rack + V(0, 3, 0), Color = Color3.fromRGB(70, 56, 44), Material = Enum.Material.Wood })
 	part(m, { Name = "RackBlade", Size = V(0.3, 4.4, 0.5), Position = at + p.rack + V(-0.8, 3.4, 0), Color = Color3.fromRGB(196, 202, 212), Material = Enum.Material.Metal })
@@ -364,6 +365,14 @@ function Homes.install(L: any): any
 			return false, "You need a life to go home."
 		end
 		if not def then
+			-- (nowhere of your own yet: somebody at home still hears you on the step)
+			local loops = pack.lifeLoops
+			local ok, line = pcall(function()
+				return loops and loops.doorLine((L.sim or S.sim), life)
+			end)
+			if ok and type(line) == "string" then
+				return false, line
+			end
 			return false, "This could be your door. Buy a home in the shop (GEAR, then the shop's HOMES tab)."
 		end
 		local tier = Homes.tierOf(def.tier)
@@ -378,6 +387,7 @@ function Homes.install(L: any): any
 			model.Name = "Home_" .. tostring(player.UserId)
 			have = { model = model, plan = plan, tier = tier, at = at }
 			api.inside[player] = have
+			require(script.Parent.LifeDoor)(model:FindFirstChild("FrontDoor") or model, player)
 			for _, pp in model:GetDescendants() do
 				if pp:IsA("ProximityPrompt") then
 					(pp :: ProximityPrompt).Triggered:Connect(function(who: Player)
@@ -395,12 +405,46 @@ function Homes.install(L: any): any
 							if hum and hum.Health > 0 then
 								hum.Health = hum.MaxHealth
 							end
-							toast(player, "You rest for a while. You feel fully healed.")
+							local slept = nil
+							pcall(function()
+								slept = pack.lifeLoops and pack.lifeLoops.homeRest((homeOf(player)))
+							end)
+							toast(player, slept or "You rest for a while. You feel fully healed.")
 						elseif pp.Name == "LeavePrompt" then
 							api.leave(player)
 						end
 					end)
 				end
+			end
+		end
+		-- who's in, each time you come through the door (server/HunterLive/HomeFolk)
+		if pack.lifeLoops then
+			local folk = have.model:FindFirstChild("Folk")
+			if folk then
+				folk:Destroy()
+			end
+			local okP, errP = pcall(function()
+				require(script.Parent:WaitForChild("HomeFolk") :: ModuleScript).fill({
+					model = have.model, at = have.at, plan = have.plan, life = life, sim = L.sim or S.sim, loops = pack.lifeLoops, prompt = prompt, player = player,
+					said = function(text: string?)
+						local session = S.sessions[player]
+						-- (the life changed: its screens hear of it with the words)
+						if session and lifeOf(session) == life and S.lifeResponse then
+							local okR, res = pcall(S.lifeResponse, session, nil)
+							if okR and type(res) == "table" then
+								res.toast = text
+								pcall(S.pushTo, player, res)
+								return
+							end
+						end
+						if text then
+							toast(player, text)
+						end
+					end,
+				})
+			end)
+			if not okP then
+				warn("[Homes] family: " .. tostring(errP))
 			end
 		end
 		local ch = player.Character
@@ -485,6 +529,7 @@ function Homes.install(L: any): any
 			end
 		end)
 		api.prompt = pp
+		require(script.Parent.LifeDoor)(host)
 	end
 
 	return api

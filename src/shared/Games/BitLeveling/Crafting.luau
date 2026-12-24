@@ -22,9 +22,11 @@
 
 		C.gain(life, kind?, grade, n)    C.count / C.have / C.take
 		C.price(kind, grade, year)       C.sell(life, kind, grade, n, year, bonus)
-		C.refine(life, kind, grade, fx)  -> text | nil, why
+		C.refine(life, kind, grade, fx, times?)  -> text | nil, why
 		C.missing(sim, life, recipe, ctx) -> { lines }     ctx = { at = { forge = bool, assoc = bool }, fx = Assets.fx }
-		C.craft(sim, life, id, ctx)      -> text | nil, why
+		C.craft(sim, life, id, ctx)      -> text | nil, why      makes the parts it lacks on the way
+		C.plan(sim, life, recipe, ctx)   -> { part recipes to make first } | nil      (parts don't use
+		                                 up a year's crafts: an S weapon asks for 19 of them)
 		C.useScroll(sim, life, id, ctx)  -> text | nil, why     ctx.live = the walked city's hands (server)
 		C.view(sim, life, ctx)           what the CRAFT tab shows
 ]]
@@ -200,7 +202,7 @@ C.REFINE = { ratio = 4, ratioRefinery = 3, fee = { 1, 2, 6, 15, 40 } }
 function C.refineRatio(fx: any?): number
 	return if fx and (fx.refineRatio or 0) > 0 then C.REFINE.ratioRefinery else C.REFINE.ratio
 end
-function C.refine(life: any, kind: string, g: number, fx: any?): (string?, string?)
+function C.refine(life: any, kind: string, g: number, fx: any?, times: number?): (string?, string?)
 	g = grade(g)
 	if not C.KIND[kind] then
 		return nil, "That isn't a crystal."
@@ -214,14 +216,16 @@ function C.refine(life: any, kind: string, g: number, fx: any?): (string?, strin
 		return nil, string.format("Refining takes %d %s-grade %s crystals (you have %d). %s", ratio, C.LETTERS[g], C.KIND[kind].name, have, "They drop in " .. C.KIND[kind].from .. ".")
 	end
 	local fee = C.REFINE.fee[g]
+	local n = math.clamp(math.floor(tonumber(times) or 1), 1, math.max(1, have // ratio))
+	n = math.max(1, math.min(n, (life.money or 0) // fee))
 	if (life.money or 0) < fee then
 		return nil, "The refining fee is " .. Forge.cash(fee) .. "."
 	end
-	life.money -= fee
+	life.money -= fee * n
 	local bag = C.bag(life)
-	bag[kind][g] -= ratio
-	bag[kind][g + 1] += 1
-	return string.format("Refined %d %s-grade %s crystals into 1 %s-grade.", ratio, C.LETTERS[g], C.KIND[kind].name, C.LETTERS[g + 1]), nil
+	bag[kind][g] -= ratio * n
+	bag[kind][g + 1] += n
+	return string.format("Refined %d %s-grade %s crystals into %d %s-grade.", ratio * n, C.LETTERS[g], C.KIND[kind].name, n, C.LETTERS[g + 1]), nil
 end
 
 -- ── parts ───────────────────────────────────────────────────────────────────
@@ -517,8 +521,10 @@ end
 C.CATS = { "part", "weapon", "armor", "charm", "scroll" }
 C.CAT_NAMES = { part = "PARTS", weapon = "WEAPONS", armor = "ARMOUR", charm = "ACCESSORIES", scroll = "SCROLLS" }
 C.RECIPES = {
-	R("p_ingot", "part", "Mana-steel ingot", { part = { "ingot", 1 } }, { crystals = { { "stone", 1, 3 } } }),
-	R("p_thread", "part", "Mana thread", { part = { "thread", 1 } }, { crystals = { { "storm", 1, 3 } } }),
+	-- (an ingot and a thread take one crystal of their own kind and one of any: with three of their own,
+	-- one kind in six held up every weapon and the rare grades never mattered, tests/craft_pace_check)
+	R("p_ingot", "part", "Mana-steel ingot", { part = { "ingot", 1 } }, { crystals = { { "stone", 1, 1 }, { "any", 1, 1 } } }),
+	R("p_thread", "part", "Mana thread", { part = { "thread", 1 } }, { crystals = { { "storm", 1, 1 }, { "any", 1, 1 } } }),
 	R("p_ink", "part", "Rune ink", { part = { "ink", 1 } }, { crystals = { { "shade", 1, 2 }, { "ember", 1, 1 } } }),
 	R("p_paper", "part", "Scroll paper", { part = { "paper", 1 } }, { crystals = { { "frost", 1, 2 } } }),
 	R("p_focus", "part", "Crystal focus", { part = { "focus", 1 } }, { crystals = { { "radiant", 3, 2 } }, cores = { 3, 1 }, money = 20 }),
@@ -536,11 +542,11 @@ C.RECIPES = {
 	R("a_weave", "armor", "Mana-Weave Robe", { gear = "gw_weave_robe" }, { parts = { thread = 8 }, crystals = { { "storm", 3, 4 } }, money = 15 }),
 	R("a_night", "armor", "Nightsilk Coat", { gear = "gw_nightsilk" }, { parts = { thread = 12, focus = 1 }, crystals = { { "shade", 4, 6 } }, money = 130 }),
 	R("a_wyvern", "armor", "Wyvern-Scale Mail", { gear = "gw_wyvern_mail" }, { parts = { ingot = 10, focus = 2 }, crystals = { { "ember", 5, 6 } }, money = 220 }, { lab = 1 }),
-	R("a_wyrm", "armor", "Wyrmbone Plate", { gear = "gw_wyrmbone" }, { parts = { ingot = 20, focus = 3 }, crystals = { { "stone", 6, 8 } }, cores = { 6, 2 }, money = 1200 }, { lab = 2 }),
+	R("a_wyrm", "armor", "Wyrmbone Plate", { gear = "gw_wyrmbone" }, { parts = { ingot = 14, focus = 3 }, crystals = { { "stone", 6, 2 }, { "any", 6, 6 } }, cores = { 6, 2 }, money = 1200 }, { lab = 2 }),
 
 	R("c_charm", "charm", "Crystal Charm", { gear = "gw_crystal_charm" }, { parts = { thread = 1 }, crystals = { { "radiant", 1, 2 } }, money = 2 }),
 	R("c_core", "charm", "Boss-Core Pendant", { gear = "gw_core_pendant" }, { parts = { focus = 1 }, crystals = { { "radiant", 4, 4 } }, cores = { 4, 1 }, money = 230 }),
-	R("c_score", "charm", "S-Rank Core Pendant", { gear = "gw_s_core_pendant" }, { parts = { focus = 2 }, crystals = { { "radiant", 6, 6 } }, cores = { 6, 1 }, money = 2000 }, { lab = 1 }),
+	R("c_score", "charm", "S-Rank Core Pendant", { gear = "gw_s_core_pendant" }, { parts = { focus = 2 }, crystals = { { "radiant", 6, 2 }, { "any", 6, 3 } }, cores = { 6, 1 }, money = 2000 }, { lab = 1 }),
 
 	R("s_mend", "scroll", "Scroll of Mending", { scroll = "sc_mend" }, { parts = { paper = 1, ink = 1 }, crystals = { { "radiant", 1, 2 } } }, { bench = "any" }),
 	R("s_edge", "scroll", "Whetstone Scroll", { scroll = "sc_edge" }, { parts = { paper = 1, ink = 1 }, crystals = { { "ember", 2, 3 } } }, { bench = "any" }),
@@ -688,13 +694,13 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	for id, n in needs.parts or {} do
 		local have = C.part(life, id)
 		if have < n then
-			table.insert(out, string.format("%d more %s (you have %d of %d). %s", n - have, string.lower(C.PARTS[id].name), have, n, C.PARTS[id].from or "Craft it under PARTS."))
+			table.insert(out, string.format("%d more %s (you have %d of %d). %s", n - have, string.lower(C.PARTS[id].name), have, n, C.PARTS[id].from or "Made from crystals."))
 		end
 	end
 	if needs.cores then
 		local have = Forge.coresFrom(life, needs.cores[1])
 		if have < needs.cores[2] then
-			table.insert(out, string.format("%d more %s-rank monster cores or better (you have %d). A Gate's boss carries one; the Forge's BUY tab sells them.", needs.cores[2] - have, C.LETTERS[needs.cores[1]], have))
+			table.insert(out, string.format("%d more %s-rank monster cores or better (you have %d). A Gate's boss carries one; the Forge's SHOP sells them.", needs.cores[2] - have, C.LETTERS[needs.cores[1]], have))
 		end
 	end
 	if (needs.shards or 0) > Forge.mats(life).crystals then
@@ -704,7 +710,7 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	if (life.money or 0) < money then
 		table.insert(out, "You need " .. Forge.cash(money) .. ". Gates, missions and businesses pay.")
 	end
-	if C.craftsLeft(life, fx) <= 0 then
+	if not r.gives.part and C.craftsLeft(life, fx) <= 0 then
 		table.insert(out, string.format("You've crafted all you can this year (%d). AGE UP for more; a smithy of your own adds slots.", C.craftCap(fx)))
 	end
 	if r.gives.gear or r.gives.weapon then
@@ -717,17 +723,93 @@ function C.missing(sim: any, life: any, r: any, ctx: any?): { string }
 	return out
 end
 
+-- what a recipe costs leaves the bag
+local function pay(life: any, r: any, fx: any?)
+	local needs = r.needs or {}
+	-- (a named kind first, so that "any" never eats what another line asks for by name)
+	for pass = 1, 2 do
+		for _, c in needs.crystals or {} do
+			if (c[1] == "any") == (pass == 2) then
+				C.take(life, c[1], c[2], c[3])
+			end
+		end
+	end
+	for pid, n in needs.parts or {} do
+		addPart(life, pid, -n)
+	end
+	Forge.take(life, { money = costMoney(r, fx), crystals = needs.shards or 0, cores = needs.cores and needs.cores[2] or 0, coreGrade = needs.cores and needs.cores[1] or 1 })
+end
+
+-- the parts a recipe lacks, made from what is in the bag: the part recipes to make first, in order
+-- ({} when none is missing), or nil when that can't be done either. Tried on a copy: nothing is taken.
+local PART_RECIPE: { [string]: any } = {}
+for _, r in C.RECIPES do
+	if r.gives.part then
+		PART_RECIPE[r.gives.part[1]] = r
+	end
+end
+local function deep(t: any): any
+	if type(t) ~= "table" then
+		return t
+	end
+	local out = {}
+	for k, v in t do
+		out[k] = deep(v)
+	end
+	return out
+end
+function C.plan(sim: any, life: any, r: any, ctx: any?): { any }?
+	if r.gives.part or next(r.needs and r.needs.parts or {}) == nil then
+		return if #C.missing(sim, life, r, ctx) == 0 then {} else nil
+	end
+	local fx = ctx and ctx.fx
+	C.bag(life)
+	local try = setmetatable({ mats = deep(life.mats), money = life.money or 0 }, { __index = life })
+	-- (a quick no: with every part in hand it still can't be made)
+	local rich = setmetatable({ mats = deep(life.mats), money = life.money or 0 }, { __index = life })
+	for pid, n in r.needs.parts do
+		addPart(rich, pid, n)
+	end
+	if #C.missing(sim, rich, r, ctx) > 0 then
+		return nil
+	end
+	local steps = {}
+	local ids = {}
+	for pid in r.needs.parts do
+		table.insert(ids, pid)
+	end
+	-- (the dearest first: a focus asks for good radiant crystals, an ingot for any)
+	table.sort(ids, function(a, b)
+		if (a == "focus") ~= (b == "focus") then
+			return a == "focus"
+		end
+		return a < b
+	end)
+	for _, pid in ids do
+		local q = PART_RECIPE[pid]
+		while C.part(try, pid) < r.needs.parts[pid] do
+			if not q or #steps >= 80 or #C.missing(sim, try, q, ctx) > 0 then
+				return nil
+			end
+			pay(try, q, fx)
+			addPart(try, pid, q.gives.part[2])
+			table.insert(steps, q)
+		end
+	end
+	return if #C.missing(sim, try, r, ctx) == 0 then steps else nil
+end
+
 function C.craft(sim: any, life: any, id: any, ctx: any?): (string?, string?)
 	local r = C.RECIPE_BY_ID[tostring(id)]
 	if not r or type(life) ~= "table" or not life.alive then
 		return nil, "That isn't something you can craft."
 	end
 	local missing = C.missing(sim, life, r, ctx)
-	if #missing > 0 then
+	local steps = if #missing > 0 then C.plan(sim, life, r, ctx) else {}
+	if not steps then
 		return nil, missing[1]
 	end
 	local fx = ctx and ctx.fx
-	local needs = r.needs or {}
 	local made: string
 	-- (the thing first: if it can't be given, nothing is taken)
 	if r.gives.gear or r.gives.weapon then
@@ -744,16 +826,16 @@ function C.craft(sim: any, life: any, id: any, ctx: any?): (string?, string?)
 		C.giveScroll(life, r.gives.scroll, 1)
 		made = C.SCROLLS[r.gives.scroll].name
 	end
-	for _, c in needs.crystals or {} do
-		C.take(life, c[1], c[2], c[3])
+	for _, q in steps do
+		pay(life, q, fx)
+		addPart(life, q.gives.part[1], q.gives.part[2])
 	end
-	for pid, n in needs.parts or {} do
-		addPart(life, pid, -n)
+	pay(life, r, fx)
+	if not r.gives.part then
+		craftBook(life).n += 1
 	end
-	Forge.take(life, { money = costMoney(r, fx), crystals = needs.shards or 0, cores = needs.cores and needs.cores[2] or 0, coreGrade = needs.cores and needs.cores[1] or 1 })
-	craftBook(life).n += 1
 	life.flags.crafted_first = true
-	return "Crafted: " .. made .. ".", nil
+	return "Crafted: " .. made .. "." .. (if #steps > 0 then string.format(" %d part%s made on the way.", #steps, if #steps == 1 then "" else "s") else ""), nil
 end
 
 -- what a recipe needs, in one line
@@ -805,9 +887,12 @@ function C.view(sim: any, life: any, ctx: any?): any
 	end
 	for _, r in C.RECIPES do
 		local missing = C.missing(sim, life, r, ctx)
+		local steps = if #missing > 0 and r.needs.parts then C.plan(sim, life, r, ctx) else nil
+		local ready = #missing == 0 or steps ~= nil
 		local sc = r.gives.scroll and C.SCROLLS[r.gives.scroll]
 		table.insert(v.recipes, {
-			id = r.id, cat = r.cat, name = r.name, needs = C.needsText(r, fx), ok = #missing == 0 or nil, missing = missing,
+			id = r.id, cat = r.cat, name = r.name, needs = C.needsText(r, fx), ok = ready or nil, missing = missing,
+			parts = steps and #steps > 0 and #steps or nil, -- (how many parts it makes on the way)
 			line = (sc and sc.line) or (r.gives.part and C.PARTS[r.gives.part[1]].line) or nil, lab = r.lab, class = r.class,
 		})
 	end

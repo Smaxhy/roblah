@@ -808,6 +808,9 @@ function HunterLive.install(S)
 			manas[player] = m
 		end
 		m.cur = math.min(max, m.cur + (now - m.t) * m.regen)
+		if S.testing and S.testing.mana(player) then
+			m.cur = max -- (the mod menu: server/AdminTools/Fight)
+		end
 		m.max, m.regen, m.t = max, regen, now
 		return m
 	end
@@ -817,6 +820,7 @@ function HunterLive.install(S)
 			local m = manaOf(player, session)
 			ch:SetAttribute("Mana", math.floor(m.cur))
 			ch:SetAttribute("ManaMax", m.max)
+			ch:SetAttribute("MoveCost", 1 + enchantsOf(lifeOf(session)).moveCost) -- (Hollow Well)
 			ch:SetAttribute("ManaRegen", math.floor(m.regen * 10) / 10)
 		end
 	end
@@ -1642,16 +1646,19 @@ function HunterLive.install(S)
 		local cls = classOf(life)
 		if cls and prank > 0 then
 			model:SetAttribute("Class", cls)
+			model:SetAttribute("Ride", select(2, rideSpeedOf(life))) -- (what they own to drive is there from the first step)
 			setBarAttributes(model, session, life, cls)
 		end
 		if at then
 			-- (into a dungeon: where its way in is, facing in)
 			model:PivotTo(at)
 		else
-            local spot=Map.home or Map.spawns[1] or Vector3.new(0,4,0)
-            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,2) end
+            -- (MY LIFE and back: where they last stood, else home)
+            local back=session.backAt
+            local spot=if back then back.Position else Map.home or Map.spawns[1] or Vector3.new(0,4,0)
+            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,if back then 1 else 2) end
             local p=spot+Vector3.new(0,.35,(player.UserId%3-1)*1.6)
-            model:PivotTo(CFrame.lookAt(p,p+Vector3.xAxis))
+            model:PivotTo(if back then back else CFrame.lookAt(p,p+Vector3.xAxis))
         end
         if life ~= lifeOf(session) or not player.Parent then model:Destroy() return nil end
         model.Parent = Workspace
@@ -1813,6 +1820,41 @@ function HunterLive.install(S)
 		return true
 	end
 
+	-- WHERE YOU STOOD in the city, kept while you live a year of your life (session.citySpot): the
+	-- same life, out of doors, on the ground under you. Anywhere else (a home, a Gate, an arc
+	-- island) means home, as always.
+	local function rememberSpot(player: Player, session: any)
+		session.citySpot = nil
+		local ch = player.Character
+		local root = ch and ch.PrimaryPart
+		if not root or ch:GetAttribute("Arena") or ch:GetAttribute("Dungeon") then
+			return
+		end
+		local pos = root.Position
+		if (pos - Map.ORIGIN).Magnitude > 2500 and not Map.destination(pos) then
+			return
+		end
+		local arcs = S.HunterLive and S.HunterLive.arcs
+		if arcs and arcs.islandAt and arcs.islandAt(pos) then
+			return
+		end
+		-- (the rooms of a home and of a guild hall are built out of the city's sight)
+		local home = S.handlers.hwGuildHome and S.handlers.hwGuildHome(player, session, {})
+		if (home and home.inside) or (HomesApi and HomesApi.inside and HomesApi.inside[player]) then
+			return
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { ch }
+		local floor = Workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -400, 0), params)
+		if not floor or floor.Normal.Y < 0.6 then
+			return
+		end
+		local at = floor.Position + Vector3.new(0, 3.2, 0)
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		session.citySpot = { life = lifeOf(session), at = CFrame.lookAt(at, at + (if look.Magnitude > 0.1 then look.Unit else Vector3.xAxis)) }
+	end
+
 	local function stopWalking(player: Player)
 		if HomesApi then
 			pcall(HomesApi.forget, player)
@@ -1827,6 +1869,30 @@ function HunterLive.install(S)
 			ch:Destroy()
 		end
 		player.Character = nil
+		-- (home again: the card that waited for you comes up)
+		task.defer(function()
+			local session = S.sessions[player]
+			local life = session and lifeOf(session)
+			if not walking[player] and life and life.alive and not life.pending and #(life.queue or {}) > 0 and S.pushTo and S.lifeResponse then
+				local report = sim.newReport()
+				sim:advance(life, report)
+				if life.pending or #(report.entries or {}) > 0 then
+					S.pushTo(player, S.lifeResponse(session, report))
+				end
+			end
+		end)
+	end
+	-- CARDS WAIT AT HOME: while you walk the city or a Gate the life's screens are away, so a card
+	-- that came up there could not be seen, and "finish what's in front of you" would shut every
+	-- door on you. (RESPOND and GO IN bring theirs up on purpose: Sim:advance's `now`.)
+	sim.cardsWait = function(life: any): boolean
+		for p in walking do
+			local session = S.sessions[p]
+			if session and lifeOf(session) == life then
+				return true
+			end
+		end
+		return false
 	end
 
 	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
@@ -2108,6 +2174,7 @@ function HunterLive.install(S)
 				return 0
 			end
 		end
+        if S.testing then amount = S.testing.struck(victim, amount, h) end -- (the mod menu: never die)
         -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
         -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
 		if amount >= h.Health and m and m.onLethal then
@@ -2219,6 +2286,9 @@ function HunterLive.install(S)
 		return out
 	end
 	local function monstersIn(center: Vector3, radius: number): { any }
+		if S.testing then
+			S.testing.area("circle", center, radius)
+		end
 		local out = {}
 		for _, m in hittable() do
 			local mp = monsterPos(m)
@@ -2248,6 +2318,9 @@ function HunterLive.install(S)
 	end
 	-- monsters along a line from pos (within width of it)
 	local function along(pos: Vector3, dir: Vector3, length: number, width: number): { any }
+		if S.testing then
+			S.testing.area("line", pos, dir, length, width)
+		end
 		local out = {}
 		for _, m in hittable() do
 			local mp = monsterPos(m)
@@ -2382,7 +2455,10 @@ function HunterLive.install(S)
 		local en = if by then NO_ENCHANTS else enchantsOf(life)
 		local share = m.hum.Health / math.max(1, m.hum.MaxHealth)
 		if en ~= NO_ENCHANTS then
-			target += Enchants.against(en, m.def and m.def.family, share, m.boss or m.elite ~= nil) - 1
+			local at = os.clock()
+			target += Enchants.against(en, m.def and m.def.family, share, m.boss or m.elite ~= nil, {
+				crit = crit == true, slowed = (m.slowUntil or 0) > at, burning = m.burning ~= nil and m.burning.untilT > at,
+			}) - 1
 		end
 		-- (builds) Last Cut on the nearly beaten; Red Rage as the striker's own Health falls
 		local bl = if by then NO_BUILD else buildLive(life)
@@ -2392,13 +2468,17 @@ function HunterLive.install(S)
 		if (bl.execute or 0) > 0 and share < 0.3 then
 			target += bl.execute
 		end
-		if (bl.rage or 0) > 0 and life then
+		-- (rage; and Last Ember, a great enchant: all of it, once they are under 35%)
+		if ((bl.rage or 0) > 0 or en.lowEdge > 0) and life then
 			for player in walking do
 				local session = S.sessions[player]
 				if session and lifeOf(session) == life then
 					local ph = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 					if ph and ph.MaxHealth > 0 then
-						target += bl.rage * math.clamp(1 - ph.Health / ph.MaxHealth, 0, 1)
+						target += (bl.rage or 0) * math.clamp(1 - ph.Health / ph.MaxHealth, 0, 1)
+						if ph.Health < ph.MaxHealth * 0.35 then
+							target += en.lowEdge
+						end
 					end
 					break
 				end
@@ -2469,18 +2549,23 @@ function HunterLive.install(S)
 			end
 		end
 		m.hum:TakeDamage(amount)
+		if S.testing then
+			S.testing.dealt(m, amount, striker, crit)
+		end
 		-- (stances, marks and webs hear of it: server/HunterLive/Plays. A basic blow has no move's weight)
 		if PW.plays and life and striker and not proc then
 			PW.plays.onHurt(Players:GetPlayerByUserId(striker), m, amount, weight == nil and edge ~= nil)
 		end
 		-- (enchants: Leech, a little Health back for the one who struck, at most 2% of theirs a blow)
-		if en.leech > 0 and life then
+		-- (and Last Meal, the pair: a kill gives back a share of it)
+		local meal = if en.killHeal > 0 and m.hum.Health <= 0 and not m.credited then en.killHeal else 0
+		if (en.leech > 0 or meal > 0) and life then
 			for player in walking do
 				local session = S.sessions[player]
 				if session and lifeOf(session) == life then
 					local ph = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 					if ph and ph.Health > 0 then
-						ph.Health = math.min(ph.MaxHealth, ph.Health + math.min(amount * en.leech, ph.MaxHealth * 0.02))
+						ph.Health = math.min(ph.MaxHealth, ph.Health + math.min(amount * en.leech, ph.MaxHealth * 0.02) + ph.MaxHealth * meal)
 					end
 					break
 				end
@@ -2549,6 +2634,14 @@ function HunterLive.install(S)
 			end
 		end
 		return true
+	end
+	-- (Red Tithe, a great enchant: a swing or a move that lands costs the one who struck a share of
+	-- their Health; it stops at the last tenth, so it never ends anybody)
+	local function tithe(h: Humanoid, life: any)
+		local n = enchantsOf(life).tithe
+		if n > 0 and h.Health > h.MaxHealth * 0.1 then
+			h.Health = math.max(h.MaxHealth * 0.1, h.Health - h.MaxHealth * n)
+		end
 	end
 	thornsBack = function(m: any, amount: number, life: any)
 		hurt(m, amount, life)
@@ -3101,13 +3194,14 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local equipped=barOf(session,life,class)
 		local id=equipped[slot]
-		local ab = id and Abilities.byId[id]
+		local tried = S.testing and S.testing.try(player) -- (the mod menu: any move, once)
+		local ab = tried or id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
 			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
-		if not Abilities.usable(ab, class, set, prank, familyOf(life)) then
+		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
 			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
 			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
 			return
@@ -3140,6 +3234,12 @@ function HunterLive.install(S)
 				ab.mana = cost
 			end
 		end
+		-- (Hollow Well, a great enchant: every move costs more MP; a free one stays free)
+		local well = enchantsOf(life)
+		if well.moveCost > 0 then
+			ab = table.clone(ab)
+			ab.mana = math.floor((ab.mana or 0) * (1 + well.moveCost) + 0.5)
+		end
 		if mana.cur < ab.mana then
 			event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
 			return
@@ -3150,6 +3250,9 @@ function HunterLive.install(S)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
 		local cd = ab.cd * (1 - math.min(0.3, learned * 0.02 + school * 0.03)) * (1 - (bl.cool or 0) - sh.effects.cool) * (1 - passSooner)
+		if S.testing then
+			cd = S.testing.cd(player, cd)
+		end
 		PW.traits.cast(player, life, ab, slot, aim)
 		cool[slot] = now0 + cd + cast
 		cool._castUntil = now0 + cast
@@ -3175,7 +3278,7 @@ function HunterLive.install(S)
 		-- (Hunter/Abilities) carries its slot and tier
 		local base = PW.unit(life, "skill", {
 			rank = prank,
-			training = school * 0.04 + (ab.train or 0),
+			training = school * 0.04 + (ab.train or 0) + well.moves,
 			rise = (ab.mast or 0) + (ab.tierUp or 0),
 			moment = link.edge + (dmgBuffOf(player) - 1) + (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) - 1 else 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0) + passMoment + PW.traits.moment(player, life),
 		}) * weakened.of(player)
@@ -3207,7 +3310,7 @@ function HunterLive.install(S)
 			local surge=if slot=="G" and valid() then Surge.step(walk,class,slot,now,false) else nil
 			local earned=false
 			local runes=enchantsOf(life)
-			local refunded=false
+			local refunded,taken=false,false
 			local function earn()
 				if earned or not equipped.G or not valid() then return end
 				earned=true
@@ -3318,9 +3421,14 @@ function HunterLive.install(S)
                         payoff=1
                     end
 					earn()
-					if slot=="R" and runes.reprise and not refunded and valid() then
+					if not taken and valid() then
+						taken=true
+						tithe(h,life)
+					end
+					local back=if slot=="R" then runes.reprise elseif slot=="E" then runes.repriseE else nil
+					if back and not refunded and valid() then
 						refunded=true
-						mana.cur=math.min(mana.max,mana.cur+runes.reprise)
+						mana.cur=math.min(mana.max,mana.cur+back)
 						showMana(player,session)
 					elseif slot=="G" and runes.undertow and not ab.slow then
 						slowMonster(m,.78,runes.undertow)
@@ -4732,7 +4840,7 @@ function HunterLive.install(S)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
 		local en = enchantsOf(life)
 		if move.light and not move.flail and not plunge and en.momentum > 0 then
-			mult *= 1 + en.momentum * (math.min(step, 6) - 1)
+			mult *= 1 + en.momentum * (math.min(step, 6) - 1) + (if step >= 3 then en.chainEdge else 0)
 		end
 		local function infuse(m: any, dealt: number)
 			local el, lv = en.element, en.elementLv
@@ -5001,6 +5109,9 @@ function HunterLive.install(S)
 				-- (strings) it came down on something, or on nothing: Flow, the air, a miss's recovery
 				w.blowAt = nil
 				local whole = landedAny or hitAny
+				if landedAny then
+					tithe(h, life)
+				end
 				local flow = Strings.flow(st, at)
 				if whole and move.fin and landedAny then
 					if not move.air or move.slam then
@@ -5421,19 +5532,23 @@ function HunterLive.install(S)
 			-- (the city is walked in a life: none started yet, or it's over, and it stays closed)
 			local life = lifeOf(session)
 			if not (life and life.alive) then
-                return {ok=false,error="Start a life, then pass the exam at 12."}
+                return {ok=false,error="Start a life first. The city opens at 12."}
 			end
-			if life.age < 12 or not life.flags.licensed or rankOf(session)<1 then
-                return {ok=false,error="Pass the age 12 exam and collect your Hunter licence first."}
-            end
+			local closed=S.Engine.HunterWorld.cityClosed(sim,life)
+			if closed then return {ok=false,error=closed} end
             if life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish the current activity first."} end
             if not (walking[player] and player.Character and player.Character.Parent) then
                 if session.enteringCity then return {ok=false,error="Arriving home…"} end
                 session.enteringCity=true
+                -- (back from your life: where you stood when you left)
+                local spot=session.citySpot
+                session.citySpot=nil
+                session.backAt=if spot and spot.life==life then spot.at else nil
                 local ok,ch=pcall(spawnCharacter,player,session)
-                session.enteringCity=nil
+                local back=session.backAt~=nil
+                session.enteringCity,session.backAt=nil,nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
-                local home=handlers.hwGuildHome(player,session,{op="flat"})
+                local home=if back then {} else handlers.hwGuildHome(player,session,{op="flat"})
                 if home.inside then event:FireClient(player,{arrival=true}) end
             end
             event:FireClient(player, { walk = true })
@@ -5449,6 +5564,8 @@ function HunterLive.install(S)
                 if life and life.alive then life.stats[sim.vital]=math.max(1,math.floor(sim:maxHealthOf(life)*h.Health/h.MaxHealth+.00001)) end
             end
             if session.enteringCity then return {ok=false,error="Wait until you arrive."} end
+            local okSpot,why=pcall(rememberSpot,player,session)
+            if not okSpot then warn("[BitLeveling] your spot in the city wasn't kept: "..tostring(why)) end
 			stopWalking(player)
 			event:FireClient(player, { walk = false })
 		end
@@ -5506,7 +5623,7 @@ function HunterLive.install(S)
 			Prog.respond(player, session)
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
-		sim:advance(life, report)
+		sim:advance(life, report, true)
 		stopWalking(player)
 		event:FireClient(player, { walk = false })
 		return S.lifeResponse and S.lifeResponse(session, report) or { ok = true, life = sim:view(life), entries = report.entries }
@@ -5856,7 +5973,7 @@ function HunterLive.install(S)
 	end
 	S.HunterLive = { power = PW, combatOf = combatOf, npcs = Npcs, killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
-	S.HunterLive.admin = { open = adminOpen, chest = adminChest, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
+	S.HunterLive.admin = { open = adminOpen, chest = adminChest, cast = castAbility, up = Up, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 

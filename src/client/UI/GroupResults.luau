@@ -29,10 +29,10 @@ local GroupResults = {}
 
 local RANKS = { "E", "D", "C", "B", "A", "S" }
 local WHITE = Color3.new(1, 1, 1)
-local GOLD = Color3.fromRGB(255, 206, 110)
-local HEAL = Color3.fromRGB(104, 222, 150)
-local WARN = Color3.fromRGB(255, 160, 60)
-local DANGER = Color3.fromRGB(255, 64, 76)
+local GOLD = Theme.tint.gold
+local HEAL = Theme.tint.green
+local WARN = Theme.tint.orange
+local DANGER = Theme.tint.red
 GroupResults.MAX = 6
 
 local function text(props: any): TextLabel
@@ -125,14 +125,14 @@ local function chip(parent: Instance, word: string, color: Color3, order: number
 		Size = UDim2.fromOffset(0, 17),
 		AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = F.title,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = color:Lerp(WHITE, 0.25),
 		Text = word,
 		LayoutOrder = order,
 		ZIndex = z,
 		Parent = parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
+		Kit.corner(5),
 		new("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }),
 	})
 end
@@ -171,10 +171,10 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 	if wide then
 		-- the column heads
 		local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = 0, ZIndex = z, Parent = f })
-		text({ Name = "Hunter", Text = "HUNTER", Size = UDim2.new(nameW, 0, 1, 0), Position = UDim2.fromOffset(10, 0), FontFace = F.title, TextSize = 11, TextColor3 = C.faint, ZIndex = z, Parent = head })
+		text({ Name = "Hunter", Text = "HUNTER", Size = UDim2.new(nameW, 0, 1, 0), Position = UDim2.fromOffset(10, 0), FontFace = F.title, TextSize = 12, TextColor3 = C.faint, ZIndex = z, Parent = head })
 		local x = nameW
 		for _, c in COLS do
-			text({ Name = c[1], Text = c[1], Position = UDim2.fromScale(x, 0), Size = UDim2.new(c[2], -8, 1, 0), FontFace = F.title, TextSize = 11, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.None, ZIndex = z, Parent = head })
+			text({ Name = c[1], Text = c[1], Position = UDim2.fromScale(x, 0), Size = UDim2.new(c[2], -8, 1, 0), FontFace = F.title, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.None, ZIndex = z, Parent = head })
 			x += c[2]
 		end
 	end
@@ -195,7 +195,7 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 			ZIndex = z,
 			Parent = f,
 		}, {
-			new("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Kit.corner(5),
 			new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }),
 			Kit.list(4),
 		})
