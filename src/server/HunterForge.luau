@@ -16,7 +16,7 @@
 		fgSupply   { kind = "crystals", n } | { kind = "core", grade }
 		                                           materials bought at the Forge (Forge.buySupply)
 	Every step needs you AT a forge (the owner's rule): a forge station in the city (the
-	weaponsmith on Market Street, a city's forge stall) or the anvil in your own home (tier 2).
+	weaponsmith on Market Street, a city's forge stall) or the forge bench in your own home (every size has one).
 	The screen can be looked at from anywhere: the view says where you are (`at`) and, away from
 	a forge, why every button waits (`away`).
 	A step on the weapon in hand changes the walking Hunter's weapon look at once (its enchant
@@ -52,13 +52,18 @@ function HunterForge.install(S)
 	end
 	-- (the forge stations in the city: filled in below, once the city is built)
 	local stations = {}
-	local AWAY = "Walk to a forge to work here: the weaponsmith on Market Street (follow the Forge marker on the city map), a city's forge stall, or the anvil in your own home (apartment tier 2). Press J at the anvil."
+	local AWAY = "Walk to a forge to work here: the weaponsmith on Market Street (follow the Forge marker on the city map), a city's forge stall, or the forge bench in your own home. Press J at the anvil."
 	-- where this player stands: "city" (at a forge station), "home" (at their own anvil), or nil
 	local function forgeAt(player: Player?, life: any): string?
 		if not player or not life then
 			return nil
 		end
 		if S.atPrivateForge and S.atPrivateForge(player, life) then
+			return "home"
+		end
+		-- (the forge bench in the home you walk into: server/HunterLive/Homes, every size has one)
+		local homes = S.HunterLive and S.HunterLive.homes
+		if homes and homes.atBench and homes.atBench(player) then
 			return "home"
 		end
 		-- (a workshop of your own, or a travelling smith's scroll: server/HunterEstate)
@@ -90,7 +95,7 @@ function HunterForge.install(S)
 				if row then
 					local base, stars, shiny = Weapons.parse(id)
 					row.stars, row.shiny = stars, shiny
-					row.power = if base then math.floor(Weapons.power(base, stars, shiny) * 10 + 0.5) / 10 else nil
+					row.power = if base then Weapons.shown(base, stars, shiny) else nil
 					row.family = base and Weapons.byId[base] and Weapons.FAMILIES[Weapons.byId[base].family] and Weapons.FAMILIES[Weapons.byId[base].family].name or nil
 					if row.owned then
 						row.enabled, row.reason = false, "You already have one."

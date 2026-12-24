@@ -143,6 +143,26 @@ middle, what you wear around you, the piece you picked in full beside it (under 
 picture, what it gives, what it needs of your stats and what you have, and one button. Bag: pictures,
 sorted by weapons, armour and worn pieces.
 
+## Notices: what comes up by itself
+
+One queue decides it, `src/client/Notices.luau`; `UI/Alerts` draws the one small card. No screen
+draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for them).
+
+- Outside a fight: one small card at a time, at the top, with a short gap between two.
+- In a fight: no card. The fight has one line of its own (a phase, a broken guard, "you're down"), the
+  most urgent first; a press that did nothing is a small line by the hit counter.
+- What you gained is added up and said once: on the results plate, or in one card after the fight. In
+  the street, every 20 seconds at most.
+- The city's life (a Gate somewhere, a surge, the news) is never on the screen: it is on the News page
+  (city menu, or MORE in a life), and a small dot says there is something new.
+- The middle of the screen is for four things: death, a rank-up, a class upgrade, a Gate cleared.
+- Another player's invitation is a card with Answer and Not now; the question opens when you answer.
+- Settings, Notices: All, Important (the default), Quiet (only danger and answers to your presses).
+
+The server sends one table for one happening, on either channel:
+`{ notice = { key, level, title, text, tone, ends } }`, and `{ noticeEnd = key }` when it is over.
+Levels: `fight`, `important`, `say`, `small`, `news`. The same key is one line with a count.
+
 ## Something is happening nearby
 
 The top right line in the city names it and says how far. `LiveEvents` then shows one card with **how

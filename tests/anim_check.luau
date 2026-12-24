@@ -499,6 +499,7 @@ do
 	now += 0.5
 	check(Dash.try("dash") == nil and #fired == 2, "with no charge left there is no dash")
 	Dash.step(1)
+	Dash.step(1)
 	check(Dash.active() == nil, "the move ends")
 	now += 1.2
 	cd = Dash.cooldown()

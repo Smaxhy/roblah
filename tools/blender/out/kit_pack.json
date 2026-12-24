@@ -2623,12 +2623,12 @@
 {
 "kit": "world",
 "name": "facade_brick__host_pale",
-"tris_source": 1320,
-"tris": 1320,
-"verts": 2712,
-"raw": 37780,
-"packed": 6850,
-"text": 8565
+"tris_source": 1176,
+"tris": 1176,
+"verts": 2424,
+"raw": 33748,
+"packed": 6355,
+"text": 7945
 },
 {
 "kit": "world",
@@ -4763,12 +4763,32 @@
 {
 "kit": "world",
 "name": "shipping_container__bars",
-"tris_source": 84,
-"tris": 84,
-"verts": 168,
-"raw": 1632,
-"packed": 392,
-"text": 490
+"tris_source": 108,
+"tris": 108,
+"verts": 216,
+"raw": 2124,
+"packed": 511,
+"text": 640
+},
+{
+"kit": "world",
+"name": "shipping_container__band",
+"tris_source": 48,
+"tris": 48,
+"verts": 96,
+"raw": 948,
+"packed": 278,
+"text": 350
+},
+{
+"kit": "world",
+"name": "shipping_container__ink",
+"tris_source": 192,
+"tris": 192,
+"verts": 384,
+"raw": 3846,
+"packed": 734,
+"text": 920
 },
 {
 "kit": "world",
@@ -7833,22 +7853,222 @@
 {
 "kit": "world",
 "name": "cliff_face",
-"tris_source": 716,
-"tris": 716,
-"verts": 1560,
-"raw": 21484,
-"packed": 12346,
-"text": 15435
+"tris_source": 496,
+"tris": 496,
+"verts": 1080,
+"raw": 14884,
+"packed": 8184,
+"text": 10230
 },
 {
 "kit": "world",
 "name": "cliff_face__dark",
-"tris_source": 308,
-"tris": 308,
-"verts": 672,
-"raw": 9268,
-"packed": 5672,
-"text": 7090
+"tris_source": 484,
+"tris": 484,
+"verts": 1056,
+"raw": 14548,
+"packed": 8104,
+"text": 10130
+},
+{
+"kit": "world",
+"name": "cliff_face__clefts",
+"tris_source": 240,
+"tris": 240,
+"verts": 480,
+"raw": 4830,
+"packed": 932,
+"text": 1165
+},
+{
+"kit": "world",
+"name": "cliff_face__green",
+"tris_source": 540,
+"tris": 540,
+"verts": 1176,
+"raw": 16204,
+"packed": 6921,
+"text": 8655
+},
+{
+"kit": "world",
+"name": "cliff_bare",
+"tris_source": 496,
+"tris": 496,
+"verts": 1080,
+"raw": 14884,
+"packed": 8275,
+"text": 10345
+},
+{
+"kit": "world",
+"name": "cliff_bare__dark",
+"tris_source": 396,
+"tris": 396,
+"verts": 864,
+"raw": 11908,
+"packed": 6791,
+"text": 8490
+},
+{
+"kit": "world",
+"name": "cliff_bare__clefts",
+"tris_source": 240,
+"tris": 240,
+"verts": 480,
+"raw": 4830,
+"packed": 932,
+"text": 1165
+},
+{
+"kit": "world",
+"name": "waterfall",
+"tris_source": 132,
+"tris": 132,
+"verts": 288,
+"raw": 3946,
+"packed": 1347,
+"text": 1685
+},
+{
+"kit": "world",
+"name": "waterfall__foam",
+"tris_source": 216,
+"tris": 216,
+"verts": 456,
+"raw": 6310,
+"packed": 2074,
+"text": 2595
+},
+{
+"kit": "world",
+"name": "waterfall__rock",
+"tris_source": 440,
+"tris": 440,
+"verts": 960,
+"raw": 13228,
+"packed": 6427,
+"text": 8035
+},
+{
+"kit": "world",
+"name": "fall_pool",
+"tris_source": 44,
+"tris": 44,
+"verts": 96,
+"raw": 936,
+"packed": 387,
+"text": 485
+},
+{
+"kit": "world",
+"name": "fall_pool__rim",
+"tris_source": 572,
+"tris": 572,
+"verts": 1248,
+"raw": 12204,
+"packed": 6881,
+"text": 8605
+},
+{
+"kit": "world",
+"name": "snow_drift",
+"tris_source": 132,
+"tris": 132,
+"verts": 288,
+"raw": 2802,
+"packed": 1722,
+"text": 2155
+},
+{
+"kit": "world",
+"name": "end_wall",
+"tris_source": 36,
+"tris": 36,
+"verts": 72,
+"raw": 720,
+"packed": 222,
+"text": 280
+},
+{
+"kit": "world",
+"name": "end_wall__shutter",
+"tris_source": 156,
+"tris": 156,
+"verts": 312,
+"raw": 3108,
+"packed": 641,
+"text": 805
+},
+{
+"kit": "world",
+"name": "end_wall__iron",
+"tris_source": 84,
+"tris": 84,
+"verts": 168,
+"raw": 1632,
+"packed": 456,
+"text": 570
+},
+{
+"kit": "world",
+"name": "end_wall__door",
+"tris_source": 12,
+"tris": 12,
+"verts": 24,
+"raw": 264,
+"packed": 105,
+"text": 135
+},
+{
+"kit": "world",
+"name": "end_wall__board",
+"tris_source": 12,
+"tris": 12,
+"verts": 24,
+"raw": 264,
+"packed": 106,
+"text": 135
+},
+{
+"kit": "world",
+"name": "end_wall__paper",
+"tris_source": 36,
+"tris": 36,
+"verts": 72,
+"raw": 720,
+"packed": 237,
+"text": 300
+},
+{
+"kit": "world",
+"name": "end_wall__bright",
+"tris_source": 36,
+"tris": 36,
+"verts": 72,
+"raw": 720,
+"packed": 255,
+"text": 320
+},
+{
+"kit": "world",
+"name": "end_wall__navy",
+"tris_source": 36,
+"tris": 36,
+"verts": 72,
+"raw": 720,
+"packed": 242,
+"text": 305
+},
+{
+"kit": "world",
+"name": "end_wall__lamp",
+"tris_source": 12,
+"tris": 12,
+"verts": 24,
+"raw": 264,
+"packed": 104,
+"text": 130
 },
 {
 "kit": "world",

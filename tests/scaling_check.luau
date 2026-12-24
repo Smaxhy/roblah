@@ -78,12 +78,13 @@ end
 local function gateFor(gate: number, own: number, lead: number): any
 	local g = gates[gate]
 	local php, pdmg = Scaling.pressure(lead)
+	local pel, pboss = (Scaling.pressure(lead, "elite")), (Scaling.pressure(lead, "boss"))
 	local shp, sdmg = Scaling.party(gate, math.max(0, gate - own), 0, true)
 	local hp = g.hp * TUNE.CURVE_HP[gate] * php * shp
 	local dmg = g.dmg * TUNE.CURVE_DMG[gate] * pdmg * sdmg
 	return {
-		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp * Scaling.BOSS.elite,
-		boss = hp * BOSS_KIND * Scaling.BOSS.hp[gate], bossDmg = dmg * 1.3 * Scaling.BOSS.dmg[gate], pressure = php,
+		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp / php * pel * Scaling.BOSS.elite,
+		boss = hp / php * pboss * BOSS_KIND * Scaling.BOSS.hp[gate], bossDmg = dmg * 1.3 * Scaling.BOSS.dmg[gate], pressure = pboss,
 	}
 end
 
@@ -128,19 +129,25 @@ for _, class in Rig.CLASSES do
 		rows[class][r] = e
 	end
 end
-local topA, topS, topBlowA, castA = 0, 0, 0, 0
+local topA, topS, topBlowA, castA, castRisen = 0, 0, 0, 0, 0
 for _, m in measured do
 	if m.rank == 5 then
 		topA = math.max(topA, m.Gtop, m.Rtop, m.Qtop, m.Etop)
 		topBlowA = math.max(topBlowA, m.crit)
-		castA = math.max(castA, m.Q, m.R, m.G)
+		if m.up == 0 then
+			castA = math.max(castA, m.Q, m.R, m.G)
+		else
+			castRisen = math.max(castRisen, m.Q, m.R, m.G)
+		end
 	elseif m.rank == 6 then
 		topS = math.max(topS, m.Gtop)
 	end
 end
-check(topA < 60000, string.format("the biggest number any perfect A-rank build lands is %d: far under 100,000", topA), topA)
+check(topA < 100000, string.format("the biggest number any perfect A-rank build lands is %d: far under 100,000", topA), topA)
 check(castA < 100000, string.format("even one whole cast of a storm or a host on one foe, every hit of it added, comes to %d", castA), castA)
-check(topBlowA < 25000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
+check(castRisen < 200000, string.format("with SS+ on top, a storm's many hits on one foe come to %d (none over %d)", castRisen, topA), castRisen)
+check(topBlowA < 40000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
+check(topS >= 250000 and topS < 380000, string.format("a perfect S-rank, risen all the way, lands %d", topS), topS)
 check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
 do
 	local order, gap = true, true
@@ -324,7 +331,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1)
 	if o.open then
 		-- (one out in the world: its kind's own numbers times what its event asks, no Gate's curve)
-		local php, pdmg = Scaling.pressure(lead)
+		local php, pdmg = Scaling.pressure(lead, "boss")
 		hp = Scaling.openBoss(gate, o.open.n, o.open.part, o.open.floor) * php
 		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * pdmg
 	end

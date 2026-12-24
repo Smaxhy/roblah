@@ -4,7 +4,8 @@
 	numbers. The bar: a build that earned the try, in skilled hands, wins a quarter to two fifths;
 	a typical build, or somebody who only mashes, (almost) never. It is a model of a player, not a
 	player: it says where the numbers sit, not how it feels.
-	Run: lune run tests/class_trial_odds            (say "why" for where they fall)
+	Run: lune run tests/class_trial_odds            (say "why" for where they fall; "scan" to try the
+	trials with their blows at other sizes, for setting trial.dmg)
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -40,7 +41,12 @@ do
 	pack.cd /= n
 end
 local function measure(class: string, kind: string, up: number): any
-	rig.dress({ class = class, rank = 6, kind = kind, up = up })
+	if kind == "earned" then
+		-- (three quarters of everything: a good S-grade weapon, forged and levelled halfway, a full kit)
+		rig.dress({ class = class, rank = 6, kind = "best", up = up, stats = 0.75, level = 650, wlevel = 12, weapon = rig.Weapons.gearId(rig.weapon(Rig.FAMILY[class], 6), 3, false, { { id = "keen", lv = 3 }, { id = "ruin", lv = 3 }, { id = "precision", lv = 3 } }) })
+	else
+		rig.dress({ class = class, rank = 6, kind = kind, up = up })
+	end
 	local m = rig.measure()
 	local cs = env.S.HunterLive.combatOf(rig.life)
 	m.class = class
@@ -89,7 +95,8 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	if hands == "day" then
 		hands = day(R)
 	end
-	local php, pdmg = Scaling.pressure(math.max(m.lead, def.trial.lead or 0))
+	local lead = math.max(m.lead, def.trial.lead or 0)
+	local php, pdmg = Scaling.pressure(lead)
 	local shp, sdmg = Scaling.party(6, 0, 0, true)
 	local HP = TUNE.CURVE_HP[6] * php * shp * def.trial.hp
 	local DMG = TUNE.CURVE_DMG[6] * pdmg * sdmg * def.trial.dmg
@@ -116,7 +123,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 		local start = t
 		local hp0, po0 = u.hp, u.potions
 		if i == #def.stages then
-			boss = foe(nil, 1.6 * Scaling.BOSS.hp[6] * Scaling.BOSS.story)
+			boss = foe(nil, 1.6 * Scaling.promote(lead, "boss") * Scaling.BOSS.hp[6] * Scaling.BOSS.story)
 			boss.most = boss.hp
 			boss.dmg *= 1.3 * Scaling.BOSS.dmg[6]
 			boss.boss = true
@@ -345,7 +352,18 @@ print("one try from the first hall, " .. N .. " of each")
 for _, class in Rig.CLASSES do
 	if Trials[class] then
 		for tier = 1, 3 do
-			local best, typical = measure(class, "best", tier - 1), measure(class, "typical", tier - 1)
+			local best, typical, top = measure(class, "earned", tier - 1), measure(class, "typical", tier - 1), measure(class, "best", tier - 1)
+			local tp = many(class, tier, top, "day")
+			if process.args[1] == "scan" then
+				local own, out = Trials[class][tier].trial.dmg, {}
+				for k = -2, 5 do
+					Trials[class][tier].trial.dmg = own * (1 + k * 0.05)
+					table.insert(out, string.format("%.2f %.0f%%", own * (1 + k * 0.05), many(class, tier, best, "day") * 100))
+				end
+				Trials[class][tier].trial.dmg = own
+				print(class, tier, table.concat(out, ", "))
+				continue
+			end
 			local a, mins, fell = many(class, tier, best, "day")
 			local e = many(class, tier, best, EXPERT)
 			local sk = many(class, tier, best, SKILLED)
@@ -353,7 +371,7 @@ for _, class in Rig.CLASSES do
 			local ma = many(class, tier, best, MASHER)
 			check(a >= 0.22 and a <= 0.45, string.format("%s %d: earned and skilled %.0f%% (%.1f minutes)", class, tier, a * 100, mins))
 			check(ty <= 0.05 and ma <= 0.03, string.format("%s %d: a typical build %.0f%%, mashing with the best one %.0f%%", class, tier, ty * 100, ma * 100))
-			print(string.format("        the best hands %.0f%%, the lesser %.0f%%%s", e * 100, sk * 100, if why then string.format("; worst blow %.0f%%", worst * 100) .. "; fell in hall " .. fell else ""))
+			print(string.format("        the best hands %.0f%%, the lesser %.0f%%, a perfect build %.0f%% (ahead of a typical Hunter x%.1f; a typical build x%.1f, a perfect one x%.1f)%s", e * 100, sk * 100, tp * 100, best.lead, typical.lead, top.lead, if why then string.format("; worst blow %.0f%%", worst * 100) .. "; fell in hall " .. fell else ""))
 		end
 	end
 end

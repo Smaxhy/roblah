@@ -436,6 +436,14 @@ function Homes.install(L: any): any
 		return have ~= nil
 	end
 
+	-- standing at their own forge bench (server/HunterForge asks: it is a forge like the city's)
+	function api.atBench(player: Player): boolean
+		local have = api.inside[player]
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		return have ~= nil and root ~= nil and ((root :: BasePart).Position - (have.at + have.plan.bench)).Magnitude <= 14
+	end
+
 	function api.isHome(player: Player): boolean
 		return api.inside[player] ~= nil
 	end

@@ -32,6 +32,7 @@ local hooked: any = nil
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local Emblem = require(script.Parent:WaitForChild("Emblem"))
 local Tip = require(script.Parent:WaitForChild("Tip"))
@@ -860,51 +861,17 @@ function GuildUi.onPush(payload: any)
 	end
 	local a = payload.gateAlert
 	if type(a) == "table" and hooked.toast then
-		hooked.toast(tostring(a.title or "GATE ALERT") .. ": " .. tostring(a.text or ""))
-		-- a banner with the way in, under the toasts
-		local gui = hooked.gui
-		if gui then
-			local old = gui:FindFirstChild("GateAlertBanner")
-			if old then
-				old:Destroy()
-			end
-			local tone = TONES[a.tone or "plain"] or TONES.plain
-			local banner = new("TextButton", {
-				Name = "GateAlertBanner",
-				AutoButtonColor = true,
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 64),
-				Size = UDim2.new(0.9, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundColor3 = C.panel,
-				Text = "",
-				ZIndex = 40,
-				Parent = gui,
-			}, {
-				new("UISizeConstraint", { MaxSize = Vector2.new(520, 200) }),
-				Kit.corner(10),
-				Kit.stroke(tone, 1.5, 0.2),
-				Kit.padding(10, 14, 10, 14),
-				Kit.list(2),
-			})
-			Kit.text({ Text = tostring(a.title or "GATE ALERT"), FontFace = F.display, TextSize = 13, TextColor3 = tone, LayoutOrder = 1, ZIndex = 41, Parent = banner })
-			Kit.text({ Text = tostring(a.text or ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 41, Parent = banner })
-			Kit.text({ Text = "TAP FOR THE HUNTER APP", FontFace = F.display, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 41, Parent = banner })
-			banner.Activated:Connect(function()
-				banner:Destroy()
+		-- one card, and only when it is dangerous; an ordinary Gate is on the ALERTS page and the News
+		Notices.send({
+			level = if a.tone == "danger" then "important" else "news", tone = if a.tone == "danger" then "danger" else "info",
+			key = "gate|" .. tostring(a.id or a.title), title = tostring(a.title or "GATE ALERT"), text = tostring(a.text or ""), icon = "act.gate",
+			onTap = function()
 				local acts = hooked.ctx and hooked.ctx.actions
 				if acts and acts.openAlerts then
 					acts.openAlerts()
 				end
-			end)
-			task.delay(7, function()
-				if banner.Parent then
-					Kit.tween(banner, 0.3, { BackgroundTransparency = 1 })
-					task.wait(0.3)
-					banner:Destroy()
-				end
-			end)
-		end
+			end,
+		})
 	end
 end
 

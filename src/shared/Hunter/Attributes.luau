@@ -151,6 +151,30 @@ function A.order(letters: any): { string }
 	end)
 	return out
 end
+-- STEPS: the marks a weapon's first stat passes. Each makes the weapon itself count for more
+-- (Scaling.STEP), at once: 199 to 200 is felt. The third and the last also wake its passive further
+-- (Hunter/WeaponTraits: rank II, rank III)
+A.STEPS = { 100, 200, 350, 500 }
+A.STEP_NAMES = { "Steady hand", "Second nature", "One with it", "Its master" }
+-- how many this Hunter has passed with it -> n, the stat that counts, the next mark. (Letters even:
+-- whichever of the two is higher)
+function A.stepsOf(letters: any, stats: any): (number, string?, number?)
+	local list = A.order(letters)
+	local pick = list[1]
+	if not pick then
+		return 0, nil, nil
+	end
+	if list[2] and letters[list[2]] == letters[pick] and s(stats, list[2]) > s(stats, pick) then
+		pick = list[2]
+	end
+	local n = 0
+	for _, at in A.STEPS do
+		if math.floor(s(stats, pick)) >= at then
+			n += 1
+		end
+	end
+	return n, pick, A.STEPS[n + 1]
+end
 -- "STR A · AGI C"
 function A.lettersText(letters: any): string
 	local bits = {}

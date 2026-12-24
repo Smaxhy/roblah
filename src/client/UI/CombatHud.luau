@@ -33,7 +33,7 @@
 		hud:moment({ title, sub, color, hold })                a line across the middle
 		hud:setGame(view | nil)          a boss moment (server/HunterLive/BossGames.view): what
 		                                 it is, what to do, how far along, the time left
-		hud:loot({ what, pay, big, weapon, potion, carried })   what you found in a Gate walked
+		hud:found(bag, words)   what you found, on the results plate (client/Notices gathers it)
 		                                 together (yours alone), a moment at the right
 		hud:groupResults({ outcome, title, rank, results })   your own results when you pull out
 		                                 of a Gate the others go on with (client/UI/GroupResults)
@@ -292,6 +292,7 @@ function CombatHud.new(gui: Instance, opts: any?): any
 		return C.accent
 	end
 	self.onAction = o.onAction or function() end
+	self.onUnseen = o.onUnseen
 	self.visible = false
 	-- what it was last told, so a new layout can be painted at once
 	self.s = { identity = { rank = 0 }, vitals = {}, slots = {}, ready = {}, dungeon = nil, nearby = nil, target = nil, hits = 0, hitAge = 99 }
@@ -364,7 +365,6 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 	end
 	self:buildMoments()
 	self:buildDown()
-	self:buildLoot()
 	self:paintAll()
 end
 
@@ -436,6 +436,11 @@ function CombatHud:setMenu(open: boolean)
 	end
 	self.menuUp = open
 	if open then
+		-- (an answer to a press isn't a mark of the fight: it goes on over the menu)
+		local said = self.s.note
+		if said and said.plain and self.onUnseen then
+			self.onUnseen(said.text, said.tone)
+		end
 		self.s.hits, self.s.hitAge, self.s.string, self.s.note, self.comboAt = 0, 99, nil, nil, nil
 		self.combo.Visible, self.comboName.Visible = false, false
 		if self.live then
@@ -1366,7 +1371,7 @@ function CombatHud:buildCombo()
 	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 64), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
 	self.string = new("Frame", { Name = "String", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 41), Size = UDim2.fromOffset(190, 18), Visible = false, Parent = self.root }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	-- (a bonus waiting to be used, and how long for: one quiet line under them)
-	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 84), Size = UDim2.fromOffset(if self.wide then 260 else 190, 16), Text = "", FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
+	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -self.m - 4, if self.wide then 0.42 else 0.36, 84), Size = UDim2.fromOffset(if self.wide then 280 else 190, 16), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
 end
 -- hud:setNote("Bonus ready: hit with another move", 4, color?)   hud:setNote(nil) drops it
 function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
@@ -1378,11 +1383,23 @@ function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
 	end
 	self:paintNote()
 end
+-- why a press did nothing, or something urgent (client/Notices, in a fight): the same quiet line
+-- (-> false when it couldn't be seen here: a menu over the fight, the fallen plate, the HUD away.
+-- Whoever asked shows it another way: client/Notices)
+function CombatHud:tell(text: string, tone: string?): boolean
+	if self.menuUp or not (self.root and self.root.Visible) or (self.downPlate ~= nil and self.downPlate.Visible) then
+		return false
+	end
+	self:wake()
+	self.s.note = { text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.6, tone = tone }
+	self:paintNote()
+	return true
+end
 function CombatHud:paintNote()
 	local v = self.s.note
 	self.note.Visible = v ~= nil
 	if v then
-		self.note.Text = v.text .. "   " .. math.max(1, math.ceil(v.untilAt - self.clock)) .. "s"
+		self.note.Text = if v.plain then v.text else v.text .. "   " .. math.max(1, math.ceil(v.untilAt - self.clock)) .. "s"
 		self.note.TextColor3 = v.color or C.text
 	end
 end
@@ -1915,7 +1932,7 @@ end
 
 -- ── moments: a line across the middle that gets out of the way [17] ────────────
 function CombatHud:buildMoments()
-	self.moments = new("Frame", { Name = "Moment", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if self.wide then 0.27 else 0.44), Size = UDim2.new(1, -2 * self.m, 0, 90), Parent = self.root })
+	self.moments = new("Frame", { Name = "Moment", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if self.wide then 0.25 else 0.4), Size = UDim2.new(1, -2 * self.m, 0, 56), Parent = self.root })
 	self.live = nil
 	if self.s.summary then
 		self:summary(self.s.summary)
@@ -1928,12 +1945,12 @@ function CombatHud:moment(m: any)
 	end
 	local color: Color3 = m.color or C.accentHi
 	local f = new("Frame", { Name = "Line", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = self.moments })
-	local shade = new("Frame", { Name = "Shade", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Parent = f }, {
+	local shade = new("Frame", { Name = "Shade", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, if self.wide then 560 else 330, 0, 56), BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = f }, {
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
-	local title = label({ Name = "Title", Text = string.upper(tostring(m.title or "")), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(1, 0, 0, 38), FontFace = F.title, TextSize = if self.wide then 34 else 26, TextColor3 = color:Lerp(WHITE, 0.3), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
-	local rule = new("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 51), Size = UDim2.fromOffset(if self.wide then 220 else 150, 2), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f })
-	local sub = label({ Name = "Sub", Text = tostring(m.sub or ""), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 57), Size = UDim2.new(1, 0, 0, 18), FontFace = F.uiBold, TextSize = if self.wide then 14 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	local title = label({ Name = "Title", Text = string.upper(tostring(m.title or "")), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = UDim2.new(1, 0, 0, 24), FontFace = F.title, TextSize = if self.wide then 22 else 18, TextColor3 = color:Lerp(WHITE, 0.3), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	local rule = new("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 30), Size = UDim2.fromOffset(if self.wide then 120 else 90, 2), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f })
+	local sub = label({ Name = "Sub", Text = tostring(m.sub or ""), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.new(1, 0, 0, 18), FontFace = F.uiBold, TextSize = if self.wide then 14 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	self.live = { frame = f, shade = shade, title = title, rule = rule, sub = sub, age = 0, hold = m.hold or 1.8 }
     if m.sequence then
         local dance=require(script.Parent.Parent.BossDance)
@@ -2023,7 +2040,7 @@ function CombatHud:summary(d: any)
 		cell(3, "DEALT", tostring(math.floor(tonumber(sum.dealt) or 0)), K.gold)
 		cell(4, "TAKEN", tostring(math.floor(tonumber(sum.taken) or 0)), K.hp)
 	end
-	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = "CONTINUE", FontFace = F.title, TextSize = 16, TextColor3 = C.onAccent, LayoutOrder = 5, ZIndex = 21, Parent = f }, {
+	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = "CONTINUE", FontFace = F.title, TextSize = 16, TextColor3 = C.onAccent, LayoutOrder = 6, ZIndex = 21, Parent = f }, {
 		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
 	})
 	go.Activated:Connect(function()
@@ -2031,9 +2048,11 @@ function CombatHud:summary(d: any)
 		self:act("continue")
 	end)
 	self.summaryFrame = f
+	self:paintFound()
 end
 function CombatHud:closeSummary()
 	self.s.summary = nil
+	self.s.found = nil
 	if self.summaryFrame then
 		self.summaryFrame:Destroy()
 		self.summaryFrame = nil
@@ -2094,43 +2113,61 @@ function CombatHud:paintDown()
 	end
 end
 
--- PERSONAL LOOT: what you found, told to you alone ({ what = "chest" | "crystal" | "weapon",
--- pay, big, weapon, potion, rank, carried })
-function CombatHud:buildLoot()
-	self.lootList = new("Frame", { Name = "Loot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -self.m, if self.wide then 0.5 else 0.46, 0), Size = UDim2.fromOffset(if self.wide then 236 else 180, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = self.root }, {
-		Kit.list(4, nil, Enum.HorizontalAlignment.Right),
-	})
-	self.loots = {}
-	self.lootN = 0
+-- WHAT YOU FOUND, yours alone. Nothing pops up while you fight: client/Notices gathers it and
+-- hands it to the results plate (or says it in one card, when there is no plate).
+-- bag = { money?, xp?, shards?, crystals?, potion?, level?, points?, items = { { name, gearId, sold } }, texts }
+-- -> true when the plate is up and took it
+function CombatHud:found(bag: any, words: { string }): boolean
+	local f = self.summaryFrame
+	if not f or not f.Parent or not self.s.summary then
+		return false
+	end
+	local s = self.s.found or { items = {}, words = {} }
+	self.s.found = s
+	for _, it in bag.items or {} do
+		table.insert(s.items, it)
+	end
+	if bag.level then
+		table.insert(s.words, 1, string.format("Hunter Level %d", bag.level))
+	end
+	for _, w in words do
+		table.insert(s.words, w)
+	end
+	self:paintFound()
+	return true
 end
-function CombatHud:loot(d: any)
-	if not self.lootList or type(d) ~= "table" then
+function CombatHud:paintFound()
+	local f, s = self.summaryFrame, self.s.found
+	if not f or not s then
 		return
 	end
-	local what = if d.what == "chest" then (if d.big then "THE BOSS'S HOARD" else "A CHEST") elseif d.what == "weapon" then "A WEAPON CACHE" else "A MANA CRYSTAL"
-	local top = if tonumber(d.pay) then string.format("+%d MILLION WON", tonumber(d.pay) :: number) else "A WEAPON"
-	local bits = { what }
-	if d.weapon then
-		table.insert(bits, "a weapon")
+	local old = f:FindFirstChild("Found")
+	if old then
+		old:Destroy()
 	end
-	if d.potion then
-		table.insert(bits, "a potion")
+	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
+	label({ Name = "Head", Text = "You found", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
+	-- (the best of it as pictures, four at most)
+	if #s.items > 0 then
+		local row = new("Frame", { Name = "Items", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 72), LayoutOrder = 2, ZIndex = 21, Parent = box }, { Kit.list(8, Enum.FillDirection.Horizontal) })
+		for i, it in s.items do
+			if i > 4 then
+				break
+			end
+			local slot = new("Frame", { Name = "Item", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.fromOffset(72, 72), LayoutOrder = i, ZIndex = 21, Parent = row }, { Kit.corner(8) })
+			local drawn = it.gearId and pcall(function()
+				require(script.Parent.ItemPreview).item(slot, it.gearId, { size = UDim2.fromScale(1, 1), zIndex = 22 })
+			end)
+			if not drawn then
+				local e = Emblem.make("act.shield", 32, C.money)
+				e.AnchorPoint = Vector2.new(0.5, 0.5)
+				e.Position = UDim2.fromScale(0.5, 0.5)
+				e.ZIndex = 22
+				e.Parent = slot
+			end
+		end
 	end
-	-- (a phone's right side is short: whose it is is said where there's room)
-	if self.wide then
-		table.insert(bits, if d.carried then "yours, at your rank's worth" else "yours alone")
-	end
-	self.lootN += 1
-	local f = plate({ Name = "Find", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = self.lootN, ZIndex = 14, Parent = self.lootList }, K.gold, 0.2)
-	Kit.padding(6, 10, 6, 10).Parent = f
-	Kit.list(1).Parent = f
-	local pay = label({ Name = "Pay", Text = top, Size = UDim2.new(1, 0, 0, 16), FontFace = F.title, TextSize = 14, TextColor3 = K.gold, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 1, ZIndex = 15, Parent = f })
-	local sub = label({ Name = "What", Text = table.concat(bits, "  ·  "), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 2, ZIndex = 15, Parent = f })
-	table.insert(self.loots, { frame = f, pay = pay, sub = sub, age = 0 })
-	while #self.loots > (if self.wide then 3 else 2) do
-		local old = table.remove(self.loots, 1)
-		old.frame:Destroy()
-	end
+	label({ Name = "Words", Text = table.concat(s.words, "  ·  "), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.money, LayoutOrder = 3, ZIndex = 21, Parent = box })
 end
 
 -- everything, from what it was last told (a new layout)
@@ -2213,7 +2250,8 @@ function CombatHud:step(dt: number)
 	end
 	local note = self.s.note
 	if note then
-		if not on or self.clock >= note.untilAt then
+		-- (an answer to your own press stays its time, whatever the fight does)
+		if (not on and not note.plain) or self.clock >= note.untilAt then
 			self.s.note = nil
 			self:paintNote()
 		elseif math.ceil(note.untilAt - self.clock) ~= note.shown then
@@ -2315,18 +2353,6 @@ function CombatHud:step(dt: number)
 		end
 	end
 	-- what you found shows a moment, then fades
-	for i = #(self.loots or {}), 1, -1 do
-		local l = self.loots[i]
-		l.age += dt
-		local a = math.clamp((l.age - 2.6) / 0.4, 0, 1)
-		l.frame.BackgroundTransparency = 0.2 + 0.8 * a
-		l.pay.TextTransparency = a
-		l.sub.TextTransparency = a
-		if l.age > 3 then
-			l.frame:Destroy()
-			table.remove(self.loots, i)
-		end
-	end
 	-- the line across the middle comes in, holds, goes
 	local m = self.live
 	if m then

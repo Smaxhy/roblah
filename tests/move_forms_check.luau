@@ -126,7 +126,8 @@ do
 	end
 	check(s ~= nil and s.builder == "coat" and s.piece == "arc", "Storm Coat is arcs turning round the caster", s and (s.builder .. " " .. s.piece))
 	local t = MoveForms.describe(Abilities.byId.line_magic_twin_thread)
-	check(t.builder == "threads", "Twin Thread is threads snapping to the targets", t.builder)
+	-- (a move with a play of its own, Hunter/MovePlays, is drawn by client/PlayFx: tests/play_fx_check)
+	check(t.builder == "threads" or Abilities.byId.line_magic_twin_thread.play ~= nil, "Twin Thread is threads snapping to the targets, or has a play of its own", t.builder)
 	local e = MoveForms.scaleOf({ tier = 1 })
 	local S = MoveForms.scaleOf({ tier = 6 })
 	local up = MoveForms.scaleOf({ tier = 6 }, { tier = 6, up = 3 })
@@ -239,7 +240,7 @@ do
 			tall += 1
 		end
 	end
-	check(tall >= 6, "Crystal Wall stands as tall pieces of crystal", tall)
+	check(tall >= 6 or Abilities.byId.crystal_magic_crystal_wall.play ~= nil, "Crystal Wall stands as tall pieces of crystal, or has a play of its own", tall)
 	-- (the quality knob)
 	local counts = {}
 	for q = 0, 2 do
