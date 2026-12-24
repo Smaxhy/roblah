@@ -24,6 +24,7 @@ local SHARE = { 1, 1.1, 1.3, 1.8 }
 -- how well they play: the share of an enemy's blows that land, of marks stood in; how much of the time they hit something
 local HANDS = {
 	well = { swing = 0.68, move = 0.88, trash = 0.1, mark = 0.13, raise = 0.75, kite = 0.55 },
+	best = { swing = 0.76, move = 0.95, trash = 0.065, mark = 0.075, raise = 0.9, kite = 0.65 },
 	middling = { swing = 0.6, move = 0.78, trash = 0.135, mark = 0.19, raise = 0.6, kite = 0.44 },
 }
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.2 }
@@ -48,7 +49,9 @@ print(string.format("        an elf is %.2f of a fighter's Health and %.2f of it
 
 -- (a second word, "tune", works the numbers out again from the last measurement: red_kinds.json)
 local fs, net, process = require("@lune/fs"), require("@lune/serde"), require("@lune/process")
-local TUNE = process.args[1] == "tune" or process.args[1] == "feel"
+-- ("table": only who gets out alive, by difficulty and by hand; "table kept" from the last measurement)
+local TABLE = process.args[1] == "table"
+local TUNE = process.args[1] == "tune" or process.args[1] == "feel" or (TABLE and process.args[2] == "kept")
 local KEPT = (process.env.RED_KINDS or "red_kinds.json")
 local kinds: any = {}
 for rank = 1, if TUNE then 0 else 6 do
@@ -177,7 +180,7 @@ local function night(read: number, count: number, skill: string, way: string, se
 		if t >= meet then
 			-- (a round met: a careful crew sees some of them first and lets them pass)
 			meet = t + 42 + 42 * R()
-			if R() > (if skill == "well" then 0.45 else 0.25) then
+			if R() > (if skill == "middling" then 0.25 elseif skill == "well" then 0.45 else 0.6) then
 				if R() < 0.3 then
 					add(BEAR, 2)
 				else
@@ -383,7 +386,7 @@ if process.args[1] == "tune" then
 	print(net.encode("json", { crowd = N.crowd, hp = N.hp, dmg = N.dmg, above = N.above, boss = N.boss.hp }))
 end
 
-local RUNS = 240
+local RUNS = if TABLE then 100 else 240
 local function rate(read: number, count: number, skill: string, way: string): number
 	local won, t, downs, kills = 0, 0, 0, 0
 	for i = 1, RUNS do
@@ -395,6 +398,31 @@ local function rate(read: number, count: number, skill: string, way: string): nu
 	end
 	print(string.format("        reads %s  %d %-8s %-4s  %3.0f%%   (ends at %4.1f min, %4.1f downs, %3.0f killed)", LETTER[read], count, skill, way, won / RUNS * 100, t / 60, downs, kills))
 	return won / RUNS
+end
+if TABLE then
+	local spec = (env.S.pack or env.S.sim.pack).difficulties
+	for _, id in spec.order do
+		FOE = spec[id].foe or {}
+		for _, skill in { "middling", "well", "best" } do
+			for _, way in { "hold", "both" } do
+				local line = {}
+				for _, n in { 1, 2, 4 } do
+					local all, least, most = 0, 1, 0
+					for _, read in { 1, 2, 3, 4, 5, 6 } do
+						local won = 0
+						for i = 1, RUNS do
+							won += if night(read, n, skill, way, i * 31 + n) then 1 else 0
+						end
+						won /= RUNS
+						all, least, most = all + won / 6, math.min(least, won), math.max(most, won)
+					end
+					table.insert(line, string.format("%d: %3.0f%% (%.0f to %.0f)", n, all * 100, least * 100, most * 100))
+				end
+				print(string.format("        %-8s %-8s %-4s  %s", tostring(spec[id].name), skill, way, table.concat(line, "   ")))
+			end
+		end
+	end
+	process.exit(0)
 end
 print("whole nights, " .. RUNS .. " each, fixed seeds")
 local sum: any = {}
