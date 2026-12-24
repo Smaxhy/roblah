@@ -41,11 +41,11 @@ local GLASS = C(120, 156, 176)
 
 -- floor, wall and the light of each kind
 local ROOM: { [string]: any } = {
-	cafe = { floor = C(150, 112, 80), mat = M.WoodPlanks, wall = C(222, 206, 180), accent = C(206, 122, 74) },
+	cafe = { floor = C(150, 112, 80), mat = M.WoodPlanks, wall = C(204, 190, 176), accent = C(206, 122, 74) },
 	gear_shop = { floor = C(134, 104, 76), mat = M.WoodPlanks, wall = C(198, 204, 190), accent = C(200, 148, 74) },
 	workshop = { floor = C(96, 92, 90), mat = M.Slate, wall = C(128, 104, 92), accent = C(204, 116, 66) },
 	crystal_firm = { floor = C(82, 94, 112), mat = M.Marble, wall = C(204, 212, 222), accent = C(110, 172, 212) },
-	clinic = { floor = C(196, 204, 202), mat = M.SmoothPlastic, wall = C(234, 238, 236), accent = GREEN },
+	clinic = { floor = C(196, 204, 202), mat = M.SmoothPlastic, wall = C(200, 216, 214), accent = GREEN },
 	studio = { floor = C(70, 66, 80), mat = M.Fabric, wall = C(96, 90, 112), accent = C(206, 92, 104) },
 	warehouse = { floor = C(128, 128, 126), mat = M.Concrete, wall = C(150, 154, 156), accent = C(222, 168, 72) },
 	refinery = { floor = C(92, 96, 100), mat = M.DiamondPlate, wall = C(126, 134, 140), accent = C(104, 178, 196) },
@@ -53,11 +53,11 @@ local ROOM: { [string]: any } = {
 	aircraft = { floor = C(138, 142, 146), mat = M.Concrete, wall = C(168, 176, 184), accent = C(222, 108, 74) },
 	island = { floor = C(168, 136, 98), mat = M.WoodPlanks, wall = C(214, 222, 222), accent = C(76, 128, 168) },
 	guards = { floor = C(104, 84, 68), mat = M.WoodPlanks, wall = C(134, 140, 128), accent = C(168, 62, 58) },
-	training_hall = { floor = C(176, 136, 92), mat = M.WoodPlanks, wall = C(226, 214, 192), accent = C(178, 66, 54) },
-	lab = { floor = C(190, 196, 206), mat = M.Marble, wall = C(222, 226, 234), accent = C(138, 118, 206) },
-	academy = { floor = C(152, 118, 84), mat = M.WoodPlanks, wall = C(232, 222, 198), accent = C(64, 98, 132) },
+	training_hall = { floor = C(176, 136, 92), mat = M.WoodPlanks, wall = C(186, 192, 184), accent = C(178, 66, 54) },
+	lab = { floor = C(190, 196, 206), mat = M.Marble, wall = C(200, 204, 218), accent = C(138, 118, 206) },
+	academy = { floor = C(152, 118, 84), mat = M.WoodPlanks, wall = C(168, 184, 178), accent = C(64, 98, 132) },
 	guild_tower = { floor = C(92, 78, 70), mat = M.Marble, wall = C(150, 154, 166), accent = BRASS },
-	holdings = { floor = C(88, 78, 72), mat = M.Marble, wall = C(210, 206, 198), accent = C(206, 176, 104) },
+	holdings = { floor = C(88, 78, 72), mat = M.Marble, wall = C(150, 156, 170), accent = C(206, 176, 104) },
 }
 PlaceInside.ROOM = ROOM
 
@@ -136,9 +136,11 @@ function F.crates(b: Pen, x: number, z: number, high: number, tone: Color3)
 		b("CrateBand", x + (k % 2) * 0.5, 2 + k * 3.8, z, s + 0.12, 0.5, s + 0.12, IRON, M.Metal, false, CFrame.Angles(0, rad(k * 17), 0))
 	end
 end
-function F.vat(b: Pen, x: number, z: number, r: number, h: number, glow: Color3)
+function F.vat(b: Pen, x: number, z: number, r: number, h: number, glow: Color3, plain: boolean?)
 	b("Vat", x, h / 2, z, h, r * 2, r * 2, STEEL, M.Metal, true, UP, ROD)
-	b("VatRim", x, h, z, 0.5, r * 2 + 0.7, r * 2 + 0.7, IRON, M.Metal, false, UP, ROD)
+	if not plain then
+		b("VatRim", x, h, z, 0.5, r * 2 + 0.7, r * 2 + 0.7, IRON, M.Metal, false, UP, ROD)
+	end
 	b("VatGlow", x, h + 0.06, z, 0.5, r * 1.7, r * 1.7, glow, M.Neon, false, UP, ROD)
 	b("VatPipe", x, h + 2.4, z - r * 0.6, 5, 0.8, 0.8, C(172, 116, 76), M.Metal, false, UP, ROD)
 end
@@ -291,7 +293,7 @@ function FILL.refinery(b, t, hw, hd, tone)
 	F.vat(b, 0, -hd + 8, 4.5, 5.6, tone)
 	for k = 1, t do
 		local s = if k % 2 == 0 then -1 else 1
-		F.vat(b, s * hw * 0.52, -hd + 6 + ((k - 1) // 2) * 9, 3, 6 + k, tone:Lerp(C(168, 130, 222), k * 0.2))
+		F.vat(b, s * hw * 0.52, -hd + 6 + ((k - 1) // 2) * 9, 3, 6 + k, tone:Lerp(C(168, 130, 222), k * 0.2), k >= 3)
 	end
 	b("Pipe", 0, 9.6, -hd + 5, hw * 1.7, 0.9, 0.9, C(172, 116, 76), M.Metal, false, nil, ROD)
 	b("Furnace", 0, 4, -hd + 1.6, 12, 8, 2.6, IRON, M.Metal, true)
@@ -459,6 +461,205 @@ function FILL.holdings(b, t, hw, hd, tone)
 	return b("Contract", 0, 4.15, -hd + 8, 2.4, 0.2, 1.6, PEARL, M.Fabric)
 end
 PlaceInside.FILL = FILL
+
+-- ── what stands between the door and the work: each kind's own, more with every tier ────────────
+-- at |x| about 0.42 of the half width, clear of the aisle, the two work places and the line
+local function armour(b: Pen, x: number, z: number, tone: Color3)
+	b("ArmourFoot", x, 0.2, z, 2.2, 0.4, 2.2, WOOD_LO, M.Wood)
+	b("ArmourPost", x, 2, z, 0.4, 3.6, 0.4, WOOD_LO, M.Wood)
+	b("ArmourChest", x, 4.1, z, 2, 2.2, 1.2, STEEL, M.Metal, true)
+	b("ArmourSash", x, 3.7, z, 2.06, 0.6, 1.26, tone, M.Fabric)
+	for _, s in { -1, 1 } do
+		b("ArmourShoulder", x + s * 1.3, 4.9, z, 1, 0.8, 1.4, STEEL:Lerp(INK, 0.25), M.Metal, false, CFrame.Angles(0, 0, rad(s * -16)))
+	end
+	b("ArmourHelm", x, 5.9, z, 1.1, 1.3, 1.2, STEEL:Lerp(INK, 0.15), M.Metal)
+	b("ArmourVisor", x, 5.95, z + 0.6, 0.8, 0.2, 0.06, INK)
+	b("ArmourPlume", x, 6.7, z - 0.1, 0.25, 0.5, 1.1, tone, M.Fabric)
+end
+local function drums(b: Pen, x: number, z: number, n: number, tone: Color3)
+	for k = 1, math.min(n, 3) do
+		local a = k * 2.4
+		b("Drum", x + math.cos(a) * 1.7, 1.5, z + math.sin(a) * 1.5, 3, 2.2, 2.2, if k % 2 == 0 then tone else IRON, M.Metal, true, UP, ROD)
+		if k == 1 then
+			b("DrumBand", x + math.cos(a) * 1.7, 1.9, z + math.sin(a) * 1.5, 0.3, 2.35, 2.35, STEEL, M.Metal, false, UP, ROD)
+		end
+	end
+end
+local function seats(b: Pen, x: number, z: number, n: number, tone: Color3)
+	b("SeatBeam", x, 1, z, n * 2.2, 0.3, 0.4, IRON, M.Metal, true)
+	for k = 1, n do
+		local sx = x + (k - (n + 1) / 2) * 2.2
+		b("WaitSeat", sx, 1.5, z, 1.9, 0.3, 1.8, tone, M.Fabric)
+		b("WaitBack", sx, 2.6, z + 0.9, 1.9, 1.9, 0.25, tone, M.Fabric)
+	end
+	for _, s in { -1, 1 } do
+		b("SeatLeg", x + s * (n * 1.1 - 0.4), 0.5, z, 0.3, 1, 1.4, IRON, M.Metal)
+	end
+end
+local MID: { [string]: any } = {}
+function MID.workshop(b, t, hw, hd, tone)
+	armour(b, -hw * 0.42, -hd * 0.12, tone)
+	if t >= 2 then
+		armour(b, -hw * 0.42 - 3.6, -hd * 0.12, C(74, 98, 132))
+	end
+	-- (a grindstone, and a cart of ore)
+	b("GrindFrame", hw * 0.42, 1.3, -hd * 0.12, 2.6, 2.6, 1, WOOD_LO, M.Wood, true)
+	b("Grindstone", hw * 0.42, 2.9, -hd * 0.12, 0.7, 2.8, 2.8, STONE, M.Slate, false, nil, ROD)
+	b("CartBox", -hw * 0.4, 1.9, hd * 0.02 + 3.4, 4, 1.8, 2.8, WOOD, M.WoodPlanks, true)
+	b("CartOre", -hw * 0.4, 3, hd * 0.02 + 3.4, 3.4, 0.9, 2.2, C(92, 108, 128), M.Slate, false, CFrame.Angles(0, rad(8), rad(4)))
+	for _, s in { -1, 1 } do
+		b("CartWheel", -hw * 0.4 + s * 1.3, 0.7, hd * 0.02 + 3.4, 3, 1.4, 1.4, IRON, M.Metal, false, CFrame.Angles(0, rad(90), 0), ROD)
+	end
+	for k = 1, t do
+		b("Chain", (k - (t + 1) / 2) * 7, 9.6, -hd * 0.3, 0.2, 5, 0.2, IRON, M.Metal)
+		b("ChainHook", (k - (t + 1) / 2) * 7, 6.9, -hd * 0.3, 0.9, 0.7, 0.4, BRASS, M.Metal)
+	end
+end
+function MID.clinic(b, t, hw, hd, tone)
+	seats(b, hw * 0.36, hd * 0.56, 2 + t, tone)
+	b("WaitRug", hw * 0.36, 0.06, hd * 0.46, 5 + t * 2.2, 0.1, 4.4, tone:Lerp(PEARL, 0.5), M.Fabric)
+	for row = 1, t + 1 do
+		for _, s in { -1, 1 } do
+			local z = -hd + row * 6 - (if row == 1 then 1 else -1)
+			if z < hd - 15 then
+				b("DripPole", s * hw * 0.55 - s * 2.8, 3, z, 0.2, 6, 0.2, STEEL, M.Metal)
+				b("DripBag", s * hw * 0.55 - s * 2.8, 5.4, z + 0.3, 0.9, 1.3, 0.3, C(176, 226, 214), M.Glass)
+			end
+		end
+	end
+	if t >= 2 then
+		b("Trolley", -hw * 0.36, 1.7, hd * 0.14, 3.4, 0.3, 2, STEEL, M.Metal, true)
+		b("TrolleyLow", -hw * 0.36, 0.7, hd * 0.14, 3.2, 0.3, 1.8, STEEL, M.Metal)
+		b("TrolleyJar", -hw * 0.36 - 0.8, 2.3, hd * 0.14, 0.7, 0.9, 0.7, tone, M.Glass)
+		b("TrolleyBox", -hw * 0.36 + 0.7, 2.1, hd * 0.14, 1.3, 0.6, 1.1, PEARL)
+	end
+end
+function MID.studio(b, t, hw, hd, tone)
+	for _, s in { -1, 1 } do
+		b("SoftboxLeg", s * hw * 0.52, 3.2, -hd * 0.1, 0.3, 6.4, 0.3, IRON, M.Metal)
+		b("SoftboxFoot", s * hw * 0.52, 0.2, -hd * 0.1, 2.4, 0.3, 2.4, IRON, M.Metal)
+		b("Softbox", s * hw * 0.52, 7, -hd * 0.1, 3.2, 2.6, 0.8, INK, M.Fabric, false, CFrame.Angles(rad(-20), rad(s * 30), 0))
+		b("SoftboxLight", s * hw * 0.52 - s * 0.24, 6.9, -hd * 0.1 - 0.42, 2.8, 2.2, 0.2, C(240, 238, 232), M.Neon, false, CFrame.Angles(rad(-20), rad(s * 30), 0))
+	end
+	-- (a rail of costumes, and the mirror with its bulbs)
+	b("RailBar", hw * 0.4, 5.2, hd * 0.44, 6.4, 0.2, 0.2, STEEL, M.Metal)
+	for _, s in { -1, 1 } do
+		b("RailPost", hw * 0.4 + s * 3.1, 2.6, hd * 0.44, 0.25, 5.2, 0.25, STEEL, M.Metal, true)
+	end
+	for k = 1, 4 + t do
+		b("Costume", hw * 0.4 - 2.8 + (k - 0.5) * 5.6 / (4 + t), 3.6, hd * 0.44, 0.5, 2.8, 1.6, ({ tone, C(64, 92, 140), BRASS, C(92, 142, 122), PEARL })[k % 5 + 1], M.Fabric)
+	end
+	b("MirrorDesk", -hw * 0.38, 1.6, hd * 0.12, 5, 3.2, 1.8, PEARL, M.Wood, true)
+	b("Mirror", -hw * 0.38, 5, hd * 0.12 - 0.6, 4, 3.4, 0.2, C(186, 206, 218), M.Glass)
+	for k = -2, 2 do
+		b("MirrorBulb", -hw * 0.38 + k * 0.9, 6.95, hd * 0.12 - 0.5, 0.4, 0.4, 0.4, WARM, M.Neon)
+	end
+end
+function MID.guards(b, t, hw, hd, tone)
+	for k = 1, t + 1 do
+		armour(b, hw * 0.44, -hd * 0.42 + k * 4.4, tone)
+	end
+	b("DrillTable", hw * 0.36, 2.6, hd * 0.52, 7, 0.4, 2.8, WOOD, M.Wood, true)
+	for _, s in { -1, 1 } do
+		b("DrillLeg", hw * 0.36 + s * 2.8, 1.2, hd * 0.52, 0.5, 2.4, 2, WOOD_LO, M.Wood)
+		b("DrillBench", hw * 0.36, 1.3, hd * 0.52 + s * 2.3, 6.4, 0.3, 1.1, WOOD_LO, M.Wood)
+	end
+	b("Helmet", hw * 0.36 - 1.8, 3.4, hd * 0.52, 1.2, 1.2, 1.2, STEEL, M.Metal, false, nil, BALL)
+	b("Rations", hw * 0.36 + 1.4, 3.1, hd * 0.52, 2, 0.6, 1.4, tone, M.Fabric)
+end
+function MID.training_hall(b, t, hw, hd, tone)
+	for k = 1, t do
+		for _, s in { -1, 1 } do
+			local z = hd * (if s > 0 then 0.44 else 0.06) - (k - 1) * 5.4
+			b("BagRope", s * hw * 0.4, 10.4, z, 0.2, 7, 0.2, IRON, M.Metal)
+			b("PunchBag", s * hw * 0.4, 4.8, z, 4.4, 1.9, 1.9, if k % 2 == 1 then tone else INK, M.Fabric, true, UP, ROD)
+			if k == 1 then
+				b("BagBand", s * hw * 0.4, 5.6, z, 0.4, 2, 2, PEARL, M.Fabric, false, UP, ROD)
+			end
+		end
+	end
+	b("StaffTub", hw * 0.4, 1.2, -hd * 0.06, 2.4, 2, 2, WOOD, M.Wood, true, UP, ROD)
+	for k = -1, 1 do
+		b("Staff", hw * 0.4 + k * 0.5, 3.8, -hd * 0.06, 0.25, 5.4, 0.25, PALE, M.Wood, false, CFrame.Angles(rad(k * 5), 0, rad(k * -7)))
+	end
+end
+function MID.warehouse(b, t, hw, hd, tone)
+	-- (a fork lift with something on it)
+	local x, z = hw * 0.42, hd * 0.5
+	b("LiftBody", x, 1.9, z, 3, 2, 4, tone, M.Metal, true)
+	b("LiftCage", x, 5.6, z + 0.2, 3, 0.25, 3, INK, M.Metal)
+	for _, s in { -1, 1 } do
+		b("LiftPost", x + s * 1.35, 4.2, z + 1.4, 0.25, 2.8, 0.25, INK, M.Metal)
+		b("LiftMast", x + s * 1, 3.4, z - 2.2, 0.3, 6, 0.4, IRON, M.Metal)
+		b("LiftFork", x + s * 0.8, 1, z - 3.8, 0.4, 0.2, 3, STEEL, M.Metal)
+	end
+	b("LiftWheels", x, 0.7, z + 1.2, 3.3, 1.4, 1.4, INK, M.SmoothPlastic, false, nil, ROD)
+	b("LiftWheels", x, 0.7, z - 1.2, 3.3, 1.4, 1.4, INK, M.SmoothPlastic, false, nil, ROD)
+	b("LiftSeat", x, 3.1, z + 0.6, 1.6, 0.5, 1.4, INK, M.Fabric)
+	b("LiftLoad", x, 2.3, z - 3.9, 3, 2.4, 2.8, WOOD, M.WoodPlanks, true)
+	for k = 1, t do
+		b("Pallet", -hw * 0.42, 0.3 + (k - 1) * 0.7, hd * 0.06, 4.6, 0.5, 4.2, WOOD:Lerp(PALE, k * 0.2), M.WoodPlanks, true)
+	end
+	b("PalletSacks", -hw * 0.42, 0.4 + t * 0.7 + 0.6, hd * 0.06, 3.8, 1.6, 3.4, C(196, 178, 142), M.Fabric)
+end
+function MID.refinery(b, t, hw, hd, tone)
+	-- (a belt of raw crystals on its way to the vats)
+	local x, z, l = -hw * 0.42, -hd * 0.14, 8 + t * 2
+	b("Belt", x, 2.4, z, 3, 0.4, l, INK, M.Fabric, true)
+	for _, s in { -1, 1 } do
+		b("BeltSide", x + s * 1.6, 2.5, z, 0.3, 0.8, l, STEEL, M.Metal)
+		b("BeltLeg", x, 1.1, z + s * (l / 2 - 1.2), 2.8, 2.2, 0.4, IRON, M.Metal)
+	end
+	for k = 1, 3 + t do
+		b("RawCrystal", x + (k % 3 - 1) * 0.8, 3, z - l / 2 + (k - 0.5) * l / (3 + t), 0.9, 1.1, 0.9, ({ tone, C(168, 130, 222), C(236, 176, 92) })[k % 3 + 1], M.Glass, false, CFrame.Angles(rad(k * 21), rad(45), rad(k * 13)))
+	end
+	drums(b, hw * 0.42, hd * 0.5, if t >= 4 then 1 else 1 + t, tone)
+	b("FloorGrate", 0, 0.12, hd * 0.02, 5.4, 0.06, 9, STEEL:Lerp(INK, 0.4), M.DiamondPlate)
+end
+function MID.aircraft(b, t, hw, hd, tone)
+	drums(b, hw * 0.46, hd * 0.52, 1 + t, tone)
+	b("FuelPump", hw * 0.62, 2.4, hd * 0.52 - 4.4, 1.8, 4.8, 1.6, tone, M.Metal, true)
+	b("PumpFace", hw * 0.62 - 0.95, 3.3, hd * 0.52 - 4.4, 0.1, 1.3, 1.1, C(190, 222, 214))
+	-- (steps up to a wing)
+	for k = 1, 3 do
+		b("Step", -hw * 0.46, k * 0.9 - 0.45, -hd * 0.02 + 2 - k * 1.3, 2.8, k * 0.9 + 0.5 - 0.5, 1.3, STEEL, M.DiamondPlate, true)
+	end
+	for _, s in { -1, 1 } do
+		b("GuideLine", s * 5, 0.04, hd * 0.2, 0.4, 0.06, hd * 1.2, C(230, 196, 92))
+	end
+end
+function MID.private_gate(b, t, hw, hd, tone)
+	for _, s in { -1, 1 } do
+		b("BrazierFoot", s * hw * 0.34, 1.4, hd * 0.02, 0.6, 2.8, 0.6, IRON, M.Metal, true)
+		b("Brazier", s * hw * 0.34, 3, hd * 0.02, 0.9, 2.4, 2.4, IRON, M.Metal, false, UP, ROD)
+		b("BrazierFire", s * hw * 0.34, 3.8, hd * 0.02, 1.1, 1.3, 1.1, tone, M.Neon, false, CFrame.Angles(rad(20), rad(45), 0))
+	end
+	seats(b, hw * 0.38, hd * 0.56, 2 + t, tone:Lerp(INK, 0.4))
+	for k = 1, t do
+		armour(b, -hw * 0.3 - k * 3.4, hd * 0.02 + 3.6, tone)
+	end
+end
+function MID.island(b, t, hw, hd, tone)
+	for k = 1, t do
+		local z = hd * 0.06 + (k - 1) * 4.6
+		b("DeckChair", -hw * 0.4, 1.2, z, 5, 0.3, 2.2, ({ tone, C(214, 88, 74), BRASS })[(k - 1) % 3 + 1], M.Fabric, true)
+		b("DeckChairBack", -hw * 0.4 - 2.6, 2.3, z, 2.6, 0.3, 2.2, PEARL, M.Fabric, false, CFrame.Angles(0, 0, rad(-52)))
+	end
+	for k = -1, 1 do
+		b("Board" .. k, hw - 0.9, 3.8, hd * 0.02 + k * 2.2, 0.35, 7, 1.7, ({ C(214, 88, 74), tone, BRASS })[k + 2], M.SmoothPlastic)
+	end
+end
+function MID.lab(b, t, hw, hd, tone)
+	for k = 1, t + 1 do
+		local s = if k % 2 == 0 then -1 else 1
+		local z = hd * 0.3 - (k - 1) // 2 * 5
+		b("TubeFoot", s * hw * 0.4, 0.5, z, 1, 3.2, 3.2, IRON, M.Metal, true, UP, ROD)
+		b("Tube", s * hw * 0.4, 3.8, z, 5.6, 2.6, 2.6, GLASS, M.Glass, true, UP, ROD).Transparency = 0.5
+		b("TubeGrowth", s * hw * 0.4, 3.4, z, 1, 2.6, 1, if k % 2 == 0 then GREEN else tone, M.Neon, false, CFrame.Angles(rad(12), rad(45), 0))
+		b("TubeCap", s * hw * 0.4, 6.8, z, 0.6, 3, 3, IRON, M.Metal, false, UP, ROD)
+	end
+end
+PlaceInside.MID = MID
 
 -- the two bits of work: what stands at each (left, right), by kind
 local STEP: { [string]: { any } } = {
@@ -717,10 +918,10 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 		if top - y > 0.8 then
 			b("LampCord", x, (y + top) / 2, lz, 0.2, top - y, 0.2, IRON, M.Metal)
 		end
-		local q = b("Lamp", x, y, lz, size or 3, 0.4, size or 3, WARM, M.Neon)
+		local q = b("Lamp", x, y, lz, size or 3, 0.4, size or 3, C(250, 244, 234), M.Neon)
 		if lit then
 			local l = Instance.new("PointLight")
-			l.Range, l.Brightness, l.Color, l.Shadows = 32, 1, C(255, 232, 204), false
+			l.Range, l.Brightness, l.Color, l.Shadows = 30, 0.7, C(255, 243, 228), false
 			l.Parent = q
 		end
 	end
@@ -734,6 +935,9 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 	end
 	-- what it is for, and the two bits of work
 	local use = (FILL[id] or FILL.cafe)(b, t, hw, hd, R.accent, model, at)
+	if MID[id] then
+		MID[id](b, t, hw, hd, R.accent)
+	end
 	local st = STEP[id] or STEP.cafe
 	local steps = {
 		station(b, -hw + 3.2, hd * 0.28, st[1][1], R.accent, "Work1"),
@@ -802,6 +1006,30 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 	local function look(x: number, zz: number, tx: number, tz: number, y: number?): CFrame
 		return CFrame.lookAt(at + V(x, y or 0, zz), at + V(tx, y or 0, tz))
 	end
+	-- (whoever works there: beside what stands there, never in it)
+	local solids = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide and d.Name ~= "Floor" and d.Name ~= "Ceiling" and d.Name ~= "Wall" then
+			table.insert(solids, d)
+		end
+	end
+	local function beside(cf: CFrame): CFrame
+		for _, off in { { 0, 0 }, { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 }, { 3.5, 3.5 }, { -3.5, 3.5 }, { 5, 0 }, { -5, 0 }, { 0, 5 }, { 0, -5 } } do
+			local q = cf + V(off[1], 0, off[2])
+			local clear = true
+			for _, d in solids do
+				local l, e = d.CFrame:PointToObjectSpace(q.Position + V(0, 2.2, 0)), d.Size / 2
+				if math.abs(l.X) < e.X + 1 and math.abs(l.Y) < e.Y + 1.5 and math.abs(l.Z) < e.Z + 1 then
+					clear = false
+					break
+				end
+			end
+			if clear then
+				return q
+			end
+		end
+		return cf
+	end
 	local plan: any = {
 		model = model, id = id, tier = t, w = w, d = d, h = h, at = at, shape = shape, loft = loft, wing = wing, stairs = stairs,
 		spawn = CFrame.new(at + V(0, 3, hd - 5)), door = shell.door, desk = desk, use = use, steps = steps,
@@ -813,6 +1041,9 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 		trouble = CFrame.new(at + V(-hw * 0.36, 0, hd * 0.52)),
 		spots = spots,
 	}
+	for k = 2, 4 do
+		plan.staff[k] = beside(plan.staff[k])
+	end
 	model.Parent = parent
 	return plan
 end

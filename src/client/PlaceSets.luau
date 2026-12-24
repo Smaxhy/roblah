@@ -195,7 +195,7 @@ local function work()
 		m.Name = "StepMark"
 		m.Anchored, m.CanCollide, m.CanTouch, m.CanQuery, m.CastShadow = true, false, false, false, false
 		m.Size = Vector3.new(0.7, 0.7, 0.7)
-		m.Color = Color3.fromRGB(236, 206, 140)
+		m.Color = Color3.fromRGB(236, 206, 140) -- art: the light over the next bit of work
 		m.Material = Enum.Material.Neon
 		m.Parent = workspace
 		mark = m

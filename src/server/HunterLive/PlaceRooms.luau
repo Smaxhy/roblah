@@ -30,6 +30,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Homes = require(script.Parent:WaitForChild("Homes")) :: any
 local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
@@ -942,10 +943,13 @@ function PlaceRooms.install(L: any): any
 		end
 		shown[player] = nil
 	end)
-	task.spawn(function()
-		while folder.Parent do
+	-- (on the server's own beat, once a second)
+	local since = 1
+	RunService.Heartbeat:Connect(function(dt: number)
+		since += dt
+		if since >= 1 and folder.Parent then
+			since = 0
 			api.tick()
-			task.wait(1)
 		end
 	end)
 	return api

@@ -267,6 +267,9 @@ do
 					Inside.standing(p.model, cf, "t_x", { name = "x" })
 				end
 				local n = Inside.triangles(p.model)
+				if n > 7000 then
+					print("        " .. id .. " " .. t .. " inside: " .. n)
+				end
 				worst.inside = math.max(worst.inside, n)
 				-- the way in, the desk, the two work places and the thing in the middle can be reached
 				local solid = {}
@@ -314,6 +317,24 @@ do
 				local ok = first and near(p.desk) and near(p.use) and near(p.steps[1]) and near(p.steps[2]) and near({ CFrame = p.trouble })
 				if not ok then
 					check(false, id .. " " .. t .. ": you can walk to the desk, the work and what it is for", string.format("in %s desk %s use %s 1 %s 2 %s trouble %s", tostring(first), tostring(near(p.desk)), tostring(near(p.use)), tostring(near(p.steps[1])), tostring(near(p.steps[2])), tostring(near({ CFrame = p.trouble }))))
+				end
+				-- whoever waits, whoever works there and whatever breaks stands in nothing solid
+				local function clear(what: string, cf: CFrame)
+					for _, d in solid do
+						local l = d.CFrame:PointToObjectSpace(cf.Position + V3.new(0, 2.2, 0))
+						local s = d.Size / 2
+						if math.abs(l.X) < s.X + 0.9 and math.abs(l.Y) < s.Y + 1.4 and math.abs(l.Z) < s.Z + 0.9 then
+							check(false, id .. " " .. t .. ": " .. what .. " has room to stand", d.Name)
+							return
+						end
+					end
+				end
+				for k, cf in p.wait do
+					clear("caller " .. k, cf)
+				end
+				clear("the trouble", p.trouble)
+				for k = 2, 4 do
+					clear("staff " .. k, p.staff[k])
 				end
 				-- set spots stand on a floor, and in nothing solid
 				local shape = Inside.SHAPE[id]
