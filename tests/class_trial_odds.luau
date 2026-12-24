@@ -469,21 +469,29 @@ for _, class in Rig.CLASSES do
 			local best, typical, top = measure(class, "earned", tier - 1), measure(class, "typical", tier - 1), measure(class, "best", tier - 1)
 			local tp = many(class, tier, top, "day")
 			if process.args[1] == "scan" then
-				-- (the size of their blows that a well-built Hunter beats half the time)
-				local own, lo, hi = Trials[class][tier].trial.dmg, 0.6, 5
-				for _ = 1, 7 do
-					local mid = (lo + hi) / 2
-					Trials[class][tier].trial.dmg = mid
-					if many(class, tier, best, "day") > 0.5 then
-						lo = mid
-					else
-						hi = mid
+				-- (the size of their blows that a well-built Hunter beats half the time, at a few sizes of
+				-- their Health: a trial is five or six minutes, and a typical build loses it)
+				local T = Trials[class][tier].trial
+				local own, hp = T.dmg, T.hp
+				for _, k in { 1, 0.85, 0.7, 0.55 } do
+					T.hp = math.floor(hp * k * 100 + 0.5) / 100
+					local lo, hi = 0.6, 9
+					for _ = 1, 8 do
+						T.dmg = (lo + hi) / 2
+						if many(class, tier, best, "day") > 0.5 then
+							lo = T.dmg
+						else
+							hi = T.dmg
+						end
+					end
+					T.dmg = math.floor((lo + hi) / 2 * 100 + 0.5) / 100
+					local at, mins, fell = many(class, tier, best, "day")
+					print(string.format("%s %d: hp %.2f, dmg %.2f (now %.2f, %.2f): earned %.0f%% in %.1f minutes, typical %.0f%%, mashing %.0f%%, the best hands %.0f%%, the lesser %.0f%%", class, tier, T.hp, T.dmg, hp, own, at * 100, mins, many(class, tier, typical, "day") * 100, many(class, tier, best, MASHER) * 100, many(class, tier, best, EXPERT) * 100, many(class, tier, best, SKILLED) * 100))
+					if k == 1 then
+						print(string.format("        mana %d, moves cost %d %d %d %d; fell in hall %s", best.pool, best.cost.Q, best.cost.E, best.cost.R, best.cost.G, fell))
 					end
 				end
-				Trials[class][tier].trial.dmg = math.floor((lo + hi) / 2 * 100 + 0.5) / 100
-				local at, mins, fell = many(class, tier, best, "day")
-				print(string.format("%s %d: dmg %.2f (now %.2f): earned %.0f%% in %.1f minutes, typical %.0f%%, mashing %.0f%%, the best hands %.0f%%; mana %d, moves cost %d %d %d %d; fell %s", class, tier, Trials[class][tier].trial.dmg, own, at * 100, mins, many(class, tier, typical, "day") * 100, many(class, tier, best, MASHER) * 100, many(class, tier, best, EXPERT) * 100, best.pool, best.cost.Q, best.cost.E, best.cost.R, best.cost.G, fell))
-				Trials[class][tier].trial.dmg = own
+				T.dmg, T.hp = own, hp
 				continue
 			end
 			local a, mins, fell = many(class, tier, best, "day")

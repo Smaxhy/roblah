@@ -2130,6 +2130,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 	end
 	hookDrag()
+	-- (from the class page: straight to the choice of three)
+	if o.choose and tab == "sky" and not who().sub then
+		openChooser()
+	end
 	local setTabBase = setTab
 	setTab = function(id: string)
 		setTabBase(id)

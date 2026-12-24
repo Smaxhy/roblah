@@ -97,19 +97,17 @@ Rig.run(h, function()
 	gui.Name, gui.DisplayOrder, gui.IgnoreGuiInset = "CrownShots", 60, true
 	gui.Parent = h.gui
 	local function cards(prefix: string): (number, string?)
-		local n, wrong, ys, xs = 0, nil, {}, {}
+		local n, wrong = 0, nil
 		for _, sub in S_SUBS do
 			local card = h.find(prefix .. sub)
 			if card and h.visible(card) then
 				n += 1
-				table.insert(ys, math.floor(card.AbsolutePosition.Y))
-				table.insert(xs, math.floor(card.AbsolutePosition.X))
 				for _, part in { "Title", "Plays", "Ultimate", "Needs", "Way" } do
 					local t = card:FindFirstChild(part, true)
 					if not t or t.Text == "" then
 						wrong = sub .. ": no " .. part
-					elseif t.TextBounds.X > t.AbsoluteSize.X + 1 or t.TextBounds.Y > t.AbsoluteSize.Y + 1 then
-						wrong = string.format("%s: %s is cut", sub, part)
+					elseif not t.TextWrapped or (t.AutomaticSize == h.roblox.Enum.AutomaticSize.None and part ~= "Title") then
+						wrong = string.format("%s: %s can't grow with its words", sub, part)
 					end
 				end
 				if not card:FindFirstChild("Emblem", true) then
@@ -117,7 +115,9 @@ Rig.run(h, function()
 				end
 			end
 		end
-		if n == 3 and not phone and (ys[1] ~= ys[2] or ys[2] ~= ys[3] or xs[1] == xs[2]) then
+		-- (side by side on a wide screen, one under another on a phone)
+		local list = n == 3 and h.find(prefix .. S_SUBS[1]).Parent:FindFirstChildOfClass("UIListLayout")
+		if n == 3 and (list == nil or (list.FillDirection == h.roblox.Enum.FillDirection.Horizontal) == phone) then
 			wrong = "not side by side"
 		end
 		return n, wrong
@@ -128,7 +128,6 @@ Rig.run(h, function()
 	print("the class page")
 	local want = { easy = false, normal = false, crisis = true, extreme = true }
 	for i, class in classes do
-		h.admin({ op = "flag", id = "class_" .. class })
 		for _, c in classes do
 			life.flags["class_" .. c] = c == class or nil
 		end
@@ -146,7 +145,11 @@ Rig.run(h, function()
 		h.closeEvent()
 		h.closeSheets()
 		h.ui("Layers").clear()
-		Ladder.open(gui, { call = h.call, view = v })
+		local gone = false
+		v.licensed = true
+		Ladder.open(gui, { call = h.call, view = v, onTree = function()
+			gone = true
+		end })
 		h.wait(0.4)
 		local n, wrong = cards("Crown_")
 		check(n == 3 and wrong == nil, "  its three are there: emblem, sentence, ultimate, needs", tostring(n) .. " " .. tostring(wrong))
@@ -158,7 +161,11 @@ Rig.run(h, function()
 			body.CanvasPosition = h.roblox.Vector2.new(0, math.max(0, need.AbsolutePosition.Y - body.AbsolutePosition.Y - 40))
 			h.wait(0.1)
 		end
+		if body then
+			body.CanvasPosition = h.roblox.Vector2.new(0, 0)
+		end
 		shot("class_" .. class)
+		check(h.press("ChooseCrown") and gone, "  and a button that takes you to the choice")
 		Ladder.close()
 		h.wait(0.2)
 	end

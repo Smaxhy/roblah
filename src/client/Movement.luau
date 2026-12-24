@@ -267,6 +267,12 @@ function Movement.start(opts: any?)
 				end
 			end,
 			-- (the trial is a card in your life: straight there, not left standing in the city)
+			onTree = function()
+				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
+				if live.openTree then
+					live.openTree()
+				end
+			end,
 			onTrial = function()
 				local live = require(script.Parent:WaitForChild("HunterLive")) :: any
 				if live.goLife then

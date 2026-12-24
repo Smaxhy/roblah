@@ -2205,7 +2205,8 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		panel.Visible = false
-		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord })
+		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord, choose = HunterLive.chooseNext })
+		HunterLive.chooseNext = nil
 	end
 	HunterLive.openProgress = openProgress
 	-- what the one queue draws with, in the city (client/Notices): the fight's line, the small line
@@ -4262,6 +4263,11 @@ function HunterLive.start(opts: any?)
 		else
 			openProgress()
 		end
+	end
+	-- (the class page's own way to the choice of a subclass, and the Monarch it leads to)
+	HunterLive.openTree = function()
+		HunterLive.chooseNext = true
+		classPages.open("tree")
 	end
 	progDock = place("skills", function()
 		classPages.open()

@@ -11,6 +11,7 @@
 			view = ladder?,                            the server's view (else hwLadder is asked)
 			toast = function(text, color?)?,
 			onClose = function()?,
+			onTree = function()?,                      to the skill tree, at the choice of a subclass
 			onTrial = function()?,                     UPGRADE worked: the trial's card waits in your life
 		})
 		LadderPanel.close()
@@ -218,12 +219,18 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	-- ── the class's three Monarchs, side by side: what each plays like and what one asks of this life ──
 	if class then
 		local Cards = require(script.Parent:WaitForChild("CrownCards")) :: any
-		heading(body, if tier >= 3 then "The three Monarchs of your class" else "Which Monarch will you be?", 10, if v.subName then v.subName .. " is yours" elseif v.licensed then "choose in the Skill tree" else "after your Hunter licence")
-		Cards.need(body, v, Z + 4, 11)
+		-- (nothing chosen yet: it is the first thing on the page; after that, under what comes next)
+		local at = if v.subName then 10 else -10
+		heading(body, if tier >= 3 then "The three Monarchs of your class" else "Which Monarch will you be?", at, if v.subName then v.subName .. " is yours" elseif v.licensed then "choose in the Skill tree" else "after your Hunter licence")
+		Cards.need(body, v, Z + 4, at + 1)
 		if not v.subName then
-			para(body, "Your subclass leads to one of these three. You choose it in the Skill tree, from Hunter Level 12.", 12, T.text, 13)
+			para(body, "Your subclass leads to one of these three. You choose it in the Skill tree, from Hunter Level 12.", at + 2, T.text, 13)
 		end
-		Cards.draw(body, { class = class, chosen = v.sub, crowned = tier >= 3, narrow = narrow, z = Z + 3, order = 13 })
+		Cards.draw(body, { class = class, chosen = v.sub, crowned = tier >= 3, narrow = narrow, z = Z + 3, order = at + 3 })
+		if not v.subName and v.licensed and o.onTree then
+			local holder = make("Frame", { Name = "ToTree", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 4 }, body)
+			Kit.button(holder, "CHOOSE IN THE SKILL TREE", C.gold, o.onTree, { name = "ChooseCrown", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(260, 44), z = Z + 4 })
+		end
 	end
 	-- (the thing only this one has: Hunter/Reign)
 	if v.reign and v.reign.now then

@@ -5384,7 +5384,8 @@ function Dungeon.install(L: any)
 		room.progressAt = now
 		room.unstuck = (room.unstuck or 0) + 1
 		local floorY = room.layout.floorY or c.Y
-		if room.unstuck >= Dungeon.TUNING.UNSTUCK_CLEAR then
+		-- (never in a class trial: standing still would win its halls)
+		if room.unstuck >= Dungeon.TUNING.UNSTUCK_CLEAR and not inst.storyDef then
 			-- the pack is cleared: the way on opens (a boss stays, out in the open)
 			local cleared = 0
 			for _, m in room.monsters do
