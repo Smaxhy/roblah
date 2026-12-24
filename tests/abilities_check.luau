@@ -334,6 +334,10 @@ for key, list in T do
 end
 local function rating(ab: any): number
 	local m = ab.mult
+	if ab.play then
+		-- (a move with a play of its own: its number is the whole of it, and `share` how much of a move's worth that play deals)
+		return m / (ab.power or 1) / math.max(0.01, ab.share or 1)
+	end
 	if ab.kind == "projectile" then
 		m *= ab.count or 1
 	elseif ab.kind == "zone" then
@@ -373,13 +377,13 @@ for _, slot in Abilities.SLOTS do
 			if ab.cast > 0 then
 				table.insert(b.cast, ab.cast)
 			end
-			if ab.heal and not (ab.kind == "zone" or ab.kind == "construct" or ab.duration and ab.kind == "heal" and not ab.guard) then
+			if ab.heal and not ab.play and not (ab.kind == "zone" or ab.kind == "construct" or ab.duration and ab.kind == "heal" and not ab.guard) then
 				table.insert(b.heal, ab.heal / (ab.healMul or 1))
 			end
-			if ab.guard then
+			if ab.guard and not ab.play then
 				table.insert(b.guard, 1 - ab.guard)
 			end
-			if ab.buff and ab.buff.dmg then
+			if ab.buff and ab.buff.dmg and not ab.play then
 				table.insert(b.buff, ab.buff.dmg)
 			end
 		end
@@ -663,6 +667,24 @@ end }
 local queue = {}
 local tweenErrors = {}
 local warnings = {}
+-- (a world with a camera in it: a child of that name answers like the property)
+local function world(): any
+	local w, cam = I.new("Folder"), I.new("Camera")
+	cam.Name = "CurrentCamera"
+	cam.CFrame = roblox.CFrame.new(0, 12, 20)
+	cam.Parent = w
+	return w
+end
+local fxWorld = wrap(world())
+local noTags = { GetTagged = function()
+	return {}
+end, GetInstanceAddedSignal = function()
+	return { Connect = function() end }
+end, GetInstanceRemovedSignal = function()
+	return { Connect = function() end }
+end, HasTag = function()
+	return false
+end, AddTag = function() end, RemoveTag = function() end }
 Loader.globals = {
 	Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
@@ -713,6 +735,8 @@ Loader.globals = {
 			end }
 		elseif name == "RunService" then
 			return { RenderStepped = signal, Heartbeat = signal }
+		elseif name == "Workspace" then
+			return fxWorld -- (client/FxShipped stands its particles in the world)
 		end
 		return {}
 	end },
@@ -934,7 +958,7 @@ do
 	lighting.Brightness = 2
 	lighting.FogEnd = 100000
 	lighting.FogStart = 0
-	local workspace = I.new("Workspace")
+	local workspace = world()
 	local sampleBar = nil
 	local localPlayer = { UserId = 1, Name = "Tester", DisplayName = "Tester", Character = nil, CharacterAdded = capture("charAdded") }
 	function localPlayer:WaitForChild()
@@ -972,6 +996,7 @@ do
 		end },
 		Lighting = lighting,
 		Workspace = wrap(workspace),
+		CollectionService = noTags,
 		ProximityPromptService = { PromptShown = signal, PromptHidden = signal, PromptTriggered = signal },
 	}
 	local oldGet = Loader.globals.game.GetService
@@ -1432,6 +1457,7 @@ do
 			return false
 		end },
 		InsertService = {},
+		CollectionService = noTags,
 		TextService = {},
 		-- (the owner's Studio code: a tween on an enchanted boss's aura, GUIDs for the Gates'
 		-- licences, the clock read from the global `workspace`)
@@ -2079,6 +2105,30 @@ do
 				flush()
 				past()
 				check((m.interrupted or 0) == i0 + 1, "a heavy blow that staggers it while it draws back means its blow never comes")
+				-- an ordinary blow does too (Hunter/WeaponFeel.REEL), until it sets its teeth
+				local WF = Loader.require(shared.Hunter.WeaponFeel)
+				m.reeled, m.reelAt, m.braceUntil = 0, nil, nil
+				fakeNow += 4
+				drawBack()
+				i0 = m.interrupted or 0
+				l0 = landed()
+				pin(2)
+				fakeNow += 0.01
+				serverLog.onServer(serverPlayer, "attack")
+				flush()
+				local down = m.model:GetAttribute("Charging") == nil
+				past()
+				check((m.interrupted or 0) == i0 + 1 and landed() == l0 and down, "a plain blow throws it off its own, and its arm comes down at once", string.format("%d %d %s", (m.interrupted or 0) - i0, landed() - l0, tostring(down)))
+				local threw = 0
+				for _ = 1, WF.REEL.most + 1 do
+					fakeNow += 0.5
+					pin(2)
+					local was = m.reeled or 0
+					serverLog.onServer(serverPlayer, "attack")
+					flush()
+					threw += if (m.reeled or 0) > was then 1 else 0
+				end
+				check(threw >= 2 and (m.braceUntil or 0) > fakeNow, "not for ever: after a few in a row it strikes through them", threw)
 				-- tactics: a guard is only good from the front, so they go round
 				m.cool, m.busyUntil = fakeNow + 50, 0
 				serverLog.onServer(serverPlayer, "block", { on = true })

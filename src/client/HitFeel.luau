@@ -16,6 +16,7 @@
 	Your own blows get all of it; anybody else's a share, so sixteen players don't drown each other.
 
 		HitFeel.init({ me = userId, root = Instance?, sound = function(cue, at, vol, pitch, opts) })
+		HitFeel.move(d)                   fx "ability" | "abilityTick": a move is on its way
 		HitFeel.wire(PlayerAnim)          its strike and contact events, and its "is anything in reach"
 		HitFeel.landed(d)                 fx "swing" { at, dir, targets, ids?, marks?, combo, heavy,
 		                                  hit, element, power, player }
@@ -506,6 +507,97 @@ function HitFeel.landed(d: any, now: boolean?)
 	end
 end
 
+-- ── A MOVE LANDS. The drawing of it is the class's own hand (client/FxHands); what it does to the
+-- bodies was nothing at all: a foe stood through a fireball as if it had missed. Now the frame its
+-- Health drops it is thrown along the move and held, and you are held with it when you struck it
+-- by hand. Timed by the Health itself, so it is never early and never on a foe it missed
+HitFeel.MOVE_FORCE = { Q = 1.1, E = 1, R = 1.7, T = 1.2, G = 2.8 }
+local moving: { any } = {}
+local function castOf(d: any, tick: boolean?)
+	if type(d) ~= "table" or type(d.ability) ~= "string" then
+		return
+	end
+	mods.Abilities = mods.Abilities or shared("Abilities") or false
+	local A = mods.Abilities
+	local ab = A and A.byId[d.ability]
+	if not ab or not ((tonumber(ab.mult) or 0) > 0) then
+		return
+	end
+	local from = v3(d.at)
+	local to = if d.to then v3(d.to) else from
+	local delay = tonumber(ab.delay) or 0
+	local fly = if ab.kind == "projectile" then (to - from).Magnitude / (tonumber(ab.speed) or 130) else 0
+	local lasts = if tick then 0.4 else 0.55 + delay + fly + (if ab.play or ab.kind == "zone" or ab.kind == "construct" then math.min(tonumber(ab.duration) or 3, 8) else 0)
+	while #moving >= 12 do
+		table.remove(moving, 1)
+	end
+	table.insert(moving, {
+		from = from, to = to, untilT = os.clock() + math.min(lasts, 9), mine = d.player == ctx.me, pull = ab.pull ~= nil and ab.pull ~= false,
+		wide = tonumber(ab.radius) or 6, reach = (tonumber(ab.range) or 0) + (tonumber(ab.radius) or 6) + 8,
+		force = (HitFeel.MOVE_FORCE[tostring(d.slot or ab.slot)] or 1) * (0.9 + 0.06 * (tonumber(ab.tier) or 1)) * (if tick then 0.45 else 1), held = false,
+	})
+end
+function HitFeel.move(d: any, tick: boolean?)
+	Watch.try("HitFeel: move", castOf, d, tick)
+end
+-- a monster's Health just dropped (client/MonsterAnim). r: its record there
+function HitFeel.hurt(model: any, r: any, share: number)
+	local t = os.clock()
+	if #moving == 0 or t - (r.struckAt or -9) < 0.14 or not r.root then
+		return
+	end
+	local at, best = r.root.Position, nil
+	for i = #moving, 1, -1 do
+		local c = moving[i]
+		if t > c.untilT then
+			table.remove(moving, i)
+		elseif not best or (c.mine and not best.mine) then
+			local a, b = at - c.from, at - c.to
+			if Vector3.new(a.X, 0, a.Z).Magnitude < c.reach or Vector3.new(b.X, 0, b.Z).Magnitude < c.wide + 8 then
+				best = c
+			end
+		end
+	end
+	if not best then
+		return
+	end
+	-- (a poison's drip isn't a blow: only what takes a real bite moves the body)
+	if share < 0.012 and not best.mine then
+		return
+	end
+	local first = not best.held
+	local force = best.force * (if first then 1 else 0.6)
+	-- away from where it burst, or from whoever cast it; a pull, the other way
+	local off = at - (if (best.to - best.from).Magnitude > 4 and (at - best.to).Magnitude > 2.5 then best.to else best.from)
+	local way = Vector3.new(off.X, 0, off.Z)
+	way = if way.Magnitude > 0.3 then way.Unit else Vector3.new(0, 0, 1)
+	if best.pull then
+		way = -way
+	end
+	local MA, F = mod("MonsterAnim"), mod("CombatFx")
+	if not MA or not F then
+		return
+	end
+	Watch.try("HitFeel: move struck", MA.struck, model, way, math.clamp(force, 0, 3), nil, { quiet = true })
+	local stop = math.clamp(0.03 + force * 0.032, 0.03, 0.13)
+	if best.mine and first then
+		best.held = true
+		-- (you stop with it only when your own hand is in it: a bolt across the room holds the foe alone)
+		if (at - best.from).Magnitude < 15 then
+			F.hitstop(stop, model)
+		else
+			MA.hold(model, stop)
+		end
+		F.nudge(way, 0.35 + force * 0.5)
+		local H = mod("HitSfx")
+		if H then
+			H.touch(force)
+		end
+	else
+		MA.hold(model, stop * 0.7)
+	end
+end
+
 -- WHAT A FALLEN FOE LEAVES YOU: a few lights leap out of it, hang, and come home to your chest
 function HitFeel.essence(at: Vector3, body: any, color: Color3)
 	local F = mod("CombatFx")
@@ -632,6 +724,10 @@ function HitFeel.stepIn(model: any, heavy: boolean?)
 end
 
 function HitFeel.wire(PlayerAnim: any)
+	local MA = mod("MonsterAnim")
+	if MA then
+		MA.onHurt = HitFeel.hurt
+	end
 	mods.PlayerAnim = PlayerAnim
 	PlayerAnim.events.strike = HitFeel.strike
 	PlayerAnim.events.contact = HitFeel.contact

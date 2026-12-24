@@ -204,6 +204,60 @@ do
 	check(#bad == 0, string.format("%d ways of walking, struck from four sides at three weights: pushed and tipped along the blow, further the heavier", n), if #bad > 0 then #bad .. " wrong, " .. table.concat(bad, "; ", 1, math.min(#bad, 8)) else nil)
 end
 
+print("2b. a move moves what it lands on")
+do
+	local A = Loader.require(h.shared.Hunter.Abilities)
+	HF.use({ mods = { Abilities = A } })
+	h.reset()
+	local MA = h.optional("MonsterAnim")
+	local model = h.rig("plain_katana", V(0, 3, 0), 2)
+	h.player, me.Character = me, model
+	local foe = h.rig("plain_katana", V(0, 3, -8), 2)
+	local rec: any = { root = foe:FindFirstChild("HumanoidRootPart") }
+	MA.tracked[foe] = rec
+	local struck, held, stops, was, hold, stop = {}, 0, 0, MA.struck, MA.hold, F.hitstop
+	MA.struck = function(_, dir, force)
+		table.insert(struck, { dir, force })
+		rec.struckAt = h.now()
+		return true
+	end
+	MA.hold = function()
+		held += 1
+	end
+	F.hitstop = function(s, m)
+		stops += 1
+	end
+	local function cast(id: string, slot: string, z: number)
+		HF.move({ ability = id, slot = slot, player = 1, at = { 0, 3, 0 }, to = { 0, 3, z } })
+	end
+	h.advance(h.now() + 1)
+	MA.onHurt(foe, rec, 0.1)
+	check(#struck == 0, "a foe hurt by nothing of yours isn't yours to throw")
+	cast("cleave", "Q", -8)
+	MA.onHurt(foe, rec, 0.1)
+	MA.onHurt(foe, rec, 0.1)
+	check(#struck == 1 and struck[1][1].Z < -0.9 and stops == 1, "a move throws it away from you, once, and both stand on the blow", #struck .. " " .. stops)
+	h.advance(h.now() + 6)
+	local pull = nil
+	for _, ab in A.list do
+		if ab.pull and ab.mult > 0 and ab.kind ~= "projectile" and not ab.play then
+			pull = ab
+			break
+		end
+	end
+	if pull then
+		cast(pull.id, "R", -8)
+		MA.onHurt(foe, rec, 0.1)
+		check(#struck == 2 and struck[2][1].Z > 0.9 and struck[2][2] > struck[1][2], "a pull tips it toward you, and a bigger move throws harder", pull.id)
+	end
+	h.advance(h.now() + 12)
+	MA.onHurt(foe, rec, 0.1)
+	check(#struck == (if pull then 2 else 1), "and it is over when the move is")
+	MA.struck, MA.hold, F.hitstop = was, hold, stop
+	MA.tracked[foe] = nil
+	local _ = held
+end
+
 print("3. a way out")
 do
 	local worst, name, quickest, qname = 0, "", 0, ""

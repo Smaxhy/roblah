@@ -1,0 +1,508 @@
+--[[
+	WHAT ELSE HAPPENS IN A GATE (server/HunterLive/DungeonTurns), played on the real server:
+	  1. the rules: enough of them at every rank, never twice in a Gate nor one of the last few, each said
+	     in one line; two runs of one place differ
+	  2. every turn, used: walked into by one Hunter; it does what its line says, nothing it builds is
+	     solid, and the hall opens
+	  3. every turn, left alone: the hall still opens as soon as the last monster is down
+	  4. a boss's room with kegs or a gong in it; and what the last hall leaves behind is gone
+		lune run tests/gate_turns_check [turn]
+	Exit code 1 on any failure.
+]]
+
+local process = require("@lune/process")
+process.env.LIFESIM_PACK = "BitLeveling"
+local Harness = require("./harness")
+local only = process.args[1]
+
+local failures = 0
+local function check(ok: any, msg: string, detail: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and detail ~= nil then ": " .. tostring(detail) else ""))
+	if not ok then
+		failures += 1
+	end
+end
+
+local h = Harness.boot({ name = "pc", width = 1280, height = 720, inset = 36, touch = false, keyboard = true, mouse = true, gamepad = false }, { seed = 23, live = true })
+local hl = h.Config.hunterLive
+hl.civilians = 0
+hl.traffic = false
+hl.cityLife = false
+hl.opening = false
+hl.firstDelay = 1e9
+hl.events = { enabled = false }
+local Live = h.require(h.serverRoot.HunterLive)
+local S: any = nil
+do
+	local install = Live.install
+	Live.install = function(s, ...)
+		S = s
+		return install(s, ...)
+	end
+end
+local Turns = h.require(h.serverRoot.HunterLive.DungeonTurns)
+local Dungeon = h.require(h.serverRoot.HunterLive.Dungeon)
+Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
+local roblox = h.roblox
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+local wait = Harness.task.wait
+local function clock(): number -- (the game's own: virtual)
+	return h.now()
+end
+local LETTER = { "E", "D", "C", "B", "A", "S" }
+
+print("1. the rules")
+do
+	local counts, few, words, twice, never = {}, nil, true, 0, ""
+	for rank = 1, 6 do
+		local list = Turns.fits(rank)
+		counts[rank] = LETTER[rank] .. " " .. #list
+		-- (a Gate has up to four, and five are remembered)
+		if #list < 5 then
+			few = LETTER[rank]
+		end
+		local recent, seen = {}, {}
+		for g = 1, 200 do
+			local got = Turns.choose({ rank = rank, seed = g * 77 + rank, recent = recent, n = 2 })
+			if got[1] == got[2] then
+				twice += 1
+			end
+			for _, id in got do
+				if #list >= 7 and table.find(recent, id) then
+					twice += 1
+				end
+				seen[id] = true
+			end
+			for _, id in got do
+				table.insert(recent, id)
+			end
+			while #recent > 5 do
+				table.remove(recent, 1)
+			end
+		end
+		for _, id in list do
+			if not seen[id] then
+				never ..= " " .. LETTER[rank] .. ":" .. id
+			end
+		end
+	end
+	for _, id in Turns.order do
+		words = words and #Turns.DEFS[id].line <= 90
+	end
+	print("        at each rank: " .. table.concat(counts, ", "))
+	check(few == nil, "five or more at every rank", few)
+	check(words and #Turns.order >= 12, #Turns.order .. " of them, each one line")
+	check(twice == 0 and never == "", "200 Gates at each rank: none twice, none of the last few, all of them come up", twice .. never)
+end
+
+local function driver()
+	h.require(h.serverRoot).start()
+	if not (S and S.HunterLive and S.HunterLive.dungeons) then
+		check(false, "the live city stands up")
+		return
+	end
+	local D = S.HunterLive.dungeons
+	D.SOLO_PARTNER = false
+	local sim, HW = S.sim, S.Engine.HunterWorld
+	local call, p = h.addPlayer("Hana", 501)
+	wait(0.2)
+	call("hello", { openingFinished = true })
+	local session = S.sessions[p]
+
+	local function put(at: any)
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.CFrame = CFrame.new(at)
+		end
+	end
+	local function heal()
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 then
+			hum.Health = hum.MaxHealth
+		end
+	end
+	local serial = 0
+	local function open(rank: number, goal: string?, child: boolean?): any?
+		serial += 1
+		local letter = LETTER[rank]
+		local life = sim:newLife({ seed = 4100 + serial, difficulty = "normal" })
+		life.first, life.age, life.year, life.form = "Hana", 26, 8, "hunter_" .. string.lower(letter)
+		life.flags.awakened, life.flags.licensed, life.flags.class_fighter = true, true, true
+		life.pending, life.queue, life.scheduled = nil, {}, {}
+		for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+			life.stats[key] = math.floor(sim:statCap(life, key) * 0.7)
+		end
+		if child then -- (a Hunter of twelve, the day they get their licence)
+			life.age, life.year = 12, 12
+			for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+				life.stats[key] = math.floor(sim:statCap(life, key) * 0.35)
+			end
+		end
+		life.stats.vitality = sim:maxHealthOf(life)
+		HW.state(life).mode = "normal"
+		HW.state(life).counts.raids = if child then 0 else 3
+		session.profile.Data.life = life
+		local _, mode = HW.modeOf(sim, life)
+		local inc = HW.spawn(life, { cfg = HW.config(S.Content), mode = mode, year = life.year, district = sim:districtDef(life), districtId = life.district, minRank = rank })
+		inc.n = (HW.state(life).serial or 0) + 1
+		inc.rank, inc.readRank, inc.kind = rank, rank, "gate"
+		inc.dungeon = ({ "cavern", "mine", "crypt", "forge", "hive", "cathedral" })[rank]
+		local card = "hw_raid_" .. letter
+		HW.queueCard(sim, life, card, inc, "raider")
+		sim:advance(life, sim.newReport())
+		local go = nil
+		for i, c in sim.eventsById[card].choices do
+			if c.go then
+				go = i
+			end
+		end
+		D.forceGoal = goal
+		local DB = Dungeon.Builder or h.require(h.serverRoot.HunterLive.DungeonBuilder)
+		local was = DB.layoutFor
+		DB.layoutFor = function()
+			return "linear"
+		end
+		local r = call("choose", { index = go })
+		DB.layoutFor = was
+		wait(0.3)
+		local inst = D.of(p)
+		if not inst then
+			check(false, goal .. ": the Gate opens", r and r.error)
+		end
+		return inst
+	end
+	local function kill(list: any, but: any?)
+		for _, m in list or {} do
+			if m ~= but and D.hpOf(m) > 0 and (m.inertUntil or 0) < 1e8 then
+				m.hum.Health = 0
+			end
+		end
+	end
+	local function open2(layout: any): any
+		return Vector3.new(layout.center.X, layout.floorY + 3, layout.center.Z)
+	end
+	local function past(layout: any): any
+		local e = layout.exitCF
+		return if e then Vector3.new(e.Position.X, layout.floorY + 3, e.Position.Z) + e.LookVector * 5 else open2(layout)
+	end
+
+	-- one step of using it; `done(turn, room, inst)` says whether it did what it says
+	local seen: any = {}
+	local function strike(m: any, share: number)
+		if m and D.hpOf(m) > 0 then
+			m.hum.Health = math.max(0, m.hum.Health - m.hum.MaxHealth * share)
+		end
+	end
+	local USE: any = {
+		kegs = function(room, t)
+			for _, keg in t.kegs do
+				if not keg.gone and not keg.dir then
+					put(keg.at + Vector3.new(3, 3, 0))
+					return
+				end
+			end
+			seen.ok = true
+		end,
+		runaways = function(room, t)
+			for _, r in t.list do
+				if not r.gone then
+					put(r.at + Vector3.new(1, 3, 0))
+					break
+				end
+			end
+			seen.ok = t.got >= 3
+		end,
+		statues = function(_room, t, k)
+			for _, s in t.list do
+				if not s.done then
+					seen.frozen = seen.frozen or s.m.busyUntil > clock()
+					strike(s.m, 0.42)
+				end
+			end
+			seen.ok = (t.broken or 0) >= 1 and seen.frozen
+		end,
+		gilded = function(_room, t)
+			strike(t.m, 0.12)
+			seen.ok = t.left == 0
+		end,
+		momentum = function(room, t)
+			local n = 0
+			for _, m in room.monsters do
+				if D.hpOf(m) > 0 and n < 3 then
+					n += 1
+					m.hum.Health = 0
+				end
+			end
+			seen.ok = (t.bursts or 0) >= 1
+		end,
+		gong = function(room, t)
+			local before = t.rings
+			put(t.at + Vector3.new(2, 3, 0))
+			wait(0.3)
+			if t.rings < before then
+				local stopped = 0
+				for _, m in room.monsters do
+					if D.hpOf(m) > 0 and (m.busyUntil or 0) > clock() + 2 then
+						stopped += 1
+					end
+				end
+				seen.ok = stopped >= 1
+			end
+		end,
+		duel = function(_room, t)
+			if not seen.pack then
+				seen.pack = #t.pack
+				seen.still = true
+			end
+			for _, o in t.pack do
+				seen.still = seen.still and (t.over or o.m.busyUntil > clock())
+			end
+			strike(t.m, 0.2)
+			seen.ok = t.over and t.won and seen.still and seen.pack >= 2
+		end,
+		bounty = function(_room, t)
+			strike(t.m, 0.2)
+			seen.ok = t.won
+		end,
+		mimic = function(_room, t)
+			if not t.m then
+				put(t.at + Vector3.new(3, 3, 0))
+			else
+				strike(t.m, 0.25)
+			end
+			seen.ok = t.won
+		end,
+		rockfall = function(room, t)
+			for _, m in room.monsters do
+				if D.hpOf(m) > 0 and m.model.PrimaryPart then
+					put(m.model.PrimaryPart.Position + Vector3.new(3, 1, 0))
+					break
+				end
+			end
+			seen.ok = (t.hits or 0) >= 1
+		end,
+		sweep = function(room, t)
+			for _, m in room.monsters do
+				if D.hpOf(m) > 0 and m.model.PrimaryPart then
+					put(m.model.PrimaryPart.Position + Vector3.new(3, 1, 0))
+					break
+				end
+			end
+			seen.ok = (t.hits or 0) >= 1
+		end,
+		twins = function(_room, t, k)
+			-- (one first, and too slow; then both)
+			if not t.rose then
+				strike(t.two[1].m, 0.5)
+			else
+				strike(t.two[1].m, 0.5)
+				strike(t.two[2].m, 0.5)
+			end
+			seen.ok = t.won and t.rose
+		end,
+		beast = function(room, t)
+			if not t.till then
+				put(t.at + Vector3.new(4, 3, 0))
+			end
+			for _, m in room.monsters do
+				if m.hum.Health < m.hum.MaxHealth * 0.95 then
+					seen.bit = true
+				end
+			end
+			seen.ok = seen.bit
+		end,
+	}
+
+	local function walk(id: string, rank: number, use: any?)
+		seen = {}
+		D.forceTurn = id
+		local inst = open(rank, "clear")
+		D.forceTurn = nil
+		if not inst then
+			return
+		end
+		local tag = string.format("%s (%s-rank)", id, LETTER[rank])
+		local solid, stuck, met, took = nil, nil, false, 0
+		for i, room in inst.rooms do
+			if room.kind == "boss" then
+				break
+			end
+			local t0, turn = clock(), room.turn
+			while room.state ~= "cleared" and not inst.done and clock() - t0 < 120 do
+				heal()
+				if room.state == "wait" then
+					put(open2(room.layout))
+				elseif turn and turn.woke and use and not met then
+					for _, part in turn.things or {} do
+						pcall(function() -- (one that has burst is gone)
+							if part.CanCollide then
+								solid = part.Name
+							end
+						end)
+					end
+					if turn.broken then
+						stuck = "it broke"
+						break
+					end
+					use(room, turn)
+					if seen.ok then
+						met = true
+						took = clock() - t0
+					elseif turn.over then
+						met = true
+						stuck = "over, and it hadn't done it"
+					end
+				else
+					put(open2(room.layout))
+					kill(room.monsters)
+				end
+				wait(0.25)
+			end
+			if room.state ~= "cleared" then
+				stuck = stuck or ("hall " .. i .. " stayed shut")
+			end
+			if turn and #(turn.things or {}) > 0 then
+				stuck = stuck or "things left behind"
+			end
+			if turn and turn.m and id == "beast" and select(2, pcall(function()
+				return turn.m.model.Parent.Name -- (gone, or taken apart: an error or nil)
+			end)) == tostring(turn.m.folderName or "Monsters") then
+				stuck = stuck or "the beast is still there"
+			end
+			if stuck or (use and met) then
+				break
+			end
+		end
+		local held = #(inst.turns or {})
+		if use then
+			check(met and seen.ok and not stuck and not solid, string.format("%s: does what it says, %.0f seconds in", tag, took), tostring(stuck) .. " " .. tostring(solid) .. " met " .. tostring(met))
+		else
+			check(not stuck and held >= 1, tag .. ": left alone, the way opens (" .. held .. " halls had it)", stuck)
+		end
+		D.abandon(inst)
+		session.profile.Data.life.battle = nil
+		wait(0.5)
+	end
+
+	print("2. each one, used")
+	for _, id in Turns.order do
+		if only == nil or only == id then
+			local d = Turns.DEFS[id]
+			walk(id, d.ranks[1], USE[id])
+			if only then
+				walk(id, d.ranks[2], USE[id])
+			end
+		end
+	end
+	print("3. each one, left alone")
+	for _, id in Turns.order do
+		if only == nil or only == id then
+			walk(id, Turns.DEFS[id].ranks[2], nil)
+		end
+	end
+	if only == nil or only == "boss" then
+		print("4. what a run is made of")
+		local runs, first, chosen, dull = {}, {}, 0, 0
+		for k = 1, 5 do
+			local inst = open(3, "lamps")
+			if inst then
+				local free = 0
+				for _, room in inst.rooms do
+					if room.kind == "halls" and not room.turn and not room.task and room.event == nil and not room.mid and not room.alt then
+						free += 1
+					end
+				end
+				dull += free
+				runs[k] = table.concat(inst.turns or {}, "+")
+				chosen += #(inst.turns or {})
+				D.abandon(inst)
+				session.profile.Data.life.battle = nil
+				wait(0.3)
+			end
+		end
+		print("        five C-rank Gates: " .. table.concat(runs, " | "))
+		check(chosen >= 5 and dull == 0, "every plain hall has something going on in it", dull .. " without")
+		-- how the boss is found
+		local moods, same = {}, 0
+		local last = nil
+		for k = 1, 200 do
+			local m = Turns.mood(4, k * 31, last)
+			local id = if m then m.id else "plain"
+			if m and m.id == last then
+				same += 1
+			end
+			last = if m then m.id else last
+			moods[id] = (moods[id] or 0) + 1
+		end
+		check(same == 0 and (moods.hurt or 0) > 15 and (moods.asleep or 0) > 15 and (moods.guards or 0) > 15 and (moods.plain or 0) > 40, string.format("the boss: %d plain, %d hurt, %d asleep, %d guarded of 200, none twice running", moods.plain or 0, moods.hurt or 0, moods.asleep or 0, moods.guards or 0))
+		-- a boss with a gong to ring and kegs to roll
+		for _, id in Turns.BOSS do
+			local inst = open(4, "clear")
+			if inst then
+				local last = inst.rooms[#inst.rooms]
+				last.turn = { id = id, boss = true }
+				for _, room in inst.rooms do
+					local t0 = clock()
+					while room.state ~= "cleared" and room ~= last and clock() - t0 < 90 do
+						heal()
+						put(open2(room.layout))
+						kill(room.monsters)
+						wait(0.25)
+					end
+				end
+				for _ = 1, 60 do
+					heal()
+					put(open2(last.layout))
+					if inst.boss and not inst.boss.mid and not last.holdUntil then
+						break
+					end
+					wait(0.25)
+				end
+				local b = inst.boss
+				if b then
+					check(not inst.mood or b.m.hum.Health <= b.m.hum.MaxHealth * inst.mood.hp + 1, "it stands there as this run has it: " .. (if inst.mood then inst.mood.id else "plain"))
+				end
+				local hp0 = b and b.m.hum.Health or 0
+				if b and id == "gong" then
+					local r0 = last.turn.rings
+					for _ = 1, 8 do
+						heal()
+						put(last.turn.at + Vector3.new(2, 3, 0))
+						wait(0.25)
+					end
+					check(r0 and last.turn.rings < r0, "the boss's gong rings", r0)
+				elseif b then
+					-- (rolled at it)
+					for _, keg in last.turn.kegs or {} do
+						local at = b.m.model.PrimaryPart.Position
+						local way = (Vector3.new(at.X - keg.at.X, 0, at.Z - keg.at.Z)).Unit
+						for _ = 1, 8 do
+							heal()
+							put(keg.at - way * 3 + Vector3.new(0, 3, 0))
+							wait(0.15)
+							if keg.dir or keg.gone then
+								break
+							end
+						end
+						wait(0.8)
+					end
+					local lost = 1 - b.m.hum.Health / hp0
+					check(lost > 0.005 and lost < 0.2, string.format("four kegs rolled at a boss: %.1f%% of it", lost * 100))
+				end
+				D.abandon(inst)
+				session.profile.Data.life.battle = nil
+				wait(0.5)
+			end
+		end
+	end
+end
+
+Harness.run(driver, h, nil, 20000)
+for _, e in h.errors do
+	check(false, "(harness) " .. tostring(e))
+end
+if failures > 0 then
+	print(string.format("\ngate_turns_check: %d FAILED", failures))
+	process.exit(1)
+end
+print("\ngate_turns_check: all ok")

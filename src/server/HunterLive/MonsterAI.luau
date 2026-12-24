@@ -293,10 +293,12 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 	setTele(m, "Charging", "blow")
 	m.busyUntil = ctx.now + wind + 0.12
 	m.blows = (m.blows or 0) + 1
+	local mine = m.blows
 	local reach = m.def.reach + MonsterAI.BLOW.slack
 	local started = ctx.now
 	schedule(ctx.now + wind, function()
-		if m.model and m.model.Parent then
+		-- (thrown off it, and already drawing the next one back: that one's arm stays up)
+		if m.model and m.model.Parent and m.blows == mine then
 			setTele(m, "Charging", nil)
 		end
 		if not alive(m) then
@@ -331,8 +333,15 @@ START.shot = function(m, sp, tgt, ctx)
     local windup = sp.windup * (if sp.basic then 0.75 else 1)
 	face(m, tgt.pos)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
+	local started = ctx.now
 	schedule(ctx.now + windup, function()
 		if not alive(m) then
+			return
+		end
+		-- (its everyday shot, thrown off while it drew: nothing leaves the string)
+		if sp.basic and not m.boss and (m.interruptAt or -1) >= started then
+			m.interrupted = (m.interrupted or 0) + 1
+			setTele(m, sp.tele, nil)
 			return
 		end
 		local from = headPos(m)
@@ -743,11 +752,28 @@ local function mostHurt(m: any, radius: number, ctx: any): any?
 	table.insert(kin, m)
 	for _, a in kin do
 		local f = a.hum.Health / math.max(1, a.hum.MaxHealth)
-		if a.hum.Health > 0 and f < worst then
+		-- (a boss that has had all the mending it gets is no longer worth the spell)
+		local spent = (a.boss and (a.mended or 0) >= MonsterAI.MEND.boss.all) or (a.mid and not a.boss and (a.mended or 0) >= MonsterAI.MEND.mid.all)
+		if a.hum.Health > 0 and f < worst and not spent then
 			best, worst = a, f
 		end
 	end
 	return best
+end
+-- A MEND IS A SHARE OF ITS OWN FULL HEALTH, and a boss has twenty to eighty times an ordinary
+-- monster's: a goblin shaman gave its chief back 490 at a time, more than a new Hunter deals between
+-- two of them, and the fight never ended. On a boss, a mid-boss or an elite a mend is small, and all
+-- of them together only ever give back so much of one fight
+MonsterAI.MEND = { boss = { each = 0.02, all = 0.1 }, mid = { each = 0.04, all = 0.15 }, elite = { each = 0.08, all = 0.3 } }
+function MonsterAI.mend(who: any, share: number): number
+	local rule = if who.boss then MonsterAI.MEND.boss elseif who.mid then MonsterAI.MEND.mid elseif who.elite then MonsterAI.MEND.elite else nil
+	if rule then
+		share = math.max(0, math.min(share, rule.each, rule.all - (who.mended or 0)))
+		who.mended = (who.mended or 0) + share
+	end
+	local was = who.hum.Health
+	who.hum.Health = math.min(who.hum.MaxHealth, was + who.hum.MaxHealth * share)
+	return who.hum.Health - was
 end
 START.heal = function(m, sp, tgt, ctx)
 	local who = mostHurt(m, sp.radius, ctx)
@@ -763,7 +789,7 @@ START.heal = function(m, sp, tgt, ctx)
 			return
 		end
 		done(m, sp)
-		who.hum.Health = math.min(who.hum.MaxHealth, who.hum.Health + who.hum.MaxHealth * sp.amount)
+		MonsterAI.mend(who, sp.amount)
 		fx(ctx, { what = "heal", at = v3(headPos(m)), to = v3((who.model.PrimaryPart :: BasePart).CFrame.Position), points = { v3((who.model.PrimaryPart :: BasePart).CFrame.Position) }, c = sp.c })
 	end)
 	local _ = tgt
@@ -797,7 +823,10 @@ START.ward = function(m, sp, tgt, ctx)
 		end
 		done(m, sp)
 		for _, a in ctx.allies(m, sp.radius) do
-			shellOn(a, sp.dur, ctx, sp.c)
+			-- (never round a boss: with two casters behind it, it could hardly be touched)
+			if not a.boss then
+				shellOn(a, sp.dur, ctx, sp.c)
+			end
 		end
 	end)
 	local _ = tgt

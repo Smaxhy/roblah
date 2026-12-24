@@ -66,11 +66,12 @@ return function(L: any)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local seconds = math.floor((inst.endedAt or os.clock()) - (inst.startedAt or os.clock()))
-		local letter, parts, par = Grade.of({ rooms = #inst.rooms, seconds = seconds, taken = rec.taken, health = hum and hum.MaxHealth or 100, falls = rec.downs })
+		local own = inst.gradeBy or {} -- (a Red Gate's: RedForest)
+		local letter, parts, par = Grade.of({ rooms = #inst.rooms, seconds = seconds, taken = rec.taken, health = hum and hum.MaxHealth or 100, falls = rec.downs, par = own.par, held = own.held, long = own.long })
 		-- (carried through it: a grade to look at, but the bonuses are for who did the carrying)
 		local carried = inst.carried and inst.carried[player] ~= nil
 		local c = record(life)
-		local key = "r" .. rank
+		local key = (own.key or "r") .. rank
 		local first = not carried and c.first[key] ~= true
 		local best = tonumber(c.best[key])
 		if not carried then
