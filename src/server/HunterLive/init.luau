@@ -1601,7 +1601,7 @@ function HunterLive.install(S)
 		end
 		local bl = buildLive(life)
 		local prank = rankOf(session)
-		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = life and life.gear, worn = wornIds })
+		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds })
 		local item = if type(o.weapon) == "table" then o.weapon else nil
 		o.name = player.Name
 		o.hair = hair
@@ -5596,7 +5596,7 @@ function HunterLive.install(S)
 		end
 		return {
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
-			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = life.gear.feet } else nil, worn = worn,
+			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = if Wear and Wear.hidden and Wear.hidden(life, "feet") then nil else life.gear.feet } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
 			unlocked = if #pieces > 0 or #sets > 0 then { pieces = pieces, sets = sets } else nil,
 		}

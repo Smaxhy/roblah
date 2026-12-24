@@ -76,7 +76,7 @@ function OneLook.opts(ap: any, how: any?): any
 		end
 	end
 	if #list > 0 then
-		out.accessories = Accessories.fit(list)
+		out.accessories = Accessories.fit(list, math.max(Accessories.MAX_WORN, #list), true) -- (everything worn shows)
 	end
 	return out
 end

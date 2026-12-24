@@ -5,6 +5,7 @@
 
 		Drops.grade(rank, roll, from?)  a crystal's grade: the monster's own rank, or lower
 		Drops.cache(rank, from?)        the chance that a weapon cache lies beside a crystal
+		Drops.body(rank)                of the wearables that drop, how many are body gear
 		Drops.chest(rank, big, luck?)   the chance that a chest (big: the boss's hoard) holds a weapon
 
 	`from` is who it fell from: "boss", "mid", "elite", or nil (anything else). `roll` is 0 to 1, given
@@ -26,6 +27,13 @@ Drops.CACHE_FROM = { boss = 3, mid = 2, elite = 1.5 }
 Drops.CHEST = { 0.04, 0.035, 0.03, 0.02, 0.012, 0.006 }
 Drops.HOARD = { 0.3, 0.26, 0.22, 0.16, 0.1, 0.05 }
 Drops.LUCK = 0.5 -- 100 Luck makes a chest's weapon half as likely again
+
+-- of the wearables that drop, how many are body gear (shoulders, arms, chest, legs, aura:
+-- Hunter/BodyGear), E..S; and its grade is rolled as a crystal's is (Drops.grade): a rank's own is rare
+Drops.BODY = { 0.25, 0.22, 0.2, 0.17, 0.13, 0.1 }
+function Drops.body(rank: any): number
+	return Drops.BODY[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]
+end
 
 local function at(t: { number }, rank: any): number
 	return t[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]

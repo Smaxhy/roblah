@@ -1658,6 +1658,7 @@ startHunterRecord(data)
 	end
 	handlers.wearEquip = wearHandler("equip", "id")
 	handlers.wearRemove = wearHandler("remove", "slot")
+	handlers.wearHide = wearHandler("hide", "slot") -- { slot, on = bool }: left off the model, still counted
 	handlers.wearBuy = wearHandler("buy", "id")
 	handlers.wearSell = wearHandler("sell", "id")
 

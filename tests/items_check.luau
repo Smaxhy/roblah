@@ -52,7 +52,7 @@ end
 
 print("1. capes and boots")
 do
-	check(table.find(pack.gear.slots, "cape") ~= nil and table.find(pack.gear.slots, "feet") ~= nil and #W.slotIds() == 13, "the cape and the boots are gear slots of their own (13 worn slots)")
+	check(table.find(pack.gear.slots, "cape") ~= nil and table.find(pack.gear.slots, "feet") ~= nil and #W.slotIds() == 18, "the cape and the boots are gear slots of their own (18 worn slots)")
 	local capes, boots, noLook = 0, 0, {}
 	local band = {}
 	for _, w in W.list do
@@ -84,7 +84,7 @@ do
 		end
 	end
 	local slotsN = v.wearables and #v.wearables.slots or 0
-	check(slotsN == 13, "the Gear page's view lists the cape and boots slots", slotsN)
+	check(slotsN == 18, "the Gear page's view lists the cape and boots slots", slotsN)
 	local _ = seen
 end
 
