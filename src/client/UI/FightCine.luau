@@ -257,6 +257,8 @@ local LOOK_OF = {
 	stormpeak = "sky", celestial = "void", starfall = "void", rift = "void", subway = "street", street = "street",
 	alley = "street", dojo = "dojo", rooftop = "roof",
 }
+LOOK_OF.eclipse, LOOK_OF.luggage, LOOK_OF.upturned, LOOK_OF.leviathan, LOOK_OF.glasssea = "sand", "hall", "void", "crypt", "void"
+require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(LOOK_OF)
 FightCine.LOOK_OF = LOOK_OF
 local RANK_LIGHT = { { 170, 180, 205 }, { 96, 214, 136 }, { 92, 164, 255 }, { 172, 116, 255 }, { 255, 152, 64 }, { 255, 84, 72 } }
 local RED_LIGHT = { 255, 52, 58 }
@@ -1430,13 +1432,13 @@ local function buildScreen(film: any, layer: Instance)
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, if narrow then -12 else -24, 1, if narrow then -10 else -16),
 		Size = UDim2.fromOffset(if keys then 168 else 128, if narrow then 44 else 48),
-		BackgroundColor3 = Color3.fromRGB(240, 243, 250),
+		BackgroundColor3 = Theme.tint.text,
 		BackgroundTransparency = 0.08,
 		AutoButtonColor = true,
 		Text = if keys then "SKIP (Space)" else "SKIP >>",
-		TextColor3 = Color3.fromRGB(14, 18, 30),
+		TextColor3 = Theme.tint.panelLo,
 		FontFace = F.display,
-		TextSize = if narrow then 18 else 20,
+		TextSize = if narrow then 17 else 22,
 		ZIndex = Z + 9,
 		Parent = root,
 	}, {
@@ -1472,11 +1474,11 @@ local function nameCard(film: any, spec: any)
 		end
 	end
 	local kicker = Kit.caps({ Name = "Kicker", Text = spec.kicker or "", FontFace = F.display, TextSize = if narrow then 12 else 14, TextColor3 = color, Position = UDim2.fromOffset(x, if narrow then 8 else 10), Size = UDim2.new(1, -x, 0, 16), ZIndex = Z + 5, Parent = holder })
-	local title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Text = string.upper(spec.title or ""), FontFace = F.display, TextSize = if narrow then 30 else 40, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, Position = UDim2.fromOffset(x, if narrow then 24 else 26), Size = UDim2.new(1, -x, 0, if narrow then 36 else 46), ZIndex = Z + 5, Parent = holder })
+	local title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Text = string.upper(spec.title or ""), FontFace = F.display, TextSize = if narrow then 28 else 34, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, Position = UDim2.fromOffset(x, if narrow then 24 else 26), Size = UDim2.new(1, -x, 0, if narrow then 36 else 46), ZIndex = Z + 5, Parent = holder })
 	new("UIStroke", { Color = BLACK, Thickness = 2, Transparency = 0.35, Parent = title })
 	local scale = new("UIScale", { Scale = 1.5, Parent = title })
 	local rule = new("Frame", { Name = "Rule", BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(x, if narrow then 62 else 74), Size = UDim2.new(0, 0, 0, 2), ZIndex = Z + 5, Parent = holder })
-	local sub = new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Text = spec.sub or "", FontFace = F.uiMedium, TextSize = if narrow then 13 else 16, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, Position = UDim2.fromOffset(x, if narrow then 68 else 82), Size = UDim2.new(1, -x, 0, 20), ZIndex = Z + 5, Parent = holder })
+	local sub = new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Text = spec.sub or "", FontFace = F.uiMedium, TextSize = if narrow then 13 else 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, Position = UDim2.fromOffset(x, if narrow then 68 else 82), Size = UDim2.new(1, -x, 0, 20), ZIndex = Z + 5, Parent = holder })
 	kicker.TextTransparency = 1
 	Kit.tween(kicker, 0.2, { TextTransparency = 0 })
 	Kit.tween(title, 0.16, { TextTransparency = 0 })
@@ -1524,20 +1526,20 @@ end
 local function plates(film: any, you: string, youColor: Color3, foe: string, foeColor: Color3, sub: string?)
 	local narrow = film.narrow
 	local function plate(side: number, name: string, color: Color3, line: string?)
-		local f = new("Frame", { Name = if side < 0 then "PlateYou" else "PlateFoe", BackgroundColor3 = Color3.fromRGB(8, 10, 16), BackgroundTransparency = 0.2, BorderSizePixel = 0, AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0), Position = UDim2.new(if side < 0 then -0.5 else 1.5, 0, 0.16, 0), Size = UDim2.new(if narrow then 0.44 else 0.3, 0, 0, if narrow then 50 else 58), ZIndex = Z + 4, Parent = film.ui }, {
+		local f = new("Frame", { Name = if side < 0 then "PlateYou" else "PlateFoe", BackgroundColor3 = Theme.tint.shade, BackgroundTransparency = 0.2, BorderSizePixel = 0, AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0), Position = UDim2.new(if side < 0 then -0.5 else 1.5, 0, 0.16, 0), Size = UDim2.new(if narrow then 0.44 else 0.3, 0, 0, if narrow then 50 else 58), ZIndex = Z + 4, Parent = film.ui }, {
 			new("UIStroke", { Color = color, Thickness = 1.5, Transparency = 0.3 }),
 		})
 		new("Frame", { Name = "Edge", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0), Position = UDim2.fromScale(if side < 0 then 0 else 1, 0), Size = UDim2.new(0, 5, 1, 0), ZIndex = Z + 5, Parent = f })
-		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Text = string.upper(name), FontFace = F.display, TextSize = if narrow then 20 else 26, TextColor3 = WHITE, TextXAlignment = if side < 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -32, 0, if narrow then 26 else 30), ZIndex = Z + 5, Parent = f })
+		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Text = string.upper(name), FontFace = F.display, TextSize = if narrow then 22 else 28, TextColor3 = WHITE, TextXAlignment = if side < 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -32, 0, if narrow then 26 else 30), ZIndex = Z + 5, Parent = f })
 		if line and line ~= "" then
-			Kit.caps({ Name = "Line", Text = line, FontFace = F.displayMed, TextSize = if narrow then 11 else 12, TextColor3 = color, TextXAlignment = if side < 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Position = UDim2.fromOffset(16, if narrow then 30 else 36), Size = UDim2.new(1, -32, 0, 14), ZIndex = Z + 5, Parent = f })
+			Kit.caps({ Name = "Line", Text = line, FontFace = F.displayMed, TextSize = if narrow then 12 else 12, TextColor3 = color, TextXAlignment = if side < 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Position = UDim2.fromOffset(16, if narrow then 30 else 36), Size = UDim2.new(1, -32, 0, 14), ZIndex = Z + 5, Parent = f })
 		end
 		Kit.tween(f, 0.32, { Position = UDim2.new(if side < 0 then 0 else 1, if side < 0 then (if narrow then 12 else 28) else (if narrow then -12 else -28), 0.16, 0) }, Enum.EasingStyle.Quart)
 		return f
 	end
 	plate(-1, you, youColor, "You")
 	plate(1, foe, foeColor, sub)
-	local vs = new("TextLabel", { Name = "Versus", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.fromOffset(80, if narrow then 50 else 58), Text = "VS", FontFace = F.display, TextSize = if narrow then 26 else 34, TextColor3 = C.accentHi, TextTransparency = 1, ZIndex = Z + 5, Parent = film.ui })
+	local vs = new("TextLabel", { Name = "Versus", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.fromOffset(80, if narrow then 50 else 58), Text = "VS", FontFace = F.display, TextSize = if narrow then 28 else 34, TextColor3 = C.accentHi, TextTransparency = 1, ZIndex = Z + 5, Parent = film.ui })
 	new("UIStroke", { Color = BLACK, Thickness = 2, Transparency = 0.3, Parent = vs })
 	task.delay(0.25, function()
 		if vs.Parent then
@@ -1555,15 +1557,15 @@ local function slam(film: any, word: string, color: Color3?, line: string?, y: n
 	local f = new("Frame", { Name = "Slam", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y or 0.46), Size = UDim2.new(0.92, 0, 0, if narrow then 110 else 150), ZIndex = Z + 6, Parent = film.ui })
 	film.slamFrame = f
 	-- (a long word, GATE CLEARED on a phone, shrinks to fit the width; never bigger than its size)
-	local t = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = string.upper(word), FontFace = F.display, TextScaled = true, TextSize = if narrow then 50 else 84, TextColor3 = WHITE, TextTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 64 else 96), ZIndex = Z + 6, Parent = f })
-	new("UITextSizeConstraint", { MaxTextSize = if narrow then 50 else 84, Parent = t })
+	local t = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = string.upper(word), FontFace = F.display, TextScaled = true, TextSize = if narrow then 48 else 72, TextColor3 = WHITE, TextTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 64 else 96), ZIndex = Z + 6, Parent = f })
+	new("UITextSizeConstraint", { MaxTextSize = if narrow then 48 else 72, Parent = t })
 	new("UIStroke", { Color = (color or C.accentHi):Lerp(BLACK, 0.55), Thickness = if narrow then 2 else 3, Transparency = 0.1, Parent = t })
 	new("UIGradient", { Color = ColorSequence.new(WHITE, (color or C.accentHi):Lerp(WHITE, 0.35)), Rotation = 90, Parent = t })
 	local sc = new("UIScale", { Scale = 1.8, Parent = t })
 	Kit.tween(t, 0.12, { TextTransparency = 0 })
 	Kit.tween(sc, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 	if line and line ~= "" then
-		local l = Kit.caps({ Name = "Line", Text = line, FontFace = F.displayMed, TextSize = if narrow then 14 else 18, TextColor3 = color or C.accentHi, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Position = UDim2.fromOffset(0, if narrow then 66 else 100), Size = UDim2.new(1, 0, 0, 22), ZIndex = Z + 6, Parent = f })
+		local l = Kit.caps({ Name = "Line", Text = line, FontFace = F.displayMed, TextSize = if narrow then 14 else 17, TextColor3 = color or C.accentHi, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Position = UDim2.fromOffset(0, if narrow then 66 else 100), Size = UDim2.new(1, 0, 0, 22), ZIndex = Z + 6, Parent = f })
 		task.delay(0.2, function()
 			if l.Parent then
 				Kit.tween(l, 0.3, { TextTransparency = 0 })

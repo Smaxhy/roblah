@@ -455,13 +455,15 @@ do
 		end
 		-- (the same card twice in a life: only Gates, mourning and things the player asked for)
 		local seen = {}
-		for _, y in t.years do
-			for _, id in y.cards do
-				local e = sim.eventsById[id]
+		-- (as the player saw them: a card that was dealt and never came up hasn't been met)
+		for _, c in t.rec.cards do
+			local id = c.id
+			local e = sim.eventsById[id]
+			if e then
 				if seen[id] and (e.once or (e.weight or 10) > 0) and not e.always and not api.asksGate(id) then
-					table.insert(twice, id)
+					table.insert(twice, string.format("%s in a %s life, at %s and %s", id, t.kind, tostring(seen[id]), tostring(c.age)))
 				end
-				seen[id] = true
+				seen[id] = c.age or true
 			end
 		end
 	end

@@ -1108,7 +1108,7 @@ function Weapons.gearList(): { any }
 					slot = "weapon",
 					price = if w.price and st.stars == 1 and not shiny then w.price else 0,
 					unique = not (w.price and st.stars == 1 and not shiny),
-					minAge = if w.id == "shortsword" then 12 else 14,
+					minAge = 12, -- (a licence at twelve: what a Hunter wins or buys, a Hunter can hold)
 					rarity = if shiny then (if st.stars >= 3 then "unreal" else "legendary") else st.rarity,
 					desc = w.desc .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
 					clash = clash,

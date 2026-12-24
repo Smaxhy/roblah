@@ -271,7 +271,7 @@ for i, kind in Monsters.ORDER do
 		end
 		local n = 0
 		for _, x in model:GetDescendants() do
-			if x:IsA("BasePart") and x:GetAttribute("BossPiece") then
+			if x:IsA("BasePart") and x:GetAttribute("BossPiece") and not x:GetAttribute("KitWeapon") then
 				n += 1
 				if x.CanCollide or not x.Massless or x.Anchored then
 					why = x.Name .. " collides, weighs or is anchored"
@@ -307,7 +307,7 @@ for i, kind in Monsters.ORDER do
 		local again = BossLooks.apply(model, id, { rank = 6, force = true, mid = string.match(id, "^mid_") ~= nil })
 		local m2 = 0
 		for _, x in model:GetDescendants() do
-			if x:IsA("BasePart") and x:GetAttribute("BossPiece") then
+			if x:IsA("BasePart") and x:GetAttribute("BossPiece") and not x:GetAttribute("KitWeapon") then
 				m2 += 1
 			end
 		end

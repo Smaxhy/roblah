@@ -1518,6 +1518,111 @@
     return !cell.isText && cell.parent && shownIn.get(cell) === 1 ? cell.parent : cell;
   };
 
+  // TWO SCREENS OVER EACH OTHER (tests/layers_check): rectangles of different screens (the first
+  // frame under a ScreenGui, or under a layer's Column) that cross and both take a press, or both
+  // hold words. What lies under a window's shade (a plate over most of the page that takes the
+  // press) is out of reach and dimmed: it doesn't count.
+  function screensOver() {
+    const issues = [];
+    if (!lastRender) return issues;
+    const rr = lastRender.root.getBoundingClientRect();
+    const sx = rr.left, sy = rr.top, W = rr.width, H = rr.height;
+    const screen = rect(0, 0, W, H);
+    const input = (n) => n && (/^(TextButton|ImageButton|TextBox)$/.test(n.cls) || n.p.Active === true);
+    const owner = (el) => { for (let e = el; e; e = e.parentElement) if (e._grNode) return e._grNode; return null; };
+    const rootOf = (n) => { let x = n; while (x.parent && x.parent.parent && x.parent.name !== "Column") x = x.parent; return x; };
+    const box = (n) => { const r = n.el.getBoundingClientRect(); return rect(r.left - sx, r.top - sy, r.right - sx, r.bottom - sy); };
+    const big = (n) => { const b = meet(box(n), screen); return area(b) > 0.85 * W * H; };
+    // the one a press at (x, y) reaches
+    const top = (x, y) => {
+      for (const el of document.elementsFromPoint(x + sx, y + sy)) {
+        for (let n = owner(el); n; n = n.parent) if (input(n) && n.el && n.el.contains(el)) return n;
+      }
+      return null;
+    };
+    const covered = (n, m) => [[0.5, 0.5], [0.15, 0.3], [0.85, 0.7]].every(([u, v]) => {
+      const x = m.l + (m.r - m.l) * u + sx, y = m.t + (m.b - m.t) * v + sy;
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (n.el.contains(el)) return false;
+        if (el.classList.contains("gr-bg") && bgAlphaAt(el, x, y) >= 0.9) return true;
+      }
+      return false;
+    });
+    const inside = (n, a) => { for (let x = n; x; x = x.parent) if (x === a) return true; return false; };
+    const list = [];
+    const walk = (n) => {
+      if (n.el && n.el.isConnected) {
+        const words = n.isText && n.textInfo && (n.p.TextTransparency ?? 0) < 0.9 && n.textInfo.t.runs.some((r) => r.text.trim());
+        const press = /^(TextButton|ImageButton|TextBox)$/.test(n.cls);
+        if ((words || press) && !big(n)) {
+          const clip = clipOf(n.el, screen, sx, sy).clip;
+          let r = meet(box(n), clip);
+          if (words && !press) {
+            const f = inkOf(n.textInfo.block, sx, sy).map((q) => meet(q.ink, clip)).filter((q) => area(q) > 0);
+            r = f.length ? f.reduce((u, q) => rect(Math.min(u.l, q.l), Math.min(u.t, q.t), Math.max(u.r, q.r), Math.max(u.b, q.b))) : rect(0, 0, 0, 0);
+          }
+          if (r.r - r.l > 3 && r.b - r.t > 3) {
+            const root = rootOf(n);
+            const hits = [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].map(([u, v]) => top(r.l + (r.r - r.l) * u, r.t + (r.b - r.t) * v));
+            const shaded = hits.every((t) => t && big(t) && rootOf(t) !== root);
+            if (!shaded) list.push({ n, r, root, words, press: press && hits.some((t) => t && inside(t, n)) });
+          }
+        }
+      }
+      n.kids.forEach(walk);
+    };
+    lastRender.guis.forEach((g) => g.kids.forEach(walk));
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.root === b.root) continue;
+      const both = a.press && b.press ? "press" : a.words && b.words ? "words" : null;
+      if (!both) continue;
+      const m = meet(a.r, b.r);
+      // (words with a solid plate drawn over them there can't be seen: nothing to be confused by)
+      if (both === "words" && (covered(a.n, m) || covered(b.n, m))) continue;
+      if (m.r - m.l > 3 && m.b - m.t > 3) issues.push({ kind: "over", sub: both, path: pathOf(a.n), box: boxOf(m), text: String(a.n.p.Text || "").slice(0, 60), other: { path: pathOf(b.n), text: String(b.n.p.Text || "").slice(0, 60) } });
+    }
+    return issues;
+  }
+
+  // WHAT A PRESS IN THE MIDDLE OF EACH BUTTON REACHES (tests/press_check): a button on the page
+  // whose middle belongs to something else (a pill of another ScreenGui, a frame that takes the
+  // press) can be seen and not used. `shade`: what took it covers most of the page.
+  function buttonsCovered() {
+    const issues = [];
+    if (!lastRender) return issues;
+    const rr = lastRender.root.getBoundingClientRect();
+    const sx = rr.left, sy = rr.top, W = rr.width, H = rr.height;
+    const screen = rect(0, 0, W, H);
+    const isButton = (n) => /^(TextButton|ImageButton|TextBox)$/.test(n.cls) && n.p.Active !== false && n.p.Interactable !== false;
+    const takes = (n) => isButton(n) || (n.p && n.p.Active === true);
+    const owner = (el) => { for (let e = el; e; e = e.parentElement) if (e._grNode) return e._grNode; return null; };
+    const inside = (n, a) => { for (let x = n; x; x = x.parent) if (x === a) return true; return false; };
+    const walk = (n) => {
+      if (n.el && n.el.isConnected && isButton(n)) {
+        const b = n.el.getBoundingClientRect();
+        const whole = rect(b.left - sx, b.top - sy, b.right - sx, b.bottom - sy);
+        const r = meet(whole, clipOf(n.el, screen, sx, sy).clip);
+        // (scrolled away, or off the page: tests/ui_check's own business)
+        if (area(whole) > 9 && area(r) > 0.6 * area(whole) && area(r) < 0.85 * W * H) {
+          const x = (r.l + r.r) / 2 + sx, y = (r.t + r.b) / 2 + sy;
+          let t = null;
+          for (const el of document.elementsFromPoint(x, y)) {
+            for (let k = owner(el); k; k = k.parent) if (takes(k) && k.el && k.el.contains(el)) { t = k; break; }
+            if (t) break;
+          }
+          if (t && !inside(t, n) && !inside(n, t)) {
+            const tb = t.el.getBoundingClientRect();
+            issues.push({ kind: "covered", path: pathOf(n), text: String(n.p.Text || "").slice(0, 40), box: boxOf(r), other: { path: pathOf(t), text: String(t.p.Text || "").slice(0, 40) }, shade: tb.width * tb.height > 0.85 * W * H });
+          }
+        }
+      }
+      n.kids.forEach(walk);
+    };
+    lastRender.guis.forEach((g) => g.kids.forEach(walk));
+    return issues;
+  }
+
   function textlint(lopts) {
     const o = Object.assign({ tolerance: 2, lineOverlap: 1 }, lopts || {});
     const issues = [];
@@ -1773,5 +1878,5 @@
     return { warnings: warnings.slice() };
   }
 
-  window.GuiRender = { render, parseRich, textlint, version: 1 };
+  window.GuiRender = { render, parseRich, textlint, screensOver, buttonsCovered, version: 1 };
 })();

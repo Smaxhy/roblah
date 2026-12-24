@@ -69,8 +69,10 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local WeaponFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 WeaponFx.parent = nil :: Instance?
 WeaponFx.STYLES = { "slash", "smash", "thrust", "shot", "throw", "spell", "gust", "heal", "punch", "lash", "bash" }
 
@@ -238,6 +240,7 @@ local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, 
 	p.Transparency = transparency or 0
 	p.Name = "Fx"
 	p.Parent = parent
+	Shipped.wear(p)
 	return p
 end
 
@@ -676,8 +679,8 @@ local function projectile(s, from: Vector3, to: Vector3, size: Vector3, speed: n
 		local function posOf(): Vector3?
 			return if bolt.Parent and bolt.Transparency < 1 then bolt.Position else nil
 		end
-		pcall(CombatFx.spriteTrail, posOf, if s.shiny then GOLD else s.pal.color, t, { tex = "glow", size = L * 1.4, life = 0.18, every = 0.016, bright = 2.2 + s.stars * 0.3 })
-		pcall(CombatFx.spriteTrail, posOf, s.pal.light, t, { tex = "streak", size = L * 2, aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 2.8 })
+		Watch.try("WeaponFx: spriteTrail", CombatFx.spriteTrail, posOf, if s.shiny then GOLD else s.pal.color, t, { tex = "glow", size = L * 1.4, life = 0.18, every = 0.016, bright = 2.2 + s.stars * 0.3 })
+		Watch.try("WeaponFx: spriteTrail", CombatFx.spriteTrail, posOf, s.pal.light, t, { tex = "streak", size = L * 2, aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 2.8 })
 	end
 	task.delay(t, function()
 		bolt.Transparency = 1
@@ -1040,7 +1043,14 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 	local trailColor = if typeof(ench) == "Color3" then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1):Lerp(pal.light, 0.5)), ColorSequenceKeypoint.new(0.45, pal.color), ColorSequenceKeypoint.new(1, ench) }) else nil
 	local onFor = if opts.info then math.clamp((opts.sweep or 0.06) + 0.07, 0.09, 0.2) else nil
 	trailsOn(model, onFor or if opts.combo then .115 else opts.duration or DURATION[style] or .22, trailColor)
+	-- (one line a blow is enough: an ordinary swing has its arc and the weapon's own trail; only a big
+	-- one, and one whose weapon has no trail, runs a second light along the tip)
+	local big = opts.heavy == true or (tonumber(opts.combo) or 1) >= 4 or opts.info == nil or (opts.info.move ~= nil and opts.info.last ~= false)
+	local pics = CombatFx._sprites and CombatFx._sprites()
+	local real = pics ~= nil and pics.built ~= nil and pics.built("streak")
+	if (big and real) or #WeaponFx.trails(model) == 0 or typeof(ench) == "Color3" then
 	pcall(spriteTrailOn, model, style, onFor or if opts.combo then .115 else opts.duration or DURATION[style] or .22, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
+	end
 	local combo = tonumber(opts.combo)
 	local step = if combo then ((math.max(1, math.floor(combo)) - 1) % 4) + 1 else nil
 	local s = {
@@ -1214,7 +1224,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 	sparks.LightEmission = 0.9
 	sparks.LightInfluence = 0
 	sparks.Parent = host
-	sparks:Emit(math.floor(9 * big + 4))
+	Watch.emit(sparks, math.floor(9 * big + 4))
 	-- dust: a soft puff that swells and thins
 	local dust = Instance.new("ParticleEmitter")
 	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -1230,7 +1240,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 	dust.Rotation = NumberRange.new(0, 360)
 	dust.RotSpeed = NumberRange.new(-40, 40)
 	dust.Parent = host
-	dust:Emit(if heavy or crit then 6 else 3)
+	Watch.emit(dust, if heavy or crit then 6 else 3)
 	if heavy or crit then
 		-- embers: slow, drifting up, the last thing to fade
 		local embers = Instance.new("ParticleEmitter")
@@ -1247,7 +1257,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 		embers.LightEmission = 1
 		embers.LightInfluence = 0
 		embers.Parent = host
-		embers:Emit(math.floor(8 * big))
+		Watch.emit(embers, math.floor(8 * big))
 		-- a shell of force snapping out from the blow
 		local shell = Instance.new("Part")
 		shell.Name = "HitShell"
@@ -1366,7 +1376,7 @@ function WeaponFx.equip(model: Model, opts: any?)
 		local hot = if CombatFx.high() then 3 else 1.6
 		local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 3)
 		for i = 1, math.min(#pieces, 2 + stars + (if shiny then 2 else 0)) do
-			local pp = pieces[i].Position + Vector3.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4)
+			local pp = pieces[i].CFrame.Position + Vector3.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4)
 			S.emit("star", { at = pp, delay = (i - 1) * 0.06, life = 0.4, size = { { 0, 0.1 }, { 0.3, 0.9 + 0.2 * stars }, { 1, 0.1 } }, alpha = { { 0, 1 }, { 1, 0.2 } }, color = if shiny then GOLD else Color3.new(1, 1, 1):Lerp(color, 0.35), bright = hot, rot = math.random() * 90, spin = 200 })
 		end
 		if CombatFx.glowAt then

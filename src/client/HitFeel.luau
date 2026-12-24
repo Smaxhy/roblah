@@ -26,6 +26,7 @@
 local Players = game:GetService("Players")
 
 local HitFeel = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 local function sibling(name: string): any
 	local ok, m = pcall(function()
@@ -155,11 +156,11 @@ local function whoosh(model: any, info: any, at: Vector3, mine: boolean)
 	elseif info.step then
 		pitch *= 0.97 + (info.step % 4) * 0.035
 	end
-	local gain = (if mine then 0.8 else 0.34) * (if info.fin or info.heavy then 1.12 else 1)
-	pcall(W.weapon, model:GetAttribute("WeaponFamily") or "gauntlets", "swing", at, { volume = gain, pitch = pitch, style = model:GetAttribute("WeaponStyle"), power = info.power })
+	local gain = (if mine then 0.8 else 0.34) * (if info.fin or info.heavy then 1.2 else 0.9)
+	Watch.try("HitFeel: weapon", W.weapon, model:GetAttribute("WeaponFamily") or "gauntlets", "swing", at, { volume = gain, pitch = pitch, style = model:GetAttribute("WeaponStyle"), power = info.power })
 	-- (a heavy weapon also moves the air under it)
 	if (w == "heavy" or w == "crushing") and (mine or info.heavy) and W.play then
-		pcall(W.play, "wind.big", at, { volume = gain * (if w == "crushing" then 0.34 else 0.22), pitch = if info.heavy then 0.7 else 0.92 })
+		Watch.try("HitFeel: play", W.play, "wind.big", at, { volume = gain * (if w == "crushing" then 0.34 else 0.22), pitch = if info.heavy then 0.7 else 0.92 })
 	end
 end
 
@@ -201,7 +202,7 @@ function HitFeel.strike(model: any, info: any)
 	if info.move then
 		local P = mod("PurposeFx")
 		if P and (info.beat or 1) == 1 then
-			pcall(P.begin, model, info)
+			Watch.try("HitFeel: begin", P.begin, model, info)
 		end
 		if info.beats and info.beats > 1 and info.beat < info.beats then
 			force *= 0.55 -- (a flurry's small ones)
@@ -223,7 +224,7 @@ function HitFeel.contact(model: any, info: any)
 	if info.id then
 		local Sig = mod("SignatureFx")
 		if Sig then
-			pcall(Sig.contact, model, info)
+			Watch.try("HitFeel: contact", Sig.contact, model, info)
 		end
 	end
 	if info.move then
@@ -238,8 +239,8 @@ function HitFeel.contact(model: any, info: any)
 		if mv and mv.floor and mineModel(model) then
 			local C2 = mod("CombatFx")
 			if C2 then
-				pcall(C2.shake, 0.3)
-				pcall(C2.nudge, Vector3.new(0, -1, 0), 0.8)
+				Watch.try("HitFeel: shake", C2.shake, 0.3)
+				Watch.try("HitFeel: nudge", C2.nudge, Vector3.new(0, -1, 0), 0.8)
 			end
 		end
 		return
@@ -257,16 +258,16 @@ function HitFeel.contact(model: any, info: any)
 	local at = HitFeel.tipOf(model) or root.Position + root.CFrame.LookVector * 5
 	local pal = F.palette(model:GetAttribute("WeaponElement"))
 	local spot = Vector3.new(at.X, root.Position.Y - 3, at.Z)
-	pcall(B.ground, spot, { radius = 4.2 * k, color = pal.core, dir = root.CFrame.LookVector })
+	Watch.try("HitFeel: ground", B.ground, spot, { radius = 4.2 * k, color = pal.core, dir = root.CFrame.LookVector })
 	local W = mod("WorldSfx")
 	if W and W.play then
-		pcall(W.play, "earth.crack", spot, { volume = 0.5 * k * (if mine then 1 else 0.6), pitch = 0.86 })
+		Watch.try("HitFeel: play", W.play, "earth.crack", spot, { volume = 0.5 * k * (if mine then 1 else 0.6), pitch = 0.86 })
 	end
 	if mine then
-		pcall(F.shake, 0.34 * k)
-		pcall(F.nudge, Vector3.new(0, -1, 0), 0.9 * k)
+		Watch.try("HitFeel: shake", F.shake, 0.34 * k)
+		Watch.try("HitFeel: nudge", F.nudge, Vector3.new(0, -1, 0), 0.9 * k)
 	else
-		pcall(F.shakeAt, spot, 0.22 * k, 45)
+		Watch.try("HitFeel: shakeAt", F.shakeAt, spot, 0.22 * k, 45)
 	end
 end
 
@@ -324,6 +325,16 @@ local function touch(model: any, at: Vector3, from: Vector3, dir: Vector3): Vect
 	return Vector3.new(at.X, y, at.Z) - Vector3.new(dir.X, 0, dir.Z) * wide
 end
 
+-- the colour of its body, for the bits that fly off a slime or a plant
+local function skinOf(model: any): Color3?
+	for _, n in { "Torso", "Body", "UpperTorso" } do
+		local p = model:FindFirstChild(n)
+		if p and p:IsA("BasePart") and p.Transparency < 0.9 then
+			return p.Color
+		end
+	end
+	return nil
+end
 function HitFeel.landed(d: any, now: boolean?)
 	local who = Players:GetPlayerByUserId(tonumber(d.player) or 0)
 	local ch = who and who.Character
@@ -407,11 +418,21 @@ function HitFeel.landed(d: any, now: boolean?)
 		local model = modelOf(type(d.ids) == "table" and d.ids[i], at)
 		local spot = touch(model, at, from, way)
 		local k = if i == 1 then 1 else 0.72
-		pcall(B.struck, spot, {
+		local HS = mod("HitSfx")
+		local on = if model and HS then HS.surfaceOf(model) else nil
+		Watch.try("HitFeel: struck", B.struck, spot, {
+			on = on, skin = if on == "slime" or on == "wood" then skinOf(model) else nil,
 			dir = (way + dir * 0.6 + (if (id == "risingCut" and heavy) or (mv and mv.does == "launch") then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
 			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
 		})
 		F.noteHit(at, el)
+		-- (an enchanted weapon's own touch over the hit, by its strongest enchant: client/EnchantFx)
+		if i <= 2 and not small then
+			local E = mod("EnchantFx")
+			if E then
+				Watch.try("HitFeel: hit", E.hit, ch, spot, way, force * k)
+			end
+		end
 		if mv and i <= 3 then
 			local P = mod("PurposeFx")
 			local okP, why = true, nil
@@ -422,14 +443,20 @@ function HitFeel.landed(d: any, now: boolean?)
 				warn("[PurposeFx] " .. tostring(d.move) .. ": " .. tostring(why))
 			end
 		end
-		if i <= 2 then
+		if i == 1 and (crit or kill or force >= 0.9 or el ~= "physical") then
 			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else color, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
 		end
 		if model and MA then
-			pcall(MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })
+			Watch.try("HitFeel: struck", MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })
 		end
 		if i <= 2 then
-			pcall(F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine })
+			Watch.try("HitFeel: hitSound", F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, on = on, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
+		end
+		if kill and mine then
+			local H = mod("HitSfx")
+			if H then
+				Watch.try("HitFeel: moment", H.moment, "kill", spot, true)
+			end
 		end
 		-- (both bodies hold for the same moment: the heavier, the longer; a crit half as long again)
 		if mine and i == 1 then
@@ -437,25 +464,36 @@ function HitFeel.landed(d: any, now: boolean?)
 			stop *= (if small then 0.4 else 1) * (if crit then 1.45 elseif kill then 1.25 else 1)
 			F.hitstop(math.min(stop, 0.17), model)
 		elseif mine and model and MA then
-			pcall(MA.hold, model, if row and WF then WF.pick(row.stop, step, heavy) else 0.05)
+			Watch.try("HitFeel: hold", MA.hold, model, if row and WF then WF.pick(row.stop, step, heavy) else 0.05)
 		end
 	end
 	if mine then
 		local kick = if row then row.kick else 1
 		local amt = kick * (if heavy then 1.35 elseif small then 0.35 elseif step == 4 then 1.15 else 0.55) * (if worst then 1.35 else 1)
 		-- the camera knocked along the blow, then back; it only shakes when the blow is heavy
-		pcall(F.nudge, dir, amt)
-		pcall(F.punch, 0.5 + amt * 1.5)
+		-- (an ordinary blow only knocks: the view closes in, and the screen answers, for one that means
+		-- something. With both on every click nothing stood out)
+		local H = mod("HitSfx")
+		if H and not killed then
+			Watch.try("HitFeel: touch", H.touch, force)
+		end
+		local big = not small and (heavy or step == 4 or worst or killed or force >= 1.5)
+		Watch.try("HitFeel: nudge", F.nudge, dir, if big then amt else amt * 0.8)
+		if big then
+			Watch.try("HitFeel: punch", F.punch, 0.5 + amt * 1.5)
+		end
 		if force >= 1.5 or worst then
-			pcall(F.shake, 0.08 + force * 0.09 + (if worst then 0.1 else 0))
+			Watch.try("HitFeel: shake", F.shake, 0.08 + force * 0.09 + (if worst then 0.1 else 0))
 		end
 		if worst and (heavy or step == 4) then
-			pcall(F.impactFrame, "white")
+			Watch.try("HitFeel: impactFrame", F.impactFrame, "white")
 		end
 		local P = F._post and F._post()
 		if P then
-			pcall(P.activity)
-			pcall(P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
+			Watch.try("HitFeel: activity", P.activity)
+			if big then
+				Watch.try("HitFeel: kick", P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
+			end
 		end
 	end
 end
@@ -470,10 +508,14 @@ function HitFeel.taken(at: Vector3, from: Vector3?, rank: number?, mine: boolean
 	local dir = if from then at - from else nil
 	local way = if dir and dir.Magnitude > 0.1 then Vector3.new(dir.X, 0, dir.Z).Unit else nil
 	local red = Color3.fromRGB(255, 70, 58)
-	pcall(B.struck, if way then at - way * 0.9 else at, { dir = way, color = red, force = math.clamp(0.7 + r * 0.24, 0, 2.6), kind = "blunt", mine = mine, floor = at.Y - 4.5 })
+	Watch.try("HitFeel: struck", B.struck, if way then at - way * 0.9 else at, { dir = way, color = red, force = math.clamp(0.7 + r * 0.24, 0, 2.6), kind = "blunt", mine = mine, floor = at.Y - 4.5 })
 	F.light(at, red, 5, 5, 13, 0.2)
 	if mine then
-		pcall(F.nudge, way or Vector3.new(0, -1, 0), 0.7 + r * 0.2)
+		local H = mod("HitSfx")
+		if H then
+			Watch.try("HitFeel: touch", H.touch, "hurt")
+		end
+		Watch.try("HitFeel: nudge", F.nudge, way or Vector3.new(0, -1, 0), 0.7 + r * 0.2)
 	end
 end
 

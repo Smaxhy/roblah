@@ -222,7 +222,7 @@ Q({ id = "m_y_measure", kind = "main", arc = "youth", band = 0, title = "The Mea
 
 -- ══ THE LICENCE ═════════════════════════════════════════════════════════════════════════
 Q({ id = "m_l_licence", kind = "main", arc = "licence", band = 1, title = "Licence in Hand",
-	text = "Awakened is not the same as licensed. Get measured, get registered, get the card.",
+	text = "The licence comes with your rank. If you left it at the desk, press GET MY LICENCE.",
 	goals = { G("licensed", nil, 1, "Hold a Hunter's licence") }, open = { awakened = true },
 	reward = { money = 3, relic = "first_card", codex = { "lx_jr_licence" } } })
 Q({ id = "m_l_first", kind = "main", arc = "licence", band = 1, title = "Your First Gate",

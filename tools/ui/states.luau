@@ -335,7 +335,11 @@ function States.cityMenu(h, sceneName: string, open: string?)
 	if sceneName == "city" then
 		hud:setNearby({ far = true, title = "Nearest Gate", kind = "C-rank, 640 m NE", rank = 3, canRespond = true, text = "" })
 		hud:setQuiet(true)
-		hud.taught = 99
+		for _, id in { "attack", "heavy", "dodge", "block", "potion", "lock" } do
+			for _ = 1, 3 do
+				hud:used(id)
+			end
+		end
 		hud:step(0.02)
 	end
 	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
@@ -359,6 +363,13 @@ function States.cityMenu(h, sceneName: string, open: string?)
 			local def = Controls.byId[a]
 			return def and Controls.label(def.key)
 		end,
+		life = function()
+			return { age = 24, key = "24", face = function(parent)
+				local v = h.ui("AvatarView").new(h.ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
+				v.frame.Parent = parent
+				v:set(h.state.life.appearance)
+			end }
+		end,
 	})
 	for id, item in CityMenu.PLACES do
 		local it = table.clone(item)
@@ -379,6 +390,32 @@ function States.cityMenu(h, sceneName: string, open: string?)
 	return menu
 end
 -- (and back to the life's own screens)
+-- a notice over the walked city, on the layer and in the place it has there
+function States.notice(h, n)
+	local Alerts, Notices, HudSlots = h.ui("Alerts"), h.require(h.clientRoot.Notices), h.require(h.clientRoot.HudSlots)
+	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	gui.Name = "UiShotNotice"
+	gui.DisplayOrder = 46
+	gui.Parent = h.gui
+	Notices.clear()
+	Alerts.mount(gui)
+	local L = HudSlots.layout(h.device.width, h.device.height, { has = {}, touch = h.device.touch })
+	Alerts.setTop(L.alertsTop)
+	Notices.send(n)
+	h.wait(0.6)
+end
+function States.noticeOff(h)
+	h.require(h.clientRoot.Notices).clear()
+	local gui = h.realPlayerGui:FindFirstChild("UiShotNotice")
+	if gui then
+		gui:Destroy()
+	end
+	local toasts = h.realPlayerGui:FindFirstChild("LifeSimToast")
+	if toasts then
+		h.ui("Alerts").mount(h.wrap(toasts:FindFirstChild("Column")))
+	end
+	States.combatOff(h)
+end
 function States.combatOff(h)
 	local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if over then
@@ -523,7 +560,11 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		call = Panel.demoCall(level or 24, class or "fighter", sub)
 	end
 	local dev = h.device
-	Panel.open(overlay(h), { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
+	local layer = overlay(h)
+	-- (as the city has it: under the tabs it shares with Class and Moves)
+	local function noop() end
+	h.ui("PageTabs").new(layer, { name = "ClassPages", tabs = { { id = "class", title = "Class", name = "LadderPanel", open = noop, close = noop }, { id = "tree", title = "Skill tree", name = "ProgressionPanel", open = noop, close = noop }, { id = "moves", title = "Moves", name = "Loadout", open = noop, close = noop } } })
+	Panel.open(layer, { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
 	h.wait(0.4)
 	h.assert(h.has("ProgressionPanel"), "the panel didn't open")
 	if not keepHint and h.find("HintOk") then
@@ -651,57 +692,10 @@ local STATES = {
 		end,
 	},
 	{
-		name = "opening-title",
-		note = "The opening's last moment (client/OpeningCutscene): out of the Gate into white, BITLEVELING dropped in letter by letter, the line under it.",
-		pack = "BitLeveling",
-		settle = 0,
-		run = function(h)
-			-- (a place's lighting, as it would be before the opening: offline it starts with none,
-			-- and the opening saves it to put back after)
-			local Lighting = require("../../tests/loader").globals.game:GetService("Lighting")
-			for k, v in { ClockTime = 14, Brightness = 2, Ambient = roblox.Color3.fromRGB(70, 70, 70), OutdoorAmbient = roblox.Color3.fromRGB(128, 128, 128), FogEnd = 100000, FogStart = 0, FogColor = roblox.Color3.fromRGB(192, 192, 192) } do
-				pcall(function()
-					Lighting[k] = v
-				end)
-			end
-			local Opening = h.require(h.clientRoot.OpeningCutscene)
-			h.vtask.spawn(function()
-				Opening.play()
-			end)
-			h.waitFor(function()
-				return h.has("OpeningCutsceneGui")
-			end, 5, "the opening didn't start")
-			-- (the letters land by 49.5 s and the shimmer across them is over by 50.3, on the
-			-- opening's clock; it starts at its START, the first shots cut)
-			-- (the owner's cut can be shorter: the picture is its last moment either way)
-			local stop = h.now() + 50.8 - (tonumber(Opening.START) or 0)
-			while h.now() < stop and h.has("OpeningCutsceneGui") do
-				h.wait(0.5)
-			end
-		end,
-		after = function(h)
-			pcall(h.waitFor, function()
-				return not h.has("OpeningCutsceneGui")
-			end, 8, "the opening never ended")
-			-- (its 3D projectiles tween a part's Position, a property this Lune can't read: that's
-			-- the set, not the GUI, so it isn't counted against the screen)
-			for i = #h.errors, 1, -1 do
-				local e = h.errors[i]
-				if string.find(e, "'Position' - missing default value", 1, true) and string.find(e, "OpeningCutscene", 1, true) then
-					table.remove(h.errors, i)
-				end
-			end
-		end,
-	},
-	{
 		name = "menu",
-		note = "PLAY (or BEGIN) opens the main menu; the owner's title can open straight onto it.",
+		note = "The title is the menu: one lit button, the rest quiet (UI/TitleMenu). The place behind it is drawn by tools/front/title.",
 		pack = "BitLeveling",
 		run = function(h)
-			if not h.has("Menu") then
-				h.assert(h.press("Play"), "no PLAY")
-				h.wait(1.2)
-			end
 			h.assert(h.has("Menu"), "no menu")
 		end,
 	},
@@ -719,7 +713,7 @@ local STATES = {
 		note = "The life creator: your look, the name, your talent, BE BORN.",
 		run = function(h)
 			if States.pack == "BitLeveling" then
-				h.assert(h.pressText("NEW LIFE"), "no NEW LIFE on the menu")
+				h.assert(h.press("Play") or h.press("Tile_NEWLIFE"), "no PLAY or NEW LIFE on the menu")
 				h.wait(0.5)
 				-- (the owner's menu: CREATE MY CHARACTER on the new life page; BEGIN before it)
 				h.assert(h.pressText("CREATE MY CHARACTER") or h.pressText("BEGIN"), "no CREATE MY CHARACTER on the new life page")
@@ -1126,12 +1120,47 @@ local STATES = {
 		end,
 	},
 	{
+		name = "city-notice",
+		note = "A busy street: what an important notice looks like while you walk (one small card under the plate, with its answer on it).",
+		pack = "BitLeveling",
+		after = States.noticeOff,
+		run = function(h)
+			States.cityMenu(h, "city", nil)
+			h.combatHud:setQuiet(false)
+			States.notice(h, { text = "Han Jae-won invited you to a raid.", title = "Raid invite", icon = "tab.crew", level = "important", tone = "info", actions = { { text = "Answer", onClick = function() end }, { text = "Not now" } } })
+		end,
+	},
+	{
+		name = "fight-notice",
+		note = "A fight: the answer to a press that did nothing is one line beside the moves; with a menu open it is a card.",
+		pack = "BitLeveling",
+		after = States.noticeOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			hud.s.moment = nil
+			if hud.live then
+				hud.live.frame:Destroy()
+				hud.live = nil
+			end
+			hud:tell("In combat, 8s remaining", "warning")
+		end,
+	},
+	{
 		name = "city-menu",
 		note = "The city's one menu (client/UI/CityMenu): M, or the corner's MENU.",
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
 			States.cityMenu(h, "city", "open")
+		end,
+	},
+	{
+		name = "fight-corner",
+		note = "A boss fight with the corner of the walked city over it: BACK TO MY LIFE stays in sight.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			States.cityMenu(h, "boss", nil)
 		end,
 	},
 	{
@@ -1333,43 +1362,9 @@ local STATES = {
 			chip.TextSize = 12
 			chip.Parent = wg
 			round(chip, 13, Color3.fromRGB(120, 200, 255))
-			local job = Instance.new("Frame")
-			job.Name = "JobTracker"
-			job.Size = UDim2.fromOffset(if compact then 176 else 210, 70)
-			job.BackgroundColor3 = Color3.fromRGB(14, 22, 36)
-			job.BackgroundTransparency = 0.2
-			job.Parent = wg
-			round(job, 8, Color3.fromRGB(104, 222, 150))
-			for i, line in { { "PATROL JOB", Color3.fromRGB(104, 222, 150) }, { "Walk the four checkpoints", Color3.fromRGB(230, 236, 250) }, { "2 of 4  ·  +3 million won", Color3.fromRGB(237, 196, 114) } } do
-				local l = Instance.new("TextLabel")
-				l.BackgroundTransparency = 1
-				l.Position = UDim2.fromOffset(8, 6 + (i - 1) * 20)
-				l.Size = UDim2.new(1, -14, 0, 18)
-				l.Text = line[1]
-				l.TextColor3 = line[2]
-				l.Font = if i == 2 then Enum.Font.Gotham else Enum.Font.GothamBold
-				l.TextSize = 12
-				l.TextXAlignment = Enum.TextXAlignment.Left
-				l.Parent = job
-			end
-			local hud = Instance.new("Frame")
-			hud.Name = "GuildWarHud"
-			hud.Size = UDim2.fromOffset(320, 58)
-			hud.BackgroundColor3 = Color3.fromRGB(12, 18, 30)
-			hud.BackgroundTransparency = 0.15
-			hud.Parent = war
-			round(hud, 10, Color3.fromRGB(129, 233, 225))
-			for i, line in { "GUILD WAR  ·  Ironvale 12  :  9 Ashen Lions", "Hold the plaza  ·  4:12 left" } do
-				local l = Instance.new("TextLabel")
-				l.BackgroundTransparency = 1
-				l.Position = UDim2.fromOffset(6, if i == 1 then 2 else 30)
-				l.Size = UDim2.new(1, -12, 0, 26)
-				l.Text = line
-				l.TextColor3 = Color3.new(1, 1, 1)
-				l.Font = if i == 1 then Enum.Font.GothamBold else Enum.Font.Gotham
-				l.TextSize = if i == 1 then 15 else 13
-				l.Parent = hud
-			end
+			local KitUi = h.ui("Kit")
+			KitUi.cityLine({ parent = wg, name = "JobTracker" }).set("Walk the four checkpoints", "2/4", Color3.fromRGB(104, 222, 150))
+			KitUi.cityLine({ parent = war, name = "GuildWarHud" }).set("Ironvale 12 : 9 Ashen Lions", "4:12", Color3.fromRGB(129, 233, 225))
 			h.wait(0.3)
 			LiveEvents.frame()
 			h.wait(0.2)
@@ -2106,6 +2101,71 @@ local STATES = {
 		end,
 	},
 	{
+		name = "life-loops",
+		note = "The life screen with what comes first and the bar that is slipping (life.loops; a sample one when the life has none).",
+		run = function(h)
+			h.closeSheets()
+			local life = h.ctx.state.life
+			if not life.loops then
+				local function bar(key: string, name: string, value: number, word: string, arrow: number, line: string, low: boolean?)
+					return { key = key, name = name, value = value, word = word, arrow = arrow, line = line, low = low == true }
+				end
+				local home = bar("home", "Home", 26, "Cold", -1, "The kitchen light is off when you get in.", true)
+				local work = bar("work", "Work", 74, "Trusted", 1, "They ask you first.")
+				local options = {}
+				for _, o in {
+					{ "home", "Home", "Closer to the people at home", "Everything else waits a little" }, { "work", "Work", "The next post comes easier", "They keep you a plate at home" },
+					{ "money", "Money", "Extra money every year", "It wears you down a little" }, { "body", "Body", "Stronger, and you heal", "The early nights cost you evenings" },
+					{ "friends", "Friends", "Closer to your friends", "Work notices" }, { "craft", "Practice", "You get better at what you do best", "Home sees less of you" },
+				} do
+					table.insert(options, { id = "ll_first_" .. o[1], key = o[1], name = o[2], gives = o[3], slips = o[4], on = o[1] == "work", enabled = true })
+				end
+				life.loops = {
+					first = { key = "work", name = "Work", line = "First in, last out." }, options = options, show = { home, work },
+					bars = { home, work, bar("money", "Money", 68, "Fine", 0, "It lasts till payday."), bar("body", "Body", 52, "Fine", 0, "Nothing hurts that shouldn't."), bar("name", "Name", 22, "A few know you", 1, "One old man waves."), bar("trouble", "Trouble", 12, "A little", 0, "You look behind you sometimes.") },
+					work = { title = "Clerk", place = "Hunter Association", next = "Case officer", nextAt = 26, ready = "Good", mate = "Han Jae-won" },
+					money = { inYear = 54, out = { { name = "Living", n = 12 }, { name = "The children", n = 6 } }, debt = 0, waiting = {} },
+					home = { partner = { id = "x", name = "Mina", married = true, wants = "a night that isn't about Gates", state = "Strained" }, kids = { { id = "k", name = "Sora", age = 6, dream = "keeping bees", close = 71 } } },
+					lends = "Your trade: Mana comes back a little faster.",
+				}
+			end
+			h.ctx.hud:setLife(life)
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
+		name = "boots",
+		note = "Every pair of boots there is, as its picture (UI/ItemPreview).",
+		run = function(h)
+			h.closeSheets()
+			local W = h.require(h.sharedRoot.Hunter.Wearables)
+			local sheet = h.ui("Sheets").open(h.ctx.sheetLayer, "Boots", nil, { wide = true })
+			local grid = h.wrap(h.roblox.Instance.new("Frame"))
+			grid.Name, grid.BackgroundTransparency, grid.Size = "Grid", 1, h.roblox.UDim2.new(1, 0, 0, 560)
+			grid.Parent = sheet.content
+			local n = 0
+			for _, w in W.list do
+				if w.slot == "feet" then
+					local col, row = n % 7, math.floor(n / 7)
+					h.ui("ItemPreview").wearable(grid, w.id, { size = h.roblox.UDim2.fromOffset(110, 110), position = h.roblox.UDim2.fromOffset(col * 122, row * 124), zIndex = 5 })
+					n += 1
+				end
+			end
+			h.assert(n > 0, "no boots found")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "life-page",
+		note = "Your life: what comes first, how it's going, and the facts behind it (UI/LifePage).",
+		run = function(h)
+			h.actions.openLifePage()
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
 		name = "hub-story",
 		note = "The side panel: the story.",
 		run = function(h)
@@ -2643,6 +2703,9 @@ local STATES = {
 			h.assert(life ~= nil, "no life")
 			life.money = 2500000
 			life.mats = { crystals = 6000, cores = { 4, 6, 8, 10, 12, 30 } }
+			-- (a travelling smith's scroll: the Forge works here)
+			life.estate = life.estate or {}
+			life.estate.smithUntil = os.time() + 1e6
 			pcall(h.admin, { op = "gear", id = "w_twin_comets_3_s" })
 			local id = "w_twin_comets_3_s"
 			for _, step in { { "fgEnchant", "keen" }, { "fgRaise", "keen" }, { "fgRaise", "keen" }, { "fgEnchant", "infuse_lightning" }, { "fgEnchant", "bane_dragons" }, { "fgRaise", "bane" } } do
@@ -2663,32 +2726,74 @@ local STATES = {
 			h.wait(0.8)
 			if handle then
 				handle.select(id)
-				handle.pick("precision")
 			end
-			h.wait(0.4)
+			h.forgeHandle = handle
+			h.wait(1)
 			h.assert(h.has("Forge"), "the Forge didn't open")
 		end,
 	},
 	{
-		name = "forge-enchant",
-		note = "The Forge, further down: the free slot, the enchants it could take, the one picked with its cost.",
+		name = "forge-strike",
+		note = "The Forge, a star being struck: the weapon hot on the anvil, the hammer coming down, the ring closing on the spot.",
 		pack = "BitLeveling",
 		run = function(h)
-			local forge = h.find("Forge")
-			h.assert(forge ~= nil, "the Forge isn't open")
-			local scroll = forge:FindFirstChild("Body")
-			h.assert(scroll ~= nil, "no body to scroll")
-			scroll.CanvasPosition = Vector2.new(0, 2000)
-			h.wait(0.3)
+			h.assert(h.press("Do"), "no button to forge the star")
+			h.wait(2.1)
+			h.assert(h.find("StrikeHere") ~= nil, "no show")
 		end,
 	},
 	{
-		name = "forge-list",
-		note = "The Forge, YOUR WEAPONS: the one in hand and the stash, each with its stars and enchants.",
+		name = "forge-enchant",
+		note = "The Forge, ENCHANT: the weapon over the circle, a stone in each socket, and the one picked with what it gives next.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_list"), "no YOUR WEAPONS tab")
-			h.wait(0.4)
+			h.press("SkipAct")
+			h.wait(1.4)
+			h.forgeHandle.tab("enchant")
+			h.forgeHandle.socket(1)
+			h.wait(1)
+		end,
+	},
+	{
+		name = "forge-pick",
+		note = "The Forge, ENCHANT: a free socket, the family of great enchants, one picked: what it does, its price, what it costs.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.forgeHandle.socket(5)
+			h.forgeHandle.pick("redtithe")
+			h.wait(0.8)
+		end,
+	},
+	{
+		name = "forge-bind",
+		note = "The Forge, a stone coming down into its socket and its light running up into the blade.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Do"), "no button to set it")
+			h.wait(1.3)
+		end,
+	},
+	{
+		name = "forge-shop",
+		note = "The Forge, SHOP: weapons as pictures, the one picked on the anvil and compared with yours.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("SkipAct")
+			h.wait(1.2)
+			h.forgeHandle.tab("buy")
+			local v = h.call("fgOpen", {})
+			local shop = v and v.forge and v.forge.shop or {}
+			local row = nil
+			for _, r in shop do
+				if r.class == v.forge.class and (not row or (r.rank or 0) > (row.rank or 0)) then
+					row = r
+				end
+			end
+			row = row or shop[#shop]
+			if row then
+				h.forgeHandle.pick("buy", row.id)
+			end
+			h.wait(1)
 		end,
 	},
 	{
@@ -2711,7 +2816,7 @@ local STATES = {
 			C.giveScroll(life, "sc_art_mage", 1)
 			h.assert(h.press("Tab_craft"), "no CRAFT tab")
 			h.wait(1.2)
-			h.assert(h.findText("YOUR CRYSTALS") ~= nil, "the CRAFT tab didn't draw")
+			h.assert(h.find("CraftsLeft") ~= nil, "the CRAFT tab didn't draw")
 		end,
 	},
 	{
@@ -2719,7 +2824,7 @@ local STATES = {
 		note = "The Forge, HOW IT WORKS: certain steps, slots, levels, materials, the market's fee.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_rules"), "no HOW IT WORKS tab")
+			h.assert(h.press("Tab_help"), "no HELP tab")
 			h.wait(0.4)
 		end,
 		after = function(h)
@@ -2789,8 +2894,8 @@ local STATES = {
 		end,
 	},
 	{
-		name = "assets",
-		note = "ASSETS, OWNED: what you own with what each gives and its upkeep, all the effects added up, last year, WHAT TO BUY NEXT.",
+		name = "places",
+		note = "MY PLACES: who is waiting, home, and the three lanes with every building as a picture, yours lit.",
 		pack = "BitLeveling",
 		run = function(h)
 			local life = h.serverLife()
@@ -2808,37 +2913,124 @@ local STATES = {
 			As.sync(life)
 			h.pushLife()
 			h.wait(1.2)
-			local UI = h.ui("AssetsUI")
+			e.owned.cafe.calls, e.owned.cafe.trouble = { 1, 2 }, 1
+			local UI = h.ui("PlacesUI")
 			UI.open(overlay(h), function(action, payload)
 				return h.call(action, payload)
 			end, nil)
 			h.wait(1.2)
-			h.assert(h.has("Assets"), "the ASSETS screen didn't open")
-			h.assert(h.findText("WHAT TO BUY NEXT") ~= nil, "no next purchase")
+			h.assert(h.has("Places"), "MY PLACES didn't open")
+			h.assert(h.findText("WAITING FOR YOU") ~= nil and h.has("Lot_cafe") and h.has("Lot_guild_tower"), "no waiting list, or no streets")
 		end,
 	},
 	{
-		name = "assets-buildings",
-		note = "ASSETS, BUILDINGS: every building with its tiers, what the next one gives, its price and upkeep, and why you can't buy it yet.",
+		name = "places-one",
+		note = "MY PLACES, one place: its picture and address, GO THERE, trouble, who is waiting with two answers each, this year's decision.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_building"), "no BUILDINGS tab")
+			h.assert(h.press("Lot_cafe"), "the cafe can't be pressed")
 			h.wait(0.5)
+			h.assert(h.has("GoThere") and h.has("Fix") and h.has("Answer_1a") and h.has("Plan_high"), "something is missing on its page")
 		end,
 	},
 	{
-		name = "assets-auction",
-		note = "ASSETS, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
+		name = "places-show",
+		note = "MY PLACES, ON SHOW: what can stand on a set spot: your weapons, trophies and furniture.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_show"), "no ON SHOW")
+			h.wait(0.3)
+			h.assert(h.press("Spot_1"), "no spot")
+			h.wait(0.3)
+			h.assert(h.has("Item_f_plant"), "nothing to put there")
+		end,
+	},
+	{
+		name = "places-buy",
+		note = "MY PLACES, a building you don't own: its picture, what it gives, its price and one button.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.2)
+			h.press("Back")
+			h.wait(0.3)
+			h.assert(h.press("Lot_guild_tower"), "no guild tower on Crest Lane")
+			h.wait(0.5)
+			h.assert(h.has("Buy"), "no button to buy it")
+		end,
+	},
+	{
+		name = "places-home",
+		note = "MY PLACES, a house you could buy: its street side, what it has, what you pay, and one button. (MY HOME leads to your rooms and the other homes.)",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.3)
+			h.assert(h.press("Lot_home_townhouse"), "no townhouse on Cedar Hill")
+			h.wait(0.5)
+			h.assert(h.has("MoveIn") and h.find("PlaceName").Text ~= "Rented Room", "no way to buy it, or your own home's name on it")
+			h.press("Never")
+			h.wait(0.3)
+			h.assert(h.has("AddRoom") and h.has("House_home_estate"), "no rooms to add, or no other homes")
+			h.press("House_home_townhouse")
+			h.wait(0.3)
+			h.assert(h.has("MoveIn"), "a home in the list doesn't open")
+		end,
+	},
+	{
+		name = "places-auction",
+		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_auction"), "no AUCTION tab")
 			h.wait(0.5)
-			h.assert(h.findText("THE GRAND AUCTION") ~= nil, "no auction")
+			h.assert(h.findText("THIS YEAR'S RELIC") ~= nil, "no auction")
 		end,
 		after = function(h)
 			pcall(function()
-				h.ui("AssetsUI").close()
+				h.ui("PlacesUI").close()
 			end)
+		end,
+	},
+	{
+		name = "home-board",
+		note = "The UPGRADE board in a home (server/HunterLive/Homes.dressBoard): its page for each house, as big as a player reads it close by.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Homes = h.require(h.serverRoot.HunterLive.Homes)
+			local cash = h.S.sim.pack.estate.Assets.cash
+			local gui = overlay(h)
+			local wall = h.wrap(h.roblox.Instance.new("Frame"))
+			wall.BackgroundColor3, wall.BorderSizePixel, wall.Size = h.roblox.Color3.fromRGB(70, 62, 54), 0, UDim2.fromScale(1, 1)
+			wall.Parent = gui
+			local names = h.S.sim.pack.homes
+			local at = 0
+			local function make(class)
+				return h.wrap(h.roblox.Instance.new(class))
+			end
+			for _, id in names.order do
+				local def = names[id]
+				local room = make("Model")
+				local face = make("Part")
+				face.Parent = room
+				Homes.dressBoard({ board = face, boardAt = h.roblox.CFrame.new() }, { title = def.name, line = cash(def.price), adds = def.adds }, id)
+				local page = make("Frame")
+				local k = 0.72
+				page.BackgroundColor3, page.BorderSizePixel = h.roblox.Color3.fromRGB(232, 224, 206), 0
+				page.Position, page.Size = UDim2.fromOffset(40 + (at % 4) * 290, 20 + math.floor(at / 4) * 380), UDim2.fromOffset(350 * k, 500 * k)
+				page.Parent = gui
+				for _, l in face:FindFirstChildOfClass("SurfaceGui"):GetChildren() do
+					local label = make("TextLabel")
+					label.BackgroundTransparency, label.Text, label.TextColor3, label.Font, label.TextXAlignment = 1, l.Text, l.TextColor3, l.Font, l.TextXAlignment
+					label.TextSize = math.floor(l.TextSize * k)
+					label.Position = UDim2.fromOffset(l.Position.X.Offset * k, l.Position.Y.Offset * k)
+					label.Size = UDim2.fromOffset(l.Size.X.Offset * k, l.Size.Y.Offset * k)
+					h.assert(l.Position.Y.Offset + l.Size.Y.Offset <= 500, id .. ": its words run off the page")
+					label.Parent = page
+				end
+				at += 1
+			end
+			h.wait(0.2)
 		end,
 	},
 	-- THE HUNTER'S JOURNEY (Games/BitLeveling/Journey.luau; client/UI/Journal and LegacyBook): a
@@ -3411,6 +3603,9 @@ local STATES = {
 				end
 				return { ok = true }
 			end
+			-- (as the city has it: under the tabs it shares with Party and Invite)
+			local function noop() end
+			h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
 			h.ui("Together").open(gui, call, function() end)
 			h.wait(0.5)
 			h.assert(h.has("Together"), "the Together screen didn't open")
@@ -3421,6 +3616,11 @@ local STATES = {
 		note = "The guild DIRECTORY: every guild, yours first, with tier, crest, specialty, what it takes, and APPLY.",
 		pack = "BitLeveling",
 		run = function(h)
+			-- (one window at a time: the war and trade screens before this one closed the guild's)
+			if not h.has("GuildSheet") then
+				h.actions.openGuild()
+				h.wait(0.6)
+			end
 			h.assert(h.pressText("DIRECTORY"), "no DIRECTORY tab")
 			h.wait(0.5)
 			h.assert(h.has("Wall_top"), "no wall of crests")
@@ -3924,32 +4124,39 @@ local STATES = {
 	},
 }
 
--- THE MOD MENU (client/UI/AdminMenu.luau, server/Admin.luau): every BitLeveling tab, as an
--- admin sees it in Studio (tests/admin_ui_check presses its buttons), after the guide
+-- THE MOD MENU (client/UI/AdminMenu.luau, server/Admin.luau) as an admin sees it in Studio
+-- (tests/mod_menu_check and tests/admin_ui_check press its buttons), after the guide
 do
 	local mods = {}
+	local function group(h, id: string)
+		if not h.has("ModMenu") then
+			h.closeSheets()
+			h.actions.openAdmin()
+			h.wait(1)
+		end
+		h.find("Search").Text = ""
+		h.assert(h.press("AdminTab_" .. id) or h.press("Tab_" .. id), "no " .. id .. " group in the mod menu")
+		h.wait(0.6)
+	end
 	for _, t in {
-		{ "World", "world events, the walked city's own events, an announcement" },
-		{ "Gates", "a Gate of any rank and kind, opened in the city or walked into now" },
-		{ "Hunter", "rank, class, level, mastery, ascendant stars, limits, the Leveler, Rank Day" },
-		{ "Gear", "weapons by class, grade, stars and Shiny, chests, money, titles, rides" },
-		{ "City", "the taxi, healing, homes, guilds" },
-		{ "Story", "the world arcs, any event, conditions, flags" },
-		{ "Talents", "the talent by BitLeveling's rarities, and traits" },
-		{ "Effects", "any class's move, by slot, element and awakened" },
+		{ "start", "what was pinned and used last, and good things to start with" },
+		{ "build", "rank, class, level, mastery, stars, stats, talents" },
+		{ "fight", "foes and bosses by name, a dummy, never die and the rest" },
+		{ "gates", "a Gate of any rank, kind and place, and what can be done inside one" },
+		{ "city", "places, events, time and weather" },
+		{ "checks", "how the game runs here, a walk through all of it, a report to copy" },
+		{ "search", "what a few letters find", function(h)
+			group(h, "start")
+			h.find("Search").Text = "ash"
+			h.wait(0.6)
+		end },
 	} do
 		table.insert(mods, {
-			name = "mod-" .. string.lower(t[1]),
-			note = "The mod menu's " .. t[1] .. " tab: " .. t[2] .. ".",
+			name = "mod-" .. t[1],
+			note = "The mod menu, " .. t[1] .. ": " .. t[2] .. ".",
 			pack = "BitLeveling",
-			run = function(h)
-				if not h.has("AdminTab_" .. t[1]) then
-					h.closeSheets()
-					h.actions.openAdmin()
-					h.wait(1)
-				end
-				h.assert(h.press("AdminTab_" .. t[1]), "no " .. t[1] .. " tab in the mod menu")
-				h.wait(0.6)
+			run = t[3] or function(h)
+				group(h, t[1])
 			end,
 		})
 	end

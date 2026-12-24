@@ -363,6 +363,25 @@ function Notices.answer(text: string, tone: string?)
 	ensure()
 end
 
+-- a window came or went: the card on the screen is drawn again where it now belongs (UI/Alerts)
+function Notices.redraw()
+	local c = cur
+	if not c or not c.card or not Notices.draw then
+		return
+	end
+	if c.card.close then
+		pcall(c.card.close)
+	end
+	c.n.again = true
+	local ok, card = pcall(Notices.draw, c.n, function()
+		if cur == c then
+			shut(c)
+		end
+	end)
+	c.n.again = nil
+	c.card = if ok then card else nil
+end
+
 -- the server's word that something is over
 function Notices.finish(key: any)
 	key = tostring(key)
@@ -466,6 +485,45 @@ function Notices.words(b: any): { string }
 	end
 	return out
 end
+-- WHAT A CHEST HELD, the moment it's opened, inside a Gate too: the whole Gate counts as a fight, so
+-- as a gain it stayed unseen until you were out (the owner: "chest rewards also dont work"). It's
+-- the answer to your own press, so nothing holds it back. The same fields as a gain, and a title.
+function Notices.loot(g: any)
+	local b: any = { items = {}, texts = {} }
+	for _, k in NUMBERS do
+		local v = tonumber(g[k])
+		if v and v ~= 0 then
+			b[k] = v
+		end
+	end
+	if type(g.item) == "table" then
+		b.items[1] = g.item
+	end
+	if g.text and g.text ~= "" then
+		b.texts[1] = { text = tostring(g.text), count = 1 }
+	end
+	local words = Notices.words(b)
+	if #words == 0 then
+		words[1] = "It was empty."
+	end
+	local n = {
+		key = "loot|" .. tostring(clock()), level = "loot", tone = "good", title = g.title or "CHEST OPENED",
+		text = table.concat(words, "  ·  "), gearId = b.items[1] and b.items[1].gearId, hold = 4.5,
+	}
+	note(n, true)
+	-- (a card you hadn't had time to read comes back after it)
+	local was = cur
+	if was and was.n.level == "important" then
+		local left = was.untilT - clock()
+		shut(was)
+		if left > 1.5 then
+			gone[was.n.key] = nil
+			wait(was.n, was.count, true)
+		end
+	end
+	put(n)
+	ensure()
+end
 local function sum()
 	local b = bag
 	-- (the results plate is up: they belong on it)
@@ -528,7 +586,7 @@ end
 function Notices.step()
 	local t = clock()
 	local fighting = Notices.fighting()
-	if cur and (t >= cur.untilT or (fighting and cur.n.level ~= "reply")) then
+	if cur and (t >= cur.untilT or (fighting and cur.n.level ~= "reply" and cur.n.level ~= "loot")) then
 		local c = cur
 		local early = c.untilT - t
 		shut(c)

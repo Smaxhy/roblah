@@ -640,7 +640,8 @@ function Server.start()
 				patron = data.owned ~= nil and (data.owned.pass_patron == true or data.owned.pack_gilded == true),
 			}
 			local function submit(board: string, key: string, value: number)
-				if value > (bests[key] or -1) then
+				-- (a life the mod menu changed counts on no board)
+				if value > (bests[key] or -1) and not life.tested then
 					bests[key] = value
 					Leaderboards.submit(board, player.UserId, value, card)
 				end
@@ -774,9 +775,9 @@ function Server.start()
             elseif ws.isle and not ws.isle.done then
                 title,why,nextStep="Saltwind has gone quiet","The island has stopped answering. A swarm has cut off the escape boats.","Follow the rescue call. Listen for clues from the ferry."
             elseif life.age<12 then
-                title,why,nextStep="Before the exam","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
+                title,why,nextStep="Before Rank Day","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
             elseif not f.licensed then
-                title,why,nextStep="Your first licence","You need a licence to enter Gates.","Finish your exam on the timeline. Then open City."
+                title,why,nextStep="Your first licence","You need a licence to enter Gates.","Rank Day gives you a rank, and your licence with it. If you left it there, press GET MY LICENCE."
             elseif ws.crown and ws.crown.done then
                 title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More, or see the Ferry Harbour's board for the next island arc."
             elseif ws.isle and ws.isle.done then
@@ -969,11 +970,23 @@ function Server.start()
     end
 
     local slotPassId=tonumber(game:GetService("ReplicatedStorage"):GetAttribute("ExtraSlotsPassId")) or 75089933405510
+    -- (Roblox can take its time, or never answer: two seconds, then what was known last. The
+    -- answer is kept when it comes, so SLOTS opens at once and nothing else is held up by it)
+    local ownsSlots={}
     local function extraSlots(player)
         if slotPassId<=0 then return false end
-        local service=game:GetService("MarketplaceService")
-        local ok,owns=pcall(service.UserOwnsGamePassAsync,service,player.UserId,slotPassId)
-        return ok and owns==true
+        local id=player.UserId
+        if ownsSlots[id]==true then return true end
+        local done=false
+        task.spawn(function()
+            local service=game:GetService("MarketplaceService")
+            local ok,owns=pcall(service.UserOwnsGamePassAsync,service,id,slotPassId)
+            if ok then ownsSlots[id]=owns==true end
+            done=true
+        end)
+        local by=os.clock()+2
+        while not done and os.clock()<by do task.wait(.05) end
+        return ownsSlots[id]==true
     end
     function handlers.characterSlots(player, session, payload)
         local needsPass=type(payload)~="table" or type(payload.slot)~="number" or payload.slot>3
@@ -985,8 +998,11 @@ function Server.start()
 		if target then
 			if type(target)~="number" or target%1~=0 or target<1 or target>limit then return {ok=false,error="Invalid slot."} end
 			local l = data.life
-			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run or l.pending)) then
-				return {ok=false,error="Finish the current activity, leave the city and exit your crew first."}
+			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run)) then
+				-- (which of them it is: the way out differs. A choice your life waits for is kept with
+				-- it, as when you leave the game: every newborn has one, and it kept you in the slot)
+				local why = if player.Character then "Leave the city first." elseif Crews.crewOf(player.UserId) then "Leave your crew first." else "Finish what you're doing first."
+				return {ok=false,error=why}
 			end
 			if payload.wipe then
                 local id=tostring(target)
@@ -1018,6 +1034,11 @@ function Server.start()
             rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
 		end
 		return {ok=true,rows=rows,ids=ids,active=active,limit=limit,passId=slotPassId}
+	end
+
+	-- (the app's first word when your save was fetched ahead of it: the opening is over)
+	function handlers.openingDone(_player, _session)
+		return { ok = true }
 	end
 
 	function handlers.hello(player, session)
@@ -1067,7 +1088,7 @@ function Server.start()
 			if payload.confirm ~= true then
 				return { ok = false, error = "Your current life isn't over." }
 			end
-			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life")
+			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life", true)
 			recordDeath(session, current)
 		end
 		-- what the last life met goes on the list of things the next lives see far less of, so
@@ -1275,7 +1296,9 @@ startHunterRecord(data)
 	end
 
 	-- one-time flags the client keeps on the account (seen the intro, done the tutorial)
-	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true }
+	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true,
+		-- (client/UI/FirstTips: one line the first time, once per account)
+		tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true, tipLevel = true, tipForge = true }
 	function handlers.setFlag(_player, session, payload)
 		if type(payload) ~= "table" or not FLAG_KEYS[payload.key] then
 			return { ok = false, error = "Bad request." }
@@ -1297,7 +1320,7 @@ startHunterRecord(data)
 		if Crews.crewOf(player.UserId) then return {ok=false,error="Leave the crew before skipping years."} end
 		return lifeAction(player,session,function(life)
 			if not life.alive or life.age >= 12 or life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then
-				return nil,"Finish your current event before skipping to the exam."
+				return nil,"Finish your current event before skipping to Rank Day."
 			end
 			local age, year = life.age, life.year
 			life.year += 11 - life.age
@@ -1331,13 +1354,25 @@ startHunterRecord(data)
             return report
         end)
     end
+    -- GET MY LICENCE (the owner: "be able to get ur license at 12 with no other hassle"): one
+    -- press, from the life screen or the Association's; no exam, no fee, no action spent. The class
+    -- weapon and the "licensed" moment follow as from any card (lifeAction).
+    function handlers.getLicence(player, session)
+        return lifeAction(player,session,function(life)
+            if life.battle or life.battleWith or life.run or life.duel then return nil,"Finish the fight first." end
+            local report = sim.newReport()
+            local ok, why = Engine.HunterWorld.getLicence(sim,life,report)
+            if not ok then return nil,why end
+            return report
+        end)
+    end
     function handlers.publicRaid(player, session, payload)
         return lifeAction(player,session,function(life)
-            if not life.alive or life.age < 12 or not life.flags.licensed then return nil,"Collect your licence at age 12 first." end
+            local closed=if life.alive then Engine.HunterWorld.cityClosed(sim,life) else "Start a life first."
+            if closed then return nil,closed end
             if life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then return nil,"Finish your current event first." end
             if type(payload)=="table" and payload.double then return nil,"Double gates only appear by chance." end
             if (life.actionsLeft or 0)<1 then return nil,"Age up to restore actions." end
-            if Engine.HunterWorld.playerRank(sim,life) < 1 then return nil,"Complete the Hunter exam first." end
             if not Engine.HunterWorld.seekRaid(sim,life,{public=true,offset=-1}) then
                 return nil,"No Gate available in this year. Check your timeline."
             end
@@ -1422,7 +1457,7 @@ startHunterRecord(data)
 		end
 		if payload.key == "music" and type(payload.value) == "boolean" then
 			data.settings.music = payload.value
-		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume") and type(payload.value) == "number" then
+		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume" or payload.key == "uiVolume") and type(payload.value) == "number" then
 			data.settings[payload.key] = math.clamp(payload.value, 0, 1)
 		elseif payload.key == "uiScale" and (payload.value == "auto" or payload.value == "small" or payload.value == "big" or payload.value == "huge") then
 			data.settings.uiScale = payload.value
@@ -1456,6 +1491,9 @@ startHunterRecord(data)
 		elseif payload.key == "notices" and (payload.value == "all" or payload.value == "important" or payload.value == "quiet") then
 			-- (client/Notices) what may come up on the screen by itself
 			data.settings.notices = payload.value
+		elseif payload.key == "tips" and type(payload.value) == "boolean" then
+			-- (client/UI/FirstTips) the lines that say what to do the first time
+			data.settings.tips = payload.value
 		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
 			-- (client/UI/Motion) the menus' animations: all of them, or reduced
 			data.settings.motion = payload.value
@@ -1588,21 +1626,6 @@ startHunterRecord(data)
 		end)
 	end
 
-	-- (pack.homes.shop) a home of your own, bought outright, and sold back for half
-	function handlers.buyHome(player, session, payload)
-		if type(payload) ~= "table" or type(payload.id) ~= "string" then
-			return { ok = false, error = "Bad request." }
-		end
-		return lifeAction(player, session, function(life)
-			return sim:buyHome(life, payload.id)
-		end)
-	end
-	function handlers.sellHome(player, session)
-		return lifeAction(player, session, function(life)
-			return sim:sellHome(life)
-		end)
-	end
-
 	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
 	function handlers.upgradeBag(player, session)
 		return lifeAction(player, session, function(life)
@@ -1658,6 +1681,7 @@ startHunterRecord(data)
 	end
 	handlers.wearEquip = wearHandler("equip", "id")
 	handlers.wearRemove = wearHandler("remove", "slot")
+	handlers.wearHide = wearHandler("hide", "slot") -- { slot, on = bool }: left off the model, still counted
 	handlers.wearBuy = wearHandler("buy", "id")
 	handlers.wearSell = wearHandler("sell", "id")
 
@@ -2034,7 +2058,7 @@ end
 		if not session then
 			return { ok = false, error = "Your save is still loading. Try again in a moment." }
 		end
-		if action == "hello" and type(payload) == "table" and payload.openingFinished == true then
+		if (action == "hello" or action == "openingDone") and type(payload) == "table" and payload.openingFinished == true then
 			session.openingFinished = true
 		end
 		if not session.openingFinished and (action == "hwWalk" or action == "meetFriend" or action == "dungeonEnter" or action == "publicRaid" or action == "choose" or action == "ageUp" or action == "skipChildhood" or action == "newLife") then
@@ -2049,12 +2073,17 @@ end
 		if session.windowCount > RATE_MAX then
 			return { ok = false, error = "Slow down a little." }
 		end
-		if session.busy then
+		-- (one at a time. One that hasn't come back in half a minute never will: it doesn't lock
+		-- the player out of everything for good)
+		if session.busy and now - (session.busyAt or 0) < 30 then
 			return { ok = false, error = "Still working on your last move." }
 		end
-		session.busy = true
+		local turn = {}
+		session.busy, session.busyAt, session.turn = true, now, turn
 		local ok, res = pcall(handlers[action], player, session, payload)
-		session.busy = false
+		if session.turn == turn then
+			session.busy = false
+		end
 		if not ok then
 			warn("[LifeSim] " .. action .. " failed for " .. player.Name .. ": " .. tostring(res))
 			-- (Studio's health block: a request that broke, by name, with its error)
@@ -2102,7 +2131,12 @@ end
 		end
 		sessions[player] = { profile = profile, player = player, busy = false, windowStart = 0, windowCount = 0 }
         local prefs=profile.Data.settings or {}
-        player:SetAttribute("IntroPref",prefs.intro or "short")
+        -- (the whole opening the first time, the short way in after that, unless it's turned off)
+        local newHere=not (profile.Data.flags and profile.Data.flags.seenIntro)
+        -- (somebody who joined to be with a friend gets to them: no film, or its seven seconds the first time)
+        local okFriend,followed=pcall(function() return player.FollowUserId end)
+        local toFriend=okFriend and (tonumber(followed) or 0)~=0
+        player:SetAttribute("IntroPref",if prefs.intro=="off" then "off" elseif toFriend then (if newHere then "short" else "off") elseif newHere then "full" else prefs.intro or "short")
         player:SetAttribute("EffectsVolume",prefs.sfxVolume or .8)
         player:SetAttribute("IntroMusic",if prefs.music==false then 0 else prefs.musicVolume or .6)
 	end
@@ -2116,6 +2150,9 @@ end
 		local session = sessions[player]
 		invites[player.UserId] = nil
 		if session then
+			if S.adminLeft then
+				pcall(S.adminLeft, player, session) -- (a test preset doesn't outlive the visit)
+			end
 			sessions[player] = nil
 			session.profile:EndSession()
 		end

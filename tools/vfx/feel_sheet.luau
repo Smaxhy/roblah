@@ -46,6 +46,18 @@ local Weapons = Loader.require(shared.Hunter.Weapons)
 HF.use({ feel = feel, grips = grips, strings = Strings })
 HF.init({ me = 1, root = h.wrap(h.fxRoot) })
 HF.wire(PA)
+-- (--on-stone, --on-bone ...: what the thing struck is made of)
+for k in opt do
+	local on = string.match(k, "^on%-(%a+)$")
+	if on then
+		local B = h.optional("BlowFx")
+		local was = B.struck
+		B.struck = function(pos, o)
+			o.on = on
+			return was(pos, o)
+		end
+	end
+end
 -- (an effect that fails says so here instead of being swallowed)
 for _, ev in { "strike", "contact" } do
 	local f = PA.events[ev]

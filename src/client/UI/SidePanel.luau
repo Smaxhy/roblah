@@ -223,7 +223,7 @@ local HUB = {
 	{ id = "crew", text = "Crew", action = "openCrew" },
 	{ id = "ranks", text = "Ranks", action = "openRankings" },
 	{ id = "store", text = "Store", action = "openStore" },
-	{ id = "guide", text = "Guide", action = "openGuide" },
+	{ id = "guide", text = "How to play", action = "openHowTo" },
 	{ id = "menu", text = "Menu", action = "showMenu" },
 }
 
@@ -267,7 +267,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			LayoutOrder = i,
 			ZIndex = 2,
 			Parent = bar,
-		}, { Kit.corner(4) })
+		}, { Kit.corner(5) })
 		local icon = Emblem.make(TAB_ICONS[tab] or "tab.you", 20)
 		icon.Name = "Icon"
 		icon.AnchorPoint = Vector2.new(0.5, 0)
@@ -354,7 +354,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 				LayoutOrder = i,
 				ZIndex = 2,
 				Parent = row,
-			}, { Kit.corner(2) })
+			}, { Kit.corner(3) })
 			local stroke = Kit.stroke(C.stroke, 1, 0.3)
 			stroke.Parent = b
 			local icon = Emblem.make("tab." .. item.id, 28)
@@ -368,7 +368,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 				Size = UDim2.new(1, -52, 1, 0),
 				Text = string.upper(ownName(self.ctx, item.id, item.text)),
 				FontFace = F.display,
-				TextSize = 16,
+				TextSize = 17,
 				TextColor3 = C.text,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 3,
@@ -708,7 +708,7 @@ function SidePanel:badgeTab(tab: string, count: number)
 						BackgroundColor3 = if Theme.flags.graphite then C.accent else C.crimson,
 						Text = "",
 						FontFace = F.display,
-						TextSize = 11,
+						TextSize = 12,
 						TextColor3 = if Theme.flags.graphite then C.onAccent else C.text,
 						ZIndex = (b.ZIndex or 2) + 3,
 						Parent = b,
@@ -777,6 +777,7 @@ function SidePanel:watchLife(view: any)
 		family = rels,
 		story = (if type(story) == "table" then tostring(story.name) else "") .. ":" .. tostring(done),
 		you = tostring(view.form and view.form.id) .. ":" .. tostring(view.hunterClass),
+		places = tonumber(type(view.estate) == "table" and view.estate.waiting) or 0,
 	}
 	local seen = self.lifeSig
 	self.lifeSig = sig
@@ -794,6 +795,10 @@ function SidePanel:watchLife(view: any)
 	if sig.you ~= seen.you then
 		self:markNew("you")
 	end
+	-- (somebody waits at one of your places: a number on MORE, never a pop-up)
+	if sig.places > (seen.places or 0) then
+		self:markNew("more", sig.places - (seen.places or 0))
+	end
 end
 
 -- ── More: the rest of the game, one flat list ───────────────────────────────
@@ -807,7 +812,7 @@ local MORE = {
 	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
-	{ id = "assets", name = "Assets", icon = "misc.year", line = "Buildings, businesses and relics: what you own and what it gives.", action = "openAssets", hunter = true },
+	{ id = "places", name = "My places", icon = "act.house", line = "Your home, your buildings, and who is waiting for you there.", action = "openPlaces", hunter = true },
 
 	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.shield"},
     {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},
@@ -853,6 +858,12 @@ function SidePanel:drawMore(body: Instance, slot: string)
 			line = HUNTER_LINES[item.id] or line
 			if item.id == "store" then
 				line = string.format("%s, boosts and looks.", (self.ctx.info and self.ctx.info.lunacy) or "Crystals")
+			end
+		end
+		if item.id == "places" then
+			local n = tonumber(self.life and type(self.life.estate) == "table" and self.life.estate.waiting) or 0
+			if n > 0 then
+				line = if n == 1 then "Somebody is waiting for you there." else n .. " people are waiting for you there."
 			end
 		end
 		DoTab.card(body, order, {
@@ -933,8 +944,8 @@ function SidePanel:drawLight(body: Instance)
 		Text = string.format("%d <font size=\"14\">%s</font>", meta.glow or 0, string.upper(glowName)),
 		RichText = true,
 		FontFace = F.display,
-		TextSize = 30,
-		TextColor3 = Color3.fromRGB(255, 238, 204),
+		TextSize = 28,
+		TextColor3 = Theme.tint.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 2,
 		Parent = balance,
@@ -954,7 +965,7 @@ function SidePanel:drawLight(body: Instance)
 		local c = card(body, 10 + i, if o.unlocked then nil else C.stroke)
 		Kit.caps({ Text = string.upper(Format.escape(o.name)) .. (if o.side then "  ·  " .. string.upper(o.side) else ""), FontFace = F.display, TextSize = 13, TextColor3 = if o.unlocked then C.text else C.sub, LayoutOrder = 1, ZIndex = 2, Parent = c })
 		if o.unlocked then
-			Kit.caps({ Text = "In your roll", FontFace = F.displayMed, TextSize = 11, TextColor3 = C.good, LayoutOrder = 2, ZIndex = 2, Parent = c })
+			Kit.caps({ Text = "In your roll", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.good, LayoutOrder = 2, ZIndex = 2, Parent = c })
 		else
 			local afford = (meta.glow or 0) >= (o.cost or 0)
 			local b = Kit.button({
@@ -991,7 +1002,7 @@ function SidePanel:drawLight(body: Instance)
 			local c = card(body, order, nil)
 			Kit.caps({ Text = string.upper(Format.escape(m.name)), FontFace = F.display, TextSize = 13, TextColor3 = if m.color then Theme.rgb(m.color) else C.text, LayoutOrder = 1, ZIndex = 2, Parent = c })
 			if open then
-				Kit.caps({ Text = "Unlocked", FontFace = F.displayMed, TextSize = 11, TextColor3 = C.good, LayoutOrder = 2, ZIndex = 2, Parent = c })
+				Kit.caps({ Text = "Unlocked", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.good, LayoutOrder = 2, ZIndex = 2, Parent = c })
 			else
 				local afford = (meta.glow or 0) >= cost
 				local b = Kit.button({
@@ -1169,7 +1180,7 @@ function SidePanel:drawCity(body: Instance)
 			end,
 		})
 		b.Parent = today
-		Kit.text({ Text = "Everyone on every server gets the same event today. It changes at midnight (UTC).", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 4, ZIndex = 2, Parent = today })
+		Kit.text({ Text = "Everyone on every server gets the same event today. It changes at midnight (UTC).", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 4, ZIndex = 2, Parent = today })
 	else
 		Kit.text({ Text = "A quiet day.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = today })
 	end
@@ -1177,7 +1188,7 @@ function SidePanel:drawCity(body: Instance)
 	heading(body, "Right now", nextOrder())
 	local now = card(body, nextOrder(), if self.world and self.world.tone == "danger" then C.crimson else nil)
 	if self.world then
-		Kit.text({ Text = Format.escape(self.world.headline or self.world.name or ""), FontFace = F.display, TextSize = 15, TextColor3 = if self.world.tone == "danger" then C.crimsonHi else C.text, LayoutOrder = 1, ZIndex = 2, Parent = now })
+		Kit.text({ Text = Format.escape(self.world.headline or self.world.name or ""), FontFace = F.display, TextSize = 14, TextColor3 = if self.world.tone == "danger" then C.crimsonHi else C.text, LayoutOrder = 1, ZIndex = 2, Parent = now })
 		Kit.text({ Text = Format.escape(self.world.text or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = now })
 	else
 		Kit.text({ Text = if hunter then "Nothing out of the ordinary today." else "Nothing out of the ordinary. For the City, anyway.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = now })
@@ -1191,19 +1202,19 @@ function SidePanel:drawCity(body: Instance)
 		for i, b in turf.blocks do
 			local hc = if b.color then Theme.rgb(b.color) else C.sub
 			local tile = new("Frame", { BackgroundColor3 = hc:Lerp(C.panelLo, if b.yours then 0.45 else 0.78), BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = map }, {
-				Kit.corner(4),
+				Kit.corner(5),
 				Kit.stroke(hc, if b.yours then 2 else 1, if b.yours then 0 else 0.5),
 				Kit.padding(5, 6, 5, 6),
 			})
 			local bname = b.name or ""
 			bname = string.upper(string.sub(bname, 1, 1)) .. string.sub(bname, 2)
-			Kit.text({ Text = Format.escape(bname), FontFace = F.uiBold, TextSize = 11, TextColor3 = C.text, Size = UDim2.new(1, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3, Parent = tile })
-			Kit.caps({ Text = if b.yours then "YOURS" else string.upper(b.holderName or ""), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 12), TextSize = 10, TextColor3 = if b.yours then C.accentHi else hc:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = 3, Parent = tile })
+			Kit.text({ Text = Format.escape(bname), FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Size = UDim2.new(1, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3, Parent = tile })
+			Kit.caps({ Text = if b.yours then "YOURS" else string.upper(b.holderName or ""), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 12), TextSize = 12, TextColor3 = if b.yours then C.accentHi else hc:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = 3, Parent = tile })
 		end
 		Kit.text({
 			Text = (if turf.sideName then ("You fight under " .. Format.escape(turf.sideName) .. ". ") else "") .. "Every block you hold pays every year. Take more, walk them, or lose them: DO tab, Turf.",
 			FontFace = F.ui,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,
@@ -1248,7 +1259,7 @@ function SidePanel:drawCity(body: Instance)
 				Text = Format.color("SAFETY ", C.faint) .. Format.color(scale(h.safety or 0), if (h.safety or 0) >= 0 then C.good else C.crimsonHi)
 					.. " · " .. Format.color("PROSPERITY ", C.faint) .. Format.color(scale(h.prosperity or 0), if (h.prosperity or 0) >= 0 then C.money else C.bad),
 				FontFace = F.mono,
-				TextSize = 11,
+				TextSize = 12,
 				LayoutOrder = 2,
 				ZIndex = 2,
 				Parent = row,
@@ -1307,7 +1318,7 @@ function SidePanel:drawCity(body: Instance)
 			Size = UDim2.new(0, 146, 1, 0),
 			Text = right,
 			FontFace = F.mono,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = rightColor,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 2,
@@ -1383,7 +1394,7 @@ function SidePanel:drawCity(body: Instance)
 							Size = UDim2.new(1, -120, 1, 0),
 							Text = who,
 							FontFace = F.displayMed,
-							TextSize = 10,
+							TextSize = 12,
 							TextColor3 = C.faint,
 							TextXAlignment = Enum.TextXAlignment.Left,
 							TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1397,7 +1408,7 @@ function SidePanel:drawCity(body: Instance)
 							Size = UDim2.new(0, 120, 1, 0),
 							Text = standingText(k.rep),
 							FontFace = F.mono,
-							TextSize = 11,
+							TextSize = 12,
 							TextColor3 = standingColor(k.rep.value),
 							TextXAlignment = Enum.TextXAlignment.Right,
 							ZIndex = 2,
@@ -1429,7 +1440,7 @@ function SidePanel:drawCity(body: Instance)
 	Kit.text({
 		Text = "Big things people do here go into the chronicle, and can turn up in each other's lives.",
 		FontFace = F.ui,
-		TextSize = 11,
+		TextSize = 12,
 		LineHeight = 1.15,
 		TextColor3 = C.faint,
 		LayoutOrder = nextOrder(),
@@ -1457,7 +1468,7 @@ function SidePanel:drawStory(body: Instance)
 	if Theme.isHunter() and life.chapter then
         local panel=card(body,nextOrder(),C.accentHi)
         for i,t in life.chapter do
-            Kit.text({Text=if i==3 then "Next  •  "..t else t,TextWrapped=true,TextSize=if i==1 then 16 else 13,FontFace=if i==1 then F.display else F.ui,TextColor3=if i==3 then C.accentHi else C.text,LayoutOrder=i,ZIndex=2,Parent=panel})
+            Kit.text({Text=if i==3 then "Next  •  "..t else t,TextWrapped=true,TextSize=if i==1 then 17 else 13,FontFace=if i==1 then F.display else F.ui,TextColor3=if i==3 then C.accentHi else C.text,LayoutOrder=i,ZIndex=2,Parent=panel})
         end
     end
     -- (v0.13) the part of life this is
@@ -1465,8 +1476,8 @@ function SidePanel:drawStory(body: Instance)
 		local pc = if life.phase.color then Theme.rgb(life.phase.color) else C.strange
 		local pcard = card(body, nextOrder(), pc)
 		pcard.Name = "PhaseCard"
-		Kit.caps({ Text = "This part of life" .. (if life.phase.nextName then ("  ·  next: " .. life.phase.nextName .. " at " .. tostring(life.phase.nextAt)) else ""), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = pcard })
-		Kit.text({ Text = string.upper(Format.escape(life.phase.name or "")), FontFace = F.display, TextSize = 18, TextColor3 = pc, LayoutOrder = 2, ZIndex = 2, Parent = pcard })
+		Kit.caps({ Text = "This part of life" .. (if life.phase.nextName then ("  ·  next: " .. life.phase.nextName .. " at " .. tostring(life.phase.nextAt)) else ""), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = pcard })
+		Kit.text({ Text = string.upper(Format.escape(life.phase.name or "")), FontFace = F.display, TextSize = 17, TextColor3 = pc, LayoutOrder = 2, ZIndex = 2, Parent = pcard })
 		Kit.text({ Text = Format.escape(life.phase.line or ""), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 2, Parent = pcard })
 	end
 	-- (v0.13) open cases, and the episodes this life has seen through
@@ -1481,8 +1492,8 @@ function SidePanel:drawStory(body: Instance)
 		for _, c in openCases do
 			local cc = card(body, nextOrder(), C.strange)
 			Kit.text({ Text = string.upper(Format.escape(c.name)) .. Format.color(string.format(" %d/%d", math.min(c.clues, c.of), c.of), C.strange), FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = cc })
-			local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), LayoutOrder = 2, ZIndex = 2, Parent = cc }, { Kit.corner(2) })
-			new("Frame", { BackgroundColor3 = C.strange, BorderSizePixel = 0, Size = UDim2.new(math.clamp(c.clues / math.max(1, c.of), 0.03, 1), 0, 1, 0), ZIndex = 3, Parent = track }, { Kit.corner(2) })
+			local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), LayoutOrder = 2, ZIndex = 2, Parent = cc }, { Kit.corner(3) })
+			new("Frame", { BackgroundColor3 = C.strange, BorderSizePixel = 0, Size = UDim2.new(math.clamp(c.clues / math.max(1, c.of), 0.03, 1), 0, 1, 0), ZIndex = 3, Parent = track }, { Kit.corner(3) })
 		end
 	end
 	if life.episodes and #life.episodes > 0 then
@@ -1506,13 +1517,13 @@ function SidePanel:drawStory(body: Instance)
 		-- the story: its name, its premise in a line, and what to do now
 		local sc = card(body, nextOrder(), tone)
 		sc.Name = "StoryCard"
-		Kit.caps({ Text = if (story.act or 1) >= 2 then "Your story  ·  a second one" else "Your story", FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = sc })
+		Kit.caps({ Text = if (story.act or 1) >= 2 then "Your story  ·  a second one" else "Your story", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = sc })
 		Kit.text({ Text = string.upper(Format.escape(story.name)), FontFace = F.display, TextSize = 22, TextColor3 = tone, LayoutOrder = 2, ZIndex = 2, Parent = sc })
 		Kit.text({ Text = Format.escape(story.hook or ""), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 2, Parent = sc })
 		local nextCard = card(body, nextOrder(), if story.ending then C.accent else tone)
 		nextCard.Name = "StoryGoal"
 		Kit.caps({ Text = if story.ending then "How it ended" else "Now", FontFace = F.display, TextSize = 13, TextColor3 = if story.ending then C.accentHi else tone, LayoutOrder = 1, ZIndex = 2, Parent = nextCard })
-		Kit.text({ Text = Format.escape(story.ending or story.goal or "Live. The story finds you."), FontFace = F.serif, TextSize = 15, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = nextCard })
+		Kit.text({ Text = Format.escape(story.ending or story.goal or "Live. The story finds you."), FontFace = F.serif, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = nextCard })
 		if not story.ending and story.nextAge then
 			Kit.caps({ Text = "Next chapter at age " .. tostring(story.nextAge), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 2, Parent = nextCard })
 		end
@@ -1615,7 +1626,7 @@ function SidePanel:drawStory(body: Instance)
 	else
 		heading(body, "Your story", nextOrder(), C.sub)
 		local sc = card(body, nextOrder())
-		Kit.text({ Text = "BETWEEN STORIES", FontFace = F.display, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = sc })
+		Kit.text({ Text = "BETWEEN STORIES", FontFace = F.display, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = sc })
 		Kit.text({ LineHeight = 1.15, Text = if Theme.isHunter() then "Nothing has hold of you right now. Stories find people through their work, where they live and the age they live in." else "Nothing has hold of you right now. Stories find people through their work, their District and the age they live in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
 	end
 
@@ -1631,7 +1642,7 @@ function SidePanel:drawStory(body: Instance)
 				Size = UDim2.fromOffset(48, 18),
 				Text = "AGE " .. tostring(m.age),
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = C.faint,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 2,
@@ -1717,7 +1728,7 @@ function SidePanel:drawChronicle(body: Instance, nextOrder: () -> number)
 		end
 		local row = card(body, nextOrder())
 		Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = row })
-		Kit.caps({ Text = ago(entry.at), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = row })
+		Kit.caps({ Text = ago(entry.at), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = row })
 	end
 end
 
@@ -1753,7 +1764,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	local fig = AvatarView.new(ctx, { size = UDim2.fromOffset(42, 46), framing = "portrait", background = C.panel, zIndex = 3 })
 	fig.frame.Position = UDim2.fromOffset(8, 8)
 	fig.frame.Parent = row
-	Kit.corner(6).Parent = fig.frame
+	Kit.corner(5).Parent = fig.frame
 	fig:set(rel.appearance)
 	new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -1761,7 +1772,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		Size = UDim2.new(1, -70, 0, 18),
 		Text = Format.escape(rel.name),
 		FontFace = F.display,
-		TextSize = 15,
+		TextSize = 14,
 		TextColor3 = if alive then C.text else C.sub,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1799,7 +1810,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		Size = UDim2.fromOffset(84, 14),
 		Text = string.upper(word),
 		FontFace = F.displayMed,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = if not alive then C.faint elseif bond >= 55 then C.good elseif bond >= 30 then C.sub else C.crimsonHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
@@ -1813,14 +1824,14 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		Size = UDim2.new(1, -146, 0, 4),
 		ZIndex = 3,
 		Parent = row,
-	}, { Kit.corner(1) })
+	}, { Kit.corner(3) })
 	new("Frame", {
 		BackgroundColor3 = if not alive then C.faint elseif bond >= 30 then C.good else C.crimsonHi,
 		BorderSizePixel = 0,
 		Size = UDim2.new(math.clamp(bond / 100, 0, 1), 0, 1, 0),
 		ZIndex = 3,
 		Parent = track,
-	}, { Kit.corner(1) })
+	}, { Kit.corner(3) })
 	-- what you can do with them this year, right here (the first three; tap the row for all)
 	local quick = {}
 	for _, act in rel.interactions or {} do
@@ -1848,13 +1859,13 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 				Size = UDim2.new(1 / #quick, -4, 1, 0),
 				Text = string.upper(act.short or act.name),
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextWrapped = true,
 				TextColor3 = C.text,
 				LayoutOrder = i,
 				ZIndex = 5,
 				Parent = bar,
-			}, { Kit.corner(6), Kit.padding(2, 4, 2, 4) })
+			}, { Kit.corner(5), Kit.padding(2, 4, 2, 4) })
 			Motion.attach(b, { hover = 1.03, press = 0.95 })
 			-- what it gives, in the numbers this life would really get
 			local gives = ""
@@ -1934,7 +1945,7 @@ function SidePanel:drawFamily(body: Instance)
 			ZIndex = 2,
 			Parent = strip,
 		})
-		Kit.text({ Text = "Family and friends have their own time. It doesn't use up your actions.", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		Kit.text({ Text = "Family and friends have their own time. It doesn't use up your actions.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	end
 	-- the household: the name, where it lives, what you were born into
 	local living, gone = 0, 0
@@ -1950,7 +1961,7 @@ function SidePanel:drawFamily(body: Instance)
 	heading(body, "Household", nextOrder())
 	local home = card(body, nextOrder(), C.accent)
 	home.Name = "Household"
-	Kit.text({ Text = string.upper("The " .. Format.escape(life.last or "") .. " family"), FontFace = F.display, TextSize = 19, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 2, Parent = home })
+	Kit.text({ Text = string.upper("The " .. Format.escape(life.last or "") .. " family"), FontFace = F.display, TextSize = 17, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 2, Parent = home })
 	Kit.text({ Text = Format.escape(life.zone or ""), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = home })
 	local origin = life.origin
 	if origin then
@@ -2067,7 +2078,7 @@ function SidePanel:drawFamily(body: Instance)
 	if #(life.relations or {}) == 0 then
 		Kit.text({ Text = if Theme.isHunter() then "No one, yet. The world is full of strangers." else "No one, yet. The City is full of strangers.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	else
-		Kit.text({ Text = "Tap someone to spend time with them, ask for help, or make peace.", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		Kit.text({ Text = "Tap someone to spend time with them, ask for help, or make peace.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	end
 end
 
@@ -2082,10 +2093,10 @@ function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 	local bc = card(body, nextOrder(), if a then C.strange else nil)
 	bc.Name = "Build"
 	if a then
-		Kit.caps({ Name = "Archetype", Text = string.upper(Format.escape(a.name or "")) .. "  ·  " .. string.upper(Format.escape(a.perk or "")), Size = UDim2.new(1, 0, 0, 18), FontFace = F.display, TextSize = 15, TextColor3 = C.strange, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 2, Parent = bc })
+		Kit.caps({ Name = "Archetype", Text = string.upper(Format.escape(a.name or "")) .. "  ·  " .. string.upper(Format.escape(a.perk or "")), Size = UDim2.new(1, 0, 0, 18), FontFace = F.display, TextSize = 14, TextColor3 = C.strange, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 2, Parent = bc })
 		Kit.text({ Text = Format.escape((a.className or "") .. " archetype. " .. (a.line or "")), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = bc })
 		if a.effect and a.effect ~= "" then
-			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 11, LineHeight = 1.15, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
+			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 12, LineHeight = 1.15, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
 		end
 	else
 		local leans = {}
@@ -2100,7 +2111,7 @@ function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 		if row then
 			local color = if r[1] == "weak" then C.crimsonHi elseif r[1] == "primary" then C.good else C.text
 			local line = new("Frame", { Name = "Role_" .. r[1], BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3 + i, ZIndex = 2, Parent = bc })
-			Kit.caps({ Text = string.upper(r[2]), Size = UDim2.new(0, 84, 1, 0), FontFace = F.display, TextSize = 11, TextColor3 = C.faint, ZIndex = 2, Parent = line })
+			Kit.caps({ Text = string.upper(r[2]), Size = UDim2.new(0, 84, 1, 0), FontFace = F.display, TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = line })
 			Kit.text({ Text = Format.escape(row.name), Position = UDim2.fromOffset(84, 0), Size = UDim2.new(1, -150, 1, 0), AutomaticSize = Enum.AutomaticSize.None, FontFace = F.displayMed, TextSize = 14, TextColor3 = color, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = line })
 			Kit.text({ Text = row.text .. " growth", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 90, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.mono, TextSize = 12, TextColor3 = color, ZIndex = 2, Parent = line })
 		end
@@ -2118,7 +2129,7 @@ function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 		table.insert(notes, "Born " .. b.born .. ". The awakening reshaped it")
 	end
 	if #notes > 0 then
-		Kit.text({ Name = "BuildNotes", Text = Format.escape(table.concat(notes, ". ") .. "."), FontFace = F.ui, TextSize = 11, LineHeight = 1.15, TextColor3 = C.faint, LayoutOrder = 8, ZIndex = 2, Parent = bc })
+		Kit.text({ Name = "BuildNotes", Text = Format.escape(table.concat(notes, ". ") .. "."), FontFace = F.ui, TextSize = 12, LineHeight = 1.15, TextColor3 = C.faint, LayoutOrder = 8, ZIndex = 2, Parent = bc })
 	end
 end
 
@@ -2165,7 +2176,7 @@ function SidePanel:drawYou(body: Instance)
 			Position = UDim2.fromOffset(58, 26),
 			Size = UDim2.new(1, -58, 0, 0),
 			FontFace = F.ui,
-			TextSize = 11,
+			TextSize = 12,
 			LineHeight = 1.15,
 			TextColor3 = C.sub,
 			ZIndex = 3,
@@ -2188,7 +2199,7 @@ function SidePanel:drawYou(body: Instance)
 		mark.Parent = crow
 		Kit.raise(mark, 3)
 		local words = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -56, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = crow }, { Kit.list(Theme.space.xs) })
-		Kit.caps({ Name = "ClassName", Text = if def then def.name else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 19, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
+		Kit.caps({ Name = "ClassName", Text = if def then def.name else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 17, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
 		Kit.text({ Name = "ClassLine", Text = if def then def.line else "You get a class when you awaken. Your build leans you toward one.", FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = words })
 		if def then
 			Kit.text({ Name = "ClassStats", Text = Format.color("LEANS ON ", C.sub) .. Format.escape(def.stats), FontFace = F.displayMed, TextSize = 12, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.35), LayoutOrder = 3, ZIndex = 3, Parent = words })
@@ -2201,11 +2212,11 @@ function SidePanel:drawYou(body: Instance)
 		local est = life.estate
 		if type(est) == "table" and (est.assoc or est.assets) then
 			heading(body, "Association", nextOrder())
-			local ecard = card(body, nextOrder(), Color3.fromRGB(255, 200, 90))
+			local ecard = card(body, nextOrder(), Theme.tint.gold)
 			ecard.Name = "Standing"
 			local a = est.assoc
 			if a then
-				Kit.caps({ Name = "Tier", Text = tostring(a.tier), Size = UDim2.new(1, 0, 0, 20), FontFace = F.title, TextSize = 16, TextColor3 = Color3.fromRGB(255, 214, 130), LayoutOrder = 1, ZIndex = 3, Parent = ecard })
+				Kit.caps({ Name = "Tier", Text = tostring(a.tier), Size = UDim2.new(1, 0, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = Theme.tint.gold, LayoutOrder = 1, ZIndex = 3, Parent = ecard })
 				Kit.text({ Name = "StandingLine", Text = string.format("%s  ·  levy %d%%  ·  standing %d%s", tostring(a.branch), a.tax or 0, a.score or 0, if a.next then " of " .. a.next else ""), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = ecard })
 				if a.blocked or (a.strikes or 0) > 0 or (a.owed or 0) > 0 then
 					Kit.text({ Name = "Rules", Text = a.blocked or string.format("Strikes: %d  ·  fines owed: %s", a.strikes or 0, Format.money(a.owed or 0)), FontFace = F.ui, TextSize = 12, TextColor3 = C.crimsonHi, LayoutOrder = 3, ZIndex = 3, Parent = ecard })
@@ -2233,7 +2244,7 @@ function SidePanel:drawYou(body: Instance)
 	Kit.text({
 		Text = if current then (Format.color(Format.escape(current.name), tierColor) .. " · " .. Format.color(string.upper(tierName), C.faint)) else "No family name yet",
 		FontFace = F.display,
-		TextSize = 18,
+		TextSize = 17,
 		TextColor3 = C.text,
 		LayoutOrder = 1,
 		ZIndex = 2,
@@ -2268,7 +2279,7 @@ function SidePanel:drawYou(body: Instance)
 		Kit.text({
 			Text = Format.color(string.upper(Format.escape(renown.name or "")), rcolor) .. " · " .. Format.color(string.format("%d OF %d", renown.rank, renown.of or 0), C.faint),
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			LayoutOrder = 1,
 			ZIndex = 2,
 			Parent = rcard,
@@ -2286,7 +2297,7 @@ function SidePanel:drawYou(body: Instance)
 				then string.format("%d renown. %d more and the City calls you %s.", renown.points, math.max(0, nxt.at - renown.points), Format.escape(nxt.name))
 				else string.format("%d renown. Hana has no grade above this one.", renown.points),
 			FontFace = F.mono,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = 4,
 			ZIndex = 2,
@@ -2295,7 +2306,7 @@ function SidePanel:drawYou(body: Instance)
 		Kit.text({
 			Text = "Beating strong foes, hard jobs, hard years, your Office and deeds (on the DO tab) all add to it.",
 			FontFace = F.serifItalic,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = 5,
 			ZIndex = 2,
@@ -2310,7 +2321,7 @@ function SidePanel:drawYou(body: Instance)
 		Kit.text({
 			Text = Format.color(string.upper("The " .. Format.escape(office.name or "") .. " Office"), C.money) .. " · " .. Format.color(string.format("SIZE %d OF %d", office.size or 1, office.of or 1), C.faint),
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			LayoutOrder = 1,
 			ZIndex = 2,
 			Parent = ocard,
@@ -2328,7 +2339,7 @@ function SidePanel:drawYou(body: Instance)
 		Kit.text({
 			Text = string.format("Pays %s Ahn a year.%s", Format.number(office.income or 0), if office.next then " Grow it with deeds: next is " .. Format.escape(office.next) .. "." else " It can't grow any bigger."),
 			FontFace = F.mono,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = 3,
 			ZIndex = 2,
@@ -2339,7 +2350,7 @@ function SidePanel:drawYou(body: Instance)
 			Kit.text({
 				Text = string.format("%s  ·  %d of %d Fixers hired%s", Format.escape(tostring(office.building.name or "")), #(office.crew or {}), office.building.crew or 0, if (office.fightBase or 0) > 0 then string.format("  ·  +%d in fights", office.fightBase) else ""),
 				FontFace = F.mono,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = C.sub,
 				LayoutOrder = 4,
 				ZIndex = 2,
@@ -2371,7 +2382,7 @@ function SidePanel:drawYou(body: Instance)
 		Kit.text({
 			Text = Format.color(string.upper(Format.escape(hname)), C.good) .. " · " .. Format.color("SINCE AGE " .. tostring(homeV.since or 0), C.faint),
 			FontFace = F.display,
-			TextSize = 15,
+			TextSize = 14,
 			LayoutOrder = 1,
 			ZIndex = 2,
 			Parent = hcard,
@@ -2391,11 +2402,11 @@ function SidePanel:drawYou(body: Instance)
 			table.insert(bits, string.format("%s rent in a year", Format.money(homeV.income, self.ctx.info)))
 		end
 		table.insert(bits, string.format("%s a year to keep", Format.money(homeV.upkeep or 0, self.ctx.info)))
-		Kit.text({ Text = table.concat(bits, "  ·  "), FontFace = F.mono, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = hcard })
+		Kit.text({ Text = table.concat(bits, "  ·  "), FontFace = F.mono, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = hcard })
 		Kit.text({
 			Text = string.format("A letting agent would buy it back for %s. If you can't pay the upkeep, it's taken back.", Format.money(homeV.sellFor or 0, self.ctx.info)),
 			FontFace = F.serifItalic,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = 4,
 			ZIndex = 2,
@@ -2411,7 +2422,7 @@ function SidePanel:drawYou(body: Instance)
 		Kit.text({
 			Text = Format.color(string.upper(Format.escape(talent.name)), tcolor) .. " · " .. Format.color(string.upper(Format.escape(talent.tierName or talent.tier or "")), C.faint),
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			LayoutOrder = 1,
 			ZIndex = 2,
 			Parent = tcard,
@@ -2422,7 +2433,7 @@ function SidePanel:drawYou(body: Instance)
 			Kit.text({
 				Text = Format.color("ASLEEP", C.strange) .. " " .. Format.escape(if talent.wakes then "It wakes " .. talent.wakes .. ". Until then it does nothing at all." else "It hasn't woken yet. Until it does, it does nothing at all."),
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = C.faint,
 				LayoutOrder = 4,
 				ZIndex = 2,
@@ -2437,7 +2448,7 @@ function SidePanel:drawYou(body: Instance)
 			Kit.text({
 				Text = (if #sins > 0 then Format.color("SINS ", C.faint) .. table.concat(sins, " ") else "") .. (if talent.resonance then " · " .. Format.color("RESONANCE", tcolor) else ""),
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				LayoutOrder = 3,
 				ZIndex = 2,
 				Parent = tcard,
@@ -2466,7 +2477,7 @@ function SidePanel:drawYou(body: Instance)
 	if not style and self.ctx.info and self.ctx.info.schools then
 		heading(body, "Discipline", nextOrder())
 		local nc = card(body, nextOrder())
-		Kit.text({ Text = "NONE YET", FontFace = F.display, TextSize = 15, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = nc })
+		Kit.text({ Text = "NONE YET", FontFace = F.display, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = nc })
 		Kit.text({
 			Text = if Theme.isHunter() then "Nobody invents a way of fighting alone. Guilds and schools train their own: join one, or find someone who was trained there." else "Nobody in the City invents a way of fighting. Associations, Fingers, Wings and Offices train their own: join one, or find someone who was trained there.",
 			FontFace = F.serif,
@@ -2487,15 +2498,15 @@ function SidePanel:drawYou(body: Instance)
 		end
 		Kit.text({ Text = Format.color(string.upper(Format.escape(style.name)), color), FontFace = F.display, TextSize = if school then 14 else 17, LayoutOrder = 1, ZIndex = 2, Parent = sc })
 		Kit.text({ Text = Format.escape(style.desc or ""), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
-		local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 3, ZIndex = 2, Parent = sc }, { Kit.corner(1) })
+		local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 3, ZIndex = 2, Parent = sc }, { Kit.corner(3) })
 		new("Frame", {
 			BackgroundColor3 = color,
 			BorderSizePixel = 0,
 			Size = UDim2.new(math.clamp((style.mastery or 0) / math.max(1, style.maxMastery or 5), 0, 1), 0, 1, 0),
 			ZIndex = 2,
 			Parent = track,
-		}, { Kit.corner(1) })
-		Kit.caps({ Text = string.format("Mastery %d / %d   ·   Potency x%d", style.mastery or 0, style.maxMastery or 5, style.potency or 1), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 4, ZIndex = 2, Parent = sc })
+		}, { Kit.corner(3) })
+		Kit.caps({ Text = string.format("Mastery %d / %d   ·   Potency x%d", style.mastery or 0, style.maxMastery or 5, style.potency or 1), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 4, ZIndex = 2, Parent = sc })
 		if school then
 			local line
 			if school.free then
@@ -2505,7 +2516,7 @@ function SidePanel:drawYou(body: Instance)
 			else
 				line = string.format("It belongs to %s. Outside it you stop at mastery %d.", school.org or "its organisation", style.cap or 2)
 			end
-			Kit.text({ Text = Format.escape(line), FontFace = F.ui, TextSize = 11, TextColor3 = if school.training or school.free then C.good else C.accentHi, LayoutOrder = 5, ZIndex = 2, Parent = sc })
+			Kit.text({ Text = Format.escape(line), FontFace = F.ui, TextSize = 12, TextColor3 = if school.training or school.free then C.good else C.accentHi, LayoutOrder = 5, ZIndex = 2, Parent = sc })
 		end
 	end
 	-- books and scrolls: what you hold, what each teaches, and reading it
@@ -2531,7 +2542,7 @@ function SidePanel:drawYou(body: Instance)
 				Kit.text({
 					Text = if b.trained then "Written for " .. Format.escape(b.needs) .. " training, which you have." else "Written for " .. Format.escape(b.needs) .. " training. You can't follow it until you have that: it will keep (and pass to an heir).",
 					FontFace = F.ui,
-					TextSize = 11,
+					TextSize = 12,
 					TextColor3 = if b.trained then C.good else C.accentHi,
 					LayoutOrder = 4,
 					ZIndex = 2,

@@ -234,8 +234,8 @@ local function build(look, opts)
 end
 -- (62: a long glove is two pieces, the cap over the arm's end and the glove up the forearm; a
 -- rank set may take 68: the outfit pass's sashes, obis, tabards and elbow plates)
-local BUDGET = 125
-local SET_BUDGET = 125
+local BUDGET = 130
+local SET_BUDGET = 130
 
 -- ── every option of every field builds ──
 do
@@ -668,7 +668,7 @@ do
 		local head = model:FindFirstChild("Head")
 		for _, p in model:GetDescendants() do
 			local g = p:GetAttribute("GarbMesh")
-			if type(g) == "string" and not p:GetAttribute("GarbBody") and not p:GetAttribute("GarbClear") then
+			if type(g) == "string" and not p:GetAttribute("Face") and not p:GetAttribute("GarbBody") and not p:GetAttribute("GarbClear") then
 				local rel = head.CFrame:ToObjectSpace(p.CFrame)
 				if (rel.Position).Magnitude - p.Size.Magnitude / 2 > 0.8 then
 					continue

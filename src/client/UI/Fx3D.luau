@@ -175,8 +175,11 @@ local function emit(pe: ParticleEmitter, count: number, delay: number?)
 		pcall(function()
 			pe:SetAttribute("LifeSimEmitted", ((pe:GetAttribute("LifeSimEmitted") :: number?) or 0) + n)
 		end)
-		pcall(function()
-			pe:Emit(n)
+		-- (told in the frame it was made, an emitter shows nothing: a moment later it does)
+		task.delay(if delay and delay > 0.07 then 0 else 0.07, function()
+			pcall(function()
+				pe:Emit(n)
+			end)
 		end)
 	end
 	if delay and delay > 0 then

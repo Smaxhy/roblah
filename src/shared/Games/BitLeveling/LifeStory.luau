@@ -98,7 +98,7 @@ function LS.path(life: any): string
 	local f = life.flags or {}
 	if f.world_rewritten then
 		return "q"
-	elseif f.licensed and starts(life.form, "hunter_") then
+	elseif f.licensed and (life.age or 0) >= 16 and starts(life.form, "hunter_") then -- (a grown Hunter's cards)
 		return "h"
 	end
 	return "c"
@@ -936,7 +936,7 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ws_fam_", "ot_", "sp_", "station_" }
+	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ws_fam_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_" }
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
@@ -1492,7 +1492,7 @@ function LS.install(pack: any): any
 			if g.id == "rank" and R - (life.age or 0) <= 1 then
 				return g
 			end
-			if g.id == "licence" and life.age >= Opening.LICENCE_AGE - 1 and not life.flags.rd_licence_offered then
+			if g.id == "licence" and not life.flags.rd_licence_offered then
 				return g
 			end
 			if g.id == "points" and type(extra) == "table" and (extra.free or 0) >= 3 then

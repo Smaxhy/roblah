@@ -96,15 +96,13 @@ MeshLibrary.ROLES = {
 	-- its side, a boss's halo or collar: Hunter/BossLooks)
 	"cap_fungal", "gills_fungal", "wing_wasp_r", "wing_wasp_l", "sting_wasp", "abdomen_wasp", "shell_tortoise",
 	"ear_gremlin_r", "ear_gremlin_l", "teeth_gremlin", "braid_dwarf", "ring_x",
-	-- the fourth set: R6 characters (Hunter/R6Rig): the body on its torso, arms and legs (the head is
-	-- the round Roblox head, and there are no hands), the kit-only hips, shoes and boots
-	"body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l",
+	-- the fourth set: shoes and boots (the R6 body itself is Hunter/Garb's: its old meshes are gone)
 	"shoe", "sole", "toe_cap",
 	-- the clothes (rigRole: by the piece's name and its proportions)
 	"band", "band_cord", "band_wide", "band_flare", "band_roll", "tube", "tube_plate", "bracer", "tube_flare", "sleeve_cap", "sleeve_long",
 	"torso_shell", "mantle", "collar", "hood_down", "skirt_pleat", "panel", "panel_x", "plate", "plate_x", "pocket", "pocket_x",
 	"strip", "plaque", "stud", "gem", "buckle", "knot", "seam", "loop_x",
-	"hair_cap", "hair_back", "hair_fringe", "hair_side", "hair_fall", "hair_spike", "hair_lock", "hair_puff", "hair_shell", "hair_tied",
+	"hair_cap", "hair_back", "hair_fringe", "hair_side", "hair_fall", "hair_spike", "hair_lock", "hair_puff",
 	"dome", "brim", "soft_box", "soft_disc",
 	-- the fifth set: sculpted creature parts (a monster's hands, feet, paws, claws, jaws... by name:
 	-- creatureRole below)
@@ -116,16 +114,8 @@ MeshLibrary.ROLES = {
 	"crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram",
 	-- (and the trail of mist under a floating wraith, a lizard's scaled belly)
 	"wisp", "belly_scales",
-	-- the seventh set: the player's model (Hunter/R6Rig, asked for with a part's MeshStyle). The gear
-	-- tiers' plate, helms, hoods, circlets and hats; long coat skirts; the accessories' crystal
-	-- pendant, guild badge and licence card; a body for each build; the cap over the arm's end (a
-	-- glove, the skin below a sleeve); and the sculpted haircuts (Looks.HAIR's kit entries)
-	"cuirass_muscle", "helm_great", "mitre", "hat_pointed", "crystal_pendant", "guild_badge",
-	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy",
-	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",
-	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
-	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
-	"hair_side_swept", "hair_shaggy", "hair_hat", "hair_hat_long", -- (the last two: what shows under a hat)
+	-- the seventh set: a great helm, a mitre and a pointed hat (the bosses')
+	"helm_great", "mitre", "hat_pointed",
 	-- a chain, a torc and goggles (bosses wear them too). What people wear is Hunter/Garb's own
 	-- pieces (tools/blender/garb), not roles of this kit
 	"chain_v", "torc", "goggles",
@@ -134,7 +124,7 @@ MeshLibrary.ROLES = {
 -- checks each has a mesh
 MeshLibrary.PLAYER_ROLES = {}
 do
-	local from = table.find(MeshLibrary.ROLES, "cuirass_muscle") :: number
+	local from = table.find(MeshLibrary.ROLES, "helm_great") :: number
 	for i = from, #MeshLibrary.ROLES do
 		table.insert(MeshLibrary.PLAYER_ROLES, MeshLibrary.ROLES[i])
 	end
@@ -171,11 +161,6 @@ end
 -- the role a part plays. `gait` is the monster's (nil on a rig). Weapon parts are "Weapon<Name>".
 local roleByName
 local creatureRole
--- an R6 rig's body parts (the Head is the round Roblox head: never dressed)
-local BODY_ROLES = {
-	Torso = "body_torso", ["Left Arm"] = "body_arm_l", ["Right Arm"] = "body_arm_r",
-	["Left Leg"] = "body_leg_l", ["Right Leg"] = "body_leg_r",
-}
 
 --[[ AN R6 RIG'S CLOTHES AND GEAR: every piece gets a smooth mesh. A piece's name says what it
 	is (RIG_NAMES); its proportions must agree with that mesh (SHAPE_OF: a "Strap" that is long
@@ -409,8 +394,8 @@ MeshLibrary.rigRole = rigRole
 -- a part the kit draws: not a mesh already, and seen (or kit-only: R6Rig's hips and gloves' caps
 -- are invisible as parts and exist only for the kit to draw)
 local function drawable(part: BasePart): boolean
-	if part:IsA("MeshPart") or part.Name=="FaceBit" or part.Name=="TrouserPanel" or part.Name=="ShoulderYoke" or part.Name=="WovenTabard" or part.Name=="Braid" then
-  return false
+	if part:IsA("MeshPart") then
+		return false
 	end
 	if part:GetAttribute("KitBlock") then
 		return false -- (a weapon's plain block: its own meshes take its place, nothing else does)
@@ -479,13 +464,9 @@ function roleByName(part: BasePart, gait: string?): string?
 	end
 	local n = string.gsub(raw, "%d+$", "")
 	if gait == nil then
-		-- the R6 rig's body (its round head keeps its SpecialMesh Head)
-		if raw == "Head" then
+		-- the R6 rig's own six parts: Hunter/Garb's body goes over them, nothing of this kit
+		if raw == "Head" or raw == "Torso" or raw == "Left Arm" or raw == "Right Arm" or raw == "Left Leg" or raw == "Right Leg" then
 			return nil
-		end
-		local body = BODY_ROLES[raw]
-		if body then
-			return body
 		end
 		-- the R6 rig's gear
 		if n == "Cape" or n == "Tatter" or n == "Banner" or n == "VeilBack" or n == "WrapTail" or n == "RobeTail" then
@@ -865,84 +846,6 @@ function MeshLibrary.tagCloth(m: BasePart)
 end
 
 -- lay the kit over a built model: every part with a role gets its mesh
--- MeshPart textures override the underlying tint. Share a small dyed tile per material and colour.
-local detailMaps,slots={},{}
-local nextTile=1
-local function detailSurface(m,p,role)
-    if not game:GetService("RunService"):IsClient() or not m:IsA("MeshPart") or m:FindFirstChildOfClass("SurfaceAppearance") then return end
-    local key
-    local profile=p:GetAttribute("Profile")
-    if profile=="Blade" or profile=="Point" or profile=="Arc" then key="bevel"
-    elseif profile=="Coat" or profile=="Pullover" or profile=="Sleeve" or profile=="Trouser" then key=profile
-    elseif profile=="Grip" or profile=="Boot" then key="hide"
-    elseif p:GetAttribute("Profile")=="Quillon" or p:GetAttribute("Profile")=="Collar" then key="trim"
-    elseif p:GetAttribute("Profile")=="Drape" then key="drape"
-    elseif p.Name=="HairShell" then key="hair"
-    elseif p.Material==Enum.Material.Fabric then key="weave"
-    elseif p.Material==Enum.Material.Leather then key="hide"
-    elseif p.Material==Enum.Material.Metal and p.Size.Magnitude>.55 then key="steel"
-    end
-    if not key then return end
-    local dye=p.Color
-    local id=key..dye:ToHex()
-    if not detailMaps[id] then
-        local size=Vector2.new(64,64)
-        local img=game:GetService("AssetService"):CreateEditableImage({Size=size})
-        if not img then return end
-        local pixels=buffer.create(64*64*4)
-        local rng=Random.new(8701)
-        local tau=math.pi*2/64
-        for y=0,63 do
-            local row=rng:NextNumber(-8,8)
-            for x=0,63 do
-                local u,v=x*tau,y*tau
-                local grain=rng:NextNumber(-1,1)
-                local tone
-                if key=="weave" then
-                    tone=219+grain*7+row*.16+2*math.cos(16*u)*math.sin(16*v)+3*math.sin(3*u+v)
-                elseif key=="Coat" or key=="Pullover" or key=="Sleeve" or key=="Trouser" then
-                    -- UV-independent weave. Cuffs, pockets and seams are fitted geometry.
-                    tone=221+grain*3+2*math.cos(16*u)*math.sin(16*v)+2*math.cos(4*u-2*v)
-
-                elseif key=="drape" then
-                    tone=220+grain*5+10*math.cos(8*u+.3*math.sin(v))
-                    if x==1 or x==62 or y==61 then tone=161 end
-                elseif key=="bevel" then
-                    local f=x%32
-                    tone=if f>=12 and f<=19 then 274 elseif f<3 or f>28 then 157 elseif f<12 then 221 else 186
-                    tone+=5*math.sin(2*v+u)+grain*2
-                elseif key=="trim" then
-                    tone=if y<6 or y>57 then 156 else 226+18*math.cos(4*u)+grain*3
-                elseif key=="hide" then
-                    tone=226+grain*15+7*math.sin(5*u+math.cos(7*v))+6*math.cos(13*v+math.sin(8*u))
-                elseif key=="hair" then
-                    local strand=u+.055*math.sin(2*v)+.018*math.sin(5*v)
-                    tone=219+6*math.cos(9*strand)+4*math.cos(15*strand)+8*math.sin(v*2)+grain*2
-                else
-                    tone=231+row+4*grain+13*math.cos(3*u+v)+6*math.cos(7*u)
-                end
-                local gain=tone/222
-                local sheen=math.max(0,tone-227)*(if key=="bevel" then .52 elseif key=="hair" then .36 else .12)
-                local r=math.clamp(math.floor(dye.R*255*gain+sheen),0,255)
-                local g=math.clamp(math.floor(dye.G*255*gain+sheen),0,255)
-                local b=math.clamp(math.floor(dye.B*255*gain+sheen),0,255)
-                buffer.writeu32(pixels,4*(x+y*64),4278190080+r+256*g+65536*b)
-            end
-        end
-        img:WritePixelsBuffer(Vector2.zero,size,pixels)
-        if slots[nextTile] then detailMaps[slots[nextTile]]=nil end
-        slots[nextTile]=id
-        nextTile=nextTile%96+1
-        detailMaps[id]=Content.fromObject(img)
-    end
-    m.TextureContent=detailMaps[id]
-    m.Color=Color3.new(1,1,1)
-    m:SetAttribute("DyedDetail",true)
-end
-MeshLibrary.detailSurface=detailSurface
-local profiles=require(script.Parent:WaitForChild("TailoredMeshes"))
-local okClient, onClient = pcall(function() return game:GetService("RunService"):IsClient() end)
-if okClient and onClient == true then profiles.start() end
 function MeshLibrary.dress(model: Instance, gait: string?): number
 	if not MeshLibrary.ready() then
 		return 0
@@ -986,10 +889,30 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			end
 		end
 	end
+	-- (a weapon's blocks go only once every big piece of it is drawn: a blade without its grip, or half
+	-- a bow, is worse than plain blocks. "Kit1_w2389": the first hand's)
+	local short: { [string]: boolean }? = nil
+	local function whole(cover: string): boolean
+		local hand = string.match(cover, "^Kit%d+_")
+		if not hand then
+			return true
+		end
+		if not short then
+			local s: { [string]: boolean } = {}
+			for _, q in model:GetDescendants() do
+				if q:IsA("BasePart") and q:GetAttribute("KitWeapon") and not q:GetAttribute("Dressed") and not q:GetAttribute("MeshFine") then
+					local h = string.match(q:GetAttribute("MeshId") or "", "^Kit%d+_")
+					if h then s[h] = true end
+				end
+			end
+			short = s
+		end
+		return not (short :: any)[hand]
+	end
 	for _, p in parts do
 		local cover = p:GetAttribute("MeshCover")
 		local by = p:GetAttribute("CoveredBy")
-		if (type(cover) == "string" and covered[cover]) or (type(by) == "string" and dressedNames[by]) then
+		if (type(cover) == "string" and covered[cover] and whole(cover)) or (type(by) == "string" and dressedNames[by]) then
 			hide(p, nil)
 			p:SetAttribute("Dressed", true)
 			continue
@@ -998,9 +921,6 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			continue
 		end
 		local role = MeshLibrary.roleOf(p, gait)
-        local profile=p:GetAttribute("Profile")
-        local custom=profile and profiles.ready[profile]
-        if custom then role=profile end
 		local weapon = p:GetAttribute("KitWeapon")
 		if weapon then
 			if MeshLibrary.armLevel == "none" then
@@ -1011,12 +931,12 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 				role = lite
 			end
 		end
-        local t=custom or (role and template(role))
+		local t = role and template(role)
 		if role and not t and weapon then
 			-- (a weapon's piece: only its own mesh will do. Asked for; its blocks show until it comes)
 			if MeshLibrary.arm then
 				MeshLibrary.missed = true
-				MeshLibrary.arm(role, MeshLibrary.armLevel == "full")
+				MeshLibrary.arm(role, MeshLibrary.armLevel == "full" or MeshLibrary.armFirst == true)
 			end
 			continue
 		end
@@ -1047,7 +967,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			t = template(role :: string)
 		end
 		if t then
-			if MeshLibrary.bodyLevel == "lite" and not weapon and not custom then
+			if MeshLibrary.bodyLevel == "lite" and not weapon then
 				t = liteOf(role :: string) or t
 			end
 			local m = t:Clone()

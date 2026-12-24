@@ -34,44 +34,110 @@ Rarity colours stay on the item's own mark and name only.
 
 Never by colour alone: a rank has its letter, a class its icon, a warning its icon and word.
 
+**What a colour means** (`Theme.tint`, the same on every screen): red danger or loss, gold won and
+rare, green a gain, blue mana, violet the strange, orange effort, teal the city. `Theme.dim` is the
+same colour as a dark ground, for a band or a plate. How rare a thing is: `Theme.rarity`.
+
 ## Type
 
 Titillium Web for names, numbers and buttons. Gotham for sentences.
 
 | Size (`Theme.type`) | px | Used for |
 |---|---|---|
-| `hero` | 34 | a name at birth, a rank on Rank Day |
+| `hero` | 34 | a name at birth, the biggest number on a page |
+| `big` | 28 | a number that is the point of a card |
 | `title` | 22 | a window's title, your name |
-| `head` | 17 | a card's title, a button |
-| `body` | 14 | sentences, a row's title |
-| `small` | 12 | captions, section labels, chips. Nothing is smaller. In a fight on a computer it is 13 |
+| `head` | 17 | a card's title, the main button |
+| `body` | 14 | sentences, a row's title, a button |
+| `label` | 13 | tabs, small buttons, section labels |
+| `small` | 12 | captions, chips, keys. Nothing is smaller |
 
+`stage` 48, `giant` 72 and `letter` 120 are for a staged moment only. No other size exists.
 Capitals only for section labels, buttons and tags. Never a sentence.
 
-## Space
+## Space and corners
 
 `Theme.space`: 4, 8, 12, 16, 24, 32. Inside a panel 16 (12 on a phone). Between rows 8. Between
-sections 24. Radius 10 for a panel, 8 for a row or a button, full for a pill or a bar.
-Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is never under 44 on a phone.
+sections 24. Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is never under
+44 on a phone.
+
+Corners (`Theme.radius`, `Kit.corner`): 3 a thin bar, 5 a tag, 8 a row or a button, 10 a panel, 12 a
+window. `Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
+drop shadows: what is above something is lighter than it, and what is behind steps back into the dark.
+
+## The two frames
+
+Every page is one of these, in the middle of the screen (`Kit.FRAME`); on a phone it takes the width.
+
+| Frame | Size at most | For | Behind it |
+|---|---|---|---|
+| page | 980 by 720 | gear, journal, auction, association, legacy book, news, guilds | in a life nearly black, so nothing of it is left round the page; in the city, dim |
+| card | 480 by 620 | a short list, a question, settings of one thing | dim |
+
+(`board`, 1320 by 860, is the skill tree's alone.) The title is top left, 22 px; the X is top right,
+40 px; tabs sit on the line under the title. On a computer Backspace closes the top one. A page is
+made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; all three read `Kit.FRAME`
+and `Kit.back`, so change it there.
 
 ## The parts
 
 | Part | Kit | Rule |
 |---|---|---|
-| Window | `Kit.window{ parent, name, title, sub, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
+| Window | `Kit.window{ parent, name, title, sub, page, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
 | Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
 | Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
-| Button | `Kit.button{ style = "primary" / "secondary" / "ghost" / "danger" }` | **one primary on a screen**, filled with the accent, dark words |
+| Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words |
+| Normal button | `Kit.button{}` | lighter graphite, white words |
+| Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
+| Danger button | `Kit.button{ style = "danger" }` | red ground, light red words |
+| Locked button | `Kit.button{ locked = "Level 20" }` | dark, a small lock and what it needs; a press says no and nothing runs |
+| Close | `Kit.closeButton(parent, fn)` | the X of every frame |
 | Item | `Kit.itemTile{ item colour, letter, note, warn, onClick }` | a square with the item's own picture (`ItemPreview.lazy`), its grade in the corner, a red ! when your stats are too low |
 | Parts of a page | `Kit.segments{ items, at, onPick }` | two to five words on one dark strip, under the tabs. Never a second row of tabs |
+| Entry | `HunterUi.entry{ seal, title, sub, foot, value, on, onClick }` | something to earn or find: its picture on a seal (`HunterUi.seal`: a rank, a number, an icon, or the item), its name, one line, what it pays. A list shows what you have and the next eight; `HunterUi.more` shows the rest |
 | Tabs | `Kit.tabs` | words on a line; the one you are on is bright with an accent line under it |
 | Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
 | Empty | `Kit.empty(parent, "...")` | one grey line that says how to fill it |
+| No answer | `Kit.again(parent, "...", order, onClick)` | what didn't load, and TRY AGAIN. A window waiting on the server says "Loading..." at once and is never blank |
 | Icons | `UI/Emblem`, `HunterUi.classIcon` | drawn, one colour, 16, 20 or 24 px. No plate behind them |
 
 A box never holds a box with an edge. Inside a panel things are told apart by space, then by fill.
+
+**Nothing of its own.** `lune run tests/theme_check` reads every screen's source (it takes a second)
+and fails on a colour, a text size or a corner that isn't in Theme. `-- theme_check -- Name` lists one
+file's. What paints the world or a picture is left out; a line that really needs its own colour ends in
+`-- art: why`.
+
+## Touch
+
+Every button answers in the same frame, whatever made it (`UI/Motion`; `UiSounds` gives it to a button
+that was made without it): it sinks as the finger lands, its edges move 4 px whatever its size, and it
+comes back with one small bounce. A light runs out from where it was touched. A phone and a pad also
+tap back. Settings, Motion, Reduced: no movement at all, only the colour. `UiPress = "none"` on a
+button turns it off (the attack button has its own).
+
+## Sounds
+
+One small family (`client/UiSounds`), by what it means. Made only of Roblox's own interface sounds and
+its licensed library; every id is checked in docs/SFX.md.
+
+| Say | When |
+|---|---|
+| `tap` | a press (every button, by itself) |
+| `open` `close` `tab` | a page, a tab |
+| `confirm` | the main button |
+| `cant` | a press that did nothing, a locked button |
+| `year` | a year has passed |
+| `money` | won came in |
+| `statUp` `loss` | a stat went up; something was lost |
+| `unlock` | something new is yours |
+| `rankUp` | a rank |
+
+`Motion.sound("money")` plays one. Each is a little different in pitch every time. **Never two at
+once**: a tap isn't played over a rank-up, and a rank-up fades a tap out (`UiSounds.WEIGHT`). Their
+loudness is Settings, Button and menu sounds.
 
 ## Motion
 
@@ -98,20 +164,35 @@ rings, no travel.
 
 ## The city and its one menu
 
-Walking the city shows three small buttons in the top right corner, level with Roblox's own: **Map**,
-**Bag**, **Menu** (P, B, M; right on a pad's D-pad for the menu), and **Party** while you are in one.
-Everything else is one press further, in `client/UI/CityMenu.luau`:
+The top right corner, level with Roblox's own buttons, has four: **MY LIFE** with the character's own
+face and age, then **Map**, **Bag** and **Menu** (N, P, B, M; on a pad LT and right for My life, right
+for the menu). In a Gate: My life, Bag, Menu.
 
-| Page | What is on it |
+**MY LIFE** is one press from the city to the life screen: no menu, no question. In a fight one line says
+why not and for how long. Inside a Gate it asks once (LEAVE, AND BACK TO MY LIFE); after a Gate it goes at once. It is on the results page after a Gate and
+at your own front door too. ENTER CITY on the life screen puts you back where you were standing.
+
+**The left side is yours alone**: your bars in one block, and under them your party when you are in one
+(two thin rows, whoever needs you first, and "+2 more"). Everything that goes on in the city shares ONE
+LINE at the top right under the Gate's card (`Kit.cityLine`, placed and chosen by `client/HudSlots.luau`):
+a battle you are in, a guild war's score, the job you took, the city's event. One at a time; a new event
+has it for its first 12 seconds. Pressed, a job opens the work board, an event opens its card.
+
+Everything else is one press further, in `client/UI/CityMenu.luau`: ten entries, the most used first.
+
+| Entry | What is behind it |
 | --- | --- |
-| Hunter | bag and gear, moves, skill tree, class, ride |
-| City | map, taxi and ferry, home and guild, hunter work, city stories, city battles, help someone |
-| Friends | party, trade and team up, invite friends |
-| System | settings, keys and camera, leave the city, main menu |
+| Bag and gear | the Gear page |
+| Class and skills | tabs: Class, Skill tree, Moves (U, J, K open them too) |
+| Map | the places, and Taxi and ferry, Home and guild, Nearest Gate |
+| Friends | tabs: Party, Players here, Invite |
+| Hunter work | jobs, the Big Hunt |
+| Stories and battles | city stories; street war, defend the city |
+| Ride, News, Settings, Main menu | keys and camera are in Settings |
 
-To add something, give it a row in `CityMenu.PLACES` and `CityMenu.ORDER` and call `place(id, fn)` in
-`client/HunterLive.luau`. Do not add a button to the screen. A battle that is on now (a street war, a
-siege) is one prompt under the top bar, placed by `client/HudSlots.luau`.
+Windows that belong together share a row of tabs (`UI/PageTabs.luau`) instead of a row each in the menu.
+To add something, first look for the entry it belongs behind. A new entry needs an old one to go. It is a
+row in `CityMenu.PLACES` and `CityMenu.ORDER`, and `place(id, fn)` in `client/HunterLive.luau`.
 
 **In a fight** the same key opens a small version at the side: what to do now, who is with you and how
 they stand, potion, gear, moves, keys, settings, and the way out. It dims the fight a little and
@@ -122,9 +203,10 @@ Health or more.
 
 The year's story is the page. Everything else is one line, or one tap away.
 
-- **Who you are**: name, class with its mark, rank, money. Then `UI/LifeStrip.luau`: **Job, Home,
-  Family, Mood**, four facts read from the life. Each opens its page; Mood reads itself out. On a phone
-  they are one row under your name.
+- **Who you are**: face, name, class with its mark, rank, age, money. Then `UI/LifeStrip.luau`: **Mood**
+  (a tap reads all of it) and **Comes first**, or the one bar that is slipping (opens "Your life").
+- **Three stats**: Health and the two your class fights with; before a class, the two that are highest.
+  ALL STATS under them shows the rest, FEWER puts them away.
 - **The year**: an age header, then what happened as cards. This year's cards say what happened in a
   sentence or two (a tap reads all of it) and what it gave. When the next year starts they fold to
   their titles, quieter.
@@ -142,6 +224,35 @@ A new page about the life (Memories, a chapter) is a row in GOALS or MORE, not a
 middle, what you wear around you, the piece you picked in full beside it (under it on a phone): its
 picture, what it gives, what it needs of your stats and what you have, and one button. Bag: pictures,
 sorted by weapons, armour and worn pieces.
+
+## The order of the screen
+
+`client/UI/Layers.luau` owns who has the screen, so two windows are never on it together. Back to front:
+
+| Kind | What | Who hides it |
+| --- | --- | --- |
+| (none) | bars, the one line, the corner, pills | nothing hides them; they are under everything |
+| menu, panel, full | a window: menu, map, bag, class, boards | the newest one; a question, results, a scene, the mod menu |
+| card | a decision in your life | results and scenes |
+| ask | a question over any of them (leave the Gate?) | results, scenes, the mod menu |
+| results | what a Gate gave | scenes |
+| scene | a cutscene, Rank Day, YOU FELL | nothing |
+| mod | the mod menu, a tool | nothing. Windows step aside for it; a card, results or a scene go on under it |
+
+What is covered is hidden and comes back. `Kit.window`, `HunterUi.modal`, Sheets, Prompt and EventCard
+register themselves; a window made by hand calls `Layers.open` or `Layers.toggle`. Backspace and B close
+the one on top. An answer to a press is a slim line beside the window, never a second window.
+A card that comes while you walk the city waits in your life: MY LIFE has a dot, the mod menu's answer
+says so. `tests/layers_check` opens every pair; `tests/press_check` presses every button of every screen.
+
+BACK TO MY LIFE is the one filled button of the walked city: in sight in the city, in a Gate, in a fight
+and over every window.
+
+## The first time
+
+One short line, at the thing it speaks of (`UI/FirstTips`): a year, the licence, the city (MY LIFE), a Gate,
+a fight, a skill point, the forge. One at a time, never over a window, gone when you have done it, once an
+account, off in Settings. HOW TO PLAY (`UI/HowTo`) is six short cards; the long pages stay in the Guide.
 
 ## Notices: what comes up by itself
 
@@ -165,9 +276,9 @@ Levels: `fight`, `important`, `say`, `small`, `news`. The same key is one line w
 
 ## Something is happening nearby
 
-The top right line in the city names it and says how far. `LiveEvents` then shows one card with **how
-to join** ("follow the light", "hold the crystal with others") until you have a part in it; then it
-says your part instead.
+The one line at the top right names it, says how far and how long. Pressed, `LiveEvents` opens its card
+under it with **how to join** ("follow the light", "hold the crystal with others") until you have a part
+in it; then it says your part instead.
 
 ## The fight HUD
 
@@ -178,14 +289,14 @@ you can press it or it is telling you to do something.
 - **Top left, you**: your class's mark with your rank on its corner, HP (13 px, 10 on a phone), MP (7 px, 5 on a phone), then dodges
   and potions (on touch those are on their buttons). A Tanker has a guard bar too. The last hit or heal
   shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
-- **Under it, the party**. A Healer's current target has a bright edge and the word HEAL.
+- **Under it, the party**, two thin rows and how many more. A Healer's current target has a bright edge and the word HEAL.
 - **Top middle**: the target, or the boss (name, bar with its phases marked, what it is doing).
 - **Top right**: where you are and what to do. In the city, one line: the nearest Gate. The words and
   RESPOND come when you are near it.
 - **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
   that empties like a clock with the seconds on it. FOCUS is a row of small diamonds over them.
-- **The control hints** over the skills show for the first 40 seconds of fighting, and again when a key
-  changes.
+- **The control hints** over the skills: each goes once you have used it three times. The help key (F1)
+  or a changed key brings them back.
 - **Quiet**: seven seconds after the last blow, out in the street, the skills and hints step away; on
   touch ATTACK, DASH and RUN stay. Anything to do with a fight brings them back at once. In a Gate
   nothing ever hides.

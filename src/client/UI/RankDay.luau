@@ -96,14 +96,14 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		Name = "RankDay", AutoButtonColor = false, BackgroundColor3 = C.shade, BackgroundTransparency = 0,
 		BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 60, Parent = layer,
 	})
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 192, 200)), Parent = S.root })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Theme.tint.sub), Parent = S.root })
 	-- the hall: a soft light on the floor under the orb
 	new("Frame", {
-		Name = "Floor", BackgroundColor3 = C.accent or Color3.fromRGB(90, 150, 255), BackgroundTransparency = 0.86, BorderSizePixel = 0,
+		Name = "Floor", BackgroundColor3 = C.accent or Theme.tint.blue, BackgroundTransparency = 0.86, BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 0.4), ZIndex = 60, Parent = S.root,
 	}, { new("UIGradient", { Rotation = 270, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) }) }) })
 	S.title = Kit.label(S.root, {
-		Name = "Title", Text = if kind == "reassess" then "Second reading" else "Rank Day", FontFace = F.display, TextSize = if narrow then 26 else 34,
+		Name = "Title", Text = if kind == "reassess" then "Second reading" else "Rank Day", FontFace = F.display, TextSize = if narrow then 28 else 34,
 		TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if narrow then 70 else 60),
 		Size = UDim2.new(1, -32, 0, 40), ZIndex = 62,
 	})
@@ -118,7 +118,7 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ZIndex = 62, Parent = S.root,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIGradient", { Rotation = 120, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(110, 114, 124)) }),
+		new("UIGradient", { Rotation = 120, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Theme.tint.faint) }),
 	})
 	S.orbStroke = new("UIStroke", { Color = C.strokeHi, Thickness = 1.5, Transparency = 0.4, Parent = S.orb })
 	S.core = new("Frame", {
@@ -128,7 +128,7 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 	S.coreGrad = new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.55) }), Parent = S.core })
 	-- the big letter (or UNBOUNDED) over the orb
 	S.letter = Kit.label(S.root, {
-		Name = "Letter", Text = "", FontFace = F.display, TextSize = if narrow then 96 else 128, TextColor3 = WHITE, TextTransparency = 1,
+		Name = "Letter", Text = "", FontFace = F.display, TextSize = if narrow then 72 else 120, TextColor3 = WHITE, TextTransparency = 1,
 		TextStrokeTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(orbPx + 160, orbPx), ZIndex = 66,
 	})
@@ -144,12 +144,12 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		local col = Theme.rankColors[i] or WHITE
 		local chip = new("TextLabel", {
 			Name = "Rank" .. L, LayoutOrder = i, Size = UDim2.fromOffset(chipW, chipW), BackgroundColor3 = col:Lerp(Color3.new(0, 0, 0), 0.75),
-			BackgroundTransparency = 0.2, Text = L, TextColor3 = col:Lerp(Color3.new(0, 0, 0), 0.4), FontFace = F.display, TextSize = if narrow then 20 else 24, ZIndex = 63, Parent = S.ladder,
+			BackgroundTransparency = 0.2, Text = L, TextColor3 = col:Lerp(Color3.new(0, 0, 0), 0.4), FontFace = F.display, TextSize = if narrow then 22 else 22, ZIndex = 63, Parent = S.ladder,
 		}, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
 		S.chips[i] = { label = chip, stroke = new("UIStroke", { Color = col, Thickness = 1.5, Transparency = 0.7, Parent = chip }), color = col }
 	end
 	S.caption = Kit.label(S.root, {
-		Name = "Caption", Text = "Hand flat on top.", FontFace = F.uiBold, TextSize = if narrow then 15 else 18, TextColor3 = C.text or WHITE,
+		Name = "Caption", Text = "Hand flat on top.", FontFace = F.uiBold, TextSize = if narrow then 14 else 17, TextColor3 = C.text or WHITE,
 		TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.44, orbPx / 2 + chipW + 40),
 		Size = UDim2.new(1, -48, 0, 48), ZIndex = 62,
 	})
@@ -190,7 +190,7 @@ end
 function RankDay.reveal(S: any, still: boolean?)
 	local col = Theme.rankColors[S.rank] or WHITE
 	if S.kind == "leveler" then
-		col = Color3.fromRGB(255, 224, 120)
+		col = Theme.tint.gold
 		S.letter.Text = "?"
 		S.caption.Text = "UNBOUNDED. The orb can't read you. You're a Leveler (1 in 250)."
 		for _, chip in S.chips do
@@ -289,7 +289,7 @@ function RankDay.play(ctx: any, layer: Instance, pending: any)
 		-- the reveal
 		flash(if S.rank >= 5 or S.kind == "leveler" then 0.95 else 0.6)
 		RankDay.reveal(S)
-		Moments.burst(S.root, if S.kind == "leveler" then Color3.fromRGB(255, 224, 120) else (Theme.rankColors[S.rank] or WHITE), { at = UDim2.fromScale(0.5, 0.44), size = S.orb.Size.X.Offset * 1.5, z = 64 })
+		Moments.burst(S.root, if S.kind == "leveler" then Theme.tint.gold else (Theme.rankColors[S.rank] or WHITE), { at = UDim2.fromScale(0.5, 0.44), size = S.orb.Size.X.Offset * 1.5, z = 64 })
 		S.letterScale.Scale = if reduced then 1 else 2.2
 		S.letter.TextTransparency = 1
 		tween(S.letter, 0.28, { TextTransparency = 0 })

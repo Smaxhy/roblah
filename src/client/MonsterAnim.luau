@@ -950,9 +950,30 @@ local function animate(r: any, dt: number, t: number)
 		end
 	end
 
+	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
+	local stJoints, stBody, stStill = nil, nil, 0
+	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
+		local ok, a, b, c = pcall(require(script.Parent.BossDance).staged, r.model)
+		if ok and a then
+			stJoints, stBody, stStill = a, b, c or 0
+		end
+	end
+
 	-- ── set the joints ──
 	for name, jt in j do
-		jt.Transform = pose[name] or IDENT
+		local own = pose[name] or IDENT
+		if stJoints then
+			if stStill > 0 then
+				own = own:Lerp(IDENT, stStill)
+			end
+			own = own * (stJoints[name] or IDENT)
+		end
+		jt.Transform = own
+	end
+	if stBody then
+		for _, jt in r.top do
+			jt.Transform = jt.C0:Inverse() * stBody * jt.C0 * jt.Transform
+		end
 	end
 
 	-- ── underground, falling, glowing ──
@@ -1102,7 +1123,9 @@ MonsterAnim.effects = effects
 MonsterAnim.layered = 0 -- (specials drawn wholly by client/CombatFx; tests read it)
 MonsterAnim.fxParent = nil :: Instance?
 local MAX_FX_PARTS = 120
+local MAX_MARKS = 260 -- (a mark on the floor is a warning: it is drawn when nothing else would be)
 local fxParts = 0
+local marking = false
 
 local function v3(t: any): Vector3
 	if typeof(t) == "Vector3" then
@@ -1124,7 +1147,8 @@ local function col(c: any, default: Color3): Color3
 end
 
 local function fxPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?, transparency: number?): BasePart?
-	if fxParts >= MAX_FX_PARTS then
+	if fxParts >= (if marking then MAX_MARKS else MAX_FX_PARTS) then
+		(require(script.Parent:WaitForChild("FxWatch")) :: any).lost("a monster's shape")
 		return nil
 	end
 	local p = Instance.new("Part")
@@ -1440,6 +1464,13 @@ DRAW.rain = function(d)
 			local k = math.clamp((a - q.delay) / 0.45, 0, 1)
 			local top = c0 + q.o + Vector3.new(4, 30, 0)
 			local here = top:Lerp(c0 + q.o, k)
+			if k >= 1 and not q.down then
+				q.down = true
+				local F = cfx()
+				if F then
+					F.emitAt("sparks", CFrame.new(c0 + q.o + Vector3.new(0, 0.3, 0)), 4, c, 0.7)
+				end
+			end
 			p.CFrame = CFrame.lookAt(here, here + (c0 + q.o - top).Unit)
 		end
 	end)
@@ -1658,7 +1689,7 @@ DRAW.cloud = function(d)
 			pe.Size = NumberSequence.new(r * 0.5, r * 0.85)
 			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.35), NumberSequenceKeypoint.new(1, 1) })
 			pe.Parent = holder
-			pe:Emit(math.clamp(math.floor(r), 4, 12))
+			require(script.Parent:WaitForChild("FxWatch")).emit(pe, math.clamp(math.floor(r), 4, 12))
 		end)
 	end
 	effect(life + 1.6, { holder }, function(a, _ps)
@@ -1714,10 +1745,13 @@ function MonsterAnim.fx(d: any)
 		end
 	end
 	local before = #effects
-	local ok = pcall(draw, d)
+	local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
+	marking = string.sub(d.what, 1, 5) == "tele_"
+	local ok = Watch.try("a monster's " .. d.what, draw, d)
+	marking = false
 	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
 		-- (v-flash) a boss's blows land grander
-		pcall(grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
+		Watch.try("a monster's " .. d.what .. ", its weight", grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
 	end
 	if ok and #effects == before then
 		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)

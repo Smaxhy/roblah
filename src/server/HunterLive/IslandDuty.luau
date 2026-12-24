@@ -261,14 +261,18 @@ function Duty.install(L: any, tools: any, R: any, H: any): any
 			end
 			data.islandPaid[key] = run.t0
 			local own = math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
-			local share = math.min(1, h.loads / CFG.full)
+			-- (in full once a day for each island: Hunter/Drops ISLAND)
+			local full = run.ops.full(p, "duty", true)
+			local share = math.min(1, h.loads / CFG.full) * (if full then 1 else Data.LOOT.again)
 			local R2 = Data.REWARD[run.arc]
-			run.ops.material(life, CFG.material)
+			if full then
+				run.ops.material(life, CFG.material)
+			end
 			local money = math.max(1, math.floor(Events.REWARD.money[own] * R2.money * CFG.money * share + 0.5))
 			E.give(p, session, {
 				xp = math.floor(R2.xp[own] * CFG.xp * share + 0.5), money = money, shards = 0, why = "event", stats = {},
 				log = string.format("You worked the harbour while the relief force was on %s: %d loads.", run.def.name, h.loads),
-				toast = string.format("HARBOUR DUTY  •  %d loads: %s and %s.", h.loads, Kit.cash(S, money), run.ops.materialWords(CFG.material)),
+				toast = string.format("HARBOUR DUTY  •  %d loads: %s%s.", h.loads, Kit.cash(S, money), if full then " and " .. run.ops.materialWords(CFG.material) else ""),
 			})
 		end
 	end

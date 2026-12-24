@@ -43,6 +43,7 @@ function parseArgs(argv) {
     else if (k === "--hidpi" || k === "--2x") a.scale = 2;
     else if (k === "--bg") a.bg = next();
     else if (k === "--no-topbar") a.topbar = false;
+    else if (k === "--alpha") a.alpha = true;
     else if (k === "--folder-padding") a.folderPadding = next() !== "off";
     else if (k === "--outline") a.outline = true;
     else if (k === "--dump") a.dump = next();
@@ -50,6 +51,8 @@ function parseArgs(argv) {
     else if (k === "--png") a.png = next();
     else if (k === "--no-png") a.noPng = true;
     else if (k === "--textlint") a.textlint = next();
+    else if (k === "--reach") a.reach = true; // (with --textlint: only the buttons something else lies on)
+    else if (k === "--over") a.over = true; // (with --textlint: only where one screen lies over another)
     else if (k === "--tolerance") a.tolerance = Number(next());
     else if (k === "--art") a.art = next();
     else if (k === "--help" || k === "-h") a.help = true;
@@ -227,6 +230,8 @@ async function main() {
       let lintNote = "";
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });
+        if (args.over) lint.issues = await page.evaluate(() => window.GuiRender.screensOver());
+        if (args.reach) lint.issues = await page.evaluate(() => window.GuiRender.buttonsCovered());
         lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues });
         lintNote = `  ${lint.issues.length} text issue${lint.issues.length === 1 ? "" : "s"} in ${lint.texts} texts`;
       }
@@ -234,7 +239,9 @@ async function main() {
       if (!(args.noPng && args.textlint)) {
         png = d.png || path.join(OUT, d.device, d.state + ".png");
         fs.mkdirSync(path.dirname(png), { recursive: true });
-        await page.screenshot({ path: png, clip: { x: 0, y: 0, width: w, height: h } });
+        // --alpha: the words alone on nothing, to lay over a picture drawn elsewhere (tools/front)
+        if (args.alpha) await page.addStyleTag({ content: "html, body, .gr-screen { background: transparent !important } .gr-backdrop { display: none !important }" });
+        await page.screenshot({ path: png, omitBackground: !!args.alpha, clip: { x: 0, y: 0, width: w, height: h } });
         res.png = png;
       } else res.png = "(none)";
       const notes = (out && out.warnings || []).concat(pageErrors);

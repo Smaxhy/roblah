@@ -128,8 +128,8 @@ function GateProps.van(parent: Instance, at: Vector3, yaw: number, aimAt: BasePa
 		end
 	end
 	local gui = make("SurfaceGui", { Face = Enum.NormalId.Right, CanvasSize = Vector2.new(500, 200), LightInfluence = 0.3 }, body)
-	make("TextLabel", { Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0, 0.1), BackgroundTransparency = 1, Text = "HUNTER ASSOCIATION", TextColor3 = Color3.fromRGB(28, 70, 160), TextScaled = true, Font = Enum.Font.GothamBlack }, gui)
-	make("TextLabel", { Size = UDim2.fromScale(1, 0.25), Position = UDim2.fromScale(0, 0.62), BackgroundTransparency = 1, Text = "GATE MEASUREMENT", TextColor3 = Color3.fromRGB(60, 70, 90), TextScaled = true, Font = Enum.Font.GothamBold }, gui)
+	make("TextLabel", { Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0, 0.1), BackgroundTransparency = 1, Text = "HUNTER ASSOCIATION", TextColor3 = Color3.fromRGB(28, 70, 160), TextScaled = true, Font = Enum.Font.GothamBlack }, gui) -- art: the sign on the van
+	make("TextLabel", { Size = UDim2.fromScale(1, 0.25), Position = UDim2.fromScale(0, 0.62), BackgroundTransparency = 1, Text = "GATE MEASUREMENT", TextColor3 = Color3.fromRGB(60, 70, 90), TextScaled = true, Font = Enum.Font.GothamBold }, gui) -- art: the sign on the van
 	-- the measuring device on a tripod, aimed at the Gate
 	local devAt = (base * CFrame.new(-6, 0, 0)).Position + Vector3.new(0, 4, 0)
 	local aim = if aimAt then aimAt.Position else devAt + base.LookVector

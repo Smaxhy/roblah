@@ -286,6 +286,26 @@ do
 		okAll = okAll and far < 4 and sum / n < 1 and (spare or 0) < 0.02 and row ~= nil
 	end
 	check(okAll, "degrees off its line over 24 blows, and back on it after", table.concat(lines, "; "))
+	-- (what stands out does so because the rest doesn't: an ordinary blow only knocks the view)
+	local was, n = F.punch, 0
+	F.punch = function()
+		n += 1
+	end
+	local function one(d: any): number
+		n = 0
+		local model = h.rig("plain_katana", V(0, 3, 0), 2)
+		h.player, me.Character = me, model
+		local full = { closing = true, at = { 0, 3, -4 }, dir = { 0, 0, -1 }, targets = { { 0, 3, -6 } }, ids = { 0 }, marks = { "" }, hit = true, element = "none", power = 1, player = 1 }
+		for k, v in d do
+			full[k] = v
+		end
+		HF.landed(full, true)
+		model:Destroy()
+		return n
+	end
+	local plain, crit, last = one({ combo = 1 }) + one({ combo = 2 }), one({ combo = 1, marks = { "crit" } }), one({ combo = 4 })
+	F.punch = was
+	check(plain == 0 and crit == 1 and last == 1, "the view closes in for a crit and for the last of a string, never for an ordinary blow", plain .. " " .. crit .. " " .. last)
 end
 
 print("5. the sound")
@@ -413,8 +433,7 @@ do
 			local n = 0
 			for i = 1, 3 do
 				local c = (shown() :: any):FindFirstChild("Step" .. i)
-				local bg = c.BackgroundColor3
-				if c.BackgroundTransparency < 0.1 and math.max(bg.R, bg.G, bg.B) > 0.85 then
+				if c.Sign:GetAttribute("State") == "done" then
 					n += 1
 				end
 			end
@@ -450,6 +469,23 @@ do
 		begin()
 		wait(1, true)
 		check(shown() == nil, "the next life doesn't see it")
+		-- (the owner, Dec 24: "the combo keybind is stuck on thr screen")
+		learned, saved = false, 0
+		begin()
+		wait(8, true)
+		check(shown() ~= nil, "someone who never plays it still sees it for a while")
+		wait(10, true)
+		check(shown() == nil and saved == 1, "then it goes for good by itself", saved)
+		learned = false
+		begin()
+		wait(1, true)
+		Hud.blow("L", "katana", { H = { does = "launch" } }, 9, 0.25)
+		local was = shown() ~= nil
+		for _ = 1, 30 do
+			h.advance(h.now() + 0.1) -- (the fight is over: nobody calls step)
+		end
+		local side = gui:FindFirstChild("Strings"):FindFirstChild("Side")
+		check(was and shown() == nil and not side.Visible, "when the fight stops, nothing of it is left on the screen")
 	end
 end
 

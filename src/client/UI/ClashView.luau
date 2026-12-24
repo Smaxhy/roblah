@@ -89,7 +89,7 @@ local function creature(parent: Instance, enemy, z: number)
 			Rotation = rot or 0,
 			ZIndex = z,
 			Parent = holder,
-		}, if round then { Kit.round() } else { Kit.corner(4) })
+		}, if round then { Kit.round() } else { Kit.corner(5) })
 	end
 	local shape = enemy.shape or "blob"
 	local eyes = {}
@@ -178,7 +178,7 @@ local function figure(ctx, parent: Instance, appearance, enemy, z: number)
 		view:set(appearance)
 	else
 		-- nobody to draw: a silhouette
-		new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.36, 0.62), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ZIndex = z, Parent = holder }, { Kit.corner(6) })
+		new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.36, 0.62), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ZIndex = z, Parent = holder }, { Kit.corner(5) })
 		new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Size = UDim2.fromScale(0.24, 0.2), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ZIndex = z, Parent = holder }, { Kit.round() })
 	end
 	return holder, pose
@@ -202,7 +202,7 @@ local function bubble(parent: Instance, text: string, right: boolean, z: number)
 		BackgroundTransparency = 1,
 		ZIndex = z,
 		Parent = parent,
-	}, { Kit.corner(6), Kit.padding(5, 9, 5, 9), new("UISizeConstraint", { MaxSize = Vector2.new(210, 120) }) })
+	}, { Kit.corner(5), Kit.padding(5, 9, 5, 9), new("UISizeConstraint", { MaxSize = Vector2.new(210, 120) }) })
 	Kit.tween(b, 0.18, { TextTransparency = 0, BackgroundTransparency = 0 })
 	task.delay(1.9, function()
 		if b.Parent then
@@ -286,7 +286,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 		Size = UDim2.new(1, 0, 0, 48),
 		Text = if clash.duel then (if clash.blood then "BLOOD DUEL" else "DUEL") elseif clash.boss then "BOSS" elseif clash.fight then "FIGHT" else "CLASH",
 		FontFace = F.display,
-		TextSize = 46,
+		TextSize = 48,
 		TextColor3 = C.crimsonHi,
 		LayoutOrder = 1,
 		Rotation = -3,
@@ -328,7 +328,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 	})
 	if Theme.isHunter() then
 		-- (the wide type runs off a phone's card: it wraps instead)
-		how.TextSize = if narrow then 11 else 13
+		how.TextSize = if narrow then 12 else 13
 		how.TextWrapped = true
 		how.AutomaticSize = Enum.AutomaticSize.Y
 	end
@@ -343,7 +343,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 		LayoutOrder = 3,
 		ZIndex = 3,
 		Parent = card,
-	}, { Kit.corner(2) })
+	}, { Kit.corner(3) })
 	-- the place it's happening: the scene's own art (or a back street), under a dark veil so
 	-- the fighters stand out
 	local art = getSceneArt()
@@ -396,12 +396,12 @@ function ClashView.play(ctx, layer: Instance, clash)
 				Rotation = if plain then 45 else 0,
 				Text = "",
 				FontFace = F.display,
-				TextSize = 15,
+				TextSize = 14,
 				TextColor3 = C.ink,
 				LayoutOrder = i,
 				ZIndex = Z,
 				Parent = coinBar,
-			}, { if plain then Kit.corner(2) else Kit.round() })
+			}, { if plain then Kit.corner(3) else Kit.round() })
 			local st = Kit.stroke(C.accentLo, 2, 0)
 			st.Parent = coin
 			table.insert(coins, { label = coin, stroke = st, broken = false })
@@ -437,7 +437,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 			Size = UDim2.new(1, 0, 0, 20),
 			Text = string.upper(sideData.name or ""),
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = C.text,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = Z + 1,
@@ -495,7 +495,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 		Size = if narrow then UDim2.fromOffset(60, 132) else UDim2.fromOffset(84, 150),
 		ZIndex = Z + 1,
 		Parent = mid,
-	}, { Kit.corner(6) })
+	}, { Kit.corner(5) })
 	local function powerLabel(y: number)
 		local l = new("TextLabel", {
 			BackgroundTransparency = 1,
@@ -504,7 +504,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 			Size = UDim2.new(1, 0, 0, 40),
 			Text = "",
 			FontFace = F.mono,
-			TextSize = if narrow then 34 else 42,
+			TextSize = if narrow then 34 else 48,
 			TextColor3 = C.text,
 			ZIndex = Z + 2,
 			Parent = mid,
@@ -569,7 +569,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 			Size = UDim2.new(0.5, 0, 0, 36),
 			Text = text,
 			FontFace = F.display,
-			TextSize = 26,
+			TextSize = 28,
 			TextColor3 = color,
 			TextStrokeTransparency = 0.3,
 			Rotation = math.random(-6, 6),
@@ -595,7 +595,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 		size = UDim2.new(1, 0, 0, 46),
 		order = 12,
 		zIndex = 4,
-		textSize = 18,
+		textSize = 17,
 		onClick = function()
 			if not done then
 				done = true
@@ -957,13 +957,13 @@ function ClashView.check(ctx, layer: Instance, clash)
 
 	-- the head: the stat's mark on a tile of its color, what was tested, against what
 	local head = new("Frame", { Name = "Head", BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52 + dy), ZIndex = Z, Parent = card })
-	local tile = new("Frame", { BackgroundColor3 = color, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(32, 32), ZIndex = Z, Parent = head }, { Kit.corner(6), Kit.stroke(color, 1, 0.3) })
+	local tile = new("Frame", { BackgroundColor3 = color, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(32, 32), ZIndex = Z, Parent = head }, { Kit.corner(5), Kit.stroke(color, 1, 0.3) })
 	local icon = Emblem.make("stat." .. tostring(clash.stat or ""), 20, color:Lerp(Color3.new(1, 1, 1), 0.4))
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = Z + 1
 	icon.Parent = tile
-	Kit.caps({ Text = if clash.fight then (if plainCheck then "Fight" else "Fight  ·  " .. statName) else statName .. " check", FontFace = F.display, TextSize = 19, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
+	Kit.caps({ Text = if clash.fight then (if plainCheck then "Fight" else "Fight  ·  " .. statName) else statName .. " check", FontFace = F.display, TextSize = 17, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
 	Kit.caps({ Text = against, FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(54, 30), Size = UDim2.new(1, -66, 0, 16 + dy), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = Z, Parent = head })
 
 	-- (plain) the power bar: your share of the power in the round that decided it, filling from
@@ -990,7 +990,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 			ZIndex = Z,
 			Parent = card,
 		})
-		Kit.caps({ Text = label, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 14), ZIndex = Z, Parent = col })
+		Kit.caps({ Text = label, FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 14), ZIndex = Z, Parent = col })
 		local coins = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 30), ZIndex = Z, Parent = col }, {
 			Kit.list(5, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
 		})
@@ -1000,7 +1000,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 			Size = UDim2.new(1, 0, 0, 40),
 			Text = "",
 			FontFace = F.mono,
-			TextSize = 36,
+			TextSize = 34,
 			TextColor3 = C.text,
 			ZIndex = Z,
 			Parent = col,
@@ -1016,7 +1016,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 
 	-- the band: how it went
 	local band = new("Frame", { Name = "Band", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), ZIndex = Z, Parent = card })
-	local result = new("TextLabel", { Name = "Result", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", FontFace = F.display, TextSize = 24, TextColor3 = C.text, ZIndex = Z + 1, Parent = band })
+	local result = new("TextLabel", { Name = "Result", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", FontFace = F.display, TextSize = 22, TextColor3 = C.text, ZIndex = Z + 1, Parent = band })
 
 	local sc = new("UIScale", { Scale = 0.92, Parent = card })
 	Kit.tween(sc, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -1054,7 +1054,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,
-		}, { if plainCheck then Kit.corner(2) else Kit.round(), Kit.stroke(if heads then (if plainCheck then color else C.accentHi) else C.strokeHi, 2, 0) })
+		}, { if plainCheck then Kit.corner(3) else Kit.round(), Kit.stroke(if heads then (if plainCheck then color else C.accentHi) else C.strokeHi, 2, 0) })
 		local csc = new("UIScale", { Scale = 0.2, Parent = c })
 		Kit.tween(csc, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
 	end

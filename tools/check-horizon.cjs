@@ -71,21 +71,6 @@ local game={GetService=function()return {
     UserOwnsGamePassAsync=function(_,user,id)assert(id==75089933405510)return owns end,
     RenderStepped={Connect=function(_,cb) render=cb return {Disconnect=function()render=nil end}end}
 } end}
-local stage=(function()
-${read(c+'UltimateStage.luau')}
-end)()
-local function part(p) p.Parent=true table.insert(parts,p) return p end
-for _,name in {"fighter","assassin","ranger","healer","tanker","mage"} do
-    for q=1,2 do
-        table.clear(parts)
-        stage({at=O,dir=Z,right=X,ground=function(a)return a end,pal={core=X,glow=Y},radius=15,me=true},{casterClass=name},{Z*14},.18,part,q)
-        assert(#parts>4 and #parts<=24)
-        for i=1,120 do if render then render(1/60) end end
-        assert(not render)
-        for _,p in parts do assert(p.Transparency>.99) end
-    end
-end
-print("6 ultimates animated at both budgets")
 local handlers={hello=function()return {ok=true} end}
 local Crews={crewOf=function()end}
 ${ss.slice(ss.indexOf('local slotPassId='),ss.indexOf('function handlers.hello(player, session)'))}

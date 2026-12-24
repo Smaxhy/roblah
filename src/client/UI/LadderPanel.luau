@@ -11,6 +11,7 @@
 			view = ladder?,                            the server's view (else hwLadder is asked)
 			toast = function(text, color?)?,
 			onClose = function()?,
+			onTrial = function()?,                     UPGRADE worked: the trial's card waits in your life
 		})
 		LadderPanel.close()
 		LadderPanel.isOpen()
@@ -21,6 +22,7 @@
 local LadderPanel = {}
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Shared = require(script.Parent:WaitForChild("Kit")) :: any
 local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
@@ -42,7 +44,7 @@ function LadderPanel.close()
 			c.root:Destroy()
 		end)
 		if c.onClose then
-			pcall(c.onClose)
+			task.spawn(c.onClose) -- (it may ask the server: closing, and the way to your life, never wait for that)
 		end
 	end
 end
@@ -71,15 +73,27 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	local toast = o.toast or function() end
 	local v: any = o.view
 	if type(v) ~= "table" then
-		local res = call("hwLadder")
-		v = res and res.ladder
-	end
-	if type(v) ~= "table" then
-		v = { tier = 0, cap = 0, why = "The Association can't be reached right now." }
+		-- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
+		local wait: any
+		wait = Shared.fetch({ parent = gui, name = "LadderPanel", title = "Class upgrade", size = Vector2.new(480, 620), zIndex = 60, onClose = function()
+			LadderPanel.close()
+		end }, function()
+			local res = call("hwLadder")
+			return res and res.ladder
+		end, function(view)
+			local with = table.clone(o)
+			with.view = view
+			current = nil
+			LadderPanel.open(gui, with)
+		end)
+		if not wait.closed then
+			current = { root = wait.frame, onClose = o.onClose }
+		end
+		return nil
 	end
 	local Z = 60
 	local narrow = Kit.narrow(gui)
-	local frame, scrim = Kit.modal(gui, "LadderPanel", 620, 640, Z)
+	local frame, scrim = Kit.modal(gui, "LadderPanel", 620, 620, Z, LadderPanel.close)
 	current = { root = scrim, onClose = o.onClose }
 
 	local M = if narrow then 10 else 18
@@ -147,7 +161,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		if #bits > 0 then
 			para(body, table.concat(bits, "\n"), 21, C.text)
 		end
-		para(body, if v.ready then "<b>Ready.</b> The sealed Gate is waiting. Clear it to upgrade." else (v.why or "Not ready yet."), 22, if v.ready then C.good else C.sub)
+		para(body, if v.ready then "<b>Ready.</b> The sealed Gate is waiting. Clear it to upgrade. UPGRADE takes you to your life, where its card is." else (v.why or "Not ready yet."), 22, if v.ready then C.good else C.sub)
 	end
 
 	-- the Monarch at the top of the subclass
@@ -171,8 +185,8 @@ function LadderPanel.open(gui: Instance, opts: any?): any
             else toast(r and r.error or "Try again.",C.warn) end
         end
         local function row(id,name,desc,i,selected)
-            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "Chosen: " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,FontFace = F.display,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Color3.fromRGB(65,49,27) else C.panelHi,Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
-            make("UICorner",{CornerRadius=UDim.new(0,8)},b)
+            local b=make("TextButton",{Name="Crown_"..id,Text=(if selected then "Chosen: " else "")..name.."\n"..desc,TextSize=14,TextWrapped=true,FontFace = F.display,TextColor3=if selected then C.gold else C.text,BackgroundColor3=if selected then Theme.tint.panelHi else C.panelHi,Size=UDim2.new(1,-6,0,58),LayoutOrder=50+i,ZIndex=Z+4},body)
+            make("UICorner",{CornerRadius=UDim.new(0, 8)},b)
             b.Activated:Connect(function() if not selected then choose(id) end end)
         end
         row("original","Original class bar","Restore your usual moves",0,not v.path)
@@ -197,10 +211,13 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		if res and res.ok then
 			toast(res.toast or "The trial's card is waiting in your life.", C.gold)
 			LadderPanel.close()
+			if o.onTrial then
+				o.onTrial()
+			end
 		else
 			toast((res and res.error) or "Try again.", C.warn)
 		end
-	end, { name = "Upgrade", primary = v.ready == true, enabled = v.ready == true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(if narrow then 220 else 260, 40), textSize = 16, zIndex = Z + 3 })
+	end, { name = "Upgrade", primary = v.ready == true, enabled = v.ready == true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(if narrow then 220 else 260, 40), textSize = 17, zIndex = Z + 3 })
 
 	return current
 end
