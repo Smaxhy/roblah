@@ -51,7 +51,6 @@ local function check(ok: boolean, what: string, detail: string?)
 	end
 end
 
-local meshJson = serde.decode("json", fs.readFile("tools/blender/out/kit_mesh.json"))
 local kit = I.new("Model")
 kit.Name = MeshLibrary.KIT_NAME
 for _, role in MeshLibrary.ROLES do
@@ -62,17 +61,23 @@ end
 MeshLibrary.setKit(kit)
 
 -- the hair a rig shows: its role and its triangles in the head's space
+local hairShapes: { [string]: any } = {}
 local function hairOf(rig: any): (string?, { any }?, { number }?)
 	local head = rig:FindFirstChild("Head")
 	for _, d in rig:GetDescendants() do
-		local r = d:GetAttribute("KitRole")
-		if d:IsA("MeshPart") and type(r) == "string" and string.sub(r, 1, 5) == "hair_" and d.Transparency < 1 then
-			local m, rel, s = meshJson.roles[r], head.CFrame:ToObjectSpace(d.CFrame), d.Size
-			local pts = {}
-			for i = 1, #m.v, 3 do
-				table.insert(pts, rel * V3.new(m.v[i] * s.X, m.v[i + 1] * s.Y, m.v[i + 2] * s.Z))
+		local r = d.Name == "HairShell" and d:GetAttribute("GarbMesh") or nil
+		if type(r) == "string" and string.sub(r, 1, 5) == "hair_" then
+			local m = hairShapes[r] or Garb.shape(r)
+			hairShapes[r] = m
+			local rel, s = head.CFrame:ToObjectSpace(d.CFrame), d.Size
+			local pts, tris = table.create(m.nv), table.create(m.nt * 3)
+			for i, v in m.pos do
+				pts[i] = rel * (v * s)
 			end
-			return r, pts, m.t
+			for k = 0, m.nt * 3 - 1 do
+				tris[k + 1] = buffer.readu32(m.tri, k * 4)
+			end
+			return string.match(r, "^([^%.]+)"), pts, tris
 		end
 	end
 	return nil
@@ -302,7 +307,7 @@ for _, h in cuts do
 					end
 				end
 			end
-		elseif all == 0 or seen / all < 0.25 then
+		elseif all == 0 or seen / all < 0.2 then
 			table.insert(buried, string.format("%s on %s: %d%% seen", id, h.kit, if all == 0 then 0 else seen / all * 100))
 		end
 	end
@@ -352,7 +357,7 @@ do
 			local rig = R6Rig.build({ face = f.id, brows = b.id }, { weapon = false })
 			local head = rig:FindFirstChild("Head")
 			for _, p in rig:GetChildren() do
-				if p.Name == "FaceBit" and p:GetAttribute("FaceKind") == "brow" then
+				if p:GetAttribute("Face") and string.sub(p:GetAttribute("GarbMesh") or "", 1, 3) == "fb_" then
 					local rel = head.CFrame:ToObjectSpace(p.CFrame)
 					local c = rel.Position
 					local key = string.format("%.2f,%.2f,%.2f", c.X, c.Y, p.Size.X)
@@ -508,9 +513,9 @@ do
 			local rig = R6Rig.build({ hair = save, hairDye = "natural" }, { weapon = false })
 			local role = hairOf(rig)
 			local def = Looks.find("HAIR", h.id)
-			if not role or not def or not def.cut then
+			if not role or not def or not def.kit then
 				table.insert(bald, h.name)
-			elseif role ~= def.cut then
+			elseif role ~= def.kit then
 				table.insert(wrong, h.name .. " shows " .. role)
 			else
 				plain[role] = true

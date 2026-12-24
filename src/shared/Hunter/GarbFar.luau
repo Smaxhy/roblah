@@ -19,6 +19,7 @@
 		GarbFar.join(look, level, breathe?) -> { limb = { mesh, glow } }, each { pos, col, tri, nt, mid, size }
 ]]
 local KitCodec = require(script.Parent:WaitForChild("KitCodec"))
+local function garb(): any return (require :: any)(script.Parent:WaitForChild("Garb")) end
 
 local GarbFar = {}
 
@@ -161,7 +162,7 @@ function GarbFar.limbOf(p: Instance): BasePart?
 	return nil
 end
 
-export type Bit = { part: BasePart, limb: string, shape: string, flip: boolean, fem: boolean, cf: CFrame, size: Vector3, color: Color3, glow: boolean, face: string? }
+export type Bit = { part: BasePart, limb: string, shape: string, flip: boolean, fem: boolean, cf: CFrame, size: Vector3, color: Color3, glow: boolean, face: string?, tint: string? }
 export type Look = { bits: { Bit }, limbs: { [string]: BasePart } }
 
 -- the plain face and the hair, which a joined mesh draws itself
@@ -224,7 +225,7 @@ function GarbFar.read(model: Instance): Look
 		if shape and limb and limbs[limb.Name] == limb then
 			table.insert(bits, {
 				part = p, limb = limb.Name, shape = shape :: string, flip = flip, fem = fem, cf = limb.CFrame:ToObjectSpace(p.CFrame),
-				size = p.Size, color = p.Color, glow = p.Material == Enum.Material.Neon, face = face,
+				size = p.Size, color = p.Color, glow = p.Material == Enum.Material.Neon, face = face, tint = p:GetAttribute("GarbTint"),
 			})
 		end
 	end
@@ -235,7 +236,7 @@ function GarbFar.key(look: Look, level: number): string
 	local t = table.create(#look.bits)
 	for i, b in look.bits do
 		local c, s, p = b.color, b.size, b.cf.Position
-		t[i] = b.shape .. (if b.flip then "~" else "") .. (if b.glow then "*" else "") .. b.limb:sub(1, 1)
+		t[i] = b.shape .. (b.tint or "") .. (if b.flip then "~" else "") .. (if b.glow then "*" else "") .. b.limb:sub(1, 1)
 			.. string.format("%02x%02x%02x", c.R * 255, c.G * 255, c.B * 255)
 			.. "," .. round(s.X) .. "," .. round(s.Y) .. "," .. round(s.Z) .. "," .. round(p.X) .. "," .. round(p.Y) .. "," .. round(p.Z)
 	end
@@ -279,7 +280,9 @@ local function wraps(b: Bit): boolean
 		and math.abs(p.X) < 0.3 and math.abs(p.Z) < 0.2 and cover(b.shape) > 2.2 -- (of a box's 6: not a strap or a trim)
 end
 
-local BARE = { hair_undercut = true, hair_mohawk = true, hair_topknot = true }
+local BARE: { [string]: boolean } = {}
+for _, n in { "undercut", "mohawk", "topknot", "liberty", "curly_fade", "high_top", "frohawk", "locs_hawk", "viking", "swept_undercut", "undercut_tail", "undercut_long", "comb_over", "flat_top", "crew", "french_crop", "curly_undercut", "locs_side", "cornrows", "cornrow_tail" } do BARE["hair_" .. n .. ".main"] = true end
+local FAR_EYES = { ["fk_war_mask.main"] = true, ["fk_war_hand.main"] = true }
 local function masses(look: Look): ({ [Bit]: boolean }, { [Bit]: boolean }, { Bit })
 	local keep: { [Bit]: boolean } = {}
 	local blocks: { [Bit]: boolean } = {}
@@ -296,6 +299,8 @@ local function masses(look: Look): ({ [Bit]: boolean }, { [Bit]: boolean }, { Bi
 			keep[b] = string.sub(b.shape, -5) ~= "under"
 		elseif b.face then
 			keep[b] = b.face == "pupil" -- (two eyes: it's somebody)
+		elseif string.sub(b.shape, 1, 1) == "f" and string.sub(b.shape, 3, 3) == "_" then
+			keep[b] = FAR_EYES[b.shape] or (string.sub(b.shape, 1, 3) == "fe_" and string.sub(b.shape, -5) == ".dark")
 		elseif b.limb == "Head" then
 			keep[b] = wide > 0.7
 			if string.find(b.shape, "hair_", 1, true) == 1 and wide > 2 and not hood and not BARE[b.shape] then
@@ -344,6 +349,10 @@ function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [strin
 		if b.face and level >= 2 and (not FAR_FACE[b.face] or b.size.X * b.size.Y < 0.008) then
 			continue
 		end
+		-- (a mouth, a freckle: under a pixel there)
+		if level >= 2 and b.size.X * b.size.Y < 0.012 and string.sub(b.shape, 1, 1) == "f" and string.sub(b.shape, 3, 3) == "_" then
+			continue
+		end
 		local block = worth ~= nil and (blocks[b] or string.sub(b.shape, 1, 5) == "body_")
 		local s = GarbFar.shape(if block then "box" else b.shape, level, breathe)
 		if not s then
@@ -374,6 +383,13 @@ function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [strin
 			-- (joined with the cloth it can't shine: a touch brighter instead)
 			cr, cg, cb = cr + (255 - cr) * 0.25, cg + (255 - cg) * 0.25, cb + (255 - cb) * 0.25
 		end
+		local hair = not block and string.sub(b.shape, 1, 5) == "hair_"
+		local mode, second = nil, nil
+		local tintAt: any = nil
+		if hair and b.tint then
+			mode, second = garb().tintOf(b.tint)
+			tintAt = garb().tintAt
+		end
 		local base = #m.pos
 		local lo, hi = m.lo, m.hi
 		local pos, col, tri = m.pos, m.col, m.tri
@@ -388,6 +404,19 @@ function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [strin
 			pos[base + i] = at
 			lo, hi = lo:Min(at), hi:Max(at)
 			local c = s.col[i]
+			if hair then
+				-- (a haircut's paint: its shade, how much of a tip, whether of a streak: Hunter/Garb)
+				local k, w = (c // 2048) / 31, 0
+				if mode and second then
+					w = tintAt(mode, at.X, at.Y, at.Z, b.cf.Position.Y - sy / 2, b.cf.Position.Y + sy / 2, (c // 32 % 64) / 63, if c % 32 > 15 then 1 else 0)
+				end
+				local r2, g2, b2 = cr, cg, cb
+				if w > 0 then
+					r2, g2, b2 = cr + ((second :: Color3).R * 255 - cr) * w, cg + ((second :: Color3).G * 255 - cg) * w, cb + ((second :: Color3).B * 255 - cb) * w
+				end
+				col[base + i] = (r2 * k // 4 * 4) * 65536 + (g2 * k // 4 * 4) * 256 + (b2 * k // 4 * 4)
+				continue
+			end
 			-- (5, 6 and 5 bits of shade over the part's colour; steps of 4, so the mesh has few tints)
 			local r = cr * (c // 2048) / 31 // 4 * 4
 			local gg = cg * (c // 32 % 64) / 63 // 4 * 4

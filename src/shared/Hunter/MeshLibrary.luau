@@ -119,13 +119,9 @@ MeshLibrary.ROLES = {
 	-- the seventh set: the player's model (Hunter/R6Rig, asked for with a part's MeshStyle). The gear
 	-- tiers' plate, helms, hoods, circlets and hats; long coat skirts; the accessories' crystal
 	-- pendant, guild badge and licence card; a body for each build; the cap over the arm's end (a
-	-- glove, the skin below a sleeve); and the sculpted haircuts (Looks.HAIR's kit entries)
+	-- glove, the skin below a sleeve)
 	"cuirass_muscle", "helm_great", "mitre", "hat_pointed", "crystal_pendant", "guild_badge",
 	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy",
-	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",
-	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
-	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
-	"hair_side_swept", "hair_shaggy", "hair_hat", "hair_hat_long", -- (the last two: what shows under a hat)
 	-- a chain, a torc and goggles (bosses wear them too). What people wear is Hunter/Garb's own
 	-- pieces (tools/blender/garb), not roles of this kit
 	"chain_v", "torc", "goggles",

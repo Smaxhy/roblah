@@ -32,6 +32,7 @@ local Looks = require(script.Parent:WaitForChild("Looks"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local WeaponModels = require(script.Parent:WaitForChild("WeaponModels"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+local Face = require(script.Parent:WaitForChild("Face"))
 local Outfit = require(script.Parent:WaitForChild("Outfit"))
 local Garb = require(script.Parent:WaitForChild("Garb"))
 local GarbSets = require(script.Parent:WaitForChild("GarbSets"))
@@ -122,8 +123,9 @@ local function colorOf(look: any, field: string, fallback: { number }): Color3
 	return c3(Looks.color("PALETTE", look[field]), fallback)
 end
 
--- ── the face: drawn on the round head, in parts ────────────────────────────────
---[[ The head is the classic round one (a SpecialMesh Head) and the face is drawn on it the way an
+-- ── the plain face, in parts ───────────────────────────────────────────────────
+--[[ THE FACE EVERYBODY WEARS IS Hunter/Face (modelled shapes, many choices). This one, out of thin
+	parts, is what a client that can't make meshes draws instead (R6Rig.plainFace). The head is the classic round one (a SpecialMesh Head) and the face is drawn on it the way an
 	anime character's is, out of thin parts laid on the head's curve (FaceBit: a flat oval, a
 	SpecialMesh ball squashed thin, or a flat bar). Parts, not a SurfaceGui: a ViewportFrame never
 	draws a SurfaceGui, so a face drawn in one was missing from every menu's figure (the creator,
@@ -162,19 +164,6 @@ local EXPRESSIONS = {
 	smirk = { lid = 0.18, tilt = 4, brow = { 0.0, 4 }, raise = true, mouth = { w = 0.2, y = 0.745, curve = 0.15, lift = 1 } },
 	resolute = { lid = 0.2, tilt = 12, brow = { -0.01, 10 }, mouth = { w = 0.21, y = 0.755, curve = -0.2 } },
 }
--- the printed faces: two tall dots and a drawn line, black on the skin (brow: its tilt; lash;
--- mouth: { half width, how deep it curves (+ a smile), a smirk's lift })
-local PRINTED = {
-	print_smile = { mouth = { 0.17, 0.10 } },
-	print_calm = { mouth = { 0.10, 0 } },
-	print_smirk = { brow = 24, mouth = { 0.11, -0.015, 0.06 } },
-	print_lash = { lash = true, mouth = { 0.13, 0.075 } },
-	print_stern = { brow = 26, mouth = { 0.13, -0.05 } },
-	print_grin = { mouth = { 0.17, 0.10 }, open = true },
-}
-for id in PRINTED do
-	EXPRESSIONS[id] = { lid = 0.1, brow = { 0, 0 }, mouth = { w = 0.2, y = 0.75, curve = 0.35 }, printed = true }
-end
 local BROWS = {
 	straight = { t = 0.035, tilt = 0 },
 	arched = { t = 0.035, tilt = -10, lift = 0.02 },
@@ -254,9 +243,6 @@ end
 local function drawEye(F: FaceCtx, side: number, ex: any, look: any, eye: Color3, skin: Color3, lash: Color3, browCol: Color3, glowC: Color3?): number
 	local u0 = side * EYE_U
 	local lid, under = ex.lid or 0, (ex.under or 0) * 0.8
-    local eyeType=look.eyes
-    if eyeType=="glacier" then lid+=.12 under+=.04
-    elseif eyeType=="rose" then lid=math.max(0,lid-.13) end
 	-- (the lid's angle as seen: + clockwise; + tilt brings the inner corner down)
 	local tilt = -(ex.tilt or 0) * side
 	local slope = math.tan(math.rad(tilt))
@@ -275,11 +261,10 @@ local function drawEye(F: FaceCtx, side: number, ex: any, look: any, eye: Color3
 	local iu, iy = u0 - side * 0.012, midY - 0.006 * k
 	local irisW, irisH = EYE_W * 0.8, openH * 0.93
 	local ik = math.min(1, 0.45 + k * 0.55)
-    irisW *= ik*(if eyeType=="rose" then 1.08 elseif eyeType=="glacier" then .84 else .95)
-    local pupilWidth=if eyeType=="serpent" then .18 elseif eyeType=="rose" then .53 else .4
+	irisW *= ik * 0.95
 	bit(F, if glowC then "glow" else "iris", iu, iy, irisW, irisH, base:Lerp(BLACK, if glowC then 0.2 else 0.5), LAYER.iris, eyeRot, nil, nil, glowC ~= nil)
 	bit(F, if glowC then "glow" else "iris", iu, iy - irisH * 0.1, irisW * 0.84, irisH * 0.66, base, LAYER.irisLo, eyeRot, nil, nil, glowC ~= nil)
-	bit(F, "pupil", iu, iy + irisH * 0.02, irisW * pupilWidth, irisH * (if eyeType=='serpent' then .76 else .46), if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), LAYER.pupil, eyeRot, nil, nil, glowC ~= nil)
+	bit(F, "pupil", iu, iy + irisH * 0.02, irisW * 0.4, irisH * 0.46, if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), LAYER.pupil, eyeRot, nil, nil, glowC ~= nil)
 	-- (the light from the upper left, the same in both eyes)
 	bit(F, "shine", iu - irisW * 0.18, iy + irisH * 0.22, irisW * 0.34, irisH * 0.27, WHITE_PURE, LAYER.shine)
 	bit(F, "shine", iu + irisW * 0.2, iy - irisH * 0.2, irisW * 0.15, irisH * 0.12, WHITE_PURE, LAYER.shine)
@@ -450,44 +435,8 @@ local function drawMarks(F: FaceCtx, look: any, skin: Color3, squinting: boolean
 	light.Parent = F.head
 end
 
--- a printed face -> how open its eyes are
-local function drawPrinted(F: FaceCtx, id: string, glowC: Color3?, browless: boolean): number
-	local P = PRINTED[id]
-	local ink = Color3.fromRGB(22, 18, 20)
-	local u0, y0, w, h = 0.165, 0.045, 0.085, 0.225
-	for _, side in { -1, 1 } do
-		bit(F, if glowC then "glow" else "pupil", side * u0, y0, w, h, glowC or ink, LAYER.pupil, 0, nil, nil, glowC ~= nil)
-		if P.brow and not browless then
-			-- (a slab over the eye, its inner end down)
-			bit(F, "brow", side * (u0 + 0.02), y0 + h * 0.5 + 0.04, 0.19, 0.042, ink, LAYER.brow, -side * P.brow, nil, "bar")
-		end
-		if P.lash then
-			for k = 0, 2 do
-				bit(F, "lash", side * (u0 + 0.05 + k * 0.012), y0 + h * 0.42 - k * 0.045, 0.07, 0.018, ink, LAYER.lash, -side * (38 - k * 22), nil, "bar")
-			end
-		end
-	end
-	local m = P.mouth
-	local y, hw, dip, lift = -0.215, m[1], m[2], m[3] or 0
-	local n = 7
-	local function at(t: number): (number, number)
-		return hw * t, y - dip * (1 - t * t) + lift * math.max(0, t) ^ 1.5
-	end
-	for i = 1, n do
-		local ua, ya = at(-1 + 2 * (i - 1) / n)
-		local ub, yb = at(-1 + 2 * i / n)
-		local len = math.sqrt((ub - ua) ^ 2 + (yb - ya) ^ 2)
-		bit(F, "mouth", (ua + ub) / 2, (ya + yb) / 2, len + 0.02, 0.028, ink, LAYER.mouth, -math.deg(math.atan2(yb - ya, ub - ua)))
-	end
-	if P.open then
-		bit(F, "mouth", 0, y - dip * 0.42, hw * 1.5, dip * 0.95, Color3.fromRGB(120, 34, 42), LAYER.mouthIn - 1)
-		bit(F, "mouth", 0, y - dip * 0.12, hw * 1.55, 0.032, Color3.fromRGB(250, 248, 244), LAYER.mouthTop, 0, nil, "bar")
-	end
-	return h
-end
-
--- the whole face on the head -> how many pieces it took
-local function drawFace(head: BasePart, look: any, model: Model): number
+-- the whole plain face on the head -> how many pieces it took (the real one is Hunter/Face)
+local function drawPlainFace(head: BasePart, look: any, model: Model): number
 	local F: FaceCtx = { head = head, model = model, n = 0 }
 	local eye = c3(Looks.color("EYES", look.eyes), { 70, 44, 28 })
 	local skin = c3(Looks.color("SKIN", look.skin), { 234, 196, 160 })
@@ -498,15 +447,10 @@ local function drawFace(head: BasePart, look: any, model: Model): number
 	local glowRgb = Looks.color("EYE_GLOW", look.eyeGlow)
 	local glowC = if glowRgb then c3(glowRgb) else nil
 	local open = 0
-	if ex.printed then
-		open = EYE_H
-		drawPrinted(F, look.face, glowC, look.brows == "none")
-	else
-		for _, side in { -1, 1 } do
-			open = drawEye(F, side, ex, look, eye, skin, lash, browCol, glowC)
-		end
-		drawMouth(F, ex, skin)
+	for _, side in { -1, 1 } do
+		open = drawEye(F, side, ex, look, eye, skin, lash, browCol, glowC)
 	end
+	drawMouth(F, ex, skin)
 	if ex.blush then
 		for _, side in { -1, 1 } do
 			bit(F, "blush", side * 0.29, -0.175, 0.13, 0.05, Color3.fromRGB(240, 120, 130), LAYER.blush, 0, 0.6)
@@ -516,39 +460,16 @@ local function drawFace(head: BasePart, look: any, model: Model): number
 	model:SetAttribute("FaceDrawn", look.face or "calm")
 	return F.n
 end
-R6Rig.drawFace = drawFace
-
--- the kit's sculpted haircuts (tools/blender/kit.py shell_box: their box in the head's space)
-R6Rig.HAIR = {
-	shell = { size = Vector3.new(1.3307, 1.0911, 1.2979), centre = Vector3.new(0, 0.1895, 0.0367) },
-	tied = { size = Vector3.new(1.3049, 0.9857, 1.2635), centre = Vector3.new(0, 0.1922, 0.0322) },
-	["hair_wolf"] = { size = Vector3.new(2.2258, 1.8077, 2.1162), centre = Vector3.new(0.0505, 0.0509, 0.0370) },
-	["hair_undercut"] = { size = Vector3.new(1.3256, 1.2991, 1.4990), centre = Vector3.new(0.0000, 0.3742, -0.0761) },
-	["hair_pompadour"] = { size = Vector3.new(1.6036, 1.4593, 1.6568), centre = Vector3.new(-0.0001, 0.4543, -0.0271) },
-	["hair_curtain"] = { size = Vector3.new(1.8400, 1.3820, 1.7046), centre = Vector3.new(0.0131, 0.2656, 0.0283) },
-	["hair_long_straight"] = { size = Vector3.new(1.8894, 2.5691, 1.7775), centre = Vector3.new(-0.0001, -0.4999, 0.0670) },
-	["hair_long_wavy"] = { size = Vector3.new(2.0873, 2.6456, 1.8855), centre = Vector3.new(0.0117, -0.3837, 0.1245) },
-	["hair_bob"] = { size = Vector3.new(1.8658, 1.4137, 1.7581), centre = Vector3.new(0.0024, 0.2065, 0.0573) },
-	["hair_pixie"] = { size = Vector3.new(1.7829, 1.2965, 1.6702), centre = Vector3.new(0.0080, 0.2669, 0.0139) },
-	["hair_spiky"] = { size = Vector3.new(1.8975, 1.9212, 1.8590), centre = Vector3.new(0.0000, 0.5345, 0.0846) },
-	["hair_messy"] = { size = Vector3.new(2.0521, 1.3797, 1.9946), centre = Vector3.new(-0.0365, 0.2862, -0.0778) },
-	["hair_hat"] = { size = Vector3.new(1.6982, 1.0210, 1.6791), centre = Vector3.new(0.0000, 0.1268, 0.0280) },
-	["hair_hat_long"] = { size = Vector3.new(1.8146, 2.1471, 1.7497), centre = Vector3.new(0.0000, -0.4363, 0.0633) },
-	["hair_buzz"] = { size = Vector3.new(1.2675, 0.9477, 1.2649), centre = Vector3.new(-0.0001, 0.1811, 0.0085) },
-	["hair_mohawk"] = { size = Vector3.new(1.2710, 1.5550, 1.8094), centre = Vector3.new(0.0000, 0.5021, 0.1561) },
-	["hair_ponytail_high"] = { size = Vector3.new(1.5727, 2.1984, 2.3306), centre = Vector3.new(0.0000, -0.0088, 0.3410) },
-	["hair_ponytail_low"] = { size = Vector3.new(1.5736, 2.6075, 1.9447), centre = Vector3.new(-0.0000, -0.4326, 0.1799) },
-	["hair_twin_buns"] = { size = Vector3.new(1.9553, 1.7577, 1.5609), centre = Vector3.new(-0.0024, 0.2788, -0.0050) },
-	["hair_braid"] = { size = Vector3.new(1.6384, 3.5206, 2.0439), centre = Vector3.new(0.0000, -0.7819, 0.2203) },
-	["hair_hime"] = { size = Vector3.new(1.8450, 2.5262, 1.7543), centre = Vector3.new(0.0000, -0.4773, 0.0504) },
-	["hair_afro"] = { size = Vector3.new(1.9794, 1.5889, 1.7647), centre = Vector3.new(-0.0071, 0.3023, 0.1630) },
-	["hair_locs"] = { size = Vector3.new(1.6009, 1.7902, 1.4836), centre = Vector3.new(0.0005, -0.0949, 0.0670) },
-	["hair_topknot"] = { size = Vector3.new(1.3435, 1.6464, 1.3440), centre = Vector3.new(-0.0000, 0.5478, 0.0096) },
-	["hair_slick"] = { size = Vector3.new(1.6045, 1.4254, 1.4591), centre = Vector3.new(0.0000, 0.2327, 0.0630) },
-	["hair_twintails"] = { size = Vector3.new(2.8334, 2.1502, 1.5777), centre = Vector3.new(0.0169, -0.2458, -0.0329) },
-	["hair_side_swept"] = { size = Vector3.new(1.9362, 1.2093, 1.8284), centre = Vector3.new(-0.0030, 0.3540, 0.0652) },
-	["hair_shaggy"] = { size = Vector3.new(2.1518, 1.7245, 1.9642), centre = Vector3.new(-0.0128, 0.0950, 0.0369) },
-}
+R6Rig.drawPlainFace = drawPlainFace
+-- on a client that can't make meshes: the same face in parts (Hunter/GarbClient)
+function R6Rig.plainFace(model: Model)
+	local head, text = model:FindFirstChild("Head"), model:GetAttribute("FaceLook")
+	if not head or type(text) ~= "string" or model:FindFirstChild("FaceBit") then
+		return
+	end
+	local v = string.split(text, "|")
+	drawPlainFace(head :: BasePart, { face = v[1], eyes = v[2], brows = v[3], hairDye = v[4], skin = v[5], eyeGlow = v[6], marks = v[7], trim = v[8] }, model)
+end
 
 -- ── block hair, for "no accessory" styles and when a mesh can't load ──────
 --[[ Each style is anime hair made of the shapes Roblox has built in (nothing to upload):
@@ -1056,30 +977,12 @@ hairStyle("locs", {
 	end,
 })
 
-local function blockHair(model: Model, head: BasePart, style: string, color: Color3, kitRole: string?)
+-- the hair of shapes Roblox has built in: only where a client can't make meshes (Hunter/GarbClient)
+local function blockHair(model: Model, head: BasePart, style: string, color: Color3)
 	if style == "none" then
 		return
 	end
 	local def = BLOCK_STYLES[style] or BLOCK_STYLES.crop
-	-- (with the mesh kit, a whole sculpted haircut: tools/blender/kit.py hair_shell_mesh, or one of
-	-- the kit's own styles (kitRole: Looks.HAIR's kit); the block pieces stand in for it as parts)
-	local tied = def.tied == true
-	-- (sides bare and no cut of its own: no plain hair over the whole head, see above)
-	local bare = def.bare == true and not kitRole
-	if not bare then
-		local box = (kitRole and R6Rig.HAIR[kitRole]) or (if tied then R6Rig.HAIR.tied else R6Rig.HAIR.shell)
-		local hairShell = newPart({ Name = "HairShell", Size = box.size*Vector3.new(1.015,1.018,1.025), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
-		hairShell:SetAttribute("KitOnly", true)
-		hairShell:SetAttribute("MeshRole", if tied then "hair_tied" else "hair_shell")
-		if kitRole then
-			hairShell:SetAttribute("MeshStyle", kitRole)
-		end
-		local hw = Instance.new("WeldConstraint")
-		hw.Part0 = head
-		hw.Part1 = hairShell
-		hw.Parent = hairShell
-		hairShell.Parent = model
-	end
 	-- (a piece in the head's space; `cover`: what it stands in for with the kit: the sculpted hair,
 	-- or for a feature's detail the feature; nil for a feature, which the kit draws by its name)
 	local function piece(class: string, name: string, size: Vector3, cf: CFrame, cover: string?, tint: Color3?): BasePart
@@ -1095,7 +998,7 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
   p.CFrame=head.CFrame*(if front then cf+Vector3.new(0,.085,.035) else cf)
   -- (with a sculpted cut (kitRole) every piece stands in for it, features too: the cut has its own
   -- spikes, tail or bun, so the kit drawing the block ones as well put a second set over it)
-  local by = if kitRole then "HairShell" elseif bare and cover == "HairShell" then nil else cover
+  local by = if cover == "HairShell" then nil else cover
 		if by then
 			p:SetAttribute("CoveredBy", by)
 		end
@@ -1163,6 +1066,31 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 end
 R6Rig.blockHair = blockHair
 
+-- the sculpted cut (tools/blender/hair_locks.py and hair_cuts.py, packed with the clothes): one mesh, its
+-- second colour (dyed tips, streaks: Looks.HAIR_TINTS) in its paint
+local function sculptedHair(ctx: any, look: any, style: string, color: Color3, kit: string)
+	local tint = look.hairTint
+	local second = if tint and tint ~= "none" then Looks.color("HAIR_DYES", look.hairDye2) else nil
+	for _, p in Garb.put(ctx, ctx.parts.Head, kit, { main = { color = color } }) do
+		p.Name = "HairShell"
+		p.Size *= Vector3.new(1.015, 1.018, 1.025)
+		if second then
+			p:SetAttribute("GarbTint", tint .. ";" .. c3(second):ToHex())
+		end
+	end
+	ctx.model:SetAttribute("HairStyle", style)
+end
+-- (Hunter/GarbClient, where no mesh can be made)
+function R6Rig.plainHair(model: Instance)
+	local head, shell, style = model:FindFirstChild("Head"), model:FindFirstChild("HairShell"), model:GetAttribute("HairStyle")
+	if head and shell and style and not model:FindFirstChild("HairPlain") then
+		local mark = Instance.new("Folder")
+		mark.Name = "HairPlain"
+		mark.Parent = model
+		blockHair(model :: Model, head :: BasePart, style, (shell :: BasePart).Color)
+	end
+end
+
 -- ── what's carried and worn ────────────────────────────────────────────────
 -- the armours whose cuirass covers the whole front of the top
 local COVERS_CHEST = { plate = true, heavy = true, brigandine = true, scale = true, dragon_scale = true, full_plate = true, holy_plate = true, spiked = true, chainmail = true, leather_armor = true, shadow_leather = true }
@@ -1196,6 +1124,29 @@ local function accessoryOn(ctx: any, a: any, n: number)
 	local glow = if a.glow then c3(a.glow) else nil
 	-- the modelled piece (Hunter/GarbSets.jewel), in its own colour, out on whatever is under it
 	local pieces = if ctx.garb then GarbSets.jewel(a.spot, a.kind) else nil
+	if pieces and a.body then
+		-- (body gear: in its own colours; a rig strapped out over a suit of armour)
+		local g = glow or shade(c, 1.35)
+		local paints: any = {
+			main = { color = c, reflect = 0.05 }, gem = { color = g, glow = true }, gold = Garb.paint(ctx, "gold~m"), metal = Garb.paint(ctx, "steel~m"),
+			leather = Garb.paint(ctx, "leather"), dark = Garb.paint(ctx, "ink"), white = Garb.paint(ctx, "white"),
+		}
+		local far = math.max(0.62, -(ctx.chestZ or -0.62) + 0.02) / 0.62
+		local both = a.spot == "pads" or a.kind == "thigh_plate" or a.kind == "thigh_wrap"
+		for _, name in pieces do
+			local d = Garb.info(name)
+			if not d then continue end
+			if d.limb == "torso" then
+				Garb.put(ctx, parts.Torso, name, paints, { scale = if a.spot == "rig" and far > 1 then Vector3.new(1.03, 1, far) else nil })
+			else
+				local limb = if d.limb == "arm" then " Arm" else " Leg"
+				for _, s in if both then { "Left", "Right" } elseif d.limb == "arm" then { "Left" } else { "Right" } do
+					Garb.put(ctx, parts[s .. limb], name, paints)
+				end
+			end
+		end
+		return
+	end
 	if pieces then
 		local metal = a.spot ~= "waist" and a.kind ~= "ribbon" and a.kind ~= "beads" and a.kind ~= "wrap" and a.kind ~= "fur"
 		local paints: any = {
@@ -1219,7 +1170,8 @@ local function accessoryOn(ctx: any, a: any, n: number)
 				local pair = if d.limb == "leg" then { "Left Leg", "Right Leg" } else { "Left Arm", "Right Arm" }
 				for _, l in pair do Garb.put(ctx, parts[l], name, paints) end
 			elseif where then
-				Garb.put(ctx, parts[where], name, paints, { shift = Vector3.new(0, 0, out), fit = if d.limb == "head" then "stiff" else nil })
+				Garb.put(ctx, parts[where], name, paints, { shift = Vector3.new(0, 0, out), fit = if d.limb == "head" then "stiff" else nil,
+					scale = if a.spot == "head" and a.kind ~= "halo" and a.kind ~= "hairpin" then Vector3.new(Outfit.bandWide(ctx), 1, Outfit.bandWide(ctx)) else nil })
 			end
 		end
 		return
@@ -1230,10 +1182,13 @@ end
 local function wornList(look: any, extra: { string }?): { any }
 	local ids: { string } = table.clone(extra or {})
 	for _, id in look.accessories or {} do
-		table.insert(ids, id)
+		local a = Accessories.find(id)
+		if not (a and a.body) then -- (body gear is worn by equipping it, not by a look)
+			table.insert(ids, id)
+		end
 	end
 	local out = {}
-	for _, id in Accessories.fit(ids) do
+	for _, id in Accessories.fit(ids, math.max(Accessories.MAX_WORN, #(extra or {})), extra ~= nil) do
 		table.insert(out, Accessories.find(id))
 	end
 	return out
@@ -1387,19 +1342,14 @@ local function headScale(head: BasePart): number
 end
 R6Rig.headScale = headScale
 
--- how far out each cut's hair stands over the ears (from the head's middle, in studs): what's worn there
--- hangs on it, not in it (Hunter/Garb.put)
-local EAR_OUT: { [string]: number } = {
-	hair_afro = 0.94, hair_bob = 0.88, hair_braid = 0.8, hair_curtain = 0.88, hair_hat = 0.81, hair_hat_long = 0.82, hair_hime = 0.89, hair_locs = 0.77, hair_long_straight = 0.9, hair_long_wavy = 0.94, hair_messy = 0.83, hair_pixie = 0.75, hair_pompadour = 0.69, hair_ponytail_high = 0.69, hair_ponytail_low = 0.76, hair_shaggy = 0.94, hair_side_swept = 0.77, hair_slick = 0.72, hair_spiky = 0.79, hair_twin_buns = 0.73, hair_twintails = 0.85, hair_wolf = 0.97,
-}
 -- the haircut a look shows: its block style and its sculpted cut (what's worn on the head decides:
 -- a helm or a hood has the close crop under it, a hat with a brim the cut made to show under one)
 local function cutOf(look: any, hairDef: any, hw: any): (string, string)
-	local style, kit = hairDef.fallback or "messy", hairDef.kit or hairDef.cut or "hair_messy"
+	local style, kit = hairDef.fallback or "messy", hairDef.kit or "hair_messy"
 	if hw and hw.hidesHair then
 		return "buzz", "hair_buzz"
 	end
-	return style, GarbSets.hatCut(look.headwear, look.extra, kit) or kit
+	return style, GarbSets.hatCut(look.headwear, look.extra, kit, (Garb.info(kit) or {}).long) or kit
 end
 
 -- ── the character ─────────────────────────────────────────────────────────
@@ -1419,6 +1369,8 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	-- the accessories it wears (the life's charm first); a wardrobe piece (gloves, a mask, a cape,
 	-- wings) puts its piece of the look on over the look's own
 	local worn = wornList(look, opts.accessories)
+	local padded = false
+	for _, acc in worn do padded = padded or acc.spot == "pads" end
 	for _, acc in worn do
 		if acc.wear then
 			look = table.clone(look)
@@ -1516,11 +1468,11 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	-- Parent only after all limb swatches are set. Roblox reapplies every channel on a change.
 
 	local parts = { Torso = torsoPart, Head = head, ["Left Arm"] = la, ["Right Arm"] = ra, ["Left Leg"] = ll, ["Right Leg"] = rl }
-	drawFace(head, faceLook, model)
 	-- (everything the clothes and gear share)
 	local ctx = {
 		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true,
 		wornArmor = GarbSets.WORN_ARMOR[opts.armorGear or ""],
+		padded = padded, -- (shoulder pads worn: the outfit's own come off)
 		pad = (Looks.find("BUILD", look.build) or Looks.BUILD[2]).pad,
 		col = colorOf(look, "topColor", { 52, 54, 60 }), trim = colorOf(look, "trim", { 70, 150, 255 }),
 		bottomCol = colorOf(look, "bottomColor", { 24, 24, 28 }), armorCol = colorOf(look, "armorColor", { 88, 96, 108 }),
@@ -1539,6 +1491,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		local fur = adef and adef.cls and GarbSets.FUR[adef.cls]
 		if fur then ctx.fur = Garb.paint(ctx, fur[adef.style or 1] or fur[1]).color end
 	end
+	Face.draw(ctx, faceLook, Looks)
 	-- the clothes, the armour, what's on the head, the face and the back: modelled pieces, each
 	-- riding one limb (Hunter/Outfit chooses them, Hunter/Garb builds them)
 	Outfit.dress(ctx, Looks)
@@ -1554,10 +1507,12 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		-- (a halo floats over the hair, however high it stands)
 		local hairDef = Looks.find("HAIR", look.hair) or Looks.HAIR[1]
 		local _, kit = cutOf(look, hairDef, hwDef)
-		local box = R6Rig.HAIR[kit]
-		ctx.hairTop = if hairDef.id ~= 0 and box then box.centre.Y + box.size.Y / 2 else 0.65
-		ctx.shaved = hairDef.id == 0 or kit == "hair_buzz" or kit == "hair_mohawk"
-		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 then EAR_OUT[kit] or 0 else 0)
+		-- (the cut's own measures: how high it stands, and how far out over the ears)
+		local cut, box = Garb.info(kit), Garb.row(kit .. ".main")
+		ctx.hairTop = if hairDef.id ~= 0 and box then box[8] + box[11] / 2 else 0.65
+		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 and cut then cut.ear or 0 else 0)
+		ctx.shaved = ctx.earOut < 0.675
+		ctx.brow = if hairDef.id ~= 0 and cut then cut.brow else nil
 	end
 	Outfit.extra(ctx, Looks)
 	local banded = false -- (a circlet of the Gear page's in the place of the look's own)
@@ -1595,7 +1550,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
     -- Use the same authored mesh roles in creator, portraits and live rigs.
     if hairDef.id~=0 then
         local style, kit = cutOf(look, hairDef, hw)
-        blockHair(model,head,style,c3(dye),kit)
+        sculptedHair(ctx, look, style, c3(dye), kit)
     end
     model:SetAttribute("R6Look",true)
 	-- the Blender mesh kit over the gear and the weapon, if the place has it (Hunter/MeshLibrary)

@@ -139,10 +139,15 @@ end
 local SNUG = { h_circlet = true, h_ornate = true, h_leaves = true, h_tiara = true, h_foxmask = true, h_headband = true }
 --[[ o: shift (Vector3, in the limb's space), scale (number or Vector3), body (its mesh takes the
 	square limb's place), flip (a torso or head piece mirrored), name, skip = { slot = true } ]]
+-- an outfit's own pauldrons: off, when shoulder pads are worn over it (Hunter/BodyGear)
+local function SHOULDERS(name: string): boolean
+	return string.sub(name, 1, 5) == "a_sh_" or string.find(name, "_pauldron", 1, true) ~= nil or string.find(name, "_spaulder", 1, true) ~= nil
+		or string.find(name, "_shoulder", 1, true) ~= nil or name == "j_bastion"
+end
 function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?): { BasePart }
 	local d = index()[name]
 	local out: { BasePart } = {}
-	if not d then
+	if not d or ctx.padded and SHOULDERS(name) then
 		return out
 	end
 	o = o or {}
@@ -204,6 +209,9 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 			p.CFrame = limb.CFrame * CFrame.new(move.X * side, 0.9, 0) * CFrame.Angles(0, 0, ARM_TILT * side) * CFrame.new((c.X - move.X) * side, c.Y - 0.9, c.Z)
 		else
 			p.CFrame = limb.CFrame * CFrame.new(c.X * side, c.Y, c.Z)
+		end
+		if o.turn then
+			p.CFrame *= CFrame.Angles(0, 0, math.rad(o.turn) * side) -- (a brow, by the mood)
 		end
 		p.Color = color
 		p.Material = material or CLOTH
@@ -318,11 +326,140 @@ local function textOf(key: string, modName: string): string?
 	return data and data[key] or nil
 end
 
+-- ── the hair's second colour (Looks.HAIR_TINTS) ───────────────────────────────
+-- A haircut's part may carry GarbTint, "mode;RRGGBB": dyed tips, streaks and so on. Every place of a
+-- haircut knows how much of a tip it is and whether its lock is one of the streaks; the rest goes by
+-- where on the head it is. Its colours are then in the mesh, and the part's own colour is white.
+function Garb.tintOf(text: any): (string?, Color3?)
+	if type(text) ~= "string" then
+		return nil, nil
+	end
+	local mode, c = string.match(text, "^(%a+);(%x+)$")
+	return mode, if c then hex("#" .. c) else nil
+end
+-- 0 (its own colour) .. 1 (the second): x, y, z in the head's space, y0 and y1 the cut's ends
+function Garb.tintAt(mode: string, x: number, y: number, z: number, y0: number, y1: number, tip: number, streak: number): number
+	if mode == "tips" then
+		return tip
+	elseif mode == "streaks" then
+		return streak
+	elseif mode == "fade" then
+		return math.clamp((y0 + (y1 - y0) * 0.62 - y) / math.max(0.1, (y1 - y0) * 0.42), 0, 1)
+	elseif mode == "front" then
+		return if z < -0.30 and math.abs(x) > 0.24 and y < 0.5 then 1 else 0
+	elseif mode == "half" then
+		return if x > 0 then 1 else 0
+	elseif mode == "crown" then
+		return math.clamp((y - 0.42) / 0.16, 0, 1)
+	end
+	return 0
+end
+
+-- a haircut: a grid of 4096 and no normals. A corner's normal is the mean of the faces round its place
+-- that lean its way (by their area), so locks are round along and their ridges stay sharp.
+local CREASE = 0.62
+local function hairShape(e: any, text: string, mirror: boolean, tint: string?, base: Color3?, breathe: (() -> ())?): Shape
+	local b = KitCodec.inflate(KitCodec.fromText(text, breathe), e[3], e[4], breathe)
+	local u8 = buffer.readu8
+	local nv, nt = buffer.readu32(b, 4), buffer.readu32(b, 8)
+	local at = 12
+	local s = if mirror then -1 else 1
+	local place: { Vector3 }, paint: { Color3 } = table.create(nv), table.create(nv)
+	local mode, second = Garb.tintOf(tint)
+	local y0, y1 = e[8] - e[11] / 2, e[8] + e[11] / 2
+	local own = base or Color3.new(1, 1, 1)
+	for i = 0, nv - 1 do
+		local low = u8(b, at + nv * 3 + i)
+		local x = (u8(b, at + i) * 16 + low % 16) / 4095 - 0.5
+		local y = (u8(b, at + nv + i) * 16 + low // 16) / 4095 - 0.5
+		local z = (u8(b, at + nv * 2 + i) * 16 + u8(b, at + nv * 4 + i) % 16) / 4095 - 0.5
+		place[i + 1] = V(x * s, y, z)
+		local k, w = u8(b, at + nv * 5 + i) / 255, u8(b, at + nv * 6 + i)
+		if mode and second then
+			local c = own:Lerp(second, Garb.tintAt(mode, (e[7] + x * e[10]) * s, e[8] + y * e[11], e[9] + z * e[12], y0, y1, (w // 16) / 15, w % 2))
+			paint[i + 1] = Color3.new(c.R * k, c.G * k, c.B * k)
+		else
+			paint[i + 1] = Color3.new(k, k, k)
+		end
+		if breathe and i % 256 == 0 then breathe() end
+	end
+	-- the triangles, their normals (as long as their area) in the cut's own size, and who's round each place
+	local size = V(e[10], e[11], e[12])
+	local tri = table.create(nt * 3)
+	local face, way = table.create(nt), table.create(nt)
+	local round: { { number } } = table.create(nv)
+	local o, new = at + nv * 7, 0
+	for t = 1, nt do
+		for k = 1, 3 do
+			local code, shift = 0, 0
+			while true do
+				local x = u8(b, o)
+				o += 1
+				code += (x % 128) * 2 ^ shift
+				if x < 128 then break end
+				shift += 7
+			end
+			local id
+			if code == 0 then
+				id = new
+				new += 1
+			else
+				id = new - code
+			end
+			tri[#tri + 1] = id + 1
+			local r = round[id + 1]
+			if r then r[#r + 1] = t else round[id + 1] = { t } end
+		end
+		local n3 = t * 3
+		local p, q, r = place[tri[n3 - 2]] * size, place[tri[n3 - 1]] * size, place[tri[n3]] * size
+		local n = (q - p):Cross(r - p)
+		face[t] = n
+		way[t] = if n.Magnitude > 1e-12 then n.Unit else V(0, 1, 0)
+		if breathe and t % 64 == 0 then breathe() end
+	end
+	local pos, nrm, col = table.create(nv * 2), table.create(nv * 2), table.create(nv * 2)
+	local out = buffer.create(nt * 12)
+	local seen: { { any } } = table.create(nv) -- (a place's normals so far, and the corner each is)
+	for t = 1, nt do
+		local mine = way[t]
+		for k = 0, 2 do
+			local id = tri[t * 3 - 2 + k]
+			local sum = Vector3.zero
+			for _, f in round[id] do
+				if way[f]:Dot(mine) > CREASE then sum += face[f] end
+			end
+			local n = if sum.Magnitude > 1e-12 then sum.Unit else mine
+			local list = seen[id]
+			if not list then
+				list = {}
+				seen[id] = list
+			end
+			local corner = nil
+			for i = 1, #list, 2 do
+				if list[i]:Dot(n) > 0.9995 then
+					corner = list[i + 1]
+					break
+				end
+			end
+			if not corner then
+				corner = #pos + 1
+				pos[corner], nrm[corner], col[corner] = place[id], n, paint[id]
+				table.insert(list, n)
+				table.insert(list, corner)
+			end
+			buffer.writeu32(out, (t - 1) * 12 + k * 4, corner - 1)
+		end
+		if breathe and t % 32 == 0 then breathe() end
+	end
+	return { nv = #pos, nt = nt, pos = pos, nrm = nrm, col = col, tri = out, mirror = mirror }
+end
+
 -- positions are in the mesh's unit box (as Hunter/KitFromData's), so a MeshPart's Size is its size
+-- (tint, base: a haircut's second colour, and the colour under it)
 -- (breathe: called now and then as it's read, so a client can stop for the frame)
-function Garb.shape(meshKey: string, breathe: (() -> ())?): Shape?
-	local base = string.match(meshKey, "^([^~]+)") :: string
-	local name, slot = string.match(base, "^(.-)%.(.+)$")
+function Garb.shape(meshKey: string, breathe: (() -> ())?, tint: string?, base: Color3?): Shape?
+	local whole = string.match(meshKey, "^([^~]+)") :: string
+	local name, slot = string.match(whole, "^(.-)%.(.+)$")
 	local d = name and index()[name :: string]
 	if not d then
 		return nil
@@ -331,11 +468,14 @@ function Garb.shape(meshKey: string, breathe: (() -> ())?): Shape?
 	for _, row in d do
 		if type(row) == "table" and row[1] == slot then e = row end
 	end
-	local text = e and textOf(base, e[2])
+	local text = e and textOf(whole, e[2])
 	if not e or not text then
 		return nil
 	end
 	local mirror = string.find(meshKey, "~m", 1, true) ~= nil
+	if string.sub(whole, 1, 5) == "hair_" then
+		return hairShape(e, text, mirror, tint, base, breathe)
+	end
 	local fem = string.find(meshKey, "~f", 1, true) ~= nil and e[13] ~= nil
 	local m = KitCodec.unpack(text, e[3], e[4], breathe)
 	local s = if mirror then -1 else 1

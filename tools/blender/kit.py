@@ -3764,51 +3764,7 @@ def visor_band():
     return unitf(skin_to(s, 52, 300))
 
 
-# ── the sculpted haircuts (Looks.HAIR's kit entries; R6Rig places the kit-only HairShell with each
-# one's box, R6Rig.HAIR[role]) ──────────────────────────────────────────────────────────────
-# Every cut is modelled in tools/blender/hair.py, in the head's own space (the R6 head: 1.25 a
-# side, its centre at 0), the way stylised anime hair is: out of clumps. Pointed locks swept along
-# smooth paths (a fringe breaking the forehead line, side locks framing the face, volume on top,
-# layered tufts at the nape; falls, tails, buns, a braid, spikes, locs) over a thin cap that tucks
-# its edge into the skin (or, for hair combed to one point, a grid along the comb's lines). Each
-# lock and curl keeps its own vertices, so the shading breaks between them, and nothing is
-# decimated (the points stay points).
-import hair  # noqa: E402
-
-HAIR_STYLES = hair.STYLES
-
-
-_hair_meshes = {}
-
-
-def hair_mesh(role):
-    """The haircut in the head's space (before it's fitted to its box): its locks, and any solid
-    it has skinned and added (no cut has one now)."""
-    if role not in _hair_meshes:
-        cut = hair.build(role)
-        v, f = [list(p) for p in cut.v], [list(x) for x in cut.f]
-        for shape, res, tris in cut.solids:
-            sv, sf = skin_to(shape, res, tris)
-            o = len(v)
-            v += [list(p) for p in sv]
-            f += [[i + o for i in x] for x in sf]
-        _hair_meshes[role] = (v, f)
-    return _hair_meshes[role]
-
-
-def hair_kit(role):
-    v, f = hair_mesh(role)
-    return fit_unit(v), f
-
-
-def hair_box(role):
-    """A haircut's box in the head's space (its size and centre), for R6Rig.HAIR."""
-    v, _ = hair_mesh(role)
-    lo = [min(p[k] for p in v) for k in range(3)]
-    hi = [max(p[k] for p in v) for k in range(3)]
-    return {"size": [hi[k] - lo[k] for k in range(3)], "centre": [(hi[k] + lo[k]) / 2 for k in range(3)]}
-
-
+# (the haircuts are made by hair_locks.py and hair_cuts.py, and packed with the clothes)
 PLAYER_ROLES = {
     "cuirass_muscle": cuirass_muscle,
    
@@ -3824,8 +3780,6 @@ PLAYER_ROLES = {
    
    
 }
-for _role in HAIR_STYLES:
-    PLAYER_ROLES[_role] = (lambda r: (lambda: hair_kit(r)))(_role)
 
 
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column
@@ -3977,8 +3931,6 @@ def r6_constants():
     """The boxes R6Rig places its kit-only parts with (R6Rig.HAIR, R6Rig.GARMENT): they must match
     these meshes (tests/live_build_check compares them with out/kit.json)."""
     hair = {"shell": shell_box(False), "tied": shell_box(True)}
-    for role in HAIR_STYLES:
-        hair[role] = hair_box(role)
     return {"hair": hair, "garment": garment_boxes(garments())}
 
 
@@ -4186,9 +4138,6 @@ def main():
     json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
     # the same meshes as data, for Studio to build each with an EditableMesh (Hunter/MeshData)
     write_mesh_data(data)
-    # the haircuts, sculpted in locks and painted (hair_locks.py), over the older ones
-    import hair_locks
-    hair_locks.into_kit()
     print("the boxes R6Rig must use (R6Rig.HAIR, R6Rig.GARMENT):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())

@@ -22,11 +22,15 @@ CACHE = os.path.join(OUT, "garb_lod.pkl")
 VERSION = 11
 # a level: the narrowest thing kept and the smallest face area kept (studs), the share of
 # triangles aimed at, the fewest left
-LEVELS = [(0.05, 0.035, 0.26, 12), (0.13, 0.16, 0.10, 8)]
+LEVELS = [(0.05, 0.035, 0.25, 12), (0.13, 0.16, 0.09, 8)]
 # what tells you who's behind the helmet: the slits, lenses and masks stay whole, however far
+EYES = [(0, 0, 0.38, 8), (0, 0, 0.11, 4)]  # (a drawn face: every shape stays, in fewer corners)
 FACE = [(0.0, 0.0, 0.5, 12), (0.0, 0.0, 0.35, 8)]
 FACE_PIECE = re.compile(r"slit|visor|goggle|lens|shades|glasses|eyepatch|_mask|foxmask|^h_full\.dark")
-HAIR = [(0.0, 0.0, 0.20, 12), (0.0, 0.0, 0.07, 12), (0.0, 0.0, 0.03, 24)]  # (the third: a crowd on a weak device)
+# what's thin but wide, a halo's ring or a strap across the chest: whole, in fewer corners
+WHOLE = [(0.0, 0.0, 0.30, 12), (0.0, 0.0, 0.12, 8)]
+WHOLE_PIECE = re.compile(r"^b_aura_|^b_rig_(bandolier|knives)")
+HAIR = [(0.0, 0.0, 0.17, 12), (0.0, 0.0, 0.06, 12), (0.0, 0.0, 0.03, 36)]  # (the third: a crowd on a weak device)
 
 
 def weld(P, T):
@@ -144,6 +148,11 @@ def one(P, C, T, rule, waist=False):
     V, F = collapse(W, F, max(least, int(full * share)), waist)
     if len(F) == 0:
         return None
+    if rule in HAIR:
+        # (a small bun or a tail's end folded away: the rest stands as tall as the cut did)
+        lo, hi, a, b = W.min(0), W.max(0), V[np.unique(F)].min(0), V[np.unique(F)].max(0)
+        k = np.clip((hi - lo) / np.maximum(b - a, 1e-3), 1, 1.6)
+        V = np.where(k > 1.04, (V - (a + b) / 2) * k + np.clip((a + b) / 2, lo + (b - a) * k / 2, np.maximum(lo + (b - a) * k / 2, hi - (b - a) * k / 2)), V)
     # each vertex's shade: the nearest of the full mesh's
     from mathutils.kdtree import KDTree
 
@@ -179,13 +188,15 @@ def pack_one(m, mid, size):
 
 def hairs():
     out = {}
+    for name, e in pickle.load(open(os.path.join(OUT, "hair.pickle"), "rb")).items():
+        out[name + ".main"] = (e["g"] / 4095.0 - 0.5, e["paint"], e["tri"])
     path = os.path.join(OUT, "kit_mesh.json")
     data = json.load(open(path) if os.path.exists(path) else gzip.open(path + ".gz"))
-    for name, e in data["roles"].items():
-        if name.startswith("hair_") or name == "beard":
-            v = np.array(e["v"], dtype=float).reshape(-1, 3)
-            c = np.array(e["c"], dtype=np.uint8).reshape(-1, 3) if "c" in e else np.full((len(v), 3), 235, np.uint8)
-            out[name] = (v, c, np.array(e["t"], dtype=np.int64).reshape(-1, 3))
+    e = data["roles"].get("beard")
+    if e:
+        v = np.array(e["v"], dtype=float).reshape(-1, 3)
+        c = np.array(e["c"], dtype=np.uint8).reshape(-1, 3) if "c" in e else np.full((len(v), 3), 235, np.uint8)
+        out["beard"] = (v, c, np.array(e["t"], dtype=np.int64).reshape(-1, 3))
     return out
 
 
@@ -202,7 +213,7 @@ def add(data, box_of):
 
     for name, d in data.items():
         for slot, (P, N, C, T) in d["slots"].items():
-            do(name + "." + slot, P, C, T, FACE if d["limb"] == "head" and FACE_PIECE.search(name + "." + slot) else LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
+            do(name + "." + slot, P, C, T, EYES if re.match(r"f[ebmk]_", name) else FACE if d["limb"] == "head" and FACE_PIECE.search(name + "." + slot) else WHOLE if WHOLE_PIECE.search(name) else LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
     for name, (v, c, t) in hairs().items():
         do(name, v, c, t, HAIR, np.zeros(3), np.ones(3))
     pickle.dump(keep, open(CACHE, "wb"))

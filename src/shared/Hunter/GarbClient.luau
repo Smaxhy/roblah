@@ -199,7 +199,10 @@ end
 
 -- ── full: a mesh for each slot of each piece ──────────────────────────────────
 local templates: { [string]: any } = {} -- (a MeshPart; false: it failed; "wait": being made)
-local function template(key: string): any
+-- (tint, base: a haircut's second colour and its own: those are in the mesh, one for each pair)
+local tinted: { string } = {}
+local function template(mesh: string, tint: string?, base: Color3?): any
+	local key = if tint then mesh .. "|" .. tint .. "|" .. (base :: Color3):ToHex() else mesh
 	while templates[key] == "wait" do
 		task.wait()
 	end
@@ -209,7 +212,7 @@ local function template(key: string): any
 	end
 	templates[key] = "wait"
 	local ok, part = pcall(make, function(em)
-		local s = Garb.shape(key, breathe)
+		local s = Garb.shape(mesh, breathe, tint, base)
 		breathe()
 		local readu32 = buffer.readu32
 		fill(em, s.nv, s.nt, s.pos, s.nrm, function(i)
@@ -228,7 +231,19 @@ local function template(key: string): any
 		C.dressUp(part)
 	end
 	templates[key] = part or false
+	if tint and part then
+		-- (the twenty latest: people with dyed tips come and go)
+		table.insert(tinted, key)
+		if #tinted > 20 then
+			local old = table.remove(tinted, 1) :: string
+			if templates[old] and templates[old] ~= "wait" then templates[old]:Destroy() end
+			templates[old] = nil
+		end
+	end
 	return part
+end
+local function templateFor(p: Instance): any
+	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color)
 end
 C.template = template
 
@@ -260,7 +275,7 @@ local function lay(fig: any, p: BasePart, t: any, hidden: boolean): any
 	m.CastShadow = p.Material ~= GLOW and area >= 1.6
 	m.Size = s
 	m.CFrame = p.CFrame
-	m.Color = p.Color
+	m.Color = if p:GetAttribute("GarbTint") then Color3.new(1, 1, 1) else p.Color
 	m.Material = p.Material
 	m.Reflectance = p.Reflectance
 	m.Transparency = math.max(p:GetAttribute("GarbClear") or 0, fig.fade)
@@ -432,8 +447,17 @@ local function plain(p: BasePart)
 		p.Transparency = 0
 	end
 end
+-- (the face has shapes no block stands in for: drawn in thin parts instead)
+local function plainFace(model: Instance)
+	pcall(function()
+		local rig = (require :: any)(script.Parent:WaitForChild("R6Rig"))
+		rig.plainFace(model)
+		rig.plainHair(model)
+	end)
+end
 plainAll = function()
 	for _, fig in figs do
+		plainFace(fig.model)
 		for p in fig.parts do pcall(plain, p) end
 	end
 end
@@ -517,7 +541,7 @@ local function showFull(fig: any): boolean
 			while at < #list and alive(fig) and fig.want == 0 and not C.failed do
 				at += 1
 				local key = list[at]:GetAttribute("GarbMesh")
-				if key and templates[key] == nil then pcall(template, key) end
+				if key and templates[key] == nil then pcall(templateFor, list[at]) end
 				breathe()
 			end
 		end)
@@ -527,7 +551,7 @@ local function showFull(fig: any): boolean
 		if not alive(fig) or fig.want ~= 0 then
 			return false
 		end
-		local t = template(p:GetAttribute("GarbMesh"))
+		local t = templateFor(p)
 		if t and p.Parent and not fig.laid[p] then
 			fig.laid[p] = lay(fig, p, t, covered)
 			if p:GetAttribute("GarbBody") and not covered then hideLimbs(fig) end
@@ -552,7 +576,7 @@ end
 local function fresh(fig: any): boolean
 	local missing = 0
 	for p in fig.parts do
-		if not templates[p:GetAttribute("GarbMesh")] then missing += 1 end
+		if not templates[p:GetAttribute("GarbMesh")] then missing += (if p.Name == "HairShell" then 8 else 1) end
 	end
 	return missing > 12
 end
@@ -566,6 +590,7 @@ local function work(fig: any)
 			local want = fig.want
 			if C.failed then
 				for p in fig.parts do pcall(plain, p) end
+				plainFace(fig.model)
 				fig.shown = want
 				return
 			end
@@ -608,7 +633,7 @@ function C.adopt(p: Instance)
 	fig.dirty = true
 	conn(fig, p:GetPropertyChangedSignal("Color"), function()
 		local m = fig.laid[p]
-		if m then m.Color = p.Color end
+		if m and not p:GetAttribute("GarbTint") then m.Color = p.Color end
 		if fig.far then fig.dirty = true end
 	end)
 end

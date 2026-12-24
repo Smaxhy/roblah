@@ -129,15 +129,21 @@ function Outfit.extra(ctx: any, Looks: any)
 			r[i] = c
 		end
 	end
-	if ({ glasses = true, round_glasses = true, shades = true, monocle = true, visor = true })[ctx.look.extra] and string.sub(ctx.look.face or "", 1, 6) == "print_" then
-		-- (the printed faces' eyes are a little higher than the drawn ones')
+	if ({ glasses = true, round_glasses = true, shades = true, monocle = true, visor = true })[ctx.look.extra] then
+		-- (on the eyes: the dots are a little higher than the others)
+		local y = if string.sub(ctx.look.eyeShape or "", 1, 3) == "dot" then 0.07 else -0.02
 		for i, e in r do
 			local c = table.clone(e)
-			c.shift = { 0, 0.07, 0 }
+			c.shift = { 0, y, 0 }
 			r[i] = c
 		end
 	end
 	Garb.wear(ctx, r)
+end
+
+-- how much wider than its model a circlet or a crown is on this haircut
+function Outfit.bandWide(ctx: any): number
+	return math.clamp((ctx.brow or 0.8) / 0.86, 1, 1.32)
 end
 
 function Outfit.headwear(ctx: any)
@@ -149,6 +155,17 @@ function Outfit.headwear(ctx: any)
 		local up = table.clone((r :: any)[1])
 		up.shift = { 0, math.max(0, ctx.hairTop + 0.10 - low), 0 }
 		r = { up }
+	end
+	-- (a band or a crown sits ON the hair: wider round a great head of curls)
+	local wide = if r and not halo and GarbSets.BAND[ctx.look.headwear] then Outfit.bandWide(ctx) else 1
+	if wide > 1 then
+		local out = {}
+		for i, p in r :: any do
+			local q = table.clone(p)
+			q.scale = Vector3.new(wide, 1, wide)
+			out[i] = q
+		end
+		r = out
 	end
 	Garb.wear(ctx, r)
 end

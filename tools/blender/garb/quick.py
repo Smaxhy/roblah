@@ -40,6 +40,9 @@ if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
 lib = ctypes.CDLL(so)
 cells = json.load(open(args[0]))
 garb = pickle.load(open(os.path.join(HERE, "..", "out", "garb.pkl"), "rb"))
+sys.path.insert(0, HERE)
+import hairpic  # noqa: E402
+
 kit = None
 FEM = None
 for ln in open(os.path.join(HERE, "make.py")):
@@ -76,6 +79,11 @@ def geo(rec):
         T = T.astype(int).reshape(-1, 3) - 1
         c = c.astype(int)
         return (*flat(P, T), lin(np.stack([c >> 16, c >> 8 & 255, c & 255], 1) / 255.0)[T])
+    if rec.get("garb", "").startswith("hair_"):
+        a, n, c, own = hairpic.picture(rec["garb"].split(".")[0], rec.get("tint"), rec["c"])
+        if own:
+            rec["c"] = [1, 1, 1]
+        return a, n, lin(c)
     key = rec.get("garb") or ("kit:" + rec["kit"] if "kit" in rec else "sh:" + rec["sh"])
     if key in G:
         return G[key]
@@ -140,8 +148,9 @@ for i, cell in enumerate(cells):
     A, N, C, E = [], [], [], []
     for rec in cell["parts"]:
         c = rec["cf"]
-        if ZOOM == "head" and (c[1] < 3.0 or rec["n"].startswith("Garb_body") or ("garb" in rec and garb[rec["garb"].split(".")[0]]["limb"] != "head")):
+        if ZOOM == "head" and (c[1] < 3.0 or rec["n"].startswith("Garb_body") or ("garb" in rec and not rec["garb"].startswith("hair_") and garb[rec["garb"].split(".")[0]]["limb"] != "head")):
             continue
+        rec = dict(rec)
         a, n, col = geo(rec)
         R = np.array(c[3:]).reshape(3, 3)
         a = (a * rec["s"]) @ R.T + c[:3]
