@@ -1266,11 +1266,11 @@ do
 		check(not inst.intro.over, "(asking twice is still one)")
 		D.skipIntro(players[2], nil)
 		D.skipIntro(players[3], nil)
-		check(inst.intro.over == true and boss.m.inertUntil <= T.now + 0.5 and (Wd.walking[players[4]].invulnUntil or 0) <= T.now + 1.1, "three of four: it ends for all of them, and the fight is on in half a second")
+		check(inst.intro.over == true and (boss.m.inertUntil or 0) <= T.now + 0.5 and (Wd.walking[players[4]].invulnUntil or 0) <= T.now + 1.1, "three of four: it ends for all of them, and the fight is on in half a second")
 		for _ = 1, 6 do
 			step(1)
 		end
-		check(boss.m.model:FindFirstChild("Intro") == nil and T.now > boss.m.inertUntil, "and the boss can be hurt again")
+		check(boss.m.model:FindFirstChild("Intro") == nil and T.now > (boss.m.inertUntil or 0), "and the boss can be hurt again")
 		-- the change
 		n = change(inst, players)
 		c = cines(n, "bossPhase")

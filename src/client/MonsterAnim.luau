@@ -967,7 +967,7 @@ local function animate(r: any, dt: number, t: number)
 
 	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
 	local stJoints, stBody, stStill = nil, nil, 0
-	if r.model:GetAttribute("Boss") then
+	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
 		local ok, a, b, c = pcall(require(script.Parent.BossDance).staged, r.model)
 		if ok and a then
 			stJoints, stBody, stStill = a, b, c or 0

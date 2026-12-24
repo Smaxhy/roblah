@@ -8,7 +8,7 @@
 	only the root's CFrame. Nothing here has a Humanoid that thinks, collides or is sent anywhere.
 
 		local a = Actors.person(parent, { name, preset?, look?, weapon?, rank?, class?, civilian?, scale?, accessories? })
-		local m = Actors.monster(parent, "dire_wolf")
+		local m = Actors.monster(parent, "dire_wolf")      m:hold({ Jaw = CFrame, ... }, rate?)
 		a:place(groundCFrame)             stand there, facing its -Z
 		a:pose(pose, rate?)               ease to a pose (Actors.POSES, PlayerAnim.stancePose(...), a function(t))
 		a:snap(pose)                      the same, at once
@@ -272,6 +272,23 @@ function Actors.monster(parent: Instance, kind: string): any
 	return self
 end
 
+-- a beast's joints, laid over its own idling (the same way a boss's scene has them); eases there
+function Actors:hold(joints: { [string]: CFrame }, rate: number?): any
+	if self.person or not self.rig then
+		return self
+	end
+	if not self.held then
+		self.held = { joints = {}, still = 0 }
+		self.model:SetAttribute("Staged", true)
+		local Dance = client("BossDance")
+		if Dance and Dance.stage then
+			Dance.stage(self.model, self.held)
+		end
+	end
+	self.want, self.wantRate = joints, rate or 8
+	return self
+end
+
 -- ── where it stands ─────────────────────────────────────────────────────────
 function Actors:place(ground: CFrame): any
 	self.ground = ground
@@ -433,6 +450,18 @@ function Actors:step(dt: number)
 		end
 	end
 	if not self.person then
+		if self.want then
+			local k = 1 - math.exp(-dt * self.wantRate)
+			local now = self.held.joints
+			for name in now do
+				if not self.want[name] then
+					now[name] = now[name]:Lerp(CFrame.identity, k)
+				end
+			end
+			for name, cf in self.want do
+				now[name] = (now[name] or CFrame.identity):Lerp(cf, k)
+			end
+		end
 		if self.MA and self.rig then
 			pcall(self.MA.animate, self.rig, dt, self.t)
 		end

@@ -307,6 +307,7 @@ for _, way in ways do
 	check(cur.length >= 3.8 and cur.length <= 7 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
 	check(math.abs((Ent.list[way] or { len = 0 }).len - cur.length / (plan.scaled or 1)) < 0.06, "the table has its true length", string.format("table %.2f, scene %.2f", (Ent.list[way] or { len = 0 }).len, cur.length / (plan.scaled or 1)))
 	local still, inside, wild, name, eye, moved, parts = true, 0, 0, false, nil, 0, 0
+	local where = nil
 	local t = 0
 	while Cine.showing() and t < 12 do
 		local last = cam.CFrame
@@ -317,6 +318,7 @@ for _, way in ways do
 			local p = cam.CFrame.Position
 			if p ~= p or p.Y < -0.2 or p.Y > TALL + 1 or math.abs(p.X) > SIZE / 2 + 1 or math.abs(p.Z) > SIZE / 2 + 1 then
 				wild += 1
+				where = where or string.format("%.2f s: %s", t, tostring(p))
 			end
 			moved += (p - last.Position).Magnitude
 			eye = cam.CFrame
@@ -327,7 +329,7 @@ for _, way in ways do
 		end
 	end
 	check(name, "its name is up")
-	check(wild == 0, "the camera is in the room in every frame", wild)
+	check(wild == 0, "the camera is in the room in every frame", string.format("%d frames, at %s", wild, tostring(where)))
 	check(still, "you never move")
 	local home = cam.CFrame
 	check(eye and (eye.Position - home.Position).Magnitude < 1.5 and eye.LookVector:Dot(home.LookVector) > 0.995, "the last frame is where your camera is: no cut", eye and string.format("%.1f studs, %.3f", (eye.Position - home.Position).Magnitude, eye.LookVector:Dot(home.LookVector)))
@@ -458,8 +460,12 @@ local function beat(name, who, over, prepare, fallen)
 	check(eye and (eye.Position - home.Position).Magnitude < 1.5 and eye.LookVector:Dot(home.LookVector) > 0.995, name .. ": it ends where your camera is", eye and (eye.Position - home.Position).Magnitude)
 	local drawn = true
 	for _, q in me.model:GetDescendants() do
-		if q:IsA("BasePart") and q.LocalTransparencyModifier ~= 0 then
-			drawn = false
+		if q:IsA("BasePart") then
+			-- (never touched, Lune has no value for it)
+			local has, v = pcall(function()
+				return q.LocalTransparencyModifier
+			end)
+			drawn = drawn and (not has or v == nil or v == 0)
 		end
 	end
 	for _ = 1, 125 do

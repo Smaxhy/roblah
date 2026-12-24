@@ -152,7 +152,9 @@ S.throne = function(C)
 	end
 	grade(C, { { 0, -0.02, -0.15, 0.12, rgb(214, 220, 255), 0.35 }, { 1.4, -0.07, -0.3, 0.2, rgb(196, 206, 255), 0.55 }, { 2.7, -0.05, -0.2, 0.2, rgb(206, 210, 255), 0.45 }, { 3.6, 0, 0, 0.12, WHITE, 0.2 } })
 	C:at(0, function()
-		C.key = C:lamp(q(0.5, 0.35, 1.5), rgb(190, 200, 255), H * 2.2, 1.1)
+		C.key = C:lamp(q(0.6, 0.4, 1.3), rgb(190, 200, 255), H * 2.2, 2)
+		-- (its own colour down the far edge of it)
+		C:lamp(q(-0.1, -0.7, 0.8), C.info.glow or C.hue, H * 1.2, 2.4)
 		C:sound("wind.night", base)
 	end)
 	for i = 1, 4 do

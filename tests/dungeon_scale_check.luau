@@ -726,6 +726,10 @@ do
 				m.hum.Health = m.hum.MaxHealth * (1 - f / 10)
 				step(1)
 				phases[boss.phase] = true
+				-- (each change is shown first, the fight held for it)
+				while inst.intro and T.now < inst.intro.untilT do
+					step(1)
+				end
 			end
 			local count = 0
 			for _ in phases do

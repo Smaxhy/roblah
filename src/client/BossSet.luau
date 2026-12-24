@@ -229,10 +229,35 @@ local function mixAll(a: any, b: any, k: number): any
 	return out
 end
 
+-- what circles a boss (Hunter/BossLooks: orbs, books, candles) is not drawn while it is between the
+-- lens and the boss: a shot is never of the back of an orb
+function Stage:clearLens()
+	if self.hidden then
+		return
+	end
+	if not self.orbits then
+		self.orbits = {}
+		for _, q in self.model:GetDescendants() do
+			if q:IsA("BasePart") and (q.Name == "LookOrbit" or q.Name == "LookVoidRing" or q.Name == "LookFlame") then
+				table.insert(self.orbits, q)
+			end
+		end
+	end
+	if #self.orbits == 0 then
+		return
+	end
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	local far = math.max(1, (self:where("Head") - eye).Magnitude)
+	for _, q in self.orbits do
+		local d = (q.CFrame.Position - eye).Magnitude
+		q.LocalTransparencyModifier = 1 - math.clamp((d / far - 0.72) / 0.14, 0, 1)
+	end
+end
 function Stage:tick(t: number, dt: number)
 	if self.done then
 		return
 	end
+	self:clearLens()
 	local st = self.state
 	local ease = self.api.ease
 	st.body = if #self.moves > 0 then value(self.moves, t, mix, IDENT, ease) else nil
@@ -521,6 +546,11 @@ function Stage:over()
 			self:hide(nil)
 		end
 	end)
+	for _, q in self.orbits or {} do
+		pcall(function()
+			q.LocalTransparencyModifier = 0
+		end)
+	end
 	for _, q in self.eyeParts or {} do
 		pcall(function()
 			q.LocalTransparencyModifier = 0
