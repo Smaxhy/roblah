@@ -252,6 +252,10 @@ end
 -- the player's Hunter rank (1..6), or 0 for someone who never awakened. A pack says which
 -- forms are which rank: pack.forms[id].hunterRank
 function HW.playerRank(sim: any, life: any): number
+	-- (a child dreaming of being a Hunter: BitLeveling/Dream)
+	if life.battle and life.battle.dream and sim.pack.dream then
+		return sim.pack.dream.RANK
+	end
 	local form = sim.pack.forms and sim.pack.forms[life.form or ""]
 	return (form and form.hunterRank) or 0
 end

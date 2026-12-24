@@ -958,7 +958,8 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 		return "Not a school your class casts"
 	end
 	if not trained(ab,has) then
-  local year=({E=13,R=14,T=15,G=16})[ab.slot]
+  -- (years only hold back the levels a life came with: server/HunterLive traitSet)
+  local year=if hasOf(has)("@grow") then ({E=13,R=14,T=15,G=16})[ab.slot] else nil
   return (if year then "Age "..year.." + " else "").."Hunter level "..Abilities.levelNeeded(ab)
  end
 	if rank ~= nil and requiredRank(ab) > rank then

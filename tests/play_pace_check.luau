@@ -8,6 +8,7 @@
 		                                           mended it, and all it did, ten seconds at a time
 		                                           (a gate run prints that too)
 		lune run tests/play_pace_check mash 3      the same, by somebody who only presses the one button
+		lune run tests/play_pace_check dream       the Gate a child dreams at six (BitLeveling/Dream), each class
 		lune run tests/play_pace_check year        presses a year on the life side (the engine alone, quick)
 	It stands beside pacing_check (when and where the city's Gates open), next_gate_check (from one
 	Gate to the next) and scaling_check (how many blows an ordinary monster takes, every class).
@@ -120,7 +121,37 @@ local function march(dt: number)
 	end
 end
 
+local dreamXp = 0
+local function dreamIn(class: string): any
+	local life = rig.dress({ class = class, rank = 1, kind = "typical" })
+	life.flags["class_" .. class], life.flags.licensed, life.flags.classKitIssued = nil, nil, nil
+	life.form, life.traits, life.gear = nil, {}, {}
+	life.age, life.year = 5, 5
+	for k in life.stats do
+		life.stats[k] = math.min(life.stats[k], 12)
+	end
+	life.stats[sim.vital] = 60
+	life.pending, life.queue, life.scheduled = nil, {}, {}
+	env.Loader.ageUp(sim, life)
+	local Dream = env.pack.dream
+	check(life.pending == Dream.CARD or table.find(life.queue, Dream.CARD), "at six the dream comes: " .. tostring(life.pending) .. " " .. table.concat(life.queue, " "))
+	life.pending = Dream.CARD
+	dreamXp = S.HunterLive.progress.xpOf(session)
+	for i, c in sim.eventsById[Dream.CARD].choices do
+		if c.dream == class then
+			sim:choose(life, i, nil)
+			break
+		end
+	end
+	assert(life.battle and life.battle.dream == class, "no dream")
+	S.handlers.hwWalk(player, session, { on = false }) -- (from the life's own screen)
+	assert(D.enter(player, session), "never got in")
+	return D.of(player)
+end
 local function goIn(rank: number, class: string): any
+	if what == "dream" then
+		return dreamIn(class)
+	end
 	local life = rig.dress({ class = class, rank = rank, kind = "typical" })
 	life.year, life.flags.awakened = 8, true
 	HW.state(life).mode = "normal"
@@ -149,6 +180,30 @@ local function goIn(rank: number, class: string): any
 	return D.of(player)
 end
 
+-- (which of their blows a hit came from, read off the line of server/HunterLive/init.luau it was struck on)
+local castFrom, actFrom = 0, 0
+do
+	local n = 0
+	for line in string.gmatch(require("@lune/fs").readFile("src/server/HunterLive/init.luau") .. "\n", "(.-)\n") do
+		n += 1
+		if string.find(line, "local function castAbility", 1, true) then
+			castFrom = n
+		elseif string.find(line, "function Str.act(", 1, true) then
+			actFrom = n
+		end
+	end
+end
+local function struckBy(): string
+	for at in string.gmatch(debug.traceback(), 'HunterLive/init.luau"%]:(%d+)') do
+		local n = tonumber(at) or 0
+		if n > actFrom then
+			return "plain"
+		elseif n > castFrom and n < castFrom + 950 then
+			return "moves"
+		end
+	end
+	return "other"
+end
 local BOSS_ONLY = what == "boss" or what == "mash"
 local MASH = what == "mash" -- (the same, by somebody who only ever presses the one button)
 local function run(rank: number, class: string): any
@@ -164,13 +219,24 @@ local function run(rank: number, class: string): any
 	local SLOTS = { "Q", "E", "R", "G" }
 	local dt = 0.1
 	local spent = 0
-	local boss: any = { hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0 }
+	local boss: any = { hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0, by = {}, casts = {}, swings = 0 }
+	local used = S.HunterLive.progress.used
+	S.HunterLive.progress.used = function(who: any, ses: any, ab: any)
+		if boss.from then
+			boss.casts[ab.slot] = (boss.casts[ab.slot] or 0) + 1
+		end
+		return used(who, ses, ab)
+	end
 	out.boss = boss
 	local dealt = D.dealt
 	D.dealt = function(who: any, amount: number, killed: boolean, m: any)
 		if m and m.boss then
 			boss.from, boss.name = boss.from or env.now(), inst.boss and inst.boss.name
 			boss.till, boss.hits, boss.most, boss.hp = env.now(), boss.hits + 1, math.max(boss.most, amount), m.hum.MaxHealth
+			local by = struckBy()
+			boss.by[by] = boss.by[by] or { n = 0, sum = 0 }
+			boss.by[by].n += 1
+			boss.by[by].sum += amount
 		end
 		return dealt(who, amount, killed, m)
 	end
@@ -286,6 +352,7 @@ local function run(rank: number, class: string): any
 					local heavy = beat == 4 and not MASH
 					send(player, if heavy then "heavy" else "attack", { aim = aim })
 					out.blows += 1
+					boss.swings += if boss.from and room.kind == "boss" then 1 else 0
 					swingAt = now + (if heavy then Feel.heavy(family, ch:GetAttribute("WeaponBase"), haste) else Feel.blow(family, ch:GetAttribute("Combo") or 1, haste)).wait + 0.06
 				end
 			end
@@ -347,7 +414,11 @@ local function run(rank: number, class: string): any
 	out.levels = P.levelOf(Prog.xpOf(session)) - P.levelOf(xp0)
 	out.chests = #(inst.chests or {})
 	D.dealt = dealt
+	S.HunterLive.progress.used = used
 	out.stuck = if inst.done then nil else inst.at
+	if what == "dream" then
+		return out
+	end
 	D.leave(player)
 	return out
 end
@@ -381,6 +452,21 @@ if what == "gate" or BOSS_ONLY then
 		print(string.format("      it gave %d levels, %d chests, %d crystals: %.0f good things in ten minutes of Gates", o.levels, o.chests, o.crystals, good / (o.total + 4) * 600))
 		if o.boss.from then
 			print(string.format("      the boss (%s): %d Health, %d hits in %ds, the biggest %d; mended %d%% of itself, %ds spent on its menders; %ds the longest with nothing new", tostring(o.boss.name), o.boss.hp, o.boss.hits, o.boss.till - o.boss.from, o.boss.most, 100 * o.boss.mended / o.boss.hp, o.boss.menders, o.boss.quiet))
+			do
+				local list, sum = {}, 0
+				for _, b in o.boss.by do
+					sum += b.sum
+				end
+				for k, b in o.boss.by do
+					table.insert(list, string.format("%s %d%% (%d hits of %d)", k, b.sum / sum * 100, b.n, b.sum / b.n))
+				end
+				table.sort(list)
+				local cast = {}
+				for _, slot in { "Q", "E", "R", "T", "G" } do
+					table.insert(cast, slot .. " " .. tostring(o.boss.casts[slot] or 0))
+				end
+				print(string.format("        %d swings; %s; cast %s", o.boss.swings, table.concat(list, ", "), table.concat(cast, ", ")))
+			end
 			for t = 0, 70 do
 				local list = {}
 				for w, n in o.boss.did[t] or {} do
@@ -405,6 +491,37 @@ if what == "gate" or BOSS_ONLY then
 		end
 		check((o.first or 99) <= MOST.first, string.format("%s: from GO IN to the first blow in %.1f s (%d at most)", LETTER[rank], o.first or -1, MOST.first))
 		check(mean <= MOST.between, string.format("%s: from a cleared hall to the next blow in %.1f s (%d at most)", LETTER[rank], mean, MOST.between))
+	end
+end
+if what == "dream" then
+	for _, class in { "fighter", "mage", "assassin" } do
+		local bar = ""
+		local fire = S.HunterLive.progress.used
+		local casts = 0
+		S.HunterLive.progress.used = function(...)
+			casts += 1
+			return fire(...)
+		end
+		local ok, o = pcall(run, 1, class)
+		S.HunterLive.progress.used = fire
+		if not ok then
+			check(false, class .. ": the dream ran: " .. tostring(o))
+			continue
+		end
+		local life = session.profile.Data.life
+		for _, slot in { "Q", "E", "R", "T", "G" } do
+			bar ..= tostring(player.Character and player.Character:GetAttribute("AbilityId" .. slot)) .. " "
+		end
+		print(string.format("%s: %ds in all, the first blow at %.1f s, %d monsters, %d blows, %d moves cast; its boss %ds", class, o.total, o.first or -1, o.kills, o.blows, casts, (o.boss.till or 0) - (o.boss.from or 0)))
+		check(o.won and o.total >= 25 and o.total <= 90, class .. ": won, in half a minute to a minute and a half")
+		check(casts >= 5 and casts / math.max(1, o.total) >= 0.15, string.format("%s: the moves come thick and fast (one in %.1f s)", class, o.total / math.max(1, casts)))
+		check(o.kills / math.max(1, o.blows + casts) >= 0.3, string.format("%s: they break like glass (%.1f presses each)", class, (o.blows + casts) / math.max(1, o.kills)))
+		for _ = 1, 80 do
+			env.tick(0.1)
+		end
+		check(not D.of(player) and not life.battle and (player.Character == nil or player.Character.Parent == nil), class .. ": and awake by itself, at home")
+		check(o.crystals == 0 and S.HunterLive.progress.xpOf(session) == dreamXp and not (life.gear and life.gear.weapon), "nothing in it is kept: " .. o.crystals .. " crystals, " .. (S.HunterLive.progress.xpOf(session) - dreamXp) .. " XP")
+		check(HW.playerRank(sim, life) == 0 and life.alive and life.stats[sim.vital] >= 55, "a child again, unhurt")
 	end
 end
 do -- (nothing in the server broke on the way)
