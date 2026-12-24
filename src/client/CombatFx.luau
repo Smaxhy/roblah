@@ -515,6 +515,13 @@ local function newPart(props: any, parent: Instance?): BasePart
 	return p
 end
 CombatFx.newPart = newPart
+-- draw this, and say so if it fails: CombatFx.safe("slam", at, ...) one of these, or a function of the caller's
+function CombatFx.safe(what: any, ...: any): (boolean, ...any)
+	if type(what) == "string" then
+		return Watch.try(what, CombatFx[what], ...)
+	end
+	return Watch.try(string.format("%s:%d", string.match(debug.info(2, "s"), "([%w_]+)[%.\"%]]*$") or "?", debug.info(2, "l")), what, ...)
+end
 
 -- ── one clock for every animation ─────────────────────────────────────────────────
 local jobs: { any } = {}

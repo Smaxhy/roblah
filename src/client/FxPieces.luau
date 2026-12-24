@@ -49,6 +49,7 @@
 	On Low the solid shapes and the core stay and the haze goes.
 ]]
 local FxPieces = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 FxPieces.made = 0 -- (pieces drawn so far, solid or line: the checks read it)
 FxPieces.SOLID = { low = 54, base = 130, high = 280 } -- (solid pieces out at once, everybody's)
 FxPieces.WHITE = 5.5

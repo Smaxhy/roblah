@@ -19,6 +19,7 @@
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local FxHands = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local X: any = FxPieces
 local Grade: any = require(script.Parent:WaitForChild("FxGrade"))
 -- (the plain shapes the faceted ones fall back to: a point stays a point, never a cube)
