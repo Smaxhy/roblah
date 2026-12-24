@@ -41,7 +41,7 @@ local DungeonBuilder = {}
 -- longest S-rank raid (a Red Gate: eleven halls and its boss room) comes to about 2,900 parts.
 DungeonBuilder.ROOM_BUDGET = {
 	halls = { 345, 365, 385, 405, 425, 445 }, -- (a hall is a run of spaces: server/HunterLive/DungeonSpaces)
-	boss = { 335, 350, 365, 380, 395, 410 },
+	boss = { 385, 400, 415, 430, 445, 460 },
 	["break"] = { 185, 185, 185, 185, 185, 185 },
 }
 -- A laid-out Gate's rooms cost a little more (four walls each, a frame on every way through, the
@@ -497,12 +497,12 @@ function Builder:crystals(at: Vector3, size: number, color: Color3, range: numbe
 end
 
 -- a fire in an iron bowl on a stand (three parts, one light): solid
-function Builder:brazier(base: CFrame, color: Color3, inset: number?, height: number?)
+function Builder:brazier(base: CFrame, color: Color3, inset: number?, height: number?, bright: number?)
 	local h = height or 5
 	local at = (base * CFrame.new(0, 0, -(inset or 4))).Position
 	self:post(at, h, 0.9, rgb(34, 32, 34), M.Metal, { name = "Brazier", role = "brazier" })
 	self:solid(V3(1.2, 3.2, 3.2), CFrame.new(at + V3(0, h + 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 36, 36), M.Metal, { shape = CYL, shadow = false, name = "Brazier", cover = true })
-	self:glow(at + V3(0, h + 1.9, 0), 1.9, color, 38, 1.7, BALL, "flame")
+	self:glow(at + V3(0, h + 1.9, 0), 1.9, color, if bright then 54 else 38, bright or 1.7, BALL, "flame")
 end
 
 -- a torch on the wall (two parts, one light)
@@ -1253,6 +1253,10 @@ THEMES.crypt = {
 		end)
 		-- a way of worn flags down the middle
 		b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(62, 64, 74), M.Slate)
+		if room.kind == "boss" then
+			-- (to the tomb: a long dark red cloth, the one warm thing in the stone)
+			b:flat(room, 0, room.D / 2, 9, room.D - 14, rgb(86, 28, 32), M.Fabric)
+		end
 		b:ends(room, 22, function(base)
 			b:glow((base * CFrame.new(0, 10, -1)).Position, 1, candle, 28, 1.3, nil, "candle")
 			b:deco(V3(8, 13, 0.5), base * CFrame.new(0, 9, -0.3), rgb(20, 22, 28), M.Slate, { name = "Niche" })
@@ -5236,6 +5240,15 @@ function DungeonBuilder.build(spec: any): any
 			local p = box.cf.Position
 			local reach = math.max(box.half.X, box.half.Z)
 			if box.part and box.part.Name == "Ramp" then continue end
+			if box.part and box.part.Name == "Stand" then
+				-- (a long low thing along a wall: a file of small circles, not one that reaches the middle)
+				local n = math.max(1, math.ceil(box.half.X / box.half.Z))
+				for j = 0, n do
+					local q = (box.cf * CFrame.new(-box.half.X + 2 * box.half.X * j / n, 0, 0)).Position
+					table.insert(obstacles, { x = q.X, z = q.Z, r = box.half.Z })
+				end
+				continue
+			end
 			if box.part and box.part.Name == "Ledge" then
 				-- One large avoidance radius used to swallow both approach lanes.
 				local radius = box.half.X

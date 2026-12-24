@@ -366,6 +366,9 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 	local tall = math.min(room.H - 3, 34)
 	local cave = Landmarks.KIND[b.theme] == "bridge" or Landmarks.KIND[b.theme] == "lava" or Landmarks.KIND[b.theme] == "ribs" or Landmarks.KIND[b.theme] == "tree"
 	local fire = second(S.light)
+	if fire == WARM then
+		fire = rgb(255, 150, 70) -- (deeper: in a cold hall it has to be told from the lamps)
+	end
 	local n = if spare > 60 then 4 else 3
 	for s = -1, 1, 2 do
 		for k = 1, n do
@@ -382,7 +385,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 			end
 			if k % 2 == 1 then
 				b:deco(V3(3.4, 1.4, 3.4), room:cf(x - s * 4, 10, z), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
-				b:glow((room:cf(x - s * 4, 11.9, z)).Position, 2.6, fire, 58, 2.6, BALL, "flame")
+				b:glow((room:cf(x - s * 4, 11.9, z)).Position, 2.6, fire, 58, 4, BALL, "flame")
 			end
 		end
 	end
@@ -481,11 +484,11 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 		local p = (room:cf(s * 20, 11.4, room.D - 4.4)).Position
 		b:deco(V3(6, 2, 6), CFrame.new(p), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
 		b:deco(V3(1.2, 1.2, 4), CFrame.new(p) * CFrame.new(0, -0.6, -2.2), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
-		local g = b:glow(p + V3(0, 2.6, 0), 3.6, fire, 60, 3, BALL, "flame")
-		local l = g:FindFirstChildWhichIsA("PointLight") or b:light(g, fire, 60, 3)
+		local g = b:glow(p + V3(0, 2.6, 0), 3.6, fire, 60, 5, BALL, "flame")
+		local l = g:FindFirstChildWhichIsA("PointLight") or b:light(g, fire, 60, 5)
 		l:SetAttribute("KeepLamp", true)
 		-- and two by the door you come in at: the first thing you stand in is warm
-		b:brazier(room:cf(s * 17, 0, 1) * A(0, 0, 0), fire, 5, 6)
+		b:brazier(room:cf(s * 17, 0, 1) * A(0, 0, 0), fire, 5, 6, 4)
 	end
 	b:shaft(at, room.H - 3, R * 0.7, pale(S.light, 0.4), 0)
 	b:light(b:deco(V3(1, 1, 1), CFrame.new(at + V3(0, math.min(room.H - 8, 30), 0)), WHITE, M.SmoothPlastic, { transparency = 1, name = "ArenaLight" }), pale(S.light, 0.45), 60, 2.6)

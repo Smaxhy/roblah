@@ -49,20 +49,46 @@ return function(K)
 			if room.kind == "boss" then
 				-- THE GREAT ARENA: steep stands out from both side walls, full to the top, long banners over
 				-- them. Where the high ground runs, the crowd stands along the wall behind it.
-				b:sides(room, 32, function(base, i)
-					local w = 32 * (room.spread or 1) + 1
-					local onHigh = base.Position.Y > room.floorY + 1
-					local tiers = if onHigh then 2 else 4
+				-- the arcade over the seats: dark arches in the wall, all round
+				local function arcade(base: CFrame, w: number)
+					for s = -1, 1, 2 do
+						b:deco(V3(w * 0.3, 15, 0.5), base * CFrame.new(s * w / 4, 31, -0.2), rgb(46, 38, 30), M.Sandstone, { name = "Arcade", role = false })
+						b:deco(V3(w * 0.36, 2, 1.6), base * CFrame.new(s * w / 4, 39.4, -0.7), STONE, M.Sandstone, { name = "Arcade", role = false })
+					end
+				end
+				local function stand(base: CFrame, i: number, w: number, tiers: number)
 					for k = 1, tiers do
 						local high = (if k == 1 then 7 else 6.6 + (k - 1) * 3.6)
 						local out = (tiers - k) * 3.6 + 1.8
-						b:solid(V3(w, high, 3.8), base * CFrame.new(0, high / 2, -out), if k == 1 then STONE elseif k % 2 == 0 then TIER else dark(TIER, 0.12), M.Sandstone, { name = "Stand", role = if k == 1 then "ruin_block" else false })
+						local step = b:solid(V3(w, high, 3.8), base * CFrame.new(0, high / 2, -out), if k == 1 then STONE elseif k % 2 == 0 then TIER else dark(TIER, 0.12), M.Sandstone, { name = "Stand", role = if k == 1 then "ruin_block" else false })
+						step:SetAttribute("Terrain", true)
+						if k == 1 then
+							-- (one block for the whole of it: what stands and walks in the room keeps clear)
+							local deep = tiers * 3.6
+							table.insert(room.blocks, { cf = base * CFrame.new(0, high / 2, -deep / 2), half = V3(w / 2, high / 2, deep / 2), part = step })
+						end
 						for s = -1, 1, 2 do
 							if (k + (if s > 0 then 1 else 0) + i) % 4 ~= 0 then
-								b:deco(V3(w / 2 - 1, 3.4, 2.4), base * CFrame.new(s * w / 4, high + 1.7, -out), TUNICS[(i + k + (if s > 0 then 2 else 0)) % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
+								local row = b:deco(V3(w / 2 - 1, 3.4, 2.4), base * CFrame.new(s * w / 4, high + 1.7, -out), TUNICS[(i + k + (if s > 0 then 2 else 0)) % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
+								row:SetAttribute("Terrain", true)
 							end
 						end
 					end
+					arcade(base, w)
+				end
+				-- (either side of the emperor's box too)
+				local half = (room.W / 2 - 26 - 40) / 2
+				if half > 12 then
+					for s = -1, 1, 2 do
+						stand(room:cf(s * (40 + half), 0, room.D) * CFrame.Angles(0, math.pi, 0), 2 + s, half * 2, 4)
+					end
+				end
+				b:sides(room, 32, function(base, i)
+					-- (fewer steps where the high ground runs: the way behind it stays open)
+					local L = room.plan and room.plan.ledge
+					local z = room.zNear - base.Position.Z
+					local by = L ~= nil and L.inset ~= nil and (base.Position.X - room.cx) * L.side > 0 and z > L.z0 - 26 and z < L.z1 + 26
+					stand(base, i, 32 * (room.spread or 1) + 1, if by then 1 elseif base.Position.Y > room.floorY + 1 then 2 else 4)
 					b:banner(base * CFrame.new(0, 0, 0), 7, 15, if i % 2 == 0 then CLOTH else rgb(48, 78, 132), math.min(room.H - 6, 40), rgb(236, 196, 96), 0.6)
 				end)
 			else
@@ -75,7 +101,10 @@ return function(K)
 					end
 				end)
 			end
-			b:ends(room, 20, function(base, i)
+			b:ends(room, 20, function(base, i, _, side)
+				if room.kind == "boss" and side == "far" then
+					return -- (the emperor's box and the stands)
+				end
 				-- iron gates in the end walls, a torch by each
 				if i % 2 == 0 then
 					b:deco(V3(8, 12, 0.6), base * CFrame.new(0, 6, -0.4), rgb(40, 38, 40), M.Metal, { name = "Gate", role = "bar_post" })
