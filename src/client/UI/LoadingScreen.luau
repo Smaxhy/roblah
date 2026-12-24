@@ -5,7 +5,8 @@
 	A night street drawn from frames (no images, nothing to download): a skyline, one Gate on
 	the street turning slowly, a Hunter standing in front of it, a few motes of mana. Under it
 	BITLEVELING, a bar with what's loading and how far it's got, and a short tip that changes
-	every few seconds. No glow, no neon: deep blues and one warm light.
+	every few seconds. No glow, no neon: the game's graphite, warm windows
+	and the Gate's blue. The logo is UI/Logo's, the one the opening ends on and the title keeps.
 
 	If loading takes a while, START NOW (low on the right, where the opening's SKIP is) goes on
 	without waiting: what isn't built yet shows as parts until it is.
@@ -44,24 +45,17 @@ LoadingScreen.TIPS = {
 LoadingScreen.MIN = .65 -- seconds on screen at least (it doesn't flash)
 LoadingScreen.OFFER = 1.8 -- START NOW shows after this many seconds of waiting
 
+-- (docs/GUI.md) the screen's own colours, and the few the night street is painted in
+local Theme = require(script.Parent:WaitForChild("Theme"))
+local Logo = require(script.Parent:WaitForChild("Logo"))
+local T, F = Theme.colors, Theme.fonts
 local C = {
-	top = Color3.fromRGB(22, 24, 29),
-	bottom = Color3.fromRGB(8, 9, 11),
-	far = Color3.fromRGB(27, 29, 35),
-	near = Color3.fromRGB(17, 18, 22),
-	street = Color3.fromRGB(11, 12, 14),
+	top = T.panel, bottom = T.shade, near = T.panelLo, street = T.shade, panel = T.panel,
+	far = T.panelLo:Lerp(T.panelHi, 0.55),
 	window = Color3.fromRGB(255, 210, 140),
-	deep = Color3.fromRGB(74, 82, 98),
-	pale = Color3.fromRGB(214, 222, 234),
-	rim = Color3.fromRGB(150, 160, 178),
-	eye = Color3.fromRGB(8, 9, 11),
-	text = Color3.fromRGB(242, 243, 246),
-	sub = Color3.fromRGB(178, 184, 194),
-	gold = Color3.fromRGB(232, 198, 116),
-	track = Color3.fromRGB(35, 38, 44),
-	fill = Color3.fromRGB(206, 214, 226),
-	panel = Color3.fromRGB(23, 25, 29),
-	silhouette = Color3.fromRGB(6, 7, 8),
+	deep = Color3.fromRGB(58, 92, 150), pale = Color3.fromRGB(200, 226, 255), rim = Color3.fromRGB(120, 176, 240),
+	eye = T.shade, silhouette = T.shade,
+	text = T.text, sub = T.sub, gold = T.faint, track = T.panelHi, fill = T.accent,
 }
 
 local function make(className: string, props: any, parent: Instance?): any
@@ -232,8 +226,9 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	local scene = art(root, narrow)
 	local below = scene.horizon
 
-	local logo = make("TextLabel", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, below + (if narrow then 0.1 else 0.075)), Size = if narrow then UDim2.new(1, -48, 0, 46) else UDim2.new(0.5, 0, 0, 64), BackgroundTransparency = 1, Text = "BITLEVELING", TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextScaled = true, ZIndex = 10 }, root)
-	make("UITextSizeConstraint", { MaxTextSize = if narrow then 40 else 60 }, logo)
+	local logo = Logo.build(root, { size = if narrow then 46 else 64, line = false, z = 10 })
+	logo.frame.AnchorPoint = Vector2.new(0.5, 0)
+	logo.frame.Position = UDim2.fromScale(0.5, below + (if narrow then 0.1 else 0.075))
 
 	-- the bar, what's loading under it on the left, how far on the right
 	local barW = if narrow then UDim2.new(1, -64, 0, 6) else UDim2.new(0, 460, 0, 6)
@@ -243,30 +238,30 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.fill, BorderSizePixel = 0, ZIndex = 11 }, bar)
 	round(fill, 3)
 	make("UIGradient", { Color = ColorSequence.new(C.fill, C.pale) }, fill)
-	local step = make("TextLabel", { Name = "Step", Position = UDim2.new(0, 0, 1, 10), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Text = "Getting ready", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 10 }, bar)
-	local pct = make("TextLabel", { Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.new(0, 56, 0, 18), BackgroundTransparency = 1, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 10 }, bar)
+	local step = make("TextLabel", { Name = "Step", Position = UDim2.new(0, 0, 1, 10), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Text = "Getting ready", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 10 }, bar)
+	local pct = make("TextLabel", { Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.new(0, 56, 0, 18), BackgroundTransparency = 1, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 14, ZIndex = 10 }, bar)
 
 	-- a tip, low down, changing every few seconds
 	local tipBox = make("Frame", { Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if narrow then -104 else -36), Size = if narrow then UDim2.new(1, -48, 0, 0) else UDim2.new(0, 620, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 10 }, root)
-	round(tipBox, 12)
-	make("UIStroke", { Color = Color3.fromRGB(60, 72, 110), Transparency = 0.5, Thickness = 1 }, tipBox)
+	round(tipBox, 10)
+	make("UIStroke", { Color = T.strokeHi, Transparency = 0.86, Thickness = 1 }, tipBox)
 	make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, tipBox)
-	make("TextLabel", { Name = "Kicker", Size = UDim2.new(0, 34, 0, 18), BackgroundTransparency = 1, Text = "TIP", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, Font = Enum.Font.GothamBlack, TextSize = 13, ZIndex = 11 }, tipBox)
-	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, Font = Enum.Font.GothamMedium, TextSize = 15, LineHeight = 1.1, ZIndex = 11 }, tipBox)
+	make("TextLabel", { Name = "Kicker", Size = UDim2.new(0, 34, 0, 18), BackgroundTransparency = 1, Text = "TIP", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.gold, FontFace = F.display, TextSize = 14, ZIndex = 11 }, tipBox)
+	local tipText = make("TextLabel", { Name = "Words", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 15, LineHeight = 1.1, ZIndex = 11 }, tipBox)
 	local tips = opts.tips or LoadingScreen.TIPS
 	local tipAt = math.random(1, math.max(#tips, 1))
 	tipText.Text = tips[tipAt] or ""
 
 	-- START NOW (only once loading has taken a while)
-	local startNow = make("TextButton", { Name = "StartNow", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if narrow then 176 else 196, 56), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Text = "START NOW", TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextSize = 20, AutoButtonColor = true, Visible = false, ZIndex = 12 }, root)
-	round(startNow, 14)
-	make("UIStroke", { Color = C.rim, Transparency = 0.35, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, startNow)
+	local startNow = make("TextButton", { Name = "StartNow", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if narrow then 176 else 196, 56), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Text = "START NOW", TextColor3 = C.text, FontFace = F.display, TextSize = 20, AutoButtonColor = true, Visible = false, ZIndex = 12 }, root)
+	round(startNow, 8)
+	make("UIStroke", { Color = T.strokeHi, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, startNow)
 	pcall(function()
 		startNow:SetAttribute("UiSound", "confirm")
 	end)
 
 	-- black over it all: lifts as it opens, falls as it goes
-	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 20 }, root)
+	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 20 }, root)
 	gui.Parent = host
 	tween(black, 0.5, { BackgroundTransparency = 1 })
 
@@ -473,8 +468,8 @@ end
 function LoadingScreen.curtain(parent: Instance?, ready: () -> boolean, max: number?): any
 	local host = parent or playerGui()
 	local gui = make("ScreenGui", { Name = "BitLevelingCurtain", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 150 })
-	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, gui)
-	local mark = make("TextLabel", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(260, 30), BackgroundTransparency = 1, Text = "BITLEVELING", TextColor3 = C.sub, Font = Enum.Font.GothamBlack, TextScaled = true, TextTransparency = 1 }, black)
+	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0 }, gui)
+	local mark = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(260, 30), BackgroundTransparency = 1, Text = "One moment", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 17, TextTransparency = 1 }, black)
 	gui.Parent = host
 	task.spawn(function()
 		local t0 = os.clock()

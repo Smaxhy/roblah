@@ -277,7 +277,7 @@ local function street(B: any, f: Instance, ctx: any): any
 	-- the street's furniture: parked cars, a taxi, a bus shelter, a vending machine, bins
 	local cars = { { -11, 820, "car_sedan", rgb(236, 236, 236) }, { 11, 760, "car_hatch", rgb(30, 32, 36) }, { -11, 700, "car_suv", rgb(120, 124, 130) }, { 11, 900, "car_sedan", rgb(230, 140, 40) } }
 	for i, c in cars do
-		if not B.lite or i <= 2 then
+		if (not B.lite or i <= 2) and not (ctx.arrival and c[2] < 800) then
 			Sets.car(B, f, cx + c[1], c[2], 0, c[4], c[3])
 		end
 	end
@@ -292,7 +292,7 @@ local function street(B: any, f: Instance, ctx: any): any
 	-- (before the Gates: an ordinary street)
 	local gz = 650
 	set.focus = B:point(cx + 4, 19, gz)
-	if ctx.noGate then
+	if ctx.noGate or ctx.arrival then
 		return set
 	end
 	if ctx.GateVfx then
@@ -326,6 +326,92 @@ local function street(B: any, f: Instance, ctx: any): any
 		end
 	end
 	set.dronesAt = B:point(cx + 4, 40, gz + 10)
+	return set
+end
+
+-- ── the arrival: the same street closed off before a great Gate, where the opening is filmed. The
+-- middle of the road is kept clear from the cordon (z 760) to the Gate (z 650): nothing parks,
+-- drives or stands there but the actors; the vans are up on the pavements, their bars turning ──
+local function arrival(B: any, f: Instance, ctx: any): any
+	local own = table.clone(ctx)
+	own.arrival = true
+	local set = street(B, f, own)
+	local s = Plan.SETS.arrival
+	local cx, gz = s.x, 650
+	if ctx.GateVfx then
+		local ok, gate = pcall(ctx.GateVfx.new, f, B:at(cx, 20.5, gz), 20, { rank = 6, quality = if B.lite then "lite" else "full" })
+		if ok and gate then
+			gate:open(0.6)
+			table.insert(set.gates, gate)
+			set.streetGate = gate
+		end
+	end
+	Sets.crystals(B, f, cx - 17, gz + 5, if B.lite then 5 else 9, 1.3)
+	Sets.crystals(B, f, cx + 17, gz + 4, if B.lite then 5 else 9, 1.3)
+	-- the road cracked round its foot
+	for k = 1, (if B.lite then 4 else 8) do
+		local x, z = B.rng:NextNumber(-13, 13), gz + B.rng:NextNumber(4, 18)
+		role(B:part(f, V(B.rng:NextNumber(4, 8), 0.1, B.rng:NextNumber(4, 8)), B:at(cx + x, 0.47, z) * CFrame.Angles(0, B.rng:NextNumber(0, 6), 0), rgb(24, 24, 30), M.SmoothPlastic, { Name = "Scorch" }), "scorch_mark")
+		local _ = k
+	end
+	-- the cordon: panels at the sides, a belt across the middle a child can duck under
+	local line = 760
+	for _, dx in { -13.4, 13.4 } do
+		role(B:part(f, V(10, 3, 0.5), B:at(cx + dx, 2, line), if dx > 0 then rgb(240, 140, 30) else rgb(240, 240, 240), M.SmoothPlastic, { Name = "Barrier" }), "barrier_panel")
+	end
+	cordon(B, f, { V(cx - 8, 0, line), V(cx - 2.7, 0, line), V(cx + 2.7, 0, line), V(cx + 8, 0, line) })
+	local board = role(B:part(f, V(9, 3.4, 0.4), B:at(cx - 20, 4.4, line - 4) * CFrame.Angles(0, math.rad(24), 0), rgb(20, 30, 60), M.SmoothPlastic, { Name = "Warning" }), "sign_frame")
+	B:text(board, Enum.NormalId.Back, "GATE ZONE", rgb(255, 220, 90), rgb(20, 30, 60), Vector2.new(480, 180))
+	for i, at in { { -21, 776, 4 }, { 21, 779, -5 } } do
+		local turn = math.rad(at[3])
+		Sets.car(B, f, cx + at[1], at[2], turn, rgb(236, 238, 242), "car_van")
+		local bar = B:part(f, V(4, 0.7, 1.2), B:at(cx + at[1], 5.6, at[2]) * CFrame.Angles(0, turn, 0), rgb(40, 90, 230), M.Neon, { Name = "LightBar" })
+		table.insert(set.sirens, { p = bar, a = rgb(40, 90, 255), b = rgb(255, 40, 50), phase = i * 0.4, always = true })
+	end
+	set.dronesAt = nil
+	set.focus = B:point(cx, 19, gz)
+	return set
+end
+
+-- ── the pad: the roof of a tower over the river, at night, the whole city below. A landing circle,
+-- low walls of glass, a guild's banner poles, two chairs somebody carried up ──
+local function pad(B: any, f: Instance, ctx: any): any
+	local s = Plan.SETS.pad
+	local set: any = { gates = {}, lights = {} }
+	local x, z, h = s.x, s.z, 300
+	B:part(f, V(60, h, 60), B:at(x, h / 2 - 0.6, z), rgb(40, 46, 58), M.Glass, { Name = "Tower", Reflectance = 0.1 })
+	B:part(f, V(64, 2, 64), B:at(x, h - 1, z), rgb(58, 60, 66), M.Concrete, { Name = "Deck" })
+	B:column(f, 40, 0.3, B:at(x, h + 0.1, z), rgb(44, 48, 56), M.Asphalt, { Name = "Pad" })
+	B:column(f, 34, 0.32, B:at(x, h + 0.12, z), rgb(210, 214, 220), M.SmoothPlastic, { Name = "PadRing" })
+	B:column(f, 32, 0.34, B:at(x, h + 0.14, z), rgb(52, 56, 66), M.Asphalt, { Name = "PadInner" })
+	for _, e in { { -5, 0, 1.6, 14 }, { 5, 0, 1.6, 14 }, { 0, 0, 8.6, 1.6 } } do
+		B:part(f, V(e[3], 0.1, e[4]), B:at(x + e[1], h + 0.36, z + e[2]), rgb(210, 214, 220), M.SmoothPlastic, { Name = "Mark" })
+	end
+	-- the edge: glass between slim posts, a warm line of light along its foot
+	for _, e in { { 0, -31, 62, false }, { 0, 31, 62, false }, { -31, 0, 62, true }, { 31, 0, 62, true } } do
+		local size = if e[4] then V(0.3, 3, e[3]) else V(e[3], 3, 0.3)
+		B:part(f, size, B:at(x + e[1], h + 1.7, z + e[2]), rgb(150, 180, 210), M.Glass, { Name = "Rail", Transparency = 0.72 })
+		local strip = B:part(f, if e[4] then V(0.4, 0.25, e[3]) else V(e[3], 0.25, 0.4), B:at(x + e[1] * 0.985, h + 0.35, z + e[2] * 0.985), rgb(255, 206, 140), M.SmoothPlastic, { Name = "Strip" })
+		B:glow(strip, rgb(255, 206, 140), 0.1)
+	end
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2
+		local lamp = B:part(f, V(0.7, 0.5, 0.7), B:at(x + math.cos(a) * 21.5, h + 0.4, z + math.sin(a) * 21.5), rgb(90, 200, 255), M.SmoothPlastic, { Name = "PadLight" })
+		B:glow(lamp, rgb(110, 210, 255))
+	end
+	-- banner poles at the back, the stair's little house, two chairs and a crate between them
+	for _, dx in { -20, 20 } do
+		B:part(f, V(0.4, 20, 0.4), B:at(x + dx, h + 10, z + 27), rgb(60, 62, 68), METAL, { Name = "Pole" })
+		B:part(f, V(5, 12, 0.2), B:at(x + dx + (if dx > 0 then -2.8 else 2.8), h + 13.6, z + 27), rgb(44, 52, 78), M.Fabric, { Name = "Banner" })
+	end
+	B:part(f, V(12, 9, 9), B:at(x - 22, h + 4.5, z + 24), rgb(120, 124, 132), M.Concrete, { Name = "Stair" })
+	local door = B:part(f, V(4, 7, 0.3), B:at(x - 22, h + 3.6, z + 19.4), rgb(50, 60, 76), METAL, { Name = "StairDoor" })
+	local _ = door
+	local over = B:part(f, V(4, 0.3, 0.6), B:at(x - 22, h + 7.6, z + 19.2), rgb(255, 222, 170), M.SmoothPlastic, { Name = "DoorLight" })
+	B:glow(over, rgb(255, 222, 170))
+	set.focus = B:point(x, h, z)
+	set.floor = h + 0.3
+	local _c = ctx
 	return set
 end
 
@@ -791,6 +877,8 @@ end
 
 local MAKERS = {
 	street = street,
+	arrival = arrival,
+	pad = pad,
 	rooftop = rooftop,
 	park = park,
 	window = window,

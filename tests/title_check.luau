@@ -1,24 +1,22 @@
 --[[
-	THE TITLE SCREEN AND MAIN MENU (client/UI/TitleMenu), CHECKED ON REAL ROBLOX INSTANCE TYPES.
-		lune run tests/title_check              (add -- shot to also write tools/ui/shots/title.json
-		                                         and menu.json for tools/gui_render/shoot.js)
-	  1. the title builds: the 3D scene (a Gate, three Hunters in class gear, drifting mana), the
-	     logo (the owner's title opens straight on the menu: no PLAY to press)
-	  2. the menu: CONTINUE (with a life), NEW LIFE, CREATE, SLOTS, HUB (walk the city), and
-	     SETTINGS, ENDINGS, LEGACY, INTRO, with your Hunter on a podium
-	  3. NEW LIFE: a card per world (difficulty); the one you pick and the mode (solo, with
-	     friends) are what CREATE MY CHARACTER starts
-	  4. every other button calls what it says (character, slots, the city, settings...)
-	  5. coming back to the menu (direct) skips the title
-	  0. (first) the loading screen (client/UI/LoadingScreen): drawn art (no images), the bar that
-	     follows its steps, the kit's step, START NOW, short tips, and it goes once it's done
+	THE LOADING SCREEN, THE TITLE AND THE MAIN MENU, on the client's real modules (tests/stage_env).
+		lune run tests/title_check
+	  0. the loading screen (UI/LoadingScreen): drawn art, the bar that follows its steps, the kit's
+	     step, START NOW, short tips, and it goes once it's done
+	  1. the title (UI/TitleMenu over client/TitleStage): the place behind it stands for how far you
+	     have come, with your own character in it and whoever lives with you
+	  2. one lit button (PLAY, or CONTINUE with who you are), and every other way on, each doing
+	     what it says; everything inside the screen and none over another, on a laptop, a phone
+	     held both ways and a tablet; nothing to tap is under 44 real pixels on a phone
+	  3. the new life page: the world and alone or with friends are what CREATE MY CHARACTER starts
+	  4. slots: play one, clear one (asked twice)
+	  5. leaving gives the camera and the light back to the skyline
+	(pictures: tools/front/title)
 ]]
 
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
-local fs = require("@lune/fs")
-local serde = require("@lune/serde")
-local Loader = require("./loader")
+local Stage = require("./stage_env")
 local I = roblox.Instance
 
 local failures = 0
@@ -28,273 +26,21 @@ local function check(ok, msg)
 		failures += 1
 	end
 end
-roblox.implementMethod("Model", "GetPivot", function(self)
-	local pp = self.PrimaryPart
-	return if pp then pp.CFrame else roblox.CFrame.new()
-end)
-roblox.implementMethod("Model", "PivotTo", function(self, cf)
-	local pivot = self:GetPivot()
-	local delta = cf * pivot:Inverse()
-	for _, d in self:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CFrame = delta * d.CFrame
-		end
+local env = Stage.new({ device = "laptop" })
+env.load("UI", "Theme").apply({ style = "hunter" })
+local LoadingScreen = env.load("UI", "LoadingScreen")
+-- (what yields, over the fake clock)
+local realRun = LoadingScreen.run
+local function runSteps(...)
+	local args, done = { ... }, false
+	env.task.spawn(function()
+		realRun(table.unpack(args))
+		done = true
+	end)
+	local by = env.now + 20
+	while not done and env.now < by do
+		env.step(1 / 30)
 	end
-end)
-roblox.implementMethod("WorldModel", "BulkMoveTo", function(_, parts, cfs)
-	for i, p in parts do
-		p.CFrame = cfs[i]
-	end
-end)
-roblox.implementMethod("ParticleEmitter", "Emit", function() end)
-
--- buttons' events: recorded, so the test can press them (keyed by a tag on the instance:
--- lune hands back a new userdata for the same instance on every lookup)
-local handlers = {}
-local function unwrap(x)
-	return x
-end
-for _, cls in { "TextButton", "ImageButton" } do
-	for _, ev in { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Click" } do
-		roblox.implementProperty(cls, ev, function(self)
-			return { Connect = function(_, fn)
-				local tag = self:GetAttribute("_h")
-				if not tag then
-					tag = tostring(math.random(1, 1e9))
-					self:SetAttribute("_h", tag)
-				end
-				handlers[tag] = handlers[tag] or {}
-				table.insert(handlers[tag], { event = ev, fn = fn })
-				return { Disconnect = function() end }
-			end }
-		end)
-	end
-end
-local function wrap(x)
-	return x
-end
-local function press(btn)
-	local n = 0
-	for _, h in handlers[btn:GetAttribute("_h") or ""] or {} do
-		if h.event == "Activated" then
-			h.fn()
-			n += 1
-		end
-	end
-	return n
-end
-local function findButton(root, text)
-	for _, d in root:GetDescendants() do
-		if d:IsA("TextButton") and string.find(d.Text, text, 1, true) then
-			return d
-		end
-		if d:IsA("TextButton") then
-			for _, l in d:GetDescendants() do
-				if l:IsA("TextLabel") and string.find(l.Text, text, 1, true) then
-					return d
-				end
-			end
-		end
-	end
-	return nil
-end
-
-local renderFns = {}
-local signal = function(list)
-	return { Connect = function(_, fn)
-		table.insert(list, fn)
-		return { Disconnect = function() end }
-	end }
-end
-local RandomStub = { new = function(seed)
-	local s = seed or 1
-	local function nxt()
-		s = (s * 1103515245 + 12345) % 2147483648
-		return s / 2147483648
-	end
-	return {
-		NextInteger = function(_, a, b)
-			return a + math.floor(nxt() * (b - a + 1))
-		end,
-		NextNumber = function(_, a, b)
-			return (a or 0) + nxt() * ((b or 1) - (a or 0))
-		end,
-	}
-end }
-local services = {
-	RunService = { RenderStepped = signal(renderFns), Heartbeat = signal({}) },
-	TweenService = { Create = function(_, obj, _info, goal)
-		return { Play = function()
-			for k, v in goal do
-				pcall(function()
-					unwrap(obj)[k] = unwrap(v)
-				end)
-			end
-		end, Cancel = function() end, Completed = signal({}) }
-	end },
-	UserInputService = { InputBegan = signal({}) },
-}
-local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
-Loader.globals = {
-	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame,
-	Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence,
-	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
-	TweenInfo = { new = function(t)
-		return { Time = t }
-	end },
-	Random = RandomStub,
-	task = { spawn = function(f, ...)
-		f(...)
-	end, delay = function(_, f, ...)
-		f(...)
-	end, wait = function() end },
-	game = { GetService = function(_, name)
-		return services[name] or { WaitForChild = function()
-			return shared
-		end }
-	end },
-}
-local R6Rig = Loader.require(shared.Hunter.R6Rig)
-local Looks = Loader.require(shared.Hunter.Looks)
-local client = Loader.preload(Loader.node("src/client", "Client", nil))
-local GateVfx = Loader.require(client.GateVfx)
-local TitleMenu = Loader.require(client.UI.TitleMenu)
-local LoadingScreen = Loader.require(client.UI.LoadingScreen)
-
--- the gui-snapshot writer (the same as tools/avatar/r6_sheet.luau's)
-local defaults = {}
--- ── the dump (gui-snapshot/1, as tests/gui_snapshot.luau writes it) ──
-local function num(x: number): number
-	if x ~= x or x == math.huge or x == -math.huge then
-		return 0
-	end
-	return math.floor(x * 1000 + 0.5) / 1000
-end
-local function byte(x: number): number
-	return math.clamp(math.floor(x * 255 + 0.5), 0, 255)
-end
-local ENCODE = {
-	number = num,
-	string = function(v)
-		return v
-	end,
-	boolean = function(v)
-		return v
-	end,
-	UDim2 = function(v)
-		return { num(v.X.Scale), num(v.X.Offset), num(v.Y.Scale), num(v.Y.Offset) }
-	end,
-	UDim = function(v)
-		return { num(v.Scale), num(v.Offset) }
-	end,
-	Vector2 = function(v)
-		return { num(v.X), num(v.Y) }
-	end,
-	Vector3 = function(v)
-		return { num(v.X), num(v.Y), num(v.Z) }
-	end,
-	Color3 = function(c)
-		return { byte(c.R), byte(c.G), byte(c.B) }
-	end,
-	EnumItem = function(e)
-		return e.Name
-	end,
-	Font = function(f)
-		return { family = f.Family, weight = f.Weight.Name, style = f.Style.Name }
-	end,
-	CFrame = function(cf)
-		local out = {}
-		for _, v in { cf:GetComponents() } do
-			table.insert(out, math.floor(v * 100000 + 0.5) / 100000)
-		end
-		return out
-	end,
-}
-local GUI = { "Visible", "Size", "Position", "AnchorPoint", "AutomaticSize", "Rotation", "ZIndex", "LayoutOrder", "BackgroundColor3", "BackgroundTransparency", "BorderSizePixel", "ClipsDescendants", "SizeConstraint",
-	"CanvasSize", "CanvasPosition", "AutomaticCanvasSize", "ScrollingDirection", "ScrollBarThickness" }
-local TEXT = { "Text", "FontFace", "TextSize", "TextScaled", "TextWrapped", "TextColor3", "TextTransparency", "TextXAlignment", "TextYAlignment", "TextTruncate", "TextStrokeColor3", "TextStrokeTransparency" }
-local VIEWPORT = { "Ambient", "LightColor", "LightDirection", "ImageColor3", "ImageTransparency" }
-local MODS = {
-	UICorner = { "CornerRadius" },
-	UIStroke = { "Color", "Thickness", "Transparency", "ApplyStrokeMode" },
-	UIGradient = { "Color", "Transparency", "Rotation", "Offset", "Enabled" },
-	UIPadding = { "PaddingTop", "PaddingRight", "PaddingBottom", "PaddingLeft" },
-	UIListLayout = { "Padding", "FillDirection", "HorizontalAlignment", "VerticalAlignment", "SortOrder" },
-	UIGridLayout = { "CellSize", "CellPadding", "FillDirection", "HorizontalAlignment", "VerticalAlignment", "SortOrder" },
-}
-local SCREEN = { "Enabled", "DisplayOrder", "IgnoreGuiInset", "ZIndexBehavior" }
-local function propsFor(real)
-	if MODS[real.ClassName] then
-		return MODS[real.ClassName]
-	elseif real:IsA("LayerCollector") then
-		return SCREEN
-	end
-	local list = table.clone(GUI)
-	if real:IsA("TextLabel") or real:IsA("TextButton") or real:IsA("TextBox") then
-		for _, k in TEXT do
-			table.insert(list, k)
-		end
-	elseif real:IsA("ViewportFrame") then
-		for _, k in VIEWPORT do
-			table.insert(list, k)
-		end
-	end
-	return list
-end
-local function readAll(real)
-	local out = {}
-	for _, key in propsFor(real) do
-		local ok, v = pcall(function()
-			return real[key]
-		end)
-		if ok and v ~= nil then
-			local e = ENCODE[typeof(v)]
-			if e then
-				out[key] = e(v)
-			end
-		end
-	end
-	return out
-end
-local function viewportOf(vp)
-	local parts = {}
-	for _, d in vp:GetDescendants() do
-		if d:IsA("BasePart") then
-			table.insert(parts, {
-				class = d.ClassName,
-				shape = if d:IsA("Part") then d.Shape.Name else "Block",
-				size = ENCODE.Vector3(d.Size),
-				cframe = ENCODE.CFrame(d.CFrame),
-				color = ENCODE.Color3(d.Color),
-				material = d.Material.Name,
-				transparency = num(d.Transparency),
-			})
-		end
-	end
-	local cam = vp:FindFirstChildOfClass("Camera")
-	return { camera = cam and { cframe = ENCODE.CFrame(cam.CFrame), fov = num(cam.FieldOfView) }, parts = parts }
-end
-
-
-local function node(real)
-	if defaults[real.ClassName] == nil then
-		defaults[real.ClassName] = readAll(I.new(real.ClassName))
-	end
-	local out = { class = real.ClassName, name = real.Name, props = readAll(real) }
-	if real:IsA("ViewportFrame") then
-		out.viewport = viewportOf(real)
-	elseif not MODS[real.ClassName] then
-		local kids = {}
-		for _, child in real:GetChildren() do
-			if child:IsA("GuiObject") or MODS[child.ClassName] then
-				table.insert(kids, node(child))
-			end
-		end
-		if #kids > 0 then
-			out.children = kids
-		end
-	end
-	return out
 end
 
 -- ── 0. the loading screen ──
@@ -319,7 +65,7 @@ do
 		end
 	end
 	local logo = gui and gui:FindFirstChild("Logo", true)
-	check(gui ~= nil and logo ~= nil and logo.Text == "BITLEVELING" and count("Swirl") >= 40 and count("Building") >= 20 and gui:FindFirstChild("Hunter", true) ~= nil and images == 0,
+	check(gui ~= nil and logo ~= nil and logo.Word:GetAttribute("Says") == "BITLEVELING" and count("Swirl") >= 40 and count("Building") >= 20 and gui:FindFirstChild("Hunter", true) ~= nil and images == 0,
 		string.format("it's drawn from frames: a skyline (%d), one Gate turning (%d strokes), a Hunter, BITLEVELING (no images: %d)", count("Building"), count("Swirl"), images))
 	local hunter = gui and gui:FindFirstChild("Hunter", true)
 	local head = hunter and hunter:FindFirstChild("Head")
@@ -334,7 +80,7 @@ do
 	check(#LoadingScreen.TIPS >= 8 and long == 0 and tipWords ~= nil and table.find(LoadingScreen.TIPS, tipWords.Text) ~= nil, string.format("a short tip shows (%d tips, %d too long)", #LoadingScreen.TIPS, long))
 	-- the bar follows the steps
 	local calls = 0
-	LoadingScreen.run(ls, {
+	runSteps(ls, {
 		{ text = "Opening the Gate", done = function()
 			return true
 		end },
@@ -344,9 +90,7 @@ do
 		end },
 	}, { min = 0 })
 	for _ = 1, 90 do
-		for _, fn in renderFns do
-			fn(1 / 30)
-		end
+		env.step(1 / 30)
 	end
 	local fill = gui and gui:FindFirstChild("Fill", true)
 	local pct = gui and gui:FindFirstChild("Percent", true)
@@ -373,17 +117,17 @@ do
 	local step = LoadingScreen.kitStep(KFD, { entries = function()
 		return entries
 	end })
-	local d1, f1 = step.done(os.clock())
+	local d1, f1 = step.done(env.now)
 	fake.st = "idle"
-	local d2 = step.done(os.clock())
-	local d3 = step.done(os.clock() - 2)
+	local d2 = step.done(env.now)
+	local d3 = step.done(env.now - 2)
 	fake.st = "failed"
-	local d4 = step.done(os.clock())
+	local d4 = step.done(env.now)
 	fake.st = "building"
 	for _, fn in listeners do
 		fn("kit", "tier2")
 	end
-	local d5 = step.done(os.clock())
+	local d5 = step.done(env.now)
 	check(not d1 and math.abs((f1 or 0) - 0.5) < 1e-6 and not d2 and d3 and d4 and d5, "the kit's step waits for its clothes and gear (10 of 20: half), and not for a kit that's off or can't build")
 	-- START NOW: once loading takes a while; it ends the wait
 	local pressed = false
@@ -391,22 +135,24 @@ do
 		pressed = true
 	end)
 	local startNow = gui and gui:FindFirstChild("StartNow", true)
-	check(startNow ~= nil and startNow.Visible and press(startNow) == 1 and pressed and ls.started, "START NOW shows when loading is slow, and goes on without waiting")
-	local t0 = os.clock()
-	LoadingScreen.run(ls, { { text = "never", max = 5, done = function()
+	check(startNow ~= nil and startNow.Visible and env.press(startNow) == 1 and pressed and ls.started, "START NOW shows when loading is slow, and goes on without waiting")
+	local t0 = env.now
+	runSteps(ls, { { text = "never", max = 5, done = function()
 		return false
 	end } }, { min = 0 })
-	check(os.clock() - t0 < 1, "after START NOW, no step holds the game")
+	check(env.now - t0 < 1, "after START NOW, no step holds the game")
 	-- it goes: to black, then gone
 	ls.finish(function()
 		return true
 	end, 1)
+	env.run(3, 30)
 	check(holder:FindFirstChild("BitLevelingLoading") == nil and LoadingScreen.current == nil, "once the next screen is up, it fades out and is gone")
 	-- the curtain between the opening and the title
 	local holder2 = I.new("ScreenGui")
 	LoadingScreen.curtain(holder2, function()
 		return true
 	end, 1)
+	env.run(2, 30)
 	check(holder2:FindFirstChild("BitLevelingCurtain") == nil, "the curtain after the opening lifts once the title is up")
 	-- (a phone)
 	local holder3 = I.new("ScreenGui")
@@ -417,200 +163,231 @@ do
 	end
 end
 
--- ── 1. the title ──
-local calls = {}
-local function rec(name)
-	return function(...)
-		table.insert(calls, { name = name, args = { ... } })
-	end
-end
-local function env(hasLife, direct)
-	return {
-		R6Rig = R6Rig, Looks = Looks, GateVfx = GateVfx, hasLife = hasLife, direct = direct,
-		lifeLine = "Han Seo-jin, 27 · C-rank Hunter",
-		difficulties = { { id = "normal", name = "Normal World", desc = "The manhwa's pace: Gates are a danger you live alongside." }, { id = "crisis", name = "High-Danger World", desc = "Gates in every street, breaks every season. Lives are shorter." } },
-		difficulty = "normal",
-		modes = { { id = "life", name = "BitLeveling" } },
-		look = Looks.applyPreset(Looks.DEFAULT, "commander"),
-		on = {
-			continue = rec("continue"), newLife = rec("newLife"), together = rec("together"), character = rec("character"),
-			lifeCreator = rec("lifeCreator"), talentSpin = rec("talentSpin"), surnameSpin = rec("surnameSpin"), walk = rec("walk"),
-			news = rec("news"), endings = rec("endings"), market = rec("market"), guide = rec("guide"), settings = rec("settings"),
-			legacy = rec("legacy"), replay = rec("replay"),
-			slots = function(slot)
-				table.insert(calls, { name = "slots", args = { slot } })
-				return { ok = true, rows = { "Han Seo-jin, 27", "Empty slot" }, active = 1 }
-			end,
-		},
-	}
-end
-local screen = I.new("ScreenGui")
-screen.Name = "Title"
--- (in the game the title is shown in the life screen's column, a Frame: the owner's title reads
--- its parent's Visible each frame, so it is given one here too)
-local column = I.new("Frame")
-column.Name = "Column"
-column.Size = roblox.UDim2.fromScale(1, 1)
-column.BackgroundTransparency = 1
-column.Parent = screen
-local ok, title = pcall(TitleMenu.show, wrap(column), env(true, false))
-check(ok, "the title builds" .. (if ok then "" else ": " .. tostring(title)))
-if not ok then
-	process.exit(1)
-end
-for _, fn in renderFns do
-	fn(1 / 30)
-end
-local root = screen:FindFirstChild("BitLevelingTitle", true)
-local sceneVp = root and root:FindFirstChild("Scene")
-local world = sceneVp and sceneVp:FindFirstChildOfClass("WorldModel")
-local hunters, neon = 0, 0
-for _, m in (world and world:GetChildren()) or {} do
-	if m:IsA("Model") and m:GetAttribute("R6Look") then
-		hunters += 1
-	end
-end
-for _, d in (world and world:GetDescendants()) or {} do
-	if d:IsA("BasePart") and d.Material == roblox.Enum.Material.Neon then
-		neon += 1
-	end
-end
-check(hunters == 3, string.format("three Hunters stand in front of the Gate (%d)", hunters))
-check(neon > 40, "the Gate swirls and mana drifts (neon in the scene)")
-local logo = root and root:FindFirstChild("Logo")
-local word = ""
-for _, l in (logo and logo:GetChildren()) or {} do
-	if l:IsA("TextLabel") then
-		word ..= l.Text
-	end
-end
-check(word == "BITLEVELING", "the logo spells BITLEVELING")
-local play = root and root:FindFirstChild("Play")
-check(play ~= nil and play.Visible == false and root:FindFirstChild("Menu") ~= nil, "the title opens straight on the menu (no PLAY to press)")
 
-local function shotOf(name)
-	if not table.find(process.args, "shot") then
-		return
+-- ── the title, on a screen of its own ──
+local PLACE = { new = "roof", life = "roof", child = "yard", great = "pad" }
+local function open(device, who, direct)
+	local E = Stage.new({ device = device })
+	E.load("UI", "Theme").apply({ style = "hunter" })
+	local people = {}
+	local A = E.load("Actors")
+	local make = A.person
+	A.person = function(p, o)
+		local a = make(p, o)
+		table.insert(people, { name = o.name, a = a })
+		return a
 	end
-	-- (the sheet renderer draws a camera looking along an axis reliably: point them straight)
-	for _, vp in screen:GetDescendants() do
-		if vp:IsA("ViewportFrame") then
-			local cam = vp:FindFirstChildOfClass("Camera")
-			if cam and vp.Name == "Scene" then
-				cam.CFrame = roblox.CFrame.new(0, 6.5, -24) * roblox.CFrame.Angles(0, math.pi, 0)
-			elseif cam then
-				cam.CFrame = roblox.CFrame.new(0, 3.3, -18) * roblox.CFrame.Angles(0, math.pi, 0)
+	local Looks = E.hunter("Looks")
+	local LIVES = {
+		life = { first = "Han", last = "Seo-jin", age = 27, alive = true, appearance = { rank = 3, class = "fighter" }, relations = { { id = "p1", kind = "partner", married = true, age = 27 }, { id = "c1", kind = "child", age = 5 }, { id = "x", kind = "child", age = 3, alive = false } } },
+		child = { first = "Han", last = "Seo-jin", age = 8, alive = true, appearance = { rank = 0 }, relations = {} },
+		great = { first = "Yun", last = "Ara", age = 34, alive = true, appearance = { rank = 6, class = "assassin" }, relations = {} },
+	}
+	local life = LIVES[who]
+	if life then
+		life.appearance.r6 = table.clone(Looks.DEFAULT)
+	end
+	local vp = E.camera.ViewportSize
+	local sc = E.load("UI", "Layout").scaleFor(vp)
+	local gui = I.new("ScreenGui")
+	gui.Name = "LifeSimMain"
+	gui.Parent = E.playerGui
+	local holder = I.new("Frame")
+	holder.Size = roblox.UDim2.fromOffset(math.ceil(vp.X / sc), math.ceil(vp.Y / sc))
+	holder.Parent = gui
+	local calls = {}
+	local on = {}
+	for _, n in { "continue", "newLife", "together", "character", "talentSpin", "surnameSpin", "walk", "endings", "settings", "legacy", "replay" } do
+		on[n] = function(...)
+			table.insert(calls, { name = n, args = { ... } })
+		end
+	end
+	on.slots = function(slot, wipe, id)
+		if slot then
+			table.insert(calls, { name = if wipe then "wipe" else "slots", args = { slot, wipe, id } })
+		end
+		return { ok = true, rows = { "Han Seo-jin, 27", "Empty slot", "Yun Ara, 61" }, active = 1, limit = 3, passId = 0, ids = { ["3"] = "life3" } }
+	end
+	local T = {}
+	E.task.spawn(function()
+		T.title = E.load("UI", "TitleMenu").show(holder, {
+			OneLook = E.hunter("OneLook"), direct = direct, hasLife = life ~= nil, life = life,
+			lifeLine = if life then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
+			difficulties = { { id = "normal", name = "Normal World", desc = "Gates are a danger you live beside." }, { id = "crisis", name = "High-Danger World", desc = "Gates in every street. Lives are shorter." } },
+			difficulty = "normal", modes = { { id = "life" } }, on = on,
+		})
+		if life then
+			T.title.setLook(life.appearance.r6, life.appearance)
+		end
+	end)
+	E.run(6, 12)
+	T.env, T.calls, T.people, T.holder, T.scale = E, calls, people, holder, sc
+	T.root = holder:FindFirstChild("BitLevelingTitle")
+	function T.find(name)
+		return T.root and T.root:FindFirstChild(name, true)
+	end
+	function T.press(name)
+		local b = T.find(name)
+		if b then
+			E.press(b)
+			E.run(0.5, 12)
+		end
+		return b ~= nil
+	end
+	function T.last()
+		return calls[#calls]
+	end
+	return T
+end
+
+-- every button's box, in real pixels (these are placed by offsets and simple scales alone)
+local function boxes(T)
+	local out = {}
+	local menu = T.find("Menu")
+	local fit = menu.Fit.Scale * T.scale
+	local function walk(x, px, py, w, h)
+		for _, d in x:GetChildren() do
+			if d:IsA("GuiObject") and d.Visible then
+				local s, p, a = d.Size, d.Position, d.AnchorPoint
+				local dw, dh = s.X.Scale * w + s.X.Offset, s.Y.Scale * h + s.Y.Offset
+				local dx = px + p.X.Scale * w + p.X.Offset - a.X * dw
+				local dy = py + p.Y.Scale * h + p.Y.Offset - a.Y * dh
+				if d:IsA("TextButton") then
+					table.insert(out, { n = d.Name, x = dx * fit, y = dy * fit, w = dw * fit, h = dh * fit })
+				elseif d.Name ~= "List" then
+					walk(d, dx, dy, dw, dh)
+				end
 			end
 		end
 	end
-	if not fs.isDir("tools/ui/shots") then
-		fs.writeDir("tools/ui/shots")
-	end
-	local W, H = 1600, 900
-	screen.IgnoreGuiInset = true
-	local doc = { format = "gui-snapshot/1", state = name, note = "BitLeveling " .. name, device = "pc", screen = { W, H }, inset = 0, defaults = defaults, guis = { node(screen) } }
-	fs.writeFile("tools/ui/shots/" .. name .. ".json", serde.encode("json", doc, false))
-	print("   wrote tools/ui/shots/" .. name .. ".json")
+	walk(menu, 0, 0, menu.Size.X.Offset, menu.Size.Y.Offset)
+	return out
 end
-shotOf("title")
-
--- ── 2. the menu ──
-for _, fn in renderFns do
-	fn(1 / 30)
-end
-local menu = root:FindFirstChild("Menu")
-check(menu ~= nil, "the main menu is open")
-local want = { "CONTINUE", "NEW LIFE", "CREATE", "SLOTS", "HUB", "SETTINGS", "ENDINGS", "LEGACY", "INTRO" }
-local missing = {}
-for _, w in want do
-	if not findButton(menu, w) then
-		table.insert(missing, w)
-	end
-end
-check(#missing == 0, "the menu has every entry" .. (if #missing > 0 then " (missing " .. table.concat(missing, ", ") .. ")" else ""))
-local podium = menu:FindFirstChild("Podium")
-local you = podium and podium:FindFirstChildOfClass("WorldModel")
-you = you and you:FindFirstChild("You")
-check(you ~= nil, "your Hunter stands on the podium")
-
--- ── 3. NEW LIFE: worlds and modes ──
-press(findButton(menu, "NEW LIFE"))
-local page = menu:FindFirstChild("Page")
-check(page ~= nil and findButton(page, "Normal World") ~= nil and findButton(page, "High-Danger World") ~= nil, "NEW LIFE shows a card per world")
-press(findButton(page, "High-Danger World"))
-page = menu:FindFirstChild("Page")
-local go = page and findButton(page, "CREATE MY CHARACTER")
-check(go ~= nil, "the page has CREATE MY CHARACTER")
-if go then
-	press(go)
-end
-local last = calls[#calls]
-check(last and last.name == "newLife" and last.args[1] == "crisis", "CREATE MY CHARACTER starts a life in the world you picked (High-Danger)")
-local friends = page and findButton(page, "WITH FRIENDS")
-if friends then
-	press(friends)
-end
-page = menu:FindFirstChild("Page")
-go = page and findButton(page, "CREATE MY CHARACTER")
-if go then
-	press(go)
-end
-last = calls[#calls]
-check(last and last.name == "together" and last.args[1] == "crisis", "with friends, CREATE MY CHARACTER opens the lobby in that world")
-shotOf("menu")
-
--- ── 4. everything else ──
-local function did(name)
-	for _, c in calls do
-		if c.name == name then
-			return true
+local function layoutOk(T, what)
+	local vp = T.env.camera.ViewportSize
+	local touch = math.min(vp.X, vp.Y) < 500
+	local bad = {}
+	local list = boxes(T)
+	for i, b in list do
+		if b.x < 0 or b.y < 0 or b.x + b.w > vp.X + 1 or b.y + b.h > vp.Y + 1 then
+			table.insert(bad, b.n .. " off the screen")
+		end
+		if touch and b.h < 39.5 then
+			table.insert(bad, string.format("%s only %.0f px tall", b.n, b.h))
+		end
+		for j = i + 1, #list do
+			local c = list[j]
+			if b.x < c.x + c.w - 1 and c.x < b.x + b.w - 1 and b.y < c.y + c.h - 1 and c.y < b.y + b.h - 1 then
+				table.insert(bad, b.n .. " over " .. c.n)
+			end
 		end
 	end
-	return false
+	check(#list > 0 and #bad == 0, string.format("%s: %d buttons, all on the screen, none over another", what, #list) .. (if #bad > 0 then ": " .. table.concat(bad, ", ") else ""))
 end
-local function pressIf(root, text)
-	local b = root and findButton(root, text)
-	if b then
-		press(b)
-	end
-	return b ~= nil
-end
--- (by the tiles' names: "CREATE" is also in the new life page's CREATE MY CHARACTER)
-for _, w in { "Tile_CONTINUE", "Tile_HUB", "Tile_CREATE", "More_SETTINGS", "More_ENDINGS", "More_LEGACY", "More_INTRO" } do
-	local b = menu:FindFirstChild(w, true)
-	if b then
-		press(b)
-	end
-end
-pressIf(menu, "SLOTS")
-local slotPage = menu:FindFirstChild("Page")
-check(slotPage ~= nil and findButton(slotPage, "Slot 1") ~= nil and findButton(slotPage, "Slot 2") ~= nil, "SLOTS lists your character slots")
-pressIf(slotPage, "Slot 2")
-local lastSlot = calls[#calls]
-check(lastSlot and lastSlot.name == "slots" and lastSlot.args[1] == 2, "picking a slot asks for that slot")
-local notCalled = {}
-for _, n in { "continue", "walk", "character", "settings", "endings", "legacy", "replay", "slots" } do
-	if not did(n) then
-		table.insert(notCalled, n)
-	end
-end
-check(#notCalled == 0, "every button does what it says" .. (if #notCalled > 0 then " (not: " .. table.concat(notCalled, ", ") .. ")" else ""))
 
--- ── 5. back to the menu: no title ──
-title.destroy()
-local screen2 = I.new("ScreenGui")
-local column2 = I.new("Frame")
-column2.Name = "Column"
-column2.Size = roblox.UDim2.fromScale(1, 1)
-column2.BackgroundTransparency = 1
-column2.Parent = screen2
-local ok2, t2 = pcall(TitleMenu.show, wrap(column2), env(false, true))
-local root2 = screen2:FindFirstChild("BitLevelingTitle", true)
-check(ok2 and root2 and root2:FindFirstChild("Menu") ~= nil and (root2:FindFirstChild("Menu") :: any):FindFirstChild("Page") ~= nil, "coming back goes straight to the menu (a new life's page open when there's no life)")
-check(findButton(root2:FindFirstChild("Menu"), "CONTINUE") == nil, "no CONTINUE without a life")
-local _ = t2
+-- ── 1 and 2. the title, by who's playing ──
+local WANT = {
+	new = { Play = false, Tile_FRIENDS = false, Tile_CREATE = "character" },
+	life = { Tile_CONTINUE = "continue", Tile_CITY = "walk", Tile_CREATE = "character" },
+}
+for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, { "tall", "child" }, { "tablet", "life" }, { "phone", "new" } } do
+	local T = open(c[1], c[2])
+	local what = c[2] .. " on a " .. c[1]
+	local cast = {}
+	for _, p in T.people do
+		if p.a and not p.a.dead then
+			cast[p.name] = p.a
+		end
+	end
+	check(T.title ~= nil and T.title.stage and T.title.stage.place == PLACE[c[2]] and T.title.stage.ready() and T.find("Ground").BackgroundTransparency == 1, what .. ": the place behind it is up (" .. PLACE[c[2]] .. ")")
+	check(cast.You ~= nil and (c[2] ~= "life" or (cast.Family1 and cast.Family2)) and (c[2] ~= "new" or cast.Family1 ~= nil), what .. ": your character stands there" .. (if c[2] == "life" then ", with your family" else ""))
+	-- (on the screen, in front of the camera, clear of the words)
+	local you = cast.You
+	if you then
+		local l = T.env.camera.CFrame:PointToObjectSpace(you:chest())
+		local half = math.tan(math.rad(T.env.camera.FieldOfView / 2))
+		local vp = T.env.camera.ViewportSize
+		local sx, sy = l.X / -l.Z / (half * vp.X / vp.Y), l.Y / -l.Z / half
+		check(l.Z < 0 and math.abs(sy) < 0.5 and (if vp.X > vp.Y then sx > 0.15 and sx < 0.7 else math.abs(sx) < 0.2 and sy > 0), string.format("%s: in its part of the picture (%.2f, %.2f)", what, sx, sy))
+	end
+	local says = T.find("Word")
+	check(says and says:GetAttribute("Says") == "BITLEVELING", what .. ": the name")
+	layoutOk(T, what)
+	check(#T.env.warnings == 0 and #T.env.errors == 0, what .. ": nothing failed" .. (if #T.env.warnings + #T.env.errors > 0 then ": " .. tostring(T.env.warnings[1] or T.env.errors[1]) else ""))
+	local want = WANT[if T.title.stage.place == "roof" and c[2] == "new" then "new" else "life"]
+	for name, call in want do
+		local there = T.find(name) ~= nil
+		if there and call then
+			T.press(name)
+		end
+		check(there and (not call or (T.last() and T.last().name == call)), string.format("%s: %s%s", what, name, if call then " does what it says" else " is there"))
+	end
+	for word, call in { SETTINGS = "settings", ENDINGS = "endings", LEGACY = "legacy", INTRO = "replay" } do
+		T.press("More_" .. word)
+		check(T.last() and T.last().name == call, what .. ": " .. word)
+	end
+	-- a page takes the buttons' place, and gives it back
+	T.press(if c[2] == "new" then "Play" else "Tile_NEWLIFE")
+	check(T.find("Page") ~= nil and T.find("Tiles") == nil and T.find("Go") ~= nil, what .. ": the new life page opens in the buttons' place")
+	layoutOk(T, what .. ", the page")
+	T.env.key(roblox.Enum.KeyCode.ButtonB)
+	T.env.run(0.5, 12)
+	check(T.find("Page") == nil and T.find("Tiles") ~= nil, what .. ": B goes back")
+	-- ── 5. leaving ──
+	local Sky = T.env.load("BackdropSkyline")
+	T.title.destroy()
+	T.env.run(1, 12)
+	check(not Sky.held() and T.env.workspace:FindFirstChild("TitleStage") == nil and T.holder:FindFirstChild("BitLevelingTitle") == nil and T.env.playerGui:FindFirstChild("TitleWipe") == nil, what .. ": leaving gives everything back")
+end
+
+-- ── 3. a new life ──
+do
+	local T = open("laptop", "life", true)
+	T.press("Tile_NEWLIFE")
+	T.press("World_crisis")
+	T.press("Go")
+	local l = T.last()
+	check(l and l.name == "newLife" and l.args[1] == "crisis" and l.args[2] == "life", "CREATE MY CHARACTER starts a life in the world you picked")
+	T.press("Part_together")
+	T.press("Go")
+	l = T.last()
+	check(l and l.name == "together" and l.args[1] == "crisis", "with friends, it opens the lobby in that world")
+	T.press("Back")
+	T.press("Tile_FRIENDS")
+	T.press("Go")
+	check(#T.calls == 3 and T.last().name == "together", "WITH FRIENDS is the same page, set to together")
+	T.press("Back")
+	T.press("More_SPINS")
+	T.press("TalentSpin")
+	check(T.last().name == "talentSpin", "SPINS: the talent spin")
+	T.press("NameSpin")
+	check(T.last().name == "surnameSpin", "SPINS: the family name spin")
+	-- ── 4. slots ──
+	T.press("Back")
+	T.press("More_SLOTS")
+	T.press("Slot_2")
+	l = T.last()
+	check(l.name == "slots" and l.args[1] == 2, "SLOTS: picking one asks for that slot")
+	check(T.find("Wipe_1") == nil and T.find("Wipe_2") == nil and T.find("Wipe_3") ~= nil, "only a slot with a life you aren't playing can be cleared")
+	T.press("Wipe_3")
+	check(T.last().name == "slots" and T.find("Sure_3") ~= nil and T.find("Keep_3") ~= nil, "it asks first")
+	T.press("Keep_3")
+	check(T.last().name == "slots" and T.find("Wipe_3") ~= nil, "and KEEP IT keeps it")
+	T.press("Wipe_3")
+	T.press("Sure_3")
+	l = T.last()
+	check(l.name == "wipe" and l.args[1] == 3 and l.args[2] == "Yun Ara, 61" and l.args[3] == "life3", "a second yes clears that slot and no other")
+	check(#T.env.warnings == 0 and #T.env.errors == 0, "nothing failed" .. (if #T.env.warnings + #T.env.errors > 0 then ": " .. tostring(T.env.warnings[1] or T.env.errors[1]) else ""))
+	-- (the opening again from the menu: the stage goes and comes back)
+	T.title.hide()
+	local Sky = T.env.load("BackdropSkyline")
+	check(not Sky.held(), "INTRO: the title lets go of the camera while the opening plays")
+	T.env.task.spawn(T.title.showAgain)
+	T.env.run(3, 12)
+	check(Sky.held() and T.title.stage and T.title.stage.ready(), "and stands again after it")
+end
 
 if failures > 0 then
 	process.exit(1)
 end
-print("\nThe title opens on the menu, and the menu does what it says.")
+print("\nThe title says who you are, and every way on does what it says.")

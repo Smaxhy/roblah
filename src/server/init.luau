@@ -2099,7 +2099,9 @@ end
 		end
 		sessions[player] = { profile = profile, player = player, busy = false, windowStart = 0, windowCount = 0 }
         local prefs=profile.Data.settings or {}
-        player:SetAttribute("IntroPref",prefs.intro or "short")
+        -- (the whole opening the first time, the short way in after that, unless it's turned off)
+        local newHere=not (profile.Data.flags and profile.Data.flags.seenIntro)
+        player:SetAttribute("IntroPref",if newHere and prefs.intro~="off" then "full" else prefs.intro or "short")
         player:SetAttribute("EffectsVolume",prefs.sfxVolume or .8)
         player:SetAttribute("IntroMusic",if prefs.music==false then 0 else prefs.musicVolume or .6)
 	end

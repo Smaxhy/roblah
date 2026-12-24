@@ -19,7 +19,7 @@ local CF: any = require("./cframe")
 local I = roblox.Instance
 local Enum = roblox.Enum
 local DEVICE = "pc"
-local SCREENS = { pc = { 1366, 768 }, phone = { 844, 390 }, tall = { 390, 844 }, tablet = { 1024, 768 }, wide = { 1920, 1080 } }
+local SCREENS = { pc = { 1366, 768 }, laptop = { 1366, 768 }, phone = { 844, 390 }, tall = { 390, 844 }, tablet = { 1024, 768 }, wide = { 1920, 1080 } }
 local SCREEN = SCREENS.pc
 
 -- ── what @lune/roblox leaves out, done the way Roblox does it ───────────────
@@ -516,9 +516,172 @@ function Stage.new(opts: any?): any
 	function env.key(code: any, kind: any?)
 		env.UIS.InputBegan:Fire({ KeyCode = code, UserInputType = kind or Enum.UserInputType.Keyboard, Position = roblox.Vector3.zero, UserInputState = Enum.UserInputState.Begin }, false)
 	end
+	-- every actor's limbs put where its joints say (before a picture, or a measure)
+	env.monsterRigs = {}
+	function env.settle(list: any?)
+		if list then
+			for _, a in list do
+				if a.model.Parent then
+					Stage.settleModel(a.model, a.rig)
+				end
+			end
+			return
+		end
+		for _, m in env.workspace:GetDescendants() do
+			if m:IsA("Model") and m:GetAttribute("Actor") then
+				Stage.settleModel(m)
+			end
+		end
+	end
 	env.UIS.InputEnded, env.UIS.InputChanged = Signal(), Signal()
 	return env
 end
+
+-- ── what the physics solver does in Roblox: limbs follow their joints from the anchored root ──
+-- (each rig's parts are numbered; what's welded keeps its place on what it's welded to)
+function Stage.settleModel(model: any, rigged: any?)
+	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local parts, byKey = {}, {}
+	local nextKey = model:GetAttribute("_keys") or 0
+	local fresh = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local k = d:GetAttribute("_k")
+			if not k then
+				nextKey += 1
+				k = nextKey
+				d:SetAttribute("_k", k)
+				fresh[k] = true
+			end
+			table.insert(parts, d)
+			byKey[k] = d
+		end
+	end
+	model:SetAttribute("_keys", nextKey)
+	local motorOf, links = {}, {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			if d.Enabled and d.Part0 and d.Part1 then
+				local k = d.Part1:GetAttribute("_k")
+				if k then
+					motorOf[k] = d
+				end
+			end
+		elseif (d:IsA("WeldConstraint") or d:IsA("Weld")) and d.Part0 and d.Part1 then
+			local a, b = d.Part0:GetAttribute("_k"), d.Part1:GetAttribute("_k")
+			if a and b then
+				links[a] = links[a] or {}
+				links[b] = links[b] or {}
+				table.insert(links[a], b)
+				table.insert(links[b], a)
+			end
+		end
+	end
+	local old, done, order = {}, {}, {}
+	for k, p in byKey do
+		old[k] = p.CFrame
+	end
+	local rootK = root:GetAttribute("_k")
+	-- (joints first, from the root out)
+	done[rootK] = root.CFrame
+	table.insert(order, rootK)
+	local moved = true
+	while moved do
+		moved = false
+		for k, m in motorOf do
+			if not done[k] then
+				local from = m.Part0:GetAttribute("_k")
+				if done[from] then
+					local tf = CF.new()
+					if rigged and rigged.joints then
+						local j = rigged.joints[(string.gsub(m.Name, "Joint$", ""))]
+						local ok, v = pcall(function()
+							return j.Transform
+						end)
+						if ok and v then
+							tf = v
+						end
+					end
+					done[k] = done[from] * m.C0 * tf * m.C1:Inverse()
+					table.insert(order, k)
+					moved = true
+				end
+			end
+		end
+		local i = 1
+		while i <= #order do
+			local a = order[i]
+			for _, b in links[a] or {} do
+				if not done[b] and not motorOf[b] then
+					done[b] = done[a] * (old[a]:Inverse() * old[b])
+					table.insert(order, b)
+					moved = true
+				end
+			end
+			i += 1
+		end
+	end
+	for k, cf in done do
+		if k ~= rootK then
+			byKey[k].CFrame = cf
+		end
+	end
+end
+do
+	-- (a BindableEvent's Event: one bus an instance)
+	local buses = {}
+	local function bus(self)
+		local k = self:GetAttribute("_bus")
+		if not k then
+			k = #buses + 1
+			self:SetAttribute("_bus", k)
+			buses[k] = {}
+		end
+		return buses[k]
+	end
+	pcall(roblox.implementProperty, "BindableEvent", "Event", function(self)
+		local b = bus(self)
+		return { Connect = function(_, fn)
+			table.insert(b, fn)
+			return { Disconnect = function()
+				local i = table.find(b, fn)
+				if i then
+					table.remove(b, i)
+				end
+			end }
+		end }
+	end)
+	pcall(roblox.implementMethod, "BindableEvent", "Fire", function(self, ...)
+		for _, fn in bus(self) do
+			fn(...)
+		end
+	end)
+end
+pcall(function()
+	roblox.implementMethod("Model", "ScaleTo", function(self, k)
+		local pivot = self.PrimaryPart and self.PrimaryPart.CFrame.Position or roblox.Vector3.zero
+		for _, d in self:GetDescendants() do
+			if d:IsA("BasePart") then
+				local at = d.CFrame
+				d.Size = d.Size * k
+				d.CFrame = CF.new(pivot + (at.Position - pivot) * k) * at.Rotation
+			elseif d:IsA("JointInstance") then
+				d.C0 = CF.new(d.C0.Position * k) * d.C0.Rotation
+				d.C1 = CF.new(d.C1.Position * k) * d.C1.Rotation
+			elseif d:IsA("Attachment") then
+				d.CFrame = CF.new(d.CFrame.Position * k) * d.CFrame.Rotation
+			elseif d:IsA("SpecialMesh") then
+				d.Offset = d.Offset * k
+				if d.MeshType == Enum.MeshType.FileMesh then
+					d.Scale = d.Scale * k
+				end
+			end
+		end
+	end)
+end)
 
 Stage.roblox = roblox
 Stage.Loader = Loader
