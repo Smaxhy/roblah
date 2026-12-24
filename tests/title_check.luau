@@ -168,6 +168,7 @@ end
 local PLACE = { new = "roof", life = "roof", child = "yard", great = "pad" }
 local function open(device, who, direct)
 	local E = Stage.new({ device = device })
+	local watch = require("./r6_watch")(E.hunter("R6Rig"))
 	E.load("UI", "Theme").apply({ style = "hunter" })
 	local people = {}
 	local A = E.load("Actors")
@@ -208,7 +209,7 @@ local function open(device, who, direct)
 		end
 		return { ok = true, rows = { "Han Seo-jin, 27", "Empty slot", "Yun Ara, 61" }, active = 1, limit = 3, passId = 0, ids = { ["3"] = "life3" } }
 	end
-	local T = {}
+	local T = { watch = watch }
 	E.task.spawn(function()
 		T.title = E.load("UI", "TitleMenu").show(holder, {
 			OneLook = E.hunter("OneLook"), direct = direct, hasLife = life ~= nil, life = life,
@@ -333,6 +334,8 @@ for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, {
 	T.env.key(roblox.Enum.KeyCode.ButtonB)
 	T.env.run(0.5, 12)
 	check(T.find("Page") == nil and T.find("Tiles") ~= nil, what .. ": B goes back")
+	T.watch.look()
+	T.watch.done(check, what .. ": everyone there", 1)
 	-- ── 5. leaving ──
 	local Sky = T.env.load("BackdropSkyline")
 	T.title.destroy()

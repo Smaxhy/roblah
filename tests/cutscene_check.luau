@@ -27,6 +27,8 @@ end
 
 local env = Stage.new({ device = "pc" })
 env.load("UI", "Theme").apply({ style = "hunter" })
+-- (everyone the film builds stays the plain R6 character: looked at every couple of seconds)
+local watch = require("./r6_watch")(env.hunter("R6Rig"))
 local Actors = env.load("Actors")
 local people = {}
 local realPerson, realMonster = Actors.person, Actors.monster
@@ -136,6 +138,9 @@ for _, pref in { "full", "short" } do
 				end
 			end
 		end
+		if frames % (FPS * 2) == 7 then
+			watch.look()
+		end
 		local eye = env.camera.CFrame.Position
 		for _, a in up do
 			local d = eye - a:chest()
@@ -193,6 +198,8 @@ for _, pref in { "full", "short" } do
 	check(#left == 0, "nothing is left behind" .. (if #left > 0 then ": " .. table.concat(left, ", ") else ""))
 end
 check(#env.warnings == 0 and #env.errors == 0, "no cue failed" .. (if #env.warnings + #env.errors > 0 then ": " .. tostring(env.warnings[1] or env.errors[1]) else ""))
+
+watch.done(check, "the film's people", 9)
 
 -- ── 2: stopped at every moment ──
 do
