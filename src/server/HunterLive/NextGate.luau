@@ -15,6 +15,7 @@
 		Next.ride(player)       -> { ok, toast | error }     the taxi's
 		Next.road(player)       out of a cleared Gate: how far the next rank is
 		Next.here(player)       -> what is in front of them, once they are put down by one
+		Next.pull(player)       -> "LEVEL 5: YOUR POWER SLOT (R) OPENS", or the streak's pay
 		Next.streak(life)       -> "3 IN A ROW: +10% CRYSTALS", what the next one pays on top
 		Next.word(inc)          -> "D-RANK  ·  Low danger"
 ]]
@@ -25,6 +26,7 @@ NextGate.TUNE = {
 	soon = 40, -- (seconds: a Gate the raid team is about to enter is nobody's next)
 	out = 17, -- studs from its middle: clear of the light that takes you in (7)
 	near = 14, far = 45, -- (ground to stand on: a sidewalk point no nearer and no further than this)
+	levels = 12, -- (up to here every level brings something: Hunter/Milestones)
 	per = 240, -- studs further off is worth one rank nearer your own
 }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
@@ -35,6 +37,10 @@ function NextGate.install(X: any): any
 	local Next: any = {}
 	local Pacing = require(script.Parent:WaitForChild("Pacing")) :: any
 	local pacer = Pacing.new()
+	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Grade = require(Hunter:WaitForChild("ClearGrade")) :: any
+	local Progression = require(Hunter:WaitForChild("Progression")) :: any
+	local Miles = require(Hunter:WaitForChild("Milestones")) :: any
 
 	local function lifeOf(player: any): any
 		local session = S.sessions[player]
@@ -119,10 +125,20 @@ function NextGate.install(X: any): any
 
 	-- what going straight on is worth: Gates in a row without a fall pay more (Hunter/ClearGrade)
 	function Next.streak(life: any): string?
-		local Grade = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.ClearGrade) :: any
 		local n = (tonumber(type(life) == "table" and type(life.clears) == "table" and life.clears.streak) or 0) + 1
 		local more = Grade.streak(n)
 		return if more > 0 then string.format("%d IN A ROW: +%d%% CRYSTALS", n, math.floor(more * 100 + 0.5)) else nil
+	end
+
+	-- the last line on the light: while every level gives something new, the next one's gift; then the streak
+	function Next.pull(player: any): string?
+		local session = S.sessions[player]
+		local Prog = S.HunterLive and S.HunterLive.progress
+		local up = session and Prog and Miles.next((Progression.levelOf(Prog.xpOf(session))))
+		if up and up.level <= T.levels then
+			return string.format("LEVEL %d: %s", up.level, string.upper(string.match(up.text, "^[^:.]+") or up.text))
+		end
+		return Next.streak(lifeOf(player))
 	end
 
 	-- out of a cleared Gate, whole, to the mouth of the next

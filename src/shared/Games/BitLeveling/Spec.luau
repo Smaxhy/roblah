@@ -1039,6 +1039,8 @@ local spec = {
 		sceneKit = "hunter",
 		-- the Association's practice Gates: safe story Gates (server/HunterLive/Dungeon)
 		practiceGates = require(script.Parent:WaitForChild("PracticeGates")),
+		-- the child's dream of being a Hunter: something to play before Rank Day
+		dream = require(script.Parent:WaitForChild("Dream")),
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,

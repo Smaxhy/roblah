@@ -95,6 +95,30 @@ local function said(line: string): boolean
 	end
 	return false
 end
+-- (the two after it are planned: DungeonFirst.THEN)
+do
+	local function gate(ids: { string }): any
+		local rooms, turns = {}, {}
+		for _, id in ids do
+			table.insert(rooms, { turn = { id = id } })
+			table.insert(turns, id)
+		end
+		return { rank = 1, rooms = rooms, turns = turns }
+	end
+	local a, b, c = gate({ "kegs", "statues" }), gate({ "kegs", "gilded" }), gate({ "kegs" })
+	local ma, mb, mc = First.after(a, { raids = 1 }), First.after(b, { raids = 2 }), First.after(c, { raids = 3 })
+	check(a.rooms[1].turn.id == "runaways" and a.turns[1] == "runaways" and ma == "asleep", "the second Gate has lights to catch, and its boss asleep", ma)
+	check(b.rooms[1].turn.id == "kegs" and mb == "hurt", "the third has a gilded one (never two), and its boss hurt", mb)
+	check(c.rooms[1].turn.id == "kegs" and mc == nil, "from the fourth on they are dealt")
+	local Turns = env.Loader.require(env.server.HunterLive.DungeonTurns)
+	for _, plan in First.THEN do
+		local mood = false
+		for _, m in Turns.MOODS do
+			mood = mood or m.id == plan.mood
+		end
+		check(Turns.DEFS[plan.turn] and Turns.DEFS[plan.turn].ranks[1] == 1 and mood, "and both are real: " .. plan.turn .. ", " .. plan.mood)
+	end
+end
 for _, class in { "fighter", "healer" } do
 	table.clear(env.serverLog.one)
 	local inst = goIn(class)

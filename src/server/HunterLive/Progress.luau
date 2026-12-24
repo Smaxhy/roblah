@@ -183,7 +183,7 @@ function Progress.install(L: any): any
 		local f = Progression.facts(st, key)
 		f.atCeiling = if f.level >= ceilingOf(session) then 1 else 0
 		if life then
-			local rank = rankOf(session)
+			local rank = if life.battle and life.battle.dream then 0 else rankOf(session) -- (a dreamt rank is no record)
 			local flags = life.flags or {}
 			local counts = (HW.state(life) or {}).counts or {}
 			f.lifeRank = rank
@@ -753,6 +753,9 @@ function Progress.install(L: any): any
 		end
 	end
 	function P.kill(m: any, life: any)
+		if life and life.battle and life.battle.dream then
+			return -- (a dream: nothing in it counts)
+		end
 		local killer, session = playerOfLife(life)
 		m.felledBy = killer -- (whose last blow it was: HunterLive/Dungeon films it)
 		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
