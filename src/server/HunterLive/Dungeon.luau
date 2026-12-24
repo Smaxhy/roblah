@@ -1627,10 +1627,14 @@ function Dungeon.install(L: any)
 		-- (its fall is filmed: client/LastBlow, client/MonsterAnim. And how it comes in, and for how long
 		-- the fight waits: the table client/BossStagings films from. No scene is worth a boss that fails)
 		m.model:SetAttribute("FilmedEnd", true)
-		local way, secs, seen = "dark", 3, false
-		dress("its way in", function()
-			way, secs, seen = entrance(inst, room.bossId, kind, false)
-		end)
+		-- (one found asleep makes no entrance: its name, quietly, and its way in is kept for next time)
+		local asleep = (inst.mood and inst.mood.sleeps ~= nil) or nil
+		local way, secs, seen = "dark", if asleep then Entrances.SEEN else 3, asleep or false
+		if not asleep then
+			dress("its way in", function()
+				way, secs, seen = entrance(inst, room.bossId, kind, false)
+			end)
+		end
 		hold(inst, room, secs)
 		if inst.mood and D.turns then
 			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + secs) -- (how it is found this time)
@@ -1656,7 +1660,7 @@ function Dungeon.install(L: any)
                 end
 		end)
 		local root = m.model.PrimaryPart
-		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
+		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, asleep = asleep, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
 	end
 
 	-- what comes out when a room wakes, for so many Hunters: its waves, its traps, its event (a
@@ -1911,6 +1915,10 @@ function Dungeon.install(L: any)
 		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
 	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
+		-- (the rest of a string its change or its fall broke off: nothing is marked while a scene runs)
+		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
+			return
+		end
 		teleId += 1
 		local id = teleId
 		inst.teles = inst.teles or {}

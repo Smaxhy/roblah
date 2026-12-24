@@ -146,7 +146,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 			end
 		end
 		if n == 0 then
-			Kit.text({ Text = "Nothing in the " .. string.lower(book) .. " matches that.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, ZIndex = 2, Parent = body })
+			Kit.empty(body, "Nothing in the " .. string.lower(book) .. " matches that. Try a shorter word.", 1)
 		elseif n > 40 then
 			Kit.text({ Text = string.format("%d more. Try a longer search.", n - 40), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 99, ZIndex = 2, Parent = body })
 		end

@@ -39,6 +39,30 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 	h.assert(seen > 0, "no words to check in " .. table.concat(names, ", "))
 end
 
+-- (BitLeveling) PLAYERS HERE as the city opens it, under the tabs it shares with Party and Invite
+function States.together(h, trading: boolean)
+	local function call(name: string)
+		if name == "spotState" then
+			return { ok = true, solo = true, asked = not trading, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
+		elseif name == "tradeState" then
+			return {
+				ok = true, money = 42, asks = {}, partyAsks = if trading then {} else { { userId = 9002, name = "Seo Ye-rin" } },
+				people = { { userId = 9001, name = "Han Jae-won" }, { userId = 9002, name = "Seo Ye-rin" }, { userId = 9003, name = "Bae Tae-oh" } },
+				mine = { { gear = "w_warlord_blade_3_s", name = "Warlord Blade" }, { gear = "w_iron_mace_3", name = "Iron Mace" } },
+				trade = if trading then { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "Warlord Blade", item = { k = "w", g = "w_warlord_blade_3_s" } } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } else nil,
+			}
+		elseif name == "partyList" then
+			return { ok = true, mine = if trading then nil else "gate", goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
+		end
+		return { ok = true }
+	end
+	local gui = States.overlay(h)
+	local function noop() end
+	h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
+	h.ui("Together").open(gui, call, function() end)
+	h.wait(0.5)
+end
+
 -- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
 -- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
 -- now, so each kind of moment gets its picture whichever boss is up
@@ -203,6 +227,28 @@ local function guildLife(h)
 	return life
 end
 
+-- (Roblox says nothing when a viewport draws blank: a picture's option keeps its name, in words, clear
+-- of the picture, so an empty box never hides which one it is: UI/LookPics)
+local function namedPictures(h)
+	local n, drawn = 0, 0
+	for _, box in h.realPlayerGui:GetDescendants() do
+		if box.Name == "PictureBox" then
+			local pic = box:FindFirstChild("Picture")
+			drawn += if pic and pic.ImageTransparency == 0 then 1 else 0
+			local b = box.Parent
+			local name = b:FindFirstChild("OptionName")
+			n += 1
+			h.assert(b:IsA("TextButton") and b.Active, "an option with a picture can't be pressed")
+			h.assert(name ~= nil and name.Visible and #name.Text > 0 and name.TextTransparency < 0.1, "an option with a picture has no name: " .. tostring(b:GetAttribute("Option")))
+			-- (two lines of 12 px letters, about 6.9 px each: a name longer than that is cut)
+			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and #name.Text * 6.9 <= 2 * name.AbsoluteSize.X * 0.92, "an option's name doesn't fit under its picture: " .. name.Text)
+			-- (the picture ends NAME_H over the foot of the tile; the name stands on the foot)
+			h.assert(box.Size.Y.Scale == 1 and box.Size.Y.Offset + box.Position.Y.Offset <= -30 and name.AnchorPoint.Y == 1 and name.Size.Y.Offset - name.Position.Y.Offset <= 31, "the picture is over the name")
+		end
+	end
+	h.assert(n > 5, "no option has a picture")
+	h.assert(drawn > 5, "the options' pictures aren't drawn: " .. drawn .. " of " .. n)
+end
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
 local function overlay(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -217,6 +263,7 @@ local function overlay(h)
 	gui.Parent = h.gui
 	return gui
 end
+States.overlay = overlay
 
 -- THE AUCTION HOUSE (server/AuctionHouse, in the rig's per-server store): listings from other
 -- Hunters, written into the store and its index the way a listing on another server would be
@@ -800,6 +847,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Tab_clothes"), "no Clothes tab")
 			h.wait(0.6)
+			namedPictures(h)
 			h.quiet()
 		end,
 	},
@@ -1503,6 +1551,32 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "lost")
+		end,
+	},
+	{
+		name = "combat-red-forest",
+		note = "The Red Gate's forest: two ways out, the clock and the bosses, as two big numbers.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			groupDungeon(hud, { kind = "red", title = "The Red Forest", theme = "redforest", exitLocked = true, objective = "Two ways out: stay alive 6:42  OR  kill both bosses 1/2", forest = { left = 402, elf = 1, bear = 0 } })
+			hud.s.dungeon.room, hud.s.dungeon.carried = nil, nil
+			hud:paintTracker()
+			stepHud(hud, 30)
+			h.assert(h.visible(h.find("Forest") or h.gui) and h.findText("6:42") ~= nil, "no clock in the Red Forest")
+		end,
+	},
+	{
+		name = "level-gear",
+		note = "A level that put something on you: its picture, big, with the level and what it does.",
+		pack = "BitLeveling",
+		run = function(h)
+			local N = h.require(h.clientRoot.Notices)
+			N.clear()
+			N.gain({ level = 4, points = 4, text = "Rookie's Rain Cape: it's on your back now.", picture = "wr_rookie_rain_cape" })
+			h.wait(4)
+			h.assert(h.has("Alert"), "no card for the level's gear")
 		end,
 	},
 	-- GOING IN TOGETHER (server/HunterLive/Dungeon's group view): four Hunters in one B-rank Gate,
@@ -3348,6 +3422,7 @@ local STATES = {
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its outfit")
 			h.assert(h.findText("PRESETS") == nil and h.findText("WEAR MY CLASS") == nil, "the creator still offers presets")
+			namedPictures(h)
 		end,
 	},
 	{
@@ -3383,6 +3458,7 @@ local STATES = {
 			end, R6Rig, { tab = "hair" })
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its hair")
+			namedPictures(h)
 		end,
 	},
 	{
@@ -3783,7 +3859,7 @@ local STATES = {
 			local function call(name: string)
 				if name == "fsState" then
 					return {
-						ok = true, own = false, count = 5, asks = { { group = "g2", name = "Sora", open = true } },
+						ok = true, own = false, count = 5, asks = { { group = "g2", name = "Sora", userId = 7, open = true } },
 						group = { leader = true, leaderName = "You", ready = 2, asked = 1, members = { { userId = 1, name = "MinaPlays", ready = true, you = true }, { userId = 2, name = "JunTheTank", ready = true }, { userId = 3, name = "AriWaves", ready = false } } },
 						friends = { { userId = 2, name = "JunTheTank", here = true, note = "In this server", state = "in" }, { userId = 3, name = "AriWaves", note = "In Seoul, another server", state = "asked" }, { userId = 4, name = "Kai_Night", note = "In their own server", own = true } },
 						players = { { userId = 5, name = "RiverFox" } },
@@ -3829,27 +3905,20 @@ local STATES = {
 	},
 	{
 		name = "together-trade",
-		note = "PLAY TOGETHER: your rival's challenge, an open trade (both sides, the confirm), the party finder with a post and a friend here.",
+		note = "PLAYERS HERE with a trade open: both sides next to each other, what you put in, the confirm.",
 		pack = "BitLeveling",
 		run = function(h)
-			local gui = overlay(h)
-			local function call(name: string)
-				if name == "spotState" then
-					return { ok = true, solo = true, asked = true, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
-				elseif name == "tradeState" then
-					return { ok = true, money = 42, asks = {}, partyAsks = { { userId = 9002, name = "Seo Ye-rin" } }, people = {}, mine = { { gear = "w_a", name = "★★ Frostbite Saber" }, { gear = "w_b", name = "★ Iron Spear" } },
-						trade = { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "★★ Frostbite Saber" } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } }
-				elseif name == "partyList" then
-					return { ok = true, mine = nil, goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
-				end
-				return { ok = true }
-			end
-			-- (as the city has it: under the tabs it shares with Party and Invite)
-			local function noop() end
-			h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
-			h.ui("Together").open(gui, call, function() end)
-			h.wait(0.5)
-			h.assert(h.has("Together"), "the Together screen didn't open")
+			States.together(h, true)
+			h.assert(h.has("Together") and h.has("Theirs") and h.has("Confirm"), "the trade didn't open")
+		end,
+	},
+	{
+		name = "together",
+		note = "PLAYERS HERE: a rival's fight, a place in your party, what you look for, and everyone on this server.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.together(h, false)
+			h.assert(h.has("Together") and h.has("Goals") and h.has("Trade_9001"), "the Together screen didn't open")
 		end,
 	},
 	{

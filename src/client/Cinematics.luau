@@ -2231,7 +2231,14 @@ local function part(props: any, parent: Instance?): BasePart?
 		props.CastShadow = false
 		props.TopSurface = Enum.SurfaceType.Smooth
 		props.BottomSurface = Enum.SurfaceType.Smooth
-		return new("Part", props, parent)
+		-- (a glow is light, a solid is a chip or a splinter, but for a thing built as it is)
+		local as, whole = props.As, props.Whole
+		props.As, props.Whole = nil, nil
+		local made = new("Part", props, parent)
+		if not whole then
+			(require(script.Parent:WaitForChild("FxShipped")) :: any).dress(made, as)
+		end
+		return made
 	end)
 	return if ok then p else nil
 end
@@ -2287,8 +2294,8 @@ end
 -- a pillar of light rising round a spot (a rank up)
 local function pillar(folder: Instance?, feet: Vector3, color: Color3, height: number, life: number)
 	-- (a thin veil round you and a bright core through you: you stay in sight inside it)
-	local col = part({ Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 6, 6), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = Enum.Material.Neon, Transparency = 0.74 }, folder)
-	local core = part({ Name = "PillarCore", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.2, 1.2), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color:Lerp(WHITE, 0.6), Material = Enum.Material.Neon, Transparency = 0.5 }, folder)
+	local col = part({ As = "rod", Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 6, 6), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = Enum.Material.Neon, Transparency = 0.74 }, folder)
+	local core = part({ As = "rod", Name = "PillarCore", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.2, 1.2), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color:Lerp(WHITE, 0.6), Material = Enum.Material.Neon, Transparency = 0.5 }, folder)
 	local light = nil
 	pcall(function()
 		if col then
@@ -2477,7 +2484,7 @@ DIRECT.doorCloses = function(d, S, P)
 	P:shot(1.1, MOVES.dolly(eyeClose, eyeClose + inward * 6 + UP * 3, doorMid, roomMid), { ease = "inOut", fov = { 48, 62 }, roll = { 1, 0 } })
 	local slab: BasePart? = nil
 	P:at(0.1, function()
-		slab = part({ Name = "DoorClosesSlab", Size = Vector3.new(22, 17, 2.4), CFrame = CFrame.new(base + UP * (8.5 + 17) + inward * 1.6), Color = Color3.fromRGB(18, 18, 24), Material = Enum.Material.Basalt }, S.folder or cfg.root)
+		slab = part({ Whole = true, Name = "DoorClosesSlab", Size = Vector3.new(22, 17, 2.4), CFrame = CFrame.new(base + UP * (8.5 + 17) + inward * 1.6), Color = Color3.fromRGB(18, 18, 24), Material = Enum.Material.Basalt }, S.folder or cfg.root)
 		sound("gate.red", doorMid, { rank = rank })
 		call("CombatFx", "shake", 0.3)
 		anim(1.15, function(k)
@@ -2637,7 +2644,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local function nameAlone()
 		P:screen(math.min(len, spec.hold + 0.55))
 		P:at(0, function()
-			if B then
+			if B and not d.asleep then
 				roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5, B.size.Z * 0.5))
 			end
 			card(table.clone(spec))

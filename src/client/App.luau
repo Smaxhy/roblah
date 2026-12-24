@@ -729,6 +729,10 @@ function App.start()
 	-- the big moments of a life, on the one stage (UI/Moments: docs/GUI.md)
 	ctx.moment = function(opts: any): any
 		local layer = opts.layer or cinemaGui
+		local sting = ({ class = "awakening", subclass = "awakening", rank = "rankUp", exam = "rankUp" })[opts.kind or ""]
+		if sting then
+			Music.sting(sting)
+		end
 		return require(script.Parent:WaitForChild("UI"):WaitForChild("Moments")).play(layer, opts)
 	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
@@ -953,6 +957,8 @@ function App.start()
 			local mood = nil
 			if currentScreen == "death" then
 				mood = places.death
+			elseif currentScreen == "quick" or currentScreen == "newLife" or currentScreen == "lobby" then
+				mood = places.creator
 			elseif currentScreen ~= "hud" then
 				mood = places.menu
 			elseif life then
@@ -967,8 +973,12 @@ function App.start()
 					mood = mcfg.worldEventTones[state.world.tone or ""]
 				elseif d and d.music then
 					mood = d.music
+				elseif Music.grieving(life) then
+					mood = places.sad
 				elseif life.age < 13 then
 					mood = places.childhood
+				elseif life.age < 18 then
+					mood = places.school
 				elseif life.side and life.side.rich then
 					mood = places.charter
 				else
@@ -2271,6 +2281,23 @@ function App.start()
 					end,
 				}
 			end
+			-- (what an empty window's button does: UI/Ways)
+			;(require(UI:WaitForChild("Ways")) :: any).start({
+				acts = actions,
+				life = function(): any
+					return state.life
+				end,
+				at = function(): string
+					if not inLiveCity() then
+						return "life"
+					end
+					local ch = player.Character
+					return if ch and ch:GetAttribute("Dungeon") ~= nil then "gate" else "city"
+				end,
+				city = function(): any
+					return HL
+				end,
+			})
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
@@ -2371,6 +2398,20 @@ function App.start()
 			sound("click")
 			local liveGui=playerGui:FindFirstChild("HunterLiveGui")
     Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
+		end
+	end
+	-- (an empty window's "Go to the shop": the Forge, on its shop)
+	function actions.openShop()
+		local okF, Forge = pcall(function()
+			return require(UI:WaitForChild("ForgeUI", 2)) :: any
+		end)
+		if okF and Forge then
+			sound("click")
+			local live = playerGui:FindFirstChild("HunterLiveGui")
+			local handle = Forge.open(if not partyGui.Enabled and live then live else partyGui, call, toast, nil)
+			if handle and handle.tab then
+				handle.tab("shop")
+			end
 		end
 	end
 	-- (the estate) the Association's screen, MY PLACES and the Forge's CRAFT tab: from
@@ -2547,7 +2588,7 @@ function App.start()
 	end
 
 	-- (builds) what's worn (Hunter/Wearables): wearEquip { id, slot? }, wearRemove { slot },
-	-- wearBuy { id }, wearSell { id }
+	-- wearBuy { id }, wearSell { id }, wearBest { id = "all" }
 	function actions.wear(what: string, payload: any, after)
 		local res = call(what, payload)
 		if res then
@@ -4139,6 +4180,9 @@ end
 		end
 		-- (guild wars, trades, parties: UI/GuildWar, UI/Together)
 		if payload.guildWar or payload.guildWarOffer then
+			pcall(function()
+				(require(script.Parent:WaitForChild("MusicWatch", 2)) :: any).guildWar(payload.guildWar)
+			end)
 			pcall(function()
 				(require(UI:WaitForChild("GuildWar", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
