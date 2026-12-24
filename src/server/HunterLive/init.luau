@@ -1987,7 +1987,7 @@ function HunterLive.install(S)
 			f = math.min(f, 0.45)
 		end
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
-        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*(if (w.boostEnd or 0)>os.clock() then w.boost else 1)
+        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*math.max(if (w.boostEnd or 0)>os.clock() then w.boost else 1, if (w.rushEnd or 0) > now then w.rush else 1)
 	end
 	local function showStatus(player: Player)
 		local w = walking[player]
@@ -4144,6 +4144,22 @@ function HunterLive.install(S)
 				strikePlayer = strikePlayer,
 				dropCrystal = dropCrystal,
 				fx = fx,
+				-- (a hall is cleared: a quicker run to the next, over as something wakes: 0 seconds)
+				rush = function(player: Player, mult: number, secs: number)
+					local w = walking[player]
+					if not w then
+						return
+					end
+					w.rush, w.rushEnd = mult, os.clock() + secs
+					refreshSpeed(player)
+					if secs > 0 then
+						task.delay(secs + 0.05, function()
+							if walking[player] == w and (w.rushEnd or 0) <= os.clock() then
+								refreshSpeed(player)
+							end
+						end)
+					end
+				end,
 				-- (a night in their own bed: a little more damage for the first minutes of the next Gate)
 				entered = function(player: Player)
 					local life = S.sessions[player] and lifeOf(S.sessions[player])
@@ -4324,6 +4340,28 @@ function HunterLive.install(S)
 				RANK_SPEED = RANK_SPEED,
 				gift = function(life: any, crystals: number, r: number, cores: number)
 					Forge.gain(life, crystals, r, cores)
+				end,
+				-- (the first levels' own: a star on the weapon in hand, a piece that goes on. What can't
+				-- be used is paid in crystals)
+				gear = function(_player: Player, session: any, g: any)
+					local life = lifeOf(session)
+					if not life or not life.alive then
+						return
+					end
+					local done = false
+					if g.star then
+						local id = life.gear and life.gear.weapon
+						local base, stars, shiny, list = HW.weapons().parse(id)
+						if base and (stars or 1) < g.star and not shiny then
+							done = Forge.replace(life, id, HW.weapons().gearId(base, g.star, false, list))
+						end
+					elseif g.wear and Wear and Wear.isWearable(g.wear) then
+						done = sim:giveGear(life, g.wear, {})
+					end
+					if not done then
+						Forge.gain(life, 5, 1, 0)
+					end
+					buildCache[life] = nil
 				end,
 				-- (a body's Health: rank, Vitality, the stars, Vigor, what's worn, the upgrade)
 				bodyHealth = function(session: any): number
