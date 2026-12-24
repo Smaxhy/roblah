@@ -350,6 +350,11 @@ for _, p in BodyGear.list do
 	byId[id] = { id = id, name = p.name, class = p.class, grade = ({ "E", "D", "C", "B", "A", "S" })[p.grade], slot = p.spot, spot = p.spot, kind = p.model, color = p.color, glow = p.glow, mix = {}, desc = p.desc, body = true }
 end
 
+-- the pack's older charms (Games/BitLeveling/Gear) have no piece of their own here: what each is worn as
+Accessories.GEAR_LOOK = {
+	gw_alert_band = "acc_leather_band", gw_crystal_charm = "acc_mana_pendant", gw_core_pendant = "acc_golem_core", gw_s_core_pendant = "acc_starcore_amulet",
+	gw_healing_potion = "acc_venom_vial",
+}
 function Accessories.find(id: any): any
 	return if type(id) == "string" then byId[id] else nil
 end

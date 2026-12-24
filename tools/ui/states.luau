@@ -227,6 +227,28 @@ local function guildLife(h)
 	return life
 end
 
+-- (Roblox says nothing when a viewport draws blank: a picture's option keeps its name, in words, clear
+-- of the picture, so an empty box never hides which one it is: UI/LookPics)
+local function namedPictures(h)
+	local n, drawn = 0, 0
+	for _, box in h.realPlayerGui:GetDescendants() do
+		if box.Name == "PictureBox" then
+			local pic = box:FindFirstChild("Picture")
+			drawn += if pic and pic.ImageTransparency == 0 then 1 else 0
+			local b = box.Parent
+			local name = b:FindFirstChild("OptionName")
+			n += 1
+			h.assert(b:IsA("TextButton") and b.Active, "an option with a picture can't be pressed")
+			h.assert(name ~= nil and name.Visible and #name.Text > 0 and name.TextTransparency < 0.1, "an option with a picture has no name: " .. tostring(b:GetAttribute("Option")))
+			-- (two lines of 12 px letters, about 6.9 px each: a name longer than that is cut)
+			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and #name.Text * 6.9 <= 2 * name.AbsoluteSize.X * 0.92, "an option's name doesn't fit under its picture: " .. name.Text)
+			-- (the picture ends NAME_H over the foot of the tile; the name stands on the foot)
+			h.assert(box.Size.Y.Scale == 1 and box.Size.Y.Offset + box.Position.Y.Offset <= -30 and name.AnchorPoint.Y == 1 and name.Size.Y.Offset - name.Position.Y.Offset <= 31, "the picture is over the name")
+		end
+	end
+	h.assert(n > 5, "no option has a picture")
+	h.assert(drawn > 5, "the options' pictures aren't drawn: " .. drawn .. " of " .. n)
+end
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
 local function overlay(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -825,6 +847,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Tab_clothes"), "no Clothes tab")
 			h.wait(0.6)
+			namedPictures(h)
 			h.quiet()
 		end,
 	},
@@ -3399,6 +3422,7 @@ local STATES = {
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its outfit")
 			h.assert(h.findText("PRESETS") == nil and h.findText("WEAR MY CLASS") == nil, "the creator still offers presets")
+			namedPictures(h)
 		end,
 	},
 	{
@@ -3434,6 +3458,7 @@ local STATES = {
 			end, R6Rig, { tab = "hair" })
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its hair")
+			namedPictures(h)
 		end,
 	},
 	{

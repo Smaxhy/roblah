@@ -2578,7 +2578,7 @@ function App.start()
 	end
 
 	-- (builds) what's worn (Hunter/Wearables): wearEquip { id, slot? }, wearRemove { slot },
-	-- wearBuy { id }, wearSell { id }
+	-- wearBuy { id }, wearSell { id }, wearBest { id = "all" }
 	function actions.wear(what: string, payload: any, after)
 		local res = call(what, payload)
 		if res then
