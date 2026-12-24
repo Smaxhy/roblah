@@ -1575,7 +1575,7 @@ function Cinematics.step(dt: number)
 		local plan = cur.plan
 		cur.t += dt
 		-- the player's character went (a respawn): a cutscene about them ends
-		if (plan.followsMe or cur.kind=="bossIntro" or cur.kind=="midBoss" or cur.kind=="worldBoss") and cur.char then
+		if (plan.followsMe or cur.kind=="bossIntro" or cur.kind=="midBoss" or cur.kind=="worldBoss" or cur.kind=="bossPhase" or cur.kind=="lastBlow") and cur.char then
 			local ch, _, hum = me()
 			if ch ~= cur.char or (hum and hum.Health <= 0) then
 				finish(true)
@@ -1611,6 +1611,10 @@ function Cinematics.step(dt: number)
 			return
 		end
 		local sh, k, eye, at, fov, roll = sample(plan, cur.t)
+		if eye ~= eye or at ~= at or fov ~= fov then
+			-- (a lens that is nowhere shows nothing: the frame fails, and the camera is given back)
+			error("the shot has no place")
+		end
         if plan.stage then plan.stage(table.find(plan.shots,sh),k) end
 		-- (a boss's own scene: its body, its set, in the scene's own seconds)
 		if plan.tick and plan.tick(cur.t / (plan.scaled or 1), dt) == false then
@@ -1970,7 +1974,7 @@ end
 -- camera: everything is put back, the camera is Roblox's own (Custom, on your Humanoid) and the
 -- controls work. Cinematics.watchdog(dt) is one look (tests call it); Cinematics.guard() says
 -- what it has had to put right.
-local guard = { conn = nil :: any, stuck = 0, saves = 0, last = nil :: string?, backAge = 0 }
+local guard: any = { conn = nil :: any, stuck = 0, still = 0, at = 0, cur = nil :: any, saves = 0, last = nil :: string?, backAge = 0 }
 local GATE_BEATS = { gateEnter = true, bossIntro = true, midBoss = true, bossPhase = true, lastBlow = true, doorCloses = true }
 local function saved(why: string)
 	guard.saves += 1
@@ -1985,8 +1989,16 @@ function Cinematics.watchdog(dt: number)
 	if cur then
 		local plan = cur.plan
 		local why: string? = nil
-		if now - cur.started > plan.length + 1.5 then
+		-- (its frames stopped: nothing on the screen moves, so it is not waited out)
+		if guard.cur ~= cur or guard.at ~= cur.t then
+			guard.cur, guard.at, guard.still = cur, cur.t, 0
+		else
+			guard.still += dt
+		end
+		if now - cur.started > plan.length + 0.9 then
 			why = "it ran past its end"
+		elseif not plan.screenOnly and guard.still > 0.8 then
+			why = "its frames stopped"
 		elseif not walking then
 			why = "walking ended"
 		elseif not plan.screenOnly and cur.char and ch ~= cur.char then

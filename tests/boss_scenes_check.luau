@@ -548,6 +548,121 @@ if not next(only) or only.last then
 	beat("last blow by somebody who isn't here", "hollow_king", { kind = "lastBlow", killer = 77, who = "Somebody", hold = Ent.FALL }, nil, true)
 end
 
+print("the camera always comes back")
+do
+	local Phases, Last = env.load("BossPhases"), env.load("LastBlow")
+	-- (each kind of scene, broken in each way it can break: how long until the camera is yours)
+	local SCENES = {
+		{ "entrance", "orc_warlord", {} },
+		{ "change", "orc_warlord", { kind = "bossPhase", way = "blaze", phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." } },
+		{ "last blow", "orc_warlord", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL } },
+	}
+	local function broken(how)
+		-- the scene's own code, going wrong a second into it
+		return function(real)
+			return function(K, ...)
+				local a = real(K, ...)
+				local C = K.C or K -- (a strike is given more than the set)
+				local each = C.each
+				if how == "a frame fails" then
+					C.each = function(t, dt)
+						if t > 1 then
+							error("broken on purpose")
+						end
+						if each then
+							each(t, dt)
+						end
+					end
+				elseif how == "a cue fails" then
+					C:at(1, function()
+						error("broken on purpose")
+					end)
+				elseif how == "the lens is nowhere" then
+					local nan = 0 / 0
+					C.each = function(t, dt)
+						if each then
+							each(t, dt)
+						end
+						if t > 1 then
+							for _, sh in C.P.shots do
+								sh.move = function()
+									return V(nan, nan, nan), V(0, 0, 0)
+								end
+							end
+						end
+					end
+				end
+				return a
+			end
+		end
+	end
+	for _, sc in SCENES do
+		for _, how in { "a frame fails", "a cue fails", "the lens is nowhere", "the boss is gone", "you fall", "you leave", "a new body", "the Gate ends" } do
+			setUp(sc[2])
+			me.model:SetAttribute("Class", "fighter")
+			local d = data(sc[3])
+			local t, key = nil, nil
+			if sc[1] == "entrance" then
+				t, key = Ways, d.staging
+			elseif sc[1] == "change" then
+				t, key = Phases.ways, "blaze"
+			else
+				t, key = Last.STRIKES, "fighter"
+			end
+			local real = t[key]
+			local swap = how == "a frame fails" or how == "a cue fails" or how == "the lens is nowhere"
+			if swap and type(real) == "function" then
+				t[key] = broken(how)(real)
+			end
+			local ok = Cine.play(d)
+			t[key] = real
+			local c = Cine.current()
+			if not check(ok and c and not c.screenOnly, sc[1] .. ", " .. how .. ": (it plays)") then
+				continue
+			end
+			local L = c.length
+			for _ = 1, 24 do
+				step(1 / 20)
+			end
+			local from, limit = 1.2, 1
+			if how == "the boss is gone" then
+				boss.model:Destroy()
+			elseif how == "you fall" then
+				hum.Health = 0
+			elseif how == "you leave" then
+				player.Character = nil
+			elseif how == "a new body" then
+				local other = Actors.person(env.workspace, { name = "Again", preset = "commander", rank = 4 })
+				local h2 = roblox.Instance.new("Humanoid")
+				h2.Parent = other.model
+				player.Character = other.model
+				other.model.Parent = env.workspace
+				me.again = other
+			elseif how == "the Gate ends" then
+				walking = false
+			elseif how == "a cue fails" then
+				limit = L - from + 0.2 -- (it plays on, and ends when it should)
+			end
+			-- (one that broke before now is over already: that is quicker still)
+			local s = 0
+			while Cine.active() and s < 9 do
+				step(1 / 20)
+				s += 1 / 20
+			end
+			walking = true
+			check(s <= limit and controls and not hidden, string.format("%s, %s: the camera, the controls and the HUD are yours after %.2f s", sc[1], how, s), string.format("controls %s, HUD hidden %s, limit %.2f", tostring(controls), tostring(hidden), limit))
+			for _ = 1, 20 do
+				step(1 / 20)
+			end
+			check(how == "you leave" or cam.CameraType == Enum.CameraType.Custom, sc[1] .. ", " .. how .. ": and it is Roblox's own again", tostring(cam.CameraType))
+			if me.again then
+				me.again.model:Destroy()
+			end
+			table.clear(env.warnings)
+		end
+	end
+end
+
 print("rules for all of them")
 do
 	local who = bossOf[ways[1]]
