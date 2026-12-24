@@ -13,7 +13,7 @@
 		h.live()          what is out right now: { parts, beams, emitters, lights, sprites, planes,
 		                  pooledOut, rigs, lightsOn, highlights, loose = instances not handed to Debris }
 		h.dump(tag)       the frame as tools/vfx/render_fx.py reads it
-		h.rec             the recorder (tools/vfx/layer_audit.luau): every instance made, particle
+		h.rec             the recorder: every instance made, particle
 		                  emitted and CombatFx call, with the primitive and the phase that made it
 
 	Lune quirks handled here: a part's Position doesn't move it (its CFrame is set instead), an
@@ -38,6 +38,7 @@ function H.new(opts: any?)
 		ROOT ..= "/"
 	end
 	local h: any = {}
+	h.livePlayer = O.livePlayer -- (one player table the modules keep: set its Character as you go)
 	local REAL = setmetatable({}, { __mode = "k" })
 	local function unwrap(v)
 		return REAL[v] or v
@@ -331,6 +332,14 @@ function H.new(opts: any?)
 	h.lookAt = lookAt
 	local touch = O.tier == "low"
 	Loader.globals = {
+		-- (sounds: client/WorldSfx loads too, for a check to listen in on)
+		Random = if O.sounds then { new = function()
+			return { NextNumber = function(_, a, b)
+				return (a or 0) + math.random() * ((b or 1) - (a or 0))
+			end, NextInteger = function(_, a, b)
+				return math.random(a, b)
+			end }
+		end } else nil,
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 		CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Rect = roblox.Rect,
 		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
@@ -395,7 +404,13 @@ function H.new(opts: any?)
 				end }
 			elseif name == "Players" then
 				-- (h.player: a stand-in for you, { Character = rig, UserId = 1 }; nil: nobody)
-				return { LocalPlayer = h.player, GetPlayers = function()
+				if h.player and not h.livePlayer and h.player.FindFirstChildOfClass == nil then
+					h.gui = h.gui or roblox.Instance.new("Folder")
+					h.player.FindFirstChildOfClass = function()
+						return wrap(h.gui)
+					end
+				end
+				return { LocalPlayer = if h.livePlayer then h.livePlayer else h.player, GetPlayers = function()
 					return if h.player then { h.player } else {}
 				end, GetPlayerByUserId = function(_, id)
 					return if h.player and id == 1 then h.player else nil
@@ -435,6 +450,7 @@ function H.new(opts: any?)
 		return if ok then m else nil
 	end
 	h.optional = optional
+	h.wrap = wrap
 	local CombatFx = Loader.require(client.CombatFx)
 	local SkillFx = Loader.require(client.SkillFx)
 	local WeaponFx = Loader.require(client.WeaponFx)
@@ -763,7 +779,9 @@ function H.new(opts: any?)
 					end
 				end
 				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = if own then 0 else d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
-			elseif d:IsA("Beam") and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
+			elseif d:IsA("Beam") and (select(2, pcall(function()
+				return d.Enabled
+			end)) ~= false) and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
 				local a0, a1 = d.Attachment0, d.Attachment1
 				local p0 = a0.Parent.CFrame * a0.CFrame
 				local p1 = a1.Parent.CFrame * a1.CFrame
@@ -775,7 +793,29 @@ function H.new(opts: any?)
 				})
 			end
 		end
-		local out: any = { tag = tag, parts = parts, beams = beams, gems = gems, now = now, t = now }
+		local out: any = { tag = tag, parts = parts, beams = beams, gems = gems, now = now, t = now, lights = {} }
+		-- (the lights that are lit: the renderer shades the solid pieces with them)
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("PointLight") then
+				pcall(function()
+					if d.Brightness > 0.05 and d.Enabled ~= false then
+						local p = d.Parent.Position
+						table.insert(out.lights, { at = { p.X, p.Y, p.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, k = d.Brightness, r = d.Range })
+					end
+				end)
+			end
+		end
+		-- (client/FxPieces' one black frame: the shapes in it and where the lines run to)
+		local FxPieces = h.optional("FxPieces")
+		if FxPieces and FxPieces._frame then
+			local list = {}
+			for _, b in FxPieces._frame.bodies do
+				local of = unwrap(b.of)
+				table.insert(list, { cf = { of.CFrame:GetComponents() }, size = { of.Size.X, of.Size.Y, of.Size.Z }, color = { 1, 1, 1 }, t = 0, mat = "White", shape = if of:IsA("Part") then of.Shape.Name else "Block" })
+			end
+			local at = FxPieces._frame.at
+			out.frame = { at = { at.X, at.Y, at.Z }, parts = list }
+		end
 		if h.FxSprites and h.FxSprites.live then
 			local ok, live = pcall(h.FxSprites.live)
 			out.sprites = if ok then live else nil
@@ -795,7 +835,7 @@ function H.new(opts: any?)
 	-- Returns the peaks (pooled parts, sprites, planes, lights, beam rigs, Highlights), the
 	-- particles emitted in any one second, the moves played, the composer's stats and each
 	-- move it began (h.FxLayers, when there is one).
-	function h.groupFight(): any
+	function h.groupFight(crew: number?): any
 		local Abilities, SkillFx, WeaponFx = h.Abilities, h.SkillFx, h.WeaponFx
 		local V, C3 = roblox.Vector3.new, roblox.Color3.fromRGB
 		local function P(v)
@@ -825,7 +865,7 @@ function H.new(opts: any?)
 			table.insert(errs, tostring(e))
 		end
 		local hunters, monsters = {}, {}
-		for i = 1, 4 do
+		for i = 1, crew or 4 do
 			local at = V(-9 + i * 4, 3, 12)
 			hunters[i] = { at = at, model = h.rig("crystal_longsword", at, 2) }
 		end
@@ -919,6 +959,11 @@ function H.new(opts: any?)
 	function h.rig(base: string?, at: Vector3?, stars: number?, shiny: boolean?): any
 		local m = h.R6Rig.build({}, { weapon = { base = base or "crystal_longsword", stars = stars or 1, shiny = shiny == true } })
 		unwrap(m).Parent = workspace
+		-- (alive: a body with no Health set reads as an error here, and its trails and arcs as put away)
+		local hum = unwrap(m):FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.MaxHealth, hum.Health = 100, 100
+		end
 		if at then
 			local shift = at - roblox.Vector3.new(0, 3, 0)
 			for _, d in unwrap(m):GetDescendants() do

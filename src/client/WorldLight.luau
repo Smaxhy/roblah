@@ -40,7 +40,9 @@ local AIR = { "Density", "Haze", "Glare", "Offset", "Color", "Decay" }
 
 local saved: any = nil -- the light as it was before the walk
 local made: { Instance } = {}
-local grade: any, air: any, sky: any, clouds: any, bloom: any = nil, nil, nil, nil, nil
+local grade: any, air: any, sky: any, clouds: any, bloom: any, rays: any = nil, nil, nil, nil, nil, nil
+-- (High only: soft light round the sun, out of doors. client/Graphics sets it)
+WorldLight.RICH = false
 local now: any = nil -- the mood on the screen (eased)
 local dungeon: any = nil -- { theme, accent, kind }
 local where = ""
@@ -91,6 +93,7 @@ function WorldLight.begin()
 	end)
 	pcall(function()
 		grade = add("ColorCorrectionEffect", "PlaceGrade", {}, Lighting)
+		rays = add("SunRaysEffect", "PlaceRays", { Intensity = 0.045, Spread = 0.7, Enabled = false }, Lighting)
 	end)
 	pcall(function()
 		bloom = Lighting:FindFirstChild("LifeSimBloom")
@@ -135,7 +138,7 @@ function WorldLight.finish()
 		end)
 	end
 	table.clear(made)
-	grade, air, sky, clouds, bloom = nil, nil, nil, nil, nil
+	grade, air, sky, clouds, bloom, rays = nil, nil, nil, nil, nil, nil
 end
 
 function WorldLight.active(): boolean
@@ -251,6 +254,20 @@ local function put(inst: any, prop: string, value: any)
 	inst[prop] = value
 end
 
+-- (Low and Medium burn fewer lamps: the shade is lifted a little to make up for them, the more the
+-- darker the place is. client/Graphics sets it)
+WorldLight.LIFT = 0
+local function lifted(c: Color3): Color3
+	local light = math.max(c.R, c.G, c.B)
+	local k = WorldLight.LIFT * math.clamp(1.25 - light * 1.4, 0, 1)
+	if k <= 0 then
+		return c
+	end
+	local by = 1 + k / math.max(0.08, light)
+	return Color3.new(math.min(1, c.R * by), math.min(1, c.G * by), math.min(1, c.B * by))
+end
+WorldLight.lifted = lifted
+
 local lastPlace = ""
 function WorldLight.step(dt: number)
 	if not saved or not Moods then
@@ -279,8 +296,8 @@ function WorldLight.step(dt: number)
 	pcall(function()
 		put(Lighting, "ClockTime", m.clock)
 		put(Lighting, "Brightness", m.brightness)
-		put(Lighting, "Ambient", m.ambient)
-		put(Lighting, "OutdoorAmbient", m.outdoor)
+		put(Lighting, "Ambient", lifted(m.ambient))
+		put(Lighting, "OutdoorAmbient", lifted(m.outdoor))
 		put(Lighting, "EnvironmentDiffuseScale", m.diffuse)
 		put(Lighting, "EnvironmentSpecularScale", m.specular)
 		put(Lighting, "FogStart", m.fogStart)
@@ -314,6 +331,9 @@ function WorldLight.step(dt: number)
 			local w = cityFolder()
 			local weather = w and w:GetAttribute("Weather")
 			put(clouds, "Cover", if weather == "rain" then 0.86 elseif weather == "fog" then 0.7 else 0.44)
+		end
+		if rays then
+			put(rays, "Enabled", WorldLight.RICH and not m.inside and dungeon == nil)
 		end
 		-- (the bloom only as the place changes: a fight leans on it in between, client/PostFx)
 		if bloom and jump then

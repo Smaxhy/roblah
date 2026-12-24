@@ -9,7 +9,7 @@
 	what a small party used to.
 		step     within               at most (besides your own figure)
 		full     Garb.near            Garb.most[1]       (High 9, Medium 5, Low 0, besides yours)
-		mid      Garb.near x 2.4      Garb.most[2]       (High 15, Medium 10, Low 4)
+		mid      Garb.near x 2.4      Garb.most[2]       (High 15, Medium 10, Low 3)
 		far      anything further
 	Your own figure, and anyone shown in a menu's picture, is always full.
 

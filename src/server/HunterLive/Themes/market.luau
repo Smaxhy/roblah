@@ -61,7 +61,7 @@ return function(K)
 				local y = room.H - r(9, 13)
 				b:deco(V3(room.W, 0.25, 0.25), room:cf(0, y, z), rgb(60, 50, 40), M.Fabric, { name = "LanternLine", role = "rope_strand" })
 				for j = -2, 2 do
-					b:deco(V3(1.6, 2, 1.6), room:cf(j * room.W / 6, y - 1.4, z), LAMPS[(j + k + 3) % #LAMPS + 1], M.Neon, { shape = BALL, name = "PaperLantern" })
+					b:deco(V3(2.1, 1.7, 1.7), room:cf(j * room.W / 6, y - 1.4, z) * CFrame.Angles(0, 0, math.pi / 2), LAMPS[(j + k + 3) % #LAMPS + 1], M.Neon, { shape = K.CYL, name = "PaperLantern" })
 				end
 			end
 		end,

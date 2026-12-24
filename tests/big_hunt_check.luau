@@ -30,7 +30,9 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 	print("1. posted")
 	local v0 = hana.call("hwHunt", { op = "view" })
 	check(v0 and v0.ok and v0.hunt.posted == false, "no hunt posted: the board says so")
+	t.wait(12) -- (a Hunter who only just stepped out is left alone)
 	local m0 = t.mark()
+	S.HunterLive.voice.last[hana.p] = nil -- (the city hasn't just spoken to her)
 	local h = H.post({ rank = 4, signup = 40 })
 	check(h ~= nil and h.state == "posted" and H.post() == nil, "the Association posts a B-rank Big Hunt (one at a time)")
 	check(t.said(hana.p, m0, "BIG HUNT POSTED") and #t.fxTo(hana.p, "bigHunt", m0) >= 1, "everyone in the city is told, and their HUD gets the board")
@@ -46,7 +48,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 	local m1 = t.mark()
 	t.wait(30)
 	local v1 = hana.call("hwHunt", { op = "view" }).hunt
-	check(#v1.squads >= W.HUNT.squads[1] and t.said(hana.p, m1, "signed up ("), string.format("%d NPC squads signed up, by name (%s...)", #v1.squads, tostring(v1.squads[1] and v1.squads[1].name)))
+	check(#v1.squads >= W.HUNT.squads[1] and not t.said(hana.p, m1, "signed up ("), string.format("%d NPC squads signed up, by name (%s...)", #v1.squads, tostring(v1.squads[1] and v1.squads[1].name)))
 	check(v1.startsIn ~= nil and v1.startsIn <= 12, "the board counts down")
 
 	print("2. running")

@@ -8,7 +8,7 @@
 	               place's own colour and never black, the haze a long hall fades into, the grade);
 	               its lamps are trimmed to pools of light, its shiny glass walls become stone
 	  the air      slow motes of light drifting round the camera, and a low mist on the floor
-	  the lamps    only the ones near you are on, and every few far ones: a budget, for the GPU
+	  the lamps    only the nearest few are on, and the boss's and the way out's (client/Lamps)
 
 	It turns on when your character is inside a dungeon and off again when you leave.
 
@@ -29,6 +29,11 @@ DungeonMood.RANGE = 54 -- (the widest pool of light: its lampRange)
 local WorldLight: any = nil
 pcall(function()
 	WorldLight = require(script.Parent:WaitForChild("WorldLight", 5) :: ModuleScript)
+end)
+
+local Lamps: any = nil
+pcall(function()
+	Lamps = require(script.Parent:WaitForChild("Lamps", 5) :: ModuleScript)
 end)
 
 local BLACK = Color3.new(0, 0, 0)
@@ -59,18 +64,10 @@ end
 
 -- Only cull lamps created by the map builder. Never touch a spell's own light.
 local lamps=setmetatable({},{__mode="k"})
-local function budget(model,at)
-    local list=lamps[model]
-    if not list then return end
-    for light,holder in list do
-        if not light.Parent or not holder.Parent then
-            list[light]=nil
-        else
-            local distance=(holder.Position-at).Magnitude
-            local on=distance<(if light.Enabled then 182 else 158)
-            if light.Enabled~=on then light.Enabled=on end
-        end
-    end
+local function budget(model, at)
+	if lamps[model] and Lamps then
+		Lamps.pick(lamps[model], at)
+	end
 end
 local watched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function watch(model: Instance)
@@ -86,8 +83,8 @@ local function watch(model: Instance)
     end)
     local function register(d)
         treat(d,lamp)
-        if d:IsA("PointLight") and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
-            list[d]=d.Parent
+        if Lamps and (d:IsA("PointLight") or d:IsA("SpotLight")) and d:GetAttribute("DungeonLamp") and d.Parent and d.Parent:IsA("BasePart") then
+            Lamps.add(list,d,d.Parent)
         end
     end
 	model.DescendantAdded:Connect(function(d)
@@ -201,9 +198,7 @@ local art: any
 local function leave()
 	if art then art.clear() end
     if active then
-        for light in lamps[active] or {} do
-            if light.Parent then light.Enabled=true end
-        end
+        if Lamps and lamps[active] then Lamps.restore(lamps[active]) end
     end
     active = nil
 	for _, i in made do
