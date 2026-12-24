@@ -206,7 +206,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 				Kit.note(list, "Everyone here can see it and ask to join you. Press it again to take it off.", at())
 			end
 			for _, p in party.posts or {} do
-				row({ name = "Post_" .. p.userId, icon = Kit.face({ id = p.userId, name = p.name, size = 40 }), title = p.name .. " wants a party", sub = string.format("For %s. %s.", tostring(p.goalText), if (p.crew or 1) > 1 then "They are " .. p.crew .. " now" else "On their own now"), value = "Ask to join", valueWidth = 90, valueColor = C.accentHi, onClick = function()
+				row({ name = "Post_" .. p.userId, icon = Kit.who({ id = p.userId, name = p.name, size = 40 }), title = p.name .. " wants a party", sub = string.format("For %s. %s.", tostring(p.goalText), if (p.crew or 1) > 1 then "They are " .. p.crew .. " now" else "On their own now"), value = "Ask to join", valueWidth = 90, valueColor = C.accentHi, onClick = function()
 					act("partyAsk", { userId = p.userId })
 				end })
 			end
@@ -215,12 +215,12 @@ function Together.open(parent: Instance, call: any, toast: any)
 		-- EVERYONE HERE
 		Kit.section(list, "Players here", at(), if #(tr.people or {}) > 0 then tostring(#tr.people) else nil)
 		if rival and not spot.asked then
-			row({ name = "Rival", icon = Kit.face({ id = rival.userId, name = rival.name, size = 40, ring = C.crimson }), title = rival.name .. ", your rival", sub = string.format("%s. You won %d, they won %d.", string.upper(string.sub(tostring(rival.class), 1, 1)) .. string.sub(tostring(rival.class), 2), rival.losses or 0, rival.wins or 0) })
+			row({ name = "Rival", icon = Kit.who({ id = rival.userId, name = rival.name, size = 40, ring = C.crimson }), title = rival.name .. ", your rival", sub = string.format("%s. You won %d, they won %d.", string.upper(string.sub(tostring(rival.class), 1, 1)) .. string.sub(tostring(rival.class), 2), rival.losses or 0, rival.wins or 0) })
 		end
 		local friend = {}
 		for _, f in party.friends or {} do
 			friend[f.userId] = true
-			row({ name = "Go_" .. f.userId, icon = Kit.face({ id = f.userId, name = f.name, size = 40 }), title = f.name, sub = "Your friend. Walk together, and go into Gates together", value = "Go there", valueWidth = 80, valueColor = C.accentHi, onClick = function()
+			row({ name = "Go_" .. f.userId, icon = Kit.who({ id = f.userId, name = f.name, size = 40 }), title = f.name, sub = "Your friend. Walk together, and go into Gates together", value = "Go there", valueWidth = 80, valueColor = C.accentHi, onClick = function()
 				local d = act("meetFriend", { uid = f.userId })
 				if d and d.ok ~= false then
 					close()
@@ -228,7 +228,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 			end })
 		end
 		for _, p in tr.people or {} do
-			row({ name = "Trade_" .. p.userId, icon = Kit.face({ id = p.userId, name = p.name, size = 40 }), title = p.name, sub = if friend[p.userId] then "Swap weapons or money" else "Here on this server", value = "Trade", valueColor = C.accentHi, onClick = function()
+			row({ name = "Trade_" .. p.userId, icon = Kit.who({ id = p.userId, name = p.name, size = 40 }), title = p.name, sub = if friend[p.userId] then "Swap weapons or money" else "Here on this server", value = "Trade", valueColor = C.accentHi, onClick = function()
 				act("tradeAsk", { userId = p.userId })
 			end })
 		end

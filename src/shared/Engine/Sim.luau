@@ -2295,9 +2295,6 @@ end
 function Sim:moveIntoHome(life: any, id: string, extra: any)
 	Market.moveIn(self, life, id, extra)
 end
-function Sim:sellHome(life: any, extra: any): number
-	return Market.sellHome(self, life, extra)
-end
 function Sim:marketsView(life: any): any
 	return Market.view(self, life)
 end
@@ -2314,7 +2311,11 @@ function Sim:buyHome(life: any, id: string): (any, string?)
 	end
 	return report
 end
-function Sim:sellHome(life: any): (any, string?)
+-- (extra: a card that sells it (Engine/Effects) takes the words and the money along with its own)
+function Sim:sellHome(life: any, extra: any?): (any, string?)
+	if extra then
+		return Market.sellHome(self, life, extra)
+	end
 	if not life.alive then
 		return nil, "This life is over."
 	end
