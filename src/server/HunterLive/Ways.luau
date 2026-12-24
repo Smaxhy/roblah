@@ -610,7 +610,7 @@ function Ways.install(H: any, X: any): any
 	end
 	function X.clear(player: any)
 		base.clear(player)
-		states[player], saves[player] = nil, nil
+		states[player], saves[player], weary[player] = nil, nil, nil
 	end
 	-- (how much quicker blows come now: a share added to what the build gives)
 	function W.haste(player: any, life: any): number

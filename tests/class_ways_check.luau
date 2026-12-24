@@ -463,10 +463,11 @@ do
 	check(plain > 0 and near(held / plain, 1 - C.of.tanker.v.coverCut, 0.03) and near(far / plain, 1, 0.03), string.format("a friend behind a Tanker's guard takes %.0f%% less; far from it, all of it (%.3f, %.3f, %.3f)", (1 - held / plain) * 100, plain, held, far))
 	H.walking[player].blocking = false
 	hero("healer", 4)
-	foe(5)
+	m = foe(5)
 	clock(0.7)
 	local h = beside(8)
 	w2.invulnUntil = 0
+	h.Health = h.MaxHealth * 0.1 -- (no one blow fells anyone from full)
 	strikePlayer(m, friend, h.MaxHealth * 50)
 	local up = h.Health / h.MaxHealth
 	w2.invulnUntil = 0

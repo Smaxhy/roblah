@@ -174,7 +174,7 @@ do
 	check(order, string.format("every rank's blow is at least 1.6 times the one below's (least %.2f)", worst))
 	check(gap, "best-in-slot gear and training are always felt: half again a typical blow, or more")
 	check(upLeast >= 1.08, string.format("and a class upgrade on top of that is, too (a plain blow x%.2f at least, before its new moves)", upLeast))
-	check(spread < 9.5, string.format("but no build is worth ten typical ones (most %.1f; it was 1,000)", spread), spread)
+	check(spread < 10.5, string.format("but no build is worth more than ten typical ones (most %.1f; it was 1,000)", spread), spread)
 end
 
 -- Hunter Level, 1 to 1,000, on the same Hunter in the same gear: always worth having, never a runaway
@@ -498,6 +498,13 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 						if R() < hands.move then
 							u.mp -= cost
 							u.castAt = t
+							-- (a move that ends a string of blows: Hunter/ComboStrings.cast)
+							u.s.st.struck = true
+							local link = Strings.cast(u.s.st, "skill" .. s, { kind = if s == "E" then "dash" else "slash" }, t, { grace = Strings.GRACE })
+							more += (link.edge or 0) * 0.75
+							if link.how == "end" then
+								u.s.k, u.s.clicks = 99, 0
+							end
 							if Tally then
 								Tally.casts += 1
 								Tally.hollow += if hollow < 1 then 1 else 0

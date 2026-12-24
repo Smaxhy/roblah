@@ -3469,7 +3469,7 @@ function HunterLive.install(S)
 			local kind = ab.kind
 
 			if ab.play and PW.plays and PW.plays.run({
-				player = player, ch = ch, h = h, root = root, life = life, ab = ab, slot = slot, class = class, pos = pos, look = look, aim = aim,
+				player = player, ch = ch, h = h, root = root, life = life, ab = ab, slot = slot, class = class, pos = pos, look = look, aim = aim, link = link,
 				floorY = msg.floor, dmg = dmg, base = base, msg = msg, apply = apply, smartAim = smartAim, focus = paid.focus or PW.focus(player),
 				fine = function(): boolean
 					return walking[player] == castWalk and castWalk.dungeon == castRoom and player.Character == ch and h.Health > 0 and (Ar and Ar.of(player)) == castDuel
