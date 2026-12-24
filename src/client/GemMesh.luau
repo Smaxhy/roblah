@@ -20,6 +20,9 @@
 	  cluster   one tall spire and four leaning off its foot         (the heart of a big one)
 	  icicle    a thin crooked needle with two more off its side     (frost)
 	  boulder   a broken stone                                       (earth)
+	  slabA, slabB   a piece of floor broken out of it, standing on its cut end (client/FxPieces.ground)
+	  petal     a leaf of light, bowed outward (toward +Z), its tip up         (a healer's flower)
+	  fang      a thorn that bends as it goes up (toward +Z)                   (void, venom, bone)
 ]]
 local GemMesh = {}
 
@@ -136,6 +139,87 @@ local function boulder(out: { Face })
 	end
 end
 
+-- a plate broken out of a floor: its outline ragged, its edges cut back all round
+local OUTLINE = {
+	slabA = { { -0.5, -0.5 }, { 0.42, -0.5 }, { 0.5, -0.12 }, { 0.26, 0.02 }, { 0.22, 0.26 }, { -0.06, 0.5 }, { -0.2, 0.12 }, { -0.44, -0.02 } },
+	slabB = { { -0.4, -0.5 }, { 0.5, -0.5 }, { 0.38, -0.16 }, { 0.46, 0.16 }, { 0.3, 0.5 }, { 0.04, 0.16 }, { -0.2, 0.2 }, { -0.5, -0.16 } },
+}
+local function slab(out: { Face }, name: string)
+	local front, back, rim = {}, {}, {}
+	for i, p in OUTLINE[name] do
+		local cut = if i % 2 == 0 then 0.8 else 0.9
+		front[i] = V(p[1] * cut, p[2] * (if p[2] < 0 then 1 else cut), 0.5)
+		rim[i] = V(p[1], p[2], 0.12 - (i % 3) * 0.12)
+		back[i] = V(p[1] * 0.88, p[2] * (if p[2] < 0 then 1 else 0.9), -0.5)
+	end
+	-- (fans round a middle that isn't quite flat, so the big faces catch light in planes)
+	local fm, bm = V(0.03, -0.06, 0.62), V(-0.04, -0.04, -0.56)
+	local n = #front
+	for i = 1, n do
+		local j = i % n + 1
+		face(out, V(0, 0, 0), 0.86 + (i * 5 % 4) * 0.045, { front[i], front[j], fm })
+		face(out, V(0, 0, 0), 0.62 + (i * 3 % 4) * 0.05, { back[i], back[j], bm })
+		face(out, V(0, 0, 0), 0.7 + (i * 7 % 5) * 0.06, { front[i], front[j], rim[j] })
+		face(out, V(0, 0, 0), 0.66 + (i * 7 % 5) * 0.06, { front[i], rim[j], rim[i] })
+		face(out, V(0, 0, 0), 0.5 + (i * 3 % 5) * 0.05, { rim[i], rim[j], back[j] })
+		face(out, V(0, 0, 0), 0.5 + (i * 3 % 5) * 0.05, { rim[i], back[j], back[i] })
+	end
+end
+local function petal(out: { Face })
+	local rows = {}
+	local N = 6
+	for k = 0, N do
+		local t = k / N
+		local w = 0.5 * math.sin(pi * math.clamp(t * 0.93 + 0.05, 0, 1) ^ 0.82) ^ 0.75
+		local z = -0.42 + 0.9 * t ^ 1.7
+		rows[k] = { V(-w, t - 0.5, z + w * 0.34), V(0, t - 0.5, z), V(w, t - 0.5, z + w * 0.34) }
+	end
+	rows[N] = { V(0, 0.5, 0.48), V(0, 0.5, 0.48), V(0, 0.5, 0.48) }
+	for k = 0, N - 1 do
+		local a, b = rows[k], rows[k + 1]
+		for i = 1, 2 do
+			local shade = (if i == 1 then 1 else 0.86) * (0.74 + 0.26 * k / (N - 1))
+			for side = -1, 1, 2 do
+				-- (both sides of a leaf: the one toward the middle of the flower is the lighter)
+				local c = (a[i] + a[i + 1] + b[i] + b[i + 1]) / 4 + V(0, 0, side)
+				local s2 = shade * (if side > 0 then 0.8 else 1)
+				local lift = V(0, 0, -side * 0.012)
+				face(out, c, s2, { a[i] + lift, a[i + 1] + lift, b[i + 1] + lift })
+				if k < N - 1 then
+					face(out, c, s2, { a[i] + lift, b[i + 1] + lift, b[i] + lift })
+				end
+			end
+		end
+	end
+end
+local function fang(out: { Face })
+	local rings = {}
+	local N = 4
+	for k = 0, N - 1 do
+		local t = k / N
+		rings[k] = {}
+		for i = 1, 5 do
+			local a = (i - 1) / 5 * 2 * pi + 0.3
+			local r = 0.3 * (1 - t) ^ 0.75
+			rings[k][i] = V(cos(a) * r, t - 0.5, -0.2 + sin(a) * r + 0.66 * t * t)
+		end
+	end
+	local tip = V(0, 0.5, 0.48)
+	for k = 0, N - 1 do
+		local mid = V(0, (k + 0.5) / N - 0.5, -0.2 + 0.66 * ((k + 0.5) / N) ^ 2)
+		for i = 1, 5 do
+			local j = i % 5 + 1
+			local shade = SIDE[i] * (0.8 + 0.2 * k / N)
+			if k < N - 1 then
+				face(out, mid, shade, { rings[k][i], rings[k][j], rings[k + 1][j] })
+				face(out, mid, shade * 0.93, { rings[k][i], rings[k + 1][j], rings[k + 1][i] })
+			else
+				face(out, mid, shade, { rings[k][i], rings[k][j], tip })
+			end
+		end
+	end
+end
+
 local BUILD: { [string]: ({ Face }) -> () } = {
 	spire = function(out)
 		spire(out, CFrame.new(0, -0.5, 0), 0.5, 1, 0.3)
@@ -154,8 +238,16 @@ local BUILD: { [string]: ({ Face }) -> () } = {
 		needle(out, CFrame.new(-0.1, -0.5, -0.08) * CFrame.Angles(0.2, 0, 0.44), 0.12, 0.46, 0.05)
 	end,
 	boulder = boulder,
+	petal = petal,
+	fang = fang,
+	slabA = function(out)
+		slab(out, "slabA")
+	end,
+	slabB = function(out)
+		slab(out, "slabB")
+	end,
 }
-GemMesh.NAMES = { "spire", "double", "cluster", "icicle", "boulder" }
+GemMesh.NAMES = { "spire", "double", "cluster", "icicle", "boulder", "slabA", "slabB", "petal", "fang" }
 
 function GemMesh.geometry(name: string): { Face }?
 	if not SHAPES[name] and BUILD[name] then
@@ -201,7 +293,7 @@ local function build(assets: any, name: string): MeshPart?
 			em:SetFaceColors(t, { cid, cid, cid })
 		end
 	end
-	-- (the editable mesh stays: it is what the part draws, and the five together are under 300 triangles)
+	-- (the editable mesh stays: it is what the part draws, and all of them together are under 700 triangles)
 	table.insert(alive, em)
 	local p = assets:CreateMeshPartAsync((Content :: any).fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
 	p.Name = "FxPart"

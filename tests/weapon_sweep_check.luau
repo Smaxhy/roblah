@@ -25,7 +25,12 @@ local V, CF = roblox.Vector3.new, roblox.CFrame
 local ALL = table.find(process.args, "--all") ~= nil
 local ONLY: { [string]: boolean }? = nil -- (--only=kiln,plain_katana)
 local MODES = { "meshes", "blocks" }
+local PART, PARTS = 1, 1 -- (--part=2/4: that share of the list)
 for _, a in process.args do
+	local p1, p2 = string.match(a, "^%-%-part=(%d+)/(%d+)$")
+	if p1 then
+		PART, PARTS = tonumber(p1) :: number, tonumber(p2) :: number
+	end
 	local m = string.match(a, "^%-%-mode=(.+)$")
 	if m then
 		MODES = { m }
@@ -230,9 +235,47 @@ for _, mode in MODES do
 			table.insert(pick, w)
 		end
 	end
+	if PARTS > 1 then
+		local some = {}
+		for i, w in pick do
+			if (i - 1) % PARTS + 1 == PART then
+				table.insert(some, w)
+			end
+		end
+		pick = some
+	end
 	local KitOf = Loader.require(shared.Hunter.WeaponKit)
 	local far, left, white, muzzle, late, across, ghost, orb = {}, {}, {}, {}, {}, {}, {}, {}
 	local n, blows = 0, 0
+
+	-- (the arc against the blade itself: never drawn before the weapon is there, half of it as it lands)
+	local ahead, arcs = {}, 0
+	local Blow = h.optional("BlowFx")
+	local wasHead = Blow.bladeHead
+	Blow.bladeHead = function(cf, span, hit, k, blade)
+		local f = wasHead(cf, span, hit, k, blade)
+		arcs += 1
+		local said, tag = false, who
+		return function(age: number): number
+			local ok, d = pcall(blade)
+			local at = f(age)
+			if ok and d and not said and age < hit * 0.9 and at > 0.05 then
+				-- (how far the blade still has to come, against how far round the arc's end is)
+				local x, y = d:Dot(cf.LookVector), d:Dot(cf.UpVector:Cross(cf.LookVector))
+				local a = math.deg(math.atan2(y, x))
+				local lead = (at - 0.5) * span - a
+				lead = (lead + 180) % 360 - 180
+				if lead > 12 then
+					said = true
+					table.insert(ahead, string.format("%s: %.0f degrees", tag, lead))
+				end
+			elseif not ok and not said then
+				said = true
+				table.insert(ahead, tag .. ": the blade can't be read")
+			end
+			return at
+		end
+	end
 
 	local model, body, place, t, target
 	local moved: any = nil
@@ -525,6 +568,7 @@ for _, mode in MODES do
 	check(#gone == 0, "every picture it asks for is there", gone)
 	check(next(dupes) == nil, "nothing is drawn twice in one place", keys(dupes))
 	check(#white == 0, "nothing white and big outlives its flash", white)
+	check(#ahead == 0 and arcs > 0, string.format("no arc runs ahead of its blade (%d arcs)", arcs), ahead)
 	check(#left == 0, "and all of it is gone afterwards", left)
 	check(#late == 0, "cut short, its trails stop at once", late)
 	check(#across == 0, "nothing is drawn across the way into a Gate", across)
