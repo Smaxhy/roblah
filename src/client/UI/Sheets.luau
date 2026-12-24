@@ -68,14 +68,22 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			return
 		end
 		local most = if page then Kit.FRAME.page else Kit.FRAME.card
+		-- (the same size and the same middle as Kit.window: its layer is scaled and starts under
+		-- Roblox's own bar, so both are taken out here)
+		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
+		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		local bar = 0
+		pcall(function()
+			bar = if gui and not (gui :: any).IgnoreGuiInset then game:GetService("GuiService"):GetGuiInset().Y else 0
+		end)
 		low = all.X < 700
 		if low then
 			panel.Size = UDim2.new(1, 0, if page then 0.89 else 0.75, 0)
 			rest = UDim2.fromScale(0.5, 1)
 		else
-			local w, h = math.min(most.X, all.X * 0.94), math.min(most.Y, all.Y * 0.88)
+			local w, h = math.min(most.X, all.X * 0.94) / k, math.min(most.Y, (all.Y + bar) * 0.88) / k
 			panel.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
-			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2))
+			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2 - bar / 2 / k))
 		end
 	end
 	fit()

@@ -450,4 +450,24 @@ function Theme.apply(theme: any)
 	Theme.applied = theme
 end
 
+--[[
+	THE LIGHT OF A LIFE: the one colour the life screen takes besides your class's. Where you live
+	gives most of it, how old you are and the season of the year the rest, so a childhood in Mapo
+	and an old age in Gangnam don't look the same. Only for washes and small marks, never for words
+	that mean something.
+]]
+local PLACE_LIGHT = { "blue", "teal", "orange", "violet", "green", "gold" }
+local SEASON_LIGHT = { "green", "gold", "orange", "silver" }
+function Theme.lifeLight(age: number?, year: number?, place: string?): Color3
+	local n = 0
+	for i = 1, #(place or "") do
+		n += string.byte(place :: string, i) * i
+	end
+	local home = Theme.tint[PLACE_LIGHT[n % #PLACE_LIGHT + 1]]
+	local a = age or 20
+	local years = if a < 12 then Theme.tint.gold elseif a < 20 then Theme.tint.teal elseif a < 60 then home else Theme.tint.silver
+	local season = Theme.tint[SEASON_LIGHT[math.floor(year or 0) % #SEASON_LIGHT + 1]]
+	return home:Lerp(years, 0.45):Lerp(season, 0.2)
+end
+
 return Theme

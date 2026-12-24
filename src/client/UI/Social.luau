@@ -408,18 +408,21 @@ function Social.store(ctx, layer: Instance)
 		end
 		aisle = aisle or "Everything"
 		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, ZIndex = 2, Parent = content }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.min(#names, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.clamp(#names, 5, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, name in names do
 			local on = name == aisle
-			local b = Kit.button({ name = "Aisle_" .. i, text = "", style = if on then "primary" else "secondary", size = UDim2.fromScale(1, 1), order = i, zIndex = 3, onClick = function()
+			local b = Kit.button({ name = "Aisle_" .. i, text = "", style = if on then "secondary" else "ghost", size = UDim2.fromScale(1, 1), order = i, zIndex = 3, onClick = function()
 				aisle = name
 				fill(lastStore, lastNote)
 			end })
 			b.Parent = aisles
-			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.onAccent else C.sub)
+			if on then
+				new("Frame", { Name = "Mark", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(24, 2), ZIndex = 5, Parent = b })
+			end
+			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.text else C.sub)
 			-- (a short word on the button: "All" for everything; a long aisle name takes two lines)
-			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.onAccent else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
+			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.text else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
 		end
 
 		-- the promise, up front

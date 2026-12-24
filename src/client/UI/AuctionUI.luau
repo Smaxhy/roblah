@@ -322,7 +322,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local view = if narrow then "grid" else "grid" -- "grid" | "list"
 	local detail: any = nil -- the listing the DETAIL view shows
 	local selling: any = nil -- what the SELL tab is putting up: { kind, gear?, grade?, view }
-	local showFilters = not narrow -- (a phone keeps the filters folded under FILTERS)
+	local showFilters = false -- (the finer filters stay folded under FILTERS until asked for)
 	local form = { mode = "fixed", price = nil, buyout = nil, hours = 48, qty = nil }
 	local confirmFrame: Frame? = nil
 	local timers: { any } = {}
@@ -817,7 +817,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			Parent = parent,
 		}, {
 			Kit.corner(10),
-			Kit.stroke(color, if v.shiny then 2 else 1, if v.shiny then 0.1 else 0.55),
+			Kit.stroke(if v.shiny then color else C.strokeHi, 1, if v.shiny then 0.3 else Kit.KEYLINE),
 			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.sub) }),
 		})
 		Motion.attach(cardF :: any, { sound = "confirm" })
@@ -1054,14 +1054,15 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			Text = "",
 			Size = UDim2.fromOffset(0, 36),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if on then color:Lerp(C.panel, 0.55) else C.panelHi,
+			BackgroundColor3 = if on then C.panelHi:Lerp(C.strokeHi, 0.2) else C.panelHi,
+			BackgroundTransparency = if on then 0 else 1,
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,
 		}, {
 			Kit.corner(8),
 			Kit.padding(0, 12, 0, 10),
-			Kit.stroke(color, if on then 1.5 else 1, if on then 0.05 else 0.6),
+			Kit.stroke(color, 1, if on then 0.35 else 1), -- (its colour is in its icon; only the one you are on has an edge)
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
 		icon.LayoutOrder = 1
@@ -1118,7 +1119,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		for i, v in list do
 			local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(if narrow then 150 else 190, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
 				Kit.corner(10),
-				Kit.stroke(color, 1, 0.45),
+				Kit.stroke(C.strokeHi, 1, Kit.KEYLINE),
 			})
 			Motion.attach(spot :: any, { sound = "confirm" })
 			spot.Activated:Connect(function()
@@ -1227,7 +1228,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			view = "list"
 			render()
 		end, "ViewList")
-		if narrow then
+		do
 			local on = 0
 			for _, k in { "grade", "family", "stars", "shiny", "element", "enchant", "min", "max" } do
 				if q[k] ~= nil then
@@ -1240,7 +1241,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end, "FilterToggle")
 		end
 		if showFilters then
-			local row2 = if narrow then chipRow() else row1
+			local row2 = chipRow()
 			local function c2(text: string, on: boolean, fn: () -> (), name: string?)
 				o += 1
 				chip(row2, text, on, fn, o, name)

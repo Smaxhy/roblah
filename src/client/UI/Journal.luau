@@ -37,6 +37,7 @@ pcall(function()
 end)
 
 local Journal = {}
+local FEW = { ready = 4, active = 4, locked = 3, done = 3, lapsed = 2 }
 local open: Frame? = nil
 local callRef: any = nil
 
@@ -343,7 +344,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local legacy: any = nil
 	local tab = o.tab or "main"
 	local arcFilter: { [string]: string? } = {}
-	local showDone = false
+	local more: { [string]: number } = {} -- (how many past the first few of a group are open)
 	local busy = false
 	local render: () -> ()
 
@@ -549,14 +550,19 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 		end
 		local tileSize = if narrow then 58 else 84
-		local col = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Size = UDim2.new(1, if tl then -(tileSize + 14) else 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
+		local claimable = r.state == "ready" and not r.choice
+		local sideW = if claimable then math.max(88, if tl then tileSize else 0) elseif tl then tileSize else 0
+		local col = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Size = UDim2.new(1, if sideW > 0 then -(sideW + 14) else 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
 		Kit.padding(10, 12, 10, 12).Parent = col
 		new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = col })
+		local side: Frame? = nil
+		if sideW > 0 then
+			-- (what you get, and the press that gets it, together on the right)
+			side = new("Frame", { Name = "Side", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(sideW, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row }, { Kit.list(8, nil, Enum.HorizontalAlignment.Right), Kit.padding(0, 0, 10, 0) })
+		end
 		if tl then
-			local t = Journal.tile(row, tl, tileSize, 0)
+			local t = Journal.tile(side :: Frame, tl, tileSize, 0)
 			if t then
-				t.AnchorPoint = Vector2.new(1, 0)
-				t.Position = UDim2.new(1, -10, 0, 10)
 				if r.state == "locked" then
 					t.BackgroundTransparency = 0.4
 				end
@@ -587,7 +593,8 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Kit.text({ Name = "Why", Text = "This one passed you by. Some doors only open once a life.", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 4, Parent = col })
 			return
 		else
-			for i, g in r.goals or {} do
+			-- (one to claim is done: no counts and bars to read)
+			for i, g in if r.state == "ready" then {} else r.goals or {} do
 				goalLine(col, g, 10 + i, bc)
 			end
 		end
@@ -631,10 +638,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				end
 			end
 		elseif r.state == "ready" then
-			local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 50, Parent = col }, {
-				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if narrow then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			Journal.button(act, "Claim", "CLAIM", GOLD, not busy, function()
+			Journal.button(side :: Frame, "Claim", "CLAIM", GOLD, not busy, function()
 				claim(r.id)
 			end)
 		end
@@ -643,13 +647,6 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	-- ── MAIN and SIDE ──
 	local function questPage(kind: string)
 		local rows = (journal and journal[kind]) or {}
-		local counts = journal and journal.counts or {}
-		-- the whole Journal's progress
-		local strip = HunterUi.row(body, nextOrder(), C.accent, nil)
-		Kit.padding(10, 12, 10, 12).Parent = strip
-		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = strip })
-		Kit.text({ Name = "Progress", Text = string.format('<b>%d</b> of %d quests done in this life  ·  <font color="%s">%d ready</font>  ·  %d in progress', counts.done or 0, counts.total or 0, hex(GOLD), counts.ready or 0, counts.active or 0), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = strip })
-		HunterUi.bar(strip, { value = (counts.done or 0) / math.max(1, counts.total or 1), color = C.accent, height = 8, order = 2 })
 		-- the arcs in this tab: a filter
 		local arcs, seen = {}, {}
 		for _, r in rows do
@@ -667,33 +664,37 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Name = "Arcs",
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, if narrow then 30 else 0),
-				AutomaticSize = if narrow then Enum.AutomaticSize.None else Enum.AutomaticSize.Y,
+				Size = UDim2.new(1, 0, 0, 34),
 				CanvasSize = UDim2.new(),
-				AutomaticCanvasSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+				AutomaticCanvasSize = Enum.AutomaticSize.X,
 				ScrollingDirection = Enum.ScrollingDirection.X,
 				ScrollBarThickness = 0,
 				LayoutOrder = nextOrder(),
 				Parent = body,
-			}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = not narrow, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
 			local function arcButton(id: string?, text: string, order: number)
 				local on = filter == id
+				local face, ink = Kit.pickFace(on)
 				local b = new("TextButton", {
 					Name = "Arc_" .. (id or "all"),
 					AutoButtonColor = false,
 					Size = UDim2.fromOffset(0, 26),
 					AutomaticSize = Enum.AutomaticSize.X,
-					BackgroundColor3 = if on then C.accent else C.panelHi,
+					BackgroundColor3 = face,
 					Text = text,
-					TextColor3 = if on then C.onAccent else C.sub,
+					TextColor3 = ink,
 					FontFace = F.displayMed,
 					TextSize = 12,
 					LayoutOrder = order,
 					Parent = bar,
-				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, if on then 1 else 0.6) })
+				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
 				Journal.motion(b)
+				if on then
+					Kit.showInRow(bar, b)
+				end
 				b.Activated:Connect(function()
 					arcFilter[kind] = id
+					table.clear(more)
 					render()
 				end)
 			end
@@ -721,7 +722,9 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			if #list > 0 then
 				any = true
 				heading(string.format("%s (%d)", g[2], #list), STATE[g[1]].color)
-				local limit = if g[1] == "done" and not showDone then 6 else #list
+				-- (a few of each, and the next dozen when asked: two hundred cards at once is a wall to
+				-- read and a hitch on a phone)
+				local limit = (FEW[g[1]] or 3) + (more[g[1]] or 0)
 				for i, r in list do
 					if i > limit then
 						break
@@ -729,12 +732,11 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					questCard(r)
 				end
 				if #list > limit then
-					local f = new("Frame", { Name = "More", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = nextOrder(), Parent = body }, {
-						new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }),
-					})
-					Journal.button(f, "ShowDone", string.format("SHOW ALL %d DONE", #list), STATE.done.color, true, function()
-						showDone = true
+					HunterUi.more(body, nextOrder(), math.min(12, #list - limit), "of " .. #list, function()
+						local at = body.CanvasPosition
+						more[g[1]] = (more[g[1]] or 0) + 12
 						render()
+						body.CanvasPosition = at
 					end)
 				end
 			end

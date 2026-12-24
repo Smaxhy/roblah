@@ -370,7 +370,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			seal.color = GOLD
 			HunterUi.entry({
 				parent = grid, name = "Record_" .. r.id, order = if r.have then i else 100 + i, on = r.have == true, size = UDim2.fromScale(1, 1), seal = seal, tall = true,
-				title = r.name, sub = r.desc, foot = string.format("%s%d renown%s", if r.have then "Set. +" else "+", r.renown or 0, if r.perk then ", perk: " .. r.perk else ""),
+				title = r.name, sub = r.desc, foot = (if r.have then "Set" else "Gives") .. (if (r.renown or 0) > 0 then string.format("  ·  +%d renown", r.renown) else "") .. (if r.perk then "  ·  perk: " .. r.perk else ""),
 			})
 		end
 		if hidden > 0 then

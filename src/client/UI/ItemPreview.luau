@@ -600,7 +600,28 @@ local function partsOf(model: Instance): { BasePart }
 	end
 	return out
 end
--- the accessory's own parts (a template Model, or nil when the rig can't draw it)
+-- boots have no accessory: they show as the wardrobe's shoes closest to their name (Looks.SHOES,
+-- modelled by Hunter/GarbSets), in the piece's own colour
+local SHOE_WORDS = {
+	{ "sandal", "sandals" }, { "slipper", "curled" }, { "sabaton", "sabatons" }, { "ironshod", "sabatons" }, { "stormstride", "war_boots" }, { "warbringer", "war_boots" }, { "greave", "greaves" },
+	{ "runner's soft", "tabi" }, { "softstep", "tabi" }, { "sprint", "runners" }, { "runners", "runners" }, { "trail boots", "ranger_boots" }, { "windwalker", "ranger_boots" },
+	{ "soft boots", "knee_boots" }, { "road boots", "knee_boots" }, { "bridge", "knee_boots" },
+}
+local function shoeOf(w: any): string?
+	if not w or w.slot ~= "feet" then
+		return nil
+	end
+	local name = string.lower(tostring(w.name))
+	for _, s in SHOE_WORDS do
+		-- (a rookie's trail boots are plain work boots)
+		if string.find(name, s[1], 1, true) and not string.find(name, "rookie", 1, true) then
+			return s[2]
+		end
+	end
+	return "boots"
+end
+-- the accessory's own parts (a template Model, or nil when the rig can't draw it); "shoes:<id>" is
+-- a pair of shoes
 local function pieceOf(accId: string): Model?
 	local hit = pieceCache[accId]
 	if hit ~= nil then
@@ -622,13 +643,25 @@ local function pieceOf(accId: string): Model?
 			bareNames = names
 		end
 		local opts = table.clone(STAND_OPTS)
-		opts.accessories = { accId }
-		local worn = M.R6Rig.build({}, opts)
+		local shoe = string.match(accId, "^shoes:(.+)$")
+		local mesh: { [string]: boolean } = {}
+		if shoe then
+			for _, r in (require(ReplicatedStorage.LifeSim.Hunter:WaitForChild("GarbSets") :: any) :: any).shoes(shoe) do
+				mesh[r[1]] = true
+			end
+		else
+			opts.accessories = { accId }
+		end
+		local worn = M.R6Rig.build(if shoe then { shoes = shoe } else {}, opts)
 		local seen: { [string]: number } = {}
 		local fresh: { BasePart } = {}
 		for _, p in partsOf(worn) do
 			seen[p.Name] = (seen[p.Name] or 0) + 1
-			if seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
+			if shoe then
+				if mesh[string.match(tostring(p:GetAttribute("GarbMesh") or ""), "^([%w_]+)%.") or ""] then
+					table.insert(fresh, p)
+				end
+			elseif seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
 				table.insert(fresh, p)
 			end
 		end
@@ -728,9 +761,17 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(color, 0.2)
 	local accId = nil
 	pcall(function()
-		accId = w and M.Wearables.visualOf(w)
+		local shoe = shoeOf(w)
+		accId = if shoe then "shoes:" .. shoe else w and M.Wearables.visualOf(w)
 	end)
 	local model = accId and clonePiece(accId)
+	if model and w.slot == "feet" and type(w.color) == "table" then
+		for _, p in partsOf(model) do
+			if string.match(p.Name, "_trim$") then
+				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
+			end
+		end
+	end
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false

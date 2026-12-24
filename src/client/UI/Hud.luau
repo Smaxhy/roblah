@@ -522,6 +522,15 @@ function Hud.build(ctx, parent)
 		Parent = root,
 	})
 	self.logPanel = logPanel
+	-- the light of the life over the report and the figure (Theme.lifeLight)
+	self.lights = {}
+	if Theme.flags.graphite then
+		table.insert(self.lights, Kit.wash(logPanel, { height = 220 }))
+		local top = Kit.wash(header, { height = 84, zIndex = 0 })
+		-- (out to the panel's own edges, past its padding)
+		top.Position, top.Size = UDim2.fromOffset(-14, -12), UDim2.new(1, 28, 0, 84)
+		table.insert(self.lights, top)
+	end
 	-- the world-event strip sits over the top of the log while one is on
 	local setWorldStrip = Celebrate.world(ctx, root)
 	self.worldStrip = root:FindFirstChild("WorldEvent")
@@ -1633,6 +1642,15 @@ function Hud:buildLeft()
 	}, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 0.6) }) }),
 	})
+	if Theme.flags.graphite then
+		-- (a sky behind them, down to the floor)
+		local sky = Kit.wash(stage, { height = 248, radius = 8 })
+		local fade = sky:FindFirstChildOfClass("UIGradient") :: any
+		if fade then
+			fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.66), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 1) })
+		end
+		table.insert(self.lights, sky)
+	end
 	self.figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", chart = not Theme.flags.graphite, background = false })
 	self.figure.frame.Parent = stage
 	self.leftFile = new("TextLabel", {
@@ -1944,6 +1962,10 @@ function Hud:setLife(life)
 	-- "District 16 · Backstreets" (a District whose name is just its number isn't said twice)
 	local _ = word
 	self.placeLabel.Text = placeText(info, life)
+	self.lifePlace = life.district and life.district.id
+	for _, light in self.lights do
+		light.BackgroundColor3 = Theme.lifeLight(life.age, life.year, self.lifePlace)
+	end
 	local hunter = Theme.isHunter()
 	local rank = if hunter then Hud.rankOf(life) else nil
 	local class = if hunter and rank then Hud.classOf(life) else nil
@@ -2556,16 +2578,18 @@ function Hud:entryView(entry)
 	local info = self.info
 	local kind = entry.kind
 	if kind == "year" then
+		-- (each year in its own light: a childhood, a career and an old age, as you scroll)
+		local light = if Theme.isHunter() then Theme.lifeLight(tonumber(string.match(tostring(entry.text), "%d+")), tonumber(entry.year), self.lifePlace) else C.accentHi
 		local frame = new("Frame", {
-			BackgroundColor3 = C.panelHi,
+			BackgroundColor3 = if Theme.isHunter() then C.panelHi:Lerp(light, 0.16) else C.panelHi,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 24),
 		}, { Kit.padding(0, 10, 0, 10) })
-		new("Frame", { BackgroundColor3 = if Theme.isHunter() then C.accent else C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0, -10, 0, 0), Parent = frame })
+		new("Frame", { BackgroundColor3 = if Theme.isHunter() then light else C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0, -10, 0, 0), Parent = frame })
 		if Theme.isHunter() then
 			Kit.corner(5).Parent = frame
 		end
-		Kit.caps({ Text = entry.text, Size = UDim2.fromScale(0.5, 1), FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, Parent = frame })
+		Kit.caps({ Text = entry.text, Size = UDim2.fromScale(0.5, 1), FontFace = F.display, TextSize = 14, TextColor3 = if Theme.isHunter() then light:Lerp(C.text, 0.4) else C.accentHi, Parent = frame })
 		if entry.year then
 			Kit.caps({
 				Text = "Year " .. entry.year,
