@@ -1,0 +1,144 @@
+--[[
+	EVERY SHAPE A PLAYER COULD CALL "A BLOCK", counted while the real effect code plays on the fx rig
+	(tools/vfx/fx_harness): who made it, how big, of what, and for how long it was in sight.
+
+		local census = require("./block_census")(h, own)     own(part) -> true: a body, not an effect
+		census.look(label)                                   once a frame, after h.advance
+		census.rows() -> { { kind, who, name, shape, material, color, size, seconds, n, at = { label } } }
+
+	kinds:  lit     a Neon part in sight that is not drawn as light (client/FxShipped.wear)
+	        box     a plain Block, or a MeshPart with no mesh (Roblox draws a grey box), standing square or not
+	        slab    a flat Block sheet lying or standing there
+	        ribbon  a Beam wider than 1 stud with nothing to soften its edges
+	        square  an emitter that throws plain squares (no texture)
+]]
+local LIT, BOX, SLAB = 0.45, 0.32, 0.6 -- (smaller than this, in studs, is a spark or a chip)
+local SKIP = { livePart = true, takePart = true, part = true, solid = true, fxPart = true, bar = true, newPart = true, tweenPart = true, made = true, take = true, asLight = true, seg = true }
+
+return function(h: any, own: ((any) -> boolean)?): any
+	local C: any = { step = 0 }
+	local from: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
+	local rows: { [string]: any } = {}
+	local parts: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+	-- who asked for this part: the first two functions of the game's own code under it
+	local function who(): string
+		local out = {}
+		for level = 3, 40 do
+			local src, line, name = debug.info(level, "sln")
+			if src == nil then
+				break
+			end
+			local file = string.match(src, "([%w_]+)%.luau") or string.match(src, "([%w_]+)$")
+			if string.find(src, "src/", 1, true) and file and file ~= "FxShipped" and not SKIP[name or ""] then
+				table.insert(out, file .. (if name and name ~= "" then "." .. name else "") .. ":" .. line)
+				if #out >= 2 then
+					break
+				end
+			end
+		end
+		return if #out > 0 then table.concat(out, " < ") else "?"
+	end
+	h.onSet = function(real: any, key: string)
+		if key == "new" or key == "Name" or key == "Material" then
+			local cls = real.ClassName
+			if cls == "Part" or cls == "MeshPart" then
+				parts[real] = true
+				local w = who()
+				if w ~= "?" then
+					from[real] = w
+				end
+			end
+		end
+	end
+
+	local function add(kind: string, d: any, size: string, big: number, extra: any)
+		local by = from[d] or from[d.Parent] or "?"
+		local key = kind .. "|" .. string.gsub(by, ":%d+", "") .. "|" .. d.Name .. "|" .. extra.shape .. extra.material
+		local r = rows[key]
+		if not r then
+			r = { kind = kind, who = by, name = d.Name, shape = extra.shape, material = extra.material, color = extra.color, size = size, big = big, seconds = 0, n = 0, at = {}, frame = -1, here = 0 }
+			rows[key] = r
+		end
+		if big > r.big then
+			r.big, r.size, r.color = big, size, extra.color
+		end
+		if r.frame ~= C.frame then
+			r.frame, r.here = C.frame, 0
+			r.seconds += C.dt
+		end
+		r.here += 1
+		r.n = math.max(r.n, r.here)
+		if not table.find(r.at, C.label) and #r.at < 40 then
+			table.insert(r.at, C.label)
+		end
+	end
+	local function hidden(d: any): boolean
+		for _, c in d:GetChildren() do
+			if c:IsA("SpecialMesh") and c.Scale.Magnitude < 0.01 then
+				return true
+			end
+		end
+		return false
+	end
+	C.frame, C.dt, C.label = 0, 1 / 30, "?"
+	function C.look(label: string, dt: number?)
+		C.frame += 1
+		C.label, C.dt = label, dt or 1 / 30
+		for _, d in h.workspace:GetDescendants() do
+			local cls = d.ClassName
+			if cls == "Part" or cls == "MeshPart" then
+				if d.Transparency >= 0.95 or hidden(d) or (own and own(d)) then
+					continue
+				end
+				local s = d.Size
+				local L, low = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+				local mid = s.X + s.Y + s.Z - L - low
+				local shape = if cls == "MeshPart" then (if d.MeshId == "" and not d:GetAttribute("Meshed") then "Block" else "Mesh") else d.Shape.Name
+				local mat = d.Material.Name
+				local extra = { shape = shape, material = mat, color = string.format("%d,%d,%d", d.Color.R * 255, d.Color.G * 255, d.Color.B * 255) }
+				local size = string.format("%.2fx%.2fx%.2f", L, mid, low)
+				if mat == "Neon" then
+					if L > LIT then
+						add("lit", d, size, L * mid, extra)
+					end
+				elseif shape == "Block" then
+					if low <= 0.2 and mid > SLAB then
+						add("slab", d, size, L * mid, extra)
+					elseif L > BOX then
+						add("box", d, size, L * mid, extra)
+					end
+				end
+			elseif cls == "Beam" then
+				if d.Texture == "" and math.max(d.Width0, d.Width1) > 1 and d.Attachment0 and d.Attachment0.Parent then
+					local on = true
+					pcall(function()
+						on = d.Enabled ~= false and d.Transparency.Keypoints[1].Value + d.Transparency.Keypoints[#d.Transparency.Keypoints].Value < 1.9
+					end)
+					if on then
+						add("ribbon", d, string.format("%.2f wide", math.max(d.Width0, d.Width1)), d.Width0 + d.Width1, { shape = "Beam", material = "-", color = "-" })
+					end
+				end
+			end
+		end
+	end
+	function C.emitted(pe: any)
+		if pe.Texture == "" or string.find(pe.Texture, "SquareParticle", 1, true) then
+			add("square", pe, "?", 1, { shape = "Emitter", material = "-", color = "-" })
+		end
+	end
+	function C.rows(): { any }
+		local list = {}
+		for _, r in rows do
+			table.insert(list, r)
+		end
+		table.sort(list, function(a, b)
+			return a.seconds * a.big * a.n > b.seconds * b.big * b.n
+		end)
+		return list
+	end
+	function C.clear()
+		table.clear(rows)
+	end
+	return C
+end

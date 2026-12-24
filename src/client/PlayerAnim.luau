@@ -795,6 +795,11 @@ function PlayerAnim.attach(model: Model): any
 	return t
 end
 
+-- a joint as it was built, before any pose (client/Actors.double)
+function PlayerAnim.restOf(model: Model, name: string): CFrame?
+	local t = tracked[model]
+	return t and t.base[name] or nil
+end
 -- every joint back to exactly what it was built with
 function PlayerAnim.release(model: Model)
 	local t = tracked[model]

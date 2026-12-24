@@ -192,6 +192,7 @@ local function marker(key: string, id: number, at: Vector3, color: Color3, text:
 		Material = Enum.Material.Neon, Color = color, Transparency = 0.55, Size = Vector3.new(2.5, 700, 2.5),
 		CFrame = CFrame.new(at + Vector3.new(0, 350, 0)),
 	}, st.world)
+	do (require(script.Parent:WaitForChild("FxShipped")) :: any).dress(beam) end -- (a pillar of light, soft at both ends)
 	beam:SetAttribute("EventMarker", id)
 	local pin = make("Part", {
 		Name = "EventPin", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
@@ -525,6 +526,7 @@ local function crystalFall(d: any)
 				Material = Enum.Material.Neon, Color = Color3.fromRGB(130, 200, 255), Transparency = 0.2,
 				Size = Vector3.new(0.4, 60, 0.4), CFrame = CFrame.new(p + Vector3.new(0, 32, 0)),
 			}, st.world)
+			do (require(script.Parent:WaitForChild("FxShipped")) :: any).dress(streak) end
 			pcall(function()
 				TweenService:Create(streak, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Size = Vector3.new(0.15, 4, 0.15), CFrame = CFrame.new(p + Vector3.new(0, 2, 0)) }):Play()
 			end)
@@ -543,6 +545,7 @@ local function roarRing(d: any)
 		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 210, 170), Transparency = 0.35, Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.4, 6, 6), CFrame = CFrame.new(Vector3.new(p.X, 1, p.Z)) * CFrame.Angles(0, 0, math.rad(90)),
 	}, st.world)
+	do (require(script.Parent:WaitForChild("FxShipped")) :: any).dress(ring) end
 	pcall(function()
 		TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.4, r * 2, r * 2), Transparency = 1 }):Play()
 	end)

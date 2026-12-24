@@ -210,6 +210,31 @@ function H.new(opts: any?)
 			return {}
 		end,
 	}
+	-- (GetPropertyChangedSignal: whoever listens is told, by a write, a tween or a BulkMoveTo)
+	local heard: { [any]: { [string]: { (any) -> () } } } = setmetatable({}, { __mode = "k" }) :: any
+	local function changed(real: any, key: string)
+		local list = heard[real] and heard[real][key]
+		for _, f in list or {} do
+			local ok, err = pcall(f)
+			if not ok and h.onError then
+				h.onError(err)
+			end
+		end
+	end
+	STUB.GetPropertyChangedSignal = function(real, key)
+		return { Connect = function(_, f)
+			heard[real] = heard[real] or {}
+			local list = heard[real][key] or {}
+			heard[real][key] = list
+			table.insert(list, f)
+			return { Connected = true, Disconnect = function()
+				local i = table.find(list, f)
+				if i then
+					table.remove(list, i)
+				end
+			end }
+		end }
+	end
 	local wrap
 	local function wrapOut(v)
 		if typeof(v) == "Instance" then
@@ -272,6 +297,10 @@ function H.new(opts: any?)
 					end
 				end
 				real[k] = unwrap(v)
+				changed(real, k)
+				if h.onSet then
+					h.onSet(real, k)
+				end
 			end,
 		})
 	end
@@ -285,6 +314,9 @@ function H.new(opts: any?)
 		end
 		if KIND[className] and rec.on and rec.depth == 0 then
 			record(KIND[className], 1)
+		end
+		if h.onSet then
+			h.onSet(r, "new")
 		end
 		return wrap(r)
 	end }
@@ -605,6 +637,7 @@ function H.new(opts: any?)
 				for key, goal in tw.goals do
 					pcall(function()
 						tw.real[key] = lerpV(tw.from[key], unwrap(goal), 1 - (1 - k) * (1 - k))
+						changed(tw.real, key)
 					end)
 				end
 				if k < 1 then

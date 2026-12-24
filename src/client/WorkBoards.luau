@@ -431,7 +431,7 @@ function FILL.FRIENDS()
 		return
 	end
 	if #list == 0 then
-		label(st.list, "None of your friends or teammates are playing right now. Invite them from Roblox's menu, or make a team in the PARTY menu.", 13, C.text, 2)
+		Kit.empty(st.list, "Friends and teammates who are playing show here, with a way to them.", 2, "invite")
 		return
 	end
 	for i, f in list do

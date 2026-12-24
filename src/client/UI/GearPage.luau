@@ -638,7 +638,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			new("Frame", { Name = "Free" .. i, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = 1000 + i, ZIndex = 2, Parent = grid }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.92) })
 		end
 		if #bag == 0 then
-			Kit.note(left, "Nothing in it yet. What you find, buy or take off waits here.", 3)
+			Kit.empty(left, "What you find, buy or take off waits here.", 3, { "See the shops", function()
+				at.part, at.item = "shops", nil
+				draw()
+			end })
 		end
 		-- how much it holds, and a bigger one
 		local b = life.bag
@@ -761,7 +764,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local held = places.weapon and places.weapon.item
 		local skills = if held then WeaponCard.skillsOf(held.id) else {}
 		if #skills == 0 then
-			Kit.empty(page, "Hold a weapon and it teaches you its skills here.", 1)
+			Kit.empty(page, "Hold a weapon and it teaches you its skills here.", 1, { "See the shops", function()
+				at.part, at.item = "shops", nil
+				draw()
+			end })
 			return
 		end
 		local lv = if type(held.level) == "table" then tonumber(held.level.level) or 1 else 1

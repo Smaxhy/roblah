@@ -1625,9 +1625,7 @@ function SidePanel:drawStory(body: Instance)
 		end
 	else
 		heading(body, "Your story", nextOrder(), C.sub)
-		local sc = card(body, nextOrder())
-		Kit.text({ Text = "BETWEEN STORIES", FontFace = F.display, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = sc })
-		Kit.text({ LineHeight = 1.15, Text = if Theme.isHunter() then "Nothing has hold of you right now. Stories find people through their work, where they live and the age they live in." else "Nothing has hold of you right now. Stories find people through their work, their District and the age they live in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
+		Kit.empty(body, "The story you are in goes here. The next one finds you as you live.", nextOrder(), "year")
 	end
 
 	-- what you chose, newest first (three, the rest is in the feed)
@@ -1718,10 +1716,11 @@ end
 
 -- this server's chronicle: big deeds people here have done (on STORY; it was on CITY)
 function SidePanel:drawChronicle(body: Instance, nextOrder: () -> number)
-	heading(body, "On this server", nextOrder())
+	-- (nobody has done anything yet: no empty heading)
 	if #self.chronicle == 0 then
-		Kit.text({ Text = "Nothing yet. Somebody here is about to make history.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		return
 	end
+	heading(body, "On this server", nextOrder())
 	for i, entry in self.chronicle do
 		if i > 6 then
 			break
@@ -2076,7 +2075,7 @@ function SidePanel:drawFamily(body: Instance)
 		end
 	end
 	if #(life.relations or {}) == 0 then
-		Kit.text({ Text = if Theme.isHunter() then "No one, yet. The world is full of strangers." else "No one, yet. The City is full of strangers.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		Kit.empty(body, "The people you meet go here.", nextOrder(), "year")
 	else
 		Kit.text({ Text = "Tap someone to spend time with them, ask for help, or make peace.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	end
@@ -2567,10 +2566,9 @@ function SidePanel:drawYou(body: Instance)
 			read.Parent = bc
 		end
 	end
-	-- traits
-	heading(body, "Traits", nextOrder())
-	if #(life.traits or {}) == 0 then
-		Kit.text({ Text = "None yet. Lives give you some.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+	-- traits (none yet: no empty heading)
+	if #(life.traits or {}) > 0 then
+		heading(body, "Traits", nextOrder())
 	end
 	for _, t in life.traits or {} do
 		local tc = card(body, nextOrder())

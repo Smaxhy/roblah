@@ -432,7 +432,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		local w = find(chosen)
 		if not w then
 			say(body, "Weapon", "No weapon yet", 22, C.text, F.title)
-			Kit.empty(body, "Buy your first one here. Gates give the rest.", order())
+			Kit.empty(body, "Buy your first one here. Gates give the rest.", order(), { see = "GotoTheShop" })
 			primary("Go to the shop", true, nil, function()
 				mode = "shop"
 				tabs.set("shop")
@@ -529,7 +529,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local function enchantPage()
 		local w = find(chosen)
 		if not w then
-			Kit.empty(body, "The circle needs a weapon. Buy one in the shop, or find one in a Gate.", order())
+			Kit.empty(body, "The circle needs a weapon. Buy one in the shop, or find one in a Gate.", order(), { "Go to the shop", function() tabs.set("shop") mode = "shop" render() end })
 			return
 		end
 		local slots = w.slots or 1
@@ -750,7 +750,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					end
 				end
 				local dot = new("Frame", { Name = "Dot", BackgroundColor3 = Color3.fromRGB(r.color[1], r.color[2], r.color[3]), BorderSizePixel = 0, Rotation = 45, Size = UDim2.fromOffset(12, 12) })
-				row({ name = "Crystal_" .. r.kind, icon = dot, title = r.name, sub = if #got > 0 then table.concat(got, "   ") else "None yet. From " .. tostring(r.from), selected = isPick("crystal", r.kind), onClick = function()
+				row({ name = "Crystal_" .. r.kind, icon = dot, title = r.name, sub = if #got > 0 then table.concat(got, "   ") else "From " .. tostring(r.from), selected = isPick("crystal", r.kind), onClick = function()
 					choose("crystal", r.kind)
 				end })
 				if isPick("crystal", r.kind) then
@@ -783,7 +783,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		if part.craft == "scrolls" then
 			if #(craft.scrolls or {}) == 0 then
-				Kit.empty(body, "No scrolls. They are made under Recipes.", order())
+				Kit.empty(body, "Your scrolls go here. They are made under Recipes.", order(), { "See the recipes", function() part.craft = "recipes" render() end })
 			end
 			for _, sc in craft.scrolls or {} do
 				row({ name = "Scroll_" .. sc.id, title = sc.name, sub = sc.line, value = "x" .. sc.n, selected = isPick("scroll", sc.id), onClick = function()
@@ -874,7 +874,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if part.shop == "materials" then
 			local sup = view.supply
 			if not sup then
-				Kit.empty(body, "Nothing to sell you this year.", order())
+				Kit.empty(body, "She has no crystals or cores left this year. Gates have both.", order(), "gate")
 				return
 			end
 			say(body, "Supplies", string.format("Dearer than a Gate gives them. This year she still has %d crystals and %d cores.", sup.crystalsLeft, sup.coresLeft), 14, C.sub)
@@ -904,7 +904,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		if part.shop == "sell" then
 			if #(view.sell or {}) == 0 then
-				Kit.empty(body, "You have no weapon to sell.", order())
+				Kit.empty(body, "Weapons you could sell go here.", order(), { "See what she has", function() part.shop = "buy" render() end })
 				return
 			end
 			say(body, "SellNote", "The workshop pays about a third of what a weapon is worth. The Auction House can pay more.", 14, C.sub)
@@ -972,7 +972,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end
 		end
 		if shown == 0 then
-			Kit.empty(body, "Nothing for sale this year. Try every class.", order())
+			Kit.empty(body, "No weapon for your class this year.", order(), if mine and not everyClass then { "Show every class", function() everyClass = true render() end } else "gate")
 		elseif not pick then
 			say(foot, "PickOne", "Pick one: it goes on the anvil, beside yours.", 14, C.sub)
 		end

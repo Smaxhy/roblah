@@ -149,7 +149,8 @@ local function fxPart(props: any, parent: Instance): BasePart
 	props.CastShadow = false
 	props.TopSurface = Enum.SurfaceType.Smooth
 	props.BottomSurface = Enum.SurfaceType.Smooth
-	return make("Part", props, parent)
+	-- (a glow is light, a solid is a chip or a splinter: client/FxShipped.dress)
+	return (require(script.Parent:WaitForChild("FxShipped")) :: any).dress(make("Part", props, parent))
 end
 
 function HunterLive.start(opts: any?)
@@ -907,6 +908,7 @@ function HunterLive.start(opts: any?)
                 part.Size=if guard then Vector3.new(2,.2,.13) elseif arc then Vector3.new(.23,3,.23) else Vector3.new(.09,.09,3)
                 part.CFrame=if guard then cf*CFrame.new(0,-2,-2) elseif arc then cf*CFrame.new(0,5,-2)*CFrame.Angles(.45,0,0) else cf
                 part.Parent=workspace
+                do (require(script.Parent.FxShipped) :: any).dress(part) end
                 tween:Create(part,TweenInfo.new(if guard then .55 else .32),{Transparency=1,CFrame=if guard then cf*CFrame.new(0,2,-2) elseif arc then cf else cf*CFrame.new(0,0,-6)}):Play()
                 game:GetService("Debris"):AddItem(part,.6)
             end
@@ -2084,14 +2086,20 @@ function HunterLive.start(opts: any?)
 		if #rows == 0 then
 			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
 			if any then
-				GuiKit.note(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ". Press ALL to see the rest.", 1)
+				GuiKit.empty(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ".", 1, { "Show every move", function()
+					pickGroup = "all"
+					search.Text = ""
+					rebuild()
+				end })
 			elseif barState.asked == "failed" then
 				GuiKit.failed(list, 1, nil, function()
 					panel.Visible = false
 					HunterLive.openLoadout()
 				end)
+			elseif barState.asked then
+				GuiKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, "year")
 			else
-				GuiKit.note(list, if barState.asked then "No moves yet. You get your first ones when you awaken." else "Loading...", 1)
+				GuiKit.note(list, "Loading...", 1)
 			end
 		end
 		for i, r in rows do
@@ -2260,7 +2268,10 @@ function HunterLive.start(opts: any?)
 		end
 		if msg.levelUp then
 			-- (said once, with whatever else the fight brought: client/Notices)
-			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil })
+			-- (what a level put on you or did to your weapon is shown, not only said: Hunter/Milestones GEAR)
+			local g = require(Hunter:WaitForChild("Milestones")).GEAR[msg.levelUp]
+			local mine = if g and g.star and HunterLive.myLife then HunterLive.myLife() else nil
+			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil, picture = if g then g.wear or (mine and mine.weapon) else nil })
 		end
 		for _, id in (type(msg.titles) == "table" and msg.titles) or {} do
 			local t = P and P.titleById[id]
@@ -3146,6 +3157,13 @@ function HunterLive.start(opts: any?)
 	-- ── cutscenes and the camera: what they need to know of this client ──
 	Cinematics.configure({
 		root = fxRoot,
+		-- (a boss's entrance skipped: the server lets it go when most of the party asks)
+		vote = function(encounter)
+			Event:FireServer("cineSkip", { encounter = encounter })
+		end,
+		menu = function()
+			return HunterLive.menuOpen ~= nil and HunterLive.menuOpen() == true
+		end,
 		-- the HUD and the dock step aside while one plays (and come back as they were)
 		hud = function()
 			Layers.clear()
@@ -3347,7 +3365,7 @@ function HunterLive.start(opts: any?)
 			for _, name in { "Bag", "Taxi" } do
 				local p2 = gui:FindFirstChild(name)
 				if p2 then
-					p2.Visible = false
+					p2:Destroy()
 				end
 			end
 			setTarget(nil, false)
@@ -4108,60 +4126,61 @@ function HunterLive.start(opts: any?)
     end
 	-- THE TAXI (server: hwTravel): the city's stops, and home once you have one. A tap takes you
 	-- there; not in a Gate, a duel or a fight.
-	local taxi = make("Frame", { Name = "Taxi", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -24, 0.8, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 30 }, gui)
-	Layers.toggle(taxi, { shade = C.shade, see = 0.34 })
-	make("UISizeConstraint", { MaxSize = Vector2.new(420, 520) }, taxi)
-	make("UICorner", { CornerRadius = UDim.new(0, 10) }, taxi)
-	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, taxi)
-	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "Taxi and ferry", TextColor3 = C.text, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, taxi)
-	local taxiClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 17, ZIndex = 31 }, taxi)
-	make("UICorner", { CornerRadius = UDim.new(0, 5) }, taxiClose)
-	local taxiList = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -24, 1, -62), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 31 }, taxi)
-	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, taxiList)
-	local function fillTaxi(res: any)
-		for _, c in taxiList:GetChildren() do
-			if c:IsA("GuiObject") then
-				c:Destroy()
-			end
-		end
-		if type(res) ~= "table" or res.ok == false then
-			make("TextLabel", { Name = "Row", LayoutOrder = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = (type(res) == "table" and res.error) or "No taxi right now. Try again in a moment.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.crimsonHi, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
-			return
-		end
-		make("TextLabel", { Name = "Note", LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = if (tonumber(res.wait) or 0) > 0 then string.format("The next taxi comes in %d seconds.", res.wait) else "Pick a stop. The taxi is free.", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 32 }, taxiList)
-        local story=make("TextButton",{LayoutOrder=2,Size=UDim2.new(1,-8,0,40),BackgroundColor3=C.panelHi,Text="The missing ferry (story)",TextColor3=C.text,TextSize=14,FontFace=F.display,ZIndex=32},taxiList)
-        story.Activated:Connect(function() taxi.Visible=false HunterLive.ferryGuide() end)
-        for i, st in res.stops or {} do
-			local b = make("TextButton", { Name = "Stop_" .. tostring(st.id), LayoutOrder = i+2, Size = UDim2.new(1, -8, 0, if st.closed then 84 else 52), BackgroundTransparency = if st.closed then 0.45 else 0, BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "", ZIndex = 32 }, taxiList)
-			make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
-			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 20), BackgroundTransparency = 1, Text = tostring(st.name), TextColor3 = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else C.text, FontFace = F.display, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
-			make("TextLabel", { Name = "Line", Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, if st.closed then 52 else 18), BackgroundTransparency = 1, Text = tostring(st.line or ""), TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = st.closed == true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 }, b)
-			b.Activated:Connect(function()
-				local r = call("hwTravel", { to = st.id })
-				if r and r.ok then
-					taxi.Visible = false
-					toast(r.toast or ("The taxi drops you off: " .. tostring(st.name) .. "."), C.accentHi)
-				else
-					toast((r and r.error) or "No taxi right now.", C.crimsonHi)
-				end
-			end)
+	local taxi: any = nil
+	local function closeTaxi()
+		if taxi and taxi.frame.Parent then
+			taxi.close()
 		end
 	end
 	local function openTaxi()
-		if taxi.Visible then
-			taxi.Visible = false
+		if taxi and taxi.frame.Parent then
+			closeTaxi()
 			return
 		end
-		taxi.Visible = true
-		fillTaxi({ ok = true, stops = {} })
-		task.spawn(function()
-			fillTaxi(call("hwTravel", { list = true }))
-		end)
+		local w: any
+		w = GuiKit.window({ parent = gui, name = "Taxi", title = "Taxi and ferry", sub = "Free, and it takes you straight there", size = Vector2.new(440, 560), zIndex = 90, onClose = function()
+			if taxi == w then
+				taxi = nil
+			end
+		end })
+		taxi = w
+		local function fill()
+			w.guard.loading()
+			local res = call("hwTravel", { list = true })
+			if taxi ~= w then
+				return
+			end
+			w.clear()
+			if type(res) ~= "table" or res.ok == false then
+				GuiKit.failed(w.body, 1, (type(res) == "table" and res.error) or "No taxi came.", function()
+					task.spawn(fill)
+				end)
+				return
+			end
+			local wait = tonumber(res.wait) or 0
+			if wait > 0 then
+				GuiKit.note(w.body, string.format("The next taxi comes in %d seconds.", wait), 0)
+			end
+			for i, st in res.stops or {} do
+				GuiKit.row({ parent = w.body, name = "Stop_" .. tostring(st.id), order = i, title = tostring(st.name), sub = tostring(st.line or ""), color = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else nil, value = if st.closed then "Closed" else nil, valueColor = C.sub, open = not st.closed, onClick = function()
+					local r = call("hwTravel", { to = st.id })
+					if r and r.ok then
+						w.close()
+						toast(r.toast or ("The taxi drops you off: " .. tostring(st.name) .. "."), C.accentHi)
+					else
+						toast((r and r.error) or "No taxi right now.", C.crimsonHi)
+					end
+				end })
+			end
+			GuiKit.section(w.body, "Story", 100)
+			GuiKit.row({ parent = w.body, name = "FerryStory", order = 101, title = "The missing ferry", sub = "Where to look, and what you found so far", open = true, onClick = function()
+				w.close()
+				HunterLive.ferryGuide()
+			end })
+		end
+		task.spawn(fill)
 	end
 	HunterLive.openTaxi = openTaxi
-	taxiClose.Activated:Connect(function()
-		taxi.Visible = false
-	end)
 	-- STORIES AND BATTLES: who to meet, and the city's battles, which are joined from their own prompt
 	-- while one is on (client/WarDesk, client/CrownFront) and started from here
 	place("whatson", function()
@@ -4210,7 +4229,7 @@ function HunterLive.start(opts: any?)
 		end
 	end)
 	place("title", function()
-		taxi.Visible = false
+		closeTaxi()
 		if HunterLive.toMainMenu then
 			HunterLive.toMainMenu()
 		else

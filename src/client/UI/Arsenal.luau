@@ -1051,7 +1051,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			more.Parent = sheet.content
 		end
 		if #list == 0 then
-			Kit.text({ Text = "Nothing here for you yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
+			Kit.empty(sheet.content, "What you can buy goes here. Each year brings more.", nextOrder(), "year")
 		end
 	end
 	fill()
