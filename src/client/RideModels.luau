@@ -25,8 +25,9 @@ local RideModels = {}
 RideModels.FAR = 260 -- studs: nobody's ride is drawn beyond
 RideModels.MOVES = 130 -- its joints turn within
 RideModels.AFTER = 1.4 -- seconds after a blow before it comes back
+RideModels.started, RideModels.told = false, false
 
-local V, rad, sin, cos = Vector3.new, math.rad, math.sin, math.cos
+local V, sin, cos = Vector3.new, math.sin, math.cos
 
 local hunter = nil :: any
 local function shared_(name: string): any
@@ -140,10 +141,11 @@ local function on(ch: Model, design: string, mine: boolean): Ride?
 		return nil
 	end
 	local seat = Rides.SEAT[design] or Rides.SEAT.ride_bike
-	-- (the ground under a rider who stands: its root is HipHeight and half itself above it)
-	local up = hum.HipHeight + root.Size.Y / 2
+	-- (the ground under a rider who stands: its root is HipHeight, a leg and half itself above it)
+	local leg = ch:FindFirstChild("Right Leg") :: BasePart?
+	local up = hum.HipHeight + root.Size.Y / 2 + (if leg then leg.Size.Y else 0)
 	local lift = seat.lift or 0
-	local place = CFrame.new(-(seat.x or 0), -up - lift, -(seat.z or 0))
+	local place = CFrame.new(-(seat.x or 0), (seat.hover or 0) - up - lift, -(seat.z or 0))
 	local model = RideModels.build(design, root.CFrame * place)
 	if not model then
 		return nil
@@ -328,6 +330,20 @@ function RideModels.start()
 	if not (Rides and Kit) then
 		return
 	end
+	-- (the one standing in a garage: Hunter/Rides.park)
+	pcall(function()
+		local CollectionService = game:GetService("CollectionService")
+		local function parked(m: Instance)
+			task.defer(pcall, Kit.dress, m)
+		end
+		CollectionService:GetInstanceAddedSignal("ParkedRide"):Connect(parked)
+		CollectionService:GetInstanceRemovedSignal("ParkedRide"):Connect(function(m)
+			pcall(Kit.strip, m)
+		end)
+		for _, m in CollectionService:GetTagged("ParkedRide") do
+			parked(m)
+		end
+	end)
 	local due = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = Workspace.CurrentCamera

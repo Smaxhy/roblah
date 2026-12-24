@@ -29,6 +29,7 @@ local HomeLook: any = require(Hunter:WaitForChild("HomeLook"))
 local RoomShell: any = require(Hunter:WaitForChild("RoomShell"))
 local HomeThings: any = require(Hunter:WaitForChild("HomeThings"))
 local HomePlans: any = require(Hunter:WaitForChild("HomePlans"))
+local Rides: any = require(Hunter:WaitForChild("Rides"))
 
 Homes.PLANS = HomePlans
 Homes.TOP = #HomePlans
@@ -157,7 +158,9 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 		elseif t.kind == "circle" then
 			ForgePlace.circle(m, cf * CFrame.new(0, 0, -7.6), { slots = 5, lights = false })
 		elseif t.kind == "ride" then
-			HomeThings.ride(q, o.ride)
+			if not Rides.park(m, o.ride, cf * CFrame.new(0, 0, -8.5)) then
+				HomeThings.ride(q, o.ride)
+			end
 		else
 			local host = HomeThings.put(t.kind, q, P, { k = t.k, h = t.h, low = t.low, crest = o.crest })
 			local pr = PROMPTS[t.kind]
