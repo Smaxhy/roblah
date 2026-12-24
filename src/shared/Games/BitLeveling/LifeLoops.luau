@@ -400,7 +400,7 @@ function LL.install(pack: any): any
 	end
 	function api.ready(life: any): boolean
 		local at = api.postAt(life)
-		return at ~= nil and (life.career.rankYears or 0) >= at
+		return at ~= nil and life.age < 66 and (life.career.rankYears or 0) >= at
 	end
 	-- how likely the post is yours: how work stands, the job's own stat, the work already done
 	function api.odds(sim: any, life: any, extra: number?): number
@@ -763,11 +763,11 @@ function LL.install(pack: any): any
 		end
 		local alone = #family(life) == 0
 		local child = age < 18
-		drift("home", (if first == "home" then 6 else -2) + math.min(6, 2 * tended.home) + (if child then 1 else 0) - math.min(4, math.max(0, raids - 2)))
+		drift("home", (if first == "home" then 6 else -2) + math.min(4, 2 * tended.home) + (if child then 1 else 0) - math.min(4, math.max(0, raids - 2)))
 		if job or child then
-			drift("work", (if first == "work" then 6 else -2) + math.min(5, 2 * tended.work) - (if first == "friends" then 1 else 0))
+			drift("work", (if first == "work" then 6 else -3) + math.min(3, tended.work) - (if first == "friends" then 1 else 0))
 		end
-		drift("body", (if first == "body" then 6 else (if age < 30 then 0 elseif age < 50 then -1 else -2)) + math.min(6, 2 * tended.body) - 3 * lost - (if first == "money" then 1 else 0))
+		drift("body", (if first == "body" then 6 else (if age < 30 then -1 elseif age < 50 then -2 else -3)) + math.min(3, tended.body) - 3 * lost - (if first == "money" then 1 else 0))
 		if raids > 0 and life.flags.licensed then
 			drift("name", math.min(5, raids))
 		else
