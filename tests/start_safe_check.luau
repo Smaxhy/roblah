@@ -12,6 +12,8 @@
 	  6. a figure is shown whole or as a plain body, never half built (client/FigureReady)
 	  7. the entry script itself (init.client): the opening hanging or breaking, the app breaking
 
+	(events are deferred and a new screen has no size in its first frame, as in a real place)
+
 		lune run tests/start_safe_check [pc|phone] [sections, as 47]
 ]]
 local process = require("@lune/process")
@@ -21,6 +23,7 @@ local Loader = require("./loader")
 local Rig = require("../tools/ui/rig")
 local h = Rig.boot(process.args[1] or "pc", { pack = "BitLeveling", liveCity = true })
 
+h.Harness.asRoblox(process.env.PLAIN_RIG == nil)
 local ENTRY = fs.readFile("src/client/init.client.luau") -- (read here: a read inside the virtual clock never comes back)
 
 local fails, count = 0, 0
