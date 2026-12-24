@@ -325,7 +325,8 @@ function Rig.new(opts: any?): any
 			local st = ch:GetAttribute("Combo")
 			for i = at, #env.serverLog.all do
 				local e = env.serverLog.all[i]
-				if e.fx == "dmg" and e.kind == "monster" and e.amount > 0 then
+				-- (their own: an ally beside them strikes too, and says no name)
+				if e.fx == "dmg" and e.kind == "monster" and e.amount > 0 and e.by == player.UserId then
 					if e.crit then
 						critTop = math.max(critTop, e.amount)
 					elseif st and st >= 1 then

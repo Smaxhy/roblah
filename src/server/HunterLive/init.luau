@@ -3338,9 +3338,9 @@ function HunterLive.install(S)
 			ab = table.clone(ab)
 			ab.mana = math.floor(mana.max * Abilities.MANA.bar)
 		end
-		if mana.cur < ab.mana then
+		if mana.cur < ab.mana or (slot == "Q" and ((ab.mult or 0) > 0 or ab.heal) and ClassWays.hollow(mana.cur, mana.max, ab.mana)) then
 			if slot == "Q" and ((ab.mult or 0) > 0 or ab.heal) then
-				-- (HOLLOW: a Q always goes off. With no MP behind it, for half: Hunter/ClassWays)
+				-- (HOLLOW: a Q always goes off. With the bar low, for half and for nothing: Hunter/ClassWays)
 				ab = table.clone(ab)
 				ab.mana, ab.hollow = 0, true
 				for _, key in { "mult", "raw", "burn", "rawBurn", "heal" } do

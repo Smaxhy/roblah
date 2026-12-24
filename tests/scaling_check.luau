@@ -486,7 +486,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 						or (m.class == "fighter" and (w.follow or 0) <= t and R() < 0.8)
 						or (heal > 0.02 and (m[s] or 0) <= (m.dry[s] or 0) * 1.05 and u.hp > u.full * 0.7 and w.n < 3)
 						or ((m[s] or 0) <= 0 and heal <= 0))
-					if not skip and u.mp < cost then
+					if not skip and (u.mp < cost or (s == "Q" and Ways.hollow(u.mp, 1, cost))) then
 						if s == "Q" then
 							cost, hollow = 0, Ways.HOLLOW
 						else

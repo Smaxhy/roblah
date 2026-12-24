@@ -396,6 +396,7 @@ Scaling.RED_FOREST = {
 	hp = { 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }, dmg = { 0.96, 0.96, 1.36, 1.45, 2.18, 2.27 },
 	minutes = { 12, 12.5, 13, 13.5, 14, 15 },
 	boss = { hp = { 0.09, 0.094, 0.12, 0.16, 0.25, 0.276 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
+	soft = 0.65, -- (how much of a difficulty's own Health and blows counts in here, as a power: the forest is hard enough on Medium)
 	pay = 0.45, -- (holding out: this much of what both bosses pay)
 	cold = { empty = 150, fill = 8, hurt = 0.012, least = 0.2 }, -- (seconds from warm to frozen; to warm up again; Health a second then, and never under this much)
 }

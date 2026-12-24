@@ -9,8 +9,9 @@
 	MP       a bar is about one round of moves, no more. It comes back slowly on its own, slower
 	         still while you are casting; most of it is EARNED, by fighting well (EARN), and each
 	         class has a way of its own (WAYS). Under LOW every string's end gives double, and a Q
-	         with no MP left still goes off, HOLLOW: for half, and nothing else with it. So running
-	         dry changes what you do, and never leaves you with nothing to do.
+	         goes off HOLLOW: for half, free, and it leaves the rest of the bar alone. So a bar that
+	         ran dry grows back into an R or an E while you fight, whatever you press; an ultimate
+	         is what you hold back for.
 
 	WAYS     what each class does that nobody else can. Four steps, at Hunter rank E, D, B and S;
 	         what comes after S belongs to the class upgrades (Hunter/Ladder). Shares go into the
@@ -39,8 +40,8 @@ end
 -- ══ MP ═════════════════════════════════════════════════════════════════════════════════════
 -- every number is a share of the whole bar
 W.EARN = {
-	ender = 0.014, -- the last blow of a string of light ones, landed
-	heavy = 0.023, -- the same, ended with a heavy one
+	ender = 0.022, -- the last blow of a string of light ones, landed
+	heavy = 0.036, -- the same, ended with a heavy one
 	dodge = 0.04, -- a blow slipped at the last moment
 	parry = 0.05,
 	guard = 0.1, -- breaking a guard, for everyone near
@@ -51,9 +52,14 @@ W.EARN = {
 W.EARN_WORDS = {
 	ender = "a full string", heavy = "a heavy finish", dodge = "slipped it", parry = "turned it", guard = "broke its guard", kill = "a kill", elite = "a kill", potion = "potion", way = "",
 }
-W.LOW = 0.22 -- under this share of the bar a string's end gives double
+W.LOW = 0.3 -- under this share of the bar a string's end gives double, and a Q leaves it alone
 W.LOW_GAIN = 2
 W.HOLLOW = 0.5 -- a Q with no MP behind it
+-- A Q NEVER EATS THE LAST OF THE BAR: where it would take it under LOW it goes off hollow, for free.
+-- (Pressed each time it came back, it used to take every bit the fight gave, and no other move was ever cast)
+function W.hollow(cur: number, max: number, cost: number): boolean
+	return cost > 0 and cur - cost < max * W.LOW
+end
 W.EARN_FASTER = 0.35 -- how much of "MP comes back faster" counts for what is earned
 W.CAST_CALM = 4 -- seconds after a cast before MP comes back at its full pace
 W.CAST_REGEN = 0.35 -- and its pace until then
