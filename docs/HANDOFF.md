@@ -1511,8 +1511,10 @@ the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
-- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.slots`: six openings a week in UTC (three each), the
-  same on every server, nothing rolled. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.every`, `CLOCK.hours`: one arc in two weeks, the two
+  islands in turn, always at the weekend, the hour going round so Europe, the Americas and Asia each get an
+  evening. Counted from the UTC week, so every server says the same; nothing rolled. Six days before (`CLOCK.signs`)
+  every travel desk's board and the harbour's name the day, and the relief force's stores pile up on the deck. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
   next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
@@ -1523,12 +1525,24 @@ The islands are **not** places to travel to. They exist only while their arc run
   gets the boats' `grace` (6 min more). Then up to 6 quiet minutes, everyone is brought home and the ground is
   taken away, a millisecond a frame. A crew that lands late gets shorter stages (`longest`), so the boss is up at
   least four minutes before the end, plus the grace.
+- **Who**: S-ranks (`R.sails`; a run from the mod menu takes anybody). It is meant for a full crew of twelve
+  and most crews lose. All its numbers are `Hunter/Scaling.ISLAND`; `tests/island_hard_check` plays whole operations
+  with measured Hunters: a typical crew wins about 15%, a prepared one about 45%, seven or fewer almost never.
+  Try numbers with `lune run tests/island_hard_check hp=1.3,bite=3`; run it again after any change to weapons,
+  Health or mana.
+- **Why it is hard** (`IslandHard.luau`): nothing heals by itself outside the camp (`R.noRest`); packs of five or more
+  have a warden, later ones a caller; two tasks call at once and the one not done is lost, which strengthens
+  the lord; the lord has four parts with splits (three places held at once), marks to share and to carry away, and
+  ground that closes in; a Hunter comes back from one fall (one more with the doctor, and what the harbour sends).
+- **Everyone else** (`IslandDuty.luau`): the ferry harbour while it runs. Carry the wounded to the ambulance and
+  stores to the boats, fend off strays of your own rank. Six loads give the crew one more return; a hand is
+  paid once for each arc.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
   while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
   before until it is over.
 - **Never the end of a life**: a killing blow on an island is caught (`m.onLethal`, and a hook in
-  `HunterLive/init`'s `Died`): the camp if the doctor stayed, else the city.
+  `HunterLive/init`'s `Died`): the camp while the Hunter has a return left, else the city, and no more boats for them in that arc.
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.

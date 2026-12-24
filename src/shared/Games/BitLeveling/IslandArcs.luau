@@ -177,18 +177,18 @@ I.ARC = {
 		closed = "Saltwind is inside the exclusion zone. No boat crosses until the relief force goes in.",
 		how = "Hold the landing, then take the island back in any order you like: broods, eggs, the radio, the Marigold, the people still out there. What you finish changes the queen's fight.",
 		stages = {
-			{ id = "landing", name = "HOLD THE LANDING", objective = "Hold the town square. Break {n} waves.", waves = 4, per = 9, max = 7 * 60 },
+			{ id = "landing", name = "HOLD THE LANDING", objective = "Hold the town square. Break {n} waves.", waves = 4, per = 11, max = 7 * 60 },
 			{ id = "island", name = "TAKE BACK THE ISLAND", objective = "Finish {need} tasks to break open the Glass Gate ({done} of {need})." },
-			{ id = "nest", name = "DOWN INTO THE NEST", objective = "Clear the nest on the way down: {left} left.", total = 34, per = 11, max = 6 * 60 },
+			{ id = "nest", name = "DOWN INTO THE NEST", objective = "Clear the nest on the way down: {left} left.", total = 42, per = 13, max = 6 * 60 },
 			{ id = "queen", name = "THE GLASSWING QUEEN", objective = "Bring her down before the boats have to leave." },
 		},
 		need = 5,
-		calls = { first = 300, every = 330, left = 280 }, -- (two tasks at once, and time for one: seconds)
+		calls = { first = 90, every = 210, left = 180 }, -- (two tasks at once, and time for one: seconds)
 		finaleBy = 30 * 60, -- the way in opens by itself this long after t0
 		swarm = { "wasp_drone", "wasp_lancer", "winged_ant", "wasp_spitter" },
 		deep = { "ant_worker", "wasp_lancer", "wasp_spitter", "wasp_hornet_guard" },
 		elite = "wasp_hornet_guard",
-		cap = 44,
+		cap = 50,
 		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 4, adds = 6, guards = 4, line = "Gather when she marks one of you. Split when the hives rise.",
 			split = { name = "GLASS HIVES", object = "hive", color = { 129, 233, 225 }, say = "Three hives rise. Hold ALL THREE at once, or she drinks from them." }, close = "The glass is closing in. Stay near the middle." },
 		goals = {
@@ -222,18 +222,18 @@ I.ARC = {
 		closed = "Jeju is under an ash warning. The ferries don't cross while the mountain sleeps badly.",
 		how = "The mountain breathes ash over the whole island. Carry heartstones to the stone grandfathers to wake them: each one shelters you, and cools the mountain. Then climb the stair.",
 		stages = {
-			{ id = "landing", name = "FIRES IN THE VILLAGE", objective = "Put out the fires ({done} of {n}) and clear the village.", fires = 3, per = 7, max = 7 * 60 },
+			{ id = "landing", name = "FIRES IN THE VILLAGE", objective = "Put out the fires ({done} of {n}) and clear the village.", fires = 3, per = 9, max = 7 * 60 },
 			{ id = "island", name = "WAKE THE GRANDFATHERS", objective = "Finish {need} tasks to open the crater stair ({done} of {need})." },
-			{ id = "nest", name = "THE CRATER STAIR", objective = "Break the magma hearts on the stair: {left} left.", hearts = 3, per = 6, max = 7 * 60 },
+			{ id = "nest", name = "THE CRATER STAIR", objective = "Break the magma hearts on the stair: {left} left.", hearts = 3, per = 8, max = 7 * 60 },
 			{ id = "queen", name = "HAERYUN, THE CINDER DRAKE", objective = "Bring the drake down. A waking grandfather's circle keeps the ash off." },
 		},
 		need = 4,
-		calls = { first = 330, every = 340, left = 300 },
+		calls = { first = 110, every = 230, left = 200 },
 		finaleBy = 30 * 60,
 		swarm = { "magma_slime", "ashen_lycan", "harpy_shrieker", "inferno_elemental" },
 		deep = { "magma_golem", "inferno_elemental", "dragonkin_knight", "magma_slime" },
 		elite = "magma_golem",
-		cap = 34,
+		cap = 42,
 		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 4, adds = 4, guards = 2, line = "Gather when he marks one of you. Split when the vents open.",
 			split = { name = "FIRE VENTS", object = "vent", color = { 255, 140, 64 }, say = "Three vents open. Stand on ALL THREE at once, or he breathes them in." }, close = "The rim is falling in. Stay near the middle." },
 		-- every so often the mountain breathes: a warning, then ash over all the open ground.

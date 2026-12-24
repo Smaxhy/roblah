@@ -323,9 +323,9 @@ end
 -- drinks when a split is failed; toll: what each task lost adds to it (Health, blows); returns: falls
 -- a Hunter comes back from. tests/island_hard_check plays it out.
 Scaling.ISLAND = {
-	rank = 6, floor = 8, hp = 1.25, dmg = 1.2,
-	pack = 1.35, elite = 1.5, bite = 1.25, warden = 0.4,
-	dance = { 0.36, 0.46 }, gather = 2, split = 0.6, heal = 0.1, toll = { 0.06, 0.05 }, returns = 1,
+	rank = 6, floor = 8, hp = 1.2, dmg = 1.2,
+	pack = 6, elite = 1.2, bite = 3.5, warden = 0.4,
+	dance = { 0.42, 0.52 }, gather = 2, split = 0.6, heal = 0.1, toll = { 0.06, 0.05 }, returns = 1,
 }
 function Scaling.islandTake(n: number): number
 	local I = Scaling.ISLAND

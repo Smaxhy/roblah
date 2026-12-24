@@ -442,7 +442,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	-- NEST: an elite and its brood; when they are down the heart can be burned
 	BUILD.nest = function(g)
 		g.n, g.have = 1, 0
-		g.guards = 5
+		g.guards = 8
 		g.heart = thing({
 			name = "NestHeart", at = g.at + V(0, 5, 0), size = V(8, 11, 8), shape = Enum.PartType.Ball, color = Color3.fromRGB(255, 176, 70), mat = Enum.Material.Glass, clear = 0.1, light = 34,
 			verb = "Burn the heart", object = g.def.name, hold = 2.2, reach = 15, enabled = false, goal = g,
@@ -460,7 +460,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	-- MANY: each of several things, used once; each wakes a few
 	BUILD.many = function(g)
 		g.n, g.have = #g.spots, 0
-		g.guards = 4
+		g.guards = 7
 		g.marks = {}
 		for _, s in g.spots do
 			local pos = at(s, 3)
@@ -483,7 +483,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	-- HOLD: start it, then somebody has to stay near it while they come
 	BUILD.hold = function(g)
 		g.n, g.have = g.def.seconds, 0
-		g.guards = 3
+		g.guards = 6
 		g.start = thing({
 			name = "ArcSwitch", at = g.at + V(0, 3, 0), size = V(3.4, 4, 3.4), color = Color3.fromRGB(150, 224, 255), clear = 0.15, light = 22,
 			verb = g.def.verb, object = g.def.object, hold = g.def.hold, reach = 14, goal = g,
@@ -1367,7 +1367,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						if not pk.out and close then
 							pk.out = true
 							elite(pk.group, def.elite, pk.at)
-							ring(pk.group, def.swarm, 2, 8, 18)
+							ring(pk.group, def.swarm, 5 + math.min(4, #near(pk.at, 240) - 1), 8, 18)
 						elseif pk.out and pk.group.eliteDown then
 							pk.down = true
 							if g.state ~= "done" and g.state ~= "lost" then
@@ -1395,7 +1395,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						local close = #near(site.at, 190) > 0
 						if close and not site.out then
 							site.out = true
-							ring(site.group, def.swarm, 3 + math.min(3, threat), 12, 30)
+							ring(site.group, def.swarm, 5 + math.min(6, threat + #near(site.at, 190) - 1), 12, 30)
 							site.folk = {}
 							for k = 1, site.n do
 								local ok, r = pcall(Npcs.responder, "civilian", site.at + V(k * 4 - 8, 0, 4), site.at)
@@ -1421,7 +1421,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					if d.kind == "nest" then
 						elite(g.group, def.elite, g.at + V(12, 1, 0))
 					end
-					ring(g.group, def.swarm, g.guards + math.min(5, threat - 1 + #near(g.at, 190) - 1), 16, 42)
+					ring(g.group, def.swarm, g.guards + math.min(9, threat - 1 + #near(g.at, 190) - 1), 16, 42)
 				elseif not close and g.out and g.state == "open" and #near(g.at, 300) == 0 then
 					drop(g.group)
 					g.group.eliteDown = nil
