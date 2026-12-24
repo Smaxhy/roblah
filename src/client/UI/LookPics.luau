@@ -30,6 +30,7 @@ local LookPics = {}
 LookPics.AT_ONCE = 4 -- pictures being dressed at once
 LookPics.FAR = 420 -- (pixels off the screen before one is let go)
 LookPics.PATIENCE = 6 -- seconds before one shows with what it has
+LookPics.broke = nil :: string? -- (why the pictures stopped, if they did)
 
 local PERSON = { "skin", "figure", "eyes", "eyes2", "eyeShape", "brows", "hairDye" }
 local HAIRED = { "skin", "figure", "eyes", "eyes2", "eyeShape", "brows", "hair", "hairDye", "hairTint", "hairDye2" }
