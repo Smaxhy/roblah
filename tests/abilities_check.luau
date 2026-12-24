@@ -1037,6 +1037,7 @@ do
 	for name, service in services do
 		Loader.globals.game[name] = service
 	end
+	Loader.globals.workspace = services.Workspace
 	local okLive, HunterLive = pcall(Loader.require, client.HunterLive)
 	check(okLive, "client/HunterLive loads with the skill bar", HunterLive)
 	local okStart, errStart = pcall(function()
