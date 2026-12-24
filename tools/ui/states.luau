@@ -943,6 +943,26 @@ local STATES = {
 		end,
 	},
 	{
+		name = "daily",
+		note = "The daily reward: the week's seven days, today's lit, one button.",
+		run = function(h)
+			h.waitFor(function()
+				return h.state.life ~= nil and h.state.life.alive
+			end, 30, "no life after the birth")
+			h.clearPending()
+			local gui = h.realPlayerGui:FindFirstChild("LifeSimModal")
+			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 } })
+			h.wait(0.6)
+			h.assert(h.has("Daily"), "no daily reward")
+		end,
+		after = function(h)
+			if h.dailyClose then
+				h.dailyClose()
+				h.wait(0.4)
+			end
+		end,
+	},
+	{
 		name = "hud",
 		note = "A life some years in: the life column, the log, the stats, the dock.",
 		run = function(h)
