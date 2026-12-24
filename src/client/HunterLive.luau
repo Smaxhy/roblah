@@ -564,12 +564,15 @@ function HunterLive.start(opts: any?)
     -- (strings) what you have pressed, what each button does next, and the list: client/UI/StringsHud
     local StringsHud=require(script.Parent:WaitForChild("UI"):WaitForChild("StringsHud")) :: any
     local Steer=require(script.Parent:WaitForChild("BlowSteer")) :: any
-    StringsHud.start({gui=gui,hud=function() return HunterLive.hud end,input=function() return (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() end})
+    StringsHud.start({gui=gui,hud=function() return HunterLive.hud end,input=function() return (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() end,
+        -- (left, left, right: shown until it has been done twice; the account remembers)
+        known=function() return player:GetAttribute("StringsKnown")~=false end,
+        learn=function() player:SetAttribute("StringsKnown",true) task.spawn(call,"setFlag",{key="stringsKnown",value=true}) end})
     local flowSeen=0
     local function seeFlow(ch:any)
         local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
         if n~=flowSeen then flowSeen=n StringsHud.flow(n) end
-        StringsHud.step()
+        StringsHud.step(HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
     end
     HunterLive.seeFlow=seeFlow
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
@@ -679,14 +682,14 @@ function HunterLive.start(opts: any?)
 			pcall(CombatFx.slashArc, CFrame.lookAt(to - way * 3, to) * CFrame.Angles(0, 0, math.rad(math.random(-35, 35))), { radius = 3.5, color = Color3.fromRGB(160, 220, 255) })
 			pcall(CombatFx.impact, to, { color = Color3.fromRGB(160, 220, 255), weight = 1, dir = to - from })
 			sound("weapon.sword.swing", v3(d.from), 0.8, nil, { rank = d.rank })
-			sound("weapon.sword.hit", v3(d.to), 0.9, nil, { rank = d.rank, delay = 0.06 })
+			sound("weapon.sword.hit", v3(d.to), 0.9, nil, { rank = d.rank })
 			sound("monster." .. monsterFamily(d) .. ".hurt", v3(d.to), 0.6, nil, { rank = d.rank, delay = 0.1 })
 		elseif kind == "hit" then
 			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
 			pcall(CombatFx.playerHit, v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
-			if not (pcall(CombatFx.hitSound, v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1, delay = 0.05 })) then
-				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank, delay = 0.05 })
+			if not (pcall(CombatFx.hitSound, v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1 })) then
+				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank })
 			end
 			if d.player == player.UserId then
 				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.fromRGB(255, 150, 150) }):Play()
@@ -915,10 +918,7 @@ function HunterLive.start(opts: any?)
             pcall(function()
                 local shooter=Players:GetPlayerByUserId(d.player)
                 local sch=shooter and shooter.Character
-                if sch and not sch:GetAttribute("Sheathed") then
-                    local p=WeaponFx.muzzleOf(sch)
-                    if p and (p-a).Magnitude<9 then from=p end
-                end
+                if sch then from=WeaponFx.shotFrom(sch,a) end
             end)
             if from and (b-from).Magnitude>.5 then
                 a=from
@@ -1380,12 +1380,14 @@ function HunterLive.start(opts: any?)
 		return m.PrimaryPart or m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	end
 	local function aimPoint(): { number }?
+		-- (the mouse is in use: with a controller in hand it lies where it was left)
+		local mouse = UserInputService.MouseEnabled and (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() == "keys"
 		local troot = targetRoot()
-		if troot and (target.locked or not UserInputService.MouseEnabled) then
+		if troot and (target.locked or not mouse) then
 			return { troot.Position.X, troot.Position.Y, troot.Position.Z }
 		end
 		local cam = Workspace.CurrentCamera
-		if not cam or not UserInputService.MouseEnabled then
+		if not cam or not mouse then
 			return nil
 		end
 		local mp = UserInputService:GetMouseLocation()
@@ -1463,17 +1465,25 @@ function HunterLive.start(opts: any?)
 			abilitySfx("noMana", slot) -- (sfx)
 			return
 		end
-		-- (strings) a blow on its way lands first, then the move comes out of it
+		-- (strings) a blow on its way lands first, then the move comes out of it: "left, left, Q" is
+		-- both blows and the move, however quickly it is pressed. A slow heavy still drawn back is let go
 		do
 			local anim = require(script.Parent.PlayerAnim) :: any
-			local where, left = anim.phase(ch)
-			if where == "strike" then
+			local where, left, quick = anim.phase(ch)
+			if where == "strike" or (where == "wind" and quick and left < 0.24) then
 				local due = os.clock() + left
 				require(script.Parent.AttackBuffer).press({ action = "skill", sure = true, solo = true, ready = function() return due - os.clock() end, fire = function() useAbility(slot) end })
 				return
 			end
 			require(script.Parent.AttackBuffer).clear()
-			anim.stringEvent("skill")
+			if where == "wind" then
+				anim.stringEvent("drop")
+			end
+			local path = (anim.stringState() or { path = "" }).path
+			local link = anim.stringEvent("skill", slot, ab)
+			if link and link.how then
+				pcall(StringsHud.cast, path, slot, ab.name, link)
+			end
 			Steer.stop()
 		end
 		-- a guess until the server answers with the real cooldown
@@ -1607,7 +1617,7 @@ function HunterLive.start(opts: any?)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local anim=require(script.Parent.PlayerAnim) :: any
-				local up=anim.stringState().air>os.clock() -- (strings: a foe hangs there: an air blow, not a plunge)
+				local up=(anim.stringState() or {air=-1}).air>os.clock() -- (strings: a foe hangs there: an air blow, not a plunge)
 				if action == "attack" and not up and hum and hrp and hum.FloorMaterial == Enum.Material.Air and os.clock() - (plungeAt or 0) > 1.2 then
 					local params = RaycastParams.new()
 					params.FilterType = Enum.RaycastFilterType.Exclude
@@ -1645,7 +1655,7 @@ function HunterLive.start(opts: any?)
                             local okS,to=pcall(Steer.blow,body,move,aim,{heavy=heavy or not move.light,locked=if target and target.locked then target.model else nil})
                             if okS and to then aim=to end
                             if move.slam then plungeAt=os.clock() PlayerCamera.kick("plunge") end
-                            pcall(StringsHud.blow,node,body:GetAttribute("WeaponFamily"),Str.options(anim.stringState(),body:GetAttribute("WeaponFamily"),os.clock()),move.wait+Str.GAP)
+                            pcall(StringsHud.blow,node,body:GetAttribute("WeaponFamily"),Str.options(anim.stringState(),body:GetAttribute("WeaponFamily"),os.clock()),move.wait+Str.GAP,(move.last or move.hit)-Str.LEAD)
                         end
                         Event:FireServer(action,{aim=aim,node=if ok then node else nil})
                     end,
@@ -1693,6 +1703,11 @@ function HunterLive.start(opts: any?)
 				if res and res.ok == false and res.error then
 					toast(res.error, C.crimsonHi)
 				end
+			end
+		elseif action == "form" then
+			local form = (require(script.Parent:WaitForChild("Movement")) :: any).form
+			if form then
+				form()
 			end
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
@@ -2818,6 +2833,13 @@ function HunterLive.start(opts: any?)
 		target = if model then { model = model, locked = locked } else nil
 		CombatWorld.mark(model, locked)
 		pcall(function() require(script.Parent:FindFirstChild("PlayerAnim") :: any).lockOn(model ~= nil and locked) end) -- (your stance while locked on: client/PlayerAnim)
+	end
+	-- something to hit is close (the lesson of left, left, right comes up)
+	function HunterLive.foeNear(): boolean
+		local troot = target and targetRoot()
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		return troot ~= nil and hrp ~= nil and (troot.Position - hrp.Position).Magnitude < 26
 	end
 	toggleLock = function()
 		local cand = pickTarget(nil)

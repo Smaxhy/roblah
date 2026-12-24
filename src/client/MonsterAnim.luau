@@ -358,7 +358,7 @@ local function animate(r: any, dt: number, t: number)
 	readState(r, t)
 	-- (a hit-stop: it holds its pose for a few frames)
 	if r.holdUntil and os.clock() < r.holdUntil then
-        r.lastPos=r.root.Position
+        r.lastPos=r.root.CFrame.Position
 		-- (feel) held on the blow: jolted the way it was struck at once, trembling there, and every
 		-- move of its own waits for it
 		if not r.heldTop then
@@ -379,7 +379,7 @@ local function animate(r: any, dt: number, t: number)
 			end
 			r.struckT = t - 0.15 * (0.3 + 0.05 * w)
 		end
-		for _, f in { "hurtT", "attackT", "castT", "chargeT", "specialT", "looseT" } do
+		for _, f in { "hurtT", "struckAt", "attackT", "castT", "chargeT", "specialT", "looseT" } do
 			if type(r[f]) == "number" then
 				r[f] += dt
 			end
@@ -812,10 +812,20 @@ local function animate(r: any, dt: number, t: number)
 		local e = hurt / hurtDur
 		-- (snapped back at once, eased home)
 		local k = (if e < 0.18 then e / 0.18 else 1 - ease((e - 0.18) / 0.82)) * hw
-		layer(pose, "Torso", rx(0.26 * k) * rz(0.08 * k))
-		layer(pose, "Body", rx(0.14 * k) * pos(0, 0, 0.18 * s * k))
-		layer(pose, "Head", rx(0.34 * k) * rz(0.1 * k))
-		layer(pose, "Neck", rx(0.14 * k))
+		-- (feel) the way the blow went, in its own frame: bent back from the front, folded forward from
+		-- behind, over to the side from a flank
+		local fz, fx = 1, -0.3
+		local l = r.struckDir
+		if l and r.struckAt and math.abs(r.struckAt - r.hurtT) < 0.3 then
+			fz, fx = l.Z, -l.X
+			if math.abs(fz) > 0.8 then
+				fx -= 0.3
+			end
+		end
+		layer(pose, "Torso", rx(0.26 * k * fz) * rz(0.26 * k * fx))
+		layer(pose, "Body", rx(0.14 * k * fz) * rz(0.1 * k * fx) * pos(-0.18 * s * k * fx, 0, 0.18 * s * k * fz))
+		layer(pose, "Head", rx(0.34 * k * fz) * rz(0.34 * k * fx))
+		layer(pose, "Neck", rx(0.14 * k * fz) * rz(0.12 * k * fx))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
 	end
@@ -1033,6 +1043,7 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	local t = os.clock()
 	r.hurtT = t
 	r.struckT, r.struckW = t, math.clamp(weight or 1, 0, 3)
+	r.struckAt = t
 	-- (v-boost) a PC at the high tier: the flinch and the knockback a third heavier
 	local F0 = cfx()
 	r.struckK = if F0 and F0.high and F0.high() then 1.35 else 1

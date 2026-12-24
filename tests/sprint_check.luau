@@ -76,6 +76,10 @@ PlayerAnim.events.footfall = function(_, side)
 end
 -- the Animator's run, this frame: the right leg forward 30, the left back 30 (and the arms opposite)
 local okT = pcall(function()
+	-- (every joint of an Animator has a Transform; here one only has it once it's written)
+	for _, name in { "Left Hip", "Right Shoulder", "Left Shoulder" } do
+		t.motors[name].Transform = roblox.CFrame.new()
+	end
 	t.motors["Right Hip"].Transform = roblox.CFrame.Angles(0, 0, math.rad(30))
 end)
 local function runFrame(k: number)
