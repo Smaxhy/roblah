@@ -358,7 +358,9 @@ Rig.run(h, function()
 		check(weaponNow() ~= nil, "the weapon is on the strip")
 		local stage = nil
 		-- a star, with every strike pressed 150 ms late: a phone on a slow line
-		local handle = FU.open(h.gui, function(a, pl)
+		-- (on a screen of its own: a panel straight under PlayerGui is never drawn)
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "AnvilCheck", ResetOnSpawn = false, Parent = h.gui })
+		local handle = FU.open(layer, function(a, pl)
 			return h.call(a, pl)
 		end, function() end)
 		h.wait(0.6)
