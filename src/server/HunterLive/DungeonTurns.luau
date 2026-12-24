@@ -50,6 +50,7 @@ Turns.order = { "kegs", "runaways", "statues", "gilded", "momentum", "gong", "du
 Turns.BOSS = { "kegs", "gong" }
 Turns.TUNE = {
 	most = 4, -- (halls with one, in a Gate)
+	least = { 1, 2, 2, 2, 3, 3 }, -- (by rank: a hall with an ambush or the like gives that up for one, sooner than have fewer)
 	own = 0.7, -- (how often a Gate with a single hall to give has the place's own in it; with two or more, always)
 	bossOwn = 0.4, -- (of the bosses' rooms that have something in them: the place's own, where it has one for that)
 	bossOdds = 0.35, -- (a boss's room with something to use in it)
@@ -117,17 +118,52 @@ function Turns.choose(info: any): { string }
 end
 -- the halls that have nothing else going on in them
 local OK_EVENT = { hazard = true }
+-- (and those that give theirs up for one, in this order, when a Gate has fewer free halls than Turns.TUNE.least)
+local GIVES = { ambush = 1, surge = 1, collapse = 2, corridor = 3 }
 function Turns.assign(inst: any, seed: number, recent: { string }?, force: string?): { string }
-	local can, boss = {}, nil
+	local can, gives, boss = {}, {}, nil
 	for _, room in inst.rooms do
 		if room.kind == "boss" then
 			boss = room
 		elseif room.kind == "halls" and not room.task and not room.mid and not room.alt and not room.champion and not (room.layout or {}).grove
-			and (room.event == nil or OK_EVENT[room.event]) and #((room.layout or {}).spawns or {}) >= 4 then
-			table.insert(can, room)
+			and #((room.layout or {}).spawns or {}) >= 4 then
+			if room.event == nil or OK_EVENT[room.event] then
+				table.insert(can, room)
+			elseif GIVES[room.event] then
+				table.insert(gives, room)
+			end
 		end
 	end
 	local rng = Random.new((math.floor(tonumber(seed) or 1) * 3571 + 7) % 2147483647)
+	table.sort(gives, function(a: any, b: any): boolean
+		local ga, gb = GIVES[a.event], GIVES[b.event]
+		return if ga ~= gb then ga < gb else a.index < b.index
+	end)
+	while #can < (Turns.TUNE.least[math.clamp(inst.rank or 1, 1, 6)] or 1) and #gives > 0 do
+		local room = table.remove(gives, 1)
+		room.event = nil
+		table.insert(can, room)
+	end
+	-- (none at all: the goal lets its last hall go, if it has another)
+	local goal = inst.goal
+	if #can == 0 and goal and (goal.of or 0) > 1 then
+		for _, room in inst.rooms do
+			if room.task and room.task.k == goal.of and #((room.layout or {}).spawns or {}) >= 4 then
+				room.task = nil
+				goal.of -= 1
+				for _, other in inst.rooms do
+					if other.task then
+						other.task.of = goal.of
+					end
+				end
+				table.insert(can, room)
+				break
+			end
+		end
+	end
+	table.sort(can, function(a: any, b: any): boolean
+		return a.index < b.index
+	end)
 	local n = math.min(#can, Turns.TUNE.most)
 	-- (the place's own takes one of them: forced, "own" or "own:rails" is any place's that works that way)
 	local how = force and string.match(force, "^own:?(%w*)$")
@@ -575,7 +611,7 @@ function Turns.install(X: any): any
 				end
 				if X.hp(s.m) <= 0 then
 					s.done = true
-					turn.broken = (turn.broken or 0) + 1
+					turn.smashed = (turn.smashed or 0) + 1
 				elseif now >= s.at then
 					s.done = true
 					s.m.lureUntil = 0

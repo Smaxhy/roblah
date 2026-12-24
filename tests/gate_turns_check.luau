@@ -252,7 +252,7 @@ local function driver()
 					strike(s.m, 0.42)
 				end
 			end
-			seen.ok = (t.broken or 0) >= 1 and seen.frozen
+			seen.ok = (t.smashed or 0) >= 1 and seen.frozen
 		end,
 		gilded = function(_room, t)
 			strike(t.m, 0.12)
