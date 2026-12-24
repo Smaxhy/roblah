@@ -28,7 +28,7 @@
 
 	Dungeon.luau asks this module six things: layout (a Red Gate's ground), open, step, view, drop (a
 	player left the server), enter (a life that has a seat here). For tests and the mod menu:
-	api.skip(inst, "last" | "elf" | "bear" | "out" | "blizzard").
+	api.skip(inst, "last" | "elf" | "bear" | "out" | "both" | "blizzard").
 ]]
 
 local Ground = require(script.Parent:WaitForChild("RedForestLand"))
@@ -203,12 +203,12 @@ function Red.install(C: any): any
 				pcall(L.tuneMob, m, crew(), rank, if boss then "boss" else nil)
 			end
 			m.def = table.clone(m.def)
-			local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd * (F.party - 1))
-			local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1)
+			local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (F.party - 1))
+			local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (F.party - 1))
 			local hpK = hpT / Monsters.RANK_HP[def0.rank] * N.hp[rank]
 			local dmgK = dmgT / Monsters.RANK_DMG[def0.rank] * N.dmg[rank]
 			if boss then
-				hpK = Monsters.RANK_HP[rank] / def0.hp * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(F.party) * N.boss.hp * (if over then N.above.hp else 1)
+				hpK = Monsters.RANK_HP[rank] / def0.hp * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(F.party) * N.boss.hp[rank] * (if over then N.above.boss else 1)
 				dmgK = Monsters.RANK_DMG[rank] / def0.dmg * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (if over then N.above.dmg else 1)
 			end
 			if inst.danger then
@@ -941,7 +941,7 @@ function Red.install(C: any): any
 			local prey = list[rng:NextInteger(1, #list)]
 			local from = rootOf(prey).Position
 			local w = F.wave
-			local n = math.floor(3 + w * 0.45 + 1.3 * (#list - 1) + (if last then 1 else 0))
+			local n = math.floor(3 + w * 0.45 + N.crowd.head * (#list - 1) + (if last then 1 else 0))
 			local who = if w % 4 == 3 then "bear" else "elf"
 			if who == "bear" then
 				n = math.max(1, math.floor(n / 2.4))
@@ -1601,7 +1601,9 @@ function Red.install(C: any): any
 		for player, session in S.sessions do
 			local life = session.openingFinished and session.profile and session.profile.Data and session.profile.Data.life
 			local s = life and life.redSeat
-			if s and life.alive and not C.byPlayer[player] and not session.redAsk then
+			if s and not life.alive then
+				life.redSeat = nil
+			elseif s and not C.byPlayer[player] and not session.redAsk then
 				session.redAsk = true
 				task.spawn(function()
 					local ok, err = pcall(function()
@@ -1680,6 +1682,9 @@ function Red.install(C: any): any
 		elseif what == "out" then
 			F.over(false)
 			return "Survived."
+		elseif what == "both" then
+			F.over(true)
+			return "Both of them are down."
 		elseif F.bosses[what] then
 			local b = F.bosses[what]
 			for _, p in C.standing(inst) do
@@ -1694,7 +1699,7 @@ function Red.install(C: any): any
 			F.wakeBoss(b)
 			return b.name
 		end
-		return "last, elf, bear, blizzard or out"
+		return "last, elf, bear, blizzard, out or both"
 	end
 	return api
 end

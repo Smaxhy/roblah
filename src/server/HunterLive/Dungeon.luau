@@ -1792,7 +1792,7 @@ function Dungeon.install(L: any)
 			end
 			-- (and on the raid's NPC party standing in it: server/HunterLive/Allies)
 			for _, r in inst.allies or {} do
-				local rr = r.model and r.model.PrimaryPart
+				local rr = r.model and r.model.Parent and r.model.PrimaryPart
 				if rr and r.hum.Health > 0 and not r.knocked and insideTele(shape, at, opts, rr.Position) and Npcs.hurtAlly
 				and not (opts.cover and BossMind and BossMind.covered(opts.from or at, rr.Position, opts.cover)) and not (opts.struck and opts.struck[r]) then
                     if opts.struck then opts.struck[r]=true end

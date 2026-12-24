@@ -68,6 +68,10 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		end
 		return D.of(w.p)
 	end
+	local function knock(w)
+		w.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+		D.onDown(w.p) -- (what the city does when a Hunter's Humanoid dies)
+	end
 	local function ready(inst): boolean
 		for _ = 1, 200 do
 			if inst.forest and inst.forest.stage ~= "turn" then
@@ -170,7 +174,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 				seen[p.Name] = (seen[p.Name] or 0) + 1
 			end
 		end
-		check(parts < 5600, "parts: " .. parts)
+		check(parts < 7600, "parts: " .. parts)
 		check(F.lights <= 40, "real lights: " .. tostring(F.lights))
 		check((seen.Ground or 0) > 100 and (seen.Rock or 0) > 100, "there is ground under it", tostring(seen.Ground))
 		check(land.area > 1.5e6, string.format("%.2f million square studs to walk", land.area / 1e6))
@@ -199,6 +203,43 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 			end
 		end
 		check(#bad == 0, "every place and every round lies on ground you can walk", table.concat(bad, ", "))
+		-- no gap anywhere to fall through: solid ground under every step of it
+		do
+			local cell2, bins = 32, {}
+			for _, p in inst.layout.model:GetDescendants() do
+				if p:IsA("BasePart") and p.CanCollide and p.Size.X * p.Size.Z > 40 then
+					local r = math.sqrt(p.Size.X ^ 2 + p.Size.Z ^ 2) / 2
+					local q = p.Position - F.o
+					for i = math.floor((q.X - r) / cell2), math.floor((q.X + r) / cell2) do
+						for j = math.floor((q.Z - r) / cell2), math.floor((q.Z + r) / cell2) do
+							local k = i * 1000 + j
+							bins[k] = bins[k] or {}
+							table.insert(bins[k], p)
+						end
+					end
+				end
+			end
+			local holes, steps, first = 0, 0, ""
+			for x = -760, 760, 9 do
+				for z = -760, 760, 9 do
+					if land.isLand(x, z) then
+						steps += 1
+						local top = -math.huge
+						for _, p in bins[math.floor(x / cell2) * 1000 + math.floor(z / cell2)] or {} do
+							local l = p.CFrame:PointToObjectSpace(F.o + Vector3.new(x, p.Position.Y - F.o.Y, z))
+							if math.abs(l.X) <= p.Size.X / 2 + 0.05 and math.abs(l.Z) <= p.Size.Z / 2 + 0.05 then
+								top = math.max(top, p.Position.Y - F.o.Y + p.Size.Y / 2)
+							end
+						end
+						if top < land.floor(x, z) - 9 then
+							holes += 1
+							first = if first == "" then string.format("%d,%d: %.0f under %.0f", x, z, top, land.floor(x, z)) else first
+						end
+					end
+				end
+			end
+			check(holes == 0, "solid ground under every one of " .. steps .. " steps", holes .. " holes, the first at " .. first)
+		end
 		-- and one can be walked to from the hall: steps no higher than a jump, or a path
 		local cell, seenC, queue = 24, {}, { { 0, 24 } }
 		local function key(i, j)
@@ -242,6 +283,8 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		end
 		check(#shut == 0, "and every place can be walked to from the glade (" .. #queue .. " cells)", table.concat(shut, ", "))
 	end
+
+	check(F.bosses.elf.state == "asleep" and F.bosses.bear.state == "asleep", "both bosses sleep, each in its own place")
 
 	print("3. no way out")
 	do
@@ -343,7 +386,8 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		}
 		for _, q in places do
 			clear(inst)
-			F.endsAt = clock() + 500
+			F.endsAt = clock() + 740
+			F.stormUntil = 0
 			local s0 = F.shots or 0
 			local r = stay(inst, hana, 100, q[2])
 			check(r.shots >= 5 or r.near < 14, string.format("%s: %d shots at her, the nearest of them %.0f studs away", q[1], r.shots, r.near))
@@ -371,7 +415,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		clear(inst)
 		F.endsAt = clock() + 600
 		local elf, bear = F.bosses.elf, F.bosses.bear
-		check(elf.state == "asleep" and bear.state == "asleep", "both sleep in their own places")
+		check(elf.state == "asleep" and bear.state == "awake", "the war-leader sleeps in her camp; the bear woke when she hid in its den", elf.state .. ", " .. bear.state)
 		print("        " .. Red.skip(inst, "elf"))
 		t.wait(0.5)
 		check(elf.state == "awake" and inst.boss and inst.boss.name == elf.name, "the war-leader stands up when you are in her camp")
@@ -473,7 +517,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 	do
 		local i5 = open(ari)
 		check(i5 and i5.forest and ready(i5), "Ari goes in alone")
-		ari.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+		knock(ari)
 		for _ = 1, 120 do
 			if D.of(ari.p) == nil and not ari.life.alive then
 				break
@@ -495,6 +539,9 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		t.put(tae.p, root(jun).Position)
 		jun.call("crewInvite", { userId = tae.p.UserId })
 		tae.call("crewRespond", { userId = jun.p.UserId, accept = true })
+		-- (a raid is joined by its host's own invitation: server/GatePrep)
+		S.raidOffers = S.raidOffers or {}
+		S.raidOffers[tae.p] = { host = jun.p.UserId, untilTime = clock() + 60, battle = jun.life.battle }
 		local rj = tae.call("battleJoin", { host = jun.p.UserId, carried = true })
 		check(rj and rj.ok and D.of(tae.p) == i, "Tae goes in after Jun", rj and rj.error)
 		ready(i)
@@ -507,7 +554,7 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 			local F6 = i6.forest
 			check(F6.party == 2 and F6.cap() > 24, "the forest knows there are two")
 			local m6 = t.mark()
-			tae.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			knock(tae)
 			t.wait(1)
 			check(i6.players[tae.p] == "down" and not i6.done, "Tae is down, and it goes on", i6.players[tae.p])
 			local mk = i6.marks and i6.marks[tae.p]
@@ -551,9 +598,9 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		end
 		local i8 = pair()
 		if i8 then
-			tae.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			knock(tae)
 			t.wait(0.6)
-			jun.p.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			knock(jun)
 			for _ = 1, 160 do
 				if i8.done and D.of(jun.p) == nil and D.of(tae.p) == nil then
 					break

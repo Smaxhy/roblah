@@ -224,6 +224,9 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "gateEnd", g = "gates", sec = "Inside a Gate", n = "End it", w = "finish leave win", me = true, p = { op = "gateEnd" }, city = true, chips = {
 			{ "Win it", { how = "won" }, "Win this Gate" }, { "Leave", { how = "out" }, "Leave this Gate, nothing lost" },
 		} })
+		add({ id = "gateRed", g = "gates", sec = "Inside a Gate", n = "Red Gate forest", s = "Once its wall is down.", w = "snow elf bear survive last stand", me = true, p = { op = "gateRed" }, city = true, chips = {
+			{ "Last stand", { what = "last" }, "Red Gate: the last stand" }, { "Elf boss", { what = "elf" }, "Red Gate: the elf boss" }, { "Bear boss", { what = "bear" }, "Red Gate: the bear boss" }, { "Blizzard", { what = "blizzard" }, "Red Gate: a blizzard" }, { "Survived", { what = "out" }, "Red Gate: lived through it" },
+		} })
 		add({ id = "gateEnchant", g = "gates", sec = "Inside a Gate", n = "Its boss", s = "Before you reach its room.", w = "enchanted", me = true, p = { op = "gateEnchant" }, city = true, chips = { { "Enchanted", { on = true }, "This Gate's boss: enchanted" }, { "Ordinary", { on = false }, "This Gate's boss: ordinary" } } })
 		add({ id = "trial", g = "gates", sec = "More", n = "Class trial", s = "Of the class above, or your own.", w = "upgrade monarch", me = true, p = { op = "trial" }, k = { "class" }, shut = true, city = true, chips = { { "S+", { tier = 1 }, "Class trial: S+" }, { "SS+", { tier = 2 }, "Class trial: SS+" }, { "SSS+", { tier = 3 }, "Class trial: SSS+" } } })
 		add({ id = "bounty", g = "gates", sec = "More", n = "Take a bounty", s = "The first one on today's board.", w = "work mission hunt", me = true, p = { op = "bounty" }, city = true })

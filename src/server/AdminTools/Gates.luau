@@ -45,6 +45,11 @@ function Gates.new(env: any): any
 		if not inst then
 			return why
 		end
+		if inst.forest then
+			-- (a Red Gate is one forest: its bosses are out in it, HunterLive/RedForest)
+			S.HunterLive.dungeons.red.skip(inst, if inst.forest.bosses.elf and inst.forest.bosses.elf.state == "down" then "bear" else "elf")
+			return nil
+		end
 		local n = if which == "boss" then #inst.rooms elseif which == "next" then inst.at + 1 else math.floor(tonumber(which) or 1)
 		n = math.clamp(n, 1, #inst.rooms)
 		local npcs = S.HunterLive.npcs
@@ -126,6 +131,9 @@ function Gates.new(env: any): any
 		if not inst then
 			return why
 		end
+		if inst.forest then
+			return "A Red Gate has no rooms. Use the Red Gate's own row."
+		end
 		local room = inst.rooms[inst.at]
 		if room.state == "wait" then
 			local err = G.toRoom(who.target, inst.at)
@@ -142,6 +150,12 @@ function Gates.new(env: any): any
 			return why
 		end
 		local D = dungeons()
+		if inst.forest and a.how == "won" then
+			return nil, D.red.skip(inst, "both")
+		elseif inst.forest and a.how == "out" then
+			D.red.release(inst, "Out of the Red Gate. Nothing won, nothing lost.")
+			return nil, "Out of the Red Gate."
+		end
 		if a.how == "out" then
 			D.abandon(inst)
 			local life = who.data.life
@@ -165,6 +179,16 @@ function Gates.new(env: any): any
 			return if ok then nil else tostring(err), "Won. The chests are in the boss's room."
 		end
 		return "Pick how it ends."
+	end
+	-- a Red Gate's forest: the last stand, either boss, a blizzard, either way it ends
+	function ops.gateRed(who: any, a: any): (string?, string?)
+		local inst, why = inside(who.target)
+		if not inst then
+			return why
+		elseif not inst.forest then
+			return "This isn't a Red Gate."
+		end
+		return nil, dungeons().red.skip(inst, tostring(a.what))
 	end
 	-- the next boss in here is an enchanted one (or is not, whatever the dice say)
 	function ops.gateEnchant(who: any, a: any): (string?, string?)

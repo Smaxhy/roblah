@@ -537,17 +537,17 @@ function F.build(B: any)
 		end
 	end)
 	-- (the thick of it: stands of close young pines, everywhere but on the paths and the open places)
-	Props.scatter(land, -740, -740, 740, 740, 1500, 91, function(x: number, z: number, y: number): boolean
+	Props.scatter(land, -740, -740, 740, 740, 1900, 91, function(x: number, z: number, y: number): boolean
 		if y > 62 or not wood(x, z, y) then
 			return false
 		end
 		return hash(math.floor(x / 74), math.floor(z / 74), 9) > 0.34 -- (in drifts, with glades between them)
 	end, function(x, y, z, h)
-		local tall = 24 + h * 24
+		local tall = 27 + h * 25
 		local tint = NEEDLE:Lerp(C(74, 108, 118), hash(x, z, 2))
-		B.put("Trunk", V(x, y + tall * 0.2, z), V(1.9, tall * 0.46, 1.9), BARK, M.Wood, true)
-		B.put("Pine", V(x, y + tall * 0.44, z), V(tall * 0.34, tall * 0.38, tall * 0.34), tint, M.LeafyGrass, false, A(0, h * 40, 0), { shadow = true })
-		B.put("Pine", V(x, y + tall * 0.76, z), V(tall * 0.2, tall * 0.32, tall * 0.2), tint:Lerp(SNOW, 0.4), M.LeafyGrass, false, A(0, h * 40 + 0.7, 0))
+		B.put("Trunk", V(x, y + tall * 0.12, z), V(1.9, tall * 0.3, 1.9), BARK, M.Wood, true)
+		B.put("Pine", V(x, y + tall * 0.4, z), V(tall * 0.29, tall * 0.44, tall * 0.29), tint, M.LeafyGrass, false, A(0, h * 40, 0), { shadow = true })
+		B.put("Pine", V(x, y + tall * 0.78, z), V(tall * 0.16, tall * 0.38, tall * 0.16), tint:Lerp(SNOW, 0.2), M.LeafyGrass, false, A(0, h * 40 + 0.7, 0))
 	end)
 	Props.scatter(land, -720, -720, 720, 720, 250, 57, function(x, z, y)
 		return y > 12 and y < 62
@@ -596,7 +596,7 @@ function F.cameras(shot: any, _sign: any): (any, any, any)
 	return root, nil, {
 		shot("in", at(0, 664, 7), at(0, 480, 20)), shot("glade", at(40, 610, 9), at(-20, 480, 14)), shot("lake", at(90, 330, 12), at(300, 100, 6)), shot("ravine", at(-190, 160, 8), at(-330, 210, 30)),
 		shot("log", at(-240, 330, 10), at(-330, 110, 6)), shot("hill", at(-20, 30, 10), at(-60, -196, 14)), shot("top", at(-60, -140, 9), at(200, 100, 20)), shot("ruins", at(520, -140, 12), at(460, -240, 12)),
-		shot("camp", at(262, -440, 12), at(262, -580, 12)), shot("den", at(-400, -330, 12), at(-580, -380, 14)), shot("cave", at(-560, 506, 7), at(-620, 498, 6), 80),
+		shot("camp", at(262, -450, 26), at(262, -580, 12)), shot("den", at(-400, -330, 12), at(-580, -380, 14)), shot("cave", at(-560, 506, 7), at(-620, 498, 6), 80),
 		shot("air", V(700, 620, 1150), V(0, 10, 0), 58, { far = true }), shot("map", V(1, 1900, 1), V(0, 0, 0), 58, { far = true }),
 	}
 end

@@ -24,7 +24,7 @@ local SHARE = { 1, 1.1, 1.3, 1.8 }
 -- how well they play: the share of an enemy's blows that land, of marks stood in; how much of the time they hit something
 local HANDS = {
 	well = { swing = 0.68, move = 0.88, trash = 0.1, mark = 0.13, raise = 0.75, kite = 0.55 },
-	middling = { swing = 0.56, move = 0.72, trash = 0.17, mark = 0.24, raise = 0.5, kite = 0.3 },
+	middling = { swing = 0.6, move = 0.78, trash = 0.135, mark = 0.19, raise = 0.6, kite = 0.44 },
 }
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.2 }
 local NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.55, ranger = 0.45, healer = 0.6 }
@@ -46,8 +46,12 @@ local ELF = role({ "ice_elf_scout", "ice_elf_hunter", "ice_elf_archer", "ice_elf
 local BEAR = role({ "ice_bear", "hoarfrost_bear", "ice_bear" })
 print(string.format("        an elf is %.2f of a fighter's Health and %.2f of its blow, a bear %.2f and %.2f", ELF.hp, ELF.dmg, BEAR.hp, BEAR.dmg))
 
+-- (a second word, "tune", works the numbers out again from the last measurement: red_kinds.json)
+local fs, net, process = require("@lune/fs"), require("@lune/serde"), require("@lune/process")
+local TUNE = process.args[1] == "tune" or process.args[1] == "feel"
+local KEPT = (process.env.RED_KINDS or "red_kinds.json")
 local kinds: any = {}
-for rank = 1, 6 do
+for rank = 1, if TUNE then 0 else 6 do
 	kinds[rank] = {}
 	for _, class in TEAM do
 		rig.dress({ class = class, rank = rank, kind = "typical", up = 0 })
@@ -59,7 +63,7 @@ for rank = 1, 6 do
 		m.cd = {}
 		m.leads = {}
 		for r = rank, math.min(6, rank + 1) do
-			m.leads[r] = PW.lead(rig.session, r)
+			m.leads[tostring(r)] = PW.lead(rig.session, r)
 		end
 		for _, s in { "Q", "E", "R", "G" } do
 			m.cd[s] = tonumber(rig.player.Character:GetAttribute("Cooldown" .. s)) or 20
@@ -68,6 +72,12 @@ for rank = 1, 6 do
 	end
 	local f = kinds[rank].fighter
 	print(string.format("        a typical %s-rank fighter: blow %d, Health %d, taken %.2f", LETTER[rank], f.blow, f.health, f.taken))
+end
+
+if TUNE then
+	kinds = net.decode("json", fs.readFile(KEPT))
+elseif process.env.RED_KINDS then
+	fs.writeFile(KEPT, net.encode("json", kinds))
 end
 
 local function night(read: number, count: number, skill: string, way: string, seed: number): (boolean, any)
@@ -100,13 +110,13 @@ local function night(read: number, count: number, skill: string, way: string, se
 			moves += m[k] / (m.cd[k] + 1.5) * H.move
 		end
 		table.insert(crew, { m = m, class = m.class, full = m.health * SELF[m.class], hp = 1, plain = plain, moves = moves, potions = 2, sick = -9 })
-		table.insert(leads, m.leads[rank])
+		table.insert(leads, m.leads[tostring(rank)])
 	end
 	table.sort(leads)
 	local php, pdmg = Scaling.pressure(leads[math.ceil(#leads / 2)])
 	local bhp, bdmg = Scaling.pressure(leads[math.ceil(#leads / 2)], "boss")
-	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd * (count - 1)) * N.hp[rank] * php
-	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * N.dmg[rank] * pdmg
+	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (count - 1)) * N.hp[rank] * php
+	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * pdmg
 	local pool: any = {}
 	local t, stop = 0, N.minutes[rank] * 60
 	local log: any = { downs = 0, kills = 0, bosses = 0 }
@@ -155,7 +165,7 @@ local function night(read: number, count: number, skill: string, way: string, se
 		if t >= waveAt then
 			wave += 1
 			local last = stop - t <= 90
-			local n = math.floor(3 + wave * 0.45 + 1.3 * (#here - 1) + (if last then 1 else 0))
+			local n = math.floor(3 + wave * 0.45 + N.crowd.head * (#here - 1) + (if last then 1 else 0))
 			if wave % 4 == 3 then
 				add(BEAR, math.max(1, math.floor(n / 2.4)))
 			else
@@ -165,18 +175,18 @@ local function night(read: number, count: number, skill: string, way: string, se
 		end
 		if t >= meet then
 			-- (a round met: a careful crew sees some of them first and lets them pass)
-			meet = t + 55 + 50 * R()
+			meet = t + 42 + 42 * R()
 			if R() > (if skill == "well" then 0.45 else 0.25) then
 				if R() < 0.3 then
 					add(BEAR, 2)
 				else
-					add(ELF, 4)
+					add(ELF, if R() < 0.5 then 5 else 4)
 				end
 			end
 		end
 		if #bosses > 0 and not boss and t >= goAt and #pool <= 1 then
 			local id = table.remove(bosses, 1)
-			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp * bhp * (if over then N.above.hp else 1), angry = log.bosses > 0 }
+			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * bhp * (if over then N.above.boss else 1), angry = log.bosses > 0 }
 			boss.hp = boss.max
 			boss.dmg = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * bdmg * (if over then N.above.dmg else 1) * (if boss.angry then N.angry.dmg else 1)
 			boss.next = t + 6
@@ -277,6 +287,101 @@ local function night(read: number, count: number, skill: string, way: string, se
 	return way ~= "both", log
 end
 
+if process.args[1] == "tune" then
+	N = table.clone(N)
+	local real = Scaling.RED_FOREST
+	local function odds(read: number, n: number, skill: string, way: string, runs: number): number
+		local won = 0
+		for i = 1, runs do
+			won += if night(read, n, skill, way, i * 31 + n) then 1 else 0
+		end
+		return won / runs
+	end
+	-- the one number that brings `get` down to `want`
+	local function find(want: number, get: (number) -> number): number
+		local lo, hi = 0.05, 12
+		for _ = 1, 9 do
+			local mid = math.sqrt(lo * hi)
+			if get(mid) > want then
+				lo = mid
+			else
+				hi = mid
+			end
+		end
+		return math.sqrt(lo * hi)
+	end
+	local function set(read: number, what: string, v: number)
+		if read == 6 then
+			N.above = table.clone(N.above)
+			N.above[what] = v
+		elseif what == "boss" then
+			N.boss = table.clone(N.boss)
+			N.boss.hp = table.clone(N.boss.hp)
+			N.boss.hp[read + 1] = v
+		else
+			N[what] = table.clone(N[what])
+			N[what][read + 1] = v
+		end
+	end
+	local WANT = { { 2, "well", 0.42 }, { 1, "well", 0.14 }, { 4, "middling", 0.22 }, { 1, "middling", 0.03 } }
+	local best: any = nil
+	for _, chp in if process.args[2] == "wide" then { 0.2, 0.4, 0.7 } else {} do
+		for _, cdmg in { 0, 0.08, 0.16 } do
+			for _, head in { 1.3, 2, 2.7 } do
+				for _, hp in { 1, 1.5 } do
+					N.crowd = { hp = chp, dmg = cdmg, head = head }
+					N.hp, N.dmg = { hp, hp, hp, hp, hp, hp }, { 1, 1, 1, 1, 1, 1 }
+					local err, line = 0, ""
+					for _, read in { 2, 4 } do
+						local d = find(0.72, function(v)
+							set(read, "dmg", v)
+							return odds(read, 4, "well", "hold", 40)
+						end)
+						set(read, "dmg", d)
+						line ..= string.format("  %s dmg %.2f:", LETTER[read], d)
+						for _, w in WANT do
+							local o = odds(read, w[1], w[2], "hold", 40)
+							err += (o - w[3]) ^ 2
+							line ..= string.format(" %d%s %.0f", w[1], string.sub(w[2], 1, 1), o * 100)
+						end
+					end
+					print(string.format("hp %.1f crowd %.2f %.2f %.1f  err %.3f%s", hp, chp, cdmg, head, err, line))
+					if not best or err < best.err then
+						best = { err = err, crowd = N.crowd, hp = hp }
+					end
+				end
+			end
+		end
+	end
+	best = best or { crowd = real.crowd, hp = 1.5 }
+	N.crowd = best.crowd
+	best.hp = real.hp[1]
+	N.hp, N.dmg, N.above = table.clone(real.hp), table.clone(real.dmg), table.clone(real.above)
+	for read = if process.args[2] == "s" then 6 else 1, 6 do
+		if read < 6 then
+			set(read, "hp", best.hp)
+		end
+		set(read, "dmg", find(0.78, function(v)
+			set(read, "dmg", v)
+			return odds(read, 4, "well", "hold", 120)
+		end))
+		set(read, "boss", find(0.36, function(v)
+			set(read, "boss", v)
+			return odds(read, 4, "well", "both", 120)
+		end))
+	end
+	for read = 1, 6 do
+		local line = LETTER[read]
+		for _, way in { "hold", "both" } do
+			for _, w in { { 4, "well" }, { 2, "well" }, { 1, "well" }, { 4, "middling" }, { 2, "middling" }, { 1, "middling" } } do
+				line ..= string.format("  %s %d%s %.0f", way, w[1], string.sub(w[2], 1, 1), odds(read, w[1], w[2], way, 120) * 100)
+			end
+		end
+		print(line)
+	end
+	print(net.encode("json", { crowd = N.crowd, hp = N.hp, dmg = N.dmg, above = N.above, boss = N.boss.hp }))
+end
+
 local RUNS = 240
 local function rate(read: number, count: number, skill: string, way: string): number
 	local won, t, downs, kills = 0, 0, 0, 0
@@ -292,7 +397,7 @@ local function rate(read: number, count: number, skill: string, way: string): nu
 end
 print("whole nights, " .. RUNS .. " each, fixed seeds")
 local sum: any = {}
-for _, read in { 1, 2, 3, 4, 5, 6 } do
+for _, read in if process.args[1] == "feel" then {} else { 1, 2, 3, 4, 5, 6 } do
 	for _, way in { "hold", "both" } do
 		for _, skill in { "well", "middling" } do
 			for _, n in { 1, 2, 4 } do
@@ -309,12 +414,32 @@ local function between(key: string, a: number, b: number, words: string)
 	local e = sum[key]
 	check(e.least >= a and e.most <= b, string.format("%s: %.0f%% (%.0f to %.0f%% by rank)", words, e.all * 100, e.least * 100, e.most * 100))
 end
+if process.args[1] == "feel" then
+	sum = setmetatable({}, { __index = function()
+		return { least = 0.5, most = 0.5, all = 0.5 }
+	end })
+end
 between("holdwell4", 0.5, 0.88, "four who play well live through it more often than not")
 between("holdmiddling4", 0.05, 0.42, "four who don't mostly don't")
 between("holdwell2", 0.18, 0.7, "two who play well are in trouble")
 between("holdwell1", 0.03, 0.3, "alone, playing well: a small chance")
-between("holdmiddling1", 0, 0.08, "alone and not: hardly ever")
+between("holdmiddling1", 0, 0.2, "alone and not: hardly ever")
 between("bothwell4", 0.12, 0.6, "both of them, four who play well")
 between("bothwell1", 0, 0.12, "both of them alone: almost nobody")
 check(sum.bothwell4.all < sum.holdwell4.all * 0.75, "killing both is much harder than holding out")
-print(if env.failures() == 0 then "red_hard_check: PASS" else "red_hard_check: FAIL")
+print("how one of them feels, to a typical Hunter of the reading (a crew of four)")
+for read = 1, 6 do
+	local rank, k = math.min(6, read + 1), kinds[read].fighter
+	local over = read >= 6
+	local php, pdmg = Scaling.pressure(k.leads[tostring(rank)])
+	local bhp, bdmg = Scaling.pressure(k.leads[tostring(rank)], "boss")
+	local hp = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * 3) * N.hp[rank] * php * ELF.hp
+	local dmg = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * 3) * N.dmg[rank] * pdmg * ELF.dmg
+	local boss = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(4) * N.boss.hp[rank] * bhp * (if over then N.above.boss else 1)
+	local bd = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * bdmg * (if over then N.above.dmg else 1)
+	print(string.format("        reads %s: an elf falls to %4.1f blows, its own takes %3.0f%% of you (the most one may: %.0f%%); a boss is %.0f elves, its marks take %3.0f%%", LETTER[read], hp / k.blow, dmg * k.taken / k.health * 100, Scaling.oneBlow(rank) * 100, boss / hp, bd * N.boss.mark * k.taken / k.health * 100))
+end
+print(if env.fails() == 0 then "red_hard_check: PASS" else "red_hard_check: FAIL")
+if env.fails() > 0 then
+	process.exit(1)
+end

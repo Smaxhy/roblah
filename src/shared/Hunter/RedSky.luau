@@ -6,7 +6,7 @@
 ]]
 local RedSky = {}
 RedSky.FAR = 470 -- studs away: nothing in the forest that is further reaches this high
-local GREEN, BLUE, ROSE = Color3.fromRGB(104, 255, 200), Color3.fromRGB(120, 176, 255), Color3.fromRGB(255, 104, 128)
+local GREEN, BLUE = Color3.fromRGB(104, 255, 200), Color3.fromRGB(120, 176, 255)
 
 function RedSky.build(parent: Instance, center: Vector3): (Model, { any })
 	local model = Instance.new("Model")
@@ -43,9 +43,9 @@ function RedSky.build(parent: Instance, center: Vector3): (Model, { any })
 		local frame = CFrame.lookAt(mid, b) -- (it looks along the line; its width is the curtain's thickness)
 		local len = (b - a).Magnitude + 0.4
 		local edge = math.min(1, k / 5, (n - 1 - k) / 5) -- (it thins out at both ends)
-		local tall = 0.75 + 0.35 * math.sin(k * 0.9)
+		local tall = 0.85 + 0.18 * math.sin(k * 0.9)
 		local y = 0
-		for i, l in { { 9, 0.62, GREEN }, { 24, 0.8, GREEN:Lerp(BLUE, 0.4) }, { 40, 0.9, BLUE }, { 52, 0.95, BLUE:Lerp(ROSE, 0.7) } } do
+		for i, l in { { 9, 0.62, GREEN }, { 24, 0.8, GREEN:Lerp(BLUE, 0.4) }, { 40, 0.9, BLUE }, { 52, 0.95, BLUE } } do
 			local h = l[1] * tall
 			put("Aurora" .. i, Vector3.new(0.6, h, len), frame + Vector3.new(0, y + h / 2, 0), l[3], 1 - (1 - l[2]) * (0.25 + 0.75 * edge))
 			y += h
