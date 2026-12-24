@@ -42,6 +42,9 @@ local WHITE = Color3.new(1, 1, 1)
 -- dim a lamp, and turn a great glass wall to dark stone (once each)
 local function treat(d: Instance, lamp: number?)
 	if d:IsA("Light") then
+		if d:GetAttribute("KeyLight") then
+			return -- (the light on a boss: as it was set)
+		end
 		if d:GetAttribute("MoodB") == nil then
 			d:SetAttribute("MoodB", d.Brightness)
 			-- (never a glare: a big hall's lamps were built very bright to reach its floor, and the
@@ -142,8 +145,10 @@ local function emitter(parent: Instance, props: any): ParticleEmitter
 	return e
 end
 
+local roomTheme: string? = nil -- (roomLight, below)
 local function enter(model: Instance)
 	active = model
+	roomTheme = model:GetAttribute("Theme")
 	watch(model)
 	accent = accentOf(model)
 	if WorldLight then
@@ -210,6 +215,30 @@ local function leave()
 		WorldLight.leave()
 	end
 	print("[BitLeveling] mood: out of the dungeon")
+end
+
+-- (a Gate of two places: each hall says whose it is, and the light changes with the one you stand in)
+local function roomLight()
+	local model = active
+	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+	if not model or not ch or not WorldLight then
+		return
+	end
+	local at = ch:GetPivot().Position
+	for _, room in model:GetChildren() do
+		local theme = room:GetAttribute("Theme")
+		local c, size = room:GetAttribute("ArtCenter"), room:GetAttribute("ArtSize")
+		if type(theme) == "string" and typeof(c) == "Vector3" and typeof(size) == "Vector3" then
+			local off = at - c
+			if math.abs(off.X) <= size.X / 2 and math.abs(off.Z) <= size.Z / 2 and off.Y > -8 and off.Y < size.Y + 8 then
+				if theme ~= roomTheme then
+					roomTheme = theme
+					WorldLight.enter(theme, accent, if model:GetAttribute("Red") == true then "red" else nil)
+				end
+				return
+			end
+		end
+	end
 end
 
 local function dungeonNow(): Instance?
@@ -315,6 +344,21 @@ function DungeonMood.start()
 					enter(now)
                     hold()
 				end
+			end
+			if now and WorldLight and WorldLight.bossRoom then
+				-- (its boss's room: DungeonLandmarks puts the unseen part BossStage in it)
+				local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+				local at = ch and ch:GetPivot().Position
+				local on = false
+				for _, room in now:GetChildren() do
+					local c, s = room:GetAttribute("ArtCenter"), room:GetAttribute("ArtSize")
+					if at and typeof(c) == "Vector3" and typeof(s) == "Vector3" and math.abs(at.X - c.X) < s.X / 2 and math.abs(at.Z - c.Z) < s.Z / 2 and room:FindFirstChild("BossStage") then
+						on = true
+						break
+					end
+				end
+				WorldLight.bossRoom(on)
+				roomLight()
 			end
 			if now and Workspace.CurrentCamera then budget(now,Workspace.CurrentCamera.CFrame.Position) end
             if now and art ~= false then

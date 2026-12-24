@@ -231,6 +231,8 @@ local HEIGHT = {
 	rune_sentinel = 12.540, sabre_cat = 5.785, spore_shambler = 5.550, stone_golem = 14.250, storm_wyvern = 11.361,
 	thunderbird = 6.354, treant = 19.870, troll = 8.988, warlord = 12.804, winged_ant = 3.226, wraith = 8.250,
 	wyvern = 8.619,
+	giant_rat = 1.63, wild_boar = 2.750, fold_dragon = 3.885, mimic = 2.497, abyss_serpent = 15.578, masque_of_the_court = 9.790,
+	grand_orrery = 14.994, duskcrown_stag = 16.224, bone_drake = 9.294, deep_lantern = 9.435, curtain_king = 16.099, hollow_king = 16.769,
 }
 BossScenes.HEIGHT = HEIGHT
 do

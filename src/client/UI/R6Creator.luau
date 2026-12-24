@@ -38,6 +38,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady")) :: any
 local C, F = Theme.colors, Theme.fonts
 -- (Kit: the tab strip that scrolls, its ends that fade, the tab you're on brought into view)
 local okKit, Kit = pcall(function()
@@ -131,7 +132,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	if not okW then
 		Wardrobe = nil
 	end
-	local hairCache = ReplicatedStorage:WaitForChild("HunterHairCache", 5)
+	local hairCache = ReplicatedStorage:FindFirstChild("HunterHairCache") -- (not there: block hair, and no wait for it)
 	-- (what's owned, and the options every place builds your character with)
 	local okU, Unlocks = pcall(function()
 		return require(Shared:WaitForChild("Hunter"):WaitForChild("Unlocks", 5) :: any)
@@ -425,15 +426,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	pcall(function()
 		Anim = require(script.Parent.Parent:FindFirstChild("PlayerAnim") :: any)
 	end)
-	local function rebuild()
-		if building then
-			return
-		end
-		building = true
-		if rig then
-			rig:Destroy()
-			rig = nil
-		end
+	local loaded = false -- (your own look is here: before that nothing is shown, and nothing saved)
+	local function rebuildInner()
 		local rank = previewRank or myRank
 		-- (built as your life and the city build you: Hunter/OneLook; a rank chip previews one)
 		local bo: any = if OneLook then OneLook.opts({ r6 = look, rank = rank, class = myClass or stageClass(), gear = myGear, worn = myWorn }) else { rank = rank, class = myClass or stageClass() }
@@ -447,7 +441,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					d.Anchored = true
 				end
 			end
-			m.Parent = worldModel
+			-- (what stood there stays until this one is whole: client/FigureReady)
+			FigureReady.present(worldModel, m)
 			rig = m
 			-- (the weapon's fighting stance, held: the joints turned the way client/PlayerAnim turns them)
 			if posing and Anim and Anim.STANCES then
@@ -489,7 +484,18 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local trim = Looks.color("PALETTE", look.trim)
 		ring.Color = if trim then c3(trim) else ACCENT
 		describe()
+	end
+	local function rebuild()
+		if building or not loaded then
+			return
+		end
+		building = true
+		-- (one that broke used to leave this set, and no pick after it changed anything)
+		local ok, err = pcall(rebuildInner)
 		building = false
+		if not ok then
+			warn("[BitLeveling] the wardrobe's figure couldn't be built: " .. tostring(err))
+		end
 	end
 
 	stageRebuild = rebuild
@@ -1023,6 +1029,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		status.Text = "A whole new Hunter, face and all."
 	end)
 	button(4, "SAVE", ACCENT, 110, function()
+		if not loaded then
+			-- (saving now would put a stranger's look over yours)
+			status.Text = "Still getting your look. One moment."
+			return
+		end
 		status.Text = "Saving..."
 		local res = call("r6Save", { look = look })
 		if res and res.ok then
@@ -1114,6 +1125,18 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- ── what the server knows: your look, your rank, your class ──
 	task.spawn(function()
 		local res = call("r6Get")
+		while not (res and res.look) and open == frame do
+			status.Text = "Getting your look..."
+			task.wait(1)
+			res = if open == frame then call("r6Get") else nil
+		end
+		if open ~= frame then
+			return
+		end
+		loaded = true
+		if status.Text == "Getting your look..." then
+			status.Text = ""
+		end
 		myRank = (res and tonumber(res.rank)) or 0
 		myClass = res and (res.class or res.hunterClass)
 		if res then

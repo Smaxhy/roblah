@@ -169,6 +169,7 @@ local function driver()
 		return
 	end
 	local D = S.HunterLive.dungeons
+	D.forceGoal = "clear" -- (this check is about the group; the goals: tests/gate_goals_check)
 	local sim, HW = S.sim, S.Engine.HunterWorld
 	local G = D.group
 

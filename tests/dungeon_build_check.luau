@@ -82,18 +82,28 @@ local function check(ok: any, msg: string, detail: string?)
 		failures += 1
 	end
 end
--- many small checks under one line: the first few that fail are named
+-- many small checks under one line: each kind of failure once, the first of it, and how many there were
 local function tally(title: string)
-	local bad, n = {}, 0
+	local bad, kinds, n = {}, {}, 0
 	return function(ok: any, what: string)
 		n += 1
-		if not ok and #bad < 4 then
-			table.insert(bad, what)
-		elseif not ok then
-			bad.more = (bad.more or 0) + 1
+		if not ok then
+			local kind = string.gsub(string.gsub(what, "^room %d+: ", ""), "%-?%d+%.?%d*", "#")
+			if kinds[kind] then
+				kinds[kind].n += 1
+			else
+				kinds[kind] = { what = what, n = 1 }
+				table.insert(bad, kinds[kind])
+			end
 		end
 	end, function()
-		check(#bad == 0, string.format("%s (%d checks)", title, n), table.concat(bad, "; ") .. (if bad.more then string.format(" (+%d more)", bad.more) else ""))
+		local words = {}
+		for k, b in bad do
+			if k <= 9 then
+				table.insert(words, b.what .. (if b.n > 1 then string.format(" (x%d)", b.n) else ""))
+			end
+		end
+		check(#bad == 0, string.format("%s (%d checks)", title, n), table.concat(words, "; ") .. (if #bad > 9 then string.format(" (+%d more)", #bad - 9) else ""))
 	end
 end
 
@@ -338,11 +348,17 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			if d:GetAttribute("Terrain") == true then
 				return true
 			end
+			-- (an S-rank hall's own moving stone: server/HunterLive/DungeonShift, held by dungeon_variety_check)
+			if d.Name == "ShiftBlock" then
+				return true
+			end
 			if d.CanCollide then
 				return false
 			end
+			-- (a mark lying on it reaches as far as it is wide)
+			local reach = 7 + (if d.Name == "FloorMark" then math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2 else 0)
 			for _, b in terrain do
-				if distToBox(b, d.CFrame.Position) <= 7 then
+				if distToBox(b, d.CFrame.Position) <= reach then
 					return true
 				end
 			end
@@ -355,10 +371,13 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				local flat = hi <= y0 + 0.4
 				local overhead = lo >= y0 + 14
 				local faint = (not d.CanCollide) and d.Transparency >= 0.6
+				-- (a boss's sleeping marks: low, and walked over)
+				flat = flat or (d.Name == "Ground" and not d.CanCollide and hi <= y0 + 1.4)
+				flat = flat or (d.Name == "Sleeping" and not d.CanCollide and hi <= y0 + 3.6)
 				if not flat and not overhead and not faint then
 					for _, p in pts do
 						if inside(p, inner) and p.Y < y0 + 14 then
-							t(false, string.format("%s: %s stands in the open floor (%.0f, %.0f from the middle)", tag, d.Name, p.X - c.X, p.Z - c.Z))
+							t(false, string.format("%s: %s stands in the open floor (%.0f, %.0f from the middle; %.1f from the wall)", tag, d.Name, p.X - c.X, p.Z - c.Z, math.min(W / 2 - math.abs(p.X - c.X), D / 2 - math.abs(p.Z - c.Z))))
 							break
 						end
 					end
@@ -378,6 +397,10 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			local name = b.part.Name
 			for z = 4, D - 4, 4 do
 				local q = Vector3.new(c.X, y0 + 3, c.Z + D / 2 - z)
+				-- (what the boss guards stands at the end of its room: the way through is the way to it)
+				if b.part:GetAttribute("SetPiece") and z > D - 40 then
+					break
+				end
 				if distToBox(b, q) < 4 then
 					t(false, string.format("%s: %s stands across the way through (%.0f in)", tag, name, z))
 					break
@@ -390,7 +413,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				for _, o in room.obstacles or {} do
 					if math.abs(o.x - b.cf.Position.X) < 1 and math.abs(o.z - b.cf.Position.Z) < 1 and o.r >= math.min(b.half.X, b.half.Z) then
 						listed = true
-					elseif name == "Stand" and (Vector3.new(o.x, 0, o.z) - Vector3.new(b.cf.Position.X, 0, b.cf.Position.Z)).Magnitude <= o.r then
+					elseif (name == "Stand" or b.part:GetAttribute("SetPiece")) and (Vector3.new(o.x, 0, o.z) - Vector3.new(b.cf.Position.X, 0, b.cf.Position.Z)).Magnitude <= o.r * (if name == "Stand" then 1 else 1.2) then
 						listed = true -- (a step of a stand: the whole stand is listed as one)
 					end
 				end

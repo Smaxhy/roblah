@@ -9,6 +9,10 @@ for family, names in {
 } do
 	for _,id in names do styles[id]=family end
 end
+-- (a newer place is cut as the older one it takes after)
+for id, like in require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).LIKE do
+	styles[id] = styles[id] or styles[like]
+end
 local hues = {ice=C(158,225,255), mine=C(255,177,76), nest=C(193,234,103), hive=C(255,183,64),
 	lair=C(255,99,53),forge=C(255,118,62),crypt=C(163,148,255),ruin=C(87,227,201),throne=C(255,192,87)}
 hues.grove,hues.jungle,hues.bamboo=C(190,236,140),C(236,226,130),C(206,240,170)
@@ -194,6 +198,9 @@ function Art.step(model)
 			local p=pos-c
 			if math.abs(p.X)<=size.X/2 and math.abs(p.Z)<=size.Z/2 and p.Y>=-5 and p.Y<=size.Y then
 				found=room
+				-- (a Gate of two places: this hall's own)
+				local own=room:GetAttribute("Theme")
+				if own then id=own family=styles[own] or family end
 				break
 			end
 		end

@@ -348,16 +348,27 @@ function QuickStart.new(ctx, parent: Instance)
 		local Looks = RigView.modules().Looks
 		local life = ctx.state.life
 		local have = life and life.appearance and life.appearance.r6
+		-- (known already: the title asked for it. Else a new face is dealt, and yours takes over)
+		local saved = ctx.state.r6Saved
+		if saved and type(saved.owned) == "table" then
+			r6Owned = saved.owned
+		end
+		if type(have) ~= "table" and saved and type(saved.look) == "table" then
+			have = saved.look
+		end
 		r6look = if type(have) == "table" then Looks.clean(have) else dealR6()
 		-- (the look the server keeps for you: the one you walk in now)
 		if not r6Asked and ctx.actions.r6Get then
 			r6Asked = true
 			task.spawn(function()
 				local res = ctx.actions.r6Get()
+				if not res then
+					r6Asked = false -- (asked again the next time)
+				end
 				if res and type(res.owned) == "table" then
 					r6Owned = res.owned
 				end
-				if res and type(res.look) == "table" and not r6Touched then
+				if res and type(res.look) == "table" and not r6Touched and type(have) ~= "table" then
 					r6look = Looks.clean(res.look)
 					if frame.Visible then
 						showFigureLater()
@@ -1362,11 +1373,7 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 
-	function fillOptions()
-		clear(options)
-		talentCard = nil
-		ensureLook()
-		ensureR6()
+	local function fillStep()
 		if tab == "where" or tab == "family" or tab == "talent" then
 			talentCard = birth.fill(tab, options, wide)
 		elseif tab == "looks" then
@@ -1388,6 +1395,22 @@ function QuickStart.new(ctx, parent: Instance)
 					end
 				end
 			end
+		end
+	end
+	function fillOptions()
+		clear(options)
+		talentCard = nil
+		ensureLook()
+		ensureR6()
+		-- (a step that breaks says so and can be tried again; the others and BE BORN stay)
+		local ok, err = pcall(fillStep)
+		if not ok then
+			warn("[BitLeveling] the creator's step " .. tostring(tab) .. " broke: " .. tostring(err))
+			clear(options)
+			Kit.text({ Name = "StepBroke", Text = "This step didn't load.", FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, Parent = options })
+			Kit.button({ name = "StepAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = 2, textSize = 17, parent = options, onClick = function()
+				fillOptions()
+			end })
 		end
 		options.CanvasPosition = Vector2.new(0, 0)
 	end
@@ -1443,7 +1466,11 @@ function QuickStart.new(ctx, parent: Instance)
 		fillOptions()
 	end
 
+	local beginning = false -- (one press is one birth: a second one used to end the life just begun)
 	local function begin()
+		if beginning then
+			return
+		end
 		-- (BitLeveling) both spins first: BE BORN says which, and takes you there
 		local missing = birth.missing()
 		if missing then
@@ -1489,15 +1516,30 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 		end
 		sfx("confirm")
-		if ctx.state.together then
-			ctx.actions.togetherReady(origin, typed, nil, look, choices)
-		else
+		beginning = true
+		if bornBtn then
+			bornBtn.AutoButtonColor = false
+		end
+		local ok, err = pcall(function()
+			if ctx.state.together then
+				ctx.actions.togetherReady(origin, typed, nil, look, choices)
+				return
+			end
 			-- (BitLeveling) the place picked in WHERE; the server checks the spins were done
 			local district = birth.district()
 			if birth.on() then
 				choices.spins = true
 			end
-			ctx.actions.newLife(origin, typed, district, look, choices)
+			local done = ctx.actions.newLife(origin, typed, district, look, choices)
+			-- (the server is missing a spin this screen thought was done: to that step)
+			local need = ctx.state.lastNeed
+			if done == false and need and tabButtons[need] then
+				openStep(need)
+			end
+		end)
+		beginning = false
+		if not ok then
+			warn("[BitLeveling] being born broke: " .. tostring(err))
 		end
 	end
 
@@ -1701,11 +1743,16 @@ function QuickStart.new(ctx, parent: Instance)
 		frame = frame,
 		refresh = function(id: string?)
 			modeId = id
-			look = nil
-			r6look = nil
-			r6Touched = false
-			r6Asked = false
-			typed = ""
+			-- (back to the menu and in again: what you had made is still there. A life born, or
+			-- another slot, starts from nothing)
+			if ctx.state.creatorFresh ~= false or not r6Touched then
+				look = nil
+				r6look = nil
+				r6Touched = false
+				r6Asked = false
+				typed = ""
+			end
+			ctx.state.creatorFresh = false
 			-- (BitLeveling: a new life starts at the first step, WHERE)
 			if not tabButtons[tab] or birth.on() then
 				tab = "looks"

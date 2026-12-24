@@ -5,9 +5,8 @@ out of real, solid Parts far under the city, puts the Hunter's own character in 
 fight is walked and fought there (`src/server/HunterLive/Dungeon.luau` runs what happens;
 `src/server/HunterLive/DungeonBuilder.luau`, described here, only builds the place).
 
-A Gate opens onto one of **54 kinds of place** (and a Dungeon Break is fought in the street), and its
-rooms are laid out one of **nine ways**: a chain, a fork, a descent, a tower climb, an arena, a
-maze, a gauntlet, floating platforms or a run of champions (below).
+A Gate opens onto one of **69 kinds of place** (and a Dungeon Break is fought in the street), its
+rooms are laid out one of **thirteen ways** (below), and it asks one of **sixteen things** of whoever walks in.
 
 ![Every dungeon, from a character's eye](images/dungeons_sheet.jpg)
 
@@ -20,15 +19,19 @@ shape and, often, something that happens in it:
 | Stage | Room | Size (studs) | Walls |
 |---|---|---|---|
 | `halls` | a hall of the Gate: its shape's size times the rank's scale (1.6 at E to 2.5 at S): a plain hall about 155 x 175 at E, 240 x 275 at S | 34 + 3 a rank, and more for a cavern or a hall of pillars |
-| `boss` | the boss room | 130 x 132 times 1.5 (E) to 2.2 (S): about 200 to 320 across | 44 + 4 a rank, and 18 over the boss's own height |
+| `boss` | the boss room | 130 x 132 times 1.26 (E) to 1.72 (S): about 165 to 250 across | 44 + 4 a rank, and 18 over the boss's own height |
 | `break` | a street (a Dungeon Break is fought in the city) | 80 x 160 | shopfronts, 40 and up |
 
 **What a boss room holds** (`DungeonLandmarks.arena` and `.sleeping`, `Dungeon`'s `D.arenaTurn`; `tests/arena_check`):
 high ground down one side with two ramps (a wave along the floor, and what the floor itself does, pass under
 whoever stands there); great pillars to hide behind, one brought down at each new phase and one by every charge
 the boss drives into them, the last always left standing; and the place's own hazard asleep in the floor, dark
-until the second phase, then lit, going off near you every few seconds, marked first. Fires burn by the door
-and behind the boss on every device.
+until the second phase, then lit, going off near you every few seconds, marked first. Each mark is a real thing
+(an open grave, a split with fire under it, a pool, a sheet of ice, a rune seal: `Landmarks.MARK`, by the
+hazard's id). What the boss guards is built by the theme's `boss` and made 2.3 times as big (`bossGrow`). One
+strong light comes from its end of the room (`Landmarks.KEY`, or the theme's own `key`), the stone darkens
+away from it (`Landmarks.bake`), and the ground is laid by the place's own floor (`Landmarks.ground`). Fires burn
+by the door and behind the boss on every device.
 
 **Named spots for cutscenes** (`DungeonLandmarks.stage`): `Boss`, `Throne`, `Ceiling`, `WallLeft`, `WallRight`, `Pit`,
 `Door` and six for the camera (`CamDoor`, `CamLow`, `CamLeft`, `CamRight`, `CamHigh`, `CamBack`), worked out from what
@@ -41,7 +44,7 @@ The shapes a hall can be (`stage.shape`):
 |---|---|
 | `hall` | the plain one: one wide, the next long (a hall with no shape asked for alternates the same way) |
 | `gallery` | long and narrow (about 100 x 270 at E, 160 x 420 at S); from B up, outcrops to fight round |
-| `cavern` | wide and shallow, taller, with outcrops of the floor itself as cover |
+| `cavern` | E D | field, linear, descent, shaft
 | `pillars` | two files of pillars each side of the way through (the place's own: rock, piers, marble, trunks, basalt, ice...), low cover between them, a torch on every other |
 | `ledge` | a raised ledge down one side (7 to 10 high, 21 to 26 deep), two ramps up to it; the archers and casters start up there |
 | `alcoves` | deep piers out from both walls: the bays between them are alcoves, each lit |
@@ -95,7 +98,7 @@ everyone's). Because a dungeon has no light but these, every surface is made a s
 would be under a sun.
 
 **The part budget** is by room and rank (`DungeonBuilder.ROOM_BUDGET`: a hall 225 parts at E to 350
-at S, a boss room 385 to 460, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
+at S, a boss room 620 to 695, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
 longest Gates, a Red Gate's (a hall more than a raid's), come to about 870 parts at E, 1,060 at D,
 1,320 at C, 1,620 at B, 2,170 at A and 2,830 at S, with 120 to 450 PointLights. All anchored.
 Decoration nobody can reach has `CanCollide`, `CanQuery` and `CanTouch` off.
@@ -132,6 +135,54 @@ fort, whirlpools in the ruin, rocks falling where you stand in the mine, the cav
 spring of light and four lanterns), `rescue` (a cage by the far wall, off the way on). A room with
 `stage.mid` has a ring where its mid-boss stands (`midSpot`).
 
+## No two Gates the same
+
+`tests/dungeon_variety_check` holds all of this.
+
+**Kinds.** 16 at E, 20 at D, 27 at C, 31 at B, 28 at A, 24 at S, and two each at S+, SS+ and SSS+. Nobody gets the same kind twice in
+five Gates (`HunterWorld.noteKind`, `gw.gateKinds`: a party goes by whoever opened the Gate), and the live city's own
+Gates keep clear of what the people walking it have just been in.
+
+**Goals** (`server/HunterLive/DungeonGoals`, `tests/gate_goals_check`). One a Gate, in some of its halls, never one of the
+last four; story, trial, Red and Double Gates keep their own.
+
+**The first Gate of a life** (`server/HunterLive/DungeonFirst`, `tests/gate_goals_check first`). Whoever has never cleared a raid gets this E-rank Gate, and gets it again if they lose: two halls in a line, 3 then 2 monsters, the tame pup in the second hall, a chest, and the place's boss with about two fifths of its Health and two phases. No traps, no twist, no enchanted or raid boss. Any place in the city it opens onto keeps its look.
+
+**The loose stone** (`server/HunterLive/DungeonSecrets`, `tests/gate_goals_check secret`). Every raid Gate has one, in a hall
+past the first, off the way through; nothing on the HUD says so. Stand on it once the hall is quiet and it opens on two
+lights, and the party takes one: crystals, or (by the Gate) Health back, the boss's name (it is met 5% down) or a drawing
+of the next hall (its first wave is a third smaller). Rewards stay small: `Secrets.HEAL`, `Secrets.CUT`.
+
+| Goal | Ranks | What it asks |
+|---|---|---|
+| `clear` | all | the old one: beat what is in here |
+| `lamps`, `stones` | E to S | light the lamps while they try to put them out; touch the stones in the order shown |
+| `thief`, `pup` | E to A; E, D | catch what ran off with the haul; follow a tame thing to what it smells |
+| `captives` | all | free the ones in the cages before their keepers get to them |
+| `hoard`, `source` | all | take as many piles as you dare, each wakes more, and leave by the door when you like; more keep coming until the big one calling them falls |
+| `carry`, `sleepers` | D to S | get a heavy thing across the halls; walk through without waking them |
+| `seal`, `hunt` | D to S | hold the ground while it closes; one named beast, before the rest |
+| `feud`, `fall`, `escort` | C to S | two sides fight each other; the hall is coming down; walk somebody through |
+| `follower` | B to S | something follows you, and it matters that it lives |
+| `siege`, `stalker` | A, S | hold the wall against waves; something hunts you from hall to hall |
+
+What it pays is by how much it asks (`Scaling.GOAL`): crystals and a chest at the end of its last hall, half when some of
+it went wrong.
+
+**What each rank has of its own.**
+
+| Rank | |
+|---|---|
+| E | small and bright, and one friendly face a Gate once a hall is quiet (`DungeonFriends`: a picnic, a vending machine, somebody's cat...) |
+| D, C | forks, mazes and loops (`DungeonBuilder.RANK_LAYOUT`), the trap corridor, the first goals that can go wrong |
+| B | seven in ten are **two places, one behind the other** (`spec.first`, `DungeonTypes.BEFORE`): the first halls are another place's, with its own monsters and its own light (`DungeonMood`), and it opens into the one on the card |
+| A | arenas, open fields and sieges |
+| S | halls that **change shape** (`DungeonShift`): great pieces of the place's own stone rise and sink with every wave, lit in the floor 1.6 seconds before, never under anybody, and never closer than 11 studs to anything, so there is always a way round |
+| S+, SS+, SSS+ | about four S-rank Gates in ten, for a Hunter whose class has been upgraded that far (`HunterWorld.plusFor`): places nothing else opens onto, at an S-rank raid's numbers times `Scaling.PLUS` |
+
+**Line-ups** (`Lineups`): a swarm, a shield wall, a hunting party, a firing line, a leader and its guard. A hall uses the next one its
+place's monsters can make, starting somewhere else each Gate; every kind can make four or more at every rank.
+
 ## Layouts: how a Gate's rooms are laid out
 
 The walk above is the same whatever the place; how its rooms stand is the place's own. Each kind
@@ -151,6 +202,10 @@ always a chain.
 | `maze` | a grid of small rooms (three abreast, two at E): the way through runs across a row and on to the next; **dead ends** open off it, some with a chest | clearing a room opens every way out of it, the dead ends' too: the right one is found by trying; a dead end's chest is there when it opens |
 | `gauntlet` | a third of the halls become **runs**: narrow, very long, blade slots across them every 20 studs | the way on opens at once; the blades go off one after another, faster as the clock (22 to 52 s) runs down; a few monsters on your heels; whoever is still in it when it runs out is swept; done when everyone is through |
 | `islands` | the fight halls are **platforms over nothing**: a shore at each end, a strip along each wall, islands three abreast between, a jump (8 studs) apart, the middle file always there | a fall puts you back where you last stood, for 15% of your Health (never the last of it); a monster that falls climbs back to where it started; a hoard, a quiet room, a cage and a mid-boss keep solid ground |
+| `hub` | a great hall with a wing behind every door in its sides, taken in any order; the way on opens when all are done | `stage.groups`; the way on is a `LateDoor` |
+| `loop` | round four halls and back beside the first; the last opens a short way back to it | |
+| `field` | one great open cave of many grounds, no walls between them, any order; when most are taken there are several ways to the boss | the grounds left over are yours to take or leave |
+| `shaft` | down a well: each floor's hatch opens under you and you drop to the next | allies follow (`D.hatchFor`) |
 | `rush` | (A and S) a **champion** every other hall: the place's own mid-boss first, then the champions of the places that share its monsters, then of others; a quiet room or a hoard between | each champion is a mid-boss (its own name, title, monster and introduction) |
 
 ![The layouts, from above](images/dungeon_layouts.jpg)
@@ -184,9 +239,10 @@ budget, so the heaviest sit near 83%; none goes past it.)
 
 ## The kinds of dungeon
 
-There are **54 kinds of place** behind a Gate (`Games/BitLeveling/DungeonTypes.luau`), and the
+There are **69 kinds of place** behind a Gate (`Games/BitLeveling/DungeonTypes.luau`, the newest fifteen in
+`DungeonPlaces.luau`), and the
 street a Dungeon Break is fought in. The first fifteen are the original places, built in
-`DungeonBuilder.luau` itself; the other forty are one module each in
+`DungeonBuilder.luau` itself; the others are one module each in
 `src/server/HunterLive/Themes/<id>.luau` (`return function(K) return place end`: the same fields as
 the originals, plus `pieces`, `hazard` and `arch`), loaded by the builder. Each has its own
 architecture, palette and materials (no two have the same floor and walls), light and sky, set
@@ -228,59 +284,74 @@ a boss rush draws its champions from the mid-bosses of the places that share its
 | Kind | Ranks | Layouts | Monsters | Hazard | Mid-boss | Boss |
 |---|---|---|---|---|---|---|
 | **The Crystal Warren** `cavern` | E D | linear, descent | Goblin, Goblin Archer, Goblin Shaman, Giant Rat, Cave Bat | Falling rocks | Old Gristle | Goblin Chieftain; Gristlejaw; Cave Bat Matriarch (Red Gate, E) |
-| **The Kobold Diggings** `mine` | E D | linear, descent | Kobold, Kobold Slinger, Kobold Tunneler, Kobold Trapper, Kobold Foreman | Falling rocks | Foreman Skrit | Kobold Tunnel-Boss; The Spoil-Heap Golem |
-| **The Brood Caves** `nest` | D C | linear, descent | Giant Spider, Spiderling, Weaver Spider | Poison pools | The Weaver Below | Brood Mother; The Phase Weaver |
-| **The War Camp** `fort` | D C | linear, arena | Orc Scout, Orc, Orc Archer, Orc Shaman, Orc Berserker | Spike pits | Grukk Twice-Scarred | Quartermaster Grubb; Orc Warlord; Hobgoblin Captain (Red Gate, D) |
-| **The Bone Vaults** `crypt` | D C B | linear, descent | Skeleton Archer, Skeleton Mage, Skeleton Soldier, Ghoul, Wraith | Grave-cold | Sir Ashlow, Who Kept Watch | Bone Captain; The Ossuary Knight; Wraith Lord (Red Gate, B) |
-| **The Drowned Temple** `ruin` | C B A S | linear, descent | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Mimic | Whirlpools | Sethra of the Colonnade | The Tide Priestess; Golem Overlord; The Lich of the Sunken Archive; Naga Matriarch (Red Gate, C) |
-| **The Lantern Wood** `grove` | C B | linear, branch | Forest Elf Warden, Forest Elf Ranger, Frost Wolf, Wolf Alpha, Ironhide Boar | Thorn beds | Greymane | Forest Elf Huntmaster; The Old Wood |
-| **The Frozen Halls** `ice` | C B | linear, descent | Cave Bear, Ice Bear | Ice slicks | Old Frostback | The Rime Troll; Alpha Ice Bear |
-| **The Deep Forge** `forge` | C B | linear, descent | Dwarf Axe-guard, Dwarf Thunderer, Dwarf Miner, Dwarf Runesmith, Dwarf Berserker | Lava cracks | Brannoc Cinderjaw | Runesmith Halvard; Forge-Lord of the Deep Hall |
-| **The Hive** `hive` | B A | linear, descent | Winged Ant, Ghost Mantis, Ant Soldier, Ant Spitter, Blade Mantis | Acid pools | The Amber Sentinel | The Winged Consort; Hive Matron |
-| **The Black Tower** `throne` | A S | linear, climb, rush | Dark Elf Spellblade, Dark Elf Sorceress, Demon Knight, Demon Warlock, Dark Elf Stalker | Void glyphs | Vael the Unsleeping | The Steward of the Tower; Demon Noble; Dark Elf Matriarch (Red Gate, A); The Hollow King (Red Gate, S) |
-| **The White Waste** `snowfield` | A S | linear, arena | Hill Giant, Stone Giant, Ice Elf Hunter, Ice Elf Archer, Ice Elf Frost-mage | Black ice | Hrava Whitestep | Ice Elf Warchief; Frost Giant Jarl |
-| **The Eyrie** `ridge` | B A | linear | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Rockslides | Stormcall | The Storm-Crow; Wyvern Queen (Red Gate, A) |
-| **The Ember Lair** `lair` | A S | linear, descent | Dragon-kin Drakeling, Storm Elemental, Frost Elemental, Two-headed Hound, Dragon-kin | Fire in the floor | Ember-Sworn Kaldra | Flamecaller Ashkara; Dragon-kin Tyrant |
-| **The Toy Box** `toybox` | E | linear, maze | Mana Wisp, Mana Slime, Imp | Marble rolls | Captain Tinplate | The Wind-Up Colossus |
-| **The Slime Caverns** `slime` | E D | linear, maze, descent | Giant Rat, Cave Bat, Cave Crawler, Scarab, Mana Slime | Acid puddles | The Big Wobble | The Gelatinous Sovereign |
-| **The Goblin Bazaar** `market` | E D | maze, branch, linear | Goblin, Goblin Archer, Goblin Shaman, Kobold, Kobold Slinger | Snare traps | Haggler Nib | Grand Peddler Skivvet |
-| **The Mycelium Wood** `mushroom` | E D C | branch, linear, maze | Scarab, Mana Slime, Mandrake, Armoured Beetle, Bombardier Beetle | Spore clouds | Old Puffcap | The Mycelium Mother |
-| **The Beast Den** `den` | E D C | maze, linear, branch | Grey Wolf, Wild Boar, Dire Wolf, Razorback, Frost Wolf | Snares | Scar-Ear | The Den Mother |
-| **The Endless Line** `subway` | E D C | gauntlet, linear, descent | Giant Rat, Cave Bat, Cave Crawler, Mana Slime, Skeleton Soldier | Live rails | The Night Conductor | The Last Train |
-| **The Moonlit Graveyard** `graveyard` | D C B | maze, linear, branch | Shriek Bat, Skeleton Archer, Skeleton Mage, Giant Rat, Cave Bat | Grave mist | The Groundskeeper | The Moonwarden |
-| **The Mire** `bog` | D C | islands, linear, branch | Moss Troll, Lizardman Skirmisher, Bog Toad, Acid Slime, Mana Wisp | Sucking mud | Old Moss | The Mire Hag-Toad |
-| **The Coral Grotto** `coral` | D C B | linear, branch, islands | Reef Crab, Naga, Merfolk Warrior, Naga Siren, Naga Myrmidon | Stinging coral | Shellback | The Pearl Tyrant |
-| **The Bamboo Grove** `bamboo` | D C | maze, branch, linear | Razorback, Wild Boar, Blade Mantis, Ironhide Boar, Dusk Panther | Bamboo spikes | Silent Stripe | The Jade Mantis |
-| **The Thorn Maze** `thornmaze` | D C B | maze, branch | Dire Wolf, Vine Lasher, Spore Shambler, Grey Wolf, Mandrake | Briar snares | The Gardener | The Briar Queen |
-| **The Sandworm Burrows** `burrows` | D C B | descent, gauntlet, linear | Armoured Beetle, Bombardier Beetle, Tunnel Centipede, Scorpling, Scarab | Sinking sand | Stingtail | The Burrowing Maw |
-| **The Sand Tomb** `tomb` | D C B A | descent, maze, gauntlet, linear | Armoured Beetle, Bombardier Beetle, Scorpling, Skeleton Archer, Skeleton Mage | Sand traps | The Tomb Guardian | The Sun-Wrapped King |
-| **The Golem Quarry** `quarry` | D C B | descent, linear, arena | Kobold Foreman, Living Armour, Kobold, Kobold Slinger, Kobold Tunneler | Rockfall | Half-Carved | The Foreman Colossus |
-| **The Overgrown Ziggurat** `jungle` | C B | climb, branch, linear | Lizardman, Lizardman Shaman, Dusk Panther, Lizardman Skirmisher, Bog Toad | Snare vines | The Feathered Priest | The Jaguar King |
-| **The Hollow Manor** `manor` | C B | maze, branch, linear | Ghoul, Mimic, Shriek Bat, Skeleton Archer, Skeleton Mage | Cold spots | The Butler | The Lady of the House |
-| **The Clockwork Foundry** `clockwork` | C B A | climb, gauntlet, linear | Dwarf Axe-guard, Dwarf Thunderer, Mimic, Dwarf Miner, Living Armour | Steam vents | Unit Seven | The Grand Regulator |
-| **The World-Tree Roots** `roots` | C B A | descent, maze, linear | Forest Elf Warden, Forest Elf Ranger, Rhino Beetle, Forest Elf Scout, Armoured Beetle | Sap pools | Barkhide | The Rootwarden |
-| **The Iron Warcamp** `warcamp` | C B A | arena, linear, branch | Orc, Orc Archer, Orc Shaman, Orc Berserker, Orc Scout | Fire pots | Drill-Sergeant Ruk | Warlord Gorrath Ironhide |
-| **The Ancient Colosseum** `colosseum` | C B A S | arena, rush, linear | Lizardman, Lizardman Shaman, Mimic, Centaur Skirmisher, Lizardman Skirmisher | Spike traps | The Undefeated | The Grand Champion |
-| **The Drowned City** `drowned` | C B A | islands, branch, linear | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Lizardman Skirmisher | Undertow | The Harbourmaster | The Kraken Regent |
-| **The Glacier Crevasse** `crevasse` | C B A | descent, islands, linear | Cave Troll, Frost Wolf, Wolf Alpha, Cave Bear, Earth Elemental | Crumbling ice | Old Bluefang | The Glacier's Heart |
-| **The Moonleaf Sanctum** `sanctum` | C B | branch, climb, linear | Forest Elf Warden, Forest Elf Ranger, Centaur Skirmisher, Forest Elf Scout, Vine Lasher | Moonwells | Warden Ithriel | The Moonleaf Oracle |
-| **The Salt Mirage** `saltflat` | C B A | arena, linear | Sand Scorpion, Earth Elemental, Fire Elemental, Tunnel Centipede, Scorpling | Brine pits | The Mirage | The Salt Basilisk |
-| **The Ash Library** `library` | B A | maze, climb, linear | Frost Elemental, Wraith, Gargoyle, Earth Elemental, Fire Elemental | Burning pages | The Archivist's Clerk | The Ash Librarian |
-| **The Frozen Citadel** `citadel` | B A | climb, linear | Frost Troll, Troll Elder, Ice Elf Scout, Frost Elemental, Gargoyle | Frost glyphs | The Rime Knight | The Winter Regent |
-| **The Lava Tubes** `lavatube` | B A | gauntlet, descent, linear | Iron Golem, Crystal Golem, Frost Elemental, Crowned Slime, Two-headed Hound | Lava cracks | Cinderback | The Magma Wyrm-Golem |
-| **The Crystal Cathedral** `cathedral` | B A S | linear, climb, rush | Iron Golem, Crystal Golem, Frost Elemental, Gargoyle, Earth Elemental | Prism beams | The Prism Warden | The Choir of Facets |
-| **The Obsidian Labyrinth** `obsidian` | B A S | maze, gauntlet | Dark Elf Stalker, Dark Elf Arbalest, Minotaur Raider, Dark Elf Spellblade, Dark Elf Sorceress | Blade floors | The Horned Sentry | The Labyrinth Lord |
-| **The Mirror Halls** `mirror` | B A | maze, branch | Dark Elf Stalker, Dark Elf Arbalest, Phase Spider, Gargoyle, Weaver Spider | Reflected beams | Your Reflection | The Silvered Duchess |
-| **The Wyvern Roost** `roost` | B A | climb, islands, linear | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Dive attacks | Redcrest | The Roost Matriarch |
+| **The Kobold Diggings** `mine` | E D | shaft, linear, descent, loop | Kobold, Kobold Slinger, Kobold Tunneler, Kobold Trapper, Kobold Foreman | Falling rocks | Foreman Skrit | Kobold Tunnel-Boss; The Spoil-Heap Golem |
+| **The Brood Caves** `nest` | D C | hub, descent, linear | Giant Spider, Spiderling, Weaver Spider | Poison pools | The Weaver Below | Brood Mother; The Phase Weaver |
+| **The War Camp** `fort` | D C | arena, hub, linear | Orc Scout, Orc, Orc Archer, Orc Shaman, Orc Berserker | Spike pits | Grukk Twice-Scarred | Quartermaster Grubb; Orc Warlord; Hobgoblin Captain (Red Gate, D) |
+| **The Bone Vaults** `crypt` | D C B | hub, descent, linear | Skeleton Archer, Skeleton Mage, Skeleton Soldier, Ghoul, Wraith | Grave-cold | Sir Ashlow, Who Kept Watch | Bone Captain; The Ossuary Knight; Wraith Lord (Red Gate, B) |
+| **The Drowned Temple** `ruin` | C B A S | linear, descent, loop, hub | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Mimic | Whirlpools | Sethra of the Colonnade | The Tide Priestess; Golem Overlord; The Lich of the Sunken Archive; Naga Matriarch (Red Gate, C) |
+| **The Lantern Wood** `grove` | C B | loop, branch, field | Forest Elf Warden, Forest Elf Ranger, Frost Wolf, Wolf Alpha, Ironhide Boar | Thorn beds | Greymane | Forest Elf Huntmaster; The Old Wood |
+| **The Frozen Halls** `ice` | C B | linear, descent, hub | Cave Bear, Ice Bear | Ice slicks | Old Frostback | The Rime Troll; Alpha Ice Bear |
+| **The Deep Forge** `forge` | C B | loop, linear, descent | Dwarf Axe-guard, Dwarf Thunderer, Dwarf Miner, Dwarf Runesmith, Dwarf Berserker | Lava cracks | Brannoc Cinderjaw | Runesmith Halvard; Forge-Lord of the Deep Hall |
+| **The Hive** `hive` | B A S | hub, shaft, descent | Winged Ant, Ghost Mantis, Ant Soldier, Ant Spitter, Blade Mantis | Acid pools | The Amber Sentinel | The Winged Consort; Hive Matron |
+| **The Black Tower** `throne` | A S | climb, rush, linear, hub | Dark Elf Spellblade, Dark Elf Sorceress, Demon Knight, Demon Warlock, Dark Elf Stalker | Void glyphs | Vael the Unsleeping | The Steward of the Tower; Demon Noble; Dark Elf Matriarch (Red Gate, A); The Hollow King (Red Gate, S) |
+| **The White Waste** `snowfield` | A S | field, arena, linear | Hill Giant, Stone Giant, Ice Elf Hunter, Ice Elf Archer, Ice Elf Frost-mage | Black ice | Hrava Whitestep | Ice Elf Warchief; Frost Giant Jarl |
+| **The Eyrie** `ridge` | B A | loop, field, linear | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Rockslides | Stormcall | The Storm-Crow; Wyvern Queen (Red Gate, A) |
+| **The Ember Lair** `lair` | A S | descent, field, linear | Dragon-kin Drakeling, Storm Elemental, Frost Elemental, Two-headed Hound, Dragon-kin | Fire in the floor | Ember-Sworn Kaldra | Flamecaller Ashkara; Dragon-kin Tyrant |
+| **The Toy Box** `toybox` | E | linear, maze, hub | Mana Wisp, Mana Slime, Imp | Marble rolls | Captain Tinplate | The Wind-Up Colossus |
+| **The Slime Caverns** `slime` | E D | maze, descent, field | Giant Rat, Cave Bat, Cave Crawler, Scarab, Mana Slime | Acid puddles | The Big Wobble | The Gelatinous Sovereign |
+| **The Goblin Bazaar** `market` | E D | maze, branch, loop | Goblin, Goblin Archer, Goblin Shaman, Kobold, Kobold Slinger | Snare traps | Haggler Nib | Grand Peddler Skivvet |
+| **The Mycelium Wood** `mushroom` | E D C | branch, field, maze | Scarab, Mana Slime, Mandrake, Armoured Beetle, Bombardier Beetle | Spore clouds | Old Puffcap | The Mycelium Mother |
+| **The Beast Den** `den` | E D C | hub, maze, branch | Grey Wolf, Wild Boar, Dire Wolf, Razorback, Frost Wolf | Snares | Scar-Ear | The Den Mother |
+| **The Endless Line** `subway` | E D C | gauntlet, linear, loop | Giant Rat, Cave Bat, Cave Crawler, Mana Slime, Skeleton Soldier | Live rails | The Night Conductor | The Last Train |
+| **The Moonlit Graveyard** `graveyard` | D C B | maze, hub, branch | Shriek Bat, Skeleton Archer, Skeleton Mage, Giant Rat, Cave Bat | Grave mist | The Groundskeeper | The Moonwarden |
+| **The Mire** `bog` | E D C | islands, branch, field | Moss Troll, Lizardman Skirmisher, Bog Toad, Acid Slime, Mana Wisp | Sucking mud | Old Moss | The Mire Hag-Toad |
+| **The Coral Grotto** `coral` | E D C B | field, branch, islands | Reef Crab, Naga, Merfolk Warrior, Naga Siren, Naga Myrmidon | Stinging coral | Shellback | The Pearl Tyrant |
+| **The Bamboo Grove** `bamboo` | E D C | maze, branch, loop | Razorback, Wild Boar, Blade Mantis, Ironhide Boar, Dusk Panther | Bamboo spikes | Silent Stripe | The Jade Mantis |
+| **The Thorn Maze** `thornmaze` | E D C B | maze, branch | Dire Wolf, Vine Lasher, Spore Shambler, Grey Wolf, Mandrake | Briar snares | The Gardener | The Briar Queen |
+| **The Sandworm Burrows** `burrows` | D C B | shaft, descent, gauntlet | Armoured Beetle, Bombardier Beetle, Tunnel Centipede, Scorpling, Scarab | Sinking sand | Stingtail | The Burrowing Maw |
+| **The Sand Tomb** `tomb` | D C B A S | descent, maze, gauntlet, hub | Armoured Beetle, Bombardier Beetle, Scorpling, Skeleton Archer, Skeleton Mage | Sand traps | The Tomb Guardian | The Sun-Wrapped King |
+| **The Golem Quarry** `quarry` | D C B | descent, shaft, arena | Kobold Foreman, Living Armour, Kobold, Kobold Slinger, Kobold Tunneler | Rockfall | Half-Carved | The Foreman Colossus |
+| **The Overgrown Ziggurat** `jungle` | C B | climb, branch, loop | Lizardman, Lizardman Shaman, Dusk Panther, Lizardman Skirmisher, Bog Toad | Snare vines | The Feathered Priest | The Jaguar King |
+| **The Hollow Manor** `manor` | C B | hub, maze, branch | Ghoul, Mimic, Shriek Bat, Skeleton Archer, Skeleton Mage | Cold spots | The Butler | The Lady of the House |
+| **The Clockwork Foundry** `clockwork` | C B A | climb, gauntlet, loop | Dwarf Axe-guard, Dwarf Thunderer, Mimic, Dwarf Miner, Living Armour | Steam vents | Unit Seven | The Grand Regulator |
+| **The World-Tree Roots** `roots` | C B A | descent, shaft, maze | Forest Elf Warden, Forest Elf Ranger, Rhino Beetle, Forest Elf Scout, Armoured Beetle | Sap pools | Barkhide | The Rootwarden |
+| **The Iron Warcamp** `warcamp` | C B A | arena, branch, hub | Orc, Orc Archer, Orc Shaman, Orc Berserker, Orc Scout | Fire pots | Drill-Sergeant Ruk | Warlord Gorrath Ironhide |
+| **The Ancient Colosseum** `colosseum` | C B A S | arena, rush, hub | Lizardman, Lizardman Shaman, Mimic, Centaur Skirmisher, Lizardman Skirmisher | Spike traps | The Undefeated | The Grand Champion |
+| **The Drowned City** `drowned` | C B A S | islands, branch, loop | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Lizardman Skirmisher | Undertow | The Harbourmaster | The Kraken Regent |
+| **The Glacier Crevasse** `crevasse` | C B A | descent, shaft, islands | Cave Troll, Frost Wolf, Wolf Alpha, Cave Bear, Earth Elemental | Crumbling ice | Old Bluefang | The Glacier's Heart |
+| **The Moonleaf Sanctum** `sanctum` | C B | branch, climb, loop | Forest Elf Warden, Forest Elf Ranger, Centaur Skirmisher, Forest Elf Scout, Vine Lasher | Moonwells | Warden Ithriel | The Moonleaf Oracle |
+| **The Salt Mirage** `saltflat` | C B A | arena, field, linear | Sand Scorpion, Earth Elemental, Fire Elemental, Tunnel Centipede, Scorpling | Brine pits | The Mirage | The Salt Basilisk |
+| **The Ash Library** `library` | B A S | maze, climb, hub | Frost Elemental, Wraith, Gargoyle, Earth Elemental, Fire Elemental | Burning pages | The Archivist's Clerk | The Ash Librarian |
+| **The Frozen Citadel** `citadel` | B A | climb, loop, linear | Frost Troll, Troll Elder, Ice Elf Scout, Frost Elemental, Gargoyle | Frost glyphs | The Rime Knight | The Winter Regent |
+| **The Lava Tubes** `lavatube` | B A | gauntlet, descent, field | Iron Golem, Crystal Golem, Frost Elemental, Crowned Slime, Two-headed Hound | Lava cracks | Cinderback | The Magma Wyrm-Golem |
+| **The Crystal Cathedral** `cathedral` | B A S | linear, climb, rush, hub | Iron Golem, Crystal Golem, Frost Elemental, Gargoyle, Earth Elemental | Prism beams | The Prism Warden | The Choir of Facets |
+| **The Obsidian Labyrinth** `obsidian` | B A S | maze, gauntlet, loop | Dark Elf Stalker, Dark Elf Arbalest, Minotaur Raider, Dark Elf Spellblade, Dark Elf Sorceress | Blade floors | The Horned Sentry | The Labyrinth Lord |
+| **The Mirror Halls** `mirror` | B A | maze, branch, loop | Dark Elf Stalker, Dark Elf Arbalest, Phase Spider, Gargoyle, Weaver Spider | Reflected beams | Your Reflection | The Silvered Duchess |
+| **The Wyvern Roost** `roost` | B A | climb, islands, field | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Dive attacks | Redcrest | The Roost Matriarch |
 | **The Sky Islands** `skyisle` | B A S | islands, climb | Harpy Shrieker, Fire Drake, Frost Elemental, Centaur Archer, Harpy | Gusts | Windcaller | The Thunder Roc |
-| **The Giant's Hall** `giant` | A S | arena, linear | Ogre Warlord, Hill Giant, Stone Giant, Ogre, Ogre Mage | Tremors | The Scullion | Thane Hallgrund |
-| **The Caldera** `caldera` | A S | islands, descent, linear | Wyvern, Stone Golem, Magma Golem, Storm Elemental, Fire Drake | Lava geysers | Emberfang | The Caldera Wrath |
-| **The Storm Peak** `stormpeak` | A S | climb, islands, linear | Thunder Tiger, Thunderbird, Wyvern, Storm Elemental, Sabre Cat | Lightning strikes | Static | The Storm Wyrm |
-| **The Lich's Spire** `lichtower` | A S | climb, rush, linear | Storm Elemental, Grave Knight, Rune Sentinel, Frost Elemental, Wraith | Soul fire | The Apprentice | Magister Vellcroft |
-| **The Brass Bastion** `bastion` | A S | climb, rush, gauntlet, linear | Demon Knight, Demon Warlock, Rune Sentinel, Demon Soldier, Two-headed Hound | Brimstone vents | Gatekeeper Marrow | The Brass Marquess |
-| **The Starfall Crater** `starfall` | A S | descent, arena, linear | Stone Golem, Magma Golem, Storm Elemental, Basilisk, Iron Golem | Falling stars | Shardling | The Fallen Star |
+| **The Giant's Hall** `giant` | A S | arena, hub, linear | Ogre Warlord, Hill Giant, Stone Giant, Ogre, Ogre Mage | Tremors | The Scullion | Thane Hallgrund |
+| **The Caldera** `caldera` | A S | islands, descent, field | Wyvern, Stone Golem, Magma Golem, Storm Elemental, Fire Drake | Lava geysers | Emberfang | The Caldera Wrath |
+| **The Storm Peak** `stormpeak` | A S | climb, islands, field | Thunder Tiger, Thunderbird, Wyvern, Storm Elemental, Sabre Cat | Lightning strikes | Static | The Storm Wyrm |
+| **The Lich's Spire** `lichtower` | A S | climb, rush, shaft | Storm Elemental, Grave Knight, Rune Sentinel, Frost Elemental, Wraith | Soul fire | The Apprentice | Magister Vellcroft |
+| **The Brass Bastion** `bastion` | A S | climb, rush, gauntlet, hub | Demon Knight, Demon Warlock, Rune Sentinel, Demon Soldier, Two-headed Hound | Brimstone vents | Gatekeeper Marrow | The Brass Marquess |
+| **The Starfall Crater** `starfall` | A S | field, descent, arena | Stone Golem, Magma Golem, Storm Elemental, Basilisk, Iron Golem | Falling stars | Shardling | The Fallen Star |
 | **The Void Rift** `rift` | S | islands, rush | Dark Elf Matriarch, Inferno Elemental, Dark Elf Spellblade, Dark Elf Sorceress, Storm Elemental | Void tears | The Unravelled | The Hollow Between |
 | **The Celestial Palace** `celestial` | S | islands, climb, rush | Inferno Elemental, Thunderbird, Storm Elemental, Rune Sentinel, Centaur Lancer | Sunlances | The Herald | The Seraph Engine |
+| **The Windfall Orchard** `orchard` | E | branch, field, linear | Scarab, Wild Boar, Mandrake, Bristle Piglet, Wasp Drone | Windfalls | The Orchard Keeper | Old Russet |
+| **The Giant's Pantry** `pantry` | E | maze, hub, loop | Giant Rat, Cave Bat, Cave Crawler, Scarab, Mana Slime | Rolling cheeses | The Jam Thing | The Larder King |
+| **The Lost Luggage Hall** `luggage` | E D | loop, maze, gauntlet | Tin Soldier, Gremlin Tinker, Fuse Runner, Pebble Hermit, Jester Doll | Runaway trolleys | The Porter | Unclaimed Item No. 9; Unclaimed Item No. 9 |
+| **The Lily Ponds** `lilypond` | E D | islands, field, branch | Scarab, Brine Crab, Wasp Drone, Anglerfry, Dropjelly | Bursting bubbles | The Heron's Regret | Grandfather Croak; Grandfather Croak |
+| **The Paper Garden** `papergarden` | E D | hub, branch, linear | Mana Wisp, Gremlin Tinker, Fuse Runner, Jester Doll, Kite Ray | Paper cuts | The First Fold | The Thousandth Crane; The Thousandth Crane |
+| **The Swallowed Sea** `leviathan` | S | shaft, descent, field | Abyssal Serpent, Isleback Tortoise, Sunken Citadel, Palace Hermit, Deep Lantern | Rising bile | The Captain Who Stayed | The Tide Within |
+| **The Upturned City** `upturned` | S | hub, loop, climb | Dark Elf Matriarch, Dark Elf Inquisitor, Curtain King, Masque of the Court, Grand Orrery | Falling masonry | The Lamplighter | The Mayor of Nowhere |
+| **The Eclipse Court** `eclipse` | S | loop, rush, field | Demon Noble, Three-headed Warhound, Grand Orrery, Sky Totem, Thunder Tiger | Bands of shadow | The Eleventh Hour | The Noon That Never Came |
+| **The Glass Wood** `glasswood` | S | field, branch, islands | Inferno Elemental, Prism Mother, Duskcrown Stag, Glass Sovereign, Storm Elemental | Glass rain | The Woodcutter | The Stag in the Lightning |
+| **The World's Spine** `worldspine` | S+ | climb, loop, field | Frost Giant, Frost Giant Jarl, Storm Wyvern, Lich, Hollow King | Bone spurs | The Marrow Miner | What the World Was Built On |
+| **The Still Sea** `glasssea` | S+ | field, islands, loop | Abyssal Serpent, Isleback Tortoise, Sunken Citadel, Deep Lantern, Sky Mantle | Something under the water | The Last Helmsman | The Drowned Moon |
+| **The Silent Choir** `choir` | SS+ | hub, rush, climb | Glass Sovereign, Curtain King, Masque of the Court, Rune Sentinel, Shard Warden | Held notes | The Page-Turner | The Conductor |
+| **The Dying Star** `dyingstar` | SS+ | shaft, islands, descent | Frost Giant, Frost Giant Jarl, Colossus, Inferno Elemental, Cinder Giant | Flares | The Keeper of the Last Hour | The Last Light |
+| **The Road of Dead Kings** `kingsroad` | SSS+ | rush, hub, loop | Frost Giant, Frost Giant Jarl, Lich, Hollow King, Bone Drake | Royal graves | The Kingmaker | The King Under Every King |
+| **The First Gate** `firstgate` | SSS+ | loop, field, islands | Dark Elf Matriarch, Dragon-kin, Dragon-kin Knight, Dragon-kin Flamecaller, Colossus | Gates opening | The Doorkeeper | The First to Come Through |
 
 **The Crystal Warren** (`cavern`). Limestone that drips, stalactites like teeth, and crystal growing out of every wall: the commonest Gate there is, and the first most Hunters ever walk into. Rooms: The Lower Galleries, The Dripping Hall, The Crystal Vein, The Long Dark; the boss room, The Warren's Heart. Common. Likeliest near: mountain. Can be one of Red Gates and Double Dungeons.
 
@@ -402,7 +473,7 @@ rank colour, or red for a Red Gate.
 ```lua
 local DungeonBuilder = require(script.Parent.DungeonBuilder)
 
-DungeonBuilder.themes                        -- every place's id (55: the 54 kinds and the street)
+DungeonBuilder.themes                        -- every place's id (70: the 69 kinds and the street)
 DungeonBuilder.themeFor({ dungeon = id?, boss = bossId?, family = monsterFamily?, kind = "raid" | "break" | "red" | "double", rank = 1..6 })
 DungeonBuilder.monstersFor(theme, rank)      -- the monster kinds that live in a place (empty for the street)
 DungeonBuilder.describe(theme)               -- { id, names, outdoors, title, lore, layouts, hazard, ranks }
