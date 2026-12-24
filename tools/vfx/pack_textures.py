@@ -6,7 +6,7 @@ PACK THE EFFECT TEXTURES INTO THE PLACE (BitLeveling): no upload, no Open Cloud 
     python3 tools/vfx/pack_textures.py --check    # decode what's there and compare (exit 1 if stale)
     python3 tools/vfx/pack_textures.py --preview DIR   # the decoded pictures, as the game will see them
 
-The 55 textures tools/vfx/make_textures.py draws are white (or a grey shade) on transparent, so
+The 57 textures tools/vfx/make_textures.py draws are white (or a grey shade) on transparent, so
 each one is one or two planes of bytes: its alpha, and (smoke, dust, fire, explosion, scorch,
 vortex, leaf, shard, ring_soft) a grey level. Each is
 
@@ -37,7 +37,7 @@ DEST = os.path.join(ROOT, "src", "shared", "Hunter", "FxTexturePack")
 # whose memory budget runs out still has the core sprites)
 PLAN = [
     ("glow", 64), ("spark", 64), ("hitstar", 256), ("crescent", 256), ("crescent_l", 256), ("cut", (256, 64)), ("flare", 256), ("burst", 256), ("ring", 256), ("streak", 128),
-    ("needles", 512), ("ringdash", 512), ("dot", 32), ("ember", 32), ("star", 64), ("shard", 128), ("shockring", 256), ("puff", 128), ("tongue", 128), ("smear", (256, 64)), ("fissure", 256), ("shafts", 256), ("molten", 512), ("spray", 512), ("focus", 256), ("ringthin", 512), ("smoke", 512), ("dust", 128),
+    ("needles", 512), ("ringdash", 512), ("dot", 32), ("ember", 32), ("star", 64), ("shard", 128), ("shockring", 256), ("puff", 128), ("tongue", 128), ("smear", (256, 64)), ("fissure", 256), ("shafts", 256), ("molten", 512), ("shardbed", (512, 256)), ("feather", (64, 128)), ("spray", 512), ("focus", 256), ("ringthin", 512), ("smoke", 512), ("dust", 128),
     ("slash", 256), ("scorch", 256), ("crack", 256), ("ring_soft", 128), ("magic_circle", 512),
     ("glyph_ring", 256), ("rays", 256), ("swirl", 256), ("vortex", 256), ("fire", 512),
     ("explosion", 512), ("flake", 64), ("bubble", 64), ("drip", 64), ("leaf", 64), ("plus", 64),
@@ -45,7 +45,7 @@ PLAN = [
     ("trail", (128, 32)), ("beam_energy", (256, 64)), ("web", 128),
     ("speedlines", 256), ("star4", 128), ("hexplate", 128), ("claws", 128),
 ]
-GRID = {"smoke": 4, "fire": 4, "explosion": 4}  # 4x4 flipbooks
+GRID = {"smoke": 4, "fire": 4, "explosion": 4, "shardbed": 2}  # 4x4 flipbooks
 # (these run end to end along a beam or a trail: no border cleared across U)
 TILE_U = {"lightning", "slash_trail", "trail", "beam_energy"}
 ALPHA_LEVELS = 32

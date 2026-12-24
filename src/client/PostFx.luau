@@ -52,7 +52,7 @@ local st = {
 	focusAt = nil :: Vector3?,
 	cutscene = false,
 	fringe = 0,
-	effects = true, dim = 0, dimTo = 0, dimUntil = -1, dimWrote = false, -- (PostFx.dim)
+	effects = true, dim = 0, tint = 0, dimTo = 0, dimUntil = -1, dimWrote = false, -- (PostFx.dim)
 }
 local fx: any = {}
 local bloomBase: any = nil -- the place's own bloom, before we leaned on it
@@ -331,13 +331,15 @@ local function writeExposure()
 		end
 	end)
 end
-PostFx.DIM = { exposure = 0.55, contrast = 0.3, brightness = -0.1, saturation = 0.12, tint = 0.38 }
+PostFx.DIM = { exposure = 0.55, contrast = 0.3, brightness = -0.1, saturation = 0.12, tint = 0.85 }
 -- (client/CombatFx's clock, on every tier, before the rest)
 function PostFx.stepDim(dt: number)
 	local want = if os.clock() < st.dimUntil then st.dimTo else 0
-	if want == 0 and st.dim < 0.004 then
+	-- (the colour stays on the scene a while after the dark has gone)
+	st.tint = if want > st.tint then st.tint + (want - st.tint) * (1 - math.exp(-dt * 13)) else st.tint + (want - st.tint) * (1 - math.exp(-dt * 1.7))
+	if want == 0 and st.dim < 0.004 and st.tint < 0.03 then
 		if st.dimWrote then
-			st.dim, st.dimWrote = 0, false
+			st.dim, st.tint, st.dimWrote = 0, 0, false
 			pcall(function()
 				fx.dim.Enabled = false
 			end)
@@ -358,7 +360,7 @@ function PostFx.stepDim(dt: number)
 		local h = st.dimHue
 		if h then
 			local top = math.max(h.R, h.G, h.B, 0.01)
-			d.TintColor = Color3.new(1, 1, 1):Lerp(Color3.new(h.R / top, h.G / top, h.B / top), D.tint * st.dim)
+			d.TintColor = Color3.new(1, 1, 1):Lerp(Color3.new(h.R / top, h.G / top, h.B / top), D.tint * st.tint)
 		end
 		d.Enabled = true
 	end)
@@ -515,7 +517,7 @@ function PostFx.state(): any
 		focus = st.focus, focusOn = fx.focus ~= nil and read(fx.focus, "Enabled") == true,
 		focusDistance = fx.focus and read(fx.focus, "FocusDistance") or 0, focusRadius = fx.focus and read(fx.focus, "InFocusRadius") or 0,
 		far = fx.focus and read(fx.focus, "FarIntensity") or 0,
-		fringe = st.fringe, cutscene = st.cutscene, dim = st.dim, dimHue = if st.dimHue then { st.dimHue.R, st.dimHue.G, st.dimHue.B } else nil,
+		fringe = st.fringe, cutscene = st.cutscene, dim = st.dim, dimTint = st.tint * PostFx.DIM.tint, dimHue = if st.dimHue then { st.dimHue.R, st.dimHue.G, st.dimHue.B } else nil,
 	}
 end
 
