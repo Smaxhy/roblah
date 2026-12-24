@@ -209,7 +209,8 @@ for _, b in WorldBoss.ROSTER do
 	end
 end
 local plain = Monsters.build("frost_giant")
-check(plain:GetAttribute("Colossus") == nil and plain:GetAttribute("BossDetail") == nil, "built without an id, a kind is the bestiary's as before")
+-- (a kind with a model of its own is marked too: the old kit's pieces don't go on top of it)
+check(plain:GetAttribute("Colossus") == nil and (plain:GetAttribute("BossDetail") == nil or plain:GetAttribute("MonsterDesign") ~= nil), "built without an id, a kind is the bestiary's as before")
 local unknown = Monsters.build("frost_giant", "nobody")
 check(unknown:GetAttribute("Colossus") == nil, "an id with no body builds the kind")
 
