@@ -277,6 +277,9 @@ end
 -- people it needs, its stats and the money it costs
 local function satisfy(life: any, act: any)
 	local w = act.when or {}
+	if act.plan == "pay" then
+		pack.lifeLoops.join(sim, life).debt = 50 -- (there is something to pay)
+	end
 	local lo = math.max(act.minAge or 0, w.minAge or 0, 12)
 	local hi = math.min(act.maxAge or 999, w.maxAge or 999)
 	life.age = if lo <= hi then lo else math.max(act.minAge or 0, w.minAge or 0)

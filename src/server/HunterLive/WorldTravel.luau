@@ -243,8 +243,26 @@ function WorldTravel.install(L: any): any
 		return nil
 	end
 
-	-- a teleport to another place or server: (ok, why)
-	local function teleport(player: any, placeId: number, jobId: string?, data: any): (boolean, string?)
+	T.home = slug(homeCity)
+	-- (for server/FriendServers) are they out in the city, and may they leave it now?
+	function T.outside(player: any): boolean
+		return L.walking[player] ~= nil
+	end
+	function T.busy(player: any): string?
+		return L.busy and L.busy(player)
+	end
+
+	-- a teleport to another place or server: (ok, why). The player's save is let go first and
+	-- opened again if it fails (server/FriendServers); back(player, session) runs then
+	local function teleport(player: any, placeId: number, jobId: string?, data: any, back: any): (boolean, string?)
+		local Friends = S.FriendServers
+		if Friends then
+			local job = if jobId and jobId ~= "" then jobId else nil
+			local own = type(data) == "table" and data.own or nil -- (a friend's own server)
+			local dest = if own then { own = own } else { place = placeId, job = job }
+			local why = Friends.send({ player }, dest, { caller = player, onBack = back, quiet = true })[player]
+			return why == nil, why
+		end
 		local ok, err = pcall(function()
 			local TS = game:GetService("TeleportService")
 			local opts = Instance.new("TeleportOptions")
@@ -316,9 +334,19 @@ function WorldTravel.install(L: any): any
 		-- its own place: the fare is taken, and comes back if the teleport is refused
 		life.money -= fare
 		last[player] = os.clock()
-		local ok, err = T.teleport(player, tonumber(places[city.id]) or 0, nil, { city = city.id, from = homeCity })
+		local paid = true
+		local function refund(_, session: any)
+			local now = L.lifeOf(session)
+			if paid and now then
+				paid = false
+				now.money += fare -- (the save was opened again: the life is a new table)
+			end
+		end
+		local ok, err = T.teleport(player, tonumber(places[city.id]) or 0, nil, { city = city.id, from = homeCity }, refund)
 		if not ok then
-			life.money += fare
+			if S.sessions[player] then
+				refund(player, S.sessions[player])
+			end
 			last[player] = nil
 			return { ok = false, error = err or "No way there right now." }
 		end
@@ -333,6 +361,10 @@ function WorldTravel.install(L: any): any
 		return if ok then map else nil
 	end
 	local function note(player: any)
+		if S.FriendServers then
+			S.FriendServers.note(player) -- (the same note, for everyone and not only who walks)
+			return
+		end
 		local map = store()
 		if not map then
 			return
@@ -500,7 +532,7 @@ function WorldTravel.install(L: any): any
 			return { ok = false, error = "Your friend can't be reached right now. They may be offline or in another game." }
 		end
 		last[player] = os.clock()
-		local ok, err = T.teleport(player, placeId, jobId, { joined = userId, from = homeCity })
+		local ok, err = T.teleport(player, placeId, jobId, { joined = userId, from = homeCity, own = v and v.own or nil })
 		if not ok then
 			last[player] = nil
 			return { ok = false, error = err }
@@ -514,8 +546,10 @@ function WorldTravel.install(L: any): any
 		pcall(function()
 			local jd = player:GetJoinData()
 			local data = jd and jd.TeleportData
-			if type(data) == "table" and type(data.from) == "string" then
-				arriving[player] = data.from
+			-- (teleport data comes from the player's own computer: only a city's name is taken from it)
+			local from = type(data) == "table" and type(data.from) == "string" and T.byId[slug(string.sub(data.from, 1, 40))]
+			if from then
+				arriving[player] = from.name
 			end
 		end)
 	end
@@ -525,7 +559,7 @@ function WorldTravel.install(L: any): any
 	pcall(function()
 		Players.PlayerRemoving:Connect(function(p)
 			last[p], arriving[p], T.sent[p] = nil, nil, nil
-			local map = store()
+			local map = not S.FriendServers and store()
 			if map then
 				task.spawn(function()
 					pcall(function()

@@ -166,7 +166,7 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 			Size = UDim2.new(1, 0, 0, PICTURE),
 			ZIndex = 3,
 			Parent = tile,
-		}, { Kit.corner(6) })
+		}, { Kit.corner(8) })
 		ItemPreview.lazy(picture, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = 4 })
 	end
 	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if opts.big then 30 else 24), LayoutOrder = 1, ZIndex = 3, Parent = tile }, {
@@ -266,7 +266,7 @@ local function grid(parent: Instance, order: number, columns: number, height: nu
 end
 
 local function columnsFor(content: Instance): number
-	local w = (content :: any).AbsoluteSize.X
+	local w = Kit.sizeOf(content).X
 	if w <= 0 then
 		return 2
 	end
@@ -623,7 +623,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 end
 
 local function wearColumns(content: Instance): number
-	local w = (content :: any).AbsoluteSize.X
+	local w = Kit.sizeOf(content).X
 	if w <= 0 then
 		return 2
 	end

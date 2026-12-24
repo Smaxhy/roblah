@@ -242,7 +242,7 @@ local function open(device, who, direct)
 		end
 	end)
 	E.run(6, 12)
-	T.env, T.calls, T.people, T.holder, T.scale = E, calls, people, holder, sc
+	T.env, T.calls, T.people, T.holder, T.scale, T.on = E, calls, people, holder, sc, on
 	T.root = holder:FindFirstChild("BitLevelingTitle")
 	function T.find(name)
 		return T.root and T.root:FindFirstChild(name, true)
@@ -380,6 +380,14 @@ do
 	T.press("Go")
 	check(#T.calls == 3 and T.last().name == "together", "WITH FRIENDS is the same page, set to together")
 	T.press("Back")
+	-- (the app gives it a window of its own: that opens, and the page doesn't)
+	T.on.friends = function()
+		table.insert(T.calls, { name = "friends", args = {} })
+	end
+	T.press("Tile_FRIENDS")
+	check(#T.calls == 4 and T.last().name == "friends" and T.find("Tile_NEWLIFE") ~= nil and T.find("Go") == nil, "WITH FRIENDS opens the friends' window where there is one")
+	T.on.friends = nil
+	table.remove(T.calls)
 	T.press("More_SPINS")
 	T.press("TalentSpin")
 	check(T.last().name == "talentSpin", "SPINS: the talent spin")

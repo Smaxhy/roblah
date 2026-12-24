@@ -95,7 +95,7 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 		order += 1
 		return order
 	end
-	local wide = (content :: any).AbsoluteSize.X >= 640
+	local wide = Kit.sizeOf(content).X >= 640
 	if #(L.options or {}) > 0 then
 		local hint = if L.first then L.first.line else "It rises every year. The rest waits a little."
 		Kit.section(content, "What comes first", nextOrder(), if wide then hint else nil)

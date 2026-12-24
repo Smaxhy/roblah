@@ -14,10 +14,13 @@
 			B.words(arc) -> string | nil                      B.load()
 ]]
 
+local Outbox = require(script.Parent.Parent.Outbox)
+
 local IslandBest = {}
+IslandBest.AGAIN = 600 -- seconds before the record is read again (another server may have beaten it)
 
 function IslandBest.new(order: { string }): any
-	local B: any = { kept = {} }
+	local B: any = { kept = {}, readAt = -math.huge }
 	local function store(): any
 		local ok, s = pcall(function()
 			return game:GetService("DataStoreService"):GetDataStore("BL_IslandBest")
@@ -28,6 +31,7 @@ function IslandBest.new(order: { string }): any
 		return type(r) == "table" and type(r.score) == "number" and type(r.words) == "string"
 	end
 	function B.load()
+		B.readAt = os.clock()
 		task.spawn(function()
 			local s = store()
 			for _, arc in order do
@@ -57,10 +61,13 @@ function IslandBest.new(order: { string }): any
 		return res
 	end
 	function B.of(arc: string): any?
+		if os.clock() - B.readAt > IslandBest.AGAIN then
+			B.load() -- (in the background: the next look has it)
+		end
 		return B.kept[arc]
 	end
 	function B.words(arc: string): string?
-		local r = B.kept[arc]
+		local r = B.of(arc)
 		if not r then
 			return nil
 		end
@@ -72,15 +79,17 @@ function IslandBest.new(order: { string }): any
 		local beaten = res.score > 0 and res.score > (was and was.score or 0)
 		if beaten then
 			B.kept[arc] = mine
-			task.spawn(function()
-				pcall(function()
-					store():UpdateAsync(arc, function(old: any)
-						if sound(old) and old.score >= mine.score then
-							B.kept[arc] = old
-							return nil
-						end
-						return mine
-					end)
+			Outbox.send("island_" .. arc, function()
+				local s = store()
+				if not s then
+					return
+				end
+				s:UpdateAsync(arc, function(old: any)
+					if sound(old) and old.score >= mine.score then
+						B.kept[arc] = old
+						return nil
+					end
+					return mine
 				end)
 			end)
 		end

@@ -202,6 +202,9 @@ local MOMENT: { [string]: any } = {
 }
 HitSfx.MOMENT = MOMENT
 local lastMoment: { [string]: number } = {}
+HitSfx.STREAK = 5 -- (seconds between two kills that still go together)
+local STEPS = { 1, 1.122, 1.26, 1.498, 1.682, 2 }
+local streak = 0
 function HitSfx.moment(name: string, pos: Vector3?, mine: boolean?): number
 	local W, list = mod("WorldSfx"), MOMENT[name]
 	if not W or not list then
@@ -212,13 +215,19 @@ function HitSfx.moment(name: string, pos: Vector3?, mine: boolean?): number
 	if t - (lastMoment[name] or -9) < 0.12 then
 		return 0
 	end
+	-- (one kill soon after another: its note is the next one up, five steps to the octave)
+	local lift = 1
+	if name == "kill" and mine ~= false then
+		streak = if t - (lastMoment.kill or -9) < HitSfx.STREAK then streak + 1 else 0
+		lift = STEPS[math.min(streak, #STEPS - 1) + 1]
+	end
 	lastMoment[name] = t
 	local made = 0
 	for i, l in list do
 		if mine == false and i > 1 then
 			break
 		end
-		local ok, played = pcall(W.play, l[1], pos, { volume = l[2] * (if mine == false then HitSfx.OTHER else 1), pitch = l[3], delay = l[4], prio = if mine == false then 1 else 3 })
+		local ok, played = pcall(W.play, l[1], pos, { volume = l[2] * (if mine == false then HitSfx.OTHER else 1), pitch = l[3] * (if i > 1 then lift else 1), delay = l[4], prio = if mine == false then 1 else 3 })
 		if ok and played ~= false then
 			made += 1
 		end
