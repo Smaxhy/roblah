@@ -424,6 +424,7 @@ function App.start()
 	pcall(function()
 		local flags = hello.meta and hello.meta.flags
 		player:SetAttribute("SkyHintDone", (flags and flags.skyHintDone) == true)
+		player:SetAttribute("StringsKnown", (flags and flags.stringsKnown) == true) -- (client/UI/StringsHud's lesson)
 	end)
 	state.talent = hello.talent
 	-- (blueprint) the game's look: its colors, its places to fight, its effects, its backdrop

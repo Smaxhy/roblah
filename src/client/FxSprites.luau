@@ -576,6 +576,17 @@ function FxSprites.step(dt: number)
 			for k = 1, due do
 				local so = table.clone(tr.o.sprite or {})
 				so.at = if tr.last then tr.last:Lerp(p, k / due) else p
+				if so.align and way / due > wide * 0.6 and type(so.size) == "table" then
+					-- (each as long as the way between two of them: one ribbon, never a row of beads)
+					local f = way / due * 1.7 / wide
+					if f > 1 then
+						local grown = {}
+						for j, key in so.size do
+							grown[j] = { key[1], key[2] * f }
+						end
+						so.size, so.aspect = grown, (so.aspect or 1) / f
+					end
+				end
 				if tr.last and so.align then
 					so.vel = (p - tr.last) / math.max(dt, 1 / 240) * (so.velScale or 0.05)
 				end

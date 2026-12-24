@@ -1323,7 +1323,7 @@ Progression.MASTERY = {
 	cd = { 1, 0.98, 0.96, 0.94, 0.85, 0.84, 0.83, 0.82, 0.81, 0.80 }, -- how soon it comes back
 	-- at V it AWAKENS: a new mode of the move, half again as big, lasting longer, more of it
 	-- (more arrows, more jumps, more blows), longer stuns and slows, far stronger (power[5]), in
-	-- its own colours (Hunter/Abilities.AWAKENED; client/FxRecipes draws it its own way)
+	-- its own colours (Hunter/Abilities.AWAKENED; client/FxHands draws it its own way)
 	awaken = 5,
 	size = 1.5, duration = 1.3, extra = 2, stun = 1.4, slow = 0.8,
 }

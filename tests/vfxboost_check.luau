@@ -337,7 +337,7 @@ for _, name in names do
 	end
 end
 local decodeMs = (os.clock() - t0) * 1000
-check(#names == 48 and decoded == 48 and #errs == 0 and #badSize == 0,
+check(#names == 55 and decoded == 55 and #errs == 0 and #badSize == 0,
 	string.format("every texture in the pack inflates and decodes to its size, its Adler-32 the packer's (%d of %d, %.0f ms, %d bytes of RGBA)", decoded, #names, decodeMs, total),
 	table.concat(errs, "; ") .. table.concat(badSize, ", "))
 do
@@ -403,18 +403,18 @@ check(ok4 and st4.state == "partial" and st4.built == 6 and FxTextures.has("glow
 	string.format("the device's budget spent part-way: \"partial\", keeping the first %d (the most used: glow, spark, flare...)", st4.built))
 
 local ok5, st5 = load("full", { tier = "base" })
-check(ok5 and st5.bytes <= FxTextures.BUDGET.base and st5.built >= 10 and st5.built < 48 and FxTextures.has("glow") and FxTextures.has("streak"),
+check(ok5 and st5.bytes <= FxTextures.BUDGET.base and st5.built >= 10 and st5.built < 55 and FxTextures.has("glow") and FxTextures.has("streak"),
 	string.format("a phone or a low level builds its small set: %d textures, %d bytes (budget %d)", st5.built, st5.bytes, FxTextures.BUDGET.base))
 local smallSet = st5.built
 
 local ok6, st6 = load("full", { tier = "high" })
-check(ok6 and st6.state == "ready" and st6.built == 48 and st6.bytes == total,
+check(ok6 and st6.state == "ready" and st6.built == 55 and st6.bytes == total,
 	string.format("a PC builds all 48 (%d bytes)", st6.bytes))
 check(waits > 0, string.format("in slices, yielding as it goes (%d yields)", waits))
 check(asset.live == 0 and asset.destroyed >= 48,
 	string.format("each finished picture turned into DataModel content and the editable copy given back (%d live)", asset.live))
 local okNo, stNo = load("full", { tier = "high", noOpaque = true })
-check(okNo and stNo.built == 48 and asset.live == 48, string.format("without DataModel content the EditableImages themselves are kept (%d live)", asset.live))
+check(okNo and stNo.built == 55 and asset.live == 55, string.format("without DataModel content the EditableImages themselves are kept (%d live)", asset.live))
 do
 	-- one texture that won't decode: skipped with a warning, the rest built
 	local real = Pack
@@ -429,7 +429,7 @@ do
 	end
 	local okB, stB, warned = load("full", { tier = "high" })
 	FxTextures._pack = nil :: any
-	check(okB and stB.built == 47 and not FxTextures.has("smoke") and warned >= 1, string.format("a texture that won't decode is skipped with a warning (%d built), never an error", stB.built))
+	check(okB and stB.built == 54 and not FxTextures.has("smoke") and warned >= 1, string.format("a texture that won't decode is skipped with a warning (%d built), never an error", stB.built))
 end
 -- (back to the real pack, everything built, for the rest)
 do
@@ -438,7 +438,7 @@ do
 		return LoaderPack
 	end
 	load("full", { tier = "high" })
-	check(FxTextures.ready() and FxTextures.status().built == 48, "(the whole set again for the rest)")
+	check(FxTextures.ready() and FxTextures.status().built == 55, "(the whole set again for the rest)")
 end
 
 -- ══ THE TIERS AND THEIR CAPS ═════════════════════════════════════════════════════
@@ -629,7 +629,7 @@ do
 		if e.tex == "streak" then
 			streaks += 1
 		end
-		if e.color[2] > 0.8 and e.color[1] < 0.75 then
+		if e.color[1] > 0.8 and e.color[3] < 0.6 then -- (its own fire)
 			teal += 1
 		end
 		if e.tex == "star" then
@@ -637,7 +637,7 @@ do
 		end
 	end
 	check(trails >= 2 and streaks > 0 and teal > 0 and gold > 0,
-		string.format("a swing lays a textured trail on the blade's tip in the enchant's colour, gold glints off a Shiny (%d trails, %d streaks, %d in the enchant's colour, %d stars)", trails, streaks, teal, gold))
+		string.format("a swing lays a textured trail on the blade's tip in its element's colour, gold glints off a Shiny (%d trails, %d streaks, %d in the element's colour, %d stars)", trails, streaks, teal, gold))
 	CombatFx.cleanup()
 	settle()
 	local bow = R6Rig.build({}, { weapon = { base = "frostfeather_bow", stars = 2 } })
