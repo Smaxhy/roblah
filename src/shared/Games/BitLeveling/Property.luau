@@ -142,7 +142,7 @@ P.PLACES = {
 			plan("sell", "Sell the slag", "A little money every year.", { pay = 0.12 }),
 		},
 		calls = {
-			call("A mining crew", "They have a cart of raw ore and nowhere to put it.", { "Buy it all", "crystals" }, { "Refine it for a fee", "pay" }),
+			call("Miners at the door", "They have a cart of raw ore and nowhere to put it.", { "Buy it all", "crystals" }, { "Refine it for a fee", "pay" }),
 			call("A lab on the hill", "They need one very clean stone.", { "Sell them one", "pay" }, { "Give it for research", "rep" }),
 			call("A collector's widow", "A box of dusty crystals, and no idea what they are.", { "Tell her what they're worth", "good" }, { "Buy the box", "crystals" }),
 		},
@@ -251,10 +251,10 @@ P.PLACES = {
 		plans = {
 			plan("fair", "Fair prices", "People come back: a better name every year.", { good = 1 }),
 			plan("high", "High prices", "More money now. People grumble.", { pay = 0.12, good = -1 }),
-			plan("crews", "Feed the night crews", "+3 reputation a year.", { rep = 3, pay = -0.05 }),
+			plan("crews", "Feed the night shift", "+3 reputation a year.", { rep = 3, pay = -0.05 }),
 		},
 		calls = {
-			call("A mining crew, just off shift", "Eleven of them. Nine chairs.", { "Find two more chairs", "good" }, { "Sell them the big breakfast", "pay" }),
+			call("Miners, just off shift", "Eleven of them. Nine chairs.", { "Find two more chairs", "good" }, { "Sell them the big breakfast", "pay" }),
 			call("A regular, looking for his wallet", "He has sat at that table for a year.", { "It's on the house", "good" }, { "Write it down for later", "pay" }),
 			call("A food writer", "She doesn't say she is one. She has a notebook.", { "Serve her like anyone", "good" }, { "Serve her the best thing you have", "rep" }),
 			call("A couple", "They met in your queue. They want the place for a day.", { "Give it to them", "rep" }, { "Rent it to them", "pay" }),
