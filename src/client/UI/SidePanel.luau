@@ -223,7 +223,7 @@ local HUB = {
 	{ id = "crew", text = "Crew", action = "openCrew" },
 	{ id = "ranks", text = "Ranks", action = "openRankings" },
 	{ id = "store", text = "Store", action = "openStore" },
-	{ id = "guide", text = "Guide", action = "openGuide" },
+	{ id = "guide", text = "How to play", action = "openHowTo" },
 	{ id = "menu", text = "Menu", action = "showMenu" },
 }
 

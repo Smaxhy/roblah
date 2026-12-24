@@ -41,7 +41,7 @@ local Strings: any = nil
 local function rules(): any
 	if not Strings then
 		pcall(function()
-			Strings = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter:FindFirstChild("ComboStrings") :: any)
+			Strings = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("ComboStrings") :: any)
 		end)
 	end
 	return Strings

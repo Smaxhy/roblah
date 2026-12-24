@@ -1918,6 +1918,17 @@ function App.start()
 	function actions.openNews()
 		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })
 	end
+	-- HOW TO PLAY: six short cards (UI/HowTo); another pack has only its guidebook
+	function actions.openHowTo()
+		if state.busy then
+			return
+		elseif not Theme.isHunter() then
+			actions.openGuide()
+			return
+		end
+		sound("click")
+		;(require(UI:WaitForChild("HowTo")) :: any).open(ctx, sheetColumn)
+	end
 	function actions.openGuide(section: string?)
 		if not state.busy then
 			sound("click")
@@ -2992,7 +3003,7 @@ function App.start()
 					end
 				end,
 				guide = function()
-					actions.openGuide()
+					actions.openHowTo()
 				end,
 				settings = function()
 					actions.openMenu()
@@ -3338,6 +3349,8 @@ function App.start()
 		local flags = state.meta and state.meta.flags
 		if (flags and flags.tutorialDone) or tutorialWaiting then
 			return
+		elseif Theme.isHunter() then
+			return -- (one line at the moment you need it: UI/FirstTips. The tour is in Settings)
 		end
 		tutorialWaiting = true
 		task.spawn(function()
@@ -3358,6 +3371,74 @@ function App.start()
 	end
 
 	ctx.inCity = inLiveCity -- (UI/AdminMenu's answer: a card it made is in your life, out of sight here)
+
+	-- THE FIRST TIME: one short line, at the thing it speaks of (UI/FirstTips)
+	if Theme.isHunter() then
+		local FirstTips = require(UI:WaitForChild("FirstTips")) :: any
+		local function live(): any
+			local m = script.Parent:FindFirstChild("HunterLive")
+			local ok, HL = pcall(require, m :: any)
+			return if ok then HL else nil
+		end
+		local function onScreen(o: any): boolean
+			local p = o
+			while p and not p:IsA("ScreenGui") do
+				if p:IsA("GuiObject") and not p.Visible then
+					return false
+				end
+				p = p.Parent
+			end
+			return p ~= nil and p.Enabled and o.AbsoluteSize.X > 4
+		end
+		local flagsOf = (state.meta and state.meta.flags) or {}
+		local seen = table.clone(flagsOf)
+		FirstTips.start({
+			seen = seen,
+			seenAt = onScreen,
+			on = function(): boolean
+				return not (state.meta and state.meta.settings and state.meta.settings.tips == false)
+			end,
+			save = function(id: string)
+				call("setFlag", { key = id, value = true })
+			end,
+			key = function(action: string): string?
+				if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+					return nil
+				end
+				local ok, k = pcall(function()
+					return (require(script.Parent:WaitForChild("Binds")) :: any).label(action)
+				end)
+				return if ok and k ~= "?" then k else nil
+			end,
+			find = function(name: string): any
+				if name == "AgeUp" then
+					return if hud.ageButton and onScreen(hud.ageButton) then hud.ageButton else nil
+				elseif name == "WalkCity" then
+					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
+				end
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty" } do
+					local at = playerGui:FindFirstChild(g)
+					local o = at and at:FindFirstChild(name, true)
+					if o and o:IsA("GuiObject") and onScreen(o) then
+						return o
+					end
+				end
+				return nil
+			end,
+			facts = function(): any
+				local city = inLiveCity()
+				local HL = if city then live() else nil
+				local top = Layers.top()
+				local f: any = if HL and HL.tipFacts then HL.tipFacts() else {}
+				f.city = city
+				f.window = top and top.name
+				local l = state.life
+				f.life = if l and l.alive then { age = l.age, licensed = l.hw ~= nil and l.hw.licensed == true and l.hw.rank ~= nil } else nil
+				f.busy = f.busy or (not city and (currentScreen ~= "hud" or not hud.root.Visible or state.cinema or state.applying or state.busy or closeEvent ~= nil or (side.drawer and side.drawer.isOpen) == true))
+				return f
+			end,
+		})
+	end
 
 	-- ── the side panels, the menu, family names, lore, the mod menu ──
 	function actions.openLorePanel()

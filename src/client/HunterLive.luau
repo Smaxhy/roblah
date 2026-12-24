@@ -3025,6 +3025,20 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
+	function HunterLive.tipFacts(): any
+		local ch = player.Character
+		local inside = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
+		local room = type(dungeon) == "table" and dungeon.room
+		return {
+			gate = inside,
+			near = nearest ~= nil,
+			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
+			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			busy = Cinematics.active() == true or ch == nil,
+		}
+	end
+
 	-- ── cutscenes and the camera: what they need to know of this client ──
 	Cinematics.configure({
 		root = fxRoot,

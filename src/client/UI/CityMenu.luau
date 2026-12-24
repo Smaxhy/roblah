@@ -59,7 +59,7 @@ CityMenu.PLACES = {
 	map = { group = "city", title = "Map", sub = "Places, taxi, home and guild", icon = "act.map", key = "map", corner = 7 },
 	friends = { group = "city", title = "Friends", sub = "Party, trade, invites", icon = "tab.friends" },
 	work = { group = "city", title = "Hunter work", sub = "Jobs and the Big Hunt", icon = "tab.work" },
-	whatson = { group = "city", title = "Stories and battles", sub = "People to meet, wars to join", icon = "tab.story" },
+	whatson = { group = "city", title = "Stories, battles", sub = "People to meet, wars to join", icon = "tab.story" },
 	ride = { group = "city", title = "Ride", sub = "On or off your best one", icon = "act.bike", key = "mount" },
 	news = { group = "city", title = "News", sub = "What you missed", icon = "misc.bell" },
 	settings = { group = "city", title = "Settings", sub = "Sound, screen, keys", icon = "act.tv", fight = 5 },
