@@ -620,6 +620,32 @@ do
 	local kin = makeMonster("goblin", roblox.Vector3.new(0, 3, 2))
 	kin.hum.Health = kin.hum.MaxHealth * 0.4
 	check(MonsterAI.mend(kin, 0.25) > kin.hum.MaxHealth * 0.24, "an ordinary monster is mended as before")
+	-- take that one first: a line to the one it mends, gone with the spell; a stun or a heavy breaks it
+	do
+		local shaman = healers[1]
+		local function line()
+			return shaman.model.PrimaryPart:FindFirstChild("MendLine")
+		end
+		local hurtOne = makeMonster("goblin", roblox.Vector3.new(4, 3, 4))
+		table.insert(w.monsters, hurtOne)
+		local function cast()
+			boss.hum.Health = 0
+			hurtOne.hum.Health = hurtOne.hum.MaxHealth * 0.3
+			MonsterAI.start(shaman, "heal", { kind = "responder", victim = w.dummy, pos = w.dummy.pos }, w.ctx)
+		end
+		cast()
+		check(line() ~= nil and shaman.model:FindFirstChild("MendLit") ~= nil, "a healer at its spell is lit, with a line to the one it mends")
+		run(w, 2)
+		check(line() == nil and hurtOne.hum.Health > hurtOne.hum.MaxHealth * 0.5, "its spell done, the line goes and the other is mended")
+		cast()
+		local broke = MonsterAI.breakMend(shaman)
+		run(w, 2)
+		check(broke and line() == nil and hurtOne.hum.Health < hurtOne.hum.MaxHealth * 0.35 and shaman.model:GetAttribute("Casting") == nil, "broken, nobody is mended and the line goes at once")
+		cast()
+		hurtOne.hum.Health = 0
+		run(w, 0.5)
+		check(line() == nil, "the line goes when the one it was mending falls")
+	end
 	-- (a ward goes round its kin, never round the boss)
 	local priest = makeMonster("ice_elf_priestess", roblox.Vector3.new(2, 3, 2))
 	MonsterAI.prepare(priest, w.ctx.now)

@@ -619,6 +619,9 @@ function wrap(real)
 			if k == "Position" and real:IsA("BasePart") then
 				return real.CFrame.Position
 			end
+			if k == "CurrentCamera" then
+				return wrapOut(real:FindFirstChild("CurrentCamera")) -- (offline the property isn't there)
+			end
 			local okGet, v = pcall(function()
 				return real[k]
 			end)
@@ -712,8 +715,8 @@ Loader.globals = {
 	},
 	game = { GetService = function(_, name)
 		if name == "ReplicatedStorage" then
-			return { WaitForChild = function()
-				return shared
+			return { WaitForChild = function(_, what)
+				return if what == "HunterPlaces" then wrap(I.new("Folder")) else shared
 			end }
 		elseif name == "TweenService" then
 			return { Create = function(_, inst, _info, goals)
@@ -802,9 +805,25 @@ local function measure(fn): (boolean, any, number, number, number)
 	flush()
 	return ok, err, SkillFx.made, emitted, FxPieces.made
 end
+-- (the camera's shake is client/CombatFx's now)
+do
+	local okF, CF_ = pcall(Loader.require, client.CombatFx)
+	if okF then
+		local was = CF_.shake
+		CF_.shake = function(amount, ...)
+			shaken = math.max(shaken, tonumber(amount) or 0)
+			return was(amount, ...)
+		end
+	end
+end
 local fxFails, heavy, maxParts, maxId, particles = {}, {}, 0, "", 0
 local silent, offKey = {}, {}
-for _, ab in Abilities.list do
+-- (`quick`: every fortieth move's effect; the whole list takes many minutes)
+local QUICK = table.find(process.args, "quick") ~= nil
+for i, ab in Abilities.list do
+	if QUICK and i % 40 ~= 1 then
+		continue
+	end
 	if not SkillFx.has(ab.id) then
 		table.insert(fxFails, ab.id .. " (no effect)")
 	end
@@ -872,8 +891,8 @@ check(#tweenErrors == 0, "every tween's goals are real properties of the right t
 check(#heavy == 0, string.format("every effect stays under %d parts (the biggest: %s, %d)", SkillFx.MAX_PARTS, maxId, maxParts), table.concat(heavy, ", "))
 check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
-check(particles > #Abilities.list * 10, string.format("the effects are made of many pieces (%d in all)", particles))
-check(shaken > 1, "big moves shake the camera")
+check(particles > (if QUICK then #Abilities.list / 40 else #Abilities.list) * 10, string.format("the effects are made of many pieces (%d in all)", particles))
+check(shaken > 0.2, "big moves shake the camera", shaken)
 -- everything made is cleaned up: each part in the folder is Debris'd (or already gone)
 local loose = {}
 for _, c in root:GetChildren() do

@@ -90,6 +90,18 @@ local function colossusAnim(): any
 	return CAnim or nil
 end
 
+-- (how each family strikes and is hurt, and the joints the remade models have: client/MonsterMoves)
+local Moves: any = nil
+local function moves(): any
+	if Moves == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("MonsterMoves") :: any)
+		end)
+		Moves = if ok and mod then mod else false
+	end
+	return Moves or nil
+end
+
 local FAR, NEAR = 260, 110
 local flashing = 0 -- (hit flashes showing now)
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -293,7 +305,22 @@ local function readState(r: any, t: number)
 				end)
 			end
 		end
-		if hp <= 0 and not r.deathT then
+		-- (a Gate's boss falls on camera: client/LastBlow has it, or it falls by itself in a moment)
+		local waits = false
+		if hp <= 0 and not r.deathT and m:GetAttribute("FilmedEnd") then
+			local D = require(script.Parent.BossDance)
+			r.endAt = r.endAt or t + 0.7
+			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
+			if m:GetAttribute("Fallen") == true and D.staged(m) == nil and not r.gone then
+				r.gone = true
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						(d :: any).LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end
+		if hp <= 0 and not r.deathT and not waits then
 			r.deathT = t
 			-- (v-fx) it comes apart in its own glow's colour
 			local F = cfx()
@@ -677,7 +704,9 @@ local function animate(r: any, dt: number, t: number)
 	end
 
 	-- ── an attack (its own move by style) ──
-	if wind > 0 or strike > 0 then
+	local Mv = if r.model:GetAttribute("MonsterDesign") ~= nil then moves() else nil
+	local ownBlow = Mv ~= nil and (wind > 0 or strike > 0) and Mv.attack(r, pose, layer, atkStyle, wind, strike)
+	if (wind > 0 or strike > 0) and not ownBlow then
 		local st = atkStyle
         if r.look or heavy then
             local turn=if st=="slam" then 0 else .19*wind-.26*strike
@@ -826,12 +855,18 @@ local function animate(r: any, dt: number, t: number)
 				fx -= 0.3
 			end
 		end
+		if Mv and Mv.hurt(r, pose, layer, k) then
+			-- (its family's own way to be hurt, with a little of the way the blow went)
+			layer(pose, "Body", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+			layer(pose, "Torso", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+		else
 		layer(pose, "Torso", rx(0.26 * k * fz) * rz(0.26 * k * fx))
 		layer(pose, "Body", rx(0.14 * k * fz) * rz(0.1 * k * fx) * pos(-0.18 * s * k * fx, 0, 0.18 * s * k * fz))
 		layer(pose, "Head", rx(0.34 * k * fz) * rz(0.34 * k * fx))
 		layer(pose, "Neck", rx(0.14 * k * fz) * rz(0.12 * k * fx))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
+		end
 	end
 	-- (strings) hung in the air: back arched, head and limbs thrown loose. And braced behind a guard:
 	-- arms crossed high, head down. Both ease in and out, never snapping
@@ -954,6 +989,9 @@ local function animate(r: any, dt: number, t: number)
 		end
 	end
 
+	if Mv then
+		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
+	end
 	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
 	local stJoints, stBody, stStill = nil, nil, 0
 	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
@@ -991,7 +1029,14 @@ local function animate(r: any, dt: number, t: number)
 	if r.deathT then
 		local e = ease((t - r.deathT) / 0.7)
 		local side = if r.seed % 2 > 1 then 1 else -1
-		for _, jt in r.top do
+		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
+		local down = if Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		if down then
+			for _, jt in r.top do
+				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
+			end
+		end
+		for _, jt in if down then {} else r.top do
 			jt.Transform = pos(0, -(r.hip * 0.8 + s * 0.4) * e - sink, 0) * rz(side * 1.25 * e) * rx(-0.3 * e) * jt.Transform
 		end
 		if not r.faded or r.faded < e then
@@ -1598,6 +1643,24 @@ DRAW.heal = function(d)
 	if d.to and d.at then
 		DRAW.beam({ at = d.at, to = d.to, c = d.c or { 120, 255, 170 }, t = 0.5 })
 	end
+end
+-- a healer at its spell (the green line and its green light are the server's, so they end with it),
+-- and the spell broken: the light flies apart
+DRAW.mending = function(d)
+	local F = cfx()
+	if F then
+		pcall(F.puff, "plus", CFrame.new(v3(d.at)), 6, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+	end
+end
+DRAW.mendBroken = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at), 14, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+		pcall(F.puff, "motes", CFrame.new(at), 10, Color3.fromRGB(230, 255, 238), 1)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play("frost.shatter", at, { volume = 0.8, pitch = 1.3 })
+	end)
 end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)

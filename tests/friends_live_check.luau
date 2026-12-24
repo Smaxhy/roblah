@@ -80,8 +80,16 @@ Rig.run("friends_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	check(now and now.profile.Data.life and now.profile.Data.life.money == 4321 and S.moving[hana.p] == nil, "Hana has her life")
 	local _ = before
 	local at = t.rootPos(hana.p)
-	Loader.globals.TestRaycast = nil
 	check(at and (at - stand).Magnitude < 6, "and stands where she stood", at and tostring(at))
+	-- (off a roof there is ground under her: that is a jump)
+	t.put(hana.p, at - t.Vector3.new(0, 20, 0))
+	Loader.globals.TestRaycast = function(from)
+		return { Position = from - t.Vector3.new(0, 3, 0), Normal = t.Vector3.new(0, 1, 0), Distance = 3 }
+	end
+	t.wait(1)
+	local low = t.rootPos(hana.p)
+	check(low and math.abs(low.Y - at.Y + 20) < 3, "a jump off a roof is left alone", low and tostring(low))
+	Loader.globals.TestRaycast = nil
 	-- her computer has no street yet: she drops through it, and is put back on it
 	t.put(hana.p, at - t.Vector3.new(0, 60, 0))
 	t.wait(1.5)
