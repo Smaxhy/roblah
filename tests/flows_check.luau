@@ -652,16 +652,19 @@ Rig.run(h, function()
 				pcall(S.HunterLive.buffs.strikePlayer, m, p1, 1)
 			end
 			dock(9)
-			h.wait(4)
+			-- (the reason is a small line that goes again by itself: looked for while it's there)
+			local said = false
+			for _ = 1, 16 do
+				h.wait(0.25)
+				for _, d in h.realPlayerGui:GetDescendants() do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
+						said = true
+					end
+				end
+			end
 			check(walking() and HL and HL.walking, "refused (" .. tostring(r.error) .. "): still in the city, client and server agree")
 			local menu = h.find("BitLevelingTitle")
 			check(menu == nil or not h.visible(menu), "and the menu doesn't go up over the city")
-			local said = false
-			for _, d in h.realPlayerGui:GetDescendants() do
-				if (d:IsA("TextLabel") or d:IsA("TextButton")) and h.visible(d) and string.find(d.Text, "In combat", 1, true) then
-					said = true
-				end
-			end
 			check(said, "the reason is on screen (In combat)")
 		else
 			check(true, "(no fight could be started here: the menu just goes; skipped)")
