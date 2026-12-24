@@ -10,7 +10,7 @@ Settings has Auto, Low, Medium and High (`src/client/Graphics.luau`; its table `
 | | High | Medium | Low |
 |---|---|---|---|
 | Triangles in view, at most | 800,000 | 350,000 | 150,000 |
-| World models laid near you (PC, phone) | 3,380, 1,300 | 1,560, 600 | 624, 240 |
+| World models laid near you (PC, phone) | 3,380, 1,300 | 1,560, 600 | 572, 220 |
 | Others drawn in full, then in the middle version | 9, then 15 | 5, then 10 | none, then 3 |
 | Monsters drawn in full | the 24 nearest | the 6 nearest | none, all in the far version |
 | World lamps burning | 90 nearest | 36 nearest | 16 nearest |
@@ -20,6 +20,8 @@ Settings has Auto, Low, Medium and High (`src/client/Graphics.luau`; its table `
 | Far townsfolk | all | 75% | 40% |
 
 You always see yourself in full.
+
+One place is a little over its budget today: a full island arc on Low on a PC, 16 players and 20 monsters in view, 151,400 triangles. The test holds it to that number, which may only go down; the player's own figure (27,500 triangles) is the next thing to get lighter. Streets, rooms, bosses and a phone everywhere are under 150,000.
 
 What never changes, on any level: the marks on the floor before a blow, a monster's wind-up, a boss's outline and weak spot, loot, names and Health of your party, and the weapon in a hand. A boss's own light and the light of a way out always burn. Where lamps go out on Medium and Low, the shade is lifted to make up for it.
 
@@ -38,7 +40,7 @@ Anything that moves or counts uses time, never frames. `tests/frame_rate_check` 
 
 ## What a new model must bring
 
-**A monster or a boss.** Build it from kit roles like the others and it gets its far version by itself: `tools/blender/pack_kit.py` makes a lighter copy (`<role>_lite`, a fifth of the triangles) of every hard mesh over 90 triangles, and `client/KitDresser` swaps by distance. You need to:
+**A monster or a boss.** Build it from kit roles like the others and it gets its far version by itself: `tools/blender/pack_kit.py` makes a lighter copy (`<role>_lite`, about a seventh of the triangles) of every hard mesh over 90 triangles, and `client/KitDresser` swaps by distance. You need to:
 1. keep a mesh under 640 triangles, and a whole monster near 10,000 (a boss near 27,000);
 2. keep plain parts under the meshes that look right on their own. They are what shows furthest off;
 3. put what a player must read (eyes, weak spot, the arm that winds up) in its own part with its own colour, not in a mesh's detail;

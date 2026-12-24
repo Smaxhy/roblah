@@ -63,7 +63,7 @@ WORLD_CAP = 640
 # THE FAR VERSIONS (docs/DEVICES.md): every hard mesh a monster can wear gets a second, "<role>_lite", with
 # about a quarter of its triangles. client/KitDresser swaps a monster to them by distance, and the Low
 # level wears nothing else. Any role in the kit gets one by itself: a new monster needs to do nothing.
-LITE_SHARE = 0.2
+LITE_SHARE = 0.14
 LITE_MIN = 90  # (a lighter mesh than this has no far version: it is one)
 LITE_LEAST = 24
 # (hard-surface world meshes aren't collapsed, which would round off their trims: their flat

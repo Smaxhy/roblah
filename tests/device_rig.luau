@@ -171,8 +171,8 @@ function Rig.new()
 		return out
 	end
 
-	-- (a figure's middle and far versions against its full one: tests/far_figures_check counts them)
-	r.MID, r.FAR = { 5497 / 27465, 9 }, { 2029 / 27465, 7 }
+	-- (a person's middle and far versions are joined meshes: counted as Hunter/GarbFar makes them)
+	local GarbFar = r.load(shared.Hunter.GarbFar)
 	-- a person, a monster, a boss, a weapon: what it draws near, further off, and as plain parts
 	function r.unit(model: any, o: any?): any
 		local u: any = { rows = {}, boss = o and o.boss, me = o and o.me, name = o and o.name or model.Name }
@@ -194,7 +194,8 @@ function Rig.new()
 				local info = name and Garb.info(name)
 				for _, m in info or {} do
 					if type(m) == "table" and m[1] == slot then
-						table.insert(u.rows, { near = m[6], key = garb, grade = Garb.grade(p.Size), garb = true })
+						table.insert(u.rows, { near = m[6], key = garb, garb = true })
+						u.dressed = true
 						break
 					end
 				end
@@ -221,6 +222,7 @@ function Rig.new()
 		-- its cost `d` studs from the camera, on a level
 		-- (step: which version it wears: 0 full, 1 the middle one, 2 the far one. A monster has two)
 		u.beast = gait ~= nil and model:GetAttribute("R6Look") == nil
+		local joined: any = {}
 		function u.cost(d: number, L: any, step: number?): (number, number, { string })
 			local tris, n, keys = 0, 0, {}
 			local lite = u.beast and (step or (if u.boss then L.liteBoss else d > L.liteFrom) and 1 or 0) ~= 0
@@ -231,10 +233,6 @@ function Rig.new()
 				if e.garb then
 					if (step or 0) > 0 then
 						garb += e.near
-						t = 0
-					elseif e.grade == 2 and d > L.figures then
-						t = 0
-					elseif e.grade == 1 and d > L.figures * 2.2 then
 						t = 0
 					else
 						t = e.near
@@ -257,8 +255,20 @@ function Rig.new()
 				end
 			end
 			if garb > 0 then
-				local V = if step == 1 then r.MID else r.FAR
-				tris += garb * V[1]
+				local V = joined[step :: any]
+				if not V then
+					V = { 200, 1 } -- (the head stays the engine's own ball)
+					for _, g in GarbFar.join(GarbFar.read(model), step :: any) do
+						for lane = 1, 2 do
+							if g[lane] then
+								V[1] += g[lane].nt
+								V[2] += 1
+							end
+						end
+					end
+					joined[step :: any] = V
+				end
+				tris += V[1]
 				n += V[2]
 				table.insert(keys, "joined")
 			end

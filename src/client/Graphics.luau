@@ -11,7 +11,7 @@
 	  cloth            8 + 8    4 + 4    0 + 2                      (ClothPhysics.MAX_RIGID, MAX_CHAINS)
 	  camera shake     as set   as set   off                        (Kit.gfxShake x the player's own choice)
 	  sprint zoom      7        7        0                          (PlayerCamera.SPRINT_FOV)
-	  kit meshes       1.3      0.6      0.24                       (KitDresser.CAP, UNITS, RADIUS)
+	  kit meshes       1.3      0.6      0.22                       (KitDresser.CAP, UNITS, RADIUS)
 	  monsters         24 near  6 near   far versions only          (KitDresser.LITE_FROM, FULL_UNITS, LITE_BOSS)
 	  lamps            90       36       the 16 nearest             (client/Lamps; a boss's and a way out's always)
 	  figures' detail  60       40       22 studs                   (Hunter/Garb.near)
@@ -52,7 +52,7 @@ Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" 
 Graphics.PROFILE = {
 	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1.3, monsters = { 170, 24, false }, lamps = { 90, 260, 0 }, people = { 9, 15 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
 	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.24, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 3 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.22, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 3 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
 }
 -- a part with no side longer than this casts no shadow on Medium
 Graphics.SMALL = 3

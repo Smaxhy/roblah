@@ -5242,7 +5242,7 @@ function DungeonBuilder.build(spec: any): any
 			if box.part and box.part.Name == "Ramp" then continue end
 			if box.part and box.part.Name == "Stand" then
 				-- (a long low thing along a wall: a file of small circles, not one that reaches the middle)
-				local n = math.max(1, math.ceil(box.half.X / box.half.Z))
+				local n = 2 * math.max(1, math.ceil(box.half.X / box.half.Z / 2)) -- (even: one stands in the middle)
 				for j = 0, n do
 					local q = (box.cf * CFrame.new(-box.half.X + 2 * box.half.X * j / n, 0, 0)).Position
 					table.insert(obstacles, { x = q.X, z = q.Z, r = box.half.Z })
