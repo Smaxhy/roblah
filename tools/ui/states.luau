@@ -1155,6 +1155,15 @@ local STATES = {
 		end,
 	},
 	{
+		name = "fight-corner",
+		note = "A boss fight with the corner of the walked city over it: BACK TO MY LIFE stays in sight.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			States.cityMenu(h, "boss", nil)
+		end,
+	},
+	{
 		name = "fight-menu",
 		note = "The same key in a Gate: the small fight menu, with the fight still in sight.",
 		pack = "BitLeveling",
@@ -2959,7 +2968,7 @@ local STATES = {
 			h.wait(0.3)
 			h.assert(h.press("Lot_home_townhouse"), "no townhouse on Cedar Hill")
 			h.wait(0.5)
-			h.assert(h.has("MoveIn") and h.findText("Rented Room") == nil, "no way to buy it, or your own home's name on it")
+			h.assert(h.has("MoveIn") and h.find("PlaceName").Text ~= "Rented Room", "no way to buy it, or your own home's name on it")
 			h.press("Never")
 			h.wait(0.3)
 			h.assert(h.has("AddRoom") and h.has("House_home_estate"), "no rooms to add, or no other homes")
@@ -2981,6 +2990,47 @@ local STATES = {
 			pcall(function()
 				h.ui("PlacesUI").close()
 			end)
+		end,
+	},
+	{
+		name = "home-board",
+		note = "The UPGRADE board in a home (server/HunterLive/Homes.dressBoard): its page for each house, as big as a player reads it close by.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Homes = h.require(h.serverRoot.HunterLive.Homes)
+			local cash = h.S.sim.pack.estate.Assets.cash
+			local gui = overlay(h)
+			local wall = h.wrap(h.roblox.Instance.new("Frame"))
+			wall.BackgroundColor3, wall.BorderSizePixel, wall.Size = h.roblox.Color3.fromRGB(70, 62, 54), 0, UDim2.fromScale(1, 1)
+			wall.Parent = gui
+			local names = h.S.sim.pack.homes
+			local at = 0
+			local function make(class)
+				return h.wrap(h.roblox.Instance.new(class))
+			end
+			for _, id in names.order do
+				local def = names[id]
+				local room = make("Model")
+				local face = make("Part")
+				face.Parent = room
+				Homes.dressBoard({ board = face, boardAt = h.roblox.CFrame.new() }, { title = def.name, line = cash(def.price), adds = def.adds }, id)
+				local page = make("Frame")
+				local k = 0.72
+				page.BackgroundColor3, page.BorderSizePixel = h.roblox.Color3.fromRGB(232, 224, 206), 0
+				page.Position, page.Size = UDim2.fromOffset(40 + (at % 4) * 290, 20 + math.floor(at / 4) * 380), UDim2.fromOffset(350 * k, 500 * k)
+				page.Parent = gui
+				for _, l in face:FindFirstChildOfClass("SurfaceGui"):GetChildren() do
+					local label = make("TextLabel")
+					label.BackgroundTransparency, label.Text, label.TextColor3, label.Font, label.TextXAlignment = 1, l.Text, l.TextColor3, l.Font, l.TextXAlignment
+					label.TextSize = math.floor(l.TextSize * k)
+					label.Position = UDim2.fromOffset(l.Position.X.Offset * k, l.Position.Y.Offset * k)
+					label.Size = UDim2.fromOffset(l.Size.X.Offset * k, l.Size.Y.Offset * k)
+					h.assert(l.Position.Y.Offset + l.Size.Y.Offset <= 500, id .. ": its words run off the page")
+					label.Parent = page
+				end
+				at += 1
+			end
+			h.wait(0.2)
 		end,
 	},
 	-- THE HUNTER'S JOURNEY (Games/BitLeveling/Journey.luau; client/UI/Journal and LegacyBook): a
@@ -3499,9 +3549,9 @@ local STATES = {
 			local function call(name: string)
 				if name == "gwState" then
 					return {
-						ok = true, guild = "◆ Jade", leader = true, season = { id = 12, name = "Season 12" },
+						ok = true, guild = "Amber Falcons", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(5), leader = true, season = { id = 12, name = "Season 12" },
 						record = { wins = 2, losses = 1, draws = 0, season = 340, recruits = 1 },
-						war = { state = "live", side = "a", a = { name = "◆ Jade", kind = "player", score = 142 }, b = { name = "the Morning Star Guild", kind = "npc", score = 96 }, target = 300, left = 131, wave = 3, master = "out",
+						war = { state = "live", side = "a", a = { name = "Amber Falcons", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(5), kind = "player", score = 142 }, b = { name = "the Morning Star Guild", kind = "npc", npc = "morning_star", score = 96 }, target = 300, left = 131, wave = 3, master = "out",
 							points = { { name = "North Point", owner = "a", progress = 1 }, { name = "Tower Steps", owner = "b", progress = 1 }, { name = "South Point", owner = nil, progress = 0.4 } } },
 						terms = { { id = "truce", name = "Truce", text = "Both sides stop. Nobody wins, nobody pays." }, { id = "tribute", name = "Pay tribute", text = "You pay to end it. They keep their ground." }, { id = "surrender", name = "Surrender", text = "You give up the war. They win." } },
 					}
@@ -3513,6 +3563,108 @@ local STATES = {
 			GW.onPush(gui, call, { guildWar = call("gwState").war }, function() end)
 			h.wait(0.5)
 			h.assert(h.has("GuildWar") and h.has("GuildWarHud"), "the guild war screen or its HUD didn't open")
+		end,
+	},
+	-- A PLAYER'S OWN GUILD: its logo and its name (shared/Hunter/GuildLogo, client/UI/GuildMaker,
+	-- client/UI/Residences)
+	{
+		name = "guild-logos",
+		note = "Every emblem, shield, pattern and colour a guild's logo can be made of, and what a guild with no logo of its own is given, large and small.",
+		pack = "BitLeveling",
+		run = function(h)
+			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
+			local gui = overlay(h)
+			local wall = h.wrap(h.roblox.Instance.new("Frame"))
+			wall.BackgroundColor3, wall.BorderSizePixel, wall.Size = h.roblox.Color3.fromRGB(32, 35, 44), 0, UDim2.fromScale(1, 1)
+			wall.Parent = gui
+			local function put(logo, x, y, px)
+				h.assert(L.ok(logo), "not a logo")
+				L.draw(wall, logo, { size = px, position = UDim2.fromOffset(x, y) })
+			end
+			for i, e in L.EMBLEMS do
+				put({ shape = "round", pattern = "plain", emblem = e.id, c1 = "bone", c2 = "indigo" }, 20 + ((i - 1) % 12) * 100, 16 + math.floor((i - 1) / 12) * 100, 92)
+			end
+			for i, e in L.SHAPES do
+				put({ shape = e.id, pattern = "plain", emblem = "star", c1 = "gold", c2 = "wine" }, 20 + (i - 1) * 100, 216, 92)
+				put({ shape = e.id, pattern = "cross", emblem = "sword", c1 = "ember", c2 = "night" }, 620 + (i - 1) * 100, 216, 92)
+			end
+			for i, e in L.PATTERNS do
+				put({ shape = "shield", pattern = e.id, emblem = "drop", c1 = "bone", c2 = "tide" }, 20 + (i - 1) * 100, 316, 92)
+			end
+			for i = 1, 24 do
+				put(L.default(i * 7919), 20 + ((i - 1) % 12) * 100, 416 + math.floor((i - 1) / 12) * 100, 92)
+				put(L.default(i * 7919), 20 + (i - 1) * 50, 624, 40)
+				put(L.default(i * 7919), 20 + (i - 1) * 50, 672, 22)
+			end
+			h.wait(0.2)
+		end,
+	},
+	{
+		name = "guild-maker",
+		note = "Founding a guild: the logo live, its name, and the emblems.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
+			h.ui("GuildMaker").open(gui, function()
+				return { ok = true, refused = "Roblox's chat filter doesn't allow that name. Try another." }
+			end, function() end, { name = "Amber Falcons", logo = { shape = "shield", pattern = "bend", emblem = "flame", c1 = "gold", c2 = "wine" } })
+			h.wait(0.4)
+			h.assert(h.has("GuildMaker") and h.has("Pick_crown") and L.ok(L.random()), "the guild maker didn't open")
+			for _, part in { "Shield", "Pattern", "Colours", "Emblem" } do
+				h.assert(h.findText(part) ~= nil, "no strip of " .. part)
+			end
+		end,
+	},
+	{
+		name = "guild-maker-colors",
+		note = "The guild maker's colours, with a name Roblox's filter turned away.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local maker = h.ui("GuildMaker").open(gui, function()
+				return { ok = true, refused = "Roblox's chat filter doesn't allow that name. Try another." }
+			end, function() end, { name = "Amber Falcons", logo = { shape = "hex", pattern = "ring", emblem = "wolf", c1 = "bone", c2 = "jade" } })
+			h.wait(0.4)
+			maker.part("colors")
+			h.wait(0.2)
+			h.press("Color_c1_gold")
+			h.assert(maker.logo().c1 == "gold", "the colour wasn't taken")
+			h.press("Make")
+			h.wait(0.4)
+			h.assert(h.has("GuildMaker") and h.findText("doesn't allow that name") ~= nil, "it doesn't say why the name was refused")
+		end,
+	},
+	{
+		name = "guild-mine",
+		note = "HOME AND GUILD, the guild's page for its leader: the logo, the name, what they can do.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
+			h.ui("Residences")(gui, function()
+				return { ok = true, name = "Amber Falcons", logo = { shape = "shield", pattern = "bend", emblem = "flame", c1 = "gold", c2 = "wine" }, leader = true, rows = {}, balance = 200 }
+			end, function() end, function() end, "Guild")
+			h.wait(0.4)
+			h.assert(h.findText("Change its name or logo") ~= nil and L ~= nil, "a leader can't change the logo")
+		end,
+	},
+	{
+		name = "guild-list",
+		note = "HOME AND GUILD, the guilds of this server for a Hunter who has none.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
+			local rows = {}
+			for i = 1, 5 do
+				table.insert(rows, { id = i, name = L.name(i * 7919), logo = L.default(i * 7919), people = i, leader = ({ "Mina", "Hoon", "Sora", "Dain", "Yuri" })[i], pending = i == 2 or nil })
+			end
+			h.ui("Residences")(gui, function()
+				return { ok = true, rows = rows, balance = 20 }
+			end, function() end, function() end, "Roster")
+			h.wait(0.4)
+			h.assert(h.findText("Led by Mina") ~= nil, "the guilds aren't listed")
 		end,
 	},
 	{
@@ -3527,7 +3679,7 @@ local STATES = {
 					for _, r in { { "skyforge", "Skyforge", "top", "Taegyun Seok" }, { "azure_tide", "Azure Tide", "major", "?" }, { "ironvale", "Ironvale", "top", "Seungwoo Baek" }, { "silver_lynx", "Silver Lynx", "major", "?" }, { "morning_star", "Morning Star", "mid", "?" }, { "crimson_kite", "Crimson Kite", "mid", "?" } } do
 						table.insert(rivals, { id = r[1], short = r[2], name = "the " .. r[2] .. " Guild", tier = r[3], master = r[4], busy = r[1] == "ironvale" })
 					end
-					return { ok = true, guild = "◆ Jade", leader = true, season = { id = 12, name = "Season 12" }, record = { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }, rivals = rivals, guilds = { { id = 2, name = "▲ Ember" } }, terms = {} }
+					return { ok = true, guild = "Amber Falcons", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(5), leader = true, season = { id = 12, name = "Season 12" }, record = { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }, rivals = rivals, guilds = { { id = 2, name = "Winter Bells", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(9) } }, terms = {} }
 				end
 				return { ok = true }
 			end

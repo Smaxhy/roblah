@@ -23,7 +23,7 @@ local function check(ok: any, name: string, extra: any?)
 		failed += 1
 	end
 end
-local h = H.new({ tier = "high", step = 1 / 60 })
+local h = H.new({ tier = "high", step = 1 / 60, random = true })
 local Sprites, Watch, F = h.FxSprites, h.optional("FxWatch"), h.CombatFx
 local Made = h.optional("FxTextures")
 h.advance(h.now() + 3)
@@ -83,6 +83,9 @@ local function run(t: number)
 	while h.now() < till - 1e-6 do
 		survey()
 		h.advance(h.now() + 1 / 60)
+		if h.optional("MonsterAnim") then
+			h.optional("MonsterAnim").stepFx(1 / 60)
+		end
 	end
 	survey()
 end
@@ -150,8 +153,114 @@ for name in F.PRESET do
 	F.emitAt(name, V(9, 3, 0), 3, nil, 1)
 	run(0.12)
 end
+-- everyone else who draws: monsters, Gates, a level gained, an awakening, scenes, staffs
+local function pulse(name: string, f: () -> ())
+	where = name
+	local was = told + h.optional("FxShipped").drawn
+	local ok, err = pcall(f)
+	if not ok then
+		table.insert(errors, name .. ": " .. tostring(err))
+	end
+	run(0.5)
+	return told + h.optional("FxShipped").drawn - was
+end
+local still = {}
+local MA = h.optional("MonsterAnim")
+local theirs = roblox.Instance.new("Folder")
+theirs.Parent = h.workspace
+MA.fxParent = h.wrap(theirs)
+for _, what in { "tele_ring", "tele_cone", "tele_line", "shot", "burst", "cone", "beam", "rain", "bolt", "meteor", "quake", "heal", "buff", "summon", "dust", "cloud", "blink", "shield" } do
+	for i, c in { { 255, 90, 60 }, { 150, 90, 255 } } do
+		local n = pulse("a monster's " .. what, function()
+			MA.fx({ what = what, at = P(at + V(i, 0, 0)), to = P(to), dir = { 0, 0, -1 }, r = 8, n = 5, t = 0.35, w = 4, len = 20, a = 60, c = c, seed = 4 })
+		end)
+		if n == 0 and i == 1 then
+			table.insert(still, what)
+		end
+	end
+end
+print("        monsters' marks and effects drawn as solid shapes: " .. table.concat(still, ", "))
+fresh()
+local me = h.rig("plain_katana", V(0, 3, 5), 2)
+local PF = h.optional("PlayerFx")
+for _, name in { "levelUp", "awaken", "charge", "runes" } do
+	pulse("a Hunter's " .. name, function()
+		PF[name](me, roblox.Color3.fromRGB(120, 200, 255), 0.4)
+	end)
+end
+-- the big rewards: a rank gained, a class upgraded (all three steps), the crowning. What they draw is
+-- client/MoveBeats.rise and these; light has to be there while it gathers, and again when it bursts
+local Beats = h.optional("MoveBeats")
+local dull = {}
+for i, el in { "physical", "fire", "frost", "holy", "void", "mana" } do
+	for tier = 4, 6 do
+		if (i + tier) % 3 == 0 or el == "holy" then
+			local color = roblox.Color3.fromHSV(i / 7, 0.7, 1)
+			local name = "a class upgraded, " .. el .. " step " .. tier - 3
+			local gathers = pulse(name, function()
+				assert(Beats.rise(V(0, 0, 5), { color = color, element = if i % 2 == 0 then el else nil, tier = tier, wait = 0.95 }) == true, "MoveBeats.rise drew nothing")
+			end)
+			run(0.4)
+			local bursts = pulse(name .. ", the burst", function()
+				F.impactFrame("black")
+				F.shake(0.6)
+				F.groundRing(V(0, 0.2, 5), color, 26, { dust = true })
+				F.emitAt("motes", roblox.CFrame.new(0, 0.5, 5), 26, color, 1.4)
+				F.light(V(0, 3, 5), color, 5, 8, 20, 1)
+			end)
+			if gathers < 5 or bursts < 5 then
+				table.insert(dull, name .. " " .. gathers .. "/" .. bursts)
+			end
+			run(1)
+		end
+	end
+end
+check(#dull == 0, "a rank up and a class upgrade light up, gathering and bursting", table.concat(dull, "; "))
+do
+	-- (Rank Day is frames on the screen: no picture and no particle to fail)
+	local fs = require("@lune/fs")
+	local pictures = {}
+	for _, f in { "RankDay", "Moments", "NpcProfile" } do
+		if string.find(fs.readFile("src/client/UI/" .. f .. ".luau"), '"ImageLabel"', 1, true) then
+			table.insert(pictures, f)
+		end
+	end
+	check(#pictures == 0, "Rank Day needs no picture", table.concat(pictures, ", "))
+end
+local folder = roblox.Instance.new("Folder")
+folder.Parent = h.workspace
+local G = h.optional("GateVfx")
+pulse("a Gate", function()
+	local g = G.new(h.wrap(folder), roblox.CFrame.new(0, 8, -20), 6, {})
+	g:surge(2)
+	g:open(0.3)
+	g:close(0.3)
+end)
+local St = h.optional("StageFx").new(h.wrap(folder), {})
+pulse("a scene", function()
+	St:flash(at, roblox.Color3.new(1, 0.6, 0.3), 6, 0.3)
+	St:blow(at, V(0, 0, 5), roblox.Color3.new(1, 0.6, 0.3), V(0, 0, -1), 6)
+	St:dust(V(0, 0, 5), 1)
+	St:sparks(at, roblox.Color3.new(1, 0.6, 0.3), 12, 20, 0.4)
+	St:arrive(V(0, 0, 5), roblox.Color3.new(1, 0.6, 0.3))
+end)
+local Specs = require("./loader").require(h.shared.Hunter.MageBeams)
+for el in Specs.ELEMENT do
+	pulse("a staff's shot, " .. el, function()
+		h.optional("MageBeamFx").draw(h.wrap(folder), at, to, Specs.spec("staff", 4, el), 2)
+	end)
+end
+for _, c in {
+	{ "bossPhase", at, nil, 0, 8 }, { "bossFall", at, nil, 0, 8 }, { "bossSummon", at, 3 }, { "bossOpen", at, 0.4 }, { "chest", at, true, true, true, true }, { "door", at }, { "roomClear", at }, { "kill", at, 3 }, { "dissolve", nil, nil, at },
+	{ "volatileBurst", at, 8 }, { "trapSpikes", at, 6, true }, { "slam", at, 10 }, { "parry", at, V(0, 0, -1), true }, { "guard", at, V(0, 0, -1) }, { "potion", at }, { "playerHit", at, 3, true }, { "elite", at, "burning" }, { "sealed", at, true },
+} do
+	pulse(c[1], function()
+		F[c[1]](table.unpack(c, 2, 7))
+	end)
+end
 local seenAt = told
 where = "after the folder went"
+run(3)
 for _, c in h.workspace:GetDescendants() do
 	if c.Name == "CombatFxPool" then
 		c:Destroy()

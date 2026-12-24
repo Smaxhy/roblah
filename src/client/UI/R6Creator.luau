@@ -200,7 +200,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- tabs and their options the whole width, and the buttons in two rows along the bottom)
 	local narrow = false
 	pcall(function()
-		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
+		-- (a screen just made has no size until its first frame: the window's then)
+		local w = (gui :: any).AbsoluteSize.X
+		if w <= 1 then
+			w = workspace.CurrentCamera.ViewportSize.X
+		end
+		narrow = w > 1 and w < 700
 	end)
 	local M = if narrow then 10 else 18
 	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else UDim2.fromScale(0.5, 0.5), Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.92), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
@@ -208,6 +213,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	corner(frame, 10)
 	stroke(frame, C.strokeHi, 0.72, 1)
 	open = frame
+	-- (one window at a time, and Backspace knows it: it used to stay up over whatever came next)
+	;(require(script.Parent:WaitForChild("Layers")) :: any).open(frame, { kind = "full", close = Creator.close })
 	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "Wardrobe", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.title, TextSize = if narrow then 22 else 28 }, frame)
 	if not narrow then
 		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
@@ -1125,8 +1132,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- ── what the server knows: your look, your rank, your class ──
 	task.spawn(function()
 		local res = call("r6Get")
+		local tries = 0
 		while not (res and res.look) and open == frame do
-			status.Text = "Getting your look..."
+			tries += 1
+			status.Text = if tries < 3 then "Getting your look..." else "The server is slow. Still trying to get your look."
 			task.wait(1)
 			res = if open == frame then call("r6Get") else nil
 		end
@@ -1134,7 +1143,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			return
 		end
 		loaded = true
-		if status.Text == "Getting your look..." then
+		if tries > 0 then
 			status.Text = ""
 		end
 		myRank = (res and tonumber(res.rank)) or 0

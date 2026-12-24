@@ -67,13 +67,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 	local probe = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(100, 1), Parent = content })
 	local scale = if probe.AbsoluteSize.X > 0 then probe.AbsoluteSize.X / 100 else 1
 	probe:Destroy()
-	local width = content.AbsoluteSize.X / scale
-	if width <= 0 then
-		width = 358
-	end
+	local width = Kit.sizeOf(content).X / scale -- (also in the moment before it is laid out)
 	local wide = width >= 700
 	local scroller = content:FindFirstAncestorWhichIsA("ScrollingFrame")
-	local room = if scroller and scroller.AbsoluteSize.Y > 0 then scroller.AbsoluteSize.Y / scale - (if wide then 88 else 134) else 430
+	local room = if scroller then Kit.sizeOf(scroller).Y / scale - (if wide then 88 else 134) else 430
 	local H = math.clamp(room, 400, 580)
 
 	-- ── what there is ──

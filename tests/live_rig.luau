@@ -300,7 +300,12 @@ function LiveRig.boot(opts: any?): any
 	env.workspace = wrap(wsReal)
 	local players = {}
 	for i = 1, opts.players or 1 do
-		table.insert(players, { UserId = 700 + i, Name = "Hunter" .. i, DisplayName = "Hunter " .. i, Parent = wsReal, Character = nil, IsFriendsWith = function()
+		local attributes: { [string]: any } = {}
+		table.insert(players, { SetAttribute = function(_, k, v)
+			attributes[k] = v
+		end, GetAttribute = function(_, k)
+			return attributes[k]
+		end, UserId = 700 + i, Name = "Hunter" .. i, DisplayName = "Hunter " .. i, Parent = wsReal, Character = nil, IsFriendsWith = function()
 			return false
 		end, RequestStreamAroundAsync = function() end, Kick = function() end })
 	end
@@ -435,6 +440,23 @@ function LiveRig.boot(opts: any?): any
 			return { ok = true }
 		end,
 	}
+	-- (a player guild's name: Roblox's filter lets everything through, and the list of names taken
+	-- is a table here. tests/guild_logo_check makes both of them say no, or nothing)
+	S.filterText = function(_, text)
+		return text
+	end
+	env.guildNames = {}
+	S.guildStore = function()
+		return { UpdateAsync = function(_, key, fn)
+			local new = fn(env.guildNames[key])
+			env.guildNames[key] = if new ~= nil then new else env.guildNames[key]
+			return new
+		end, GetAsync = function(_, key)
+			return env.guildNames[key]
+		end, RemoveAsync = function(_, key)
+			env.guildNames[key] = nil
+		end }
+	end
 	env.S = S
 	-- a session's life, swapped for another
 	function env.setLife(i: number, life: any)

@@ -88,6 +88,9 @@ Rig.run(h, function()
 		pcall(h.dismissDaily)
 		pcall(s.run, h)
 		h.wait(s.settle or 0.6)
+		if s.after then
+			pcall(s.after, h)
+		end
 		if s.name == "hud" then
 			break
 		end
@@ -112,6 +115,7 @@ Rig.run(h, function()
 	local HL = h.require(h.clientRoot.HunterLive)
 	local Layers = h.ui("Layers")
 	local Notices = h.require(h.clientRoot.Notices)
+	h.ui("FirstTips").stop() -- (they point at a thing on purpose; and go when a window opens)
 	local Prompt = h.ui("Prompt")
 	local Kit = h.ui("Kit")
 	h.vtask.spawn(function()
@@ -164,7 +168,7 @@ Rig.run(h, function()
 		{ "auction", function() A.openAuctionHouse() end },
 		{ "association", function() A.openAssociation() end },
 		{ "forge", function() A.openForge() end },
-		{ "strings", menu("strings") },
+		-- (the weapon strings are in the fight menu alone: UI/CityMenu)
 		{ "a question", function() Kit.window({ parent = live, name = "Ask", title = "Sure?", fit = true, kind = "ask", zIndex = 130 }) end },
 	}
 	local card = nil
@@ -191,7 +195,7 @@ Rig.run(h, function()
 		{ "forge", function() A.openForge() end },
 		{ "association", function() A.openAssociation() end },
 		{ "auction", function() A.openAuctionHouse() end },
-		{ "assets", function() A.openAssets() end },
+		{ "places", function() A.openPlaces() end },
 		{ "a question", function() Prompt.show(h.realPlayerGui.LifeSimSheets and h.wrap(h.realPlayerGui.LifeSimSheets.Column), { title = "Sure?", text = "It can't be undone.", buttons = { { label = "Yes" }, { label = "No" } } }) end },
 		{ "a card", function()
 			if h.state.life.pending then

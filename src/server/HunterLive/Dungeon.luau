@@ -218,6 +218,7 @@ local function twistsFor(seed: number, rank: number): { any }
 	return out
 end
 Dungeon.twistsFor = twistsFor
+Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
@@ -1027,7 +1028,7 @@ function Dungeon.install(L: any)
 		if not ok or not m then
 			return nil
 		end
-		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank) end
+		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true) end
         m.dungeon = inst.id
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation
@@ -1061,7 +1062,7 @@ function Dungeon.install(L: any)
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
-		if inst.danger or inst.twists then
+		if inst.danger or inst.twists or inst.foe then
 			local hp = m.hum.MaxHealth * dangerHp(inst)
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
@@ -1408,7 +1409,8 @@ function Dungeon.install(L: any)
                 m.model.Destroying:Once(function() anchor:Destroy() end)
             end
         end
-		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")
+		local foe=inst.foe or {}
+		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			local solo=raidScale(inst,true)
@@ -1427,7 +1429,7 @@ function Dungeon.install(L: any)
 		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG[inst.rank]*(if drill then Scaling.BOSS.practiceDmg else 1)
+		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)
@@ -1510,7 +1512,7 @@ function Dungeon.install(L: any)
 		local story = storyOf(inst)
 		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
-		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + (if inst.raid then 3 else 2) * (players - 1) + math.floor(twist(inst, "pack", 0)))
+		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + (if inst.raid then 4 else 2) * (players - 1) + math.floor(twist(inst, "pack", 0)))
 		if room.kind == "boss" then
 			n = math.max(2, math.floor(n * 0.4))
 		end
@@ -1602,6 +1604,18 @@ function Dungeon.install(L: any)
 			inst.state = "boss"
 		else
 			inst.state = "fight"
+		end
+		-- (a drop that is meant is said the first time a life meets one)
+		do
+			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
+			for player, life in if id then inst.lifeRefs or {} else {} do
+				local gw = HW.state(life)
+				gw.drops = if type(gw.drops) == "table" then gw.drops else {}
+				if not gw.drops[id] and inst.players[player] == "in" then
+					gw.drops[id] = true
+					L.event:FireClient(player, { fx = "story", who = "", line = Dungeon.Fall.LINES[id], tone = "info" })
+				end
+			end
 		end
 		if inst.maiden then
 			local line = Dungeon.First.line(room)
@@ -4221,7 +4235,8 @@ function Dungeon.install(L: any)
 			maiden = maiden or nil,
 			mode = mode,
 			danger = danger or nil,
-			foe = (sim:difficultyDef(life) or {}).foe, -- (Easy, Extreme: its monsters' Health and blows)
+			foe = (sim:difficultyDef(life) or {}).foe, -- (its monsters' Health and blows; G.harden raises it)
+			level = sim:difficultyDef(life),
 			layout = layout,
 			rooms = {},
 			at = 1,
@@ -4420,6 +4435,7 @@ function Dungeon.install(L: any)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
 		local ch = L.spawnCharacter(player, session, inst.layout.entry)
 		if not ch then error("Could not place Hunter in Gate") end
+		D.fall.hold(player, ch) -- (still for a moment: the floor under them is on its way to their screen)
   local w = L.walking[player]
   if w then
    w.potionReady=0
@@ -4969,54 +4985,46 @@ function Dungeon.install(L: any)
 		end
 		sealOther(inst, takeSide(inst, room, chosen))
 	end
-	-- PLATFORMS: a Hunter below a floor of islands has fallen: put back where they last stood, for
-	-- a share of their Health (never the last of it)
-	local FALL_COST = 0.15
-	Dungeon.FALL_COST = FALL_COST
-	local function fallCheck(inst: any)
-		inst.safe = inst.safe or {}
-		for _, player in standing(inst) do
-			local ch = player.Character
-			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root then
-				local p = root.Position
-				for _, room in inst.rooms do
-					local L = room.layout
-					if L.islands then
-						local off = p - L.center
-						if math.abs(off.X) <= L.size.X / 2 + 4 and math.abs(off.Z) <= L.size.Y / 2 + 8 then
-							if off.Y < -12 then
-								local back = inst.safe[player] or (L.near + Vector3.new(0, 0, 0))
-								pcall(function()
-									(ch :: any):PivotTo(CFrame.new(back + Vector3.new(0, 4, 0)))
-								end)
-								pcall(function()
-									local r2: any = root
-									r2.CFrame = CFrame.new(back + Vector3.new(0, 4, 0))
-									r2.Position = back + Vector3.new(0, 4, 0)
-								end)
-								local h = ch:FindFirstChildOfClass("Humanoid")
-								if h then
-									h.Health = math.max(1, h.Health - h.MaxHealth * FALL_COST)
-								end
-								inst.falls = (inst.falls or 0) + 1
-								fxTo(inst, "fell", { player = player.UserId, at = v3t(back) })
-								fxTo(inst, "story", { who = "", line = "You fell. The Gate threw you back where you stood, and it hurt.", tone = "danger" })
-								tell(inst)
-							elseif off.Y > -1.5 and off.Y < 9 then
-								for _, r in L.islands do
-									if p.X >= r.x0 + 1 and p.X <= r.x1 - 1 and p.Z >= r.z0 + 1 and p.Z <= r.z1 - 1 then
-										inst.safe[player] = Vector3.new(p.X, L.floorY, p.Z)
-										break
-									end
-								end
-							end
-						end
+	-- FALLING (server/HunterLive/DungeonFall): whoever is under the floor, in any Gate, is put back
+	-- where they last stood: Hunters, whoever walks with them, monsters and bosses
+	D.fall = Dungeon.Fall.install({
+		standing = standing,
+		bodies = function(inst: any): { any }
+			local out = {}
+			for _, room in { inst.rooms[inst.at], (inst.rooms[inst.at] or {}).side } do
+				for _, m in room.monsters or {} do
+					if hpOf(m) > 0 then
+						table.insert(out, { model = m.model, home = m.home, gone = function()
+							m.gone = true
+						end })
+					end
+				end
+				for _, w in room.task or {} do
+					if typeof(w) == "table" and typeof(w.model) == "Instance" and w.hum then
+						table.insert(out, { model = w.model })
 					end
 				end
 			end
-		end
-	end
+			for _, r in inst.allies or {} do
+				if r.model then
+					table.insert(out, { model = r.model })
+				end
+			end
+			return out
+		end,
+		fx = fxTo,
+		say = function(player: Player, line: string)
+			L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "danger" })
+		end,
+		tell = tell,
+		stream = function(player: Player, at: Vector3)
+			task.spawn(function()
+				pcall(function()
+					(player :: any):RequestStreamAroundAsync(at, 3)
+				end)
+			end)
+		end,
+	})
 
 	-- ── BOSS MOMENTS (server/HunterLive/BossGames): an end boss's phase change, played together ──
 	-- The moment starts a breath after the phase's banner; while it runs the boss's marked-ground
@@ -5740,6 +5748,64 @@ function Dungeon.install(L: any)
 		end
 		G.recarry(inst)
 		G.dress(inst, player)
+		G.harden(inst, player, session)
+	end
+	-- TOGETHER, ON THE HARDEST DIFFICULTY ANY OF THEM PLAYS (the owner's rule): the monsters, the
+	-- bosses and the loot are that difficulty's for everyone. It never goes down again in this Gate,
+	-- whoever leaves. Each life keeps its own lives, and its own road to Monarch.
+	local function hardness(def: any): number
+		local list = S.pack and S.pack.difficulties or sim.pack.difficulties
+		for i, id in (list and list.order) or {} do
+			if list[id] == def then
+				return i
+			end
+		end
+		return 0
+	end
+	function G.harden(inst: any, player: any, session: any)
+		local life = session and L.lifeOf(session)
+		local def = life and sim:difficultyDef(life)
+		if not def or inst.kind == "practice" or player == inst.host then
+			return
+		end
+		if hardness(def) <= hardness(inst.level) then
+			if hardness(def) < hardness(inst.level) then
+				L.event:FireClient(player, { fx = "story", who = "This Gate", line = string.format("%s, for all of you: the hardest any of you plays. %gx loot.", inst.level.name, inst.level.loot or 1), tone = "danger" })
+			end
+			return
+		end
+		local was, now = inst.foe or {}, def.foe or {}
+		inst.level, inst.foe = def, def.foe
+		-- (what is already standing gets up to it too, keeping the share of Health it has left)
+		local hp, dmg = (now.hp or 1) / (was.hp or 1), (now.dmg or 1) / (was.dmg or 1)
+		for _, room in inst.rooms do
+			for _, m in room.monsters or {} do
+				if m.hum and m.hum.Health > 0 and not m.ally then
+					local h = hp * (if m.boss then (now.bossHp or 1) / (was.bossHp or 1) else 1)
+					m.hum.MaxHealth *= h
+					m.hum.Health *= h
+					m.def = table.clone(m.def)
+					m.def.dmg *= dmg * (if m.boss then (now.bossDmg or 1) / (was.bossDmg or 1) else 1)
+				end
+			end
+		end
+		if inst.boss and inst.boss.m and inst.boss.maxHp then
+			inst.boss.maxHp = math.floor(inst.boss.m.hum.MaxHealth)
+		end
+		for p in inst.players do
+			if p.Parent and byPlayer[p] == inst then
+				L.event:FireClient(p, { fx = "story", who = "This Gate", line = string.format("Now on %s: %s plays on it. More danger, and %gx loot for all of you.", def.name, nameOf(player), def.loot or 1), tone = "danger" })
+			end
+		end
+	end
+	-- (what is found in a Gate is found at the Gate's difficulty)
+	sim.lootFor = function(life: any): any
+		for p, inst in byPlayer do
+			if inst.level and lifeOfPlayer(p) == life then
+				return inst.level
+			end
+		end
+		return nil
 	end
 	-- what a chest is worth to this Hunter: the rank it pays at, and a multiplier
 	function G.lootOf(inst: any, player: any): (number, number)
@@ -6653,6 +6719,9 @@ function Dungeon.install(L: any)
 			mark = function(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number)
 				telegraph(inst, shape, at, opts, after, dmg, nil)
 			end,
+			lift = function(inst: any, player: Player, to: Vector3)
+				D.fall.back(inst, player, to, false, "The ground went, and you were thrown clear. Keep running!")
+			end,
 			maxHp = function(inst: any): number
 				local most = 0
 				for _, player in standing(inst) do
@@ -6770,9 +6839,13 @@ function Dungeon.install(L: any)
 				end
 				continue
 			end
-			-- (platforms over nothing: whoever falls is put back where they last stood)
-			if inst.islands then
-				fallCheck(inst)
+			-- (whoever has fallen out of the Gate is put back where they last stood)
+			do
+				local ok, err = pcall(D.fall.step, inst, now)
+				if not ok and not inst.fallSaid then
+					inst.fallSaid = true
+					warn("[Dungeon] the ground: " .. tostring(err))
+				end
 			end
 			-- the first room wakes a moment after you arrive; the others when someone walks in (an
 			-- arena's next round when the floor has had a moment's quiet; a fork's when someone walks

@@ -410,8 +410,8 @@ local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, s
 		local function posOf(): Vector3?
 			return if p.Parent and p.Transparency < 1 then p.Position else nil
 		end
-		pcall(CombatFx.spriteTrail, posOf, glow, t, { tex = "glow", size = size * 2.6, life = 0.2, every = 0.016, bright = 2.6, color1 = color })
-		pcall(CombatFx.spriteTrail, posOf, WHITE:Lerp(glow, 0.4), t, { tex = "streak", size = math.max(1, size * 3), aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 3 })
+		Watch.try("SkillFx: spriteTrail", CombatFx.spriteTrail, posOf, glow, t, { tex = "glow", size = size * 2.6, life = 0.2, every = 0.016, bright = 2.6, color1 = color })
+		Watch.try("SkillFx: spriteTrail", CombatFx.spriteTrail, posOf, WHITE:Lerp(glow, 0.4), t, { tex = "streak", size = math.max(1, size * 3), aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 3 })
 	end
 	task.delay(t, function()
 		p.Transparency = 1
@@ -458,7 +458,7 @@ local function zigzag(a: Vector3, b: Vector3, color: Color3, width: number, life
 		prev = at
 	end
 	-- (it flickers as it strikes)
-	pcall(CombatFx.animate, life, function(k)
+	Watch.try("SkillFx: animate", CombatFx.animate, life, function(k)
 		local on = k > 0.45 or math.floor(k * 30) % 2 == 0
 		for i, bm in beams do
 			bm.Transparency = ns2({ { 0, if on then (if i % 2 == 1 then 0.3 else 0) else 0.7 }, { 1, if on then (if i % 2 == 1 then 0.3 else 0) else 0.7 } })
@@ -1132,7 +1132,7 @@ local function flourish(I: any, at: Vector3, strength: number?)
 	-- streaks, the void's pull, venom's drips, wind's swirl, mana's runes, life's leaves)
 	local extra = FLOURISH_EXTRA[I.def.element or "mana"]
 	if extra then
-		pcall(CombatFx.puff, extra, CFrame.new(at), if extra == "swirl" or extra == "runes" then 1 else 8, if extra == "dust" then Color3.fromRGB(160, 140, 116) else pal.core, k)
+		Watch.try("SkillFx: puff", CombatFx.puff, extra, CFrame.new(at), if extra == "swirl" or extra == "runes" then 1 else 8, if extra == "dust" then Color3.fromRGB(160, 140, 116) else pal.core, k)
 	end
 	-- (v-flash) and the impact beat over it
 	impactBeat(I, at, k)
@@ -1571,6 +1571,20 @@ E.mon_tarnak_endless_horde = function(d, I)
 end
 
 -- a cast gathering: a circle at the caster's feet in the element, rising light, for the cast time
+-- your own move, in the frame you press it: its element lights at what you hold. The gathering
+-- itself waits for the server's word, a tenth of a second and more on a phone
+function SkillFx.press(model: any, id: string?)
+	Watch.try("SkillFx: press", function()
+		local ab = Abilities.byId[id or ""]
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		if not root or not ab then
+			return
+		end
+		local at = (require(script.Parent:WaitForChild("WeaponFx")) :: any).muzzleOf(model) or root.Position + root.CFrame.LookVector * 1.6 + Vector3.new(0, 0.4, 0)
+		CombatFx.glowAt(at, CombatFx.palette(ab.element).core, 1.3 + (tonumber(ab.tier) or 1) * 0.12, 0.2, { bright = 2 })
+	end)
+end
+
 function SkillFx.cast(d: any)
 	if type(d) ~= "table" or not ctx.root then
 		return
