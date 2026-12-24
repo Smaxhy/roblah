@@ -552,6 +552,9 @@ function A.view(sim: any?, life: any, fx: any?): any
 	local slips, slipPay = A.slipsReady(life)
 	local v: any = {
 		licensed = (life.flags and life.flags.licensed) == true,
+		-- (GET MY LICENCE, one press: a rank, 12 or older, and no licence yet: HunterWorld.getLicence)
+		canLicence = (sim ~= nil and life.alive == true and not life.flags.licensed and not life.flags.world_rewritten and (life.age or 0) >= 12
+			and ((sim.pack.forms[life.form or ""] or {}).hunterRank or 0) >= 1) or nil,
 		score = score, tier = tier.name, tierN = tierN, nextAt = nextTier and nextTier.at or nil, nextName = nextTier and nextTier.name or nil,
 		merit = s.merit, rep = score - s.merit,
 		tax = math.floor(A.taxRate(life, branch, fx) * 100 + 0.5), over = tier.over, slots = tier.slots, slotsLeft = A.permitsLeft(life),

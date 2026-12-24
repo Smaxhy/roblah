@@ -5532,11 +5532,10 @@ function HunterLive.install(S)
 			-- (the city is walked in a life: none started yet, or it's over, and it stays closed)
 			local life = lifeOf(session)
 			if not (life and life.alive) then
-                return {ok=false,error="Start a life, then pass the exam at 12."}
+                return {ok=false,error="Start a life first. The city opens at 12."}
 			end
-			if life.age < 12 or not life.flags.licensed or rankOf(session)<1 then
-                return {ok=false,error="Pass the age 12 exam and collect your Hunter licence first."}
-            end
+			local closed=S.Engine.HunterWorld.cityClosed(sim,life)
+			if closed then return {ok=false,error=closed} end
             if life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish the current activity first."} end
             if not (walking[player] and player.Character and player.Character.Parent) then
                 if session.enteringCity then return {ok=false,error="Arriving home…"} end
