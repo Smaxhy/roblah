@@ -966,18 +966,21 @@ to `at` and a title card shows `title` and `sub`. The client also plays two of i
 
 Lengths are the first time you see one. **A scene is for the first time**: the same one again in the
 session is shorter, or its words alone (`Cinematics.metBefore`). Short (below) is quicker still.
-Nothing in a Gate is longer than 3 seconds. The first hit you take ends any of them.
+In a Gate only a boss's own scenes are longer than 3 seconds, and the server holds the fight for
+those: nothing moves and nobody can be hurt. The first hit you take ends any of them.
 
 | Kind | First time | After | What it is |
 |---|---|---|---|
 | gateEnter | 2.3 s | 1.5 s | Words only, the camera never taken. Black, a slit of light standing in it (the one in the game's logo) in the rank's colour, the Gate's name under it; the dark parts on the entrance like a door. |
-| bossIntro | 2.75 s | its name alone | Three shots, a cut between each. **How big it is**: from behind its shoulder with you small in front of it, up it from the floor, or its face (by its size and its own score). **Its roar**, and its name lands. **Over your own shoulder**, drawing back to exactly where your camera will be, so nothing jumps when it is yours. It moves to its own score (`BossDance.act`); nothing flies round it. |
-| midBoss | 2 s | its name alone | The same, up it from the floor first. |
+| bossIntro | 5 to 6.2 s | its name alone, 1.5 s | Its own way in. There are 23 that bosses share, by kind and room (a throne, the snow, the ceiling, a heap of bones, through the wall, a statue, the dark, the sky, chains, fire, water, the dead, its ranks, a first shot, a bloom, under the floor, lightning, an anvil, a thread, mirrors, too big to see, poured, a whiteout), and 12 more that belong to one boss each. `client/BossStagings`, `client/BossStagingsOwn`; the table is `shared/Games/BitLeveling/BossEntrances`. |
+| midBoss | 3.6 s | its name alone | The same ways, quicker. |
+| bossPhase | 2.6 s | its roar and its words | It changes, and what changed stays on it: its armour comes off, it grows horns, it burns the room, it pulls a blade out of the floor, or (its last) every light goes out but its eyes. `client/BossPhases`. |
+| lastBlow | 3.1 s | whose it was | How the boss goes down: whoever landed it, seen by the whole party. One strike for each class, one more for each of the 18 Monarchs on top of it, and ten ways of falling by what the boss is made of. A double strikes; nobody is moved. `client/LastBlow`. |
 | doorCloses | 3 s | 2 s | The way back, a slab of black stone coming down over it, the thud and the dark, then round to the room and its rules. |
 | gateCleared | 2.4 s | its words, 1.9 s | A beat of slow motion, then the camera part of the way round you as gold rises. |
 | gateFailed | 2.6 s | 2 s | The colour drains, a slow draw back, "RAID FAILED", black. |
 | gateOpen | 2.75 s | a line on the news page | The first rift you see tear open in the street, people running from it. |
-| worldBoss | 3.6 s | a line on the news page | The street cracks at its feet, then all of it from low down, its name. |
+| worldBoss | 3.6 s | a line on the news page | The street cracks at its feet, then all of it from low down, its name. The two island bosses have their own, 5 s: out of glass overhead, and up through the crater lake. |
 | crownRise | 3.2 s | a line on the news page | A colossus rises in the city. |
 | eventStart | none | none | A city event never takes the camera; `client/LiveEvents` announces it. |
 | rankUp | 3.4 s | whole | A low orbit as a pillar of light in the rank's colour rises round you, and the new rank's badge forms on the right. It waits until no fight is near. |
@@ -1013,6 +1016,9 @@ Nothing in a Gate is longer than 3 seconds. The first hit you take ends any of t
 - **The city's spectacles** (a Gate opening, a world boss, an event) play nothing inside a Gate.
   If something hostile is within 45 studs, they show only a quiet card at the top. Nothing plays
   unless you're walking: the life's own screens keep their camera.
+- **A party skips together.** A boss's own scene is everybody's: your skip is a vote, the hint counts
+  them, and more than half ends it for all (`Dungeon.skipIntro`). Alone it ends at once.
+- **Nothing over a menu.** With a menu open, a boss's scene is only its name.
 - **Skip.** Any key, a click, a tap, or a controller's B or Start skips (A doesn't, and neither
   does typing in chat). Nothing skips in the first 0.35 s, so a held attack doesn't. The key that
   skipped does nothing else, because the fight's controls are held while a cutscene plays and for

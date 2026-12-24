@@ -17,8 +17,10 @@
 		FxShipped.bar(props, d, f) -> p          a Neon part's stand-in: f(p, k) moves p as it would the
 		                                         part (Size, CFrame, Color, Transparency), and a Beam or
 		                                         a soft light is drawn there: never a block
+		FxShipped.cut(part) -> part              a made solid that would be a plain block: a chip, a splinter
 		FxShipped.wear(part, all) -> boolean     a made Neon part (all: any material) hidden behind the Beam
 		                                         it wears: it goes on being moved, sized and faded as before
+		FxShipped.dress(part, as) -> part        both: a lit one is worn, a solid one is cut
 		FxShipped.step(dt) / cleanup() / counts() / tune(tier) / live()
 
 	Cheap on purpose: a particle is the engine's to move, so an emitter costs nothing after its first
@@ -960,64 +962,163 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 	return p
 end
 
--- the same for a part somebody made for themselves and goes on moving, sizing and fading (tweens and
--- all): the part is there and never seen, and the Beam it wears follows it
+-- A PART SOMEBODY MADE FOR THEMSELVES and goes on moving, sizing and fading (tweens and all) is the
+-- same: the part is there and never seen, and the light it wears follows it, whatever its shape.
+--   a rod, a splinter   one Beam along it (thinning to its point, for a wedge)
+--   a ball, a lump      a soft glow: two crossed Beams, so it is round from every side
+--   a disc              its rim as a line of light, four curved Beams, over a faint see-through fill
+--   a flat sheet        two crossed soft Beams as wide as it is
+-- (all: any material, not only Neon)
 local NAMES = { "Size", "Transparency", "Color" }
-function FxShipped.wear(p: any, all: boolean?): boolean
+-- hidden for good: a LocalTransparencyModifier alone comes back off anything under a player's own
+-- character (Roblox's camera script sets it for every part there), and the lit block with it
+local function ghost(p: any)
+	pcall(function()
+		local none = Instance.new("SpecialMesh")
+		none.Name = "Ghost"
+		none.MeshType = Enum.MeshType.Brick
+		none.Scale = Vector3.zero
+		none.Parent = p
+	end)
+	pcall(function()
+		p.LocalTransparencyModifier = 1
+	end)
+end
+FxShipped.ghost = ghost
+local function strand(p: any, a: any, b: any, soft: boolean): any
+	local beam = Instance.new("Beam")
+	beam.Name = "Worn"
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.FaceCamera = true
+	beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2.4
+	beam.Segments = 6
+	if soft then
+		beam.Texture = TEX.glow
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureSpeed = 0
+	end
+	return beam
+end
+local function spot(p: any): any
+	local a = Instance.new("Attachment")
+	a.Name = "Worn"
+	a.Parent = p
+	return a
+end
+local LETTER = { "X", "Y", "Z" }
+local AXIS = { X = Vector3.xAxis, Y = Vector3.yAxis, Z = Vector3.zAxis }
+-- (an attachment standing at `at` in the part, its way along `way`: a Beam bends along that)
+local function face(a: any, at: Vector3, way: Vector3)
+	local across = if abs(way.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis
+	local z = way:Cross(across).Unit
+	a.CFrame = CFrame.fromMatrix(at, way, z:Cross(way), z)
+end
+-- (as "rod": it is one whatever its size says now, for a disc about to be drawn out into a column)
+function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 	local ok, done = pcall(function()
-		if p.ClassName ~= "Part" or (p.Material ~= Enum.Material.Neon and not all) then
+		if p.ClassName ~= "Part" or p:GetAttribute("Worn") or (p.Material ~= Enum.Material.Neon and not all) then
 			return false
 		end
-		local cylinder = p.Shape == Enum.PartType.Cylinder
-		if p.Shape == Enum.PartType.Ball or (p.Shape ~= Enum.PartType.Block and not cylinder) then
-			return false
-		end
+		local shape = p.Shape
 		local s = p.Size
 		local L, low = max(s.X, s.Y, s.Z), min(s.X, s.Y, s.Z)
 		local W = s.X + s.Y + s.Z - L - low
 		if L <= 0.4 and p.Name ~= "Bar" then
 			return false -- (a spark)
 		end
-		if L < W * 1.6 and W > 0.6 then
-			-- (a sheet or a disc has no line to it: plain and see-through, never a lit slab)
-			if p.Material == Enum.Material.Neon then
-				p.Material = Enum.Material.SmoothPlastic
-				p.Transparency = max(p.Transparency, 0.6)
+		local cylinder = shape == Enum.PartType.Cylinder
+		local kind = if as then as
+			elseif shape == Enum.PartType.Ball then "ball"
+			elseif p.Name == "Bar" then "rod"
+			elseif cylinder and s.X < 0.3 * max(s.Y, s.Z) then "disc"
+			elseif L >= W * 1.6 then "rod"
+			elseif low < 0.3 * W then "sheet"
+			else "ball"
+		local fit: () -> ()
+		local beams: { any } = {}
+		local soft, strength = true, 1
+		if kind == "rod" then
+			local along0 = if p.Name == "Bar" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
+			local a, b = spot(p), spot(p)
+			soft = W >= THIN or as == "rod"
+			beams[1] = strand(p, a, b, soft)
+			local tip = if shape == Enum.PartType.Wedge or shape == Enum.PartType.CornerWedge then 0.15 else 1
+			fit = function()
+				local size = p.Size
+				local half = size[along0] / 2
+				a.Position, b.Position = AXIS[along0] * -half, AXIS[along0] * half
+				local wide = size.X + size.Y + size.Z - size[along0] - min(size.X, size.Y, size.Z)
+				local w = max(0.02, wide * (if soft then 1.9 else 1.3))
+				beams[1].Width0, beams[1].Width1 = w, w * tip
 			end
-			return false
-		end
-		local along0 = if p.Name == "Bar" then "Z" elseif L == s.X then "X" elseif L == s.Y then "Y" else "Z"
-		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
-		beam.Name = "Worn"
-		beam.Attachment0, beam.Attachment1 = a, b
-		beam.FaceCamera = true
-		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2.4
-		beam.Segments = 6
-		local soft = W >= THIN
-		if soft then
-			beam.Texture = TEX.glow
-			beam.TextureMode = Enum.TextureMode.Stretch
-			beam.TextureSpeed = 0
+		elseif kind == "disc" then
+			local spots = {}
+			for i = 1, 4 do
+				spots[i] = spot(p)
+			end
+			for i = 1, 4 do
+				beams[i] = strand(p, spots[i], spots[i % 4 + 1], false)
+				beams[i].Segments = if tier == "low" then 6 else 10
+			end
+			soft = false
+			fit = function()
+				local size = p.Size
+				local r = max(size.Y, size.Z) / 2
+				for i, a in spots do
+					local t = (i - 1) * pi / 2
+					face(a, V(0, cos(t), sin(t)) * r, V(0, -sin(t), cos(t)))
+				end
+				local w = clamp(r * 0.05, 0.06, 0.45)
+				for _, b in beams do
+					b.CurveSize0, b.CurveSize1 = r * 0.5523, r * 0.5523
+					b.Width0, b.Width1 = w, w
+				end
+			end
+		else
+			-- (one along each of its two longest ways)
+			local thin = 1
+			for i = 2, 3 do
+				if s[LETTER[i]] < s[LETTER[thin]] then
+					thin = i
+				end
+			end
+			if kind == "ball" then
+				thin = 3
+			end
+			local ends = {}
+			for i = 1, 3 do
+				if i ~= thin then
+					local a, b = spot(p), spot(p)
+					table.insert(ends, { LETTER[i], a, b })
+					table.insert(beams, strand(p, a, b, true))
+				end
+			end
+			strength = 0.75
+			local swell = if kind == "ball" then 1.5 else 1.25
+			fit = function()
+				local size = p.Size
+				for i, e in ends do
+					local long, wide = size[e[1]] * swell, size[ends[3 - i][1]] * swell
+					e[2].Position, e[3].Position = AXIS[e[1]] * -long / 2, AXIS[e[1]] * long / 2
+					beams[i].Width0, beams[i].Width1 = max(0.02, wide), max(0.02, wide)
+				end
+			end
 		end
 		local seen = -1
-		local function fit()
-			local size = p.Size
-			local half = size[along0] / 2
-			local way = V(if along0 == "X" then half else 0, if along0 == "Y" then half else 0, if along0 == "Z" then half else 0)
-			a.Position, b.Position = -way, way
-			local wide = size.X + size.Y + size.Z - size[along0] - min(size.X, size.Y, size.Z)
-			local w = max(0.02, wide * (if soft then 1.9 else 1.3))
-			beam.Width0, beam.Width1 = w, w
-		end
 		local function fade()
-			local t = clamp(p.Transparency, 0, 1)
+			local t = 1 - (1 - clamp(p.Transparency, 0, 1)) * strength
 			if abs(t - seen) > 0.03 or (t >= 1 and seen < 1) then
 				seen = t
-				beam.Transparency = if soft then NumberSequence.new(t) else NumberSequence.new({ K(0, 1), K(0.18, t), K(0.82, t), K(1, 1) })
+				local curve = if soft or kind == "disc" then NumberSequence.new(t) else NumberSequence.new({ K(0, 1), K(0.18, t), K(0.82, t), K(1, 1) })
+				for _, b in beams do
+					b.Transparency = curve
+				end
 			end
 		end
 		local function tint()
-			beam.Color = ColorSequence.new(p.Color)
+			for _, b in beams do
+				b.Color = ColorSequence.new(p.Color)
+			end
 		end
 		fit()
 		fade()
@@ -1027,15 +1128,46 @@ function FxShipped.wear(p: any, all: boolean?): boolean
 				p:GetPropertyChangedSignal(NAMES[i]):Connect(f)
 			end)
 		end
-		a.Parent, b.Parent = p, p
-		beam.Parent = p
-		p:SetAttribute("Worn", true)
-		pcall(function()
-			p.LocalTransparencyModifier = 1
-		end)
+		for _, b in beams do
+			b.Parent = p
+		end
+		if kind == "disc" then
+			-- (the fill stays: see-through, plain, as faint as the caller fades it and fainter)
+			p.Material = Enum.Material.SmoothPlastic
+			pcall(function()
+				p.LocalTransparencyModifier = 0.62
+			end)
+			p:SetAttribute("Worn", "rim")
+		else
+			ghost(p)
+			p:SetAttribute("Worn", true)
+		end
 		return true
 	end)
 	return ok and done == true
+end
+-- (a thing that IS solid, made by hand: a stone, a slab, a splinter of ice. Never a plain block: a
+-- chip or a splinter, by its shape)
+local cuts = 0
+function FxShipped.cut(p: any): any
+	pcall(function()
+		if p.ClassName == "Part" and p.Shape == Enum.PartType.Block then
+			local s = p.Size
+			cuts += 1
+			p.Shape = if s.Y < 0.4 * max(s.X, s.Z) or (s.Y <= 1.4 * max(s.X, s.Z) and cuts % 2 == 0) then Enum.PartType.Wedge else Enum.PartType.CornerWedge
+		end
+	end)
+	return p
+end
+
+-- (what every maker of loose parts hands them to, made and shaped: light is worn, a solid is cut)
+function FxShipped.dress(p: any, as: string?): any
+	if p.Material == Enum.Material.Neon then
+		FxShipped.wear(p, false, as)
+	elseif p.Transparency < 1 and p.Size.Magnitude > 0.3 then
+		FxShipped.cut(p)
+	end
+	return p
 end
 
 -- ── the clock (client/FxSprites.step) ──

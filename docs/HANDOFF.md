@@ -1717,7 +1717,33 @@ an investment gives back in `LL.BETS`.
   `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
 - A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.
 
-## 20. The Red Gate is a forest
+## 20. A boss comes in, changes and falls (filmed scenes in a fight)
+
+| What | Where |
+| --- | --- |
+| Which boss comes in which way, and every hold time | `Games/BitLeveling/BossEntrances.luau` (server and client read the same table) |
+| The set a scene is built with | `client/BossSet.luau` (its header lists every tool) |
+| The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
+| Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
+| Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
+| The fight held for it | `server/HunterLive/Dungeon.luau`: `hold`, `phaseScene`, `lastBlow`, `D.skipIntro` |
+
+Hold times (`BossEntrances`):
+
+- An entrance: `Entrances.seconds(way, seen, mid)`, 4 to 7 s; 1.5 s when everyone there has met it.
+- A class trial's keeper: `Entrances.trials[tier]` is its way in, held for `Entrances.seconds` of it.
+- A phase change: `PHASE` 2.6 s, `PHASE_SEEN` 1.1 s. Held for less than 1.8 s it is words alone.
+- The last blow: `FALL` 3.1 s, nothing when seen.
+- An island's boss: `ISLAND` 6.2 s (`islands` says which way).
+
+Rules every scene keeps, each with a test in `tests/boss_scenes_check` or section 9 of
+`tests/boss_games_check`: nobody is hurt or moved while it runs; it ends where your camera is; a
+party skips it by majority; nothing over an open menu; one at a time; less of everything on Low. If a
+frame fails, the lens is lost, the boss goes, you fall, leave or get a new body, or the Gate ends,
+the camera is yours within a second. A scene takes the room's size from rays and the named spots as
+it plays, never from a table.
+
+## 21. The Red Gate is a forest
 
 A Red Gate (1 live Gate in 50, `HunterWork.RED`) looks like any other for three seconds. Then its light
 turns, the way back is gone and the wall in front falls onto one open snow forest at night, 1.9 million
@@ -1743,7 +1769,7 @@ A story's own Red Gates keep their written rooms.
   `inst = S.HunterLive.dungeons.of(player)`. `tests/red_forest_check` walks it, `tests/red_hard_check` plays
   whole nights with measured Hunters and prints the table, `tests/red_gate_check` covers the odds and the hoard.
 
-## 21. What else happens in a Gate
+## 22. What else happens in a Gate
 
 `HunterLive/DungeonTurns.luau`: the halls a Gate's goal leaves alone each get one TURN, so a run is a goal, two
 to four turns and a boss found one way or another. Thirteen of them (`Turns.DEFS`, seven open to E-rank, all by B):
