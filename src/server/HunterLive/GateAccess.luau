@@ -420,6 +420,10 @@ function GateAccess.live(GA: any, L: any)
 		end
 		return "ASSOCIATION ROSTER"
 	end
+	-- (what you're about to walk into, on the one button that takes you in)
+	local function doorText(inc: any): string
+		return string.format("%s-RANK  ·  %s danger  ·  %s", ({ "E", "D", "C", "B", "A", "S" })[math.clamp(inc.readRank or 1, 1, 6)], G.RISK_NAMES[G.riskOf(inc)], ownerText(inc))
+	end
 
 	-- ── the banner beside a Gate: a pole, a flag in the owner's colours, the crest letter ──
 	local function paintBanner(inc: any)
@@ -454,12 +458,12 @@ function GateAccess.live(GA: any, L: any)
 		for _, name in { "EnterGate", "EnterGateDoor" } do
 			local prompt = model:FindFirstChild(name, true) :: ProximityPrompt?
 			if prompt then
-				prompt.ObjectText = ownerText(inc)
+				prompt.ObjectText = doorText(inc)
 			end
 		end
 	end
 
-	local enterLive: (Player, any) -> () = nil :: any
+	local enterLive: (Player, any, boolean?) -> () = nil :: any
 	local function makeBanner(inc: any)
 		local model = Instance.new("Model")
 		model.Name = "GuildBanner_" .. tostring(inc.id)
@@ -532,7 +536,7 @@ function GateAccess.live(GA: any, L: any)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "EnterGate"
 		prompt.ActionText = "Enter the Gate"
-		prompt.ObjectText = ownerText(inc)
+		prompt.ObjectText = doorText(inc)
 		prompt.HoldDuration = 0.6
 		prompt.MaxActivationDistance = 16
 		prompt.RequiresLineOfSight = false
@@ -540,7 +544,7 @@ function GateAccess.live(GA: any, L: any)
 		prompt.Parent = pole
 		pcall(function()
 			prompt.Triggered:Connect(function(player)
-				enterLive(player, inc)
+				enterLive(player, inc, true)
 			end)
 		end)
 		-- the Gate itself is a way in too (players walk up to the swirl, not to the flag beside it):
@@ -562,7 +566,7 @@ function GateAccess.live(GA: any, L: any)
 			p2.Parent = door
 			pcall(function()
 				p2.Triggered:Connect(function(player)
-					enterLive(player, inc)
+					enterLive(player, inc, true)
 				end)
 			end)
 		end
@@ -843,18 +847,32 @@ function GateAccess.live(GA: any, L: any)
         if not offer or offer.host~=host.UserId or offer.serial~=t.serial then return fail("The host could not enter this Gate.") end
         return S.handlers.battleJoin(p,s,{host=host.UserId,carried=true})
     end
-    enterLive=function(player,inc) requestEntry(player,inc) end
+	-- (is there anyone here who could come? Nobody: there is nothing to ask, so a press goes in)
+	local function company(player): boolean
+		for other, os in S.sessions do
+			local ol = other ~= player and other.Parent and GA.lifeOf(os)
+			if ol and ol.alive and ol.flags.licensed then
+				return true
+			end
+		end
+		return false
+	end
+	enterLive = function(player, inc, pressed)
+		requestEntry(player, inc, if pressed and not company(player) then "solo" else nil)
+	end
     GA.showParty=function(player,inc)
         local ch=player.Character
         if not ch or not ch.PrimaryPart or (ch.PrimaryPart.Position-inc.pos).Magnitude>58 then
             return {ok=false,error="Move within 58 studs of the portal."}
         end
         if inc.closing or inc.broken or inc.sealed then return {ok=false,error="That gate is no longer open."} end
-        requestEntry(player,inc)
+        enterLive(player,inc,true)
         return {ok=true}
     end
     S.handlers.raidChoice=function(player,session,data)
         local ticket=pending[player]
+        -- (alone in the server, the press itself took them in)
+        if not ticket and type(data)=="table" and data.mode=="solo" and L.walking[player] and L.walking[player].dungeon then return {ok=true} end
         if not ticket or ticket.walk~=L.walking[player] or ticket.expires<os.clock() or type(data)~="table" then return {ok=false,error="Approach the gate again."} end
         pending[player]=nil
         if data.mode=="friend" then
@@ -961,6 +979,7 @@ function GateAccess.live(GA: any, L: any)
 		local res = nil
 		if life.pending == id and goIndex and S.handlers.choose then
 			session.gatePartyMode=mode
+			session.gateSpot = GA.next and GA.next.mouth(inc, ch.PrimaryPart.Position) or nil -- (you come out where you went in)
             local ok, out = pcall(S.handlers.choose, player, session, { index = goIndex })
             session.gatePartyMode=nil
 			res = if ok then out else nil
@@ -995,6 +1014,9 @@ function GateAccess.live(GA: any, L: any)
 		if life.battle and not (res and res.dungeon) and L.walking[player] and S.handlers.hwWalk then
 			pcall(S.handlers.hwWalk, player, session, { on = false })
 			refuse("The inside of this Gate couldn't be built here: you fight its raid on your life screen.", "THE GATE")
+		end
+		if not (L.walking[player] and L.walking[player].dungeon) then
+			session.gateSpot = nil
 		end
 	end
 
@@ -1191,6 +1213,29 @@ function GateAccess.live(GA: any, L: any)
 			end)
 		end)
 	end)
+
+	-- (straight on to the next Gate, from a cleared one or by taxi: server/HunterLive/NextGate)
+	do
+		local ok, res = pcall(function()
+			return require(script.Parent:WaitForChild("NextGate")).install({
+				S = S, sim = sim, Map = Map, incidents = L.incidents, walking = L.walking, lifeOf = GA.lifeOf,
+				access = function(life: any, inc: any): any
+					return G.access(sim, life, lifeInc(life, inc))
+				end,
+				danger = function(inc: any): string
+					return G.RISK_NAMES[G.riskOf(inc)]
+				end,
+				enter = function(player: any, inc: any, mode: string?)
+					requestEntry(player, inc, mode)
+				end,
+			})
+		end)
+		if ok then
+			GA.next = res
+		else
+			warn("[GateAccess] the next Gate: " .. tostring(res))
+		end
+	end
 
     local acc,scan=0,0
     local function stepThrough()

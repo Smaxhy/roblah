@@ -20,6 +20,7 @@ Travel.REST = 6 -- seconds out of the fight before a taxi stops for you
 -- mark: a point Map.marks names; district: the district's own sidewalks; snap: to the nearest
 -- sidewalk point (a mark in the middle of a square or a pond is not a place to stand)
 Travel.STOPS = {
+	{ id = "gate", name = "The nearest Gate", line = "Straight to one you can go into, near your rank." },
 	{ id = "home", name = "Home", line = "The street in front of your home." },
 	{ id = "ferry", name = "Ferry Harbour", line = "The relief boats, the crossing times, the old radio.", mark = "ferry_harbor" },
 	{ id = "hq", name = "Hunter HQ", line = "The Association: licences, ranks and the Gate board.", mark = "hq_entrance" },
@@ -55,6 +56,9 @@ end
 function Travel.spotFor(Map: any, stop: any, home: CFrame?): Vector3?
 	if not stop then
 		return nil
+	end
+	if stop.id == "gate" then
+		return Map.home or (Map.spawns and Map.spawns[1]) -- (which one is asked when you ride: NextGate)
 	end
     if stop.id == "home" then
         return if home then home.Position - Vector3.new(0, 3, 0) else nil
@@ -106,7 +110,7 @@ function Travel.list(Map: any, home: CFrame?, arcs: any?): { any }
 end
 
 --[[ L: { handlers, S, Map, walking, lifeOf, busy(player) -> string?, home(player) -> CFrame?,
-	leaveHome(player) } ]]
+	leaveHome(player), gate(player) -> { ok, toast | error } (NextGate.ride) } ]]
 function Travel.install(L: any)
 	local Map, walking = L.Map, L.walking
 	local last: { [Player]: number } = {}
@@ -152,6 +156,13 @@ function Travel.install(L: any)
 		end
 		if L.leaveHome then
 			pcall(L.leaveHome, player)
+		end
+		if stop.id == "gate" then
+			local res = if L.gate then L.gate(player) else { ok = false, error = "No Gate is open for you right now." }
+			if res.ok then
+				last[player] = os.clock()
+			end
+			return res
 		end
 		pcall(function()
 			player:RequestStreamAroundAsync(spot, 3)

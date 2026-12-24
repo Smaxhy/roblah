@@ -81,6 +81,7 @@ local Lineups = require(script.Parent:WaitForChild("Lineups"))
 local Shift = require(script.Parent:WaitForChild("DungeonShift")) :: any
 local Friends = require(script.Parent:WaitForChild("DungeonFriends")) :: any
 local Secrets = require(script.Parent:WaitForChild("DungeonSecrets")) :: any
+local KillRun = require(script.Parent:WaitForChild("KillRun")) :: any
 local DungeonGoals: any = nil
 pcall(function()
 	DungeonGoals = require(script.Parent.DungeonGoals)
@@ -793,7 +794,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
-			objective = "The Gate is cleared. Take what's here, then walk into the EXIT light or press EXIT GATE."
+			objective = "The Gate is cleared. Take what's here. EXIT takes you out" .. (if inst.nextGate then ", NEXT GATE straight on." else ".")
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
 		end
@@ -3902,6 +3903,7 @@ function Dungeon.install(L: any)
 
 	-- THE EXIT once a Gate is cleared: a doorway of light in the boss room. Walk into it, or
 	-- press E at it, to leave at once (the Gate still closes by itself after EXIT_AFTER).
+	local wasWalking: { [Player]: boolean } = {}
 	local function exitGate(inst: any)
 		local last = inst.rooms[#inst.rooms]
 		if not last or not last.layout or inst.exitGate then
@@ -3966,13 +3968,15 @@ function Dungeon.install(L: any)
 			end
 		end
 		prompt.Triggered:Connect(out)
+		-- (whoever stood here as the boss fell isn't thrown out of the hall: they walk off it first)
+		inst.lights = { { at = Vector3.new(at.X, floorY, at.Z), off = {} } }
 		-- (walking into the light: whoever's character touches the pad or the ring)
 		local function touched(hit: BasePart)
 			local model = hit and hit.Parent
 			local okP, player = pcall(function()
 				return game:GetService("Players"):GetPlayerFromCharacter(model)
 			end)
-			if okP then
+			if okP and player and inst.lights[1].off[player] then
 				out(player)
 			end
 		end
@@ -3985,12 +3989,115 @@ function Dungeon.install(L: any)
 		ring.Parent = holder
 		inst.exitGate = ring
 		inst.exitPrompt = prompt
-		fxTo(inst, "story", { who = "", line = "The Gate is cleared. Walk into the EXIT light, or press EXIT, to leave.", tone = "party" })
+		local led = inst.host and S.sessions[inst.host]
+		inst.outSpot = led and led.gateSpot or nil
+		local onward = D.nextLight(inst, last, ring, pad)
+		fxTo(inst, "story", { who = "", line = if onward then "The Gate is cleared. EXIT takes you out, NEXT GATE takes you straight on." else "The Gate is cleared. Walk into the EXIT light, or press EXIT, to leave.", tone = "party" })
 	end
 	D.exitGate = exitGate
 
 	-- (a Red Gate is a forest of its own: server/HunterLive/RedForest, set up at the end of install)
 	local Red: any = nil
+	-- NEXT GATE (server/HunterLive/NextGate): a second light, in the middle of the room, straight
+	-- into the next Gate open to whoever led the raid. Not from a story's, a trial's or a street's.
+	function D.nextLight(inst: any, last: any, ring: BasePart, pad: BasePart): boolean
+		local Next = S.HunterLive and S.HunterLive.gates and S.HunterLive.gates.next
+		local host = inst.host
+		if not Next or not inst.raid or not host or byPlayer[host] ~= inst or not wasWalking[host] then
+			return false
+		end
+		local session = S.sessions[host]
+		local ok, inc = pcall(Next.find, host, session and session.gateSpot and session.gateSpot.Position, true)
+		if not ok or not inc then
+			return false
+		end
+		local mid, floorY = last.layout.center, last.layout.floorY or (last.layout.center.Y - 1)
+		-- (an open spot near the middle, clear of the way out and of the boss's hoard)
+		local c, far = nil, math.huge
+		local hoard = last.layout.bossSpot or mid
+		for _, s in { mid, table.unpack(last.layout.spawns or {}) } do
+			local function off(p: Vector3): number
+				return Vector3.new(s.X - p.X, 0, s.Z - p.Z).Magnitude
+			end
+			if off(ring.CFrame.Position) >= 18 and off(hoard) >= 15 and off(mid) < far then
+				c, far = s, off(mid)
+			end
+		end
+		if not c then
+			return false
+		end
+		inst.nextGate = inc
+		local color = Color3.fromRGB(110, 170, 255)
+		local ring2, pad2 = ring:Clone(), pad:Clone()
+		ring2.Name, pad2.Name = "NextGate", "NextPad"
+		ring2.CFrame = ring.CFrame + Vector3.new(c.X - ring.CFrame.X, 0, c.Z - ring.CFrame.Z)
+		pad2.CFrame = pad.CFrame + Vector3.new(c.X - pad.CFrame.X, 0, c.Z - pad.CFrame.Z)
+		ring2.Color, pad2.Color = color, color
+		local light = ring2:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Color = color
+		end
+		local sign = ring2:FindFirstChildOfClass("BillboardGui")
+		local label = sign and sign:FindFirstChildOfClass("TextLabel")
+		if sign and label then
+			sign.Size = UDim2.fromOffset(260, 56)
+			label.Text = "NEXT GATE\n" .. Next.word(inc)
+		end
+		local prompt = ring2:FindFirstChildOfClass("ProximityPrompt")
+		if prompt then
+			prompt.ActionText, prompt.ObjectText = "Go straight in", "Next Gate  ·  " .. Next.word(inc)
+		end
+		local spot = { at = Vector3.new(c.X, floorY, c.Z), off = {} }
+		table.insert(inst.lights, spot)
+		local going: { [Player]: boolean } = {}
+		local function on(player: Player?)
+			if not player or byPlayer[player] ~= inst or not inst.done or going[player] then
+				return
+			end
+			going[player] = true
+			task.spawn(function()
+				local okG, went, why = pcall(Next.go, player, inst.nextGate)
+				if not okG or not went then
+					going[player] = nil
+					if byPlayer[player] == inst then
+						L.event:FireClient(player, { fx = "story", who = "", line = if okG then why else "That Gate has just closed.", tone = "info" })
+					end
+				end
+				if not okG then
+					warn("[Dungeon] the next Gate: " .. tostring(went))
+				end
+			end)
+		end
+		if prompt then
+			prompt.Triggered:Connect(on)
+		end
+		local function touched(hit: BasePart)
+			local okP, player = pcall(function()
+				return game:GetService("Players"):GetPlayerFromCharacter(hit and hit.Parent)
+			end)
+			if okP and player and spot.off[player] then
+				on(player)
+			end
+		end
+		pcall(function()
+			pad2.Touched:Connect(touched)
+			ring2.Touched:Connect(touched)
+		end)
+		ring2.Parent, pad2.Parent = ring.Parent, pad.Parent
+		inst.nextPrompt = prompt
+		return true
+	end
+	-- (a light takes whoever walks into it, once they have been off it)
+	function D.stepLights(inst: any)
+		for _, l in inst.lights or {} do
+			for player in inst.players do
+				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if r and Vector3.new(r.Position.X - l.at.X, 0, r.Position.Z - l.at.Z).Magnitude > 9 then
+					l.off[player] = true
+				end
+			end
+		end
+	end
 
 	-- the end: what the raid gives or costs lands on every life in it (Engine/Battle.finish)
 	local function finish(inst: any, outcome: string)
@@ -4165,8 +4272,8 @@ function Dungeon.install(L: any)
 	D.finish = finish
 
 	-- back outside: to the city's streets if that is where they came from, else to their life
-	local wasWalking: { [Player]: boolean } = {}
 	local function putOutside(player: Player)
+		local from = byPlayer[player]
 		byPlayer[player] = nil
 		local session = S.sessions[player]
 		local w = L.walking[player]
@@ -4176,8 +4283,16 @@ function Dungeon.install(L: any)
 		if player.Parent and session then
 			local life = session.profile and session.profile.Data and session.profile.Data.life
 			if wasWalking[player] and life and life.alive then
-				task.spawn(pcall, function() player:RequestStreamAroundAsync(require(script.Parent:WaitForChild("Map")).spawns[1]) end) -- (streaming: the streets, as you come back to them)
-				L.spawnCharacter(player, session)
+				-- (a cleared Gate only: one that was lost or run from may be about to break)
+				local spot = if from and from.state == "won" then session.gateSpot or from.outSpot else nil
+				task.spawn(pcall, function() player:RequestStreamAroundAsync(if spot then spot.Position else require(script.Parent:WaitForChild("Map")).spawns[1]) end) -- (streaming: the streets, as you come back to them)
+				-- (where the Gate they went into stands, not across the city from it)
+				session.backAt, session.gateSpot = spot, nil
+				local okC, errC = pcall(L.spawnCharacter, player, session)
+				session.backAt = nil
+				if not okC then
+					error(errC)
+				end
 				local w2 = L.walking[player]
 				if w2 then
 					w2.dungeon, w2.potions = nil, nil
@@ -4190,6 +4305,10 @@ function Dungeon.install(L: any)
 		wasWalking[player] = nil
 		if player.Parent then
 			L.event:FireClient(player, { dungeon = false })
+			local N = from and from.state == "won" and S.HunterLive.gates and S.HunterLive.gates.next
+			if N and N.road then
+				pcall(N.road, player)
+			end
 		end
 	end
 
@@ -5028,6 +5147,7 @@ function Dungeon.install(L: any)
 			inst.dealt += amount
 			if killed then
 				inst.kills += 1
+				pcall(D.run.kill, inst, player, m, os.clock())
 			end
 			-- (and on their own record: the group's results)
 			G.note(inst, player, { dealt = amount, kills = if killed then 1 else 0 })
@@ -6950,6 +7070,20 @@ function Dungeon.install(L: any)
 			end,
 		}
 		D.friends, D.secrets = Friends.install(kind), Secrets.install(kind)
+		D.run = KillRun.install({
+			rush = L.rush or function() end,
+			crystal = function(inst: any, player: Player, m: any?)
+				local mr = m and m.model.PrimaryPart
+				local at = if mr then mr.Position else kind.at(player)
+				local room = inst.rooms[inst.at]
+				if at and room then
+					rewardCrystals(inst, at, 1, room.layout.floorY)
+				end
+			end,
+			say = function(player: Player, line: string)
+				L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "party" })
+			end,
+		})
 	end
 
 	-- the goals' own hands on all this (server/HunterLive/DungeonGoals)
@@ -7074,11 +7208,14 @@ function Dungeon.install(L: any)
 			if inst.done then
 				if now >= (inst.closeAt or 0) then
 					destroy(inst)
+				else
+					D.stepLights(inst)
 				end
 				continue
 			end
 			local dt = math.clamp(now - (inst.steppedAt or now), 0, 1)
 			inst.steppedAt = now
+			pcall(D.run.step, inst, now)
 			if inst.forest then
 				local ok, err = pcall(inst.forest.step, now, dt)
 				if not ok then

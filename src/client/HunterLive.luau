@@ -3886,6 +3886,13 @@ function HunterLive.start(opts: any?)
     target=places and places[name] and name or nil
     if name and not target then toast("Location unavailable",C.crimsonHi) end
    end
+   -- (the map's button is the taxi to one you can go into; no taxi just now: the way there)
+   function HunterLive.rideGate()
+        local r=call("hwTravel",{to="gate"})
+        if r and r.ok then toast(r.toast,C.accentHi) return end
+        if r and r.error then toast(r.error,C.sub) end
+        HunterLive.nearestGate()
+   end
    function HunterLive.nearestGate()
         local root=player.Character and player.Character.PrimaryPart
         local closest,dist=nil,math.huge
@@ -4042,7 +4049,7 @@ function HunterLive.start(opts: any?)
     make("UIStroke",{Color=C.text,Thickness=2},me)
     -- the ways to get about, then the places
     local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
-    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.nearestGate() end}} do
+    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.rideGate() end}} do
         GuiKit.button({name="Go_"..e[1],text=e[2],plain=true,style="secondary",textSize=13,size=UDim2.new(1/3,if i==3 then 0 else -6,1,0),position=UDim2.fromScale((i-1)/3,0),zIndex=Z,parent=go,onClick=function()
             w.close()
             e[3]()
