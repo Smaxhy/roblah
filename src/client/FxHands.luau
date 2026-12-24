@@ -311,4 +311,157 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	return ok
 end
 
+-- ══ moves with a play of their own (client/PlayFx): the same tools, in the class's hand ══
+-- PlayFx draws a play beat by beat with SkillFx.kit's tools; these take their place, so a hook, a
+-- trap or a turret lands the way everything else of that class does. It keeps what the kit has that
+-- isn't a drawing (parts, tweens, sounds).
+local OF: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function of(I: any): any
+	local P = OF[I]
+	if not P then
+		P = FxHands.look(I)
+		OF[I] = P
+	end
+	return P
+end
+-- a blow of this move at `at`, `r` studs wide, k strong (0.3 a tick, 1 its usual, 1.4 its best)
+function FxHands.land(I: any, at: Vector3, r: number, k: number)
+	local P = table.clone(of(I))
+	P.weight = if k < 0.6 then 2 elseif k < 1 then min(3, P.weight) elseif k < 1.25 then min(4, P.weight) else P.weight
+	P.R = clamp(r, 1.5, X.REACH[min(6, P.weight + 1)])
+	FxMoves.CLASS[P.class].hit(P, at, { dir = P.dir })
+	if P.me then
+		fx().shake(0.05 * P.weight * min(1.3, k))
+	end
+end
+function FxHands.kit(K: any): any
+	local T = table.clone(K)
+	local P: any = nil -- (the look of whichever move is being drawn)
+	local function look(color: Color3?): any
+		local L = P or X.look({})
+		if color and color ~= L.hue and L.I and L.I.pal and color ~= L.I.pal.core and color ~= L.I.pal.glow then
+			L = table.clone(L)
+			L.hue, L.hot = color, color:Lerp(WHITE, 0.5)
+		end
+		return L
+	end
+	T.info = function(d: any): any
+		local I = K.info(d)
+		P = of(I)
+		return I
+	end
+	T.land = FxHands.land
+	T.impactBeat = function(I: any, at: Vector3, k: number?)
+		FxHands.land(I, at, of(I).R, k or 1)
+	end
+	-- something small touched: a point and a few needles
+	T.small = function(I: any, at: Vector3)
+		local L = of(I)
+		X.core(L, at + UP * 0.5, 1.5 + L.tier * 0.12, { rays = 0.6 })
+		X.sparks(L, at + UP * 0.5, 2.6, { n = 7 * L.q })
+	end
+	T.ring = function(at: Vector3, r0: number, r1: number, color: Color3, _life: number?, n: number?, _h: number?)
+		local L = look(color)
+		X.ring(L, at, max(r0, r1) * 0.92, { inward = r1 < r0 })
+		if r1 > r0 and (n or 0) >= 14 then
+			X.sparks(L, at + UP * 0.6, r1 * 0.5, { n = 14 * L.q })
+		end
+	end
+	T.disc = function(at: Vector3, r: number, color: Color3)
+		X.ring(look(color), at, r * 0.92)
+	end
+	-- a stroke of light from a to b, and its thin line left hanging
+	T.slash = function(a: Vector3, b: Vector3, color: Color3, w: number, life: number?)
+		local L = look(color)
+		local t = max(0.16, life or 0.2)
+		X.line(L, a, b, 0.04, w * 0.75, t, { grow = true, fold = true, color = L.hue, color1 = L.hot, bright = 5 })
+		X.line(L, a, b, 0.02, w * 0.26, t * 1.5, { grow = true, linger = true, color = L.hot, color1 = WHITE, bright = 7, tr = 0.1 })
+	end
+	-- a swung edge: its arc from one tip over the middle to the other, thin at both ends
+	T.crescent = function(cf: CFrame, r: number, color: Color3, life: number, _pieces: number?, w: number?)
+		local L = look(color)
+		local wide = clamp((w or 0.6) * 1.3, 0.5, 2.2)
+		local c, right, ahead = cf.Position, cf.RightVector, cf.LookVector
+		local function on(a: number): Vector3
+			return c + (right * sin(a) + ahead * cos(a)) * r
+		end
+		local a0, a1, mid = on(-1.35), on(1.35), on(0.12)
+		for i, layer in { { 1, L.hue, L.hue, 4, 0.15, 1 }, { 0.42, L.hot, WHITE, 8, 0, 0.8 } } do
+			local out = 1 + (i - 1) * 0.02
+			for _, half in { { a0, mid, -0.62, 0 }, { mid, a1, 0.74, 0.035 } } do
+				local a, b = half[1], half[2]
+				local bow = (on(half[3]) - (a + b) / 2) * out
+				local first = half[4] == 0
+				X.line(L, a, b, if first then 0.02 else wide * layer[1], if first then wide * layer[1] else 0.02, max(0.2, life) * layer[6], { t0 = half[4], bend = bow, grow = true, color = layer[2], color1 = layer[3], bright = layer[4], tr = layer[5] })
+			end
+		end
+		if L.weight >= 3 then
+			X.sparks(L, on(0.5), r * 0.4, { dir = right, spread = 30, n = 6 * L.q })
+		end
+	end
+	T.pillar = function(at: Vector3, r: number, h: number, color: Color3, life: number, delay: number?)
+		local L = look(color)
+		X.beam(L, at + UP * h * 1.4, at, r * (if r < 2 then 0.4 else 0.75), { t0 = delay, hold = max(0.08, life * 0.35) })
+		X.ring(L, at, r * 1.8, { t0 = delay })
+	end
+	-- (a faceted shape where they're built: client/GemMesh)
+	T.part = function(props: any, life: number?): BasePart
+		local gem = props.Gem
+		if gem == nil then
+			return K.part(props, life)
+		end
+		props.Gem = nil
+		local ok, p = pcall(function()
+			local g = (require((script.Parent :: any).GemMesh) :: any).template(gem)
+			return g and g:Clone()
+		end)
+		if not ok or not p then
+			return K.part(props, life)
+		end
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		for k, v in props do
+			(p :: any)[k] = v
+		end
+		p.Parent = K.root()
+		if life then
+			K.debris(p, life)
+		end
+		return p
+	end
+	-- one thing that breaks up out of the floor and sinks again
+	T.spike = function(base: Vector3, h: number, w: number, color: Color3, mat: Enum.Material, hold: number, tilt: Vector3?, delay: number?)
+		local L = P or X.look({})
+		local way = ((tilt or Vector3.zero) + UP).Unit
+		local cf = CFrame.lookAt(base, base + way, V(1, 0, 0)) * A(-pi / 2, 0, 0)
+		local kind = if mat == Enum.Material.Slate then "slabA" elseif mat == Enum.Material.Glass or mat == Enum.Material.Ice or mat == Enum.Material.Glacier then "spire" else "fang"
+		local life = 0.08 + hold + 0.3
+		X.later(delay, function()
+			X.part(L, nil, { Name = "Spike", Gem = kind, Size = V(w * 1.5, h * 1.15, w * 1.1), CFrame = cf * F(0, -h, 0), Color = color, Material = mat }, life, function(p, k)
+				local t = k * life
+				local up = min(1, t / 0.08)
+				local down = clamp((t - 0.08 - hold) / 0.3, 0, 1)
+				p.CFrame = cf * F(0, h * (0.5 * up * (2 - up) - 0.5 * (1 - up) - 1.2 * down * down), 0)
+			end)
+		end)
+	end
+	T.zigzag = function(a: Vector3, b: Vector3, color: Color3, w: number, life: number)
+		X.bolt(look(color), a, b, { w = w * 0.5, life = life })
+	end
+	T.shoot = function(I: any, a: Vector3, b: Vector3, size: number, speed: number, onLand: (() -> ())?)
+		local L = of(I)
+		local time = max(0.05, (b - a).Magnitude / speed)
+		X.missile(L, a, b, time, FxMoves.CLASS[L.class].throw, { size = 0.7 + size * 0.5 })
+		if onLand then
+			task.delay(time, onLand)
+		end
+	end
+	T.debrisAt = function(I: any, at: Vector3, n: number)
+		X.dust(of(I), at, 2 + n * 0.25, { n = n * 0.6 })
+	end
+	T.puff = function(I: any, at: Vector3)
+		X.dust(of(I), at, 3, { n = 5 })
+	end
+	return T
+end
+
 return FxHands

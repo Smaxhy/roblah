@@ -99,6 +99,89 @@ if kit then
 		table.insert(list, kit .. ":" .. first[s].id)
 	end
 end
+-- --plays=<n>/<of>: every play and form (tests/move_play_check beats FILE; --beats=FILE), four frames each
+if opt.plays then
+	local PlayFx = h.optional("PlayFx")
+	out.layout = { cols = 8, w = 288, h = 164, pad = 1 }
+	local n, of = string.match(tostring(opt.plays), "^(%d+)/(%d+)$")
+	local takes = serde.decode("json", fs.readFile(opt.beats or "/tmp/play_beats.json"))
+	local real = {}
+	for _, ab in A.list do
+		if type(ab.play) == "string" and ab.class and ab.class ~= "any" then
+			local k = ab.play .. " " .. tostring(ab.form)
+			real[k] = real[k] or ab
+		end
+	end
+	local function home(v: any)
+		if type(v) == "table" and type(v[1]) == "number" and v[1] > 2500 then
+			return { v[1] - 3000, v[2] - 1, v[3] - 3000 + 5 }
+		elseif type(v) == "table" then
+			for k, x in v do
+				v[k] = home(x)
+			end
+		end
+		return v
+	end
+	for i, take in takes do
+		if n and (i - 1) % tonumber(of) ~= tonumber(n) - 1 then
+			continue
+		end
+		local ab = real[take.play .. " " .. take.form]
+		if not ab then
+			print("no ability plays " .. take.play .. " " .. take.form)
+		end
+		h.reset()
+		h.bursts = {}
+		h.casterModel = h.rig(WEAPON[ab and ab.class or "fighter"], V(0, 3, 5), 2)
+		h.player = { Character = h.casterModel, UserId = 1 }
+		for _, off in { V(0, 0, 0), V(6, 0, 2.5), V(-5.5, 0, 3) } do
+			for _, b in { { V(2, 2, 1), 3 }, { V(1.2, 1.2, 1.2), 4.6 }, { V(0.95, 2, 1), 1, 0.5 }, { V(0.95, 2, 1), 1, -0.5 } } do
+				local p = roblox.Instance.new("Part")
+				p.Size, p.CFrame = b[1], CF.new(off.X + (b[3] or 0), b[2], -7 + off.Z)
+				p.Color, p.Material = roblox.Color3.fromRGB(96, 74, 88), roblox.Enum.Material.SmoothPlastic
+				p.Parent = h.workspace
+			end
+		end
+		local EYE, AT = V(24, 9, 6), V(0, 3, -6)
+		h.camera.CFrame = h.lookAt(EYE, AT)
+		local beats = {}
+		for _, b in take.beats do
+			if b.d.fx ~= "ability" or take.play == "charge" then
+				table.insert(beats, b)
+			end
+		end
+		local shots = { 0.09, 0.25 }
+		local last = beats[#beats].t - beats[1].t
+		local mid = beats[math.ceil(#beats / 2)].t - beats[1].t
+		table.insert(shots, if last < 0.3 then 0.45 elseif #beats > 2 then math.max(0.35, mid + 0.09) else last * 0.6)
+		table.insert(shots, if last < 0.3 then 0.7 else last + 0.09)
+		table.sort(shots)
+		local t0, bi = h.now(), 1
+		for k, s in shots do
+			while bi <= #beats and beats[bi].t - beats[1].t <= s do
+				local b = beats[bi]
+				h.advance(t0 + b.t - beats[1].t)
+				local d = home(b.d)
+				d.floor = 0
+				d.player = 1
+				if ab then
+					d.ability, d.class, d.casterClass, d.element, d.tier, d.slot = ab.id, ab.class, ab.class, ab.element, ab.tier, ab.slot
+				end
+				if d.fx == "ability" then
+					h.SkillFx.play(d)
+				else
+					PlayFx.on(d)
+				end
+				bi += 1
+			end
+			h.advance(t0 + s)
+			local dd = h.dump(if k == 1 then take.play .. " " .. take.form .. " " .. (if ab then ab.class .. " " .. tostring(ab.element) else "?") else string.format("+%.1f", s))
+			dd.cam, dd.world = { P(EYE), P(AT) }, true
+			table.insert(out.scenes, dd)
+		end
+		h.advance(t0 + last + 30)
+	end
+end
 for _, spec in list do
 	local parts = string.split(spec, ":")
 	local class, id, element, weapon = parts[1], parts[2], parts[3], parts[4]

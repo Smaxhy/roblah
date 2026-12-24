@@ -2166,7 +2166,7 @@ function CombatHud:paintFound()
 				require(script.Parent.ItemPreview).item(slot, it.gearId, { size = UDim2.fromScale(1, 1), zIndex = 22 })
 			end)
 			if not drawn then
-				local e = Emblem.make("act.shield", 32, C.money)
+				local e = require(script.Parent.Emblem).make("act.shield", 32, C.money)
 				e.AnchorPoint = Vector2.new(0.5, 0.5)
 				e.Position = UDim2.fromScale(0.5, 0.5)
 				e.ZIndex = 22

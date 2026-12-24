@@ -4282,11 +4282,6 @@ function SkillFx.play(d: any): boolean
 			return pcall(draw, d, I)
 		end
 	end
-	-- (a release beat that fails must not take the move's whole drawing with it)
-	local okBeat, beatErr = pcall(releaseBeat, d, I)
-	if not okBeat then
-		warn("[SkillFx] release " .. d.ability .. ": " .. tostring(beatErr))
-	end
 	if play then
 		local okP, errP = pcall(function()
 			(require(script.Parent:WaitForChild("PlayFx")) :: any).begin(d)
@@ -4295,12 +4290,12 @@ function SkillFx.play(d: any): boolean
 			warn("[SkillFx] " .. d.ability .. ": " .. tostring(errP))
 		end
 		ctx.sound("magic." .. now.element .. "." .. tostring(I.def.shape or "cast"), I.at, 1, nil, { tier = I.tier })
-		-- (an ultimate, or an S-rank's: its moment, and the camera's)
-		pcall(cinematic, I, I.to)
-		if I.me and I.tier >= 4 then
-			pcall(CombatFx.punch, 1.2 + (I.tier - 3) * 1.1)
-		end
 		return okP
+	end
+	-- (a release beat that fails must not take the move's whole drawing with it)
+	local okBeat, beatErr = pcall(releaseBeat, d, I)
+	if not okBeat then
+		warn("[SkillFx] release " .. d.ability .. ": " .. tostring(beatErr))
 	end
 	soundNow = now
 	local own = ab ~= nil and ((ab.fx ~= nil and E[ab.fx] ~= nil and not SkillFx.PLACEHOLDER[ab.fx]) or E[d.ability] ~= nil)
@@ -4445,7 +4440,7 @@ end
 SkillFx.kit = {
 	part = part, tween = tween, light = light, flash = flash, disc = disc, ring = ring, burst = burst, zigzag = zigzag, slash = slash, crescent = crescent,
 	spike = spike, pillar = pillar, ghost = ghost, rune = rune, shoot = shoot, body = body, info = info, impactBeat = impactBeat, landSound = landSound,
-	Q = Q, v3 = v3, flat = flat,
+	Q = Q, v3 = v3, flat = flat, root = root,
 	debris = function(p: Instance, t: number)
 		Debris:AddItem(p, t)
 	end,
