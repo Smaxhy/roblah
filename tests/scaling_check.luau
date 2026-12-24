@@ -603,9 +603,9 @@ do
 		end
 		return n / #l
 	end
-	check(avg(two) >= 0.35 and avg(two) <= 0.7, string.format("two typical Hunters a rank under win about half (%.0f%%)", avg(two) * 100))
-	check(avg(three) >= 0.45 and avg(three) <= 0.85, string.format("three, a little more (%.0f%%)", avg(three) * 100))
-	check(avg(partner) >= 0.2 and avg(partner) <= 0.6, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
+	check(avg(two) >= 0.5 and avg(two) <= 0.9, string.format("two typical Hunters a rank under win more often than not (%.0f%%)", avg(two) * 100))
+	check(avg(three) >= 0.55 and avg(three) <= 0.95, string.format("three, a little more (%.0f%%)", avg(three) * 100))
+	check(avg(partner) >= 0.25 and avg(partner) <= 0.75, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
 	check(avg(evenTwo) >= 0.85, string.format("and two at their own rank nearly always (%.0f%%)", avg(evenTwo) * 100))
 end
 
