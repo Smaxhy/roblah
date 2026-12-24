@@ -2593,6 +2593,11 @@ function Hud:layout()
 		self.goalStrip.Position = UDim2.new(0, 0, 0, top)
 		top += NextGoalUi.heightOf(self) + 6
 	end
+	-- (a notice's own room, while there is one: under NEXT GOAL, never over your name)
+	self.alertY = top
+	if (self.alertRoom or 0) > 0 then
+		top += self.alertRoom + 6
+	end
 	if self.storyStrip and self.storyStrip.Visible then
 		self.storyStrip.Position = UDim2.new(0, 0, 0, top)
 		top += 64
@@ -2613,6 +2618,19 @@ function Hud:layout()
 	if self.statsPanel and not self.full then
 		self.statsPanel.Position = UDim2.new(0, 0, 1, -114 - lift)
 	end
+end
+
+-- UI/Alerts asks for room for its cards, `h` high, and hears where that room is (nil: this page has
+-- none to give; a wide one keeps the strip over its panels). The log steps down and keeps its place.
+function Hud:roomForAlert(h: number): number?
+	if self.full or not self.root.Visible or not self.life then
+		h = 0
+	end
+	if h ~= (self.alertRoom or 0) then
+		self.alertRoom = h
+		self:layout()
+	end
+	return if h > 0 then self.alertY else nil
 end
 
 function Hud:setMusicLabel(on: boolean)

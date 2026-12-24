@@ -111,7 +111,7 @@ return {
 		id = "cr_sweep",
 		title = "The Wing Sweeps the Wall",
 		art = "nest",
-		text = "The Wing has decided the Backstreets against its wall are a security problem. Armoured staff are clearing the blocks nearest the Nest, door by door, and your block is next on the list.",
+		text = "The Wing has decided the Backstreets against its wall are a security problem. Armored staff are clearing the blocks nearest the Nest, door by door, and your block is next on the list.",
 		weight = 0,
 		tags = { "danger" },
 		when = { side = "backstreets" },

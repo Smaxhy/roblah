@@ -86,7 +86,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		end
 		Kit.text({ Text = Format.escape(board.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		if #board.entries == 0 then
-			Kit.empty(body, "The best lives go here. Live one to the end and yours is on it.", 1, "year")
+			Kit.empty(body, "The best lives go here. Live one to the end and yours is on it.", 1, nil, "lives")
 		end
 		for i, e in board.entries do
 			local rankColor = if e.rank == 1 then GOLD elseif e.rank == 2 then SILVER elseif e.rank == 3 then BRONZE else C.faint
@@ -731,17 +731,21 @@ function Social.crew(ctx, layer: Instance)
 			Kit.text({ Text = "Rounding everyone up...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
 			return
 		end
-		Kit.text({
-			Text = if hunter
-				then "A team raids together: the leader proposes a Gate, everyone readies up, the leader makes the calls. Every extra Hunter makes the fights easier."
-				else "A crew goes on expeditions together: the captain proposes one, everyone readies up, the captain makes the calls. Every extra crewmate adds a coin to your clashes.",
-			FontFace = F.serif,
-			TextSize = 13,
-			TextColor3 = C.sub,
-			LayoutOrder = nextOrder(),
-			ZIndex = 2,
-			Parent = content,
-		})
+		if hunter and not state.crew then
+			Kit.empty(content, "Up to four Hunters go into a Gate together. Nobody has to be old, or strong.", nextOrder(), nil, "team")
+		else
+			Kit.text({
+				Text = if hunter
+					then "A team raids together: the leader proposes a Gate, everyone readies up, the leader makes the calls. Every extra Hunter makes the fights easier."
+					else "A crew goes on expeditions together: the captain proposes one, everyone readies up, the captain makes the calls. Every extra crewmate adds a coin to your clashes.",
+				FontFace = F.serif,
+				TextSize = 13,
+				TextColor3 = C.sub,
+				LayoutOrder = nextOrder(),
+				ZIndex = 2,
+				Parent = content,
+			})
+		end
 		for _, inv in state.invites or {} do
 			Sheets.row(content, nextOrder(), {
 				title = Format.escape(inv.name) .. " wants you in their " .. crewW,
@@ -994,7 +998,7 @@ function Social.goals(ctx, layer: Instance)
 		end
 	end
 	if not life or #(life.ambitions or {}) == 0 then
-		Kit.empty(content, "Your goals go here. The first come in a year or two.", 9, "year")
+		Kit.empty(content, "Your goals go here. The first come in a year or two.", 9, nil, "goals")
 	end
 	if life then
 		Kit.text({

@@ -112,7 +112,7 @@ do
 	life.gear.armor = "vault_shell6"
 	PW.clear(life)
 	local ar = PW.sheet(life).armour
-	check(ar and ar.short > 0 and string.find(ar.why or "", "Vitality", 1, true) ~= nil and PW.sheet(life).load.id ~= "light", "heavy S-grade armour asks for Vitality, and weighs (" .. PW.sheet(life).load.name .. ")")
+	check(ar and ar.short > 0 and string.find(ar.why or "", "Vitality", 1, true) ~= nil and PW.sheet(life).load.id ~= "light", "heavy S-grade armor asks for Vitality, and weighs (" .. PW.sheet(life).load.name .. ")")
 end
 
 print("4. build points")

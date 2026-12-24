@@ -16,6 +16,9 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 	local function flat(a: any, b: any): number
 		return V3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 	end
+	-- (what the hall asks for, this bot can't do: tests/gate_goals_check plays the goals)
+	D.forceGoal = "clear"
+	local crossed, lastK = 0, nil
 	local function clear(): any
 		local inst = D.of(p)
 		for _ = 1, 900 do
@@ -26,15 +29,31 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 			hum.Health = hum.MaxHealth
 			local room = inst.rooms[inst.at]
 			local c = room.layout.center
-			t.put(p, V3.new(c.X, (room.layout.floorY or c.Y) + 3, c.Z))
+			local out = room.layout.exitCF
+			if room.task and room.task.id == "sleepers" and out then
+				crossed += if room.state == "active" and room.task.k ~= lastK then 1 else 0
+				lastK = room.task.k
+				-- (in by the door, then past them to the far one)
+				t.put(p, if room.state == "active" then out.Position + out.LookVector * 8 + V3.new(0, 3, 0) else (room.layout.near or c):Lerp(c, 0.3) + V3.new(0, 3, 0))
+			else
+				t.put(p, V3.new(c.X, (room.layout.floorY or c.Y) + 3, c.Z))
+			end
 			if room.state == "active" and not room.holdUntil then
 				for _, m in table.clone(room.monsters) do
-					if D.hpOf(m) > 0 then
+					if D.hpOf(m) > 0 and not (room.task and not room.task.awake) then
 						m.hum.Health = 0
 					end
 				end
 			end
 			wait(0.3)
+		end
+		if not inst.done then
+			local room = inst.rooms[inst.at]
+			local left = 0
+			for _, m in room.monsters or {} do
+				left += if D.hpOf(m) > 0 then 1 else 0
+			end
+			print(string.format("  (never cleared: hall %s of %d, %s, %s, %d monsters up, goal %s)", tostring(inst.at), #inst.rooms, tostring(room.state), tostring(room.event), left, tostring(room.task and room.task.id)))
 		end
 		return inst
 	end
@@ -57,18 +76,24 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		local j = jun.call("battleJoin", { host = p.UserId, carried = true })
 		wait(0.5)
 		check(D.of(jun.p) ~= nil and D.of(jun.p) == D.of(p), "two in one Gate", j.error)
+		-- (one of them stays by the door the whole way: the other can finish it alone)
 		local a = clear()
+		check(a and a.done, "one of them clears it while the other stands at the entrance", a and a.at)
 		for _, w in { hana, jun } do
 			w.life.pending, w.life.queue = nil, {}
 		end
 		local ok, why = G.next.go(jun.p, a.nextGate)
 		check(not ok and D.of(jun.p) == a and D.of(p) == a, "one of the party says yes: nobody is moved yet", why)
+		-- (the next one: halls asleep, to walk past. One gets over, the other stands at the entrance)
+		D.forceGoal, D.forceLayout = "sleepers", "linear"
 		ok, why = G.next.go(p, a.nextGate)
 		wait(1)
+		D.forceGoal, D.forceLayout = "clear", nil
 		local b = D.of(p)
 		check(ok and b and b ~= a, "the leader's press goes on", why)
 		check(D.of(jun.p) == b, "and takes whoever said yes")
 		clear()
+		check(b and b.done and crossed > 0, string.format("%d halls crossed on tiptoe while the other stands still: nobody is held up", crossed), b and b.at)
 		for _, w in { hana, jun } do
 			w.life.pending, w.life.queue = nil, {}
 		end
@@ -99,10 +124,12 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		local want = a.nextGate
 		local words = nil
 		for _, d in nxt:GetDescendants() do
-			words = if d:IsA("TextLabel") then d.Text else words
+			words = if d:IsA("TextLabel") then (words or "") .. d.Text .. "\n" else words
 		end
-		check(words and string.find(words, "RANK", 1, true) and string.find(words, "2 IN A ROW: +5% CRYSTALS", 1, true), "it says what it is, and what a second in a row pays", string.gsub(tostring(words), "\n", " / "))
-		check(want and want ~= inc and want.readRank <= 3 and want.readRank >= 2, "of about their own rank", want and want.readRank)
+		local pull = G.next.pull(p)
+		check(words and string.find(words, "RANK", 1, true) and pull and string.find(words, pull, 1, true), "it says what it is, and what one more brings: " .. tostring(pull), words)
+		check(G.next.streak({ clears = { streak = 1 } }) == "2 IN A ROW: +5% CRYSTALS" and G.next.streak(nil) == nil, "a second in a row pays more, and says so")
+		check(want and want ~= inc and want.readRank <= 3 and want.readRank >= 2, "of about their own rank, and not this one again", want and (tostring(want.readRank) .. " " .. tostring(want == inc)))
 		check(want and (want.kind or "gate") == "gate", "and an ordinary one")
 		check(light("ExitGate") ~= nil, "and it still has its EXIT")
 		check(flat(nxt.CFrame.Position, light("ExitGate") and light("ExitGate").CFrame.Position or nxt.CFrame.Position) > 14, "clear of the EXIT light", tostring(nxt.CFrame.Position) .. " / " .. tostring(light("ExitGate") and light("ExitGate").CFrame.Position))

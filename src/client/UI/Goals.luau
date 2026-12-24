@@ -135,7 +135,7 @@ function Goals.open(ctx, layer: Instance)
 	-- ── ambitions ──
 	heading(content, "Ambitions", nextOrder(), C.accentHi)
 	if #(life.ambitions or {}) == 0 then
-		Kit.empty(content, "Your goals go here. The first come in a year or two.", nextOrder(), "year")
+		Kit.empty(content, "Your goals go here. The first come in a year or two.", nextOrder(), nil, "goals")
 	else
 		local g = grid(content, nextOrder(), columnsFor(content), 108)
 		for i, a in life.ambitions do

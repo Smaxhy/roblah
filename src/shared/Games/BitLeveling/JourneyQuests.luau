@@ -94,7 +94,7 @@ D.RELICS = {
 	breaker_chain = { name = "The Breaker's Chain", desc = "A length of chain from a Dungeon Break barricade. You held the line it was part of.", color = { 200, 100, 80 }, effect = { stats = { strength = 3, vitality = 8 } } },
 	strike_order = { name = "The First Strike Order", desc = "The paper order that sent your guild's strike team in first, with your name typed at the top.", color = { 230, 120, 90 }, effect = { stats = { strength = 3, willpower = 2 } } },
 	red_stone = { name = "A Red Gate Stone", desc = "A pebble from a Red Gate, where the sky was the wrong colour. It is still warm, years later.", color = { 235, 80, 80 }, effect = { stats = { willpower = 4 }, toughness = 0.98 } },
-	armoury_key = { name = "The Armoury Key", desc = "The key to the glass case that holds your house's legendary arms. It has never been lost, though it has been looked for.", color = { 200, 200, 220 }, effect = { stats = { strength = 2, agility = 2, luck = 2 } } },
+	armoury_key = { name = "The Armory Key", desc = "The key to the glass case that holds your house's legendary arms. It has never been lost, though it has been looked for.", color = { 200, 200, 220 }, effect = { stats = { strength = 2, agility = 2, luck = 2 } } },
 	atlas_page = { name = "A Page of the Deep Atlas", desc = "One page of a hand-drawn atlas of the places behind Gates. You drew half of it yourself.", color = { 120, 200, 170 }, effect = { stats = { intelligence = 4, luck = 2 } } },
 	nine_keys = { name = "The Ring of Nine Keys", desc = "One key for every kind of Gate you've closed. None of them open anything. All of them mean something.", color = { 210, 190, 120 }, effect = { stats = { luck = 5 }, heads = 1 } },
 }
@@ -533,7 +533,7 @@ local THEMES = {
 	{ "demons", "Demons and Dark Elves", "Black iron, red eyes and a tower that goes up forever.", "Demon-Facer" },
 	{ "undead", "The Undead", "Crypts and bone halls. The quiet ones are the worst.", "Bone-Quiet" },
 	{ "frost", "Ice and Snow", "Your breath freezes before it leaves your mouth.", "Frostwalker" },
-	{ "fire", "Fire and Ash", "Red sand, lava light and heat that gets through any armour.", "Ember-Proof" },
+	{ "fire", "Fire and Ash", "Red sand, lava light and heat that gets through any armor.", "Ember-Proof" },
 	{ "fliers", "Wings", "Harpies, wyverns and drakes: everything comes from above.", "Wingcutter" },
 	{ "water", "Water and Swamp", "Sunken temples, flooded halls and things that wait under the surface.", "Deep Diver" },
 	{ "insects", "Insects and Crawlers", "Hives, tunnels and a sound like rain that isn't rain.", "Hive-Breaker" },
@@ -597,7 +597,7 @@ Q({ id = "s_w_loot1", kind = "side", arc = "arms", band = 1, title = "Spoils", t
 	goals = { G("loot", nil, 1, "Bring a weapon out of a Gate") }, open = { licensed = true }, reward = { mats = { crystals = 10 } } })
 Q({ id = "s_w_loot10", kind = "side", arc = "arms", band = 2, title = "A Rack of Blades", text = "The stash is getting crowded.",
 	goals = { G("loot", nil, 10, "Bring ten weapons out of Gates") }, open = { after = { "s_w_loot1" } }, reward = { money = 6, mats = { crystals = 30 } } })
-Q({ id = "s_w_loot40", kind = "side", arc = "arms", band = 4, title = "The Armoury", text = "Forty weapons out of the Gates. Brokers call you first.",
+Q({ id = "s_w_loot40", kind = "side", arc = "arms", band = 4, title = "The Armory", text = "Forty weapons out of the Gates. Brokers call you first.",
 	goals = { G("loot", nil, 40, "Bring forty weapons out of Gates") }, open = { after = { "s_w_loot10" } }, reward = { money = 40, title = "Armourer" } })
 Q({ id = "s_w_shiny1", kind = "side", arc = "arms", band = 2, title = "It Shimmers", text = "About one weapon in sixty comes out with the mana soaked right into it.",
 	goals = { G("shiny", nil, 1, "Find a Shiny weapon") }, open = { licensed = true }, reward = { stats = { luck = 3 }, title = "Lucky Find" } })
@@ -609,7 +609,7 @@ Q({ id = "s_w_unique1", kind = "side", arc = "arms", band = 2, title = "One of a
 	goals = { G("uniques", nil, 1, "Own a legendary arm") }, open = { licensed = true }, reward = { houseRep = 5 } })
 Q({ id = "s_w_unique3", kind = "side", arc = "arms", band = 4, title = "A Hall of Legends", text = "Three legendary arms on the wall. Visitors stop talking when they see them.",
 	goals = { G("uniques", nil, 3, "Own three legendary arms") }, open = { after = { "s_w_unique1" } }, reward = { houseRep = 15, title = "Collector of Legends" } })
-Q({ id = "s_w_unique6", kind = "side", arc = "arms", band = 6, title = "The House Armoury", text = "Six legendary arms in one life. The museum has written to ask.",
+Q({ id = "s_w_unique6", kind = "side", arc = "arms", band = 6, title = "The House Armory", text = "Six legendary arms in one life. The museum has written to ask.",
 	goals = { G("uniques", nil, 6, "Own six legendary arms") }, open = { after = { "s_w_unique3" } }, reward = { houseRep = 40, relic = "armoury_key" } })
 
 -- ══ STRANGE GATES ════════════════════════════════════════════════════════════════════════

@@ -210,8 +210,8 @@ return {
 		} },
 
 	-- ── smiths and makers ──
-	{ "mujin_ho", "Mujin", "Ho", -52, role = "an armour mender who won't work for anyone who doesn't say thank you", home = "seoul_guro",
-		is = { "proud", "honest" }, likes = { "tea", "old films", "a clean rivet" }, dislikes = { "rush jobs", "armour that's never been cleaned" },
+	{ "mujin_ho", "Mujin", "Ho", -52, role = "an armor mender who won't work for anyone who doesn't say thank you", home = "seoul_guro",
+		is = { "proud", "honest" }, likes = { "tea", "old films", "a clean rivet" }, dislikes = { "rush jobs", "armor that's never been cleaned" },
 		want = "his work to come home with someone inside it", flaw = "turns away good money on a point of manners", look = "shopkeeper", hard = 4,
 		story = {
 			"I mend what the Gates break. Straps, plates, buckles. I've a list on the wall of who doesn't get served.",

@@ -26,7 +26,7 @@ return {
 			base = class("fighter"),
 			rows = {
 				{ "overhead_cut", "Overhead Cut", "Q", 3, "slash", "Both hands, straight down; it staggers.", { element = "physical", stun = 0.3, power = 1.1, aerial = true } },
-				{ "sundering_blow", "Sundering Blow", "Q", 5, "strike", "Two blows that crack armour wide open.", { element = "earth", unlock = "sk_sundering_blow", hits = 2, expose = true } },
+				{ "sundering_blow", "Sundering Blow", "Q", 5, "strike", "Two blows that crack armor wide open.", { element = "earth", unlock = "sk_sundering_blow", hits = 2, expose = true } },
 				{ "charging_cut", "Charging Cut", "E", 2, "dash", "Run in low and cut on the way past.", { element = "physical", power = 1.1 } },
 				{ "berserk_rush", "Berserk Rush", "E", 5, "dash", "Charge through the crowd and keep going.", { element = "fire", unlock = "sk_berserk", knock = 40, size = 1.2 } },
 				{ "rending_arc", "Rending Arc", "R", 3, "cone", "A wide arc that tears through the front rank.", { element = "physical", power = 1.1 } },
