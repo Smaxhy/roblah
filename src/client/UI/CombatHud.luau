@@ -2051,7 +2051,7 @@ function CombatHud:paintDown()
 			end
 		end
 		self.downLine.Text = if standing > 0
-			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, this life ends."
+			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, " .. (if d.safe then "you are pulled out, alive." else "this life ends.")
 			else "Nobody is left standing to help you up."
 	end
 end

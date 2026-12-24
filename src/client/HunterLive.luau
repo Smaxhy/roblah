@@ -2536,7 +2536,7 @@ function HunterLive.start(opts: any?)
 	-- someone is down ({ player, name, at }), or helped back up ({ player, by, name, byName })
 	function COMBAT_FX.down(d: any)
 		if mine(d) then
-			Notices.fight({ rank = 3, title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, this life ends.", color = K.danger, hold = 3 })
+			Notices.fight({ rank = 3, title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, " .. (if dungeon and dungeon.safe then "you are pulled out, alive." else "this life ends."), color = K.danger, hold = 3 })
 		end
 	end
 	function COMBAT_FX.revived(d: any)
@@ -3179,8 +3179,10 @@ function HunterLive.start(opts: any?)
 						if not lowWarned and os.clock() - lowWarnAt > 20 then
 							lowWarned, lowWarnAt = true, os.clock()
 							local inGate = dungeon ~= nil or ch:GetAttribute("Dungeon") ~= nil
-							toast(if inGate
-								then "You can die in here, and this life ends. Potion (X), back off, or pull out."
+							toast(if inGate and dungeon and dungeon.safe
+								then "Fall in here and you are pulled out alive, but it counts as lost. Potion (X), back off, or pull out."
+								elseif inGate
+								then "Fall in here with nobody to help you up, and this life ends. Potion (X), back off, or pull out."
 								else "You can die out here, and this life ends. Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
 					elseif ratio >= LOW_HP + 0.2 then
