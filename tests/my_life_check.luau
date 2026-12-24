@@ -313,6 +313,18 @@ Rig.run(h, function()
 		end
 		check(main ~= nil and main.Enabled and walk ~= nil and h.visible(walk) and not (corner and h.visible(corner)) and #left == 0 and not Cam.isOn(), what .. ": the life screen is whole", string.format("main %s, enter city %s, corner %s, left %s, camera %s", tostring(main and main.Enabled), tostring(walk ~= nil), tostring(corner and h.visible(corner)), table.concat(left, " "), tostring(Cam.isOn())))
 	end
+	local told = 0
+	local function errors()
+		for i = told + 1, math.min(#h.errors, told + 4) do
+			local e = tostring(h.errors[i])
+			if string.find(e, "GetTagged", 1, true) or string.find(e, "missing default value", 1, true) then
+				continue -- (the rig's own gaps)
+			end
+			print("          error  " .. string.sub(string.gsub(tostring(h.errors[i]), "%s+", " "), 1, 700))
+		end
+		told = #h.errors
+	end
+	errors()
 	local function home(what: string, press: (() -> any)?)
 		if press then
 			press()
@@ -322,6 +334,7 @@ Rig.run(h, function()
 		took(false)
 		check(not walking(), what .. ": one press and you're in your life", HL.walking)
 		whole(what)
+		errors()
 		h.clearPending()
 		h.closeSheets()
 	end

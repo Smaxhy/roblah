@@ -92,7 +92,7 @@ end
 print(string.format("Buttons check on %s", DEVICE))
 local h = Rig.boot(DEVICE, { pack = "BitLeveling" })
 local roblox = h.roblox
-local Enum, Vector3, UDim2 = roblox.Enum, roblox.Vector3, roblox.UDim2
+local Enum, Vector3, UDim2, Vector2 = roblox.Enum, roblox.Vector3, roblox.UDim2, roblox.Vector2
 local TOUCH = h.device.touch == true
 
 -- ── pressing things ──
@@ -276,10 +276,10 @@ local function drive()
 	local liveBefore = Motion.live
 	local loopsBefore = Motion.loopCount()
 	local clicks = 0
-	local btn, setEnabled, setLoading = Kit.button({ text = "Go", style = "primary", size = UDim2.fromOffset(220, 48), onClick = function()
+	local btn, setEnabled, setLoading = Kit.button({ text = "Go", style = "primary", size = UDim2.fromOffset(220, 48), anchor = Vector2.new(0.5, 0.5), position = UDim2.fromOffset(120, 40), onClick = function()
 		clicks += 1
 	end })
-	btn.Parent = frame
+	btn.Parent = frame -- (held by its middle, alone: this one lifts. In a row: below)
 	h.wait(0.1)
 	check(Motion.live == liveBefore + 1, "a new button is counted (" .. tostring(Motion.live - liveBefore) .. ")")
 	local st = Motion.stateOf(btn)
@@ -321,6 +321,26 @@ local function drive()
 	check(near(scale.Scale, 1), string.format("left, it rests (%.3f)", scale.Scale))
 	h.wait(0.4)
 	check(h.realOf[btn]:FindFirstChild("Ripple", true) == nil, "the ripple is gone after")
+	-- in a row (a list, a grid, a box that fits what it holds) it keeps its size, as Roblox counts
+	-- a UIScale there and the neighbours would be pushed ("menu breaks and shifts"): it lights up
+	do
+		local row = Kit.new("Frame", { Size = UDim2.fromOffset(240, 60), Parent = frame }, { Kit.list(8, Enum.FillDirection.Horizontal) })
+		local inRow = Kit.button({ text = "One", size = UDim2.fromOffset(100, 40), anchor = Vector2.new(0.5, 0.5) })
+		inRow.Parent = row
+		h.fire(inRow, "MouseEnter")
+		h.wait(0.3)
+		local r = Motion.stateOf(inRow)
+		check(near(r.scale.Scale, 1) and (TOUCH or r.lit == "up"), "in a row it keeps its size under the pointer, and lights up")
+		pointerDown(inRow)
+		h.wait(0.1)
+		r = Motion.stateOf(inRow)
+		check(near(r.scale.Scale, 1) and r.lit == "down", "pressed there, it darkens and keeps its size")
+		pointerUp(inRow)
+		h.fire(inRow, "MouseLeave")
+		h.wait(0.3)
+		check(Motion.stateOf(inRow).lit == nil, "left, the light goes")
+		row:Destroy()
+	end
 	-- focus (a pad's or a key's selection)
 	h.fire(btn, "SelectionGained")
 	h.wait(0.3)
@@ -510,7 +530,7 @@ local function drive()
 		if not TOUCH then
 			h.fire(pick, "MouseEnter")
 			h.wait(0.25)
-			check(Motion.stateOf(pick).scale.Scale > 1.001, "a choice lifts under the pointer")
+			check(Motion.stateOf(pick).lit == "up" and near(Motion.stateOf(pick).scale.Scale, 1), "a choice lights up under the pointer, and keeps its size")
 		end
 		zero()
 		for _ = 1, 3 do
@@ -626,7 +646,9 @@ local function drive()
 		local fakeClose = function()
 			shut += 1
 		end
-		table.insert(Sheets.stack, fakeClose)
+		local L = h.ui("Layers")
+		local fakeFrame = h.ui("Kit").new("Frame", { Name = "FakeSheet", Size = UDim2.fromOffset(300, 300), Parent = h.gui:FindFirstChildWhichIsA("ScreenGui") })
+		local fakeOn = L.open(fakeFrame, { close = fakeClose })
 		tapKey("Escape")
 		h.settle()
 		check(shut == 0, "Esc leaves the sheet alone (Roblox's menu has that key)")
@@ -640,10 +662,8 @@ local function drive()
 		h.settle()
 		check(shut == 1, "not Backspace while a box has the keyboard")
 		uis.GetFocusedTextBox = nil
-		local i = table.find(Sheets.stack, fakeClose)
-		if i then
-			table.remove(Sheets.stack, i)
-		end
+		fakeOn.drop()
+		fakeFrame:Destroy()
 		-- the Auction House (a whole-screen window of its own, not a sheet)
 		h.actions.openAuctionHouse()
 		h.settle()

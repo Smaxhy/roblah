@@ -319,7 +319,7 @@ function Social.store(ctx, layer: Instance)
 		if Theme.isHunter() then
 			sheet.hug(few)
 		end
-		local wide = content.AbsoluteSize.X >= 620 and not (few and Theme.isHunter())
+		local wide = Kit.sizeOf(content).X >= 620 and not (few and Theme.isHunter())
 		local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
 		local meta = ctx.state.meta or {}
 

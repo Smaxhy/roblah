@@ -1296,7 +1296,9 @@ startHunterRecord(data)
 	end
 
 	-- one-time flags the client keeps on the account (seen the intro, done the tutorial)
-	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true }
+	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true,
+		-- (client/UI/FirstTips: one line the first time, once per account)
+		tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true, tipLevel = true, tipForge = true }
 	function handlers.setFlag(_player, session, payload)
 		if type(payload) ~= "table" or not FLAG_KEYS[payload.key] then
 			return { ok = false, error = "Bad request." }
@@ -1489,6 +1491,9 @@ startHunterRecord(data)
 		elseif payload.key == "notices" and (payload.value == "all" or payload.value == "important" or payload.value == "quiet") then
 			-- (client/Notices) what may come up on the screen by itself
 			data.settings.notices = payload.value
+		elseif payload.key == "tips" and type(payload.value) == "boolean" then
+			-- (client/UI/FirstTips) the lines that say what to do the first time
+			data.settings.tips = payload.value
 		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
 			-- (client/UI/Motion) the menus' animations: all of them, or reduced
 			data.settings.motion = payload.value

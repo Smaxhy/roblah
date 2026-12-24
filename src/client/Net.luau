@@ -11,10 +11,14 @@
 		Net.READS[action]                     -- only looks something up, or saves a small setting:
 		Net.isRead(action, payload)           -- it needn't wait its turn behind a press
 		Net.LIMIT, Net.LIMITS[action]         -- seconds
+		Net.caller(remote)                    -- (action, payload) -> the answer, or nil: for the city's own code
+		Net.trouble                           -- { at, words, action }: the last thing that didn't come (Kit.guard
+		                                      -- tells an empty window by it)
 ]]
 local Net = {}
 
 Net.LIMIT = 15
+Net.trouble = nil :: any
 -- (the server itself waits up to 20 s for a save to open)
 Net.LIMITS = { hello = 24, openingDone = 24, newLife = 24, crewTogetherStart = 24, hwWalk = 30, dungeonEnter = 30 }
 Net.AGAIN = 6 -- seconds a turned-away call is asked again for
@@ -39,19 +43,35 @@ end
 
 -- one call with a time limit -> answered, result (an error's words when it broke)
 local function once(remote: any, limit: number, action: string, payload: any?): (boolean, any)
-	local done, ok, res = false, false, nil
+	local done, ok, res, waiting = false, false, nil, false
+	local me = coroutine.running()
 	task.spawn(function()
 		local fine, a = pcall(function()
 			return remote:InvokeServer(action, payload)
 		end)
+		if done then
+			return -- (too late: whoever asked has gone on)
+		end
 		done, ok, res = true, fine, a
+		if waiting then
+			task.spawn(me)
+		end
 	end)
-	local by = os.clock() + limit
-	while not done and os.clock() < by do
-		task.wait()
-	end
+	-- (it goes on the moment the answer is there, not a frame later)
 	if not done then
-		return false, nil
+		waiting = true
+		local late = false
+		local timer = task.delay(limit, function()
+			if not done then
+				done, late = true, true
+				task.spawn(me)
+			end
+		end)
+		coroutine.yield()
+		if late then
+			return false, nil
+		end
+		pcall(task.cancel, timer)
 	end
 	if not ok then
 		return true, { ok = false, error = Net.SLOW, broke = tostring(res) }
@@ -65,11 +85,17 @@ function Net.ask(remote: any, action: string, payload: any?): any
 	while true do
 		local answered, res = once(remote, limit, action, payload)
 		if not answered then
+			Net.trouble = { at = os.clock(), action = action, words = Net.SLOW }
 			return { ok = false, error = Net.SLOW, late = true }
 		end
 		if type(res) == "table" and not res.ok and Net.TURNED_AWAY[res.error] and os.clock() < again then
 			task.wait(0.25)
 			continue
+		end
+		if type(res) ~= "table" then
+			Net.trouble = { at = os.clock(), action = action }
+		elseif res.ok == false then
+			Net.trouble = { at = os.clock(), action = action, words = if type(res.error) == "string" then res.error else nil }
 		end
 		return res
 	end
@@ -82,6 +108,18 @@ function Net.wrap(remote: any): any
 			return Net.ask(remote, action, payload)
 		end,
 	}
+end
+
+-- The city's code asked the remote itself, and the server takes one question at a time: one that
+-- came while another was out was turned away, and the window it was for stayed empty.
+function Net.caller(remote: any): (string, any?) -> any
+	return function(action: string, payload: any?): any
+		local ok, res = pcall(Net.ask, remote, action, payload)
+		if not ok or type(res) ~= "table" then
+			return nil
+		end
+		return res
+	end
 end
 
 return Net

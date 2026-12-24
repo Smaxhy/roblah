@@ -63,7 +63,7 @@ HW.DEFAULT = {
 	defaultMode = "normal",
 	modes = {
 		normal = {
-			name = "Normal World",
+			name = "Medium",
 			localGates = 6, -- Gates a typical city sees in a year (the notable ones are simulated)
 			rankWeights = { 46, 29, 16.5, 6, 2, 0.5 },
 			cityShare = 0.1, -- share of Gates that open in populated places
@@ -88,7 +88,7 @@ HW.DEFAULT = {
 			eraBias = 1,
 		},
 		crisis = {
-			name = "High-Danger World",
+			name = "Hard",
 			localGates = 10,
 			rankWeights = { 40, 28, 18.5, 9, 3.5, 1 },
 			cityShare = 0.24,

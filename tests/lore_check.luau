@@ -772,7 +772,7 @@ print("== 5. the flag graph")
 local ENGINE_PREFIX = { "met_", "class_", "hw_on_", "pt_on_", "met_cast_" }
 -- (gd_member: Guilds.luau sets it while a life is in a guild; leveler: HunterWorld sets it on the
 -- Rank Day the orb can't read; owns_home: Market sets it while a life has a home of its own)
-local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true, leveler = true, owns_home = true }
+local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true, leveler = true, owns_home = true, partnered = true }
 if integrated then
 	for _, f in HOOK_FLAGS do
 		ENGINE_FLAGS[f] = true
@@ -1133,7 +1133,26 @@ for id, n in cardLives do
 		commonest, commonestN = id, n
 	end
 end
-local nWorldSpecs = #worldSpecs
+-- (the owner took the ending where the Gates vanish out of the game: "Hold the line" has one
+-- answer now, and the Hunter keeps their rank. While no choice leads to that world, its cards
+-- can't be seen by anybody, and don't count. Put hwRewrite back on a card and they do again)
+local gatesCanGo = false
+for _, e in pack.events do
+	for _, c in e.choices or {} do
+		gatesCanGo = gatesCanGo or c.hwRewrite == true
+	end
+end
+local nWorldSpecs, shutAway = 0, 0
+for _, id in worldSpecs do
+	if not gatesCanGo and table.find((byEvent[id].when or {}).flags or {}, "world_rewritten") then
+		shutAway += 1
+	else
+		nWorldSpecs += 1
+	end
+end
+if shutAway > 0 then
+	info(string.format("%d world/life events wait for the flag world_rewritten (the world without Gates), which no choice sets any more (hwRewrite, taken off cn_rewrite): not counted", shutAway))
+end
 info(string.format("%d lives in %.1fs, average age at death %.1f", N, dt, totalAge / N))
 info(string.format("roster NPCs met: %.1f a life on average; %d of %d met in at least one life", totalMet / N, count(metAny), nRoster))
 info(string.format("story beats: %.1f a life; %d of %d stories started, %d finished, in at least one life", totalBeats / N, count(started), #stories, count(finished)))

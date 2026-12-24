@@ -896,7 +896,9 @@ local spec = {
 	--   loot       money, crystals, weapons and gear out of Gates, times this
 	--   upgrades   how many class upgrades a life can take: the SS+ and the Monarch need Hard or Extreme
 	--   world      which world's Gates it is born into (pack.hunterWorld.modes)
-	--   foe        a walked Gate's monsters: Health and blows, times this (the host's life decides)
+	--   foe        a walked Gate's monsters: Health and blows, times this (the hardest difficulty of
+	--              everyone inside decides: Dungeon's G.harden). bossHp, bossDmg: a boss's, on top;
+	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure)
 	-- (Medium and Hard keep the ids of the two worlds there were before: saved lives stay as they are)
 	difficulties = {
 		order = { "easy", "normal", "crisis", "extreme" },
@@ -923,7 +925,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters take far more and hit far harder. Most lives end early.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45 },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.57, bossDmg = 1.72, answers = true },
 		},
 	},
 
@@ -1130,8 +1132,8 @@ local spec = {
 			},
 			headlineRank = 4,
 			modes = {
-				normal = { name = "Normal World" },
-				crisis = { name = "High-Danger World" },
+				normal = { name = "Medium" },
+				crisis = { name = "Hard" },
 			},
 			-- how busy the Gates are as the story goes on (ORIGINAL numbers on canon's arc:
 			-- the first years, the long middle, the story's escalation, the war)

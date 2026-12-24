@@ -4121,7 +4121,11 @@ function HunterLive.install(S)
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
+			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, xpOf = function(session: any): number
+				return if Prog and Prog.xpOf then Prog.xpOf(session) else 0
+			end })
 			D = Dungeon.install({
+				haul = Haul,
                 tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
 				-- (what a Hunter Level gave for good: Hunter/Milestones)
 				perk = function(player: Player, id: string): boolean
@@ -4186,6 +4190,14 @@ function HunterLive.install(S)
 					end
 				end
 				-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
+				if outcome == "lost" then
+					for who in inst.players or {} do
+						local plife = S.sessions[who] and lifeOf(S.sessions[who])
+						if plife then
+							Haul.lost(plife)
+						end
+					end
+				end
 				if outcome == "won" then
 					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 					for who, st in inst.players or {} do
@@ -4206,6 +4218,14 @@ function HunterLive.install(S)
                             local bonus=if f.raidWins==1 then 5 elseif r>=5 and f.eliteWins%3==0 then 12 else 0
                             local homeTier=f.homeTier or 0
                             local crystalsEarned=sim:lootCount(plife,Forge.GAIN.clear[r])+bonus+(if homeTier>=1 then 1 else 0)
+							do -- (a good clear, a run of them, the first of its rank)
+								local okH, more = pcall(Haul.won, inst, who, plife, r, crystalsEarned)
+								if okH then
+									crystalsEarned += more
+								else
+									warn("[BitLeveling] clear bonus: " .. tostring(more))
+								end
+							end
                             Forge.gain(plife,crystalsEarned,r,1)
                             if homeTier>=2 then plife.mats.frames=(plife.mats.frames or 0)+1 end
                             if homeTier>=3 then plife.mats.lenses=(plife.mats.lenses or 0)+1 end
@@ -4214,7 +4234,7 @@ function HunterLive.install(S)
                                 plife.mats.frames=(plife.mats.frames or 0)+3
                                 plife.mats.lenses=(plife.mats.lenses or 0)+3
                             end
-                            S.pushTo(who,{toast=string.format("Clear #%d  •  +%d crystals and %s core%s",f.raidWins,crystalsEarned,HW.rankLetter(r),if bonus>0 then "  •  +3 frames and lenses" else "")})
+							if bonus>0 then S.pushTo(who,{toast="+3 frames and lenses"}) end -- (the rest is on the results plate)
 							-- (weapon levels) the weapon in hand grows with the Gate it cleared
 							if Forge.Levels then
 								weaponGrow(plife, Forge.Levels.GAIN.clear * r, who)

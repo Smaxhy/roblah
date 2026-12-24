@@ -40,7 +40,7 @@ return {
 			perk = { "The Knowledge", { stats = { intelligence = 2 }, heads = 1 } } },
 		{ "Boulanger", "table", country = "france", seat = "a bakery on a corner of Montmartre", motto = "The first loaf at four.", crest = "round:grain:amber:navy",
 			elder = "Grandmother Boulanger Odette", keepsake = "a sourdough starter kept alive for a century",
-			lore = "The Boulangers bake, as the name says they must. Their bakery on a Montmartre corner opens at four, and in the Gate years it opens at three for the night crews coming off the cordons. The family's sourdough starter is a hundred years old, has lived through two Gates in the street, and is fed before anyone in the house eats.",
+			lore = "The Boulangers bake, as the name says they must. Their bakery on a Montmartre corner opens at four, and in the Gate years it opens at three for the guards coming off the cordons. The family's sourdough starter is a hundred years old, has lived through two Gates in the street, and is fed before anyone in the house eats.",
 			perk = { "Fed First", { stats = { vitality = 6, charisma = 1 }, money = 4 } } },
 		{ "Uhrmacher", "craft", country = "germany", seat = "a clock repair shop in a Hamburg arcade", motto = "On the second.", crest = "round:compass:silver:navy",
 			elder = "Grandpa Uhrmacher Klaus", keepsake = "a pocket watch wound every morning since 1902",

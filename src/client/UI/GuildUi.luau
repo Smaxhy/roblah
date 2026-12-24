@@ -517,7 +517,9 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 	end
 	local function showAlerts()
 		clear()
-		if not view or #view.alerts == 0 then
+		if not view then
+			return
+		elseif #view.alerts == 0 then
 			note("No Gate alerts yet. They come when a Gate opens near you: your guild's, the Association roster's, a contract, an auction, a Red Gate warning.")
 			return
 		end
@@ -666,12 +668,17 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		header()
 		current()
 	end
-	task.spawn(function()
+	local function ask()
 		local res = if view then { guilds = view } else call("gdView")
-		if not open then
+		if open ~= frame then
 			return
 		end
-		view = res and res.guilds
+		if not res then
+			sub.Text = "Your alerts didn't come."
+			m.guard.fail()
+			return
+		end
+		view = res.guilds
 		header()
 		current()
 		-- read now that they're seen
@@ -681,7 +688,13 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 				opts.apply(r2)
 			end
 		end
-	end)
+	end
+	m.guard.retry = function()
+		sub.Text = "Loading your alerts..."
+		m.guard.loading()
+		task.spawn(ask)
+	end
+	task.spawn(ask)
 end
 
 -- ── on the life screen: ALERTS and GUILD beside PARTY ──────────────────────

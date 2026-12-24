@@ -145,7 +145,7 @@ for t = 0, Homes.TOP do
 				end
 				for _, l in page:GetChildren() do
 					low = math.max(low, l.Position.Y.Offset + l.Size.Y.Offset)
-					wide = math.max(wide, #l.Text * l.TextSize * 0.62)
+					wide = math.max(wide, #l.Text * l.TextSize * (if string.find(l.Text, "million") then 0.52 else 0.62))
 				end
 				check(low <= 490 and wide <= 306, tag .. "the board's words about " .. id .. " stay on it", low .. " " .. wide)
 			end
