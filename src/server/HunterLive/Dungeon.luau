@@ -4143,6 +4143,11 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = outcome
+		if inst.maiden and L.taste then
+			for player in inst.players do
+				pcall(L.taste, player, nil)
+			end
+		end
 		inst.endedAt = os.clock()
 		if inst.forest and inst.lifeRefs then
 			for player in inst.players do -- (however it ended, nothing holds their place in there any more)
@@ -5860,6 +5865,20 @@ function Dungeon.install(L: any)
 						inst.gamePhase = want
 						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
+					end
+					-- (a life's first Gate: their Ultimate wakes for one press; the boss's own moment waits for it)
+					if inst.maiden and L.taste then
+						local by = Dungeon.First.TASTE
+						inst.gameAt = if inst.gameAt then inst.gameAt + by.first else nil
+						boss.nextPattern = math.max(now + held + 2.5, now + 1.5)
+						task.delay(held + 0.4, function()
+							for _, player in if inst.done then {} else standing(inst) do
+								local ok, has = pcall(L.taste, player, by)
+								if ok and has then
+									L.event:FireClient(player, { fx = "story", who = "", line = by.line, tone = "good" })
+								end
+							end
+						end)
 					end
 				end
 				if BossGames and not boss.mid and (inst.game or inst.gameAt) then

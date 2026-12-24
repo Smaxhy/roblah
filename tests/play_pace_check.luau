@@ -149,6 +149,30 @@ local function goIn(rank: number, class: string): any
 	return D.of(player)
 end
 
+-- (which of their blows a hit came from, read off the line of server/HunterLive/init.luau it was struck on)
+local castFrom, actFrom = 0, 0
+do
+	local n = 0
+	for line in string.gmatch(require("@lune/fs").readFile("src/server/HunterLive/init.luau") .. "\n", "(.-)\n") do
+		n += 1
+		if string.find(line, "local function castAbility", 1, true) then
+			castFrom = n
+		elseif string.find(line, "function Str.act(", 1, true) then
+			actFrom = n
+		end
+	end
+end
+local function struckBy(): string
+	for at in string.gmatch(debug.traceback(), 'HunterLive/init.luau"%]:(%d+)') do
+		local n = tonumber(at) or 0
+		if n > actFrom then
+			return "plain"
+		elseif n > castFrom and n < castFrom + 950 then
+			return "moves"
+		end
+	end
+	return "other"
+end
 local BOSS_ONLY = what == "boss" or what == "mash"
 local MASH = what == "mash" -- (the same, by somebody who only ever presses the one button)
 local function run(rank: number, class: string): any
@@ -164,13 +188,24 @@ local function run(rank: number, class: string): any
 	local SLOTS = { "Q", "E", "R", "G" }
 	local dt = 0.1
 	local spent = 0
-	local boss: any = { hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0 }
+	local boss: any = { hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0, by = {}, casts = {}, swings = 0 }
+	local used = S.HunterLive.progress.used
+	S.HunterLive.progress.used = function(who: any, ses: any, ab: any)
+		if boss.from then
+			boss.casts[ab.slot] = (boss.casts[ab.slot] or 0) + 1
+		end
+		return used(who, ses, ab)
+	end
 	out.boss = boss
 	local dealt = D.dealt
 	D.dealt = function(who: any, amount: number, killed: boolean, m: any)
 		if m and m.boss then
 			boss.from, boss.name = boss.from or env.now(), inst.boss and inst.boss.name
 			boss.till, boss.hits, boss.most, boss.hp = env.now(), boss.hits + 1, math.max(boss.most, amount), m.hum.MaxHealth
+			local by = struckBy()
+			boss.by[by] = boss.by[by] or { n = 0, sum = 0 }
+			boss.by[by].n += 1
+			boss.by[by].sum += amount
 		end
 		return dealt(who, amount, killed, m)
 	end
@@ -286,6 +321,7 @@ local function run(rank: number, class: string): any
 					local heavy = beat == 4 and not MASH
 					send(player, if heavy then "heavy" else "attack", { aim = aim })
 					out.blows += 1
+					boss.swings += if boss.from and room.kind == "boss" then 1 else 0
 					swingAt = now + (if heavy then Feel.heavy(family, ch:GetAttribute("WeaponBase"), haste) else Feel.blow(family, ch:GetAttribute("Combo") or 1, haste)).wait + 0.06
 				end
 			end
@@ -347,6 +383,7 @@ local function run(rank: number, class: string): any
 	out.levels = P.levelOf(Prog.xpOf(session)) - P.levelOf(xp0)
 	out.chests = #(inst.chests or {})
 	D.dealt = dealt
+	S.HunterLive.progress.used = used
 	out.stuck = if inst.done then nil else inst.at
 	D.leave(player)
 	return out
@@ -381,6 +418,21 @@ if what == "gate" or BOSS_ONLY then
 		print(string.format("      it gave %d levels, %d chests, %d crystals: %.0f good things in ten minutes of Gates", o.levels, o.chests, o.crystals, good / (o.total + 4) * 600))
 		if o.boss.from then
 			print(string.format("      the boss (%s): %d Health, %d hits in %ds, the biggest %d; mended %d%% of itself, %ds spent on its menders; %ds the longest with nothing new", tostring(o.boss.name), o.boss.hp, o.boss.hits, o.boss.till - o.boss.from, o.boss.most, 100 * o.boss.mended / o.boss.hp, o.boss.menders, o.boss.quiet))
+			do
+				local list, sum = {}, 0
+				for _, b in o.boss.by do
+					sum += b.sum
+				end
+				for k, b in o.boss.by do
+					table.insert(list, string.format("%s %d%% (%d hits of %d)", k, b.sum / sum * 100, b.n, b.sum / b.n))
+				end
+				table.sort(list)
+				local cast = {}
+				for _, slot in { "Q", "E", "R", "T", "G" } do
+					table.insert(cast, slot .. " " .. tostring(o.boss.casts[slot] or 0))
+				end
+				print(string.format("        %d swings; %s; cast %s", o.boss.swings, table.concat(list, ", "), table.concat(cast, ", ")))
+			end
 			for t = 0, 70 do
 				local list = {}
 				for w, n in o.boss.did[t] or {} do

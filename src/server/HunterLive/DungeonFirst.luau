@@ -12,10 +12,22 @@
 		First.TWIST                    the run's one twist: what eases it, said on the way in
 		First.waves(room, players)     how many come, and when (nil: as ever)
 		First.line(room)               what is said as the room wakes
+		First.TASTE                    THE TASTE: with the boss at half, the class's Ultimate wakes, once, long
+		                               before its level: the big round button, and what it will be to hold it
 ]]
 local First = {}
 First.HALLS, First.LAYOUT, First.GOAL, First.PHASES, First.BOSS_HP = 2, "linear", "pup", 2, 0.6
 First.TWIST = { id = "first", name = "Your first Gate", line = "Two halls and a boss. Whatever they drop is yours.", hp = 0.7, dmg = 0.7, chests = 30 }
+-- (a move of the first tier each: a Tanker's and a Healer's own hurt nothing, so theirs is the one anybody can learn)
+First.TASTE = {
+	moves = {
+		fighter = "street_breaker", mage = "little_star", assassin = "shadow_frenzy", ranger = "arrow_shower",
+		tanker = "tq_everything_youve_got", healer = "tq_everything_youve_got",
+	},
+	more = 3, secs = 60, first = 9, -- (its hits, times this; how long it waits for the press; how long the boss's moment waits)
+	line = "Your ULTIMATE is awake, just this once. Press G, the big round button!",
+	after = "At level 12 your Ultimate is yours to keep.",
+}
 First.LINES = {
 	"Empty the hall and the way on opens.",
 	"Red on the floor is where it will hit. Step off, then hit back.",
