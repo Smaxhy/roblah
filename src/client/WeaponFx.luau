@@ -1327,6 +1327,7 @@ function WeaponFx.equip(model: Model, opts: any?)
 	table.sort(pieces, function(a, b)
 		return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z
 	end)
+	local glows = 0
 	for i = 1, math.min(#pieces, 14) do
 		local src = pieces[i]
 		local g: BasePart
@@ -1335,13 +1336,17 @@ function WeaponFx.equip(model: Model, opts: any?)
 			for _, ch in g:GetChildren() do
 				ch:Destroy()
 			end
-		elseif src:IsA("WedgePart") then
-			g = Instance.new("WedgePart")
-		elseif src:IsA("Part") and src.Shape ~= Enum.PartType.Block then
-			g = Instance.new("Part");
-			(g :: Part).Shape = src.Shape
 		else
-			continue -- (a plain piece of a weapon: a glowing copy of it is a block)
+			-- (a plain piece of a weapon: a glowing copy of it would be a block, so it is a soft light
+			-- along the biggest of them)
+			glows += 1
+			if glows > 5 or math.max(src.Size.X, src.Size.Y, src.Size.Z) < 0.5 then
+				continue
+			end
+			g = Instance.new("Part")
+			if src:IsA("Part") then
+				(g :: Part).Shape = src.Shape
+			end
 		end
 		g.Name = "FxGhost"
 		g.Anchored = false
@@ -1359,6 +1364,9 @@ function WeaponFx.equip(model: Model, opts: any?)
 		weld.Part0 = src
 		weld.Part1 = g
 		weld.Parent = g
+		if not g:IsA("MeshPart") then
+			Shipped.wear(g)
+		end
 		g.Parent = parent
 		tween(g, 0.45, { Transparency = 1 }, (i - 1) * 0.01)
 		Debris:AddItem(g, 0.7)
