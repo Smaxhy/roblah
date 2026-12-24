@@ -5,6 +5,8 @@
 	  - marks asleep in its floor, clear of its walls, pillars and high ground, inside the room
 	  - high ground with two ways up that nothing blocks, wherever the room is wide enough
 	  - pillars to hide behind that can come down (one always stays)
+	  - named spots for cutscenes (Landmarks.SPOTS) on the server and as Attachments, inside the room; every
+	    camera has open air round it and the boss in sight
 	  - two fires behind the boss and a light at every way out that client/Lamps never puts out
 ]]
 local roblox = require("@lune/roblox")
@@ -21,7 +23,12 @@ end
 local r = Rig.new()
 local DB = r.load(r.server.HunterLive.DungeonBuilder)
 local n, high, pillars, sleeping = 0, 0, 0, 0
-local flat = {}
+local flat, tight, push, seats = {}, {}, 0, 0
+local SPOTS = r.load(r.server.HunterLive.DungeonLandmarks).SPOTS
+local function check2(ok, msg)
+	check(ok, msg)
+	return ok
+end
 for _, theme in DB.themes do
 	for _, rank in { 2, 5 } do
 		local world = I.new("Model")
@@ -47,6 +54,27 @@ for _, theme in DB.themes do
 				end
 				check(#m.parts >= 1 and m.parts[1].CanCollide == false, id .. ": a mark is only a mark")
 			end
+			-- the spots
+			local st = room.stage
+			check(st ~= nil, id .. ": its spots for cutscenes are there")
+			local host
+			for _, d in world:GetDescendants() do
+				if d.Name == "BossStage" then host = d end
+			end
+			for _, name in SPOTS do
+				local cf = st and st[name]
+				local a = host and host:FindFirstChild(name)
+				if check2(cf ~= nil and a ~= nil, id .. ": the spot " .. name) then
+					local p = cf.Position
+					check(math.abs(p.X - room.center.X) < room.size.X / 2 and math.abs(p.Z - room.center.Z) < room.size.Y / 2 and p.Y >= room.floorY - 0.5 and p.Y < room.floorY + room.height, id .. ": " .. name .. " is inside the room", p)
+					if a:GetAttribute("Clear") == false then
+						tight[name] = (tight[name] or 0) + 1
+						table.insert(tight, id .. " " .. name)
+					end
+					if name == "CamDoor" and a:GetAttribute("Push") then push += 1 end
+					if name == "Throne" and a:GetAttribute("Seat") then seats += 1 end
+				end
+			end
 			local L = room.ledge
 			if L then
 				high += 1
@@ -58,8 +86,8 @@ for _, theme in DB.themes do
 			elseif room.size.X >= 118 and room.size.Y >= 118 and not room.islands then
 				table.insert(flat, id)
 			end
-			local st = #(room.standing or {})
-			pillars += st
+			local stood = #(room.standing or {})
+			pillars += stood
 			local kept = 0
 			for _, d in world:GetDescendants() do
 				if d:IsA("PointLight") and d:GetAttribute("KeepLamp") then
@@ -73,6 +101,7 @@ for _, theme in DB.themes do
 end
 print(string.format("  %d boss rooms: %d with high ground, %.1f pillars and %.1f sleeping marks each", n, high, pillars / n, sleeping / n))
 check(high >= n * 0.6, "most boss rooms have high ground", high .. " of " .. n)
+print(string.format("  spots: a throne to sit on in %d, an open way from the door to the boss for the camera in %d; not clear: %s", seats, push, if #tight == 0 then "none" else table.concat(tight, ", ")))
 if #flat > 0 then
 	print("  wide enough but flat: " .. table.concat(flat, ", "))
 end

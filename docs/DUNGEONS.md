@@ -30,6 +30,11 @@ the boss drives into them, the last always left standing; and the place's own ha
 until the second phase, then lit, going off near you every few seconds, marked first. Fires burn by the door
 and behind the boss on every device.
 
+**Named spots for cutscenes** (`DungeonLandmarks.stage`): `Boss`, `Throne`, `Ceiling`, `WallLeft`, `WallRight`, `Pit`,
+`Door` and six for the camera (`CamDoor`, `CamLow`, `CamLeft`, `CamRight`, `CamHigh`, `CamBack`), worked out from what
+really stands in the room, so a camera there has open air round it and the boss in sight. On the server
+`layout.rooms[i].stage[name]`; on the client the Attachments of the unseen Part `BossStage`.
+
 The shapes a hall can be (`stage.shape`):
 
 | Shape | What it is |
