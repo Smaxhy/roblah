@@ -382,7 +382,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 			end
 			if k % 2 == 1 then
 				b:deco(V3(3.4, 1.4, 3.4), room:cf(x - s * 4, 10, z), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
-				b:glow((room:cf(x - s * 4, 11.6, z)).Position, 1.8, fire, 44, 1.8, BALL, "flame")
+				b:glow((room:cf(x - s * 4, 11.9, z)).Position, 2.6, fire, 58, 2.6, BALL, "flame")
 			end
 		end
 	end
@@ -479,11 +479,13 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 	-- dark hall has a far end to walk towards. Two bowls on the far wall, never put out (KeepLamp: client/Lamps)
 	for s = -1, 1, 2 do
 		local p = (room:cf(s * 20, 11.4, room.D - 4.4)).Position
-		b:deco(V3(4, 1.6, 4), CFrame.new(p), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
+		b:deco(V3(6, 2, 6), CFrame.new(p), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
 		b:deco(V3(1.2, 1.2, 4), CFrame.new(p) * CFrame.new(0, -0.6, -2.2), dark(tone, 0.35), M.Metal, { name = "ArenaFire", role = false })
-		local g = b:glow(p + V3(0, 1.7, 0), 2.2, fire, 52, 2, BALL, "flame")
-		local l = g:FindFirstChildWhichIsA("PointLight") or b:light(g, fire, 52, 2)
+		local g = b:glow(p + V3(0, 2.6, 0), 3.6, fire, 60, 3, BALL, "flame")
+		local l = g:FindFirstChildWhichIsA("PointLight") or b:light(g, fire, 60, 3)
 		l:SetAttribute("KeepLamp", true)
+		-- and two by the door you come in at: the first thing you stand in is warm
+		b:brazier(room:cf(s * 17, 0, 1) * A(0, 0, 0), fire, 5, 6)
 	end
 	b:shaft(at, room.H - 3, R * 0.7, pale(S.light, 0.4), 0)
 	b:light(b:deco(V3(1, 1, 1), CFrame.new(at + V3(0, math.min(room.H - 8, 30), 0)), WHITE, M.SmoothPlastic, { transparency = 1, name = "ArenaLight" }), pale(S.light, 0.45), 60, 2.6)

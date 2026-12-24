@@ -41,7 +41,7 @@ local DungeonBuilder = {}
 -- longest S-rank raid (a Red Gate: eleven halls and its boss room) comes to about 2,900 parts.
 DungeonBuilder.ROOM_BUDGET = {
 	halls = { 345, 365, 385, 405, 425, 445 }, -- (a hall is a run of spaces: server/HunterLive/DungeonSpaces)
-	boss = { 300, 315, 330, 345, 360, 375 },
+	boss = { 335, 350, 365, 380, 395, 410 },
 	["break"] = { 185, 185, 185, 185, 185, 185 },
 }
 -- A laid-out Gate's rooms cost a little more (four walls each, a frame on every way through, the
@@ -2196,11 +2196,19 @@ local function planTerrain(room: any, rand: any)
 	if room.kind == "boss" and shape ~= "arena" and not room.islands and not room.annex and W >= 118 and D >= 118
 		and not (room.gaps and (#(room.gaps.left or {}) > 0 or #(room.gaps.right or {}) > 0)) then
 		local side = if rand() < 0.5 then 1 else -1
-		plan.ledge = { side = side, depth = math.clamp(math.floor(W * 0.12), 14, 22), h = 5, run = 15, z0 = D * 0.24, z1 = D * 0.64, ramps = { D * 0.24 + 9, D * 0.64 - 9 }, plain = true }
+		-- (a wide room's stands out from the wall, with a way round behind it under an arcade)
+		local wide = W >= 170
+		plan.ledge = { side = side, inset = if wide then 20 else nil, depth = if wide then 24 else math.clamp(math.floor(W * 0.12), 14, 22), h = if wide then 7 else 5, run = if wide then 21 else 15, z0 = D * 0.24, z1 = D * 0.64, ramps = { D * 0.24 + 9, D * 0.64 - 9 }, plain = true }
+		-- low cover between the door and the boss: something to fight round on the open floor
+		for k, c in { { -0.17, 0.3 }, { 0.17, 0.3 }, { -0.21, 0.5 }, { 0.21, 0.5 } } do
+			if c[1] * side < 0 or not wide then
+				table.insert(plan.covers, { x = c[1] * W, z = c[2] * D, yaw = (if k % 2 == 0 then -1 else 1) * 0.5 })
+			end
+		end
 		local wallSide = if side < 0 then "left" else "right"
 		local L = plan.ledge
 		room.wallAt = function(s: string, along: number): number?
-			return if s == wallSide and along >= L.z0 and along <= L.z1 then L.h else nil
+			return if not L.inset and s == wallSide and along >= L.z0 and along <= L.z1 then L.h else nil
 		end
 		return
 	end

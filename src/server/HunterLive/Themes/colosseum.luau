@@ -46,22 +46,35 @@ return function(K)
 		dress = function(b: any, room: any)
 			local r = b.rand
 			-- the ring wall: a podium all round with seats climbing behind it on arches
-			b:sides(room, 16, function(base, i)
-				b:solid(V3(16 * (room.spread or 1) + 1, 8, 4), base * CFrame.new(0, 4, -2), STONE, M.Sandstone, { name = "Podium", role = "ruin_block" })
-				b:deco(V3(16 * (room.spread or 1) + 1, 3, 6), base * CFrame.new(0, 10, -1), TIER, M.Sandstone, { name = "Seats", role = "seat_tier" })
-				b:deco(V3(16 * (room.spread or 1) + 1, 3, 6), base * CFrame.new(0, 15, 1), dark(TIER, 0.08), M.Sandstone, { name = "Seats", role = "seat_tier" })
-				if room.kind == "boss" then
-					-- the seats are full: a row on each tier, looking down at you
-					local w = math.min(17 * (room.spread or 1), 16 * (room.spread or 1) + 1)
-					b:deco(V3(w, 3.4, 2.4), base * CFrame.new(0, 13.2, -2.2), TUNICS[i % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
-					if i % 2 == 0 then
-						b:deco(V3(w, 3.4, 2.4), base * CFrame.new(0, 18.2, -0.6), TUNICS[(i + 2) % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
+			if room.kind == "boss" then
+				-- THE GREAT ARENA: steep stands out from both side walls, full to the top, long banners over
+				-- them. Where the high ground runs, the crowd stands along the wall behind it.
+				b:sides(room, 32, function(base, i)
+					local w = 32 * (room.spread or 1) + 1
+					local onHigh = base.Position.Y > room.floorY + 1
+					local tiers = if onHigh then 2 else 4
+					for k = 1, tiers do
+						local high = (if k == 1 then 7 else 6.6 + (k - 1) * 3.6)
+						local out = (tiers - k) * 3.6 + 1.8
+						b:solid(V3(w, high, 3.8), base * CFrame.new(0, high / 2, -out), if k == 1 then STONE elseif k % 2 == 0 then TIER else dark(TIER, 0.12), M.Sandstone, { name = "Stand", role = if k == 1 then "ruin_block" else false })
+						for s = -1, 1, 2 do
+							if (k + (if s > 0 then 1 else 0) + i) % 4 ~= 0 then
+								b:deco(V3(w / 2 - 1, 3.4, 2.4), base * CFrame.new(s * w / 4, high + 1.7, -out), TUNICS[(i + k + (if s > 0 then 2 else 0)) % 4 + 1], M.Fabric, { name = "Crowd", role = "crowd_row" })
+							end
+						end
 					end
-				end
-				if (i + room.index) % 3 == 0 then
-					b:banner(base * CFrame.new(0, 0, -4.2), 4, 8, CLOTH, 8, b.accent, 0.4)
-				end
-			end)
+					b:banner(base * CFrame.new(0, 0, 0), 7, 15, if i % 2 == 0 then CLOTH else rgb(48, 78, 132), math.min(room.H - 6, 40), rgb(236, 196, 96), 0.6)
+				end)
+			else
+				b:sides(room, 16, function(base, i)
+					b:solid(V3(16 * (room.spread or 1) + 1, 8, 4), base * CFrame.new(0, 4, -2), STONE, M.Sandstone, { name = "Podium", role = "ruin_block" })
+					b:deco(V3(16 * (room.spread or 1) + 1, 3, 6), base * CFrame.new(0, 10, -1), TIER, M.Sandstone, { name = "Seats", role = "seat_tier" })
+					b:deco(V3(16 * (room.spread or 1) + 1, 3, 6), base * CFrame.new(0, 15, 1), dark(TIER, 0.08), M.Sandstone, { name = "Seats", role = "seat_tier" })
+					if (i + room.index) % 3 == 0 then
+						b:banner(base * CFrame.new(0, 0, -4.2), 4, 8, CLOTH, 8, b.accent, 0.4)
+					end
+				end)
+			end
 			b:ends(room, 20, function(base, i)
 				-- iron gates in the end walls, a torch by each
 				if i % 2 == 0 then
