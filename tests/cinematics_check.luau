@@ -312,7 +312,7 @@ end }
 local services = {
 	Players = Players, ReplicatedStorage = rs, RunService = RunService, TweenService = TweenService,
 	UserInputService = UIS, Lighting = lighting, Workspace = workspace, Debris = Debris,
-	ProximityPromptService = { PromptShown = Signal(), PromptHidden = Signal() },
+	ProximityPromptService = { PromptShown = Signal(), PromptHidden = Signal(), PromptTriggered = Signal() },
 	StarterGui = { GetCoreGuiEnabled = function()
 		return true
 	end, SetCoreGuiEnabled = function() end },
