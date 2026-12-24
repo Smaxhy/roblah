@@ -39,6 +39,30 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 	h.assert(seen > 0, "no words to check in " .. table.concat(names, ", "))
 end
 
+-- (BitLeveling) PLAYERS HERE as the city opens it, under the tabs it shares with Party and Invite
+function States.together(h, trading: boolean)
+	local function call(name: string)
+		if name == "spotState" then
+			return { ok = true, solo = true, asked = not trading, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
+		elseif name == "tradeState" then
+			return {
+				ok = true, money = 42, asks = {}, partyAsks = if trading then {} else { { userId = 9002, name = "Seo Ye-rin" } },
+				people = { { userId = 9001, name = "Han Jae-won" }, { userId = 9002, name = "Seo Ye-rin" }, { userId = 9003, name = "Bae Tae-oh" } },
+				mine = { { gear = "w_warlord_blade_3_s", name = "Warlord Blade" }, { gear = "w_iron_mace_3", name = "Iron Mace" } },
+				trade = if trading then { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "Warlord Blade", item = { k = "w", g = "w_warlord_blade_3_s" } } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } else nil,
+			}
+		elseif name == "partyList" then
+			return { ok = true, mine = if trading then nil else "gate", goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
+		end
+		return { ok = true }
+	end
+	local gui = States.overlay(h)
+	local function noop() end
+	h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
+	h.ui("Together").open(gui, call, function() end)
+	h.wait(0.5)
+end
+
 -- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
 -- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
 -- now, so each kind of moment gets its picture whichever boss is up
@@ -203,6 +227,28 @@ local function guildLife(h)
 	return life
 end
 
+-- (Roblox says nothing when a viewport draws blank: a picture's option keeps its name, in words, clear
+-- of the picture, so an empty box never hides which one it is: UI/LookPics)
+local function namedPictures(h)
+	local n, drawn = 0, 0
+	for _, box in h.realPlayerGui:GetDescendants() do
+		if box.Name == "PictureBox" then
+			local pic = box:FindFirstChild("Picture")
+			drawn += if pic and pic.ImageTransparency == 0 then 1 else 0
+			local b = box.Parent
+			local name = b:FindFirstChild("OptionName")
+			n += 1
+			h.assert(b:IsA("TextButton") and b.Active, "an option with a picture can't be pressed")
+			h.assert(name ~= nil and name.Visible and #name.Text > 0 and name.TextTransparency < 0.1, "an option with a picture has no name: " .. tostring(b:GetAttribute("Option")))
+			-- (two lines of 12 px letters, about 6.9 px each: a name longer than that is cut)
+			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and #name.Text * 6.9 <= 2 * name.AbsoluteSize.X * 0.92, "an option's name doesn't fit under its picture: " .. name.Text)
+			-- (the picture ends NAME_H over the foot of the tile; the name stands on the foot)
+			h.assert(box.Size.Y.Scale == 1 and box.Size.Y.Offset + box.Position.Y.Offset <= -30 and name.AnchorPoint.Y == 1 and name.Size.Y.Offset - name.Position.Y.Offset <= 31, "the picture is over the name")
+		end
+	end
+	h.assert(n > 5, "no option has a picture")
+	h.assert(drawn > 5, "the options' pictures aren't drawn: " .. drawn .. " of " .. n)
+end
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
 local function overlay(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -217,6 +263,7 @@ local function overlay(h)
 	gui.Parent = h.gui
 	return gui
 end
+States.overlay = overlay
 
 -- THE AUCTION HOUSE (server/AuctionHouse, in the rig's per-server store): listings from other
 -- Hunters, written into the store and its index the way a listing on another server would be
@@ -353,7 +400,7 @@ function States.cityMenu(h, sceneName: string, open: string?)
 	local scene = hud.s
 	local menu = CityMenu.new(gui, {
 		who = function()
-			return { name = "Seo-yun Han", class = "fighter", rank = 3, level = 24, money = "12 million won", crystals = 40 }
+			return { name = "Seo-yun Han", class = "fighter", rank = 3, level = 24, into = 144, need = 362, money = "12 million won", crystals = 40 }
 		end,
 		fight = function()
 			local d = scene.dungeon or {}
@@ -364,7 +411,14 @@ function States.cityMenu(h, sceneName: string, open: string?)
 			return def and Controls.label(def.key)
 		end,
 		life = function()
-			return { age = 24, key = "24", face = function(parent)
+			return { age = 24, key = "24", weapon = (function()
+				for _, g in h.state.life.gear or {} do
+					if g.slot == "weapon" then
+						return g.id
+					end
+				end
+				return "w_warlord_blade_3_s"
+			end)(), face = function(parent)
 				local v = h.ui("AvatarView").new(h.ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
 				v.frame.Parent = parent
 				v:set(h.state.life.appearance)
@@ -375,6 +429,11 @@ function States.cityMenu(h, sceneName: string, open: string?)
 		local it = table.clone(item)
 		it.id = id
 		it.onClick = function() end
+		if id == "skills" then
+			it.say = function()
+				return "15 points to spend"
+			end
+		end
 		if id == "more" then
 			it.fightShow = function(v)
 				return v.inGate ~= true
@@ -421,9 +480,11 @@ function States.combatOff(h)
 	if over then
 		over:Destroy()
 	end
-	local old = h.realPlayerGui:FindFirstChild("HunterCombatHud")
-	if old then
-		old:Destroy()
+	for _, name in { "HunterCombatHud", "HunterCornerGui" } do
+		local old = h.realPlayerGui:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
 	end
 	for _, g in h.combatHidden or {} do
 		g.Enabled = true
@@ -786,6 +847,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Tab_clothes"), "no Clothes tab")
 			h.wait(0.6)
+			namedPictures(h)
 			h.quiet()
 		end,
 	},
@@ -909,6 +971,9 @@ local STATES = {
 			end, 30, "no life after the birth")
 			-- (the opening card comes first: the tour waits for a clear screen)
 			h.clearPending()
+			if h.ui("Theme").isHunter() then
+				h.ctx.actions.startTutorial() -- (here it is asked for, in Settings)
+			end
 			h.waitFor(function()
 				return h.has("TutorialCard")
 			end, 30, "the tour didn't start")
@@ -923,6 +988,26 @@ local STATES = {
 				h.press("NextStep")
 			end
 			h.wait(0.8)
+		end,
+	},
+	{
+		name = "daily",
+		note = "The daily reward: the week's seven days, today's lit, one button.",
+		run = function(h)
+			h.waitFor(function()
+				return h.state.life ~= nil and h.state.life.alive
+			end, 30, "no life after the birth")
+			h.clearPending()
+			local gui = h.realPlayerGui:FindFirstChild("LifeSimModal")
+			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 } })
+			h.wait(0.6)
+			h.assert(h.has("Daily"), "no daily reward")
+		end,
+		after = function(h)
+			if h.dailyClose then
+				h.dailyClose()
+				h.wait(0.4)
+			end
 		end,
 	},
 	{
@@ -1143,6 +1228,55 @@ local STATES = {
 				hud.live = nil
 			end
 			hud:tell("In combat, 8s remaining", "warning")
+		end,
+	},
+	{
+		name = "class-page",
+		note = "Your class: the three steps, what the next one needs, the subclasses (client/UI/LadderPanel).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
+				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
+				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "class-new",
+		note = "Your class before the first step: three subclasses to choose from.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				class = "mage", title = "Mage", tier = 0, stored = 0, cap = 0, next = 1, nextMark = "S+", needLevel = 100, level = 12, licensed = true, why = "Class upgrades start at B-rank. A Hunter can awaken again to a higher rank.", capWhy = "Class upgrades start at B-rank. A Hunter can awaken again to a higher rank.",
+				subs = { { id = "a", name = "Fire Mage", blurb = "Flames that spread from one monster to the next." }, { id = "b", name = "Frost Mage", blurb = "Slow them, stop them, break them." }, { id = "c", name = "Storm Caller", blurb = "Lightning that jumps, from across the street." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
 		end,
 	},
 	{
@@ -1417,6 +1551,32 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "lost")
+		end,
+	},
+	{
+		name = "combat-red-forest",
+		note = "The Red Gate's forest: two ways out, the clock and the bosses, as two big numbers.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			groupDungeon(hud, { kind = "red", title = "The Red Forest", theme = "redforest", exitLocked = true, objective = "Two ways out: stay alive 6:42  OR  kill both bosses 1/2", forest = { left = 402, elf = 1, bear = 0 } })
+			hud.s.dungeon.room, hud.s.dungeon.carried = nil, nil
+			hud:paintTracker()
+			stepHud(hud, 30)
+			h.assert(h.visible(h.find("Forest") or h.gui) and h.findText("6:42") ~= nil, "no clock in the Red Forest")
+		end,
+	},
+	{
+		name = "level-gear",
+		note = "A level that put something on you: its picture, big, with the level and what it does.",
+		pack = "BitLeveling",
+		run = function(h)
+			local N = h.require(h.clientRoot.Notices)
+			N.clear()
+			N.gain({ level = 4, points = 4, text = "Rookie's Rain Cape: it's on your back now.", picture = "wr_rookie_rain_cape" })
+			h.wait(4)
+			h.assert(h.has("Alert"), "no card for the level's gear")
 		end,
 	},
 	-- GOING IN TOGETHER (server/HunterLive/Dungeon's group view): four Hunters in one B-rank Gate,
@@ -3281,6 +3441,7 @@ local STATES = {
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its outfit")
 			h.assert(h.findText("PRESETS") == nil and h.findText("WEAR MY CLASS") == nil, "the creator still offers presets")
+			namedPictures(h)
 		end,
 	},
 	{
@@ -3316,6 +3477,7 @@ local STATES = {
 			end, R6Rig, { tab = "hair" })
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its hair")
+			namedPictures(h)
 		end,
 	},
 	{
@@ -3708,28 +3870,74 @@ local STATES = {
 		end,
 	},
 	{
-		name = "together-trade",
-		note = "PLAY TOGETHER: your rival's challenge, an open trade (both sides, the confirm), the party finder with a post and a friend here.",
+		name = "friends-group",
+		note = "PLAY WITH FRIENDS: somebody asks you, your group (one ready, one asked), friends in the game and players here, each with the one thing a press does.",
 		pack = "BitLeveling",
 		run = function(h)
 			local gui = overlay(h)
 			local function call(name: string)
-				if name == "spotState" then
-					return { ok = true, solo = true, asked = true, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
-				elseif name == "tradeState" then
-					return { ok = true, money = 42, asks = {}, partyAsks = { { userId = 9002, name = "Seo Ye-rin" } }, people = {}, mine = { { gear = "w_a", name = "★★ Frostbite Saber" }, { gear = "w_b", name = "★ Iron Spear" } },
-						trade = { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "★★ Frostbite Saber" } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } }
-				elseif name == "partyList" then
-					return { ok = true, mine = nil, goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
+				if name == "fsState" then
+					return {
+						ok = true, own = false, count = 5, asks = { { group = "g2", name = "Sora", userId = 7, open = true } },
+						group = { leader = true, leaderName = "You", ready = 2, asked = 1, members = { { userId = 1, name = "MinaPlays", ready = true, you = true }, { userId = 2, name = "JunTheTank", ready = true }, { userId = 3, name = "AriWaves", ready = false } } },
+						friends = { { userId = 2, name = "JunTheTank", here = true, note = "In this server", state = "in" }, { userId = 3, name = "AriWaves", note = "In Seoul, another server", state = "asked" }, { userId = 4, name = "Kai_Night", note = "In their own server", own = true } },
+						players = { { userId = 5, name = "RiverFox" } },
+					}
 				end
 				return { ok = true }
 			end
-			-- (as the city has it: under the tabs it shares with Party and Invite)
-			local function noop() end
-			h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
-			h.ui("Together").open(gui, call, function() end)
-			h.wait(0.5)
-			h.assert(h.has("Together"), "the Together screen didn't open")
+			h.ui("FriendsPlay").open(gui, call, { toast = function() end })
+			h.wait(0.6)
+			h.assert(h.has("FriendsPlay") and h.has("PlayTogether"), "the friends window or its PLAY didn't open")
+		end,
+	},
+	{
+		name = "friends-own",
+		note = "PLAY WITH FRIENDS, on your own server: who is here, who can still be asked, and the way back to a public one.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local function call(name: string)
+				if name == "fsState" then
+					return {
+						ok = true, own = true, count = 3, asks = {},
+						group = { leader = true, leaderName = "You", ready = 3, asked = 0, members = { { userId = 1, name = "MinaPlays", ready = true, you = true }, { userId = 2, name = "JunTheTank", ready = true }, { userId = 3, name = "AriWaves", ready = true } } },
+						friends = { { userId = 4, name = "Kai_Night", note = "Another server" } }, players = {},
+					}
+				end
+				return { ok = true }
+			end
+			h.ui("FriendsPlay").open(gui, call, { toast = function() end })
+			h.wait(0.6)
+			h.assert(h.has("ToPublic") and h.has("Friend_4"), "the way back, or a friend to ask, isn't there")
+		end,
+	},
+	{
+		name = "friends-trip",
+		note = "The cover while you change servers: where to, and that your life is saved.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("FriendsPlay").push({ friendTrip = { on = true, text = "Going to your own server" } }, function() end, function() end)
+			h.wait(0.3)
+			h.assert(h.has("FriendTrip"), "the cover didn't come up")
+		end,
+	},
+	{
+		name = "together-trade",
+		note = "PLAYERS HERE with a trade open: both sides next to each other, what you put in, the confirm.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.together(h, true)
+			h.assert(h.has("Together") and h.has("Theirs") and h.has("Confirm"), "the trade didn't open")
+		end,
+	},
+	{
+		name = "together",
+		note = "PLAYERS HERE: a rival's fight, a place in your party, what you look for, and everyone on this server.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.together(h, false)
+			h.assert(h.has("Together") and h.has("Goals") and h.has("Trade_9001"), "the Together screen didn't open")
 		end,
 	},
 	{

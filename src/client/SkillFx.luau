@@ -1211,7 +1211,9 @@ SHAPES.legion = function(d, I)
 		end
 		local row=math.floor((i-1)/4)
         local side=((i-1)%4-(math.min(army-row*4,4)-1)/2)*4
-        local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1] else style
+        local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1]
+			elseif style=="wolfpack" then "wolf" -- (five beasts are five, not five packs of three)
+			else style
         buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration)
 	end
 	flourish(I, I.to + Vector3.new(0, 1, 0), 1)
@@ -1571,6 +1573,20 @@ E.mon_tarnak_endless_horde = function(d, I)
 end
 
 -- a cast gathering: a circle at the caster's feet in the element, rising light, for the cast time
+-- your own move, in the frame you press it: its element lights at what you hold. The gathering
+-- itself waits for the server's word, a tenth of a second and more on a phone
+function SkillFx.press(model: any, id: string?)
+	Watch.try("SkillFx: press", function()
+		local ab = Abilities.byId[id or ""]
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		if not root or not ab then
+			return
+		end
+		local at = (require(script.Parent:WaitForChild("WeaponFx")) :: any).muzzleOf(model) or root.Position + root.CFrame.LookVector * 1.6 + Vector3.new(0, 0.4, 0)
+		CombatFx.glowAt(at, CombatFx.palette(ab.element).core, 1.3 + (tonumber(ab.tier) or 1) * 0.12, 0.2, { bright = 2 })
+	end)
+end
+
 function SkillFx.cast(d: any)
 	if type(d) ~= "table" or not ctx.root then
 		return

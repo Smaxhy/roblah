@@ -59,6 +59,10 @@ function StageFx:part(props: any): BasePart
 	for k, v in props do
 		(p :: any)[k] = v
 	end
+	local Shipped = optional("FxShipped")
+	if Shipped then
+		Shipped.dress(p) -- (light is never a lit block)
+	end
 	p.Parent = self.folder
 	return p
 end
@@ -199,26 +203,46 @@ function StageFx:arrive(ground: Vector3, color: Color3)
 end
 
 -- (its middle, cut along local X: from one side to the other in a moment, bulging toward -Z)
+-- (a crescent of light: curved Beams, a hot thin one in a wide faint one, thinning away to nothing)
 function StageFx:slash(cf: CFrame, color: Color3, length: number, life: number?)
-	local n = if self.lite then 9 else 15
 	local t = life or 0.3
+	local r = length * 0.6
+	local span = math.rad(62)
+	local n = 4
+	local host = self:part({ Size = V(0.1, 0.1, 0.1), CFrame = cf, Transparency = 1 })
+	local ends = {}
+	for i = 0, n do
+		local a = (i / n * 2 - 1) * span
+		local at = Instance.new("Attachment")
+		at.CFrame = CFrame.fromMatrix(V(math.sin(a) * r, 0, -(math.cos(a) - 0.7) * r), V(math.cos(a), 0, math.sin(a)), Vector3.yAxis)
+		at.Parent = host
+		ends[i] = at
+	end
+	local reach = 4 / 3 * math.tan(span * 2 / n / 4) * r
+	local function wide(i: number, k: number): number
+		local u = i / n * 2 - 1
+		local fat = math.max(0, 1 - u * u) ^ 0.7
+		return if k == 1 then 0.5 * fat + 0.03 else 1.5 * fat + 0.05
+	end
 	for i = 1, n do
-		local u = (i - 0.5) / n * 2 - 1
-		local a = u * math.rad(62)
-		local r = length * 0.6
-		local fat = (1 - u * u) ^ 0.7
-		local seg = r * math.rad(124) / n * 1.12
-		local spot = cf * CFrame.new(math.sin(a) * r, 0, -(math.cos(a) - 0.7) * r) * CFrame.Angles(0, -a, 0)
 		for k = 1, 2 do
-			local w = if k == 1 then 0.5 * fat + 0.06 else 1.5 * fat + 0.1
-			local p = self:part({ Size = V(seg, if k == 1 then 0.12 else 0.06, w), CFrame = spot, Color = if k == 1 then WHITE else color, Transparency = 1 })
-			task.delay((i - 1) * 0.006, function()
-				p.Transparency = if k == 1 then 0 else 0.35
-				tween(p, t, { Transparency = 1, Size = V(seg, 0.03, w * 0.15) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			local b = Instance.new("Beam")
+			b.Attachment0, b.Attachment1 = ends[i - 1], ends[i]
+			b.CurveSize0, b.CurveSize1 = reach, reach
+			b.FaceCamera = true
+			b.LightInfluence, b.LightEmission, b.Brightness = 0, 1, 2
+			b.Segments = 8
+			b.Color = ColorSequence.new(if k == 1 then WHITE else color)
+			b.Transparency = NumberSequence.new(if k == 1 then 0 else 0.45)
+			b.Width0, b.Width1 = 0, 0
+			b.Parent = host
+			task.delay((i - 1) * 0.022, function()
+				b.Width0, b.Width1 = wide(i - 1, k), wide(i, k)
+				tween(b, t, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			end)
-			Debris:AddItem(p, t + 0.2)
 		end
 	end
+	Debris:AddItem(host, t + 0.2)
 end
 
 function StageFx:shatter(model: Model, color: Color3)
@@ -237,7 +261,7 @@ function StageFx:shatter(model: Model, color: Color3)
 		local at = d.CFrame
 		local up = V(self.rng:NextNumber(-3, 3), self.rng:NextNumber(3, 11), self.rng:NextNumber(-3, 3))
 		local s = math.clamp((size.X + size.Y + size.Z) / 6, 0.2, 0.75)
-		local p = self:part({ Size = V(s * 0.5, s, s * 0.5), CFrame = at, Color = WHITE:Lerp(color, 0.7), Transparency = 0.05 })
+		local p = self:part({ Shape = Enum.PartType.CornerWedge, Size = V(s * 0.4, s * 1.2, s * 0.4), CFrame = at, Color = WHITE:Lerp(color, 0.7), Transparency = 0.05 })
 		local life = self.rng:NextNumber(0.7, 1.5)
 		tween(p, life, { CFrame = at * CFrame.Angles(self.rng:NextNumber(-3, 3), self.rng:NextNumber(-3, 3), 0) + up, Size = V(0.04, 0.12, 0.04), Transparency = 1 })
 		Debris:AddItem(p, life + 0.05)

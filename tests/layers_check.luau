@@ -168,7 +168,7 @@ Rig.run(h, function()
 		{ "auction", function() A.openAuctionHouse() end },
 		{ "association", function() A.openAssociation() end },
 		{ "forge", function() A.openForge() end },
-		{ "strings", menu("strings") },
+		-- (the weapon strings are in the fight menu alone: UI/CityMenu)
 		{ "a question", function() Kit.window({ parent = live, name = "Ask", title = "Sure?", fit = true, kind = "ask", zIndex = 130 }) end },
 	}
 	local card = nil
@@ -195,7 +195,7 @@ Rig.run(h, function()
 		{ "forge", function() A.openForge() end },
 		{ "association", function() A.openAssociation() end },
 		{ "auction", function() A.openAuctionHouse() end },
-		{ "assets", function() A.openAssets() end },
+		{ "places", function() A.openPlaces() end },
 		{ "a question", function() Prompt.show(h.realPlayerGui.LifeSimSheets and h.wrap(h.realPlayerGui.LifeSimSheets.Column), { title = "Sure?", text = "It can't be undone.", buttons = { { label = "Yes" }, { label = "No" } } }) end },
 		{ "a card", function()
 			if h.state.life.pending then
@@ -236,7 +236,8 @@ Rig.run(h, function()
 		local wrong, n = {}, 0
 		for _, a in good do
 			for _, b in good do
-				if a == b then
+				-- (the bag IS the Gear page: opening it again with its own key closes it)
+				if a == b or ((a[1] == "bag" or a[1] == "gear") and (b[1] == "bag" or b[1] == "gear")) then
 					continue
 				end
 				ready()

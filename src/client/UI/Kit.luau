@@ -1245,7 +1245,10 @@ end
 --   Kit.note(w.body, "One plain sentence.", order)         a sentence
 --   Kit.bar({ parent, order, value = 0.4, color, height }) a bar: { frame, fill, set(v, animate) }
 --   Kit.meter({ parent, order, label, value, max, color }) a label, a number and a bar
---   Kit.empty(w.body, "No one here yet. Ask a friend.")    what a list says with nothing in it
+--   Kit.empty(w.body, "No one here yet.", order, "invite") what a list says with nothing in it, and
+--                                                          a button that gets the first one: a way
+--                                                          (UI/Ways), { "Words", fn }, or
+--                                                          { see = "Name" }, a button already there
 --   Kit.status(row, "Ready", "good")                       a word at a row's right end
 
 local PARTS_Z = 40
@@ -1265,19 +1268,69 @@ function Kit.note(parent: Instance?, text: string, order: number?, color: Color3
 	return Kit.text({ Name = "Note", Text = text, FontFace = F.ui, TextSize = 14, TextColor3 = color or C.sub, LayoutOrder = order or 0, ZIndex = z, Parent = parent })
 end
 
-function Kit.empty(parent: Instance?, text: string, order: number?): TextLabel
-	local t = Kit.note(parent, text, order, C.faint)
-	t.Name = "Empty"
+function Kit.empty(parent: Instance?, text: string, order: number?, act: any?): TextLabel
+	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
+	local f = new("Frame", { Name = "Empty", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order or 0, ZIndex = z, Parent = parent }, {
+		Kit.list(12, nil, Enum.HorizontalAlignment.Center),
+		Kit.padding(20, 16, 20, 16),
+	})
+	local t = Kit.note(f, text, 1, C.sub)
+	t.Name = "Words"
 	t.TextXAlignment = Enum.TextXAlignment.Center
-	Kit.padding(20, 16, 20, 16).Parent = t
+	local words, go = nil, nil
+	if type(act) == "string" then
+		local way = (require(script.Parent:WaitForChild("Ways") :: any) :: any).of(act)
+		if way then
+			words, go = way.text, way.go
+		end
+		f:SetAttribute("Way", act)
+	elseif type(act) == "table" then
+		words, go = act[1], act[2]
+		f:SetAttribute("Way", act.see)
+	end
+	if words and go then
+		local b = Kit.button({ name = "EmptyGo", text = words, plain = true, style = "primary", textSize = 14, size = UDim2.fromOffset(210, 44), order = 2, zIndex = z + 1, parent = f, onClick = go })
+		b:SetAttribute("Empty", true)
+	end
 	return t
+end
+
+-- A PLAYER'S FACE: Roblox's own picture of them in a round frame, the first letter of their name
+-- under it (it is what shows until the picture is there). o: { id, name, size, ring, dim }
+function Kit.face(o: any): Frame
+	local px = o.size or 40
+	local z = o.zIndex or 3
+	local name = if o.name and o.name ~= "" then tostring(o.name) else "?"
+	local f = new("Frame", { Name = o.key or "Face", BackgroundColor3 = C.panelLo:Lerp(C.strokeHi, 0.12), BorderSizePixel = 0, Size = UDim2.fromOffset(px, px), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
+		Kit.round(),
+		Kit.stroke(o.ring or C.strokeHi, if o.ring then 2 else 1, if o.ring then 0.1 else 0.8),
+	})
+	new("TextLabel", { Name = "Letter", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = string.upper(utf8.char(utf8.codepoint(name, 1))), FontFace = F.title, TextSize = if px >= 56 then 22 else 17, TextColor3 = C.sub, ZIndex = z, Parent = f })
+	local id = tonumber(o.id)
+	if id and id > 0 then
+		new("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=%d&h=%d", id, if px > 60 then 150 else 100, if px > 60 then 150 else 100), ImageTransparency = if o.dim then 0.5 else 0, ZIndex = z + 1, Parent = f }, { Kit.round() })
+	end
+	return f
+end
+
+-- SOMEBODY ASKS YOU SOMETHING: their face, what they want, yes and no side by side.
+-- o: { parent, order, name, who = { id, name }, title, sub, yes = { "Join", fn, name? }, no = { "Not now", fn, name? } }
+function Kit.question(o: any): Frame
+	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
+	local card = new("Frame", { Name = o.name or "Question", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, { Kit.corner(10), Kit.stroke(C.accent, 1.2, 0.35), Kit.list(0) })
+	Kit.row({ parent = card, name = "Who", order = 1, plain = true, height = 64, icon = Kit.face({ name = o.who.name, id = o.who.id, size = 40 }), title = o.title, sub = o.sub })
+	local two = new("Frame", { Name = "Answer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 2, ZIndex = z, Parent = card }, { Kit.padding(0, 12, 12, 12) })
+	for i, b in { o.yes, o.no } do
+		Kit.button({ name = b[3] or (if i == 1 then "Yes" else "No"), text = b[1], plain = true, textSize = 14, style = if i == 1 then "primary" else "ghost", size = UDim2.new(0.5, -4, 1, 0), position = UDim2.new((i - 1) * 0.5, (i - 1) * 4, 0, 0), zIndex = z + 1, parent = two, onClick = b[2] })
+	end
+	return card
 end
 
 -- nothing came back: what went wrong and a button that asks once more (never an empty window)
 function Kit.again(parent: Instance?, text: string?, order: number?, onClick: () -> ()): TextButton
 	local t = Kit.empty(parent, text or "No answer from the server.", order)
-	t.Name = "NoAnswer"
-	t.TextColor3 = C.sub
+	local f: any = t.Parent
+	f.Name = "NoAnswer"
 	return (Kit.button({ name = "TryAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
 end
 
@@ -1651,6 +1704,74 @@ function Kit.wash(parent: Instance, o: any?): Frame
 	})
 end
 
+-- THE HEAD OF A MAIN WINDOW: its own place, built from parts (client/SceneArt: the street at night
+-- for the city, the training hall for your skills), sinking into the panel under the words. The
+-- picture comes in a moment after the window, so opening is never slower for it, and on the lowest
+-- graphics it stays a wash of colour. o: { parent, scene, seed, color, height | size, position,
+-- zIndex, radius, clear = how much of the place shows on its bright side (0 to 1), even = the same
+-- all over (a figure stands in the middle of it) }
+function Kit.hero(o: any): Frame
+	local z, r = o.zIndex or 2, o.radius or 12
+	local tint = o.color or C.accent
+	local hero = new("Frame", {
+		Name = "Hero",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Position = o.position or UDim2.new(),
+		Size = o.size or UDim2.new(1, 0, 0, o.height or 120),
+		ZIndex = z,
+		Parent = o.parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, r) }),
+		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(C.panelHi, C.panelHi:Lerp(tint, 0.3)) }),
+	})
+	local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = hero })
+	-- (dark on the side the words are on, then down into the panel)
+	new("Frame", { Name = "Shade", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = hero }, {
+		new("UICorner", { CornerRadius = UDim.new(0, r) }),
+		new("UIGradient", { Transparency = if o.even then NumberSequence.new(o.even) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.42, 0.24), NumberSequenceKeypoint.new(1, o.clear or 0.72) }) }),
+	})
+	new("Frame", { Name = "Sink", BackgroundColor3 = C.panel, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.4, 0), Size = UDim2.new(1, 0, 0.6, 1), ZIndex = z + 1, Parent = hero }, {
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 0) }) }),
+	})
+	-- (the fine edge under it, in the window's own colour)
+	new("Frame", { Name = "Edge", BackgroundColor3 = tint, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 2, Parent = hero }, {
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.35, 0.6), NumberSequenceKeypoint.new(1, 0.9) }) }),
+	})
+	if o.scene then
+		task.defer(function()
+			pcall(function()
+				local client = script.Parent.Parent
+				if hero.Parent == nil or require(client:WaitForChild("Graphics") :: any).applied == "low" then
+					return
+				end
+				require(client:WaitForChild("SceneArt") :: any).draw(art, o.scene, o.seed or 7, { empty = true, env = o.env })
+				for _, c in art:GetChildren() do
+					new("UICorner", { CornerRadius = UDim.new(0, r), Parent = c })
+				end
+			end)
+		end)
+	end
+	return hero
+end
+
+-- (whose place it is: a window by its name. One with no place of its own keeps the plain light)
+Kit.PLACE = {
+	CityMap = "street", CityStories = "cafe", CityBattles = "hunter_plaza", CityLine = "train", FirstSteps = "hunter_riverside",
+	Residences = "home", Places = "home", Together = "park", TravelDesk = "market", StreetWar = "alley", GuildWar = "hunter_site",
+	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
+	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
+	PartySheet = "hunter_plaza", NpcProfile = "cafe", Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
+}
+function Kit.headScene(frame: Instance, name: string?, height: number, z: number, color: Color3?): Frame?
+	local scene = Theme.isHunter() and Kit.PLACE[name or ""]
+	if not scene then
+		return nil
+	end
+	return Kit.hero({ parent = frame, scene = scene, seed = 7, color = color, height = height, zIndex = z, clear = 0.55 })
+end
+
 -- TWO FRAMES, and every page is one of them, in the middle of the screen:
 --   page   a part of the game (gear, news, journal, the auction, the legacy book)
 --   card   a short list or a question
@@ -1703,7 +1824,7 @@ function Kit.window(o: any): any
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
 	})
 	Kit.stroke(C.strokeHi, 1, 0.72).Parent = frame
-	if not o.fit then
+	if not o.fit and not Kit.headScene(frame, o.name, if o.sub and o.sub ~= "" then 69 else 53, z) then
 		Kit.wash(frame, { zIndex = z })
 	end
 	w.frame = frame

@@ -322,7 +322,7 @@ function Hud.build(ctx, parent)
 		Position = UDim2.new(0, TEXT_X, 0, 16),
 		Size = UDim2.new(1, -96 - TEXT_X, 0, 32),
 		Text = "",
-		FontFace = F.display,
+		FontFace = if Theme.isHunter() then F.title else F.display,
 		TextSize = 28,
 		TextScaled = true,
 		TextColor3 = C.text,
@@ -1645,6 +1645,7 @@ function Hud:buildLeft()
 	})
 	Kit.corner(8).Parent = stage
 	Kit.stroke(C.strokeHi, 1, 0.86).Parent = stage
+	self.stage = stage
 	-- light rising from the floor behind them, in the color of their nature
 	self.stageGlow = new("Frame", {
 		Name = "Glow",
@@ -1727,7 +1728,7 @@ function Hud:buildLeft()
 		Position = UDim2.fromOffset(0, 240),
 		Size = UDim2.new(1, 0, 0, 30),
 		Text = "",
-		FontFace = F.display,
+		FontFace = if Theme.isHunter() then F.title else F.display,
 		TextSize = 28,
 		TextScaled = true,
 		TextColor3 = C.text,
@@ -2088,7 +2089,7 @@ function Hud:setLife(life)
 			Kit.raise(self.portraitRank, 4)
 		end
 	end
-	self.nameLabel.Text = string.upper(life.first .. " " .. life.last)
+	self.nameLabel.Text = life.first .. " " .. life.last -- (as the city writes it: UI/CityMenu)
 	local work = if life.career then (life.career.rank .. ", " .. life.career.name) else "No work"
 	-- the same life a year (or more) on: the numbers roll and the year is marked (Hud:yearPassed)
 	local sameLife = previous ~= nil and previous.id == life.id
@@ -2136,7 +2137,7 @@ function Hud:setLife(life)
 				end
 			end
 			if rank then
-				local pill = HunterUi.rankPill(rank, string.upper(Theme.rankLetters[rank] .. "-rank Hunter"), 22)
+				local pill = HunterUi.rankPill(rank, Theme.rankLetters[rank] .. "-rank Hunter", 22)
 				pill.LayoutOrder = 1
 				pill.Parent = self.licence
 				Tip.attach(pill, life.form.name, life.form.desc)
@@ -2150,6 +2151,17 @@ function Hud:setLife(life)
 			end
 		end
 		self.figure:set(life.appearance)
+		-- (behind you, the place your days are spent: home, then school, then your work or the street)
+		if hunter and self.stage and self.wide then
+			local place = if (life.age or 0) < 6 then "home" elseif (life.age or 0) < 18 then "school" elseif life.hw and life.hw.licensed then "hunter_plaza" elseif life.job then "office" else "street"
+			if self.stagePlace ~= place then
+				self.stagePlace = place
+				if self.stageArt then
+					self.stageArt:Destroy()
+				end
+				self.stageArt = Kit.hero({ parent = self.stage, scene = place, seed = 7, color = C.accent, size = UDim2.fromScale(1, 1), zIndex = 0, radius = 8, even = 0.5 })
+			end
+		end
 	end
 	-- YOUR CLASS, plainly, by the name (left panel and the phone's file card)
 	if hunter then

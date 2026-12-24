@@ -900,6 +900,8 @@ local spec = {
 	--              everyone inside decides: Dungeon's G.harden). bossHp, bossDmg: a boss's, on top;
 	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure)
 	-- (Medium and Hard keep the ids of the two worlds there were before: saved lives stay as they are)
+	-- (a new life never ends the one you have: it waits in its own place, the title's MY LIVES)
+	keepLives = true,
 	difficulties = {
 		order = { "easy", "normal", "crisis", "extreme" },
 		default = "normal",
@@ -1290,15 +1292,18 @@ local spec = {
 					licenceCard = "rd_licence",
 				},
 				-- RE-ASSESSMENT: a rank goes up only when it's earned. A life whose Gate record
-				-- (raids) and main stat have outgrown its rank is called in, rarely (a chance a
-				-- year), and measured one rank higher (sometimes two). The Leveler is called in
-				-- far more readily and climbs all the way to S.
+				-- (raids, in all) and main stat have outgrown its rank is called in and measured one
+				-- rank higher. Up to `sure` the letter comes the moment it's earned: D is a few
+				-- Gates, C a real step, B is work (the owner: "it's too hard to become B or C",
+				-- "better early game progression"). A and S stay rare: a chance a year, as they were.
+				-- The Leveler is called in far more readily and climbs all the way to S.
 				reassess = {
 					card = "aw_reassess_",
 					maxAge = 55,
 					chance = 0.07,
-					raids = { 10, 16, 22, 30, 40 }, -- by the current rank, E .. A
-					stat = { 90, 140, 200, 280, 380 },
+					sure = 4, -- (a rank under this goes up for sure)
+					raids = { 3, 9, 22, 30, 40 }, -- by the current rank, E .. A
+					stat = { 25, 60, 120, 280, 380 },
 					leveler = { chance = 0.5, raids = { 3, 6, 9, 13, 18 }, stat = { 40, 70, 110, 160, 230 } },
 				},
 				-- the Hunter classes the manhwa uses (Fighter, Mage, Assassin, Tanker, Ranger,

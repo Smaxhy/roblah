@@ -1951,15 +1951,16 @@ function CombatFx.afterimage(model: Instance?, color: Color3, life: number?, fal
 			if src and src:IsA("BasePart") and src.Transparency < 0.9 then
 				made += 1
 				local cf, size = src.CFrame, src.Size
-				livePart(nil, { Keep = true, Size = size * 1.04, Color = color, Material = Enum.Material.SmoothPlastic, CFrame = cf, Transparency = 0.5 }, l, function(p, t)
-					p.Transparency = 0.5 + 0.5 * t
+				-- (a limb of light where each limb was: copies of the plain limbs were a man of boxes)
+				livePart(nil, { Size = size * 1.04, Color = color, CFrame = cf, Transparency = 0.35 }, l, function(p, t)
+					p.Transparency = 0.35 + 0.65 * t
 					p.Size = size * (1.04 + 0.1 * t)
 				end)
 			end
 		end
 	end
 	if made == 0 and fallbackAt then
-		livePart(nil, { Keep = true, Size = Vector3.new(2, 5, 1), Color = color, Material = Enum.Material.ForceField, CFrame = CFrame.new(fallbackAt), Transparency = 0.1 }, l, function(p, t)
+		livePart(nil, { Size = Vector3.new(2, 5, 1), Color = color, CFrame = CFrame.new(fallbackAt), Transparency = 0.1 }, l, function(p, t)
 			p.Transparency = 0.1 + 0.9 * t
 		end)
 	end

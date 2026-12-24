@@ -786,7 +786,9 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 		end
 	end
 	report.stopped = stopped
-	KitCodec.forget()
+	if not (entries[1] and entries[1].make) then
+		KitCodec.forget()
+	end
 	if report.made == 0 then
 		kit:Destroy()
 		report.why = report.why or "no mesh could be built"
@@ -1093,6 +1095,11 @@ function KitFromData.arm(name: string, first: boolean?)
 		end
 		armsBusy = false
 	end)
+end
+
+-- (Hunter/MonsterKit's meshes, a kind at a time: under the same memory watch and frame budget)
+function KitFromData.extra(entries: { any }): (any, any)
+	return KitFromData.build("kit", { entries = entries, healthy = healthy, kept = kept, atOnce = 2 })
 end
 
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }

@@ -50,6 +50,7 @@ C.AT_ONCE = 3 -- figures being worked on at once
 C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
 C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
 C.AGAIN = { 2, 4, 8, 15, 30, 60 } -- (seconds before a mesh that failed is tried again)
+C.CASUAL = 160 -- meshes kept made that only small pictures have shown (UI/LookPics: a list of haircuts)
 C.KEEP = 48 -- far figures kept made after nobody wears them
 C.FULL_SHARE, C.MID_SHARE, C.MID = 1 / 7, 1 / 4, 2.4
 C.SLACK = 1.12 -- (a step out is taken this much later than a step in, so nobody flickers between two)
@@ -273,11 +274,40 @@ local function template(mesh: string, tint: string?, base: Color3?): any
 	end
 	return part
 end
-local function templateFor(p: Instance): any
-	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color)
-end
 local function keyOf(p: Instance): string
 	return keyFor(p:GetAttribute("GarbMesh") or "", p:GetAttribute("GarbTint"), (p :: any).Color)
+end
+-- (what only a list's small pictures have shown is let go, the longest unseen first: someone who
+-- looks through every haircut isn't left with all of them in memory. Copies in use stay as they are)
+local casual: { [string]: number } = {}
+local worn: { [string]: boolean } = {}
+local casualN = 0
+local function templateFor(p: Instance, small: boolean?): any
+	local key = keyOf(p)
+	if not small then
+		worn[key] = true
+		if casual[key] then
+			casual[key] = nil
+			casualN -= 1
+		end
+	elseif not worn[key] and not p:GetAttribute("GarbTint") then
+		if not casual[key] then
+			casualN += 1
+			if casualN > C.CASUAL then
+				local old, at = nil, math.huge
+				for k, t in casual do
+					if t < at and templates[k] ~= "wait" then old, at = k, t end
+				end
+				if old then
+					if templates[old] then templates[old]:Destroy() end
+					templates[old], casual[old] = nil, nil
+					casualN -= 1
+				end
+			end
+		end
+		casual[key] = os.clock()
+	end
+	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color)
 end
 C.template = template
 
@@ -603,7 +633,7 @@ local function showFull(fig: any): boolean
 			while at < #list and alive(fig) and fig.want == 0 and not C.failed do
 				at += 1
 				local key = keyOf(list[at])
-				if templates[key] == nil then pcall(templateFor, list[at]) end
+				if templates[key] == nil then pcall(templateFor, list[at], fig.casual) end
 				breathe()
 			end
 		end)
@@ -613,7 +643,7 @@ local function showFull(fig: any): boolean
 		if not alive(fig) or fig.want ~= 0 then
 			return false
 		end
-		local t = templateFor(p)
+		local t = templateFor(p, fig.casual)
 		if t and p.Parent and not fig.laid[p] then
 			fig.laid[p] = lay(fig, p, t, covered)
 			if p:GetAttribute("GarbBody") and not covered then hideLimbs(fig) end
@@ -696,7 +726,7 @@ function C.adopt(p: Instance)
 	local model = p.Parent :: Instance
 	local fig = figs[model]
 	if not fig then
-		fig = { model = model, parts = {}, laid = {}, limbs = {}, conns = {}, fade = 0, want = 0, shown = nil, dirty = true, born = os.clock() }
+		fig = { model = model, parts = {}, laid = {}, limbs = {}, conns = {}, fade = 0, want = 0, shown = nil, dirty = true, born = os.clock(), casual = model:GetAttribute("SmallPicture") ~= nil }
 		figs[model] = fig
 	end
 	if fig.parts[p] then
@@ -748,7 +778,8 @@ function C.sort(list: { any }, near: number): ()
 	local mine = if most and most[1] <= 0 then 1 else 0
 	for _, f in list do
 		if f.always then
-			f.want = if f.mine and not f.stuck then mine else 0
+			-- (a whole outfit the size of a stamp: UI/LookPics asks for the mid shape, a tenth of the full one)
+			f.want = if f.stuck then 0 elseif f.lite then 1 elseif f.mine then mine else 0
 			continue
 		end
 		local now = f.shown or 2
@@ -786,6 +817,9 @@ function C.look(eye: Vector3?, zoom: number?)
 			fig.again = nil
 			if fig.shown == 0 then fig.dirty = true end
 		end
+		-- (a list's small picture: marked after it's built)
+		local small = model:GetAttribute("SmallPicture")
+		fig.casual, fig.lite = small ~= nil, small == "lite"
 		fig.live = model:IsDescendantOf(workspace)
 		fig.mine = isMine(model)
 		fig.always = not fig.live or fig.mine
@@ -801,20 +835,26 @@ end
 
 -- start the work there's room for, the nearest first (your own before all)
 function C.assign()
-	local busy = 0
+	local busy, small = 0, 0
 	C.hurry = false
 	for _, fig in list do
-		if fig.busy then busy += 1 end
+		if fig.busy then
+			busy += 1
+			if fig.casual then small += 1 end
+		end
 		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 then C.hurry = true end
 	end
+	-- (small pictures: two at most at a time, so whoever is on the stage always has a hand free)
 	-- (yours, then whoever isn't dressed at all, then the rest)
 	for pass = 1, 3 do
 		for _, fig in list do
 			if busy >= C.AT_ONCE then
 				return
 			end
-			if pass == (if fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) then
+			if fig.casual and small >= 2 then continue end
+			if pass == (if fig.casual then 3 elseif fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) then
 				busy += 1
+				if fig.casual then small += 1 end
 				task.spawn(work, fig)
 			end
 		end

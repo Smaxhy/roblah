@@ -694,6 +694,81 @@ local function driver()
 			wait(1)
 		end
 	end
+	if only == nil or only == "fall" then
+		print("2e. falling never ends anything")
+		local inst = open(3, "clear")
+		if inst then
+			local Fall = Dungeon.Fall
+			local L = inst.rooms[1].layout
+			local root = p.Character.HumanoidRootPart
+			local hum = p.Character:FindFirstChildOfClass("Humanoid")
+			local firm = open2(L)
+			local function fall(): number
+				put(firm)
+				wait(0.4)
+				local was = hum.Health
+				put(firm + Vector3.new(L.size.X, -40, 0)) -- (through a wall, and under the floor)
+				wait(0.5)
+				return was - hum.Health
+			end
+			local function back(): boolean
+				local at = root.Position
+				return at.Y > L.floorY and (Vector3.new(at.X, 0, at.Z) - Vector3.new(firm.X, 0, firm.Z)).Magnitude < 8
+			end
+			inst.startedAt = clock()
+			hum.Health = hum.MaxHealth
+			local lost = fall()
+			check(back() and lost <= 0, "a floor that wasn't there yet as the Gate opened: back on it, and it costs nothing", lost)
+			inst.startedAt = clock() - 100
+			wait(7)
+			for _, room in inst.rooms do
+				room.state = "cleared" -- (only the ground hurts here)
+				kill(room.monsters)
+			end
+			hum.Health = hum.MaxHealth
+			lost = fall()
+			check(back() and lost > 0 and lost <= hum.MaxHealth * 0.1, "later: back where you last stood, a tenth of your Health at most", lost / hum.MaxHealth)
+			wait(7)
+			hum.Health = 2
+			fall()
+			check(back() and hum.Health >= 1 and not inst.done, "never the last of it", hum.Health)
+			D.abandon(inst)
+			session.profile.Data.life.battle = nil
+			wait(1)
+			-- monsters
+			inst = open(3, "clear")
+			local room = inst.rooms[1]
+			local k = 0
+			while room.state ~= "active" and k < 80 do
+				k += 1
+				put(open2(room.layout))
+				wait(0.25)
+			end
+			wait(4)
+			heal()
+			local m = nil
+			for _, x in room.monsters do
+				if D.hpOf(x) > 0 then
+					m = x
+				end
+			end
+			local mr = m and m.model.PrimaryPart
+			if mr then
+				mr.CFrame = CFrame.new(L.center + Vector3.new(4, -30, 4))
+				wait(0.5)
+				check(mr.Position.Y > room.layout.floorY - 1 and D.hpOf(m) > 0, "a monster that fell is back on its feet", mr.Position.Y - room.layout.floorY)
+				mr:Destroy()
+				wait(0.5)
+				check(D.hpOf(m) <= 0, "one whose body the void took doesn't hold the hall")
+			else
+				check(false, "a monster to push")
+			end
+			D.abandon(inst)
+			session.profile.Data.life.battle = nil
+			wait(1)
+			check(Fall.COST <= 0.1, "and that is the rule everywhere")
+		end
+	end
 	print("3. done wrong, or not at all")
 	for _, id in Goals.order do
 		if WRONG[id] and (only == nil or only == id) then

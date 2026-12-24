@@ -16,6 +16,7 @@
 	Your own blows get all of it; anybody else's a share, so sixteen players don't drown each other.
 
 		HitFeel.init({ me = userId, root = Instance?, sound = function(cue, at, vol, pitch, opts) })
+		HitFeel.move(d)                   fx "ability" | "abilityTick": a move is on its way
 		HitFeel.wire(PlayerAnim)          its strike and contact events, and its "is anything in reach"
 		HitFeel.landed(d)                 fx "swing" { at, dir, targets, ids?, marks?, combo, heavy,
 		                                  hit, element, power, player }
@@ -453,6 +454,14 @@ function HitFeel.landed(d: any, now: boolean?)
 			Watch.try("HitFeel: hitSound", F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, on = on, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
 		end
 		if kill and mine then
+			-- (what it was made of flies to you, and the next blow carries you on to the next of them)
+			local St = mod("BlowSteer")
+			if St then
+				St.rush()
+			end
+			if i <= 3 then
+				Watch.try("HitFeel: essence", HitFeel.essence, spot, ch, color)
+			end
 			local H = mod("HitSfx")
 			if H then
 				Watch.try("HitFeel: moment", H.moment, "kill", spot, true)
@@ -494,6 +503,129 @@ function HitFeel.landed(d: any, now: boolean?)
 			if big then
 				Watch.try("HitFeel: kick", P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
 			end
+		end
+	end
+end
+
+-- ── A MOVE LANDS. The drawing of it is the class's own hand (client/FxHands); what it does to the
+-- bodies was nothing at all: a foe stood through a fireball as if it had missed. Now the frame its
+-- Health drops it is thrown along the move and held, and you are held with it when you struck it
+-- by hand. Timed by the Health itself, so it is never early and never on a foe it missed
+HitFeel.MOVE_FORCE = { Q = 1.1, E = 1, R = 1.7, T = 1.2, G = 2.8 }
+local moving: { any } = {}
+local function castOf(d: any, tick: boolean?)
+	if type(d) ~= "table" or type(d.ability) ~= "string" then
+		return
+	end
+	mods.Abilities = mods.Abilities or shared("Abilities") or false
+	local A = mods.Abilities
+	local ab = A and A.byId[d.ability]
+	if not ab or not ((tonumber(ab.mult) or 0) > 0) then
+		return
+	end
+	local from = v3(d.at)
+	local to = if d.to then v3(d.to) else from
+	local delay = tonumber(ab.delay) or 0
+	local fly = if ab.kind == "projectile" then (to - from).Magnitude / (tonumber(ab.speed) or 130) else 0
+	local lasts = if tick then 0.4 else 0.55 + delay + fly + (if ab.play or ab.kind == "zone" or ab.kind == "construct" then math.min(tonumber(ab.duration) or 3, 8) else 0)
+	while #moving >= 12 do
+		table.remove(moving, 1)
+	end
+	table.insert(moving, {
+		from = from, to = to, untilT = os.clock() + math.min(lasts, 9), mine = d.player == ctx.me, pull = ab.pull ~= nil and ab.pull ~= false,
+		wide = tonumber(ab.radius) or 6, reach = (tonumber(ab.range) or 0) + (tonumber(ab.radius) or 6) + 8,
+		force = (HitFeel.MOVE_FORCE[tostring(d.slot or ab.slot)] or 1) * (0.9 + 0.06 * (tonumber(ab.tier) or 1)) * (if tick then 0.45 else 1), held = false,
+	})
+end
+function HitFeel.move(d: any, tick: boolean?)
+	Watch.try("HitFeel: move", castOf, d, tick)
+end
+-- a monster's Health just dropped (client/MonsterAnim). r: its record there
+function HitFeel.hurt(model: any, r: any, share: number)
+	local t = os.clock()
+	if #moving == 0 or t - (r.struckAt or -9) < 0.14 or not r.root then
+		return
+	end
+	local at, best = r.root.Position, nil
+	for i = #moving, 1, -1 do
+		local c = moving[i]
+		if t > c.untilT then
+			table.remove(moving, i)
+		elseif not best or (c.mine and not best.mine) then
+			local a, b = at - c.from, at - c.to
+			if Vector3.new(a.X, 0, a.Z).Magnitude < c.reach or Vector3.new(b.X, 0, b.Z).Magnitude < c.wide + 8 then
+				best = c
+			end
+		end
+	end
+	if not best then
+		return
+	end
+	-- (a poison's drip isn't a blow: only what takes a real bite moves the body)
+	if share < 0.012 and not best.mine then
+		return
+	end
+	local first = not best.held
+	local force = best.force * (if first then 1 else 0.6)
+	-- away from where it burst, or from whoever cast it; a pull, the other way
+	local off = at - (if (best.to - best.from).Magnitude > 4 and (at - best.to).Magnitude > 2.5 then best.to else best.from)
+	local way = Vector3.new(off.X, 0, off.Z)
+	way = if way.Magnitude > 0.3 then way.Unit else Vector3.new(0, 0, 1)
+	if best.pull then
+		way = -way
+	end
+	local MA, F = mod("MonsterAnim"), mod("CombatFx")
+	if not MA or not F then
+		return
+	end
+	Watch.try("HitFeel: move struck", MA.struck, model, way, math.clamp(force, 0, 3), nil, { quiet = true })
+	local stop = math.clamp(0.03 + force * 0.032, 0.03, 0.13)
+	if best.mine and first then
+		best.held = true
+		-- (you stop with it only when your own hand is in it: a bolt across the room holds the foe alone)
+		if (at - best.from).Magnitude < 15 then
+			F.hitstop(stop, model)
+		else
+			MA.hold(model, stop)
+		end
+		F.nudge(way, 0.35 + force * 0.5)
+		local H = mod("HitSfx")
+		if H then
+			H.touch(force)
+		end
+	else
+		MA.hold(model, stop * 0.7)
+	end
+end
+
+-- WHAT A FALLEN FOE LEAVES YOU: a few lights leap out of it, hang, and come home to your chest
+function HitFeel.essence(at: Vector3, body: any, color: Color3)
+	local F = mod("CombatFx")
+	local root = body and body:FindFirstChild("HumanoidRootPart")
+	if not F or not root then
+		return
+	end
+	local n = if F.tier() == "high" then 4 elseif F.tier() == "low" then 1 else 2
+	for i = 1, n do
+		local a = i / n * 2 * math.pi + math.random()
+		local out = at + Vector3.new(math.cos(a) * 2.6, 2.2 + (i % 2) * 1.1, math.sin(a) * 2.6)
+		local t0, long = os.clock(), 0.42 + i * 0.05
+		F.spriteTrail(function(): Vector3?
+			local k = (os.clock() - t0) / long
+			if k >= 1 or not root.Parent then
+				return nil
+			end
+			-- (out quickly, then in faster and faster)
+			local home = root.Position + Vector3.new(0, 0.4, 0)
+			local p = at:Lerp(out, 1 - (1 - math.min(1, k * 2.2)) ^ 2)
+			return p:Lerp(home, math.max(0, (k - 0.3) / 0.7) ^ 2.2)
+		end, color, long, { tex = "glow", size = 0.75, life = 0.2, every = 0.02, bright = 2.4 })
+		if i == 1 then
+			F.later(long, function()
+				if root.Parent then
+					F.glowAt(root.Position + Vector3.new(0, 0.4, 0), color, 2.2, 0.22, { bright = 2 })
+				end
+			end)
 		end
 	end
 end
@@ -592,6 +724,10 @@ function HitFeel.stepIn(model: any, heavy: boolean?)
 end
 
 function HitFeel.wire(PlayerAnim: any)
+	local MA = mod("MonsterAnim")
+	if MA then
+		MA.onHurt = HitFeel.hurt
+	end
 	mods.PlayerAnim = PlayerAnim
 	PlayerAnim.events.strike = HitFeel.strike
 	PlayerAnim.events.contact = HitFeel.contact

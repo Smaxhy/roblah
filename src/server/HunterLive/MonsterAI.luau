@@ -82,7 +82,7 @@ S.sting = { name = "Sting", mech = "reach", windup = 0.5, cd = 5, range = 3, mul
 -- for its kin
 S.warcry = { name = "War Cry", mech = "buff", windup = 0.8, cd = 16, radius = 35, dur = 8, tele = "Casting", c = { 255, 110, 60 } }
 S.howl = { name = "Howl", mech = "buff", windup = 0.8, cd = 16, radius = 35, dur = 8, tele = "Casting", c = { 200, 220, 255 } }
-S.heal = { name = "Mend", mech = "heal", windup = 1, cd = 7, radius = 35, amount = 0.25, tele = "Casting", c = { 120, 255, 170 } }
+S.heal = { name = "Mend", mech = "heal", windup = 1.6, cd = 7, radius = 35, amount = 0.25, tele = "Casting", c = { 120, 255, 170 } }
 S.ward = { name = "Ward", mech = "ward", windup = 0.7, cd = 12, radius = 25, dur = 2.5, tele = "Casting", c = { 150, 210, 255 } }
 S.shield = { name = "Guard", mech = "shield", windup = 0.3, cd = 12, dur = 2.5, tele = "Charging", c = { 200, 210, 230 } }
 S.summon = { name = "Call Kin", mech = "summon", windup = 1.2, cd = 16, n = 2, cap = 3, tele = "Casting", c = { 170, 90, 255 } }
@@ -293,10 +293,12 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 	setTele(m, "Charging", "blow")
 	m.busyUntil = ctx.now + wind + 0.12
 	m.blows = (m.blows or 0) + 1
+	local mine = m.blows
 	local reach = m.def.reach + MonsterAI.BLOW.slack
 	local started = ctx.now
 	schedule(ctx.now + wind, function()
-		if m.model and m.model.Parent then
+		-- (thrown off it, and already drawing the next one back: that one's arm stays up)
+		if m.model and m.model.Parent and m.blows == mine then
 			setTele(m, "Charging", nil)
 		end
 		if not alive(m) then
@@ -331,8 +333,15 @@ START.shot = function(m, sp, tgt, ctx)
     local windup = sp.windup * (if sp.basic then 0.75 else 1)
 	face(m, tgt.pos)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
+	local started = ctx.now
 	schedule(ctx.now + windup, function()
 		if not alive(m) then
+			return
+		end
+		-- (its everyday shot, thrown off while it drew: nothing leaves the string)
+		if sp.basic and not m.boss and (m.interruptAt or -1) >= started then
+			m.interrupted = (m.interrupted or 0) + 1
+			setTele(m, sp.tele, nil)
 			return
 		end
 		local from = headPos(m)
@@ -743,11 +752,82 @@ local function mostHurt(m: any, radius: number, ctx: any): any?
 	table.insert(kin, m)
 	for _, a in kin do
 		local f = a.hum.Health / math.max(1, a.hum.MaxHealth)
-		if a.hum.Health > 0 and f < worst then
+		-- (a boss that has had all the mending it gets is no longer worth the spell)
+		local spent = (a.boss and (a.mended or 0) >= MonsterAI.MEND.boss.all) or (a.mid and not a.boss and (a.mended or 0) >= MonsterAI.MEND.mid.all)
+		if a.hum.Health > 0 and f < worst and not spent then
 			best, worst = a, f
 		end
 	end
 	return best
+end
+-- A MEND IS A SHARE OF ITS OWN FULL HEALTH, and a boss has twenty to eighty times an ordinary
+-- monster's: a goblin shaman gave its chief back 490 at a time, more than a new Hunter deals between
+-- two of them, and the fight never ended. On a boss, a mid-boss or an elite a mend is small, and all
+-- of them together only ever give back so much of one fight
+MonsterAI.MEND = { boss = { each = 0.02, all = 0.1 }, mid = { each = 0.04, all = 0.15 }, elite = { each = 0.08, all = 0.3 } }
+function MonsterAI.mend(who: any, share: number): number
+	local rule = if who.boss then MonsterAI.MEND.boss elseif who.mid then MonsterAI.MEND.mid elseif who.elite then MonsterAI.MEND.elite else nil
+	if rule then
+		share = math.max(0, math.min(share, rule.each, rule.all - (who.mended or 0)))
+		who.mended = (who.mended or 0) + share
+	end
+	local was = who.hum.Health
+	who.hum.Health = math.min(who.hum.MaxHealth, was + who.hum.MaxHealth * share)
+	return who.hum.Health - was
+end
+-- TAKE THAT ONE FIRST: while it mends, the healer is lit green and a green line runs from it to the
+-- one it is mending. A stun or a heavy breaks the spell (HunterLive's stunMonster): the line snaps,
+-- nobody is mended, and it stands there a moment with nothing to show for it
+MonsterAI.MEND.dazed = 1.2
+local GREEN = Color3.fromRGB(96, 255, 150)
+function MonsterAI.unmend(m: any)
+	local on = m.mending
+	m.mending = nil
+	for _, i in (on and on.lit) or {} do
+		pcall(i.Destroy, i)
+	end
+end
+local function mendLine(m: any, who: any, sp: any, ctx: any)
+	MonsterAI.unmend(m)
+	local on = { who = who, sp = sp, ctx = ctx, lit = {} }
+	m.mending = on
+	pcall(function()
+		local function new(class: string, name: string, parent: Instance): any
+			local i = Instance.new(class)
+			i.Name = name
+			i.Parent = parent
+			table.insert(on.lit, i)
+			return i
+		end
+		local from, to = m.model.PrimaryPart :: BasePart, who.model.PrimaryPart :: BasePart
+		local a = new("Attachment", "MendFrom", from)
+		a.Position = Vector3.new(0, (m.def.size or 1) * 1.2, 0)
+		if who ~= m then
+			local b, line = new("Attachment", "MendTo", to), new("Beam", "MendLine", from)
+			line.Attachment0, line.Attachment1 = a, b
+			line.Width0, line.Width1 = 0.45, 0.9
+			line.FaceCamera, line.Segments = true, 1
+			line.LightEmission, line.LightInfluence = 1, 0
+			line.Color = ColorSequence.new(GREEN)
+			line.Transparency = NumberSequence.new(0.15)
+		end
+		local lit = new("Highlight", "MendLit", m.model)
+		lit.FillColor, lit.OutlineColor = GREEN, GREEN
+		lit.FillTransparency, lit.OutlineTransparency = 0.7, 0
+		lit.DepthMode = Enum.HighlightDepthMode.Occluded
+	end)
+	fx(ctx, { what = "mending", at = v3(headPos(m)), c = sp.c })
+end
+function MonsterAI.breakMend(m: any): boolean
+	local on = m.mending
+	if not on then
+		return false
+	end
+	MonsterAI.unmend(m)
+	setTele(m, on.sp.tele, nil)
+	m.busyUntil = os.clock() + MonsterAI.MEND.dazed
+	fx(on.ctx, { what = "mendBroken", at = v3(headPos(m)), c = on.sp.c })
+	return true
 end
 START.heal = function(m, sp, tgt, ctx)
 	local who = mostHurt(m, sp.radius, ctx)
@@ -757,13 +837,19 @@ START.heal = function(m, sp, tgt, ctx)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + 0.2
+	mendLine(m, who, sp, ctx)
+	local mine = m.mending
 	schedule(ctx.now + sp.windup, function()
+		if m.mending ~= mine then
+			return -- (broken)
+		end
+		MonsterAI.unmend(m)
 		if not alive(m) or not alive(who) then
 			setTele(m, sp.tele, nil)
 			return
 		end
 		done(m, sp)
-		who.hum.Health = math.min(who.hum.MaxHealth, who.hum.Health + who.hum.MaxHealth * sp.amount)
+		MonsterAI.mend(who, sp.amount)
 		fx(ctx, { what = "heal", at = v3(headPos(m)), to = v3((who.model.PrimaryPart :: BasePart).CFrame.Position), points = { v3((who.model.PrimaryPart :: BasePart).CFrame.Position) }, c = sp.c })
 	end)
 	local _ = tgt
@@ -797,7 +883,10 @@ START.ward = function(m, sp, tgt, ctx)
 		end
 		done(m, sp)
 		for _, a in ctx.allies(m, sp.radius) do
-			shellOn(a, sp.dur, ctx, sp.c)
+			-- (never round a boss: with two casters behind it, it could hardly be touched)
+			if not a.boss then
+				shellOn(a, sp.dur, ctx, sp.c)
+			end
 		end
 	end)
 	local _ = tgt
@@ -1131,7 +1220,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
             for _,ally in ctx.allies(m,10) do
                 local other=ally~=m and ally.model and ally.model.PrimaryPart
                 if other then
-                    local off=(root.Position-other.Position)*Vector3.new(1,0,1)
+                    local off=(root.CFrame.Position-other.CFrame.Position)*Vector3.new(1,0,1)
                     local space=if ally.boss then 10 else math.clamp((def.reach or 6)*.86,5.5,8)
                     if off.Magnitude<space then
                         push+=(if off.Magnitude>.01 then off.Unit else Vector3.new(math.cos(m.flank*4),0,math.sin(m.flank*4)))*(space-off.Magnitude)
@@ -1164,13 +1253,13 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		return
 	end
 	if m.formation and (m.npcHunter or (not m.boss and not m.mid)) and (kind=="player" or kind=="responder") and ctx.navigation then
-        local blocked,waypoint,routed=ctx.navigation.pursue(m,target,root.Position,pos,now)
+        local blocked,waypoint,routed=ctx.navigation.pursue(m,target,root.CFrame.Position,pos,now)
         m.occluded=if blocked then target else nil
         if blocked then
             m.lane=nil
             if routed then ctx.move(m,waypoint)
             elseif waypoint then go(waypoint)
-            else go(ctx.navigation.rally(m,root.Position,now)) end
+            else go(ctx.navigation.rally(m,root.CFrame.Position,now)) end
             return
         end
     end
@@ -1362,6 +1451,9 @@ function MonsterAI.update(monsters: { any }, ctx: any)
 		end
 	end
 	for _, m in monsters do
+		if m.mending and (m.hum.Health <= 0 or m.mending.who.hum.Health <= 0) then
+			MonsterAI.unmend(m) -- (the line goes with whichever of them falls)
+		end
 		if m.model.Parent and m.cds then
 			if m.hum.Health > 0 then
 				passives(m, ctx, dt)

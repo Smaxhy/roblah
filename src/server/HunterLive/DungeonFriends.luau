@@ -38,15 +38,60 @@ local function part(model: Instance, name: string, size: Vector3, cf: CFrame, co
 	p.Parent = model
 	return p
 end
--- somebody sitting down (seat: how high), in blocks
-local function person(m: Instance, at: CFrame, shirt: Color3, hair: Color3, seat: number)
-	part(m, "Body", V3(2, 2, 1), at * CFrame.new(0, seat + 1, 0), shirt, M.Fabric)
-	part(m, "Head", V3(1.2, 1.2, 1.2), at * CFrame.new(0, seat + 2.6, 0), rgb(232, 196, 164), M.SmoothPlastic)
-	part(m, "Hair", V3(1.34, 0.5, 1.34), at * CFrame.new(0, seat + 3.2, 0.06), hair, M.Fabric)
-	for s = -1, 1, 2 do
-		part(m, "Arm", V3(0.8, 1.9, 0.9), at * CFrame.new(s * 1.4, seat + 1, -0.3) * CFrame.Angles(0.5, 0, 0), shirt, M.Fabric)
-		part(m, "Leg", V3(0.9, 0.9, 2.2), at * CFrame.new(s * 0.5, seat + 0.2, -1.2), rgb(60, 66, 84), M.Fabric)
-		part(m, "Eye", V3(0.14, 0.24, 0.06), at * CFrame.new(s * 0.26, seat + 2.7, -0.62), rgb(40, 34, 40), M.SmoothPlastic)
+-- somebody sitting down (seat: how high): a person like every other in the game (Hunter/R6Rig), the legs
+-- out in front. The root is anchored and nothing plays on them, so the joints hold the pose
+Friends.LOOKS = {
+	picnic = { skin = "fair", hair = 13477818, hairDye = "silver", eyeShape = "gentle", mouth = "smile", top = "cardigan", topColor = "gold", bottom = "slacks", bottomColor = "slate", shoes = "loafers", trim = "cream", extra = "round_glasses" },
+	trainee = { skin = "tan", hair = 63690008, hairDye = "chestnut", eyeShape = "round", mouth = "smile", top = "assoc_field", topColor = "navy", bottom = "cargo", bottomColor = "charcoal", shoes = "hightops", trim = "sky", extra = "cap" },
+}
+local function person(m: Instance, at: CFrame, who: string, seat: number, lean: number)
+	local ok, err = pcall(function()
+		local Hunter = (game:GetService("ReplicatedStorage"):WaitForChild("LifeSim") :: any):WaitForChild("Hunter")
+		local Looks = require(Hunter:WaitForChild("Looks")) :: any
+		local R6Rig = require(Hunter:WaitForChild("R6Rig")) :: any
+		local GarbFar = require(Hunter:WaitForChild("GarbFar")) :: any
+		local rig = R6Rig.build(Looks.clean((Friends :: any).LOOKS[who]), { name = "Person", npc = true, civilian = true, weapon = false })
+		rig.Name = "Person"
+		local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
+		local set = at * CFrame.new(0, seat + 1.5, 0) * root.CFrame:Inverse()
+		for _, p in rig:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CFrame = set * p.CFrame
+			end
+		end
+		local torso = rig:FindFirstChild("Torso") :: BasePart
+		-- (a limb turned at its joint: the joint for the game, its parts for this moment)
+		local rides = {}
+		for _, p in rig:GetChildren() do
+			if p:IsA("BasePart") then
+				rides[p] = GarbFar.limbOf(p) or p
+			end
+		end
+		for name, turn in { ["Right Hip"] = lean, ["Left Hip"] = lean, ["Right Shoulder"] = 48, ["Left Shoulder"] = 30 } do
+			local j = torso:FindFirstChild(name) :: Motor6D
+			local was = j.C0
+			j.C0 = CFrame.new(was.Position) * CFrame.Angles(math.rad(turn), 0, 0) * (was - was.Position)
+			local move = torso.CFrame * j.C0 * was:Inverse() * torso.CFrame:Inverse()
+			for p, limb in rides do
+				if limb == j.Part1 or p == j.Part1 then
+					p.CFrame = move * p.CFrame
+				end
+			end
+		end
+		for _, p in rig:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+			end
+		end
+		root.Anchored = true
+		local hum = rig:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.DisplayName = "" -- (the prompt says who)
+		end
+		rig.Parent = m
+	end)
+	if not ok then
+		warn("[DungeonFriends] " .. tostring(err))
 	end
 end
 local BUILD: any = {
@@ -57,7 +102,7 @@ local BUILD: any = {
 		end
 		part(m, "Basket", V3(2.4, 1.4, 1.6), at * CFrame.new(2.6, 0.9, 0.6), rgb(176, 126, 70), M.WoodPlanks)
 		part(m, "Flask", V3(1.6, 0.6, 0.6), at * CFrame.new(1, 1, -1.8) * CFrame.Angles(0, 0, math.rad(90)), rgb(80, 160, 150), M.Metal, CYL)
-		person(m, at * CFrame.new(-1.8, 0, 0.6), rgb(236, 190, 90), rgb(120, 116, 116), 0.3)
+		person(m, at * CFrame.new(-1.8, 0, 0.6), "picnic", 0.2, 88)
 	end,
 	vending = function(m: Instance, at: CFrame)
 		part(m, "Machine", V3(4, 7, 3), at * CFrame.new(0, 3.5, 0.6), rgb(206, 58, 64), M.SmoothPlastic)
@@ -81,8 +126,8 @@ local BUILD: any = {
 	end,
 	trainee = function(m: Instance, at: CFrame)
 		part(m, "Crate", V3(3, 1.8, 2.4), at * CFrame.new(0, 0.9, 0.4), rgb(170, 130, 84), M.WoodPlanks)
-		person(m, at, rgb(80, 130, 210), rgb(50, 40, 40), 1.8)
-		part(m, "Clipboard", V3(1.2, 1.5, 0.12), at * CFrame.new(0, 2.9, -1.5) * CFrame.Angles(-0.7, 0, 0), rgb(240, 236, 224), M.SmoothPlastic)
+		person(m, at, "trainee", 1.8, 74)
+		part(m, "Clipboard", V3(1.2, 1.5, 0.12), at * CFrame.new(0.5, 3.1, -1.9) * CFrame.Angles(-0.7, 0, 0), rgb(240, 236, 224), M.SmoothPlastic)
 	end,
 }
 

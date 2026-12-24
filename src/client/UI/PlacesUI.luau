@@ -634,7 +634,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		section("Your relics")
 		if #(view.relics or {}) == 0 then
-			Kit.empty(body, "None yet.", order())
+			Kit.empty(body, "The relics you win go here. They stay in the family.", order(), if a and not a.owned then { see = "Hammer" } else "year")
 		end
 		for _, r in view.relics or {} do
 			row({ name = "Relic", title = r.name, sub = r.gives })

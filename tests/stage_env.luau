@@ -478,7 +478,12 @@ function Stage.new(opts: any?): any
 					table.insert(words, tostring(v))
 				end
 			end
-			table.insert(env.warnings, table.concat(words, " "))
+			local said = table.concat(words, " ")
+			-- (Hunter/MonsterKit's one line when EditableMesh isn't there: offline it never is)
+			if string.find(said, "[BitLeveling] kit: the monsters stay plain blocks:", 1, true) == 1 then
+				return
+			end
+			table.insert(env.warnings, said)
 		end,
 		print = if opts.loud then print else function() end,
 		tick = function()
@@ -492,7 +497,23 @@ function Stage.new(opts: any?): any
 		end }, { __index = os }),
 		debug = setmetatable({ profilebegin = function() end, profileend = function() end }, { __index = debug }),
 	}
+	-- (a monster's welds are read as it's built: Actors.monster puts its root far off at once)
+	local function readWelds()
+		local Monsters = Loader.require(shared.Hunter.Monsters)
+		local build = Monsters.build
+		if not Monsters._settled then
+			Monsters._settled = true
+			Monsters.build = function(...)
+				local model = build(...)
+				if model then
+					Stage.settleModel(model)
+				end
+				return model
+			end
+		end
+	end
 	function env.load(...): any
+		pcall(readWelds)
 		local node = client
 		for _, name in { ... } do
 			node = node:FindFirstChild(name)
@@ -575,15 +596,19 @@ function Stage.settleModel(model: any, rigged: any?)
 			if a and b then
 				links[a] = links[a] or {}
 				links[b] = links[b] or {}
-				table.insert(links[a], b)
-				table.insert(links[b], a)
+				-- (a weld keeps the place it was made with: read off the parts the first time only, as
+				-- a root moved by itself since would stretch it a little more at every settling)
+				local rel = d:GetAttribute("_rel")
+				if not rel then
+					rel = d.Part0.CFrame:Inverse() * d.Part1.CFrame
+					d:SetAttribute("_rel", rel)
+				end
+				table.insert(links[a], { b, rel })
+				table.insert(links[b], { a, rel:Inverse() })
 			end
 		end
 	end
-	local old, done, order = {}, {}, {}
-	for k, p in byKey do
-		old[k] = p.CFrame
-	end
+	local done, order = {}, {}
 	local rootK = root:GetAttribute("_k")
 	-- (joints first, from the root out)
 	done[rootK] = root.CFrame
@@ -614,9 +639,10 @@ function Stage.settleModel(model: any, rigged: any?)
 		local i = 1
 		while i <= #order do
 			local a = order[i]
-			for _, b in links[a] or {} do
+			for _, l in links[a] or {} do
+				local b = l[1]
 				if not done[b] and not motorOf[b] then
-					done[b] = done[a] * (old[a]:Inverse() * old[b])
+					done[b] = done[a] * l[2]
 					table.insert(order, b)
 					moved = true
 				end
@@ -661,6 +687,13 @@ do
 	end)
 end
 pcall(function()
+	-- (the place a weld keeps grows with it: settleModel)
+	local function rel(w, k)
+		local r = w:GetAttribute("_rel")
+		if r then
+			w:SetAttribute("_rel", CF.new(r.Position * k) * r.Rotation)
+		end
+	end
 	roblox.implementMethod("Model", "ScaleTo", function(self, k)
 		local pivot = self.PrimaryPart and self.PrimaryPart.CFrame.Position or roblox.Vector3.zero
 		for _, d in self:GetDescendants() do
@@ -671,6 +704,9 @@ pcall(function()
 			elseif d:IsA("JointInstance") then
 				d.C0 = CF.new(d.C0.Position * k) * d.C0.Rotation
 				d.C1 = CF.new(d.C1.Position * k) * d.C1.Rotation
+				rel(d, k)
+			elseif d:IsA("WeldConstraint") then
+				rel(d, k)
 			elseif d:IsA("Attachment") then
 				d.CFrame = CF.new(d.CFrame.Position * k) * d.CFrame.Rotation
 			elseif d:IsA("SpecialMesh") then
