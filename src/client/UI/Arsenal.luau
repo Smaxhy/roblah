@@ -1051,7 +1051,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			more.Parent = sheet.content
 		end
 		if #list == 0 then
-			Kit.empty(sheet.content, "What you can buy goes here. Each year brings more.", nextOrder(), "year")
+			Kit.empty(sheet.content, "What you can buy goes here. Each year brings more.", nextOrder(), nil, "shop")
 		end
 	end
 	fill()

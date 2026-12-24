@@ -2111,7 +2111,7 @@ function HunterLive.start(opts: any?)
 					HunterLive.openLoadout()
 				end)
 			elseif barState.asked then
-				GuiKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, "year")
+				GuiKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, nil, "moves")
 			else
 				GuiKit.note(list, "Loading...", 1)
 			end

@@ -444,6 +444,12 @@ local function busy(): any
 	return ctx
 end
 
+-- may a window draw a small picture that stands still? Yes, unless you chose Low yourself or Auto
+-- has measured that this device can't keep up (a phone only STARTS at Low)
+function Graphics.pictures(): boolean
+	return Graphics.applied ~= "low" or (Graphics.level == "auto" and (auto == nil or next(auto.tries) == nil))
+end
+
 function Graphics.set(level: string?)
 	local l = if level == "low" or level == "medium" or level == "high" then level else "auto"
 	Graphics.level = l

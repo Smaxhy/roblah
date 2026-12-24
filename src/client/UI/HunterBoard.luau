@@ -103,6 +103,9 @@ local function entry(body: Instance, order: number, edge: Color3?, markFn: ((Fra
 	return row
 end
 
+-- (the places behind the world's own stories on the first page)
+local WORLD_SCENES = { "gate_street", "hunter_plaza", "street" }
+
 function Board.close()
 	if open then
 		open:Destroy()
@@ -134,8 +137,21 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		clear()
 		if not board then
 			return
-		elseif #board.news == 0 then
-			Kit.empty(body, if board.beforeGates then "The news goes here. There are no Gates yet." else "The news goes here. Every year brings some.", 1, "year")
+		end
+		-- (a life with little news yet: what the papers say about the world it was born into)
+		local world = {}
+		for i, w in if #board.news < 4 then board.world or {} else {} do
+			table.insert(world, { title = tostring(w.name), line = tostring(w.text), scene = WORLD_SCENES[(i - 1) % #WORLD_SCENES + 1] })
+		end
+		if #world > 0 then
+			Kit.caps({ Name = "Section", Text = "The world you were born into", TextSize = 12, FontFace = F.display, TextColor3 = C.sub, LayoutOrder = -3, Size = UDim2.new(1, 0, 0, 20), Parent = body })
+			Kit.pictureCards(body, -2, world)
+			if #board.news > 0 then
+				Kit.caps({ Name = "Section", Text = "This year and before", TextSize = 12, FontFace = F.display, TextColor3 = C.sub, LayoutOrder = -1, Size = UDim2.new(1, 0, 0, 20), Parent = body })
+			end
+		end
+		if #board.news == 0 then
+			Kit.empty(body, if board.beforeGates then "Each year's news goes here. There are no Gates yet." else "Each year's news goes here.", 1, nil, "incidents")
 			return
 		end
 		for i, n in board.news do
@@ -151,7 +167,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if not board then
 			return
 		elseif #board.recent == 0 then
-			Kit.empty(body, "Gates near you go here, year by year.", 1, "year")
+			Kit.empty(body, "Gates near you go here, year by year.", 1, nil, "incidents")
 			return
 		end
 		for i, r in board.recent do
@@ -185,7 +201,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			any = any or (tonumber(n) or 0) > 0
 		end
 		if not any then
-			Kit.empty(body, "What you live through goes here: Gates near you, raids, the people you save.", 1, "gate")
+			Kit.empty(body, "What you live through goes here: Gates near you, raids, the people you save.", 1, "gate", "record")
 			return
 		end
 		-- the totals as tiles
@@ -232,7 +248,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		clear()
 		local list = liveList or {}
 		if #list == 0 then
-			Kit.empty(body, "Gates open in the city right now go here. It is quiet at the moment.", 1, "gate")
+			Kit.empty(body, "Gates open in the city right now go here. It is quiet at the moment.", 1, "gate", "live")
 			return
 		end
 		for i, s in list do
@@ -363,7 +379,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end
 		end
 		if #(ranks.entries or {}) == 0 then
-			Kit.empty(body, "The best Hunters go here. The first place is still free.", 2, "gate")
+			Kit.empty(body, "The best Hunters go here. The first place is still free.", 2, "gate", "ranks")
 			return
 		end
 		for i, e in ranks.entries do
@@ -397,7 +413,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showYou()
 		clear()
 		if #Notices.log == 0 then
-			Kit.empty(body, "What happens around you is kept here.", 1, "gate")
+			Kit.empty(body, "What happens around you is kept here.", 1, nil, "kept")
 			return
 		end
 		local tones = { good = C.good, warning = TONES.danger, danger = TONES.danger }
@@ -410,7 +426,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		end
 		if #Notices.log < 4 then
 			-- (a line or two in a tall window: what else comes here, and the way to the next one)
-			Kit.empty(body, "Prizes, messages and city news are kept here while you play.", #Notices.log + 1, "gate")
+			Kit.empty(body, "Prizes, messages and city news are kept here while you play.", #Notices.log + 1, nil, "kept")
 		end
 		Notices.read()
 	end

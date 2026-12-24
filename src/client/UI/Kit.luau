@@ -1268,15 +1268,26 @@ function Kit.note(parent: Instance?, text: string, order: number?, color: Color3
 	return Kit.text({ Name = "Note", Text = text, FontFace = F.ui, TextSize = 14, TextColor3 = color or C.sub, LayoutOrder = order or 0, ZIndex = z, Parent = parent })
 end
 
-function Kit.empty(parent: Instance?, text: string, order: number?, act: any?): TextLabel
+--   (the last one: the cards of UI/Soon by name, or a list of its own. A list with cards says its line
+--   on the left over them; its button is under them, and may be left out)
+function Kit.empty(parent: Instance?, text: string, order: number?, act: any?, soon: any?): TextLabel
 	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
+	local cards = nil
+	if soon and Theme.isHunter() then
+		cards = if type(soon) == "table" then soon else (require(script.Parent:WaitForChild("Soon") :: any) :: any)[soon]
+	end
 	local f = new("Frame", { Name = "Empty", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order or 0, ZIndex = z, Parent = parent }, {
-		Kit.list(12, nil, Enum.HorizontalAlignment.Center),
-		Kit.padding(20, 16, 20, 16),
+		Kit.list(if cards then 10 else 12, nil, Enum.HorizontalAlignment.Center),
+		if cards then Kit.padding(6, 0, 6, 0) else Kit.padding(20, 16, 20, 16),
 	})
 	local t = Kit.note(f, text, 1, C.sub)
 	t.Name = "Words"
-	t.TextXAlignment = Enum.TextXAlignment.Center
+	if not cards then
+		t.TextXAlignment = Enum.TextXAlignment.Center
+	elseif #cards > 0 then
+		local drawn = if cards[1].scene then Kit.pictureCards(f, 2, cards, if #cards == 1 then false else nil) else Kit.later(f, 2, cards)
+		drawn.Name = "Later"
+	end
 	local words, go = nil, nil
 	if type(act) == "string" then
 		local way = (require(script.Parent:WaitForChild("Ways") :: any) :: any).of(act)
@@ -1289,7 +1300,7 @@ function Kit.empty(parent: Instance?, text: string, order: number?, act: any?): 
 		f:SetAttribute("Way", act.see)
 	end
 	if words and go then
-		local b = Kit.button({ name = "EmptyGo", text = words, plain = true, style = "primary", textSize = 14, size = UDim2.fromOffset(210, 44), order = 2, zIndex = z + 1, parent = f, onClick = go })
+		local b = Kit.button({ name = "EmptyGo", text = words, plain = true, style = "primary", textSize = 14, size = UDim2.fromOffset(230, 44), order = 3, zIndex = z + 1, parent = f, onClick = go })
 		b:SetAttribute("Empty", true)
 	end
 	return t
@@ -1375,7 +1386,7 @@ function Kit.itemTile(o: any): (TextButton, Frame)
 		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 1 then 24 else 17, 17), Text = o.letter, FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = UDim.new(0, 5) }) })
 	end
 	if o.note and px >= 48 then
-		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
+		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, if o.empty then 0 else -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
 	end
 	if o.warn then
 		new("TextLabel", { Name = "Warn", BackgroundColor3 = C.crimsonHi, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), Text = "!", FontFace = F.title, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 3, Parent = t }, { Kit.round() })
@@ -1743,10 +1754,21 @@ function Kit.hero(o: any): Frame
 		task.defer(function()
 			pcall(function()
 				local client = script.Parent.Parent
-				if hero.Parent == nil or require(client:WaitForChild("Graphics") :: any).applied == "low" then
+				if hero.Parent == nil then
 					return
 				end
-				require(client:WaitForChild("SceneArt") :: any).draw(art, o.scene, o.seed or 7, { empty = true, env = o.env })
+				local Graphics = require(client:WaitForChild("Graphics") :: any)
+				if not Graphics.pictures() then
+					-- (a device that can't keep up: the place's sign and its colour)
+					local tint2, sign = Kit.placeLook(o.scene)
+					local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(sign, 64, tint2:Lerp(C.panel, 0.45))
+					mark.AnchorPoint, mark.Position = Vector2.new(1, 0.5), UDim2.new(1, -64, 0.5, 0)
+					mark.Parent = art
+					Kit.raise(mark, z)
+					return
+				end
+				-- (a phone's stands still)
+				require(client:WaitForChild("SceneArt") :: any).draw(art, o.scene, o.seed or 7, { empty = true, env = o.env, still = Graphics.applied == "low" })
 				for _, c in art:GetChildren() do
 					new("UICorner", { CornerRadius = UDim.new(0, r), Parent = c })
 				end
@@ -1756,20 +1778,103 @@ function Kit.hero(o: any): Frame
 	return hero
 end
 
--- (whose place it is: a window by its name. One with no place of its own keeps the plain light)
+-- WHERE YOU ARE, AT A GLANCE: every window has the picture of its own place in its head, and that
+-- place's quiet colour (the same dark card everywhere else). One with no place keeps the plain light.
 Kit.PLACE = {
 	CityMap = "street", CityStories = "cafe", CityBattles = "hunter_plaza", CityLine = "train", FirstSteps = "hunter_riverside",
 	Residences = "home", Places = "home", Together = "park", TravelDesk = "market", StreetWar = "alley", GuildWar = "hunter_site",
 	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
 	PartySheet = "hunter_plaza", NpcProfile = "cafe", Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
+	RaidOptions = "hunter_site",
+	-- (the life's own pages, by the word over them: UI/Sheets)
+	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
+	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
+	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", ["Family name"] = "home",
+	Settings = "office", Controls = "office",
 }
-function Kit.headScene(frame: Instance, name: string?, height: number, z: number, color: Color3?): Frame?
+local SIGN: { [string]: any } = {
+	street = { 132, 150, 176, "tab.city" }, cafe = { 204, 156, 110, "act.coffee" }, hunter_plaza = { 118, 150, 202, "tab.crew" },
+	train = { 126, 160, 172, "act.map" }, hunter_riverside = { 104, 168, 168, "act.run" }, home = { 206, 164, 118, "act.house" },
+	park = { 122, 176, 132, "act.leaf" }, market = { 214, 172, 96, "act.shop" }, alley = { 178, 98, 98, "misc.fight" },
+	hunter_site = { 192, 142, 100, "act.flag" }, hall = { 206, 180, 116, "act.medal" }, hunter_training = { 180, 112, 106, "act.dumbbell" },
+	rooftop = { 136, 126, 194, "act.star" }, library = { 178, 142, 106, "act.book" }, studio = { 112, 148, 200, "act.tv" },
+	office = { 128, 150, 180, "tab.work" }, night = { 120, 128, 184, "act.star" },
+}
+-- a place's colour and sign (a scene's own name, or a window's)
+function Kit.placeLook(name: string?): (Color3, string)
+	local s = SIGN[name or ""] or SIGN[Kit.PLACE[name or ""] or ""]
+	if not s then
+		return C.accent, "tab.city"
+	end
+	return Color3.fromRGB(s[1], s[2], s[3]), s[4] -- art: a place's own light
+end
+function Kit.headScene(frame: Instance, name: string?, height: number, z: number, _color: Color3?): Frame?
 	local scene = Theme.isHunter() and Kit.PLACE[name or ""]
 	if not scene then
 		return nil
 	end
-	return Kit.hero({ parent = frame, scene = scene, seed = 7, color = color, height = height, zIndex = z, clear = 0.55 })
+	local tint = Kit.placeLook(scene)
+	return Kit.hero({ parent = frame, scene = scene, seed = 7, color = tint, height = height, zIndex = z, clear = 0.55 })
+end
+
+-- WHAT A LIST WILL HOLD (the owner: "dont have empty uis"): where there is nothing yet, the things
+-- that go there as real cards, quiet, each with its picture and how you get it (UI/Soon has them by
+-- name). items = { { title, line, value?, gear? | thing? (a thing's own picture), icon? (a sign), id? }, ... }
+function Kit.later(parent: Instance, order: number, items: { any }, wide: boolean?): Frame
+	local z = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 2
+	local two = #items > 1 and (if wide ~= nil then wide else Kit.sizeOf(parent).X >= 640)
+	local h, gap = 66, 8
+	local lines = if two then math.ceil(#items / 2) else #items
+	local grid = new("Frame", { Name = "Later", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.max(0, lines * (h + gap) - gap)), LayoutOrder = order, ZIndex = z, Parent = parent })
+	for i, it in items do
+		local col, line = if two then (i - 1) % 2 else 0, if two then (i - 1) // 2 else i - 1
+		local card = new("Frame", {
+			Name = "Later_" .. tostring(it.id or i), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.2, BorderSizePixel = 0,
+			Position = UDim2.new(col * 0.5, col * 4, 0, line * (h + gap)), Size = UDim2.new(if two then 0.5 else 1, if two then -4 else 0, 0, h), ZIndex = z, Parent = grid,
+		}, { Kit.corner(8) })
+		local slot = new("Frame", { Name = "Slot", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(48, 48), ZIndex = z, Parent = card }, { Kit.corner(8) })
+		local drawn = (it.gear or it.thing) ~= nil and pcall(function()
+			local ItemPreview = require(script.Parent:WaitForChild("ItemPreview") :: any) :: any
+			assert(it.thing or ItemPreview.has(it.gear), "no picture")
+			ItemPreview.lazy(slot, it.thing or it.gear, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = z + 1 })
+		end)
+		if not drawn then
+			local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(it.icon or "misc.lock", 24, C.sub)
+			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			mark.Parent = slot
+			Kit.raise(mark, z + 1)
+		end
+		local right = if it.value and it.value ~= "" then 104 else 12
+		new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 12), Size = UDim2.new(1, -68 - right, 0, 20), Text = tostring(it.title), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = card })
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 33), Size = UDim2.new(1, -80, 0, 20), Text = tostring(it.line or ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = card })
+		if right > 12 then
+			new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(92, 20), Text = tostring(it.value), FontFace = F.uiBold, TextSize = 13, TextColor3 = it.valueColor or C.money, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 1, Parent = card })
+		end
+	end
+	return grid
+end
+
+-- WHAT A THING GIVES YOU, AS PICTURES: two or three cards, a place, a title and one line each. In a
+-- row where there is room, else under each other. items = { { title, line, scene }, ... }
+function Kit.pictureCards(parent: Instance, order: number, items: { any }, wide: boolean?): Frame
+	local z = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 2
+	local across = if wide ~= nil then wide else Kit.sizeOf(parent).X >= 620
+	local n = #items
+	local h = if across then 138 else 84
+	local f = new("Frame", { Name = "Pictures", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if across then h else n * h + (n - 1) * 8), LayoutOrder = order, ZIndex = z, Parent = parent })
+	for i, it in items do
+		local tint = Kit.placeLook(it.scene)
+		local card = Kit.hero({
+			parent = f, scene = it.scene, seed = 3 + i, color = tint, radius = 8, zIndex = z,
+			position = if across then UDim2.new((i - 1) / n, if i > 1 then 4 else 0, 0, 0) else UDim2.fromOffset(0, (i - 1) * (h + 8)),
+			size = if across then UDim2.new(1 / n, if i == 1 or i == n then -4 else -8, 0, h) else UDim2.new(1, 0, 0, h),
+		})
+		card.Name = "Picture_" .. i
+		new("TextLabel", { Name = "Title", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -46), Size = UDim2.new(1, -28, 0, 20), Text = it.title, FontFace = F.title, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 2, Parent = card })
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -10), Size = UDim2.new(1, -28, 0, 34), Text = it.line, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = z + 2, Parent = card })
+	end
+	return f
 end
 
 -- TWO FRAMES, and every page is one of them, in the middle of the screen:
@@ -1953,6 +2058,9 @@ function Kit.window(o: any): any
 	end
 	Motion.enter(frame, 0.98)
 	w.guard = Kit.guard(body, { frame = frame, close = w.close })
+	if not o.fit and o.hug ~= false and o.kind ~= "mod" then
+		Kit.hug(frame, body)
+	end
 	return w
 end
 
@@ -2009,6 +2117,89 @@ local function waitingWords(root: Instance, depth: number): any
 end
 -- (what isn't the page itself)
 local FURNITURE = { Title = true, Sub = true, Close = true, Rule = true, Hero = true, Guard = true, Tabs = true, Header = true, Wash = true, Key = true }
+-- A WINDOW IS AS TALL AS WHAT IT HOLDS (the owner: "dont have empty uis"): up to its frame's most,
+-- never under `least` (four tenths of the screen). It keeps its top edge while you go through its pages, and its whole height
+-- while nothing has come yet. A window with a second part of its own (a picture beside the list, a
+-- page drawn over it) keeps the height it asked for.
+-- (what was measured is only known in a live game; tools/gui_render does the same sum for a picture)
+function Kit.hug(frame: any, body: any, least: number?): any
+	local low = least or 0.4 -- (a share of the screen's height; over 1: pixels)
+	local cap = frame:FindFirstChildOfClass("UISizeConstraint") :: any
+	local list = body:FindFirstChildOfClass("UIListLayout")
+	if not cap or not list then
+		return nil
+	end
+	local most, at, born = cap.MaxSize, cap.MaxSize.Y, os.clock()
+	frame:SetAttribute("Hug", low)
+	body:SetAttribute("HugBody", true)
+	local function floor(k: number): number
+		local screen = frame:FindFirstAncestorWhichIsA("LayerCollector")
+		return if low > 1 then low else math.min(most.Y, Kit.measure(screen, "AbsoluteSize").Y / k * low)
+	end
+	local function alone(): boolean
+		if not body.Visible then
+			return false
+		end
+		for _, c in frame:GetChildren() do
+			if c ~= body and c:IsA("GuiObject") and c.Visible and not FURNITURE[c.Name] and c.Name ~= "Foot" and (c :: any).Size.Y.Scale > 0 then
+				return false
+			end
+		end
+		for _, c in body:GetChildren() do
+			if c:IsA("GuiObject") and c.Visible and (c :: any).Size.Y.Scale > 0 then
+				return false
+			end
+		end
+		return true
+	end
+	local function fit()
+		if not Kit.alive(frame) then
+			return
+		end
+		local k = 1
+		local p: any = frame
+		while p and (p:IsA("GuiObject") or p:IsA("LayerCollector")) do
+			local sc = p:FindFirstChildOfClass("UIScale")
+			k *= if sc and sc.Scale > 0.05 then sc.Scale else 1
+			p = p.Parent
+		end
+		local h = Kit.measure(list, "AbsoluteContentSize").Y / k
+		if h <= 4 then
+			return
+		end
+		local want = most.Y
+		if alone() then
+			local pad = body:FindFirstChildOfClass("UIPadding")
+			want = math.clamp(math.ceil(h + (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0) - body.Size.Y.Offset + 2), floor(k), most.Y)
+		end
+		if math.abs(want - at) < 2 then
+			return
+		end
+		at = want
+		local size = Vector2.new(most.X, want)
+		local pos = frame.Position
+		if os.clock() - born < 0.6 and pos.Y.Scale > 0 then
+			cap.MaxSize = size
+			return
+		end
+		-- (its top edge stays, unless the foot would leave the screen)
+		local parent = frame.Parent
+		local ks = k / math.max(0.05, (frame:FindFirstChildOfClass("UIScale") or { Scale = 1 }).Scale)
+		local room = Kit.measure(parent, "AbsoluteSize").Y / ks
+		local was = Kit.measure(frame, "AbsoluteSize").Y / k
+		if room > 50 and was > 50 and frame.AnchorPoint.Y == 0.5 then
+			local tall = math.min(want, frame.Size.Y.Scale * room + frame.Size.Y.Offset)
+			local mid = pos.Y.Scale * room + pos.Y.Offset - was / 2 + tall / 2
+			mid = math.max(math.min(mid, room - 8 - tall / 2), 8 + tall / 2)
+			Kit.tween(frame, 0.16, { Position = UDim2.new(pos.X.Scale, pos.X.Offset, 0.5, mid - room / 2) })
+		end
+		Kit.tween(cap, 0.16, { MaxSize = size })
+	end
+	Kit.onChange(list, "AbsoluteContentSize", fit)
+	Kit.onChange(body, "Size", fit)
+	Kit.onChange(body, "Visible", fit)
+	return { fit = fit }
+end
 function Kit.guard(holder: any, opts: any?): any
 	local o = opts or {}
 	local g: any = {}

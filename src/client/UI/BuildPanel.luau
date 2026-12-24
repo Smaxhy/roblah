@@ -136,7 +136,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 		order = 0
 		local v = view
 		if type(v) ~= "table" then
-			Kit.empty(list, "Your fighting stats go here. They start when you awaken.", 1, "year")
+			Kit.empty(list, "Your fighting stats go here. They start when you awaken.", 1, nil, "build")
 			return
 		end
 		-- what it all comes to
