@@ -805,6 +805,22 @@ Rig.run(h, function()
 		h.wait(0.8)
 		check(not h.has("TryAgain"), "and then it opens")
 		RU(layer)
+		-- and for the Association
+		dead = true
+		local AU = h.ui("AssociationUI")
+		AU.open(layer, function(a, pl)
+			h.wait(0.3)
+			return if dead then nil else h.call(a, pl)
+		end, function() end, nil)
+		h.wait(0.1)
+		local said = h.findText("Asking the Association...") ~= nil
+		h.wait(0.6)
+		local again = h.has("TryAgain")
+		dead = false
+		h.press("TryAgain")
+		h.wait(0.8)
+		check(said and again and not h.has("TryAgain") and h.findText("Asking the Association...") == nil, "no answer: the Association says it's asking, offers Try again, and then opens")
+		pcall(AU.close)
 		h.wait(1.5) -- (the home is built again around you, with its new rooms)
 		local have = homes.inside[p1]
 		check(have ~= nil and have.room.rooms == 2, "and the home has them")

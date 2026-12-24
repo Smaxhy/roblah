@@ -16,6 +16,7 @@
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local EstateKit = require(script.Parent:WaitForChild("EstateKit"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local C = Theme.colors
 
 local AssociationUI = {}
@@ -42,6 +43,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 	local k = EstateKit.on(m.body, narrow)
 	local view: any = first
 	local board: any = nil
+	local boardFailed = false
 	local tab = firstTab or "standing"
 	local message: { text: string, good: boolean }? = nil
 	local render: () -> ()
@@ -67,6 +69,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		if res and res.workBoard then
 			board = res.workBoard
 		end
+		boardFailed = board == nil
 		say(res)
 		render()
 	end
@@ -242,7 +245,15 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 
 	local function jobs()
 		if not board then
-			k.note("Loading the missions board...")
+			if boardFailed then
+				Kit.again(m.body, "The missions board didn't load.", 90, function()
+					boardFailed = false
+					render()
+					task.spawn(work, { op = "view" })
+				end)
+			else
+				k.note("Loading the missions board...")
+			end
 			return
 		end
 		if board.ok == false then
@@ -313,10 +324,32 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		end
 	end
 
+	-- the first look: words at once, then the desk, or a button to ask once more
+	local failed = false
+	local function firstLook()
+		failed = false
+		render()
+		task.spawn(function()
+			local ok, res = pcall(call, "hqView", nil)
+			res = if ok and type(res) == "table" then res else nil
+			if res and res.assoc then
+				view = res.assoc
+			end
+			failed = view == nil
+			say(if res and not res.ok then res else nil)
+			if m.body.Parent then
+				render()
+			end
+		end)
+	end
 	render = function()
 		k.clear()
 		if not view then
-			k.note("Asking the Association...")
+			if failed then
+				Kit.again(m.body, "The Association didn't answer.", 1, firstLook)
+			else
+				k.note("Asking the Association...")
+			end
 			return
 		end
 		m.sub.Text = string.format('%s  ·  <font color="#ffc85a"><b>%s</b></font>  ·  Money <font color="#ffc85a">%s</font>', view.branch and view.branch.name or "", view.tier or "", cash(view.money))
@@ -362,16 +395,10 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		end)
 	end
 	m.setTab(tab)
-	render()
-	if not first then
-		task.spawn(function()
-			local res = call("hqView", nil)
-			if res and res.assoc then
-				view = res.assoc
-			end
-			say(res and not res.ok and res or nil)
-			render()
-		end)
+	if first then
+		render()
+	else
+		firstLook()
 	end
 	if tab == "jobs" then
 		task.spawn(work, { op = "view" })
