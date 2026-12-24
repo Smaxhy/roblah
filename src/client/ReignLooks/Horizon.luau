@@ -6,6 +6,7 @@ local V = Vector3.new
 local WOOD = Color3.fromRGB(214, 226, 214)
 local FLETCH = Color3.fromRGB(86, 156, 128)
 local TIP = Color3.fromRGB(60, 70, 74)
+local HALF = math.pi / 2
 
 return function(G: any): any
 	local X = G.X
@@ -13,10 +14,10 @@ return function(G: any): any
 	local function arrow(at: Vector3, s: number, lean: CFrame, life: number): { BasePart }
 		local cf = CFrame.new(at) * lean
 		return {
-			G.solid({ Size = V(0.24, 6, 0.24) * s, CFrame = cf * CFrame.new(0, 3 * s, 0), Color = WOOD, Material = Enum.Material.Wood }, life + 1),
-			G.solid({ Size = V(1, 1.4, 0.08) * s, CFrame = cf * CFrame.new(0, 5.4 * s, 0), Color = FLETCH, Material = Enum.Material.Fabric }, life + 1),
-			G.solid({ Size = V(0.08, 1.4, 1) * s, CFrame = cf * CFrame.new(0, 5.4 * s, 0), Color = FLETCH, Material = Enum.Material.Fabric }, life + 1),
-			G.solid({ Size = V(0.5, 0.7, 0.5) * s, CFrame = cf * CFrame.new(0, 0.2 * s, 0), Color = TIP, Material = Enum.Material.Metal }, life + 1),
+			G.solid({ As = "rod", Size = V(0.24, 6, 0.24) * s, CFrame = cf * CFrame.new(0, 3 * s, 0), Color = WOOD, Material = Enum.Material.Wood }, life + 1),
+			G.solid({ As = "fang", Size = V(1.1, 1.7, 0.1) * s, CFrame = cf * CFrame.new(0, 5.4 * s, 0), Color = FLETCH, Material = Enum.Material.Fabric }, life + 1),
+			G.solid({ As = "tooth", Size = V(1.1, 1.7, 0.1) * s, CFrame = cf * CFrame.new(0, 5.4 * s, 0) * CFrame.Angles(0, HALF, 0), Color = FLETCH, Material = Enum.Material.Fabric }, life + 1),
+			G.solid({ As = "disc", Size = V(0.6, 0.3, 0.6) * s, CFrame = cf * CFrame.new(0, 0.2 * s, 0), Color = TIP, Material = Enum.Material.Metal }, life + 1),
 		}
 	end
 	local function drive(h: any, _dt: number, t: number)
@@ -24,13 +25,13 @@ return function(G: any): any
 		h.rest = h.rest or (function()
 			local out = {}
 			for i, p in h.parts do
-				out[i] = p.CFrame
+				out[i] = G.at(p)
 			end
 			return out
 		end)()
 		local k = math.min(1, t / 0.09)
 		for i, p in h.parts do
-			p.CFrame = h.rest[i] * CFrame.new(0, (1 - k) * 46, 0) * CFrame.Angles(if k >= 1 then math.sin(t * 60) * 0.05 * math.max(0, 1 - t * 3) else 0, 0, 0)
+			G.put(p, h.rest[i] * CFrame.new(0, (1 - k) * 46, 0) * CFrame.Angles(if k >= 1 then math.sin(t * 60) * 0.05 * math.max(0, 1 - t * 3) else 0, 0, 0))
 		end
 	end
 	local serial = 0
@@ -121,16 +122,21 @@ return function(G: any): any
 	}
 	-- (a tall fan of long arrows over one shoulder and a half cape: height, and one straight line)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for i = 1, 3 + tier do
 			local a = math.rad(-34 + i * 9)
 			local cf = CFrame.new(0.55, 0.2, 0.85) * CFrame.Angles(0, 0, a)
-			table.insert(out, G.piece(root, V(0.13, 4.6, 0.13), cf * CFrame.new(0, 1.7, 0), WOOD, Enum.Material.Wood))
-			table.insert(out, G.piece(root, V(0.5, 0.8, 0.07), cf * CFrame.new(0, 3.6, 0), if i % 2 == 0 then FLETCH else WOOD, Enum.Material.Fabric))
+			D.add("rod", V(0.15, 4.8, 0.15), cf * CFrame.new(0, 1.7, 0), WOOD, Enum.Material.Wood)
+			D.leaf(V(0.6, 1.3, 0.1), cf * CFrame.new(0, 3.7, 0), if i % 2 == 0 then FLETCH else WOOD, if i % 2 == 0 then WOOD else FLETCH, Enum.Material.Fabric, true)
 		end
 		for i = 1, 3 do
-			table.insert(out, G.piece(root, V(0.62, 2.8 - i * 0.4, 0.1), CFrame.new(-1.15 + i * 0.5, -0.1 + i * 0.12, 0.72) * CFrame.Angles(math.rad(12), 0, math.rad(6)), if i == 2 then FLETCH else TIP, Enum.Material.Fabric))
+			local h = 4.4 - i * 0.6
+			D.leaf(V(0.95, h, 0.14), CFrame.new(-1.3 + i * 0.5, 1 - h / 2, 0.66 + i * 0.04) * CFrame.Angles(math.rad(12), 0, math.rad(6)), if i == 2 then FLETCH else TIP, if i == 2 then TIP else FLETCH, Enum.Material.Fabric, true)
 		end
+		-- (the quiver they stand in, and a hawk's shoulder)
+		D.add("rod", V(0.8, 2.4, 0.8), CFrame.new(0.55, 0, 0.92) * CFrame.Angles(0, 0, math.rad(-8)), TIP, Enum.Material.Fabric)
+		D.add("disc", V(0.95, 0.2, 0.95), CFrame.new(0.72, 1.15, 0.92) * CFrame.Angles(0, 0, math.rad(-8)), WOOD, Enum.Material.Metal)
+		D.leaf(V(1, 1.7, 0.3), CFrame.new(-1.55, 1.15, 0) * CFrame.Angles(0, 0, math.rad(58)), FLETCH, WOOD, Enum.Material.Fabric)
 		return out
 	end
 	return { world = world, moves = moves, crown = crown, form = form, element = "wind" }

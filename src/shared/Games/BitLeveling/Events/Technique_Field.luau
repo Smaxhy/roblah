@@ -310,7 +310,7 @@ add({
 		choices = {
 			{ label = "Stand before it; try to see the cut", clash = T.monster(3, 1, "A blade mantis that doesn't swing"),
 				win = teach("mantis_draw", { agility = 2, money = { 4, 10 }, log = "You saw it on the fourth cut, because you'd stopped watching the arm and watched the shoulder. There's no swing because it doesn't wind up: the blade leaves from wherever it is. You tried it that night with a practice sword. The sword was in one place. Then it was in another." }),
-				lose = { vitality = T.hurt(3, 0.8), sanity = -2, cause = "Killed by a blade mantis", log = "You didn't see it. Nobody sees it. Your armour did its job, mostly, and the party did the rest. You'll know to watch the shoulder, if there's a next time." } },
+				lose = { vitality = T.hurt(3, 0.8), sanity = -2, cause = "Killed by a blade mantis", log = "You didn't see it. Nobody sees it. Your armor did its job, mostly, and the party did the rest. You'll know to watch the shoulder, if there's a next time." } },
 			learnClash("mantis_draw", "Study the shield afterwards", "Intelligence, against a single clean line.", chk("intelligence", 2, 6, 3, "A single clean line"),
 				teach("mantis_draw", { intelligence = 2, log = "The line through the shield was flat. No arc. A swing leaves a curve, and this was as straight as a ruled margin. So the blade never travelled, it was only sent. It took you a month with a practice sword to send one. You kept the piece of shield." }),
 				{ log = "A clean cut through a shield. You turned it over for an evening and it told you nothing but that the thing was sharp. The Tanker would like his shield back." }),

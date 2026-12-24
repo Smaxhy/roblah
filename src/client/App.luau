@@ -604,6 +604,9 @@ function App.start()
 
 	local hud = Hud.build(ctx, mainColumn)
 	ctx.hud = hud
+	Alerts.room = function(h: number)
+		return hud:roomForAlert(h)
+	end
 	-- (v0.19) PARTY on the life screen, beside this year's DO and PEOPLE: who's with you (a pack
 	-- with a party only: the life's view has `party`)
 	do
@@ -1332,6 +1335,19 @@ function App.start()
 	local battleView = nil
 	local bossIntroSeen = {}
 	local dungeonAsked = 0
+	-- the server has no such fight (it ended while a press was on its way, or its room never opened):
+	-- its screen goes too, it would only stand there and refuse every press
+	local function fightGone(): boolean
+		if state.lastError ~= "There's no fight going on." then
+			return false
+		end
+		if battleView then
+			battleView:close()
+		end
+		battleView = nil
+		state.battleOpen = false
+		return true
+	end
 	local function openBattle(view)
 		-- (BitLeveling) a raid that is WALKED has no fight screen: the Hunter's own character is
 		-- inside the Gate (server/HunterLive/Dungeon.luau). If this player isn't in there (they
@@ -1378,6 +1394,8 @@ function App.start()
 						local res = call("battleAct", { action = action, approach = approach })
 						if res then
 							applyResponse(res)
+						else
+							fightGone()
 						end
 					end)
 				end,
@@ -1386,7 +1404,7 @@ function App.start()
 						local res = call("battleTurn", choice)
 						if res then
 							applyResponse(res)
-						elseif battleView and battleView.unlock then
+						elseif not fightGone() and battleView and battleView.unlock then
 							battleView:unlock()
 						end
 					end)
@@ -1396,7 +1414,7 @@ function App.start()
 						local res = call("battleGame", { result = result })
 						if res then
 							applyResponse(res)
-						elseif battleView and battleView.unlock then
+						elseif not fightGone() and battleView and battleView.unlock then
 							battleView:unlock()
 						end
 					end)
@@ -1406,6 +1424,8 @@ function App.start()
 						local res = call("battleGo", {})
 						if res then
 							applyResponse(res)
+						else
+							fightGone()
 						end
 					end)
 				end,

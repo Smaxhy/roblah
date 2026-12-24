@@ -252,6 +252,10 @@ end
 -- the player's Hunter rank (1..6), or 0 for someone who never awakened. A pack says which
 -- forms are which rank: pack.forms[id].hunterRank
 function HW.playerRank(sim: any, life: any): number
+	-- (a child dreaming of being a Hunter: BitLeveling/Dream)
+	if life.battle and life.battle.dream and sim.pack.dream then
+		return sim.pack.dream.RANK
+	end
 	local form = sim.pack.forms and sim.pack.forms[life.form or ""]
 	return (form and form.hunterRank) or 0
 end
@@ -633,6 +637,12 @@ end
 -- the {g...} tokens a card about this incident can use. `situation` picks the lines (the
 -- card's kind: city, raid, break, red, double); st is an RNG (the life), so the same kind of
 -- card reads differently every time it comes up.
+-- (a card opens with its scene: the lines are written to follow a time of day as well)
+local function capital(line: string): string
+	return string.upper(string.sub(line, 1, 1)) .. string.sub(line, 2)
+end
+HW.capital = capital
+
 function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: number?): any
 	local country = cfg.countries[inc.country] or cfg.countries.home or {}
 	local rw = rankWord(inc.readRank)
@@ -682,7 +692,7 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	local sit = situation and lines[situation]
 	if sit then
 		-- a place can have its own openings (lines.city.station...), or the situation's own
-		t.gScene = pickLine((sit.byPlace and sit.byPlace[inc.place]) or sit.scenes)
+		t.gScene = capital(pickLine((sit.byPlace and sit.byPlace[inc.place]) or sit.scenes))
 		t.gCrowd = pickLine(if cfg._crisisLines and sit.crowdCrisis then sit.crowdCrisis else sit.crowd)
 	end
 	-- the warning the reading gives a Hunter who doesn't fit it
@@ -703,7 +713,8 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	end
 	-- (guilds) a raid card ends with who holds the licence (in {gWarn}: a card saved before the
 	-- guilds keeps its own words)
-	if situation == "raid" and t.gOwnerLine ~= "" then
+	-- (only when it's news: on the open roster, or your own guild's, the card's first line says so)
+	if situation == "raid" and t.gOwnerLine ~= "" and inc.owner ~= "own" and inc.owner ~= "player" and (inc.ownerName or inc.auction) then
 		t.gWarn = if t.gWarn ~= "" then t.gWarn .. " " .. t.gOwnerLine else t.gOwnerLine
 	end
 	return t
@@ -1027,7 +1038,7 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
 	local pool = byCall and byCall[call]
 	if type(pool) == "table" and #pool > 0 then
-		tokens.gScene = fill(Rng.pick(life, pool), tokens)
+		tokens.gScene = capital(fill(Rng.pick(life, pool), tokens))
 	end
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,

@@ -158,8 +158,8 @@ arts("lance", "physical", {
 	{ "thunder", "Thundering Charge", "E", 5, "dash", "A charge that hits like a storm front.", { element = "lightning", size = 1.3, knock = 70 } },
 })
 arts("warpick", "physical", {
-	{ "spike", "Pick Spike", "Q", 1, "strike", "One hard spike through the armour.", { hits = 1, power = 1.2, expose = true } },
-	{ "plate", "Plate Breaker", "R", 3, "strike", "Two blows that leave its armour cracked.", { hits = 2, expose = true } },
+	{ "spike", "Pick Spike", "Q", 1, "strike", "One hard spike through the armor.", { hits = 1, power = 1.2, expose = true } },
+	{ "plate", "Plate Breaker", "R", 3, "strike", "Two blows that leave its armor cracked.", { hits = 2, expose = true } },
 })
 arts("bardiche", "physical", {
 	{ "chop", "Crescent Chop", "Q", 2, "slash", "A broad half-moon chop.", { power = 1.1 } },

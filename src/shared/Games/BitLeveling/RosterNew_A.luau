@@ -8,7 +8,7 @@ return {
 	-- ── children and classmates ──
 	{ "dodam_seong", "Dodam", "Seong", 1, role = "a small child who guards the playground with a cardboard shield", home = "seoul_guro",
 		is = { "brave", "cheerful" }, likes = { "sweets", "cardboard boxes", "being called 'guard'" }, dislikes = { "bedtime", "rain on cardboard" },
-		want = "to be the Hunter who guards the swings", flaw = "believes the cardboard is real armour", look = "student", hard = 5,
+		want = "to be the Hunter who guards the swings", flaw = "believes the cardboard is real armor", look = "student", hard = 5,
 		story = {
 			"I am the guard of the playground. I have a shield. It used to be a box for a fridge.",
 			"Nothing has come out of the slide yet. That's because I'm here. That's how guarding works.",
@@ -210,7 +210,7 @@ return {
 			"Forty years of teaching children where the comma goes. Some of them are Hunters now. Their reports are a disgrace.",
 			"I wrote to the Association about the sign at the cordon. 'DANGER KEEP OUT GATE.' Not one comma. They wrote back. Badly.",
 			"I keep a red pen in my coat. I have corrected three menus and a banner this week.",
-			"A boy I taught in the first year came to see me in his armour. He'd written me a letter. It was perfect. I cried.",
+			"A boy I taught in the first year came to see me in his armor. He'd written me a letter. It was perfect. I cried.",
 		},
 		say = {
 			{ "It's 'whom'. Never mind. Hello, dear.", "Sit down. You look as though you've news." }, { "I shall come. With my pen.", "Very well. Lead on. Clearly, please." },

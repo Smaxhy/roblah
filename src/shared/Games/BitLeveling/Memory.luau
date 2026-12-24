@@ -309,7 +309,7 @@ function Memory.install(pack: any): any
 				if line then
 					m.allyAge = life.age
 					slot.ally = { n = x.n, k = x.k }
-					slot.tokens.gScene = slot.tokens.gScene .. " " .. line
+					slot.tokens.gScene = if slot.tokens.gScene == "" then line else slot.tokens.gScene .. " " .. line
 					return line
 				end
 			end

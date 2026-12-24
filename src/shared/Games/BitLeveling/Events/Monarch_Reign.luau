@@ -470,7 +470,7 @@ local REIGNS = {
 		returnCost = { vitality = -120, strength = -10 },
 		c1 = {
 			title = "The Broken Chair",
-			text = "A year since the crown (non-canon). Chairs break under you. Your skin goes grey when you're startled. When your oldest friend hugged you at the station, you felt it the way you'd feel a hug through a suit of armour: a pressure, very far away.",
+			text = "A year since the crown (non-canon). Chairs break under you. Your skin goes grey when you're startled. When your oldest friend hugged you at the station, you felt it the way you'd feel a hug through a suit of armor: a pressure, very far away.",
 			hold = { label = "Learn to keep the iron in", win = "(non-canon) You learned to keep the iron under the skin, where nobody can see it. Chairs survive you now. Most hugs reach you.", lose = "(non-canon) You tried. The iron spread anyway, a little each week, grey at your wrists and your neck." },
 			loose = { label = "Let it harden, in the war band Gates", stats = { vitality = 40, strength = 4 }, log = "(non-canon) You went into orc Gates and let them break their axes on you. Every axe made the iron a little thicker." },
 			tell = { label = "Tell one person the truth", log = "(non-canon) You told them. They knocked on your arm, like a door, and it rang, and you both laughed until you couldn't breathe." },

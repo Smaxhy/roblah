@@ -99,12 +99,12 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dw_upgrade_secondhand", title = "Second-Hand Armour", weight = 3, once = true, tags = { "hunter", "life" },
+		id = "dw_upgrade_secondhand", title = "Second-Hand Armor", weight = 3, once = true, tags = { "hunter", "life" },
 		when = { form = { "hunter_e", "hunter_d", "hunter_c" }, minAge = 16, minYear = 3 },
-		text = "A retiring Hunter is selling her armour cheap in the guild car park: dented, well kept, a size too big.",
+		text = "A retiring Hunter is selling her armor cheap in the guild car park: dented, well kept, a size too big.",
 		choices = {
 			{ label = "Buy it", requires = { min = { money = 2 } }, result = { money = -2, vitality = 3, setFlags = { "dw_secondhand_armour" }, log = "You padded the gaps with socks. It stopped a claw in your first week. Best money you ever spent." } },
-			{ label = "Save for new", result = { money = 1, willpower = 1, log = "New armour, one day, fitted. Until then, care." } },
+			{ label = "Save for new", result = { money = 1, willpower = 1, log = "New armor, one day, fitted. Until then, care." } },
 		},
 	},
 	-- ── more of the city's chance meetings ────────────────────────────────

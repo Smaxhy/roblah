@@ -1620,7 +1620,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 						fill()
 					end })
 				else
-					SharedKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, "year")
+					SharedKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, nil, "moves")
 				end
 			end
 			for i, row in rows do
@@ -1882,7 +1882,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.label(list, { Name = "Head", LayoutOrder = 0, Text = "THE ASSOCIATION'S BOARD  ·  THREE BOUNTIES A DAY, NEW EACH MORNING (UTC). EACH PAYS THE MOMENT IT'S DONE.", FontFace = F.display, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
 		local rows = view.bounties or {}
 		if #rows == 0 then
-			SharedKit.empty(list, "Three bounties a day go here. They come up while you walk the city.", 1, "gate")
+			SharedKit.empty(list, "Three bounties a day go here. They come up while you walk the city.", 1, "gate", "bounties")
 		end
 		for i, b in rows do
 			local col = if b.done then C.good else C.mana

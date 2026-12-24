@@ -1381,12 +1381,19 @@ local function horned(rig: any)
 	return rig
 end
 
+local function plainMonster(kind: string): any
+	local m = Monsters.build(kind)
+	m:SetAttribute("MonsterDesign", nil)
+	return m
+end
+
 -- ══ 5. live dressing keeps in step with the server ═════════════════════════
 print("5. live dressing keeps in step with the server")
 do
 	local okL, rig = asServer(function()
-		-- (a monster: a person's body and clothes are Hunter/Garb's pieces, not this kit's)
-		return Monsters.build(Monsters.FAMILIES.goblins[1])
+		-- (a monster: a person's body and clothes are Hunter/Garb's pieces, not this kit's. Every kind has
+		-- a model of its own now, Hunter/MonsterKit's to lay: taken off, so this one wears the kit)
+		return plainMonster(Monsters.FAMILIES.goblins[1])
 	end)
 	rig.Parent = liveRoot
 	local okW, who = asServer(function()
@@ -1450,7 +1457,7 @@ do
 	check(armMesh ~= nil and armMesh.Parent == nil and KitDresser.record(arm) == nil, "a part the server removes (gear changed, a rig rebuilt) takes its mesh with it")
 	-- new gear the server adds is dressed as it comes
 	local okP, extra = asServer(function()
-		return Monsters.build(Monsters.FAMILIES.wasps[1])
+		return plainMonster(Monsters.FAMILIES.wasps[1])
 	end)
 	local moved = 0
 	if okP then

@@ -155,7 +155,7 @@ arts("lance", "physical", {
 	{ "jousting_line", "Jousting Line", "G", 5, "dash", "One long charge, lance down, through everything in the street.", { range = 50, width = 7, power = 1.3, knock = 40 } },
 })
 arts("warpick", "physical", {
-	{ "armour_bite", "Armour Bite", "E", 2, "strike", "Bite through the armour and leave it open.", { hits = 1, expose = true, duration = 5 } },
+	{ "armour_bite", "Armor Bite", "E", 2, "strike", "Bite through the armor and leave it open.", { hits = 1, expose = true, duration = 5 } },
 	{ "quarry_strike", "Quarry Strike", "G", 4, "spikes", "Drive the pick in and crack the ground open.", { range = 30, stun = 0.8 } },
 })
 arts("bardiche", "physical", {

@@ -4,19 +4,25 @@
 local V = Vector3.new
 local BARK = Color3.fromRGB(92, 70, 48)
 local LEAF = Color3.fromRGB(92, 168, 84)
+local YOUNG = Color3.fromRGB(150, 208, 110)
+local BLOSSOM = Color3.fromRGB(255, 206, 220)
 
 return function(G: any): any
 	local X = G.X
-	local solid, stand, of, sound, piece = G.solid, G.stand, G.of, G.sound, G.piece
+	local solid, stand, sound = G.solid, G.stand, G.sound
 	local bloom: { [string]: (any) -> () } = {}
 	function bloom.roots(d)
 		local at = G.K.v3(d.at)
 		local y = (d.floor or at.Y - 3) + 0.05
 		local r, left = d.radius or 8, d.left or 5
 		local parts, rest = {}, {}
-		local function add(size: Vector3, cf: CFrame, color: Color3)
-			table.insert(parts, solid({ Size = size, CFrame = cf - V(0, size.Y + 1, 0), Color = color, Material = if color == BARK then Enum.Material.Wood else Enum.Material.Grass }, left + 3))
-			table.insert(rest, cf)
+		-- (a root lies along its way and runs out to a point; a leaf the same, flat)
+		local LAID = CFrame.Angles(-math.pi / 2, 0, 0)
+		local function add(size: Vector3, cf: CFrame, color: Color3, up: boolean?)
+			local s = if up then size else V(size.X * (if color == LEAF then 1.7 else 1.25), size.Z, size.Y * (if color == LEAF then 0.4 else 1))
+			local own = if up then cf else cf * LAID
+			table.insert(parts, solid({ Size = s, As = if up then "stone" elseif #parts % 2 == 0 then "blade" else "edge", CFrame = own - V(0, 5, 0), Color = color, Material = if color == BARK then Enum.Material.Wood else Enum.Material.Grass }, left + 3))
+			table.insert(rest, own)
 		end
 		local few = G.low() or not G.me(d.player)
 		if d.to then
@@ -44,7 +50,7 @@ return function(G: any): any
 				add(V(if wide then 1.6 else 0.7, if wide then 1.4 else 0.7, len), CFrame.lookAt(mid, mid + dir) * CFrame.Angles(math.rad(4), 0, (i % 3 - 1) * 0.3), if i % 3 == 0 then LEAF else BARK)
 				if i % 2 == 0 and not few then
 					local tip = V(at.X, y, at.Z) + dir * r * 0.97
-					add(V(0.5, 1.6, 0.5), CFrame.new(tip + V(0, 0.6, 0)) * CFrame.Angles(math.rad(14) * dir.Z, 0, -math.rad(14) * dir.X), BARK)
+					add(V(0.5, 1.6, 0.5), CFrame.new(tip + V(0, 0.6, 0)) * CFrame.Angles(math.rad(14) * dir.Z, 0, -math.rad(14) * dir.X), BARK, true)
 				end
 			end
 		end
@@ -63,7 +69,7 @@ return function(G: any): any
 				h.step = nil
 			end
 			for i, p in h.parts do
-				p.CFrame = rest[i] + shift - V(0, (1 - k) * 3, 0)
+				G.put(p, rest[i] + shift - V(0, (1 - k) * 3, 0))
 			end
 		end)
 		if not d.follow then
@@ -153,15 +159,25 @@ return function(G: any): any
 
 	local function form(_ch, root, tier)
 		-- (a crown of branches, and leaves down the back like a mantle)
-		local out = {}
+		local out, D = G.dresser(root)
 		local n = ({ 4, 6, 8 })[tier]
 		for i = 1, n do
 			local a = i / n * math.pi * 2
-			table.insert(out, piece(root, V(0.16, 1.1, 0.16), CFrame.new(0, 2.5, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.3, -0.75) * CFrame.Angles(math.rad(-24), 0, 0), BARK, Enum.Material.Wood))
+			local cf = CFrame.new(0, 2, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -0.72) * CFrame.Angles(math.rad(-22), 0, 0)
+			local h = if i % 2 == 0 then 1.7 else 1.15
+			D.leaf(V(0.34, h, 0.24), cf * CFrame.new(0, h / 2, 0), BARK, BARK:Lerp(YOUNG, 0.35), Enum.Material.Wood)
+			if i % 2 == 0 then
+				D.add("ball", V(0.42, 0.42, 0.42), cf * CFrame.new(0, h + 0.08, 0), BLOSSOM, Enum.Material.SmoothPlastic)
+			end
 		end
-		for i = 1, tier + 2 do
-			local x = (i - (tier + 3) / 2) * 0.62
-			table.insert(out, piece(root, V(0.6, 2.6, 0.14), CFrame.new(x, -0.3 - math.abs(x) * 0.3, 0.72) * CFrame.Angles(math.rad(10), 0, x * -0.14), LEAF, Enum.Material.Grass))
+		-- (long leaves underneath, young ones over them, points down)
+		for row = 1, 2 do
+			local many = if row == 1 then tier + 3 else tier + 2
+			for i = 1, many do
+				local x = (i - (many + 1) / 2) * (if row == 1 then 0.66 else 0.6)
+				local h = (if row == 1 then 3.7 else 2.1) - math.abs(x) * 0.5
+				D.leaf(V(0.86, h, 0.14), CFrame.new(x, 1 - h / 2, 0.62 + row * 0.12) * CFrame.Angles(math.rad(11), 0, x * 0.16), if row == 1 then LEAF:Lerp(BARK, 0.3) else LEAF, if row == 1 then LEAF else YOUNG, Enum.Material.Grass, true)
+			end
 		end
 		return out
 	end

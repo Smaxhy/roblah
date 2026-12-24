@@ -15,12 +15,11 @@ return function(K)
 	end
 	-- lines between stars on a dark panel
 	local function chart(b: any, cf: CFrame, w: number, h: number, r: any)
+		b:deco(V3(w + 1.2, h + 1.2, 0.6), cf * CFrame.new(0, 0, 0.12), BRASS, M.Metal, { name = "ChartFrame", role = false })
 		b:deco(V3(w, h, 0.6), cf, rgb(30, 38, 84), M.SmoothPlastic, { name = "Chart", role = false })
-		b:deco(V3(w + 1.2, 0.9, 1.2), cf * CFrame.new(0, h / 2, 0), BRASS, M.Metal, { name = "ChartFrame", role = false })
-		b:deco(V3(w + 1.2, 0.9, 1.2), cf * CFrame.new(0, -h / 2, 0), BRASS, M.Metal, { name = "ChartFrame", role = false })
 		local last = nil
-		for k = 1, 5 do
-			local p = V3(-w * 0.42 + (k - 1) * w * 0.21, r(-h * 0.32, h * 0.32), -0.5)
+		for k = 1, 4 do
+			local p = V3(-w * 0.4 + (k - 1) * w * 0.27, r(-h * 0.32, h * 0.32), -0.5)
 			b:deco(V3(1, 1, 0.3), cf * CFrame.new(p) * CFrame.Angles(0, 0, 0.78), STAR, M.Neon, { name = "Star", role = false })
 			if last then
 				local mid, d = (p + last) / 2, p - last
@@ -45,7 +44,7 @@ return function(K)
 			pillar = function(b: any, room: any, at: Vector3): BasePart
 				-- a column with a ring round it, and a small world going round the ring
 				local k = math.floor(math.abs(at.X + at.Z))
-				ring(b, CFrame.new(at + V3(0, 10, 0)) * CFrame.Angles(math.rad(80), 0, 0), 5.4, 8, 0.6)
+				ring(b, CFrame.new(at + V3(0, 10, 0)) * CFrame.Angles(math.rad(80), 0, 0), 5.4, 6, 0.7)
 				local a = k * 0.7
 				b:deco(V3(2.8, 2.8, 2.8), CFrame.new(at + V3(math.cos(a) * 5.4, 10, math.sin(a) * 5.4)), WORLDS[k % #WORLDS + 1], M.SmoothPlastic, { shape = BALL, name = "SmallWorld", role = false, shadow = true })
 				b:deco(V3(1.4, 7, 7), CFrame.new(at + V3(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)), BRASS, M.Metal, { shape = CYL, name = "ColumnFoot", role = false })
@@ -69,9 +68,9 @@ return function(K)
 					-- an armillary: three rings and the sun in them
 					local at = base * CFrame.new(0, 10, -6)
 					b:solid(V3(5, 3.4, 5), base * CFrame.new(0, 1.7, -6), PALE, M.Marble, { name = "Plinth", role = "plinth" })
-					ring(b, at, 6, 10, 0.7)
-					ring(b, at * CFrame.Angles(0, 1.1, 0), 5.2, 8, 0.6)
-					ring(b, at * CFrame.Angles(1.3, 0.3, 0), 4.6, 8, 0.6)
+					ring(b, at, 6, 8, 0.8)
+					ring(b, at * CFrame.Angles(0, 1.1, 0), 5.2, 6, 0.7)
+					ring(b, at * CFrame.Angles(1.3, 0.3, 0), 4.6, 6, 0.7)
 					b:deco(V3(2.6, 2.6, 2.6), at, STAR, M.Neon, { shape = BALL, name = "SmallSun", role = false })
 				else
 					-- a tall window on a sky that is too close

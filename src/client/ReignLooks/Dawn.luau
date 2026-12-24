@@ -22,19 +22,19 @@ return function(G: any): any
 		local n = if G.few(d) then 4 else 8
 		local parts = { G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 3, CFrame = CFrame.new(0, -500, 0), Color = MORNING, Material = Enum.Material.Neon }, 80) }
 		for i = 1, n do
-			table.insert(parts, G.solid({ Size = V(0.26, if i % 2 == 0 then 1.7 else 2.6, 0.26), CFrame = CFrame.new(0, -500, 0), Color = GOLD, Material = Enum.Material.Metal }, 80))
+			table.insert(parts, G.solid({ As = if i % 4 < 2 then "blade" else "edge", Size = V(0.6, if i % 2 == 0 then 1.7 else 2.6, 0.26), CFrame = CFrame.new(0, -500, 0), Color = GOLD, Material = Enum.Material.Metal }, 80))
 		end
 		local e = G.stand(d, d.n, parts, d.left or 14, function(x, dt, t)
 			x.pos = x.pos:Lerp(x.want, math.min(1, dt * 6))
 			local day = math.clamp(x.day + (os.clock() - x.stamp) * 8.8, 0, 100) / 100
 			local s = 2.4 + day * 2.6
 			local c = x.pos + V(0, 8 + day * 9, 0)
-			x.parts[1].Size = Vector3.one * s
-			x.parts[1].CFrame = CFrame.new(c)
+			G.size(x.parts[1], Vector3.one * s)
+			G.put(x.parts[1], CFrame.new(c))
 			x.parts[1].Color = MORNING:Lerp(NOON, day)
 			for i = 2, #x.parts do
 				local a = (i - 2) / (#x.parts - 1) * math.pi * 2 + t * (0.3 + day)
-				x.parts[i].CFrame = CFrame.new(c) * CFrame.Angles(0.35, 0, a) * CFrame.new(0, s * 0.5 + 1.6, 0)
+				G.put(x.parts[i], CFrame.new(c) * CFrame.Angles(0.35, 0, a) * CFrame.new(0, s * 0.5 + 1.6, 0))
 			end
 		end)
 		e.pos, e.want, e.day, e.stamp = V(at.X, y, at.Z), V(at.X, y, at.Z), d.h or 12, os.clock()
@@ -114,15 +114,15 @@ return function(G: any): any
 			local parts = { G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 20, CFrame = CFrame.new(I.at + V(0, 46, 0)), Color = NOON, Material = Enum.Material.Neon }, left + 2) }
 			local n = if P.low then 8 else 20
 			for i = 1, n do
-				table.insert(parts, G.solid({ Size = V(1.4, if i % 2 == 0 then 13 else 8, 1.4), CFrame = CFrame.new(0, -500, 0), Color = GOLD, Material = Enum.Material.Metal }, left + 2))
+				table.insert(parts, G.solid({ As = if i % 4 < 2 then "blade" else "edge", Size = V(2.8, if i % 2 == 0 then 13 else 8, 1.2), CFrame = CFrame.new(0, -500, 0), Color = GOLD, Material = Enum.Material.Metal }, left + 2))
 			end
 			T.stand(d, "sun", parts, left, function(h, _dt, t)
 				local c = I.at + V(0, 46 - math.max(0, t - left + 1) * 30, 0)
-				h.parts[1].CFrame = CFrame.new(c)
-				h.parts[1].Size = Vector3.one * (20 * math.min(1, 0.2 + t * 4) + math.sin(t * 5) * 0.8)
+				G.put(h.parts[1], CFrame.new(c))
+				G.size(h.parts[1], Vector3.one * (20 * math.min(1, 0.2 + t * 4) + math.sin(t * 5) * 0.8))
 				for i = 1, n do
 					local way = if i % 2 == 0 then 1 else -1
-					h.parts[i + 1].CFrame = CFrame.new(c) * CFrame.Angles(0.5 * way, 0, i / n * math.pi * 2 + t * 0.5 * way) * CFrame.new(0, 17 + (i % 2) * 3, 0)
+					G.put(h.parts[i + 1], CFrame.new(c) * CFrame.Angles(0.5 * way, 0, i / n * math.pi * 2 + t * 0.5 * way) * CFrame.new(0, 17 + (i % 2) * 3, 0))
 				end
 			end)
 			for i = 0, math.floor(left) - 1 do
@@ -138,16 +138,21 @@ return function(G: any): any
 	}
 	-- (a tall broken disc of gold behind the head, linen hanging from it; nothing near the face)
 	local function form(_ch, root, tier)
-		local out = {}
-		local n = 5 + tier * 2
+		local out, D = G.dresser(root)
+		local n = 6 + tier * 2
+		local c = CFrame.new(0, 2, 0.95)
 		for i = 1, n do
 			local a = i / n * math.pi * 2
-			local h = if i % 2 == 0 then 1.5 else 0.9
-			table.insert(out, G.piece(root, V(0.24, h, 0.12), CFrame.new(0, 2.2, 1.05) * CFrame.Angles(0, 0, a) * CFrame.new(0, 1.7 + h / 2, 0), GOLD))
+			local h = if i % 2 == 0 then 2.1 else 1.2
+			D.leaf(V(0.5, h, 0.18), c * CFrame.Angles(0, 0, a) * CFrame.new(0, 1.72 + h / 2, 0), GOLD, NOON)
+			-- (the ring they stand on)
+			D.add("rod", V(3.3 * math.pi / n, 0.2, 0.2), c * CFrame.Angles(0, 0, a) * CFrame.new(0, 1.64, 0), GOLD)
 		end
+		D.add("ball", V(2, 2, 2), c, MORNING:Lerp(NOON, 0.4), Enum.Material.Neon)
 		for i = 1, 2 + tier do
 			local x = (i - (3 + tier) / 2) * 0.62
-			table.insert(out, G.piece(root, V(0.52, 3.2 + (i % 2) * 0.6, 0.1), CFrame.new(x, -0.4, 0.8) * CFrame.Angles(math.rad(14), 0, x * -0.1), if i % 2 == 0 then LINEN else GOLD, Enum.Material.Fabric))
+			local h = 3.6 + (i % 2) * 0.7
+			D.leaf(V(0.84, h, 0.12), CFrame.new(x, 1 - h / 2, 0.7) * CFrame.Angles(math.rad(13), 0, x * 0.12), if i % 2 == 0 then LINEN else GOLD, LINEN, Enum.Material.Fabric, true)
 		end
 		return out
 	end
