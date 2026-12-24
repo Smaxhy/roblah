@@ -2687,11 +2687,19 @@ function HunterLive.install(S)
 			end
 		end)
 	end
+	-- (what it was drawing back is over, and is seen to be: the arm comes down now, not when it would
+	-- have landed)
+	local function unwind(m: any)
+		m.interruptAt = os.clock()
+		if m.model:GetAttribute("Charging") == "blow" then
+			m.model:SetAttribute("Charging", nil)
+		end
+	end
 	local function stunMonster(m: any, seconds: number)
 		slowMonster(m, 0, seconds)
 		m.cool = math.max(m.cool or 0, os.clock() + seconds) -- a stunned monster can't hit either
 		m.heldUntil = math.max(m.heldUntil or 0, os.clock() + math.max(1, seconds)) -- (Held: Hunter/SkillKit)
-		m.interruptAt = os.clock() -- (and a blow it was drawing back never lands: MonsterAI.blow)
+		unwind(m) -- (and a blow it was drawing back never lands: MonsterAI.blow)
 	end
 	local function push(m: any, from: Vector3, ab: any)
 		local mr = m.model.PrimaryPart
@@ -3485,6 +3493,8 @@ function HunterLive.install(S)
 				if ab.stun then
 					stunMonster(m, ab.stun * reels)
 					chill(m, ab.element, ab.stun)
+				elseif hit and amount > 0 then
+					Str.reel(m, WeaponFeel.REEL.move, now)
 				end
 				if ab.launch and not m.rival then
 					m.airUntil = now + COMBO.air
@@ -4483,6 +4493,24 @@ function HunterLive.install(S)
 			w.counterStr = os.clock() + Strings.COUNTER
 		end
 	end
+	-- (feel) every blow and every move that lands throws an ordinary monster off what it was doing, for
+	-- a moment. Not for ever: after a few in a row it sets its teeth and strikes through them
+	-- (WeaponFeel.REEL). An elite, a boss and another Hunter don't flinch at a light blow
+	function Str.reel(m: any, seconds: number, now: number)
+		local R = WeaponFeel.REEL
+		if m.boss or m.mid or m.elite or m.rival or m.npcHunter or m.hum.Health <= 0 or now < (m.braceUntil or 0) then
+			return
+		end
+		m.reeled = (if now - (m.reelAt or -9) > R.within then 0 else m.reeled or 0) + 1
+		m.reelAt = now
+		if m.reeled > R.most then
+			m.reeled, m.braceUntil = 0, now + R.brace
+			return
+		end
+		slowMonster(m, 0, seconds)
+		m.cool = math.max(m.cool or 0, now + seconds)
+		unwind(m)
+	end
 	-- (strings) WHAT A FOE MAKES OF BEING CLICKED AT. Every mashed blow, and an ender it has had
 	-- twice, is a mark against it; anything else wipes them. An elite puts its guard up (light blows
 	-- glance off until it drops or is broken); a boss hardens (its guard can't be worn down for a
@@ -5171,6 +5199,9 @@ function HunterLive.install(S)
 							-- (feel) every blow of a weapon with weight moves what it lands on a little
 							local flatV = flat(mr.Position - root.Position) * feel.knock[1]
 							mr.AssemblyLinearVelocity = Vector3.new(flatV.X, mr.AssemblyLinearVelocity.Y, flatV.Z)
+						end
+						if landed and not last and not move.flail and not turned and not move.air then
+							Str.reel(m, feel.reel, at)
 						end
 						if #struck < 6 then
 							table.insert(struck, { mr.Position.X, mr.Position.Y, mr.Position.Z })
