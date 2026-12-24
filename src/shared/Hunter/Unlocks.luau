@@ -63,10 +63,10 @@ local STARTER: { [string]: { any } } = {
 	back = { "none", "pack", "school_bag" },
 	armor = { "none" },
 	aura = { "none" },
-	marks = { "none", "freckles", "beauty", "mole_eye", "blush", "dark_circles", "plasters", "star", "heart" },
+	marks = { "none", "freckles", "beauty", "mole_eye", "blush", "dark_circles", "plasters", "star", "heart", "nose_plaster", "whiskers", "glitter", "moon" },
 	eyeGlow = { "none" },
 	face = { "calm", "smile", "focused", "soft", "grin", "curious", "daring", "joy", "shy", "surprised", "playful", "bored", "sad" },
-	eyeShape = { "bright", "round", "almond", "gentle", "narrow", "sharp", "bold", "lashes", "cat", "sleepy", "tired", "wide", "button", "fierce", "happy", "dot", "dotlash", "slit" },
+	eyeShape = { "bright", "round", "almond", "gentle", "narrow", "sharp", "bold", "lashes", "cat", "sleepy", "tired", "wide", "button", "fierce", "happy", "dot", "dotlash", "slit", "doe", "fox", "hooded", "puppy", "square", "tall", "tiny", "wedge", "squint", "jewel", "glassy", "closed", "squeezed" },
 	hair = { 0, "k_messy", 63690008, 9243992729, 9244021842, "k_pixie", 7193401217, 62234425, 13477818, "k_buzz", "k_crew", "k_quiff", "k_slick", "k_side_swept", "k_tousled", "k_cowlick", 20372960, 498747460, 212967757, "k_spiky", 376524487, "k_hedgehog", "k_bob", "k_curtain", 9244089488, "k_shaggy", 20573078, "k_wolf", "k_lob", "k_wavy_bob", "k_long_straight", "k_long_wavy", 451221329, 376526888, 7193448258, "k_ponytail_low", 7193442167, "k_pony_short", 11913660, "k_bun_low", 451220849, 3814476174, "k_cornrows", 7193452166, "k_coily_short", 7193405096, 7193450455, "k_afro_puffs", "k_locs", "k_twists_short", "k_undercut", 3814474927, "k_two_block" },
 }
 Unlocks.STARTER = STARTER
@@ -142,6 +142,12 @@ local SPECIAL: { [string]: { [string]: any } } = {
 	-- (eyes only a strong Hunter has)
 	eyeShape = {
 		onescar = { rank = 2, mana = 2 },
+		flower = { mana = 2 },
+		heart = { mana = 2 },
+		halo = { rank = 2, mana = 2 },
+		flame = { rank = 3, mana = 3 },
+		cross = { rank = 4, mana = 5 },
+		hex = { rank = 5, mana = 6 },
 		starry = { rank = 4, mana = 5 },
 		rings = { rank = 5, mana = 6 },
 		void = { rank = 6 },
@@ -207,8 +213,10 @@ local function ruleOf(field: string, id: any): any
 	elseif field == "eyeGlow" then
 		return if sid == "blue" then { rank = 4 } else { rank = 5, mana = 5 }
 	elseif field == "marks" then
-		if sid == "crack" then
+		if sid == "crack" or sid == "third_eye" then
 			return { rank = 5, mana = 4 }
+		elseif sid == "runes" then
+			return { rank = 4, mana = 3 }
 		elseif sid == "war_paint" or sid == "tear" or sid == "mana_veins" then
 			return { rank = 3, mana = 2 }
 		end

@@ -317,15 +317,46 @@ Looks.EYE_SHAPES = {
 	{ id = "tired", name = "Tired" },
 	{ id = "wide", name = "Wide" },
 	{ id = "button", name = "Button" },
+	{ id = "doe", name = "Doe" },
+	{ id = "fox", name = "Fox" },
+	{ id = "hooded", name = "Half Hidden" },
+	{ id = "puppy", name = "Drooping" },
+	{ id = "square", name = "Square" },
+	{ id = "tall", name = "Tall" },
+	{ id = "tiny", name = "Tiny" },
+	{ id = "wedge", name = "Wedge" },
+	{ id = "squint", name = "Squint" },
+	{ id = "jewel", name = "Jewel" },
+	{ id = "glassy", name = "Glassy" },
 	{ id = "fierce", name = "Fierce" },
 	{ id = "happy", name = "Smiling Shut" },
+	{ id = "closed", name = "Resting Shut" },
+	{ id = "squeezed", name = "Squeezed Shut" },
 	{ id = "dot", name = "Dots" },
 	{ id = "dotlash", name = "Dots and Lashes" },
 	{ id = "slit", name = "Serpent" },
 	{ id = "onescar", name = "One Scarred Shut" },
+	{ id = "flower", name = "Flower Pupils" },
+	{ id = "heart", name = "Heart Pupils" },
+	{ id = "halo", name = "Bright Ring" },
+	{ id = "flame", name = "Flame Pupils" },
 	{ id = "starry", name = "Star Pupils" },
+	{ id = "cross", name = "Four-Point Star" },
+	{ id = "hex", name = "Six-Sided" },
 	{ id = "rings", name = "Ringed" },
 	{ id = "void", name = "Void Light" },
+}
+-- a little shade in the middle of the face (the drawn dots have none unless you pick one)
+Looks.NOSES = {
+	{ id = "auto", name = "To suit the eyes" },
+	{ id = "soft", name = "Soft" },
+	{ id = "button", name = "Button" },
+	{ id = "snub", name = "Snub" },
+	{ id = "straight", name = "Straight" },
+	{ id = "sharp", name = "Sharp" },
+	{ id = "long", name = "Long" },
+	{ id = "wide", name = "Wide" },
+	{ id = "none", name = "None" },
 }
 Looks.MOUTHS = {
 	{ id = "auto", name = "From the mood" },
@@ -336,6 +367,8 @@ Looks.MOUTHS = {
 	{ id = "smirk", name = "Smirk" },
 	{ id = "grin", name = "Grin" },
 	{ id = "laugh", name = "Laugh" },
+	{ id = "open", name = "Open Smile" },
+	{ id = "beam", name = "Beaming" },
 	{ id = "cat", name = "Cat" },
 	{ id = "pout", name = "Pout" },
 	{ id = "frown", name = "Frown" },
@@ -345,7 +378,13 @@ Looks.MOUTHS = {
 	{ id = "grit", name = "Gritted Teeth" },
 	{ id = "fang", name = "One Fang" },
 	{ id = "fangs", name = "Fangs" },
+	{ id = "shark", name = "Shark Teeth" },
+	{ id = "bite", name = "Bitten Lip" },
 	{ id = "tongue", name = "Tongue Out" },
+	{ id = "blep", name = "Cat Tongue" },
+	{ id = "whistle", name = "Whistling" },
+	{ id = "gum", name = "Bubblegum" },
+	{ id = "lolly", name = "Lollipop" },
 	{ id = "lips", name = "Painted Lips" },
 	{ id = "straw", name = "Straw" },
 	{ id = "stitched", name = "Stitched" },
@@ -403,6 +442,13 @@ Looks.BROWS = {
 	{ id = "slit", name = "Cut" },
 	{ id = "short", name = "Short" },
 	{ id = "worried", name = "Worried" },
+	{ id = "heavy", name = "Heavy" },
+	{ id = "wave", name = "Waved" },
+	{ id = "long", name = "Long and Drooping" },
+	{ id = "joined", name = "Nearly Joined" },
+	{ id = "double", name = "Double Line" },
+	{ id = "flame", name = "Flame" },
+	{ id = "dots", name = "Two Dots" },
 	{ id = "none", name = "None" },
 }
 
@@ -724,6 +770,10 @@ Looks.MARKS = {
 	{ id = "blush", name = "Blush" },
 	{ id = "dark_circles", name = "Dark Circles" },
 	{ id = "plasters", name = "Plasters" },
+	{ id = "nose_plaster", name = "Plaster on the Nose" },
+	{ id = "whiskers", name = "Whiskers" },
+	{ id = "glitter", name = "Glitter" },
+	{ id = "moon", name = "Moon on the Brow" },
 	{ id = "star", name = "Star" },
 	{ id = "heart", name = "Heart" },
 	{ id = "tear", name = "Tear" },
@@ -736,13 +786,20 @@ Looks.MARKS = {
 	{ id = "scar_jaw", name = "Jaw Scar" },
 	{ id = "claw", name = "Claw Marks" },
 	{ id = "burn", name = "Burn Scar" },
+	{ id = "lightning", name = "Lightning Scar" },
 	{ id = "war_paint", name = "War Paint" },
 	{ id = "war_fangs", name = "Fang Paint" },
 	{ id = "war_mask", name = "Paint Band" },
 	{ id = "war_hand", name = "Painted Hand" },
 	{ id = "clan_lines", name = "Clan Lines" },
+	{ id = "tiger", name = "Tiger Stripes" },
+	{ id = "half_paint", name = "Half-Painted Face" },
+	{ id = "gem", name = "Stone on the Brow" },
+	{ id = "scales", name = "Scales" },
 	{ id = "mana_veins", name = "Mana Veins (glow)", glow = true },
 	{ id = "crack", name = "Cracked Light (glow)", glow = true },
+	{ id = "runes", name = "Written Light (glow)", glow = true },
+	{ id = "third_eye", name = "Third Eye (glow)", glow = true },
 }
 -- eyes that shine with mana (a glow drawn over the irises, unlit)
 Looks.EYE_GLOW = {
@@ -1339,8 +1396,42 @@ Looks.PRESENCE = {
 	{ id = "plain", name = "Keep it plain" },
 }
 
+-- WHOLE FACES, READY: one press sets the eyes, the mood, the mouth, the brows, the nose and the marks
+-- (all of them free ones). A choice of many fields at once: Looks.GROUPS, Looks.with, Looks.wearing.
+local function face(id: string, name: string, eyes: string, mood: string, mouth: string, brows: string, nose: string, marks: string?): any
+	return { id = id, name = name, look = { eyeShape = eyes, face = mood, mouth = mouth, brows = brows, nose = nose, marks = marks or "none" } }
+end
+Looks.READY_FACES = {
+	face("fresh", "Fresh Start", "bright", "calm", "auto", "straight", "soft"),
+	face("sunny", "Sunny", "round", "grin", "beam", "soft", "button", "freckles"),
+	face("cool", "Cool Head", "narrow", "calm", "line", "flat", "straight"),
+	face("rival", "Rival", "sharp", "daring", "smirk", "angled", "straight"),
+	face("doll", "Doll", "doe", "soft", "small", "thin", "button", "blush"),
+	face("fox", "Sly Fox", "fox", "smile", "fang", "swept", "sharp", "whiskers"),
+	face("troublemaker", "Troublemaker", "bold", "playful", "tongue", "thick", "snub", "nose_plaster"),
+	face("bookworm", "Bookworm", "almond", "curious", "small", "soft", "soft", "mole_eye"),
+	face("wild", "Wild One", "fierce", "daring", "shark", "flame", "wide", "plasters"),
+	face("dreamer", "Dreamer", "jewel", "soft", "soft", "arched", "button", "glitter"),
+	face("sleepyhead", "Half Asleep", "sleepy", "bored", "line", "soft", "soft", "dark_circles"),
+	face("stone", "Stone Face", "hooded", "focused", "firm", "heavy", "wide"),
+	face("prince", "Prince", "tall", "calm", "smile", "arched", "straight", "beauty"),
+	face("comic", "Comic Lead", "square", "grin", "grin", "thick", "sharp"),
+	face("lazy", "Can't Be Bothered", "squint", "calm", "whistle", "wave", "soft"),
+	face("puppy", "Puppy", "puppy", "soft", "pout", "worried", "button", "blush"),
+	face("pebble", "Pebble", "tiny", "calm", "line", "none", "snub"),
+	face("elder", "Old Master", "closed", "calm", "firm", "long", "long"),
+	face("cheerful", "All Smiles", "happy", "joy", "laugh", "soft", "button", "blush"),
+	face("moody", "Stormcloud", "wedge", "sad", "frown", "joined", "sharp"),
+	face("sweet", "Sweet Tooth", "glassy", "curious", "lolly", "soft", "button", "heart"),
+	face("bubble", "Bubblegum", "lashes", "playful", "gum", "double", "button", "star"),
+	face("noble", "Old Blood", "cat", "calm", "lips", "dots", "long", "moon"),
+	face("night", "Night Eyes", "slit", "daring", "fangs", "forked", "sharp"),
+	face("dot", "Classic", "dot", "calm", "p_smile", "none", "none"),
+	face("dot_lash", "Classic, Lashes", "dotlash", "soft", "p_lash", "none", "none"),
+	face("dot_cool", "Classic, Cool", "dot", "calm", "p_smirk", "flat", "none"),
+}
 Looks.DEFAULT = {
-	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", brows = "straight",
+	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", nose = "auto", brows = "straight",
 	hair = "k_messy", hairDye = "jet", hairTint = "none", hairDye2 = "white",
 	top = "jacket", topColor = "charcoal", trim = "mana",
 	bottom = "cargo", bottomColor = "black",
@@ -1359,16 +1450,62 @@ Looks.OUTFIT_BLANK = {
 
 -- the fields that pick from each list
 Looks.FIELDS = {
-	skin = "SKIN", face = "FACE", eyeShape = "EYE_SHAPES", eyes = "EYES", eyes2 = "EYES2", mouth = "MOUTHS", brows = "BROWS", hair = "HAIR", hairDye = "HAIR_DYES", hairTint = "HAIR_TINTS", hairDye2 = "HAIR_DYES",
+	skin = "SKIN", face = "FACE", eyeShape = "EYE_SHAPES", eyes = "EYES", eyes2 = "EYES2", mouth = "MOUTHS", nose = "NOSES", brows = "BROWS", hair = "HAIR", hairDye = "HAIR_DYES", hairTint = "HAIR_TINTS", hairDye2 = "HAIR_DYES",
 	top = "TOPS", topColor = "PALETTE", trim = "PALETTE", bottom = "BOTTOMS", bottomColor = "PALETTE",
 	shoes = "SHOES", gloves = "GLOVES", armor = "ARMOR", armorColor = "PALETTE", weapon = "WEAPONS", extra = "EXTRAS", build = "BUILD", figure = "FIGURE", beard = "BEARD",
 	marks = "MARKS", eyeGlow = "EYE_GLOW", headwear = "HEADWEAR", back = "BACK", backColor = "PALETTE", aura = "AURA",
 	gear = "GEAR", presence = "PRESENCE",
 }
+-- (one choice that sets several fields: never kept in a look, so it isn't among FIELDS)
+Looks.GROUPS = { readyFace = "READY_FACES" }
+function Looks.listOf(field: string): string?
+	return Looks.FIELDS[field] or Looks.GROUPS[field]
+end
+-- the look with this choice made (a new one)
+function Looks.with(look: any, field: string, id: any): any
+	local out = table.clone(look)
+	if Looks.GROUPS[field] then
+		local o = Looks.find(Looks.GROUPS[field], id)
+		for k, v in if o then o.look else {} do
+			out[k] = v
+		end
+	else
+		out[field] = id
+	end
+	return out
+end
+-- does the look have this choice on?
+function Looks.wearing(look: any, field: string, id: any): boolean
+	if not Looks.GROUPS[field] then
+		return look[field] == id
+	end
+	local o = Looks.find(Looks.GROUPS[field], id)
+	if not o then
+		return false
+	end
+	for k, v in o.look do
+		if look[k] ~= v then
+			return false
+		end
+	end
+	return true
+end
+-- which of the field's choices it has on, if any (a face of your own is none of the ready ones)
+function Looks.chosen(look: any, field: string): any
+	if not Looks.GROUPS[field] then
+		return Looks.find(Looks.FIELDS[field], look[field])
+	end
+	for _, o in Looks[Looks.GROUPS[field]] do
+		if Looks.wearing(look, field, o.id) then
+			return o
+		end
+	end
+	return nil
+end
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "brows", "beard", "marks", "extra" } },
+	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "readyFace", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "nose", "brows", "beard", "marks", "extra" } },
 	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "hairTint", "hairDye2", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
 	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },
@@ -1376,7 +1513,7 @@ Looks.TABS = {
 	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
 }
 Looks.LABELS = {
-	skin = "Skin tone", build = "Build", figure = "Body", face = "Expression", eyeShape = "Eyes", eyes = "Eye color", eyes2 = "Other eye", mouth = "Mouth", brows = "Brows", beard = "Facial hair", extra = "Face and neck",
+	skin = "Skin tone", build = "Build", figure = "Body", face = "Expression", eyeShape = "Eyes", eyes = "Eye color", eyes2 = "Other eye", readyFace = "Ready faces", nose = "Nose", mouth = "Mouth", brows = "Brows", beard = "Facial hair", extra = "Face and neck",
 	hair = "Hairstyle", hairDye = "Hair color", hairTint = "Second hair color", hairDye2 = "Its color", top = "Top", topColor = "Top color", trim = "Trim color",
 	bottom = "Bottoms", bottomColor = "Bottoms color", shoes = "Shoes", gloves = "Gloves", armor = "Armor",
 	armorColor = "Armor color", weapon = "Weapon",
@@ -1385,7 +1522,7 @@ Looks.LABELS = {
 }
 
 local index: { [string]: { [any]: any } } = {}
-for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR_TINTS", "HAIR", "FACE", "EYE_SHAPES", "EYES", "EYES2", "MOUTHS", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "FIGURE", "BEARD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
+for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR_TINTS", "HAIR", "FACE", "EYE_SHAPES", "EYES", "EYES2", "MOUTHS", "NOSES", "READY_FACES", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "FIGURE", "BEARD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
 	local m = {}
 	for _, o in Looks[listName] do
 		m[o.id] = o
@@ -1608,10 +1745,11 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	local l = {
 		skin = pick(Looks.SKIN),
 		face = pick(Looks.FACE),
-		eyeShape = Looks.EYE_SHAPES[rand(1, 14)].id,
+		eyeShape = Looks.EYE_SHAPES[rand(1, 25)].id, -- (the plain ones: the rest are earned)
+		nose = pick(Looks.NOSES),
 		eyes = pick(Looks.EYES),
 		eyes2 = if rand(1, 16) == 1 then pick(Looks.EYES2) else "same",
-		mouth = if rand(1, 4) == 1 then Looks.MOUTHS[rand(2, 12)].id else "auto",
+		mouth = if rand(1, 4) == 1 then Looks.MOUTHS[rand(2, 14)].id else "auto",
 		brows = pick(Looks.BROWS),
 		hair = pick(Looks.HAIR),
 		hairDye = pick(Looks.HAIR_DYES), hairTint = if rand(1, 6) == 1 then pick(Looks.HAIR_TINTS) else "none", hairDye2 = pick(Looks.HAIR_DYES),
@@ -1825,9 +1963,9 @@ local DYES = {
 	{ "silver", 1 }, { "white", 0.5 }, { "navy", 1 }, { "red", 1 }, { "pink", 1 }, { "violet", 1 }, { "teal", 1 },
 }
 -- (the crowd's eyes: the plain cuts mostly; a rank, a spin or a price has the rest)
-local EYE_CUTS = { { "bright", 5 }, { "almond", 4 }, { "round", 3 }, { "gentle", 3 }, { "narrow", 3 }, { "sharp", 2 }, { "bold", 2 }, { "lashes", 1 }, { "cat", 0.7 }, { "sleepy", 1.5 }, { "tired", 1 }, { "wide", 1 }, { "button", 1.5 }, { "dot", 0.7 }, { "happy", 0.3 } }
+local EYE_CUTS = { { "bright", 5 }, { "almond", 4 }, { "round", 3 }, { "gentle", 3 }, { "narrow", 3 }, { "sharp", 2 }, { "bold", 2 }, { "lashes", 1 }, { "cat", 0.7 }, { "sleepy", 1.5 }, { "tired", 1 }, { "wide", 1 }, { "button", 1.5 }, { "dot", 0.7 }, { "happy", 0.3 }, { "doe", 1.5 }, { "hooded", 1.5 }, { "puppy", 1 }, { "square", 1.5 }, { "tall", 1 }, { "tiny", 0.8 }, { "wedge", 0.8 }, { "squint", 0.6 }, { "fox", 0.6 }, { "closed", 0.2 } }
 local EYES = { { "honey", 1 }, { "brown", 5 }, { "dark", 5 }, { "hazel", 2 }, { "green", 1 }, { "blue", 1 }, { "grey", 1 }, { "amber", 1 }, { "violet", 0.3 } }
-local BROWS = { { "straight", 3 }, { "arched", 2 }, { "thick", 2 }, { "thin", 2 }, { "angled", 2 }, { "soft", 2 }, { "bushy", 0.7 }, { "flat", 1.5 }, { "swept", 0.7 }, { "short", 0.4 }, { "none", 0.1 } }
+local BROWS = { { "straight", 3 }, { "arched", 2 }, { "thick", 2 }, { "thin", 2 }, { "angled", 2 }, { "soft", 2 }, { "bushy", 0.7 }, { "flat", 1.5 }, { "swept", 0.7 }, { "short", 0.4 }, { "none", 0.1 }, { "heavy", 0.8 }, { "wave", 0.6 }, { "joined", 0.4 } }
 local BUILD_OF = {
 	tanker = { { "regular", 2 }, { "athletic", 2 }, { "broad", 3 }, { "heavy", 2 } },
 	fighter = { { "slim", 1 }, { "regular", 2 }, { "athletic", 3 }, { "broad", 2 }, { "heavy", 1 } },
@@ -1837,8 +1975,8 @@ local BUILD_OF = {
 	healer = { { "slim", 2 }, { "regular", 3 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 1 } },
 	civilian = { { "slim", 3 }, { "regular", 4 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 2 } },
 }
-local HUNTER_MARKS = { "scar_eye", "scar_cheek", "scar_nose", "scar_cross", "scar_lip", "scar_jaw", "claw", "burn", "freckles", "beauty", "mole_eye", "plasters", "war_paint", "war_fangs" }
-local CIV_MARKS = { "freckles", "beauty", "mole_eye", "dark_circles", "blush", "plasters" }
+local HUNTER_MARKS = { "scar_eye", "scar_cheek", "scar_nose", "scar_cross", "scar_lip", "scar_jaw", "claw", "burn", "freckles", "beauty", "mole_eye", "plasters", "nose_plaster", "lightning", "war_paint", "war_fangs", "tiger" }
+local CIV_MARKS = { "freckles", "beauty", "mole_eye", "dark_circles", "blush", "plasters", "nose_plaster" }
 -- the colours people dress in every day
 local EVERYDAY = { "black", "charcoal", "slate", "ash", "white", "cream", "sand", "khaki", "brown", "navy", "denim", "royal", "forest", "olive", "midnight", "crimson", "teal", "sky", "pink", "lavender", "mint", "rust", "orange", "tan", "plum" }
 local NEUTRAL = { "black", "charcoal", "slate", "navy", "denim", "khaki", "brown", "olive", "cream", "sand" }

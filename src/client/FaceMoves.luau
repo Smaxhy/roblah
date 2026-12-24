@@ -145,7 +145,8 @@ function FaceMoves.step(now: number)
 			f.closed = false
 			for p in fig.parts do
 				-- (eyes that are always shut don't blink)
-				if string.sub(p:GetAttribute("GarbMesh") or "", 1, 9) == "fe_happy." then f.closed = true end
+				local mesh = tostring(p:GetAttribute("GarbMesh"))
+				if string.find(mesh, "^fe_happy%.") or string.find(mesh, "^fe_shut%.") or string.find(mesh, "^fe_wince%.") then f.closed = true end
 			end
 		end
 		if now >= f.look then

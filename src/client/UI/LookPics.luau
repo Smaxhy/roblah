@@ -45,6 +45,8 @@ local SHOT: { [string]: any } = {
 	headwear = { lite = "low", keep = { "Head" }, uses = HAIRED, yaw = 28, pitch = 6, fit = true },
 	extra = { lite = "low", keep = { "Head", "Torso" }, uses = WEAR, at = V3(0, 4.45, 0), dist = 4.2, yaw = 22, pitch = 2 },
 	face = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye", "eyeShape" }, at = V3(0, 4.55, 0), dist = 2.3, yaw = 0, pitch = 0, with = { hair = 0 } },
+	readyFace = { keep = { "Head" }, uses = WEAR, at = V3(0, 4.55, 0), dist = 2.6, yaw = 0, pitch = 0 },
+	nose = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye", "eyeShape" }, at = V3(0, 4.52, 0), dist = 1.75, yaw = 14, pitch = 0, with = { hair = 0 } },
 	beard = { keep = { "Head" }, uses = PERSON, at = V3(0, 4.4, 0), dist = 3.1, yaw = 16, pitch = 0 },
 	marks = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye", "eyeShape", "trim" }, at = V3(0, 4.52, 0), dist = 2.3, yaw = 0, pitch = 0, with = { hair = 0 } },
 	eyeShape = { keep = { "Head" }, uses = { "skin", "eyes", "eyes2", "hairDye" }, at = V3(0, 4.62, 0), dist = 1.95, yaw = 0, pitch = 0, with = { hair = 0 } },
@@ -95,9 +97,9 @@ function LookPics.figure(field: string, id: any, look: any): Model?
 	for f, v in shot.with or {} do
 		l[f] = v
 	end
-	l[field] = id
+	l = M.Looks.with(l, field, id)
 	-- (a piece made for one haircut is shown on it)
-	local o = M.Looks.find(M.Looks.FIELDS[field], id)
+	local o = M.Looks.find(M.Looks.listOf(field), id)
 	if o and o.onHair then
 		l.hair = o.onHair
 	end
