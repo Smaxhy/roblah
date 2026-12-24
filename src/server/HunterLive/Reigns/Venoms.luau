@@ -102,7 +102,7 @@ return function(T: any): any
 	end
 	function K.step(st: any, now: number)
 		for m, s in st.sick do
-			if m.hum.Health <= 0 or now >= s.untilT or not m.model.Parent then
+			if m.gone or now >= s.untilT or not H.monsterPos(m) or m.hum.Health <= 0 then
 				clean(st, m)
 			end
 		end

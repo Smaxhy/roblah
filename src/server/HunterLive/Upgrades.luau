@@ -46,6 +46,7 @@ function Upgrades.install(L: any): any
 	local U: any = {}
 	local Trial = require(script.Parent:WaitForChild("ClassTrial")) :: any
 	local Reign = require(hunter:WaitForChild("Reign")) :: any
+	local after: any = nil -- (after the crown: server/HunterLive/AfterCrown, at the end)
 
 	local function recordOf(session: any): any
 		if Prog and Prog.stateOf then
@@ -53,6 +54,14 @@ function Upgrades.install(L: any): any
 		end
 		local data = session and session.profile and session.profile.Data
 		return data and data.hlProg
+	end
+	local function playerOf(session: any): any
+		for p, s in S.sessions do
+			if s == session then
+				return p
+			end
+		end
+		return nil
 	end
 	local function classKeyOf(session: any): string?
 		local life = lifeOf(session)
@@ -262,6 +271,7 @@ function Upgrades.install(L: any): any
 		-- (what the step gives, in words: Hunter/Reign)
 		out.gives = Reign.step(p.sub, out.next or Ladder.MAX)
 		local rule = Reign.byId[p.sub or ""]
+		out.after = if after and out.tier >= 3 then after.view(playerOf(session)) else nil
 		out.reign = rule and { name = rule.name, now = if out.tier > 0 then rule.steps[out.tier] else nil, cost = rule.cost } or nil
 		return out
 	end
@@ -314,6 +324,9 @@ function Upgrades.install(L: any): any
 		end
 		if changedAny and Prog and Prog.after then
 			Prog.after(player, session)
+		end
+		if after then
+			after.sync(life, U.tierOf(session))
 		end
 		U.move_attrs(player, session)
 		-- (the UPGRADE prompt: the client hears when the ladder's ready state turns)
@@ -384,6 +397,9 @@ function Upgrades.install(L: any): any
 
 	-- a sealed Gate ended (Dungeon's onFinish)
 	function U.gateEnd(inst: any, outcome: string)
+		if after then
+			after.gateEnd(inst, outcome)
+		end
 		local story = type(inst.story) == "string" and inst.story or nil
 		local tier = story and tonumber(string.match(story, "^trial_(%d)$"))
 		if not tier then
@@ -412,6 +428,17 @@ function Upgrades.install(L: any): any
 
 	-- ── what the client asks ──
 	local handlers = S.handlers
+	do
+		local ok, a = pcall(function()
+			return require(script.Parent:WaitForChild("AfterCrown")).install({ S = S, sim = sim, event = event, lifeOf = lifeOf, tierOf = U.tierOf })
+		end)
+		if ok then
+			after = a
+			U.after = a
+		else
+			warn("[Upgrades] after the crown: " .. tostring(a))
+		end
+	end
 	function handlers.hwLadder(player, session)
 		U.sync(player, session)
 		return { ok = true, ladder = U.view(session) }

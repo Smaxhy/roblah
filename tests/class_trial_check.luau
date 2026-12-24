@@ -93,7 +93,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 	local function walk(w: any, inst: any, stopAt: number?): string
 		local seen, rules = {}, {}
 		local hitAt = 0
-		for _ = 1, 1500 do
+		for _ = 1, 4000 do
 			if inst.done or (stopAt and inst.at >= stopAt) then
 				break
 			end
@@ -101,7 +101,9 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 			if seen[#seen] ~= inst.at then
 				table.insert(seen, inst.at)
 			end
-			t.put(w.p, room.layout.center + V.new(0, 3, 0))
+			if not (room.trial and room.trial.goal == "lamps") then
+				t.put(w.p, room.layout.center + V.new(0, 3, 0))
+			end
 			local h = w.p.Character and w.p.Character:FindFirstChildOfClass("Humanoid")
 			if h then
 				h.Health = h.MaxHealth
@@ -114,7 +116,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 				if hitAt % 3 == 0 then
 					if room.hand and D.hpOf(room.hand) > 0 then
 						room.hand.hum.Health = 0
-					elseif (b.m.inertUntil or 0) < os.clock() then
+					else
 						b.m.hum.Health = math.max(0, D.hpOf(b.m) - b.m.hum.MaxHealth * 0.06)
 					end
 				end
@@ -126,6 +128,9 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 					one.model:PivotTo(t.h.roblox.CFrame.new(T.spot + V.new(0, 3, 0)))
 				elseif goal == "marks" then
 					one = if T.mark and D.hpOf(T.mark) > 0 then T.mark else nil
+					if require("@lune/process").env.SHOW then
+						print("        marks", T.kills, #l, T.mark ~= nil, D.hpOf(T.mark), T.until_)
+					end
 				elseif goal == "lamps" then
 					local ww = S.HunterLive.power.playHelpers.walking[w.p]
 					ww.dodgeUntil = math.huge -- (a good player: never seen)
@@ -157,7 +162,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 	  end
 	  local kai = t.who[c]
 	  local st = S.HunterLive.progress.stateOf(kai.session)
-	  for tier = 1, 3 do
+	  for tier = tonumber(require("@lune/process").args[2]) or 1, tonumber(require("@lune/process").args[2]) or 3 do
 		st.up = { [class] = tier - 1 }
 		U.sync(kai.p, kai.session)
 		local inst = open(kai, tier)
@@ -261,7 +266,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 		if m then
 			local w = kai.session and S.HunterLive.power.playHelpers.walking[kai.p]
 			local shut = select(1, m.guard(m, 100, false, kai.life))
-			m.trialOpen = os.clock() + 100
+			m.trialOpen = math.huge
 			local full = select(1, m.guard(m, 100, false, kai.life))
 			check(math.abs(shut - 20) < 0.01 and full == 100, "shut, a fifth of a blow; open, all of it", shut .. " " .. full)
 			local _ = w

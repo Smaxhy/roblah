@@ -16,6 +16,11 @@ local Reign = A.Reign
 local player = rig.player
 local send = env.serverLog.onServer
 local failed = 0
+-- (say a number for one part alone)
+local ONE = tonumber(require("@lune/process").args[1])
+local function want(n: number): boolean
+	return ONE == nil or ONE == n
+end
 local function check(ok: any, name: string, extra: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil then " (" .. tostring(extra) .. ")" else ""))
 	if not ok then
@@ -24,7 +29,7 @@ local function check(ok: any, name: string, extra: any?)
 end
 
 print("1. the data")
-do
+if want(1) then
 	local Sub = env.Loader.require(env.shared.Hunter.Subclasses)
 	local seen: { [string]: string } = {}
 	local twice, holes = {}, {}
@@ -163,6 +168,9 @@ local function string_(blows: string)
 		send(player, if string.sub(blows, i, i) == "H" then "heavy" else "attack", { aim = AIM })
 		tick(0.55)
 	end
+	if process.env.SHOW then
+		print("        string " .. blows .. " -> " .. tostring(player.Character:GetAttribute("String")))
+	end
 	tick(0.8)
 end
 local strike = env.S.HunterLive.buffs.strikePlayer
@@ -174,7 +182,7 @@ local function struck(m: any, share: number): number
 end
 
 print("2. standing blades")
-do
+if want(2) then
 	local st = be("blade_master", "fighter", 1)
 	check(st and st.id == "edges" and st.tier == 1, "S+ gives it", st and st.tier)
 	if st then
@@ -238,7 +246,7 @@ do
 end
 
 print("3. living roots")
-do
+if want(3) then
 	local st = be("lifebinder", "healer", 1)
 	check(st and st.id == "bloom" and st.tier == 1, "S+ gives it", st and st.tier)
 	if st then
@@ -298,7 +306,7 @@ do
 end
 
 print("4. held winter")
-do
+if want(4) then
 	local st = be("rimeblade", "assassin", 1)
 	check(st and st.id == "winter", "S+ gives it", st and st.id)
 	local m = foe()
@@ -336,7 +344,7 @@ do
 end
 
 print("5. walking fires")
-do
+if want(5) then
 	local st = be("emberwright", "mage", 1)
 	check(st and st.id == "furnace", "S+ gives it", st and st.id)
 	local m = foe()
@@ -348,6 +356,9 @@ do
 	check(st.fires[1] and (st.fires[1].pos - at).Magnitude > 3, "and it walks to a foe by itself")
 	hum.Health = hum.MaxHealth * 0.5
 	st.fires[1].fuel, st.fires[1].untilT = 1, st.fires[1].untilT + 1000
+	if process.env.SHOW then
+		print("        fire", st.fires[1].size, st.fires[1].pos, st.heartUntil)
+	end
 	m.model:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
 	player.Character:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
 	local lowest, before = hum.Health, hum.Health
@@ -376,7 +387,7 @@ do
 end
 
 print("6. the debt")
-do
+if want(6) then
 	local st = be("bulwark", "tanker", 1)
 	check(st and st.id == "bastion", "S+ gives it", st and st.id)
 	local m = foe()
@@ -407,7 +418,7 @@ do
 end
 
 print("7. unheard")
-do
+if want(7) then
 	local st = be("phantom", "assassin", 1)
 	check(st and st.id == "veil", "S+ gives it", st and st.id)
 	local m = foe()
@@ -441,7 +452,7 @@ do
 end
 
 print("8. two charges")
-do
+if want(8) then
 	local st = be("tempest_weaver", "mage", 1)
 	check(st and st.id == "storm", "S+ gives it", st and st.id)
 	local m = foe()
@@ -475,7 +486,7 @@ do
 end
 
 print("9. standing stones")
-do
+if want(9) then
 	local st = be("sentinel", "tanker", 2)
 	check(st and st.id == "mountain", "SS+ gives it", st and st.id)
 	local m = foe()
@@ -502,7 +513,7 @@ do
 end
 
 print("10. the long breath")
-do
+if want(10) then
 	local st = be("marksman", "ranger", 1)
 	check(st and st.id == "horizon", "S+ gives it", st and st.id)
 	rig.dummy(6, 30)
@@ -525,7 +536,7 @@ do
 end
 
 print("11. hunger")
-do
+if want(11) then
 	local st = be("wildheart", "fighter", 1)
 	check(st and st.id == "wilds", "S+ gives it", st and st.id)
 	foe()
@@ -550,7 +561,7 @@ do
 end
 
 print("12. the sun")
-do
+if want(12) then
 	local st = be("exorcist", "healer", 2)
 	check(st and st.id == "dawn", "SS+ gives it", st and st.id)
 	local m = foe()
@@ -574,7 +585,7 @@ do
 end
 
 print("13. the host")
-do
+if want(13) then
 	local st = be("beastcaller", "ranger", 2)
 	check(st and st.id == "host", "SS+ gives it", st and st.id)
 	local m = foe()
@@ -607,7 +618,7 @@ do
 end
 
 print("14. the heat")
-do
+if want(14) then
 	local st = be("iron_breaker", "fighter", 2)
 	check(st and st.id == "anvil", "SS+ gives it", st and st.id)
 	local m = foe()
@@ -630,7 +641,7 @@ do
 end
 
 print("15. a shape of stars")
-do
+if want(15) then
 	local st = be("arcanist", "mage", 1)
 	check(st and st.id == "codex", "S+ gives it", st and st.id)
 	local m = foe()
@@ -657,7 +668,7 @@ do
 end
 
 print("16. the mix")
-do
+if want(16) then
 	local st = be("venom_dancer", "assassin", 2)
 	check(st and st.id == "venoms", "SS+ gives it", st and st.id)
 	local m = foe()
@@ -678,7 +689,7 @@ do
 end
 
 print("17. the tide")
-do
+if want(17) then
 	local st = be("tidewall", "tanker", 2)
 	check(st and st.id == "tide", "SS+ gives it", st and st.id)
 	local m = foe()
@@ -706,7 +717,7 @@ do
 end
 
 print("18. never still")
-do
+if want(18) then
 	local st = be("pathfinder", "ranger", 2)
 	check(st and st.id == "sky", "SS+ gives it", st and st.id)
 	for i = 1, 30 do
@@ -727,7 +738,7 @@ do
 end
 
 print("19. on the beat")
-do
+if want(19) then
 	local st = be("choirwarden", "healer", 1)
 	check(st and st.id == "choir", "S+ gives it", st and st.id)
 	foe()
@@ -760,7 +771,7 @@ do
 end
 
 print("20. nothing piles up")
-do
+if want(20) then
 	local st = be("blade_master", "fighter", 3)
 	foe()
 	for _ = 1, 8 do
