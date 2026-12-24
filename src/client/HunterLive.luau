@@ -3363,7 +3363,7 @@ function HunterLive.start(opts: any?)
 			for _, name in { "Bag", "Taxi" } do
 				local p2 = gui:FindFirstChild(name)
 				if p2 then
-					p2.Visible = false
+					p2:Destroy()
 				end
 			end
 			setTarget(nil, false)
@@ -4126,12 +4126,12 @@ function HunterLive.start(opts: any?)
 	-- there; not in a Gate, a duel or a fight.
 	local taxi: any = nil
 	local function closeTaxi()
-		if taxi then
+		if taxi and taxi.frame.Parent then
 			taxi.close()
 		end
 	end
 	local function openTaxi()
-		if taxi then
+		if taxi and taxi.frame.Parent then
 			closeTaxi()
 			return
 		end
