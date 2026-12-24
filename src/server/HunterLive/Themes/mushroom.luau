@@ -9,11 +9,11 @@ return function(K)
 	local STEM = rgb(226, 214, 200)
 	return {
 		names = { halls = { "The Stem Hall", "The Spore Glade", "The Gill Gallery", "The Ring of Caps" }, boss = "The Mother Ring", ["break"] = "The Fallen Cap" },
-		floor = { rgb(78, 58, 96), M.Grass },
-		wall = { rgb(58, 44, 70), M.Ground },
+		floor = { rgb(62, 94, 82), M.Grass },
+		wall = { rgb(70, 52, 88), M.Ground },
 		roof = { rgb(34, 24, 48), M.Ground },
 		trim = { rgb(200, 186, 170), M.SmoothPlastic },
-		light = rgb(190, 150, 255),
+		light = rgb(218, 200, 255),
 		door = "light",
 		arch = "arch_organic",
 		hazard = { id = "spores", name = "Spore clouds", shape = "circle", status = "poison", color = rgb(210, 140, 255) },

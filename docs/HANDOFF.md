@@ -1823,3 +1823,24 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   seconds at a time; `year` counts the life side's presses), `tests/next_gate_check` goes from one Gate to the
   next, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
   (a person's reading speed is a model), `tests/kill_run_check` the run.
+
+## 24. Every monster, boss and ride is a model of its own
+
+All of them are drawn in headless Blender by `tools/blender/mk_*.py` and travel inside the place as data
+(`Hunter/MonsterPack`, generated: never edit or merge it by hand, run the packer again).
+
+- **A kind's design** is one function in a family's file (`mk_fam_*.py`, `@design("grey_wolf")`), put together from
+  bodies (`mk_bodies`), heads (`mk_heads`), clothes and armour (`mk_wear`) and gear (`mk_gear`). Bosses are in
+  `mk_fam_boss1` to `boss6` (`tb_` a place's own, `mid_` the ones halfway, `wb_` the world bosses, `ws_` and `hc_` the
+  stories'), rides and mounts in `mk_fam_rides`. A piece with `phase=2` shows from a boss's second half on.
+- **Look at it**: `python mk_view.py goblin out.png`; every kind on one sheet: `python mk_all.py out.jpg`.
+- **Pack it**: `python mk_kinds.py pack` (only what changed is done again; `MK_CACHE` is where it remembers).
+- **In the game** `Hunter/MonsterKit` builds the joints and about twenty plain blocks shaped like it on the server;
+  each client puts the meshes over them when it first sees that kind, 3 milliseconds a frame, the nearest first.
+  Far off, on Low, and where a place may not build meshes, the blocks stay: always whole, never bare.
+  The joints are the same Motor6Ds as ever, so `client/MonsterAnim`, `MonsterMoves` and `ColossusAnim` move them.
+- **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
+  is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
+  Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
+- **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
+  half that shows), `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.

@@ -381,7 +381,10 @@ def main(designs, make, only=None):
             if own is None:
                 own = (0, m.joints[m.order[ji]]["at"], np.eye(3), np.full(3, 0.1), None, "Block", 0, 0)
             rows.append((ji, own, 1))
-            extra += [(q[0] * (1.6 if what(m, q[4]) == 1 else 1), ji, q) for q in L if q is not own]
+            # (what stands on the ground stays, however small: nobody floats)
+            foot = lambda q: float(q[1][1]) - float(np.abs(np.asarray(q[2])[1]) @ np.asarray(q[3])) / 2 < 0.12 and not q[7]  # noqa: E731
+            low = min((float(q[1][1]) for q in L if foot(q)), default=0) if not foot(own) else None
+            extra += [(q[0] * (1.6 if what(m, q[4]) == 1 else 1) + (9 if low is not None and foot(q) and float(q[1][1]) == low else 0), ji, q) for q in L if q is not own]
         extra.sort(key=lambda q: -q[0])
         most = (BOSSBLOCKS if m.kind.get("boss") else MAXBLOCKS) + len(m.order) // 3
         for _, ji, q in extra[: max(0, most - len(rows))]:

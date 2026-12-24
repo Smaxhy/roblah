@@ -117,6 +117,8 @@ local function held(b: any, room: any, draw: () -> ())
 	b.deco = nil
 end
 
+Landmarks.held = held
+
 local HALL: { [string]: (any, any, any, any) -> () } = {}
 
 -- a bridge of rock from wall to wall, in broken blocks that rise to the middle

@@ -18,6 +18,24 @@ def book(s="cloth2", pg="paper", k=1.0, open_=70):
     return g.scale(k)
 
 
+def shed(m, joint, *slots):
+    """what is painted in these colours, off this joint"""
+    out = []
+    for j, g, *rest in m.pieces:
+        if j == joint and any(x in slots for x in g.s):
+            idx = [i for i, x in enumerate(g.s) if x not in slots]
+            n = G([g.v[v] for i in idx for v in g.f[i]], [], [], [])
+            at = 0
+            for i in idx:
+                n.f.append(list(range(at, at + len(g.f[i]))))
+                at += len(g.f[i])
+            n.s, n.t = [g.s[i] for i in idx], [g.t[i] for i in idx]
+            n.boxes = [b for b in g.boxes if b[3] not in slots]
+            g = n
+        out.append((j, g, *rest))
+    m.pieces = out
+
+
 def rose(slot, c, r, d=(0, 0, -1), core="flame"):
     g = G()
     R = basis(unit(A(d)))
@@ -957,8 +975,13 @@ def _(k):
     m = body(k, bark=(92, 74, 60), rosec=(196, 36, 74), rosec2=(240, 96, 130), leaf=(74, 110, 60), thorn=(236, 210, 190), glow=(255, 150, 180), trim=(230, 190, 120), cloth=(130, 26, 60))
     c, r, J = hr_(m)
     bare(m, J)
-    # a queen, not a tree: narrow waist, a skirt of briar to the ground, a rose as big as her head for a crown
+    shed(m, J, "leaf", "leaf2")
+    # a queen, not a tree: narrow waist, a skirt of briar to the ground, a rose bigger than her head for a crown
     crown_(m, "bark", None, 11, 1.7, 0.45, w=0.15, lean=0.55, style="point")
+    onhead(m, rose("rosec", (0, 1.15, 0.25), 2.0, (0, 1, 0.35)))
+    for i in range(6):
+        a = 60 * i
+        onhead(m, tuft("leaf", (sn(a) * 0.9, 0.95, 0.2 - cs(a) * 0.9), (sn(a), 0.15, -cs(a)), 1.7, 0.75, 0.3, thick=0.12))
     for i in range(6):
         a = 60 * i + 30
         onhead(m, rose("rosec" if i % 2 else "rosec2", (sn(a) * 1.0, 0.75, -cs(a) * 1.0), 0.48, (sn(a), 0.5, -cs(a))))
@@ -984,7 +1007,7 @@ def _(k):
         for i in range(4):
             b = A((s * (hi[0] - lo[0]) * (0.24 + 0.08 * i), hi[1] - 0.25 - 0.08 * i, 0.25))
             m.add(t, horn("bark", [b, b + A((s * 0.55, 0.9 - 0.12 * i, 0.35)), b + A((s * 0.35, 1.9 - 0.3 * i, 0.55))], 0.15, 0.02, n=5, mid=1, box=0.2), gear=True)
-    onhead(m, rose("rosec2", (0, 1.1, 0.1), 1.55, (0, 1, -0.45)), phase=2)
+    onhead(m, rose("glow", (0, 1.35, 0.25), 1.5, (0, 1, 0.1)), phase=2)
     for i in range(8):
         a = 45 * i
         P = [mid(m, t) + A((sn(a) * 0.5, 0.2, 0.4)), mid(m, t) + A((sn(a) * 2.2, 1.6 * cs(a) + 1.0, 0.9)), mid(m, t) + A((sn(a + 15) * 3.3, 2.6 * cs(a) + 1.6, 0.2))]
@@ -1120,7 +1143,7 @@ def _(k):
     hold(m, g, 40)
     back(m, X.banner(4.4, 1.6, 2.1, "cloth", "wood", "bone", "bone", "trim").move(0.55, -0.4, 0.2), 0.6, 0.05)
     back(m, X.banner(3.6, 1.1, 1.5, "cloth2", "wood", "bone", None, "trim").turn(euler(z=16)).move(-0.65, -0.4, 0.25) if True else G(), 0.6, 0.05)
-    W.trophies(m, 4)
+    W.trophies(m, 3)
     rage(m, "flame", back="fire", L=1.7, n=7, w=0.4)
     shoulders(m, lambda r_: X.fire((0.2 * r_, 0.6 * r_, 0), 1.9 * r_, 0.5 * r_, 4), phase=2)
     return m

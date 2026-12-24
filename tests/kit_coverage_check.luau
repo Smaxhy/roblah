@@ -11,11 +11,9 @@
 	     no part is set to a role no kit has
 	  3. packed and asked for: every packed mesh is asked for by something (outside
 	     Audit.ALLOW_UNUSED), so none rides to every client for nothing
-	  4. the newer things wear their own: the four newer families' meshes (a mushroom's cap and
-	     gills, a wasp's wings, sting and banded abdomen, a tortoise's shell, a gremlin's ears and
-	     teeth), the dwarves' braids, the elves' heads; every monster kind's visible parts have a
-	     mesh (a few small glowing or round details aside, listed below); a boss's add-ons carry
-	     their role with no kit on the server (each client dresses them from its own); the Double
+	  4. the newer things wear their own: every monster kind has a model of its own
+	     (Hunter/MonsterKit), or its visible parts have a mesh (a few small glowing or round details
+	     aside, listed below); a boss has one too, or add-ons that carry their role; the Double
 	     Dungeon's props and the shutters a Gate crisis pulls down carry their world roles
 ]]
 
@@ -84,19 +82,7 @@ local function builtKit(names: { string }): { string }
 	end
 	return missing
 end
-for _, fam in {
-	{ "sporefolk (mushroom folk)", { "cap_fungal", "gills_fungal" } },
-	{ "wasps", { "wing_wasp_r", "wing_wasp_l", "sting_wasp", "abdomen_wasp" } },
-	{ "shellbacks (tortoises)", { "shell_tortoise" } },
-	{ "gremlins", { "ear_gremlin_r", "ear_gremlin_l", "teeth_gremlin" } },
-	{ "dwarves", { "braid_dwarf", "beard" } },
-	-- (a head whose mesh carries its ears, horns or mane: drawn over the parts, kit or none on the server)
-	{ "elves", { "head_elf" } },
-	{ "demons and lycans", { "head_demon", "head_beast_maned" } },
-} do
-	local missing = builtKit(fam[2])
-	check(#missing == 0, string.format("the %s wear their own meshes (%s)", fam[1], table.concat(fam[2], ", ")), "none built: " .. list(missing))
-end
+-- (the monsters' own meshes are Hunter/MonsterPack's: tests/monster_models_check)
 -- every monster kind: each visible part wears a mesh. Left as parts on purpose (each is small):
 local MONSTER_PARTS_OK = {
 	-- a golem's and a construct's eye: a glowing slit of light (Neon), drawn as itself
@@ -116,7 +102,7 @@ for k, n in b.parts.monsters do
 end
 table.sort(plain)
 local fams = keys(b.byFamily)
-check(b.counts.monsters >= 250 and #plain == 0, string.format("every monster kind's visible parts wear a kit mesh (%d kinds of %d families)", b.counts.monsters, #fams), list(plain))
+check(b.counts.monsters >= 250 and #plain == 0, string.format("every monster kind has a model of its own (%d of %d kinds, %d families), or its visible parts wear a kit mesh", b.counts.designs, b.counts.monsters, #fams), list(plain))
 for _, fam in { "sporefolk", "wasps", "shellbacks", "gremlins", "forest_elves", "dark_elves", "ice_elves", "dwarves" } do
 	check((b.byFamily[fam] or 0) > 0, string.format("the %s are built (%d kinds)", fam, b.byFamily[fam] or 0))
 end
@@ -128,7 +114,7 @@ do
 	local H = B.shared.Hunter
 	local Monsters = Loader.require(H.Monsters)
 	local BossLooks = Loader.require(H.BossLooks)
-	local seen, kitOnly, roles = 0, 0, {}
+	local seen, own, bare = 0, 0, {}
 	for _, id in BossLooks.ids() do
 		local info = BossLooks.info(id)
 		local ok, m = pcall(function()
@@ -137,30 +123,22 @@ do
 			return model
 		end)
 		if ok and m then
+			local pieces = 0
 			for _, p in m:GetDescendants() do
-				if p:IsA("BasePart") and p:GetAttribute("BossPiece") then
-					local role = p:GetAttribute("MeshRole")
-					if type(role) == "string" then
-						seen += 1
-						roles[role] = (roles[role] or 0) + 1
-						if p:GetAttribute("KitOnly") then
-							kitOnly += 1
-						end
-					end
+				if p:IsA("BasePart") and p:GetAttribute("BossPiece") and type(p:GetAttribute("MeshRole")) == "string" then
+					pieces += 1
 				end
+			end
+			seen += 1
+			if m:GetAttribute("MonsterDesign") ~= (info and info.kind) and m:GetAttribute("MonsterDesign") then
+				own += 1
+			elseif pieces == 0 then
+				table.insert(bare, id)
 			end
 			m:Destroy()
 		end
 	end
-	local want = { "helm_great", "hat_pointed", "ring_x", "cap_fungal", "spike", "horn_ram" }
-	local missing = {}
-	for _, n in want do
-		if not roles[n] then
-			table.insert(missing, n)
-		end
-	end
-	local wings = (roles.wing_feather_r or 0) + (roles.wing_r or 0) + (roles.wing_ragged_r or 0) + (roles.wing_insect_r or 0)
-	check(#missing == 0 and wings > 0 and kitOnly > 0, string.format("a boss's add-ons carry their mesh's role from the server, kit or none (%d pieces, %d roles, %d drawn only by the kit, %d wings)", seen, count(roles), kitOnly, wings), "none: " .. list(missing))
+	check(seen > 200 and #bare == 0, string.format("every boss has a model of its own (%d of %d), or add-ons that carry their mesh's role", own, seen), "neither: " .. list(bare))
 end
 
 -- the Double Dungeon's props and the Gate crisis's shutters: their world roles, on what's built

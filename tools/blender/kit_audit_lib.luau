@@ -433,7 +433,7 @@ function Audit.built(opts: any?): any
 		kit = {}, world = {}, setUnknown = {},
 		parts = { monsters = {}, bosses = {}, weapons = {}, rigs = {}, world = {} },
 		standin = { monsters = {}, bosses = {}, weapons = {}, rigs = {} },
-		counts = { monsters = 0, bosses = 0, weapons = 0, rigs = 0, places = {} },
+		counts = { monsters = 0, designs = 0, bosses = 0, weapons = 0, rigs = 0, places = {} },
 		byFamily = {},
 	}
 	local function tally(t, k, n)
@@ -487,7 +487,13 @@ function Audit.built(opts: any?): any
 		local ok, m = pcall(Monsters.build, kind)
 		if ok and m then
 			out.counts.monsters += 1
-			modelParts(m, d.gait, "monsters", d.family)
+			-- (a kind with a model of its own, Hunter/MonsterKit, wears none of the kit:
+			-- tests/monster_models_check measures those)
+			if m:GetAttribute("MonsterDesign") then
+				out.counts.designs += 1
+			else
+				modelParts(m, d.gait, "monsters", d.family)
+			end
 			tally(out.byFamily, d.family)
 			m:Destroy()
 		end
