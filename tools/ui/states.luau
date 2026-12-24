@@ -2853,6 +2853,18 @@ local STATES = {
 		end,
 	},
 	{
+		name = "places-home",
+		note = "MY PLACES, a house you could buy: its street side, the rooms you can add, what the next home up has more, and the price less what yours sells for.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.3)
+			h.assert(h.press("Lot_home_townhouse"), "no townhouse on Cedar Hill")
+			h.wait(0.5)
+			h.assert(h.has("MoveIn") and h.has("AddRoom") and h.has("House_home_estate"), "no way to buy it")
+		end,
+	},
+	{
 		name = "places-auction",
 		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
 		pack = "BitLeveling",

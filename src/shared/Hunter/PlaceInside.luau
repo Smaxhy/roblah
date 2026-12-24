@@ -32,7 +32,7 @@ local RoomShell = require(script.Parent:WaitForChild("RoomShell")) :: any
 local HomeThings = require(script.Parent:WaitForChild("HomeThings")) :: any
 
 -- how big each tier is inside (studs)
-PlaceInside.SIZE = { { w = 42, d = 36, h = 13 }, { w = 54, d = 44, h = 15 }, { w = 66, d = 54, h = 18 }, { w = 78, d = 60, h = 20 } }
+PlaceInside.SIZE = { { w = 40, d = 35 }, { w = 46, d = 41 }, { w = 56, d = 50 }, { w = 64, d = 56 } }
 
 local INK, PEARL, STONE, BRASS = C(38, 44, 54), C(230, 226, 216), C(150, 148, 144), C(196, 150, 78)
 local IRON, STEEL, WOOD, WOOD_LO, PALE = C(58, 62, 70), C(142, 150, 162), C(138, 98, 66), C(78, 56, 42), C(192, 160, 118)
@@ -645,7 +645,7 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 	local plan0 = { rooms = rooms, holes = holes, stairs = stairs, views = views }
 	local shell = RoomShell.build(b, plan0, {
 		wall = R.wall, trim = trim, floor = R.floor, mat = R.mat, frame = trim, cloth = R.accent, metal = if t >= 3 then BRASS else IRON,
-		stair = P.wood, railing = R.wall:Lerp(R.accent, 0.35), door = R.accent:Lerp(WOOD_LO, 0.5), ceiling = R.wall:Lerp(PEARL, 0.5),
+		stair = P.wood, railing = C(164, 196, 212), railGlass = true, door = R.accent:Lerp(WOOD_LO, 0.5), ceiling = R.wall:Lerp(PEARL, 0.5),
 	})
 	RoomShell.view(penAt, model, base, plan0)
 	if views.N == "sea" or views.N == "field" then
@@ -670,6 +670,27 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 			end
 		else
 			b("Beam", 0, h - 0.5, bz, w, 1, 1.2, trim:Lerp(WOOD_LO, 0.5), M.Wood)
+		end
+	end
+	-- the side walls: a band of panelling as high as your chest, and what the place has been given,
+	-- framed: more of them with every tier
+	local arch = hd * 0.12 + 3.4
+	for _, s in { -1, 1 } do
+		local runs = if high and s < 0 then { { -hd, gz - 16 }, { gz - 12.6, hd } } elseif wing and s > 0 then { { -hd, arch }, { hd - 8.2, hd } } else { { -hd, hd } }
+		for _, q in runs do
+			local len = q[2] - q[1]
+			if len > 1 then
+				b("Panelling", s * (hw + 0.02), 2, (q[1] + q[2]) / 2, 0.24, 2.7, len, R.wall:Lerp(R.accent, 0.5), if shape == "hangar" then M.Metal else M.Wood)
+				b("PanelRail", s * (hw - 0.02), 3.45, (q[1] + q[2]) / 2, 0.36, 0.25, len, trim, M.Wood)
+			end
+		end
+		for k = 1, t + 1 do
+			local fz = -hd * 0.62 + (k - 1) * 6.4
+			if not (high and s < 0 and fz > gz - 18.5 and fz < gz - 10) and fz < (if high then gz - 2 else arch - 1) then
+				b("FrameEdge", s * (hw + 0.02), 9.4, fz, 0.24, 2.7, 3.7, trim, M.Wood)
+				b("FramePaper", s * (hw - 0.12), 9.4, fz, 0.1, 2.1, 3.1, ({ PEARL, R.accent:Lerp(PEARL, 0.55), C(206, 214, 220) })[(k + (if s > 0 then 1 else 0)) % 3 + 1])
+				b("FrameSeal", s * (hw - 0.18), 8.9, fz + 0.9, 0.08, 0.6, 0.6, ({ RED, BRASS, C(74, 118, 150) })[k % 3 + 1])
+			end
 		end
 	end
 	-- the desk, with the day book on it

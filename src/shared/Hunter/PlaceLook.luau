@@ -98,11 +98,15 @@ local function words(part: BasePart, face: Enum.NormalId, text: string, color: C
 	gui.Face = face
 	gui.MaxDistance = reach or 150
 	gui.LightInfluence = 0.25
-	gui.CanvasSize = Vector2.new(math.clamp(math.floor(100 * part.Size.X / math.max(0.5, part.Size.Y)), 100, 1200), 100)
+	-- (a face on the side is as wide as the part is deep; more than one line gets a canvas as high)
+	local wide = if face == Enum.NormalId.Left or face == Enum.NormalId.Right then part.Size.Z else part.Size.X
+	local _, breaks = string.gsub(text, "\n", "")
+	local px = 100 + breaks * 80
+	gui.CanvasSize = Vector2.new(math.clamp(math.floor(px * wide / math.max(0.5, part.Size.Y)), 60, 1200), px)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Position, l.Size = UDim2.fromScale(0.04, 0.1), UDim2.fromScale(0.92, 0.8)
-	l.Text, l.TextScaled, l.TextColor3 = text, true, color
+	l.Text, l.TextScaled, l.TextWrapped, l.TextColor3 = text, true, breaks > 0, color
 	l.Font = Enum.Font.GothamBold
 	l.Parent = gui
 	gui.Parent = part

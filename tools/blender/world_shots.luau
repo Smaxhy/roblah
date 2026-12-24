@@ -285,11 +285,28 @@ elseif what == "insides" then
 		local parts, lights, signs = dump(root)
 		print(id, t, #parts, "parts", PI.triangles(root), "triangles")
 		table.insert(places, { id = id, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
-			if p.loft then shot("in", V3.new(p.w * 0.36, 14.6, p.d / 2 - 2), V3.new(-p.w * 0.12, 5, -p.d / 2 + 2), 88)
-				elseif p.wing then shot("in", V3.new(-p.w / 2 + 3, 9, p.d / 2 - 2), V3.new(p.w * 0.2, 3.2, -p.d * 0.1), 90)
-				else shot("in", V3.new(p.w * 0.24, 8, p.d / 2 - 2), V3.new(-p.w * 0.1, 5, -p.d / 2 + 4), 88),
+			-- (from the door; a hall and a wing once more, back to where its second floor or room is)
+			shot("in", V3.new(p.w * 0.2, 7.4, p.d / 2 - 2), V3.new(-p.w * 0.06, 4.4, -p.d / 2 + 4), 86),
+			if p.shape ~= "hangar" then shot("out", V3.new(-p.w * 0.36, 10.5, -p.d / 2 + 4), V3.new(p.w * 0.26, 5, p.d / 2 - 3), 84) else nil,
 		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 	end
+elseif what == "pieces" then
+	-- what stands on set spots, and the four kinds of trouble (Hunter/PlaceInside), in a row
+	local PI = Loader.require(shared.Hunter.PlaceInside)
+	local root = I.new("Folder")
+	for k, item in { "f_armour", "t_stone_king", "f_plant", "f_lamp", "f_books", "f_tank", "f_clock", "f_piano", "f_globe", "f_fountain", "f_statue" } do
+		PI.standing(root, CF.new((k - 6) * 6.4, 0, 0) * CF.Angles(0, math.pi, 0), item, { name = "Stone King" })
+	end
+	for k, id in { "home", "studio", "warehouse", "guards" } do
+		PI.broken(root, CF.new((k - 2.5) * 12, 0, 16), id)
+	end
+	local ground = I.new("Part")
+	ground.Size, ground.CFrame, ground.Color = V3.new(120, 1, 80), CF.new(0, -0.5, 0), roblox.Color3.fromRGB(168, 158, 146)
+	ground.Parent = root
+	local parts, lights, signs = dump(root)
+	table.insert(places, { id = "pieces", kind = "city", parts = parts, lights = lights, signs = signs, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
+		shot("left", V3.new(-20, 8, 20), V3.new(-19, 3.5, 0), 74), shot("right", V3.new(18, 8, 20), V3.new(18, 3.5, 0), 74), shot("trouble", V3.new(0, 10, 38), V3.new(0, 1.5, 15), 62),
+	} })
 elseif what == "smithy" then
 	-- the forge by tier, and the enchanting circle with stones in its sockets (Hunter/ForgePlace)
 	local FP = Loader.require(shared.Hunter.ForgePlace)

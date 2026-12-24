@@ -21,7 +21,7 @@
 		RoomShell.build(b, plan, look) -> { door = Part? }     b: a pen (Hunter/PlaceInside.pen)
 		RoomShell.view(model, base, plan)                      what the windows show
 		RoomShell.place(plan, room, side, along, y?) -> CFrame  a spot on the floor against a wall
-		look   { wall, trim, floor, mat, frame, cloth, door }
+		look   { wall, trim, floor, mat, frame, cloth, door, railGlass = you can see through the rails }
 ]]
 
 local RoomShell = {}
@@ -234,7 +234,13 @@ function RoomShell.build(b: any, plan: any, look: any): any
 			end
 		elseif h.kind == "rail" then
 			bar("RailTop", h.axis, h.line, mid, (h.y or 0) + 3.4, 0, len, 0.35, 0.6, look.trim, M.Wood)
-			bar("Rail", h.axis, h.line, mid, (h.y or 0) + 1.6, 0, len, 3.2, 0.25, look.railing or look.wall, nil, true)
+			local panel = bar("Rail", h.axis, h.line, mid, (h.y or 0) + 1.6, 0, len, 3.2, 0.25, look.railing or look.wall, if look.railGlass then M.Glass else nil, true)
+			if look.railGlass then
+				panel.Transparency = 0.7
+				for k = 0, 4 do
+					bar("RailPost", h.axis, h.line, h.from + 0.3 + (len - 0.6) * k / 4, (h.y or 0) + 1.7, 0, 0.35, 3.4, 0.4, look.trim, M.Metal)
+				end
+			end
 			bar("FloorEdge", h.axis, h.line, mid, (h.y or 0) - 0.5, 0, len, 1, 0.9, look.trim, M.Wood)
 		elseif h.kind == "window" or h.kind == "glass" or h.kind == "slide" then
 			local gap = if h.kind == "slide" then 6 else 0

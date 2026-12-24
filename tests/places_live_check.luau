@@ -164,7 +164,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 		check(res and res.ok and A.tierOf(hana.life, id) == 2, id .. ": upgraded", res and res.error)
 		api.go(hana.p, id)
 		api.enter(hana.p, nil, id)
-		check(api.inside[hana.p] and api.inside[hana.p].tier == 2 and api.inside[hana.p].plan.w == 54, id .. ": and it is bigger inside")
+		check(api.inside[hana.p] and api.inside[hana.p].tier == 2 and api.inside[hana.p].plan.w > 42, id .. ": and it is bigger inside")
 	end
 
 	print("3. work by hand")

@@ -25,7 +25,6 @@ local V = Vector3.new
 local Hunter: any = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
 local ForgePlace: any = require(Hunter:WaitForChild("ForgePlace"))
 local PlaceInside: any = require(Hunter:WaitForChild("PlaceInside"))
-local PlaceLook: any = require(Hunter:WaitForChild("PlaceLook"))
 local HomeLook: any = require(Hunter:WaitForChild("HomeLook"))
 local RoomShell: any = require(Hunter:WaitForChild("RoomShell"))
 local HomeThings: any = require(Hunter:WaitForChild("HomeThings"))
@@ -209,9 +208,21 @@ function Homes.dressBoard(got: any, say: any, id: string)
 	if not face then
 		return
 	end
-	if say.adds and say.adds ~= "" then
-		PlaceLook.words(face, Enum.NormalId.Front, string.upper(say.title) .. "\n" .. say.line .. "\n\n" .. say.adds, Color3.fromRGB(40, 46, 56), 46)
+	-- (a page: its name, its price, what it has more)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.MaxDistance, gui.LightInfluence = Enum.NormalId.Front, 46, 0.25
+	gui.CanvasSize = Vector2.new(350, 500)
+	local ink = Color3.fromRGB(40, 46, 56)
+	for _, l in { { "NEXT", 0.05, 0.07, Color3.fromRGB(150, 98, 52) }, { say.title, 0.13, 0.13, ink }, { say.line, 0.28, 0.12, Color3.fromRGB(60, 122, 84) }, { say.adds or "", 0.44, 0.42, ink }, { "Press to see it", 0.9, 0.06, Color3.fromRGB(120, 116, 108) } } do
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Position, label.Size = UDim2.fromScale(0.07, l[2] :: number), UDim2.fromScale(0.86, l[3] :: number)
+		label.Text, label.TextScaled, label.TextWrapped = tostring(l[1]), true, true
+		label.TextColor3, label.Font = l[4] :: Color3, Enum.Font.GothamBold
+		label.TextXAlignment, label.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+		label.Parent = gui
 	end
+	gui.Parent = face
 	local z = HomeLook.SIZE[id]
 	local model = Instance.new("Model")
 	model.Name = "NextHome"
