@@ -14,7 +14,9 @@ def _(k):
     grow(m, "Arm*", 1.35)
     grow(m, "Head", 1.45)
     g = lathe("straw", [(0.28, 2.9), (0.36, 2.82), (0.95, 1.55), (1.75, 0.35), (1.95, 0.05)], n=14)
-    onhead(m, g + band("straw2", (0, 0.62, 0), 2.25, 2.25, 0.12, 0.03, n=14, sq=0, box=0), until=2)
+    # (pushed back on its head: the face shows under the brim)
+    g = g + band("straw2", (0, 0.62, 0), 2.25, 2.25, 0.12, 0.03, n=14, sq=0, box=0)
+    onhead(m, g.turn(rotm("x", 24)).move((0, 0.42, 0.62)), until=2)
     # (hurt, the hat is off: a crest of jade was under it)
     for i in range(5):
         a = -50 + 25 * i

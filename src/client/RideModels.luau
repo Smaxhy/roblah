@@ -94,7 +94,7 @@ local function off(r: Ride)
 		if r.lifted then
 			local hum = r.ch:FindFirstChildOfClass("Humanoid")
 			if hum then
-				hum.HipHeight = math.max(0, hum.HipHeight - r.lifted)
+				hum.HipHeight = r.stood
 			end
 		end
 	end
@@ -175,8 +175,8 @@ local function on(ch: Model, design: string, mine: boolean): Ride?
 	model.Parent = folder
 	local r: Ride = { ch = ch, model = model, design = design, root = root, hum = hum, seat = seat, joints = joints, up = Kit.design(design).rootY, turn = 0, roll = 0, cycle = 0, mvg = 0, yaw = 0, look = root.CFrame.LookVector, t = math.random() * 9 }
 	if mine and lift > 0 then
+		r.lifted, r.stood = lift, hum.HipHeight
 		hum.HipHeight += lift
-		r.lifted = lift
 	end
 	live[ch] = r
 	ch:SetAttribute("Riding", design)

@@ -61,7 +61,7 @@ local function rider(): (any, any, any)
 	leg.Name, leg.Size = "Right Leg", V3.new(1, 2, 1)
 	leg.Parent = ch
 	local hum = I.new("Humanoid")
-	hum.HipHeight = 0
+	hum.HipHeight, hum.Health, hum.Sit = 0, 100, false
 	hum.Parent = ch
 	ch.Parent = world
 	return ch, root, hum
@@ -103,11 +103,15 @@ for _, x in list do
 			end
 		end
 		local lift = seat.lift or 0
+		lo, hi = lo + lift, hi + lift -- (a Humanoid stands that much higher on it; here nothing lifts it)
+		for _, j in r.joints do
+			j.Transform = CF.new()
+		end
 		check(math.abs(lo) < 0.5 or (seat.hover and lo > 1 and lo < 2.5), string.format("%s: on the ground under a standing rider (%.2f)", x.id, lo))
 		check(held and parts >= 8 and parts <= 70, string.format("%s: %d plain parts, none in the way of anything", x.id, parts))
 		local hips = 2 + lift + (seat.y or 0)
 		check(hips > 0.9 and hips < hi and near < 0.2 and far > -0.2, string.format("%s: the rider sits %.1f up, in the middle of it (%.1f to %.1f)", x.id, hips, near, far))
-		check(hum.HipHeight == lift and ch:GetAttribute("Riding") == x.id, x.id .. ": the rider is told")
+		check(math.abs(hum.HipHeight - lift) < 1e-3 and ch:GetAttribute("Riding") == x.id, x.id .. ": the rider is told")
 		-- down the road, turning left
 		local gone, dt = 0, 1 / 30
 		local least, most = {}, {}
