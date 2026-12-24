@@ -170,6 +170,11 @@ local function inGate(g: any, look: any, now: number): string
 		return S.boss.cue
 	end
 
+	-- (its boss is close: that track is loaded before the door opens, so the cut lands on the beat)
+	local ahead = type(g.room) == "table" and g.room or nil
+	if not ahead or (tonumber(ahead.index) or 1) > (tonumber(ahead.count) or 1) / 2 then
+		Music.prepare(bossOf(g, false))
+	end
 	-- the rest of them
 	local n, heavy = awake(look.monsters, Watch.NEAR)
 	local room = type(g.room) == "table" and g.room or nil

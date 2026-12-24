@@ -59,6 +59,8 @@ local recent: { string } = {}
 local bad: { [string]: number } = {} -- didn't load, until when it isn't asked for again
 local left: { [string]: any } = {} -- cue -> { key, pos, at }
 local lastSting: { [string]: number } = {}
+local refused: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- sounds the store wouldn't give
+local openingSince: number? = nil
 local talkUntil = 0
 local groupTween: any = nil
 
@@ -180,7 +182,17 @@ local function make(key: string): any
 	s.Volume = 0
 	s.Looped = false
 	s.SoundGroup = group
-	s.Parent = group -- (in the game, it starts to load)
+	s.Parent = group
+	-- (asked for by name: a sound nobody plays may not be fetched on its own. A refusal is known at once)
+	task.spawn(function()
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync({ s }, function(_: any, status: any)
+				if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+					refused[s] = true
+				end
+			end)
+		end)
+	end)
 	return s
 end
 local function loaded(sound: any): boolean
@@ -355,7 +367,13 @@ end
 local function openingOn(): boolean
 	-- (the loading screen's and the opening film's own track: UI/LoadingScreen, OpeningCutscene)
 	local s = SoundService:FindFirstChild("OpeningMusic") :: any
-	return s ~= nil and (s.Volume > 0.03 or s:GetAttribute("Early") == true)
+	if s == nil then
+		openingSince = nil
+		return false
+	end
+	openingSince = openingSince or os.clock()
+	-- (if one is ever left behind, the game doesn't stay silent for it)
+	return os.clock() - (openingSince :: number) < 180 and (s.Volume > 0.03 or s:GetAttribute("Early") == true)
 end
 local function wanted(): string?
 	if openingOn() then
@@ -500,22 +518,26 @@ function Music.step()
 	if pending then
 		local p = pending
 		local got: any = nil
+		local no = 0
 		for _, t in p.tries do
 			if loaded(t.sound) then
 				got = t
 				break
+			elseif refused[t.sound] then
+				no += 1
+				bad[t.key] = now + 180
 			end
 		end
 		if got then
 			for _, t in p.tries do
-				if t ~= got and now - p.at > Music.LOAD_WAIT then
+				if t ~= got and (refused[t.sound] or now - p.at > Music.LOAD_WAIT) then
 					bad[t.key] = now + 180
 				end
 			end
 			begin(p, got)
 		elseif p.sting and now - p.at > Music.STING_WAIT then
 			endSting()
-		elseif now - p.last >= (if #p.tries < 3 then Music.LOAD_WAIT else 20) and #p.tries < 6 then
+		elseif #p.tries < 6 and (no == #p.tries or now - p.last >= (if #p.tries < 3 then Music.LOAD_WAIT else 20)) then
 			-- (the first ones may still come: whichever is there first plays)
 			local key = pick(p.cue, p.asked)
 			if key then

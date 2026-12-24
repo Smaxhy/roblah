@@ -64,6 +64,7 @@ end
 
 -- ── sounds ──
 local loadTime, dead = 0.6, {}
+local refusedIds = {}
 local lengths = {}
 local store = {} -- id -> when it is all there
 local soundMeta = {}
@@ -208,7 +209,14 @@ end, FindFirstChild = function()
 	return nil
 end }
 local me: any = { UserId = 7, Character = character }
-local services: any = { SoundService = soundService, TweenService = TweenService, Lighting = lighting, Players = { LocalPlayer = me }, ReplicatedStorage = ReplicatedStorage, Workspace = {} }
+local services: any = { SoundService = soundService, TweenService = TweenService, Lighting = lighting, Players = { LocalPlayer = me }, ReplicatedStorage = ReplicatedStorage, ContentProvider = { PreloadAsync = function(_, list, fn)
+	for _, s in list do
+		if refusedIds[s.SoundId] then
+			task_.wait(0.4)
+			fn(s.SoundId, "Failure")
+		end
+	end
+end } }
 Loader.globals.game = { GetService = function(_, n)
 	return services[n]
 end }
@@ -483,6 +491,8 @@ check(done().cue == "uneasy", "close to the boss it gets uneasy", done().cue)
 print("\n5. the boss")
 local ask = now
 Watch.on({ fx = "cine", kind = "bossIntro" })
+run(0.3)
+check(key() == "monoliths", "loaded ahead: it cuts in within a third of a second", key())
 g.room = { index = 5, count = 5, kind = "boss" }
 g.state = "boss"
 g.boss = { name = "X", hp = 100, maxHp = 100, phase = 1, phases = 3 }
@@ -638,6 +648,16 @@ check(key() == city, "its track won't load: what sounded goes on, no hole")
 run(4)
 check(inCue("fight"), "a few seconds later, another of its kind", key())
 Watch.on({ liveEvents = {} })
+run(30)
+for _, k in Score.CUES.war.tracks do
+	dead["rbxassetid://" .. Score.TRACKS[k].id] = true
+	refusedIds["rbxassetid://" .. Score.TRACKS[k].id] = true
+	store["rbxassetid://" .. Score.TRACKS[k].id] = nil
+end
+Watch.guildWar({ state = "live" })
+run(2.5)
+check(inCue("fightHigh"), "one the store refuses: the next of its kind, without the wait", key())
+Watch.guildWar({ state = "over" })
 run(30)
 loadTime = 9
 store = {}
