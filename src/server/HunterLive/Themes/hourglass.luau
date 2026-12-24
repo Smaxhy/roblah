@@ -3,8 +3,8 @@
 	from the roof, brass ribs hold the glass, and there isn't much left at the top.
 ]]
 return function(K)
-	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local SAND, GOLDEN, BRASS, GLASS, DUSK = rgb(228, 192, 128), rgb(255, 214, 132), rgb(196, 144, 72), rgb(176, 214, 220), rgb(120, 92, 84)
+	local V3, rgb, M, BALL, CYL = K.V3, K.rgb, K.M, K.BALL, K.CYL
+	local SAND, GOLDEN, BRASS, GLASS = rgb(228, 192, 128), rgb(255, 214, 132), rgb(196, 144, 72), rgb(176, 214, 220)
 	-- sand coming down: a rope of it from h up, and the heap it makes
 	local function fall(b: any, cf: CFrame, h: number, s: number)
 		b:deco(V3(s, h, s), cf * CFrame.new(0, h / 2, 0), GOLDEN, M.Neon, { name = "SandFall", role = false, transparency = 0.25 })
