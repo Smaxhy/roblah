@@ -7,6 +7,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Motion = require(script.Parent.Motion)
 local C = Theme.colors
 local F = Theme.fonts
@@ -1622,6 +1623,8 @@ end
 -- street (Kit.inCity, client/HunterLive sets it).
 Kit.FRAME = { page = Vector2.new(980, 720), card = Vector2.new(480, 620), board = Vector2.new(1320, 860) }
 Kit.inCity = false
+-- (six pixels under the middle: MY LIFE stays free over it, an answer's line under it)
+Kit.MIDDLE = UDim2.new(0.5, 0, 0.5, 6)
 function Kit.back(card: boolean?): number
 	return if card then 0.4 elseif Kit.inCity then 0.34 else 0.06
 end
@@ -1651,7 +1654,7 @@ function Kit.window(o: any): any
 	local frame = new("Frame", {
 		Name = o.name or "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = Kit.MIDDLE,
 		Size = o.fit and UDim2.new(0.94, 0, 0, 0) or UDim2.fromScale(0.94, 0.88),
 		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
 		BackgroundColor3 = C.panel,
@@ -1736,6 +1739,10 @@ function Kit.window(o: any): any
 		w.scrim.Activated:Connect(function()
 			w.close()
 		end)
+	end
+	-- (UI/Layers: one window at a time; a window inside another's own layer is that one's part)
+	if o.layer ~= false then
+		Layers.open(frame, { kind = o.kind, scrim = w.scrim, close = w.close })
 	end
 	local top = if o.sub and o.sub ~= "" then 68 else 52
 	local rule = new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 1, Parent = frame })

@@ -66,6 +66,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local PressSign = require(script.Parent.PressSign)
 local HunterUi = require(script.Parent.HunterUi)
@@ -2132,7 +2133,7 @@ function CombatHud:summary(d: any)
 		local left = tonumber(d.loan.left) or 0
 		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 5, ZIndex = 21, Parent = f })
 	end
-	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = "CONTINUE", FontFace = F.title, TextSize = 17, TextColor3 = C.onAccent, LayoutOrder = 6, ZIndex = 21, Parent = f }, {
+	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = if d.kind ~= "duel" and not d.early then "STAY IN THE CITY" else "CONTINUE", FontFace = F.title, TextSize = 17, TextColor3 = C.onAccent, LayoutOrder = 6, ZIndex = 21, Parent = f }, {
 		Kit.corner(8),
 	})
 	go.Activated:Connect(function()
@@ -2141,16 +2142,21 @@ function CombatHud:summary(d: any)
 	end)
 	-- (and the same way home as the corner's MY LIFE)
 	if d.kind ~= "duel" and not d.early then
-		go.Size = UDim2.new(0.6, -4, 1, 0)
+		go.Size = UDim2.new(0.5, -4, 1, 0)
+		go.TextSize = 14
 		local two = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 6, ZIndex = 21, Parent = f })
 		go.Parent = two
-		local home = new("TextButton", { Name = "MyLife", AutoButtonColor = true, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, -4, 1, 0), Text = "MY LIFE", FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = 21, Parent = two }, { Kit.corner(8) })
+		local home = new("TextButton", { Name = "MyLife", AutoButtonColor = true, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -4, 1, 0), Text = "BACK TO MY LIFE", FontFace = F.title, TextSize = 14, TextColor3 = C.text, ZIndex = 21, Parent = two }, { Kit.corner(8) })
 		home.Activated:Connect(function()
 			self:closeSummary()
 			self:act("life")
 		end)
 	end
 	self.summaryFrame = f
+	Layers.open(f, { kind = "results", close = function()
+		self:closeSummary()
+		self:act("continue")
+	end })
 	self:paintFound()
 end
 function CombatHud:closeSummary()

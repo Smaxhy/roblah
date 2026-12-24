@@ -160,7 +160,7 @@ function Movement.start(opts: any?)
 		return res
 	end
 
-	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 42, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	local gui = make("ScreenGui", { Name = "MovementGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 39, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	local function toast(text: string, color: Color3?)
 		-- (one notice stack for the whole game: UI/Alerts. This label is only the fallback.)
 		local sent = pcall(function()

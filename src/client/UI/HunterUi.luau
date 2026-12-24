@@ -29,6 +29,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Emblem = require(script.Parent.Emblem)
 
@@ -722,7 +723,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 	local frame = new("Frame", {
 		Name = opts.name or "Modal",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = Kit.MIDDLE,
 		Size = UDim2.fromScale(0.94, 0.88),
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
@@ -739,6 +740,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 			scrim:Destroy()
 		end)
 	end)
+	Layers.open(frame, { scrim = scrim, close = opts.onClose })
 	local title = new("TextLabel", {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 12),

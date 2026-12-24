@@ -934,6 +934,14 @@ meta.__newindex = function(p, key, value)
 	end
 	real[key] = value
 	fireChanged(p, key)
+	if key == "Parent" then
+		-- (as Roblox does: whoever watches the new parent hears of it)
+		local pp = proxyOf[value]
+		local came = pp and signalsOf[pp] and signalsOf[pp].ChildAdded
+		if came then
+			came:Fire(p)
+		end
+	end
 end
 meta.__tostring = function(p)
 	return "Proxy<" .. realOf[p].ClassName .. ">"

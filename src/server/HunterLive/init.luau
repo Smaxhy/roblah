@@ -1869,6 +1869,30 @@ function HunterLive.install(S)
 			ch:Destroy()
 		end
 		player.Character = nil
+		-- (home again: the card that waited for you comes up)
+		task.defer(function()
+			local session = S.sessions[player]
+			local life = session and lifeOf(session)
+			if not walking[player] and life and life.alive and not life.pending and #(life.queue or {}) > 0 and S.pushTo and S.lifeResponse then
+				local report = sim.newReport()
+				sim:advance(life, report)
+				if life.pending or #(report.entries or {}) > 0 then
+					S.pushTo(player, S.lifeResponse(session, report))
+				end
+			end
+		end)
+	end
+	-- CARDS WAIT AT HOME: while you walk the city or a Gate the life's screens are away, so a card
+	-- that came up there could not be seen, and "finish what's in front of you" would shut every
+	-- door on you. (RESPOND and GO IN bring theirs up on purpose: Sim:advance's `now`.)
+	sim.cardsWait = function(life: any): boolean
+		for p in walking do
+			local session = S.sessions[p]
+			if session and lifeOf(session) == life then
+				return true
+			end
+		end
+		return false
 	end
 
 	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
@@ -5600,7 +5624,7 @@ function HunterLive.install(S)
 			Prog.respond(player, session)
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
-		sim:advance(life, report)
+		sim:advance(life, report, true)
 		stopWalking(player)
 		event:FireClient(player, { walk = false })
 		return S.lifeResponse and S.lifeResponse(session, report) or { ok = true, life = sim:view(life), entries = report.entries }

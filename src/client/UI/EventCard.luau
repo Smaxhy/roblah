@@ -6,6 +6,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
@@ -1547,11 +1548,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 
 	local closed = false
+	local held = Layers.open(card, { kind = "card", scrim = scrim })
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
+		held.drop()
 		-- (no longer the card on screen: a new one can be looked for while this one goes)
 		card.Name = "EventCardClosing"
 		Kit.tween(scrim, 0.2, { BackgroundTransparency = 1 })

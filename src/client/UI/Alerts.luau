@@ -26,6 +26,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Emblem = require(script.Parent.Emblem)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any
 local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 
 local C = Theme.colors
@@ -178,6 +179,59 @@ function Alerts.push(text: string, opts: any?): any
 	})
 end
 
+-- A WINDOW IS UP (UI/Layers): an answer is one slim line in the room beside it, so it never lies
+-- over what the window says; anything that isn't an answer waits until the window is gone.
+Notices.busyWhen("window", function()
+	return Layers.up()
+end)
+local seat: string? = nil
+local function sit(host: Frame, where: string?)
+	seat = where
+	local low = where == "bottom"
+	host.AnchorPoint = Vector2.new(0, if low then 1 else 0)
+	host.Position = if low then UDim2.new(0, 0, 1, 4) else UDim2.new()
+	local pad = host:FindFirstChildOfClass("UIPadding")
+	if pad and where then
+		pad.PaddingTop = UDim.new(0, 0)
+	end
+end
+Layers.onChange(function()
+	local host = stack
+	if host and host.Parent then
+		if #live == 0 and not Layers.up() then
+			sit(host, nil)
+		end
+		Notices.redraw()
+	end
+end)
+local function slim(host: Frame, o: any, color: Color3, order: number, done: () -> ()): any
+	local f = new("TextButton", {
+		Name = "Alert", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0,
+		Size = UDim2.fromOffset(width(), 32), ZIndex = 21, LayoutOrder = order, Parent = host,
+	}, { Kit.corner(8), Kit.stroke(color, 1, 0.5) })
+	f:SetAttribute("Level", o.tone or "info")
+	new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(8, 8), ZIndex = 22, Parent = f }, { Kit.round() })
+	local function words(n: any): string
+		local t = if n.title and n.title ~= "" then tostring(n.title) .. ": " .. n.text else n.text
+		return if (n.count or 1) > 1 then t .. "  x" .. tostring(n.count) else t
+	end
+	local body = new("TextLabel", {
+		Name = "Text", BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -38, 1, 0), Text = words(o), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiMedium, TextSize = if #words(o) > 56 then 12 else 13, TextColor3 = C.text, ZIndex = 22, Parent = f,
+	})
+	local card: any = { frame = f, key = o.key, level = o.tone or "info" }
+	function card.set(n: any)
+		body.Text = words(n)
+		Motion.pop(f, 1.03)
+	end
+	function card.close()
+		close(card)
+	end
+	f.Activated:Connect(done)
+	table.insert(live, card)
+	return card
+end
+
 -- the card (Notices.draw): a small plate, an icon, a heading if there's one, the words
 local shownN = 0
 local function show(o: any, done: () -> ()): any
@@ -186,6 +240,17 @@ local function show(o: any, done: () -> ()): any
 	local host = ensure()
 	local color = o.color or def.color
 	shownN += 1
+	local where = Layers.gap()
+	sit(host, where)
+	if where then
+		local c = slim(host, o, color, shownN, done)
+		if o.sound and not o.again then
+			Motion.sound(o.sound)
+		elseif not o.again then
+			playSound(level, o.quiet)
+		end
+		return c
+	end
 	local W = width()
 	local ICON = 32
 	local pad = Theme.space.m
@@ -348,7 +413,9 @@ local function show(o: any, done: () -> ()): any
 			end
 		end)
 	end
-	if o.sound then
+	if o.again then
+		return card -- (the same card in its other place: no second sound)
+	elseif o.sound then
 		Motion.sound(o.sound)
 	else
 		playSound(level, o.quiet or o.level == "place")
@@ -372,7 +439,7 @@ function Alerts.setTop(y: number?)
 		return
 	end
 	local pad = host:FindFirstChildOfClass("UIPadding")
-	if not pad then
+	if not pad or seat then
 		return
 	end
 	local want = Theme.space.s

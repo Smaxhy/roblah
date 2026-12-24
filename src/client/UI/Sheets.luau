@@ -4,6 +4,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Keys = require(script.Parent.Keys)
@@ -162,11 +163,15 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	})
 
 	local closed = false
+	local held: any = nil -- (UI/Layers)
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
+		if held then
+			held.drop()
+		end
 		local at = table.find(Sheets.stack, close)
 		if at then
 			table.remove(Sheets.stack, at)
@@ -201,6 +206,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end
 	end
 	tapOut.Activated:Connect(close)
+	held = Layers.open(panel, { scrim = scrim, close = close, name = title })
 
 	local content = new("ScrollingFrame", {
 		BackgroundTransparency = 1,

@@ -66,6 +66,7 @@ local Binds = require(script.Parent:WaitForChild("Binds")) -- (the player's own 
 local ShiftLock = require(script.Parent:WaitForChild("ShiftLock")) -- (the game's own shift lock, on a key the player picks)
 local C, F = Theme.colors, Theme.fonts
 local GuiKit = require(script.Parent.UI:WaitForChild("Kit"))
+local Layers = require(script.Parent.UI:WaitForChild("Layers")) :: any -- (one window at a time)
 
 local HunterLive = {
 	walking = false,
@@ -78,6 +79,7 @@ local HunterLive = {
 	openProgress = nil :: (() -> ())?,
 	onProg = nil :: ((any) -> ())?,
 	setWalking = nil :: ((boolean) -> ())?,
+	onHome = nil :: (() -> ())?, -- (set by App: back on the life screen)
 	call = nil :: any,
 	toast = nil :: any,
 	nudge = nil :: any,
@@ -1766,12 +1768,38 @@ function HunterLive.start(opts: any?)
 	-- MY LIFE: out of the city and back to the life's own screen, in one press. Never in the middle
 	-- of a fight (one line says so), and from inside a Gate by its way out first.
 	local goingLife = false
+	-- out of a Gate, and on to your life by itself
+	local function leaveThenLife()
+		if goingLife then
+			return
+		end
+		goingLife = true
+		hudAction("leave")
+		task.spawn(function()
+			local t = 0
+			while t < 10 do
+				t += task.wait(0.1)
+				local ch = player.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				if not HunterLive.walking or (dungeon == nil and hum and hum.Health > 0 and ch:GetAttribute("Dungeon") == nil) then
+					break
+				end
+			end
+			goingLife = false
+			if t < 10 and HunterLive.walking then
+				HunterLive.goLife()
+			end
+		end)
+	end
 	local function exitGateFirst(d: any)
 		if gui:FindFirstChild("ExitGate") then
 			gui.ExitGate:Destroy()
 			return
 		end
-		if d.kind == "duel" then
+		if d.kind ~= "duel" and (d.state == "won" or d.state == "lost" or d.state == "fled") then
+			leaveThenLife() -- (it's over: nothing to ask)
+			return
+		elseif d.kind == "duel" then
 			Notices.answer("Finish the duel first.", "warning")
 			return
 		elseif d.exitLocked then
@@ -1780,10 +1808,10 @@ function HunterLive.start(opts: any?)
 		end
 		local w
 		w = GuiKit.window({ parent = gui, name = "ExitGate", title = "You're inside a Gate", fit = true, zIndex = 130 })
-		GuiKit.note(w.body, if d.state == "won" then "It's cleared. Step out, then go back to your life." else "Leave it first, then go back to your life. The others can go on without you.", 1)
-		GuiKit.button({ text = "EXIT GATE", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 2, zIndex = w.body.ZIndex + 1, parent = w.body, onClick = function()
+		GuiKit.note(w.body, "Going back to your life means leaving this Gate now. The others can go on without you.", 1)
+		GuiKit.button({ text = "LEAVE, AND BACK TO MY LIFE", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 2, zIndex = w.body.ZIndex + 1, parent = w.body, onClick = function()
 			w.close()
-			hudAction("leave")
+			leaveThenLife()
 		end })
 	end
 	function HunterLive.goLife()
@@ -1807,12 +1835,12 @@ function HunterLive.start(opts: any?)
 		end
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-		if hum and hum.Health <= 0 then
-			Notices.answer("You've fallen. Wait a moment.", "warning")
-			return
-		end
 		if dungeon and ch and ch:GetAttribute("Dungeon") ~= nil then
 			exitGateFirst(dungeon)
+			return
+		end
+		if hum and hum.Health <= 0 then
+			Notices.answer("You've fallen. Wait a moment.", "warning")
 			return
 		end
 		local left = math.ceil((tonumber(ch and ch:GetAttribute("CombatUntil")) or 0) - Workspace:GetServerTimeNow())
@@ -1859,6 +1887,7 @@ function HunterLive.start(opts: any?)
 	make("UICorner", { CornerRadius = UDim.new(0, 5) }, bestBtn)
 	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -8), Size = UDim2.new(1, -230, 0, 30), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
 
+	Layers.toggle(panel, { shade = C.shade, see = 0.34 })
 	local pickSlot, pickGroup = "Q", "all"
 	local tabUi: { [string]: any } = {}
 	local chipUi: { [string]: any } = {}
@@ -2812,11 +2841,7 @@ function HunterLive.start(opts: any?)
 				end
 			end
 			dock.Visible = HunterLive.walking and dungeon == nil
-            if dungeon then
-                for _,name in {"HomeBrief","RaidOptions"} do
-                    local f=gui:FindFirstChild(name) if f then f:Destroy() end
-                end
-            end
+            if (dungeon ~= nil) ~= (was ~= nil) then Layers.clear() end -- (in or out: no window comes along)
 			hud:setDungeon(dungeon or false, silent)
 			-- (in or out, and when it is over: the last fight's marks don't come along)
 			if (dungeon == nil) ~= (was == nil) or (dungeon and dungeon.down == true and not (was and was.down)) or (dungeon and was and dungeon.state ~= was.state and (dungeon.state == "won" or dungeon.state == "lost" or dungeon.state == "fled")) then
@@ -3005,6 +3030,7 @@ function HunterLive.start(opts: any?)
 		root = fxRoot,
 		-- the HUD and the dock step aside while one plays (and come back as they were)
 		hud = function()
+			Layers.clear()
 			local was = { combatGui.Enabled, gui.Enabled }
 			combatGui.Enabled = false
 			gui.Enabled = false
@@ -3149,6 +3175,8 @@ function HunterLive.start(opts: any?)
         end
         HunterLive.walking = on
         GuiKit.inCity = on == true
+        if not on then hud:closeSummary() menu.setCorner(false) end
+        Layers.clear() -- (to your life, or out of it: no window comes along)
   if gui:FindFirstChild("CityLine") then gui.CityLine:Destroy() end
   if not on and gui:FindFirstChild("Residences") then gui.Residences:Destroy() end
         if not on then
@@ -3266,6 +3294,9 @@ function HunterLive.start(opts: any?)
 			end
 			table.clear(keptOrder)
 			WorldLight.finish()
+			if HunterLive.onHome then
+				task.defer(HunterLive.onHome) -- (App: a card that waits is on the screen at once)
+			end
 		end
 	end
 
@@ -3577,7 +3608,7 @@ function HunterLive.start(opts: any?)
 			return menuUp
 		end
 		menuAt, menuUp = os.clock(), false
-		if panel.Visible or ProgressionPanel.isOpen() or menu.isOpen() then
+		if panel.Visible or ProgressionPanel.isOpen() or menu.isOpen() or Layers.up() then
 			menuUp = true
 			return true
 		end
@@ -3923,6 +3954,7 @@ function HunterLive.start(opts: any?)
 	-- THE TAXI (server: hwTravel): the city's stops, and home once you have one. A tap takes you
 	-- there; not in a Gate, a duel or a fight.
 	local taxi = make("Frame", { Name = "Taxi", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -24, 0.8, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 30 }, gui)
+	Layers.toggle(taxi, { shade = C.shade, see = 0.34 })
 	make("UISizeConstraint", { MaxSize = Vector2.new(420, 520) }, taxi)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, taxi)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, taxi)

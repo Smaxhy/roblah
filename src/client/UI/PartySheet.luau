@@ -59,7 +59,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	PartySheet.close()
 	opts = opts or {}
 	local currency = opts.currency or "million won"
-	local frame, scrim = Kit.modal(gui, "PartySheet", 980, 720, 30)
+	local frame, scrim = Kit.modal(gui, "PartySheet", 980, 720, 30, PartySheet.close)
 	current = scrim
 	local root = scrim
 	local Z = 32

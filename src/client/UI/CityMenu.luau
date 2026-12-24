@@ -36,6 +36,7 @@ local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Emblem = require(script.Parent:WaitForChild("Emblem"))
@@ -263,6 +264,13 @@ function CityMenu.new(gui: Instance, o: any): any
 			if menu.inGate and id ~= "menu" and id ~= "bag" and id ~= "life" then
 				on = false
 			end
+			-- (a window is open: your life stays in reach over it, the others are under it)
+			if menu.under and id ~= "life" then
+				on = false
+			end
+			if menu.under and item and item.hintLabel then
+				item.hintLabel.Text = ""
+			end
 			b.Visible = on
 		end
 	end
@@ -279,6 +287,13 @@ function CityMenu.new(gui: Instance, o: any): any
 		end
 	end
 	menu.repaint = paintCorner
+	Layers.onChange(function()
+		local top = Layers.top()
+		local kind = top and top.kind
+		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
+		bar.ZIndex = if kind == "full" or kind == "scene" then 1 elseif kind and kind ~= "results" then 200 else 6
+		paintCorner()
+	end)
 
 	function menu.add(item: any): any
 		menu.items[item.id] = item
@@ -310,7 +325,11 @@ function CityMenu.new(gui: Instance, o: any): any
 		end
 		item.busy = true
 		task.spawn(function()
-			local ok, err = pcall(item.onClick)
+			-- (what it opens takes the place of what was open)
+			local ok, err = true, nil
+			Layers.press(function()
+				ok, err = pcall(item.onClick)
+			end)
 			item.busy = false
 			if not ok then
 				warn("[City menu] " .. item.title .. ": " .. tostring(err))
@@ -537,6 +556,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			end
 		end
 		panel = { kind = "city", frame = frame, body = body, scrim = scrim }
+		Layers.open(frame, { kind = "menu", scrim = scrim, close = menu.close })
 		pcall(function()
 			body.CanvasPosition = scrollAt
 		end)
@@ -654,6 +674,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		end)
 		local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 1, Parent = frame }, { Kit.list(4), Kit.padding(10, 14, 14, 14) })
 		panel = { kind = "fight", frame = frame, body = body, scrim = shade, z = Z }
+		Layers.open(frame, { kind = "menu", scrim = shade, close = menu.close })
 		fillFight(panel, readFight())
 		focus(frame, panel.first)
 		Motion.enter(frame, 0.985)

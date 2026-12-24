@@ -168,7 +168,7 @@ face and age, then **Map**, **Bag** and **Menu** (N, P, B, M; on a pad LT and ri
 for the menu). In a Gate: My life, Bag, Menu.
 
 **MY LIFE** is one press from the city to the life screen: no menu, no question. In a fight one line says
-why not and for how long. Inside a Gate it offers EXIT GATE. It is on the results page after a Gate and
+why not and for how long. Inside a Gate it asks once (LEAVE, AND BACK TO MY LIFE); after a Gate it goes at once. It is on the results page after a Gate and
 at your own front door too. ENTER CITY on the life screen puts you back where you were standing.
 
 **The left side is yours alone**: your bars in one block, and under them your party when you are in one

@@ -27,6 +27,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Format = require(script.Parent:WaitForChild("Format"))
 local F = Theme.fonts
 local Shared = require(script.Parent:WaitForChild("Kit")) -- (the game's one kit: frames, shades)
@@ -366,7 +367,7 @@ function Kit.narrow(gui: Instance): boolean
 end
 
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
-function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number): (any, any)
+function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number, onClose: (() -> ())?): (any, any)
 	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = Shared.back(), Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
 	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
 	-- under them; on a phone it sits on the bottom edge)
@@ -374,14 +375,15 @@ function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: n
 	local frame = make("Frame", {
 		Name = "Window",
 		AnchorPoint = if narrow then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
-		Position = if narrow then UDim2.new(0.5, 0, 1, -6) else UDim2.fromScale(0.5, 0.5),
-		Size = if narrow then UDim2.new(1, -12, 1, -64) else UDim2.fromScale(0.94, 0.88),
+		Position = if narrow then UDim2.new(0.5, 0, 1, -44) else Shared.MIDDLE,
+		Size = if narrow then UDim2.new(1, -12, 1, -102) else UDim2.fromScale(0.94, 0.88),
 		BackgroundColor3 = C.panel,
 		ZIndex = z + 1,
 	}, scrim)
 	make("UISizeConstraint", { MaxSize = Vector2.new(maxW, maxH) }, frame)
 	Kit.corner(frame, 12)
 	local rim = Kit.stroke(frame, C.strokeHi, 1, 0.72)
+	Layers.open(scrim, { close = onClose })
 	return frame, scrim, rim
 end
 
@@ -424,7 +426,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	NpcProfile.close()
 	opts = opts or {}
 	local currency = opts.currency or "million won"
-	local frame, scrim = Kit.modal(gui, "NpcProfile", Shared.FRAME.page.X, Shared.FRAME.page.Y, 40)
+	local frame, scrim = Kit.modal(gui, "NpcProfile", Shared.FRAME.page.X, Shared.FRAME.page.Y, 40, NpcProfile.close)
 	current = scrim
 	local root = scrim
 	local Z = 42
