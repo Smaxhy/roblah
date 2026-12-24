@@ -1787,7 +1787,27 @@ function HunterLive.start(opts: any?)
 		if not HunterLive.walking or goingLife then
 			return
 		end
+		-- (a scene has the camera: wait for its end, then go)
+		if Cinematics.active() or Cinematics.returning() then
+			goingLife = true
+			task.spawn(function()
+				local t = 0
+				while (Cinematics.active() or Cinematics.returning()) and t < 30 do
+					t += task.wait(0.1)
+				end
+				goingLife = false
+				if t < 30 then
+					HunterLive.goLife()
+				end
+			end)
+			return
+		end
 		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health <= 0 then
+			Notices.answer("You've fallen. Wait a moment.", "warning")
+			return
+		end
 		if dungeon and ch and ch:GetAttribute("Dungeon") ~= nil then
 			exitGateFirst(dungeon)
 			return

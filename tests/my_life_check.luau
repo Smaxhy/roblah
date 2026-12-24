@@ -9,6 +9,8 @@
 	  5. in a fight one line says why not; inside a Gate it offers EXIT GATE
 	  6. the menu has ten entries, and no "Leave the city"
 	  7. your front door has it too
+	  8. in your car and after a taxi: the same spot; in a scene it waits for the end, then goes; down
+	     on the ground it says so; every one of them ends with a player who can walk
 	The times are the game's own waits (offline there is no network and nothing to stream in).
 ]]
 local process = require("@lune/process")
@@ -53,6 +55,21 @@ Rig.run(h, function()
 	end
 	local V3, CF = h.roblox.Vector3, h.roblox.CFrame
 	local Map = h.require(h.serverRoot.HunterLive.Map)
+	-- (the rig has no ground to hit and no remote back to the server: both, here)
+	local ground = nil
+	Loader.globals.TestRaycast = function(from: any, dir: any)
+		if ground and dir.Y < -100 then
+			return { Position = V3.new(from.X, ground, from.Z), Normal = V3.new(0, 1, 0), Distance = from.Y - ground, Instance = nil }
+		end
+		return nil
+	end
+	local sent = {}
+	h.roblox.implementMethod("RemoteEvent", "FireServer", function(_, action: any)
+		table.insert(sent, action)
+		if action == "leaveDungeon" then
+			S.HunterLive.dungeons.leave(me)
+		end
+	end)
 	local HL = h.require(h.clientRoot.HunterLive)
 	h.vtask.spawn(function()
 		local ok, err = pcall(HL.start)
@@ -97,7 +114,7 @@ Rig.run(h, function()
 	local b, m = h.find("Corner_life"), h.find("Corner_map")
 	check(b ~= nil and h.visible(b), "MY LIFE is on the screen")
 	if b and m then
-		check(b.AbsolutePosition.X < m.AbsolutePosition.X and b.AbsoluteSize.Y >= 40, "it is the first of the corner's, and big enough for a thumb")
+		check(b.LayoutOrder < m.LayoutOrder and b.Size.X.Offset >= 90 and b.Size.Y.Offset >= 38, "it is the first of the corner's, and big enough for a thumb", string.format("%d %d %s", b.LayoutOrder, m.LayoutOrder, tostring(b.Size)))
 		check(b.Age.Text == tostring(h.state.life.age), "with the age on it", b.Age.Text)
 		check(b.Face:FindFirstChildWhichIsA("ViewportFrame", true) ~= nil, "and the character's own face")
 		check(b.Key.Text == "N", "and its key", b.Key.Text)
@@ -108,6 +125,7 @@ Rig.run(h, function()
 	local street = Map.spawns[2] or Map.spawns[1]
 	stand(street + V3.new(14, 3, 6))
 	local spot = at()
+	ground = spot.Y - 3
 	check(h.press("Corner_life"), "it can be pressed")
 	local out = took(false)
 	check(not walking() and me.Character == nil, "out of the city", out)
@@ -187,7 +205,6 @@ Rig.run(h, function()
 	took(false)
 	check(not walking(), "and it goes home from there")
 
-	print("6. the menu")
 	h.actions.walkCity()
 	took(true)
 	h.wait(0.6)
@@ -233,8 +250,62 @@ Rig.run(h, function()
 			h.wait(0.3)
 		end
 	end
+	print("8. in your car, by taxi, in a scene, down")
+	local function round(what: string)
+		local from = at()
+		ground = from.Y - 3
+		h.press("Corner_life")
+		took(false)
+		check(not walking(), what .. ": MY LIFE goes")
+		h.actions.walkCity()
+		took(true)
+		h.wait(0.3)
+		local ch = me.Character
+		local off = if ch then at() - from else V3.new(999, 0, 0)
+		check(walking() and V3.new(off.X, 0, off.Z).Magnitude < 3, string.format("%s: back on the same spot (%.1f studs off), walking", what, V3.new(off.X, 0, off.Z).Magnitude))
+	end
+	h.actions.walkCity()
+	took(true)
+	h.wait(0.5)
+	h.call("hwGuildHome", { op = "return" })
+	local L = S.sessions[me].profile.Data.life
+	L.gear = L.gear or {}
+	L.gear.ride = "gw_ride_sports"
+	stand((Map.spawns[3] or street) + V3.new(5, 3, 2))
+	round("in your car")
+	check(me.Character:GetAttribute("Ride") ~= nil, "the car is still yours to drive", me.Character:GetAttribute("Ride"))
+	local stops = h.call("hwTravel", { list = true }).stops
+	local r = h.call("hwTravel", { to = (stops[2] or stops[1]).id })
+	h.wait(0.5)
+	check(r and r.ok ~= false, "a taxi", r and r.error)
+	round("at the taxi's stop")
+	local Cine = h.require(h.clientRoot.Cinematics)
+	local active0 = Cine.active
+	Cine.active = function()
+		return true
+	end
+	h.press("Corner_life")
+	h.wait(0.6)
+	check(walking(), "in a scene: nothing is cut off")
+	Cine.active = active0
+	h.wait(0.6)
+	check(not walking(), "and it goes by itself when the scene ends")
+	h.actions.walkCity()
+	took(true)
+	check(walking(), "and back")
+	local hum = me.Character:FindFirstChildOfClass("Humanoid")
+	hum.Health = 0
+	h.press("Corner_life")
+	h.wait(0.2)
+	check(says("You've fallen"), "down: it says so in one line")
+	local t = 0
+	while walking() and t < 40 do
+		h.wait(0.5)
+		t += 0.5
+	end
+	check(not walking(), string.format("and the city takes you out by itself (%.0f s)", t))
 	finished = true
-end, nil, 900)
+end, nil, 1500)
 
 if not finished then
 	check(false, "the check ran to the end")

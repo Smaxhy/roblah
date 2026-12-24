@@ -754,7 +754,8 @@ meta.__index = function(p, key)
 		end
 	end
 	-- The open-floor mock has no obstruction geometry. Pursuit tests supply blocked rays.
-	if key == "Raycast" and cls == "Workspace" then return function()return nil end end
+	-- (Loader.globals.TestRaycast: a test's own ground)
+	if key == "Raycast" and cls == "Workspace" then return function(_,...)local f=Loader.globals.TestRaycast return if f then f(...) else nil end end
 	if key == "GetServerTimeNow" and cls == "Workspace" then return function()return now end end
 	if key == "CurrentCamera" then
 		if cls == "Workspace" then
