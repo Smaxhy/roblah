@@ -3,9 +3,9 @@
 	clock they run on. Pure data and pure functions: the server runs them (server/HunterLive/
 	IslandArcs, IslandOps), the client counts down to them (client/ArcCalendar), tests read them.
 
-	ONE CLOCK FOR EVERYBODY. An arc's time is worked out from the UTC time and the week's table
-	below: every server in the world opens the same island at the same minute, nothing is rolled.
-	Friends can plan for it. Between arcs an island can't be reached at all.
+	ONE CLOCK FOR EVERYBODY. An arc's time is worked out from the UTC time alone, one every
+	CLOCK.period: every server in the world opens the same island at the same minute, nothing is
+	rolled. Friends can plan for it. Between arcs an island can't be reached at all.
 
 		I.at(now, clock?) -> {
 			phase = "quiet" | "build" | "raise" | "open" | "after",
@@ -14,10 +14,11 @@
 			next = { arc, t0 } (the next one to open, not counting one already open)
 		}
 		I.nextOf(arc, now, clock?) -> t0        when that island next opens
-		I.whenWords(t0, now) -> "Saturday 19:00 UTC, in 2 days 4 hours"
-		I.leftWords(seconds) -> "2 days 4 hours"
+		I.whenWords(t0, now) -> "Saturday 19:00 UTC, in 3 hours 20 minutes"
+		I.leftWords(seconds) -> "3 hours 20 minutes"
 
 	THE HOUR OF AN ARC, from t0 (I.CLOCK, seconds):
+		-signs   the travel desks and the harbour count it down, stores pile up on the deck
 		-build   the harbour fills, patrol boats leave, the news says why, the countdown runs
 		-build   and from then on the island is built out at sea, a millisecond at a time
 		-raise   the patrol boats leave
@@ -25,8 +26,10 @@
 		open     the operation: its stages, then the finale. Not won by then: the force pulls back
 		after    the quiet: chests, the wounded, the last boats. Then the island is gone again
 
-	Tunable in Config.hunterLive.arcs.clock (any of these, and slots).
+	Tunable in Config.hunterLive.arcs.clock (any of these, and slots, a weekly list).
 ]]
+
+local Drops = require(script.Parent.Parent.Parent.Hunter.Drops) :: any
 
 local I = {}
 
@@ -38,16 +41,15 @@ I.CLOCK = {
 	-- a boss still standing when the time is up: the boats wait this much longer
 	grace = 6 * 60,
 	-- nothing else that is big starts from this long before an arc until it is over
-	hush = 20 * 60,
+	hush = 12 * 60,
 	-- a server that starts in the middle of an arc joins it unless less than this is left of it
 	least = 12 * 60,
-	-- RARE: one arc in `every` weeks, the two islands in turn. The day is always the weekend; the
-	-- hour goes round (evening in Europe, then the Americas, then Asia), so in twelve weeks each
-	-- island has come at each hour. { day of the week, hour, minute (UTC) }
-	every = 2,
-	hours = { { "Sat", 19, 0 }, { "Sun", 1, 0 }, { "Sat", 11, 0 } },
-	-- the signs in the city name the day from this long before
-	signs = 6 * 86400,
+	-- ONE ARC EVERY SIX HOURS OR SO, the two islands in turn (each about every twelve). The quarter
+	-- hour over makes four arcs take a day and an hour, so the times move on an hour a day: in 25
+	-- days each has come at every hour, and no time zone always gets the bad ones
+	period = 6 * 3600 + 15 * 60,
+	-- the signs in the city count down from this long before
+	signs = 60 * 60,
 	-- slots = { { "Tue", 19, 0, "saltwind" } }: a weekly list instead (Config.hunterLive.arcs.clock)
 }
 local DAYS = { Mon = 0, Tue = 1, Wed = 2, Thu = 3, Fri = 4, Sat = 5, Sun = 6 }
@@ -63,6 +65,8 @@ local function mergedClock(over: any?): any
 	for k, v in (type(over) == "table" and over) or {} do
 		c[k] = v
 	end
+	-- (never two at once, whatever Config says)
+	c.period = math.max(c.period, c.build + c.open + c.grace + c.after + c.hush)
 	return c
 end
 I.mergedClock = mergedClock
@@ -71,21 +75,17 @@ I.mergedClock = mergedClock
 function I.list(from: number, span: number, clock: any?): { any }
 	local c = mergedClock(clock)
 	local out = {}
-	local w = weekStart(from) - WEEK
-	-- (the calendar turns on the weeks since 1970: every server counts the same ones)
-	while not c.slots and w < from + span do
-		local n = math.floor((w + 3 * DAY) / WEEK + 0.5)
-		if n % c.every == 0 then
-			local turn = math.floor(n / c.every)
-			local h = c.hours[turn % #c.hours + 1]
-			local t0 = w + (DAYS[h[1]] or 0) * DAY + h[2] * 3600 + (h[3] or 0) * 60
-			if t0 >= from and t0 < from + span then
-				table.insert(out, { arc = I.ORDER[turn % #I.ORDER + 1], t0 = t0 })
-			end
+	if not c.slots then
+		-- (counted from 1970: every server counts the same ones)
+		local n = math.ceil(from / c.period)
+		while n * c.period < from + span do
+			table.insert(out, { arc = I.ORDER[n % #I.ORDER + 1], t0 = n * c.period })
+			n += 1
 		end
-		w += WEEK
+		return out
 	end
-	while c.slots and w < from + span do
+	local w = weekStart(from) - WEEK
+	while w < from + span do
 		for _, s in c.slots do
 			local t0 = w + (DAYS[s[1]] or 0) * DAY + s[2] * 3600 + (s[3] or 0) * 60
 			if t0 >= from and t0 < from + span then
@@ -103,7 +103,7 @@ end
 function I.at(now: number, clock: any?): any
 	local c = mergedClock(clock)
 	local first, next = nil, nil
-	for _, s in I.list(now - c.open - c.after, c.open + c.after + (c.every * 7 + 9) * DAY, clock) do
+	for _, s in I.list(now - c.open - c.after, c.open + c.after + (if c.slots then 8 * DAY else c.period * 2), clock) do
 		if not first and now < s.t0 + c.open + c.after then
 			first = s
 		end
@@ -135,7 +135,7 @@ end
 
 function I.nextOf(arc: string, now: number, clock: any?): number?
 	local c = mergedClock(clock)
-	for _, s in I.list(now, (c.every * 14 + 9) * DAY, clock) do
+	for _, s in I.list(now, if c.slots then 8 * DAY else c.period * (#I.ORDER + 1), clock) do
 		if s.arc == arc and s.t0 > now then
 			return s.t0
 		end
@@ -268,23 +268,8 @@ I.ARC = {
 
 -- ── what it pays (on top of the event's own XP, money and shards) ─────────────────
 I.POINTS = { wave = 2, goal = 5, part = 1.5, stage = 4, person = 1.5, stone = 2, chest = 1, hold = 0.05 }
-I.LOOT = {
-	-- everybody with a part in a won arc: the island's own material, by place
-	material = { 12, 10, 10, 8 }, -- (4th and after: the last of these)
-	lost = { 2, 8 }, -- if it was lost but you did your part: by how far it was taken (server/IslandBest)
-	best = 2, -- and if no crew got further before
-	chest = 1, -- each hidden chest: one of the material and Forge crystals
-	chestCrystals = { 6, 8, 11, 14, 18, 24 },
-	-- an island weapon: the first three may find one; the rest, a chance
-	weapon = { 1, 0.7, 0.7, 0.45 },
-	stars = { 4, 4, 3, 3 },
-	minPoints = 4,
-	top = {
-		{ minStars = 3, shinyBoost = 10, rankUp = 1, money = 4 },
-		{ minStars = 3, shinyBoost = 4, rankUp = 0, money = 2.5 },
-		{ minStars = 2, shinyBoost = 2, rankUp = 0, money = 2 },
-	},
-}
+-- (how much, how often, and how rare: Hunter/Drops ISLAND, with every other odd)
+I.LOOT = Drops.ISLAND
 I.REWARD = {
 	saltwind = { xp = { 900, 1250, 1800, 2500, 3500, 5000 }, money = 7, shards = 26 },
 	jeju = { xp = { 950, 1300, 1900, 2650, 3700, 5300 }, money = 7, shards = 26 },
@@ -292,7 +277,8 @@ I.REWARD = {
 
 -- ── HARBOUR DUTY ── for every rank, while the operation runs: the wounded come off the boats and the
 -- supplies go on. Every `per` loads done sends the crew one more RETURN (a fall that isn't the end of
--- it), up to `most`. What a hand earns: by loads, once for each arc.
+-- it), up to `most`. What a hand earns: by loads, once for each arc; in
+-- full once a day for each island, like the crew's (Hunter/Drops ISLAND.again).
 I.DUTY = {
 	per = 6, most = 4, least = 4, -- (loads before it pays)
 	strays = 150, -- seconds between the strays that follow the boats in

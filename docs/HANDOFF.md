@@ -1546,11 +1546,13 @@ the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
-- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.every`, `CLOCK.hours`: one arc in two weeks, the two
-  islands in turn, always at the weekend, the hour going round so Europe, the Americas and Asia each get an
-  evening. Counted from the UTC week, so every server says the same; nothing rolled. Six days before (`CLOCK.signs`)
-  every travel desk's board and the harbour's name the day, and the relief force's stores pile up on the deck. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
-  next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.period`: one arc every 6 h 15 min, the two islands in
+  turn (each every 12 h 30 min). Counted from the UTC time, so every server says the same; nothing rolled. The
+  start moves on an hour a day, so in 25 days each island has come at every hour. An hour before (`CLOCK.signs`)
+  every travel desk's board and the harbour's count it down, and the relief force's stores pile up on the deck.
+  The city hears of an arc twice: the news half an hour before, and one offer when the boats leave (`R.offer`; it
+  waits for the end of a fight, and a no stands for the whole arc). `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
+  next one in words. Config: `hunterLive.arcs.clock` (period, lengths, or `slots`, a weekly list), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
   Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`), and the island starts going up out at sea:
@@ -1569,13 +1571,19 @@ The islands are **not** places to travel to. They exist only while their arc run
   have a warden, later ones a caller; two tasks call at once and the one not done is lost, which strengthens
   the lord; the lord has four parts with splits (three places held at once), marks to share and to carry away, and
   ground that closes in; a Hunter comes back from one fall (one more with the doctor, and what the harbour sends).
+- **What it pays** (`Hunter/Drops.ISLAND`): the full spoils once a day (UTC) for each island and player: one win, one
+  loss, one harbour shift, one chest with material (`data.islandDay`, `ops.full`). After that 35% of the pay and next to
+  no material, no weapon, no first pick. Ten arcs in a week for a prepared crew: half an island weapon found, about 13
+  of each island's material (14 make a weapon), one S-rank weapon by first pick; less than Red and Enchanted hoards
+  bring in the same hours. The mantle and the title are won once.
 - **Everyone else** (`IslandDuty.luau`): the ferry harbour while it runs. Carry the wounded to the ambulance and
   stores to the boats, fend off strays of your own rank. Six loads give the crew one more return; a hand is
   paid once for each arc.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
-  while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
-  before until it is over.
+  while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 12 min
+  before until it is over. The streets' own small events, the Gates and the street scenes go on for whoever stays
+  (`E.streetWait`, `E.away`): `tests/city_pace_check 6 90 arc`.
 - **Never the end of a life**: a killing blow on an island is caught (`m.onLethal`, and a hook in
   `HunterLive/init`'s `Died`): the camp while the Hunter has a return left, else the city, and no more boats for them in that arc.
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
