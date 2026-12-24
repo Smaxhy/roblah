@@ -682,9 +682,20 @@ function Dungeon.install(L: any)
 	pcall(function()
 		BossLooks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
+	-- looks, lights, music: what fails is said once on this server, and the fight goes on without it
+	local dressSaid: { [string]: boolean } = {}
+	local function dress(what: string, fn: () -> ())
+		local ok, err = pcall(fn)
+		if not ok and not dressSaid[what] then
+			dressSaid[what] = true
+			warn("[Dungeon] " .. what .. ": " .. tostring(err))
+		end
+	end
 	local function dressBoss(model: Model, bossId: string?, rank: number?, mid: boolean)
 		if BossLooks and bossId then
-			pcall(BossLooks.apply, model, bossId, { rank = rank, mid = mid })
+			dress("the boss's looks", function()
+				BossLooks.apply(model, bossId, { rank = rank, mid = mid })
+			end)
 		end
 	end
 
@@ -1393,22 +1404,10 @@ function Dungeon.install(L: any)
 			return
 		end
 		local players = playersIn(inst)
+		-- WHAT MAKES IT A BOSS COMES FIRST: its Health, its blows, its phases, and inst.boss. How it and
+		-- its arena look comes after, each on its own (dress), so nothing that only decorates can ever
+		-- leave a boss with an ordinary monster's Health.
 		m.boss = true
-        local floor=room.layout.floorY
-        if floor then
-            local hues={Color3.fromRGB(105,185,255),Color3.fromRGB(238,153,98),Color3.fromRGB(158,130,255),Color3.fromRGB(76,214,177)}
-            local hue=hues[(inst.id+inst.rank)%#hues+1]
-            for i=-1,1 do
-                local anchor=Instance.new("Part")
-                anchor.Name="ArenaLight" anchor.Anchored=true anchor.CanCollide=false anchor.CanTouch=false anchor.CanQuery=false anchor.Transparency=1
-                anchor.Position=Vector3.new(at.X+i*24,floor+15,at.Z+(if i==0 then 12 else -6))
-                local light=Instance.new("PointLight",anchor)
-                light.Range=44 light.Brightness=if i==0 then 1.55 else 1.1
-                light.Color=if i==0 then Color3.fromRGB(241,238,233) else hue
-                anchor.Parent=inst.layout.model or m.model.Parent
-                m.model.Destroying:Once(function() anchor:Destroy() end)
-            end
-        end
 		local foe=inst.foe or {}
 		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
@@ -1486,7 +1485,7 @@ function Dungeon.install(L: any)
 				hl.Parent = m.model
 			end)
 		end
-		inst.boss = { m = m, def = def, id = room.bossId, score=require(script.Parent.EncounterScore).bind(m.model,room.bossId,inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
+		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
 			scaledPlayers=if inst.raid and not story then players else nil, enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
@@ -1498,6 +1497,26 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth * (1 - cut)
 		end
 		hold(inst, room, HOLD_BOSS)
+		dress("the boss's music", function()
+			inst.boss.score = require(script.Parent.EncounterScore).bind(m.model, room.bossId, inst.theme, inst.rank, def and def.moves and def.moves[1] and def.moves[1].name)
+		end)
+		dress("the arena's lights", function()
+                local floor=room.layout.floorY
+                if floor then
+                    local hues={Color3.fromRGB(105,185,255),Color3.fromRGB(238,153,98),Color3.fromRGB(158,130,255),Color3.fromRGB(76,214,177)}
+                    local hue=hues[(inst.id+inst.rank)%#hues+1]
+                    for i=-1,1 do
+                        local anchor=Instance.new("Part")
+                        anchor.Name="ArenaLight" anchor.Anchored=true anchor.CanCollide=false anchor.CanTouch=false anchor.CanQuery=false anchor.Transparency=1
+                        anchor.Position=Vector3.new(at.X+i*24,floor+15,at.Z+(if i==0 then 12 else -6))
+                        local light=Instance.new("PointLight",anchor)
+                        light.Range=44 light.Brightness=if i==0 then 1.55 else 1.1
+                        light.Color=if i==0 then Color3.fromRGB(241,238,233) else hue
+                        anchor.Parent=inst.layout.model or m.model.Parent
+                        m.model.Destroying:Once(function() anchor:Destroy() end)
+                    end
+                end
+		end)
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
 	end
