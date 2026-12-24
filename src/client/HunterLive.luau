@@ -229,6 +229,10 @@ function HunterLive.start(opts: any?)
 		toast = function(text: string)
 			Alerts.push(text, { level = "info" })
 		end,
+		-- (whose life it is: App knows it)
+		life = function(): any
+			return HunterLive.myLife and HunterLive.myLife()
+		end,
 	})
 	HunterLive.menu = menu
 	-- (what each entry is called, its icon, key and page: CityMenu.PLACES)
@@ -1601,6 +1605,12 @@ function HunterLive.start(opts: any?)
 		if action == "attack" or action == "heavy" or action == "skill" or action == "dash" or action == "dodge" then
 			menu.acted()
 		end
+		-- (a key used three times needs no hint over the moves; the help key brings them all back)
+		if action == "help" then
+			hud:teach()
+		elseif not (type(data) == "table" and data.on == false) then
+			hud:used(action)
+		end
 		if action == "skill" then
 			if type(data) == "table" and type(data.slot) == "string" then
 				useAbility(data.slot)
@@ -1738,10 +1748,67 @@ function HunterLive.start(opts: any?)
 			if HunterLive.openBag then
 				HunterLive.openBag()
 			end
-		elseif action == "back" then
-			call("hwWalk", { on = false })
+		elseif action == "life" or action == "back" then
+			-- (the key brakes while you fly: client/Movement; the button always works)
+			local flying = false
+			pcall(function()
+				flying = (require(script.Parent:WaitForChild("Movement")) :: any).isFlying() == true
+			end)
+			if not (flying and type(data) == "table" and data.key) then
+				HunterLive.goLife()
+			end
 		end
 	end
+
+	-- MY LIFE: out of the city and back to the life's own screen, in one press. Never in the middle
+	-- of a fight (one line says so), and from inside a Gate by its way out first.
+	local goingLife = false
+	local function exitGateFirst(d: any)
+		if gui:FindFirstChild("ExitGate") then
+			gui.ExitGate:Destroy()
+			return
+		end
+		if d.kind == "duel" then
+			Notices.answer("Finish the duel first.", "warning")
+			return
+		elseif d.exitLocked then
+			Notices.answer("The way out is shut until the fight here is over.", "warning")
+			return
+		end
+		local w
+		w = GuiKit.window({ parent = gui, name = "ExitGate", title = "You're inside a Gate", fit = true, zIndex = 130 })
+		GuiKit.note(w.body, if d.state == "won" then "It's cleared. Step out, then go back to your life." else "Leave it first, then go back to your life. The others can go on without you.", 1)
+		GuiKit.button({ text = "EXIT GATE", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 2, zIndex = w.body.ZIndex + 1, parent = w.body, onClick = function()
+			w.close()
+			hudAction("leave")
+		end })
+	end
+	function HunterLive.goLife()
+		if not HunterLive.walking or goingLife then
+			return
+		end
+		local ch = player.Character
+		if dungeon and ch and ch:GetAttribute("Dungeon") ~= nil then
+			exitGateFirst(dungeon)
+			return
+		end
+		local left = math.ceil((tonumber(ch and ch:GetAttribute("CombatUntil")) or 0) - Workspace:GetServerTimeNow())
+		if left > 0 then
+			Notices.answer(string.format("In combat. Get clear for %d s, then you can go.", left), "warning")
+			return
+		end
+		goingLife = true
+		local res = call("hwWalk", { on = false })
+		goingLife = false
+		if not res or res.ok == false then
+			Notices.answer((res and res.error) or "Can't leave right now. Try again.", "warning")
+		end
+	end
+	Event.OnClientEvent:Connect(function(d)
+		if type(d) == "table" and d.goLife then
+			HunterLive.goLife()
+		end
+	end)
 
 	-- ── the loadout panel: pick any unlocked move for each slot; search, and filter by group ──
 	local panel = make("Frame", { Name = "Loadout", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -24, 0.78, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 20 }, gui)
@@ -1997,7 +2064,7 @@ function HunterLive.start(opts: any?)
 	local GOLD = Theme.tint.gold
 	local function paintProgDock()
 		if progDock and type(prog) == "table" and prog.level then
-			progDock.sub = string.format("Hunter Level %d", prog.level)
+			progDock.sub = string.format("Hunter Level %d. Skill tree, moves", prog.level)
 		end
 	end
 	-- (the record changed: the moves on the bar are recosted and renamed)
@@ -3580,7 +3647,8 @@ function HunterLive.start(opts: any?)
    local journal=require(script.Parent.TrailJournal)
    local itinerary=nil
    local storyRoute=nil
-   local function openStories()
+   local openStories
+   function openStories()
         if dungeon then toast("Finish your Gate first.") return end
         local nextStory=storyRoute
         storyRoute=nil
@@ -3595,7 +3663,7 @@ function HunterLive.start(opts: any?)
             else target=nil end
         end,nextStory)
    end
-   place("stories", openStories)
+   HunterLive.openStories=openStories
    Event.OnClientEvent:Connect(function(data)
        if type(data)=="table" and data.offDuty and HunterLive.walking and not dungeon then
            storyRoute=data.offDuty
@@ -3708,21 +3776,17 @@ function HunterLive.start(opts: any?)
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
     local here=root.Position
-    local frame=make("Frame",{Name="CityMap",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.86,.78),BackgroundColor3=C.panel,ZIndex=80},gui)
-    make("UISizeConstraint",{MaxSize=Vector2.new(550,360)},frame)
-    make("UICorner",{CornerRadius=UDim.new(0, 12)},frame)
-    local function label(t,pos,size)
-     return make("TextButton",{Text=t,Position=pos,Size=size,BackgroundTransparency=1,FontFace = F.display,TextColor3=C.accentHi,TextSize=13,ZIndex=83},frame)
-    end
-    label(string.upper(res.city or "Seoul").."   /   N ↑",UDim2.fromOffset(0,2),UDim2.fromOffset(170,35)).Activated:Connect(function() target=nil frame:Destroy() end)
-    label("Close  ×",UDim2.new(1,-88,0,2),UDim2.fromOffset(85,35)).Activated:Connect(function() frame:Destroy() end)
-    local plot=make("Frame",{Position=UDim2.fromOffset(12,40),Size=UDim2.new(1,-150,1,-54),BackgroundColor3=C.panel,ClipsDescendants=true,ZIndex=81},frame)
+    local w=GuiKit.window({parent=gui,name="CityMap",title=res.city or "Seoul",sub="Press a place to follow the way there",size=Vector2.new(480,640),zIndex=80})
+    local frame,list,Z=w.frame,w.body,w.body.ZIndex+1
+    local plot=make("Frame",{Name="Plot",Size=UDim2.new(1,0,0,216),BackgroundColor3=C.panelLo,BorderSizePixel=0,ClipsDescendants=true,LayoutOrder=1,ZIndex=Z},list)
+    GuiKit.corner(8).Parent=plot
     local size=10
     for i=1,7 do
         for _,horizontal in {false,true} do
-            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=C.panelHi,ZIndex=81},plot)
+            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=C.panelHi,ZIndex=Z},plot)
         end
     end
+    make("TextLabel",{Name="North",Position=UDim2.fromOffset(8,4),Size=UDim2.fromOffset(60,16),BackgroundTransparency=1,Text="NORTH",FontFace=F.displayMed,TextSize=12,TextColor3=C.sub,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=Z+1},plot)
     for _,v in places do size=math.max(size,math.abs(v.X-here.X),math.abs(v.Z-here.Z)) end
     if not res.city then
         for _,snap in incidents do
@@ -3732,9 +3796,8 @@ function HunterLive.start(opts: any?)
             end
         end
     end
-    local function pin(v,t)
-     local b=label(t,UDim2.fromScale(.5+.41*(v.X-here.X)/size,.5+.41*(v.Z-here.Z)/size),UDim2.fromOffset(24,24))
-     b.Parent=plot b.AnchorPoint=Vector2.new(.5,.5) b.BackgroundTransparency=.05 b.BackgroundColor3=C.panel
+    local function pin(v,t,color)
+     local b=make("TextButton",{Name="Pin",Text=t,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5+.44*(v.X-here.X)/size,.5+.42*(v.Z-here.Z)/size),Size=UDim2.fromOffset(24,24),BackgroundColor3=color or C.panelHi,FontFace=F.display,TextSize=13,TextColor3=C.text,ZIndex=Z+2},plot)
      make("UICorner",{CornerRadius=UDim.new(1,0)},b)
      return b
     end
@@ -3742,29 +3805,33 @@ function HunterLive.start(opts: any?)
         for _,snap in incidents do
             if snap.closing then continue end
             local pt=v3(snap.pos)
-            local marker=pin(pt,({"E","D","C","B","A","S"})[snap.rank] or "?")
-            marker.BackgroundColor3=if snap.broke then Theme.dim.red else Theme.dim.violet
-            marker.TextColor3=Color3.new(1,1,1)
+            local marker=pin(pt,({"E","D","C","B","A","S"})[snap.rank] or "?",if snap.broke then Theme.dim.red else Theme.dim.violet)
             marker.Activated:Connect(function()
                 target="Gate "..tostring(snap.id)
                 places[target]=pt
-                frame:Destroy()
+                w.close()
             end)
         end
     end
-    local legend=make("ScrollingFrame",{Position=UDim2.new(1,-136,0,40),Size=UDim2.new(0,132,1,-78),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ZIndex=82},frame)
-    make("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,3)},legend)
+    -- (you, in the middle: always over the rest)
+    local me=pin(here,"",C.accent)
+    me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3
+    make("UIStroke",{Color=C.text,Thickness=2},me)
+    -- the ways to get about, then the places
+    local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
+    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.nearestGate() end}} do
+        GuiKit.button({name="Go_"..e[1],text=e[2],plain=true,style="secondary",textSize=13,size=UDim2.new(1/3,if i==3 then 0 else -6,1,0),position=UDim2.fromScale((i-1)/3,0),zIndex=Z,parent=go,onClick=function()
+            w.close()
+            e[3]()
+        end})
+    end
     for i,name in order do
      local point=places[name]
      if not point then continue end
-     local function route() target=name frame:Destroy() end
+     local function route() target=name w.close() end
      pin(point,tostring(i)).Activated:Connect(route)
-     local b=label(i.."  "..name.."  "..math.floor((here-point).Magnitude),UDim2.new(),UDim2.fromOffset(126,38))
-     b.LayoutOrder=i b.Parent=legend b.TextWrapped=true b.BackgroundTransparency=.25 b.BackgroundColor3=C.panelHi
-     b.Activated:Connect(route)
+     GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." studs",height=44,selected=target==name,onClick=route})
     end
-    pin(here,"▲").TextColor3=Theme.tint.gold
-    label("Call taxi",UDim2.new(1,-136,1,-36),UDim2.fromOffset(132,34)).Activated:Connect(function() frame:Destroy() HunterLive.openTaxi() end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
     local map=gui:FindFirstChild("CityMap")
@@ -3804,10 +3871,9 @@ function HunterLive.start(opts: any?)
            require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
        end
    end)
-   place("home", function()
-
-   require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
-  end)
+   HunterLive.openHome=function()
+       require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
+   end
 
     place("bag", function()
         -- (v-grips) the one Gear page (MORE, then Gear), in the city and in a Gate
@@ -3879,22 +3945,26 @@ function HunterLive.start(opts: any?)
 	taxiClose.Activated:Connect(function()
 		taxi.Visible = false
 	end)
-	-- the city's battles: joined from their own prompt while one is on (client/WarDesk,
-	-- client/CrownFront); started from here
-	place("battles", function()
+	-- STORIES AND BATTLES: who to meet, and the city's battles, which are joined from their own prompt
+	-- while one is on (client/WarDesk, client/CrownFront) and started from here
+	place("whatson", function()
 		local w
-		w = GuiKit.window({ parent = gui, name = "CityBattles", title = "City battles", size = Vector2.new(440, 300), zIndex = 90 })
-		GuiKit.note(w.body, "Anyone in this city can join a battle once it starts.", 1)
-		GuiKit.row({ parent = w.body, order = 2, title = "Street war", sub = "Fight rogue Hunters for a district", open = true, onClick = function()
+		w = GuiKit.window({ parent = gui, name = "CityBattles", title = "Stories and battles", size = Vector2.new(440, 420), zIndex = 90 })
+		GuiKit.section(w.body, "Stories", 1)
+		GuiKit.row({ parent = w.body, order = 2, title = "City stories", sub = "Someone to meet, and what came of it", open = true, onClick = function()
+			w.close()
+			HunterLive.openStories()
+		end })
+		GuiKit.section(w.body, "Battles, for anyone in this city", 3)
+		GuiKit.row({ parent = w.body, order = 4, title = "Street war", sub = "Fight rogue Hunters for a district", open = true, onClick = function()
 			w.close()
 			require(script.Parent.WarDesk).open(gui, call, toast)
 		end })
-		GuiKit.row({ parent = w.body, order = 3, title = "Defend the city", sub = "The Old Crowns attack three districts", open = true, onClick = function()
+		GuiKit.row({ parent = w.body, order = 5, title = "Defend the city", sub = "The Old Crowns attack three districts", open = true, onClick = function()
 			w.close()
 			require(script.Parent.CrownFront).on(gui, fxRoot, call, toast, sound, { open = true })
 		end })
 	end)
-    place("taxi", openTaxi)
 	-- (Hunter work: missions, the Big Hunt, travel and friends, crystals: client/WorkBoards)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
 	-- the keys and the camera, from the walk too (UI/Settings' Controls sheet)
@@ -3930,44 +4000,57 @@ function HunterLive.start(opts: any?)
 			call("hwWalk", { on = false })
 		end
 	end)
-    local exitButton=place("leave", function()
-		if HunterLive.walking then
-            local res=call("hwWalk",{on=false})
-            if not res or not res.ok then toast((res and res.error) or "Cannot leave right now.",C.crimsonHi) end
-		else
-			local res = call("hwWalk", { on = true })
-			if not res or res.ok == false then
-				toast((res and res.error) or "The city isn't open right now.", C.crimsonHi)
-			end
-		end
+	place("life", function()
+		HunterLive.goLife()
 	end)
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
-	exitButton.label = function()
-		local ch = player.Character
-		local left = math.max(0, math.ceil((ch and ch:GetAttribute("CombatUntil") or 0) - workspace:GetServerTimeNow()))
-		return if left > 0 then string.format("Leave (in a fight, %d s)", left) else "Leave the city"
-	end
     place("moves", function() HunterLive.openLoadout() end)
     place("strings", function() (require(script.Parent.UI.StringsHud) :: any).toggle(player.Character and player.Character:GetAttribute("WeaponFamily")) end)
-    progDock=place("tree", openProgress)
+	-- CLASS AND SKILLS: your class and what comes next, the skill tree, your moves: three pages under
+	-- one row of tabs (client/UI/PageTabs), each still on its own key
+	local PageTabs = require(script.Parent.UI:WaitForChild("PageTabs"))
+	local classPages = PageTabs.new(gui, { name = "ClassPages", tabs = {
+		{ id = "class", title = "Class", name = "LadderPanel", open = function()
+			(require(script.Parent:WaitForChild("Movement")) :: any).openPanel(gui)
+		end, close = function()
+			(require(script.Parent.UI:WaitForChild("LadderPanel")) :: any).close()
+		end },
+		{ id = "tree", title = "Skill tree", name = "ProgressionPanel", open = openProgress, close = ProgressionPanel.close },
+		{ id = "moves", title = "Moves", name = "Loadout", open = function()
+			HunterLive.openLoadout()
+		end, close = function()
+			panel.Visible = false
+		end },
+	} })
+	progDock = place("skills", function()
+		classPages.open()
+	end)
 	paintProgDock()
-	-- the class upgrades: subclass, S+ / SS+ / SSS+, the trial (client/Movement opens UI/LadderPanel)
-	place("class", function()
-		local M = require(script.Parent:WaitForChild("Movement")) :: any
-		if M.openPanel then
-			M.openPanel()
-		end
-	end)
 
-	-- your party: who's with you, who you could ask, their odds (client/UI/PartySheet)
-	local okParty, PartySheet = pcall(function()
-		return require(script.Parent:WaitForChild("UI"):WaitForChild("PartySheet"))
+	-- FRIENDS: your party (who's with you, who you could ask, their odds), the players here, and the
+	-- friends to bring in
+	local friendPages = PageTabs.new(gui, { name = "FriendPages", tabs = {
+		{ id = "party", title = "Party", name = "PartySheet", open = function()
+			(require(script.Parent.UI:WaitForChild("PartySheet")) :: any).open(gui, call, { toast = toast, currency = "million won" })
+		end, close = function()
+			(require(script.Parent.UI:WaitForChild("PartySheet")) :: any).close()
+		end },
+		{ id = "here", title = "Players here", name = "Together", open = function()
+			require(script.Parent.UI:WaitForChild("Together")).open(gui, call, toast)
+		end, close = function()
+			gui.Together:Destroy()
+		end },
+		{ id = "invite", title = "Invite", name = "TravelDesk", match = function(f)
+			return f:GetAttribute("Mode") == "friends"
+		end, open = function()
+			require(script.Parent.TravelDesk)(gui, make, call, C, player, toast, "friends")
+		end, close = function()
+			gui.TravelDesk:Destroy()
+		end },
+	} })
+	place("friends", function()
+		friendPages.open()
 	end)
-	if okParty and PartySheet then
-		place("party", function()
-			PartySheet.open(gui, call, {toast=toast,currency="million won"})
-		end)
-	end
 	-- (opening Gates, dropping weapons and chests to test with: the mod menu's Gates and Gear tabs, UI/AdminMenu)
 	-- the rest of the menu: what has a key of its own, and what only the fight menu shows
 	place("ride", function()
@@ -3975,15 +4058,6 @@ function HunterLive.start(opts: any?)
 	end)
 	place("work", function()
 		require(script.Parent.WorkBoards).open(call)
-	end)
-	place("help", function()
-		hudAction("help")
-	end)
-	place("together", function()
-		require(script.Parent.UI:WaitForChild("Together")).open(gui, call, toast)
-	end)
-	place("invite", function()
-		require(script.Parent.TravelDesk)(gui, make, call, C, player, toast, "friends")
 	end)
 	place("news", function()
 		Board.open(gui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })

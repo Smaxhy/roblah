@@ -130,15 +130,12 @@ local function ensure(): any
 		WorkBoards.open(st.call, "CRYSTALS")
 	end)
 	st.chip = chip
-	-- the job tracker (left)
-	local tr = make("Frame", { Name = "JobTracker", Visible = false, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.36, 0), Size = UDim2.fromOffset(210, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.2 }, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, tr)
-	make("UIStroke", { Color = C.strokeHi, Transparency = 0.8, Thickness = 1 }, tr)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, tr)
-	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, tr)
-	st.trTitle = label(tr, "", 13, C.accent, 1, true)
-	st.trLine = label(tr, "", 12, C.text, 2)
-	st.trProg = label(tr, "", 12, C.sub, 3, true)
+	-- the job you took: one line (client/HudSlots places it); a press opens the board
+	st.job = (require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any).cityLine({ parent = gui, name = "JobTracker", onClick = function()
+		WorkBoards.open(st.call, "JOBS")
+	end })
+	local tr = st.job.frame
+	tr.Visible = false
 	st.tracker = tr
 	-- a card for the rules of a Red Gate, and for an arc's call
 	local card = make("Frame", { Name = "RulesCard", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.08 }, gui)
@@ -536,9 +533,8 @@ function WorkBoards.on(d: any, call: any)
 		local w = d.work
 		if type(w) == "table" then
 			st.tracker.Visible = true
-			st.trTitle.Text = tostring(w.title)
-			st.trLine.Text = tostring(w.note or w.line or "")
-			st.trProg.Text = string.format("%d / %d%s", w.progress or 0, w.of or 1, if w.left then string.format("   ·   %d s", w.left) else "")
+			-- (a note, "Follow the light" or "They went north", is what to do now: it takes the name's place)
+			st.job.set(tostring(w.note or w.title), string.format("%d/%d%s", w.progress or 0, w.of or 1, if w.left then string.format("  %d s", w.left) else ""), Theme.colors.good)
 		else
 			st.tracker.Visible = false
 		end

@@ -14,7 +14,7 @@
 			elementColor = function(element) -> Color3,
 			onAction = function(action, data),   "attack" "heavy" "dodge" "block" { on } "potion"
 			                                     "lock" "skill" { slot } "leave" "respond" "help"
-			                                     "loadout" "back" "continue" "gameTap"
+			                                     "loadout" "life" "continue" "gameTap"
 		})
 		hud:setVisible(on)
 		hud:layout(screen, input)        the screen changed, or the player picked up a controller
@@ -300,7 +300,7 @@ function CombatHud.new(gui: Instance, opts: any?): any
 	self.clock = 0
 	self.wokeAt = 0
 	self.quiet = false
-	self.taught = tonumber(o.taught) or 0
+	self.uses = {}
 	self:layout(o.screen, o.input)
 	return self
 end
@@ -374,7 +374,7 @@ end
 -- blow, move, target or hurt. Inside a Gate it is always awake.
 CombatHud.QUIET_AFTER = 7
 CombatHud.FIGHT_FOR = 7 -- (seconds after the last blow a fight's marks stay: Focus, the string of blows)
-CombatHud.HINTS_FOR = 40 -- (seconds of fighting the control hints stay up, until a key changes)
+CombatHud.HINT_USES = 3 -- (a control's hint goes once it has been used this often; the help key brings them back)
 function CombatHud:wake(still: boolean?)
 	self.wokeAt = self.clock
 	if not still then
@@ -455,9 +455,16 @@ function CombatHud:setMenu(open: boolean)
 end
 -- (the control hints over the moves: new keys, or someone new to this, get them again)
 function CombatHud:teach()
-	self.taught = 0
-	if self.strip then
-		self.strip.Visible = true
+	self.uses = {}
+	self:paintActions()
+end
+-- a control was used: after three times its hint has done its work
+function CombatHud:used(action: string)
+	local id = if action == "dash" then "dodge" else action
+	local n = (self.uses[id] or 0) + 1
+	self.uses[id] = n
+	if n == CombatHud.HINT_USES then
+		self:paintActions()
 	end
 end
 
@@ -1337,15 +1344,15 @@ function CombatHud:paintParty()
 	end
 	self.party.Visible = true
 	self:placeTarget()
-	-- (a phone: two thin rows, whoever needs you first. A bar over half doesn't move anyone up,
-	-- so the rows don't swap about while everyone is well)
+	-- (two thin rows, whoever needs you first, and how many more there are. A bar over half doesn't
+	-- move anyone up, so the rows don't swap about while everyone is well)
 	local rows = {}
 	for i, m in list do
 		if i <= 5 then
 			table.insert(rows, { i = i, m = m })
 		end
 	end
-	if not self.wide then
+	do
 		local function want(e: any): number
 			local share = math.clamp((tonumber(e.m.hp) or 0) / math.max(1, tonumber(e.m.maxHp) or 1), 0, 1)
 			if e.i == healAt then
@@ -1360,7 +1367,7 @@ function CombatHud:paintParty()
 			return if x ~= y then x < y else a.i < b.i
 		end)
 	end
-	local most = if self.wide then 5 else 2
+	local most = 2
 	for n, e in rows do
 		if n > most then
 			break
@@ -1380,13 +1387,9 @@ function CombatHud:paintParty()
 			edge.Thickness = if mark then 1.6 else 1
 			edge.Transparency = if mark then 0 elseif down then 0.5 else 1
 		end
-		if self.wide then
-			Kit.padding(3, 6, 5, 6).Parent = row
-		else
-			Kit.padding(1, 6, 3, 6).Parent = row
-			row.Size = UDim2.new(1, 0, 0, 20)
-		end
-		Kit.list(if self.wide then 3 else 1).Parent = row
+		Kit.padding(1, 6, 3, 6).Parent = row
+		row.Size = UDim2.new(1, 0, 0, 20)
+		Kit.list(1).Parent = row
 		row.Parent = self.party
 		local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = row })
 		local icon = HunterUi.classIcon(m.class, 14, if down then C.faint else nil)
@@ -1396,11 +1399,14 @@ function CombatHud:paintParty()
 		local long = carried and not down and self.wide
 		local stateText = if down then "DOWN" elseif mark then "HEAL" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else ""
 		local stateW = if down or mark then 44 elseif long then 80 else 14
-		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextWrapped = self.wide, TextTruncate = if self.wide then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd, Parent = top })
+		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = if self.wide then 5 else 3, order = 2 })
+		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 3, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
+	end
+	if #list > most then
+		label({ Name = "More", Size = UDim2.new(1, -6, 0, 16), Text = string.format("+%d more", #list - most), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 9, Parent = self.party })
 	end
 end
 
@@ -1909,6 +1915,7 @@ function CombatHud:paintActions()
         self.sprintButton.Text=if ch and ch:GetAttribute("Sprinting") then "WALK" else "RUN"
     end
 	local hunter = self.hunter == true
+	local hints = 0
 	for id, chip in self.chips do
 		if chip.key then
 			chip.key.Text = keys[id] or ""
@@ -1916,7 +1923,13 @@ function CombatHud:paintActions()
 		end
 		-- (only a Hunter fights; anyone on the street can throw themselves out of the way)
 		chip.button.Visible = not (self.quiet and self.touch and (id == "block" or id == "potion" or id == "lock")) and (hunter or id == "dodge") and (id ~= "potion" or v.potions ~= nil) and (id ~= "dodge" or v.dodgeMax ~= nil or (self.touch and hunter)) and (id ~= "block" or v.blocking ~= nil or self.touch)
+		if self.strip and (self.uses[id] or 0) >= CombatHud.HINT_USES then
+			chip.button.Visible = false
+		elseif chip.button.Visible then
+			hints += 1
+		end
 	end
+	self.hints = hints
 	local attack = self.chips.attack
 	if attack and attack.extra then
 		local step = tonumber(v.combo) or 0
@@ -2103,6 +2116,17 @@ function CombatHud:summary(d: any)
 		self:closeSummary()
 		self:act("continue")
 	end)
+	-- (and the same way home as the corner's MY LIFE)
+	if d.kind ~= "duel" and not d.early then
+		go.Size = UDim2.new(0.6, -4, 1, 0)
+		local two = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 6, ZIndex = 21, Parent = f })
+		go.Parent = two
+		local home = new("TextButton", { Name = "MyLife", AutoButtonColor = true, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, -4, 1, 0), Text = "MY LIFE", FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = 21, Parent = two }, { Kit.corner(8) })
+		home.Activated:Connect(function()
+			self:closeSummary()
+			self:act("life")
+		end)
+	end
 	self.summaryFrame = f
 	self:paintFound()
 end
@@ -2275,12 +2299,9 @@ function CombatHud:step(dt: number)
 			self:setQuiet(true)
 		end
 	end
-	-- the control hints: while you are learning, then gone
+	-- the control hints: each until you have used it, then gone
 	if self.strip then
-		if not self.quiet then
-			self.taught += dt
-		end
-		local show = not self.quiet and not self.menuUp and self.taught < CombatHud.HINTS_FOR
+		local show = not self.quiet and not self.menuUp and (self.hints or 0) > 0
 		if self.strip.Visible ~= show then
 			self.strip.Visible = show
 		end

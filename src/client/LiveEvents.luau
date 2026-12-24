@@ -29,6 +29,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local Kit = require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
 local Notices = require(script.Parent:WaitForChild("Notices")) :: any
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
@@ -128,7 +129,7 @@ function LiveEvents.init(opts: any?)
 	local lp = Players.LocalPlayer
 	local gui = opts.gui or (lp and lp:WaitForChild("PlayerGui"))
 	local world = opts.world or Workspace
-	-- how wide the screen is: a phone gets compact cards on the left, clear of the touch controls
+	-- (one line at the top right, client/HudSlots; the card opens under it, smaller on a phone)
 	local screenSize = opts.screen
 	if typeof(screenSize) ~= "Vector2" then
 		local cam = Workspace.CurrentCamera
@@ -146,19 +147,25 @@ function LiveEvents.init(opts: any?)
 		fx = {}, -- { part, untilT }
 		compact = compact,
 		-- (a phone: clear of the Gate tracker on the right)
-		width = if compact then math.clamp(screenSize.X - 206, 150, 214) else 284,
+		width = if compact then 184 else 268,
+		open = false, -- (its card, under the line: a press opens and shuts it)
 	}
 	local screen = make("ScreenGui", { Name = "LiveEvents", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, gui)
 	st.screen = screen
 	local panel = make("Frame", {
 		Name = "Panel",
-		AnchorPoint = if compact then Vector2.new(0, 0) else Vector2.new(1, 0),
-		Position = if compact then UDim2.fromOffset(10, 146) else UDim2.new(1, -16, 0, 236),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 236),
 		Size = UDim2.fromOffset(st.width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
 	}, screen)
-	make("UIListLayout", { Padding = UDim.new(0, if compact then 6 else 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }, panel)
+	make("UIListLayout", { Padding = UDim.new(0, if compact then 6 else 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, panel)
 	st.panel = panel
+	st.line = Kit.cityLine({ parent = panel, name = "Line", order = -10, onClick = function()
+		LiveEvents.toggle()
+	end })
+	st.line.frame.Size = UDim2.new(0, st.width, 0, Kit.LINE_H)
+	st.line.frame.Visible = false
 	local markers = make("Folder", { Name = "LiveEventMarkers" }, world)
 	st.world = markers
 	-- every frame: the timers count down, the distances change, what is over goes
@@ -565,8 +572,8 @@ function LiveEvents.on(d: any)
 end
 
 -- ONE CARD AT A TIME. However many events run, one card shows (the one you picked, else the
--- nearest, else the oldest) with a small "+2 more" under it; tapping that shows the next. One
--- result shows at a time too. So a busy city never fills the screen.
+-- nearest, else the oldest), as ONE LINE at the top right: a press opens its card under it, with a
+-- small "+2 more" that shows the next. So a busy city never fills the screen.
 function LiveEvents.oneCard(here: Vector3?)
 	if not st then
 		return
@@ -591,9 +598,28 @@ function LiveEvents.oneCard(here: Vector3?)
 		st.focus = focus
 	end
 	for _, id in ids do
-		st.cards[id].frame.Visible = id == focus
+		st.cards[id].frame.Visible = id == focus and st.open
 	end
 	local more = #ids - 1
+	-- the line: what it is, where, how long
+	local c = focus and st.cards[focus]
+	st.line.frame.Visible = c ~= nil and (st.note == nil or st.open)
+	if st.note then
+		st.note.Visible = not st.open
+	end
+	if c then
+		local v = c.view or {}
+		local at = v3(v.at)
+		local way = if here and at then wayTo(here, at) else nil
+		local left = if type(v.left) == "number" then clock(v.left - (os.clock() - (c.got or os.clock()))) else ""
+		local text = c.title.Text .. (if more > 0 and not st.open then string.format(' <font color="#%s">+%d</font>', C.sub:ToHex(), more) else "")
+		st.line.set(text, (if way and not st.compact then way .. "  " else "") .. left, c.color)
+	else
+		st.open = false
+	end
+	if not st.open then
+		more = 0
+	end
 	local badge = st.more
 	if more <= 0 then
 		if badge then
@@ -619,6 +645,13 @@ function LiveEvents.oneCard(here: Vector3?)
 	badge.Text = "+" .. tostring(more) .. " more  ›"
 	badge.Visible = true
 end
+-- the line pressed: its card, or the line alone again
+function LiveEvents.toggle(on: boolean?)
+	if st then
+		st.open = if on == nil then not st.open else on
+		LiveEvents.oneCard(nil)
+	end
+end
 function LiveEvents.nextCard()
 	if not st then
 		return
@@ -635,7 +668,7 @@ function LiveEvents.nextCard()
 	st.focus = ids[at % #ids + 1]
 	LiveEvents.oneCard(nil)
 end
--- (tests) how many cards and results can be seen
+-- (tests) how many cards can be seen
 function LiveEvents.visible(): number
 	local n = 0
 	if st then

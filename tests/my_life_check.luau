@@ -1,0 +1,246 @@
+--[[
+	MY LIFE AND BACK (docs/GUI.md): the walked city and the life screen are one press apart, on the
+	real server and client (tools/ui/rig.luau).
+		lune run tests/my_life_check
+	  1. MY LIFE is the first button of the city's corner, with the age on it, and has a key
+	  2. one press: out of the city, the life screen back, no menu and no question; how long it takes
+	  3. ENTER CITY: standing where you stood, not at home; how long it takes
+	  4. a new life starts at home; so does one that left from inside a home
+	  5. in a fight one line says why not; inside a Gate it offers EXIT GATE
+	  6. the menu has ten entries, and no "Leave the city"
+	  7. your front door has it too
+	The times are the game's own waits (offline there is no network and nothing to stream in).
+]]
+local process = require("@lune/process")
+local Rig = require("../tools/ui/rig")
+local States = require("../tools/ui/states")
+local Loader = require("./loader")
+States.pack = "BitLeveling"
+local h = Rig.boot("pc", { pack = "BitLeveling" })
+local fails, finished = 0, false
+local function check(ok: any, what: string, detail: any?)
+	if not ok then
+		fails += 1
+	end
+	print((if ok then "  ok    " else "  FAIL  ") .. what .. (if ok or detail == nil then "" else "  (" .. tostring(detail) .. ")"))
+end
+
+Rig.run(h, function()
+	for _, s in States.list do
+		if not States.forPack(s, "BitLeveling") then
+			continue
+		end
+		pcall(h.dismissDaily)
+		pcall(s.run, h)
+		h.wait(s.settle or 0.6)
+		if s.name == "hud" then
+			break
+		end
+	end
+	h.waitFor(function()
+		return h.state.life ~= nil and h.state.life.alive
+	end, 30, "no life after the birth")
+	h.wait(2)
+	pcall(h.dismissDaily)
+	h.admin({ op = "stat", stat = "age", value = 24 })
+	h.admin({ op = "rank", rank = 1 })
+	h.clearPending()
+	h.closeSheets()
+	local S = h.S
+	local me = nil
+	for p in S.sessions do
+		me = p
+	end
+	local V3, CF = h.roblox.Vector3, h.roblox.CFrame
+	local Map = h.require(h.serverRoot.HunterLive.Map)
+	local HL = h.require(h.clientRoot.HunterLive)
+	h.vtask.spawn(function()
+		local ok, err = pcall(HL.start)
+		if not ok then
+			check(false, "client/HunterLive starts", err)
+		end
+	end)
+	h.wait(1.5)
+	local function walking(): boolean
+		local ch = me.Character
+		return HL.walking == true and ch ~= nil and ch:GetAttribute("HunterLive") == true
+	end
+	local function took(want: boolean): number
+		local t = 0
+		while walking() ~= want and t < 20 do
+			h.wait(0.05)
+			t += 0.05
+		end
+		return t
+	end
+	local function at(): Vector3
+		return me.Character.PrimaryPart.Position
+	end
+	local function stand(pos: Vector3)
+		me.Character:PivotTo(CF.new(pos))
+		h.wait(0.2)
+	end
+	local function says(needle: string): boolean
+		for _, d in h.realPlayerGui:GetDescendants() do
+			if d:IsA("TextLabel") and h.visible(d) and string.find(d.Text, needle, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	print("1. the button")
+	h.actions.walkCity()
+	local first = took(true)
+	check(walking(), "ENTER CITY walks the city", first)
+	h.wait(1)
+	local b, m = h.find("Corner_life"), h.find("Corner_map")
+	check(b ~= nil and h.visible(b), "MY LIFE is on the screen")
+	if b and m then
+		check(b.AbsolutePosition.X < m.AbsolutePosition.X and b.AbsoluteSize.Y >= 40, "it is the first of the corner's, and big enough for a thumb")
+		check(b.Age.Text == tostring(h.state.life.age), "with the age on it", b.Age.Text)
+		check(b.Face:FindFirstChildWhichIsA("ViewportFrame", true) ~= nil, "and the character's own face")
+		check(b.Key.Text == "N", "and its key", b.Key.Text)
+	end
+
+	print("2. one press to your life")
+	-- (on a street a good way from home)
+	local street = Map.spawns[2] or Map.spawns[1]
+	stand(street + V3.new(14, 3, 6))
+	local spot = at()
+	check(h.press("Corner_life"), "it can be pressed")
+	local out = took(false)
+	check(not walking() and me.Character == nil, "out of the city", out)
+	check(out <= 0.5, string.format("in %.2f s of waits", out))
+	local menu = h.find("CityMenu")
+	check(menu == nil and not says("Are you sure"), "no menu and no question on the way")
+	local hud = h.find("WalkCity")
+	check(hud ~= nil and h.visible(hud), "the life screen is up, with ENTER CITY on it")
+
+	print("3. and back where you stood")
+	h.actions.walkCity()
+	local back = took(true)
+	check(walking(), "ENTER CITY", back)
+	check(back <= 1.2, string.format("in %.2f s of waits", back))
+	local d = at() - spot
+	check(V3.new(d.X, 0, d.Z).Magnitude < 3, string.format("standing where you stood (%.1f studs off)", d.Magnitude))
+	check(math.abs(d.Y) < 6, "on the ground", d.Y)
+	local again = h.call("hwGuildHome", {})
+	check(again and not again.inside, "on the street, not in the flat")
+	print(string.format("  time  to your life %.2f s, back to the city %.2f s", out, back))
+
+	print("4. home when it should be")
+	h.wait(1)
+	stand(Map.home + V3.new(0, 3, 0))
+	h.call("hwGuildHome", { op = "flat" })
+	h.wait(0.5)
+	local inFlat = h.call("hwGuildHome", {})
+	if inFlat and inFlat.inside then
+		local door = nil
+		for _, x in Loader.globals.workspace:GetDescendants() do
+			if x.Name == "LifePrompt" then
+				door = x
+			end
+		end
+		check(door ~= nil and door.ActionText == "My life", "7. your front door says My life too")
+		h.press("Corner_life")
+		took(false)
+		check(S.sessions[me].citySpot == nil, "left from inside: next time you start at home")
+		h.actions.walkCity()
+		took(true)
+		h.wait(0.5)
+	else
+		check(false, "in the flat", inFlat and inFlat.error)
+	end
+
+	print("5. in a fight, and in a Gate")
+	h.call("hwGuildHome", { op = "return" })
+	h.wait(0.5)
+	me.Character:SetAttribute("CombatUntil", Loader.globals.workspace:GetServerTimeNow() + 6)
+	h.press("Corner_life")
+	h.wait(0.3)
+	check(walking() and says("In combat. Get clear for"), "in a fight you stay, and one line says why")
+	me.Character:SetAttribute("CombatUntil", 0)
+	h.wait(4)
+	local inc = S.HunterLive.spawn({ rank = 1 })
+	h.wait(0.5)
+	stand(inc.pos + V3.new(6, 3, 6))
+	h.call("hwRespond", { id = inc.id })
+	h.wait(0.6)
+	h.call("raidChoice", { mode = "solo" })
+	h.wait(1.5)
+	check(me.Character:GetAttribute("Dungeon") ~= nil, "inside a Gate")
+	check(h.visible(h.find("Corner_life") or h.gui), "MY LIFE is still on the screen")
+	h.press("Corner_life")
+	h.wait(0.4)
+	check(h.has("ExitGate"), "it offers EXIT GATE first")
+	check(walking(), "and nothing has happened yet")
+	h.pressText("EXIT GATE")
+	h.wait(2)
+	check(me.Character ~= nil and me.Character:GetAttribute("Dungeon") == nil, "EXIT GATE: out of the Gate")
+	h.wait(1)
+	if h.has("MyLife") then
+		check(h.press("MyLife"), "the results have MY LIFE too")
+	else
+		h.press("Corner_life")
+	end
+	took(false)
+	check(not walking(), "and it goes home from there")
+
+	print("6. the menu")
+	h.actions.walkCity()
+	took(true)
+	h.wait(0.6)
+	h.press("Corner_menu")
+	h.wait(0.3)
+	local n = 0
+	for _, x in h.realPlayerGui:GetDescendants() do
+		if string.sub(x.Name, 1, 5) == "Menu_" and h.visible(x) then
+			n += 1
+		end
+	end
+	check(n == 10, "ten entries", n)
+	check(not says("Leave the city"), "and Leave the city isn't one of them")
+	for _, id in { "skills", "friends", "map", "whatson" } do
+		if not h.has("CityMenu") then
+			h.press("Corner_menu")
+			h.wait(0.3)
+		end
+		local ok = h.press("Menu_" .. id)
+		h.wait(0.8)
+		local open = if id == "skills" then h.has("ClassPages") elseif id == "friends" then h.has("FriendPages") elseif id == "map" then h.has("CityMap") else h.has("CityBattles")
+		check(ok and open, "Menu, " .. id .. ": its page opens")
+		if id == "skills" then
+			for _, t in { { "moves", "Loadout" }, { "tree", "ProgressionPanel" }, { "class", "LadderPanel" } } do
+				h.press("Part_" .. t[1])
+				h.wait(0.5)
+				local f = h.find(t[2])
+				check(f ~= nil and h.visible(f) and h.has("ClassPages"), "the tab opens " .. t[2])
+			end
+			h.require(h.clientRoot.UI.LadderPanel).close()
+			h.wait(0.3)
+			check(not h.has("ClassPages"), "closed: its tabs go too")
+		elseif id == "friends" then
+			for _, t in { { "here", "Together" }, { "invite", "TravelDesk" }, { "party", "PartySheet" } } do
+				h.press("Part_" .. t[1])
+				h.wait(0.5)
+				check(h.has(t[2]) and h.has("FriendPages"), "the tab opens " .. t[2])
+			end
+			h.require(h.clientRoot.UI.PartySheet).close()
+			h.wait(0.3)
+		else
+			h.press("Close")
+			h.wait(0.3)
+		end
+	end
+	finished = true
+end, nil, 900)
+
+if not finished then
+	check(false, "the check ran to the end")
+end
+if fails > 0 then
+	print(string.format("\nmy_life_check: %d FAILED", fails))
+	process.exit(1)
+end
+print("\nmy_life_check: every check passed")

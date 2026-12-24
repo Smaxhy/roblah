@@ -11,6 +11,7 @@
 	  dodge roll   C                                               LT + A
 	  awakened form (client/Movement's own key)                    LT + D-pad up
 	  ride         (Settings > Controls)                           LT + D-pad left
+	  my life      N (out of the city, back to your life)          LT + D-pad right
 	  sprint       Left Ctrl (held, or a toggle)                   L3
 	  shift lock   Left Alt
 	  block        F (held)                                        LB (held)
@@ -69,7 +70,7 @@ local sprintHeld = false
 local SKILL_ID = { Q = "skillQ", E = "skillE", R = "skillR", T = "skillT", G = "skillG" }
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 -- ...and what else a controller has no button left for
-local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings" }
+local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings", DPadRight = "life" }
 
 local function isPad(t: Enum.UserInputType): boolean
 	return string.sub(t.Name, 1, 7) == "Gamepad"
@@ -164,9 +165,9 @@ function KEY_ACTION.block()
 	act("block", { on = true })
 end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
-for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings" } do
+for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings", "life" } do
 	KEY_ACTION[id] = function()
-		act(id)
+		act(id, if id == "life" then { key = true } else nil)
 	end
 end
 

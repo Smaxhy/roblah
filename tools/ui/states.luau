@@ -335,7 +335,11 @@ function States.cityMenu(h, sceneName: string, open: string?)
 	if sceneName == "city" then
 		hud:setNearby({ far = true, title = "Nearest Gate", kind = "C-rank, 640 m NE", rank = 3, canRespond = true, text = "" })
 		hud:setQuiet(true)
-		hud.taught = 99
+		for _, id in { "attack", "heavy", "dodge", "block", "potion", "lock" } do
+			for _ = 1, 3 do
+				hud:used(id)
+			end
+		end
 		hud:step(0.02)
 	end
 	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
@@ -358,6 +362,13 @@ function States.cityMenu(h, sceneName: string, open: string?)
 		keyOf = function(a)
 			local def = Controls.byId[a]
 			return def and Controls.label(def.key)
+		end,
+		life = function()
+			return { age = 24, key = "24", face = function(parent)
+				local v = h.ui("AvatarView").new(h.ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
+				v.frame.Parent = parent
+				v:set(h.state.life.appearance)
+			end }
 		end,
 	})
 	for id, item in CityMenu.PLACES do
@@ -549,7 +560,11 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		call = Panel.demoCall(level or 24, class or "fighter", sub)
 	end
 	local dev = h.device
-	Panel.open(overlay(h), { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
+	local layer = overlay(h)
+	-- (as the city has it: under the tabs it shares with Class and Moves)
+	local function noop() end
+	h.ui("PageTabs").new(layer, { name = "ClassPages", tabs = { { id = "class", title = "Class", name = "LadderPanel", open = noop, close = noop }, { id = "tree", title = "Skill tree", name = "ProgressionPanel", open = noop, close = noop }, { id = "moves", title = "Moves", name = "Loadout", open = noop, close = noop } } })
+	Panel.open(layer, { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
 	h.wait(0.4)
 	h.assert(h.has("ProgressionPanel"), "the panel didn't open")
 	if not keepHint and h.find("HintOk") then
@@ -1385,43 +1400,9 @@ local STATES = {
 			chip.TextSize = 12
 			chip.Parent = wg
 			round(chip, 13, Color3.fromRGB(120, 200, 255))
-			local job = Instance.new("Frame")
-			job.Name = "JobTracker"
-			job.Size = UDim2.fromOffset(if compact then 176 else 210, 70)
-			job.BackgroundColor3 = Color3.fromRGB(14, 22, 36)
-			job.BackgroundTransparency = 0.2
-			job.Parent = wg
-			round(job, 8, Color3.fromRGB(104, 222, 150))
-			for i, line in { { "PATROL JOB", Color3.fromRGB(104, 222, 150) }, { "Walk the four checkpoints", Color3.fromRGB(230, 236, 250) }, { "2 of 4  ·  +3 million won", Color3.fromRGB(237, 196, 114) } } do
-				local l = Instance.new("TextLabel")
-				l.BackgroundTransparency = 1
-				l.Position = UDim2.fromOffset(8, 6 + (i - 1) * 20)
-				l.Size = UDim2.new(1, -14, 0, 18)
-				l.Text = line[1]
-				l.TextColor3 = line[2]
-				l.Font = if i == 2 then Enum.Font.Gotham else Enum.Font.GothamBold
-				l.TextSize = 12
-				l.TextXAlignment = Enum.TextXAlignment.Left
-				l.Parent = job
-			end
-			local hud = Instance.new("Frame")
-			hud.Name = "GuildWarHud"
-			hud.Size = UDim2.fromOffset(320, 58)
-			hud.BackgroundColor3 = Color3.fromRGB(12, 18, 30)
-			hud.BackgroundTransparency = 0.15
-			hud.Parent = war
-			round(hud, 10, Color3.fromRGB(129, 233, 225))
-			for i, line in { "GUILD WAR  ·  Ironvale 12  :  9 Ashen Lions", "Hold the plaza  ·  4:12 left" } do
-				local l = Instance.new("TextLabel")
-				l.BackgroundTransparency = 1
-				l.Position = UDim2.fromOffset(6, if i == 1 then 2 else 30)
-				l.Size = UDim2.new(1, -12, 0, 26)
-				l.Text = line
-				l.TextColor3 = Color3.new(1, 1, 1)
-				l.Font = if i == 1 then Enum.Font.GothamBold else Enum.Font.Gotham
-				l.TextSize = if i == 1 then 15 else 13
-				l.Parent = hud
-			end
+			local KitUi = h.ui("Kit")
+			KitUi.cityLine({ parent = wg, name = "JobTracker" }).set("Walk the four checkpoints", "2/4", Color3.fromRGB(104, 222, 150))
+			KitUi.cityLine({ parent = war, name = "GuildWarHud" }).set("Ironvale 12 : 9 Ashen Lions", "4:12", Color3.fromRGB(129, 233, 225))
 			h.wait(0.3)
 			LiveEvents.frame()
 			h.wait(0.2)
@@ -3528,6 +3509,9 @@ local STATES = {
 				end
 				return { ok = true }
 			end
+			-- (as the city has it: under the tabs it shares with Party and Invite)
+			local function noop() end
+			h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
 			h.ui("Together").open(gui, call, function() end)
 			h.wait(0.5)
 			h.assert(h.has("Together"), "the Together screen didn't open")

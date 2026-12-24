@@ -163,20 +163,35 @@ rings, no travel.
 
 ## The city and its one menu
 
-Walking the city shows three small buttons in the top right corner, level with Roblox's own: **Map**,
-**Bag**, **Menu** (P, B, M; right on a pad's D-pad for the menu), and **Party** while you are in one.
-Everything else is one press further, in `client/UI/CityMenu.luau`:
+The top right corner, level with Roblox's own buttons, has four: **MY LIFE** with the character's own
+face and age, then **Map**, **Bag** and **Menu** (N, P, B, M; on a pad LT and right for My life, right
+for the menu). In a Gate: My life, Bag, Menu.
 
-| Page | What is on it |
+**MY LIFE** is one press from the city to the life screen: no menu, no question. In a fight one line says
+why not and for how long. Inside a Gate it offers EXIT GATE. It is on the results page after a Gate and
+at your own front door too. ENTER CITY on the life screen puts you back where you were standing.
+
+**The left side is yours alone**: your bars in one block, and under them your party when you are in one
+(two thin rows, whoever needs you first, and "+2 more"). Everything that goes on in the city shares ONE
+LINE at the top right under the Gate's card (`Kit.cityLine`, placed and chosen by `client/HudSlots.luau`):
+a battle you are in, a guild war's score, the job you took, the city's event. One at a time; a new event
+has it for its first 12 seconds. Pressed, a job opens the work board, an event opens its card.
+
+Everything else is one press further, in `client/UI/CityMenu.luau`: ten entries, the most used first.
+
+| Entry | What is behind it |
 | --- | --- |
-| Hunter | bag and gear, moves, skill tree, class, ride |
-| City | map, taxi and ferry, home and guild, hunter work, city stories, city battles, help someone |
-| Friends | party, trade and team up, invite friends |
-| System | settings, keys and camera, leave the city, main menu |
+| Bag and gear | the Gear page |
+| Class and skills | tabs: Class, Skill tree, Moves (U, J, K open them too) |
+| Map | the places, and Taxi and ferry, Home and guild, Nearest Gate |
+| Friends | tabs: Party, Players here, Invite |
+| Hunter work | jobs, the Big Hunt |
+| Stories and battles | city stories; street war, defend the city |
+| Ride, News, Settings, Main menu | keys and camera are in Settings |
 
-To add something, give it a row in `CityMenu.PLACES` and `CityMenu.ORDER` and call `place(id, fn)` in
-`client/HunterLive.luau`. Do not add a button to the screen. A battle that is on now (a street war, a
-siege) is one prompt under the top bar, placed by `client/HudSlots.luau`.
+Windows that belong together share a row of tabs (`UI/PageTabs.luau`) instead of a row each in the menu.
+To add something, first look for the entry it belongs behind. A new entry needs an old one to go. It is a
+row in `CityMenu.PLACES` and `CityMenu.ORDER`, and `place(id, fn)` in `client/HunterLive.luau`.
 
 **In a fight** the same key opens a small version at the side: what to do now, who is with you and how
 they stand, potion, gear, moves, keys, settings, and the way out. It dims the fight a little and
@@ -187,9 +202,10 @@ Health or more.
 
 The year's story is the page. Everything else is one line, or one tap away.
 
-- **Who you are**: name, class with its mark, rank, money. Then `UI/LifeStrip.luau`: **Job, Home,
-  Family, Mood**, four facts read from the life. Each opens its page; Mood reads itself out. On a phone
-  they are one row under your name.
+- **Who you are**: face, name, class with its mark, rank, age, money. Then `UI/LifeStrip.luau`: **Mood**
+  (a tap reads all of it) and **Comes first**, or the one bar that is slipping (opens "Your life").
+- **Three stats**: Health and the two your class fights with; before a class, the two that are highest.
+  ALL STATS under them shows the rest, FEWER puts them away.
 - **The year**: an age header, then what happened as cards. This year's cards say what happened in a
   sentence or two (a tap reads all of it) and what it gave. When the next year starts they fold to
   their titles, quieter.
@@ -230,9 +246,9 @@ Levels: `fight`, `important`, `say`, `small`, `news`. The same key is one line w
 
 ## Something is happening nearby
 
-The top right line in the city names it and says how far. `LiveEvents` then shows one card with **how
-to join** ("follow the light", "hold the crystal with others") until you have a part in it; then it
-says your part instead.
+The one line at the top right names it, says how far and how long. Pressed, `LiveEvents` opens its card
+under it with **how to join** ("follow the light", "hold the crystal with others") until you have a part
+in it; then it says your part instead.
 
 ## The fight HUD
 
@@ -243,14 +259,14 @@ you can press it or it is telling you to do something.
 - **Top left, you**: your class's mark with your rank on its corner, HP (13 px, 10 on a phone), MP (7 px, 5 on a phone), then dodges
   and potions (on touch those are on their buttons). A Tanker has a guard bar too. The last hit or heal
   shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
-- **Under it, the party**. A Healer's current target has a bright edge and the word HEAL.
+- **Under it, the party**, two thin rows and how many more. A Healer's current target has a bright edge and the word HEAL.
 - **Top middle**: the target, or the boss (name, bar with its phases marked, what it is doing).
 - **Top right**: where you are and what to do. In the city, one line: the nearest Gate. The words and
   RESPOND come when you are near it.
 - **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
   that empties like a clock with the seconds on it. FOCUS is a row of small diamonds over them.
-- **The control hints** over the skills show for the first 40 seconds of fighting, and again when a key
-  changes.
+- **The control hints** over the skills: each goes once you have used it three times. The help key (F1)
+  or a changed key brings them back.
 - **Quiet**: seven seconds after the last blow, out in the street, the skills and hints step away; on
   touch ATTACK, DASH and RUN stay. Anything to do with a fight brings them back at once. In a Gate
   nothing ever hides.

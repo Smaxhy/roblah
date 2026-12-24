@@ -1648,10 +1648,12 @@ function HunterLive.install(S)
 			-- (into a dungeon: where its way in is, facing in)
 			model:PivotTo(at)
 		else
-            local spot=Map.home or Map.spawns[1] or Vector3.new(0,4,0)
-            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,2) end
+            -- (MY LIFE and back: where they last stood, else home)
+            local back=session.backAt
+            local spot=if back then back.Position else Map.home or Map.spawns[1] or Vector3.new(0,4,0)
+            if Workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,spot,if back then 1 else 2) end
             local p=spot+Vector3.new(0,.35,(player.UserId%3-1)*1.6)
-            model:PivotTo(CFrame.lookAt(p,p+Vector3.xAxis))
+            model:PivotTo(if back then back else CFrame.lookAt(p,p+Vector3.xAxis))
         end
         if life ~= lifeOf(session) or not player.Parent then model:Destroy() return nil end
         model.Parent = Workspace
@@ -1811,6 +1813,41 @@ function HunterLive.install(S)
 		end
 		event:FireClient(player, { bar = barView(session) })
 		return true
+	end
+
+	-- WHERE YOU STOOD in the city, kept while you live a year of your life (session.citySpot): the
+	-- same life, out of doors, on the ground under you. Anywhere else (a home, a Gate, an arc
+	-- island) means home, as always.
+	local function rememberSpot(player: Player, session: any)
+		session.citySpot = nil
+		local ch = player.Character
+		local root = ch and ch.PrimaryPart
+		if not root or ch:GetAttribute("Arena") or ch:GetAttribute("Dungeon") then
+			return
+		end
+		local pos = root.Position
+		if (pos - Map.ORIGIN).Magnitude > 2500 and not Map.destination(pos) then
+			return
+		end
+		local arcs = S.HunterLive and S.HunterLive.arcs
+		if arcs and arcs.islandAt and arcs.islandAt(pos) then
+			return
+		end
+		-- (the rooms of a home and of a guild hall are built out of the city's sight)
+		local home = S.handlers.hwGuildHome and S.handlers.hwGuildHome(player, session, {})
+		if (home and home.inside) or (HomesApi and HomesApi.inside and HomesApi.inside[player]) then
+			return
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { ch }
+		local floor = Workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -400, 0), params)
+		if not floor or floor.Normal.Y < 0.6 then
+			return
+		end
+		local at = floor.Position + Vector3.new(0, 3.2, 0)
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		session.citySpot = { life = lifeOf(session), at = CFrame.lookAt(at, at + (if look.Magnitude > 0.1 then look.Unit else Vector3.xAxis)) }
 	end
 
 	local function stopWalking(player: Player)
@@ -5430,10 +5467,15 @@ function HunterLive.install(S)
             if not (walking[player] and player.Character and player.Character.Parent) then
                 if session.enteringCity then return {ok=false,error="Arriving home…"} end
                 session.enteringCity=true
+                -- (back from your life: where you stood when you left)
+                local spot=session.citySpot
+                session.citySpot=nil
+                session.backAt=if spot and spot.life==life then spot.at else nil
                 local ok,ch=pcall(spawnCharacter,player,session)
-                session.enteringCity=nil
+                local back=session.backAt~=nil
+                session.enteringCity,session.backAt=nil,nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
-                local home=handlers.hwGuildHome(player,session,{op="flat"})
+                local home=if back then {} else handlers.hwGuildHome(player,session,{op="flat"})
                 if home.inside then event:FireClient(player,{arrival=true}) end
             end
             event:FireClient(player, { walk = true })
@@ -5449,6 +5491,8 @@ function HunterLive.install(S)
                 if life and life.alive then life.stats[sim.vital]=math.max(1,math.floor(sim:maxHealthOf(life)*h.Health/h.MaxHealth+.00001)) end
             end
             if session.enteringCity then return {ok=false,error="Wait until you arrive."} end
+            local okSpot,why=pcall(rememberSpot,player,session)
+            if not okSpot then warn("[BitLeveling] your spot in the city wasn't kept: "..tostring(why)) end
 			stopWalking(player)
 			event:FireClient(player, { walk = false })
 		end

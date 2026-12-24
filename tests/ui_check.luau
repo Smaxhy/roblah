@@ -313,8 +313,9 @@ EXPECT["combat-raid"] = function(h)
 			members += 1
 		end
 	end
-	-- (a phone shows the two who need you first)
-	local want = if h.device.width < 700 then 2 else 3
+	-- (the two who need you first, and how many more there are)
+	local want = 2
+	check(root ~= nil and #textsIn(root.Party, "^%+1 more$") == 1, "and one more behind them")
 	check(root ~= nil and root.Party.Visible and members == want, string.format("the party's frames (%d of %d)", members, want))
 	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
 end
@@ -323,14 +324,16 @@ EXPECT["city-idle"] = function(h)
 	if not HUNTER then
 		return
 	end
-	check(h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "three small buttons in the corner: menu, bag, map")
+	check(h.has("Corner_life") and h.has("Corner_menu") and h.has("Corner_bag") and h.has("Corner_map"), "in the corner: MY LIFE, then map, bag and menu")
+	local lifeB = h.find("Corner_life")
+	check(lifeB ~= nil and #textsIn(lifeB, "^MY LIFE$") == 1 and #textsIn(lifeB, "^24$") == 1 and lifeB.AbsolutePosition.X < h.find("Corner_map").AbsolutePosition.X, "MY LIFE is the first of them, with your age on it")
 	local n = 0
 	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
 		if d:IsA("TextButton") and d.Visible then
 			n += 1
 		end
 	end
-	check(n <= 4, "and no more than four (" .. n .. ")")
+	check(n <= 5, "and no more than five (" .. n .. ")")
 	local root = combatHud(h) :: any
 	local bar = root and (root:FindFirstChild("SkillBar", true) or root.Parent:FindFirstChild("SkillBar", true))
 	check(bar ~= nil and not bar.Visible, "with nothing to fight the moves are put away")
@@ -340,9 +343,16 @@ EXPECT["city-menu"] = function(h)
 		return
 	end
 	check(h.has("CityMenu"), "the menu opens")
-	for _, id in { "bag", "moves", "tree", "class", "map", "taxi", "home", "work", "stories", "party", "together", "settings", "controls", "leave", "title" } do
+	for _, id in { "bag", "skills", "map", "friends", "work", "whatson", "ride", "news", "settings", "title" } do
 		check(h.realPlayerGui:FindFirstChild("Menu_" .. id, true) ~= nil, "the menu has " .. id)
 	end
+	local n = 0
+	for _, d in h.realPlayerGui.UiShotOverlay:GetDescendants() do
+		if string.sub(d.Name, 1, 5) == "Menu_" then
+			n += 1
+		end
+	end
+	check(n <= 10, "and no more than ten (" .. n .. ")")
 end
 EXPECT["fight-menu"] = function(h)
 	if not HUNTER then

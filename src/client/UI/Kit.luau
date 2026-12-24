@@ -1329,6 +1329,37 @@ function Kit.segments(o: any): Frame
 	return strip
 end
 
+-- THE CITY'S ONE LINE: what is going on out here (a job, a guild war, an event), at the top right
+-- under the Gate's card, one at a time (client/HudSlots says which and where). A mark in its colour,
+-- its name, and what counts at the end. { parent, name, zIndex, onClick } -> line
+--   line.frame, line.set(title, value, color?)
+Kit.LINE_H = 36
+function Kit.cityLine(o: any): any
+	local z = o.zIndex or 6
+	local f = new(if o.onClick then "TextButton" else "Frame", { Name = o.name, BackgroundColor3 = C.panel, BackgroundTransparency = 0.14, BorderSizePixel = 0, Size = UDim2.fromOffset(268, Kit.LINE_H), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE) })
+	local mark = new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = C.accent, BorderSizePixel = 0, ZIndex = z + 1, Parent = f }, { Kit.round() })
+	local title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -34, 1, 0), Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
+	local value = new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 1, Parent = f })
+	if o.onClick then
+		f.Text, f.AutoButtonColor = "", false
+		Motion.attach(f)
+		f.Activated:Connect(o.onClick)
+	end
+	local line: any = { frame = f, title = title, value = value }
+	function line.set(text: string, right: string?, color: Color3?)
+		title.Text = text
+		value.Text = right or ""
+		mark.BackgroundColor3 = color or C.accent
+		-- (the name gives way to what counts)
+		local w = 0
+		pcall(function()
+			w = value.TextBounds.X
+		end)
+		title.Size = UDim2.new(1, -34 - (if right and right ~= "" then math.max(w, #string.gsub(right, "<[^>]+>", "") * 7) + 8 else 0), 1, 0)
+	end
+	return line
+end
+
 -- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject

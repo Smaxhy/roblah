@@ -387,6 +387,7 @@ function Homes.install(L: any): any
 			model.Name = "Home_" .. tostring(player.UserId)
 			have = { model = model, plan = plan, tier = tier, at = at }
 			api.inside[player] = have
+			require(script.Parent.LifeDoor)(model:FindFirstChild("FrontDoor") or model, player)
 			for _, pp in model:GetDescendants() do
 				if pp:IsA("ProximityPrompt") then
 					(pp :: ProximityPrompt).Triggered:Connect(function(who: Player)
@@ -528,6 +529,7 @@ function Homes.install(L: any): any
 			end
 		end)
 		api.prompt = pp
+		require(script.Parent.LifeDoor)(host)
 	end
 
 	return api

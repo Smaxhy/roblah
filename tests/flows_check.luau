@@ -214,7 +214,8 @@ Rig.run(h, function()
 		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
 	end)
 	-- (the city's one menu, client/UI/CityMenu: the corner's MENU button, then the entry)
-	local ENTRY = { [7] = "home", [6] = "taxi", [9] = "title" }
+	local ENTRY = { [7] = "map", [6] = "map", [9] = "title" }
+	local ON_MAP = { [7] = "Go_home", [6] = "Go_taxi" } -- (the ways to get about are on the map)
 	local function dock(order: number): boolean
 		if order == -1 then
 			return h.press("Corner_bag")
@@ -227,7 +228,12 @@ Rig.run(h, function()
 				h.wait(0.2)
 			end
 		end
-		return h.press("Menu_" .. ENTRY[order])
+		local ok = h.press("Menu_" .. ENTRY[order])
+		if ON_MAP[order] then
+			h.wait(0.3)
+			return h.press(ON_MAP[order])
+		end
+		return ok
 	end
 
 	-- ── 3. into the city ──

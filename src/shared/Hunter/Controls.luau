@@ -39,6 +39,7 @@ Controls.ACTIONS = {
 	{ id = "skillT", name = "Skill 4", key = "T", group = "Skills", slot = "T" },
 	{ id = "skillG", name = "Ultimate", key = "G", group = "Skills", slot = "G" },
 	{ id = "interact", name = "Interact", key = "E", group = "Menus", hint = "Pick up, open, talk. It may share a key with a skill." },
+	{ id = "life", name = "My life", key = "N", group = "Menus", hint = "Out of the city and back to your life. (While you fly this key brakes.)" },
 	{ id = "menu", name = "City and fight menu", key = "M", group = "Menus", hint = "Everything in one place. In a fight, a small one beside it." },
 	{ id = "map", name = "Map", key = "P", group = "Menus" },
 	{ id = "bag", name = "Bag and gear", key = "B", group = "Menus" },

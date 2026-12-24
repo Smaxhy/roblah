@@ -246,7 +246,7 @@ function Movement.start(opts: any?)
 		end
 	end)
 	local Panel: any = nil
-	local function openPanel()
+	local function openPanel(host: Instance?)
 		if not Panel then
 			local ok, mod = pcall(function()
 				return require(script.Parent:WaitForChild("UI"):WaitForChild("LadderPanel"))
@@ -261,7 +261,8 @@ function Movement.start(opts: any?)
 			Panel.close()
 			return
 		end
-		Panel.open(gui, {
+		-- (on the walk's own screen, beside the skill tree and the moves: client/UI/PageTabs)
+		Panel.open(host or gui.Parent:FindFirstChild("HunterLiveGui") or gui, {
 			call = call,
 			toast = toast,
 			onClose = function()

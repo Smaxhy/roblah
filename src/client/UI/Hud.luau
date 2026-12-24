@@ -201,6 +201,7 @@ local function statBar(parent, def, order, key: string?)
 	})
 	local bar = Kit.bar({ parent = frame, name = "Track", position = UDim2.new(0, 0, 0, 19), color = color, height = 4 })
 	return {
+		frame = frame,
 		anchor = value,
 		label = label,
 		def = def,
@@ -659,6 +660,20 @@ function Hud.build(ctx, parent)
 		Size = UDim2.new(0, 0, 1, 0),
 		Parent = track,
 	}, { if Theme.flags.graphite then Kit.round() else nil })
+
+	-- (the three that matter for this life are on the screen; one press shows them all, and another
+	-- puts them away: docs/GUI.md)
+	self.fewStats = Theme.isHunter() and Theme.flags.graphite == true
+	if self.fewStats then
+		local more = new("TextButton", { Name = "AllStats", Text = "", AutoButtonColor = false, BackgroundColor3 = C.panelHi, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3, Parent = statsPanel }, { Kit.corner(5) })
+		self.moreStats = more
+		self.moreWord = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.new(1, -18, 1, 0), Text = "ALL STATS", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = more })
+		Motion.attach(more)
+		more.Activated:Connect(function()
+			self.allStats = not self.allStats
+			self:layoutStats()
+		end)
+	end
 
 	self:buildYearStrip(root)
 
@@ -1848,14 +1863,99 @@ end
 local LEFT_ROWS = { name = 10, class = 46, licence = 82, money = 112, chips = 144 }
 -- the stats' height on the left panel (the MP pool under them)
 function Hud:leftStatsH(): number
+	if self.fewStats then
+		return 20 + (if self.allStats then self.statCount * 32 + 34 else 3 * 32) + 24
+	end
 	return self.statCount * 32 + (if Theme.flags.graphite then 42 else 50)
+end
+
+-- THE THREE STATS OF THIS LIFE: Health, then what the class fights with. With no class yet, the
+-- two that are highest: what this child is turning into.
+function Hud:mainStats(): { [string]: boolean }
+	local life, out = self.life, {}
+	local order, defs = self.info.stats.order, self.info.stats.defs
+	local vital = self.info.stats.vital or (if defs.health then "health" else nil)
+	local n = 0
+	local function take(key: string?)
+		if key and defs[key] and not out[key] and n < 3 then
+			out[key] = true
+			n += 1
+		end
+	end
+	take(vital)
+	local class = life and Hud.rankOf(life) and Hud.classOf(life)
+	local def = class and Theme.classes[string.lower(tostring(class))]
+	for word in string.gmatch(if def then def.stats else "", "%a+") do
+		for _, key in order do
+			if string.lower(defs[key].name) == string.lower(word) then
+				take(key)
+			end
+		end
+	end
+	local rest = {}
+	for i, key in order do
+		table.insert(rest, { key = key, i = i, v = life and life.stats and tonumber(life.stats[key]) or 0 })
+	end
+	table.sort(rest, function(a, b)
+		return if a.v ~= b.v then a.v > b.v else a.i < b.i
+	end)
+	for _, e in rest do
+		take(e.key)
+	end
+	return out
+end
+
+-- which stats show, and how tall their panel is: three, or all of them
+function Hud:layoutStats()
+	if not self.fewStats then
+		return
+	end
+	local full, all = self.full, self.allStats == true
+	local main = self:mainStats()
+	for key, bar in self.statBars do
+		bar.frame.Visible = all or main[key] == true
+	end
+	self.sanityRow.Visible = all
+	self.moreWord.Text = if all then "FEWER" elseif full then "ALL STATS" else "ALL"
+	local old = self.moreStats:FindFirstChild("Chevron")
+	if old then
+		old:Destroy()
+	end
+	local mark = Kit.chevron(self.moreStats, 12, C.accentHi, if all then "up" else "down", 4)
+	mark.AnchorPoint = Vector2.new(1, 0.5)
+	mark.Position = UDim2.new(1, if full then 0 else -2, 0.5, 0)
+	if full then
+		local shown = if all then self.statCount else 3
+		self.statGrid.Size = UDim2.new(1, 0, 0, shown * 32 - 6)
+		self.sanityRow.Position = UDim2.fromOffset(0, self.statCount * 32)
+		self.moreStats.Position = UDim2.fromOffset(0, shown * 32 + (if all then 34 else 0) - 4)
+		self.moreStats.Size = UDim2.new(1, 0, 0, 30)
+		self.statsPanel.Size = UDim2.new(1, 0, 0, self:leftStatsH())
+		if self.licence then
+			self:layoutLeft(self.leftChips.Visible)
+		end
+	else
+		-- (a phone: the three and the button in one row; all of them take two rows more)
+		local rows = if all then self.statRows else 1
+		self.statsH = rows * 34 + 14 + (if all then 30 else 0)
+		self.statGrid.Size = UDim2.new(1, 0, 0, rows * 34 - 8)
+		if all then
+			self.moreStats.Position = UDim2.fromOffset(0, rows * 34 - 6)
+			self.moreStats.Size = UDim2.new(1, 0, 0, 34)
+		else
+			self.moreStats.Position = UDim2.new(0.75, 4, 0, -8)
+			self.moreStats.Size = UDim2.new(0.25, -4, 0, 42)
+		end
+		self.statsPanel.Size = UDim2.new(1, 0, 0, self.statsH)
+		self:layout()
+	end
 end
 function Hud:layoutLeft(hasChips: boolean)
 	if not (self.leftStage and self.licence) then
 		return
 	end
 	local statsH = self:leftStatsH()
-	local LEFT_CHIPS_H = if self.lifeStrip and self.lifeStrip.wide then self.lifeStrip:height() else LifeStrip.GRID_H
+	local LEFT_CHIPS_H = if self.lifeStrip and self.lifeStrip.wide then self.lifeStrip:height() else LifeStrip.WIDE_H
 	local below = LEFT_ROWS.chips + (if hasChips then LEFT_CHIPS_H else 0) + Theme.space.s + statsH
 	self.leftStage.Size = UDim2.new(1, 0, 1, -below)
 	local function at(d: number): UDim2
@@ -2147,6 +2247,19 @@ function Hud:setLife(life)
 		end
 		bar.set(life.stats[key] or 0, if isVital and life.maxHealth then life.maxHealth elseif cap and cap > 100 then cap else nil, not isVital)
 	end
+	if self.fewStats then
+		-- (which three only changes with the class, or as a child grows into something)
+		local names = {}
+		for key in self:mainStats() do
+			table.insert(names, key)
+		end
+		table.sort(names)
+		local key = table.concat(names, " ")
+		if key ~= self.mainKey then
+			self.mainKey = key
+			self:layoutStats()
+		end
+	end
 
 	if self.noSanity then
 		-- MP: out of a fight the pool is full; the row says how deep it is and how fast it refills
@@ -2403,6 +2516,7 @@ function Hud:setWide(wide: boolean, leftW: number?)
 		walkWord.Text = if wide then "ENTER CITY" else "CITY"
 	end
 	self:sayCity()
+	self:layoutStats()
 	self:layout()
 end
 

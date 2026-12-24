@@ -6,16 +6,17 @@
 	an UPGRADE pill over the target's bar.
 	  1. at a computer (1440x900), a small laptop (1366x768), a tablet (1024x768), a phone
 	     (390x844) and a small phone (360x640): with every small piece showing at once (UPGRADE,
-	     CRYSTALS, the guild war's score, the job tracker, the city's event card) no two overlap
+	     CRYSTALS, and the guild war's score, the job tracker or the city's event) no two overlap
 	     each other, none covers the fight HUD's own places (your bars, the party, the target's
 	     and boss's bar, the Gate tracker, the hit count, the moves), every one is on the screen,
-	     and alerts start under them
+	     and alerts start under them; the left side holds nothing but your own bars and the party,
+	     and a job, a guild war and an event share ONE LINE at the top right, under the Gate's card
 	  2. inside a Gate none of them has a slot (only the fight's HUD shows)
 	  3. the live part: the real pieces in a PlayerGui are moved to their slots; walking into a
 	     Gate puts them away, walking out brings them back
 	  4. alerts: two at a time, the rest wait (danger first), the same one merges with a count,
 	     old plain news is let go, a card that waits for a tap gives way when others wait
-	  5. the city's events: one card at a time and "+N more", however many run
+	  5. the city's events: one line, its card on a press, one card at a time and "+N more"
 	  6. nothing of a fight is left on the screen: Focus, the string of blows, a combo's name, the
 	     count, a bonus line, a move's title and the hints, a while after the last blow, after a
 	     fall, a Gate left and with a menu open ("focus gets stuck on my screen")
@@ -86,9 +87,36 @@ local function body()
 		if L.alertsTop < R.bar.y + R.bar.h or L.alertsTop < low then
 			table.insert(bad, "alerts start over the pieces at the top")
 		end
-		-- (a phone keeps what fits: a small one has room for the pills and one more)
-		local want = if W >= HudSlots.COMPACT_UNDER then 5 elseif H >= 800 then 5 else 3
+		-- (a small phone keeps the line; its pills have no room)
+		local want = if W >= HudSlots.COMPACT_UNDER or H >= 800 then 3 else 1
 		check(#bad == 0 and #names >= want, string.format("%s (%dx%d): %d pieces, each in its own slot, clear of the fight HUD", name, W, H, #names), table.concat(bad, "; "))
+		-- the one line, whichever has it, however tall the Gate's card is
+		local wrong = {}
+		for _, t in {
+			{ { job = true }, "job" }, { { events = true }, "events" }, { { job = true, events = true }, "job" },
+			{ { job = true, events = true }, "events", true }, { { war = true, job = true, events = true }, "war", true },
+			{ { rally = true, war = true, job = true }, "rally" }, { { defend = true, events = true }, "defend", true },
+		} do
+			for _, tall in { 0, 96, R.tracker.h } do
+				local card = { x = R.tracker.x, y = R.tracker.y, w = R.tracker.w, h = tall }
+				local got = {}
+				for k, r in HudSlots.layout(W, H, { has = t[1], fresh = t[3], card = card, touch = sz[4] == true }) do
+					if type(r) == "table" then
+						table.insert(got, k)
+						if r.x < W / 2 - 20 or (tall > 0 and r.y < card.y + tall) or r.h > 46 then
+							table.insert(wrong, k .. " isn't one line at the top right under the card")
+						end
+						if HudSlots.overlap(r, R.self) or HudSlots.overlap(r, R.party or R.self) or HudSlots.overlap(r, R.hits) then
+							table.insert(wrong, k .. " covers the fight HUD")
+						end
+					end
+				end
+				if #got ~= 1 or got[1] ~= t[2] then
+					table.insert(wrong, string.format("%s has the line, not %s", table.concat(got, "+"), t[2]))
+				end
+			end
+		end
+		check(#wrong == 0, name .. ": a battle, a job or an event has the one line at the top right; nothing goes to the left", wrong[1])
 	end
 
 	print("2. inside a Gate")
@@ -127,8 +155,8 @@ local function body()
 		local mg, wg = gui("MovementGui", true), gui("WorkBoardsGui", true)
 		local up = piece(mg, "TextButton", "UpgradePrompt", 150, 30)
 		local cr = piece(wg, "TextButton", "CrystalChip", 132, 26)
-		local job = piece(wg, "Frame", "JobTracker", 210, 74)
-		local war = piece(gui("HunterLiveGuiTest", true), "Frame", "GuildWarHud", 320, 58)
+		local job = piece(wg, "Frame", "JobTracker", 268, 36)
+		local war = piece(gui("HunterLiveGuiTest", true), "Frame", "GuildWarHud", 268, 36)
 		local ch = h.wrap(I.new("Model"))
 		ch.Name = "Me"
 		ch:SetAttribute("HunterLive", true)
@@ -142,6 +170,7 @@ local function body()
 		local bad = {}
 		local R = HudSlots.reserved(1366, 768, false)
 		local keys = { "up", "crystals", "job", "war" }
+		check(list.war.x > 700 and list.war.x < 1366 and list.job.x < 0, "a guild war and a job at once: the war has the line, the job waits")
 		for i, a in keys do
 			for j = i + 1, #keys do
 				if HudSlots.overlap(list[a], list[keys[j]]) then
@@ -216,6 +245,9 @@ local function body()
 			table.insert(views, { id = i, kind = if i == 1 then "worldBoss" else "break", title = "Event " .. i, sub = "Somewhere", objective = "Do it", left = 100, at = { i * 100, 0, 0 } })
 		end
 		LiveEvents.on({ liveEvents = views })
+		LiveEvents.frame()
+		check(LiveEvents.visible() == 0 and findText("+3</font>") ~= nil, "four events running: one line that says how many more")
+		LiveEvents.toggle()
 		LiveEvents.frame()
 		check(LiveEvents.visible() == 1 and findText("+3 more") ~= nil, string.format("four events running: one card and \"+3 more\" (%d cards showing)", LiveEvents.visible()))
 		LiveEvents.nextCard()

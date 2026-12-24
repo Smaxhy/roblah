@@ -2085,6 +2085,25 @@ function App.start()
 				local L = state.life and state.life.loops
 				return L and (L.lends or L.lendsHint)
 			end
+			-- (the corner's MY LIFE: the character's own face and age. Drawn again when they are a
+			-- year older or look different)
+			HL.myLife = function(): any
+				local life = state.life
+				if not life then
+					return nil
+				end
+				local look = life.appearance
+				return {
+					age = life.age,
+					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
+					face = function(parent: Instance)
+						local AvatarView = require(script.Parent:WaitForChild("UI"):WaitForChild("AvatarView")) :: any
+						local v = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
+						v.frame.Parent = parent
+						v:set(look)
+					end,
+				}
+			end
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
