@@ -415,7 +415,7 @@ function Kit.fit(L: any, m: any, o: any): any
 	if #leads > 0 then
 		-- (and how strong they are, as any monster answers it: Scaling.PRESSURE)
 		table.sort(leads)
-		open.lead = (Scaling.pressure(leads[math.ceil(#leads / 2)]))
+		open.lead = (Scaling.pressure(leads[math.ceil(#leads / 2)], "boss"))
 	end
 	local function extra(): number
 		local ok, x = pcall(o.extra or function()

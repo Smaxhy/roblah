@@ -235,7 +235,7 @@ Q({ id = "m_l_party", kind = "main", arc = "licence", band = 1, title = "Someone
 	reward = { stats = { charisma = 2 }, money = 2 } })
 Q({ id = "m_l_kit", kind = "main", arc = "licence", band = 1, title = "Kitted Out",
 	text = "The Association's loaner sword won't do forever. Carry something better.",
-	goals = { G("wpower", nil, 3, "Carry a weapon of power 3 or more") }, open = { licensed = true, after = { "m_l_licence" } },
+	goals = { G("wpower", nil, 30, "Carry a weapon of power 30 or more") }, open = { licensed = true, after = { "m_l_licence" } },
 	reward = { mats = { crystals = 20 } } })
 Q({ id = "m_l_roster", kind = "main", arc = "licence", band = 1, title = "The Morning Roster",
 	text = "Sign up, show up, go in. Again.",
