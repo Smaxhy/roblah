@@ -107,14 +107,12 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 		local z = list.ZIndex + 1
 		-- somebody asks you: their face, what they want, yes and no
 		for _, a in s.asks or {} do
-			local card = Kit.new("Frame", { Name = "Ask_" .. a.group, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at(), ZIndex = z, Parent = list }, { Kit.corner(10), Kit.stroke(C.accent, 1.2, 0.35), Kit.list(0) })
-			Kit.row({ parent = card, name = "Who", order = 1, plain = true, height = 64, icon = Kit.face({ name = a.name, id = a.userId, size = 40 }), title = a.name .. " wants to play with you", sub = if a.open then "They're in their own server" else "You go together when they press Play" })
-			local two = Kit.new("Frame", { Name = "Answer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 2, ZIndex = z, Parent = card }, { Kit.padding(0, 12, 12, 12) })
-			for i, b in { { "Yes_", if a.open then "Go there" else "Join", "primary", true }, { "No_", "Not now", "ghost", false } } do
-				Kit.button({ name = b[1] .. a.group, text = b[2], plain = true, textSize = 14, style = b[3], size = UDim2.new(0.5, -4, 1, 0), position = UDim2.new((i - 1) * 0.5, (i - 1) * 4, 0, 0), zIndex = z + 1, parent = two, onClick = function()
-					task.spawn(act, "fsAnswer", { group = a.group, yes = b[4] })
-				end })
+			local function answer(yes: boolean): () -> ()
+				return function()
+					task.spawn(act, "fsAnswer", { group = a.group, yes = yes })
+				end
 			end
+			Kit.question({ parent = list, name = "Ask_" .. a.group, order = at(), who = { id = a.userId, name = a.name }, title = a.name .. " wants to play with you", sub = if a.open then "They're in their own server" else "You go together when they press Play", yes = { if a.open then "Go there" else "Join", answer(true) }, no = { "Not now", answer(false) } })
 		end
 		-- your group: a seat each, faces and who is ready
 		local g = s.group

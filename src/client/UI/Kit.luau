@@ -1300,7 +1300,7 @@ end
 function Kit.face(o: any): Frame
 	local px = o.size or 40
 	local z = o.zIndex or 3
-	local name = tostring(o.name or "?")
+	local name = if o.name and o.name ~= "" then tostring(o.name) else "?"
 	local f = new("Frame", { Name = o.key or "Face", BackgroundColor3 = C.panelLo:Lerp(C.strokeHi, 0.12), BorderSizePixel = 0, Size = UDim2.fromOffset(px, px), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
 		Kit.round(),
 		Kit.stroke(o.ring or C.strokeHi, if o.ring then 2 else 1, if o.ring then 0.1 else 0.8),
@@ -1311,6 +1311,19 @@ function Kit.face(o: any): Frame
 		new("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=%d&h=%d", id, if px > 60 then 150 else 100, if px > 60 then 150 else 100), ImageTransparency = if o.dim then 0.5 else 0, ZIndex = z + 1, Parent = f }, { Kit.round() })
 	end
 	return f
+end
+
+-- SOMEBODY ASKS YOU SOMETHING: their face, what they want, yes and no side by side.
+-- o: { parent, order, name, who = { id, name }, title, sub, yes = { "Join", fn, name? }, no = { "Not now", fn, name? } }
+function Kit.question(o: any): Frame
+	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
+	local card = new("Frame", { Name = o.name or "Question", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, { Kit.corner(10), Kit.stroke(C.accent, 1.2, 0.35), Kit.list(0) })
+	Kit.row({ parent = card, name = "Who", order = 1, plain = true, height = 64, icon = Kit.face({ name = o.who.name, id = o.who.id, size = 40 }), title = o.title, sub = o.sub })
+	local two = new("Frame", { Name = "Answer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 2, ZIndex = z, Parent = card }, { Kit.padding(0, 12, 12, 12) })
+	for i, b in { o.yes, o.no } do
+		Kit.button({ name = b[3] or (if i == 1 then "Yes" else "No"), text = b[1], plain = true, textSize = 14, style = if i == 1 then "primary" else "ghost", size = UDim2.new(0.5, -4, 1, 0), position = UDim2.new((i - 1) * 0.5, (i - 1) * 4, 0, 0), zIndex = z + 1, parent = two, onClick = b[2] })
+	end
+	return card
 end
 
 -- nothing came back: what went wrong and a button that asks once more (never an empty window)

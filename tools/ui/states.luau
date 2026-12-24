@@ -39,6 +39,30 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 	h.assert(seen > 0, "no words to check in " .. table.concat(names, ", "))
 end
 
+-- (BitLeveling) PLAYERS HERE as the city opens it, under the tabs it shares with Party and Invite
+function States.together(h, trading: boolean)
+	local function call(name: string)
+		if name == "spotState" then
+			return { ok = true, solo = true, asked = not trading, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
+		elseif name == "tradeState" then
+			return {
+				ok = true, money = 42, asks = {}, partyAsks = if trading then {} else { { userId = 9002, name = "Seo Ye-rin" } },
+				people = { { userId = 9001, name = "Han Jae-won" }, { userId = 9002, name = "Seo Ye-rin" }, { userId = 9003, name = "Bae Tae-oh" } },
+				mine = { { gear = "w_warlord_blade_3_s", name = "Warlord Blade" }, { gear = "w_iron_mace_3", name = "Iron Mace" } },
+				trade = if trading then { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "Warlord Blade", item = { k = "w", g = "w_warlord_blade_3_s" } } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } else nil,
+			}
+		elseif name == "partyList" then
+			return { ok = true, mine = if trading then nil else "gate", goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
+		end
+		return { ok = true }
+	end
+	local gui = States.overlay(h)
+	local function noop() end
+	h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
+	h.ui("Together").open(gui, call, function() end)
+	h.wait(0.5)
+end
+
 -- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
 -- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
 -- now, so each kind of moment gets its picture whichever boss is up
@@ -217,6 +241,7 @@ local function overlay(h)
 	gui.Parent = h.gui
 	return gui
 end
+States.overlay = overlay
 
 -- THE AUCTION HOUSE (server/AuctionHouse, in the rig's per-server store): listings from other
 -- Hunters, written into the store and its index the way a listing on another server would be
@@ -3855,27 +3880,20 @@ local STATES = {
 	},
 	{
 		name = "together-trade",
-		note = "PLAY TOGETHER: your rival's challenge, an open trade (both sides, the confirm), the party finder with a post and a friend here.",
+		note = "PLAYERS HERE with a trade open: both sides next to each other, what you put in, the confirm.",
 		pack = "BitLeveling",
 		run = function(h)
-			local gui = overlay(h)
-			local function call(name: string)
-				if name == "spotState" then
-					return { ok = true, solo = true, asked = true, rival = { name = "Kang Seo-jin", class = "assassin", wins = 1, losses = 2 } }
-				elseif name == "tradeState" then
-					return { ok = true, money = 42, asks = {}, partyAsks = { { userId = 9002, name = "Seo Ye-rin" } }, people = {}, mine = { { gear = "w_a", name = "★★ Frostbite Saber" }, { gear = "w_b", name = "★ Iron Spear" } },
-						trade = { id = 1, version = 3, me = { name = "You", money = 5, items = { { name = "★★ Frostbite Saber" } }, confirmed = true }, them = { name = "Han Jae-won", money = 12, items = {}, confirmed = false } } }
-				elseif name == "partyList" then
-					return { ok = true, mine = nil, goals = { gate = "a Gate", war = "a guild war", boss = "the world boss", walk = "walking the city" }, posts = { { userId = 9001, name = "Han Jae-won", goal = "gate", goalText = "a Gate", rank = 4, crew = 2 } }, friends = { { userId = 9003, name = "Bae Tae-oh" } } }
-				end
-				return { ok = true }
-			end
-			-- (as the city has it: under the tabs it shares with Party and Invite)
-			local function noop() end
-			h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
-			h.ui("Together").open(gui, call, function() end)
-			h.wait(0.5)
-			h.assert(h.has("Together"), "the Together screen didn't open")
+			States.together(h, true)
+			h.assert(h.has("Together") and h.has("Theirs") and h.has("Confirm"), "the trade didn't open")
+		end,
+	},
+	{
+		name = "together",
+		note = "PLAYERS HERE: a rival's fight, a place in your party, what you look for, and everyone on this server.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.together(h, false)
+			h.assert(h.has("Together") and h.has("Goals") and h.has("Trade_9001"), "the Together screen didn't open")
 		end,
 	},
 	{
