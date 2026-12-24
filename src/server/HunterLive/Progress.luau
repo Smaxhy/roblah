@@ -510,6 +510,9 @@ function Progress.install(L: any): any
 				for _, text in Milestones.at(l) do
 					table.insert(got, text)
 				end
+				if Milestones.GEAR[l] and L.gear then
+					pcall(L.gear, player, session, Milestones.GEAR[l])
+				end
 				local g = Milestones.gift(l)
 				if g then
 					st.shards = math.min(1e7, (st.shards or 0) + g.shards)

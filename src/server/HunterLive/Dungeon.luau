@@ -181,8 +181,11 @@ Dungeon.TUNING = {
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
 	ENRAGE_AFTER = ENRAGE_AFTER, ENRAGE = ENRAGE, PHASE_ADDS = PHASE_ADDS, ENCHANTED = ENCHANTED, RAID_BOSS = RAID_BOSS, DOUBLE_HARD = DOUBLE_HARD,
 	DANGER = DANGER,
-	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes)
-	ENTRY_WAIT = 6, APPROACH_WAIT = 3,
+	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes. Both
+	-- short: standing in an empty hall is dead time (tests/play_pace_check))
+	ENTRY_WAIT = 3, APPROACH_WAIT = 0.5,
+	-- (a hall cleared: everyone runs this much faster for this long, so the walk to the next is short; it ends as anything wakes)
+	RUSH = 1.4, RUSH_FOR = 7,
 	-- (THE UNSTUCK SAFETY: a room whose monsters lose no Health for this long, with a Hunter in
 	-- it, has them moved out into the open beside the Hunter; the third time in a row the pack
 	-- is cleared so the way on opens. A boss is only ever moved and unshielded, never cleared.)
@@ -216,6 +219,7 @@ local function twistsFor(seed: number, rank: number): { any }
 	return out
 end
 Dungeon.twistsFor = twistsFor
+Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
@@ -679,9 +683,20 @@ function Dungeon.install(L: any)
 	pcall(function()
 		BossLooks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
+	-- looks, lights, music: what fails is said once on this server, and the fight goes on without it
+	local dressSaid: { [string]: boolean } = {}
+	local function dress(what: string, fn: () -> ())
+		local ok, err = pcall(fn)
+		if not ok and not dressSaid[what] then
+			dressSaid[what] = true
+			warn("[Dungeon] " .. what .. ": " .. tostring(err))
+		end
+	end
 	local function dressBoss(model: Model, bossId: string?, rank: number?, mid: boolean)
 		if BossLooks and bossId then
-			pcall(BossLooks.apply, model, bossId, { rank = rank, mid = mid })
+			dress("the boss's looks", function()
+				BossLooks.apply(model, bossId, { rank = rank, mid = mid })
+			end)
 		end
 	end
 
@@ -1509,22 +1524,10 @@ function Dungeon.install(L: any)
 			return
 		end
 		local players = playersIn(inst)
+		-- WHAT MAKES IT A BOSS COMES FIRST: its Health, its blows, its phases, and inst.boss. How it and
+		-- its arena look comes after, each on its own (dress), so nothing that only decorates can ever
+		-- leave a boss with an ordinary monster's Health.
 		m.boss = true
-        local floor=room.layout.floorY
-        if floor then
-            local hues={Color3.fromRGB(105,185,255),Color3.fromRGB(238,153,98),Color3.fromRGB(158,130,255),Color3.fromRGB(76,214,177)}
-            local hue=hues[(inst.id+inst.rank)%#hues+1]
-            for i=-1,1 do
-                local anchor=Instance.new("Part")
-                anchor.Name="ArenaLight" anchor.Anchored=true anchor.CanCollide=false anchor.CanTouch=false anchor.CanQuery=false anchor.Transparency=1
-                anchor.Position=Vector3.new(at.X+i*24,floor+15,at.Z+(if i==0 then 12 else -6))
-                local light=Instance.new("PointLight",anchor)
-                light.Range=44 light.Brightness=if i==0 then 1.55 else 1.1
-                light.Color=if i==0 then Color3.fromRGB(241,238,233) else hue
-                anchor.Parent=inst.layout.model or m.model.Parent
-                m.model.Destroying:Once(function() anchor:Destroy() end)
-            end
-        end
 		local foe=inst.foe or {}
 		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
@@ -1602,7 +1605,7 @@ function Dungeon.install(L: any)
 				hl.Parent = m.model
 			end)
 		end
-		inst.boss = { m = m, def = def, id = room.bossId, score=require(script.Parent.EncounterScore).bind(m.model,room.bossId,inst.theme,inst.rank,def and def.moves and def.moves[1] and def.moves[1].name), name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
+		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
 			scaledPlayers=if inst.raid and not story then players else nil, enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
@@ -1613,9 +1616,34 @@ function Dungeon.install(L: any)
 		if cut > 0 then
 			m.hum.Health = m.hum.MaxHealth * (1 - cut)
 		end
-		m.model:SetAttribute("FilmedEnd", true) -- (its fall is filmed: client/LastBlow, client/MonsterAnim)
-		local way, secs, seen = entrance(inst, room.bossId, kind, false)
+		-- (its fall is filmed: client/LastBlow, client/MonsterAnim. And how it comes in, and for how long
+		-- the fight waits: the table client/BossStagings films from. No scene is worth a boss that fails)
+		m.model:SetAttribute("FilmedEnd", true)
+		local way, secs, seen = "dark", 3, false
+		dress("its way in", function()
+			way, secs, seen = entrance(inst, room.bossId, kind, false)
+		end)
 		hold(inst, room, secs)
+		dress("the boss's music", function()
+			inst.boss.score = require(script.Parent.EncounterScore).bind(m.model, room.bossId, inst.theme, inst.rank, def and def.moves and def.moves[1] and def.moves[1].name)
+		end)
+		dress("the arena's lights", function()
+                local floor=room.layout.floorY
+                if floor then
+                    local hues={Color3.fromRGB(105,185,255),Color3.fromRGB(238,153,98),Color3.fromRGB(158,130,255),Color3.fromRGB(76,214,177)}
+                    local hue=hues[(inst.id+inst.rank)%#hues+1]
+                    for i=-1,1 do
+                        local anchor=Instance.new("Part")
+                        anchor.Name="ArenaLight" anchor.Anchored=true anchor.CanCollide=false anchor.CanTouch=false anchor.CanQuery=false anchor.Transparency=1
+                        anchor.Position=Vector3.new(at.X+i*24,floor+15,at.Z+(if i==0 then 12 else -6))
+                        local light=Instance.new("PointLight",anchor)
+                        light.Range=44 light.Brightness=if i==0 then 1.55 else 1.1
+                        light.Color=if i==0 then Color3.fromRGB(241,238,233) else hue
+                        anchor.Parent=inst.layout.model or m.model.Parent
+                        m.model.Destroying:Once(function() anchor:Destroy() end)
+                    end
+                end
+		end)
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
 	end
@@ -1706,6 +1734,11 @@ function Dungeon.install(L: any)
 			return
 		end
 		inst.at = index
+		if L.rush then
+			for _, player in standing(inst) do
+				pcall(L.rush, player, 1, 0) -- (the run is over: something is awake)
+			end
+		end
 		syncStage(inst, room)
 		fill(inst, room, playersIn(inst))
 		local story = storyOf(inst)
@@ -1717,6 +1750,18 @@ function Dungeon.install(L: any)
 			inst.state = "boss"
 		else
 			inst.state = "fight"
+		end
+		-- (a drop that is meant is said the first time a life meets one)
+		do
+			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
+			for player, life in if id then inst.lifeRefs or {} else {} do
+				local gw = HW.state(life)
+				gw.drops = if type(gw.drops) == "table" then gw.drops else {}
+				if not gw.drops[id] and inst.players[player] == "in" then
+					gw.drops[id] = true
+					L.event:FireClient(player, { fx = "story", who = "", line = Dungeon.Fall.LINES[id], tone = "info" })
+				end
+			end
 		end
 		if inst.maiden then
 			local line = Dungeon.First.line(room)
@@ -4536,6 +4581,7 @@ function Dungeon.install(L: any)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
 		local ch = L.spawnCharacter(player, session, inst.layout.entry)
 		if not ch then error("Could not place Hunter in Gate") end
+		D.fall.hold(player, ch) -- (still for a moment: the floor under them is on its way to their screen)
   local w = L.walking[player]
   if w then
    w.potionReady=0
@@ -5085,54 +5131,46 @@ function Dungeon.install(L: any)
 		end
 		sealOther(inst, takeSide(inst, room, chosen))
 	end
-	-- PLATFORMS: a Hunter below a floor of islands has fallen: put back where they last stood, for
-	-- a share of their Health (never the last of it)
-	local FALL_COST = 0.15
-	Dungeon.FALL_COST = FALL_COST
-	local function fallCheck(inst: any)
-		inst.safe = inst.safe or {}
-		for _, player in standing(inst) do
-			local ch = player.Character
-			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root then
-				local p = root.Position
-				for _, room in inst.rooms do
-					local L = room.layout
-					if L.islands then
-						local off = p - L.center
-						if math.abs(off.X) <= L.size.X / 2 + 4 and math.abs(off.Z) <= L.size.Y / 2 + 8 then
-							if off.Y < -12 then
-								local back = inst.safe[player] or (L.near + Vector3.new(0, 0, 0))
-								pcall(function()
-									(ch :: any):PivotTo(CFrame.new(back + Vector3.new(0, 4, 0)))
-								end)
-								pcall(function()
-									local r2: any = root
-									r2.CFrame = CFrame.new(back + Vector3.new(0, 4, 0))
-									r2.Position = back + Vector3.new(0, 4, 0)
-								end)
-								local h = ch:FindFirstChildOfClass("Humanoid")
-								if h then
-									h.Health = math.max(1, h.Health - h.MaxHealth * FALL_COST)
-								end
-								inst.falls = (inst.falls or 0) + 1
-								fxTo(inst, "fell", { player = player.UserId, at = v3t(back) })
-								fxTo(inst, "story", { who = "", line = "You fell. The Gate threw you back where you stood, and it hurt.", tone = "danger" })
-								tell(inst)
-							elseif off.Y > -1.5 and off.Y < 9 then
-								for _, r in L.islands do
-									if p.X >= r.x0 + 1 and p.X <= r.x1 - 1 and p.Z >= r.z0 + 1 and p.Z <= r.z1 - 1 then
-										inst.safe[player] = Vector3.new(p.X, L.floorY, p.Z)
-										break
-									end
-								end
-							end
-						end
+	-- FALLING (server/HunterLive/DungeonFall): whoever is under the floor, in any Gate, is put back
+	-- where they last stood: Hunters, whoever walks with them, monsters and bosses
+	D.fall = Dungeon.Fall.install({
+		standing = standing,
+		bodies = function(inst: any): { any }
+			local out = {}
+			for _, room in { inst.rooms[inst.at], (inst.rooms[inst.at] or {}).side } do
+				for _, m in room.monsters or {} do
+					if hpOf(m) > 0 then
+						table.insert(out, { model = m.model, home = m.home, gone = function()
+							m.gone = true
+						end })
+					end
+				end
+				for _, w in room.task or {} do
+					if typeof(w) == "table" and typeof(w.model) == "Instance" and w.hum then
+						table.insert(out, { model = w.model })
 					end
 				end
 			end
-		end
-	end
+			for _, r in inst.allies or {} do
+				if r.model then
+					table.insert(out, { model = r.model })
+				end
+			end
+			return out
+		end,
+		fx = fxTo,
+		say = function(player: Player, line: string)
+			L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "danger" })
+		end,
+		tell = tell,
+		stream = function(player: Player, at: Vector3)
+			task.spawn(function()
+				pcall(function()
+					(player :: any):RequestStreamAroundAsync(at, 3)
+				end)
+			end)
+		end,
+	})
 
 	-- ── BOSS MOMENTS (server/HunterLive/BossGames): an end boss's phase change, played together ──
 	-- The moment starts a breath after the phase's banner; while it runs the boss's marked-ground
@@ -6744,6 +6782,11 @@ function Dungeon.install(L: any)
 		end
 		inst.at += 1
 		groupDone(inst, room)
+		if L.rush then
+			for _, player in standing(inst) do
+				pcall(L.rush, player, Dungeon.TUNING.RUSH, Dungeon.TUNING.RUSH_FOR)
+			end
+		end
 		-- AN ARENA: the next round on the same floor, after a moment's quiet
 		local nxt = inst.rooms[inst.at]
 		if nxt and nxt.arena then
@@ -6836,6 +6879,9 @@ function Dungeon.install(L: any)
 			end,
 			mark = function(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number)
 				telegraph(inst, shape, at, opts, after, dmg, nil)
+			end,
+			lift = function(inst: any, player: Player, to: Vector3)
+				D.fall.back(inst, player, to, false, "The ground went, and you were thrown clear. Keep running!")
 			end,
 			maxHp = function(inst: any): number
 				local most = 0
@@ -6954,9 +7000,13 @@ function Dungeon.install(L: any)
 				end
 				continue
 			end
-			-- (platforms over nothing: whoever falls is put back where they last stood)
-			if inst.islands then
-				fallCheck(inst)
+			-- (whoever has fallen out of the Gate is put back where they last stood)
+			do
+				local ok, err = pcall(D.fall.step, inst, now)
+				if not ok and not inst.fallSaid then
+					inst.fallSaid = true
+					warn("[Dungeon] the ground: " .. tostring(err))
+				end
 			end
 			-- the first room wakes a moment after you arrive; the others when someone walks in (an
 			-- arena's next round when the floor has had a moment's quiet; a fork's when someone walks

@@ -1614,6 +1614,24 @@ DRAW.heal = function(d)
 		DRAW.beam({ at = d.at, to = d.to, c = d.c or { 120, 255, 170 }, t = 0.5 })
 	end
 end
+-- a healer at its spell (the green line and its green light are the server's, so they end with it),
+-- and the spell broken: the light flies apart
+DRAW.mending = function(d)
+	local F = cfx()
+	if F then
+		pcall(F.puff, "plus", CFrame.new(v3(d.at)), 6, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+	end
+end
+DRAW.mendBroken = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at), 14, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+		pcall(F.puff, "motes", CFrame.new(at), 10, Color3.fromRGB(230, 255, 238), 1)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play("frost.shatter", at, { volume = 0.8, pitch = 1.3 })
+	end)
+end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)
 	local at, r = v3(d.at), d.r or 30
