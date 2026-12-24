@@ -298,6 +298,7 @@ AbilitySfx.COMBO = COMBO
 local UI = {
 	ready = { { "ab.ui.ready", 0.8 }, { "ab.ui.ready.chime", 0.5, 1.1, 0.03 } },
 	noMana = { { "ab.ui.nomana", 1 }, { "ab.ui.fizzle", 0.6, 1, 0.02 } },
+	press = { { "ab.whoosh", 0.5, 1.35 } },
 	notReady = { { "ab.ui.nomana", 0.7, 1.35 }, { "ab.ui.nomana", 0.5, 1.2, 0.07 } },
 }
 AbilitySfx.UI = UI
@@ -1131,6 +1132,14 @@ function AbilitySfx.noMana(slot: string?)
 	AbilitySfx.start()
 	if rate("ui:noMana", 3) then
 		playCue(AbilitySfx.uiCue("noMana"), nil, { volume = 1, pitch = 1, prio = 3 })
+	end
+end
+
+-- a move's key goes down: one light breath, now (its own wind-up follows on the server's word)
+function AbilitySfx.press(slot: string?)
+	AbilitySfx.start()
+	if rate("ui:press", 5) then
+		playCue(AbilitySfx.uiCue("press"), nil, { volume = 0.45, pitch = SLOT_PITCH[slot or ""] or 1, prio = 2 })
 	end
 end
 

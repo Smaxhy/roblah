@@ -1515,6 +1515,8 @@ function HunterLive.start(opts: any?)
 			anim.cancel(ch)
 			anim.cast(ch, slot, 0.22)
 		end)
+		SkillFx.press(ch, ab.id)
+		abilitySfx("press", slot)
 		Event:FireServer("skill", { slot = slot, aim = aim })
 	end
 	HunterLive.useAbility = useAbility
