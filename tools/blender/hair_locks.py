@@ -53,7 +53,7 @@ class Hair:
         self.m = Mesh()
         self.rng = np.random.RandomState(seed)
 
-    def cap(self, line="std", top=0.05, edge=0.025, k=0.62):
+    def cap(self, line="std", top=0.05, edge=0.025, k=0.84):
         c = old.Cut()
         c.cap(old.LINES[line] if isinstance(line, str) else line, top=top, edge=edge)
         m = Mesh()
@@ -323,7 +323,7 @@ def _():
 def _():
     """drawn back to a high tie, parted locks before the face, one great plait to the belt"""
     h = Hair(11)
-    h.cap("pulled", 0.06, 0.03, k=0.6)
+    h.cap("pulled", 0.06, 0.03, k=0.84)
     T = V(0, 0.62, 0.40)
     for i, p in enumerate(around(-62, 242, 13)):
         th = 74 if 230 < p % 360 < 310 else (92 if p < -20 or p > 200 else 100)
@@ -346,7 +346,7 @@ def _():
 def _():
     """parted down the middle to two great buns, long wisps framing the face"""
     h = Hair(13)
-    h.cap("pulled", 0.05, 0.03, k=0.62)
+    h.cap("pulled", 0.05, 0.03, k=0.84)
     for s in (1, -1):
         B = V(s * 0.50, 0.66, 0.06)
         for p in (274, 292, 312, 334, 356, 18, 42, 66, 88):
@@ -373,7 +373,7 @@ def _pulled(h, T, th_side=94, n=15, front=70, w=0.36):
 @style("ponytail_high")
 def _():
     h = Hair(15)
-    h.cap("pulled", 0.05, 0.03, k=0.6)
+    h.cap("pulled", 0.05, 0.03, k=0.84)
     _pulled(h, (0, 0.66, 0.36))
     h.band((0, 0.78, 0.48), 0.17, (0, 0.8, 0.6), 0.055)
     h.tail((0, 0.78, 0.46), [(0, 1.0, 0.72), (0, 0.72, 1.02), (0, 0.10, 1.10), (0, -0.60, 0.98), (0, -1.0, 0.92)], 0.34, 0.15, 8, 0.17)
@@ -385,7 +385,7 @@ def _():
 @style("ponytail_low")
 def _():
     h = Hair(17)
-    h.cap("std", 0.06, 0.03, k=0.6)
+    h.cap("std", 0.06, 0.03, k=0.84)
     _pulled(h, (0, -0.18, 0.66), th_side=82, front=62, n=21, w=0.40)
     h.band((0, -0.22, 0.72), 0.13, (0, 0.7, -0.7), 0.05)
     h.tail((0, -0.20, 0.70), [(0, -0.42, 0.84), (0, -0.85, 0.84), (0, -1.3, 0.80), (0, -1.6, 0.76)], 0.28, 0.13, 7, 0.12)
@@ -400,7 +400,7 @@ def _():
 @style("twintails")
 def _():
     h = Hair(19)
-    h.cap("pulled", 0.05, 0.03, k=0.62)
+    h.cap("pulled", 0.05, 0.03, k=0.84)
     for s in (1, -1):
         T = V(s * 0.58, 0.46, 0.14)
         for p in (274, 292, 312, 334, 356, 18, 42, 66, 88):
@@ -471,7 +471,7 @@ def _():
 @style("undercut")
 def _():
     h = Hair(29)
-    h.cap("fade", 0.02, 0.012, k=0.72)
+    h.cap("fade", 0.02, 0.012, k=1.0)
     h.cap("top", 0.09, 0.05)
     for i, x in enumerate((-0.34, -0.17, 0.0, 0.17, 0.34)):
         for z0, ln, up in ((-0.42, 0.62, 0.30), (-0.06, 0.56, 0.24), (0.24, 0.40, 0.14)):
@@ -553,7 +553,7 @@ def _():
 @style("mohawk")
 def _():
     h = Hair(41)
-    h.cap("fade", 0.012, 0.010, k=0.7)
+    h.cap("fade", 0.012, 0.010, k=1.0)
     for i, (z, y, a) in enumerate(((-0.50, 0.50, -28), (-0.30, 0.62, -14), (-0.08, 0.66, -2), (0.14, 0.64, 12), (0.35, 0.54, 30), (0.52, 0.32, 52), (0.60, 0.04, 78))):
         ln = 0.62 - 0.05 * abs(i - 2)
         d = V(0, math.cos(math.radians(a)), math.sin(math.radians(a)))
@@ -566,7 +566,7 @@ def _():
 def _():
     """drawn up to a knot, the sides shaved close"""
     h = Hair(43)
-    h.cap("fade", 0.014, 0.010, k=0.78)
+    h.cap("fade", 0.014, 0.010, k=1.0)
     h.cap("top", 0.05, 0.012, k=0.7)
     T = V(0, 0.80, 0.14)
     for i, p in enumerate(around(0, 337.5, 16)):

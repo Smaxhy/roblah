@@ -47,7 +47,7 @@ function Outfit.dress(ctx: any, Looks: any)
 	local d = ctx.bottom
 	local bare = d.short or d.skirt == "pleat" or d.wraps or look.shoes == "sandals" or look.shoes == "geta"
 	local leg = if bare then skin else { main = ctx.bottomCol:Lerp(Color3.new(0, 0, 0), 0.35) }
-	Garb.put(ctx, ctx.parts.Torso, "body_torso", skin, { body = true })
+	Garb.put(ctx, ctx.parts.Torso, "body_torso", { main = ctx.skin, under = ctx.bottomCol:Lerp(Color3.new(0, 0, 0), 0.35) }, { body = true })
 	for _, side in { "Left", "Right" } do
 		Garb.put(ctx, ctx.parts[side .. " Arm"], "body_arm", skin, { body = true })
 		Garb.put(ctx, ctx.parts[side .. " Leg"], "body_leg", leg, { body = true })

@@ -1141,52 +1141,52 @@
    "bones": 0
   },
   "hair_wolf": {
-   "verts": 4584,
+   "verts": 4581,
    "tris": 3372,
    "bones": 0
   },
   "hair_undercut": {
-   "verts": 2598,
+   "verts": 2604,
    "tris": 2288,
    "bones": 0
   },
   "hair_pompadour": {
-   "verts": 2739,
+   "verts": 2738,
    "tris": 2416,
    "bones": 0
   },
   "hair_curtain": {
-   "verts": 4040,
+   "verts": 4047,
    "tris": 3044,
    "bones": 0
   },
   "hair_long_straight": {
-   "verts": 3301,
+   "verts": 3326,
    "tris": 2640,
    "bones": 0
   },
   "hair_long_wavy": {
-   "verts": 3513,
+   "verts": 3520,
    "tris": 2620,
    "bones": 0
   },
   "hair_bob": {
-   "verts": 4277,
+   "verts": 4285,
    "tris": 3364,
    "bones": 0
   },
   "hair_pixie": {
-   "verts": 3982,
+   "verts": 3989,
    "tris": 2902,
    "bones": 0
   },
   "hair_spiky": {
-   "verts": 4372,
+   "verts": 4390,
    "tris": 2870,
    "bones": 0
   },
   "hair_messy": {
-   "verts": 4405,
+   "verts": 4411,
    "tris": 3234,
    "bones": 0
   },
@@ -1196,32 +1196,32 @@
    "bones": 0
   },
   "hair_mohawk": {
-   "verts": 1954,
+   "verts": 1992,
    "tris": 1532,
    "bones": 0
   },
   "hair_ponytail_high": {
-   "verts": 4090,
+   "verts": 4092,
    "tris": 3058,
    "bones": 0
   },
   "hair_ponytail_low": {
-   "verts": 4487,
+   "verts": 4502,
    "tris": 3352,
    "bones": 0
   },
   "hair_twin_buns": {
-   "verts": 6061,
+   "verts": 6060,
    "tris": 4248,
    "bones": 0
   },
   "hair_braid": {
-   "verts": 7066,
+   "verts": 7070,
    "tris": 4828,
    "bones": 0
   },
   "hair_hime": {
-   "verts": 3357,
+   "verts": 3389,
    "tris": 2792,
    "bones": 0
   },
@@ -1236,8 +1236,8 @@
    "bones": 0
   },
   "hair_topknot": {
-   "verts": 3623,
-   "tris": 3052,
+   "verts": 3499,
+   "tris": 2968,
    "bones": 0
   },
   "hair_slick": {
@@ -1246,17 +1246,17 @@
    "bones": 0
   },
   "hair_twintails": {
-   "verts": 6317,
+   "verts": 6320,
    "tris": 4416,
    "bones": 0
   },
   "hair_side_swept": {
-   "verts": 4065,
+   "verts": 4070,
    "tris": 2968,
    "bones": 0
   },
   "hair_shaggy": {
-   "verts": 4766,
+   "verts": 4768,
    "tris": 3594,
    "bones": 0
   },

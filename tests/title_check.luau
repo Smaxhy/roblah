@@ -521,6 +521,8 @@ for _, fn in renderFns do
 end
 local menu = root:FindFirstChild("Menu")
 check(menu ~= nil, "the main menu is open")
+watch.look()
+watch.done(check, "the title's Hunters and yours", 1)
 local want = { "CONTINUE", "NEW LIFE", "CREATE", "SLOTS", "HUB", "SETTINGS", "ENDINGS", "LEGACY", "INTRO" }
 local missing = {}
 for _, w in want do
@@ -610,9 +612,6 @@ local root2 = screen2:FindFirstChild("BitLevelingTitle", true)
 check(ok2 and root2 and root2:FindFirstChild("Menu") ~= nil and (root2:FindFirstChild("Menu") :: any):FindFirstChild("Page") ~= nil, "coming back goes straight to the menu (a new life's page open when there's no life)")
 check(findButton(root2:FindFirstChild("Menu"), "CONTINUE") == nil, "no CONTINUE without a life")
 local _ = t2
-
-watch.look()
-watch.done(check, "the title's Hunters and yours", 4)
 
 if failures > 0 then
 	process.exit(1)

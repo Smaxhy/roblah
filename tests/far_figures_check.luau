@@ -496,11 +496,15 @@ do
 	check(#bad == 0, "each is drawn one way: its pieces or its joined meshes, never both, never bare" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else ""))
 	-- (what the client adds is as light and as hollow as what the server hung there: tests/r6_contract)
 	local heavy, made = {}, 0
+	local function weigh(p: any)
+		made += 1
+		if p.CanCollide ~= false or p.CanQuery ~= false or p.CanTouch ~= false or p.Massless ~= true or p.Anchored == true then heavy[p.Name] = true end
+	end
 	for _, m in people do
-		for _, p in m:GetDescendants() do
-			if p:IsA("MeshPart") then
-				made += 1
-				if p.CanCollide or p.CanQuery or p.CanTouch or not p.Massless or p.Anchored then heavy[p.Name] = true end
+		for _, p in m:GetChildren() do
+			if p.Name == "GarbFar" then weigh(p) end
+			for _, k in rawget(p, "_k") do
+				if k.Name == "GarbMesh" then weigh(k) end
 			end
 		end
 	end

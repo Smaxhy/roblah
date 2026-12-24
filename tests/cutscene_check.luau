@@ -24,6 +24,8 @@ local function check(ok, msg)
 	end
 end
 
+pcall(roblox.implementMethod, "Sound", "Play", function() end)
+pcall(roblox.implementMethod, "Sound", "Stop", function() end)
 -- the missing pivot methods (@lune/roblox has no PivotTo), done the way Roblox does them
 roblox.implementMethod("Model", "GetPivot", function(self)
 	local pp = self.PrimaryPart
@@ -124,6 +126,7 @@ local taskStub = {
 local RunService = { RenderStepped = signalOf(renderFns), Heartbeat = signalOf({}), IsStudio = function()
 	return false
 end }
+RunService.RenderStepped.Wait = function() taskStub.wait() return 1 / 30 end
 local TweenService = { Create = function(_, obj, info, goal)
 	local done = {}
 	return {

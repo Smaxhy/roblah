@@ -48,6 +48,7 @@ return function(model: any, o: any?): { string }
 			table.insert(bad, n .. " parts called " .. name)
 		else
 			limbs[name] = p
+			p:SetAttribute("ContractLimb", name) -- (told apart by this: a handle to a part isn't always the same value)
 			if (p.Size - size * k).Magnitude > 1e-3 then table.insert(bad, name .. " is " .. tostring(p.Size)) end
 			if name ~= "HumanoidRootPart" and p.Transparency >= 1 and not o.unseen then table.insert(bad, name .. " is unseen on the server") end
 			if p.Massless then table.insert(bad, name .. " weighs nothing") end
@@ -59,8 +60,11 @@ return function(model: any, o: any?): { string }
 			local j = JOINTS[d.Name]
 			if seen[d.Name] then table.insert(bad, "two " .. d.Name) end
 			seen[d.Name] = true
-			if d.Part0 ~= limbs[j[1]] or d.Part1 ~= limbs[j[2]] then table.insert(bad, d.Name .. " joins the wrong parts") end
-			if d.Parent ~= limbs[j[1]] then table.insert(bad, d.Name .. " isn't in the " .. j[1]) end
+			local function is(p: any, name: string): boolean
+				return p ~= nil and p:GetAttribute("ContractLimb") == name
+			end
+			if not is(d.Part0, j[1]) or not is(d.Part1, j[2]) then table.insert(bad, d.Name .. " joins the wrong parts") end
+			if not is(d.Parent, j[1]) then table.insert(bad, d.Name .. " isn't in the " .. j[1]) end
 			if k == 1 and not o.posed and not near(d.C0, j[3]) then table.insert(bad, d.Name .. "'s C0 is not the classic one") end
 			if k == 1 and not near(d.C1, j[4]) then table.insert(bad, d.Name .. "'s C1 is not the classic one") end
 		end
@@ -109,6 +113,7 @@ return function(model: any, o: any?): { string }
 		end
 	end
 	local said = 0
+	for _, p in limbs do p:SetAttribute("ContractLimb", nil) end
 	for id, p in parts do
 		p:SetAttribute("ContractId", nil)
 		if isLimb[id] then continue end
