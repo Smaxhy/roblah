@@ -1088,7 +1088,7 @@ function Server.start()
 			if payload.confirm ~= true then
 				return { ok = false, error = "Your current life isn't over." }
 			end
-			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life")
+			sim:kill(current, nil, (Content.deathCauses and Content.deathCauses.walkedAway) or "Walked away from this life", true)
 			recordDeath(session, current)
 		end
 		-- what the last life met goes on the list of things the next lives see far less of, so
