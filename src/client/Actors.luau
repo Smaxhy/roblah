@@ -134,7 +134,9 @@ local function finish(self: any, parent: Instance)
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
-			d.Massless = d ~= self.root
+			if d.Parent ~= model then
+				d.Massless = true -- (what's worn; the limbs are the plain R6 ones, untouched)
+			end
 		elseif d:IsA("Humanoid") then
 			d:Destroy()
 		end
@@ -176,6 +178,7 @@ function Actors.person(parent: Instance, o: any): any
 			(model :: any):ScaleTo(o.scale)
 		end)
 		self.scale = if scaled then o.scale else 1
+		model:SetAttribute("ActorScale", self.scale) -- (a child: the same R6 body, smaller as a whole)
 	end
 	if o.weapon and o.weapon ~= true then
 		local WM = hunter("WeaponModels")
