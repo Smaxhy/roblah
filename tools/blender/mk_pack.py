@@ -1,7 +1,8 @@
 """
 MONSTER KIT, THE PACKER (BitLeveling): every design into src/shared/Hunter/MonsterPack: Monsters01..
-(the meshes' text), Designs.luau (what each monster is made of) and init.luau (the index). Its own
+(the meshes' text), Designs01.. (what each monster is made of) and init.luau (the index). Its own
 folder: the character kit's packer (pack_kit.py) and the weapons' (wk_pack.py) never touch it.
+(Designs01, 02...: no script of the game is longer than Roblox's own editor takes.)
 
 A mesh is a weapon kit mesh (wk_pack.py) in version 3: its mirrored halves fold about the body's
 middle (a u16 after the size), and each colour is (slot, tone): a colour of the KIND's and how light
@@ -237,6 +238,32 @@ def squeeze(raw):
     return kept("z", raw, lambda: pk.deflate(raw))
 
 
+def private(ms):
+    """a colour only one design names goes by a number (own1, own2...): the names must fit a byte"""
+    count = {}
+    for m in ms.values():
+        m.used = sorted({s for _, g, *_ in m.pieces for s in g.s} | {b[3] for _, g, *_ in m.pieces for b in g.boxes})
+        for s in m.used:
+            count[s] = count.get(s, 0) + 1
+    for m in ms.values():
+        new = {s: "own%d" % (i + 1) for i, s in enumerate(s for s in m.used if count[s] == 1)}
+        if not new:
+            continue
+        done = set()
+        for _, g, *_ in m.pieces:
+            if id(g) not in done:
+                done.add(id(g))
+                g.s = [new.get(s, s) for s in g.s]
+                g.boxes = [tuple(b[:3]) + (new.get(b[3], b[3]),) + tuple(b[4:]) for b in g.boxes]
+        for s, n in new.items():
+            m.slots[n] = m.slots[s]
+            for c in (m.glow, m.solid):
+                if s in c:
+                    c.add(n)
+            if s in m.clear:
+                m.clear[n] = m.clear[s]
+
+
 def main(designs, make, only=None):
     global MAKE
     MAKE = make
@@ -248,8 +275,16 @@ def main(designs, make, only=None):
             ms[i] = m
             if e:
                 bad.append("%s: %s" % (i, e))
+        import mk_kinds as mk
+
+        # (a boss that fails wears its kind's model until it is mended; a kind may not)
+        for b in [b for b in bad if b.split(":")[0] not in mk.KINDS]:
+            print("LEFT OUT " + b)
+            ms.pop(b.split(":")[0], None)
+            bad.remove(b)
         if bad:
             raise SystemExit("FAILED\n" + "\n".join(bad))
+    private(ms)
     slots, names, points = [], [], []
     for m in ms.values():
         used = {s for _, g, *_ in m.pieces for s in g.s} | {b[3] for _, g, *_ in m.pieces for b in g.boxes}
@@ -265,6 +300,8 @@ def main(designs, make, only=None):
         for n in m.points:
             if n not in points:
                 points.append(n)
+    if max(len(slots), len(names), len(points)) > 250:
+        raise SystemExit("too many names: %d colours, %d joints, %d points" % (len(slots), len(names), len(points)))
     # the groups: a joint's flesh and its gear, apart by rank and phase; glow and clear by colour
     cache = {}
     groups = {}
@@ -344,7 +381,10 @@ def main(designs, make, only=None):
             if own is None:
                 own = (0, m.joints[m.order[ji]]["at"], np.eye(3), np.full(3, 0.1), None, "Block", 0, 0)
             rows.append((ji, own, 1))
-            extra += [(q[0] * (1.6 if what(m, q[4]) == 1 else 1), ji, q) for q in L if q is not own]
+            # (what stands on the ground stays, however small: nobody floats)
+            foot = lambda q: float(q[1][1]) - float(np.abs(np.asarray(q[2])[1]) @ np.asarray(q[3])) / 2 < 0.12 and not q[7]  # noqa: E731
+            low = min((float(q[1][1]) for q in L if foot(q)), default=0) if not foot(own) else None
+            extra += [(q[0] * (1.6 if what(m, q[4]) == 1 else 1) + (9 if low is not None and foot(q) and float(q[1][1]) == low else 0), ji, q) for q in L if q is not own]
         extra.sort(key=lambda q: -q[0])
         most = (BOSSBLOCKS if m.kind.get("boss") else MAXBLOCKS) + len(m.order) // 3
         for _, ji, q in extra[: max(0, most - len(rows))]:
@@ -385,12 +425,18 @@ def main(designs, make, only=None):
     rows = ["%d,%d,%d,%d" % (meshes[n]["bytes"], meshes[n]["raw"], meshes[n]["nv"], meshes[n]["nt"]) for n in order]
     text = "\n".join("\t\t.. " * (i > 0) + '"%s;"' % ";".join(rows[i:i + 60]) for i in range(0, len(rows), 60)) if rows else '""'
     q = lambda L: '"' + " ".join(L) + '"'  # noqa: E731
+    books = [[]]
+    for line in out:
+        if sum(map(len, books[-1])) + len(line) > MODULE_BYTES:
+            books.append([])
+        books[-1].append(line)
     open(os.path.join(DEST, "init.luau"), "w").write(HEAD % ("THE MONSTERS INSIDE THE PLACE: the index", "\tMesh m1, m2...: its packed bytes, unpacked bytes, vertices, triangles (Hunter/MonsterKit reads\n\tthem); modules: { name, the first mesh in it }; the names the designs count from 0.\n")
-           + "return {\n\tformat = 2,\n\tslots = %s,\n\tjoints = %s,\n\tpoints = %s,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (q(slots), q(names), q(points), ", ".join('{ "%s", %d }' % x for x in zip(mods, first)), text))
-    open(os.path.join(DEST, "Designs.luau"), "w").write(HEAD % ("WHAT EACH MONSTER IS MADE OF", "\tid = { packed bytes, unpacked bytes, text }: Hunter/MonsterKit reads one when its kind is first built.\n") + "return {\n" + "\n".join(out) + "\n}\n")
+           + "return {\n\tformat = 2,\n\tslots = %s,\n\tjoints = %s,\n\tpoints = %s,\n\tdesigns = %d,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (q(slots), q(names), q(points), len(books), ", ".join('{ "%s", %d }' % x for x in zip(mods, first)), text))
+    for i, L in enumerate(books):
+        open(os.path.join(DEST, "Designs%02d.luau" % (i + 1)), "w").write(HEAD % ("WHAT EACH MONSTER IS MADE OF", "\tid = { packed bytes, unpacked bytes, text }: Hunter/MonsterKit reads one when its kind is first built.\n") + "return {\n" + "\n".join(L) + "\n}\n")
     tot = sum(os.path.getsize(os.path.join(DEST, f)) for f in os.listdir(DEST))
     uniq = sum(x["nt"] for x in meshes.values())
-    print("%d designs, %d meshes, %d different triangles (%d drawn), %.0f KB of Luau (%.0f KB designs)" % (len(ms), len(order), uniq, sum(s["tris"] for s in stats.values()), tot / 1e3, os.path.getsize(os.path.join(DEST, "Designs.luau")) / 1e3))
+    print("%d designs, %d meshes, %d different triangles (%d drawn), %.0f KB of Luau (%.0f KB designs)" % (len(ms), len(order), uniq, sum(s["tris"] for s in stats.values()), tot / 1e3, sum(map(len, out)) / 1e3))
     ts = sorted((s["tris"], i) for i, s in stats.items())
     print("  triangles: least %s, middle %s, most %s; meshes a monster %.1f, blocks %.1f" % (ts[0], ts[len(ts) // 2], ts[-1], sum(s["meshes"] for s in stats.values()) / len(stats), sum(s["blocks"] for s in stats.values()) / len(stats)))
     json.dump(stats, open(os.path.join(pk.OUT, "mk_pack.json"), "w"), indent=0)

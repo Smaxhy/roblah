@@ -412,7 +412,10 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		orderN = 0
 		if not view then
 			sub.Text = ""
-			note("The Legacy book is out of reach right now. Try again in a moment.")
+			Kit.again(body, "The Legacy book didn't load.", nextOrder(), function()
+				load(call("lgOpen", {}))
+				render()
+			end)
 			m.setTab(tab)
 			return
 		end

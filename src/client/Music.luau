@@ -1,140 +1,596 @@
 --[[
-	Background music by mood (Config.music). Calm on purpose: a mood holds for at least
-	`hold` seconds before the ambient music may change, and big moments (fights, bosses)
-	play on their own track over the top while the ambient track pauses, then the ambient
-	track picks up where it left off.
+	MUSIC (client). One track at a time, chosen by the moment you are in.
 
-		Music.start(config)
-		Music.setMood("calm")         -- the ambient mood for where you are (held, not instant)
-		Music.moment("battle", 60)    -- a fight: its own track until endMoment() or the time runs out
-		Music.endMoment()
-		Music.setEnabled(false)       -- the player's mute toggle
-		Music.setVolume(0.6)          -- the player's music slider
+	What there is to play, where and why: shared/Hunter/Score (docs/MUSIC.md). This plays it: loads
+	the next track before the last one goes, crossfades, keeps every track at one level, remembers
+	what you heard, leaves quiet between tracks, and takes another when one won't load.
+
+		Music.start(Config.music)
+		Music.setMood("life")         the life screens: what fits where you are (held a while)
+		Music.cut("death")            the same, at once
+		Music.moment("fight", 60)     over a mood, until endMoment() or the time runs out
+		Music.scene("cityDay" | nil)  walking the world: over the moods (client/MusicWatch)
+		Music.sting("win")            once, over everything, then back; a new fight ends it early
+		Music.lift()                  the boss's last phase: the track's biggest part, now
+		Music.prepare("bossS")        load what comes next
+		Music.duck(amount, seconds)   dips under a heavy blow      Music.talk(seconds)   under words
+		Music.setEnabled(on)  Music.setVolume(0..1)  Music.isEnabled()
+		Music.now() -> { name, by, place }?    for the one line in Settings
+		Music.QUIET                   a cue of nothing at all
+
+	The owner's own uploads win when their number is set on this script (Score.CUES[..].own):
+	attributes Threshold (title), AfterRain (life, walking a Gate), Breach (fights), LastLight (bosses).
+
+	Nothing runs per frame: a look four times a second, and tweens for the fades.
 ]]
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
-local Music = {}
+local Music: any = {}
+Music.QUIET = "quiet"
+Music.TICK = 0.25
+Music.LOAD_WAIT = 5 -- seconds a track may take before another of the same mood is asked for too
+Music.STING_WAIT = 2.5 -- (a win's fanfare that comes later than this is left out)
+Music.REMEMBER = 6 -- the last few tracks, not picked again while there is another
+Music.RESUME = 240 -- a place you left this long ago or less goes on where its track was
 
-local cfg = nil
-local group = nil
-local ambient = {} -- two Sounds that crossfade between ambient tracks
-local current = 1
-local momentSound = nil -- fights and bosses play here, over a paused ambient track
-local mood = nil -- the ambient mood that's playing
-local wanted = nil -- the ambient mood we'd like (applied when the hold runs out)
-local lastSwitch = -math.huge
-local momentMood = nil
-local momentToken = 0
-local enabled = true
-local lastTrack = {}
+local Score: any = nil
+local cfg: any = {}
+local group: any = nil
 local started = false
-local scene,returnMood=nil,nil
-local unavailable={}
-local function checkLoad(sound,id,backup)
-    local uri=sound.SoundId
-    task.delay(10,function()
-        if sound.Parent and sound.SoundId==uri and not sound.IsLoaded and not unavailable[id] then
-            unavailable[id]=true
-            local active=if sound==momentSound then momentMood~=nil else sound==ambient[current] and not momentMood
-            if active and id~=backup then
-                sound.SoundId="rbxassetid://"..backup
-                sound:Play()
-            end
-        end
-    end)
+local enabled = true
+local playerVolume = 0.6
+
+local mood: string? = nil -- the life screens' cue, as asked for
+local nextMood: string? = nil -- one waiting for the hold to be over
+local scene: string? = nil -- the world's
+local moment: any = nil -- { cue, over }
+local sting: any = nil -- { cue, over, seen, begun }
+
+local cue: string? = nil -- what is being played for
+local voice: any = nil -- what sounds: { key, track, sound, cue, at }
+local pending: any = nil -- { cue, tries = { voice }, at, out, into, sting }
+local restUntil = 0 -- quiet until then
+local moodAt = 0
+local ready: { any } = {} -- loaded ahead: { key, sound }
+local chosen: { [string]: string } = {} -- cue -> the track prepared for it
+local recent: { string } = {}
+local bad: { [string]: number } = {} -- didn't load, until when it isn't asked for again
+local left: { [string]: any } = {} -- cue -> { key, pos, at }
+local lastSting: { [string]: number } = {}
+local refused: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- sounds the store wouldn't give
+local openingSince: number? = nil
+local talkUntil = 0
+local groupTween: any = nil
+
+-- ── the table ───────────────────────────────────────────────────────────────
+local function score(): any
+	if Score == nil then
+		local ok, s = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Score") :: any)
+		end)
+		Score = if ok then s else false
+	end
+	return Score or { TRACKS = {}, CUES = {}, SAFE = {}, ALIAS = {}, cue = function()
+		return nil, nil
+	end }
+end
+local function defOf(name: string?): any
+	local def = score().cue(name)
+	return def
+end
+local function keyOf(name: string?): string?
+	if name == nil or name == Music.QUIET then
+		return name
+	end
+	local _, key = score().cue(name)
+	return key
+end
+local function isFight(name: string?): boolean
+	local def = defOf(name)
+	return def ~= nil and def.kind == "fight"
+end
+-- (the owner's upload for this cue, if its number is set)
+local function trackOf(key: string): any
+	local own = string.match(key, "^own:(.+)$")
+	if own then
+		local id = tonumber(script:GetAttribute(own))
+		return id and id > 0 and { id = id, name = own, by = "Your own track", from = 0, gain = 1 } or nil
+	end
+	return score().TRACKS[key]
 end
 
-local playerVolume = 0.6 -- the player's music slider (0-1); 0.6 plays at the configured volume
-
-local function volume(): number
-    return if enabled then math.min(.34,(cfg.volume or .35)*playerVolume*1.04) else 0
+local function usable(key: string): boolean
+	return (bad[key] or 0) <= os.clock() and trackOf(key) ~= nil
+end
+-- what to play for a cue: the owner's own first; else one of its tracks that you didn't just hear
+local function pick(name: string, skip: { [string]: boolean }?): string?
+	local not_ = skip or {}
+	local seen: { [string]: boolean } = {}
+	local at: string? = name
+	local last: string? = nil
+	while at and not seen[at] do
+		seen[at] = true
+		local def = score().CUES[at]
+		if not def then
+			break
+		end
+		if def.own and usable("own:" .. def.own) and not not_["own:" .. def.own] then
+			return "own:" .. def.own
+		end
+		local best: string? = nil
+		local fresh, oldest = {}, math.huge
+		for _, key in def.tracks do
+			if usable(key) and not not_[key] then
+				local heard = table.find(recent, key)
+				if not heard then
+					table.insert(fresh, key)
+				elseif heard < oldest then
+					best, oldest = key, heard
+				end
+			end
+		end
+		if #fresh > 0 then
+			return if def.order then fresh[1] else fresh[math.random(1, #fresh)]
+		elseif best and (best ~= recent[#recent] or #def.tracks > 1 or def.boss or not def.back) then
+			return best
+		end
+		last = last or best
+		at = def.back
+	end
+	local def = score().CUES[name]
+	local safe = def and score().SAFE[def.kind]
+	return last or (if safe and not seen[safe] then pick(safe, skip) else nil)
+end
+local function heard(key: string)
+	local at = table.find(recent, key)
+	if at then
+		table.remove(recent, at)
+	end
+	table.insert(recent, key)
+	while #recent > Music.REMEMBER do
+		table.remove(recent, 1)
+	end
 end
 
-local function fadeTo(sound, target: number, seconds: number)
+-- ── sounds ──────────────────────────────────────────────────────────────────
+local function base(): number
+	-- (the setting: 0.6 is where it starts)
+	return if enabled then math.min(0.34, (cfg.volume or 0.35) * playerVolume * 1.04) else 0
+end
+local function loudness(v: any): number
+	local def = defOf(v.cue)
+	return math.clamp(base() * (v.track.gain or 1) * (def and def.level or 1), 0, 0.5)
+end
+local function fade(sound: any, to: number, seconds: number)
 	local ok = pcall(function()
-		TweenService:Create(sound, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { Volume = target }):Play()
+		TweenService:Create(sound, TweenInfo.new(math.max(0.02, seconds), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Volume = to }):Play()
 	end)
 	if not ok then
-		sound.Volume = target
+		sound.Volume = to
 	end
 end
-
-local function pick(name: string): number?
-	local cue = ({title="Threshold",semi="AfterRain",relaxing="AfterRain",calm="AfterRain",battle="Breach",intense="Breach",boss="LastLight",hero="LastLight"})[name]
-	local id = cue and tonumber(script:GetAttribute(cue))
-	if id and id > 0 then return id end
-	local list = {}
-    for _,track in (cfg.moods and cfg.moods[name]) or {} do
-        if not unavailable[track] then table.insert(list,track) end
-    end
-    if #list==0 and cfg.moods[name] then return 1837064422 end
-	if not list or #list == 0 then
+local function make(key: string): any
+	local track = trackOf(key)
+	if not track then
 		return nil
 	end
-	if #list == 1 then
-		return list[1]
-	end
-	local id = list[math.random(1, #list)]
-	if id == lastTrack[name] then
-		id = list[(table.find(list, id) or 1) % #list + 1]
-	end
-	lastTrack[name] = id
-	return id
-end
-
--- start a new ambient track in `name`, crossfading from the old one
-local function playAmbient(name: string)
-	local id = pick(name)
-	if not id then
-		return
-	end
-	mood = name
-	lastSwitch = os.clock()
-	local old = ambient[current]
-	current = if current == 1 then 2 else 1
-	local new = ambient[current]
-	new.SoundId = "rbxassetid://" .. tostring(id)
-	new.Volume = 0
-    checkLoad(new,id,1837064422)
-	new.TimePosition = 0
-	pcall(function()
-		new:Play()
-	end)
-	if momentMood then
-		-- a fight is on: start quietly underneath, it comes up when the fight ends
+	local s = Instance.new("Sound")
+	s.Name = "Track_" .. string.gsub(key, "%W", "_")
+	s.SoundId = "rbxassetid://" .. tostring(track.id)
+	s.Volume = 0
+	s.Looped = false
+	s.SoundGroup = group
+	s.Parent = group
+	-- (asked for by name: a sound nobody plays may not be fetched on its own. A refusal is known at once)
+	task.spawn(function()
 		pcall(function()
-			new:Pause()
-		end)
-	else
-		fadeTo(new, volume(), cfg.fade or 2.5)
-	end
-	fadeTo(old, 0, cfg.fade or 2.5)
-	task.delay((cfg.fade or 2.5) + 0.1, function()
-		if ambient[current] ~= old then
-			pcall(function()
-				old:Stop()
+			game:GetService("ContentProvider"):PreloadAsync({ s }, function(_: any, status: any)
+				if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+					refused[s] = true
+				end
 			end)
-		end
+		end)
+	end)
+	return s
+end
+local function loaded(sound: any): boolean
+	local ok, is = pcall(function()
+		return sound.IsLoaded
+	end)
+	return ok and is == true
+end
+local function drop(sound: any, after: number)
+	task.delay(after, function()
+		pcall(function()
+			sound:Stop()
+		end)
+		pcall(function()
+			sound:Destroy()
+		end)
 	end)
 end
-
-local function hold(): number
-	return cfg.hold or 90
+local function lengthOf(v: any): number
+	local ok, n = pcall(function()
+		return v.sound.TimeLength
+	end)
+	return if ok and type(n) == "number" and n > 5 then n else v.track.len or 120
+end
+local function position(v: any): number
+	local ok, n = pcall(function()
+		return v.sound.TimePosition
+	end)
+	return if ok and type(n) == "number" then n else 0
+end
+local function playing(v: any): boolean
+	local ok, on = pcall(function()
+		return v.sound.IsPlaying
+	end)
+	return not ok or on == true
 end
 
--- switch to the wanted mood if the current one has had its time
-local function settle()
-	if not started or momentMood or not wanted or wanted == mood then
+-- a track loaded ahead, or one that starts loading now
+local function take(key: string): any
+	for i, r in ready do
+		if r.key == key then
+			table.remove(ready, i)
+			return r.sound
+		end
+	end
+	return make(key)
+end
+function Music.prepare(name: string?)
+	local k = keyOf(name)
+	if not started or not enabled or playerVolume <= 0.01 or not k or k == Music.QUIET then
 		return
 	end
-	if os.clock() - lastSwitch >= hold() then
-		playAmbient(wanted)
+	local key = chosen[k]
+	if not key or not usable(key) then
+		key = pick(k)
+		if not key then
+			return
+		end
+		chosen[k] = key
+	end
+	for _, r in ready do
+		if r.key == key then
+			return
+		end
+	end
+	local s = make(key :: string)
+	if s then
+		table.insert(ready, { key = key, sound = s })
+		-- (three at most: a phone's memory)
+		while #ready > 3 do
+			drop(table.remove(ready, 1).sound, 0)
+		end
 	end
 end
 
-function Music.start(config)
+-- ── from one to the next ────────────────────────────────────────────────────
+local leaving: any = nil -- the one fading out
+local function hush(seconds: number)
+	if voice then
+		local v = voice
+		voice = nil
+		-- (asked twice in a moment: the one from before is gone at once, never three together)
+		if leaving then
+			fade(leaving, 0, 0.1)
+		end
+		leaving = v.sound
+		fade(v.sound, 0, seconds)
+		drop(v.sound, seconds + 0.05)
+	end
+end
+local function forget()
+	if pending then
+		for _, t in pending.tries do
+			drop(t.sound, 0)
+		end
+		pending = nil
+	end
+end
+-- remember where a place's track was, so that it can go on
+local function keepPlace()
+	if voice and cue and voice.cue == cue then
+		local def = defOf(cue)
+		if def and def.kind ~= "sting" and position(voice) < lengthOf(voice) - 20 then
+			left[cue] = { key = voice.key, pos = position(voice), at = os.clock() }
+		end
+	end
+end
+local function try(p: any, key: string, from: number?)
+	local track = trackOf(key)
+	local s = track and take(key)
+	if s then
+		table.insert(p.tries, { key = key, track = track, sound = s, cue = p.cue, from = from or track.from or 0 })
+		p.asked[key] = true
+		p.last = os.clock()
+	end
+end
+local function begin(p: any, t: any)
+	for _, other in p.tries do
+		if other ~= t then
+			drop(other.sound, 0)
+		end
+	end
+	pending = nil
+	hush(p.out)
+	voice = t
+	t.at = os.clock()
+	bad[t.key] = nil
+	chosen[p.cue] = nil
+	heard(t.key)
+	-- (both: Play starts from the last second a script has set)
+	pcall(function()
+		t.sound.TimePosition = t.from
+	end)
+	pcall(function()
+		t.sound:Play()
+	end)
+	if t.from > 0 then
+		pcall(function()
+			t.sound.TimePosition = t.from
+		end)
+	end
+	fade(t.sound, loudness(t), p.into)
+	if sting and p.sting then
+		sting.begun = os.clock()
+		local def = defOf(p.cue)
+		local whole = lengthOf(t) - t.from
+		sting.over = os.clock() + math.min(def.hold or whole, whole)
+	end
+end
+-- ask for a track of a cue; it takes over when it is loaded (what sounds now goes on until then)
+local function ask(name: string, o: any)
+	forget()
+	local p: any = { cue = name, tries = {}, asked = {}, at = os.clock(), last = os.clock(), out = o.out, into = o.into, sting = o.sting }
+	pending = p
+	local key = o.key or chosen[name] or pick(name)
+	if key and not usable(key) then
+		key = pick(name)
+	end
+	if key then
+		try(p, key, o.from)
+	end
+	if p.tries[1] and loaded(p.tries[1].sound) then
+		begin(p, p.tries[1])
+	end
+end
+
+local function between(r: any): number
+	return if type(r) == "table" then r[1] + math.random() * (r[2] - r[1]) else 0
+end
+
+-- what the moment asks for
+local function openingOn(): boolean
+	-- (the loading screen's and the opening film's own track: UI/LoadingScreen, OpeningCutscene)
+	local s = SoundService:FindFirstChild("OpeningMusic") :: any
+	if s == nil then
+		openingSince = nil
+		return false
+	end
+	openingSince = openingSince or os.clock()
+	-- (if one is ever left behind, the game doesn't stay silent for it)
+	return os.clock() - (openingSince :: number) < 180 and (s.Volume > 0.03 or s:GetAttribute("Early") == true)
+end
+local function wanted(): string?
+	if openingOn() then
+		return Music.QUIET
+	end
+	if scene and isFight(scene) then
+		return scene
+	end
+	return if moment then moment.cue else scene or mood
+end
+
+local function change(to: string?)
+	local was = cue
+	local wasFight = isFight(was)
+	keepPlace()
+	cue = to
+	restUntil = 0
+	if to == nil or to == Music.QUIET then
+		forget()
+		hush(if wasFight then 3.5 else 2)
+		return
+	end
+	local def = defOf(to)
+	-- the same track fits here too: it simply goes on
+	if voice and def and table.find(def.tracks, voice.key) and not (def.boss or wasFight) then
+		voice.cue = to
+		fade(voice.sound, loudness(voice), 1.5)
+		forget()
+		return
+	end
+	local back = left[to :: string]
+	local from, key = nil, nil
+	if back and os.clock() - back.at < (if def.kind == "fight" then 40 else Music.RESUME) and usable(back.key) and not def.boss then
+		key, from = back.key, back.pos
+	end
+	if def.kind == "bed" then
+		if wasFight then
+			-- room to breathe after a fight
+			forget()
+			hush(3.5)
+			restUntil = os.clock() + between({ 5, 9 })
+			Music.prepare(to)
+			return
+		end
+		ask(to :: string, { key = key, from = from, out = cfg.fade or 2.5, into = cfg.fade or 2.5 })
+	elseif def.boss then
+		-- the beat of its entrance: a cut
+		ask(to :: string, { out = 0.15, into = 0.1 })
+	else
+		ask(to :: string, { key = key, from = from, out = 0.6, into = 0.35 })
+	end
+end
+
+local function ended()
+	-- this one is over: a bed leaves quiet, a fight goes on
+	local def = defOf(cue)
+	if not def then
+		hush(1)
+		return
+	end
+	if def.kind == "bed" then
+		left[cue :: string] = nil
+		hush(0.4)
+		restUntil = os.clock() + between(def.rest)
+	elseif def.kind == "fight" then
+		ask(cue :: string, { out = 1.6, into = 0.5 })
+	end
+end
+
+local function endSting()
+	sting = nil
+	forget()
+	local to = wanted()
+	local def = defOf(to)
+	if def and def.kind == "bed" then
+		local after = restUntil
+		cue = to
+		hush(2)
+		restUntil = math.max(after, os.clock())
+	else
+		cue = nil
+		if to == nil or to == Music.QUIET then
+			cue = to
+			hush(2)
+		end
+	end
+end
+
+-- ── the look, four times a second ───────────────────────────────────────────
+local function bus(to: number, seconds: number)
+	if groupTween then
+		pcall(function()
+			groupTween:Cancel()
+		end)
+		groupTween = nil
+	end
+	if seconds <= 0 then
+		group.Volume = to
+		return
+	end
+	pcall(function()
+		groupTween = TweenService:Create(group, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { Volume = to })
+		groupTween:Play()
+	end)
+end
+local function dips()
+	if talkUntil > 0 and os.clock() >= talkUntil then
+		talkUntil = 0
+		bus(1, 0.8)
+	end
+end
+
+function Music.step()
+	if not started then
+		return
+	end
+	local now = os.clock()
+	dips()
+	if not enabled or playerVolume <= 0.01 then
+		-- (off: nothing plays and nothing loads)
+		if voice or pending or cue then
+			forget()
+			hush(0.4)
+			cue = nil
+			sting = nil
+			for _, r in ready do
+				drop(r.sound, 0)
+			end
+			table.clear(ready)
+		end
+		return
+	end
+	if moment and now >= moment.over then
+		moment = nil
+	end
+	-- (a life's mood holds a while before it may change)
+	if nextMood and (now - moodAt >= (cfg.hold or 90) or not voice) then
+		mood, nextMood, moodAt = nextMood, nil, now
+	end
+
+	-- a track on its way
+	if pending then
+		local p = pending
+		local got: any = nil
+		local no = 0
+		for _, t in p.tries do
+			if loaded(t.sound) then
+				got = t
+				break
+			elseif refused[t.sound] then
+				no += 1
+				bad[t.key] = now + 180
+			end
+		end
+		if got then
+			for _, t in p.tries do
+				if t ~= got and (refused[t.sound] or now - p.at > Music.LOAD_WAIT) then
+					bad[t.key] = now + 180
+				end
+			end
+			begin(p, got)
+		elseif p.sting and now - p.at > Music.STING_WAIT then
+			endSting()
+		elseif #p.tries < 6 and (no == #p.tries or now - p.last >= (if #p.tries < 3 then Music.LOAD_WAIT else 20)) then
+			-- (the first ones may still come: whichever is there first plays)
+			local key = pick(p.cue, p.asked)
+			if key then
+				try(p, key)
+			end
+			p.last = now
+		end
+	end
+
+	-- a sting plays over everything, until it is over or a new fight starts
+	if sting then
+		local want = wanted()
+		if want ~= sting.seen and isFight(want) then
+			sting = nil
+			cue = nil
+		elseif sting.begun and (now >= sting.over or (voice and now - voice.at > 1 and not playing(voice))) then
+			local def = defOf(sting.cue)
+			restUntil = now + (def and def.after or 8)
+			endSting()
+		else
+			return
+		end
+	end
+
+	local want = wanted()
+	if want ~= cue then
+		change(want)
+		return
+	end
+	if want == nil or want == Music.QUIET or pending then
+		return
+	end
+	if not voice then
+		if now >= restUntil then
+			local back = left[want :: string]
+			local resume = back and now - back.at < Music.RESUME and usable(back.key)
+			ask(want :: string, { key = if resume then back.key else nil, from = if resume then back.pos else nil, out = 0.5, into = if isFight(want) then 0.35 else 3 })
+			left[want :: string] = nil
+		end
+		return
+	end
+	-- the end of a track (a fight's next one comes in over its last seconds)
+	local at, whole = position(voice), lengthOf(voice)
+	local tail = if isFight(want) then 2.5 else 0.3
+	if at >= whole - tail or (now - voice.at > 1.5 and not playing(voice)) then
+		ended()
+	elseif isFight(want) and at >= whole - 20 and not chosen[want :: string] then
+		Music.prepare(want)
+	end
+end
+
+-- ── what the game calls ─────────────────────────────────────────────────────
+function Music.start(config: any)
 	if started or not config or config.enabled == false then
 		return
 	end
@@ -143,169 +599,142 @@ function Music.start(config)
 	group = Instance.new("SoundGroup")
 	group.Name = "LifeSimMusic"
 	group.Parent = SoundService
-	for i = 1, 2 do
-		local s = Instance.new("Sound")
-		s.Name = "Ambient" .. i
-		s.Volume = 0
-		s.Looped = false
-		s.SoundGroup = group
-		s.Parent = group
-		ambient[i] = s
-		-- a track that ends is followed by the wanted mood (or another track of this one)
-		pcall(function()
-			s.Ended:Connect(function()
-				if ambient[current] == s and not momentMood then
-					playAmbient(wanted or mood or "semi")
-				end
-			end)
-		end)
-	end
-	momentSound = Instance.new("Sound")
-	momentSound.Name = "Moment"
-	momentSound.Volume = 0
-	momentSound.Looped = true
-	momentSound.SoundGroup = group
-	momentSound.Parent = group
-	-- check the hold now and then, so a wanted mood isn't stuck behind a long track
+	score()
 	task.spawn(function()
 		while started do
-			task.wait(10)
-			settle()
+			task.wait(Music.TICK)
+			local ok, err = pcall(Music.step)
+			if not ok then
+				warn("[Music] " .. tostring(err))
+				task.wait(5)
+			end
 		end
 	end)
-end
-
--- The ambient mood for where the player is. The first one plays at once; after that a
--- mood holds for `hold` seconds (Config.music.hold) before it may change.
-function Music.scene(name)
-    if not started or name==scene then return end
-    if not scene then returnMood=wanted or mood or "calm" end
-    scene=name
-    wanted=name or returnMood or "calm"
-    if momentMood then Music.endMoment() end
-    if wanted~=mood then playAmbient(wanted) end
 end
 
 function Music.setMood(name: string?)
-    if scene then returnMood=name or returnMood return end
-	if not started or not name then
+	local key = keyOf(name)
+	if not started or not key then
 		return
 	end
-	wanted = name
-	if mood == nil then
-		if not momentMood then
-			playAmbient(name)
-		end
+	if key == mood then
+		nextMood = nil
 		return
 	end
-	settle()
+	local a, b = defOf(mood), defOf(key)
+	if mood and a and b and a.group and a.group == b.group and scene == nil then
+		nextMood = key
+	else
+		mood, nextMood, moodAt = key, nil, os.clock()
+	end
 end
-
--- Plays a mood right away, skipping the hold (the intro and the death screen use this).
 function Music.cut(name: string?)
-    if scene then returnMood=name or returnMood return end
-	if not started or not name or momentMood then
-		return
-	end
-	wanted = name
-	if name ~= mood then
-		playAmbient(name)
+	local key = keyOf(name)
+	if started and key then
+		mood, nextMood, moodAt = key, nil, os.clock()
 	end
 end
 
--- A fight or a boss: its own track over the top; the ambient track pauses underneath.
+function Music.scene(name: string?)
+	if not started then
+		return
+	end
+	local key = keyOf(name)
+	if key == scene then
+		return
+	end
+	-- (day into night, a district into the next: a track that has just begun is heard out. The
+	-- caller asks again)
+	local a, b = defOf(scene), defOf(key)
+	if a and b and a.group and a.group == b.group and voice and voice.cue == scene and os.clock() - voice.at < (cfg.hold or 90) then
+		return
+	end
+	scene = key
+end
+
 function Music.moment(name: string, seconds: number?)
-    if scene then return end
-	if not started or not name then
-		return
+	local key = keyOf(name)
+	if started and key then
+		moment = { cue = key, over = os.clock() + (seconds or 60) }
 	end
-	local id = pick(name)
-	if not id then
-		return
-	end
-	momentToken += 1
-	local token = momentToken
-	if momentMood ~= name then
-		momentMood = name
-		momentSound.SoundId = "rbxassetid://" .. tostring(id)
-        checkLoad(momentSound,id,9042613158)
-		momentSound.Volume = 0
-		momentSound.TimePosition = 0
-		pcall(function()
-			momentSound:Play()
-		end)
-	end
-	fadeTo(momentSound, volume(), 0.8)
-	local amb = ambient[current]
-	fadeTo(amb, 0, 0.8)
-	task.delay(0.85, function()
-		if momentMood and momentToken == token then
-			pcall(function()
-				amb:Pause()
-			end)
-		end
-	end)
-	task.delay((seconds or 60) + 0.05, function()
-		if momentToken == token then
-			Music.endMoment()
-		end
-	end)
+end
+function Music.endMoment()
+	moment = nil
 end
 
--- Ends a moment: the fight track fades out and the ambient track resumes where it was.
-function Music.endMoment()
-	if not started or not momentMood then
+function Music.sting(name: string)
+	local key = keyOf(name)
+	if not started or not enabled or playerVolume <= 0.01 or not key then
 		return
 	end
-	momentMood = nil
-	momentToken += 1
-	fadeTo(momentSound, 0, 1.5)
-	task.delay(1.6, function()
-		if not momentMood then
-			pcall(function()
-				momentSound:Stop()
-			end)
+	-- (the same moment told by two messages is one)
+	if lastSting[key] and os.clock() - lastSting[key] < 20 then
+		return
+	end
+	lastSting[key] = os.clock()
+	if not sting then
+		keepPlace()
+	end
+	sting = { cue = key, seen = wanted(), over = math.huge }
+	cue = key
+	restUntil = 0
+	ask(key, { out = 1.1, into = 0.12, sting = true })
+end
+
+-- the last phase: on to the track's biggest part if it hasn't been there yet, else a stronger track.
+-- Returns the cue to go on with.
+function Music.lift(stronger: string): string
+	if voice and cue and voice.cue == cue and isFight(cue) then
+		local rise = voice.track.rise
+		if rise and position(voice) < rise - 4 then
+			ask(cue, { key = voice.key, from = rise, out = 0.25, into = 0.1 })
+			return cue
 		end
-	end)
-	local amb = ambient[current]
-	pcall(function()
-		amb:Resume()
-	end)
-	fadeTo(amb, volume(), 2)
-	settle()
+	end
+	return keyOf(stronger) or stronger
 end
 
 function Music.setEnabled(on: boolean)
 	enabled = on
-	if not started then
-		return
-	end
-	if momentMood then
-		fadeTo(momentSound, volume(), 0.4)
-	else
-		fadeTo(ambient[current], volume(), 0.4)
+	if started and voice then
+		fade(voice.sound, loudness(voice), 0.4)
 	end
 end
-
--- The player's music volume (0-1), from the settings slider.
+-- the player's music volume (0-1), from the settings slider
 function Music.setVolume(v: number)
 	playerVolume = math.clamp(v, 0, 1)
-	if not started then
-		return
-	end
-	if momentMood then
-		fadeTo(momentSound, volume(), 0.3)
-	elseif ambient[current] then
-		fadeTo(ambient[current], volume(), 0.3)
+	if started and voice then
+		fade(voice.sound, loudness(voice), 0.3)
 	end
 end
-
 function Music.isEnabled(): boolean
 	return enabled
 end
 
--- (v0.18) a big moment (a heavy blow, a boss's new phase): the music dips under it, then comes
--- back up over `seconds`
+-- (App) somebody of this life has just died
+function Music.grieving(life: any): boolean
+	for _, c in type(life) == "table" and life.conditions or {} do
+		if c.id == "grief" then
+			return true
+		end
+	end
+	return false
+end
+
+-- (Settings) what is playing, as the library names it
+function Music.now(): any
+	if not voice or not enabled then
+		return nil
+	end
+	local def = defOf(voice.cue)
+	return { name = voice.track.name, by = voice.track.by, place = def and def.say or nil }
+end
+-- (tests and the mod menu) where it stands
+function Music.state(): any
+	return { cue = cue, key = voice and voice.key, pos = voice and position(voice), pending = pending ~= nil, resting = voice == nil and restUntil > os.clock(), sting = sting and sting.cue, scene = scene, mood = mood }
+end
+
+-- a heavy blow, a boss's new phase: the music dips under it and comes back over `seconds`
 local duckToken = 0
 function Music.duck(amount: number, seconds: number)
 	local g = group
@@ -314,15 +743,24 @@ function Music.duck(amount: number, seconds: number)
 	end
 	duckToken += 1
 	local mine = duckToken
-	g.Volume = math.clamp(1 - amount, 0.2, 1)
+	local full = if talkUntil > os.clock() then 0.5 else 1
+	bus(math.clamp(full * (1 - amount), 0.2, 1), 0)
 	task.delay(math.max(0.08, seconds * 0.35), function()
 		if mine ~= duckToken or not g.Parent then
 			return
 		end
-		pcall(function()
-			game:GetService("TweenService"):Create(g, TweenInfo.new(seconds * 0.65, Enum.EasingStyle.Sine), { Volume = 1 }):Play()
-		end)
+		bus(if talkUntil > os.clock() then 0.5 else 1, seconds * 0.65)
 	end)
+end
+-- somebody speaks: half as loud until they are done
+function Music.talk(seconds: number)
+	if not group then
+		return
+	end
+	if talkUntil <= os.clock() then
+		bus(0.5, 0.3)
+	end
+	talkUntil = math.max(talkUntil, os.clock() + math.clamp(seconds, 0.5, 12))
 end
 
 return Music

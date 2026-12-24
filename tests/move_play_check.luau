@@ -78,7 +78,7 @@ local function cast(seconds: number, hands: ((number) -> ())?, foes: any?): (num
 		if heard then
 			for i = stamped, #env.serverLog.all do
 				local e = env.serverLog.all[i]
-				if e.fx == "play" or e.fx == "ability" then
+				if e.fx == "play" or e.fx == "ability" or e.fx == "reign" then
 					table.insert(heard, { t = k / 10, d = e })
 				end
 			end
@@ -112,9 +112,13 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
+	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
 	local n = 0
+	local only = process.env.PLAY_ONLY -- (a pattern: just these plays, for the beats)
 	for play, p in MP.PLAYS do
+		if only and not string.find(play, only) then
+			continue
+		end
 		for form in p.forms do
 			n += 1
 			put(play, form)
@@ -142,7 +146,7 @@ if process.args[1] ~= "alike" then
 				a, b = alone / unit, again / unit
 			end
 			table.insert(rows, string.format("%-10s %-9s %.2f alone, %.2f played", play, form, a, b))
-			if p.dmg > 0 and math.max(a, b) < 0.4 and not NEEDS[play] then
+			if p.dmg > 0 and math.max(a, b) < 0.4 and not NEEDS[play] and not NEEDS[play .. " " .. form] then
 				table.insert(quiet, play .. " " .. form)
 			end
 			if math.max(a, b) > 1.35 then
@@ -161,7 +165,7 @@ if process.args[1] ~= "alike" then
 	end
 	local said = {}
 	for i = w0 + 1, #(env.warnings or {}) do
-		if string.find(env.warnings[i], "Plays", 1, true) or string.find(env.warnings[i], "ability", 1, true) then
+		if string.find(env.warnings[i], "Plays", 1, true) or string.find(env.warnings[i], "Reigns", 1, true) or string.find(env.warnings[i], "ability", 1, true) then
 			said[env.warnings[i]] = true
 		end
 	end
@@ -169,7 +173,7 @@ if process.args[1] ~= "alike" then
 	for w in said do
 		table.insert(list, w)
 	end
-	check(n >= 60, n .. " forms of play go off")
+	check(n >= 60 or only, n .. " forms of play go off")
 	check(#list == 0, "none of them fails", table.concat(list, " | "))
 	check(#odd == 0, "each ends by itself", table.concat(odd, ", "))
 	check(#quiet == 0, "each does its work on one foe", table.concat(quiet, ", "))

@@ -27,6 +27,7 @@ local blocks = require("./block_look")
 local h = H.new({ tier = "high", step = 1 / 20, noImages = PLAIN })
 local SkillFx = h.SkillFx
 local PlayFx = h.optional("PlayFx")
+local ReignFx = h.optional("ReignFx")
 local Pieces = h.optional("FxPieces")
 local roblox = require("@lune/roblox")
 local failed = 0
@@ -43,6 +44,11 @@ end
 local errors = {}
 h.onError = function(e)
 	table.insert(errors, tostring(e))
+end
+h.onWarn = function(t)
+	if string.find(t, "Fx]", 1, true) then
+		table.insert(errors, t)
+	end
 end
 local A = h.Abilities
 local boxes = {}
@@ -69,7 +75,8 @@ for _, take in takes do
 				d[k] = home(v)
 			elseif type(v) == "table" and type(v[1]) == "table" then
 				for i, x in v do
-					v[i] = home(x)
+					-- (a walking thing says { which, x, z })
+					v[i] = if d.ev == "walk" then { x[1], x[2] - 3000, x[3] - 3000 } else home(x)
 				end
 			end
 		end
@@ -78,6 +85,12 @@ for _, take in takes do
 		local ok, res
 		if d.fx == "ability" then
 			ok, res = pcall(SkillFx.play, d)
+		elseif d.fx == "reign" then
+			-- (what a Monarch leaves standing: client/ReignFx)
+			ok, res = pcall(ReignFx.on, d)
+			if ok and res == false then
+				silent["reign " .. tostring(d.id) .. " " .. tostring(d.ev)] = true
+			end
 		else
 			ok, res = pcall(PlayFx.on, d)
 			if ok and res == false then

@@ -84,10 +84,17 @@ local function pack(): any
 				local a, b, c, d = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
 				rows[i] = { own.modules[m][1], tonumber(a), tonumber(b), tonumber(c), tonumber(d) }
 			end
-			local okD, D = pcall(function()
-				return require(f:FindFirstChild("Designs"))
-			end)
-			texts = if okD and type(D) == "table" then D else {}
+			texts = {}
+			for n = 1, own.designs or 1 do
+				local okD, D = pcall(function()
+					return require(f:FindFirstChild(if own.designs then string.format("Designs%02d", n) else "Designs"))
+				end)
+				if okD and type(D) == "table" then
+					for id, row in D do
+						texts[id] = row
+					end
+				end
+			end
 		end
 	end
 	return index or nil

@@ -3,7 +3,6 @@
 > **Skyline on the Codex branch** · [Build and handoff](skyline/README.md) · [Open tasks](skyline/TASKS.md) · [Test results](skyline/TESTS.md)
 > The earlier notes below may describe another branch or older controls.
 
-
 This is the one page to read if you pick the project up yourself, or start a new Claude Code
 session on it. It is kept up to date after every merge, so whatever is on the branch matches it.
 
@@ -1620,7 +1619,6 @@ The islands are **not** places to travel to. They exist only while their arc run
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
-
 ### How often the city speaks (24 December)
 
 `server/HunterLive/CityVoice.luau` is the only place where the city by itself puts something on a
@@ -1717,7 +1715,6 @@ an investment gives back in `LL.BETS`.
   `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
 - A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.
 
-<<<<<<< HEAD
 ## 20. A boss comes in, changes and falls (filmed scenes in a fight)
 
 | What | Where |
@@ -1743,8 +1740,8 @@ party skips it by majority; nothing over an open menu; one at a time; less of ev
 frame fails, the lens is lost, the boss goes, you fall, leave or get a new body, or the Gate ends,
 the camera is yours within a second. A scene takes the room's size from rays and the named spots as
 it plays, never from a table.
-=======
-## 20. The Red Gate is a forest
+
+## 21. The Red Gate is a forest
 
 A Red Gate (1 live Gate in 50, `HunterWork.RED`) looks like any other for three seconds. Then its light
 turns, the way back is gone and the wall in front falls onto one open snow forest at night, 1.9 million
@@ -1770,7 +1767,7 @@ A story's own Red Gates keep their written rooms.
   `inst = S.HunterLive.dungeons.of(player)`. `tests/red_forest_check` walks it, `tests/red_hard_check` plays
   whole nights with measured Hunters and prints the table, `tests/red_gate_check` covers the odds and the hoard.
 
-## 21. What else happens in a Gate
+## 22. What else happens in a Gate
 
 `HunterLive/DungeonTurns.luau`: the halls a Gate's goal leaves alone each get one TURN, so a run is a goal, two
 to four turns and a boss found one way or another. Thirteen of them (`Turns.DEFS`, seven open to E-rank, all by B):
@@ -1782,4 +1779,48 @@ penalty. A Hunter never gets one of the last five (`life.hw.gateTurns`), nor twi
 has kegs or a gong about one time in three, and the boss is found hurt, asleep or with two elites in three
 runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
 menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.
->>>>>>> integ-1224g
+
+## 23. The pace: from one fight to the next
+
+What a player waits for, walks through or presses for nothing, and the tests that keep it short.
+
+- **From the title to a fight: three presses.** CONTINUE, then NEXT GOAL on the life screen when it is a Gate
+  (`action = "nextGate"`, `Opening.luau`; the App asks the server's `hwWalk` with `to = "gate"`): you are put down
+  in front of one you can go into. Walk up and go in: alone in the server the press itself takes you in, and the
+  door says the Gate's rank, danger and owner first. With somebody else there it asks who comes along.
+- **NEXT GATE** (`HunterLive/NextGate.luau`): a cleared Gate has a second light beside EXIT, straight into another
+  that stands open in the city and that the roster lets you into, of your rank or one under. When none is, the
+  Association posts one. Never a Red Gate or a Double Dungeon. In a raid the leader's press takes whoever has said
+  yes, by their own press on the light; nobody else is moved. The taxi has "The nearest Gate" too, and so does the
+  map's button. EXIT comes out where you went in.
+- **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), half a second as you walk into the
+  next (`APPROACH_WAIT`), and a 1.4 times run for up to 7 seconds after a cleared hall, over as anything wakes.
+- **A run of kills** (`HunterLive/KillRun.luau`): one after another within 6 seconds and you run faster; 20 in a
+  row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
+- **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
+  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 10 brings something (`Milestones.luau`).
+- `tests/play_pace_check` walks and fights a Gate at a player's own speed (`boss 3` prints what a boss does, ten
+  seconds at a time; `year` counts the life side's presses), `tests/next_gate_check` goes from one Gate to the
+  next, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
+  (a person's reading speed is a model), `tests/kill_run_check` the run.
+
+## 24. Every monster, boss and ride is a model of its own
+
+All of them are drawn in headless Blender by `tools/blender/mk_*.py` and travel inside the place as data
+(`Hunter/MonsterPack`, generated: never edit or merge it by hand, run the packer again).
+
+- **A kind's design** is one function in a family's file (`mk_fam_*.py`, `@design("grey_wolf")`), put together from
+  bodies (`mk_bodies`), heads (`mk_heads`), clothes and armour (`mk_wear`) and gear (`mk_gear`). Bosses are in
+  `mk_fam_boss1` to `boss6` (`tb_` a place's own, `mid_` the ones halfway, `wb_` the world bosses, `ws_` and `hc_` the
+  stories'), rides and mounts in `mk_fam_rides`. A piece with `phase=2` shows from a boss's second half on.
+- **Look at it**: `python mk_view.py goblin out.png`; every kind on one sheet: `python mk_all.py out.jpg`.
+- **Pack it**: `python mk_kinds.py pack` (only what changed is done again; `MK_CACHE` is where it remembers).
+- **In the game** `Hunter/MonsterKit` builds the joints and about twenty plain blocks shaped like it on the server;
+  each client puts the meshes over them when it first sees that kind, 3 milliseconds a frame, the nearest first.
+  Far off, on Low, and where a place may not build meshes, the blocks stay: always whole, never bare.
+  The joints are the same Motor6Ds as ever, so `client/MonsterAnim`, `MonsterMoves` and `ColossusAnim` move them.
+- **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
+  is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
+  Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
+- **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
+  half that shows), `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.

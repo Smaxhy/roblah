@@ -1010,16 +1010,21 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.list(box, 8)
 		Kit.label(box, { Name = "ChooseHead", Text = "CHOOSE YOUR SUBCLASS", FontFace = F.display, TextSize = if narrow then 17 else 22, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, ZIndex = Z + 15 })
 		local okNow, whyNot = canChoose()
-		Kit.label(box, { Name = "ChooseAbout", Text = string.format("Pick one of three. It gives you new moves and a tree of %d stars with three branches: attack, defence and movement. It costs 4 points. You keep it until you release your class tree.", Sub.TREE_SIZE), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = Z + 15 })
+		Kit.label(box, { Name = "ChooseAbout", Text = string.format("Pick one of three. It decides how you play, and which Monarch you can become. It comes with new moves and a tree of %d stars. It costs 4 points. You keep it until you release your class tree.", Sub.TREE_SIZE), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = Z + 15 })
 		if not okNow and whyNot then
 			Kit.label(box, { Name = "ChooseWhy", Text = "Not yet: " .. whyNot, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.warn, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = Z + 15 })
 		end
-		local row = make("Frame", { Name = "Choices", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, ZIndex = Z + 15 }, box)
-		if narrow then
-			Kit.list(row, 8)
-		else
-			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill, ItemLineAlignment = Enum.ItemLineAlignment.Stretch }, row)
-		end
+		-- (what a Monarch asks of this life: Hard or Extreme. The server says which this one is)
+		local need = make("Frame", { Name = "Need", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, ZIndex = Z + 15 }, box)
+		local Cards = require(script.Parent:WaitForChild("CrownCards")) :: any
+		local said = Cards.need(need, nil, Z + 15, 1)
+		task.spawn(function()
+			local ok, res = pcall(call, "hwLadder")
+			if ok and type(res) == "table" and type(res.ladder) == "table" and need.Parent then
+				said:Destroy()
+				Cards.need(need, res.ladder, Z + 15, 1)
+			end
+		end)
 		local pickArmed: string? = nil
 		local buttons: { [string]: any } = {}
 		local function paintButtons()
@@ -1029,29 +1034,27 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				b.TextColor3 = if okNow then C.ink else C.faint
 			end
 		end
-		for i, pv in Filter.preview(class, Abilities) do
-			local col = Color3.fromRGB(pv.color.core[1], pv.color.core[2], pv.color.core[3])
-			local cardF = make("Frame", { Name = "Sub_" .. pv.id, LayoutOrder = i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 15 }, row)
-			Kit.corner(cardF, 8)
-			Kit.stroke(cardF, C.strokeHi, 1, 0.7)
-			Kit.padding(cardF, 10, 10, 10, 10)
-			Kit.list(cardF, 5)
-			Kit.label(cardF, { Name = "Name", Text = string.upper(pv.name), FontFace = F.display, TextSize = 17, TextColor3 = col:Lerp(WHITE, 0.35), Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = Z + 16 })
-			Kit.label(cardF, { Name = "Blurb", Text = pv.blurb, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2, ZIndex = Z + 16 })
+		local previews: { [string]: any } = {}
+		for _, pv in Filter.preview(class, Abilities) do
+			previews[pv.id] = pv
+		end
+		-- (each card: the Monarch it ends in, how it plays, its ultimate, what it needs; then its moves)
+		Cards.draw(box, { name = "Choices", prefix = "Sub_", class = class, narrow = narrow, z = Z + 15, order = 5, under = function(cardF: any, crown: any)
+			local pv = previews[crown.id]
 			local names = {}
 			for _, br in pv.branches do
 				table.insert(names, string.format("<font color=\"#%s\">%s</font> (%s)", Kit.hex(TYPE_COLOR[br.role] or C.mana), esc(br.name), string.lower(TYPE_WORD[br.role] or "")))
 			end
-			Kit.label(cardF, { Name = "Branches", RichText = true, Text = "<b>Branches:</b> " .. table.concat(names, ", "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, ZIndex = Z + 16 })
+			Kit.label(cardF, { Name = "Branches", RichText = true, Text = "<b>Branches:</b> " .. table.concat(names, ", "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 12, ZIndex = Z + 16 })
 			local moveNames = {}
 			for k, m in pv.moves do
 				if k <= 6 then
 					table.insert(moveNames, esc(m.name))
 				end
 			end
-			Kit.label(cardF, { Name = "Moves", RichText = true, Text = string.format("<b>First moves:</b> %s%s", table.concat(moveNames, ", "), if #pv.moves > 6 then string.format(" and %d more", #pv.moves - 6) else ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 4, ZIndex = Z + 16 })
-			Kit.label(cardF, { Name = "Later", RichText = true, Text = string.format("<b>Later:</b> S+ %s, SS+ %s, SSS+ %s. %d more moves on the way.", esc(pv.t1), esc(pv.t2), esc(pv.monarch), pv.later), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 5, ZIndex = Z + 16 })
-			local b = make("TextButton", { Name = "Choose_" .. pv.id, LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = C.mana, AutoButtonColor = okNow, Text = "", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 16 }, cardF)
+			Kit.label(cardF, { Name = "Moves", RichText = true, Text = string.format("<b>First moves:</b> %s%s", table.concat(moveNames, ", "), if #pv.moves > 6 then string.format(" and %d more", #pv.moves - 6) else ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 13, ZIndex = Z + 16 })
+			Kit.label(cardF, { Name = "Later", RichText = true, Text = string.format("<b>Later:</b> S+ %s, SS+ %s, SSS+ %s. %d more moves on the way.", esc(pv.t1), esc(pv.t2), esc(pv.monarch), pv.later), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 14, ZIndex = Z + 16 })
+			local b = make("TextButton", { Name = "Choose_" .. pv.id, LayoutOrder = 15, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = C.mana, AutoButtonColor = okNow, Text = "", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 16 }, cardF)
 			Kit.corner(b, 6)
 			buttons[pv.id] = b
 			b.Activated:Connect(function()
@@ -1069,7 +1072,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				armed = pv.node
 				chartFocused()
 			end)
-		end
+		end })
 		paintButtons()
 		local back = make("TextButton", { Name = "ChooseBack", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = "BACK TO THE SKY", TextColor3 = C.manaHi, FontFace = F.display, TextSize = 13, ZIndex = Z + 15 }, box)
 		Kit.corner(back, 6)
@@ -2135,6 +2138,10 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 	end
 	hookDrag()
+	-- (from the class page: straight to the choice of three)
+	if o.choose and tab == "sky" and not who().sub then
+		openChooser()
+	end
 	local setTabBase = setTab
 	setTab = function(id: string)
 		setTabBase(id)

@@ -18,6 +18,9 @@ local hues = {ice=C(158,225,255), mine=C(255,177,76), nest=C(193,234,103), hive=
 hues.grove,hues.jungle,hues.bamboo=C(190,236,140),C(236,226,130),C(206,240,170)
 hues.slime,hues.lichtower,hues.mirror=C(150,255,160),C(140,255,170),C(214,218,255)
 hues.lavatube,hues.obsidian=hues.lair,hues.forge
+-- (a forest's leaves: two shades to mix, the lower ones, what they are made of, what hangs from them)
+local LEAF={grove={C(32,72,62),C(58,104,66),C(40,86,66)},bamboo={C(72,118,62),C(128,162,84),C(92,138,70)},
+	papergarden={C(236,190,196),C(250,226,222),C(244,206,206),M.Cardboard,C(250,238,226)}}
 local function draw(root, room, family, id,low)
 	local size, c = room:GetAttribute("ArtSize"),room:GetAttribute("ArtCenter")
 	local w,h,d = size.X/2, size.Y, size.Z/2
@@ -57,6 +60,7 @@ local function draw(root, room, family, id,low)
 	end
     if low and family=="court" then return end
     if family=="forest" then
+        local leaf=LEAF[id] or LEAF.grove
         for side=-1,1,2 do
             for i=1,12,(if low then 3 else 1) do
                 local z=d*(i-6.5)/6
@@ -64,12 +68,12 @@ local function draw(root, room, family, id,low)
                 -- (under this room's own roof, where it has one lower than the wood's)
                 -- (broad boughs up against the roof: as balls they hung in the air on nothing)
                 local y=math.max(24,h-3-rng:NextNumber(0,3))
-                block("Needle veil",x,y,z,V(38,7,30),C(32,72,62):Lerp(C(58,104,66),rng:NextNumber(0,.6)),M.LeafyGrass,A(.05,i,.06))
-                block("Needle veil",x-side*9,y-3.4,z+5,V(20,5,17),C(40,86,66),M.LeafyGrass,A(-.06,i*1.7,.05))
+                block("Needle veil",x,y,z,V(38,7,30),leaf[1]:Lerp(leaf[2],rng:NextNumber(0,.6)),leaf[4] or M.LeafyGrass,A(.05,i,.06))
+                block("Needle veil",x-side*9,y-3.4,z+5,V(20,5,17),leaf[3],leaf[4] or M.LeafyGrass,A(-.06,i*1.7,.05))
                 for j=1,3 do
                     local l=rng:NextNumber(6,19)
                     l=math.min(l,math.max(3,y-20))
-                    local vine=block("Moss",x+j*4-8,y-l/2-3,z+(j%2)*5,V(.45,l,.34),C(78,122,79),M.Grass,A(.05,0,.08))
+                    local vine=block("Moss",x+j*4-8,y-l/2-3,z+(j%2)*5,V(.45,l,.34),leaf[5] or C(78,122,79),leaf[4] or M.Grass,A(.05,0,.08))
                     if i%3==1 and j==2 then drift(vine,C(236,242,134)) end
                 end
             end
@@ -217,6 +221,11 @@ function Art.step(model)
 	if family~="coast" then
         local owner=folder
         local low=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X<850
+        pcall(function() low=low or require(script.Parent.Graphics).applied=="low" end)
+        -- (the small things of a hall's scene, server/HunterLive/DungeonScenes: a weak device goes without)
+        for _,p in found:GetDescendants() do
+            if p:IsA("BasePart") and p:GetAttribute("Fine") then p.LocalTransparencyModifier=if low then 1 else 0 end
+        end
         task.defer(function()
             if owner~=folder then return end
             local ok,err=pcall(function()

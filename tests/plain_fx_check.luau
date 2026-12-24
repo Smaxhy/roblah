@@ -7,7 +7,6 @@
 	    marks, bosses, a Hunter's own, weapons, Gates, scenes), and every frame every part in the world
 	    that is not a body is looked at (tests/block_census): no lit (Neon) shape, no plain block, no
 	    flat sheet, no bare ribbon, no plain square
-	    (the plays of tests/play_fx_check and the weapons of tests/weapon_sweep_check are counted there)
 	  - every move draws something of light, nothing fails, and the caps hold
 	Run: lune run tests/plain_fx_check [low|base|high] [part/of] [section,section] [table]
 	     (e.g. base 1/4 moves: every fourth move; table: prints every row, with its place in the code)
@@ -17,6 +16,51 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local H = require("../tools/vfx/fx_harness")
 local Census = require("./block_census")
+
+-- A crash of Lune itself ends with exit code 0, and would read as a pass. So the run is a child of this
+-- one, and only its own last line ("all good") counts.
+if not process.env.PLAIN_FX_CHILD then
+	local args = { "run", "tests/plain_fx_check", "--" }
+	for _, a in process.args do
+		if a ~= "--" then
+			table.insert(args, a)
+		end
+	end
+	local env = {}
+	for k, v in process.env do
+		env[k] = v
+	end
+	env.PLAIN_FX_CHILD = "1"
+	local stdio, task = require("@lune/stdio"), require("@lune/task")
+	local child = process.create("lune", args, { env = env })
+	task.spawn(function()
+		while true do
+			local s = child.stderr:read()
+			if not s then
+				break
+			end
+			stdio.ewrite(s)
+		end
+	end)
+	local tail = ""
+	while true do
+		local s = child.stdout:read()
+		if not s then
+			break
+		end
+		stdio.write(s)
+		tail = string.sub(tail .. s, -4000)
+	end
+	local last = string.match(tail, "([^\n]+)%s*$") or ""
+	if child:status().ok and string.match(last, "^plain effects %(%a+%): all good$") then
+		process.exit(0)
+	end
+	if not string.match(last, "^plain effects %(%a+%): ") then
+		print("plain effects: FAILED, it never got to its end (Lune crashed or was stopped)")
+	end
+	process.exit(1)
+end
+
 local V = roblox.Vector3.new
 local failed = 0
 local function check(ok: any, name: string, extra: any?)
@@ -40,7 +84,7 @@ for _, a in process.args do
 		end
 	end
 end
-local h = H.new({ tier = TIER, step = 1 / 30, noImages = true })
+local h = H.new({ tier = TIER, step = 1 / 30, noImages = true, random = true })
 local Shipped, Sprites, A = h.optional("FxShipped"), h.FxSprites, h.Abilities
 check(Shipped ~= nil, "client/FxShipped loads")
 
@@ -78,20 +122,37 @@ for k in none do
 end
 check(asked > 100 and #list == 0, "every picture asked for has a stand-in", table.concat(list, ", "))
 
+-- 1b. nobody makes a lit part of their own without client/FxShipped to turn it into light. (What stands
+-- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
+local SCENERY = {
+	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
+	["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+}
+local raw = {}
+for _, file in fs.readDir("src/client") do
+	local name = string.match(file, "^(.+)%.luau$")
+	if name and not SCENERY[name] then
+		local src = fs.readFile("src/client/" .. file)
+		local makes = string.find(src, 'Instance.new%("Part"%)') or string.find(src, 'make%("Part"') or string.find(src, 'new%("Part"') or string.find(src, 'Instance.new%(class or "Part"%)')
+		if makes and (string.find(src, "Material.Neon", 1, true) or string.find(src, "M.Neon", 1, true)) and not string.find(src, "FxShipped", 1, true) then
+			table.insert(raw, name)
+		end
+	end
+end
+check(#raw == 0, "every maker of lit parts hands them to client/FxShipped", table.concat(raw, ", "))
+
 -- 2. everything there is to see, a frame at a time
 local errors = {}
 h.onError = function(e)
 	table.insert(errors, tostring(e))
 end
 h.onWarn = h.onError
-local own: { [any]: boolean } = {} -- (what stands in the world: bodies, floors)
+-- (what stands in the world: a body, with its weapon. By attribute: Lune hands out a new face for the
+-- same instance each time, so it can't be a table's key)
 local function body(d: any): boolean
-	if own[d] then
-		return true
-	end
 	local m = d:FindFirstAncestorOfClass("Model")
 	while m do
-		if own[m] then
+		if m:GetAttribute("ABody") then
 			return true
 		end
 		m = m:FindFirstAncestorOfClass("Model")
@@ -155,7 +216,7 @@ local F = h.CombatFx
 local ELEMENTS = { "physical", "fire", "frost", "lightning", "earth", "holy", "void", "venom", "wind", "water", "life", "mana", "sound" }
 local function stand(base: string?, where: any?, stars: number?, shiny: boolean?): any
 	local m = h.rig(base or "plain_katana", where or V(0, 3, 5), stars or 2, shiny)
-	own[h.unwrap(m)] = true
+	h.unwrap(m):SetAttribute("ABody", true)
 	return m
 end
 
@@ -362,8 +423,8 @@ section("weapons", function()
 			SFX.contact(me, { step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
 			SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
 		end)
-		h.reset()
-		h.unwrap(me):Destroy()
+		h.reset() -- (everything standing goes with it)
+		WFX.parent = h.wrap(stage())
 	end
 	local me = stand("plain_katana", V(0, 3, 5), 5)
 	for fam in EFX.TOUCH do
@@ -445,11 +506,7 @@ end)
 
 for _, s in sections do
 	if not only or only[s[1]] then
-		own = {}
 		h.reset()
-		for _, d in h.workspace:GetDescendants() do
-			own[d] = true
-		end
 		local t = os.clock()
 		s[2]()
 		table.clear(steppers)

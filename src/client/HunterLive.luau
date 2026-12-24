@@ -638,6 +638,10 @@ function HunterLive.start(opts: any?)
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
 			return
+		elseif kind == "reign" then
+			-- (what a Monarch leaves standing: client/ReignFx)
+			(require(script.Parent.ReignFx) :: any).on(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -1060,6 +1064,10 @@ function HunterLive.start(opts: any?)
 		if type(d.prog) == "table" and HunterLive.onProg then
 			step("hunter level", HunterLive.onProg, d.prog)
 		end
+		-- what only your Monarch can do: its one small widget
+		if d.reign ~= nil then
+			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
+		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
 			-- (a move that landed leaves a bonus for the next: said by the count of hits)
@@ -1078,6 +1086,7 @@ function HunterLive.start(opts: any?)
 			end, d.denied)
 		end
 		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
+		pcall(function() require(script.Parent:FindFirstChild("MusicWatch") :: any).on(d) end) -- (the music: client/MusicWatch)
 		pcall(function() require(script.Parent:FindFirstChild("WorkBoards") :: any).on(d, call) end) -- (Hunter work: client/WorkBoards, the boards and the travel menu)
 		pcall(function() require(script.Parent:FindFirstChild("PlayerFx") :: any).on(d) end) -- (on the Hunters' own bodies: client/PlayerFx, which hands the moves to client/PlayerAnim)
 	end)
@@ -1378,6 +1387,9 @@ function HunterLive.start(opts: any?)
 		local name = if count > comboSeen then tostring(ch:GetAttribute("ComboName") or "") else nil
 		comboSeen = count
 		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, name)
+		if hud.setWay then
+			hud:setWay(ch and ch:GetAttribute("WayName"), tonumber(ch and ch:GetAttribute("WayStacks")) or 0, tonumber(ch and ch:GetAttribute("WayMost")) or 0, ch and ch:GetAttribute("ManaLow") == true)
+		end
 	end
 
 	-- where the player is aiming: what they're locked on to; else the mouse; on touch or a
@@ -1480,11 +1492,13 @@ function HunterLive.start(opts: any?)
 			end
 			return
 		end
+		-- (a Q goes off hollow with no MP, and a class or a weapon may make a move cheaper: the server
+		-- has the last word when it is close)
 		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
-		if manaNow() < need then
+		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP).", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("Not enough MP for %s (%d MP). Finish strings to earn it back.", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
@@ -2059,7 +2073,7 @@ function HunterLive.start(opts: any?)
 			end
 			if q ~= "" then
 				local el = Abilities.ELEMENTS[ab.element]
-				local hay = string.lower(ab.name .. " " .. ab.desc .. " " .. ab.group .. " " .. ab.shape .. " " .. (if el then el.name else ""))
+				local hay = string.lower(ab.name .. " " .. (ab.about or ab.desc) .. " " .. ab.group .. " " .. ab.shape .. " " .. (if el then el.name else ""))
 				if not string.find(hay, q, 1, true) then
 					return
 				end
@@ -2170,6 +2184,9 @@ function HunterLive.start(opts: any?)
 		if type(d.mana) == "table" then
 			seeMana(d.mana.cur, d.mana.max, d.mana.regen)
 		end
+		if type(d.mp) == "table" and type(d.mp.n) == "number" and hud.gainMp then
+			hud:gainMp(d.mp.n, d.mp.why, d.mp.low)
+		end
 		if type(d.noMana) == "table" then
 			local slot = d.noMana.slot
 			if type(slot) == "string" then
@@ -2205,7 +2222,8 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		panel.Visible = false
-		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord })
+		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord, choose = HunterLive.chooseNext })
+		HunterLive.chooseNext = nil
 	end
 	HunterLive.openProgress = openProgress
 	-- what the one queue draws with, in the city (client/Notices): the fight's line, the small line
@@ -3150,6 +3168,9 @@ function HunterLive.start(opts: any?)
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
+			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
+			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
 			busy = Cinematics.active() == true or ch == nil,
 		}
 	end
@@ -3214,25 +3235,14 @@ function HunterLive.start(opts: any?)
 	-- (the watchdog: whatever happens to a cutscene, the camera and the controls come back)
 	pcall(Cinematics.watch)
 
+	-- (what is played, by what goes on around you: client/MusicWatch)
 	task.spawn(function()
-        local score=require(script.Parent.Music)
-        while gui.Parent do
-            local cue=nil
-            if HunterLive.walking then
-                local hour=Lighting.ClockTime
-                cue=if hour<6 or hour>=18 then "cityNight" else "cityDay"
-                if dungeon then
-                    cue=if dungeon.kind=="duel" then "ring" elseif dungeon.boss and dungeon.state~="cleared" then "raidBoss" elseif dungeon.kind=="double" then "deepForest" else "raidDepths"
-                else
-                    local root=player.Character and player.Character.PrimaryPart
-                    if root and (root.Position-Vector3.new(-4200,0,4200)).Magnitude<760 then cue="bellReef" end
-                end
-            end
-            score.scene(cue)
-            task.wait(.65)
-        end
-        score.scene(nil)
-    end)
+		(require(script.Parent.MusicWatch) :: any).run(function()
+			return { walking = HunterLive.walking, dungeon = dungeon, monsters = monsters }
+		end, function()
+			return gui.Parent ~= nil
+		end)
+	end)
     PlayerCamera.start({
 		root = fxRoot,
 		target = function()
@@ -3896,6 +3906,13 @@ function HunterLive.start(opts: any?)
     target=places and places[name] and name or nil
     if name and not target then toast("Location unavailable",C.crimsonHi) end
    end
+   -- (the map's button is the taxi to one you can go into; no taxi just now: the way there)
+   function HunterLive.rideGate()
+        local r=call("hwTravel",{to="gate"})
+        if r and r.ok then toast(r.toast,C.accentHi) return end
+        if r and r.error then toast(r.error,C.sub) end
+        HunterLive.nearestGate()
+   end
    function HunterLive.nearestGate()
         local root=player.Character and player.Character.PrimaryPart
         local closest,dist=nil,math.huge
@@ -4052,7 +4069,7 @@ function HunterLive.start(opts: any?)
     make("UIStroke",{Color=C.text,Thickness=2},me)
     -- the ways to get about, then the places
     local go=make("Frame",{Name="Go",BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),LayoutOrder=2,ZIndex=Z},list)
-    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.nearestGate() end}} do
+    for i,e in {{"taxi","Taxi and ferry",function() HunterLive.openTaxi() end},{"home","Home and guild",function() HunterLive.openHome() end},{"gate","Nearest Gate",function() HunterLive.rideGate() end}} do
         GuiKit.button({name="Go_"..e[1],text=e[2],plain=true,style="secondary",textSize=13,size=UDim2.new(1/3,if i==3 then 0 else -6,1,0),position=UDim2.fromScale((i-1)/3,0),zIndex=Z,parent=go,onClick=function()
             w.close()
             e[3]()
@@ -4270,6 +4287,11 @@ function HunterLive.start(opts: any?)
 		else
 			openProgress()
 		end
+	end
+	-- (the class page's own way to the choice of a subclass, and the Monarch it leads to)
+	HunterLive.openTree = function()
+		HunterLive.chooseNext = true
+		classPages.open("tree")
 	end
 	progDock = place("skills", function()
 		classPages.open()

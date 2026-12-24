@@ -114,6 +114,21 @@ local function loco(): any
 	return locoMod
 end
 PlayerAnim.locomotion = loco
+-- (how each ride is sat in: Hunter/Rides.SEAT by the design's name, or a summoner's beast)
+local ridesMod: any = nil
+local ASTRIDE = { kind = "hooves", y = -0.5, legs = { 34, 62 }, arms = { 38, -8 }, bow = 5 }
+function PlayerAnim.useRides(mod: any)
+	ridesMod = mod
+end
+local function seatOf(what: any): any
+	if ridesMod == nil then
+		ridesMod = false
+		pcall(function()
+			ridesMod = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter.Rides)
+		end)
+	end
+	return ridesMod and ridesMod.SEAT and (ridesMod.SEAT[what] or ridesMod.SEAT[ridesMod.BEASTS[what] or ""]) or ASTRIDE
+end
 -- (every blow's key poses: client/WeaponMoves)
 local movesMod: any = nil
 function PlayerAnim.useMoves(mod: any)
@@ -1186,20 +1201,29 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			clipInto(p, kind, s.clip, e, 1 - over, low)
 		end
 	end
-	-- in the saddle (client/Movement's mount): astride it, the legs held, not running on its back
-	local saddle = model:GetAttribute("Mounted")
+	-- riding (client/RideModels; how each is sat in: Hunter/Rides.SEAT): the legs held, not running on its back
+	local saddle = model:GetAttribute("Riding") or model:GetAttribute("Mounted")
 	t.w.ride = (t.w.ride or 0) + ((if saddle then 1 else 0) - (t.w.ride or 0)) * (1 - math.exp(-dt * 10))
+	if saddle then
+		t.seat = seatOf(saddle)
+	end
 	if t.w.ride > 0.01 then
+		local seat = t.seat or seatOf(nil)
 		local r, n = t.w.ride, 1 - t.w.ride
-		local bob = math.sin(clock * 11) * 0.06 * math.min(1, speed / 16)
-		p.rl = { p.rl[1] * n + 34 * r, p.rl[2] * n + 62 * r }
-		p.ll = { p.ll[1] * n + 34 * r, p.ll[2] * n + 62 * r }
-		p.root = { p.root[1] * n + 5 * r, p.root[2] * n, (p.root[3] or 0) * n, (p.root[4] or 0) * n + (0.5 + bob) * r, (p.root[5] or 0) * n }
+		local go = math.min(1, speed / 16)
+		local bob = math.sin(clock * 11) * (if seat.kind == "hooves" then 0.06 else 0.015) * go
+		-- (pedals: one foot up as the other goes down)
+		local pedal = (seat.pedal or 0) * math.sin(clock * 0.55 * math.min(speed, 26)) * go
+		local fw, out = seat.legs[1], seat.legs[2]
+		p.rl = { p.rl[1] * n + (fw + pedal) * r, p.rl[2] * n + out * r }
+		p.ll = { p.ll[1] * n + (fw - pedal) * r, p.ll[2] * n + out * r }
+		p.root = { p.root[1] * n + (seat.bow or 0) * r, p.root[2] * n, (p.root[3] or 0) * n, (p.root[4] or 0) * n + (bob - (seat.y or 0)) * r, (p.root[5] or 0) * n }
 		p.plant = p.plant * n
-		-- (the free arm on the reins; the weapon's arm its own)
+		-- (the free arm on the reins, the bars or the wheel; the weapon's arm its own)
 		local rein = r * (1 - t.w.upper)
-		p.la[1], p.la[2] = p.la[1] * (1 - rein) + 38 * rein, p.la[2] * (1 - rein) - 8 * rein
-		p.ra[1], p.ra[2] = p.ra[1] * (1 - rein) + 38 * rein, p.ra[2] * (1 - rein) - 8 * rein
+		local a1, a2 = seat.arms[1], seat.arms[2]
+		p.la[1], p.la[2] = p.la[1] * (1 - rein) + a1 * rein, p.la[2] * (1 - rein) + a2 * rein
+		p.ra[1], p.ra[2] = p.ra[1] * (1 - rein) + a1 * rein, p.ra[2] * (1 - rein) + a2 * rein
 	end
 	-- a fist raised
 	local v = t.victory

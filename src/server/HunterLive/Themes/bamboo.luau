@@ -7,7 +7,8 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local STALK, LEAF, STONE = rgb(52, 80, 38), rgb(70, 120, 60), rgb(58, 58, 54)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 14, 18) else rgb(24, 44, 32), if b.red then rgb(110, 40, 40) else rgb(70, 100, 74))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 14, 18) else rgb(96, 142, 122), if b.red then rgb(110, 40, 40) else rgb(206, 218, 168), 70)
+		K.skyline(b, mid, size, rooms[1].floorY, { far = rgb(126, 164, 136), near = rgb(74, 116, 84), disc = rgb(255, 238, 196), cloud = rgb(240, 240, 214), red = b.red })
 		local r = b.rand
 		-- leaves overhead, so thick the sky is only glimpsed
 		for _ = 1, 10 do
@@ -18,7 +19,7 @@ return function(K)
 	return {
 		names = { halls = { "The Whispering Stand", "The Stone Path", "The Koi Pond", "The Lantern Turn" }, boss = "The Moon-Viewing Clearing", ["break"] = "The Trampled Stand" },
 		floor = { rgb(34, 33, 28), M.Pebble },
-		wall = { rgb(38, 64, 34), M.Grass },
+		wall = { rgb(120, 110, 88), M.Sandstone },
 		trim = { rgb(150, 112, 70), M.Wood },
 		light = rgb(206, 240, 170),
 		bright = 3.1,
