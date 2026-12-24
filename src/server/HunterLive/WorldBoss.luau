@@ -480,7 +480,7 @@ function WorldBoss.kind(E: any, L: any): any
         if ev.enchanted then
             pick = table.clone(pick)
             pick.name = "Stormbound "..pick.name
-            pick.title = "Group hunt • Increased weapon cache drops"
+            pick.title = "a storm in its bones"
         end
         ev.boss = pick
 		ev.home = spot.pos
@@ -606,7 +606,7 @@ function WorldBoss.kind(E: any, L: any): any
 		-- the cutscene: everyone in the city
 		local look = ev.home + Vector3.new(0, math.max(10, ev.height * 0.75), 0)
 		-- (the model carries Boss and the kit's Kind, so the camera frames it; scale for when it can't)
-		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", body=ev.model, score=ev.score, at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
+		E.cine(E.near(ev.home, 420), { kind = "worldBoss", kind2 = "worldBoss", body=ev.model, score=ev.score, at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
 		Npcs.react(ev.home, 260, Map.shelters, Map.waypoints)
 		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
 		if pick.raid then

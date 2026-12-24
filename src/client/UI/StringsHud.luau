@@ -4,8 +4,9 @@
 
 	  under it   what each button would do next, only while it can ("R launch"), and five thin bars:
 	             FLOW, one for each ending that isn't the same one again
-	  a line     low in the middle, that teaches the four things worth knowing, each until you have
-	             done it once
+	  the lesson left, left, right: three buttons low in the middle while a foe is near, each lit as you
+	             press it and the next one bright the moment its press counts. Twice, and it never comes back
+	  a line     under it, only when something needs saying (clicking too fast, a counter open)
 	  the list   every string of the weapon in hand (the Strings key, or the fight menu)
 
 	Left and right are the mouse's two buttons; on a controller RB and RT, on touch ATK and HVY.
@@ -14,11 +15,14 @@
 		StringsHud.blow(node, family, options, left)     your blow began (options: ComboStrings.options;
 		                                           left: seconds the string stays open)
 		StringsHud.word(d)                         the server's word of it (launched, again, miss)
+		StringsHud.cast(path, slot, name, link)    a move came out of the string (ComboStrings.cast)
 		StringsHud.flow(n)                         0 to 5
 		StringsHud.mash()                          clicking too fast to be a string
 		StringsHud.counter()                       a perfect dodge or a parry opened the counter string
 		StringsHud.toggle(family)                  the list
-		StringsHud.step()                          a few times a second
+		StringsHud.step(near)                      a few times a second; near: a foe is close enough to hit
+		                                           opts.known() -> has the lesson been learned (the account
+		                                           remembers), opts.learn(): it has now
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -109,18 +113,19 @@ function StringsHud.start(opts: any)
 			st.root:Destroy()
 		end)
 	end
-	st = { opts = opts, shownUntil = 0, flow = 0, step = 1, done = {}, listFor = nil }
+	st = { opts = opts, shownUntil = 0, flow = 0, step = 1, listFor = nil }
 	-- (beside the fight HUD's own string, one line under it: right edge, 0.42 or 0.36 down)
-	local size = Vector2.new(1280, 720)
+	local size = opts.size or Vector2.new(1280, 720)
 	pcall(function()
 		if opts.gui.AbsoluteSize.X > 50 then
 			size = opts.gui.AbsoluteSize
 		end
 	end)
+	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
 	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
 	local root = new("Frame", { Name = "Strings", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = opts.gui })
 	st.root = root
-	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80), Size = UDim2.fromOffset(220, 28), Parent = root })
+	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80), Size = UDim2.fromOffset(220, 28), Parent = root })
 	st.side = side
 	st.next = row({ Name = "Next", Size = UDim2.new(1, 0, 0, 18), Parent = side }, 6)
 	st.next:FindFirstChildOfClass("UIListLayout").HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -133,43 +138,101 @@ function StringsHud.start(opts: any)
 	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 14, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
 end
 
--- ── the four things worth knowing, each until you have done it once ───────────────────────
-local TEACH = {
-	{ id = "time", text = "Press %L as each blow lands. Fast clicking breaks the string." },
-	{ id = "launch", text = "%L %L then %H throws a foe into the air." },
-	{ id = "air", text = "It's up there: %L to follow it, %H to slam it down." },
-	{ id = "mix", text = "End your strings in different ways. The same ending again does less." },
-}
 local function say(text: string, color: Color3?, seconds: number)
 	st.tip.Text = (string.gsub(string.gsub(text, "%%L", names().L), "%%H", names().H))
 	st.tip.TextColor3 = color or C.text
 	st.tip.Visible = true
 	st.tipUntil = os.clock() + seconds
 end
-local function teach()
-	for _, t in TEACH do
-		if not st.done[t.id] then
-			if t.id == "air" then
-				return -- (said when there is something up there)
-			end
-			if st.saidFor ~= t.id or os.clock() > (st.tipUntil or 0) + 14 then
-				st.saidFor = t.id
-				say(t.text, nil, 6)
-			end
-			return
-		end
+
+-- ── THE LESSON: left, left, right ─────────────────────────────────────────────────────────
+-- Nothing to read: the buttons themselves, large. `n` of them are done; the next is bright once its
+-- press counts and dim before that, so waiting for it is the timing.
+local LESSON = { "L", "L", "H" }
+StringsHud.LESSONS = 2 -- (times done, then gone for good)
+local function known(): boolean
+	if st.learned then
+		return true
+	end
+	local ok, k = pcall(function()
+		return st.opts.known ~= nil and st.opts.known()
+	end)
+	return ok and k == true
+end
+local function paintLesson()
+	local f = st.lesson
+	if not f then
+		return
+	end
+	local n = st.lessonAt or 0
+	local open = os.clock() >= (st.lessonOpen or 0)
+	local key = string.format("%d %s %s", n, tostring(open), names().L)
+	if st.lessonKey == key then
+		return
+	end
+	st.lessonKey = key
+	for i, input in LESSON do
+		local c = f:FindFirstChild("Step" .. i)
+		local tint = if input == "H" then GOLD else C.accentHi
+		local done, now = i <= n, i == n + 1 and open
+		c.BackgroundColor3 = if done then tint else tint:Lerp(Color3.new(0, 0, 0), if now then 0.45 else 0.8)
+		c.BackgroundTransparency = if done or now then 0.05 else 0.35
+		c.Edge.Transparency = if now then 0 else 0.6
+		c.Edge.Thickness = if now then 3 else 1
+		c.Key.Text = names()[input]
+		c.Key.TextColor3 = if done then C.onAccent elseif now then Color3.new(1, 1, 1) else tint
+		c.Key.TextTransparency = if done or now then 0 else 0.35
 	end
 end
-local function learned(id: string)
-	if not st.done[id] then
-		st.done[id] = true
-		if st.saidFor == id then
-			st.tipUntil = 0
+local function lesson(on: boolean)
+	if not on then
+		if st.lesson then
+			st.lesson.Visible = false
 		end
+		return
+	end
+	if not st.lesson then
+		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, if st.tall then 0.54 else 0.7, -8), Size = UDim2.fromOffset(240, 44), Parent = st.root }, 10)
+		for i in LESSON do
+			local c = new("Frame", { Name = "Step" .. i, BorderSizePixel = 0, Size = UDim2.fromOffset(if i == 3 then 58 else 50, 40), LayoutOrder = i, Parent = f }, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+			new("UIStroke", { Name = "Edge", Color = if i == 3 then GOLD else C.accentHi, Parent = c })
+			label({ Name = "Key", AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.fromScale(1, 1), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, Parent = c })
+		end
+		st.lesson = f
+	end
+	st.lesson.Visible = true
+	paintLesson()
+end
+-- a blow of yours, as the lesson sees it. `opens`: seconds until the next press counts
+local function lessonBlow(node: string, opens: number)
+	if known() then
+		return
+	end
+	local n = if node == "L" or node == "D" then 1 elseif node == "LL" then 2 elseif node == "LLH" then 3 else 0
+	st.lessonAt, st.lessonOpen = n, os.clock() + (if n > 0 and n < 3 then opens else 0)
+	st.lessonEnd = os.clock() + (if n == 3 then 0.9 else math.max(1.2, opens + 0.7))
+	if n == 3 and st.near then
+		st.lessonDone = (st.lessonDone or 0) + 1
+		if st.lessonDone >= StringsHud.LESSONS then
+			st.learned = true
+			st.lessonGone = os.clock() + 0.9 -- (all three lit for a moment, then it is gone)
+			if st.opts.learn then
+				pcall(st.opts.learn)
+			end
+		end
+	end
+	paintLesson()
+	if st.lesson and st.lessonOpen > os.clock() then
+		local at = st.lessonOpen
+		task.delay(opens + 0.01, function()
+			if st and st.lessonOpen == at then
+				paintLesson()
+			end
+		end)
 	end
 end
 
-function StringsHud.blow(node: string, family: string?, options: any?, left: number?)
+function StringsHud.blow(node: string, family: string?, options: any?, left: number?, opens: number?)
 	if not st then
 		return
 	end
@@ -203,24 +266,31 @@ function StringsHud.blow(node: string, family: string?, options: any?, left: num
 		end
 	end
 	st.side.Visible = not st.small and node ~= "F" and (any or st.flow > 0)
-	if string.sub(node, 1, 2) == "LL" then
-		learned("time")
-	elseif node == "^LL" or node == "^H" then
-		learned("air")
+	lessonBlow(node, opens or 0.25)
+end
+-- a move out of the string: its button is the last tile
+function StringsHud.cast(path: string, slot: string, name: string?, link: any)
+	local hud = st and st.opts.hud and st.opts.hud()
+	if not hud or type(link) ~= "table" or not link.how then
+		return
 	end
-	teach()
+	local head, list = parts(path)
+	local steps = {}
+	if head and string.sub(path, 1, 1) == "^" then
+		table.insert(steps, "UP")
+	end
+	for _, input in list do
+		table.insert(steps, names()[input])
+	end
+	table.insert(steps, slot)
+	pcall(hud.setString, hud, { steps = steps, at = #steps, name = if link.how == "end" then name else nil, left = 1.4 })
+	st.side.Visible = false
 end
 function StringsHud.word(d: any)
 	if not st then
 		return
 	end
-	if d.launched then
-		learned("launch")
-		if not st.done.air then
-			st.saidFor = "air"
-			say(TEACH[3].text, GOLD, 2.4)
-		end
-	elseif type(d.again) == "number" and d.again >= 3 then
+	if type(d.again) == "number" and d.again >= 3 then
 		say("It has seen that one. Try another ending.", RED, 1.8)
 	end
 end
@@ -233,9 +303,6 @@ function StringsHud.flow(n: number)
 	for i, b in st.bars do
 		b.BackgroundTransparency = if i <= n then 0 else 0.8
 		b.BackgroundColor3 = if n >= 5 then GOLD else C.accentHi
-	end
-	if n >= 3 then
-		learned("mix")
 	end
 end
 function StringsHud.mash()
@@ -305,11 +372,27 @@ function StringsHud.close()
 	end
 end
 
-function StringsHud.step()
+function StringsHud.step(near: boolean?)
 	if not st then
 		return
 	end
 	local t = os.clock()
+	st.near = near == true
+	if known() then
+		if st.lesson and t > (st.lessonGone or 0) then
+			st.lesson:Destroy()
+			st.lesson = nil
+		end
+	else
+		if (st.lessonAt or 0) > 0 and t > (st.lessonEnd or 0) then
+			st.lessonAt, st.lessonOpen = 0, 0 -- (the string ran out: from the start again)
+		end
+		-- (it stays a breath after the foe steps out of reach, so it never blinks)
+		if st.near then
+			st.nearAt = t
+		end
+		lesson(not st.list and t - (st.nearAt or -10) < 2.5)
+	end
 	if st.side.Visible and t > st.shownUntil then
 		st.side.Visible = false
 	end

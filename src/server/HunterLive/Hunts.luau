@@ -224,7 +224,7 @@ function Hunts.install(L: any): any
 			table.insert(h.pendingSquads, { name = if guild then (guild .. " strike team") else name, guild = guild, n = cfg.squadSize, rank = math.clamp(rank + (if k == 1 then 0 else -1), 1, 6), score = 0, members = {}, signAt = os.clock() + 4 + (k - 1) * math.min(12, (o.signup or cfg.signup) / (n + 1)) })
 		end
 		H.hunt = h
-		E.announce(string.format("BIG HUNT POSTED: %s-rank. Sign up at the Association's board in the next %d seconds. Squads and guilds are signing up too.", W.LETTERS[rank], math.floor(h.startsAt - os.clock())), "strange")
+		E.announce(string.format("BIG HUNT POSTED: %s-rank. Sign up at the Association's board in the next %d seconds. Squads and guilds are signing up too.", W.LETTERS[rank], math.floor(h.startsAt - os.clock())), "strange", true, { key = "bigHunt", title = "BIG HUNT", rank = rank, big = true })
 		tellAll(false)
 		return h
 	end
@@ -363,8 +363,8 @@ function Hunts.install(L: any): any
 		pcall(Npcs.react, at, 220, Map.shelters, Map.waypoints)
 		local profile=require(script.Parent.EncounterScore).bind(m.model,"ws_herald_"..string.sub("edcbas",h.rank,h.rank),"street",h.rank)
         m.busyUntil=math.max(m.busyUntil or 0,now+3.4)
-        E.cine(E.cityPlayers(), { kind = "worldBoss", kind2 = "bigHunt",body=m.model,score=profile, at = Kit.v3t(at), title = string.upper(h.bossName), sub = "THE BIG HUNT", rank = h.rank, hold = 3 })
-		E.announce(string.format("BIG HUNT: every Gate is cleared, and %s has come out at the plaza. It can't be fought alone: every Hunter to it!", h.bossName), "danger")
+        E.cine(E.near(at, 420), { kind = "worldBoss", kind2 = "bigHunt",body=m.model,score=profile, at = Kit.v3t(at), title = string.upper(h.bossName), sub = "THE BIG HUNT", rank = h.rank, hold = 3 })
+		E.announce(string.format("BIG HUNT: every Gate is cleared, and %s has come out at the plaza. It can't be fought alone: every Hunter to it!", h.bossName), "danger", true, { inside = { at, 2400 }, key = "bigHunt", title = "BIG HUNT" })
 		tellAll(false)
 		local _ = now
 	end
@@ -401,7 +401,7 @@ function Hunts.install(L: any): any
 				left += 1
 			end
 		end
-		E.announce(string.format("BIG HUNT: the Gate at %s is cleared (%s). %s", tostring(g.label), by, if left > 0 then (left .. " to go.") else "That was the last one."), "good", true)
+		E.announce(string.format("BIG HUNT: the Gate at %s is cleared (%s). %s", tostring(g.label), by, if left > 0 then (left .. " to go.") else "That was the last one."), "good", false)
 		if ev then
 			ev.objective = if left > 0 then string.format("Clear the hunt Gates: %d of %d done. Walk into one with your party.", #h.gates - left, #h.gates) else ev.objective
 			h.goal = ev.objective
@@ -429,6 +429,11 @@ function Hunts.install(L: any): any
 			-- (signing up counts for a little, so nobody who came is left out of the pay)
 			for p in h.signed do
 				E.scoreOf(ev, p).pts += 0.5
+				-- (they asked for it: they hear that it starts, whatever else the city said lately)
+				if L.S.HunterLive.voice then
+					L.S.HunterLive.voice.took(p)
+					Kit.notice(L, { p }, { key = "bigHunt", level = "important", tone = "warning", title = "BIG HUNT", text = ev.startText })
+				end
 			end
 		end,
 		step = function(ev: any, now: number)
@@ -635,7 +640,7 @@ function Hunts.install(L: any): any
 		end
 		if #h.gates == 0 then
 			-- (no room for a Gate anywhere: the hunt is called off, nobody is charged)
-			E.announce("The Big Hunt was called off: the city has no room for its Gates right now.", "plain")
+			E.announce("The Big Hunt was called off: the city has no room for its Gates right now.", "plain", false)
 			uninvite(h)
 			H.hunt = nil
 			H.nextAt = os.clock() + 300
@@ -709,7 +714,7 @@ function Hunts.install(L: any): any
 				if now >= sq.signAt then
 					table.remove(h.pendingSquads, i)
 					table.insert(h.squads, sq)
-					E.announce(string.format("BIG HUNT: %s signed up (%d Hunters).", sq.name, sq.n), "plain", true)
+					E.announce(string.format("BIG HUNT: %s signed up (%d Hunters).", sq.name, sq.n), "plain", false)
 					tellAll(false)
 				end
 			end

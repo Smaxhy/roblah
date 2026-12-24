@@ -36,7 +36,7 @@
 local FxTextures = {}
 
 -- bytes of RGBA a tier may build (the PC builds the whole pack, about 10 MB)
-FxTextures.BUDGET = { high = 16 * 1024 * 1024, base = 2_700_000 }
+FxTextures.BUDGET = { high = 16 * 1024 * 1024, base = 4_000_000 }
 FxTextures.SLICE = { high = 0.006, base = 0.003 } -- seconds of work a frame
 FxTextures.opaque = true -- (turn each finished image into DataModel content when Roblox can)
 
@@ -134,12 +134,33 @@ function FxTextures.start(opts: any?)
 				t0 = os.clock()
 			end
 		end
+		-- (a small device builds the biggest pictures at half their size: a quarter of the memory)
+		local function halve(px: buffer, w: number, h: number): buffer
+			local W, H = w // 2, h // 2
+			local out = buffer.create(W * H * 4)
+			for y = 0, H - 1 do
+				for x = 0, W - 1 do
+					local a = (y * 2 * w + x * 2) * 4
+					local b, c, d = a + 4, a + w * 4, a + w * 4 + 4
+					local o = (y * W + x) * 4
+					for i = 0, 3 do
+						buffer.writeu8(out, o + i, (buffer.readu8(px, a + i) + buffer.readu8(px, b + i) + buffer.readu8(px, c + i) + buffer.readu8(px, d + i)) // 4)
+					end
+				end
+				if y % 32 == 31 then
+					pause()
+				end
+			end
+			return out
+		end
 		for _, name in Pack.names() do
 			if gen ~= myGen then
 				return
 			end
 			local e = Pack.info(name)
-			local bytes = e.w * e.h * 4
+			local half = tier ~= "high" and e.w >= 512 and e.h >= 512
+			local ew, eh = if half then e.w // 2 else e.w, if half then e.h // 2 else e.h
+			local bytes = ew * eh * 4
 			if state.bytes + bytes > budget then
 				table.insert(state.skipped, name)
 				continue
@@ -150,7 +171,10 @@ function FxTextures.start(opts: any?)
 				warn("[FxTextures] " .. name .. ": " .. tostring(px))
 				continue
 			end
-			local size = Vector2.new(e.w, e.h)
+			if half then
+				px = halve(px, e.w, e.h)
+			end
+			local size = Vector2.new(ew, eh)
 			local okI, img = pcall(function()
 				return AssetService:CreateEditableImage({ Size = size })
 			end)
@@ -203,7 +227,7 @@ function FxTextures.start(opts: any?)
 			if keep then
 				table.insert(images, keep)
 			end
-			made[name] = { content = content, w = e.w, h = e.h, grid = e.grid or 1, name = name }
+			made[name] = { content = content, w = ew, h = eh, grid = e.grid or 1, name = name }
 			state.built += 1
 			state.bytes += bytes
 			pause()

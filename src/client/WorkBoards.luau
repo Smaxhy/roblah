@@ -561,7 +561,7 @@ function WorkBoards.on(d: any, call: any)
 		local lines = rankingLines(e.ranking)
 		table.insert(lines, 1, if e.outcome == "won" then "The Hunt boss fell. The ranking:" else "The hunt was called off. The ranking:")
 		if e.loot then
-			table.insert(lines, "YOUR TOP LOOT: " .. tostring(e.loot))
+			table.insert(lines, (if e.outcome == "won" then "YOUR TOP LOOT: " else "YOU BROUGHT HOME: ") .. tostring(e.loot))
 		end
 		showCard("THE BIG HUNT IS OVER", lines, if e.outcome == "won" then GOLD else RED, 12)
 	end
@@ -600,6 +600,9 @@ function WorkBoards.on(d: any, call: any)
 		local head = if e.outcome == "won" then "Won." else "It didn't hold."
 		if e.held ~= nil then
 			head ..= string.format("  %d of %d districts held, %d people sent to the shelters.", e.held, e.of or 0, e.saved or 0)
+		end
+		if e.result then
+			head ..= "  " .. tostring(e.result) -- (an island: how far the crew got)
 		end
 		table.insert(lines, 1, head)
 		if e.loot then

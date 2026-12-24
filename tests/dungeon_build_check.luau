@@ -390,6 +390,8 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				for _, o in room.obstacles or {} do
 					if math.abs(o.x - b.cf.Position.X) < 1 and math.abs(o.z - b.cf.Position.Z) < 1 and o.r >= math.min(b.half.X, b.half.Z) then
 						listed = true
+					elseif name == "Stand" and (Vector3.new(o.x, 0, o.z) - Vector3.new(b.cf.Position.X, 0, b.cf.Position.Z)).Magnitude <= o.r then
+						listed = true -- (a step of a stand: the whole stand is listed as one)
 					end
 				end
 				t(listed, string.format("%s: %s is listed for monsters to steer round", tag, name))
