@@ -147,6 +147,7 @@ end
 
 local function run(rank: number, class: string): any
 	local inst = goIn(rank, class)
+	local xp0 = S.HunterLive.progress.xpOf(session)
 	local t0 = env.now()
 	local out: any = { rank = rank, class = class, rooms = #inst.rooms, fight = 0, walk = 0, wait = 0, blows = 0, kills = 0, between = {}, halls = {}, crystals = 0 }
 	local send = env.serverLog.onServer
@@ -256,6 +257,12 @@ local function run(rank: number, class: string): any
 		local wasState = room.state
 		march(dt)
 		env.tick(dt)
+		for _, c in S.HunterLive.crystals.folder:GetChildren() do
+			if c.Name == "ManaCrystal" and c:GetAttribute("Dungeon") == inst.id and not c:GetAttribute("Counted") then
+				c:SetAttribute("Counted", true)
+				out.crystals += 1
+			end
+		end
 		spent += dt
 		if (inst.at ~= was or room.state ~= wasState) and room.state == "cleared" or inst.done then
 			clearedAt = env.now()
@@ -268,6 +275,10 @@ local function run(rank: number, class: string): any
 		end
 	end
 	out.total, out.won = env.now() - t0, inst.state == "won"
+	-- (what it gave: every level, chest and crystal is a good moment of its own)
+	local Prog, P = S.HunterLive.progress, rig.P
+	out.levels = P.levelOf(Prog.xpOf(session)) - P.levelOf(xp0)
+	out.chests = #(inst.chests or {})
 	D.dealt = dealt
 	out.stuck = if inst.done then nil else inst.at
 	D.leave(player)
@@ -299,13 +310,27 @@ if what == "gate" then
 		for i, r in o.halls do
 			print(string.format("      %d %s%s: %d monsters, %ds", i, r.kind, if r.event then " (" .. r.event .. ")" else "", r.n, r.took))
 		end
+		local good = o.levels + o.chests + o.crystals
+		print(string.format("      it gave %d levels, %d chests, %d crystals: %.0f good things in ten minutes of Gates", o.levels, o.chests, o.crystals, good / (o.total + 4) * 600))
 		if o.boss.from then
 			print(string.format("      the boss: %d Health, %d hits in %ds, the biggest %d", o.boss.hp, o.boss.hits, o.boss.till - o.boss.from, o.boss.most))
+		end
+		-- (docs/BALANCE.md says minutes; this bot casts badly, never dodges and never falls. A boss that
+		-- falls in seconds was never made a boss)
+		if o.boss.from then
+			check(o.boss.till - o.boss.from >= 45, LETTER[rank] .. ": the boss is a fight, not a speed bump")
 		end
 		check(o.won, LETTER[rank] .. ": cleared" .. (if o.stuck then " (stuck in room " .. o.stuck .. ")" else ""))
 		check((o.first or 99) <= MOST.first, string.format("%s: from GO IN to the first blow in %.1f s (%d at most)", LETTER[rank], o.first or -1, MOST.first))
 		check(mean <= MOST.between, string.format("%s: from a cleared hall to the next blow in %.1f s (%d at most)", LETTER[rank], mean, MOST.between))
 	end
+end
+do -- (nothing in the server broke on the way)
+	local broke = 0
+	for _, w in env.warnings do
+		broke += if string.find(w, ":%d+: ") then 1 else 0
+	end
+	check(broke == 0, string.format("nothing broke in the server on the way (%d)", broke))
 end
 print(if fails == 0 then "\nplay_pace_check: all ok" else string.format("\nplay_pace_check: %d FAILED", fails))
 process.exit(if fails == 0 then 0 else 1)

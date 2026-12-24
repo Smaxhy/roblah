@@ -41,9 +41,12 @@ function LiveRig.boot(opts: any?): any
 		return REAL[v] or v
 	end
 	env.unwrap = unwrap
-	local signal = { Connect = function()
+	-- (Once too: a boss's lights wait for its body's end that way. Without it every boss stopped half
+	-- made here, with an ordinary monster's Health, and only here)
+	local function quiet()
 		return { Disconnect = function() end, Connected = true }
-	end }
+	end
+	local signal = { Connect = quiet, Once = quiet }
 	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptHidden = true }
 	local serverLog = { all = {}, one = {}, onServer = nil }
 	env.serverLog = serverLog
@@ -213,6 +216,16 @@ function LiveRig.boot(opts: any?): any
 	local queue = {}
 	local warnings = {}
 	env.warnings = warnings
+	-- (what breaks inside the server is caught there and warned: printed once here, or a test goes on
+	-- with a half-made boss and nobody hears of it)
+	local printed = {}
+	local function heard(text: string)
+		table.insert(warnings, text)
+		if string.find(text, ":%d+: ") and not printed[text] then
+			printed[text] = true
+			print("  [the server broke] " .. text)
+		end
+	end
 	local fakeNow = 1000
 	Loader.globals = {
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
@@ -223,7 +236,11 @@ function LiveRig.boot(opts: any?): any
 			return { ... }
 		end },
 		warn = function(...)
-			table.insert(warnings, table.concat({ ... }, " "))
+			local words = {}
+			for i = 1, select("#", ...) do
+				words[i] = tostring((select(i, ...)))
+			end
+			heard(table.concat(words, " "))
 		end,
 		os = setmetatable({ clock = function()
 			return fakeNow
@@ -270,7 +287,7 @@ function LiveRig.boot(opts: any?): any
 			local job = table.remove(queue, 1)
 			local ok, err = pcall(job.f, table.unpack(job.args, 1, job.args.n))
 			if not ok then
-				table.insert(warnings, "delayed job failed: " .. tostring(err))
+				heard("delayed job failed: " .. tostring(err))
 			end
 			n += 1
 		end
@@ -469,7 +486,7 @@ function LiveRig.boot(opts: any?): any
 		if heartbeat then
 			local ok, err = pcall(heartbeat, dt or 0.1)
 			if not ok then
-				table.insert(warnings, "heartbeat failed: " .. tostring(err))
+				heard("heartbeat failed: " .. tostring(err))
 			end
 		end
 		for _, fn in env.extraBeats do
