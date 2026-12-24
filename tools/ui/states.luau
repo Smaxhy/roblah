@@ -3034,7 +3034,7 @@ local STATES = {
 			h.wait(0.3)
 			h.assert(h.press("Lot_home_townhouse"), "no townhouse on Cedar Hill")
 			h.wait(0.5)
-			h.assert(h.has("MoveIn") and h.findText("Rented Room") == nil, "no way to buy it, or your own home's name on it")
+			h.assert(h.has("MoveIn") and h.has("PlaceName") and h.find("PlaceName").Text ~= "Rented Room", "no way to buy it, or your own home's name on it")
 			h.press("Never")
 			h.wait(0.3)
 			h.assert(h.has("AddRoom") and h.has("House_home_estate"), "no rooms to add, or no other homes")
