@@ -1546,8 +1546,10 @@ the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
-- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.slots`: six openings a week in UTC (three each), the
-  same on every server, nothing rolled. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.every`, `CLOCK.hours`: one arc in two weeks, the two
+  islands in turn, always at the weekend, the hour going round so Europe, the Americas and Asia each get an
+  evening. Counted from the UTC week, so every server says the same; nothing rolled. Six days before (`CLOCK.signs`)
+  every travel desk's board and the harbour's name the day, and the relief force's stores pile up on the deck. `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
   next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
@@ -1558,12 +1560,24 @@ The islands are **not** places to travel to. They exist only while their arc run
   gets the boats' `grace` (6 min more). Then up to 6 quiet minutes, everyone is brought home and the ground is
   taken away, a millisecond a frame. A crew that lands late gets shorter stages (`longest`), so the boss is up at
   least four minutes before the end, plus the grace.
+- **Who**: S-ranks (`R.sails`; a run from the mod menu takes anybody). It is meant for a full crew of twelve
+  and most crews lose. All its numbers are `Hunter/Scaling.ISLAND`; `tests/island_hard_check` plays whole operations
+  with measured Hunters: a typical crew wins about 15%, a prepared one about 45%, seven or fewer almost never.
+  Try numbers with `lune run tests/island_hard_check hp=1.3,bite=3`; run it again after any change to weapons,
+  Health or mana.
+- **Why it is hard** (`IslandHard.luau`): nothing heals by itself outside the camp (`R.noRest`); packs of five or more
+  have a warden, later ones a caller; two tasks call at once and the one not done is lost, which strengthens
+  the lord; the lord has four parts with splits (three places held at once), marks to share and to carry away, and
+  ground that closes in; a Hunter comes back from one fall (one more with the doctor, and what the harbour sends).
+- **Everyone else** (`IslandDuty.luau`): the ferry harbour while it runs. Carry the wounded to the ambulance and
+  stores to the boats, fend off strays of your own rank. Six loads give the crew one more return; a hand is
+  paid once for each arc.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
   while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
   before until it is over.
 - **Never the end of a life**: a killing blow on an island is caught (`m.onLethal`, and a hook in
-  `HunterLive/init`'s `Died`): the camp if the doctor stayed, else the city.
+  `HunterLive/init`'s `Died`): the camp while the Hunter has a return left, else the city, and no more boats for them in that arc.
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
@@ -1593,6 +1607,34 @@ The islands are **not** places to travel to. They exist only while their arc run
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
+
+### How often the city speaks (24 December)
+
+`server/HunterLive/CityVoice.luau` is the only place where the city by itself puts something on a
+Hunter's screen. Everything it says is in the news; on the screen comes one notice for one
+happening, and only if it fits (one rank over the Hunter to two under), is near (650 studs, or the
+whole city's: `E.BIG`), nothing else has interrupted them for 270 seconds, and they are in no fight
+and no Gate. What happens in a fight goes to those in it (`voice.inside`, level "fight").
+
+- `Events.announce(text, tone, toast, o)` always writes the news; `o = { key, title, rank, at, reach, big }`
+  asks for a notice, `o.inside = { at, radius }` tells a fight. Without `o` nobody is interrupted.
+- One big thing at a time (`E.bigFree`), and `events.quiet` seconds of nothing after each is over.
+  A thing a player starts by hand waits only for `E.handWait`.
+- Timetable (`Config.hunterLive.events`, `HunterWork.HUNT/INVASION`, `StreetWar`): a small event every
+  18 to 27 minutes, a world boss about every 80 (C-rank streets and up), a Street War, a Big Hunt or an
+  invasion now and then, a Gate every 4 to 8 minutes. New Hunters get crystals, a patrol, a small break.
+- `tests/city_pace_check [rank] [minutes] [list]` walks one Hunter through an hour of it.
+- Between events the streets still have something to walk up to: `HunterLive/StreetScenes.luau`, about
+  two small scenes round each Hunter (someone with two answers, something lost to bring back). The words
+  hang over the person; nothing is announced. Add one to `StreetScenes.LIST` (`tests/street_scenes_check`).
+- What comes out of a Gate into the street is the players' to finish: `Npcs.holdLine(m)` makes NPC Hunters
+  hit it softly and leave its last third for 50 seconds while a player is within 240 studs (`Allies`).
+- `events_check` is in four files that run at the same time (`events_boss_check`, `events_gates_check`,
+  `events_director_check`); the islands' UTC clock is pinned there.
+
+**A lost island** pays for what was held (`IslandBest.measure`: tasks 40, the lord met 10, its Health 50).
+The furthest any crew got is kept in the DataStore `BL_IslandBest`, one entry an island for all servers,
+and shown on the harbour's board and in the call; the crew that beats it gets a little more material.
 
 ## 18. One life, one story (chapters, memory, and a limit on Gate errands)
 
