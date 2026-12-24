@@ -36,6 +36,14 @@ Loader.globals = {
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local Looks = Loader.require(shared.Hunter.Looks)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
+-- (Lune keeps an Instance until it's destroyed: thousands of rigs were over a gigabyte)
+local latest = {}
+local function build(look: any, opts: any): any
+	local rig = R6Rig.build(look, opts)
+	table.insert(latest, rig)
+	if #latest > 24 then table.remove(latest, 1):Destroy() end
+	return rig
+end
 local MeshLibrary = Loader.require(shared.Hunter.MeshLibrary)
 local Garb = Loader.require(shared.Hunter.Garb)
 local GarbSets = Loader.require(shared.Hunter.GarbSets)
@@ -173,7 +181,7 @@ local function hat(label: string, look: any, recipe: any, hides: boolean)
 	for _, h in cuts do
 		local l = table.clone(look)
 		l.hair = h.id
-		local rig = R6Rig.build(l, { weapon = false })
+		local rig = build(l, { weapon = false })
 		local role, pts = hairOf(rig)
 		pairings += 1
 		if hides and role ~= nil and role ~= "hair_buzz" or not hides and role ~= "hair_hat" and role ~= "hair_hat_long" and role ~= "hair_buzz" then
@@ -266,7 +274,7 @@ local function eyes(label: string, pts: { any }, tris: { number })
 end
 local under = R6Rig.build({ headwear = "gat", hair = "k_messy" }, { weapon = false })
 for _, h in cuts do
-	local rig = R6Rig.build({ hair = h.id }, { weapon = false })
+	local rig = build({ hair = h.id }, { weapon = false })
 	local role, pts, tris = hairOf(rig)
 	eyes(h.kit, pts :: any, tris :: any)
 	local hair = {}
@@ -278,7 +286,7 @@ for _, h in cuts do
 	for _, q in pts :: any do top = math.max(top, q.Y) end
 	for _, id in bands do
 		if id == "hairpin" then continue end
-		local b = R6Rig.build({ hair = h.id, headwear = id }, { weapon = false })
+		local b = build({ hair = h.id, headwear = id }, { weapon = false })
 		local bt = trisOf(b, names(GarbSets.headwear(id)))
 		local seen, all, low = 0, 0, 9
 		for _, t in bt do
@@ -323,7 +331,7 @@ check(#blind == 0, "the eyes are seen under every cut", list(blind))
 -- 6. the brows: rays from straight ahead at each brow the face can have
 local cutTris = {}
 for _, h in cuts do
-	local rig = R6Rig.build({ hair = h.id }, { weapon = false })
+	local rig = build({ hair = h.id }, { weapon = false })
 	local _, pts, tris = hairOf(rig)
 	local out = {}
 	for i = 1, #(tris :: any), 3 do
@@ -354,7 +362,7 @@ do
 	local brows: { [string]: any } = {}
 	for _, f in Looks.FACE do
 		for _, b in Looks.BROWS do
-			local rig = R6Rig.build({ face = f.id, brows = b.id }, { weapon = false })
+			local rig = build({ face = f.id, brows = b.id }, { weapon = false })
 			local head = rig:FindFirstChild("Head")
 			for _, p in rig:GetChildren() do
 				if p:GetAttribute("Face") and string.sub(p:GetAttribute("GarbMesh") or "", 1, 3) == "fb_" then
@@ -409,7 +417,7 @@ do
 	local items = {}
 	local function item(label: string, look: any, kind: string)
 		look.hair = cuts[1].id
-		local rig = R6Rig.build(look, { weapon = false })
+		local rig = build(look, { weapon = false })
 		local new = {}
 		for g in garbSet(rig) do
 			local d = Garb.info(g)
@@ -421,7 +429,7 @@ do
 				-- (what hangs at the ears moves out with the hair: Hunter/Garb.put, so on each cut)
 				for _, h in cuts do
 					look.hair = h.id
-					it.on[h.id] = trisOf(R6Rig.build(look, { weapon = false }), new)
+					it.on[h.id] = trisOf(build(look, { weapon = false }), new)
 				end
 			end
 			table.insert(items, it)
@@ -512,7 +520,7 @@ do
 	for _, h in ids do
 		for _, save in { h.id, tostring(h.id) } do
 			n += 1
-			local rig = R6Rig.build({ hair = save, hairDye = "natural" }, { weapon = false })
+			local rig = build({ hair = save, hairDye = "natural" }, { weapon = false })
 			local role = hairOf(rig)
 			local def = Looks.find("HAIR", h.id)
 			if not role or not def or not def.kit then
@@ -522,7 +530,7 @@ do
 			else
 				plain[role] = true
 			end
-			local dyed = R6Rig.build({ hair = save, hairDye = "pink" }, { weapon = false })
+			local dyed = build({ hair = save, hairDye = "pink" }, { weapon = false })
 			local pink = Looks.color("HAIR_DYES", "pink")
 			for who, r in { [dyed] = pink, [rig] = def and def.natural or false } do
 				local shell = who:FindFirstChild("HairShell")
@@ -533,9 +541,9 @@ do
 		end
 	end
 	for _, odd in { "k_nothing", 12, false, {} } do
-		if not hairOf(R6Rig.build({ hair = odd }, { weapon = false })) then table.insert(bald, "an unknown id (" .. tostring(odd) .. ")") end
+		if not hairOf(build({ hair = odd }, { weapon = false })) then table.insert(bald, "an unknown id (" .. tostring(odd) .. ")") end
 	end
-	if hairOf(R6Rig.build({ hair = 0 }, { weapon = false })) then table.insert(wrong, "someone who shaved their head has hair") end
+	if hairOf(build({ hair = 0 }, { weapon = false })) then table.insert(wrong, "someone who shaved their head has hair") end
 	local kinds = 0
 	for _ in plain do kinds += 1 end
 	check(#bald == 0 and #wrong == 0 and kinds >= 14, string.format("%d saves with the old catalog hair: none bald, each its nearest cut (%d of them), dyed and undyed in the right colour", n, kinds), list(bald) .. " / " .. list(wrong))
