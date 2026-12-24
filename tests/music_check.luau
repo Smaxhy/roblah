@@ -457,6 +457,12 @@ monster(40, { Asleep = true })
 g.state = "fight"
 run(3)
 check(done().cue == "walkIce", "a sleeping enemy doesn't start a fight")
+local snail = monster(12)
+g.room.left = 0
+run(3)
+check(done().cue == "walkIce", "nor does a friendly creature in a room with no enemy left")
+snail.hum.Health = 0
+g.room.left = 5
 monster(40)
 g.room.waves, g.room.wave = 2, 1
 run(1.2)
@@ -619,6 +625,10 @@ run(3)
 check(done().cue == "islandFight", "a fight on it, once blows land", done().cue)
 kill()
 place = "city"
+run(20)
+Watch.on({ fx = "dmg", kind = "player", player = 7, by = 99 })
+run(2)
+check(done().cue == "fight", "a rogue Hunter hits you in the street", done().cue)
 run(30)
 Watch.on({ fx = "cine", kind = "crowning" })
 run(2)

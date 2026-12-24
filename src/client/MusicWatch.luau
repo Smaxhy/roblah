@@ -177,7 +177,10 @@ local function inGate(g: any, look: any, now: number): string
 	end
 	-- the rest of them
 	local n, heavy = awake(look.monsters, Watch.NEAR)
-	local room = type(g.room) == "table" and g.room or nil
+	local room = ahead
+	if room and tonumber(room.left) == 0 then
+		n = 0 -- (a friendly creature, or your own: nothing in this room is an enemy)
+	end
 	if n > 0 and state ~= "enter" then
 		if not S.fight then
 			S.fight = { cue = fightCue }
@@ -248,7 +251,8 @@ local function outside(look: any, now: number): string
 	-- (a scuffle in the street is a fight once blows land)
 	if now - S.struck < Watch.LINGER then
 		local n, heavy = awake(look.monsters, Watch.CITY_NEAR)
-		if n > 0 or S.fight then
+		-- (a rogue Hunter isn't one of the monsters: being hit by one is a fight all the same)
+		if n > 0 or S.fight or S.hurt == S.struck then
 			S.fight = S.fight or { cue = if isle then "islandFight" else "fight" }
 			if heavy and not isle then
 				S.fight.cue = "elite"
@@ -384,6 +388,9 @@ function Watch.on(d: any)
 		local id = me and me.UserId
 		if d.by == id or (d.kind == "player" and d.player == id) then
 			S.struck = os.clock()
+			if d.kind == "player" and d.by ~= nil and d.by ~= id then
+				S.hurt = S.struck
+			end
 		end
 	end
 end
