@@ -22,6 +22,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Outbox = require(script.Parent.Parent.Outbox)
+
 local HunterRanksServer = {}
 
 HunterRanksServer.SEND_EVERY = 180
@@ -154,28 +156,21 @@ function HunterRanksServer.install(L: any): any
 		end
 		local moved = last and last.country ~= e.country and last.country or nil
 		sent[player] = { at = now, power = e.power, country = e.country }
-		task.spawn(function()
+		-- (one that fails waits and is sent again: server/Outbox)
+		Outbox.send("rank_" .. key, function()
 			for _, board in { "world", e.country } do
 				local store = ordered(board)
 				if store then
-					pcall(function()
-						store:SetAsync(key, e.power)
-					end)
+					store:SetAsync(key, e.power)
 				end
 			end
-			if moved then
-				local store = ordered(moved)
-				if store then
-					pcall(function()
-						store:RemoveAsync(key)
-					end)
-				end
+			local store = moved and ordered(moved)
+			if store then
+				store:RemoveAsync(key)
 			end
 			local cs = cardStore()
 			if cs then
-				pcall(function()
-					cs:SetAsync(key, card)
-				end)
+				cs:SetAsync(key, card)
 			end
 		end)
 	end
@@ -336,6 +331,11 @@ function HunterRanksServer.install(L: any): any
 				pcall(paintBoard)
 			end
 		end)
+	end)
+	-- (moving to another server: sent before the save is let go, server/FriendServers)
+	S.leaveHooks = S.leaveHooks or {}
+	table.insert(S.leaveHooks, function(player: Player, session: any)
+		R.submit(player, session, true)
 	end)
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
 		local session = S.sessions and S.sessions[player]

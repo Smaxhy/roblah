@@ -139,6 +139,16 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				Kit.status(line, "Raids with you", "good")
 			end
 		end
+		-- (every server's guilds this week: server/Worldwide)
+		local board = d.board and d.board.rows or {}
+		if #board > 0 then
+			head("Best guilds this week", if d.board.here then "This server" else "Every server")
+		end
+		for i, g in board do
+			if i <= 5 then
+				Kit.row({ parent = list, name = "Guild_" .. i, order = nextOrder(), title = string.format("%d.  %s", g.place, tostring(g.name)), sub = string.format("%s%d won, %d lost", if g.by then "Led by " .. g.by .. ", " else "", g.wins or 0, g.losses or 0), value = tostring(g.points) })
+			end
+		end
 		if not d.guild then
 			row("You need a guild to go to war. Make or join one: Map, then Home and guild.")
 			return

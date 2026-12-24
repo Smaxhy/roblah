@@ -494,6 +494,25 @@ local function endWar(war: any, winner: string?, why: string?)
 		end
 	end
 	news(GW.news("over", war), war)
+	-- (every server's season board, and the news page: server/Worldwide)
+	if L.S.World then
+		local real = false
+		for _, s in { "a", "b" } do
+			local tested = false
+			for _, p in membersOf(war[s]) do
+				local session = L.S.sessions[p]
+				local life = session and session.profile.Data.life
+				tested = tested or (life and life.tested == true)
+			end
+			if war[s].kind == "player" and not tested then
+				real = true
+				pcall(L.S.World.war, war[s].key, (war.score[s] or 0) + (if winner == s then 100 else 0), if winner == s then "won" elseif winner == "draw" then "draw" else "lost", war.id .. s)
+			end
+		end
+		if real then
+			pcall(L.S.World.news, GW.news("over", war), "news")
+		end
+	end
 	lastWar[pairKey(war.a.key, war.b.key)] = os.clock()
 	clearField(war)
 end
@@ -671,6 +690,9 @@ function GuildWars.install(l: any)
 			out.war = GW.view(war, sideOf(war, player), os.clock())
 			out.offer = war.state == "declared" and war.b.key == g and g.owner == player or nil
 		end
+		-- (this week's guilds on every server: server/Worldwide)
+		local board = S.World and S.World.board()
+		out.board = board and { rows = board.rows, here = board.here } or nil
 		out.rivals = {}
 		for _, rg in GW.rivalsFor() do
 			table.insert(out.rivals, { id = rg.id, name = rg.name, short = rg.short, tier = rg.tier, master = rg.master and rg.master.name, rank = GW.waveRank(rg.tier, L.rankOf(session)), busy = GuildWars.warOf(rg.id) ~= nil })

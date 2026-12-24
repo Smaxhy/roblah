@@ -9,6 +9,7 @@
 	  3. nobody stands in anybody, no car or other moving thing is on the road with them, and the
 	     camera is never inside a wall or a body, in any frame
 	  4. a part of it that breaks (no people, a broken cue) still ends, camera given back
+	  6. nobody is seen half made: they are dressed in the wings first; late, the short cut or none
 	  5. the words on it are few and short; the name is the game's
 ]]
 
@@ -18,8 +19,8 @@ local roblox = Stage.roblox
 local Vector3 = roblox.Vector3
 
 local failures = 0
-local function check(ok, msg)
-	print((if ok then "  ok    " else "  FAIL  ") .. msg)
+local function check(ok, msg, detail)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if ok or not detail then "" else " (" .. tostring(detail) .. ")"))
 	if not ok then
 		failures += 1
 	end
@@ -51,14 +52,15 @@ local Skyline = env.load("BackdropSkyline")
 local FPS = 20
 
 -- plays it; onFrame(t since the first frame, skip) may stop it. Gives { t = how long, ended, words }
-local function play(pref, onFrame, limit)
+local function play(pref, onFrame, limit, opts)
 	table.clear(people)
 	local r = { words = {}, ended = false }
 	local began = nil
 	env.task.spawn(function()
 		Opening.play(pref, nil, function()
 			began = began or env.now
-		end)
+			r.began = began
+		end, opts)
 		r.ended = true
 		r.t = env.now - (began or env.now)
 	end)
@@ -214,7 +216,12 @@ do
 			local r = play(pref, function(now)
 				if not pressed and now >= at then
 					pressed = env.now
-					local gui = env.playerGui:FindFirstChild("OpeningCutsceneGui")
+					local gui = nil
+					for _, g in env.playerGui:GetChildren() do
+						if g.Name == "OpeningCutsceneGui" then
+							gui = g -- (the last: the one before may still be fading out)
+						end
+					end
 					local way = tries % 3
 					if way == 0 then
 						env.press(gui.Skip)
@@ -256,6 +263,75 @@ do
 	Actors.step = step
 	left = leftovers()
 	check(r.ended and #left == 0, "with a body that breaks every frame, it still ends and gives the camera back")
+end
+
+-- ── 6: nobody is shown half made ──
+-- (on a real client the clothes and the body are meshes made over many frames, and only for somebody
+-- who is in the game: client/Actors keeps whoever isn't on yet in the wings, not nowhere)
+do
+	local Ready = env.load("FigureReady")
+	local count = Ready.count
+	local nowhere, unready, seen = 0, 0, 0
+	local dressedAt = {}
+	-- (each takes three seconds in the game to be dressed, and starts over when it's taken out of it)
+	Ready.count = function(m)
+		local at = m
+		while at and at ~= env.playerGui and at ~= env.workspace do
+			at = at.Parent
+		end
+		if not at then
+			dressedAt[m] = nil
+			nowhere += 1
+			return 0, 10
+		end
+		dressedAt[m] = dressedAt[m] or env.now
+		return math.min(10, math.floor((env.now - dressedAt[m]) / 0.3)), 10
+	end
+	local prep = Opening.prepare("full")
+	for _ = 1, 20 * 12 do
+		env.step(1 / 20)
+		if prep.whole("full") then
+			break
+		end
+	end
+	check(prep.whole("full") and #prep.all >= 12, string.format("made ready under the loading screen: all %d of them whole, in the wings", #prep.all), prep.why)
+	local hung = {}
+	for id, a in prep.cast do
+		local ok, why = a:whole()
+		if not ok then
+			table.insert(hung, id .. " " .. tostring(why))
+		end
+	end
+	check(#hung == 0, "each has six limbs on their joints and an anchored root " .. table.concat(hung, ", "))
+	local r = play("full", function()
+		for _, a in prep.all do
+			if not a.hidden and a.model.Parent then -- (the beast, once it's shattered, is gone)
+				seen += 1
+				local d, t = Ready.count(a.model)
+				if d < t then
+					unready += 1
+				end
+			end
+		end
+	end, 60, { prep = prep })
+	check(r.ended and r.t > 20 and seen > 500 and unready == 0 and nowhere == 0, string.format("the whole film: nobody on screen half made, in any frame (%d looks, %d not whole, %d out of the game)", seen, unready, nowhere))
+	-- the others are late: the short cut, which only needs you
+	Ready.count = function(m)
+		return if m.Name == "You" then 10 else 4, 10
+	end
+	r = play("full", nil, 60)
+	check(r.ended and r.t > 5 and r.t < 9, string.format("the others aren't whole in time: the short cut (%.1f s)", r.t or -1))
+	-- nobody is whole: no film
+	Ready.count = function()
+		return 4, 10
+	end
+	local t0 = env.now
+	r = play("full", nil, 60)
+	check(r.ended and r.t < 1 and env.now - t0 < 14, string.format("nobody is whole in time: straight on, nothing shown (%.1f s)", env.now - t0))
+	Ready.count = count
+	local left = leftovers()
+	check(#left == 0, "and nothing is left behind " .. table.concat(left, ", "))
+	table.clear(env.warnings)
 end
 
 if failures > 0 then

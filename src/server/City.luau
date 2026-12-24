@@ -84,8 +84,12 @@ function City.install(S)
 		return true
 	end
 
-	-- A line of city news: every client shows it in the chat as a system message.
-	function City.news(text: string, tone: string?)
+	-- A line of city news: every client shows it in the chat as a system message. `world`: big
+	-- enough for every other server's news page too (server/Worldwide)
+	function City.news(text: string, tone: string?, world: boolean?)
+		if world and S.World then
+			S.World.news(text, tone)
+		end
 		for _, p in Players:GetPlayers() do
 			S.pushTo(p, { news = { text = text, tone = tone or "news" } })
 		end
@@ -124,6 +128,22 @@ function City.install(S)
 		return out
 	end
 
+	-- a deed from another server (server/Worldwide): in this chronicle too, in its place by time
+	function City.fromAfar(entry)
+		local def = Content.chronicle and Content.chronicle[entry.act]
+		if not def or type(entry.name) ~= "string" then
+			return
+		end
+		local at = #chronicle + 1
+		while at > 1 and (chronicle[at - 1].at or 0) > (tonumber(entry.at) or 0) do
+			at -= 1
+		end
+		table.insert(chronicle, at, { act = entry.act, name = string.sub(entry.name, 1, 60), district = entry.district, lifeId = entry.lifeId, userId = tonumber(entry.userId) or 0, at = tonumber(entry.at) or os.time() })
+		while #chronicle > CHRONICLE_MAX do
+			table.remove(chronicle, 1)
+		end
+	end
+
 	-- Adds a deed to the chronicle, tells everyone, and puts it in the chat if it's big.
 	function City.record(player: Player?, life, act: string)
 		local def = Content.chronicle and Content.chronicle[act]
@@ -148,6 +168,9 @@ function City.install(S)
 		end
 		if def.announce then
 			City.news(view.text, def.tone)
+			if S.World then
+				S.World.deed(entry, view.text, def.tone)
+			end
 		end
 	end
 
