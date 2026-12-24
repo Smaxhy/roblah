@@ -77,7 +77,8 @@ function NextGate.install(X: any): any
 		-- (never cleared one: an E and nothing else, theirs is the short first Gate)
 		local best, score = nil, math.huge
 		for _, inc in X.incidents do
-			if Next.fits(life, inc, rank) then
+			-- (never the one they've just come out of, or one they've already answered)
+			if Next.fits(life, inc, rank) and not (inc.responded and inc.responded[player.UserId]) then
 				local s = flat(inc.pos, at) / T.per + (rank - (inc.readRank or 1))
 				if s < score then
 					best, score = inc, s

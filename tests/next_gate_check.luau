@@ -129,7 +129,7 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		local pull = G.next.pull(p)
 		check(words and string.find(words, "RANK", 1, true) and pull and string.find(words, pull, 1, true), "it says what it is, and what one more brings: " .. tostring(pull), words)
 		check(G.next.streak({ clears = { streak = 1 } }) == "2 IN A ROW: +5% CRYSTALS" and G.next.streak(nil) == nil, "a second in a row pays more, and says so")
-		check(want and want ~= inc and want.readRank <= 3 and want.readRank >= 2, "of about their own rank", want and want.readRank)
+		check(want and want ~= inc and want.readRank <= 3 and want.readRank >= 2, "of about their own rank, and not this one again", want and (tostring(want.readRank) .. " " .. tostring(want == inc)))
 		check(want and (want.kind or "gate") == "gate", "and an ordinary one")
 		check(light("ExitGate") ~= nil, "and it still has its EXIT")
 		check(flat(nxt.CFrame.Position, light("ExitGate") and light("ExitGate").CFrame.Position or nxt.CFrame.Position) > 14, "clear of the EXIT light", tostring(nxt.CFrame.Position) .. " / " .. tostring(light("ExitGate") and light("ExitGate").CFrame.Position))

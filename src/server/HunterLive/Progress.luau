@@ -803,6 +803,9 @@ function Progress.install(L: any): any
 		hurtBy[m] = nil
 	end
 	function P.used(player: Player, session: any, ab: any)
+		if dreaming(session) then
+			return
+		end
 		local root = rootOf(player)
 		if not root then
 			return
