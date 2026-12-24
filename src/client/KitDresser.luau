@@ -552,6 +552,9 @@ end
 -- how much of its weapon a unit shows: yours and a menu's all of it; someone else's a lighter one
 -- near, and its plain blocks far off (Hunter/MeshLibrary.armLevel)
 local function armLevel(unit: Instance, mode: string, u: any): string
+	if unit:GetAttribute("SmallPicture") then
+		return "lite" -- (a list's small picture, UI/ItemPreview: a page of forty in full is more than is kept)
+	end
 	if mode ~= "live" or not limited() then
 		return "full"
 	end
@@ -837,6 +840,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	end
 	MeshLibrary.armLevel = armLevel(unit, mode :: string, u)
 	MeshLibrary.missed = false
+	MeshLibrary.armFirst = mode == "scene"
 	-- (one that wears some of its meshes already keeps to that level)
 	MeshLibrary.bodyLevel = if u and u.body then u.body else bodyLevel(unit, mode :: string)
 	if u then
@@ -860,6 +864,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	dressingUnit = nil
 	MeshLibrary.conceal = before
 	MeshLibrary.armLevel = "full"
+	MeshLibrary.armFirst = false
 	MeshLibrary.bodyLevel = "full"
 	lacking[keyOf(unit)] = if MeshLibrary.missed then { unit = unit, kind = kind } else nil
 	if not ok then
