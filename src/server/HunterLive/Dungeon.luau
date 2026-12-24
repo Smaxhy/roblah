@@ -180,8 +180,11 @@ Dungeon.TUNING = {
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
 	ENRAGE_AFTER = ENRAGE_AFTER, ENRAGE = ENRAGE, PHASE_ADDS = PHASE_ADDS, ENCHANTED = ENCHANTED, RAID_BOSS = RAID_BOSS, DOUBLE_HARD = DOUBLE_HARD,
 	DANGER = DANGER,
-	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes)
-	ENTRY_WAIT = 6, APPROACH_WAIT = 3,
+	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes. Both
+	-- short: standing in an empty hall is dead time (tests/play_pace_check))
+	ENTRY_WAIT = 3, APPROACH_WAIT = 0.5,
+	-- (a hall cleared: everyone runs this much faster for this long, so the walk to the next is short; it ends as anything wakes)
+	RUSH = 1.4, RUSH_FOR = 7,
 	-- (THE UNSTUCK SAFETY: a room whose monsters lose no Health for this long, with a Hunter in
 	-- it, has them moved out into the open beside the Hunter; the third time in a row the pack
 	-- is cleared so the way on opens. A boss is only ever moved and unshielded, never cleared.)
@@ -1583,6 +1586,11 @@ function Dungeon.install(L: any)
 			return
 		end
 		inst.at = index
+		if L.rush then
+			for _, player in standing(inst) do
+				pcall(L.rush, player, 1, 0) -- (the run is over: something is awake)
+			end
+		end
 		syncStage(inst, room)
 		fill(inst, room, playersIn(inst))
 		local story = storyOf(inst)
@@ -6547,6 +6555,11 @@ function Dungeon.install(L: any)
 		end
 		inst.at += 1
 		groupDone(inst, room)
+		if L.rush then
+			for _, player in standing(inst) do
+				pcall(L.rush, player, Dungeon.TUNING.RUSH, Dungeon.TUNING.RUSH_FOR)
+			end
+		end
 		-- AN ARENA: the next round on the same floor, after a moment's quiet
 		local nxt = inst.rooms[inst.at]
 		if nxt and nxt.arena then

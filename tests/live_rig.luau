@@ -119,6 +119,7 @@ function LiveRig.boot(opts: any?): any
 		end,
 		RemoveTag = function() end,
 	}
+	env.METHODS = METHODS -- (a test that walks its own bodies gives MoveTo a meaning: tests/play_pace_check)
 	local wrap
 	local function wrapOut(v: any): any
 		if typeof(v) == "Instance" then
@@ -285,7 +286,7 @@ function LiveRig.boot(opts: any?): any
 	Config.pack = "BitLeveling"
 	Config.hunterLive = Config.hunterLive or {}
 	Config.hunterLive.civilians = opts.civilians or 2
-	Config.hunterLive.firstDelay = 1e9
+	Config.hunterLive.firstDelay = opts.firstDelay or 1e9
 	local Engine = Loader.require(shared.Engine)
 	local pack = Loader.pack(shared)
 	local sim = Engine.Sim.new(pack)
