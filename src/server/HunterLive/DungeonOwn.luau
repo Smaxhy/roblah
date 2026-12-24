@@ -43,7 +43,7 @@ Own.TUNE = {
 	risen = { every = 2, most = 2, stay = 11, bite = 0.13, big = 0.05 },
 	called = { clock = 10, gap = 1.6, mend = 0.1, pays = 4 },
 	beat = { every = 4.6, radius = 8, reach = 24, share = 0.2, big = 0.07, boss = 0.02, mana = 6, most = 14 },
-	wheel = { spins = 3, turn = 1.3, rest = 4, stop = 3.2, reach = 24, share = 0.42, big = 0.13, mend = 0.35, mana = 8, coins = 3 },
+	wheel = { spins = 3, turn = 1.6, rest = 4, stop = 3.2, reach = 24, share = 0.42, big = 0.13, mend = 0.35, mana = 8, coins = 3 },
 	still = { every = 9, hold = 2.6, boss = 1.1, most = 7 },
 }
 
@@ -758,16 +758,24 @@ function Own.install(K: any): any
 			for k = 1, 5 do
 				turn.spokes[k] = part(inst, turn, "Wheel", V3(3.6, 5.4, 0.5), CFrame.new(at + V3(0, 9, -0.3)) * CFrame.Angles(0, 0, k / 5 * math.pi * 2) * CFrame.new(0, 3.4, 0), ({ rgb(120, 200, 255), rgb(255, 206, 90), rgb(120, 230, 150), rgb(255, 120, 80), rgb(150, 90, 170) })[k], M.SmoothPlastic)
 			end
-			local pin = part(inst, turn, "Wheel", V3(1.2, 2.4, 0.9), CFrame.new(at + V3(0, 16, -0.4)), rgb(255, 224, 140), M.Neon)
+			-- (the fields stand still and the needle goes round)
+			turn.hub, turn.ang = CFrame.new(at + V3(0, 9, -0.9)), 0
+			turn.needle = part(inst, turn, "Needle", V3(0.8, 5.4, 0.4), turn.hub * CFrame.new(0, 2.7, 0), rgb(40, 34, 44), M.Metal)
+			part(inst, turn, "Wheel", V3(0.7, 2, 2), turn.hub * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 224, 140), M.Neon, CYL)
+			local pin = part(inst, turn, "Wheel", V3(1.2, 2.4, 0.9), CFrame.new(at + V3(0, 16.6, -0.4)), rgb(255, 224, 140), M.Neon)
 			lamp(pin, rgb(255, 214, 120), 24, 1.6)
 			turn.words = label(pin, "Spin it", rgb(255, 226, 150), 3)
 		end,
-		step = function(inst: any, room: any, turn: any, now: number)
+		step = function(inst: any, room: any, turn: any, now: number, dt: number)
 			if turn.lands then
+				-- (in short steps: a tween goes straight from one place to the next, and would cut the circle)
+				local k = math.clamp((now + dt - turn.from) / T.wheel.turn, 0, 1)
+				local ang = turn.ang + (turn.to - turn.ang) * (1 - (1 - k) ^ 2)
+				glide(turn.needle, turn.hub * CFrame.Angles(0, 0, ang) * CFrame.new(0, 2.7, 0), dt)
 				if now < turn.lands then
 					return
 				end
-				turn.lands = nil
+				turn.lands, turn.ang = nil, turn.to
 				local face = FACES[turn.k + 1]
 				local what, w = face[1], nearest(people(inst), turn.at)
 				turn.got[what] = true
@@ -816,11 +824,9 @@ function Own.install(K: any): any
 				end
 				turn.words.Text = "..."
 				boom(turn.at + V3(0, 9, 0), 5, rgb(255, 214, 120), inst, "ring")
-				local hub = CFrame.new(turn.at + V3(0, 9, -0.3))
-				for k, p in turn.spokes do
-					-- (the one it lands on is the one at the top)
-					K.tween(p, { CFrame = hub * CFrame.Angles(0, 0, (k - turn.k - 1) / 5 * math.pi * 2) * CFrame.new(0, 3.4, 0) }, T.wheel.turn)
-				end
+				-- (three fifths of a turn at the least, one and a half at the most)
+				local one, field = math.pi * 2, (turn.k + 1) / 5 * math.pi * 2
+				turn.from, turn.to = now, turn.ang + one * 0.6 + (field - turn.ang - one * 0.6) % one
 			end
 		end,
 	}
