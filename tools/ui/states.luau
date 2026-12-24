@@ -353,7 +353,7 @@ function States.cityMenu(h, sceneName: string, open: string?)
 	local scene = hud.s
 	local menu = CityMenu.new(gui, {
 		who = function()
-			return { name = "Seo-yun Han", class = "fighter", rank = 3, level = 24, money = "12 million won", crystals = 40 }
+			return { name = "Seo-yun Han", class = "fighter", rank = 3, level = 24, into = 144, need = 362, money = "12 million won", crystals = 40 }
 		end,
 		fight = function()
 			local d = scene.dungeon or {}
@@ -364,7 +364,7 @@ function States.cityMenu(h, sceneName: string, open: string?)
 			return def and Controls.label(def.key)
 		end,
 		life = function()
-			return { age = 24, key = "24", face = function(parent)
+			return { age = 24, key = "24", weapon = "w_greatsword", face = function(parent)
 				local v = h.ui("AvatarView").new(h.ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
 				v.frame.Parent = parent
 				v:set(h.state.life.appearance)
@@ -375,6 +375,11 @@ function States.cityMenu(h, sceneName: string, open: string?)
 		local it = table.clone(item)
 		it.id = id
 		it.onClick = function() end
+		if id == "skills" then
+			it.say = function()
+				return "15 points to spend"
+			end
+		end
 		if id == "more" then
 			it.fightShow = function(v)
 				return v.inGate ~= true
@@ -1143,6 +1148,55 @@ local STATES = {
 				hud.live = nil
 			end
 			hud:tell("In combat, 8s remaining", "warning")
+		end,
+	},
+	{
+		name = "class-page",
+		note = "Your class: the three steps, what the next one needs, the subclasses (client/UI/LadderPanel).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
+				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
+				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "class-new",
+		note = "Your class before the first step: three subclasses to choose from.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				class = "mage", title = "Mage", tier = 0, stored = 0, cap = 0, next = 1, nextMark = "S+", needLevel = 100, level = 12, licensed = true, why = "x", capWhy = "Class upgrades start at B-rank. A Hunter can awaken again to a higher rank.",
+				subs = { { id = "a", name = "Fire Mage", blurb = "Flames that spread from one monster to the next." }, { id = "b", name = "Frost Mage", blurb = "Slow them, stop them, break them." }, { id = "c", name = "Storm Caller", blurb = "Lightning that jumps, from across the street." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
 		end,
 	},
 	{

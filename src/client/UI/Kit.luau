@@ -1643,6 +1643,57 @@ function Kit.wash(parent: Instance, o: any?): Frame
 	})
 end
 
+-- THE HEAD OF A MAIN WINDOW: its own place, built from parts (client/SceneArt: the street at night
+-- for the city, the training hall for your skills), sinking into the panel under the words. The
+-- picture comes in a moment after the window, so opening is never slower for it, and on the lowest
+-- graphics it stays a wash of colour. o: { parent, scene, seed, color, height | size, position,
+-- zIndex, radius, clear = how much of the place shows on its bright side (0 to 1) }
+function Kit.hero(o: any): Frame
+	local z, r = o.zIndex or 2, o.radius or 12
+	local tint = o.color or C.accent
+	local hero = new("Frame", {
+		Name = "Hero",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Position = o.position or UDim2.new(),
+		Size = o.size or UDim2.new(1, 0, 0, o.height or 120),
+		ZIndex = z,
+		Parent = o.parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, r) }),
+		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(C.panelHi, C.panelHi:Lerp(tint, 0.3)) }),
+	})
+	local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = hero })
+	-- (dark on the side the words are on, then down into the panel)
+	new("Frame", { Name = "Shade", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = hero }, {
+		new("UICorner", { CornerRadius = UDim.new(0, r) }),
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.42, 0.24), NumberSequenceKeypoint.new(1, o.clear or 0.72) }) }),
+	})
+	new("Frame", { Name = "Sink", BackgroundColor3 = C.panel, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.4, 0), Size = UDim2.new(1, 0, 0.6, 1), ZIndex = z + 1, Parent = hero }, {
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 0) }) }),
+	})
+	-- (the fine edge under it, in the window's own colour)
+	new("Frame", { Name = "Edge", BackgroundColor3 = tint, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 2, Parent = hero }, {
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.35, 0.6), NumberSequenceKeypoint.new(1, 0.9) }) }),
+	})
+	if o.scene then
+		task.defer(function()
+			pcall(function()
+				local client = script.Parent.Parent
+				if hero.Parent == nil or require(client:WaitForChild("Graphics") :: any).applied == "low" then
+					return
+				end
+				require(client:WaitForChild("SceneArt") :: any).draw(art, o.scene, o.seed or 7, { empty = true, env = o.env })
+				for _, c in art:GetChildren() do
+					new("UICorner", { CornerRadius = UDim.new(0, r), Parent = c })
+				end
+			end)
+		end)
+	end
+	return hero
+end
+
 -- TWO FRAMES, and every page is one of them, in the middle of the screen:
 --   page   a part of the game (gear, news, journal, the auction, the legacy book)
 --   card   a short list or a question

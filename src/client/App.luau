@@ -2250,9 +2250,17 @@ function App.start()
 				if not life then
 					return nil
 				end
-				local look = life.appearance
+				local look, weapon = life.appearance, nil
+				for _, g in life.gear or {} do
+					if g.slot == "weapon" then
+						weapon = g.id
+					end
+				end
 				return {
 					age = life.age,
+					name = tostring(life.first or "") .. " " .. tostring(life.last or ""),
+					money = Format.moneyShort(life.money),
+					weapon = weapon,
 					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)

@@ -417,11 +417,23 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	-- ── the header: level, the XP to the next, points, shards, the title worn ──
 	local M = if narrow then 10 else 20
 	local headH = if narrow then 104 else 74
+	-- (its head: the roofs of the city under the sky your skills are drawn on, your class's mark in
+	-- front of it)
+	local myClass = if view.classKey and view.classKey ~= "none" then view.classKey else nil
+	local tint = if myClass and Theme.classes[myClass] then Theme.classColor(myClass) else C.mana
+	SharedKit.hero({ parent = frame, scene = "rooftop", seed = 5, color = tint, height = (if narrow then 8 else 12) + headH + (if narrow then 14 else 40), zIndex = Z + 1, clear = 0.6 })
+	local HX = if narrow then 0 else 74
+	if not narrow then
+		local badge = HunterUi.classBadge(myClass, 58)
+		badge.Position = UDim2.fromOffset(M, 15)
+		badge.Parent = frame
+		SharedKit.raise(badge, Z + 3)
+	end
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 8 else 12), Size = UDim2.new(1, -M * 2, 0, headH), ZIndex = Z + 2 }, frame)
-	local levelLabel = Kit.label(header, { Name = "Level", Text = "", RichText = true, FontFace = F.display, TextSize = if narrow then 22 else 28, Size = UDim2.new(1, if narrow then -92 else -440, 0, if narrow then 28 else 36), ZIndex = Z + 3 })
-	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, 0, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
+	local levelLabel = Kit.label(header, { Name = "Level", Text = "", RichText = true, Position = UDim2.fromOffset(HX, 0), FontFace = F.title, TextSize = if narrow then 22 else 28, Size = UDim2.new(1, if narrow then -92 else -440 - HX, 0, if narrow then 28 else 36), ZIndex = Z + 3 })
+	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(HX, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, -HX, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
 	Kit.corner(track, 5)
-	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.mana, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
+	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = tint, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
 	local xpText = Kit.label(track, { Name = "Xp", Text = "", FontFace = F.display, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.5, ZIndex = Z + 5 })
 	-- (points, shards and the title: to the right of the bar on a desktop, a row under it on a phone)
 	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, 52) else UDim2.new(0.5, 14, 0, 38), Size = if narrow then UDim2.new(1, 0, 0, 22) else UDim2.new(0.5, -14, 0, 26), ZIndex = Z + 3 }, header)
