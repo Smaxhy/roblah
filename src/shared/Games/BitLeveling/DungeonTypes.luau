@@ -985,7 +985,7 @@ function DungeonTypes.cardLine(id: string?): string
 	if not t then
 		return ""
 	end
-	return string.format("The scouts' sketch of the inside: %s. %s", t.name, t.lore)
+	return string.format("Inside: %s. %s", t.name, t.lore)
 end
 function DungeonTypes.title(id: string?): string?
 	local t = id and DungeonTypes.byId[id]
