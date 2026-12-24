@@ -33,8 +33,8 @@ local open: any = nil
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 local ROMAN = { "I", "II", "III", "IV", "V" }
 local STAR = "★"
-local CRYSTAL = Color3.fromRGB(143, 211, 255)
-local CORE = Color3.fromRGB(200, 162, 255)
+local CRYSTAL = Color3.fromRGB(143, 211, 255) -- art: a mana crystal's own blue
+local CORE = Color3.fromRGB(200, 162, 255) -- art: a monster core's own violet
 
 -- money the way the whole game says it (Engine/Money)
 local okMoney, Money = pcall(function()
@@ -121,6 +121,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local words = new("TextLabel", { Name = "Says", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.7, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = Z + 9, Parent = root })
 
 	local wide = true
+	local tight = false -- (a phone held upright with a list open: the picture steps back, the strip goes)
 	local footH = 0
 	local function fitBody()
 		footH = foot.AbsoluteSize.Y
@@ -158,12 +159,14 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			head.Size = UDim2.new(1, 0, 0, 92)
 			tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(6, 48), UDim2.new(1, -12, 0, 44)
 			purse.Position, purse.Size = UDim2.fromOffset(14, 0), UDim2.new(1, -76, 0, 50)
-			local sh = math.clamp(math.floor(s.Y * 0.32), 190, 420)
+			local sh = if tight then math.clamp(math.floor(s.Y * 0.22), 150, 300) else math.clamp(math.floor(s.Y * 0.32), 190, 420)
+			local strh = if tight then 0 else 66
 			stage.frame.Position, stage.frame.Size = UDim2.fromOffset(0, 92), UDim2.new(1, 0, 0, sh)
-			strip.Position, strip.Size = UDim2.fromOffset(0, 92 + sh), UDim2.new(1, 0, 0, 66)
-			panel.Position, panel.Size = UDim2.fromOffset(0, 92 + sh + 66), UDim2.new(1, 0, 1, -(92 + sh + 66))
+			strip.Position, strip.Size = UDim2.fromOffset(0, 92 + sh), UDim2.new(1, 0, 0, strh)
+			panel.Position, panel.Size = UDim2.fromOffset(0, 92 + sh + strh), UDim2.new(1, 0, 1, -(92 + sh + strh))
 			words.Position, words.Size = UDim2.new(0, 14, 0, 92 + sh - 8), UDim2.new(1, -110, 0, 40)
 		end
+		strip.Visible = wide or not tight
 		purse.TextXAlignment = if wide then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 		fitBody()
 	end
@@ -210,6 +213,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			return
 		end
 		local bb = b or a
+		change("Power", num(a.power), num(bb.power), (bb.power or 0) >= (a.power or 0))
 		change("Damage", plus(a.damage), plus(bb.damage), (bb.damage or 0) >= (a.damage or 0))
 		if all or a.slots ~= bb.slots then
 			change("Enchant slots", tostring(a.slots or 1), tostring(bb.slots or 1), (bb.slots or 1) >= (a.slots or 1))
@@ -242,8 +246,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		local f = new("Frame", { Name = "Cost", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = order(), ZIndex = Z + 14, Parent = foot })
 		for i, c in cells do
-			local cell = new("Frame", { Name = "Cell_" .. c[1], BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new((i - 1) / #cells, if i > 1 then 3 else 0, 0, 0), Size = UDim2.new(1 / #cells, -4, 1, 0), ZIndex = Z + 14, Parent = f }, { Kit.corner(8) })
-			new("TextLabel", { Name = "Ask", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 20), Text = c[2], FontFace = F.uiBold, TextSize = 16, TextScaled = false, TextColor3 = if c[4] then c[5] else C.crimsonHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 15, Parent = cell })
+			local cell = new("Frame", { Name = "Cell_" .. c[1], BackgroundColor3 = if c[4] then C.panelHi else C.crimsonHi:Lerp(C.panelLo, 0.72), BorderSizePixel = 0, Position = UDim2.new((i - 1) / #cells, if i > 1 then 3 else 0, 0, 0), Size = UDim2.new(1 / #cells, -4, 1, 0), ZIndex = Z + 14, Parent = f }, { Kit.corner(8) })
+			new("TextLabel", { Name = "Ask", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 20), Text = c[2], FontFace = F.uiBold, TextSize = 17, TextScaled = false, TextColor3 = if c[4] then c[5] else C.crimsonHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 15, Parent = cell })
 			new("TextLabel", { Name = "Have", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 28), Size = UDim2.new(1, -12, 0, 16), Text = (if c[4] then "of " else "only ") .. c[3] .. " " .. c[1], FontFace = F.uiMedium, TextSize = 12, TextColor3 = if c[4] then C.sub else C.crimsonHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 15, Parent = cell })
 		end
 	end
@@ -327,6 +331,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		empty(foot)
 		n = 900
 		say(foot, "Working", o.line, 14, C.sub)
+		words.Text = ""
 		fitBody()
 		o.to = res.gear
 		o.short = view.seen and view.seen[act]
@@ -369,7 +374,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local function title(w: any)
 		say(body, "Weapon", plainName(w.name), 22, C.text, F.title)
 		local lv = w.level
-		say(body, "Facts", string.format('<font color="%s">%s</font>   %s-grade %s%s', hex(if w.shiny then C.money else C.accentHi), stars(w.stars), w.grade, string.lower(w.family or ""), if w.shiny then ", shiny" else ""), 15, C.sub)
+		say(body, "Facts", string.format('<font color="%s">%s</font>   %s-grade %s%s', hex(if w.shiny then C.money else C.accentHi), stars(w.stars), w.grade, string.lower(w.family or ""), if w.shiny then ", shiny" else ""), 14, C.sub)
 		if lv then
 			say(body, "Level", if lv.level >= lv.max then string.format("Level %d, the highest: +%d%% weapon power", lv.level, lv.bonus) else string.format("Level %d from use: +%d%% weapon power", lv.level, lv.bonus), 13, C.faint)
 		end
@@ -442,6 +447,19 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			say(body, "Starfall", "All five stars. Every fifth blow that lands is a Starfall: half as strong again, and more for each enchant level on it.", 14, C.text)
 			say(foot, "Full", "Nothing left to forge on this one. The circle can still change it.", 14, C.sub)
 		end
+		-- (its passive, and what it does in these hands: Hunter/WeaponTraits, Forge.inHands)
+		local pv, hands = w.passive, w.hands
+		if pv then
+			say(body, "Passive", string.format('<font color="%s">%s%s</font>: %s', hex(C.accentHi), pv.name, if (pv.rank or 0) > 0 then " " .. (ROMAN[pv.rank] or "") else ", asleep", pv.text), 13, C.sub)
+		end
+		if hands then
+			say(body, "InHands", string.format("In your hands a blow does %s, a move %s.", num(hands.blow), num(hands.move)), 13, C.sub)
+			if not hands.met then
+				say(body, "Weak", string.format("%s. Until then it loses %d%% of its power and its passive sleeps.", hands.why or "It asks for more than you have", hands.lost or 0), 13, C.crimsonHi)
+			elseif hands.stepNext then
+				say(body, "Step", string.format("%s %d of %d: then the weapon counts %d%% more.", hands.stepStat, hands.stepHave or 0, hands.stepNext, hands.stepGives or 20), 13, C.faint)
+			end
+		end
 		if w.buff then
 			say(body, "Buff", string.format('<font color="%s">%s</font>: %s', hex(C.accentHi), w.buff.name, w.buff.text), 13, C.sub)
 		end
@@ -467,7 +485,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end
 			end
 			table.insert(more, e)
-			return Fg.stats(W.gearId(base, st, shiny, more))
+			return Fg.stats(W.gearId(base, st, shiny, more), (w.level and w.level.bonus or 0) / 100)
 		end)
 		return if okP then v else nil
 	end
@@ -511,28 +529,32 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		-- (filled from the first: a press on a further empty one is the next empty one)
 		local at = math.min(socket :: number, #on + 1)
-		say(body, "Weapon", plainName(w.name), 20, C.text, F.title)
+		if not tight then
+			say(body, "Weapon", plainName(w.name), 22, C.text, F.title)
+		end
 		local line = string.format("%d of %d slots filled.", #on, slots)
 		if slots < 5 and w.forge then
 			line ..= " Each star opens one more."
 		end
-		say(body, "Facts", line, 14, C.sub)
-		for _, p in w.pairs or {} do
+		if not tight then
+			say(body, "Facts", line, 14, C.sub)
+		end
+		for _, p in if tight then {} else w.pairs or {} do
 			say(body, "Pair", string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), p.name, p.line), 14, C.text)
 		end
 		local e = on[at]
 		if e and not swapping then
 			local col = WeaponCard.rgb(e.color)
 			Kit.section(body, "Slot " .. at, order())
-			say(body, "EnchantName", string.format('<font color="%s">%s</font>', hex(col), e.name), 20, C.text, F.title)
-			say(body, "EnchantDesc", up(e.desc) .. ".", 15)
+			say(body, "EnchantName", string.format('<font color="%s">%s</font>', hex(col), e.name), 22, C.text, F.title)
+			say(body, "EnchantDesc", up(e.desc) .. ".", 14)
 			local d = Ench and Ench.byId[e.id]
 			if d and d.price then
 				say(body, "Price", "The price: " .. d.price .. ".", 14, C.crimsonHi)
 			end
 			if e.raise then
-				say(body, "Next", string.format('Next, %s: <font color="%s">%s</font>.', ROMAN[(e.lv or 1) + 1] or "", hex(C.good), e.nextDesc or ""), 15)
-				if e.raiseStats and w.stats and e.raiseStats.damage ~= w.stats.damage then
+				say(body, "Next", string.format('Next, %s: <font color="%s">%s</font>.', ROMAN[(e.lv or 1) + 1] or "", hex(C.good), e.nextDesc or ""), 14)
+				if e.raiseStats and w.stats and e.raiseStats.power ~= w.stats.power then
 					changes(w.stats, e.raiseStats)
 				end
 				costs(e.raise)
@@ -565,7 +587,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		-- something to put in
 		local without = if swapping and e then e.id else nil
-		if swapping and e then
+		if tight then
+			-- (the row "All families" says where you are)
+		elseif swapping and e then
 			Kit.section(body, "In place of " .. e.name, order())
 			say(body, "SwapNote", "The new one keeps level " .. (ROMAN[e.lv or 1] or "I") .. ".", 14, C.sub)
 		else
@@ -641,8 +665,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 						say(foot, "Pair", string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), p.name, p.line), 13, C.text)
 					end
 					local st = after(w, d, without)
-					if st and w.stats and st.damage ~= w.stats.damage then
-						say(foot, "Damage", string.format('Damage %s  →  <font color="%s">%s</font>', plus(w.stats.damage), hex(if st.damage > w.stats.damage then C.good else C.crimsonHi), plus(st.damage)), 14, C.text, F.uiBold)
+					if st and w.stats and st.power ~= w.stats.power then
+						say(foot, "Damage", string.format('Power %s  →  <font color="%s">%s</font>', num(w.stats.power), hex(if st.power > w.stats.power then C.good else C.crimsonHi), num(st.power)), 14, C.text, F.uiBold)
 					end
 					costs(if great then w.addGreat else w.add)
 					local okAdd, whyAdd = if great then w.addGreatOk else w.addOk, if great then w.addGreatWhy else w.addWhy
@@ -917,9 +941,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					local a, b = w and w.stats, Fg and Fg.stats(r.id)
 					if b then
 						if a then
-							say(foot, "Compare", string.format('Damage  yours %s   this <font color="%s">%s</font>', plus(a.damage), hex(if b.damage >= a.damage then C.good else C.crimsonHi), plus(b.damage)), 14, C.text, F.uiBold)
+							say(foot, "Compare", string.format('Power  yours %s   this <font color="%s">%s</font>', num(a.power), hex(if b.power >= a.power then C.good else C.crimsonHi), num(b.power)), 14, C.text, F.uiBold)
 						else
-							say(foot, "Compare", "Damage " .. plus(b.damage), 14, C.text, F.uiBold)
+							say(foot, "Compare", "Power " .. num(b.power), 14, C.text, F.uiBold)
 						end
 					end
 					primary("Buy for " .. cash(r.price), r.enabled, r.reason, function()
@@ -946,7 +970,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			{ "Weapon levels", "A weapon grows with use, up to level 20. Strikes in time at the anvil help a little." },
 			{ "Where", "The smith on Market Street, a stall in every city, or a forge of your own." },
 		} do
-			say(body, "HelpHead", t[1], 15, C.accentHi, F.uiBold)
+			say(body, "HelpHead", t[1], 14, C.accentHi, F.uiBold)
 			say(body, "HelpText", t[2], 14, C.sub)
 		end
 		primary("Back to the anvil", true, nil, function()
@@ -1012,6 +1036,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			Kit.empty(body, "The fire is coming up...", order())
 			return
 		end
+		local want = mode == "enchant" and family ~= nil or mode == "shop"
+		if want ~= tight then
+			tight = want
+			place()
+		end
 		if not chosen or not find(chosen) then
 			chosen = nil
 			for _, w in view.weapons or {} do
@@ -1039,6 +1068,18 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			stage.sockets(w.enchants, w.slots or 1, math.min(socket or 1, #(w.enchants or {}) + 1), onSocket)
 			stage.scene("circle")
 			stage.weapon(chosen)
+			-- (the place takes the colour of the enchant you look at)
+			local on = (w.enchants or {})[socket or 0]
+			local tint = nil
+			for _, c in view.catalog or {} do
+				if picked and c.key == picked then
+					tint = c.color
+				end
+			end
+			if not tint and not family and on and not swapping then
+				tint = on.color
+			end
+			stage.tint(tint and WeaponCard.rgb(tint) or nil)
 		else
 			stage.scene("forge")
 			stage.weapon(if mode == "shop" and pick and (pick.kind == "buy" or pick.kind == "sell") then pick.id else chosen)

@@ -40,6 +40,8 @@ local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
 -- (weapon levels: a weapon grows with use; its XP follows it through the Forge)
 local WeaponLevels = require(script.Parent:WaitForChild("WeaponLevels"))
+local Scaling = require(script.Parent:WaitForChild("Scaling")) :: any
+local WeaponTraits = require(script.Parent:WaitForChild("WeaponTraits")) :: any
 -- money in words (Engine/Money): "1.25 billion won" past a thousand million
 local okMoney, Money = pcall(function()
 	return require((script.Parent.Parent :: any):WaitForChild("Engine", 5):WaitForChild("Money", 5)) :: any
@@ -615,7 +617,8 @@ function Forge.removeEnchant(life: any, gearId: any, enchantId: any): (string?, 
 end
 
 -- ── what a weapon does, in numbers (the before and after on the Forge screen) ──
-function Forge.stats(gearId: string): any?
+-- level: what its level adds (WeaponLevels.mult - 1)
+function Forge.stats(gearId: string, level: number?): any?
 	local base, stars, shiny, list = Weapons.parse(gearId)
 	if not base then
 		return nil
@@ -627,8 +630,10 @@ function Forge.stats(gearId: string): any?
 	local def = Enchants.clash({ clash = {}, heads = if shiny then Weapons.SHINY.heads else 0 }, list, fam.stat)
 	local attack = math.floor(power + 0.5) + ((def.clash[fam.stat] or {}).base or 0)
 	return {
-		power = power,
-		damage = math.floor(((1 + power / 12) * live.dmg - 1) * 100 + 0.5),
+		-- (the number a weapon shows, growing with everything done to it: Hunter/Scaling.rating)
+		power = Scaling.rating(power, level, live.dmg - 1),
+		raw = power,
+		damage = math.floor(Scaling.gearGroup({ rank = 6, power = power, level = level, enchant = live.dmg - 1 }) * 100 + 0.5),
 		attack = attack,
 		stat = Weapons.STAT_NAMES[fam.stat] or fam.stat,
 		hit = def.heads or 0,
@@ -838,7 +843,8 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 	end
 	local w = Weapons.byId[base]
 	local g = w.grade
-	local stats = Forge.stats(gearId)
+	local grown = WeaponLevels.mult(life, gearId) - 1
+	local stats = Forge.stats(gearId, grown)
 	local v: any = {
 		gear = gearId,
 		name = Weapons.label(base, stars :: number, shiny),
@@ -876,7 +882,7 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 			ev.nextDesc = Enchants.describe(nxt)
 			ev.raise = Forge.discounted(life, Forge.enchantCost(g, e.lv + 1, e.id))
 			ev.raiseOk, ev.raiseWhy = Forge.afford(life, ev.raise)
-			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up))
+			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up), grown)
 		end
 		ev.remove = Forge.discounted(life, Forge.removeCost(g))
 		ev.removeOk, ev.removeWhy = Forge.afford(life, ev.remove)
@@ -886,7 +892,7 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 	if fc then
 		v.forge = fc
 		v.forgeOk, v.forgeWhy = Forge.afford(life, fc)
-		v.forgeStats = Forge.stats(Weapons.gearId(base, (stars :: number) + 1, shiny, list))
+		v.forgeStats = Forge.stats(Weapons.gearId(base, (stars :: number) + 1, shiny, list), grown)
 		local nextBuff = Weapons.buffOf(base, (stars :: number) + 1, shiny)
 		if nextBuff and not buff then
 			v.forgeBuff = { id = nextBuff.id, name = nextBuff.name, text = nextBuff.text, kind = nextBuff.kind }
@@ -908,6 +914,12 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 	end
 	-- (weapon levels) how far it has grown with use
 	v.level = WeaponLevels.view(life, gearId)
+	-- (what it does in these hands, its stat steps and its passive: server/HunterLive/Power.compare)
+	if Forge.inHands then
+		local ok, hands = pcall(Forge.inHands, life, gearId)
+		v.hands = ok and hands or nil
+	end
+	v.passive = v.hands and v.hands.passive or WeaponTraits.view(base, 1)
 	return v
 end
 

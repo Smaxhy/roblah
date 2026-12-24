@@ -255,6 +255,29 @@ elseif what == "smithy" then
 			shot("near", V3.new(4.5, 5.6, 6.5), V3.new(-1.6, 3.2, -2.5), 62),
 		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 	end
+	do
+		-- the stall in the street (near and far), a home's corner, and what only the best forge has
+		local root = I.new("Folder")
+		local set = FP.stall(root, CF.new(0, 0, 0), 2, {})
+		FP.stall(root, CF.new(24, 0, 0), 2, { far = true })
+		FP.stall(root, CF.new(-20, 0, 0), 2, { room = true })
+		local rig = R6.build(FP.SMITH.look, { npc = true, civilian = true, weapon = false })
+		FP.hammer(rig)
+		for _, d in rig:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame = set.smith * d.CFrame
+			end
+		end
+		rig.Parent = root
+		local fire = FP.beacon(root, CF.new(48, 8, 0), {})
+		FP.beacon(root, CF.new(62, 8, 0), { far = true })
+		print("stall", FP.triangles(set.model), "beacon", FP.triangles(fire.model))
+		local parts, lights, signs = dump(root)
+		table.insert(places, { id = "stall", kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = {
+			shot("street", V3.new(3, 6.2, 14), V3.new(0, 5.4, -2), 66),
+			shot("all", V3.new(20, 14, 52), V3.new(20, 7, 0), 74),
+		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+	end
 	local root = I.new("Folder")
 	local set = FP.circle(root, CF.new(0, 0, 0), { slots = 5 })
 	local cols = { { 255, 120, 60 }, { 122, 170, 255 }, { 84, 220, 236 }, { 214, 30, 52 } }

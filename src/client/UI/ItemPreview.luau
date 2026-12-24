@@ -314,6 +314,7 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 		end
 	end)
 	local parts = {}
+	local sockets = {} -- (unseen: where the weapon's own meshes are laid, client/KitDresser)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d ~= torso and d ~= right and d ~= left then
 			d.Anchored = true
@@ -321,6 +322,7 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 			local fb = d:FindFirstChild("FallbackShape")
 			if fb and fb:IsA("SpecialMesh") and fb.Scale.X < 0.01 then
 				d.Transparency = 1
+				table.insert(sockets, d)
 			else
 				table.insert(parts, d)
 			end
@@ -341,9 +343,11 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 	end
 	if off > 0 and main > 0 then
 		local move = CFrame.new(0.95, 0.2, 0.7) * CFrame.Angles(0, 0, math.rad(-28)) * left.CFrame:Inverse()
-		for _, d in parts do
-			if d.CFrame.Position.X < -0.6 then
-				d.CFrame = move * d.CFrame
+		for _, list in { parts, sockets } do
+			for _, d in list do
+				if d.CFrame.Position.X < -0.6 then
+					d.CFrame = move * d.CFrame
+				end
 			end
 		end
 	end

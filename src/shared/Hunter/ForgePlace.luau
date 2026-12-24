@@ -169,6 +169,57 @@ local function blade(b: any, x: number, y: number, z: number, kind: number)
 	b("BladeTip", V(x, y - 0.93 - len, z), V(wide * 0.71, wide * 0.71, 0.085), STEEL, M.Metal, CFrame.Angles(0, 0, rad(45)))
 end
 
+-- THE STANDING FIRE: what only a forge of the highest tier has, over its roof, seen from two streets
+-- away. A brass bowl of flame on the chimney, and a ring of great blades hanging round it, points down.
+-- at: the top of the chimney. Returns { model, coals } (the flames breathe like the hearth's).
+function ForgePlace.beacon(parent: Instance?, at: CFrame, opts: any?): any
+	local o = opts or {}
+	local model = Instance.new("Model")
+	model.Name = "StandingFire"
+	local make = maker(model, at)
+	local function b(name: string, pos: Vector3, size: Vector3, color: Color3, material: any, turn: CFrame?, shape: string?): BasePart
+		return make(name, pos, size, color, material, turn, shape, false)
+	end
+	local coals: { BasePart } = {}
+	b("Mast", V(0, 1.6, 0), V(1.5, 3.2, 1.5), BRICK, M.Brick)
+	b("Bowl", V(0, 3.7, 0), V(1, 4.2, 4.2), BRASS, M.Metal, UP, "rod")
+	table.insert(coals, b("BowlCoal", V(0, 4.28, 0), V(0.2, 3.4, 3.4), EMBER[3], M.Neon, UP, "rod"))
+	table.insert(coals, b("Flame", V(0, 6.1, 0), V(1.5, 3.8, 1.5), EMBER[2], M.Neon, CFrame.Angles(0, rad(45), 0)))
+	if not o.far then
+		b("BowlFoot", V(0, 2.9, 0), V(0.7, 2.6, 2.6), COPPER, M.Metal, UP, "rod")
+		for i = 0, 3 do
+			local a = i * math.pi / 2 + 0.4
+			local h = 1.8 + (i % 2) * 0.8
+			table.insert(coals, b("Flame", V(math.sin(a) * 1, 4.4 + h / 2, math.cos(a) * 1), V(0.7, h, 0.7), EMBER[1 + i % 3], M.Neon, CFrame.Angles(rad(8), a, rad(6))))
+		end
+		-- the ring that carries the blades
+		for i = 0, 7 do
+			local a = i * math.pi / 4
+			b("BladeRing", V(math.sin(a) * 3.5, 7.2, math.cos(a) * 3.5), V(2.95, 0.34, 0.34), IRON_HI, M.Metal, CFrame.Angles(0, a, 0))
+		end
+		for i = 0, 3 do
+			local a = i * math.pi / 2
+			b("RingArm", V(math.sin(a) * 2.75, 5.6, math.cos(a) * 2.75), V(0.26, 3.5, 0.26), BRASS, M.Metal, CFrame.Angles(0, a, 0) * CFrame.Angles(rad(24), 0, 0))
+		end
+	end
+	for i = 0, (if o.far then 3 else 7) do
+		local a = i * math.pi / (if o.far then 2 else 4) + math.pi / 8
+		local x, z = math.sin(a) * 3.5, math.cos(a) * 3.5
+		b("GreatBlade", V(x, 5.1, z), V(0.8, 3.4, 0.16), STEEL, M.Metal, CFrame.Angles(0, a, 0))
+		if not o.far then
+			b("GreatPoint", V(x, 3.4, z), V(0.56, 0.56, 0.15), STEEL, M.Metal, CFrame.Angles(0, a, rad(45)))
+			b("GreatGuard", V(x, 6.75, z), V(1.3, 0.22, 0.34), BRASS, M.Metal, CFrame.Angles(0, a, 0))
+		end
+	end
+	if o.lights ~= false and not o.far then
+		local f = b("FireLight", V(0, 6, 0), V(0.2, 0.2, 0.2), EMBER[1], M.SmoothPlastic)
+		f.Transparency = 1
+		lamp(f, C(255, 146, 66), 38, 2.4)
+	end
+	model.Parent = parent
+	return { model = model, coals = coals }
+end
+
 -- THE SMALL FORGE, for where there is no hall for one: a stall in the street ("stall": its own roof,
 -- a rack of blades, a sign) or a corner of a room ("room": no roof). About 14 by 9, or 9 by 7 studs.
 -- What a body can bump into is the server's own (ForgePlace.solid), so none of this is solid.

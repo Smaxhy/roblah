@@ -300,6 +300,7 @@ function CombatHud.new(gui: Instance, opts: any?): any
 		return C.accent
 	end
 	self.onAction = o.onAction or function() end
+	self.onUnseen = o.onUnseen
 	self.visible = false
 	-- what it was last told, so a new layout can be painted at once
 	self.s = { identity = { rank = 0 }, vitals = {}, slots = {}, ready = {}, dungeon = nil, nearby = nil, target = nil, hits = 0, hitAge = 99 }
@@ -443,6 +444,11 @@ function CombatHud:setMenu(open: boolean)
 	end
 	self.menuUp = open
 	if open then
+		-- (an answer to a press isn't a mark of the fight: it goes on over the menu)
+		local said = self.s.note
+		if said and said.plain and self.onUnseen then
+			self.onUnseen(said.text, said.tone)
+		end
 		self.s.hits, self.s.hitAge, self.s.string, self.s.note, self.comboAt = 0, 99, nil, nil, nil
 		self.combo.Visible, self.comboName.Visible = false, false
 		if self.live then
@@ -1386,10 +1392,16 @@ function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
 	self:paintNote()
 end
 -- why a press did nothing, or something urgent (client/Notices, in a fight): the same quiet line
-function CombatHud:tell(text: string, tone: string?)
+-- (-> false when it couldn't be seen here: a menu over the fight, the fallen plate, the HUD away.
+-- Whoever asked shows it another way: client/Notices)
+function CombatHud:tell(text: string, tone: string?): boolean
+	if self.menuUp or not (self.root and self.root.Visible) or (self.downPlate ~= nil and self.downPlate.Visible) then
+		return false
+	end
 	self:wake()
-	self.s.note = { text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.4 }
+	self.s.note = { text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.6, tone = tone }
 	self:paintNote()
+	return true
 end
 function CombatHud:paintNote()
 	local v = self.s.note
@@ -1536,10 +1548,30 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = tier })
 	end
 	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 14), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = Color3.fromRGB(150, 188, 240), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
-	b.Activated:Connect(function()
+	-- (it goes as the finger comes down, so a held move can be held; let go is told too)
+	local pressed = 0
+	b.MouseButton1Down:Connect(function()
+		pressed = os.clock()
 		self:act("skill", { slot = slot })
 	end)
-	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, lit = 0, shown = -1 }
+	b.MouseButton1Up:Connect(function()
+		self:act("skillUp", { slot = slot })
+	end)
+	b.MouseLeave:Connect(function()
+		if self:againOn(slot, true) then
+			self:act("skillUp", { slot = slot })
+		end
+	end)
+	b.Activated:Connect(function()
+		-- (a controller's or a key's press has no "down" of its own)
+		if os.clock() - pressed > 1.5 and not self:againOn(slot, true) then
+			self:act("skill", { slot = slot })
+		end
+	end)
+	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
+	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
+	new("UICorner", { CornerRadius = UDim.new(0, 5), Parent = again })
+	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 
 function CombatHud:buildBar()
@@ -1790,6 +1822,31 @@ function CombatHud:paintCosts()
 end
 function CombatHud:setCooldown(slot: string, left: number, length: number?)
 	self.s.ready[slot] = { at = self.clock + math.max(0, left), length = math.max(0.1, length or left) }
+end
+-- a move waits for its key again (or, `hold`, to be let go) for `left` seconds; 0: no more
+function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boolean?)
+	self.again = self.again or {}
+	self.again[slot] = if left > 0 then { untilT = os.clock() + left, hold = hold == true } else nil
+	local u = self.slotUi and self.slotUi[slot]
+	if u and u.again then
+		u.again.Text = word or "AGAIN"
+		u.again.Visible = left > 0
+		if left > 0 then
+			local mine = self.again[slot]
+			task.delay(left, function()
+				if self.again[slot] == mine then
+					self.again[slot] = nil
+					if u.again.Parent then
+						u.again.Visible = false
+					end
+				end
+			end)
+		end
+	end
+end
+function CombatHud:againOn(slot: string, hold: boolean?): boolean
+	local a = self.again and self.again[slot]
+	return a ~= nil and os.clock() < a.untilT and (not hold or a.hold)
 end
 function CombatHud:onCooldown(slot: string): boolean
 	local r = self.s.ready[slot]
@@ -2201,7 +2258,8 @@ function CombatHud:step(dt: number)
 	end
 	local note = self.s.note
 	if note then
-		if not on or self.clock >= note.untilAt then
+		-- (an answer to your own press stays its time, whatever the fight does)
+		if (not on and not note.plain) or self.clock >= note.untilAt then
 			self.s.note = nil
 			self:paintNote()
 		elseif math.ceil(note.untilAt - self.clock) ~= note.shown then

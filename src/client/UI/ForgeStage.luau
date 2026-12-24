@@ -49,7 +49,7 @@ function ForgeStage.length(short: boolean?): number
 	return t.heat + t.over * 2 + t.beat * 3 + t.quench + t.show
 end
 
-local EMBER, HOT = Color3.fromRGB(255, 112, 36), Color3.fromRGB(255, 214, 140)
+local EMBER, HOT = Color3.fromRGB(255, 112, 36), Color3.fromRGB(255, 214, 140) -- art: the light of the place
 local WHITE = Color3.new(1, 1, 1)
 local V = Vector3.new
 
@@ -103,13 +103,13 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local FP = ForgePlace()
 	local st: any = { tier = math.clamp(o.tier or 1, 1, 3) }
 	local host = new("Frame", {
-		Name = "ForgeStage", BackgroundColor3 = Color3.fromRGB(12, 9, 9), BorderSizePixel = 0, ClipsDescendants = true,
+		Name = "ForgeStage", BackgroundColor3 = Color3.fromRGB(12, 9, 9), BorderSizePixel = 0, ClipsDescendants = true, -- art: the fire's and the circle's own light
 		Size = o.size or UDim2.fromScale(1, 1), Position = o.position or UDim2.new(), ZIndex = z, Parent = parent,
 	})
 	st.frame = host
 	local vp = new("ViewportFrame", {
 		Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z + 1,
-		Ambient = Color3.fromRGB(120, 98, 88), LightColor = Color3.fromRGB(255, 214, 176), LightDirection = V(0.5, -1, -0.7), Parent = host,
+		Ambient = Color3.fromRGB(120, 98, 88), LightColor = Color3.fromRGB(255, 214, 176), LightDirection = V(0.5, -1, -0.7), Parent = host, -- art: the light of the place
 	})
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
@@ -117,7 +117,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 	vp.CurrentCamera = cam
 	-- the screen's own light over the picture: the fire's glow, the bits, the ring, the words
 	local over = new("Frame", { Name = "Light", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = z + 2, Parent = host })
-	new("Frame", { Name = "Foot", BackgroundColor3 = Color3.fromRGB(8, 6, 7), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.26), ZIndex = z + 2, Parent = host }, {
+	new("Frame", { Name = "Foot", BackgroundColor3 = Color3.fromRGB(8, 6, 7), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.26), ZIndex = z + 2, Parent = host }, { -- art: the fire's and the circle's own light
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.15) }) }),
 	})
 	local marks = new("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z + 5, Parent = host })
@@ -126,11 +126,12 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local VIEW = {
 		forge = { V(1.1, 6.9, 7.6), V(0.1, 3.05, -0.4), 40 },
 		fire = { V(-1.6, 6.2, 5.6), V(-5.2, 3.1, -3.8), 44 },
-		blow = { V(1.3, 5.6, 5.6), V(-0.1, 3, -0.2), 40 },
+		-- (her hands, the hammer at its highest and the anvil, all in it)
+		blow = { V(1.7, 5.7, 7.7), V(0, 3.75, -0.9), 43 },
 		tub = { V(3.6, 6.2, 5.4), V(4.7, 2.6, -1.6), 44 },
 		show = { V(0.5, 5.1, 6.2), V(0.1, 4.3, -0.2), 42 },
-		circle = { V(0, 8.8, 12.1), V(0, 2.5, 0), 40 },
-		rise = { V(0, 6.8, 9.6), V(0, 3.8, 0), 40 },
+		circle = { V(0, 10.2, 12.2), V(0, 2.15, 0.35), 41 },
+		rise = { V(0, 8.2, 11), V(0, 3, 0.1), 41 },
 	}
 	local eye, aim, fov = VIEW.forge[1], VIEW.forge[2], 40
 	local goEye, goAim, goFov, rate = eye, aim, fov, 6
@@ -192,7 +193,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 		local at, k = toScreen(at3)
 		for _ = 1, n do
 			local s = k * (0.5 + math.random() * 0.7)
-			bit(at + Vector2.new((math.random() - 0.5) * k * 1.6, 0), Vector2.new((math.random() - 0.5) * k * 0.7, -k * (1 + math.random() * 1.6)), 0.7 + math.random() * 0.5, Vector2.new(s, s), Color3.fromRGB(206, 214, 222), 0, 0.72)
+			bit(at + Vector2.new((math.random() - 0.5) * k * 1.6, 0), Vector2.new((math.random() - 0.5) * k * 0.7, -k * (1 + math.random() * 1.6)), 0.7 + math.random() * 0.5, Vector2.new(s, s), Color3.fromRGB(206, 214, 222), 0, 0.72) -- art: the light of the place
 		end
 	end
 	-- a soft round light: four discs, one in another
@@ -232,6 +233,30 @@ function ForgeStage.new(parent: Instance, o: any): any
 		end
 	end
 
+	-- (the game's own meshes, a weapon's pieces and a body's clothes, are laid on their parts a moment
+	-- after a model is shown (client/KitDresser), and nothing in a viewport moves with what it is welded
+	-- to: each one that comes joins the rows its part is moved with)
+	local function follow(m: Instance, onNew: (BasePart, BasePart?, CFrame) -> ())
+		pcall(function()
+			m.DescendantAdded:Connect(function(d: Instance)
+				if not d:IsA("BasePart") then
+					return
+				end
+				local host: BasePart? = nil
+				for _, w in d:GetDescendants() do
+					if w:IsA("WeldConstraint") or w:IsA("Weld") then
+						host = if w.Part0 == d then w.Part1 else w.Part0
+						if w:IsA("WeldConstraint") then
+							w.Enabled = false
+						end
+					end
+				end
+				d.Anchored = true
+				onNew(d, host, if host then host.CFrame:ToObjectSpace(d.CFrame) else CFrame.new())
+			end)
+		end)
+	end
+
 	-- ── the two places ──
 	local forge, circle: any, any = nil, nil
 	local smith: any = nil
@@ -263,7 +288,17 @@ function ForgeStage.new(parent: Instance, o: any): any
 					table.insert(rows, { d, d.CFrame, arm })
 				end
 			end
-			smith = { rig = rig, rows = rows, angle = nil }
+			local mine: any = { rig = rig, rows = rows, angle = nil }
+			smith = mine
+			follow(rig, function(d, host, rel)
+				for _, row in rows do
+					if row[1] == host then
+						table.insert(rows, { d, row[2] * rel, row[3] })
+						mine.angle = nil
+						return
+					end
+				end
+			end)
 			rig.Parent = vp
 		end)
 	end
@@ -302,6 +337,11 @@ function ForgeStage.new(parent: Instance, o: any): any
 		if h == heat then
 			return
 		end
+		if h == 0 and heat == -1 then
+			-- (a mesh came, on a cold weapon: it keeps its own colours)
+			heat = 0
+			return
+		end
 		heat = h
 		for _, b in base do
 			if b.grip then
@@ -334,7 +374,11 @@ function ForgeStage.new(parent: Instance, o: any): any
 		m.Name = "OnTheAnvil"
 		local got = ItemPreview.build(m, id)
 		parts = got
-		for _, p in parts do
+		-- (every part of it, seen or not: what its own meshes are laid on moves with it too)
+		for _, p in m:GetDescendants() do
+			if not p:IsA("BasePart") or p.Name == "Torso" or p.Name == "Right Arm" or p.Name == "Left Arm" then
+				continue
+			end
 			local n = p.Name
 			local grip = string.find(n, "Grip") ~= nil or string.find(n, "Wrap") ~= nil or string.find(n, "Handle") ~= nil or string.find(n, "Pommel") ~= nil or string.find(n, "Haft") ~= nil or string.find(n, "Shaft") ~= nil
 			table.insert(base, { part = p, cf = p.CFrame, color = p.Color, material = p.Material, grip = grip })
@@ -353,6 +397,20 @@ function ForgeStage.new(parent: Instance, o: any): any
 		face = (face - up * face:Dot(up)).Unit
 		float = laid(parts, up, face, V(0, 2.5 + math.min(reach, 3.4) * 0.62, 0))
 		model = m
+		local rows = base
+		follow(m, function(d, host, rel)
+			for _, b in rows do
+				if b.part == host then
+					local row = { part = d, cf = b.cf * rel, color = b.color, material = b.material, grip = b.grip }
+					table.insert(rows, row)
+					if rows == base then
+						d.CFrame = where * row.cf
+						heat = -1
+					end
+					return
+				end
+			end
+		end)
 		m.Parent = vp
 		put(restAt())
 	end
@@ -420,7 +478,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 				stones[i] = { parts = made, rows = rows, color = rgb(e.color) }
 			end
 			if onPick and sceneName == "circle" then
-				local b = new("TextButton", { Name = "Socket_" .. i, Text = if e then "" else "+", FontFace = F.title, TextSize = 20, TextColor3 = C.accentHi, AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(48, 48), ZIndex = z + 6, Parent = marks }, { Kit.round(), Kit.stroke(if e then rgb(e.color) else C.accentHi, if at == i then 2.4 else 1.2, if at == i then 0.05 else 0.62) })
+				local b = new("TextButton", { Name = "Socket_" .. i, Text = if e then "" else "+", FontFace = F.title, TextSize = 22, TextColor3 = C.accentHi, AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(48, 48), ZIndex = z + 6, Parent = marks }, { Kit.round(), Kit.stroke(if e then rgb(e.color) else C.accentHi, if at == i then 2.4 else 1.2, if at == i then 0.05 else 0.62) })
 				b.Activated:Connect(function()
 					if not st.busy() then
 						onPick(i)
@@ -430,6 +488,50 @@ function ForgeStage.new(parent: Instance, o: any): any
 			end
 		end
 		placeButtons()
+	end
+
+	-- the circle takes a colour while an enchant is looked at: its cut lines, its stones and its floor
+	-- (nil: its own blue)
+	local tintNow: Color3? = nil
+	local plain: { [BasePart]: Color3 } = {}
+	local plainOf: any = nil
+	local function wash()
+		if not circle then
+			return
+		end
+		if plainOf ~= circle then
+			plainOf = circle
+			plain = {}
+			for _, d in circle.model:GetDescendants() do
+				if d:IsA("BasePart") and d.Parent == circle.model then
+					plain[d] = d.Color
+				end
+			end
+		end
+		local line: { [BasePart]: boolean } = {}
+		for _, q in circle.ring do
+			line[q] = true
+		end
+		for d, own in plain do
+			if not tintNow then
+				d.Color = own
+			elseif line[d] or d.Name == "SocketLine" then
+				d.Color = own:Lerp(tintNow, 0.85)
+			elseif d.Name == "Stone" or d.Name == "StoneCap" or d.Name == "Shard" then
+				d.Color = own:Lerp(tintNow, 0.3)
+			elseif string.sub(d.Name, 1, 4) == "Dais" then
+				d.Color = own:Lerp(tintNow, 0.2)
+			end
+		end
+		if sceneName == "circle" then
+			vp.Ambient = if tintNow then Color3.fromRGB(104, 112, 148):Lerp(tintNow, 0.3) else Color3.fromRGB(104, 112, 148) -- art: the light of the place
+		end
+	end
+	function st.tint(color: Color3?)
+		tintNow = color
+		if act == nil then
+			wash()
+		end
 	end
 
 	function st.weapon(id: string?)
@@ -466,9 +568,9 @@ function ForgeStage.new(parent: Instance, o: any): any
 		if circle then
 			circle.model.Parent = if on then nil else vp
 		end
-		vp.Ambient = if on then Color3.fromRGB(120, 98, 88) else Color3.fromRGB(104, 112, 148)
-		vp.LightColor = if on then Color3.fromRGB(255, 214, 176) else Color3.fromRGB(196, 208, 255)
-		host.BackgroundColor3 = if on then Color3.fromRGB(12, 9, 9) else Color3.fromRGB(10, 11, 19)
+		vp.Ambient = if on then Color3.fromRGB(120, 98, 88) else Color3.fromRGB(104, 112, 148) -- art: the light of the place
+		vp.LightColor = if on then Color3.fromRGB(255, 214, 176) else Color3.fromRGB(196, 208, 255) -- art: the light of the place
+		host.BackgroundColor3 = if on then Color3.fromRGB(12, 9, 9) else Color3.fromRGB(10, 11, 19) -- art: the fire's and the circle's own light
 		marks.Visible = true
 		if on then
 			clearSockets()
@@ -518,7 +620,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local ring = new("Frame", { Name = "Beat", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = z + 7, Parent = marks }, { Kit.round(), Kit.stroke(C.accentHi, 3, 0) })
 	local spot = new("Frame", { Name = "Spot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Size = UDim2.fromOffset(46, 46), ZIndex = z + 7, Parent = marks }, { Kit.round(), Kit.stroke(WHITE, 2, 0.25) })
 	local word = new("TextLabel", { Name = "Beat word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(220, 26), Text = "", FontFace = F.title, TextSize = 17, TextColor3 = C.accentHi, TextStrokeTransparency = 0.5, Visible = false, ZIndex = z + 8, Parent = marks })
-	local hint = new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(1, -120, 0, 22), Text = "", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.6, Visible = false, ZIndex = z + 8, Parent = marks })
+	local hint = new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -22), Size = UDim2.new(1, -124, 0, 22), Text = "", FontFace = F.uiMedium, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, TextStrokeTransparency = 0.6, Visible = false, ZIndex = z + 8, Parent = marks })
 	local skipB = new("TextButton", { Name = "SkipAct", Text = "SKIP", FontFace = F.display, TextSize = 13, TextColor3 = C.text, AutoButtonColor = false, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.fromOffset(84, 40), Visible = false, ZIndex = z + 10, Parent = marks }, { Kit.corner(8) })
 	-- (a press anywhere on the picture counts while a ring is closing)
 	local catch = new("TextButton", { Name = "StrikeHere", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = z + 9, Parent = marks })
@@ -738,7 +840,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 			-- (the ring's strokes take the colour one after another)
 			for j, r in circle.ring do
 				if j <= i then
-					r.Color = Color3.fromRGB(150, 176, 255):Lerp(color, k)
+					r.Color = Color3.fromRGB(150, 176, 255):Lerp(color, k) -- art: the light of the place
 				end
 			end
 		end

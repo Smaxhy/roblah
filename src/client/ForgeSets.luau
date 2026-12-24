@@ -106,6 +106,8 @@ local function draw(part: BasePart, s: any, kind: string?)
 	end
 	local spot = part.CFrame * CFrame.new(0, -part.Size.Y / 2, 0)
 	s.set = ForgePlace.stall(workspace, spot, part:GetAttribute("ForgeTier") or 1, { room = part:GetAttribute("ForgeRoom") == true, far = kind == "far", sign = "FORGE" })
+	-- (what this client built itself is dressed as such: client/KitDresser)
+	s.set.model:SetAttribute("ClientScene", true)
 	s.kind = kind
 end
 

@@ -200,7 +200,7 @@ local function scanArms(life: any, jr: any)
 	local power = 0
 	local b, s, sh = Weapons.parse(life.gear and life.gear.weapon)
 	if b then
-		power = Weapons.power(b, s, sh)
+		power = Weapons.shown(b, s, sh)
 	end
 	return uniques, power
 end

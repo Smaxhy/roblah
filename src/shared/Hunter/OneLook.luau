@@ -49,6 +49,9 @@ function OneLook.opts(ap: any, how: any?): any
 	if gear and type(gear.armor) == "string" and rank > 0 or gear and gear.armor == "gw_jacket" then
 		out.armorGear = gear.armor
 	end
+	if gear and type(gear.feet) == "string" and rank > 0 then
+		out.bootsGear = gear.feet
+	end
 	local W = weapons()
 	if gear and W and not how.portrait then
 		local ok, base, stars, shiny, list = pcall(W.parse, gear.weapon)
@@ -86,6 +89,7 @@ function OneLook.key(o: any): string
 		tostring(o.weaponKey),
 		tostring(o.element),
 		tostring(o.armorGear),
+		tostring(o.bootsGear),
 		table.concat(o.accessories or {}, ","),
 	}, "#")
 end
