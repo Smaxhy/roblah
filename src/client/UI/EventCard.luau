@@ -399,7 +399,7 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 	end
 	local list = clash.approaches or {}
 	-- on a narrow card (a phone) two to a row, so each has room for its name and its number
-	local narrow = (parent :: any).AbsoluteSize.X > 0 and (parent :: any).AbsoluteSize.X < 470
+	local narrow = Kit.sizeOf(parent).X < 470
 	local perRow = if narrow then 2 elseif #list > 4 then math.ceil(#list / 2) else math.max(1, #list)
 	local rows = math.ceil(#list / perRow)
 	local row = new("Frame", {
