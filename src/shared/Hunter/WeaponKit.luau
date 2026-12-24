@@ -317,6 +317,9 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 			local id = "Kit" .. i .. "_" .. m.mesh
 			p:SetAttribute("MeshId", id)
 			p:SetAttribute("KitWeapon", true)
+			if m.fine then
+				p:SetAttribute("MeshFine", true) -- (a rivet, a wrap: the weapon is whole without it)
+			end
 			if not pivot and not m.fine then
 				if first == nil then
 					first, lead = p, id

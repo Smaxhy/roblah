@@ -64,6 +64,9 @@ Loader.globals = {
 		return {}
 	end },
 }
+Loader.globals.RaycastParams = { new = function()
+	return {}
+end }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local Monsters = Loader.require(server.HunterLive.Monsters)

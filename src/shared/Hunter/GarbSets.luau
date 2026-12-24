@@ -661,6 +661,7 @@ local JEWEL: { [string]: { [string]: string } } = {
 	face = { domino = "domino", goggles = "goggles", visor = "visor" },
 	float = { crystal = "f_crystal", orbs = "f_orbs", rune = "f_rune", blades = "f_blades", feather = "f_feather", orb = "f_orb" },
 }
+local BODY_GEAR = { pads = true, band = true, rig = true, thigh = true, aura = true }
 function GarbSets.jewel(spot: string, kind: string): { string }?
 	if spot == "neck" then
 		if kind == "torc" or kind == "choker" then
@@ -680,6 +681,9 @@ function GarbSets.jewel(spot: string, kind: string): { string }?
 		return { if kind == "diadem" then "h_ornate" elseif kind == "laurel" then "h_leaves" elseif kind == "hairpin" then "h_hairpin" elseif kind == "halo" then "h_halo" else "h_circlet" }
 	elseif spot == "ear" then
 		return { if kind == "stud" or kind == "hoop" or kind == "cuff" or kind == "feather" then "h_ear_" .. kind else "h_ear_drop" }
+	end
+	if BODY_GEAR[spot] then
+		return { "b_" .. kind } -- (body gear: Hunter/BodyGear names its model)
 	end
 	local piece = JEWEL[spot] and JEWEL[spot][kind]
 	return if piece then { "j_" .. piece } else nil
@@ -796,11 +800,10 @@ function GarbSets.extra(id: string, headwear: any?): ({ any }?, boolean?)
 end
 
 -- the haircut that shows under a hat with a brim (nil: the look's own cut shows)
-local LONG = { hair_long_straight = true, hair_long_wavy = true, hair_hime = true, hair_twintails = true, hair_ponytail_low = true, hair_braid = true, hair_wolf = true, hair_locs = true }
-function GarbSets.hatCut(headwear: string?, extra: string?, kit: string?): string?
+function GarbSets.hatCut(headwear: string?, extra: string?, kit: string?, long: boolean?): string?
 	local own = headwear ~= nil and headwear ~= "none"
 	if LID[headwear or ""] or (not own and (extra == "cap" or extra == "beanie")) then
-		return if kit == "hair_buzz" then kit elseif LONG[kit or ""] then "hair_hat_long" else "hair_hat"
+		return if kit == "hair_buzz" then kit elseif long then "hair_hat_long" else "hair_hat"
 	end
 	return nil
 end

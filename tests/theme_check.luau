@@ -37,7 +37,7 @@ local WORLD = { "^Fx", "Fx$", "Anim$", "Vfx$", "World$", "Props$", "Feel$", "Bea
 -- when it's done, and it is held to nothing like every other)
 local CEILING: { [string]: number } = {
 	-- the title, the intro and the cutscenes
-	Cinematics = 19, Cutscene = 27, Intro = 33, LoadingScreen = 25, OpeningCutscene = 12, TitleMenu = 24,
+	Intro = 33,
 	-- the forge and owned places
 	EstateKit = 4, ForgeUI = 18,
 }

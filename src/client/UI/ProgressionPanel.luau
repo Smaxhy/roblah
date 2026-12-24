@@ -343,10 +343,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local narrow = Kit.narrow(gui)
 	local Z = 44
 
+	local self: any = nil -- (named before the window: its X closes this)
 	local frame, scrim = Kit.modal(gui, "ProgressionPanel", 1320, 860, Z, function()
-		self:close()
+		if self then
+			self:close()
+		end
 	end)
-	local self: any = { root = scrim, conns = {}, onClose = o.onClose }
+	self = { root = scrim, conns = {}, onClose = o.onClose }
 	current = self
 	local function connect(sig: any, fn: any)
 		local ok, conn = pcall(function()

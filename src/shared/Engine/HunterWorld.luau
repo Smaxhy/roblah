@@ -393,7 +393,8 @@ function HW.spawn(st: any, ctx: any): any
 		inc.rank = math.min(6, rank + 1) -- the red side is worse than the reading
 	end
 	table.insert(inc.timeline, { day = inc.day, stage = "appeared" })
-	HW.pickDungeon(cfg, inc)
+	inc.plus = if inc.rank >= 6 and inc.kind == "gate" and (ctx.plus or 0) > 0 then ctx.plus else nil
+	HW.pickDungeon(cfg, inc, ctx.avoid)
 	return inc
 end
 
@@ -402,7 +403,8 @@ end
 -- opened, how rare the place is, and whether it can be a Red Gate or a Double Dungeon. Picked
 -- from the incident itself, not the life's dice (nothing else the life rolls changes), and it
 -- says where the cards are: {gEnv} is the place, {gMonster} the ones who live there.
-function HW.pickDungeon(cfg: any, inc: any)
+-- avoid: the kinds this Hunter has just been in (HW.kindsOf). inc.plus: a Gate above S.
+function HW.pickDungeon(cfg: any, inc: any, avoid: { string }?)
 	local DT = cfg and cfg.dungeons
 	if type(DT) ~= "table" or type(DT.pick) ~= "function" then
 		return
@@ -417,13 +419,69 @@ function HW.pickDungeon(cfg: any, inc: any)
 		s = (s * 48271) % 2147483647
 		return s / 2147483647
 	end
-	local id = DT.pick({ rank = inc.rank, kind = inc.kind, place = inc.place, urban = inc.urban }, rand)
+	local id = DT.pick({ rank = inc.rank, kind = inc.kind, place = inc.place, urban = inc.urban, plus = inc.plus, avoid = avoid }, rand)
 	local t = id and DT.byId and DT.byId[id]
 	if t then
 		inc.dungeon = id
 		inc.env = t.kind or inc.env
 		inc.monster = t.foes or inc.monster
 	end
+end
+
+-- NO REPEATS: the kinds of place a Hunter's last four Gates were (gw.gateKinds), written down when a
+-- raid's card is dealt and again on the way in (the same one twice counts once). A party goes by the
+-- one who opened the Gate.
+local KINDS_KEPT = 4
+function HW.kindsOf(life: any): { string }
+	local gw = HW.state(life)
+	if type(gw.gateKinds) ~= "table" then
+		gw.gateKinds = {}
+	end
+	return gw.gateKinds
+end
+function HW.noteKind(life: any, id: any)
+	if type(id) ~= "string" then
+		return
+	end
+	local list = HW.kindsOf(life)
+	local at = table.find(list, id)
+	if at then
+		table.remove(list, at)
+	end
+	table.insert(list, id)
+	while #list > KINDS_KEPT do
+		table.remove(list, 1)
+	end
+end
+-- the highest mark above S this life can walk into: 0, or the class upgrade it holds (Hunter/Ladder), and
+-- only at S-rank itself
+function HW.plusCap(sim: any, life: any): number
+	if HW.playerRank(sim, life) < 6 then
+		return 0
+	end
+	for tier = 3, 1, -1 do
+		if life.flags["upgraded_" .. tier] then
+			return tier
+		end
+	end
+	return 0
+end
+-- what a sought S-rank Gate turns out to be: about two in five read past S, the highest mark most often.
+-- A mark whose places are all fresh in memory gives way to the next one down.
+function HW.plusFor(cfg: any, cap: number, avoid: { string }, roll: number, roll2: number): number?
+	local DT = cfg and cfg.dungeons
+	if cap <= 0 or roll >= 0.4 or type(DT) ~= "table" or not DT.candidates then
+		return nil
+	end
+	local plus = cap - (if roll2 < 0.6 then 0 elseif roll2 < 0.85 then 1 else 2)
+	for p = math.max(1, plus), 1, -1 do
+		for _, t in (DT.candidates({ rank = 6, kind = "gate", plus = p })) do
+			if not table.find(avoid, t.id) then
+				return p
+			end
+		end
+	end
+	return nil
 end
 
 -- ── stages 2-6: run it to the end ──────────────────────────────────────────
@@ -576,10 +634,15 @@ end
 function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: number?): any
 	local country = cfg.countries[inc.country] or cfg.countries.home or {}
 	local rw = rankWord(inc.readRank)
+	-- (a Gate above S says so wherever its rank is said)
+	local DP = inc.plus and cfg.dungeons and cfg.dungeons.PLUS and cfg.dungeons.PLUS[inc.plus]
+	if DP then
+		rw = DP.mark .. " rank"
+	end
 	local t = {
 		gRank = rw,
 		gARank = article(rw),
-		gTrueRank = rankWord(inc.rank),
+		gTrueRank = if DP then rw else rankWord(inc.rank),
 		gPlace = inc.placeName,
 		gCity = inc.city,
 		gCountry = country.name or "the country",
@@ -969,8 +1032,11 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
 		-- (the Hunter's Journal) the kind of Gate it is (Guilds.THEMES), for its history entry
 		theme = inc.theme or (if cfg and cfg.guilds and cfg.guilds.themeOf then cfg.guilds.themeOf(inc) else nil),
-		dungeon = inc.dungeon, bigHunt = inc.bigHunt,
+		dungeon = inc.dungeon, bigHunt = inc.bigHunt, plus = inc.plus,
 	} }
+	if role == "raider" then
+		HW.noteKind(life, inc.dungeon)
+	end
 	life.flags["hw_on_" .. eventId] = true
 	table.insert(life.queue, eventId)
 end
@@ -1167,23 +1233,19 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	local district = sim:districtDef(life)
 	local rank = math.clamp(prank + ((type(spec) == "table" and spec.offset) or 0), 1, 6)
 	gw.serial += 1
-	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, rank = rank })
-    if public and inc.dungeon and inc.kind~="double" and cfg.dungeons then
-        local recent=gw.recentPublicThemes or {}
-        for attempt=1,10 do
-            if not table.find(recent,inc.dungeon) then break end
-            local alt=cfg.dungeons.pick({rank=rank,kind=inc.kind,place=inc.place,urban=inc.urban},function() return Rng.next(life) end)
-            local def=cfg.dungeons.byId[alt]
-            if def then inc.dungeon=alt inc.env=def.kind or inc.env inc.monster=def.foes or inc.monster end
-        end
-        table.insert(recent,inc.dungeon)
-        if #recent>4 then table.remove(recent,1) end
-        gw.recentPublicThemes=recent
-    end
+	local kinds = HW.kindsOf(life)
+	-- (past S, for a Hunter whose class has been upgraded: rolled off the Gate's own number)
+	local seed = (gw.serial * 7919 + life.year * 31 + (tonumber(life.id) or 0) * 17) % 10007
+	local plus = if rank >= 6 then HW.plusFor(cfg, HW.plusCap(sim, life), kinds, (seed % 101) / 101, (seed % 97) / 97) else nil
+	if type(spec) == "table" and spec.expedition then
+		plus = nil
+	end
+	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, rank = rank, avoid = kinds, plus = plus })
 	if type(spec) == "table" and spec.expedition == "double" then
         inc.kind = "double"
         inc.odd = true
-        HW.pickDungeon(cfg,inc)
+        inc.plus = nil
+        HW.pickDungeon(cfg, inc, kinds)
     end
     inc.n = gw.serial
     inc.guild = guildFor(sim, life, cfg, inc, district)
@@ -1245,7 +1307,7 @@ function HW.year(sim: any, life: any, report: any)
 	local nearby = {} -- (guilds) every Gate near this life this year
 	for _ = 1, count do
 		gw.serial += 1
-		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district })
+		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, avoid = HW.kindsOf(life) })
 		inc.n = gw.serial
 		inc.guild = guildFor(sim, life, cfg, inc, district)
 		local cap = capacityFor(cfg, mode, district, strain)

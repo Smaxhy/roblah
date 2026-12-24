@@ -368,7 +368,6 @@ return function(S,Map,world,walking,canVisit)
    end
    local exit=Instance.new("ProximityPrompt",pane) exit.ObjectText="Front door" exit.ActionText="Return to street" exit.RequiresLineOfSight=false
    exit.Triggered:Connect(function(who) if visits[who] and visits[who].key==key then leaveRoom(who) end end)
-   if not g then require(script.Parent.LifeDoor)(pane,p) end
    m.Parent=world
    slots[i]=true rooms[key]={model=m,i=i,pos=pos}
   end

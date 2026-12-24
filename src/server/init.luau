@@ -970,11 +970,23 @@ function Server.start()
     end
 
     local slotPassId=tonumber(game:GetService("ReplicatedStorage"):GetAttribute("ExtraSlotsPassId")) or 75089933405510
+    -- (Roblox can take its time, or never answer: two seconds, then what was known last. The
+    -- answer is kept when it comes, so SLOTS opens at once and nothing else is held up by it)
+    local ownsSlots={}
     local function extraSlots(player)
         if slotPassId<=0 then return false end
-        local service=game:GetService("MarketplaceService")
-        local ok,owns=pcall(service.UserOwnsGamePassAsync,service,player.UserId,slotPassId)
-        return ok and owns==true
+        local id=player.UserId
+        if ownsSlots[id]==true then return true end
+        local done=false
+        task.spawn(function()
+            local service=game:GetService("MarketplaceService")
+            local ok,owns=pcall(service.UserOwnsGamePassAsync,service,id,slotPassId)
+            if ok then ownsSlots[id]=owns==true end
+            done=true
+        end)
+        local by=os.clock()+2
+        while not done and os.clock()<by do task.wait(.05) end
+        return ownsSlots[id]==true
     end
     function handlers.characterSlots(player, session, payload)
         local needsPass=type(payload)~="table" or type(payload.slot)~="number" or payload.slot>3
@@ -986,8 +998,11 @@ function Server.start()
 		if target then
 			if type(target)~="number" or target%1~=0 or target<1 or target>limit then return {ok=false,error="Invalid slot."} end
 			local l = data.life
-			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run or l.pending)) then
-				return {ok=false,error="Finish the current activity, leave the city and exit your crew first."}
+			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run)) then
+				-- (which of them it is: the way out differs. A choice your life waits for is kept with
+				-- it, as when you leave the game: every newborn has one, and it kept you in the slot)
+				local why = if player.Character then "Leave the city first." elseif Crews.crewOf(player.UserId) then "Leave your crew first." else "Finish what you're doing first."
+				return {ok=false,error=why}
 			end
 			if payload.wipe then
                 local id=tostring(target)
@@ -1019,6 +1034,11 @@ function Server.start()
             rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
 		end
 		return {ok=true,rows=rows,ids=ids,active=active,limit=limit,passId=slotPassId}
+	end
+
+	-- (the app's first word when your save was fetched ahead of it: the opening is over)
+	function handlers.openingDone(_player, _session)
+		return { ok = true }
 	end
 
 	function handlers.hello(player, session)
@@ -1676,6 +1696,7 @@ startHunterRecord(data)
 	end
 	handlers.wearEquip = wearHandler("equip", "id")
 	handlers.wearRemove = wearHandler("remove", "slot")
+	handlers.wearHide = wearHandler("hide", "slot") -- { slot, on = bool }: left off the model, still counted
 	handlers.wearBuy = wearHandler("buy", "id")
 	handlers.wearSell = wearHandler("sell", "id")
 
@@ -2052,7 +2073,7 @@ end
 		if not session then
 			return { ok = false, error = "Your save is still loading. Try again in a moment." }
 		end
-		if action == "hello" and type(payload) == "table" and payload.openingFinished == true then
+		if (action == "hello" or action == "openingDone") and type(payload) == "table" and payload.openingFinished == true then
 			session.openingFinished = true
 		end
 		if not session.openingFinished and (action == "hwWalk" or action == "meetFriend" or action == "dungeonEnter" or action == "publicRaid" or action == "choose" or action == "ageUp" or action == "skipChildhood" or action == "newLife") then
@@ -2067,12 +2088,17 @@ end
 		if session.windowCount > RATE_MAX then
 			return { ok = false, error = "Slow down a little." }
 		end
-		if session.busy then
+		-- (one at a time. One that hasn't come back in half a minute never will: it doesn't lock
+		-- the player out of everything for good)
+		if session.busy and now - (session.busyAt or 0) < 30 then
 			return { ok = false, error = "Still working on your last move." }
 		end
-		session.busy = true
+		local turn = {}
+		session.busy, session.busyAt, session.turn = true, now, turn
 		local ok, res = pcall(handlers[action], player, session, payload)
-		session.busy = false
+		if session.turn == turn then
+			session.busy = false
+		end
 		if not ok then
 			warn("[LifeSim] " .. action .. " failed for " .. player.Name .. ": " .. tostring(res))
 			-- (Studio's health block: a request that broke, by name, with its error)

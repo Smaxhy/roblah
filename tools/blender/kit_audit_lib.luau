@@ -2,7 +2,7 @@
 	THE KITS' COVERAGE, COUNTED (tools/blender/kit_audit.luau prints it; tests/kit_coverage_check
 	fails on it). Four lists, each with numbers:
 	  (a) made     every mesh the Blender scripts make: the character kit's roles (kit.py's ROLES,
-	               hair.py's cuts, the draped garments: out/kit.json) and the world kit's roles and
+	               the draped garments: out/kit.json) and the world kit's roles and
 	               meshes (world.py: out/world.json)
 	  (b) packed   every mesh in the place (Hunter/KitPack's index), with its triangles and bytes
 	  (c) asked    every role the game's code asks for: (static) a role's name written in the game's
@@ -150,9 +150,7 @@ function Audit.made(): any
 			script[name] = true
 		end
 	end
-	for name in string.gmatch(readText("tools/blender/hair.py"), '@style%("([%w_]+)"%)') do
-		script["hair_" .. name] = true
-	end
+	-- (hair.py's first cuts are gone from the kit: haircuts are Hunter/GarbPack's own)
 	local _, g = cutBlock(src, "\nGARMENTS = {")
 	for _, v in string.gmatch(g, '"([%w_]+)"%s*:%s*"([%w_]+)"') do
 		script[v] = true

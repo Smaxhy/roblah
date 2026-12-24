@@ -200,7 +200,7 @@ do
 end
 
 -- ── count ──
-local OVER_LOW_ISLAND = 151500
+local OVER_LOW_ISLAND = 150000
 local BUDGET = Graphics.BUDGET or { low = { tris = 150000 }, medium = { tris = 350000 }, high = { tris = 800000 } }
 local KIND = { "street", "room", "boss", "island" }
 for _, level in { "low", "medium", "high" } do

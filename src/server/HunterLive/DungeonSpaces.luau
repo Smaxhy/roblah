@@ -56,12 +56,16 @@ local LOOK: { [string]: { any } } = {
 	starfall = { "megalith", "none", { "crystals", "column" } }, stormpeak = { "megalith", "none", { "deadwood", "column" } }, celestial = { "ruin", "none", { "statue", "crystals" } }, rift = { "megalith", "none", { "crystals", "column" } },
 	market = { "stone", "beams", { "stores", "stores" } }, subway = { "stone", "slab", { "stores", "blocks" } },
 }
+LOOK.orchard, LOOK.pantry, LOOK.papergarden = { "timber", "beams", { "stores", "deadwood" } }, { "timber", "beams", { "stores", "stores" } }, { "timber", "slab", { "shrine", "stores" } }
+LOOK.luggage, LOOK.leviathan, LOOK.upturned = { "stone", "beams", { "stores", "stores" } }, { "rock", "bone", { "bones", "stores" } }, { "stone", "slab", { "blocks", "stores" } }
+LOOK.kingsroad, LOOK.choir, LOOK.dyingstar = { "stone", "slab", { "tomb", "statue" } }, { "stone", "slab", { "statue", "column" } }, { "basalt", "none", { "column", "blocks" } }
+require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(LOOK)
 Spaces.LOOK = LOOK
 
 -- (what happens in some halls leaves room for walls; a run, a trap corridor, a hoard don't)
 local CALM = { hazard = true, ambush = true, surge = true }
 function Spaces.fits(room: any): boolean
-	return room.kind == "halls" and (not room.event or CALM[room.event] == true) and not room.annex and not room.islands and not room.grove and room.W >= 118 and room.D >= 128
+	return room.kind == "halls" and room.shape ~= "court" and room.shape ~= "hub" and (not room.event or CALM[room.event] == true) and not room.annex and not room.islands and not room.grove and room.W >= 118 and room.D >= 128
 end
 
 -- ── walls ──────────────────────────────────────────────────────────────────────

@@ -752,6 +752,7 @@ local L: any = {
 	onChest = function() end,
 }
 local D = Dungeon.install(L)
+D.forceGoal = "clear" -- (an ordinary Gate, fought through; what a Gate can ask for: tests/gate_goals_check)
 check(D.BossGames ~= nil and type(D.gameTap) == "function" and type(D.gameHit) == "function", "the Dungeon has its boss moments (D.gameTap, D.gameHit)")
 
 local function step(n: number)
@@ -1006,10 +1007,10 @@ do
 			local lay = inst.rooms[inst.at].layout
 			local asleep, standing0, obstacles0 = lay.sleeping or {}, #(lay.standing or {}), #(lay.obstacles or {})
 			local neon = roblox.Enum.Material.Neon
-			check(#asleep >= 3 and asleep[1].parts[1].Material ~= neon and not boss.floorAwake, "the floor's danger sleeps through the first phase", #asleep)
+			check(#asleep >= 3 and (asleep[1].core or asleep[1].parts)[1].Material ~= neon and not boss.floorAwake, "the floor's danger sleeps through the first phase", #asleep)
 			local g = nextMoment(inst, players)
 			-- THE ARENA TURNS (Dungeon.arenaTurn): its floor wakes, a pillar comes down
-			check(boss.floorAwake == true and asleep[1].parts[1].Material == neon, "the boss changes and the marks in the floor light up")
+			check(boss.floorAwake == true and (asleep[1].core or asleep[1].parts)[1].Material == neon, "the boss changes and the marks in the floor light up")
 			check(standing0 < 2 or #lay.standing == standing0 - 1, "a pillar is brought down (one always stays)", standing0 .. " to " .. #(lay.standing or {}))
 			local L = lay.ledge
 			if L then
