@@ -266,7 +266,7 @@ local function grid(parent: Instance, order: number, columns: number, height: nu
 end
 
 local function columnsFor(content: Instance): number
-	local w = (content :: any).AbsoluteSize.X
+	local w = Kit.sizeOf(content).X
 	if w <= 0 then
 		return 2
 	end
@@ -623,7 +623,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 end
 
 local function wearColumns(content: Instance): number
-	local w = (content :: any).AbsoluteSize.X
+	local w = Kit.sizeOf(content).X
 	if w <= 0 then
 		return 2
 	end

@@ -560,7 +560,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	end
 
 	for _, s in SCREENS do
-		if args.only and s[1] ~= args.only then
+		if args.only and not table.find(string.split(args.only, ","), s[1]) then
 			continue
 		end
 		print(WHERE .. " / " .. s[1])
@@ -628,6 +628,18 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			at = (if o then o.Name .. "." else "") .. table.concat(names, ".")
 		end
 		table.insert(pages, { name = string.gsub(s[1], "[^%w]+", "-"), title = s[1], at = at, json = Rig.dump(h, s[1], "press_check") })
+		if s[1] == "bag" and not TOUCH then
+			-- (the page is drawn before Roblox has measured it: it took itself for a phone's)
+			local slots = h.find("WornSlots")
+			local w = slots and h.wrap(slots).AbsoluteSize.X or 0
+			check(w > 0 and w < 720, "on a laptop it has a laptop's two sides", w)
+		end
+		if args.look then
+			-- (--look 1: only what it looks like, for a picture)
+			pcall(Layers.clear)
+			h.wait(0.5)
+			continue
+		end
 		-- what moves by itself
 		restless, jumpy = {}, {}
 		local a, la = look(), laidOut()

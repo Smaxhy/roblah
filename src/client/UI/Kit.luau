@@ -917,6 +917,40 @@ function Kit.raise(root: Instance, z: number)
 	end
 end
 
+-- HOW BIG A THING IS, ALSO BEFORE IT IS LAID OUT. Roblox measures a new frame a moment after it is
+-- made: until then its AbsoluteSize is 0, and a page drawn at once took itself for a phone's (the
+-- bag on a laptop opened with a phone's rows). This works it out from the nearest thing that has
+-- been measured: that size, the frames' own sizes, their padding and their limits.
+function Kit.sizeOf(inst: Instance?): Vector2
+	local ok, size = pcall(function()
+		return (inst :: any).AbsoluteSize
+	end)
+	if ok and typeof(size) == "Vector2" and size.X > 0.5 then
+		return size
+	end
+	local parent = inst and inst.Parent
+	if not inst or not parent or inst:IsA("LayerCollector") then
+		local cam = workspace.CurrentCamera
+		local v = cam and cam.ViewportSize
+		return if typeof(v) == "Vector2" and v.X > 1 then v else Vector2.new(1280, 720)
+	end
+	local from = Kit.sizeOf(parent)
+	if not inst:IsA("GuiObject") then
+		return from
+	end
+	local pad = parent:FindFirstChildOfClass("UIPadding")
+	if pad then
+		from -= Vector2.new(pad.PaddingLeft.Scale * from.X + pad.PaddingLeft.Offset + pad.PaddingRight.Scale * from.X + pad.PaddingRight.Offset, pad.PaddingTop.Offset + pad.PaddingBottom.Offset)
+	end
+	local s = (inst :: any).Size
+	local out = Vector2.new(from.X * s.X.Scale + s.X.Offset, from.Y * s.Y.Scale + s.Y.Offset)
+	local limit = inst:FindFirstChildOfClass("UISizeConstraint")
+	if limit then
+		out = Vector2.new(math.clamp(out.X, limit.MinSize.X, math.max(limit.MinSize.X, limit.MaxSize.X)), math.clamp(out.Y, limit.MinSize.Y, math.max(limit.MinSize.Y, limit.MaxSize.Y)))
+	end
+	return Vector2.new(math.max(0, out.X), math.max(0, out.Y))
+end
+
 -- A measured property (AbsoluteSize, TextBounds...): `none` where there's no measure to read,
 -- as on the plain GUIs the offline checks build, which have no screen to measure against.
 function Kit.measure(inst: Instance, prop: string, none: Vector2?): Vector2
