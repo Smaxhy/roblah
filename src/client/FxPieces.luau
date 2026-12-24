@@ -74,6 +74,11 @@ local function load()
 	end
 end
 FxPieces._load = load
+-- (client/BlowFx, for the crescents of a blade)
+function FxPieces.blows(): any
+	load()
+	return Bl
+end
 local seed = 7
 local function rnd(): number
 	seed = (seed * 1103515245 + 12345) % 2147483648
@@ -424,7 +429,7 @@ function FxPieces.bolt(P: any, a: Vector3, b: Vector3, o: any?)
 end
 -- WHAT IS THROWN, solid, so it is seen going. kind: "shard" (a crystal), "knife" (a dark sliver),
 -- "rock" (the floor's own stone, burning), "plate" (steel, turning), "arrow" (a shaft and its
--- feathers), "seed" (a small warm light in two leaves), "line" (only its tail)
+-- feathers), "seed" (a small warm light in two leaves), "disc" (a shield), "ring" (a chakram), "line" (only its tail)
 local THROWN: { [string]: any } = {
 	shard = { gem = "double", size = V(0.42, 1.7, 0.42), mat = "Neon", w = 0.5, turn = 9 },
 	knife = { shape = "Wedge", size = V(0.1, 1.5, 0.42), mat = "SmoothPlastic", dark = true, w = 0.34, turn = 0 },
@@ -432,6 +437,8 @@ local THROWN: { [string]: any } = {
 	plate = { size = V(1.1, 1.5, 0.22), mat = "Metal", steel = true, w = 0.7, turn = 12, tumble = true },
 	arrow = { size = V(0.12, 2.6, 0.12), mat = "Neon", w = 0.3, turn = 0, feather = true },
 	seed = { gem = "petal", size = V(0.6, 1, 0.5), mat = "Neon", w = 0.5, turn = 7 },
+	disc = { shape = "Cylinder", size = V(0.24, 2.5, 2.5), mat = "Metal", steel = true, w = 0.9, turn = 0, flat = true }, -- (a shield, let go)
+	ring = { shape = "Cylinder", size = V(0.1, 1.9, 1.9), mat = "Neon", w = 0.6, turn = 0, flat = true }, -- (a chakram)
 	line = { w = 0.34 },
 }
 FxPieces.THROWN = THROWN
@@ -455,7 +462,10 @@ local function carried(P: any, kind: string, size: number, f: (number) -> Vector
 					way = P.dir
 				end
 				local cf = CFrame.lookAt(at, at + way, if math.abs(way.Unit.Y) > 0.98 then V(1, 0, 0) else UP) * A(-pi / 2, 0, 0)
-				if K.tumble then
+				if K.flat then
+					-- (lying on the air, leaning into its curve)
+					cf = CFrame.lookAt(at, at + way, UP) * A(0.12, 0, 0.3) * A(0, 0, pi / 2)
+				elseif K.tumble then
 					cf *= A(t * K.turn, t * K.turn * 0.6, a0)
 				else
 					cf *= A(0, t * K.turn + a0, 0)
@@ -925,13 +935,24 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 end
 
 -- THE FLASH: a small white-hot middle and long thin rays, none alike; all of it gone in 0.25 s
+-- (o.soft: it comes from the caster and lands nowhere yet: a glow in the hands, never a star over them)
 function FxPieces.core(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}
 	later(o.t0, function()
+		if P.part then -- (one of many struck at once: a small star each, or they run into one white)
+			R *= 0.72
+		end
 		local white = clamp(R * 0.42, 0.7, FxPieces.WHITE)
 		local s = spr("needles")
+		if s and o.soft then
+			white *= 0.6
+			s.emit("glow", { own = P.me, at = at, life = 0.26, size = { { 0, R * 0.8 }, { 0.3, R * 1.3 }, { 1, R * 0.9 } }, alpha = { { 0, 0.55 }, { 0.35, 0.4 }, { 1, 0 } }, color = P.hue, bright = lit(1.6) })
+			s.emit("glow", { own = P.me, at = at, life = 0.12, size = { { 0, white * 1.2 }, { 0.4, white * 1.9 }, { 1, white * 0.7 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.3), color1 = P.hot, bright = lit(3.4) })
+			Fx.light(at + UP * 1.5, P.hot, 5, 10 + R, 16 + R * 1.6, 0.35)
+			return
+		end
 		if s then
-			local reach = R * (o.rays or 1)
+			local reach = R * (o.rays or 1) * (if P.part then 0.6 else 1)
 			s.emit("glow", { own = P.me, at = at, life = 0.3, size = { { 0, R * 1.1 }, { 0.3, R * 1.9 }, { 1, R * 1.2 } }, alpha = { { 0, 0.7 }, { 0.35, 0.5 }, { 1, 0 } }, color = P.hue, bright = lit(1.9) })
 			s.emit("needles", { own = P.me, at = at, life = 0.13, size = { { 0, reach * 2 }, { 0.3, reach * 4 }, { 1, reach * 4.5 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = P.hot:Lerp(WHITE, 0.25), color1 = P.hot, bright = lit(3.4), rot = rnd() * 360 })
 			s.emit("needles", { own = P.me, at = at, delay = 0.03, life = 0.2, size = { { 0, reach * 1.2 }, { 0.3, reach * 2.6 }, { 1, reach * 2.9 } }, alpha = { { 0, 0.9 }, { 0.5, 0.8 }, { 1, 0 } }, color = if P.second then P.second:Lerp(WHITE, 0.2) else P.hot:Lerp(P.hue, 0.4), color1 = P.second or P.hue, bright = lit(if P.second then 4 else 2.6), rot = rnd() * 360 })
@@ -1906,6 +1927,56 @@ function FxPieces.plates(P: any, at: Vector3, face: Vector3, n: number, o: any?)
 				pose(p, k, 0)
 				p.CFrame *= F(0, size * 0.76, 0)
 			end)
+		end)
+	end
+end
+
+-- BREATH: it pours out of a mouth or a hand and spreads as it goes, thin and hot at the start, slow
+-- and dark at the end. o.gas: it hangs instead of burning
+function FxPieces.breath(P: any, from: Vector3, d: Vector3, reach: number, o: any?)
+	o = o or {}
+	local gas = o.gas == true
+	local key = if gas then "breathGas" else "breathFire"
+	if not Fx.PRESET[key] then
+		Fx.PRESET[key] = function(c: Color3, s: number): any
+			return { tex = if gas then "smoke" else "fire", color = if gas then ColorSequence.new(c, c:Lerp(BLACK, 0.55)) else ColorSequence.new({ ColorSequenceKeypoint.new(0, c:Lerp(WHITE, 0.6)), ColorSequenceKeypoint.new(0.35, c), ColorSequenceKeypoint.new(1, c:Lerp(BLACK, 0.7)) }),
+				life = if gas then { 0.7, 1.2 } else { 0.3, 0.52 }, speed = if gas then { 34 * s, 62 * s } else { 58 * s, 96 * s }, spread = 15, drag = if gas then 3.6 else 3.4, dirn = Enum.NormalId.Front,
+				accel = V(0, if gas then 0.6 else 5, 0), light = if gas then 0.15 else 0.9, lit = if gas then 0.4 else nil, bright = if gas then 1.4 else 4, z = 1, spin = { -80, 80 },
+				size = { { 0, 1 * s }, { 0.35, 4.4 * s }, { 1, (if gas then 7.5 else 6) * s } }, transp = { { 0, 0.3 }, { 0.12, if gas then 0.25 else 0.05 }, { 0.6, 0.45 }, { 1, 1 } } }
+		end
+	end
+	local puffs = if P.low then 3 else 7
+	local cf = CFrame.lookAt(from, from + d)
+	for i = 0, puffs - 1 do
+		later((o.t0 or 0) + i * 0.028, function()
+			Fx.emitAt(key, cf * A(0, (rnd() - 0.5) * 0.3, 0), max(1, floor((if P.low then 2 else 6) * (if P.me then 1 else 0.6))), if i % 3 == 0 then P.hot else P.hue, reach / 15)
+		end)
+	end
+	-- (the floor under it lit, and scorched or wet after)
+	for i = 1, 3 do
+		FxPieces.cool(P, onFloor(P, from + d * reach * (0.2 + i * 0.24), 0), reach * (0.08 + i * 0.05), if gas then 1.6 else 1, { flat = true, t0 = 0.05 * i })
+	end
+end
+
+-- SMOKE that rolls out of a point, fills R and hangs there, thinning, for `life` seconds
+function FxPieces.smoke(P: any, at: Vector3, R: number, life: number, o: any?)
+	o = o or {}
+	if not Fx.PRESET.screen then
+		Fx.PRESET.screen = function(c: Color3, s: number): any
+			return { tex = "smoke", color = ColorSequence.new(c:Lerp(WHITE, 0.2), c:Lerp(BLACK, 0.35)), life = { 1.5, 2.3 }, speed = { 10 * s, 46 * s }, spread = 85, drag = 4.6, accel = V(0, 0.5, 0), light = 0, lit = 0.75, bright = 1, z = 0, spin = { -28, 28 },
+				size = { { 0, 2.4 * s }, { 0.15, 8 * s }, { 1, 12 * s } }, transp = { { 0, 0.45 }, { 0.08, 0.12 }, { 0.6, 0.35 }, { 1, 1 } } }
+		end
+	end
+	local c = o.color or rgb(120, 124, 136):Lerp(P.hue, 0.18)
+	local g = onFloor(P, at, 0.6)
+	local n = if P.low then 5 else floor(16 * (if P.me then 1 else 0.6))
+	later(o.t0, function()
+		Fx.emitAt("screen", F(g), n, c, R / 8)
+	end)
+	-- (kept up while it lasts, thinly)
+	for i = 1, clamp(floor(life / 1.1), 0, 7) do
+		later((o.t0 or 0) + i * 1.1, function()
+			Fx.emitAt("screen", F(g + round(i * 2.4) * R * 0.45), max(2, floor(n * 0.35)), c, R / 11)
 		end)
 	end
 end

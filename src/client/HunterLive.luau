@@ -163,6 +163,8 @@ function HunterLive.start(opts: any?)
 	-- (the forges of the streets and of your home: their look is drawn here, near and far)
 	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
+	-- (a guild's logo and name over its members' heads)
+	task.defer(function() require(script.Parent:WaitForChild("GuildTags")).start() end)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
@@ -1509,6 +1511,8 @@ function HunterLive.start(opts: any?)
 			anim.cancel(ch)
 			anim.cast(ch, slot, 0.22)
 		end)
+		SkillFx.press(ch, ab.id)
+		abilitySfx("press", slot)
 		Event:FireServer("skill", { slot = slot, aim = aim })
 	end
 	HunterLive.useAbility = useAbility
@@ -3722,7 +3726,7 @@ function HunterLive.start(opts: any?)
 			menuUp = true
 			return true
 		end
-		for _, name in { "Bag", "Taxi", "CityMap", "CityBag", "Residences", "RaidOptions", "HomeBrief", "ControlsLayer" } do
+		for _, name in { "Bag", "Taxi", "CityMap", "CityBag", "Residences", "GuildMaker", "RaidOptions", "HomeBrief", "ControlsLayer" } do
 			local p2 = gui:FindFirstChild(name)
 			if p2 and p2:IsA("GuiObject") and p2.Visible then
 				menuUp = true

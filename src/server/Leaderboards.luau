@@ -7,10 +7,12 @@
 	Without DataStore access (an unpublished place, Studio with API access off,
 	tests) everything falls back to this server's memory.
 
-	Writes only happen on a personal best, so dying a lot costs nothing.
+	Writes only happen on a personal best, so dying a lot costs nothing. One that fails is kept
+	and sent again (server/Outbox): the player's record already says it was sent.
 ]]
 
 local DataStoreService = game:GetService("DataStoreService")
+local Outbox = require(script.Parent.Outbox)
 
 local Leaderboards = {}
 
@@ -104,30 +106,25 @@ function Leaderboards.submit(boardId: string, userId: number, value: number, car
 	local name = storeName(board)
 	local key = tostring(userId)
 	memory[name] = memory[name] or {}
-	local improved = (memory[name][key] or -1) < value
-	if improved then
+	if (memory[name][key] or -1) < value then
 		memory[name][key] = value
 		memoryCards[name .. key] = card
 	end
 	cache[boardId] = nil
-	task.spawn(function()
+	Outbox.send(name .. "_" .. key, function()
 		local store = ordered(board)
-		local stored = false
-		if store then
-			stored = pcall(function()
-				store:UpdateAsync(key, function(old)
-					if type(old) == "number" and old >= value then
-						return nil -- keep the better one
-					end
-					return value
-				end)
-			end)
+		if not store then
+			return -- (no DataStores here: this server's memory is the board)
 		end
+		-- (never over a better one: another server may have been first)
+		local mine = false
+		store:UpdateAsync(key, function(old)
+			mine = not (type(old) == "number" and old > value)
+			return if mine then value else nil
+		end)
 		local cards = cardStore()
-		if cards and card and (improved or stored) then
-			pcall(function()
-				cards:SetAsync(name .. "_" .. key, card)
-			end)
+		if cards and card and mine then
+			cards:SetAsync(name .. "_" .. key, card)
 		end
 	end)
 end

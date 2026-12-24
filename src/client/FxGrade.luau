@@ -408,7 +408,7 @@ function FxGrade.land(P: any, at: Vector3)
 	end
 	local g = X.onFloor(P, at, 0)
 	X.ring(P, at, P.R * (1.15 + n * 0.12), { t0 = 0.05, color = P.second })
-	if not P.low then
+	if not P.low and P.weight >= 5 then
 		X.ring(P, at, P.R * (1.35 + n * 0.12), { t0 = 0.13, color = P.second })
 	end
 	local crown = CROWN[P.class or ""]
@@ -424,8 +424,22 @@ function FxGrade.land(P: any, at: Vector3)
 		end)
 	end
 	if n >= 3 then
-		-- (light falls all round it; the sky takes the colour)
-		local far = if P.low then 3 else X.count(P, (if P.weight >= 5 then 9 elseif P.weight == 4 then 6 else 3) * (if P.me then 1 else 0.5), 3)
+		-- (light falls all round it; the sky takes the colour. A lesser move has one of four of its own
+		-- instead, or a Monarch's whole bar would end in the same columns)
+		local how = if P.weight >= 5 then 1 else P.variant or 1
+		if how == 2 then
+			X.sparks(P, X.onFloor(P, at, 0.5), P.R * 1.2)
+			X.ring(P, at, P.R * 1.3, { up = true, color = P.second })
+		elseif how == 3 then
+			for i = 1, if P.low then 3 else 6 do
+				local d = X.round(i / 6 * 2 * pi)
+				X.cut(P, g + d * P.R * 1.15 + UP * (0.8 + (i % 2) * 1.1), V(-d.Z, 0.25, d.X).Unit, P.R * 0.34, 0.22, 0.34)
+			end
+		elseif how == 4 then
+			X.shafts(P, at + UP * 1.5, P.R * 0.7, { alpha = 0.4, life = 0.8, color = P.second })
+			X.cool(P, g, P.R * 0.9, 1.2, { flat = true, color = P.second })
+		end
+		local far = if how ~= 1 then 0 else if P.low then 3 else X.count(P, (if P.weight >= 5 then 9 elseif P.weight == 4 then 6 else 3) * (if P.me then 1 else 0.5), 3)
 		for i = 1, far do
 			local p = g + X.round(i / far * 2 * pi + 0.3) * P.R * (1.05 + (i % 2) * 0.25)
 			X.line(P, p + UP * (14 + P.R), p, 0.05, 0.36 + P.weight * 0.06, 0.55, { t0 = 0.1 + i * 0.022, grow = true, fold = true, color = P.second, color1 = P.hot, bright = 5 })

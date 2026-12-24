@@ -168,7 +168,7 @@ Rig.run(h, function()
 		{ "auction", function() A.openAuctionHouse() end },
 		{ "association", function() A.openAssociation() end },
 		{ "forge", function() A.openForge() end },
-		{ "strings", menu("strings") },
+		-- (the weapon strings are in the fight menu alone: UI/CityMenu)
 		{ "a question", function() Kit.window({ parent = live, name = "Ask", title = "Sure?", fit = true, kind = "ask", zIndex = 130 }) end },
 	}
 	local card = nil

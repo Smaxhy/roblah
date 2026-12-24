@@ -22,6 +22,8 @@ local Players = game:GetService("Players")
 local Tags = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GuildLogo = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
+
 local PlaceSets = {}
 
 -- { whole building within, fewer parts within, far version within }
@@ -82,7 +84,7 @@ end
 
 local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
 	local works = own ~= nil and own.works > now()
-	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works), tostring(own ~= nil and own.rent == true) }, "|") else nil
+	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works), tostring(own ~= nil and own.rent == true), tostring(row and row.logo) }, "|") else nil
 	if s.key == key then
 		return false
 	end
@@ -102,6 +104,15 @@ local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
 		else
 			s.set = { model = PlaceLook.fence(workspace, s.at, { id = id, detail = kind, text = "FOR SALE\n" .. nameOf(id) .. "\n" .. priceOf(id) }), moving = {} }
 		end
+		-- (the banners at a guild member's own door carry their guild's logo)
+		if row and own and not own.rent and row.logo and kind ~= "far" then
+			for _, p in s.set.model:GetDescendants() do
+				if p:IsA("BasePart") and p.Name == "Banner" then
+					p.Color = GuildLogo.color(row.logo):Lerp(Color3.new(0, 0, 0), 0.35) -- art: cloth in shade under its own logo
+					GuildLogo.on(p, Enum.NormalId.Back, row.logo, 110)
+				end
+			end
+		end
 		-- (what this client built itself is dressed as such: client/KitDresser)
 		s.set.model:SetAttribute("ClientScene", true)
 	end
@@ -120,7 +131,7 @@ local function rowsNow(pub: Instance): { any }
 			if me and me.UserId == user and type(text) == "string" and string.find(text, ";rent", 1, true) then
 				owns.home_rooftop = { tier = 1, works = 0, rent = true }
 			end
-			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), owns = owns })
+			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), logo = f:GetAttribute("Logo"), owns = owns })
 		end
 	end
 	return rows

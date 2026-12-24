@@ -1707,7 +1707,7 @@ end
 Kit.PLACE = {
 	CityMap = "street", CityStories = "cafe", CityBattles = "hunter_plaza", CityLine = "train", FirstSteps = "hunter_riverside",
 	Residences = "home", Places = "home", Together = "park", TravelDesk = "market", StreetWar = "alley", GuildWar = "hunter_site",
-	WorkBoards = "hunter_site", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
+	WorkBoards = "hunter_site", FriendsPlay = "cafe", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
 	Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
 }

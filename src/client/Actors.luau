@@ -17,7 +17,9 @@
 		a:look(point?)                    the head follows a point (nil: ahead)
 		a:sheathe(on)
 		a:step(dt)                        every frame
-		a:hide() / a:show() / a:destroy()
+		a:hide() / a:show() / a:destroy()     hidden, it waits in the wings (Actors.wings), where its
+		                                  clothes go on being made: shown, it's whole
+		a:whole() -> boolean, string?     a complete R6 body, held by its joints; and why not
 		a.ground (CFrame), a:head(), a:chest(), a:hand()       where it is now
 ]]
 
@@ -296,6 +298,58 @@ function Actors:place(ground: CFrame): any
 	self:_put()
 	return self
 end
+-- THE WINGS: where whoever isn't in the picture yet waits. Taken out of the game altogether, nobody
+-- dresses them (Hunter/GarbClient lets go of a figure without a parent after two seconds), and they
+-- would walk on as bare blocks. In a picture nobody sees, they are made in full like any other
+local wings: any = nil
+function Actors.wings(): Instance?
+	if wings and wings.Parent and wings.Parent.Parent and wings.Parent.Parent.Parent then
+		return wings
+	end
+	local player = game:GetService("Players").LocalPlayer
+	local host = player and player:WaitForChild("PlayerGui", 5)
+	if not host then
+		return nil
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "ActorsWings", false, -100
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Wings"
+	view.BackgroundTransparency, view.ImageTransparency = 1, 1
+	view.Size, view.Position = UDim2.fromOffset(2, 2), UDim2.fromOffset(-8, -8)
+	view.Parent = gui
+	local room = Instance.new("WorldModel")
+	room.Parent = view
+	gui.Parent = host
+	wings = room
+	return room
+end
+function Actors:whole(): (boolean, string?)
+	local model, root = self.model, self.root
+	if not (model and root and root.Parent) then
+		return false, "no body"
+	end
+	if not self.person then
+		return true
+	end
+	local held: { [any]: boolean } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
+			held[d.Part1.Name] = true
+		end
+	end
+	for _, name in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+		local limb = model:FindFirstChild(name)
+		if not limb then
+			return false, "no " .. name
+		end
+		if not held[name] then
+			return false, name .. " hangs on no joint"
+		end
+	end
+	return root.Anchored == true, "it isn't anchored"
+end
+
 function Actors:_put()
 	local rise = if self.person then 3 * self.scale else self.rise
 	self.root.CFrame = self.ground * CFrame.new(0, rise + (self.lift or 0), 0)
@@ -363,13 +417,22 @@ function Actors:sheathe(on: boolean): any
 	return self
 end
 function Actors:hide(): any
-	self.home = self.home or self.model.Parent
-	self.model.Parent = nil
+	if not self.hidden then
+		self.home = self.model.Parent or self.home
+		self.hidden = true
+		self.model.Parent = Actors.wings()
+	end
 	return self
 end
 function Actors:show(): any
-	if not self.model.Parent and self.home then
+	if self.hidden and self.home then
+		self.hidden = false
 		self.model.Parent = self.home
+		-- (where it was put, and how it stands, while it was away)
+		self:_put()
+		if self.person then
+			self:_apply()
+		end
 	end
 	return self
 end

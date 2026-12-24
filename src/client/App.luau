@@ -3175,6 +3175,13 @@ function App.start()
 				guide = function()
 					actions.openHowTo()
 				end,
+				-- (a server of your own with your friends: UI/FriendsPlay)
+				friends = function()
+					local Friends = ui("FriendsPlay")
+					if Friends then
+						Friends.open(menuHolder, call, { toast = toast })
+					end
+				end,
 				settings = function()
 					actions.openMenu()
 				end,
@@ -3824,7 +3831,11 @@ end
 		-- phone every pill leads with its icon and keeps to a count, so the row fits beside them)
 		local small = false
 		pcall(function()
+			-- (a screen just made has no size until its first frame: the window's then)
 			local w = quickGui.AbsoluteSize.X
+			if w <= 1 then
+				w = workspace.CurrentCamera.ViewportSize.X
+			end
 			small = w > 1 and w < 700
 		end)
 		local bar = new("Frame", {
@@ -4110,6 +4121,12 @@ end
 		if payload.trade ~= nil or payload.tradeOffer or payload.partyAsk or payload.spotlight then
 			pcall(function()
 				(require(UI:WaitForChild("Together", 2)) :: any).onPush(partyGui, call, payload, toast)
+			end)
+		end
+		-- (a friend asks you to their own server; the way there and back: UI/FriendsPlay)
+		if payload.friendAsk or payload.friendTrip or payload.friendServer then
+			pcall(function()
+				(require(UI:WaitForChild("FriendsPlay", 2)) :: any).push(payload, call, toast)
 			end)
 		end
 		-- AN INVITATION from another player: a small card. Its answer opens the question itself, so
@@ -4405,6 +4422,19 @@ end
 		if hello.life and hello.life.battle and hello.life.battle.physical then
 			showScreen("hud")
 			task.defer(function() call("dungeonEnter", {}) end)
+		elseif player:GetAttribute("Arrived") and player:GetAttribute("Arrived") ~= "menu" and hello.life then
+			-- (from another server, with your friends or after them: straight back to where you were)
+			showScreen("hud")
+			if player:GetAttribute("Arrived") == "city" then
+				task.spawn(function()
+					pcall(function()
+						Request:InvokeServer("openingDone", { openingFinished = true })
+					end)
+					actions.walkCity()
+				end)
+			elseif hello.life.pending then
+				openEvent()
+			end
 		else
 			actions.showTitleMenu(false)
 		end

@@ -651,7 +651,12 @@ do
 			for _ in seen do
 				kinds += 1
 			end
-			check(type(inst.twists) == "table" and #inst.twists >= 1 and #inst.twists <= 2 and type(inst.twists[1].name) == "string", "a walked raid draws a twist for the run (" .. tostring(inst.twists and inst.twists[1] and inst.twists[1].name) .. ")")
+			-- ("Two places" is said with them when the way in is another kind of place: it's no twist)
+			local drawn = 0
+			for _, t in inst.twists or {} do
+				drawn += if t.id == "two" then 0 else 1
+			end
+			check(type(inst.twists) == "table" and drawn >= 1 and drawn <= 2 and type(inst.twists[1].name) == "string", "a walked raid draws a twist for the run (" .. tostring(inst.twists and inst.twists[1] and inst.twists[1].name) .. ")")
 			check(same and kinds == #Dungeon.TWISTS, string.format("the same seed draws the same twist, and every twist comes up (%d of %d)", kinds, #Dungeon.TWISTS))
 		end
 		local _ = sawThird

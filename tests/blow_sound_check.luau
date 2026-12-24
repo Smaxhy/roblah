@@ -187,6 +187,21 @@ local twice = hear(function()
 	HS.moment("kill", V(1, 3, 0), true)
 	HS.moment("kill", V(2, 3, 0), true)
 end)
+local note, falls = {}, 0
+h.advance(h.now() + 7)
+for i = 1, 5 do
+	h.advance(h.now() + 1.2)
+	local got = hear(function()
+		HS.moment("kill", V(0, 3, 0), true)
+	end)
+	note[i] = got[#got].pitch
+	falls += if i > 1 and note[i] <= note[i - 1] + 0.01 then 1 else 0
+end
+h.advance(h.now() + 7)
+local rested = hear(function()
+	HS.moment("kill", V(0, 3, 0), true)
+end)
+check(falls == 0 and rested[#rested].pitch < note[1] + 0.001, "one kill after another climbs a scale, and it starts again after a rest", table.concat(note, " "))
 check(#twice == #HS.MOMENT.kill, "three foes felled by one blow are one note", #twice)
 
 print("5. ten Hunters at once")

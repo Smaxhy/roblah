@@ -4,7 +4,9 @@
 	client/KitDresser). Shown meanwhile it looks half built: a sleeve without an arm, a head
 	without hair. Whoever shows a figure asks here first, and waits a little.
 
-		FigureReady.count(model) -> done, total     how many of its pieces are what they'll be
+		FigureReady.count(model, dressed?) -> done, total     how many of its pieces are what they'll
+		                                            be (dressed: its clothes alone. A beast or a weapon
+		                                            whose model is still to come is whole as parts)
 		FigureReady.ready(model) -> boolean         all of them (or this device can't: then it's as
 		                                            whole as it will ever be)
 		FigureReady.wait(model, max) -> boolean     yields until it's ready, at most `max` seconds
@@ -29,7 +31,7 @@ local function hunter(name: string): any
 	return if ok then m else nil
 end
 
-function FigureReady.count(model: Instance): (number, number)
+function FigureReady.count(model: Instance, dressed: boolean?): (number, number)
 	local Garb, Lib, Kit = hunter("GarbClient"), hunter("MeshLibrary"), hunter("KitFromData")
 	-- (its clothes aren't modelled here: the device can't, or nothing does it)
 	local garbOff = not Garb or Garb.failed == true
@@ -68,10 +70,10 @@ function FigureReady.count(model: Instance): (number, number)
 			done += 1
 		elseif d:GetAttribute("KitWeapon") then
 			total += 1
-			if not arms then
+			if not arms or dressed then
 				done += 1
 			end
-		elseif state == "building" and coming and Lib.roleOf then
+		elseif state == "building" and not dressed and coming and Lib.roleOf then
 			-- (only what's still to be made: a part with no model of its own is whole as it is)
 			local ok, role = pcall(Lib.roleOf, d)
 			if ok and role and coming(role) then
@@ -79,7 +81,7 @@ function FigureReady.count(model: Instance): (number, number)
 			end
 		end
 	end
-	if state == "waiting" then
+	if state == "waiting" and not dressed then
 		total += 1
 	end
 	return done, total
