@@ -1337,11 +1337,11 @@ function WeaponFx.equip(model: Model, opts: any?)
 			end
 		elseif src:IsA("WedgePart") then
 			g = Instance.new("WedgePart")
+		elseif src:IsA("Part") and src.Shape ~= Enum.PartType.Block then
+			g = Instance.new("Part");
+			(g :: Part).Shape = src.Shape
 		else
-			g = Instance.new("Part")
-			if src:IsA("Part") then
-				(g :: Part).Shape = src.Shape
-			end
+			continue -- (a plain piece of a weapon: a glowing copy of it is a block)
 		end
 		g.Name = "FxGhost"
 		g.Anchored = false

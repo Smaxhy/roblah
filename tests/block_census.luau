@@ -99,7 +99,8 @@ return function(h: any, own: ((any) -> boolean)?): any
 				local extra = { shape = shape, material = mat, color = string.format("%d,%d,%d", d.Color.R * 255, d.Color.G * 255, d.Color.B * 255) }
 				local size = string.format("%.2fx%.2fx%.2f", L, mid, low)
 				if mat == "Neon" then
-					if L > LIT then
+					-- (a dark disc is a hole, not a light: a Gate's basin and eye)
+					if L > LIT and not (shape == "Cylinder" and math.max(d.Color.R, d.Color.G, d.Color.B) < 0.25) then
 						add("lit", d, size, L * mid, extra)
 					end
 				elseif shape == "Block" then

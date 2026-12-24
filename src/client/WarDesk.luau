@@ -59,10 +59,14 @@ function Desk.open(gui,call,toast)
         end
     end
 end
-local function shard(parent,cf,size,tint)
+local function shard(parent,cf,size,tint,shape,material)
     local o=Instance.new("Part")
     o.Anchored=true o.CanQuery=false o.CanCollide=false o.CanTouch=false o.CastShadow=false
-    o.CFrame=cf o.Size=size o.Color=tint o.Material=Enum.Material.Neon o.Parent=parent
+    o.CFrame=cf o.Size=size o.Color=tint o.Material=material or Enum.Material.Neon
+    if shape then o.Shape=shape end
+    -- (light is light, never a lit block: client/FxShipped)
+    if o.Material==Enum.Material.Neon then (require(script.Parent.FxShipped) :: any).wear(o) end
+    o.Parent=parent
     return o
 end
 local CF,A=CFrame.new,CFrame.Angles
@@ -74,8 +78,7 @@ local function animate(part,time,props)
     Tween:Create(part,TweenInfo.new(time,Enum.EasingStyle.Linear),props):Play()
 end
 local function fleeting(parent,frame,size,tint,time,to,alpha,material)
-    local o=shard(parent,frame,size,tint)
-    if material then o.Material=material end
+    local o=shard(parent,frame,size,tint,nil,material)
     o.Transparency=alpha or .12
     animate(o,time,{CFrame=to,Transparency=1})
     Debris:AddItem(o,time+.1)
@@ -104,29 +107,26 @@ local function skyline(parent,d,origin,shade,small)
             for side=-1,1,2 do
                 shard(anchor,CF(tip+V(side*2,-11,0))*A(0,0,side*.17),V(.6,24,.6),shade).Transparency=.44
             end
-            shard(anchor,CF(tip),V(2,2,2),paper).Shape=Enum.PartType.Ball
+            shard(anchor,CF(tip),V(2,2,2),paper,Enum.PartType.Ball)
         end
     elseif d.chapter==3 then
         -- Paired inspection drones track the escaping couriers.
         for s=-1,1,2 do
             local at=origin+V(21*s,29,-14*s)
-            local hull=shard(anchor,CF(at),V(5,1.2,3),slate)
-            hull.Material=Enum.Material.Metal
-            shard(anchor,CF(at-V(0,.72,0)),V(1.3,.8,1.3),shade).Shape=Enum.PartType.Ball
+            local hull=shard(anchor,CF(at),V(5,1.2,3),slate,Enum.PartType.Wedge,Enum.Material.Metal)
+            shard(anchor,CF(at-V(0,.72,0)),V(1.3,.8,1.3),shade,Enum.PartType.Ball)
             for i=-1,1,2 do
-                local rotor=shard(anchor,CF(at+V(3*i,.55,0))*A(0,0,math.pi*.5),V(.2,4.2,4.2),shade)
-                rotor.Shape=Enum.PartType.Cylinder rotor.Transparency=.5
+                local rotor=shard(anchor,CF(at+V(3*i,.55,0))*A(0,0,math.pi*.5),V(.2,4.2,4.2),shade,Enum.PartType.Cylinder)
+                rotor.Transparency=.5
             end
         end
     else
         -- Broken bronze bell suspended inside a gate.
         local at=origin+V(0,40,0)
         for _,row in {{3,4,7},{0,3,9},{-2,1.5,12},{-3, .45,13}} do
-            local drum=shard(anchor,CF(at+V(0,row[1],0))*A(0,0,math.pi*.5),V(row[2],row[3],row[3]),if row[1]==-3 then shade else honey)
-            drum.Shape=Enum.PartType.Cylinder
-            if row[1]~=-3 then drum.Material=Enum.Material.Metal end
+            local drum=shard(anchor,CF(at+V(0,row[1],0))*A(0,0,math.pi*.5),V(row[2],row[3],row[3]),if row[1]==-3 then shade else honey,Enum.PartType.Cylinder,if row[1]~=-3 then Enum.Material.Metal else nil)
         end
-        shard(anchor,CF(at-V(0,4,0)),V(3,3,3),shade).Shape=Enum.PartType.Ball
+        shard(anchor,CF(at-V(0,4,0)),V(3,3,3),shade,Enum.PartType.Ball)
         for i=1,if small then 8 else 16 do
             local a=i*math.pi/(if small then 4 else 8)
             local piece=shard(anchor,CF(at)*A(0,0,a)*CF(0,12,0),V(3.3,.46,.65),shade)

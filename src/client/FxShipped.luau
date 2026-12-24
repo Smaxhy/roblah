@@ -210,9 +210,13 @@ function FxShipped.warm()
 	home()
 	task.spawn(function()
 		pcall(function()
-			local list = {}
+			-- (as things that wear them, too: a bare address isn't always taken for a picture)
+			local list: { any } = {}
 			for _, t in TEX do
 				table.insert(list, t)
+				local e = Instance.new("ParticleEmitter")
+				e.Texture, e.Enabled = t, false
+				table.insert(list, e)
 			end
 			game:GetService("ContentProvider"):PreloadAsync(list)
 		end)
@@ -1013,21 +1017,23 @@ local function face(a: any, at: Vector3, way: Vector3)
 	local z = way:Cross(across).Unit
 	a.CFrame = CFrame.fromMatrix(at, way, z:Cross(way), z)
 end
--- (as "rod": it is one whatever its size says now, for a disc about to be drawn out into a column)
+-- (as: it is a rod whatever its size says now. "rod" for a disc about to be drawn out into a column,
+-- "Z" for a line that will be drawn out along its Z)
 function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 	local ok, done = pcall(function()
-		if p.ClassName ~= "Part" or p:GetAttribute("Worn") or (p.Material ~= Enum.Material.Neon and not all) then
+		local wedge = p.ClassName == "WedgePart" or p.ClassName == "CornerWedgePart"
+		if (p.ClassName ~= "Part" and not wedge) or p:GetAttribute("Worn") or (p.Material ~= Enum.Material.Neon and not all) then
 			return false
 		end
-		local shape = p.Shape
+		local shape = if wedge then Enum.PartType.Wedge else p.Shape
 		local s = p.Size
 		local L, low = max(s.X, s.Y, s.Z), min(s.X, s.Y, s.Z)
 		local W = s.X + s.Y + s.Z - L - low
-		if L <= 0.4 and p.Name ~= "Bar" then
+		if L <= 0.4 and p.Name ~= "Bar" and not as then
 			return false -- (a spark)
 		end
 		local cylinder = shape == Enum.PartType.Cylinder
-		local kind = if as then as
+		local kind = if as then "rod"
 			elseif shape == Enum.PartType.Ball then "ball"
 			elseif p.Name == "Bar" then "rod"
 			elseif cylinder and s.X < 0.3 * max(s.Y, s.Z) then "disc"
@@ -1038,7 +1044,7 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		local beams: { any } = {}
 		local soft, strength = true, 1
 		if kind == "rod" then
-			local along0 = if p.Name == "Bar" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
+			local along0 = if p.Name == "Bar" or as == "Z" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
 			local a, b = spot(p), spot(p)
 			soft = W >= THIN or as == "rod"
 			beams[1] = strand(p, a, b, soft)
@@ -1141,6 +1147,9 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		else
 			ghost(p)
 			p:SetAttribute("Worn", true)
+			if p.Material == Enum.Material.Neon then
+				p.Material = Enum.Material.SmoothPlastic -- (client/LightGuard dims every Neon part it finds, and its light with it)
+			end
 		end
 		return true
 	end)
