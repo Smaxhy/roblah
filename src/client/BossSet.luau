@@ -89,7 +89,8 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	self.hue = info.hue
 	self.low = false
 	pcall(function()
-		self.low = Workspace:GetAttribute("Graphics") == "Low"
+		-- (client/Graphics writes the level in force on you)
+		self.low = ((game:GetService("Players") :: any).LocalPlayer :: any):GetAttribute("Graphics") == "low"
 	end)
 	pcall(function()
 		self.low = self.low or (optional("CombatFx") :: any).quality().low == true
@@ -371,6 +372,9 @@ function Stage:lamp(at: Vector3, color: Color3, range: number, bright: number): 
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness = color, math.min(60, range), bright
 	l.Shadows = not self.low
+	-- (on Low two lamps light the scene; the rest are there for whoever holds them, and dark)
+	self.lamps = (self.lamps or 0) + 1
+	l.Enabled = not self.low or self.lamps <= 2
 	l.Parent = p
 	return l
 end
