@@ -57,10 +57,12 @@ function HudSlots.reserved(W: number, H: number, inGate: boolean?, touch: boolea
 			out.moves = { x = W - 350, y = H - 480, w = 342, h = 472 }
 		end
 	else
-		out.self = { x = 8, y = 66, w = 182, h = 92 }
+		-- (drawn a little smaller on a narrower phone: CombatHud's own scale)
+		local k = math.clamp(W / 390, 0.78, 1)
+		out.self = { x = 8, y = 66, w = 182 * k, h = 92 }
 		-- (in the city the tracker carries its buttons and is taller; the target's bar is then
 		-- beside it, not across)
-		out.tracker = { x = W - 192, y = 66, w = 184, h = if inGate then 118 else 210 }
+		out.tracker = { x = W - 8 - 184 * k, y = 66, w = 184 * k, h = if inGate then 118 else 210 }
 		out.bar = { x = 8, y = 184, w = if inGate then W - 16 else W - 208, h = 58 }
 		out.hits = { x = W - 62, y = 318, w = 54, h = 52 }
 		out.moves = { x = W - 262, y = H - 250, w = 254, h = 242 } -- the touch buttons (the thumb's fan)
@@ -148,8 +150,13 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	if line then
 		local h = select(2, sz(line))
 		local want = (if compact then DEFAULT_COMPACT else DEFAULT)[line]
-		out[line] = { x = card.x + card.w - want.w, y = y, w = want.w, h = h }
-		y += math.min(h, want.h) + G
+		local w = if compact then math.min(want.w, card.w) else want.w
+		local r = { x = card.x + card.w - w, y = y, w = w, h = h }
+		-- (a phone beside a Gate: its card is open with RESPOND and leaves no room; the line waits)
+		if not (compact and (HudSlots.overlap({ x = r.x, y = r.y, w = r.w, h = math.min(h, want.h) }, R.hits) or HudSlots.overlap(r, R.movesTop))) then
+			out[line] = r
+			y += math.min(h, want.h) + G
+		end
 	end
 	if compact and #pills > 0 then
 		-- (a small phone has no room for everything: what would reach the touch buttons is put away)
@@ -209,10 +216,12 @@ end
 -- (a ScreenGui that keeps Roblox's top bar inset draws its children that much lower)
 local function insetOf(piece: GuiObject): number
 	local g = piece:FindFirstAncestorOfClass("ScreenGui")
-	if g and not g.IgnoreGuiInset then
+	if g then
 		local ok, top = pcall(function()
-			local inset = game:GetService("GuiService"):GetGuiInset()
-			return inset.Y
+			if g.IgnoreGuiInset then
+				return 0
+			end
+			return game:GetService("GuiService"):GetGuiInset().Y
 		end)
 		return if ok and type(top) == "number" then top else 0
 	end

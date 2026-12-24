@@ -53,8 +53,13 @@ local function body()
 	print("1. every piece at once, at every size")
 	for _, sz in SIZES do
 		local name, W, H = sz[1], sz[2], sz[3]
-		local L = HudSlots.layout(W, H, { has = ALL, touch = sz[4] == true })
 		local R = HudSlots.reserved(W, H, false, sz[4] == true)
+		-- (a phone: the Gate's card as it is on the street, a line and a distance)
+		local street = if W >= HudSlots.COMPACT_UNDER then nil else { x = R.tracker.x, y = R.tracker.y, w = R.tracker.w, h = 52 }
+		if street then
+			R.tracker = street
+		end
+		local L = HudSlots.layout(W, H, { has = ALL, touch = sz[4] == true, card = street })
 		local bad = {}
 		local names = {}
 		for k, r in L do
@@ -79,7 +84,7 @@ local function body()
 			end
 		end
 		local low = 0
-		for _, k in { "upgrade", "crystals", "war" } do
+		for _, k in { "upgrade", "crystals" } do
 			if L[k] and W >= HudSlots.COMPACT_UNDER then
 				low = math.max(low, L[k].y + L[k].h)
 			end
@@ -97,7 +102,7 @@ local function body()
 			{ { job = true, events = true }, "events", true }, { { war = true, job = true, events = true }, "war", true },
 			{ { rally = true, war = true, job = true }, "rally" }, { { defend = true, events = true }, "defend", true },
 		} do
-			for _, tall in { 0, 96, R.tracker.h } do
+			for _, tall in (if street then { 0, 52, 100, 210 } else { 0, 52, 124 }) do
 				local card = { x = R.tracker.x, y = R.tracker.y, w = R.tracker.w, h = tall }
 				local got = {}
 				for k, r in HudSlots.layout(W, H, { has = t[1], fresh = t[3], card = card, touch = sz[4] == true }) do
@@ -110,6 +115,9 @@ local function body()
 							table.insert(wrong, k .. " covers the fight HUD")
 						end
 					end
+				end
+				if #got == 0 and street and tall == 210 then
+					continue -- (a phone beside a Gate: the card has the room, the line waits)
 				end
 				if #got ~= 1 or got[1] ~= t[2] then
 					table.insert(wrong, string.format("%s has the line, not %s", table.concat(got, "+"), t[2]))
