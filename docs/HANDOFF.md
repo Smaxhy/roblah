@@ -636,8 +636,8 @@ into people in the cutscenes. What changed, and what only Studio can confirm:
 - **Minigames**: FightView's moments step every rendered frame (RenderStepped) instead of
   `task.wait(1/30)`; the walked boss moments tell the HUD at most every 0.12 s and take 12 taps a
   second from a client. Not felt on a real device yet.
-- **Cars and people**: the opening's layout (`OpeningCutscene` CARS, VAN_*, RUN_LANE) is checked
-  frame by frame in `tests/cutscene_check`. The live city's cars wait for civilians on a crossing
+- **Cars and people**: no car drives in the opening, and `tests/cutscene_check` looks at every frame
+  of it (nobody in anybody, the camera in nothing, nothing moving on the road). The live city's cars wait for civilians on a crossing
   (`CityLife.walkers`), but a civilian doesn't wait for a car already crossing; a cinematic's
   runners stop short of a car (`Cinematics.runners`). With many civilians a busy crossing may hold
   its cars longer.
@@ -866,9 +866,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   strokes** (`client/RunFx`: crescents round the legs at the sprint's start and on a dash, a streak
   off each footfall; tapered FaceCamera Beams, an FxSprites swirl when the textures are built;
   capped, lighter on phones). `tests/sprint_check`.
-- **The intro** (`client/OpeningCutscene`): one Gate, on the street (the sky Gate is gone; the
-  film starts at `START` = 5.2 s); a big white SKIP (Space/Enter, a pad's A/B); each frame in a
-  pcall, a time limit, the camera put back; softer windows, signs and lamps.
+- **The intro** (`client/OpeningCutscene`): remade, see "Loading screen, title and intro" below.
 - **Cutscenes** (`client/Cinematics`): one taken while the camera was still the menus'
   (Scriptable) gave it back Scriptable and froze the walking player; now a walking player always
   gets Roblox's camera. Each kind adds a health line when it first plays (`Health.seen`). A card
@@ -1145,31 +1143,30 @@ Sharpshooter. Healer: Cleric, Medic, Monk.
 - Kit line-ups per class and line: `KIT_SCENES=dir lune run tests/kit_runtime_check`, then
   `node tools/gui_render/kit_scenes.js dir --only hunters_tanker_3`.
 
-### Loading screen, title and intro polish
+### Loading screen, title and intro
 
-- `client/UI/LoadingScreen.luau` shows first (from `init.client.luau`): one Gate turning on a
-  night street, drawn from frames (skyline, a Hunter in front, a few motes; no images, no
-  glow), BITLEVELING, a bar with what's loading (the game, then the kit's clothes and gear:
-  KitFromData tier 2, at most 15 s), and a tip every few seconds. START NOW shows after 5 s.
-  It starts the opening's track quietly (Sound "OpeningMusic", attribute Early) and the
-  opening carries the same track on. It fades to black once the opening's screen is up (or
-  the title, with no opening). After the opening, `LoadingScreen.curtain` keeps the screen
-  black until the title is built, so the old "OPENING THE FILE" words never flash.
-- The opening itself is unchanged: one Gate on the street, the big SKIP (Space) button, its
-  music.
-- `UI/TitleMenu`: BITLEVELING, its line and PLAY are left-aligned over a soft shade, and the
-  camera frames the party and the Gate on the right (`scene.setShift`); on a phone the words
-  are above and PLAY below. Fewer, smaller, dimmer motes; the stage and the podium are dark
-  stone with a quiet rim (no lit neon discs). The menu dims the scene so its panels read.
-- Checks: `tests/title_check` (section 0 is the loading screen); UI states `loading`, `title`,
-  `menu`.
+One piece, in the look of the life screens (Theme and Kit): the loading screen, the opening, the
+title and the way into the creator. `BITLEVELING.md` ("The opening") says what each is.
+
+- `client/UI/Logo`: the game's name, drawn from text and one slit of light (the I is a Gate). The
+  loading screen, the opening's last shot, the title and the Gate entry all use it or its slit.
+- `client/UI/LoadingScreen` shows first: a Gate turning on a night street, the logo, a bar with
+  what's loading, a tip; START NOW after 5 s. It starts the opening's track, which the opening and
+  the title carry on.
+- `client/OpeningCutscene` on `client/Actors` (people and beasts a scene can pose, walk and look with)
+  and `client/StageFx` (a scene's few effects). It hands straight over to the title: no curtain.
+- `client/UI/TitleMenu` over `client/TitleStage` (your character and family in the skyline city).
+- `client/Cinematics`: every walked scene; the table is in `BITLEVELING.md`.
+- `client/UI/Cutscene`: the life's own turning points; a tap puts every line up, the next ends it.
+- Checks: `tests/cutscene_check`, `title_check`, `cinematics_check`. Pictures with the game's own
+  meshes: `lune run tools/front/opening -- <dir>`, `tools/front/title`, `tools/front/cine`, then
+  `tools/blender/front_shots.py <out> <frames...>`.
 
 Only Studio can confirm:
 - How long the loading screen stays on a real device (the kit's tier 2), and that START NOW
   and the hand-over to the opening are smooth (no frame of the empty place between them).
 - The early music: one track from the loading screen through the opening, with no restart.
-- The curtain between the opening and the title: black, then the title, with no old loading
-  words.
+- The hand-over from the opening to the title: the logo glides, with no black between.
 - The fight films in Studio: the camera always comes back, SKIP works, and the monsters' joints
   move (offline they are placed by hand).
 - The new outfit lines on real characters, with the kit and without: capes, tabards, sashes and

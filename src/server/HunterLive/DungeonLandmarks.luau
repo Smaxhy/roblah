@@ -549,4 +549,189 @@ function Landmarks.sleeping(b: any, room: any, S: any, hz: any): { any }
 	return out
 end
 
+-- NAMED SPOTS for what is staged in a boss's room (cutscenes, a boss's entrance, its second phase), worked
+-- out from what was really built there, so none is inside a wall or a pillar. Each is a CFrame that looks
+-- where something standing there would look. On the server: layout room.stage[name]. On the client: the
+-- Attachment of that name (WorldCFrame) in the unseen Part "BossStage" of the room's model.
+--   Boss       the floor where it fights, looking at the door you came in by
+--   Throne     behind it by the far wall: the top of what is there to sit or stand on, or the floor
+--              (attribute Seat: is there something; Clear: studs of open air over it)
+--   Ceiling    high over the boss, looking down, under the vault (attribute Open: only sky above)
+--   WallLeft, WallRight   on a side wall 14 up, looking at the boss, nothing in the way out
+--   Pit        the mark in the floor nearest the boss, the one that wakes in the second phase
+--   Door       the floor just inside the way in, looking at the boss
+--   CamDoor, CamLow, CamLeft, CamRight, CamHigh, CamBack   where a camera may stand: open air round it
+--              and nothing between it and the boss (attribute Clear: false if no such place was found).
+--              CamDoor's attribute Push: the straight way from it to CamLow is open, for one long move
+Landmarks.SPOTS = { "Boss", "Throne", "Ceiling", "WallLeft", "WallRight", "Pit", "Door", "CamDoor", "CamLow", "CamLeft", "CamRight", "CamHigh", "CamBack" }
+function Landmarks.stage(b: any, room: any, S: any, holder: Instance): { [string]: CFrame }
+	local boss = room.bossSpot
+	local solid = {}
+	for _, p in holder:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.6 then
+			local top = p.CFrame:VectorToWorldSpace(p.Size)
+			if math.max(math.abs(top.X), math.abs(top.Y), math.abs(top.Z)) > 1 and p.CFrame.Position.Y + p.Size.Magnitude > room.floorY + 0.6 then
+				table.insert(solid, { cf = p.CFrame, half = p.Size / 2, part = p })
+			end
+		end
+	end
+	-- (a small crumb or a chain is no wall: only what is a stud thick or more hides a boss)
+	local function free(at: Vector3, gap: number): boolean
+		for _, o in solid do
+			local l = o.cf:PointToObjectSpace(at)
+			if math.abs(l.X) < o.half.X + gap and math.abs(l.Y) < o.half.Y + gap and math.abs(l.Z) < o.half.Z + gap then
+				return false
+			end
+		end
+		return true
+	end
+	local function open(from: Vector3, to: Vector3, gap: number): boolean
+		for _, o in solid do
+			local a, z = o.cf:PointToObjectSpace(from), o.cf:PointToObjectSpace(to)
+			local d = z - a
+			local t0, t1 = 0, 1
+			for _, k in { "X", "Y", "Z" } do
+				local p, v, h = (a :: any)[k], (d :: any)[k], (o.half :: any)[k] + gap
+				if math.abs(v) < 1e-6 then
+					if math.abs(p) > h then
+						t0 = 2
+					end
+				else
+					local u, w = (-h - p) / v, (h - p) / v
+					t0, t1 = math.max(t0, math.min(u, w)), math.min(t1, math.max(u, w))
+				end
+			end
+			if t0 <= t1 then
+				return false
+			end
+		end
+		return true
+	end
+	local out, attrs = {} :: { [string]: CFrame }, {} :: { [string]: any }
+	-- (looks along the way to `to`; straight down it keeps the room's own bearing)
+	local function face(at: Vector3, to: Vector3): CFrame
+		local d = to - at
+		if V3(d.X, 0, d.Z).Magnitude < 0.5 then
+			return CFrame.new(at) * A(if d.Y < 0 then -math.pi / 2 else math.pi / 2, 0, 0)
+		end
+		return CFrame.lookAt(at, to)
+	end
+	local bz = room.zNear - boss.Z
+	local bx = boss.X - room.cx
+	local fy = room.floorY
+	local chest = V3(boss.X, fy + 9, boss.Z)
+	local door = room:at(0, 0, 8)
+	out.Boss = face(boss, V3(door.X, boss.Y, door.Z))
+	out.Door = face(door, V3(boss.X, door.Y, boss.Z))
+	-- the throne: the highest broad thing behind the boss that isn't up a wall
+	do
+		local best, y = room:at(0, 0, math.min(room.D - 9, bz + 26)), nil
+		for _, o in solid do
+			local p = o.part
+			local l = V3(o.cf.Position.X - room.cx, 0, room.zNear - o.cf.Position.Z)
+			local flatTop = math.abs(o.cf.UpVector.Y) > 0.99
+			local top = o.cf.Position.Y + o.half.Y
+			if flatTop and p.CanCollide and math.abs(l.X) < 4 and l.Z > bz + 8 and l.Z < room.D - 1 and p.Size.X >= 6 and p.Size.Z >= 4 and top > fy + 1.5 and top < fy + 16 and (y == nil or top > y) then
+				if free(V3(o.cf.Position.X, top + 5, o.cf.Position.Z), 0.5) then
+					best, y = V3(o.cf.Position.X, top, o.cf.Position.Z), top
+				end
+			end
+		end
+		local clear = 4
+		while clear < 40 and best.Y + clear < fy + room.H and free(best + V3(0, clear, 0), 0.5) do
+			clear += 2
+		end
+		out.Throne = face(best, V3(door.X, best.Y, door.Z))
+		attrs.Throne = { Seat = y ~= nil, Clear = clear }
+	end
+	-- the vault over it
+	do
+		local y = math.min(room.H - 3, 60)
+		while y > 14 and not free(V3(boss.X, fy + y, boss.Z), 2.5) do
+			y -= 2
+		end
+		local up = V3(boss.X, fy + y, boss.Z)
+		out.Ceiling = CFrame.new(up) * A(-math.pi / 2, 0, 0)
+		attrs.Ceiling = { Open = S.sky ~= nil and S.sky ~= false, Clear = open(up, boss + V3(0, 2, 0), 1) }
+	end
+	for _, w in { { "WallLeft", -1 }, { "WallRight", 1 } } do
+		local s = w[2] :: number
+		local done = nil
+		for _, off in { 0, -8, 8, -16, 16, -26, 24, -36, -46 } do
+			for _, inn in { 3, 6, 10, 15 } do
+				local at = room:at(s * (room.W / 2 - inn), 14, math.clamp(bz + off, 10, room.D - 10))
+				if not done and free(at, 2) and open(at, chest, 1) then
+					done = at
+				end
+			end
+		end
+		out[w[1] :: string] = face(done or room:at(s * (room.W / 2 - 15), 14, bz), chest)
+		attrs[w[1] :: string] = { Clear = done ~= nil }
+	end
+	do
+		local pit, near = nil, math.huge
+		for _, m in room.sleeping or {} do
+			local d = (m.near - boss).Magnitude
+			if d < near then
+				pit, near = m.near, d
+			end
+		end
+		out.Pit = face(pit or boss, if pit and near > 1 then V3(boss.X, pit.Y, boss.Z) else door)
+		attrs.Pit = { Mark = pit ~= nil }
+	end
+	-- cameras: the first place on each list with air round it and the boss in plain sight
+	local function cam(name: string, list: { { number } }, at: Vector3)
+		for tight = 1, 2 do
+			for _, c in list do
+				local p = room:at(math.clamp(c[1], -room.W / 2 + 6, room.W / 2 - 6), c[2], math.clamp(c[3], 5, room.D - 5))
+				if free(p, if tight == 1 then 2.5 else 1.2) and open(p, at, if tight == 1 then 0.8 else 0.1) then
+					out[name] = face(p, at)
+					attrs[name] = { Clear = true }
+					return
+				end
+			end
+		end
+		out[name] = face(room:at(bx, 10, math.max(6, bz - 30)), at)
+		attrs[name] = { Clear = false }
+	end
+	local function spread(xs: { number }, ys: { number }, zs: { number }): { { number } }
+		local list = {}
+		for _, y in ys do
+			for _, z in zs do
+				for _, x in xs do
+					table.insert(list, { x, y, z })
+				end
+			end
+		end
+		return list
+	end
+	local ceil = room.H - 6
+	cam("CamLow", spread({ bx, bx - 6, bx + 6, bx - 12, bx + 12, bx - 18, bx + 18 }, { 3, 5, 8 }, { bz - 28, bz - 24, bz - 34, bz - 20, bz - 40 }), chest)
+	cam("CamDoor", spread({ 0, -6, 6, -12, 12, -18, 18, -26, 26 }, { 7, 10, 14 }, { 12, 18, 24, 30, 38 }), chest)
+	local far = { 36, 30, 42, 24, 48, 20 }
+	for _, w in { { "CamLeft", -1 }, { "CamRight", 1 } } do
+		local xs = {}
+		for _, x in far do
+			table.insert(xs, bx + (w[2] :: number) * x)
+		end
+		cam(w[1] :: string, spread(xs, { 9, 13, 18 }, { bz - 8, bz, bz - 16, bz + 8, bz - 24 }), chest)
+	end
+	cam("CamHigh", spread({ bx, bx - 10, bx + 10, bx - 20, bx + 20, bx - 30, bx + 30 }, { math.min(ceil, 40), math.min(ceil, 34), math.min(ceil, 28), 22 }, { bz - 40, bz - 32, bz - 50, bz - 24 }), chest)
+	cam("CamBack", spread({ bx + 7, bx - 7, bx, bx + 12, bx - 12 }, { 15, 19, 12, 23 }, { bz + 18, bz + 14, bz + 22, bz + 10 }), chest)
+	attrs.CamDoor.Push = attrs.CamDoor.Clear and attrs.CamLow.Clear and open(out.CamDoor.Position, out.CamLow.Position, 1)
+	local host = b:deco(V3(1, 1, 1), CFrame.new(boss + V3(0, 1, 0)), WHITE, M.SmoothPlastic, { transparency = 1, name = "BossStage", role = false })
+	host.CanQuery = false
+	host.CanTouch = false
+	for _, name in Landmarks.SPOTS do
+		local a = Instance.new("Attachment")
+		a.Name = name
+		a.CFrame = host.CFrame:ToObjectSpace(out[name])
+		for k, v in attrs[name] or {} do
+			a:SetAttribute(k, v)
+		end
+		a.Parent = host
+	end
+	return out
+end
+
 return Landmarks
