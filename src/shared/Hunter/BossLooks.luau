@@ -655,7 +655,12 @@ local function clearHand(L: any, arm: BasePart)
 		end
 	end
 	for _, x in L.model:GetDescendants() do
-		if x:IsA("WeldConstraint") and x.Part0 == arm and x.Part1 and WEAPON_PARTS[x.Part1.Name] then
+		if x:IsA("WeldConstraint") and x.Part0 == arm and x.Part1 and x.Part1:GetAttribute("KitWeapon") then
+			-- (the modelled one: nothing is laid on its sockets any more)
+			for _, a in { "MeshRole", "MeshId", "KitWeapon" } do
+				x.Part1:SetAttribute(a, nil)
+			end
+		elseif x:IsA("WeldConstraint") and x.Part0 == arm and x.Part1 and WEAPON_PARTS[x.Part1.Name] then
 			hideFrom(x.Part1)
 		end
 	end

@@ -435,6 +435,78 @@ do
 	check(#bare == 0, string.format("%d weapons with one big mesh missing keep their blocks", tried), bare)
 	check(#hidden == 0, "and lose them once it's there", hidden)
 end
+print("7. what the monsters hold")
+do
+	local Monsters = Loader.require(shared.Hunter.Monsters)
+	local BossLooks = Loader.require(shared.Hunter.BossLooks)
+	local bare, off, left, heavy, holders, kinds, seen = {}, {}, {}, 0, 0, 0, {}
+	for id, def in Monsters.DEFS do
+		local b = def.b or {}
+		MeshLibrary.setKit(nil)
+		local rig = Monsters.build(id)
+		MeshLibrary.setKit(I.new("Model"))
+		-- (each hand: the box its blocks fill and the box its meshes will, in the arm's space)
+		local hands: { [string]: any } = {}
+		for _, p in rig:GetDescendants() do
+			local cover, mid = p:GetAttribute("MeshCover"), p:GetAttribute("KitWeapon") and p:GetAttribute("MeshId")
+			local h = string.match((if p:GetAttribute("KitBlock") then cover else mid) or "", "^Kit%d+_")
+			if h then
+				local e = hands[h] or { {}, {}, tris = 0 }
+				hands[h] = e
+				if mid then
+					e.tris += rows[p:GetAttribute("MeshRole")][6]
+					seen[p:GetAttribute("MeshRole")] = true
+				end
+				local list = e[if mid then 2 else 1]
+				local s = p.Size / 2
+				for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
+					table.insert(list, (p.CFrame * CFrame.new(s.X * x, s.Y * y, s.Z * z)).Position)
+				end end end
+			end
+		end
+		local n, tris = 0, 0
+		for h, e in hands do
+			n += 1
+			tris += e.tris
+			local box = {}
+			for k = 1, 2 do
+				local lo, hi = Vector3.one * 1e9, Vector3.one * -1e9
+				for _, q in e[k] do lo, hi = lo:Min(q), hi:Max(q) end
+				box[k] = { lo, hi }
+			end
+			if #e[1] == 0 or #e[2] == 0 then
+				table.insert(off, id .. " " .. h .. ": no blocks or no meshes")
+				continue
+			end
+			local size = (box[1][2] - box[1][1]).Magnitude
+			local a, z = (box[1][1] - box[2][1]).Magnitude / size, (box[1][2] - box[2][2]).Magnitude / size
+			if math.max(a, z) > 0.35 then table.insert(off, string.format("%s %s: %.2f of its length away", id, h, math.max(a, z))) end
+		end
+		heavy = math.max(heavy, tris)
+		if n > 0 then
+			holders += 1
+			MeshLibrary.dress(rig)
+			MeshLibrary.dress(rig)
+			local worn, blocks = 0, 0
+			for _, p in rig:GetDescendants() do
+				if p:IsA("BasePart") then
+					if string.match(tostring(p:GetAttribute("KitRole")), "^w%d+$") then worn += 1 end
+					if p:GetAttribute("KitBlock") and p.Transparency < 1 then blocks += 1 end
+				end
+			end
+			if worn == 0 or blocks > 0 then table.insert(left, string.format("%s: %d meshes, %d blocks", id, worn, blocks)) end
+		elseif (b.weapon and b.weapon ~= "none") or b.off then
+			table.insert(bare, id .. " (" .. tostring(b.weapon) .. " " .. tostring(b.off) .. ")")
+		end
+		rig:Destroy()
+	end
+	for _ in seen do kinds += 1 end
+	check(#bare == 0, string.format("%d kinds of monster hold a modelled weapon (%d meshes)", holders, kinds), bare)
+	check(#off == 0, "each where its plain blocks are", off)
+	check(#left == 0, "and the blocks go when it comes", left)
+	check(heavy <= 1300, string.format("the heaviest armed one's weapons: %d triangles", heavy))
+	local _ = BossLooks
+end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")
 if fails > 0 then
 	process.exit(1)

@@ -427,10 +427,11 @@ do
 			local it: any = { label = label, tris = trisOf(rig, new), kind = kind, on = {} }
 			if kind == "head" then
 				-- (what hangs at the ears moves out with the hair: Hunter/Garb.put, so on each cut)
-				for _, h in cuts do
-					look.hair = h.id
-					it.on[h.id] = trisOf(build(look, { weapon = false }), new)
-				end
+				-- (made as each is read, and let go: all of them at once were gigabytes)
+				it.on = setmetatable({}, { __index = function(_, id)
+					look.hair = id
+					return trisOf(build(look, { weapon = false }), new)
+				end })
 			end
 			table.insert(items, it)
 		end

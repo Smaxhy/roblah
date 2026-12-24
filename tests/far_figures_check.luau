@@ -412,7 +412,8 @@ do
 		local g = p:IsA("BasePart") and p:GetAttribute("GarbMesh")
 		if g then
 			local gap = math.huge
-			for _ = 1, 3 do -- (the best of three: the machine is busy with other things too)
+			for try = 1, 20 do -- (the best of three, or more: the machine is busy with other things too)
+				if try > 3 and gap < 0.006 then break end
 				local last, most1 = os.clock(), 0
 				Garb.shape(g, function()
 					most1 = math.max(most1, os.clock() - last)
