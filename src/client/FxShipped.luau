@@ -989,6 +989,16 @@ local function ghost(p: any)
 	end)
 end
 FxShipped.ghost = ghost
+-- a part's own colour: client/LightGuard takes a Neon part down to 0.61, and may have been there first
+local function hue(p: any): Color3
+	local c = p.Color
+	if not p:GetAttribute("NeonToned") then
+		return c
+	end
+	local k = min(1 / 0.61, 1 / max(c.R, c.G, c.B, 0.01))
+	return if k > 1 then Color3.new(min(1, c.R * k), min(1, c.G * k), min(1, c.B * k)) else c
+end
+FxShipped.hue = hue
 local function strand(p: any, a: any, b: any, soft: boolean): any
 	local beam = Instance.new("Beam")
 	beam.Name = "Worn"
@@ -1131,7 +1141,7 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		end
 		local function tint()
 			for _, b in beams do
-				b.Color = ColorSequence.new(p.Color)
+				b.Color = ColorSequence.new(hue(p))
 			end
 		end
 		fit()

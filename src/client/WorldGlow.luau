@@ -122,7 +122,7 @@ local function flames(p: any, host: any, wide: number, high: number)
 	local few = low()
 	fire.Rate, sparks.Rate = if few then 10 else 18, if few then 2 else 5
 	local function tint()
-		local c = p.Color
+		local c = Shipped.hue(p)
 		local hot = c:Lerp(Color3.new(1, 1, 0.9), 0.5)
 		fire.Color = ColorSequence.new(hot, c)
 		sparks.Color = ColorSequence.new(hot)
@@ -154,7 +154,7 @@ local function heart(p: any, wide: number, high: number, clear: number)
 	beam.Transparency = NumberSequence.new(clear)
 	local function look()
 		beam.Enabled = p.Transparency < 0.95
-		beam.Color = ColorSequence.new(p.Color)
+		beam.Color = ColorSequence.new(Shipped.hue(p))
 	end
 	look()
 	on(p, "Color", look)
@@ -238,8 +238,8 @@ function MAKE.curtain(p: any, k: any): boolean
 	end
 	local function tint()
 		for _, c in columns do
-			c[3].Color = ColorSequence.new(p.Color)
-			c[4].Color = ColorSequence.new(p.Color:Lerp(Color3.new(1, 1, 1), 0.3))
+			c[3].Color = ColorSequence.new(Shipped.hue(p))
+			c[4].Color = ColorSequence.new(Shipped.hue(p):Lerp(Color3.new(1, 1, 1), 0.3))
 		end
 	end
 	fit()
@@ -267,7 +267,7 @@ function MAKE.curtain(p: any, k: any): boolean
 		local mist = Instance.new("ParticleEmitter")
 		mist.Name = "WorldMist"
 		mist.Texture = SMOKE
-		mist.Color = ColorSequence.new(p.Color:Lerp(Color3.new(1, 1, 1), 0.6))
+		mist.Color = ColorSequence.new(Shipped.hue(p):Lerp(Color3.new(1, 1, 1), 0.6))
 		mist.LightEmission, mist.LightInfluence = 0.2, 0.6
 		mist.Lifetime, mist.Speed, mist.SpreadAngle = NumberRange.new(1, 1.8), NumberRange.new(2, 5), Vector2.new(80, 80)
 		mist.Size = ns({ { 0, wide * 0.3 }, { 1, wide * 0.8 } })
@@ -307,7 +307,7 @@ function MAKE.gem(p: any, _k: any): boolean
 	end
 	local function look()
 		for _, bit in bits do
-			bit[1].Color = p.Color:Lerp(Color3.new(1, 1, 1), (bit[3] % 3) * 0.16)
+			bit[1].Color = Shipped.hue(p):Lerp(Color3.new(1, 1, 1), (bit[3] % 3) * 0.16)
 			bit[1].Transparency = math.clamp(p.Transparency + (if bit[3] % 2 == 0 then 0.12 else 0), 0, 1)
 		end
 	end
@@ -334,7 +334,7 @@ function MAKE.gem(p: any, _k: any): boolean
 	beam.Width0, beam.Width1 = tall * 0.7, tall * 0.7
 	beam.Transparency = NumberSequence.new(0.6)
 	local function glow()
-		beam.Color = ColorSequence.new(p.Color)
+		beam.Color = ColorSequence.new(Shipped.hue(p))
 		beam.Enabled = p.Transparency < 0.9
 	end
 	glow()

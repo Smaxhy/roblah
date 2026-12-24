@@ -35,7 +35,7 @@ end
 
 function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): any
 	o = o or {}
-	local color: Color3 = o.color or Color3.fromRGB(255, 64, 76)
+	local color: Color3 = o.color or Color3.fromRGB(255, 64, 76) -- art: the danger colour of a floor mark whose monster gave none
 	local heavy = o.heavy == true
 	local folder = Instance.new("Folder")
 	folder.Name = o.name or "Telegraph"
