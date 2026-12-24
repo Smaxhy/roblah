@@ -494,7 +494,11 @@ local function driver()
 						took = clock() - t0
 					elseif turn.over then
 						met = true
-						stuck = "over, and it hadn't done it"
+						local low = {}
+						for _, m in room.monsters do
+							table.insert(low, string.format("%s%.0f%%", if m == turn.m then "*" else "", m.hum.Health / m.hum.MaxHealth * 100))
+						end
+						stuck = string.format("over after %.1f s, and it hadn't done it (won %s, till %s, hall: %s)", clock() - t0, tostring(turn.won), turn.till and string.format("%.1f", turn.till - clock()) or "-", table.concat(low, " "))
 					end
 				else
 					put(open2(room.layout))
@@ -603,7 +607,7 @@ local function driver()
 	end
 	if only == nil or only == "boss" then
 		print("4. what a run is made of")
-		local runs, first, chosen, dull = {}, {}, 0, 0
+		local runs, chosen, dull, thin = {}, 0, 0, 0
 		for k = 1, 5 do
 			local inst = open(3, "lamps")
 			if inst then
@@ -616,13 +620,14 @@ local function driver()
 				dull += free
 				runs[k] = table.concat(inst.turns or {}, "+")
 				chosen += #(inst.turns or {})
+				thin += if #(inst.turns or {}) == 0 then 1 else 0
 				D.abandon(inst)
 				session.profile.Data.life.battle = nil
 				wait(0.3)
 			end
 		end
 		print("        five C-rank Gates: " .. table.concat(runs, " | "))
-		check(chosen >= 5 and dull == 0, "every plain hall has something going on in it", dull .. " without")
+		check(chosen >= 8 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
 		-- how the boss is found
 		local moods, same = {}, 0
 		local last = nil
@@ -651,10 +656,11 @@ local function driver()
 						wait(0.25)
 					end
 				end
-				for _ = 1, 60 do
+				for _ = 1, 160 do
 					heal()
 					put(open2(last.layout))
-					if inst.boss and not inst.boss.mid and not last.holdUntil then
+					-- (its entrance is filmed, and nothing hurts it until that is over)
+					if inst.boss and not inst.boss.mid and not last.holdUntil and (inst.boss.m.inertUntil or 0) <= clock() then
 						break
 					end
 					wait(0.25)
@@ -673,7 +679,8 @@ local function driver()
 					end
 					check(r0 and last.turn.rings < r0, "the boss's gong rings", r0)
 				elseif b then
-					-- (rolled at it)
+					-- (rolled at it; what heals it is looked at elsewhere)
+					local low = hp0
 					for _, keg in last.turn.kegs or {} do
 						local at = b.m.model.PrimaryPart.Position
 						local way = (Vector3.new(at.X - keg.at.X, 0, at.Z - keg.at.Z)).Unit
@@ -681,14 +688,22 @@ local function driver()
 							heal()
 							put(keg.at - way * 3 + Vector3.new(0, 3, 0))
 							wait(0.15)
+							low = math.min(low, b.m.hum.Health)
 							if keg.dir or keg.gone then
 								break
 							end
 						end
-						wait(0.8)
+						for _ = 1, 8 do
+							wait(0.1)
+							low = math.min(low, b.m.hum.Health)
+						end
 					end
-					local lost = 1 - b.m.hum.Health / hp0
-					check(lost > 0.005 and lost < 0.2, string.format("four kegs rolled at a boss: %.1f%% of it", lost * 100))
+					local lost = 1 - low / hp0
+					local hit = 0
+					for _, keg in last.turn.kegs or {} do
+						hit += if keg.gone then 1 else 0
+					end
+					check(lost > 0.005 and lost < 0.2, string.format("kegs rolled at a boss (%d burst): %.1f%% of it", hit, lost * 100), string.format("kegs %d, shield %s, inert %.1f, boss at %.0f%%", #(last.turn.kegs or {}), tostring(b.m.gameShield or b.m.shieldHp), (b.m.inertUntil or 0) - clock(), b.m.hum.Health / b.m.hum.MaxHealth * 100))
 				end
 				D.abandon(inst)
 				session.profile.Data.life.battle = nil

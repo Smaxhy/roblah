@@ -60,7 +60,7 @@ Turns.TUNE = {
 	gilded = { hp = 1.6, pieces = 4 },
 	momentum = { within = 6, need = 3, reach = 20, share = 0.3, big = 0.1 },
 	gong = { stop = 3.4, rest = 9, rings = 3, boss = 1.4 },
-	duel = { clock = 32, hp = 3.2, dmg = 1.15, left = 0.35 },
+	duel = { clock = 32, hp = 3.2, dmg = 1.15, left = 0.35, graze = 0.2 },
 	bounty = { clock = 38, hp = 2.2, pay = 4 },
 	mimic = { near = 9, hp = 3.6, dmg = 1.2 },
 	rock = { every = 2.6, warn = 1.35, radius = 8, share = 0.3, big = 0.1, dmg = 0.8 },
@@ -761,8 +761,8 @@ function Turns.install(X: any): any
 			local down = X.hp(turn.m) <= 0
 			local broken = now >= turn.till
 			for _, o in turn.pack do
-				-- (somebody hit one of the ones who were standing back)
-				broken = broken or (X.hp(o.m) > 0 and X.hp(o.m) < o.hp - 0.5)
+				-- (somebody went for one of the ones who were standing back: a graze from a wide blow is forgiven)
+				broken = broken or X.hp(o.m) < o.hp * (1 - T.duel.graze)
 			end
 			if down or broken then
 				turn.over, turn.won = true, down
@@ -1121,17 +1121,43 @@ function Turns.install(X: any): any
 			turn.broken = true
 		end
 	end
+	-- too few of them for this one, or nobody it could be: another that these few will do for
+	local function instead(inst: any, room: any): any?
+		local few, list = #alive(room), Turns.fits(inst.rank)
+		H.cleared(inst, room)
+		for k = 1, #list do
+			local id = list[(inst.id + room.index + k) % #list + 1]
+			if Turns.DEFS[id].least <= few and not table.find(inst.turns or {}, id) then
+				room.turn = { id = id }
+				if inst.turns then
+					table.insert(inst.turns, id)
+				end
+				return room.turn
+			end
+		end
+		room.turn = nil
+		return nil
+	end
 	function H.wake(inst: any, room: any, now: number)
 		local turn = room.turn
 		if not turn then
 			return
 		end
-		local def = Turns.def(turn)
-		if not turn.boss and #alive(room) < def.least then
-			room.turn = nil
-			return
+		if not turn.boss and #alive(room) < Turns.def(turn).least then
+			turn = instead(inst, room)
+			if not turn then
+				return
+			end
 		end
 		run(inst, room, "wake", now)
+		if turn.over and not turn.boss and not turn.broken then
+			turn = instead(inst, room)
+			if not turn then
+				return
+			end
+			run(inst, room, "wake", now)
+		end
+		local def = Turns.def(turn)
 		if not turn.broken and not turn.over and def.line ~= "" then
 			X.say(inst, def.line, "info")
 		end
@@ -1167,6 +1193,9 @@ function Turns.install(X: any): any
 		end)
 	end
 	function H.step(inst: any, room: any, now: number, dt: number)
+		if room.turn and room.turn.boss and room.holdUntil and now < room.holdUntil then
+			return -- (the boss is making its entrance and nothing hurts it: a keg run into now would be a keg wasted)
+		end
 		if room.turn and room.turn.woke then
 			run(inst, room, "step", now, dt)
 		end
