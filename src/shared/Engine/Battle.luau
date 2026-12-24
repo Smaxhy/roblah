@@ -1929,7 +1929,7 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 				-- (Engine/Carry; server/HunterLive/Dungeon sets f.carried)
 				if type(f.carried) == "number" and f.carried < 1 then
 					win = sim:scaledResult(win, f.carried, 1)
-					sim:push(life, report, { kind = "system", tone = "neutral", text = string.format("You were carried through it: you keep %d%% of what the raid pays.", math.floor(f.carried * 100 + 0.5)) })
+					sim:push(life, report, { kind = "system", tone = "neutral", text = f.shareWord or string.format("You were carried through it: you keep %d%% of what the raid pays.", math.floor(f.carried * 100 + 0.5)) })
 				end
 				Effects.apply(sim, life, win, report)
 				if life == hostLife then

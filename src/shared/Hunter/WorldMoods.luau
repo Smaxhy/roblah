@@ -312,6 +312,24 @@ function WorldMoods.dungeon(theme: string?, accent: Color3?, kind: string?): any
 	return m
 end
 
+-- the forest a Red Gate opens onto (server/HunterLive/RedForest): a dungeon under a night sky. The snow
+-- stays pale and readable; the red is in the sky, the moon and the far edge, never over everything.
+-- stage: "turn" (the Gate shows its colour, for a moment), "wood", "blizzard", "last" (the last
+-- stand), "dawn" (it is over)
+WorldMoods.STAGES_RED = {
+	turn = { hour = 0.4, exposure = 0.34, air = { density = 0.28, haze = 1.6, glare = 0, color = rgb(204, 72, 72) }, grade = { tint = rgb(255, 214, 208), contrast = 0.1, saturation = 0.06 } },
+	wood = { hour = 0.4, exposure = 0.34, air = { density = 0.22, haze = 1.2, glare = 0, color = rgb(132, 130, 172) }, grade = { tint = rgb(244, 246, 255), contrast = 0.08, saturation = 0.1 } },
+	blizzard = { hour = 0.4, exposure = 0.36, air = { density = 0.42, haze = 2.4, glare = 0, color = rgb(178, 192, 218) }, grade = { tint = rgb(240, 245, 255), contrast = 0.04, saturation = 0 } },
+	last = { hour = 0.4, exposure = 0.36, air = { density = 0.25, haze = 1.5, glare = 0, color = rgb(196, 104, 112) }, grade = { tint = rgb(255, 236, 232), contrast = 0.1, saturation = 0.1 } },
+	dawn = { hour = 6.6, exposure = 0.1, air = { density = 0.24, haze = 1.2, glare = 0.1, color = rgb(250, 204, 182) }, grade = { tint = rgb(255, 246, 238), contrast = 0.06, saturation = 0.12 } },
+}
+for name, change in WorldMoods.STAGES_RED do
+	WorldMoods.stage("redforest", name, change)
+end
+function WorldMoods.redForest(stage: string?): any
+	return WorldMoods.outdoor("redforest", 0.4, "clear", if stage and WorldMoods.STAGES_RED[stage] then stage else "wood")
+end
+
 -- the raid on Saltwind's outer terraces: a dungeon under the open sky
 function WorldMoods.coast(): any
 	local m = WorldMoods.outdoor("saltwind", 17.2, "clear")

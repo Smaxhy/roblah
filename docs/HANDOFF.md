@@ -1658,3 +1658,29 @@ Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
 
 Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
 Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.
+
+## 19. The Red Gate is a forest
+
+A Red Gate (1 live Gate in 50, `HunterWork.RED`) looks like any other for three seconds. Then its light
+turns, the way back is gone and the wall in front falls onto one open snow forest at night, 1.9 million
+square studs, with no way out but the end of it. `HunterLive/RedForest.luau` is the play,
+`RedForestLand.luau` the ground (built spread over frames, removed after), `client/RedForestView.luau`
+the cold, the snow and the sounds, `WorldMoods.STAGES_RED` its light, `Scaling.RED_FOREST` every number.
+A story's own Red Gates keep their written rooms.
+
+- **Two ways to win**, one line on the screen: live through the clock (12 to 15 minutes by rank, a last
+  stand in the final 90 seconds; pays 45%, no Red Hoard), or put down both the war-leader in the pale camp
+  and the old bear in its den (the Red Hoard). When one falls the other comes for you, angrier.
+- **Enemies**: eight walking rounds, camps, dens and archers' decks. A group nobody is near has no body, only
+  a place (`Group.pos`); it gets bodies at 185 studs and loses them at 265, 24 for one Hunter, five more for
+  each other, 42 at most. Hunts come all night. A Hunter never goes long without seeing or hearing one.
+- **The cold** runs down in 150 seconds away from a fire, slower while you move or fight, and never takes the
+  last fifth of your Health. Ten campfires and a beacon; lighting one takes 1.2 seconds and throws back what is near.
+- **No safe spot**: a deck, a rock, a cliff, the air or one fire gets you shot at or hunted.
+- **Five lost Hunters** can be reached in time or not. Flags on the life: `redforest` (nights, a count),
+  `redforest_both`, `redforest_survived`, `redforest_alone`, `redforest_saved` and `redforest_lost` (counts).
+- **A dropped connection** has three minutes to be back; after that it is a fall, written only by the
+  forest's own server. A server that closes or a forest that breaks costs nothing.
+- **Testing**: `S.HunterLive.dungeons.red.skip(inst, "last" | "elf" | "bear" | "blizzard" | "out")` with
+  `inst = S.HunterLive.dungeons.of(player)`. `tests/red_forest_check` walks it, `tests/red_hard_check` plays
+  whole nights with measured Hunters and prints the table, `tests/red_gate_check` covers the odds and the hoard.

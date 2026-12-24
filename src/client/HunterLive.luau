@@ -858,6 +858,13 @@ function HunterLive.start(opts: any?)
             if d.islandAsh.state=="warn" then sound("bell.ring",nil,.8,.7) end
             return
         end
+        if type(d)=="table" and d.fx=="redForest" then
+            require(script.Parent.RedForestView).cue(d,sound)
+            return
+        end
+        if type(d)=="table" and d.dungeon~=nil then
+            pcall(require(script.Parent.RedForestView).dungeon,gui,d.dungeon)
+        end
         if type(d)=="table" and d.siege then
             require(script.Parent.CrownFront).on(gui,fxRoot,call,toast,sound,d.siege)
             return

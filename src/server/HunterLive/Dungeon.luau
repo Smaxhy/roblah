@@ -808,6 +808,9 @@ function Dungeon.install(L: any)
 		if G.view then
 			G.view(inst, player, out)
 		end
+		if inst.forest and D.red then
+			D.red.view(inst, player, out)
+		end
 		return out
 	end
 
@@ -3749,6 +3752,9 @@ function Dungeon.install(L: any)
 	end
 	D.exitGate = exitGate
 
+	-- (a Red Gate is a forest of its own: server/HunterLive/RedForest, set up at the end of install)
+	local Red: any = nil
+
 	-- the end: what the raid gives or costs lands on every life in it (Engine/Battle.finish)
 	local function finish(inst: any, outcome: string)
 		if inst.done then
@@ -3837,6 +3843,10 @@ function Dungeon.install(L: any)
 						f.fled = st == "fled"
 						-- (carried through it: their share of the raid's pay, Engine/Battle.finish)
 						f.carried = G.shareOf(inst, player)
+						if inst.forest and inst.forest.share then
+							f.carried = (f.carried or 1) * inst.forest.share
+							f.shareWord = string.format("You held out. Living through it pays %d%% of what both of them dead would have.", math.floor(inst.forest.share * 100 + 0.5))
+						end
 					end
                     if st ~= "down" and life.alive then
 						life.stats[sim.vital] = math.max(1, math.floor(max * math.max(ratio, if st == "down" then 0.05 else 0.02)))
@@ -4094,7 +4104,19 @@ function Dungeon.install(L: any)
 			end
 		end
 		local layout = nil
-		if Builder then
+		-- A RED GATE is one open forest, not rooms (a story's own Gates stay as written)
+		if Red and kind == "red" and raid then
+			local ok, res = pcall(Red.layout, spec)
+			if ok and type(res) == "table" then
+				layout = res
+				last.card = #stages
+				stages = { last }
+				spec.stages, spec.theme = stages, "redforest"
+			else
+				warn("[Dungeon] the red forest failed, using rooms: " .. tostring(res))
+			end
+		end
+		if Builder and not layout then
 			local ok, res = pcall(function()
 				spec.theme = spec.theme or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
 				if story and b.story == "ws_isle_beach" then
@@ -4152,6 +4174,7 @@ function Dungeon.install(L: any)
 			-- (the live Gate it was walked into from, and the Big Hunt it belongs to: Hunts)
 			gateKey = record and record.key or nil,
 			hunt = record and record.inc and record.inc.bigHunt or nil,
+			readRank = record and record.inc and record.inc.readRank or nil, -- (what it looked like from outside)
 		}
 		local fights = 0
 		inst.layoutKind = layout.kind or "linear"
@@ -4218,6 +4241,10 @@ function Dungeon.install(L: any)
 		end
 		instances[inst.id] = inst
 		portal(inst)
+		if layout.forest then
+			inst.title, inst.twists, inst.place = b.title or inst.title, nil, "The Gate"
+			Red.open(inst)
+		end
 		return inst
 	end
 
@@ -4287,7 +4314,7 @@ function Dungeon.install(L: any)
 	local function place(player: Player, session: any, inst: any)
 		local life = L.lifeOf(session)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
-		local ch = L.spawnCharacter(player, session, inst.layout.entry)
+		local ch = L.spawnCharacter(player, session, if inst.forest then inst.forest.entryOf(player) else inst.layout.entry)
 		if not ch then error("Could not place Hunter in Gate") end
   local w = L.walking[player]
   if w then
@@ -4324,7 +4351,10 @@ function Dungeon.install(L: any)
 			local first = inst.rooms[1] and inst.rooms[1].layout
 			local toward = if first then first.center + Vector3.new(0, 6, 0) else e + Vector3.new(0, 0, -40)
 			L.event:FireClient(player, { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
-            if inst.kind=="red" then
+            if inst.forest and life then
+                Red.stamp(inst, life)
+            end
+            if inst.kind=="red" and not inst.forest then
                 task.delay(2.4,function()
                     if byPlayer[player]~=inst or inst.done then return end
                     L.event:FireClient(player,{fx="sealed",at=v3t(e)})
@@ -4425,6 +4455,14 @@ function Dungeon.install(L: any)
 		if not life or not life.alive then
 			return false
 		end
+		-- (a life with a seat in a Red Gate: back into that forest, or nowhere yet)
+		local seat = nil
+		if Red then
+			seat = Red.enter(player, session, life)
+			if seat == false then
+				return false
+			end
+		end
 		local old = byPlayer[player]
 		local was: boolean? = nil
 		if old and D.stale(old) then
@@ -4447,8 +4485,10 @@ function Dungeon.install(L: any)
 				destroy(old)
 			end
 		end
-		local inst = nil
-		if life.battle then
+		local inst = seat or nil
+		if inst then
+			-- (their own seat)
+		elseif life.battle then
 			for _, i in instances do
 				if i.hostLife == life and not i.done then
 					inst = i
@@ -4492,7 +4532,7 @@ function Dungeon.install(L: any)
 		-- a Red Gate has sealed behind them: the only way out is through
 		if inst.kind == "red" or inst.kind == "double" then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			L.event:FireClient(player, { fx = "story", who = "", line = if inst.kind == "double" then "The door you came through has closed. It doesn't open from this side." else "The Gate has sealed behind you. The only way out is through its boss.", tone = "danger" })
+			L.event:FireClient(player, { fx = "story", who = "", line = if inst.kind == "double" then "The door you came through has closed. It doesn't open from this side." elseif inst.forest then "There is no way back. Live through it, or kill them both." else "The Gate has sealed behind you. The only way out is through its boss.", tone = "danger" })
 			if root then
 				L.event:FireClient(player, { fx = "sealed", at = { root.Position.X, root.Position.Y, root.Position.Z } })
 			end
@@ -4668,6 +4708,10 @@ function Dungeon.install(L: any)
 		local inst = byPlayer[player]
 		byPlayer[player] = nil
 		wasWalking[player] = nil
+		-- (out of a red forest nobody walks: a dropped connection keeps its place for a while)
+		if inst and inst.forest and Red.drop(player, inst) then
+			return
+		end
 		if inst then
 			if not inst.done and (player==inst.host or inst.players[player]=="in" or inst.players[player]=="down") then
                 inst.players[player]="fled"
@@ -6305,6 +6349,9 @@ function Dungeon.install(L: any)
 	end
 
 	function D.step(now: number)
+		if Red then
+			Red.watch(now)
+		end
 		for _, inst in instances do
 			-- (the life's fight was replaced under this Gate: everyone walks out, nothing is paid,
 			-- and the new fight is left alone; Battle.finish here would end the wrong fight)
@@ -6323,6 +6370,19 @@ function Dungeon.install(L: any)
 			end
 			local dt = math.clamp(now - (inst.steppedAt or now), 0, 1)
 			inst.steppedAt = now
+			if inst.forest then
+				local ok, err = pcall(inst.forest.step, now, dt)
+				if not ok then
+					-- (a forest that breaks lets everyone go, with nothing lost)
+					warn("[RedForest] " .. tostring(err))
+					inst.forest.faults = (inst.forest.faults or 0) + 1
+					if inst.forest.faults > 12 then
+						inst.forest.broken = true
+						Red.release(inst, "The Gate would not hold its shape. You are back in the street, and nothing is lost.")
+					end
+				end
+				continue
+			end
 			local room = inst.rooms[inst.at]
 			-- nobody left inside (everyone gone): the raid is over
 			local anyone, downWaiting = false, false
@@ -6410,6 +6470,21 @@ function Dungeon.install(L: any)
 
 	D.instances = instances
 	D.folder = folder
+	do
+		local ok, res = pcall(function()
+			return require(script.Parent:WaitForChild("RedForest")).install({
+				L = L, D = D, S = S, sim = sim, HW = HW, Npcs = Npcs, Monsters = Monsters, Scaling = Scaling, instances = instances, byPlayer = byPlayer,
+				standing = standing, hpOf = hpOf, tell = tell, fxTo = fxTo, cineTo = cineTo, telegraph = telegraph, v3t = v3t, finish = finish, spawnChest = spawnChest, rewardCrystals = rewardCrystals,
+				dangerHp = dangerHp, dangerDmg = dangerDmg, tactics = TACTICS, unmark = G.unmark,
+			})
+		end)
+		if ok then
+			Red = res
+			D.red = res -- (the mod menu: D.red.skip(inst, "last" | "elf" | "bear" | "blizzard" | "out"))
+		else
+			warn("[Dungeon] the red forest didn't load: " .. tostring(res))
+		end
+	end
 	return D
 end
 

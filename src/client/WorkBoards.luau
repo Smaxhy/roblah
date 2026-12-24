@@ -580,6 +580,19 @@ function WorkBoards.on(d: any, call: any)
 		end
 		showCard(tostring(d.redGate.title or "RED GATE"), lines, Color3.fromRGB(255, 60, 60), 10)
 	end
+	if type(d.redBack) == "table" then
+		-- (a connection that dropped inside a Red Gate: their seat is on the server they left)
+		showCard("RED GATE", { "Your Red Gate is still standing, on another server. You have a little time to walk back in." }, Color3.fromRGB(255, 60, 60), math.max(5, tonumber(d.redBack.left) or 30), {
+			yes = "GO BACK IN",
+			no = "LET IT GO",
+			onYes = function()
+				local res = act("hwRedBack", {}, "red")
+				if type(res) == "table" and res.ok == false and res.error then
+					say(tostring(res.error), "warning")
+				end
+			end,
+		})
+	end
 	if type(d.arcCall) == "table" then
 		-- (a call is an offer: YES takes you, NO puts it away; nothing happens by itself)
 		local a = d.arcCall

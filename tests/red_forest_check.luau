@@ -1,0 +1,471 @@
+--[[
+	THE RED GATE'S FOREST IN LIVE PLAY (server/HunterLive/RedForest, RedForestLand).
+		lune run tests/red_forest_check
+	  1. it is a normal Gate for a moment, then the light turns, the way back is gone and the wall falls
+	  2. the ground: big, inside its budget, every place reachable on it, trees, stones and fires there
+	  3. one line on the screen; no way out by the exit or the menu
+	  4. the forest is felt: walking anywhere, never more than half a minute without seeing or hearing
+	     something, and never more bodies than the budget
+	  5. the cold: drains, a fire fills it, a fire can be lit in the middle of a hunt, it never kills
+	  6. no hiding: a deck, a rock, a cliff, the air, a cave, one fire: each gets found
+	  7. the lost Hunters: reached they fight beside you, left they are gone, and the life knows
+	  8. the war-leader and the old bear: their moves, the second half, the other one comes
+	  9. both down: the Red Hoard. Lived through: less. The exit opens and everyone goes home
+	 10. a dropped connection: back in time, back in the forest; too late, a fall; a dead server, nothing
+	 11. broken ground lets you go with nothing lost
+]]
+local Rig = require("./work_rig")
+
+Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari", 502, 4, "healer" } } }, function(t)
+	local check, S, L = t.check, t.S, nil
+	local hana, ari = t.who[1], t.who[2]
+	local H = S.HunterLive.hunts
+	local D = S.HunterLive.dungeons
+	local Vector3 = t.Vector3
+	local Red = D.red
+	check(Red ~= nil, "the red forest is installed")
+	if not Red then
+		return
+	end
+	local clock = require("./loader").globals.os.clock
+	local function root(w)
+		return w.p.Character and w.p.Character:FindFirstChild("HumanoidRootPart")
+	end
+	local function heal(w)
+		local h = w.p.Character:FindFirstChildOfClass("Humanoid")
+		h.Health = h.MaxHealth
+		local walk = S.HunterLive.walkingOf and S.HunterLive.walkingOf(w.p)
+	end
+	local function open(w, rank: number?): any
+		w.life.battle, w.life.pending, w.life.run, w.life.redSeat = nil, nil, nil, nil
+		for _, inc in table.clone(S.HunterLive.incidents) do
+			inc.closing, inc.closeAt = true, 0
+		end
+		t.wait(3)
+		t.walk(w)
+		local inc = S.HunterLive.spawn({ kind = "gate", rank = rank or 3 })
+		H.rare.forceBought = true
+		H.rare.bought(inc, w.p, w.life)
+		t.wait(1.5)
+		t.put(w.p, inc.pos + Vector3.new(6, 3, 6))
+		w.call("hwRespond", { id = inc.id })
+		t.wait(0.6)
+		local r = w.call("raidChoice", { mode = "solo" })
+		if not (r and r.ok) then
+			print("    (no way in: " .. tostring(r and r.error) .. ")")
+		end
+		return D.of(w.p)
+	end
+	local function ready(inst): boolean
+		for _ = 1, 200 do
+			if inst.forest and inst.forest.stage ~= "turn" then
+				return true
+			end
+			t.wait(0.25)
+		end
+		return false
+	end
+	-- stand somewhere for so many seconds, unhurt, and tell me what happened
+	local function stay(inst, w, secs: number, pos: any, each: any?): any
+		local F = inst.forest
+		local out = { near = math.huge, bodies = 0, quiet = 0, shots = F.shots or 0 }
+		local lastFelt = clock()
+		local n0 = #F.log
+		for _ = 1, math.ceil(secs / 0.5) do
+			if inst.done then
+				break
+			end
+			local p = if type(pos) == "function" then pos() else pos
+			if p then
+				t.put(w.p, p)
+			end
+			heal(w)
+			local walk = S.HunterLive.dungeons
+			t.wait(0.5)
+			local rp = root(w).Position
+			local felt = #F.log > n0
+			n0 = #F.log
+			local bodies = 0
+			for _, m in inst.rooms[1].monsters do
+				local r = m.model.PrimaryPart
+				if D.hpOf(m) > 0 and r then
+					bodies += 1
+					local d = (r.Position - rp).Magnitude
+					out.near = math.min(out.near, d)
+					if d < 95 then
+						felt = true
+					end
+				end
+			end
+			out.bodies = math.max(out.bodies, bodies)
+			if felt then
+				lastFelt = clock()
+			end
+			out.quiet = math.max(out.quiet, clock() - lastFelt)
+			if each then
+				each()
+			end
+		end
+		out.shots = (F.shots or 0) - out.shots
+		return out
+	end
+	local function clear(inst)
+		for _, m in inst.rooms[1].monsters do
+			if not m.boss and D.hpOf(m) > 0 then
+				m.hum.Health = 0
+			end
+		end
+	end
+
+	print("1. it looks like any other Gate")
+	local m0 = t.mark()
+	local inst = open(hana)
+	check(inst ~= nil and inst.kind == "red" and inst.forest ~= nil, "Hana is inside a Red Gate, and it is the forest", inst and inst.kind)
+	if not inst or not inst.forest then
+		return
+	end
+	local F = inst.forest
+	do
+		local v = t.fxTo(hana.p, "dungeon", m0)
+		local first = v[1] and v[1].dungeon
+		check(first and first.kind == "raid" and not first.exitLocked and first.light == nil, "for a moment nothing says so", first and first.kind)
+		local born = F.born
+		check(ready(inst), "the forest stands")
+		check(clock() - born < 12, string.format("the wall is down %.1f seconds after she came in", clock() - born))
+		check(inst.portal == nil, "the way back is gone")
+		check(inst.layout.model:FindFirstChild("HallFront") == nil, "and the wall in front of her has fallen")
+		check(#t.fxTo(hana.p, "sealed", m0) >= 0, "")
+		local last = nil
+		for _, d in t.fxTo(hana.p, "dungeon", m0) do
+			last = d.dungeon
+		end
+		check(last and last.kind == "red" and last.theme == "redforest" and last.light == "wood" and last.exitLocked, "now the screen says what it is", last and last.light)
+		check(last and string.find(last.objective, "SURVIVE", 1, true) and string.find(last.objective, "KILL BOTH", 1, true), "one line: live through the clock, or kill both", last and last.objective)
+		if last then
+			print("        " .. last.objective)
+		end
+	end
+
+	print("2. the ground")
+	local Ground = t.h.require(t.h.serverRoot.HunterLive.RedForestLand)
+	local land = F.land
+	do
+		local parts, seen = 0, {}
+		for _, p in inst.layout.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				parts += 1
+				seen[p.Name] = (seen[p.Name] or 0) + 1
+			end
+		end
+		check(parts < 5600, "parts: " .. parts)
+		check(F.lights <= 40, "real lights: " .. tostring(F.lights))
+		check((seen.Ground or 0) > 100 and (seen.Rock or 0) > 100, "there is ground under it", tostring(seen.Ground))
+		check(land.area > 1.5e6, string.format("%.2f million square studs to walk", land.area / 1e6))
+		local snaps, stones = 0, #F.stones
+		for _ in F.trees do
+			snaps += 1
+		end
+		check(snaps >= 25 and stones >= 8, string.format("%d trees that break, %d ward stones", snaps, stones))
+		-- every place is on open, standable ground
+		local bad = {}
+		for name, s in Ground.spots do
+			local list = if type(s[1]) == "number" then { s } else s
+			for i, q in list do
+				local y = land.floor(q[1], q[2])
+				if y < 0 or y > 66 then
+					table.insert(bad, name .. i .. "@" .. math.floor(y))
+				end
+			end
+		end
+		for i, r in Ground.rounds do
+			for k, q in ipairs(r) do
+				local y = land.floor(q[1], q[2])
+				if not land.isLand(q[1], q[2]) or y > 66 then
+					table.insert(bad, "round" .. i .. "." .. k .. "@" .. math.floor(y))
+				end
+			end
+		end
+		check(#bad == 0, "every place and every round lies on ground you can walk", table.concat(bad, ", "))
+		-- and one can be walked to from the hall: steps no higher than a jump, or a path
+		local cell, seenC, queue = 24, {}, { { 0, 24 } }
+		local function key(i, j)
+			return i * 1000 + j
+		end
+		seenC[key(0, 24)] = true
+		local head = 1
+		while head <= #queue do
+			local c = queue[head]
+			head += 1
+			local x, z = c[1] * cell, c[2] * cell
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local i, j = c[1] + d[1], c[2] + d[2]
+				if not seenC[key(i, j)] and math.abs(i) < 33 and math.abs(j) < 33 then
+					local ok = true
+					local y0 = land.floor(x, z)
+					for s = 1, 4 do
+						local y1 = land.floor(x + d[1] * s * 6, z + d[2] * s * 6)
+						if math.abs(y1 - y0) > 8.5 then
+							ok = false
+						end
+						y0 = y1
+					end
+					if ok then
+						seenC[key(i, j)] = true
+						table.insert(queue, { i, j })
+					end
+				end
+			end
+		end
+		local shut = {}
+		for name, s in Ground.spots do
+			if name ~= "entry" then
+				local list = if type(s[1]) == "number" then { s } else s
+				for i, q in list do
+					if not seenC[key(math.round(q[1] / cell), math.round(q[2] / cell))] then
+						table.insert(shut, name .. i)
+					end
+				end
+			end
+		end
+		check(#shut == 0, "and every place can be walked to from the glade (" .. #queue .. " cells)", table.concat(shut, ", "))
+	end
+
+	print("3. no way out")
+	do
+		local m1 = t.mark()
+		D.leave(hana.p)
+		t.wait(0.2)
+		check(D.of(hana.p) == inst and t.said(hana.p, m1, "no way back"), "the exit button only says so")
+	end
+
+	print("4. the forest is felt")
+	do
+		-- (she walks the west path, the ravine and the lake, unhurt, killing what comes: three minutes)
+		local way = { { 0, 540 }, { 14, 460 }, { -150, 420 }, { -262, 280 }, { -330, 118 }, { -410, 10 }, { -180, 40 }, { -20, 100 }, { 120, 150 }, { 300, 180 }, { 420, 300 }, { 530, 270 }, { 556, 80 } }
+		local k, u = 1, 0
+		local function walkOn()
+			u += 10
+			local a, b = way[k], way[k % #way + 1]
+			local len = math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2)
+			if u >= len then
+				k, u = k % #way + 1, 0
+				a, b = way[k], way[k % #way + 1]
+				len = math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2)
+			end
+			local x, z = a[1] + (b[1] - a[1]) * u / len, a[2] + (b[2] - a[2]) * u / len
+			return F.o + Vector3.new(x, land.floor(x, z) + 3, z)
+		end
+		local n = 0
+		local r = stay(inst, hana, 180, walkOn, function()
+			n += 1
+			if n % 16 == 0 then
+				clear(inst)
+			end
+		end)
+		check(r.quiet <= 30, string.format("walking: the longest time with nothing seen or heard was %.0f seconds", r.quiet))
+		check(r.near < 60, string.format("they came close (%.0f studs)", r.near))
+		check(r.bodies >= 6 and r.bodies <= F.cap(), string.format("at most %d with a body at once (the budget is %d)", r.bodies, F.cap()))
+		local total = F.kills
+		for _, g in F.groups do
+			total += g.n
+		end
+		check(total >= 50, string.format("%d of them met or still out there", total))
+		check(F.wave >= 2, "and hunts came: " .. F.wave)
+		check((t.said(hana.p, m0, "RedForest") or false) == false, "")
+	end
+
+	print("5. the cold")
+	do
+		clear(inst)
+		local spot = F.o + Vector3.new(60, land.floor(60, 270) + 3, 270)
+		F.warm[hana.p] = 100
+		local h = hana.p.Character:FindFirstChildOfClass("Humanoid")
+		stay(inst, hana, 20, spot)
+		local after = F.warm[hana.p]
+		check(after < 95 and after > 55, string.format("twenty seconds out in it: %.0f of 100", after))
+		F.warm[hana.p] = 0
+		for _ = 1, 160 do
+			F.warm[hana.p] = 0
+			t.put(hana.p, spot)
+			clear(inst)
+			h.Health = math.min(h.Health, h.MaxHealth)
+			t.wait(1)
+			if inst.done then
+				break
+			end
+		end
+		check(not inst.done and h.Health >= h.MaxHealth * 0.15, string.format("frozen through for minutes: it leaves you %.0f%% of your Health, and never less by itself", h.Health / h.MaxHealth * 100))
+		heal(hana)
+		-- a fire, with a pack on her
+		local fire = F.fires[4]
+		F.hunt(clock())
+		stay(inst, hana, 9, fire.at + Vector3.new(3, 0, 0))
+		fire.use(hana.p)
+		check(fire.lit, "a fire lit with a hunt on her heels")
+		F.warm[hana.p] = 10
+		stay(inst, hana, 7, fire.at + Vector3.new(3, 0, 0))
+		check(F.warm[hana.p] > 60, string.format("it warms: %.0f", F.warm[hana.p]))
+		F.blizzard(clock(), 20)
+		stay(inst, hana, 10, fire.at + Vector3.new(3, 0, 0))
+		check(not fire.lit, "a blizzard puts an open fire out")
+		F.beacon.use(hana.p)
+		check(not F.beacon.lit, "(the beacon can't be lit from afar)")
+	end
+
+	print("6. nowhere to hide")
+	do
+		local stand
+		for _, m in inst.layout.model:GetChildren() do
+			local d = m:FindFirstChild("StandDeck")
+			if d then
+				stand = d.Position + Vector3.new(0, 4, 0)
+				break
+			end
+		end
+		local function g(x, z, up)
+			return F.o + Vector3.new(x, land.floor(x, z) + up, z)
+		end
+		local places = {
+			{ "an archers' deck", stand }, { "the air", g(100, 300, 55) }, { "a cliff", g(-60, 720, 3) }, { "a tall rock", g(-430, 330, 13) },
+			{ "a cave", g(-620, 494, 3) }, { "the other cave", g(630, 446, 3) }, { "the old den", g(-660, -392, 3) }, { "one campfire", F.fires[1].at + Vector3.new(3, 0, 0) }, { "the glade's hall", F.o + Vector3.new(0, 21, 690) },
+		}
+		for _, q in places do
+			clear(inst)
+			F.endsAt = clock() + 500
+			local s0 = F.shots or 0
+			local r = stay(inst, hana, 100, q[2])
+			check(r.shots >= 5 or r.near < 14, string.format("%s: %d shots at her, the nearest of them %.0f studs away", q[1], r.shots, r.near))
+			if inst.done then
+				break
+			end
+		end
+	end
+
+	print("7. the lost")
+	do
+		F.endsAt = clock() + F.minutes * 60 * 0.7
+		local first, second = F.lost[1], F.lost[2]
+		check(#F.lost == 5 and first.state == "waiting", "five Hunters are in here somewhere")
+		t.put(hana.p, first.at + Vector3.new(4, 0, 0))
+		first.use(hana.p)
+		check(first.state == "saved" and #(inst.allies or {}) >= 1, "reached: they fight beside her")
+		F.endsAt = clock() + F.minutes * 60 * 0.4
+		stay(inst, hana, 2, first.at)
+		check(second.state == "gone" and F.gone >= 1, "left: they are gone")
+	end
+
+	print("8. the two")
+	do
+		clear(inst)
+		F.endsAt = clock() + 600
+		local elf, bear = F.bosses.elf, F.bosses.bear
+		check(elf.state == "asleep" and bear.state == "asleep", "both sleep in their own places")
+		print("        " .. Red.skip(inst, "elf"))
+		t.wait(0.5)
+		check(elf.state == "awake" and inst.boss and inst.boss.name == elf.name, "the war-leader stands up when you are in her camp")
+		local m1 = t.mark()
+		stay(inst, hana, 34, nil)
+		local tele = 0
+		for _, d in t.pushesTo(hana.p, m1) do
+			tele += if type(d) == "table" and d.fx == "telegraph" then 1 else 0
+		end
+		check(tele >= 8, "her moves are marked on the ground first: " .. tele .. " marks")
+		elf.m.hum.Health = elf.m.hum.MaxHealth * 0.45
+		t.wait(0.8)
+		check(elf.phase == 2, "half of her: the second half")
+		stay(inst, hana, 24, nil)
+		elf.m.hum.Health = 0
+		t.wait(0.6)
+		check(elf.state == "down" and bear.state == "awake" and bear.angry, "she falls, and the old bear wakes and comes")
+		local a = t.fxTo(hana.p, "dungeon", m1)
+		check(a[#a] and string.find(a[#a].dungeon.objective, "war%-leader 1/1, old bear 0/1"), "the line says 1/1 and 0/1", a[#a] and a[#a].dungeon.objective)
+		t.put(hana.p, F.o + Vector3.new(300, land.floor(300, 400) + 3, 400))
+		stay(inst, hana, 45, F.o + Vector3.new(300, land.floor(300, 400) + 3, 400))
+		local br = bear.m.model.PrimaryPart
+		check(br and (br.Position - root(hana).Position).Magnitude < 170, "it finds her on the other side of the forest", br and math.floor((br.Position - root(hana).Position).Magnitude))
+	end
+
+	print("9. both down")
+	do
+		F.bosses.bear.m.hum.Health = 0
+		t.wait(1)
+		check(inst.done and inst.state == "won" and F.both, "it is over: won", inst.state)
+		local hoard = nil
+		for _, c in inst.chests or {} do
+			if c.rare == "red" then
+				hoard = c
+			end
+		end
+		check(hoard ~= nil, "the Red Hoard stands there")
+		check(hana.life.flags.redforest_both == true and (hana.life.flags.redforest_saved or 0) >= 1 and (hana.life.flags.redforest_lost or 0) >= 1, "her life knows who was saved and who was left")
+		check(hana.life.redSeat == nil and hana.life.battle == nil, "and nothing holds her any more")
+		D.leave(hana.p)
+		check(D.of(hana.p) == nil, "she walks out")
+	end
+	do
+		local i2 = open(hana)
+		check(i2 and i2.forest and ready(i2), "a second one opens")
+		local F2 = i2.forest
+		local money0 = hana.life.money
+		print("        " .. Red.skip(i2, "last"))
+		t.wait(1)
+		check(F2.stage == "last", "the last stand")
+		local r = stay(i2, hana, 100, nil)
+		check(i2.done and i2.state == "won" and not F2.both, "lived through it: won, the smaller way", i2.state)
+		check(F2.share and F2.share < 1, "for less of the pay")
+		local rare = false
+		for _, c in i2.chests or {} do
+			rare = rare or c.rare == "red"
+		end
+		check(not rare, "and no Red Hoard")
+		check(hana.life.flags.redforest_survived == true, "the life knows that too")
+		D.leave(hana.p)
+	end
+
+	print("10. a dropped connection")
+	do
+		local i3 = open(hana)
+		check(i3 and i3.forest and ready(i3), "a third")
+		local F3 = i3.forest
+		local pos = F3.o + Vector3.new(14, land.floor(14, 460) + 3, 460)
+		t.put(hana.p, pos)
+		t.wait(1.2)
+		t.put(hana.p, pos)
+		D.left(hana.p)
+		check(D.of(hana.p) == nil and not i3.done and F3.seats[hana.p.UserId] ~= nil, "gone: the forest keeps her place")
+		check(hana.life.redSeat ~= nil and hana.life.alive, "and her life is not over")
+		t.wait(4)
+		check(D.of(hana.p) == i3, "back in the same forest")
+		check((root(hana).Position - pos).Magnitude < 60, "where she stood")
+		-- too late
+		D.left(hana.p)
+		local seat = hana.life.redSeat
+		F3.seats[hana.p.UserId].till = clock() - 1
+		hana.session.openingFinished = false
+		t.wait(1.5)
+		check(i3.done, "nobody left in it: it closes")
+		hana.session.openingFinished = true
+		-- (a server that died says nothing: she wakes in the street)
+		local save = Red.verdicts
+		Red.verdicts = {}
+		hana.life.redSeat = { job = "somewhere else", inst = 1, key = "dead", untilT = 0 }
+		t.wait(3)
+		check(hana.life.alive and hana.life.redSeat == nil and hana.life.battle == nil, "a server that closed: back in the street, alive, nothing lost")
+		Red.verdicts = save
+		hana.life.redSeat = seat
+		t.wait(3)
+		check(not hana.life.alive, "three minutes gone by: that was a fall")
+	end
+
+	print("11. broken ground")
+	do
+		local i4 = open(ari)
+		check(i4 and i4.forest ~= nil, "Ari's own Red Gate")
+		if i4 then
+			local money = ari.life.money
+			i4.forest.broken = true
+			t.wait(1.5)
+			check(D.of(ari.p) == nil and ari.life.alive and ari.life.battle == nil and ari.life.redSeat == nil and ari.life.money == money, "it breaks: she is outside, alive, with everything she had")
+		end
+	end
+end)
