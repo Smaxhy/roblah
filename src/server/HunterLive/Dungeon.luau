@@ -3730,7 +3730,17 @@ function Dungeon.install(L: any)
 			for player in inst.players do
 				local life, session = lifeOfPlayer(player)
 				if life and inst.lifeRefs and inst.lifeRefs[player] == life and session and player.Parent then
-					local res = S.lifeResponse(session, reports and reports[tostring(life.id)] or nil)
+					local mine = reports and reports[tostring(life.id)] or nil
+					local res = S.lifeResponse(session, mine)
+					-- (this Hunter's own: the bank's tenth is a line on their results plate, and who
+					-- waited up is a small notice, kept by client/Notices till the fight is over)
+					if mine and mine.loan then
+						inst.loans = inst.loans or {}
+						inst.loans[player] = mine.loan
+					end
+					if mine and mine.homeWord and life.alive then
+						res.notice = { level = "small", key = "homeWord", text = mine.homeWord }
+					end
 					res.battleDone = life.battleDone or { outcome = outcome }
 					res.dungeonDone = { outcome = outcome }
 					if aliveBefore[player] and not life.alive and L.fell then
@@ -5867,6 +5877,7 @@ function Dungeon.install(L: any)
 			out.down = true
 			out.downLeft = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock())) -- (shown by the fight HUD)
 		end
+		out.loan = inst.done and inst.loans and inst.loans[player] or nil
 		if not G.isGroup(inst) then
 			return
 		end

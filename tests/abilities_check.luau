@@ -1334,10 +1334,12 @@ do
 		end
 		check(combo ~= nil and string.find(comboText, "2", 1, true) ~= nil, "a swing of yours that lands on two counts two (" .. comboText .. ")")
 		local okEnd, errEnd = pcall(function()
-			captured.client({ dungeon = { id = 7, state = "won", title = "The Sunken Hall", rank = 3, kind = "raid", room = { index = 3, count = 3, kind = "boss", left = 0, total = 3 }, objective = "The Gate is cleared.", potions = 1, summary = { kills = 12, seconds = 184, dealt = 20400, taken = 310 } } })
+			captured.client({ dungeon = { id = 7, state = "won", title = "The Sunken Hall", rank = 3, kind = "raid", room = { index = 3, count = 3, kind = "boss", left = 0, total = 3 }, objective = "The Gate is cleared.", potions = 1, summary = { kills = 12, seconds = 184, dealt = 20400, taken = 310 }, loan = { n = 240, left = 960 } } })
 			captured.client({ dungeon = false })
 		end)
 		local summary = playerGui:FindFirstChild("Summary", true)
+		local loan = summary and summary:FindFirstChild("Loan", true)
+		check(loan and string.find(loan.Text, "240", 1, true) and string.find(loan.Text, "960", 1, true), "the bank's tenth is a line of its own on the results, with what's left")
 		check(okEnd and summary ~= nil, "the end of a dungeon shows how it went, and leaving clears the HUD back to the city", errEnd)
 	end
 end

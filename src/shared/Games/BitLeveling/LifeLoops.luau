@@ -40,6 +40,7 @@ local LL = {}
 
 LL.KEYS = { "home", "work", "money", "body", "name", "trouble" }
 LL.FLOOR = 38 -- (as far as a bar slides by itself)
+LL.LEAST = 16 -- (as far as answers can take it)
 LL.LOW = 30 -- (about to break: the year's card is about it)
 LL.TOKENS = {
 	llMate = 1, llBoss = 1, llNext = 1, llJob = 1, llPost = 1, llOdds = 1, llWho = 1, llKid = 1, llKidAge = 1, llDream = 1, llKin = 1, llPal = 1, llParent = 1, llTold = 1,
@@ -316,8 +317,14 @@ function LL.install(pack: any): any
 	function api.move(life: any, key: string, n: number)
 		local L = life.loops
 		if type(L) == "table" and L.bar[key] then
-			L.bar[key] = math.clamp(math.floor(L.bar[key] + n + 0.5), 0, 100)
+			-- (one answer never takes home, work or the body all the way down)
+			local least = if n < 0 and (key == "home" or key == "work" or key == "body") then math.min(L.bar[key], LL.LEAST) else 0
+			L.bar[key] = math.clamp(math.floor(L.bar[key] + n + 0.5), least, 100)
 		end
+	end
+
+	local function say(sim: any, life: any, report: any, text: string, tone: string?, deltas: any?)
+		sim:push(life, report, { kind = if tone then "system" else "log", tone = tone, text = sim:render(life, text), deltas = deltas })
 	end
 
 	-- ── what comes first ──
@@ -329,6 +336,15 @@ function LL.install(pack: any): any
 			return nil, "This life is over."
 		end
 		local L = api.join(sim, life)
+		if key == "pay" then
+			local text, paid = api.payBank(sim, life)
+			if not paid then
+				return nil, text
+			end
+			local r = { entries = {} }
+			say(sim, life, r, text, "good", { money = -paid })
+			return r
+		end
 		if key == "none" then
 			L.first = nil
 		elseif has(FIRST, key) then
@@ -352,6 +368,25 @@ function LL.install(pack: any): any
 		})
 	end
 
+	table.insert(acts, {
+		id = "ll_pay", category = "work", icon = "act.suitcase", plan = "pay", unlisted = true, minAge = 16, name = "Pay the bank",
+		desc = "As much of it as you can.", result = { log = "You paid the bank." },
+	})
+	-- what you owe, as much of it as there's money for: any time, and it saves next year's interest
+	function api.payBank(sim: any, life: any): (string, number?)
+		local L = api.join(sim, life)
+		if (L.debt or 0) <= 0 then
+			return "You don't owe the bank anything.", nil
+		end
+		local n = math.min(L.debt, math.floor(math.max(0, life.money)))
+		if n < 1 then
+			return "There's nothing to pay it with yet.", nil
+		end
+		life.money -= n
+		L.debt -= n
+		return if L.debt <= 0 then "You paid the last of it. The bank sent a calendar." else "You paid " .. Money.say(n) .. ". You still owe " .. Money.say(L.debt) .. ".", n
+	end
+
 	-- ── work ──
 	-- (Engine/Sim.passive) promotions come by review, not by themselves
 	function api.gated(life: any): boolean
@@ -368,7 +403,7 @@ function LL.install(pack: any): any
 	end
 	function api.ready(life: any): boolean
 		local at = api.postAt(life)
-		return at ~= nil and (life.career.rankYears or 0) >= at
+		return at ~= nil and life.age < 66 and (life.career.rankYears or 0) >= at
 	end
 	-- how likely the post is yours: how work stands, the job's own stat, the work already done
 	function api.odds(sim: any, life: any, extra: number?): number
@@ -391,9 +426,6 @@ function LL.install(pack: any): any
 	end
 	api.oddsWord = oddsWord
 
-	local function say(sim: any, life: any, report: any, text: string, tone: string?, deltas: any?)
-		sim:push(life, report, { kind = if tone then "system" else "log", tone = tone, text = sim:render(life, text), deltas = deltas })
-	end
 	local function pay(life: any, n: number): any
 		life.money += n
 		return { money = n }
@@ -501,6 +533,7 @@ function LL.install(pack: any): any
 		end
 	end
 
+	api.say = Money.say
 	LifeHome.install(pack, api)
 
 	-- ── what a card did (the results' own `loop` key) ──
@@ -733,11 +766,11 @@ function LL.install(pack: any): any
 		end
 		local alone = #family(life) == 0
 		local child = age < 18
-		drift("home", (if first == "home" then 6 else -2) + math.min(6, 2 * tended.home) + (if child then 1 else 0) - math.min(4, math.max(0, raids - 2)))
+		drift("home", (if first == "home" then 6 else -2) + math.min(4, 2 * tended.home) + (if child then 1 else 0) - math.min(4, math.max(0, raids - 2)))
 		if job or child then
-			drift("work", (if first == "work" then 6 else -2) + math.min(5, 2 * tended.work) - (if first == "friends" then 1 else 0))
+			drift("work", (if first == "work" then 6 else -3) + math.min(3, tended.work) - (if first == "friends" then 1 else 0))
 		end
-		drift("body", (if first == "body" then 6 else (if age < 30 then 0 elseif age < 50 then -1 else -2)) + math.min(6, 2 * tended.body) - 3 * lost - (if first == "money" then 1 else 0))
+		drift("body", (if first == "body" then 6 else (if age < 30 then -1 elseif age < 50 then -2 else -3)) + math.min(3, tended.body) - 3 * lost - (if first == "money" then 1 else 0))
 		if raids > 0 and life.flags.licensed then
 			drift("name", math.min(5, raids))
 		else
@@ -954,7 +987,9 @@ function LL.install(pack: any): any
 		local list = {}
 		local function add(loop: string, base: number)
 			local bar = L.bar[loop]
-			local n = base + math.min(12, 3 * (age - (L.last[loop] or (age - 4))))
+			-- (never had a turn yet: the wait is counted from the first year it could have one)
+			L.last[loop] = L.last[loop] or (age - 5)
+			local n = base + math.min(24, 2.5 * (age - L.last[loop]))
 			if bar and loop ~= "trouble" and loop ~= "name" and bar < LL.FLOOR then
 				n += (LL.FLOOR - bar)
 			end
@@ -1217,12 +1252,13 @@ function LL.install(pack: any): any
 			for _, b in L.bets do
 				table.insert(waiting, { name = LL.BETS[b.k].name, back = b.at })
 			end
-			v.money = { inYear = if c then sim:salaryOf(life) else 0, out = out, debt = L.debt or 0, habits = L.habits, waiting = waiting,
+			v.money = { inYear = if c then sim:salaryOf(life) else 0, out = out, debt = L.debt or 0, pay = if (L.debt or 0) > 0 and life.money >= 1 then { id = "ll_pay", n = math.min(L.debt, math.floor(life.money)) } else nil, habits = L.habits, waiting = waiting,
 				-- (what the places it owns brought in last year: Estate.year counts it)
 				places = life.estate and type(life.estate.lastYear) == "table" and life.estate.lastYear.net or nil }
 		end
 		-- (what this life lends you in a Gate, in one line)
 		v.lends = select(2, api.edgeOf(life))
+		v.lendsHint = if v.lends then nil else "Nothing from outside today. A closer home or steady work lends you a little in a Gate."
 		local kids = {}
 		for _, k in api.kids(life) do
 			table.insert(kids, { id = k.id, name = k.first, age = k.age, dream = k.dreamWords, close = k.bond })

@@ -69,6 +69,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local HunterUi = require(script.Parent.HunterUi)
 local GroupResults = require(script.Parent.GroupResults)
+local Format = require(script.Parent.Format)
 local MoveIcon = require(script.Parent.MoveIcon)
 
 local C, F = Theme.colors, Theme.fonts
@@ -2082,6 +2083,11 @@ function CombatHud:summary(d: any)
 		cell(2, "TIME", seconds(tonumber(sum.seconds) or 0), C.text)
 		cell(3, "DEALT", tostring(math.floor(tonumber(sum.dealt) or 0)), K.gold)
 		cell(4, "TAKEN", tostring(math.floor(tonumber(sum.taken) or 0)), K.hp)
+	end
+	-- (a loan: what the bank took of this raid's pay, and what is left of it)
+	if type(d.loan) == "table" and (tonumber(d.loan.n) or 0) > 0 then
+		local left = tonumber(d.loan.left) or 0
+		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 5, ZIndex = 21, Parent = f })
 	end
 	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = "CONTINUE", FontFace = F.title, TextSize = 17, TextColor3 = C.onAccent, LayoutOrder = 6, ZIndex = 21, Parent = f }, {
 		Kit.corner(8),

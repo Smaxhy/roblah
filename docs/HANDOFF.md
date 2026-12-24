@@ -1584,3 +1584,42 @@ Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
 
 Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
 Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.
+
+## 19. The life side as something to play
+
+The plan is in the head of `Games/BitLeveling/LifeLoops.luau`; who lives with you is
+`LifeHome.luau`; the cards are `Events/Loop_School, Loop_Work, Loop_Money, Loop_Home, Loop_Years,
+Loop_Turns` (about 180). `lune run tests/life_loops_check` holds all of it.
+
+- **What comes first.** Free, any time, stays until changed (`doActivity("ll_first_home")` and so
+  on). What comes first rises, the rest slips a little and stops at `LL.FLOOR`. Someone who only
+  presses the year button has a home, a job and no debt.
+- **Work.** `Sim.passive` no longer promotes by itself: when a post opens (`LL.POST_YEARS`) a
+  review card comes, somebody else wants it, and the odds (`api.odds`) are said in words.
+- **Money.** `Sim:livingCost` is the rent (`Sim:rentOf`) plus `api.costs`: habits, children, the
+  bank, less your old room at home till 24. Property income and upkeep stay in `Estate.year`.
+- **An old save** goes through `api.join` the first time it's aged: bars from its bonds, post and
+  health, its money, job and wage untouched, careful habits (no new cost), children free of charge.
+- **The next life** starts with what its parent told it (`LifeHome.inherit`), and whoever is left
+  at home is its parent.
+- **The screen** gets `view.loops` (`api.view`). Two bars at most on the main screen.
+
+What the life does in the Hunter half:
+
+| In the life | In the city | In or after a Gate |
+|---|---|---|
+| Home close | people at home have a warm word; a first talk each year brings you closer | blows hurt you a little less (`api.edge`, under Power's caps) |
+| Home cold | "We thought you were the postman." | that help is gone, and nobody rang |
+| A partner, a child | they stand in your home (`server/HunterLive/HomeFolk`); before you own one, somebody answers at the door | once a year, who was waiting up |
+| A loan | letters on a stand by your door: hold J to pay | a tenth of what a Gate pays goes to the debt, coin for coin; the results plate says how much and what's left (`view.loan`) |
+| Body low | your own bed helps, once a year | a line on the way home; nothing is taken away |
+| A steady trade | | one small help by trade: healing, guard, Mana or finds |
+
+And back: many Gates in a year cost home a little and make a name; a lost one costs the body.
+
+In a party all of this is each Hunter's own: the loan is in that player's view only, and the word
+from home is one `small` notice to them, which client/Notices holds until the fight is over. The
+family (five at most) is built when you come into your home and gone when you leave it.
+
+To tune: the yearly drift is in `api.year`, how often each side gets its turn in `api.wants`, what
+an investment gives back in `LL.BETS`.

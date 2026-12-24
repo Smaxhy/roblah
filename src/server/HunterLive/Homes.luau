@@ -13,6 +13,7 @@
 		a forge bench   (J: the Forge, as at the weaponsmith's: HunterForge.openFor)
 		a gear rack     (J: the life's Gear page: equip, sell, the stash, the shop)
 		a bed           (J: rest, and your health comes back)
+		whoever lives with you (J: they say something: server/HunterLive/HomeFolk)
 		the front door  (J: out onto the street in front of the house, facing the road)
 
 		Homes.TIERS, Homes.plan(tier)     the inside, as numbers (tests read it)
@@ -364,6 +365,14 @@ function Homes.install(L: any): any
 			return false, "You need a life to go home."
 		end
 		if not def then
+			-- (nowhere of your own yet: somebody at home still hears you on the step)
+			local loops = pack.lifeLoops
+			local ok, line = pcall(function()
+				return loops and loops.doorLine((L.sim or S.sim), life)
+			end)
+			if ok and type(line) == "string" then
+				return false, line
+			end
 			return false, "This could be your door. Buy a home in the shop (GEAR, then the shop's HOMES tab)."
 		end
 		local tier = Homes.tierOf(def.tier)
@@ -395,12 +404,46 @@ function Homes.install(L: any): any
 							if hum and hum.Health > 0 then
 								hum.Health = hum.MaxHealth
 							end
-							toast(player, "You rest for a while. You feel fully healed.")
+							local slept = nil
+							pcall(function()
+								slept = pack.lifeLoops and pack.lifeLoops.homeRest((homeOf(player)))
+							end)
+							toast(player, slept or "You rest for a while. You feel fully healed.")
 						elseif pp.Name == "LeavePrompt" then
 							api.leave(player)
 						end
 					end)
 				end
+			end
+		end
+		-- who's in, each time you come through the door (server/HunterLive/HomeFolk)
+		if pack.lifeLoops then
+			local folk = have.model:FindFirstChild("Folk")
+			if folk then
+				folk:Destroy()
+			end
+			local okP, errP = pcall(function()
+				require(script.Parent:WaitForChild("HomeFolk") :: ModuleScript).fill({
+					model = have.model, at = have.at, plan = have.plan, life = life, sim = L.sim or S.sim, loops = pack.lifeLoops, prompt = prompt, player = player,
+					said = function(text: string?)
+						local session = S.sessions[player]
+						-- (the life changed: its screens hear of it with the words)
+						if session and lifeOf(session) == life and S.lifeResponse then
+							local okR, res = pcall(S.lifeResponse, session, nil)
+							if okR and type(res) == "table" then
+								res.toast = text
+								pcall(S.pushTo, player, res)
+								return
+							end
+						end
+						if text then
+							toast(player, text)
+						end
+					end,
+				})
+			end)
+			if not okP then
+				warn("[Homes] family: " .. tostring(errP))
 			end
 		end
 		local ch = player.Character

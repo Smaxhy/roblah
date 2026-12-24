@@ -149,7 +149,7 @@ local function close(card: any)
 		end
 	end
 	task.delay(0.24, function()
-		f:Destroy()
+		pcall(f.Destroy, f) -- (its whole layer may be gone by now)
 	end)
 end
 

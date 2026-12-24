@@ -465,10 +465,10 @@ do
 	check(#TWICE == 0, "none comes twice", first(TWICE))
 	check(reviews >= N, reviews .. " promotions were asked for")
 	check((count.work or 0) > 0 and (count.money or 0) > 0, string.format("work %d, money %d, home %d", count.work or 0, count.money or 0, count.home or 0))
-	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0, string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
+	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0 and (N < 3 or ((count.trouble or 0) > 0 and (count.name or 0) > 0)), string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
 	check(turned > 0 and turns == turned, string.format("%d of %d lives past 40 had their turn at 35", turns, turned))
 	check(ends == olds, string.format("%d of %d old lives are told by what they chose", ends, olds))
-	check(#YOUNG == 0 and homes >= 2, string.format("%d homes were shared, by grown people every one", homes), first(YOUNG))
+	check(#YOUNG == 0 and homes >= N - 1, string.format("%d homes were shared, by grown people every one", homes), first(YOUNG))
 	check(#BARE == 0, "no card shows a bare word", first(BARE))
 	check(#CHIPS == 0 and chipsSeen > 50, chipsSeen .. " chips say what a choice moves, in words", first(CHIPS))
 	check(#WIDE == 0, "the screen is told of two bars at most, in words", first(WIDE))
@@ -563,6 +563,49 @@ do
 	end
 	check(L.bar.home >= LL.FLOOR and L.bar.home < 70, "six years of eight Gates a year leave home at " .. L.bar.home .. ", never below the floor")
 	check(L.bar.name >= 15, "and make a name (" .. L.bar.name .. ")")
+end
+
+do
+	-- the walked city and the Gates hear about the life
+	local life = sim:newLife({ seed = 6262 })
+	life.age = 31
+	local L = api.join(sim, life)
+	api.ACTS.meet(sim, life, { entries = {} })
+	api.ACTS.movein(sim, life, { entries = {} })
+	api.ACTS.child(sim, life, { entries = {} }, {}, "6")
+	local folk = api.homePeople(life)
+	check(#folk == 2, "a partner and a child are in when you come home", #folk)
+	local home = L.bar.home
+	local a, b = api.homeTalk(sim, life, folk[1].id), api.homeTalk(sim, life, folk[1].id)
+	check(type(a) == "string" and string.find(a, "Closer") and not string.find(b or "", "Closer") and L.bar.home == home + 2, "the first word of a year brings you closer, the second is only a word")
+	L.debt, life.money = 100, 500
+	local r = { entries = {} }
+	local loan, word = api.afterGate(sim, life, true, r, 200)
+	check(loan and loan.n == 20 and loan.left == 80 and type(word) == "string", "the results plate gets what the bank took and what's left, and the word from home is its own")
+	check(L.debt == 80 and life.money == 480 and #r.entries == 2, "a Gate's pay: the bank's tenth, coin for coin, and somebody waited up")
+	r = { entries = {} }
+	api.afterGate(sim, life, true, r, 0)
+	check(#r.entries == 0 and L.debt == 80, "a Gate that pays nothing costs nothing, and nobody says it twice in a year")
+	L.bar.body, life.age = 20, 32
+	api.afterGate(sim, life, false, r, 0)
+	local worst = true
+	for _, e in r.entries do
+		worst = worst and not (e.deltas and next(e.deltas))
+	end
+	check(#r.entries == 1 and worst, "worn out is a word on the way home, and nothing is taken")
+	local ok1, e1 = sim:doActivity(life, "ll_pay")
+	check(ok1 ~= nil and L.debt == 0 and life.money == 400, "the bank can be paid any time", e1)
+	check(sim:doActivity(life, "ll_pay") == nil, "and not twice")
+	for _, bond in { 20, 60, 90 } do
+		for _, age in { 4, 8, 12, 15, 19, 30 } do
+			for _, kind in { "partner", "child", "mother" } do
+				local line = api.homeLine(life, { id = 9, first = "Mina", kind = kind, bond = bond, age = age, dream = "hunter" })
+				if type(line) ~= "string" or #line > 110 or string.find(line, "{", 1, true) then
+					check(false, "a line at home", kind .. " " .. tostring(line))
+				end
+			end
+		end
+	end
 end
 
 -- ── 7 ──
