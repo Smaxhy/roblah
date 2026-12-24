@@ -2196,6 +2196,9 @@ function HunterLive.install(S)
 				end
 			end
 			local through = PW.taken(wearer, parts)
+			if m and m.pierce then -- (Extreme: a boss's blows go through part of what is worn)
+				through += (1 - through) * m.pierce
+			end
 			amount *= if open < 1 then math.max(Scaling.GUARD_FLOOR, through * open) else through
 		else
 			amount *= open
@@ -5168,13 +5171,13 @@ function HunterLive.install(S)
 							end
 						end
 					elseif move.light then
-						reaches = WeaponGrips.inReach(gripFamily, false, off, look, m.def.size)
+						reaches = WeaponGrips.inReach(gripFamily, false, off, look, m.bulk or m.def.size)
 					elseif move.all then
-						reaches = off.Magnitude < hbReach + 1 + m.def.size * 2
+						reaches = off.Magnitude < hbReach + 1 + (m.bulk or m.def.size) * 2
 					elseif move.reach or move.arc then
-						reaches = off.Magnitude < hbReach + m.def.size * 2 and (off.Magnitude < 3 + m.def.size or look:Dot(flat(off)) > (move.arc or 0.2))
+						reaches = off.Magnitude < hbReach + (m.bulk or m.def.size) * 2 and (off.Magnitude < 3 + m.def.size or look:Dot(flat(off)) > (move.arc or 0.2))
 					else
-						reaches = WeaponGrips.inReach(gripFamily, true, off, look, m.def.size)
+						reaches = WeaponGrips.inReach(gripFamily, true, off, look, m.bulk or m.def.size)
 					end
 					-- (an air blow only finds what is up there, or right in front)
 					if reaches then

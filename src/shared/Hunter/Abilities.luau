@@ -61,7 +61,7 @@ Abilities.TIER = {
 	cast = { 0.6, 0.75, 0.9, 1.0, 1.15, 1.35 }, -- cast time
 	size = { 1.0, 1.1, 1.22, 1.36, 1.55, 1.8 }, -- reach and area
 	dur = { 1.0, 1.08, 1.18, 1.3, 1.45, 1.65 }, -- how long it lasts
-	heal = { 0.14, 0.165, 0.19, 0.215, 0.24, 0.27 }, -- share of max health
+	heal = { 0.1, 0.115, 0.133, 0.15, 0.168, 0.19 }, -- share of max health
 	guard = { 0.34, 0.38, 0.42, 0.47, 0.52, 0.58 }, -- share of damage turned aside
 	buff = { 0.18, 0.22, 0.27, 0.33, 0.4, 0.5 }, -- extra damage
 	debuff = { 0.15, 0.19, 0.24, 0.3, 0.36, 0.45 }, -- weaken / expose
@@ -72,13 +72,13 @@ Abilities.SLOT_BASE = {
 	E = { mult = 1.4, mana = 19, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
 	R = { mult = 3.4, mana = 34, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
 	T = { mult = 1.8, mana = 30, cd = 20, cast = 0.2, heal = 1.1, guard = 1, buff = 1 },
-	G = { mult = 5, mana = 86, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
+	G = { mult = 5, mana = 74, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
 }
 -- a Hunter's MP: the pool by rank, grown by Intelligence and by the Mana stat, and how fast it comes
 -- back when they aren't casting (a share of the pool a second; Hunter/ClassWays has the rest: what a
 -- fight earns). A move's `mana` in SLOT_BASE is a share of the pool of its own rank, in hundredths:
--- an ultimate is most of a bar for whoever put nothing into it.
-Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.9 }
+-- an ultimate is half a bar for whoever put nothing into it, and no move is ever more (bar).
+Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.5 }
 function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
 	local M = Abilities.MANA
@@ -87,7 +87,7 @@ function Abilities.manaPool(rank: number, intelligence: number?, willpower: numb
 end
 
 -- what a move asks of this Hunter: its MP, times what they carry (moveCost: Hollow Well), and never
--- more than most of their own bar (max), so a full one casts anything
+-- more than half of their own bar (max)
 function Abilities.mpCost(ab: any, moveCost: number?, max: number?): number
 	local n = math.floor((ab.mana or 0) * (moveCost or 1) + 0.5)
 	return if max and max > 0 then math.min(n, math.floor(max * Abilities.MANA.bar)) else n

@@ -1494,6 +1494,8 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
+		m.model:SetAttribute("Size", m.bulk)
 		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
@@ -1547,6 +1549,7 @@ function Dungeon.install(L: any)
 		-- leave a boss with an ordinary monster's Health.
 		m.boss = true
 		local foe=inst.foe or {}
+		m.pierce = tonumber(foe.pierce)
 		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
@@ -1571,6 +1574,8 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
+		m.model:SetAttribute("Size", m.bulk)
 		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)

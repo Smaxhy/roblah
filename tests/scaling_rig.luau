@@ -310,6 +310,7 @@ function Rig.new(opts: any?): any
 		-- plain chain: four blows, crits left out
 		local real = math.random
 		local per, seen = {}, {}
+		local critMult = env.S.HunterLive.combatOf(rig.life).critMult
 		local critTop = 0
 		for step = 1, 40 do
 			local m = rig.dummy(r)
@@ -334,9 +335,10 @@ function Rig.new(opts: any?): any
 			end
 			if crit then
 				critTop = math.max(critTop, big)
-			elseif big > 0 and st and st >= 1 then
+			end
+			if big > 0 and st and st >= 1 then
 				seen[st] = seen[st] or {}
-				table.insert(seen[st], big)
+				table.insert(seen[st], { n = if crit then big / critMult else big, crit = crit })
 			end
 			-- (each weapon at its own tempo: Hunter/WeaponFeel)
 			local wait = Feel.blow(ch:GetAttribute("WeaponFamily"), st or 1, ch:GetAttribute("AttackHaste") or 1).wait
@@ -350,9 +352,19 @@ function Rig.new(opts: any?): any
 		local unit = math.huge
 		-- (the middle one of what each step did: every fifth hit of a five-star weapon is a Starfall, and
 		-- a press that finds nothing leaves only what was burning)
+		-- (crits count, as what they would have been: some builds hardly do anything else)
 		for st, list in seen do
-			table.sort(list)
-			per[st] = list[math.ceil(#list / 2)]
+			table.sort(list, function(a, b)
+				return a.n < b.n
+			end)
+			local mid = list[math.ceil(#list / 2)].n
+			per[st] = mid
+			for _, x in list do
+				if not x.crit and math.abs(x.n / mid - 1) < 0.2 then
+					per[st] = x.n
+					break
+				end
+			end
 		end
 		for k = 1, 4 do
 			if per[k] then

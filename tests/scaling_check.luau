@@ -310,8 +310,9 @@ end
 local function newHands(): any
 	return { st = Strings.new(), i = 1, k = 0, seen = {}, clicks = 0 }
 end
--- what a class's own healing and guards are worth to it, as Health (its moves aren't played)
-local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.1 }
+-- what a class's own healing and guards are worth to it, as Health (its moves aren't played): a
+-- Tanker's guards are up about a third of the time and turn half of it
+local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.3, ranger = 1.05, healer = 1.1 }
 -- MP AND THE CLASS WAYS (Hunter/ClassWays): the same numbers the server uses. BEHIND: how much of the
 -- time an Assassin alone is at its back; FAR: a Ranger far enough off.
 local Ways = L.require(shared.Hunter.ClassWays)
@@ -403,6 +404,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 						edge += 0.3
 						sure += 0.1 + (if rush then V.crit else 0)
 						earn(u, V.behindMp)
+						u.hp = math.min(u.full, u.hp + u.full * V.keep)
 						if rush and u.step >= 4 then
 							w.n += 1
 							if w.n % V.shadowEvery == 0 then
@@ -415,6 +417,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 						if w.n % V.every == 0 then
 							edge += V.edge
 							earn(u, V.mp)
+							u.hp = math.min(u.full, u.hp + u.full * V.keep)
 							if u.step >= 3 then
 								w.open = t + V.openFor
 							end
@@ -430,6 +433,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 						w.follow = t + V.window
 					elseif m.class == "mage" then
 						earn(u, V.blowMp)
+						u.hp = math.min(u.full, u.hp + u.full * V.drink)
 					elseif m.class == "healer" and ender then
 						w.n = math.min(if u.step >= 4 then V.marks4 else V.marks, w.n + (if did.heavy then 2 else 1))
 					end
@@ -469,7 +473,8 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 				if t >= u.cd[s] and R() < 0.15 then
 					local V, w = Ways.of[m.class].v, u.way
 					local cost, more, hollow = m.cost[s] or 0.2, 0, 1
-					local heal = (m.heals or {})[s] or 0
+					-- (measured on someone at 2% Health, where a Healer's do half as much again)
+					local heal = ((m.heals or {})[s] or 0) / (if m.class == "healer" and u.step >= 2 then 1 + V.more else 1)
 					if m.class == "fighter" and (w.follow or 0) > t then
 						cost *= 1 - V.cheaper
 						more += V.moment
@@ -523,7 +528,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 								if (weak.wearyAt or 0) < t then
 									weak.weary = 0
 								end
-								local got = heal * (1 - math.min(V.wearyMost, (weak.weary or 0) * V.weary))
+								local got = heal * (1 - math.min(V.wearyMost, (weak.weary or 0) * V.weary)) * (if weak == u then V.own else 1)
 								weak.weary, weak.wearyAt = (weak.weary or 0) + 1, t + V.wearyFor
 								local need = math.min(got, 1 - weak.hp / weak.full) / heal
 								weak.hp = math.min(weak.full, weak.hp + weak.full * got * hollow * (if weak.hp < weak.full * V.low and u.step >= 2 then 1 + V.more else 1))
@@ -546,6 +551,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 								if (w.follow or 0) > t then
 									w.n += 1
 									w.follow = 0
+									u.hp = math.min(u.full, u.hp + u.full * V.keep)
 									if u.step >= 4 and w.n % V.echoEvery == 0 then
 										deal(u, dmg * hollow * V.echo, "way")
 									end
@@ -554,6 +560,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 								w.rush = t + V.last
 							elseif m.class == "mage" then
 								if w.n >= V.most and (s == "R" or s == "G") then
+									u.ward, u.wardTo = u.full * V.keep, t + V.keepFor
 									if u.step >= 4 then
 										deal(u, dmg * V.echo, "way")
 									end
@@ -612,15 +619,25 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			end
 			return n
 		end
+		-- (Extreme: a boss's blows go through part of what armour stops)
+		local function taken(u: any): number
+			return u.m.taken + (1 - u.m.taken) * (o.pierce or 0)
+		end
+		-- (a Mage's ward stands before their Health)
+		local function soak(u: any, n: number): number
+			local w = if (u.wardTo or 0) > t then math.min(n, u.ward or 0) else 0
+			u.ward = (u.ward or 0) - w
+			return n - w
+		end
 		-- a mark is for one of them; whoever stands near it may be caught too
 		if t >= nextMark then
 			nextMark = t + math.max(3.2, 7 - phase * 1.2) + R() * 1.5
 			local at = 1 + math.floor(R() * (#up + #allies))
 			for k, u in up do
 				if R() < hands.mark * (if k == at then 1 else 0.35) then
-					u.hp -= reach(u, math.min(dmg * 1.35 * u.m.taken, u.full * cap))
+					u.hp -= soak(u, reach(u, math.min(dmg * 1.35 * taken(u), u.full * cap)))
 					if u.m.class == "tanker" then
-						u.way.g = math.min(1, (u.way.g or 0) + Ways.grudge(math.min(dmg * 1.35 * u.m.taken / u.full, cap)) * Ways.of.tanker.v.own)
+						u.way.g = math.min(1, (u.way.g or 0) + Ways.grudge(math.min(dmg * 1.35 * taken(u) / u.full, cap)) * Ways.of.tanker.v.own)
 					end
 				elseif k == at and not hands.mash then
 					-- (slipped at the last moment, one time in three)
@@ -628,6 +645,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 						earn(u, Ways.EARN.dodge)
 						if u.m.class == "assassin" then
 							u.way.rush = t + Ways.of.assassin.v.last
+							u.hp = math.min(u.full, u.hp + u.full * Ways.of.assassin.v.slip)
 						end
 					end
 				end
@@ -651,7 +669,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 					earn(u, if parry then Ways.EARN.parry + V.parryMp else V.blockMp)
 				end
 				if R() < hands.melee * NEAR[u.m.class] then
-					u.hp -= reach(u, math.min(dmg * u.m.taken, u.full * cap))
+					u.hp -= soak(u, reach(u, math.min(dmg * taken(u), u.full * cap)))
 				end
 			elseif R() < 0.2 then
 				allies[at - #up].hp -= dmg * 0.45
@@ -660,8 +678,11 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		for k = #up, 1, -1 do
 			if up[k].hp <= 0 then
 				for _, x in up do
-					if x.m.class == "healer" and x.step >= 3 and (x.saveAt or 0) <= t then
+					if x.m.class == "healer" and x.step >= 3 and (x.saveAt or 0) <= t and (x ~= up[k] or (x.ownAt or 0) <= t) then
 						x.saveAt = t + Ways.of.healer.v.saveCd
+						if x == up[k] then
+							x.ownAt = t + Ways.of.healer.v.saveOwn
+						end
 						up[k].hp = up[k].full * Ways.of.healer.v.save
 						break
 					end
@@ -710,7 +731,7 @@ do
 	local d = (Rig.pack or env.pack).difficulties.extreme.foe
 	local function ex(o: any?): any
 		local out = o or {}
-		out.soft, out.bite, out.answers = d.hp * d.bossHp, d.dmg * d.bossDmg, d.answers
+		out.soft, out.bite, out.answers, out.pierce = d.hp * d.bossHp, d.dmg * d.bossDmg, d.answers, d.pierce
 		return out
 	end
 	local cells, sum = {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
