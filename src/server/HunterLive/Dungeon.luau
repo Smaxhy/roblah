@@ -3571,7 +3571,9 @@ function Dungeon.install(L: any)
 			return false
 		end
         chest.opened[player]=true
+        local prompt=chest.body:FindFirstChildWhichIsA("ProximityPrompt")
         local oldCrystals=life.mats and life.mats.crystals or 0
+        local oldCores=table.clone(life.mats and life.mats.cores or {})
         local known={}
         for _,id in life.gear or {} do known[id]=true end
         for _,id in life.stash or {} do known[id]=true end
@@ -3622,9 +3624,20 @@ function Dungeon.install(L: any)
 			result.loot = { rank = lootRank, chance = 1, minStars = if big then 2 else nil }
 			result.log ..= " And a weapon."
 		end
-		sim:applyResult(life, result, report)
+		local paid, whyNot = pcall(function()
+			sim:applyResult(life, result, report)
+		end)
+		if not paid then
+			-- (nothing was given: it stays shut, to be tried again)
+			chest.opened[player] = nil
+			warn("[BitLeveling] a chest could not be opened: " .. tostring(whyNot))
+			return false
+		end
 		if L.onChest then
-			pcall(L.onChest, player, session)
+			local okC, errC = pcall(L.onChest, player, session)
+			if not okC then
+				warn("[BitLeveling] a chest's crystals: " .. tostring(errC))
+			end
 		end
 		local gotPotion = false
 		if w and not inst.done and (w.potions or 0) < (if inst.danger then DANGER.potionCap else 3) and math.random() < (if big then 1 else 0.35) then
@@ -3661,7 +3674,14 @@ function Dungeon.install(L: any)
             gearId=entry.gearId or gearId
             if entry.text and entry.text:find("broker paid",1,true) then sold=true end
         end
-        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold,money=cash,crystals=delta,potion=gotPotion})
+        local core
+        for r=1,6 do
+            if ((life.mats and life.mats.cores or {})[r] or 0)>(oldCores[r] or 0) then core=string.sub("EDCBAS",r,r).."-rank core" end
+        end
+        local title=if chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED"
+        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold,money=cash,crystals=delta,potion=gotPotion,core=core,title=title})
+        -- (alone in here: an opened chest has nothing more to ask)
+        if not G.isGroup(inst) and prompt then prompt.Enabled=false end
         res.toast=nil
 		S.pushTo(player, res)
 		local p = chest.body.CFrame.Position
