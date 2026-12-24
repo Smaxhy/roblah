@@ -226,7 +226,8 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 			life.pending = nil
 			break
 		end
-		local pick = Rng.pick(brain, opts)
+		-- (ctx.pick: a player who always answers the same way: tests/life_choice_check)
+		local pick = (ctx.pick and ctx.pick(life, ev, opts, brain)) or Rng.pick(brain, opts)
 		if rec and #rec.choices < 12 and ev then
 			table.insert(rec.choices, { id = ev.id, age = life.age, label = tostring(pick.label or pick.index) })
 		end

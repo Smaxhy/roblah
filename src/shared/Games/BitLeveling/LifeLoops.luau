@@ -1028,7 +1028,7 @@ function LL.install(pack: any): any
 			table.insert(list, { loop = "review", n = 60 })
 		end
 		for _, at in { 35, 50, 65 } do
-			if age >= at and age <= at + 5 and not life.flags["ll_turned_" .. at] then
+			if age >= at and age <= at + 8 and not life.flags["ll_turned_" .. at] then
 				table.insert(list, { loop = "turn", n = 50 })
 			end
 		end

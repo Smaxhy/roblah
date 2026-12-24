@@ -1074,6 +1074,12 @@ function LS.install(pack: any): any
 			end
 		end
 		local room = math.max(0, limit - #out)
+		-- (the life's own card, once it has waited a year, has its place kept: the long stories used
+		-- to take every one for ten years, and everything at home waited behind it)
+		local own = not big and #loops > 0 and (deals[loops[1]] or 0) >= 1 and room > 0
+		if own then
+			room -= 1
+		end
 		for _, id in story do
 			if room > 0 then
 				room -= 1
@@ -1164,7 +1170,7 @@ function LS.install(pack: any): any
 		end
 		-- the life's own card comes last: where a story left room for it, or when it has waited a year
 		for i, id in loops do
-			if i == 1 and not big and (#out < limit or (deals[id] or 0) >= 1) then
+			if i == 1 and not big and (own or #out < limit) then
 				table.insert(out, id)
 			else
 				later(id)

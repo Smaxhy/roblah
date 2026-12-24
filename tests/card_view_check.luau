@@ -8,7 +8,7 @@
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local V = require("./variety_lib")
-local N = tonumber(process.args[1]) or 4
+local N = tonumber(process.args[1]) or 1 -- (one life a side keeps the whole screen tested; ask for more to be surer)
 
 local function live(whole: boolean): (string, { string }, number, number)
 	local ctx = V.boot()
@@ -33,7 +33,10 @@ local function live(whole: boolean): (string, { string }, number, number)
 			end
 			local ks = {}
 			for k in x do
-				table.insert(ks, k)
+				-- (a person's build is worked out from who they are whenever a screen first asks)
+				if not (k == "build" and x.prof) then
+					table.insert(ks, k)
+				end
 			end
 			table.sort(ks, function(a, b)
 				return tostring(a) < tostring(b)

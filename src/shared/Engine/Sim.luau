@@ -7157,6 +7157,10 @@ end
 -- the headless players in tests/ answer tens of thousands of cards)
 function Sim:cardView(life: any): any
 	self:settlePending(life)
+	-- (the whole view fills in who people are the first time it shows them: so does this)
+	for _, rel in life.relations or {} do
+		Party.ensure(self, life, rel)
+	end
 	return { pending = View.pending(self, life) }
 end
 
