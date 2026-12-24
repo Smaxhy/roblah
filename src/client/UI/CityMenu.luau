@@ -293,7 +293,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		local top = Layers.top()
 		local kind = top and top.kind
 		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
-		bar.ZIndex = if kind == "full" or kind == "scene" then 1 elseif kind and kind ~= "results" then 200 else 6
+		bar.ZIndex = if kind == "full" or kind == "scene" or kind == "mod" then 1 elseif kind and kind ~= "results" then 200 else 6
 		paintCorner()
 	end)
 

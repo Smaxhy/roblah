@@ -2108,7 +2108,7 @@ function App.start()
 				local look = life.appearance
 				return {
 					age = life.age,
-					waiting = life.waiting,
+					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
 						local AvatarView = require(script.Parent:WaitForChild("UI"):WaitForChild("AvatarView")) :: any
@@ -3356,6 +3356,8 @@ function App.start()
 			end
 		end)
 	end
+
+	ctx.inCity = inLiveCity -- (UI/AdminMenu's answer: a card it made is in your life, out of sight here)
 
 	-- ── the side panels, the menu, family names, lore, the mod menu ──
 	function actions.openLorePanel()

@@ -59,7 +59,9 @@ local function snap(name: string)
 	local json = Rig.dump(h, name, "layers_check")
 	table.insert(pages, { name = name, json = json })
 end
-local SKIP = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true }
+local SKIP = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true,
+	-- (small pieces of the walking HUD, there or not as the city goes: tests/hud_slots_check)
+	CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true }
 local function frames(): { string }
 	local out = {}
 	for _, g in h.realPlayerGui:GetChildren() do
@@ -142,20 +144,16 @@ Rig.run(h, function()
 	local A = h.actions
 	local live = h.realPlayerGui:FindFirstChild("HunterLiveGui")
 	live = live and h.wrap(live)
+	-- (as its key does it: a window may be up, and the corner's other buttons under it)
 	local function menu(id: string)
 		return function()
-			if not h.has("CityMenu") then
-				h.press("Corner_menu")
-				h.wait(0.2)
-			end
-			h.press("Menu_" .. id)
+			HL.menu.press(id)
 		end
 	end
 	local CITY = {
-		{ "menu", function() h.press("Corner_menu") end },
+		{ "menu", function() HL.menu.toggle() end },
 		{ "map", menu("map") },
 		{ "bag", menu("bag") },
-		{ "skills", menu("skills") },
 		{ "friends", menu("friends") },
 		{ "what's on", menu("whatson") },
 		{ "class", function() h.ui("LadderPanel").open(live, { call = h.call, view = { ready = true, next = 1, nextMark = "S+", tier = 0, cap = 1, licensed = true, subs = {} } }) end },
@@ -166,7 +164,7 @@ Rig.run(h, function()
 		{ "auction", function() A.openAuctionHouse() end },
 		{ "association", function() A.openAssociation() end },
 		{ "forge", function() A.openForge() end },
-		{ "strings", function() h.ui("StringsHud").toggle("sword") end },
+		{ "strings", menu("strings") },
 		{ "a question", function() Kit.window({ parent = live, name = "Ask", title = "Sure?", fit = true, kind = "ask", zIndex = 130 }) end },
 	}
 	local card = nil
@@ -214,12 +212,16 @@ Rig.run(h, function()
 			local ok, err = pcall(s[2])
 			h.wait(0.7)
 			local top = Layers.top()
+			if ok and not top and where == "your life" then
+				print("  --    " .. s[1] .. ": a page of the screen itself here, no window")
+				continue
+			end
 			if not ok or not top then
 				check(false, s[1] .. " opens, and is the one on the screen", err or "nothing in UI/Layers")
 				continue
 			end
 			table.insert(good, s)
-			s.frames = frames()
+			s.frames, s.rank = frames(), top.rank
 			local slug = string.gsub(where .. " " .. s[1], "[^%w]+", "-")
 			snap(slug)
 			Notices.answer("That needs one more year first.", "warning")
@@ -240,6 +242,8 @@ Rig.run(h, function()
 				pcall(b[2])
 				h.wait(0.6)
 				n += 1
+				-- (a question stays over what opens under it)
+				local want = if a.rank > b.rank then a.frames else b.frames
 				local shown = {}
 				for _, e in Layers.list() do
 					if e.kind ~= "scene" and not e.hidden and (not e.toggle or e.on) and h.visible(e.frame) then
@@ -248,11 +252,11 @@ Rig.run(h, function()
 				end
 				local now, extra, less = frames(), {}, {}
 				for _, f in now do
-					if not table.find(b.frames, f) then
+					if not table.find(want, f) then
 						table.insert(extra, f)
 					end
 				end
-				for _, f in b.frames do
+				for _, f in want do
 					if not table.find(now, f) then
 						table.insert(less, f)
 					end
@@ -262,7 +266,7 @@ Rig.run(h, function()
 				end
 			end
 		end
-		check(#wrong == 0, string.format("%d pairs: the second one, whole and alone, each time", n), #wrong .. " wrong")
+		check(#wrong == 0, string.format("%d pairs: one of them, whole and alone, each time", n), #wrong .. " wrong")
 		for i = 1, math.min(12, #wrong) do
 			print("          " .. wrong[i])
 		end

@@ -204,6 +204,19 @@ local function remember(job: any)
 	end
 end
 
+-- what a press is answered with. A card it put into your own life can't be seen from the city or a
+-- Gate (res.card, server/Admin): the answer says where it is
+local function wordsOf(ctx: any, res: any): string
+	if not res.ok then
+		return res.error or "That didn't work."
+	end
+	local words = res.toast or "Done."
+	if res.card and ctx.inCity and ctx.inCity() then
+		words ..= " The card waits in your life: press MY LIFE."
+	end
+	return words
+end
+
 local working = false
 function AdminMenu.again(ctx: any)
 	local job = mem.last[1]
@@ -219,7 +232,7 @@ function AdminMenu.again(ctx: any)
 	working = true
 	send(ctx, job, function(res)
 		working = false
-		local words = if res.ok then (res.toast or "Done.") else (res.error or "That didn't work.")
+		local words = wordsOf(ctx, res)
 		if current and not current.isClosed() then
 			current.said(words, res.ok)
 		elseif ctx.toast then
@@ -246,7 +259,7 @@ function AdminMenu.press(ctx: any, id: string)
 	end
 	send(ctx, { id = e.id, name = e.n, payload = Index.payload(e, mem.knobs), c = e.a.c }, function(res)
 		if ctx.toast then
-			ctx.toast(if res.ok then (res.toast or "Done.") else (res.error or "That didn't work."))
+			ctx.toast(wordsOf(ctx, res))
 		end
 	end)
 end
@@ -282,7 +295,8 @@ function AdminMenu.hook(ctx: any, toggle: () -> ())
 end
 
 function AdminMenu.open(ctx: any, layer: Instance?)
-	local gui = new("ScreenGui", { Name = "LifeSimModMenu", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 60, Parent = if layer then layer:FindFirstAncestorOfClass("PlayerGui") or layer.Parent.Parent else game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") })
+	-- (over Rank Day, YOU FELL and the curtain, under the loading screen: UI/Layers "mod")
+	local gui = new("ScreenGui", { Name = "LifeSimModMenu", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 160, Parent = if layer then layer:FindFirstAncestorOfClass("PlayerGui") or layer.Parent.Parent else game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") })
 	local room = new("Frame", { Name = "Room", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = gui })
 	local scale = new("UIScale", { Parent = room })
 	local abs = gui.AbsoluteSize
@@ -320,7 +334,7 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 			gui:Destroy()
 		end)
 	end
-	w = Kit.window({ parent = room, name = "ModMenu", title = "Mod menu", sub = "Loading...", page = true, size = Vector2.new(980, 720), zIndex = 5, onClose = finish })
+	w = Kit.window({ parent = room, name = "ModMenu", title = "Mod menu", sub = "Loading...", page = true, kind = "mod", size = Vector2.new(980, 720), zIndex = 5, onClose = finish })
 	function handle.close()
 		w.close()
 		finish()
@@ -480,7 +494,7 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 			elseif res.ok and not payload.sure then
 				remember(job)
 			end
-			local words = if res.ok then (res.toast or "Done.") else (res.error or "That didn't work.")
+			local words = wordsOf(ctx, res)
 			if closed then
 				if ctx.toast then
 					ctx.toast(words)

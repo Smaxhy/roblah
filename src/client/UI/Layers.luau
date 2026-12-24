@@ -10,6 +10,8 @@
 		3 ask      a question over any of them (leave the Gate?)
 		4 results  what a Gate gave
 		5 scene    a cutscene, Rank Day, YOU FELL
+	  mod        the mod menu, a tool: over everything, and nothing hides or closes it but itself. Only
+	             the windows (panel, menu, ask) step aside for it; a card, results or a scene go on under it
 	(An answer to a press, client/Notices, is one slim line beside the window: UI/Alerts.)
 
 	Only ONE entry shows: the highest kind, and the newest of that kind. What it covers is hidden,
@@ -28,7 +30,7 @@
 ]]
 
 local Layers = {}
-Layers.RANK = { menu = 1, panel = 1, full = 1, card = 1, ask = 2, results = 3, scene = 4 }
+Layers.RANK = { menu = 1, panel = 1, full = 1, card = 1, ask = 2, results = 3, scene = 4, mod = 9 }
 
 local entries: { any } = {}
 local listeners: { () -> () } = {}
@@ -78,14 +80,30 @@ local function show(e: any, on: boolean)
 		end
 	end)
 end
+-- does `top` hide `e`?
+local function hides(top: any, e: any): boolean
+	if e == top or e.kind == "scene" or e.kind == "mod" then
+		return false
+	end
+	return top.kind ~= "mod" or (e.rank <= 2 and e.kind ~= "card")
+end
 local function place()
 	if placing then
 		return
 	end
 	placing = true
 	local top = Layers.top()
+	-- (under the mod menu the rest keep their own order)
+	local under: any = nil
+	if top and top.kind == "mod" then
+		for _, e in entries do
+			if e.kind ~= "mod" and alive(e) and (e.kind == "card" or e.rank > 2) and (not under or e.rank > under.rank or (e.rank == under.rank and e.seq > under.seq)) then
+				under = e
+			end
+		end
+	end
 	for _, e in table.clone(entries) do
-		if e ~= top and alive(e) and not (e.kind == "scene") then
+		if alive(e) and e ~= under and (hides(top, e) or (under ~= nil and hides(under, e))) then
 			if e.toggle then
 				-- (a kept frame's Visible is its own "open": it is closed, not hidden)
 				if e.close then
@@ -98,6 +116,9 @@ local function place()
 	end
 	if top then
 		show(top, true)
+	end
+	if under then
+		show(under, true)
 	end
 	placing = false
 	if top ~= shownTop then
