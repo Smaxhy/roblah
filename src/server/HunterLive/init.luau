@@ -1073,7 +1073,15 @@ function HunterLive.install(S)
 			table.insert(walkerRanks, if okR and r then r else 0)
 		end
 		local inc = HW.spawn(live, { cfg = cfg, mode = mode, year = 10, district = cityDistrict, districtId = "live", place = site.kind, rank = force and force.rank, kind = force and force.kind, rankWeights = if HW.liveRankWeights then HW.liveRankWeights(mode, walkerRanks) else nil })
+		if (force == nil or force.clock) and Pacing.standsIn(pacer, inc.rank, inc.kind) then
+			return nil
+		end
 		inc.placeName = site.label
+		-- (a posted Gate: what the board says is what it is, and it waits for a Hunter)
+		inc.posted = force ~= nil and force.posted or nil
+		if inc.posted then
+			inc.readRank, inc.unseen, inc.late = inc.rank, nil, nil
+		end
         local types=cfg.dungeons
         if types and inc.dungeon then
             local pool=recentWorlds[inc.rank] or {}
@@ -1094,6 +1102,9 @@ function HunterLive.install(S)
             if #pool>4 then table.remove(pool,1) end
         end
 		HW.lifecycle(live, inc, { mode = mode, breakDays = cfg.breakDays, capacity = HW.capacityFor(cfg, mode, cityDistrict, #incidents * 2) })
+		if inc.posted then
+			inc.broke, inc.outcome = false, "cleared"
+		end
 		serial += 1
 		inc.id = serial
 		inc.site = site
@@ -1149,6 +1160,9 @@ function HunterLive.install(S)
 			raid = if inc.raidDay and not inc.late then found + 80 else nil,
 			breakAt = if inc.broke then 54 + math.min(85, (inc.breakDays or 7) * DAY) + (if inc.unseen then 0 else found) else nil,
 		}
+		if inc.posted then
+			inc.at.raid, inc.at.breakAt = pacer.cfg.posted.hold, nil
+		end
 		table.insert(incidents, inc)
 		local rw = HW.rankWord(inc.readRank)
 		stage(inc, "appeared", says(inc, "appeared"))
@@ -1160,7 +1174,7 @@ function HunterLive.install(S)
 		-- (who is near hears it's beside them; who is far off is told the way: the HUD's tracker
 		-- points at the nearest Gate too, when none is near)
 		-- (only a Gate that fits them and stands near them; every other one is on the tracker and in the news)
-		if S.HunterLive.voice then
+		if S.HunterLive.voice and not inc.posted then
 			for player, at in walkers() do
 				local d = Vector3.new(inc.pos.X - at.X, 0, inc.pos.Z - at.Z).Magnitude
 				S.HunterLive.voice.tell({ players = { player }, key = "gate:" .. tostring(inc.id), title = "A GATE NEAR YOU", rank = inc.readRank, at = inc.pos, tone = "warning", text = string.format("%s, %d m %s of you. It looks %s.", inc.label, math.floor(d / 10 + 0.5) * 10, compass(at, inc.pos), rw) })
@@ -4123,6 +4137,13 @@ function HunterLive.install(S)
 				end,
 			-- (a Gate cleared, pulled out of or lost: the long game's XP)
 			onFinish = function(inst: any, outcome: string)
+				-- (a posted Gate somebody cleared closes behind them; the next opens soon after)
+				for _, inc in incidents do
+					if outcome == "won" and inc.posted and inc.key ~= nil and inc.key == inst.gateKey and not inc.closing then
+						inc.closing, inc.resolved = true, true
+						inc.closeAt = os.clock() - inc.t0 + 8
+					end
+				end
 				if Prog then
 					Prog.gateEnd(inst, outcome)
 				end
@@ -6225,6 +6246,71 @@ function HunterLive.install(S)
 
 	-- ── the clock ──
 	local nextAt = os.clock() + (liveCfg.firstDelay or 45)
+	-- there is always a Gate to walk into: a posted one opens near whoever has none (Pacing)
+	local postAt = nextAt - 15
+	local noneFor: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local function posted(now: number)
+		local c = pacer.cfg.posted
+		if type(c) ~= "table" or now < postAt then
+			return
+		end
+		postAt = now + 3
+		local out, open = {}, {}
+		for player, at in walkers() do
+			local okR, r = pcall(rankOf, S.sessions[player])
+			if okR and r and r > 0 then
+				table.insert(out, { at = at, rank = r, player = player, skip = now < (noneFor[player] or 0) })
+			end
+		end
+		for _, inc in incidents do
+			local free = not inc.auction and not inc.owner and not inc.sealed and not inc.closing and not inc.unseen
+			if free and not inc.inside then
+				table.insert(open, { at = inc.pos, rank = inc.readRank or 1, posted = inc.posted })
+			end
+			-- (nobody near it any more: the Association sends its own team, and the next opens elsewhere)
+			if inc.posted and not inc.raidSent then
+				local near = false
+				for _, inst in (S.HunterLive.dungeons and S.HunterLive.dungeons.instances) or {} do
+					near = near or inst.gateKey ~= nil and inst.gateKey == inc.key and not inst.done
+				end
+				if near then
+					inc.at.raid = math.max(inc.at.raid or 0, now - inc.t0 + 60) -- (a Hunter is inside: nobody else is sent)
+				end
+				for _, w in out do
+					near = near or Vector3.new(w.at.X - inc.pos.X, 0, w.at.Z - inc.pos.Z).Magnitude <= c.far
+				end
+				inc.lonely = if near then nil else (inc.lonely or now)
+				if inc.lonely and now - inc.lonely >= c.lonely then
+					inc.at.raid = math.min(inc.at.raid or math.huge, now - inc.t0)
+				end
+			end
+		end
+		local w = Pacing.wantsPosted(pacer, out, open)
+		if not w then
+			pacer.wantedAt = nil
+			return
+		end
+		pacer.wantedAt = pacer.wantedAt or now
+		local held = false
+		for _, g in open do
+			held = held or g.posted == true
+		end
+		if now - pacer.wantedAt < c.after or held and now - (pacer.postedAt or -1e9) < c.next then
+			return
+		end
+		pacer.wantedAt = nil
+		local avoid = {}
+		for _, other in incidents do
+			table.insert(avoid, other.pos)
+		end
+		local site = Pacing.pickSite(pacer, Map, { by = w.at, hour = cityHour(), avoid = avoid })
+		if site and spawnIncident({ site = site, rank = Pacing.postedRank(pacer, w.rank), kind = "gate", posted = true }) then
+			pacer.credit = math.min(3, (pacer.credit or 0) + c.instead)
+			pacer.postedAt = now
+		elseif not site then
+			noneFor[w.player] = now + 30 -- (nowhere to put one by them: whoever else has none goes first)
+		end
+	end
 	local acc, accNpc = 0, 0
 	-- (each part of the city's step on its own: one that breaks in a real server says so once,
 	-- in the Output and in Studio's health block, and the rest, the dungeons too, keep going)
@@ -6341,12 +6427,17 @@ function HunterLive.install(S)
 		for _, inc in table.clone(incidents) do
 			guarded("Gates", tick, inc, now)
 		end
+		guarded("Posted Gates", posted, now)
 		-- a new Gate, now and then: quiet spells, then two close together (Pacing; more often
 		-- in a High-Danger World and in the later eras)
 		if now >= nextAt then
 			local modeId = worldMode()
 			-- (a city that already holds all the Gates it can: this one waits for a free slot)
-			local full = #incidents >= (liveCfg.maxIncidents or 2)
+			local held = 0
+			for _, inc in incidents do
+				held += if inc.posted then 0 else 1 -- (posted ones have their own number)
+			end
+			local full = held >= (liveCfg.maxIncidents or 2)
 			local gap = Pacing.nextGap(pacer, { mode = modeId, era = eraRate(), full = full })
 			nextAt = now + gap
 			if not full and #Players:GetPlayers() > 0 then
@@ -6355,14 +6446,14 @@ function HunterLive.install(S)
                     local rank=rankOf(session)
                     if rank==1 or rank==2 then rookie=true break end
                 end
-                for _,inc in incidents do if inc.rank==1 then rookie=false break end end
+                for _,inc in incidents do if inc.rank==1 and not inc.posted then rookie=false break end end
                 -- (the live city's own Red Gates and Double Dungeons: server/HunterLive/Hunts, H.rare)
                 local rarePick = nil
                 if not rookie and S.HunterLive.hunts then
                     local okR, pick = pcall(S.HunterLive.hunts.rare.pick)
                     rarePick = if okR and type(pick) == "table" then pick else nil
                 end
-                spawnIncident(if rookie then {rank=1,kind="gate"} else rarePick)
+                spawnIncident(if rookie then {rank=1,kind="gate",clock=true} else rarePick)
 			end
 		end
 	end)
