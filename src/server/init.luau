@@ -997,10 +997,10 @@ function Server.start()
 		if target then
 			if type(target)~="number" or target%1~=0 or target<1 or target>limit then return {ok=false,error="Invalid slot."} end
 			local l = data.life
-			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run or l.pending)) then
-				-- (which of them it is: the way out differs)
-				local why = if player.Character then "Leave the city first." elseif Crews.crewOf(player.UserId) then "Leave your crew first."
-					elseif l and l.pending then "Your life is waiting for a choice. Press CONTINUE and answer it first." else "Finish what you're doing first."
+			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run)) then
+				-- (which of them it is: the way out differs. A choice your life waits for is kept with
+				-- it, as when you leave the game: every newborn has one, and it kept you in the slot)
+				local why = if player.Character then "Leave the city first." elseif Crews.crewOf(player.UserId) then "Leave your crew first." else "Finish what you're doing first."
 				return {ok=false,error=why}
 			end
 			if payload.wipe then

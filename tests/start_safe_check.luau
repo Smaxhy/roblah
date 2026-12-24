@@ -397,7 +397,7 @@ local function driver()
 		h.closeSheets()
 		h.actions.showMenu()
 		h.wait(1)
-		slot(1)
+		check(slot(1) and h.serverLife().id == first.id, "from one life to the other", h.state.lastError)
 		h.actions.showMenu()
 		h.wait(1)
 		h.press("More_SLOTS")
@@ -413,7 +413,7 @@ local function driver()
 		h.press(sure)
 		h.wait(0.6)
 		local slots = h.session().profile.Data.characterSlots
-		check(sure ~= nil and h.has("Slot_2") and not h.has("Wipe_2") and h.serverLife().id == first.id and (slots == nil or slots["2"] == nil), "KEEP IT keeps it; Delete, pressed twice, clears slot 2 once, and the life you play is untouched")
+		check(sure ~= nil and h.has("Slot_2") and not h.has("Wipe_2") and h.serverLife().id == first.id and (slots == nil or slots["2"] == nil), "KEEP IT keeps it; Delete, pressed twice, clears slot 2 once, and the life you play is untouched", string.format("button %s, slot row %s, still clearable %s, playing %s of %s and %s, kept %s", tostring(sure ~= nil), tostring(h.has("Slot_2")), tostring(h.has("Wipe_2")), tostring(h.serverLife() and h.serverLife().first), first.first, second.first, tostring(slots and slots["2"] ~= nil)))
 		h.press("Back")
 		h.wait(0.5)
 		h.actions.showMenu()
@@ -469,6 +469,7 @@ local function driver()
 	print("7. the entry script")
 	do
 		local LS = h.ui("LoadingScreen")
+		local FR = h.require(h.clientRoot.FigureReady)
 		local OC = h.require(h.clientRoot.OpeningCutscene)
 		local function boot(name: string, fault: (() -> (() -> ())?)?, max: number)
 			fresh()
@@ -509,7 +510,12 @@ local function driver()
 		h.require(h.clientRoot.BackdropSkyline).isReady = function()
 			return true
 		end
-		local steps = {}
+		local steps, seen = {}, {}
+		local count = FR.count
+		FR.count = function(...)
+			seen = { count(...) }
+			return table.unpack(seen)
+		end
 		local set = LS.show
 		LS.show = function(...)
 			local ls = set(...)
@@ -526,6 +532,9 @@ local function driver()
 		local first, t = boot("as it should be", nil, 60)
 		LS.show = set
 		local KFD = h.require(h.sharedRoot.Hunter.KitFromData)
+		local G = h.require(h.sharedRoot.Hunter.GarbClient)
+		print(string.format("        your character: %s, clothes %s/%s", table.concat(seen, " of "), tostring(G.failed), tostring(G.ready)))
+		FR.count = count
 		print("        the kit: " .. tostring(KFD.state("kit")) .. ", " .. table.concat({ KFD.progress("kit") }, " "))
 		print("        " .. table.concat(steps, ", "))
 		check(first and t ~= nil and t >= 7 and t <= 24, string.format("the loading screen is up from the first frame, 7 s at least, and the menu after the opening (%.1f s in all, 3 of them the opening)", t or -1), t)
