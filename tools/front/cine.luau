@@ -3,6 +3,8 @@
 	DungeonBuilder) with the real boss at its real size, for tools/blender/front_shots.py:
 		lune run tools/front/cine -- <outdir> <scene> [seconds...]
 	scene: a boss's id (Games/BitLeveling/BossScenes), "gateEnter", "gateCleared", "gateFailed",
+	or "<boss>@phase:<shed|horns|blaze|blade|dark>", "<boss>@last:<class>[:<subclass, crowned>]";
+	"<boss>@in:<staging>" plays another way in on that body;
 	"doorCloses", "crowning1", "crowning2", "crowning3", "classUp", "rankUp".
 	With no moments named: one in the middle of each shot. Each also gets its words (<name>.gui.json).
 ]]
@@ -20,6 +22,13 @@ for _, a in process.args do
 	end
 end
 local OUT, SCENE = args[1], args[2] or "gateCleared"
+local BEAT, WAY, CROWN = nil, nil, nil
+if string.find(SCENE, "@") then
+	local a, b = string.match(SCENE, "^(.-)@(.+)$")
+	local q = string.split(b, ":")
+	SCENE, BEAT, WAY, CROWN = a, q[1], q[2], q[3]
+end
+local LABEL = SCENE .. (if BEAT then "-" .. (CROWN or WAY or BEAT) else "")
 fs.writeDir(OUT)
 local env = Stage.new({ device = "laptop", loud = true })
 Dump.kit(env)
@@ -109,7 +118,7 @@ if bossy then
 	table.insert(actors, boss)
 	away = 14 + scene.tall * 1.1
 end
-local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = "katana", stars = 4 }, rank = math.min(6, scene.rank), class = "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
+local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "staff", healer = "staff", tanker = "shield", ranger = "longbow", fighter = "greatsword" })[WAY or ""] or "katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
 local stand = V(spot.X, floor, spot.Z) + way * away
 me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
 table.insert(actors, me)
@@ -162,7 +171,20 @@ if bossy then
 	local okS, score = pcall(function()
 		return EncounterScore.bind(boss.model, id, DB.themeFor({ boss = id }), scene.rank, nil)
 	end)
-	data = { kind = "bossIntro", at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = 3, score = if okS then score else nil }
+	data = { kind = "bossIntro", boss = id, theme = scene.theme, at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(Loader.require(env.shared.Games.BitLeveling.BossEntrances).pick(id, scene.kind, scene.theme)), score = if okS then score else nil }
+	if BEAT == "phase" then
+		data.kind, data.way, data.phase, data.of, data.hold, data.line = "bossPhase", WAY, 2, 3, 2.6, "It stops holding back."
+	elseif BEAT == "in" then
+		data.staging = WAY
+		data.hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
+	elseif BEAT == "last" then
+		me.model:SetAttribute("Class", WAY)
+		me.model:SetAttribute("Subclass", CROWN)
+		me.model:SetAttribute("CrownPath", CROWN)
+		me:stance(99)
+		data.kind, data.killer, data.who, data.hold = "lastBlow", player.UserId, "Tester", 3.1
+		boss.model:SetAttribute("FilmedEnd", true)
+	end
 	print("score", okS, if okS and score then score.script .. " form " .. tostring(score.form) else score)
 end
 local plan = Cine.plan(data)
@@ -211,7 +233,7 @@ for _, m in moments do
 		break
 	end
 	n += 1
-	local name = string.format("%s_%d", SCENE, n)
+	local name = string.format("%s_%d", LABEL, n)
 	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = 640, h = 360 })
 	Dump.gui(env, string.format("%s/%s.gui.json", OUT, name), name)
 	print(name, string.format("%.2f", t), #f.parts, #f.rigs, #f.lights, "eye", cam.CFrame.Position)

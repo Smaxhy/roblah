@@ -27,7 +27,7 @@ A short map of what exists now. The sections below go deeper.
 | My places | homes, buildings, relics and the auction on one screen. Each place has a lot in the city (three lanes of six), a street side and an inside that grow by tier, one decision a year, callers, trouble, staff, set spots | rules: `Games/BitLeveling/Assets.luau` (prices, effects), `Property.luau` (what happens there), `Homes.luau`; server: `HunterEstate.luau` (`as...`, `pl...`), `HunterLive/PlaceRooms.luau`, `Homes.luau`; looks: `Hunter/PlaceLook.luau`, `PlaceInside.luau`, `client/PlaceSets.luau`; screen: `client/UI/PlacesUI.luau` | `property_check`, `places_live_check`, `homes_check`, `assets_check` |
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
-| With friends | WITH FRIENDS on the title, or Friends in the city: ask, they say yes, PLAY TOGETHER moves everyone to a server of their own (`server/FriendServers`, a reserved server; the save is let go first and opened again if it fails, `server/SaveMoves`). Alone you are on a public server. Rankings, guild wars' week, island records, the auction and big news are the same on every server (`server/Worldwide`, failed writes in `server/Outbox`). Teleports only work in the published game. `tests/friends_server_check`, `tests/friends_live_check` |
+| With friends | WITH FRIENDS on the title, or Friends in the city: ask, they say yes, PLAY TOGETHER moves everyone to a server of their own (`server/FriendServers`, a reserved server; the save is let go first and opened again if it fails, `server/SaveMoves`). Alone you are on a public server. Rankings, guild wars' week, island records, the auction and big news are the same on every server (`server/Worldwide`, failed writes in `server/Outbox`). Teleports only work in the published game: what to turn on and a five-step test are in [`FRIENDS.md`](FRIENDS.md). `tests/friends_server_check`, `tests/friends_live_check` |
 | Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
@@ -1717,6 +1717,33 @@ an investment gives back in `LL.BETS`.
   `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
 - A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.
 
+<<<<<<< HEAD
+## 20. A boss comes in, changes and falls (filmed scenes in a fight)
+
+| What | Where |
+| --- | --- |
+| Which boss comes in which way, and every hold time | `Games/BitLeveling/BossEntrances.luau` (server and client read the same table) |
+| The set a scene is built with | `client/BossSet.luau` (its header lists every tool) |
+| The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
+| Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
+| Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
+| The fight held for it | `server/HunterLive/Dungeon.luau`: `hold`, `phaseScene`, `lastBlow`, `D.skipIntro` |
+
+Hold times (`BossEntrances`):
+
+- An entrance: `Entrances.seconds(way, seen, mid)`, 4 to 7 s; 1.5 s when everyone there has met it.
+- A class trial's keeper: `Entrances.trials[tier]` is its way in, held for `Entrances.seconds` of it.
+- A phase change: `PHASE` 2.6 s, `PHASE_SEEN` 1.1 s. Held for less than 1.8 s it is words alone.
+- The last blow: `FALL` 3.1 s, nothing when seen.
+- An island's boss: `ISLAND` 6.2 s (`islands` says which way).
+
+Rules every scene keeps, each with a test in `tests/boss_scenes_check` or section 9 of
+`tests/boss_games_check`: nobody is hurt or moved while it runs; it ends where your camera is; a
+party skips it by majority; nothing over an open menu; one at a time; less of everything on Low. If a
+frame fails, the lens is lost, the boss goes, you fall, leave or get a new body, or the Gate ends,
+the camera is yours within a second. A scene takes the room's size from rays and the named spots as
+it plays, never from a table.
+=======
 ## 20. The Red Gate is a forest
 
 A Red Gate (1 live Gate in 50, `HunterWork.RED`) looks like any other for three seconds. Then its light
@@ -1755,3 +1782,4 @@ penalty. A Hunter never gets one of the last five (`life.hw.gateTurns`), nor twi
 has kegs or a gong about one time in three, and the boss is found hurt, asleep or with two elites in three
 runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
 menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.
+>>>>>>> integ-1224g

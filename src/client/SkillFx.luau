@@ -1211,7 +1211,9 @@ SHAPES.legion = function(d, I)
 		end
 		local row=math.floor((i-1)/4)
         local side=((i-1)%4-(math.min(army-row*4,4)-1)/2)*4
-        local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1] else style
+        local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1]
+			elseif style=="wolfpack" then "wolf" -- (five beasts are five, not five packs of three)
+			else style
         buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration)
 	end
 	flourish(I, I.to + Vector3.new(0, 1, 0), 1)

@@ -268,7 +268,7 @@ def draw(path, out):
         if i in hidden:
             continue
         Rp, pos = WS.matrix(p[2])
-        sv, st = WS.SHAPES.get(p[5]) or WS.SHAPES["Block"]
+        sv, st = WS.SHAPES.get({"Sphere": "Ball"}.get(p[5], p[5])) or WS.SHAPES["Block"]
         size = np.full(3, min(p[1])) if p[5] == "Ball" else np.array([p[1][0], min(p[1][1:]), min(p[1][1:])]) if p[5] == "Cylinder" else np.array(p[1])
         put(p[0], p[4], (sv * size) @ Rp.T + pos, st, p[3], p[6])
     for k, b in buckets.items():
