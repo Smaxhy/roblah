@@ -660,6 +660,12 @@ function Rig.world(spec: any): any
 end
 
 function Rig.dump(h, name: string, note: string?): (string, number)
+	-- (the mod menu's own notes in the life's log: no player ever reads them)
+	for _, d in h.realPlayerGui:GetDescendants() do
+		if d:IsA("TextLabel") and (string.find(d.Text, "^Something changed%. %(") or string.find(d.Text, "^Flag [%w_]+ set%.$")) then
+			d.Visible = false
+		end
+	end
 	-- ViewportFrames: the sheet renderer draws a camera looking along an axis reliably
 	h.garbMeshes = nil
 	local guis, defaults, count = Rig.guis(h)
