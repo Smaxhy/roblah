@@ -39,6 +39,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady")) :: any
+local LookPics = require(script.Parent:WaitForChild("LookPics")) :: any -- (a picture for every option)
 local C, F = Theme.colors, Theme.fonts
 -- (Kit: the tab strip that scrolls, its ends that fade, the tab you're on brought into view)
 local okKit, Kit = pcall(function()
@@ -645,7 +646,22 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		b:SetAttribute("Locked", shut)
 		corner(b, 6)
 		stroke(b, if on then ACCENT else C.stroke, if on then 0 else 0.7)
-		if shut then
+		if LookPics.has(field) then
+			-- (the thing itself, its name under it; locked: a lock and the short way to get it)
+			local box = LookPics.tile(b, field, o.id, function()
+				return look
+			end)
+			local name = make("TextLabel", { Name = "OptionName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, if shut then -16 else -2), Size = UDim2.new(1, -12, 0, if shut then 15 else 28), BackgroundTransparency = 1, Text = o.name, TextWrapped = not shut, TextTruncate = if shut then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None, TextColor3 = if on then Color3.new(1, 1, 1) elseif shut then C.sub else C.text, FontFace = if on then F.uiBold else F.ui, TextSize = 12, LineHeight = 1 }, b)
+			local _n = name
+			if shut then
+				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -2), Size = UDim2.new(1, -12, 0, 14), BackgroundTransparency = 1, Text = Unlocks.short(Unlocks.rule(field, o.id)), TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.ui, TextSize = 12 }, b)
+				local lockIcon = make("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 9), Size = UDim2.fromOffset(9, 7), BackgroundColor3 = GOLDISH, BorderSizePixel = 0, ZIndex = 4 }, box)
+				corner(lockIcon, 2)
+				local shackle = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(5, 5), BackgroundTransparency = 1, ZIndex = 4 }, lockIcon)
+				corner(shackle, 100)
+				stroke(shackle, GOLDISH, 0, 1.5)
+			end
+		elseif shut then
 			-- (locked: the name, and under it a lock and the short way to get it; a long name
 			-- gives a point or two of size; the whole way shows when it is tried on)
 			local name = make("TextLabel", { Position = UDim2.fromOffset(12, 3), Size = UDim2.new(1, -16, 0, 17), BackgroundTransparency = 1, Text = o.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = if on then Color3.new(1, 1, 1) else C.sub, FontFace = if on then F.uiBold else F.ui, TextSize = 13 }, b)
@@ -662,7 +678,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		-- a stripe in the colour of the class it suits
 		local cls = type(o.cls) == "string" and string.match(o.cls, "^[^,]+")
 		if cls then
-			local bar = make("Frame", { Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 3, 1, -12), BackgroundColor3 = classColor(cls), BorderSizePixel = 0 }, b)
+			local bar = make("Frame", { Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 3, 1, -12), BackgroundColor3 = classColor(cls), BorderSizePixel = 0, ZIndex = 3 }, b)
 			corner(bar, 2)
 		end
 		b.Activated:Connect(function()
@@ -710,6 +726,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 	local function fieldSection(order: number, field: string)
+		local CELL = if LookPics.has(field) then UDim2.fromOffset(108, 122) else UDim2.fromOffset(160, 40)
 		local listName = Looks.FIELDS[field]
 		local list = Looks[listName]
 		local cur = Looks.find(listName, look[field])
@@ -744,7 +761,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			-- the tops by kind
 			for gi, groupName in TOP_GROUPS do
 				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = groupName, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 12 }, section)
-				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 40))
+				local g = grid(section, gi * 2 + 1, CELL)
 				for i, o in list do
 					if o.group == groupName then
 						option(g, i, o, field)
@@ -763,7 +780,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 			for gi, gname in groups do
 				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 12 }, section)
-				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 40))
+				local g = grid(section, gi * 2 + 1, CELL)
 				for i, o in list do
 					if (o.group or "Everyday armour") == gname then
 						option(g, i, o, field)
@@ -771,7 +788,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end
 			end
 		else
-			local g = grid(section, 1, UDim2.fromOffset(160, 40))
+			local g = grid(section, 1, CELL)
 			for i, o in list do
 				option(g, i, o, field)
 			end
@@ -951,6 +968,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	renderTab = function()
+		LookPics.hold() -- (the pictures that are still right go back into the new list)
 		for _, c in body:GetChildren() do
 			if not c:IsA("UIListLayout") and not c:IsA("UIPadding") then
 				c:Destroy()
