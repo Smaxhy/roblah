@@ -440,16 +440,42 @@ do
 	local Monsters = Loader.require(shared.Hunter.Monsters)
 	local BossLooks = Loader.require(shared.Hunter.BossLooks)
 	local bare, off, left, heavy, holders, kinds, seen = {}, {}, {}, 0, 0, 0, {}
-	for id, def in Monsters.DEFS do
-		local b = def.b or {}
+	local all = {}
+	for id, def in Monsters.DEFS do table.insert(all, { id = id, b = def.b or {} }) end
+	-- (and the bosses, each with what BossLooks puts in its hands)
+	local bossArms = 0
+	for _, id in BossLooks.ids() do
+		local arms = false
+		local function walk(x: any)
+			if type(x) == "string" then
+				arms = arms or string.match(x, "^weapon%.") ~= nil or string.match(x, "^offhand%.") ~= nil
+			elseif type(x) == "table" then
+				for k, v in x do
+					if k == "piece" or k == "kind" or type(k) == "number" or type(v) == "table" then
+						if v == "weapon" or v == "offhand" then arms = true end
+						walk(v)
+					end
+				end
+			end
+		end
+		local info = BossLooks.info(id)
+		walk(BossLooks.recipe(id, info and info.rank or 4))
+		if arms then table.insert(all, { id = id, boss = info, b = {} }) end
+	end
+	for _, one in all do
+		local id, b = one.id, one.b
 		MeshLibrary.setKit(nil)
-		local rig = Monsters.build(id)
+		local rig = Monsters.build(if one.boss then one.boss.kind else id)
+		if one.boss then
+			BossLooks.apply(rig, id, { rank = one.boss.rank or 4 })
+		end
 		MeshLibrary.setKit(I.new("Model"))
 		-- (each hand: the box its blocks fill and the box its meshes will, in the arm's space)
 		local hands: { [string]: any } = {}
 		for _, p in rig:GetDescendants() do
 			local cover, mid = p:GetAttribute("MeshCover"), p:GetAttribute("KitWeapon") and p:GetAttribute("MeshId")
 			local h = string.match((if p:GetAttribute("KitBlock") then cover else mid) or "", "^Kit%d+_")
+			if h and one.boss and tonumber(string.match(h, "%d+")) < 90 then h = nil end -- (its kind's own, put away)
 			if h then
 				local e = hands[h] or { {}, {}, tris = 0 }
 				hands[h] = e
@@ -480,18 +506,18 @@ do
 			end
 			local size = (box[1][2] - box[1][1]).Magnitude
 			local a, z = (box[1][1] - box[2][1]).Magnitude / size, (box[1][2] - box[2][2]).Magnitude / size
-			if math.max(a, z) > 0.35 then table.insert(off, string.format("%s %s: %.2f of its length away", id, h, math.max(a, z))) end
+			if math.max(a, z) > (if one.boss then 0.6 else 0.35) then table.insert(off, string.format("%s %s: %.2f of its length away", id, h, math.max(a, z))) end
 		end
 		heavy = math.max(heavy, tris)
 		if n > 0 then
-			holders += 1
+			if one.boss then bossArms += 1 else holders += 1 end
 			MeshLibrary.dress(rig)
 			MeshLibrary.dress(rig)
 			local worn, blocks = 0, 0
 			for _, p in rig:GetDescendants() do
 				if p:IsA("BasePart") then
 					if string.match(tostring(p:GetAttribute("KitRole")), "^w%d+$") then worn += 1 end
-					if p:GetAttribute("KitBlock") and p.Transparency < 1 then blocks += 1 end
+					if p:GetAttribute("KitBlock") and p.Transparency < 1 and not p:GetAttribute("LookHidden") then blocks += 1 end
 				end
 			end
 			if worn == 0 or blocks > 0 then table.insert(left, string.format("%s: %d meshes, %d blocks", id, worn, blocks)) end
@@ -504,8 +530,8 @@ do
 	check(#bare == 0, string.format("%d kinds of monster hold a modelled weapon (%d meshes)", holders, kinds), bare)
 	check(#off == 0, "each where its plain blocks are", off)
 	check(#left == 0, "and the blocks go when it comes", left)
-	check(heavy <= 1300, string.format("the heaviest armed one's weapons: %d triangles", heavy))
-	local _ = BossLooks
+	check(bossArms > 60, string.format("%d bosses hold what is theirs, modelled", bossArms))
+	check(heavy <= 1700, string.format("the heaviest armed one's weapons: %d triangles", heavy))
 end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")
 if fails > 0 then

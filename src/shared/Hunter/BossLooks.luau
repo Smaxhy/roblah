@@ -82,6 +82,16 @@ local function meshLibrary(): any
 	end
 	return MeshLib or nil
 end
+local KitMod: any = nil
+local function weaponKit(): any
+	if KitMod == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:WaitForChild("WeaponKit"))
+		end)
+		KitMod = if ok then m else false
+	end
+	return KitMod or nil
+end
 local Data: any = nil
 local function bitLeveling(): any
 	if Data == nil then
@@ -1447,6 +1457,54 @@ PIECES.rings = function(L, p)
 	ringOf(L, L.root, CF(0, L.mid + L.u * 0.4, 0) * ANG(16, 0, 0) * ANG(0, 0, 90), R, 10, math.max(0.15, L.u * 0.12), L.e, NEON, 0.2, nil, nil, "Ring")
 end
 
+-- the modelled one (tools/blender/wk_each_m.py, "b_..."): unseen sockets on the hand that holds it, `u`
+-- studs to a unit of the design; the pieces put since `before` are its plain blocks (Hunter/Monsters
+-- held() does the same for an ordinary monster's)
+local HANDS = 0
+local MATS: { [string]: Enum.Material } = { blade = METAL, dark = METAL, gold = METAL, cap = METAL, trim = METAL, wood = WOODM, stone = ROCK, ice = ICE, red = FABRIC, grip = FABRIC }
+local function modelled(L: any, host: BasePart, style: string, at: CFrame, u: number, before: number)
+	local WeaponKit = weaponKit()
+	local d = WeaponKit and (WeaponKit.design("mob_b_" .. style) or WeaponKit.design("mob_" .. style))
+	if not d then
+		return
+	end
+	local slots = {
+		blade = STEEL, dark = IRON, wood = WOOD, trim = GOLD, cap = IRON, grip = DARK, glow = L.e,
+		-- (a boss's own colours on what it carries)
+		red = if style == "shield" or style == "tome" then L.a else RED,
+	}
+	HANDS = HANDS % 900 + 1
+	local hand = "Kit" .. (HANDS + 90) .. "_"
+	local blocks = L.model:GetChildren()
+	local lead, most = nil, 0
+	for _, m in d.meshes do
+		local mat = if m.material == "Neon" then NEON else MATS[m.piece] or SMOOTH
+		local c = slots[m.piece] or WeaponKit.colourOf({ colors = slots }, m.colour)
+		L.budget += 1 -- (a socket isn't one more thing to see)
+		local p = put(L, host, "Arm", m.size * u, at * CF(m.at[1] * u, m.at[2] * u, m.at[3] * u), c, mat, nil, 1)
+		if p == host then
+			return
+		end
+		p.CastShadow = mat ~= NEON
+		p:SetAttribute("Dressed", nil)
+		p:SetAttribute("CoveredBy", nil)
+		p:SetAttribute("MeshRole", m.mesh)
+		p:SetAttribute("MeshId", hand .. m.mesh)
+		p:SetAttribute("KitWeapon", true)
+		local big = m.size.X * m.size.Y + m.size.Y * m.size.Z + m.size.X * m.size.Z
+		if big > most then
+			lead, most = hand .. m.mesh, big
+		end
+	end
+	for i, p in blocks do
+		if i > before and p:IsA("BasePart") and p:GetAttribute("BossPiece") then
+			p:SetAttribute("Dressed", nil)
+			p:SetAttribute("MeshCover", lead)
+			p:SetAttribute("KitBlock", true)
+		end
+	end
+end
+
 -- ── in the hands ─────────────────────────────────────────────────────────────────────
 -- (the grip at the hand, the weapon forward and a little up, as Monsters' held())
 local TILT = ANG(18, 0, 0)
@@ -1471,6 +1529,7 @@ PIECES.weapon = function(L, p)
 	-- (sized to the arm that holds it, as the kind's own weapons are)
 	local u = math.max(hs.Y * 0.5, L.u * 0.6) * g
 	local style = p.style or "greatsword"
+	local before = #L.model:GetChildren()
 	local function shaft(len: number, w: number, c: Color3, m: Enum.Material?)
 		return put(L, host, "Shaft", V(w, w, len) * u, along(cf, len * u * 0.35), c, m or WOODM)
 	end
@@ -1537,6 +1596,7 @@ PIECES.weapon = function(L, p)
 		put(L, host, "Guard", V(1.3, 0.15, 0.18) * u, along(cf, 0.4 * u), GOLD, METAL)
 		put(L, host, "Edge", V(0.14, 0.15, 3.3) * u, along(cf, 2.2 * u, 0.25 * u), L.e, NEON)
 	end
+	modelled(L, host, style, cf * TILT * ANG(-90, 0, 0), u, before)
 end
 
 local OFFHAND = { "ledger", "lantern", "scales", "shield", "tome", "orb", "quill", "horn", "drum", "tray", "door", "bell" }
@@ -1553,6 +1613,7 @@ PIECES.offhand = function(L, p)
 	local g = L.g * p.s
 	local u = math.max(hs.Y * 0.4, L.u * 0.5) * g
 	local style = p.style or "lantern"
+	local before = #L.model:GetChildren()
 	local at = cf * CF(0, -0.35 * u, -0.25 * u)
 	if style == "ledger" or style == "tome" then
 		put(L, host, "Book", V(0.25, 1.1, 0.85) * u, at, if style == "tome" then L.a else rgb(90, 50, 40), SMOOTH)
@@ -1589,6 +1650,7 @@ PIECES.offhand = function(L, p)
 		put(L, host, "Bell", V(0.9, 0.9, 0.9) * u, cf * CF(0, -0.8 * u, 0), BRASS, METAL, "ball")
 		put(L, host, "BellMouth", V(0.2, 1.1, 1.1) * u, cf * CF(0, -1.1 * u, 0) * ANG(0, 0, 90), BRASS, METAL, "cyl")
 	end
+	modelled(L, host, if style == "ledger" then "tome" else style, cf, u, before)
 end
 
 -- ── on the back, at the hip, hanging ────────────────────────────────────────────────
