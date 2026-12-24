@@ -1925,7 +1925,7 @@ function MonsterAnim.start(folderName: string?)
             elseif model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
                 if r==false and t>=(retry[model] or 0) then r=nil end
-                if r and (not r.root.Parent or model.PrimaryPart and model.PrimaryPart~=r.root) then r=nil end
+                if r and (not r.root.Parent or model.PrimaryPart and model.PrimaryPart~=r.root or r.top[1] and not r.top[1].Parent) then r=nil end -- (or its body was changed under it)
 				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints)
 				if r and r.look ~= model:GetAttribute("BossLook") then
 					local again = MonsterAnim.rig(model)

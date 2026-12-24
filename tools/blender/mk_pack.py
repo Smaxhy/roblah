@@ -282,6 +282,21 @@ def joined(m, rows, rest, near=0.4):
             L = [(offbox(q, j["at"]), k) for k, (_, i, q) in enumerate(rest) if i == ji and not q[6] and q[7] in (0, 10) and not any(q is x for _, x in out)]
             if have > near and L and min(L)[0] < have - 0.15:
                 out.append((ji, rest[min(L)[1]][2]))
+            # none has one there, but the model does reach it: a strut from the nearest block
+            have = min([offbox(q, j["at"]) for i, q, _ in rows if i == ji and q[7] in (0, 10)] + [offbox(q, j["at"]) for i, q in out if i == ji])
+            if have > 0.7:
+                V = [np.asarray(g.v, float) for J, g, r, p, _ in m.pieces if J == side and p in (0, 10) and r == 0 and g.v]
+                if V and float(np.linalg.norm(np.concatenate(V) - np.asarray(j["at"], float), axis=1).min()) < 0.75:
+                    q = min([q for i, q, _ in rows if i == ji and q[7] in (0, 10) and q[4]] + [q for i, q in out if i == ji], key=lambda q: offbox(q, j["at"]), default=None)
+                    if q is not None:
+                        T, at = np.asarray(q[2], float), np.asarray(j["at"], float)
+                        near_ = np.asarray(q[1], float) + T @ np.clip((at - np.asarray(q[1], float)) @ T, -np.asarray(q[3], float) / 2, np.asarray(q[3], float) / 2)
+                        d = at - near_
+                        z = d / np.linalg.norm(d)
+                        x = np.cross((0, 1, 0) if abs(z[1]) < 0.9 else (1, 0, 0), z)
+                        x /= np.linalg.norm(x)
+                        w = float(np.clip(np.median(q[3]) * 0.5, 0.15, 0.6))
+                        out.append((ji, (0, (at + near_) / 2, np.stack([x, np.cross(z, x), z], 1), np.array([w, w, np.linalg.norm(d) + w * 0.4]), q[4], "Block", 0, 0)))
     return out
 
 
@@ -310,6 +325,90 @@ def blocks(m):
     rows += [(ji, q, 0) for _, ji, q in extra[:n]]
     rows += [(ji, q, 0) for ji, q in joined(m, rows, extra[n:])]
     rows += [(ji, q, 0) for ji, q in bare(m, rows, [x for x in extra[n:] if not any(x[2] is q for _, q, _ in rows)])]
+    return rows
+
+
+def bits(g):
+    """a piece's own lumps (faces that share corners), each as one plain block round it"""
+    up = list(range(len(g.v)))
+
+    def find(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+
+    at = {}
+    for i, p in enumerate(g.v):
+        up[find(i)] = find(at.setdefault(tuple(np.round(p, 3)), i))
+    for f in g.f:
+        for i in f[1:]:
+            up[find(i)] = find(f[0])
+    L = {}
+    for f, s in zip(g.f, g.s):
+        L.setdefault(find(f[0]), []).append((f, s))
+    for fs in L.values():
+        V = np.array([g.v[i] for f, _ in fs for i in f])
+        lo, hi = V.min(0), V.max(0)
+        ss = [s for _, s in fs]
+        yield (lo + hi) / 2, np.maximum(hi - lo, 0.05), max(set(ss), key=ss.count)
+
+
+def cells(rows):
+    """a shape as tools/vfx/family_shape reads it"""
+    out = {}
+    for ji, q, own in rows:
+        if q[4] is None or q[7] not in (0, 10):
+            continue
+        k = (ji if own else -1, q[5], *np.floor(np.asarray(q[3]) / 0.25 + 0.5).astype(int), *np.floor(np.asarray(q[1]) / 0.5 + 0.5).astype(int))
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def same(a, b):
+    ks = set(a) | set(b)
+    return sum(min(a.get(k, 0), b.get(k, 0)) for k in ks) / max(1, sum(max(a.get(k, 0), b.get(k, 0)) for k in ks))
+
+
+def apart(ms, fam, most=0.70, more=9):
+    """kinds of a family whose plain blocks are nearly the same (far off, or on a weak device, the
+    blocks are all one sees) get the lumps the others don't have, the biggest first"""
+    rows = {i: blocks(m) for i, m in ms.items()}
+    fams = {}
+    for i in ms:
+        fams.setdefault(fam(i), []).append(i)
+    fams.pop(None, None)
+    added = {}
+    sig = lambda c, z: (*np.round(c, 1), *np.round(z, 1))  # noqa: E731
+    for ids in fams.values():
+        lumps = {}
+        for n in range(more):
+            cs = {i: cells(rows[i]) for i in ids}
+            near = {i for i in ids for o in ids if i != o and same(cs[i], cs[o]) >= most}
+            if not near:
+                break
+            for i in near:
+                if i not in lumps:
+                    m = ms[i]
+                    lumps[i] = [(m.order.index(j), c, z, s, sig(c, z)) for j, g, r, p, _ in m.pieces if r == 0 and p in (0, 10) for c, z, s in bits(g) if max(z) > 0.3]
+                    lumps[i] = sorted(lumps[i], key=lambda x: -float(np.prod(np.maximum(x[2], 0.12))))[:60]
+            for i in sorted(near):
+                theirs = {x[4] for o in near if o != i for x in lumps[o]}
+                have = [q for _, q, _ in rows[i]]
+                fresh = lambda x: not any(offbox(q, x[1]) == 0 and max(np.asarray(q[3]) - x[2]) < 0.35 and min(np.asarray(q[3]) - x[2]) > -0.2 for q in have)  # noqa: E731
+                x = next((x for x in lumps[i] if x[4] not in theirs and fresh(x)), None)
+                if x:
+                    ji, c, z, s, _ = x
+                    rows[i].append((ji, (0, c, np.eye(3), z, s, "Block", 0, 0), 0))
+                    added[i] = added.get(i, 0) + 1
+    if added:
+        print("  kinds given plain blocks of their own: " + ", ".join("%s %d" % x for x in sorted(added.items())))
+    left = []
+    for ids in fams.values():
+        cs = {i: cells(rows[i]) for i in ids}
+        left += ["%s ~ %s %.2f" % (a, b, same(cs[a], cs[b])) for n, a in enumerate(ids) for b in ids[n + 1:] if same(cs[a], cs[b]) >= 0.8]
+    if left:
+        print("  still alike in plain blocks: " + "; ".join(left))
     return rows
 
 
@@ -424,6 +523,7 @@ def main(designs, make, only=None):
         return n, 0
 
     out, stats, loose = [], {}, []
+    plain = apart(ms, lambda i: mk.KINDS[i]["fam"] if i in mk.KINDS else None)
     for id, m in ms.items():
         gr = groups[id]
         b = bytearray(struct.pack("<h3Hh", i16(m.rootY), *map(u16, m.root), i16(m.kind["hip"] / m.size + m.rootY - m.kind["rootY"] / m.size)))
@@ -443,7 +543,7 @@ def main(designs, make, only=None):
             nt += len(f[1])
             alpha = int(round(m.clear.get(k[2], 0) * 15)) if k[1] == 2 else 0
             b += struct.pack("<HBBBB3h3H", n * 2 + mi, k[0] + 1, k[1] + alpha * 16, slots.index(k[2]) if k[2] else 255, k[3] * 16 + k[4], *map(i16, f[4]), *map(u16, f[5]))
-        rows = blocks(m)
+        rows = plain[id]
         b.append(len(rows))
         for n in m.order:
             for side in (n, m.joints[n]["parent"]):
