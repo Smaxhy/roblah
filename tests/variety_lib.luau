@@ -197,6 +197,11 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 	while life.alive and life.pending and guard < 30 do
 		guard += 1
 		local ev = sim.eventsById[life.pending]
+		-- (the first look at the screen with a licence in hand opens the Hunter's file at the
+		-- Association: everything else on it is only drawn)
+		if life.flags.licensed and life.assoc == nil then
+			sim:view(life)
+		end
 		local v = sim:cardView(life)
 		local opts, all = {}, {}
 		for _, c in (v.pending and v.pending.choices) or {} do
