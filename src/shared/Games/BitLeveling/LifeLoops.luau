@@ -984,7 +984,7 @@ function LL.install(pack: any): any
 		local list = {}
 		local function add(loop: string, base: number)
 			local bar = L.bar[loop]
-			local n = base + math.min(12, 3 * (age - (L.last[loop] or (age - 4))))
+			local n = base + math.min(24, 2.5 * (age - (L.last[loop] or (age - 5))))
 			if bar and loop ~= "trouble" and loop ~= "name" and bar < LL.FLOOR then
 				n += (LL.FLOOR - bar)
 			end

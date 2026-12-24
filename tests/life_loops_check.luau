@@ -465,7 +465,7 @@ do
 	check(#TWICE == 0, "none comes twice", first(TWICE))
 	check(reviews >= N, reviews .. " promotions were asked for")
 	check((count.work or 0) > 0 and (count.money or 0) > 0, string.format("work %d, money %d, home %d", count.work or 0, count.money or 0, count.home or 0))
-	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0, string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
+	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0 and (N < 3 or ((count.trouble or 0) > 0 and (count.name or 0) > 0)), string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
 	check(turned > 0 and turns == turned, string.format("%d of %d lives past 40 had their turn at 35", turns, turned))
 	check(ends == olds, string.format("%d of %d old lives are told by what they chose", ends, olds))
 	check(#YOUNG == 0 and homes >= N - 1, string.format("%d homes were shared, by grown people every one", homes), first(YOUNG))
