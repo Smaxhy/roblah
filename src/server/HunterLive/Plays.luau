@@ -122,6 +122,8 @@ function Plays.install(H: any): any
 		return nearest(at, 7) or H.nearestAhead(pos, toward(c, aim), range, 0.3)
 	end
 
+	P.picked, P.facing = picked, facing
+
 	-- what one cast can do ──────────────────────────────────────────────────
 	local function dress(c: any)
 		serial += 1

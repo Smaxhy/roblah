@@ -306,6 +306,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	poor("asBuy", { id = "cafe" }, "a finer cafe")
 	poor("plHome", { id = sim.pack.homes.order[5] }, "a home")
 	poor("plRoom", {}, "a room")
+	poor("plFinish", {}, "doing the home up")
 	poor("plDecor", { id = "cafe", spot = 1, item = "f_statue" }, "a statue")
 	P.record(jun.life, "cafe").trouble = 1
 	poor("plFix", { id = "cafe" }, "a repair")
@@ -335,6 +336,29 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	end
 	t.wait(1.3)
 	check(P.home(life).rooms == 3 and api.inside[hana.p] and api.inside[hana.p].room.rooms == 3 and api.forgeTier(hana.p) >= 2, "three rooms added while you stand there: the home is built again around you")
+	-- how it is done up and its colours: at once, round everybody who is in it
+	local wasParts = #api.inside[hana.p].model:GetDescendants()
+	local okJ, whyJ = api.enter(jun.p, hana.p, "home")
+	local stood = hana.p.Character:FindFirstChild("HumanoidRootPart").CFrame.Position
+	local won = life.money
+	res = hana.call("plFinish", {})
+	t.wait(0.1)
+	local in1 = api.inside[hana.p]
+	check(res and res.ok and P.finishOf(life) == 1 and life.money == won - P.FINISH[1].price, "the home is done up, for its price", res and res.error)
+	check(in1 and #in1.model:GetDescendants() > wasParts + 10, "it shows at once")
+	check((hana.p.Character:FindFirstChild("HumanoidRootPart").CFrame.Position - stood).Magnitude < 2, "and you stand where you stood")
+	check(not okJ or (api.inside[jun.p] and api.inside[jun.p].room == in1.room and not api.inside[jun.p].mine), "a guest stays inside with you", whyJ)
+	res = hana.call("plLook", { look = "night" })
+	t.wait(0.1)
+	local wall = api.inside[hana.p] and api.inside[hana.p].model:FindFirstChild("Wall")
+	check(res and res.ok and P.lookOf(life) == "night" and wall and wall.Color.B > wall.Color.R, "its colours change at once, for nothing", res and res.error)
+	res = hana.call("plLook", { look = "rainbow" })
+	check(res and not res.ok and P.lookOf(life) == "night", "only colours from the list", res and res.error)
+	hana.call("plFinish", {})
+	hana.call("plFinish", {})
+	res = hana.call("plFinish", {})
+	check(res and not res.ok and P.finishOf(life) == 3, "three steps, no more", res and res.error)
+	api.leave(jun.p)
 	S.HunterForge.openFor(hana.p)
 	local v = hana.call("fgOpen", {})
 	check(v and v.forge and v.forge.away ~= nil or v.forge.at ~= nil, "and the forge answers")

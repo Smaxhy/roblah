@@ -58,8 +58,11 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 			hp += D.hpOf(m)
 		end
 		local blows = hp / RANK_DMG[4]
-		check(#list >= 2 and #list <= TUNE.TRIAL_PACK[1], string.format("its first hall holds %d monsters (%d at most)", #list, TUNE.TRIAL_PACK[1]))
-		check(blows <= 220, string.format("the hall is %d plain blows of work for a B-rank (220 at most; it was over 400)", math.floor(blows)))
+		-- (a class trial, Games/BitLeveling/ClassTrials: one or two foes at a time, built for a Hunter
+		-- who has earned the try, trial.lead times a typical one)
+		check(#list >= 1 and #list <= 2, string.format("its first hall holds %d monsters (2 at most: a duel, not a crowd)", #list))
+		local lead = instB.trial.lead or 1
+		check(blows / lead <= 220, string.format("the first of them is %d plain blows of work for the Hunter it is built for (220 at most)", math.floor(blows / lead)))
 		D.leave(bo.p)
 		t.wait(1)
 	end
@@ -70,61 +73,69 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 	check(inst.rank == 5 and inst.story == "trial_1", "an A-rank Hunter's S+ trial is an A-rank Gate", inst.rank)
 	check(#inst.rooms == 4 and inst.rooms[4].kind == "boss", "three halls and the boss's room")
 
-	print("2. walked end to end")
-	local order, bossSeenEarly, bossHurt = {}, false, nil
-	local teleMax = 0
-	for _ = 1, 400 do
-		if inst.done then
-			break
-		end
-		local room = inst.rooms[inst.at]
-		if order[#order] ~= inst.at then
-			table.insert(order, inst.at)
-		end
-		t.put(mira.p, room.layout.center + Vector3.new(0, 3, 0))
-		t.wait(0.5)
-		local n = 0
-		for _ in inst.teles or {} do
-			n += 1
-		end
-		teleMax = math.max(teleMax, n)
-		for _, m in alive(room) do
-			if m.boss and room.kind ~= "boss" then
-				bossSeenEarly = true
-			end
-			if m.boss and bossHurt == nil then
-				-- (its intro: no blow lands for 3 s at most, then every blow does)
-				local waited = 0
-				local took = select(1, D.guardHit(m, 100, false))
-				while took <= 0 and waited < 6 do
-					t.wait(0.25)
-					waited += 0.25
-					took = select(1, D.guardHit(m, 100, false))
-				end
-				bossHurt = waited <= 3.3 and took > 0
-				check(bossHurt, string.format("the boss can be hurt %.2f s after it wakes (3 s at most)", waited))
-			end
-			m.hum.Health = 0
-		end
-		t.wait(0.5)
-	end
-	check(inst.done and inst.state == "won", "the trial is cleared", tostring(inst.state))
-	check(table.concat(order, ",") == "1,2,3,4", "its rooms wake in order: 1, 2, 3, the boss", table.concat(order, ","))
-	check(not bossSeenEarly and bossHurt ~= nil, "the boss is only in the last room")
-	t.wait(2)
-	check(mira.life.flags.up_won_1 == true, "the life carries the win: the class upgrade (up_won_1)")
-	local left = 0
-	for _ in inst.teles or {} do
-		left += 1
-	end
-	check(left == 0, string.format("no marked blow is left on the books when it ends (%d at most at once)", teleMax), left)
+	-- (walked end to end, every class's three: tests/class_trial_check)
+	print("2. the last room")
 	D.leave(mira.p)
 	t.wait(1)
+	local function last(): any
+		-- (a try that got as far as the keeper starts there: the halls taken stay taken)
+		mira.life.flags.trial_at_mage_1 = #inst.rooms
+		mira.life.flags.up_tried_1, mira.life.flags.up_won_1 = nil, nil
+		mira.life.pending, mira.life.battle = nil, nil
+		local again = open(mira)
+		if again then
+			t.put(mira.p, again.rooms[again.at].layout.center + Vector3.new(0, 3, 0))
+			t.wait(1)
+		end
+		return again
+	end
+	do
+		local at = last()
+		check(at and at.at == #at.rooms, "the halls already taken stay taken: straight to the keeper", at and at.at)
+		local boss = nil
+		for _ = 1, 20 do
+			boss = at and at.boss and at.boss.m
+			if boss then
+				break
+			end
+			t.wait(0.5)
+		end
+		check(boss ~= nil, "the keeper is there")
+		if boss then
+			local waited = 0
+			local took = select(1, D.guardHit(boss, 100, false))
+			while took <= 0 and waited < 6 do
+				t.wait(0.25)
+				waited += 0.25
+				took = select(1, D.guardHit(boss, 100, false))
+			end
+			check(took > 0 and waited <= 3.3, string.format("the boss can be hurt %.2f s after it wakes (3 s at most)", waited))
+			for _ = 1, 40 do
+				if at.done then
+					break
+				end
+				boss.hum.Health = 0
+				t.wait(0.5)
+			end
+		end
+		check(at and at.state == "won", "the trial is cleared", at and tostring(at.state))
+		t.wait(2)
+		check(mira.life.flags.up_won_1 == true or (S.HunterLive.progress.stateOf(mira.session).up or {}).mage == 1, "the life carries the win: the class upgrade")
+		local left = 0
+		for _ in at and at.teles or {} do
+			left += 1
+		end
+		check(left == 0, "no marked blow is left on the books when it ends", left)
+		D.leave(mira.p)
+		t.wait(1)
+	end
 
 	print("3. the unstuck safety")
 	TUNE.UNSTUCK_AFTER = 3
-	mira.life.flags.up_tried_1, mira.life.flags.up_won_1 = nil, nil
+	mira.life.flags.up_tried_1, mira.life.flags.up_won_1, mira.life.flags.trial_at_mage_1 = nil, nil, nil
+	mira.life.flags.up_tries = nil
 	mira.life.pending, mira.life.battle = nil, nil
+	S.HunterLive.progress.stateOf(mira.session).up = {}
 	local inst2 = open(mira)
 	if not inst2 then
 		return
@@ -134,7 +145,7 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 	t.put(mira.p, c + Vector3.new(0, 3, 0))
 	t.wait(1.5)
 	local list = alive(room)
-	check(#list >= 2, "the first hall wakes")
+	check(#list >= 1, "the first hall wakes")
 	-- every one of them is out of reach: far outside the walls, and shielded like a boss mid-intro
 	local function strand()
 		for _, m in alive(room) do
@@ -167,6 +178,7 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 		end
 	end
 	local near, hittable = nearMe()
+	n0 = #alive(room) -- (a hall that keeps sending them has sent more by now)
 	check((inst2.unstuckCount or 0) >= 1 and near == n0 and hittable == n0, string.format("monsters nobody can reach are brought out beside the Hunter, awake (%d of %d near, %d hittable)", near, n0, hittable))
 	check(t.said(mira.p, m0, "out into the open"), "and the Hunter is told")
 	-- a blow lands: the count starts again
@@ -174,30 +186,21 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 	first.hum.Health = first.hum.Health - 1
 	t.wait(1)
 	check((room.unstuck or 0) == 0, "a blow that lands starts the count again")
-	-- stuck three times running: the pack is cleared and the room opens
-	local cleared = false
-	for _ = 1, 60 do
+	-- (an ordinary Gate clears a pack stuck three times running; a class trial never does: its
+	-- halls can't be won by standing still)
+	local held = inst2.at
+	for _ = 1, 40 do
 		strand()
 		t.put(mira.p, c + Vector3.new(0, 3, 0))
 		t.wait(0.5)
-		if inst2.at > 1 or #alive(room) == 0 then
-			cleared = true
-			break
-		end
 	end
-	check(cleared, "stuck three times running, the pack is cleared and the way on opens")
+	check(inst2.at == held and (inst2.unstuckCount or 0) >= 4, "however long they're stuck, a trial's hall is never won for you", inst2.unstuckCount)
+	D.leave(mira.p)
+	t.wait(1)
 	-- the boss is never cleared for you
-	for _ = 1, 200 do
-		local rm = inst2.rooms[inst2.at]
-		if rm.kind == "boss" or inst2.done then
-			break
-		end
-		t.put(mira.p, rm.layout.center + Vector3.new(0, 3, 0))
-		t.wait(0.5)
-		for _, m in alive(rm) do
-			m.hum.Health = 0
-		end
-		t.wait(0.5)
+	inst2 = last()
+	if not inst2 then
+		return
 	end
 	local bossRoom = inst2.rooms[inst2.at]
 	t.put(mira.p, bossRoom.layout.center + Vector3.new(0, 3, 0))

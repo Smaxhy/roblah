@@ -11,6 +11,7 @@
 			view = ladder?,                            the server's view (else hwLadder is asked)
 			toast = function(text, color?)?,
 			onClose = function()?,
+			onTree = function()?,                      to the skill tree, at the choice of a subclass
 			onTrial = function()?,                     UPGRADE worked: the trial's card waits in your life
 		})
 		LadderPanel.close()
@@ -204,39 +205,72 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			local t = para(need, say, 3, if v.ready then T.text else T.sub, 13)
 			t.ZIndex = Z + 4
 		end
+		-- (three tries a year, and what a win puts in your hands)
+		if v.triesMax and v.triesMax > 0 then
+			para(need, string.format("Tries left this year: <b>%d / %d</b>", v.tries or 0, v.triesMax), 4, T.text, 13).ZIndex = Z + 4
+		end
+		if v.gives then
+			para(need, "<b>" .. (v.nextMark or "Next") .. " gives you</b>  ·  " .. v.gives, 5, T.text, 13).ZIndex = Z + 4
+		end
 	elseif class then
 		para(body, "Every step is done. There is nothing above a Monarch.", 6, T.good)
 	end
 
-	-- ── the subclass: yours, or the three to choose from ──
-	if #(v.subs or {}) > 0 then
-		heading(body, if v.subName then "Your subclass" else "Subclasses", 10, if v.subName then nil elseif v.licensed then "choose one in the Skill tree" else "after your Hunter licence")
-		local list = {}
-		for _, s in v.subs do
-			if not v.sub or s.id == v.sub then
-				table.insert(list, s)
-			end
+	-- ── the class's three Monarchs, side by side: what each plays like and what one asks of this life ──
+	if class then
+		local Cards = require(script.Parent:WaitForChild("CrownCards")) :: any
+		-- (nothing chosen yet: it is the first thing on the page; after that, under what comes next)
+		local at = if v.subName then 10 else -10
+		heading(body, if tier >= 3 then "The three Monarchs of your class" else "Which Monarch will you be?", at, if v.subName then v.subName .. " is yours" elseif v.licensed then "choose in the Skill tree" else "after your Hunter licence")
+		Cards.need(body, v, Z + 4, at + 1)
+		if not v.subName then
+			para(body, "Your subclass leads to one of these three. You choose it in the Skill tree, from Hunter Level 12.", at + 2, T.text, 13)
 		end
-		local row = make("Frame", { Name = "Subs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if #list == 1 then 76 elseif narrow then 76 * #list + 8 * (#list - 1) else 128), LayoutOrder = 11, ZIndex = Z + 2 }, body)
-		Kit.list(row, 8, not narrow and #list > 1)
-		for i, s in list do
-			local tall = not narrow and #list > 1
-			local one = surface(row, "Sub_" .. tostring(s.id), i, if tall then UDim2.new(1 / #list, -6, 1, 0) else UDim2.new(1, 0, 0, 76), tint, v.sub ~= nil)
-			local mark = HunterUi.classIcon(class, if tall then 88 else 64, T.panelHi:Lerp(tint, 0.2))
-			mark.AnchorPoint, mark.Position = Vector2.new(1, 1), UDim2.new(1, 14, 1, 16)
-			mark.Parent = one
-			Shared.raise(mark, Z + 4)
-			word(one, "Name", s.name or "?", UDim2.fromOffset(12, 10), UDim2.new(1, -20, 0, 22), 17, tint:Lerp(T.text, 0.35), TF.title)
-			word(one, "Blurb", s.blurb or "", UDim2.fromOffset(12, 34), UDim2.new(1, -24, 1, -42), 13, T.sub, nil, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.1 })
+		Cards.draw(body, { class = class, chosen = v.sub, crowned = tier >= 3, narrow = narrow, z = Z + 3, order = at + 3 })
+		if not v.subName and v.licensed and o.onTree then
+			local holder = make("Frame", { Name = "ToTree", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 4 }, body)
+			Kit.button(holder, "CHOOSE IN THE SKILL TREE", C.gold, o.onTree, { name = "ChooseCrown", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(260, 44), z = Z + 4 })
 		end
 	end
+	-- (the thing only this one has: Hunter/Reign)
+	if v.reign and v.reign.now then
+		heading(body, v.reign.name, 20, if tier >= 1 then "yours at " .. MARKS[math.min(tier, 3)] else nil)
+		para(body, v.reign.now .. "\n" .. (v.reign.cost or ""), 21, T.text, 13)
+	end
 
-	-- ── the Monarch at the top of it ──
-	if v.monarch then
-		heading(body, "At the top", 30, nil)
-		local crown = surface(body, "Monarch", 31, UDim2.new(1, 0, 0, 78), gold, true)
-		word(crown, "Name", v.monarch.title or "?", UDim2.fromOffset(14, 10), UDim2.new(1, -28, 0, 24), 22, gold:Lerp(T.text, 0.25), TF.title)
-		word(crown, "Blurb", v.monarch.blurb or "", UDim2.fromOffset(14, 36), UDim2.new(1, -28, 0, 34), 13, T.text, nil, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+	-- ── after the crown: the week's Gate, its board and the way in (server/HunterLive/AfterCrown) ──
+	if v.after then
+		local a = v.after
+		local function clock(t: number): string
+			return string.format("%d:%02d", t // 60, math.floor(t % 60))
+		end
+		heading(body, a.title or "The Crown Gate", 26, string.format("%d day%s left", a.days or 0, if a.days == 1 then "" else "s"))
+		local lines = { string.format("One Gate a week, for Monarchs, against the clock. This week: <b>%s</b> %s", a.keeper or "", a.oath or "") }
+		for i, r in a.top or {} do
+			table.insert(lines, string.format("%d.  %s  ·  %s", i, if r.you then "<b>You</b>" else r.name, clock(r.time)))
+		end
+		if #(a.top or {}) == 0 then
+			table.insert(lines, "Nobody has a time yet.")
+		elseif a.best and (a.place or 0) > 5 then
+			table.insert(lines, string.format("%d.  <b>You</b>  ·  %s", a.place, clock(a.best)))
+		end
+		para(body, table.concat(lines, "\n"), 27, T.text)
+		local holder = make("Frame", { Name = "CrownGate", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 28 }, body)
+		local going = false
+		Kit.button(holder, "GO TO THE CROWN GATE", C.gold, function()
+			if going then
+				return
+			end
+			going = true
+			local r = call("hwCrownGate")
+			going = false
+			if r and r.ok then
+				toast(r.toast, C.gold)
+				LadderPanel.close()
+			else
+				toast((r and r.error) or "Try again.", C.warn)
+			end
+		end, { name = "CrownGate", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(240, 44), z = Z + 4 })
 	end
 
 	if v.paths then

@@ -26,6 +26,7 @@
 		plFix { id }                put trouble right: free by hand in that place, paid from anywhere
 		plHire { id, kin? }         family to work there, or nobody of it
 		plHome { id }  plSellHome {}  plRoom {}     a home, sold for half, and its three rooms
+		plFinish {}  plLook { look }                 how it is done up; its colours (Hunter/HomeTouches)
 		plDecor { id, spot, item }  what stands on a set spot
 		plGo { id }                 in front of its door in the city
 		plVisit { user }            into the place somebody of your party is in, or their home
@@ -38,6 +39,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local HomeTouches: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("HomeTouches"))
 
 local HunterEstate = {}
 
@@ -406,6 +408,20 @@ function HunterEstate.install(S: any)
 	end)
 	handlers.plRoom = place(function(life)
 		return Property.addRoom(life)
+	end)
+	-- how it is done up, and its colours: everybody in it sees it at once
+	local function shown(player: any, text: any, why: any): (any, any)
+		local api = text and rooms()
+		if api and api.refresh then
+			task.defer(api.refresh, player)
+		end
+		return text, why
+	end
+	handlers.plFinish = place(function(life, _, player)
+		return shown(player, Property.addFinish(life))
+	end)
+	handlers.plLook = place(function(life, p, player)
+		return shown(player, Property.setLook(life, p.look, HomeTouches.BY_ID))
 	end)
 	-- (at home) an hour with somebody, and the party once a year
 	handlers.plTalk = place(function(life, p, player)
