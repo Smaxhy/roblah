@@ -751,6 +751,7 @@ function Progress.install(L: any): any
 	end
 	function P.kill(m: any, life: any)
 		local killer, session = playerOfLife(life)
+		m.felledBy = killer -- (whose last blow it was: HunterLive/Dungeon films it)
 		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
 		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
 		if m.dungeon and not m.boss and not m.elite and XP.dungeonKill then
