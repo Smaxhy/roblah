@@ -215,6 +215,7 @@ local function twistsFor(seed: number, rank: number): { any }
 	return out
 end
 Dungeon.twistsFor = twistsFor
+Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
@@ -1597,6 +1598,18 @@ function Dungeon.install(L: any)
 			inst.state = "boss"
 		else
 			inst.state = "fight"
+		end
+		-- (a drop that is meant is said the first time a life meets one)
+		do
+			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
+			for player, life in if id then inst.lifeRefs or {} else {} do
+				local gw = HW.state(life)
+				gw.drops = if type(gw.drops) == "table" then gw.drops else {}
+				if not gw.drops[id] and inst.players[player] == "in" then
+					gw.drops[id] = true
+					L.event:FireClient(player, { fx = "story", who = "", line = Dungeon.Fall.LINES[id], tone = "info" })
+				end
+			end
 		end
 		if inst.maiden then
 			local line = Dungeon.First.line(room)
@@ -4416,6 +4429,7 @@ function Dungeon.install(L: any)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
 		local ch = L.spawnCharacter(player, session, inst.layout.entry)
 		if not ch then error("Could not place Hunter in Gate") end
+		D.fall.hold(player, ch) -- (still for a moment: the floor under them is on its way to their screen)
   local w = L.walking[player]
   if w then
    w.potionReady=0
@@ -4966,54 +4980,46 @@ function Dungeon.install(L: any)
 		end
 		sealOther(inst, takeSide(inst, room, chosen))
 	end
-	-- PLATFORMS: a Hunter below a floor of islands has fallen: put back where they last stood, for
-	-- a share of their Health (never the last of it)
-	local FALL_COST = 0.15
-	Dungeon.FALL_COST = FALL_COST
-	local function fallCheck(inst: any)
-		inst.safe = inst.safe or {}
-		for _, player in standing(inst) do
-			local ch = player.Character
-			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root then
-				local p = root.Position
-				for _, room in inst.rooms do
-					local L = room.layout
-					if L.islands then
-						local off = p - L.center
-						if math.abs(off.X) <= L.size.X / 2 + 4 and math.abs(off.Z) <= L.size.Y / 2 + 8 then
-							if off.Y < -12 then
-								local back = inst.safe[player] or (L.near + Vector3.new(0, 0, 0))
-								pcall(function()
-									(ch :: any):PivotTo(CFrame.new(back + Vector3.new(0, 4, 0)))
-								end)
-								pcall(function()
-									local r2: any = root
-									r2.CFrame = CFrame.new(back + Vector3.new(0, 4, 0))
-									r2.Position = back + Vector3.new(0, 4, 0)
-								end)
-								local h = ch:FindFirstChildOfClass("Humanoid")
-								if h then
-									h.Health = math.max(1, h.Health - h.MaxHealth * FALL_COST)
-								end
-								inst.falls = (inst.falls or 0) + 1
-								fxTo(inst, "fell", { player = player.UserId, at = v3t(back) })
-								fxTo(inst, "story", { who = "", line = "You fell. The Gate threw you back where you stood, and it hurt.", tone = "danger" })
-								tell(inst)
-							elseif off.Y > -1.5 and off.Y < 9 then
-								for _, r in L.islands do
-									if p.X >= r.x0 + 1 and p.X <= r.x1 - 1 and p.Z >= r.z0 + 1 and p.Z <= r.z1 - 1 then
-										inst.safe[player] = Vector3.new(p.X, L.floorY, p.Z)
-										break
-									end
-								end
-							end
-						end
+	-- FALLING (server/HunterLive/DungeonFall): whoever is under the floor, in any Gate, is put back
+	-- where they last stood: Hunters, whoever walks with them, monsters and bosses
+	D.fall = Dungeon.Fall.install({
+		standing = standing,
+		bodies = function(inst: any): { any }
+			local out = {}
+			for _, room in { inst.rooms[inst.at], (inst.rooms[inst.at] or {}).side } do
+				for _, m in room.monsters or {} do
+					if hpOf(m) > 0 then
+						table.insert(out, { model = m.model, home = m.home, gone = function()
+							m.gone = true
+						end })
+					end
+				end
+				for _, w in room.task or {} do
+					if typeof(w) == "table" and typeof(w.model) == "Instance" and w.hum then
+						table.insert(out, { model = w.model })
 					end
 				end
 			end
-		end
-	end
+			for _, r in inst.allies or {} do
+				if r.model then
+					table.insert(out, { model = r.model })
+				end
+			end
+			return out
+		end,
+		fx = fxTo,
+		say = function(player: Player, line: string)
+			L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "danger" })
+		end,
+		tell = tell,
+		stream = function(player: Player, at: Vector3)
+			task.spawn(function()
+				pcall(function()
+					(player :: any):RequestStreamAroundAsync(at, 3)
+				end)
+			end)
+		end,
+	})
 
 	-- ── BOSS MOMENTS (server/HunterLive/BossGames): an end boss's phase change, played together ──
 	-- The moment starts a breath after the phase's banner; while it runs the boss's marked-ground
@@ -6703,6 +6709,9 @@ function Dungeon.install(L: any)
 			mark = function(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number)
 				telegraph(inst, shape, at, opts, after, dmg, nil)
 			end,
+			lift = function(inst: any, player: Player, to: Vector3)
+				D.fall.back(inst, player, to, false, "The ground went, and you were thrown clear. Keep running!")
+			end,
 			maxHp = function(inst: any): number
 				local most = 0
 				for _, player in standing(inst) do
@@ -6820,9 +6829,13 @@ function Dungeon.install(L: any)
 				end
 				continue
 			end
-			-- (platforms over nothing: whoever falls is put back where they last stood)
-			if inst.islands then
-				fallCheck(inst)
+			-- (whoever has fallen out of the Gate is put back where they last stood)
+			do
+				local ok, err = pcall(D.fall.step, inst, now)
+				if not ok and not inst.fallSaid then
+					inst.fallSaid = true
+					warn("[Dungeon] the ground: " .. tostring(err))
+				end
 			end
 			-- the first room wakes a moment after you arrive; the others when someone walks in (an
 			-- arena's next round when the floor has had a moment's quiet; a fork's when someone walks

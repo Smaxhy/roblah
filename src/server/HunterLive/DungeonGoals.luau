@@ -1558,10 +1558,18 @@ function Goals.install(X: any): any
 				task.pit.CFrame = look * CFrame.new(0, 0.1, -front / 2)
 				task.edge.CFrame = look * CFrame.new(0, 0.2, -front)
 			end
-			-- (what stands on ground that has gone is hurt, and thrown forward of the edge)
+			-- (what stands on ground that has gone: a monster is lost with it)
 			if front > 4 and now >= (task.nextBite or 0) then
 				task.nextBite = now + 1.4
-				X.mark(inst, "line", task.a, { dir = task.dir, length = front, width = task.wide, source = "hazard", status = "stun" }, 0.7, math.max(X.dmg(inst), X.maxHp(inst) * 0.14))
+				-- (whoever it has got ahead of is thrown out in front of it, bruised: falling never kills, DungeonFall)
+				for _, w in people(inst) do
+					local off = w.at - task.a
+					if off:Dot(task.dir) < front - 2 and not X.beyond(room.layout, w.at) then
+						local along = math.min(task.len - 3, front + 12)
+						local side = off - task.dir * off:Dot(task.dir)
+						X.lift(inst, w.player, task.a + task.dir * along + V3(side.X, 0, side.Z) * 0.5)
+					end
+				end
 				for _, m in alive(room) do
 					local off = posOf(m) - task.a
 					if off:Dot(task.dir) < front - 3 then

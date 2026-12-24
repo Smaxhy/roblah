@@ -158,6 +158,10 @@ function QuickStart.new(ctx, parent: Instance)
 		if gui then
 			gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(widen)
 		end
+		-- (the column it stands in may get its size a frame after the screen does)
+		if parent:IsA("GuiObject") then
+			parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(widen)
+		end
 		widen()
 	end)
 	local panel: any = Kit.panel({ Size = UDim2.fromScale(1, 1), AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, Parent = frame })

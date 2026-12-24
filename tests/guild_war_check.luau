@@ -157,6 +157,7 @@ local function licensed(seed0: number): any
 	return nil
 end
 local P = env.players
+local Logo = Loader.require(shared.Hunter.GuildLogo)
 for i = 1, 3 do
 	local life = licensed(i * 100)
 	if life then
@@ -171,7 +172,7 @@ local function guild(i: number, op: string, a: any?)
 	payload.op = op
 	return S.handlers.hwGuildHome(P[i], env.sessions[i], payload)
 end
-local made = guild(1, "create", { id = 1 })
+local made = guild(1, "create", { name = "Amber Falcons", logo = Logo.default(1) })
 check(made and made.ok and made.leader, "player 1 makes a guild (the owner's player guilds)", made and made.error)
 local st0 = S.handlers.gwState(P[1], env.sessions[1])
 check(st0.ok and st0.leader and #st0.rivals == 6 and st0.season and st0.season.name, "the war screen: your guild, its rivals, the season")
@@ -315,7 +316,7 @@ check(not cool.ok, "and the same rival can't be declared on again right away", c
 
 -- ── 3. two player guilds ──
 print("3. two player guilds")
-local made2 = guild(2, "create", { id = 2 })
+local made2 = guild(2, "create", { name = "Winter Bells", logo = Logo.default(2) })
 check(made2 and made2.ok, "player 2 makes a guild", made2 and made2.error)
 local dec2 = S.handlers.gwDeclare(P[1], env.sessions[1], { guild = 2 })
 check(dec2.ok and dec2.war.state == "declared", "player 1 declares on player 2's guild: it waits for an answer", dec2.error)

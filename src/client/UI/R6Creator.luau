@@ -200,7 +200,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- tabs and their options the whole width, and the buttons in two rows along the bottom)
 	local narrow = false
 	pcall(function()
-		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
+		-- (a screen just made has no size until its first frame: the window's then)
+		local w = (gui :: any).AbsoluteSize.X
+		if w <= 1 then
+			w = workspace.CurrentCamera.ViewportSize.X
+		end
+		narrow = w > 1 and w < 700
 	end)
 	local M = if narrow then 10 else 18
 	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else UDim2.fromScale(0.5, 0.5), Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.92), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)

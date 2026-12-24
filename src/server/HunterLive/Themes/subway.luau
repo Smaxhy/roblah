@@ -45,6 +45,12 @@ return function(K)
 			-- along the walls: benches, signs, a bin; a dead carriage in some rooms
 			local carriage = room.index % 2 == 0 and room.kind ~= "boss"
 			local cside = if room.index % 4 == 0 then "left" else "right"
+			-- (never across a way through: the other side then, or no carriage)
+			local gaps = room.gaps or {}
+			if #(gaps[cside] or {}) > 0 then
+				cside = if cside == "left" then "right" else "left"
+				carriage = carriage and #(gaps[cside] or {}) == 0
+			end
 			b:sides(room, 20, function(base, i, _n, side)
 				if carriage and side == cside then
 					return

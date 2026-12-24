@@ -98,7 +98,20 @@ Rig.run(h, function()
 	bar({ bar = { slots = { Q = id, E = id }, class = cls, rank = 3 }, mana = { cur = 500, max = 500, regen = 0 } })
 	h.wait(0.2)
 	table.clear(sent)
+	-- (and is seen and heard in the frame of the press: no wait here on purpose)
+	local FX, Sfx = h.require(h.clientRoot.CombatFx), h.require(h.clientRoot.AbilitySfx)
+	local lit, heard, glow, press = 0, 0, FX.glowAt, Sfx.press
+	FX.glowAt = function(...)
+		lit += 1
+		return glow(...)
+	end
+	Sfx.press = function(...)
+		heard += 1
+		return press(...)
+	end
 	HL.useAbility("Q")
+	check(lit > 0 and heard == 1, "a move lights and sounds in the frame it is pressed", lit .. " " .. heard)
+	FX.glowAt, Sfx.press = glow, press
 	h.wait(0.1)
 	check(count("skill") == 1, "a move that is ready goes off at once", count("skill"))
 	h.wait(1)

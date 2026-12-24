@@ -138,9 +138,9 @@ local function licenceWay(life: any, index: number): boolean
 end
 -- (a word the game forgot to fill in, on any card a player is shown, would reach them as "{gRank}")
 local BARE: { string } = {}
-local view = sim.view
+local view = sim.cardView
 local kindNow = "e"
-sim.view = function(self: any, life: any)
+sim.cardView = function(self: any, life: any)
 	local v = view(self, life)
 	if v.pending then
 		local shown = tostring(v.pending.title) .. "|" .. tostring(v.pending.text)
