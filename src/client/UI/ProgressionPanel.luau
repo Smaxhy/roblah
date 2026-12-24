@@ -417,21 +417,35 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	-- ── the header: level, the XP to the next, points, shards, the title worn ──
 	local M = if narrow then 10 else 20
 	local headH = if narrow then 104 else 74
+	-- (its head: the roofs of the city under the sky your skills are drawn on, your class's mark in
+	-- front of it)
+	local myClass = if view.classKey and view.classKey ~= "none" then view.classKey else nil
+	local tint = if myClass and Theme.classes[myClass] then Theme.classColor(myClass) else C.mana
+	SharedKit.hero({ parent = frame, scene = "rooftop", seed = 5, color = tint, height = (if narrow then 8 else 12) + headH + (if narrow then 14 else 40), zIndex = Z + 1, clear = 0.6 })
+	local HX = if narrow then 0 else 74
+	if not narrow then
+		local badge = HunterUi.classBadge(myClass, 58)
+		badge.Position = UDim2.fromOffset(M, 15)
+		badge.Parent = frame
+		SharedKit.raise(badge, Z + 3)
+	end
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 8 else 12), Size = UDim2.new(1, -M * 2, 0, headH), ZIndex = Z + 2 }, frame)
-	local levelLabel = Kit.label(header, { Name = "Level", Text = "", RichText = true, FontFace = F.display, TextSize = if narrow then 22 else 28, Size = UDim2.new(1, if narrow then -92 else -440, 0, if narrow then 28 else 36), ZIndex = Z + 3 })
-	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, if narrow then 32 else 42), Size = UDim2.new(if narrow then 1 else 0.5, 0, 0, if narrow then 14 else 16), ClipsDescendants = true, ZIndex = Z + 3 }, header)
-	Kit.corner(track, 5)
-	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.mana, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
-	local xpText = Kit.label(track, { Name = "Xp", Text = "", FontFace = F.display, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.5, ZIndex = Z + 5 })
-	-- (points, shards and the title: to the right of the bar on a desktop, a row under it on a phone)
-	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, 52) else UDim2.new(0.5, 14, 0, 38), Size = if narrow then UDim2.new(1, 0, 0, 22) else UDim2.new(0.5, -14, 0, 26), ZIndex = Z + 3 }, header)
-	Kit.list(facts, if narrow then 14 else 22, true)
+	local levelLabel = Kit.label(header, { Name = "Level", Text = "", RichText = true, Position = UDim2.fromOffset(HX, 0), FontFace = F.title, TextSize = if narrow then 22 else 28, Size = UDim2.new(1, if narrow then -190 else -440 - HX, 0, if narrow then 28 else 36), ZIndex = Z + 3 })
+	local track = make("Frame", { Name = "XpBar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(HX, if narrow then 33 else 41), Size = UDim2.new(if narrow then 1 else 0.5, -HX, 0, 6), ClipsDescendants = true, ZIndex = Z + 3 }, header)
+	Kit.corner(track, 3)
+	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = tint, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = Z + 4 }, track)
+	-- (its words under the bar, never on it: they were half on the orange and hard to read)
+	local xpText = Kit.label(header, { Name = "Xp", Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(HX, if narrow then 41 else 50), Size = UDim2.new(if narrow then 1 else 0.5, -HX, 0, 16), ZIndex = Z + 4 })
+	-- (what you can spend, as big as your level: the two numbers this window is about)
+	local pointsLabel = Kit.label(header, { Name = "Points", Text = "", RichText = true, FontFace = F.title, TextSize = if narrow then 17 else 22, AnchorPoint = if narrow then Vector2.new(1, 0) else Vector2.zero, Position = if narrow then UDim2.new(1, -54, 0, 2) else UDim2.new(0.5, 24, 0, 6), Size = if narrow then UDim2.fromOffset(130, 26) else UDim2.new(0.5, -80, 0, 30), TextXAlignment = if narrow then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left, ZIndex = Z + 4 })
+	-- (the rest, quiet: under the points on a desktop, a row of its own on a phone)
+	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, 56) else UDim2.new(0.5, 24, 0, 42), Size = if narrow then UDim2.new(1, 0, 0, 22) else UDim2.new(0.5, -24, 0, 24), ZIndex = Z + 3 }, header)
+	Kit.list(facts, if narrow then 12 else 18, true)
 	local function fact(name: string, color: Color3, order: number): TextLabel
 		-- (plain words with the number bright: a row of pills was the loudest thing in the window)
-		local l = make("TextLabel", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, if narrow then 22 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, TextColor3 = color, FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, LayoutOrder = order, ZIndex = Z + 4 }, facts)
+		local l = make("TextLabel", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, if narrow then 22 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", RichText = true, TextColor3 = color, FontFace = F.uiMedium, TextSize = 12, LayoutOrder = order, ZIndex = Z + 4 }, facts)
 		return l
 	end
-	local pointsLabel = fact("Points", C.text, 1)
 	local shardsLabel = fact("Shards", C.sub, 2)
 	local titleLabel = fact("Worn", C.sub, 3)
 	-- (the soft ceiling of the life's rank: past it a tenth of the XP counts; the Leveler has none)
@@ -466,7 +480,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 
 	local function paintHeader()
 		local lv = view.level or 1
-		levelLabel.Text = string.format("Hunter level <font color=\"#%s\">%d</font>", Kit.hex(C.mana), lv)
+		levelLabel.Text = string.format("%s <font color=\"#%s\">%d</font>", if narrow then "Level" else "Hunter level", Kit.hex(tint), lv)
 		local need = view.need or 0
 		if need > 0 then
 			fill.Size = UDim2.fromScale(math.clamp((view.into or 0) / need, 0, 1), 1)
@@ -479,16 +493,17 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if view.leveler then
 			ceilLabel.Text = "No level limit"
 		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
-			ceilLabel.Text = string.format("%s <b>%d</b>%s", if narrow then "Limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
+			ceilLabel.Text = string.format("%s %d%s", if narrow then "Limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
 			ceilLabel.Text = ""
 		end
 		ceilLabel.Visible = ceilLabel.Text ~= ""
 		local avail = view.available or 0
-		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "point" else "points") elseif avail == 1 then "skill point" else "skill points")
-		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
+		pointsLabel.Text = string.format("%d %s", avail, if narrow then (if avail == 1 then "point" else "points") elseif avail == 1 then "skill point" else "skill points")
+		pointsLabel.TextColor3 = if avail > 0 then C.accentHi else C.sub
+		shardsLabel.Text = string.format("%s %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
 		local t = view.state and view.state.title and P.titleById[view.state.title]
-		titleLabel.Text = if t then (if narrow then "" else "Title  ") .. "<b>" .. t.name .. "</b>" else ""
+		titleLabel.Text = if t then (if narrow then "" else "Title: ") .. t.name else ""
 		local earned = 0
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1

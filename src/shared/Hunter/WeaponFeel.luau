@@ -11,6 +11,8 @@
 		knock     how hard a landed blow pushes (the server, on anything but a boss), the same three
 		flinch    how far the struck body is thrown on screen (client/MonsterAnim.struck)
 		kick      how far the camera is knocked along the blow (client/CombatFx.nudge)
+		reel      seconds an ordinary monster is thrown off by each landed blow of the chain: what it
+		          was winding up is gone (the server; not an elite or a boss)
 		step      studs a second the attacker is carried into the blow (client/HunterLive)
 
 	SIGNATURES  a weapon's HEAVY attack (right click, or a held attack): what it is called, how long
@@ -31,10 +33,10 @@ local WeaponGrips = require(script.Parent:WaitForChild("WeaponGrips"))
 local WeaponFeel = {}
 
 WeaponFeel.WEIGHTS = {
-	light = { tempo = 0.86, contact = 0.3, fin = 0.36, stop = { 0.036, 0.06, 0.08 }, knock = { 0, 12, 20 }, flinch = 0.7, kick = 0.6, step = 15 },
-	medium = { tempo = 1, contact = 0.33, fin = 0.4, stop = { 0.04, 0.08, 0.1 }, knock = { 4, 18, 28 }, flinch = 1, kick = 1, step = 13 },
-	heavy = { tempo = 1.2, contact = 0.42, fin = 0.47, stop = { 0.058, 0.1, 0.12 }, knock = { 8, 24, 34 }, flinch = 1.4, kick = 1.4, step = 11 },
-	crushing = { tempo = 1.42, contact = 0.47, fin = 0.52, stop = { 0.075, 0.12, 0.14 }, knock = { 12, 30, 40 }, flinch = 1.9, kick = 1.9, step = 10 },
+	light = { tempo = 0.86, contact = 0.3, fin = 0.36, stop = { 0.036, 0.06, 0.08 }, knock = { 0, 12, 20 }, flinch = 0.7, kick = 0.6, step = 15, reel = 0.26 },
+	medium = { tempo = 1, contact = 0.33, fin = 0.4, stop = { 0.04, 0.08, 0.1 }, knock = { 4, 18, 28 }, flinch = 1, kick = 1, step = 13, reel = 0.32 },
+	heavy = { tempo = 1.2, contact = 0.42, fin = 0.47, stop = { 0.058, 0.1, 0.12 }, knock = { 8, 24, 34 }, flinch = 1.4, kick = 1.4, step = 11, reel = 0.42 },
+	crushing = { tempo = 1.42, contact = 0.47, fin = 0.52, stop = { 0.075, 0.12, 0.14 }, knock = { 12, 30, 40 }, flinch = 1.9, kick = 1.9, step = 10, reel = 0.52 },
 }
 
 -- by how a family is held (Hunter/WeaponGrips' kinds), then the ones that differ
@@ -45,6 +47,8 @@ local OF_KIND = {
 }
 local OF_FAMILY = { rapier = "light", lance = "heavy", kusarigama = "light", karambit = "light", sickles = "light", tonfa = "light", arbalest = "heavy", handbows = "light", buckler = "medium", axes = "heavy", javelin = "medium", throwingaxes = "medium" }
 
+-- so many blows or moves in a row throw a monster off; then it sets its teeth, and its next blow comes
+WeaponFeel.REEL = { most = 5, within = 2.5, brace = 1.8, move = 0.42 }
 function WeaponFeel.weightOf(family: string?): string
 	if family and OF_FAMILY[family] then
 		return OF_FAMILY[family]

@@ -1690,6 +1690,12 @@ function HunterLive.install(S)
 		pcall(function()
 			(model.PrimaryPart :: BasePart):SetNetworkOwner(player)
 		end)
+        -- (put down in the street before their computer has it: never left to fall, Landing)
+        if not at then
+            require(script.Landing).watch(player,model,model:GetPivot(),function()
+                return walking[player]~=nil and not walking[player].dungeon and not model:GetAttribute("AtHome") and not model:GetAttribute("Arena") and not model:GetAttribute("Dungeon")
+            end)
+        end
 		hum.Died:Connect(function()
             if player.Character~=model or not walking[player] or life~=lifeOf(session) or not life.alive then return end
 			if D and D.onDown(player) then
@@ -1987,7 +1993,7 @@ function HunterLive.install(S)
 			f = math.min(f, 0.45)
 		end
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
-        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*(if (w.boostEnd or 0)>os.clock() then w.boost else 1)
+        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*math.max(if (w.boostEnd or 0)>os.clock() then w.boost else 1, if (w.rushEnd or 0) > now then w.rush else 1)
 	end
 	local function showStatus(player: Player)
 		local w = walking[player]
@@ -2689,11 +2695,19 @@ function HunterLive.install(S)
 			end
 		end)
 	end
+	-- (what it was drawing back is over, and is seen to be: the arm comes down now, not when it would
+	-- have landed)
+	local function unwind(m: any)
+		m.interruptAt = os.clock()
+		if m.model:GetAttribute("Charging") == "blow" then
+			m.model:SetAttribute("Charging", nil)
+		end
+	end
 	local function stunMonster(m: any, seconds: number)
 		slowMonster(m, 0, seconds)
 		m.cool = math.max(m.cool or 0, os.clock() + seconds) -- a stunned monster can't hit either
 		m.heldUntil = math.max(m.heldUntil or 0, os.clock() + math.max(1, seconds)) -- (Held: Hunter/SkillKit)
-		m.interruptAt = os.clock() -- (and a blow it was drawing back never lands: MonsterAI.blow)
+		unwind(m) -- (and a blow it was drawing back never lands: MonsterAI.blow)
 	end
 	local function push(m: any, from: Vector3, ab: any)
 		local mr = m.model.PrimaryPart
@@ -3500,6 +3514,8 @@ function HunterLive.install(S)
 				if ab.stun then
 					stunMonster(m, ab.stun * reels)
 					chill(m, ab.element, ab.stun)
+				elseif hit and amount > 0 then
+					Str.reel(m, WeaponFeel.REEL.move, now)
 				end
 				if ab.launch and not m.rival then
 					m.airUntil = now + COMBO.air
@@ -4159,7 +4175,24 @@ function HunterLive.install(S)
 				stopWalking = stopWalking,
 				strikePlayer = strikePlayer,
 				dropCrystal = dropCrystal,
+				hurt = hurt, -- (DungeonTurns: a keg's burst is a blow of whoever kicked it)
 				fx = fx,
+				-- (a hall is cleared: a quicker run to the next, over as something wakes: 0 seconds)
+				rush = function(player: Player, mult: number, secs: number)
+					local w = walking[player]
+					if not w then
+						return
+					end
+					w.rush, w.rushEnd = mult, os.clock() + secs
+					refreshSpeed(player)
+					if secs > 0 then
+						task.delay(secs + 0.05, function()
+							if walking[player] == w and (w.rushEnd or 0) <= os.clock() then
+								refreshSpeed(player)
+							end
+						end)
+					end
+				end,
 				-- (a night in their own bed: a little more damage for the first minutes of the next Gate)
 				entered = function(player: Player)
 					local life = S.sessions[player] and lifeOf(S.sessions[player])
@@ -4341,6 +4374,28 @@ function HunterLive.install(S)
 				gift = function(life: any, crystals: number, r: number, cores: number)
 					Forge.gain(life, crystals, r, cores)
 				end,
+				-- (the first levels' own: a star on the weapon in hand, a piece that goes on. What can't
+				-- be used is paid in crystals)
+				gear = function(_player: Player, session: any, g: any)
+					local life = lifeOf(session)
+					if not life or not life.alive then
+						return
+					end
+					local done = false
+					if g.star then
+						local id = life.gear and life.gear.weapon
+						local base, stars, shiny, list = HW.weapons().parse(id)
+						if base and (stars or 1) < g.star and not shiny then
+							done = Forge.replace(life, id, HW.weapons().gearId(base, g.star, false, list))
+						end
+					elseif g.wear and Wear and Wear.isWearable(g.wear) then
+						done = sim:giveGear(life, g.wear, {})
+					end
+					if not done then
+						Forge.gain(life, 5, 1, 0)
+					end
+					buildCache[life] = nil
+				end,
 				-- (a body's Health: rank, Vitality, the stars, Vigor, what's worn, the upgrade)
 				bodyHealth = function(session: any): number
 					return PW.health(session)
@@ -4460,6 +4515,24 @@ function HunterLive.install(S)
 		if w then
 			w.counterStr = os.clock() + Strings.COUNTER
 		end
+	end
+	-- (feel) every blow and every move that lands throws an ordinary monster off what it was doing, for
+	-- a moment. Not for ever: after a few in a row it sets its teeth and strikes through them
+	-- (WeaponFeel.REEL). An elite, a boss and another Hunter don't flinch at a light blow
+	function Str.reel(m: any, seconds: number, now: number)
+		local R = WeaponFeel.REEL
+		if m.boss or m.mid or m.elite or m.rival or m.npcHunter or m.hum.Health <= 0 or now < (m.braceUntil or 0) then
+			return
+		end
+		m.reeled = (if now - (m.reelAt or -9) > R.within then 0 else m.reeled or 0) + 1
+		m.reelAt = now
+		if m.reeled > R.most then
+			m.reeled, m.braceUntil = 0, now + R.brace
+			return
+		end
+		slowMonster(m, 0, seconds)
+		m.cool = math.max(m.cool or 0, now + seconds)
+		unwind(m)
 	end
 	-- (strings) WHAT A FOE MAKES OF BEING CLICKED AT. Every mashed blow, and an ender it has had
 	-- twice, is a mark against it; anything else wipes them. An elite puts its guard up (light blows
@@ -5151,6 +5224,9 @@ function HunterLive.install(S)
 							local flatV = flat(mr.Position - root.Position) * feel.knock[1]
 							mr.AssemblyLinearVelocity = Vector3.new(flatV.X, mr.AssemblyLinearVelocity.Y, flatV.Z)
 						end
+						if landed and not last and not move.flail and not turned and not move.air then
+							Str.reel(m, feel.reel, at)
+						end
 						if #struck < 6 then
 							table.insert(struck, { mr.Position.X, mr.Position.Y, mr.Position.Z })
 							table.insert(struckId, m.hitId or 0)
@@ -5634,10 +5710,11 @@ function HunterLive.install(S)
                 session.enteringCity,session.backAt=nil,nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
                 -- (you wake up at home, server/HunterLive/PlaceRooms; back from your life you stand where you stood)
-                -- (their guild opens, or takes them in: server/HunterLive/Residences)
-                if S.guildArrive then task.spawn(S.guildArrive,player) end
                 if HomesApi then pcall(HomesApi.sync,player) if not back then pcall(HomesApi.enter,player) end end
             end
+            -- (their guild opens, or takes them in: server/HunterLive/Residences. Every time they walk,
+            -- so nobody in the city is left without theirs; it does nothing for whoever has it)
+            if S.guildArrive then task.spawn(S.guildArrive,player) end
             event:FireClient(player, { walk = true })
 		else
             local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")

@@ -22,11 +22,13 @@ function ClearGrade.par(rooms: number): number
 	return ClearGrade.HALL * math.max(0, rooms - 1) + ClearGrade.BOSS
 end
 function ClearGrade.of(run: any): (string, any, number)
-	local par = ClearGrade.par(math.max(1, tonumber(run.rooms) or 1))
-	local time = math.clamp(2 - (tonumber(run.seconds) or par) / par, 0, 1)
+	-- (a Red Gate brings its own: a fair time and what a long night does to anyone; holding out to the
+	-- end of the clock can't be fast or slow, so it counts as a fair time's worth: run.held)
+	local par = tonumber(run.par) or ClearGrade.par(math.max(1, tonumber(run.rooms) or 1))
+	local time = tonumber(run.held) or math.clamp(2 - (tonumber(run.seconds) or par) / par, 0, 1)
 	-- (a full bar of Health lost in a whole Gate is a clean run; five bars is not)
 	local bars = (tonumber(run.taken) or 0) / math.max(1, tonumber(run.health) or 1)
-	local hits = math.clamp(1 - (bars - 1) / 4, 0, 1)
+	local hits = math.clamp(1 - (bars / (tonumber(run.long) or 1) - 1) / 4, 0, 1)
 	local falls = if (tonumber(run.falls) or 0) > 0 then 0 else 1
 	local score = time * 0.4 + hits * 0.4 + falls * 0.2
 	for _, l in ClearGrade.LETTERS do

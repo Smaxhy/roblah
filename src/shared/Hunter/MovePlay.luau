@@ -33,45 +33,45 @@ PLAYS.charge = {
 	name = "Hold to charge", like = "slash", dmg = 1.15, timing = "hold", ask = "hold",
 	def = { hold = 1.2 },
 	forms = {
-		cut = { like = "slash", def = { range = 13, arc = 0.1 }, words = "Hold, and let go. Three stages: a cut, a longer cut, a cut that crosses the room." },
-		shot = { like = "lance", ask = "aim", def = { range = 46, width = 3 }, words = "Hold to draw it out. Let go early for a short shot; fully drawn it goes through everything in a long line." },
-		quake = { like = "nova", ask = "near", def = { radius = 9 }, words = "Hold to gather it under you. The longer you hold, the wider the ground breaks." },
+		cut = { like = "slash", def = { range = 13, arc = 0.1 }, words = "Hold for a longer cut. Three stages." },
+		shot = { like = "lance", ask = "aim", def = { range = 46, width = 3 }, words = "Hold to draw. Fully drawn, it goes through them all." },
+		quake = { like = "nova", ask = "near", def = { radius = 9 }, words = "Hold it: the longer, the wider the ground breaks." },
 	},
 }
 PLAYS.string = {
 	name = "Three presses", like = "slash", dmg = 1.2, timing = "again", ask = "press",
 	def = { presses = 3, window = 1.6 },
 	forms = {
-		cuts = { like = "slash", def = { range = 13, arc = 0.1 }, words = "Press three times: across, back, and an upward cut that lifts them." },
-		thrusts = { like = "lance", ask = "aim", def = { range = 20, width = 3 }, words = "Press three times: each thrust reaches further than the last." },
-		steps = { like = "dash", ask = "move", def = { range = 9, width = 5 }, words = "Press three times: every press carries you a step on, cutting as you go." },
+		cuts = { like = "slash", def = { range = 13, arc = 0.1 }, words = "Press three times. The last cut lifts them." },
+		thrusts = { like = "lance", ask = "aim", def = { range = 20, width = 3 }, words = "Press three times: each thrust reaches further." },
+		steps = { like = "dash", ask = "move", def = { range = 9, width = 5 }, words = "Press three times: each press cuts and steps on." },
 	},
 }
 PLAYS.called = {
 	name = "Called strikes", like = "smite", dmg = 1.2, timing = "again", ask = "aim",
 	def = { presses = 3, window = 4 },
 	forms = {
-		bolts = { def = { range = 60, radius = 7 }, words = "Three strikes, called one at a time: aim and press for each." },
-		lines = { like = "spikes", ask = "turn", def = { range = 40, width = 4 }, words = "Three lines, one for each press, wherever you are facing by then." },
-		stones = { like = "meteor", timing = "wait", def = { range = 55, radius = 10 }, words = "Mark three spots, a press each. All three come down together." },
+		bolts = { def = { range = 60, radius = 7 }, words = "Three strikes: aim and press for each." },
+		lines = { like = "spikes", ask = "turn", def = { range = 40, width = 4 }, words = "Three lines, a press each, wherever you face." },
+		stones = { like = "meteor", timing = "wait", def = { range = 55, radius = 10 }, words = "Mark three spots, a press each. All fall together." },
 	},
 }
 PLAYS.plant = {
 	name = "Plant, then set off", like = "projectile", dmg = 1.2, timing = "again", ask = "press",
 	def = { fuse = 4 },
 	forms = {
-		deep = { ask = "aim", def = { range = 45, splash = 8 }, words = "Sink one into a foe. Press again to burst it; left alone it goes off in four seconds." },
-		fan = { like = "volley", ask = "near", def = { range = 34, splash = 6, count = 3 }, words = "Three land in three foes, or all in one. Press again and they burst together." },
-		ground = { like = "pillar", ask = "lure", def = { range = 40, radius = 11 }, words = "Seed the ground where you aim. Lead them over it, and press again." },
+		deep = { ask = "aim", def = { range = 45, splash = 8 }, words = "Sink one into a foe. Press again to burst it." },
+		fan = { like = "volley", ask = "near", def = { range = 34, splash = 6, count = 3 }, words = "Three stick in. Press again to burst them together." },
+		ground = { like = "pillar", ask = "lure", def = { range = 40, radius = 11 }, words = "Seed the ground, lead them over it, press again." },
 	},
 }
 PLAYS.boomerang = {
 	name = "Out and back", like = "slash", dmg = 1.15, timing = "lasts", ask = "move",
 	def = { speed = 48 },
 	forms = {
-		straight = { like = "wave", def = { range = 36, width = 4 }, words = "Throw it. It cuts going out and again coming back to your hand, wherever you've moved to." },
-		wide = { ask = "near", def = { range = 22, width = 5 }, words = "It swings out in a wide circle and comes home, cutting all the way round." },
-		twin = { like = "volley", ask = "aim", def = { range = 34, width = 3.5 }, words = "Two at once, bowed out left and right. They cross where you aimed, and cross again on the way back." },
+		straight = { like = "wave", def = { range = 36, width = 4 }, words = "Throw it. It cuts out and back to you." },
+		wide = { ask = "near", def = { range = 22, width = 5 }, words = "It circles out wide and cuts all round you." },
+		twin = { like = "volley", ask = "aim", def = { range = 34, width = 3.5 }, words = "Two at once. They cross where you aim, twice." },
 	},
 }
 
@@ -80,44 +80,44 @@ PLAYS.bounce = {
 	name = "Bouncing", like = "chain", dmg = 1.0, timing = "lasts", ask = "aim",
 	def = { bounces = 4 },
 	forms = {
-		foes = { like = "chain", ask = "group", def = { range = 45, jump = 20 }, words = "Bounces from foe to foe, a little harder each time. With one foe it comes back for it." },
-		ground = { like = "wave", def = { range = 40, width = 5 }, words = "Skips along the ground in four hops. Each hop bursts; the far ones hit hardest." },
-		home = { ask = "press", timing = "again", def = { range = 34, splash = 5 }, words = "It comes back off the foe. Press as it reaches you to send it again, up to four times." },
+		foes = { like = "chain", ask = "group", def = { range = 45, jump = 20 }, words = "Bounces from foe to foe, harder each time." },
+		ground = { like = "wave", def = { range = 40, width = 5 }, words = "Four hops along the ground. The last hits hardest." },
+		home = { ask = "press", timing = "again", def = { range = 34, splash = 5 }, words = "Press as it comes back to send it again." },
 	},
 }
 PLAYS.split = {
 	name = "Splitting", like = "projectile", dmg = 1.0, timing = "press", ask = "aim",
 	def = {},
 	forms = {
-		behind = { def = { range = 50, splash = 24 }, words = "Hits one foe, then splits into three that fan out behind it." },
-		burst = { like = "volley", ask = "space", def = { range = 34, radius = 13 }, words = "Flies to where you aim and breaks into a ring of six." },
-		fork = { like = "wave", ask = "group", def = { range = 44, width = 3 }, words = "One becomes two, two become four. The further off they stand, the more of them it reaches." },
+		behind = { def = { range = 50, splash = 24 }, words = "Hits one foe, then three fan out behind it." },
+		burst = { like = "volley", ask = "space", def = { range = 34, radius = 13 }, words = "Flies where you aim, then breaks into six." },
+		fork = { like = "wave", ask = "group", def = { range = 44, width = 3 }, words = "One splits into two, two into four." },
 	},
 }
 PLAYS.lob = {
 	name = "Lobbed", like = "meteor", dmg = 1.1, timing = "wait", ask = "aim",
 	def = {},
 	forms = {
-		high = { def = { range = 48, radius = 9, delay = 0.8 }, words = "Throw it high. It comes down where you aimed: lead them." },
-		skip = { like = "eruption", ask = "space", def = { range = 14, radius = 7, delay = 0.35 }, words = "Three landings, one after another, walking away from you." },
-		cluster = { like = "rain", ask = "group", def = { range = 46, radius = 13, delay = 0.6 }, words = "Breaks up in the air: six small landings all round the spot." },
+		high = { def = { range = 48, radius = 9, delay = 0.8 }, words = "Throw it high. It lands where you aim." },
+		skip = { like = "eruption", ask = "space", def = { range = 14, radius = 7, delay = 0.35 }, words = "Three landings, each further from you." },
+		cluster = { like = "rain", ask = "group", def = { range = 46, radius = 13, delay = 0.6 }, words = "Breaks up in the air: six small landings." },
 	},
 }
 PLAYS.sweep = {
 	name = "Turns with you", like = "wave", dmg = 1.15, timing = "lasts", ask = "turn",
 	def = { duration = 1.2, tick = 0.2 },
 	forms = {
-		beam = { like = "lance", def = { range = 40, width = 3 }, words = "A line that stays lit for a second. Turn, and it turns with you." },
-		breath = { like = "cone", ask = "near", def = { range = 17, arc = 0.6 }, words = "Pours out in front of you for a second. Turn to spread it over them." },
-		wheel = { like = "orbit", ask = "group", def = { range = 20, width = 3.5 }, words = "It swings all the way round you once, like the hand of a clock." },
+		beam = { like = "lance", def = { range = 40, width = 3 }, words = "A line that stays lit. Turn, and it turns." },
+		breath = { like = "cone", ask = "near", def = { range = 17, arc = 0.6 }, words = "Pours out in front. Turn to spread it." },
+		wheel = { like = "orbit", ask = "group", def = { range = 20, width = 3.5 }, words = "Swings all the way round you, once." },
 	},
 }
 PLAYS.pulse = {
 	name = "On the beat", like = "shockwave", dmg = 1.25, timing = "again", ask = "beat",
 	def = { beat = 0.7, beats = 3 },
 	forms = {
-		rings = { def = { radius = 13 }, words = "Three beats roll out from you. Press on each beat and it lands in full." },
-		columns = { like = "spikes", ask = "aim", def = { range = 34, width = 6 }, words = "Three beats walk away from you in a line. Press on each beat and it lands in full." },
+		rings = { def = { radius = 13 }, words = "Three beats round you. Press on each beat." },
+		columns = { like = "spikes", ask = "aim", def = { range = 34, width = 6 }, words = "Three beats down a line. Press on each beat." },
 	},
 }
 
@@ -126,43 +126,43 @@ PLAYS.brand = {
 	name = "Mark and cash in", like = "smite", dmg = 1.2, timing = "again", ask = "blows",
 	def = { duration = 6 },
 	forms = {
-		stacks = { def = { range = 30 }, words = "Mark a foe. Every blow you land on it adds to the mark, up to five. Press again to cash it in." },
-		spreads = { ask = "group", timing = "wait", def = { range = 30, jump = 18 }, words = "Mark a foe. If it falls the mark bursts and jumps to the next. If not, it bursts by itself." },
-		doom = { ask = "burst", timing = "wait", def = { range = 34, duration = 3.5 }, words = "For three seconds everything you do to it is counted. Then part of it lands again." },
+		stacks = { def = { range = 30 }, words = "Mark a foe, hit it, press again to cash in." },
+		spreads = { ask = "group", timing = "wait", def = { range = 30, jump = 18 }, words = "Mark a foe. When it falls, the mark spreads." },
+		doom = { ask = "burst", timing = "wait", def = { range = 34, duration = 3.5 }, words = "All you do to it for three seconds lands again." },
 	},
 }
 PLAYS.stance = {
 	name = "Stance", like = "aura", dmg = 1.3, timing = "lasts", ask = "blows",
 	def = { duration = 7, uses = 7 },
 	forms = {
-		wave = { ask = "aim", def = { range = 26, width = 4 }, words = "For seven seconds each basic blow also looses a cutting wave." },
-		echo = { def = { delay = 0.35 }, words = "For seven seconds each basic blow lands a second time, a moment later." },
-		blast = { ask = "group", def = { radius = 10 }, words = "For seven seconds every third basic blow bursts over everything close." },
-		leech = { ask = "hurt", def = { leech = 0.012 }, words = "For seven seconds your basic blows give you Health back: more the lower you are." },
+		wave = { ask = "aim", def = { range = 26, width = 4 }, words = "Seven seconds: each basic blow throws a cutting wave." },
+		echo = { def = { delay = 0.35 }, words = "Seven seconds: each basic blow lands twice." },
+		blast = { ask = "group", def = { radius = 10 }, words = "Seven seconds: every third basic blow bursts." },
+		leech = { ask = "hurt", def = { leech = 0.012 }, words = "Seven seconds: your basic blows give Health back." },
 	},
 }
 PLAYS.focus = {
 	name = "Changes with Focus", like = "slash", dmg = 1.1, timing = "press", ask = "focus",
 	def = {},
 	forms = {
-		blade = { def = { range = 14, radius = 12 }, words = "With no Focus, a thrust. With two, a wide cross-cut. With four, a whirl that hits everything round you." },
-		bolt = { like = "projectile", ask = "focus aim", def = { range = 55, radius = 12 }, words = "With no Focus, one shot. With two, three of them. With four, a rain of them where you aim." },
+		blade = { def = { range = 14, radius = 12 }, words = "More Focus, bigger cut: thrust, cross-cut, whirl." },
+		bolt = { like = "projectile", ask = "focus aim", def = { range = 55, radius = 12 }, words = "More Focus, more shots: one, three, a rain." },
 	},
 }
 PLAYS.facing = {
 	name = "Changes with your step", like = "dash", dmg = 1.0, timing = "press", ask = "direction",
 	def = {},
 	forms = {
-		blade = { def = { range = 18, width = 5, radius = 9 }, words = "Moving forward it's a lunge; back, a leap away and a cut thrown after; sideways, a spin; standing still, a heavy chop." },
-		shot = { like = "projectile", ask = "direction aim", def = { range = 40, width = 4, radius = 8 }, words = "Forward it's a sliding shot through the line; back, a leap away and a blast; sideways, a step and three quick shots." },
+		blade = { def = { range = 18, width = 5, radius = 9 }, words = "Lunge, leap back, spin or chop, by how you move." },
+		shot = { like = "projectile", ask = "direction aim", def = { range = 40, width = 4, radius = 8 }, words = "Slide, leap back or sidestep, by how you move." },
 	},
 }
 PLAYS.height = {
 	name = "Changes in the air", like = "leap", dmg = 1.1, timing = "press", ask = "height",
 	def = {},
 	forms = {
-		slam = { def = { range = 12, radius = 12 }, words = "On the ground it throws you and them upward. In the air it drives you down: the higher you are, the wider it lands." },
-		volley = { like = "volley", ask = "height aim", def = { range = 36, radius = 11 }, words = "On the ground, a spring straight up. In the air, shots rain down where you aim." },
+		slam = { def = { range = 12, radius = 12 }, words = "On the ground, up. In the air, a slam." },
+		volley = { like = "volley", ask = "height aim", def = { range = 36, radius = 11 }, words = "On the ground, up. In the air, a rain." },
 	},
 }
 
@@ -171,53 +171,53 @@ PLAYS.turret = {
 	name = "Turret", like = "construct", dmg = 1.25, timing = "lasts", ask = "place",
 	def = { duration = 7, tick = 0.7 },
 	forms = {
-		bolt = { def = { range = 34 }, words = "Set it down. It picks off the nearest foe for seven seconds." },
-		spray = { like = "cone", ask = "place near", def = { range = 14, radius = 14 }, words = "Set it down among them. It beats out in all directions for seven seconds." },
-		lantern = { like = "renew", ask = "place stay", def = { range = 26, radius = 13, healing = 0.4 }, words = "Set it down and stay by it: it strikes the nearest foe and mends whoever stands in its light." },
+		bolt = { def = { range = 34 }, words = "Set it down. It shoots the nearest foe." },
+		spray = { like = "cone", ask = "place near", def = { range = 14, radius = 14 }, words = "Set it among them. It beats out all ways." },
+		lantern = { like = "renew", ask = "place stay", def = { range = 26, radius = 13, healing = 0.4 }, words = "Stay by its light: it mends you and strikes foes." },
 	},
 }
 PLAYS.trap = {
 	name = "Trap", like = "field", dmg = 1.1, timing = "wait", ask = "lure",
 	def = { duration = 14, arm = 0.5 },
 	forms = {
-		snare = { ask = "lure aim", def = { range = 34, radius = 6, count = 1, stun = 1.4 }, words = "Set one where you aim. The first foe to step in it is held fast." },
-		row = { like = "wall", def = { range = 9, radius = 5, count = 4 }, words = "Four in a row across your path. Each goes off once." },
-		foot = { like = "blink", ask = "lure retreat", def = { range = 18, radius = 9, count = 1 }, words = "Leave it at your feet and spring back. What was chasing you finds it." },
+		snare = { ask = "lure aim", def = { range = 34, radius = 6, count = 1, stun = 1.4 }, words = "Set a trap. The first foe in it is held." },
+		row = { like = "wall", def = { range = 9, radius = 5, count = 4 }, words = "Four traps across your path." },
+		foot = { like = "blink", ask = "lure retreat", def = { range = 18, radius = 9, count = 1 }, words = "Drop a trap and spring back." },
 	},
 }
 PLAYS.fence = {
 	name = "Fence", like = "wall", dmg = 1.05, timing = "lasts", ask = "place",
 	def = { duration = 6, tick = 0.3 },
 	forms = {
-		posts = { def = { range = 12, width = 13 }, words = "Two posts and a line between them. Whatever crosses the line is cut." },
-		triangle = { like = "field", ask = "place aim", def = { range = 40, radius = 13 }, words = "Three posts round the spot. Nothing leaves without being cut, and at the end it closes." },
+		posts = { def = { range = 12, width = 13 }, words = "A line between two posts cuts whoever crosses it." },
+		triangle = { like = "field", ask = "place aim", def = { range = 40, radius = 13 }, words = "Three posts. Leaving cuts them; then it closes." },
 	},
 }
 PLAYS.shatter = {
 	name = "Wall you can break", like = "wall", dmg = 1.15, timing = "again", ask = "place",
 	def = { duration = 5 },
 	forms = {
-		front = { def = { range = 8, width = 9, reach = 30 }, words = "Raise a wall that takes blows for you. Press again to break it over them." },
-		ring = { like = "nova", ask = "near", def = { radius = 9, reach = 20 }, words = "Close a wall round yourself. Press again and it bursts outward." },
-		march = { like = "wave", ask = "aim", timing = "lasts", def = { range = 6, width = 8, reach = 34 }, words = "A wall that walks forward and shoves everything ahead of it. Press again to break it early." },
+		front = { def = { range = 8, width = 9, reach = 30 }, words = "Raise a wall. Press again to break it over them." },
+		ring = { like = "nova", ask = "near", def = { radius = 9, reach = 20 }, words = "A wall round you. Press again to burst it." },
+		march = { like = "wave", ask = "aim", timing = "lasts", def = { range = 6, width = 8, reach = 34 }, words = "A wall walks forward and pushes. Press to break it." },
 	},
 }
 PLAYS.roller = {
 	name = "Rolls on", like = "wave", dmg = 1.1, timing = "lasts", ask = "aim",
 	def = { tick = 0.15 },
 	forms = {
-		boulder = { ask = "group", def = { range = 50, width = 5, speed = 36 }, words = "It rolls on through them, gathering speed. The last one it reaches takes the most." },
-		wheel = { like = "orbit", ask = "place aim", def = { range = 28, width = 6, speed = 44, duration = 2.2 }, words = "Runs out to where you aimed and stays there, spinning." },
-		tide = { like = "shockwave", ask = "push", def = { range = 34, width = 11, speed = 22 }, words = "A slow wide wave. Small foes are carried along in front of it." },
+		boulder = { ask = "group", def = { range = 50, width = 5, speed = 36 }, words = "Rolls through them, faster and faster." },
+		wheel = { like = "orbit", ask = "place aim", def = { range = 28, width = 6, speed = 44, duration = 2.2 }, words = "Runs out to where you aim, and spins there." },
+		tide = { like = "shockwave", ask = "push", def = { range = 34, width = 11, speed = 22 }, words = "A slow wide wave that carries small foes along." },
 	},
 }
 PLAYS.loose = {
 	name = "Circle, then loose", like = "orbit", dmg = 1.2, timing = "again", ask = "near",
 	def = { duration = 6, tick = 0.4, radius = 7, count = 5 },
 	forms = {
-		one = { ask = "near aim", def = { range = 40 }, words = "Five circle you and cut what comes close. Press again to send them all at one foe." },
-		out = { def = { range = 26 }, words = "Five circle you and cut what comes close. Press again to fling them out all ways." },
-		rain = { ask = "aim", def = { range = 46, splash = 9 }, words = "Five circle you. Press again and they climb, turn, and fall where you aim." },
+		one = { ask = "near aim", def = { range = 40 }, words = "Five circle you. Press again to send them at one." },
+		out = { def = { range = 26 }, words = "Five circle you. Press again to fling them out." },
+		rain = { ask = "aim", def = { range = 46, splash = 9 }, words = "Five circle you. Press again: they fall where you aim." },
 	},
 }
 
@@ -226,50 +226,50 @@ PLAYS.hook = {
 	name = "Hook", like = "dash", dmg = 0.95, timing = "press", ask = "aim",
 	def = {},
 	forms = {
-		to = { ask = "aim close", def = { range = 40 }, words = "Hook a foe and go to it, feet first." },
-		from = { like = "implode", ask = "aim away", def = { range = 38 }, words = "Hook a foe and drag it to you. The big ones drag you instead." },
-		swing = { like = "leap", ask = "place aim", def = { range = 44, radius = 9 }, words = "Hook the ground where you aim and swing over to it, landing on whatever is there." },
+		to = { ask = "aim close", def = { range = 40 }, words = "Hook a foe and fly to it, feet first." },
+		from = { like = "implode", ask = "aim away", def = { range = 38 }, words = "Hook a foe and drag it to you." },
+		swing = { like = "leap", ask = "place aim", def = { range = 44, radius = 9 }, words = "Hook the ground and swing over to it." },
 	},
 }
 PLAYS.seize = {
 	name = "Grab", like = "strike", dmg = 1.25, timing = "press", ask = "near",
 	def = { range = 11 },
 	forms = {
-		throw = { ask = "near aim", def = { radius = 9 }, words = "Grab the nearest foe and throw it where you aim. It and what it lands on are both hurt." },
-		slam = { ask = "near group", def = { radius = 11 }, words = "Grab it, lift it over your head, and put it through the floor." },
-		shield = { like = "shockwave", timing = "again", ask = "hold up", def = { duration = 1.8, radius = 10 }, words = "Hold it up in front of you: blows meant for you land softer. Press again to shove it away." },
+		throw = { ask = "near aim", def = { radius = 9 }, words = "Grab the nearest foe and throw it." },
+		slam = { ask = "near group", def = { radius = 11 }, words = "Grab it, lift it, put it through the floor." },
+		shield = { like = "shockwave", timing = "again", ask = "hold up", def = { duration = 1.8, radius = 10 }, words = "Hold a foe as a shield. Press to throw it." },
 	},
 }
 PLAYS.tether = {
 	name = "Tether", like = "bind", dmg = 1.1, timing = "lasts", ask = "distance",
 	def = { duration = 4.5, tick = 0.3 },
 	forms = {
-		leash = { ask = "distance away", def = { range = 34, leash = 13 }, words = "Tie a foe to the ground where it stands. Pulling at the line hurts it, and it can't get out." },
-		drag = { timing = "again", ask = "press", def = { range = 38 }, words = "Tie a foe to yourself. Press again to haul it to your feet." },
-		pair = { ask = "group", def = { range = 36, jump = 22 }, words = "Tie two foes together. Every blow on one is felt by the other, and at the end they meet." },
+		leash = { ask = "distance away", def = { range = 34, leash = 13 }, words = "Tie a foe down. Pulling away hurts it." },
+		drag = { timing = "again", ask = "press", def = { range = 38 }, words = "Tie a foe to you. Press to haul it in." },
+		pair = { ask = "group", def = { range = 36, jump = 22 }, words = "Tie two foes: hurt one and you hurt both." },
 	},
 }
 PLAYS.drain = {
 	name = "Drain", like = "chain", dmg = 1.1, timing = "lasts", ask = "stay close",
 	def = { duration = 2.4, tick = 0.3, leech = 0.012 },
 	forms = {
-		leash = { def = { range = 20 }, words = "Draws the strength out of one foe and into you, for as long as you stay within reach." },
-		all = { like = "nova", ask = "stay close group", def = { radius = 13 }, words = "Draws a little from everything near you, for as long as they stay near." },
+		leash = { def = { range = 20 }, words = "Drains one foe into you while you stay close." },
+		all = { like = "nova", ask = "stay close group", def = { radius = 13 }, words = "Drains everything near you while it stays near." },
 	},
 }
 PLAYS.link = {
 	name = "Shared wounds", like = "chain", dmg = 0.95, timing = "lasts", ask = "blows",
 	def = { duration = 6 },
 	forms = {
-		web = { ask = "group", def = { range = 36, jump = 18, chains = 4 }, words = "Ties up to five foes in one web. A share of every blow on one is felt by the rest." },
+		web = { ask = "group", def = { range = 36, jump = 18, chains = 4 }, words = "Ties up to five foes. They share each blow." },
 	},
 }
 PLAYS.swap = {
 	name = "Swap places", like = "blink", dmg = 0.85, timing = "press", ask = "aim",
 	def = {},
 	forms = {
-		foe = { def = { range = 38, radius = 8 }, words = "You and the foe change places. It arrives off balance." },
-		double = { timing = "again", ask = "place", def = { range = 6, radius = 9, duration = 6 }, words = "Leave a double where you stand. Press again to change places with it, once, from anywhere near." },
+		foe = { def = { range = 38, radius = 8 }, words = "You and the foe change places." },
+		double = { timing = "again", ask = "place", def = { range = 6, radius = 9, duration = 6 }, words = "Leave a double. Press again to change places with it." },
 	},
 }
 
@@ -278,34 +278,34 @@ PLAYS.echo = {
 	name = "Delayed copies", like = "slash", dmg = 1.1, timing = "wait", ask = "place",
 	def = {},
 	forms = {
-		shade = { ask = "move", def = { range = 14, arc = 0.1, gap = 0.55, copies = 2 }, words = "You strike. Then twice more a shade strikes the same blow, from where you are by then." },
-		mirror = { like = "strike", ask = "near", def = { range = 14, radius = 7 }, words = "You strike from this side; a moment later your double strikes from the other." },
-		chorus = { like = "strike", ask = "aim", def = { range = 34, copies = 4, gap = 0.18, radius = 5 }, words = "Four doubles step out round the foe and strike it one after another." },
+		shade = { ask = "move", def = { range = 14, arc = 0.1, gap = 0.55, copies = 2 }, words = "You strike, then a shade strikes twice more." },
+		mirror = { like = "strike", ask = "near", def = { range = 14, radius = 7 }, words = "You strike one side, your double the other." },
+		chorus = { like = "strike", ask = "aim", def = { range = 34, copies = 4, gap = 0.18, radius = 5 }, words = "Four doubles strike it, one after another." },
 	},
 }
 PLAYS.decoy = {
 	name = "Decoy", like = "blink", dmg = 0.95, timing = "wait", ask = "retreat",
 	def = { duration = 2.2 },
 	forms = {
-		burst = { def = { range = 18, radius = 10 }, words = "Slip away and leave a double. They go for it; then it bursts." },
-		dummy = { like = "taunt", timing = "lasts", ask = "place aim", def = { range = 20, radius = 20, duration = 5 }, words = "Stand a double where you aim. Everything near turns on it instead of you." },
+		burst = { def = { range = 18, radius = 10 }, words = "Slip away. Your double draws them, then bursts." },
+		dummy = { like = "taunt", timing = "lasts", ask = "place aim", def = { range = 20, radius = 20, duration = 5 }, words = "Stand a double. They go for it, not you." },
 	},
 }
 PLAYS.trail = {
 	name = "Leaves a trail", like = "haste", dmg = 1.1, timing = "lasts", ask = "run",
 	def = { duration = 3, tick = 0.25, speed = 1.35 },
 	forms = {
-		fire = { def = { radius = 5, stays = 3 }, words = "For three seconds you run faster and leave a trail that hurts whoever crosses it. Draw rings round them." },
-		seeds = { ask = "run lure", timing = "wait", def = { radius = 6, stays = 1.4 }, words = "For three seconds every few steps you drop a seed. Each goes off a moment after you've passed." },
+		fire = { def = { radius = 5, stays = 3 }, words = "Run faster and leave a trail that hurts." },
+		seeds = { ask = "run lure", timing = "wait", def = { radius = 6, stays = 1.4 }, words = "Run and drop seeds that go off behind you." },
 	},
 }
 PLAYS.anchor = {
 	name = "Snap back", like = "blink", dmg = 1.0, timing = "again", ask = "return",
 	def = { duration = 4 },
 	forms = {
-		line = { like = "dash", def = { range = 20, width = 5 }, words = "Dash out and leave an anchor. Press again to be snapped back along the line, through whatever stands on it." },
-		burst = { ask = "return place", def = { range = 0, radius = 11 }, words = "Set an anchor. Press again to return to it from anywhere near; it bursts as you land." },
-		mend = { like = "renew", ask = "return hurt", def = { range = 14, radius = 7, restore = 0.12 }, words = "Set an anchor. Press again to return to it with some of the Health you had when you left." },
+		line = { like = "dash", def = { range = 20, width = 5 }, words = "Dash out. Press again to snap back through them." },
+		burst = { ask = "return place", def = { range = 0, radius = 11 }, words = "Set an anchor. Press again to burst back to it." },
+		mend = { like = "renew", ask = "return hurt", def = { range = 14, radius = 7, restore = 0.12 }, words = "Set an anchor. Press again for the Health you had." },
 	},
 }
 
@@ -314,39 +314,39 @@ PLAYS.ride = {
 	name = "Ride it", like = "dash", dmg = 1.05, timing = "lasts", ask = "steer",
 	def = { duration = 1.4, tick = 0.12, width = 5 },
 	forms = {
-		wave = { like = "wave", ask = "steer push", def = { speed = 34 }, words = "It carries you along. Steer it with your eyes; small foes are swept up in front." },
-		bull = { ask = "steer stop", timing = "again", def = { speed = 38, radius = 11 }, words = "Head down and run: you can't stop, only steer. Press again, or hit something big, to end it with a crash." },
+		wave = { like = "wave", ask = "steer push", def = { speed = 34 }, words = "It carries you along. Look where to steer." },
+		bull = { ask = "steer stop", timing = "again", def = { speed = 38, radius = 11 }, words = "Charge and steer. Press again to end it." },
 	},
 }
 PLAYS.flow = {
 	name = "Goes again", like = "dash", dmg = 1.05, timing = "again", ask = "chain",
 	def = { presses = 3, window = 1.4 },
 	forms = {
-		three = { def = { range = 16, width = 5 }, words = "Dash through a foe and you may dash again, up to three times. Miss, and it ends." },
-		behind = { like = "blink", ask = "chain aim", def = { range = 26 }, words = "Step behind a foe and cut. Press again for the next one, up to three; never the same foe twice running." },
+		three = { def = { range = 16, width = 5 }, words = "Dash through a foe to dash again, three times." },
+		behind = { like = "blink", ask = "chain aim", def = { range = 26 }, words = "Step behind a foe and cut. Again, up to three." },
 	},
 }
 PLAYS.veil = {
 	name = "Slip under", like = "blink", dmg = 0.95, timing = "wait", ask = "move",
 	def = { duration = 0.9 },
 	forms = {
-		smoke = { def = { radius = 9, speed = 1.7 }, words = "For a breath nothing can touch you, and you run faster. You strike where you come out." },
-		burrow = { like = "eruption", ask = "aim", def = { radius = 9, range = 32 }, words = "Go under the ground. You come up where you aimed, with the floor in front of you." },
+		smoke = { def = { radius = 9, speed = 1.7 }, words = "Untouchable and fast, then you strike." },
+		burrow = { like = "eruption", ask = "aim", def = { radius = 9, range = 32 }, words = "Under the ground, and up where you aim." },
 	},
 }
 PLAYS.skyfall = {
 	name = "Up, and down", like = "leap", dmg = 1.2, timing = "wait", ask = "aim",
 	def = { duration = 1 },
 	forms = {
-		dive = { ask = "turn aim", def = { range = 34, radius = 13 }, words = "Go up out of reach. A ring runs where you look; you come down in it." },
-		volley = { like = "rain", ask = "aim group", def = { range = 26, radius = 13 }, words = "Up out of reach, and everything you have falls on them while you hang there." },
+		dive = { ask = "turn aim", def = { range = 34, radius = 13 }, words = "Go up. Come down where the ring is." },
+		volley = { like = "rain", ask = "aim group", def = { range = 26, radius = 13 }, words = "Hang in the air and rain it all down." },
 	},
 }
 PLAYS.gates = {
 	name = "Two doors", like = "blink", dmg = 0.7, timing = "lasts", ask = "place aim",
 	def = { duration = 7, tick = 0.15 },
 	forms = {
-		pair = { def = { range = 44, radius = 4 }, words = "A door here and a door where you aim, for seven seconds. Your side may walk through; what follows you is hurt." },
+		pair = { def = { range = 44, radius = 4 }, words = "Two doors, seven seconds. Friends may walk through." },
 	},
 }
 
@@ -355,74 +355,74 @@ PLAYS.riposte = {
 	name = "Counter", like = "ward", dmg = 1.3, timing = "wait", ask = "read",
 	def = { duration = 1.1 },
 	forms = {
-		cut = { like = "strike", def = { radius = 9 }, words = "Set yourself. If a blow comes in the next second it is turned, and yours lands instead." },
-		vanish = { like = "blink", ask = "read near", def = { radius = 7 }, words = "Wait for it. The blow hits empty air, and you are behind whoever threw it." },
-		store = { like = "nova", ask = "endure", timing = "again", def = { duration = 2.4, radius = 12 }, words = "Take what comes at half strength, and keep it. Press again, or wait, to give it all back." },
+		cut = { like = "strike", def = { radius = 9 }, words = "Turn the next blow and land yours." },
+		vanish = { like = "blink", ask = "read near", def = { radius = 7 }, words = "Let a blow miss, then stand behind them." },
+		store = { like = "nova", ask = "endure", timing = "again", def = { duration = 2.4, radius = 12 }, words = "Take blows at half, then press to give them back." },
 	},
 }
 PLAYS.shell = {
 	name = "Shell", like = "ward", dmg = 0.8, timing = "again", ask = "endure",
 	def = { duration = 6, soak = 0.22 },
 	forms = {
-		burst = { like = "dome", def = { radius = 11 }, words = "A shell that soaks up blows. Press again to throw it outward: the more it took, the harder." },
-		mend = { like = "renew", ask = "spare", def = { radius = 4 }, words = "A shell that soaks up blows. What is left of it when you press again becomes Health." },
+		burst = { like = "dome", def = { radius = 11 }, words = "A shell. Press again: what it took flies outward." },
+		mend = { like = "renew", ask = "spare", def = { radius = 4 }, words = "A shell. Press again: what's left becomes Health." },
 	},
 }
 PLAYS.lives = {
 	name = "Blows that miss", like = "ward", dmg = 0.8, timing = "wait", ask = "count",
 	def = { duration = 9, count = 3 },
 	forms = {
-		plates = { def = {}, words = "Three plates. Each takes one blow for you, whole, and breaks." },
-		answer = { like = "orbit", ask = "count near", def = { count = 2, range = 40 }, words = "Two lights. Each takes one blow for you, and flies back at whoever threw it." },
+		plates = { def = {}, words = "Three plates. Each takes one whole blow." },
+		answer = { like = "orbit", ask = "count near", def = { count = 2, range = 40 }, words = "Two lights. Each sends one blow back." },
 	},
 }
 PLAYS.banner = {
 	name = "Banner", like = "aura", dmg = 0, timing = "again", ask = "stay",
 	def = { duration = 12, tick = 0.5, radius = 15 },
 	forms = {
-		might = { def = { might = true, buffs = "dmg" }, words = "Plant it: everyone by it hits harder. Press again to call it to where you stand." },
-		shelter = { like = "dome", ask = "stay group", def = { shelter = true, guards = true }, words = "Plant it: everyone by it is hurt less. Press again to call it to where you stand." },
-		mercy = { like = "renew", ask = "stay hurt", def = { mercy = true, heals = true, healMul = 0.55, hot = true }, words = "Plant it: everyone by it mends slowly. Press again to call it to where you stand." },
+		might = { def = { might = true, buffs = "dmg" }, words = "Plant it: everyone by it hits harder." },
+		shelter = { like = "dome", ask = "stay group", def = { shelter = true, guards = true }, words = "Plant it: everyone by it is hurt less." },
+		mercy = { like = "renew", ask = "stay hurt", def = { mercy = true, heals = true, healMul = 0.55, hot = true }, words = "Plant it: everyone by it mends slowly." },
 	},
 }
 PLAYS.lend = {
 	name = "Send it", like = "dome", dmg = 0.6, timing = "lasts", ask = "aim friend",
 	def = { duration = 6, tick = 0.5, guards = true },
 	forms = {
-		friend = { def = { range = 44, radius = 8 }, words = "Send your guard to the friend nearest your aim, or keep it if you're alone. Foes on the way are struck." },
-		spot = { like = "field", ask = "place aim", def = { range = 34, radius = 9 }, words = "Throw your guard down where you aim. Whoever stands on it is covered; foes on it are hurt." },
+		friend = { def = { range = 44, radius = 8 }, words = "Guards the friend you aim at, or you." },
+		spot = { like = "field", ask = "place aim", def = { range = 34, radius = 9 }, words = "Guards whoever stands where you aim." },
 	},
 }
 PLAYS.vow = {
 	name = "Pay for it", like = "aura", dmg = 0, timing = "lasts", ask = "risk",
 	def = { duration = 9, price = 0.12 },
 	forms = {
-		blood = { def = { buffs = "dmg" }, words = "Give up an eighth of your Health to hit much harder for a while. It never takes your last." },
-		stand = { like = "ward", ask = "risk stay", def = { price = 0, guards = true, guardMul = 1.15 }, words = "Plant your feet: much harder to hurt, and slow, until you've had enough. It ends if you run." },
+		blood = { def = { buffs = "dmg" }, words = "Give an eighth of your Health to hit harder." },
+		stand = { like = "ward", ask = "risk stay", def = { price = 0, guards = true, guardMul = 1.15 }, words = "Stand firm: slow, but hard to hurt." },
 	},
 }
 PLAYS.pack = {
 	name = "Command them", like = "construct", dmg = 1.35, timing = "again", ask = "command",
 	def = { duration = 10, tick = 0.4 },
 	forms = {
-		hunt = { ask = "command aim", def = { range = 34, count = 2 }, words = "Two fight at your side. Press again to send both at the foe you're facing, together." },
-		guard = { like = "legion", ask = "command stay", def = { count = 2, radius = 10 }, words = "Two stand by you and take part of what hits you. Press again and they charge." },
-		blast = { like = "legion", ask = "command group", def = { count = 3, radius = 9 }, words = "Three run at your foes. Press again and they burst where they are." },
+		hunt = { ask = "command aim", def = { range = 34, count = 2 }, words = "Two fight with you. Press again to send both." },
+		guard = { like = "legion", ask = "command stay", def = { count = 2, radius = 10 }, words = "Two take blows for you. Press again to charge." },
+		blast = { like = "legion", ask = "command group", def = { count = 3, radius = 9 }, words = "Three run at them. Press again to burst them." },
 	},
 }
 PLAYS.hush = {
 	name = "Held breath", like = "bind", dmg = 1.15, timing = "wait", ask = "burst",
 	def = { duration = 1.5 },
 	forms = {
-		still = { like = "nova", ask = "burst near", def = { radius = 14 }, words = "Everything near you stops for a breath. What you do to them meanwhile lands again at the end." },
+		still = { like = "nova", ask = "burst near", def = { radius = 14 }, words = "Time stops near you. Your blows land again after." },
 	},
 }
 PLAYS.inout = {
 	name = "In, then out", like = "implode", dmg = 1.05, timing = "wait", ask = "group",
 	def = { delay = 0.7 },
 	forms = {
-		spot = { ask = "group aim", def = { range = 42, radius = 13 }, words = "Drags them all to one point, holds them there, and throws them back out." },
-		self = { like = "nova", ask = "group near", def = { radius = 15 }, words = "Drags them all to you, then throws them back out." },
+		spot = { ask = "group aim", def = { range = 42, radius = 13 }, words = "Drags them together, then throws them out." },
+		self = { like = "nova", ask = "group near", def = { radius = 15 }, words = "Drags them all to you, then throws them out." },
 	},
 }
 
@@ -430,14 +430,14 @@ PLAYS.inout = {
 -- the marks a move leaves, in the order they're said. on(ab): does it?
 MovePlay.FOE = {
 	{ id = "held", on = function(ab) return (ab.stun or 0) > 0 end, word = "Stuns." },
-	{ id = "lifted", on = function(ab) return ab.launch == true end, word = "Throws them into the air." },
-	{ id = "drawn", on = function(ab) return ab.pull ~= nil and ab.pull ~= false end, word = "Pulls them in." },
-	{ id = "shoved", on = function(ab) return (ab.knock or 0) ~= 0 end, word = "Knocks them back." },
+	{ id = "lifted", on = function(ab) return ab.launch == true end, word = "Launches them." },
+	{ id = "drawn", on = function(ab) return ab.pull ~= nil and ab.pull ~= false end, word = "Pulls them." },
+	{ id = "shoved", on = function(ab) return (ab.knock or 0) ~= 0 end, word = "Shoves them." },
 	{ id = "slowed", on = function(ab) return ab.slow ~= nil end, word = "Slows them." },
-	{ id = "eaten", on = function(ab) return ab.burn ~= nil end, word = "Keeps burning." },
-	{ id = "opened", on = function(ab) return ab.expose ~= nil end, word = "Marks them: they take more from everyone." },
-	{ id = "blunted", on = function(ab) return ab.weaken ~= nil end, word = "Their blows weaken." },
-	{ id = "called", on = function(ab) return ab.taunt ~= nil or ab.kind == "taunt" end, word = "Turns them on you." },
+	{ id = "eaten", on = function(ab) return ab.burn ~= nil end, word = "Burns them." },
+	{ id = "opened", on = function(ab) return ab.expose ~= nil end, word = "Exposes them." },
+	{ id = "blunted", on = function(ab) return ab.weaken ~= nil end, word = "Weakens them." },
+	{ id = "called", on = function(ab) return ab.taunt ~= nil or ab.kind == "taunt" end, word = "Taunts them." },
 }
 local FOE_OF: { [string]: any } = {}
 for _, f in MovePlay.FOE do
@@ -643,7 +643,7 @@ function MovePlay.words(ab: any): string
 		local f = FOE_OF[id]
 		-- (said once: a snare's words already say it holds)
 		if f and not (p.forms[ab.form].def or {}).stun then
-			out ..= " " .. (if id == "eaten" and ab.element == "venom" then "Poisons." elseif id == "eaten" and ab.element ~= "fire" then "The wound keeps working." else f.word)
+			out ..= " " .. (if id == "eaten" and ab.element == "venom" then "Poisons." elseif id == "eaten" and ab.element ~= "fire" then "Bleeds them." else f.word)
 		end
 	end
 	return out

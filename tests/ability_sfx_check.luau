@@ -813,7 +813,8 @@ if okS and Sfx.setVolume and group then
 	local quiet = group.Volume
 	pcall(Sfx.setVolume, 1)
 	runFor(0.1)
-	check(quiet < 0.01 and group.Volume > 0.5, string.format("the Effects volume setting reaches it (group %.2f at 0, %.2f at 1)", quiet, group.Volume))
+	-- (the world's own level is the owner's: WorldSfx.GAIN. The slider's top is a quarter over it)
+	check(quiet < 0.01 and math.abs(group.Volume - WorldSfx.GAIN * 1.25) < 0.01, string.format("the Effects volume setting reaches it (group %.2f at 0, %.2f at 1)", quiet, group.Volume))
 else
 	check(group ~= nil, "the world's SoundGroup is there")
 end

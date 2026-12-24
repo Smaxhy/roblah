@@ -188,6 +188,45 @@ for _, name in { "levelUp", "awaken", "charge", "runes" } do
 		PF[name](me, roblox.Color3.fromRGB(120, 200, 255), 0.4)
 	end)
 end
+-- the big rewards: a rank gained, a class upgraded (all three steps), the crowning. What they draw is
+-- client/MoveBeats.rise and these; light has to be there while it gathers, and again when it bursts
+local Beats = h.optional("MoveBeats")
+local dull = {}
+for i, el in { "physical", "fire", "frost", "holy", "void", "mana" } do
+	for tier = 4, 6 do
+		if (i + tier) % 3 == 0 or el == "holy" then
+			local color = roblox.Color3.fromHSV(i / 7, 0.7, 1)
+			local name = "a class upgraded, " .. el .. " step " .. tier - 3
+			local gathers = pulse(name, function()
+				assert(Beats.rise(V(0, 0, 5), { color = color, element = if i % 2 == 0 then el else nil, tier = tier, wait = 0.95 }) == true, "MoveBeats.rise drew nothing")
+			end)
+			run(0.4)
+			local bursts = pulse(name .. ", the burst", function()
+				F.impactFrame("black")
+				F.shake(0.6)
+				F.groundRing(V(0, 0.2, 5), color, 26, { dust = true })
+				F.emitAt("motes", roblox.CFrame.new(0, 0.5, 5), 26, color, 1.4)
+				F.light(V(0, 3, 5), color, 5, 8, 20, 1)
+			end)
+			if gathers < 5 or bursts < 5 then
+				table.insert(dull, name .. " " .. gathers .. "/" .. bursts)
+			end
+			run(1)
+		end
+	end
+end
+check(#dull == 0, "a rank up and a class upgrade light up, gathering and bursting", table.concat(dull, "; "))
+do
+	-- (Rank Day is frames on the screen: no picture and no particle to fail)
+	local fs = require("@lune/fs")
+	local pictures = {}
+	for _, f in { "RankDay", "Moments", "NpcProfile" } do
+		if string.find(fs.readFile("src/client/UI/" .. f .. ".luau"), '"ImageLabel"', 1, true) then
+			table.insert(pictures, f)
+		end
+	end
+	check(#pictures == 0, "Rank Day needs no picture", table.concat(pictures, ", "))
+end
 local folder = roblox.Instance.new("Folder")
 folder.Parent = h.workspace
 local G = h.optional("GateVfx")

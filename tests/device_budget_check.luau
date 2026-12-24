@@ -199,10 +199,27 @@ do
 	end
 end
 
+do
+	-- the Red Gate's forest: from the ground, between the trees and out over the lake
+	local Land = r.load(r.server.HunterLive.IslandLand)
+	local M = r.load(r.server.HunterLive.RedForestLand)
+	local land = M.land()
+	local root = I.new("Model")
+	M.build(Land.builder(root, V(0, 0, 0), function() end))
+	local cams = {}
+	for _, c in { { { 0, 560 }, M.spots.glade }, { M.spots.glade, M.spots.lake }, { M.spots.lake, M.spots.camp }, { M.spots.hill, M.spots.ruins }, { { 262, -420 }, M.spots.camp } } do
+		local a, b = c[1], c[2]
+		table.insert(cams, { from = V(a[1], land.floor(a[1], a[2]) + 9, a[2]), to = V(b[1], land.floor(b[1], b[2]) + 9, b[2]), streaming = 512 })
+	end
+	table.insert(places, { id = "forest", name = "the Red Gate's forest, 6 players and 24 monsters", pile = r.scatter(root), cams = cams, people = function(cam)
+		return join(spread(players, 6, cam, 9, 60), spread(beasts, 24, cam, 20, 185))
+	end })
+end
+
 -- ── count ──
 local OVER_LOW_ISLAND = 150000
 local BUDGET = Graphics.BUDGET or { low = { tris = 150000 }, medium = { tris = 350000 }, high = { tris = 800000 } }
-local KIND = { "street", "room", "boss", "island" }
+local KIND = { "street", "room", "boss", "island", "forest" }
 for _, level in { "low", "medium", "high" } do
 	for _, phone in if level == "low" then { true, false } else { false } do
 		local L = Graphics.limits(level, phone)

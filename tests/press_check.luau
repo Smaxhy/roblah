@@ -179,7 +179,7 @@ local function moved(a: any, b: any, btn: any): string?
 			end
 			p = p.Parent
 		end
-		if inLayer or o.Name == "Fill" then
+		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" then
 			continue -- (the light and the ripple; a bar that fills)
 		elseif a[o] == nil then
 			if inRow(o) then
@@ -461,15 +461,15 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "gear", function() A.openGear() end },
 			{ "forge", function() A.openForge() end },
 			{ "association", function() A.openAssociation() end },
-			{ "assets", function() A.openAssets() end },
+			{ "places", function() A.openPlaces() end },
 			{ "auction", function() A.openAuctionHouse() end },
 			{ "party", function() A.openParty() end },
 			{ "wardrobe", function() A.openWardrobe() end },
 			{ "menu", function() A.openMenu() end },
 			{ "more", function() A.openMorePanel() end, part = not TOUCH },
 			{ "family", function() A.openFamily() end, part = not TOUCH },
-			{ "story", function() A.openStory() end },
-			{ "you", function() A.openYouPanel() end },
+			{ "story", function() A.openStory() end, part = not TOUCH },
+			{ "you", function() A.openYouPanel() end, part = not TOUCH },
 		}
 	elseif WHERE == "city" then
 		SCREENS = {
@@ -499,7 +499,6 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "strings", menu("strings") },
 			{ "keys", menu("controls") },
 			{ "settings", menu("settings") },
-			{ "pull out", menu("pullout") },
 		}
 	end
 	-- (these end the life, the visit or the test itself; each has its own check)
@@ -755,11 +754,14 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		shut("X", function()
 			local r = rootOf(s)
 			local x = nil
-			eachSeen(function(o)
-				if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or o:IsDescendantOf(r.Parent)) and (string.find(o.Name, "Close$") or textOf(o) == "X" or o.Name == "X") then
-					x = o
-				end
-			end)
+			-- (its own first, then what stands beside it in the same layer)
+			for _, own in { true, false } do
+				eachSeen(function(o)
+					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
+						x = o
+					end
+				end)
+			end
 			if not x then
 				return false
 			end
@@ -810,7 +812,7 @@ if #pages > 0 then
 	check(okRead and #res.results == #pages, string.format("%d screens laid out", #pages), string.sub(r.stderr, -300))
 	local byName = {}
 	for _, x in pages do
-		byName[x.name] = x
+		byName[x.name], byName[x.title] = x, x -- (the dump says the screen by its title)
 	end
 	for _, res1 in if okRead then res.results else {} do
 		local x = byName[res1.state]

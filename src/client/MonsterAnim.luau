@@ -262,6 +262,10 @@ local function readState(r: any, t: number)
 		local hp = hum.Health
 		if r.hp and hp < r.hp - 0.01 and hp > 0 then
 			r.hurtT = t
+			-- (feel) struck by a move, or by a blow: client/HitFeel says how its body answers
+			if MonsterAnim.onHurt then
+				pcall(MonsterAnim.onHurt, m, r, (r.hp - hp) / math.max(1, hum.MaxHealth))
+			end
 			-- (v-fx) struck: a white flash over it (a few at once: Roblox draws only so many Highlights)
 			if (not r.flash or not r.flash.Parent) and flashing < 8 then
 				flashing += 1

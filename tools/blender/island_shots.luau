@@ -167,7 +167,7 @@ end
 
 local MOODS = { { "day", 13, "clear" }, { "evening", 17.6, "clear" }, { "night", 22.5, "clear" }, { "storm", 14, "clear", "storm" }, { "siege", 14, "clear", "siege" }, { "dread", 14, "clear", "dread" }, { "victory", 14, "clear", "victory" } }
 for _, id in if what == "both" or what == "city" then { "saltwind", "jeju" } else { what } do
-	local old = id == "jeju" and Loader.require(server.HunterLive.Jeju) or Loader.require(server.HunterLive.SaltwindIsland)
+	local old = id == "redforest" and Loader.require(server.HunterLive.RedForestLand) or id == "jeju" and Loader.require(server.HunterLive.Jeju) or Loader.require(server.HunterLive.SaltwindIsland)
 	local root, city, shots
 	if type(old) == "function" or not old.cameras then
 		-- (the islands as they were before the arcs)
@@ -193,7 +193,10 @@ for _, id in if what == "both" or what == "city" then { "saltwind", "jeju" } els
 	end
 	local parts, lights, signs = dump(root)
 	local moods = {}
-	for _, m in MOODS do
+	for name in if id == "redforest" then Moods.STAGES_RED else {} do
+		moods[name] = plain(Moods.redForest(name))
+	end
+	for _, m in if id == "redforest" then {} else MOODS do
 		moods[m[1]] = plain(Moods.outdoor(id, m[2], m[3], m[4]))
 	end
 	table.insert(places, { id = id, kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })

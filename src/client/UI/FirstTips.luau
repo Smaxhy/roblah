@@ -228,6 +228,12 @@ function FirstTips.start(e: any)
 		end
 	end)
 end
+-- (a line may come up again, as if it was never read)
+function FirstTips.forget(id: string)
+	if env then
+		env.seen[id] = nil
+	end
+end
 function FirstTips.stop()
 	away()
 	env = nil

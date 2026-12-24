@@ -91,7 +91,8 @@ function CrownCards.draw(parent: Instance, o: any): Frame
 		local card = make("Frame", { Name = (o.prefix or "Crown_") .. c.id, LayoutOrder = i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z }, row)
 		Kit.corner(card, 8)
 		Kit.stroke(card, if mine then col else C.strokeHi, if mine then 2 else 1, if mine then 0.1 else 0.7)
-		Kit.padding(card, 10, 10, 10, 10)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE:Lerp(col, if mine then 0.45 else 0.16), WHITE:Lerp(Color3.new(), 0.28)) }, card)
+		Kit.padding(card, 10, 10, 12, 10)
 		Kit.list(card, 5)
 		local size = if narrow then 44 else 60
 		local top = make("Frame", { Name = "Mark", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, size + 6), LayoutOrder = 1, ZIndex = z + 1 }, card)
