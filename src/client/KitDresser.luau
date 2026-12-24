@@ -74,6 +74,12 @@ KitDresser.UNIT_RADIUS = 220 -- Hunters, NPCs and monsters
 KitDresser.BOSS_RADIUS = 420 -- a boss (it's big, and it's the point)
 KitDresser.ARM_RADIUS = 95 -- someone else's weapon wears its meshes this near; past it, its plain blocks
 KitDresser.FAR = 1.35 -- undressed past RADIUS x FAR (a margin, so walking back and forth doesn't churn)
+-- a monster wears its far version past this (it gets its full one back a tenth nearer, so nothing flips
+-- to and fro); 0: always the far one (client/Graphics: Low). A boss goes by the level alone, and never
+-- changes in the middle of a move. FULL_UNITS: how many monsters at once wear the full one, nearest first
+KitDresser.LITE_FROM = 120
+KitDresser.FULL_UNITS = 14
+KitDresser.LITE_BOSS = false
 KitDresser.CAP = 2600 -- world meshes laid at once
 KitDresser.UNITS = 70 -- units (not bosses) dressed at once
 KitDresser.MEM_GROWTH = 1500 -- MB the client may grow by while dressing before safe mode
@@ -581,6 +587,104 @@ local function undressArms(u: any)
 	u.recs = keep
 	u.arms = "none"
 end
+-- ── a monster's level: its full meshes, or its far version ──
+local function isMonster(unit: Instance): boolean
+	return unit:GetAttribute("Gait") ~= nil and unit:GetAttribute("R6Look") == nil
+end
+local function bodyLevel(unit: Instance, mode: string): string
+	if mode ~= "live" or not limited() or not isMonster(unit) then
+		return "full"
+	end
+	if unit:GetAttribute("Boss") then
+		return if KitDresser.LITE_BOSS then "lite" else "full"
+	end
+	local focus = focusAt()
+	local at = focus and posOf(unit)
+	return if focus and at and (at - focus).Magnitude > KitDresser.LITE_FROM then "lite" else "full"
+end
+-- every mesh it wears changed for the other level's, all in the same frame: it is never seen without.
+-- (what has no far version keeps the one it has)
+local function relevel(u: any, level: string)
+	if u.body == level then
+		return
+	end
+	u.body = level
+	local recs = u.recs
+	u.recs = {}
+	dressingUnit = u
+	pcall(function()
+		for _, rec in recs do
+			local p, m = rec.part, rec.mesh
+			local role = m and m.Parent and m:GetAttribute("KitRole")
+			local t = nil
+			if current(rec) and type(role) == "string" and not p:GetAttribute("KitWeapon") and not MeshLibrary.SKINNED[role] and MeshLibrary.liteOf(role) then
+				t = MeshLibrary.meshFor(role, level)
+			end
+			if not t then
+				table.insert(u.recs, rec)
+				continue
+			end
+			local new = t:Clone()
+			new.Name = m.Name
+			new:SetAttribute("KitRole", role)
+			new.Anchored, new.CanCollide, new.CanTouch, new.CanQuery, new.Massless = false, false, false, false, true
+			new.Size, new.CFrame, new.Color, new.Material = m.Size, m.CFrame, m.Color, m.Material
+			new.Reflectance, new.CastShadow = m.Reflectance, m.CastShadow
+			new.LocalTransparencyModifier = m.LocalTransparencyModifier
+			for _, c in m:GetChildren() do
+				if c:IsA("WeldConstraint") and c.Part1 == m then
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1 = c.Part0, new
+					w.Parent = new
+				elseif not c:IsA("WeldConstraint") then
+					c.Parent = new -- (a light or a spark it carries)
+				end
+			end
+			drop(rec)
+			new.Parent = m.Parent
+			m:Destroy()
+			track(p, new)
+		end
+	end)
+	dressingUnit = nil
+end
+KitDresser.relevel = relevel
+-- (four times a second) who wears which: the nearest in full, up to FULL_UNITS and LITE_FROM
+local function relevelAll(focus: Vector3)
+	local list = {}
+	for _, u in units do
+		local unit = u.unit
+		if unit.Parent and isMonster(unit) then
+			if unit:GetAttribute("Boss") then
+				local want = if KitDresser.LITE_BOSS then "lite" else "full"
+				-- (never in the middle of a move)
+				if u.body ~= want and unit:GetAttribute("Casting") == nil and unit:GetAttribute("Charging") == nil and os.clock() - (u.blowAt or -10) > 1.5 then
+					relevel(u, want)
+				end
+			else
+				local at = posOf(unit)
+				if at then
+					table.insert(list, { u = u, d = (at - focus).Magnitude * (if u.body == "full" then 0.9 else 1) })
+				end
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	local changes = 0
+	for i, e in list do
+		local want = if i <= KitDresser.FULL_UNITS and e.d < KitDresser.LITE_FROM * 0.9 then "full" else "lite"
+		if e.u.body ~= want then
+			relevel(e.u, want)
+			changes += 1
+			if changes >= 4 then
+				break
+			end
+		end
+	end
+end
+KitDresser.relevelAll = relevelAll
 local lacking: { [any]: any } = {} -- units whose weapon's meshes are still being built
 
 -- may this live unit be dressed now? (near enough, and room for it)
@@ -724,7 +828,17 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	end
 	MeshLibrary.armLevel = armLevel(unit, mode :: string, u)
 	MeshLibrary.missed = false
+	-- (one that wears some of its meshes already keeps to that level)
+	MeshLibrary.bodyLevel = if u and u.body then u.body else bodyLevel(unit, mode :: string)
 	if u then
+		if not u.body then
+			u.body = MeshLibrary.bodyLevel
+			connect(function()
+				return unit:GetAttributeChangedSignal("Attacking")
+			end, function()
+				u.blowAt = os.clock()
+			end)
+		end
 		u.arms = MeshLibrary.armLevel
 	end
 	local ok, err = pcall(function()
@@ -737,6 +851,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	dressingUnit = nil
 	MeshLibrary.conceal = before
 	MeshLibrary.armLevel = "full"
+	MeshLibrary.bodyLevel = "full"
 	lacking[keyOf(unit)] = if MeshLibrary.missed then { unit = unit, kind = kind } else nil
 	if not ok then
 		errors += 1
@@ -941,11 +1056,13 @@ function KitDresser.tick(now: number?)
 		end
 	end
 	-- at the cap: the dressed ones outside the radius go first, furthest first, for nearer ones
-	if worldLaid >= KitDresser.CAP and candAt <= #candidates then
+	-- (and well over it, the level has just gone down: client/Graphics. The furthest go, near or not)
+	local over = worldLaid > KitDresser.CAP * 1.02
+	if over or (worldLaid >= KitDresser.CAP and candAt <= #candidates) then
 		local out = {}
 		for _, rec in dressedW do
 			local d = (rec.at - focus).Magnitude
-			if d > R then
+			if d > R or over then
 				rec.d = d
 				table.insert(out, rec)
 			end
@@ -954,7 +1071,7 @@ function KitDresser.tick(now: number?)
 			return a.d > b.d
 		end)
 		for _, rec in out do
-			if worldLaid < KitDresser.CAP * 0.9 then
+			if worldLaid < KitDresser.CAP * (if over then 1 else 0.9) then
 				break
 			end
 			undressWorld(rec)
@@ -986,6 +1103,7 @@ function KitDresser.tick(now: number?)
 			end
 		end
 	end
+	relevelAll(focus)
 	for _, u in offU do
 		undressUnit(u)
 		if u.unit.Parent then

@@ -540,7 +540,7 @@ function Movement.start(opts: any?)
 			task.spawn(goForm)
 		elseif is("upgrade", "U") then
 			openPanel()
-		elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.DPadRight then
+		elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 			up = true
 		elseif key == Enum.KeyCode.Y or key == Enum.KeyCode.DPadDown then
 			down = true
@@ -550,7 +550,7 @@ function Movement.start(opts: any?)
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		local key = input.KeyCode
-		if key == Enum.KeyCode.Space or key == Enum.KeyCode.DPadRight then
+		if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 			up = false
 		elseif key == Enum.KeyCode.Y or key == Enum.KeyCode.DPadDown then
 			down = false
