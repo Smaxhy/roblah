@@ -8,15 +8,17 @@ return function(K)
 	local COATS = { rgb(246, 240, 230), rgb(150, 96, 62), rgb(92, 98, 112), rgb(232, 196, 130) }
 	-- a tent's front: stripes up, a scalloped edge, a peak
 	local function tent(b: any, base: CFrame, w: number, h: number, a: Color3)
-		local n = 5
-		for k = 1, n do
-			local x = (k - (n + 1) / 2) * w / n
-			b:deco(V3(w / n, h, 1.2), base * CFrame.new(x, h / 2, -1.4), if k % 2 == 1 then a else CREAM, M.Fabric, { name = "Stripe", role = false })
-			b:deco(V3(w / n, 2.6, 5), base * CFrame.new(x, h + 0.6, -3.4) * CFrame.Angles(0.42, 0, 0), if k % 2 == 1 then CREAM else a, M.Fabric, { name = "Awning", role = false, shadow = true })
-			b:deco(V3(1, 1, 1), base * CFrame.new(x, h - 1.1, -6), BULB, M.Neon, { shape = BALL, name = "Bulb", role = false })
+		-- (the sheet is one colour and the other's stripes lie on it: nine pieces a tent, not one for each stripe)
+		b:deco(V3(w, h, 1.2), base * CFrame.new(0, h / 2, -1.4), a, M.Fabric, { name = "Stripe", role = false })
+		b:deco(V3(w, 2.6, 5), base * CFrame.new(0, h + 0.6, -3.4) * CFrame.Angles(0.42, 0, 0), CREAM, M.Fabric, { name = "Awning", role = false, shadow = true })
+		for x = -1, 1, 2 do
+			b:deco(V3(w / 5, h, 1.4), base * CFrame.new(x * w / 5, h / 2, -1.4), CREAM, M.Fabric, { name = "Stripe", role = false })
+			b:deco(V3(w / 5, 2.7, 5.1), base * CFrame.new(x * w / 5, h + 0.6, -3.4) * CFrame.Angles(0.42, 0, 0), a, M.Fabric, { name = "Awning", role = false })
+		end
+		for x = -1, 1, 2 do
+			b:deco(V3(1.5, 1.5, 1.5), base * CFrame.new(x * w * 0.3, h - 1.1, -6), BULB, M.Neon, { shape = BALL, name = "Bulb", role = false })
 		end
 		b:solid(V3(w, 3.4, 3), base * CFrame.new(0, 1.7, -3.6), dark(a, 0.25), M.WoodPlanks, { name = "Counter", role = false })
-		b:deco(V3(w + 0.6, 0.6, 3.6), base * CFrame.new(0, 3.6, -3.6), CREAM, M.WoodPlanks, { name = "CounterTop", role = false })
 	end
 	local function horse(b: any, cf: CFrame, k: number)
 		local c = COATS[k % #COATS + 1]
@@ -25,8 +27,8 @@ return function(K)
 		b:deco(V3(1.2, 1.3, 2.6), cf * CFrame.new(0, 3.4, -3.8) * CFrame.Angles(0.25, 0, 0), c, M.SmoothPlastic, { name = "HorseHead", role = false })
 		b:deco(V3(2.3, 0.7, 2), cf * CFrame.new(0, 1.3, 0.2), if k % 2 == 0 then RED else TEAL, M.Fabric, { name = "Saddle", role = false })
 		for s = -1, 1, 2 do
-			b:deco(V3(0.6, 2.4, 0.6), cf * CFrame.new(s * 0.6, -1.8, -1.7) * CFrame.Angles(0.5 * s, 0, 0), c, M.SmoothPlastic, { name = "HorseLeg", role = false })
-			b:deco(V3(0.6, 2.4, 0.6), cf * CFrame.new(s * 0.6, -1.8, 1.7) * CFrame.Angles(-0.5 * s, 0, 0), c, M.SmoothPlastic, { name = "HorseLeg", role = false })
+			-- (a pair of legs to a piece: it's going round, nobody counts them)
+			b:deco(V3(1.7, 2.4, 0.6), cf * CFrame.new(0, -1.8, s * 1.7) * CFrame.Angles(0.5 * s, 0, 0), c, M.SmoothPlastic, { name = "HorseLeg", role = false })
 		end
 	end
 	return {
@@ -45,8 +47,8 @@ return function(K)
 			pillar = function(b: any, room: any, at: Vector3): BasePart
 				-- a barber's pole with a horse on it, going nowhere
 				local p = b:post(at, room.H, 2.6, CREAM, M.SmoothPlastic, { name = "Pole", role = false })
-				for k = 0, math.floor(room.H / 5) - 1 do
-					b:deco(V3(0.9, 3, 3), CFrame.new(at + V3(0, 3 + k * 5, 0)) * CFrame.Angles(0, 0, math.rad(68)), if k % 2 == 0 then RED else GOLD, M.SmoothPlastic, { shape = CYL, name = "PoleStripe", role = false })
+				for k = 0, math.floor(room.H / 9) - 1 do
+					b:deco(V3(1.4, 3, 3), CFrame.new(at + V3(0, 3.5 + k * 9, 0)) * CFrame.Angles(0, 0, math.rad(68)), if k % 2 == 0 then RED else GOLD, M.SmoothPlastic, { shape = CYL, name = "PoleStripe", role = false })
 				end
 				b:solid(V3(1.2, 10, 10), CFrame.new(at + V3(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), TEAL, M.WoodPlanks, { shape = CYL, name = "Turntable", role = false })
 				horse(b, CFrame.new(at + V3(3.4, 5, 0)), math.floor(math.abs(at.Z)))
@@ -82,8 +84,8 @@ return function(K)
 			local top = room.H - 5
 			for k = 1, math.max(2, math.floor(room.D / 34)) do
 				local z = k * room.D / (math.max(2, math.floor(room.D / 34)) + 1)
-				for j = -3, 3 do
-					b:deco(V3(1.1, 1.1, 1.1), room:cf(j * room.W / 7.6, top - (1 - (j / 3) ^ 2) * 4, z), if (j + k) % 3 == 0 then rgb(255, 140, 120) else BULB, M.Neon, { shape = BALL, name = "Bulb", role = false })
+				for j = -2, 2 do
+					b:deco(V3(1.1, 1.1, 1.1), room:cf(j * room.W / 5.4, top - (1 - (j / 2.2) ^ 2) * 4, z), if (j + k) % 3 == 0 then rgb(255, 140, 120) else BULB, M.Neon, { shape = BALL, name = "Bulb", role = false })
 				end
 			end
 			b:flat(room, 0, room.D / 2, 12, room.D - 12, rgb(196, 160, 112), M.WoodPlanks)
