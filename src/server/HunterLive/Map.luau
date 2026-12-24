@@ -2189,11 +2189,6 @@ local function railCity(name,origin,accent,tagline,style)
     local stall=model("BranchForge",district)
     local counter=box("Counter",-30,2,68,11,3,3.5,coal,mat.Metal,true)
     counter.Parent=stall
-    for _,side in {-1,1} do
-        box("ForgeColumn",-30+side*5,5,70,.7,9,.7,coal,mat.Metal,true)
-    end
-    box("ForgeRoof",-30,10.5,69,13,.4,7,coal,mat.Metal,true)
-    box("ForgeTrim",-30,10.2,65.6,13,.18,.2,accent,mat.Neon)
     city.places.Forge=counter.Position
     for i=1,10 do
         local pos=V(32+(if i%2==0 then 2 else -2),.52+1.55*i,112-i*10)

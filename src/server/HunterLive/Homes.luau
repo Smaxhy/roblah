@@ -40,6 +40,8 @@ Homes.PER_ROW = 8
 -- how far in front of the house the street is (studs out from the door)
 Homes.STREET = 5
 
+local ForgePlace: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ForgePlace") :: ModuleScript)
+
 local V = Vector3.new
 
 -- standing at `pos`, looking along the flat direction `dir` (a turn about the up axis only)
@@ -248,14 +250,12 @@ function Homes.build(parent: Instance, tier: number, at: Vector3): (Model, any)
 		light.Color = Color3.fromRGB(255, 232, 200)
 		light.Parent = lamp
 	end
-	-- the forge bench: an anvil on a bench, a small fire beside it
-	local bench = part(m, { Name = "ForgeBench", Size = V(3, 3, 6), Position = at + p.bench + V(0, 1.5, 0), Color = Color3.fromRGB(90, 70, 52), Material = Enum.Material.Wood })
-	part(m, { Name = "Anvil", Size = V(1.4, 1.2, 2.6), Position = at + p.bench + V(0, 3.6, -0.8), Color = Color3.fromRGB(58, 60, 66), Material = Enum.Material.Metal })
-	local fire = part(m, { Name = "BenchFire", Shape = Enum.PartType.Ball, Size = V(1.2, 1.2, 1.2), Position = at + p.bench + V(0, 3.6, 1.8), Color = Color3.fromRGB(255, 130, 40), Material = Enum.Material.Neon, CanCollide = false })
-	local fl = Instance.new("PointLight")
-	fl.Color, fl.Range, fl.Brightness = Color3.fromRGB(255, 150, 70), 12, 1.6
-	fl.Parent = fire
-	prompt(bench, "ForgePrompt", "Forge", "Forge bench")
+	-- the forge: an anvil on its block by the wall, its hearth and trough beside it (each client that
+	-- comes near draws them: client/ForgeSets). A better home has a finer one.
+	local spot = CFrame.new(at + p.bench + V(-1.4, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+	local bench = part(m, { Name = "ForgeBench", Size = V(3.2, 1.4, 2.4), Position = spot.Position, Color = Color3.fromRGB(78, 78, 84), Material = Enum.Material.Slate })
+	ForgePlace.solid(m, spot, bench, { room = true, tier = math.ceil(p.tier / 2) })
+	prompt(bench, "ForgePrompt", "Forge", "Your forge")
 	-- the gear rack: a frame with a sword on it
 	local rack = part(m, { Name = "GearRack", Size = V(1.2, 6, 6), Position = at + p.rack + V(0, 3, 0), Color = Color3.fromRGB(70, 56, 44), Material = Enum.Material.Wood })
 	part(m, { Name = "RackBlade", Size = V(0.3, 4.4, 0.5), Position = at + p.rack + V(-0.8, 3.4, 0), Color = Color3.fromRGB(196, 202, 212), Material = Enum.Material.Metal })

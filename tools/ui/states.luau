@@ -2596,6 +2596,9 @@ local STATES = {
 			h.assert(life ~= nil, "no life")
 			life.money = 2500000
 			life.mats = { crystals = 6000, cores = { 4, 6, 8, 10, 12, 30 } }
+			-- (a travelling smith's scroll: the Forge works here)
+			life.estate = life.estate or {}
+			life.estate.smithUntil = os.time() + 1e6
 			pcall(h.admin, { op = "gear", id = "w_twin_comets_3_s" })
 			local id = "w_twin_comets_3_s"
 			for _, step in { { "fgEnchant", "keen" }, { "fgRaise", "keen" }, { "fgRaise", "keen" }, { "fgEnchant", "infuse_lightning" }, { "fgEnchant", "bane_dragons" }, { "fgRaise", "bane" } } do
@@ -2616,32 +2619,74 @@ local STATES = {
 			h.wait(0.8)
 			if handle then
 				handle.select(id)
-				handle.pick("precision")
 			end
-			h.wait(0.4)
+			h.forgeHandle = handle
+			h.wait(1)
 			h.assert(h.has("Forge"), "the Forge didn't open")
 		end,
 	},
 	{
-		name = "forge-enchant",
-		note = "The Forge, further down: the free slot, the enchants it could take, the one picked with its cost.",
+		name = "forge-strike",
+		note = "The Forge, a star being struck: the weapon hot on the anvil, the hammer coming down, the ring closing on the spot.",
 		pack = "BitLeveling",
 		run = function(h)
-			local forge = h.find("Forge")
-			h.assert(forge ~= nil, "the Forge isn't open")
-			local scroll = forge:FindFirstChild("Body")
-			h.assert(scroll ~= nil, "no body to scroll")
-			scroll.CanvasPosition = Vector2.new(0, 2000)
-			h.wait(0.3)
+			h.assert(h.press("Do"), "no button to forge the star")
+			h.wait(2.1)
+			h.assert(h.find("StrikeHere") ~= nil, "no show")
 		end,
 	},
 	{
-		name = "forge-list",
-		note = "The Forge, YOUR WEAPONS: the one in hand and the stash, each with its stars and enchants.",
+		name = "forge-enchant",
+		note = "The Forge, ENCHANT: the weapon over the circle, a stone in each socket, and the one picked with what it gives next.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_list"), "no YOUR WEAPONS tab")
-			h.wait(0.4)
+			h.press("SkipAct")
+			h.wait(1.4)
+			h.forgeHandle.tab("enchant")
+			h.forgeHandle.socket(1)
+			h.wait(1)
+		end,
+	},
+	{
+		name = "forge-pick",
+		note = "The Forge, ENCHANT: a free socket, the family of great enchants, one picked: what it does, its price, what it costs.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.forgeHandle.socket(5)
+			h.forgeHandle.pick("redtithe")
+			h.wait(0.8)
+		end,
+	},
+	{
+		name = "forge-bind",
+		note = "The Forge, a stone coming down into its socket and its light running up into the blade.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Do"), "no button to set it")
+			h.wait(1.3)
+		end,
+	},
+	{
+		name = "forge-shop",
+		note = "The Forge, SHOP: weapons as pictures, the one picked on the anvil and compared with yours.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("SkipAct")
+			h.wait(1.2)
+			h.forgeHandle.tab("buy")
+			local v = h.call("fgOpen", {})
+			local shop = v and v.forge and v.forge.shop or {}
+			local row = nil
+			for _, r in shop do
+				if r.class == v.forge.class and (not row or (r.rank or 0) > (row.rank or 0)) then
+					row = r
+				end
+			end
+			row = row or shop[#shop]
+			if row then
+				h.forgeHandle.pick("buy", row.id)
+			end
+			h.wait(1)
 		end,
 	},
 	{
@@ -2664,7 +2709,7 @@ local STATES = {
 			C.giveScroll(life, "sc_art_mage", 1)
 			h.assert(h.press("Tab_craft"), "no CRAFT tab")
 			h.wait(1.2)
-			h.assert(h.findText("YOUR CRYSTALS") ~= nil, "the CRAFT tab didn't draw")
+			h.assert(h.find("CraftsLeft") ~= nil, "the CRAFT tab didn't draw")
 		end,
 	},
 	{
@@ -2672,7 +2717,7 @@ local STATES = {
 		note = "The Forge, HOW IT WORKS: certain steps, slots, levels, materials, the market's fee.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_rules"), "no HOW IT WORKS tab")
+			h.assert(h.press("Tab_help"), "no HELP tab")
 			h.wait(0.4)
 		end,
 		after = function(h)

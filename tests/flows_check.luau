@@ -299,31 +299,24 @@ Rig.run(h, function()
 		S.HunterForge.openFor(p1)
 		h.wait(0.8)
 		check(h.has("Forge"), "at the counter the Forge opens")
-		check(h.press("Tab_buy"), "its BUY tab")
+		check(h.press("Tab_shop"), "its SHOP tab")
 		h.wait(0.5)
-		local forge = h.find("Forge")
 		local m0 = life.money
 		local stash0 = #(life.stash or {})
 		local weapon0 = life.gear and life.gear.weapon
-		-- the cheapest E-grade weapon it sells, by its row's BUY
-		local pickBtn, pickPrice = nil, math.huge
-		for _, d in (forge and forge:GetDescendants()) or {} do
-			if d:IsA("TextButton") and d.Name == "Act" and d.Text == "BUY" then
-				local row = d.Parent and d.Parent.Parent
-				local facts = row and row:FindFirstChild("Facts")
-				local name = row and row:FindFirstChild("WeaponName")
-				if facts and name and string.find(facts.Text, "E-grade", 1, true) then
-					local digits = string.match(facts.Text, "([%d%.,]+) million") or string.match(facts.Text, "([%d%.,]+)M")
-					local price = tonumber((string.gsub(digits or "", ",", ""))) or 0
-					if price < pickPrice then
-						pickBtn, pickPrice = d, price
-					end
-				end
+		-- the cheapest E-grade weapon of this Hunter's class: its picture, then the one button
+		local view = h.call("fgOpen", {})
+		local cheap = nil
+		for _, r in (view and view.forge and view.forge.shop) or {} do
+			if r.grade == "E" and r.enabled and (not view.forge.class or r.class == view.forge.class) and (not cheap or r.price < cheap.price) then
+				cheap = r
 			end
 		end
-		check(pickBtn ~= nil, "an E-grade weapon is on the BUY tab")
-		if pickBtn then
-			h.press(pickBtn)
+		check(cheap ~= nil, "an E-grade weapon is in the shop, and it can be paid")
+		if cheap then
+			check(h.press("Item_" .. cheap.id), "its picture is there to press")
+			h.wait(0.4)
+			check(h.press("Do"), "and one button buys it")
 			h.wait(0.8)
 			h.settle()
 		end
@@ -339,6 +332,110 @@ Rig.run(h, function()
 		pcall(function()
 			h.ui("ForgeUI").close()
 		end)
+	end)
+
+	-- ── 4b. the Forge's work: a star struck in time, an enchant set, a show skipped ──
+	section("4b. at the anvil: a star, an enchant, their shows")
+	step("the anvil", function()
+		local life = L()
+		life.money = 9e6
+		life.mats = { crystals = 9000, cores = { 40, 40, 40, 40, 40, 40 } }
+		h.pushLife()
+		S.HunterForge.openFor(p1)
+		h.wait(0.9)
+		local id = bought or life.gear.weapon
+		local FU = h.ui("ForgeUI")
+		local function weaponNow(): string?
+			local v = h.call("fgOpen", {})
+			local best = nil
+			for _, w in (v and v.forge and v.forge.weapons) or {} do
+				if w.gear == id then
+					best = w
+				end
+			end
+			return best
+		end
+		check(weaponNow() ~= nil, "the weapon is on the strip")
+		local stage = nil
+		-- a star, with every strike pressed 150 ms late: a phone on a slow line
+		-- (on a screen of its own: a panel straight under PlayerGui is never drawn)
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "AnvilCheck", ResetOnSpawn = false, Parent = h.gui })
+		local handle = FU.open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, function() end)
+		h.wait(0.6)
+		stage = handle.stage
+		handle.select(id)
+		h.wait(0.3)
+		local gearBefore = id
+		local money0 = L().money
+		check(h.press("Do"), "FORGE STAR can be pressed")
+		h.wait(0.12)
+		local lifeW = L()
+		local newId = nil
+		for _, g in { lifeW.gear.weapon, table.unpack(lifeW.stash or {}) } do
+			g = if type(g) == "table" then g.id else g
+			if type(g) == "string" and g ~= gearBefore and string.sub(g, 1, #"w_") == "w_" and string.gsub(g, "_%d.*$", "") == string.gsub(gearBefore, "_%d.*$", "") then
+				newId = g
+			end
+		end
+		check(newId ~= nil and lifeW.money < money0, "the star is on the weapon and paid before the show is over", newId)
+		check(stage.busy(), "and the show runs")
+		local FS = h.ui("ForgeStage")
+		local T = FS.TIMES.long
+		local xp0 = (lifeW.weaponXp or {})[newId or ""] or 0
+		-- (0.12 s are gone; each blow lands at heat + over + beat * i - 0.06)
+		local gone = 0.12
+		for i = 1, 3 do
+			local at = T.heat + T.over + T.beat * i - 0.06 + 0.15
+			h.wait(at - gone)
+			gone = at
+			stage.press()
+		end
+		h.wait(FS.length(false) - gone + 1)
+		check(not stage.busy(), "the show ends by itself")
+		local xp1 = (L().weaponXp or {})[newId or ""] or 0
+		check(xp1 - xp0 == 3 * S.HunterForge.STRIKE_XP or xp1 - xp0 == 18, "three strikes 150 ms late all count: +18 weapon XP", xp1 - xp0)
+		h.call("fgStruck", { act = "star", n = 3 })
+		check(((L().weaponXp or {})[newId or ""] or 0) == xp1, "and the same show can't be paid twice")
+		check(L().flags.seen_forge_star == true, "the next one is the short one")
+		-- the circle: an enchant, its show skipped at once
+		handle.tab("enchant")
+		h.wait(0.3)
+		check(h.find("Family_edge") ~= nil and h.find("Family_great") ~= nil, "a free socket offers its families")
+		check(h.press("Family_edge"), "a family opens")
+		h.wait(0.2)
+		check(h.press("Pick_keen"), "Keen is in it")
+		h.wait(0.2)
+		check(h.press("Do"), "SET IT IN THE CIRCLE")
+		h.wait(0.2)
+		check(stage.busy(), "the stone comes down")
+		stage.skip()
+		h.wait(0.6)
+		check(not stage.busy(), "a skip ends it at once")
+		local has = false
+		for _, g in { L().gear.weapon, table.unpack(L().stash or {}) } do
+			g = if type(g) == "table" then g.id else g
+			if type(g) == "string" and string.find(g, "keen", 1, true) then
+				has, id = true, g
+			end
+		end
+		check(has, "and the enchant is on the weapon all the same")
+		-- taken off again: asked twice
+		handle.select(id)
+		handle.socket(1)
+		h.wait(0.3)
+		check(h.press("TakeOff"), "TAKE IT OFF asks first")
+		h.wait(0.2)
+		local still = L().gear.weapon == id or table.find(L().stash or {}, id) ~= nil
+		check(still, "one press takes nothing")
+		h.press("TakeOff")
+		h.wait(0.6)
+		check(L().gear.weapon ~= id and table.find(L().stash or {}, id) == nil, "the second one does")
+		if bought then
+			bought = newId
+		end
+		FU.close()
 	end)
 
 	-- ── 5. the dock's INVENTORY: the one Gear page, EQUIP ──

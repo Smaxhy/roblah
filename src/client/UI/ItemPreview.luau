@@ -314,6 +314,7 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 		end
 	end)
 	local parts = {}
+	local sockets = {} -- (unseen: where the weapon's own meshes are laid, client/KitDresser)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d ~= torso and d ~= right and d ~= left then
 			d.Anchored = true
@@ -321,6 +322,7 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 			local fb = d:FindFirstChild("FallbackShape")
 			if fb and fb:IsA("SpecialMesh") and fb.Scale.X < 0.01 then
 				d.Transparency = 1
+				table.insert(sockets, d)
 			else
 				table.insert(parts, d)
 			end
@@ -341,15 +343,22 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 	end
 	if off > 0 and main > 0 then
 		local move = CFrame.new(0.95, 0.2, 0.7) * CFrame.Angles(0, 0, math.rad(-28)) * left.CFrame:Inverse()
-		for _, d in parts do
-			if d.CFrame.Position.X < -0.6 then
-				d.CFrame = move * d.CFrame
+		for _, list in { parts, sockets } do
+			for _, d in list do
+				if d.CFrame.Position.X < -0.6 then
+					d.CFrame = move * d.CFrame
+				end
 			end
 		end
 	end
 	local el = H.Weapons.ELEMENTS[H.Weapons.elementFor(base, enchants)] or H.Weapons.ELEMENTS.none
 	return parts, { base = base, stars = stars, shiny = shiny, enchants = enchants, element = el }
 end
+
+-- (client/UI/ForgeStage builds the same weapon on its anvil) a weapon's visible parts into a model,
+-- and the box round some parts: centre, long axis, reach
+ItemPreview.build = weaponModel
+ItemPreview.shapeOf = shapeOf
 
 -- ── the holder: a framed viewport ──────────────────────────────────────────────────────────
 local function holder(parent: Instance?, opts: any, accent: Color3, tagText: string?): (Frame, ViewportFrame)
@@ -791,13 +800,14 @@ end
 local waiting: { any } = {}
 local filling = false
 local function onScreen(f: GuiObject): boolean
-	local a, s = f.AbsolutePosition, f.AbsoluteSize
+	-- (a size that can't be read is drawn: only one that was read and is nothing waits)
+	local a, s = Kit.measure(f, "AbsolutePosition"), Kit.measure(f, "AbsoluteSize", Vector2.new(60, 60))
 	if s.X <= 2 then
 		return false
 	end
 	local at = f:FindFirstAncestorWhichIsA("ScrollingFrame")
 	while at do
-		local p, z = at.AbsolutePosition, at.AbsoluteSize
+		local p, z = Kit.measure(at, "AbsolutePosition"), Kit.measure(at, "AbsoluteSize", Vector2.new(60, 600))
 		if a.Y > p.Y + z.Y + 60 or a.Y + s.Y < p.Y - 60 then
 			return false
 		end

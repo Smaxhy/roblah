@@ -255,7 +255,7 @@ function HunterEstate.install(S: any)
 			if not (ctx.at.forge or ctx.at.assoc) then
 				return nil, "Refine at a forge or at the Association's bench."
 			end
-			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx)
+			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx, tonumber(p.n))
 		end)
 	end
 	function handlers.crUse(player: any, session: any, payload: any)
