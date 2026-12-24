@@ -2008,7 +2008,7 @@ local function waitingWords(root: Instance, depth: number): any
 	return nil
 end
 -- (what isn't the page itself)
-local FURNITURE = { Title = true, Sub = true, Close = true, Rule = true, Guard = true, Tabs = true, Header = true, Wash = true, Key = true }
+local FURNITURE = { Title = true, Sub = true, Close = true, Rule = true, Hero = true, Guard = true, Tabs = true, Header = true, Wash = true, Key = true }
 function Kit.guard(holder: any, opts: any?): any
 	local o = opts or {}
 	local g: any = {}

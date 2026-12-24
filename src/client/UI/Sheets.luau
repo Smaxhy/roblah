@@ -1415,15 +1415,7 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 
 	sectionTitle(content, info.meta.ledgerName, nextOrder())
 	if #meta.lanterns == 0 then
-		Kit.text({
-			Text = ctx.info.meta.emptyLedger or "No lanterns yet. Every life that ends will float here.",
-			FontFace = F.serifItalic,
-			TextSize = 14,
-			TextColor3 = C.sub,
-			LayoutOrder = nextOrder(),
-			ZIndex = 2,
-			Parent = content,
-		})
+		Kit.empty(content, ctx.info.meta.emptyLedger or "No lanterns yet. Every life that ends will float here.", nextOrder(), "year")
 	end
 	for _, l in meta.lanterns do
 		local lines = {
