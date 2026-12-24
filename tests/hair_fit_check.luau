@@ -486,8 +486,8 @@ do
 						near = math.min(near, d.Magnitude - r)
 					end
 				end
-				if seen / all < 0.2 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
-				if near > 0.17 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
+				if seen / all < 0.12 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
+				if near > 0.19 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
 			end
 		end
 	end

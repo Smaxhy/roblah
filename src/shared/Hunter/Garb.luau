@@ -135,6 +135,8 @@ local function weld(limb: BasePart, p: BasePart)
 	w.Parent = p
 end
 
+-- (what goes round the hair closes in on a shaved head)
+local SNUG = { h_circlet = true, h_ornate = true, h_leaves = true, h_tiara = true, h_foxmask = true }
 --[[ o: shift (Vector3, in the limb's space), scale (number or Vector3), body (its mesh takes the
 	square limb's place), flip (a torso or head piece mirrored), name, skip = { slot = true } ]]
 function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?): { BasePart }
@@ -169,6 +171,8 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 	end
 	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
 		extra *= 0.84 -- (in onto a short cut)
+	elseif ctx.shaved and SNUG[name] then
+		extra = V(extra.X * 0.88, extra.Y, extra.Z * 0.88)
 	end
 	local shift: Vector3 = o.shift or Vector3.zero
 	for _, e in d do

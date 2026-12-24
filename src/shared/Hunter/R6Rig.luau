@@ -1386,7 +1386,7 @@ R6Rig.headScale = headScale
 -- how far out each cut's hair stands over the ears (from the head's middle, in studs): what's worn there
 -- hangs on it, not in it (Hunter/Garb.put)
 local EAR_OUT: { [string]: number } = {
-	hair_afro = 0.94, hair_bob = 0.88, hair_braid = 0.8, hair_curtain = 0.88, hair_hat = 0.81, hair_hat_long = 0.82, hair_hime = 0.89, hair_locs = 0.77, hair_long_straight = 0.9, hair_long_wavy = 0.94, hair_messy = 0.83, hair_pixie = 0.75, hair_pompadour = 0.69, hair_ponytail_high = 0.69, hair_ponytail_low = 0.76, hair_shaggy = 0.94, hair_side_swept = 0.77, hair_slick = 0.66, hair_spiky = 0.79, hair_twin_buns = 0.73, hair_twintails = 0.85, hair_wolf = 0.97,
+	hair_afro = 0.94, hair_bob = 0.88, hair_braid = 0.8, hair_curtain = 0.88, hair_hat = 0.81, hair_hat_long = 0.82, hair_hime = 0.89, hair_locs = 0.77, hair_long_straight = 0.9, hair_long_wavy = 0.94, hair_messy = 0.83, hair_pixie = 0.75, hair_pompadour = 0.69, hair_ponytail_high = 0.69, hair_ponytail_low = 0.76, hair_shaggy = 0.94, hair_side_swept = 0.77, hair_slick = 0.72, hair_spiky = 0.79, hair_twin_buns = 0.73, hair_twintails = 0.85, hair_wolf = 0.97,
 }
 -- the haircut a look shows: its block style and its sculpted cut (what's worn on the head decides:
 -- a helm or a hood has the close crop under it, a hat with a brim the cut made to show under one)
@@ -1552,6 +1552,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		local _, kit = cutOf(look, hairDef, hwDef)
 		local box = R6Rig.HAIR[kit]
 		ctx.hairTop = if hairDef.id ~= 0 and box then box.centre.Y + box.size.Y / 2 else 0.65
+		ctx.shaved = hairDef.id == 0 or kit == "hair_buzz" or kit == "hair_mohawk"
 		ctx.earOut = math.max(0.62, if hairDef.id ~= 0 then EAR_OUT[kit] or 0 else 0)
 	end
 	Outfit.extra(ctx, Looks)
