@@ -218,7 +218,6 @@ local function sync(rec: any, prop: string)
 		m.Transparency = meshAlpha(rec, p.Transparency)
 	elseif prop == "Color" then
 		m.Color = p.Color
-        if m:GetAttribute("DyedDetail") then pcall(MeshLibrary.detailSurface,m,p,m:GetAttribute("KitRole")) end
 	elseif prop == "Material" then
 		m.Material = p.Material
 	elseif prop == "Reflectance" then

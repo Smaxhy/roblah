@@ -2,56 +2,6 @@
 "rows": [
 {
 "kit": "kit",
-"name": "body_torso",
-"tris_source": 1100,
-"tris": 1100,
-"verts": 552,
-"raw": 9165,
-"packed": 8259,
-"text": 10325
-},
-{
-"kit": "kit",
-"name": "body_arm_r",
-"tris_source": 836,
-"tris": 836,
-"verts": 420,
-"raw": 5920,
-"packed": 2874,
-"text": 3595
-},
-{
-"kit": "kit",
-"name": "body_arm_l",
-"tris_source": 836,
-"tris": 836,
-"verts": 420,
-"raw": 5920,
-"packed": 2870,
-"text": 3590
-},
-{
-"kit": "kit",
-"name": "body_leg_r",
-"tris_source": 600,
-"tris": 600,
-"verts": 302,
-"raw": 4268,
-"packed": 2146,
-"text": 2685
-},
-{
-"kit": "kit",
-"name": "body_leg_l",
-"tris_source": 600,
-"tris": 600,
-"verts": 302,
-"raw": 4268,
-"packed": 2151,
-"text": 2690
-},
-{
-"kit": "kit",
 "name": "shoe",
 "tris_source": 416,
 "tris": 416,
@@ -162,26 +112,6 @@
 },
 {
 "kit": "kit",
-"name": "hair_shell",
-"tris_source": 968,
-"tris": 968,
-"verts": 486,
-"raw": 6804,
-"packed": 4187,
-"text": 5235
-},
-{
-"kit": "kit",
-"name": "hair_tied",
-"tris_source": 968,
-"tris": 968,
-"verts": 486,
-"raw": 6804,
-"packed": 4146,
-"text": 5185
-},
-{
-"kit": "kit",
 "name": "hair_crest",
 "tris_source": 698,
 "tris": 698,
@@ -189,46 +119,6 @@
 "raw": 5803,
 "packed": 5241,
 "text": 6555
-},
-{
-"kit": "kit",
-"name": "body_torso_slim",
-"tris_source": 1100,
-"tris": 1100,
-"verts": 552,
-"raw": 9239,
-"packed": 8271,
-"text": 10340
-},
-{
-"kit": "kit",
-"name": "body_torso_athletic",
-"tris_source": 1084,
-"tris": 1084,
-"verts": 544,
-"raw": 9225,
-"packed": 8235,
-"text": 10295
-},
-{
-"kit": "kit",
-"name": "body_torso_broad",
-"tris_source": 1100,
-"tris": 1100,
-"verts": 552,
-"raw": 9293,
-"packed": 8302,
-"text": 10380
-},
-{
-"kit": "kit",
-"name": "body_torso_heavy",
-"tris_source": 1100,
-"tris": 1100,
-"verts": 552,
-"raw": 9290,
-"packed": 8299,
-"text": 10375
 },
 {
 "kit": "kit",
@@ -949,6 +839,36 @@
 "raw": 2062,
 "packed": 887,
 "text": 1110
+},
+{
+"kit": "kit",
+"name": "helm_great",
+"tris_source": 900,
+"tris": 900,
+"verts": 450,
+"raw": 7522,
+"packed": 6782,
+"text": 8480
+},
+{
+"kit": "kit",
+"name": "mitre",
+"tris_source": 520,
+"tris": 520,
+"verts": 260,
+"raw": 4128,
+"packed": 3776,
+"text": 4720
+},
+{
+"kit": "kit",
+"name": "hat_pointed",
+"tris_source": 700,
+"tris": 700,
+"verts": 352,
+"raw": 5759,
+"packed": 5202,
+"text": 6505
 },
 {
 "kit": "kit",
@@ -2192,66 +2112,6 @@
 },
 {
 "kit": "kit",
-"name": "cuirass_muscle",
-"tris_source": 950,
-"tris": 640,
-"verts": 331,
-"raw": 5288,
-"packed": 4800,
-"text": 6000
-},
-{
-"kit": "kit",
-"name": "helm_great",
-"tris_source": 900,
-"tris": 640,
-"verts": 325,
-"raw": 5239,
-"packed": 4772,
-"text": 5965
-},
-{
-"kit": "kit",
-"name": "mitre",
-"tris_source": 520,
-"tris": 520,
-"verts": 260,
-"raw": 4128,
-"packed": 3776,
-"text": 4720
-},
-{
-"kit": "kit",
-"name": "hat_pointed",
-"tris_source": 700,
-"tris": 640,
-"verts": 326,
-"raw": 5241,
-"packed": 4774,
-"text": 5970
-},
-{
-"kit": "kit",
-"name": "crystal_pendant",
-"tris_source": 24,
-"tris": 24,
-"verts": 72,
-"raw": 660,
-"packed": 209,
-"text": 265
-},
-{
-"kit": "kit",
-"name": "guild_badge",
-"tris_source": 416,
-"tris": 416,
-"verts": 210,
-"raw": 3025,
-"packed": 1426,
-"text": 1785
-},
-{
-"kit": "kit",
 "name": "chain_v",
 "tris_source": 336,
 "tris": 336,
@@ -2959,6 +2819,36 @@
 "raw": 308,
 "packed": 271,
 "text": 340
+},
+{
+"kit": "kit",
+"name": "helm_great_lite",
+"tris_source": 900,
+"tris": 126,
+"verts": 63,
+"raw": 894,
+"packed": 899,
+"text": 1125
+},
+{
+"kit": "kit",
+"name": "mitre_lite",
+"tris_source": 520,
+"tris": 72,
+"verts": 36,
+"raw": 516,
+"packed": 510,
+"text": 640
+},
+{
+"kit": "kit",
+"name": "hat_pointed_lite",
+"tris_source": 700,
+"tris": 98,
+"verts": 52,
+"raw": 722,
+"packed": 722,
+"text": 905
 },
 {
 "kit": "kit",
@@ -4149,56 +4039,6 @@
 "raw": 684,
 "packed": 654,
 "text": 820
-},
-{
-"kit": "kit",
-"name": "cuirass_muscle_lite",
-"tris_source": 950,
-"tris": 88,
-"verts": 45,
-"raw": 636,
-"packed": 634,
-"text": 795
-},
-{
-"kit": "kit",
-"name": "helm_great_lite",
-"tris_source": 900,
-"tris": 88,
-"verts": 45,
-"raw": 636,
-"packed": 636,
-"text": 795
-},
-{
-"kit": "kit",
-"name": "mitre_lite",
-"tris_source": 520,
-"tris": 72,
-"verts": 36,
-"raw": 516,
-"packed": 510,
-"text": 640
-},
-{
-"kit": "kit",
-"name": "hat_pointed_lite",
-"tris_source": 700,
-"tris": 88,
-"verts": 47,
-"raw": 652,
-"packed": 650,
-"text": 815
-},
-{
-"kit": "kit",
-"name": "guild_badge_lite",
-"tris_source": 416,
-"tris": 58,
-"verts": 31,
-"raw": 434,
-"packed": 411,
-"text": 515
 },
 {
 "kit": "kit",

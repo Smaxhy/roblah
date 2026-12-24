@@ -199,7 +199,6 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 	local P = ctx.piece
 	local c = ctx.colors
     local function form(p,key)
-        p:SetAttribute("Profile",key)
         return p
     end
     local long=len>2
@@ -232,7 +231,6 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 		for k = 1, 3 do
 			cf = cf * CFrame.Angles(math.rad(opts.curve * 9), 0, 0)
 			local b = P(limb, "Blade" .. k, Vector3.new(thick, width, seg + 0.05), cf * CFrame.new(0, 0, -seg / 2), c.blade, METAL)
-            b:SetAttribute("Profile","Arc")
 			first = first or b
 			if ctx.edge then
 				P(limb, "Edge" .. k, Vector3.new(thick * 0.6, 0.05, seg), cf * CFrame.new(0, -width / 2, -seg / 2), c.glow, NEON)
@@ -249,7 +247,6 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 		return
 	end
 	local main = P(limb, "Blade", Vector3.new(thick, width, bodyLen), body, c.blade, METAL)
-    main:SetAttribute("Profile","Blade")
 	if opts.role then
 		ctx.role(main, opts.role)
 	end
@@ -708,7 +705,6 @@ BUILD.staff = function(ctx, w, limb)
 	limb = limb or ctx.right
 	local top = shaft(ctx, limb, w.p.len or 5, 1.2)
 	local orb = P(limb, "Orb", Vector3.new(0.55, 0.55, 0.55), top * CFrame.new(0, 0.5, 0), c.glow, NEON, "ball")
-    orb:SetAttribute("Profile","Crystal")
 	-- a crown of prongs holding the orb
 	for k = 0, 3 do
 		local a = k / 4 * math.pi * 2

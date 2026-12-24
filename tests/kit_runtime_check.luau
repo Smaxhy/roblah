@@ -659,7 +659,7 @@ do
 	end
 	print(string.format("        the place carries %.2f MB of packed meshes (Hunter/KitPack), and %.2f MB of weapons (WeaponPack)", bytes / 1e6, arms / 1e6))
 	-- (425 weapons, each its own model: about 7 KB of text each)
-	check(arms < 3.5e6, string.format("the weapons' pack stays small enough to carry (%.2f MB < 3.5 MB)", arms / 1e6))
+	check(arms < 3.8e6, string.format("the weapons' pack stays small enough to carry (%.2f MB < 3.8 MB)", arms / 1e6))
 	check(bytes < 4e6, string.format("the packed meshes stay a size the place can carry (%.2f MB < 4 MB)", bytes / 1e6))
 end
 

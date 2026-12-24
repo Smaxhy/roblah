@@ -118,6 +118,11 @@ def luau_list(path, start_marker):
     return out
 
 
+# what nobody wears any more: the R6 body, its builds and the loose gear are Hunter/Garb's own pieces
+RETIRED = {"body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l", "body_torso_slim", "body_torso_athletic",
+           "body_torso_broad", "body_torso_heavy", "hair_shell", "hair_tied", "cuirass_muscle", "crystal_pendant", "guild_badge"}
+
+
 # ── the order the client builds them in: what shows first, first ──────────────
 def kit_order(names):
     roles = luau_list(os.path.join(HUNTER, "MeshLibrary.luau"), "MeshLibrary.ROLES = {")
@@ -566,7 +571,7 @@ def main():
     no_dec = "--no-decimate" in sys.argv
     kit = load_kit()
     world, world_roles = load_world()
-    kit_names, tiers = kit_order(set(kit))
+    kit_names, tiers = kit_order(set(kit) - RETIRED)
     world_names = world_order(set(world), world_roles)
     packs = []
     rows = []
