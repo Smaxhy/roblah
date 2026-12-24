@@ -4,6 +4,7 @@
 		lune run tools/front/cine -- <outdir> <scene> [seconds...]
 	scene: a boss's id (Games/BitLeveling/BossScenes), "gateEnter", "gateCleared", "gateFailed",
 	or "<boss>@phase:<shed|horns|blaze|blade|dark>", "<boss>@last:<class>[:<subclass, crowned>]";
+	"<boss>@in:<staging>" plays another way in on that body;
 	"doorCloses", "crowning1", "crowning2", "crowning3", "classUp", "rankUp".
 	With no moments named: one in the middle of each shot. Each also gets its words (<name>.gui.json).
 ]]
@@ -173,6 +174,9 @@ if bossy then
 	data = { kind = "bossIntro", boss = id, theme = scene.theme, at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(Loader.require(env.shared.Games.BitLeveling.BossEntrances).pick(id, scene.kind, scene.theme)), score = if okS then score else nil }
 	if BEAT == "phase" then
 		data.kind, data.way, data.phase, data.of, data.hold, data.line = "bossPhase", WAY, 2, 3, 2.6, "It stops holding back."
+	elseif BEAT == "in" then
+		data.staging = WAY
+		data.hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
 	elseif BEAT == "last" then
 		me.model:SetAttribute("Class", WAY)
 		me.model:SetAttribute("Subclass", CROWN)
