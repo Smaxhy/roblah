@@ -371,12 +371,12 @@ S.ceiling = function(C)
 	C:pose(1.7, 2.2, with(tucked, { Head = rx(24), WingR = rz(40), WingL = rz(-40) }), "out")
 	-- it lets go: over in the air, and down
 	C:move(2.3, 2.68, C:feet(V(0, H * 0.02 - air, 0), rx(20)), "in")
-	C:pose(2.35, 2.66, { WingR = rz(-54), WingL = rz(54), ArmR = rz(80), ArmL = rz(-80), Head = rx(30), LegR = rx(40), LegL = rx(40) }, "out")
-	C:pose(2.68, 2.8, { WingR = rz(30), WingL = rz(-30), ArmR = rx(56) * rz(30), ArmL = rx(56) * rz(-30), Torso = rx(-34), Body = rx(-26), Head = rx(-10), LegR = rx(30), LegL = rx(-16) }, "out")
+	C:pose(2.35, 2.66, { WingR = rz(54), WingL = rz(-54), ArmR = rz(80), ArmL = rz(-80), Head = rx(30), LegR = rx(40), LegL = rx(40) }, "out")
+	C:pose(2.68, 2.8, { WingR = rz(-30), WingL = rz(30), ArmR = rx(56) * rz(30), ArmL = rx(56) * rz(-30), Torso = rx(-34), Body = rx(-14), Head = rx(14), LegR = rx(30), LegL = rx(-16) }, "out")
 	-- (one that hovers still hits the floor when it falls; it takes to the air as it opens up)
 	C:move(2.7, 2.78, C:feet(V(0, -H * 0.08 - air, 0), rx(-6)), "out")
 	C:move(3.1, 3.7, CFrame.identity, "inOut")
-	C:pose(3.1, 3.75, { WingR = rz(-64), WingL = rz(64), ArmR = rz(74), ArmL = rz(-74), Body = rx(20), Torso = rx(12), Head = rx(16) }, "inOut")
+	C:pose(3.1, 3.75, { WingR = rz(64), WingL = rz(-64), ArmR = rz(74), ArmL = rz(-74), Body = rx(12), Torso = rx(12), Head = rx(-18), Jaw = rx(38) }, "inOut")
 	C:pose(4.4, 4.8, {}, "smooth")
 
 	-- 1. the floor in front of you: a drop, and one more
@@ -471,9 +471,9 @@ end
 
 -- ══ what most of them share ══════════════════════════════════════════════════════════════
 -- its roar: whatever body it has (a chief's arms, a beast's jaws, wings), thrown open
-local ROAR = { Torso = rx(13), Body = rx(9), Head = rx(16), Jaw = rx(38), ArmR = rx(-14) * rz(46), ArmL = rx(-14) * rz(-46), WingR = rz(-46), WingL = rz(46) }
+local ROAR = { Torso = rx(13), Body = rx(9), Head = rx(16), Jaw = rx(38), ArmR = rx(-14) * rz(46), ArmL = rx(-14) * rz(-46), WingR = rz(46), WingL = rz(-46) }
 -- bent down over something, or made small
-local BENT = { Torso = rx(-46), Body = rx(-14), Head = rx(-26), ArmR = rx(62) * rz(8), ArmL = rx(54) * rz(-8), WingR = rz(34), WingL = rz(-34) }
+local BENT = { Torso = rx(-46), Body = rx(-14), Head = rx(-26), ArmR = rx(62) * rz(8), ArmL = rx(54) * rz(-8), WingR = rz(-34), WingL = rz(34) }
 -- a glance over the shoulder: s = 1 to its right
 local function turn(d: number): { [string]: CFrame }
 	return { Torso = ry(d * 0.35), Head = ry(d * 0.65) }
@@ -749,7 +749,7 @@ S.swoop = function(C)
 	local air = C.info.hover or 0
 	local top = math.clamp(C:room(f + UP * 3, UP, 80), H * 1.3, H * 3.4)
 	local high = top - H * 0.7 - air
-	local spread = { WingR = rz(-12), WingL = rz(12), Head = rx(-14), LegR = rx(-34), LegL = rx(-34), Body = rx(-6) }
+	local spread = { WingR = rz(12), WingL = rz(-12), Head = rx(-14), LegR = rx(-34), LegL = rx(-34), Body = rx(-6) }
 	-- over your head from behind you, a turn at the far end, back down at you
 	local function at(p: Vector3, way: Vector3, bank: number): CFrame
 		return C:stand(p, way, rz(bank))
@@ -760,8 +760,8 @@ S.swoop = function(C)
 	C:move(0.45, 1.5, at(turnAt, -C.front, -30), "linear")
 	C:move(1.5, 2.1, at(C:p(-0.9, 0.1, 0) + UP * (high * 0.7), C.side + C.front, -36), "linear")
 	C:move(2.1, 2.7, C:feet(V(0, -air + H * 0.04, 0), rx(14)), "in")
-	C:pose(2.1, 2.6, { WingR = rz(-52), WingL = rz(52), LegR = rx(48), LegL = rx(48), Body = rx(26), Head = rx(-20), Jaw = rx(10) }, "out")
-	C:pose(2.7, 2.85, { WingR = rz(28), WingL = rz(-28), Body = rx(-22), Head = rx(8), LegR = rx(20), LegL = rx(-10) }, "out")
+	C:pose(2.1, 2.6, { WingR = rz(52), WingL = rz(-52), LegR = rx(48), LegL = rx(48), Body = rx(26), Head = rx(-20), Jaw = rx(10) }, "out")
+	C:pose(2.7, 2.85, { WingR = rz(-28), WingL = rz(28), Body = rx(-22), Head = rx(8), LegR = rx(20), LegL = rx(-10) }, "out")
 	C:move(3.0, 3.6, CFrame.identity, "inOut")
 	C:pose(3.3, 3.6, with(ROAR, { Body = rx(20) }), "out")
 	C:pose(4.2, 4.6, {}, "smooth")
@@ -1237,9 +1237,9 @@ S.bloom = function(C)
 			table.insert(leaves, { b = b, d = d, tall = tall, out = R * (0.62 + ring * 0.22), t = 1.7 + ((i * 3) % n) / n * 0.7 + (1 - ring) * 0.3 })
 		end
 	end
-	C:pose(0, 0.01, with(BENT, { ArmR = rx(70) * rz(-24), ArmL = rx(70) * rz(24), WingR = rz(60), WingL = rz(-60), Torso = rx(-50) }))
+	C:pose(0, 0.01, with(BENT, { ArmR = rx(70) * rz(-24), ArmL = rx(70) * rz(24), WingR = rz(-60), WingL = rz(60), Torso = rx(-50) }))
 	C:still(0, 2.4)
-	C:pose(2.4, 3.2, { Torso = rx(6), Head = rx(-6), ArmR = rx(20) * rz(30), ArmL = rx(20) * rz(-30), WingR = rz(-20), WingL = rz(20) }, "inOut")
+	C:pose(2.4, 3.2, { Torso = rx(6), Head = rx(-6), ArmR = rx(20) * rz(30), ArmL = rx(20) * rz(-30), WingR = rz(20), WingL = rz(-20) }, "inOut")
 	C:pose(3.7, 3.95, ROAR, "out")
 	C:shot(1.55, C:out(1.35, 0.5, 0.1), C:out(1.2, 0.42, 0.12), C:p(0, 0, 0.5), C:p(0, 0, 0.52), { ease = "linear", fov = { 52, 48 } })
 	C:shot(1.15, C:out(0.95, -0.12, 0.3), C:out(0.85, -0.08, 0.36), C:p(0, 0, 0.5), C:p(0, 0, 0.6), { ease = "smooth", fov = { 50, 44 } })
@@ -1357,10 +1357,10 @@ S.storm = function(C)
 		return 0
 	end)
 	C:move(0, 0.01, C:feet(V(0, H * 0.3, 0)))
-	C:pose(0, 0.01, { WingR = rz(50), WingL = rz(-50), ArmR = rx(60) * rz(-20), ArmL = rx(60) * rz(20), Head = rx(-30), Torso = rx(-24), Body = rx(-10) })
+	C:pose(0, 0.01, { WingR = rz(-50), WingL = rz(50), ArmR = rx(60) * rz(-20), ArmL = rx(60) * rz(20), Head = rx(-30), Torso = rx(-24), Body = rx(-10) })
 	C:still(0, 2.5)
 	C:move(2.7, 3.3, CFrame.identity, "smooth")
-	C:pose(2.6, 3.0, { WingR = rz(-40), WingL = rz(40), Head = rx(0), Torso = rx(2), ArmR = rz(50), ArmL = rz(-50) }, "out")
+	C:pose(2.6, 3.0, { WingR = rz(40), WingL = rz(-40), Head = rx(0), Torso = rx(2), ArmR = rz(50), ArmL = rz(-50) }, "out")
 	C:pose(3.5, 3.75, ROAR, "out")
 	C:pose(4.3, 4.6, {}, "smooth")
 	local hits = { { 0.45, C:p(-1.2, 1.0, 0) }, { 1.15, C:p(-0.6, -0.7, 0) }, { 1.95, f } }

@@ -575,7 +575,7 @@ D.shatter = function(C, K, t)
 end
 -- it burns down to where it started: one ember
 D.burnout = function(C, K, t)
-	C:pose(t, t + 0.2, { Torso = rx(18), Head = rx(26), ArmR = rx(150) * rz(20), ArmL = rx(150) * rz(-20), WingR = rz(-40), WingL = rz(40) }, "out")
+	C:pose(t, t + 0.2, { Torso = rx(18), Head = rx(26), ArmR = rx(150) * rz(20), ArmL = rx(150) * rz(-20), WingR = rz(40), WingL = rz(-40) }, "out")
 	C:pose(t + 0.45, t + 1.1, { Torso = rx(-50), Head = rx(-30), ArmR = rx(40), ArmL = rx(40), LegR = rx(50), LegL = rx(50) }, "in")
 	C:move(t + 0.45, t + 1.1, C:feet(V(0, -C.H * 0.3, 0)), "in")
 	C:at(t + 0.4, function()
@@ -638,10 +638,10 @@ end
 -- it was in the air. it isn't now
 D.crash = function(C, K, t)
 	local air = C.info.hover or 0
-	C:pose(t, t + 0.2, { WingR = rz(50), WingL = rz(10), Head = rx(30), Body = rx(20), Jaw = rx(30), Torso = rx(14), ArmR = rz(60), ArmL = rz(-60) }, "out")
+	C:pose(t, t + 0.2, { WingR = rz(-50), WingL = rz(-10), Head = rx(30), Body = rx(20), Jaw = rx(30), Torso = rx(14), ArmR = rz(60), ArmL = rz(-60) }, "out")
 	C:move(t, t + 0.25, C:feet(V(0, C.H * 0.18, 0), rz(-20)), "out")
 	C:move(t + 0.25, t + 0.7, C:feet(V(0, -air, 0) - V(0, C.H * 0.1, 0), rz(64)), "in")
-	C:pose(t + 0.7, t + 0.85, { WingR = rz(-30), WingL = rz(60), Head = rx(-24), Body = rx(-6), Jaw = rx(4) }, "out")
+	C:pose(t + 0.7, t + 0.85, { WingR = rz(30), WingL = rz(-60), Head = rx(-24), Body = rx(-6), Jaw = rx(4) }, "out")
 	C:at(t + 0.7, function()
 		C:sound("boss.crash", C.foot)
 		C:shake(0.6)
@@ -652,7 +652,7 @@ D.crash = function(C, K, t)
 end
 -- let go: up, and out
 D.release = function(C, K, t)
-	C:pose(t, t + 0.5, { Torso = rx(20), Head = rx(34), ArmR = rx(-10) * rz(70), ArmL = rx(-10) * rz(-70), WingR = rz(-40), WingL = rz(40) }, "out")
+	C:pose(t, t + 0.5, { Torso = rx(20), Head = rx(34), ArmR = rx(-10) * rz(70), ArmL = rx(-10) * rz(-70), WingR = rz(40), WingL = rz(-40) }, "out")
 	C:move(t + 0.2, t + 1.35, C:feet(V(0, C.H * 0.35, 0)), "smooth")
 	C:at(t + 0.4, function()
 		C:sound("wind.night", C.foot)

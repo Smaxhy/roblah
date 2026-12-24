@@ -37,8 +37,8 @@ local function with(a: any, b: any): any
 	return o
 end
 
-local ROAR = { Torso = rx(13), Body = rx(9), Head = rx(16), Jaw = rx(38), ArmR = rx(-14) * rz(46), ArmL = rx(-14) * rz(-46), WingR = rz(-46), WingL = rz(46) }
-local SHUT = { Torso = rx(-34), Body = rx(-10), Head = rx(-28), ArmR = rx(56) * rz(-24), ArmL = rx(56) * rz(24), WingR = rz(40), WingL = rz(-40) }
+local ROAR = { Torso = rx(13), Body = rx(9), Head = rx(16), Jaw = rx(38), ArmR = rx(-14) * rz(46), ArmL = rx(-14) * rz(-46), WingR = rz(46), WingL = rz(-46) }
+local SHUT = { Torso = rx(-34), Body = rx(-10), Head = rx(-28), ArmR = rx(56) * rz(-24), ArmL = rx(56) * rz(24), WingR = rz(-40), WingL = rz(40) }
 
 -- a piece that stays on its body till it falls
 local function keep(C: any, joint: string, size: Vector3, off: CFrame, color: Color3, mat: any, class: string?): any
@@ -107,7 +107,7 @@ W.shed = function(C)
 		color, mat = host.Color, host.Material
 	end)
 	C:pose(0, 0.3, SHUT, "out")
-	C:pose(0.3, T - 0.06, { Torso = rx(-40), Body = rx(-12), Head = rx(-32), ArmR = rx(66) * rz(-30), ArmL = rx(66) * rz(30), WingR = rz(46), WingL = rz(-46) }, "in")
+	C:pose(0.3, T - 0.06, { Torso = rx(-40), Body = rx(-12), Head = rx(-32), ArmR = rx(66) * rz(-30), ArmL = rx(66) * rz(30), WingR = rz(-46), WingL = rz(46) }, "in")
 	C:pose(T - 0.06, T + 0.1, ROAR, "out")
 	C:pose(2.0, 2.4, {}, "smooth")
 	film(C, T)
@@ -168,8 +168,8 @@ end
 W.blaze = function(C)
 	local H, T = C.H, 0.9
 	local cold = C.info.theme == "ice" or C.info.theme == "snowfield"
-	C:pose(0, 0.4, { Torso = rx(8), Head = rx(10), ArmR = rx(172) * rz(8), ArmL = rx(150) * rz(-14), WingR = rz(-40), WingL = rz(40), Body = rx(14) }, "out")
-	C:pose(T - 0.14, T, { Torso = rx(-46), Head = rx(-4), ArmR = rx(62), ArmL = rx(62), WingR = rz(30), WingL = rz(-30), Body = rx(-16) }, "in")
+	C:pose(0, 0.4, { Torso = rx(8), Head = rx(10), ArmR = rx(172) * rz(8), ArmL = rx(150) * rz(-14), WingR = rz(40), WingL = rz(-40), Body = rx(14) }, "out")
+	C:pose(T - 0.14, T, { Torso = rx(-46), Head = rx(-4), ArmR = rx(62), ArmL = rx(62), WingR = rz(-30), WingL = rz(30), Body = rx(-16) }, "in")
 	C:pose(T + 0.35, T + 0.75, ROAR, "out")
 	C:pose(2.0, 2.4, {}, "smooth")
 	film(C, T)
