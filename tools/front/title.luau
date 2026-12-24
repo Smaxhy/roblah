@@ -69,7 +69,8 @@ env.task.spawn(function()
 		difficulty = "normal", modes = { { id = "life" } },
 		on = { continue = nothing, newLife = nothing, together = nothing, character = nothing, walk = nothing, settings = nothing, endings = nothing, legacy = nothing, replay = nothing, talentSpin = nothing, surnameSpin = nothing,
 			slots = function()
-				return { ok = true, rows = { "Han Seo-jin, 27", "Empty slot", "Yun Ara, 61" }, active = 1, limit = 3, passId = 1, ids = {} }
+				return { ok = true, rows = { "Han Seo-jin, 27", "Yun Ara, 34", "Empty" }, active = 1, limit = 3, passId = 1, ids = {}, free = true,
+					lives = { ["1"] = { name = "Han Seo-jin", age = 27, alive = true, rank = "C" }, ["2"] = { name = "Yun Ara", age = 34, alive = true, rank = "S" } } }
 			end },
 	})
 	if life then
