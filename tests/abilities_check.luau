@@ -28,6 +28,13 @@
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Loader = require("./loader")
+-- (`workspace` in the game's modules is whichever world this test has up: a module read before the
+-- live city was, UI/Kit for one, keeps the word it was read with)
+Loader.globals.workspace = setmetatable({}, { __index = function(_, k)
+	return Loader.world and Loader.world[k]
+end, __newindex = function(_, k, v)
+	Loader.world[k] = v
+end })
 local I = roblox.Instance
 
 local fails = 0
@@ -334,6 +341,10 @@ for key, list in T do
 end
 local function rating(ab: any): number
 	local m = ab.mult
+	-- (a crown's ultimate: its 1.6 is what a crown is for, not a move's own trade of cost for power)
+	if ab.play and ab.shape == "cataclysm" and ab.tier == 6 then
+		return m
+	end
 	if ab.play then
 		-- (a move with a play of its own: its number is the whole of it, and `share` how much of a move's worth that play deals)
 		return m / (ab.power or 1) / math.max(0.01, ab.share or 1)
@@ -374,7 +385,8 @@ for _, slot in Abilities.SLOTS do
 				table.insert(b.cast, ab.cast)
 			end
 			if ab.heal and not ab.play and not (ab.kind == "zone" or ab.kind == "construct" or ab.duration and ab.kind == "heal" and not ab.guard) then
-				table.insert(b.heal, ab.heal / (ab.healMul or 1))
+				-- (a whole bar is all a heal can give: one that does is at the top whatever it was multiplied by)
+				table.insert(b.heal, if ab.heal >= 1 then 1 else ab.heal / (ab.healMul or 1))
 			end
 			if ab.guard and not ab.play then
 				table.insert(b.guard, 1 - ab.guard)
@@ -618,6 +630,9 @@ function wrap(real)
 			if k == "CurrentCamera" then
 				return wrapOut(real:FindFirstChild("CurrentCamera")) -- (offline the property isn't there)
 			end
+			if k == "ViewportSize" and real:IsA("Camera") then
+				return roblox.Vector2.new(1280, 720)
+			end
 			local okGet, v = pcall(function()
 				return real[k]
 			end)
@@ -685,6 +700,7 @@ end, HasTag = function()
 	return false
 end, AddTag = function() end, RemoveTag = function() end }
 Loader.globals = {
+	workspace = Loader.globals.workspace,
 	Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
@@ -733,7 +749,7 @@ Loader.globals = {
 				unwrap(inst):SetAttribute("Debris", t)
 			end }
 		elseif name == "RunService" then
-			return { RenderStepped = signal, Heartbeat = signal }
+			return { RenderStepped = signal, Heartbeat = signal, PreSimulation = signal, PreRender = signal, Stepped = signal }
 		elseif name == "Workspace" then
 			return fxWorld -- (client/FxShipped stands its particles in the world)
 		end
@@ -1033,6 +1049,11 @@ do
 	Loader.globals.game.GetService = function(self, name)
 		return services[name] or oldGet(self, name)
 	end
+	-- (and by name, game.Players or game.Workspace, as UI/CombatHud and UI/Kit do)
+	for name, service in services do
+		Loader.globals.game[name] = service
+	end
+	Loader.world = services.Workspace
 	local okLive, HunterLive = pcall(Loader.require, client.HunterLive)
 	check(okLive, "client/HunterLive loads with the skill bar", HunterLive)
 	local okStart, errStart = pcall(function()
@@ -1480,8 +1501,14 @@ do
 		ReplicatedStorage = serviceProxy(rsReal, { WaitForChild = function(_, _name)
 			return shared
 		end }),
+		-- (every clock the server connects ticks, in the order they came, as in Roblox: with only the last
+		-- one kept, a newer module's clock ran and the fight's own stood still)
 		RunService = { Heartbeat = { Connect = function(_, fn)
-			heartbeat = fn
+			local first = heartbeat
+			heartbeat = if first then function(dt)
+				first(dt)
+				fn(dt)
+			end else fn
 			return { Disconnect = function() end }
 		end }, RenderStepped = signal, IsStudio = function()
 			return false
@@ -1507,7 +1534,7 @@ do
 			return {}
 		end }),
 	}
-	Loader.globals.workspace = services.Workspace
+	Loader.world = services.Workspace
 	Loader.globals.game.GetService = function(_, name)
 		return services[name] or {}
 	end
@@ -1573,6 +1600,7 @@ do
 			end
 			local bare = S.sf.F.context({ class = class, has = S.sf.has })
 			S.sf.reach, S.sf.artsSeen, S.sf.artsShown, S.sf.strays = 0, 0, 0, 0
+			local open = {}
 			for _, ab in Abilities.list do
 				local fits = S.sf.F.fits(ab, bare)
 				if ab.family and (ab.class == class or (ab.classes and table.find(ab.classes, class))) then
@@ -1581,10 +1609,17 @@ do
 						S.sf.artsShown += 1
 					end
 				elseif fits and ab.subclass == nil and ab.upTier == nil then
-					S.sf.reach += 1
+					table.insert(open, ab)
 				end
 				if listed[ab.id] and not fits then
 					S.sf.strays += 1
+				end
+			end
+			-- (an earlier form of a move they have in a better one is off the list: Hunter/SkillKit)
+			local earlier = Abilities.SkillKit.earlier(open)
+			for _, ab in open do
+				if not earlier[ab.id] then
+					S.sf.reach += 1
 				end
 			end
 		end
@@ -1655,6 +1690,8 @@ do
 			for _, ab in Abilities.forClass(class) do
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
+				-- (grown to its last level: a technique opens as its weapon grows, Hunter/WeaponLevels)
+				life.weaponXp = if ab.family and plainOf[ab.family] then { [plainOf[ab.family]] = 1e9 } else {}
 				-- (a subclass's or an upgrade's move needs its star and its trial: tests/ladder_check
 				-- and tests/skill_filter_check walk those)
 				if ab.subclass ~= nil or ab.upTier ~= nil then

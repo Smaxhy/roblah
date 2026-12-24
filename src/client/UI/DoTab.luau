@@ -885,6 +885,13 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 
 	if Theme.isHunter() then
 		drawSections(ctx, content, life, run)
+		-- (a small child has two things to do: what the next years bring is under them)
+		if life.soon and #life.soon > 0 then
+			Kit.section(content, "As you grow", 1800)
+			for i, s in life.soon do
+				Kit.row({ parent = content, name = "Soon_" .. s.id, order = 1800 + i, title = s.name, icon = Emblem.make(s.emblem or "tab.do", 20, C.faint), value = "Age " .. s.at, valueColor = C.sub, enabled = false, height = 46 })
+			end
+		end
 	end
 	local cats = ctx.info.categories or { order = {} }
 	local orderOf = {}

@@ -183,6 +183,14 @@ local function away(i: number)
 	env.advance(0.5)
 end
 local function back(i: number)
+	-- (a card of their life waits: answered first, as before every walk. server/HunterLive hwWalk)
+	local l = data(i).life
+	for _, k in { "pending", "battle", "battleWith", "run", "duel" } do
+		if l[k] ~= nil then
+			print("  --    Hunter " .. i .. " had to finish first: " .. k .. " " .. tostring(type(l[k]) == "table" and (l[k].id or l[k].event or l[k].kind) or l[k]))
+			l[k] = nil
+		end
+	end
 	-- (a life card that came up meanwhile is answered first: the city waits for that, hwWalk)
 	local life = env.sessions[i].profile.Data.life
 	if life and life.pending then

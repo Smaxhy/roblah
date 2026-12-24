@@ -935,7 +935,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 			})
 		end
 		if #m.goods == 0 then
-			Kit.text({ Text = "Nothing on the tables for you this year.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
+			Kit.empty(sheet.content, "The tables are bare this year. They fill again next year.", nextOrder(), "year")
 		end
 		for _, g in m.goods do
 			local gives = {}
@@ -1043,7 +1043,7 @@ local function careerTab(ctx, content, sheet)
 		show(job)
 	end
 	if #open == 0 then
-		Kit.empty(content, "Nobody will take you on yet. Train a stat, or grow a year.", nextOrder())
+		Kit.empty(content, "The jobs you can take go here. Train a stat, or grow a year.", nextOrder(), "year")
 	end
 	if #shut > 0 then
 		local more
@@ -1059,14 +1059,7 @@ end
 local function peopleTab(ctx, content, sheet)
 	local life = ctx.state.life
 	if #life.relations == 0 then
-		Kit.text({
-			Text = "No one, yet. The city is full of strangers.",
-			FontFace = F.serifItalic,
-			TextSize = 14,
-			TextColor3 = C.sub,
-			ZIndex = 2,
-			Parent = content,
-		})
+		Kit.empty(content, "The people you meet go here.", 1, "year")
 		return
 	end
 	for i, rel in life.relations do
@@ -1195,7 +1188,7 @@ function Sheets.person(ctx, layer: Instance, rel)
 	sectionTitle(content, "Do something together", nextOrder())
 	local list = rel.interactions or {}
 	if #list == 0 then
-		Kit.text({ Text = "Nothing to do with " .. Format.escape(rel.name) .. " right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.empty(content, "What you can do with " .. Format.escape(rel.name) .. " goes here. Try again next year.", nextOrder(), "year")
 	end
 	for _, act in list do
 		local meta = {}
@@ -1291,7 +1284,7 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 
 	sectionTitle(content, string.format("Linked lives (%d of %d)", #friends.links, friends.max or 8), nextOrder())
 	if #friends.links == 0 then
-		Kit.text({ Text = "Nobody yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.empty(content, if #friends.players > 0 then "Friends whose life is tied to yours go here. Ask someone below." else "Friends whose life is tied to yours go here.", nextOrder(), "invite")
 	end
 	for _, link in friends.links do
 		local who = Format.escape(link.name)
@@ -1317,7 +1310,7 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 
 	sectionTitle(content, "In this server", nextOrder())
 	if #friends.players == 0 then
-		Kit.text({ Text = "Nobody else here right now. Invite some friends.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.empty(content, "The other players here go here. You have the server to yourself.", nextOrder(), "invite")
 	end
 	for _, p in friends.players do
 		row(content, nextOrder(), {
@@ -1422,15 +1415,7 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 
 	sectionTitle(content, info.meta.ledgerName, nextOrder())
 	if #meta.lanterns == 0 then
-		Kit.text({
-			Text = ctx.info.meta.emptyLedger or "No lanterns yet. Every life that ends will float here.",
-			FontFace = F.serifItalic,
-			TextSize = 14,
-			TextColor3 = C.sub,
-			LayoutOrder = nextOrder(),
-			ZIndex = 2,
-			Parent = content,
-		})
+		Kit.empty(content, ctx.info.meta.emptyLedger or "No lanterns yet. Every life that ends will float here.", nextOrder(), "year")
 	end
 	for _, l in meta.lanterns do
 		local lines = {

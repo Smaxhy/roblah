@@ -136,7 +136,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 		order = 0
 		local v = view
 		if type(v) ~= "table" then
-			Kit.empty(list, "Your stats show here once you have awakened.", 1)
+			Kit.empty(list, "Your fighting stats go here. They start when you awaken.", 1, "year")
 			return
 		end
 		-- what it all comes to
@@ -151,6 +151,16 @@ function BuildPanel.page(parent: Instance, o: any): any
 			local f = card("BuildOn", true)
 			line(f, "Name", v.build.name .. " is complete", 1, C.accentHi, 15)
 			line(f, "Bonus", v.build.bonus .. ".", 2, C.sub)
+		end
+		if v.way then
+			local f = card("ClassWay", false)
+			line(f, "Name", v.way.name, 1, C.accentHi, 15)
+			line(f, "Line", v.way.line, 2)
+			line(f, "Moves", v.moveLine or "", 3, C.sub)
+			line(f, "Mp", v.way.mp, 4, C.sub)
+			for i, s in v.way.steps or {} do
+				line(f, "Step" .. i, s.name .. ". " .. (if s.on then s.line else "Comes at " .. (string.sub("EDCBAS", s.rank, s.rank)) .. " rank. " .. s.line), 4 + i, if s.on then C.text else C.faint, 12)
+			end
 		end
 		-- the points
 		local p = v.points or {}

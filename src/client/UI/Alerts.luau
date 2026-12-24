@@ -185,11 +185,25 @@ Notices.busyWhen("window", function()
 	return Layers.up()
 end)
 local seat: string? = nil
+-- (your life on a wide screen: the strip over the panels, beside Roblox's own buttons, is free. Under
+-- it a card would lie on NEXT GOAL)
+local function rest(host: Frame): UDim2
+	local up = 0
+	pcall(function()
+		local g = host:FindFirstAncestorOfClass("ScreenGui") :: any
+		if not Kit.inCity and g.AbsoluteSize.X >= 900 and not g.IgnoreGuiInset then
+			local sc = (host.Parent :: Instance):FindFirstChildOfClass("UIScale")
+			local k = if sc and sc.Scale > 0 then sc.Scale else 1
+			up = math.floor((game:GetService("GuiService"):GetGuiInset().Y + 3) / k)
+		end
+	end)
+	return UDim2.fromOffset(0, -up)
+end
 local function sit(host: Frame, where: string?)
 	seat = where
 	local low = where == "bottom"
 	host.AnchorPoint = Vector2.new(0, if low then 1 else 0)
-	host.Position = if low then UDim2.new(0, 0, 1, 4) else UDim2.new()
+	host.Position = if low then UDim2.new(0, 0, 1, 4) elseif where then UDim2.new() else rest(host)
 	local pad = host:FindFirstChildOfClass("UIPadding")
 	if pad and where then
 		pad.PaddingTop = UDim.new(0, 0)
@@ -252,7 +266,7 @@ local function show(o: any, done: () -> ()): any
 		return c
 	end
 	local W = width()
-	local ICON = 32
+	local ICON = if o.gearId then 56 else 32 -- (a thing you got is shown big enough to know it)
 	local pad = Theme.space.m
 	local f = new("TextButton", {
 		Name = "Alert",
@@ -290,7 +304,8 @@ local function show(o: any, done: () -> ()): any
 		require(script.Parent.ItemPreview).item(badge, o.gearId, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 23 })
 	end)
 	if pictured then
-		badge.BackgroundTransparency = 0.4
+		badge.BackgroundColor3 = C.panelHi:Lerp(color, 0.14)
+		badge:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 8)
 	elseif icon == "!" then
 		bang(badge, ICON - 8, color)
 	else

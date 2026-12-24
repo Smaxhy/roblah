@@ -2001,7 +2001,7 @@ function HW.mana(sim: any, life: any): { max: number, regen: number }
 	end
 	max = math.max(20, math.floor(max + flat))
 	local per = (A and A.MANA and A.MANA.regen) or 0.02
-	return { max = max, regen = max * per * (1 + math.max(-0.8, faster)) }
+	return { max = max, regen = max * per * (1 + math.max(-0.8, faster)), faster = faster, flat = flat }
 end
 
 -- spec: { rank = 1..6 (what grade it leans to), chance = 0..1, minStars, shinyBoost }

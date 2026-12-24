@@ -99,7 +99,9 @@ and `Kit.back`, so change it there.
 | Tabs | `Kit.tabs` | words on a line; the one you are on is bright with an accent line under it |
 | Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
-| Empty | `Kit.empty(parent, "...")` | one grey line that says how to fill it |
+| Empty | `Kit.empty(parent, "Your bids go here.", order, "market")` | one short line that says what goes here, and one button that gets the first: a way (`UI/Ways`: gate, shop, market, guild, party, invite, year, do), `{ "Words", fn }`, or `{ see = "Name" }` for a button already on the page |
+| A player | `Kit.who{ id, name, size, ring }` | their Roblox picture, round; the first letter of their name until it is there |
+| Someone asks you | `Kit.question{ who, title, sub, yes, no }` | the only card with an accent edge: their face, what they want, yes and no side by side |
 | No answer | `Kit.again(parent, "...", order, onClick)` | what didn't load, and TRY AGAIN. A window waiting on the server says "Loading..." at once and is never blank |
 | A guild's logo | `GuildLogo.draw(parent, logo, { size, position })` (shared/Hunter/GuildLogo) | wherever a player's guild is named. Five preset ids, checked with `GuildLogo.ok`; never a picture |
 | Icons | `UI/Emblem`, `HunterUi.classIcon` | drawn, one colour, 16, 20 or 24 px. No plate behind them |
@@ -292,6 +294,8 @@ you can press it or it is telling you to do something.
   shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
 - **Under it, the party**, two thin rows and how many more. A Healer's current target has a bright edge and the word HEAL.
 - **Top middle**: the target, or the boss (name, bar with its phases marked, what it is doing).
+- **In a Red Gate's forest**: two numbers side by side, the time to stay alive and the bosses dead, "or"
+  between them. On a phone with a boss up they move into the boss's line.
 - **Top right**: where you are and what to do. In the city, one line: the nearest Gate. The words and
   RESPOND come when you are near it.
 - **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
@@ -314,7 +318,19 @@ the same bars, the same rows, one bright button for the usual move.
 - Two surfaces and no more: the panel, and cards one step up from it with a fine edge. A card has
   its picture or its mark on a plate, its name, one line, and a number or a key. A card's own colour
   is its rarity, its element or your class, never two of them.
+- A move is one row wherever it is (`UI/MoveRow`): its mark, its name, one plain sentence, three words
+  at most, and its key. NEXT GOAL is one card: what to do, and a mark for each Gate of "2 of 3".
+- What a level gives you to wear or hold is shown as its picture, in the notice and on the Gate's results.
 - A weapon's one big number is its power; the buttons stand right under it, over the small print.
+
+## Nothing is ever empty
+
+A brand-new life owns nothing and knows nobody, and opens every window all the same. A page with nothing
+on it says **what goes there**, never "Nothing yet", and its one button gets the first. The button knows
+where you are and how far (`UI/Ways`): with no licence FIND A GATE is GET MY LICENCE, and before twelve it
+is +1 YEAR. A part of a page with nothing in it isn't there at all: no heading over an empty space, no row
+of zeros. `tests/empty_ui_check` reads the source for a lone "Nothing yet", then opens every window and
+every tab with a life just born, with a licence at twelve, in the city, and with a server that says nothing.
 
 ## Never blank, never moving
 

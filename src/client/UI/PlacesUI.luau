@@ -17,6 +17,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local EstateKit = require(script.Parent:WaitForChild("EstateKit"))
 local Emblem = require(script.Parent:WaitForChild("Emblem"))
+local Motion = require(script.Parent:WaitForChild("Motion"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 local cash = EstateKit.cash
@@ -25,10 +26,13 @@ local PlacesUI = {}
 local open: Frame? = nil
 
 local PlaceLook: any, HomeLook: any, Property: any = nil, nil, nil
+local HomeThings: any, HomeTouches: any = nil, nil
 pcall(function()
 	local LS = ReplicatedStorage:WaitForChild("LifeSim", 5)
 	PlaceLook = require(LS:WaitForChild("Hunter", 5):WaitForChild("PlaceLook", 5) :: any)
 	HomeLook = require(LS:WaitForChild("Hunter", 5):WaitForChild("HomeLook", 5) :: any)
+	HomeThings = require(LS:WaitForChild("Hunter", 5):WaitForChild("HomeThings", 5) :: any)
+	HomeTouches = require(LS:WaitForChild("Hunter", 5):WaitForChild("HomeTouches", 5) :: any)
 	Property = require(LS:WaitForChild("Games", 5):WaitForChild("BitLeveling", 5):WaitForChild("Property", 5) :: any)
 end)
 
@@ -262,6 +266,30 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	end
 
 	-- ── one place ──
+	-- the colours of the whole house: a wall, a floor, the wood and the cloth of each
+	local function looks(at: string, home: string?)
+		local columns = if narrow then 2 else 4
+		local high = 66
+		local grid = new("Frame", { Name = "Looks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#HomeTouches.LOOKS / columns) * (high + 8) - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+		for i, l in HomeTouches.LOOKS do
+			local style = l.style or HomeThings.STYLE[HomeLook and home and HomeLook.TIER[home] or 0]
+			local on = at == l.id
+			local tile = new("TextButton", { Name = "Look_" .. l.id, Text = "", AutoButtonColor = false, BackgroundColor3 = if on then C.panelHi:Lerp(C.accent, 0.18) else C.panelHi, BorderSizePixel = 0, Position = UDim2.new((i - 1) % columns / columns, if (i - 1) % columns > 0 then 4 else 0, 0, math.floor((i - 1) / columns) * (high + 8)), Size = UDim2.new(1 / columns, -6, 0, high), ZIndex = Z, Parent = grid }, { Kit.corner(8) })
+			if on then
+				Kit.stroke(C.accent, 1.5, 0.1).Parent = tile
+			end
+			for k, key in { "wall", "floor", "wood", "cloth", "accent" } do
+				new("Frame", { Name = "Swatch", BackgroundColor3 = style[key], BorderSizePixel = 0, Position = UDim2.new((k - 1) / 5, if k == 1 then 8 else 4, 0, 8), Size = UDim2.new(1 / 5, if k == 1 or k == 5 then -10 else -4, 0, 26), ZIndex = Z + 1, Parent = tile }, { Kit.corner(5) })
+			end
+			Kit.text({ Name = "LookName", Text = l.name, FontFace = F.uiMedium, TextSize = 13, TextColor3 = if on then C.accentHi else C.text, Position = UDim2.fromOffset(9, 41), ZIndex = Z + 1, Parent = tile })
+			Motion.attach(tile, { sound = "tick" })
+			tile.Activated:Connect(function()
+				if not on then
+					act("plLook", { look = l.id })
+				end
+			end)
+		end
+	end
 	local function buildingPart(id: string, p: any, r: any)
 		if id == "home" then
 			section("Rooms you can add")
@@ -277,6 +305,21 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				end
 			end
 			note("Your rooms move house with you.")
+			section("How it is done up")
+			for i, x in p.finishList or {} do
+				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " Your family grows a little closer every year." })
+				if i <= (p.finish or 0) then
+					Kit.status(line, "Yours", "good")
+				elseif i == (p.finish or 0) + 1 then
+					buttons({ { name = "AddFinish", text = "Do it up for " .. cash(x.price), ok = (view.money or 0) >= x.price, sound = "confirm", onClick = function()
+						act("plFinish", nil)
+					end } })
+				end
+			end
+			if HomeTouches then
+				section("Its colours", "free")
+				looks(p.look or "own", p.home)
+			end
 			if p.next and p.next.home then
 				section("The next home up", "you pay " .. cash(p.next.home.pay))
 				note(p.next.home.name .. ". " .. p.next.home.adds, C.text)
@@ -591,7 +634,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		section("Your relics")
 		if #(view.relics or {}) == 0 then
-			Kit.empty(body, "None yet.", order())
+			Kit.empty(body, "The relics you win go here. They stay in the family.", order(), if a and not a.owned then { see = "Hammer" } else "year")
 		end
 		for _, r in view.relics or {} do
 			row({ name = "Relic", title = r.name, sub = r.gives })

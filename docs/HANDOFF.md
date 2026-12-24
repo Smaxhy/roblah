@@ -3,7 +3,6 @@
 > **Skyline on the Codex branch** · [Build and handoff](skyline/README.md) · [Open tasks](skyline/TASKS.md) · [Test results](skyline/TESTS.md)
 > The earlier notes below may describe another branch or older controls.
 
-
 This is the one page to read if you pick the project up yourself, or start a new Claude Code
 session on it. It is kept up to date after every merge, so whatever is on the branch matches it.
 
@@ -1620,7 +1619,6 @@ The islands are **not** places to travel to. They exist only while their arc run
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
-
 ### How often the city speaks (24 December)
 
 `server/HunterLive/CityVoice.luau` is the only place where the city by itself puts something on a
@@ -1782,9 +1780,14 @@ has kegs or a gong about one time in three, and the boss is found hurt, asleep o
 runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
 menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.
 
+**Never a Gate without one** (E to B; one in fifty at A): the goal holds 40% of the halls
+(`DungeonGoals.TUNE.share`), an ambush, a surge, a collapse or a corridor gives way when a Gate has fewer free
+halls than `Turns.TUNE.least`, and if there is still none the goal gives up its last hall. Whoever changes
+`DungeonBuilder.HALLS` or the events should count again (`tests/gate_turns_check boss` opens five Gates).
+
 **What only this place does** (`HunterLive/DungeonOwn.luau`): every one of the 67 kinds of place has one thing no
-other has, with its own name, line and look, in one hall of nearly every run (never in one with fewer than two
-free halls, so the thirteen stay). Twelve ways of working under them (`Own.HOW`): something on rails you call,
+other has, with its own name, line and look, in one hall of nearly every run (with two or more
+free halls always, with one in seven of ten). Twelve ways of working under them (`Own.HOW`): something on rails you call,
 a shake that drops things, a light that mends you, pods, a mouth under the floor, a gust, a blow the walls give
 back, the fallen who get up for you, one picked out in the light, a beat in the floor, a wheel of three spins, a
 bell that holds everyone but you. Each one wounds what is in the hall by a share of its Health, so it helps the
@@ -1796,3 +1799,27 @@ opera house (C to A), the night observatory (B to S) and the glass of hours (A, 
 theme file, a line in `DungeonPlaces`, `PlaceKin.LIKE` (which older kind lends it its small tables), its bosses in
 `BossLooks`, `BossBook`, `EncounterScore`, and its own thing in `DungeonOwn`; `tests/gate_turns_check own` and
 `tests/dungeon_types_check` say what is missing.
+
+## 23. The pace: from one fight to the next
+
+What a player waits for, walks through or presses for nothing, and the tests that keep it short.
+
+- **From the title to a fight: three presses.** CONTINUE, then NEXT GOAL on the life screen when it is a Gate
+  (`action = "nextGate"`, `Opening.luau`; the App asks the server's `hwWalk` with `to = "gate"`): you are put down
+  in front of one you can go into. Walk up and go in: alone in the server the press itself takes you in, and the
+  door says the Gate's rank, danger and owner first. With somebody else there it asks who comes along.
+- **NEXT GATE** (`HunterLive/NextGate.luau`): a cleared Gate has a second light beside EXIT, straight into another
+  that stands open in the city and that the roster lets you into, of your rank or one under. When none is, the
+  Association posts one. Never a Red Gate or a Double Dungeon. In a raid the leader's press takes whoever has said
+  yes, by their own press on the light; nobody else is moved. The taxi has "The nearest Gate" too, and so does the
+  map's button. EXIT comes out where you went in.
+- **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), half a second as you walk into the
+  next (`APPROACH_WAIT`), and a 1.4 times run for up to 7 seconds after a cleared hall, over as anything wakes.
+- **A run of kills** (`HunterLive/KillRun.luau`): one after another within 6 seconds and you run faster; 20 in a
+  row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
+- **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
+  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 10 brings something (`Milestones.luau`).
+- `tests/play_pace_check` walks and fights a Gate at a player's own speed (`boss 3` prints what a boss does, ten
+  seconds at a time; `year` counts the life side's presses), `tests/next_gate_check` goes from one Gate to the
+  next, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
+  (a person's reading speed is a model), `tests/kill_run_check` the run.

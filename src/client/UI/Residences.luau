@@ -248,7 +248,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			end
 		end
 		if shown == 0 then
-			Kit.empty(list, if d.name then "No one here yet." else "No guild here yet. Yours could be the first.", nextOrder())
+			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end
 		button("Look again", "ghost", function()
 			paint()

@@ -189,7 +189,9 @@ for _, b in WorldBoss.ROSTER do
 				end
 			end
 			check(#missing == 0, string.format("%s: has the %s's joints%s", b.id, B.form, if #missing > 0 then " (missing " .. table.concat(missing, ", ") .. ")" else ""))
-			check(parts >= 40 and parts <= 160, string.format("%s: %d parts (40 to 160: rich, not laggy)", b.id, parts))
+			-- (a body modelled for it is plain blocks here, few of them; its meshes come on each client)
+			local least = if model:GetAttribute("MonsterDesign") then 14 else 40
+			check(parts >= least and parts <= 160, string.format("%s: %d parts (%d to 160: rich, not laggy)", b.id, parts, least))
 			check(math.abs(lo) < 0.05, string.format("%s: stands on the street (lowest point %.2f)", b.id, lo))
 			local h = (hi - lo) / s
 			check(h > B.h * 0.8 and h < B.h * 1.25, string.format("%s: %.1f tall in its units (about %.1f)", b.id, h, B.h))
@@ -207,8 +209,16 @@ check(unknown:GetAttribute("Colossus") == nil, "an id with no body builds the ki
 -- ── 3. no two alike ──
 print("3. no two alike")
 local pieceSets = {}
+local designs = {}
 for id, model in built do
 	local set = {}
+	local design = model:GetAttribute("MonsterDesign")
+	if design then
+		-- (modelled: tests/monster_models_check compares the outlines of them all)
+		check(design == "wb_" .. id and not designs[design], string.format("%s has a model of its own (%s)", id, design))
+		designs[design] = true
+		continue
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			set[d.Name] = true

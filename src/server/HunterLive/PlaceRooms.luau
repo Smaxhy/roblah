@@ -122,6 +122,7 @@ function PlaceRooms.install(L: any): any
 	local function crestOf(player: any): Color3
 		return Color3.fromHSV((player.UserId * 0.137) % 1, 0.55, 0.78)
 	end
+	local madeOf: (Player, any) -> string
 	function api.sync(player: Player)
 		local row = pub:FindFirstChild(tostring(player.UserId))
 		local life = walking[player] and lifeFor(player)
@@ -150,6 +151,8 @@ function PlaceRooms.install(L: any): any
 		end
 		-- (on the banners of their guild tower and their estate: shared/Hunter/PlaceLook)
 		row:SetAttribute("Logo", player:GetAttribute("GuildLogo"))
+		-- (how their home is done up shows at its door too: shared/Hunter/HomeLook)
+		row:SetAttribute("Finish", Property.finishOf(life))
 		if Property.home(life).id == nil then
 			text ..= ";rent"
 		end
@@ -555,6 +558,10 @@ function PlaceRooms.install(L: any): any
 		end
 	end
 
+	-- (what a home's inside is made from: another one, and it is built again)
+	function madeOf(owner: Player, life: any): string
+		return table.concat({ Property.home(life).rooms, Property.finishOf(life), Property.lookOf(life) or "own", if Property.finishOf(life) >= 3 then tostring(owner:GetAttribute("GuildLogo")) else "" }, "|")
+	end
 	local function build(owner: Player, life: any, id: string): any
 		local key = owner.UserId .. ":" .. id
 		local tier = Property.tier(life, id)
@@ -565,8 +572,11 @@ function PlaceRooms.install(L: any): any
 		if id == "home" then
 			-- (the rooms added to a home: a finer forge, a circle on the floor; Property.ROOMS)
 			local h = Property.home(life)
-			local model, plan = Homes.build(folder, tier, at, h.rooms, { ride = life.gear and life.gear.ride, crest = crestOf(owner), owner = nameOf(owner) })
-			room.model, room.plan, room.rooms = model, plan, h.rooms
+			local model, plan = Homes.build(folder, tier, at, h.rooms, {
+				ride = life.gear and life.gear.ride, crest = crestOf(owner), owner = nameOf(owner),
+				finish = Property.finishOf(life), look = Property.lookOf(life), logo = owner:GetAttribute("GuildLogo"),
+			})
+			room.model, room.plan, room.rooms, room.made = model, plan, h.rooms, madeOf(owner, life)
 			for k, host in plan.steps do
 				prompt(host, "StepPrompt", def.steps[k], "Work"):SetAttribute("Step", k)
 			end
@@ -635,6 +645,30 @@ function PlaceRooms.install(L: any): any
 		return n
 	end
 
+	-- the same place, built again round whoever is in it: they stay where they stood
+	local function again(player: Player, have: any)
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local tier, was = have.tier, root and ((root :: BasePart).CFrame - have.at)
+		local ok = api.enter(player, have.owner, have.id, true)
+		local now = api.inside[player]
+		if ok and was and now and now.tier == tier and player.Character == ch then
+			(ch :: Model):PivotTo(was + now.at + Vector3.new(0, 0.2, 0))
+		end
+	end
+	function api.refresh(owner: Player)
+		local life = lifeFor(owner)
+		if not life then
+			return
+		end
+		local made = madeOf(owner, life)
+		for player, have in table.clone(api.inside) do
+			if have.owner == owner and have.id == "home" and api.inside[player] and api.inside[player].room.made ~= made then
+				again(player, api.inside[player])
+			end
+		end
+	end
+
 	function api.forget(player: Player)
 		local have = api.inside[player]
 		api.inside[player] = nil
@@ -653,7 +687,7 @@ function PlaceRooms.install(L: any): any
 	end
 
 	-- in. owner nil: your own place; id nil: your home
-	function api.enter(player: Player, owner: Player?, id: string?): (boolean, string?)
+	function api.enter(player: Player, owner: Player?, id: string?, quiet: boolean?): (boolean, string?)
 		local who, what = owner or player, id or "home"
 		if not walking[player] then
 			return false, "Walk the city first."
@@ -675,9 +709,13 @@ function PlaceRooms.install(L: any): any
 		end
 		local key = who.UserId .. ":" .. what
 		local room = api.rooms[key]
-		if room and (room.tier ~= Property.tier(life, what) or (what == "home" and room.rooms ~= Property.home(life).rooms) or not room.model.Parent) then
+		local others: { [Player]: any } = {} -- (whoever else was in it stays in it)
+		if room and (room.tier ~= Property.tier(life, what) or (what == "home" and room.made ~= madeOf(who, life)) or not room.model.Parent) then
 			for p, have in api.inside do
 				if have.room == room then
+					if p ~= player then
+						others[p] = have
+					end
 					api.inside[p] = nil
 				end
 			end
@@ -689,6 +727,17 @@ function PlaceRooms.install(L: any): any
 		end
 		room = room or build(who, life, what)
 		dress(room)
+		for p, was in others do
+			local body = p.Character
+			local root = body and body:FindFirstChild("HumanoidRootPart")
+			if p.Parent and body and root and walking[p] and was.tier == room.tier then
+				local at = (root :: BasePart).CFrame - was.at
+				api.inside[p] = { room = room, id = what, owner = who, mine = who == p, model = room.model, plan = room.plan, tier = room.tier, at = room.at }
+				body:PivotTo(at + room.at + Vector3.new(0, 0.2, 0))
+			elseif p.Parent and walking[p] then
+				task.defer(api.enter, p, who, what)
+			end
+		end
 		-- (streaming: the inside is there before you are, so you never drop through its floor)
 		pcall(function()
 			player:RequestStreamAroundAsync(room.at, 3)
@@ -705,7 +754,9 @@ function PlaceRooms.install(L: any): any
 		pcall(function()
 			(player :: any):SetAttribute("PlaceInside", what)
 		end)
-		if who == player then
+		if quiet then
+			return true, nil
+		elseif who == player then
 			toast(player, Property.name(life, what) .. ". " .. Property.PLACES[what].doing)
 		else
 			toast(player, string.format("%s: this is %s's.", Property.name(life, what), nameOf(who)))
@@ -928,8 +979,8 @@ function PlaceRooms.install(L: any): any
 				-- (sold, or its owner went home for the day: everybody is on the street again)
 				api.leave(player)
 				toast(player, "The door closes behind you.")
-			elseif have.room.tier ~= Property.tier(life, have.id) or (have.id == "home" and have.room.rooms ~= Property.home(life).rooms) then
-				api.enter(player, have.owner, have.id)
+			elseif have.room.tier ~= Property.tier(life, have.id) or (have.id == "home" and have.room.made ~= madeOf(have.owner, life)) then
+				again(player, have)
 			else
 				dress(have.room)
 			end

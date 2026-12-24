@@ -60,7 +60,8 @@ local function has(m, name: string): boolean
 		return false
 	end
 	for _, p in m:GetDescendants() do
-		if p.Name == name then
+		-- (a part by its name, or a modelled piece: "w_hoodie.main")
+		if p.Name == name or string.match(tostring(p:GetAttribute("GarbMesh") or ""), "^[%w_]+") == name then
 			return true
 		end
 	end
@@ -75,7 +76,7 @@ local function option(field: string, id: string)
 	return nil
 end
 local PICKS = {
-	{ tab = "clothes", field = "top", id = "hoodie", other = "tee", part = "HoodDown" },
+	{ tab = "clothes", field = "top", id = "hoodie", other = "tee", part = "w_hoodie" },
 	{ tab = "clothes", field = "topColor", id = "crimson" },
 	{ tab = "clothes", field = "bottom", id = "cargo", other = "jeans" },
 	{ tab = "clothes", field = "bottomColor", id = "olive" },
@@ -147,7 +148,7 @@ Rig.run(h, function()
 	end
 	check(lifeFig ~= nil, "the life screen draws the R6 character")
 	if lifeFig then
-		check(has(lifeFig, "HoodDown"), "the life screen's figure wears the hoodie")
+		check(has(lifeFig, "w_hoodie"), "the life screen's figure wears the hoodie")
 		check(lifeFig:GetAttribute("FaceDrawn") == want.face, string.format("the life screen's figure wears the face picked (%s)", tostring(lifeFig:GetAttribute("FaceDrawn"))))
 	end
 	local ap = h.state.life and h.state.life.appearance
@@ -167,13 +168,17 @@ Rig.run(h, function()
 		check(round.r6[field] == id and round.life.r6[field] == id, string.format("after a save and load, %s = %s", field, id))
 	end
 	-- the city: the character the server spawns is built from the same look
+	-- (the city opens after Rank Day, to a Hunter with a licence)
+	local walker = data.life
+	walker.age, walker.form, walker.pending = 14, "hunter_e", nil
+	walker.flags.aw_done, walker.flags.licensed = true, true
 	local res = h.call("hwWalk", { on = true })
 	h.wait(2)
 	local plr = h.gui.Parent
 	local ch = plr and plr.Character
 	check(ch ~= nil, "walking the city spawns the character" .. (if res and res.error then " (" .. tostring(res.error) .. ")" else ""))
 	if ch then
-		check(has(ch, "HoodDown"), "the city's character wears the hoodie")
+		check(has(ch, "w_hoodie"), "the city's character wears the hoodie")
 		check(ch:GetAttribute("FaceDrawn") == want.face, string.format("the city's character wears the face picked (%s)", tostring(ch:GetAttribute("FaceDrawn"))))
 	end
 	-- PAIR_OUT=dir: the two figures' parts, for tools/avatar/look_shot (side by side)

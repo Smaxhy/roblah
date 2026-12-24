@@ -502,3 +502,17 @@ def tri(m):
 
 
 design, new = mk.design, mk.new
+
+
+def neckruff(m, slots, n=11, L=1.0, w=0.5, r=None, back=1.5, lean=0.5, thick=0.14, a0=20, **o):
+    """a standing collar for any body that has a head: tallest behind; a0: how far round to the front it comes"""
+    c, hr, J = hr_(m)
+    slots = [slots] if isinstance(slots, str) else slots
+    q = A(m.joints[J]["at"]) if J == "Head" else c - A((0, hr, 0))
+    r = r or hr * 1.15
+    for i in range(n):
+        a = a0 + (360 - 2 * a0) * i / (n - 1)
+        k = 0.5 - 0.5 * cs(a)
+        d = A((sn(a) * lean, 1, -cs(a) * lean))
+        m.add(trunk(m), tuft(slots[i % len(slots)], q + A((sn(a) * r, -0.12, -cs(a) * r * 0.85)), d, L * (1 + (back - 1) * k), w, -0.05, up=(sn(a), 0, -cs(a)), thick=thick), gear=True, **o)
+    return m

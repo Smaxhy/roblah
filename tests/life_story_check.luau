@@ -173,6 +173,9 @@ api.direct = function(self: any, life: any)
 	direct(self, life)
 	if track then
 		table.insert(track.years, { age = life.age, drawn = before, cards = table.clone(life.queue) })
+		for id, n in life.ls.wait or {} do
+			track.wait[id] = math.max(track.wait[id] or 0, n)
+		end
 	end
 end
 local ageUp = sim.ageUp
@@ -202,7 +205,7 @@ for _, k in kinds do
 		for j = 1, 6 do
 			weights[j] = if table.find(LET, k) then (if LET[j] == k then 1 else 0) else stock[j]
 		end
-		track = { years = {}, goals = {}, kind = k }
+		track = { years = {}, goals = {}, wait = {}, kind = k }
 		local life = V.startLife(ctx, V.newProfile("Yoon"), 100 + i * 37 + #LIVES * 13, { era = if k == "before" then "before" elseif k == "quiet" then "first_gen" else nil })
 		if k == "quiet" then
 			-- (a life in which the world was rewritten when it was young)
@@ -415,6 +418,24 @@ end
 -- ── 5. the cap ──
 print("5. how much a year holds")
 do
+	-- nothing stands in line for good: what a life began is told while it still matters
+	local late, held, line = {}, 0, {}
+	for _, t in LIVES do
+		for id, n in t.wait do
+			held += 1
+			if n >= 7 then
+				local k = string.match(id, "^%a+_%a*") or id
+				late[k] = math.max(late[k] or 0, n)
+				line[#line + 1] = id
+			end
+		end
+	end
+	local worst = {}
+	for k, n in late do
+		table.insert(worst, k .. " " .. n)
+	end
+	table.sort(worst)
+	check(#line <= math.max(2, held * 0.02), string.format("of %d cards that had to wait, %d waited more than six years", held, #line), table.concat(worst, ", "))
 	local over, five, crowd, years, cards, gates, twice = {}, {}, {}, 0, 0, 0, {}
 	for i, t in LIVES do
 		local at = {}

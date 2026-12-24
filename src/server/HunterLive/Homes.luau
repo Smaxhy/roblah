@@ -13,8 +13,9 @@
 		LeavePrompt  the front door           BoardPrompt   the UPGRADE board: what comes next
 		RoomPrompt   the sign in a room that isn't added yet (Games/BitLeveling/Property.ROOMS)
 
-		Homes.build(parent, tier, at, rooms?, opts?) -> model, plan      opts { ride, crest, owner }
-		Homes.things(plan, rooms) -> { { kind, cf, ... } }               what stands where (tests read it)
+		Homes.build(parent, tier, at, rooms?, opts?) -> model, plan      opts { ride, crest, owner,
+		                                         finish (0..3), look, logo } (Hunter/HomeTouches)
+		Homes.things(plan, rooms, finish?) -> { { kind, cf, ... } }               what stands where (tests read it)
 		Homes.dressBoard(got, { title, line, adds }, home id)            the UPGRADE board
 		Homes.slotAt(k)                          where the k-th inside under the city stands
 ]]
@@ -29,6 +30,9 @@ local HomeLook: any = require(Hunter:WaitForChild("HomeLook"))
 local RoomShell: any = require(Hunter:WaitForChild("RoomShell"))
 local HomeThings: any = require(Hunter:WaitForChild("HomeThings"))
 local HomePlans: any = require(Hunter:WaitForChild("HomePlans"))
+local HomeTouches: any = require(Hunter:WaitForChild("HomeTouches"))
+local GuildLogo: any = require(Hunter:WaitForChild("GuildLogo"))
+local Rides: any = require(Hunter:WaitForChild("Rides"))
 
 Homes.PLANS = HomePlans
 Homes.TOP = #HomePlans
@@ -58,7 +62,7 @@ end
 
 -- what stands where in a home with this many of its rooms added: each thing with its spot (in the
 -- home's own space: the middle of its back edge on the floor, looking along -Z)
-function Homes.things(plan: any, rooms: number?): { any }
+function Homes.things(plan: any, rooms: number?, finish: number?): { any }
 	local n = rooms or 0
 	local by = {}
 	for _, r in plan.rooms do
@@ -75,6 +79,9 @@ function Homes.things(plan: any, rooms: number?): { any }
 			end
 			table.insert(out, q)
 		end
+	end
+	for _, t in HomeTouches.things(plan, out, finish) do
+		table.insert(out, t)
 	end
 	return out
 end
@@ -104,7 +111,8 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 	local n = rooms or 0
 	local k = Homes.tierOf(tier)
 	local plan = HomePlans[k]
-	local P = HomeThings.STYLE[k]
+	local P = HomeTouches.style(HomeThings.STYLE[k], o.look)
+	local finish = math.clamp(math.floor(tonumber(o.finish) or 0), 0, 3)
 	local m = Instance.new("Model")
 	m.Name = "HomeInside"
 	m:SetAttribute("Tier", k)
@@ -128,10 +136,11 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 					local x, z = r.x0 + w * (i - 0.5) / nx, r.z0 + d * (j - 0.5) / nz
 					local top = (r.y or 0) + h
 					local drop = if h > 14 then h - 13 else 0
+					-- (a chandelier wants a high hall, or a room big enough to walk round under it)
 					if drop > 0 then
 						b("LampCord", x, top - drop / 2, z, 0.2, drop, 0.2, P.metal, Enum.Material.Metal)
 					end
-					local lamp = b("Lamp", x, top - drop - 0.25, z, 2.2, 0.5, 2.2, Color3.fromRGB(250, 244, 234), Enum.Material.Neon)
+					local lamp = HomeTouches.lamp(b, x, top - drop, z, P, finish, w * d >= 240)
 					local light = Instance.new("PointLight")
 					light.Range, light.Brightness, light.Color, light.Shadows = 24, if nx * nz > 2 then 0.45 else 0.7, Color3.fromRGB(255, 243, 228), false
 					light.Parent = lamp
@@ -142,7 +151,9 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 	local got: any = {
 		tier = k, rooms = n, w = x1 - x0, d = z1 - z0, h = 26, at = at, door = shell.door, signs = {}, steps = {}, spots = {}, family = {}, wait = {}, plan = plan,
 	}
-	for _, t in Homes.things(plan, n) do
+	local list = Homes.things(plan, n, finish)
+	HomeTouches.trim(b, plan, P, finish, list)
+	for _, t in list do
 		local cf = base * t.cf
 		local q = pen(m, cf)
 		if t.kind == "spot" then
@@ -157,9 +168,21 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 		elseif t.kind == "circle" then
 			ForgePlace.circle(m, cf * CFrame.new(0, 0, -7.6), { slots = 5, lights = false })
 		elseif t.kind == "ride" then
-			HomeThings.ride(q, o.ride)
+			if not Rides.park(m, o.ride, cf * CFrame.new(0, 0, -8.5)) then
+				HomeThings.ride(q, o.ride)
+			end
 		else
-			local host = HomeThings.put(t.kind, q, P, { k = t.k, h = t.h, low = t.low, crest = o.crest })
+			local host = HomeThings.put(t.kind, q, P, { k = t.k, h = t.h, low = t.low, crest = o.crest, logo = o.logo })
+			if t.kind == "tapestry" and o.logo then
+				-- (a guild leader's or a member's house: their guild's logo on its banners)
+				for _, d: any in m:GetChildren() do
+					if d.Name == "BannerMark" and not d:GetAttribute("Done") then
+						d:SetAttribute("Done", true)
+						d.Transparency = 1
+						GuildLogo.on(d, Enum.NormalId.Front, o.logo, 60)
+					end
+				end
+			end
 			local pr = PROMPTS[t.kind]
 			if pr and host then
 				prompt(host, pr[1], pr[2], pr[3])
