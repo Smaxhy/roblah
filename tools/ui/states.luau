@@ -40,6 +40,30 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 end
 
 -- (BitLeveling) PLAYERS HERE as the city opens it, under the tabs it shares with Party and Invite
+function States.newLife(h: any, action: string, tab: string?)
+	h.waitFor(function()
+		return h.state.life ~= nil and h.state.life.alive
+	end, 30, "no life after the birth")
+	if h.has("SkipTutorial") then
+		h.press("SkipTutorial")
+		h.wait(0.4)
+	end
+	h.clearPending()
+	local L = h.ui("Layers")
+	for _ = 1, 4 do
+		if L.top() and not L.back() then
+			break
+		end
+		h.wait(0.3)
+	end
+	h.closeSheets()
+	h.actions[action]()
+	h.wait(1.2)
+	if tab then
+		h.press(tab)
+		h.wait(0.8)
+	end
+end
 function States.howTo(h: any, n: number)
 	if not h.has("HowToNext") then
 		h.waitFor(function()
@@ -1013,6 +1037,71 @@ local STATES = {
 				h.dailyClose()
 				h.wait(0.4)
 			end
+		end,
+	},
+	-- A BRAND-NEW LIFE'S WINDOWS: each says what goes there and has the button for the first one
+	{
+		name = "new-jobs",
+		note = "Your life, the jobs of a brand-new life.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openLife", "Tab_Career")
+		end,
+	},
+	{
+		name = "new-gear",
+		note = "The bag of a brand-new life.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openGear", "Tab_bag")
+		end,
+	},
+	{
+		name = "new-friends",
+		note = "Players and friends, a brand-new life.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openCrew")
+		end,
+	},
+	{
+		name = "new-party",
+		note = "The party of a brand-new life: nobody yet.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openParty")
+		end,
+	},
+	{
+		name = "new-homes",
+		note = "My places, nothing owned.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openPlaces")
+		end,
+	},
+	{
+		name = "new-guild",
+		note = "Guilds, not in one.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openGuild")
+		end,
+	},
+	{
+		name = "new-news",
+		note = "Hunter news in the very first year.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openNews")
+		end,
+	},
+	{
+		name = "new-auction",
+		note = "The Auction House with nothing to sell.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.newLife(h, "openAuctionHouse", "Tab_sell")
 		end,
 	},
 	{
