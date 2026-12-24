@@ -63,7 +63,7 @@ T.LIST = {
 
 	-- ── what keeps you up ──
 	{ id = "turnshell", name = "Turning Shell", v = { 0.09, 0.12, 0.15 }, pct = true, text = "A perfect dodge or a parry gives you a barrier of %s of your Health. When it breaks, it bursts outward.", last = 6, radius = 11, share = 1.6 },
-	{ id = "ledger", name = "Ledger", v = { 0.6, 0.8, 1 }, pct = true, text = "What you are hurt is written down. Your next string ender pays back %s of it, up to three blows' worth.", most = 3, last = 12 },
+	{ id = "ledger", name = "Payback", v = { 0.6, 0.8, 1 }, pct = true, text = "What you are hurt is written down. Your next string ender pays back %s of it, up to three blows' worth.", most = 3, last = 12 },
 	{ id = "lastlight", name = "Last Light", v = { 0.2, 0.28, 0.36 }, pct = true, text = "The blow that would end you leaves you standing at %s of your Health and throws everything back. Once in two minutes.", cd = 120, radius = 14 },
 	{ id = "overflow", name = "Overflow", v = { 0.12, 0.16, 0.22 }, pct = true, text = "Healing past full becomes a barrier, up to %s of Health, on whoever it was for.", last = 10 },
 	{ id = "mercy", name = "Stern Mercy", v = { 0.6, 0.8, 1.05 }, pct = true, text = "When you heal someone, the foe nearest them takes %s of a blow. Once a second.", range = 22, cd = 1 },
