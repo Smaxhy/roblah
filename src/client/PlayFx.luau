@@ -96,7 +96,7 @@ end
 -- a stick between two points
 local function bar(a: Vector3, b: Vector3, w: number, color: Color3, life: number, mat: Enum.Material?, tr: number?): BasePart
 	local len = math.max(0.1, (b - a).Magnitude)
-	return solid({ Size = V(w, w, len), CFrame = CFrame.lookAt((a + b) / 2, b + V(0, 1e-4, 0)), Color = color, Material = mat, Transparency = tr or 0 }, life)
+	return solid({ Name = "Bar", Size = V(w, w, len), CFrame = CFrame.lookAt((a + b) / 2, b + V(0, 1e-4, 0)), Color = color, Material = mat, Transparency = tr or 0 }, life)
 end
 local function layBar(p: BasePart, a: Vector3, b: Vector3)
 	local len = math.max(0.1, (b - a).Magnitude)
@@ -998,7 +998,7 @@ function PlayFx.double(d: any, I: any, key: string, at: Vector3, left: number)
 	local parts = {}
 	local cf = CFrame.lookAt(at, at + I.dir)
 	for _, g in { { V(2, 2, 1), V(0, 0, 0) }, { V(1.2, 1.2, 1.2), V(0, 1.6, 0) }, { V(1, 2, 1), V(-1.5, 0, 0) }, { V(1, 2, 1), V(1.5, 0, 0) }, { V(1, 2, 1), V(-0.5, -2, 0) }, { V(1, 2, 1), V(0.5, -2, 0) } } do
-		table.insert(parts, solid({ Size = g[1], CFrame = cf * CFrame.new(g[2]), Color = I.pal.core, Material = Enum.Material.ForceField, Transparency = 0.1 }, left))
+		table.insert(parts, solid({ Name = "Figure", Size = g[1], CFrame = cf * CFrame.new(g[2]), Color = I.pal.core, Material = Enum.Material.ForceField, Transparency = 0.1 }, left))
 	end
 	stand(d, key, parts, left)
 end
@@ -1046,7 +1046,7 @@ ON.trail = {
 				end
 			end)
 		else
-			table.insert(parts, solid({ Shape = Enum.PartType.Ball, Size = V(1.2, 1.2, 1.2), CFrame = CFrame.new(g + V(0, 0.6, 0)), Color = I.pal.glow, Material = Enum.Material.Neon }, left))
+			table.insert(parts, solid({ Shape = Enum.PartType.Ball, Size = V(1.2, 1.2, 1.2), CFrame = CFrame.new(g + V(0, 0.6, 0)), Color = I.pal.glow, Material = Enum.Material.ForceField }, left))
 			stand(d, "d" .. tostring(g), parts, left, function(h, _dt, t)
 				h.parts[1].Size = Vector3.one * (1 + t / left * 1.2)
 			end)
@@ -1359,6 +1359,7 @@ local function unit(I: any, form: string, at: Vector3, left: number): { any }
 	local s = {}
 	local function add(size: Vector3, off: CFrame, glow: boolean?)
 		local p = if glow then solid({ Size = size, Color = I.pal.glow, Material = Enum.Material.Neon }, left) else made(I, size, CFrame.new(at), left)
+		p.Name = if glow then p.Name else "Figure"
 		table.insert(s, { p, off })
 	end
 	if form == "hunt" then

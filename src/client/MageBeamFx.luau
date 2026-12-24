@@ -20,6 +20,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MageBeams = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MageBeams"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local MageBeamFx = {}
 MageBeamFx.MAX_PARTS = 30
@@ -59,6 +60,7 @@ local function newPart(D: any, props: any, life: number): BasePart?
 		end
 	end
 	p.Parent = D.root
+	Shipped.wear(p, props.Name == "SpellTrace" or props.Name == "SpellRibbon") -- (a line of light, never a rod)
 	Debris:AddItem(p, life + 0.1)
 	D.n += 1
 	MageBeamFx.made += 1
