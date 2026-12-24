@@ -1962,9 +1962,10 @@ function HunterLive.start(opts: any?)
 			hud:moment(m)
 		end
 	end
-	Notices.note = function(text: string, tone: string?)
-		hud:tell(text, tone)
+	Notices.note = function(text: string, tone: string?): boolean
+		return hud:tell(text, tone)
 	end
+	hud.onUnseen = Notices.answer -- (a menu opened over it: the same answer as a card)
 	Notices.sink = function(bag: any): boolean
 		return hud:found(bag, Notices.words(bag))
 	end

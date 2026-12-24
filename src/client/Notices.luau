@@ -14,8 +14,8 @@
 		Notices.finish(key)               it's over: off the screen and out of the queue
 
 	THE LEVELS
-		reply       the answer to your own press ("Not enough MP"). At once, short. In a fight it is a
-		            line in the fight HUD, never a card.
+		reply       the answer to your own press ("Not enough MP"). At once, short, always seen. In a
+		            fight it is a line in the fight HUD; with a menu over the fight, a card over the menu.
 		fight       about the fight you're in (Notices.fight draws it as the fight's one line)
 		important   you'd be sorry to miss it. A small card at the top, one at a time; in a fight it waits.
 		say         something plain the game says to you: shown if the screen is free, else let go
@@ -272,9 +272,12 @@ function Notices.send(n: any): string
 		return "fight"
 	elseif level == "reply" then
 		if Notices.fighting() and Notices.note then
-			Notices.stats.replies += 1
-			pcall(Notices.note, n.text, n.tone)
-			return "note"
+			-- (the HUD says when nobody could see it there: then it is a card, over the menu)
+			local ok, seen = pcall(Notices.note, n.text, n.tone)
+			if ok and seen ~= false then
+				Notices.stats.replies += 1
+				return "note"
+			end
 		end
 		if same(n) then
 			return "merged"
@@ -332,8 +335,10 @@ function Notices.send(n: any): string
 	if level == "say" and fighting then
 		-- (in a fight only what's urgent is worth a glance, and only as the HUD's small line)
 		if n.tone ~= "info" and n.tone ~= "good" and Notices.note then
-			pcall(Notices.note, n.text, n.tone)
-			return "note"
+			local ok, seen = pcall(Notices.note, n.text, n.tone)
+			if ok and seen ~= false then
+				return "note"
+			end
 		end
 		Notices.stats.dropped += 1
 		return "drop"
@@ -346,6 +351,16 @@ function Notices.send(n: any): string
 	wait(n)
 	ensure()
 	return "wait"
+end
+
+-- the answer to a press as a card, wherever you are (a menu opened over the fight's line)
+function Notices.answer(text: string, tone: string?)
+	local n: any = { text = tostring(text), level = "reply", tone = if rank[tone or ""] then tone else "warning" }
+	n.key = n.tone .. "||" .. n.text
+	if not same(n) then
+		put(n)
+	end
+	ensure()
 end
 
 -- the server's word that something is over
