@@ -73,6 +73,7 @@ KitDresser.RADIUS = 260 -- the live city is dressed within this many studs of th
 KitDresser.UNIT_RADIUS = 220 -- Hunters, NPCs and monsters
 KitDresser.BOSS_RADIUS = 420 -- a boss (it's big, and it's the point)
 KitDresser.ARM_RADIUS = 95 -- someone else's weapon wears its meshes this near; past it, its plain blocks
+KitDresser.MONSTER_ARMS_LOW = 30 -- (on Low, a monster's: armRadius)
 KitDresser.FAR = 1.35 -- undressed past RADIUS x FAR (a margin, so walking back and forth doesn't churn)
 -- a monster wears its far version past this (it gets its full one back a tenth nearer, so nothing flips
 -- to and fro); 0: always the far one (client/Graphics: Low). A boss goes by the level alone, and never
@@ -537,6 +538,17 @@ local function unitRadius(unit: Instance): number
 	return if unit:GetAttribute("Boss") then KitDresser.BOSS_RADIUS else KitDresser.UNIT_RADIUS
 end
 
+local function isMonster(unit: Instance): boolean
+	return unit:GetAttribute("Gait") ~= nil and unit:GetAttribute("R6Look") == nil
+end
+-- how near a unit's weapon wears its meshes: on Low a monster's only close to (its plain blocks,
+-- the same length and swing, read well enough past that; a boss's is what you watch)
+function KitDresser.armRadius(unit: Instance): number
+	if KitDresser.LITE_FROM <= 0 and isMonster(unit) and not unit:GetAttribute("Boss") then
+		return math.min(KitDresser.ARM_RADIUS, KitDresser.MONSTER_ARMS_LOW)
+	end
+	return KitDresser.ARM_RADIUS
+end
 -- how much of its weapon a unit shows: yours and a menu's all of it; someone else's a lighter one
 -- near, and its plain blocks far off (Hunter/MeshLibrary.armLevel)
 local function armLevel(unit: Instance, mode: string, u: any): string
@@ -553,7 +565,8 @@ local function armLevel(unit: Instance, mode: string, u: any): string
 	local at = focus and posOf(unit)
 	if focus and at then
 		local d = (at - focus).Magnitude
-		if d > KitDresser.ARM_RADIUS * 1.3 or (d > KitDresser.ARM_RADIUS and (not u or u.arms ~= "lite")) then
+		local r = KitDresser.armRadius(unit)
+		if d > r * 1.3 or (d > r and (not u or u.arms ~= "lite")) then
 			return "none"
 		end
 	end
@@ -587,9 +600,6 @@ local function undressArms(u: any)
 	u.arms = "none"
 end
 -- ── a monster's level: its full meshes, or its far version ──
-local function isMonster(unit: Instance): boolean
-	return unit:GetAttribute("Gait") ~= nil and unit:GetAttribute("R6Look") == nil
-end
 local function bodyLevel(unit: Instance, mode: string): string
 	if mode ~= "live" or not limited() or not isMonster(unit) then
 		return "full"
