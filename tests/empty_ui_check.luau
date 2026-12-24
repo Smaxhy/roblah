@@ -31,6 +31,7 @@ end
 local BARE = { "^Nothing ", "^Nothing%.", "^Nobody ", "^No one", "^None yet", "^None of ", "^None right", "^No %a+ yet", "^No %a+ %a+ yet", "^No %a+ here", "^No %a+ right now", "^You have no ", "^You don't have any", "^You haven't got", "^There are no ", "is empty for now", "^Not one " }
 -- (said where something else on the same page is the answer)
 local FINE = {
+	["Nothing is playing right now"] = "the music's line in Settings",
 	["Nothing on: "] = "the free places of what you wear, under what you do wear",
 	["Nothing in the "] = "a search that finds nothing: the box is right above it",
 	["Nothing left to learn matches"] = "the skill tree's own search",
@@ -355,8 +356,10 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 				left -= 1
 				local tab = nil
+				-- (this window's own: the life's side panel behind it has a Tab_you as well)
+				root = rootNow() or root
 				eachSeen(nil, function(o)
-					if o.Name == key and isTab(o) then
+					if o.Name == key and isTab(o) and ours(o) then
 						tab = tab or o
 					end
 				end)

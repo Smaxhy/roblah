@@ -937,7 +937,9 @@ function Dungeon.install(L: any)
             local root=m.model.PrimaryPart
             if root then fxTo(inst,"breakGuard",{at=v3t(root.Position),rank=inst.rank}) end
             tell(inst)
+			return true
         end
+		return false
     end
     local function cineTo(inst: any, data: any)
 		data.fx = "cine"
@@ -4054,8 +4056,9 @@ function Dungeon.install(L: any)
 		local sign = ring2:FindFirstChildOfClass("BillboardGui")
 		local label = sign and sign:FindFirstChildOfClass("TextLabel")
 		if sign and label then
-			sign.Size = UDim2.fromOffset(260, 56)
-			label.Text = "NEXT GATE\n" .. Next.word(inc)
+			local okS, streak = pcall(Next.streak, lifeOfPlayer(host))
+			sign.Size = UDim2.fromOffset(260, if okS and streak then 76 else 56)
+			label.Text = "NEXT GATE\n" .. Next.word(inc) .. (if okS and streak then "\n" .. streak else "")
 		end
 		local prompt = ring2:FindFirstChildOfClass("ProximityPrompt")
 		if prompt then
@@ -5099,7 +5102,8 @@ function Dungeon.install(L: any)
 	end
 
 	-- a potion: two a dungeon
-	function D.potion(player: Player): boolean
+	-- (dry: they are short of MP, so it is worth drinking at full Health too)
+	function D.potion(player: Player, dry: boolean?): boolean
 		local inst = byPlayer[player]
 		local w = L.walking[player]
 		local ch = player.Character
@@ -5112,7 +5116,7 @@ function Dungeon.install(L: any)
                 if ah and ah.Health<ah.MaxHealth then table.insert(allies,ah) end
             end
         end
-        if (w.potionReady or 0)>os.clock() or (h.Health>=h.MaxHealth and #allies==0) then return false end
+        if (w.potionReady or 0)>os.clock() or (h.Health>=h.MaxHealth and #allies==0 and not dry) then return false end
         w.potionReady=os.clock()+7
         w.potions-=1
         for _,ah in allies do ah.Health=math.min(ah.MaxHealth,ah.Health+ah.MaxHealth*.10) end

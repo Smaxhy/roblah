@@ -84,7 +84,7 @@ end
 
 local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
 	local works = own ~= nil and own.works > now()
-	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works), tostring(own ~= nil and own.rent == true), tostring(row and row.logo) }, "|") else nil
+	local key = if kind then table.concat({ kind, row and row.user or 0, own and own.tier or 0, tostring(works), tostring(own ~= nil and own.rent == true), tostring(row and row.logo), row and row.finish or 0 }, "|") else nil
 	if s.key == key then
 		return false
 	end
@@ -96,7 +96,7 @@ local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
 			-- keeps its sign, and says it is your door too)
 			local whose_ = row and own and not own.rent
 			s.set = HomeLook.outside(workspace, s.at, id, if whose_ then own.tier else 1, {
-				detail = kind, works = works, name = nameOf(id), owner = if row and own then row.owner else nil, crest = row and row.crest, rent = own ~= nil and own.rent == true or nil,
+				detail = kind, works = works, name = nameOf(id), owner = if row and own then row.owner else nil, crest = row and row.crest, rent = own ~= nil and own.rent == true or nil, finish = if whose_ then row.finish else 0,
 				sale = if whose_ then nil elseif own then nil else "FOR SALE\n" .. priceOf(id),
 			})
 		elseif row and own then
@@ -131,7 +131,7 @@ local function rowsNow(pub: Instance): { any }
 			if me and me.UserId == user and type(text) == "string" and string.find(text, ";rent", 1, true) then
 				owns.home_rooftop = { tier = 1, works = 0, rent = true }
 			end
-			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), logo = f:GetAttribute("Logo"), owns = owns })
+			table.insert(rows, { user = user, owner = f:GetAttribute("Owner") or "a Hunter", crest = f:GetAttribute("Crest"), logo = f:GetAttribute("Logo"), finish = tonumber(f:GetAttribute("Finish")) or 0, owns = owns })
 		end
 	end
 	return rows

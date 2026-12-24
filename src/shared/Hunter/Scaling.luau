@@ -146,7 +146,8 @@ function Scaling.unit(h: any): (number, any)
 		rise = 1 + group("rise", h.rise or 0),
 		moment = 1 + group("moment", h.moment or 0),
 	}
-	return base * f.stat * f.gear * f.training * f.rise * f.moment, f
+	-- (hands: what their class puts into a blow or into a move, Hunter/ClassWays.HANDS)
+	return base * (h.hands or 1) * f.stat * f.gear * f.training * f.rise * f.moment, f
 end
 
 -- ── CRITS ──
@@ -346,8 +347,6 @@ function Scaling.heavyBlow(recover: number): number
 	return math.clamp(H.perSecond * recover, H.least, H.most)
 end
 
-Scaling.HEALER_BLOW = 1.2
-
 -- BOSSES OUT IN THE WORLD (a world boss, an island's lord, the swarm's queen, an invasion's
 -- generals and the voice behind them, the Hunt's quarry): a crowd's fight, never one Hunter's.
 -- Health is a time: `few` seconds for five typical Hunters of its rank, `many` for ten or more, by
@@ -355,7 +354,7 @@ Scaling.HEALER_BLOW = 1.2
 -- never set for fewer than `floor`, so alone it outlasts anyone. rate: how many units (Scaling.unit)
 -- a typical Hunter puts into a boss a second over a whole fight, dodging and all; dmg: its blows, over
 -- what its event gives it.
-Scaling.OPEN = { rate = { 2.3, 2.4, 3.4, 3.5, 4.6, 4.3 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
+Scaling.OPEN = { rate = { 3.25, 3.35, 4.65, 4.8, 6.3, 6 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
 function Scaling.openTime(n: number): number
 	local O = Scaling.OPEN
 	return O.few + (O.many - O.few) * math.clamp((n - O.from) / (O.to - O.from), 0, 1)
@@ -425,7 +424,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 47, 49, 60, 64, 74, 77 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 66, 69, 86, 97, 112, 117 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,

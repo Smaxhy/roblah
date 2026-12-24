@@ -48,36 +48,41 @@ Abilities.SLOT_INFO = {
 	T = { name = "Guard", key = "T" },
 	G = { name = "Ultimate", key = "G" },
 }
+local Scaling = require(script.Parent:WaitForChild("Scaling"))
 Abilities.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 Abilities.TIER_LETTER = { "E", "D", "C", "B", "A", "S" }
 
 -- ── the scaling ──
 -- by tier (1 E .. 6 S): every table rises
 Abilities.TIER = {
-	power = { 1.0, 1.3, 1.65, 2.1, 2.7, 3.5 }, -- damage
-	mana = { 1.0, 1.35, 1.8, 2.4, 3.2, 4.2 }, -- mana cost
-	cd = { 0.8, 0.9, 1.0, 1.1, 1.22, 1.38 }, -- cooldown (big moves take longer to come back)
+	power = { 1.25, 1.6, 1.95, 2.4, 3.0, 3.75 }, -- damage
+	mana = { 0.88, 1.35, 2.45, 3.9, 8, 12.6 }, -- MP cost (as the pool of a typical Hunter grows by rank: Abilities.MANA)
+	cd = { 0.8, 0.86, 0.92, 0.98, 1.04, 1.1 }, -- cooldown (bigger moves take a little longer to come back; MP is what holds them)
 	cast = { 0.6, 0.75, 0.9, 1.0, 1.15, 1.35 }, -- cast time
 	size = { 1.0, 1.1, 1.22, 1.36, 1.55, 1.8 }, -- reach and area
 	dur = { 1.0, 1.08, 1.18, 1.3, 1.45, 1.65 }, -- how long it lasts
-	heal = { 0.15, 0.19, 0.24, 0.3, 0.38, 0.5 }, -- share of max health
+	heal = { 0.14, 0.165, 0.19, 0.215, 0.24, 0.27 }, -- share of max health
 	guard = { 0.34, 0.38, 0.42, 0.47, 0.52, 0.58 }, -- share of damage turned aside
 	buff = { 0.18, 0.22, 0.27, 0.33, 0.4, 0.5 }, -- extra damage
 	debuff = { 0.15, 0.19, 0.24, 0.3, 0.36, 0.45 }, -- weaken / expose
 }
 -- by slot
 Abilities.SLOT_BASE = {
-	Q = { mult = 1.6, mana = 8, cd = 4, cast = 0, heal = 1, guard = 0.7, buff = 0.8 },
-	E = { mult = 1.2, mana = 12, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
-	R = { mult = 2.4, mana = 20, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
-	T = { mult = 1.4, mana = 18, cd = 20, cast = 0.2, heal = 1.1, guard = 1, buff = 1 },
-	G = { mult = 3.2, mana = 42, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
+	Q = { mult = 1.7, mana = 13, cd = 4, cast = 0, heal = 1, guard = 0.7, buff = 0.8 },
+	E = { mult = 1.4, mana = 19, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
+	R = { mult = 3.4, mana = 34, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
+	T = { mult = 1.8, mana = 30, cd = 20, cast = 0.2, heal = 1.1, guard = 1, buff = 1 },
+	G = { mult = 5, mana = 86, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
 }
--- a Hunter's mana: the pool by rank, and how fast it comes back (a share of the pool a second)
-Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.02 }
+-- a Hunter's MP: the pool by rank, grown by Intelligence and by the Mana stat, and how fast it comes
+-- back when they aren't casting (a share of the pool a second; Hunter/ClassWays has the rest: what a
+-- fight earns). A move's `mana` in SLOT_BASE is a share of the pool of its own rank, in hundredths:
+-- an ultimate is most of a bar for whoever put nothing into it.
+Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.9 }
 function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
-    local pool=math.floor(base*(1+math.max(0,intelligence or 0)/250+math.max(0,willpower or 0)/600))
+	local M = Abilities.MANA
+	local pool = math.floor(base * (1 + M.int * Scaling.curve(intelligence) + M.will * Scaling.curve(willpower)))
 	return pool, pool * Abilities.MANA.regen
 end
 
@@ -715,12 +720,13 @@ Abilities.MovePlays = require(script.Parent:WaitForChild("MovePlays"))
 Abilities.Reign = require(script.Parent:WaitForChild("Reign"))
 Abilities.Reign.join(Abilities.MovePlay, Abilities.MovePlays)
 -- (the owner, later: "skills cost more to use, MP and cooldown") on top of the owner's own tuning
--- below: every move costs this much more MP and waits this much longer, by slot
+-- below: every move waits this much longer, by slot (its MP is in SLOT_BASE)
 Abilities.COST_UP = {
-	mana = { Q = 1.2, E = 1.25, R = 1.3, T = 1.25, G = 1.35 },
 	cd = { Q = 1.1, E = 1.15, R = 1.15, T = 1.1, G = 1.2 },
 }
 -- (owner) how much quicker each class casts its non-ultimate moves
+-- (and how much sooner a caster's moves come back: they live by them)
+local COOL_PACE = { mage = 0.82, healer = 0.88 }
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
 local function finish(ab: any, i: number)
 	if Abilities.MovePlays[ab.id] then
@@ -764,15 +770,13 @@ local function finish(ab: any, i: number)
 	end
 	ab.hit = nil
 	ab.share = if ab.play then hitFactor else nil -- (how much of a move's worth this play deals)
-	ab.mana = math.floor(S.mana * T.mana[t] * (ab.manaMul or 1) + 0.5)
+	ab.mana = math.max(1, math.floor(math.min(Abilities.MANA.most, S.mana * (ab.manaMul or 1)) * T.mana[t] + 0.5))
 	ab.cd = math.floor(S.cd * T.cd[t] * (ab.cdMul or 1) * 10 + 0.5) / 10
 	ab.cast = if sh.instant or ab.instant then 0 else r2(S.cast * T.cast[t])
     -- Tune the shared definitions so the action bar and server agree.
     if t<=2 and ab.slot~="G" then
         -- (same sums as before, one step at a time: the offline test runner's Luau trips on the
         -- one-line form)
-        local cheaper = math.floor(ab.mana * 0.85 + 0.5)
-        ab.mana = math.max(1, cheaper)
         local quicker = r2(ab.cd * 0.9)
         ab.cd = math.max(0.5, quicker)
     end
@@ -781,11 +785,8 @@ local function finish(ab: any, i: number)
         ab.cast=r2(ab.cast*pace)
     end
 	-- (dearer, on top: Abilities.COST_UP; one step a line, as above)
-	local manaUp = Abilities.COST_UP.mana[ab.slot] or 1.2
-	local dearer = math.floor(ab.mana * manaUp + 0.5)
-	ab.mana = math.max(1, dearer)
 	local cdUp = Abilities.COST_UP.cd[ab.slot] or 1.1
-	local slower = r2(ab.cd * cdUp)
+	local slower = r2(ab.cd * cdUp * (COOL_PACE[ab.class] or 1))
 	ab.cd = slower
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1)
 	if ab.play then
@@ -823,7 +824,7 @@ local function finish(ab: any, i: number)
 	if ab.play then
 		-- (a Monarch's move goes on saying it is not canon)
 		local mark = if ab.monarch and string.find(tostring(ab.desc), "(non-canon)", 1, true) then " (non-canon)" else ""
-		ab.desc = Abilities.MovePlay.words(ab) .. mark
+		ab.desc, ab.about = Abilities.MovePlay.short(ab) .. mark, Abilities.MovePlay.words(ab) .. mark -- (about: the whole of it, on its own page)
 	end
 end
 

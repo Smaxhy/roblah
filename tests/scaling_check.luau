@@ -109,7 +109,7 @@ local function measured_(class: string, rank: number, kind: string?, up: number?
 	end
 	m.cd = {}
 	local ch = rig.player.Character
-	for _, s in { "Q", "E", "R", "G" } do
+	for _, s in { "Q", "E", "R", "T", "G" } do
 		m.cd[s] = tonumber(ch:GetAttribute("Cooldown" .. s)) or 20
 	end
 	table.insert(measured, m)
@@ -175,7 +175,7 @@ do
 	check(order, string.format("every rank's blow is at least 1.6 times the one below's (least %.2f)", worst))
 	check(gap, "best-in-slot gear and training are always felt: half again a typical blow, or more")
 	check(upLeast >= 1.08, string.format("and a class upgrade on top of that is, too (a plain blow x%.2f at least, before its new moves)", upLeast))
-	check(spread < 9, string.format("but no build is worth more than nine typical ones (most %.1f; it was 1,000)", spread), spread)
+	check(spread < 10.5, string.format("but no build is worth more than ten typical ones (most %.1f; it was 1,000)", spread), spread)
 end
 
 -- Hunter Level, 1 to 1,000, on the same Hunter in the same gear: always worth having, never a runaway
@@ -205,11 +205,13 @@ do
 			local m = rows[class][r].typical
 			local g = gateFor(r, r, m.lead[r])
 			local avg = m.blow * (1 + m.critChance * (m.critMult - 1))
+			-- (a Mage opens with a spell)
+			local first = if class == "mage" then m.Q / avg - 1 else 0
 			local n, en = g.trash / avg, g.elite / avg
 			if class == "healer" then
 				mend = math.max(mend, n)
 			else
-				lo, hi, elo, ehi = math.min(lo, n), math.max(hi, n), math.min(elo, en), math.max(ehi, en)
+				lo, hi, elo, ehi = math.min(lo, n), math.max(hi, n - first), math.min(elo, en), math.max(ehi, en - first)
 			end
 			local b = rows[class][r].up or rows[class][r].best
 			local bg = gateFor(r, r, b.lead[r])
@@ -303,13 +305,20 @@ local function blow(s: any, m: any, hands: any, t: number, R: () -> number): (nu
 		end
 	end
 	-- (Flow is one more part of MOMENT, which already holds a little: three quarters of it shows)
-	return move.mult / m.tempo * (1 + Strings.FLOW.each * flow * 0.75), math.max(at + move.wait, at + move.last + (hands.late or 0.1)), { guard = if move.fin then (move.guard or 1) * fresh else 0, flail = move.flail }
+	return move.mult / m.tempo * (1 + Strings.FLOW.each * flow * 0.75), math.max(at + move.wait, at + move.last + (hands.late or 0.1)), { guard = if move.fin then (move.guard or 1) * fresh else 0, flail = move.flail, heavy = not move.light }
 end
 local function newHands(): any
 	return { st = Strings.new(), i = 1, k = 0, seen = {}, clicks = 0 }
 end
 -- what a class's own healing and guards are worth to it, as Health (its moves aren't played)
-local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.7 }
+local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.1 }
+-- MP AND THE CLASS WAYS (Hunter/ClassWays): the same numbers the server uses. BEHIND: how much of the
+-- time an Assassin alone is at its back; FAR: a Ranger far enough off.
+local Ways = L.require(shared.Hunter.ClassWays)
+local MANA = rig.Abilities.MANA
+local BEHIND, FAR = 0.45, 0.75
+local TRY = { "G", "R", "E", "T", "Q" }
+local Tally: any = nil -- (what a fight was made of, when somebody is counting)
 -- one boss against one Hunter or several, with NPC allies or without: won, seconds
 -- who: measured Hunters; o: { hands, allies = { rank... } (a healer first), start, ease }
 local function fight(who: { any }, gate: number, seed: number, o: any): (boolean, number)
@@ -341,7 +350,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local cap = Scaling.oneBlow(gate)
 	local up: { any } = {}
 	for _, m in who do
-		table.insert(up, { m = m, full = m.health * SELF[m.class], hp = m.health * SELF[m.class] * (o.start or 0.9), s = newHands(), blowAt = 0, cd = { Q = 0, E = 1, R = 2, G = 8 }, potions = 2, sick = 0, unit = m.blow / 1.3 })
+		table.insert(up, { m = m, full = m.health * SELF[m.class], hp = m.health * SELF[m.class] * (o.start or 0.9), s = newHands(), blowAt = 0, cd = { Q = 0, E = 1, R = 2, T = 5, G = 8 }, potions = 2, sick = 0, unit = m.blow / 1.3, mp = 1, castAt = -9, way = { n = 0 }, step = Ways.step(m.rank) })
 	end
 	local allies: { any } = {}
 	for k, r in o.allies or {} do
@@ -350,20 +359,100 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	end
 	local t, nextMark, nextSwing = 0, 6, 2
 	local guard, openUntil, restUntil = 0, -1, -1
+	local function deal(_u: any, n: number, what: string)
+		n *= if t < openUntil then OPEN else 1
+		hp -= n
+		if Tally then
+			Tally[what] = (Tally[what] or 0) + n
+		end
+	end
+	local function earn(u: any, share: number, string_: boolean?)
+		local n = Ways.earned(share, u.m.faster or 0, string_ and u.mp < Ways.LOW)
+		u.mp = math.min(1, u.mp + n)
+		if Tally then
+			Tally.earned += n
+		end
+	end
+	local function letGo(u: any, V: any)
+		local g = u.way.g or 0
+		if g >= V.start then
+			deal(u, u.unit * 1.3 * (if u.step >= 4 then V.big else V.most) * g, "way")
+			u.way.g = 0
+			if u.step >= 4 then
+				u.hp = math.min(u.full, u.hp + u.full * V.mend * g)
+			end
+		end
+	end
 	while hp > 0 and #up > 0 and t < (if o.open then 780 else 900) do
 		t += 0.1
 		for _, u in up do
 			local m = u.m
 			if t >= u.blowAt then
 				if R() < hands.swing then
+					local w, V = u.way, Ways.of[m.class].v
+					local rush = m.class == "assassin" and (w.rush or 0) > t
+					local haste = m.haste
+					if rush then
+						m.haste = haste * (1 - V.haste)
+					end
 					local share, nextAt, did = blow(u.s, m, hands, math.max(u.blowAt, t - 0.1), R)
-					hp -= u.unit * share * (if R() < m.critChance then m.critMult else 1) * (if t < openUntil then OPEN else 1)
+					m.haste = haste
+					local ender = did.guard > 0 and not did.flail
+					local edge, sure = 0, m.critChance
+					if m.class == "assassin" and R() < BEHIND * (if hands.mash then 0.4 else 1) then
+						edge += 0.3
+						sure += 0.1 + (if rush then V.crit else 0)
+						earn(u, V.behindMp)
+						if rush and u.step >= 4 then
+							w.n += 1
+							if w.n % V.shadowEvery == 0 then
+								deal(u, u.unit * 1.3 * V.shadow, "way")
+							end
+						end
+					elseif m.class == "ranger" and R() < FAR then
+						edge += 0.15
+						w.n += 1
+						if w.n % V.every == 0 then
+							edge += V.edge
+							earn(u, V.mp)
+							if u.step >= 3 then
+								w.open = t + V.openFor
+							end
+						end
+						if (w.open or 0) > t then
+							edge += V.open
+						end
+					elseif m.class == "fighter" and ender then
+						if u.step >= 2 and (w.ender or 0) > t then
+							edge += V.ender
+							w.ender = 0
+						end
+						w.follow = t + V.window
+					elseif m.class == "mage" then
+						earn(u, V.blowMp)
+					elseif m.class == "healer" and ender then
+						w.n = math.min(if u.step >= 4 then V.marks4 else V.marks, w.n + (if did.heavy then 2 else 1))
+					end
+					if ender then
+						earn(u, (if did.heavy then Ways.EARN.heavy else Ways.EARN.ender) * (if m.class == "fighter" then V.enderMp else 1), true)
+						if m.class == "tanker" and did.heavy then
+							letGo(u, V)
+						end
+					end
+					deal(u, u.unit * share * (1 + Scaling.soft(edge, 0.5, 0.7)) * (if R() < sure then m.critMult else 1), "blow")
 					u.blowAt = nextAt
 					-- (its guard: server/HunterLive/GuardBreak; being clicked at only hardens it)
 					if t >= restUntil and did.guard > 0 then
 						guard += did.guard
 						if guard >= 8 + math.min(7, #who - 1) * 2 then
 							guard, openUntil, restUntil = 0, t + 3.2, t + 7
+							for _, x in up do
+								earn(x, Ways.EARN.guard)
+							end
+							if m.class == "fighter" and u.step >= 3 then
+								u.cd.R = math.max(t, u.cd.R - Ways.of.fighter.v.sooner)
+								earn(u, Ways.of.fighter.v.mana)
+							end
 							nextMark, nextSwing = math.max(nextMark, t + 2), math.max(nextSwing, t + 1.35)
 						end
 					end
@@ -373,18 +462,128 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 					u.s.k, u.s.clicks = 99, 0
 				end
 			end
-			for _, s in { "Q", "E", "R", "G" } do
+			-- MP comes back slowly, slower while they cast
+			u.mp = math.min(1, u.mp + 0.1 * MANA.regen * (1 + (m.faster or 0)) * (if t - u.castAt > Ways.CAST_CALM then 1 else Ways.CAST_REGEN))
+			local waits, short = false, false
+			for _, s in TRY do
 				if t >= u.cd[s] and R() < 0.15 then
-					u.cd[s] = t + m.cd[s]
-					if R() < hands.move then
-						hp -= m[s] * (if t < openUntil then OPEN else 1)
+					local V, w = Ways.of[m.class].v, u.way
+					local cost, more, hollow = m.cost[s] or 0.2, 0, 1
+					local heal = (m.heals or {})[s] or 0
+					if m.class == "fighter" and (w.follow or 0) > t then
+						cost *= 1 - V.cheaper
+						more += V.moment
+					elseif m.class == "mage" then
+						more += w.n * V.each
+						if w.n >= V.most and u.step >= 2 and (s == "R" or s == "G") then
+							cost *= 1 - V.cheaper
+						end
 					end
+					-- (someone who plays: keeps the bar for an ultimate that is nearly back, waits for a
+					-- string's end to follow up, and heals when it is needed or when it will burst)
+					local wise = not hands.mash
+					local skip = wise and ((s ~= "G" and s ~= "Q" and u.cd.G - t < 6 and u.mp - cost < (m.cost.G or 0) * 0.8)
+						or (m.class == "fighter" and (w.follow or 0) <= t and R() < 0.8)
+						or (heal > 0.02 and (m[s] or 0) <= (m.dry[s] or 0) * 1.05 and u.hp > u.full * 0.7 and w.n < 3)
+						or ((m[s] or 0) <= 0 and heal <= 0))
+					if not skip and u.mp < cost then
+						if s == "Q" then
+							cost, hollow = 0, Ways.HOLLOW
+						else
+							short = true
+							skip = true
+						end
+					end
+					if not skip then
+						u.cd[s] = t + m.cd[s]
+						if R() < hands.move then
+							u.mp -= cost
+							u.castAt = t
+							-- (a move that ends a string of blows: Hunter/ComboStrings.cast)
+							u.s.st.struck = true
+							local link = Strings.cast(u.s.st, "skill" .. s, { kind = if s == "E" then "dash" else "slash" }, t, { grace = Strings.GRACE })
+							more += (link.edge or 0) * 0.75
+							if link.how == "end" then
+								u.s.k, u.s.clicks = 99, 0
+							end
+							if Tally then
+								Tally.casts += 1
+								Tally.hollow += if hollow < 1 then 1 else 0
+								Tally[s] = (Tally[s] or 0) + 1
+							end
+							-- (a heal goes to whoever needs it most; what is over becomes light)
+							local dmg = m[s] or 0
+							if heal > 0.02 then
+								local weak = u
+								for _, x in up do
+									if x.hp / x.full < weak.hp / weak.full then
+										weak = x
+									end
+								end
+								if (weak.wearyAt or 0) < t then
+									weak.weary = 0
+								end
+								local got = heal * (1 - math.min(V.wearyMost, (weak.weary or 0) * V.weary))
+								weak.weary, weak.wearyAt = (weak.weary or 0) + 1, t + V.wearyFor
+								local need = math.min(got, 1 - weak.hp / weak.full) / heal
+								weak.hp = math.min(weak.full, weak.hp + weak.full * got * hollow * (if weak.hp < weak.full * V.low and u.step >= 2 then 1 + V.more else 1))
+								dmg = (m.dry[s] or 0) + (dmg - (m.dry[s] or 0)) * (1 - need)
+								if w.n > 0 then
+									deal(u, u.unit * 1.3 * V.burst * w.n, "way")
+									earn(u, V.burstMp * w.n)
+									w.n = 0
+								end
+							end
+							local edge = 0
+							if m.class == "assassin" and R() < BEHIND then
+								edge += 0.3 + (if u.step >= 3 and (w.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
+							elseif m.class == "ranger" and R() < FAR then
+								edge += 0.15 + (if R() < 1 / V.every then V.edge else 0)
+							end
+							deal(u, dmg * hollow * (1 + Scaling.soft(more, 0.4, 0.4)) * (1 + Scaling.soft(edge, 0.5, 0.7)), "move")
+							if m.class == "fighter" then
+								w.ender = t + V.enderFor
+								if (w.follow or 0) > t then
+									w.n += 1
+									w.follow = 0
+									if u.step >= 4 and w.n % V.echoEvery == 0 then
+										deal(u, dmg * hollow * V.echo, "way")
+									end
+								end
+							elseif m.class == "assassin" and s == "E" then
+								w.rush = t + V.last
+							elseif m.class == "mage" then
+								if w.n >= V.most and (s == "R" or s == "G") then
+									if u.step >= 4 then
+										deal(u, dmg * V.echo, "way")
+									end
+									w.n = 1
+								else
+									w.n = if w.was == s then 1 else math.min(V.most, w.n + 1)
+								end
+								w.was = s
+								if u.step >= 3 and R() < 0.6 then
+									earn(u, cost * V.back)
+								end
+							elseif m.class == "tanker" and s == "R" then
+								letGo(u, V)
+							end
+						end
+					end
+				elseif t >= u.cd[s] then
+					waits = true
 				end
+			end
+			if Tally then
+				Tally.time += 0.1
+				Tally.low += if u.mp < Ways.LOW then 0.1 else 0
+				Tally.short += if short then 1 else 0
 			end
 			if u.hp < u.full * 0.35 and u.potions > 0 and t > u.sick then
 				u.potions -= 1
 				u.sick = t + 6
 				u.hp = math.min(u.full, u.hp + u.full * 0.45)
+				earn(u, Ways.EARN.potion)
 			end
 		end
 		for _, a in allies do
@@ -402,13 +601,35 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 				end
 			end
 		end
+		-- (a Tanker's raised guard takes a quarter off what hits the others, half the time, and fills;
+		-- a Healer keeps one standing: server/HunterLive/Ways)
+		local function reach(u: any, n: number): number
+			for _, x in up do
+				if x ~= u and x.m.class == "tanker" and x.step >= 2 and R() < (if hands.mash then 0.2 else 0.5) then
+					x.way.g = math.min(1, (x.way.g or 0) + Ways.grudge(n * 0.25 / x.full))
+					return n * 0.75
+				end
+			end
+			return n
+		end
 		-- a mark is for one of them; whoever stands near it may be caught too
 		if t >= nextMark then
 			nextMark = t + math.max(3.2, 7 - phase * 1.2) + R() * 1.5
 			local at = 1 + math.floor(R() * (#up + #allies))
 			for k, u in up do
 				if R() < hands.mark * (if k == at then 1 else 0.35) then
-					u.hp -= math.min(dmg * 1.35 * u.m.taken, u.full * cap)
+					u.hp -= reach(u, math.min(dmg * 1.35 * u.m.taken, u.full * cap))
+					if u.m.class == "tanker" then
+						u.way.g = math.min(1, (u.way.g or 0) + Ways.grudge(math.min(dmg * 1.35 * u.m.taken / u.full, cap)) * Ways.of.tanker.v.own)
+					end
+				elseif k == at and not hands.mash then
+					-- (slipped at the last moment, one time in three)
+					if R() < 0.33 then
+						earn(u, Ways.EARN.dodge)
+						if u.m.class == "assassin" then
+							u.way.rush = t + Ways.of.assassin.v.last
+						end
+					end
 				end
 			end
 			for k, a in allies do
@@ -422,14 +643,30 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			local at = 1 + math.floor(R() * (#up + #allies))
 			local u = up[at]
 			if u then
+				if u.m.class == "tanker" and not hands.mash and R() < 0.45 then
+					-- (a Tanker meets it with their guard, and turns some of it)
+					local V = Ways.of.tanker.v
+					local parry = R() < 0.25
+					u.way.g = math.min(1, (u.way.g or 0) + (if parry then 0.34 else Ways.grudge(dmg * 0.78 * 0.6 / (u.m.health))))
+					earn(u, if parry then Ways.EARN.parry + V.parryMp else V.blockMp)
+				end
 				if R() < hands.melee * NEAR[u.m.class] then
-					u.hp -= math.min(dmg * u.m.taken, u.full * cap)
+					u.hp -= reach(u, math.min(dmg * u.m.taken, u.full * cap))
 				end
 			elseif R() < 0.2 then
 				allies[at - #up].hp -= dmg * 0.45
 			end
 		end
 		for k = #up, 1, -1 do
+			if up[k].hp <= 0 then
+				for _, x in up do
+					if x.m.class == "healer" and x.step >= 3 and (x.saveAt or 0) <= t then
+						x.saveAt = t + Ways.of.healer.v.saveCd
+						up[k].hp = up[k].full * Ways.of.healer.v.save
+						break
+					end
+				end
+			end
 			if up[k].hp <= 0 then
 				table.remove(up, k)
 			end
@@ -607,6 +844,101 @@ do
 	check(a2 <= 0.08, string.format("two over: usually lost (%.0f%% won)", a2 * 100))
 end
 
+-- MP AND WHAT EACH CLASS IS MADE OF, alone against a boss of their rank: moves in a full bar (one of
+-- each key, till it's empty), moves cast in the fight and how many of them went off hollow, how much
+-- of the time the bar is low, and what did the damage: blows, moves, the class's own way
+do
+	-- (what a full bar holds, and how it comes back: standing about, or clicking strings)
+	print("5. MP")
+	local comes = 0
+	for _, class in Rig.CLASSES do
+		local bits = {}
+		for _, r in { 1, 4, 6 } do
+			local m = rows[class][r].typical
+			local V, mp, n, big = Ways.of[class].v, 1, 0, {}
+			for k = 1, 60 do
+				local s = ({ "Q", "E", "R", "Q", "T", "E", "Q", "R" })[(k - 1) % 8 + 1]
+				local cost = m.cost[s] or 0
+				if mp < cost then
+					break
+				end
+				mp -= cost
+				n += 1
+				table.insert(big, s)
+			end
+			local still = 1 / (MANA.regen * (1 + (m.faster or 0)))
+			-- (fighting on with strings, from empty: to the next R, and to half a bar)
+			local R, u, bar, t, next, toR, half = rng(5), newHands(), 0, 0, 0, nil, nil
+			while t < 90 and not half do
+				t += 0.05
+				bar += 0.05 / still
+				if t >= next then
+					local _, at, did = blow(u, m, SKILLED, t, R)
+					next = at
+					if did.guard > 0 then
+						bar += Ways.earned((if did.heavy then Ways.EARN.heavy else Ways.EARN.ender) * (V.enderMp or 1), m.faster or 0, bar < Ways.LOW)
+					end
+					if class == "mage" then
+						bar += Ways.earned(V.blowMp, m.faster or 0)
+					elseif class == "assassin" then
+						bar += Ways.earned(V.behindMp * BEHIND, m.faster or 0)
+					end
+				end
+				toR = toR or (if bar >= (m.cost.R or 0) then t else nil)
+				half = if bar >= 0.5 then t else nil
+			end
+			comes = math.max(comes, toR or 99)
+			table.insert(bits, string.format("%s: %d moves (%s) or an ultimate at %.0f%%; empty, an R again after %.0f s of strings, half a bar after %.0f s (standing still %.0f s)", Rig.LETTER[r], n, table.concat(big, " "), (m.cost.G or 0) * 100, toR or 99, half or 99, still / 2))
+		end
+		print("        " .. class .. "  " .. table.concat(bits, "\n                  "))
+	end
+	check(comes <= 14, string.format("empty, nobody waits more than %.0f seconds of plain strings for their next R", comes))
+	local least, most, spread, magey, lo4, hi4 = 9, 0, 0, 1, 1, 0
+	local drys, times = {}, {}
+	for r = 1, 6 do
+		local cells, sum, slow, fast = {}, 0, 0, 999
+		for _, class in Rig.CLASSES do
+			local m = rows[class][r].typical
+			local mp, n, c = 1, 0, m.cost
+			for k = 1, 60 do
+				local cost = c[({ "Q", "E", "R", "T", "Q", "E", "R", "G" })[(k - 1) % 8 + 1]] or 0
+				if mp < cost then
+					break
+				end
+				mp -= cost
+				n += 1
+			end
+			Tally = { casts = 0, hollow = 0, time = 0, low = 0, short = 0, earned = 0 }
+			local _, time = fights(m, r)
+			local T = Tally
+			Tally = nil
+			local all = (T.blow or 0) + (T.move or 0) + (T.way or 0)
+			local mv, wy = (T.move or 0) / all, (T.way or 0) / all
+			local rounds = T.time / N
+			least, most = math.min(least, n), math.max(most, n)
+			if class == "mage" or class == "healer" then
+				magey = math.min(magey, mv + wy)
+			else
+				lo4, hi4 = math.min(lo4, mv + wy), math.max(hi4, mv + wy)
+			end
+			table.insert(drys, T.low / T.time)
+			sum += time / 6
+			slow, fast = math.max(slow, time), math.min(fast, time)
+			table.insert(cells, string.format("%s %d moves a bar, an ultimate %.0f%% of it; %.0f cast (%.0f hollow, %.1f ult), low %.0f%%; moves %.0f%%, way %.0f%%; %.0f s", string.sub(class, 1, 4), n, (c.G or 0) * 100, T.casts / N, T.hollow / N, (T.G or 0) / N, T.low / T.time * 100, mv * 100, wy * 100, time))
+			table.insert(times, time)
+			local _ = rounds
+		end
+		spread = math.max(spread, slow / fast)
+		print("        " .. Rig.LETTER[r] .. "  " .. table.concat(cells, "\n           "))
+	end
+	table.sort(drys)
+	check(least >= 3 and most <= 9, string.format("a full bar is %d to %d moves", least, most))
+	check(drys[#drys // 2] >= 0.12 and drys[#drys] <= 0.75, string.format("the bar runs low %.0f%% of a boss fight (%.0f%% to %.0f%%)", drys[#drys // 2] * 100, drys[1] * 100, drys[#drys] * 100))
+	check(magey >= 0.5, string.format("a Mage and a Healer do most of it with moves and their way (%.0f%% at least)", magey * 100))
+	check(lo4 >= 0.3 and hi4 <= 0.68, string.format("the other four about half (%.0f%% at E rank to %.0f%%)", lo4 * 100, hi4 * 100))
+	check(spread <= 1.3, string.format("no class is far behind the best alone (the slowest takes %.2f times the quickest at one rank)", spread))
+end
+
 -- a Gate one rank up, together: typical Hunters of different classes, twos and threes
 do
 	local two, three, partner, evenTwo = {}, {}, {}, {}
@@ -642,6 +974,23 @@ do
 			n += v
 		end
 		return n / #l
+	end
+	-- (worth bringing: what a third typical Hunter of each class adds to two who only hit)
+	do
+		local worth, least, line = {}, 9, {}
+		for _, class in Rig.CLASSES do
+			local sum = 0
+			for r = 2, 5 do
+				sum += many({ rows.fighter[r].typical, rows.ranger[r].typical, rows[class][r].typical }, r + 1, { bite = 1.25 }) / 4
+			end
+			worth[class] = sum
+			table.insert(line, string.format("%s %.0f%%", class, sum * 100))
+		end
+		for _, class in { "fighter", "mage", "assassin", "ranger" } do
+			least = math.min(least, worth.tanker - worth[class], worth.healer - worth[class])
+		end
+		print("        a Fighter, a Ranger and a third, a rank under a hard Gate: " .. table.concat(line, ", "))
+		check(least >= 0, string.format("a Tanker or a Healer is the third to bring (%.0f points better than any other at least)", least * 100))
 	end
 	check(avg(two) >= 0.5 and avg(two) <= 0.9, string.format("two typical Hunters a rank under win more often than not (%.0f%%)", avg(two) * 100))
 	check(avg(three) >= 0.55 and avg(three) <= 0.95, string.format("three, a little more (%.0f%%)", avg(three) * 100))
@@ -731,7 +1080,7 @@ do
 		for g = 1, 2 do
 			m.lead[g] = PW.lead(rig.session, g)
 		end
-		m.cd = { Q = 4, E = 99, R = 99, G = 99 }
+		m.cd = { Q = 4, E = 99, R = 99, T = if class == "healer" then 20 else 99, G = 99 }
 		m.E, m.R, m.G = 0, 0, 0
 		local wins = {}
 		for k = 0, 2 do

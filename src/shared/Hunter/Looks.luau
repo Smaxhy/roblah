@@ -760,7 +760,7 @@ Looks.HEADWEAR = {
 	{ id = "bandana", name = "Bandana", civ = true, cls = "fighter,ranger" },
 	{ id = "headphones", name = "Headphones", civ = true },
 	{ id = "lyra_pins", raid = true, name = "Lotus Pins (twin buns)", cls = "healer" },
-	{ id = "sable_rings", raid = true, name = "Gold Plait Rings (long braid)", cls = "fighter" },
+	{ id = "sable_rings", raid = true, name = "Gold Plait Rings (long braid)", cls = "fighter", onHair = "k_braid" },
 	{ id = "hairpin", name = "Crystal Hairpin", civ = true, cls = "mage,healer" },
 	{ id = "ribbon", name = "Hair Ribbon", civ = true },
 	{ id = "bucket_hat", name = "Bucket Hat", civ = true, hidesHair = true },

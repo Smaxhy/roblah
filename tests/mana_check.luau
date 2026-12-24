@@ -29,7 +29,7 @@ end
 
 -- 1.
 local will = pack.stats[pack.stats.roles.will]
-check(will and will.name == "Mana" and will.short == "MP", "the stat is Mana, written MP (" .. tostring(will and will.name) .. ", " .. tostring(will and will.short) .. ")")
+check(will and (will.name == "Mana" or will.name == "MP") and will.short == "MP", "the stat is written MP (" .. tostring(will and will.name) .. ", " .. tostring(will and will.short) .. ")")
 check(pack.noSanity == true, "the game has no Sanity meter")
 local BAD = { "Willpower", "willpower", "Composure", "composure", "Sanity", "sanity" }
 local hits, sample = 0, {}
