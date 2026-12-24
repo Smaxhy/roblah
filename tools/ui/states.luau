@@ -3537,6 +3537,59 @@ local STATES = {
 		end,
 	},
 	{
+		name = "friends-group",
+		note = "PLAY WITH FRIENDS: somebody asks you, your group (one ready, one asked), friends in the game and players here, each with the one thing a press does.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local function call(name: string)
+				if name == "fsState" then
+					return {
+						ok = true, own = false, count = 5, asks = { { group = "g2", name = "Sora", open = true } },
+						group = { leader = true, leaderName = "You", ready = 2, asked = 1, members = { { userId = 1, name = "MinaPlays", ready = true, you = true }, { userId = 2, name = "JunTheTank", ready = true }, { userId = 3, name = "AriWaves", ready = false } } },
+						friends = { { userId = 2, name = "JunTheTank", here = true, note = "In this server", state = "in" }, { userId = 3, name = "AriWaves", note = "In Seoul, another server", state = "asked" }, { userId = 4, name = "Kai_Night", note = "In their own server", own = true } },
+						players = { { userId = 5, name = "RiverFox" } },
+					}
+				end
+				return { ok = true }
+			end
+			h.ui("FriendsPlay").open(gui, call, { toast = function() end })
+			h.wait(0.6)
+			h.assert(h.has("FriendsPlay") and h.has("PlayTogether"), "the friends window or its PLAY didn't open")
+		end,
+	},
+	{
+		name = "friends-own",
+		note = "PLAY WITH FRIENDS, on your own server: who is here, who can still be asked, and the way back to a public one.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local function call(name: string)
+				if name == "fsState" then
+					return {
+						ok = true, own = true, count = 3, asks = {},
+						group = { leader = true, leaderName = "You", ready = 3, asked = 0, members = { { userId = 1, name = "MinaPlays", ready = true, you = true }, { userId = 2, name = "JunTheTank", ready = true }, { userId = 3, name = "AriWaves", ready = true } } },
+						friends = { { userId = 4, name = "Kai_Night", note = "Another server" } }, players = {},
+					}
+				end
+				return { ok = true }
+			end
+			h.ui("FriendsPlay").open(gui, call, { toast = function() end })
+			h.wait(0.6)
+			h.assert(h.has("ToPublic") and h.has("Friend_4"), "the way back, or a friend to ask, isn't there")
+		end,
+	},
+	{
+		name = "friends-trip",
+		note = "The cover while you change servers: where to, and that your life is saved.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("FriendsPlay").push({ friendTrip = { on = true, text = "Going to your own server" } }, function() end, function() end)
+			h.wait(0.3)
+			h.assert(h.has("FriendTrip"), "the cover didn't come up")
+		end,
+	},
+	{
 		name = "together-trade",
 		note = "PLAY TOGETHER: your rival's challenge, an open trade (both sides, the confirm), the party finder with a post and a friend here.",
 		pack = "BitLeveling",
