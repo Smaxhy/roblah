@@ -11,7 +11,7 @@
 	     AGE UP); the SELL tab sells a stash weapon for what the workshop pays, and won't sell the
 	     one in hand
 	  5. every step that can't be paid says what's missing and where to get it
-	  6. the home forge (apartment tier 2): the anvil at home works the same
+	  6. the forge at home (a rented room with a workroom) works the same
 	  7. weapon levels: blows and kills grow the weapon in hand, a level adds damage to its blows,
 	     the level follows the weapon through the Forge, and the Gear page and the bag show it
 		lune run tests/forge_check
@@ -260,34 +260,25 @@ end
 
 -- ── 6. the home forge ──
 do
-	local Map = Loader.require(server.HunterLive.Map)
-	life.flags.homeTier = 2
+	life.flags.homeTier = 2 -- (a study and a workroom)
 	life.money += 100
-	if Map.home then
-		spot(Map.home)
-	end
 	env.advance(1)
-	local inside = S.handlers.hwGuildHome(player, session, { op = "flat" })
-	check(inside.ok and inside.inside, "the Hunter goes into their apartment (tier 2)", inside.error)
-	local home = nil
-	for _, d in world:GetDescendants() do
-		if d.Name == "HomeForge" then
-			home = d
-		end
-	end
-	check(home ~= nil, "the apartment has its anvil")
-	if home then
-		spot(home.Position + roblox.Vector3.new(1.5, -2, 0))
+	local homes = S.HunterLive.homes
+	local ok, why = homes.enter(player)
+	check(ok and homes.isHome(player), "the Hunter goes home (a rented room, with a workroom added)", why)
+	local have = homes.inside[player]
+	if have then
+		spot(have.at + have.plan.bench + roblox.Vector3.new(4, 0, 0))
 	end
 	local hv = S.handlers.fgOpen(player, session)
-	check(hv.forge.at == "home", "at the home anvil: at the forge", hv.forge.away)
+	check(hv.forge.at == "home", "at the bench at home: at the forge", hv.forge.away)
 	local id = life.gear.weapon
 	life.mats.cores[1] += 5
 	Forge.gain(life, 100)
 	life.money += 200
 	local before2 = life.money
 	local up = S.handlers.fgForge(player, session, { gear = id })
-	check(up.ok and string.find(life.gear.weapon, "_3", 1, true) ~= nil and life.money < before2, "FORGE ★ at the home anvil: ★★ to ★★★", up.error)
+	check(up.ok and string.find(life.gear.weapon, "_3", 1, true) ~= nil and life.money < before2, "FORGE ★ at home: ★★ to ★★★", up.error)
 	S.handlers.hwGuildHome(player, session, { op = "return" })
 end
 

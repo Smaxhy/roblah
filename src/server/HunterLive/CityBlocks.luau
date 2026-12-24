@@ -207,4 +207,41 @@ function B.parking(parent,center,c,part,deco,car,hash)
         if j~=0 then b("Access strip",0,.705,j*13,.3,.04,6,brass) end
     end
 end
+
+-- six lots facing a lane, three a side: what players own stands on them (Games/BitLeveling/Property).
+-- The server puts down what a body bumps into and a door; what each player sees is drawn by their own
+-- client (client/PlaceSets). give(id, at, mass, door, w, d, h) tells the map about each one.
+function B.lots(parent,center,c,deco,signText,give)
+    local LifeSim=game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+    local PlaceLook=require(LifeSim:WaitForChild("Hunter"):WaitForChild("PlaceLook"))
+    local Property=require(LifeSim:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Property"))
+    B.street(parent,center,c,deco,false)
+    local street
+    for n,block in Property.BLOCKS do
+        if block.cell==c.key then
+            street=block.street
+            for id,lot in Property.LOTS do
+                if lot[1]==n then
+                    local west=lot[2]<=3
+                    local row=(lot[2]-1)%3-1
+                    local at=CFrame.new(center+V(if west then -27 else 27,.6,row*PlaceLook.W))*CFrame.Angles(0,if west then math.pi/2 else -math.pi/2,0)
+                    local m=Instance.new("Model")
+                    m.Name="Lot_"..id
+                    m.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+                    m:SetAttribute("Place",id)
+                    m.Parent=parent
+                    local mass,door=PlaceLook.solid(m,at,id)
+                    give(id,at,mass,door,PlaceLook.D,PlaceLook.W,PlaceLook.SOLID)
+                end
+            end
+        end
+    end
+    -- the lane's name at both ends
+    local b=draw(parent,center,deco)
+    for s=-1,1,2 do
+        b("Lane post",9.5,5,s*45,.4,9,.4,ink)
+        local plate=b("Lane name",9.5,9,s*45,8,1.6,.3,ink)
+        signText(plate,if s>0 then Enum.NormalId.Back else Enum.NormalId.Front,street or "",pearl,ink,Vector2.new(400,80))
+    end
+end
 return B

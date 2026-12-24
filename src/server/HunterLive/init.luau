@@ -70,7 +70,7 @@ local Pacing = require(script:WaitForChild("Pacing"))
 -- what the city's news says at each stage of a Gate (pools by rank, place, mode, red, break)
 local Broadcasts = require(script:WaitForChild("Broadcasts"))
 -- the life's own home, walked into from its front door on the South Bank (bigger at every tier)
-local Homes = require(script:WaitForChild("Homes"))
+local PlaceRooms = require(script:WaitForChild("PlaceRooms"))
 -- the taxi: the quick way between the city's stops (and home)
 local Travel = require(script:WaitForChild("Travel"))
 -- (NPC teammates that fight like Hunters: server/HunterLive/Allies)
@@ -5323,7 +5323,7 @@ function HunterLive.install(S)
   if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
   local hb=Map.harbour and Map.harbour.places or {}
-  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
  end
  function handlers.hwLive(_player)
 		local list = {}
@@ -5465,8 +5465,8 @@ function HunterLive.install(S)
                 local ok,ch=pcall(spawnCharacter,player,session)
                 session.enteringCity=nil
                 if not ok or not ch then return {ok=false,error="City still loading. Try again."} end
-                local home=handlers.hwGuildHome(player,session,{op="flat"})
-                if home.inside then event:FireClient(player,{arrival=true}) end
+                -- (you wake up at home: server/HunterLive/PlaceRooms)
+                if HomesApi then pcall(HomesApi.sync,player) pcall(HomesApi.enter,player) end
             end
             event:FireClient(player, { walk = true })
 		else
@@ -5921,8 +5921,8 @@ function HunterLive.install(S)
 		S.HunterLive.events = Ev
 	end
 
-	-- (homes) the life's home: a front door on the South Bank, and an inside that grows with the
-	-- home (a forge bench, a gear rack, a bed; out onto the street in front of it)
+	-- (what players own) the life's home and every place it has bought: a door in the street, and an
+	-- inside that grows with it (server/HunterLive/PlaceRooms)
 	-- (why a Hunter can't step away right now: in a Gate, the sparring hall, or a fight)
 	local function busyWhy(player: Player): string?
 		local w = walking[player]
@@ -5937,10 +5937,12 @@ function HunterLive.install(S)
 		return nil
 	end
 	do
-		local okH, resH = pcall(Homes.install, {
-			S = S, sim = sim, Map = Map, walking = walking, lifeOf = lifeOf, world = world,
-			busy = function(player: Player): boolean
-				return busyWhy(player) ~= nil
+		local okH, resH = pcall(PlaceRooms.install, {
+			S = S, sim = sim, Map = Map, walking = walking, lifeOf = lifeOf, world = world, busy = busyWhy,
+			leaveHall = function(player: Player)
+				if S.leaveResidence then
+					S.leaveResidence(player)
+				end
 			end,
 		})
 		if okH then
@@ -5960,18 +5962,10 @@ function HunterLive.install(S)
 			home = function(player: Player): CFrame?
 				local session = S.sessions[player]
 				local life = session and lifeOf(session)
-				local h = life and life.home
-				if h and HomesApi and HomesApi.street and sim.pack.homes and sim.pack.homes[h.id] then
-					return HomesApi.street
-				end
-				return nil
+				return if life and HomesApi then HomesApi.homeStreet(life) else nil
 			end,
 			leaveHome = function(player: Player)
-				if HomesApi and HomesApi.isHome(player) then
-					local ch = player.Character
-					if ch then
-						ch:SetAttribute("AtHome", nil)
-					end
+				if HomesApi then
 					HomesApi.forget(player)
 				end
 			end,
@@ -5997,6 +5991,14 @@ function HunterLive.install(S)
 	-- ── HUNTER WORK (server/HunterLive/Hunts, WorldTravel, Missions, Arcs): Red Gates and the Big
 	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
 	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
+	-- (a boss beaten is a trophy you can stand on a set spot of a place you own)
+	if sim.pack.estate and sim.pack.estate.Property then
+		table.insert(S.HunterLive.killHooks, function(m: any, life: any)
+			if m.boss and not m.summoned and life then
+				sim.pack.estate.Property.trophy(life, m.kind)
+			end
+		end)
+	end
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
@@ -6011,11 +6013,7 @@ function HunterLive.install(S)
 				if S.leaveResidence then
 					pcall(S.leaveResidence, player)
 				end
-				if HomesApi and HomesApi.isHome(player) then
-					local ch = player.Character
-					if ch then
-						ch:SetAttribute("AtHome", nil)
-					end
+				if HomesApi then
 					HomesApi.forget(player)
 				end
 			end,

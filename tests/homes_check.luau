@@ -10,7 +10,7 @@
 	  3. each player's inside has a slot of its own: far apart, far below the city, clear of the
 	     Gates (Y = -1600)
 	  4. out: on the street in front of the door (a few studs out, the same height), facing the
-	     road; the door is a South Bank street door, the one nearest the district's middle
+	     road (which door each home has: tests/places_live_check, on the live city)
 	Exit code 1 on any failure.
 ]]
 
@@ -184,25 +184,6 @@ local d = out.Position - door.door
 check(d.Z > 2 and d.Z < 10 and math.abs(d.X) < 0.01, "you stand a few studs out in front of the door", tostring(d))
 check(d.Y > 0 and d.Y < 5, "at the street's height")
 check(out.LookVector:Dot(door.dir) > 0.99, "facing the road, the door behind you")
-local fakeMap = {
-	shops = {
-		{ door = Vector3.new(0, 0.6, 0), dir = Vector3.new(1, 0, 0) },
-		{ door = Vector3.new(500, 0.6, 500), dir = Vector3.new(0, 0, 1) },
-		{ door = Vector3.new(520, 0.6, 520), dir = Vector3.new(0, 0, -1) },
-	},
-	district = function(id)
-		return if id == "southbank" then { i0 = 4, j0 = 4, i1 = 6, j1 = 6 } else nil
-	end,
-	blockCenter = function(i, j)
-		return Vector3.new(i * 100, 0, j * 100)
-	end,
-	districtAt = function(pos)
-		return if pos.X > 300 then { id = "southbank" } else { id = "downtown" }
-	end,
-}
-local picked = Homes.pickDoor(fakeMap)
-check(picked == fakeMap.shops[2], "the South Bank door nearest the district's middle")
-
 if failures > 0 then
 	print(string.format("\n%d FAILED", failures))
 	process.exit(1)

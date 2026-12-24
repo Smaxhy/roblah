@@ -8,7 +8,7 @@
 	  1. the main menu: NEW LIFE -> CREATE MY CHARACTER -> the creator -> born -> the life screen
 	  2. the HUNTER HUB: "Skip to 12" -> Rank Day (the exam's result) -> Licence Day at 16
 	  3. the HUB's "Enter city": the server walks the Hunter in, the client's dock comes up
-	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
+	  9. the dock's HOME (the owner's residences): out of the home you arrive in, back in,
 	     back out
 	  4. the Forge at Market Street's counter: its BUY tab, an E-grade weapon bought
 	  5. the dock's INVENTORY: the one Gear page, EQUIP a stored item
@@ -16,7 +16,7 @@
 	  7. the Auction House over the city: SELL, SELL NOW, its confirmation
 	  8. the dock's TAXI: its stops, a ride
 	  9. a player guild (the owner's): Create guild, a second Hunter asks, Accept, they leave
-	 10. the home forge: the apartment's two upgrades (Confirm purchase), the anvil's Forge
+	 10. the forge at home: two rooms added in MY PLACES, the bench's Forge
 	 11. the dock's MAIN MENU: out of the city, the title's menu, CONTINUE, Enter city again
 	 12. MAIN MENU in a fight: refused with its reason, still in the city (client and server)
 	 13. a Gate: it opens, the alert lists it, RESPOND, GO IN alone, the walked Gate, its rooms
@@ -249,7 +249,7 @@ Rig.run(h, function()
 		check(main and not main.Enabled, "and the life screen steps aside")
 	end)
 
-	-- ── 9a. the owner's HOME panel: the street, the apartment, back ──
+	-- ── 9a. the owner's HOME panel: the street, home, back ──
 	section("9. HOME / GUILD (the owner's residences and player guilds)")
 	local res0 = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
 	step("home", function()
@@ -257,7 +257,7 @@ Rig.run(h, function()
 		h.wait(0.6)
 		check(h.has("Residences"), "the HOME / GUILD panel is up")
 		if res0 and res0.inside then
-			check(pressRow("Return to street"), "inside the apartment: Return to street")
+			check(pressRow("Return to street"), "at home: Return to street")
 			h.wait(0.6)
 			check(not S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "back on the street")
 			dock(7)
@@ -267,15 +267,15 @@ Rig.run(h, function()
 			stand(Map.home)
 		end
 		local out = S.handlers.hwGuildHome(p1, S.sessions[p1], {})
-		check(out.ok and out.near, "standing at the residence", out.error)
+		check(out.ok and out.near, "standing at the guild houses", out.error)
 		if h.has("Residences") then
 			h.find("Residences"):Destroy()
 		end
 		dock(7)
 		h.wait(0.6)
-		check(pressRow("Enter my apartment"), "Enter my apartment")
+		check(pressRow("Go home"), "Go home")
 		h.wait(0.6)
-		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "inside the apartment")
+		check(S.handlers.hwGuildHome(p1, S.sessions[p1], {}).inside, "at home")
 		dock(7)
 		h.wait(0.6)
 		check(pressRow("Return to street"), "Return to street")
@@ -502,7 +502,7 @@ Rig.run(h, function()
 					items += 1
 				end
 			end
-			if items == 0 and name ~= "Chip_homes" then
+			if items == 0 then
 				table.insert(empty, name)
 			end
 		end
@@ -668,42 +668,37 @@ Rig.run(h, function()
 	-- ── 10. the home forge ──
 	section("10. the home forge")
 	step("home forge", function()
-		if Map.home then
-			stand(Map.home)
-		end
+		local homes = S.HunterLive.homes
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "flat" })
 		h.wait(0.5)
-		local life = L()
-		life.money += 700
+		check(homes.isHome(p1), "you are at home")
+		L().money += 700
 		h.pushLife()
-		local Bag = h.require(h.clientRoot.UI.CityBag)
-		local layer = h.find("HunterLiveGui") or h.gui
+		-- (MY PLACES, home, BUILDING: two rooms are added from there)
+		local PU = h.ui("PlacesUI")
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "PlacesCheck", ResetOnSpawn = false, Parent = h.gui })
+		PU.open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, function() end, nil, { id = "home" })
+		h.wait(0.6)
+		check(h.press("Part_building"), "MY PLACES: home's BUILDING page")
+		h.wait(0.3)
 		for tier = 1, 2 do
-			h.wait(0.5)
-			local d = h.call("hwGuildHome", {})
-			Bag.home(layer, { house = d }, function(action, payload)
-				return h.call(action, payload)
-			end)
-			h.wait(0.3)
-			h.press("Buy")
-			h.wait(0.2)
-			h.press("Buy")
-			h.wait(0.6)
-			check((L().flags.homeTier or 0) >= tier, string.format("the apartment's upgrade %d (Confirm purchase)", tier), L().flags.homeTier)
-			local brief = h.find("HomeBrief")
-			if brief then
-				brief:Destroy()
-			end
+			check(h.press("AddRoom"), "a room can be added")
+			h.wait(0.8)
+			check((L().flags.homeTier or 0) == tier, string.format("room %d is added and paid", tier), L().flags.homeTier)
 		end
-		local anvil = world and world:FindFirstChild("HomeForge", true)
-		check(anvil ~= nil, "the apartment has its anvil")
-		if anvil then
-			stand(anvil.Position + Vector3.new(0, -2, 2))
+		PU.close()
+		h.wait(1.5) -- (the home is built again around you, with its new rooms)
+		local have = homes.inside[p1]
+		check(have ~= nil and have.room.rooms == 2, "and the home has them")
+		if have then
+			stand(have.at + have.plan.bench + Vector3.new(4, 0, 0))
 		end
-		check(S.atPrivateForge(p1, L()), "standing at the home anvil")
+		check(homes.atBench(p1), "standing at the bench")
 		S.HunterForge.openFor(p1)
 		h.wait(0.8)
-		check(h.has("Forge"), "the home anvil opens the Forge")
+		check(h.has("Forge"), "the bench at home opens the Forge")
 		local view = h.call("fgOpen", {})
 		check(view and view.forge and view.forge.at == "home", "and the Forge knows it's at home", view and view.forge and (view.forge.at or view.forge.away))
 		pcall(function()

@@ -1,24 +1,21 @@
 --!strict
 --[[
-	HOMES IN THE WALKED CITY (BitLeveling): the life's own home (Games/BitLeveling/Homes.luau,
-	life.home, bought in the shop's HOMES tab) is a place you walk into.
+	THE INSIDE OF A HOME (BitLeveling, server): Games/BitLeveling/Homes says what each home costs;
+	this builds its rooms. Who goes in, by which door and what stands on its set spots is
+	server/HunterLive/PlaceRooms.
 
-	THE DOOR: one front door on a quiet South Bank street (a walk-up's street door, Map.shops). Hold
-	J at it: with a home you go in; without one it says where homes are sold.
-
-	THE INSIDE: built for each player on their own, well away from the city (Homes.ORIGIN, a slot
-	each), and BIGGER AT EVERY TIER: a rooftop room is one room; an officetel adds a bathroom; an
-	apartment three rooms; a townhouse four and a loft; a penthouse a pillared hall and a terrace;
-	an estate a great hall and a training hall. Every home has:
+	BIGGER AT EVERY TIER: a rooftop room is one room; an officetel adds a bathroom; an apartment three
+	rooms; a townhouse four and a loft; a penthouse a pillared hall and a terrace; an estate a great
+	hall and a training hall. Every home has:
 		a forge bench   (J: the Forge, as at the weaponsmith's: HunterForge.openFor)
 		a gear rack     (J: the life's Gear page: equip, sell, the stash, the shop)
 		a bed           (J: rest, and your health comes back)
 		the front door  (J: out onto the street in front of the house, facing the road)
 
-		Homes.TIERS, Homes.plan(tier)     the inside, as numbers (tests read it)
-		Homes.build(parent, tier, at)     the inside, as parts
-		Homes.install(L)                  the door, entering and leaving: { enter, leave, inside,
-		                                  door, street, forget }
+		Homes.TIERS, Homes.plan(tier)            the inside, as numbers (tests read it)
+		Homes.build(parent, tier, at, rooms?)    the inside, as parts
+		Homes.slotAt(k)                          where the k-th inside under the city stands
+		Homes.streetFor(door), Homes.facing
 ]]
 
 local Homes = {}
@@ -49,6 +46,11 @@ local function facing(pos: Vector3, dir: Vector3): CFrame
 	return CFrame.new(pos) * CFrame.Angles(0, math.atan2(-dir.X, -dir.Z), 0)
 end
 Homes.facing = facing
+
+-- how fine the forge at a home is (Hunter/ForgePlace, 1 to 3)
+function Homes.forgeTier(tier: number, rooms: number?): number
+	return math.clamp(math.ceil(tier / 2) + (if (rooms or 0) >= 2 then 1 else 0), 1, 3)
+end
 
 function Homes.tierOf(n: any): number
 	return math.clamp(math.floor(tonumber(n) or 1), 1, #Homes.TIERS)
@@ -184,7 +186,9 @@ local function wallWithDoor(m: Instance, at: Vector3, a: Vector3, b: Vector3, h:
 end
 
 -- the inside of a home of this tier, its floor centre at `at`. Returns the model and its plan.
-function Homes.build(parent: Instance, tier: number, at: Vector3): (Model, any)
+-- rooms: how many of the added rooms it has (Games/BitLeveling/Property.ROOMS): the second gives the
+-- bench a finer forge, the third lays the enchanter's ring in the front room's floor
+function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?): (Model, any)
 	local t = Homes.TIERS[Homes.tierOf(tier)]
 	local p = Homes.plan(tier)
 	local m = Instance.new("Model")
@@ -254,7 +258,13 @@ function Homes.build(parent: Instance, tier: number, at: Vector3): (Model, any)
 	-- comes near draws them: client/ForgeSets). A better home has a finer one.
 	local spot = CFrame.new(at + p.bench + V(-1.4, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0)
 	local bench = part(m, { Name = "ForgeBench", Size = V(3.2, 1.4, 2.4), Position = spot.Position, Color = Color3.fromRGB(78, 78, 84), Material = Enum.Material.Slate })
-	ForgePlace.solid(m, spot, bench, { room = true, tier = math.ceil(p.tier / 2) })
+	ForgePlace.solid(m, spot, bench, { room = true, tier = Homes.forgeTier(p.tier, rooms) })
+	if (rooms or 0) >= 3 then
+		local mid = at + V(0, 0, (p.back + d / 2) / 2)
+		for k, r in { { 5.2, Color3.fromRGB(52, 48, 66), Enum.Material.Slate }, { 4.7, Color3.fromRGB(150, 128, 214), Enum.Material.Neon }, { 4.4, Color3.fromRGB(46, 42, 60), Enum.Material.Slate } } do
+			part(m, { Name = "Rug", Shape = Enum.PartType.Cylinder, Size = V(0.1 + k * 0.03, r[1] * 2, r[1] * 2), CFrame = CFrame.new(mid + V(0, 0.05 + k * 0.02, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = r[2], Material = r[3], CanCollide = false })
+		end
+	end
 	prompt(bench, "ForgePrompt", "Forge", "Your forge")
 	-- the gear rack: a frame with a sword on it
 	local rack = part(m, { Name = "GearRack", Size = V(1.2, 6, 6), Position = at + p.rack + V(0, 3, 0), Color = Color3.fromRGB(70, 56, 44), Material = Enum.Material.Wood })
@@ -271,223 +281,10 @@ function Homes.build(parent: Instance, tier: number, at: Vector3): (Model, any)
 	return m, p
 end
 
--- ── the door in the city, entering and leaving ───────────────────────────────
--- the street door a home is behind: a walk-up's door on the South Bank (Map.shops), the one
--- nearest the district's middle; any street door if the map has none there
-function Homes.pickDoor(Map: any): any?
-	local best, bestD = nil, math.huge
-	local d = Map.district and Map.district("southbank")
-	local centre: Vector3? = nil
-	if d and d.i0 and Map.blockCenter then
-		centre = (Map.blockCenter(d.i0, d.j0) + Map.blockCenter(d.i1, d.j1)) / 2
-	end
-	for _, shop in Map.shops or {} do
-		local inSouth = Map.districtAt and Map.districtAt(shop.door)
-		local score = (if centre then (V(shop.door.X - centre.X, 0, shop.door.Z - centre.Z)).Magnitude else 0) + (if inSouth and inSouth.id == "southbank" then 0 else 100000)
-		if score < bestD then
-			best, bestD = shop, score
-		end
-	end
-	return best
-end
-
 -- where you stand when you come out: on the street in front of the door, facing the road
 function Homes.streetFor(door: any): CFrame
 	local out = door.door + door.dir * Homes.STREET + V(0, 3, 0)
 	return facing(out, door.dir)
-end
-
-function Homes.install(L: any): any
-	local S, Map, walking = L.S, L.Map, L.walking
-	local lifeOf = L.lifeOf
-	local world: Instance = L.world
-	local inBusy: (Player) -> boolean = L.busy or function()
-		return false
-	end
-	local pack = (L.sim or S.sim).pack
-	local folder = Instance.new("Folder")
-	folder.Name = "Homes"
-	folder.Parent = world
-	local api: any = { inside = {} :: { [Player]: any } }
-	local slots: { [number]: Player } = {}
-	local function slotFor(player: Player): number
-		for k, p in slots do
-			if p == player then
-				return k
-			end
-		end
-		local k = 1
-		while slots[k] do
-			k += 1
-		end
-		slots[k] = player
-		return k
-	end
-	local function toast(player: Player, text: string)
-		pcall(S.pushTo, player, { toast = text })
-	end
-	local function homeOf(player: Player): (any, any)
-		local session = S.sessions[player]
-		local life = session and lifeOf(session)
-		local h = life and life.home
-		local def = h and pack.homes and pack.homes[h.id]
-		return life, def
-	end
-
-	local door = Homes.pickDoor(Map)
-	api.door = door
-	api.street = if door then Homes.streetFor(door) else nil
-
-	function api.forget(player: Player)
-		local inside = api.inside[player]
-		api.inside[player] = nil
-		if inside and inside.model then
-			inside.model:Destroy()
-		end
-		for k, p in slots do
-			if p == player then
-				slots[k] = nil
-			end
-		end
-	end
-
-	-- in: the inside is built for this player (for the home they have now), and they stand in it
-	function api.enter(player: Player): (boolean, string?)
-		if not walking[player] then
-			return false, "Walk the city first."
-		end
-		if inBusy(player) then
-			return false, "Not now: finish the fight first."
-		end
-		local life, def = homeOf(player)
-		if not life then
-			return false, "You need a life to go home."
-		end
-		if not def then
-			return false, "This could be your door. Buy a home in the shop (GEAR, then the shop's HOMES tab)."
-		end
-		local tier = Homes.tierOf(def.tier)
-		local have = api.inside[player]
-		if have and (have.tier ~= tier or not have.model.Parent) then
-			have.model:Destroy()
-			have = nil
-		end
-		if not have then
-			local at = Homes.slotAt(slotFor(player))
-			local model, plan = Homes.build(folder, tier, at)
-			model.Name = "Home_" .. tostring(player.UserId)
-			have = { model = model, plan = plan, tier = tier, at = at }
-			api.inside[player] = have
-			for _, pp in model:GetDescendants() do
-				if pp:IsA("ProximityPrompt") then
-					(pp :: ProximityPrompt).Triggered:Connect(function(who: Player)
-						if who ~= player then
-							return
-						end
-						if pp.Name == "ForgePrompt" then
-							if S.HunterForge and S.HunterForge.openFor then
-								S.HunterForge.openFor(player)
-							end
-						elseif pp.Name == "GearPrompt" then
-							pcall(S.pushTo, player, { openGear = true })
-						elseif pp.Name == "RestPrompt" then
-							local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-							if hum and hum.Health > 0 then
-								hum.Health = hum.MaxHealth
-							end
-							toast(player, "You rest for a while. You feel fully healed.")
-						elseif pp.Name == "LeavePrompt" then
-							api.leave(player)
-						end
-					end)
-				end
-			end
-		end
-		local ch = player.Character
-		if not ch then
-			return false, "Your Hunter isn't in the city."
-		end
-		-- (streaming: the inside is there before you are, so you never drop through its floor)
-		pcall(function()
-			player:RequestStreamAroundAsync(have.at, 3)
-		end)
-		ch:PivotTo(CFrame.new(have.at) * have.plan.spawn)
-		ch:SetAttribute("AtHome", true)
-		toast(player, "Home: " .. tostring(def.name) .. ". The forge bench, the gear rack and the bed are yours.")
-		return true, nil
-	end
-
-	-- out: onto the street in front of the house, facing the road
-	function api.leave(player: Player): boolean
-		local have = api.inside[player]
-		local ch = player.Character
-		if ch then
-			ch:SetAttribute("AtHome", nil)
-		end
-		if ch and api.street then
-			pcall(function()
-				player:RequestStreamAroundAsync(api.street.Position, 3)
-			end)
-			ch:PivotTo(api.street)
-		end
-		if have then
-			api.forget(player)
-		end
-		return have ~= nil
-	end
-
-	-- standing at their own forge bench (server/HunterForge asks: it is a forge like the city's)
-	function api.atBench(player: Player): boolean
-		local have = api.inside[player]
-		local ch = player.Character
-		local root = ch and ch:FindFirstChild("HumanoidRootPart")
-		return have ~= nil and root ~= nil and ((root :: BasePart).Position - (have.at + have.plan.bench)).Magnitude <= 14
-	end
-
-	function api.isHome(player: Player): boolean
-		return api.inside[player] ~= nil
-	end
-
-	-- the door on the street: a sign over it and the prompt
-	if door then
-		local host = Instance.new("Part")
-		host.Name = "HomeDoor"
-		host.Anchored, host.CanCollide, host.CanQuery, host.CanTouch = true, false, false, false
-		host.Transparency = 1
-		host.Size = V(4, 7, 1)
-		host.CFrame = facing(door.door + V(0, 3.8, 0) + door.dir * 0.6, door.dir)
-		host.Parent = folder
-		local sign = Instance.new("Part")
-		sign.Name = "HomeSign"
-		sign.Anchored, sign.CanCollide, sign.CanQuery, sign.CanTouch = true, false, false, false
-		sign.Size = V(6, 1.4, 0.3)
-		sign.Color = Color3.fromRGB(40, 46, 60)
-		sign.CFrame = facing(door.door + V(0, 9.4, 0) + door.dir * 0.5, door.dir)
-		sign.Parent = folder
-		local g = Instance.new("SurfaceGui")
-		g.Face = Enum.NormalId.Front
-		g.CanvasSize = Vector2.new(400, 90)
-		local tl = Instance.new("TextLabel")
-		tl.Size = UDim2.fromScale(1, 1)
-		tl.BackgroundTransparency = 1
-		tl.Text = "HOME"
-		tl.TextScaled = true
-		tl.Font = Enum.Font.GothamBold
-		tl.TextColor3 = Color3.fromRGB(236, 226, 200)
-		tl.Parent = g
-		g.Parent = sign
-		local pp = prompt(host, "HomePrompt", "Go home", "Your front door")
-		pp.MaxActivationDistance = 12
-		pp.Triggered:Connect(function(player: Player)
-			local ok, why = api.enter(player)
-			if not ok and why then
-				toast(player, why)
-			end
-		end)
-		api.prompt = pp
-	end
-
-	return api
 end
 
 return Homes
