@@ -325,6 +325,21 @@ function G.ensure(sim: any, life: any)
 		gd.vice = nil
 		gd.favour = 0
 	end
+	-- Nobody is put in a guild they didn't pick. The one card that signs you (the Kestrel Guild's
+	-- chapter, a choice you make) names its guild; any other guild career without a guild (a life
+	-- saved before guilds, a guild that's gone) carries on as a freelancer, rank kept.
+	if inCareer and not gd.guild then
+		if life.flags.hc_kestrel and G.byId.kestrel and not (gd.former and gd.former.kestrel) then
+			gd.guild = "kestrel"
+			gd.joined = gd.joined or life.year
+			gd.favour = math.max(gd.favour or 0, 20)
+			gd.loyalty = math.max(gd.loyalty or 0, 30)
+			count(gd, "join_career")
+		elseif sim.pack.careers and sim.pack.careers.freelance_hunter then
+			life.career.id = "freelance_hunter"
+			count(gd, "freelance_kept")
+		end
+	end
 	life.flags.gd_member = if gd.guild then true else nil
 	for _, t in G.TIER_ORDER do
 		life.flags["gd_tier_" .. t] = nil

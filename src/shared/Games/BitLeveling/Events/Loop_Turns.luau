@@ -7,7 +7,7 @@
 ]]
 local K = require(script.Parent.Parent:WaitForChild("LifeLoopsKit"))
 local function turn(id: string, at: number, when: any, title: string, art: string, text: string, choices: { any }): any
-	when.age = { at, at + 6 }
+	when.age = { at, at + 8 }
 	when.notFlags = { "ll_turned_" .. at }
 	for _, c in choices do
 		c[3].setFlags = c[3].setFlags or {}

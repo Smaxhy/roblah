@@ -29,6 +29,9 @@
 		    opts.you = { look, weapon?, rank?, class? }   who walks in at the end (your own Hunter)
 		    opts.ready() -> bool    the title is up: until then the logo stays on the dark (the
 		                            title's own logo starts in the same spot, so nothing cuts)
+		    opts.prep               OpeningCutscene.prepare(pref), begun under the loading screen. Without
+		                            it the film gets ready itself, behind its black
+		    If somebody in it isn't whole in time, the short cut plays; if you aren't, none does
 		OpeningCutscene.plan(pref) -> { shots, length }        pure (tests, the picture strip)
 ]]
 
@@ -166,6 +169,149 @@ local LINES = {
 	you = { 0.35, "Twelve years later." },
 }
 
+-- ── getting it ready ─────────────────────────────────────────────────────────
+-- everybody who is in it, built in the wings while the loading screen is up (client/init.client): the
+-- street standing, each body whole and dressed, its sounds and pictures here. Returns at once:
+--     prep.count(pref) -> done, total      prep.whole(pref) -> boolean      prep.why
+-- "short" only needs you and the street. Nobody is shown who isn't whole (OpeningCutscene.play)
+local function facing(Skyline: any): CFrame
+	return CFrame.lookAt(Vector3.zero, (Skyline.point(CX, 0.4, 600) - Skyline.point(CX, 0.4, 700)).Unit)
+end
+local FEW = { you = true }
+function OpeningCutscene.prepare(pref: string?, who: any?): any
+	local full = pref == "full"
+	local Skyline = optional("BackdropSkyline")
+	local Ready = optional("FigureReady")
+	local folder = Instance.new("Folder")
+	folder.Name = "OpeningCutscene"
+	folder:SetAttribute("ClientScene", true)
+	local prep: any = { cast = {}, all = {}, folder = folder, gone = false, made = 0, lost = 0, of = if full then 13 else 1, sounds = false }
+	local function add(id: string, a: any?, dx: number, z: number)
+		prep.made += 1
+		if not a then
+			prep.lost += 1
+			prep.why = id .. " couldn't be built"
+			return
+		end
+		if prep.gone then
+			a:destroy()
+			return
+		end
+		a:hide()
+		a.home = folder
+		a:place(CFrame.new(Skyline.point(CX + dx, 0.4, z)) * facing(Skyline))
+		prep.cast[id] = a
+		table.insert(prep.all, a)
+		task.wait()
+	end
+	function prep.count(p: string?, dressed: boolean?): (number, number)
+		local whole = p == "full"
+		local done, total = 0, 1
+		if Skyline and Skyline.isReady() and Skyline.stage("arrival") ~= nil then
+			done += 1
+		end
+		if whole then
+			total += 1
+			done += if prep.sounds then 1 else 0
+		end
+		for id, a in prep.cast do
+			if whole or FEW[id] then
+				local ok, d, t = pcall(Ready.count, a.model, dressed)
+				local fine, why = a:whole()
+				total += 1 + (if ok then t else 0)
+				done += (if fine then 1 else 0) + (if ok then d else 0)
+				if not fine then
+					prep.why = id .. ": " .. tostring(why)
+				end
+			end
+		end
+		if whole then
+			total += math.max(0, prep.of - prep.made) + prep.lost
+		elseif not prep.cast.you then
+			total += 1
+		end
+		return done, total
+	end
+	function prep.whole(p: string?, dressed: boolean?): boolean
+		if prep.gone or not Ready then
+			return false
+		end
+		if not prep.cast.you or (p == "full" and not (prep.built and prep.cast.child and prep.cast.tor)) then
+			return false
+		end
+		local d, t = prep.count(p, dressed)
+		return d >= t
+	end
+	function prep.destroy()
+		prep.gone = true
+		for _, a in prep.all do
+			a:destroy()
+		end
+		folder:Destroy()
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			Skyline.build()
+			while not prep.gone and not Skyline.isReady() do
+				task.wait()
+			end
+			if prep.gone then
+				return
+			end
+			Skyline.cinematic(true)
+			Skyline.shot("arrival", true) -- (its street goes up now, not when the film begins)
+			local room = Actors.wings() or folder
+			local G = who or OpeningCutscene.GROWN
+			local you = Actors.person(room, { name = "You", preset = G.preset, look = G.look, weapon = if G.weapon then (if type(G.weapon) == "table" then G.weapon else { base = G.weapon, stars = 3 }) else nil, rank = G.rank, class = G.class, civilian = G.civilian, accessories = G.accessories })
+			if you then
+				you:sheathe(true)
+			end
+			add("you", you, 0, CHILD_Z)
+			if full then
+				add("child", Actors.person(room, { name = "Child", look = OpeningCutscene.CHILD.look, civilian = true, scale = OpeningCutscene.CHILD.scale }), 0, CHILD_Z)
+				for _, p in PARTY do
+					if prep.gone then
+						return
+					end
+					add(p.id, Actors.person(room, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class }), p.dx, p.z)
+				end
+				add("beast", Actors.monster(room, BEAST), 0, GATE_Z)
+				local crowd = if Skyline.isLite() then 3 else 4
+				prep.of = 9 + crowd
+				for i = 1, crowd do
+					if prep.gone then
+						return
+					end
+					local c = CROWD[i]
+					add("crowd" .. i, Actors.person(room, { name = "Crowd" .. i, look = c[3], civilian = true }), c[1], c[2])
+				end
+			end
+			prep.built = true
+		end)
+		if not ok then
+			prep.why = tostring(err)
+		end
+	end)
+	-- (its sounds and pictures: asked for now, and waited for a few seconds, never for good)
+	task.spawn(function()
+		task.delay(6, function()
+			prep.sounds = true
+		end)
+		pcall(function()
+			local shared = ReplicatedStorage:WaitForChild("LifeSim", 5) :: any
+			local m = (require(shared:WaitForChild("Config", 5)) :: any).music
+			local list = m and m.enabled ~= false and m.moods and m.moods[(m.places and m.places.opening) or "hero"]
+			local want: { any } = {}
+			if list and list[1] then
+				table.insert(want, "rbxassetid://" .. tostring(list[1]))
+			end
+			game:GetService("ContentProvider"):PreloadAsync(want)
+		end)
+		prep.sounds = true
+	end)
+	return prep
+end
+
 -- ── playing it ──────────────────────────────────────────────────────────────
 function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal: (() -> ())?, opts: any?)
 	local full = pref == "full"
@@ -208,7 +354,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		f.Parent = gui
 		return f
 	end
-	local fade = frame({ Name = "Fade", Size = UDim2.fromScale(1, 1), ZIndex = 8 })
+	-- (Active: while the film is up no press goes through it to the title building behind)
+	local fade = frame({ Name = "Fade", Size = UDim2.fromScale(1, 1), ZIndex = 8, Active = true })
 	local barTop = frame({ Name = "BarTop", Size = UDim2.fromScale(1, 0.085), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 5 })
 	local barLow = frame({ Name = "BarLow", Size = UDim2.fromScale(1, 0.085), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 5 })
 	local vp = Vector2.new(1280, 720)
@@ -332,6 +479,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	folder:SetAttribute("ClientScene", true)
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "OpeningGrade"
+	local prep: any = o.prep
+	local unready: string? = nil
 	local ended = false
 	local function finish()
 		if ended then
@@ -358,6 +507,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			end)
 		end
 		folder:Destroy()
+		if prep then
+			prep.destroy()
+		end
 		grade:Destroy()
 	end
 
@@ -375,10 +527,11 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			return not skipped
 		end
 		if not hold(Skyline.isReady) then
+			unready = "the city isn't up"
 			return
 		end
 		Skyline.cinematic(true)
-		Skyline.shot(if full then "arrival" else "arrivalDawn", true)
+		Skyline.shot("arrival", true)
 		local camera = Workspace.CurrentCamera :: Camera
 		camera.CameraType = Enum.CameraType.Scriptable
 		local function look(shot: any, k: number)
@@ -399,6 +552,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		if not hold(function()
 			return Skyline.stage("arrival") ~= nil
 		end) then
+			unready = "the street isn't up"
 			return
 		end
 		local set = Skyline.stage("arrival")
@@ -406,59 +560,46 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		local lite = Skyline.isLite()
 		grade.Contrast, grade.Saturation = 0.06, 0.04
 		grade.Parent = Lighting
-		folder.Parent = Workspace
 		if full then
 			StageFx.warm()
 		end
 
 		-- the actors, each on its mark (made before the first frame: nothing is built mid-shot)
-		local waiting = Instance.new("Folder")
-		waiting.Name = "Waiting"
-		local cast: { [string]: any } = {}
-		local all: { any } = {}
+		if not prep then
+			prep = OpeningCutscene.prepare(pref, o.you)
+		end
+		-- (whole, or it isn't shown: the whole film, else its short end, which only needs you)
+		local wait_ = os.clock() + (if o.prep then 1.5 else 9)
+		hold(function()
+			return prep.whole(pref) or os.clock() > wait_
+		end)
+		if skipped or not live then
+			return
+		end
+		if not prep.whole(pref, true) then
+			if full and prep.whole("short", true) then
+				full = false
+				plan = OpeningCutscene.plan("short")
+			else
+				unready = prep.why or "it wasn't built in time"
+				return
+			end
+		end
+		local cast, all = prep.cast, prep.all
+		folder:Destroy()
+		folder = prep.folder
+		folder.Parent = Workspace
+		for id, a in cast do
+			-- (who is in the first picture comes on; the rest wait for their moment)
+			if full and (id == "child" or string.sub(id, 1, 5) == "crowd") then
+				a:show()
+			end
+		end
+		local you, tor = cast.you, cast.tor
 		local function mark(dx: number, z: number, y: number?): Vector3
 			return Skyline.point(CX + dx, y or 0.4, z)
 		end
-		local toGate = CFrame.lookAt(Vector3.zero, (mark(0, 600) - mark(0, 700)).Unit)
-		local function add(id: string, a: any?, dx: number, z: number)
-			if a then
-				a:place(CFrame.new(mark(dx, z)) * toGate)
-				cast[id] = a
-				table.insert(all, a)
-			end
-			return a
-		end
-		local G = o.you or OpeningCutscene.GROWN
-		local you = add("you", Actors.person(folder, { name = "You", preset = G.preset, look = G.look, weapon = if G.weapon then (if type(G.weapon) == "table" then G.weapon else { base = G.weapon, stars = 3 }) else nil, rank = G.rank, class = G.class, civilian = G.civilian, accessories = G.accessories }), 0, CHILD_Z)
-		if you then
-			you:sheathe(true)
-			you:hide()
-		end
-		local tor = nil
-		if full then
-			for _, p in PARTY do
-				if skipped then
-					return
-				end
-				local a = add(p.id, Actors.person(folder, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class }), p.dx, p.z)
-				if a then
-					a:hide()
-				end
-				task.wait()
-			end
-			tor = cast.tor
-			add("child", Actors.person(folder, { name = "Child", look = OpeningCutscene.CHILD.look, civilian = true, scale = OpeningCutscene.CHILD.scale }), 0, CHILD_Z)
-			for i, c in CROWD do
-				if i <= (if lite then 3 else 4) then
-					add("crowd" .. i, Actors.person(folder, { name = "Crowd" .. i, look = c[3], civilian = true }), c[1], c[2])
-				end
-			end
-			local beast = Actors.monster(folder, BEAST)
-			if beast then
-				add("beast", beast, 0, GATE_Z)
-				beast:hide()
-			end
-		end
+		local toGate = facing(Skyline)
 		local fx = StageFx.new(folder, { lite = lite })
 		-- one lamp of our own on whoever the shot is about: the Gate's light on a face
 		local key = fx:lamp(BLUE, 16, 0)
@@ -859,8 +1000,14 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			end })
 		end
 
-		-- its pictures and meshes first, a moment at most
-		local until_ = os.clock() + (if full then 1.2 else 0.6)
+		if not full then
+			Skyline.shot("arrivalDawn", true)
+			local first1 = plan.shots[1]
+			local eye, to, fov = look(first1, 0)
+			camera.CFrame, camera.FieldOfView = CFrame.lookAt(eye, to), fov
+		end
+		-- (its light and its first picture settle)
+		local until_ = os.clock() + 0.3
 		hold(function()
 			return os.clock() > until_
 		end)
@@ -921,7 +1068,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					a.ground = CFrame.new(leap.from:Lerp(leap.to, k) + V(0, math.sin(k * math.pi) * leap.high, 0)) * a.ground.Rotation * CFrame.Angles(0, 0, 0)
 					a:_put()
 				end
-				if a.model.Parent then
+				if a.model.Parent and not a.hidden then
 					guarded(function()
 						a:step(step)
 					end)
@@ -960,10 +1107,12 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	end)
 	if not okPlay then
 		warn("[BitLeveling] the opening broke and was ended: " .. tostring(err))
+	elseif unready and not skipped then
+		warn("[BitLeveling] the opening wasn't whole in time (" .. unready .. "): straight to the title")
 	end
 
 	-- out: to the same dark the title comes up from, the logo still on it
-	local cut = skipped or not okPlay
+	local cut = skipped or not okPlay or unready ~= nil
 	if cut then
 		caption.Visible, skip.Visible = false, false
 		fade.BackgroundColor3 = C.shade
@@ -977,7 +1126,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	end
 	-- (the name on the dark until what's next is up, then away: this yields to nobody)
 	task.spawn(function()
-		barTop.Visible, barLow.Visible = false, false
+		barTop.Visible, barLow.Visible, skip.Visible = false, false, false
 		if o.ready then
 			if not logo then
 				logo = Logo.build(gui, { size = Logo.sizeFor(vp), z = 10 })
@@ -993,6 +1142,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				task.wait(0.05)
 			end
 		end
+		fade.Active = false -- (from here the presses are the title's)
 		tween(fade, 0.45, { BackgroundTransparency = 1 })
 		if logo then
 			tween(logo.line, 0.2, { TextTransparency = 1 })

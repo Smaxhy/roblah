@@ -176,6 +176,12 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		if at then
 			table.remove(Sheets.stack, at)
 		end
+		if not panel.Parent or not scrim.Parent then
+			if onClosed then
+				onClosed() -- (its screen was cleared away under it)
+			end
+			return
+		end
 		Kit.tween(scrim, Theme.motion.close, { BackgroundTransparency = 1 })
 		-- (UI/Motion) out the way it came: a phone's drops away, a computer's goes at once
 		Motion.exit(panel, if low then 0.96 else 0.98)
@@ -232,6 +238,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	end
 	Motion.enter(panel, if low then 0.96 else 0.98)
 	table.insert(Sheets.stack, close)
+	local guard = Kit.guard(content, { frame = panel, close = function()
+		close()
+	end })
 	-- with a gamepad, put the selection inside the new sheet
 	if Sheets.focus then
 		task.delay(0.35, function()
@@ -240,7 +249,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			end
 		end)
 	end
-	return { content = content, close = close, header = header, panel = panel, isClosed = function()
+	return { content = content, close = close, header = header, panel = panel, guard = guard, isClosed = function()
 		return closed
 	end, hug = function(narrow: boolean?)
 		-- a page that holds little is as tall as what it holds (and, narrow, a card's width)
@@ -706,7 +715,7 @@ function Sheets.activitiesContent(ctx, content: Instance, layer: Instance, leave
 	end
 
 	-- the tiles: work first, then every kind of thing to do (UI/DoTab)
-	local wideContent = (content :: any).AbsoluteSize.X >= 520
+	local wideContent = Kit.sizeOf(content).X >= 520
 	DoTab.fill(ctx, sheet.content, life, run, sheet.close, if wideContent then 3 else 2)
 end
 
@@ -1499,7 +1508,7 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 	-- (a laptop or a tablet: a window in the middle, wide enough for the gear page; a phone: a
 	-- tall sheet)
 	local gui = screenGuiOf(layer)
-	local roomy = Theme.isHunter() and gui ~= nil and gui.AbsoluteSize.X >= 760
+	local roomy = Theme.isHunter() and gui ~= nil and Kit.sizeOf(gui).X >= 760
 	local sheet = Sheets.open(layer, if Theme.isHunter() then "Life & job" else "Life", nil, if roomy then { wide = true, center = true, maxWidth = 980 } elseif Theme.isHunter() then { tall = true } else nil)
 	-- one row of words, the one you're on underlined; the sheet is named after it
 	local select: (string) -> ()

@@ -325,8 +325,8 @@ local stock = table.clone(weights)
 local LET = { "e", "d", "c", "b", "a", "s" }
 local BARE, MANY, WIDE, CHIPS, TWICE, YOUNG = {}, {}, {}, {}, {}, {}
 local chipsSeen = 0
-local view = sim.view
-sim.view = function(self: any, life: any)
+local view = sim.cardView
+sim.cardView = function(self: any, life: any)
 	local v = view(self, life)
 	if v.pending and META[life.pending] then
 		local shown = v.pending.title .. "|" .. v.pending.text
@@ -395,6 +395,19 @@ do
 	local grown, thin, count = 0, 0, {}
 	local reviews, posts = 0, 0
 	local turned, turns, ends, olds = 0, 0, 0, 0
+	-- (every other life would like somebody to share it with, and says so when it's asked: a home
+	-- is a choice, so a coin tossed for it proves nothing either way)
+	local wants, shared, alone = false, 0, 0
+	ctx.pick = function(_life: any, ev: any, opts: any): any
+		if wants and ev and (string.sub(ev.id, 1, 8) == "llh_meet" or ev.id == "llh_match") then
+			for _, c in opts do
+				if c.index == 1 then
+					return c
+				end
+			end
+		end
+		return nil
+	end
 	local saved = {}
 	local function number(x: any, path: string)
 		if type(x) == "function" or type(x) == "userdata" or type(x) == "thread" then
@@ -411,9 +424,18 @@ do
 				weights[j] = if kind == "civ" then stock[j] else (if LET[j] == kind then 1 else 0)
 			end
 			rec = { loop = {}, seen = {}, big = {} }
+			wants = i % 2 == 1
+			local homesWere = homes
 			local life = V.startLife(ctx, V.newProfile("Yoon"), 900 + i * 31 + #kind * 7, {})
 			V.playLife(ctx, life, 40 + i, { maxAge = if kind == "civ" then 82 else 62, people = true })
-			if life.age >= 40 then
+			if wants and life.age >= 45 then
+				if homes > homesWere then
+					shared += 1
+				else
+					alone += 1
+				end
+			end
+			if life.age >= 44 then
 				turned += 1
 				turns += if life.flags.ll_turned_35 then 1 else 0
 			end
@@ -466,9 +488,10 @@ do
 	check(reviews >= N, reviews .. " promotions were asked for")
 	check((count.work or 0) > 0 and (count.money or 0) > 0, string.format("work %d, money %d, home %d", count.work or 0, count.money or 0, count.home or 0))
 	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0 and (N < 3 or ((count.trouble or 0) > 0 and (count.name or 0) > 0)), string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
-	check(turned > 0 and turns == turned, string.format("%d of %d lives past 40 had their turn at 35", turns, turned))
+	check(turned > 0 and turns == turned, string.format("%d of %d lives past 44 had had their turn at 35", turns, turned))
 	check(ends == olds, string.format("%d of %d old lives are told by what they chose", ends, olds))
-	check(#YOUNG == 0 and homes >= N - 1, string.format("%d homes were shared, by grown people every one", homes), first(YOUNG))
+	ctx.pick = nil
+	check(#YOUNG == 0 and (shared > 0 or shared + alone < 2) and alone <= math.max(1, math.floor(shared / 3)), string.format("%d of the %d lives that wanted a home with somebody had one by 45 (%d homes in all), grown people every one", shared, shared + alone, homes), first(YOUNG))
 	check(#BARE == 0, "no card shows a bare word", first(BARE))
 	check(#CHIPS == 0 and chipsSeen > 50, chipsSeen .. " chips say what a choice moves, in words", first(CHIPS))
 	check(#WIDE == 0, "the screen is told of two bars at most, in words", first(WIDE))

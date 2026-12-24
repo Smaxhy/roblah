@@ -136,8 +136,25 @@ end
 -- (the loading screen, 7 seconds at least and 20 at most: the game, your save, the screens, and
 -- the figures you're about to see, whole. START NOW cuts it short after a while)
 local me = game:GetService("Players").LocalPlayer
+local openingPrep: any = nil
 if loadingScreen then
 	start("loading", function()
+		-- (the opening is made ready under this screen: its street, everybody in it, its music. What it
+		-- is, whole or short, comes with your save)
+		local function scene(): (boolean, number?)
+			if not openingNext or me:GetAttribute("IntroPref") == "off" then
+				return true
+			end
+			local pref = me:GetAttribute("IntroPref")
+			if not pref then
+				return false, 0
+			end
+			if not openingPrep then
+				openingPrep = require(script:WaitForChild("OpeningCutscene", 5) :: any).prepare(pref)
+			end
+			local d, t = openingPrep.count(pref)
+			return openingPrep.whole(pref), d / math.max(1, t)
+		end
 		local Boot: any = nil
 		pcall(function()
 			Boot = require(script:WaitForChild("Boot", 5) :: any)
@@ -205,9 +222,13 @@ if loadingScreen then
 			end },
 			{ text = "Building the city", weight = 2, max = 8, done = function()
 				pcall(figure.done) -- (your character is begun beside it, not after it)
+				if warmed then
+					pcall(scene)
+				end
 				return warmed
 			end },
 			figure,
+			{ text = "Setting the scene", weight = 4, max = 14, done = scene },
 		})
 		pcall(function()
 			kfd.BUDGET, kfd.ARMS_BUDGET = pace[1], pace[3]
@@ -233,6 +254,10 @@ end
 local introPref = me:GetAttribute("IntroPref") or "short"
 local playOpening = openingNext and introPref ~= "off"
 local revealed = false
+if openingPrep and not playOpening then
+	pcall(openingPrep.destroy)
+	openingPrep = nil
+end
 if loadingScreen then
 	task.spawn(function()
 		pcall(loadingScreen.finish, function()
@@ -253,7 +278,7 @@ if playOpening then
 				return called
 			end, function()
 				revealed = true
-			end, { ready = titleUp })
+			end, { ready = titleUp, prep = openingPrep })
 			local cam = game:GetService("Workspace").CurrentCamera
 			Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
 		end)
@@ -275,6 +300,9 @@ if playOpening then
 		end)
 	end
 	revealed = true
+	if openingPrep then
+		pcall(openingPrep.destroy)
+	end
 	-- (the opening's logo stays on the dark until the title is up: OpeningCutscene, opts.ready)
 end
 -- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)

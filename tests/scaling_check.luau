@@ -20,6 +20,7 @@
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
 local wantTable = process.args[1] == "table"
+local wantExtreme = process.args[1] == "extreme"
 local rig = Rig.new({ cframe = true })
 local env = rig.env
 local check = env.check
@@ -316,7 +317,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local hands = o.hands or SKILLED
 	local leads = {}
 	for _, m in who do
-		table.insert(leads, m.lead[math.max(gate, m.rank)]) -- (HunterPressure: rank itself is never answered)
+		table.insert(leads, m.lead[if o.answers then gate else math.max(gate, m.rank)]) -- (HunterPressure: rank itself is never answered)
 	end
 	table.sort(leads)
 	local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
@@ -466,6 +467,45 @@ end
 local function fights(m: any, gate: number, hands: any?): (number, number)
 	return many({ m }, gate, { hands = hands })
 end
+-- ON EXTREME (the owner: "actually has to be pretty hard"): bosses with far more Health
+-- that hit far harder. lune run tests/scaling_check extreme prints only this
+do
+	local d = (Rig.pack or env.pack).difficulties.extreme.foe
+	local function ex(o: any?): any
+		local out = o or {}
+		out.soft, out.bite, out.answers = d.hp * d.bossHp, d.dmg * d.bossDmg, d.answers
+		return out
+	end
+	local cells, sum = {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
+	for r = 1, 6 do
+		local c = { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
+		for _, class in Rig.CLASSES do
+			local m = rows[class][r].typical
+			local k = 1 / #Rig.CLASSES
+			c.typical += many({ m }, r, ex()) * k
+			c.expert += many({ m }, r, ex({ hands = EXPERT })) * k
+			c.best += many({ rows[class][r].up or rows[class][r].best }, r, ex({ hands = EXPERT })) * k
+			c.over += (if r < 6 then many({ rows[class][r + 1].typical }, r, ex()) else 0) * k
+			c.two += many({ m, rows.healer[r].typical }, r, ex()) * k
+		end
+		for key, v in c do
+			sum[key] += v / (if key == "over" then 5 else 6)
+		end
+		table.insert(cells, string.format("%s typical %.0f%% expert %.0f%% best+expert %.0f%% two %.0f%% a rank over %.0f%%", Rig.LETTER[r], c.typical * 100, c.expert * 100, c.best * 100, c.two * 100, c.over * 100))
+	end
+	print("EXTREME, a boss at your own rank")
+	for _, c in cells do
+		print("        " .. c)
+	end
+	check(sum.typical <= 0.15, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
+	check(sum.expert >= 0.5 and sum.expert <= 0.9, string.format("reading the marks well is the way (%.0f%%)", sum.expert * 100))
+	check(sum.best >= 0.7, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
+	check(sum.over >= 0.35 and sum.over <= 0.8, string.format("a rank over the Gate helps, and is no free win (%.0f%%)", sum.over * 100))
+	check(sum.two >= 0.3 and sum.two <= 0.8, string.format("with a healer beside you it's about even (%.0f%%)", sum.two * 100))
+	if wantExtreme then
+		process.exit(if env.fails() > 0 then 1 else 0)
+	end
+end
 print("4. bosses, alone, " .. N .. " fights each with fixed seeds")
 local even, over, over2, bover, expert, mash = {}, {}, {}, {}, {}, {}
 for r = 1, 6 do
@@ -549,12 +589,12 @@ do
 			table.insert(bits, string.format("%s in %s: %.0f%% (badly geared %.0f%%)", Rig.LETTER[gate + 1], Rig.LETTER[gate], good * 100, bad * 100))
 		end
 		print("        " .. table.concat(bits, "  "))
-		-- (Hard and Extreme: Dungeon's DANGER and the difficulty's own `foe`)
+		-- (Hard: Dungeon's DANGER and the difficulty's own `foe`; Extreme has its own table above)
 		local pack = Rig.pack or env.pack
-		for _, id in { "crisis", "extreme" } do
+		for _, id in { "crisis" } do
 			local d, low, sum = pack.difficulties[id], 1, 0
 			for _, class in Rig.CLASSES do
-				local rate = many({ rows[class][5].typical }, 4, { soft = 1.35 * d.foe.hp, bite = 1.2 * d.foe.dmg })
+				local rate = many({ rows[class][5].typical }, 4, { soft = 1.35 * d.foe.hp * (d.foe.bossHp or 1), bite = 1.2 * d.foe.dmg * (d.foe.bossDmg or 1), answers = d.foe.answers })
 				low = math.min(low, rate)
 				sum += rate / #Rig.CLASSES
 			end
@@ -603,9 +643,9 @@ do
 		end
 		return n / #l
 	end
-	check(avg(two) >= 0.35 and avg(two) <= 0.7, string.format("two typical Hunters a rank under win about half (%.0f%%)", avg(two) * 100))
-	check(avg(three) >= 0.45 and avg(three) <= 0.85, string.format("three, a little more (%.0f%%)", avg(three) * 100))
-	check(avg(partner) >= 0.2 and avg(partner) <= 0.6, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
+	check(avg(two) >= 0.5 and avg(two) <= 0.9, string.format("two typical Hunters a rank under win more often than not (%.0f%%)", avg(two) * 100))
+	check(avg(three) >= 0.55 and avg(three) <= 0.95, string.format("three, a little more (%.0f%%)", avg(three) * 100))
+	check(avg(partner) >= 0.25 and avg(partner) <= 0.75, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
 	check(avg(evenTwo) >= 0.85, string.format("and two at their own rank nearly always (%.0f%%)", avg(evenTwo) * 100))
 end
 

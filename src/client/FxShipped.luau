@@ -1101,6 +1101,9 @@ function FxShipped.cleanup()
 	end
 	table.clear(jobs)
 end
+function FxShipped.caps(): any
+	return caps
+end
 function FxShipped.counts(): any
 	return { emitters = nE, beams = nB, made = FxShipped.made }
 end

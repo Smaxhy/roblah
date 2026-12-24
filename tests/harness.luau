@@ -32,6 +32,10 @@ local Loader = require("./loader")
 local luneTypeof = typeof
 
 local Harness = {}
+-- { delay = seconds, none = true }: a slow line, a dead one (tests/press_check). real (the
+-- environment's RIG_REAL=1): signals are deferred, and a new GuiObject has no AbsoluteSize until the
+-- next frame, as on a real client
+Harness.net = { real = process.env.RIG_REAL == "1" } :: any
 
 -- ── signals ─────────────────────────────────────────────────────────────────
 local Signal = {}
@@ -85,7 +89,27 @@ local function resume(co, ...)
 	end
 end
 
+-- (Harness.asRoblox(true): events are deferred, as a new place has them: a handler runs once the code
+-- that set it off has yielded or ended, and not at all if it was disconnected by then)
+local deferredSignals = false
 function Signal:Fire(...)
+	-- (RIG_REAL asks for the same)
+	if (deferredSignals or Harness.net.real) and not self.now then
+		for _, conn in table.clone(self.conns) do
+			local args = table.pack(...)
+			table.insert(deferredQ, { co = coroutine.create(function()
+				if conn.Connected then
+					conn.fn(table.unpack(args, 1, args.n))
+				end
+			end), args = table.pack() })
+		end
+		local waiting = self.waiting
+		self.waiting = {}
+		for _, co in waiting do
+			table.insert(deferredQ, { co = co, args = table.pack(...) })
+		end
+		return
+	end
 	for _, conn in table.clone(self.conns) do
 		if conn.Connected then
 			local co = coroutine.create(conn.fn)
@@ -454,8 +478,58 @@ local function absRect(real, depth: number?)
 	return ax - anchor.X * w, ay - anchor.Y * h, w, h, ps * own
 end
 
+-- (Harness.asRoblox(true): what's new has no size until the next frame is laid out, and its size is
+-- told to whoever listens, as in Roblox. Only what somebody asked about is kept: `laid`)
+local lateLayout = false
+local laid: { [any]: { number } } = {}
+local laidReal: { [any]: any } = {}
+local function rectOf(real): (number, number, number, number)
+	if not lateLayout then
+		return absRect(real)
+	end
+	local k = keyOf(real)
+	local r = laid[k]
+	if not r then
+		r = { 0, 0, 0, 0 }
+		laid[k], laidReal[k] = r, real
+	end
+	return r[1], r[2], r[3], r[4]
+end
+local function layoutPass()
+	for k, r in laid do
+		local real = laidReal[k]
+		local ok, x, y, w, h = pcall(absRect, real)
+		local here = pcall(keyOf, real) and real.Parent ~= nil -- (gone: nobody asks again)
+		if not ok or not here then
+			laid[k], laidReal[k] = nil, nil
+			continue
+		end
+		local moved, sized = x ~= r[1] or y ~= r[2], w ~= r[3] or h ~= r[4]
+		if moved or sized then
+			r[1], r[2], r[3], r[4] = x, y, w, h
+			local p = proxyOf[real]
+			for _, key in { sized and "AbsoluteSize", sized and "AbsoluteWindowSize", moved and "AbsolutePosition" } do
+				if key then
+					if propSignals[p] and propSignals[p][key] then
+						propSignals[p][key]:Fire()
+					end
+					local changed = signalsOf[p] and signalsOf[p].Changed
+					if changed then
+						changed:Fire(key)
+					end
+				end
+			end
+		end
+	end
+end
+
+local born = byInstance() -- instance (real) -> the frame it was made in (RIG_REAL)
+local newborn = {} -- (the proxies of this frame)
 local function absolute(real, key: string)
-	local x, y, w, h = absRect(real)
+	if Harness.net.real and born[real] == frameNo then
+		return roblox.Vector2.new(0, 0)
+	end
+	local x, y, w, h = rectOf(real)
 	if key == "AbsoluteSize" or key == "AbsoluteWindowSize" then
 		return roblox.Vector2.new(w, h)
 	elseif key == "AbsolutePosition" then
@@ -492,6 +566,7 @@ function Methods.Destroy(p)
 	for _, item in list do
 		local sig = signalsOf[item] and signalsOf[item].Destroying
 		if sig then
+			sig.now = true -- (Lune can't read a thing once it is gone; Roblox can)
 			sig:Fire()
 		end
 	end
@@ -504,6 +579,7 @@ function Methods.Destroy(p)
 	local left = pp and signalsOf[pp] and signalsOf[pp].ChildRemoved
 	if left then
 		real.Parent = nil -- (it can still be read then; Lune's can't be once it is destroyed)
+		left.now = true
 		left:Fire(p)
 	end
 	real:Destroy()
@@ -604,6 +680,8 @@ function Methods.GetPropertyChangedSignal(p, prop)
 	local real = realOf[p]
 	if string.sub(prop, 1, 8) ~= "Absolute" then
 		local _ = readOr(real, prop, nil) -- (a typo in the name would fail here in ui_smoke)
+	elseif lateLayout and real:IsA("GuiBase2d") then
+		rectOf(real) -- (watched: its size is told once it's laid out)
 	end
 	propSignals[p] = propSignals[p] or {}
 	propSignals[p][prop] = propSignals[p][prop] or Signal.new()
@@ -634,6 +712,14 @@ function Methods.InvokeServer(p, ...)
 	local cb = callbacks[p]
 	assert(cb, "InvokeServer with no OnServerInvoke set")
 	remoteCalls += 1
+	-- (tests/press_check: a slow line, or one that never brings an answer)
+	local net = Harness.net
+	if net.delay and coroutine.isyieldable() then
+		task.wait(net.delay)
+	end
+	if net.none then
+		return nil
+	end
 	-- a round trip takes a moment, and the server's rate limit counts on os.clock
 	now += 0.13
 	local args = marshal({ ... }, "args")
@@ -852,6 +938,15 @@ meta.__index = function(p, key)
 			return real[key]
 		end)
 		return if okV and vel ~= nil then vel else roblox.Vector3.zero
+	end
+	if key == "Name" or key == "Parent" then
+		-- (a thing that is gone still has its name in Roblox, and no parent; Lune raises)
+		local okN, n = pcall(function()
+			return real[key]
+		end)
+		if not okN then
+			return if key == "Name" then "" else nil
+		end
 	end
 	local v = real[key]
 	if type(v) == "function" then
@@ -1087,10 +1182,31 @@ end
 
 -- ── one frame of the world ──────────────────────────────────────────────────
 local runService = nil
+local function frameSignal()
+	local s = Signal.new()
+	s.now = true -- (the frame itself: never deferred)
+	return s
+end
 local function step()
 	frameNo += 1
+	if #newborn > 0 then
+		local list = newborn
+		newborn = {}
+		for _, p in list do
+			local ps = propSignals[p]
+			for _, key in { "AbsoluteSize", "AbsolutePosition", "AbsoluteContentSize", "AbsoluteWindowSize" } do
+				if ps and ps[key] then
+					ps[key]:Fire()
+				end
+			end
+		end
+	end
 	now += FRAME
 	updateTweens()
+	if lateLayout then
+		layoutPass()
+		flushDeferred()
+	end
 	if runService then
 		for _, fn in runService.bound do
 			local ok, err = pcall(fn, FRAME)
@@ -1126,6 +1242,11 @@ local function step()
 		flushDeferred()
 	end
 	flushDeferred()
+end
+
+-- as a real place does it: events deferred, sizes known a frame late (tests/as_roblox_check)
+function Harness.asRoblox(on: boolean)
+	deferredSignals, lateLayout = on, on
 end
 
 -- ── boot ────────────────────────────────────────────────────────────────────
@@ -1209,9 +1330,9 @@ function Harness.boot(dev, opts)
 			s = tweenService()
 		elseif name == "RunService" then
 			s = {
-				Heartbeat = Signal.new(),
-				RenderStepped = Signal.new(),
-				Stepped = Signal.new(),
+				Heartbeat = frameSignal(),
+				RenderStepped = frameSignal(),
+				Stepped = frameSignal(),
 				PreRender = Signal.new(),
 				PreSimulation = Signal.new(),
 				PostSimulation = Signal.new(),
@@ -1386,6 +1507,10 @@ function Harness.boot(dev, opts)
 		Instance = {
 			new = function(className, parent)
 				local p = wrap(roblox.Instance.new(className))
+				if Harness.net.real and realOf[p]:IsA("GuiBase2d") then
+					born[realOf[p]] = frameNo
+					table.insert(newborn, p)
+				end
 				if parent then
 					p.Parent = parent
 				end
@@ -1654,6 +1779,7 @@ function Harness.boot(dev, opts)
 			return marshal(callbacks[requestFn](p, action, marshal(payload, "player args")), "player response")
 		end, p
 	end
+	h.net = Harness.net
 	return h
 end
 

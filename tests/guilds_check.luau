@@ -965,6 +965,25 @@ do
 	local stray = hunter(6303, 3, "guild_hunter", "busan", 3)
 	G.ensure(sim, stray)
 	check(G.state(stray).guild == nil and stray.career and stray.career.id == "freelance_hunter" and stray.career.rank == 3, "a guild career with no guild (an old save) goes on freelance, rank kept, not into a guild picked for it")
+	-- (the Kestrel Guild's own card says "you signed": it does, once. Whoever left it, or was put
+	-- out of it, isn't put back when the life loads)
+	local signed = hunter(6305, 3, "guild_hunter", "busan", 3)
+	signed.flags.hc_kestrel = true
+	G.ensure(sim, signed)
+	check(G.state(signed).guild == "kestrel" and signed.career.rank == 3, "whoever pressed Join on Kestrel's card is in Kestrel")
+	for _, how in { "leave", "expel" } do
+		local gone = hunter(6306, 3, "guild_hunter", "busan", 3)
+		gone.flags.hc_kestrel = true
+		G.ensure(sim, gone)
+		G.leave(sim, gone, {}, if how == "expel" then "You were put out." else nil)
+		local loaded = serde.decode("json", serde.encode("json", gone))
+		G.ensure(sim, loaded)
+		if loaded.career == nil then
+			loaded.career = { id = "guild_hunter", rank = 3, years = 3, performance = 50 }
+		end
+		G.ensure(sim, loaded)
+		check(G.state(loaded).guild == nil and loaded.flags.hc_kestrel, "and whoever then " .. (if how == "expel" then "was put out" else "left") .. " isn't put back when the life loads")
+	end
 	local chose = hunter(6304, 3, nil, "busan")
 	local busanGuild = nil
 	for _, g in Guilds.list do

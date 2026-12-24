@@ -88,6 +88,9 @@ Rig.run(h, function()
 		pcall(h.dismissDaily)
 		pcall(s.run, h)
 		h.wait(s.settle or 0.6)
+		if s.after then
+			pcall(s.after, h)
+		end
 		if s.name == "hud" then
 			break
 		end
@@ -112,6 +115,7 @@ Rig.run(h, function()
 	local HL = h.require(h.clientRoot.HunterLive)
 	local Layers = h.ui("Layers")
 	local Notices = h.require(h.clientRoot.Notices)
+	h.ui("FirstTips").stop() -- (they point at a thing on purpose; and go when a window opens)
 	local Prompt = h.ui("Prompt")
 	local Kit = h.ui("Kit")
 	h.vtask.spawn(function()

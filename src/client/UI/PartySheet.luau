@@ -28,6 +28,7 @@ local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
+local Shared = require(script.Parent:WaitForChild("Kit")) :: any
 local C = Kit.C
 local make = Kit.make
 local LETTERS = Kit.LETTERS
@@ -472,6 +473,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		TweenService:Create(stampLabel, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
 	end
 
+	Shared.guard(body, { frame = frame, close = PartySheet.close })
 	render()
 	Kit.pop(frame, 0.94)
 	if not view then
