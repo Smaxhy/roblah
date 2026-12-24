@@ -803,7 +803,7 @@ function HunterLive.install(S)
 			more += if Up then Up.body(session).pool - 1 else 0 -- (a class upgrade's deeper pool)
 			faster += WeaponBuffs.passive(buffOf(life)).manaRegen - 1 -- (a weapon whose buff brings MP back)
 			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) + 0.5))
-			faster = if faster > 0 then Scaling.soft(faster, 0.4, 0.6) else faster
+			faster = if faster > 0 then Scaling.soft(faster, 0.3, 0.35) else faster
 		end
 		-- (slower while casting: server/HunterLive/Ways)
 		regen = if PW.ways then PW.ways.pool(player, max, Abilities.MANA.regen, faster) else max * Abilities.MANA.regen
