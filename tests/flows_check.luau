@@ -770,6 +770,59 @@ Rig.run(h, function()
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "return" })
 	end)
 
+	-- ── 10c. a birthday while you walk: its card waits at home ──
+	-- (the year can turn in the city: the whole crew ages together, or an admin does it. The card
+	-- isn't put over the street, is not lost, and is up when you are back on the life screen)
+	section("10c. a year that turns in the city")
+	step("a birthday in the city", function()
+		local life = L()
+		check(walking() and HL and HL.walking, "walking the city")
+		life.pending = nil
+		local age0 = life.age
+		local res = S.ageUpNow(p1, S.sessions[p1])
+		check(res and res.ok and life.age == age0 + 1, "a year turns in the city", res and res.error)
+		-- (whatever the year dealt, Rank Day's own card is the one that must not be lost)
+		life.pending = nil
+		life.flags.aw_done, life.flags.licensed = nil, nil
+		life.pending = "aw_rankday_E"
+		res.life = S.sim:view(life)
+		res.applyAll = true
+		S.pushTo(p1, res)
+		h.wait(3)
+		check(life.pending == "aw_rankday_E", "Rank Day waits on the server", life.pending)
+		check(not h.has("EventCard") and not h.has("RankDay"), "nothing opens over the street")
+		HL.goLife()
+		h.wait(2)
+		h.settle()
+		check(not (HL and HL.walking), "back in the life")
+		for _ = 1, 60 do
+			if h.has("EventCard") then
+				break
+			end
+			if h.has("SkipDialogue") then
+				h.press("SkipDialogue")
+			end
+			h.wait(0.5)
+		end
+		check(h.has("EventCard"), "and the Rank Day card is on the screen")
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.8)
+		life = L()
+		check(life.pending ~= "aw_rankday_E" and life.flags.licensed == true, "one press: licensed", life.pending)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.clearPending()
+		h.actions.walkCity()
+		h.wait(2)
+		h.settle()
+		check(walking() and HL and HL.walking, "and back into the city")
+	end)
+
 	-- ── 11. MAIN MENU from the city, and back in ──
 	section("11. MAIN MENU, and back into the city")
 	step("main menu", function()
