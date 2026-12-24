@@ -176,6 +176,12 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		if at then
 			table.remove(Sheets.stack, at)
 		end
+		if not panel.Parent or not scrim.Parent then
+			if onClosed then
+				onClosed() -- (its screen was cleared away under it)
+			end
+			return
+		end
 		Kit.tween(scrim, Theme.motion.close, { BackgroundTransparency = 1 })
 		-- (UI/Motion) out the way it came: a phone's drops away, a computer's goes at once
 		Motion.exit(panel, if low then 0.96 else 0.98)
@@ -232,6 +238,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	end
 	Motion.enter(panel, if low then 0.96 else 0.98)
 	table.insert(Sheets.stack, close)
+	local guard = Kit.guard(content, { frame = panel, close = function()
+		close()
+	end })
 	-- with a gamepad, put the selection inside the new sheet
 	if Sheets.focus then
 		task.delay(0.35, function()
@@ -240,7 +249,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			end
 		end)
 	end
-	return { content = content, close = close, header = header, panel = panel, isClosed = function()
+	return { content = content, close = close, header = header, panel = panel, guard = guard, isClosed = function()
 		return closed
 	end, hug = function(narrow: boolean?)
 		-- a page that holds little is as tall as what it holds (and, narrow, a card's width)

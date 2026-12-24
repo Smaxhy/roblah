@@ -32,6 +32,10 @@ local Loader = require("./loader")
 local luneTypeof = typeof
 
 local Harness = {}
+-- { delay = seconds, none = true }: a slow line, a dead one (tests/press_check). real (the
+-- environment's RIG_REAL=1): signals are deferred, and a new GuiObject has no AbsoluteSize until the
+-- next frame, as on a real client
+Harness.net = { real = process.env.RIG_REAL == "1" } :: any
 
 -- ── signals ─────────────────────────────────────────────────────────────────
 local Signal = {}
@@ -86,6 +90,25 @@ local function resume(co, ...)
 end
 
 function Signal:Fire(...)
+	-- (RIG_REAL: as a place with SignalBehavior Deferred does it: the handlers run once this thread
+	-- has yielded, and one that was disconnected by then doesn't run at all)
+	if Harness.net.real and not self.now then
+		for _, conn in table.clone(self.conns) do
+			if conn.Connected then
+				table.insert(deferredQ, { co = coroutine.create(function(...)
+					if conn.Connected then
+						conn.fn(...)
+					end
+				end), args = table.pack(...) })
+			end
+		end
+		local late = self.waiting
+		self.waiting = {}
+		for _, co in late do
+			table.insert(deferredQ, { co = co, args = table.pack(...) })
+		end
+		return
+	end
 	for _, conn in table.clone(self.conns) do
 		if conn.Connected then
 			local co = coroutine.create(conn.fn)
@@ -454,7 +477,12 @@ local function absRect(real, depth: number?)
 	return ax - anchor.X * w, ay - anchor.Y * h, w, h, ps * own
 end
 
+local born = byInstance() -- instance (real) -> the frame it was made in (RIG_REAL)
+local newborn = {} -- (the proxies of this frame)
 local function absolute(real, key: string)
+	if Harness.net.real and born[real] == frameNo then
+		return roblox.Vector2.new(0, 0)
+	end
 	local x, y, w, h = absRect(real)
 	if key == "AbsoluteSize" or key == "AbsoluteWindowSize" then
 		return roblox.Vector2.new(w, h)
@@ -492,6 +520,7 @@ function Methods.Destroy(p)
 	for _, item in list do
 		local sig = signalsOf[item] and signalsOf[item].Destroying
 		if sig then
+			sig.now = true -- (Lune can't read a thing once it is gone; Roblox can)
 			sig:Fire()
 		end
 	end
@@ -504,6 +533,7 @@ function Methods.Destroy(p)
 	local left = pp and signalsOf[pp] and signalsOf[pp].ChildRemoved
 	if left then
 		real.Parent = nil -- (it can still be read then; Lune's can't be once it is destroyed)
+		left.now = true
 		left:Fire(p)
 	end
 	real:Destroy()
@@ -634,6 +664,14 @@ function Methods.InvokeServer(p, ...)
 	local cb = callbacks[p]
 	assert(cb, "InvokeServer with no OnServerInvoke set")
 	remoteCalls += 1
+	-- (tests/press_check: a slow line, or one that never brings an answer)
+	local net = Harness.net
+	if net.delay and coroutine.isyieldable() then
+		task.wait(net.delay)
+	end
+	if net.none then
+		return nil
+	end
 	-- a round trip takes a moment, and the server's rate limit counts on os.clock
 	now += 0.13
 	local args = marshal({ ... }, "args")
@@ -852,6 +890,15 @@ meta.__index = function(p, key)
 			return real[key]
 		end)
 		return if okV and vel ~= nil then vel else roblox.Vector3.zero
+	end
+	if key == "Name" or key == "Parent" then
+		-- (a thing that is gone still has its name in Roblox, and no parent; Lune raises)
+		local okN, n = pcall(function()
+			return real[key]
+		end)
+		if not okN then
+			return if key == "Name" then "" else nil
+		end
 	end
 	local v = real[key]
 	if type(v) == "function" then
@@ -1089,6 +1136,18 @@ end
 local runService = nil
 local function step()
 	frameNo += 1
+	if #newborn > 0 then
+		local list = newborn
+		newborn = {}
+		for _, p in list do
+			local ps = propSignals[p]
+			for _, key in { "AbsoluteSize", "AbsolutePosition", "AbsoluteContentSize", "AbsoluteWindowSize" } do
+				if ps and ps[key] then
+					ps[key]:Fire()
+				end
+			end
+		end
+	end
 	now += FRAME
 	updateTweens()
 	if runService then
@@ -1386,6 +1445,10 @@ function Harness.boot(dev, opts)
 		Instance = {
 			new = function(className, parent)
 				local p = wrap(roblox.Instance.new(className))
+				if Harness.net.real and realOf[p]:IsA("GuiBase2d") then
+					born[realOf[p]] = frameNo
+					table.insert(newborn, p)
+				end
 				if parent then
 					p.Parent = parent
 				end
@@ -1654,6 +1717,7 @@ function Harness.boot(dev, opts)
 			return marshal(callbacks[requestFn](p, action, marshal(payload, "player args")), "player response")
 		end, p
 	end
+	h.net = Harness.net
 	return h
 end
 

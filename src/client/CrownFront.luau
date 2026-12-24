@@ -107,7 +107,7 @@ function F.on(gui,root,call,toast,sound,d)
     if d.star or d.fall or d.impact then effects(root,d,sound) return end
     if d.closed then F.clear() return end
     if not panel then
-        chip=Kit.new("TextButton",{Name="DefendCity",Text="DEFEND CITY",AutoButtonColor=true,Visible=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,47),Size=UDim2.fromOffset(190,36),BackgroundColor3=UC.panel,BackgroundTransparency=.1,BorderSizePixel=0,TextColor3=UC.text,FontFace=Theme.fonts.display,TextSize=14,ZIndex=56,Parent=gui},{Kit.Kit.corner(10),Kit.stroke(UC.strokeHi,1,Kit.KEYLINE)})
+        chip=Kit.new("TextButton",{Name="DefendCity",Text="DEFEND CITY",AutoButtonColor=true,Visible=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,47),Size=UDim2.fromOffset(190,36),BackgroundColor3=UC.panel,BackgroundTransparency=.1,BorderSizePixel=0,TextColor3=UC.text,FontFace=Theme.fonts.display,TextSize=14,ZIndex=56,Parent=gui},{Kit.corner(10),Kit.stroke(UC.strokeHi,1,Kit.KEYLINE)})
         chip.Activated:Connect(function() panel.Visible=not panel.Visible end)
         panel=Kit.panel({Name="OldCrowns",AutomaticSize=Enum.AutomaticSize.None,Size=UDim2.fromOffset(360,330),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Visible=false,ZIndex=56,Parent=gui})
         local scale=Instance.new("UIScale",panel)
