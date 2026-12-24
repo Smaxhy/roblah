@@ -632,6 +632,9 @@ function wrap(real)
 			if k == "CurrentCamera" then
 				return wrapOut(real:FindFirstChild("CurrentCamera")) -- (offline the property isn't there)
 			end
+			if k == "ViewportSize" and real:IsA("Camera") then
+				return roblox.Vector2.new(1280, 720)
+			end
 			local okGet, v = pcall(function()
 				return real[k]
 			end)
@@ -699,6 +702,7 @@ end, HasTag = function()
 	return false
 end, AddTag = function() end, RemoveTag = function() end }
 Loader.globals = {
+	workspace = Loader.globals.workspace,
 	Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
