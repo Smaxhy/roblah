@@ -28,7 +28,8 @@
 	  delay, color, color1, alpha, rot, spin, bright, dark = true (lit by the world, like a
 	  scorch mark), grow (the size curve), frames, offset (studs along `up`: a crescent's centre),
 	  wipe = seconds (drawn on from its left side to its right in that time, then gone the same way
-	  over the rest of its life: a crescent that follows the blade); wipeBack = true: from the right
+	  over the rest of its life: a crescent that follows the blade); wipeBack = true: from the right;
+	  headAt = function(age) -> 0..1: how much of it is drawn, when it isn't even in time
 
 	THE BUDGET: at most CAPS[tier].sprites sprites and .planes planes at once (a PC at a high
 	graphics level 260 / 36, any other PC 90 / 12, a phone or a low level 36 / 5); past it, a new
@@ -189,6 +190,7 @@ local freePlanes: { any } = {}
 local active: { any } = {} -- sprites and planes on screen now
 local nSprites, nPlanes = 0, 0
 local trails: { any } = {}
+local JUMP = 12 -- studs in one frame that no weapon or shot covers
 FxSprites.made = { sprites = 0, planes = 0 } -- (instances ever made: the pool's size)
 
 local function setImage(img: ImageLabel, content: any)
@@ -504,6 +506,7 @@ function FxSprites.plane(tex: string, o: any): boolean
 	r.offset = o.offset or 0
 	r.lift = o.lift or 0
 	r.wipeBack = o.wipeBack == true
+	r.headAt = o.headAt
 	r.wipe = if type(o.wipe) == "number" and o.wipe > 0 then o.wipe else nil
 	pcall(function()
 		if r.wipe and not r.grad then
@@ -551,10 +554,28 @@ function FxSprites.step(dt: number)
 		if not okP or typeof(p) ~= "Vector3" or tr.t > (tr.o.dur or 0.3) then
 			table.remove(trails, i)
 		else
+			-- (as many as the time asks for, and enough that a fast tip leaves a line and not a row of
+			-- dots; laid along the way it came, never in one heap)
+			local due = 0
 			while tr.t >= tr.next do
 				tr.next += tr.o.every or 0.03
+				due += 1
+			end
+			local way = if tr.last then (p - tr.last).Magnitude else 0
+			if way > JUMP then
+				-- (moved there, not swung there: a Gate, a respawn. Nothing is drawn across it)
+				tr.last, way = nil, 0
+			end
+			local size = tr.o.sprite and tr.o.sprite.size
+			local wide = if type(size) == "table" then size[1][2] else tonumber(size) or 1
+			if tr.o.line and way > 0.05 then
+				due = math.clamp(math.ceil(way / math.max(0.12, wide * 0.42)), due, tr.o.line)
+			elseif way < 0.05 then
+				due = math.min(due, 1) -- (standing still: no heap of them)
+			end
+			for k = 1, due do
 				local so = table.clone(tr.o.sprite or {})
-				so.at = p
+				so.at = if tr.last then tr.last:Lerp(p, k / due) else p
 				if tr.last and so.align then
 					so.vel = (p - tr.last) / math.max(dt, 1 / 240) * (so.velScale or 0.05)
 				end
@@ -630,7 +651,7 @@ function FxSprites.step(dt: number)
 				r.img.Rotation = r.rot + r.spin * age
 				r.rotNow = r.img.Rotation
 				if r.wipe then
-					local h = age / r.wipe
+					local h = if r.headAt then r.headAt(age) else age / r.wipe
 					local tail = math.clamp((age - r.wipe * 0.7) / math.max(0.02, r.life - r.wipe * 0.7), 0, 1)
 					r.head, r.tail = h * 1.06, tail * tail
 					r.grad.Transparency = wipeSeq(r.head, r.tail)

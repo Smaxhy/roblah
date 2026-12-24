@@ -217,19 +217,19 @@ do
 			choice("Ask the class for scraps  •  Share the secret","charisma","tideClass","Your whole class launched a fleet. One boat got stuck on a reef beside a second lighthouse.","reef",4),
 		})
 	card("key","The key with no teeth",
-		"The brass key fits a hole in your lunchbox. A light shines on the ceiling. It shows a tower off Jeju and a bell with two ropes. Which rope will you pull?",
+		"The brass key fits a hole in your lunchbox. A light shines on the ceiling. It shows a tower in the sea and a bell with two ropes. Which rope will you pull?",
 		{
-			choice("Gold  •  Call the lost boats home","charisma","tideGold","A horn sounded far away. Open TAXI → Story journal in the city and follow the missing ferry."),
-			choice("Green  •  Hear the missing captain","intelligence","tideGreen","'I'm still here.' The voice was yours. Open TAXI → Story journal in the city and follow the missing ferry."),
+			choice("Gold  •  Call the lost boats home","charisma","tideGold","A horn sounded, a very long way out. Then six more, one after another, like people answering a register."),
+			choice("Green  •  Hear the missing captain","intelligence","tideGreen","'I'm still here,' said the bell. The voice was yours, only older. It sounded quite cheerful about it."),
 		})
 	card("reef","Two towers, one shadow",
 		"Iseul sends a picture of the reef. One tower is real. One is a reflection. In the reflection you are the captain. Your ship is sinking.",
 		{
-			choice("Send your boats through the mirror","willpower","tideGreen","Your reflection caught a rope. Follow the missing ferry in TAXI → Story journal to meet the other captain."),
-			choice("Break the mirror to free the ship","strength","tideGold","A golden bell fell out of the glass. Follow the missing ferry in TAXI → Story journal to find its twin."),
+			choice("Send your boats through the mirror","willpower","tideGreen","Your reflection caught a rope, and winked at you. You hadn't winked."),
+			choice("Break the mirror to free the ship","strength","tideGold","A golden bell fell out of the glass, the size of a thimble. Somewhere far away, another one rang."),
 		})
 	card("home","One last crossing",
-		"The morning after you rang the Jeju bell, your old lunchbox opens. Iseul steps out, as tall as you. 'Your turn to be captain.' She offers you a paper hat.",
+		"The morning after you rang the bell in the tower, your old lunchbox opens. Iseul steps out, as tall as you. 'Your turn to be captain.' She offers you a paper hat.",
 		{
 			choice("Take the night shift  •  Lose some calm","willpower","tideCaptain","At midnight you heard a spoon on a lid. A little kid needed directions. You knew the tune.",nil,nil,-2),
 			choice("Start a ferry school  •  Teach the tune","charisma","tideSchool","The first lesson was how to fold a boat. The second was how to listen when someone taps back."),

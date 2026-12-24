@@ -27,7 +27,7 @@ A short map of what exists now. The sections below go deeper.
 | Assets | very expensive things that do something: buildings, relics, a lot, a healer on call | `Games/BitLeveling/Assets.luau`, `Estate.luau`, `client/UI/AssetsUI.luau` | `assets_check` |
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
-| Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
+| Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
 | Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and answering a strong party. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
@@ -808,7 +808,7 @@ been dragged into the place. What changed (each with a line in the Studio health
   "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
   `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
 - **Weapon models**: every one of the 431 weapons is its own Blender model, packed in the place
-  (`Hunter/WeaponPack`, 3.2 MB, its own folder: `pack_kit.py` never touches it). Each is a short function
+  (`Hunter/WeaponPack`, 3.4 MB, its own folder: `pack_kit.py` never touches it). Each is a short function
   named by the weapon's id: `tools/blender/wk_each_s.py` (then `_a _b _c _d _e`, a file a grade);
   `weapons_kit.py` has the twelve Raid Kit arms. `wk_each.py` says how they're written (outlines, blades,
   hilts, shields, bows, books), `wk_core.py` has the modelling tools. **A new weapon**: give it an entry in
@@ -829,6 +829,17 @@ been dragged into the place. What changed (each with a line in the Studio health
   lies along the bow (`ArrowFloat`, attribute Rest); `WeaponIdle` nocks it when the bow is held upright. `tests/weapon_kit_check` (every
   weapon has its own design, no two share an outline), `tests/weapon_grip_check -- all` (every weapon in
   every blow of its chain, and put away).
+- **What the weapon models cost** (`tests/weapon_load_check`): a weapon's meshes take at most 2.5 ms of a
+  frame (`KitFromData.ARMS_BUDGET`; a big mesh is spread over several frames), yours first. Someone
+  else's weapon is drawn with about 4,000 triangles at most (the packer makes the heaviest ones a lighter
+  second mesh: `wk_pack.FAR_TRIS`) and only within 95 studs (`KitDresser.ARM_RADIUS`); past that its plain
+  blocks show. At most 180,000 triangles are kept (`ARMS_TRIS`, a phone 60,000): what no one has worn for
+  longest is let go. The real memory and frame time have to be read in Studio.
+- **A picture of any weapon** for a menu: `client/WeaponIcon.new(parent, gearId, { size = ... })` gives an
+  ImageLabel, painted once on the client from the weapon's own model and kept (`WeaponIcon.set` puts
+  another weapon's in a reused row). Needs the same setting as the meshes (Allow Mesh / Image APIs);
+  without it the label stays clear and has the attribute Missing. `tests/weapon_icon_check -- all` paints
+  every one. The best S weapons' own grips are in `tools/blender/wk_grips.py`.
 - **Holsters**: `WeaponGrips.CARRY` says where and which way (hipL, hipR, hips, beltR, lowBack, backUp, back,
   backPole, backX, backFlat); `Hunter/Holsters` brings the weapon in until it touches what is worn there
   (any build, a coat, a pack, a cape) each time it's put away. `tests/holster_check`.
@@ -1516,10 +1527,13 @@ The islands are **not** places to travel to. They exist only while their arc run
   next one in words. Config: `hunterLive.arcs.clock` (slots and lengths), `hunterLive.arcs.islands = false` to
   keep both shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
-  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`). 6 min before, the patrol
-  boats leave and the island is built out at sea, 45 parts a frame. On the hour the boats take whoever says
-  yes. 50 min of operation, then up to 6 quiet minutes, then everyone is brought home and the ground is taken
-  away, 90 parts a frame.
+  Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`), and the island starts going up out at sea:
+  `pacer` in `IslandArcs` gives it about a millisecond of work, then a rest of 0.12 s (4 ms every frame when a
+  server is late or the mod menu asks). 6 min before, the patrol boats leave. On the hour the boats take whoever
+  says yes. 50 min of operation; the way to the boss opens by itself after 30; a boss still standing at the end
+  gets the boats' `grace` (6 min more). Then up to 6 quiet minutes, everyone is brought home and the ground is
+  taken away, a millisecond a frame. A crew that lands late gets shorter stages (`longest`), so the boss is up at
+  least four minutes before the end, plus the grace.
 - **Closed means closed**: taxi, travel desk, City Line, call card, friend join, meet-a-friend and the harbour
   gangway all go through `IslandArcs R.board` / `R.can`, and say why and when next. Anyone found out there
   while it is shut is brought back within a second. `E.bigWait` keeps every other big event off from 20 min
@@ -1529,8 +1543,19 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **The ground**: `IslandLand.luau` turns a description (how far inland, how high, what kind, paths, caves)
   into merged blocks on a stepped grid. `IslandProps.luau` has the trees, houses, boats, walls. Each island
   module holds its shape, its `spots` (where things happen), its patrols' `rounds` and its `seals`.
-  Saltwind: about 5,200 parts, 1.9 million studs squared. Jeju: about 5,500 parts, 3.1 million. The land is
+  Saltwind: about 8,000 parts (3,575 solid), 1.9 million studs squared. Jeju: about 8,200 (4,230), 3.1 million; the test stops it there. The land is
   persistent for whoever is ashore (PersistentPerPlayer); the props stream.
+- **Nothing floats**: a standing piece (`Land.FEET`, by name) grows down until every corner of its foot is in the
+  earth; slopes get a bank of rock under them; things the operation sets down rest on the ground and are dressed
+  (`DRESS`). `lune run tests/island_seat_check` measures every piece's real corners. Offline, use
+  `tests/cframe.luau` for `CFrame`: Lune's own `lookAt` comes out transposed.
+- **Up close**: `Props.trail` wears a track into every path, lets turf creep over its edges and plants what grows
+  beside it (each island's own `grow`); `Props.vault` and `Props.tunnels` are the ribs, egg walls and frames of the
+  chambers; `Props.sea` runs water out to the horizon and stands the mainland's hills where it has to stop
+  (`Island.east`, `Island.north`). All of that is loose detail: not solid, no shadow, no raycasts.
+- **Getting about**: the furthest task is 78 s from the camp at a new Hunter's sprint (`island_ground_check`
+  measures every one). From the third stage a relief runner in the camp takes whoever asks to the front, once a
+  minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
 - **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
   (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
   heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
@@ -1543,3 +1568,19 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
+
+
+## 18. One life, one story (chapters, memory, and a limit on Gate errands)
+
+Read [STORY.md](STORY.md) first: what was wrong, how it works, how to add to it.
+
+| What | Where |
+| --- | --- |
+| Eight chapters, the cast, the steps in NEXT GOAL, the yearly director | `Games/BitLeveling/LifeStory.luau` (`pack.lifeStory`), one line in `Engine/Sim.luau` (`pack.lifeStory.direct`) |
+| What a life remembers; who is at a later Gate because of it | `Games/BitLeveling/Memory.luau` (`pack.memory`) |
+| The cards | `Events/Life_Family`, `Life_Rival`, `Life_Chapters`, `Life_City`, `Life_Echoes` |
+| For the screens | `life.opening.chapter` = `{ n, of, name, line, steps = { { text, why, done } }, people = { { role, id, name, alive } }, turned }`; a new chapter is a feed entry `kind = "chapter"` (the chapter card); `life.chapter` and `life.storyPages` feed the Goals sheet |
+| Tests | `tests/life_story_check` (goals, payoffs, memory, caps, two lives differ); `tests/_life` prints a whole life to read |
+
+Any card can now write `remember`, `person` and `page` in a result (checked by `Engine/Validate`).
+Nothing that can end a life comes by itself before 13, whatever a card's own `minAge` says.

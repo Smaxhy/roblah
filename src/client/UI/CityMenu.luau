@@ -53,6 +53,7 @@ CityMenu.HARD_HIT = 0.12 -- (this much of your Health in one blow closes the fig
 CityMenu.PLACES = {
 	bag = { group = "hunter", title = "Bag and gear", sub = "What you carry and wear", icon = "act.shield", key = "bag", corner = 8, fight = 2, short = "Gear" },
 	moves = { group = "hunter", title = "Moves", sub = "What each skill key does", icon = "misc.fight", key = "loadout", fight = 3 },
+	strings = { group = "hunter", title = "Weapon strings", sub = "What left and right clicks do", icon = "act.shield", key = "strings", fight = 3.5, short = "Strings" },
 	tree = { group = "hunter", title = "Skill tree", sub = "Spend your points", icon = "misc.star", key = "progress" },
 	class = { group = "hunter", title = "Class", sub = "Yours, and what comes next", icon = "tab.ranks", key = "upgrade" },
 	ride = { group = "hunter", title = "Ride", sub = "On or off your best one", icon = "act.bike", key = "mount" },
@@ -277,7 +278,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		b:SetAttribute("Item", item.id)
 		local rest = b.BackgroundTransparency
 		local tone = if item.danger then C.crimsonHi else C.text
-		local icon = Emblem.make(item.icon, if size then 18 else 22, if item.danger then C.crimsonHi else nil)
+		local icon = Emblem.make(item.icon, if size then 18 else 22, if item.danger then C.crimsonHi else C.accentHi)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = if tile then UDim2.new(0.5, 0, 0, 27) else UDim2.new(0, if size then 19 else 22, 0.5, 0)
 		icon.Parent = b

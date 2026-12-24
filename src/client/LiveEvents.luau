@@ -49,6 +49,27 @@ LiveEvents.KINDS = {
 	jeju = { word = "ISLAND ARC", color = Color3.fromRGB(255, 170, 96) },
 	invasion = { word = "INVASION", color = Color3.fromRGB(196, 150, 255) },
 }
+-- HOW TO JOIN, in one line a new player understands (nobody signs up: turning up is joining)
+LiveEvents.JOIN = {
+	["break"] = "Go there and beat the monsters in the street.",
+	worldBoss = "Go there and hit the boss.",
+	gateStorm = "Go there and step into any open Gate.",
+	crystalRain = "Go there and pick the crystals up.",
+	redAlarm = "Go there and lead people to the green light.",
+	patrol = "Go there and walk the route.",
+	bigHunt = "Go there and hunt with the others.",
+	invasion = "Go there and hold the line.",
+}
+local WAYS = { "E", "SE", "S", "SW", "W", "NW", "N", "NE" }
+-- "620 m NE" from here to there; nil when you stand in it
+local function wayTo(here: Vector3, at: Vector3): string?
+	local dx, dz = at.X - here.X, at.Z - here.Z
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d < 90 then
+		return nil
+	end
+	return string.format("%d m %s", math.floor(d / 10 + 0.5) * 10, WAYS[(math.floor((math.atan2(dz, dx) / (math.pi * 2)) * 8 + 0.5) % 8) + 1])
+end
 local SHELTER = Color3.fromRGB(104, 222, 150)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -189,14 +210,21 @@ local function card(v: any): any
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
 	make("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.8 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
-	make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, f)
-	local tag = label({ Name = "Kind", Text = K.word, FontFace = F.display, TextSize = 12, TextColor3 = K.color, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 14) }, head)
+	local tag = label({ Name = "Kind", Text = K.word, FontFace = F.display, TextSize = 13, TextColor3 = K.color, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 14) }, head)
 	-- (a long name wraps to a second line rather than shrinking out of reach or being cut off)
-	local title = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = if st.compact then 15 else 20, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = true }, head)
+	local title = label({ Name = "Title", Text = "", FontFace = F.title, TextSize = if st.compact then 15 else 19, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = true }, head)
 	local timer = label({ Name = "Timer", Text = "", FontFace = F.mono, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 60, 0, 34), Position = UDim2.new(1, -60, 0, 0) }, head)
 	local _ = tag
-	local sub = label({ Name = "Sub", Text = "", TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
+	-- (the way there and what to do: the first thing under the name, until you have a part in it)
+	local join = make("Frame", { Name = "Join", BackgroundColor3 = K.color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, f)
+	make("UICorner", { CornerRadius = UDim.new(0, 6) }, join)
+	make("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, join)
+	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, join)
+	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = if st.compact then 13 else 15, LayoutOrder = 1 }, join)
+	label({ Name = "How", Text = LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.", TextSize = if st.compact then 12 else 13, LayoutOrder = 2 }, join)
+	local sub = label({ Name = "Sub", Text = "", TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2 }, f)
 	local objective = label({ Name = "Objective", Text = "", FontFace = F.uiBold, TextSize = 13, LayoutOrder = 3 }, f)
 	local progress = label({ Name = "Progress", Text = "", TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 4, Visible = false }, f)
 	-- (an island arc: its tasks, the nearest first; what each one changes at the end)
@@ -207,12 +235,12 @@ local function card(v: any): any
 	local bossName = label({ Name = "BossName", Text = "", FontFace = F.display, TextSize = 13, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 14) }, bossBox)
 	local track = make("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 8), Position = UDim2.fromOffset(0, 16), BorderSizePixel = 0 }, bossBox)
 	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = K.color, Size = UDim2.fromScale(1, 1), BorderSizePixel = 0 }, track)
-	local bossHp = label({ Name = "BossHealth", Text = "", FontFace = F.mono, TextSize = 11, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 10), Position = UDim2.fromOffset(0, 25) }, bossBox)
+	local bossHp = label({ Name = "BossHealth", Text = "", FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 10), Position = UDim2.fromOffset(0, 25) }, bossBox)
 	-- the top damage
 	local top = make("Frame", { Name = "TopDamage", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 7, Visible = false }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 4) }, top)
 	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, top)
-	label({ Name = "Header", Text = "TOP DAMAGE", FontFace = F.display, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 0 }, top)
+	label({ Name = "Header", Text = "Most damage", FontFace = F.display, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 0 }, top)
 	local rows = {}
 	for i = 1, (if st.compact then 3 else 5) do
 		local row = make("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, Visible = false }, top)
@@ -222,8 +250,7 @@ local function card(v: any): any
 	end
 	local bounty = label({ Name = "Bounty", Text = "", TextSize = 12, TextColor3 = C.money, LayoutOrder = 8, Visible = false }, f)
 	local mine = label({ Name = "Mine", Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 9 }, f)
-	local far = label({ Name = "Far", Text = "", TextSize = 11, TextColor3 = C.faint, LayoutOrder = 10 }, f)
-	c = { frame = f, title = title, timer = timer, sub = sub, objective = objective, progress = progress, tasks = tasks, evac = evac, bossBox = bossBox, bossName = bossName, fill = fill, bossHp = bossHp, top = top, rows = rows, bounty = bounty, mine = mine, far = far, color = K.color }
+	c = { frame = f, title = title, timer = timer, sub = sub, objective = objective, progress = progress, tasks = tasks, evac = evac, bossBox = bossBox, bossName = bossName, fill = fill, bossHp = bossHp, top = top, rows = rows, bounty = bounty, mine = mine, far = far, join = join, color = K.color }
 	st.cards[v.id] = c
 	return c
 end
@@ -259,12 +286,12 @@ local function paint(c: any, v: any)
 			end
 		end
 		if type(v.camp) == "table" and (v.camp.lost or (tonumber(v.camp.hp) or 100) < 100) then
-			table.insert(lines, 1, if v.camp.lost then "<b>THE CAMP HAS FALLEN</b>" else string.format("Camp under attack: %d%%", v.camp.hp))
+			table.insert(lines, 1, if v.camp.lost then "<b>The camp has fallen</b>" else string.format("Camp under attack: %d%%", v.camp.hp))
 		end
 		c.tasks.Text = table.concat(lines, "\n")
 	end
 	if type(v.ash) == "table" then
-		c.objective.Text = if v.ash.state == "fall" then (if v.ash.safe then string.format("ASHFALL: stay in shelter (%d s)", v.ash.left or 0) else "ASHFALL: GET UNDER COVER") else string.format("Ash in %d s: find a roof, a cave or a waking grandfather", v.ash.left or 0)
+		c.objective.Text = if v.ash.state == "fall" then (if v.ash.safe then string.format("Ashfall: stay in shelter (%d s)", v.ash.left or 0) else "Ashfall: get under cover!") else string.format("Ash in %d s: find a roof, a cave or a waking grandfather", v.ash.left or 0)
 	end
 	local e = v.evac
 	c.evac.Visible = type(e) == "table"
@@ -314,7 +341,14 @@ local function paint(c: any, v: any)
 	if (tonumber(m.crystals) or 0) > 0 then
 		table.insert(bits, tostring(m.crystals) .. " crystals")
 	end
-	c.mine.Text = "YOUR PART: " .. (if #bits > 0 then table.concat(bits, " · ") else "get there and help")
+	c.part = #bits > 0
+	c.mine.Text = "Your part: " .. table.concat(bits, " · ")
+	c.mine.Visible = c.part
+	c.join.Visible = not c.part
+	local how = c.join:FindFirstChild("How")
+	if how then
+		how.Visible = not c.part
+	end
 end
 
 -- when something starts: an alert (UI/Alerts, the one look every notice has). A boss, a
@@ -386,6 +420,8 @@ local function setEvents(list: { any })
 		for id, c in st.cards do
 			c.sub.Visible = false
 			c.mine.Visible = id == first
+			-- (how to join says what to do: the task takes its place once you have a part)
+			c.objective.Visible = not (id == first and not c.part and not (c.view and c.view.ash))
 			if id ~= first then
 				for _, part in { c.progress, c.evac, c.bossBox, c.top, c.bounty } do
 					part.Visible = false
@@ -663,7 +699,9 @@ function LiveEvents.frame()
 		end
 		local at = v and v3(v.at)
 		if here and at then
-			c.far.Text = string.format("%s studs away", commas(Vector3.new(at.X - here.X, 0, at.Z - here.Z).Magnitude))
+			local way = wayTo(here, at)
+			c.far.Text = if way then way .. ", follow the light" else "You are here"
+			c.join.Visible = not c.part or way ~= nil
 		end
 	end
 	for _, mk in st.markers do
@@ -671,7 +709,7 @@ function LiveEvents.frame()
 			p.Transparency = if p.Name == "EventBeam" then (if walking then 0.55 else 1) else 1
 		end
 		if here and mk.far then
-			mk.far.Text = string.format("%s studs", commas(Vector3.new(mk.at.X - here.X, 0, mk.at.Z - here.Z).Magnitude))
+			mk.far.Text = string.format("%s m", commas(Vector3.new(mk.at.X - here.X, 0, mk.at.Z - here.Z).Magnitude))
 		end
 		local bb = mk.parts[2] and mk.parts[2]:FindFirstChild("Tag")
 		if bb then

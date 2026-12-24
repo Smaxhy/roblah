@@ -12,7 +12,8 @@
 		positions as u16 (X for every vertex, then Y, then Z; (p + 0.5) * 65535 in the unit box),
 		normals octahedral as u8 (x for every vertex, then y), flags 2: UVs as u16 (u, then v),
 		flags 4: four u8 per vertex (bone 1, weight 1, bone 2, weight 2; weights / 255, for each
-		vertex in turn as four planes), then 3 varints per triangle (0: the next new vertex; k: that
+		vertex in turn as four planes), flags 64: a colour as u8 (red, then green, then blue: the paint,
+		which multiplies the part's colour), then 3 varints per triangle (0: the next new vertex; k: that
 		vertex minus k).
 	The weapons (Hunter/WeaponPack, from tools/blender/wk_pack.py) are version 2, tighter: positions
 	on a grid of 4096 as steps from one vertex to the next, no normals (every face is flat: its own),
@@ -33,6 +34,7 @@
 		KitCodec.faceAxis(mesh, a, b, c)       -- world UVs: the axis a face is projected along (0, 1, 2)
 		KitCodec.uv(mesh, i, axis)             -- world UVs: u, v of vertex i projected along that axis
 		KitCodec.storedUV(mesh, i)             -- u, v stored for vertex i (flags 2)
+		KitCodec.color(mesh, i)                -- r, g, b (0..1) of vertex i (white if it carries none)
 		KitCodec.faceNormal(mesh, a, b, c)     -- a face's own normal, at the mesh's size in studs
 		KitCodec.paint(mesh)                   -- (painted) colours { { r, g, b } }, buffer of u8: a colour a triangle
 		KitCodec.weights(mesh, i)              -- b1, w1, b2, w2 (bones 1-based into the entry's bones; w 0: unused)
@@ -50,6 +52,7 @@ local writeu8, writeu32 = buffer.writeu8, buffer.writeu32
 KitCodec.FLAG_PROJECTED = 1
 KitCodec.FLAG_UV = 2
 KitCodec.FLAG_BONES = 4
+KitCodec.FLAG_COLORS = 64
 KitCodec.FLAG_FLAT = 8
 KitCodec.FLAG_PAINT = 16
 KitCodec.FLAG_SIZE = 32
@@ -70,7 +73,9 @@ do
 end
 KitCodec.ALPHABET_SIZE = 85
 
-function KitCodec.fromText(text: string): buffer
+-- (rest: called every little while by the slow ones, so whoever unpacks on a frame can wait for the
+-- next one: KitFromData.build)
+function KitCodec.fromText(text: string, rest: (() -> ())?): buffer
 	local groups = #text // 5
 	local out = buffer.create(groups * 4)
 	local byte = string.byte
@@ -80,6 +85,9 @@ function KitCodec.fromText(text: string): buffer
 		local a, b, c, d, e = byte(text, i, i + 4)
 		writeu32(out, o, (((V[a + 1] * 85 + V[b + 1]) * 85 + V[c + 1]) * 85 + V[d + 1]) * 85 + V[e + 1])
 		o += 4
+		if rest and o % 4096 == 0 then
+			rest()
+		end
 	end
 	return out
 end
@@ -176,11 +184,12 @@ local function fixedTables(): (Huff, Huff)
 	return fixedLit :: Huff, fixedDist :: Huff
 end
 
-function KitCodec.inflate(src: buffer, n: number, outLen: number): buffer
+function KitCodec.inflate(src: buffer, n: number, outLen: number, rest: (() -> ())?): buffer
 	local out = buffer.create(outLen)
 	local o = 0
 	local pos = 0
 	local bitbuf, bitcnt = 0, 0
+	local pause = if rest then 1024 else math.huge -- (the output byte it rests at next)
 
 	local function fill(want: number)
 		while bitcnt < want do
@@ -289,6 +298,10 @@ function KitCodec.inflate(src: buffer, n: number, outLen: number): buffer
 				lit, dist = huffman(ll, hlit), huffman(dl, hdist)
 			end
 			while true do
+				if o >= pause then
+					pause = o + 1024;
+					(rest :: any)()
+				end
 				local sym = decode(lit)
 				if sym < 256 then
 					writeu8(out, o, sym)
@@ -343,7 +356,7 @@ export type Mesh = {
 }
 
 -- a weapon's mesh (version 2), made whole: its mirrored faces added, its places as u16
-local function parseWeapon(buf: buffer): Mesh
+local function parseWeapon(buf: buffer, rest: (() -> ())?): Mesh
 	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
 	local size = { readf32(buf, 8), readf32(buf, 12), readf32(buf, 16) }
 	local off = 20
@@ -354,6 +367,9 @@ local function parseWeapon(buf: buffer): Mesh
 		for i = 0, nv - 1 do
 			q = (q + readu8(buf, lo + i) + readu8(buf, hi + i) * 256) % 4096
 			a[i + 1] = q
+		end
+		if rest then
+			rest()
 		end
 	end
 	off += 6 * nv
@@ -374,6 +390,9 @@ local function parseWeapon(buf: buffer): Mesh
 			idx = nextNew - code
 		end
 		writeu32(tri, k * 4, idx)
+		if rest and k % 3000 == 2999 then
+			rest()
+		end
 	end
 	local n = readu8(buf, off)
 	local colours = table.create(n)
@@ -407,6 +426,9 @@ local function parseWeapon(buf: buffer): Mesh
 		writeu32(tri, o + 8, other(readu32(tri, k * 12 + 4)))
 		writeu32(tri, o + 4, other(readu32(tri, k * 12 + 8)))
 		writeu8(which, nt + k, readu8(which, k))
+		if rest and k % 500 == 499 then
+			rest()
+		end
 	end
 	local out = buffer.create(6 * count)
 	for k = 1, 3 do
@@ -422,10 +444,10 @@ local function parseWeapon(buf: buffer): Mesh
 	} :: any
 end
 
-function KitCodec.parse(buf: buffer): Mesh
+function KitCodec.parse(buf: buffer, rest: (() -> ())?): Mesh
 	local version = readu8(buf, 0)
 	if version == 2 then
-		return parseWeapon(buf)
+		return parseWeapon(buf, rest)
 	end
 	if version ~= 1 then
 		error("KitCodec: an unknown mesh format (" .. tostring(version) .. ")", 0)
@@ -460,14 +482,18 @@ function KitCodec.parse(buf: buffer): Mesh
 		m.offW = off
 		off += 4 * nv
 	end
+	if band(flags, 64) ~= 0 then
+		m.offC = off
+		off += 3 * nv
+	end
 	m.offI = off
 	return m
 end
 
-function KitCodec.unpack(text: string, packed: number, raw: number): Mesh
-	local bytes = KitCodec.fromText(text)
-	local plain = KitCodec.inflate(bytes, packed, raw)
-	return KitCodec.parse(plain)
+function KitCodec.unpack(text: string, packed: number, raw: number, rest: (() -> ())?): Mesh
+	local bytes = KitCodec.fromText(text, rest)
+	local plain = KitCodec.inflate(bytes, packed, raw, rest)
+	return KitCodec.parse(plain, rest)
 end
 
 local Q = 1 / 65535
@@ -493,6 +519,16 @@ function KitCodec.normal(m: Mesh, i: number): (number, number, number)
 		return 0, 1, 0
 	end
 	return x / l, y / l, z / l
+end
+
+-- a vertex's paint (flags 64), each 0..1; white without it
+function KitCodec.color(m: Mesh, i: number): (number, number, number)
+	local at = m.offC
+	if not at then
+		return 1, 1, 1
+	end
+	local nv = m.nv
+	return readu8(m.buf, at + i) / 255, readu8(m.buf, at + nv + i) / 255, readu8(m.buf, at + 2 * nv + i) / 255
 end
 
 function KitCodec.triangles(m: Mesh): buffer
@@ -701,12 +737,12 @@ function KitCodec.text(entry: any): string?
 	return data and data[name] or nil
 end
 
-function KitCodec.load(entry: any): Mesh
+function KitCodec.load(entry: any, rest: (() -> ())?): Mesh
 	local text = KitCodec.text(entry)
 	if type(text) ~= "string" then
 		error("KitCodec: no packed data for " .. tostring(entry[1]), 0)
 	end
-	return KitCodec.unpack(text, entry[3], entry[4])
+	return KitCodec.unpack(text, entry[3], entry[4], rest)
 end
 
 -- (frees the data modules' strings once a kit is built: the meshes live in their EditableMeshes)

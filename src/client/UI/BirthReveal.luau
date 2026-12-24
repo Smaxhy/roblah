@@ -13,6 +13,7 @@
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
+local Motion = require(script.Parent.Motion)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -64,7 +65,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		new("Frame", {
 			Name = "Glow",
 			BackgroundColor3 = C.accent,
-			BackgroundTransparency = 0.82,
+			BackgroundTransparency = 0.9,
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 1),
@@ -73,7 +74,8 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			Parent = root,
 		}, { new("UIGradient", { Rotation = 270, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }) }) })
 	end
-	local hurry = false
+	-- (reduced motion: everything lands at once, readable, and a tap goes on)
+	local hurry = Motion.reduced()
 	local done = false
 	root.Activated:Connect(function()
 		if hurry then
@@ -141,13 +143,11 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = reels })
 		local edge: Frame? = nil
 		if hunter then
-			-- each reel on a lit card, a bar down its left edge that lights in what it lands on
-			row.BackgroundColor3 = C.panel
-			row.BackgroundTransparency = 0.2
+			-- (a plain row of the one look; the thin mark at its left takes the colour it lands on)
+			row.BackgroundColor3 = C.panelHi
+			row.BackgroundTransparency = 0.25
 			Kit.corner(10).Parent = row
 			Kit.padding(9, 16, 9, 20).Parent = row
-			Kit.stroke(C.accent, 1, 0.78).Parent = row
-			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(170, 178, 204), 90).Parent = row
 			row.Size = UDim2.new(1, 0, 0, 74)
 			local holder = Kit.edge(row, C.stroke, 3)
 			edge = holder:FindFirstChildOfClass("Frame") :: Frame?
@@ -163,8 +163,8 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			Size = UDim2.new(1, 0, 0, 16),
 			Text = label,
 			FontFace = if hunter then F.display else F.displayMed,
-			TextSize = if hunter then 11 else 13,
-			TextColor3 = C.faint,
+			TextSize = if hunter then 12 else 13,
+			TextColor3 = if hunter then C.sub else C.faint,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTransparency = 1,
 			ZIndex = 52,
@@ -370,7 +370,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 				TextTransparency = 1,
 				ZIndex = 52,
 				Parent = row.frame,
-			}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 14 else 15, MinTextSize = 10 }) })
+			}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 14 else 15, MinTextSize = 12 }) })
 			Kit.tween(l, 0.25, { TextTransparency = 0 })
 			sfx("click", { volume = 0.5, pitch = 1 + i * 0.08 })
 			if not hurry then
@@ -382,7 +382,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	-- the name, last (Hunter style: a card of its own under the reels, the name set heavy)
 	if hunter then
 		local card = new("Frame", { Name = "NameCard", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 110 else 96), LayoutOrder = 99, ZIndex = 51, Parent = column })
-		local cap = Kit.caps({ Text = "Your name", FontFace = F.display, TextSize = 11, TextColor3 = C.accent, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 14), TextTransparency = 1, ZIndex = 52, Parent = card })
+		local cap = Kit.caps({ Text = "Your name", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 14), TextTransparency = 1, ZIndex = 52, Parent = card })
 		local big = new("TextLabel", {
 			Name = "Name",
 			BackgroundTransparency = 1,
@@ -396,7 +396,6 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			ZIndex = 52,
 			Parent = card,
 		}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 54 else 42, MinTextSize = 18 }) })
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 200, 255)), Parent = big })
 		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if wide then 100 else 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
 		Kit.tween(cap, 0.4, { TextTransparency = 0 })
 		Kit.tween(big, 0.45, { TextTransparency = 0 })

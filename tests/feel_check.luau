@@ -45,7 +45,10 @@ for _, mode in { "high", "low", "bare" } do
 	local feel, grips = Loader.require(h.shared.Hunter.WeaponFeel), Loader.require(h.shared.Hunter.WeaponGrips)
 	PA.useGrips(grips)
 	PA.useFeel(feel)
-	HF.use({ feel = feel, grips = grips })
+	local Strings = Loader.require(h.shared.Hunter.ComboStrings)
+	PA.useStrings(Strings)
+	h.optional("PurposeFx").use({ ComboStrings = Strings, WeaponGrips = grips })
+	HF.use({ feel = feel, grips = grips, strings = Strings })
 	HF.init({ me = 1, root = h.wrap(h.fxRoot) })
 	HF.wire(PA)
 	local Weapons = Loader.require(h.shared.Hunter.Weapons)
@@ -144,6 +147,10 @@ for _, mode in { "high", "low", "bare" } do
 					local d = soles() - rest
 					if d < -0.1 then
 						under[id] = math.min(under[id] or 0, d)
+						if table.find(process.args, "--feet") then
+							local sw = t.swing
+							print(string.format("      %s %s %.2f", id, tostring(sw and (sw.info.move or sw.info.step or sw.info.id)), d))
+						end
 					elseif d > 0.42 then
 						floats[id] = math.max(floats[id] or 0, d)
 					end
@@ -152,14 +159,16 @@ for _, mode in { "high", "low", "bare" } do
 		end
 		rest = soles()
 		run(0.6)
-		for _, blow in { 1, 2, 3, 4, "H" } do
+		for _, blow in { 1, 2, 3, 4, "H", "LH", "LLH", "LLLH", "HH", "D", "C", "CL", "CH" } :: { any } do
 			table.clear(events)
-			local step = if blow == "H" then nil else blow
-			PA.swing(model, { combo = step, heavy = blow == "H", element = "fire" })
+			local node = if type(blow) == "string" and blow ~= "H" then blow else nil
+			local move = node and Strings.at(fam, node, 1, id)
+			local step = if type(blow) == "number" then blow else nil
+			PA.swing(model, { node = node, combo = step, heavy = blow == "H", element = "fire" })
 			local clip = t.swing.clip
 			run(clip.hit + 0.001, true)
 			local before = h.pieces()
-			HF.landed({ at = { 0, 3, -4 }, dir = { 0, 0, -1 }, targets = { { 0, 3, -6 }, { 2, 3, -6 } }, ids = { 0, 0 }, marks = { "crit", "kill" }, combo = step, heavy = blow == "H", hit = true, element = "fire", power = 1, player = 1 })
+			HF.landed({ node = node, move = move and move.id, closing = true, at = { 0, 3, -4 }, dir = { 0, 0, -1 }, targets = { { 0, 3, -6 }, { 2, 3, -6 } }, ids = { 0, 0 }, marks = { "crit", "kill" }, combo = step, heavy = blow == "H", hit = true, element = "fire", power = 1, player = 1 })
 			h.advance(h.now() + 0.05)
 			run(0.05, true)
 			if h.pieces() <= 0 then
@@ -167,7 +176,7 @@ for _, mode in { "high", "low", "bare" } do
 			end
 			run(clip.total, true)
 			local got = table.concat(events, " ")
-			local wantEv = if blow == "H" and feel.signatureOf(fam, id) == "jabPair" then "strike contact strike2 contact" else "strike contact"
+			local wantEv = if move and #move.hits > 1 and move.id ~= "rainShot" then string.rep("strike2 contact ", #move.hits):gsub("strike2", "strike", 1):sub(1, -2) elseif blow == "H" and feel.signatureOf(fam, id) == "jabPair" then "strike contact strike2 contact" else "strike contact"
 			if got ~= wantEv then
 				table.insert(orderBad, id .. " " .. tostring(blow) .. ": " .. got)
 			end

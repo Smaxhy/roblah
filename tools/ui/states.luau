@@ -599,6 +599,9 @@ local function buildLife(h)
 		ear = "wr_starlit_earring",
 		back = "wr_frostbound_mantle",
 	}
+	life.gear.weapon = "w_ogre_greatsword_3+keen5+leech4"
+	life.gear.armor = life.gear.armor or "gw_plate"
+	life.stash = { "w_frostbite_saber_3", "w_starfall_edge_3_s+infuse_void5+keen5" }
 	for slot, id in worn do
 		if W.find(id) then
 			life.gear[slot] = id
@@ -2168,12 +2171,16 @@ local STATES = {
 			h.actions.openLife("Gear")
 			h.wait(0.8)
 			h.assert(h.has("WornSlots"), "no wearable slots on the gear page")
-			local slots = h.find("WornSlots")
-			local scroll = slots and slots:FindFirstAncestorOfClass("ScrollingFrame")
-			if scroll then
-				scroll.CanvasPosition = Vector2.new(0, 720)
-			end
-			h.wait(0.3)
+			h.wait(1)
+		end,
+	},
+	{
+		name = "build-bag",
+		note = "(builds) The gear page's BAG: every weapon and piece with its picture, one read in full.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_bag"), "no BAG part on the gear page")
+			h.wait(1.4)
 		end,
 	},
 	{
@@ -2181,13 +2188,17 @@ local STATES = {
 		note = "(builds) The gear page further down: the wearable sets (tiers lit when on), the wardrobe, the Jeweller's door and the drop odds.",
 		pack = "BitLeveling",
 		run = function(h)
-			local slots = h.find("WornSlots")
-			h.assert(slots ~= nil, "the gear page isn't open")
-			local scroll = slots:FindFirstAncestorOfClass("ScrollingFrame")
-			if scroll then
-				scroll.CanvasPosition = Vector2.new(0, 1500)
-			end
-			h.wait(0.3)
+			h.assert(h.press("Part_sets"), "no SETS part on the gear page")
+			h.wait(1)
+		end,
+	},
+	{
+		name = "build-shops",
+		note = "(builds) The gear page's SHOPS: the shop, the Jeweller, the Forge, the Wardrobe, where pieces come from.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_shops"), "no SHOPS part on the gear page")
+			h.wait(0.5)
 		end,
 	},
 	{

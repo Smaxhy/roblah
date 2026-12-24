@@ -44,7 +44,7 @@ Titillium Web for names, numbers and buttons. Gotham for sentences.
 | `title` | 22 | a window's title, your name |
 | `head` | 17 | a card's title, a button |
 | `body` | 14 | sentences, a row's title |
-| `small` | 12 | captions, section labels, chips. Nothing is smaller, except a key hint (11) |
+| `small` | 12 | captions, section labels, chips. Nothing is smaller. In a fight on a computer it is 13 |
 
 Capitals only for section labels, buttons and tags. Never a sentence.
 
@@ -63,6 +63,8 @@ Button heights 36 small, 44 normal, 56 big, 72 the year. A thing you tap is neve
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
 | Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
 | Button | `Kit.button{ style = "primary" / "secondary" / "ghost" / "danger" }` | **one primary on a screen**, filled with the accent, dark words |
+| Item | `Kit.itemTile{ item colour, letter, note, warn, onClick }` | a square with the item's own picture (`ItemPreview.lazy`), its grade in the corner, a red ! when your stats are too low |
+| Parts of a page | `Kit.segments{ items, at, onPick }` | two to five words on one dark strip, under the tabs. Never a second row of tabs |
 | Tabs | `Kit.tabs` | words on a line; the one you are on is bright with an accent line under it |
 | Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
@@ -116,13 +118,44 @@ they stand, potion, gear, moves, keys, settings, and the way out. It dims the fi
 takes no input from it. Your next blow, move or dash closes it, and so does a hit of 12% of your
 Health or more.
 
+## The life screen
+
+The year's story is the page. Everything else is one line, or one tap away.
+
+- **Who you are**: name, class with its mark, rank, money. Then `UI/LifeStrip.luau`: **Job, Home,
+  Family, Mood**, four facts read from the life. Each opens its page; Mood reads itself out. On a phone
+  they are one row under your name.
+- **The year**: an age header, then what happened as cards. This year's cards say what happened in a
+  sentence or two (a tap reads all of it) and what it gave. When the next year starts they fold to
+  their titles, quieter.
+- **The next goal** is one line over the year, with its reward.
+- **Two buttons**: the year (the big one, in the accent) and the way into the city, with what waits
+  there under it.
+- **A card to decide** covers the year until you answer: the picture, the title, what happened, then
+  up to four rows with what each may give and its odds.
+
+A new page about the life (Memories, a chapter) is a row in GOALS or MORE, not a button on the screen.
+
+## The Gear page
+
+`UI/GearPage.luau`, five parts on one strip: **Worn, Bag, Sets, Skills, Shops**. Worn: you in the
+middle, what you wear around you, the piece you picked in full beside it (under it on a phone): its
+picture, what it gives, what it needs of your stats and what you have, and one button. Bag: pictures,
+sorted by weapons, armour and worn pieces.
+
+## Something is happening nearby
+
+The top right line in the city names it and says how far. `LiveEvents` then shows one card with **how
+to join** ("follow the light", "hold the crystal with others") until you have a part in it; then it
+says your part instead.
+
 ## The fight HUD
 
 Middle of the screen empty. Bars are slim lines with nothing on them: the words stand beside the bar.
 What a blow took stays pale behind the bar for a moment, then drains. No plate has a box round it unless
 you can press it or it is telling you to do something.
 
-- **Top left, you**: your class's mark with your rank on its corner, HP (9 px), MP (4 px), then dodges
+- **Top left, you**: your class's mark with your rank on its corner, HP (13 px, 10 on a phone), MP (7 px, 5 on a phone), then dodges
   and potions (on touch those are on their buttons). A Tanker has a guard bar too. The last hit or heal
   shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
 - **Under it, the party**. A Healer's current target has a bright edge and the word HEAL.

@@ -723,9 +723,10 @@ function Variety.install(pack: any): any
 			end
 		end
 
-		-- the made people: three of the four, each with a name, traits, a goal and a story
+		-- the made people: all four have a name and traits (the life's own story needs them:
+		-- LifeStory.luau); three of them come with a meeting card, a goal and how it went
 		local roles = table.clone(D.PEOPLE_ORDER)
-		table.remove(roles, Rng.int(st, 1, #roles))
+		local quiet = roles[Rng.int(st, 1, #roles)]
 		local usedGoals = {}
 		-- (they grow up where the life does: the birth country's names, Countries.luau)
 		local names = pack.names or {}
@@ -737,8 +738,25 @@ function Variety.install(pack: any): any
 		for _, role in roles do
 			local p = D.PEOPLE[role]
 			local first = Rng.pick(st, names.first or { "Sam" })
-			for _ = 1, 3 do
-				if first ~= life.first then
+			-- (one name, one person: not yours, not your family's, not one of the other three's)
+			local function taken(name: string): boolean
+				if name == life.first then
+					return true
+				end
+				for _, rel in life.relations or {} do
+					if rel.first == name then
+						return true
+					end
+				end
+				for _, other in v.people do
+					if other.first == name then
+						return true
+					end
+				end
+				return false
+			end
+			for _ = 1, 12 do
+				if not taken(first) then
 					break
 				end
 				first = Rng.pick(st, names.first or { "Sam" })
@@ -773,9 +791,11 @@ function Variety.install(pack: any): any
 				intro = intro,
 				gap = Rng.int(st, p.age[1], p.age[2]),
 			}
-			life.flags["vp_" .. role .. "_" .. intro .. "_dealt"] = true
-			schedule("vp_" .. role .. "_" .. intro, meet)
-			if goal then
+			if role ~= quiet then
+				life.flags["vp_" .. role .. "_" .. intro .. "_dealt"] = true
+				schedule("vp_" .. role .. "_" .. intro, meet)
+			end
+			if goal and role ~= quiet then
 				usedGoals[goal.id] = true
 				local base = "vg_" .. role .. "_" .. goal.id
 				life.flags[base .. "_dealt"] = true

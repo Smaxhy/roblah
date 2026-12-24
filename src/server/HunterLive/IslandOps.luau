@@ -197,6 +197,58 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		g.list = {}
 	end
+	-- THE GROUND HAS LEDGES, and a monster only walks: one that wants a Hunter and gets nowhere for
+	-- two looks leaps up (or down) the step in its way; if that didn't do it, it is put on top of it
+	local function climb(m: any, root: any)
+		local now = os.clock()
+		if m.raidBoss or m.lookAt and now - m.lookAt < 1.2 then
+			return
+		end
+		local pos = root.Position
+		local was = m.lookPos
+		m.lookAt, m.lookPos = now, pos
+		if not was or Kit.flat(pos, was) > 2 then
+			m.held = 0
+			return
+		end
+		local to, best = nil, 90
+		for _, p in ashore() do
+			local r = Kit.rootOf(p)
+			local d = r and Kit.flat(r.Position, pos) or math.huge
+			if d < best and d > 12 then
+				to, best = r.Position, d
+			end
+		end
+		if not to then
+			m.held = 0
+			return
+		end
+		m.held = (m.held or 0) + 1
+		if m.held < 2 then
+			return
+		end
+		local dir = V(to.X - pos.X, 0, to.Z - pos.Z).Unit
+		local land = run.land
+		local lx, lz = pos.X - run.origin.X, pos.Z - run.origin.Z
+		for _, reach in { 10, 16 } do
+			local x, z = lx + dir.X * reach, lz + dir.Z * reach
+			if land.isLand(x, z) and land.roofed(x, z) == land.roofed(lx, lz) then
+				local rise = land.floor(x, z) - land.floor(lx, lz)
+				if math.abs(rise) > 2 and math.abs(rise) <= 18 then
+					if m.held < 4 then
+						local up = math.sqrt(2 * 196.2 * (math.max(0, rise) + 5))
+						m.hum.Jump = true
+						root.AssemblyLinearVelocity = dir * (reach / (up / 196.2 * 1.5)) + V(0, up, 0)
+					else
+						m.held = 0
+						m.model:PivotTo(CFrame.new(run.origin + V(x, land.floor(x, z) + 4, z)) * m.model:GetPivot().Rotation)
+					end
+					return
+				end
+			end
+		end
+	end
+	ops.climb = climb
 	local function prune(g: any)
 		for i = #g.list, 1, -1 do
 			local m = g.list[i]
@@ -212,6 +264,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					pcall(function()
 						m.model:PivotTo(CFrame.new(m.home + V(0, 5, 0)))
 					end)
+				elseif root and ev then
+					pcall(climb, m, root)
 				end
 			end
 		end
@@ -226,6 +280,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		HouseFire = { { 5, 4, 2.4, { 1.4, 11, 1.4 }, 0.62, { 44, 36, 34 }, "Wood" }, { 1, 0, 0.3, { 12, 1.4, 11 }, 0, { 38, 34, 34 }, "Slate" } },
 		Heartstone = { { 4, 3.6, 0.7, { 3, 2.8, 2.4 }, 0.3, { 64, 66, 74 }, "Basalt" } },
 		MagmaHeart = { { 5, 5.6, 4, { 3, 13, 3.4 }, 0.36, { 50, 50, 58 }, "Basalt" }, { 1, 0, 0.3, { 16, 2.4, 15 }, 0, { 58, 54, 58 }, "Slate" } },
+		FrontRunner = { { 1, 0, 0.5, { 9, 1.2, 9 }, 0, { 70, 78, 90 }, "Metal" }, { 4, 4.4, 4, { 0.7, 9, 0.7 }, 0.08, { 58, 64, 74 }, "Metal" } },
 		ArcSwitch = { { 1, 0, 0.7, { 7, 1.8, 6 }, 0, { 70, 78, 90 }, "Metal" }, { 2, 3, 4.6, { 0.7, 9, 0.7 }, 0, { 58, 64, 74 }, "Metal" } },
 	}
 	local function dress(p: any, at: Vector3, ground: number)
@@ -253,6 +308,16 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			at = V(at.X, ground - 0.3 + half, at.Z)
 		end
 		return at, ground
+	end
+	-- a stage never eats the finale's time, however late the first crew came ashore: the boss is awake
+	-- at least four minutes before the boats have to leave (and they wait `grace` more for a fight)
+	local function longest(st: any): number
+		if run.forced or not st.max then
+			return st.max or math.huge
+		end
+		local begun = R.now() - (os.clock() - ev.stageAt)
+		local left = run.t0 + R.clock.open - 240 - begun
+		return math.min(st.max, math.max(90, if st.id == "landing" then left / 2 else left))
 	end
 	local function thing(o: any): any
 		local p = Instance.new("Part")
@@ -796,6 +861,38 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		ev.objective = s
 		ev.sub = string.format("Part %d of %d: %s", ops.stage, #def.stages, st.name)
 	end
+	-- the way to the front: from the third stage on, a runner in the camp takes whoever asks (late, or
+	-- just fallen) to where the fighting is. Only by the Hunter's own press, once a minute
+	local function openFront(id: string)
+		local to = I.spots.front and I.spots.front[id]
+		if not to then
+			return
+		end
+		ops.front = at(to, 3)
+		if ops.runner then
+			ops.runner.prompt.Enabled = true
+			return
+		end
+		ops.rode = {}
+		ops.runner = thing({
+			name = "FrontRunner", at = run.camp + V(I.spots.runner[1], 3, I.spots.runner[2]), size = V(4, 5, 4), color = Color3.fromRGB(129, 233, 225), light = 24,
+			verb = "Go to the front", object = "Relief runner", hold = 1.5, reach = 12,
+			on = function(player, _t)
+				local last = ops.rode[player.UserId]
+				if last and os.clock() - last < 60 then
+					pcall(S.pushTo, player, { toast = string.format("The runner is back in %d s.", math.ceil(60 - (os.clock() - last))) })
+					return false
+				end
+				local busy = L.busy and L.busy(player)
+				if busy then
+					pcall(S.pushTo, player, { toast = busy })
+					return false
+				end
+				ops.rode[player.UserId] = os.clock()
+				return R.lead(player, ops.front, ev.at)
+			end,
+		})
+	end
 	local function advance()
 		for _, p in near(ev.at, 320) do
 			points(p, P.stage)
@@ -846,6 +943,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			say("The operation is open: any task, any order. The markers show the way.", "good")
 		elseif st.id == "nest" then
 			ops.unseal(nil)
+			openFront("nest")
 			E.announce(def.news.nest, "danger", true)
 			if st.hearts then
 				ev.data = { n = st.hearts, done = 0, left = st.hearts }
@@ -885,12 +983,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			-- (a way in for whoever comes late: the squads hold the door)
 			for _, sq in ops.squads do
 				if sq.free then
-					send(sq, if s and s.gate then at(I.spots.gate, 1) else ev.at)
+					send(sq, if I.spots.gate then at(I.spots.gate, 1) else ev.at)
 				end
 			end
 		elseif st.id == "queen" then
 			ops.unseal(nil)
 			ops.finale(now)
+			openFront("queen")
 		end
 		if ev.state == "running" then
 			setObjective()
@@ -940,6 +1039,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if L.tuneMob then
 			pcall(L.tuneMob, q, ashore(), rank)
 		end
+		-- (its Health: a crowd's fight, by who is really there. Hunter/Scaling.OPEN)
+		Kit.fit(L, q, { rank = rank, near = near(hall, 260), times = ops.effect("hp", 1), extra = function()
+			return helpers
+		end })
 		q.home = from
 		q.group = g
 		q.def.aggro = 170
@@ -1080,8 +1183,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				m.model:PivotTo(CFrame.new(fight.home + V(0, 6, 0)))
 			end)
 		end
-		local share = m.hum.Health / math.max(1, fight.max)
-		local want = if share <= 1 / 3 then 3 elseif share <= 2 / 3 then 2 else 1
+		fight.max = math.max(1, m.hum.MaxHealth)
+		local share = m.hum.Health / fight.max
+		local want = math.clamp(1 + math.floor((1 - share) * def.boss.phases), 1, def.boss.phases)
 		if want > fight.phase then
 			fight.phase = want
 			ev.data.phase = want
@@ -1533,7 +1637,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					return
 				end
 			end
-			if age > st.max then
+			if age > longest(st) then
 				advance()
 				return
 			end
@@ -1602,7 +1706,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					return
 				end
 			end
-			if age > st.max then
+			if age > longest(st) then
 				advance()
 				return
 			end
@@ -1621,7 +1725,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local function view(player: any, v: any)
 		v.arc = run.arc
 		v.stage, v.stages = ops.stage, #def.stages
-		v.left = if run.forced then nil else math.max(0, math.floor(run.t0 + R.clock.open - R.now()))
+		v.left = if run.forced then nil else math.max(0, math.floor(run.t0 + R.clock.open + (if run.grace then R.clock.grace else 0) - R.now()))
 		local root = Kit.rootOf(player)
 		v.onIsland = (root ~= nil and R.on(root.Position) == run.arc) or nil
 		if not v.onIsland then
@@ -1834,7 +1938,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return "You're ashore. Get up to the camp: it starts in a moment."
 		end
 		local st = def.stages[ops.stage]
-		return string.format("You're ashore. %s: %s", st.name, tostring(ev.objective))
+		return string.format("You're ashore. %s: %s", st.name, tostring(ev.objective)) .. (if ops.front then " The relief runner in the camp takes you to the front." else "")
 	end
 	function ops.stageName(): string?
 		local st = def.stages[ops.stage]
@@ -1867,6 +1971,11 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		return ops.stageName() or "the end"
 	end
+	function ops.bossUp(): boolean
+		local m = ops.fight and ops.fight.m
+		return m ~= nil and not Kit.gone(m.model) and m.hum.Health > 0
+	end
+	ops.say = say
 	function ops.timeUp()
 		if ev.state == "running" then
 			E.finish(ev, "lost", def.news.lost)

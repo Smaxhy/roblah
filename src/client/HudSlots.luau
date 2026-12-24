@@ -49,12 +49,12 @@ local AWAY = UDim2.fromOffset(-4000, -4000)
 function HudSlots.reserved(W: number, H: number, inGate: boolean?, touch: boolean?): { [string]: any }
 	local out: { [string]: any } = {}
 	if W >= HudSlots.COMPACT_UNDER then
-		out.self = { x = 12, y = 68, w = 240, h = 92 }
-		out.party = { x = 12, y = 164, w = 170, h = 136 }
-		out.bar = { x = W / 2 - 215, y = 68, w = 430, h = 54 } -- the target's or the boss's bar
-		out.tracker = { x = W - 252, y = 68, w = 240, h = 118 }
+		out.self = { x = 12, y = 68, w = 292, h = 94 }
+		out.party = { x = 12, y = 170, w = 186, h = 140 }
+		out.bar = { x = W / 2 - 215, y = 68, w = 430, h = 62 } -- the target's or the boss's bar
+		out.tracker = { x = W - 280, y = 68, w = 268, h = 124 }
 		out.hits = { x = W - 70, y = H * 0.42, w = 58, h = 60 } -- (a string of blows and a combo's name sit under it, in a fight)
-		out.moves = { x = W / 2 - 260, y = H - 132, w = 520, h = 124 }
+		out.moves = { x = W / 2 - 310, y = H - 140, w = 620, h = 132 }
 		if touch then
 			-- (a tablet: the touch buttons fan out from the bottom right)
 			out.moves = { x = W - 350, y = H - 480, w = 342, h = 472 }
