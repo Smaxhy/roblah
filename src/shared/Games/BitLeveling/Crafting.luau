@@ -574,8 +574,12 @@ do
 	local okW, Wearables = pcall(function()
 		return require(hunter:WaitForChild("Wearables")) :: any
 	end)
-	local SOFT = { cape = true, feet = true, hands = true, waist = true }
-	for _, id in (okW and Wearables.FROM and Wearables.FROM.craft) or {} do
+	local SOFT = { cape = true, feet = true, hands = true, waist = true, chest = true, legs = true }
+	local made = {}
+	for _, from in if okW and Wearables.FROM then { Wearables.FROM.craft, Wearables.FROM.body or {} } else {} do
+		for _, id in from do table.insert(made, id) end -- (and the A and S body gear, Hunter/BodyGear)
+	end
+	for _, id in made do
 		local w = Wearables.byId[id]
 		local parts: any = { [if SOFT[w.slot] then "thread" else "ingot"] = 2 * w.grade }
 		if w.grade >= 4 then

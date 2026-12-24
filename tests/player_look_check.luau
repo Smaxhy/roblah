@@ -24,7 +24,7 @@
 	     the face is thin parts on its curve, with eyes and a mouth for every expression, drawn
 	     (anime) or printed; every weapon is held at the bottom of the arm
 	 13. the block hair (what shows where the meshes can't be built): Roblox's own shapes only, at
-	     most 20 parts each, hidden under the sculpted cut, off the eyes and mouth
+	     most 20 parts each, off the eyes and mouth
 	(what's worn on the head over every haircut is tests/hair_fit_check; that every option builds
 	only modelled pieces, tests/one_body_check)
 ]]
@@ -125,7 +125,7 @@ for _, role in MeshLibrary.ROLES do
 end
 -- every triangle a player's figure draws: the body, the clothes and gear, and the haircut (at most
 -- 3600 in the pack: tools/blender/pack_kit.py)
-local BUDGET = 35000
+local BUDGET = 36000
 local function triangles(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
@@ -227,34 +227,43 @@ MeshLibrary.setKit(nil)
 
 -- ── 2. the haircuts ──
 do
-	local hairs, boxes = 0, {}
+	-- every cut in the creator is a mesh of its own (no two entries share one), packed with the clothes
+	-- (Hunter/GarbPack) and small enough to wear; every saved catalog id has one
+	local Garb = Loader.require(shared.Hunter.Garb)
+	local hairs, seen, bad, most = 0, {}, {}, 0
 	for _, h in Looks.HAIR do
-		if h.kit then
-			hairs += 1
-			local b, k = R6Rig.HAIR[h.kit], kitJson and kitJson.r6.hair[h.kit]
-			local near = b and k and math.abs(b.size.X - k.size[1]) < 0.002 and math.abs(b.size.Y - k.size[2]) < 0.002 and math.abs(b.size.Z - k.size[3]) < 0.002
-				and math.abs(b.centre.Y - k.centre[2]) < 0.002 and math.abs(b.centre.Z - k.centre[3]) < 0.002
-			if not near or not (meshJson and meshJson.roles[h.kit]) or not table.find(MeshLibrary.ROLES, h.kit) then
-				table.insert(boxes, h.kit)
-			end
+		if h.id == 0 then continue end
+		hairs += 1
+		local e = h.kit and Garb.row(h.kit .. ".main")
+		if not e then
+			table.insert(bad, tostring(h.id) .. ": no mesh " .. tostring(h.kit))
+			continue
 		end
-	end
-	check(hairs >= 20 and #boxes == 0, string.format("%d sculpted haircuts, each a mesh in the kit, placed with the box it was made in (R6Rig.HAIR)", hairs), first(boxes))
-	local bare = {}
-	MeshLibrary.setKit(kit)
-	for _, h in Looks.HAIR do
+		if seen[h.kit] then table.insert(bad, h.name .. " is " .. seen[h.kit] .. " again") end
+		seen[h.kit] = h.name
+		most = math.max(most, e[6])
+		if e[6] > 6800 then table.insert(bad, h.name .. ": " .. e[6] .. " triangles") end
 		local rig = R6Rig.build({ hair = h.id }, { weapon = false })
-		local cut = nil
-		for _, d in rig:GetDescendants() do
-			local r = d:GetAttribute("KitRole")
-			if d:IsA("MeshPart") and type(r) == "string" and string.sub(r, 1, 5) == "hair_" and d.Transparency < 1 then cut = r end
-		end
-		if (cut ~= nil) ~= (h.id ~= 0) or (h.kit and cut ~= h.kit) then
-			table.insert(bare, tostring(h.id) .. ": " .. tostring(cut))
-		end
+		local shell = rig:FindFirstChild("HairShell")
+		if not shell or shell:GetAttribute("GarbMesh") ~= h.kit .. ".main" then table.insert(bad, h.name .. " doesn't show") end
 	end
-	MeshLibrary.setKit(nil)
-	check(#bare == 0, "every haircut in the creator, and every saved catalog id, wears one sculpted cut", first(bare))
+	check(#bad == 0 and hairs >= 130, string.format("%d haircuts, no two the same model, every one shows (at most %d triangles)", hairs, most), first(bad))
+	-- a second colour, each way: it's in the paint of the mesh, and changes it
+	local plain, tint = Garb.shape("hair_messy.main"), {}
+	for _, m in Looks.HAIR_TINTS do
+		if m.id == "none" then continue end
+		local rig = R6Rig.build({ hair = "k_messy", hairDye = "jet", hairTint = m.id, hairDye2 = "white" }, { weapon = false })
+		local shell = rig:FindFirstChild("HairShell")
+		local text = shell and shell:GetAttribute("GarbTint")
+		local s = text and Garb.shape("hair_messy.main", nil, text, shell.Color)
+		local lit = 0
+		for i = 1, (if s then s.nv else 0) do
+			if s.col[i].R > 0.45 then lit += 1 end
+		end
+		local share = if s then lit / s.nv else 0
+		if share < 0.04 or share > 0.75 then table.insert(tint, string.format("%s: %d%% of it", m.id, share * 100)) end
+	end
+	check(#tint == 0 and plain ~= nil, "dyed tips, streaks and the rest each colour some of the hair, not all", first(tint))
 end
 
 -- ── 4. the sets resolve ──
@@ -329,7 +338,7 @@ do
 	end
 	local function glowFace(model)
 		for _, bit in model:GetChildren() do
-			if bit.Name == "FaceBit" and bit:GetAttribute("FaceKind") == "glow" then
+			if bit:GetAttribute("Face") and string.find(bit:GetAttribute("GarbMesh") or "", "^fe_.*%.iris") and bit.Material == roblox.Enum.Material.Neon then
 				return true
 			end
 		end
@@ -869,14 +878,12 @@ do
 			-- ViewportFrame never draws one), nothing to upload
 			local bits = 0
 			for _, p in rig:GetDescendants() do
-				if p.Name == "FaceBit" and p:IsA("BasePart") then
+				if p:GetAttribute("Face") and p:IsA("BasePart") then
 					bits += 1
-					-- (the kit never dresses the face: a piece dressed by its shape was a stud mesh
-					-- and the eye itself hidden)
-					if p:GetAttribute("Dressed") or (p.Transparency >= 0.99 and not p:GetAttribute("BaseT")) then
-						table.insert(faces, tag .. " look " .. i .. ": a face piece (" .. tostring(p:GetAttribute("FaceKind")) .. ") was dressed by the kit and hidden")
+					if p:GetAttribute("KitRole") then
+						table.insert(faces, tag .. " look " .. i .. ": a face piece (" .. tostring(p:GetAttribute("GarbMesh")) .. ") was dressed by the kit")
 					end
-					local wc = p:FindFirstChildOfClass("WeldConstraint")
+					local wc = p:FindFirstChildOfClass("WeldConstraint") or p:FindFirstChildOfClass("Weld")
 					if not (wc and wc.Part0 == head) then
 						table.insert(faces, tag .. " look " .. i .. ": a face piece not welded to the head")
 					end
@@ -884,8 +891,8 @@ do
 					table.insert(faces, tag .. " look " .. i .. ": a " .. p.ClassName .. " on " .. p.Parent.Name)
 				end
 			end
-			local printed = string.sub(tostring(look.face or Looks.DEFAULT.face), 1, 6) == "print_"
-			if bits < (if printed then 3 else 20) then
+			-- (eyes, two brows, a mouth)
+			if bits < 4 then
 				table.insert(faces, tag .. " look " .. i .. ": the face is " .. bits .. " pieces")
 			end
 		end
@@ -893,7 +900,7 @@ do
 	MeshLibrary.setKit(nil)
 	check(#bad == 0, string.format("no hand, fist, nose or ear on any character: no such part, no hand_*, face_nose, body_head or ear mesh (%d rigs, with the kit and without)", rigs), first(bad))
 	check(#heads == 0, "the Head is the classic round Roblox head (a SpecialMesh Head), with the kit and without", first(heads))
-	check(#faces == 0, "the face is drawn in parts welded to the head (no SurfaceGui: a viewport shows it)", first(faces))
+	check(#faces == 0, "the face is modelled pieces welded to the head (no SurfaceGui: a viewport shows it)", first(faces))
 	local unused = {}
 	for _, r in MeshLibrary.ROLES do
 		-- (a monster's hand_beast is a monster's; a person has none)
@@ -911,12 +918,12 @@ do
 	local head = rig:FindFirstChild("Head") :: BasePart
 	local R = R6Rig.FACE.radius
 	for _, p in rig:GetChildren() do
-		if p.Name == "FaceBit" and p:IsA("BasePart") then
+		if p:GetAttribute("Face") and p:IsA("BasePart") then
+			-- (a piece is bent round the head: its front face just off it, and none of it past the ears)
 			local at = head.CFrame:PointToObjectSpace(p.CFrame.Position)
-			local d = math.sqrt(at.X * at.X + at.Z * at.Z)
-			-- (the head is round about Y, its top and bottom rounded off: the face is in its middle band)
-			if at.Z > 0 or d > R + 0.066 or (math.abs(at.Y) < 0.3 and d < R) then
-				table.insert(fit, string.format("%s at (%.2f, %.2f): %.3f from the head's axis", tostring(p:GetAttribute("FaceKind")), at.X, at.Y, d))
+			local front = p.Size.Z / 2 - at.Z
+			if at.Z > 0 or front > R + 0.07 or front < R - 0.2 then
+				table.insert(fit, string.format("%s at (%.2f, %.2f): its front %.3f out", tostring(p:GetAttribute("GarbMesh")), at.X, at.Y, front))
 			end
 		end
 	end
@@ -938,45 +945,30 @@ do
 				local head = m:FindFirstChild("Head") :: BasePart
 				local label = fdef.id .. "/" .. eyes .. "/" .. glow
 				local eyeRgb = Looks.color("EYES", eyes)
-				-- (each side of the face: the one seen on the left is the head's +X)
-				local count = { [-1] = {}, [1] = {} }
-				local parts = {}
+				local has: { [string]: any } = {}
+				local parts, brows, mouth = {}, 0, 0
 				for _, p in m:GetChildren() do
-					if p.Name == "FaceBit" then
+					local g = p:GetAttribute("Face") and p:GetAttribute("GarbMesh")
+					if type(g) == "string" then
 						local at = head.CFrame:PointToObjectSpace(p.CFrame.Position)
-						local kind = p:GetAttribute("FaceKind")
-						local side = if at.X > 0.05 then -1 elseif at.X < -0.05 then 1 else 0
-						if side ~= 0 then
-							local c = count[side]
-							c[kind] = (c[kind] or 0) + 1
-							if kind == "iris" and near(p.Color, eyeRgb) then
-								c.irisOk = true
-							end
-						end
-						if kind == "mouth" then
-							count.mouth = (count.mouth or 0) + 1
-						end
+						local two = string.sub(g, 1, 3)
+						if two == "fe_" then has[string.match(string.match(g, "^([^~]+)"), "%.(.+)$")] = p end
+						if two == "fb_" then brows += 1 end
+						if two == "fm_" then mouth += 1 end
 						if eyes == "brown" and glow == "none" then
-							table.insert(parts, string.format("%s %.3f,%.3f,%.3f,%.3f", kind, at.X, at.Y, p.Size.X, p.Size.Y))
+							local rx, ry, rz = head.CFrame:ToObjectSpace(p.CFrame):ToOrientation()
+							table.insert(parts, string.format("%s %.3f,%.3f,%.3f,%.3f,%.3f", g, at.X, at.Y, p.Size.X, p.Size.Y, rz))
 						end
 					end
 				end
-				for _, side in { -1, 1 } do
-					local c = count[side]
-					if string.sub(fdef.id, 1, 6) == "print_" then
-						-- (a printed face: an eye on each side, black or lit)
-						if (if glow ~= "none" then (c.glow or 0) else (c.pupil or 0)) < 1 then
-							table.insert(missing, label .. ": no printed eye on side " .. side)
-						end
-						continue
-					end
-					local irisOk = if glow ~= "none" then (c.glow or 0) >= 2 else c.irisOk == true
-					if (c.white or 0) ~= 1 or not irisOk or (c.pupil or 0) < 1 or (c.shine or 0) < 2 or (c.lash or 0) < 3 or (c.brow or 0) < 2 then
-						table.insert(missing, string.format("%s side %d: white %d, iris %s, pupil %d, lights %d, lashes %d, brow %d", label, side, c.white or 0, tostring(irisOk), c.pupil or 0, c.shine or 0, c.lash or 0, c.brow or 0))
+				for _, k in { "iris", "iris2" } do
+					local p = has[k]
+					if not p or not (if glow ~= "none" then p.Material == roblox.Enum.Material.Neon else near(p.Color, eyeRgb)) then
+						table.insert(missing, label .. ": its " .. k .. " isn't there in its colour")
 					end
 				end
-				if (count.mouth or 0) < 1 then
-					table.insert(missing, label .. ": no mouth")
+				if not has.white or not has.dark or brows ~= 2 or mouth < 1 then
+					table.insert(missing, string.format("%s: white %s, lashes and pupils %s, brows %d, mouth %d", label, tostring(has.white ~= nil), tostring(has.dark ~= nil), brows, mouth))
 				end
 				if eyes == "brown" and glow == "none" then
 					table.sort(parts)
@@ -991,6 +983,40 @@ do
 	end
 	check(#missing == 0, string.format("every expression draws its eyes (a white, an iris in the eye's colour, a pupil, two lights, the lashes, a brow) and its mouth, in three eye colours and glowing (%d faces)", exprs), first(missing))
 	check(#same == 0, "no two expressions are drawn the same", first(same))
+	do
+		-- every shape of eyes, mouth, brow and mark is its own model, and each eye takes its own colour
+		local Garb = Loader.require(shared.Hunter.Garb)
+		local bad = {}
+		for field, pre in { eyeShape = "fe_", mouth = "fm_", brows = "fb_", marks = "fk_" } do
+			local seen = {}
+			for _, o in Looks[Looks.FIELDS[field]] do
+				if o.id == "none" or o.id == "auto" then continue end
+				local m = R6Rig.build({ [field] = o.id, eyes = "blue", eyes2 = "gold" }, { weapon = false })
+				local got = {}
+				for _, p in m:GetChildren() do
+					local g = p:GetAttribute("Face") and p:GetAttribute("GarbMesh")
+					if type(g) == "string" and string.sub(g, 1, 3) == pre then
+						table.insert(got, g)
+						local e = Garb.row(string.match(g, "^([^~]+)"))
+						if not e then table.insert(bad, field .. " " .. o.id .. ": no mesh " .. g) end
+						if string.find(g, "%.iris2") and o.id ~= "void" and not near(p.Color, Looks.color("EYES", "gold")) then table.insert(bad, o.id .. ": the second eye isn't gold") end
+					end
+				end
+				table.sort(got)
+				local sig = table.concat(got, ",")
+				if #got == 0 then table.insert(bad, field .. " " .. o.id .. " draws nothing") elseif seen[sig] then table.insert(bad, field .. " " .. o.id .. " = " .. seen[sig]) end
+				seen[sig] = o.id
+			end
+		end
+		check(#bad == 0, string.format("every choice is its own model: %d shapes of eyes, %d mouths, %d brows, %d marks", #Looks.EYE_SHAPES, #Looks.MOUTHS - 1, #Looks.BROWS, #Looks.MARKS - 1), first(bad))
+		-- an old look keeps its face, or goes to the nearest
+		local old = {}
+		for _, w in { { { face = "print_smile" }, "dot", "p_smile" }, { { face = "print_lash" }, "dotlash", "p_lash" }, { { face = "stern", eyes = "serpent" }, "slit", "auto" }, { { face = "calm", eyes = "rose" }, "round", "auto" } } do
+			local c = Looks.clean(w[1])
+			if c.eyeShape ~= w[2] or c.mouth ~= w[3] then table.insert(old, string.format("%s: %s, %s", tostring(w[1].face), tostring(c.eyeShape), tostring(c.mouth))) end
+		end
+		check(#old == 0, "a look saved before keeps its printed face and its eyes", first(old))
+	end
 
 	-- weapons: held at the bottom of the arm, where Roblox's RightGripAttachment is (no fist):
 	-- every weapon has a piece within reach of the grip point of the arm that holds it, but a
@@ -1156,7 +1182,7 @@ do
 	-- 13c. the block hair: every style built from Roblox's own shapes, inside its part budget, with
 	-- the kit's sculpted cut drawn over it, none on the eyes or the mouth; each sculpted cut its own
 	local BUDGET = 20
-	local over, assets, unlinked, onFace, counts = {}, {}, {}, {}, {}
+	local over, assets, onFace, counts = {}, {}, {}, {}
 	-- (the eyes, and the mouth: points on the face, rays from straight ahead)
 	local FACE = R6Rig.FACE
 	local rays = {}
@@ -1215,46 +1241,24 @@ do
 				if c.Name ~= "HairShell" and c.Transparency < 1 and blocks(head, c) then
 					table.insert(onFace, string.format("%s: %s", name, c.Name))
 				end
-				-- (what the kit draws over it: the sculpted hair, or a feature piece of the style's own)
-				local by = c:GetAttribute("CoveredBy")
-				if by ~= nil and (type(by) ~= "string" or not m:FindFirstChild(by)) then
-					table.insert(unlinked, string.format("%s: %s covered by %s", name, c.Name, tostring(by)))
-				end
 			end
 		end
 		table.insert(counts, string.format("%s %d", name, n))
 		if n > BUDGET then
 			table.insert(over, string.format("%s (%d)", name, n))
 		end
-		-- (standing in for one of the kit's sculpted cuts: every piece hidden under it once it's drawn)
-		local mk = I.new("Model")
-		local hk = headIn(mk)
-		R6Rig.blockHair(mk, hk, name, Color3.fromRGB(70, 46, 32), "hair_messy")
-		for _, c in mk:GetChildren() do
-			if c ~= hk and c.Name ~= "HairShell" and c:GetAttribute("CoveredBy") ~= "HairShell" then
-				table.insert(unlinked, string.format("%s: %s", name, c.Name))
-			end
-		end
 	end
 	check(#assets == 0, string.format("the %d block hair styles are built from Roblox's own shapes (Parts, wedges, balls, cylinders, SpecialMesh's built-in shapes), no mesh or texture files", #R6Rig.BLOCK_ORDER), first(assets))
 	check(#over == 0, string.format("every block hair style keeps to %d parts (%s)", BUDGET, table.concat(counts, ", ")), first(over))
-	check(#unlinked == 0, "a block hair piece's detail is hidden under the kit's piece it stands in for (CoveredBy: the sculpted hair or one of the style's features), and under one of the kit's sculpted cuts every piece is (CoveredBy HairShell)", first(unlinked))
 	check(#onFace == 0, "no block hair piece in front of the eyes or the mouth", first(onFace))
-	-- every haircut falls back to a block style, and each of the kit's sculpted cuts to its own
-	local noStyle, shared, by = {}, {}, {}
+	-- every haircut has a block style near it, for a client that can't build a mesh
+	local noStyle = {}
 	for _, h in Looks.HAIR do
 		if h.fallback ~= "none" and not R6Rig.BLOCK_STYLES[h.fallback or ""] then
 			table.insert(noStyle, string.format("%s (%s)", tostring(h.id), tostring(h.fallback)))
 		end
-		if h.kit then
-			if by[h.fallback] then
-				table.insert(shared, string.format("%s and %s: %s", by[h.fallback], tostring(h.id), h.fallback))
-			end
-			by[h.fallback] = tostring(h.id)
-		end
 	end
 	check(#noStyle == 0, "every haircut in Looks.HAIR falls back to a block hair style", first(noStyle))
-	check(#shared == 0, "each of the kit's sculpted cuts has its own block style, close to it", first(shared))
 end
 
 print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))

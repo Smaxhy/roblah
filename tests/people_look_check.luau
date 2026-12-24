@@ -180,6 +180,11 @@ do
 		untouched = untouched and same(p.look, presetsBefore[i].look)
 	end
 	check(untouched, "and touches nothing else (the presets, the default look, a look passed in)")
+	-- (Looks.harmony: no skirt on a figure that isn't feminine, trousers instead)
+	local function swapped(bottom: any, look: any): boolean
+		local b = Looks.find("BOTTOMS", bottom)
+		return b ~= nil and b.skirt ~= nil and look.figure ~= "feminine" and (look.bottom == "slacks" or look.bottom == "tactical_pants")
+	end
 	local kept, total, varied, bad = 0, 0, 0, {}
 	local seenFace, seenHair = {}, {}
 	for _, p in people do
@@ -187,7 +192,7 @@ do
 			total += 1
 			local look = Looks.forPerson(p.id, p.base, p.opts)
 			local preset = Looks.find("PRESETS", p.base)
-			if preset and look.top == (preset.look.top or look.top) and look.bottom == (preset.look.bottom or look.bottom) then
+			if preset and look.top == (preset.look.top or look.top) and (look.bottom == (preset.look.bottom or look.bottom) or swapped(preset.look.bottom, look)) then
 				kept += 1
 			else
 				table.insert(bad, p.id .. " (" .. tostring(p.base) .. ": " .. tostring(look.top) .. ")")
@@ -530,7 +535,12 @@ do
 						table.insert(vals, tostring(look[f]))
 					end
 					local key = table.concat(vals, "/")
-					if not pool.keys[s.id][key] then
+					-- (its colour may be another, to go with the top: Looks.harmony)
+					local garment = false
+					for k in pool.keys[s.id] do
+						garment = garment or (s.id == "bottom" and string.split(k, "/")[1] == vals[1]) or (s.id == "bottom" and (vals[1] == "slacks" or vals[1] == "tactical_pants"))
+					end
+					if not pool.keys[s.id][key] and not garment then
 						table.insert(outside, who .. "'s " .. s.id .. " " .. key)
 					end
 				end

@@ -89,13 +89,39 @@ def _(p):
 
 @l_("duelist1", "torso")
 def _(p):
-    """a coat worn off one shoulder: its cloth falls down one side"""
-    S = Limb([(1.0, 1.12, 0.63, 0.2), (0.3, 1.18, 0.70, 0.22), (-1.0, 1.30, 0.84, 0.25)])
-    F, B = S.at("f"), S.at("b")
-    cloth(p, [(-1.10, 0.98), (-0.40, 0.98), (-0.30, 0.50), (-0.52, -0.40), (-0.60, -1.02), (-1.10, -1.02)], F, cu=[-0.95])
-    cloth(p, [(1.10, 0.98), (-0.20, 0.98), (-0.30, 0.30), (0.10, -0.60), (0.30, -1.02), (1.10, -1.02)], B, cu=[0.95, 0.5])
-    p.add(tube(curve([(-1.0, 1.05, -0.60), (-0.40, 1.02, -0.66), (0.3, 0.72, -0.68), (0.86, 0.30, -0.62)], 3), 0.05, 6), "trim")
-    p.add(tube(curve([(-1.0, 1.05, 0.62), (0.0, 0.86, 0.72), (0.86, 0.30, 0.62)], 3), 0.05, 6), "trim")
+    """a haori worn off one shoulder: it hangs from the other in deep folds, before and behind, its
+    thick collar rolled back across the chest and down the side"""
+    S = Limb([(1.0, 1.10, 0.63, 0.2), (0.3, 1.13, 0.69, 0.22), (-1.0, 1.20, 0.80, 0.25)])
+
+    def hung(side, k):
+        A = S.at(side)
+
+        def fn(u, v, off=0.0):
+            # (gathered at the shoulder, the folds open toward the hem and lean with the cloth)
+            d = (1.0 - v) / 2.0
+            w = 0.5 + 0.5 * math.sin((u * k + 0.28 * d) * 15.0)
+            return A(u, v, off + 0.02 + (0.012 + 0.085 * d) * w)
+        return fn
+    F, B = hung("f", -1), hung("b", 1)
+    cu = lambda a, b: list(np.arange(a, b, 0.105))
+    F_ = [(-1.12, 0.98), (-0.62, 1.0), (-0.40, 0.62), (-0.34, 0.10), (-0.46, -0.52), (-0.66, -1.0), (-0.90, -1.06), (-1.12, -1.02)]
+    p.add(sheet(F_, F, t=0.06, b=0.018, cu=cu(-1.05, -0.36), cv=5, back=True), "main", flat=0.86)
+    B_ = [(1.12, 0.98), (0.10, 1.0), (-0.28, 0.66), (-0.40, 0.10), (-0.22, -0.52), (0.06, -0.98), (0.55, -1.06), (1.12, -1.02)]
+    p.add(sheet(B_, B, t=0.06, b=0.018, cu=cu(-0.34, 1.08), cv=5, back=True), "main", flat=0.86)
+    # over the shoulder, and the roll of the collar
+    p.add(box(-0.80, 1.03, 0.02, 0.62, 0.11, 1.34, 0.05), "main", flat=0.92)
+    A, Z = S.at("f"), S.at("b")
+    roll = [A(-0.58, 1.0, 0.09), A(-0.36, 0.60, 0.13), A(-0.30, 0.10, 0.14), A(-0.42, -0.52, 0.15), A(-0.62, -0.98, 0.15)]
+    p.add(tube(curve([tuple(q) for q in roll], 4), 0.085, 7, radii=[0.8, 1.1, 1.15, 1.05, 0.7]), "trim", flat=0.94)
+    p.add(tube(curve([(-0.54, 1.08, -0.60), (-0.50, 1.15, 0.0), (-0.36, 1.10, 0.56), tuple(Z(0.0, 0.92, 0.11)), tuple(Z(-0.30, 0.62, 0.13)), tuple(Z(-0.41, 0.10, 0.14))], 4), 0.085, 7, radii=[0.8, 1.1, 1.1, 1.0, 0.7]), "trim", flat=0.94)
+    # its hem, turned up in the other colour
+    for side, q in ((F, [(-1.10, -0.97), (-0.90, -1.01), (-0.68, -0.95)]), (B, [(1.10, -0.97), (0.55, -1.01), (0.08, -0.93)])):
+        a, b = min(q)[0], max(q)[0]
+        p.add(line(q, side, w=0.09, t=0.022, off=0.056, cu=cu(a + 0.03, b)), "trim", flat=0.95)
+    # the cord that holds it, over the bare shoulder
+    p.add(tube(curve([(-0.40, 0.66, -0.80), (0.10, 0.52, -0.72), (0.62, 0.24, -0.68), (0.98, -0.02, -0.52)], 3), 0.036, 6), "trim")
+    p.add(gem((0, 0, 0), 0.08, 0.08, 0.07, 8).move(*A(-0.35, 0.60, 0.24)), "trim")
+    p.add(tube(curve([(-0.40, 0.56, 0.84), (0.10, 0.50, 0.76), (0.70, 0.20, 0.70), (0.98, -0.02, 0.52)], 3), 0.036, 6), "trim")
 
 
 @l_("duelist2", "arm")

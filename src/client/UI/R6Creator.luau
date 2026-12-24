@@ -38,6 +38,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady")) :: any
 local C, F = Theme.colors, Theme.fonts
 -- (Kit: the tab strip that scrolls, its ends that fade, the tab you're on brought into view)
 local okKit, Kit = pcall(function()
@@ -111,7 +112,7 @@ function Creator.close()
 	end
 end
 
-local SWATCH_LISTS = { SKIN = true, PALETTE = true, EYES = true, HAIR_DYES = true, EYE_GLOW = true }
+local SWATCH_LISTS = { SKIN = true, PALETTE = true, EYES = true, EYES2 = true, HAIR_DYES = true, EYE_GLOW = true }
 local TOP_GROUPS = { "Everyday", "Coats", "Uniforms", "Robes", "Combat", "Traditional" }
 -- fields the creator never offers: the gear tier ("my class's gear at my rank") is a whole set
 -- in one pick
@@ -131,7 +132,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	if not okW then
 		Wardrobe = nil
 	end
-	local hairCache = ReplicatedStorage:WaitForChild("HunterHairCache", 5)
+	local hairCache = ReplicatedStorage:FindFirstChild("HunterHairCache") -- (not there: block hair, and no wait for it)
 	-- (what's owned, and the options every place builds your character with)
 	local okU, Unlocks = pcall(function()
 		return require(Shared:WaitForChild("Hunter"):WaitForChild("Unlocks", 5) :: any)
@@ -425,15 +426,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	pcall(function()
 		Anim = require(script.Parent.Parent:FindFirstChild("PlayerAnim") :: any)
 	end)
-	local function rebuild()
-		if building then
-			return
-		end
-		building = true
-		if rig then
-			rig:Destroy()
-			rig = nil
-		end
+	local loaded = false -- (your own look is here: before that nothing is shown, and nothing saved)
+	local function rebuildInner()
 		local rank = previewRank or myRank
 		-- (built as your life and the city build you: Hunter/OneLook; a rank chip previews one)
 		local bo: any = if OneLook then OneLook.opts({ r6 = look, rank = rank, class = myClass or stageClass(), gear = myGear, worn = myWorn }) else { rank = rank, class = myClass or stageClass() }
@@ -447,7 +441,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					d.Anchored = true
 				end
 			end
-			m.Parent = worldModel
+			-- (what stood there stays until this one is whole: client/FigureReady)
+			FigureReady.present(worldModel, m)
 			rig = m
 			-- (the weapon's fighting stance, held: the joints turned the way client/PlayerAnim turns them)
 			if posing and Anim and Anim.STANCES then
@@ -489,7 +484,18 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local trim = Looks.color("PALETTE", look.trim)
 		ring.Color = if trim then c3(trim) else ACCENT
 		describe()
+	end
+	local function rebuild()
+		if building or not loaded then
+			return
+		end
+		building = true
+		-- (one that broke used to leave this set, and no pick after it changed anything)
+		local ok, err = pcall(rebuildInner)
 		building = false
+		if not ok then
+			warn("[BitLeveling] the wardrobe's figure couldn't be built: " .. tostring(err))
+		end
 	end
 
 	stageRebuild = rebuild
@@ -531,15 +537,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function setLook(new: any)
 		look = Looks.clean(new)
-		local id = look.hair
-		if type(id) == "number" and id > 0 and hairCache and not hairCache:FindFirstChild(tostring(id)) then
-			task.spawn(function()
-				local res = call("r6Hair", { id = id })
-				if res and res.ok and open then
-					rebuild()
-				end
-			end)
-		end
 		rebuild()
 		renderTab()
 	end
@@ -755,26 +752,20 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end
 			end
 		elseif field == "hair" or field == "armor" then
-			-- (by group: the kit's sculpted haircuts first, then Roblox's own; everyday armour,
-			-- then each class's gear tiers, E to S)
+			-- (by group: haircuts by their kind; everyday armour, then each class's gear tiers, E to S)
 			local groups, seen = {}, {}
 			for _, o in list do
-				local gname = o.group or (if field == "hair" then "Roblox hair" else "Everyday armour")
+				local gname = o.group or "Everyday armour"
 				if not seen[gname] then
 					seen[gname] = true
 					table.insert(groups, gname)
 				end
 			end
-			if field == "hair" then
-				table.sort(groups, function(a, b)
-					return (a == "Sculpted" and 0 or 1) < (b == "Sculpted" and 0 or 1)
-				end)
-			end
 			for gi, gname in groups do
-				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = if gname == "Sculpted" then "Sculpted haircuts (they never fail to load)" else gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 12 }, section)
+				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 12 }, section)
 				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 40))
 				for i, o in list do
-					if (o.group or (if field == "hair" then "Roblox hair" else "Everyday armour")) == gname then
+					if (o.group or "Everyday armour") == gname then
 						option(g, i, o, field)
 					end
 				end
@@ -1038,6 +1029,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		status.Text = "A whole new Hunter, face and all."
 	end)
 	button(4, "SAVE", ACCENT, 110, function()
+		if not loaded then
+			-- (saving now would put a stranger's look over yours)
+			status.Text = "Still getting your look. One moment."
+			return
+		end
 		status.Text = "Saving..."
 		local res = call("r6Save", { look = look })
 		if res and res.ok then
@@ -1129,6 +1125,18 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- ── what the server knows: your look, your rank, your class ──
 	task.spawn(function()
 		local res = call("r6Get")
+		while not (res and res.look) and open == frame do
+			status.Text = "Getting your look..."
+			task.wait(1)
+			res = if open == frame then call("r6Get") else nil
+		end
+		if open ~= frame then
+			return
+		end
+		loaded = true
+		if status.Text == "Getting your look..." then
+			status.Text = ""
+		end
 		myRank = (res and tonumber(res.rank)) or 0
 		myClass = res and (res.class or res.hunterClass)
 		if res then
@@ -1152,9 +1160,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				look.gear = "none"
 			end
 			savedLook = look
-			if type(look.hair) == "number" and look.hair > 0 then
-				call("r6Hair", { id = look.hair })
-			end
 		end
 		local letter = Looks.RANK_LETTERS[myRank] or "-"
 		rankChip.Text = (if myRank > 0 then letter .. "-RANK" else "UNAWAKENED") .. (if myClass then " · " .. string.upper((Looks.find("CLASSES", myClass) or {}).name or myClass) else "")

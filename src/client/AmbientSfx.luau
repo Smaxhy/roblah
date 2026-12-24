@@ -174,6 +174,10 @@ local THEME: { [string]: string } = {
 	obsidian = "fire", mirror = "dream", roost = "peak", skyisle = "peak", giant = "peak", caldera = "fire",
 	stormpeak = "peak", lichtower = "crypt", bastion = "keep", starfall = "stars", rift = "stars", celestial = "stars",
 }
+-- (the newer places: the sound of their own, or the older place's they take after)
+THEME.pantry, THEME.luggage, THEME.papergarden, THEME.leviathan, THEME.upturned = "hall", "tunnel", "dream", "deep", "dream"
+THEME.eclipse, THEME.glasswood, THEME.glasssea, THEME.choir, THEME.kingsroad = "desert", "dream", "deep", "holy", "crypt"
+require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(THEME)
 AmbientSfx.THEME = THEME
 
 function AmbientSfx.setOf(theme: string?): string

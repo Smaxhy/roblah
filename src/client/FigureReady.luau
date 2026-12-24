@@ -1,0 +1,179 @@
+--[[
+	IS THIS FIGURE WHOLE? A character is built from plain parts, and its body, hair, clothes and
+	weapon become models over the next moments (Hunter/KitFromData, Hunter/GarbClient,
+	client/KitDresser). Shown meanwhile it looks half built: a sleeve without an arm, a head
+	without hair. Whoever shows a figure asks here first, and waits a little.
+
+		FigureReady.count(model) -> done, total     how many of its pieces are what they'll be
+		FigureReady.ready(model) -> boolean         all of them (or this device can't: then it's as
+		                                            whole as it will ever be)
+		FigureReady.wait(model, max) -> boolean     yields until it's ready, at most `max` seconds
+		FigureReady.plain(model) -> Model?          the same body as six plain limbs and a face, in its
+		                                            own colours: what stands there meanwhile
+		FigureReady.present(world, model, opts?)    puts it into a picture's world without its half-built
+		                                            moments: what stood there stays (nobody yet: the
+		                                            plain body) until it's whole, opts.max seconds at
+		                                            most (3), then they change places in one frame. A
+		                                            newer one takes over from one still on its way
+	It only reads: how a body is dressed is the outfits' business.
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local FigureReady = {}
+FigureReady.LIMBS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+
+local function hunter(name: string): any
+	local ok, m = pcall(function()
+		return require((ReplicatedStorage :: any):FindFirstChild("LifeSim").Hunter[name]) :: any
+	end)
+	return if ok then m else nil
+end
+
+function FigureReady.count(model: Instance): (number, number)
+	local Garb, Lib, Kit = hunter("GarbClient"), hunter("MeshLibrary"), hunter("KitFromData")
+	-- (its clothes aren't modelled here: the device can't, or nothing does it)
+	local garbOff = not Garb or Garb.failed == true
+	if not garbOff and Garb.ready ~= true then
+		pcall(function()
+			local any = 0
+			for _, n in Garb.stats().figures do
+				any += n
+			end
+			garbOff = any == 0
+		end)
+	end
+	local state = if Kit then Kit.state("kit") else "none"
+	local coming = Lib and Lib.coming
+	-- (nobody is building any: a weapon stays the parts it is)
+	local arms = Kit and Kit.arms and Kit.arms() and state ~= "idle" and state ~= "failed" and state ~= "none"
+	local done, total = 0, 0
+	-- (further off, or on a small device, the clothes are one simple mesh a limb: that's whole too)
+	local simple = false
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("GarbLaid") then
+			simple = true
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if not d:IsA("BasePart") or d:GetAttribute("GarbLaid") or d:GetAttribute("KitRole") ~= nil then
+			continue
+		end
+		if d:GetAttribute("GarbMesh") ~= nil then
+			total += 1
+			if garbOff or simple or d:GetAttribute("GarbDressed") then
+				done += 1
+			end
+		elseif d:GetAttribute("Dressed") then
+			total += 1
+			done += 1
+		elseif d:GetAttribute("KitWeapon") then
+			total += 1
+			if not arms then
+				done += 1
+			end
+		elseif state == "building" and coming and Lib.roleOf then
+			-- (only what's still to be made: a part with no model of its own is whole as it is)
+			local ok, role = pcall(Lib.roleOf, d)
+			if ok and role and coming(role) then
+				total += 1
+			end
+		end
+	end
+	if state == "waiting" then
+		total += 1
+	end
+	return done, total
+end
+
+function FigureReady.ready(model: Instance): boolean
+	local ok, done, total = pcall(FigureReady.count, model)
+	return not ok or done >= total
+end
+
+function FigureReady.wait(model: Instance, max: number): boolean
+	local by = os.clock() + max
+	while os.clock() < by do
+		if FigureReady.ready(model) then
+			return true
+		end
+		task.wait(0.1)
+	end
+	return FigureReady.ready(model)
+end
+
+function FigureReady.plain(model: Instance): Model?
+	local out = Instance.new("Model")
+	out.Name = "PlainBody"
+	for _, name in FigureReady.LIMBS do
+		local limb = model:FindFirstChild(name)
+		if limb and limb:IsA("BasePart") then
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.Material = Enum.Material.SmoothPlastic
+			p.Size, p.CFrame, p.Color = limb.Size, limb.CFrame, limb.Color
+			if name == "Head" then
+				-- (R6's round head)
+				local m = Instance.new("SpecialMesh")
+				m.MeshType = Enum.MeshType.Head
+				m.Scale = Vector3.new(1.25, 1.25, 1.25)
+				p.Size = Vector3.new(2, 1, 1) * (limb.Size.Y / 1)
+				m.Parent = p
+				p:SetAttribute("KitBlock", true)
+			end
+			p.Parent = out
+		end
+	end
+	if #out:GetChildren() == 0 then
+		out:Destroy()
+		return nil
+	end
+	return out
+end
+
+local places: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
+local AWAY = Vector3.new(0, -400, 0)
+function FigureReady.present(world: Instance, model: Model, opts: any?)
+	local o = opts or {}
+	local at = places[world]
+	if not at then
+		at = {}
+		places[world] = at
+	end
+	if at.next then
+		at.next:Destroy()
+		at.next = nil
+	end
+	if not (at.shown and at.shown.Parent == world) then
+		at.shown = FigureReady.plain(model)
+		if at.shown then
+			at.shown.Parent = world
+		end
+	end
+	local home = model:GetPivot()
+	at.next = model
+	model:PivotTo(home + AWAY)
+	model.Parent = world
+	task.spawn(function()
+		task.wait() -- (whoever dresses it hears of it first)
+		local by = os.clock() + (o.max or 3)
+		while at.next == model and model.Parent == world and os.clock() < by and not FigureReady.ready(model) do
+			task.wait(0.05)
+		end
+		if at.next ~= model or model.Parent ~= world then
+			return
+		end
+		at.next = nil
+		model:PivotTo(home)
+		if at.shown then
+			at.shown:Destroy()
+		end
+		at.shown = model
+		if o.onShown then
+			pcall(o.onShown)
+		end
+	end)
+end
+
+return FigureReady

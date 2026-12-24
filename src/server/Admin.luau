@@ -713,6 +713,7 @@ function Admin.install(S)
 			for _, inc in HL.incidents or {} do
 				if not before[inc] then
 					inc.dungeon = t.id
+					inc.plus = t.plus
 					inc.env = t.kind or inc.env
 					inc.monster = t.foes or inc.monster
 				end
@@ -1469,6 +1470,7 @@ function Admin.install(S)
 			local t = type(a.dungeon) == "string" and DT and DT.byId and DT.byId[a.dungeon]
 			if t then
 				inc.dungeon = t.id
+				inc.plus = t.plus
 				inc.env = t.kind or inc.env
 				inc.monster = t.foes or inc.monster
 			end

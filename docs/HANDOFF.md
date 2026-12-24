@@ -563,6 +563,8 @@ In order of what matters most for a real launch.
 
 ### Known limits (from BITLEVELING.md)
 
+- **A Gate near everybody, with four Hunters or more spread over the city:** a lone Hunter has one within 700 studs 96% of the time, four or fifteen about 55% (somebody can still wait 25 minutes). The knobs are `posted.every` (one posted Gate for this many walkers) and `posted.next` (seconds between them) in `server/HunterLive/Pacing.luau`; about 28 Gates an hour gives 70-75%. Measure with `lune run tests/gate_rate_check 4 60 look`.
+
 - NPCs and monsters chase and strike without pathfinding around buildings (dungeon rooms are open,
   so it holds there).
 - The live city is one shared city, whatever each player's life city is.

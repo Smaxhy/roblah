@@ -890,6 +890,7 @@ Rig.run(h, function()
 		end
 		local life = L()
 		life.pending, life.battle, life.run = nil, nil, nil
+		S.HunterLive.dungeons.forceGoal = "clear" -- (each goal is played in tests/gate_goals_check)
 		local inc = S.HunterLive.spawn({ rank = 1 })
 		check(inc ~= nil, "an E-rank Gate opens in the city")
 		if not inc then
@@ -944,7 +945,8 @@ Rig.run(h, function()
 			end
 			h.wait(0.5)
 		end
-		check(inst.done and inst.state == "won", "every room cleared, and its boss", inst.state)
+		local stuck = inst.rooms[inst.at]
+		check(inst.done and inst.state == "won", "every room cleared, and its boss", string.format("%s in room %d of %d, goal %s: %s", tostring(inst.state), inst.at, #inst.rooms, tostring(inst.goal and inst.goal.id), tostring(stuck and stuck.task and D.goals and D.goals.line(inst, stuck, 0))))
 		check(sawBoss, "the boss stood in its room")
 		h.wait(1)
 		check(inst.exitPrompt ~= nil, "a cleared Gate shows its EXIT")

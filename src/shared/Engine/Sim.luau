@@ -441,7 +441,8 @@ function Sim:appearance(life)
 		life.look = Avatar.randomLook(self.pack, hashRoll(tostring(life.id)))
 	end
 	local gear = {}
-	for slot, id in life.gear or {} do
+	local shown = self.pack.wearables and self.pack.wearables.shownGear -- (less what the gear page hides)
+	for slot, id in (if shown then shown(life) else life.gear) or {} do
 		gear[slot] = id
 	end
 	local conditions = {}
