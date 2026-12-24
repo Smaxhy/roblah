@@ -224,7 +224,7 @@ function HunterLive.start(opts: any?)
 		end,
 		keyOf = function(action: string): string?
 			local B = require(script.Parent:WaitForChild("Binds")) :: any
-			return B.label(action)
+			return if B.keyName(action) == "" then nil else B.label(action)
 		end,
 		toast = function(text: string)
 			Alerts.push(text, { level = "info" })
@@ -1642,7 +1642,7 @@ function HunterLive.start(opts: any?)
                 local how,mash=anim.pressed(heavy)
                 if mash then StringsHud.mash() end
                 require(script.Parent.AttackBuffer).press({
-                    action=action,sure=how~="early",
+                    action=action,sure=how~="early",mash=mash,
                     ready=function() return if anim.held(player.Character) then 1 else anim.readyIn(player.Character,heavy) end,
                     fire=function()
                         local body=player.Character
@@ -3448,6 +3448,13 @@ function HunterLive.start(opts: any?)
 		end,
 		promptOpen = function()
 			return promptOnE()
+		end,
+		stringOpen = function() -- (in the middle of a string: client/PlayerAnim keeps it)
+			local ok, open = pcall(function()
+				local str = (require(script.Parent.PlayerAnim) :: any).stringState()
+				return str ~= nil and str.path ~= "" and os.clock() <= str.close
+			end)
+			return ok and open == true
 		end,
 		onSwallowed = function(input)
 			-- (Studio's health block names a big layer that takes the clicks meant for blows)

@@ -42,7 +42,10 @@ do
 	local n = 0
 	for _, a in Controls.ACTIONS do
 		n += 1
-		if not (cfg.keys[a.id] == a.key and Controls.ALLOWED[a.key] and not Controls.RESERVED[a.key]) then
+		-- (the strings list has none on purpose: tests/string_input_check)
+		if a.id == "strings" and a.key == "" then
+			n -= 1
+		elseif not (cfg.keys[a.id] == a.key and Controls.ALLOWED[a.key] and not Controls.RESERVED[a.key]) then
 			check(false, "a default that can't be bound: " .. a.id)
 		end
 	end

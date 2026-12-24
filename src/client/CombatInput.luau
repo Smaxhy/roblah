@@ -6,7 +6,7 @@
 
 	  Action       Keyboard and mouse                              Controller
 	  attack       left click                                      RB
-	  heavy        right click (a click, not a drag), or hold left RT
+	  heavy        right click (a click, not a drag; at once with the mouse locked)   RT
 	  dash         Left Shift                                      B
 	  dodge roll   C                                               LT + A
 	  awakened form (client/Movement's own key)                    LT + D-pad up
@@ -19,7 +19,7 @@
 	  moves        Q E R T, and G                                  LT + X Y B RB, and LT + RT
 	  help, skills H, K
 	  the bag      B (what you carry and own)
-	  strings      L (what your weapon's clicks can do)               LT + D-pad down
+	  strings      the menu (what your weapon's clicks can do)       LT + D-pad down
 	  the long game J (a controller: the View button)
 	The keyboard's keys are the player's own (Hunter/Controls, client/Binds: Settings > Controls);
 	the ones above are what a new player starts with.
@@ -34,6 +34,8 @@
 			                                       (fly, form and upgrade: client/Movement)
 			onInput = function(kind),              "keys" | "pad" | "touch", when it changes
 			promptOpen = function() -> boolean,    E belongs to a ProximityPrompt while one shows
+			stringOpen = function() -> boolean,    in the middle of a string: a right click strikes before it is
+			                                       let go, and no key opens a panel
 			onSwallowed = function(input),         a left click the GUI took (to find a layer eating clicks)
 		})
 		CombatInput.kind() -> "keys" | "pad" | "touch"
@@ -45,7 +47,10 @@ local UserInputService = game:GetService("UserInputService")
 local CombatInput = {}
 
 local HOLD = 0.4 -- how long a held attack takes to become the heavy one
-local CLICK = 0.3 -- a right click is a click if it's shorter than this and barely moves
+local CLICK = 0.35 -- a right click is a click if it's shorter than this and barely moves
+local QUICK = 0.2 -- (a click this short may carry some of the hand's swing along)
+local BEAT = 0.12 -- in a string the heavy doesn't wait for the button to come up: held this long and still is enough
+local DRAG = 12 -- (pixels the mouse may move in it: past that you are turning the camera)
 local kind = "keys"
 local opts: any = nil
 local leftHeld: number? = nil
@@ -170,6 +175,22 @@ for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progr
 	end
 end
 
+-- what fights, and what opens a panel over the fight
+local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
+local PANEL_KEYS = { strings = true, loadout = true, progress = true, bag = true, map = true, help = true }
+CombatInput.PANEL_KEYS = PANEL_KEYS
+local function mouseLocked(): boolean
+	local ok, yes = pcall(function()
+		return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+	end)
+	return ok and yes == true
+end
+local function movedBy(input: any)
+	if rightDown and input.UserInputType == Enum.UserInputType.MouseMovement and input.Delta then
+		rightDown.moved += math.abs(input.Delta.X) + math.abs(input.Delta.Y)
+	end
+end
+
 local function began(input: any, processed: boolean?)
 	if not opts then
 		return
@@ -186,6 +207,7 @@ local function began(input: any, processed: boolean?)
 		return
 	end
 	local key, t = input.KeyCode, input.UserInputType
+	local midString = opts.stringOpen ~= nil and opts.stringOpen() == true
 	local name = if typeof(key) == "EnumItem" then key.Name else ""
 	-- the controller
 	if key == Enum.KeyCode.ButtonL2 then
@@ -214,8 +236,13 @@ local function began(input: any, processed: boolean?)
         leftHeld=nil
 		act("attack")
 	elseif t == Enum.UserInputType.MouseButton2 then
-		local pos = input.Position
-		rightDown = { t = os.clock(), x = if pos then pos.X else 0, y = if pos then pos.Y else 0 }
+		-- (with the mouse locked the camera turns without a button, so the press is always a blow)
+		if mouseLocked() then
+			rightDown = nil
+			act("heavy")
+		else
+			rightDown = { t = os.clock(), moved = 0 }
+		end
 	elseif t == Enum.UserInputType.MouseButton3 then
 		act("lock")
 	-- the keyboard: whatever the player bound to this key (client/Binds; Controls in the menu)
@@ -228,7 +255,17 @@ local function began(input: any, processed: boolean?)
 		if Binds.capturing then
 			return -- (a key is being picked in Settings > Controls)
 		end
-		for _, id in Binds.actions(name) do
+		local ids = Binds.actions(name)
+		-- (a key that fights as well as opens something only fights while a fight is on; and in the
+		-- middle of a string nothing opens at all, but for the menu itself)
+		local fights = false
+		for _, id in ids do
+			fights = fights or FIGHT_KEYS[id] == true
+		end
+		for _, id in ids do
+			if PANEL_KEYS[id] and (midString or fights) then
+				continue
+			end
 			if KEY_ACTION[id] then
 				KEY_ACTION[id](Binds, name)
 			end
@@ -271,11 +308,10 @@ local function ended(input: any)
 		local down = rightDown
 		rightDown = nil
 		if down and opts.active() then
-			local pos = input.Position
-			local dx = (if pos then pos.X else 0) - down.x
-			local dy = (if pos then pos.Y else 0) - down.y
-			-- a click, not a drag: the drag is the camera's
-			if os.clock() - down.t < CLICK and dx * dx + dy * dy < 36 then
+			-- a click, not a drag: the drag is the camera's. (While the button is down Roblox holds the
+			-- mouse in its place, so what it moved is added up as it goes: InputChanged)
+			local held = os.clock() - down.t
+			if held < CLICK and down.moved < (if held < QUICK then DRAG * 3 else DRAG) then
 				act("heavy")
 			end
 		end
@@ -283,6 +319,10 @@ local function ended(input: any)
 end
 
 function CombatInput.step(dt: number)
+	if rightDown and rightDown.moved < DRAG and os.clock() - rightDown.t >= BEAT and opts and opts.active() and opts.stringOpen and opts.stringOpen() == true then
+		rightDown = nil
+		act("heavy")
+	end
 	if leftHeld then
 		leftHeld += dt
 		if leftHeld >= HOLD then
@@ -317,6 +357,7 @@ function CombatInput.start(o: any)
 		end)
 	end)
 	on("InputEnded", ended)
+	on("InputChanged", movedBy)
 	-- (connected last: the fight's own key handler)
 	on("InputBegan", began)
 end

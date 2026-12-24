@@ -413,8 +413,7 @@ do
 			local n = 0
 			for i = 1, 3 do
 				local c = (shown() :: any):FindFirstChild("Step" .. i)
-				local bg = c.BackgroundColor3
-				if c.BackgroundTransparency < 0.1 and math.max(bg.R, bg.G, bg.B) > 0.85 then
+				if c.Sign:GetAttribute("State") == "done" then
 					n += 1
 				end
 			end

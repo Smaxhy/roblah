@@ -67,6 +67,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local PressSign = require(script.Parent.PressSign)
 local HunterUi = require(script.Parent.HunterUi)
 local GroupResults = require(script.Parent.GroupResults)
 local MoveIcon = require(script.Parent.MoveIcon)
@@ -1161,7 +1162,7 @@ function CombatHud:paintGame()
 	self.gameCount.Text = if g.watching then "WATCH" elseif struggle then "" else string.format("%d / %d", have, need)
 	self.gameKeys.Visible = showKeys
 	if showKeys and not self.gameKeys:FindFirstChild("Key") then
-		keycap(self.gameKeys, binds.attack, 1)
+		PressSign.make("L", self.input, { name = "Key", order = 1, height = 26, parent = self.gameKeys })
 	end
 	self.gamePush.Visible = self.touch and struggle
 	self:paintGameClock()
@@ -1457,8 +1458,9 @@ function CombatHud:paintFocus()
 end
 
 -- THE STRING OF BLOWS you are in the middle of, a small tile for each: hud:setString({ steps =
--- { "1", "1", "2" }, at = 2, name = "Rising Cut", left = 1.2 }). `at` of them are done (all, when it
--- isn't said), `name` is shown once the last is, and it goes by itself after `left` seconds.
+-- { "<L>", "<L>", "<H>" }, at = 2, name = "Rising Cut", left = 1.2 }). `at` of them are done (all, when it
+-- isn't said); <L> and <H> are the light and the heavy button, drawn as their signs (PressSign),
+-- anything else a word or a skill's key. `name` is shown once the last is, and it goes by itself after `left` seconds.
 -- hud:setString(nil) drops it.
 function CombatHud:setString(d: any)
 	if type(d) ~= "table" or type(d.steps) ~= "table" or #d.steps == 0 or self.menuUp then
@@ -1485,7 +1487,7 @@ function CombatHud:paintString()
 		return
 	end
 	for _, c in f:GetChildren() do
-		if c:IsA("TextLabel") then
+		if c:IsA("GuiObject") then
 			c:Destroy()
 		end
 	end
@@ -1495,6 +1497,11 @@ function CombatHud:paintString()
 			break
 		end
 		local done = i <= v.at
+		local press = string.match(tostring(step), "^<([LH])>$")
+		if press then
+			PressSign.make(press, self.input, { name = "Step" .. i, order = i, height = 20, state = if done then "done" else "wait", parent = f })
+			continue
+		end
 		label({ Name = "Step" .. i, LayoutOrder = i, Size = UDim2.fromOffset(if #tostring(step) > 2 then 32 else 20, 18), Text = tostring(step), FontFace = F.title, TextSize = 12, TextColor3 = if done then C.onAccent else C.sub, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = if not done then BLACK elseif full then WHITE else C.accent, BackgroundTransparency = if done then 0.05 else 0.5, Parent = f }).AutomaticSize = Enum.AutomaticSize.None
 		Kit.corner(4).Parent = f["Step" .. i]
 	end
@@ -1868,7 +1875,15 @@ function CombatHud:paintActions()
 	for id, chip in self.chips do
 		if chip.key then
 			chip.key.Text = keys[id] or ""
-			chip.key.Visible = chip.key.Text ~= ""
+			-- (a mouse button is drawn, as it is everywhere: UI/PressSign)
+			local press = if self.input == "keys" then (if id == "attack" then "L" elseif id == "heavy" then "H" else nil) else nil
+			chip.key.Visible = chip.key.Text ~= "" and press == nil
+			if press and not chip.sign then
+				chip.sign = PressSign.make(press, "keys", { height = 18, order = 1, z = 3, parent = chip.button })
+			end
+			if chip.sign then
+				chip.sign.Visible = press ~= nil
+			end
 		end
 		-- (only a Hunter fights; anyone on the street can throw themselves out of the way)
 		chip.button.Visible = not (self.quiet and self.touch and (id == "block" or id == "potion" or id == "lock")) and (hunter or id == "dodge") and (id ~= "potion" or v.potions ~= nil) and (id ~= "dodge" or v.dodgeMax ~= nil or (self.touch and hunter)) and (id ~= "block" or v.blocking ~= nil or self.touch)
