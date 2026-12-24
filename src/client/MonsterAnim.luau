@@ -90,6 +90,18 @@ local function colossusAnim(): any
 	return CAnim or nil
 end
 
+-- (how each family strikes and is hurt, and the joints the remade models have: client/MonsterMoves)
+local Moves: any = nil
+local function moves(): any
+	if Moves == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("MonsterMoves") :: any)
+		end)
+		Moves = if ok and mod then mod else false
+	end
+	return Moves or nil
+end
+
 local FAR, NEAR = 260, 110
 local flashing = 0 -- (hit flashes showing now)
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -677,7 +689,9 @@ local function animate(r: any, dt: number, t: number)
 	end
 
 	-- ── an attack (its own move by style) ──
-	if wind > 0 or strike > 0 then
+	local Mv = if r.model:GetAttribute("MonsterDesign") ~= nil then moves() else nil
+	local ownBlow = Mv ~= nil and (wind > 0 or strike > 0) and Mv.attack(r, pose, layer, atkStyle, wind, strike)
+	if (wind > 0 or strike > 0) and not ownBlow then
 		local st = atkStyle
         if r.look or heavy then
             local turn=if st=="slam" then 0 else .19*wind-.26*strike
@@ -826,12 +840,18 @@ local function animate(r: any, dt: number, t: number)
 				fx -= 0.3
 			end
 		end
+		if Mv and Mv.hurt(r, pose, layer, k) then
+			-- (its family's own way to be hurt, with a little of the way the blow went)
+			layer(pose, "Body", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+			layer(pose, "Torso", rx(0.08 * k * fz) * rz(0.12 * k * fx))
+		else
 		layer(pose, "Torso", rx(0.26 * k * fz) * rz(0.26 * k * fx))
 		layer(pose, "Body", rx(0.14 * k * fz) * rz(0.1 * k * fx) * pos(-0.18 * s * k * fx, 0, 0.18 * s * k * fz))
 		layer(pose, "Head", rx(0.34 * k * fz) * rz(0.34 * k * fx))
 		layer(pose, "Neck", rx(0.14 * k * fz) * rz(0.12 * k * fx))
 		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
 		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
+		end
 	end
 	-- (strings) hung in the air: back arched, head and limbs thrown loose. And braced behind a guard:
 	-- arms crossed high, head down. Both ease in and out, never snapping
@@ -954,6 +974,9 @@ local function animate(r: any, dt: number, t: number)
 		end
 	end
 
+	if Mv then
+		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
+	end
 	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
 	local stJoints, stBody, stStill = nil, nil, 0
 	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
@@ -991,7 +1014,14 @@ local function animate(r: any, dt: number, t: number)
 	if r.deathT then
 		local e = ease((t - r.deathT) / 0.7)
 		local side = if r.seed % 2 > 1 then 1 else -1
-		for _, jt in r.top do
+		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
+		local down = if Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		if down then
+			for _, jt in r.top do
+				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
+			end
+		end
+		for _, jt in if down then {} else r.top do
 			jt.Transform = pos(0, -(r.hip * 0.8 + s * 0.4) * e - sink, 0) * rz(side * 1.25 * e) * rx(-0.3 * e) * jt.Transform
 		end
 		if not r.faded or r.faded < e then

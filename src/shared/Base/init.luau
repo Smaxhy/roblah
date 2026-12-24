@@ -146,6 +146,7 @@ function Base.build(spec: any, folder: Instance?): any
 	pack.quickChecks = spec.quickChecks ~= false
 	pack.modernCreator = true -- the one-screen creator (client/UI/QuickStart.luau)
 	pack.creatorPicks = spec.creatorPicks == true -- births are rolled (no origin or place picks)
+	pack.keepLives = spec.keepLives == true -- (a new life never ends the one you have: server/init startLife)
 	pack.meta = merge(DEFAULT_META, spec.meta)
 	local meta = pack.meta
 	pack.calendar = merge({ startYear = 1000, startJitter = 3 }, spec.calendar)
