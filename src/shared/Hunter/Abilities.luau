@@ -820,7 +820,9 @@ local function finish(ab: any, i: number)
 	end
 	ab.heals, ab.guards, ab.buffs = nil, nil, nil
 	if ab.play then
-		ab.desc = Abilities.MovePlay.words(ab)
+		-- (a Monarch's move goes on saying it is not canon)
+		local mark = if ab.monarch and string.find(tostring(ab.desc), "(non-canon)", 1, true) then " (non-canon)" else ""
+		ab.desc = Abilities.MovePlay.words(ab) .. mark
 	end
 end
 
