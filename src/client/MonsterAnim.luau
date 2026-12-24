@@ -687,7 +687,7 @@ local function animate(r: any, dt: number, t: number)
 		if r.disguised then
 			layer(pose, "Lid", IDENT)
 		else
-			layer(pose, "Lid", rx(-(0.35 + math.max(0, math.sin(t * 7)) * 0.35 * (0.4 + moving))))
+			layer(pose, "Lid", rx(0.45 + math.max(0, math.sin(t * 7)) * 0.35 * (0.4 + moving)))
 		end
 		for k = 1, 2 do
 			layer(pose, "LegR" .. k, rx(math.sin(p * 2 + k) * 0.4 * moving))
@@ -751,7 +751,7 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "Jaw", rx(open))
 			layer(pose, "Jaw2", rx(open))
 			layer(pose, "Jaw3", rx(open))
-			layer(pose, "Lid", rx(-open * 1.2))
+			layer(pose, "Lid", rx(open * 1.2))
 			layer(pose, "Body", pos(0, 0, -strike * 0.3 * s) * rx(-strike * 0.08))
 			layer(pose, "Torso", rx(-strike * 0.3 + wind * 0.1))
 			layer(pose, "MandR", ry(wind * 0.6 - strike * 0.3))

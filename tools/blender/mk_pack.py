@@ -238,6 +238,81 @@ def squeeze(raw):
     return kept("z", raw, lambda: pk.deflate(raw))
 
 
+def bare(m, rows, rest, want=0.74, more=14):
+    """what sprawls gets a few more plain blocks, those that cover the most of what still shows bare"""
+    P = np.concatenate([np.array([np.mean([g.v[i] for i in f], 0) for f in g.f]) for _, g, _, p, _ in m.pieces if p in (0, 10) and g.f])
+    P = P[:: max(1, len(P) // 700)]
+    pad = 0.2 * max(1, (P[:, 1].max() - P[:, 1].min()) / 5)
+
+    def inside(q):
+        return (np.abs((P - np.asarray(q[1], float)) @ np.asarray(q[2], float)) <= np.asarray(q[3]) / 2 + pad).all(1)
+
+    over = np.zeros(len(P), bool)
+    for _, q, _ in rows:
+        if q[7] in (0, 10) and q[4] is not None:
+            over |= inside(q)
+    left = [(ji, q, inside(q)) for _, ji, q in rest if q[7] in (0, 10)]
+    out = []
+    while left and over.mean() < want and len(out) < more:
+        k = max(range(len(left)), key=lambda i: (left[i][2] & ~over).sum())
+        ji, q, c = left.pop(k)
+        if not (c & ~over).any():
+            break
+        over |= c
+        out.append((ji, q))
+    return out
+
+
+def offbox(q, at):
+    """how far a point is from a plain block"""
+    d = np.abs((np.asarray(at, float) - np.asarray(q[1], float)) @ np.asarray(q[2], float)) - np.asarray(q[3], float) / 2
+    return float(np.linalg.norm(np.maximum(d, 0)))
+
+
+def joined(m, rows, rest, near=0.4):
+    """a limb's plain blocks reach the joint it turns on, on both sides of it: one more block where none does"""
+    out = []
+    for n in m.order:
+        j = m.joints[n]
+        for side in (n, j["parent"]):
+            if side is None:
+                continue
+            ji = m.order.index(side)
+            have = min([offbox(q, j["at"]) for i, q, _ in rows if i == ji and q[7] in (0, 10)] + [offbox(q, j["at"]) for i, q in out if i == ji])
+            L = [(offbox(q, j["at"]), k) for k, (_, i, q) in enumerate(rest) if i == ji and not q[6] and q[7] in (0, 10) and not any(q is x for _, x in out)]
+            if have > near and L and min(L)[0] < have - 0.15:
+                out.append((ji, rest[min(L)[1]][2]))
+    return out
+
+
+def blocks(m):
+    """a design's plain blocks: (joint, block, is it the joint's own part)"""
+    # the plain blocks: the biggest of each joint is the joint's own part
+    bx = {}
+    for j, g, r, p, e in m.pieces:
+        for c, R, z, s, w, sh in g.boxes:
+            z = np.maximum(np.asarray(z, float), 0.03)
+            bx.setdefault(m.order.index(j), []).append((float(np.prod(np.maximum(z, 0.12))) ** (2 / 3) * w * (0.25 if (r or p) else 1), c, R, z, s, sh, r, p))
+    rows, extra = [], []
+    for ji in range(len(m.order)):
+        L = sorted(bx.get(ji, []), key=lambda q: -q[0])
+        own = next((q for q in L if not q[6] and q[7] in (0, 10)), None)
+        if own is None:
+            own = (0, m.joints[m.order[ji]]["at"], np.eye(3), np.full(3, 0.1), None, "Block", 0, 0)
+        rows.append((ji, own, 1))
+        # (what stands on the ground stays, however small: nobody floats)
+        foot = lambda q: float(q[1][1]) - float(np.abs(np.asarray(q[2])[1]) @ np.asarray(q[3])) / 2 < 0.12 and not q[7]  # noqa: E731
+        low = min((float(q[1][1]) for q in L if foot(q)), default=0) if not foot(own) else None
+        extra += [(q[0] * (1.6 if what(m, q[4]) == 1 else 1) + (9 if low is not None and foot(q) and float(q[1][1]) == low else 0), ji, q) for q in L if q is not own]
+    extra.sort(key=lambda q: -q[0])
+    most = (BOSSBLOCKS if m.kind.get("boss") else MAXBLOCKS) + len(m.order) // 3
+    n = max(0, most - len(rows))
+    rows += [(ji, q, 0) for _, ji, q in extra[:n]]
+    rows += [(ji, q, 0) for ji, q in joined(m, rows, extra[n:])]
+    rows += [(ji, q, 0) for ji, q in bare(m, rows, [x for x in extra[n:] if not any(x[2] is q for _, q, _ in rows)])]
+    return rows
+
+
 def private(ms):
     """a colour only one design names goes by a number (own1, own2...): the names must fit a byte"""
     count = {}
@@ -348,7 +423,7 @@ def main(designs, make, only=None):
         seen[a] = n
         return n, 0
 
-    out, stats = [], {}
+    out, stats, loose = [], {}, []
     for id, m in ms.items():
         gr = groups[id]
         b = bytearray(struct.pack("<h3Hh", i16(m.rootY), *map(u16, m.root), i16(m.kind["hip"] / m.size + m.rootY - m.kind["rootY"] / m.size)))
@@ -368,28 +443,14 @@ def main(designs, make, only=None):
             nt += len(f[1])
             alpha = int(round(m.clear.get(k[2], 0) * 15)) if k[1] == 2 else 0
             b += struct.pack("<HBBBB3h3H", n * 2 + mi, k[0] + 1, k[1] + alpha * 16, slots.index(k[2]) if k[2] else 255, k[3] * 16 + k[4], *map(i16, f[4]), *map(u16, f[5]))
-        # the plain blocks: the biggest of each joint is the joint's own part
-        bx = {}
-        for j, g, r, p, e in m.pieces:
-            for c, R, z, s, w, sh in g.boxes:
-                z = np.maximum(np.asarray(z, float), 0.03)
-                bx.setdefault(m.order.index(j), []).append((float(np.prod(np.maximum(z, 0.12))) ** (2 / 3) * w * (0.25 if (r or p) else 1), c, R, z, s, sh, r, p))
-        rows, extra = [], []
-        for ji in range(len(m.order)):
-            L = sorted(bx.get(ji, []), key=lambda q: -q[0])
-            own = next((q for q in L if not q[6] and q[7] in (0, 10)), None)
-            if own is None:
-                own = (0, m.joints[m.order[ji]]["at"], np.eye(3), np.full(3, 0.1), None, "Block", 0, 0)
-            rows.append((ji, own, 1))
-            # (what stands on the ground stays, however small: nobody floats)
-            foot = lambda q: float(q[1][1]) - float(np.abs(np.asarray(q[2])[1]) @ np.asarray(q[3])) / 2 < 0.12 and not q[7]  # noqa: E731
-            low = min((float(q[1][1]) for q in L if foot(q)), default=0) if not foot(own) else None
-            extra += [(q[0] * (1.6 if what(m, q[4]) == 1 else 1) + (9 if low is not None and foot(q) and float(q[1][1]) == low else 0), ji, q) for q in L if q is not own]
-        extra.sort(key=lambda q: -q[0])
-        most = (BOSSBLOCKS if m.kind.get("boss") else MAXBLOCKS) + len(m.order) // 3
-        for _, ji, q in extra[: max(0, most - len(rows))]:
-            rows.append((ji, q, 0))
+        rows = blocks(m)
         b.append(len(rows))
+        for n in m.order:
+            for side in (n, m.joints[n]["parent"]):
+                if side is not None and not n.startswith(("Orb", "Whirl", "Tumble", "Sway", "Look", "Pulse")):
+                    gap = min(offbox(q, m.joints[n]["at"]) for i, q, _ in rows if i == m.order.index(side))
+                    if gap > 0.75:
+                        loose.append("%s %s (%s) %.2f" % (id, n, side, gap))
         for ji, (_, c, R, z, s, sh, r, p), own in rows:
             x, y, zz = rot_to_yxz(np.asarray(R, float))
             b += struct.pack("<BBBBB3h3H3h", ji + 1, slots.index(s) if s else 255, 121, SHAPES.get(sh, 0) + (what(m, s) if s else 0) * 4 + own * 16, r * 16 + p, *map(i16, c), *map(u16, z), *[int(round(t * 10000)) for t in (x, y, zz)])
@@ -434,6 +495,8 @@ def main(designs, make, only=None):
            + "return {\n\tformat = 2,\n\tslots = %s,\n\tjoints = %s,\n\tpoints = %s,\n\tdesigns = %d,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (q(slots), q(names), q(points), len(books), ", ".join('{ "%s", %d }' % x for x in zip(mods, first)), text))
     for i, L in enumerate(books):
         open(os.path.join(DEST, "Designs%02d.luau" % (i + 1)), "w").write(HEAD % ("WHAT EACH MONSTER IS MADE OF", "\tid = { packed bytes, unpacked bytes, text }: Hunter/MonsterKit reads one when its kind is first built.\n") + "return {\n" + "\n".join(L) + "\n}\n")
+    if loose:
+        print("  plain blocks that don't reach their joint: " + "; ".join(loose[:30]) + (" (+%d more)" % (len(loose) - 30) if len(loose) > 30 else ""))
     tot = sum(os.path.getsize(os.path.join(DEST, f)) for f in os.listdir(DEST))
     uniq = sum(x["nt"] for x in meshes.values())
     print("%d designs, %d meshes, %d different triangles (%d drawn), %.0f KB of Luau (%.0f KB designs)" % (len(ms), len(order), uniq, sum(s["tris"] for s in stats.values()), tot / 1e3, sum(map(len, out)) / 1e3))

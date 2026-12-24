@@ -2,6 +2,8 @@
 from mk_boss import *  # noqa: F401,F403
 from mk_boss import A, G, K, W, X, math  # noqa: F401
 from mk_fam_boss2 import rose  # noqa: F401
+from mk_fam_boss4 import design as stood
+from mk_fam_boss5 import broadcollar
 
 
 def shed(m, joint, *slots):
@@ -91,4 +93,49 @@ def _(k):
     W.trophies(m, 3)
     rage(m, "flame", back="fire", L=1.7, n=7, w=0.4)
     shoulders(m, lambda r_: X.fire((0.2 * r_, 0.6 * r_, 0), 1.9 * r_, 0.5 * r_, 4), phase=2)
+    return m
+
+
+@stood("mid_ruin")
+def _(k):
+    m = body(k, trim=(226, 206, 130), fin=(70, 190, 170), fin2=(40, 130, 130), glow=(170, 255, 255), marble=(226, 226, 220), cloth=(60, 110, 140), metal=(150, 176, 180))
+    drop(m)
+    bare(m, "Head")
+    onhead(m, blob("metal", (0, 0.25, 0.05), (1.02, 1.0, 1.06), seg=(5, 10), k=2.6, flat=-0.3, box=0.8) + plate("fin", [(-0.9, 0), (0.9, 0.0), (1.7, 1.3), (0.7, 1.0), (0.6, 1.9), (-0.1, 1.2), (-0.6, 1.5)], (0, 0.9, 0.1), (0, 0, 1), (0, 1, 0), 0.06, 0.05, edge="trim", box=0.5) + both(plate("fin", [(0, 0.35), (1.0, 0.95), (0.8, 0.25), (1.05, -0.35), (0, -0.4)], (0.95, 0.1, 0.1), (0.8, 0, 0.6), (0, 1, 0), 0.04, 0.03, edge="trim", box=0.2)))
+    broadcollar(m, ("trim", "fin", "trim"))
+    # a broken column in one hand; the colonnade is hers
+    hold(m, lathe("marble", [(-1.3, 0.42), (-1.15, 0.42), (-1.1, 0.32), (1.5, 0.30)], n=10, box=1.2) + join([limb("marble", [(sn(45 * i) * 0.31, -1.1, cs(45 * i) * 0.31), (sn(45 * i) * 0.30, 1.4, cs(45 * i) * 0.30)], 0.05, n=4, box=0) for i in range(8)]) + rock("marble", (0, 1.55, 0), (0.32, 0.25, 0.32), 3, 3, 0.2, box=0.2), 40)
+    for J in [j for j in m.order if j.startswith("Seg")][1:4]:
+        l2, h2 = box(m, J)
+        m.add(J, band("trim", (l2 + h2) / 2, (h2[0] - l2[0]) * 0.52, (h2[1] - l2[1]) * 0.52, 0.2, 0.05, n=11, sq=0, R=rotm("x", 90), box=0.1), gear=True)
+    lo, hi = box(m, trunk(m))
+    w, y, z = (hi[0] - lo[0]) * 0.5 + 1.1, hi[1], hi[2] + 0.35
+    for s_, top in ((1, 3.1), (-1, 2.2)):
+        m.add(trunk(m), lathe("marble", [(-1.0, 0.36), (-0.8, 0.36), (-0.75, 0.27), (top - 0.35, 0.25), (top - 0.3, 0.38), (top, 0.38)], n=8, at=(s_ * w, y, z), box=1.1) + limb("trim", [(0, y - 0.3, z - 0.3), (s_ * w, y - 0.3, z)], 0.12, n=4, box=0.2), gear=True)
+    m.add(trunk(m), limb("marble", [(w, y + 3.2, z), (w * 0.55, y + 4.2, z), (-w * 0.15, y + 4.5, z)], [(0.34, 0.30), (0.34, 0.30), (0.26, 0.22)], n=4, sq=0, box=1.0) + rock("marble", (-w * 0.75, y + 3.5, z), (0.42, 0.34, 0.36), 3, 3, 0.2, box=0.3), gear=True)
+    erupt(m, trunk(m), ("fin", "glow"), 9, 1.7, 0.42, "tuft", BACK, 4)
+    rage(m, "glow", back=None)
+    return m
+
+
+@stood("mid_ridge")
+def _(k):
+    m = body(k, trim=(230, 236, 250), crag=(96, 98, 116), bolt=(200, 240, 255), glow=(200, 240, 255))
+    m.glow |= {"bolt"}
+    BW = [(0.10, 0.16), (0.09, 0.15), (0.08, 0.13), 0.02]
+    onhead(m, both(limb("bolt", [(0.45, 0.7, 0.1), (0.70, 1.6, 0.35), (0.35, 1.55, 0.6), (0.80, 2.9, 1.0)], BW, n=4, sq=0, box=0.1)) + limb("bolt", [(0, 0.7, 0.1), (0.12, 1.8, 0.35), (-0.12, 1.75, 0.6), (0, 3.2, 1.0)], BW, n=4, sq=0, box=0.1))
+    lo, hi = box(m, "Body")
+    for i, z in enumerate((-0.35, 0.35)):
+        p = A((0, hi[1] + 0.35, z + 0.2))
+        ax = unit(A((0.3 * (1 if i else -1), 1, 0.2)))
+        r = 1.35 - 0.3 * i
+        m.joint("Whirl%d" % (i + 1), "Body", p)
+        m.add("Whirl%d" % (i + 1), ring("trim", p, r, 0.07, n=16, axis=ax, box=0.2) + join([gem("bolt", p + basis(ax) @ A((sn(90 * q), 0, cs(90 * q))) * r, 0.13, 0.42, n=4, box=0) for q in range(4)]), gear=True)
+    for x, y, z, h, w in ((0, 0.1, 0.55, 2.6, 0.75), (0.75, -0.05, 0.75, 1.7, 0.55), (-0.8, -0.05, 0.6, 1.9, 0.55), (0.1, -0.1, 1.35, 1.5, 0.6)):
+        m.add("Body", spike("crag", (x, hi[1] + y - 0.5, z), (x * 1.35, hi[1] + y + h, z + 0.45), w, n=5, box=0.8) + spike("trim", (x * 1.22, hi[1] + y + h * 0.62, z + 0.28), (x * 1.36, hi[1] + y + h + 0.05, z + 0.46), w * 0.42, n=5, box=0), gear=True)
+    m.add("Body", both(limb("bolt", [(0.3, lo[1] + 0.8, hi[2] - 0.3), (1.0, lo[1] + 0.9, hi[2] + 1.2), (0.7, lo[1] + 1.1, hi[2] + 1.5), (1.9, lo[1] + 1.3, hi[2] + 3.4)], [(0.16, 0.10), (0.15, 0.09), (0.13, 0.08), 0.02], n=4, sq=0, box=0.5)), gear=True)
+    for q, d in skin(m, "WingR", 6, lambda p, d: p[0] * 0.25 + 0.3, 5, 0.7):
+        m.pair("Wing", limb("bolt", [q, q + A((0.3, 0.08, 0.3)), q + A((0.2, 0.08, 0.55)), q + A((0.7, 0.04, 1.1))], [0.10, 0.09, 0.07, 0.02], n=4, sq=0, box=0), phase=2, gear=True)
+    erupt(m, "Body", "bolt", 8, 1.6, 0.3, "crystal", UPW, 5)
+    onhead(m, both(limb("bolt", [(0, 0.8, 0.2), (1.05, 2.0, 0.6), (0.9, 2.2, 0.8), (1.9, 3.5, 1.2)], [0.10, 0.09, 0.07, 0.02], n=4, sq=0, box=0)), phase=2)
     return m
