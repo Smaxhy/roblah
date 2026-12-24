@@ -176,14 +176,18 @@ for i, id in HomeLook.ORDER do
 	for lv = 1, 4 do
 		for _, detail in { "full", "lite", "far" } do
 			local o = HomeLook.outside(nil, CFrame.new(), id, lv, { detail = detail, name = "House", owner = "Mina", works = true })
-			n[detail] = math.max(n[detail] or 0, HomeLook.triangles(o.model))
+			local fine = HomeLook.outside(nil, CFrame.new(), id, lv, { detail = detail, name = "House", owner = "Mina", works = true, finish = 3 })
+			n[detail] = math.max(n[detail] or 0, HomeLook.triangles(fine.model))
 			if detail == "full" then
 				n[lv] = #o.model:GetDescendants()
+				local two = #HomeLook.outside(nil, CFrame.new(), id, lv, { detail = detail, name = "House", owner = "Mina", works = true, finish = 1 }).model:GetDescendants()
+				n.shows = (n.shows ~= false) and two > n[lv] and #fine.model:GetDescendants() > two
 			end
 		end
 	end
 	check(n.full <= 3000 and n.lite <= 1200 and n.far <= 200, id .. ": in its triangles", string.format("%d full, %d lite, %d far", n.full, n.lite, n.far))
 	check(n[2] > n[1] and n[3] > n[2] and n[4] > n[3], id .. ": every room added shows outside")
+	check(n.shows == true, id .. ": how it is done up shows at its door")
 	check(not seen[n[1]], id .. ": like no other")
 	seen[n[1]] = true
 	local folder = I.new("Folder")
