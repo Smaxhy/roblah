@@ -28,6 +28,7 @@ return function(S,Map,world,walking,canVisit)
  S.cityGuild=function(player) return member[player] end
  -- (guild wars: server/HunterLive/GuildWars reads a guild's name, its members and the others)
  S.cityGuildName=function(g) return g and g.name end
+ S.guildLogoOk=GuildLogo.ok -- (a logo another server sent: server/Worldwide)
  -- (for every client: the tag over a member's head, the boards)
  local function mark(p)
   local g=member[p]

@@ -389,6 +389,10 @@ function Kit.fit(L: any, m: any, o: any): any
 	local most = Scaling.typicalUnit(rank)
 	local HW = L.HW or (L.S and L.S.Engine and L.S.Engine.HunterWorld)
 	local sim = L.sim or (L.S and L.S.sim)
+	-- (friends on a server of their own, server/FriendServers: nobody else can come and help, so it
+	-- is set for the two who are there, and grows with them)
+	local own = L.S and L.S.FriendServers and L.S.FriendServers.own
+	local least = o.floor or (if own then 2 else nil)
 	local open: any = { rank = rank, seen = {}, lead = 1, low = nil, nextAt = 0 }
 	local function share(life: any): number
 		local ok, r = pcall(HW.playerRank, sim, life)
@@ -397,7 +401,7 @@ function Kit.fit(L: any, m: any, o: any): any
 	local function set(n: number)
 		local left = m.hum.Health / math.max(1, m.hum.MaxHealth)
 		open.n = n
-		m.hum.MaxHealth = math.floor(Scaling.openBoss(rank, n, o.part, o.floor) * open.lead * (o.times or 1))
+		m.hum.MaxHealth = math.floor(Scaling.openBoss(rank, n, o.part, least) * open.lead * (o.times or 1))
 		m.hum.Health = m.hum.MaxHealth * left
 	end
 	-- who stands there when it comes
