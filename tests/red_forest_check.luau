@@ -239,6 +239,107 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 				end
 			end
 			check(holes == 0, "solid ground under every one of " .. steps .. " steps", holes .. " holes, the first at " .. first)
+			-- THE FALL NET (server/HunterLive/DungeonFall) in open country: whoever stands on what is really there
+			-- is never taken for fallen, on a slope, a bank, the bridge, the ice or a cave's floor
+			local Fall = t.h.require(t.h.serverRoot.HunterLive.DungeonFall)
+			local ground = Fall.ground(inst)
+			local V = Vector3.new
+			local function fallen(p): boolean
+				if Fall.under(ground, p) then
+					return false
+				end
+				local here = inst.groundAt(p)
+				return here == nil or p.Y <= here - Fall.DEEP
+			end
+			local wrong, sunk, firstW = 0, 0, ""
+			for x = -760, 760, 9 do
+				for z = -760, 760, 9 do
+					if land.isLand(x, z) then
+						-- (what a body really rests on here: the highest solid thing no higher than a step up)
+						local y0, rest = land.floor(x, z), -math.huge
+						for _, p in bins[math.floor(x / cell2) * 1000 + math.floor(z / cell2)] or {} do
+							local l = p.CFrame:PointToObjectSpace(F.o + V(x, p.Position.Y - F.o.Y, z))
+							local top = p.Position.Y - F.o.Y + p.Size.Y / 2
+							if top <= y0 + 4 and math.abs(l.X) <= p.Size.X / 2 and math.abs(l.Z) <= p.Size.Z / 2 then
+								rest = math.max(rest, top)
+							end
+						end
+						if rest > -math.huge and fallen(F.o + V(x, rest + 3, z)) then
+							wrong += 1
+							firstW = if firstW == "" then string.format("%d,%d: stands at %.0f, the ground is said to be %.0f", x, z, rest, y0) else firstW
+						end
+						if not fallen(F.o + V(x, y0 - 14, z)) then
+							sunk += 1
+						end
+					end
+				end
+			end
+			check(wrong == 0, "nobody standing anywhere is taken for fallen", wrong .. " places, the first at " .. firstW)
+			check(sunk == 0, "and under the ground anywhere, everybody is", sunk .. " places")
+			local onTree = 0
+			for k = 0, 40 do
+				local q = V(-262, 34, 282):Lerp(V(-333, 34, 104), k / 40)
+				onTree += if fallen(F.o + q + V(0, 3.4, 0)) then 1 else 0
+			end
+			check(onTree == 0, "nor on the fallen pine over the ravine", onTree)
+			-- pushed under it from three hundred places: back where they stood, on the ground, in no wall
+			local solid = {}
+			for _, p in inst.layout.model:GetDescendants() do
+				if p:IsA("BasePart") and p.CanCollide then
+					local r = p.Size.Magnitude / 2
+					local q = p.Position - F.o
+					for i = math.floor((q.X - r) / cell2), math.floor((q.X + r) / cell2) do
+						for j = math.floor((q.Z - r) / cell2), math.floor((q.Z + r) / cell2) do
+							solid[i * 1000 + j] = solid[i * 1000 + j] or {}
+							table.insert(solid[i * 1000 + j], p)
+						end
+					end
+				end
+			end
+			local function within(q): any
+				local l0 = q - F.o
+				for _, p in solid[math.floor(l0.X / cell2) * 1000 + math.floor(l0.Z / cell2)] or {} do
+					local l = p.CFrame:PointToObjectSpace(q)
+					if math.abs(l.X) < p.Size.X / 2 - 0.1 and math.abs(l.Y) < p.Size.Y / 2 - 0.1 and math.abs(l.Z) < p.Size.Z / 2 - 0.1 then
+						return p.Name
+					end
+				end
+				return nil
+			end
+			local rng, tried, bad, out, firstB = math.random, 0, 0, 0, ""
+			math.randomseed(7)
+			local rt = root(hana)
+			while tried < 300 do
+				local x, z = rng(-735, 735), rng(-735, 735)
+				local y = land.isLand(x, z) and land.floor(x, z)
+				if y and y < 62 then
+					local stand = F.o + V(x, y + 3, z)
+					if not within(stand) and not within(stand + V(0, 1.5, 0)) then
+						tried += 1
+						rt.CFrame = t.CFrame.new(stand)
+						D.fall.step(inst, clock())
+						local kept = inst.safe[hana.p]
+						rt.CFrame = t.CFrame.new(F.o + V(x + rng(-6, 6), -44, z + rng(-6, 6)))
+						D.fall.step(inst, clock())
+						local now = rt.Position
+						local ny = inst.groundAt(now)
+						local inWall = within(now)
+						if not ny or now.Y < ny + 1 or now.Y > ny + 9 or inWall or (kept and (now - kept).Magnitude > 5) then
+							bad += 1
+							firstB = if firstB == "" then string.format("%d,%d: put at %.0f,%.0f,%.0f, ground %s, in %s", x, z, now.X - F.o.X, now.Y - F.o.Y, now.Z - F.o.Z, tostring(ny and ny - F.o.Y), tostring(inWall)) else firstB
+						end
+						if math.abs(now.X - F.o.X) > 745 or math.abs(now.Z - F.o.Z) > 745 or now.Y - F.o.Y > 75 then
+							out += 1
+						end
+						heal(hana)
+					end
+				end
+			end
+			check(bad == 0, "three hundred falls: back on the ground they last stood on, inside nothing", bad .. ", the first at " .. firstB)
+			check(out == 0, "and never on the cliffs or past them", out)
+			rt.CFrame = t.CFrame.new(F.o + V(0, land.floor(0, 600) + 3, 600))
+			D.fall.step(inst, clock())
+			heal(hana)
 		end
 		-- and one can be walked to from the hall: steps no higher than a jump, or a path
 		local cell, seenC, queue = 24, {}, { { 0, 24 } }

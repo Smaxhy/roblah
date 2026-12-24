@@ -142,6 +142,18 @@ function Red.install(C: any): any
 			return at(p.X - o.X, p.Z - o.Z, lift)
 		end
 		F.onGround = onGround
+		-- (the fall net, server/HunterLive/DungeonFall: this ground knows its own height everywhere, so nobody
+		-- is taken for fallen on a slope, a bank, the bridge or the ice, and nobody is put back on the cliffs)
+		function inst.groundAt(p: Vector3): number?
+			local x, z = p.X - o.X, p.Z - o.Z
+			if not land then
+				return if math.abs(x) < 26 and z > 610 and z < 712 then o.Y + 18 else nil -- (the hall, while the rest goes up)
+			end
+			return if land.isLand(x, z) then o.Y + land.under(x, z, p.Y - o.Y) else nil
+		end
+		function inst.firmAt(p: Vector3): boolean
+			return math.abs(p.X - o.X) < 740 and math.abs(p.Z - o.Z) < 740 and p.Y - o.Y < 70
+		end
 		local function rootOf(p: any): any
 			return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		end
@@ -1445,6 +1457,8 @@ function Red.install(C: any): any
 			local seat = F.back and F.back[player]
 			if seat then
 				F.back[player] = nil
+				inst.safe = inst.safe or {}
+				inst.safe[player] = onGround(seat)
 				return CFrame.new(seat + V(0, 4, 0))
 			end
 			return inst.layout.entry

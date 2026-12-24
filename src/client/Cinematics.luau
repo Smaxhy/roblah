@@ -153,6 +153,13 @@ local function call(path: string, fn: string, ...): any
 		return nil
 	end
 	local ok, res = pcall(f, ...)
+	if not ok then
+		-- (a scene goes on without it, but says what it went without: the mod menu's Checks)
+		local w = mod("FxWatch")
+		if w and w.fail then
+			w.fail("a scene's " .. path .. "." .. fn, res)
+		end
+	end
 	return if ok then res else nil
 end
 -- (Studio's health block: each kind of cutscene that plays says so once, OK or FAILED and why)

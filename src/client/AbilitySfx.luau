@@ -298,6 +298,7 @@ AbilitySfx.COMBO = COMBO
 local UI = {
 	ready = { { "ab.ui.ready", 0.8 }, { "ab.ui.ready.chime", 0.5, 1.1, 0.03 } },
 	noMana = { { "ab.ui.nomana", 1 }, { "ab.ui.fizzle", 0.6, 1, 0.02 } },
+	press = { { "ab.whoosh", 0.5, 1.35 } },
 	notReady = { { "ab.ui.nomana", 0.7, 1.35 }, { "ab.ui.nomana", 0.5, 1.2, 0.07 } },
 }
 AbilitySfx.UI = UI
@@ -549,6 +550,8 @@ end
 
 -- what a beat plays: a list of { sound, vol, pitch, delay, chance?, tag? } (sounds of the bank)
 -- move: an ability (or its id); beat: windup, release, impact, tail; o: { element, tier, slot }
+-- the layers that say what a move did: they outlast the filler when a cue is too thick
+local WHOLE: { [string]: boolean } = { ["ab.launch"] = true, ["ab.aerial"] = true, ["ab.bassdrop"] = true, ["ab.ult.stinger"] = true, ["ab.boom.big"] = true, ["ab.crack"] = true }
 function AbilitySfx.cue(move: any, beat: string, o: any?): { any }
 	local ab = moveOf(move)
 	o = table.clone(o or {})
@@ -590,7 +593,43 @@ function AbilitySfx.cue(move: any, beat: string, o: any?): { any }
     end
     -- Leave headroom for a second cast and for the impact, especially on phones.
     local limit=if big then 6 elseif beat=="tail" then 2 else 4
-    while #layers>limit do table.remove(layers) end
+	-- (the quietest filler goes first and never what makes the move this move: cut from the end, as it
+	-- was, it lost every launch, every slam, the weapon's own flourish and an ultimate's drop)
+	if #layers > limit then
+		local own = ab and ab.fx and SIG[ab.fx] and SIG[ab.fx][beat]
+		local mine: { [string]: boolean } = {}
+		for _, l in own or {} do
+			mine[l[1]] = true
+		end
+		local small = phone or o.phone
+		local drop = big and beat == "impact" and AbilitySfx.ULT_ELEMENT[key]
+		local function worth(l: any, i: number): number
+			local name = l[1]
+			if small and name == "ab.bassdrop" then
+				return -1 -- (a phone's speaker drops it anyway)
+			end
+			return l[2] + (if WHOLE[name] or (drop and name == drop[1]) or string.sub(name, 1, 12) == "ab.flourish." or (small and name == "ab.boom") then 2 else 0) + (if mine[name] then 3 else 0) + (if i <= 2 then 1 else 0)
+		end
+		local rank = {}
+		for i, l in layers do
+			rank[i] = { i = i, w = worth(l, i) }
+		end
+		table.sort(rank, function(a, b)
+			return if a.w ~= b.w then a.w > b.w else a.i < b.i
+		end)
+		-- (one more than the limit when all of them say something)
+		local kept: { [number]: boolean } = {}
+		for n, r in rank do
+			kept[r.i] = n <= limit or (n == limit + 1 and beat ~= "tail" and r.w >= 2)
+		end
+		local left = {}
+		for i, l in layers do
+			if kept[i] then
+				table.insert(left, l)
+			end
+		end
+		layers = left
+	end
     return layers
 end
 function AbilitySfx.procCue(kind: string, combo: string?, element: string?): { any }
@@ -1131,6 +1170,14 @@ function AbilitySfx.noMana(slot: string?)
 	AbilitySfx.start()
 	if rate("ui:noMana", 3) then
 		playCue(AbilitySfx.uiCue("noMana"), nil, { volume = 1, pitch = 1, prio = 3 })
+	end
+end
+
+-- a move's key goes down: one light breath, now (its own wind-up follows on the server's word)
+function AbilitySfx.press(slot: string?)
+	AbilitySfx.start()
+	if rate("ui:press", 5) then
+		playCue(AbilitySfx.uiCue("press"), nil, { volume = 0.45, pitch = SLOT_PITCH[slot or ""] or 1, prio = 2 })
 	end
 end
 

@@ -146,6 +146,8 @@ Gates keep clear of what the people walking it have just been in.
 **Goals** (`server/HunterLive/DungeonGoals`, `tests/gate_goals_check`). One a Gate, in some of its halls, never one of the
 last four; story, trial, Red and Double Gates keep their own.
 
+**The ground** (`server/HunterLive/DungeonFall`, `tests/dungeon_floor_check`, `tests/gate_goals_check fall`). No floor has a hole nobody meant: the check walks every kind of place a stud at a time. Whoever does get under a floor is put back where they last stood for 8% of their Health (never the last of it, and nothing in a Gate's first ten seconds); monsters, bosses and helpers are put back too. A drop that is meant has a pale broken edge (`Builder:rim`), dark depth with light in it (`Builder:depth`), and says so in `room.chasms`.
+
 **The first Gate of a life** (`server/HunterLive/DungeonFirst`, `tests/gate_goals_check first`). Whoever has never cleared a raid gets this E-rank Gate, and gets it again if they lose: two halls in a line, 3 then 2 monsters, the tame pup in the second hall, a chest, and the place's boss with about two fifths of its Health and two phases. No traps, no twist, no enchanted or raid boss. Any place in the city it opens onto keeps its look.
 
 **The loose stone** (`server/HunterLive/DungeonSecrets`, `tests/gate_goals_check secret`). Every raid Gate has one, in a hall

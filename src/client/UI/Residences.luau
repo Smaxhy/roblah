@@ -167,7 +167,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			end)
 		end
 		if page == "Guild" and d.name then
-			Kit.status(row({ icon = GuildLogo.draw(nil, d.logo, { size = 56 }), height = 76, title = d.name, sub = if d.leader then "It opens wherever you walk the city" else "Together whenever its leader is here" }), if d.leader then "Leader" else "Member", "accent")
+			row({ icon = GuildLogo.draw(nil, d.logo, { size = 56 }), height = 76, title = d.name, sub = if d.leader then "You lead it. It opens wherever you walk the city" else "You are in it. Together whenever its leader is here" })
 			if d.leader then
 				if d.given then
 					note("Your guild has no name of its own yet. Pick one, and a logo: the first change is free of any wait.", C.accentHi)
@@ -226,7 +226,7 @@ Residences = function(parent, call, route, toast, first: string?)
 				local art = GuildLogo.draw(nil, v.logo, { size = 40 })
 				local people = string.format("Led by %s. %d here", tostring(v.leader), v.people or 1)
 				if v.pending then
-					Kit.status(row({ icon = art, title = v.name, sub = people }), "Asked", "sub")
+					row({ icon = art, title = v.name, sub = people, value = "Asked", valueColor = C.sub })
 				else
 					row({ icon = art, title = v.name, sub = people .. ". Tap to ask to join", open = true, onClick = function()
 						paint("join", v.id)
