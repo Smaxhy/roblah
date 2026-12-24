@@ -1911,10 +1911,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		ops.result = R.best.measure(ops, fight, outcome)
 		local crew = 0
+		local tested = false -- (somebody on a test life was in it: it sets no record)
 		for _, e in E.standings(ev) do
 			crew += if e.c.pts >= Data.LOOT.minPoints then 1 else 0
+			local s = S.sessions[e.player]
+			tested = tested or (s ~= nil and s.profile.Data.life ~= nil and s.profile.Data.life.tested == true)
 		end
-		ops.result.beaten = not ops.nobody and crew > 0 and not run.forced and R.best.record(run.arc, ops.result, crew)
+		ops.result.beaten = not ops.nobody and crew > 0 and not run.forced and not tested and R.best.record(run.arc, ops.result, crew)
 		if outcome ~= "won" then
 			ev.part = 0.2 + 0.5 * ops.result.score / 100
 		end

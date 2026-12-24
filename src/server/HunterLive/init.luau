@@ -808,6 +808,9 @@ function HunterLive.install(S)
 			manas[player] = m
 		end
 		m.cur = math.min(max, m.cur + (now - m.t) * m.regen)
+		if S.testing and S.testing.mana(player) then
+			m.cur = max -- (the mod menu: server/AdminTools/Fight)
+		end
 		m.max, m.regen, m.t = max, regen, now
 		return m
 	end
@@ -2108,6 +2111,7 @@ function HunterLive.install(S)
 				return 0
 			end
 		end
+        if S.testing then amount = S.testing.struck(victim, amount, h) end -- (the mod menu: never die)
         -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
         -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
 		if amount >= h.Health and m and m.onLethal then
@@ -2219,6 +2223,9 @@ function HunterLive.install(S)
 		return out
 	end
 	local function monstersIn(center: Vector3, radius: number): { any }
+		if S.testing then
+			S.testing.area("circle", center, radius)
+		end
 		local out = {}
 		for _, m in hittable() do
 			local mp = monsterPos(m)
@@ -2248,6 +2255,9 @@ function HunterLive.install(S)
 	end
 	-- monsters along a line from pos (within width of it)
 	local function along(pos: Vector3, dir: Vector3, length: number, width: number): { any }
+		if S.testing then
+			S.testing.area("line", pos, dir, length, width)
+		end
 		local out = {}
 		for _, m in hittable() do
 			local mp = monsterPos(m)
@@ -2469,6 +2479,9 @@ function HunterLive.install(S)
 			end
 		end
 		m.hum:TakeDamage(amount)
+		if S.testing then
+			S.testing.dealt(m, amount, striker, crit)
+		end
 		-- (stances, marks and webs hear of it: server/HunterLive/Plays. A basic blow has no move's weight)
 		if PW.plays and life and striker and not proc then
 			PW.plays.onHurt(Players:GetPlayerByUserId(striker), m, amount, weight == nil and edge ~= nil)
@@ -3150,6 +3163,9 @@ function HunterLive.install(S)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
 		local cd = ab.cd * (1 - math.min(0.3, learned * 0.02 + school * 0.03)) * (1 - (bl.cool or 0) - sh.effects.cool) * (1 - passSooner)
+		if S.testing then
+			cd = S.testing.cd(player, cd)
+		end
 		PW.traits.cast(player, life, ab, slot, aim)
 		cool[slot] = now0 + cd + cast
 		cool._castUntil = now0 + cast

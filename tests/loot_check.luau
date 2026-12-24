@@ -185,7 +185,7 @@ check(string.find(liveSrc, 'res.toast = if label then "Weapon cache: " .. label'
 check(string.find(liveSrc, "A weapon! (check your life's log)", 1, true) == nil, "the old unclear toast is gone")
 check(string.find(dungeonSrc, "Drops.chest(lootRank, big, life.stats.luck)", 1, true) ~= nil and string.find(dungeonSrc, "CHEST_WEAPON", 1, true) == nil, "a chest's and a hoard's weapon go by Hunter/Drops (tests/drops_check)")
 check(string.find(dungeonSrc, 'res.toast = (if big then "Boss\'s hoard: " else "Chest: ")', 1, true) ~= nil, "a chest's toast says what was in it")
-local modSrc = fs.readFile("src/client/UI/AdminMenu.luau")
+local modSrc = fs.readFile("src/server/AdminTools/Actions.luau")
 check(string.find(clientSrc, '"TEST WEAPON E"', 1, true) == nil and string.find(modSrc, 'op = "chestDrop"', 1, true) ~= nil and string.find(modSrc, 'op = "weapon"', 1, true) ~= nil, "test weapons and chests come from the mod menu, not a button on the walk's screen")
 local function nums(t: { number }): string
 	local out = {}

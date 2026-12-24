@@ -640,7 +640,8 @@ function Server.start()
 				patron = data.owned ~= nil and (data.owned.pass_patron == true or data.owned.pack_gilded == true),
 			}
 			local function submit(board: string, key: string, value: number)
-				if value > (bests[key] or -1) then
+				-- (a life the mod menu changed counts on no board)
+				if value > (bests[key] or -1) and not life.tested then
 					bests[key] = value
 					Leaderboards.submit(board, player.UserId, value, card)
 				end
@@ -2116,6 +2117,9 @@ end
 		local session = sessions[player]
 		invites[player.UserId] = nil
 		if session then
+			if S.adminLeft then
+				pcall(S.adminLeft, player, session) -- (a test preset doesn't outlive the visit)
+			end
 			sessions[player] = nil
 			session.profile:EndSession()
 		end

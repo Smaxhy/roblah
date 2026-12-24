@@ -6409,6 +6409,7 @@ function Dungeon.install(L: any)
 	end
 
 	D.instances = instances
+	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.folder = folder
 	return D
 end

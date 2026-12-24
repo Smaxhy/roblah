@@ -1,0 +1,351 @@
+--[[
+	WHAT THE MOD MENU OFFERS (server). The whole menu is this data: only an admin is ever sent it,
+	and the screen (client/UI/AdminMenu) draws whatever is here, so a new action is one line here
+	and one op on the server.
+
+	An action:
+		{ id, g = group, sec = the small heading over it, n = name, s = one plain line,
+		  w = more words the search knows it by,
+		  p = { op = ..., ... }        what is sent (the op is checked again on the server)
+		  me = true                    it acts on the picked player
+		  k = { "rank", ... }          the page's settings that go along (KNOBS)
+		  inp = { key, ph, text? }     a number (or text) typed in the row; the search takes it too:
+		                               "money 5000"
+		  chips = { { label, patch, name?, words? } }   small buttons in one row, each its own find
+		  list = "events", key = "id"  one for every line of a list; the row opens it. `each` is what
+		                               one of them is called in a search ("Card: %s")
+		  toggle = "traits"            on when they have it already, and a press takes it away
+		  now = "rank"                 the field of their life that says which one is on
+		  form = { { key, ph } }       a small page of boxes to fill in
+		  ask = "..."                  pressed twice (the server asks too for what matters)
+		  shut = true                  the menu steps aside to show it
+		  c = "fps"                    done on the screen itself (client/UI/AdminLocal)
+]]
+
+local Actions = {}
+
+Actions.GROUPS = {
+	{ id = "start", name = "Start" },
+	{ id = "me", name = "Me" },
+	{ id = "build", name = "Build" },
+	{ id = "fight", name = "Fight" },
+	{ id = "gates", name = "Gates" },
+	{ id = "city", name = "City" },
+	{ id = "life", name = "Life" },
+	{ id = "items", name = "Items" },
+	{ id = "world", name = "World" },
+	{ id = "players", name = "Players" },
+	{ id = "checks", name = "Checks" },
+}
+
+-- the walk through the game: where each stop is (open: a screen of client/App; run: a row of this
+-- menu, by its id) and what to look at there
+Actions.WALK = {
+	{ id = "street", n = "Walking the city", s = "Run, jump, dash. Do people and cars move?", run = "go:home" },
+	{ id = "taxi", n = "Hunter HQ", s = "The licence desk and the Gate board.", run = "go:hq" },
+	{ id = "dummy", n = "Hitting a dummy", s = "Your blows, their sound and the numbers.", run = "dummy" },
+	{ id = "moves", n = "Your moves", s = "Press each move key. Does each look right?", run = "dummy" },
+	{ id = "gate", n = "A Gate in the street", s = "Walk in and look around.", run = "gateOpen" },
+	{ id = "boss", n = "A boss", s = "Its entrance, its attacks, its end.", run = "gateIn" },
+	{ id = "event", n = "A city event", s = "A Dungeon Break in the street.", run = "live:break" },
+	{ id = "harbour", n = "The ferry harbour", s = "Boats, and the island's clock.", run = "go:ferry" },
+	{ id = "forge", n = "The forge", s = "Make or improve a weapon.", open = "openForge" },
+	{ id = "gear", n = "Gear", s = "Put a weapon and armor on. Do they show?", open = "openGear" },
+	{ id = "wardrobe", n = "Wardrobe", s = "Faces, hair, clothes.", open = "openWardrobe" },
+	{ id = "auction", n = "Auction House", s = "Look, bid, sell.", open = "openAuctionHouse" },
+	{ id = "assoc", n = "The Association", s = "Your rank and the next exam.", open = "openAssociation" },
+	{ id = "home", n = "Homes", s = "Buy, move in, furnish.", open = "openAssets" },
+	{ id = "party", n = "Party", s = "Friends and allies.", open = "openParty" },
+	{ id = "card", n = "A story card", s = "Do the words fit? Do the answers work?", run = "saga:sg_guild_01" },
+	{ id = "people", n = "Your people", s = "Family, friends, rivals.", open = "openLife" },
+	{ id = "todo", n = "Things to do", s = "The activities of a year.", open = "openActivities" },
+	{ id = "ranks", n = "Rankings", s = "The boards.", open = "openRankings" },
+	{ id = "goals", n = "Goals", s = "Today's goals and the skill tree.", open = "openGoals" },
+	{ id = "store", n = "Store", s = "Only look: don't buy.", open = "openStore" },
+}
+
+local RANKS = { "E", "D", "C", "B", "A", "S" }
+
+local function rankChips(field: string, from: number, names: ((string) -> string), zero: string?): { any }
+	local out = {}
+	if zero then
+		table.insert(out, { zero, { [field] = 0 }, zero })
+	end
+	for r = from, 6 do
+		table.insert(out, { RANKS[r], { [field] = r }, names(RANKS[r]) })
+	end
+	return out
+end
+
+-- cat: the catalog of names (server/Admin buildCatalog); env: { hunter, city, studio, premium, glow }
+function Actions.build(cat: any, env: any): any
+	local list = {}
+	local function add(a: any)
+		table.insert(list, a)
+	end
+	local has = function(key: string): boolean
+		return type(cat[key]) == "table" and #cat[key] > 0
+	end
+	local hunter = env.hunter
+	local rankKnob = { id = "rank", name = "Rank", items = { { 0, "Any" } } }
+	for r, L in RANKS do
+		table.insert(rankKnob.items, { r, L })
+	end
+	local knobs = {
+		rank = rankKnob,
+		kind = { id = "kind", name = "Kind", items = { { "gate", "Gate" }, { "red", "Red" }, { "double", "Double" }, { "break", "Break" } } },
+		stars = { id = "stars", name = "Stars", items = { { 1, "1" }, { 2, "2" }, { 3, "3" }, { 4, "4" }, { 5, "5" } }, at = 3 },
+		shiny = { id = "shiny", name = "Shiny", items = { { false, "No" }, { true, "Yes" } }, at = false },
+		awakened = { id = "awakened", name = "Awakened", items = { { false, "No" }, { true, "Yes" } }, at = false },
+		class = { id = "class", name = "Class", list = "classes", none = "Their own" },
+		dungeon = { id = "dungeon", name = "Place inside", list = "dungeons", none = "Any" },
+		where = { id = "where", name = "Where", list = "districts", none = "Near them" },
+		count = { id = "count", name = "How many", items = { { 1, "1" }, { 3, "3" }, { 5, "5" }, { 10, "10" }, { 20, "20" } } },
+		foeRank = { id = "foeRank", name = "As strong as", items = { { 0, "Its own" }, { 1, "E" }, { 2, "D" }, { 3, "C" }, { 4, "B" }, { 5, "A" }, { 6, "S" } } },
+		strong = { id = "strong", name = "Health", items = { { 0.3, "x0.3" }, { 1, "x1" }, { 3, "x3" }, { 10, "x10" } }, at = 1 },
+		element = { id = "element", name = "Element", list = "elements", none = "Its own" },
+	}
+
+	-- ── Me ──
+	add({ id = "heal", g = "me", n = "Heal", s = "Full Health, and back on your feet if you're down.", w = "revive health hp cure", me = true, p = { op = "heal" } })
+	add({ id = "money", g = "me", n = "Add money", s = "In millions of won.", w = "won cash rich", me = true, p = { op = "money" }, inp = { "amount", "1000" }, chips = hunter and { { "+1B", { amount = 1000 }, "+1 billion won" }, { "+100B", { amount = 100000 }, "+100 billion won" } } or nil })
+	add({ id = "unlockAll", g = "me", n = "Unlock every look", s = "Hair, outfits, accessories, sets.", w = "wardrobe cosmetics", me = true, p = { op = "unlockAll" } })
+	add({ id = "gift", g = "me", n = "Give", s = "To their account.", w = "rolls wallet", me = true, p = { op = "rolls" }, chips = {
+		{ "5 rolls", { op = "rolls", amount = 5 }, "Give 5 rolls" },
+		{ "10 " .. env.glow, { op = "glow", amount = 10 }, "Give 10 " .. env.glow },
+		{ "200 " .. env.premium, { op = "lunacy", amount = 200 }, "Give 200 " .. env.premium },
+	} })
+	add({ id = "restore", g = "me", n = "Put my life back", s = "Exactly as it was before your first test change.", w = "undo reset restore snapshot", me = true, p = { op = "restore" }, ask = "Everything since then is lost." })
+	add({ id = "kill", g = "me", n = "End this life", s = "To see the end of a life.", w = "die death kill", me = true, p = { op = "kill" }, ask = "This ends the life for good.", danger = true, shut = true })
+
+	-- ── Build ──
+	if hunter then
+		if has("presets") then
+			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Test presets", s = "Rank, stats, gear, moves, all at once. Off when you leave.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Preset: %s", me = true, p = { op = "preset" }, k = { "class" } })
+			add({ id = "presetsClass", g = "build", sec = "Whole Hunters", n = "Every class, every upgrade", s = "Up to each Monarch.", w = "preset monarch upgrade s+ ss+ sss+", list = "presetsClass", each = "Preset: %s", me = true, p = { op = "preset" } })
+			add({ id = "presetSave", g = "build", sec = "Whole Hunters", n = "Save this Hunter", s = "To put it on again later. Six fit.", w = "preset store keep", p = { op = "presetSave" }, inp = { "name", "Its name", true } })
+			add({ id = "presetLoad", g = "build", sec = "Whole Hunters", n = "My saved ones", w = "preset load", list = "mine", each = "My preset: %s", me = true, p = { op = "presetLoad" }, fresh = true })
+			add({ id = "presetDrop", g = "build", sec = "Whole Hunters", n = "Delete a saved one", w = "preset", list = "mine", each = "Delete preset: %s", p = { op = "presetDrop" }, ask = "This deletes the saved preset.", fresh = true })
+		end
+		add({ id = "rank", g = "build", sec = "Piece by piece", n = "Rank", me = true, p = { op = "rank" }, now = "rank", chips = rankChips("rank", 1, function(L)
+			return L .. "-rank"
+		end, "None") })
+		local cls = {}
+		for _, c in cat.classes or {} do
+			table.insert(cls, { c.name, { id = c.id }, "Class: " .. c.name })
+		end
+		add({ id = "class", g = "build", n = "Class", me = true, p = { op = "class" }, now = "class", chips = cls })
+		local lv = {}
+		for _, v in { 1, 100, 250, 500, 1000 } do
+			table.insert(lv, { tostring(v), { level = v }, "Hunter Level " .. v })
+		end
+		add({ id = "level", g = "build", n = "Hunter Level", w = "xp", me = true, p = { op = "level" }, now = "level", chips = lv, inp = { "level", "Level" } })
+		add({ id = "mastery", g = "build", n = "Mastery of every move", s = "V awakens it.", w = "moves skills", me = true, p = { op = "mastery" }, chips = {
+			{ "I", { rank = 1 }, "Mastery I" }, { "III", { rank = 3 }, "Mastery III" }, { "V", { rank = 5 }, "Mastery V, awakened" }, { "X", { rank = 10 }, "Mastery X, the last" },
+		} })
+		add({ id = "stars", g = "build", n = "Skill tree stars", s = "Every star at this rank.", w = "ascendant sky", me = true, p = { op = "stars" }, chips = {
+			{ "0", { ranks = 0 }, "Stars: none" }, { "1", { ranks = 1 }, "Stars at 1" }, { "5", { ranks = 5 }, "Stars at 5" }, { "10", { ranks = 10 }, "Stars at 10" },
+		} })
+	end
+	add({ id = "maxStats", g = "build", n = "Every stat", w = "max all", me = true, p = { op = "maxStats" }, inp = { "value", "Value" }, chips = {
+		{ "To the limit", {}, "Every stat to its limit" }, { "300", { value = 300 }, "Every stat 300" }, { "999", { value = 999 }, "Every stat 999" },
+	} })
+	add({ id = "limits", g = "build", n = "Raise every limit", me = true, p = { op = "limitBreak" }, inp = { "amount", "By" }, chips = hunter and { { "To 999", { op = "limit999" }, "Limits to 999" } } or nil })
+	for _, st in cat.stats or {} do
+		add({ id = "stat_" .. st.id, g = "build", sec = "One stat", n = st.name, w = "stat set", me = true, p = { op = "stat", stat = st.id }, stat = st.id, inp = { "value", "Value" } })
+	end
+	add({ id = "talent", g = "build", sec = "More", n = "Talent", s = "Every talent, the rarest first.", list = "talents", each = "Talent: %s", me = true, p = { op = "talent" }, now = "talent" })
+	add({ id = "traits", g = "build", sec = "More", n = "Traits", s = "Press one to give it, or to take it away.", list = "traits", each = "Trait: %s", me = true, p = { op = "trait" }, toggle = "traits" })
+	add({ id = "extraTalents", g = "build", sec = "More", n = "Extra talents", s = "On top of the one they were born with.", list = "talents", each = "Extra talent: %s", me = true, p = { op = "trait" }, toggle = "traits" })
+	if hunter then
+		add({ id = "leveler", g = "build", sec = "More", n = "The Leveler", s = "No ceiling on the Hunter Level.", me = true, p = { op = "leveler" }, chips = { { "On", { on = true }, "The Leveler: on" }, { "Off", { on = false }, "The Leveler: off" } } })
+	end
+	if has("forms") and not hunter then
+		add({ id = "form", g = "build", sec = "More", n = "What they are", list = "forms", me = true, p = { op = "form" }, now = "form" })
+	end
+	if has("styles") then
+		add({ id = "style", g = "build", sec = "More", n = "Fighting style", list = "styles", me = true, p = { op = "style" } })
+	end
+
+	-- ── Fight ──
+	if hunter and has("foes") then
+		add({ id = "switches", g = "fight", n = "Switches", s = "Never die, free MP, no waiting, freeze foes, show hits.", w = "god mode mana cooldown freeze hitbox invincible", list = "switches", each = "Switch: %s", p = { op = "switch" }, toggle = "@on", city = true })
+		add({ id = "switchOff", g = "fight", n = "Every switch off", p = { op = "switchOff" }, city = true })
+		add({ id = "slow", g = "fight", n = "Slow motion", s = "Effects on your own screen only.", w = "speed time slowmo", c = "slow", chips = { { "Off", { to = 1 }, "Slow motion off" }, { "Half", { to = 0.5 }, "Slow motion: half speed" }, { "Quarter", { to = 0.25 }, "Slow motion: quarter speed" }, { "Tenth", { to = 0.1 }, "Slow motion: a tenth" } } })
+		add({ id = "myHealth", g = "fight", n = "My Health", w = "one hp low", p = { op = "myHealth" }, city = true, chips = { { "1", { share = 0 }, "My Health to 1" }, { "Half", { share = 0.5 }, "My Health to half" }, { "Full", { share = 1 }, "My Health to full" } } })
+		add({ id = "bossFight", g = "fight", sec = "Bosses", n = "Fight a boss", s = "In its own room, at once.", w = "boss spawn", list = "fights", each = "Boss: %s", me = true, p = { op = "bossFight" }, shut = true, city = true })
+		add({ id = "bossPhase", g = "fight", sec = "Bosses", n = "Go to its phase", w = "boss", me = true, p = { op = "bossPhase" }, city = true, chips = { { "2", { phase = 2 }, "Boss phase 2" }, { "3", { phase = 3 }, "Boss phase 3" }, { "4", { phase = 4 }, "Boss phase 4" }, { "Nearly dead", { last = true }, "Boss nearly dead" } } })
+		add({ id = "bossAgain", g = "fight", sec = "Bosses", n = "Start the fight again", w = "restart retry boss", me = true, p = { op = "bossAgain" }, shut = true, city = true })
+		add({ id = "dummy", g = "fight", sec = "Foes", n = "A training dummy", s = "Shows each hit, the biggest, and damage a second.", w = "dps damage test target", p = { op = "dummy" }, shut = true, city = true })
+		add({ id = "foe", g = "fight", sec = "Foes", n = "Put a monster here", s = "In front of you.", w = "spawn monster enemy", list = "foes", each = "Monster: %s", p = { op = "foe" }, k = { "count", "foeRank", "strong" }, shut = true, city = true })
+		add({ id = "foeHealth", g = "fight", sec = "Foes", n = "Foes near me", w = "kill one health", p = { op = "foeHealth" }, city = true, chips = { { "1 Health", { share = 0 }, "Foes near me: 1 Health" }, { "Full", { share = 1 }, "Foes near me: full Health" }, { "Beaten", { dead = true }, "Foes near me: beaten" } } })
+		add({ id = "foesClear", g = "fight", sec = "Foes", n = "Take test foes away", w = "clear remove despawn dummy", p = { op = "foesClear" }, city = true })
+	end
+	if hunter then
+		add({ id = "moveFx", g = "fight", sec = "Look at a move", n = "Play a move", s = "Only the effect: nothing is hurt.", w = "effect vfx skill ability", list = "moves", each = "Move: %s", me = true, p = { op = "abilityFx" }, k = { "awakened", "element" }, shut = true, city = true })
+	end
+	if has("bosses") and not hunter then
+		add({ id = "battle", g = "fight", n = "Boss battle in turns", list = "bosses", me = true, p = { op = "battle" }, shut = true })
+	end
+
+	-- ── Gates ──
+	if hunter then
+		local gk = { "rank", "kind", "dungeon", "where" }
+		add({ id = "gateOpen", g = "gates", n = "Open this Gate in the city", s = "Beside them, or where you say above.", w = "gate red double break", me = true, p = { op = "gateSpawn" }, k = gk, shut = true, city = true })
+		add({ id = "gateIn", g = "gates", n = "Go straight inside", s = "The Gate you picked above, no walk, no card.", w = "enter dungeon raid", me = true, p = { op = "gateIn" }, k = gk, shut = true, city = true, chips = { { "First room", {}, "Inside the Gate, first room" }, { "Boss", { boss = true }, "Inside the Gate, at its boss" }, { "Enchanted", { enchanted = true }, "Inside the Gate, enchanted boss" } }, also = {
+			{ { kind = "red" }, "Go inside a Red Gate" }, { { kind = "double" }, "Go inside a Double Dungeon" }, { { kind = "break" }, "Go to a Dungeon Break" },
+		} })
+		add({ id = "gateCard", g = "gates", n = "Go in from the life screen", s = "A card comes up: GO IN.", w = "gate raid card dungeon", me = true, p = { op = "gateCard" }, k = { "rank", "dungeon" }, shut = true, chips = {
+			{ "Raid", { situation = "raid" }, "Gate card: a raid" }, { "Red", { situation = "red" }, "Gate card: a Red Gate" }, { "Double", { situation = "double" }, "Gate card: a Double Dungeon" },
+			{ "Break", { situation = "break" }, "Gate card: a Dungeon Break" }, { "Street", { situation = "city" }, "Gate card: in the street" },
+		} })
+		add({ id = "gateSteps", g = "gates", sec = "Inside a Gate", n = "Move on", w = "skip room", me = true, p = { op = "gateNext" }, city = true, chips = {
+			{ "Clear room", { op = "gateClear" }, "Clear this room" }, { "Next room", { op = "gateNext" }, "Next room" }, { "Boss room", { op = "gateBoss" }, "Go to the boss's room" },
+		} })
+		add({ id = "gateEnd", g = "gates", sec = "Inside a Gate", n = "End it", w = "finish leave win", me = true, p = { op = "gateEnd" }, city = true, chips = {
+			{ "Win it", { how = "won" }, "Win this Gate" }, { "Leave", { how = "out" }, "Leave this Gate, nothing lost" },
+		} })
+		add({ id = "gateEnchant", g = "gates", sec = "Inside a Gate", n = "Its boss", s = "Before you reach its room.", w = "enchanted", me = true, p = { op = "gateEnchant" }, city = true, chips = { { "Enchanted", { on = true }, "This Gate's boss: enchanted" }, { "Ordinary", { on = false }, "This Gate's boss: ordinary" } } })
+		add({ id = "trial", g = "gates", sec = "More", n = "Class trial", s = "Of the class above, or your own.", w = "upgrade monarch", me = true, p = { op = "trial" }, k = { "class" }, shut = true, city = true, chips = { { "S+", { tier = 1 }, "Class trial: S+" }, { "SS+", { tier = 2 }, "Class trial: SS+" }, { "SSS+", { tier = 3 }, "Class trial: SSS+" } } })
+		add({ id = "bounty", g = "gates", sec = "More", n = "Take a bounty", s = "The first one on today's board.", w = "work mission hunt", me = true, p = { op = "bounty" }, city = true })
+		add({ id = "gateTry", g = "gates", sec = "Inside a Gate", n = "Put a chest here", w = "room hollow cache", p = { op = "dispatch" }, studio = true, city = true, chips = {
+			{ "Room", { id = "chest" }, "Room chest here" }, { "Boss", { id = "bossChest" }, "Boss chest here" }, { "Hollow", { id = "hollow" }, "Hollow cache here" },
+		} })
+	end
+
+	-- ── City ──
+	if hunter then
+		add({ id = "go", g = "city", n = "Go to", s = "At once, no taxi.", w = "teleport taxi travel place", list = "stops", each = "Go to %s", key = "to", me = true, p = { op = "teleport" }, shut = true, city = true })
+		add({ id = "spot", g = "city", n = "More places", s = "Beside it, on the street.", w = "teleport", list = "spots", each = "Go to %s", me = true, p = { op = "spot" }, shut = true, city = true })
+		add({ id = "harbour", g = "city", n = "The ferry harbour's work", s = "When an island needs help. Else the ferry pier.", w = "island boat harbor teleport", me = true, p = { op = "harbour" }, shut = true, city = true })
+		add({ id = "clock", g = "city", n = "Time of day", s = "For everyone.", w = "hour night day morning", p = { op = "clock" }, inp = { "hour", "Hour" }, city = true, chips = { { "Morning", { hour = 8 }, "Time: morning" }, { "Noon", { hour = 12 }, "Time: noon" }, { "Dusk", { hour = 18.5 }, "Time: dusk" }, { "Night", { hour = 23 }, "Time: night" } } })
+		add({ id = "weather", g = "city", n = "Weather", w = "rain fog clear sky", p = { op = "weather" }, city = true, chips = { { "Clear", { kind = "clear" }, "Weather: clear" }, { "Rain", { kind = "rain" }, "Weather: rain" }, { "Fog", { kind = "fog" }, "Weather: fog" } } })
+		add({ id = "stopAll", g = "city", n = "End what is on", w = "stop event gate island", p = { op = "eventsEnd" }, city = true, chips = { { "City events", {}, "End every city event" }, { "Open Gates", { op = "gatesClose" }, "Close every Gate in the city" }, { "Island", { op = "liveEvent", kind = "islandEnd" }, "End the island arc" } } })
+		add({ id = "live", g = "city", n = "Start a city event", s = "For everyone walking the city.", w = "event island arc break boss", list = "live", each = "Event: %s", key = "kind", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true })
+		add({ id = "bossOut", g = "city", n = "World boss", p = { op = "dispatch" }, k = { "rank" }, shut = true, city = true, chips = {
+			{ "Vigil", { id = "vigil" }, "World boss: Vigil" }, { "Arcflash", { id = "arcflash" }, "World boss: Arcflash" }, { "Vesper", { id = "vesper" }, "World boss: Vesper" },
+		} })
+		add({ id = "evac", g = "city", n = "Evacuation", w = "event", p = { op = "dispatch", id = "evacuation" }, k = { "rank" }, shut = true, city = true })
+		add({ id = "inspect", g = "city", n = "Count what is out", s = "Gates, drops and players in the city now.", p = { op = "dispatch", id = "inspect" }, studio = true, city = true })
+	end
+
+	-- ── Life ──
+	if hunter then
+		add({ id = "scene", g = "life", sec = "Cutscenes", n = "Play a cutscene", s = "On your own screen, where you stand.", w = "cinematic film scene replay", list = "scenes", each = "Cutscene: %s", c = "scene", shut = true, city = true })
+		add({ id = "bossScene", g = "life", sec = "Cutscenes", n = "Watch a boss come in", s = "Its real entrance, in its room. The fight starts after it.", w = "intro entrance cinematic", list = "fights", each = "Entrance: %s", me = true, p = { op = "bossFight" }, shut = true, city = true })
+		add({ id = "years", g = "life", sec = "The life", n = "Let years go by", s = "Nothing asks you anything on the way.", w = "age up time skip", me = true, p = { op = "years" }, inp = { "n", "Years" }, chips = { { "+1", { n = 1 }, "Let 1 year go by" }, { "+5", { n = 5 }, "Let 5 years go by" }, { "+10", { n = 10 }, "Let 10 years go by" } } })
+		add({ id = "bonds", g = "life", sec = "The life", n = "How everyone feels about them", w = "relationship bond love friend", me = true, p = { op = "bonds" }, chips = { { "0", { value = 0 }, "Everyone's bond to 0" }, { "50", { value = 50 }, "Everyone's bond to 50" }, { "100", { value = 100 }, "Everyone's bond to 100" } } })
+		add({ id = "person", g = "life", sec = "The life", n = "Somebody new in their life", w = "relationship family child friend rival mentor", list = "kin", each = "New person: %s", key = "kind", me = true, p = { op = "person" } })
+		add({ id = "job", g = "life", sec = "The life", n = "Job", w = "work career", list = "jobs", each = "Job: %s", me = true, p = { op = "job" } })
+		add({ id = "saga", g = "life", sec = "Stories", n = "Start a saga", s = "Its first card, now.", w = "story arc", list = "sagas", each = "Saga: %s", me = true, p = { op = "event", force = true }, shut = true })
+	end
+	add({ id = "event", g = "life", sec = "Stories", n = "Story cards", s = "Any card, now, over whatever is open.", w = "event", list = "events", each = "Card: %s", me = true, p = { op = "event", force = true }, shut = true })
+	if hunter then
+		add({ id = "arc", g = "life", sec = "Stories", n = "Start a story arc", s = "The rest comes a year at a time.", w = "saga", me = true, p = { op = "arc" }, shut = true, chips = { { "Saltwind", { id = "isle" }, "Story arc: Saltwind Island" }, { "Old Crowns", { id = "crown" }, "Story arc: The Old Crowns" } } })
+		local rd = rankChips("rank", 1, function(L)
+			return "Rank Day: " .. L
+		end)
+		table.insert(rd, { "Leveler", { leveler = true }, "Rank Day: the Leveler" })
+		add({ id = "rankDay", g = "life", sec = "Stories", n = "Rank Day again", s = "What the orb will read.", me = true, p = { op = "rankDay" }, chips = rd, shut = true })
+		add({ id = "licence", g = "life", sec = "Stories", n = "Licence Day", s = "The Association's letter, now.", me = true, p = { op = "licenceDay" }, shut = true })
+	end
+	add({ id = "age", g = "life", sec = "The life", n = "Age", s = "Only the number: no years are lived.", w = "years old", me = true, p = { op = "stat", stat = "age" }, stat = "age", inp = { "value", "Age" } })
+	if has("homes") then
+		add({ id = "home", g = "life", sec = "The life", n = "Home", s = "They move in at once.", w = "house", list = "homes", each = "Home: %s", me = true, p = { op = "home" }, now = "home" })
+	end
+	if has("guilds") then
+		add({ id = "guild", g = "life", sec = "The life", n = "Join a guild", s = "The strongest first.", list = "guilds", each = "Guild: %s", me = true, p = { op = "guild" } })
+		add({ id = "guildOwn", g = "life", sec = "The life", n = "Their guild", me = true, p = { op = "guild" }, chips = { { "Found one", { found = true }, "Found a guild" }, { "Leave it", { leave = true }, "Leave the guild" } } })
+	end
+	add({ id = "cond", g = "life", sec = "More", n = "Conditions", s = "An illness or a wound.", w = "sick injury", list = "conditions", each = "Condition: %s", me = true, p = { op = "condition" } })
+	add({ id = "cure", g = "life", sec = "More", n = "Cure everything", me = true, p = { op = "condition", id = "any", on = false } })
+	add({ id = "lookRandom", g = "life", sec = "More", n = "A random look", me = true, p = { op = "look", random = true } })
+	for _, catId in cat.lookOrder or {} do
+		local def = cat.looks[catId]
+		cat["look_" .. catId] = def.options
+		add({ id = "look_" .. catId, g = "life", sec = "Look", n = def.name, w = "look style", list = "look_" .. catId, each = def.name .. ": %s", me = true, p = { op = "look", category = catId } })
+	end
+	if has("careers") then
+		add({ id = "career", g = "life", sec = "More", n = "Career", list = "careers", me = true, p = { op = "career" } })
+	end
+	if has("factions") then
+		add({ id = "rep", g = "life", sec = "More", n = "Standing 100 with", list = "factions", me = true, p = { op = "rep", value = 100 } })
+	end
+	if not hunter then
+		add({ id = "office", g = "life", sec = "More", n = "Found an office", me = true, p = { op = "office" } })
+		add({ id = "lifespan", g = "life", sec = "More", n = "Lifespan", me = true, p = { op = "lifespan" }, inp = { "amount", "Years" } })
+	end
+	add({ id = "flag", g = "life", sec = "More", n = "Flags", s = "A story switch, by its id.", me = true, p = { op = "flag" }, inp = { "id", "licensed", true }, chips = { { "Set", { on = true } }, { "Clear", { on = false } } } })
+
+	-- ── Items ──
+	if hunter then
+		add({ id = "weaponGrade", g = "items", n = "A weapon of this grade", s = "Of the class, stars and shine above.", w = "sword random", me = true, p = { op = "weapon" }, k = { "class", "stars", "shiny" }, chips = rankChips("grade", 1, function(L)
+			return "Weapon: any " .. L .. "-rank"
+		end) })
+		add({ id = "weapon", g = "items", n = "A weapon by name", s = "Every weapon in the game.", w = "sword bow staff", list = "weapons", each = "Weapon: %s", key = "base", me = true, p = { op = "weaponNamed" }, k = { "stars", "shiny" } })
+		add({ id = "chest", g = "items", n = "Open a good chest", s = "Money, a weapon and Forge spoils.", me = true, p = { op = "chest" }, chips = rankChips("grade", 1, function(L)
+			return "Open an " .. L .. "-rank chest"
+		end) })
+		add({ id = "chestDrop", g = "items", n = "A chest at their feet", me = true, p = { op = "chestDrop" }, city = true, shut = true, chips = rankChips("grade", 1, function(L)
+			return "Drop an " .. L .. "-rank chest"
+		end) })
+		add({ id = "drop", g = "items", n = "Drop in front of me", w = "crystal case", p = { op = "dispatch" }, k = { "rank" }, studio = true, city = true, shut = true, chips = {
+			{ "Weapon case", { id = "case" }, "Drop a weapon case" }, { "Crystal", { id = "prism" }, "Drop a mana crystal" }, { "Enchanted", { id = "gold" }, "Drop an enchanted crystal" },
+		} })
+		add({ id = "supplies", g = "items", n = "Stock the forge", s = "Frames, lenses and 100 crystals.", w = "workshop materials", p = { op = "dispatch", id = "supplies" }, studio = true, city = true })
+		add({ id = "title", g = "items", n = "Titles", s = "Press one to wear it.", list = "titles", each = "Title: %s", me = true, p = { op = "title" } })
+		add({ id = "titleAll", g = "items", n = "Every title", me = true, p = { op = "title", id = "all" } })
+		add({ id = "ride", g = "items", n = "Rides", w = "bike car helicopter mount", list = "rides", each = "Ride: %s", me = true, p = { op = "ride" } })
+	end
+	add({ id = "gear", g = "items", n = "Any other item", s = "Clothes, charms, tools.", w = "gear armour armor", list = "gear", each = "Item: %s", me = true, p = { op = "gear" } })
+
+	-- ── Players ──
+	if hunter then
+		add({ id = "playerTools", g = "players", n = "The player above", w = "teleport moderation", me = true, p = { op = "goTo" }, city = true, chips = { { "Go to", { op = "goTo" }, "Go to the picked player" }, { "Bring here", { op = "bring" }, "Bring the picked player here" }, { "Heal", { op = "heal" }, "Heal the picked player" } } })
+	end
+
+	-- ── Checks ──
+	if hunter then
+		add({ id = "graphics", g = "checks", n = "Graphics", s = "On your screen.", w = "quality fps low medium high laptop", c = "graphics", now = "graphics", chips = { { "Auto", { graphics = "auto" }, "Graphics: Auto" }, { "Low", { graphics = "low" }, "Graphics: Low" }, { "Medium", { graphics = "medium" }, "Graphics: Medium" }, { "High", { graphics = "high" }, "Graphics: High" } } })
+		add({ id = "numbers", g = "checks", n = "Numbers while I play", s = "FPS, ping and more in the corner.", w = "fps ping memory triangles parts overlay", c = "numbers" })
+		add({ id = "guided", g = "checks", n = "Walk me through", s = "Takes you to each part of the game. Mark it OK or Broken there.", w = "test everything checklist tour", c = "guided", shut = true })
+		add({ id = "quick", g = "checks", n = "Quick checks", s = "Looks at every weapon, monster, boss, move and card by itself.", w = "automatic test", p = { op = "quick" } })
+		add({ id = "report", g = "checks", n = "Copy report", s = "Your marks, this device and the last errors, as text to paste.", w = "log error bug", p = { op = "report" } })
+		add({ id = "marksClear", g = "checks", n = "Clear my marks", p = { op = "marksClear" } })
+		for _, x in Actions.WALK do
+			add({ id = "walk_" .. x.id, g = "checks", sec = "The game, one part at a time", n = x.n, s = x.s, w = "walk check test " .. (x.w or ""), c = "walk", inp = { "note", "A note", true }, chips = { { "Go", { go = true }, "Test: " .. x.n }, { "OK", { mark = "ok" } }, { "Broken", { mark = "broken" } } } })
+		end
+	end
+
+	-- ── World ──
+	add({ id = "announce", g = "world", n = "Announce", s = "To everyone. Filtered like chat.", w = "message say", p = { op = "announce" }, inp = { "text", "Your message", true }, ask = "Everyone in the server will read it." })
+	add({ id = "world", g = "world", n = "World event", s = "Every player sees it.", list = "worldEvents", each = "World event: %s", p = { op = "world" }, now = "world" })
+	add({ id = "worldEnd", g = "world", n = "End the world event", p = { op = "world", id = "", on = false } })
+	if has("daily") then
+		add({ id = "daily", g = "world", n = "Today's event", list = "daily", each = "Today: %s", p = { op = "daily" }, now = "daily" })
+	end
+	add({ id = "codeAdd", g = "world", sec = "Codes", n = "Make a code", s = "Players type it in the store.", p = { op = "codeAdd" }, form = {
+		{ "code", "The code, like SUMMER" }, { "grants", "What it gives, like rolls:3, " .. string.lower(env.premium) .. ":100" }, { "note", "A message with it (you can leave this empty)" }, { "days", "Days it lasts (empty: for ever)", true },
+	} })
+	add({ id = "codeRemove", g = "world", sec = "Codes", n = "Codes that work now", s = "Press one to stop it.", list = "codes", each = "Stop code: %s", key = "code", p = { op = "codeRemove" }, ask = "The code stops working for everyone.", fresh = true })
+
+	-- (what shares a small heading stands together, in the order the headings first came)
+	local at, n = {}, 0
+	for i, a in list do
+		local key = a.g .. "|" .. (a.sec or "")
+		if not at[key] then
+			n += 1
+			at[key] = if a.sec then n else 0
+		end
+		a.at = at[key] * 1000 + i
+	end
+	table.sort(list, function(a, b)
+		return a.at < b.at
+	end)
+	for _, a in list do
+		a.at = nil
+	end
+	return { walk = if hunter then Actions.WALK else nil, groups = Actions.GROUPS, actions = list, knobs = knobs }
+end
+
+return Actions

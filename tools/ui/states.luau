@@ -3924,32 +3924,39 @@ local STATES = {
 	},
 }
 
--- THE MOD MENU (client/UI/AdminMenu.luau, server/Admin.luau): every BitLeveling tab, as an
--- admin sees it in Studio (tests/admin_ui_check presses its buttons), after the guide
+-- THE MOD MENU (client/UI/AdminMenu.luau, server/Admin.luau) as an admin sees it in Studio
+-- (tests/mod_menu_check and tests/admin_ui_check press its buttons), after the guide
 do
 	local mods = {}
+	local function group(h, id: string)
+		if not h.has("ModMenu") then
+			h.closeSheets()
+			h.actions.openAdmin()
+			h.wait(1)
+		end
+		h.find("Search").Text = ""
+		h.assert(h.press("AdminTab_" .. id) or h.press("Tab_" .. id), "no " .. id .. " group in the mod menu")
+		h.wait(0.6)
+	end
 	for _, t in {
-		{ "World", "world events, the walked city's own events, an announcement" },
-		{ "Gates", "a Gate of any rank and kind, opened in the city or walked into now" },
-		{ "Hunter", "rank, class, level, mastery, ascendant stars, limits, the Leveler, Rank Day" },
-		{ "Gear", "weapons by class, grade, stars and Shiny, chests, money, titles, rides" },
-		{ "City", "the taxi, healing, homes, guilds" },
-		{ "Story", "the world arcs, any event, conditions, flags" },
-		{ "Talents", "the talent by BitLeveling's rarities, and traits" },
-		{ "Effects", "any class's move, by slot, element and awakened" },
+		{ "start", "what was pinned and used last, and good things to start with" },
+		{ "build", "rank, class, level, mastery, stars, stats, talents" },
+		{ "fight", "foes and bosses by name, a dummy, never die and the rest" },
+		{ "gates", "a Gate of any rank, kind and place, and what can be done inside one" },
+		{ "city", "places, events, time and weather" },
+		{ "checks", "how the game runs here, a walk through all of it, a report to copy" },
+		{ "search", "what a few letters find", function(h)
+			group(h, "start")
+			h.find("Search").Text = "ash"
+			h.wait(0.6)
+		end },
 	} do
 		table.insert(mods, {
-			name = "mod-" .. string.lower(t[1]),
-			note = "The mod menu's " .. t[1] .. " tab: " .. t[2] .. ".",
+			name = "mod-" .. t[1],
+			note = "The mod menu, " .. t[1] .. ": " .. t[2] .. ".",
 			pack = "BitLeveling",
-			run = function(h)
-				if not h.has("AdminTab_" .. t[1]) then
-					h.closeSheets()
-					h.actions.openAdmin()
-					h.wait(1)
-				end
-				h.assert(h.press("AdminTab_" .. t[1]), "no " .. t[1] .. " tab in the mod menu")
-				h.wait(0.6)
+			run = t[3] or function(h)
+				group(h, t[1])
 			end,
 		})
 	end
