@@ -2959,7 +2959,7 @@ local STATES = {
 			h.wait(0.3)
 			h.assert(h.press("Lot_home_townhouse"), "no townhouse on Cedar Hill")
 			h.wait(0.5)
-			h.assert(h.has("MoveIn") and h.findText("Rented Room") == nil, "no way to buy it, or your own home's name on it")
+			h.assert(h.has("MoveIn") and h.find("PlaceName").Text ~= "Rented Room", "no way to buy it, or your own home's name on it")
 			h.press("Never")
 			h.wait(0.3)
 			h.assert(h.has("AddRoom") and h.has("House_home_estate"), "no rooms to add, or no other homes")
@@ -2981,6 +2981,47 @@ local STATES = {
 			pcall(function()
 				h.ui("PlacesUI").close()
 			end)
+		end,
+	},
+	{
+		name = "home-board",
+		note = "The UPGRADE board in a home (server/HunterLive/Homes.dressBoard): its page for each house, as big as a player reads it close by.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Homes = h.require(h.serverRoot.HunterLive.Homes)
+			local cash = h.S.sim.pack.estate.Assets.cash
+			local gui = overlay(h)
+			local wall = h.wrap(h.roblox.Instance.new("Frame"))
+			wall.BackgroundColor3, wall.BorderSizePixel, wall.Size = h.roblox.Color3.fromRGB(70, 62, 54), 0, UDim2.fromScale(1, 1)
+			wall.Parent = gui
+			local names = h.S.sim.pack.homes
+			local at = 0
+			local function make(class)
+				return h.wrap(h.roblox.Instance.new(class))
+			end
+			for _, id in names.order do
+				local def = names[id]
+				local room = make("Model")
+				local face = make("Part")
+				face.Parent = room
+				Homes.dressBoard({ board = face, boardAt = h.roblox.CFrame.new() }, { title = def.name, line = cash(def.price), adds = def.adds }, id)
+				local page = make("Frame")
+				local k = 0.72
+				page.BackgroundColor3, page.BorderSizePixel = h.roblox.Color3.fromRGB(232, 224, 206), 0
+				page.Position, page.Size = UDim2.fromOffset(40 + (at % 4) * 290, 20 + math.floor(at / 4) * 380), UDim2.fromOffset(350 * k, 500 * k)
+				page.Parent = gui
+				for _, l in face:FindFirstChildOfClass("SurfaceGui"):GetChildren() do
+					local label = make("TextLabel")
+					label.BackgroundTransparency, label.Text, label.TextColor3, label.Font, label.TextXAlignment = 1, l.Text, l.TextColor3, l.Font, l.TextXAlignment
+					label.TextSize = math.floor(l.TextSize * k)
+					label.Position = UDim2.fromOffset(l.Position.X.Offset * k, l.Position.Y.Offset * k)
+					label.Size = UDim2.fromOffset(l.Size.X.Offset * k, l.Size.Y.Offset * k)
+					h.assert(l.Position.Y.Offset + l.Size.Y.Offset <= 500, id .. ": its words run off the page")
+					label.Parent = page
+				end
+				at += 1
+			end
+			h.wait(0.2)
 		end,
 	},
 	-- THE HUNTER'S JOURNEY (Games/BitLeveling/Journey.luau; client/UI/Journal and LegacyBook): a

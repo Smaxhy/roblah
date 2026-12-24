@@ -228,9 +228,9 @@ function Homes.dressBoard(got: any, say: any, id: string)
 	gui.CanvasSize = Vector2.new(350, 500)
 	local ink = Color3.fromRGB(40, 46, 56)
 	local y = 22
-	local function say_(text: string, size: number, color: Color3, gap: number)
+	local function say_(text: string, size: number, color: Color3, gap: number, em: number?)
 		-- (broken into lines here, so a long word of it never runs off the page)
-		for _, line in Homes.lines(text, math.floor(306 / (size * 0.62))) do
+		for _, line in Homes.lines(text, math.floor(306 / (size * (em or 0.62)))) do
 			local label = Instance.new("TextLabel")
 			label.BackgroundTransparency = 1
 			label.Position, label.Size = UDim2.fromOffset(22, y), UDim2.fromOffset(306, size + 6)
@@ -244,7 +244,7 @@ function Homes.dressBoard(got: any, say: any, id: string)
 	end
 	say_("NEXT", 24, Color3.fromRGB(150, 98, 52), 6)
 	say_(tostring(say.title), 38, ink, 6)
-	say_(tostring(say.line), 38, Color3.fromRGB(60, 122, 84), 14)
+	say_(tostring(say.line), 34, Color3.fromRGB(60, 122, 84), 14, 0.52) -- (a price: digits and thin letters)
 	say_(tostring(say.adds or ""), 26, ink, 0)
 	gui.Parent = face
 	local z = HomeLook.SIZE[id]
