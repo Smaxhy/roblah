@@ -181,6 +181,10 @@ function LiveRig.boot(opts: any?): any
 					end)
 					return if okV and was ~= nil then was else roblox.Vector3.zero
 				end
+				if k == "AssemblyMass" and real:IsA("BasePart") then
+					-- (nothing is joined or weighed here: a body's part weighs its own size)
+					return math.max(1, real.Size.X * real.Size.Y * real.Size.Z * 0.7)
+				end
 				local okGet, v = pcall(function()
 					return real[k]
 				end)
