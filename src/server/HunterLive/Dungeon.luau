@@ -151,8 +151,9 @@ local MID_DMG = Scaling.BOSS.midDmg
 local MID_SCALE = 1.55
 -- how long the camera has a boss (and a mid-boss) to itself when its room wakes: its pack and it
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
-local HOLD_BOSS, HOLD_MID = 3, 2.2 -- (a boss waits this long while its name is shown: short, the fight starts at once after)
-Dungeon.HOLD_BOSS, Dungeon.HOLD_MID = HOLD_BOSS, HOLD_MID
+-- (a boss waits while it comes in: how each does and for how long is one table the client films from
+-- too. Met before by everyone here, 1.5 seconds. A party ends it early when most of them ask to)
+local Entrances = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
 -- ── HIGH-DANGER: a life in the High-Danger world (Engine/HunterWorld.modeOf: "crisis") walks the
 -- same Gate, worse. Its monsters (the boss and the mid-boss too) take DANGER.hp times as much
 -- putting down and hit DANGER.dmg harder, on top of the curve; a hall holds DANGER.elites more
@@ -933,9 +934,11 @@ function Dungeon.install(L: any)
     end
     local function cineTo(inst: any, data: any)
 		data.fx = "cine"
-        if (data.kind=="bossIntro" or data.kind=="midBoss") and inst.boss then
+        if (data.kind=="bossIntro" or data.kind=="midBoss" or data.kind=="bossPhase" or data.kind=="lastBlow") and inst.boss then
             local body=inst.boss.m.model
             data.encounter=game:GetService("HttpService"):GenerateGUID(false)
+            if inst.intro then inst.intro.encounter=data.encounter end
+            data.party=#standing(inst)
             data.body=body
             -- A rig being replaced should not interrupt room activation.
             local ok,frame,size=pcall(function()return body:GetBoundingBox()end)
@@ -1284,7 +1287,8 @@ function Dungeon.install(L: any)
 
 	-- the camera has the boss for a moment: it and its pack are inert and can't be hurt (a
 	-- ForceField no blow gets through, and its guard says so too), and its first move waits
-	local function hold(inst: any, room: any, secs: number)
+	-- (mid = in the middle of a fight or at its end: the clock its anger runs on isn't started again)
+	local function hold(inst: any, room: any, secs: number, midFight: boolean?)
 		local untilT = os.clock() + secs
 		for _, m in room.monsters or {} do
 			m.inertUntil = untilT
@@ -1299,8 +1303,122 @@ function Dungeon.install(L: any)
 		end
 		room.holdUntil = untilT
 		if inst.boss then
-			inst.boss.nextPattern = untilT + 2
+			inst.boss.nextPattern = untilT + (if midFight then 1.2 else 2)
+			inst.boss.startedAt = if midFight and inst.boss.startedAt then inst.boss.startedAt + secs else untilT
 		end
+		-- (and nothing at all can hurt a Hunter whose camera is on it)
+		for _, player in standing(inst) do
+			local w = L.walking[player]
+			if w then
+				w.introUntil = untilT + 0.6
+				w.invulnUntil = math.max(w.invulnUntil or 0, w.introUntil)
+			end
+		end
+		inst.intro = { room = room, untilT = untilT, votes = {}, midFight = midFight }
+	end
+	-- HOW IT COMES IN: its way, and how long it is held. A boss everyone here has met (on this life,
+	-- by its id) only says its name.
+	local function knows(inst: any, key: string): boolean
+		local seen = true
+		for _, player in standing(inst) do
+			local ok, gw = pcall(function()
+				local life = lifeOfPlayer(player)
+				return life and HW.state(life)
+			end)
+			if ok and gw then
+				gw.bossMet = gw.bossMet or {}
+				if not gw.bossMet[key] then
+					seen = false
+					gw.bossMet[key] = true
+				end
+			else
+				seen = false
+			end
+		end
+		return seen
+	end
+	local function entrance(inst: any, id: string?, kind: string?, mid: boolean): (string, number, boolean)
+		local way = Entrances.pick(id, kind, inst.theme, inst.id)
+		local seen = knows(inst, id or kind or "boss")
+		return way, Entrances.seconds(way, seen, mid), seen
+	end
+	-- IT CHANGES: the fight stops for the scene (client/BossPhases), the same rules as its entrance.
+	-- Returns how long it is held.
+	local function phaseScene(inst: any, room: any, boss: any, line: string?): number
+		local seen = knows(inst, string.format("%s#%d", tostring(boss.id or boss.kind), boss.phase))
+		local secs = if seen then Entrances.PHASE_SEEN else Entrances.PHASE
+		hold(inst, room, secs, true)
+		local root = boss.m.model.PrimaryPart
+		cineTo(inst, { kind = "bossPhase", boss = boss.id, theme = inst.theme, seen = seen, at = if root then v3t(root.Position) else nil, score = boss.score, title = boss.name, line = line, phase = boss.phase, of = boss.phases, rank = inst.rank, monster = boss.kind, hold = secs, red = inst.kind == "red" or nil })
+		return secs
+	end
+	-- THE LAST BLOW: whoever landed it, for everybody in the room (client/LastBlow). What is left of its
+	-- pack stands still for it, nobody can be hurt, and the room is over when it is.
+	local function lastBlow(inst: any, room: any, boss: any): number
+		local by = boss.m.felledBy
+		by = if by and inst.players[by] == "in" then by else nil
+		local seen = knows(inst, tostring(boss.id or boss.kind) .. "!")
+		local secs = if seen then Entrances.FALL_SEEN else Entrances.FALL
+		if secs > 0 then
+			hold(inst, room, secs, true)
+			room.endUntil = os.clock() + secs
+			inst.filmedEnd = true
+		end
+		local root = boss.m.model.PrimaryPart
+		cineTo(inst, { kind = "lastBlow", boss = boss.id, theme = inst.theme, seen = seen, at = if root then v3t(root.Position) else nil, score = boss.score, title = boss.name, killer = by and by.UserId or nil, who = if by then by.DisplayName else "The party", class = by and by.Character and by.Character:GetAttribute("Class") or nil, rank = inst.rank, monster = boss.kind, hold = if secs > 0 then secs else 1.5, red = inst.kind == "red" or nil })
+		return secs
+	end
+	-- somebody would rather fight: more than half of those standing, and it is over for all of them
+	function D.skipIntro(player: Player, encounter: any)
+		local inst = byPlayer[player]
+		local it = inst and inst.intro
+		local now = os.clock()
+		if not it or inst.done or inst.players[player] ~= "in" or now >= it.untilT - 0.5 or it.over or (encounter ~= nil and encounter ~= it.encounter) then
+			return
+		end
+		it.votes[player] = true
+		local all, yes = 0, 0
+		for _, p in standing(inst) do
+			all += 1
+			yes += if it.votes[p] then 1 else 0
+		end
+		if yes * 2 <= all then
+			cineTo(inst, { kind = "cineVote", encounter = it.encounter, votes = yes, of = math.floor(all / 2) + 1 })
+			return
+		end
+		it.over = true
+		local free = now + 0.45
+		for _, m in it.room.monsters or {} do
+			m.inertUntil = free
+			if (m.busyUntil or 0) <= it.untilT then
+				m.busyUntil = free
+			end
+			m.cool = math.min(m.cool or free, free + 0.4)
+		end
+		it.room.holdUntil = free
+		if inst.boss then
+			if it.midFight then
+				inst.boss.startedAt = (inst.boss.startedAt or free) - math.max(0, it.untilT - free)
+				inst.boss.nextPattern = free + 1.2
+			else
+				inst.boss.nextPattern = free + 2
+				inst.boss.startedAt = free
+			end
+		end
+		if it.room.endUntil then
+			it.room.endUntil = free
+		end
+		if inst.gameAt then
+			inst.gameAt = free + 0.8
+		end
+		for _, p in standing(inst) do
+			local w = L.walking[p]
+			if w and w.introUntil and w.invulnUntil == w.introUntil then
+				w.invulnUntil = free + 0.6
+			end
+		end
+		it.untilT = free
+		cineTo(inst, { kind = "cineEnd", encounter = it.encounter })
 	end
 	local function release(room: any)
 		room.holdUntil = nil
@@ -1389,9 +1507,11 @@ function Dungeon.install(L: any)
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
 		end
-		hold(inst, room, HOLD_MID)
+		local id = room.champion or ("mid_" .. tostring(inst.theme))
+		local way, secs, seen = entrance(inst, id, kind, true)
+		hold(inst, room, secs)
 		local root = m.model.PrimaryPart
-		cineTo(inst, { kind = "midBoss", at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_MID, red = inst.kind == "red" or nil })
+		cineTo(inst, { kind = "midBoss", boss = id, theme = inst.theme, staging = way, seen = seen, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
 	end
 
 	-- THE BOSS: the stage's boss as a monster (far tougher than its pack, blows marked on the
@@ -1494,7 +1614,7 @@ function Dungeon.install(L: any)
 			end)
 		end
 		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
-			scaledPlayers=if inst.raid and not story then players else nil, enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
+			scaledPlayers=if inst.raid and not story then players else nil, enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
@@ -1504,9 +1624,16 @@ function Dungeon.install(L: any)
 		if cut > 0 then
 			m.hum.Health = m.hum.MaxHealth * (1 - cut)
 		end
-		hold(inst, room, HOLD_BOSS)
+		-- (its fall is filmed: client/LastBlow, client/MonsterAnim. And how it comes in, and for how long
+		-- the fight waits: the table client/BossStagings films from. No scene is worth a boss that fails)
+		m.model:SetAttribute("FilmedEnd", true)
+		local way, secs, seen = "dark", 3, false
+		dress("its way in", function()
+			way, secs, seen = entrance(inst, room.bossId, kind, false)
+		end)
+		hold(inst, room, secs)
 		if inst.mood and D.turns then
-			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + HOLD_BOSS) -- (how it is found this time)
+			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + secs) -- (how it is found this time)
 		end
 		dress("the boss's music", function()
 			inst.boss.score = require(script.Parent.EncounterScore).bind(m.model, room.bossId, inst.theme, inst.rank, def and def.moves and def.moves[1] and def.moves[1].name)
@@ -1529,7 +1656,7 @@ function Dungeon.install(L: any)
                 end
 		end)
 		local root = m.model.PrimaryPart
-		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
+		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
 	end
 
 	-- what comes out when a room wakes, for so many Hunters: its waves, its traps, its event (a
@@ -1784,6 +1911,10 @@ function Dungeon.install(L: any)
 		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
 	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
+		-- (the rest of a string its change or its fall broke off: nothing is marked while a scene runs)
+		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
+			return
+		end
 		teleId += 1
 		local id = teleId
 		inst.teles = inst.teles or {}
@@ -4023,7 +4154,7 @@ function Dungeon.install(L: any)
 		if outcome == "won" or outcome == "lost" then
 			local last = inst.rooms[#inst.rooms]
 			local c = if last then last.layout.center else Vector3.zero
-			cineTo(inst, { kind = if outcome == "won" then "gateCleared" else "gateFailed", at = v3t(c), title = inst.title, rank = inst.rank, red = inst.kind == "red" or nil })
+			cineTo(inst, { kind = if outcome == "won" then "gateCleared" else "gateFailed", at = v3t(c), title = inst.title, rank = inst.rank, red = inst.kind == "red" or nil, quiet = inst.filmedEnd })
 		end
 		tell(inst)
 	end
@@ -5448,7 +5579,16 @@ function Dungeon.install(L: any)
                         L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil)
                     end
 				end
-				task.delay(0.8, function()
+				local stays = 0.8
+				if inst.boss and inst.boss.m == m and not inst.boss.mid and not room.isSide and root then
+					local okL, secs = pcall(lastBlow, inst, room, inst.boss)
+					if okL then
+						stays = math.max(stays, secs + 0.4)
+					else
+						warn("[Dungeon] the last blow: " .. tostring(secs))
+					end
+				end
+				task.delay(stays, function()
 					pcall(Npcs.removeMonster, m)
 				end)
 			end
@@ -5551,17 +5691,23 @@ function Dungeon.install(L: any)
 					if not line and inst.raid and not boss.mid and want >= 3 then
 						line = if want >= boss.phases then boss.name .. " stops holding anything back." else boss.name .. " changes. The air in the room goes heavy."
 					end
-					fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line, mid = boss.mid or nil })
+					-- (an end boss changes on camera, the fight held; a mid-boss says it and goes on)
+					local held = 0
+					if boss.mid then
+						fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line, mid = true })
+					else
+						held = phaseScene(inst, room, boss, line)
+					end
 					local st = storyOf(inst)
 					if st and st.beats and st.beats.phase and not boss.mid then
 						sayLines(inst, st.beats.phase[want])
 					end
-					boss.nextPattern = now + 1.5
+					boss.nextPattern = now + 1.5 + held
 					-- [BossGames] an end boss's new phase: a moment for everyone in the room, a
 					-- breath after the banner (after the one still running, if there is one)
 					if BossGames and not boss.mid then
 						inst.gamePhase = want
-						inst.gameAt = math.max(now + 1.5, if inst.game then inst.game.endAt + 2 else 0)
+						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
 					end
 				end
@@ -5617,7 +5763,7 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		local waiting = (room.task ~= nil and D.goals ~= nil and D.goals.holds(room)) or room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
+		local waiting = (room.task ~= nil and D.goals ~= nil and D.goals.holds(room)) or room.dropping or (room.endUntil ~= nil and now < room.endUntil) or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
 		return left == 0 and not waiting
 	end
 

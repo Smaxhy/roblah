@@ -305,7 +305,22 @@ local function readState(r: any, t: number)
 				end)
 			end
 		end
-		if hp <= 0 and not r.deathT then
+		-- (a Gate's boss falls on camera: client/LastBlow has it, or it falls by itself in a moment)
+		local waits = false
+		if hp <= 0 and not r.deathT and m:GetAttribute("FilmedEnd") then
+			local D = require(script.Parent.BossDance)
+			r.endAt = r.endAt or t + 0.7
+			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
+			if m:GetAttribute("Fallen") == true and D.staged(m) == nil and not r.gone then
+				r.gone = true
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						(d :: any).LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end
+		if hp <= 0 and not r.deathT and not waits then
 			r.deathT = t
 			-- (v-fx) it comes apart in its own glow's colour
 			local F = cfx()
@@ -1628,6 +1643,24 @@ DRAW.heal = function(d)
 	if d.to and d.at then
 		DRAW.beam({ at = d.at, to = d.to, c = d.c or { 120, 255, 170 }, t = 0.5 })
 	end
+end
+-- a healer at its spell (the green line and its green light are the server's, so they end with it),
+-- and the spell broken: the light flies apart
+DRAW.mending = function(d)
+	local F = cfx()
+	if F then
+		pcall(F.puff, "plus", CFrame.new(v3(d.at)), 6, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+	end
+end
+DRAW.mendBroken = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at), 14, col(d.c, Color3.fromRGB(120, 255, 170)), 1.1)
+		pcall(F.puff, "motes", CFrame.new(at), 10, Color3.fromRGB(230, 255, 238), 1)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play("frost.shatter", at, { volume = 0.8, pitch = 1.3 })
+	end)
 end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)
