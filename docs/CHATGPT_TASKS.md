@@ -70,7 +70,7 @@ Open the newest build in Studio and play it start to finish. For every problem, 
 Go through at least:
 1. Loading screen, intro (skip button, music, one Gate), title menu.
 2. Character creation: every step, country pick, family and talent spins, birth era.
-3. Ageing years, events, Rank Day at 12 (orb cutscene), licence at 16.
+3. Ageing years, events, Rank Day at 12 (orb cutscene), the licence in the same card.
 4. Walk the city: enter, leave, enter again. Taxi, homes, leave home onto the street.
 5. Forge (city forge and home forge): buy a weapon, upgrade stars, enchant.
 6. Shop, bag, gear screen, quick sell, auction, creating a guild.

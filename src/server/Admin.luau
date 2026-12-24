@@ -1339,13 +1339,14 @@ function Admin.install(S)
 			return report, nil, said
 		end
 
-		-- LICENCE DAY: the Association's letter, now (a ranked life, sixteen or more)
+		-- LICENCE DAY: the Association's letter, now (a ranked life, twelve or more): the licence is
+		-- taken away, and the card asks again (GET MY LICENCE is on the life screen too)
 		function lifeOps.licenceDay(life)
 			if rankOf(life) == 0 then
 				return nil, "Rank them first."
 			end
-			if life.age < 16 then
-				return nil, "Licence Day is at 16. Set their age first."
+			if life.age < 12 then
+				return nil, "The licence comes at 12. Set their age first."
 			end
 			clearBusy(life)
 			life.flags.rank_day = true

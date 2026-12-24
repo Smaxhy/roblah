@@ -65,8 +65,9 @@ local NPC_SEEN = { 0.15, 0.35, 0.6 }
 local DEAL_SEEN = { 0.01, 0.05, 0.2 } -- a beginning, a twist, a goal: how much rarer again
 local RETELL_SEEN = { 0.01, 0.03, 0.08 } -- a telling of an activity scene met 1, 2, 3 lives ago
 local NEVER_SEEN = 1.6
--- the Gate Years each age is born in (wider than the calendar's own jitter)
-local ERA_BANDS = { before = { -30, -20 }, first_gen = { -15, -10 }, gate_year = { -1, 2 }, under = { 6, 12 }, second_wave = { 16, 22 } }
+-- the Gate Years each age is born in (wider than the calendar's own jitter). Nobody is born so
+-- early that Rank Day, and the licence with it, comes after twelve (the Association opens in Year 1)
+local ERA_BANDS = { before = { -30, -20 }, first_gen = { -11, -6 }, gate_year = { -1, 2 }, under = { 6, 12 }, second_wave = { 16, 22 } }
 local ERA_SHORT = { before = "Before the Gates", first_gen = "First Generation", gate_year = "Year of the Gates", under = "Under the Gates", second_wave = "Second Wave" }
 local SLOTS = { "gates", "place", "guilds", "society", "mana", "weather" }
 local GUILD_LEAN = { 0.5, 0.75, 1, 1.3, 1.7 }

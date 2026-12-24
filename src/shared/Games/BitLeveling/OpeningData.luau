@@ -10,7 +10,7 @@
 
 	THE THREAD. The same card hands the life a small mystery (THREADS: a locket that hums, a
 	sealed letter for the twelfth birthday, a lost Hunter's licence, a mark on the hand, a compass
-	that never points north). It comes back at Rank Day (12), at the licence (16), in the
+	that never points north). It comes back at Rank Day (12), at sixteen, in the
 	twenties, and pays off in the thirties with a real choice: three endings, each with its own
 	reward and a KEEPSAKE the next life is born with. A thread left open at death is handed on:
 	the next life finds the same thing, and the mystery goes on.

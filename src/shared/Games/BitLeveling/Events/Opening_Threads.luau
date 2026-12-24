@@ -6,7 +6,7 @@
 	                the family's tie to it ({opTie}), and the thread's first beat ({opFrom} names
 	                who had it before, when it was handed down)
 	ot_<thread>_1   Rank Day (12, or the year the Association opens for an older life)
-	ot_<thread>_2   the licence (16)
+	ot_<thread>_2   sixteen
 	ot_<thread>_3   the twenties
 	ot_<thread>_4   the payoff (the thirties): three endings, each a reward and a keepsake
 

@@ -777,7 +777,7 @@ function Hud.build(ctx, parent)
 			face(activities, "tab.do", "LIFE")
 		end
 		face(menu, "tab.city", "CITY")
-		Tip.attach(menu, "Hunter hub", "Train Strength for Vanguard, Intelligence for Arcanist or Agility for Scout. Pass the exam at 12, then choose at home.")
+		Tip.attach(menu, "The city", "Your home, your street, shops, people and Gates. It opens at 12, with your Hunter licence.")
 	end
 	self.actionBar = bar
 	self:buildAgeButton(bar)
@@ -1884,8 +1884,16 @@ function Hud:sayCity()
 		face.Position = UDim2.fromOffset(0, 7)
 		face.Size = UDim2.new(1, 0, 0, 28)
 	end
-	local rank = Hud.rankOf(self.life)
-	line.Text = if rank then (if self.wide then "Gates, bosses and work" else "Gates and work") else (if self.wide then "Walk around, meet people" else "Walk around")
+	-- (a rank and no licence: the same button is GET MY LICENCE until it's pressed once)
+	local hw = self.life.hw or {}
+	local word = walk:FindFirstChild("Word", true)
+	if word then
+		word.Text = if hw.canLicence then (if self.wide then "GET MY LICENCE" else "LICENCE") elseif self.wide then "ENTER CITY" else "CITY"
+	end
+	line.Text = if hw.canLicence then (if self.wide then "One press. No exam, no fee." else "One press, free")
+		elseif hw.licensed and Hud.rankOf(self.life) then (if self.wide then "Gates, bosses and work" else "Gates and work")
+		elseif hw.rewritten then "No Gates here"
+		else (if self.wide then "Opens at 12, after Rank Day" else "From age 12")
 end
 
 function Hud:refreshButtons()
@@ -2375,10 +2383,6 @@ function Hud:setWide(wide: boolean, leftW: number?)
 		end
 	end
 	-- the walk button says all of it where there's room
-	local walkWord = self.walkButton and self.walkButton:FindFirstChild("Word", true)
-	if walkWord then
-		walkWord.Text = if wide then "ENTER CITY" else "CITY"
-	end
 	self:sayCity()
 	self:layout()
 end

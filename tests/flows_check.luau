@@ -6,7 +6,7 @@
 	plays one life the way a player would, pressing the real buttons:
 
 	  1. the main menu: NEW LIFE -> CREATE MY CHARACTER -> the creator -> born -> the life screen
-	  2. the HUNTER HUB: "Skip to 12" -> Rank Day (the exam's result) -> Licence Day at 16
+	  2. the HUNTER HUB: "Skip to 12" -> Rank Day -> the licence in the same card, or by its button
 	  3. the HUB's "Enter city": the server walks the Hunter in, the client's dock comes up
 	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
 	     back out
@@ -152,17 +152,69 @@ Rig.run(h, function()
 			end)
 			h.wait(0.5)
 		end
-		-- (the cards of the years: Rank Day's rank card, then Licence Day at 16: Get your licence)
-		for _ = 1, 10 do
-			if life.flags.licensed then
+		-- THE LICENCE AT 12 (the owner: "with no other hassle"): the rank card has it; here the
+		-- player says "Not now", and the button on the life screen gives it at one press
+		local HW = h.S.Engine.HunterWorld
+		check(type(life.pending) == "string" and string.sub(life.pending, 1, 3) == "aw_", "the Rank Day card is up", life.pending)
+		if h.has("SkipDialogue") then
+			h.press("SkipDialogue")
+			h.wait(0.2)
+		end
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.6)
+		life = h.serverLife()
+		check(HW.playerRank(h.S.sim, life) >= 1 and life.age == 12, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
+		check(life.flags.licensed == true, "and the Hunter licence came with it, at 12, in the same press", life.age)
+		check(life.gear and life.gear.weapon ~= nil, "with the class's weapon", life.gear and life.gear.weapon)
+	end)
+	step("GET MY LICENCE", function()
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
 				break
 			end
-			h.liveYears(1)
-			life = h.serverLife()
+			h.wait(0.5)
 		end
-		local HW = h.S.Engine.HunterWorld
-		check(HW.playerRank(h.S.sim, life) >= 1, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
-		check(life.flags.licensed == true, "and the Hunter licence is collected", life.age)
+		h.clearPending()
+		life = h.serverLife()
+		-- (as if they had said Not now, or an old save)
+		life.flags.licensed = nil
+		life.flags.unregistered = true
+		h.pushLife()
+		h.wait(0.4)
+		local function cityWord(): string
+			local walk = h.find("WalkCity")
+			local w = walk and walk:FindFirstChild("Word", true)
+			return if w then w.Text else ""
+		end
+		check(cityWord() == "GET MY LICENCE", "no licence: the city button is GET MY LICENCE", cityWord())
+		check(h.press("WalkCity"), "one press")
+		h.wait(0.6)
+		life = h.serverLife()
+		check(life.flags.licensed == true and not life.flags.unregistered, "licensed", life.age)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		check(cityWord() == "ENTER CITY", "and the same button says ENTER CITY", cityWord())
+		check(h.S.Engine.HunterWorld.cityClosed(h.S.sim, life) == nil, "the city's door is open to a twelve-year-old")
+		-- the Association's screen has the same button
+		life.flags.licensed = nil
+		h.pushLife()
+		h.actions.openAssociation()
+		h.wait(0.8)
+		check(h.pressText("GET MY LICENCE"), "the Association's screen offers it too")
+		h.wait(0.6)
+		check(h.serverLife().flags.licensed == true, "and one press there is enough")
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.closeSheets()
 	end)
 	-- (the owner: "put the gears UI in the hunter hub area instead of the current inventory
 	-- thing": the hub has a Gear row that opens the one Gear page; MORE no longer lists Gear)

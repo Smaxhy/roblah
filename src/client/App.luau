@@ -1527,7 +1527,7 @@ function App.start()
             local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,Parent=playerGui})
             local rank=string.upper(string.sub(tostring(res.grade),1,1))
             -- (the exam's result, on the one stage: UI/Moments)
-            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter exam",title=rank.."-rank Hunter",sub="Your licence is granted.",color=Theme.rankColor(rank),sound="rankUp",
+            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter licence",title=rank.."-rank Hunter",sub="The city and its Gates are open to you.",color=Theme.rankColor(rank),sound="rankUp",
                 badge=function(px) return require(script.Parent.UI.HunterUi).rankBadge(rank,px) end,
                 onDone=function() scene:Destroy() end})
             if not ok then scene:Destroy() end
@@ -2171,7 +2171,7 @@ function App.start()
 		end)
 		if okA and AssocUI then
 			sound("click")
-			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab)
+			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab, actions.getLicence)
 		end
 	end
 	function actions.openAssets(view: any?)
@@ -3249,7 +3249,7 @@ function App.start()
 			text = "People, your story, your stats and the rest are one tap away up here.",
 		},
 		if hunterTour
-			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Gear, skills and crews are here. Pass the exam at 12 to explore the city and enter Gates." }
+			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Rank Day comes at 12, and your Hunter licence with it. Then the city and its Gates are one press away." }
 			else { target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear and quests. Climb a career all the way to the top, or don't." },
 	}
 
@@ -3300,6 +3300,18 @@ function App.start()
 		side:open("lore")
 	end
 
+	-- GET MY LICENCE: one press, from the life screen's city button, NEXT GOAL or the Association
+	function actions.getLicence()
+		if state.busy then return end
+		local res = call("getLicence", {})
+		if res and res.ok == false then
+			Alerts.push(res.error or "Try again in a moment.", { level = "info" })
+		elseif res then
+			applyResponse(res)
+		end
+		return res
+	end
+
 	function actions.walkCity()
     local life=state.life
     if not life or not life.alive or state.busy then return end
@@ -3309,8 +3321,13 @@ function App.start()
         return
     end
 
+    -- (no licence yet: the button says GET MY LICENCE, and does it)
+    if hw.canLicence then
+        actions.getLicence()
+        return
+    end
     if life.age<12 or not hw.licensed or not hw.rank then
-        Alerts.push(if life.age<12 then "Age up to 12 to take the Hunter exam." else "Finish the Hunter exam and collect your licence first.",{level="info"})
+        Alerts.push(if life.age<12 then "The city opens at 12, after Rank Day." elseif life.pending then "Answer your card first." else "Rank Day comes first. Press +1 YEAR.",{level="info"})
         return
     end
     local res=call("hwWalk",{on=true})
