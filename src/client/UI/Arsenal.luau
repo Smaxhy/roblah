@@ -18,6 +18,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
 local Emblem = require(script.Parent.Emblem)
+local ItemPreview = require(script.Parent.ItemPreview) :: any
 local AvatarView = require(script.Parent.AvatarView)
 -- (v0.20) a weapon's stars, shine and enchants on its tile (BitLeveling)
 local okCard, WeaponCard = pcall(function()
@@ -122,6 +123,22 @@ local function heading(parent, text: string, order: number, _color: Color3?)
 	return Kit.section(parent, words or text, order, count)
 end
 
+-- a weapon or a piece you wear: its own model over the words (UI/ItemPreview, drawn once it's on
+-- screen); a tile's cell is that much taller
+local PICTURE = 84
+local function pictured(item: any): boolean
+	local id = item and item.id
+	return type(id) == "string" and (string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_")
+end
+local function taller(items: { any }): number
+	for _, item in items do
+		if pictured(item) then
+			return PICTURE + 5
+		end
+	end
+	return 0
+end
+
 -- one item, framed in its rarity: { name, rarity, slot, effect, desc, set, price?, value?, ... }
 -- opts: { big, carried, note, noteColor, buttons = { { text, style, onClick, enabled } }, dim }
 function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Frame
@@ -141,6 +158,17 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 		Kit.padding(12, 14, 12, 14),
 		Kit.list(5),
 	})
+	if pictured(item) then
+		local picture = new("Frame", {
+			Name = "Picture",
+			BackgroundColor3 = C.panelLo,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, PICTURE),
+			ZIndex = 3,
+			Parent = tile,
+		}, { Kit.corner(6) })
+		ItemPreview.lazy(picture, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = 4 })
+	end
 	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if opts.big then 30 else 24), LayoutOrder = 1, ZIndex = 3, Parent = tile }, {
 		Kit.list(8, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 	})
@@ -271,7 +299,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	for _, g in life.gear or {} do
 		bySlot[g.slot] = g
 	end
-	local slots = grid(content, nextOrder(), columnsFor(content), if bySlot.weapon and okAttr then 238 else 204)
+	local slots = grid(content, nextOrder(), columnsFor(content), (if bySlot.weapon and okAttr then 238 else 204) + taller(life.gear or {}))
 	-- (an empty slot is a line and a sentence: they sit together under the full ones, in cells
 	-- their own size, not a whole item's height of nothing each)
 	local emptyOrder = nextOrder()
@@ -420,7 +448,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		for _, item in stash do
 			arms = arms or item.slot == "weapon"
 		end
-		local g = grid(content, nextOrder(), columnsFor(content), if arms and okAttr then 194 else 160)
+		local g = grid(content, nextOrder(), columnsFor(content), (if arms and okAttr then 194 else 160) + taller(stash))
 		for i, item in stash do
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]
@@ -1005,7 +1033,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			if group ~= lastGroup then
 				lastGroup = group
 				heading(sheet.content, group, nextOrder(), if tab == "set" or weapons then C.accentHi else Arsenal.rarity(item.rarity).color)
-				g = grid(sheet.content, nextOrder(), cols, 180)
+				g = grid(sheet.content, nextOrder(), cols, 180 + taller({ item }))
 			end
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]
