@@ -11,12 +11,13 @@
 	  cloth            8 + 8    4 + 4    0 + 2                      (ClothPhysics.MAX_RIGID, MAX_CHAINS)
 	  camera shake     as set   as set   off                        (Kit.gfxShake x the player's own choice)
 	  sprint zoom      7        7        0                          (PlayerCamera.SPRINT_FOV)
-	  kit meshes       as built 0.6      0.3                        (KitDresser.CAP, UNITS, RADIUS)
-	  monsters         16 near  6 near   far versions only          (KitDresser.LITE_FROM, FULL_UNITS, LITE_BOSS)
+	  kit meshes       1.3      0.6      0.22                       (KitDresser.CAP, UNITS, RADIUS)
+	  monsters         24 near  6 near   far versions only          (KitDresser.LITE_FROM, FULL_UNITS, LITE_BOSS)
 	  lamps            90       36       the 16 nearest             (client/Lamps; a boss's and a way out's always)
 	  figures' detail  60       40       22 studs                   (Hunter/Garb.near)
-	  people in full   9, 15    5, 10    only you, 4                (Hunter/Garb.most: so many others in full, so many
+	  people in full   9, 15    5, 10    only you, 3                (Hunter/Garb.most: so many others in full, so many
 	                                                               in the middle version, the rest in the far one)
+	  sun rays         yes      no       no                         (client/WorldLight.RICH)
 	  shadows          all      big      none                       (Lighting.GlobalShadows; small parts' CastShadow)
 	  particles        all      0.7      0.4 of each emitter's Rate (the world's, as it streams in)
 	  lights           all      all      no shadows, 0.7 range; small ones off
@@ -49,9 +50,9 @@ local Graphics = {}
 Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
-	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1, monsters = { 130, 16, false }, lamps = { 90, 260, 0 }, people = { 9, 15 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
+	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1.3, monsters = { 170, 24, false }, lamps = { 90, 260, 0 }, people = { 9, 15 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
 	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.3, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 4 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.5 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.22, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 3 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
 }
 -- a part with no side longer than this casts no shadow on Medium
 Graphics.SMALL = 3
@@ -86,6 +87,8 @@ end
 
 -- everything a level sets, worked out: what client/KitDresser and the world pass really keep to, on a
 -- PC or on a phone (tests/device_budget_check counts what is drawn with these)
+-- the most one player draws at once: triangles in view (shadows apart), and lamps that burn
+Graphics.BUDGET = { low = { tris = 150000, lights = 20 }, medium = { tris = 350000, lights = 40 }, high = { tris = 800000, lights = 100 } }
 Graphics.DRESSER = { CAP = 2600, UNITS = 70, RADIUS = 260, UNIT_RADIUS = 220, BOSS_RADIUS = 420, ARM_RADIUS = 95 } -- (client/KitDresser's own)
 Graphics.PHONE = { CAP = 1000, UNITS = 30, RADIUS = 170, UNIT_RADIUS = 150, BOSS_RADIUS = 300, ARM_RADIUS = 60 }
 function Graphics.limits(level: string, phone: boolean?): any
@@ -97,7 +100,7 @@ function Graphics.limits(level: string, phone: boolean?): any
 	L.radius = D.RADIUS * (0.5 + 0.5 * P.kit)
 	L.unitRadius = D.UNIT_RADIUS * (0.5 + 0.5 * P.kit)
 	L.bossRadius = D.BOSS_RADIUS
-	L.armRadius = D.ARM_RADIUS
+	L.armRadius = D.ARM_RADIUS * math.min(1, 0.5 + 0.5 * P.kit)
 	L.liteFrom, L.fullUnits, L.liteBoss = P.monsters[1], P.monsters[2], P.monsters[3]
 	L.crowdNear, L.small = Graphics.CROWD_NEAR, Graphics.SMALL
 	return L
@@ -275,7 +278,7 @@ local function apply(level: string)
 		Fx3D.lights = P.fxLights and own >= 1
 	end
 	-- (moves) how many pieces every move's body is built from, and a mage beam's layers
-	-- (client/SkillFx.QUALITY: client/MoveForms and client/MageBeamFx read it)
+	-- (client/SkillFx.QUALITY: client/FxPieces and client/MageBeamFx read it)
 	local SkillFx = sibling("SkillFx")
 	if SkillFx then
 		SkillFx.QUALITY = P.moves
@@ -295,11 +298,12 @@ local function apply(level: string)
 	end
 	local Dresser = sibling("KitDresser")
 	if Dresser then
-		kitBase = kitBase or { cap = Dresser.CAP, units = Dresser.UNITS, radius = Dresser.RADIUS, unitRadius = Dresser.UNIT_RADIUS }
+		kitBase = kitBase or { cap = Dresser.CAP, units = Dresser.UNITS, radius = Dresser.RADIUS, unitRadius = Dresser.UNIT_RADIUS, armRadius = Dresser.ARM_RADIUS }
 		Dresser.CAP = math.floor(kitBase.cap * P.kit)
 		Dresser.UNITS = math.max(12, math.floor(kitBase.units * P.kit))
 		Dresser.RADIUS = kitBase.radius * (0.5 + 0.5 * P.kit)
 		Dresser.UNIT_RADIUS = kitBase.unitRadius * (0.5 + 0.5 * P.kit)
+		Dresser.ARM_RADIUS = kitBase.armRadius * math.min(1, 0.5 + 0.5 * P.kit)
 		Dresser.LITE_FROM, Dresser.FULL_UNITS, Dresser.LITE_BOSS = P.monsters[1], P.monsters[2], P.monsters[3]
 	end
 	-- (the world's lamps: how many burn, how far off, and how much the shade is lifted for the rest)
@@ -309,7 +313,7 @@ local function apply(level: string)
 	end
 	local WorldLight = sibling("WorldLight")
 	if WorldLight then
-		WorldLight.LIFT = P.lamps[3]
+		WorldLight.LIFT, WorldLight.RICH = P.lamps[3], P.lamps[3] == 0
 	end
 	pcall(function()
 		-- (how far off a figure's buckles and thin trims are still drawn: Hunter/Garb)

@@ -766,7 +766,25 @@ function Sim:randomName(life, who: string?)
 	elseif who == "father" and names.m and #names.m > 0 then
 		firsts = names.m
 	end
-	return Rng.pick(life, firsts), Rng.pick(life, names.last)
+	local first, last = Rng.pick(life, firsts), Rng.pick(life, names.last)
+	if who then
+		-- (no two in a family share a first name: the next one on the list, never another draw)
+		local taken = { [life.first or ""] = true }
+		for _, r in life.relations or {} do
+			if r.last == life.last then
+				taken[r.first or ""] = true
+			end
+		end
+		local at = table.find(firsts, first) or 1
+		for i = 0, #firsts - 1 do
+			local name = firsts[(at - 1 + i) % #firsts + 1]
+			if not taken[name] then
+				first = name
+				break
+			end
+		end
+	end
+	return first, last
 end
 
 -- ── state changes (used by Effects) ─────────────────────────────────────────

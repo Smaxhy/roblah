@@ -12,6 +12,8 @@
 		--device  pc | phone | phonewide | tablet | wide                           (default pc)
 		--input   keys | pad | touch            (default: touch on a phone or tablet, else keys)
 		--world   draw the room and its telegraphs behind the HUD
+		--string  L | LL | LLH ...  the string of blows you are in (client/UI/StringsHud), and with
+		          --lesson the newcomer's three buttons; --list opens the weapon's list
 		--name    the dump's name (default <scene>_<device>)
 	The real rig (tools/ui/screens.luau) shows the same HUD through the whole client; this is
 	for looking at one layout quickly.
@@ -125,7 +127,7 @@ Loader.globals = {
 		f(...)
 	end },
 	warn = print,
-	game = { GetService = function(_, name)
+	game = { Players = { LocalPlayer = {} }, GetService = function(_, name)
 		if name == "ReplicatedStorage" then
 			return { WaitForChild = function()
 				return shared
@@ -167,6 +169,32 @@ local hud = CombatHud.new(gui, {
 	end,
 })
 CombatDemo.show(hud, scene, CombatHud.COLORS.danger)
+
+if args.string or args.lesson or args.list then
+	local StringsHud = Loader.require(client.UI.StringsHud)
+	local Strings = Loader.require(shared.Hunter.ComboStrings)
+	StringsHud.use(Strings)
+	StringsHud.start({ gui = gui, size = screen, hud = function()
+		return hud
+	end, input = function()
+		return input
+	end, known = function()
+		return args.lesson == nil
+	end })
+	StringsHud.step(true)
+	if type(args.string) == "string" then
+		local ss = Strings.new()
+		for i = 1, #args.string do
+			Strings.next(ss, "katana", string.sub(args.string, i, i), i * 0.6, 1, nil, {})
+		end
+		StringsHud.flow(2)
+		StringsHud.blow(args.string, "katana", Strings.options(ss, "katana", #args.string * 0.6 + 0.3), 9, 0)
+	end
+	if args.list then
+		StringsHud.toggle("katana")
+	end
+	StringsHud.step(true)
+end
 
 local h: any = { realPlayerGui = playerGui, device = dev, now = function()
 	return 0

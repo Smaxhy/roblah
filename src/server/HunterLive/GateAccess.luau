@@ -608,14 +608,10 @@ function GateAccess.live(GA: any, L: any)
 		end
 	end
 
+	-- (news to look up; whoever bid, or is in the crew, has an alert of their own)
 	local function news(text: string, tone: string?)
 		if L.lifeNews then
 			pcall(L.lifeNews, nil, "LIVE: " .. text, tone or "plain")
-		end
-		for player in L.walking do
-			if player.Parent then
-				pcall(S.pushTo, player, { toast = text })
-			end
 		end
 	end
 
@@ -1053,7 +1049,15 @@ function GateAccess.live(GA: any, L: any)
 						action = if acc.ok then "go" elseif kind == "auction" then "bid" else "none",
 						access = acc, inc = li, rank = inc.readRank, gateKind = inc.kind, owner = inc.ownerName,
 					})
-					pcall(S.pushTo, player, { gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true, ok = acc.ok, route = acc.route } })
+					-- (kept in the Hunter app either way; on the screen only when it is theirs to walk
+					-- into, near, and the city hasn't just spoken: CityVoice)
+					local voice = S.HunterLive and S.HunterLive.voice
+					local own = kind == "owned" or kind == "licence" or kind == "roster" or kind == "guild"
+					local loud = voice == nil or acc.ok and voice.may(player) and voice.fits(player, { rank = inc.readRank, at = inc.pos, big = own })
+					if loud and voice then
+						voice.took(player)
+					end
+					pcall(S.pushTo, player, { gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true, ok = acc.ok, route = acc.route, quiet = not loud or nil } })
 				end
 			end
 		end
