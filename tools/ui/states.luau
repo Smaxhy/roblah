@@ -1505,6 +1505,32 @@ local STATES = {
 			combat(h, "lost")
 		end,
 	},
+	{
+		name = "combat-red-forest",
+		note = "The Red Gate's forest: two ways out, the clock and the bosses, as two big numbers.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			groupDungeon(hud, { kind = "red", title = "The Red Forest", theme = "redforest", exitLocked = true, objective = "Two ways out: stay alive 6:42  OR  kill both bosses 1/2", forest = { left = 402, elf = 1, bear = 0 } })
+			hud.s.dungeon.room, hud.s.dungeon.carried = nil, nil
+			hud:paintTracker()
+			stepHud(hud, 30)
+			h.assert(h.visible(h.find("Forest") or h.gui) and h.findText("6:42") ~= nil, "no clock in the Red Forest")
+		end,
+	},
+	{
+		name = "level-gear",
+		note = "A level that put something on you: its picture, big, with the level and what it does.",
+		pack = "BitLeveling",
+		run = function(h)
+			local N = h.require(h.clientRoot.Notices)
+			N.clear()
+			N.gain({ level = 4, points = 4, text = "Rookie's Rain Cape: it's on your back now.", picture = "wr_rookie_rain_cape" })
+			h.wait(4)
+			h.assert(h.has("Alert"), "no card for the level's gear")
+		end,
+	},
 	-- GOING IN TOGETHER (server/HunterLive/Dungeon's group view): four Hunters in one B-rank Gate,
 	-- the C-rank Fighter whose screen this is carried through it
 	{

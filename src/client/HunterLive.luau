@@ -2260,7 +2260,10 @@ function HunterLive.start(opts: any?)
 		end
 		if msg.levelUp then
 			-- (said once, with whatever else the fight brought: client/Notices)
-			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil })
+			-- (what a level put on you or did to your weapon is shown, not only said: Hunter/Milestones GEAR)
+			local g = require(Hunter:WaitForChild("Milestones")).GEAR[msg.levelUp]
+			local mine = if g and g.star and HunterLive.myLife then HunterLive.myLife() else nil
+			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil, picture = if g then g.wear or (mine and mine.weapon) else nil })
 		end
 		for _, id in (type(msg.titles) == "table" and msg.titles) or {} do
 			local t = P and P.titleById[id]

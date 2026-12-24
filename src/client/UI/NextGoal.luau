@@ -9,6 +9,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Emblem = require(script.Parent.Emblem)
 
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -19,6 +20,7 @@ NextGoal.HEIGHT = 50
 -- or is cut off: NEXT GOAL and the reward, then the goal, then why (up to two lines)
 NextGoal.NARROW_HEIGHT = 84
 NextGoal.NARROW_BELOW = 460
+local X = 52 -- (where the words start, past the sign)
 function NextGoal.heightOf(hud: any): number
 	local strip = hud.goalStrip
 	return if strip then strip.Size.Y.Offset else NextGoal.HEIGHT
@@ -39,12 +41,19 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 		Parent = root,
 	}, { Kit.corner(8) })
 	Kit.stroke(C.strokeHi, 1, Kit.KEYLINE).Parent = strip
-	new("Frame", { Name = "Bar", BackgroundColor3 = C.accent, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 9), Size = UDim2.new(0, 3, 1, -18), Parent = strip }, { Kit.round() })
+	-- (a card of the city's kind: its sign on a dark tile, warm with your colour from the left)
+	strip.BackgroundColor3 = Color3.new(1, 1, 1)
+	new("UIGradient", { Color = ColorSequence.new(C.panelHi:Lerp(C.accent, 0.2), C.panel:Lerp(C.panelHi, 0.6)), Parent = strip })
+	local tile = new("Frame", { Name = "Sign", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(32, 32), Parent = strip }, { Kit.corner(8) })
+	local sign = Emblem.make("tab.goals", 18, C.accentHi)
+	sign.AnchorPoint, sign.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	sign.Parent = tile
+	Kit.raise(sign, 3)
 	new("TextLabel", {
 		Name = "Kicker",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -120, 0, 14),
+		Position = UDim2.fromOffset(X, 6),
+		Size = UDim2.new(1, -106 - X, 0, 14),
 		Text = "NEXT GOAL",
 		FontFace = F.display,
 		TextSize = 12,
@@ -55,8 +64,8 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	new("TextLabel", {
 		Name = "Goal",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(92, 4),
-		Size = UDim2.new(1, -196, 0, 18),
+		Position = UDim2.fromOffset(X + 78, 4),
+		Size = UDim2.new(1, -182 - X, 0, 18),
 		Text = "",
 		FontFace = F.uiBold or F.display,
 		TextSize = 14,
@@ -68,8 +77,8 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	new("TextLabel", {
 		Name = "Why",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(14, 23),
-		Size = UDim2.new(1, -28, 0, 18),
+		Position = UDim2.fromOffset(X, 23),
+		Size = UDim2.new(1, -14 - X, 0, 18),
 		Text = "",
 		FontFace = F.ui,
 		TextSize = 12,
@@ -91,7 +100,7 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = strip,
 	})
-	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(1, -4, 0, 3), Visible = false, Parent = strip })
+	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 3), Visible = false, Parent = strip })
 	new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), Parent = track })
 	strip.Activated:Connect(function()
 		-- (a goal that is one press does it: GET MY LICENCE)
@@ -143,8 +152,8 @@ function NextGoal.set(hud: any, goal: any)
 	end
 	-- (also when the words wouldn't fit one line each: a long reason, a long goal beside its reward)
 	local whyWide = #why.Text * 12 * 0.6
-	local headWide = 92 + #label.Text * 14 * 0.6 + #reward.Text * 7 + 24
-	local narrow = width > 0 and (width < NextGoal.NARROW_BELOW or whyWide > width - 28 or headWide > width)
+	local headWide = X + 78 + #label.Text * 14 * 0.6 + #reward.Text * 7 + 24
+	local narrow = width > 0 and (width < NextGoal.NARROW_BELOW or whyWide > width - 14 - X or headWide > width)
 	hud.goalLast = goal
 	if not hud.goalWatch then
 		-- (the strip's width settles after the first layout, and changes with the window)
@@ -167,21 +176,21 @@ function NextGoal.set(hud: any, goal: any)
 	if narrow then
 		kicker.Size = UDim2.new(0, 80, 0, 14)
 		reward.Size = UDim2.new(1, -110, 0, 16)
-		label.Position = UDim2.fromOffset(14, 23)
-		label.Size = UDim2.new(1, -24, 0, 18)
-		why.Position = UDim2.fromOffset(14, 43)
-		why.Size = UDim2.new(1, -24, 0, 32)
+		label.Position = UDim2.fromOffset(X, 23)
+		label.Size = UDim2.new(1, -10 - X, 0, 18)
+		why.Position = UDim2.fromOffset(X, 43)
+		why.Size = UDim2.new(1, -10 - X, 0, 32)
 		why.TextWrapped = true
 		why.TextYAlignment = Enum.TextYAlignment.Top
 	else
-		kicker.Size = UDim2.new(1, -120, 0, 14)
+		kicker.Size = UDim2.fromOffset(80, 14)
 		-- (the reward takes the room its words need, and the goal gives way to it)
 		local need = math.clamp(#reward.Text * 7 + 8, 96, 240)
 		reward.Size = UDim2.new(0, need, 0, 16)
-		label.Position = UDim2.fromOffset(92, 4)
-		label.Size = UDim2.new(1, if reward.Text ~= "" then -(100 + need) else -100, 0, 18)
-		why.Position = UDim2.fromOffset(14, 23)
-		why.Size = UDim2.new(1, -28, 0, 18)
+		label.Position = UDim2.fromOffset(X + 78, 4)
+		label.Size = UDim2.new(1, if reward.Text ~= "" then -(X + 86 + need) else -(X + 86), 0, 18)
+		why.Position = UDim2.fromOffset(X, 23)
+		why.Size = UDim2.new(1, -14 - X, 0, 18)
 		why.TextWrapped = false
 		why.TextYAlignment = Enum.TextYAlignment.Center
 	end
@@ -192,7 +201,29 @@ function NextGoal.set(hud: any, goal: any)
 			hud:layout()
 		end
 	end
-	if type(goal.progress) == "number" then
+	-- (something counted, "2 of 3 Gates won": a mark for each, the ones you have lit)
+	for _, c in track:GetChildren() do
+		if c.Name == "Mark" then
+			c:Destroy()
+		end
+	end
+	local have, all = string.match(goal.why or "", "^(%d+) of (%d+) ")
+	local fill = track:FindFirstChild("Fill") :: Frame
+	local n = tonumber(all) or 0
+	fill.Visible = not (n >= 2 and n <= 24)
+	local counted = not fill.Visible
+	if counted then
+		track.Visible = true
+		track.Size, track.BackgroundTransparency = UDim2.new(1, 0, 0, 5), 1
+		for i = 1, n do
+			new("Frame", { Name = "Mark", BackgroundColor3 = if i <= (tonumber(have) or 0) then C.accent else C.panelLo:Lerp(C.strokeHi, 0.2), BorderSizePixel = 0, Position = UDim2.new((i - 1) / n, if i == 1 then 0 else 2, 0, 0), Size = UDim2.new(1 / n, if i == 1 then 0 else -2, 1, 0), Parent = track })
+		end
+	else
+		track.Size, track.BackgroundTransparency = UDim2.new(1, 0, 0, 3), 0
+	end
+	if counted then
+		-- (its marks say it)
+	elseif type(goal.progress) == "number" then
 		track.Visible = true
 		Kit.tween(track:FindFirstChild("Fill") :: Frame, 0.3, { Size = UDim2.new(math.clamp(goal.progress, 0, 1), 0, 1, 0) })
 	else
@@ -201,8 +232,8 @@ function NextGoal.set(hud: any, goal: any)
 	-- a new goal: one pulse, so the eye finds it
 	local key = tostring(goal.id) .. "|" .. goal.text
 	if hud.goalKey ~= nil and hud.goalKey ~= key then
-		strip.BackgroundColor3 = C.accent:Lerp(C.panel, 0.7)
-		Kit.tween(strip, 0.8, { BackgroundColor3 = C.panel })
+		strip.BackgroundColor3 = C.accent
+		Kit.tween(strip, 0.8, { BackgroundColor3 = Color3.new(1, 1, 1) })
 	end
 	hud.goalKey = key
 end
