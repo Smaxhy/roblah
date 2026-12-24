@@ -39,6 +39,10 @@
 		                                                      clash: Riposte
 		momentum     live: each blow of a chain after the first +3% a level, building
 		                                                      clash: Charge
+		undertow     live: an ultimate's hit slows them         reprise  live: R's first hit gives MP back
+		GREAT ones   one a weapon at most, dearer (Enchants.GREAT_COST), each with a price in the
+		             fight: Red Tithe, Glass Edge, Slow Giant, Last Ember, Hollow Well
+		PAIRS        two that are on one weapon together do something more (Enchants.PAIRS)
 		infuse_<el>  the weapon's element becomes <el> (its glow, its particles, its swings all
 		             follow). live: +3% damage a level, and the last blow of a chain or a heavy
 		             one carries the element (fire and venom burn, frost slows, lightning and
@@ -104,7 +108,69 @@ Enchants.LIST = {
 	{ id = "thorns", name = "Thorns", color = { 150, 200, 80 }, line = "%d%% of a monster's blow goes back to it", per = 6 },
 	{ id = "momentum", name = "Momentum", color = { 255, 100, 210 }, line = "each blow of a chain +%d%% more than the last", per = 3 },
 	{ id = "infuse", name = "Infusion", color = { 255, 255, 255 }, line = "the weapon turns %s: +%d%% weapon power, and its last blow carries the element", per = 3, param = "element" },
+	-- THE GREAT ONES: one a weapon. base + per x level; `price` is what it takes from you
+	{ id = "redtithe", name = "Red Tithe", color = { 214, 30, 52 }, great = true, base = 15, per = 4, line = "+%d%% weapon power", price = "every blow that lands costs you 1% of your Health (it can't end you)" },
+	{ id = "glassedge", name = "Glass Edge", color = { 206, 246, 255 }, great = true, base = 15, per = 4, line = "crits deal %d%% more", price = "you take 15% more damage" },
+	{ id = "slowgiant", name = "Slow Giant", color = { 226, 168, 92 }, great = true, base = 25, per = 4, line = "+%d%% weapon power", price = "your blows are 18% slower" },
+	{ id = "lastember", name = "Last Ember", color = { 255, 150, 60 }, great = true, base = 15, per = 4, line = "+%d%% damage while you are under 35%% Health", price = "15% less max Health" },
+	{ id = "hollowwell", name = "Hollow Well", color = { 116, 92, 255 }, great = true, base = 10, per = 4, line = "your moves hit %d%% harder", price = "moves cost 25% more MP" },
 }
+-- what a great one costs, against a plain one of the same level: money, crystals; and cores more
+Enchants.GREAT_COST = { money = 3, crystals = 2, cores = 1 }
+
+-- THE FAMILIES, for choosing one (the Forge's circle): a colour, and a line
+Enchants.FAMILIES = {
+	{ id = "edge", name = "Edge", color = { 255, 132, 74 }, line = "Harder and faster blows", ids = { "keen", "swift", "momentum", "precision", "ruin" } },
+	{ id = "hunt", name = "Hunt", color = { 232, 84, 96 }, line = "More against one kind of foe", ids = { "executioner", "gatebreaker", "bane", "fortune" } },
+	{ id = "guard", name = "Guard", color = { 122, 170, 255 }, line = "Stay on your feet", ids = { "vigor", "bulwark", "leech", "thorns" } },
+	{ id = "flow", name = "Flow", color = { 84, 220, 236 }, line = "For your moves and your MP", ids = { "manaflow", "reprise", "undertow" } },
+	{ id = "element", name = "Element", color = { 178, 140, 255 }, line = "Fire, frost and the rest", ids = { "infuse" } },
+	{ id = "great", name = "Great", color = { 255, 212, 116 }, line = "One a weapon. Strong, with a price", ids = { "redtithe", "glassedge", "slowgiant", "lastember", "hollowwell" } },
+}
+Enchants.familyOf = {}
+for _, f in Enchants.FAMILIES do
+	for _, id in f.ids do
+		Enchants.familyOf[id] = f
+	end
+end
+
+-- THE PAIRS: both on one weapon, any level, and this is true as well. (param: the second one has to
+-- be about one of these.) What each does in numbers is in Enchants.live.
+Enchants.PAIRS = {
+	{ id = "unbroken", name = "Unbroken", a = "swift", b = "momentum", line = "From a chain's third blow on, +10% damage" },
+	{ id = "openvein", name = "Open Vein", a = "precision", b = "ruin", line = "Crits deal 10% more on top" },
+	{ id = "lastmeal", name = "Last Meal", a = "executioner", b = "leech", line = "A kill gives back 6% of your Health" },
+	{ id = "siege", name = "Siege Edge", a = "keen", b = "gatebreaker", line = "+10% damage to bosses and elites" },
+	{ id = "briar", name = "Iron Briar", a = "bulwark", b = "thorns", line = "What Thorns gives back is doubled" },
+	{ id = "deepcold", name = "Deep Cold", a = "undertow", b = "infuse", param = { frost = true, wind = true }, line = "+10% damage to anything that is slowed" },
+	{ id = "wildfire", name = "Wildfire", a = "ruin", b = "infuse", param = { fire = true, venom = true }, line = "+10% damage to anything that burns" },
+	{ id = "opentap", name = "Open Tap", a = "manaflow", b = "reprise", line = "Reprise answers your E skill too" },
+}
+-- the pairs a list has, and the ones one more enchant would make
+function Enchants.pairs(list: { any }?): { any }
+	local have = {}
+	for _, e in list or {} do
+		have[e.id] = e
+	end
+	local out = {}
+	for _, p in Enchants.PAIRS do
+		local a, b = have[p.a], have[p.b]
+		if a and b and (not p.param or p.param[b.param or ""]) then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+-- the great one on a list, if it has one
+function Enchants.great(list: { any }?): any
+	for _, e in list or {} do
+		local d = Enchants.byId[e.id]
+		if d and d.great then
+			return e
+		end
+	end
+	return nil
+end
 Enchants.byId = {}
 for i, e in Enchants.LIST do
 	e.order = i
@@ -143,7 +209,7 @@ function Enchants.parse(tail: string?): { any }?
 	if type(tail) ~= "string" or tail == "" then
 		return {}
 	end
-	local out, seen = {}, {}
+	local out, seen, greats = {}, {}, 0
 	for part in string.gmatch(tail, "[^+]+") do
 		local key, lv = string.match(part, "^([%a_]+)(%d)$")
 		if not key then
@@ -155,6 +221,12 @@ function Enchants.parse(tail: string?): { any }?
 			return nil
 		end
 		seen[e.id] = true
+		if Enchants.byId[e.id].great then
+			greats += 1
+			if greats > 1 then
+				return nil
+			end
+		end
 		table.insert(out, e)
 	end
 	-- (the text has to be exactly what format would write, in its order: one weapon, one id)
@@ -210,7 +282,7 @@ function Enchants.describe(e: any): string
 	if not def then
 		return ""
 	end
-	local n = def.per * e.lv
+	local n = (def.base or 0) + def.per * e.lv
 	if def.param == "element" then
 		return string.format(def.line, string.lower(Enchants.ELEMENT_NAMES[e.param] or "?"), math.floor(n + 0.5))
 	elseif def.param == "bane" then
@@ -266,6 +338,8 @@ function Enchants.live(list: { any }?): any
 	local out = {
 		dmg = 1, haste = 1, critMult = 0, leech = 0, thorns = 0, execute = 0, boss = 0,
 		bane = nil, baneMult = 0, momentum = 0, hp = 1, fortune = 0, element = nil, elementLv = 0,
+		-- (the great ones and the pairs) shares that are added where the fight already sums
+		tithe = 0, critEdge = 0, lowEdge = 0, moves = 0, moveCost = 0, chainEdge = 0, slowEdge = 0, burnEdge = 0, killHeal = 0,
 	}
 	for _, e in list or {} do
 		local lv = e.lv
@@ -280,7 +354,7 @@ function Enchants.live(list: { any }?): any
 		elseif e.id == "ruin" then
 			out.critMult = 0.1 * lv
 		elseif e.id == "vigor" then
-			out.hp = 1 + 0.04 * lv
+			out.hp *= 1 + 0.04 * lv
 		elseif e.id == "executioner" then
 			out.execute = 0.08 * lv
 		elseif e.id == "gatebreaker" then
@@ -296,8 +370,41 @@ function Enchants.live(list: { any }?): any
 		elseif e.id == "infuse" then
 			out.dmg += 0.03 * lv
 			out.element, out.elementLv = e.param, lv
+		elseif e.id == "redtithe" then
+			out.dmg += 0.15 + 0.04 * lv
+			out.tithe = 0.01
+		elseif e.id == "glassedge" then
+			out.critEdge += 0.15 + 0.04 * lv
+		elseif e.id == "slowgiant" then
+			out.dmg += 0.25 + 0.04 * lv
+			out.haste *= 1.18
+		elseif e.id == "lastember" then
+			out.lowEdge = 0.15 + 0.04 * lv
+			out.hp *= 0.85
+		elseif e.id == "hollowwell" then
+			out.moves = 0.10 + 0.04 * lv
+			out.moveCost = 0.25
 		end
-		-- (precision, bulwark and manaflow work through the gear def: hit chance, toughness, MP)
+		-- (precision, bulwark, manaflow and Glass Edge's price work through the gear def: hit chance, toughness, MP)
+	end
+	for _, p in Enchants.pairs(list) do
+		if p.id == "unbroken" then
+			out.chainEdge = 0.1
+		elseif p.id == "openvein" then
+			out.critEdge += 0.1
+		elseif p.id == "lastmeal" then
+			out.killHeal = 0.06
+		elseif p.id == "siege" then
+			out.boss += 0.1
+		elseif p.id == "briar" then
+			out.thorns *= 2
+		elseif p.id == "deepcold" then
+			out.slowEdge = 0.1
+		elseif p.id == "wildfire" then
+			out.burnEdge = 0.1
+		elseif p.id == "opentap" then
+			out.repriseE = out.reprise
+		end
 	end
 	return out
 end
@@ -312,8 +419,9 @@ function Enchants.liveOf(tail: string): any
 	return out
 end
 
--- a monster's extra damage taken from these enchants (live): its family, its Health, a boss
-function Enchants.against(live: any, family: string?, healthShare: number, boss: boolean?): number
+-- a monster's extra damage taken from these enchants (live): its family, its Health, a boss; and what
+-- is true of this blow (now = { crit, slowed, burning })
+function Enchants.against(live: any, family: string?, healthShare: number, boss: boolean?, now: any?): number
 	local m = 1
 	if live.execute > 0 and healthShare < 0.35 then
 		m += live.execute
@@ -323,6 +431,9 @@ function Enchants.against(live: any, family: string?, healthShare: number, boss:
 	end
 	if live.bane and family and Enchants.baneOf[family] == live.bane then
 		m += live.baneMult
+	end
+	if now then
+		m += (if now.crit then live.critEdge else 0) + (if now.slowed then live.slowEdge else 0) + (if now.burning then live.burnEdge else 0)
 	end
 	return m
 end
@@ -372,6 +483,20 @@ function Enchants.clash(def: any, list: { any }?, stat: string)
 			table.insert(abilities, { id = "charge", potency = half(lv) })
 		elseif e.id == "infuse" then
 			table.insert(abilities, { id = ELEMENT_STATUS[e.param] or "burn", potency = half(lv) })
+		elseif e.id == "redtithe" then
+			into("coinPower", 1 + half(lv))
+			def.maxHealth = (def.maxHealth or 0) - 6
+		elseif e.id == "glassedge" then
+			into("coinPower", half(lv))
+			def.toughness = (def.toughness or 1) * 1.15
+		elseif e.id == "slowgiant" then
+			into("base", 2 + lv)
+			def.speed = (def.speed or 0) - 12
+		elseif e.id == "lastember" then
+			table.insert(abilities, { id = "charge", potency = half(lv) })
+		elseif e.id == "hollowwell" then
+			into("base", 1 + half(lv))
+			def.manaRegen = (def.manaRegen or 0) - 0.15
 		end
 	end
 	if #abilities > 0 then

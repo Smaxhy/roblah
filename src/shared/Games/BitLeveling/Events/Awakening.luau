@@ -23,7 +23,7 @@ local cards = {}
 for i, L in RANKS do
 	table.insert(cards, {
 		id = "aw_wake_" .. L,
-		title = "Hunter exam  /  {gRank}",
+		title = "Awake: {gRank}",
 		-- (builds) the reading shows the build too (Hunter/Builds: {gBuild}, {gArch})
 		text = OPENINGS[L] .. " It also showed your mana's shape: {gBuild}, archetype {gArch}.",
 		weight = 0,
@@ -31,8 +31,8 @@ for i, L in RANKS do
 		tags = { "awakening" },
 		choices = {
 			{
-				label = "Collect my Hunter licence",
-				hint = "A Hunter's licence: legal raids, guild work, and your rank on record.",
+				label = "Take my Hunter licence",
+				hint = "Free. No exam. Gates and the city open to you.",
 				result = { form = FORMS[i], setFlags = { "licensed", "awakened" }, clearFlags = { "hw_on_aw_wake_" .. L }, sanity = 2, codex = { "lore_awakening", "lore_ranks", "lore_classes" }, log = "You were measured, photographed and licensed: a {gRank} Hunter, {gClass}, archetype {gArch}. The card is heavier than it looks." },
 			},
 		},

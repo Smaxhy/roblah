@@ -76,6 +76,7 @@ local function inLiveCity(): boolean
 end
 World3D.walkingHook = inLiveCity
 local Tip = require(UI:WaitForChild("Tip"))
+local Layers = require(UI:WaitForChild("Layers")) :: any -- (who has the screen)
 local Emblem = require(UI:WaitForChild("Emblem"))
 local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
@@ -294,6 +295,12 @@ function App.start()
 		DisplayOrder = 30,
 		Parent = playerGui,
 	})
+	-- (UI/Layers: while a scene plays, no window is over it)
+	cinemaGui.ChildAdded:Connect(function(c)
+		if c:IsA("GuiObject") then
+			Layers.open(c, { kind = "scene" })
+		end
+	end)
 	-- (over every sheet and menu: the answer to a press is no use under the thing you pressed)
 	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 46)
 	-- the Gear page wherever you are: over the walked city and inside a Gate (the BAG, the
@@ -373,9 +380,14 @@ function App.start()
 	end
 
 	-- sound effects (Config.sfx); a few older names map onto the new set
-	local SOUND_ALIAS = { ageUp = "confirm", win = "clashWin", lose = "defeat" }
+	-- (client/UiSounds: the one family of the interface; a fight's own names are Config.sfx's)
+	local FAMILY = { ageUp = "year", win = "statUp", lose = "loss" }
 	local function sound(name: string)
-		Sfx.play(SOUND_ALIAS[name] or name)
+		if FAMILY[name] or not Sfx.has(name) then
+			Motion.sound(FAMILY[name] or name)
+		else
+			Sfx.play(name)
+		end
 	end
 
 	-- toast: every notice is one card in one stack (UI/Alerts: a level's colour, icon and sound,
@@ -650,6 +662,9 @@ function App.start()
 		Music.setVolume(settings.musicVolume or 0.6)
 		hud:setMusicLabel(on)
 		Sfx.setVolume(settings.sfxVolume or 0.8)
+		pcall(function()
+			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
+		end)
 		Kit.effects = settings.effects ~= false
 		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
@@ -765,7 +780,7 @@ function App.start()
 		end)
 		if not ok then
 			pcall(function()
-				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) })
+				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) }) -- art: Roblox's own chat
 			end)
 		end
 	end
@@ -775,9 +790,7 @@ function App.start()
 		if inputState ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Pass
 		end
-		local top = Sheets.stack[#Sheets.stack]
-		if top then
-			top()
+		if Layers.back() then
 			return Enum.ContextActionResult.Sink
 		end
 		if side.drawer and side.drawer.isOpen then
@@ -798,9 +811,8 @@ function App.start()
 		if okBox and box ~= nil then
 			return
 		end
-		local top = Sheets.stack[#Sheets.stack]
-		if top then
-			top()
+		if Layers.back() then
+			return
 		elseif side.drawer and side.drawer.isOpen then
 			side:closeDrawer()
 		end
@@ -1047,10 +1059,10 @@ function App.start()
 	local CELEBRATIONS = {
 		ambition = { title = "Ambition met", color = C.accentHi },
 		expedition = { title = Theme.word("Expedition", "Expedition") .. " complete", color = C.strange },
-		purchase = { title = "Unlocked", color = Color3.fromRGB(255, 214, 120) },
+		purchase = { title = "Unlocked", color = Theme.tint.gold },
 		quest = { title = "Quest", color = C.strange },
 		-- (the opening) a first step done, and its small reward (Games/BitLeveling/Opening)
-		goal = { title = "Goal done", color = Color3.fromRGB(255, 206, 110) },
+		goal = { title = "Goal done", color = Theme.tint.gold },
 	}
 	local function moment()
 		-- celebrations keep the music as it is (it used to switch to a hero track); a sound instead
@@ -1102,6 +1114,10 @@ function App.start()
 	local function openEvent()
 		local life = state.life
 		if closeEvent or not life or not life.pending then
+			return
+		end
+		-- (out in the city these screens are away: it comes up when you are back, HL.onHome)
+		if inLiveCity() then
 			return
 		end
 		-- (BitLeveling) Rank Day, the Leveler and a re-assessment: the orb's cutscene first
@@ -1511,7 +1527,7 @@ function App.start()
 			state.dailyGoals = res.dailyGoals
 		end
 		for _, d in res.dailyDone or {} do
-			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Color3.fromRGB(150, 170, 255), notice = "small" })
+			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Theme.tint.blue, notice = "small" })
 		end
 		if res.unlocked and Theme.isHunter() then
 			pcall(unlockedMoment, res.unlocked)
@@ -1654,7 +1670,7 @@ function App.start()
             local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,Parent=playerGui})
             local rank=string.upper(string.sub(tostring(res.grade),1,1))
             -- (the exam's result, on the one stage: UI/Moments)
-            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter exam",title=rank.."-rank Hunter",sub="Your licence is granted.",color=Theme.rankColor(rank),sound="rankUp",
+            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter licence",title=rank.."-rank Hunter",sub="The city and its Gates are open to you.",color=Theme.rankColor(rank),sound="rankUp",
                 badge=function(px) return require(script.Parent.UI.HunterUi).rankBadge(rank,px) end,
                 onDone=function() scene:Destroy() end})
             if not ok then scene:Destroy() end
@@ -1820,8 +1836,8 @@ function App.start()
 	-- ── expeditions ──
 	local KIND_BAND = {
 		mission = { label = "Mission", color = C.accentLo },
-		dungeon = { label = "Dungeon", color = Color3.fromRGB(34, 92, 88) },
-		trip = { label = "Undertow Line", color = Color3.fromRGB(58, 70, 96) },
+		dungeon = { label = "Dungeon", color = Theme.dim.teal },
+		trip = { label = "Undertow Line", color = Theme.dim.blue },
 		containment = { label = "Containment", color = C.crimson },
 	}
 	local openRunKey = nil
@@ -2175,6 +2191,13 @@ function App.start()
 		end
 	end
 
+	-- "Your life": what comes first, and how it's going (UI/LifePage)
+	function actions.openLifePage()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
+		end
+	end
 	function actions.openLife(tab: string?)
 		if state.life and not state.busy then
 			sound("click")
@@ -2193,6 +2216,35 @@ function App.start()
 		pcall(function()
 			local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
 			HL.openGear = actions.openGear
+			HL.lifeLends = function(): string?
+				local L = state.life and state.life.loops
+				return L and (L.lends or L.lendsHint)
+			end
+			HL.onHome = function()
+				if ctx.actions.showDecision then
+					ctx.actions.showDecision(true)
+				end
+			end
+			-- (the corner's MY LIFE: the character's own face and age. Drawn again when they are a
+			-- year older or look different)
+			HL.myLife = function(): any
+				local life = state.life
+				if not life then
+					return nil
+				end
+				local look = life.appearance
+				return {
+					age = life.age,
+					waiting = life.waiting or (if life.pending then 1 else 0),
+					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
+					face = function(parent: Instance)
+						local AvatarView = require(script.Parent:WaitForChild("UI"):WaitForChild("AvatarView")) :: any
+						local v = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 8 })
+						v.frame.Parent = parent
+						v:set(look)
+					end,
+				}
+			end
 			-- (the settings, over the city or a fight, on the same layer)
 			HL.openSettings = function()
 				require(script.Parent:WaitForChild("UI"):WaitForChild("Settings")).open(ctx, gearColumn)
@@ -2253,10 +2305,20 @@ function App.start()
 	end
 
 	-- (v0.19) THE PARTY (UI/PartySheet) and one person's profile (UI/NpcProfile)
+	-- something you chose in the city that is a card in your life: you go there, where it is
+	local function toItsCard(res: any)
+		if type(res) == "table" and res.life and (res.life.waiting or 0) > 0 and inLiveCity() then
+			local ok, HL = pcall(require, script.Parent:WaitForChild("HunterLive"))
+			if ok and (HL :: any).goLife then
+				task.spawn((HL :: any).goLife)
+			end
+		end
+	end
 	local function partyOpts(extra: any?): any
 		local o = {
 			onResponse = function(res: any)
 				applyResponse(res)
+				toItsCard(res)
 				if res and res.result and res.result.accepted == true then
 					sound("win")
 				elseif res and res.result and res.result.accepted == false then
@@ -2298,7 +2360,7 @@ function App.start()
 		end)
 		if okA and AssocUI then
 			sound("click")
-			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab)
+			AssocUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, tab, actions.getLicence)
 		end
 	end
 	function actions.openAssets(view: any?)
@@ -3430,7 +3492,7 @@ function App.start()
 			text = "People, your story, your stats and the rest are one tap away up here.",
 		},
 		if hunterTour
-			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Gear, skills and crews are here. Pass the exam at 12 to explore the city and enter Gates." }
+			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Rank Day comes at 12, and your Hunter licence with it. Then the city and its Gates are one press away." }
 			else { target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear and quests. Climb a career all the way to the top, or don't." },
 	}
 
@@ -3476,9 +3538,23 @@ function App.start()
 		end)
 	end
 
+	ctx.inCity = inLiveCity -- (UI/AdminMenu's answer: a card it made is in your life, out of sight here)
+
 	-- ── the side panels, the menu, family names, lore, the mod menu ──
 	function actions.openLorePanel()
 		side:open("lore")
+	end
+
+	-- GET MY LICENCE: one press, from the life screen's city button, NEXT GOAL or the Association
+	function actions.getLicence()
+		if state.busy then return end
+		local res = call("getLicence", {})
+		if res and res.ok == false then
+			Alerts.push(res.error or "Try again in a moment.", { level = "info" })
+		elseif res then
+			applyResponse(res)
+		end
+		return res
 	end
 
 	function actions.walkCity()
@@ -3490,8 +3566,13 @@ function App.start()
         return
     end
 
+    -- (no licence yet: the button says GET MY LICENCE, and does it)
+    if hw.canLicence then
+        actions.getLicence()
+        return
+    end
     if life.age<12 or not hw.licensed or not hw.rank then
-        Alerts.push(if life.age<12 then "Age up to 12 to take the Hunter exam." else "Finish the Hunter exam and collect your licence first.",{level="info"})
+        Alerts.push(if life.age<12 then "The city opens at 12, after Rank Day." elseif life.pending then "Answer your card first." else "Rank Day comes first. Press +1 YEAR.",{level="info"})
         return
     end
     local res=call("hwWalk",{on=true})
@@ -3614,7 +3695,7 @@ end
 			if entry.secret then
 				Kit.caps({ Text = "Secret", FontFace = F.type, TextSize = 13, TextColor3 = C.strange, LayoutOrder = 1, ZIndex = 2, Parent = sheet.content })
 			end
-			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 15, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
+			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
 			ctx.music("lore")
 			task.spawn(function()
 				while not sheet.isClosed() do
@@ -3639,7 +3720,7 @@ end
 	end
 
 	-- (v0.17) QUICK ACCESS: a small bar at the top right, on every screen. STORE for everyone
-	-- (when the store is open); MOD for admins, who also get F2 and the chat command /mod.
+	-- (when the store is open); MOD for admins, who also get a key (`, or F2) and the chat command /mod.
 	do
 		local quickGui = new("ScreenGui", {
 			Name = "LifeSimQuickBar",
@@ -3708,20 +3789,60 @@ end
 			b.Activated:Connect(onClick)
 			return b
 		end
+		-- THE WALKED CITY's top right is BACK TO MY LIFE, the map, the bag and the menu
+		-- (UI/CityMenu's corner). These pills lay over them there and took the press meant for
+		-- MY LIFE: STORE and ALERTS stay in the life (the city's menu has News), and an admin's
+		-- MOD steps to the corner's left; on a narrow phone, to the free left edge.
+		local city: any = { out = false }
+		city.box = new("Frame", { Name = "QuickCity", BackgroundTransparency = 1, Visible = false, Parent = quickGui }, {
+			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if small then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }),
+		})
+		task.spawn(function()
+			while quickGui.Parent do
+				local out = inLiveCity()
+				if out ~= city.out then
+					city.out = out
+					bar.Visible = not out
+					city.box.Visible = out
+					if city.mod then
+						city.mod.Parent = if out then city.box else bar
+					end
+				end
+				if out then
+					if small then
+						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
+						city.box.Visible = not Layers.up()
+					else
+						-- (326: the corner's four buttons, UI/CityMenu)
+						city.box.AnchorPoint = bar.AnchorPoint
+						city.box.Position = bar.Position - UDim2.fromOffset(326 + 14, 0)
+						city.box.Size = UDim2.new(0, 160, bar.Size.Y.Scale, bar.Size.Y.Offset)
+					end
+				end
+				task.wait(0.2)
+			end
+		end)
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
-			pill("QuickStore", "STORE", Color3.fromRGB(255, 214, 120), 1, "tab.store", function()
+			pill("QuickStore", "STORE", Theme.tint.gold, 1, "tab.store", function()
 				actions.openStore()
 			end)
 		end
 		if state.isAdmin then
-			pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
+			-- (the key is on the button: client/Binds "mod", changed in Settings > Controls)
+			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
 				actions.openAdmin()
 			end)
-			UserInputService.InputBegan:Connect(function(input, processed)
-				if not processed and input.KeyCode == Enum.KeyCode.F2 then
-					actions.openAdmin()
+			city.mod = mod
+			AdminMenu.hook(ctx, actions.openAdmin)
+			local okB, Binds = pcall(require, script.Parent:FindFirstChild("Binds") :: any)
+			if okB and not small and UserInputService.KeyboardEnabled then
+				Binds.rules().adminShown = true
+				local function label()
+					mod.Text = "MOD  [" .. Binds.label("mod") .. "]"
 				end
-			end)
+				Binds.onChange(label)
+				label()
+			end
 			pcall(function()
 				local cmd = Instance.new("TextChatCommand")
 				cmd.Name = "LifeSimModMenu"
@@ -3739,7 +3860,7 @@ end
 	function actions.adminCall(payload, after)
 		local ok, res = pcall(function()
 			if payload.op == "__state" then
-				return Request:InvokeServer("adminState")
+				return Request:InvokeServer("adminState", { known = payload.known == true })
 			end
 			return Request:InvokeServer("admin", payload)
 		end)

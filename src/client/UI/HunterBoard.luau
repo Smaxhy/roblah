@@ -23,18 +23,18 @@ local new = Kit.new
 local Board = {}
 
 local TONES = {
-	danger = Color3.fromRGB(255, 120, 120),
-	strange = Color3.fromRGB(176, 150, 255),
-	good = Color3.fromRGB(122, 214, 150),
-	plain = Color3.fromRGB(220, 226, 240),
+	danger = Theme.tint.red,
+	strange = Theme.tint.violet,
+	good = Theme.tint.green,
+	plain = Theme.tint.silver,
 }
 local TAG_WORDS = { ["local"] = "LOCAL", national = "NATIONAL", world = "WORLD", canon = "STORY", live = "LIVE" }
 local TAG_COLORS = {
-	["local"] = Color3.fromRGB(92, 164, 255),
-	national = Color3.fromRGB(120, 200, 220),
-	world = Color3.fromRGB(150, 160, 190),
-	canon = Color3.fromRGB(176, 130, 255),
-	live = Color3.fromRGB(255, 90, 100),
+	["local"] = Theme.tint.blue,
+	national = Theme.tint.teal,
+	world = Theme.tint.sub,
+	canon = Theme.tint.violet,
+	live = Theme.tint.red,
 }
 local OUTCOMES = {
 	cleared = "Cleared",
@@ -70,7 +70,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 		Text = text,
 		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
 		FontFace = F.display,
-		TextSize = 11,
+		TextSize = 12,
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, { Kit.corner(5), Kit.padding(0, 8, 0, 8) })
@@ -178,9 +178,9 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		})
 		for i, t in { { "Lived through", c.witnessed }, { "Survived", c.survived }, { "Raids", c.raids }, { "Red Gates", c.red }, { "Double Dungeons", c.double }, { "People saved", c.saved } } do
 			local tile = HunterUi.row(tiles, i, nil, 62)
-			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 20, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
+			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 22, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
 			-- (its name at a size you can read: two lines when it needs them, never cut)
-			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
+			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
 		end
 		for i, h in board.history do
 			local what = KIND_WORDS[h.kind] or h.kind
@@ -263,7 +263,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				if not f.canon then
 					local nc = pill(slot, "NON-CANON", C.strange, 2)
 					nc.Position = UDim2.fromOffset(0, 18)
-					nc.TextSize = 11
+					nc.TextSize = 12
 					nc.Size = UDim2.fromOffset(0, 17)
 				end
 				return if f.canon then 70 else 90

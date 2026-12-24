@@ -75,7 +75,7 @@ function Tip.show(target: GuiObject, title: any, body: any)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 100,
 		Parent = gui,
-	}, { Kit.corner(4), Kit.padding(9, 11, 10, 11), Kit.list(3), Kit.depth(nil :: any, true) })
+	}, { Kit.corner(5), Kit.padding(9, 11, 10, 11), Kit.list(3), Kit.depth(nil :: any, true) })
 	Kit.stroke(C.strokeHi, 1, 0.6).Parent = frame
 	Art.dress(frame, "panel_tip") -- (Config.uiArt) a published art frame, else the drawn one
 	if head then

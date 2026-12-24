@@ -3370,6 +3370,8 @@ function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
 	model:SetAttribute("WeaponEnchant", nil)
 	model:SetAttribute("WeaponEnchantColor", nil)
 	model:SetAttribute("WeaponEnchantLevel", nil)
+	model:SetAttribute("WeaponEnchantFamily", nil)
+	model:SetAttribute("WeaponEnchantPrime", nil)
 	local base = model:GetAttribute("WeaponBase")
 	if not list or #list == 0 or type(base) ~= "string" then
 		return {}
@@ -3403,7 +3405,10 @@ function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
 			end
 		end
 	end
-	-- the rune chips: one an enchant, set along the first focus part's longest side
+	-- THE MARKS: each enchant has its own length of the blade (or of the shaft), and its family's
+	-- mark on it: a line for Edge, claw strokes for Hunt, bands for Guard, a wave for Flow, a stone
+	-- for an Infusion, a cut diamond between two strokes for a great one. Each piece goes right
+	-- through the blade, so both faces show it. Short and dark at level I, long and bright at V.
 	local made = {}
 	local host = foci[1]
 	for _, p in parts do
@@ -3414,28 +3419,32 @@ function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
 	end
 	if host then
 		local sz = host.Size
-		local long = math.max(sz.X, sz.Y, sz.Z)
-		for i, e in Enchants.sorted(list) do
-			local t = (i - 0.5) / #list - 0.5
-			local off
-			if long == sz.Z then
-				off = CFrame.new(sz.X / 2 + 0.03, 0, t * sz.Z * 0.8)
-			elseif long == sz.Y then
-				off = CFrame.new(sz.X / 2 + 0.03, t * sz.Y * 0.8, 0)
-			else
-				off = CFrame.new(t * sz.X * 0.8, sz.Y / 2 + 0.03, 0)
-			end
+		-- (the long way, the wide way and through)
+		local axes = { { sz.X, Vector3.xAxis }, { sz.Y, Vector3.yAxis }, { sz.Z, Vector3.zAxis } }
+		table.sort(axes, function(a, b)
+			return a[1] > b[1]
+		end)
+		local long, wide, thin = axes[1][1], axes[2][1], axes[3][1]
+		local along, thru = axes[1][2], axes[3][2]
+		local across = thru:Cross(along)
+		local rot = CFrame.fromMatrix(Vector3.zero, across, along, across:Cross(along))
+		local n = #list
+		local room = long * 0.84 / math.max(n, 2)
+		local w = math.clamp(wide, 0.14, 0.7)
+		local deep = Color3.new(0.06, 0.06, 0.09)
+		-- u: along the blade, v: across it, len and thick in its plane, turn in degrees
+		local function stroke(name: string, u: number, v: number, len: number, thick: number, turn: number, color: Color3, bright: boolean)
 			local chip = Instance.new("Part")
-			chip.Name = "WeaponEnchantRune" .. i
-			chip.Size = Vector3.new(0.05, 0.16 + 0.02 * e.lv, 0.16 + 0.02 * e.lv)
-			chip.Color = c3(Enchants.color(e))
-			chip.Material = NEON
+			chip.Name = name
+			chip.Size = Vector3.new(math.max(0.05, thick), math.max(0.05, len), thin + (if bright then 0.05 else 0.035))
+			chip.Color = color
+			chip.Material = if bright then NEON else Enum.Material.Metal
 			chip.CanCollide = false
 			chip.CanTouch = false
 			chip.CanQuery = false
 			chip.Massless = true
 			chip.CastShadow = false
-			chip.CFrame = host.CFrame * off * CFrame.Angles(math.rad(45), 0, 0)
+			chip.CFrame = host.CFrame * rot * CFrame.new(v, u, 0) * CFrame.Angles(0, 0, math.rad(turn))
 			chip:SetAttribute("WeaponPiece", true)
 			chip:SetAttribute("EnchantPiece", true)
 			local weld = Instance.new("WeldConstraint")
@@ -3445,7 +3454,47 @@ function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
 			chip.Parent = model
 			table.insert(made, chip)
 		end
+		for i, e in Enchants.sorted(list) do
+			local name = "WeaponEnchantRune" .. i
+			local fam = (Enchants.familyOf[e.id] or {}).id
+			local k = 0.55 + 0.09 * e.lv
+			local at = ((i - 0.5) - n / 2) * room
+			local L = math.min(room * 0.86, 1.5) * k
+			-- (a mark at level I is only half awake)
+			local c = c3(Enchants.color(e)):Lerp(deep, 0.42 - 0.084 * e.lv)
+			if fam == "edge" then
+				stroke(name, at, w * 0.3, L, 0.05 + 0.006 * e.lv, 0, c, true)
+				if e.lv >= 3 then
+					stroke(name, at, -w * 0.3, L * 0.5, 0.05, 0, c, true)
+				end
+			elseif fam == "hunt" then
+				for s = -1, if e.lv >= 3 then 1 else 0 do
+					stroke(name, at + s * L * 0.26, 0, w * 0.75 * k + 0.05, 0.05 + 0.006 * e.lv, 62, c, true)
+				end
+			elseif fam == "guard" then
+				for s = 0, if e.lv >= 3 then 1 else 0 do
+					stroke(name, at + (s - 0.5) * L * 0.36, 0, 0.05 + 0.008 * e.lv, w + 0.05, 0, c, true)
+				end
+			elseif fam == "flow" then
+				for s = -1, if e.lv >= 3 then 1 else 0 do
+					stroke(name, at + s * L * 0.3, 0, L * 0.36, 0.05 + 0.006 * e.lv, if s % 2 == 0 then 38 else -38, c, true)
+				end
+			elseif fam == "element" then
+				local d = math.min(w * 0.62, 0.26) * k + 0.04
+				stroke(name, at, 0, d + 0.07, d + 0.07, 45, deep, false)
+				stroke(name, at, 0, d, d, 45, c, true)
+			else
+				local d = math.min(w * 0.7, 0.34) * k + 0.06
+				stroke(name, at, 0, d + 0.09, d + 0.09, 45, c3({ 214, 176, 96 }), false)
+				stroke(name, at, 0, d, d, 45, c, true)
+				for s = -1, 1, 2 do
+					stroke(name, at + s * (d * 0.75 + L * 0.2), 0, L * 0.32, 0.05 + 0.006 * e.lv, 0, c, true)
+				end
+			end
+		end
 	end
+	model:SetAttribute("WeaponEnchantFamily", (Enchants.familyOf[prim.id] or {}).id)
+	model:SetAttribute("WeaponEnchantPrime", prim.lv)
 	model:SetAttribute("WeaponEnchant", Enchants.key(prim))
 	model:SetAttribute("WeaponEnchantColor", col)
 	model:SetAttribute("WeaponEnchantLevel", total)

@@ -1,7 +1,8 @@
 --[[
 	HOW OFTEN THE CITY INTERRUPTS YOU (server/HunterLive/CityVoice, Events, Pacing and everything
 	that starts by itself). One Hunter walks the plaza for an hour of the city's own timetable.
-		lune run tests/city_pace_check [rank 1..6 = 5] [minutes = 60] [list]
+		lune run tests/city_pace_check [rank 1..6 = 5] [minutes = 60] [list | arc]
+	  arc: from 40 minutes before an island's arc until it is over, for a Hunter who says no to it
 	  one big thing at a time, and a quiet stretch after each
 	  at most one interruption in four and a half minutes, none of them in a fight
 	  nothing the city does by itself comes as a toast; the rest is in the news
@@ -12,6 +13,7 @@ local process = require("@lune/process")
 local RANK = tonumber(process.args[1]) or 5
 local MIN = tonumber(process.args[2]) or 60
 local LIST = process.args[3] == "list"
+local ARC = process.args[3] == "arc"
 local Rig = require("./work_rig")
 
 Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, maxSeconds = 20000, natural = true }, function(t)
@@ -23,6 +25,11 @@ Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, max
 	local V = t.Vector3
 	local plaza = t.h.require(t.h.serverRoot.HunterLive.Map).marks.plaza + V.new(0, 4, 0)
 	t.wait(10)
+	-- (the islands' calendar is the real UTC clock: pinned to the quiet between two arcs, or to one)
+	local isles = S.HunterLive.arcs.islands
+	local arcAt = isles.data.at(isles.now(), isles.clock).next.t0
+	isles.shift += (if ARC then arcAt - 40 * 60 else arcAt - 4 * 3600) - isles.now()
+	local about, inArc, inGates = {}, {}, 0
 	local last = t.mark()
 	local seen, started, both, gates, nGates = {}, {}, 0, {}, 0
 	local most, sum, n = 0, 0, 0
@@ -46,6 +53,9 @@ Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, max
 				if not seen[ev] then
 					seen[ev] = { at = s * 2, kind = ev.kind, rank = ev.rank, big = ev.director or E.BIG[ev.kind] or false }
 					table.insert(started, seen[ev])
+					if isles.hush() > 0 then
+						table.insert(inArc, seen[ev])
+					end
 				end
 				seen[ev].till = s * 2
 			end
@@ -56,6 +66,7 @@ Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, max
 			if not gates[inc] then
 				gates[inc] = true
 				nGates += 1
+				inGates += if isles.hush() > 0 then 1 else 0
 			end
 		end
 		most = math.max(most, live)
@@ -66,6 +77,9 @@ Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, max
 			local d = e.payload
 			if e.player == p.p and type(d) == "table" then
 				local x = { at = s * 2, d = d }
+				if d.arcCall or d.arcEnd or d.notice and string.sub(tostring(d.notice.key), 1, 4) == "arc:" then
+					table.insert(about, x)
+				end
 				if d.notice then
 					if d.notice.level == "important" then
 						table.insert(notes, x)
@@ -105,6 +119,19 @@ Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, max
 		end
 	end
 	local hours = MIN / 60
+	if ARC then
+		local small, big = 0, 0
+		for _, e in inArc do
+			if e.kind ~= "saltwind" and e.kind ~= "jeju" then
+				small += 1
+				big += if E.BIG[e.kind] then 1 else 0
+			end
+		end
+		print(string.format("  while the arc held the big things back: %d of the city's own events, %d Gates; about the arc: %d messages", small, inGates, #about))
+		check(#about == 2, "about the arc: the news, and one offer; after a no, nothing", #about)
+		check(big == 0, "no world boss, hunt or invasion while it runs", big)
+		check(small >= 1 and inGates >= 4, "the city goes on for whoever stays: its Gates and its small events", small .. " / " .. inGates)
+	end
 	check(both <= 1, "one big thing at a time", both)
 	local quiet, fits = math.huge, true
 	local prev = nil

@@ -234,7 +234,7 @@ class Canvas:
             hue = (self.post or {}).get("dimHue")
             if hue:
                 hue = np.array([float(x) for x in (hue if isinstance(hue, list) else [hue[k] for k in 'RGB'])])
-                out = out * (1 + (hue / max(hue.max(), 0.01) - 1) * 0.38 * dim)
+                out = out * (1 + (hue / max(hue.max(), 0.01) - 1) * float((self.post or {}).get("dimTint") or 0))
         out = np.clip(out, 0, 1)
         if post and float(post.get("fringe") or 0) > 0:
             out = fringe(out, float(post["fringe"]))
@@ -565,6 +565,8 @@ def beam_items(cam, b):
         if q and prev:
             w = b["w0"] + (b["w1"] - b["w0"]) * t
             tr = seq_at(b["transp"], t)
+            if "implosion" in (b.get("tex") or ""):
+                tr = 1 - (1 - tr) * math.sin(math.pi * t)  # (a soft light stretched along it)
             col = cseq_at(b["color"], t)
             out.append((prev, q, w, tr, col, b))
         prev = q
@@ -598,7 +600,12 @@ def paint_beam(cv, cam, segs):
         r = px / 2 - 0.5
         if r > 0.8:
             d.ellipse((b[0] - x0 - r, b[1] - y0 - r, b[0] - x0 + r, b[1] - y0 + r), fill=c)
-    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, most * 0.18))))
+    b0 = segs[0][5]
+    soft = "implosion" in (b0.get("tex") or "")
+    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, min(most, 160) * (0.3 if soft else 0.1)))))
+    if b0.get("light", 1) < 0.5:
+        cv.over(img, x0, y0, alpha_scale=1.0)
+        return
     cv.add(img, x0, y0, scale=min(1.4, 0.5 + segs[0][5]["bright"] * 0.12), glow=0.8)
 
 
@@ -671,6 +678,10 @@ def paint_particle(cv, cam, item):
         frame = min(15, int(k * 16))
         fw = tex.size[0] // 4
         tex = tex.crop(((frame % 4) * fw, (frame // 4) * fw, (frame % 4 + 1) * fw, (frame // 4 + 1) * fw))
+    elif name in FLIP:
+        # (Roblox's own smoke and fire are one picture: a frame of ours stands in for it)
+        fw = tex.size[0] // 4
+        tex = tex.crop((fw, 0, 2 * fw, fw))
     px = size / q[2] * cam.focal
     if px < 1:
         return

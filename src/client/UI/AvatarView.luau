@@ -96,7 +96,7 @@ function AvatarView.new(ctx, opts)
 		LayoutOrder = opts.order or 0,
 		ClipsDescendants = true,
 		ZIndex = opts.zIndex or 1,
-	}, { Kit.corner(2) })
+	}, { Kit.corner(3) })
 	if opts.chart and not self.r6 then
 		-- mugshot height chart: faint lines behind the figure
 		for i = 1, 5 do

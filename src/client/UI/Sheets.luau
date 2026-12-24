@@ -4,6 +4,7 @@
 ]]
 
 local Theme = require(script.Parent.Theme)
+local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Keys = require(script.Parent.Keys)
@@ -35,7 +36,7 @@ Sheets.focus = nil :: ((Instance) -> ())?
 -- opts.tall: nearly the full height. opts.wide: wider than the column where the screen allows.
 function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boolean?, wide: boolean?, center: boolean?, maxWidth: number? }?)
 	local scrim = Kit.scrim(layer, 1)
-	Kit.tween(scrim, 0.25, { BackgroundTransparency = 0.45 })
+	Kit.tween(scrim, Theme.motion.panel, { BackgroundTransparency = Kit.back(not (opts and (opts.wide or opts.center or opts.tall))) })
 	local tapOut = new("TextButton", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
@@ -43,11 +44,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Parent = scrim,
 	})
 
+	-- (docs/GUI.md) a page or a card in the middle of the screen, like every other; on a phone it
+	-- comes up from the bottom edge and takes the width
+	local page = opts ~= nil and (opts.wide or opts.center or opts.tall) == true
+	local gui = screenGuiOf(layer)
 	local panel = new("Frame", {
 		Name = "Sheet",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 2, 0),
-		Size = UDim2.new(1, 0, if opts and opts.center then 0.86 elseif opts and opts.tall then 0.89 else 0.75, 0),
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		ZIndex = 2,
@@ -57,22 +61,50 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Kit.stroke(C.strokeHi, 1, 0.72),
 		Kit.depth(nil :: any),
 	})
-	if opts and opts.wide then
-		-- as wide as the screen allows (up to 1.7x the column), centered on it
-		local gui = screenGuiOf(layer)
-		local function widen()
-			local colW = (layer :: any).AbsoluteSize.X
-			local screenW = if gui then gui.AbsoluteSize.X else colW
-			if colW > 0 then
-				-- (v0.18) a centered sheet (the store) takes as much of the screen as it can
-				local factor = math.clamp((math.min(screenW - 32, opts.maxWidth or 760)) / colW, 1, if opts and opts.center then 2.2 else 1.7)
-				panel.Size = UDim2.new(factor, 0, panel.Size.Y.Scale, 0)
+	local low = false
+	local rest = UDim2.fromScale(0.5, 1)
+	local frame = if page then Kit.FRAME.page else Kit.FRAME.card
+	local hugged = false
+	local inner: number? = nil -- (hug: what the page holds, in its own pixels)
+	local function fit()
+		local all = if gui then gui.AbsoluteSize else (layer :: any).AbsoluteSize
+		if all.X <= 0 then
+			return
+		end
+		local most = frame
+		-- (the same size and the same middle as Kit.window: its layer is scaled and starts under
+		-- Roblox's own bar, so both are taken out here)
+		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
+		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		local bar = 0
+		pcall(function()
+			bar = if gui and not (gui :: any).IgnoreGuiInset then game:GetService("GuiService"):GetGuiInset().Y else 0
+		end)
+		low = all.X < 700
+		if low then
+			local share = if page then 0.89 else 0.75
+			panel.Size = if inner and inner * k < all.Y * share then UDim2.new(1, 0, 0, math.max(220, inner)) else UDim2.new(1, 0, share, 0)
+			rest = UDim2.fromScale(0.5, 1)
+		else
+			local w, h = math.min(most.X, all.X * 0.94) / k, math.min(most.Y, (all.Y + bar) * 0.88) / k
+			if inner then
+				h = math.min(h, math.max(220, inner))
 			end
+			panel.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
+			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2 - bar / 2 / k))
 		end
-		widen()
-		if gui then
-			gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(widen)
-		end
+	end
+	fit()
+	if gui then
+		local conn
+		conn = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			if panel.Parent then
+				fit()
+				panel.Position = rest
+			else
+				conn:Disconnect()
+			end
+		end)
 	end
 	Kit.brackets(panel, C.accent, 12, 2, -1)
 	-- grab handle
@@ -82,6 +114,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Size = UDim2.fromOffset(40, 4),
 		BackgroundColor3 = C.stroke,
 		BorderSizePixel = 0,
+		Visible = low,
 		ZIndex = 2,
 		Parent = panel,
 	}, { Kit.round() })
@@ -130,20 +163,26 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	})
 
 	local closed = false
+	local held: any = nil -- (UI/Layers)
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
+		if held then
+			held.drop()
+		end
 		local at = table.find(Sheets.stack, close)
 		if at then
 			table.remove(Sheets.stack, at)
 		end
-		Kit.tween(scrim, 0.2, { BackgroundTransparency = 1 })
-		-- (UI/Motion) it gives a little as it drops away, the way it came
-		Motion.exit(panel, 0.96)
-		Kit.tween(panel, 0.22, { Position = UDim2.new(0.5, 0, 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(0.24, function()
+		Kit.tween(scrim, Theme.motion.close, { BackgroundTransparency = 1 })
+		-- (UI/Motion) out the way it came: a phone's drops away, a computer's goes at once
+		Motion.exit(panel, if low then 0.96 else 0.98)
+		if low then
+			Kit.tween(panel, 0.2, { Position = UDim2.new(0.5, 0, 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+		task.delay(if low then 0.22 else Theme.motion.close, function()
 			pcall(function()
 				scrim:Destroy()
 				panel:Destroy()
@@ -167,6 +206,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end
 	end
 	tapOut.Activated:Connect(close)
+	held = Layers.open(panel, { scrim = scrim, close = close, name = title })
 
 	local content = new("ScrollingFrame", {
 		BackgroundTransparency = 1,
@@ -185,10 +225,12 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Kit.list(10),
 	})
 
-	-- (v0.18) a centered sheet stops in the middle of the screen, not at the bottom
-	Kit.tween(panel, 0.32, { Position = if opts and opts.center then UDim2.new(0.5, 0, 0.95, 0) else UDim2.new(0.5, 0, 1, 0) }, Enum.EasingStyle.Quint)
-	-- (UI/Motion) and it settles from a touch smaller as it rises: a quick scale with the scrim's fade
-	Motion.enter(panel, 0.96)
+	if low then
+		Kit.tween(panel, 0.26, { Position = rest }, Enum.EasingStyle.Quint)
+	else
+		panel.Position = rest
+	end
+	Motion.enter(panel, if low then 0.96 else 0.98)
 	table.insert(Sheets.stack, close)
 	-- with a gamepad, put the selection inside the new sheet
 	if Sheets.focus then
@@ -200,6 +242,38 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	end
 	return { content = content, close = close, header = header, panel = panel, isClosed = function()
 		return closed
+	end, hug = function(narrow: boolean?)
+		-- a page that holds little is as tall as what it holds (and, narrow, a card's width)
+		if closed then
+			return
+		end
+		frame = if narrow then Kit.FRAME.card elseif page then Kit.FRAME.page else Kit.FRAME.card
+		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
+		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		local list = content:FindFirstChildOfClass("UIListLayout")
+		local function measure()
+			local h = 0
+			pcall(function()
+				h = (list :: any).AbsoluteContentSize.Y / k
+			end)
+			if closed or h <= 0 then
+				return
+			end
+			h += 60 + 32 -- (the head, and the page's own edges)
+			if inner == nil or math.abs(h - inner) > 1 then
+				inner = h
+				fit()
+				if not low then
+					panel.Position = rest
+				end
+			end
+		end
+		fit()
+		measure()
+		if list and not hugged then
+			hugged = true
+			Kit.onChange(list, "AbsoluteContentSize", measure)
+		end
 	end }
 end
 
@@ -250,7 +324,7 @@ local function row(parent, order: number, opts)
 	Kit.text({
 		Text = opts.title,
 		FontFace = F.displayMed,
-		TextSize = 16,
+		TextSize = 17,
 		TextColor3 = C.text,
 		TextTransparency = dim,
 		LayoutOrder = 1,
@@ -332,7 +406,7 @@ local function personCard(ctx, parent, order: number, opts)
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(2), Kit.padding(8, 12, 8, 8) })
+	}, { Kit.corner(3), Kit.padding(8, 12, 8, 8) })
 	Kit.stroke(opts.accent or C.stroke, 1, if opts.accent then 0.35 else 0.45).Parent = card
 	local view = AvatarView.new(ctx, { size = UDim2.fromOffset(50, 54), framing = "portrait", zIndex = 2, chart = true })
 	view.frame.Parent = card
@@ -348,7 +422,7 @@ local function personCard(ctx, parent, order: number, opts)
 	Kit.text({
 		Text = opts.title,
 		FontFace = F.displayMed,
-		TextSize = 16,
+		TextSize = 17,
 		TextColor3 = if opts.dim then C.faint else C.text,
 		LayoutOrder = 1,
 		ZIndex = 2,
@@ -389,7 +463,7 @@ local function wardBars(parent, d, order: number?)
 			Size = UDim2.new(0, 44, 1, 0),
 			Text = label,
 			FontFace = F.uiMedium,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = C.faint,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 2,
@@ -493,7 +567,7 @@ function Sheets.district(ctx, layer: Instance)
 	local sheet = Sheets.open(layer, string.format("%s %d · %s", city.word, life.district.number, life.district.name))
 	local content = sheet.content
 	if d then
-		Kit.text({ Text = Format.escape(d.desc), FontFace = F.serif, TextSize = 15, LayoutOrder = 1, ZIndex = 2, Parent = content })
+		Kit.text({ Text = Format.escape(d.desc), FontFace = F.serif, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = content })
 		Kit.text({
 			Text = if d.corp then string.format(ctx.info.meta.heldBy or "Chartered to %s: %s.", Format.escape(d.corp), Format.escape(d.trade or "")) else (ctx.info.meta.unheld or "No company holds this Ward anymore."),
 			FontFace = F.uiMedium,
@@ -570,7 +644,7 @@ function Sheets.activitiesContent(ctx, content: Instance, layer: Instance, leave
 			Size = UDim2.fromOffset(14, 14),
 			ZIndex = 2,
 			Parent = head,
-		}, { Kit.corner(7), Kit.stroke(if on then C.accentHi else C.stroke, 1, if on then 0 else 0.3) })
+		}, { Kit.corner(8), Kit.stroke(if on then C.accentHi else C.stroke, 1, if on then 0 else 0.3) })
 	end
 	new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -756,7 +830,7 @@ function Sheets.shop(ctx, layer: Instance)
 		Kit.text({
 			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  buying doesn't use an action", C.faint),
 			FontFace = F.displayMed,
-			TextSize = 15,
+			TextSize = 14,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,
 			Parent = sheet.content,
@@ -825,7 +899,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 		Kit.text({
 			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  buying doesn't use an action", C.faint),
 			FontFace = F.displayMed,
-			TextSize = 15,
+			TextSize = 14,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,
 			Parent = sheet.content,
@@ -933,22 +1007,43 @@ local function careerTab(ctx, content, sheet)
 		quit.Parent = content
 	end
 	sectionTitle(content, "Find work (costs an action)", nextOrder())
+	-- (the ones you can take, the best paid first; the closed ones are folded under a press)
+	local open, shut = {}, {}
 	for _, job in life.careers do
 		if not job.current then
-			row(content, nextOrder(), {
-				title = Format.escape(job.name),
-				desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
-				meta = if job.enabled
-					then string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info))
-					else (job.reason or "Not available"),
-				metaColor = if job.enabled then C.accent else C.faint,
-				enabled = job.enabled,
-				onClick = function()
-					sheet.close()
-					ctx.actions.joinCareer(job.id)
-				end,
-			})
+			table.insert(if job.enabled then open else shut, job)
 		end
+	end
+	table.sort(open, function(a, b)
+		return (a.salary or 0) > (b.salary or 0)
+	end)
+	local function show(job: any)
+		row(content, nextOrder(), {
+			title = Format.escape(job.name),
+			desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
+			meta = if job.enabled then string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)) else (job.reason or "Not available"),
+			metaColor = if job.enabled then C.money else C.faint,
+			enabled = job.enabled,
+			onClick = function()
+				sheet.close()
+				ctx.actions.joinCareer(job.id)
+			end,
+		})
+	end
+	for _, job in open do
+		show(job)
+	end
+	if #open == 0 then
+		Kit.empty(content, "Nobody will take you on yet. Train a stat, or grow a year.", nextOrder())
+	end
+	if #shut > 0 then
+		local more
+		more = Kit.button({ name = "ShowClosed", text = string.format("Show %d you can't take yet", #shut), plain = true, style = "ghost", textSize = 13, size = UDim2.new(1, 0, 0, 40), zIndex = 3, order = nextOrder(), parent = content, onClick = function()
+			more:Destroy()
+			for _, job in shut do
+				show(job)
+			end
+		end })
 	end
 end
 
@@ -996,7 +1091,7 @@ local function peopleTab(ctx, content, sheet)
 					Size = UDim2.new(0, 56, 1, 0),
 					Text = "BOND " .. rel.bond,
 					FontFace = F.displayMed,
-					TextSize = 11,
+					TextSize = 12,
 					TextColor3 = C.faint,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 2,
@@ -1010,14 +1105,14 @@ local function peopleTab(ctx, content, sheet)
 					Size = UDim2.new(1, -58, 0, 5),
 					ZIndex = 2,
 					Parent = bar,
-				}, { Kit.corner(1) })
+				}, { Kit.corner(3) })
 				new("Frame", {
 					BackgroundColor3 = if rel.alive then C.good else C.faint,
 					BorderSizePixel = 0,
 					Size = UDim2.new(math.clamp(rel.bond / 100, 0, 1), 0, 1, 0),
 					ZIndex = 2,
 					Parent = track,
-				}, { Kit.corner(1) })
+				}, { Kit.corner(3) })
 			end,
 		})
 	end
@@ -1086,7 +1181,7 @@ function Sheets.person(ctx, layer: Instance, rel)
 		if #more > 0 then
 			Kit.text({ Name = "FriendLife", Text = Format.escape(table.concat(more, "  ·  ")), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 		end
-		Kit.text({ Text = if rel.online then "As of now. It updates whenever you do something." else "As of the last time you were both here.", FontFace = F.serifItalic, TextSize = 11, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.text({ Text = if rel.online then "As of now. It updates whenever you do something." else "As of the last time you were both here.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	end
 	sectionTitle(content, "Do something together", nextOrder())
 	local list = rel.interactions or {}
@@ -1278,7 +1373,7 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 		Text = Format.color(tostring(meta.glow), C.accentHi) .. "  " .. info.meta.glowName
 			.. Format.color(string.format("  ·  %d lives  ·  oldest %d", meta.livesPlayed or 0, meta.bestAge or 0), C.faint),
 		FontFace = F.title,
-		TextSize = 20,
+		TextSize = 22,
 		LayoutOrder = nextOrder(),
 		ZIndex = 2,
 		Parent = content,
@@ -1373,7 +1468,7 @@ function Sheets.questsContent(ctx, content)
 			local card = Kit.panel({ Name = "Quest", LayoutOrder = i, BackgroundColor3 = C.panelLo, ZIndex = 2, Parent = content }, nil, C.strange)
 			Kit.padding(12, 14, 12, 14).Parent = card
 			Kit.list(4).Parent = card
-			Kit.text({ Text = string.upper(Format.escape(q.name)) .. Format.color(string.format("  ·  STEP %d OF %d", q.step, q.steps), C.strange), FontFace = F.display, TextSize = 16, LayoutOrder = 1, ZIndex = 2, Parent = card })
+			Kit.text({ Text = string.upper(Format.escape(q.name)) .. Format.color(string.format("  ·  STEP %d OF %d", q.step, q.steps), C.strange), FontFace = F.display, TextSize = 17, LayoutOrder = 1, ZIndex = 2, Parent = card })
 			Kit.text({ Text = Format.escape(q.stepText or ""), FontFace = F.serif, TextSize = 14, LayoutOrder = 2, ZIndex = 2, Parent = card })
 			if q.hint then
 				Kit.text({ Text = Format.escape(q.hint), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.accent, LayoutOrder = 3, ZIndex = 2, Parent = card })

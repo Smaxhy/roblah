@@ -25,6 +25,14 @@
 		Pacing.oldGap(cfg, mode, rand)           -- the old even spread (for the record and tests)
 		Pacing.meanGap(cfg, mode, era)           -- the average gap asked for
 		Pacing.phase(hour) -> 1 day, 2 evening, 3 night
+		Pacing.wantsPosted(walkers, posted, open) -> the walker with no Gate near that they may enter
+
+	POSTED GATES. A Gate the Association leaves on its roster: nobody's raid team is sent to it for
+	`posted.hold` seconds, so there is one to walk into at any time. It is a plain one, E to B and
+	about the walker's own rank, near them (posted.near), and quiet: on the tracker and in the
+	news, no notice. When nobody is near it any more (posted.far for posted.lonely seconds) the
+	Association's own team clears it. The clock's A and S Gates are untouched; some of its E to B
+	ones give way to these (posted.instead).
 
 	Pure Luau, no services: tests/pacing_check simulates hours of it.
 ]]
@@ -44,6 +52,14 @@ Pacing.DEFAULTS = {
 	spots = 0.35, -- the share that open on open ground the map finds, not a fixed site
 	spotKinds = { street = 5, park = 2, rooftop = 2 },
 	apart = 90, -- studs: never this close to a Gate already open
+	-- (hold: how long one waits for a Hunter; near / from: how far off it opens; walk: a Gate this
+	-- close counts as "one to walk into"; every walkers of them, at most `most` open at once;
+	-- far, lonely: nobody this near for this long, and the Association clears it itself;
+	-- after: the seconds a walker goes without one before the next opens; next: a second and third
+	-- one never sooner than this after the last (the first always comes); top: never above B;
+	-- instead: each posted one stands in for this much of a plain E to B Gate of the clock's, so
+	-- the city ends up with about a quarter more, not twice as many)
+	posted = { hold = 720, near = 380, from = 110, walk = 700, every = 3, most = 3, far = 950, lonely = 180, after = 12, next = 420, top = 4, instead = 1 },
 }
 
 -- (by the hour of the city's day: 1 day 7-19, 2 evening 19-23, 3 night 23-7)
@@ -161,6 +177,58 @@ end
 local function flat(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
+
+-- the walker the next posted Gate opens for: nobody's, while every walker has one near (or there
+-- are as many posted as this many walkers get). walkers: { { at, rank } }, open: { { at, rank,
+-- posted } } the Gates anyone may sign for
+function Pacing.wantsPosted(P: any, walkers: { any }, open: { any }): any
+	local c = P.cfg.posted
+	if type(c) ~= "table" or #walkers == 0 then
+		return nil
+	end
+	local n = 0
+	for _, g in open do
+		n += if g.posted then 1 else 0
+	end
+	if n >= math.min(c.most, math.ceil(#walkers / c.every)) then
+		return nil
+	end
+	-- (the one with the most others round them, so one Gate serves many)
+	local best, most = nil, 0
+	for _, w in walkers do
+		local has = w.skip == true
+		for _, g in open do
+			if g.rank <= w.rank + 1 and flat(g.at, w.at) <= c.walk then
+				has = true
+				break
+			end
+		end
+		if not has then
+			local k = 0
+			for _, o in walkers do
+				k += if flat(o.at, w.at) <= c.walk then 1 else 0
+			end
+			if k > most then
+				best, most = w, k
+			end
+		end
+	end
+	return best
+end
+-- the clock's own Gate of this rank: opened, or has a posted one stood in for it?
+function Pacing.standsIn(P: any, rank: number, kind: string?): boolean
+	if (P.credit or 0) >= 1 and rank <= P.cfg.posted.top and (kind == nil or kind == "gate") then
+		P.credit -= 1
+		return true
+	end
+	return false
+end
+-- its rank: mostly the walker's own, now and then one under or over, never above B
+function Pacing.postedRank(P: any, rank: number): number
+	local r = P.rand()
+	local d = if r < 0.25 then -1 elseif r < 0.85 then 0 else 1
+	return math.clamp(math.min(rank, P.cfg.posted.top) + d, 1, P.cfg.posted.top)
+end
 local function weightOf(c: any, site: any, phase: number): number
 	local dw = Pacing.DISTRICT[site.district or ""]
 	local pw = Pacing.PLACE[site.spot or site.kind or ""]
@@ -220,9 +288,10 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 		end
 		return false
 	end
-	local wantNear = #players > 0 and P.rand() < c.near
-	local wantSpot = P.rand() < c.spots
-	local at = if wantNear then players[math.clamp(math.floor(P.rand() * #players) + 1, 1, #players)] else nil
+	local wantNear = x.by ~= nil or #players > 0 and P.rand() < c.near
+	local wantSpot = P.rand() < c.spots 
+	local radius = if x.by then c.posted.near else c.nearRadius
+	local at = if x.by then x.by elseif wantNear then players[math.clamp(math.floor(P.rand() * #players) + 1, 1, #players)] else nil
 	local picked = nil
 	-- open ground: the map's finder (by district at this hour, near the one it's near)
 	if wantSpot and type(Map.findSpot) == "function" then
@@ -243,8 +312,8 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 			kind = "street"
 		end
 		for _ = 1, 4 do
-			local s = Map.findSpot(kind, { near = at, radius = c.nearRadius, district = district, rand = P.rand, avoid = avoid })
-			if s and clear(s.pos) and (wantNear or not nearAnyone(s.pos) or #players == 0) then
+			local s = Map.findSpot(kind, { near = at, radius = radius, district = district, rand = P.rand, avoid = avoid })
+			if s and clear(s.pos) and not (x.by and flat(s.pos, x.by) < c.posted.from) and (wantNear or not nearAnyone(s.pos) or #players == 0) then
 				picked = s
 				break
 			end
@@ -258,7 +327,7 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 		for _, s in Map.sites or {} do
 			if clear(s.pos) then
 				if wantNear then
-					if at and flat(s.pos, at) <= c.nearRadius then
+					if at and flat(s.pos, at) <= radius and not (x.by and flat(s.pos, at) < c.posted.from) then
 						table.insert(list, s)
 						table.insert(w, weightOf(c, s, phase))
 					end
@@ -268,6 +337,21 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 				else
 					table.insert(far, s)
 				end
+			end
+		end
+		if #list == 0 and x.by then
+			-- (no fixed site close by: a street the map finds, or nothing)
+			local s = nil
+			for _ = 1, 8 do
+				s = if type(Map.findSpot) == "function" then Map.findSpot("street", { near = at, radius = radius, rand = P.rand, avoid = avoid }) else nil
+				if s and clear(s.pos) and flat(s.pos, x.by) >= c.posted.from then
+					break
+				end
+				s = nil
+			end
+			if s then
+				table.insert(list, s)
+				table.insert(w, 1)
 			end
 		end
 		if #list == 0 then

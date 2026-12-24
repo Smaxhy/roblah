@@ -5,6 +5,7 @@
 
 	THE SHAPE OF A BIG BLOW, in the order it happens:
 	  gather    quiet: the world dims a little, one small bright point draws thin lines in to it
+	  build     (big ones) what it is made of climbs out of the floor and winds up into a shape
 	  smear     one or two frames of a body crossing the room
 	  impact    one black frame with white shapes and lines running in to the blow (big blows only)
 	  core      a small white-hot middle and long thin uneven rays, gone inside a quarter second
@@ -13,7 +14,8 @@
 	  sparks    needles thrown up in a fan: they slow, fall, go out
 	  shafts    dim beams of the colour behind it all, last to fade
 	  cool      the middle going from white through its colour to dark
-	  mark      what stays on the floor for a while
+	  litter    a hundred small lit shards lying between the slabs
+	  mark      what stays on the floor for a while, with its cracks burning out (embers)
 
 	THE EASY WAY, for anyone:
 		local FxPieces = require(client.FxPieces)
@@ -36,6 +38,7 @@
 		cut(P, at, way, L, w, life)   split(P, a, b, o)
 		tail(P, f, life, o)   bolt(P, a, b, o)       missile(P, a, b, time, kind, o)
 		satellites(P, at(), n, o)   foes(points, most)
+		build(P, focus(), t, o)   litter(P, at, R, o)   embers(P, at, R, life)   plumes, blessed (a Healer's)
 		wave, airBlade, skyRain, dome, chain, clones, seal, plates, shockwall, pins, petals, frame, dust
 
 	THE LIMITS. The core's white is small (WHITE studs at most) and gone in 0.25 s. The black frame
@@ -82,8 +85,8 @@ local LOOKS: { [string]: { Color3 } } = {
 	fire = { rgb(255, 82, 26), rgb(255, 190, 96), rgb(255, 208, 104), rgb(110, 10, 6) },
 	frost = { rgb(92, 186, 255), rgb(206, 240, 255), rgb(236, 250, 255), rgb(16, 52, 116) },
 	mana = { rgb(64, 122, 255), rgb(150, 214, 255), rgb(255, 146, 214), rgb(14, 24, 104) },
-	holy = { rgb(255, 196, 92), rgb(255, 236, 190), rgb(255, 250, 232), rgb(124, 70, 14) },
-	earth = { rgb(228, 132, 52), rgb(255, 204, 132), rgb(255, 196, 108), rgb(84, 36, 10) },
+	holy = { rgb(255, 170, 34), rgb(255, 226, 140), rgb(255, 246, 214), rgb(150, 66, 6) },
+	earth = { rgb(236, 128, 44), rgb(255, 204, 132), rgb(255, 196, 108), rgb(118, 30, 8) },
 	water = { rgb(40, 150, 236), rgb(158, 230, 255), rgb(214, 250, 255), rgb(8, 44, 98) },
 	life = { rgb(92, 214, 120), rgb(204, 255, 190), rgb(255, 214, 224), rgb(14, 78, 38) },
 	lightning = { rgb(112, 140, 255), rgb(222, 230, 255), rgb(255, 232, 128), rgb(30, 26, 120) },
@@ -91,7 +94,7 @@ local LOOKS: { [string]: { Color3 } } = {
 	void = { rgb(138, 54, 255), rgb(212, 164, 255), rgb(255, 196, 88), rgb(44, 8, 96) },
 	sound = { rgb(236, 92, 190), rgb(255, 196, 236), rgb(150, 230, 255), rgb(92, 14, 72) },
 	venom = { rgb(150, 220, 40), rgb(226, 255, 140), rgb(214, 130, 255), rgb(44, 72, 8) },
-	physical = { rgb(255, 148, 66), rgb(255, 222, 170), rgb(255, 220, 140), rgb(92, 40, 14) },
+	physical = { rgb(255, 142, 56), rgb(255, 218, 160), rgb(255, 220, 140), rgb(128, 26, 8) },
 	blood = { rgb(232, 26, 44), rgb(255, 150, 120), rgb(255, 214, 160), rgb(88, 4, 14) },
 }
 FxPieces.LOOKS = LOOKS
@@ -115,18 +118,34 @@ function FxPieces.look(o: any): any
 		local _, _, y = Bl.surface(at)
 		ground = if type(y) == "number" and at.Y - y < 16 then y else at.Y - 3
 	end
+	-- (the more is out already, whoever's it is, the less each new blow adds)
+	local crowd = 0
+	pcall(function()
+		local c = Fx.counts()
+		local most = Fx._sprites and Fx._sprites().caps().sprites or 90
+		-- (and never past the particles a second this machine is given: client/CombatFx.share)
+		local k = Fx.share(at) / max(0.05, Fx.quality().scale * (if low then 0.75 else 1))
+		crowd = clamp(max(1 - k, (c.forms or 0) / (FxPieces.SOLID[name] or 130), (c.sprites or 0) / most), 0, 1)
+	end)
+	-- (a pale one, a steel weapon's: grey enough that what stays after the flash has a colour of its
+	-- own, and only the flash is white)
+	local pale = min(hue.R, hue.G, hue.B)
+	if pale > 0.72 then
+		hue = hue:Lerp(BLACK, 1 - 0.72 / pale)
+	end
 	local hot = o.hot or (if L and not o.hue then L[2] else hue:Lerp(WHITE, 0.62))
 	local h, s, v = hue:ToHSV()
 	return {
-		at = at, dir = dir, right = side, floor = ground, class = o.class, model = o.model, me = o.me == true,
+		at = at, dir = dir, right = side, floor = ground, element = o.element, class = o.class, model = o.model, me = o.me == true,
 		tier = tier, ult = o.ult == true, low = low, quality = name,
 		-- (how much of it: by the machine, and whether it is your own)
-		q = (if low then 0.42 elseif name == "high" then 1 else 0.7) * (if o.me then 1 else 0.6),
+		q = (if low then 0.42 elseif name == "high" then 1 else 0.7) * (if o.me then 1 else 0.6) * (1 - crowd * (if o.me then 0.35 else 0.6)),
 		s = 0.8 + tier * 0.1 + (if o.ult then 0.3 else 0),
 		hue = hue, hot = hot, accent = o.accent or (if L then L[3] else hot), deep = o.deep or (if L and not o.hue then L[4] else Color3.fromHSV(h, min(1, s * 1.1), v * 0.36)),
 		-- (the line pieces' names for them)
 		burns = o.burns or o.element == "fire" or o.element == "physical" or o.element == "earth" or o.element == "blood",
-		core = hue, glow = hot, dark = hue:Lerp(BLACK, 0.72), n = 0, targets = o.targets or {}, to = o.to or at,
+		core = hue, glow = hot, dark = hue:Lerp(BLACK, 0.72), n = 0, grade = 0, -- (grade, second: client/FxGrade)
+		 targets = o.targets or {}, to = o.to or at,
 	}
 end
 -- its colour as it cools: 0 white-hot, 0.2 hot, 0.5 its hue, 0.8 deep, 1 dead
@@ -155,12 +174,23 @@ local function part(P: any, shape: Enum.PartType?, props: any, life: number, f: 
 	if props.Material == nil then
 		props.Material = M_.Neon
 	end
+	if P.shift then
+		-- (a wind-up goes along with whoever is casting)
+		local go, was, g = P.shift, Vector3.zero, f
+		f = function(p, k)
+			p.CFrame -= was
+			g(p, k)
+			was = go()
+			p.CFrame += was
+		end
+	end
 	Fx.livePart(shape, props, life, f, if P.me then cap(P) else cap(P) * 0.75)
 end
 FxPieces.part = part
 local function spr(name: string, kind: string?): any
 	local s = Fx._sprites and Fx._sprites()
-	return if s and s.can(name, kind) then s else nil
+	-- (whether there's room for it is settled when it is drawn: your own always finds some)
+	return if s and s.has(name) then s else nil
 end
 FxPieces.sprites = spr
 local function lit(x: number): number
@@ -213,13 +243,17 @@ local lines: { any } = {}
 FxPieces.LINES = { low = 10, base = 40, high = 90 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
-	for _, l in lines do
-		if not l.busy then
+	-- (graphics turned down: the lines made on High are there, and stay out of it)
+	local most = floor((FxPieces.LINES[P.quality] or 40) * (if P.me then 1 else 0.65))
+	for i, l in lines do
+		if i > most then
+			return nil
+		elseif not l.busy then
 			l.busy = true
 			return l
 		end
 	end
-	if #lines >= (FxPieces.LINES[P.quality] or 40) then
+	if #lines >= most then
 		return nil
 	end
 	local ok, l = pcall(function()
@@ -281,6 +315,11 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 		end)
 		local function pose(k: number)
 			local from, to = a, b
+			if P.shift and not o.still then
+				local go = P.shift()
+				from += go
+				to += go
+			end
 			if o.move then
 				from += o.move * k
 				to += o.move * k
@@ -335,6 +374,10 @@ function FxPieces.tail(P: any, f: (number) -> Vector3, life: number, o: any?)
 		Fx.animate(life + lag * 0.7, function(k)
 			local t = k * (life + lag * 0.7)
 			local a, b, c = f(min(t, life)), f(clamp(t - lag * 0.5, 0, life)), f(clamp(t - lag, 0, life))
+			if P.shift then
+				local go = P.shift()
+				a, b, c = a + go, b + go, c + go
+			end
 			-- (bent through where it was half-way back, so an orbit's tail is round)
 			local ab, bc = b - a, c - b
 			if ab.Magnitude + bc.Magnitude < 0.02 then
@@ -432,7 +475,7 @@ local function carried(P: any, kind: string, size: number, f: (number) -> Vector
 			end
 		end
 		if o.tail ~= false then
-			FxPieces.tail(P, f, life, { w = min(K.w * size, 0.9 + size * 0.2) * (if o.fades then 0.5 else 1), lag = o.lag or 0.1, tr = if o.fades then 0.35 else 0, color = if K.stone and not P.burns then P.hue else nil })
+			FxPieces.tail(P, f, life, { w = min(K.w * size, 0.9 + size * 0.2) * (o.w or if o.fades then 0.5 else 1), lag = o.lag or 0.1, tr = if o.fades then 0.35 else 0, color = if K.stone and not P.burns then P.hue else nil })
 		end
 	end)
 end
@@ -493,11 +536,11 @@ function FxPieces.gather(P: any, at: any, t: number, o: any?)
 	-- (the point: hardly there, then small and very bright; it holds its breath just before)
 	local s = spr("glow")
 	if s then
-		s.emit("glow", { at = p0, life = t, size = { { 0, big * 0.4 }, { 0.8, big * 2.6 }, { 1, big * 1.4 } }, alpha = { { 0, 0 }, { 0.3, 0.55 }, { 1, 0.9 } }, color = P.hue, bright = lit(2.4) })
-		s.emit("dot", { at = p0, life = t, size = { { 0, 0.05 }, { 0.8, big * 0.9 }, { 1, big * 0.6 } }, alpha = { { 0, 0.2 }, { 0.5, 1 }, { 1, 1 } }, color = P.hot, color1 = WHITE, bright = lit(4) })
+		s.emit("glow", { own = P.me, at = p0, follow = P.shift, life = t, size = { { 0, big * 0.4 }, { 0.8, big * 2.6 }, { 1, big * 1.4 } }, alpha = { { 0, 0 }, { 0.3, 0.55 }, { 1, 0.9 } }, color = P.hue, bright = lit(2.4) })
+		s.emit("dot", { own = P.me, at = p0, follow = P.shift, life = t, size = { { 0, 0.05 }, { 0.8, big * 0.9 }, { 1, big * 0.6 } }, alpha = { { 0, 0.2 }, { 0.5, 1 }, { 1, 1 } }, color = P.hot, color1 = WHITE, bright = lit(4) })
 	end
 	if spr("needles") then
-		spr("needles").emit("needles", { at = p0, delay = t * 0.45, life = t * 0.55, size = { { 0, big * 1 }, { 0.8, big * 5 }, { 1, big * 2 } }, alpha = { { 0, 0 }, { 0.4, 0.8 }, { 1, 1 } }, color = P.hot, bright = lit(3), rot = rnd() * 360, spin = 25 })
+		spr("needles").emit("needles", { own = P.me, at = p0, follow = P.shift, delay = t * 0.45, life = t * 0.55, size = { { 0, big * 1 }, { 0.8, big * 5 }, { 1, big * 2 } }, alpha = { { 0, 0 }, { 0.4, 0.8 }, { 1, 1 } }, color = P.hot, bright = lit(3), rot = rnd() * 360, spin = 25 })
 	end
 	-- (the lines come in, more and faster toward the end)
 	for i = 1, count(P, o.n or 10, 4) do
@@ -509,6 +552,67 @@ function FxPieces.gather(P: any, at: any, t: number, o: any?)
 	end
 	if P.me then
 		Fx.light(p0, P.hue, 3 + P.tier * 0.6, 10, 16, t)
+	end
+end
+
+-- THE BUILD-UP of a big move, over the whole of its wind-up: heat gathers in the floor underfoot,
+-- rings run in, what it is made of climbs out of the floor and winds up and in, a shape opens
+-- overhead, and all of it closes to the hand on the last beat. It goes along with whoever casts it
+-- (P.shift). focus: () -> Vector3, where it ends. o: kind (FxPieces.missile's), n, R, high
+function FxPieces.build(P: any, focus: () -> Vector3, t: number, o: any?)
+	o = o or {}
+	if t < 0.12 then
+		return
+	end
+	local big = P.ult or P.weight == 6
+	local R = o.R or (if big then 5.5 + P.tier * 0.35 else 3 + P.tier * 0.2)
+	local high = o.high or (if big then 6.5 else 4)
+	local home = focus()
+	local g = onFloor(P, P.at, 0)
+	local pl = spr("molten", "plane")
+	if pl then
+		pl.plane("molten", { own = P.me, at = g + UP * 0.08, normal = UP, follow = P.shift, life = t + 0.12, size = { { 0, R * 0.5 }, { 0.85, R * 1.7 }, { 1, R * 0.9 } }, alpha = { { 0, 0 }, { 0.5, 0.55 }, { 0.9, 1 }, { 1, 0 } }, color = P.deep:Lerp(P.hue, 0.5), color1 = P.hot, bright = lit(2.6), rot = rnd() * 360, spin = 30 })
+	end
+	local rd = spr("ringdash", "plane")
+	if rd then
+		for i = 0, (if o.rings == false then -1 elseif big and not P.low then 2 else 0) do
+			local t0 = t * i * 0.27
+			rd.plane("ringdash", { own = P.me, at = g + UP * (0.1 + i * 0.02), normal = UP, follow = P.shift, delay = t0, life = (t - t0) * 0.95, size = { { 0, R * (3 - i * 0.4) }, { 1, R * 0.5 } }, alpha = { { 0, 0 }, { 0.3, 0.8 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.6), rot = rnd() * 360, spin = 200 })
+		end
+	end
+	-- (what climbs: each starts where the floor is, later ones faster)
+	local n = count(P, o.n or (if big then 16 else 7), 3)
+	for i = 1, n do
+		local t0 = t * 0.5 * (i - 1) / n
+		local span = t - t0
+		local a0, h, r1 = i * 2.39996, high * (0.55 + (i % 4) * 0.17), R * (0.8 + (i % 3) * 0.22)
+		carried(P, o.kind or "shard", (if big then 1 else 0.7) * (0.6 + (i % 3) * 0.22), function(u)
+			local k = clamp(u / span, 0, 1)
+			local a = a0 + k * k * 3.4
+			local r = r1 * (1 - 0.62 * k)
+			local p = g + round(a) * r + UP * (0.2 + h * (1 - (1 - k) ^ 2))
+			local last = clamp((k - 0.84) / 0.16, 0, 1)
+			return p:Lerp(home, last * last)
+		end, span, { t0 = t0, lag = 0.09, tail = i % 2 == 0, w = 0.4 })
+	end
+	-- (light standing up round them, and the ring overhead that it all winds into)
+	local th = spr("ringthin", "plane")
+	if th and big and o.rings ~= false then
+		th.plane("ringthin", { own = P.me, at = g + UP * high * 1.15, normal = UP, follow = P.shift, delay = t * 0.15, life = t * 0.85, size = { { 0, 0.5 }, { 0.75, R * 1.5 }, { 1, R * 0.4 } }, alpha = { { 0, 0 }, { 0.4, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.8), spin = -160 })
+		th.plane("ringthin", { own = P.me, at = g + UP * high * 1.15, normal = -UP, follow = P.shift, delay = t * 0.15, life = t * 0.85, size = { { 0, 0.5 }, { 0.75, R * 1.5 }, { 1, R * 0.4 } }, alpha = { { 0, 0 }, { 0.4, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.8), spin = 160 })
+	end
+	local sh = spr("shafts")
+	if sh and big and not P.low then
+		local c = camera()
+		sh.emit("shafts", { own = P.me, at = g + UP * 2 + (if c then flat(P.at - c.Position) * 3 else Vector3.zero), follow = P.shift, life = t, size = { { 0, R }, { 1, R * 3.4 } }, alpha = { { 0, 0 }, { 0.7, 0.4 }, { 1, 0.75 } }, color = P.hue, bright = lit(1.7) })
+	end
+	for i = 1, (if P.low then 2 else 4) do
+		later(t * i * 0.2, function()
+			Fx.emitAt("needle", F(g + UP * 0.4 + (if P.shift then P.shift() else Vector3.zero)), count(P, if big then 9 else 4, 1), P.hot, 0.5)
+		end)
+	end
+	if P.me then
+		Fx.light(g + UP * 2, P.hue, 3, 8, 14 + R * 2, t)
 	end
 end
 
@@ -549,7 +653,7 @@ function FxPieces.cut(P: any, at: Vector3, way: Vector3, L: number, w: number, l
 			local x, y = way:Dot(c.RightVector), way:Dot(c.UpVector)
 			local seen = math.sqrt(x * x + y * y)
 			if seen > 0.2 then
-				s.emit("cut", { at = at, life = life * 0.7, aspect = 4, size = { { 0, L * 0.3 * seen }, { 0.2, L * 0.62 * seen }, { 1, L * 0.66 * seen } }, alpha = { { 0, 1 }, { 0.4, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(4), rot = -math.deg(math.atan2(y, x)) })
+				s.emit("cut", { own = P.me, at = at, life = life * 0.7, aspect = 4, size = { { 0, L * 0.3 * seen }, { 0.2, L * 0.62 * seen }, { 1, L * 0.66 * seen } }, alpha = { { 0, 1 }, { 0.4, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(4), rot = -math.deg(math.atan2(y, x)) })
 			end
 		end
 	end)
@@ -588,13 +692,33 @@ function FxPieces.split(P: any, a: Vector3, b: Vector3, o: any?)
 				end
 				local sink = clamp((t - life) / 0.4, 0, 1)
 				p.CFrame = base * F(0, -h * 0.75 + h * out(min(1, t / 0.09)) + sin(clamp((t - 0.06) / 0.2, 0, 1) * pi) * h * 0.12 - sink * sink * h * 1.4, 0)
-				p.Color = tone:Lerp(P.hue, 0.25 * max(0, 1 - t))
+				p.Color = tone:Lerp(P.hue, 0.18 * max(0, 1 - t * 1.6))
 			end)
 		end
 		-- (the gash itself: hot, then dark, and it stays)
-		stroke(P, g0 + UP * 0.09, g1 + UP * 0.09, w * 0.1, { draw = L / speed, hold = 0.2, fade = 1.3, color = P.hot, flat = 0.2 })
-		stroke(P, g0 + UP * 0.07, g1 + UP * 0.07, w * 0.24, { draw = L / speed, hold = 0.25, fade = 1.2, color = P.hue:Lerp(P.deep, 0.35), flat = 0.1, tr = 0.2 })
-		stroke(P, g0 + UP * 0.05, g1 + UP * 0.05, w * 0.5, { draw = L / speed, hold = 2.4, fade = 1.2, color = rgb(18, 14, 15), mat = M_.Slate, flat = 0.05, tr = 0.1 })
+		-- (it runs from side to side the way stone breaks: thick at the blow, a hair at its end)
+		local bits = if P.low then 3 else clamp(floor(L / 3.2), 3, 7)
+		local from = g0
+		for i = 1, bits do
+			local u0, u1 = (i - 1) / bits, i / bits
+			local to = g0 + d * L * u1 + side * (if i == bits then 0 else (if i % 2 == 0 then 1 else -1) * w * (0.12 + rnd() * 0.16))
+			line(P, from + UP * 0.09, to + UP * 0.09, w * 0.3 * (1 - u0 * 0.75), w * 0.3 * (1 - u1 * 0.9), 1.5 * (1 - u1 * 0.3), { t0 = L * u0 / speed, grow = true, linger = true, color = P.hot, color1 = P.hue:Lerp(P.deep, 0.3), bright = 4 })
+			from = to
+		end
+		local pl = spr("fissure", "plane")
+		if not pl then
+			stroke(P, g0 + UP * 0.05, g1 + UP * 0.05, w * 0.3, { draw = L / speed, hold = 1.6, fade = 1.2, color = rgb(18, 14, 15), mat = M_.Slate, flat = 0.05, tr = 0.1 })
+			return
+		end
+		-- (what stays is broken floor with its cracks burning out, never a straight bar)
+		local m = if P.low then 1 else clamp(floor(L / (w * 3.4) + 0.5), 1, 4)
+		local each = L / m
+		for i = 1, m do
+			local at = g0 + d * each * (i - 0.5)
+			local across = w * 2.3
+			pl.plane("fissure", { own = P.me, at = at + UP * (0.044 + i * 0.002), normal = UP, up = side * (if i % 2 == 0 then 1 else -1), delay = (i - 0.5) * each / speed, life = 3.2, aspect = each * 1.35 / across, size = across, alpha = { { 0, 0.95 }, { 0.7, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true })
+			pl.plane("molten", { own = P.me, at = at + UP * (0.056 + i * 0.002), normal = UP, up = side * (if i % 2 == 0 then 1 else -1), delay = (i - 0.5) * each / speed, life = (if P.ult then 2.4 else 1.5) * (1 + (P.grade or 0) * 0.25), aspect = each * 1.2 / (across * 0.8), size = across * 0.8, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.6, 0.75 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.5), color1 = P.deep:Lerp(P.hue, 0.5), bright = lit(3) })
+		end
 	end)
 end
 
@@ -625,6 +749,19 @@ local function frameGui(): any?
 		rays.BackgroundTransparency = 1
 		rays.AnchorPoint = Vector2.new(0.5, 0.5)
 		rays.Parent = black
+		local lay = Instance.new("Frame")
+		lay.Name = "PlainLines"
+		lay.Size = UDim2.fromScale(1, 1)
+		lay.BackgroundTransparency = 1
+		lay.Visible = false
+		lay.Parent = black
+		for _ = 1, 30 do
+			local l = Instance.new("Frame")
+			l.AnchorPoint = Vector2.new(0.5, 0.5)
+			l.BackgroundColor3 = WHITE
+			l.BorderSizePixel = 0
+			l.Parent = lay
+		end
 		local view = Instance.new("ViewportFrame")
 		view.Name = "Shapes"
 		view.Size = UDim2.fromScale(1, 1)
@@ -641,7 +778,7 @@ local function frameGui(): any?
 		star.AnchorPoint = Vector2.new(0.5, 0.5)
 		star.Parent = black
 		gui.Parent = pg
-		frame = { gui = gui, lines = rays, view = view, cam = cam, star = star, bodies = {} }
+		frame = { gui = gui, lines = rays, plain = lay, view = view, cam = cam, star = star, bodies = {} }
 	end)
 	return if ok then frame else nil
 end
@@ -727,7 +864,7 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 		info = require((script.Parent :: any).FxTextures).info("focus")
 	end)
 	local f = frameGui()
-	if not f or not info then
+	if not f then
 		return false
 	end
 	if models and #f.bodies == 0 then
@@ -745,7 +882,20 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 		local p = cam:WorldToViewportPoint(at)
 		local x, y = clamp(p.X / size.X, 0.1, 0.9), clamp(p.Y / size.Y, 0.1, 0.9)
 		local far = max(size.X, size.Y) * 2.1
-		f.lines.ImageContent = info.content
+		f.lines.Visible = info ~= nil
+		f.plain.Visible = info == nil
+		if info then
+			f.lines.ImageContent = info.content
+		else
+			-- (no pictures here: the lines are thin white frames, long and short, none reaching the blow)
+			for i, l in f.plain:GetChildren() do
+				local a = (i + (rnd() - 0.5) * 0.7) / 30 * 2 * pi
+				local gap, long = size.Y * (0.14 + rnd() * 0.16), size.X * (0.35 + rnd() * 0.5)
+				l.Size = UDim2.fromOffset(long, max(1, size.Y * (0.002 + rnd() * rnd() * 0.012)))
+				l.Position = UDim2.new(x, cos(a) * (gap + long / 2), y, sin(a) * (gap + long / 2))
+				l.Rotation = math.deg(a)
+			end
+		end
 		f.lines.Position = UDim2.fromScale(x, y)
 		f.lines.Size = UDim2.fromOffset(far, far)
 		f.lines.Rotation = rnd() * 360
@@ -781,10 +931,10 @@ function FxPieces.core(P: any, at: Vector3, R: number, o: any?)
 		local s = spr("needles")
 		if s then
 			local reach = R * (o.rays or 1)
-			s.emit("glow", { at = at, life = 0.3, size = { { 0, R * 1.1 }, { 0.3, R * 1.9 }, { 1, R * 1.2 } }, alpha = { { 0, 0.7 }, { 0.35, 0.5 }, { 1, 0 } }, color = P.hue, bright = lit(1.9) })
-			s.emit("needles", { at = at, life = 0.13, size = { { 0, reach * 2 }, { 0.3, reach * 4 }, { 1, reach * 4.5 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = P.hot:Lerp(WHITE, 0.25), color1 = P.hot, bright = lit(3.4), rot = rnd() * 360 })
-			s.emit("needles", { at = at, delay = 0.03, life = 0.2, size = { { 0, reach * 1.2 }, { 0.3, reach * 2.6 }, { 1, reach * 2.9 } }, alpha = { { 0, 0.9 }, { 0.5, 0.8 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.4), color1 = P.hue, bright = lit(2.6), rot = rnd() * 360 })
-			s.emit("glow", { at = at, life = 0.2, size = { { 0, white * 1.2 }, { 0.3, white * 2.3 }, { 1, white * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 1 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.12), color1 = P.hot, bright = lit(5) })
+			s.emit("glow", { own = P.me, at = at, life = 0.3, size = { { 0, R * 1.1 }, { 0.3, R * 1.9 }, { 1, R * 1.2 } }, alpha = { { 0, 0.7 }, { 0.35, 0.5 }, { 1, 0 } }, color = P.hue, bright = lit(1.9) })
+			s.emit("needles", { own = P.me, at = at, life = 0.13, size = { { 0, reach * 2 }, { 0.3, reach * 4 }, { 1, reach * 4.5 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } }, color = P.hot:Lerp(WHITE, 0.25), color1 = P.hot, bright = lit(3.4), rot = rnd() * 360 })
+			s.emit("needles", { own = P.me, at = at, delay = 0.03, life = 0.2, size = { { 0, reach * 1.2 }, { 0.3, reach * 2.6 }, { 1, reach * 2.9 } }, alpha = { { 0, 0.9 }, { 0.5, 0.8 }, { 1, 0 } }, color = if P.second then P.second:Lerp(WHITE, 0.2) else P.hot:Lerp(P.hue, 0.4), color1 = P.second or P.hue, bright = lit(if P.second then 4 else 2.6), rot = rnd() * 360 })
+			s.emit("glow", { own = P.me, at = at, life = 0.2, size = { { 0, white * 1.2 }, { 0.3, white * 2.3 }, { 1, white * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 1 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.12), color1 = P.hot, bright = lit(5) })
 		else
 			Fx.coreFlash(at, P.hot, white * 0.6, 0.14)
 			for i = 1, 6 do
@@ -816,14 +966,143 @@ local BREAK = {
 	dirt = { shape = "Ball", thick = 0.8, stand = 0.3, tall = 0.6, n = 0.9, dust = 1.6 },
 	plank = { shape = "Block", thick = 0.12, stand = 0.7, tall = 1.15, n = 1, narrow = 0.45 },
 }
+-- SMALL LIT SHARDS all over the floor: each picture is a bank of a hundred of them, hot as it comes
+-- up, its colour after, dark at the end. o: life, dir, from (0..1), n, color
+function FxPieces.litter(P: any, at: Vector3, R: number, o: any?)
+	o = o or {}
+	if P.soft then
+		FxPieces.plumes(P, at, R, o)
+		return
+	end
+	local s = spr("shardbed")
+	if not s or R < 1.6 then
+		return
+	end
+	local h0 = clamp(R * 0.3, 1, 3.6)
+	local life = o.life or 1.6
+	local function bank(d: Vector3, far: number, h: number, t0: number, hot: boolean)
+		local p = onFloor(P, at, h * 0.33) + d * far
+		local long = life * (0.8 + rnd() * 0.4)
+		s.emit("shardbed", { own = P.me, at = p, frames = floor(rnd() * 3.99), delay = (o.t0 or 0) + t0, life = long, aspect = 2, size = { { 0, h * 0.35 }, { 0.09 / long, h * 1.12 }, { 0.2 / long, h }, { 0.85, h }, { 1, h * 0.8 } }, alpha = { { 0, 1 }, { 0.6, 1 }, { 1, 0 } },
+			color = if hot then P.hot else P.hot:Lerp(o.color or P.hue, 0.45), color1 = (o.color or P.hue):Lerp(P.deep, if hot then 0.7 else 0.95):Lerp(BLACK, if hot then 0 else 0.25), bright = lit(if hot then 3 else 2.2), brightEnd = 1, rot = (rnd() - 0.5) * 10 })
+	end
+	local f = if o.dir then flat(o.dir) else nil
+	if not o.from then
+		bank(Vector3.zero, 0, h0 * 1.15, 0.02, true)
+	end
+	local rings = if R < 4 then { { 0.6, 3 } } elseif P.low then { { 0.7, 4 } } else { { 0.4, 4 }, { 0.8, 9 } }
+	for ri, ring in rings do
+		if ring[1] >= (o.from or 0) then
+			local n = count(P, ring[2] * (o.n or 1), 2)
+			local a0 = rnd() * 6
+			for i = 1, n do
+				local d = round(a0 + i / n * 2 * pi)
+				if not f or d:Dot(f) > -0.3 then
+					bank(d, R * ring[1] * (0.9 + rnd() * 0.2), h0 * (0.6 + rnd() * 0.55), ring[1] * 0.12, false)
+				end
+			end
+		end
+	end
+end
+-- WHAT GOES ON BURNING after a big blow, 1 to 2 seconds: the cracks in the floor glow out, and
+-- sparks climb off them (off ice and water they sink instead)
+local SINKS = { frost = true, water = true, wind = true }
+function FxPieces.embers(P: any, at: Vector3, R: number, life: number)
+	local s = spr("molten", "plane")
+	if s then
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.056), normal = UP, delay = 0.12, life = life, size = R * 1.75, alpha = { { 0, 0 }, { 0.05, 0.9 }, { 0.6, 0.8 }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.6), color1 = P.deep:Lerp(P.hue, 0.6), bright = lit(3), rot = 40 })
+	end
+	if not Fx.PRESET.cinder then
+		Fx.PRESET.cinder = function(c: Color3, k: number): any
+			return { tex = "ember", color = ColorSequence.new(c:Lerp(WHITE, 0.45), c), life = { 0.8, 1.7 }, speed = { 1, 5 * k }, spread = 50, drag = 1, accel = V(0, 3.2, 0), bright = 5, size = { { 0, 0.3 }, { 0.7, 0.2 }, { 1, 0 } }, transp = { { 0, 0 }, { 0.6, 0.1 }, { 1, 1 } } }
+		end
+		Fx.PRESET.chill = function(c: Color3, k: number): any
+			return { tex = "flake", color = ColorSequence.new(c:Lerp(WHITE, 0.6), c), life = { 0.8, 1.6 }, speed = { 0.5, 2.5 * k }, spread = 80, drag = 1, accel = V(0, -1.2, 0), bright = 3, size = { { 0, 0.34 }, { 1, 0.1 } }, transp = { { 0, 0.1 }, { 0.6, 0.2 }, { 1, 1 } } }
+		end
+	end
+	local sinks = SINKS[P.element or ""] == true
+	for i = 1, (if P.low then 2 else 5) do
+		later(0.18 + (i - 1) * life * 0.17, function()
+			for j = 1, (if P.low then 1 else 3) do
+				local p = onFloor(P, at, if sinks then 1.6 else 0.25) + round(i * 1.3 + j * 2.1 + rnd()) * R * 0.75 * math.sqrt(rnd())
+				Fx.emitAt(if sinks then "chill" else "cinder", F(p), count(P, 3 + R * 0.25, 1), P.hue:Lerp(P.hot, 0.3), 1)
+			end
+		end)
+	end
+end
+-- FEATHERS OF LIGHT (the Healer's): standing up out of the floor in a crown and leaning out, then
+-- going to gold. The floor isn't touched
+function FxPieces.plumes(P: any, at: Vector3, R: number, o: any?)
+	o = o or {}
+	local s = spr("feather")
+	local c = camera()
+	if not s or not c then
+		return
+	end
+	local life = max(1, o.life or 1.6)
+	if s.built and not s.built("feather") then
+		-- (no feather picture here: blades of light, wide at the floor, bowed outward, a hair at the tip)
+		for ri, ring in (if R < 4 or P.low then { { 0.6, 7, 1 } } else { { 0.36, 7, 0.85 }, { 0.74, 11, 1.2 } }) do
+			if ring[1] >= (o.from or 0) - 0.3 then
+				local n = count(P, ring[2], 4)
+				for i = 1, n do
+					local d = round((i + (rnd() - 0.5) * 0.4) / n * 2 * pi + ri)
+					local h = clamp(1.5 + R * 0.26, 1.6, 4.6) * ring[3] * (0.75 + rnd() * 0.5)
+					local foot = onFloor(P, at, 0.05) + d * R * ring[1]
+					line(P, foot, foot + UP * h + d * h * 0.55, h * 0.3, 0.02, life * (0.6 + rnd() * 0.3), { t0 = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, grow = true, linger = true, bend = -d * h * 0.28, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.hot, bright = 2.6, tr = 0.15, soft = true })
+				end
+			end
+		end
+		return
+	end
+	for ri, ring in (if R < 4 then { { 0.55, 7, 1 } } elseif P.low then { { 0.6, 7, 1 } } else { { 0.34, 7, 0.9 }, { 0.72, 13, 1.25 } }) do
+		if ring[1] >= (o.from or 0) - 0.3 then
+			local n = count(P, ring[2], 4)
+			FxPieces.made += n
+			for i = 1, n do
+				local d = round((i + (rnd() - 0.5) * 0.5) / n * 2 * pi + ri)
+				local h = clamp(1.5 + R * 0.26, 1.6, 4.6) * ring[3] * (0.75 + rnd() * 0.4)
+				local side = d:Dot(c.RightVector)
+				s.emit("feather", { own = P.me, at = onFloor(P, at, h * 0.42) + d * (R * ring[1] + h * 0.2), delay = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, life = life * (0.85 + rnd() * 0.3), aspect = 0.5, size = { { 0, h * 0.2 }, { 0.08, h * 1.12 }, { 0.15, h }, { 1, h * 0.96 } },
+					vel = UP * 0.35, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(2.6), rot = side * 42 + (rnd() - 0.5) * 12, spin = side * 5 })
+			end
+		end
+	end
+end
+-- SOMEBODY LIT UP by a kindness: a body of gold light behind them, a ring at their feet, feathers
+function FxPieces.blessed(P: any, at: Vector3, o: any?)
+	o = o or {}
+	later(o.t0, function()
+		local g = onFloor(P, at, 0)
+		local c = camera()
+		local back = if c then flat(at - c.Position) * 0.8 else Vector3.zero
+		local s = spr("glow")
+		if s then
+			s.emit("glow", { own = P.me, at = g + UP * 2.6 + back, life = 1.3, size = { { 0, 2.5 }, { 0.15, 7.6 }, { 1, 6 } }, alpha = if s.built and not s.built("glow") then { { 0, 0 }, { 0.1, 0.3 }, { 0.5, 0.16 }, { 1, 0 } } else { { 0, 0 }, { 0.12, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = P.hue, color1 = P.hue:Lerp(P.deep, 0.3), bright = lit(2.4) })
+		end
+		if spr("ringthin", "plane") then
+			spr("ringthin", "plane").plane("ringthin", { own = P.me, at = g + UP * 0.1, normal = UP, life = 0.9, size = { { 0, 1 }, { 0.3, 5.4 }, { 1, 6.4 } }, alpha = { { 0, 0 }, { 0.1, 1 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(2.6), spin = 60 })
+		end
+		for j = 1, count(P, 5, 2) do
+			local d = round(j * 1.26) * 1.5
+			line(P, g + d, g + d + UP * (5 + j % 3 * 1.4), 0.3, 0.02, 1.1, { t0 = j * 0.04, grow = true, linger = true, color = P.hot, color1 = P.hue, bright = 4 })
+		end
+		FxPieces.petals(P, g + UP * 0.5, 2, 4, { rise = 4, life = 1.3 })
+	end)
+end
+
 -- THE GROUND ANSWERS: rings of the floor's own pieces thrown up from the middle outward over about
 -- 0.3 s, biggest at the edge, lit from between while it is hot. o: life (how long it stands), dir (it
 -- goes one way), from (0..1: nothing breaks inside this), heat = false, n
 function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}
 	if P.soft then
-		-- (a Healer breaks nothing: petals come up where the floor would have gone)
-		FxPieces.spikes(P, at, R, "petal", { t0 = o.t0, life = o.life, rings = if R < 4 then { { 0.7, 6, 0.8 } } else { { 0.45, 6, 0.75 }, { 0.92, 9, 1.05 } } })
+		-- (a Healer breaks nothing: feathers of light come up where the floor would have gone)
+		if spr("feather") then
+			FxPieces.plumes(P, at, R, o)
+		else
+			FxPieces.spikes(P, at, R, "petal", { t0 = o.t0, life = o.life, rings = { { 0.8, 7, 0.8 } } })
+		end
 		return
 	end
 	later(o.t0, function()
@@ -850,8 +1129,8 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 					if not skip then
 						local far = R * ring[1] * (0.88 + rnd() * 0.24)
 						local size = (0.5 + R * 0.17) * ring[3] * (0.6 + rnd() * 0.8)
-						local wide = clamp(size * (B.narrow or 1) * (0.7 + rnd() * 0.5), 0.4, 2.7)
-						local tall = clamp(size * 1.35 * B.tall * (0.7 + rnd() * 0.7), 0.6, 6.5)
+						local wide = clamp(size * (B.narrow or 1) * (0.6 + rnd() * 0.45), 0.35, 1.9)
+						local tall = clamp(size * 1.2 * B.tall * (0.6 + rnd() * 0.75), 0.5, 4.4)
 						local thick = clamp(size * B.thick, 0.22, 2.2)
 						local lean = rad(90 - 62 * B.stand + (rnd() - 0.5) * 24) -- (from upright, outward)
 						local t0 = far / R * 0.16 + rnd() * 0.03
@@ -886,7 +1165,7 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 							if t > 0.35 and sink == 0 then
 								-- (it stands: only its colour goes on cooling)
 								if o.heat ~= false and t < 1.1 then
-									p.Color = tone:Lerp(P.deep, 0.35 * (1 - t / 1.1))
+									p.Color = tone:Lerp(P.deep, 0.22 * (1 - t / 1.1))
 								elseif not still then
 									still = true
 									p.Color = tone
@@ -896,7 +1175,7 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 							p.CFrame = base * F(0, -bury - tall * (1 - out(up)) - sink * sink * (tall + 1), 0) * A(-lean * over, 0, 0) * A(0, roll, 0) * F(0, tall / 2, 0)
 							if o.heat ~= false then
 								local warm = max(0, 1 - t / 1.1)
-								p.Color = tone:Lerp(P.hot, 0.3 * max(0, 1 - t * 3)):Lerp(P.deep, 0.35 * warm)
+								p.Color = tone:Lerp(P.hot, 0.3 * max(0, 1 - t * 3)):Lerp(P.deep, 0.22 * warm)
 							end
 						end)
 					end
@@ -919,6 +1198,10 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 				end
 			end
 		end
+		-- (all between the slabs: hundreds of small pieces, lit)
+		if o.litter ~= false then
+			FxPieces.litter(P, at, R, { dir = o.dir, from = o.from, life = life + 0.5 })
+		end
 		-- (rocks thrown clear, and dust that rolls out low)
 		Fx.debris(g + UP * 0.8, count(P, 3 + P.tier, 2), stone:Lerp(BLACK, 0.2), R * 1.25, clamp(R * 0.075, 0.3, 1.1))
 		FxPieces.dust(P, at, R * 1.05, { n = floor(6 * (B.dust or 1)), t0 = 0.05, alpha = 0.42 })
@@ -938,6 +1221,10 @@ local SPIKE = {
 }
 function FxPieces.spikes(P: any, at: Vector3, R: number, kind: string, o: any?)
 	o = o or {}
+	if P.soft and kind == "petal" and spr("feather") and not P.low then
+		FxPieces.plumes(P, at, R, { t0 = o.t0, life = o.life })
+		return
+	end
 	local K = SPIKE[kind] or SPIKE.crystal
 	later(o.t0, function()
 		local stone, mat = Bl.surface(at)
@@ -1033,19 +1320,21 @@ end
 -- A RING OF BROKEN STROKES racing outward, flat on the floor; o.up: standing, behind the body
 function FxPieces.ring(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}
+	-- (o.color: another colour than the move's own, and its heat with it)
+	local hue, hot = o.color or P.hue, if o.color then o.color:Lerp(WHITE, 0.3) else P.hot
 	local s = spr("ringdash", "plane")
 	if not s then
 		s = spr("shockring", "plane")
 		if s then
-			s.plane("shockring", { at = onFloor(P, at, 0.12), normal = UP, delay = o.t0 or 0, life = 0.45, size = { { 0, R * 0.6 }, { 0.5, R * 1.9 }, { 1, R * 2.2 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(1.8) })
+			s.plane("shockring", { own = P.me, at = onFloor(P, at, 0.12), normal = UP, follow = P.shift, delay = o.t0 or 0, life = 0.45, size = { { 0, R * 0.6 }, { 0.5, R * 1.9 }, { 1, R * 2.2 } }, alpha = { { 0, 0.9 }, { 1, 0 } }, color = hot, color1 = hue, bright = lit(1.8) })
 		elseif not o.up then
-			Fx.shockRing(onFloor(P, at, 0.12), P.hot, R, { dur = 0.4, width = 0.25, thick = 0.05 })
+			Fx.shockRing(onFloor(P, at, 0.12), hot, R, { dur = 0.4, width = 0.25, thick = 0.05 })
 		end
 		return
 	end
 	local life = o.life or clamp(0.42 + R * 0.022, 0.4, 0.85)
 	if o.inward then
-		s.plane("ringdash", { at = onFloor(P, at, 0.12), normal = UP, delay = o.t0 or 0, life = life, size = { { 0, R * 2.6 }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.3, 0.9 }, { 1, 1 } }, color = P.hue, color1 = P.hot, bright = lit(2.4), rot = rnd() * 360, spin = 120 })
+		s.plane("ringdash", { own = P.me, at = onFloor(P, at, 0.12), normal = UP, follow = P.shift, delay = o.t0 or 0, life = life, size = { { 0, R * 2.6 }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.3, 0.9 }, { 1, 1 } }, color = hue, color1 = hot, bright = lit(2.4), rot = rnd() * 360, spin = 120 })
 		return
 	end
 	if o.up then
@@ -1054,12 +1343,12 @@ function FxPieces.ring(P: any, at: Vector3, R: number, o: any?)
 		if o.normal then
 			n = o.normal
 		end
-		s.plane(if spr("ringthin", "plane") then "ringthin" else "ringdash", { at = at + UP * R * (o.lift or 0.2) - n * 1.5, normal = n, faceCamera = true, delay = o.t0 or 0.14, life = life * 1.1, size = { { 0, R * 0.7 }, { 0.35, R * 1.8 }, { 1, R * 2.6 } }, alpha = { { 0, 0 }, { 0.12, 0.85 }, { 0.6, 0.5 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(2), rot = rnd() * 360, spin = 40 })
+		s.plane(if spr("ringthin", "plane") then "ringthin" else "ringdash", { own = P.me, at = at + UP * R * (o.lift or 0.2) - n * 1.5, normal = n, follow = P.shift, faceCamera = true, delay = o.t0 or 0.14, life = life * 1.1, size = { { 0, R * 0.7 }, { 0.35, R * 1.8 }, { 1, R * 2.6 } }, alpha = { { 0, 0 }, { 0.12, 0.85 }, { 0.6, 0.5 }, { 1, 0 } }, color = hot, color1 = hue, bright = lit(2), rot = rnd() * 360, spin = 40 })
 		return
 	end
 	local layers = if P.low or R < 4 then 1 else 2
 	for i = 1, layers do
-		s.plane("ringdash", { at = onFloor(P, at, 0.1 + i * 0.012), normal = UP, delay = (o.t0 or 0) + (i - 1) * 0.055, life = life * (0.85 + i * 0.12), size = { { 0, R * 0.55 }, { 0.22, R * (1.45 - i * 0.12) }, { 0.5, R * (1.95 - i * 0.14) }, { 1, R * (2.25 - i * 0.16) } }, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.35, 0.9 }, { 0.65, 0.35 }, { 1, 0 } }, color = if i == 2 then P.hue else P.hot, color1 = P.hue, bright = lit(if i == 2 then 2.4 else 3), rot = rnd() * 360, spin = (if i % 2 == 0 then -1 else 1) * 70 })
+		s.plane("ringdash", { own = P.me, at = onFloor(P, at, 0.1 + i * 0.012), normal = UP, follow = P.shift, delay = (o.t0 or 0) + (i - 1) * 0.055, life = life * (0.85 + i * 0.12), size = { { 0, R * 0.55 }, { 0.22, R * (1.45 - i * 0.12) }, { 0.5, R * (1.95 - i * 0.14) }, { 1, R * (2.25 - i * 0.16) } }, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.35, 0.9 }, { 0.65, 0.35 }, { 1, 0 } }, color = if i == 2 then hue else hot, color1 = hue, bright = lit(if i == 2 then 2.4 else 3), rot = rnd() * 360, spin = (if i % 2 == 0 then -1 else 1) * 70 })
 	end
 end
 
@@ -1089,7 +1378,7 @@ function FxPieces.sparks(P: any, at: Vector3, R: number, o: any?)
 		if not o.dir and R > 3 and (P.weight == nil or P.weight >= 5) then
 			local s = spr("spray")
 			if s then
-				s.emit("spray", { at = at + UP * R * 0.7, vel = UP * R * 2.4, life = 0.17, size = { { 0, R * 1.5 }, { 1, R * 2.5 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.accent, color1 = P.accent:Lerp(P.hue, 0.4), bright = lit(2) })
+				s.emit("spray", { own = P.me, at = at + UP * R * 0.7, vel = UP * R * 2.4, life = 0.17, size = { { 0, R * 1.5 }, { 1, R * 2.5 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.accent, color1 = P.accent:Lerp(P.hue, 0.4), bright = lit(2) })
 			end
 		end
 	end)
@@ -1104,7 +1393,7 @@ function FxPieces.shafts(P: any, at: Vector3, R: number, o: any?)
 	end
 	local c = camera()
 	local behind = if c then flat(at - c.Position) * R * 0.45 else Vector3.zero
-	s.emit("shafts", { at = at + behind, delay = o.t0 or 0.05, life = o.life or 0.85, size = { { 0, R * 2.6 }, { 0.3, R * 4.6 }, { 1, R * 5.2 } }, alpha = { { 0, 0 }, { 0.12, o.alpha or 0.6 }, { 0.5, (o.alpha or 0.6) * 0.6 }, { 1, 0 } }, color = P.hue, color1 = P.deep:Lerp(P.hue, 0.4), bright = lit(1.7), rot = (rnd() - 0.5) * 14 })
+	s.emit("shafts", { own = P.me, at = at + behind, delay = o.t0 or 0.05, life = o.life or 0.85, size = { { 0, R * 2.6 }, { 0.3, R * 4.6 }, { 1, R * 5.2 } }, alpha = { { 0, 0 }, { 0.12, o.alpha or 0.6 }, { 0.5, (o.alpha or 0.6) * 0.6 }, { 1, 0 } }, color = o.color or P.hue, color1 = P.deep:Lerp(P.hue, 0.4), bright = lit(1.7), rot = (rnd() - 0.5) * 14 })
 end
 
 -- COOLING: the middle, white then hot then its hue then dark, from the inside out
@@ -1113,8 +1402,8 @@ function FxPieces.cool(P: any, at: Vector3, R: number, life: number, o: any?)
 	local t0 = o.t0 or 0.02
 	local s = spr("molten", "plane")
 	if s then
-		s.plane("molten", { at = onFloor(P, at, 0.07), normal = UP, delay = t0, life = min(0.6, life * 0.5), size = { { 0, R * 0.8 }, { 0.25, R * 1.9 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(3.2), rot = o.rot or 0 })
-		s.plane("molten", { at = onFloor(P, at, 0.06), normal = UP, delay = t0 + 0.08, life = life, size = { { 0, R * 1.8 }, { 0.2, R * 2.05 }, { 1, R * 2.05 } }, alpha = { { 0, 0.9 }, { 0.4, 0.8 }, { 1, 0 } }, color = P.hue, color1 = P.deep, bright = lit(2), rot = o.rot or 0 })
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.07), normal = UP, delay = t0, life = min(0.6, life * 0.5), size = { { 0, R * 0.8 }, { 0.25, R * 1.9 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(3.2), rot = o.rot or 0 })
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.06), normal = UP, delay = t0 + 0.08, life = life, size = { { 0, R * 1.8 }, { 0.2, R * 2.05 }, { 1, R * 2.05 } }, alpha = { { 0, 0.9 }, { 0.4, 0.8 }, { 1, 0 } }, color = P.hue, color1 = P.deep, bright = lit(2), rot = o.rot or 0 })
 	end
 	-- (lumps of it over the middle: hot inside, its hue outside, thinning as they go)
 	local p = spr("puff")
@@ -1122,12 +1411,12 @@ function FxPieces.cool(P: any, at: Vector3, R: number, life: number, o: any?)
 	if e and not o.flat then
 		for i = 1, count(P, 5, 2) do
 			local d = round(i * 2.4 + rnd()) * R * 0.34 * rnd()
-			e.emit("explosion", { at = onFloor(P, at, R * (0.12 + rnd() * 0.12)) + d, vel = d * 0.6 + UP * R * (0.1 + rnd() * 0.2), drag = 2, delay = t0 + i * 0.02, life = life * (0.45 + rnd() * 0.45), size = { { 0, R * 0.4 }, { 0.25, R * (0.6 + rnd() * 0.3) }, { 1, R * 0.7 } }, frames = true, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = if i == 1 then P.hot else P.hue:Lerp(P.hot, 0.12), color1 = P.hue:Lerp(P.deep, 0.6), bright = lit(if i == 1 then 2.4 else 1.7), rot = rnd() * 360, spin = (rnd() - 0.5) * 30 })
+			e.emit("explosion", { own = P.me, at = onFloor(P, at, R * (0.12 + rnd() * 0.12)) + d, vel = d * 0.6 + UP * R * (0.1 + rnd() * 0.2), drag = 2, delay = t0 + i * 0.02, life = life * (0.45 + rnd() * 0.45), size = { { 0, R * 0.4 }, { 0.25, R * (0.6 + rnd() * 0.3) }, { 1, R * 0.7 } }, frames = true, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = if i == 1 then P.hot else P.hue:Lerp(P.hot, 0.12), color1 = P.hue:Lerp(P.deep, 0.6), bright = lit(if i == 1 then 2.4 else 1.7), rot = rnd() * 360, spin = (rnd() - 0.5) * 30 })
 		end
 	elseif p and not o.flat then
 		for i = 1, count(P, 6, 2) do
 			local d = round(i * 2.4 + rnd()) * R * 0.26 * rnd()
-			p.emit("puff", { at = onFloor(P, at, R * (0.06 + rnd() * 0.16)) + d, vel = d * 0.8 + UP * R * (0.12 + rnd() * 0.2), drag = 2, delay = t0 + rnd() * 0.06, life = life * (0.3 + rnd() * 0.35), size = { { 0, R * 0.22 }, { 0.3, R * (0.42 + rnd() * 0.16) }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.1, 0.9 }, { 0.6, 0.7 }, { 1, 0 } }, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.deep, bright = lit(if i % 3 == 0 then 3 else 2), rot = rnd() * 360, spin = (rnd() - 0.5) * 50 })
+			p.emit("puff", { own = P.me, at = onFloor(P, at, R * (0.06 + rnd() * 0.16)) + d, vel = d * 0.8 + UP * R * (0.12 + rnd() * 0.2), drag = 2, delay = t0 + rnd() * 0.06, life = life * (0.3 + rnd() * 0.35), size = { { 0, R * 0.22 }, { 0.3, R * (0.42 + rnd() * 0.16) }, { 1, R * 0.3 } }, alpha = { { 0, 0 }, { 0.1, 0.9 }, { 0.6, 0.7 }, { 1, 0 } }, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.deep, bright = lit(if i % 3 == 0 then 3 else 2), rot = rnd() * 360, spin = (rnd() - 0.5) * 50 })
 		end
 	end
 	if not o.flat and R > 3 then
@@ -1160,10 +1449,10 @@ function FxPieces.mark(P: any, at: Vector3, R: number, life: number, o: any?)
 	o = o or {}
 	local s = spr("fissure", "plane")
 	if s then
-		s.plane("fissure", { at = onFloor(P, at, 0.045), normal = UP, delay = o.t0 or 0.03, life = life, size = { { 0, R * 1.2 }, { 0.03, R * 2.1 }, { 1, R * 2.1 } }, alpha = { { 0, 0.95 }, { 0.75, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true, rot = rnd() * 360 })
+		s.plane("fissure", { own = P.me, at = onFloor(P, at, 0.045), normal = UP, delay = o.t0 or 0.03, life = life, size = { { 0, R * 1.2 }, { 0.03, R * 2.1 }, { 1, R * 2.1 } }, alpha = { { 0, 0.95 }, { 0.75, 0.8 }, { 1, 0 } }, color = rgb(16, 13, 14), dark = true, rot = rnd() * 360 })
 	end
-	if not P.low and spr("molten", "plane") then
-		spr("molten", "plane").plane("molten", { at = onFloor(P, at, 0.055), normal = UP, delay = 0.5, life = life * 0.7, size = R * 1.7, alpha = { { 0, 0.4 }, { 1, 0 } }, color = P.deep:Lerp(P.hue, 0.35), color1 = P.deep, bright = lit(1.3), rot = 40 })
+	if o.embers ~= false and R > 1.4 then
+		FxPieces.embers(P, at, R, (if P.ult then 3 elseif P.tier >= 4 then 2.1 else 1.4) * (1 + (P.grade or 0) * 0.3))
 	end
 end
 
@@ -1200,11 +1489,13 @@ function FxPieces.blow(P: any, at: Vector3, weight: number, o: any?)
 			FxPieces.cool(P, at, R * 0.8, 0.5 + w * 0.22)
 			if o.ground ~= false then
 				FxPieces.ground(P, at, R * 0.8, { dir = o.dir and if o.along then o.dir else nil })
+			else
+				FxPieces.litter(P, at, R * 0.62, { life = 1 + w * 0.2 })
 			end
 			if o.spikes then
 				FxPieces.spikes(P, at, R, o.spikes, { t0 = 0.05 })
 			end
-			FxPieces.mark(P, at, R * 0.75, if w >= 5 then 5 elseif w == 4 then 3.5 else 2)
+			FxPieces.mark(P, at, R * 0.75, (if w >= 5 then 5 elseif w == 4 then 3.5 else 2) * (1 + (P.grade or 0) * 0.2))
 		end
 		if w >= 4 then
 			FxPieces.shafts(P, at, R)
@@ -1270,7 +1561,7 @@ function FxPieces.dust(P: any, at: Vector3, R: number, o: any?)
 			local d = round((i + rnd() * 0.6) / n * 2 * pi)
 			local inward = o.inward == true
 			local from = g + d * (if inward then R else R * 0.3)
-			s.emit("puff", { at = from, vel = d * R * (if inward then -2.2 else 2.6) + UP * 0.8, drag = 3, life = (o.life or 0.7) * (0.8 + rnd() * 0.4), size = { { 0, R * 0.22 }, { 0.4, R * 0.5 }, { 1, R * 0.62 } }, alpha = { { 0, 0 }, { 0.15, o.alpha or 0.55 }, { 1, 0 } }, color = stone:Lerp(Color3.fromRGB(150, 140, 130), 0.5), rot = rnd() * 360, spin = (rnd() - 0.5) * 60, dark = true })
+			s.emit("puff", { own = P.me, at = from, vel = d * R * (if inward then -2.2 else 2.6) + UP * 0.8, drag = 3, life = (o.life or 0.7) * (0.8 + rnd() * 0.4), size = { { 0, R * 0.22 }, { 0.4, R * 0.5 }, { 1, R * 0.62 } }, alpha = { { 0, 0 }, { 0.15, o.alpha or 0.55 }, { 1, 0 } }, color = stone:Lerp(Color3.fromRGB(150, 140, 130), 0.5), rot = rnd() * 360, spin = (rnd() - 0.5) * 60, dark = true })
 		end
 	end)
 end
@@ -1327,12 +1618,23 @@ function FxPieces.wave(P: any, from: Vector3, dir: Vector3, len: number, w: numb
 		local base = CFrame.lookAt(at, at + d) * A(rad(24), 0, rad((i % 2 * 2 - 1) * 10))
 		later((o.t0 or 0) + len * i / n / speed, function()
 			local life = 0.62
-			part(P, nil, { Name = "Ridge", Size = V(w * 0.8, h, 0.7), CFrame = base * F(0, -h, 0), Color = o.color or stone:Lerp(BLACK, 0.2), Material = o.mat or mat, Transparency = o.tr or 0 }, life, function(p, k)
-				local t = k * life
-				local up = out(clamp(t / 0.08, 0, 1))
-				local sink = clamp((t - 0.3) / 0.32, 0, 1)
-				p.CFrame = base * F(0, -h * 0.6 + h * 0.9 * up - h * sink * sink * 1.2, 0)
-			end)
+			-- (three broken pieces of the floor side by side, never one plank)
+			local gems = Fx.gems() and not o.mat
+			for j = -1, 1 do
+				local h2 = h * (if j == 0 then 1.15 else 0.75 + rnd() * 0.2)
+				local seat = base * F(j * w * 0.27, 0, math.abs(j) * w * 0.12) * A(0, j * -0.4 + (rnd() - 0.5) * 0.4, j * -0.24)
+				local tone = o.color or stone:Lerp(BLACK, 0.12 + rnd() * 0.2)
+				part(P, if gems then nil else Enum.PartType.Wedge, { Name = "Ridge", Gem = if gems then (if (i + j) % 2 == 0 then "slabA" else "slabB") else nil, Size = V(w * 0.36, h2, 0.55 + w * 0.06), CFrame = seat * F(0, -h2, 0), Color = tone, Material = o.mat or mat, Transparency = o.tr or 0 }, life, function(p, k)
+					local t = k * life
+					local up = out(clamp((t - math.abs(j) * 0.02) / 0.08, 0, 1))
+					local sink = clamp((t - 0.3) / 0.32, 0, 1)
+					p.CFrame = seat * F(0, -h2 * 0.6 + h2 * 0.95 * up - h2 * sink * sink * 1.3, 0)
+				end)
+			end
+			local bed = spr("shardbed")
+			if bed and i % 2 == 1 and not o.mat then
+				bed.emit("shardbed", { own = P.me, frames = i % 4, at = at + UP * h * 0.3, life = 0.9, aspect = 2, size = { { 0, h * 0.3 }, { 0.12, h * 0.95 }, { 1, h * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.deep, bright = lit(2.4) })
+			end
 			if i % 2 == 0 then
 				stroke(P, at + side * w * 0.5 + UP * 0.1, at - side * w * 0.5 + UP * 0.1, 0.12, { color = P.core, draw = 0.04, hold = 0.12, fade = 0.3 })
 			end
@@ -1501,7 +1803,14 @@ function FxPieces.seal(P: any, at: Vector3, R: number, life: number, o: any?)
 		end
 		return c
 	end
+	-- (while a Hunter with a class upgrade winds up, it is wider, and every other ring the second colour)
+	if P.winding then
+		R *= 1 + 0.26 * P.grade
+	end
 	for ri, ring in fig.rings or {} do
+		if P.winding and P.second then
+			fade.color = if ri % 2 == 1 then P.second else o.color or P.core
+		end
 		if P.low and ri > 2 then
 			break
 		end
@@ -1626,7 +1935,7 @@ function FxPieces.shockwall(P: any, at: Vector3, R: number, o: any?)
 	local s = spr("shockring", "plane")
 	if s then
 		for i = 0, if P.low then 0 else 1 do
-			s.plane("shockring", { at = g + UP * (0.1 - i * 0.02), normal = UP, delay = (o.t0 or 0) + i * 0.09, life = dur + 0.2, size = { { 0, R * 0.4 }, { 0.6, R * 1.9 }, { 1, R * (2.1 + i * 0.3) } }, alpha = { { 0, 0.9 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then P.hot else P.core, bright = lit(1.6), rot = rnd() * 360 })
+			s.plane("shockring", { own = P.me, at = g + UP * (0.1 - i * 0.02), normal = UP, delay = (o.t0 or 0) + i * 0.09, life = dur + 0.2, size = { { 0, R * 0.4 }, { 0.6, R * 1.9 }, { 1, R * (2.1 + i * 0.3) } }, alpha = { { 0, 0.9 }, { 0.5, 0.6 }, { 1, 0 } }, color = if i == 0 then P.hot else P.core, bright = lit(1.6), rot = rnd() * 360 })
 		end
 	end
 end
@@ -1667,6 +1976,20 @@ function FxPieces.petals(P: any, at: Vector3, R: number, n: number, o: any?)
 		local c = count(P, n, 4)
 		local gems = Fx.gems()
 		local life = o.life or 1.1
+		local feather = if P.soft or not gems then spr("feather") else nil
+		if feather then
+			-- (a Healer's are feathers of light: thrown up, then hanging and turning as they come down)
+			for i = 1, c do
+				local d = round(i * 2.4 + rnd())
+				local w = (0.9 + rnd() * 0.7) * (0.7 + P.s * 0.4)
+				local go = R * (0.45 + rnd() * 0.65)
+				local up = (o.rise or 3) * (0.6 + rnd() * 0.7)
+				local inward = o.inward == true
+				feather.emit("feather", { own = P.me, at = at + (if inward then d * go + UP * up else d * 0.4), follow = P.shift, vel = (if inward then -d * go - UP * up * 0.8 else d * go * 2.6 + UP * up * 3) * (if inward then 1 / life else 1), drag = if inward then 0 else 2.6, accel = if inward then nil else V(0, -1.1, 0), delay = rnd() * 0.12, life = life * (0.85 + rnd() * 0.4), aspect = 0.5,
+					size = { { 0, w * 0.4 }, { 0.15, w }, { 1, w * 0.9 } }, alpha = { { 0, 0 }, { 0.08, 1 }, { 0.65, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.3), color1 = P.hue, bright = lit(2.4), rot = rnd() * 360, spin = (rnd() - 0.5) * 150 })
+			end
+			return
+		end
 		for i = 1, c do
 			local a = i * 2.4 + rnd()
 			local d = round(a)

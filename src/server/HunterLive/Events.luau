@@ -223,7 +223,7 @@ function Events.install(L: any): any
 	local function crowdRank(list: { Player }?): number
 		local ranks = {}
 		for _, p in list or cityPlayers() do
-			local r = rankOfPlayer(p)
+			local r = if E.away and E.away(p) and list == nil then 0 else rankOfPlayer(p)
 			if r > 0 then
 				table.insert(ranks, r)
 			end
@@ -470,6 +470,7 @@ function Events.install(L: any): any
 		for _, e in list do
 			local session = S.sessions[e.player]
 			local own = math.clamp(math.max(1, rankOfPlayer(e.player)), 1, 6)
+			local mult = mult * (ev.less and ev.less[e.player] or 1) -- (ev.less: an island already paid them today)
 			local f = (0.5 + 0.5 * e.rel) * mult
 			local r = {
 				xp = math.floor(R.xp[math.clamp(ev.rank, 1, 6)] * f + 0.5),
@@ -2013,12 +2014,27 @@ function Events.install(L: any): any
 	function E.bigFree(now: number): boolean
 		return E.bigWait(now) <= 0
 	end
+	-- (the director's street events: while an island has its arc they go on for whoever stayed,
+	-- server/HunterLive/IslandArcs puts its own in place of this)
+	function E.streetWait(now: number): number
+		return E.bigWait(now)
+	end
 	function E.bigTake(now: number, what: string?)
 		E.stagger.last = now
 		E.stagger.what = what
 	end
-	local function direct(now: number, city: { Player })
+	local function direct(now: number, everyone: { Player })
 		local T = E.timers
+		-- (E.away: out on an island. The streets' events are for the ones who are here)
+		local city = everyone
+		if E.away then
+			city = {}
+			for _, p in everyone do
+				if not E.away(p) then
+					table.insert(city, p)
+				end
+			end
+		end
 		if #city == 0 then
 			return
 		end
@@ -2044,9 +2060,9 @@ function Events.install(L: any): any
 			end
 		end
 		if now >= T.minor then
-			if not E.bigFree(now) then
+			if E.streetWait(now) > 0 then
 				-- (something big began a moment ago: this one waits its turn)
-				T.minor = now + E.bigWait(now) + rng:NextNumber(10, 40)
+				T.minor = now + E.streetWait(now) + rng:NextNumber(10, 40)
 			else
 				local speed = math.max(0.5, 1 / (1 + 0.12 * (#city - 1)))
 				T.minor = now + rng:NextNumber(cfg.every[1], cfg.every[2]) * speed

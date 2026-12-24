@@ -1088,7 +1088,8 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 		return cardFor(cfg, sim, cards.raid, rank)
 	end
 	-- (a rank card is not a licence: without one, nobody asks to see it)
-	local active = prank > 0 and (life.flags.licensed == true or cfg.awakening == nil)
+	-- (a licence at 12 opens the city's Gates; the emergency line rings for grown Hunters, 16 up)
+	local active = prank > 0 and ((life.flags.licensed == true and life.age >= 16) or cfg.awakening == nil)
 	local sameDistrict = inc.district == life.district
 	if not sameDistrict then
 		return nil, nil, 0
@@ -1415,6 +1416,53 @@ local function ordinal(n: number): string
 end
 HW.ordinal = ordinal
 
+-- THE LICENCE (the owner: at 12, "with no other hassle"): it comes with the rank, on Rank Day, in
+-- the same card. Whoever left it there, awakened some other way, or has a save from when it came
+-- at 16, gets it at one press: no exam, no fee, no waiting. The view says when (hw.canLicence).
+function HW.canLicence(sim: any, life: any): boolean
+	local cfg = cfgOf(sim.pack)
+	local rd = cfg and cfg.awakening and cfg.awakening.rankDay
+	return rd ~= nil and life.alive == true and not life.flags.licensed and not life.flags.world_rewritten
+		and (life.age or 0) >= (rd.licenceAge or 12) and HW.playerRank(sim, life) >= 1
+end
+function HW.getLicence(sim: any, life: any, report: any): (boolean, string?)
+	if life.flags.licensed then
+		return false, "You already have your licence."
+	elseif not HW.canLicence(sim, life) then
+		return false, HW.cityClosed(sim, life) or "There are no Gates in this world."
+	end
+	life.flags.licensed = true
+	life.flags.unregistered = nil
+	life.flags.rd_licence_offered = true
+	-- (the letter that asks the same thing has nothing left to ask)
+	local at = table.find(life.queue, "rd_licence")
+	if at then
+		table.remove(life.queue, at)
+	end
+	sim:push(life, report, { kind = "log", text = "You signed your name at the Association's desk. It's official now: you're a licensed Hunter." })
+	return true, nil
+end
+-- why the city's door (and a public raid) is shut for this life; nil: it's open
+function HW.cityClosed(sim: any, life: any): string?
+	if life.flags.world_rewritten then
+		return "There are no Gates in this world. Restore them in MORE."
+	elseif (life.age or 0) < 12 then
+		return "The city opens at 12, after Rank Day."
+	elseif HW.playerRank(sim, life) < 1 then
+		return if life.flags.aw_done then "Answer your Rank Day card first." else "Rank Day comes first. Press +1 YEAR."
+	elseif not life.flags.licensed then
+		return "Press GET MY LICENCE first. It's free."
+	end
+	return nil
+end
+local function rankDayCards(rd: any): { string }
+	local out = { rd.levelerCard or "aw_leveler" }
+	for i = 1, 6 do
+		table.insert(out, (rd.card or "aw_rankday_") .. HW.rankLetter(i))
+	end
+	return out
+end
+
 function HW.awakening(sim: any, life: any, cfg: any)
 	local aw = cfg.awakening
 	if not aw then
@@ -1460,16 +1508,26 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 	end
 	local rd = aw.rankDay
-	-- LICENCE DAY: a child ranked on Rank Day goes home with a rank card; at the licence age
-	-- (16) the Association asks once whether they want a Hunter's licence (rd.licenceCard)
-	if rd and prank >= 1 and life.flags.rank_day and life.flags.unregistered and not life.flags.licensed
-		and not life.flags.rd_licence_offered and life.age >= (rd.licenceAge or 16) and sim.eventsById[rd.licenceCard or "rd_licence"] then
+	-- THE LICENCE comes with the rank (Events/RankDay). A life with a rank and no licence that was
+	-- never asked (an old save, a rank a story gave) is asked once (rd.licenceCard)
+	if rd and HW.canLicence(sim, life) and not life.flags.rd_licence_offered and sim.eventsById[rd.licenceCard or "rd_licence"] then
 		life.flags.rd_licence_offered = true
 		table.insert(life.queue, rd.licenceCard or "rd_licence")
 	end
 	if prank == 0 and rd then
 		-- RANK DAY: mandatory, once. At 12 (or the year the Association opened, for a life
 		-- already older): everyone is measured, and everyone gets a rank.
+		if life.flags.aw_done and life.age >= (rd.age or 12) then
+			-- (the orb has read this life, and its card was lost on the way: it comes back, as it was)
+			for _, id in rankDayCards(rd) do
+				if life.flags["hw_on_" .. id] and sim.eventsById[id] then
+					if life.pending ~= id and not table.find(life.queue, id) then
+						table.insert(life.queue, 1, id)
+					end
+					break
+				end
+			end
+		end
 		if life.flags.aw_done or life.age < (rd.age or 12) or (life.year or 0) < (rd.fromYear or 1) then
 			return
 		end
@@ -2034,6 +2092,7 @@ function HW.summary(sim: any, life: any): any
 	end
 	return {
 		here = here, licensed = life.flags.licensed == true,
+		canLicence = HW.canLicence(sim, life) or nil, -- (GET MY LICENCE: the life screen's button)
 		mode = gw.mode,
 		modeName = mode.name,
 		gateYear = life.year - cfg.firstYear,

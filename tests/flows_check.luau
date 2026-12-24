@@ -6,7 +6,7 @@
 	plays one life the way a player would, pressing the real buttons:
 
 	  1. the main menu: NEW LIFE -> CREATE MY CHARACTER -> the creator -> born -> the life screen
-	  2. the HUNTER HUB: "Skip to 12" -> Rank Day (the exam's result) -> Licence Day at 16
+	  2. the HUNTER HUB: "Skip to 12" -> Rank Day -> the licence in the same card, or by its button
 	  3. the HUB's "Enter city": the server walks the Hunter in, the client's dock comes up
 	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
 	     back out
@@ -152,17 +152,69 @@ Rig.run(h, function()
 			end)
 			h.wait(0.5)
 		end
-		-- (the cards of the years: Rank Day's rank card, then Licence Day at 16: Get your licence)
-		for _ = 1, 10 do
-			if life.flags.licensed then
+		-- THE LICENCE AT 12 (the owner: "with no other hassle"): the rank card has it; here the
+		-- player says "Not now", and the button on the life screen gives it at one press
+		local HW = h.S.Engine.HunterWorld
+		check(type(life.pending) == "string" and string.sub(life.pending, 1, 3) == "aw_", "the Rank Day card is up", life.pending)
+		if h.has("SkipDialogue") then
+			h.press("SkipDialogue")
+			h.wait(0.2)
+		end
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.6)
+		life = h.serverLife()
+		check(HW.playerRank(h.S.sim, life) >= 1 and life.age == 12, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
+		check(life.flags.licensed == true, "and the Hunter licence came with it, at 12, in the same press", life.age)
+		check(life.gear and life.gear.weapon ~= nil, "with the class's weapon", life.gear and life.gear.weapon)
+	end)
+	step("GET MY LICENCE", function()
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
 				break
 			end
-			h.liveYears(1)
-			life = h.serverLife()
+			h.wait(0.5)
 		end
-		local HW = h.S.Engine.HunterWorld
-		check(HW.playerRank(h.S.sim, life) >= 1, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
-		check(life.flags.licensed == true, "and the Hunter licence is collected", life.age)
+		h.clearPending()
+		life = h.serverLife()
+		-- (as if they had said Not now, or an old save)
+		life.flags.licensed = nil
+		life.flags.unregistered = true
+		h.pushLife()
+		h.wait(0.4)
+		local function cityWord(): string
+			local walk = h.find("WalkCity")
+			local w = walk and walk:FindFirstChild("Word", true)
+			return if w then w.Text else ""
+		end
+		check(cityWord() == "GET MY LICENCE", "no licence: the city button is GET MY LICENCE", cityWord())
+		check(h.press("WalkCity"), "one press")
+		h.wait(0.6)
+		life = h.serverLife()
+		check(life.flags.licensed == true and not life.flags.unregistered, "licensed", life.age)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		check(cityWord() == "ENTER CITY", "and the same button says ENTER CITY", cityWord())
+		check(h.S.Engine.HunterWorld.cityClosed(h.S.sim, life) == nil, "the city's door is open to a twelve-year-old")
+		-- the Association's screen has the same button
+		life.flags.licensed = nil
+		h.pushLife()
+		h.actions.openAssociation()
+		h.wait(0.8)
+		check(h.pressText("GET MY LICENCE"), "the Association's screen offers it too")
+		h.wait(0.6)
+		check(h.serverLife().flags.licensed == true, "and one press there is enough")
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.closeSheets()
 	end)
 	-- (the owner: "put the gears UI in the hunter hub area instead of the current inventory
 	-- thing": the hub has a Gear row that opens the one Gear page; MORE no longer lists Gear)
@@ -214,7 +266,8 @@ Rig.run(h, function()
 		check(ok and h.has("HunterLiveGui"), "the walked city's screen starts (client/HunterLive)", err)
 	end)
 	-- (the city's one menu, client/UI/CityMenu: the corner's MENU button, then the entry)
-	local ENTRY = { [7] = "home", [6] = "taxi", [9] = "title" }
+	local ENTRY = { [7] = "map", [6] = "map", [9] = "title" }
+	local ON_MAP = { [7] = "Go_home", [6] = "Go_taxi" } -- (the ways to get about are on the map)
 	local function dock(order: number): boolean
 		if order == -1 then
 			return h.press("Corner_bag")
@@ -227,7 +280,12 @@ Rig.run(h, function()
 				h.wait(0.2)
 			end
 		end
-		return h.press("Menu_" .. ENTRY[order])
+		local ok = h.press("Menu_" .. ENTRY[order])
+		if ON_MAP[order] then
+			h.wait(0.3)
+			return h.press(ON_MAP[order])
+		end
+		return ok
 	end
 
 	-- ── 3. into the city ──
@@ -299,31 +357,24 @@ Rig.run(h, function()
 		S.HunterForge.openFor(p1)
 		h.wait(0.8)
 		check(h.has("Forge"), "at the counter the Forge opens")
-		check(h.press("Tab_buy"), "its BUY tab")
+		check(h.press("Tab_shop"), "its SHOP tab")
 		h.wait(0.5)
-		local forge = h.find("Forge")
 		local m0 = life.money
 		local stash0 = #(life.stash or {})
 		local weapon0 = life.gear and life.gear.weapon
-		-- the cheapest E-grade weapon it sells, by its row's BUY
-		local pickBtn, pickPrice = nil, math.huge
-		for _, d in (forge and forge:GetDescendants()) or {} do
-			if d:IsA("TextButton") and d.Name == "Act" and d.Text == "BUY" then
-				local row = d.Parent and d.Parent.Parent
-				local facts = row and row:FindFirstChild("Facts")
-				local name = row and row:FindFirstChild("WeaponName")
-				if facts and name and string.find(facts.Text, "E-grade", 1, true) then
-					local digits = string.match(facts.Text, "([%d%.,]+) million") or string.match(facts.Text, "([%d%.,]+)M")
-					local price = tonumber((string.gsub(digits or "", ",", ""))) or 0
-					if price < pickPrice then
-						pickBtn, pickPrice = d, price
-					end
-				end
+		-- the cheapest E-grade weapon of this Hunter's class: its picture, then the one button
+		local view = h.call("fgOpen", {})
+		local cheap = nil
+		for _, r in (view and view.forge and view.forge.shop) or {} do
+			if r.grade == "E" and r.enabled and (not view.forge.class or r.class == view.forge.class) and (not cheap or r.price < cheap.price) then
+				cheap = r
 			end
 		end
-		check(pickBtn ~= nil, "an E-grade weapon is on the BUY tab")
-		if pickBtn then
-			h.press(pickBtn)
+		check(cheap ~= nil, "an E-grade weapon is in the shop, and it can be paid")
+		if cheap then
+			check(h.press("Item_" .. cheap.id), "its picture is there to press")
+			h.wait(0.4)
+			check(h.press("Do"), "and one button buys it")
 			h.wait(0.8)
 			h.settle()
 		end
@@ -339,6 +390,110 @@ Rig.run(h, function()
 		pcall(function()
 			h.ui("ForgeUI").close()
 		end)
+	end)
+
+	-- ── 4b. the Forge's work: a star struck in time, an enchant set, a show skipped ──
+	section("4b. at the anvil: a star, an enchant, their shows")
+	step("the anvil", function()
+		local life = L()
+		life.money = 9e6
+		life.mats = { crystals = 9000, cores = { 40, 40, 40, 40, 40, 40 } }
+		h.pushLife()
+		S.HunterForge.openFor(p1)
+		h.wait(0.9)
+		local id = bought or life.gear.weapon
+		local FU = h.ui("ForgeUI")
+		local function weaponNow(): string?
+			local v = h.call("fgOpen", {})
+			local best = nil
+			for _, w in (v and v.forge and v.forge.weapons) or {} do
+				if w.gear == id then
+					best = w
+				end
+			end
+			return best
+		end
+		check(weaponNow() ~= nil, "the weapon is on the strip")
+		local stage = nil
+		-- a star, with every strike pressed 150 ms late: a phone on a slow line
+		-- (on a screen of its own: a panel straight under PlayerGui is never drawn)
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "AnvilCheck", ResetOnSpawn = false, Parent = h.gui })
+		local handle = FU.open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, function() end)
+		h.wait(0.6)
+		stage = handle.stage
+		handle.select(id)
+		h.wait(0.3)
+		local gearBefore = id
+		local money0 = L().money
+		check(h.press("Do"), "FORGE STAR can be pressed")
+		h.wait(0.12)
+		local lifeW = L()
+		local newId = nil
+		for _, g in { lifeW.gear.weapon, table.unpack(lifeW.stash or {}) } do
+			g = if type(g) == "table" then g.id else g
+			if type(g) == "string" and g ~= gearBefore and string.sub(g, 1, #"w_") == "w_" and string.gsub(g, "_%d.*$", "") == string.gsub(gearBefore, "_%d.*$", "") then
+				newId = g
+			end
+		end
+		check(newId ~= nil and lifeW.money < money0, "the star is on the weapon and paid before the show is over", newId)
+		check(stage.busy(), "and the show runs")
+		local FS = h.ui("ForgeStage")
+		local T = FS.TIMES.long
+		local xp0 = (lifeW.weaponXp or {})[newId or ""] or 0
+		-- (0.12 s are gone; each blow lands at heat + over + beat * i - 0.06)
+		local gone = 0.12
+		for i = 1, 3 do
+			local at = T.heat + T.over + T.beat * i - 0.06 + 0.15
+			h.wait(at - gone)
+			gone = at
+			stage.press()
+		end
+		h.wait(FS.length(false) - gone + 1)
+		check(not stage.busy(), "the show ends by itself")
+		local xp1 = (L().weaponXp or {})[newId or ""] or 0
+		check(xp1 - xp0 == 3 * S.HunterForge.STRIKE_XP or xp1 - xp0 == 18, "three strikes 150 ms late all count: +18 weapon XP", xp1 - xp0)
+		h.call("fgStruck", { act = "star", n = 3 })
+		check(((L().weaponXp or {})[newId or ""] or 0) == xp1, "and the same show can't be paid twice")
+		check(L().flags.seen_forge_star == true, "the next one is the short one")
+		-- the circle: an enchant, its show skipped at once
+		handle.tab("enchant")
+		h.wait(0.3)
+		check(h.find("Family_edge") ~= nil and h.find("Family_great") ~= nil, "a free socket offers its families")
+		check(h.press("Family_edge"), "a family opens")
+		h.wait(0.2)
+		check(h.press("Pick_keen"), "Keen is in it")
+		h.wait(0.2)
+		check(h.press("Do"), "SET IT IN THE CIRCLE")
+		h.wait(0.2)
+		check(stage.busy(), "the stone comes down")
+		stage.skip()
+		h.wait(0.6)
+		check(not stage.busy(), "a skip ends it at once")
+		local has = false
+		for _, g in { L().gear.weapon, table.unpack(L().stash or {}) } do
+			g = if type(g) == "table" then g.id else g
+			if type(g) == "string" and string.find(g, "keen", 1, true) then
+				has, id = true, g
+			end
+		end
+		check(has, "and the enchant is on the weapon all the same")
+		-- taken off again: asked twice
+		handle.select(id)
+		handle.socket(1)
+		h.wait(0.3)
+		check(h.press("TakeOff"), "TAKE IT OFF asks first")
+		h.wait(0.2)
+		local still = L().gear.weapon == id or table.find(L().stash or {}, id) ~= nil
+		check(still, "one press takes nothing")
+		h.press("TakeOff")
+		h.wait(0.6)
+		check(L().gear.weapon ~= id and table.find(L().stash or {}, id) == nil, "the second one does")
+		if bought then
+			bought = newId
+		end
+		FU.close()
 	end)
 
 	-- ── 5. the dock's INVENTORY: the one Gear page, EQUIP ──
@@ -613,6 +768,59 @@ Rig.run(h, function()
 			h.ui("ForgeUI").close()
 		end)
 		S.handlers.hwGuildHome(p1, S.sessions[p1], { op = "return" })
+	end)
+
+	-- ── 10c. a birthday while you walk: its card waits at home ──
+	-- (the year can turn in the city: the whole crew ages together, or an admin does it. The card
+	-- isn't put over the street, is not lost, and is up when you are back on the life screen)
+	section("10c. a year that turns in the city")
+	step("a birthday in the city", function()
+		local life = L()
+		check(walking() and HL and HL.walking, "walking the city")
+		life.pending = nil
+		local age0 = life.age
+		local res = S.ageUpNow(p1, S.sessions[p1])
+		check(res and res.ok and life.age == age0 + 1, "a year turns in the city", res and res.error)
+		-- (whatever the year dealt, Rank Day's own card is the one that must not be lost)
+		life.pending = nil
+		life.flags.aw_done, life.flags.licensed = nil, nil
+		life.pending = "aw_rankday_E"
+		res.life = S.sim:view(life)
+		res.applyAll = true
+		S.pushTo(p1, res)
+		h.wait(3)
+		check(life.pending == "aw_rankday_E", "Rank Day waits on the server", life.pending)
+		check(not h.has("EventCard") and not h.has("RankDay"), "nothing opens over the street")
+		HL.goLife()
+		h.wait(2)
+		h.settle()
+		check(not (HL and HL.walking), "back in the life")
+		for _ = 1, 60 do
+			if h.has("EventCard") then
+				break
+			end
+			if h.has("SkipDialogue") then
+				h.press("SkipDialogue")
+			end
+			h.wait(0.5)
+		end
+		check(h.has("EventCard"), "and the Rank Day card is on the screen")
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		h.settle()
+		h.wait(0.8)
+		life = L()
+		check(life.pending ~= "aw_rankday_E" and life.flags.licensed == true, "one press: licensed", life.pending)
+		for _ = 1, 40 do
+			if not h.has("ExamResult") then
+				break
+			end
+			h.wait(0.5)
+		end
+		h.clearPending()
+		h.actions.walkCity()
+		h.wait(2)
+		h.settle()
+		check(walking() and HL and HL.walking, "and back into the city")
 	end)
 
 	-- ── 11. MAIN MENU from the city, and back in ──

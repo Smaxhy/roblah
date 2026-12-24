@@ -90,8 +90,59 @@ Theme.sizes = {
 --   xl 24  between big blocks
 --   xxl 32 around a lone message
 Theme.space = { xs = 4, s = 8, m = 12, l = 16, xl = 24, xxl = 32 }
--- TYPE SIZES (docs/GUI.md): a hero line, a window's title, a card's title, a sentence, a caption
-Theme.type = { hero = 34, title = 22, head = 17, body = 14, small = 12, key = 11 }
+-- TYPE SIZES (docs/GUI.md): a hero line, a window's title, a card's title, a sentence, a button's or
+-- a tab's words, a caption. big, stage and giant are numbers and letters of a staged moment.
+-- Nothing on a screen is another size (tests/theme_check).
+Theme.type = { small = 12, label = 13, body = 14, head = 17, title = 22, big = 28, hero = 34, stage = 48, giant = 72, letter = 120 }
+-- CORNERS: a thin bar or tick, a tag, a row or a button, a panel, a window. (Round: Kit.round)
+Theme.radius = { hair = 3, tag = 5, row = 8, panel = 10, window = 12 }
+function Theme.snapRadius(r: number): number
+	local best, gap = 8, math.huge
+	for _, v in Theme.radius do
+		local d = math.abs(v - r)
+		if d < gap or (d == gap and v < best) then
+			best, gap = v, d
+		end
+	end
+	return best
+end
+-- FIXED COLOURS, for what a colour means (docs/GUI.md): the same everywhere, safe to read before
+-- the look is chosen. red danger or loss, gold won and rare, green gain, blue mana and links,
+-- violet the strange, orange effort, teal the city; the greys are the panels'. dim is the same
+-- colour as a ground: a band or a plate that has it.
+Theme.tint = {
+	blood = Color3.fromRGB(224, 76, 82), -- (Health, and the blow you can only get away from)
+	red = Color3.fromRGB(244, 110, 112),
+	orange = Color3.fromRGB(240, 142, 76),
+	gold = Color3.fromRGB(232, 198, 116),
+	green = Color3.fromRGB(112, 210, 152),
+	teal = Color3.fromRGB(120, 200, 212),
+	blue = Color3.fromRGB(120, 170, 255),
+	violet = Color3.fromRGB(180, 160, 236),
+	white = Color3.fromRGB(255, 255, 255),
+	text = Color3.fromRGB(242, 243, 246),
+	silver = Color3.fromRGB(206, 214, 226),
+	sub = Color3.fromRGB(178, 184, 194),
+	faint = Color3.fromRGB(128, 134, 145),
+	stroke = Color3.fromRGB(66, 71, 80),
+	panelHi = Color3.fromRGB(35, 38, 44),
+	panel = Color3.fromRGB(23, 25, 29),
+	panelLo = Color3.fromRGB(16, 18, 21),
+	shade = Color3.fromRGB(8, 9, 11),
+}
+Theme.dim = {}
+for k, c in Theme.tint do
+	Theme.dim[k] = Theme.tint.panel:Lerp(c, 0.24)
+end
+-- how rare a thing is: the item's own mark and name, nowhere else
+Theme.rarity = {
+	common = Theme.tint.sub,
+	uncommon = Theme.tint.green,
+	rare = Theme.tint.blue,
+	epic = Color3.fromRGB(186, 128, 250),
+	legendary = Color3.fromRGB(255, 196, 84),
+	unreal = Color3.fromRGB(255, 92, 120),
+}
 -- HOW LONG THINGS TAKE, in seconds: a press, a hover, a panel opening and closing, a bar moving
 Theme.motion = { tap = 0.08, quick = 0.14, panel = 0.18, close = 0.12, bar = 0.35, moment = 1.4 }
 -- the height of every button in a row (a row's buttons are always the same height)
@@ -397,6 +448,26 @@ function Theme.apply(theme: any)
 		c.panelLo = rgb(theme.panelLo) or panel:Lerp(Color3.new(0, 0, 0), 0.3)
 	end
 	Theme.applied = theme
+end
+
+--[[
+	THE LIGHT OF A LIFE: the one colour the life screen takes besides your class's. Where you live
+	gives most of it, how old you are and the season of the year the rest, so a childhood in Mapo
+	and an old age in Gangnam don't look the same. Only for washes and small marks, never for words
+	that mean something.
+]]
+local PLACE_LIGHT = { "blue", "teal", "orange", "violet", "green", "gold" }
+local SEASON_LIGHT = { "green", "gold", "orange", "silver" }
+function Theme.lifeLight(age: number?, year: number?, place: string?): Color3
+	local n = 0
+	for i = 1, #(place or "") do
+		n += string.byte(place :: string, i) * i
+	end
+	local home = Theme.tint[PLACE_LIGHT[n % #PLACE_LIGHT + 1]]
+	local a = age or 20
+	local years = if a < 12 then Theme.tint.gold elseif a < 20 then Theme.tint.teal elseif a < 60 then home else Theme.tint.silver
+	local season = Theme.tint[SEASON_LIGHT[math.floor(year or 0) % #SEASON_LIGHT + 1]]
+	return home:Lerp(years, 0.45):Lerp(season, 0.2)
 end
 
 return Theme

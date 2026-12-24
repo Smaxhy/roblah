@@ -69,6 +69,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local WeaponFx = {}
 WeaponFx.parent = nil :: Instance?
@@ -238,6 +239,7 @@ local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, 
 	p.Transparency = transparency or 0
 	p.Name = "Fx"
 	p.Parent = parent
+	Shipped.wear(p)
 	return p
 end
 
@@ -1366,7 +1368,7 @@ function WeaponFx.equip(model: Model, opts: any?)
 		local hot = if CombatFx.high() then 3 else 1.6
 		local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 3)
 		for i = 1, math.min(#pieces, 2 + stars + (if shiny then 2 else 0)) do
-			local pp = pieces[i].Position + Vector3.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4)
+			local pp = pieces[i].CFrame.Position + Vector3.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4)
 			S.emit("star", { at = pp, delay = (i - 1) * 0.06, life = 0.4, size = { { 0, 0.1 }, { 0.3, 0.9 + 0.2 * stars }, { 1, 0.1 } }, alpha = { { 0, 1 }, { 1, 0.2 } }, color = if shiny then GOLD else Color3.new(1, 1, 1):Lerp(color, 0.35), bright = hot, rot = math.random() * 90, spin = 200 })
 		end
 		if CombatFx.glowAt then

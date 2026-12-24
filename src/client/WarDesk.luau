@@ -186,11 +186,11 @@ function Desk.update(gui,root,call,toast,sound,d)
     if not chip or not chip.Parent then
         local T=Theme.colors
         chip=Kit.new("TextButton",{Name="Rally",Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,0),Position=U.new(.5,0,0,46),Size=U.new(.85,0,0,46),BackgroundColor3=T.panel,BackgroundTransparency=.1,BorderSizePixel=0,ZIndex=19,Parent=gui},{
-            Kit.new("UISizeConstraint",{MaxSize=Vector2.new(380,46)}),Kit.new("UICorner",{CornerRadius=UDim.new(0,10)}),
+            Kit.new("UISizeConstraint",{MaxSize=Vector2.new(380,46)}),Kit.Kit.corner(10),
         })
         chip.Activated:Connect(function()Desk.open(gui,call,toast)end)
         for i=1,2 do
-            Kit.new("TextLabel",{Name="Line"..i,BackgroundTransparency=1,Position=U.fromOffset(12,if i==1 then 4 else 24),Size=U.new(1,-24,0,if i==1 then 20 else 17),Text="",FontFace=if i==1 then Theme.fonts.display else Theme.fonts.uiMedium,TextSize=if i==1 then 15 else 12,TextScaled=true,TextColor3=if i==1 then T.text else T.sub,ZIndex=20,Parent=chip},{Kit.new("UITextSizeConstraint",{MaxTextSize=if i==1 then 15 else 12,MinTextSize=11})})
+            Kit.new("TextLabel",{Name="Line"..i,BackgroundTransparency=1,Position=U.fromOffset(12,if i==1 then 4 else 24),Size=U.new(1,-24,0,if i==1 then 20 else 17),Text="",FontFace=if i==1 then Theme.fonts.display else Theme.fonts.uiMedium,TextSize=if i==1 then 14 else 12,TextScaled=true,TextColor3=if i==1 then T.text else T.sub,ZIndex=20,Parent=chip},{Kit.new("UITextSizeConstraint",{MaxTextSize=if i==1 then 14 else 12,MinTextSize=12})})
         end
         Kit.stroke(T.strokeHi,1,Kit.KEYLINE).Parent=chip
     end

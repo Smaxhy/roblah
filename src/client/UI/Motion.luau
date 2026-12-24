@@ -343,19 +343,32 @@ local function focusRing(): Frame
 		Size = UDim2.new(1, 8, 1, 8),
 	})
 	make("UIStroke", { Color = color, Thickness = 2.5, Transparency = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = ringTemplate })
-	make("UICorner", { CornerRadius = UDim.new(0, 9), Parent = ringTemplate })
+	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = ringTemplate })
 	return ringTemplate :: Frame
 end
 
+-- (a press moves every button's edges the same few pixels, whatever its size: 5% of a small one, 1%
+-- of a row as wide as the page, nothing of a scrim)
+local function bySize(rec, k: number, px: number): number
+	local w = 0
+	pcall(function()
+		w = rec.button.AbsoluteSize.X
+	end)
+	if w <= 0 then
+		return k
+	end
+	local most = px * 2 / w
+	return 1 + math.clamp(k - 1, -most, most)
+end
 local function target(rec): number
 	if not rec.enabled or rec.loading then
 		return 1
 	end
 	if rec.pressed then
-		return rec.opts.press or PRESS
+		return bySize(rec, rec.opts.press or PRESS, 4)
 	end
 	if rec.hover or rec.focused then
-		return rec.opts.hover or HOVER
+		return bySize(rec, rec.opts.hover or HOVER, 3)
 	end
 	return 1
 end
@@ -457,6 +470,7 @@ function Motion.attach(button: GuiButton, opts: any?): any
 			Motion.ripple(button, pos)
 		end
 	end
+	rec.pressAt = pressAt
 	local function release()
 		if rec.pressed then
 			rec.pressed = false
@@ -528,6 +542,29 @@ function Motion.attach(button: GuiButton, opts: any?): any
 		end)
 	end
 	return rec
+end
+
+-- (client/UiSounds) a button that was made without UI/Motion gets it as it is first pointed at, and
+-- answers this very press. A box as big as the screen (a scrim) stays still.
+function Motion.wake(button: GuiButton, kind: string, input: any?)
+	if records[button] then
+		return
+	end
+	local rec = Motion.attach(button)
+	if kind == "press" then
+		rec.pressAt(input and input.Position)
+		if input and input.UserInputType == Enum.UserInputType.Touch then
+			Motion.haptic("tap")
+		end
+	elseif kind == "hover" then
+		if not touchOnly() then
+			rec.hover = true
+			settle(rec, 0.16, Enum.EasingStyle.Back)
+		end
+	else
+		rec.focused = true
+		settle(rec, 0.16, Enum.EasingStyle.Back)
+	end
 end
 
 function Motion.stateOf(button: Instance): any

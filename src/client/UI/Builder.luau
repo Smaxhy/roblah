@@ -93,7 +93,7 @@ function Builder.append(ctx, scroll: Instance, nextOrder, state, layer: Instance
 				Text = "",
 				LayoutOrder = i,
 				Parent = list,
-			}, { Kit.corner(2), Kit.padding(8, 12, 8, 12), Kit.list(2) })
+			}, { Kit.corner(3), Kit.padding(8, 12, 8, 12), Kit.list(2) })
 			local stroke = Kit.stroke(C.stroke, 1, 0.4)
 			stroke.Parent = b
 			Kit.text({
@@ -154,7 +154,7 @@ function Builder.append(ctx, scroll: Instance, nextOrder, state, layer: Instance
 				TextColor3 = color,
 				LayoutOrder = i,
 				Parent = grid,
-			}, { Kit.corner(2) })
+			}, { Kit.corner(3) })
 			Kit.stroke(C.stroke, 1, 0.4).Parent = b
 			b.Activated:Connect(function()
 				state.style = p.style or state.style
@@ -227,7 +227,7 @@ function Builder.append(ctx, scroll: Instance, nextOrder, state, layer: Instance
 				TextColor3 = color,
 				LayoutOrder = i,
 				Parent = grid,
-			}, { Kit.corner(2) })
+			}, { Kit.corner(3) })
 			local stroke = Kit.stroke(C.stroke, 1, 0.4)
 			stroke.Parent = b
 			cards[s.id] = { button = b, stroke = stroke, color = color }
@@ -277,12 +277,12 @@ function Builder.append(ctx, scroll: Instance, nextOrder, state, layer: Instance
 				Text = "",
 				LayoutOrder = i,
 				Parent = grid,
-			}, { Kit.corner(2), Kit.padding(8, 10, 8, 10), Kit.list(2) })
+			}, { Kit.corner(3), Kit.padding(8, 10, 8, 10), Kit.list(2) })
 			local stroke = Kit.stroke(C.stroke, 1, 0.45)
 			stroke.Parent = b
 			Kit.text({ Text = string.upper(Format.escape(t.name)), FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = b })
 			Kit.text({ Text = Format.escape(t.desc or ""), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
-			local mark = Kit.caps({ Text = "", FontFace = F.display, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 14), Parent = b })
+			local mark = Kit.caps({ Text = "", FontFace = F.display, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 14), Parent = b })
 			cards[t.id] = { button = b, stroke = stroke, mark = mark }
 			b.Activated:Connect(function()
 				local at = table.find(state.traits, t.id)
@@ -326,11 +326,11 @@ function Builder.append(ctx, scroll: Instance, nextOrder, state, layer: Instance
 			local def = info.stats and info.stats.defs and info.stats.defs[k]
 			local color = if def and def.color then Theme.rgb(def.color) else C.text
 			local row = new("Frame", { Name = "Points_" .. k, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = nextOrder(), Parent = scroll })
-			Kit.caps({ Text = if def then def.name else k, FontFace = F.display, TextSize = 15, TextColor3 = color, Size = UDim2.new(0.5, 0, 1, 0), Parent = row })
+			Kit.caps({ Text = if def then def.name else k, FontFace = F.display, TextSize = 14, TextColor3 = color, Size = UDim2.new(0.5, 0, 1, 0), Parent = row })
 			local value = Kit.caps({
 				Text = "+0",
 				FontFace = F.mono,
-				TextSize = 15,
+				TextSize = 14,
 				TextColor3 = C.text,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				AnchorPoint = Vector2.new(1, 0),
@@ -338,13 +338,13 @@ function Builder.append(ctx, scroll: Instance, nextOrder, state, layer: Instance
 				Size = UDim2.new(0, 56, 1, 0),
 				Parent = row,
 			})
-			Kit.button({ name = "Minus", text = "-", style = "ghost", size = UDim2.fromOffset(40, 32), position = UDim2.new(1, -104, 0, 2), anchor = Vector2.new(1, 0), textSize = 16, onClick = function()
+			Kit.button({ name = "Minus", text = "-", style = "ghost", size = UDim2.fromOffset(40, 32), position = UDim2.new(1, -104, 0, 2), anchor = Vector2.new(1, 0), textSize = 17, onClick = function()
 				if (state.alloc[k] or 0) > 0 then
 					state.alloc[k] -= 1
 					paint()
 				end
 			end }).Parent = row
-			Kit.button({ name = "Plus", text = "+", style = "secondary", size = UDim2.fromOffset(40, 32), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), textSize = 16, onClick = function()
+			Kit.button({ name = "Plus", text = "+", style = "secondary", size = UDim2.fromOffset(40, 32), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), textSize = 17, onClick = function()
 				if pointsLeft(ctx, state) > 0 and (state.alloc[k] or 0) < (build.maxPer or build.points) then
 					state.alloc[k] += 1
 					ctx.sound("click")

@@ -1346,12 +1346,12 @@ local STEPS = {
 	},
 	{
 		name = "v17-mod",
-		note = "The mod menu (v0.17), from the MOD button: the Power tab (every stat to 400, limit breaks, lifespan, techniques, trainers).",
+		note = "The mod menu (v0.17), from the MOD button: Build (stats, limits, techniques).",
 		run = function(h)
 			h.closeSheets()
 			h.assert(h.press("QuickMod"), "no MOD button for the admin")
 			h.wait(0.8)
-			h.assert(h.press("AdminTab_Power"), "no Power tab in the mod menu")
+			h.assert(h.press("AdminTab_build"), "no Build group in the mod menu")
 			h.wait(0.5)
 		end,
 	},
@@ -1410,35 +1410,14 @@ local STEPS = {
 	},
 	{
 		name = "v18-talents",
-		note = "The mod menu's Talents tab (v0.18): what they have, every talent by rarity and sin, and every trait, to give or take away.",
+		note = "The mod menu's search: talents by name, to give or take away.",
 		run = function(h)
 			h.closeSheets()
 			h.assert(h.press("QuickMod"), "no MOD button for the admin")
 			h.wait(0.8)
-			h.assert(h.press("AdminTab_Talents"), "no Talents tab in the mod menu")
-			h.wait(0.5)
-			h.assert(h.has("TalentGrid"), "no talent cards")
-		end,
-	},
-	{
-		name = "v18-fx-preview",
-		note = "The mod menu's Effects tab (v0.18): a 3D preview of Burn, you and a training dummy on the real stage.",
-		settle = 0.1,
-		run = function(h)
-			h.assert(h.press("AdminTab_Effects"), "no Effects tab in the mod menu")
-			h.wait(0.4)
-			h.assert(h.press("Fx3_4"), "no 3D Burn preview button")
-			h.wait(1.05)
-			h.assert(h.has("FxPreview"), "the 3D preview didn't open")
-		end,
-	},
-	{
-		name = "v18-fx-after",
-		note = "The preview ends by itself and the mod menu comes back.",
-		capture = false,
-		run = function(h)
-			h.wait(3.5)
-			h.assert(not h.has("FxPreview"), "the 3D preview didn't close")
+			h.find("Search").Text = "talent"
+			h.wait(0.6)
+			h.assert(h.has("ModAct_talent"), "the search doesn't find Talent")
 			h.closeSheets()
 		end,
 	},
@@ -2094,6 +2073,7 @@ local function makeHelpers(h)
 	function h.admin(payload)
 		local res = nil
 		local p = table.clone(payload)
+		p.sure = true -- (the menu asks once before some things)
 		if p.target == nil and p.op ~= "world" and p.op ~= "daily" and p.op ~= "announce" then
 			p.target = 4242
 		end

@@ -600,11 +600,17 @@ function Sim:salaryOf(life): number
 	if not life.career then
 		return 0
 	end
-	return self:salaryFor(life, life.career.id, life.career.rank)
+	-- (pack.lifeLoops) career.extra: what this life talked its boss into, on top of the post's pay
+	return math.floor(self:salaryFor(life, life.career.id, life.career.rank) * (1 + (tonumber(life.career.extra) or 0)) + 0.5)
 end
 
-function Sim:livingCost(life): number
+-- the rent alone, and with what a life has grown used to (pack.lifeLoops: habits, children, the bank)
+function Sim:rentOf(life): number
 	return math.floor((self:districtDef(life).cost or 0) * (self:sideDef(life).costMult or 1) + 0.5)
+end
+function Sim:livingCost(life): number
+	local loops = self.pack.lifeLoops
+	return self:rentOf(life) + (if loops then loops.cost(self, life) else 0)
 end
 
 -- the linked friend (another player) this event is about
@@ -4472,6 +4478,10 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 			self:push(life, report, { kind = "system", tone = "good", text = "You inherited: " .. table.concat(life.estateFrom.list, ", ") .. "." })
 		end
 	end
+	-- (pack.lifeLoops) how they were brought up, and whoever is still at home
+	if pack.lifeLoops and pack.lifeLoops.inherit then
+		pack.lifeLoops.inherit(self, parent, life)
+	end
 	-- (builds) an heir's own build (pack.builds)
 	if pack.builds then
 		pack.builds.atBirth(self, life, report)
@@ -4600,7 +4610,9 @@ function Sim:passive(life: any, report: any)
 		local jobsNeed = pack.jobs and (pack.jobs.perRank or 2) or nil
 		local worked = jobsNeed ~= nil and (c.jobs or 0) >= jobsNeed
 		local years = math.max(1, (def.yearsPerRank or 2) - (if worked then 1 else 0))
-		if c.rank < #def.ranks and c.rankYears >= years then
+		-- (pack.lifeLoops: a post is asked for, on a review card, not handed out by the years)
+		local gated = pack.lifeLoops ~= nil and pack.lifeLoops.gated(life)
+		if not gated and c.rank < #def.ranks and c.rankYears >= years then
 			local need = if def.promoteAt then def.promoteAt[c.rank] or 0 else 0
 			local have = life.stats[def.promoteStat or self.roles.work] or 0
 			if have >= need and (worked or Rng.chance(life, 0.6)) then
@@ -4618,7 +4630,7 @@ function Sim:passive(life: any, report: any)
 		if cost > 0 then
 			life.money -= cost
 			deltas.money = (deltas.money or 0) - cost
-			table.insert(notes, "Rent in " .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
+			table.insert(notes, (if pack.lifeLoops then "Living in " else "Rent in ") .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
 		end
 		if life.money < 0 then
 			self:changeSanity(life, -2, deltas)
@@ -5278,7 +5290,12 @@ end
 
 -- Runs queued events until one needs a choice, the queue empties, or the life ends.
 -- Capped per call so two events that trigger each other can't loop forever.
-function Sim:advance(life: any, report: any)
+-- `now`: show the next card even if this life is out in the walked city (server/HunterLive sets
+-- `cardsWait`: a card there would be out of sight and hold everything up, so it waits at home).
+function Sim:advance(life: any, report: any, now: boolean?)
+	if not now and self.cardsWait and self.cardsWait(life) then
+		return
+	end
 	local processed = 0
 	-- (a solo run in progress holds the queue: its cards come first, the rest after)
 	while life.alive and life.pending == nil and #life.queue > 0 and not (life.run and not life.run.crew) do
@@ -5487,7 +5504,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
   end
   local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
-  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="Collect your licence, then open Hunter Hub to try a public raid.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your licence. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
   if life.age>=12 and not life.flags.licensed then tip=nil end
   if tip then self:push(life,report,{kind="system",text=tip}) end
 	end
@@ -6572,6 +6589,13 @@ function Sim:doActivity(life: any, id: string, arg: any?, approachId: string?)
 	if not act then
 		return nil, "Unknown activity."
 	end
+	-- (pack.lifeLoops) what comes first in this life: free, and not one of the year's things to do
+	if act.plan and self.pack.lifeLoops then
+		if life.pending then
+			return nil, "Decide first."
+		end
+		return self.pack.lifeLoops.choose(self, life, act.plan)
+	end
 	if act.shop then
 		return nil, "Open the workshop to buy gear."
 	end
@@ -6898,7 +6922,7 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 		life.sceneRel = rel.id
 		table.insert(life.queue, 1, scene.id)
 		self:advance(life, report)
-		if life.pending ~= scene.id then
+		if life.pending ~= scene.id and not table.find(life.queue, scene.id) then
 			life.sceneRel = nil
 		end
 		self:checkAmbitions(life, report)
@@ -7141,6 +7165,10 @@ function Sim:view(life: any): any
 	self.viewSeq = (self.viewSeq or 0) + 1
 	if type(v) == "table" then
 		v.seq = self.viewSeq
+		-- (cards kept for when you're home from the city: Sim:advance)
+		if life.alive and not life.pending and #life.queue > 0 and self.cardsWait and self.cardsWait(life) then
+			v.waiting = #life.queue
+		end
 		-- (BitLeveling) the Gates around this life, in brief (the full board: HunterWorld.view)
 		if life.gw and self.pack.hunterWorld then
 			v.hw = HunterWorld.summary(self, life)
