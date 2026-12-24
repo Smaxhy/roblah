@@ -587,7 +587,8 @@ STYLE.smash = function(s)
 		local a = k / 5 * math.pi * 2 + math.random() * 0.6
 		local len = (1.6 + math.random() * 1.6) * s.scale
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local c = part(s.parent, Vector3.new(0.16, 0.05, len), aim(spot + dir * len / 2, spot + dir * len), s.pal.deep:Lerp(Color3.new(0, 0, 0), 0.55), 0, nil, Enum.Material.Slate)
+		-- (a crack: a splinter lying on its side, so it runs out to a point)
+		local c = part(s.parent, Vector3.new(0.05, 0.2, len), aim(spot + dir * len / 2, spot + dir * len) * CFrame.Angles(0, 0, math.pi / 2), s.pal.deep:Lerp(Color3.new(0, 0, 0), 0.55), 0, Enum.PartType.Wedge, Enum.Material.Slate)
 		local glow = part(s.parent, Vector3.new(0.07, 0.06, len * 0.9), aim(spot + dir * len / 2 + Vector3.new(0, 0.01, 0), spot + dir * len), s.pal.color, 0.1)
 		fade(c, 1.1, nil, 0.5)
 		fade(glow, 0.6, nil, 0.05)
@@ -838,8 +839,10 @@ end
 STYLE.bash = function(s)
 	local at = s.origin + s.dir * 2 + s.up * 0.2
 	local face = aim(at, at + s.dir)
-	local wall = part(s.parent, Vector3.new(2.6, 3.2, 0.2) * s.scale, face, s.pal.color, 0.45, nil, Enum.Material.ForceField)
-	fade(wall, 0.35, Vector3.new(3.2, 3.8, 0.1) * s.scale, nil, face * CFrame.new(0, 0, -2))
+	-- (round, as a shield is: its rim a line of light, its middle a faint pane)
+	local turn = CFrame.Angles(0, math.pi / 2, 0)
+	local wall = part(s.parent, Vector3.new(0.2, 3, 3) * s.scale, face * turn, s.pal.color, 0.2, Enum.PartType.Cylinder)
+	fade(wall, 0.35, Vector3.new(0.1, 3.7, 3.7) * s.scale, nil, face * CFrame.new(0, 0, -2) * turn)
 	CombatFx.emitAt("hex", CFrame.new(at), 1, s.pal.color, 0.9 * s.scale)
 	CombatFx.emitAt("ring", CFrame.new(at + s.dir), 1, s.pal.light, 1 * s.scale)
 	CombatFx.puff("jet", CFrame.lookAt(at, at + s.dir), 8, s.pal.light, 0.6 * s.scale)
