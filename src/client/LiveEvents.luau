@@ -147,7 +147,7 @@ function LiveEvents.init(opts: any?)
 		fx = {}, -- { part, untilT }
 		compact = compact,
 		-- (a phone: clear of the Gate tracker on the right)
-		width = if compact then 184 else 268,
+		width = if compact then math.floor(184 * math.clamp(screenSize.X / 390, 0.78, 1)) else 268,
 		open = false, -- (its card, under the line: a press opens and shuts it)
 	}
 	local screen = make("ScreenGui", { Name = "LiveEvents", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, gui)
