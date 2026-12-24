@@ -218,6 +218,7 @@ function Movement.start(opts: any?)
 	end
 	local function paintPill()
 		local ready = type(ladder) == "table" and ladder.ready == true
+		Movement.ready = ready -- (UI/FirstTips: the first class trial, said once)
 		pill.Visible = ready and not inGate()
 		if ready then
 			-- (a phone's row of pills is short: client/HudSlots)

@@ -3592,7 +3592,7 @@ function App.start()
 				elseif name == "WalkCity" then
 					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
 				end
-				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty" } do
+				for _, g in { "HunterLiveGui", "HunterCombatHud", "LifeSimParty", "MovementGui" } do
 					local at = playerGui:FindFirstChild(g)
 					local o = at and at:FindFirstChild(name, true)
 					if o and o:IsA("GuiObject") and onScreen(o) then

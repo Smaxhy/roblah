@@ -1,11 +1,11 @@
 --[[
 	HOW OFTEN A CLASS'S OWN TRIAL IS WON (Games/BitLeveling/ClassTrials), one try from the first hall,
 	played with fixed seeds from the live server's own blows (tests/scaling_rig) and the Gate's own
-	numbers. The bar: a build that earned the try, in skilled hands, wins a quarter to two fifths;
+	numbers. The bar (the owner's): a build that earned the try, in skilled hands, wins about half;
 	a typical build, or somebody who only mashes, (almost) never. It is a model of a player, not a
 	player: it says where the numbers sit, not how it feels.
-	Run: lune run tests/class_trial_odds            (say "why" for where they fall; "scan" to try the
-	trials with their blows at other sizes, for setting trial.dmg)
+	Run: lune run tests/class_trial_odds            (say "why" for where they fall; "scan" to find
+	the trial.dmg a well-built Hunter beats half the time)
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -57,6 +57,18 @@ local function measure(class: string, kind: string, up: number): any
 	for _, s in { "Q", "E", "R", "G" } do
 		m.cd[s] = tonumber(rig.player.Character:GetAttribute("Cooldown" .. s)) or 20
 	end
+	-- (and what each costs, of the pool they have: a Hunter out of mana is left with their weapon)
+	local H = PW.playHelpers
+	m.cost = {}
+	for _, s in { "Q", "E", "R", "G" } do
+		env.tick(60)
+		local was = H.mana(rig.player)
+		m.pool, m.regen = was.max, was.regen
+		local before = was.cur
+		env.serverLog.onServer(rig.player, "skill", { slot = s, aim = { 3000, 4, 2991 } })
+		m.cost[s] = math.max(0, before - H.mana(rig.player).cur)
+		env.tick(12)
+	end
 	return m
 end
 -- the hands (tests/scaling_check's own, and `answer`: how many of the blows they avoid are slipped
@@ -101,7 +113,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	local HP = TUNE.CURVE_HP[6] * php * shp * def.trial.hp
 	local DMG = TUNE.CURVE_DMG[6] * pdmg * sdmg * def.trial.dmg
 	local full = m.health * SELF[class]
-	local u = { hp = full, potions = POTIONS, sick = 0, blowAt = 0, cd = { Q = 0, E = 1, R = 2, G = 8 } }
+	local u = { mp = m.pool, hp = full, potions = POTIONS, sick = 0, blowAt = 0, cd = { Q = 0, E = 1, R = 2, G = 8 } }
 	local st, seen, si, sk, clicks = Strings.new(), {}, 1, 0, 0
 	local cap = Scaling.oneBlow(6)
 	local unit = m.blow / 1.3
@@ -133,6 +145,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 		end
 		while true do
 			t += 0.1
+			u.mp = math.min(m.pool, u.mp + m.regen * 0.1)
 			if t - start > 700 then
 				return false, i, t
 			end
@@ -372,8 +385,9 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					end
 				end
 				for _, k in { "Q", "E", "R", "G" } do
-					if t >= u.cd[k] and R() < 0.15 and not (rule and rule ~= "cast" and t <= aim.open == false and R() < reads) then
+					if t >= u.cd[k] and u.mp >= m.cost[k] and R() < 0.15 and not (rule and rule ~= "cast" and t <= aim.open == false and R() < reads) then
 						u.cd[k] = t + m.cd[k]
+						u.mp -= m.cost[k]
 						if R() < hands.move then
 							if r == "cast" then
 								aim.open = t + CT.OPEN
@@ -455,13 +469,21 @@ for _, class in Rig.CLASSES do
 			local best, typical, top = measure(class, "earned", tier - 1), measure(class, "typical", tier - 1), measure(class, "best", tier - 1)
 			local tp = many(class, tier, top, "day")
 			if process.args[1] == "scan" then
-				local own, out = Trials[class][tier].trial.dmg, {}
-				for k = -2, 5 do
-					Trials[class][tier].trial.dmg = own * (1 + k * 0.05)
-					table.insert(out, string.format("%.2f %.0f%%", own * (1 + k * 0.05), many(class, tier, best, "day") * 100))
+				-- (the size of their blows that a well-built Hunter beats half the time)
+				local own, lo, hi = Trials[class][tier].trial.dmg, 0.6, 5
+				for _ = 1, 7 do
+					local mid = (lo + hi) / 2
+					Trials[class][tier].trial.dmg = mid
+					if many(class, tier, best, "day") > 0.5 then
+						lo = mid
+					else
+						hi = mid
+					end
 				end
+				Trials[class][tier].trial.dmg = math.floor((lo + hi) / 2 * 100 + 0.5) / 100
+				local at, mins, fell = many(class, tier, best, "day")
+				print(string.format("%s %d: dmg %.2f (now %.2f): earned %.0f%% in %.1f minutes, typical %.0f%%, mashing %.0f%%, the best hands %.0f%%; mana %d, moves cost %d %d %d %d; fell %s", class, tier, Trials[class][tier].trial.dmg, own, at * 100, mins, many(class, tier, typical, "day") * 100, many(class, tier, best, MASHER) * 100, many(class, tier, best, EXPERT) * 100, best.pool, best.cost.Q, best.cost.E, best.cost.R, best.cost.G, fell))
 				Trials[class][tier].trial.dmg = own
-				print(class, tier, table.concat(out, ", "))
 				continue
 			end
 			local a, mins, fell = many(class, tier, best, "day")
@@ -469,7 +491,7 @@ for _, class in Rig.CLASSES do
 			local sk = many(class, tier, best, SKILLED)
 			local ty = many(class, tier, typical, "day")
 			local ma = many(class, tier, best, MASHER)
-			check(a >= 0.22 and a <= 0.45, string.format("%s %d: earned and skilled %.0f%% (%.1f minutes)", class, tier, a * 100, mins))
+			check(a >= 0.38 and a <= 0.62, string.format("%s %d: earned and skilled %.0f%% (%.1f minutes)", class, tier, a * 100, mins))
 			check(ty <= 0.05 and ma <= 0.03, string.format("%s %d: a typical build %.0f%%, mashing with the best one %.0f%%", class, tier, ty * 100, ma * 100))
 			print(string.format("        the best hands %.0f%%, the lesser %.0f%%, a perfect build %.0f%% (ahead of a typical Hunter x%.1f; a typical build x%.1f, a perfect one x%.1f)%s", e * 100, sk * 100, tp * 100, best.lead, typical.lead, top.lead, if why then string.format("; worst blow %.0f%%", worst * 100) .. "; fell in hall " .. fell else ""))
 		end

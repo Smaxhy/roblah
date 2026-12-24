@@ -1304,7 +1304,7 @@ startHunterRecord(data)
 	-- one-time flags the client keeps on the account (seen the intro, done the tutorial)
 	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true, stringsKnown = true,
 		-- (client/UI/FirstTips: one line the first time, once per account)
-		tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true, tipLevel = true, tipForge = true }
+		tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true, tipLevel = true, tipForge = true, tipCrown = true, tipTrial = true }
 	function handlers.setFlag(_player, session, payload)
 		if type(payload) ~= "table" or not FLAG_KEYS[payload.key] then
 			return { ok = false, error = "Bad request." }

@@ -4767,7 +4767,7 @@ function Dungeon.install(L: any)
 		end
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
-		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 then
+		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "potions") then
 			return false
 		end
 		if w.savedOnce then return false end

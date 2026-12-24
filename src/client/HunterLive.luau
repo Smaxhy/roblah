@@ -3085,6 +3085,9 @@ function HunterLive.start(opts: any?)
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
+			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
+			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
+			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
 			busy = Cinematics.active() == true or ch == nil,
 		}
 	end

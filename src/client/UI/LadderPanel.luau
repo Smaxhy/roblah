@@ -93,7 +93,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	end
 	local Z = 60
 	local narrow = Kit.narrow(gui)
-	local frame, scrim = Kit.modal(gui, "LadderPanel", 620, 620, Z, LadderPanel.close)
+	local frame, scrim = Kit.modal(gui, "LadderPanel", 720, 640, Z, LadderPanel.close)
 	current = { root = scrim, onClose = o.onClose }
 
 	local M = if narrow then 10 else 18
@@ -140,10 +140,15 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		end
 		para(body, string.format("<b>%s</b>  ·  %s", v.subName, blurb), 11, C.text)
 	else
-		para(body, if v.licensed then "Chart one of these keystones in the SKILLS sky (J). Each has its own moves and branch." else "A subclass is chosen after your Hunter licence.", 11, C.sub)
-		for i, s in v.subs or {} do
-			para(body, string.format("<b>%s</b>  ·  %s", s.name or "?", s.blurb or ""), 11 + i, C.text, 13)
-		end
+		para(body, "Your subclass decides which Monarch you can become. Pick it in the Skill tree tab, from Hunter Level 12.", 11, C.sub)
+	end
+
+	-- the three Monarchs of the class, side by side, and what one asks of this life
+	if v.class then
+		local Cards = require(script.Parent:WaitForChild("CrownCards")) :: any
+		Kit.heading(body, "The three Monarchs of your class", 14, nil)
+		Cards.need(body, v, Z + 4, 15)
+		Cards.draw(body, { class = v.class, chosen = v.sub, crowned = (v.tier or 0) >= 3, narrow = narrow, z = Z + 3, order = 16 })
 	end
 
 	-- what the next step needs
@@ -208,12 +213,6 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 				toast((r and r.error) or "Try again.", C.warn)
 			end
 		end, { name = "CrownGate", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(240, 40), z = Z + 4 })
-	end
-
-	-- the Monarch at the top of the subclass
-	if v.monarch then
-		Kit.heading(body, "At the top", 30, nil)
-		para(body, string.format("<b>%s</b>  ·  %s", v.monarch.title or "?", v.monarch.blurb or ""), 31, C.gold)
 	end
 
 	if v.paths then
