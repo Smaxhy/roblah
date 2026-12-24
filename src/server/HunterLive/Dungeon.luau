@@ -4513,6 +4513,9 @@ function Dungeon.install(L: any)
 		end
 		-- (going in together: their own record of the run, and who is carried now)
 		G.onEnter(inst, player)
+		if L.entered then
+			L.entered(player, inst)
+		end
 		tell(inst)
 	end
 
