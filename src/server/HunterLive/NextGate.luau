@@ -15,6 +15,7 @@
 		Next.ride(player)       -> { ok, toast | error }     the taxi's
 		Next.road(player)       out of a cleared Gate: how far the next rank is
 		Next.here(player)       -> what is in front of them, once they are put down by one
+		Next.streak(life)       -> "3 IN A ROW: +10% CRYSTALS", what the next one pays on top
 		Next.word(inc)          -> "D-RANK  ·  Low danger"
 ]]
 local NextGate = {}
@@ -114,6 +115,14 @@ function NextGate.install(X: any): any
 	end
 	function Next.word(inc: any): string
 		return string.format("%s-RANK  ·  %s danger", LETTERS[math.clamp(inc.readRank or 1, 1, 6)], X.danger(inc))
+	end
+
+	-- what going straight on is worth: Gates in a row without a fall pay more (Hunter/ClearGrade)
+	function Next.streak(life: any): string?
+		local Grade = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.ClearGrade) :: any
+		local n = (tonumber(type(life) == "table" and type(life.clears) == "table" and life.clears.streak) or 0) + 1
+		local more = Grade.streak(n)
+		return if more > 0 then string.format("%d IN A ROW: +%d%% CRYSTALS", n, math.floor(more * 100 + 0.5)) else nil
 	end
 
 	-- out of a cleared Gate, whole, to the mouth of the next
