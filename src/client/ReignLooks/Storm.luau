@@ -9,6 +9,15 @@ local WIRE = Color3.fromRGB(70, 74, 104)
 
 return function(G: any): any
 	local X = G.X
+	-- (a heavy bolt is two that part and meet, never one broad ribbon)
+	local function bolt(P: any, a: Vector3, b: Vector3, o: any)
+		local w = o.w
+		o.w = math.min(w, 0.9)
+		X.bolt(P, a, b, o)
+		if w > 1.2 then
+			X.bolt(P, a, b, { w = math.min(0.9, w * 0.35), life = o.life * 0.8, t0 = o.t0 })
+		end
+	end
 	local world: any = {}
 	function world.charge(d)
 		local at = G.K.v3(d.at)
@@ -47,7 +56,7 @@ return function(G: any): any
 		end
 		local P = G.lookAt(d, pts[1], "lightning")
 		for i = 1, math.min(#pts - 1, if G.few(d) then 6 else 24), 2 do
-			X.bolt(P, pts[i] + V(0, 1.4, 0), pts[i + 1] + V(0, 1.4, 0), { w = 0.9, life = 0.22 })
+			bolt(P, pts[i] + V(0, 1.4, 0), pts[i + 1] + V(0, 1.4, 0), { w = 0.9, life = 0.22 })
 			X.sparks(P, pts[i + 1] + V(0, 1, 0), 3)
 		end
 		G.sound("volt.crack", pts[1], 0.55, 1.1)
@@ -67,13 +76,13 @@ return function(G: any): any
 			local P = G.look(I)
 			local path = d.path or {}
 			for i = 2, #path do
-				X.bolt(P, G.K.v3(path[i - 1]) + V(0, 1, 0), G.K.v3(path[i]) + V(0, 1, 0), { w = 1.3 - i * 0.1, life = 0.26 })
+				bolt(P, G.K.v3(path[i - 1]) + V(0, 1, 0), G.K.v3(path[i]) + V(0, 1, 0), { w = 1.3 - i * 0.1, life = 0.26 })
 				X.core(P, G.K.v3(path[i]) + V(0, 1, 0), 2)
 			end
 		end,
 		road = function(_d, I)
 			local P = G.look(I)
-			X.bolt(P, I.at, I.to, { w = 2, life = 0.3 })
+			bolt(P, I.at, I.to, { w = 2, life = 0.3 })
 			local side = V(-I.dir.Z, 0, I.dir.X)
 			X.line(P, I.at - side * 3, I.to - side * 3, 0.7, 0.12, 0.35)
 			X.line(P, I.at + side * 3, I.to + side * 3, 0.7, 0.12, 0.35)
@@ -92,7 +101,7 @@ return function(G: any): any
 			end
 			for i, p in pts do
 				if i <= 5 then
-					X.bolt(P, p + V((i % 3 - 1) * 4, 24, 3), p, { w = 1.5, life = 0.24 })
+					bolt(P, p + V((i % 3 - 1) * 4, 24, 3), p, { w = 1.5, life = 0.24 })
 					X.blow(P, p, 2, { t0 = 0.04 })
 				end
 			end
@@ -106,7 +115,7 @@ return function(G: any): any
 				T.bar(g + V(0, 6.4, -2), g + V(0, 6.4, 2), 0.36, WIRE, d.left or 6, Enum.Material.Metal),
 			}, d.left or 6)
 			local P = G.look(I)
-			X.bolt(P, g + V(0, 30, 0), g + V(0, 9, 0), { w = 1.6, life = 0.28 })
+			bolt(P, g + V(0, 30, 0), g + V(0, 9, 0), { w = 1.6, life = 0.28 })
 			X.blow(P, I.at, 3, { R = 7 })
 		end,
 		coil = function(d, I, T)
@@ -147,10 +156,10 @@ return function(G: any): any
 				if d.k == 2 then
 					a, b = b, a
 				end
-				X.bolt(P, a + V(0, 1.5, 0), b + V(0, 1.5, 0), { w = 1.5, life = 0.3 })
+				bolt(P, a + V(0, 1.5, 0), b + V(0, 1.5, 0), { w = 1.5, life = 0.3 })
 			end
 			for i = 1, math.min(6, #pts) do
-				X.bolt(P, pts[i] + V(6 - i * 2, 38, 4), pts[i], { w = 2.4, life = 0.3 })
+				bolt(P, pts[i] + V(6 - i * 2, 38, 4), pts[i], { w = 2.4, life = 0.3 })
 			end
 			if d.k == 2 then
 				X.blow(P, I.at, 6)

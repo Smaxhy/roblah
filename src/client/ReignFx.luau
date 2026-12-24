@@ -153,10 +153,16 @@ local function howOf(as: string?, s: Vector3): (any, Enum.PartType?)
 	return { axis = axis, turn = LIE[axis :: string] }, Enum.PartType.Cylinder
 end
 local function put(p: BasePart, cf: CFrame)
+	if not p.Parent then
+		return -- (its time was up before its last step)
+	end
 	local how = made[p]
 	p.CFrame = if how then cf * how.turn else cf
 end
 local function size(p: BasePart, s: Vector3)
+	if not p.Parent then
+		return
+	end
 	local how = made[p]
 	p.Size = if how then sized(how, s) else s
 end
@@ -305,12 +311,13 @@ function ReignFx.join(ON: any, k: any, tools: any)
 	K = k
 	G.K = k
 	-- (a bar of wood or iron is round; one of light is PlayFx's own)
+	local own = tools
 	tools = setmetatable({ bar = function(a: Vector3, b: Vector3, w: number, color: Color3, life: number, mat: Enum.Material?, tr: number?): BasePart
 		if mat == nil or mat == Enum.Material.Neon then
-			return tools.bar(a, b, w, color, life, mat, tr)
+			return own.bar(a, b, w, color, life, mat, tr)
 		end
 		return solid({ Name = "Bar", As = "rodZ", Size = V(w, w, math.max(0.1, (b - a).Magnitude)), CFrame = CFrame.lookAt((a + b) / 2, b + V(0, 1e-4, 0)), Color = color, Material = mat, Transparency = tr or 0 }, life + 1.2)
-	end }, { __index = tools })
+	end }, { __index = own })
 	for play, set in MOVES do
 		local out = {}
 		for ev, fn in set do

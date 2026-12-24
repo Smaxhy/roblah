@@ -5,7 +5,7 @@
 	    welded to the body, touching nothing; not more pieces than sixteen of them on a server can carry
 	  - a shape is where the look put it: moved and sized as the thing, whatever part it is made of
 	  - every Monarch move the server sends (tests/move_play_check beats FILE), looked at as it plays
-	Run: lune run tests/reign_looks_check [FILE of beats already made]
+	Run: lune run tests/reign_looks_check [FILE of beats already made] ["crowd" | "furnace embers"]
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -15,6 +15,8 @@ local H = require("../tools/vfx/fx_harness")
 local Census = require("./block_census")
 local V, CF = roblox.Vector3.new, roblox.CFrame
 local failed = 0
+-- (something after the file: "crowd", the sixteen alone; or a move's name, to look at a few of them)
+local ONLY = process.args[2]
 local function check(ok: any, name: string, extra: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil and extra ~= "" then " (" .. tostring(extra) .. ")" else ""))
 	if not ok then
@@ -56,7 +58,7 @@ do
 end
 check(#ids == 18, "eighteen looks", #ids)
 local most, who, loose = 0, "?", {}
-for _, id in ids do
+for _, id in if ONLY then {} else ids do
 	for tier = 1, 3 do
 		h.reset()
 		figure = h.rig("crystal_longsword", V(0, 3, 0), 2)
@@ -141,7 +143,7 @@ local function home(v: any): any
 end
 local takes = serde.decode("json", fs.readFile(file))
 -- (sixteen Monarchs in one street, everything they can leave standing at once, three times over)
-do
+if not ONLY or ONLY == "crowd" then
 	h.reset()
 	h.player = { UserId = 1 }
 	local parts, out = 0, 0
@@ -164,20 +166,34 @@ do
 			end
 		end
 		out = math.max(out, ReignFx.out())
-		h.advance(h.now() + 0.2)
-		local n = 0
+		h.advance(h.now() + 0.6) -- (what made room for the newer ones has gone)
+		local n, by = 0, {}
 		for _, x in h.workspace:GetDescendants() do
-			n += if x:IsA("BasePart") then 1 else 0
+			-- (what stands is ours; the pools of moving pieces have caps of their own)
+			if x:IsA("BasePart") and x.Parent.Name ~= "CombatFxPool" and x.Parent.Name ~= "FxSprites" then
+				n += 1
+				local k = x.Name .. " in " .. x.Parent.Name
+				by[k] = (by[k] or 0) + 1
+			end
 		end
 		parts = math.max(parts, n)
+		if ONLY then
+			for k, c in by do
+				print("        " .. c .. " " .. k)
+			end
+		end
 	end
 	check(out > 20 and out <= 70, "sixteen Monarchs at once leave " .. out .. " things standing (70 at most)")
-	check(parts <= 900, "made of " .. parts .. " parts, all their moments at once (900 at most)")
+	check(parts <= 900, "made of " .. parts .. " parts (900 at most)")
 	errors = {}
+end
+if ONLY == "crowd" then
+	print("reign_looks_check: the crowd alone, " .. failed .. " failed")
+	process.exit(if failed == 0 then 0 else 1)
 end
 local plays = 0
 for _, take in takes do
-	if string.sub(take.play, 1, 6) ~= "reign_" then
+	if string.sub(take.play, 1, 6) ~= "reign_" or (ONLY and not string.find(take.play .. " " .. take.form, ONLY)) then
 		continue
 	end
 	plays += 1
@@ -222,7 +238,7 @@ for _, take in takes do
 	end
 	upTo((take.beats[#take.beats] or { t = 0 }).t + 1.2)
 end
-check(plays >= 90, plays .. " Monarch moves played")
+check(plays >= (if ONLY then 1 else 90), plays .. " Monarch moves played")
 check(#census.rows() == 0, "nothing a Monarch leaves standing is a block", told())
 check(#errors == 0, "nothing fails", #errors .. ": " .. table.concat(errors, " | ", 1, math.min(5, #errors)))
 print(if failed == 0 then "reign_looks_check: all good" else "reign_looks_check: " .. failed .. " failed")
