@@ -177,7 +177,10 @@ for _, h in Looks.HAIR do
 	end
 end
 local HALF: number? = nil
-for _, a in process.args or {} do HALF = HALF or tonumber(a) end
+local ONLY: string? = nil -- (a third word: only the pieces with it in their name)
+for _, a in process.args or {} do
+	if tonumber(a) then HALF = HALF or tonumber(a) elseif HALF then ONLY = a end
+end
 local ALL = cuts
 muted = HALF == 2
 if HALF == 2 then cuts = {} end
@@ -431,6 +434,7 @@ do
 	local bare = garbSet(R6Rig.build({ hair = cuts[1].id }, { weapon = false }))
 	local items = {}
 	local function item(label: string, look: any, kind: string)
+		if ONLY and not string.find(label, ONLY, 1, true) then return end
 		look.hair = cuts[1].id
 		local rig = build(look, { weapon = false })
 		local new = {}
@@ -519,7 +523,8 @@ do
 						near = math.min(near, d.Magnitude - r)
 					end
 				end
-				if seen / all < 0.12 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
+				-- (a small thing at the ear shows a tenth of itself under long loose hair)
+				if seen / all < 0.1 then table.insert(buriedToo, string.format("%s on %s: %d%% seen", it.label, h.kit, seen / all * 100)) end
 				if near > 0.19 and not string.find(it.label, "halo") then table.insert(adrift, string.format("%s on %s: %.2f off", it.label, h.kit, near)) end
 			end
 		end

@@ -105,14 +105,16 @@ def brow_of(e):
 
 
 def sides_of(e):
-    """where the hair ends beside the face (what hangs from an ear) and at the back (a ribbon)"""
+    """where the hair ends beside the face (what hangs from an ear), at the temple (a feather there)
+    and at the back (a ribbon)"""
     g = (np.asarray(e["g"]) / 4095 - 0.5) * np.asarray(e["size"]) + np.asarray(e["mid"])
     t = g[np.asarray(e["tri"])]
     w = np.random.default_rng(5).dirichlet((1, 1, 1), 12)  # (points on its faces, not its corners alone)
     p = np.concatenate([g, np.einsum("ij,tjk->tik", w, t).reshape(-1, 3)])
     j = p[(p[:, 1] > -0.15) & (p[:, 1] < 0.2) & (p[:, 2] > -0.68) & (p[:, 2] < -0.42)]
+    s = p[(p[:, 1] > 0.08) & (p[:, 1] < 0.6) & (p[:, 2] > -0.57) & (p[:, 2] < -0.2)]
     k = p[(abs(p[:, 0]) < 0.4) & (p[:, 1] > 0.05) & (p[:, 1] < 0.6) & (p[:, 2] > 0)]
-    return (float(np.percentile(abs(j[:, 0]), 96)) if len(j) > 20 else 0.62), (float(np.percentile(k[:, 2], 96)) if len(k) > 20 else 0.62)
+    return (float(np.percentile(abs(j[:, 0]), 96)) if len(j) > 20 else 0.62), (float(np.percentile(abs(s[:, 0]), 92)) if len(s) > 20 else 0.62), (float(np.percentile(k[:, 2], 96)) if len(k) > 20 else 0.62)
 
 
 def encode_hair(e):
@@ -237,7 +239,7 @@ def pack(data):
         size += len(x["text"])
         hbytes += len(x["text"])
         row = ['"main"', '"Hair%02d"' % len(hchunks), str(x["bytes"]), str(x["raw"]), str(x["nv"]), str(x["nt"])] + [f(v) for v in (*e["mid"], *e["size"])]
-        index.append('\t\t%s = { limb = "head", ear = %.2f, jaw = %.2f, back = %.2f, brow = %.2f%s, { %s } },' % (role, e["ear"], *sides_of(e), OVERHANG.get(role) or brow_of(e), ", long = true" if e["long"] else "", ", ".join(row)))
+        index.append('\t\t%s = { limb = "head", ear = %.2f, jaw = %.2f, side = %.2f, back = %.2f, brow = %.2f%s, { %s } },' % (role, e["ear"], *sides_of(e), OVERHANG.get(role) or brow_of(e), ", long = true" if e["long"] else "", ", ".join(row)))
     print("%d haircuts, %.2f MB, %d triangles" % (len(hair), hbytes / 1e6, sum(len(e["tri"]) for e in hair.values())))
     # the far shapes (lod.py): what a figure is drawn with from across the street
     import lod

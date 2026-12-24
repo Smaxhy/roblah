@@ -173,8 +173,10 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 			if type(e) == "table" then outer = math.max(outer, math.abs(e[7]) + e[10] / 2) end
 		end
 		-- (an earring hangs beside the face, a radio over the ear)
-		local out = if string.sub(name, 1, 6) == "h_ear_" then ctx.jawOut or ctx.earOut else ctx.earOut
-		extra = V(extra.X * (out + (if name == "w_earpiece" then 0.11 else 0.07)) / outer, extra.Y, extra.Z)
+		local out = if name == "h_ear_feather" then ctx.sideOut or ctx.earOut
+			elseif string.sub(name, 1, 6) == "h_ear_" then ctx.jawOut or ctx.earOut
+			else ctx.earOut
+		extra = V(extra.X * (out + (if name == "w_earpiece" then (if out > 1.1 then 0.18 else 0.14) elseif name == "h_ear_feather" then 0.14 else 0.07)) / outer, extra.Y, extra.Z)
 	end
 	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
 		extra *= 0.84 -- (in onto a short cut)
