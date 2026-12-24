@@ -110,6 +110,9 @@ function HunterRanksServer.install(L: any): any
 			class = if class ~= "none" then class else nil,
 			reawakened = type(life.flags) == "table" and (life.flags.reawakened or life.flags.reawakened_public) and true or nil,
 			userId = player.UserId,
+			-- (the logo of their guild, presets only. Its name isn't kept here: other servers would
+			-- show it without asking Roblox's filter again)
+			logo = player:GetAttribute("GuildLogo"),
 		}
 		e.title = if rank > 0 then Ladder.classTitle(Sub, e.class, sub, tier) else nil
 		e.power = Rules.power(e)
@@ -144,7 +147,7 @@ function HunterRanksServer.install(L: any): any
 				cache[last.country] = nil
 			end
 		end
-		local card = { name = e.name, hunter = e.hunter, country = e.country, level = e.level, rank = e.rank, tier = e.tier, sub = e.sub, class = e.class, title = e.title }
+		local card = { name = e.name, hunter = e.hunter, country = e.country, level = e.level, rank = e.rank, tier = e.tier, sub = e.sub, class = e.class, title = e.title, logo = e.logo }
 		cards[key] = { card = card, at = now }
 		if not force and last and (last.power == e.power and last.country == e.country or now - last.at < HunterRanksServer.SEND_EVERY) then
 			return
@@ -274,6 +277,7 @@ function HunterRanksServer.install(L: any): any
 				tier = e.tier or 0,
 				mark = if (e.tier or 0) > 0 then Ladder.TIERS[e.tier].mark else nil,
 				title = e.title,
+				logo = if type(e.logo) == "string" then e.logo else nil,
 				power = e.power,
 				npc = e.npc or nil,
 				you = you or nil,

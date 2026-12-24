@@ -101,6 +101,7 @@ and `Kit.back`, so change it there.
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
 | Empty | `Kit.empty(parent, "...")` | one grey line that says how to fill it |
 | No answer | `Kit.again(parent, "...", order, onClick)` | what didn't load, and TRY AGAIN. A window waiting on the server says "Loading..." at once and is never blank |
+| A guild's logo | `GuildLogo.draw(parent, logo, { size, position })` (shared/Hunter/GuildLogo) | wherever a player's guild is named. Five preset ids, checked with `GuildLogo.ok`; never a picture |
 | Icons | `UI/Emblem`, `HunterUi.classIcon` | drawn, one colour, 16, 20 or 24 px. No plate behind them |
 
 A box never holds a box with an edge. Inside a panel things are told apart by space, then by fill.
