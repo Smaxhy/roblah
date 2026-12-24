@@ -44,7 +44,7 @@ local ABOUT: { [string]: string } = {
 	Job = "Work pays you once a year.", Gear = "What you wear and carry.", Quests = "What people have asked you to do.",
 	Friends = "Players who share your life.", Records = "What all your lives have done.", Team = "Go into Gates with other players.",
 	["Do this year"] = "Each one costs an action.", Goals = "What to aim for, and what it gives.", Rankings = "The best lives and Hunters.",
-	Shop = "Weapons, armour and more.", Jeweller = "Rings, necklaces and earrings.", Duels = "Fight another player.",
+	Shop = "Weapons, armor and more.", Jeweller = "Rings, necklaces and earrings.", Duels = "Fight another player.",
 	Ambitions = "What you want from this life.", ["Your life"] = "Who you are, and what you have done.", ["How to play"] = "Six pictures.",
 }
 

@@ -53,7 +53,7 @@ Subclasses.list = {
 	{
 		id = "iron_breaker", class = "fighter", name = "Iron Breaker", node = "ft_spec_2", element = "earth",
 		color = { core = { 255, 150, 64 }, glow = { 255, 222, 166 }, dark = { 72, 50, 40 } },
-		blurb = "Heavy blows and a body like an anvil. Break armour, break walls.",
+		blurb = "Heavy blows and a body like an anvil. Break armor, break walls.",
 		t1 = "Anvil Knight", t2 = "Forgeheart Lord",
 		monarch = { id = "anvil", title = "Monarch of the Unbending Anvil", short = "Anvil Monarch", blurb = "A body that rings like struck steel. Every blow that lands on them makes them hit harder." },
 		branch = { { "Heavy Hands", { dmgKind = { strike = 0.04 } } }, { "Thick Hide", { tough = 0.02 } }, { "Breaker's Swing", { attack = 0.04 } }, { "Iron Lungs", { health = 0.04 } }, { "Anvil Heart", { tough = 0.04, dmgKind = { strike = 0.06 } } } },

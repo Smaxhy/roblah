@@ -216,7 +216,7 @@ return {
 			perk = { "The Front Desk", { stats = { charisma = 5, intelligence = 4 }, heads = 3, money = 12, sanity = 4 } } },
 		{ "Eisenhardt", "hunter", country = "germany", seat = "a Ruhr steelworks where Germany's first Gate opened", motto = "Iron answers.", crest = "shield:anvil:crimson:silver",
 			elder = "Old Eisenhardt Gunther", keepsake = "a furnace ladle beaten into a shield",
-			lore = "The first Gate in Germany opened beside a blast furnace in the Ruhr, in the first month of the first Gate Year. The night shift, led by the foreman Gunther Eisenhardt, held the steelworks gate with ladles and shovels until the army came, and eleven of them awakened before dawn. They were the heart of Germany's first Hunter teams. The Eisenhardts never left the steelworks; they forge Hunter armour there now, and every piece is tested on the spot where that first Gate stood.",
+			lore = "The first Gate in Germany opened beside a blast furnace in the Ruhr, in the first month of the first Gate Year. The night shift, led by the foreman Gunther Eisenhardt, held the steelworks gate with ladles and shovels until the army came, and eleven of them awakened before dawn. They were the heart of Germany's first Hunter teams. The Eisenhardts never left the steelworks; they forge Hunter armor there now, and every piece is tested on the spot where that first Gate stood.",
 			perk = { "Iron Answers", { stats = { strength = 5, willpower = 3 }, fight = { base = 2 }, toughness = 0.96, heads = 1 } } },
 		{ "Zimin", "hunter", country = "russia", seat = "a fishing village on the frozen Lena river", motto = "Winter is ours.", crest = "diamond:crystal:white:navy",
 			elder = "Grandfather Zimin Matvei", keepsake = "a pair of felt boots patched forty times",

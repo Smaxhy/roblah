@@ -770,7 +770,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			-- (by group: haircuts by their kind; everyday armour, then each class's gear tiers, E to S)
 			local groups, seen = {}, {}
 			for _, o in list do
-				local gname = o.group or "Everyday armour"
+				local gname = o.group or "Everyday armor"
 				if not seen[gname] then
 					seen[gname] = true
 					table.insert(groups, gname)
@@ -780,7 +780,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 12 }, section)
 				local g = grid(section, gi * 2 + 1, CELL)
 				for i, o in list do
-					if (o.group or "Everyday armour") == gname then
+					if (o.group or "Everyday armor") == gname then
 						option(g, i, o, field)
 					end
 				end

@@ -972,7 +972,7 @@ function Forge.armorView(life,gear)
 end
 function Forge.inscribe(life,gear,payload)
 	local a=Forge.armorView(life,gear)
-	if not a or a.id~=payload.gear then return nil,"Equip the armour first." end
+	if not a or a.id~=payload.gear then return nil,"Equip the armor first." end
 	for _,row in a.rows do
 		if row.key==payload.ward and row.level==payload.level and row.cost then
 			if not row.ok then return nil,row.why end

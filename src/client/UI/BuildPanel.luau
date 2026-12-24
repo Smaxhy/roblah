@@ -230,7 +230,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 			Kit.bar({ parent = f, order = 2, size = UDim2.new(1, 0, 0, 4), height = 4, value = math.clamp(L.weight / math.max(1, L.carry), 0, 1), color = if L.weight > L.carry then C.crimsonHi else C.strokeHi, zIndex = Z + 2 })
 			line(f, "Line", L.line, 3, C.sub, 12)
 			if v.armour and not v.armour.met then
-				line(f, "Armour", string.format("Your armour: %s. Until then %d%% of it does nothing.", string.gsub(v.armour.why or "", "^Needs", "needs"), v.armour.lost or 0), 4, C.crimsonHi)
+				line(f, "Armor", string.format("Your armor: %s. Until then %d%% of it does nothing.", string.gsub(v.armour.why or "", "^Needs", "needs"), v.armour.lost or 0), 4, C.crimsonHi)
 			end
 		end
 		-- the builds

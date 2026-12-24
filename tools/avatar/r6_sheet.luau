@@ -408,7 +408,7 @@ back.Size = roblox.UDim2.fromScale(1, 1)
 back.BackgroundColor3 = roblox.Color3.fromRGB(8, 10, 16)
 back.BorderSizePixel = 0
 back.Parent = gui
-label(back, if presetSheet then (if sheetMode == "outfits" then "BITLEVELING · EVERY TOP, BOTTOM, ARMOUR, SHOE, GLOVE, ACCESSORY" elseif sheetMode == "zoom" then "BITLEVELING · PRESETS, CLOSE UP" else "BITLEVELING · OUTFIT PRESETS BY CLASS, HEADWEAR, BACK ITEMS, SCARS AND MARKS") elseif weaponSheet then string.format("BITLEVELING · EVERY WEAPON: %d in %d families, by class (★ to ★★★; S = Shiny)", #cells, #Weapons.FAMILY_ORDER) else "BITLEVELING · R6 LOOKS (block hair stands in for the hair accessories)", gap, 6, W - 2 * gap, 16, roblox.Color3.fromRGB(170, 150, 255))
+label(back, if presetSheet then (if sheetMode == "outfits" then "BITLEVELING · EVERY TOP, BOTTOM, ARMOR, SHOE, GLOVE, ACCESSORY" elseif sheetMode == "zoom" then "BITLEVELING · PRESETS, CLOSE UP" else "BITLEVELING · OUTFIT PRESETS BY CLASS, HEADWEAR, BACK ITEMS, SCARS AND MARKS") elseif weaponSheet then string.format("BITLEVELING · EVERY WEAPON: %d in %d families, by class (★ to ★★★; S = Shiny)", #cells, #Weapons.FAMILY_ORDER) else "BITLEVELING · R6 LOOKS (block hair stands in for the hair accessories)", gap, 6, W - 2 * gap, 16, roblox.Color3.fromRGB(170, 150, 255))
 local total = 0
 for i, cell in cells do
 	local c, r = (i - 1) % cols, (i - 1) // cols

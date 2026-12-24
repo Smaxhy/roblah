@@ -47,7 +47,7 @@ local SLOT = {
 	arm = { name = "Augment arm", icon = "stat.strength" }, -- (v0.17)
 	-- (BitLeveling's slots)
 	weapon = { name = "Weapon", icon = "misc.fight" },
-	armor = { name = "Armour", icon = "tab.you" },
+	armor = { name = "Armor", icon = "tab.you" },
 	ride = { name = "Ride", icon = "act.bike" },
 	home = { name = "Home", icon = "act.house" },
 	-- (builds: what's worn, Hunter/Wearables)
@@ -843,7 +843,7 @@ end
 -- ── the Workshop ───────────────────────────────────────────────────────────
 
 -- the shop's tabs: one per kind of thing the pack sells (its gear slots), then sets
-local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armour", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
+local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armor", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
 local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tank", ranger = "Ranger", healer = "Healer" }
 local CLASS_ORDER = { "fighter", "assassin", "ranger", "mage", "tanker", "healer" }
 local GRADES = { "E", "D", "C", "B", "A", "S" }

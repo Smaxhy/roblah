@@ -275,7 +275,7 @@ do
 		table.insert(counts, string.lower(k) .. " " .. #Looks[k])
 	end
 	print("        " .. table.concat(counts, ", ") .. ", accessories " .. #Accessories.list)
-	check(#Looks.TOPS >= 45 and #Looks.BOTTOMS >= 20 and #Looks.SHOES >= 12 and #Looks.ARMOR >= 18, "at least 45 tops, 20 bottoms, 12 shoes, 18 armours")
+	check(#Looks.TOPS >= 45 and #Looks.BOTTOMS >= 20 and #Looks.SHOES >= 12 and #Looks.ARMOR >= 18, "at least 45 tops, 20 bottoms, 12 shoes, 18 armors")
 	check(#Looks.HEADWEAR >= 25 and #Looks.BACK >= 25 and #Looks.EXTRAS >= 25 and #Looks.GLOVES >= 10, "at least 25 headwear, back items and face/neck pieces, 10 gloves")
 	local robes = 0
 	for _, t in Looks.TOPS do
@@ -618,7 +618,7 @@ do
 			end
 		end
 		if look.armor ~= "none" or look.weapon ~= "none" or look.aura ~= "none" or look.eyeGlow ~= "none" then
-			table.insert(bad, "armour, weapon or mana on a civilian")
+			table.insert(bad, "armor, weapon or mana on a civilian")
 		end
 		for _, id in look.accessories or {} do
 			local a = Accessories.find(id)
@@ -627,10 +627,10 @@ do
 			end
 		end
 	end
-	check(#bad == 0, "400 civilian randoms: civilian clothes only, never combat headwear, armour, weapons or a Hunter's accessory", first(bad))
+	check(#bad == 0, "400 civilian randoms: civilian clothes only, never combat headwear, armor, weapons or a Hunter's accessory", first(bad))
 	-- a civilian rig never draws combat gear even if its look has it
 	local m = build({ headwear = "knight_helm", back = "greatsword", armor = "full_plate" }, { civilian = true })
-	check(m:FindFirstChild("Helm") == nil and m:FindFirstChild("GreatBlade") == nil and m:FindFirstChild("Cuirass") == nil, "a civilian rig leaves combat headwear, back weapons and armour off")
+	check(m:FindFirstChild("Helm") == nil and m:FindFirstChild("GreatBlade") == nil and m:FindFirstChild("Cuirass") == nil, "a civilian rig leaves combat headwear, back weapons and armor off")
 	-- class dice give class clothes
 	local wrong = {}
 	for _, cls in Looks.CLASSES do

@@ -3648,7 +3648,7 @@ local STATES = {
 	},
 	{
 		name = "r6-creator-gear",
-		note = "R6 LOOK, GEAR BY CLASS: armour grouped by class and rank, each piece a pick of its own, the back, the weapon, the presence and the aura; no button puts on a whole set.",
+		note = "R6 LOOK, GEAR BY CLASS: armor grouped by class and rank, each piece a pick of its own, the back, the weapon, the presence and the aura; no button puts on a whole set.",
 		pack = "BitLeveling",
 		run = function(h)
 			local Creator = h.ui("R6Creator")

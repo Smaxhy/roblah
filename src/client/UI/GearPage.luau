@@ -37,7 +37,7 @@ local SIDE = {
 }
 local SLOT: { [string]: any } = {
 	weapon = { name = "Weapon", icon = "misc.fight" },
-	armor = { name = "Armour", icon = "slot.armor" },
+	armor = { name = "Armor", icon = "slot.armor" },
 	charm = { name = "Charm", icon = "slot.charm" },
 	ride = { name = "Ride", icon = "act.bike" },
 	home = { name = "Home", icon = "act.house" },
@@ -587,7 +587,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			counts[kindOf(e)] += 1
 		end
 		local filters = { { "all", "All" } }
-		for _, f in { { "weapon", "Weapons" }, { "gear", "Armour" }, { "wear", "Worn pieces" } } do
+		for _, f in { { "weapon", "Weapons" }, { "gear", "Armor" }, { "wear", "Worn pieces" } } do
 			if counts[f[1]] > 0 then
 				table.insert(filters, f)
 			end
@@ -651,7 +651,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		-- how much it holds, and a bigger one
 		local b = life.bag
 		local room2 = new("Frame", { Name = "Room", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 4, ZIndex = 2, Parent = left })
-		for i, r in { { if wide then "Weapons and armour" else "Weapons", #(life.stash or {}), b and b.cap or 40 }, { "Worn pieces", #(W.wardrobe or {}), W.wardrobeMax or 60 } } do
+		for i, r in { { if wide then "Weapons and armor" else "Weapons", #(life.stash or {}), b and b.cap or 40 }, { "Worn pieces", #(W.wardrobe or {}), W.wardrobeMax or 60 } } do
 			local full = r[2] / math.max(1, r[3])
 			local half = new("Frame", { Name = "Room" .. i, BackgroundTransparency = 1, Position = UDim2.new(if i == 1 then 0 else 0.5, if i == 1 then 0 else 7, 0, 0), Size = UDim2.new(0.5, -7, 1, 0), ZIndex = 2, Parent = room2 })
 			new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.new(1, -56, 0, 20), Text = r[1], FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = half })
@@ -795,7 +795,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local function door(name: string, icon: string, title: string, sub: string, o: number, fn: () -> ())
 			Kit.row({ parent = page, name = name, order = o, icon = Emblem.make(icon, 22, C.accentHi), title = title, sub = sub, open = true, onClick = fn })
 		end
-		door("OpenShop", "misc.fight", "Shop", "Weapons, armour, rides and homes", 1, function()
+		door("OpenShop", "misc.fight", "Shop", "Weapons, armor, rides and homes", 1, function()
 			Arsenal.shop(ctx, layer)
 		end)
 		if #(W.shop or {}) > 0 then

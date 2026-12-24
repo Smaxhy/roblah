@@ -208,7 +208,7 @@ do
 	LookPics.step()
 	check(LookPics.stats().slots == 0, "the list gone: nothing left")
 end
-print("5. armour and charms: each shows on the body and has its own picture")
+print("5. armor and charms: each shows on the body and has its own picture")
 do
 	process.env.LIFESIM_GAME = "BitLeveling"
 	local gear = Loader.pack(shared).gear
@@ -244,8 +244,8 @@ do
 			screen:Destroy()
 		end
 	end
-	check(#unseen == 0, n .. " armours and charms: all show when you wear them", unseen)
-	check(#twins == 0, "no two armours look the same", twins)
+	check(#unseen == 0, n .. " armors and charms: all show when you wear them", unseen)
+	check(#twins == 0, "no two armors look the same", twins)
 	check(#nopic == 0, "and each has its picture in the shop and the bag", nopic)
 end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")

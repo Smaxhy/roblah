@@ -350,7 +350,7 @@ local SETS = {
 		pieces = {
 			{ "neck", "Chieftain's Trophy Necklace", { "str", "hp" }, "A tooth from every rival it beat." },
 			{ "wrists", "Chieftain's Iron Cuffs", { "str", "guard" }, "Shackles it broke, worn as bracelets.", "berserker" },
-			{ "waist", "Chieftain's Trophy Belt", { "vit", "str" }, "A belt wide enough to be armour." },
+			{ "waist", "Chieftain's Trophy Belt", { "vit", "str" }, "A belt wide enough to be armor." },
 		} },
 	{ id = "minotaur", name = "Minotaur Warchief's Harness", theme = "boss", boss = 5, class = "any", grade = 5, rarity = "epic", color = { 150, 80, 50 },
 		desc = "From the A-rank labyrinths: the harness of the one that ran the maze.",

@@ -1166,7 +1166,7 @@ THEMES.nest = {
 
 -- FORT: the goblins' and the orcs' timber hall: a palisade, roof trusses, banners, fire
 THEMES.fort = {
-	names = { halls = { "The Outer Yard", "The Barracks", "The Mess Hall", "The Armoury" }, boss = "The War Hall", ["break"] = "The Stockade" },
+	names = { halls = { "The Outer Yard", "The Barracks", "The Mess Hall", "The Armory" }, boss = "The War Hall", ["break"] = "The Stockade" },
 	floor = { rgb(98, 78, 56), M.Ground },
 	wall = { rgb(104, 72, 44), M.WoodPlanks },
 	roof = { rgb(50, 36, 26), M.Wood },
