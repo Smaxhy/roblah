@@ -33,19 +33,29 @@ local function clock(s: number): string
 	return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
+ArcCalendar.SHOW = 600
+function ArcCalendar.decline()
+	local folder = ReplicatedStorage:FindFirstChild("BitLevelingCity")
+	ArcCalendar.no = folder and folder:GetAttribute("IslandT0") or nil
+end
+
 function ArcCalendar.words(a: any, now: number): (string?, Color3?)
 	local def = a.arc and data().ARC[a.arc]
 	if not def then
 		return nil, nil
 	end
 	local color = Color3.fromRGB(def.color[1], def.color[2], def.color[3])
-	if a.phase == "build" or a.phase == "raise" or a.phase == "late" then
+	-- (on the screen only for the last minutes before the boats and the first ones after, and never
+	-- again for an arc somebody said no to; the boards in the city have it all along)
+	if a.t0 and ArcCalendar.no == a.t0 then
+		return nil, nil
+	elseif a.phase == "raise" or a.phase == "late" then
 		local left = (a.t0 or now) - now
 		if left <= 0 then
 			return def.name .. "\nThe boats are about to board", color
 		end
 		return string.format("%s\nRelief boats board in %s", def.name, clock(left)), color
-	elseif a.phase == "open" and not a.ashore then
+	elseif a.phase == "open" and not a.ashore and now - (a.t0 or now) < ArcCalendar.SHOW then
 		return def.name .. "\nBoats are leaving: Taxi, or the Ferry Harbour", color
 	end
 	return nil, nil

@@ -369,7 +369,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 				end
 			else
 				local t0 = Data.nextOf(id, t, R.clock)
-				when = if t0 then Data.dayWords(t0) .. "  ·  in " .. Data.leftWords(t0 - t) else "No crossing planned"
+				when = if t0 then "In " .. Data.leftWords(t0 - t) .. "  ·  " .. Data.dayWords(t0) else "No crossing planned"
 				local best = R.best.words(id)
 				if best then
 					when ..= "\n" .. best

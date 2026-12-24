@@ -241,7 +241,7 @@ function Art.step(model)
 				title.Text="S A L T W I N D   /   "..string.upper(found:GetAttribute("RoomName"))
 				title.Parent=card
 				local cap=Instance.new("UITextSizeConstraint")
-				cap.MaxTextSize=23
+				cap.MaxTextSize=22
 				cap.Parent=title
 				game:GetService("TweenService"):Create(title,TweenInfo.new(.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,false,1.35),
 					{TextTransparency=1,TextStrokeTransparency=1,Position=UDim2.fromScale(.5,.265)}):Play()

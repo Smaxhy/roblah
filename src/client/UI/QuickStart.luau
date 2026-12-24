@@ -83,7 +83,7 @@ local HUNTER_TABS = {
 }
 -- (a step this narrow or less: the step bar scrolls sideways instead, a phone's eight steps)
 local STEP_MIN = 70
-local AMBER = Color3.fromRGB(240, 170, 70)
+local AMBER = Theme.tint.gold
 local function tabList()
 	return if Theme.isHunter() then HUNTER_TABS else TABS
 end
@@ -191,7 +191,7 @@ function QuickStart.new(ctx, parent: Instance)
 	new("Frame", { BackgroundColor3 = C.stroke, BorderSizePixel = 0, Size = UDim2.new(1, 28, 0, 1), Position = UDim2.fromOffset(-14, -12), Parent = footer })
 
 	-- the stage (left / top) and the tabbed chooser (right / below)
-	local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Parent = body }, { Kit.corner(2) })
+	local stage = new("Frame", { Name = "Stage", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Parent = body }, { Kit.corner(3) })
 	Kit.stroke(C.stroke, 1, 0.2).Parent = stage
 	local chooser = new("Frame", { Name = "Chooser", BackgroundTransparency = 1, Parent = body })
 	local tabsBar = new("ScrollingFrame", {
@@ -506,10 +506,10 @@ function QuickStart.new(ctx, parent: Instance)
 			PlaceholderColor3 = C.faint,
 			ClearTextOnFocus = false,
 			FontFace = F.display,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = C.text,
 			Parent = stage,
-		}, { Kit.corner(2), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
+		}, { Kit.corner(3), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
 		box:GetPropertyChangedSignal("Text"):Connect(function()
 			if #box.Text > 20 then
 				box.Text = string.sub(box.Text, 1, 20)
@@ -723,7 +723,7 @@ function QuickStart.new(ctx, parent: Instance)
 				Text = "",
 				LayoutOrder = i,
 				Parent = g,
-			}, { Kit.corner(2) })
+			}, { Kit.corner(3) })
 			Kit.stroke(C.stroke, 1, 0.3).Parent = card
 			local scale = popIn(card, i)
 			-- the card shows the whole look; picking it gives you the pieces you have
@@ -760,7 +760,7 @@ function QuickStart.new(ctx, parent: Instance)
 				Text = Format.escape(string.upper(ident.name)),
 				TextWrapped = true,
 				FontFace = F.displayMed,
-				TextSize = 11,
+				TextSize = 12,
 				TextColor3 = C.text,
 				Parent = card,
 			})
@@ -811,12 +811,12 @@ function QuickStart.new(ctx, parent: Instance)
 							BorderSizePixel = 0,
 							Text = if ok then "" else "LOCK",
 							FontFace = F.display,
-							TextSize = 9,
+							TextSize = 12,
 							TextColor3 = C.text,
 							TextStrokeTransparency = 0.3,
 							LayoutOrder = i,
 							Parent = g,
-						}, { Kit.corner(20) })
+						}, { Kit.round() })
 					else
 						btn = new("TextButton", {
 							Name = "LookOption",
@@ -827,11 +827,11 @@ function QuickStart.new(ctx, parent: Instance)
 							RichText = true,
 							TextWrapped = true,
 							FontFace = F.displayMed,
-							TextSize = if big then 14 elseif lockText then 11 else 12,
+							TextSize = if big then 14 elseif lockText then 12 else 12,
 							TextColor3 = if ok then C.text else C.sub,
 							LayoutOrder = i,
 							Parent = g,
-						}, { Kit.corner(2), Kit.padding(0, 8, 0, 8) })
+						}, { Kit.corner(3), Kit.padding(0, 8, 0, 8) })
 						if option.color and not swatch then
 							new("Frame", { BackgroundColor3 = Theme.rgb(option.color), BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.fromOffset(-8, 0), Parent = btn })
 						end
@@ -940,11 +940,11 @@ function QuickStart.new(ctx, parent: Instance)
 						BorderSizePixel = 0,
 						Text = if o.color then "" else "–",
 						FontFace = F.display,
-						TextSize = 16,
+						TextSize = 17,
 						TextColor3 = C.text,
 						LayoutOrder = i,
 						Parent = g,
-					}, { Kit.corner(22) })
+					}, { Kit.round() })
 				else
 					b = new("TextButton", {
 						Name = "LookOption",
@@ -958,7 +958,7 @@ function QuickStart.new(ctx, parent: Instance)
 						TextColor3 = C.text,
 						LayoutOrder = i,
 						Parent = g,
-					}, { Kit.corner(2), Kit.padding(0, 8, 0, 8) })
+					}, { Kit.corner(3), Kit.padding(0, 8, 0, 8) })
 				end
 				b:SetAttribute("Field", field)
 				b:SetAttribute("Option", tostring(o.id))
@@ -977,11 +977,11 @@ function QuickStart.new(ctx, parent: Instance)
 						Text = U.short(U.rule(field, o.id)),
 						TextTruncate = Enum.TextTruncate.AtEnd,
 						FontFace = F.ui,
-						TextSize = 11,
+						TextSize = 12,
 						TextColor3 = Theme.rankTrim,
 						Parent = b,
 					})
-					local lockIcon = new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, 4), Size = UDim2.fromOffset(8, 7), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, Parent = b }, { Kit.corner(2) })
+					local lockIcon = new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, 4), Size = UDim2.fromOffset(8, 7), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, Parent = b }, { Kit.corner(3) })
 					local _ = lockIcon
 				end
 				local st = Kit.stroke(C.stroke, 1, 0.35)
@@ -1029,7 +1029,7 @@ function QuickStart.new(ctx, parent: Instance)
 				for _, grp in groups do
 					if grp.name then
 						order += 1
-						Kit.caps({ Text = grp.name, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = order, Parent = options })
+						Kit.caps({ Text = grp.name, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = order, Parent = options })
 					end
 					order += 1
 					local g = grid(order, cell)
@@ -1123,7 +1123,7 @@ function QuickStart.new(ctx, parent: Instance)
 						Size = UDim2.new(1, -110, 0, 22),
 						Text = Format.escape(string.upper(a.name)),
 						FontFace = F.title,
-						TextSize = 18,
+						TextSize = 17,
 						TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2),
 						TextXAlignment = Enum.TextXAlignment.Left,
 						ZIndex = 2,
@@ -1170,7 +1170,7 @@ function QuickStart.new(ctx, parent: Instance)
 						BackgroundColor3 = color,
 						Text = if Theme.isHunter() then "PICKED" else "LEANING",
 						FontFace = F.display,
-						TextSize = 10,
+						TextSize = 12,
 						TextColor3 = C.onAccent,
 						Visible = false,
 						ZIndex = 3,
@@ -1215,7 +1215,7 @@ function QuickStart.new(ctx, parent: Instance)
 					Text = "",
 					LayoutOrder = i,
 					Parent = g,
-				}, { Kit.corner(2) })
+				}, { Kit.corner(3) })
 				local stroke = Kit.stroke(C.stroke, 1, 0.4)
 				stroke.Parent = b
 				local scale = popIn(b, i)
@@ -1239,7 +1239,7 @@ function QuickStart.new(ctx, parent: Instance)
 					TextWrapped = true,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					FontFace = F.serif,
-					TextSize = 11,
+					TextSize = 12,
 					TextColor3 = C.sub,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextYAlignment = Enum.TextYAlignment.Top,
@@ -1252,7 +1252,7 @@ function QuickStart.new(ctx, parent: Instance)
 					Size = UDim2.fromOffset(20, 20),
 					Text = "OK",
 					FontFace = F.display,
-					TextSize = 16,
+					TextSize = 17,
 					TextColor3 = color,
 					Visible = false,
 					Parent = b,
@@ -1325,13 +1325,13 @@ function QuickStart.new(ctx, parent: Instance)
 				Text = "",
 				LayoutOrder = 1 + i,
 				Parent = options,
-			}, { Kit.corner(2), Kit.padding(10, 12, 10, 14), Kit.list(4) })
+			}, { Kit.corner(3), Kit.padding(10, 12, 10, 14), Kit.list(4) })
 			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
 			local scale = popIn(b, i)
 			Kit.text({
 				Text = Format.color(Format.escape(string.upper(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else " · " .. Format.color(Format.escape(string.upper(e.years or "")), C.faint)),
 				FontFace = F.display,
-				TextSize = 16,
+				TextSize = 17,
 				LayoutOrder = 1,
 				Parent = b,
 			})
@@ -1351,7 +1351,7 @@ function QuickStart.new(ctx, parent: Instance)
 				for _, h in e.has do
 					table.insert(parts, Format.escape(string.upper(h)))
 				end
-				Kit.text({ Text = table.concat(parts, "   ·   "), FontFace = F.displayMed, TextSize = 11, TextColor3 = if on then C.accentHi else C.faint, LayoutOrder = 3, Parent = b })
+				Kit.text({ Text = table.concat(parts, "   ·   "), FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.accentHi else C.faint, LayoutOrder = 3, Parent = b })
 			end
 			b.Activated:Connect(function()
 				eraPick = e.id
@@ -1538,7 +1538,7 @@ function QuickStart.new(ctx, parent: Instance)
 			size = UDim2.new(0.5, -4, 1, 0),
 			position = UDim2.new(1, 0, 0, 0),
 			anchor = Vector2.new(1, 0),
-			textSize = 20,
+			textSize = 22,
 			onClick = begin,
 		})
 		bornBtn:SetAttribute("Locked", missing ~= nil)
@@ -1555,7 +1555,7 @@ function QuickStart.new(ctx, parent: Instance)
 				Size = UDim2.new(1, 0, 0, 22),
 				Text = string.upper(label),
 				FontFace = F.display,
-				TextSize = 18,
+				TextSize = 17,
 				TextColor3 = C.sub,
 				Parent = bornBtn,
 			})

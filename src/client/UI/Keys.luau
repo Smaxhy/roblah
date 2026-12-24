@@ -61,12 +61,12 @@ function Keys.cap(text: string, props: any?): TextLabel
 	cap.AutomaticSize = if #text <= 1 then Enum.AutomaticSize.None else Enum.AutomaticSize.X
 	cap.Text = text
 	cap.FontFace = F.uiBold
-	cap.TextSize = 11
+	cap.TextSize = 12
 	cap.TextColor3 = C.text
 	cap.TextTransparency = 0.1
 	cap.ZIndex = 5
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
+	corner.CornerRadius = UDim.new(0, 5)
 	corner.Parent = cap
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border

@@ -27,6 +27,9 @@
 		notify notifyLow rankUp tick spinWin ending unlock play begin card letter slam shimmer
 		whoosh equip pickup sell pop danger yearTick yearLand holdStep holdGo cancel
 		alertInfo alertGood alertWarn alertDanger (UI/Alerts' levels)
+		tap cant year money statUp loss (by meaning: tap is click, cant is deny)
+	One at a time (WEIGHT): a tap never plays over a rank-up. UiSounds.setVolume(0-1) is the
+	Button and menu sounds setting.
 	and the app's own older names, layered (Sfx.play("confirm") anywhere plays these):
 		click confirm tab transition reroll intro resonance bossStart death defeat shatter ego
 
@@ -181,6 +184,31 @@ local CUES: { [string]: any } = {
 	shatter = { layers = { L("gt_glass", 0.3, { 1.1, 1.2 }, { len = 1.6, fade = 0.6 }), L("ac_poof1", 0.14, 0.9) } },
 	ego = { layers = { L("ac_transform", 0.34, 0.9), L("vo_reverse", 0.22, 0.8), L("mg_deepboom", 0.2, 1.1, { len = 1.5, fade = 0.8 }) } },
 }
+-- THE FAMILY (docs/GUI.md): what a screen says, by meaning. Soft, short, a little different each
+-- time, and ONE AT A TIME: each has a weight and the seconds it has the ear for. A lighter one that
+-- comes in that time isn't played; a heavier one, or the same weight once it's over, fades it out.
+CUES.money = { layers = { L("ui_coins", 0.24, { 1, 1.06 }, { len = 0.9, fade = 0.4 }), L("ui_pickup", 0.1, { 1.1, 1.16 }) } }
+CUES.statUp = { layers = { L("ui_pickup", 0.24, { 1.02, 1.08 }), L("ho_bell", 0.07, { 1.5, 1.58 }, { delay = 0.07, len = 0.7, fade = 0.4 }) } }
+CUES.loss = { layers = { L("ui_notifyLow", 0.2, { 0.9, 0.94 }, { len = 1.2, fade = 0.5 }) } }
+CUES.year = CUES.yearLand
+local ALIAS = { tap = "click", cant = "deny", win = "statUp", lose = "loss", ageUp = "year", coin = "money" }
+local WEIGHT: { [string]: { number } } = {
+	hover = { 0, 0.04 }, tile = { 0, 0.04 }, slider = { 0, 0.03 }, tick = { 0, 0.02 }, yearTick = { 0, 0.02 },
+	click = { 1, 0.08 }, select = { 1, 0.1 }, back = { 1, 0.1 }, tab = { 1, 0.12 }, cancel = { 1, 0.1 }, holdStep = { 1, 0.05 }, pop = { 1, 0.1 },
+	open = { 2, 0.16 }, close = { 2, 0.16 }, confirm = { 2, 0.2 }, danger = { 2, 0.2 }, holdGo = { 2, 0.2 }, equip = { 2, 0.25 }, pickup = { 2, 0.2 }, whoosh = { 2, 0.15 },
+	deny = { 3, 0.2 }, error = { 3, 0.25 }, yearLand = { 3, 0.3 }, year = { 3, 0.3 },
+	money = { 3, 0.35 }, sell = { 3, 0.35 }, purchase = { 3, 0.4 }, statUp = { 3, 0.35 }, loss = { 3, 0.35 },
+	toast = { 3, 0.4 }, notify = { 3, 0.4 }, notifyLow = { 3, 0.4 }, alertInfo = { 3, 0.4 }, alertGood = { 3, 0.4 },
+	alertWarn = { 4, 0.6 }, alertDanger = { 5, 0.7 },
+	unlock = { 5, 0.8 }, spinWin = { 5, 0.8 }, rankUp = { 6, 1.4 }, ending = { 6, 1.4 },
+}
+UiSounds.WEIGHT = WEIGHT
+UiSounds.level = 1 -- (Settings, Button and menu sounds: 0.7 there is as recorded)
+function UiSounds.setVolume(v: number?)
+	UiSounds.level = math.clamp(v or 0.7, 0, 1) / 0.7
+end
+UiSounds.dropped = 0 -- (tests)
+local ear: any = nil -- what has the ear: { name, weight, till, opts }
 UiSounds.CUES = CUES
 
 -- the app's own names that UiSounds plays layered (Sfx.play(name) anywhere)
@@ -200,7 +228,24 @@ function UiSounds.has(name: string): boolean
 	return CUES[name] ~= nil
 end
 
+local function hush(o: any)
+	o.stopped = true
+	for _, s in o.voices or {} do
+		pcall(function()
+			game:GetService("TweenService"):Create(s, TweenInfo.new(0.06), { Volume = 0 }):Play()
+			task.delay(0.08, function()
+				pcall(function()
+					s:Stop()
+				end)
+			end)
+		end)
+	end
+end
+
 function UiSounds.play(name: string, opts: any?)
+	if not CUES[name] and ALIAS[name] then
+		name = ALIAS[name]
+	end
 	local cue = CUES[name]
 	if not cue then
 		-- not one of ours: the app's own sound by that name, if there is one
@@ -210,6 +255,27 @@ function UiSounds.play(name: string, opts: any?)
 	local o = table.clone(opts or {})
 	o.bus = "ui"
 	o.name = name
+	o.volume = (o.volume or 1) * UiSounds.level
+	local w = WEIGHT[name]
+	if UiSounds.level <= 0 and w then
+		return
+	end
+	if w and not o.at then
+		local now = os.clock()
+		if ear and now < ear.till then
+			if w[1] < ear.weight or (w[1] == ear.weight and w[1] > 0) then
+				UiSounds.dropped += 1
+				return
+			end
+		end
+		if ear and w[1] > 0 then
+			hush(ear.opts)
+		end
+		o.voices = {}
+		if w[1] > 0 then
+			ear = { name = name, weight = w[1], till = now + w[2], opts = o }
+		end
+	end
 	table.insert(UiSounds.played, name)
 	if #UiSounds.played > 64 then
 		table.remove(UiSounds.played, 1)
@@ -298,6 +364,39 @@ local function hovered(b: Instance)
 	UiSounds.play(if type(cue) == "string" then cue else "hover")
 end
 
+-- ONE TOUCH FOR EVERY BUTTON: whatever made it, it sinks as a finger lands, comes back with a small
+-- bounce and wears the focus ring for a pad (UI/Motion). Given to a button the first time it is
+-- pointed at, so a list of hundreds costs nothing. A button with its own way (UiPress = "none", or
+-- already UI/Motion's) is left alone.
+local Motion: any = nil
+local function touch(b: Instance)
+	local function wake(kind: string, input: any?)
+		if Motion == nil then
+			local ok, m = pcall(function()
+				return require((script.Parent :: any):WaitForChild("UI"):WaitForChild("Motion"))
+			end)
+			Motion = if ok then m else false
+		end
+		if Motion and attr(b, "UiPress") ~= "none" then
+			pcall(Motion.wake, b, kind, input)
+		end
+	end
+	pcall(function()
+		(b :: any).InputBegan:Connect(function(input: any)
+			local k = input.UserInputType
+			if k == Enum.UserInputType.MouseButton1 or k == Enum.UserInputType.Touch then
+				wake("press", input)
+			end
+		end)
+		;(b :: any).MouseEnter:Connect(function()
+			wake("hover")
+		end)
+		;(b :: any).SelectionGained:Connect(function()
+			wake("focus")
+		end)
+	end)
+end
+
 -- one button: its press and its hover
 function UiSounds.hook(b: Instance)
 	local ok, isButton = pcall(function()
@@ -307,6 +406,7 @@ function UiSounds.hook(b: Instance)
 		return
 	end
 	hooked[b] = true
+	touch(b)
 	pcall(function()
 		(b :: any).Activated:Connect(function()
 			pressed(b)

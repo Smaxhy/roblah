@@ -249,7 +249,7 @@ function SceneArt.draw(parent: Instance, scene: string, seed: number?, opts: { f
 		local blank = Instance.new("Frame")
 		blank.Name = "SceneArt"
 		blank.Size = UDim2.fromScale(1, 1)
-		blank.BackgroundColor3 = Color3.fromRGB(10, 12, 18)
+		blank.BackgroundColor3 = Theme.tint.shade
 		blank.BorderSizePixel = 0
 		blank:SetAttribute("Failed", tostring(built))
 		blank.Parent = parent

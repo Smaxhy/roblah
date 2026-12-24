@@ -18,7 +18,7 @@ local new = Kit.new
 
 local Talent = {}
 
-local LUNACY = Color3.fromRGB(240, 92, 120)
+local LUNACY = Theme.tint.red
 
 local function oddsLine(list): string
 	local parts = {}
@@ -60,7 +60,7 @@ function Talent.card(ctx, parent: Instance, order: number)
 		LayoutOrder = order,
 		ClipsDescendants = false,
 		Parent = parent,
-	}, { Kit.corner(2), Kit.padding(12, 14, 12, 14), Kit.list(6) })
+	}, { Kit.corner(3), Kit.padding(12, 14, 12, 14), Kit.list(6) })
 	local stroke = Kit.stroke(C.stroke, 2, 0.1)
 	stroke.Parent = frame
 	local top = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 1, Parent = frame })
@@ -77,10 +77,10 @@ function Talent.card(ctx, parent: Instance, order: number)
 		TextSize = 12,
 		TextColor3 = C.sub,
 		Parent = top,
-	}, { Kit.corner(2), Kit.padding(0, 10, 0, 10) })
+	}, { Kit.corner(3), Kit.padding(0, 10, 0, 10) })
 	local chipStroke = Kit.stroke(C.stroke, 1, 0.2)
 	chipStroke.Parent = tierChip
-	local name = Kit.text({ Name = "TalentName", Text = "", FontFace = F.display, TextSize = 24, LayoutOrder = 2, Parent = frame })
+	local name = Kit.text({ Name = "TalentName", Text = "", FontFace = F.display, TextSize = 22, LayoutOrder = 2, Parent = frame })
 	local desc = Kit.text({ Name = "TalentDesc", Text = "", FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, Parent = frame })
 	-- its sin, and whether it resonates with yours
 	local sin = Kit.text({ Name = "TalentSin", Text = "", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Visible = false, Parent = frame })
@@ -91,7 +91,7 @@ function Talent.card(ctx, parent: Instance, order: number)
 	local bar2 = new("Frame", { Name = "Bar2", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 5, Visible = false, Parent = frame }, {
 		Kit.list(6, Enum.FillDirection.Horizontal),
 	})
-	local note = Kit.text({ Name = "Note", Text = "", FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 6, Parent = frame })
+	local note = Kit.text({ Name = "Note", Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 6, Parent = frame })
 
 	local busy = false
 	local api = {}

@@ -21,8 +21,8 @@ local new = Kit.new
 
 local BirthReveal = {}
 
-local GOLD = Color3.fromRGB(232, 196, 104)
-local STREET = Color3.fromRGB(214, 112, 96)
+local GOLD = Theme.tint.gold
+local STREET = Theme.tint.red
 
 -- the landing sound for a talent, by rarity
 local TIER_SOUND = { common = "click", uncommon = "confirm", rare = "parry", epic = "crit", legendary = "ego", unreal = "ego" }
@@ -177,7 +177,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			Text = "",
 			RichText = true,
 			FontFace = if hunter then F.title else F.display,
-			TextSize = if wide then 30 else 26,
+			TextSize = if wide then 28 else 28,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -306,7 +306,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	if side and hunter then
 		-- (BitLeveling's sides are parts of the city: close to the Association or far from it)
 		local rich = side.rich == true
-		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Color3.fromRGB(206, 190, 226), if rich then "crit" else "stagger", nil)
+		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Theme.tint.violet, if rich then "crit" else "stagger", nil)
 	elseif side then
 		local rich = side.rich == true
 		spin(reelRow(4, "SIDE OF THE WALL"), sidePool, side.name or side.id or "?", if rich then GOLD else STREET, if rich then "crit" else "stagger", if rich then "Inside the walls." else "Outside the walls.")
@@ -339,7 +339,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		-- (a long beginning shrinks to fit its card)
 		row.value.TextScaled = true
 		row.value.TextTruncate = Enum.TextTruncate.None
-		new("UITextSizeConstraint", { MaxTextSize = if wide then 30 else 26, MinTextSize = 14, Parent = row.value })
+		new("UITextSizeConstraint", { MaxTextSize = if wide then 28 else 28, MinTextSize = 14, Parent = row.value })
 		spin(row, if type(reveal.pool) == "table" then reveal.pool else {}, reveal.beginning.name or "?", C.accentHi, "parry", reveal.beginning.sub)
 	end
 	if type(reveal) == "table" and type(reveal.twists) == "table" and #reveal.twists > 0 then
@@ -370,7 +370,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 				TextTransparency = 1,
 				ZIndex = 52,
 				Parent = row.frame,
-			}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 14 else 15, MinTextSize = 12 }) })
+			}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 14 else 14, MinTextSize = 12 }) })
 			Kit.tween(l, 0.25, { TextTransparency = 0 })
 			sfx("click", { volume = 0.5, pitch = 1 + i * 0.08 })
 			if not hurry then
@@ -395,7 +395,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			TextTransparency = 1,
 			ZIndex = 52,
 			Parent = card,
-		}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 54 else 42, MinTextSize = 18 }) })
+		}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 48 else 48, MinTextSize = 17 }) })
 		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if wide then 100 else 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
 		Kit.tween(cap, 0.4, { TextTransparency = 0 })
 		Kit.tween(big, 0.45, { TextTransparency = 0 })

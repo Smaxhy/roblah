@@ -188,7 +188,7 @@ function HunterEstate.install(S: any)
 		local op = p.op
 		return act(player, session, "assoc", function(life, ctx)
 			if not life.flags.licensed then
-				return nil, "The Association's services are for licensed Hunters. The licence comes at 16."
+				return nil, "Press GET MY LICENCE first. It's free, and there's no exam."
 			end
 			if not ctx.at.assoc then
 				return nil, "Walk to the Association's desk at the HQ first."
@@ -255,7 +255,7 @@ function HunterEstate.install(S: any)
 			if not (ctx.at.forge or ctx.at.assoc) then
 				return nil, "Refine at a forge or at the Association's bench."
 			end
-			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx)
+			return Crafting.refine(life, tostring(p.kind), tonumber(p.grade) or 1, ctx.fx, tonumber(p.n))
 		end)
 	end
 	function handlers.crUse(player: any, session: any, payload: any)

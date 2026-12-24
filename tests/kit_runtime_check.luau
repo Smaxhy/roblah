@@ -1727,7 +1727,7 @@ for _, when in { "there from the start", "arriving after them", "never there" } 
 			n += 1
 		end
 	end
-	if Actors.monster(folder, "threehead_hound") then
+	if Actors.monster(folder, "ice_bear_alpha") then
 		n += 1
 	end
 	if when == "arriving after them" then

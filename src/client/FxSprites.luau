@@ -34,13 +34,15 @@
 	THE BUDGET: at most CAPS[tier].sprites sprites and .planes planes at once (a PC at a high
 	graphics level 260 / 36, any other PC 90 / 12, a phone or a low level 36 / 5); past it, a new
 	one isn't drawn. Everything is pooled (the instances are made once and reused) and put back
-	by cleanup(). No texture built (EditableImage not allowed, or no room on the device) means
-	nothing is drawn here and the flash layer's Neon carries the look on its own.
+	by cleanup(). A texture that isn't built (EditableImage not allowed, no room on the device, not yet)
+	is drawn by client/FxShipped instead, with the pictures every Roblox client carries: whoever
+	asks doesn't have to know, and nothing falls back to plain parts.
 ]]
 
 local Workspace = game:GetService("Workspace")
 
 local FxTextures = require(script.Parent:WaitForChild("FxTextures"))
+local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local FxSprites = {}
 
@@ -54,6 +56,7 @@ local caps = FxSprites.CAPS.high
 function FxSprites.tune(t: string?)
 	tier = if t and FxSprites.CAPS[t] then t else "base"
 	caps = FxSprites.CAPS[tier]
+	Shipped.tune(tier)
 end
 function FxSprites.tier(): string
 	return tier
@@ -145,6 +148,9 @@ local function home(): (Instance?, BasePart?)
 		folder, host = nil, nil
 	end
 	return folder, host
+end
+Shipped.home = function()
+	return (home())
 end
 
 -- ── the pools ─────────────────────────────────────────────────────────────────────
@@ -342,7 +348,7 @@ end
 
 -- the common part of a sprite and a plane
 local function fill(r: any, tex: string, info: any, o: any)
-	r.busy = true
+	r.busy, r.own = true, o.own == true
 	r.tex = tex
 	r.info = info
 	r.t = 0
@@ -365,6 +371,7 @@ local function fill(r: any, tex: string, info: any, o: any)
 	r.brightEnd = ease(o.brightEnd)
 	r.frames = o.frames
 	r.shown = false
+	r.sNow, r.aNow, r.cNow, r.rotNow = nil, nil, nil, nil
 	r.gen = (r.gen or 0) + 1
 	setImage(r.img, info.content)
 	pcall(function()
@@ -387,7 +394,7 @@ end
 -- can a texture be drawn now (built, and room for one more of that kind)?
 function FxSprites.can(tex: string, kind: string?): boolean
 	if not FxTextures.has(tex) then
-		return false
+		return Shipped.can(tex)
 	end
 	if kind == "plane" then
 		return nPlanes < caps.planes
@@ -396,12 +403,43 @@ function FxSprites.can(tex: string, kind: string?): boolean
 end
 
 function FxSprites.has(tex: string): boolean
+	return FxTextures.has(tex) or Shipped.can(tex)
+end
+-- (our own picture, not a stand-in)
+function FxSprites.built(tex: string): boolean
 	return FxTextures.has(tex)
 end
 
+-- WHO GOES FIRST WHEN IT IS FULL: other people's pieces (o.own == false) have SHARE of the room and no
+-- more; your own (o.own == true) always find some: the oldest that isn't yours goes back for it
+FxSprites.SHARE = 0.65
+local function room(kind: string, own: boolean?): boolean
+	local n, most = nSprites, caps.sprites
+	if kind == "plane" then
+		n, most = nPlanes, caps.planes
+	end
+	if own == false then
+		return n < most * FxSprites.SHARE
+	elseif n < most then
+		return true
+	elseif own ~= true then
+		return false
+	end
+	for i, r in active do
+		if r.busy and r.kind == kind and not r.own then
+			release(r)
+			table.remove(active, i)
+			return true
+		end
+	end
+	return false
+end
 function FxSprites.emit(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
-	if not info or nSprites >= caps.sprites or typeof(o.at) ~= "Vector3" then
+	if not info and Shipped.can(tex) then
+		return Shipped.emit(tex, o)
+	end
+	if not info or not room("sprite", o.own) or typeof(o.at) ~= "Vector3" then
 		return false
 	end
 	local r = take("sprite")
@@ -411,6 +449,7 @@ function FxSprites.emit(tex: string, o: any): boolean
 	nSprites += 1
 	fill(r, tex, info, o)
 	r.p = o.at
+	r.follow = o.follow -- (how far whoever carries it has gone since: () -> Vector3)
 	r.v = if typeof(o.vel) == "Vector3" then o.vel else nil
 	r.a = if typeof(o.accel) == "Vector3" then o.accel else nil
 	r.drag = o.drag or 0
@@ -428,7 +467,7 @@ end
 -- o.sizeRange = { min, max } (a scale on o.size), o.lifeRange = { min, max }
 function FxSprites.burst(tex: string, pos: Vector3, count: number, o: any): number
 	if not FxTextures.has(tex) then
-		return 0
+		return Shipped.burst(tex, pos, count, o)
 	end
 	local made = 0
 	local sp = o.speed or { 0, 0 }
@@ -485,7 +524,10 @@ FxSprites.planeCF = planeCF
 
 function FxSprites.plane(tex: string, o: any): boolean
 	local info = FxTextures.info(tex)
-	if not info or nPlanes >= caps.planes or typeof(o.at) ~= "Vector3" then
+	if not info and Shipped.can(tex) then
+		return Shipped.plane(tex, o)
+	end
+	if not info or not room("plane", o.own) or typeof(o.at) ~= "Vector3" then
 		return false
 	end
 	local normal = if typeof(o.normal) == "Vector3" then o.normal else Vector3.yAxis
@@ -503,6 +545,7 @@ function FxSprites.plane(tex: string, o: any): boolean
 	nPlanes += 1
 	fill(r, tex, info, o)
 	r.cf = planeCF(o.at, normal, o.up)
+	r.cf0, r.follow = r.cf, o.follow
 	r.offset = o.offset or 0
 	r.lift = o.lift or 0
 	r.wipeBack = o.wipeBack == true
@@ -531,7 +574,7 @@ end
 -- o.every (seconds between drops), o.sprite (the emit options, at filled in), o.tex
 function FxSprites.trail(posOf: () -> Vector3?, o: any): boolean
 	if not FxTextures.has(o.tex or "glow") then
-		return false
+		return Shipped.trail(posOf, o)
 	end
 	table.insert(trails, { posOf = posOf, o = o, t = 0, next = 0, last = nil })
 	if #trails > 24 then
@@ -542,6 +585,9 @@ end
 
 -- ── one clock (client/CombatFx steps it with its own, slow-mo and all) ────────────────────
 function FxSprites.step(dt: number)
+	if Shipped.busy() then
+		Shipped.step(dt)
+	end
 	if #active == 0 and #trails == 0 then
 		return
 	end
@@ -619,8 +665,13 @@ function FxSprites.step(dt: number)
 				r.shown = true
 				r.gui.Enabled = true
 			end
-			r.img.ImageTransparency = 1 - math.clamp(a, 0, 1)
-			if r.c1 then
+			-- (only what has changed enough to see is written: most of these stand still)
+			if not r.aNow or math.abs(a - r.aNow) > 0.008 or k > 0.95 then
+				r.img.ImageTransparency = 1 - math.clamp(a, 0, 1)
+			else
+				a = r.aNow
+			end
+			if r.c1 and (not r.cNow or math.abs(c.R - r.cNow.R) + math.abs(c.G - r.cNow.G) + math.abs(c.B - r.cNow.B) > 0.02) then
 				r.img.ImageColor3 = c
 			end
 			if r.brightEnd then
@@ -648,6 +699,9 @@ function FxSprites.step(dt: number)
 					end
 					r.att.Position = r.p
 				end
+				if r.follow then
+					r.att.Position = r.p + r.follow()
+				end
 				local rot = r.rot + r.spin * age
 				if r.align and r.v and cam then
 					local dx, dy = r.v:Dot(cam.RightVector), r.v:Dot(cam.UpVector)
@@ -655,10 +709,19 @@ function FxSprites.step(dt: number)
 						rot = math.deg(math.atan2(dx, dy))
 					end
 				end
-				r.img.Rotation = rot
-				r.gui.Size = UDim2.fromScale(s * r.aspect, s)
+				if rot ~= r.rotNow then
+					r.img.Rotation = rot
+				end
+				if not r.sNow or math.abs(s - r.sNow) > 0.004 * r.sNow then
+					r.gui.Size = UDim2.fromScale(s * r.aspect, s)
+				else
+					s = r.sNow
+				end
 				r.rotNow = rot
 			else
+				if r.follow then
+					r.cf = r.cf0 + r.follow()
+				end
 				r.img.Rotation = r.rot + r.spin * age
 				r.rotNow = r.img.Rotation
 				if r.wipe then
@@ -678,12 +741,16 @@ function FxSprites.step(dt: number)
 				r.part.Size = Vector3.new(math.max(0.05, s * r.aspect), math.max(0.05, s), 0.05)
 			end
 		end)
-		r.sNow, r.aNow, r.cNow = s, a, c
+		r.sNow, r.aNow = s, a
+		if not r.cNow or math.abs(c.R - r.cNow.R) + math.abs(c.G - r.cNow.G) + math.abs(c.B - r.cNow.B) > 0.02 then
+			r.cNow = c
+		end
 	end
 end
 
 -- ── after a fight: everything back in the pool ─────────────────────────────────────
 function FxSprites.cleanup()
+	Shipped.cleanup()
 	table.clear(trails)
 	local list = active
 	active = {}
@@ -696,7 +763,8 @@ function FxSprites.cleanup()
 end
 
 function FxSprites.counts(): any
-	return { sprites = nSprites, planes = nPlanes, trails = #trails, pooledSprites = #freeSprites, pooledPlanes = #freePlanes, made = FxSprites.made.sprites + FxSprites.made.planes }
+	local c = Shipped.counts()
+	return { shippedEmitters = c.emitters, shippedBeams = c.beams, sprites = nSprites, planes = nPlanes, trails = #trails, pooledSprites = #freeSprites, pooledPlanes = #freePlanes, made = FxSprites.made.sprites + FxSprites.made.planes }
 end
 
 -- what's on screen now (the contact sheets draw it; tests read it)

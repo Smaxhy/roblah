@@ -28,7 +28,8 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 ## 2. Life sim
 - DONE: Age up through menus with an interactive +1 YEAR button.
 - DONE: R6 creator: birth country and city, names that fit, required family and talent spins, no presets.
-- DONE: Rank Day at 12 for everyone: orb cutscene, national news for S, a local story for A. Licence at 16.
+- DONE: Rank Day at 12 for everyone: orb cutscene, national news for S, a local story for A.
+- DONE: the licence at 12, with the rank, one press, no exam and no fee; GET MY LICENCE for anyone without one.
 - DONE: The Leveler (about 1 in 250 lives).
 - DONE: Stat builds, MP, no Willpower or Sanity, a new stat menu.
 - DONE: Outfits are unlocked or bought. The Hunter look matches the life look.

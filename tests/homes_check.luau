@@ -36,6 +36,7 @@ Loader.globals = {
 }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Homes = Loader.require(server.HunterLive.Homes)
+local HomeFolk = Loader.require(server.HunterLive.HomeFolk)
 local HomeDefs = Loader.require(shared.Games.BitLeveling.Homes)
 
 local failures = 0
@@ -119,6 +120,13 @@ for t = 1, #Homes.TIERS do
 			end
 		end
 		check(clear, "tier " .. t .. ": nothing solid where you come in")
+		-- whoever lives there has somewhere to stand (server/HunterLive/HomeFolk)
+		local spots = HomeFolk.spots(model, at, plan, HomeFolk.MOST)
+		local inside = true
+		for _, p in spots do
+			inside = inside and math.abs(p.X) < plan.w / 2 - 3 and math.abs(p.Z) < plan.d / 2 - 3
+		end
+		check(#spots >= math.min(HomeFolk.MOST, 2 + t) and inside, "tier " .. t .. ": room for the family to stand (" .. #spots .. ")")
 		-- nothing stands in an inside wall (the rooms' walls go round the furniture), and no lamp
 		-- hangs in one
 		local function box(part: any): (Vector3, Vector3)

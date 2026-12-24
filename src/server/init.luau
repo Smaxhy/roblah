@@ -640,7 +640,8 @@ function Server.start()
 				patron = data.owned ~= nil and (data.owned.pass_patron == true or data.owned.pack_gilded == true),
 			}
 			local function submit(board: string, key: string, value: number)
-				if value > (bests[key] or -1) then
+				-- (a life the mod menu changed counts on no board)
+				if value > (bests[key] or -1) and not life.tested then
 					bests[key] = value
 					Leaderboards.submit(board, player.UserId, value, card)
 				end
@@ -774,9 +775,9 @@ function Server.start()
             elseif ws.isle and not ws.isle.done then
                 title,why,nextStep="Saltwind has gone quiet","The island has stopped answering. A swarm has cut off the escape boats.","Follow the rescue call. Listen for clues from the ferry."
             elseif life.age<12 then
-                title,why,nextStep="Before the exam","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
+                title,why,nextStep="Before Rank Day","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
             elseif not f.licensed then
-                title,why,nextStep="Your first licence","You need a licence to enter Gates.","Finish your exam on the timeline. Then open City."
+                title,why,nextStep="Your first licence","You need a licence to enter Gates.","Rank Day gives you a rank, and your licence with it. If you left it there, press GET MY LICENCE."
             elseif ws.crown and ws.crown.done then
                 title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More, or see the Ferry Harbour's board for the next island arc."
             elseif ws.isle and ws.isle.done then
@@ -1297,7 +1298,7 @@ startHunterRecord(data)
 		if Crews.crewOf(player.UserId) then return {ok=false,error="Leave the crew before skipping years."} end
 		return lifeAction(player,session,function(life)
 			if not life.alive or life.age >= 12 or life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then
-				return nil,"Finish your current event before skipping to the exam."
+				return nil,"Finish your current event before skipping to Rank Day."
 			end
 			local age, year = life.age, life.year
 			life.year += 11 - life.age
@@ -1331,13 +1332,25 @@ startHunterRecord(data)
             return report
         end)
     end
+    -- GET MY LICENCE (the owner: "be able to get ur license at 12 with no other hassle"): one
+    -- press, from the life screen or the Association's; no exam, no fee, no action spent. The class
+    -- weapon and the "licensed" moment follow as from any card (lifeAction).
+    function handlers.getLicence(player, session)
+        return lifeAction(player,session,function(life)
+            if life.battle or life.battleWith or life.run or life.duel then return nil,"Finish the fight first." end
+            local report = sim.newReport()
+            local ok, why = Engine.HunterWorld.getLicence(sim,life,report)
+            if not ok then return nil,why end
+            return report
+        end)
+    end
     function handlers.publicRaid(player, session, payload)
         return lifeAction(player,session,function(life)
-            if not life.alive or life.age < 12 or not life.flags.licensed then return nil,"Collect your licence at age 12 first." end
+            local closed=if life.alive then Engine.HunterWorld.cityClosed(sim,life) else "Start a life first."
+            if closed then return nil,closed end
             if life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then return nil,"Finish your current event first." end
             if type(payload)=="table" and payload.double then return nil,"Double gates only appear by chance." end
             if (life.actionsLeft or 0)<1 then return nil,"Age up to restore actions." end
-            if Engine.HunterWorld.playerRank(sim,life) < 1 then return nil,"Complete the Hunter exam first." end
             if not Engine.HunterWorld.seekRaid(sim,life,{public=true,offset=-1}) then
                 return nil,"No Gate available in this year. Check your timeline."
             end
@@ -1422,7 +1435,7 @@ startHunterRecord(data)
 		end
 		if payload.key == "music" and type(payload.value) == "boolean" then
 			data.settings.music = payload.value
-		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume") and type(payload.value) == "number" then
+		elseif (payload.key == "musicVolume" or payload.key == "sfxVolume" or payload.key == "uiVolume") and type(payload.value) == "number" then
 			data.settings[payload.key] = math.clamp(payload.value, 0, 1)
 		elseif payload.key == "uiScale" and (payload.value == "auto" or payload.value == "small" or payload.value == "big" or payload.value == "huge") then
 			data.settings.uiScale = payload.value
@@ -2122,6 +2135,9 @@ end
 		local session = sessions[player]
 		invites[player.UserId] = nil
 		if session then
+			if S.adminLeft then
+				pcall(S.adminLeft, player, session) -- (a test preset doesn't outlive the visit)
+			end
 			sessions[player] = nil
 			session.profile:EndSession()
 		end

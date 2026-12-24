@@ -304,7 +304,7 @@ Rig.run(h, function()
 		local okM = pcall(function()
 			assert(h.press("QuickMod"), "no MOD button")
 			h.wait(0.8)
-			for _, tab in { "World", "Gates", "Hunter", "Gear", "City", "Story", "Look", "Talents", "Codes", "Effects" } do
+			for _, tab in { "start", "me", "build", "fight", "gates", "city", "life", "items", "world", "players", "checks" } do
 				if h.press("AdminTab_" .. tab) then
 					h.wait(0.5)
 					scanScreen(h, "mod menu/" .. tab)

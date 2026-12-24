@@ -22,6 +22,7 @@
 		ShiftLock.onChange = function(on) the HUD's hint
 ]]
 
+local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -46,8 +47,8 @@ local function paintButton()
 	if not b then
 		return
 	end
-	b.BackgroundColor3 = if st.on then Color3.fromRGB(64, 132, 220) else Color3.fromRGB(15, 27, 42)
-	b.TextColor3 = if st.on then Color3.new(1, 1, 1) else Color3.fromRGB(200, 230, 255)
+	b.BackgroundColor3 = if st.on then Theme.colors.accent else Theme.tint.panel
+	b.TextColor3 = if st.on then Theme.colors.onAccent else Theme.tint.sub
 	b.Text = if st.on then "LOCKED" else "LOCK"
 end
 
