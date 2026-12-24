@@ -226,6 +226,13 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 			end
 		end
 	end
+	-- (your home and your buildings: MY PLACES, UI/PlacesUI)
+	if ctx.actions and ctx.actions.openPlaces then
+		local waiting = tonumber(type(life.estate) == "table" and life.estate.waiting) or 0
+		Kit.button({ name = "OpenPlaces", text = if waiting > 0 then "MY PLACES, " .. waiting .. " WAITING" else "MY PLACES", size = UDim2.new(1, 0, 0, 40), textSize = 14, zIndex = 4, order = at(), parent = two, onClick = function()
+			ctx.actions.openPlaces()
+		end })
+	end
 end
 
 function LifePage.open(ctx: any, layer: Instance)

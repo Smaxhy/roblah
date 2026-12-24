@@ -315,7 +315,7 @@ local function driver()
 				break
 			end
 		end
-		local handed = host("admin", { op = "event", target = 9003, id = card })
+		local handed = host("admin", { op = "event", target = 9003, id = card, sure = true })
 		wait(0.3)
 		local boLife = lifeOf(bo)
 		if handed.ok and boLife.pending then

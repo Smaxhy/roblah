@@ -328,7 +328,7 @@ end
 -- ── going in alone, or together ──
 -- alone from C up a Gate is a little harder; each rank it stands over you, more; every extra
 -- Hunter inside adds Health. (Dungeon.raidScale)
-Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.34, peerDmg = 0.07, most = 5 }
+Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.4, peerDmg = 0.12, most = 5 }
 function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?): (number, number)
 	local P = Scaling.PARTY
 	local g = math.clamp(gap, 0, 3)
@@ -387,13 +387,13 @@ function Scaling.islandTake(n: number): number
 end
 
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
--- learned; two or three who watch each other's backs win about half. Health and blows of everything
+-- learned; two or three who watch each other's backs win more often than not. Health and blows of everything
 -- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
 -- than three get half of three's. Two ranks over is nobody's fair fight: no help.
 Scaling.UNDERDOG = {
-	allies = { hp = { 1, 0.72, 0.52, 0.53, 0.49, 0.48 }, dmg = { 1, 0.72, 0.73, 0.71, 0.67, 0.63 } },
-	two = { hp = { 1, 0.8, 0.65, 0.65, 0.6, 0.6 }, dmg = { 1, 0.73, 0.7, 0.67, 0.63, 0.63 } },
-	three = { hp = { 1, 0.87, 0.75, 0.75, 0.68, 0.65 }, dmg = { 1, 0.86, 0.75, 0.75, 0.75, 0.75 } },
+	allies = { hp = { 1, 0.83, 0.6, 0.61, 0.56, 0.55 }, dmg = { 1, 0.79, 0.8, 0.78, 0.74, 0.69 } },
+	two = { hp = { 1, 0.92, 0.75, 0.75, 0.69, 0.69 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
+	three = { hp = { 1, 1, 0.86, 0.86, 0.78, 0.75 }, dmg = { 1, 0.95, 0.83, 0.83, 0.83, 0.83 } },
 }
 function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
 	if gap ~= 1 or hunters + npcs < 2 then
@@ -410,13 +410,13 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 58, 61, 75, 80, 93, 96 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 47, 49, 60, 64, 74, 77 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
 	kind = { 1.4, 1.75 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
 	party = { 1, 1.55, 2.05, 2.5, 2.95, 3.4 }, -- (its Health for one Hunter, two, three...)
-	dmg = { 1.25, 1.08, 0.98, 1.05, 0.96, 1.02 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.1, 0.95, 0.86, 0.92, 0.85, 0.9 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,

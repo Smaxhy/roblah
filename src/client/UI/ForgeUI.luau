@@ -1041,6 +1041,17 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	renderFoot = function()
 		empty(foot)
 	end
+	-- the first look: "coming up", then the forge, or a button to ask once more
+	local failed = false
+	local function firstLook()
+		failed = false
+		render()
+		task.spawn(function()
+			ask("fgOpen", nil)
+			failed = view == nil
+			render()
+		end)
+	end
 	render = function()
 		if not root.Parent or stage.busy() then
 			return
@@ -1052,7 +1063,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		empty(foot)
 		n = 0
 		if not view then
-			Kit.empty(body, "The fire is coming up...", order())
+			if failed then
+				Kit.again(body, "The forge didn't answer.", order(), firstLook)
+			else
+				Kit.empty(body, "The fire is coming up...", order())
+			end
 			return
 		end
 		local want = mode == "enchant" and family ~= nil or mode == "shop"
@@ -1134,11 +1149,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	Motion.enter(panel, 0.98)
 	render()
 	if not first then
-		task.spawn(function()
-			if ask("fgOpen", nil) then
-				render()
-			end
-		end)
+		firstLook()
 	end
 	-- (the names this screen's parts had before still open the right page)
 	local OLD = { weapon = { "forge", "weapon" }, armor = { "forge", "armour" }, list = { "forge", "weapon" }, workshop = { "craft", "work" }, buy = { "shop", "buy" }, sell = { "shop", "sell" }, rules = { "help" } }

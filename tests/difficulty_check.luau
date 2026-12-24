@@ -128,7 +128,7 @@ for id, w in want do
 	local mode = HW.modeOf(sim, life(id))
 	check((mode == "crisis") == (id == "crisis" or id == "extreme"), w[1] .. ": " .. tostring(mode))
 end
-check((D.easy.foe.hp < 1 and D.easy.foe.dmg < 1) and (D.extreme.foe.hp > 1.3 and D.extreme.foe.dmg > 1.3), "a Gate's monsters: weaker on Easy, far stronger on Extreme")
+check((D.easy.foe.hp < 1 and D.easy.foe.dmg < 1) and (D.extreme.foe.hp > 1.3 and D.extreme.foe.dmg > 1.3) and D.crisis.foe.hp > 1 and D.crisis.foe.hp < D.extreme.foe.hp, "a Gate's monsters: weaker on Easy, stronger on Hard, far stronger on Extreme")
 
 print(if fails == 0 then "\ndifficulty_check: all good" else string.format("\ndifficulty_check: %d failed", fails))
 process.exit(if fails == 0 then 0 else 1)

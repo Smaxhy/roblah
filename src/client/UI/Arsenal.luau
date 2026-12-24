@@ -18,6 +18,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
 local Emblem = require(script.Parent.Emblem)
+local ItemPreview = require(script.Parent.ItemPreview) :: any
 local AvatarView = require(script.Parent.AvatarView)
 -- (v0.20) a weapon's stars, shine and enchants on its tile (BitLeveling)
 local okCard, WeaponCard = pcall(function()
@@ -122,6 +123,22 @@ local function heading(parent, text: string, order: number, _color: Color3?)
 	return Kit.section(parent, words or text, order, count)
 end
 
+-- a weapon or a piece you wear: its own model over the words (UI/ItemPreview, drawn once it's on
+-- screen); a tile's cell is that much taller
+local PICTURE = 84
+local function pictured(item: any): boolean
+	local id = item and item.id
+	return type(id) == "string" and (string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_")
+end
+local function taller(items: { any }): number
+	for _, item in items do
+		if pictured(item) then
+			return PICTURE + 5
+		end
+	end
+	return 0
+end
+
 -- one item, framed in its rarity: { name, rarity, slot, effect, desc, set, price?, value?, ... }
 -- opts: { big, carried, note, noteColor, buttons = { { text, style, onClick, enabled } }, dim }
 function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Frame
@@ -141,6 +158,17 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 		Kit.padding(12, 14, 12, 14),
 		Kit.list(5),
 	})
+	if pictured(item) then
+		local picture = new("Frame", {
+			Name = "Picture",
+			BackgroundColor3 = C.panelLo,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, PICTURE),
+			ZIndex = 3,
+			Parent = tile,
+		}, { Kit.corner(8) })
+		ItemPreview.lazy(picture, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = false, zIndex = 4 })
+	end
 	local head = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if opts.big then 30 else 24), LayoutOrder = 1, ZIndex = 3, Parent = tile }, {
 		Kit.list(8, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 	})
@@ -271,7 +299,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	for _, g in life.gear or {} do
 		bySlot[g.slot] = g
 	end
-	local slots = grid(content, nextOrder(), columnsFor(content), if bySlot.weapon and okAttr then 238 else 204)
+	local slots = grid(content, nextOrder(), columnsFor(content), (if bySlot.weapon and okAttr then 238 else 204) + taller(life.gear or {}))
 	-- (an empty slot is a line and a sentence: they sit together under the full ones, in cells
 	-- their own size, not a whole item's height of nothing each)
 	local emptyOrder = nextOrder()
@@ -420,7 +448,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		for _, item in stash do
 			arms = arms or item.slot == "weapon"
 		end
-		local g = grid(content, nextOrder(), columnsFor(content), if arms and okAttr then 194 else 160)
+		local g = grid(content, nextOrder(), columnsFor(content), (if arms and okAttr then 194 else 160) + taller(stash))
 		for i, item in stash do
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]
@@ -805,7 +833,7 @@ end
 
 -- ── the Workshop ───────────────────────────────────────────────────────────
 
--- the shop's tabs: one per kind of thing the pack sells (its gear slots), then homes and sets
+-- the shop's tabs: one per kind of thing the pack sells (its gear slots), then sets
 local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armour", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
 local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tank", ranger = "Ranger", healer = "Healer" }
 local CLASS_ORDER = { "fighter", "assassin", "ranger", "mage", "tanker", "healer" }
@@ -834,9 +862,6 @@ local function shopTabs(ctx, life): { any }
 			table.insert(tabs, { id = slot, name = name })
 		end
 	end
-	if type(life.homes) == "table" and #life.homes > 0 then
-		table.insert(tabs, { id = "homes", name = "Homes" })
-	end
 	if anySet then
 		table.insert(tabs, { id = "set", name = "Sets" })
 	end
@@ -863,40 +888,6 @@ local function chips(parent: Instance, order: number, width: number, list: { any
 		b.Parent = row
 	end
 	return row
-end
-
--- the HOMES tab: a home of your own (pack.homes.shop; Engine/Market.homesView)
-local function homesTab(ctx, content: Instance, life: any, nextOrder: () -> number, fill: () -> ())
-	Kit.text({ Text = "A home of your own. A bigger home is a bigger place to walk round in the city, with a forge bench, a gear rack and more room for your things. Your old home is sold for half when you move.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
-	local g = grid(content, nextOrder(), columnsFor(content), 200)
-	for i, h in life.homes or {} do
-		local bits = { "Size " .. tostring(h.tier) .. " of 6", "+" .. tostring(h.storage) .. " room", Format.money(h.upkeep, ctx.info) .. " a year" }
-		local note, color
-		if h.owned then
-			note, color = "You live here", C.good
-		elseif not h.enabled and h.reason then
-			note, color = h.reason, C.faint
-		else
-			note, color = Format.money(h.price, ctx.info), C.money
-		end
-		local buttons = nil
-		if h.owned and ctx.actions.sellHome then
-			buttons = { { text = "Sell for " .. Format.moneyShort(math.floor(h.price * 0.5 + 0.5)), style = "ghost", width = 150, onClick = function()
-				ctx.actions.sellHome(fill)
-			end } }
-		elseif h.enabled and ctx.actions.buyHome then
-			buttons = { { text = "Buy", style = "primary", onClick = function()
-				ctx.actions.buyHome(h.id, fill)
-			end } }
-		end
-		Arsenal.tile(g, { name = h.name, rarity = ({ "common", "uncommon", "rare", "epic", "legendary", "unreal" })[h.tier] or "common", slot = "home", desc = h.desc, effect = table.concat(bits, "  ·  ") }, i, {
-			dim = not h.enabled and not h.owned,
-			carried = h.owned,
-			note = note,
-			noteColor = color,
-			buttons = buttons,
-		})
-	end
 end
 
 function Arsenal.shop(ctx, layer: Instance)
@@ -938,10 +929,6 @@ function Arsenal.shop(ctx, layer: Instance)
 			tab, class, rank, shown = id, "all", "all", PAGE
 			fill()
 		end)
-		if tab == "homes" then
-			homesTab(ctx, sheet.content, life, nextOrder, fill)
-			return
-		end
 		local weapons = tab == "weapon" or tab == "tool"
 		-- (weapons: by class and by grade, every class at every grade)
 		if weapons then
@@ -1005,7 +992,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			if group ~= lastGroup then
 				lastGroup = group
 				heading(sheet.content, group, nextOrder(), if tab == "set" or weapons then C.accentHi else Arsenal.rarity(item.rarity).color)
-				g = grid(sheet.content, nextOrder(), cols, 180)
+				g = grid(sheet.content, nextOrder(), cols, 180 + taller({ item }))
 			end
 			local it = table.clone(item)
 			it.setName = it.set and sets[it.set]

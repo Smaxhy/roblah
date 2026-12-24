@@ -533,6 +533,99 @@ do
 	check(bossArms > 60, string.format("%d bosses hold what is theirs, modelled", bossArms))
 	check(heavy <= 1700, string.format("the heaviest armed one's weapons: %d triangles", heavy))
 end
+print("8. the pictures in the shop, the bag and the forge")
+do
+	-- (UI/ItemPreview, as the Gear page, the Auction House and the forge call it, in a ViewportFrame;
+	-- client/KitDresser lays the weapon's own meshes there as it does anywhere)
+	local stub = setmetatable({}, { __index = function(_, k)
+		return function() return { Connect = function() return { Disconnect = function() end } end, Play = function() end } end
+	end })
+	local was = Loader.globals.game
+	Loader.globals.game = { GetService = function(_, name)
+		if name == "ReplicatedStorage" then
+			return { FindFirstChild = function() return shared end, WaitForChild = function() return shared end }
+		elseif name == "RunService" then
+			return { Heartbeat = { Connect = function() return { Disconnect = function() end } end }, RenderStepped = { Connect = function() end }, IsClient = function() return true end, IsStudio = function() return false end }
+		end
+		return if name == "AssetService" then assets else stub
+	end }
+	local ItemPreview = Loader.require(client.UI.ItemPreview)
+	KitFromData.ARMS_TRIS = 2e6
+	local bare, plain, gem = {}, {}, {}
+	local n = 0
+	for i, w in Weapons.list do
+		local screen = I.new("ScreenGui")
+		local h = ItemPreview.weapon(screen, Weapons.gearId(w.id, i % 5 + 1, i % 7 == 0), {})
+		local model = h.viewport:FindFirstChildOfClass("Model")
+		n += 1
+		if not model or model:GetAttribute("WeaponBase") ~= w.id then
+			table.insert(gem, w.id)
+			screen:Destroy()
+			continue
+		end
+		-- (its meshes are asked for, and it's dressed again once they've come)
+		for _ = 1, 2 do
+			KitDresser.want(model, "model")
+			KitDresser.flush()
+			KitDresser.flush()
+		end
+		local worn, blocks = look(model)
+		local want = #WeaponKit.of(w).meshes
+		if worn < want then table.insert(bare, string.format("%s: %d of %d meshes", w.id, worn, want)) end
+		if blocks > 0 then table.insert(plain, string.format("%s: %d blocks", w.id, blocks)) end
+		screen:Destroy()
+	end
+	-- (and in the hand: every one, not a few)
+	local hand = {}
+	for _, w in Weapons.list do
+		local rig = carrier(w.id)
+		for _ = 1, 2 do
+			MeshLibrary.dress(rig)
+		end
+		local worn, blocks = look(rig)
+		if worn < #WeaponKit.of(w).meshes or blocks > 0 then table.insert(hand, string.format("%s: %d of %d meshes, %d blocks", w.id, worn, #WeaponKit.of(w).meshes, blocks)) end
+		rig:Destroy()
+	end
+	check(#hand == 0, string.format("%d weapons in the hand: all their meshes, no plain block", #Weapons.list), hand)
+	-- (a full page at once on a phone: its keep of 60,000 triangles, a crowd's weapons in it already.
+	-- Every picture and your own weapon still get their meshes)
+	KitFromData.ARMS_TRIS = 60000
+	MeshLibrary.worn = {}
+	KitFromData.armsTrim(60000)
+	local crowd, screens, late = {}, {}, {}
+	for i = 1, 12 do
+		local rig = carrier(Weapons.list[400 - i].id)
+		MeshLibrary.armLevel = "lite"
+		MeshLibrary.dress(rig)
+		MeshLibrary.dress(rig)
+		table.insert(crowd, rig)
+	end
+	MeshLibrary.armLevel = "full"
+	local mine = carrier("ruinmaker")
+	for i = 1, 24 do
+		local w = Weapons.list[i * 13]
+		local screen = I.new("ScreenGui")
+		local h = ItemPreview.weapon(screen, Weapons.gearId(w.id, 1, false), { light = true })
+		table.insert(screens, { screen, h.viewport:FindFirstChildOfClass("Model"), w })
+	end
+	for _ = 1, 3 do
+		for _, s in screens do KitDresser.want(s[2], "model") end
+		KitDresser.flush()
+		MeshLibrary.dress(mine)
+	end
+	for _, s in screens do
+		local _, blocks = look(s[2])
+		if blocks > 0 then table.insert(late, s[3].id .. ": plain blocks") end
+	end
+	local _, own = look(mine)
+	if own > 0 then table.insert(late, "your own weapon: plain blocks") end
+	print(string.format("          (%d triangles kept of 60000)", KitFromData.armsTris))
+	Loader.globals.game = was
+	check(#late == 0, "a page of 24 pictures on a phone beside a crowd of 12: every one has its meshes, and so does your own weapon", late)
+	check(#gem == 0, string.format("%d weapons have a picture of their own model", n), gem)
+	check(#bare == 0, "each with all its meshes", bare)
+	check(#plain == 0, "and no plain block showing", plain)
+end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")
 if fails > 0 then
 	process.exit(1)

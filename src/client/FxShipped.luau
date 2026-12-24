@@ -1,7 +1,8 @@
 --[[
 	THE EFFECT PICTURES WITHOUT OUR OWN TEXTURES (BitLeveling, client). Our pictures are made on the
-	device (client/FxTextures) and a device may refuse: then every effect used to fall back to plain
-	Neon parts, and the owner saw "just blocks". This draws the same requests with what every Roblox
+	device (client/FxTextures); a device may refuse, or take them and show nothing. So this is how every
+	effect is drawn, on every device, unless a tester asks for our pictures (the mod menu's "Effect
+	pictures", FxSprites.ours). It draws the same requests with what every Roblox
 	client carries: the engine's own particle textures (rbxasset://textures/particles: those the Fire,
 	Smoke, Sparkles, Explosion and ForceField objects use) on ParticleEmitters, and plain Beams.
 
@@ -27,9 +28,9 @@ local Workspace = game:GetService("Workspace")
 
 local FxShipped = {}
 FxShipped.CAPS = {
-	high = { emitters = 170, beams = 150 },
-	base = { emitters = 70, beams = 60 },
-	low = { emitters = 30, beams = 22 },
+	high = { emitters = 200, beams = 190 },
+	base = { emitters = 100, beams = 96 },
+	low = { emitters = 40, beams = 40 },
 }
 local tier, caps = "high", FxShipped.CAPS.high
 function FxShipped.tune(t: string?)
@@ -91,18 +92,88 @@ function FxShipped.can(tex: string): boolean
 end
 
 -- ── where they live ──
+-- What real Roblox does that has to be allowed for here:
+--   an emitter told to Emit in the frame it was made (or first put in the world) may show nothing: a new
+--     one waits WARM seconds, and a stock of them is put out beforehand, each keeping its texture, so
+--     the engine keeps those textures loaded
+--   particles are thinned at low graphics, and one alone can be thinned to none: a picture that is one
+--     piece (a glow, a star, a line of light) is a Beam facing the camera (card), which is never thinned
+--   an emitter on an Attachment throws from that one point, whatever its Shape
+--   nothing is drawn outside the Workspace: a host whose folder was taken away is made again
+FxShipped.WARM = 0.07
+FxShipped.wake = nil -- (() -> (): starts the clock that steps this; client/CombatFx gives it)
+FxShipped.STOCK = {
+	high = { glow = 26, star = 20, smoke = 12, ring = 6, fire = 5, core = 3, vortex = 4, beam = 36, cards = 12 },
+	base = { glow = 16, star = 12, smoke = 8, ring = 4, fire = 3, core = 2, vortex = 3, beam = 24, cards = 8 },
+	low = { glow = 8, star = 6, smoke = 4, ring = 2, fire = 2, core = 1, vortex = 1, beam = 10, cards = 4 },
+}
+local Watch = require(script.Parent:WaitForChild("FxWatch"))
 local host: BasePart? = nil
 FxShipped.home = nil -- (() -> Instance?: client/FxSprites gives its folder)
-local emitters, beams = {}, {} -- (free ones)
+local emitters: { [string]: { any } }, beams: { [string]: { any } } = {}, {} -- (free ones, by the texture they carry)
 local nE, nB = 0, 0
 local jobs: { any } = {}
 FxShipped.made = 0
 FxShipped.drawn = 0 -- (how many times one was taken up: the checks)
+local function newEmitter(h: Instance, texture: string): any?
+	local r: any = nil
+	Watch.try("an emitter", function()
+		local att = Instance.new("Attachment")
+		att.Name = "Shipped"
+		local pe = Instance.new("ParticleEmitter")
+		pe.Enabled = false
+		pe.Rate = 0
+		pe.LightInfluence = 0
+		pe.Texture = texture
+		pe.Parent = att
+		att.Parent = h
+		r = { att = att, pe = pe, tex = texture, born = os.clock() }
+		FxShipped.made += 1
+	end)
+	return r
+end
+local function newBeam(h: Instance, texture: string): any?
+	local r: any = nil
+	Watch.try("a beam", function()
+		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a.Parent, b.Parent = h, h
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera = true
+		beam.LightInfluence = 0
+		beam.Texture = texture
+		if texture ~= "" then
+			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.TextureSpeed = 0
+		end
+		beam.Enabled = false
+		beam.Parent = h
+		r = { a = a, b = b, beam = beam, tex = texture }
+		FxShipped.made += 1
+	end)
+	return r
+end
+local function free(list: { [string]: { any } }, key: string): { any }
+	local l = list[key]
+	if not l then
+		l = {}
+		list[key] = l
+	end
+	return l
+end
+local function standing(): boolean
+	if not host or host.Parent == nil then
+		return false
+	end
+	local ok, yes = pcall(function()
+		return (host :: any):IsDescendantOf(Workspace)
+	end)
+	return not ok or yes == true
+end
 local function home(): BasePart?
-	if host and host.Parent then
+	if standing() then
 		return host
 	end
-	local ok = pcall(function()
+	local ok = Watch.try("the effects' place in the world", function()
 		local p = Instance.new("Part")
 		p.Name = "FxShipped"
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
@@ -119,7 +190,31 @@ local function home(): BasePart?
 	table.clear(beams)
 	table.clear(jobs)
 	nE, nB = 0, 0
+	-- the stock, out in the world before anything is asked of it
+	for name, n in FxShipped.STOCK[tier] do
+		for _ = 1, n do
+			if name == "beam" or name == "cards" then
+				local key = if name == "beam" then "" else TEX.glow
+				table.insert(free(beams, key), newBeam(host :: any, key))
+			else
+				table.insert(free(emitters, TEX[name]), newEmitter(host :: any, TEX[name]))
+			end
+		end
+	end
 	return host
+end
+-- the stock out and its textures fetched, before the first fight (client/CombatFx's start)
+function FxShipped.warm()
+	home()
+	task.spawn(function()
+		pcall(function()
+			local list = {}
+			for _, t in TEX do
+				table.insert(list, t)
+			end
+			game:GetService("ContentProvider"):PreloadAsync(list)
+		end)
+	end)
 end
 -- (yours always find room: others stop short of the cap)
 local function most(cap: number, own: boolean?): number
@@ -129,68 +224,47 @@ local giveBeam: (r: any) -> ()
 local giveEmitter: (r: any) -> ()
 -- (it is full and it is your own blow: the oldest that isn't yours goes back for it)
 local giveUp: (kind: string) -> ()
-local function takeEmitter(own: boolean?): any?
+local function takeEmitter(own: boolean?, texture: string): any?
 	local h = home()
 	if h and own == true and nE >= caps.emitters then
 		giveUp("e")
 	end
 	if not h or nE >= most(caps.emitters, own) then
+		Watch.lost("an emitter")
 		return nil
 	end
-	local r = table.remove(emitters)
-	if not r then
-		local ok = pcall(function()
-			local att = Instance.new("Attachment")
-			att.Name = "Shipped"
-			att.Parent = h
-			local pe = Instance.new("ParticleEmitter")
-			pe.Enabled = false
-			pe.Rate = 0
-			pe.LightInfluence = 0
-			pe.Parent = att
-			r = { att = att, pe = pe }
-		end)
-		if not ok then
-			return nil
-		end
-		FxShipped.made += 1
+	local r = table.remove(free(emitters, texture)) or newEmitter(h, texture)
+	if r then
+		nE += 1
+		FxShipped.drawn += 1
 	end
-	nE += 1
-	FxShipped.drawn += 1
 	return r
 end
-local function takeBeam(own: boolean?): any?
+local function takeBeam(own: boolean?, texture: string?): any?
 	local h = home()
 	if h and own == true and nB >= caps.beams then
 		giveUp("b")
 	end
 	if not h or nB >= most(caps.beams, own) then
+		Watch.lost("a beam")
 		return nil
 	end
-	local r = table.remove(beams)
-	if not r then
-		local ok = pcall(function()
-			local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
-			a.Parent, b.Parent = h, h
-			beam.Attachment0, beam.Attachment1 = a, b
-			beam.FaceCamera = true
-			beam.LightInfluence = 0
-			beam.Enabled = false
-			beam.Parent = h
-			r = { a = a, b = b, beam = beam }
-		end)
-		if not ok then
-			return nil
-		end
-		FxShipped.made += 1
+	local r = table.remove(free(beams, texture or "")) or newBeam(h, texture or "")
+	if r then
+		nB += 1
+		FxShipped.drawn += 1
 	end
-	nB += 1
-	FxShipped.drawn += 1
 	return r
 end
 function giveEmitter(r: any)
 	nE -= 1
-	table.insert(emitters, r)
+	table.insert(free(emitters, r.tex), r)
+end
+local function add(job: any)
+	table.insert(jobs, job)
+	if FxShipped.wake then
+		FxShipped.wake()
+	end
 end
 function giveUp(kind: string)
 	for _, j in jobs do
@@ -214,9 +288,9 @@ function giveBeam(r: any)
 	nB -= 1
 	pcall(function()
 		r.beam.Enabled = false
-		r.beam.Texture = ""
+		r.beam.ZOffset = 0
 	end)
-	table.insert(beams, r)
+	table.insert(free(beams, r.tex), r)
 end
 
 -- ── curves: ours are a number or { { t, v }... } ──
@@ -282,7 +356,7 @@ end
 -- ── one emitter, `n` particles ──
 local function throw(tex: string, o: any, n: number, set: any): boolean
 	local D = KIND[tex]
-	local r = takeEmitter(o.own)
+	local r = takeEmitter(o.own, TEX[set.t or D.t])
 	if not r then
 		return false
 	end
@@ -292,9 +366,8 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 	local soft = D.soft and not o.bright
 	-- (light is added to what is behind it; smoke and scorch cover it)
 	local glowK = if dark then 0 elseif soft then 0.15 elseif D.soft then 0.55 else 1
-	local ok = pcall(function()
+	local ok = Watch.try("the picture " .. tex, function()
 		local pe = r.pe
-		pe.Texture = TEX[set.t or D.t]
 		pe.Color = ColorSequence.new(c0, c1)
 		pe.LightEmission = glowK
 		pe.LightInfluence = if dark or soft then 1 else 0
@@ -322,12 +395,6 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 		pe.RotSpeed = if type(sp) == "table" then NumberRange.new(sp[1], sp[2]) else NumberRange.new(clamp(sp or 0, -900, 900))
 		pe.LockedToPart = o.follow ~= nil
 		pe.ZOffset = if dark then 0 else 0.4
-		if set.disc then
-			pe.Shape = Enum.ParticleEmitterShape.Disc
-			pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-		else
-			pe.Shape = Enum.ParticleEmitterShape.Box
-		end
 		r.att.CFrame = set.cf
 	end)
 	if not ok then
@@ -335,15 +402,77 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 		return false
 	end
 	local delay = max(0, o.delay or 0)
+	-- (one made only now can't be counted on to show what it is told this very frame)
+	if os.clock() - r.born < FxShipped.WARM then
+		delay = max(delay, FxShipped.WARM)
+	end
 	local job = { kind = "e", r = r, t = 0, delay = delay, till = delay + life + 0.05, n = n, follow = o.follow, cf = set.cf, own = o.own }
 	if delay <= 0 then
 		job.out = true
-		pcall(function()
-			r.pe:Emit(n)
-		end)
+		Watch.try("Emit", r.pe.Emit, r.pe, n)
 	end
-	table.insert(jobs, job)
+	add(job)
 	return true
+end
+
+-- ── ONE PICTURE, FACING YOU: a Beam as long as it is wide, across the screen. o as emit's; long: drawn
+-- out along `way` to this many times its width ──
+local function card(tex: string, o: any, texture: string, fit: number, way: Vector3?, long: number?): boolean
+	local l = takeBeam(o.own, texture)
+	if not l then
+		return false
+	end
+	local life = max(0.04, o.life or 0.4)
+	local delay = max(0, o.delay or 0)
+	local c0, c1 = o.color or WHITE, o.color1 or o.color or WHITE
+	local ok = Watch.try("the picture " .. tex, function()
+		local bm = l.beam
+		bm.Color = ColorSequence.new(c0)
+		bm.LightEmission, bm.LightInfluence = 1, 0
+		bm.Brightness = clamp((o.bright or 1) * 1.3, 1, 8)
+		bm.Segments = 1
+		bm.CurveSize0, bm.CurveSize1 = 0, 0
+		bm.ZOffset = 0.4
+		bm.Transparency = NumberSequence.new(1)
+		bm.Enabled = true
+	end)
+	if not ok then
+		giveBeam(l)
+		return false
+	end
+	local turn = math.rad(o.rot or 0)
+	local seen, tint = -1, c0
+	local aspect = o.aspect or 1
+	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = o.own, f = function(k, age)
+		local c = camera()
+		local d = way
+		if not d then
+			local a = turn + math.rad(tonumber(o.spin) or 0) * age
+			d = if c then c.RightVector * cos(a) - c.UpVector * sin(a) else V(1, 0, 0)
+		end
+		local size = max(0.02, at(o.size, k, 1) * fit)
+		local L = size * (if long then long else aspect)
+		local p = o.at + (if o.follow then o.follow() else Vector3.zero)
+		l.a.CFrame, l.b.CFrame = along(p - d * L / 2, d), along(p + d * L / 2, d)
+		l.beam.Width0, l.beam.Width1 = size, size
+		local v = clamp(1 - at(o.alpha, k, 1), 0, 1)
+		if abs(v - seen) > 0.015 then
+			seen = v
+			l.beam.Transparency = NumberSequence.new(v)
+		end
+		if c1 ~= c0 then
+			local now = c0:Lerp(c1, k)
+			if abs(now.R - tint.R) + abs(now.G - tint.G) + abs(now.B - tint.B) > 0.05 then
+				tint = now
+				l.beam.Color = ColorSequence.new(now)
+			end
+		end
+	end })
+	return true
+end
+-- (is there room for this one as a card? others' only while the beams are mostly free)
+local function roomy(own: boolean?): boolean
+	return nB < caps.beams * (if own == false then 0.35 elseif own == true then 0.8 else 0.6)
 end
 
 local PAR, PERP = Enum.ParticleOrientation.VelocityParallel, Enum.ParticleOrientation.VelocityPerpendicular
@@ -361,10 +490,20 @@ function FxShipped.emit(tex: string, o: any): boolean
 		return false
 	end
 	if D.rays then
-		-- (many long ones through one middle, no two as long: a star of needles)
+		-- (many long ones through one middle, no two as long: a star of needles; the middle itself a card, so
+		-- it is there however few of the needles are)
+		if o.own ~= false and roomy(o.own) then
+			local mid = table.clone(o)
+			mid.color1, mid.aspect = o.color, 1
+			card(tex, mid, TEX.star, D.fit * 0.8)
+		end
 		return throw(tex, o, ownHalf(D.rays, o.own), { cf = F(o.at), spread = 180, orient = PAR, long = D.long, rand = 0.45 })
 	elseif D.bed then
-		return throw(tex, o, ownHalf(14, o.own), { cf = F(o.at), disc = true, rand = 0.4, turned = true })
+		-- (thrown out flat and stopped at once: they lie all over it)
+		local wide = at(o.size, 1, 1) * 0.5 * (o.aspect or 1)
+		local flung = table.clone(o)
+		flung.drag = 7
+		return throw(tex, flung, ownHalf(14, o.own), { cf = F(o.at), spread = 180, s0 = wide * 1.4, s1 = wide * 6.4, rand = 0.4, turned = true })
 	elseif D.way then
 		-- (a picture lying across the screen: its long side's way, in the world)
 		local c = camera()
@@ -373,10 +512,16 @@ function FxShipped.emit(tex: string, o: any): boolean
 			local a = math.rad(o.rot or 0)
 			d = if (o.aspect or 1) >= 1 then c.RightVector * cos(a) - c.UpVector * sin(a) else c.UpVector * cos(a) + c.RightVector * sin(a)
 		end
+		if not D.several and roomy(o.own) then
+			return card(tex, o, TEX.glow, 0.16 * max(1, (o.aspect or 1) * 0.55) * D.fit, d, 11)
+		end
 		return throw(tex, o, D.several or 1, { cf = upAlong(o.at, d), spread = if D.several then 14 else 0, orient = PAR, long = D.long, rand = if D.several then 0.35 else nil, scale = max(1, (o.aspect or 1) * 0.55) })
 	end
 	local v = if typeof(o.vel) == "Vector3" and o.vel.Magnitude > 0.01 then o.vel else nil
 	local long = if D.long then D.long elseif o.align then thin(o.aspect) else 0
+	if not v and not D.soft and not o.dark and (D.t == "glow" or D.t == "star" or D.t == "ring") and (o.life or 0.4) <= 1.2 and roomy(o.own) then
+		return card(tex, o, TEX[D.t], D.fit or 1)
+	end
 	return throw(tex, o, 1, {
 		cf = if v then upAlong(o.at, v) else F(o.at), s0 = if v then v.Magnitude else nil,
 		orient = if v and (o.align or long > 0) then PAR else nil, long = if v then long else 0, turned = o.rot == nil and D.soft,
@@ -433,7 +578,7 @@ end
 local fitted: any = setmetatable({}, { __mode = "k" }) -- (how big each group was last laid out)
 local function group(o: any, list: { any }, life: number, f: (number, number) -> ())
 	local delay = max(0, o.delay or 0)
-	table.insert(jobs, { kind = "b", list = list, t = 0, delay = delay, life = life, till = delay + life, f = f, own = o.own })
+	add({ kind = "b", list = list, t = 0, delay = delay, life = life, till = delay + life, f = f, own = o.own })
 end
 local function flatOne(tex: string, o: any, alpha: number?, set: any?): boolean
 	local n = frameOf(o)
@@ -643,7 +788,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 			local c = camera()
 			if c then
 				-- (seen from its side it is a line, from above it is all there)
-				w *= 0.35 + 0.65 * abs((c.Position - o.at).Unit:Dot(n))
+				w *= 0.16 + 0.84 * abs((c.Position - o.at).Unit:Dot(n))
 			end
 			local head, tail = 1.3, 0
 			if o.wipe then
@@ -651,7 +796,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 				tail = clamp((age - o.wipe * 0.7) / max(0.02, life - o.wipe * 0.7), 0, 1) ^ 2
 			end
 			local a = at(o.alpha, k, 1)
-			local mid = o.at + n * (0.03 + (o.lift or 0))
+			local mid = o.at + n * (0.03 + (o.lift or 0)) + (if o.follow then o.follow() else Vector3.zero)
 			local bend = 4 / 3 * math.tan(abs(span) / 4)
 			for _, l in list do
 				local q0, q1 = (l.i - 1) / parts, l.i / parts
@@ -683,6 +828,8 @@ function FxShipped.trail(posOf: () -> Vector3?, o: any): boolean
 		return false
 	end
 	local wide = if type(so.size) == "table" then so.size[1][2] else tonumber(so.size) or 0.6
+	-- (drawn out along its way: its picture's own thinness; never a slab)
+	wide = min(wide * (if so.align then max(0.2, so.aspect or 0.35) else 1), 0.7)
 	pcall(light, l, { color = so.color, bright = so.bright or 1.6 }, 8, so.color or WHITE, so.color1 or so.color or WHITE)
 	local lag = clamp((so.life or 0.2) * 0.8, 0.06, 0.3)
 	local dur = o.dur or 0.3
@@ -719,7 +866,7 @@ function FxShipped.trail(posOf: () -> Vector3?, o: any): boolean
 		l.beam.Width0, l.beam.Width1 = wide, 0.02
 		l.beam.Transparency = NumberSequence.new(if age > dur then 0.5 else 0.1, 1)
 	end
-	table.insert(jobs, e)
+	add(e)
 	return true
 end
 
@@ -761,7 +908,7 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 		flatOne("molten", { at = pos, normal = if normal.Y < 0 then -normal else normal, life = dur, size = size, alpha = alpha, color = color, bright = 1.6 }, 0.8)
 		return p
 	end
-	local l = takeBeam(nil)
+	local l = takeBeam(nil, if L0 < W0 * 1.6 or W0 >= THIN then TEX.glow else nil)
 	if not l then
 		return nil
 	end
@@ -781,9 +928,13 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 		local soft = round or W >= THIN
 		if soft ~= l.soft then
 			l.soft = soft
-			l.beam.Texture = if soft then TEX.glow else ""
-			l.beam.TextureMode = Enum.TextureMode.Stretch
-			l.beam.TextureSpeed = 0
+			local texture = if soft then TEX.glow else ""
+			if l.tex ~= texture then
+				l.tex = texture
+				l.beam.Texture = texture
+				l.beam.TextureMode = Enum.TextureMode.Stretch
+				l.beam.TextureSpeed = 0
+			end
 			l.veil = nil
 		end
 		local a, b = mid - axis * L / 2, mid + axis * L / 2
@@ -805,7 +956,7 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 		return nil
 	end
 	local e = { kind = "b", list = { l }, t = 0, delay = 0, life = max(0.02, dur), till = max(0.02, dur), f = pose, bar = true }
-	table.insert(jobs, e)
+	add(e)
 	return p
 end
 
@@ -901,7 +1052,7 @@ function FxShipped.step(dt: number)
 		if j.kind == "e" then
 			if not j.out and j.t >= j.delay then
 				j.out = true
-				ok = pcall(function()
+				ok = Watch.try("Emit", function()
 					if j.follow then
 						j.r.att.CFrame = j.cf + j.follow()
 					end
@@ -914,7 +1065,7 @@ function FxShipped.step(dt: number)
 			end
 		elseif j.t >= j.delay then
 			local age = j.t - j.delay
-			ok = pcall(j.f, clamp(age / j.life, 0, 1), age)
+			ok = Watch.try("a beam's motion", j.f, clamp(age / j.life, 0, 1), age)
 		end
 		if not ok or j.t >= j.till then
 			jobs[i] = jobs[#jobs]
@@ -949,6 +1100,9 @@ function FxShipped.cleanup()
 		end
 	end
 	table.clear(jobs)
+end
+function FxShipped.caps(): any
+	return caps
 end
 function FxShipped.counts(): any
 	return { emitters = nE, beams = nB, made = FxShipped.made }

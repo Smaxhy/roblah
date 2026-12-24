@@ -1,7 +1,6 @@
 --[[
-	Small shared pieces for the Association and Assets screens (client/UI/AssociationUI,
-	AssetsUI): the same heading, note, block and button the Forge screen draws, so the three
-	read as one family. Drawn in the Hunter style (UI/HunterUi.modal, UI/Kit, UI/Motion).
+	Small shared pieces for the Association screen (client/UI/AssociationUI): a heading, a note, a block and a
+	button. Drawn in the Hunter style (UI/HunterUi.modal, UI/Kit, UI/Motion).
 
 		local k = EstateKit.on(body, narrow)
 		k.clear()   k.heading(text, color?)   k.note(text, color?)
@@ -28,9 +27,9 @@ function EstateKit.cash(n: number?): string
 	end
 	return tostring(math.floor(n or 0)) .. " million won"
 end
-EstateKit.GOLD = Color3.fromRGB(255, 200, 90)
-EstateKit.BLUE = Color3.fromRGB(143, 211, 255)
-EstateKit.GREEN = Color3.fromRGB(140, 230, 170)
+EstateKit.GOLD = C.money
+EstateKit.BLUE = C.strokeHi
+EstateKit.GREEN = C.good
 
 function EstateKit.on(body: Instance, narrow: boolean?): any
 	local k: any = {}
@@ -48,7 +47,7 @@ function EstateKit.on(body: Instance, narrow: boolean?): any
 		orderN = 0
 	end
 	function k.heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 15, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
+		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 17, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
 	end
 	function k.note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })

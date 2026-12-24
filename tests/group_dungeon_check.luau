@@ -439,6 +439,7 @@ local function driver()
 		-- a crystal: there for each of them
 		local c = S.HunterLive.crystals.drop(at + Vector3.new(0, 0, 2), 4, floorY, inst.id)
 		check(c and c:GetAttribute("Dungeon") == inst.id, "a crystal that falls in the Gate knows its Gate")
+		c:SetAttribute("Rank", 4) -- (its rank is rolled as it falls, and high ones are rare: Hunter/Drops)
 		local n2 = #h.pushes
 		S.HunterLive.crystals.pickUp(hana.p, c)
 		local first = fxTo(hana.p, "loot", n2)

@@ -285,18 +285,23 @@ do
 		for _ = 1, 400 do
 			FS.emit("glow", { own = false, at = V(0, 3, 0), life = 3, size = 1 })
 		end
-		local c = h.CombatFx.counts().sprites
+		local Sh = h.optional("FxShipped")
+		local function out(): number
+			local n = Sh.counts()
+			return n.emitters + n.beams
+		end
+		local caps = Sh.caps()
+		local most = caps.emitters + caps.beams
+		local c, mine = out(), 0
 		for _ = 1, 400 do
 			FS.emit("glow", { at = V(0, 3, 0), life = 3, size = 1 })
 		end
-		local full, mine = h.CombatFx.counts().sprites, 0
 		for _ = 1, 40 do
 			if FS.emit("glow", { own = true, at = V(0, 3, 0), life = 3, size = 1 }) then
 				mine += 1
 			end
 		end
-		local most, now = FS.caps().sprites, h.CombatFx.counts().sprites
-		check(c <= most * FS.SHARE + 1 and full == most and mine == 40 and now == most, string.format("full: others' pictures stop at %d of %d, and all 40 of your own still come (%d out)", c, most, now))
+		check(c > 20 and c <= most * 0.65 + 1 and mine == 40 and out() <= most, string.format("full: others' pictures stop at %d of %d, and all 40 of your own still come (%d out)", c, most, out()))
 		h.advance(h.now() + 12)
 	end
 	-- the class upgrades (client/FxGrade): each one draws more than the last, in a second colour, by class

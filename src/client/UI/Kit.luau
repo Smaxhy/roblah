@@ -1273,6 +1273,14 @@ function Kit.empty(parent: Instance?, text: string, order: number?): TextLabel
 	return t
 end
 
+-- nothing came back: what went wrong and a button that asks once more (never an empty window)
+function Kit.again(parent: Instance?, text: string?, order: number?, onClick: () -> ()): TextButton
+	local t = Kit.empty(parent, text or "No answer from the server.", order)
+	t.Name = "NoAnswer"
+	t.TextColor3 = C.sub
+	return (Kit.button({ name = "TryAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
+end
+
 -- AN ITEM'S TILE: a square with the item's picture on its rarity's colour. The caller draws the
 -- picture into .picture (ItemPreview.lazy) or gives `icon`, an Emblem's id. An empty one is only
 -- its slot's mark. o: { parent, name, size, position, anchor, order, zIndex, color, icon, letter

@@ -253,6 +253,9 @@ function Progress.install(L: any): any
 		local level, into, need = Progression.levelOf(st.xp)
 		return { level = level, xp = st.xp, into = into, need = need, available = Progression.available(st, classKeyOf(session)), shards = st.shards }
 	end
+	function P.xpOf(session: any): number
+		return tonumber(stateOf(session).xp) or 0
+	end
 	local bountyView: (Player?, any) -> { any } -- (the bounty board, further down)
 	local function view(session: any): any
 		local st = stateOf(session)
