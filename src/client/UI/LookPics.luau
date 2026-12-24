@@ -295,7 +295,8 @@ local function run()
 		while #slots > 0 or next(spare) do
 			local ok, soon = pcall(LookPics.step)
 			if ok and soon then
-				task.wait()
+				-- (a small device: a breath between two, so the list still scrolls smoothly)
+				task.wait(if small() then 0.06 else nil)
 			else
 				task.wait(0.15)
 			end
