@@ -469,21 +469,42 @@ do
 	end
 	local far = gate(life, 6)
 	refused(acc(far), "roster", "roster", "two ranks above: the roster refuses, and says a guild or the auction could")
+	-- (the owner opened every Gate to every Hunter in Studio, Dec 14: a guild's Gate takes on
+	-- whoever the open roster would have, and refuses only what the roster refuses)
+	local shut = {}
+	for me = 1, 5 do
+		local h = hunter(3050 + me, me, nil, "seoul_gangnam")
+		for r = 1, 6 do
+			local open, held = gate(h, r), gate(h, r)
+			G.setOwner(held, Guilds.byId.ironvale)
+			if G.access(sim, h, open).ok ~= G.access(sim, h, held).ok then
+				table.insert(shut, me .. ">" .. r)
+			end
+		end
+	end
+	check(#shut == 0, "a guild's name on a Gate never locks out anybody the open roster would take" .. (if #shut > 0 then " (" .. table.concat(shut, " ") .. ")" else ""))
 	local theirs = gate(life, 4)
 	G.setOwner(theirs, Guilds.byId.ironvale)
-	refused(acc(theirs), "owned", "join", "another guild's Gate: no, and how (join it, a contract, the auction)")
+	a = acc(theirs)
+	check(a.ok and a.route == "hire", "another guild's Gate: it takes you on for the day (" .. tostring(a.how) .. ")")
+	local above = gate(life, 6)
+	G.setOwner(above, Guilds.byId.ironvale)
+	refused(acc(above), "owned", "join", "another guild's Gate two ranks above: no, and how (join it, a contract, the auction)")
 	local auc = gate(life, 5, { auction = true })
 	refused(acc(auc), "auction", "bid", "a Gate at auction: no, and how (bid)")
 	local recruit = hunter(3002, 2, nil, "seoul_mapo")
 	G.join(sim, recruit, "lantern_row", {})
 	recruit.career.rank = 1
-	local lr = gate(recruit, 2)
+	local low = gate(recruit, 2)
+	G.setOwner(low, Guilds.byId.lantern_row)
+	check(G.access(sim, recruit, low).ok, "a Recruit goes along with the reserves to their guild's Gates at their own rank")
+	local lr = gate(recruit, 3)
 	G.setOwner(lr, Guilds.byId.lantern_row)
 	local r1 = G.access(sim, recruit, lr)
 	check(not r1.ok and r1.route == "guild" and string.find(r1.how, "strike list", 1, true) ~= nil, "a Recruit isn't on the strike list yet, and is told how to get on it")
 	recruit.career.rank = 2
 	G.state(recruit).favour = 45
-	check(G.access(sim, recruit, lr).ok, "a Member the guild trusts (favour) is on it for a Gate their rank fits")
+	check(G.access(sim, recruit, low).ok, "a Member the guild trusts (favour) is on it for a Gate their rank fits")
 	local civ = hunter(3003, 0, nil, "seoul_gangnam")
 	refused(G.access(sim, civ, roster), "none", "licensed", "a civilian: never (only licensed Hunters)")
 	local unreg = hunter(3004, 3, nil, "seoul_gangnam")
@@ -556,8 +577,8 @@ do
 	G.setOwner(held, Guilds.byId.ironvale)
 	local idH, _, accH = G.walkIn(sim, free, held)
 	check(idH ~= nil and string.match(idH, "_contract$") ~= nil and accH and accH.hired and accH.hired.fee > 0, "another guild's Gate under your rank: its recruiter hires you at the tape (" .. tostring(idH) .. ")")
-	-- above your rank, it doesn't: refused, and told how
-	local hi = gate(free, 4)
+	-- two ranks above yours, it doesn't: refused, and told how
+	local hi = gate(free, 5)
 	G.setOwner(hi, Guilds.byId.ironvale)
 	local idHi, whyHi = G.walkIn(sim, free, hi)
 	check(idHi == nil and type(whyHi) == "string" and string.find(whyHi, "Join", 1, true) ~= nil, "another guild's Gate above your rank: no hire, and how to get in (" .. tostring(whyHi) .. ")")

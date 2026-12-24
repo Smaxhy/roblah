@@ -1038,7 +1038,7 @@ function GateAccess.live(GA: any, L: any)
 				local gd = G.state(life)
 				local li = lifeInc(life, inc)
 				local acc = G.access(sim, life, li)
-				local kind = if acc.route == "guild" then "guild" elseif acc.route == "roster" then "roster" elseif acc.route == "auction" then "auction" elseif acc.route == "owned" then "owned" elseif acc.route == "licence" then "licence" else "near"
+				local kind = if acc.route == "guild" then "guild" elseif acc.route == "roster" then "roster" elseif acc.route == "auction" then "auction" elseif acc.route == "owned" or acc.route == "hire" then "owned" elseif acc.route == "licence" then "licence" else "near"
 				if G.wants(gd, kind) then
 					lastAlert[player] = now
 					local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
