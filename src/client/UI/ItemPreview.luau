@@ -652,7 +652,10 @@ local function pieceOf(accId: string): Model?
 			c.Anchored = true
 			c.CanCollide = false
 			c.Parent = piece
-			if c.Transparency < 0.99 then
+			-- (a modelled piece is an unseen part until its mesh is laid on it, which happens once it is
+			-- in a picture on the screen: Hunter/Garb. A copy starts undressed.)
+			c:SetAttribute("GarbDressed", nil)
+			if c.Transparency < 0.99 or c:GetAttribute("GarbMesh") ~= nil then
 				visible += 1
 			end
 		end
@@ -765,7 +768,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	model.Name = "Item"
 	local parts = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.99 then
+		if d:IsA("BasePart") and (d.Transparency < 0.99 or d:GetAttribute("GarbMesh") ~= nil) then
 			table.insert(parts, d)
 		end
 	end

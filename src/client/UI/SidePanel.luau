@@ -820,6 +820,7 @@ local MORE = {
 
 	{ id = "records", name = "Past lives", icon = "misc.year", line = "Every life you've lived, and how it ended.", life = "Ledger" },
 	{ id = "store", name = "Store", icon = "tab.store", line = "Rolls, looks and passes.", action = "openStore" },
+	{ id = "news", name = "News", icon = "misc.bell", line = "What you missed, and what the country talks about.", action = "openNews", hunter = true },
 
 	{ id = "menu", name = "Settings", icon = "tab.menu", line = "Audio, interface, motion and effects.", action = "openMenu" },
 }

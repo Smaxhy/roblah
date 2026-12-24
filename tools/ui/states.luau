@@ -1377,10 +1377,9 @@ local STATES = {
 			local Alerts = h.ui("Alerts")
 			Alerts.clear()
 			h.wait(0.3)
-			Alerts.push("A Gate has opened at Guro Station.", { level = "warning", title = "Gate alert" })
-			Alerts.push("+40 XP: a monster down", { level = "good" })
-			Alerts.push("The Association thanks you for your patrol.", { level = "info" })
-			Alerts.push("Rain is coming in over the river.", { level = "info" })
+			Alerts.push("A red Gate has opened at Guro Station.", { level = "danger", title = "Red Gate", notice = "important" })
+			Alerts.push("The Association thanks you for your patrol.", { level = "info", notice = "important" })
+			Alerts.push("Rain is coming in over the river.", { level = "info", notice = "news" })
 			h.wait(0.4)
 			LiveEvents.frame()
 			HudSlots.step()
@@ -1404,7 +1403,7 @@ local STATES = {
 				end
 			end
 			h.assert(#names >= 3, "the pieces are on the screen (" .. table.concat(names, ", ") .. ")")
-			h.assert(Alerts.count() == 2, "two alerts show, the others wait")
+			h.assert(Alerts.count() == 1, "one notice shows, the other waits")
 		end,
 	},
 	{
@@ -1429,14 +1428,12 @@ local STATES = {
 	-- the C-rank Fighter whose screen this is carried through it
 	{
 		name = "combat-group",
-		note = "Four Hunters in a B-rank Gate, this C-rank one carried: the CARRIED tag (the share kept, no level up), the party split at a fork (your side, the others' side still fighting), the party with who's carried, and two finds of your own at your rank's worth.",
+		note = "Four Hunters in a B-rank Gate, this C-rank one carried: the CARRIED tag (the share kept, no level up), the party split at a fork (your side, the others' side still fighting), the party with who's carried.",
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
 			local hud = combat(h, "raid")
 			groupDungeon(hud, {})
-			hud:loot({ what = "chest", pay = 3, potion = true, carried = true })
-			hud:loot({ what = "crystal", pay = 1, carried = true })
 			stepHud(hud, 30)
 		end,
 	},
@@ -1729,8 +1726,10 @@ local STATES = {
 		end,
 		run = function(h)
 			h.closeSheets()
-			local spec = h.ui("CityBag").findSpec({ big = true, gearId = "w_frostwall_3", item = "Frostwall Pavise", summary = "+240M won   •   +6 crystals   •   Potion" })
-			h.ui("Moments").build(overlay(h), spec).draw(2.4)
+			-- (what a boss's hoard gives: the one summary, with the weapon's picture)
+			h.ui("Alerts").clear()
+			h.ui("CityBag").reward(nil, { big = true, gearId = "w_frostwall_3", item = "Frostwall Pavise", money = 240, crystals = 6, potion = true })
+			h.wait(2.4)
 			h.wait(0.1)
 		end,
 	},
@@ -3760,7 +3759,7 @@ local STATES = {
 	},
 	{
 		name = "alerts",
-		note = "Every notice in one look (UI/Alerts): two at a time, the rest waiting (+2 more), and the same one three times merged as x3.",
+		note = "Every notice in one look (client/Notices, UI/Alerts): one at a time, and the same one three times merged as x3.",
 		settle = 0,
 		run = function(h)
 			h.pressText("KEEP LIVING")
@@ -3769,16 +3768,13 @@ local STATES = {
 			local Alerts = h.ui("Alerts")
 			Alerts.clear()
 			h.wait(0.3)
-			Alerts.push("You saved 2 million won this year.", { level = "info" })
 			for _ = 1, 3 do
-				Alerts.push("+40 XP: a Gate cleared", { level = "good" })
+				Alerts.push("A red Gate opened near the river. Stay clear.", { level = "danger", title = "Red Gate", icon = "act.gate", notice = "important" })
 			end
-			Alerts.push("Not enough MP for Power Strike (12 MP).", { level = "warning" })
-			Alerts.push("A red Gate opened near the river. Stay clear.", { level = "danger", title = "Gate alert", icon = "act.gate" })
+			Alerts.push("Your guild has a contract for you.", { level = "info", notice = "important" })
 			h.wait(0.6)
-			h.assert(Alerts.count() == 2, "two alerts on screen, never more")
-			h.assert(Alerts.waiting() == 2, "the other two wait their turn")
-			h.assert(h.findText("+2 more") ~= nil, "a small line says how many wait")
+			h.assert(Alerts.count() == 1, "one notice on the screen, never more")
+			h.assert(Alerts.waiting() == 1, "the other waits its turn")
 			h.assert(h.findText("x3") ~= nil, "the same one merged as x3")
 		end,
 		after = function(h)

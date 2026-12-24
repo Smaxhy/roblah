@@ -13,6 +13,7 @@
 	motion there is a fade to the settled picture and nothing else. Lite effects: no sparks.
 
 		local m = Moments.play(layer, {
+			kind = "rank",         (a kind outside Notices.MIDDLE is a small card instead)
 			kicker = "RANK UP", title = "B-RANK HUNTER", sub = "Guilds know your name now.",
 			color = Color3, badge = function() -> GuiObject,   (drawn in the middle, about 96 px)
 			gains = { { text = "+40 Vitality", color? }, ... },  up to four
@@ -36,6 +37,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -368,6 +370,13 @@ run = function(m: any)
 end
 
 function Moments.play(layer: Instance, o: any): any
+	-- (the middle of the screen is for four things: client/Notices.MIDDLE. Anything else that
+	-- names itself is a small card in the one queue)
+	if o.kind and not Notices.middle(o.kind) then
+		Notices.send({ title = o.title, text = o.sub or o.kicker or "", tone = "good", color = o.color, icon = "misc.star", level = "important", sound = o.sound, key = "moment|" .. tostring(o.kind) .. "|" .. tostring(o.title) })
+		local none = function() end
+		return { layer = layer, o = o, skip = none, close = none, alive = function() return false end }
+	end
 	local m: any = { layer = layer, o = o }
 	function m.alive(): boolean
 		return showing == m or table.find(queue, m) ~= nil
