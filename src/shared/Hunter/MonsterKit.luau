@@ -26,6 +26,15 @@ local MonsterKit = {}
 
 MonsterKit.REACH = 125 -- studs: an ordinary monster wears its meshes within this, its blocks beyond
 MonsterKit.REACH_PHONE = 80
+-- how many ordinary monsters wear their meshes at once, the nearest first, and within how many studs,
+-- on a graphics level (client/KitDresser's LITE_FROM and FULL_UNITS); a boss always does
+MonsterKit.LOW = { 5, 55 }
+function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
+	if liteFrom <= 0 then
+		return MonsterKit.LOW[1], MonsterKit.LOW[2]
+	end
+	return math.max(fullUnits * 2, 12), math.max(liteFrom, 90)
+end
 MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
 
 local V3 = Vector3.new
@@ -559,6 +568,7 @@ local order: { string } = {}
 local asked: { [string]: boolean } = {}
 local queue: { string } = {}
 local waiting: { [string]: { [any]: boolean } } = {}
+local tries: { [string]: number } = {}
 local busy, off = false, false
 MonsterKit.stats = { kinds = 0, meshes = 0, tris = 0, seconds = 0, worst = 0 }
 
@@ -590,7 +600,7 @@ local function build(id: string)
 	end
 	local model, rep = From.extra(entries)
 	if not model then
-		return nil, rep and rep.why
+		return nil, rep and rep.why, rep and (rep.refused or string.sub(tostring(rep.why), 1, 7) == "stopped")
 	end
 	local out = {}
 	for _, g in gs do
@@ -646,7 +656,7 @@ function MonsterKit.arm(id: string?)
 				end
 			end
 			local one = table.remove(queue, at) :: string
-			local ok, made, why = pcall(build, one)
+			local ok, made, why, final = pcall(build, one)
 			if ok and made then
 				ready[one] = made
 				table.insert(order, one)
@@ -660,6 +670,13 @@ function MonsterKit.arm(id: string?)
 					if model.Parent then
 						pcall(MonsterKit.dress, model)
 					end
+				end
+			elseif ok and not final and (tries[one] or 0) < 3 then
+				-- (a mesh the engine wouldn't make this time: again, after the others)
+				tries[one] = (tries[one] or 0) + 1
+				table.insert(queue, one)
+				if #queue == 1 then
+					task.wait(tries[one])
 				end
 			else
 				waiting[one] = nil
@@ -784,6 +801,10 @@ function MonsterKit.dress(model: Model): number
 end
 
 function MonsterKit.strip(model: Model)
+	local id = model:GetAttribute("MonsterDesign")
+	if id and waiting[id] then
+		waiting[id][model] = nil -- (its meshes are on their way: it no longer asks for them)
+	end
 	local w = worn[model]
 	if not w then
 		return

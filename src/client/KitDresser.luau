@@ -612,8 +612,12 @@ local function bodyLevel(unit: Instance, mode: string): string
 	if mode ~= "live" or not limited() or not isMonster(unit) then
 		return "full"
 	end
+	local design = MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil
 	if unit:GetAttribute("Boss") then
-		return if KitDresser.LITE_BOSS then "lite" else "full"
+		return if KitDresser.LITE_BOSS and not design then "lite" else "full"
+	end
+	if design then
+		return "lite" -- (relevelAll gives the nearest ones their meshes)
 	end
 	local focus = focusAt()
 	local at = focus and posOf(unit)
@@ -626,6 +630,11 @@ local function relevel(u: any, level: string)
 		return
 	end
 	u.body = level
+	if MonsterKit and u.unit:GetAttribute("MonsterDesign") ~= nil then
+		-- (its own model: its meshes, or the blocks under them)
+		pcall(if level == "full" then MonsterKit.dress else MonsterKit.strip, u.unit)
+		return
+	end
 	local recs = u.recs
 	u.recs = {}
 	dressingUnit = u
@@ -669,11 +678,13 @@ KitDresser.relevel = relevel
 -- (four times a second) who wears which: the nearest in full, up to FULL_UNITS and LITE_FROM
 local function relevelAll(focus: Vector3)
 	local list = {}
+	local own = {} -- (those with a model of their own: Hunter/MonsterKit says how many)
 	for _, u in units do
 		local unit = u.unit
 		if unit.Parent and isMonster(unit) then
+			local design = MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil
 			if unit:GetAttribute("Boss") then
-				local want = if KitDresser.LITE_BOSS then "lite" else "full"
+				local want = if KitDresser.LITE_BOSS and not design then "lite" else "full"
 				-- (never in the middle of a move)
 				if u.body ~= want and unit:GetAttribute("Casting") == nil and unit:GetAttribute("Charging") == nil and os.clock() - (u.blowAt or -10) > 1.5 then
 					relevel(u, want)
@@ -681,7 +692,7 @@ local function relevelAll(focus: Vector3)
 			else
 				local at = posOf(unit)
 				if at then
-					table.insert(list, { u = u, d = (at - focus).Magnitude * (if u.body == "full" then 0.9 else 1) })
+					table.insert(if design then own else list, { u = u, d = (at - focus).Magnitude * (if u.body == "full" then 0.9 else 1) })
 				end
 			end
 		end
@@ -689,6 +700,18 @@ local function relevelAll(focus: Vector3)
 	table.sort(list, function(a, b)
 		return a.d < b.d
 	end)
+	if own[1] then
+		table.sort(own, function(a, b)
+			return a.d < b.d
+		end)
+		local most, reach = MonsterKit.full(KitDresser.LITE_FROM, KitDresser.FULL_UNITS)
+		for i, e in own do
+			local want = if i <= most and e.d < reach and not safeMode then "full" else "lite"
+			if e.u.body ~= want then
+				relevel(e.u, want)
+			end
+		end
+	end
 	local changes = 0
 	for i, e in list do
 		local want = if i <= KitDresser.FULL_UNITS and e.d < KitDresser.LITE_FROM * 0.9 then "full" else "lite"
