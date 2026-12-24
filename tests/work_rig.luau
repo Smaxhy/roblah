@@ -141,6 +141,12 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 			local call, p = h.addPlayer(spec[1], spec[2])
 			t.wait(0.2)
 			call("hello", { openingFinished = true })
+			for _ = 1, 50 do
+				if S.sessions[p] then
+					break
+				end
+				t.wait(0.2)
+			end
 			local session = S.sessions[p]
 			local life = sim:newLife({ seed = 5100 + i, difficulty = "normal" })
 			life.first = spec[1]

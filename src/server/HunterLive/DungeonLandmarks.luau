@@ -41,6 +41,13 @@ Landmarks.KIND = {
 	snowfield = "stones", saltflat = "stones", skyisle = "stones", starfall = "stones", stormpeak = "stones", celestial = "stones", rift = "stones",
 	street = "overpass", market = "overpass", subway = "overpass",
 }
+-- (the newer places: one of these too, whichever suits it best)
+for id, kind in {
+	orchard = "tree", pantry = "trestle", luggage = "trestle", lilypond = "tree", papergarden = "tree", leviathan = "ribs", upturned = "overpass",
+	eclipse = "stones", glasswood = "tree", worldspine = "ribs", glasssea = "hull", choir = "guardians", dyingstar = "stones", kingsroad = "guardians", firstgate = "stones",
+} do
+	Landmarks.KIND[id] = kind
+end
 -- the place's second light: what a cold place burns, what a hot one freezes
 local WARM, COLD = rgb(255, 178, 96), rgb(140, 206, 255)
 local function second(c: Color3): Color3

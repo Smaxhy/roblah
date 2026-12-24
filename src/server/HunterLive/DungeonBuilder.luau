@@ -157,7 +157,8 @@ end)
 
 local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
 local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
-local cutting: any = nil -- (the place being built, when its halls are cut into spaces)
+local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
+local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
@@ -1758,7 +1759,7 @@ THEMES.snowfield = {
 	wall = { rgb(50, 66, 94), M.Glacier },
 	trim = { rgb(176, 204, 236), M.Ice },
 	light = rgb(176, 204, 255),
-	bright = 2.6,
+	bright = 3,
 	sky = true,
 	skybox = snowSky,
 	door = "light",
@@ -2190,7 +2191,7 @@ local function planTerrain(room: any, rand: any)
 	local W, D = room.W, room.D
 	local plan = { pillars = {}, covers = {} }
 	room.plan = plan
-	room.cuts = cutting ~= nil and room.S == cutting
+	room.cuts = cutting ~= nil and cutting[room.S] == true
 	local shape = room.shape
 	local function free(x: number, z: number, r: number): boolean
 		if math.abs(x) < LANE + r or math.abs(x) > W / 2 - BAND - 10 - r or z < 30 + r or z > D - 26 - r then
@@ -3070,7 +3071,7 @@ function DungeonBuilder.plan(info: any): { any }
 	end
 	local rand = stream((tonumber(info.seed) or 1) * 17 + rank * 101 + 3)
 	local extra = if info.kind == "red" or info.kind == "double" then 1 else 0
-	local n = math.max(DungeonBuilder.HALLS[rank] + extra, #halls)
+	local n = if info.first then info.first else math.max(DungeonBuilder.HALLS[rank] + extra, #halls)
 	local rooms = {}
 	for p = 1, n do
 		rooms[p] = { kind = "halls" }
@@ -3122,7 +3123,7 @@ function DungeonBuilder.plan(info: any): { any }
 		local j = math.floor(rand(1, i + 0.999))
 		pool[i], pool[j] = pool[j], pool[i]
 	end
-	local want = EVENTS_N[rank] + (if rank == 1 and rand() < 0.5 then -1 else 0) + (if crisis then 1 else 0)
+	local want = if info.first then 0 else EVENTS_N[rank] + (if rank == 1 and rand() < 0.5 then -1 else 0) + (if crisis then 1 else 0)
 	for k = 1, want do
 		local ev = pool[(k - 1) % #pool + 1]
 		local p = freeAt(2, n, ev)
@@ -3583,9 +3584,20 @@ end
 -- has room.group, and the doors that open when the group is done are the layout's `groups`)
 -- A story or practice Gate is walked as written (always a chain), and so is a break.
 local LAYOUT_OK = { linear = true, branch = true, descent = true, climb = true, arena = true, maze = true, gauntlet = true, islands = true, rush = true, hub = true, loop = true, field = true, shaft = true }
+-- each rank leans its own way among what a place offers: E stays easy to read, D and C fork, B goes down
+-- into something else (DungeonBuilder.TWO: the layouts a Gate of two places can have), A is wide open
+DungeonBuilder.RANK_LAYOUT = {
+	{ linear = 1.4, field = 1.3, maze = 0.7, gauntlet = 0.5 },
+	{ branch = 1.6, maze = 1.3, loop = 1.3 },
+	{ branch = 1.5, hub = 1.4, gauntlet = 1.3, islands = 1.2 },
+	{ descent = 1.6, shaft = 1.4, climb = 1.3, linear = 1.3, field = 0.6, arena = 0.6 },
+	{ arena = 1.8, field = 1.7, hub = 1.3, climb = 1.2 },
+	{ hub = 1.4, field = 1.3, loop = 1.3, descent = 1.2, arena = 0.7 },
+}
+DungeonBuilder.TWO = { linear = true, branch = true, descent = true, climb = true, maze = true, gauntlet = true, shaft = true }
 function DungeonBuilder.layoutFor(info: any, rank: number): string
 	if type(info.layout) == "string" and LAYOUT_OK[info.layout] then
-		return if info.layout == "rush" and rank < 5 then "linear" else info.layout
+		return if info.layout == "rush" and rank < 5 then "linear" elseif info.layout == "loop" and rank < 2 then "hub" else info.layout
 	end
 	local t = Types and type(info.theme) == "string" and Types.byId and Types.byId[info.theme]
 	if not t or type(t.layouts) ~= "table" then
@@ -3593,10 +3605,10 @@ function DungeonBuilder.layoutFor(info: any, rank: number): string
 	end
 	local opts, ws, total = {}, {}, 0
 	for k, l in t.layouts do
-		if LAYOUT_OK[l] and not (l == "rush" and rank < 5) then
+		if LAYOUT_OK[l] and not (l == "rush" and rank < 5) and not (l == "loop" and rank < 2) then -- (a loop has four halls or more)
 			table.insert(opts, l)
 			-- (the first a place lists is the commonest)
-			local w = if l=="linear" then .25 elseif k==1 then 2 else 1
+			local w = (if k == 1 then 2 else 1) * ((DungeonBuilder.RANK_LAYOUT[rank] or {})[l] or 1)
 			table.insert(ws, w)
 			total += w
 		end
@@ -3929,6 +3941,21 @@ DETAIL = {
 	starfall = { floor = "veins", scatter = { "shards", "rubble" }, pool = Color3.fromRGB(120, 255, 210) },
 	rift = { floor = "stars", scatter = { "shards" }, pool = Color3.fromRGB(255, 90, 200) },
 	celestial = { floor = "tiles", centre = "compass", scatter = { "petals" }, pool = Color3.fromRGB(255, 200, 110) },
+	orchard = { floor = "leaves", scatter = { "leaves", "petals" }, pool = Color3.fromRGB(255, 190, 90) },
+	pantry = { floor = "planks", scatter = { "pots", "crates" }, ceiling = "beams" },
+	luggage = { floor = "tiles", centre = "compass", scatter = { "scrap", "toys" }, ceiling = "pipes" },
+	lilypond = { floor = "puddles", scatter = { "petals", "kelp" }, pool = Color3.fromRGB(255, 160, 200) },
+	papergarden = { floor = "rugs", centre = "mosaic", scatter = { "petals", "books" }, ceiling = "drapes" },
+	leviathan = { floor = "veins", scatter = { "bones", "kelp" }, ceiling = "drapes", pool = Color3.fromRGB(90, 226, 210) },
+	upturned = { floor = "flags", centre = "compass", scatter = { "rubble", "glass" }, pool = Color3.fromRGB(255, 210, 140) },
+	eclipse = { floor = "tiles", centre = "compass", scatter = { "rubble", "coins" }, pool = Color3.fromRGB(255, 160, 70) },
+	glasswood = { floor = "moss", scatter = { "glass", "shards" }, pool = Color3.fromRGB(196, 160, 255) },
+	worldspine = { floor = "cracks", scatter = { "bones", "rubble" }, pool = Color3.fromRGB(255, 96, 70) },
+	glasssea = { floor = "ripples", centre = "pool", scatter = { "coins", "shards" }, pool = Color3.fromRGB(190, 216, 255) },
+	choir = { floor = "checker", centre = "mosaic", scatter = { "candles", "books" }, ceiling = "ribs", pool = Color3.fromRGB(255, 220, 130) },
+	dyingstar = { floor = "veins", scatter = { "embers", "rubble" }, pool = Color3.fromRGB(255, 200, 120) },
+	kingsroad = { floor = "flags", scatter = { "coins", "candles" }, ceiling = "chains", pool = Color3.fromRGB(190, 110, 255) },
+	firstgate = { floor = "tiles", centre = "runes", scatter = { "shards", "rubble" }, pool = Color3.fromRGB(110, 190, 255) },
 }
 DungeonBuilder.DETAIL = DETAIL
 
@@ -5087,7 +5114,10 @@ function DungeonBuilder.build(spec: any): any
 	assert(type(spec) == "table", "DungeonBuilder.build: a spec")
 	local id = known(spec.theme)
 	local S = THEMES[id]
-	cutting = if Spaces.LOOK[id] then S else nil
+	cutting = {}
+	if Spaces.LOOK[id] then
+		cutting[S] = true
+	end
 	local rank = math.clamp(math.floor(tonumber(spec.rank) or 1), 1, 6)
 	local seed = tonumber(spec.seed) or 1
 	local origin: Vector3 = spec.origin or V3(0, 0, 0)
@@ -5096,6 +5126,27 @@ function DungeonBuilder.build(spec: any): any
 		stages = { { kind = "halls" }, { kind = "boss" } }
 	end
 	local kindOf = layoutOf(spec, stages)
+	-- A GATE OF TWO PLACES (spec.first: Dungeon.create, B-rank): its first halls are another place's, with
+	-- that place's own monsters, and it opens into the one it is named for (its mid-boss and boss are there)
+	local firstId = if type(spec.first) == "string" and spec.first ~= id and THEMES[spec.first] and not THEMES[spec.first].sky and DungeonBuilder.TWO[kindOf] and #stages >= 4 then spec.first else nil
+	local split = 0
+	if firstId then
+		split = math.floor((#stages - 1) / 2)
+		for i, st in stages do
+			if st.mid and i <= split then
+				split = i - 1
+				break
+			end
+		end
+		if Spaces.LOOK[firstId] then
+			cutting[THEMES[firstId]] = true
+		end
+	end
+	local function ownStyle(room: any)
+		if firstId and (room.index or 99) <= split and room.kind ~= "boss" then
+			room.S, room.place = THEMES[firstId], firstId
+		end
+	end
 	local rand = stream(seed * 131 + rank * 7 + #id)
 
 	-- a Red Gate burns red, whatever its rank
@@ -5179,6 +5230,7 @@ function DungeonBuilder.build(spec: any): any
 			if room.shape == "islands" then
 				planIslands(room, rand)
 			end
+			ownStyle(room)
 			planTerrain(room, rand)
 			rooms[i] = room
 			units[i] = room
@@ -5439,9 +5491,11 @@ function DungeonBuilder.build(spec: any): any
 		table.insert(rooms[1].gaps.near, 0)
 		rooms[1].sealedEntry = true
 		for _, room in units do
+			ownStyle(room)
 			planTerrain(room, rand)
 		end
 		for _, room in extras do
+			ownStyle(room)
 			planTerrain(room, rand)
 		end
 	end
@@ -5454,10 +5508,14 @@ function DungeonBuilder.build(spec: any): any
 	local detailed = {}
 	local function buildRoom(room: any, i: number, holderName: string): any
 		local S = room.S or S -- (a Double Dungeon's Hollow is a place of its own)
+		b.theme = room.place or id
 		local c0 = b.count
 		local holder = Instance.new("Model")
 		holder.Name = holderName
 		holder:SetAttribute("Kind", room.kind)
+		if firstId then
+			holder:SetAttribute("Theme", b.theme) -- (client/DungeonMood: the light of each half)
+		end
 		b.into = holder
 		b.glows = 0
 		local doorPart, doorParts = nil, {}
@@ -5528,7 +5586,11 @@ function DungeonBuilder.build(spec: any): any
 		overhead(b, room, S)
 		buildTerrain(b, room)
         b.dressing = walkable(S.floor[1])
+		local dressed = #b.into:GetChildren()
         if room.grove then DungeonBuilder.grove(b,room) else S.dress(b, room) end
+		if not room.grove and not room.islands then
+			GROW.tidy(b, room, dressed)
+		end
         b.dressing = nil
 		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
 		local spare
@@ -5545,6 +5607,9 @@ function DungeonBuilder.build(spec: any): any
 			local bk = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
 			local most = if arenaRoom then B.boss[rank] + B.halls[rank] else B[bk][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
 			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 42 elseif room.event then 26 else 6)
+		end
+		if Shift.fits(room, kindOf) and not arenaRoom then
+			spare -= Shift.PARTS
 		end
 		if room.kind == "boss" then
 			b.floorTone = walkable(S.floor[1])
@@ -5581,6 +5646,16 @@ function DungeonBuilder.build(spec: any): any
 			Landmarks.hall(b, room, S, spare)
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
+		local shift = nil
+		if Shift.fits(room, kindOf) and not arenaRoom then
+			local t = Types and Types.byId and Types.byId[b.theme]
+			local ok, list = pcall(Shift.build, b, room, S, { dist = boxDist, natural = NATURAL[S.wall[2]] == true, look = t and t.shifts })
+			if ok then
+				shift = list
+			else
+				warn("[DungeonShift] " .. tostring(list))
+			end
+		end
 		-- (its floor and ceiling detail comes last, when every room is built: below)
 		local B = DungeonBuilder.ROOM_BUDGET
 		local k = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
@@ -5647,6 +5722,7 @@ function DungeonBuilder.build(spec: any): any
 			local p = box.cf.Position
 			local reach = math.max(box.half.X, box.half.Z)
 			if box.part and box.part.Name == "Ramp" then continue end
+			if box.part and box.part.Name == "ShiftBlock" then continue end -- (its own circle, below: it comes and goes)
 			if box.long or (box.part and box.part.Name == "Stand") then
 				-- (a long low thing along a wall: a file of small circles, not one that reaches the middle)
 				local n = (if box.long then 4 else 2) * math.max(1, math.ceil(box.half.X / box.half.Z / 2)) -- (even: one stands in the middle)
@@ -5675,6 +5751,11 @@ function DungeonBuilder.build(spec: any): any
 			end
 			if corner or p.Y - room.floorY < 40 then
 				table.insert(obstacles, { x = p.X, z = p.Z, r = reach })
+			end
+		end
+		for _, o in shift or {} do
+			if o.isUp then
+				table.insert(obstacles, o.box)
 			end
 		end
 		local ledge = nil
@@ -5765,6 +5846,8 @@ function DungeonBuilder.build(spec: any): any
 			restSpot = extra.restSpot,
 			rules = extra.rules,
 			quiet = extra.quiet, grove=room.grove,
+			place = room.place, -- (the first half of a Gate of two places: whose hall this is)
+			shift = shift, -- (server/HunterLive/DungeonShift: what rises and sinks in it)
 			level = room.level,
 			group = room.group, wing = room.hubWing,
 			cage = extra.cage,
@@ -5848,6 +5931,7 @@ function DungeonBuilder.build(spec: any): any
 			end
 		end
 	end
+	b.theme = id
 	if S.sky and S.skybox then
 		local holder = Instance.new("Model")
 		holder.Name = "Sky"
@@ -5883,6 +5967,7 @@ function DungeonBuilder.build(spec: any): any
 			local allow = math.max(0, math.floor(spare * det.budget / math.max(1, total)) + carry)
 			local cap = math.min(math.floor(det.budget * share), det.own + allow)
 			b.into = det.holder
+			b.theme = det.room.place or id
 			local start = b.count
 			floorDetail(b, det.room, det.room.S or S, cap, function(): number
 				return det.own + b.count - start

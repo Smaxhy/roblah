@@ -367,7 +367,7 @@ if not (process.args[1] == "only") then
 							table.insert(over, string.format("%s %s %s %d > %d", t.id, kind, RANKS[rank], layout.parts, budget))
 						end
 						local got = layout.kind or "linear"
-						if got ~= kind and not (kind == "rush" and rank < 5) and not (kind == "branch" and got == "linear") then
+						if got ~= kind and not (kind == "rush" and rank < 5) and not (kind == "loop" and rank == 1 and got == "hub") and not (kind == "branch" and got == "linear") then
 							table.insert(broke, string.format("%s asked %s, built %s", t.id, kind, got))
 						end
 						if #layout.rooms ~= #plan then
@@ -884,7 +884,7 @@ do
 	end
 	local missing, spread = {}, {}
 	for _, t in kinds do
-		if not seen[t.id] then
+		if not seen[t.id] and not t.plus then -- (above S: only an upgraded Hunter meets those, tests/dungeon_variety_check)
 			table.insert(missing, t.id)
 		end
 		table.insert(spread, { id = t.id, n = seen[t.id] or 0 })

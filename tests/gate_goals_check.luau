@@ -132,7 +132,7 @@ local function driver()
 		end
 	end
 	local serial = 0
-	local function open(rank: number, goal: string): any?
+	local function open(rank: number, goal: string?, child: boolean?): any?
 		serial += 1
 		local letter = LETTER[rank]
 		local life = sim:newLife({ seed = 4100 + serial, difficulty = "normal" })
@@ -142,8 +142,15 @@ local function driver()
 		for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
 			life.stats[key] = math.floor(sim:statCap(life, key) * 0.7)
 		end
+		if child then -- (a Hunter of twelve, the day they get their licence)
+			life.age, life.year = 12, 12
+			for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+				life.stats[key] = math.floor(sim:statCap(life, key) * 0.35)
+			end
+		end
 		life.stats.vitality = sim:maxHealthOf(life)
 		HW.state(life).mode = "normal"
+		HW.state(life).counts.raids = if child then 0 else 3
 		session.profile.Data.life = life
 		local _, mode = HW.modeOf(sim, life)
 		local inc = HW.spawn(life, { cfg = HW.config(S.Content), mode = mode, year = life.year, district = sim:districtDef(life), districtId = life.district, minRank = rank })
@@ -228,6 +235,20 @@ local function driver()
 			end
 			if t.over then
 				kill(room.monsters)
+			end
+		end,
+		hoard = function(_room, t)
+			for _, l in t.piles do
+				if not l.taken then
+					put(l.at + Vector3.new(0, 3, 0))
+					return
+				end
+			end
+			put(t.to + Vector3.new(0, 3, 0))
+		end,
+		source = function(_room, t)
+			if t.m and D.hpOf(t.m) > 0 then
+				t.m.hum.Health -= t.m.hum.MaxHealth * 0.1
 			end
 		end,
 		carry = function(_room, t)
@@ -567,6 +588,110 @@ local function driver()
 			wait(0.75)
 			check(waited and room.task.won == true, "the falling floor: the hall is done when both of them are through")
 			shut(inst)
+		end
+	end
+	if only == nil or only == "secret" then
+		print("2c. the loose stone: something to find, and one of two to take")
+		for turn = 1, 4 do
+			local inst = open(3, "clear")
+			local sec = inst and inst.secret
+			if not sec then
+				check(false, "a Gate has its loose stone", inst and #inst.rooms)
+				break
+			end
+			check(not sec.slab.CanCollide and sec.room > 1 and sec.words == nil, string.format("hall %d of %d has a loose stone, and nothing says so", sec.room, #inst.rooms))
+			for i = 1, sec.room do
+				local room, t0 = inst.rooms[i], clock()
+				while room.state ~= "cleared" and clock() - t0 < 120 do
+					heal()
+					put(open2(room.layout))
+					kill(room.monsters)
+					wait(0.25)
+				end
+			end
+			put(sec.at + Vector3.new(0, 3, 0))
+			wait(3)
+			check(sec.state == "open" and #sec.lights == 2, "stood on: it opens on two lights", sec.state)
+			if sec.state ~= "open" then
+				break
+			end
+			local nx = inst.rooms[sec.room + 1]
+			local k = if turn % 2 == 0 then 1 else 2
+			p.Character:FindFirstChildOfClass("Humanoid").Health *= 0.3
+			local was = p.Character:FindFirstChildOfClass("Humanoid").Health
+			put(sec.lights[k].at)
+			wait(2.5)
+			local got = if sec.took == "gold" then true
+				elseif sec.took == "blood" then p.Character:FindFirstChildOfClass("Humanoid").Health > was * 1.5
+				elseif sec.took == "name" then inst.secretCut == 0.05
+				else nx.kind ~= "halls" or nx.fewer ~= nil or nx.state ~= "wait"
+			check(sec.state == "gone" and sec.took == (if k == 1 then "gold" else sec.b) and got, string.format("the one you stood by is yours (%s), and the other is out", tostring(sec.took)))
+			D.abandon(inst)
+			session.profile.Data.life.battle = nil
+			wait(1)
+		end
+	end
+	if only == nil or only == "first" then
+		print("2d. the first Gate of a life, at twelve")
+		local n0 = #h.pushes
+		local inst = open(1, nil, true)
+		if inst then
+			local First = Dungeon.First
+			check(inst.maiden == true and #inst.rooms == 3 and inst.goal.id == "pup" and inst.rooms[2].task ~= nil and inst.rooms[1].event == nil, "two halls and a boss, the pup in the second", string.format("%s %d %s", tostring(inst.maiden), #inst.rooms, inst.goal.id))
+			check(#inst.twists == 1 and inst.twists[1] == First.TWIST and inst.layoutKind == "linear", "nothing odd about it: one line of rooms, no twist of the day", inst.layoutKind)
+			local hp, foes, boss = 0, 0, nil
+			for i, room in inst.rooms do
+				local t0, seen = clock(), {}
+				while room.state ~= "cleared" and not inst.done and clock() - t0 < 150 do
+					heal()
+					for _, m in room.monsters or {} do
+						if not seen[m] then
+							seen[m] = true
+							foes += 1
+							if inst.boss and inst.boss.m == m then
+								boss = m.hum.MaxHealth
+							else
+								hp += m.hum.MaxHealth
+							end
+						end
+					end
+					if room.state == "wait" then
+						put(open2(room.layout))
+					elseif room.task then
+						RIGHT.pup(room, room.task)
+					else
+						put(open2(room.layout))
+						if clock() - t0 > 6 then
+							kill(room.monsters)
+						end
+					end
+					wait(0.25)
+				end
+			end
+			wait(1)
+			local said = {}
+			for k = n0 + 1, #h.pushes do
+				local d = h.pushes[k].payload
+				if process.args[2] == "look" and type(d) == "table" and (d.line or d.fx == "bagReward") then
+					print("        > " .. tostring(d.fx) .. ": " .. tostring(d.line))
+				end
+				if type(d) == "table" and d.fx == "story" and table.find(First.LINES, d.line) then
+					said[d.line] = true
+				end
+			end
+			print(string.format("        %d monsters of %.0f Health in all, a boss of %.0f with %d phases", foes, hp, boss or 0, inst.boss and inst.boss.phases or 0))
+			check(inst.outcome == "won" or inst.state == "won" or inst.done == "won", "walked from its door to its way out", tostring(inst.state))
+			check(foes >= 8 and foes <= 16, "a handful of monsters", foes)
+			local all = true
+			for _, line in First.LINES do
+				all = all and said[line] == true
+			end
+			check(all, "each room says what it wants")
+			local life = session.profile.Data.life
+			check((HW.state(life).counts.raids or 0) >= 1 and not First.is(HW, life, 1, "raid"), "and once cleared, it is not the first any more", HW.state(life).counts.raids)
+			D.abandon(inst)
+			life.battle = nil
+			wait(1)
 		end
 	end
 	print("3. done wrong, or not at all")

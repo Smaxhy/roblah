@@ -40,6 +40,8 @@ Goals.DEFS = {
 	pup = { name = "The lost pup", card = "A tame little beast has the scent of something buried.", ranks = { 1, 2 }, weight = 1.2 },
 	stones = { name = "The singing stones", card = "Step on the stones in the order they light. Get it wrong and you fight.", ranks = { 1, 6 }, weight = 1 },
 	captives = { name = "Free the captives", card = "Two people caged in each hall, and not much time.", ranks = { 1, 6 }, weight = 1 },
+	hoard = { name = "Take what you dare", card = "Piles of treasure. Each one wakes more. Leave when you like.", ranks = { 1, 6 }, weight = 1.2, never = { "field", "hub", "shaft", "maze" } },
+	source = { name = "Break the source", card = "They keep coming until the thing that calls them falls.", ranks = { 1, 6 }, weight = 1.2 },
 	carry = { name = "The heartstone", card = "Carry the heartstone to each door. They want it back.", ranks = { 2, 6 }, weight = 1, never = { "field", "hub", "shaft", "maze" } },
 	sleepers = { name = "Let them sleep", card = "Walk past them quietly, or fight all of them.", ranks = { 2, 6 }, weight = 1, never = { "field", "hub", "arena", "maze", "islands", "rush" } },
 	seal = { name = "Hold the seal", card = "Stand in the ring until the seal breaks.", ranks = { 2, 6 }, weight = 1 },
@@ -51,12 +53,14 @@ Goals.DEFS = {
 	siege = { name = "Guard the ward stone", card = "They come in waves for the stone. Keep it whole.", ranks = { 5, 6 }, weight = 1.2 },
 	stalker = { name = "It hunts you", card = "The boss won't wait in its room. Drive it off and it ends up hurt.", ranks = { 5, 6 }, weight = 1.2, never = { "arena" } },
 }
-Goals.order = { "clear", "lamps", "thief", "pup", "stones", "captives", "carry", "sleepers", "seal", "hunt", "feud", "escort", "fall", "follower", "siege", "stalker" }
+Goals.order = { "clear", "lamps", "thief", "pup", "stones", "captives", "hoard", "source", "carry", "sleepers", "seal", "hunt", "feud", "escort", "fall", "follower", "siege", "stalker" }
 Goals.TUNE = {
 	share = 0.5, -- (of the halls, the ones the goal holds)
 	most = 5,
 	lampFor = 2.2, freeFor = 1.6, liftFor = 2.5, digFor = 2, -- (seconds beside it)
 	captiveClock = 75, thiefClock = 42, feudClock = 45,
+	takeFor = 1.3, leaveFor = 1.5, piles = 4, -- (the hoard)
+	callEvery = 7, -- (the source: seconds between its calls)
 	sealFor = function(rank: number): number
 		return 18 + 3 * rank
 	end,
@@ -777,6 +781,163 @@ function Goals.install(X: any): any
 		line = function(_inst: any, room: any, now: number): string
 			local t = room.task
 			return if t.over then "Clear the rest of them" else string.format("Free the captives: %d of %d (%ds)", t.freed, #t.cages, math.max(0, (t.till or now) - now))
+		end,
+	}
+
+	-- THE HOARD: piles of it. Every one you take wakes more of them; the door's ring lets you out
+	-- with what you have, whenever you have had enough. More piles, a bigger purse at the end
+	G.hoard = {
+		fill = function(inst: any, room: any, n: number)
+			local task = room.task
+			local L = room.layout
+			room.waves = { small(n, 0.4) }
+			task.more = small(n, 0.32)
+			local exit = if L.exitCF then L.exitCF.Position - L.exitCF.LookVector * 13 else L.far or L.center
+			task.to = V3(exit.X, L.floorY, exit.Z)
+			task.piles, task.taken = {}, 0
+			local gold = rgb(236, 184, 74)
+			for k, at in spots(room, T.piles, 12) do
+				local heap = part(inst, task, "GoalPile", V3(5.4, 1.8, 5.4), CFrame.new(at + V3(0, 0.5, 0)), gold, M.Metal, Enum.PartType.Ball)
+				part(inst, task, "GoalPile", V3(2.2, 1.8, 3), CFrame.new(at + V3(2.4, 0.9, 1)) * CFrame.Angles(0, 0.6, 0), rgb(120, 78, 44), M.Wood)
+				local gem = part(inst, task, "GoalPile", V3(1.3, 1.3, 1.3), CFrame.new(at + V3(-0.6, 2, 0)) * CFrame.Angles(0.8, 0.4, 0.7), rgb(120, 220, 255), M.Glass, nil, 0.1)
+				if k % 2 == 1 then
+					lamp(heap, gold, 18, 1)
+				end
+				task.piles[k] = { at = at, parts = { heap, gem }, words = label(heap, "Treasure", rgb(255, 220, 130), 4), t = 0 }
+			end
+			task.ring = ring(inst, task, task.to, 7, rgb(120, 230, 150), 0.93)
+			task.out = label(task.ring, "", rgb(170, 255, 190), 6)
+			task.t = 0
+		end,
+		step = function(inst: any, room: any, _now: number, dt: number)
+			local task = room.task
+			if task.over then
+				return
+			end
+			local here = people(inst)
+			for k, l in task.piles do
+				if l.taken then
+					continue
+				end
+				local w, d = nearest(here, l.at)
+				l.t = if d <= 6.5 then l.t + dt else math.max(0, l.t - dt)
+				l.words.Text = if l.t > 0 then string.format("Taking %d%%", math.min(99, l.t / T.takeFor * 100)) else "Treasure"
+				if l.t >= T.takeFor and w then
+					l.taken = true
+					l.words.Text = ""
+					for _, p in l.parts do
+						p.Transparency = 1
+						local glow = p:FindFirstChildOfClass("PointLight")
+						if glow then
+							glow.Enabled = false
+						end
+					end
+					task.taken += 1
+					task.ring.Transparency = 0.7
+					task.out.Text = "Leave with it"
+					-- (each pile wakes more of them than the last)
+					pour(inst, room, task.more + (task.taken - 1) * (if inst.rank >= 3 then 2 else 1), 110 + k,
+						if task.taken == 1 then "They heard that. Take more, or get to the door?" elseif task.taken == #task.piles then "That's all of it. Run!" else nil)
+					X.tell(inst)
+				end
+			end
+			local _, d = nearest(here, task.to)
+			task.t = if task.taken > 0 and d <= 7 then task.t + dt else 0
+			if task.t >= T.leaveFor then
+				local g = inst.goal
+				g.piles = (g.piles or 0) + task.taken
+				g.pilesOf = (g.pilesOf or 0) + #task.piles
+				X.say(inst, if task.taken >= #task.piles then "Every last coin. Shut the door!" else "Enough. The door closes on them.", "party")
+				win(inst, room, true)
+			end
+		end,
+		line = function(_inst: any, room: any): string
+			local t = room.task
+			if t.taken == 0 then
+				return "Take a pile of treasure"
+			elseif t.taken >= #t.piles then
+				return "You have it all: get to the door"
+			end
+			return string.format("%d of %d piles: take more, or leave by the door", t.taken, #t.piles)
+		end,
+	}
+
+	-- THE SOURCE: one that never moves calls the others, and more come until it falls
+	G.source = {
+		fill = function(_inst: any, room: any, n: number)
+			room.waves = { small(n, 0.55) }
+			room.task.more = small(n, 0.22)
+		end,
+		wake = function(inst: any, room: any, now: number)
+			local task = room.task
+			-- (far from the door you came by: the way to it is through the others)
+			local L = room.layout
+			local near = L.near or L.center
+			local at, bd = middle(room), 0
+			for _, s in L.spawns or {} do
+				local d = flat(s, near)
+				if d > bd then
+					at, bd = V3(s.X, L.floorY or s.Y, s.Z), d
+				end
+			end
+			local big = nil
+			for _, k in inst.kinds or {} do
+				local d = X.Monsters.DEFS[k]
+				if d and (not big or (d.size or 1) > (X.Monsters.DEFS[big].size or 1)) then
+					big = k
+				end
+			end
+			local m = X.spawn(inst, room, at, big or X.pack(inst, room, 1, 5)[1], { wave = 0 })
+			if not m then
+				win(inst, room)
+				return
+			end
+			m.def.aggro = 0
+			m.hum.MaxHealth *= 2.2
+			m.hum.Health = m.hum.MaxHealth
+			m.hum.WalkSpeed = 0
+			name(m, "The source", rgb(255, 120, 200))
+			task.m, task.at = m, at
+			task.next = now + 4
+			task.ring = ring(inst, task, at, 9, rgb(255, 90, 180), 0.8)
+			-- (its roots, across the floor: which way to it, from the door)
+			for i = 0, 4 do
+				local a = i / 5 * math.pi * 2 + room.index
+				part(inst, task, "GoalRoot", V3(1.1, 0.35, 12), CFrame.new(at + V3(math.cos(a) * 9, 0.15, math.sin(a) * 9)) * CFrame.Angles(0, math.pi / 2 - a, 0), rgb(110, 44, 84), M.Slate)
+			end
+			X.say(inst, "That big one is calling them. Break through to it!", "danger")
+		end,
+		step = function(inst: any, room: any, now: number)
+			local task = room.task
+			local m = task.m
+			if task.over or not m then
+				return
+			end
+			if X.hp(m) <= 0 or not m.model.Parent then
+				X.crystals(inst, task.at, 2, room.layout.floorY)
+				X.say(inst, "It's quiet. The rest of them are running.", "party")
+				win(inst, room, true)
+				return
+			end
+			m.lureUntil, m.lureAt = now + 1, posOf(m)
+			if now >= task.next then
+				task.next = now + T.callEvery
+				if #alive(room) <= 5 + #X.standing(inst) * 2 + math.floor(inst.rank / 2) then
+					task.calls = (task.calls or 0) + 1
+					pour(inst, room, task.more, 130 + task.calls)
+					task.ring.Transparency = 0.45
+				end
+			else
+				task.ring.Transparency = math.min(0.8, task.ring.Transparency + 0.03)
+			end
+			fresh(inst, task, math.floor(X.hp(m) / m.hum.MaxHealth * 10))
+		end,
+		line = function(_inst: any, room: any): string
+			local t = room.task
+			if t.over or not t.m then
+				return "Clear the rest of them"
+			end
+			return string.format("Bring down the source: %d%% left", math.ceil(math.max(0, X.hp(t.m)) / t.m.hum.MaxHealth * 100))
 		end,
 	}
 
@@ -1796,8 +1957,14 @@ function Goals.install(X: any): any
 			g.won = well * 2 >= g.of and not g.scoutLost
 			local L = room.layout
 			if g.won then
-				X.chest(inst, (L.center or middle(room)) + V3(8, 0, 0), L.floorY, g.lost == 0 and inst.rank >= 3)
-				X.crystals(inst, L.center + V3(0, 0, 8), if g.lost == 0 then 4 else 2, L.floorY)
+				-- (by what it asked: Scaling.GOAL)
+				local pay = X.Scaling.GOAL
+				local effort = pay.effort[g.id] or 1
+				if g.pilesOf then
+					effort *= 0.4 + 0.8 * (g.piles or 0) / math.max(1, g.pilesOf) -- (the hoard: by what you took)
+				end
+				X.chest(inst, (L.center or middle(room)) + V3(8, 0, 0), L.floorY, g.lost == 0 and inst.rank >= 3 and effort >= pay.big)
+				X.crystals(inst, L.center + V3(0, 0, 8), math.max(1, math.floor(pay.crystals * effort * (if g.lost == 0 then 1 else 0.5) + 0.5)), L.floorY)
 				X.say(inst, Goals.DEFS[g.id].name .. ": done." .. (if g.lost == 0 then " Not a step wrong." else ""), "party")
 			end
 		end
