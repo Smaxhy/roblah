@@ -6,11 +6,14 @@
 	On the real server and client. Each screen of that place is opened, and every button on it that can
 	be seen and pressed is pressed once, from a fresh opening. Each must give something to SEE: the
 	screen changes, or an answer comes. What moves by itself (a clock, a glow) is found first and
-	doesn't count. Then the screen is closed with its X, with Backspace and with its own key, and what
+	doesn't count. In the real layout (tools/gui_render) a press in the middle of each of them, and of
+	BACK TO MY LIFE, reaches that button and not something lying over it. Then the screen is closed with its X, with Backspace and with its own key, and what
 	is on the screen is what was there before it opened.
 	(a tab or a choice that is already the one chosen may stay as it is: it is dimmed or marked)
 ]]
 local process = require("@lune/process")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 local args = {}
 for i, a in process.args do
 	if string.sub(a, 1, 2) == "--" then
@@ -49,6 +52,7 @@ local function check(ok: any, what: string, detail: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. what .. (if ok or detail == nil then "" else "  (" .. tostring(detail) .. ")"))
 end
 
+local pages: { any } = {}
 -- ── what can be seen ──
 local NOT = { Ripple = true, Spinner = true, FocusRing = true }
 local function eachSeen(fn: (any, string) -> ())
@@ -410,6 +414,17 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			continue
 		end
 		local root = rootOf(s)
+		-- (laid out later, all of them in one go)
+		local at = nil
+		if root then
+			local names, o = {}, root
+			while o and not o:IsA("ScreenGui") do
+				table.insert(names, 1, o.Name)
+				o = o.Parent
+			end
+			at = (if o then o.Name .. "." else "") .. table.concat(names, ".")
+		end
+		table.insert(pages, { name = string.gsub(s[1], "[^%w]+", "-"), title = s[1], at = at, json = Rig.dump(h, s[1], "press_check") })
 		-- what moves by itself
 		restless = {}
 		local a = look()
@@ -521,6 +536,44 @@ if not ok0 or not finished then
 	check(false, "the check ran to the end", err0)
 	for i = math.max(1, #h.errors - 2), #h.errors do
 		print("        " .. string.sub(tostring(h.errors[i]), 1, 400))
+	end
+end
+if #pages > 0 then
+	print(WHERE .. " / what a press in the middle of each button reaches")
+	local OUT = "tools/ui/shots/press/" .. args.device .. "-" .. WHERE
+	pcall(fs.removeDir, OUT)
+	fs.writeDir(OUT)
+	for _, x in pages do
+		fs.writeFile(OUT .. "/" .. x.name .. ".json", x.json)
+	end
+	local r = process.exec("node", { "tools/gui_render/shoot.js", "--dump", OUT, "--textlint", OUT .. "/textlint.json", "--reach", "--no-png", "--bg", "dark", "--scale", "1" }, {})
+	local okRead, res = pcall(function()
+		return serde.decode("json", fs.readFile(OUT .. "/textlint.json"))
+	end)
+	check(okRead and #res.results == #pages, string.format("%d screens laid out", #pages), string.sub(r.stderr, -300))
+	local byName = {}
+	for _, x in pages do
+		byName[x.name] = x
+	end
+	for _, res1 in if okRead then res.results else {} do
+		local x = byName[res1.state]
+		local bad = {}
+		for _, i in res1.issues do
+			local mine = x == nil or x.at == nil or string.find(i.path, x.at, 1, true) ~= nil
+			-- (under a window's shade is out of reach on purpose; the way home never is, but for a full page)
+			if (mine and not (i.shade and x and x.at == nil)) or string.find(i.path, "Corner_life", 1, true) then
+				bad[string.format("%s '%s' is under %s '%s'", i.path, i.text, i.other.path, i.other.text)] = true
+			end
+		end
+		local lines = {}
+		for line in bad do
+			table.insert(lines, line)
+		end
+		table.sort(lines)
+		check(#lines == 0, (if x then x.title else res1.state) .. ": every button can be reached", #lines)
+		for i = 1, math.min(6, #lines) do
+			print("          covered " .. lines[i])
+		end
 	end
 end
 if fails > 0 then

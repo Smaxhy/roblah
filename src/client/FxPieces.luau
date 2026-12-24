@@ -127,6 +127,12 @@ function FxPieces.look(o: any): any
 		local k = Fx.share(at) / max(0.05, Fx.quality().scale * (if low then 0.75 else 1))
 		crowd = clamp(max(1 - k, (c.forms or 0) / (FxPieces.SOLID[name] or 130), (c.sprites or 0) / most), 0, 1)
 	end)
+	-- (a pale one, a steel weapon's: grey enough that what stays after the flash has a colour of its
+	-- own, and only the flash is white)
+	local pale = min(hue.R, hue.G, hue.B)
+	if pale > 0.72 then
+		hue = hue:Lerp(BLACK, 1 - 0.72 / pale)
+	end
 	local hot = o.hot or (if L and not o.hue then L[2] else hue:Lerp(WHITE, 0.62))
 	local h, s, v = hue:ToHSV()
 	return {
@@ -690,8 +696,15 @@ function FxPieces.split(P: any, a: Vector3, b: Vector3, o: any?)
 			end)
 		end
 		-- (the gash itself: hot, then dark, and it stays)
-		stroke(P, g0 + UP * 0.09, g1 + UP * 0.09, w * 0.1, { draw = L / speed, hold = 0.2, fade = 1.3, color = P.hot, flat = 0.2 })
-		stroke(P, g0 + UP * 0.07, g1 + UP * 0.07, w * 0.24, { draw = L / speed, hold = 0.25, fade = 1.2, color = P.hue:Lerp(P.deep, 0.35), flat = 0.1, tr = 0.2 })
+		-- (it runs from side to side the way stone breaks: thick at the blow, a hair at its end)
+		local bits = if P.low then 3 else clamp(floor(L / 3.2), 3, 7)
+		local from = g0
+		for i = 1, bits do
+			local u0, u1 = (i - 1) / bits, i / bits
+			local to = g0 + d * L * u1 + side * (if i == bits then 0 else (if i % 2 == 0 then 1 else -1) * w * (0.12 + rnd() * 0.16))
+			line(P, from + UP * 0.09, to + UP * 0.09, w * 0.3 * (1 - u0 * 0.75), w * 0.3 * (1 - u1 * 0.9), 1.5 * (1 - u1 * 0.3), { t0 = L * u0 / speed, grow = true, linger = true, color = P.hot, color1 = P.hue:Lerp(P.deep, 0.3), bright = 4 })
+			from = to
+		end
 		local pl = spr("fissure", "plane")
 		if not pl then
 			stroke(P, g0 + UP * 0.05, g1 + UP * 0.05, w * 0.3, { draw = L / speed, hold = 1.6, fade = 1.2, color = rgb(18, 14, 15), mat = M_.Slate, flat = 0.05, tr = 0.1 })
@@ -736,6 +749,19 @@ local function frameGui(): any?
 		rays.BackgroundTransparency = 1
 		rays.AnchorPoint = Vector2.new(0.5, 0.5)
 		rays.Parent = black
+		local lay = Instance.new("Frame")
+		lay.Name = "PlainLines"
+		lay.Size = UDim2.fromScale(1, 1)
+		lay.BackgroundTransparency = 1
+		lay.Visible = false
+		lay.Parent = black
+		for _ = 1, 30 do
+			local l = Instance.new("Frame")
+			l.AnchorPoint = Vector2.new(0.5, 0.5)
+			l.BackgroundColor3 = WHITE
+			l.BorderSizePixel = 0
+			l.Parent = lay
+		end
 		local view = Instance.new("ViewportFrame")
 		view.Name = "Shapes"
 		view.Size = UDim2.fromScale(1, 1)
@@ -752,7 +778,7 @@ local function frameGui(): any?
 		star.AnchorPoint = Vector2.new(0.5, 0.5)
 		star.Parent = black
 		gui.Parent = pg
-		frame = { gui = gui, lines = rays, view = view, cam = cam, star = star, bodies = {} }
+		frame = { gui = gui, lines = rays, plain = lay, view = view, cam = cam, star = star, bodies = {} }
 	end)
 	return if ok then frame else nil
 end
@@ -838,7 +864,7 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 		info = require((script.Parent :: any).FxTextures).info("focus")
 	end)
 	local f = frameGui()
-	if not f or not info then
+	if not f then
 		return false
 	end
 	if models and #f.bodies == 0 then
@@ -856,7 +882,20 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 		local p = cam:WorldToViewportPoint(at)
 		local x, y = clamp(p.X / size.X, 0.1, 0.9), clamp(p.Y / size.Y, 0.1, 0.9)
 		local far = max(size.X, size.Y) * 2.1
-		f.lines.ImageContent = info.content
+		f.lines.Visible = info ~= nil
+		f.plain.Visible = info == nil
+		if info then
+			f.lines.ImageContent = info.content
+		else
+			-- (no pictures here: the lines are thin white frames, long and short, none reaching the blow)
+			for i, l in f.plain:GetChildren() do
+				local a = (i + (rnd() - 0.5) * 0.7) / 30 * 2 * pi
+				local gap, long = size.Y * (0.14 + rnd() * 0.16), size.X * (0.35 + rnd() * 0.5)
+				l.Size = UDim2.fromOffset(long, max(1, size.Y * (0.002 + rnd() * rnd() * 0.012)))
+				l.Position = UDim2.new(x, cos(a) * (gap + long / 2), y, sin(a) * (gap + long / 2))
+				l.Rotation = math.deg(a)
+			end
+		end
 		f.lines.Position = UDim2.fromScale(x, y)
 		f.lines.Size = UDim2.fromOffset(far, far)
 		f.lines.Rotation = rnd() * 360
@@ -1001,6 +1040,21 @@ function FxPieces.plumes(P: any, at: Vector3, R: number, o: any?)
 		return
 	end
 	local life = max(1, o.life or 1.6)
+	if s.built and not s.built("feather") then
+		-- (no feather picture here: blades of light, wide at the floor, bowed outward, a hair at the tip)
+		for ri, ring in (if R < 4 or P.low then { { 0.6, 7, 1 } } else { { 0.36, 7, 0.85 }, { 0.74, 11, 1.2 } }) do
+			if ring[1] >= (o.from or 0) - 0.3 then
+				local n = count(P, ring[2], 4)
+				for i = 1, n do
+					local d = round((i + (rnd() - 0.5) * 0.4) / n * 2 * pi + ri)
+					local h = clamp(1.5 + R * 0.26, 1.6, 4.6) * ring[3] * (0.75 + rnd() * 0.5)
+					local foot = onFloor(P, at, 0.05) + d * R * ring[1]
+					line(P, foot, foot + UP * h + d * h * 0.55, h * 0.3, 0.02, life * (0.6 + rnd() * 0.3), { t0 = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, grow = true, linger = true, bend = -d * h * 0.28, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.hot, bright = 2.6, tr = 0.15, soft = true })
+				end
+			end
+		end
+		return
+	end
 	for ri, ring in (if R < 4 then { { 0.55, 7, 1 } } elseif P.low then { { 0.6, 7, 1 } } else { { 0.34, 7, 0.9 }, { 0.72, 13, 1.25 } }) do
 		if ring[1] >= (o.from or 0) - 0.3 then
 			local n = count(P, ring[2], 4)
@@ -1024,7 +1078,7 @@ function FxPieces.blessed(P: any, at: Vector3, o: any?)
 		local back = if c then flat(at - c.Position) * 0.8 else Vector3.zero
 		local s = spr("glow")
 		if s then
-			s.emit("glow", { own = P.me, at = g + UP * 2.6 + back, life = 1.3, size = { { 0, 2.5 }, { 0.15, 7.6 }, { 1, 6 } }, alpha = { { 0, 0 }, { 0.12, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = P.hue, color1 = P.hue:Lerp(P.deep, 0.3), bright = lit(2.4) })
+			s.emit("glow", { own = P.me, at = g + UP * 2.6 + back, life = 1.3, size = { { 0, 2.5 }, { 0.15, 7.6 }, { 1, 6 } }, alpha = if s.built and not s.built("glow") then { { 0, 0 }, { 0.1, 0.3 }, { 0.5, 0.16 }, { 1, 0 } } else { { 0, 0 }, { 0.12, 0.95 }, { 0.5, 0.6 }, { 1, 0 } }, color = P.hue, color1 = P.hue:Lerp(P.deep, 0.3), bright = lit(2.4) })
 		end
 		if spr("ringthin", "plane") then
 			spr("ringthin", "plane").plane("ringthin", { own = P.me, at = g + UP * 0.1, normal = UP, life = 0.9, size = { { 0, 1 }, { 0.3, 5.4 }, { 1, 6.4 } }, alpha = { { 0, 0 }, { 0.1, 1 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(2.6), spin = 60 })
@@ -1348,7 +1402,7 @@ function FxPieces.cool(P: any, at: Vector3, R: number, life: number, o: any?)
 	local t0 = o.t0 or 0.02
 	local s = spr("molten", "plane")
 	if s then
-		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.07), normal = UP, delay = t0, life = min(0.6, life * 0.5), size = { { 0, R * 0.8 }, { 0.25, R * 1.9 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(3.2), rot = o.rot or 0 })
+		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.07), normal = UP, delay = t0, life = min(0.6, life * 0.5), size = { { 0, R * 0.8 }, { 0.25, R * 1.9 }, { 1, R * 2.05 } }, alpha = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = lit(3.2), rot = o.rot or 0 })
 		s.plane("molten", { own = P.me, at = onFloor(P, at, 0.06), normal = UP, delay = t0 + 0.08, life = life, size = { { 0, R * 1.8 }, { 0.2, R * 2.05 }, { 1, R * 2.05 } }, alpha = { { 0, 0.9 }, { 0.4, 0.8 }, { 1, 0 } }, color = P.hue, color1 = P.deep, bright = lit(2), rot = o.rot or 0 })
 	end
 	-- (lumps of it over the middle: hot inside, its hue outside, thinning as they go)
@@ -1922,7 +1976,7 @@ function FxPieces.petals(P: any, at: Vector3, R: number, n: number, o: any?)
 		local c = count(P, n, 4)
 		local gems = Fx.gems()
 		local life = o.life or 1.1
-		local feather = if P.soft then spr("feather") else nil
+		local feather = if P.soft or not gems then spr("feather") else nil
 		if feather then
 			-- (a Healer's are feathers of light: thrown up, then hanging and turning as they come down)
 			for i = 1, c do

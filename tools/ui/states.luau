@@ -3529,8 +3529,11 @@ local STATES = {
 		note = "The guild DIRECTORY: every guild, yours first, with tier, crest, specialty, what it takes, and APPLY.",
 		pack = "BitLeveling",
 		run = function(h)
-			overlay(h) -- (the window before this one closes, and the guilds' own comes back from under it)
-			h.wait(0.3)
+			-- (one window at a time: the war and trade screens before this one closed the guild's)
+			if not h.has("GuildSheet") then
+				h.actions.openGuild()
+				h.wait(0.6)
+			end
 			h.assert(h.pressText("DIRECTORY"), "no DIRECTORY tab")
 			h.wait(0.5)
 			h.assert(h.has("Wall_top"), "no wall of crests")

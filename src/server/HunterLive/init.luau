@@ -377,7 +377,8 @@ function HunterLive.install(S)
 		c.Name = "ManaCrystal"
 		c.Anchored = true
 		c.CanCollide = false
-		c.Size = Vector3.new(0.8, 1.4, 0.8)
+		local k = look.size -- (a better one is bigger)
+		c.Size = Vector3.new(0.8, 1.4, 0.8) * k
 		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
         c.Color = if enchanted then Color3.fromRGB(255,192,87) else look.color
         if enchanted then
@@ -388,13 +389,13 @@ function HunterLive.install(S)
 		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
         c.Transparency=.85
         for i=-1,1 do
-            local cf=c.CFrame*CFrame.new(i*.38,-math.abs(i)*.27,0)*CFrame.Angles(0,0,-i*.45)
+            local cf=c.CFrame*CFrame.new(i*.38*k,-math.abs(i)*.27*k,0)*CFrame.Angles(0,0,-i*.45)
             for side=-1,1,2 do
                 local facet=Instance.new("WedgePart")
                 facet.Name="Prism"
                 facet.CastShadow=false
-                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)
-                facet.CFrame=cf*CFrame.new(0,0,side*.21)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
+                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)*k
+                facet.CFrame=cf*CFrame.new(0,0,side*.21*k)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
                 facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
                 facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
                 facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
@@ -453,7 +454,7 @@ function HunterLive.install(S)
             pp.GamepadKeyCode=Enum.KeyCode.ButtonY
             pp.Exclusivity=Enum.ProximityPromptExclusivity.OnePerButton
             pp.UIOffset=Vector2.new(0,-75)
-			pp.ObjectText = "Weapon cache"
+			pp.ObjectText = HW.rankLetter(r) .. " • Weapon cache"
 			pp.HoldDuration = 0.8
 			pp.MaxActivationDistance = 8
 			pp.Parent = box
