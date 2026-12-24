@@ -442,7 +442,7 @@ function WS.install(pack: any): any
 	local function ranked(prefix: string): (life: any) -> string?
 		return function(life: any): string?
 			local l = letterOf(life)
-			return if l and life.flags.licensed then prefix .. "_" .. l else nil
+			return if l and life.flags.licensed and life.age >= 16 then prefix .. "_" .. l else nil
 		end
 	end
 	local ISLE = {
@@ -459,7 +459,7 @@ function WS.install(pack: any): any
             return if life.flags.ws_isle_boats or life.flags.ws_isle_saved then "ws_isle_signal2" else "ws_isle_signal1"
         end,
         function(life)
-            local l=if life.flags.licensed then letterOf(life) else nil
+            local l=if life.flags.licensed and life.age>=16 then letterOf(life) else nil
             return (if life.flags.ws_isle_lock then "ws_isle_hunt_" else "ws_isle_risk_")..(l or "aid")
         end,
         function(life)
@@ -483,7 +483,7 @@ function WS.install(pack: any): any
 			return if life.flags.ws_isle_end then "ws_crown_signal1" else "ws_crown_signal2"
         end,
         function(life)
-            local l=if life.flags.licensed then letterOf(life) else nil
+            local l=if life.flags.licensed and life.age>=16 then letterOf(life) else nil
             return (if life.flags.ws_crown_lock then "ws_crown_hunt_" else "ws_crown_risk_")..(l or "aid")
         end,
         function(life)

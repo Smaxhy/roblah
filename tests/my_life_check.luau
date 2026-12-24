@@ -18,7 +18,9 @@ local Rig = require("../tools/ui/rig")
 local States = require("../tools/ui/states")
 local Loader = require("./loader")
 States.pack = "BitLeveling"
-local h = Rig.boot("pc", { pack = "BitLeveling" })
+-- (lune run tests/my_life_check phone: the same walk at a phone's size)
+local DEVICE = require("@lune/process").args[1] or "pc"
+local h = Rig.boot(DEVICE, { pack = "BitLeveling" })
 local fails, finished = 0, false
 local function check(ok: any, what: string, detail: any?)
 	if not ok then
@@ -123,7 +125,7 @@ Rig.run(h, function()
 		check(b.LayoutOrder < m.LayoutOrder and b.Size.X.Offset >= 90 and b.Size.Y.Offset >= 38, "it is the first of the corner's, and big enough for a thumb", string.format("%d %d %s", b.LayoutOrder, m.LayoutOrder, tostring(b.Size)))
 		check(b.Age.Text == tostring(h.state.life.age), "with the age on it", b.Age.Text)
 		check(b.Face:FindFirstChildWhichIsA("ViewportFrame", true) ~= nil, "and the character's own face")
-		check(b.Key.Text == "N", "and its key", b.Key.Text)
+		check(b.Key.Text == (if DEVICE == "pc" then "N" else ""), "and its key (none on a phone)", b.Key.Text)
 	end
 
 	print("2. one press to your life")

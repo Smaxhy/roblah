@@ -292,13 +292,13 @@ return K.worlds({
 	},
 	{
 		id = "wl_hu_foreign_test", title = "The Test Again", weight = 4, once = true, tags = { "people" },
-		when = { minAge = 18, minYear = 3, form = HUNTERS, district = { "tokyo", "us_west", "new_york", "beijing", "mumbai" } },
-		text = "You've moved countries, and your rank came with you, but your licence didn't. To work here you have to sit the local Association's licence test again from the beginning: written law, practical drills, and a measurement, in a language you're still learning.",
+		when = { minAge = 18, minYear = 3, form = HUNTERS, flags = { "licensed" }, district = { "tokyo", "us_west", "new_york", "beijing", "mumbai" } },
+		text = "You've moved countries. Your rank and your licence are good here too. But the local branch asks every newcomer to sit its test on Gate law, with a written part and a practical, in a language you're still learning.",
 		codex = "lx_orgs_international",
 		choices = {
 			{ label = "Study the law in the local language", clash = chk("intelligence", 2, 6, 3, "Gate law in a foreign language"),
-				win = { intelligence = 2, charisma = 1, setFlags = { "licensed" }, log = "You passed on the first try. The examiner told you that most foreign Hunters fail the written part twice. You framed the certificate, in both languages." },
-				lose = { sanity = -2, setFlags = { "licensed" }, log = "You failed the written part, and passed it on the second try, and now you know the local word for 'cordon' better than any word in your own language." } },
+				win = { intelligence = 2, charisma = 1, log = "You passed on the first try. The examiner told you that most foreign Hunters fail the written part twice. You framed the certificate, in both languages." },
+				lose = { sanity = -2, log = "You failed the written part, and passed it on the second try, and now you know the local word for 'cordon' better than any word in your own language." } },
 		},
 	},
 	{

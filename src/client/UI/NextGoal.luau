@@ -94,7 +94,11 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(1, -4, 0, 3), Visible = false, Parent = strip })
 	new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), Parent = track })
 	strip.Activated:Connect(function()
-		if ctx.actions and ctx.actions.openGoals then
+		-- (a goal that is one press does it: GET MY LICENCE)
+		local act = hud.goalLast and hud.goalLast.action
+		if act and ctx.actions and ctx.actions[act] then
+			ctx.actions[act]()
+		elseif ctx.actions and ctx.actions.openGoals then
 			ctx.actions.openGoals()
 		end
 	end)

@@ -116,13 +116,14 @@ local spec = {
 			{
 				id = "first_gen",
 				name = "The First Generation",
-				years = "Born 12 years before the first Gates",
-				year = -12,
+				years = "Born 11 years before the first Gates",
+				-- (eleven when they open, so the Association is there to read you, and license you, at twelve)
+				year = -11,
 				jitter = 0,
 				weight = 4,
-				desc = "The same generation as the story's own Hunters. You're twelve when the Gates come, a young adult when the world's story begins, and you live through all of it.",
-				has = { "The Gates when you're twelve", "Awakening while it's new", "The whole canon story as an adult" },
-				opening = { "The world is ordinary, for now.", "In twelve years the sky will open.", "You are born." },
+				desc = "The same generation as the story's own Hunters. You're eleven when the Gates come, a young adult when the world's story begins, and you live through all of it.",
+				has = { "The Gates when you're eleven", "Awakening while it's new", "The whole canon story as an adult" },
+				opening = { "The world is ordinary, for now.", "In eleven years the sky will open.", "You are born." },
 			},
 			{
 				id = "gate_year",
@@ -1261,8 +1262,11 @@ local spec = {
 					-- THE LEVELER: about 1 life in 250, the orb can't read at all (Events/RankDay)
 					leveler = 0.004,
 					levelerCard = "aw_leveler",
-					-- (the Hunter's licence is offered once, at 16: Events/RankDay rd_licence)
-					licenceAge = 16,
+					-- THE LICENCE comes with the rank, in the same card, at one press (Events/RankDay). A
+					-- life with a rank and no licence that was never asked gets rd_licence once, on
+					-- its next birthday; GET MY LICENCE is on the life screen from this age on
+					-- (Engine/HunterWorld.canLicence, getLicence).
+					licenceAge = 12,
 					licenceCard = "rd_licence",
 				},
 				-- RE-ASSESSMENT: a rank goes up only when it's earned. A life whose Gate record
