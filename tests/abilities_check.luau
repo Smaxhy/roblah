@@ -344,13 +344,9 @@ local function rating(ab: any): number
 		m *= ab.duration / ab.tick
 	elseif ab.kind == "construct" then
 		m *= ab.duration / 0.9
-	elseif ab.kind == "chain" then
-		local s = 1
-		for i = 1, ab.chains or 0 do
-			s += 0.85 ^ i
-		end
-		m *= s * 0.7
 	end
+	-- (a chain counts once: each bounce is somebody else, and what one of them takes is the number to
+	-- hold against a move that puts all of its blows into one body)
 	return m / (ab.power or 1)
 end
 local function median(xs: { number }): number?
