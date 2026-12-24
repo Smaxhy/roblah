@@ -325,7 +325,6 @@ start("menu", function()
 			-- (not even that: two plain words and a button)
 			local b = Instance.new("TextButton")
 			b.Name, b.Size, b.Text, b.TextSize = "TryAgain", UDim2.fromScale(1, 1), why .. "  Tap to try again.", 22
-			b.BackgroundColor3, b.TextColor3 = Color3.fromRGB(12, 13, 16), Color3.fromRGB(235, 235, 235)
 			b.Parent = gui
 			b.Activated:Connect(function()
 				pressed = true

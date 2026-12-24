@@ -1424,8 +1424,8 @@ function QuickStart.new(ctx, parent: Instance)
 		if not ok then
 			warn("[BitLeveling] the creator's step " .. tostring(tab) .. " broke: " .. tostring(err))
 			clear(options)
-			Kit.text({ Name = "StepBroke", Text = "This step didn't load.", FontFace = F.uiMedium, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, Parent = options })
-			Kit.button({ name = "StepAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = 2, textSize = 16, parent = options, onClick = function()
+			Kit.text({ Name = "StepBroke", Text = "This step didn't load.", FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, Parent = options })
+			Kit.button({ name = "StepAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = 2, textSize = 17, parent = options, onClick = function()
 				fillOptions()
 			end })
 		end

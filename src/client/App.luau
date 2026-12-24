@@ -130,7 +130,7 @@ local new = Kit.new
 local App: any = {}
 local started = false
 local run = 0 -- (which start this is: an app that broke and was started again lets go of the old one)
-App.LAYERS = { "LifeSimMain", "LifeSimBack", "LifeSimSide", "LifeSimSheets", "HunterTools", "LifeSimModal", "LifeSimClash", "LifeSimCinema", "LifeSimToast", "LifeSimGear", "LifeSimParty", "LifeSimTutorial", "LifeSimIntro", "LifeSimFX", "LifeSimWaiting", "WardrobeLayer" }
+App.LAYERS = { "LifeSimMain", "LifeSimBack", "LifeSimSide", "LifeSimSheets", "HunterTools", "LifeSimModal", "LifeSimClash", "LifeSimCinema", "LifeSimToast", "LifeSimGear", "LifeSimParty", "LifeSimTutorial", "LifeSimIntro", "LifeSimFX", "LifeSimWaiting", "LifeSimQuickBar", "LifeSimModMenu", "WardrobeLayer" }
 
 -- a part of the screen that isn't the menu: when it breaks it's named in the Output and `spare`
 -- stands in, and the rest goes on (the owner's play-test: "menus that dont load")

@@ -131,7 +131,7 @@ function TitleMenu.waiting(parent: Instance, again: () -> ()): any
 		logo.frame.Position = UDim2.fromScale(0.5, 0.36)
 	end)
 	local words = make("TextLabel", { Name = "Said", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(1, -40, 0, 44), BackgroundTransparency = 1, Text = "Finding your save", TextWrapped = true, FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.sub, ZIndex = 10 }, gui)
-	local b = Kit.button({ name = "TryAgain", style = "primary", text = "TRY AGAIN", textSize = 20, size = UDim2.fromOffset(260, 56), position = UDim2.new(0.5, 0, 0.52, 60), anchor = Vector2.new(0.5, 0), zIndex = 10, onClick = function()
+	local b = Kit.button({ name = "TryAgain", style = "primary", text = "TRY AGAIN", textSize = 17, size = UDim2.fromOffset(260, 56), position = UDim2.new(0.5, 0, 0.52, 60), anchor = Vector2.new(0.5, 0), zIndex = 10, onClick = function()
 		words.Text = "Asking again"
 		again()
 	end })
@@ -171,7 +171,7 @@ local function plainDoors(gui: Instance, env: any): any
 		table.insert(doors, 2, { "Tile_CITY", "CITY", on.walk })
 	end
 	for i, d in doors do
-		local b = make("TextButton", { Name = d[1], Text = d[2], Position = UDim2.fromOffset(0, (i - 1) * 64), Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = if i == 1 then C.accent else C.panelHi, BorderSizePixel = 0, FontFace = F.display, TextSize = 20, TextColor3 = if i == 1 then C.onAccent else C.text, ZIndex = 7 }, col)
+		local b = make("TextButton", { Name = d[1], Text = d[2], Position = UDim2.fromOffset(0, (i - 1) * 64), Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = if i == 1 then C.accent else C.panelHi, BorderSizePixel = 0, FontFace = F.display, TextSize = 17, TextColor3 = if i == 1 then C.onAccent else C.text, ZIndex = 7 }, col)
 		b.Activated:Connect(function()
 			if d[3] then
 				d[3]()
