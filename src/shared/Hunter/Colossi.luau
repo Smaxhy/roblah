@@ -68,6 +68,18 @@ local AURA = {
 	sparks = { 18, 0.9, 0.3 }, ash = { 12, 2.6, 0.5 }, sand = { 12, 2.2, 0.45 }, bubbles = { 8, 2.6, 0.45 },
 }
 
+-- which one a model is, for client/ColossusAnim, and its colours and gait into its definition. (Its
+-- body is a model of its own, tools/blender/mk_fam_boss6.py; Colossi.plans draws the plain one.)
+function Colossi.mark(model: Model, d: any, id: string)
+	local B = Colossi.BODY[id]
+	d.c, d.a, d.eye = B.c, B.a, B.e
+	d.gait = Colossi.GAIT[B.form]
+	model:SetAttribute("Colossus", id)
+	model:SetAttribute("ColossusForm", B.form)
+	-- (it is its own look: Monsters.bossDetail's kit pieces don't go on top)
+	model:SetAttribute("BossDetail", true)
+end
+
 function Colossi.plans(PLANS: any, H: any)
 	local makeRoot, joint, deco, eyes = H.makeRoot, H.joint, H.deco, H.eyes
 	local A, shade, mix, roleFor = H.A, H.shade, H.mix, H.roleFor
@@ -599,14 +611,9 @@ function Colossi.plans(PLANS: any, H: any)
 			return
 		end
 		local d = ctx.d
-		d.c, d.a, d.eye = B.c, B.a, B.e
-		d.gait = Colossi.GAIT[B.form]
+		Colossi.mark(ctx.model, d, id)
 		FORM[B.form](ctx, B, id)
 		ctx.hover = 0
-		ctx.model:SetAttribute("Colossus", id)
-		ctx.model:SetAttribute("ColossusForm", B.form)
-		-- (it is its own look: Monsters.bossDetail's kit pieces don't go on top)
-		ctx.model:SetAttribute("BossDetail", true)
 	end
 end
 

@@ -13,9 +13,35 @@
 			riding the best: it is put away (into the stash), and the life walks
 			riding a slower one: swapped for the best
 			none owned: ok = false, and the toast says where to get one
+
+	What each looks like and how it is sat in (client/RideModels shows it, client/PlayerAnim seats the
+	rider): Rides.MODELS (gear id -> the design in Hunter/MonsterPack), Rides.BEASTS (a summoner's
+	mount -> its design), Rides.SEAT (design -> how).
 ]]
 
 local Rides = {}
+
+Rides.MODELS = {
+	gw_ride_bike = "ride_bike", gw_ride_scooter = "ride_scooter", gw_ride_raid_bike = "ride_raid_bike", gw_ride_hatchback = "ride_hatchback",
+	gw_ride_van = "ride_van", gw_ride_sports = "ride_sports", gw_ride_limo = "ride_limo", gw_ride_heli = "ride_heli",
+}
+Rides.BEASTS = { stag = "mount_stag", royal_stag = "mount_royal_stag" }
+-- kind: what moves (wheels, rotor, hooves). y: how much higher (or lower) the body is drawn than
+-- standing; lift: how much higher the rider really is. x, z: where in the design the rider sits.
+-- legs and arms: degrees forward and outward. wheel: its radius. stride: studs a stride.
+Rides.SEAT = {
+	ride_bike = { kind = "wheels", y = 0.92, legs = { 30, 5 }, pedal = 24, arms = { 62, 2 }, bow = -10, wheel = 1.18, lean = true },
+	ride_scooter = { kind = "wheels", y = 0.56, legs = { 55, 6 }, arms = { 62, 6 }, bow = -2, wheel = 0.72, lean = true },
+	ride_raid_bike = { kind = "wheels", y = 0.58, legs = { 40, 14 }, arms = { 66, 14 }, bow = -12, wheel = 1.18, lean = true },
+	ride_hatchback = { kind = "wheels", y = -0.90, legs = { 82, 3 }, arms = { 62, -4 }, bow = 4, wheel = 0.95 },
+	ride_van = { kind = "wheels", y = -0.05, legs = { 80, 3 }, arms = { 60, -4 }, bow = 2, wheel = 1.25 },
+	ride_sports = { kind = "wheels", y = -0.96, legs = { 84, 3 }, arms = { 60, -4 }, bow = 8, wheel = 0.98 },
+	-- (in the back of it: somebody else drives)
+	ride_limo = { kind = "wheels", x = 1.2, z = 5.2, y = -0.90, legs = { 84, 4 }, arms = { 24, 6 }, bow = 6, wheel = 1.08 },
+	ride_heli = { kind = "rotor", x = 2.0, y = 0.06, lift = 2.4, legs = { 82, 3 }, arms = { 34, 4 }, bow = 2 },
+	mount_stag = { kind = "hooves", y = 0.10, lift = 2.4, legs = { 14, 40 }, arms = { 40, -6 }, bow = -5, stride = 8 },
+	mount_royal_stag = { kind = "hooves", y = 0.10, lift = 2.7, legs = { 14, 42 }, arms = { 40, -6 }, bow = -5, stride = 9 },
+}
 
 Rides.NONE = "You own no ride yet. Buy a bicycle in the Shop (the Rides shelf), or win one at the Auction House."
 
