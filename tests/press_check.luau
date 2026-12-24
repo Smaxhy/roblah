@@ -151,6 +151,9 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		pcall(h.dismissDaily)
 		pcall(s.run, h)
 		h.wait(s.settle or 0.6)
+		if s.after then
+			pcall(s.after, h)
+		end
 		if s.name == "hud" then
 			break
 		end

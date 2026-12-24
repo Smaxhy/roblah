@@ -1540,6 +1540,14 @@
       }
       return null;
     };
+    const covered = (n, m) => [[0.5, 0.5], [0.15, 0.3], [0.85, 0.7]].every(([u, v]) => {
+      const x = m.l + (m.r - m.l) * u + sx, y = m.t + (m.b - m.t) * v + sy;
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (n.el.contains(el)) return false;
+        if (el.classList.contains("gr-bg") && bgAlphaAt(el, x, y) >= 0.9) return true;
+      }
+      return false;
+    });
     const inside = (n, a) => { for (let x = n; x; x = x.parent) if (x === a) return true; return false; };
     const list = [];
     const walk = (n) => {
@@ -1570,6 +1578,8 @@
       const both = a.press && b.press ? "press" : a.words && b.words ? "words" : null;
       if (!both) continue;
       const m = meet(a.r, b.r);
+      // (words with a solid plate drawn over them there can't be seen: nothing to be confused by)
+      if (both === "words" && (covered(a.n, m) || covered(b.n, m))) continue;
       if (m.r - m.l > 3 && m.b - m.t > 3) issues.push({ kind: "over", sub: both, path: pathOf(a.n), box: boxOf(m), text: String(a.n.p.Text || "").slice(0, 60), other: { path: pathOf(b.n), text: String(b.n.p.Text || "").slice(0, 60) } });
     }
     return issues;
