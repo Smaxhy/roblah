@@ -107,6 +107,7 @@ end
 -- arms, so they bend like water. For the one Gate a film is about, never for a city's)
 -- (thick: how much thicker the rim, the arms and the horizon are drawn than at a street Gate's
 -- size; a Gate hundreds of studs across in the backdrop's sky, client/BackdropSkyline, needs it)
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any?): any
 	opts = opts or {}
 	local self = setmetatable({}, GateVfx)
@@ -360,7 +361,7 @@ end
 function GateVfx:surge(amount: number)
 	self.surgeAmt = math.max(self.surgeAmt, math.clamp(amount,0,3))
 	for _, pe in self.inflow do
-		pe:Emit(math.floor(5 * math.clamp(amount,0,3)))
+		Watch.emit(pe, math.floor(5 * math.clamp(amount,0,3)))
 	end
 end
 
@@ -374,7 +375,7 @@ function GateVfx:close(seconds: number?, after: (() -> ())?)
 		pe.Rate = 0
 	end
 	self.mist.Rate = 0
-	self.motes:Emit(40)
+	Watch.emit(self.motes, 40)
 end
 
 function GateVfx:destroy()

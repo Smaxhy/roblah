@@ -27,6 +27,7 @@
 ]]
 
 local CombatWorld = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 -- (v-fx) the layers where a marked blow lands, and the pooled light under a boss's mark
 local CombatFx: any = nil
@@ -341,14 +342,14 @@ function CombatWorld.telegraphEnd(d: any)
 	if F then
 		local ground = t.center + Vector3.new(0, 0.1, 0)
 		if t.source == "trap" then
-			pcall(F.trapSpikes, ground, t.reach, d.hit)
+			Watch.try("CombatWorld: trapSpikes", F.trapSpikes, ground, t.reach, d.hit)
 		elseif d.beat then
             -- The directed impact already follows the damaging shape.
             return
         elseif t.source == "elite" then
-			pcall(F.volatileBurst, ground, t.reach)
+			Watch.try("CombatWorld: volatileBurst", F.volatileBurst, ground, t.reach)
 		else
-			pcall(F.slam, ground, t.reach, t.color, d.hit)
+			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit)
 		end
 	end
 end
