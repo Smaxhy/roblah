@@ -368,11 +368,18 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 			end
 			e10.battle, e10.battleWith, e10.run, e10.duel = nil, nil, nil, nil
 			if e10.pending then
-				local ch = type(e10.pending) == "table" and e10.pending.choices and e10.pending.choices[1]
-				local ok = pcall(function()
-					sim:choose(e10, (ch and ch.id) or 1)
-				end)
-				if not ok then
+				-- (the first answer this life can give: one can be out of its reach)
+				local id = e10.pending
+				for n = 1, 6 do
+					if e10.pending ~= id then
+						break
+					end
+					pcall(function()
+						sim:choose(e10, n)
+					end)
+				end
+				if e10.pending == id then
+					print("   (nothing could be answered on " .. tostring(id) .. ")")
 					e10.pending = nil
 				end
 			else
@@ -387,7 +394,8 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 		if not e10.alive then
 			print("   (the life ended at " .. tostring(e10.age) .. ": " .. tostring(e10.cause) .. ")")
 		end
-		check(years == 10 and e10.estate.lastYear and e10.estate.lastYear.income == 580 + 60 and e10.estate.lastYear.upkeep == 25, "ten years through AGE UP: the businesses pay and the upkeep is taken every year", years)
+		-- (a place in trouble that year earns a quarter less: Property.TROUBLE_CUT)
+		check(years == 10 and e10.estate.lastYear and (e10.estate.lastYear.income == 580 + 60 or e10.estate.lastYear.income == 580 + 45 or e10.estate.lastYear.income == 435 + 60 or e10.estate.lastYear.income == 435 + 45) and e10.estate.lastYear.upkeep == 25, "ten years through AGE UP: the businesses pay and the upkeep is taken every year", years)
 		check(type(e10.work) == "table" and e10.work.rep >= 80 and C.total(e10) >= total0, "and the studio's reputation adds up")
 		-- shut when the upkeep can't be paid
 		local s = fresh(53)

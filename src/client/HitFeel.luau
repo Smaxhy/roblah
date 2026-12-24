@@ -453,6 +453,14 @@ function HitFeel.landed(d: any, now: boolean?)
 			Watch.try("HitFeel: hitSound", F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, on = on, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
 		end
 		if kill and mine then
+			-- (what it was made of flies to you, and the next blow carries you on to the next of them)
+			local St = mod("BlowSteer")
+			if St then
+				St.rush()
+			end
+			if i <= 3 then
+				Watch.try("HitFeel: essence", HitFeel.essence, spot, ch, color)
+			end
 			local H = mod("HitSfx")
 			if H then
 				Watch.try("HitFeel: moment", H.moment, "kill", spot, true)
@@ -494,6 +502,38 @@ function HitFeel.landed(d: any, now: boolean?)
 			if big then
 				Watch.try("HitFeel: kick", P.kick, if killed and force >= 1.5 then "execute" elseif worst then "crit" elseif force >= 1.7 then "heavy" else "hit", pal.core)
 			end
+		end
+	end
+end
+
+-- WHAT A FALLEN FOE LEAVES YOU: a few lights leap out of it, hang, and come home to your chest
+function HitFeel.essence(at: Vector3, body: any, color: Color3)
+	local F = mod("CombatFx")
+	local root = body and body:FindFirstChild("HumanoidRootPart")
+	if not F or not root then
+		return
+	end
+	local n = if F.tier() == "high" then 4 elseif F.tier() == "low" then 1 else 2
+	for i = 1, n do
+		local a = i / n * 2 * math.pi + math.random()
+		local out = at + Vector3.new(math.cos(a) * 2.6, 2.2 + (i % 2) * 1.1, math.sin(a) * 2.6)
+		local t0, long = os.clock(), 0.42 + i * 0.05
+		F.spriteTrail(function(): Vector3?
+			local k = (os.clock() - t0) / long
+			if k >= 1 or not root.Parent then
+				return nil
+			end
+			-- (out quickly, then in faster and faster)
+			local home = root.Position + Vector3.new(0, 0.4, 0)
+			local p = at:Lerp(out, 1 - (1 - math.min(1, k * 2.2)) ^ 2)
+			return p:Lerp(home, math.max(0, (k - 0.3) / 0.7) ^ 2.2)
+		end, color, long, { tex = "glow", size = 0.75, life = 0.2, every = 0.02, bright = 2.4 })
+		if i == 1 then
+			F.later(long, function()
+				if root.Parent then
+					F.glowAt(root.Position + Vector3.new(0, 0.4, 0), color, 2.2, 0.22, { bright = 2 })
+				end
+			end)
 		end
 	end
 end

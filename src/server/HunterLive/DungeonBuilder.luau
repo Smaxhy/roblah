@@ -380,6 +380,29 @@ function Builder:glow(at: Vector3, size: number, color: Color3, range: number, b
 	return p
 end
 
+-- A DROP THAT IS MEANT is plain to see (tests/dungeon_floor_check holds it to this): `rim`, the ground's
+-- broken edge in a light stone, standing out all round it; `depth`, the dark below with a light in it
+function Builder:rimColor(S: any): Color3
+	local c = pale(S.wall[1], 0.45)
+	-- (never the floor's own lightness: paler than a dark floor, near white on a light one)
+	local f = S.floor[1]
+	local lum = f.R * 0.3 + f.G * 0.59 + f.B * 0.11
+	local cl = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	return if cl - lum < 0.22 then c:Lerp(WHITE, 0.6) else c
+end
+function Builder:rim(cf: CFrame, w: number, d: number, S: any): BasePart
+	local lip = self:solid(V3(w + 3, 1.6, d + 3), cf * CFrame.new(0, -0.86, 0), self:rimColor(S), Enum.Material.Slate, { name = "Rim", role = false })
+	lip:SetAttribute("Floor", true)
+	lip:SetAttribute("Rim", true)
+	return lip
+end
+function Builder:depth(room: any, x: number, z: number, w: number, d: number, S: any)
+	self:deco(V3(w, 0.4, d), room:cf(x, -15, z), Color3.fromRGB(6, 8, 14), Enum.Material.SmoothPlastic, { transparency = 0.3, shadow = false, name = "Depth", role = false })
+	for side = -1, 1, 2 do
+		self:glow(room:at(x + side * w * 0.2, -13, z + side * d * 0.2), 2.4, S.light, 44, 1.6, nil, "flame")
+	end
+end
+
 -- light falling from above: a real spotlight in a pale opening in the roof (it was a see-through
 -- column, which stood in the hall like a glass tube). `lean` tips it a little.
 function Builder:shaft(at: Vector3, height: number, width: number, color: Color3, lean: number?): BasePart
@@ -4863,25 +4886,40 @@ local function buildIslands(b: any, room: any, S: any)
 			deck:SetAttribute("Bridge", true)
 			for side = -1, 1, 2 do
 				local edge = cz + side * (d / 2 - 0.3)
-				b:deco(V3(w + 3, 1, 0.7), room:cf(cx, -0.55, edge), dark(top, 0.4), M.Metal, { name = "Bridge girder" })
-				b:deco(V3(w + 2, 0.12, 0.28), room:cf(cx, 0.05, edge), S.light, M.Neon, { name = "Guide strip" })
+				-- (a rail to the knee, so the edge of the bridge is seen from the side too)
+				b:deco(V3(w + 3, 2.4, 0.5), room:cf(cx, 0.75, edge), dark(top, 0.4), M.Metal, { name = "Bridge girder" })
+				b:deco(V3(w + 2, 0.16, 0.56), room:cf(cx, 2, edge), S.light, M.Neon, { name = "Guide strip" })
 			end
 			continue
 		end
 		local p = b:solid(V3(w, 4, d), room:cf(cx, -2, cz), top, mat, { name = "Floor" })
 		p:SetAttribute("Floor", true)
 		p:SetAttribute("Island", true)
+		-- (its broken edge, in a light stone, a stud and a half out: where the ground ends is never in doubt)
+		b:rim(room:cf(cx, 0, cz), w, d, S)
 		-- (its underside: rock hanging down into the void, out of everyone's way)
 		if not isl.shore then
 			local deep = if isl.strip then 10 else r(12, 22)
 			b:deco(V3(w * 0.86, deep, d * 0.86), room:cf(cx, -4 - deep / 2, cz) * CFrame.Angles(r(-0.04, 0.04), 0, r(-0.04, 0.04)), under[1], under[2], { name = "IslandRock", role = "rock_mass" })
 		end
 	end
+	-- (loose stones along both shores, standing at the drop)
+	for k = 1, 8 do
+		local side = if k % 2 == 0 then room.islands[1].z1 - 1 else room.islands[2].z0 + 1
+		local x = (k - 4.5) / 4 * (room.W / 2 - BAND)
+		if math.abs(x) > OW / 2 then
+			local h = r(1.6, 3)
+			b:deco(V3(r(1.8, 3), h, 2), room:cf(x, h / 2 - 0.2, side) * CFrame.Angles(0, r(0, 3), r(-0.2, 0.2)), b:rimColor(S), under[2], { name = "RimStone" })
+		end
+	end
+	b:depth(room, 0, room.D / 2, room.W, room.D, S)
 	-- the void under it all (what a fall lands in: the catch is unseen, the void is seen)
 	local void = S.void or { rgb(10, 10, 18), M.Neon, 0.1 }
 	b:deco(V3(room.W + 120, 1, room.D + 120), room:cf(0, -30, room.D / 2), void[1], void[2], { transparency = void[3] or 0, name = "Void" })
 	local catch = b:solid(V3(room.W + WT * 2, 2, room.D + T), room:cf(0, -40, room.D / 2), BLACK, M.SmoothPlastic, { transparency = 1, shadow = false, name = "Catch" })
 	catch:SetAttribute("Catch", true)
+	-- (this drop is meant: its place, for whoever asks)
+	room.chasms = { { x0 = -room.W / 2, x1 = room.W / 2, z0 = 0, z1 = room.D } }
 end
 
 -- ── where a laid-out Gate's rooms go ─────────────────────────────────────────
@@ -5547,8 +5585,8 @@ function DungeonBuilder.build(spec: any): any
 				local hatch = b:solid(V3(HOLE, 1.4, HOLE), room:cf(at.x, -0.6, at.z), dark(S.wall[1], 0.2), M.DiamondPlate, { name = "Hatch", role = false })
 				hatch:SetAttribute("Floor", true)
 				for s = -1, 1, 2 do
-					b:deco(V3(HOLE + 4, 0.5, 2), room:cf(at.x, 0.2, at.z + s * (HOLE / 2 + 1)), pale(S.wall[1], 0.12), S.wall[2], { name = "HatchRim", role = false })
-					b:deco(V3(2, 0.5, HOLE), room:cf(at.x + s * (HOLE / 2 + 1), 0.2, at.z), pale(S.wall[1], 0.12), S.wall[2], { name = "HatchRim", role = false })
+					b:deco(V3(HOLE + 4, 0.5, 2), room:cf(at.x, 0.2, at.z + s * (HOLE / 2 + 1)), b:rimColor(S), S.wall[2], { name = "HatchRim", role = false })
+					b:deco(V3(2, 0.5, HOLE), room:cf(at.x + s * (HOLE / 2 + 1), 0.2, at.z), b:rimColor(S), S.wall[2], { name = "HatchRim", role = false })
 					b:deco(V3(HOLE - 3, 0.12, 0.5), room:cf(at.x, 0.14, at.z + s * 5), S.light, M.Neon, { name = "HatchGlow", role = false })
 				end
 				table.insert(room.blocks, { cf = room:cf(at.x, 4, at.z), half = V3(HOLE / 2, 4, HOLE / 2), part = hatch })
@@ -5810,6 +5848,14 @@ function DungeonBuilder.build(spec: any): any
 				table.insert(islands, { x0 = math.min(a.X, c.X), x1 = math.max(a.X, c.X), z0 = math.min(a.Z, c.Z), z1 = math.max(a.Z, c.Z) })
 			end
 		end
+		local chasms = nil
+		if room.chasms then
+			chasms = {}
+			for _, h in room.chasms do
+				local a, c = room:at(h.x0, 0, h.z0), room:at(h.x1, 0, h.z1)
+				table.insert(chasms, { x0 = math.min(a.X, c.X), x1 = math.max(a.X, c.X), z0 = math.min(a.Z, c.Z), z1 = math.max(a.Z, c.Z) })
+			end
+		end
 		local doors = {}
 		for _, d in doorParts do
 			table.insert(doors, d.part)
@@ -5853,6 +5899,7 @@ function DungeonBuilder.build(spec: any): any
 			cage = extra.cage,
 			cageSpot = extra.cageSpot,
 			islands = islands,
+			chasms = chasms,
 			holder = holder,
 		}
 		det.entry = entry

@@ -197,7 +197,12 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 	while life.alive and life.pending and guard < 30 do
 		guard += 1
 		local ev = sim.eventsById[life.pending]
-		local v = sim:view(life)
+		-- (the first look at the screen with a licence in hand opens the Hunter's file at the
+		-- Association: everything else on it is only drawn)
+		if life.flags.licensed and life.assoc == nil then
+			sim:view(life)
+		end
+		local v = sim:cardView(life)
 		local opts, all = {}, {}
 		for _, c in (v.pending and v.pending.choices) or {} do
 			if c.enabled then
@@ -221,7 +226,8 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 			life.pending = nil
 			break
 		end
-		local pick = Rng.pick(brain, opts)
+		-- (ctx.pick: a player who always answers the same way: tests/life_choice_check)
+		local pick = (ctx.pick and ctx.pick(life, ev, opts, brain)) or Rng.pick(brain, opts)
 		if rec and #rec.choices < 12 and ev then
 			table.insert(rec.choices, { id = ev.id, age = life.age, label = tostring(pick.label or pick.index) })
 		end

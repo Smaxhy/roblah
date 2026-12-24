@@ -762,6 +762,14 @@ do
 	resetCamera()
 	Cinematics.seeRank(3, { reset = true })
 	Cinematics.seeRank(4)
+	-- (the light is client/MoveBeats.rise where it can draw; the plain pillar only where it can't)
+	local rose, Beats = 0, Loader.require(client.MoveBeats)
+	local rise = Beats.rise
+	Beats.rise = function(...)
+		local ok = rise(...)
+		rose += if ok == true then 1 else 0
+		return ok
+	end
 	local cur = Cinematics.current()
 	check(cur and cur.kind == "rankUp" and cur.data.rank == 4, "a rise plays the rank up as soon as you're in the city")
 	local card, t, pillar = nil, 0, false
@@ -777,7 +785,8 @@ do
 		end
 	end
 	check(card and card.title == "B-RANK HUNTER" and card.kicker == "RE-AWAKENING", "  light rises round you (a pillar) and the B-rank badge forms", card and (tostring(card.kicker) .. " " .. tostring(card.title)))
-	check(pillar, "  the pillar of light rises")
+	Beats.rise = rise
+	check(pillar or rose > 0, "  light rises round you, one way or the other", rose)
 	check(t >= 2 and t <= 6, string.format("  %.2f s long", t))
 	run(1)
 	Cinematics.seeRank(4)

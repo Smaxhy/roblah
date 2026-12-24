@@ -5,9 +5,11 @@
 --	Members  who is in it and who asks to join; the guilds of this server when you have none
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local C = Theme.colors
+local Residences: any = nil
 
-return function(parent, call, route, toast)
+Residences = function(parent, call, route, toast, first: string?)
 	local old = parent:FindFirstChild("Residences")
 	if old then
 		old:Destroy()
@@ -19,7 +21,7 @@ return function(parent, call, route, toast)
 	end
 	local w = Kit.window({ parent = parent, name = "Residences", title = "Home and guild", size = Vector2.new(500, 620), zIndex = 85 })
 	local list = w.body
-	local page = "Home"
+	local page = first or "Home"
 	local order = 0
 	local function nextOrder(): number
 		order += 1
@@ -57,6 +59,16 @@ return function(parent, call, route, toast)
 	local shown = false -- (a page has been drawn once)
 	local setTab: (string) -> ()
 	local paint: (string?, any?, any?) -> ()
+	-- the maker is a window of its own; this one is back on the guild's page after it
+	local function maker(d: any?)
+		w.close()
+		require(script.Parent:WaitForChild("GuildMaker") :: any).open(parent, call, toast, {
+			edit = d ~= nil, name = d and d.name, logo = d and d.logo, nameWait = d and d.nameWait,
+			done = function()
+				Residences(parent, call, route, toast, "Guild")
+			end,
+		})
+	end
 	paint = function(op, id, uid)
 		if busy then
 			return
@@ -91,9 +103,10 @@ return function(parent, call, route, toast)
 		end
 		w.clear()
 		order = 0
-		if op == "create" then
-			page = "Guild"
-		elseif op == "leave" then
+		if d.said then
+			toast(d.said)
+		end
+		if op == "leave" then
 			page = "Roster"
 		end
 		setTab(page)
@@ -148,10 +161,21 @@ return function(parent, call, route, toast)
 			return
 		end
 		if page == "Guild" and not d.name then
-			note("A guild is a team for raids and wars. Take a free crest to lead one, or ask to join one.")
+			note("A guild is a team for raids and wars. Found your own, with its name and its logo, or ask to join one here.")
+			button("Found your own guild", "primary", function()
+				maker(nil)
+			end)
 		end
 		if page == "Guild" and d.name then
-			Kit.status(row({ title = d.name, sub = "Lasts until the leader leaves this server" }), if d.leader then "Leader" else "Member", "accent")
+			row({ icon = GuildLogo.draw(nil, d.logo, { size = 56 }), height = 76, title = d.name, sub = if d.leader then "You lead it. It opens wherever you walk the city" else "You are in it. Together whenever its leader is here" })
+			if d.leader then
+				if d.given then
+					note("Your guild has no name of its own yet. Pick one, and a logo: the first change is free of any wait.", C.accentHi)
+				end
+				button("Change its name or logo", if d.given then "primary" else "secondary", function()
+					maker(d)
+				end)
+			end
 			if not d.inside then
 				if d.rally then
 					local count, total = 0, 0
@@ -190,16 +214,22 @@ return function(parent, call, route, toast)
 			return
 		end
 		-- the members, or the guilds of this server
-		section(if d.name then "Members of " .. d.name else "Guilds of this server")
+		if d.name then
+			section("Members of " .. d.name)
+		else
+			section("Guilds of this server")
+		end
 		local shown = 0
 		for _, v in d.rows do
 			shown += 1
 			if v.id then
+				local art = GuildLogo.draw(nil, v.logo, { size = 40 })
+				local people = string.format("Led by %s. %d here", tostring(v.leader), v.people or 1)
 				if v.pending then
-					Kit.status(row({ title = v.name }), "Asked", "sub")
+					row({ icon = art, title = v.name, sub = people, value = "Asked", valueColor = C.sub })
 				else
-					row({ title = v.name, sub = if v.taken then "Ask to join" else "Free crest: create guild", open = true, onClick = function()
-						paint(if v.taken then "join" else "create", v.id)
+					row({ icon = art, title = v.name, sub = people .. ". Tap to ask to join", open = true, onClick = function()
+						paint("join", v.id)
 					end })
 				end
 			elseif v.pending then
@@ -218,13 +248,13 @@ return function(parent, call, route, toast)
 			end
 		end
 		if shown == 0 then
-			Kit.empty(list, "No one here yet.", nextOrder())
+			Kit.empty(list, if d.name then "No one here yet." else "No guild here yet. Yours could be the first.", nextOrder())
 		end
 		button("Look again", "ghost", function()
 			paint()
 		end)
 		if d.name then
-			sure(if d.leader then "Close the guild" else "Leave the guild", "Tap again to leave", "danger", function()
+			sure(if d.leader then "Close the guild for good" else "Leave the guild", if d.leader then "Tap again: its name is free again" else "Tap again to leave", "danger", function()
 				paint("leave")
 			end)
 		end
@@ -238,3 +268,4 @@ return function(parent, call, route, toast)
 	end, page)
 	paint()
 end
+return Residences

@@ -494,6 +494,25 @@ local function endWar(war: any, winner: string?, why: string?)
 		end
 	end
 	news(GW.news("over", war), war)
+	-- (every server's season board, and the news page: server/Worldwide)
+	if L.S.World then
+		local real = false
+		for _, s in { "a", "b" } do
+			local tested = false
+			for _, p in membersOf(war[s]) do
+				local session = L.S.sessions[p]
+				local life = session and session.profile.Data.life
+				tested = tested or (life and life.tested == true)
+			end
+			if war[s].kind == "player" and not tested then
+				real = true
+				pcall(L.S.World.war, war[s].key, (war.score[s] or 0) + (if winner == s then 100 else 0), if winner == s then "won" elseif winner == "draw" then "draw" else "lost", war.id .. s)
+			end
+		end
+		if real then
+			pcall(L.S.World.news, GW.news("over", war), "news")
+		end
+	end
 	lastWar[pairKey(war.a.key, war.b.key)] = os.clock()
 	clearField(war)
 end
@@ -654,7 +673,7 @@ local function guildOf(player: Player): any
 	return L.S.cityGuild and L.S.cityGuild(player)
 end
 local function sideFor(g: any): any
-	return { kind = "player", key = g, name = (L.S.cityGuildName and L.S.cityGuildName(g)) or "A guild" }
+	return { kind = "player", key = g, name = (L.S.cityGuildName and L.S.cityGuildName(g)) or "A guild", logo = g.logo }
 end
 
 function GuildWars.install(l: any)
@@ -665,12 +684,15 @@ function GuildWars.install(l: any)
 	function handlers.gwState(player: Player, session: any)
 		local g = guildOf(player)
 		local life = L.lifeOf(session)
-		local out: any = { ok = true, season = GW.seasonOf(), guild = g and S.cityGuildName(g), leader = g ~= nil and g.owner == player }
+		local out: any = { ok = true, season = GW.seasonOf(), guild = g and S.cityGuildName(g), logo = g and g.logo, leader = g ~= nil and g.owner == player }
 		local war = g and GuildWars.warOf(g)
 		if war then
 			out.war = GW.view(war, sideOf(war, player), os.clock())
 			out.offer = war.state == "declared" and war.b.key == g and g.owner == player or nil
 		end
+		-- (this week's guilds on every server: server/Worldwide)
+		local board = S.World and S.World.board()
+		out.board = board and { rows = board.rows, here = board.here } or nil
 		out.rivals = {}
 		for _, rg in GW.rivalsFor() do
 			table.insert(out.rivals, { id = rg.id, name = rg.name, short = rg.short, tier = rg.tier, master = rg.master and rg.master.name, rank = GW.waveRank(rg.tier, L.rankOf(session)), busy = GuildWars.warOf(rg.id) ~= nil })
@@ -678,7 +700,7 @@ function GuildWars.install(l: any)
 		out.guilds = {}
 		for _, og in (S.cityGuilds and S.cityGuilds()) or {} do
 			if og ~= g then
-				table.insert(out.guilds, { id = og.id, name = S.cityGuildName(og), busy = GuildWars.warOf(og) ~= nil })
+				table.insert(out.guilds, { id = og.id, name = S.cityGuildName(og), logo = og.logo, busy = GuildWars.warOf(og) ~= nil })
 			end
 		end
 		local gw = life and life.gw

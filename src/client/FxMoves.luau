@@ -13,7 +13,7 @@
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = {}
 local X: any = FxPieces
-local V, A = Vector3.new, CFrame.Angles
+local V, A, F = Vector3.new, CFrame.Angles, CFrame.new
 local UP = V(0, 1, 0)
 local cos, sin, pi, rad, max, min, clamp, floor = math.cos, math.sin, math.pi, math.rad, math.max, math.min, math.clamp, math.floor
 local M_ = Enum.Material
@@ -36,9 +36,13 @@ local function lighter(P: any, by: number, R: number?): any
 	L.weight = max(1, P.weight - by)
 	L.R = R or X.REACH[L.weight]
 	L.q = P.q * 0.7
+	L.part = true
 	return L
 end
 FxMoves.lighter = lighter
+local function nameOf(P: any): string
+	return string.lower(tostring(P.I and P.I.def and P.I.def.id or ""))
+end
 -- where it is held: the weapon's head while it is out, else the hands
 function FxMoves.head(P: any): Vector3
 	local at = nil
@@ -381,26 +385,84 @@ function SHAPE.barrage(P, list, wait, C)
 	end)
 end
 -- from one to the next to the next
+-- from one foe to the next: what it is that goes, by the move's own words
+local LINKS = {
+	{ "note", { "string" } },
+	{ "disc", { "shield" } },
+	{ "knife", { "toss", "coiling_line" } },
+	{ "seed", { "mend", "triage", "stitch" } },
+	{ "ring", { "ring", "chakram", "sunwheel", "return", "ricochet", "arc", "wheel" } },
+	{ "rock", { "skip", "bolas", "spin", "stone", "weight" } },
+	{ "arrow", { "arrow", "dart" } },
+	{ "body", { "dance", "waltz", "doors", "empty_street", "shadow", "eclipse", "silent_storm", "frenzy", "pass", "sting", "bite", "hunt" } },
+	{ "whip", { "lash", "reel", "chains_of", "whip" } },
+	{ "note", { "resonance", "chorus", "echo", "note" } },
+}
+local THROWS = { knife = true, seed = true, disc = true, ring = true, rock = true, arrow = true }
+local function linkOf(P: any, C: any): string
+	local id = nameOf(P)
+	-- (its own last word first: "wx_returnblade_arc" is an arc, whatever holds it)
+	local tail = string.match(id, "^w%a_%a+_(.+)$") or string.match(id, "^sc_%a+_(.+)$") or id
+	tail = string.gsub(tail, "dancer_", "")
+	for _, row in LINKS do
+		for _, w in row[2] do
+			if string.find(tail, w, 1, true) then
+				return row[1]
+			end
+		end
+	end
+	local el = P.I.el
+	if el == "lightning" or el == "mana" then
+		return "spark"
+	end
+	return if C.throw == "knife" then "body" elseif C.throw == "plate" or C.throw == "rock" then "whip" else "spark"
+end
+FxMoves.linkOf = linkOf
 function SHAPE.chain(P, list, wait, C)
 	local last = head(P)
+	local how = linkOf(P, C)
+	local thrown = THROWS[how]
+	local gap = if thrown then 0.14 else 0.09
+	if #list > 5 then
+		gap = min(gap, 0.6 / #list)
+	end
 	for i, to in list do
 		local from = last
-		local t0 = wait + (i - 1) * 0.09
-		later(max(0, t0 - 0.04), function()
-			if C.throw == "knife" then
-				X.smear(P, from, to, { w = 0.45, n = 6, life = 0.2 })
-				X.line(P, from, to, 0.05, 0.3, 0.4, { grow = true, linger = true, bright = 6 })
-			elseif C.throw == "plate" or C.throw == "rock" then
-				X.chain(P, from, to, { hold = 0.35 })
-			else
-				X.bolt(P, from, to, { w = 0.3 + P.weight * 0.05, life = 0.32 })
-				X.bolt(P, from, to, { w = 0.14, life = 0.45, t0 = 0.05, color = P.hue })
-			end
-		end)
+		local t0 = wait + (i - 1) * gap
+		if thrown then
+			-- (it bends to each of them, a little out to one side and then the other)
+			local out = across((to - from).Magnitude > 1 and to - from or P.dir).Unit * (if i % 2 == 0 then -1 else 1)
+			local time = if i == 1 then max(0.08, min(wait, 0.3)) else gap
+			X.missile(P, from, to, time, how, { size = 0.85 + P.tier * 0.06, arc = out * min(4, (to - from).Magnitude * 0.16), t0 = max(0, t0 - time) })
+		else
+			later(max(0, t0 - 0.04), function()
+				if how == "body" then
+					X.smear(P, from, to, { w = 0.45, n = 6, life = 0.2 })
+					X.line(P, from, to, 0.05, 0.3, 0.4, { grow = true, linger = true, bright = 6 })
+				elseif how == "whip" then
+					X.chain(P, from, to, { hold = 0.35 })
+				elseif how == "note" then
+					for r = 1, 3 do
+						X.ring(P, from:Lerp(to, r / 4), 0.8 + r * 0.5, { up = true, normal = (to - from).Magnitude > 0.1 and (to - from).Unit or P.dir, lift = 0, t0 = r * 0.025, life = 0.3 })
+					end
+				else
+					X.bolt(P, from, to, { w = 0.3 + P.weight * 0.05, life = 0.32 })
+					X.bolt(P, from, to, { w = 0.14, life = 0.45, t0 = 0.05, color = P.hue })
+				end
+			end)
+		end
 		later(t0, function()
 			C.hit(lighter(P, if i == 1 then 0 else 2, X.REACH[P.weight] * 0.7), to, { dir = to - from, side = if i % 2 == 0 then 1 else -1 })
 		end)
 		last = to
+	end
+	-- (a shield and a ring come home to the hand)
+	if (how == "disc" or how == "ring") and #list > 0 then
+		local t1 = wait + (#list - 1) * gap
+		X.missile(P, last, P.at + UP * 0.8, 0.3, how, { size = 0.85 + P.tier * 0.06, arc = UP * 2.4, t0 = t1 })
+		later(t1 + 0.3, function()
+			X.core(P, P.at + UP * 0.8, 1.2, { soft = true })
+		end)
 	end
 	later(wait, function()
 		shake(P, 0.05 * P.weight)
@@ -477,36 +539,147 @@ function SHAPE.wave(P, list, wait, C)
 	shake(P, 0.05 * P.weight, d)
 end
 -- everything in front, out to its reach
+-- what comes out in front of them: a cut the width of a street, a breath, a gust, a shout, a volley
+-- or a row of what their class makes. The words of the move say which, so no two read alike
+local CONE = {
+	{ "cut", { "wide_arc", "cleaver", "scythe_moon", "crescent" } },
+	{ "gas", { "venom", "hive", "cloud" } },
+	{ "fire", { "breath", "bellows" } },
+	{ "gust", { "warfan", "featherfan", "crosswind", "fan_storm" } },
+	{ "palm", { "palm", "push" } },
+	{ "shout", { "chord", "roar", "breaker", "note", "whistle" } },
+	{ "volley", { "arrows", "handbows", "pulley", "hail", "volley", "iron_storm" } },
+	{ "ice", { "glacial", "winter" } },
+}
+local function coneOf(P: any, C: any): string
+	local id = nameOf(P)
+	for _, row in CONE do
+		for _, w in row[2] do
+			if string.find(id, w, 1, true) then
+				return row[1]
+			end
+		end
+	end
+	return if C.throw == "rock" then "shout" elseif P.I.el == "physical" and C.throw ~= "plate" and C.throw ~= "arrow" then "cut" else "row"
+end
+FxMoves.coneOf = coneOf
+local FAN: { [string]: (any, any, Vector3, Vector3, number) -> () } = {}
+function FAN.cut(P, C, from, d, reach)
+	-- one crescent the width of the front, its own thin twin a beat behind, and the floor scored under it
+	local cf = CFrame.lookAt(from, from + d) * A(0, 0, rad(-9))
+	local R = reach * 0.72
+	local B = X.blows()
+	B.crescent(cf, { radius = R, color = P.hue, light = P.hot, force = min(3, 1.4 + P.weight * 0.3), sweep = 0.09, dur = 0.3, span = 176, width = 1.5 + P.weight * 0.22, mirror = true })
+	later(0.08, function()
+		B.crescent(cf * F(0, 0.5, 0) * A(0, 0, rad(16)), { radius = R * 0.8, color = P.accent or P.hue, light = P.hue, force = 1, sweep = 0.07, dur = 0.24, span = 150, width = 0.7 })
+	end)
+	local last = nil
+	for i = 0, 5 do
+		local way = A(0, 1.15 - i * 0.46, 0) * d
+		local at = onFloor(P, from + way * R * 0.94, 0.1)
+		if last then
+			X.stroke(P, last, at, 0.34, { t0 = 0.02 + i * 0.012, draw = 0.03, hold = 0.35, fade = 0.5, color = P.hot })
+		end
+		if P.weight >= 3 and i % 2 == 0 then
+			X.ground(P, at, 1.8 + P.weight * 0.25, { t0 = 0.03 + i * 0.012, n = 0.35 })
+		end
+		last = at
+	end
+end
+function FAN.fire(P, C, from, d, reach)
+	X.breath(P, from, d, reach)
+	X.embers(P, onFloor(P, from + d * reach * 0.6, 0), reach * 0.3, 1.2)
+end
+function FAN.gas(P, C, from, d, reach)
+	X.breath(P, from, d, reach, { gas = true })
+	X.spikes(P, from + d * reach * 0.65, reach * 0.24, "thorn", { n = 0.4, t0 = 0.12 })
+end
+function FAN.gust(P, C, from, d, reach)
+	-- the air itself: long curved lines that bow outward and cross, and what lay on the floor goes with them
+	local s = across(d)
+	for i = 1, X.count(P, 9, 5) do
+		local k = (i % 5 - 2) * 0.5
+		X.line(P, from + s * k * 2 + UP * (i % 3 - 1), from + d * reach * (0.8 + i % 3 * 0.14) + s * k * reach * 0.42 + UP * (i % 3), 0.5, 0.05, 0.36, { t0 = i * 0.018, grow = true, fold = true, bend = s * (if i % 2 == 0 then 1 else -1) * reach * 0.24 + UP })
+	end
+	for i = 1, 2 do
+		later(i * 0.05, function()
+			X.airBlade(P, from + d * 2, from + d * reach, 3 + i * 2, { tilt = (i * 2 - 3) * 14, time = 0.2 })
+		end)
+		X.dust(P, onFloor(P, from + d * reach * i * 0.38, 0), 3 + i * 1.4, { n = 5 })
+	end
+end
+function FAN.shout(P, C, from, d, reach)
+	-- the air stands up in rings and walks away from them, each wider; the floor jumps a little as it goes
+	for i = 1, 4 do
+		X.ring(P, from + d * reach * i * 0.24 + UP * 0.4, 1.2 + i * (0.6 + P.weight * 0.12), { up = true, normal = d, lift = 0, t0 = (i - 1) * 0.045, life = 0.3 })
+		if P.weight >= 3 then
+			X.ground(P, from + d * reach * i * 0.24, 1.3 + i * 0.35, { t0 = (i - 1) * 0.045, n = 0.4 })
+		end
+	end
+	X.dust(P, onFloor(P, from + d * 3, 0), 4, { n = 6 })
+end
+function FAN.palm(P, C, from, d, reach)
+	-- one flat push of air: a single wide ring standing in front of the hand, the lines of it behind, the
+	-- floor swept clean in one straight lane
+	X.smear(P, from, from + d * reach * 0.8, { w = 1.6 + P.weight * 0.3, n = 10, life = 0.2 })
+	X.ring(P, from + d * 3 + UP * 0.4, 3.4 + P.weight * 0.5, { up = true, normal = d, lift = 0, t0 = 0, life = 0.34 })
+	X.airBlade(P, from + d * 1.5, from + d * reach, 5 + P.weight, { tilt = 90, time = 0.16 })
+	X.split(P, onFloor(P, from + d * 2, 0), onFloor(P, from + d * reach * 0.9, 0), { w = 0.5 + P.weight * 0.15, speed = 170, life = 0.6 })
+	X.dust(P, onFloor(P, from + d * reach * 0.7, 0), 4.5, { n = 7 })
+end
+function FAN.volley(P, C, from, d, reach)
+	local kind = if string.find(nameOf(P), "hail", 1, true) then "rock" elseif P.I.el == "mana" then "shard" else "arrow"
+	for i = -3, 3 do
+		throw(P, C, from + UP * (i % 2) * 0.5, onFloor(P, from + (A(0, i * 0.17, 0) * d) * reach * (0.85 + (i % 3) * 0.08), 0.4), 0.17, { size = 0.75, kind = kind, t0 = (i + 3) * 0.014, arc = UP * 0.8 })
+	end
+end
+function FAN.ice(P, C, from, d, reach)
+	for i = -1, 1 do
+		local way = A(0, i * 0.42, 0) * d
+		for j = 1, 3 do
+			X.spikes(P, from + way * reach * j * 0.3, 1.4 + j * 0.7, "ice", { n = 0.45, t0 = j * 0.045 + math.abs(i) * 0.02, life = 1.2 })
+		end
+	end
+end
+function FAN.row(P, C, from, d, reach)
+	-- (their class's own thing, thrown five ways)
+	for i = -2, 2 do
+		local way = A(0, i * 0.24, 0) * d
+		local L = reach * (1 - math.abs(i) * 0.08)
+		if C.throw == "knife" then
+			X.line(P, from, from + way * L + UP * (i % 2), 0.05, 0.5, 0.32, { grow = true, fold = true, bright = 6, t0 = math.abs(i) * 0.02 })
+		elseif C.throw == "arrow" then
+			throw(P, C, from, onFloor(P, from + way * L, 0.4), 0.16, { size = 0.8, t0 = math.abs(i) * 0.02 })
+		else
+			X.line(P, from, onFloor(P, from + way * L, 0.6), 0.1, 0.9, 0.3, { grow = true, linger = true, t0 = math.abs(i) * 0.02, bend = UP * 0.8 })
+			if i % 2 == 0 and P.weight >= 3 then
+				X.split(P, from + way * 2, from + way * L, { w = if C.throw == "plate" then 1.2 else 0.6, speed = 130, life = 0.7 })
+			end
+		end
+	end
+	if C.throw == "seed" then
+		X.petals(P, from + d * reach * 0.4, reach * 0.5, 14, { rise = 2 })
+	end
+end
 function SHAPE.cone(P, list, wait, C)
 	local d = toward(P, list[1] or P.to)
 	local reach = clamp(tonumber(P.I.radius) or tonumber(P.I.range) or 14, 8, 26)
+	local how = coneOf(P, C)
 	later(wait, function()
 		local from = P.at + d * 1.6
-		X.core(P, from + UP * 0.3, 2 + P.weight * 0.6, { rays = 0.8 })
-		for i = -2, 2 do
-			local way = (A(0, i * 0.24, 0) * d)
-			local L = reach * (1 - math.abs(i) * 0.08)
-			if C.throw == "knife" then
-				X.line(P, from, from + way * L + UP * (i % 2), 0.05, 0.5, 0.32, { grow = true, fold = true, bright = 6, t0 = math.abs(i) * 0.02 })
-			elseif C.throw == "arrow" then
-				throw(P, C, from, onFloor(P, from + way * L, 0.4), 0.16, { size = 0.8, t0 = math.abs(i) * 0.02 })
-			else
-				X.line(P, from, onFloor(P, from + way * L, 0.6), 0.1, 0.9, 0.3, { grow = true, linger = true, t0 = math.abs(i) * 0.02, bend = UP * 0.8 })
-				if i % 2 == 0 and P.weight >= 3 then
-					X.split(P, from + way * 2, from + way * L, { w = if C.throw == "rock" or C.throw == "plate" then 1.2 else 0.6, speed = 130, life = 0.7 })
-				end
-			end
+		X.core(P, from + UP * 0.3, 2 + P.weight * 0.4, { soft = true })
+		FAN[how](P, C, from, d, reach)
+		if how ~= "gas" and how ~= "gust" then
+			X.sparks(P, from, reach * 0.7, { dir = d + UP * 0.2, spread = 24, n = 9 * P.weight * P.q })
 		end
-		X.sparks(P, from, reach * 0.7, { dir = d + UP * 0.2, spread = 24, n = 16 * P.weight * P.q })
-		if C.throw == "seed" then
-			X.petals(P, from + d * reach * 0.4, reach * 0.5, 14, { rise = 2 })
+		if how == "row" or how == "shout" then
+			spice(P, from + d * reach * 0.6, reach * 0.4)
 		end
-		spice(P, from + d * reach * 0.6, reach * 0.4)
 		shake(P, 0.07 * P.weight, d)
 	end)
 	for i, at in list do
 		later(wait + 0.05 + i * 0.02, function()
-			C.hit(lighter(P, 1), at, { dir = d })
+			C.hit(lighter(P, if how == "cut" then 1 else 2), at, { dir = d })
 		end)
 	end
 end
@@ -516,7 +689,22 @@ function SHAPE.strike(P, list, wait, C)
 	local d = toward(P, to)
 	local from = P.at + UP * 1.6 - d * 0.5 + across(d) * 1.6
 	X.smear(P, from, to, { t0 = max(0, wait - 0.06), w = 0.4 + P.weight * 0.1, bend = across(d) * 1.4 + UP * 0.6, life = 0.17 })
-	later(wait, function()
+	-- (as many blows as it says, from one side and the other, quick; the last is the one with the weight)
+	local n = clamp(math.floor(tonumber(P.I.def.hits) or 1), 1, if P.low then 3 else 7)
+	local gap = if n > 4 then 0.055 else 0.08
+	local turns = string.find(nameOf(P), "turning") or string.find(nameOf(P), "spin") or string.find(nameOf(P), "whirl")
+	for i = 1, n - 1 do
+		local side = if i % 2 == 0 then 1 else -1
+		later(wait + (i - 1) * gap, function()
+			if turns then
+				-- (the blades go round with the one who turns them)
+				local out = round(i / n * 2 * pi)
+				X.cut(P, P.at + UP * (0.2 + i * 0.25) + out * 2.6, across(out), 2.4 * P.s, 0.24, 0.2)
+			end
+			C.hit(lighter(P, 2), to + across(d) * side * 0.5 + UP * ((i % 3) * 0.45 - 0.3), { dir = (d + across(d) * side * 0.8).Unit, side = side })
+		end)
+	end
+	later(wait + (n - 1) * gap, function()
 		C.hit(P, to, { dir = d })
 		if C.throw == "plate" then
 			X.plates(P, to - d * 1.4, d, 3, { life = 0.35, out = true, radius = 0.6, size = 1.3 * P.s })
@@ -568,7 +756,7 @@ function SHAPE.shockwave(P, list, wait, C)
 end
 function SHAPE.nova(P, list, wait, C)
 	later(wait, function()
-		X.core(P, P.at, P.R * (if P.weight >= 5 then 0.7 else 0.42))
+		X.core(P, P.at, P.R * (if P.weight >= 5 then 0.7 else 0.42), { rays = if P.weight >= 5 then 0.9 else 0.55 })
 		X.ring(P, P.at, P.R * 1.15)
 		X.ring(P, P.at, P.R * 0.8, { up = true })
 		local n = X.count(P, 8 + P.weight * 2, 6)
@@ -826,9 +1014,11 @@ function SHAPE.taunt(P, list, wait, C)
 			X.ring(P, P.at, P.R * (0.7 + i * 0.35), { t0 = i * 0.09 })
 		end
 		X.ring(P, P.at + UP, P.R * 0.6, { up = true, t0 = 0.02 })
-		X.core(P, P.at + UP * 1.2, 2.4 + P.weight * 0.5, { rays = 0.9 })
-		X.shockwall(P, P.at, P.R * 0.8, { h = 0.9 })
-		X.ground(P, P.at, 3 + P.weight, { n = 0.7 })
+		X.core(P, P.at + UP * 1.2, 2.4 + P.weight * 0.5, { soft = true })
+		X.shockwall(P, P.at, P.R * 0.8, { h = 0.7 })
+		if P.weight >= 4 then
+			X.ground(P, P.at, 3 + P.weight, { n = 0.5 })
+		end
 		X.plates(P, P.at, P.dir, 3, { life = 0.6, radius = 2.4 })
 		for i, at in list do
 			X.line(P, at + UP * 5, at + UP * 2.6, 0.5, 0.05, 0.7, { t0 = 0.15 + i * 0.04, grow = true, linger = true, bright = 5 })
@@ -842,7 +1032,14 @@ function SHAPE.field(P, list, wait, C)
 	local at = onFloor(P, if P.I.def.center == "self" then P.at else (list[1] or P.to), 0)
 	local life = lasts(P)
 	later(wait, function()
-		X.core(P, at + UP * 0.8, P.R * 0.45, { rays = 0.7 })
+		local id = nameOf(P)
+		if string.find(id, "smoke", 1, true) or string.find(id, "mist", 1, true) or string.find(id, "fog", 1, true) or string.find(id, "haze", 1, true) then
+			-- (a pot of smoke: no light in it at all)
+			X.dust(P, at, 4, { n = 8 })
+			X.smoke(P, at, P.R * 0.95, life)
+			return
+		end
+		X.core(P, at + UP * 0.8, P.R * 0.45, { rays = 0.4 })
 		X.ring(P, at, P.R)
 		X.seal(P, at, P.R * 0.92, life, { figure = C.figure, draw = 0.3, thick = 1.6 })
 		if C.throw == "shard" then
@@ -928,7 +1125,7 @@ local function friends(P: any): { Vector3 }
 	return list
 end
 local function selfBurst(P: any, C: any, k: number)
-	X.core(P, P.at + UP * 0.4, 2 + P.weight * 0.5 * k, { rays = 0.7 })
+	X.core(P, P.at + UP * 0.4, 2 + P.weight * 0.5 * k, { soft = true })
 	X.ring(P, P.at, (3 + P.weight) * k)
 	X.seal(P, P.at, (2.4 + P.weight * 0.4) * k, 0.8, { figure = C.figure, draw = 0.15 })
 end
@@ -1001,7 +1198,7 @@ function SHAPE.aura(P, list, wait, C)
 end
 function SHAPE.haste(P, list, wait, C)
 	later(wait, function()
-		X.core(P, P.at, 2 + P.weight * 0.4, { rays = 0.8 })
+		X.core(P, P.at, 2 + P.weight * 0.4, { soft = true })
 		X.ring(P, P.at, 3 + P.weight)
 		X.clones(P, 3, { life = 0.4, every = 0.07 })
 		local back = -flat(P.dir)
@@ -1030,10 +1227,21 @@ local function mending(P: any, C: any, at: Vector3, big: boolean)
 end
 function SHAPE.renew(P, list, wait, C)
 	later(wait, function()
-		X.core(P, P.at + UP * 0.4, 1.8 + P.weight * 0.4, { rays = 0.6 })
+		X.core(P, P.at + UP * 0.4, 1.8 + P.weight * 0.4, { soft = true })
 		X.ring(P, P.at, P.R * 0.8)
 		graced(P, C, P.at, 3)
 		mending(P, C, P.at, true)
+		if P.weight >= 5 then
+			-- (the room fills with it: one column down on the caster, light standing up all round, and it stays)
+			X.beam(P, P.at + UP * 46, P.at - UP * 2, 1.5 + P.weight * 0.35, { hold = 0.7 })
+			X.shafts(P, P.at + UP * 2, 13, { t0 = 0.1, alpha = 0.7, life = 1.6 })
+			for i = 1, X.count(P, 10, 5) do
+				local g = onFloor(P, P.at + round(i * 2.4) * (6 + i % 4 * 3.4), 0)
+				X.line(P, g, g + UP * (9 + i % 3 * 5), 0.7, 0.05, 1.5, { t0 = 0.14 + i * 0.035, grow = true, linger = true, tr = 0.25, bright = 3 })
+			end
+			X.petals(P, P.at + UP * 0.6, 12, 26, { rise = 6, life = 2 })
+			X.ring(P, P.at, P.R * 1.5, { t0 = 0.12 })
+		end
 		for i, at in friends(P) do
 			X.line(P, P.at + UP * 1.4, at + UP * 0.6, 0.1, 0.4, 0.6, { t0 = i * 0.05, grow = true, linger = true, bend = UP * 2.4 })
 			later(0.12 + i * 0.05, function()
@@ -1043,7 +1251,34 @@ function SHAPE.renew(P, list, wait, C)
 	end)
 end
 function SHAPE.motes(P, list, wait, C)
-	SHAPE.renew(P, list, wait, C)
+	-- (seeds of light: they leap out of the hands, one to each friend and the rest about the floor, and
+	-- something opens where each comes down)
+	later(wait, function()
+		X.core(P, P.at + UP * 0.8, 1.6 + P.weight * 0.3, { soft = true })
+		graced(P, C, P.at, 2.4)
+		local ends = { P.at }
+		for _, at in friends(P) do
+			table.insert(ends, at)
+		end
+		for i = 1, X.count(P, P.tier * 2 + (if P.weight >= 4 then 1 else 0), 2) do
+			table.insert(ends, P.at + round(i * 2.4 + 0.6) * (4 + (i % 3) * (1.4 + P.weight * 0.7)))
+		end
+		for i, at in ends do
+			local g = onFloor(P, at, 0.3)
+			local time = 0.32 + i * 0.03
+			X.missile(P, P.at + UP * 1.4, g, time, "seed", { size = 0.62 + P.tier * 0.07, arc = UP * (2.4 + P.tier * 0.7 + i % 3 * 1.4) })
+			later(time, function()
+				X.petals(P, g, 1.5 + P.weight * 0.25, 4 + P.weight, { rise = 3, life = 1.3 })
+				X.line(P, g, g + UP * (2.6 + P.weight * 0.6), 0.3, 0.03, 0.8, { grow = true, linger = true, tr = 0.2, bright = 3 })
+				if P.weight >= 3 then
+					X.ring(P, g, 2 + P.weight * 0.3)
+				end
+				if i <= 1 + #friends(P) then
+					X.blessed(P, at)
+				end
+			end)
+		end
+	end)
 	later(wait, function()
 		X.satellites(P, me(P), 5, { kind = "seed", life = lasts(P, 6), R = 3.4, turns = 0.35, h = 1.2, size = 0.7 })
 	end)
@@ -1051,7 +1286,7 @@ end
 -- everything wrong is thrown off them, outward and up
 function SHAPE.cleanse(P, list, wait, C)
 	later(wait, function()
-		X.core(P, P.at + UP * 0.4, 2.4, { rays = 0.9 })
+		X.core(P, P.at + UP * 0.4, 2.4, { soft = true })
 		X.ring(P, P.at, P.R * 0.9)
 		X.ring(P, P.at + UP * 1.5, P.R * 0.5, { up = true })
 		local all = { P.at }
@@ -1083,9 +1318,59 @@ end
 -- those who come when they're called: client/SkillFx builds them, this is only their coming
 local function arrival(P, list, wait, C)
 	local at = P.at + P.dir * 5
+	-- (what comes says how it comes: birds out of the sky, a rank of shields, soldiers up out of a seal each)
+	local made = P.I.def.construct
+	local style = if type(made) == "table" then made.style else nil
+	local army = clamp(tonumber(P.I.def.army) or 1, 1, if P.low then 3 else 6)
+	if style == "hawk" and army > 1 then
+		for i = 1, army do
+			local off = across(P.dir) * (i - (army + 1) / 2) * 2.8
+			local down = at + off + P.dir * (i % 2) * 2
+			local high = down + UP * (17 + (i % 3) * 3) - P.dir * 9 + off * 0.6
+			X.line(P, high, onFloor(P, down, 1.6), 0.05, 0.75, 0.34, { t0 = max(0, wait - 0.1) + i * 0.06, grow = true, fold = true, bend = P.dir * 4 - UP * 3, color = P.hue, color1 = P.hot, bright = 4 })
+			later(wait + i * 0.06 + 0.16, function()
+				X.core(P, onFloor(P, down, 1.4), 1.3, { rays = 0.4 })
+				X.dust(P, down, 2.4, { n = 4 })
+			end)
+		end
+		later(wait + 0.2, function()
+			X.petals(P, at + UP * 3, 5, if P.low then 5 else 12)
+			shake(P, 0.05 * P.weight)
+		end)
+		return
+	elseif army > 1 and (style == "knight" or style == "sentinel" or style == "horde") then
+		for i = 1, army do
+			local row = if style == "horde" then (i - 1) % 2 else 0
+			local spot = at + across(P.dir) * (i - (army + 1) / 2) * (if style == "horde" then 2.2 else 3) - P.dir * row * 3
+			later(wait + math.abs(i - (army + 1) / 2) * 0.06, function()
+				X.seal(P, spot, 1.7, 1.1, { figure = C.figure, draw = 0.14 })
+				X.line(P, onFloor(P, spot, 0.1), onFloor(P, spot, 0.1) + UP * 6, 1.1, 0.1, 0.4, { grow = true, linger = true, color = P.hot, color1 = P.hue, tr = 0.25 })
+				X.dust(P, spot, 2, { n = 3 })
+			end)
+		end
+		later(wait + 0.18, function()
+			if style == "sentinel" then
+				-- (the shields lock: one wall of them, and the clap of it)
+				X.plates(P, at + P.dir * 1.6 + UP * 0.6, P.dir, army + 1, { life = 1.1, radius = army * 0.9, size = 1.7 * P.s })
+				X.shockwall(P, at + P.dir * 1.6, 4)
+			elseif style == "horde" then
+				X.split(P, at - across(P.dir) * army * 1.2, at + across(P.dir) * army * 1.2, { w = 0.5, speed = 120, life = 0.9 })
+				X.ring(P, at, 7 + P.weight)
+			else
+				X.cut(P, at + UP * 2.4, across(P.dir), army * 1.5, 0.3, 0.24)
+				X.ring(P, at, 4 + P.weight)
+			end
+			if P.weight >= 5 then
+				X.dim(P, 0.6, 0.5)
+				X.shafts(P, at, 10)
+			end
+			shake(P, 0.07 * P.weight)
+		end)
+		return
+	end
 	later(wait, function()
 		X.seal(P, at, 4 + P.weight * 0.5, 1.3, { figure = C.figure, draw = 0.2, thick = 1.5 })
-		X.core(P, at, 2.4 + P.weight * 0.4)
+		X.core(P, at, 2.4 + P.weight * 0.4, { rays = 0.45 })
 		X.ring(P, at, 5 + P.weight)
 		X.spikes(P, at, 4 + P.weight * 0.6, if C.throw == "seed" then "petal" elseif C.throw == "plate" then "plate" elseif C.throw == "shard" then "crystal" elseif C.throw == "knife" then "thorn" else "stone", { rings = { { 0.95, 10, 0.9 } }, life = 0.9 })
 		X.dust(P, at, 6)
@@ -1107,6 +1392,18 @@ function SHAPE.dash(P, list, wait, C)
 	X.smear(P, P.at, past, { t0 = max(0, wait - 0.06), w = 0.3 + P.weight * 0.1, n = 9, life = 0.24 })
 	X.clones(P, 3, { life = 0.3, color = if C.throw == "knife" then P.dark else nil })
 	X.dust(P, P.at, 3, { n = 6 })
+	if string.find(nameOf(P), "lantern") then
+		-- (lanterns light along the road, one after another, and stay lit a while)
+		local s = X.sprites("glow")
+		for i = 1, if P.low then 2 else 4 do
+			local spot = onFloor(P, P.at:Lerp(past, i / 5) + across(d) * (if i % 2 == 0 then 1.6 else -1.6), 1.9)
+			X.frame(P, spot, 0.55, { n = 4, life = 1.6, t0 = i * 0.07, normal = UP, w = 0.09, color = P.hot })
+			X.frame(P, spot + UP * 0.8, 0.4, { n = 4, life = 1.5, t0 = i * 0.07 + 0.03, normal = UP, w = 0.07, color = P.hue })
+			if s then
+				s.emit("glow", { own = P.me, at = spot + UP * 0.4, delay = i * 0.07, life = 1.7, size = { { 0, 0.4 }, { 0.1, 2.4 }, { 0.8, 2 }, { 1, 0.6 } }, alpha = { { 0, 0 }, { 0.08, 0.9 }, { 0.8, 0.6 }, { 1, 0 } }, color = P.hot, color1 = P.hue, bright = 2.4 })
+			end
+		end
+	end
 	if C.throw == "rock" or C.throw == "plate" then
 		later(wait, function()
 			X.split(P, P.at + d * 2, past, { w = 0.7 + P.weight * 0.12, speed = 160, life = 0.7 })

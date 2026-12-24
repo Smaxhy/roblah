@@ -461,7 +461,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "gear", function() A.openGear() end },
 			{ "forge", function() A.openForge() end },
 			{ "association", function() A.openAssociation() end },
-			{ "assets", function() A.openAssets() end },
+			{ "places", function() A.openPlaces() end },
 			{ "auction", function() A.openAuctionHouse() end },
 			{ "party", function() A.openParty() end },
 			{ "wardrobe", function() A.openWardrobe() end },

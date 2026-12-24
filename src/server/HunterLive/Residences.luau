@@ -3,11 +3,57 @@
 return function(S,Map,world,walking,canVisit)
  local P=game:GetService("Players")
  local groups,member,rooms,visits,slots,last={},{},{},{},{},{}
- local names={"◆ Jade","▲ Ember","◇ Dawn","● Tide","■ Grove","★ Dusk"}
- local palette={0x24b397,0xf17348,0xf1bc52,0x459ad3,0x74b869,0xac85f2}
+ -- (what a guild is called and looks like, and where that is kept: server/HunterLive/GuildBook.
+ -- g = { id, owner, name, logo, book = its record in the leader's save, requests })
+ local GuildBook=require(script.Parent:WaitForChild("GuildBook"))
+ local GuildLogo=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo"))
+ local npcNames=nil
+ local Book=GuildBook.new({
+  filter=function(p,text) return S.filterText(p,text) end,
+  studio=game:GetService("RunService"):IsStudio(),
+  store=S.guildStore, -- (the offline tests' own)
+  taken=function(plain)
+   if not npcNames then
+    npcNames={association="The Hunter Association",hunterassociation="The Hunter Association",system="The System"}
+    pcall(function()
+     local Guilds=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds"))
+     for _,g in Guilds.list do
+      for _,n in {g.name,g.short} do if type(n)=="string" then npcNames[GuildBook.plain(n)]=g.name end end
+     end
+    end)
+   end
+   return npcNames[plain]
+  end,
+ })
  S.cityGuild=function(player) return member[player] end
  -- (guild wars: server/HunterLive/GuildWars reads a guild's name, its members and the others)
- S.cityGuildName=function(g) return g and names[g.id] end
+ S.cityGuildName=function(g) return g and g.name end
+ S.guildLogoOk=GuildLogo.ok -- (a logo another server sent: server/Worldwide)
+ -- (for every client: the tag over a member's head, the boards)
+ local function mark(p)
+  local g=member[p]
+  p:SetAttribute("GuildName",g and g.name or nil)
+  p:SetAttribute("GuildLogo",g and GuildLogo.text(g.logo) or nil)
+  -- (and the banners of their places in the street: server/HunterLive/PlaceRooms)
+  local homes=S.HunterLive and S.HunterLive.homes
+  if homes and homes.sync and p.Parent then pcall(homes.sync,p) end
+ end
+ local function join(p,g)
+  member[p]=g mark(p)
+  if g.owner~=p then
+   for _,other in groups do other.requests[p]=nil end
+   g.book.members[tostring(p.UserId)]=p.DisplayName
+  end
+ end
+ local function save(g)
+  local s=S.sessions[g.owner]
+  if s then s.profile.Data.guild=g.book s.profile.Data.guildClosed=nil end
+ end
+ -- (whose war it is: a guild in one keeps its name, its logo and its people)
+ local function warOf(g)
+  local ok,w=pcall(function() return require(script.Parent:WaitForChild("GuildWars")).warOf(g) end)
+  return ok and w or nil
+ end
  S.cityGuildMembers=function(g) local out={} for who,v in member do if v==g then table.insert(out,who) end end return out end
  S.cityGuilds=function() return groups end
  local function leaveRoom(p)
@@ -27,6 +73,7 @@ return function(S,Map,world,walking,canVisit)
   for p,r in visits do if r.key==key then leaveRoom(p) end end
   slots[room.i]=nil rooms[key]=nil room.model:Destroy()
  end
+ -- off this server's list. (The leader's save keeps the guild: it is back when they are.)
  local function leaveGuild(p)
   local g=member[p]
   if not g then return end
@@ -36,11 +83,64 @@ return function(S,Map,world,walking,canVisit)
   if g.owner==p then
    removeRoom(g)
    groups[g.id]=nil
-   for who,v in member do if v==g then member[who]=nil end end
+   for who,v in member do if v==g then member[who]=nil mark(who) end end
+  end
+  if p.Parent then mark(p) end
+ end
+ S.guildLeave=leaveGuild -- (they are off this server)
+ -- somebody walks into the city: their own guild opens with everybody of it who is here; or the
+ -- guild they belong to takes them in. The saved name goes through the filter again first.
+ local arriving={}
+ local function open(p,book)
+  local said,down=Book.words(p,book.name)
+  if not p.Parent or member[p] then return end
+  if not said and not down then
+   -- (Roblox no longer allows it: a plain one, and a new one is free)
+   Book.free(p,book.name)
+   book.name,book.given,book.named=GuildLogo.name(p.UserId),true,0
+   said=book.name
+  end
+  if not book.logo then book.logo,book.drawn=GuildLogo.default(p.UserId),0 end
+  local i=1 while groups[i] do i+=1 end
+  local g={id=i,owner=p,name=said or GuildLogo.name(p.UserId),logo=book.logo,book=book,requests={}}
+  groups[i]=g join(p,g) save(g)
+  for _,who in P:GetPlayers() do
+   if who~=p and not member[who] and book.members[tostring(who.UserId)] then join(who,g) end
+  end
+  if down then
+   -- (nobody sees a name that wasn't checked: asked again in a minute)
+   task.delay(60,function()
+    if groups[i]~=g then return end
+    local again=Book.words(p,book.name)
+    if again and groups[i]==g then
+     g.name=again
+     for who,v in member do if v==g then mark(who) end end
+    end
+   end)
   end
  end
+ function S.guildArrive(p)
+  if arriving[p] or member[p] then return end
+  local s=S.sessions[p]
+  if not s then return end
+  arriving[p]=true
+  local ok,err=pcall(function()
+   local book=GuildBook.read(s.profile.Data)
+   local life=s.profile.Data.life
+   if not book and not s.profile.Data.guildClosed and life and life.flags and life.flags.ownsGuildLodge then
+    -- (a guild from before names and logos: its leader has the lodge. Given ones, free to change)
+    book={v=1,name=GuildLogo.name(p.UserId),logo=GuildLogo.default(p.UserId),made=os.time(),named=0,drawn=0,members={},given=true}
+   end
+   if book then open(p,book) return end
+   for _,g in groups do
+    if g.book.members[tostring(p.UserId)] then join(p,g) return end
+   end
+  end)
+  arriving[p]=nil
+  if not ok then warn("[Guild] "..tostring(err)) end
+ end
  P.PlayerRemoving:Connect(function(p)
-  visits[p]=nil last[p]=nil leaveGuild(p)
+  visits[p]=nil last[p]=nil arriving[p]=nil leaveGuild(p)
   for _,g in groups do g.requests[p]=nil end
  end)
  local function visit(p,g)
@@ -55,10 +155,12 @@ return function(S,Map,world,walking,canVisit)
    if not floor then m:Destroy() return "Floor unavailable." end
    local pos=Vector3.new(3400+i*90,.6,1800)
    m:PivotTo(m:GetPivot()+pos-floor.Position)
-   local color=Color3.fromHex(string.format("%06x",palette[g.id]))
+   local color,tinted=GuildLogo.color(g.logo),{}
    local function part(name,at,size,c)
     local v=Instance.new("Part") v.Anchored=true v.Name=name v.Size=size
-    v.Position=pos+at v.Color=c v.Material=Enum.Material.SmoothPlastic v.Parent=m return v
+    v.Position=pos+at v.Color=c v.Material=Enum.Material.SmoothPlastic v.Parent=m
+    if c==color then table.insert(tinted,v) end
+    return v
    end
    local V=Vector3.new
    -- An enclosed street below each private apartment, separate from city gameplay.
@@ -207,15 +309,30 @@ return function(S,Map,world,walking,canVisit)
        for j=-1,1 do part("Control point",V(1+j*2.5,12,17),V(.8,.8,.8),color).Material=Enum.Material.Neon end
    else tableSet(17) end
    local plate=part("Crest",V(-9.65,5.8,0),V(.2,5,9),slate)
-   local gui=Instance.new("SurfaceGui",plate) gui.Face=Enum.NormalId.Right
-   local label=Instance.new("TextLabel",gui) label.Size=UDim2.fromScale(1,1) label.BackgroundTransparency=1
-   label.TextColor3=color label.TextScaled=true label.Font=Enum.Font.GothamBold
-   label.Text=names[g.id]
+   -- (its colours, its logo and its name; done again when the leader changes them)
+   local function dress()
+    color=GuildLogo.color(g.logo)
+    for _,v in tinted do v.Color=color end
+    for _,v in m:GetDescendants() do if v.Name=="GuildLogoSign" then v:Destroy() end end
+    for _,v in tinted do
+     if v.Name=="Banner" or v.Name=="Standard" then
+      GuildLogo.on(v,Enum.NormalId.Right,g.logo,60)
+      if v.Name=="Standard" then GuildLogo.on(v,Enum.NormalId.Left,g.logo,60) end
+     end
+    end
+    local gui=Instance.new("SurfaceGui") gui.Name="GuildLogoSign" gui.Face=Enum.NormalId.Right gui.CanvasSize=Vector2.new(450,250) gui.LightInfluence=.35
+    GuildLogo.draw(gui,g.logo,{size=160,position=UDim2.fromScale(.5,.36),anchor=Vector2.new(.5,.5)})
+    local label=Instance.new("TextLabel") label.Name="GuildName" label.AnchorPoint=Vector2.new(.5,1) label.Position=UDim2.fromScale(.5,.97) label.Size=UDim2.fromScale(.94,.24) label.BackgroundTransparency=1
+    label.TextColor3=Color3.fromRGB(236,230,218) label.TextScaled=true label.Font=Enum.Font.GothamBold
+    label.Text=g.name label.Parent=gui
+    gui.Parent=plate
+   end
+   dress()
    local light=Instance.new("PointLight",plate) light.Brightness=1.6 light.Range=24 light.Color=Color3.fromRGB(255,230,190)
    local exit=Instance.new("ProximityPrompt",pane) exit.ObjectText="Front door" exit.ActionText="Return to street" exit.RequiresLineOfSight=false
    exit.Triggered:Connect(function(who) if visits[who] and visits[who].key==key then leaveRoom(who) end end)
    m.Parent=world
-   slots[i]=true rooms[key]={model=m,i=i,pos=pos}
+   slots[i]=true rooms[key]={model=m,i=i,pos=pos,dress=dress}
   end
   visits[p]={ch=ch,key=key,cf=ch:GetPivot()}
   ch:PivotTo(CFrame.lookAt(rooms[key].pos+Vector3.new(5,3.3,0),rooms[key].pos+Vector3.new(0,3.3,0)))
@@ -224,6 +341,8 @@ return function(S,Map,world,walking,canVisit)
  function S.handlers.hwGuildHome(p,s,a)
   a=if type(a)=="table" then a else {}
   local function fail(msg) return {ok=false,error=msg} end
+  -- (the maker window says it under the name: client/UI/GuildMaker)
+  local function refuse(msg) return {ok=true,refused=msg} end
   if not walking[p] or not p.Character or not canVisit(p) then return fail("Return to the city first.") end
   if visits[p] and visits[p].ch~=p.Character then visits[p]=nil end
   local g=member[p]
@@ -234,6 +353,7 @@ return function(S,Map,world,walking,canVisit)
   local entry=if city then city.places.Home else Map.home
   local atDoor=entry~=nil and (pos-entry).Magnitude<=18
   local op=a.op
+  local said=nil
   if op then
    if os.clock()-(last[p] or -10)<.35 then return fail("Wait a moment.") end
    last[p]=os.clock()
@@ -299,31 +419,98 @@ return function(S,Map,world,walking,canVisit)
    if not atDoor then return fail("Follow the marker to the guild houses first.") end
    local err=visit(p,g)
    if err then return fail(err) end
-  elseif op=="create" or op=="join" then
-   if g or type(a.id)~="number" or not names[a.id] then return fail("Choose an available crest.") end
-   local v=groups[a.id]
-   if op=="create" then
-    if v then return fail("That crest is taken.") end
+  elseif op=="create" then
+   if g then return refuse("You are in a guild already.") end
+   if s.profile.Data.guild then
+    S.guildArrive(p)
+    if member[p] then return refuse("You already lead "..member[p].name..".") end
+   end
+   if not GuildLogo.ok(a.logo) then return refuse("Pick a logo from the list.") end
+   if arriving[p] then return refuse("One moment.") end
+   local logo=GuildLogo.read(a.logo)
+   arriving[p]=true
+   local okC,done,why=pcall(function()
+    local name,no=Book.check(p,a.name)
+    if not name then return nil,no end
+    if not p.Parent or member[p] then return nil,"Try again." end
+    local kept,taken=Book.keep(p,name)
+    if not kept then return nil,taken end
+    if not p.Parent or member[p] then Book.free(p,name) return nil,"Try again." end
+    local i=1 while groups[i] do i+=1 end
+    local now=os.time()
     for _,other in groups do other.requests[p]=nil end
-    g={owner=p,id=a.id,requests={}} groups[a.id]=g member[p]=g
-   elseif v then
-    for _,other in groups do other.requests[p]=nil end
-    v.requests[p]=true
-   else return fail("This guild has closed.") end
-  elseif op=="leave" then leaveGuild(p) g=nil
+    local new={id=i,owner=p,name=name,logo=logo,requests={},book={v=1,name=name,logo=logo,made=now,named=now,drawn=now,members={}}}
+    groups[i]=new join(p,new) save(new)
+    return new
+   end)
+   arriving[p]=nil
+   if not okC or not done then return refuse(okC and why or "That didn't work. Try again.") end
+   g=done said=g.name.." is founded."
+  elseif op=="edit" then
+   -- a new name, a new logo, or both
+   if not g or g.owner~=p then return refuse("Only the leader can change these.") end
+   if warOf(g) then return refuse("Not in the middle of a guild war.") end
+   local book,now=g.book,os.time()
+   local logo=nil
+   if a.logo~=nil then
+    if not GuildLogo.ok(a.logo) then return refuse("Pick a logo from the list.") end
+    logo=if GuildLogo.same(a.logo,g.logo) then nil else GuildLogo.read(a.logo)
+   end
+   if logo and now-book.drawn<GuildBook.LOGO_WAIT then return refuse("Give it a minute before the next logo.") end
+   local name=if type(a.name)=="string" and a.name~="" and a.name~=g.name then a.name else nil
+   if name then
+    local left=GuildBook.NAME_WAIT-(now-book.named)
+    if left>0 then return refuse(string.format("One new name a day. You can change it in %d hours.",math.ceil(left/3600))) end
+    local new,no=Book.check(p,name)
+    if not new then return refuse(no) end
+    if member[p]~=g then return refuse("Your guild changed. Look again.") end
+    local kept,taken=Book.keep(p,new,if book.given then nil else book.name)
+    if not kept then return refuse(taken) end
+    if member[p]~=g then return refuse("Your guild changed. Look again.") end
+    g.name,book.name,book.named,book.given=new,new,now,nil
+   end
+   if logo then g.logo,book.logo,book.drawn=logo,logo,now end
+   if name or logo then
+    save(g)
+    for who,v in member do if v==g then mark(who) end end
+    if rooms[g] then rooms[g].dress() end
+    said=if name then "Your guild is called "..g.name.." now." else g.name.." has a new logo."
+   end
+  elseif op=="join" then
+   local v=type(a.id)=="number" and groups[a.id]
+   if g then return fail("Leave your guild first.") end
+   if not v then return fail("This guild has closed.") end
+   for _,other in groups do other.requests[p]=nil end
+   v.requests[p]=true
+   said="Asked "..v.name..". Their leader has to let you in."
+  elseif op=="leave" then
+   if g and warOf(g) then return fail("Not in the middle of a guild war.") end
+   if g and g.owner==p then
+    -- (closed for good: its name is free again)
+    if not g.book.given then Book.free(p,g.book.name) end
+    s.profile.Data.guild=nil
+    s.profile.Data.guildClosed=true -- (its lodge doesn't open another one by itself)
+   elseif g then
+    g.book.members[tostring(p.UserId)]=nil
+   end
+   leaveGuild(p) g=nil
   elseif op=="accept" or op=="deny" or op=="remove" then
    if not g or g.owner~=p or type(a.uid)~="number" then return fail("Leader only.") end
    local who=P:GetPlayerByUserId(a.uid)
    if not who or who==p then return fail("Player unavailable.") end
    if op=="remove" then
-    if member[who]==g then leaveGuild(who) end
+    if member[who]==g then g.book.members[tostring(who.UserId)]=nil leaveGuild(who) end
    elseif g.requests[who] then
     g.requests[who]=nil
-    if op=="accept" and not member[who] then for _,other in groups do other.requests[who]=nil end member[who]=g end
+    if op=="accept" and not member[who] then join(who,g) end
    end
   end
-  local out={ok=true,shop=life.flags.ownsCornerShop,lodge=life.flags.ownsGuildLodge,balance=life.money,inside=visits[p]~=nil or (homes()~=nil and homes().isHome(p)),near=atDoor,rows={},name=g and names[g.id],leader=g and g.owner==p}
+  local out={ok=true,shop=life.flags.ownsCornerShop,lodge=life.flags.ownsGuildLodge,balance=life.money,inside=visits[p]~=nil or (homes()~=nil and homes().isHome(p)),near=atDoor,rows={},name=g and g.name,logo=g and g.logo,leader=g and g.owner==p,said=said}
   out.inHall=visits[p]~=nil
+  if g and g.owner==p then
+   out.given=g.book.given
+   out.nameWait=math.max(0,GuildBook.NAME_WAIT-(os.time()-g.book.named))
+  end
   if g then
    local leader=S.sessions[g.owner]
    local deed=leader and leader.profile.Data.life
@@ -339,7 +526,11 @@ return function(S,Map,world,walking,canVisit)
     end
    end
   else
-   for i,n in names do local v=groups[i] table.insert(out.rows,{id=i,name=n,taken=v~=nil,pending=v and v.requests[p]}) end
+   for i,v in groups do
+    local n=0 for _,w in member do if w==v then n+=1 end end
+    table.insert(out.rows,{id=i,name=v.name,logo=v.logo,people=n,leader=v.owner.DisplayName,pending=v.requests[p]})
+   end
+   table.sort(out.rows,function(x,y) return x.id<y.id end)
   end
   return out
  end

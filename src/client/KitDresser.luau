@@ -1110,7 +1110,7 @@ function KitDresser.tick(now: number?)
 		end
 	end
 	for _, u in units do
-		if u.arms == "lite" or u.arms == "none" then
+		if (u.arms == "lite" or u.arms == "none") and u.unit.Parent then
 			local level = armLevel(u.unit, "live", u)
 			if level ~= u.arms then
 				if level == "none" then
