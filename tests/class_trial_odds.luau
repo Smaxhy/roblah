@@ -110,12 +110,13 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	local bite = 1
 	local function foe(kind: string?, hp: number, cd: number?): any
 		local d = kind and Monsters.DEFS[kind]
-		return { hp = (if d then d.hp else pack.hp) * HP * hp, dmg = (if d then d.dmg else pack.dmg) * DMG * bite, cd = if d then d.cd else pack.cd, at = t + 1 + R() * 2, mark = t + 5 + R() * 3, open = 0, big = d ~= nil }
+		return { hp = (if d then d.hp else pack.hp) * HP * hp, dmg = (if d then d.dmg else pack.dmg) * DMG * bite, cd = if d then d.cd else pack.cd, at = t + 1 + R() * 2, mark = t + 5 + R() * 3, at0 = t, open = 0, big = d ~= nil }
 	end
 	for i, s in def.stages do
 		local foes: { any } = {}
 		bite = s.dmg or 1
 		local turn, held, kills, last, sent, sentAt, gapAt = 0, 0, 0, t, 0, 0, nil :: number?
+		local marked: any, markT, thing, mendT = nil, 0, if s.goal == "tend" then 62 else 100, 0
 		local boss: any = nil
 		local rule: string? = nil
 		local phase, phaseAt, step, handDown = 1, t, 1, nil :: number?
@@ -142,6 +143,16 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					if s.goal == "chain" then
 						kills = if t - last > s.gap then 1 else kills + 1
 						last = t
+					elseif s.goal == "seals" then
+						-- (walked into the ring first, by hands that mean to)
+						kills += if R() < 0.3 + 0.5 * hands.reads then 1 else 0
+					elseif s.goal == "marks" then
+						if f == marked then
+							kills += 1
+							marked = nil
+						else
+							kills = math.max(0, kills - 1)
+						end
 					end
 					if f == hand then
 						handDown = t
@@ -199,7 +210,67 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					end
 				end
 			else
-				if s.goal == "hold" then
+				if s.goal == "marks" then
+					if marked and t > markT then
+						marked = nil
+					end
+					if not marked and #foes > 0 then
+						marked, markT = foes[1 + math.floor(R() * #foes * 0.999)], t + s.gap
+					end
+					if kills >= s.count then
+						break
+					end
+				elseif s.goal == "seals" then
+					if kills >= s.count then
+						break
+					end
+				elseif s.goal == "lamps" then
+					-- (a lamp: the walk there and the wait; the light finds you now and then)
+					held += 0.1
+					if held >= 5.5 / hands.move then
+						held = 0
+						if R() < 0.12 + (1 - hands.reads) * 0.8 then
+							kills = math.max(0, kills - 1)
+							for _ = 1, 2 do
+								table.insert(foes, foe(nil, s.hp or 1))
+							end
+						else
+							kills += 1
+						end
+					end
+					if kills >= s.count then
+						break
+					end
+				elseif s.goal == "guard" or s.goal == "tend" then
+					-- (they go for the thing until they're called off: a hit, or a taunt)
+					local loose = 0
+					for _, f in foes do
+						if t > (f.on or 0) then
+							if R() < 0.1 / 1.6 * (0.35 + hands.reads) * (if class == "tanker" then 2 else 1) then
+								f.on = t + 3.5
+							elseif t > f.at0 + 3 then
+								loose += 1
+							end
+						end
+					end
+					if s.goal == "guard" then
+						thing -= loose * s.bite * 0.1 / 1.5
+					else
+						thing -= (s.drain + loose * s.bite / s.count / 1.5) * 0.1
+						if t >= mendT and thing < 75 and R() < 0.05 + hands.reads * 0.2 then
+							mendT = t + 4.5
+							thing = math.min(100, thing + 22)
+						end
+					end
+					held += 0.1
+					if thing <= 0 then
+						thing, held, foes = if s.goal == "tend" then 62 else 100, 0, {}
+						sentAt = t + 3
+					end
+					if held >= s.time then
+						break
+					end
+				elseif s.goal == "hold" then
 					-- (knocked or driven out of it now and then: hands.trash of the time)
 					held = math.max(0, held + (if R() > hands.trash * 1.5 then 0.1 else -0.15))
 					if held >= s.time then
@@ -220,7 +291,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 				end
 			end
 			-- the Hunter
-			local aim = if hand and hand.hp > 0 then hand else foes[1]
+			local aim = if hand and hand.hp > 0 then hand elseif marked and marked.hp > 0 and R() < hands.reads then marked else foes[1]
 			if aim then
 				local r = if aim == hand then nil else rule
 				local reads = hands.reads
@@ -233,6 +304,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							local rr = if f == hand then nil else rule
 							local shut = rr and rr ~= "none" and t > f.open
 							f.hp -= amount * (if shut then CT.SHUT else 1)
+							f.on, f.hitT = t + 3.5, t
 						end
 					end
 				end
@@ -240,8 +312,28 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					dashAt = t + 2.2
 					aim.open = t + CT.OPEN
 				end
-				-- (waiting for its swing: they don't throw much at a shut guard)
-				local eager = if r == "answer" and t > aim.open and not hands.mash then 0.5 else 1
+				if t > aim.open and r then
+					-- (the ways in that are a place to stand, a wait, or a gift: how often good hands have it)
+					local found = false
+					if r == "far" or r == "seal" then
+						found = R() < 0.045 * reads + 0.004
+					elseif r == "back" then
+						found = R() < 0.055 * reads + 0.006
+					elseif r == "still" then
+						found = R() < 0.065 * reads + 0.004
+					elseif r == "quiet" then
+						found = t - (aim.hitT or 0) >= 2
+					elseif r == "gift" and t >= (u.gift or 0) and R() < 0.3 * reads + 0.02 then
+						u.gift = t + 6.5
+						u.hp = math.min(full, u.hp + full * 0.05)
+						found = true
+					end
+					if found then
+						aim.open = t + CT.OPEN
+					end
+				end
+				-- (waiting for its swing, or for it to forget: they don't throw much at a shut guard)
+				local eager = if (r == "answer" or r == "block") and t > aim.open and not hands.mash then 0.5 elseif r == "quiet" and t > aim.open and R() < reads then 0 else 1
 				if t >= u.blowAt then
 					if R() < hands.swing * eager then
 						local input, how = "L", {}
@@ -280,10 +372,13 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					end
 				end
 				for _, k in { "Q", "E", "R", "G" } do
-					if t >= u.cd[k] and R() < 0.15 and not (rule and t <= aim.open == false and R() < reads) then
+					if t >= u.cd[k] and R() < 0.15 and not (rule and rule ~= "cast" and t <= aim.open == false and R() < reads) then
 						u.cd[k] = t + m.cd[k]
 						if R() < hands.move then
-							land(m[k] * (if #foes > 1 and not boss then 0.6 else 1), true)
+							if r == "cast" then
+								aim.open = t + CT.OPEN
+							end
+							land(m[k] * (if #foes > 1 and not boss then 0.6 else 1), marked == nil)
 						end
 					end
 				end
@@ -297,6 +392,10 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						u.hp -= math.min(f.dmg * m.taken, full * cap)
 					elseif rule == "answer" and R() < hands.answer * (if f.boss then 0.35 else 0.8) then
 						f.open = t + CT.OPEN
+					elseif rule == "block" and R() < hands.reads * (if f.boss then 0.5 else 0.85) then
+						-- (taken on a guard: a part of it comes through)
+						f.open = t + CT.OPEN
+						u.hp -= math.min(f.dmg * m.taken * 0.12, full * cap)
 					end
 				end
 				if f.big or f.boss then
@@ -348,9 +447,10 @@ local function many(class: string, tier: number, m: any, hands: any): (number, n
 	end
 	return won / N, if won > 0 then time / won / 60 else 0, table.concat(out, "/")
 end
+local ONLY = process.args[2]
 print("one try from the first hall, " .. N .. " of each")
 for _, class in Rig.CLASSES do
-	if Trials[class] then
+	if Trials[class] and (not ONLY or ONLY == class) then
 		for tier = 1, 3 do
 			local best, typical, top = measure(class, "earned", tier - 1), measure(class, "typical", tier - 1), measure(class, "best", tier - 1)
 			local tp = many(class, tier, top, "day")

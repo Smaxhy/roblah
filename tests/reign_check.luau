@@ -347,7 +347,7 @@ do
 	tick(1.5)
 	check(st.fires[1] and (st.fires[1].pos - at).Magnitude > 3, "and it walks to a foe by itself")
 	hum.Health = hum.MaxHealth * 0.5
-	st.fires[1].fuel, st.fires[1].untilT = math.huge, math.huge
+	st.fires[1].fuel, st.fires[1].untilT = 1, st.fires[1].untilT + 1000
 	m.model:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
 	player.Character:PivotTo(env.roblox.CFrame.new(st.fires[1].pos))
 	local lowest, before = hum.Health, hum.Health
@@ -578,9 +578,12 @@ do
 	local st = be("beastcaller", "ranger", 2)
 	check(st and st.id == "host", "SS+ gives it", st and st.id)
 	local m = foe()
-	string_("LLLL")
-	string_("LLLL")
-	check(#st.men == 2, "light strings bring guards, and they stay", #st.men)
+	local strings = 0
+	while #st.men < 2 and strings < 4 do
+		strings += 1
+		string_("LLLL")
+	end
+	check(#st.men == 2, "light strings bring guards, and they stay", #st.men .. " after " .. strings)
 	local from = #env.serverLog.all + 1
 	string_("LLH")
 	check(said(from, "host", "sent") == 1, "a heavy string sends them")

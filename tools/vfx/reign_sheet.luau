@@ -3,7 +3,7 @@
 	played through client/PlayFx and client/ReignFx, drawn at the moments asked for.
 		lune run tools/vfx/reign_sheet.luau <name> "reign_winter reaper@0.1,0.3" ["form:winter"] [--low]
 		python3 tools/vfx/render_fx.py <name>
-	"form:<id>" is the upgraded form on a body, from the front, the side and behind.
+	"form:<id>" is the upgraded form on a body, from the front, the side, behind and far off ("form:<id>:behind": just that one).
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -65,7 +65,7 @@ end
 for _, r in rows do
 	h.reset()
 	h.bursts = {}
-	local form = string.match(r, "^form:(%w+)$")
+	local form, only = string.match(r, "^form:(%w+):?(%a*)$")
 	h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2)
 	h.player = { Character = h.casterModel, UserId = 1 }
 	if form then
@@ -76,7 +76,9 @@ for _, r in rows do
 		h.advance(3)
 		local _ = quiet
 		for _, e in { { "front", V(4, 5, -9) }, { "side", V(10, 4.5, 1) }, { "behind", V(-4, 5, 9) }, { "far", V(16, 9, -20) } } do
-			shoot(form .. " form, " .. e[1], e[2], V(0, 3.6, 0))
+			if only == "" or only == e[1] then
+				shoot(form .. " form, " .. e[1], e[2], V(0, 3.6, 0))
+			end
 		end
 		continue
 	end

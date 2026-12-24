@@ -81,7 +81,13 @@ function TrialHalls.install(H: any): any
 		return V(a.X - b.X, 0, a.Z - b.Z).Magnitude
 	end
 	local function rootOf(m: any): BasePart?
-		return m.model and m.model.PrimaryPart
+		if m.gone then
+			return nil
+		end
+		local ok, r = pcall(function() -- (its body may just have been taken away)
+			return m.model.PrimaryPart
+		end)
+		return if ok then r else nil
 	end
 	local function bar(room: any, at: Vector3, w: number, color: Color3): any
 		part(room, "TrialBarBack", V(w + 0.3, 0.7, 0.2), CFrame.new(at), Color3.fromRGB(28, 26, 32))

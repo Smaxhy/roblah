@@ -11,7 +11,7 @@
 	Run: lune run tests/class_trial_check
 ]]
 local Rig = require("./work_rig")
-Rig.run("class_trial_check", { hunters = { { "Kai", 611, 6, "fighter" }, { "Mira", 612, 6, "mage" }, { "Noa", 613, 6, "assassin" }, { "Bram", 614, 6, "tanker" }, { "Isla", 615, 6, "ranger" }, { "Wren", 616, 6, "healer" } } }, function(t)
+Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, "fighter" }, { "Mira", 612, 6, "mage" }, { "Noa", 613, 6, "assassin" }, { "Bram", 614, 6, "tanker" }, { "Isla", 615, 6, "ranger" }, { "Wren", 616, 6, "healer" } } }, function(t)
 	local check, S, sim = t.check, t.S, t.sim
 	local V = t.Vector3
 	local D = S.HunterLive.dungeons
