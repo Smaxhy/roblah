@@ -210,9 +210,13 @@ function FxShipped.warm()
 	home()
 	task.spawn(function()
 		pcall(function()
-			local list = {}
+			-- (as things that wear them, too: a bare address isn't always taken for a picture)
+			local list: { any } = {}
 			for _, t in TEX do
 				table.insert(list, t)
+				local e = Instance.new("ParticleEmitter")
+				e.Texture, e.Enabled = t, false
+				table.insert(list, e)
 			end
 			game:GetService("ContentProvider"):PreloadAsync(list)
 		end)
@@ -639,7 +643,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * 0.5 * 0.93
-			local w = max(0.05, size * (D.w or 0.03) * (1 - k * 0.5))
+			local w = clamp(size * (D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
 			local mid = pos + (if o.follow then o.follow() else Vector3.zero)
 			local turn = a0 + math.rad(o.spin or 0) * age
 			local c = 4 / 3 * math.tan(span / 4) * r
@@ -675,7 +679,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 					local s0, s1 = l.i * pi / 3, (l.i + 1) * pi / 3
 					local p0, p1 = o.at + (x * cos(s0) + u * sin(s0)) * size * 0.46, o.at + (x * cos(s1) + u * sin(s1)) * size * 0.46
 					bendTo(l, p0, p1 - p0, p1, p1 - p0, 0)
-					l.beam.Width0, l.beam.Width1 = size * 0.035, size * 0.035
+					l.beam.Width0, l.beam.Width1 = min(0.95, size * 0.035), min(0.95, size * 0.035)
 				end
 			end
 			veil(list, at(o.alpha, k, 1))
@@ -786,7 +790,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * D.r
-			local w = size * D.w * (if core then 0.42 else 1)
+			local w = min(size * D.w, 2.7) * (if core then 0.42 else 1) -- (a blade of light however big the swing: never a broad band)
 			local c = camera()
 			if c then
 				-- (seen from its side it is a line, from above it is all there)
@@ -985,6 +989,16 @@ local function ghost(p: any)
 	end)
 end
 FxShipped.ghost = ghost
+-- a part's own colour: client/LightGuard takes a Neon part down to 0.61, and may have been there first
+local function hue(p: any): Color3
+	local c = p.Color
+	if not p:GetAttribute("NeonToned") then
+		return c
+	end
+	local k = min(1 / 0.61, 1 / max(c.R, c.G, c.B, 0.01))
+	return if k > 1 then Color3.new(min(1, c.R * k), min(1, c.G * k), min(1, c.B * k)) else c
+end
+FxShipped.hue = hue
 local function strand(p: any, a: any, b: any, soft: boolean): any
 	local beam = Instance.new("Beam")
 	beam.Name = "Worn"
@@ -1013,21 +1027,31 @@ local function face(a: any, at: Vector3, way: Vector3)
 	local z = way:Cross(across).Unit
 	a.CFrame = CFrame.fromMatrix(at, way, z:Cross(way), z)
 end
--- (as "rod": it is one whatever its size says now, for a disc about to be drawn out into a column)
+-- (as: it is a rod whatever its size says now. "rod" for a disc about to be drawn out into a column,
+-- "Z" for a line that will be drawn out along its Z)
 function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 	local ok, done = pcall(function()
-		if p.ClassName ~= "Part" or p:GetAttribute("Worn") or (p.Material ~= Enum.Material.Neon and not all) then
+		local wedge = p.ClassName == "WedgePart" or p.ClassName == "CornerWedgePart"
+		if (p.ClassName ~= "Part" and not wedge) or p:GetAttribute("Worn") or (p.Material ~= Enum.Material.Neon and not all) then
 			return false
 		end
-		local shape = p.Shape
+		local shape = if wedge then Enum.PartType.Wedge else p.Shape
 		local s = p.Size
 		local L, low = max(s.X, s.Y, s.Z), min(s.X, s.Y, s.Z)
 		local W = s.X + s.Y + s.Z - L - low
-		if L <= 0.4 and p.Name ~= "Bar" then
-			return false -- (a spark)
+		if L <= 0.4 and p.Name ~= "Bar" and not as then
+			-- (a spark: it is one while it stays that small)
+			local grown: any
+			grown = p:GetPropertyChangedSignal("Size"):Connect(function()
+				if max(p.Size.X, p.Size.Y, p.Size.Z) > 0.45 then
+					grown:Disconnect()
+					FxShipped.wear(p, all, as)
+				end
+			end)
+			return false
 		end
 		local cylinder = shape == Enum.PartType.Cylinder
-		local kind = if as then as
+		local kind = if as then "rod"
 			elseif shape == Enum.PartType.Ball then "ball"
 			elseif p.Name == "Bar" then "rod"
 			elseif cylinder and s.X < 0.3 * max(s.Y, s.Z) then "disc"
@@ -1038,7 +1062,7 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		local beams: { any } = {}
 		local soft, strength = true, 1
 		if kind == "rod" then
-			local along0 = if p.Name == "Bar" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
+			local along0 = if p.Name == "Bar" or as == "Z" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
 			local a, b = spot(p), spot(p)
 			soft = W >= THIN or as == "rod"
 			beams[1] = strand(p, a, b, soft)
@@ -1117,7 +1141,7 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		end
 		local function tint()
 			for _, b in beams do
-				b.Color = ColorSequence.new(p.Color)
+				b.Color = ColorSequence.new(hue(p))
 			end
 		end
 		fit()
@@ -1141,6 +1165,9 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 		else
 			ghost(p)
 			p:SetAttribute("Worn", true)
+			if p.Material == Enum.Material.Neon then
+				p.Material = Enum.Material.SmoothPlastic -- (client/LightGuard dims every Neon part it finds, and its light with it)
+			end
 		end
 		return true
 	end)

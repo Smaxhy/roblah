@@ -48,9 +48,24 @@ local function effects(root,d,sound)
             move(slab,t,{CFrame=dest,Transparency=.88},Enum.EasingStyle.Exponential)
             move(strip,t,{CFrame=dest,Transparency=1})
         end
-        for i=1,10 do
-            local dust=part(root,CF(at+V(math.sin(i*4)*w*.4,2,math.cos(i*4)*z*.4)),V(3,3,3),Color3.fromRGB(144,135,129),.43,Enum.Material.SmoothPlastic,Enum.PartType.Ball)
-            move(dust,1.65,{Size=V(24,17,24),CFrame=dust.CFrame+V(0,6,0),Transparency=1})
+        -- (the dust it throws up round its foot: smoke, not balls)
+        for i=1,4 do
+            local foot=part(root,CF(at+V(math.sin(i*1.57)*w*.4,2,math.cos(i*1.57)*z*.4)),V(w*.4,2,z*.4),gold,1)
+            local smoke=Instance.new("ParticleEmitter")
+            smoke.Texture="rbxasset://textures/particles/smoke_main.dds"
+            smoke.Color=ColorSequence.new(Color3.fromRGB(144,135,129))
+            smoke.LightInfluence=1
+            smoke.Lifetime=NumberRange.new(1.1,1.9)
+            smoke.Speed=NumberRange.new(9,20)
+            smoke.SpreadAngle=Vector2.new(75,75)
+            smoke.Drag=2.5
+            smoke.RotSpeed=NumberRange.new(-40,40)
+            smoke.Size=NumberSequence.new(6,22)
+            smoke.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.55),NumberSequenceKeypoint.new(.5,.7),NumberSequenceKeypoint.new(1,1)})
+            smoke.Rate=0
+            smoke.Parent=foot
+            require(script.Parent:WaitForChild("FxWatch")).emit(smoke,7)
+            Debris:AddItem(foot,2.2)
         end
         sound("gate.break",at,.85,.66)
         return

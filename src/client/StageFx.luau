@@ -222,7 +222,7 @@ function StageFx:slash(cf: CFrame, color: Color3, length: number, life: number?)
 	local function wide(i: number, k: number): number
 		local u = i / n * 2 - 1
 		local fat = math.max(0, 1 - u * u) ^ 0.7
-		return if k == 1 then 0.5 * fat + 0.03 else 1.5 * fat + 0.05
+		return if k == 1 then 0.5 * fat + 0.03 else 0.95 * fat + 0.03
 	end
 	for i = 1, n do
 		for k = 1, 2 do
