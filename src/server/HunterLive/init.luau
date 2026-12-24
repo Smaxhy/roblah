@@ -5696,6 +5696,10 @@ function HunterLive.install(S)
                 local spot=session.citySpot
                 session.citySpot=nil
                 session.backAt=if spot and spot.life==life then spot.at else nil
+                -- (NEXT GOAL's Gate, one press from your life: put down in front of it, HunterLive/NextGate)
+                local N=payload.to=="gate" and S.HunterLive.gates and S.HunterLive.gates.next
+                local gate=N and N.find(player,session.backAt and session.backAt.Position,true)
+                if gate then session.backAt=N.mouth(gate) end
                 local ok,ch=pcall(spawnCharacter,player,session)
                 local back=session.backAt~=nil
                 session.enteringCity,session.backAt=nil,nil
@@ -5707,6 +5711,10 @@ function HunterLive.install(S)
             -- so nobody in the city is left without theirs; it does nothing for whoever has it)
             if S.guildArrive then task.spawn(S.guildArrive,player) end
             event:FireClient(player, { walk = true })
+            if payload.to=="gate" then
+                local N=S.HunterLive.gates and S.HunterLive.gates.next
+                return {ok=true,walking=true,toast=if N then N.here(player) else nil}
+            end
 		else
             local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
             local w=walking[player]
@@ -6198,6 +6206,10 @@ function HunterLive.install(S)
 			handlers = handlers, Map = Map, walking = walking, busy = busyWhy,
 			arcs = function(): any
 				return S.HunterLive.arcs
+			end,
+			gate = function(player: Player): any
+				local N = S.HunterLive.gates and S.HunterLive.gates.next
+				return if N then N.ride(player) else { ok = false, error = "No Gate is open for you right now." }
 			end,
 			home = function(player: Player): CFrame?
 				local session = S.sessions[player]
