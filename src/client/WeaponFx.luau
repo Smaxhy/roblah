@@ -69,8 +69,6 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
--- (vfx layers) the composer that lays a blow's layered slashes over its own (client/FxLayers)
-local FxLayers = require(script.Parent:WaitForChild("FxLayers"))
 
 local WeaponFx = {}
 WeaponFx.parent = nil :: Instance?
@@ -79,7 +77,6 @@ WeaponFx.STYLES = { "slash", "smash", "thrust", "shot", "throw", "spell", "gust"
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local FIRE_TEX = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local R90 = math.rad(90)
 local GOLD = Color3.fromRGB(255, 214, 110)
 
 -- the element palette comes from Hunter/Weapons (loaded on first use); this is its fallback
@@ -136,13 +133,6 @@ local function weapons(): any?
 		weaponsModule = if ok and type(mod) == "table" then mod else false
 	end
 	return if weaponsModule then weaponsModule else nil
-end
-
--- one-shot particles (guarded: an emitter that can't emit, offline or half-built, is skipped)
-local function emit(pe: ParticleEmitter, n: number)
-	pcall(function()
-		pe:Emit(math.max(1, math.floor(n)))
-	end)
 end
 
 local function rgb(t: { number }): Color3
@@ -567,7 +557,6 @@ STYLE.slash = function(s)
         local contact=center+s.dir*r*.72
         CombatFx.streak(contact-basis.RightVector*r*.62,contact+basis.RightVector*r*.62,s.pal.light,.095,.18)
     end
-    -- (vfx layers: client/FxLayers lays its inner and glow arcs in the same plane)
 	s.basis, s.span, s.width = basis, if s.fin then 135 elseif s.heavy then 200 else 160, width
 	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.fin then 135 elseif s.heavy then 200 else 160, width = width * (if s.fin then 1.3 else 1), color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), follow=s.follow, plane=false, dur=if s.fin then .21 else .15, sweep = if s.fin then 0.1 else 0.06 })
 	if s.fin then
@@ -1114,12 +1103,6 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 	local draw = STYLE[style] or STYLE.slash
 	draw(s)
 	flair(s)
-	-- (vfx layers) and the blow's layers over it (client/FxLayers): an inner white-hot arc, a
-	-- coloured rim outside its own, dust kicked at the feet; a heavy blow or a finisher an
-	-- afterimage and debris with its dust. An enchant tints them.
-	s.model, s.me = model, opts.me == true
-	s.enchant = if typeof(ench) == "Color3" then ench else nil
-    if style~="slash" or not step then pcall(FxLayers.swing,s) end
 	-- (v0.20) an enchanted weapon's swing carries its enchant's colour
 	if typeof(ench) == "Color3" then
 		local lv = tonumber(model:GetAttribute("WeaponEnchantLevel")) or 1

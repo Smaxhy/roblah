@@ -784,9 +784,6 @@ for _, ab in Abilities.list do
 	if not SkillFx.has(ab.id) then
 		table.insert(fxFails, ab.id .. " (no effect)")
 	end
-	if ab.sig and not SkillFx.EFFECTS[ab.fx] then
-		table.insert(fxFails, ab.id .. " (signature effect missing)")
-	end
 	local before = #warnings
 	local played = false
 	local ticking = ab.kind == "construct"

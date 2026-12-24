@@ -13,7 +13,7 @@
 		h.live()          what is out right now: { parts, beams, emitters, lights, sprites, planes,
 		                  pooledOut, rigs, lightsOn, highlights, loose = instances not handed to Debris }
 		h.dump(tag)       the frame as tools/vfx/render_fx.py reads it
-		h.rec             the recorder (tools/vfx/layer_audit.luau): every instance made, particle
+		h.rec             the recorder: every instance made, particle
 		                  emitted and CombatFx call, with the primitive and the phase that made it
 
 	Lune quirks handled here: a part's Position doesn't move it (its CFrame is set instead), an

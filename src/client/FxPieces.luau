@@ -251,6 +251,16 @@ local function takeLine(P: any): any?
 	table.insert(lines, l)
 	return l
 end
+-- how many are out now
+function FxPieces.linesOut(): number
+	local n = 0
+	for _, l in lines do
+		if l.busy then
+			n += 1
+		end
+	end
+	return n
+end
 -- a line from a to b, w0 wide at a and w1 at b, for `life` seconds. o: bend (Vector3: how far its
 -- middle bows), color, color1 (its far end), tr, bright, grow (it shoots out from a in the first
 -- fifth), fold (it leaves from a), t0, move (Vector3: it drifts)
@@ -459,7 +469,7 @@ function FxPieces.dim(P: any, k: number, seconds: number)
 	if near(P, P.at) then
 		local ok, post = pcall(require, (script.Parent :: any).PostFx)
 		if ok and post then
-			post.dim(k * (if P.me then 1 else 0.6), seconds, P.hue)
+			post.dim(k * (if P.me then 0.8 else 0.5), seconds, P.hue)
 		end
 	end
 end
@@ -1701,7 +1711,4 @@ function FxPieces.frame(P: any, at: Vector3, R: number, o: any?)
 	end)
 end
 
--- ══ the hands ══
-local HANDS: { [string]: any } = {}
-FxPieces.HANDS = HANDS
 return FxPieces

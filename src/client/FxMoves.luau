@@ -13,10 +13,8 @@
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = {}
 local X: any = FxPieces
-local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local V, A = Vector3.new, CFrame.Angles
 local UP = V(0, 1, 0)
-local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
-local WARM = Color3.fromRGB(255, 214, 150)
 local cos, sin, pi, rad, max, min, clamp, floor = math.cos, math.sin, math.pi, math.rad, math.max, math.min, math.clamp, math.floor
 local M_ = Enum.Material
 local onFloor, flat, round, later = X.onFloor, X.flat, X.round, X.later
@@ -761,6 +759,45 @@ function SHAPE.bind(P, list, wait, C)
 		shake(P, 0.05 * P.weight)
 	end)
 end
+-- a kindness, a shout or a curse is no blow, but whose it is still shows: something of the class's
+-- own round the one it falls on. inward: it closes in on them
+local GRACE: { [string]: (any, Vector3, number, boolean) -> () } = {
+	rock = function(P, at, R, inward) -- stones jump round your feet
+		X.spikes(P, at, R, "stone", { inward = inward, rings = { { 0.85, 6, 0.55 } }, life = 0.7 })
+		X.dust(P, at, R, { n = 5 })
+	end,
+	shard = function(P, at, R, inward) -- two hard figures turn against each other
+		X.frame(P, at + UP * 0.3, R * 0.8, { n = 6, life = 0.8, normal = UP, w = 0.1, spin = if inward then -1.2 else 1.2 })
+		X.frame(P, at + UP * 1.1, R * 0.55, { n = 3, life = 0.7, normal = UP, w = 0.08, spin = if inward then 1.2 else -1.2, color = P.hot, t0 = 0.06 })
+	end,
+	knife = function(P, at, R, inward) -- quick thin strokes, crossing
+		for i = 0, 2 do
+			X.cut(P, at + UP * (0.3 + i * 0.5), (across(P.dir) + UP * (i - 1) * 0.7).Unit, R * 1.1, 0.16, 0.22, { t0 = i * 0.05 })
+		end
+	end,
+	plate = function(P, at, R, inward) -- plates stand up round them
+		X.plates(P, at, P.dir, 5, { life = 0.8, radius = R * 0.8, spread = 72 })
+	end,
+	arrow = function(P, at, R, inward) -- four marks point in, or out
+		local g = onFloor(P, at, 0.14)
+		for i = 0, 3 do
+			local d = round(i * pi / 2 + pi / 4)
+			local tip = g + d * R * (if inward then 0.55 else 1.15)
+			for side = -1, 1, 2 do
+				X.line(P, tip, tip + (d * (if inward then 1 else -1) + across(d) * side).Unit * R * 0.36, 0.26, 0.06, 0.6, { t0 = i * 0.03, grow = true, linger = true })
+			end
+		end
+	end,
+	seed = function(P, at, R, inward) -- petals
+		X.petals(P, at, R * 0.8, 7, { rise = if inward then 1.4 else 3.6, inward = inward })
+	end,
+}
+local function graced(P: any, C: any, at: Vector3, R: number, inward: boolean?)
+	local f = GRACE[C.throw]
+	if f then
+		f(P, at, R, inward == true)
+	end
+end
 function SHAPE.curse(P, list, wait, C)
 	for i, at in list do
 		later(wait + (i - 1) * 0.06, function()
@@ -775,6 +812,7 @@ function SHAPE.curse(P, list, wait, C)
 			X.spikes(P, at, 2.4 + P.weight * 0.3, "thorn", { inward = true, rings = { { 0.9, 7, 0.9 } }, life = 0.9 })
 			X.core(P, at, 1.8, { rays = 0.6 })
 			X.mark(P, at, 2.4, 1.6)
+			graced(P, C, at, 2.8, true)
 		end)
 	end
 end
@@ -792,6 +830,7 @@ function SHAPE.taunt(P, list, wait, C)
 		for i, at in list do
 			X.line(P, at + UP * 5, at + UP * 2.6, 0.5, 0.05, 0.7, { t0 = 0.15 + i * 0.04, grow = true, linger = true, bright = 5 })
 		end
+		graced(P, C, P.at, 4 + P.weight * 0.4)
 		shake(P, 0.09 * P.weight)
 	end)
 end
@@ -969,6 +1008,7 @@ function SHAPE.haste(P, list, wait, C)
 		end
 		X.satellites(P, me(P), 2, { kind = "line", life = min(lasts(P), 4), R = 1.7, turns = 1.6, h = -2.2 })
 		X.dust(P, P.at, 3.4, { n = 6 })
+		graced(P, C, P.at, 3)
 	end)
 end
 -- light climbs slowly, on everyone it reaches
@@ -985,6 +1025,7 @@ function SHAPE.renew(P, list, wait, C)
 	later(wait, function()
 		X.core(P, P.at + UP * 0.4, 1.8 + P.weight * 0.4, { rays = 0.6 })
 		X.ring(P, P.at, P.R * 0.8)
+		graced(P, C, P.at, 3)
 		mending(P, C, P.at, true)
 		for i, at in friends(P) do
 			X.line(P, P.at + UP * 1.4, at + UP * 0.6, 0.1, 0.4, 0.6, { t0 = i * 0.05, grow = true, linger = true, bend = UP * 2.4 })
@@ -1016,6 +1057,7 @@ function SHAPE.cleanse(P, list, wait, C)
 				X.line(P, at + d * 0.8 - UP, at + d * 3.4 + UP * 2.4, 0.3, 0.02, 0.5, { grow = true, fold = true, bend = UP * -0.8, t0 = j * 0.015 })
 			end
 			X.petals(P, at, 2.6, 5, { rise = 4.4 })
+			graced(P, C, at, 3)
 		end
 	end)
 end
@@ -1097,6 +1139,9 @@ function SHAPE.blink(P, list, wait, C)
 	door(to, false, 0.07)
 	X.clones(P, 2, { life = 0.3, color = P.dark })
 	X.line(P, P.at, to, 0.02, 0.24, 0.24, { t0 = 0.03, grow = true, fold = true })
+	later(0.09, function()
+		graced(P, C, to, 2.6)
+	end)
 	if strikes then
 		later(max(0.1, wait), function()
 			C.hit(P, list[1], { dir = P.dir })

@@ -25,7 +25,7 @@ local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 local WARM = Color3.fromRGB(255, 214, 150)
-local cos, sin, pi, rad, max, min, clamp, floor = math.cos, math.sin, math.pi, math.rad, math.max, math.min, math.clamp, math.floor
+local cos, sin, pi, max, min, clamp = math.cos, math.sin, math.pi, math.max, math.min, math.clamp
 
 local function fx(): any
 	return require((script.Parent :: any).CombatFx)
@@ -37,6 +37,14 @@ function FxHands.classOf(I: any): string
 	local c = I.class
 	return if c and FxMoves.CLASS[c] then c else BY_ELEMENT[I.el or ""] or "mage"
 end
+-- a move's own number, always the same one: it picks its last touch
+function FxHands.number(id: string): number
+	local n = 7
+	for i = 1, #id do
+		n = (n * 31 + string.byte(id, i)) % 1000003
+	end
+	return n
+end
 function FxHands.look(I: any): any
 	local class = FxHands.classOf(I)
 	local ult = I.slot == "G"
@@ -46,8 +54,21 @@ function FxHands.look(I: any): any
 		P.hot = P.hot:Lerp(WARM, 0.35)
 		P.glow = P.hot
 	end
+	if I.awakened and I.pal then
+		-- (its awakened form: its other colours, with sparks of the old one: Hunter/Abilities.AWAKENED)
+		P.accent = P.hue
+		P.hue, P.deep = I.pal.core, I.pal.dark
+		P.hot = I.pal.core:Lerp(I.pal.glow, 0.7)
+		P.core, P.glow, P.dark = P.hue, P.hot, P.hue:Lerp(BLACK, 0.72)
+	elseif I.def.id then
+		-- (two moves of one element are never quite the same colour)
+		local n = FxHands.number(I.def.id)
+		local h, sat, v = P.hue:ToHSV()
+		P.hue = Color3.fromHSV((h + (n % 7 - 3) * 0.0065) % 1, clamp(sat * (0.92 + n % 5 * 0.04), 0, 1), v)
+		P.core = P.hue
+	end
 	P.I = I
-	P.weight = if I.def.monarch and ult then 6 elseif ult then 5 elseif P.tier >= 4 then 4 else 3
+	P.weight = if I.def.monarch and ult then 6 elseif ult then 5 elseif P.tier >= 4 or I.awakened then 4 else 3
 	P.R = X.REACH[P.weight]
 	local r = tonumber(I.radius)
 	if r and r > 0 then
@@ -296,6 +317,57 @@ local function bloom(P: any, list: { Vector3 }, wait: number)
 end
 MOVE.healer.nova = bloom
 
+-- ══ the last touch: one more gesture as it lands, each move its own ══
+-- (forty shapes in six hands are shared by two thousand moves: this is what tells two bolts of the
+-- same fire apart)
+local TOUCH: { (any, Vector3) -> () } = {
+	function(P, at) -- a second ring, standing across the blow
+		X.ring(P, at, P.R * 0.7, { up = true, normal = P.dir, lift = 0, t0 = 0.07 })
+	end,
+	function(P, at) -- a thin cut across it, late
+		X.cut(P, at, (P.right * (if P.turn == 0 then 1 else -1) + UP * 0.55).Unit, P.R * 0.62, 0.2, 0.26, { t0 = 0.12 })
+	end,
+	function(P, at) -- it draws back in, once
+		X.ring(P, at, P.R * 0.7, { inward = true, t0 = 0.2 })
+		X.gather(P, at + UP * 0.6, 0.24, { n = 5, R = P.R * 0.6, big = 0.4 })
+	end,
+	function(P, at) -- lines standing up out of the floor round it
+		local g = X.onFloor(P, at, 0.1)
+		for i = 1, 4 + P.turn do
+			local d = X.round(i * 2 * pi / (4 + P.turn) + 0.5)
+			X.line(P, g + d * P.R * 0.7, g + d * P.R * 0.74 + UP * P.R * (0.7 + i % 2 * 0.4), 0.3, 0.03, 0.34, { t0 = 0.05 + i * 0.02, grow = true, fold = true })
+		end
+	end,
+	function(P, at) -- small lights that wind in to the middle
+		local n = 3 + P.turn
+		for i = 1, n do
+			X.tail(P, function(t: number): Vector3
+				local k = 1 - t / 0.34
+				local a = i / n * 2 * pi + t * 13
+				return at + V(cos(a), 0.15 + k * 0.4, sin(a)) * P.R * 0.75 * k
+			end, 0.33, { w = 0.3, lag = 0.09, color = P.accent, color1 = P.hue })
+		end
+	end,
+	function(P, at) -- a figure of hard lines, turning once
+		X.frame(P, at + UP * 0.5, P.R * 0.55, { n = 3 + P.turn * 2, life = 0.34, normal = UP, w = 0.1, t0 = 0.04, spin = 1.4 })
+	end,
+	function(P, at) -- it lands twice
+		X.core(P, at + P.right * P.R * 0.22 + UP * 0.8, P.R * 0.3, { t0 = 0.13, rays = 0.6 })
+		X.sparks(P, at + UP * 0.8, P.R * 0.5, { t0 = 0.13, n = 8 * P.q })
+	end,
+	function(P, at) -- strokes run out along the floor
+		local g = X.onFloor(P, at, 0.14)
+		for i = 1, 5 + P.turn do
+			local d = X.round(i * 2 * pi / (5 + P.turn) + 0.2)
+			X.line(P, g + d * P.R * 0.35, g + d * P.R * 1.25, 0.26, 0.02, 0.3, { t0 = 0.03, grow = true, fold = true, color = P.hue, color1 = P.accent })
+		end
+	end,
+}
+FxHands.TOUCH = TOUCH
+-- is this shape one of ours?
+function FxHands.draws(shape: string?): boolean
+	return shape ~= nil and FxMoves.SHAPE[shape] ~= nil
+end
 function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local class, shape = FxHands.classOf(I), I.def.shape or ""
 	-- (a class's own way with a shape, else the shape in the class's hand: client/FxMoves)
@@ -304,7 +376,14 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 		return false
 	end
 	local P = FxHands.look(I)
+	local n = FxHands.number(tostring(I.def.id or ""))
+	P.turn = n // 11 % 2
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
+	if ok and list[1] and not P.low then
+		X.later(wait, function()
+			TOUCH[n % #TOUCH + 1](P, list[1])
+		end)
+	end
 	if not ok then
 		warn("[FxHands] " .. tostring(I.def.id) .. ": " .. tostring(err))
 	end
