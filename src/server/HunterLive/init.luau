@@ -4341,6 +4341,28 @@ function HunterLive.install(S)
 				gift = function(life: any, crystals: number, r: number, cores: number)
 					Forge.gain(life, crystals, r, cores)
 				end,
+				-- (the first levels' own: a star on the weapon in hand, a piece that goes on. What can't
+				-- be used is paid in crystals)
+				gear = function(_player: Player, session: any, g: any)
+					local life = lifeOf(session)
+					if not life or not life.alive then
+						return
+					end
+					local done = false
+					if g.star then
+						local id = life.gear and life.gear.weapon
+						local base, stars, shiny, list = HW.weapons().parse(id)
+						if base and (stars or 1) < g.star and not shiny then
+							done = Forge.replace(life, id, HW.weapons().gearId(base, g.star, false, list))
+						end
+					elseif g.wear and Wear and Wear.isWearable(g.wear) then
+						done = sim:giveGear(life, g.wear, {})
+					end
+					if not done then
+						Forge.gain(life, 5, 1, 0)
+					end
+					buildCache[life] = nil
+				end,
 				-- (a body's Health: rank, Vitality, the stars, Vigor, what's worn, the upgrade)
 				bodyHealth = function(session: any): number
 					return PW.health(session)
