@@ -39,7 +39,33 @@ return function(S,Map,world,walking,canVisit)
    for who,v in member do if v==g then member[who]=nil end end
   end
  end
+ -- A GUILD GOES ALONG when its people change servers together (server/FriendServers): who they
+ -- were in, as plain values in their own save, and the same guild on the other side. Whoever
+ -- arrives before the guild's owner waits for them.
+ local owed={}
+ S.guildCarry=function(p)
+  local g=member[p]
+  if not g or not g.owner then return nil end
+  return {owner=g.owner.UserId,id=g.id,name=g.name,logo=g.logo}
+ end
+ S.guildArrive=function(p,note)
+  if type(note)~="table" or member[p] or type(note.owner)~="number" then return end
+  if p.UserId==note.owner then
+   local id=if names[note.id] and not groups[note.id] then note.id else nil
+   for i in names do if not id and not groups[i] then id=i end end
+   if not id then return end
+   local g={owner=p,id=id,requests={},name=note.name,logo=note.logo}
+   groups[id]=g member[p]=g
+   for who in owed[note.owner] or {} do if who.Parent and not member[who] then member[who]=g end end
+   owed[note.owner]=nil
+   return
+  end
+  for _,g in groups do if g.owner.UserId==note.owner then member[p]=g return end end
+  owed[note.owner]=owed[note.owner] or {}
+  owed[note.owner][p]=true
+ end
  P.PlayerRemoving:Connect(function(p)
+  for _,list in owed do list[p]=nil end
   visits[p]=nil last[p]=nil leaveGuild(p)
   for _,g in groups do g.requests[p]=nil end
  end)

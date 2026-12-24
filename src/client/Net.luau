@@ -16,11 +16,13 @@ local Net = {}
 
 Net.LIMIT = 15
 -- (the server itself waits up to 20 s for a save to open)
-Net.LIMITS = { hello = 24, openingDone = 24, newLife = 24, crewTogetherStart = 24, hwWalk = 30, dungeonEnter = 30 }
+Net.LIMITS = { hello = 24, openingDone = 24, newLife = 24, crewTogetherStart = 24, hwWalk = 30, dungeonEnter = 30,
+	-- (another server: the save is seen to land before anybody is moved)
+	fsPlay = 100, fsAnswer = 100, fsJoin = 100, fsPublic = 100, hwWorldTravel = 100, hwJoinFriend = 100 }
 Net.AGAIN = 6 -- seconds a turned-away call is asked again for
 Net.READS = {
 	hello = true, openingDone = true, r6Get = true, r6Hair = true, setFlag = true, setSetting = true, crewState = true,
-	guide = true, codex = true, leaderboard = true, store = true, duelTargets = true,
+	guide = true, codex = true, leaderboard = true, store = true, duelTargets = true, fsState = true,
 }
 -- (what the server says when it did nothing: server/init's request plumbing)
 Net.TURNED_AWAY = {

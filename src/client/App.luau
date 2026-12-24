@@ -3149,6 +3149,13 @@ function App.start()
 				guide = function()
 					actions.openGuide()
 				end,
+				-- (a server of your own with your friends: UI/FriendsPlay)
+				friends = function()
+					local Friends = ui("FriendsPlay")
+					if Friends then
+						Friends.open(menuHolder, call, { toast = toast })
+					end
+				end,
 				settings = function()
 					actions.openMenu()
 				end,
@@ -4003,6 +4010,12 @@ end
 				(require(UI:WaitForChild("Together", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
 		end
+		-- (a friend asks you to their own server; the way there and back: UI/FriendsPlay)
+		if payload.friendAsk or payload.friendTrip or payload.friendServer then
+			pcall(function()
+				(require(UI:WaitForChild("FriendsPlay", 2)) :: any).push(payload, call, toast)
+			end)
+		end
 		-- AN INVITATION from another player: a small card. Its answer opens the question itself, so
 		-- nobody's screen is taken by somebody else.
 		local function ask(key: string, title: string, line: string, question: any)
@@ -4296,6 +4309,19 @@ end
 		if hello.life and hello.life.battle and hello.life.battle.physical then
 			showScreen("hud")
 			task.defer(function() call("dungeonEnter", {}) end)
+		elseif player:GetAttribute("Arrived") and player:GetAttribute("Arrived") ~= "menu" and hello.life then
+			-- (from another server, with your friends or after them: straight back to where you were)
+			showScreen("hud")
+			if player:GetAttribute("Arrived") == "city" then
+				task.spawn(function()
+					pcall(function()
+						Request:InvokeServer("openingDone", { openingFinished = true })
+					end)
+					actions.walkCity()
+				end)
+			elseif hello.life.pending then
+				openEvent()
+			end
 		else
 			actions.showTitleMenu(false)
 		end
