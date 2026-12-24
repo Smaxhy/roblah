@@ -343,8 +343,8 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		if music then
 			local m = music
 			-- (long enough to lie under the title's own music as that comes up: no silence between)
-			tween(m, 3.6, { Volume = 0 })
-			task.delay(3.8, function()
+			tween(m, 2.5, { Volume = 0 })
+			task.delay(2.6, function()
 				m:Destroy()
 			end)
 		end
@@ -607,6 +607,10 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 					if tor then
 						-- (he runs for the child as it goes over: he is there when it lands)
 						tor:walk(mark(5.6, 741), 0.6, { ease = "in" })
+					end
+					if cast.sable then
+						-- (and she throws herself out from under it)
+						cast.sable:walk(mark(-5, 728.6), 0.3, { ease = "in" })
 					end
 					child:pose("flinch", 9)
 				end },

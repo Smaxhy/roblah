@@ -90,7 +90,7 @@ local stubSignal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end }
 for _, cls in { "TextButton", "ImageButton", "TextBox" } do
-	for _, ev in { "Activated", "MouseButton1Click", "MouseEnter", "MouseLeave", "FocusLost", "Focused", "InputBegan", "InputEnded", "InputChanged" } do
+	for _, ev in { "Activated", "MouseButton1Click", "MouseEnter", "MouseLeave", "FocusLost", "Focused", "InputBegan", "InputEnded", "InputChanged", "MouseButton1Down", "MouseButton1Up", "SelectionGained", "SelectionLost" } do
 		pcall(function()
 			roblox.implementProperty(cls, ev, function()
 				return stubSignal

@@ -35,7 +35,7 @@ end
 
 -- where you stand (the skyline's own studs), the way the camera looks past you, and the light
 TitleStage.PLACES = {
-	roof = { shot = "titleRoof", set = "rooftop", at = V(-670, 70.4, 558), to = V(0.56, 0, -0.83), key = Color3.fromRGB(255, 214, 176), rim = Color3.fromRGB(150, 170, 255) },
+	roof = { shot = "titleRoof", set = "rooftop", at = V(-670, 70.4, 558), to = V(0.606, 0, -0.795), key = Color3.fromRGB(255, 214, 176), rim = Color3.fromRGB(150, 170, 255) },
 	yard = { shot = "titleYard", set = "playground", at = V(-384, 0.6, 862), to = V(0.51, 0, -0.86), key = Color3.fromRGB(255, 206, 160), rim = Color3.fromRGB(255, 160, 120) },
 	pad = { shot = "titlePad", set = "pad", at = V(418, 300.3, 632), to = V(-0.19, 0, -0.98), key = Color3.fromRGB(255, 222, 190), rim = Color3.fromRGB(120, 200, 255) },
 }
