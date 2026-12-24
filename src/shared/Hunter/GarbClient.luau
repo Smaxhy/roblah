@@ -18,10 +18,15 @@
 	one. Who's nearest goes first, and a newcomer shows in the far shape within a few frames while
 	the full one is made. Two people dressed alike share their meshes.
 
+	ONE THAT FAILS ISN'T GONE. A mesh that couldn't be made (no room for it at that moment) is
+	tried again, a few seconds later each time (AGAIN), and the figure is finished then. A limb is
+	hidden only while its own mesh, or its far shape, is really there: never an empty arm.
+
 	If this client can't make meshes at all (EditableMesh not allowed), the pieces near enough to
 	boxes show as their plain parts, over limbs in the clothes' colours.
 ]]
 local Garb: any = require(script.Parent:WaitForChild("Garb"))
+local MeshTry: any = require(script.Parent:WaitForChild("MeshTry"))
 local GarbFar: any = require(script.Parent:WaitForChild("GarbFar"))
 
 local function service(name: string): any
@@ -42,6 +47,7 @@ C.HURRY = 0.005 -- the same while you, or someone in a picture on the screen, ar
 C.AT_ONCE = 3 -- figures being worked on at once
 C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
 C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
+C.AGAIN = { 2, 4, 8, 15, 30, 60 } -- (seconds before a mesh that failed is tried again)
 C.KEEP = 48 -- far figures kept made after nobody wears them
 C.FULL_SHARE, C.MID_SHARE, C.MID = 1 / 7, 1 / 4, 2.4
 C.SLACK = 1.12 -- (a step out is taken this much later than a step in, so nobody flickers between two)
@@ -171,9 +177,14 @@ local function make(fn: (any) -> ()): any
 		return nil
 	end
 	making += 1
+	local short = false
 	local ok, part = pcall(function()
-		local em = AssetService:CreateEditableMesh()
+		local em, no, msg = MeshTry.make(function()
+			return AssetService:CreateEditableMesh()
+		end, { worked = built > 0, tries = 5 })
 		if not em then
+			short = no == "short"
+			C.why = if short then "no room for editable meshes just now" else msg
 			return nil
 		end
 		fn(em)
@@ -184,6 +195,10 @@ local function make(fn: (any) -> ()): any
 		built += 1
 		C.ready = true
 		return part
+	end
+	-- (no room at this moment isn't "can't be made here": it doesn't count towards giving up)
+	if short then
+		return nil
 	end
 	lost += 1
 	if not ok then C.why = tostring(part) end
@@ -197,12 +212,17 @@ end
 
 -- ── full: a mesh for each slot of each piece ──────────────────────────────────
 local templates: { [string]: any } = {} -- (a MeshPart; false: it failed; "wait": being made)
+local missed: { [string]: any } = {} -- (what failed: how often, and when it's tried again)
+local function due(key: string): boolean
+	local m = missed[key]
+	return m ~= nil and not C.failed and os.clock() >= m.at
+end
 local function template(key: string): any
 	while templates[key] == "wait" do
 		task.wait()
 	end
 	local t = templates[key]
-	if t ~= nil then
+	if t or (t == false and not due(key)) then
 		return t or nil
 	end
 	templates[key] = "wait"
@@ -226,6 +246,14 @@ local function template(key: string): any
 		C.dressUp(part)
 	end
 	templates[key] = part or false
+	if part then
+		missed[key] = nil
+	else
+		local m = missed[key] or { n = 0, at = 0 }
+		m.n += 1
+		m.at = os.clock() + (C.AGAIN[m.n] or math.huge)
+		missed[key] = m
+	end
 	return part
 end
 C.template = template
@@ -385,23 +413,49 @@ local function setFade(fig: any, t: number)
 end
 -- the square limbs go unseen under what's drawn on them; a fade put on them later (knocked down, a
 -- vanish) is shown by the whole figure instead
+-- (each limb by itself: only once its OWN mesh is there, and seen again if that goes)
 local function hideLimbs(fig: any)
+	local on: { [string]: boolean } = {}
+	for _, m in fig.far or {} do
+		local w = m.Parent and m.Material ~= GLOW and m:FindFirstChildWhichIsA("Weld")
+		if w and w.Part0 then on[w.Part0.Name] = true end
+	end
+	for p, m in fig.laid do
+		if m.Parent and p:GetAttribute("GarbBody") then
+			local limb = GarbFar.limbOf(p)
+			if limb then on[limb.Name] = true end
+		end
+	end
 	for _, name in GarbFar.LIMBS do
 		local limb = if name ~= "Head" then fig.model:FindFirstChild(name) else nil
-		if limb and limb:IsA("BasePart") and not fig.limbs[limb] then
-			fig.limbs[limb] = true
-			local function hide()
-				local t = limb.Transparency
-				if t < 1 then
-					setFade(fig, t)
-					limb.Transparency = 1
-				end
+		if not limb or not limb:IsA("BasePart") then
+			continue
+		end
+		if not on[name] then
+			if fig.limbs[limb] then
+				fig.limbs[limb] = false
+				limb.Transparency = fig.fade
 			end
-			hide()
+			continue
+		end
+		local function hide()
+			local t = limb.Transparency
+			if t < 1 and fig.limbs[limb] then
+				setFade(fig, t)
+				limb.Transparency = 1
+			end
+		end
+		if fig.limbs[limb] == nil then
 			conn(fig, limb:GetPropertyChangedSignal("Transparency"), hide)
+		end
+		if not fig.limbs[limb] then
+			-- (it may have shown through a fade: that fade is the figure's)
+			fig.limbs[limb] = true
+			hide()
 		end
 	end
 end
+C.settle = hideLimbs
 -- the plain face and hair: seen near, in the joined mesh further off
 local function hideSmall(fig: any, off: boolean)
 	if off == (fig.small == true) and not off then
@@ -433,6 +487,7 @@ end
 plainAll = function()
 	for _, fig in figs do
 		for p in fig.parts do pcall(plain, p) end
+		pcall(hideLimbs, fig)
 	end
 end
 
@@ -489,6 +544,7 @@ local function showFar(fig: any, level: number): boolean
 	hideSmall(fig, true)
 	for _, m in fig.laid do m.LocalTransparencyModifier = 1 end
 	dropFull(fig)
+	hideLimbs(fig)
 	return true
 end
 
@@ -536,8 +592,19 @@ local function showFull(fig: any): boolean
 	if not alive(fig) then
 		return false
 	end
-	hideLimbs(fig)
+	-- (what couldn't be made is tried again: the figure is looked at once more then. While a body
+	-- mesh is missing, its limb is seen)
+	fig.again = nil
+	for p in fig.parts do
+		if p.Parent and not fig.laid[p] then
+			local m = missed[p:GetAttribute("GarbMesh")]
+			if m and m.at < math.huge then
+				fig.again = math.min(fig.again or math.huge, m.at)
+			end
+		end
+	end
 	dropFar(fig)
+	hideLimbs(fig)
 	for _, m in fig.laid do
 		if m.LocalTransparencyModifier == 1 then m.LocalTransparencyModifier = 0 end
 	end
@@ -564,6 +631,7 @@ local function work(fig: any)
 			local want = fig.want
 			if C.failed then
 				for p in fig.parts do pcall(plain, p) end
+				hideLimbs(fig)
 				fig.shown = want
 				return
 			end
@@ -676,6 +744,10 @@ function C.look(eye: Vector3?, zoom: number?)
 			continue
 		end
 		fig.goneAt = nil
+		if fig.again and os.clock() >= fig.again and not fig.busy then
+			fig.again = nil
+			if fig.shown == 0 then fig.dirty = true end
+		end
 		fig.live = model:IsDescendantOf(workspace)
 		fig.mine = isMine(model)
 		fig.always = not fig.live or fig.mine

@@ -236,7 +236,7 @@ D.STARTER = {
 	{ id = "open", text = "Read your family's story", reward = { luck = 2 }, rewardWord = "+2 Luck" },
 	{ id = "year", text = "Age up once", reward = { vitality = 2 }, rewardWord = "+2 Vitality" },
 	{ id = "do", text = "Try one thing in DO", reward = { intelligence = 2 }, rewardWord = "+2 Intelligence" },
-	{ id = "rank", text = "Rank Day", reward = { willpower = 3 }, rewardWord = "+3 Willpower" },
+	{ id = "rank", text = "Rank Day", reward = { willpower = 3 }, rewardWord = "+3 Mana" },
 	{ id = "licence", text = "Get your Hunter licence", reward = { money = 5 }, rewardWord = "+5 money" },
 	{ id = "gate", text = "Clear your first Gate", reward = { money = 10 }, rewardWord = "+10 money" },
 }
