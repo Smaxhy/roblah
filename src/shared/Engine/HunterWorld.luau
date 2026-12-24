@@ -682,7 +682,10 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	local sit = situation and lines[situation]
 	if sit then
 		-- a place can have its own openings (lines.city.station...), or the situation's own
-		t.gScene = pickLine((sit.byPlace and sit.byPlace[inc.place]) or sit.scenes)
+		-- (a raid's card says whether the Gate suits you and what is inside: its picture shows the scene.
+		-- The line is picked all the same, so a life's dice fall as they did)
+		local scene = pickLine((sit.byPlace and sit.byPlace[inc.place]) or sit.scenes)
+		t.gScene = if situation == "raid" then "" else scene
 		t.gCrowd = pickLine(if cfg._crisisLines and sit.crowdCrisis then sit.crowdCrisis else sit.crowd)
 	end
 	-- the warning the reading gives a Hunter who doesn't fit it

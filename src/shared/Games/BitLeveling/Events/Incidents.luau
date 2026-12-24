@@ -193,7 +193,7 @@ for r = 1, 6 do
 		add({
 			id = "hw_city_" .. L .. v.suffix,
 			title = "{gARank} Gate in {gCity}",
-			text = "{gTime} {gScene} {gCrowd} {gWarn}",
+			text = "{gScene} {gWarn}",
 			art = "gate_street",
 			tags = if r >= 4 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,
@@ -265,7 +265,7 @@ for r = 1, 6 do
 		add({
 			id = "hw_break_" .. L .. v.suffix,
 			title = if v.suffix == "_h" then "Emergency Call: Dungeon Break at {gPlace}" else "Dungeon Break: {gPlace}",
-			text = "{gTime} {gScene} {gCrowd} {gWarn}",
+			text = "{gScene} {gWarn}",
 			art = "gate_street",
 			tags = { "danger", "gate" },
 			choices = v.choices,
@@ -344,7 +344,7 @@ for r = 1, 6 do
 			id = "hw_raid_" .. L .. v.suffix,
 			title = v.title,
 			-- ({gInside}: the kind of place the Gate opens onto, and a line about it: DungeonTypes)
-			text = "{gTime} {gScene} {gCrowd} {gWarn} {gInside}",
+			text = "{gScene} {gWarn} {gInside}",
 			art = "gate_cave",
 			tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,
@@ -355,7 +355,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_red_" .. L,
 		title = "Red Gate",
-		text = "{gScene} {gCrowd} Nobody outside can come in. The way out won't open until the boss is dead. The reading said {gRank}. It was wrong. {gInside}",
+		text = "{gScene} Nobody outside can come in. The way out won't open until the boss is dead. The reading said {gRank}. It was wrong. {gInside}",
 		art = "red_gate",
 		tags = { "danger", "gate", "strange" },
 		choices = {
@@ -395,7 +395,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_double_" .. L,
 		title = "Double Dungeon",
-		text = "{gScene} {gCrowd} The reading was {gRank}. Whatever is through that second entrance is not. {gInside}",
+		text = "{gScene} The reading was {gRank}. Whatever is through that second entrance is not. {gInside}",
 		art = "gate_cave",
 		tags = { "danger", "gate", "strange" },
 		choices = {
