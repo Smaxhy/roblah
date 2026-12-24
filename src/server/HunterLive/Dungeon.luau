@@ -229,10 +229,10 @@ end
 Dungeon.twist = twist
 -- (what a dungeon's own numbers come to: High-Danger on top of the curve, and the Gate's twist)
 local function dangerHp(inst: any): number
-	return twist(inst, "hp", if inst.danger then DANGER.hp[math.clamp(inst.rank, 1, 6)] else 1)
+	return twist(inst, "hp", if inst.danger then DANGER.hp[math.clamp(inst.rank, 1, 6)] else 1) * ((inst.foe and inst.foe.hp) or 1)
 end
 local function dangerDmg(inst: any): number
-	return twist(inst, "dmg", if inst.danger then DANGER.dmg[math.clamp(inst.rank, 1, 6)] else 1)
+	return twist(inst, "dmg", if inst.danger then DANGER.dmg[math.clamp(inst.rank, 1, 6)] else 1) * ((inst.foe and inst.foe.dmg) or 1)
 end
 local function potionsOf(inst: any): number
 	return if inst and inst.danger then DANGER.potions else POTIONS
@@ -3583,6 +3583,7 @@ function Dungeon.install(L: any)
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		-- (a carried Hunter's chest is worth what it would be at their own rank: Engine/Carry)
 		local lootRank, mult = G.lootOf(inst, player)
+		mult *= sim:lootMult(life) -- (the difficulty's loot)
 		local pay = math.max(1, math.floor(CHEST_PAY[math.clamp(lootRank, 1, 6)] * (if big then 3 else 1) * mult * (inst.haul or 1) + 0.5))
 		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %s in mana stones.", cash(pay)) else string.format("You found a chest in the Gate: %s in mana stones.", cash(pay)) }
 		if chest.rare == "enchanted" then
@@ -3619,7 +3620,7 @@ function Dungeon.install(L: any)
 				gw.counts = gw.counts or {}
 				gw.counts.hollowCaches = (gw.counts.hollowCaches or 0) + 1
 			end)
-		elseif math.random() < Drops.chest(lootRank, big, life.stats.luck) then
+		elseif math.random() < Drops.chest(lootRank, big, life.stats.luck) * sim:lootMult(life) then
 			-- (a boss's hoard weapon is two stars or more)
 			result.loot = { rank = lootRank, chance = 1, minStars = if big then 2 else nil }
 			result.log ..= " And a weapon."
@@ -4212,6 +4213,7 @@ function Dungeon.install(L: any)
 			maiden = maiden or nil,
 			mode = mode,
 			danger = danger or nil,
+			foe = (sim:difficultyDef(life) or {}).foe, -- (Easy, Extreme: its monsters' Health and blows)
 			layout = layout,
 			rooms = {},
 			at = 1,
@@ -5871,6 +5873,17 @@ function Dungeon.install(L: any)
 			HW.fellInFight(sim, life, report, { rank = inst.rank, where = inst.title or "a Gate", inGate = true, cause = cause, how = "You went down inside the Gate, and nobody reached you in time. One life is one life: a fall in a fight ends it." })
 		else
 			sim:kill(life, report, cause)
+		end
+		if life.alive then
+			-- (another life to spend: Easy. Carried out, like out of a practice Gate)
+			inst.players[player] = "fled"
+			local res = S.lifeResponse(session, report)
+			res.toast = "You got back up. This was one of your lives."
+			S.pushTo(player, res)
+			G.sendResults(inst, player, "fled")
+			putOutside(player)
+			tell(inst)
+			return
 		end
 		G.note(inst, player, { fell = 1 })
 		inst.players[player] = nil
