@@ -711,6 +711,9 @@ local T = Abilities.TIER
 -- (how a move plays, where it isn't only its shape: Hunter/MovePlay, assigned in Hunter/MovePlays)
 Abilities.MovePlay = require(script.Parent:WaitForChild("MovePlay"))
 Abilities.MovePlays = require(script.Parent:WaitForChild("MovePlays"))
+-- (what only one Monarch can do: their own plays, over those moves' rows)
+Abilities.Reign = require(script.Parent:WaitForChild("Reign"))
+Abilities.Reign.join(Abilities.MovePlay, Abilities.MovePlays)
 -- (the owner, later: "skills cost more to use, MP and cooldown") on top of the owner's own tuning
 -- below: every move costs this much more MP and waits this much longer, by slot
 Abilities.COST_UP = {

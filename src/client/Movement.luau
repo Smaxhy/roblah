@@ -584,6 +584,10 @@ function Movement.start(opts: any?)
 	-- (the upgraded form's stand-in look: a faint shell round the body while UpForm is set)
 	local function seeForm(ch: Model)
 		local t = tonumber(ch:GetAttribute("UpForm"))
+		-- (a Monarch's own form, where it has one: client/ReignFx)
+		if (require(script.Parent.ReignFx) :: any).form(ch, t) then
+			return
+		end
 		local old = ch:FindFirstChild("UpFormShell")
 		if not t and old then
 			old:Destroy()

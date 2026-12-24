@@ -78,7 +78,7 @@ local function cast(seconds: number, hands: ((number) -> ())?, foes: any?): (num
 		if heard then
 			for i = stamped, #env.serverLog.all do
 				local e = env.serverLog.all[i]
-				if e.fx == "play" or e.fx == "ability" then
+				if e.fx == "play" or e.fx == "ability" or e.fx == "reign" then
 					table.insert(heard, { t = k / 10, d = e })
 				end
 			end
@@ -112,7 +112,7 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
+	local NEEDS = { ["reign_edges bow"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
 	local n = 0
 	for play, p in MP.PLAYS do
 		for form in p.forms do
@@ -142,7 +142,7 @@ if process.args[1] ~= "alike" then
 				a, b = alone / unit, again / unit
 			end
 			table.insert(rows, string.format("%-10s %-9s %.2f alone, %.2f played", play, form, a, b))
-			if p.dmg > 0 and math.max(a, b) < 0.4 and not NEEDS[play] then
+			if p.dmg > 0 and math.max(a, b) < 0.4 and not NEEDS[play] and not NEEDS[play .. " " .. form] then
 				table.insert(quiet, play .. " " .. form)
 			end
 			if math.max(a, b) > 1.35 then

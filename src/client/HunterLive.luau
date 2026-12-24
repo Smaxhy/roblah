@@ -618,6 +618,10 @@ function HunterLive.start(opts: any?)
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
 			return
+		elseif kind == "reign" then
+			-- (what a Monarch leaves standing: client/ReignFx)
+			(require(script.Parent.ReignFx) :: any).on(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -1022,6 +1026,10 @@ function HunterLive.start(opts: any?)
 		-- the long game: XP, a level, a title, a move's mastery
 		if type(d.prog) == "table" and HunterLive.onProg then
 			step("hunter level", HunterLive.onProg, d.prog)
+		end
+		-- what only your Monarch can do: its one small widget
+		if d.reign ~= nil then
+			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then

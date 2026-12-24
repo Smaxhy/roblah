@@ -2729,6 +2729,13 @@ function HunterLive.install(S)
 			addBuff(player, buff, seconds, RANK_SPEED[rankOf(S.sessions[player])] or 16)
 		end
 		PW.plays = require(script.Plays).install(H)
+		-- (what each Monarch alone can do, from the first class upgrade on)
+		PW.reigns = require(script.Reigns).install(PW, H, {
+			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
+			up = function(): any
+				return Up
+			end,
+		})
 	end
 
 	-- ── (buffs) A WEAPON'S OWN BUFF IN THE FIGHT (Hunter/WeaponBuffs; Hunter/Weapons.buffOf) ──
@@ -4616,6 +4623,7 @@ function HunterLive.install(S)
 		local ender = not plunge and move.fin and not move.heavy and not move.light
 		heavy = heavy or (not plunge and not move.light and not move.air and move.does ~= "dash") -- (what a heavy blow gets through, a string's end does)
 		w.combo = if plunge or not move.light or move.flail then 0 else step
+		w.blowEnd = if plunge then "heavy" elseif not move.fin then nil elseif string.sub(move.path or "", -1) == "H" then "heavy" else "light" -- (server/HunterLive/Reigns)
 		w.lastAttack = now
 		w.recover = st.ready
 		w.blowId = (w.blowId or 0) + 1
