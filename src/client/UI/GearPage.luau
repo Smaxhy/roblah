@@ -151,7 +151,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local item = o.item
 		local r = Arsenal.rarity(item and item.rarity)
 		local id = item and tostring(item.id) or ""
-		local drawn = item ~= nil and (string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_")
+		local drawn = item ~= nil and ItemPreview.has(id)
 		local lv = item and type(item.level) == "table" and item.level.level
 		local t, picture = Kit.itemTile({
 			parent = o.parent, name = o.name, size = o.px, order = o.order, position = o.position, zIndex = 3,
@@ -174,7 +174,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			Kit.corner(8),
 			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(r.color, 0.34)) }),
 		})
-		if string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_" then
+		if ItemPreview.has(id) then
 			ItemPreview.lazy(stage, id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, spin = true, zIndex = z + 1 })
 		else
 			local mark = Emblem.make(icon, 54, r.color:Lerp(Color3.new(1, 1, 1), 0.2))

@@ -39,6 +39,7 @@ Loader.globals.game = { GetService = function(_, name)
 	return stub
 end }
 local Looks = Loader.require(shared.Hunter.Looks)
+local Accessories = Loader.require(shared.Hunter.Accessories)
 local Garb, GarbFar = Loader.require(shared.Hunter.Garb), Loader.require(shared.Hunter.GarbFar)
 GarbFar.use(Garb.row, Garb.bend)
 local LookPics = Loader.require(client.UI.LookPics)
@@ -195,6 +196,46 @@ do
 	page:ClearAllChildren()
 	LookPics.step()
 	check(LookPics.stats().slots == 0, "the list gone: nothing left")
+end
+print("5. armour and charms: each shows on the body and has its own picture")
+do
+	process.env.LIFESIM_GAME = "BitLeveling"
+	local gear = Loader.pack(shared).gear
+	local OneLook, R6Rig = Loader.require(shared.Hunter.OneLook), Loader.require(shared.Hunter.R6Rig)
+	local ItemPreview = Loader.require(client.UI.ItemPreview)
+	local function pieces(m)
+		local out = {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and (p:GetAttribute("GarbMesh") or p.Transparency < 0.99) then
+				table.insert(out, string.format("%s %s %.2f %.2f", tostring(p:GetAttribute("GarbMesh") or p.Name), tostring(p.Color), p.Size.X, p.CFrame.Position.Y))
+			end
+		end
+		table.sort(out)
+		return table.concat(out, "\n")
+	end
+	local function body(g) return pieces(R6Rig.build(Looks.DEFAULT, OneLook.opts({ rank = 6, class = "fighter", gear = g }))) end
+	local bare = body({})
+	local unseen, twins, nopic, seen, n = {}, {}, {}, {}, 0
+	for id, g in gear do
+		if type(g) ~= "table" or g.wearable or (g.slot ~= "armor" and g.slot ~= "charm") then continue end
+		n += 1
+		local on = body({ [g.slot] = id })
+		if on == bare then table.insert(unseen, g.name) end
+		if g.slot == "armor" then
+			if seen[on] then table.insert(twins, g.name .. " = " .. seen[on]) end
+			seen[on] = g.name
+		end
+		if n % 4 == 0 or g.slot == "armor" or Accessories.GEAR_LOOK[id] then
+			local screen = I.new("ScreenGui")
+			local h = ItemPreview.has(id) and ItemPreview.item(screen, id, {})
+			local m = h and h.viewport:FindFirstChildOfClass("Model")
+			if not h or h.fallback or not m or pieces(m) == "" then table.insert(nopic, g.name) end
+			screen:Destroy()
+		end
+	end
+	check(#unseen == 0, n .. " armours and charms: all show when you wear them", unseen)
+	check(#twins == 0, "no two armours look the same", twins)
+	check(#nopic == 0, "and each has its picture in the shop and the bag", nopic)
 end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")
 if fails > 0 then process.exit(1) end

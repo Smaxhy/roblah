@@ -628,6 +628,7 @@ local function wearHunter(): any
 					Wearables = require(h:WaitForChild("Wearables") :: any),
 					R6Rig = require(h:WaitForChild("R6Rig") :: any),
 					GarbSets = require(h:WaitForChild("GarbSets") :: any),
+					Accessories = require(h:WaitForChild("Accessories") :: any),
 				}
 			end
 		end)
@@ -663,7 +664,7 @@ local function shoeOf(w: any): string?
 	return M.GarbSets.WORN_BOOTS[w.id] or "boots"
 end
 -- the accessory's own parts (a template Model, or nil when the rig can't draw it); "shoes:<id>" is
--- a pair of shoes
+-- a pair of shoes, "armor:<gear id>" the armour of the Gear page (GarbSets.WORN_ARMOR) as it hangs on nobody
 local function pieceOf(accId: string): Model?
 	local hit = pieceCache[accId]
 	if hit ~= nil then
@@ -686,8 +687,14 @@ local function pieceOf(accId: string): Model?
 		end
 		local opts = table.clone(STAND_OPTS)
 		local shoe = string.match(accId, "^shoes:(.+)$")
+		local suit = string.match(accId, "^armor:(.+)$")
 		local mesh: { [string]: boolean } = {}
-		if shoe then
+		if suit then
+			for _, r in M.GarbSets.WORN_ARMOR[suit].pieces do
+				mesh[r[1]] = true
+			end
+			opts.armorGear = suit
+		elseif shoe then
 			for _, r in M.GarbSets.shoes(shoe) do
 				mesh[r[1]] = true
 			end
@@ -699,7 +706,7 @@ local function pieceOf(accId: string): Model?
 		local fresh: { BasePart } = {}
 		for _, p in partsOf(worn) do
 			seen[p.Name] = (seen[p.Name] or 0) + 1
-			if shoe then
+			if shoe or suit then
 				if mesh[string.match(tostring(p:GetAttribute("GarbMesh") or ""), "^([%w_]+)%.") or ""] then
 					table.insert(fresh, p)
 				end
@@ -795,8 +802,11 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	opts = opts or {}
 	local M = wearHunter()
 	local w = M and M.Wearables.find(id)
+	-- (a charm or a cosmetic accessory, and the Gear page's armour, are drawn the same way)
+	local acc = if M and not w then M.Accessories.find(M.Accessories.GEAR_LOOK[id] or id) else nil
+	local suit = if M and not w and not acc then M.GarbSets.WORN_ARMOR[id] else nil
 	local rarity = w and w.rarity or "common"
-	local color = ItemPreview.rarityColor(rarity)
+	local color = if acc then ItemPreview.gradeColor(string.find("EDCBAS", acc.grade, 1, true)) else ItemPreview.rarityColor(rarity)
 	local tagText = if w then (w.gradeLetter or "?") .. " · " .. string.upper(M.Wearables.RARITY_NAMES[rarity] or rarity) else nil
 	local f, vp = holder(parent, opts, color, tagText)
 	vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(color, 0.15)
@@ -804,10 +814,10 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	local accId = nil
 	pcall(function()
 		local shoe = shoeOf(w)
-		accId = if shoe then "shoes:" .. shoe else w and M.Wearables.visualOf(w)
+		accId = if shoe then "shoes:" .. shoe elseif acc then acc.id elseif suit then "armor:" .. id else w and M.Wearables.visualOf(w)
 	end)
 	local model = accId and clonePiece(accId)
-	if model and w.slot == "feet" and type(w.color) == "table" then
+	if model and w and w.slot == "feet" and type(w.color) == "table" then
 		for _, p in partsOf(model) do
 			if string.match(p.Name, "_trim$") then
 				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
@@ -817,7 +827,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false
-		local icon = "misc.star"
+		local icon = if Theme.isHunter() then "slot.charm" else "misc.star"
 		for _, s in (M and M.Wearables.SLOTS) or {} do
 			if w and s.kind == w.slot then
 				icon = if Theme.isHunter() then "slot." .. w.slot else s.icon
@@ -931,12 +941,22 @@ local function kindOf(id: any): string?
 		return "weapon"
 	elseif string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_" then
 		return "wearable"
+	end
+	local M = wearHunter()
+	if M and (M.GarbSets.WORN_ARMOR[id] or M.Accessories.GEAR_LOOK[id] or M.Accessories.find(id)) then
+		return "wearable"
 	elseif string.sub(id, 1, 7) == "gw_ride" then
 		return "ride"
 	elseif string.sub(id, 1, 6) == "vault_" or (string.sub(id, 1, 3) == "gw_" and not string.find(id, "pendant") and not string.find(id, "charm")) then
 		return "armor"
 	end
 	return nil
+end
+
+-- has it a picture of its own? (a list asks before it makes room for one)
+function ItemPreview.has(id: any): boolean
+	local is = kindOf(id)
+	return is == "weapon" or is == "wearable"
 end
 
 -- (what an id says it is comes before the word beside it: a weapon handed in as "gear", or as an

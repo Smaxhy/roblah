@@ -128,7 +128,7 @@ end
 local PICTURE = 84
 local function pictured(item: any): boolean
 	local id = item and item.id
-	return type(id) == "string" and (string.sub(id, 1, 2) == "w_" or string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_")
+	return ItemPreview.has(id)
 end
 local function taller(items: { any }): number
 	for _, item in items do

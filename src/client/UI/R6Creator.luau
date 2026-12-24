@@ -40,6 +40,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady")) :: any
 local LookPics = require(script.Parent:WaitForChild("LookPics")) :: any -- (a picture for every option)
+local ItemPreview = require(script.Parent:WaitForChild("ItemPreview")) :: any -- (an accessory's own picture)
 local C, F = Theme.colors, Theme.fonts
 -- (Kit: the tab strip that scrolls, its ends that fade, the tab you're on brought into view)
 local okKit, Kit = pcall(function()
@@ -874,7 +875,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local slotInfo = accSlot and Accessories.slotInfo(accSlot)
 		local title = (if slotInfo then slotInfo.name else "Every slot") .. " · " .. (if accClass == "all" then "every class" else Accessories.CLASS_NAMES[accClass])
 		header(body, title, 6, #list .. " pieces · E to S" .. (if slotInfo then " · " .. slotInfo.max .. " at once" else ""))
-		local g = grid(body, 7, UDim2.fromOffset(236, 64), 6)
+		local PIC = 68
+		local g = grid(body, 7, UDim2.fromOffset(236, 76), 6)
 		for i, a in list do
 			local on = table.find(worn, a.id) ~= nil
 			local shut = accLocked(a.id)
@@ -884,22 +886,21 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			corner(b, 8)
 			stroke(b, if on then ACCENT else C.stroke, if on then 0 else 0.6, 1)
 			if shut then
-				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -4), Size = UDim2.new(1, -46, 0, 13), BackgroundTransparency = 1, Text = "LOCKED · " .. Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 2 }, b)
+				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -5), Size = UDim2.new(1, -PIC - 18, 0, 13), BackgroundTransparency = 1, Text = "LOCKED · " .. Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 2 }, b)
 			end
-			local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = rankColor(a.grade):Lerp(Color3.new(0, 0, 0), 0.45), Text = a.grade, TextColor3 = rankColor(a.grade):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 14 }, b)
+			local badge = make("TextLabel", { Name = "Grade", ZIndex = 4, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = rankColor(a.grade):Lerp(Color3.new(0, 0, 0), 0.45), Text = a.grade, TextColor3 = rankColor(a.grade):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 14 }, b)
 			corner(badge, 100)
-			-- its colours: the piece and its stone
-			local sw = make("Frame", { Position = UDim2.fromOffset(10, 38), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = c3(a.color), BorderSizePixel = 0 }, b)
-			corner(sw, 100)
-			local gem = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(9, 9), Rotation = 45, BackgroundColor3 = c3(a.glow or a.color):Lerp(Color3.new(1, 1, 1), if a.glow then 0 else 0.3), BorderSizePixel = 0 }, sw)
-			local _ = gem
-			make("TextLabel", { Position = UDim2.fromOffset(40, 6), Size = UDim2.new(1, -46, 0, 18), BackgroundTransparency = 1, Text = a.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
+			-- (the piece itself, its grade in the corner)
+			local box = make("Frame", { Name = "PictureBox", Active = false, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(0, PIC, 1, -8), BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.3), BorderSizePixel = 0, ClipsDescendants = true }, b)
+			corner(box, 6)
+			ItemPreview.lazy(box, a.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 2 })
+			make("TextLabel", { Name = "Name", Position = UDim2.fromOffset(PIC + 12, 6), Size = UDim2.new(1, -PIC - 18, 0, 18), BackgroundTransparency = 1, Text = a.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
 			local si = Accessories.slotInfo(a.slot)
 			local slotName = if si then si.name:gsub(" &.*$", "") else a.slot
 			local who = if a.class == "any" then "" else Accessories.CLASS_NAMES[a.class] .. " · "
 			-- (locked: who and where on one line, the way to get it under it; its effect shows on
 			-- the buy card when it is tried on)
-			make("TextLabel", { Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -46, 0, if shut then 14 else 33), BackgroundTransparency = 1, Text = if shut then who .. slotName else who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, b)
+			make("TextLabel", { Position = UDim2.fromOffset(PIC + 12, 25), Size = UDim2.new(1, -PIC - 18, 0, if shut then 28 else 46), BackgroundTransparency = 1, Text = if shut then who .. slotName else who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, b)
 			b.Activated:Connect(function()
 				pick("accessories", Looks.toggleAccessory(look.accessories, a.id))
 				local foc = SLOT_FOCUS[a.slot]
