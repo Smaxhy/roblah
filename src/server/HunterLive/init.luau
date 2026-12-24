@@ -363,8 +363,15 @@ function HunterLive.install(S)
 
 	-- a mana crystal where something fell (canon: monsters carry them); now and then a weapon
 	-- (group: dungeonId, the Gate it fell in, makes it everyone's own there: Dungeon.claimDrop)
-	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?, enchanted: boolean?, forceCase: boolean?)
+	-- (big: "boss", "mid", "elite", or true: it glows. How often the crystal is of the monster's own
+	-- rank, and how often a weapon lies beside it: Hunter/Drops)
+	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?, big: any?, forceCase: boolean?)
 		local y = floorY or 0
+		local Drops = require(Shared.Hunter.Drops) :: any -- (in here: install is near its limit of locals)
+		local enchanted = big and true or false
+		local from = if type(big) == "string" then big elseif big then "boss" else nil
+		local whole = rank
+		rank = Drops.grade(rank, math.random(), from)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
 		local look = CRYSTAL_LOOK[r]
 		local c = Instance.new("Part")
@@ -411,7 +418,7 @@ function HunterLive.install(S)
 		prompt.MaxActivationDistance = 8
 		prompt.Parent = c
 		c.Parent = crystals
-        if forceCase or math.random() < (if enchanted then .31 else .135) then
+        if forceCase or math.random() < Drops.cache(whole, from) then
 			local box = Instance.new("Part")
 			box.Name = "WeaponCache"
 			box.Anchored = true
@@ -433,7 +440,7 @@ function HunterLive.install(S)
             for _,x in {-.57,.57} do trim(Vector3.new(.14,1.04,1.12),x,0,0,false) end
             trim(Vector3.new(1.63,.045,1.03),0,.2,0,true)
             trim(Vector3.new(.27,.29,.12),0,.12,-.55,true)
-			box:SetAttribute("Rank", rank)
+			box:SetAttribute("Rank", whole)
 			box:SetAttribute("Weapon", true)
 			box:SetAttribute("Expires", os.clock() + 120)
 			box:SetAttribute("Dungeon", dungeonId) -- (group)
@@ -5641,7 +5648,7 @@ function HunterLive.install(S)
 		end
 		return {
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
-			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor } else nil, worn = worn,
+			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = life.gear.feet } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
 			unlocked = if #pieces > 0 or #sets > 0 then { pieces = pieces, sets = sets } else nil,
 		}
