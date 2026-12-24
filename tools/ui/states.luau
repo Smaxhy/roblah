@@ -77,6 +77,15 @@ function States.together(h, trading: boolean)
 	h.wait(0.5)
 end
 
+-- the fight goes on: both sides whole again, so no picture of it ends it
+function States.fresh(h)
+	local life = h.serverLife()
+	local b = life and life.battle
+	if b then
+		b.hp = b.maxHp
+		life.stats.vitality = math.max(life.stats.vitality or 0, life.maxHealth or 100)
+	end
+end
 -- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
 -- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
 -- now, so each kind of moment gets its picture whichever boss is up
@@ -2097,6 +2106,7 @@ local STATES = {
 		note = "A turn played: ATTACK, a tap on the timing bar, and the turn's line, the log and the Health bars after it.",
 		pack = "BitLeveling",
 		run = function(h)
+			States.fresh(h)
 			if States.pack ~= "BitLeveling" then
 				h.assert(h.press("Move_1"), "no first move")
 				h.wait(3)
@@ -2127,6 +2137,7 @@ local STATES = {
 		note = "ORDERS: what your party does (your call, all out, protect me, heal me).",
 		pack = "BitLeveling",
 		run = function(h)
+			States.fresh(h)
 			h.press("Back")
 			h.wait(0.3)
 			h.assert(h.press("Act_order"), "no ORDERS")
@@ -2139,6 +2150,7 @@ local STATES = {
 		note = "The timing bar after ATTACK: tap while the marker is in the bright zone (Space on a PC), dead centre for a critical.",
 		pack = "BitLeveling",
 		run = function(h)
+			States.fresh(h)
 			h.assert(h.press("Order_protect"), "no PROTECT ME")
 			h.wait(0.4)
 			h.assert(h.press("Act_attack"), "no ATTACK")
