@@ -16,6 +16,8 @@
 		BlowSteer.blow(model, move, aim, o) -> { x, y, z }?   the point to send as the blow's aim
 		                          move: a move of Hunter/ComboStrings; aim: { x, y, z }? the mouse's;
 		                          o = { heavy, locked }
+		BlowSteer.rush()          one of yours fell: for RUSH seconds the next blow carries you further,
+		                          so you go from one foe into the next without a walk between
 		BlowSteer.step(dt)        every frame
 		BlowSteer.stop()          a dash, a stun: let go of everything at once
 		BlowSteer.pick(model, look, reach, o) -> model?, Vector3?    the foe a blow would go for
@@ -26,6 +28,18 @@ BlowSteer.TURN = 26 -- how fast the body comes round (a rate: about 0.08 s to ne
 BlowSteer.FASTEST = 78 -- studs a second at the most
 -- how much of your walk is left while a blow of each weight is on its way
 BlowSteer.WALK = { light = 0.75, medium = 0.55, heavy = 0.4, crushing = 0.3 }
+
+BlowSteer.RUSH = 1.6 -- (seconds after a kill)
+BlowSteer.RUSH_BY = 7 -- (studs further, and never more than RUSH_MOST in all)
+BlowSteer.RUSH_MOST = 13
+BlowSteer.RUSHING = 95 -- (and quicker: it leaves the moment it is pressed)
+local rushTill = -1
+function BlowSteer.rush()
+	rushTill = os.clock() + BlowSteer.RUSH
+end
+function BlowSteer._rushOver() -- (tests)
+	rushTill = -1
+end
 
 local mods: { [string]: any } = {}
 local function mod(name: string): any
@@ -141,6 +155,10 @@ function BlowSteer.blow(model: any, move: any, aim: any, o: any?): { number }?
 	local reach = move.reach or (G.hitbox(family, o ~= nil and o.heavy) + (move.more or 0))
 	local weight = WF.weightOf(family)
 	local lead = move.lead or (if far then 0 elseif move.light then 3.4 + WF.of(family).step * 0.12 else 5)
+	local rushing = not far and not move.air and lead > 0 and os.clock() < rushTill
+	if rushing then
+		lead = math.max(lead, math.min(lead + BlowSteer.RUSH_BY, BlowSteer.RUSH_MOST))
+	end
 	local foe, at = BlowSteer.pick(model, look, if far then 24 else reach + lead + 2.5, o)
 	local dir, send = look, aim
 	if foe and at and not far then
@@ -153,7 +171,7 @@ function BlowSteer.blow(model: any, move: any, aim: any, o: any?): { number }?
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 	local s: any = {
 		model = model, root = root, hum = hum, dir = dir, t = 0, hit = move.hit, last = move.last or move.hit, foe = foe, move = move,
-		size = if foe then tonumber(foe:GetAttribute("Size")) or 1 else 1, lead = lead, gone = 0, stand = math.max(3, reach * 0.62), rotate = hum.AutoRotate ~= false, turned = false,
+		size = if foe then tonumber(foe:GetAttribute("Size")) or 1 else 1, lead = lead, gone = 0, rushing = rushing, stand = math.max(3, reach * 0.62), rotate = hum.AutoRotate ~= false, turned = false,
 		carry = grounded and not far and foe ~= nil and lead > 0, hold = (move.last or move.hit) + 0.06,
 	}
 	-- (a rush with nothing to rush at still goes: half as far)
@@ -245,8 +263,8 @@ function BlowSteer.step(dt: number)
 				-- (there: stopped dead, the weight behind the blow and not under it)
 				s.carry = false
 				root.AssemblyLinearVelocity = Vector3.new(v.X * 0.1, v.Y, v.Z * 0.1)
-			elseif s.t > (s.move.wind or s.hit * 0.45) * 0.55 then
-				local speed = math.min(BlowSteer.FASTEST, go / math.max(left, dt))
+			elseif s.rushing or s.t > (s.move.wind or s.hit * 0.45) * 0.55 then
+				local speed = math.min(if s.rushing then BlowSteer.RUSHING else BlowSteer.FASTEST, go / math.max(left, dt))
 				s.gone += speed * dt
 				root.AssemblyLinearVelocity = Vector3.new(s.dir.X * speed, v.Y, s.dir.Z * speed)
 			end
