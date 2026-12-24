@@ -15,11 +15,10 @@
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
-local Workspace = game:GetService("Workspace")
 
 local Music = require(script.Parent:WaitForChild("Music")) :: any
 
-local Watch = {}
+local Watch: any = {}
 Watch.EVERY = 0.5
 Watch.LINGER = 9
 Watch.WAVES = 25 -- (more of them are on their way: the track waits longer)
@@ -79,7 +78,8 @@ local function awake(monsters: any, reach: number): (number, boolean)
 			local part = m.PrimaryPart or m:FindFirstChild("HumanoidRootPart")
 			if hum and part and hum.Health > 0 and (part.Position - root.Position).Magnitude < reach then
 				n += 1
-				heavy = heavy or m:GetAttribute("Elite") == true or m:GetAttribute("Mid") == true
+				-- (an elite's mark is the name of what makes it one)
+				heavy = heavy or m:GetAttribute("Elite") ~= nil or m:GetAttribute("Boss") ~= nil
 			end
 		end
 	end
@@ -133,20 +133,26 @@ local function inGate(g: any, look: any, now: number): string
 	local trial = isTrial(g)
 	local kind = g.kind
 	local fightCue = Sc.fight(g.rank, kind, trial)
+	-- (the Red Forest's last stand: everything it has)
+	local last = type(g.forest) == "table" and g.forest.last == true
+	if last then
+		fightCue = "bossLast"
+	end
 
 	-- the boss, from its entrance to its end
 	local b = g.boss
 	if type(b) == "table" and (tonumber(b.hp) or 1) > 0 then
 		local own = bossOf(g, b.mid)
 		local boss = S.boss
-		if not boss or boss.own ~= own then
+		-- (the Red Forest has two: the second one's is its own)
+		if not boss or boss.own ~= own or (boss.name and boss.name ~= b.name) then
 			boss = { own = own, cue = own }
 			S.boss = boss
 			if not b.mid then
 				Music.prepare("bossLast")
 			end
 		end
-		boss.over = now + 4
+		boss.over, boss.name = now + 4, b.name
 		if not b.mid and not boss.last then
 			local phases = tonumber(b.phases) or 1
 			local low = (tonumber(b.hp) or 1) / math.max(1, tonumber(b.maxHp) or 1)
@@ -172,8 +178,10 @@ local function inGate(g: any, look: any, now: number): string
 			S.fight = { cue = fightCue }
 		end
 		-- (an elite lifts it, and it stays there till the fight is over)
-		if (heavy or (room and room.mid)) and not trial then
+		if (heavy or (room and room.mid)) and not trial and not last then
 			S.fight.cue = "elite"
+		elseif last then
+			S.fight.cue = fightCue
 		end
 		S.fight.over = now + Watch.LINGER
 	elseif S.fight and room and room.waves and (tonumber(room.wave) or 1) < (tonumber(room.waves) or 1) then
@@ -234,9 +242,12 @@ local function outside(look: any, now: number): string
 	local isle = place == "saltwind" or place == "jeju"
 	-- (a scuffle in the street is a fight once blows land)
 	if now - S.struck < Watch.LINGER then
-		local n = awake(look.monsters, Watch.CITY_NEAR)
+		local n, heavy = awake(look.monsters, Watch.CITY_NEAR)
 		if n > 0 or S.fight then
 			S.fight = S.fight or { cue = if isle then "islandFight" else "fight" }
+			if heavy and not isle then
+				S.fight.cue = "elite"
+			end
 			return S.fight.cue
 		end
 	end

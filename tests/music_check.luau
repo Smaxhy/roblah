@@ -472,7 +472,7 @@ run(9)
 check(key() == nil, "then it eases out, and there is quiet", key())
 run(12)
 check(done().cue == "walkIce" and key() ~= nil, "and the walk comes back")
-monster(30, { Elite = true })
+monster(30, { Elite = "swift" })
 run(3)
 check(inCue("elite"), "an elite has its own", key())
 kill()
@@ -558,6 +558,17 @@ local function one(label, cue, o, boss)
 	kill()
 end
 one("a Red Gate", "redFight", { kind = "red" })
+g = theGate({ kind = "red", theme = "redforest", forest = { last = true } })
+g.state, g.room = "fight", nil
+monster(20)
+run(3)
+check(done().cue == "bossLast", "the Red Forest's last stand", done().cue)
+g.forest = {}
+g.boss = { name = "One", hp = 9, maxHp = 9, phase = 2, phases = 2 }
+run(3)
+g.boss = { name = "Two", hp = 9, maxHp = 9, phase = 1, phases = 2 }
+run(3)
+check(done().cue == "bossLow", "and its second boss is another boss", done().cue)
 one("a Double Dungeon", "doubleFight", { kind = "double" })
 one("a class trial", "trial", { twists = "Sealed Gate" })
 one("a guardian half way", "elite", {}, "mid")

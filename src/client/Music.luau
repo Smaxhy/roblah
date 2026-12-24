@@ -27,7 +27,7 @@
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
-local Music = {}
+local Music: any = {}
 Music.QUIET = "quiet"
 Music.TICK = 0.25
 Music.LOAD_WAIT = 5 -- seconds a track may take before another of the same mood is asked for too
