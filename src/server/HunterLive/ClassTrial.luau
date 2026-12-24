@@ -1,0 +1,500 @@
+--[[
+	A CLASS'S OWN TRIAL, RUN (Games/BitLeveling/ClassTrials says what each is). Dungeon builds the
+	Gate and does the rest; it asks here what a hall is for, when it is done, and what a foe's guard
+	lets through.
+
+		local CT = ClassTrial.install(H)          H: Dungeon's own helpers
+		CT.pick(life, class, story, saved?) -> def?   the class's own version of a trial's story Gate
+		CT.begin(inst, life)                      the Gate is built: start at the hall they had reached
+		CT.fill(inst, room, players) -> bool      a hall's foes (true: they are ours)
+		CT.boss(inst)                             the keeper has come out
+		CT.step(inst, room, now, dt, left) -> bool    is the hall done?
+		CT.objective(inst, room) -> string?       the line at the top
+		CT.cleared(inst, room)                    kept: next time starts after it
+		CT.fell(inst, player)                     what felled them, and what to do about it
+		CT.over(inst, outcome)                    the crown, then one free fight
+		CT.stepFree(inst, now)
+
+	A guard is a guard, never a multiplier for the Hunter: shut, a foe takes SHUT of a blow, as an
+	armored elite does; open, all of it.
+]]
+local ClassTrial = {}
+
+local SHUT = 0.2
+local OPEN = 3 -- (seconds it stays open once you've found the way in)
+local HAND_DOWN = 12
+local TRIES = 3 -- (a year)
+ClassTrial.TRIES, ClassTrial.SHUT, ClassTrial.OPEN = TRIES, SHUT, OPEN
+local FREE = 40 -- (the new kit in hand: seconds of it)
+local CROWN = { 3, 4, 5 } -- (the scene's length, by step)
+
+ClassTrial.CROWN = CROWN
+
+local ASK = {
+	answer = "Slip its blow, then strike",
+	string = "Only the end of a string gets through",
+	heavy = "Only heavy blows get through",
+	dash = "Strike it out of a dash",
+	turn = "Only the marked one can be hurt",
+	hand = "Bring down the Right Hand first",
+	none = "Nothing guards it now",
+}
+ClassTrial.ASK = ASK
+
+function ClassTrial.install(H: any): any
+	local CT: any = {}
+	local L = H.L
+	local all: any = nil
+	pcall(function()
+		all = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("ClassTrials"))
+	end)
+	CT.all = all
+
+	-- how far this Hunter has got in a trial: kept on the life, by class and step
+	local function keyOf(class: string, tier: number): string
+		return "trial_at_" .. class .. "_" .. tier
+	end
+	function CT.pick(class: string?, story: any): any
+		local tier = story and story.trial and story.trial.tier
+		local def = all and class and all[class] and tier and all[class][tier]
+		if not def then
+			return nil
+		end
+		local d = table.clone(def)
+		d.safe, d.rooms, d.class = true, d.stages, class
+		return d
+	end
+	function CT.begin(inst: any, life: any)
+		local def = inst.storyDef
+		if not def then
+			return
+		end
+		inst.trialLife = life
+		local at = math.clamp(math.floor(tonumber(life.flags[keyOf(def.class, def.trial.tier)]) or 0), 0, #inst.rooms - 1)
+		-- (the halls already taken stand open, and you start at the end of the last of them)
+		for i = 1, at do
+			local room = inst.rooms[i]
+			room.state = "cleared"
+			for _, d in { room.door } do
+				d:Destroy()
+			end
+			room.door = nil
+			for _, d in room.layout.doors or {} do
+				d:Destroy()
+			end
+		end
+		if at > 0 then
+			inst.at = at + 1
+			inst.state = "cleared"
+			inst.startedStage = at + 1
+			local c = inst.rooms[at].layout.center
+			local ahead = inst.rooms[at + 1].layout.center
+			inst.layout.entry = CFrame.lookAt(c + Vector3.new(0, 4, 0), Vector3.new(ahead.X, c.Y + 4, ahead.Z))
+		end
+	end
+
+	-- ── guards ──
+	local function striker(life: any): (any, any)
+		for player, w in L.walking do
+			local s = H.sessions[player]
+			if s and L.lifeOf(s) == life then
+				return player, w
+			end
+		end
+		return nil, nil
+	end
+	local function found(rule: string, m: any, player: any, w: any, now: number): boolean
+		local ch = player.Character
+		local path = tostring(ch and ch:GetAttribute("String") or "")
+		if rule == "answer" then
+			return (w.counterStr or 0) > now or string.sub(path, 1, 1) == "C"
+		elseif rule == "string" then
+			return w.blowEnd ~= nil and #path >= 3
+		elseif rule == "heavy" then
+			return w.blowEnd == "heavy" or string.sub(path, -1) == "H"
+		elseif rule == "dash" then
+			return string.sub(path, 1, 1) == "D" or now - (w.lastDash or -10) < 0.6
+		end
+		return false
+	end
+	local function guard(inst: any, m: any, rule: string)
+		m.trialRule = rule
+		m.trialOpen = 0
+		if m.trialGuard then
+			return
+		end
+		m.trialGuard = true
+		local under = m.guard or H.guardHit
+		m.guard = function(x: any, amount: number, crit: boolean?, life: any): (number, boolean?)
+			local now = os.clock()
+			local r = m.trialRule
+			if r and r ~= "none" and now > m.trialOpen then
+				local opened = false
+				if r ~= "turn" and r ~= "hand" then
+					local player, w = striker(life)
+					if player and w and found(r, m, player, w, now) then
+						opened = true
+						m.trialOpen = now + OPEN
+						-- (seen: the same mark an exposed foe carries, with nothing added to the blow)
+						if (m.exposedUntil or 0) < now then
+							m.exposeMult, m.exposedUntil = 1, now + OPEN
+						end
+					end
+				end
+				if not opened then
+					amount *= SHUT
+				end
+			end
+			return under(x, amount, crit, life)
+		end
+	end
+	local function ruleOf(stage: any, i: number): string?
+		if stage.rule == "mix" then
+			return stage.rules[(i - 1) % #stage.rules + 1]
+		end
+		return stage.rule
+	end
+
+	-- ── a hall ──
+	local function spotOf(room: any, i: number): Vector3
+		local s = room.layout.spawns or {}
+		return if #s > 0 then s[(i * 5 - 1) % #s + 1] else room.layout.center
+	end
+	local function send(inst: any, room: any, stage: any, i: number, hp: number?, kind: string?): any
+		local m = H.spawnInto(inst, room, spotOf(room, i), kind)
+		if m and hp then
+			m.hum.MaxHealth *= hp
+			m.hum.Health = m.hum.MaxHealth
+			m.lastHp = m.hum.Health
+		end
+		return m
+	end
+	local function say(inst: any, line: string, tone: string?)
+		H.fxTo(inst, "story", { who = "", line = line, tone = tone })
+	end
+	local function ring(inst: any, room: any, radius: number)
+		local c = room.layout.center
+		local n = 28
+		for i = 1, n do
+			local a = i / n * math.pi * 2
+			local p = Instance.new("Part")
+			p.Name = "TrialRing"
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Size = Vector3.new(0.35, 0.12, radius * 2 * math.pi / n * 0.6)
+			p.Material, p.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(236, 200, 112)
+			p.CFrame = CFrame.new(c.X + math.cos(a) * radius, room.layout.floorY + 0.12, c.Z + math.sin(a) * radius) * CFrame.Angles(0, -a, 0)
+			p.Parent = inst.layout.model
+		end
+	end
+	local function duel(inst: any, room: any, stage: any)
+		local T = room.trial
+		T.turn += 1
+		T.at = ruleOf(stage, T.turn)
+		T.foes = {}
+		for k = 1, stage.foes[T.turn] do
+			local m = send(inst, room, stage, T.turn * 3 + k, stage.hp, stage.kind)
+			if m then
+				table.insert(T.foes, m)
+				if T.at then
+					guard(inst, m, T.at)
+				end
+			end
+		end
+		if stage.each and T.at then
+			say(inst, ASK[T.at] .. ".", nil)
+		end
+	end
+	function CT.fill(inst: any, room: any, players: number): boolean
+		local def = inst.storyDef
+		local stage = def and def.stages and def.stages[room.index]
+		if not stage then
+			return false
+		end
+		if room.kind == "boss" then
+			room.waves = {}
+			return true -- (the keeper fights without a crowd)
+		end
+		room.waves = {}
+		room.event = nil
+		room.trial = { goal = stage.goal, turn = 0, t = 0, kills = 0, lastKill = os.clock(), sent = 0, sentAt = 0, players = players }
+		if stage.goal == "duel" then
+			duel(inst, room, stage)
+		elseif stage.goal == "hold" then
+			ring(inst, room, stage.radius)
+		end
+		say(inst, stage.name .. ". " .. stage.say)
+		return true
+	end
+	-- the keeper's own guard, a phase at a time
+	local function keeperPhase(inst: any, k: number)
+		local boss = inst.boss
+		local def = inst.storyDef
+		local p = def.keeper[math.clamp(k, 1, #def.keeper)]
+		boss.trialPhase = k
+		boss.trialAt = os.clock()
+		boss.trialTurn = 1
+		guard(inst, boss.m, ruleOf(p, 1) or "none")
+		say(inst, p.say, "danger")
+	end
+	function CT.boss(inst: any)
+		if inst.storyDef and inst.storyDef.keeper and inst.boss and not inst.boss.mid then
+			inst.boss.phases = #inst.storyDef.keeper
+			keeperPhase(inst, 1)
+		end
+	end
+	local function stepKeeper(inst: any, room: any, now: number)
+		local boss = inst.boss
+		local def = inst.storyDef
+		if not boss or H.hpOf(boss.m) <= 0 then
+			-- (its other half goes with it)
+			if room.hand and H.hpOf(room.hand) > 0 then
+				room.hand.hum.Health = 0
+			end
+			return
+		end
+		if (boss.phase or 1) ~= boss.trialPhase then
+			keeperPhase(inst, boss.phase or 1)
+			if room.hand and H.hpOf(room.hand) > 0 then
+				room.hand.hum.Health = 0
+			end
+		end
+		local p = def.keeper[math.clamp(boss.trialPhase, 1, #def.keeper)]
+		if p.rule == "mix" and now - boss.trialAt > (p.every or 12) then
+			boss.trialAt = now
+			boss.trialTurn += 1
+			boss.m.trialRule, boss.m.trialOpen = ruleOf(p, boss.trialTurn), 0
+			say(inst, ASK[boss.m.trialRule] .. ".")
+			H.tell(inst)
+		elseif p.rule == "hand" and (boss.m.inertUntil or 0) <= now then
+			if room.hand and H.hpOf(room.hand) <= 0 and not room.handDown then
+				room.handDown = now
+				boss.m.trialOpen = now + HAND_DOWN
+				boss.m.exposeMult, boss.m.exposedUntil = 1, now + HAND_DOWN
+				say(inst, "The Right Hand is down. Now, before it gets up!")
+			elseif not room.hand or (room.handDown and now - room.handDown > HAND_DOWN) then
+				room.handDown = nil
+				room.hand = send(inst, room, p, room.index + math.floor(now) % 5, 2.2, "minotaur_champion")
+			end
+		end
+	end
+
+	function CT.step(inst: any, room: any, now: number, dt: number, left: number): boolean
+		local def = inst.storyDef
+		if room.kind == "boss" then
+			stepKeeper(inst, room, now)
+			return left == 0
+		end
+		local stage = def.stages[room.index]
+		local T = room.trial
+		local done = false
+		if stage.goal == "duel" then
+			if left == 0 then
+				if T.turn >= #stage.foes then
+					done = true
+				elseif not T.nextAt then
+					T.nextAt = now + 1.6
+				elseif now >= T.nextAt then
+					T.nextAt = nil
+					duel(inst, room, stage)
+				end
+			elseif T.at == "turn" then
+				-- (one is open, then the other)
+				local up = {}
+				for _, m in T.foes do
+					if H.hpOf(m) > 0 then
+						table.insert(up, m)
+					end
+				end
+				if now >= (T.swapAt or 0) or not T.open or H.hpOf(T.open) <= 0 then
+					T.swapAt = now + 6
+					T.k = (T.k or 0) + 1
+					T.open = up[(T.k - 1) % math.max(1, #up) + 1]
+					for _, m in up do
+						local on = m == T.open or #up == 1
+						m.trialOpen = if on then now + 6.3 else 0
+						if on then
+							m.exposeMult, m.exposedUntil = 1, now + 6
+						else
+							m.exposedUntil = 0
+						end
+					end
+				end
+			end
+		else
+			-- (they keep coming: `alive` at a time)
+			for _, m in room.monsters do
+				if m.fallen and not m.trialCounted then
+					m.trialCounted = true
+					if stage.goal == "chain" then
+						T.kills = if T.kills > 0 and now - T.lastKill > stage.gap then 1 else T.kills + 1
+						T.lastKill = now
+					end
+				end
+			end
+			if stage.goal == "chain" then
+				if T.kills > 0 and now - T.lastKill > stage.gap then
+					T.kills = 0
+					say(inst, "Too slow. From one again.")
+				end
+				done = T.kills >= stage.count
+			else
+				local c, inside = room.layout.center, false
+				for _, player in H.standing(inst) do
+					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					if root and Vector3.new(root.Position.X - c.X, 0, root.Position.Z - c.Z).Magnitude <= stage.radius then
+						inside = true
+					end
+				end
+				T.inside = inside
+				T.t = math.max(0, T.t + (if inside then dt else -dt * 1.5))
+				done = T.t >= stage.time
+			end
+			if not done and left < stage.alive + (T.players - 1) * 2 and now >= T.sentAt then
+				T.sentAt = now + 0.9
+				T.sent += 1
+				local m = send(inst, room, stage, T.sent, stage.hp, nil)
+				if m then
+					m.summoned = true -- (nothing to collect from them: they never stop)
+				end
+			end
+		end
+		if done then
+			for _, m in room.monsters do
+				if H.hpOf(m) > 0 then
+					m.summoned = true
+					m.hum.Health = 0
+				end
+			end
+		end
+		local line = CT.objective(inst, room)
+		if line ~= T.said then
+			T.said = line
+			H.tell(inst)
+		end
+		return done
+	end
+	function CT.objective(inst: any, room: any): string?
+		local def = inst.storyDef
+		if not def or not room or room.state ~= "active" then
+			return nil
+		end
+		if room.kind == "boss" then
+			local m = inst.boss and inst.boss.m
+			return m and m.trialRule and (def.bossName .. ": " .. string.lower(string.sub(ASK[m.trialRule], 1, 1)) .. string.sub(ASK[m.trialRule], 2)) or nil
+		end
+		local stage, T = def.stages[room.index], room.trial
+		if not T then
+			return nil
+		end
+		if stage.goal == "duel" then
+			return (if #stage.foes > 1 then string.format("Duel %d of %d. ", T.turn, #stage.foes) else "") .. (T.at and ASK[T.at] or "")
+		elseif stage.goal == "hold" then
+			return string.format("Hold the ring: %d of %d seconds%s", math.floor(T.t), stage.time, if T.inside then "" else ". Get back in!")
+		elseif stage.goal == "chain" then
+			return string.format("%d of %d in a row, %d seconds apart", T.kills, stage.count, stage.gap)
+		end
+		return "Clear the hall"
+	end
+
+	-- ── kept, lost, won ──
+	function CT.cleared(inst: any, room: any)
+		local def, life = inst.storyDef, inst.trialLife
+		if def and life and life.flags and room.kind ~= "boss" then
+			local k = keyOf(def.class, def.trial.tier)
+			life.flags[k] = math.max(tonumber(life.flags[k]) or 0, room.index)
+		end
+	end
+	function CT.fell(inst: any, player: any)
+		local def = inst.storyDef
+		local room = inst.rooms[inst.at]
+		if not def or not room then
+			return
+		end
+		local tip, where
+		if room.kind == "boss" and inst.boss then
+			local k = math.clamp(inst.boss.trialPhase or 1, 1, #def.keeper)
+			tip, where = def.keeper[k].tip, def.bossName
+		else
+			local s = def.stages[room.index]
+			tip, where = s.tip, s.name
+		end
+		inst.felledBy = where
+		L.event:FireClient(player, { fx = "story", who = "Warden Seo", line = string.format("%s stopped you. %s", where, tip), tone = "danger" })
+	end
+	-- the crown: the scene's data (client/Cinematics "crowning"), then the kit in hand
+	function CT.over(inst: any, outcome: string)
+		local def, life = inst.storyDef, inst.trialLife
+		if not def or not life then
+			return
+		end
+		if outcome ~= "won" then
+			return
+		end
+		life.flags[keyOf(def.class, def.trial.tier)] = nil
+		local now = os.clock()
+		local long = CROWN[math.clamp(def.trial.tier, 1, 3)]
+		inst.freeFrom = now + long + 1
+		inst.freeUntil = inst.freeFrom + FREE
+		inst.closeAt = math.max(inst.closeAt or 0, inst.freeUntil + 20)
+		inst.freeSent = 0
+		for _, player in H.standing(inst) do
+			local w = L.walking[player]
+			if w then
+				w.invulnUntil = math.max(w.invulnUntil or 0, inst.freeUntil + 1)
+			end
+		end
+	end
+	function CT.stepFree(inst: any, now: number)
+		if not inst.freeUntil or now < inst.freeFrom then
+			return
+		end
+		local room = inst.rooms[#inst.rooms]
+		local left = 0
+		for _, m in table.clone(room.monsters) do
+			if H.hpOf(m) > 0 then
+				left += 1
+			elseif not m.fallen then
+				m.fallen = true
+				local r = m.model.PrimaryPart
+				if r then
+					L.fx("kill", { at = { r.Position.X, r.Position.Y, r.Position.Z }, rank = m.rank, kind = m.kind })
+				end
+				task.delay(0.8, function()
+					pcall(H.removeMonster, m)
+				end)
+			end
+		end
+		local anyone = #H.standing(inst) > 0
+		if now >= inst.freeUntil or not anyone then
+			inst.freeUntil = nil
+			for _, m in room.monsters do
+				if H.hpOf(m) > 0 then
+					pcall(H.removeMonster, m)
+					m.gone = true
+				end
+			end
+			if anyone then
+				say(inst, "That's what you are now. The way out is open.")
+			end
+			return
+		end
+		if inst.freeSent == 0 then
+			say(inst, "Nothing in here can hurt you now. Try what you've become.")
+		end
+		if left < 6 and inst.freeSent < 24 then
+			inst.freeSent += 1
+			local m = send(inst, room, nil, inst.freeSent, 0.7, nil)
+			if m then
+				m.summoned = true
+			end
+		end
+	end
+	return CT
+end
+
+-- ── tries: three a year, said before you go in ──
+function ClassTrial.left(flags: any, age: number): number
+	return if flags.up_try_age == age then math.max(0, TRIES - (tonumber(flags.up_tries) or 0)) else TRIES
+end
+
+return ClassTrial

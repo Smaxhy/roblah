@@ -597,7 +597,7 @@ function Dungeon.install(L: any)
 	end
 	D.storyDefs = storyDefs
 	local function storyOf(inst: any): any
-		return inst.story and storyDefs[inst.story]
+		return inst.storyDef or (inst.story and storyDefs[inst.story])
 	end
 	-- a practice Gate or a class trial's: whoever falls in one is pulled out alive
 	local function safeGate(inst: any): boolean
@@ -758,6 +758,9 @@ function Dungeon.install(L: any)
 			objective = "The Gate is cleared. Take what's here, then walk into the EXIT light or press EXIT GATE."
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
+		end
+		if inst.storyDef and not inst.done and inst.state ~= "cleared" then
+			objective = D.classTrial.objective(inst, room) or objective
 		end
 		local w = player and L.walking[player]
 		local out = {
@@ -1501,6 +1504,10 @@ function Dungeon.install(L: any)
 		room.wokeAt = os.clock()
 		room.monsters = {}
 		room.total = 0
+		if inst.storyDef and D.classTrial.fill(inst, room, players) then
+			setTraps(inst, room)
+			return
+		end
 		local story = storyOf(inst)
 		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
@@ -1576,6 +1583,9 @@ function Dungeon.install(L: any)
 		end
 		if room.kind == "boss" and room.bossId then
 			spawnBoss(inst, room)
+			if inst.storyDef then
+				D.classTrial.boss(inst)
+			end
 			inst.state = "boss"
 		else
 			inst.state = "fight"
@@ -3764,10 +3774,13 @@ function Dungeon.install(L: any)
 		if outcome == "won" then
 			pcall(exitGate, inst)
 		end
+		if inst.storyDef then
+			D.classTrial.over(inst, outcome)
+		end
 		endSurge(inst)
 		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
-		if outcome == "won" or outcome == "lost" then
+		if (outcome == "won" or outcome == "lost") and not inst.freeUntil then -- (a class trial won has its crowning)
 			local last = inst.rooms[#inst.rooms]
 			local c = if last then last.layout.center else Vector3.zero
 			cineTo(inst, { kind = if outcome == "won" then "gateCleared" else "gateFailed", at = v3t(c), title = inst.title, rank = inst.rank, red = inst.kind == "red" or nil })
@@ -3904,6 +3917,9 @@ function Dungeon.install(L: any)
 		local salt = if D.salt ~= nil then D.salt else (os.time() % 9973) * 13 + math.random(0, 999)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
+		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
+		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story) else nil
+		story = ownTrial or story
 		-- A CLASS TRIAL is measured against the Hunter walking it: it is built at their own rank
 		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
 		-- top. It used to be an S-rank Gate for everyone, so a B- or A-rank Hunter met rooms of
@@ -4092,6 +4108,10 @@ function Dungeon.install(L: any)
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
 		if spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
+		end
+		if ownTrial then
+			inst.storyDef = ownTrial
+			D.classTrial.begin(inst, life)
 		end
 		instances[inst.id] = inst
 		portal(inst)
@@ -4420,6 +4440,7 @@ function Dungeon.install(L: any)
         if not inst.lifeRefs or inst.lifeRefs[player] ~= lifeOfPlayer(player) then return false end
         if inst.players[player]=="down" then return true end
         inst.players[player]="down"
+        if inst.storyDef then D.classTrial.fell(inst,player) end
         if #standing(inst)>0 then
             G.onDown(inst,player)
             tell(inst)
@@ -5140,6 +5161,9 @@ function Dungeon.install(L: any)
 			end
 		end
 		local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
+		if inst.storyDef then
+			return D.classTrial.step(inst, room, now, dt, left)
+		end
 		return left == 0 and not waiting
 	end
 
@@ -6058,6 +6082,9 @@ function Dungeon.install(L: any)
 		if st and st.beats and st.beats.cleared then
 			sayLines(inst, st.beats.cleared[room.index])
 		end
+		if inst.storyDef then
+			D.classTrial.cleared(inst, room)
+		end
 		if room.seal then
 			pcall(function()
 				room.seal:Destroy()
@@ -6186,6 +6213,9 @@ function Dungeon.install(L: any)
 				tell(inst)
 			end
 			if inst.done then
+				if inst.freeUntil then
+					D.classTrial.stepFree(inst, now)
+				end
 				if now >= (inst.closeAt or 0) then
 					destroy(inst)
 				end
@@ -6278,6 +6308,10 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
+	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
+		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster,
+	})
 	D.instances = instances
 	D.folder = folder
 	return D
