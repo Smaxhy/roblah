@@ -309,7 +309,7 @@ end
 -- ── 1 and 2. the title, by who's playing ──
 local WANT = {
 	new = { Play = false, Tile_FRIENDS = false, Tile_CREATE = "character" },
-	life = { Tile_CONTINUE = "continue", Tile_CITY = "walk", Tile_CREATE = "character" },
+	life = { Tile_CONTINUE = "continue", Tile_CITY = "walk", ["More_CHARACTER"] = "character", Tile_LIVES = false },
 }
 for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, { "tall", "child" }, { "tablet", "life" }, { "phone", "new" } } do
 	local T = open(c[1], c[2])
@@ -395,10 +395,14 @@ do
 	check(T.last().name == "surnameSpin", "SPINS: the family name spin")
 	-- ── 4. slots ──
 	T.press("Back")
-	T.press("More_SLOTS")
+	T.press("Tile_LIVES")
 	T.press("Slot_2")
+	check(T.find("Go") ~= nil, "MY LIVES: a free place is the new life page")
+	T.press("Back")
+	T.press("Tile_LIVES")
+	T.press("Slot_3")
 	l = T.last()
-	check(l.name == "slots" and l.args[1] == 2, "SLOTS: picking one asks for that slot")
+	check(l.name == "slots" and l.args[1] == 3, "MY LIVES: pressing somebody goes on with them")
 	check(T.find("Wipe_1") == nil and T.find("Wipe_2") == nil and T.find("Wipe_3") ~= nil, "only a slot with a life you aren't playing can be cleared")
 	T.press("Wipe_3")
 	check(T.last().name == "slots" and T.find("Sure_3") ~= nil and T.find("Keep_3") ~= nil, "it asks first")

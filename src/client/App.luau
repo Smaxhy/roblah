@@ -3074,6 +3074,7 @@ function App.start()
 			hasLife = hasLife,
 			life = if hasLife then life else nil,
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
+			otherLives = state.meta and tonumber(state.meta.otherLives) or 0,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
 			modes = info.modes,
@@ -3093,6 +3094,22 @@ function App.start()
 					end
 				end,
 				newLife = function(diffId)
+					-- (the life you have is kept: is there a place for one more? Asked before you make
+					-- somebody, not after)
+					if info.keepLives ~= false and state.life and state.life.alive and state.meta and (tonumber(state.meta.otherLives) or 0) >= 2 then
+						local res = call("characterSlots", {})
+						if res and res.ok and res.free == false then
+							Alerts.push("All your places hold a life. Clear one first, or go on with it.", { level = "info" })
+							if title and title.page then
+								title.page("slots")
+							end
+							return
+						end
+					end
+					if state.life and state.life.alive then
+						-- (another person: nothing of this one's look goes with them)
+						state.creatorFresh, state.r6Saved = true, nil
+					end
 					state.difficulty = diffId
 					state.together = false
 					actions.showQuickStart(modeId)

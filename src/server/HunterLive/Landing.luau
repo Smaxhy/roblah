@@ -10,7 +10,7 @@
 local Workspace = game:GetService("Workspace")
 
 local Landing = {}
-Landing.FOR = 10 -- seconds it watches
+Landing.FOR = 30 -- seconds it watches (a slow phone is still loading long after it arrived)
 Landing.UNDER = 14 -- this far under the spot is a fall through the floor, not a kerb or a hill
 Landing.HOLD = 5
 
@@ -27,8 +27,11 @@ function Landing.watch(player: Player, model: any, at: CFrame, still: () -> bool
 		local by = os.clock() + Landing.FOR
 		while os.clock() < by do
 			task.wait(0.2)
+			if player.Character ~= model or not still() then
+				return
+			end
 			local root = model.PrimaryPart
-			if not root or player.Character ~= model or not still() then
+			if not root then
 				return
 			end
 			-- (far off sideways is a taxi, a home or a train: not a fall)
@@ -41,7 +44,7 @@ function Landing.watch(player: Player, model: any, at: CFrame, still: () -> bool
 					player:RequestStreamAroundAsync(at.Position, Landing.HOLD)
 				end)
 				task.wait(0.5)
-				if root.Parent then
+				if player.Character == model then
 					root.Anchored = false
 					pcall(function()
 						root:SetNetworkOwner(player)

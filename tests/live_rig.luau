@@ -168,6 +168,19 @@ function LiveRig.boot(opts: any?): any
 				if k == "Position" and real:IsA("BasePart") then
 					return real.CFrame.Position
 				end
+				if k == "Destroy" then
+					-- (gone, and still readable, as in Roblox: Lune raises on anything read off it)
+					return function()
+						real.Parent = nil
+					end
+				end
+				if (k == "AssemblyLinearVelocity" or k == "AssemblyAngularVelocity") and real:IsA("BasePart") then
+					-- (nothing moves by itself here: standing still unless something set it)
+					local okV, was = pcall(function()
+						return real[k]
+					end)
+					return if okV and was ~= nil then was else roblox.Vector3.zero
+				end
 				local okGet, v = pcall(function()
 					return real[k]
 				end)
@@ -312,7 +325,7 @@ function LiveRig.boot(opts: any?): any
 	local rsReal = I.new("Folder")
 	local remotes = I.new("Folder")
 	remotes.Name = "Remotes"
-	Loader.attach(shared, "Remotes", remotes)
+	Loader.attach(shared, "Remotes", wrap(remotes)) -- (or a kill's own FX fails and that step of the monsters with it)
 	local wsReal = I.new("Workspace")
 	env.workspace = wrap(wsReal)
 	local players = {}

@@ -2362,6 +2362,20 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 	if model:GetAttribute("BossLook") == bossId and not opts.force then
 		return 0
 	end
+	-- (a boss with a model of its own: Hunter/MonsterKit; the pieces below are for what has none)
+	local okK, MonsterKit = pcall(function()
+		return require(script.Parent:FindFirstChild("MonsterKit") :: any)
+	end)
+	local own = if okK and MonsterKit then MonsterKit.forBoss(bossId) else nil
+	if own then
+		local i = BossLooks.info(bossId)
+		local rank = math.clamp(tonumber(opts.rank) or (i and i.rank) or tonumber(model:GetAttribute("Rank")) or 4, 1, 6)
+		if MonsterKit.rebody(model, own, rank) then
+			model:SetAttribute("BossLook", bossId)
+			model:SetAttribute("BossLookParts", 0)
+			return 0
+		end
+	end
 	strip(model)
 	local root = model.PrimaryPart
 	if not root then
