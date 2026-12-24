@@ -123,6 +123,8 @@ Rig.run(h, function()
 	print("2. one press to your life")
 	-- (on a street a good way from home)
 	local street = Map.spawns[2] or Map.spawns[1]
+	h.call("hwGuildHome", { op = "return" }) -- (a first walk starts in your flat: out of its door)
+	h.wait(0.5)
 	stand(street + V3.new(14, 3, 6))
 	local spot = at()
 	ground = spot.Y - 3
@@ -226,7 +228,7 @@ Rig.run(h, function()
 		local ok = h.press("Menu_" .. id)
 		h.wait(0.8)
 		local open = if id == "skills" then h.has("ClassPages") elseif id == "friends" then h.has("FriendPages") elseif id == "map" then h.has("CityMap") else h.has("CityBattles")
-		check(ok and open, "Menu, " .. id .. ": its page opens")
+		check(ok and open, "Menu, " .. id .. ": its page opens", ok)
 		if id == "skills" then
 			for _, t in { { "moves", "Loadout" }, { "tree", "ProgressionPanel" }, { "class", "LadderPanel" } } do
 				h.press("Part_" .. t[1])
@@ -297,7 +299,7 @@ Rig.run(h, function()
 	hum.Health = 0
 	h.press("Corner_life")
 	h.wait(0.2)
-	check(says("You've fallen"), "down: it says so in one line")
+	check(says("You've fallen"), "down: it says so in one line", string.format("%s %s %s", tostring(walking()), tostring(hum.Health), tostring(me.Character and me.Character:GetAttribute("Down"))))
 	local t = 0
 	while walking() and t < 40 do
 		h.wait(0.5)
