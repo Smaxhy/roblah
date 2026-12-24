@@ -255,7 +255,11 @@ local function namedPictures(h)
 			h.assert(b:IsA("TextButton") and b.Active, "an option with a picture can't be pressed")
 			h.assert(name ~= nil and name.Visible and #name.Text > 0 and name.TextTransparency < 0.1, "an option with a picture has no name: " .. tostring(b:GetAttribute("Option")))
 			-- (two lines of 12 px letters, about 6.9 px each: a name longer than that is cut)
-			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and #name.Text * 6.9 <= 2 * name.AbsoluteSize.X * 0.92, "an option's name doesn't fit under its picture: " .. name.Text)
+			-- (tests/flows_check presses through without laying a page out: no width to measure there)
+			local okW, wide = pcall(function()
+				return name.AbsoluteSize.X
+			end)
+			h.assert(name.TextWrapped and name.TextTruncate == Enum.TextTruncate.None and (not okW or #name.Text * 6.9 <= 2 * wide * 0.92), "an option's name doesn't fit under its picture: " .. name.Text)
 			-- (the picture ends NAME_H over the foot of the tile; the name stands on the foot)
 			h.assert(box.Size.Y.Scale == 1 and box.Size.Y.Offset + box.Position.Y.Offset <= -30 and name.AnchorPoint.Y == 1 and name.Size.Y.Offset - name.Position.Y.Offset <= 31, "the picture is over the name")
 		end
