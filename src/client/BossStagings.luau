@@ -1744,7 +1744,7 @@ S.snowdrift = function(C)
 	end
 	C:shot(1.72, C:out(1.05, 0.1, 0.12), C:out(0.98, 0.08, 0.13), f + way * far + UP * (H * 0.55), f + way * far + UP * (H * 0.55), { ease = "linear", fov = { 46, 42 } })
 	C:shot(1.0, C:out(1.0, 0.22, 0.1), C:out(0.94, 0.18, 0.12), C:p(-0.1, 0, 0.55), C:p(0, 0, 0.58), { ease = "linear", fov = { 56, 52 } })
-	C:shot(1.9, C:out(1.12, -0.24, 0.07), C:out(0.96, -0.18, 0.14), C:p(0, 0, 0.52), C:p(0, 0, 0.62), { ease = "out", fov = { 62, 54 } })
+	C:shot(1.9, C:out(1.5, -0.24, 0.07), C:out(1.36, -0.18, 0.12), C:p(0, 0, 0.6), C:p(0, 0, 0.74), { ease = "out", fov = { 62, 56 } }) -- (it stands up: room over its head)
 	C:finish(3.7)
 	C.each = function(t: number)
 		-- (a gust is thickest at 1.72 and 2.72, when it changes place)

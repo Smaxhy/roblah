@@ -49,10 +49,12 @@ return function(S: any, help: any)
 			elseif i % 7 == 0 then
 				b = C:round(V(s * 0.5, s * 0.5, s * 0.5), F(p), rgb(150, 44, 60), M.Glass)
 			else
-				b = C:round(V(s * 1.7, s * 0.9, s * 1.7), F(p) * A(C.rng:NextNumber(-0.3, 0.3), a, C.rng:NextNumber(-0.3, 0.3)), gold:Lerp(rgb(120, 84, 36), C.rng:NextNumber(0, 0.5)), M.Metal)
+				b = C:round(V(s, s * 0.34, s), F(p) * A(C.rng:NextNumber(-0.3, 0.3), a, C.rng:NextNumber(-0.3, 0.3)), gold:Lerp(rgb(120, 84, 36), C.rng:NextNumber(0, 0.5)), M.Metal)
 			end
 			table.insert(heap, { b = b, cf = b and b.CFrame, d = V(cos(a), 0, sin(a)), u = u })
 		end
+		-- (the bulk of it: the coins lie on this, and it goes down under them when it breaks)
+		local mound = C:round(V(R * 2.1, H * 1.15, R * 2.1), F(f), gold:Lerp(rgb(90, 62, 28), 0.45), M.CorrodedMetal)
 		local curl = { Torso = rx(-64), Head = rx(-30), ArmR = rx(80), ArmL = rx(80), LegR = rx(70), LegL = rx(70) }
 		C:move(0, 0.01, C:feet(V(0, -H * 0.5, 0)))
 		C:pose(0, 0.01, curl)
@@ -74,11 +76,19 @@ return function(S: any, help: any)
 		C.each = function(t: number)
 			if not C.broke then
 				local breath = 1 + 0.03 * sin(t * 3.4)
+				if mound then
+					mound.CFrame = F(f + UP * ((breath - 1) * H * 0.5))
+				end
 				for _, q in heap do
 					if q.b then
 						q.b.CFrame = q.cf + UP * ((breath - 1) * H * q.u)
 					end
 				end
+			end
+			if C.broke and mound then
+				local k = clamp01((t - 2.9) / 0.45)
+				mound.CFrame = F(f - UP * (H * 0.62 * k))
+				mound.Transparency = clamp01(k * 2 - 1)
 			end
 			if coin then
 				local k = clamp01((t - 0.45) / 1.1)
