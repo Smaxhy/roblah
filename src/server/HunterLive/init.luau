@@ -804,6 +804,7 @@ function HunterLive.install(S)
 			local m = manaOf(player, session)
 			ch:SetAttribute("Mana", math.floor(m.cur))
 			ch:SetAttribute("ManaMax", m.max)
+			ch:SetAttribute("MoveCost", 1 + enchantsOf(lifeOf(session)).moveCost) -- (Hollow Well)
 			ch:SetAttribute("ManaRegen", math.floor(m.regen * 10) / 10)
 		end
 	end
@@ -2355,7 +2356,10 @@ function HunterLive.install(S)
 		local en = if by then NO_ENCHANTS else enchantsOf(life)
 		local share = m.hum.Health / math.max(1, m.hum.MaxHealth)
 		if en ~= NO_ENCHANTS then
-			target += Enchants.against(en, m.def and m.def.family, share, m.boss or m.elite ~= nil) - 1
+			local at = os.clock()
+			target += Enchants.against(en, m.def and m.def.family, share, m.boss or m.elite ~= nil, {
+				crit = crit == true, slowed = (m.slowUntil or 0) > at, burning = m.burning ~= nil and m.burning.untilT > at,
+			}) - 1
 		end
 		-- (builds) Last Cut on the nearly beaten; Red Rage as the striker's own Health falls
 		local bl = if by then NO_BUILD else buildLive(life)
@@ -2365,13 +2369,17 @@ function HunterLive.install(S)
 		if (bl.execute or 0) > 0 and share < 0.3 then
 			target += bl.execute
 		end
-		if (bl.rage or 0) > 0 and life then
+		-- (rage; and Last Ember, a great enchant: all of it, once they are under 35%)
+		if ((bl.rage or 0) > 0 or en.lowEdge > 0) and life then
 			for player in walking do
 				local session = S.sessions[player]
 				if session and lifeOf(session) == life then
 					local ph = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 					if ph and ph.MaxHealth > 0 then
-						target += bl.rage * math.clamp(1 - ph.Health / ph.MaxHealth, 0, 1)
+						target += (bl.rage or 0) * math.clamp(1 - ph.Health / ph.MaxHealth, 0, 1)
+						if ph.Health < ph.MaxHealth * 0.35 then
+							target += en.lowEdge
+						end
 					end
 					break
 				end
@@ -2443,13 +2451,15 @@ function HunterLive.install(S)
 		end
 		m.hum:TakeDamage(amount)
 		-- (enchants: Leech, a little Health back for the one who struck, at most 2% of theirs a blow)
-		if en.leech > 0 and life then
+		-- (and Last Meal, the pair: a kill gives back a share of it)
+		local meal = if en.killHeal > 0 and m.hum.Health <= 0 and not m.credited then en.killHeal else 0
+		if (en.leech > 0 or meal > 0) and life then
 			for player in walking do
 				local session = S.sessions[player]
 				if session and lifeOf(session) == life then
 					local ph = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 					if ph and ph.Health > 0 then
-						ph.Health = math.min(ph.MaxHealth, ph.Health + math.min(amount * en.leech, ph.MaxHealth * 0.02))
+						ph.Health = math.min(ph.MaxHealth, ph.Health + math.min(amount * en.leech, ph.MaxHealth * 0.02) + ph.MaxHealth * meal)
 					end
 					break
 				end
@@ -2515,6 +2525,14 @@ function HunterLive.install(S)
 			end
 		end
 		return true
+	end
+	-- (Red Tithe, a great enchant: a swing or a move that lands costs the one who struck a share of
+	-- their Health; it stops at the last tenth, so it never ends anybody)
+	local function tithe(h: Humanoid, life: any)
+		local n = enchantsOf(life).tithe
+		if n > 0 and h.Health > h.MaxHealth * 0.1 then
+			h.Health = math.max(h.MaxHealth * 0.1, h.Health - h.MaxHealth * n)
+		end
 	end
 	thornsBack = function(m: any, amount: number, life: any)
 		hurt(m, amount, life)
@@ -3022,6 +3040,12 @@ function HunterLive.install(S)
 			ab.heal *= healMul
 		end
 		local mana = manaOf(player, session)
+		-- (Hollow Well, a great enchant: every move costs more MP)
+		local well = enchantsOf(life)
+		if well.moveCost > 0 then
+			ab = table.clone(ab)
+			ab.mana = math.floor((ab.mana or 0) * (1 + well.moveCost) + 0.5)
+		end
 		if mana.cur < ab.mana then
 			event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
 			return
@@ -3049,7 +3073,7 @@ function HunterLive.install(S)
 		-- (Hunter/Abilities) carries its slot and tier
 		local base = PW.unit(life, "skill", {
 			rank = prank,
-			training = school * 0.04 + (ab.train or 0),
+			training = school * 0.04 + (ab.train or 0) + well.moves,
 			rise = (ab.mast or 0) + (ab.tierUp or 0),
 			moment = (dmgBuffOf(player) - 1) + (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) - 1 else 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0),
 		}) * weakened.of(player)
@@ -3081,7 +3105,7 @@ function HunterLive.install(S)
 			local surge=if slot=="G" and valid() then Surge.step(walk,class,slot,now,false) else nil
 			local earned=false
 			local runes=enchantsOf(life)
-			local refunded=false
+			local refunded,taken=false,false
 			local function earn()
 				if earned or not equipped.G or not valid() then return end
 				earned=true
@@ -3185,9 +3209,14 @@ function HunterLive.install(S)
                         payoff=1
                     end
 					earn()
-					if slot=="R" and runes.reprise and not refunded and valid() then
+					if not taken and valid() then
+						taken=true
+						tithe(h,life)
+					end
+					local back=if slot=="R" then runes.reprise elseif slot=="E" then runes.repriseE else nil
+					if back and not refunded and valid() then
 						refunded=true
-						mana.cur=math.min(mana.max,mana.cur+runes.reprise)
+						mana.cur=math.min(mana.max,mana.cur+back)
 						showMana(player,session)
 					elseif slot=="G" and runes.undertow and not ab.slow then
 						slowMonster(m,.78,runes.undertow)
@@ -4585,7 +4614,7 @@ function HunterLive.install(S)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
 		local en = enchantsOf(life)
 		if move.light and not move.flail and not plunge and en.momentum > 0 then
-			mult *= 1 + en.momentum * (math.min(step, 6) - 1)
+			mult *= 1 + en.momentum * (math.min(step, 6) - 1) + (if step >= 3 then en.chainEdge else 0)
 		end
 		local function infuse(m: any, dealt: number)
 			local el, lv = en.element, en.elementLv
@@ -4850,6 +4879,9 @@ function HunterLive.install(S)
 				-- (strings) it came down on something, or on nothing: Flow, the air, a miss's recovery
 				w.blowAt = nil
 				local whole = landedAny or hitAny
+				if landedAny then
+					tithe(h, life)
+				end
 				local flow = Strings.flow(st, at)
 				if whole and move.fin and landedAny then
 					if not move.air or move.slam then
