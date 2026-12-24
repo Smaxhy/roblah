@@ -17,8 +17,9 @@ local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local PressSign = {}
-local GOLD = Color3.fromRGB(255, 206, 110)
-local INK, BLACK, WHITE = Color3.fromRGB(14, 18, 28), Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+local T = Theme.tint
+local GOLD = T.gold
+local INK, BLACK, WHITE = T.panelLo, Color3.new(0, 0, 0), Color3.new(1, 1, 1)
 PressSign.CAPS = { pad = { L = "RB", H = "RT" }, touch = { L = "ATK", H = "HVY" } }
 PressSign.WORDS = { keys = { L = "LEFT CLICK", H = "RIGHT CLICK" }, pad = { L = "RB", H = "RT" }, touch = { L = "ATK", H = "HVY" } }
 
@@ -78,7 +79,7 @@ function PressSign.paint(f: any, state: string)
 		return
 	end
 	local lit = if state == "next" then tint:Lerp(WHITE, 0.35) else tint
-	local shell = if state == "done" then tint:Lerp(BLACK, 0.45) elseif state == "next" then Color3.fromRGB(118, 128, 152) else Color3.fromRGB(84, 92, 112)
+	local shell = if state == "done" then tint:Lerp(BLACK, 0.45) elseif state == "next" then T.faint else T.stroke:Lerp(T.faint, 0.35)
 	local clear = if state == "wait" then 0.5 else 0
 	f.BackgroundColor3, f.BackgroundTransparency = shell, clear
 	for _, side in { "Left", "Right" } do
