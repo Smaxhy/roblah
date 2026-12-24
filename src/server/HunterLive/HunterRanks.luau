@@ -92,8 +92,8 @@ function HunterRanksServer.install(L: any): any
 	-- this player's own entry, as the boards would show it
 	function R.entryOf(player: Player, session: any): any
 		local life = lifeOf(session)
-		if not life then
-			return nil
+		if not life or (life.battle and life.battle.dream) then
+			return nil -- (nobody, or a child dreaming of being somebody: BitLeveling/Dream)
 		end
 		local rank = rankOf(session)
 		local st = Prog and Prog.stateOf and Prog.stateOf(session) or nil

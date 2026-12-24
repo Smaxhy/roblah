@@ -69,7 +69,7 @@ function FIND.gate(at)
 			return "Go to the city", act("walkCity")
 		end
 	end
-	return FIND.year(at)
+	return FIND["do"](at)
 end
 function FIND.shop(at)
 	local h = hw()
@@ -92,6 +92,8 @@ function FIND.guild(at)
 		return nil, nil
 	elseif h.licensed and on.acts.openGuild then
 		return "Find a guild", act("openGuild", "directory")
+	elseif on.acts.openGuild then
+		return "Look at guilds", act("openGuild", "directory") -- (nobody is too young to look)
 	end
 	return FIND.gate(at)
 end

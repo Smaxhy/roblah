@@ -355,7 +355,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_red_" .. L,
 		title = "Red Gate",
-		text = "{gScene} Nobody outside can come in. The way out won't open until the boss is dead. The reading said {gRank}. It was wrong. {gInside}",
+		text = "{gScene} The way out stays shut until the boss is dead. The reading said {gRank}. It was wrong. {gInside}",
 		art = "red_gate",
 		tags = { "danger", "gate", "strange" },
 		choices = {

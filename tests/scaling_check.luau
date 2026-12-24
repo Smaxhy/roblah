@@ -50,7 +50,7 @@ do
 		last = v
 	end
 	check(ok and last < 2.3, "past a soft cap each point adds, and adds less")
-	check(Scaling.through(Scaling.points(0.5)) > 0.55 and Scaling.through(Scaling.points(0.05)) >= Scaling.ARMOUR_FLOOR, "armour adds up as points and never lets nothing through")
+	check(Scaling.through(Scaling.points(0.5)) > 0.55 and Scaling.through(Scaling.points(0.05)) >= Scaling.ARMOUR_FLOOR, "armor adds up as points and never lets nothing through")
 end
 
 -- ── the Gate's own numbers ──
@@ -1144,7 +1144,7 @@ do
 		table.insert(bits, string.format("%s %.0f%%/%.0f%%", Rig.LETTER[r], share * 100, big * 100))
 	end
 	check(ok, "no blow fells a prepared Hunter from full Health (a monster's blow / a raging boss's worst mark, of their Health: " .. table.concat(bits, ", ") .. ")")
-	check(rising and last > first * 1.15, string.format("and an S-rank Gate's blows are a bigger share of you than an E-rank's (%.1f%% against %.1f%%), through better armour", last * 100, first * 100))
+	check(rising and last > first * 1.15, string.format("and an S-rank Gate's blows are a bigger share of you than an E-rank's (%.1f%% against %.1f%%), through better armor", last * 100, first * 100))
 end
 
 if wantTable then

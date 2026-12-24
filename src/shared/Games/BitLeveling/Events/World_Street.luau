@@ -131,7 +131,7 @@ return K.worlds({
 	{
 		id = "wl_st_parade", title = "The Clear Parade", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 6, minYear = 3 },
-		text = "A mid-size guild has cleared an A-rank Gate in the hills above the city, and somebody in its marketing office has decided on a parade: an open-top bus, guild banners, the raid team in clean armour waving, a confetti cannon. At the very back of the bus, still dusty, sit the porters.",
+		text = "A mid-size guild has cleared an A-rank Gate in the hills above the city, and somebody in its marketing office has decided on a parade: an open-top bus, guild banners, the raid team in clean armor waving, a confetti cannon. At the very back of the bus, still dusty, sit the porters.",
 		choices = {
 			{ label = "Cheer for the raid team", result = { sanity = 2, charisma = 1, log = "The Tanker at the front caught your eye and raised his shield, and the whole street roared, and for a minute everything felt simple." } },
 			{ label = "Cheer for the porters", result = { charisma = 2, log = "You shouted for the porters at the back. One of them looked up, astonished, and then stood up on the seat and bowed, and the guild's marketing manager visibly died inside." } },
@@ -178,9 +178,9 @@ return K.worlds({
 		},
 	},
 	{
-		id = "wl_st_fake_hunter", title = "The Man in the Costume Armour", weight = 3, once = true, tags = { "people", "crime" },
+		id = "wl_st_fake_hunter", title = "The Man in the Costume Armor", weight = 3, once = true, tags = { "people", "crime" },
 		when = { minAge = 13, minYear = 3, district = { "seoul_gangnam", "seoul_mapo", "busan", "tokyo" } },
-		text = "A man in very shiny armour (moulded plastic, you're fairly sure) is charging tourists for photographs by the river, introducing himself as an A-rank of a guild you've never heard of. He has a licence on a lanyard. The licence has a cartoon on it.",
+		text = "A man in very shiny armor (moulded plastic, you're fairly sure) is charging tourists for photographs by the river, introducing himself as an A-rank of a guild you've never heard of. He has a licence on a lanyard. The licence has a cartoon on it.",
 		choices = {
 			{ label = "Expose him, politely", clash = chk("charisma", 2, 4, 3, "A man who's been doing this for years"),
 				win = { charisma = 2, log = "You asked him, in front of the queue, which Gate he'd cleared last. He named one that had been on the news, and you named the guild that had actually cleared it. The queue melted away. He seemed to take it very well." },
@@ -303,7 +303,7 @@ return K.worlds({
 		id = "wl_st_lost_hunter", title = "A Hunter Asks for Directions", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 2 },
 		text = {
-			"A Hunter in full armour, a B-rank by the badge, with a greatsword across his back and a raid map in one hand, stops you on the pavement and asks, sheepishly, whether you know the way to the Association branch. He's been walking in circles for twenty minutes. His phone died in a Gate.",
+			"A Hunter in full armor, a B-rank by the badge, with a greatsword across his back and a raid map in one hand, stops you on the pavement and asks, sheepishly, whether you know the way to the Association branch. He's been walking in circles for twenty minutes. His phone died in a Gate.",
 			"A Hunter in a dented breastplate, a C-rank by the badge, with a bow on his back and a cardboard coffee in each hand, stops you outside the station and asks, embarrassed, where the Association branch is. He's from another city, here for a joint raid, and his phone died in the Gate.",
 		},
 		choices = {
@@ -341,7 +341,7 @@ return K.worlds({
 	{
 		id = "wl_st_night_market", title = "Two in the Morning at the Night Market", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 17, minYear = 2 },
-		text = "You can't sleep, so you walk to the night market by the Association branch, which never closes because the raids never stop. At two in the morning it's porters, collection crews, nurses off shift and Hunters still in armour, eating enormous bowls of noodles in total silence.",
+		text = "You can't sleep, so you walk to the night market by the Association branch, which never closes because the raids never stop. At two in the morning it's porters, collection crews, nurses off shift and Hunters still in armor, eating enormous bowls of noodles in total silence.",
 		codex = "lx_life_food",
 		choices = {
 			{ label = "Sit with the porters", result = { charisma = 1, sanity = 3, money = -1, log = "A porter with arms like tree trunks pushed the chilli paste towards you without being asked and told you the worst Gate he'd ever carried in. It was very funny. Most of them are, at two in the morning." } },
@@ -387,12 +387,12 @@ return K.worlds({
 	{
 		id = "wl_st_poster_double", title = "Your Face on a Poster", weight = 1, once = true, rare = true, tags = { "strange" },
 		when = { minAge = 16, minYear = 4 },
-		text = "On a guild's recruitment poster at the bus stop, the model in the gleaming armour (CAN YOU ANSWER THE CALL?) looks exactly like you. Not a little like you: exactly. The same mouth, the same eyebrow. Your friends have started sending you photographs of it from all over the city.",
+		text = "On a guild's recruitment poster at the bus stop, the model in the gleaming armor (CAN YOU ANSWER THE CALL?) looks exactly like you. Not a little like you: exactly. The same mouth, the same eyebrow. Your friends have started sending you photographs of it from all over the city.",
 		choices = {
 			{ label = "Find out who the model is", clash = chk("intelligence", 2, 5, 3, "A guild's marketing office"),
 				win = { charisma = 1, sanity = 3, log = "A stock photograph, it turned out, of a man in another country who had never heard of a Gate until the photograph was taken. You wrote to him. He wrote back. You've been writing for years." },
 				lose = { log = "The guild's marketing office would neither confirm nor deny. The poster stayed up for a year. You started taking a different bus." } },
-			{ label = "Pose next to it", result = { charisma = 2, sanity = 2, log = "The photograph of you both, you in your coat and you in your armour, went round the whole city. Strangers called you by the slogan for months." } },
+			{ label = "Pose next to it", result = { charisma = 2, sanity = 2, log = "The photograph of you both, you in your coat and you in your armor, went round the whole city. Strangers called you by the slogan for months." } },
 			{ label = "Stare at it, unsettled", result = { sanity = -1, log = "You stared at it until the bus came, and then on the bus you stared at your own reflection, and wondered." } },
 		},
 	},

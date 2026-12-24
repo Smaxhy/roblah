@@ -372,7 +372,7 @@ P.RENTED = { name = "Rented Room", desc = "One warm room over the street. The re
 P.DECOR = {
 	{ id = "f_plant", name = "Tall plant", price = 2 }, { id = "f_lamp", name = "Paper lamp", price = 3 },
 	{ id = "f_books", name = "Bookcase", price = 6 }, { id = "f_tank", name = "Fish tank", price = 12 },
-	{ id = "f_clock", name = "Tall clock", price = 15 }, { id = "f_armour", name = "Old armour", price = 40 },
+	{ id = "f_clock", name = "Tall clock", price = 15 }, { id = "f_armour", name = "Old armor", price = 40 },
 	{ id = "f_piano", name = "Piano", price = 60 }, { id = "f_globe", name = "Gate globe", price = 90 },
 	{ id = "f_records", name = "Record player", price = 8 }, { id = "f_cat", name = "Cat on a cushion", price = 20 },
 	{ id = "f_telescope", name = "Telescope", price = 25 }, { id = "f_arcade", name = "Arcade machine", price = 30 },

@@ -7,6 +7,7 @@ local OLIVE = Color3.fromRGB(112, 118, 70)
 local BONE = Color3.fromRGB(224, 214, 184)
 local STEEL = Color3.fromRGB(132, 136, 140)
 local RED = Color3.fromRGB(150, 62, 48)
+local HALF = math.pi / 2
 
 return function(G: any): any
 	local X = G.X
@@ -14,18 +15,18 @@ return function(G: any): any
 	-- one guard, standing at the origin facing -Z
 	local function guard(few: boolean, plain: boolean?): { any }
 		local out = {
-			{ V(1.9, 2.4, 1.1), CFrame.new(0, 2.9, 0), OLIVE, Enum.Material.Fabric },
-			{ V(1.2, 1.3, 1.2), CFrame.new(0, 4.8, 0), STEEL, Enum.Material.Metal },
-			{ V(1.6, 1.9, 0.9), CFrame.new(0, 0.95, 0), Color3.fromRGB(70, 66, 58), Enum.Material.Fabric },
-			{ V(1.9, 3, 0.25), CFrame.new(-0.85, 2.8, -0.95) * CFrame.Angles(0, 0.2, 0), BONE, Enum.Material.WoodPlanks },
+			{ V(1.7, 2.5, 1.7), CFrame.new(0, 2.9, 0), OLIVE, Enum.Material.Fabric, "rod" },
+			{ V(1.35, 1.35, 1.35), CFrame.new(0, 4.75, 0), STEEL, Enum.Material.Metal, "ball" },
+			{ V(1.4, 1.9, 1.4), CFrame.new(0, 0.95, 0), Color3.fromRGB(70, 66, 58), Enum.Material.Fabric, "rod" },
+			{ V(2.6, 2.6, 0.3), CFrame.new(-0.85, 2.8, -1.1) * CFrame.Angles(0, 0.2, 0), BONE, Enum.Material.WoodPlanks, "disc" },
 		}
 		if plain then
 			out[4], out[3] = nil, nil
-			out[1][1], out[1][2] = V(1.9, 4, 1.1), CFrame.new(0, 2.1, 0)
+			out[1][1], out[1][2] = V(1.7, 4, 1.7), CFrame.new(0, 2.1, 0)
 		elseif not few then
-			table.insert(out, { V(0.18, 7, 0.18), CFrame.new(1.25, 3.7, -0.4) * CFrame.Angles(-0.08, 0, 0), Color3.fromRGB(96, 72, 50), Enum.Material.Wood })
-			table.insert(out, { V(0.4, 1, 0.14), CFrame.new(1.25, 7.6, -0.7) * CFrame.Angles(-0.08, 0, 0), STEEL, Enum.Material.Metal })
-			table.insert(out, { V(0.26, 0.8, 1), CFrame.new(0, 5.7, 0.1), RED, Enum.Material.Fabric })
+			table.insert(out, { V(0.18, 7, 0.18), CFrame.new(1.25, 3.7, -0.4) * CFrame.Angles(-0.08, 0, 0), Color3.fromRGB(96, 72, 50), Enum.Material.Wood, "rod" })
+			table.insert(out, { V(0.55, 1.4, 0.2), CFrame.new(1.3, 7.8, -0.7) * CFrame.Angles(-0.08, 0, 0), STEEL, Enum.Material.Metal, "blade" })
+			table.insert(out, { V(1.1, 1.3, 0.24), CFrame.new(0, 5.6, 0.2) * CFrame.Angles(0, HALF, 0), RED, Enum.Material.Fabric, "blade" })
 		end
 		return out
 	end
@@ -36,7 +37,7 @@ return function(G: any): any
 		local rows = guard(G.few(d), G.few(d) and (d.k or 1) > 3)
 		local parts = {}
 		for _, r in rows do
-			table.insert(parts, G.solid({ Size = r[1], CFrame = CFrame.new(0, -500, 0), Color = r[3], Material = r[4] }, 600))
+			table.insert(parts, G.solid({ As = r[5], Size = r[1], CFrame = CFrame.new(0, -500, 0), Color = r[3], Material = r[4] }, 600))
 		end
 		local h = G.stand(d, d.n, parts, 600, function(x, dt, t)
 			local off = x.want - x.pos
@@ -59,7 +60,7 @@ return function(G: any): any
 			local jab = math.max(0, 1 - (t - (x.jab or -9)) / 0.22)
 			local base = CFrame.lookAt(x.pos, x.pos + (if x.face.Magnitude > 0.1 then x.face else V(0, 0, -1))) * CFrame.new(0, bob - (1 - up) * 5, 0) * CFrame.Angles(-0.25 * jab, 0, math.sin(x.walk) * 0.05)
 			for i, p in x.parts do
-				p.CFrame = base * CFrame.new(0, 0, if i >= 5 and i <= 6 then -2.6 * jab else 0) * ((rows[i] and rows[i][2]) or x.more[i])
+				G.put(p, base * CFrame.new(0, 0, if i >= 5 and i <= 6 then -2.6 * jab else 0) * ((rows[i] and rows[i][2]) or x.more[i]))
 			end
 		end)
 		h.pos, h.want, h.face, h.walk, h.more = V(at.X, y, at.Z), V(at.X, y, at.Z), V(0, 0, -1), d.n % 6, {}
@@ -93,8 +94,8 @@ return function(G: any): any
 	function world.vet(d)
 		local h = G.of(d, d.n)
 		if h and h.pos then
-			for _, r in { { V(0.14, 5, 0.14), CFrame.new(-0.5, 5.6, 0.8), STEEL }, { V(1.5, 2, 0.08), CFrame.new(0.25, 7, 0.8), RED } } do
-				table.insert(h.parts, G.solid({ Size = r[1], CFrame = CFrame.new(0, -500, 0), Color = r[3], Material = Enum.Material.Fabric }, 600))
+			for _, r in { { V(0.18, 5, 0.18), CFrame.new(-0.5, 5.6, 0.8), STEEL, "rod" }, { V(1.5, 2.4, 0.16), CFrame.new(0.3, 6.8, 0.8), RED, "tooth" } } do
+				table.insert(h.parts, G.solid({ As = r[4], Size = r[1], CFrame = CFrame.new(0, -500, 0), Color = r[3], Material = Enum.Material.Fabric }, 600))
 				h.more[#h.parts] = r[2]
 			end
 			X.ring(G.lookAt(d, h.pos, "holy"), h.pos, 3)
@@ -143,7 +144,7 @@ return function(G: any): any
 		local parts, rows, who = {}, {}, {}
 		for w = 1, #list do
 			for _, r in guard(true) do
-				table.insert(parts, G.solid({ Size = r[1], CFrame = CFrame.new(0, -500, 0), Color = r[3], Material = r[4] }, time + 1))
+				table.insert(parts, G.solid({ As = r[5], Size = r[1], CFrame = CFrame.new(0, -500, 0), Color = r[3], Material = r[4] }, time + 1))
 				table.insert(rows, r[2])
 				table.insert(who, w)
 			end
@@ -153,7 +154,7 @@ return function(G: any): any
 			for i, p in h.parts do
 				local a, b = list[who[i]][1], list[who[i]][2]
 				local at = a:Lerp(b, k)
-				p.CFrame = CFrame.lookAt(at, at + (b - a)) * CFrame.new(0, math.abs(math.sin(t * 14 + who[i])) * 0.4, 0) * CFrame.Angles(-0.2, 0, 0) * rows[i]
+				G.put(p, CFrame.lookAt(at, at + (b - a)) * CFrame.new(0, math.abs(math.sin(t * 14 + who[i])) * 0.4, 0) * CFrame.Angles(-0.2, 0, 0) * rows[i])
 			end
 		end)
 	end
@@ -197,7 +198,7 @@ return function(G: any): any
 			local parts = {}
 			local n = math.clamp(d.count or 3, 3, if G.few(d) then 5 else 8)
 			for i = 1, n do
-				table.insert(parts, G.solid({ Size = V(2.8, 4.6, 0.35), CFrame = CFrame.new(0, -500, 0), Color = if i % 2 == 0 then BONE else OLIVE, Material = Enum.Material.WoodPlanks }, (d.left or 8) + 1))
+				table.insert(parts, G.solid({ As = "disc", Size = V(4.2, 4.2, 0.4), CFrame = CFrame.new(0, -500, 0), Color = if i % 2 == 0 then BONE else OLIVE, Material = Enum.Material.WoodPlanks }, (d.left or 8) + 1))
 			end
 			T.stand(d, "wall", parts, d.left or 8, function(h, _dt, t)
 				local r = G.root(d)
@@ -205,7 +206,7 @@ return function(G: any): any
 					local g = I.ground(r.Position)
 					for i, p in h.parts do
 						local a = i / n * math.pi * 2 + t * 0.2
-						p.CFrame = CFrame.lookAt(g + V(math.cos(a) * 5, 2.3 - (1 - math.min(1, t / 0.15)) * 5, math.sin(a) * 5), g + V(0, 2.3, 0)) * CFrame.Angles(0.12, 0, 0)
+						G.put(p, CFrame.lookAt(g + V(math.cos(a) * 5, 2.3 - (1 - math.min(1, t / 0.15)) * 5, math.sin(a) * 5), g + V(0, 2.3, 0)) * CFrame.Angles(0.12, 0, 0))
 					end
 				end
 			end)
@@ -219,11 +220,11 @@ return function(G: any): any
 				T.bar(g + V(-2.4, 12.4, 0), g + V(2.4, 12.4, 0), 0.3, STEEL, left, Enum.Material.Metal),
 			}
 			for i = 1, 4 do
-				table.insert(parts, G.solid({ Size = V(4.4, 1.7, 0.12), CFrame = CFrame.new(g + V(0, 12.9 - i * 1.7, 0)), Color = if i == 2 then BONE else OLIVE, Material = Enum.Material.Fabric }, left + 1))
+				table.insert(parts, G.solid({ As = "sheet", Size = V(4.4, 1.75, 0.2), CFrame = CFrame.new(g + V(0, 12.9 - i * 1.7, 0)), Color = if i == 2 then BONE else OLIVE, Material = Enum.Material.Fabric }, left + 1))
 			end
 			T.stand(d, "banner", parts, left, function(h, _dt, t)
 				for i = 3, #h.parts do
-					h.parts[i].CFrame = CFrame.new(g + V(0, 12.9 - (i - 2) * 1.7, math.sin(t * 2.4 - i * 0.7) * 0.22 * (i - 2))) * CFrame.Angles(math.sin(t * 2.4 - i * 0.7) * 0.12, 0, 0)
+					G.put(h.parts[i], CFrame.new(g + V(0, 12.9 - (i - 2) * 1.7, math.sin(t * 2.4 - i * 0.7) * 0.22 * (i - 2))) * CFrame.Angles(math.sin(t * 2.4 - i * 0.7) * 0.12, 0, 0))
 				end
 			end)
 			T.stand(d, "edge", T.edge(I, I.at, I.radius, left), left)
@@ -242,7 +243,8 @@ return function(G: any): any
 				local g = I.ground(I.at + V(math.cos(a), 0, math.sin(a)) * I.radius * 0.75)
 				T.stand(d, "b" .. i, {
 					T.bar(g, g + V(0, 17, 0), 0.5, STEEL, time + 2, Enum.Material.Metal),
-					G.solid({ Size = V(5, 8, 0.15), CFrame = CFrame.lookAt(g + V(0, 12.4, 0), V(I.at.X, g.Y + 12.4, I.at.Z)), Color = if i % 3 == 0 then BONE elseif i % 3 == 1 then OLIVE else RED, Material = Enum.Material.Fabric }, time + 3),
+					G.solid({ As = "ball", Size = V(1.3, 1.3, 1.3), CFrame = CFrame.new(g + V(0, 17.3, 0)), Color = STEEL, Material = Enum.Material.Metal }, time + 3),
+					G.solid({ As = "sheet", Size = V(5, 8, 0.3), CFrame = CFrame.lookAt(g + V(0, 12.4, 0), V(I.at.X, g.Y + 12.4, I.at.Z)), Color = if i % 3 == 0 then BONE elseif i % 3 == 1 then OLIVE else RED, Material = Enum.Material.Fabric }, time + 3),
 				}, time + 2)
 			end
 		end,
@@ -264,15 +266,21 @@ return function(G: any): any
 	}
 	-- (two standards on the back, crossed, and a commander's wide shoulders)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for _, s in { -1, 1 } do
 			local cf = CFrame.new(s * 0.5, 0.8, 0.8) * CFrame.Angles(math.rad(8), 0, -s * math.rad(17))
-			table.insert(out, G.piece(root, V(0.16, 5.4, 0.16), cf * CFrame.new(0, 1.9, 0), STEEL))
-			for i = 1, tier do
-				table.insert(out, G.piece(root, V(1.3, 0.9, 0.08), cf * CFrame.new(s * 0.7, 4.6 - i * 0.92, 0) * CFrame.Angles(0, s * i * 0.12, 0), if i % 2 == 0 then BONE elseif s == 1 then OLIVE else RED, Enum.Material.Fabric))
-			end
+			D.add("rod", V(0.2, 5.8, 0.2), cf * CFrame.new(0, 1.9, 0), STEEL)
+			D.leaf(V(0.5, 1, 0.24), cf * CFrame.new(0, 5.2, 0), STEEL, BONE)
+			-- (the colours: a sheet, and two tails under it)
+			local h = 1.2 + tier * 0.45
+			local c = if s == 1 then OLIVE else RED
+			D.add("rod", V(1.8, 0.14, 0.14), cf * CFrame.new(s * 0.8, 4.4, 0), STEEL)
+			D.add("sheet", V(1.6, h, 0.16), cf * CFrame.new(s * 0.86, 4.35 - h / 2, 0), c, Enum.Material.Fabric)
+			D.add("sheet", V(1.6, 0.3, 0.2), cf * CFrame.new(s * 0.86, 4 - h * 0.3, 0), BONE, Enum.Material.Fabric)
+			D.add("fang", V(0.8, 0.9, 0.16), cf * CFrame.new(s * 0.86 + 0.4, 3.9 - h, 0), c, Enum.Material.Fabric)
+			D.add("tooth", V(0.8, 0.9, 0.16), cf * CFrame.new(s * 0.86 - 0.4, 3.9 - h, 0), c, Enum.Material.Fabric)
 			for i = 1, 3 do
-				table.insert(out, G.piece(root, V(1 - i * 0.12, 0.24, 1.35), CFrame.new(s * (1 + i * 0.26), 1.34 - i * 0.2, 0) * CFrame.Angles(0, 0, -s * math.rad(12 + i * 9)), if i == 2 then OLIVE else BONE))
+				D.leaf(V(1.4 - i * 0.1, 1.5 - i * 0.2, 0.3), CFrame.new(s * (1.1 + i * 0.3), 1.3 - i * 0.2, 0) * CFrame.Angles(0, 0, s * -math.rad(50 + i * 14)), if i == 2 then OLIVE else BONE, if i == 2 then BONE else OLIVE)
 			end
 		end
 		return out

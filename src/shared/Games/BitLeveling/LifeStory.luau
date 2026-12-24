@@ -1615,9 +1615,12 @@ function LS.install(pack: any): any
 				return g
 			end
 			local R = Opening.rankDayAge(life)
-			-- the first Gate: what a new licence is for, for its first years. Who hasn't gone in by then has
-			-- other plans, and hears of it again now and then, till twenty
-			if g.id == "gate" and life.age < 20 and (life.age <= R + 2 or life.age % 4 == 0) then
+			-- the first Gate: what a new licence is for, for its first years, whatever age it came at. Who
+			-- hasn't gone in by then has other plans, and hears of it again now and then, till twenty
+			if life.flags.licensed and life.ls.lic == nil then
+				life.ls.lic = life.age
+			end
+			if g.id == "gate" and (life.age <= (life.ls.lic or 0) + 2 or (life.age < 20 and (life.age <= R + 2 or life.age % 4 == 0))) then
 				return g
 			end
 			if g.id == "rank" and R - (life.age or 0) <= 1 then

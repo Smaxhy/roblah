@@ -188,7 +188,7 @@ local TREES = {
 			{ "power_strike", "Power Strike", "Put your whole body behind one blow.", { fight = { base = 1 }, clash = { strength = { base = 1 } } }, 1, 0 },
 			{ "whirlwind", "Whirlwind", "A spinning cut that catches everything around you.", { fight = { coinPower = 1 } }, 2, 35, "power_strike" },
 			{ "iron_resolve", "Iron Resolve", "You stop flinching.", { heads = 3, sanity = 5 }, 3, 60, "whirlwind" },
-			{ "sundering_blow", "Sundering Blow", "A strike that breaks armour and stone.", { fight = { base = 3 } }, 4, 100, "iron_resolve" },
+			{ "sundering_blow", "Sundering Blow", "A strike that breaks armor and stone.", { fight = { base = 3 } }, 4, 100, "iron_resolve" },
 			{ "berserk", "Berserk", "Pain becomes fuel.", { fight = { coinPower = 2 }, toughness = 0.9 }, 5, 160, "sundering_blow" },
 			{ "bladestorm", "Bladestorm", "For a few seconds you are everywhere at once.", { fight = { coins = 1, base = 4 } }, 6, 240, "berserk" },
 			{ "shoulder_charge", "Shoulder Charge", "Lower your shoulder and go through the line.", { fight = { base = 1 }, clash = { vitality = { base = 1 } } }, 1, 20, "power_strike" },
@@ -257,7 +257,7 @@ local TREES = {
 			{ "aimed_shot", "Aimed Shot", "Breathe out, then shoot.", { heads = 3 }, 1, 0 },
 			{ "multishot", "Multishot", "Three arrows, one draw.", { fight = { coinPower = 1 } }, 2, 35, "aimed_shot" },
 			{ "eagle_eye", "Eagle Eye", "You see the weak spot from across the street.", { clash = { agility = { base = 2 }, intelligence = { base = 2 } } }, 3, 60, "multishot" },
-			{ "piercing_arrow", "Piercing Arrow", "Through the shield, through the armour.", { fight = { base = 3 } }, 4, 100, "eagle_eye" },
+			{ "piercing_arrow", "Piercing Arrow", "Through the shield, through the armor.", { fight = { base = 3 } }, 4, 100, "eagle_eye" },
 			{ "arrow_rain", "Arrow Rain", "The sky over them fills.", { fight = { coins = 1 } }, 5, 160, "piercing_arrow" },
 			{ "skypierce", "Skypierce", "An arrow that doesn't come down.", { fight = { coinPower = 2, base = 4 } }, 6, 240, "arrow_rain" },
 			{ "trackers_eye", "Tracker's Eye", "Read a street the way other people read a trail.", { clash = { intelligence = { base = 1 } }, heads = 1 }, 1, 20, "aimed_shot" },
@@ -426,7 +426,7 @@ local SCHOOLS = {
 	{
 		id = "sound", name = "Sound", main = "mage", stat = "intelligence",
 		entry = { mage = "mana_bolt", tanker = "iron_skin", fighter = "iron_resolve" },
-		desc = "Mana as sound: pulses, booms and notes that crack armour. Loud, and impossible to ignore.",
+		desc = "Mana as sound: pulses, booms and notes that crack armor. Loud, and impossible to ignore.",
 		log = "A season of humming one note in an empty practice hall until the windows answered",
 		spells = {
 			{ "sound_pulse", "Resonant Pulse", "A pulse of sound you can see.", { clash = { charisma = { base = 1 } }, fight = { base = 1 } } },
@@ -441,7 +441,7 @@ local SCHOOLS = {
 local CRAFT = {
 	{ "mana_sensing", "Mana Sensing", "Feel mana the way you feel heat off a stove.", { heads = 2, clash = { intelligence = { base = 1 } } }, 1, { willpower = 15 } },
 	{ "field_medicine", "Field Medicine", "Bandages, splints and staying calm.", { yearly = { vitality = 2 } }, 1, { intelligence = 25 } },
-	{ "mana_armour", "Mana Armour", "Mana pulled tight over the skin like a second coat.", { toughness = 0.95 }, 2, { vitality = 40 }, "mana_sensing" },
+	{ "mana_armour", "Mana Armor", "Mana pulled tight over the skin like a second coat.", { toughness = 0.95 }, 2, { vitality = 40 }, "mana_sensing" },
 	{ "mana_breathing", "Mana Breathing", "Slow breaths that put the mana back where it belongs.", { yearly = { sanity = 2 } }, 2, { willpower = 40 }, "mana_sensing" },
 	{ "blink", "Blink", "Be somewhere else a few metres ahead, with nothing in between.", { clash = { agility = { base = 2 } } }, 3, { agility = 55, intelligence = 40 }, "mana_sensing" },
 	{ "gate_instinct", "Gate Instinct", "The hair on your arms rises before the reading does.", { heads = 2, clash = { luck = { base = 1 } } }, 3, { intelligence = 60 }, "mana_sensing" },

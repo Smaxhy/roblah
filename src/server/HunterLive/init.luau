@@ -518,6 +518,9 @@ function HunterLive.install(S)
 	-- class's (and the school's) skills the life has learned. The server decides every hit.
 	local Abilities = require(hunter:WaitForChild("Abilities"))
 	local function classOf(life: any): string?
+		if life and life.battle and life.battle.dream then
+			return life.battle.dream -- (a child dreaming of being a Hunter: BitLeveling/Dream)
+		end
 		for _, id in Abilities.CLASSES do
 			if life and life.flags["class_" .. id] then
 				return id
@@ -647,11 +650,21 @@ function HunterLive.install(S)
   local set = {["@levelGate"]=true}
   local st=session.profile.Data.hlProg
   local level=Progression.levelOf(st and st.xp or 0)
-  -- A new life keeps account XP, but grows into the later slots.
+  -- A new life keeps account XP, but grows into the later slots: the levels it came with wait for
+  -- its years; the ones it earns itself open on the spot (a licence comes at 12, and "your Move slot
+  -- opens" has to mean now).
   local age=tonumber(life and life.age) or 0
-  level=math.min(level, if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99)
+  local grown=if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99
+  local came=level
+  if life then
+   local gw=HW.state(life)
+   gw.lv0=tonumber(gw.lv0) or level
+   came=gw.lv0
+  end
   set["@age"..age]=true
-  for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n end
+  set["@grow"]=grown<99 and came>1
+  if life and life.battle and life.battle.dream then set["@levelGate"],set["@grow"]=nil,false end -- (in a dream every slot is open)
+  for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n and (grown>=n or n>came) end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
   local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
@@ -669,7 +682,12 @@ function HunterLive.install(S)
 	local function barOf(session: any, life: any, class: string?): { [string]: string }
 		local saved = session and type(session.profile.Data.hlBar) == "table" and session.profile.Data.hlBar or nil
 		if Up and Up.crowns then saved=Up.crowns.bar(session,life) or saved end
-        return Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
+        local out = Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
+		-- (the first Gate's boss: their Ultimate, once, before its level: DungeonFirst.TASTE)
+		if session and session.taste and session.taste.untilT > os.clock() then
+			out.G = session.taste.id
+		end
+		return out
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
@@ -1578,7 +1596,7 @@ function HunterLive.install(S)
 	local function gearKeyOf(session: any): string
 		local life = lifeOf(session)
 		local gear = life and life.gear
-		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)) }, "|")
+		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(session.taste and session.taste.untilT > os.clock()), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)) }, "|")
 	end
 	-- (a ride: how much faster the life's bike, car or helicopter takes it round the walked city,
 	-- Games/BitLeveling/Gear citySpeed; never in a Gate or the sparring hall)
@@ -2680,7 +2698,7 @@ function HunterLive.install(S)
 			end
 			-- (inside a Gate the Gate itself goes on the record, once: only its boss and its elites
 			-- each get a line of their own, or a long raid would push out everything else the life did)
-			if not m.dungeon or m.boss or m.mid or m.elite then
+			if not (life.battle and life.battle.dream) and (not m.dungeon or m.boss or m.mid or m.elite) then
 				HW.addHistory(life, { kind = "break", rank = m.rank, role = "fought", won = true, live = true, alive = true })
 			end
 			if Prog then
@@ -3287,7 +3305,8 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local equipped=barOf(session,life,class)
 		local id=equipped[slot]
-		local tried = S.testing and S.testing.try(player) -- (the mod menu: any move, once)
+		local taste = if slot == "G" and session.taste and session.taste.untilT > now0 then session.taste else nil
+		local tried = S.testing and S.testing.try(player) or taste and Abilities.byId[taste.id] -- (the mod menu: any move, once)
 		local ab = tried or id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
@@ -3333,6 +3352,15 @@ function HunterLive.install(S)
 			ab = table.clone(ab)
 			ab.mana = math.floor((ab.mana or 0) * (1 + well.moveCost) + 0.5)
 		end
+		if taste then
+			ab = table.clone(ab)
+			ab.mana, ab.mult = 0, (ab.mult or 0) * taste.more
+			ab.raw = ab.raw and ab.raw * taste.more -- (what a hit is reckoned from, where the move has it)
+		end
+		if life.battle and life.battle.dream then
+			ab = table.clone(ab)
+			ab.mana, ab.cd = 0, ab.cd * Content.dream.COOL
+		end
 		-- (a full bar always casts it, however dear: nothing asks more than most of a bar)
 		if ab.mana > mana.max * Abilities.MANA.bar then
 			ab = table.clone(ab)
@@ -3354,6 +3382,14 @@ function HunterLive.install(S)
 				deny(player, "mp", string.format("%s needs %d MP. Finish strings to earn it.%s", tostring(ab.name), ab.mana, if way then " " .. way.mp else ""))
 				return
 			end
+		end
+		if taste then
+			session.taste = nil -- (used: the slot closes again till its level)
+			task.delay(3, function()
+				if player.Parent then
+					event:FireClient(player, { fx = "story", who = "", line = taste.after, tone = "info" })
+				end
+			end)
 		end
 		mana.cur -= ab.mana
 		showMana(player, session)
@@ -3412,7 +3448,8 @@ function HunterLive.install(S)
 			local dmg = base * Scaling.perHit(ab, Abilities.byId[ab.id]) * (if class == "mage" and (ab.kind == "aoe" or ab.kind == "zone") then ROLE.area else 1)
 			local pos = root.Position
 			local look = faceDir(root, aim, math.clamp(ab.range or ab.radius or 12, 8, 40), player)
-			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2)
+			local leg = ch:FindFirstChild("Left Leg") -- (an R6 body stands on its legs, its HipHeight is 0: without them every mark on the ground hangs two studs up)
+			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2 + (if leg and leg:IsA("BasePart") then leg.Size.Y else 0))
 			local walk=walking[player]
 			local Surge=require(script.Surge) -- cached ModuleScript
 			local function valid()
@@ -4229,6 +4266,28 @@ function HunterLive.install(S)
 				dropCrystal = dropCrystal,
 				hurt = hurt, -- (DungeonTurns: a keg's burst is a blow of whoever kicked it)
 				fx = fx,
+				-- (an Ultimate before its level, once: DungeonFirst.TASTE. nil: it's over. true: they have it)
+				taste = function(player: Player, by: any?): boolean
+					local session = S.sessions[player]
+					local life = session and lifeOf(session)
+					if not session or not by then
+						if session then
+							session.taste = nil
+						end
+						return false
+					end
+					local class = classOf(life)
+					local id = class and by.moves[class]
+					if not id or not Abilities.byId[id] or barOf(session, life, class).G then
+						return false -- (they have their own already)
+					end
+					session.taste = { id = id, untilT = os.clock() + by.secs, more = by.more, after = by.after }
+					if cools[player] then
+						cools[player].G = nil
+					end
+					refreshGear(player, session)
+					return true
+				end,
 				-- (a hall is cleared: a quicker run to the next, over as something wakes: 0 seconds)
 				rush = function(player: Player, mult: number, secs: number)
 					local w = walking[player]
@@ -5644,7 +5703,14 @@ function HunterLive.install(S)
 		if not life then
 			return { ok = true, board = nil }
 		end
-		return { ok = true, board = HW.view(sim, life) }
+		local board = HW.view(sim, life)
+		-- (this life's world, in its own words: what the first year's page shows)
+		if board and sim.pack.variety then
+			pcall(function()
+				board.world = sim.pack.variety.revealView(sim, life).twists
+			end)
+		end
+		return { ok = true, board = board }
 	end
 	-- the endings this player's lives have found, and the ones still locked (with a hint)
 	function handlers.hwFates(_player, session)

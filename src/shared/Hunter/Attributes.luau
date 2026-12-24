@@ -418,9 +418,9 @@ function A.checkBuild(b: any, ctx: any): (boolean, { any }, number)
 		row(ctx.shape ~= nil, "Hold any weapon")
 	end
 	if #b.armour < 3 then
-		row(ctx.armour ~= nil and table.find(b.armour, ctx.armour) ~= nil, "Wear " .. table.concat(b.armour, " or ") .. " armour")
+		row(ctx.armour ~= nil and table.find(b.armour, ctx.armour) ~= nil, "Wear " .. table.concat(b.armour, " or ") .. " armor")
 	else
-		row(ctx.armour ~= nil, "Wear any armour")
+		row(ctx.armour ~= nil, "Wear any armor")
 	end
 	return got == #rows, rows, got / #rows
 end
@@ -448,7 +448,7 @@ local LIVE_WORD = {
 	{ "dmg", "+%s damage" }, { "attack", "+%s to weapon blows" }, { "skill", "+%s move damage" }, { "crit", "+%s crit chance" }, { "critMult", "crits hit %s harder" },
 	{ "execute", "+%s to foes under 30%% Health" }, { "far", "+%s from far away" }, { "stagger", "stuns and guard breaks %s stronger" }, { "status", "burns, slows and stuns last %s longer" },
 	{ "curse", "marks %s stronger" }, { "haste", "blows %s quicker" }, { "cool", "moves back %s sooner" }, { "heal", "+%s healing" }, { "ally", "Hunters beside you +%s damage" },
-	{ "hp", "+%s Health" }, { "guardPts", "%s more armour" }, { "reflect", "%s of a blow goes back" }, { "speed", "+%s pace" },
+	{ "hp", "+%s Health" }, { "guardPts", "%s more armor" }, { "reflect", "%s of a blow goes back" }, { "speed", "+%s pace" },
 }
 function A.buildText(b: any): string
 	local bits = {}

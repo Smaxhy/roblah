@@ -173,6 +173,8 @@ local Dungeon = Loader.require(server.HunterLive.Dungeon)
 -- (the owner's game counts down on the way in and pauses before each room wakes; these checks
 -- walk the rooms on a test clock, so the waits are taken out here)
 Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
+local NEWS_EVERY = Dungeon.TUNING.NEWS_EVERY
+Dungeon.TUNING.NEWS_EVERY = 1e9 -- (the quick ones have a section of their own: 6b, 7b)
 local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
 local TUNE = BossGames.TUNE
 
@@ -206,6 +208,7 @@ local function newGame(kind: string, players: { any }, o: any?): (any, any, any)
 		seed = o.seed or 11,
 		pointRadius = o.pointRadius,
 		pointLift = o.pointLift,
+		quick = o.quick,
 		mend = function(share: number)
 			mended.share += share
 			mended.calls += 1
@@ -997,6 +1000,33 @@ local function gameFx(from: number, player: any): ({ any }, { any })
 	return on, off
 end
 
+print("6b. the quick one, and what losing may mend")
+do
+	local g = newGame("weakpoint", hunters(1), { quick = true, phase = 4 })
+	check(g.title == "WEAK POINT" and g.rounds == 1 and g.time <= 5.5, "one point, five seconds, however late in the fight", g.time)
+	local lit = pointAt(g, g.order[1])
+	local out = lit + flat(lit - Vector3.new(0, 5, 0)).Unit * 2
+	check(BossGames.hit(g, g.players[1], out, false, T.now + 1), "a blow from its side strikes it")
+	local r = BossGames.step(g, T.now + 1.1, {})
+	local e = BossGames.effects(g, r)
+	check(r and r.won and e.stagger and e.stagger < TUNE.win.stagger and e.expose > 1 and not e.burst, "hit: a short stagger, and it takes more for a moment")
+	local m = newGame("weakpoint", hunters(1), { quick = true })
+	local lost = BossGames.step(m, m.endAt + 0.01, {})
+	local le = BossGames.effects(m, lost)
+	check(lost and lost.won == false and not le.hurt and not le.heal and not le.buff, "missed: nothing, and nobody is told off")
+	for _, kind in { "runes", "crystals" } do
+		for _, n in { 1, 4 } do
+			local c, _, mended = newGame(kind, hunters(n))
+			local res = nil
+			for t = 0, 400 do
+				res = res or BossGames.step(c, T.now + t * 0.1, {})
+			end
+			local all = mended.share + (BossGames.effects(c, res).heal or 0)
+			check(res and not res.won and all <= 0.0201, string.format("%s left alone by %d: the boss mends %.1f%% in all (2%% at most)", kind, n, all * 100))
+		end
+	end
+end
+
 print("7. a walked Gate's end boss, alone (a brute)")
 do
 	local life = raidLife(8101, 4)
@@ -1075,6 +1105,28 @@ do
 				check(hurt == 1 and math.abs(m.def.dmg - dmgAtPhase * TUNE.fail.buff) < 1e-6 and dmgAtPhase > dmg0, string.format("lost: the Hunter is hurt (%d%% of their Health) and its blows grow (x%.2f)", TUNE.fail.weakHurt * 100, TUNE.fail.buff))
 				local _ = hp1
 				check(#inst.layout.model:GetDescendants() > 0 and #g2.parts == 0, "its glowing points are gone")
+			end
+			-- nothing new for a while: the quick one shows, and missed it goes without a word
+			do
+				Dungeon.TUNING.NEWS_EVERY = NEWS_EVERY
+				local from, nQ, hp0 = T.now, #Wd.sent, player.Character.Humanoid.Health
+				boss.newsAt = T.now
+				while not inst.game and T.now - from < NEWS_EVERY + 20 do
+					heal(players)
+					step(1)
+				end
+				local q = inst.game
+				check(q and q.quick and T.now - from >= NEWS_EVERY, string.format("%.0f s with nothing new: a weak point shows", T.now - from), q and q.kind)
+				local last, dmg1 = inst.gameLast, m.def.dmg
+				while inst.game == q and q and T.now - from < NEWS_EVERY + 40 do
+					heal(players)
+					step(1)
+				end
+				local on, off = gameFx(nQ, player)
+				check(inst.gameLast ~= last and inst.gameLast.quick and not inst.gameLast.won and m.def.dmg == dmg1, "nobody hits it: it is gone and nothing got worse")
+				check(#on >= 1 and #off == 1 and off[1].result == nil, "and nothing is said about it", #off)
+				local _ = hp0
+				Dungeon.TUNING.NEWS_EVERY = 1e9
 			end
 			-- brought down mid-moment
 			inst.gamePhase, inst.gameAt = 2, T.now

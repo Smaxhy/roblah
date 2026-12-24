@@ -10,6 +10,17 @@ local BRASS = Color3.fromRGB(206, 170, 104)
 
 return function(G: any): any
 	local X = G.X
+	-- one of the choir, standing at the origin facing -Z, `s` times a person: a robe in two folds,
+	-- two sleeves held together, a round head
+	local function singer(i: number, s: number): { any }
+		local a, b = if i % 2 == 0 then ROBE else PALE, if i % 2 == 0 then PALE else ROBE
+		return {
+			{ "blade", V(0.7, 3.1, 0.9) * s, CFrame.new(-0.35 * s, 0, 0), a },
+			{ "edge", V(0.7, 3.1, 0.9) * s, CFrame.new(0.35 * s, 0, 0), b },
+			{ "rod", V(1, 0.3, 0.3) * s, CFrame.new(0, 0.5 * s, -0.42 * s), a },
+			{ "ball", V(0.74, 0.74, 0.74) * s, CFrame.new(0, 1.55 * s, 0), PALE },
+		}
+	end
 	local world: any = {}
 	function world.beat(d)
 		if not G.me(d.player) then
@@ -37,8 +48,8 @@ return function(G: any): any
 			local g = r.Position - V(0, 2.92, 0)
 			for i, p in x.parts do
 				local a = i / n * math.pi * 2
-				p.Size = V(R * math.pi * 2 / n * 0.62, 0.12, if on then 0.5 else 0.2)
-				p.CFrame = CFrame.new(g + V(math.cos(a) * R, 0, math.sin(a) * R)) * CFrame.Angles(0, -a + math.pi / 2, 0)
+				G.size(p, V(R * math.pi * 2 / n * 0.62, 0.12, if on then 0.5 else 0.2))
+				G.put(p, CFrame.new(g + V(math.cos(a) * R, 0, math.sin(a) * R)) * CFrame.Angles(0, -a + math.pi / 2, 0))
 				p.Color = if on then BRASS else PALE
 				p.Transparency = if on then 0 else 0.5 + 0.4 * (1 - u)
 			end
@@ -55,10 +66,12 @@ return function(G: any): any
 			G.gone(d, 1, 0.4)
 			return
 		end
-		local parts = {}
+		local parts, rest, stood = {}, {}, {}
 		for i = 1, n do
-			table.insert(parts, G.solid({ Size = V(0.9, 2.7, 0.7), CFrame = CFrame.new(0, -500, 0), Color = if i % 2 == 0 then ROBE else PALE, Material = Enum.Material.Fabric, Transparency = 0.15 }, 60))
-			table.insert(parts, G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.72, CFrame = CFrame.new(0, -500, 0), Color = PALE, Transparency = 0.1 }, 60))
+			for _, r in singer(i, 1) do
+				table.insert(parts, G.solid({ As = r[1], Size = r[2], CFrame = CFrame.new(0, -500, 0), Color = r[4], Material = Enum.Material.Fabric, Transparency = 0.1 }, 60))
+				table.insert(rest, { i, r[3] })
+			end
 		end
 		G.stand(d, 1, parts, 40, function(h, _dt, t)
 			local r = G.root(d)
@@ -66,9 +79,10 @@ return function(G: any): any
 				for i = 1, n do
 					local a = math.rad(90 + (i - (n + 1) / 2) * 30)
 					local at = (r.CFrame * CFrame.new(math.cos(a) * 4.4, -1.4 + math.sin(t * 2 + i) * 0.12, math.sin(a) * 4.4)).Position
-					local cf = CFrame.lookAt(at, at + r.CFrame.LookVector)
-					h.parts[i * 2 - 1].CFrame = cf
-					h.parts[i * 2].CFrame = cf * CFrame.new(0, 1.75, 0)
+					stood[i] = CFrame.lookAt(at, at + r.CFrame.LookVector)
+				end
+				for j, p in h.parts do
+					G.put(p, stood[rest[j][1]] * rest[j][2])
 				end
 			end
 		end)
@@ -147,8 +161,10 @@ return function(G: any): any
 			for i = 1, n do
 				local a = (i + k * 0.25) / n * math.pi * 2
 				local p = I.ground(I.at + V(math.cos(a), 0, math.sin(a)) * I.radius * 0.85)
-				table.insert(parts, G.solid({ Size = V(2.4, 8, 2), CFrame = CFrame.lookAt(p + V(0, 4, 0), V(I.at.X, p.Y + 4, I.at.Z)), Color = if (i + k) % 2 == 0 then ROBE else PALE, Material = Enum.Material.Fabric, Transparency = 0.1 }, 5))
-				table.insert(parts, G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2, CFrame = CFrame.new(p + V(0, 9.1, 0)), Color = PALE }, 5))
+				local cf = CFrame.lookAt(p + V(0, 4.2, 0), V(I.at.X, p.Y + 4.2, I.at.Z))
+				for _, r in singer(i + k, 2.8) do
+					table.insert(parts, G.solid({ As = r[1], Size = r[2], CFrame = cf * r[3], Color = r[4], Material = Enum.Material.Fabric, Transparency = 0.06 }, 5))
+				end
 			end
 			T.stand(d, "row" .. k, parts, 4.6 - k * 0.9)
 			X.shockwall(P, I.at, I.radius * (0.3 + k * 0.16))
@@ -166,17 +182,29 @@ return function(G: any): any
 	}
 	-- (long robes, and rings of brass standing round the shoulders like a bell seen from below)
 	local function form(_ch, root, tier)
-		local out = {}
-		local n = 8
+		local out, D = G.dresser(root)
+		local n = 10
 		for ring = 1, tier do
 			for i = 1, n do
 				local a = i / n * math.pi * 2
 				local r = 1.5 + ring * 0.34
-				table.insert(out, G.piece(root, V(r * 0.72, 0.16, 0.16), CFrame.new(math.cos(a) * r, 1.5 - ring * 0.5, math.sin(a) * r) * CFrame.Angles(0, -a + math.pi / 2, 0), if ring == 2 then PALE else BRASS))
+				D.add("rod", V(r * 0.68, 0.2, 0.2), CFrame.new(math.cos(a) * r, 1.6 - ring * 0.5, math.sin(a) * r) * CFrame.Angles(0, -a + math.pi / 2, 0), if ring == 2 then PALE else BRASS)
 			end
 		end
+		-- (three bells hang from it behind, and organ pipes stand up between the shoulders)
+		for i = 1, 3 do
+			local x = (i - 2) * 1.1
+			D.add("rod", V(0.62, 0.8, 0.62), CFrame.new(x, 0.35 - (i % 2) * 0.2, 1.5), BRASS)
+			D.add("disc", V(0.86, 0.16, 0.86), CFrame.new(x, -0.05 - (i % 2) * 0.2, 1.5), PALE)
+		end
+		local many = 3 + tier * 2
+		for i = 1, many do
+			local x = (i - (many + 1) / 2)
+			local h = 3.6 - math.abs(x) * 0.5
+			D.add("rod", V(0.34, h, 0.34), CFrame.new(x * 0.4, 0.6 + h / 2, 0.86), if i % 2 == 0 then PALE else BRASS)
+		end
 		for i = 1, 4 do
-			table.insert(out, G.piece(root, V(0.6, 3, 0.1), CFrame.new((i - 2.5) * 0.58, -1.2, 0.72) * CFrame.Angles(math.rad(10), 0, (i - 2.5) * 0.07), if i % 2 == 0 then ROBE else PALE, Enum.Material.Fabric))
+			D.leaf(V(0.9, 3.6, 0.14), CFrame.new((i - 2.5) * 0.56, -1, 0.7) * CFrame.Angles(math.rad(10), 0, (i - 2.5) * 0.08), if i % 2 == 0 then ROBE else PALE, ROBE, Enum.Material.Fabric, true)
 		end
 		return out
 	end
