@@ -23,6 +23,7 @@ local MageBeams = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild
 local Shipped = require(script.Parent:WaitForChild("FxShipped"))
 
 local MageBeamFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 MageBeamFx.MAX_PARTS = 30
 MageBeamFx.pictures = true -- (false: solid pieces only; tests/mage_beams_check counts those)
 MageBeamFx.made = 0
@@ -395,7 +396,7 @@ function MageBeamFx.draw(root: Instance, a: Vector3, b: Vector3, spec: any, qual
 	local ok, err = pcall(draw, D)
 	if not ok then
 		warn("[MageBeamFx] " .. tostring(spec.pattern) .. ": " .. tostring(err))
-		pcall(PATTERN.straight, D)
+		Watch.try("MageBeamFx: straight", PATTERN.straight, D)
 	end
 	pcall(head, D)
 	pcall(accent, D)

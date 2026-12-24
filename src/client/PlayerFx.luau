@@ -31,6 +31,7 @@
 ]]
 
 local PlayerFx = {}
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 local PART_CAP = 90
 local HIGHLIGHT_CAP = 4
@@ -723,12 +724,12 @@ function PlayerFx.step(dt: number)
 		local k = (clock - e.t0) / e.dur
 		if k >= 1 then
 			table.remove(live, i)
-			pcall(e.f, 1)
+			Watch.try("PlayerFx: f", e.f, 1)
 			if e.done then
-				pcall(e.done)
+				Watch.try("PlayerFx: done", e.done)
 			end
 		else
-			pcall(e.f, k)
+			Watch.try("PlayerFx: f", e.f, k)
 			i += 1
 		end
 	end
@@ -827,7 +828,7 @@ function PlayerFx.on(d: any)
 		return require((script.Parent :: any).PlayerAnim)
 	end)
 	if ok and anim then
-		pcall(anim.on, d)
+		Watch.try("PlayerFx: on", anim.on, d)
 	end
 end
 
