@@ -901,6 +901,10 @@ local function card(spec: any)
 		body.AnchorPoint = Vector2.new(0.5, if spec.top then 0 elseif spec.center then 0.5 else 1)
 		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
 		body.Size = UDim2.fromOffset(820, 128)
+		-- (a soft dark behind the words: ice, daylight and a hall full of fire are all behind a card)
+		local veil = new("Frame", { Name = "Veil", Position = UDim2.fromOffset(-60, -26), Size = UDim2.new(1, 60, 1, 52), BackgroundColor3 = TC.shade or BLACK, BorderSizePixel = 0, ZIndex = 4 }, body)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.15), NumberSequenceKeypoint.new(0.45, 0.35), NumberSequenceKeypoint.new(1, 1) }) }, veil)
+		table.insert(fades, { veil, "BackgroundTransparency", 0.3 })
 		local b = badge(92)
 		if b then
 			(b :: any).AnchorPoint = Vector2.new(0, 0.5);
@@ -2872,7 +2876,7 @@ end
 
 -- YOUR CLASS IS CROWNED (the class trials): filmed where you stand, you are never moved. Each step
 -- up is a bigger scene: 1 the gather and the burst; 2 opens behind you, the light already rising;
--- 3 opens on your weapon hand, then your back, then your face, and holds on you at the end.
+-- 3 opens on your boots and climbs, then your back, then your face, and holds on you at the end.
 local STEPS = { "A NEW FORM", "A HIGHER FORM", "THE HIGHEST FORM" }
 DIRECT.crowning = function(d, S, P)
 	local tier = math.clamp(math.floor(tonumber(d.tier) or 1), 1, 3)
@@ -2905,8 +2909,8 @@ DIRECT.crowning = function(d, S, P)
 	else
 		-- (the light coming up is what every step shares; what comes before it is the step's own)
 		if tier == 3 then
-			-- your hand, and what's in it
-			P:shot(0.8, MOVES.dolly(eye(3.6, 3.4, 1.5), eye(3, 3, 1.9), feet + side * 1.4 + UP * 1.7, feet + side * 1.3 + UP * 2.1), { ease = "smooth", fov = { 42, 38 } })
+			-- from your boots up to your face, close
+			P:shot(0.8, MOVES.dolly(eye(6.4, 1.9, 0.7), eye(5.2, 1.3, 1.7), feet + UP * 1.2, head - UP * 0.4), { ease = "smooth", fov = { 46, 42 } })
 		end
 		if tier >= 2 then
 			-- your back, the light in front of you
@@ -2936,7 +2940,7 @@ DIRECT.crowning = function(d, S, P)
 			cracks(S.folder, feet, color, 6 + tier * 4, 8 + tier * 2)
 		end
 		if tier == 3 then
-			pillar(S.folder, feet, color, 60, 2.2)
+			pillar(S.folder, feet - ahead * 3.4, color, 60, 2.2) -- (behind you: you stand out against it)
 		end
 		card(table.clone(spec))
 	end)
