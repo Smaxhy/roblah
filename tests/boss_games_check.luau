@@ -21,6 +21,10 @@
 	     four Hunters (a construct: WEAK POINTS and RUNE CIRCLE won together, POWER CRYSTALS let
 	     go); while one runs its marked-ground blows wait; what it does is applied; bringing the
 	     boss down mid-moment ends it and leaves no parts
+	  8. the scenes of an end boss (its entrance, its change, the last blow), on the server's side:
+	     held as long as told, nobody hurt or moved, no blow marked; one voice doesn't skip it for
+	     four, three do, once; somebody leaving mid-scene leaves nobody stuck; a boss everyone has
+	     met is short; the room is over only after the fall
 		lune run tests/boss_games_check
 	Exit code 1 on any failure.
 ]]
@@ -1072,7 +1076,7 @@ do
 			local g3 = inst.game
 			check(g3 ~= nil, "(a moment running)")
 			local nE = #Wd.sent
-			for _ = 1, 4 do
+			for _ = 1, 10 do -- (the last blow is shown first: 3.1 s)
 				for _, x in aliveIn(inst.rooms[inst.at]) do
 					x.hum.Health = 0
 				end
@@ -1151,7 +1155,7 @@ do
 				check(inst.gameLast and inst.gameLast.kind == "crystals" and inst.gameLast.won == false, "nobody breaks them: lost")
 				check(m.hum.Health > hpLow and math.abs(m.def.dmg - dmg0 * TUNE.fail.crystalBuff) < 1e-6, string.format("lost: they mended it (%.0f -> %.0f) and its blows grow", hpLow, m.hum.Health))
 			end
-			for _ = 1, 4 do
+			for _ = 1, 10 do -- (the last blow is shown first: 3.1 s)
 				for _, x in aliveIn(inst.rooms[inst.at]) do
 					x.hum.Health = 0
 				end
@@ -1159,6 +1163,186 @@ do
 			end
 			check(inst.done and inst.state == "won" and inst.game == nil, "brought down: the Gate is cleared")
 		end
+	end
+end
+
+print("9. an end boss's scenes hold the fight, for everyone the same")
+do
+	local Ent = Loader.require(shared.Games.BitLeveling.BossEntrances)
+	local function cines(from: number, kind: string): { any }
+		local out = {}
+		for _, e in sentSince(from, "cine") do
+			if e.d.kind == kind then
+				table.insert(out, e)
+			end
+		end
+		return out
+	end
+	local function held(inst: any, players: { any }): (boolean, number)
+		local safe, untilT = true, inst.intro.untilT
+		for _, p in players do
+			local w = Wd.walking[p]
+			safe = safe and w ~= nil and (w.invulnUntil or 0) >= untilT and (w.introUntil or 0) >= untilT
+		end
+		for _, m in aliveIn(inst.rooms[inst.at]) do
+			safe = safe and (m.inertUntil or 0) >= untilT and m.model:FindFirstChild("Intro") ~= nil
+		end
+		return safe, untilT
+	end
+	-- run a scene to its end: nothing marked, nobody struck, nobody moved
+	local function through(inst: any, players: { any }): (boolean, number)
+		local n, s, t0 = #Wd.sent, #Wd.strikes, T.now
+		local at = {}
+		for _, p in players do
+			at[p] = rootOf(p).CFrame.Position
+		end
+		while T.now + 0.25 < inst.intro.untilT and not inst.done do
+			step(1)
+		end
+		local calm = bossMarks(n) == 0 and #Wd.strikes == s and #sentSince(n, "bossGame") == 0
+		for _, p in players do
+			calm = calm and (rootOf(p).CFrame.Position - at[p]).Magnitude < 0.01
+		end
+		return calm, T.now - t0
+	end
+	local function party(seed: number, met: boolean): (any, { any })
+		local host = raidLife(seed, 4)
+		local lives = { host }
+		local inst, p1 = goIn(host)
+		local players = { p1 }
+		for k = 2, 4 do
+			local life = hunterLife(seed + k, 4)
+			life.battleWith = tostring(host.id)
+			local inst2, p = goIn(life)
+			if inst and inst2 == inst then
+				table.insert(players, p)
+				table.insert(lives, life)
+			end
+		end
+		if met then
+			for _, life in lives do
+				HW.state(life).bossMet = setmetatable({}, { __index = function()
+					return true
+				end })
+			end
+		end
+		return inst, players
+	end
+	local function wake(inst: any, players: { any }): number
+		local n = #Wd.sent
+		standAll(players, inst.rooms[inst.at])
+		step(1)
+		return n
+	end
+	local function change(inst: any, players: { any }): number
+		local n, want = #Wd.sent, inst.boss.phase + 1
+		for _ = 1, 200 do
+			if inst.boss.phase >= want then
+				break
+			end
+			inst.boss.m.hum.Health = math.max(1, inst.boss.m.hum.Health - inst.boss.m.hum.MaxHealth * 0.02)
+			heal(players)
+			step(1)
+		end
+		return n
+	end
+
+	local inst, players = party(8301, false)
+	check(inst ~= nil and #players == 4, "(four Hunters, a boss none of them has met)", #players)
+	if inst and #players == 4 and toBoss(inst, players) then
+		-- the entrance
+		local n = wake(inst, players)
+		local boss = inst.boss
+		local c = cines(n, "bossIntro")
+		local d = c[1] and c[1].d
+		check(#c == 4 and d.hold == Ent.seconds(d.staging, false, false) and d.hold >= 4 and d.hold <= 7.5 and not d.seen, "its entrance goes to all four, as long as its own way takes", d and tostring(d.staging) .. " " .. tostring(d.hold))
+		local safe, untilT = held(inst, players)
+		check(safe and math.abs(untilT - T.now - d.hold) < 0.3, "while it runs nobody can be hurt, and the boss and its pack hold still and can't be hurt either")
+		local nV = #Wd.sent
+		D.skipIntro(players[1], nil)
+		local v = cines(nV, "cineVote")
+		check(not inst.intro.over and inst.intro.untilT == untilT and #v == 4 and v[1].d.votes == 1 and v[1].d.of == 3, "one of four would rather fight: all see 1 of 3, it plays on")
+		D.skipIntro(players[1], nil)
+		check(not inst.intro.over, "(asking twice is still one)")
+		D.skipIntro(players[2], nil)
+		D.skipIntro(players[3], nil)
+		check(inst.intro.over == true and boss.m.inertUntil <= T.now + 0.5 and (Wd.walking[players[4]].invulnUntil or 0) <= T.now + 1.1, "three of four: it ends for all of them, and the fight is on in half a second")
+		for _ = 1, 6 do
+			step(1)
+		end
+		check(boss.m.model:FindFirstChild("Intro") == nil and T.now > boss.m.inertUntil, "and the boss can be hurt again")
+		-- the change
+		n = change(inst, players)
+		c = cines(n, "bossPhase")
+		d = c[1] and c[1].d
+		check(#c == 4 and d.hold == Ent.PHASE and d.phase == 2, "it changes: the scene goes to all four", d and d.hold)
+		safe = held(inst, players)
+		local calm, took = through(inst, players)
+		check(safe and calm and took >= Ent.PHASE - 0.6, "held for it: nobody hurt, nobody moved, no blow marked, no moment started")
+		for _ = 1, 40 do
+			if inst.game then
+				break
+			end
+			heal(players)
+			step(1)
+		end
+		check(inst.game ~= nil, "and the fight goes on after it")
+		-- somebody leaves in the middle of the next one
+		n = change(inst, players)
+		if #cines(n, "bossPhase") > 0 then
+			D.leave(players[4])
+			D.skipIntro(players[1], nil)
+			D.skipIntro(players[2], nil)
+			check(inst.intro.over == true, "one leaves mid-scene: two of the three left are enough")
+		else
+			check(false, "a third phase to change to")
+		end
+		table.remove(players, 4)
+		for _ = 1, 8 do
+			step(1)
+		end
+		check((boss.m.inertUntil or 0) < T.now, "and nothing is left standing still")
+		-- the last blow
+		n = #Wd.sent
+		local room = inst.rooms[inst.at]
+		boss.m.felledBy = players[2]
+		players[2].DisplayName = "Hunter Two"
+		for _, x in aliveIn(room) do
+			if x ~= boss.m then
+				x.hum.Health = 0
+			end
+		end
+		boss.m.hum.Health = 0
+		step(1)
+		c = cines(n, "lastBlow")
+		d = c[1] and c[1].d
+		check(#c == 3 and d.who == "Hunter Two" and d.killer == players[2].UserId and d.hold == Ent.FALL, "the last blow: everyone left sees who did it", d and d.who)
+		check(not inst.done and boss.m.model.Parent ~= nil, "the Gate isn't over while it falls, and its body is there for the scene")
+		calm = through(inst, players)
+		check(calm, "nobody is hurt or moved meanwhile")
+		for _ = 1, 12 do
+			for _, x in aliveIn(room) do
+				x.hum.Health = 0
+			end
+			step(1)
+		end
+		local g = cines(n, "gateCleared")
+		check(inst.done and inst.state == "won" and g[1] and g[1].d.quiet == true, "then the Gate is cleared, in words only")
+	else
+		check(false, "the way to its room")
+	end
+
+	local inst2, four = party(8401, true)
+	if inst2 and #four == 4 and toBoss(inst2, four) then
+		local n = wake(inst2, four)
+		local d = (cines(n, "bossIntro")[1] or {}).d
+		check(d and d.seen == true and d.hold <= 1.8, "a boss all four have met only says its name", d and d.hold)
+		step(12)
+		n = change(inst2, four)
+		d = (cines(n, "bossPhase")[1] or {}).d
+		check(d and d.seen == true and d.hold == Ent.PHASE_SEEN, "and changes in a breath", d and d.hold)
+	else
+		check(false, "the second party's way to its room")
 	end
 end
 

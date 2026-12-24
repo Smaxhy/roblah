@@ -732,7 +732,7 @@ do
 				count += 1
 			end
 			check(count == boss.phases, string.format("hurt, it goes through all %d of its phases", boss.phases))
-			for _ = 1, 4 do
+			for _ = 1, 10 do -- (its last blow is shown first: 3.1 s)
 				for _, x in alive(room) do
 					x.hum.Health = 0
 				end
