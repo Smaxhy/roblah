@@ -1,0 +1,228 @@
+--[[
+	The walked game's scenes (client/Cinematics), filmed in a real room of its Gate (server/HunterLive/
+	DungeonBuilder) with the real boss at its real size, for tools/blender/front_shots.py:
+		lune run tools/front/cine -- <outdir> <scene> [seconds...]
+	scene: a boss's id (Games/BitLeveling/BossScenes), "gateEnter", "gateCleared", "gateFailed",
+	"doorCloses", "crowning1", "crowning2", "crowning3", "classUp", "rankUp".
+	With no moments named: one in the middle of each shot. Each also gets its words (<name>.gui.json).
+]]
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local Stage = require("../../tests/stage_env")
+local Dump = require("../../tests/stage_dump")
+local Loader = require("../../tests/loader")
+local V, CF = roblox.Vector3.new, roblox.CFrame
+local args = {}
+for _, a in process.args do
+	if a ~= "--" then
+		table.insert(args, a)
+	end
+end
+local OUT, SCENE = args[1], args[2] or "gateCleared"
+fs.writeDir(OUT)
+local env = Stage.new({ device = "laptop", loud = true })
+Dump.kit(env)
+pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+	return env.now
+end)
+env.load("UI", "Theme").apply({ style = "hunter" })
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local DB = Loader.require(server.HunterLive.DungeonBuilder)
+local BossScenes = Loader.require(env.shared.Games.BitLeveling.BossScenes)
+local Bosses = Loader.require(env.shared.Games.BitLeveling.Bosses)
+local BossLooks = env.hunter("BossLooks")
+local EncounterScore = Loader.require(server.HunterLive.EncounterScore)
+local Actors = env.load("Actors")
+local Cine = env.load("Cinematics")
+
+local id = if BossScenes.bosses[SCENE] then SCENE else "orc_warlord"
+if not BossScenes.bosses[id] then
+	id = next(BossScenes.bosses)
+end
+local scene = BossScenes.bosses[id]
+local place = roblox.Instance.new("Folder")
+place.Name = "Gate"
+place:SetAttribute("ClientScene", true)
+place.Parent = env.workspace
+local layout = DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+local room = layout.rooms[2]
+local mood = env.lighting
+mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
+local spot = room.bossSpot or CF.new(room.center)
+spot = if typeof(spot) == "CFrame" then spot.Position else spot
+local toDoor = room.entry or room.center
+toDoor = if typeof(toDoor) == "CFrame" then toDoor.Position else toDoor
+local way = V(toDoor.X - spot.X, 0, toDoor.Z - spot.Z)
+way = if way.Magnitude > 1 then way.Unit else V(0, 0, 1)
+local actors = {}
+-- (what a ray meets: every solid part, as a box)
+local solid = {}
+for _, p in place:GetDescendants() do
+	if p:IsA("BasePart") and p.CanCollide and p.Transparency < 0.9 then
+		table.insert(solid, p)
+	end
+end
+local function cast(from: any, dir: any): number?
+	local best = nil
+	for _, p in solid do
+		local a = p.CFrame:PointToObjectSpace(from)
+		local d = p.CFrame:VectorToObjectSpace(dir)
+		local s = p.Size / 2
+		local lo, hi = 0, 1
+		for _, ax in { "X", "Y", "Z" } do
+			if math.abs(d[ax]) < 1e-6 then
+				if math.abs(a[ax]) > s[ax] then
+					hi = -1
+				end
+			else
+				local t1, t2 = (-s[ax] - a[ax]) / d[ax], (s[ax] - a[ax]) / d[ax]
+				lo, hi = math.max(lo, math.min(t1, t2)), math.min(hi, math.max(t1, t2))
+			end
+		end
+		if hi >= lo and lo > 0 then
+			best = math.min(best or 1e9, lo * dir.Magnitude)
+		end
+	end
+	return best
+end
+local floor = spot.Y - (cast(spot + V(0, 1, 0), V(0, -30, 0)) or 1) + 1
+local boss = nil
+local bossy = BossScenes.bosses[SCENE] ~= nil
+local away = 30
+if bossy then
+	boss = Actors.monster(env.workspace, scene.kind)
+	boss.model:ScaleTo(scene.scale)
+	boss.rise *= scene.scale
+	boss.lift = scene.hover
+	boss:place(CF.new(V(spot.X, floor, spot.Z)) * CF.Angles(0, math.atan2(-way.X, -way.Z), 0))
+	boss.model:SetAttribute("Boss", true)
+	env.settle({ boss })
+	-- (a few of a kind's plates aren't jointed offline: left where they were built)
+	for _, d in boss.model:GetDescendants() do
+		if d:IsA("BasePart") and (d.CFrame.Position - boss.root.CFrame.Position).Magnitude > scene.tall * 2 then
+			d.Transparency = 1
+			d:SetAttribute("Stray", true)
+		end
+	end
+	pcall(BossLooks.apply, boss.model, id, { rank = scene.rank })
+	table.insert(actors, boss)
+	away = 14 + scene.tall * 1.1
+end
+local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = "katana", stars = 4 }, rank = math.min(6, scene.rank), class = "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
+local stand = V(spot.X, floor, spot.Z) + way * away
+me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
+table.insert(actors, me)
+env.settle(actors)
+local hum = me.model:FindFirstChildOfClass("Humanoid")
+if not hum then
+	hum = roblox.Instance.new("Humanoid")
+	hum.Parent = me.model
+end
+hum.Health = 100
+local player = env.services.Players.LocalPlayer
+player.Character = me.model
+env.services.Players.GetPlayers = function()
+	return { player }
+end
+local cam = env.camera
+cam.FieldOfView = 70
+local eye = stand + V(0, 4.5, 0) + way * 12 + V(0, 3.5, 0)
+cam.CFrame = Stage.CF.lookAt(eye, stand + V(0, 4.5, 0))
+Cine.configure({
+	root = env.workspace, cast = cast,
+	clock = function()
+		return env.now
+	end,
+	walking = function()
+		return true
+	end,
+	where = function()
+		return if bossy or SCENE:find("^gate") or SCENE == "doorCloses" then "dungeon" else "city"
+	end,
+	settings = function()
+		return { cutscenes = "full" }
+	end,
+})
+local rootAt = if boss then boss.root.CFrame.Position else spot
+local def = Bosses.byId and Bosses.byId[id] or Bosses[id] or {}
+local color = { r = 0.62, g = 0.5, b = 1 }
+local data: any = ({
+	gateEnter = { kind = "gateEnter", at = stand, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3 },
+	gateCleared = { kind = "gateCleared", title = "The Sunken Hall", rank = 3 },
+	gateFailed = { kind = "gateFailed", title = "The Sunken Hall", rank = 3 },
+	doorCloses = { kind = "doorCloses", at = toDoor + V(0, 5, 0), look = V(spot.X, floor + 6, spot.Z), title = "THE DOOR CLOSES", rank = 3 },
+	crowning1 = { kind = "crowning", tier = 1, title = "Night Blade", subclass = "Shade", sub = "You were never there", element = "shadow", color = color },
+	crowning2 = { kind = "crowning", tier = 2, title = "Night Lord", subclass = "Shade", sub = "The dark answers you", element = "shadow", color = color },
+	crowning3 = { kind = "crowning", tier = 3, title = "The Long Night", subclass = "Shade", sub = "Nobody hunts after you", element = "shadow", color = color },
+	classUp = { kind = "classUp", tier = 2, title = "Night Blade", sub = "Your class has grown.", element = "shadow" },
+	rankUp = { kind = "rankUp", rank = 5, from = 4 },
+} :: any)[SCENE]
+if bossy then
+	local okS, score = pcall(function()
+		return EncounterScore.bind(boss.model, id, DB.themeFor({ boss = id }), scene.rank, nil)
+	end)
+	data = { kind = "bossIntro", at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = 3, score = if okS then score else nil }
+	print("score", okS, if okS and score then score.script .. " form " .. tostring(score.form) else score)
+end
+local plan = Cine.plan(data)
+for _, sh in plan.shots do
+	local e0, a0 = sh.move(0)
+	local e1 = sh.move(1)
+	print(string.format("  shot %.2f +%.2f", sh.t0, sh.dur), e0, "->", e1, "at", a0)
+end
+for _, f in plan.cleanup or {} do
+	f()
+end
+local ok, why = Cine.play(data)
+print(SCENE, "tall", scene.tall, ok, why)
+local B = boss and Cine.bounds(boss.model)
+if B then
+	print("bounds", B.center, B.size, "you", me.root.CFrame.Position, "floor", floor, "room", room.center, room.size, room.height)
+end
+local cur = Cine.current()
+assert(cur, "nothing plays")
+print("length", cur.length, "hp", hum.Health)
+local moments = {}
+for i = 3, #args do
+	table.insert(moments, tonumber(args[i]))
+end
+if #moments == 0 then
+	for _, sh in plan.shots do
+		table.insert(moments, sh.t0 + sh.dur * 0.6)
+	end
+	if #plan.shots == 0 then
+		moments = { 0.7, 1.55, 1.8 }
+	end
+end
+table.sort(moments)
+local t, n = 0, 0
+for _, m in moments do
+	while t < m and Cine.showing() do
+		env.step(1 / 30)
+		for _, a in actors do
+			a:step(1 / 30)
+		end
+		t += 1 / 30
+	end
+	env.settle(actors)
+	if not Cine.showing() then
+		print("over at", t, Cine.guard().last, hum.Health)
+		break
+	end
+	n += 1
+	local name = string.format("%s_%d", SCENE, n)
+	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = 640, h = 360 })
+	Dump.gui(env, string.format("%s/%s.gui.json", OUT, name), name)
+	print(name, string.format("%.2f", t), #f.parts, #f.rigs, #f.lights, "eye", cam.CFrame.Position)
+end
+for i, e in env.errors or {} do
+	if i < 8 then
+		print("ERR", e)
+	end
+end
+for i, e in env.warnings do
+	if i < 8 then
+		print("WARN", e)
+	end
+end

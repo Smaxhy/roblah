@@ -49,6 +49,10 @@ end
 local openingNext = live and Config.hunterLive.opening ~= false
 local Loading: any, loadingScreen: any = nil, nil
 if bitLeveling then
+	-- (the game's own look from the first frame: the app applies the same theme when it's up)
+	pcall(function()
+		(require(script:WaitForChild("UI"):WaitForChild("Theme", 5) :: any) :: any).apply({ style = "hunter" })
+	end)
 	pcall(function()
 		Loading = require(script:WaitForChild("UI"):WaitForChild("LoadingScreen", 5) :: any)
 		loadingScreen = Loading.show(nil, {}) -- (the opening brings its own music)
@@ -57,8 +61,10 @@ end
 -- (the title is up, or the app's own screen has moved on from its first words)
 local function titleUp(): boolean
 	local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
-	if not pg or pg:FindFirstChild("BitLevelingTitle", true) then
-		return true
+	local title = pg and pg:FindFirstChild("BitLevelingTitle", true)
+	if not pg or title then
+		-- (with the place behind it standing, or its own wait for it over)
+		return not title or title:GetAttribute("Ready") == true
 	end
 	local main = pg:FindFirstChild("LifeSimMain")
 	local first = main and main:FindFirstChild("Loading", true)
@@ -149,6 +155,13 @@ end
 -- settings say otherwise, SKIP INTRO any time. The loading screen lifts once the opening's first
 -- shot is ready (its reveal), or the title is up where there's no opening)
 local me = game:GetService("Players").LocalPlayer
+-- (the server says which cut you get once your save is open: the whole one the first time)
+if openingNext then
+	local by = os.clock() + 6
+	while me:GetAttribute("IntroPref") == nil and os.clock() < by do
+		task.wait()
+	end
+end
 local introPref = me:GetAttribute("IntroPref") or "short"
 local playOpening = openingNext and introPref ~= "off"
 local revealed = false
@@ -167,15 +180,12 @@ if playOpening then
 		local movie = require(script:WaitForChild("OpeningCutscene"))
 		movie.play(introPref, nil, function()
 			revealed = true
-		end)
+		end, { ready = titleUp })
 		local cam = game:GetService("Workspace").CurrentCamera
 		Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
 	end)
 	revealed = true
-	-- (from the opening's black to the title: black until the title is up)
-	if Loading then
-		pcall(Loading.curtain, nil, titleUp, 15)
-	end
+	-- (the opening's logo stays on the dark until the title is up: OpeningCutscene, opts.ready)
 end
 -- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
 task.spawn(start, "cloth", function()
