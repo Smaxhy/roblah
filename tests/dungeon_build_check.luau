@@ -82,18 +82,28 @@ local function check(ok: any, msg: string, detail: string?)
 		failures += 1
 	end
 end
--- many small checks under one line: the first few that fail are named
+-- many small checks under one line: each kind of failure once, the first of it, and how many there were
 local function tally(title: string)
-	local bad, n = {}, 0
+	local bad, kinds, n = {}, {}, 0
 	return function(ok: any, what: string)
 		n += 1
-		if not ok and #bad < 4 then
-			table.insert(bad, what)
-		elseif not ok then
-			bad.more = (bad.more or 0) + 1
+		if not ok then
+			local kind = string.gsub(string.gsub(what, "^room %d+: ", ""), "%-?%d+%.?%d*", "#")
+			if kinds[kind] then
+				kinds[kind].n += 1
+			else
+				kinds[kind] = { what = what, n = 1 }
+				table.insert(bad, kinds[kind])
+			end
 		end
 	end, function()
-		check(#bad == 0, string.format("%s (%d checks)", title, n), table.concat(bad, "; ") .. (if bad.more then string.format(" (+%d more)", bad.more) else ""))
+		local words = {}
+		for k, b in bad do
+			if k <= 9 then
+				table.insert(words, b.what .. (if b.n > 1 then string.format(" (x%d)", b.n) else ""))
+			end
+		end
+		check(#bad == 0, string.format("%s (%d checks)", title, n), table.concat(words, "; ") .. (if #bad > 9 then string.format(" (+%d more)", #bad - 9) else ""))
 	end
 end
 
@@ -338,11 +348,17 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			if d:GetAttribute("Terrain") == true then
 				return true
 			end
+			-- (an S-rank hall's own moving stone: server/HunterLive/DungeonShift, held by dungeon_variety_check)
+			if d.Name == "ShiftBlock" then
+				return true
+			end
 			if d.CanCollide then
 				return false
 			end
+			-- (a mark lying on it reaches as far as it is wide)
+			local reach = 7 + (if d.Name == "FloorMark" then math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2 else 0)
 			for _, b in terrain do
-				if distToBox(b, d.CFrame.Position) <= 7 then
+				if distToBox(b, d.CFrame.Position) <= reach then
 					return true
 				end
 			end
@@ -361,7 +377,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				if not flat and not overhead and not faint then
 					for _, p in pts do
 						if inside(p, inner) and p.Y < y0 + 14 then
-							t(false, string.format("%s: %s stands in the open floor (%.0f, %.0f from the middle)", tag, d.Name, p.X - c.X, p.Z - c.Z))
+							t(false, string.format("%s: %s stands in the open floor (%.0f, %.0f from the middle; %.1f from the wall)", tag, d.Name, p.X - c.X, p.Z - c.Z, math.min(W / 2 - math.abs(p.X - c.X), D / 2 - math.abs(p.Z - c.Z))))
 							break
 						end
 					end

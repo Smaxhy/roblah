@@ -342,14 +342,23 @@ print("2. every kind built at every rank it opens at, laid out every way it is l
 if not (process.args[1] == "only") then
 	local over, broke, worst, used = {}, {}, {}, {}
 	local count = 0
-	for _, t in kinds do
+	-- (a quarter of the kinds at a time, on a busy machine: ... dungeon_types_check part 1 4)
+	local PART, OF = if process.args[1] == "part" then tonumber(process.args[2]) or 1 else 1, if process.args[1] == "part" then tonumber(process.args[3]) or 4 else 1
+	for kth, t in kinds do
+		if kth % OF ~= PART % OF then
+			for _, kind in t.layouts do
+				used[kind] = true
+			end
+			continue
+		end
 		for _, kind in t.layouts do
 			used[kind] = true
 			for _, rank in t.ranks do
 				for _, gateKind in { "raid", "red" } do
 					count += 1
 					local plan = DB.plan({ rank = rank, kind = gateKind, seed = 7 + rank * 3 + #t.id, theme = t.id, layout = kind, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = Types.bossFor(t.id, rank, gateKind == "red") or "orc_warlord" } } })
-					local ok, layout = pcall(DB.build, { theme = t.id, rank = rank, seed = 5 + rank, origin = Vector3.new(0, -900, 0), parent = I.new("Folder"), stages = plan, red = gateKind == "red" })
+					local into = I.new("Folder")
+					local ok, layout = pcall(DB.build, { theme = t.id, rank = rank, seed = 5 + rank, origin = Vector3.new(0, -900, 0), parent = into, stages = plan, red = gateKind == "red" })
 					if not ok then
 						table.insert(broke, string.format("%s %s %s: %s", t.id, kind, RANKS[rank], tostring(layout)))
 					else
@@ -369,6 +378,7 @@ if not (process.args[1] == "only") then
 							worst[got] = { share = share, text = string.format("%s %s-rank%s: %d parts of %d, %d lights", t.id, RANKS[rank], if gateKind == "red" then " Red Gate" else "", layout.parts, budget, layout.lights) }
 						end
 					end
+					into:Destroy() -- (hundreds of Gates: never all of them at once)
 				end
 			end
 		end
@@ -604,7 +614,7 @@ local WALK = {
 	{ layout = "shaft", theme = "mine", rank = 2 },
 }
 -- (one layout alone, while working on it: lune run tests/dungeon_types_check only <layout>)
-local ONLY = if process.args[1] == "only" then process.args[2] else nil
+local ONLY = if process.args[1] == "only" then process.args[2] elseif process.args[1] == "part" then "none" else nil
 for w, spec in WALK do
 	if ONLY and spec.layout ~= ONLY then
 		continue

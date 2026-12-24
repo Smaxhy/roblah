@@ -2814,6 +2814,32 @@ local GROW = {
 		end
 	end,
 }
+-- THE OPEN FLOOR STAYS OPEN: whatever a place's dressing leans out over it (a branch, a sail, a
+-- petal) goes back to its wall, up to `most` studs; nobody walks into it, no camera catches on it
+function GROW.tidy(b: any, room: any, from: number, far: number?)
+	local inner, most = DungeonBuilder.BAND + 1.4, far or 9
+	local W, D = room.W, room.D
+	local mid = room:cf(0, 0, D / 2)
+	for k, p in b.into:GetChildren() do
+		if k > from and p:IsA("BasePart") and p.Transparency < 0.6 and p:GetAttribute("Terrain") ~= true then
+			local rel = mid:ToObjectSpace(p.CFrame)
+			local s, r, u, l = p.Size / 2, rel.RightVector, rel.UpVector, rel.LookVector
+			local hx = math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z
+			local hy = math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z
+			local hz = math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z
+			local at = rel.Position
+			if at.Y + hy > 0.4 and at.Y - hy < 14 then
+				-- (how far it reaches past the band, from the wall it is nearest)
+				local ox = (W / 2 - inner) - (math.abs(at.X) - hx)
+				local oz = (D / 2 - inner) - (math.abs(at.Z) - hz)
+				if ox > 0 and oz > 0 and math.min(ox, oz) <= most then
+					local by = if ox <= oz then V3(ox * (if at.X < 0 then -1 else 1), 0, 0) else V3(0, 0, oz * (if at.Z < 0 then -1 else 1))
+					p.CFrame = p.CFrame + mid:VectorToWorldSpace(by)
+				end
+			end
+		end
+	end
+end
 local function eventDress(b: any, room: any): any
 	local S = room.S
 	local W, D, H = room.W, room.D, room.H
@@ -4476,6 +4502,9 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 		local kb = DungeonBuilder.BOSS_SCALE[rank]
 		local w = math.floor((130 + rank * 2) * kb + rand(0, 9))
 		local d = math.floor((132 + rank * 2) * kb + rand(0, 9))
+		if tall and tall <= 12 then
+			w, d = math.floor(w * 1.09), math.floor(d * 1.09) -- (a low boss is a long one: room to turn)
+		end
 		return w, d, math.min(96, math.max(math.floor((tall or 14) + 18), 44 + rank * 4))
 	elseif kind == "break" then
 		return 80, 156 + rank * 2 + math.floor(rand(0, 8)), 40
@@ -5534,6 +5563,9 @@ function DungeonBuilder.build(spec: any): any
 				end
 				if room.W >= 118 and room.D >= 118 and not room.islands then
 					Landmarks.grow(GROW, room, set, S.bossGrow or 2.3)
+				end
+				if not room.islands then
+					GROW.tidy(b, room, n0, 14) -- (grown from its foot: what now leans out goes back)
 				end
 				spare -= b.count - c1
 			end
