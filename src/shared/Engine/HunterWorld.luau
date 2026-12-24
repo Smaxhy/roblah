@@ -633,6 +633,11 @@ end
 -- the {g...} tokens a card about this incident can use. `situation` picks the lines (the
 -- card's kind: city, raid, break, red, double); st is an RNG (the life), so the same kind of
 -- card reads differently every time it comes up.
+-- (a card opens with its scene: the lines are written to follow a time of day as well)
+local function capital(line: string): string
+	return string.upper(string.sub(line, 1, 1)) .. string.sub(line, 2)
+end
+
 function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: number?): any
 	local country = cfg.countries[inc.country] or cfg.countries.home or {}
 	local rw = rankWord(inc.readRank)
@@ -682,10 +687,7 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	local sit = situation and lines[situation]
 	if sit then
 		-- a place can have its own openings (lines.city.station...), or the situation's own
-		-- (a raid's card says whether the Gate suits you and what is inside: its picture shows the scene.
-		-- The line is picked all the same, so a life's dice fall as they did)
-		local scene = pickLine((sit.byPlace and sit.byPlace[inc.place]) or sit.scenes)
-		t.gScene = if situation == "raid" then "" else scene
+		t.gScene = capital(pickLine((sit.byPlace and sit.byPlace[inc.place]) or sit.scenes))
 		t.gCrowd = pickLine(if cfg._crisisLines and sit.crowdCrisis then sit.crowdCrisis else sit.crowd)
 	end
 	-- the warning the reading gives a Hunter who doesn't fit it
@@ -1030,7 +1032,7 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
 	local pool = byCall and byCall[call]
 	if type(pool) == "table" and #pool > 0 then
-		tokens.gScene = fill(Rng.pick(life, pool), tokens)
+		tokens.gScene = capital(fill(Rng.pick(life, pool), tokens))
 	end
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,
