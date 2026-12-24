@@ -750,7 +750,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					end
 				end
 				local dot = new("Frame", { Name = "Dot", BackgroundColor3 = Color3.fromRGB(r.color[1], r.color[2], r.color[3]), BorderSizePixel = 0, Rotation = 45, Size = UDim2.fromOffset(12, 12) })
-				row({ name = "Crystal_" .. r.kind, icon = dot, title = r.name, sub = if #got > 0 then table.concat(got, "   ") else "None yet. From " .. tostring(r.from), selected = isPick("crystal", r.kind), onClick = function()
+				row({ name = "Crystal_" .. r.kind, icon = dot, title = r.name, sub = if #got > 0 then table.concat(got, "   ") else "From " .. tostring(r.from), selected = isPick("crystal", r.kind), onClick = function()
 					choose("crystal", r.kind)
 				end })
 				if isPick("crystal", r.kind) then

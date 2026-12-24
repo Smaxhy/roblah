@@ -1295,6 +1295,24 @@ function Kit.empty(parent: Instance?, text: string, order: number?, act: any?): 
 	return t
 end
 
+-- A PLAYER'S FACE: Roblox's own picture of them in a round frame, the first letter of their name
+-- under it (it is what shows until the picture is there). o: { id, name, size, ring, dim }
+function Kit.face(o: any): Frame
+	local px = o.size or 40
+	local z = o.zIndex or 3
+	local name = tostring(o.name or "?")
+	local f = new("Frame", { Name = o.key or "Face", BackgroundColor3 = C.panelLo:Lerp(C.strokeHi, 0.12), BorderSizePixel = 0, Size = UDim2.fromOffset(px, px), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
+		Kit.round(),
+		Kit.stroke(o.ring or C.strokeHi, if o.ring then 2 else 1, if o.ring then 0.1 else 0.8),
+	})
+	new("TextLabel", { Name = "Letter", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = string.upper(utf8.char(utf8.codepoint(name, 1))), FontFace = F.title, TextSize = if px >= 56 then 22 else 17, TextColor3 = C.sub, ZIndex = z, Parent = f })
+	local id = tonumber(o.id)
+	if id and id > 0 then
+		new("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=%d&h=%d", id, if px > 60 then 150 else 100, if px > 60 then 150 else 100), ImageTransparency = if o.dim then 0.5 else 0, ZIndex = z + 1, Parent = f }, { Kit.round() })
+	end
+	return f
+end
+
 -- nothing came back: what went wrong and a button that asks once more (never an empty window)
 function Kit.again(parent: Instance?, text: string?, order: number?, onClick: () -> ()): TextButton
 	local t = Kit.empty(parent, text or "No answer from the server.", order)
@@ -1729,7 +1747,7 @@ end
 Kit.PLACE = {
 	CityMap = "street", CityStories = "cafe", CityBattles = "hunter_plaza", CityLine = "train", FirstSteps = "hunter_riverside",
 	Residences = "home", Places = "home", Together = "park", TravelDesk = "market", StreetWar = "alley", GuildWar = "hunter_site",
-	WorkBoards = "hunter_site", FriendsPlay = "cafe", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
+	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
 	Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
 }

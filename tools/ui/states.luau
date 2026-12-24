@@ -3809,7 +3809,7 @@ local STATES = {
 			local function call(name: string)
 				if name == "fsState" then
 					return {
-						ok = true, own = false, count = 5, asks = { { group = "g2", name = "Sora", open = true } },
+						ok = true, own = false, count = 5, asks = { { group = "g2", name = "Sora", userId = 7, open = true } },
 						group = { leader = true, leaderName = "You", ready = 2, asked = 1, members = { { userId = 1, name = "MinaPlays", ready = true, you = true }, { userId = 2, name = "JunTheTank", ready = true }, { userId = 3, name = "AriWaves", ready = false } } },
 						friends = { { userId = 2, name = "JunTheTank", here = true, note = "In this server", state = "in" }, { userId = 3, name = "AriWaves", note = "In Seoul, another server", state = "asked" }, { userId = 4, name = "Kai_Night", note = "In their own server", own = true } },
 						players = { { userId = 5, name = "RiverFox" } },
