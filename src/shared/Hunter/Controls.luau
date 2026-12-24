@@ -32,7 +32,9 @@ Controls.ACTIONS = {
 	{ id = "block", name = "Block", key = "F", group = "Fighting", hint = "Hold to guard." },
 	{ id = "lock", name = "Lock on", key = "Tab", group = "Fighting", hint = "Keep the camera on one enemy." },
 	{ id = "potion", name = "Potion", key = "X", group = "Fighting" },
-	{ id = "strings", name = "Weapon strings", key = "L", group = "Fighting", hint = "What your weapon's left and right clicks can do." },
+	-- (no key of its own: a string was read as "L L R" and L opened this in the middle of a fight. It
+	-- is in the city and fight menu; a player may still give it a key)
+	{ id = "strings", name = "Weapon strings", key = "", group = "Menus", hint = "What your weapon's left and right clicks can do. Also in the city and fight menu." },
 	{ id = "skillQ", name = "Skill 1", key = "Q", group = "Skills", slot = "Q" },
 	{ id = "skillE", name = "Skill 2", key = "E", group = "Skills", slot = "E" },
 	{ id = "skillR", name = "Skill 3", key = "R", group = "Skills", slot = "R" },
@@ -115,7 +117,9 @@ local LABELS = {
 	Nine = "9", Zero = "0", Insert = "INS", Delete = "DEL", Home = "HOME", End = "END", PageUp = "PG UP", PageDown = "PG DN",
 }
 function Controls.label(key: string?): string
-	if type(key) ~= "string" or key == "" then
+	if key == "" then
+		return "NONE"
+	elseif type(key) ~= "string" then
 		return "?"
 	end
 	if LABELS[key] then
@@ -243,6 +247,9 @@ function Controls.conflicts(cfg: any): { [string]: { string } }
 			continue
 		end
 		local k = Controls.keyOf(cfg, a.id)
+		if k == "" then
+			continue
+		end
 		byKey[k] = byKey[k] or {}
 		table.insert(byKey[k], a.id)
 	end

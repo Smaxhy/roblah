@@ -521,6 +521,10 @@ function Movement.start(opts: any?)
 	end)
 
 	-- ── the keys ──
+	local function midFight(): boolean
+		local ch = Players.LocalPlayer.Character
+		return ch ~= nil and (tonumber(ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow()
+	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -541,7 +545,10 @@ function Movement.start(opts: any?)
 		elseif is("form", "Z") then
 			task.spawn(goForm)
 		elseif is("upgrade", "U") then
-			openPanel()
+			-- (never out of the middle of a fight: client/CombatInput keeps the rest of the panels shut)
+			if not midFight() then
+				openPanel()
+			end
 		elseif key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 			up = true
 		elseif key == Enum.KeyCode.Y or key == Enum.KeyCode.DPadDown then
