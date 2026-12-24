@@ -1184,7 +1184,7 @@ function Admin.install(S)
 
 	function lifeOps.kill(life)
 		local report = sim.newReport()
-		sim:kill(life, report, "Taken by something nobody saw coming")
+		sim:kill(life, report, "Taken by something nobody saw coming", true)
 		return report
 	end
 

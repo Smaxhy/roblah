@@ -311,9 +311,14 @@ function HunterLive.install(S)
 			return
 		end
 		local rank = math.clamp(math.floor(tonumber(inst and inst.rank) or 1), 1, 6)
-		local id = Wear.Wearables.rollDrop(function(): number
+		local id = nil
+		for _ = 1, sim:lootRolls(life, function() -- (the difficulty's loot)
 			return wearRng:NextNumber()
-		end, rank, kind, inst and inst.theme)
+		end) do
+			id = id or Wear.Wearables.rollDrop(function(): number
+				return wearRng:NextNumber()
+			end, rank, kind, inst and inst.theme)
+		end
 		if not id then
 			return
 		end
@@ -1707,6 +1712,14 @@ function HunterLive.install(S)
             end
             if life.alive then sim:kill(life,report,"Fell in the city at age "..tostring(life.age)) end
             if Prog then pcall(Prog.down,player) end
+            if life.alive then
+                -- (another life to spend: Easy. Back on the street, whole)
+                spawnCharacter(player,session,nil)
+                local res=S.lifeResponse(session,report)
+                res.toast="You got back up. This was one of your lives."
+                S.pushTo(player,res)
+                return
+            end
             -- (YOU DIED on screen, then out of the city and the life's own end: `fell` above)
             if fell then
                 fell(player, session, report, "city")
@@ -4182,7 +4195,7 @@ function HunterLive.install(S)
                             if r>=5 then f.eliteWins=(tonumber(f.eliteWins) or 0)+1 end
                             local bonus=if f.raidWins==1 then 5 elseif r>=5 and f.eliteWins%3==0 then 12 else 0
                             local homeTier=f.homeTier or 0
-                            local crystalsEarned=Forge.GAIN.clear[r]+bonus+(if homeTier>=1 then 1 else 0)
+                            local crystalsEarned=sim:lootCount(plife,Forge.GAIN.clear[r])+bonus+(if homeTier>=1 then 1 else 0)
                             Forge.gain(plife,crystalsEarned,r,1)
                             if homeTier>=2 then plife.mats.frames=(plife.mats.frames or 0)+1 end
                             if homeTier>=3 then plife.mats.lenses=(plife.mats.lenses or 0)+1 end
@@ -4213,7 +4226,7 @@ function HunterLive.install(S)
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
-						Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
 						if core then
 							S.pushTo(player, { toast = "The chest held " .. (if r == 1 or r >= 5 then "an " else "a ") .. HW.rankLetter(r) .. "-rank monster core, for the Forge." })
 						end
@@ -5241,12 +5254,12 @@ function HunterLive.install(S)
 		end
 		-- (a collector's eye on the chart sells it for more)
 		local fortune = enchantsOf(life).fortune + (buildLive(life).fortune or 0) -- (builds)
-		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune + PW.sheet(life).effects.fortune) * mult * trophyPay + 0.5))
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune + PW.sheet(life).effects.fortune) * mult * trophyPay * sim:lootMult(life) + 0.5))
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
 		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		local shards = (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
 		Forge.gain(life, shards)
 		local found=nil
 		if inGate and math.random()<.035 then
