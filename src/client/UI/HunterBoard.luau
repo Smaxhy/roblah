@@ -17,6 +17,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -372,6 +373,11 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end
 			entry(body, 10 + i, if e.you then C.accent elseif (e.tier or 0) >= 3 then Theme.rankTrim else nil, function(slot)
 				pill(slot, "#" .. tostring(e.place or i), if e.you then C.accent else C.sub, 1, 44).Position = UDim2.fromOffset(0, 7)
+				-- (their guild's logo)
+				if e.logo and GuildLogo.read(e.logo) then
+					GuildLogo.draw(slot, e.logo, { size = 30, position = UDim2.fromOffset(50, 2) })
+					return 80
+				end
 				return 44
 			end, who, if e.you then C.accentHi else C.text, table.concat(bits, " · "))
 		end

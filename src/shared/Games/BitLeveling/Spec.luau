@@ -925,7 +925,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters take far more and hit far harder. Most lives end early.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.25, bossDmg = 1.135, answers = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.57, bossDmg = 1.72, answers = true },
 		},
 	},
 

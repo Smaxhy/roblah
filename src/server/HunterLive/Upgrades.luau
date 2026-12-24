@@ -415,7 +415,7 @@ function Upgrades.install(L: any): any
 		end
 		-- (the city hears of a Monarch)
 		if tier >= Ladder.MAX and S.City and S.City.news then
-			pcall(S.City.news, string.format("The Association confirms a new Monarch: %s, %s.", player.DisplayName, title), "news")
+			pcall(S.City.news, string.format("The Association confirms a new Monarch: %s, %s.", player.DisplayName, title), "news", true)
 		end
 	end
 	U.upgrade = upgrade

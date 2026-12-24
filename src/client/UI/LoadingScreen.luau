@@ -226,7 +226,7 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	local host = parent or playerGui()
 	local narrow = if opts.narrow ~= nil then opts.narrow else isNarrow(host)
 	local gui = make("ScreenGui", { Name = "BitLevelingLoading", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 200, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-	local root = make("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0, ZIndex = 1 }, gui)
+	local root = make("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0, ZIndex = 1, Active = true }, gui)
 	local scene = art(root, narrow)
 	local below = scene.horizon
 
@@ -487,7 +487,7 @@ end
 function LoadingScreen.curtain(parent: Instance?, ready: () -> boolean, max: number?): any
 	local host = parent or playerGui()
 	local gui = make("ScreenGui", { Name = "BitLevelingCurtain", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 150 })
-	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0 }, gui)
+	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0, Active = true }, gui)
 	local mark = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(260, 30), BackgroundTransparency = 1, Text = "One moment", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 17, TextTransparency = 1 }, black)
 	gui.Parent = host
 	task.spawn(function()
@@ -506,6 +506,7 @@ function LoadingScreen.curtain(parent: Instance?, ready: () -> boolean, max: num
 			task.wait(0.05)
 		end
 		tween(mark, 0.3, { TextTransparency = 1 })
+		black.Active = false
 		tween(black, 0.6, { BackgroundTransparency = 1 })
 		task.wait(0.65)
 		gui:Destroy()

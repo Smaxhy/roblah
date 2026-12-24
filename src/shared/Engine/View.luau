@@ -100,6 +100,117 @@ function View.shopRow(self: any, life: any, id: string): any?
 	}
 end
 
+-- the card in front of a life, on its own (Sim:cardView asks for no more than this)
+function View.pending(self: any, life: any): any?
+	local pack = self.pack
+	local v: any = {}
+	if life.pending then
+		local event = self.eventsById[life.pending]
+		local choices = {}
+		-- a scene with someone: the bond it promises is the bond with them
+		local sceneCtx = nil
+		if life.sceneRel and event.social then
+			local rel = self:relationById(life, life.sceneRel)
+			if rel then
+				sceneCtx = { target = rel }
+			end
+		end
+		for i, c in event.choices do
+			local ok, why = Conditions.check(c.requires, life, pack, { noChance = true })
+			-- (v0.19) your party in this fight: who's there and what they add, on the hint; the
+			-- chips are what you'd really get (their shares out, what they take off a loss)
+			local partyLine: string? = nil
+			local shown = c
+			-- the boss this choice fights (one, or one of a list: then it's a surprise until the room)
+			local bossDef = nil
+			if type(c.battle) == "table" then
+				bossDef = if #c.battle > 0 and pack.bosses and pack.bosses[c.battle[1]] then { name = if #c.battle > 1 then true else pack.bosses[c.battle[1]].name } else nil
+			elseif c.battle and pack.bosses then
+				bossDef = pack.bosses[c.battle]
+			end
+			if c.clash and c.clash.party and ok then
+				local sup = Party.support(self, life, c.clash)
+				partyLine = Party.supportText(self, sup)
+				if bossDef and sup then
+					partyLine = (partyLine or "") .. " In the boss room they fight beside you, every turn."
+				end
+				shown = Party.displayChoice(self, life, c)
+			end
+			local hint = if bossDef
+				then ((if c.hint then self:render(life, c.hint) .. " " else "") .. (if pack.raid and pack.raid.auto then "You go in and it plays out; when it pauses, push on or pull out." else "A battle in turns: every turn, you choose."))
+				elseif c.hint then self:render(life, c.hint)
+				else nil
+			if partyLine then
+				hint = (if hint then hint .. " " else "") .. partyLine
+			end
+			table.insert(choices, {
+				index = i,
+				label = self:render(life, c.label),
+				hint = hint,
+				enabled = ok,
+				reason = why,
+				clash = if c.clash and ok then self:clashPreview(life, c.clash) else nil,
+				stakes = if c.clash and ok then self:stakesView(shown, life, sceneCtx) else nil,
+				-- (v0.16) a battle in turns: the way you fight is picked every turn, not here
+				battle = if bossDef then (bossDef.name or true) else nil,
+				-- (raid mode) the way into a Gate: one button, and the stages it leads through
+				go = if c.go then true else nil,
+				stages = if c.go and pack.raid and pack.raid.auto then (function()
+					local list = {}
+					for _, id in (if type(c.halls) == "table" then c.halls elseif c.halls then { c.halls } else {}) :: { any } do
+						local d = pack.bosses and pack.bosses[id]
+						table.insert(list, (d and d.kind) or "halls")
+					end
+					local first = if type(c.battle) == "table" then c.battle[1] else c.battle
+					local d = first and pack.bosses and pack.bosses[first]
+					table.insert(list, (d and d.kind) or "boss")
+					return list
+				end)() else nil,
+				-- a plain choice says what it gives too
+				gains = if not c.clash and c.result then self:stakesOf(c.result, nil, nil, life, sceneCtx) else nil,
+			})
+		end
+		local tone = nil
+		for _, tag in event.tags or {} do
+			if tag == "danger" or tag == "crime" then
+				tone = "danger"
+			elseif (tag == "strange" or tag == "tidetouched") and tone == nil then
+				tone = "strange"
+			end
+		end
+		v.pending = {
+			id = event.id,
+			title = self:render(life, event.title),
+			text = self:render(life, event.text) .. (if self.cardNote then self.cardNote(life, event) else ""),
+			choices = choices,
+			tone = tone,
+			art = event.art,
+			dialogue = if event.dialogue then self:dialogueView(life, event.dialogue) else nil,
+			story = if event.story and self.storylinesById[event.story] then { name = self.storylinesById[event.story].name, tone = self.storylinesById[event.story].tone } else nil,
+			terms = self:termsIn(life, event),
+			why = self:whyOf(life, event),
+			thread = self:threadOf(life, event),
+			linked = event.when ~= nil and (event.when.linked == true or event.when.linkedRough == true),
+			-- (v0.13) a card of an episode shows where it is in it; a card can have a look of its own
+			episode = self:episodeTag(event),
+			theme = event.theme or (event.episode and pack.episodes and pack.episodes[event.episode] and pack.episodes[event.episode].theme) or nil,
+			rare = event.rare == true or nil,
+			-- (v0.14) a cutscene played before the card (client/UI/Stage.luau)
+			scene = self:sceneView(life, event),
+		}
+		if v.pending.linked then
+			local friend = self:focusLinked(life, event.when.linkedRough == true)
+			if friend then
+				v.pending.friend = {
+					name = friend.first .. (if friend.last ~= "" then " " .. friend.last else ""),
+					appearance = friend.appearance,
+				}
+			end
+		end
+	end
+	return v.pending
+end
+
 function View.view(self: any, life: any): any
 	self:settlePending(life)
 	local pack = self.pack
@@ -311,110 +422,7 @@ function View.view(self: any, life: any): any
 				},
 		})
 	end
-	if life.pending then
-		local event = self.eventsById[life.pending]
-		local choices = {}
-		-- a scene with someone: the bond it promises is the bond with them
-		local sceneCtx = nil
-		if life.sceneRel and event.social then
-			local rel = self:relationById(life, life.sceneRel)
-			if rel then
-				sceneCtx = { target = rel }
-			end
-		end
-		for i, c in event.choices do
-			local ok, why = Conditions.check(c.requires, life, pack, { noChance = true })
-			-- (v0.19) your party in this fight: who's there and what they add, on the hint; the
-			-- chips are what you'd really get (their shares out, what they take off a loss)
-			local partyLine: string? = nil
-			local shown = c
-			-- the boss this choice fights (one, or one of a list: then it's a surprise until the room)
-			local bossDef = nil
-			if type(c.battle) == "table" then
-				bossDef = if #c.battle > 0 and pack.bosses and pack.bosses[c.battle[1]] then { name = if #c.battle > 1 then true else pack.bosses[c.battle[1]].name } else nil
-			elseif c.battle and pack.bosses then
-				bossDef = pack.bosses[c.battle]
-			end
-			if c.clash and c.clash.party and ok then
-				local sup = Party.support(self, life, c.clash)
-				partyLine = Party.supportText(self, sup)
-				if bossDef and sup then
-					partyLine = (partyLine or "") .. " In the boss room they fight beside you, every turn."
-				end
-				shown = Party.displayChoice(self, life, c)
-			end
-			local hint = if bossDef
-				then ((if c.hint then self:render(life, c.hint) .. " " else "") .. (if pack.raid and pack.raid.auto then "You go in and it plays out; when it pauses, push on or pull out." else "A battle in turns: every turn, you choose."))
-				elseif c.hint then self:render(life, c.hint)
-				else nil
-			if partyLine then
-				hint = (if hint then hint .. " " else "") .. partyLine
-			end
-			table.insert(choices, {
-				index = i,
-				label = self:render(life, c.label),
-				hint = hint,
-				enabled = ok,
-				reason = why,
-				clash = if c.clash and ok then self:clashPreview(life, c.clash) else nil,
-				stakes = if c.clash and ok then self:stakesView(shown, life, sceneCtx) else nil,
-				-- (v0.16) a battle in turns: the way you fight is picked every turn, not here
-				battle = if bossDef then (bossDef.name or true) else nil,
-				-- (raid mode) the way into a Gate: one button, and the stages it leads through
-				go = if c.go then true else nil,
-				stages = if c.go and pack.raid and pack.raid.auto then (function()
-					local list = {}
-					for _, id in (if type(c.halls) == "table" then c.halls elseif c.halls then { c.halls } else {}) :: { any } do
-						local d = pack.bosses and pack.bosses[id]
-						table.insert(list, (d and d.kind) or "halls")
-					end
-					local first = if type(c.battle) == "table" then c.battle[1] else c.battle
-					local d = first and pack.bosses and pack.bosses[first]
-					table.insert(list, (d and d.kind) or "boss")
-					return list
-				end)() else nil,
-				-- a plain choice says what it gives too
-				gains = if not c.clash and c.result then self:stakesOf(c.result, nil, nil, life, sceneCtx) else nil,
-			})
-		end
-		local tone = nil
-		for _, tag in event.tags or {} do
-			if tag == "danger" or tag == "crime" then
-				tone = "danger"
-			elseif (tag == "strange" or tag == "tidetouched") and tone == nil then
-				tone = "strange"
-			end
-		end
-		v.pending = {
-			id = event.id,
-			title = self:render(life, event.title),
-			text = self:render(life, event.text) .. (if self.cardNote then self.cardNote(life, event) else ""),
-			choices = choices,
-			tone = tone,
-			art = event.art,
-			dialogue = if event.dialogue then self:dialogueView(life, event.dialogue) else nil,
-			story = if event.story and self.storylinesById[event.story] then { name = self.storylinesById[event.story].name, tone = self.storylinesById[event.story].tone } else nil,
-			terms = self:termsIn(life, event),
-			why = self:whyOf(life, event),
-			thread = self:threadOf(life, event),
-			linked = event.when ~= nil and (event.when.linked == true or event.when.linkedRough == true),
-			-- (v0.13) a card of an episode shows where it is in it; a card can have a look of its own
-			episode = self:episodeTag(event),
-			theme = event.theme or (event.episode and pack.episodes and pack.episodes[event.episode] and pack.episodes[event.episode].theme) or nil,
-			rare = event.rare == true or nil,
-			-- (v0.14) a cutscene played before the card (client/UI/Stage.luau)
-			scene = self:sceneView(life, event),
-		}
-		if v.pending.linked then
-			local friend = self:focusLinked(life, event.when.linkedRough == true)
-			if friend then
-				v.pending.friend = {
-					name = friend.first .. (if friend.last ~= "" then " " .. friend.last else ""),
-					appearance = friend.appearance,
-				}
-			end
-		end
-	end
+	v.pending = View.pending(self, life)
 	v.activities = {}
 	local workCtx = self:workCtx(life)
 	-- (pack.doList caps) a capped set, like the class skills, lists only its first few: the
