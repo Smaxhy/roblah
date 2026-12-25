@@ -1002,71 +1002,13 @@ function BUILD.apartments(m, center, c, tall: boolean?)
     if not Map.home then
         local base=center+V(0,.65,0)
         Map.home=base+V(2,3,0)
-        local home=Instance.new("Model")
-        home.Name="Hunter Residence"
-        if Map.residenceTemplate then Map.residenceTemplate:Destroy() end
-        Map.residenceTemplate=home
         local wood=Color3.fromRGB(150,94,63)
         local slate=Color3.fromRGB(34,52,68)
         local linen=Color3.fromRGB(234,222,194)
         local jade=Color3.fromRGB(48,132,124)
-        local function block(n,x,y,z,w,h,d,col,material)
-            return part({Name=n,Position=base+V(x,y,z),Size=V(w,h,d),Color=col,Material=material or Enum.Material.SmoothPlastic},home)
-        end
-        block("Floor",0,.1,0,20,.2,16,wood,Enum.Material.WoodPlanks):AddTag("HunterHomeFloor")
-        block("Roof",0,10,0,22,.55,17,slate)
-        block("Wall",-10,5,0,.4,10,16,linen)
-        for _,k in {-1,1} do
-            block("Sill",0,1.6,k*8,20,3.2,.35,slate)
-            block("Lintel",0,9,k*8,20,2,.35,wood)
-            for x=-10,10,5 do block("Frame",x,5,k*8,.3,10,.4,wood) end
-            block("Entrance",10,5,k*6,.4,10,4,slate)
-        end
-        block("Rug",1,.24,0,9,.07,8,jade,Enum.Material.Fabric)
-        block("Bed",-6,1,-5,7,1.6,4,linen,Enum.Material.Fabric)
-        block("Quilt",-5,1.85,-5,5,.3,4,jade,Enum.Material.Fabric)
-        block("Pillow",-8,2,-5,1.5,.5,3,linen)
-        block("Desk",-6,1.5,6,7,3,2,wood)
-        block("Monitor",-6,4,6,4,2,.3,slate)
-        block("Seat",-6,1,3,2,2,2,jade)
         local warm=Color3.fromRGB(253,203,142)
         local oak=Color3.fromRGB(91,62,54)
-        local function trim(name,x,y,z,w,h,d,c,mat)
-            local p=block(name,x,y,z,w,h,d,c,mat or Enum.Material.Wood)
-            p.CanCollide=false p.CanTouch=false p.CastShadow=false
-            return p
-        end
-        trim("Headboard",-9.25,1.88,-5,.43,3.4,4.4,oak)
-        trim("Throw",-3.25,2.035,-5,.86,.06,4.05,linen,Enum.Material.Fabric)
-        trim("Screen",-6,4,5.83,3.67,1.66,.08,Color3.fromRGB(49,105,143),Enum.Material.Neon)
-        trim("Keyboard",-6,3.09,5.3,2.9,.12,.43,slate,Enum.Material.Metal)
-        for _,k in {-1,1} do
-            trim("CurtainRail",0,8.35,k*7.7,19,.14,.12,oak)
-            for x=-8,8,16 do
-                trim("Drape",x,5.7,k*7.5,2.6,5.2,.25,jade,Enum.Material.Fabric)
-                trim("Tie",x,4.6,k*7.31,2.66,.23,.17,warm,Enum.Material.Metal)
-            end
-        end
-        trim("Fixture",-3,9.52,-2,2.1,.24,2.1,slate)
-        local lamp=trim("CeilingLight",-3,9.32,-2,1.8,.16,1.8,warm,Enum.Material.Neon)
-        local lighting=Instance.new("PointLight",lamp)
-        lighting.Range=17 lighting.Brightness=.8 lighting.Color=warm
-        for j=0,3 do
-            trim("Shelf",-9.32,1.05+j*1.35,0,1.08,.14,4.4,oak)
-            if j<3 then
-                for i=0,6 do
-                    local h=.68+(i*3+j)%5*.1
-                    trim("Book",-9.27,1.12+j*1.35+h/2,-1.7+i*.49,.81,h,.42,({slate,jade,linen,wood})[1+(j+i)%4])
-                end
-            end
-        end
-        block("Planter",7,.97,6,1.8,1.54,1.8,oak,Enum.Material.Wood)
-        for i=1,5 do
-            local a=i*math.pi*.4
-            local leaf=trim("Leaf",7+math.cos(a)*.48,2.6,6+math.sin(a)*.48,.76,2.4,.74,Color3.fromRGB(49,122+i*7,93),Enum.Material.Grass)
-            leaf.Shape=Enum.PartType.Ball leaf.CFrame*=CFrame.Angles(0,-a,.4)
-        end
-                -- Bedrooms exist only inside a private instance. This is the shared courtyard.
+        -- The shared courtyard. (Homes are server/HunterLive/PlaceRooms', guild houses Residences'.)
         local entry=model("Hillside • garden court",m)
         local function street(n,x,y,z,w,h,d,col,mat)
             return deco({Name=n,Size=V(w,h,d),Position=base+V(x,y,z),Color=col,Material=mat or Enum.Material.Metal},entry)
@@ -1099,22 +1041,20 @@ function BUILD.apartments(m, center, c, tall: boolean?)
         prompt.ObjectText="Garden Court"
         prompt.RequiresLineOfSight=false
         prompt.MaxActivationDistance=12
-        local sign=block("Address",10.35,8.7,0,.35,2.1,10,slate)
-        signText(sign,Enum.NormalId.Right,"01   /   HOME",linen,slate,Vector2.new(440,96))
     end
-	local front=center+V(0,.65,0)
- if Map.home and (front-Map.home).Magnitude<10 then
-  front+=V(-25,0,0)
-  local wall=part({Name="Corner shop",Size=V(16,8,7),Position=front+V(-1,4,0),Color=Color3.fromRGB(42,65,68)},m)
-  local sign=deco({Name="Shop sign",Position=front+V(7.1,6.6,0),Size=V(.25,1.9,7),Color=Color3.fromRGB(28,38,44)},m)
-  signText(sign,Enum.NormalId.Right,"MIN'S  /  24H",Color3.fromRGB(255,217,140),sign.Color,Vector2.new(380,90))
-  for i=-3,3 do
-   deco({Name="Awning",Size=V(3,.22,1),Position=front+V(8.5,5.4,i),Color=if i%2==0 then Color3.fromRGB(222,108,74) else Color3.fromRGB(252,231,184)},m)
-  end
-  for _,z in {-1.65,1.65} do
-   deco({Name="Shop window",Size=V(.15,3.6,3),Position=front+V(7.1,2.9,z),Color=Color3.fromRGB(255,201,129),Material=Enum.Material.Neon},m)
-  end
- end
+    -- (the corner shop, west in the court: a place players own like those on the lanes, with one block to
+    -- walk round and one door for everybody. Each client draws whose it is: client/PlaceSets)
+    if Map.home and (center+V(2,3.65,0)-Map.home).Magnitude<1 and not Map.lots.corner_shop then
+        local PlaceLook=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceLook"))
+        local w,d=PlaceLook.sizeOf("corner_shop")
+        local at=CFrame.new(center+V(-31,.6,-2))*CFrame.Angles(0,math.pi/2,0)
+        local lot=model("Lot_corner_shop",m)
+        lot.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+        lot:SetAttribute("Place","corner_shop")
+        local mass,door=PlaceLook.solid(lot,at,"corner_shop")
+        Map.lots.corner_shop={at=at,mass=mass,door=door}
+        table.insert(Map.buildings,{center=V(at.X,center.Y,at.Z),w=d,d=w,h=PlaceLook.SOLID,model=lot,repairable=false})
+    end
     -- The starter parcel retains its exact street, entry and home template.
     if (center-Map.home).Magnitude>20 then
         require(script.Parent.CityBlocks).residential(m,center,c,tall,building,part,deco,tree,bench,heights)

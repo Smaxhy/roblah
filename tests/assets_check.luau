@@ -84,7 +84,7 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 		end
 		check(n >= 16 and (groups.building or 0) >= 9 and (groups.business or 0) >= 5 and groups.transport and groups.people, string.format("%d assets: buildings, businesses, an aircraft, a bodyguard team", n))
 		check(rising and useful and worded, "every tier costs more than the last, does something, and says what in plain words")
-		check(low >= 100 and low < 1000 and high >= 100000, string.format("from %s to %s", Money.say(low), Money.say(high)))
+		check(low >= 10 and low < 1000 and high >= 100000, string.format("from %s to %s", Money.say(low), Money.say(high)))
 		check(Money.say(400) == "400 million won" and Money.say(30000) == "30 billion won" and Money.say(2500) == "2.5 billion won" and Money.say(400000) == "400 billion won", "prices read as million and billion won")
 		check(#A.RELICS == 8, "eight relics, sold only at the grand auction")
 		local ids = {}

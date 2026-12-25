@@ -12,6 +12,9 @@
 		PlaceLook.solid(parent, at, id) -> part, door      the server's side
 		PlaceLook.HEIGHT[id][tier], PlaceLook.triangles(model)
 
+	The corner shop is smaller than the rest (sizeOf) and drawn on its own (cornerShop): it stands in the
+	court between the flats, not on a lane, and somebody always runs it: until you buy it, its old owner.
+
 	Triangles for one place (docs/DEVICES.md): under 3,000 full, 1,200 lite, 200 far.
 ]]
 
@@ -26,6 +29,11 @@ PlaceLook.D = 30 -- back from it
 PlaceLook.SOLID = 14 -- how high the server's block stands
 local W, D = PlaceLook.W, PlaceLook.D
 local FRONT = D / 2
+local SMALL = { corner_shop = { w = 14, d = 20 } }
+function PlaceLook.sizeOf(id: string?): (number, number)
+	local s = SMALL[id or ""]
+	return if s then s.w else W, if s then s.d else D
+end
 local GROUND = 11 -- (the street floor's height, on every place)
 
 local INK, PEARL, STONE, BRASS = C(38, 44, 54), C(226, 222, 210), C(150, 148, 144), C(196, 150, 78)
@@ -52,6 +60,7 @@ local KINDS: { [string]: any } = {
 	academy = { wall = C(214, 202, 176), mat = M.Limestone, trim = C(238, 232, 218), accent = C(64, 98, 132), roof = "temple", h = { 20, 29 } },
 	guild_tower = { wall = C(72, 80, 98), mat = M.Granite, trim = C(202, 178, 122), accent = C(202, 178, 122), roof = "spire", h = { 26, 46, 72 } },
 	holdings = { wall = C(74, 100, 120), mat = M.Glass, trim = C(206, 212, 216), accent = C(206, 176, 104), roof = "flat", h = { 40, 66 } },
+	corner_shop = { wall = C(66, 108, 104), mat = M.Brick, trim = C(238, 230, 208), accent = C(222, 108, 74), roof = "flat", h = { 15, 21, 27 }, awning = true },
 	home_estate = { wall = C(222, 212, 192), mat = M.Limestone, trim = C(106, 78, 58), accent = C(134, 48, 54), roof = "gable", h = { 25 } },
 }
 PlaceLook.HEIGHT = {}
@@ -690,7 +699,9 @@ function FAR_MARK.home_estate(b, k, t, top)
 end
 
 -- ── scaffolding: a place being built or made bigger ─────────────────────────
-local function scaffold(b, fine, h: number)
+local function scaffold(b, fine, h: number, w: number?, d: number?)
+	local W, D = w or W, d or D
+	local FRONT = D / 2 + (if w then 1.2 else 0) -- (clear of what stands on a small shop's step)
 	local top = h + 3
 	for i = 0, 4 do
 		b("ScaffoldPole", -W / 2 - 1 + i * (W + 2) / 4, top / 2, FRONT + 3.2, 0.4, top, 0.4, C(206, 164, 60), M.Metal)
@@ -704,6 +715,140 @@ local function scaffold(b, fine, h: number)
 	b("CraneArm", W / 2 - 9, h + 16.6, -D / 2 + 4, 20, 1.2, 1.2, C(206, 164, 60), M.Metal)
 	b("CraneRope", W / 2 - 16, h + 12, -D / 2 + 4, 0.16, 8, 0.16, IRON, M.Metal)
 	b("CraneLoad", W / 2 - 16, h + 7.6, -D / 2 + 4, 4, 1, 1.6, WOOD, M.Wood)
+end
+
+-- ── the corner shop ─────────────────────────────────────────────────────────
+-- narrow and deep, a flat over it: glass from wall to wall with the shelves behind it, three stripes and
+-- a lit name, a sign out over the step, crates of fruit. A floor and more on the roof with every tier
+local FRUIT = { C(226, 142, 62), C(190, 72, 62), C(120, 158, 78), C(232, 200, 104) }
+local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
+	local w, d = PlaceLook.sizeOf("corner_shop")
+	local f, far = d / 2, o.detail == "far"
+	local name = tostring(o.name or "")
+	b("StreetFloor", 0, 5, 0, w, 10, d, k.wall, k.mat)
+	b("Body", 0, (h + 10) / 2, -0.3, w - 0.6, h - 10, d - 0.6, k.wall:Lerp(PEARL, 0.5), M.Concrete)
+	b("Shopfront", 0, 4.3, f + 0.1, w - 1.6, 7.4, 0.3, WARM:Lerp(GLASS, 0.35), if far then nil else M.Glass)
+	-- the name, lit, over three stripes
+	local sign = b("Sign", 0, 9.9, f + 0.7, w + 0.4, 1.9, 1.2, INK)
+	for i, tone in { k.accent, k.trim, C(74, 128, 124) } do
+		b("SignStripe", 0, 8.9 - i * 0.26, f + 0.75, w + 0.4, 0.26, 1.3, tone)
+	end
+	-- the sign out over the step: you see it from both ends of the court
+	b("BladeSign", w / 2 - 1, 13.6, f + 1.7, 0.5, 3.6, 2.6, k.accent)
+	b("Tank", -w / 2 + 3.2, h + 2.6, -f + 4, 3.6, 3.4, 3.6, C(86, 138, 176), nil, if far then nil else UP, if far then nil else "rod")
+	b("RoofEdge", 0, h + 0.4, -0.3, w + 0.2, 0.8, d + 0.2, k.trim)
+	if far then
+		b("Awning", 0, 7.6, f + 2, w, 0.3, 3, k.accent)
+		for i = 1, t do
+			b("Windows", 0, 7.4 + i * 6, f - 0.5, w - 4, 2.8, 0.3, GLASS)
+		end
+		return
+	end
+	table.insert(out.glow, sign)
+	words(sign, Enum.NormalId.Back, name, PEARL, 150)
+	local blade = b("BladeLight", w / 2 - 1, 13.6, f + 1.7, 0.56, 3, 2, k.trim)
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		words(blade, face, "24H", C(188, 74, 52), 110)
+	end
+	b("BladeArm", w / 2 - 1, 15, f + 0.8, 0.3, 0.3, 2, IRON, M.Metal)
+	-- behind the glass: shelves with goods in runs of colour, and the light over them
+	for row = 0, 2 do
+		for s = -1, 1, 2 do
+			b("Goods", s * 4.5, 2 + row * 1.9, f + 0.28, 3.2, 1, 0.1, ({ C(206, 96, 74), C(84, 140, 168), C(222, 180, 90), C(116, 154, 92) })[(row + (s + 1) // 2 * 2) % 4 + 1])
+			fine("GoodsShelf", s * 4.5, 1.35 + row * 1.9, f + 0.3, 3.6, 0.16, 0.14, IRON)
+		end
+	end
+	for _, x in { -w / 2 + 0.7, -2.7, 2.7, w / 2 - 0.7 } do
+		b("Mullion", x, 4.4, f + 0.3, 0.4, 7.8, 0.5, k.trim, M.Metal)
+	end
+	-- the door, in the middle like every other place's
+	for _, s in { -1, 1 } do
+		b("DoorLeaf", s * 1.25, 4, f + 0.42, 2.2, 7.2, 0.2, C(176, 206, 214), M.Glass)
+		fine("DoorBar", s * 1.25, 3.6, f + 0.6, 1.8, 0.3, 0.2, BRASS, M.Metal)
+		fine("DoorSticker", s * 1.25, 5.8, f + 0.56, 1, 0.8, 0.06, if s < 0 then k.accent else PEARL)
+	end
+	b("Doorstep", 0, 0.3, f + 1.4, 7, 0.6, 2.6, STONE, M.Concrete)
+	for i = 0, 6 do
+		b("Awning", -w / 2 + 1 + i * 2, 7.7, f + 1.9, 2, 0.22, 3.2, if i % 2 == 0 then k.accent else k.trim, M.Fabric, CFrame.Angles(rad(16), 0, 0))
+	end
+	-- the step: fruit in crates, umbrellas in a tub, later a fridge and a table under a parasol
+	for i = 0, 1 do
+		b("CrateStand", -5.2, 0.9 + i * 0.9, f + 2.3 - i * 1.1, 3.4, 1.8 + i * 0.4, 1.2, WOOD, M.WoodPlanks)
+		for j = -1, 1 do
+			b("Fruit", -5.2 + j * 1.05, 2 + i * 1.1, f + 2.3 - i * 1.1, 0.95, 0.5, 1, FRUIT[(i + j + 1) % 4 + 1])
+		end
+	end
+	if t == 1 then
+		b("Tub", 5, 0.9, f + 1.8, 1.4, 1.8, 1.4, IRON, M.Metal)
+		for i = -1, 1 do
+			fine("Umbrella", 5 + i * 0.35, 2.5, f + 1.8, 0.25, 2.6, 0.25, ({ k.accent, C(74, 98, 140), C(222, 180, 90) })[i + 2], M.Fabric, CFrame.Angles(0, 0, rad(i * -8)))
+		end
+	else
+		b("IceChest", 5, 1.3, f + 2, 3.2, 2.6, 1.9, PEARL)
+		b("IceChestLid", 5, 2.7, f + 2, 3.2, 0.2, 1.9, C(150, 190, 206), M.Glass)
+		b("IceStripe", 5, 1.5, f + 2.98, 3.2, 0.7, 0.06, k.accent)
+	end
+	-- the flat over the shop, and one more for each tier
+	for i = 1, t do
+		local y = 6.8 + i * 6
+		for s = -1, 1, 2 do
+			local lit = (i + (s + 1) // 2) % 2 == 0
+			b("UpperFrame", s * 3.6 - 0.6, y, f - 0.5, 3.8, 3.4, 0.4, k.trim)
+			local pane = b("UpperWindow", s * 3.6 - 0.6, y, f - 0.3, 3.2, 2.8, 0.2, if lit then WARM:Lerp(GLASS, 0.3) else GLASS, M.Glass)
+			if lit then
+				table.insert(out.glow, pane)
+			end
+			fine("UpperBar", s * 3.6 - 0.6, y, f - 0.16, 0.2, 2.8, 0.1, k.trim)
+			fine("WindowBox", s * 3.6 - 0.6, y - 2, f + 0.1, 3.4, 0.7, 0.9, LEAF, M.Grass)
+		end
+		if i > 1 then
+			b("Belt", 0, y - 3.2, -0.3, w - 0.2, 0.5, d - 0.2, k.trim)
+			-- (a balcony with somebody's washing on it)
+			b("Balcony", if i == 2 then -4 else 3, y - 2.6, f + 0.7, 4.8, 0.4, 2, k.trim, M.Concrete)
+			b("BalconyRail", if i == 2 then -4 else 3, y - 1.4, f + 1.6, 4.8, 2, 0.2, IRON, M.Metal)
+			for j = -1, 1 do
+				fine("Washing", (if i == 2 then -4 else 3) + j * 1.3, y + 0.5, f + 1.4, 1, 1.6, 0.1, ({ PEARL, C(84, 140, 168), k.accent })[j + 2], M.Fabric)
+			end
+		end
+	end
+	fine("AirCon", w / 2 - 1.6, h - 2, f + 0.3, 1.9, 1.5, 1.2, STEEL, M.Metal)
+	-- the roof: a water tank and a line of pots; then a garden; then a market's own lights
+	b("TankFoot", -w / 2 + 3.2, h + 0.9, -f + 4, 3, 0.6, 3, IRON, M.Metal)
+	for i = 0, 3 do
+		fine("RoofPot", 1 + i * 1.4, h + 1.3, f - 2, 0.9, 1, 0.9, C(168, 104, 74), M.Slate)
+		fine("RoofPlant", 1 + i * 1.4, h + 2.1, f - 2, 0.9, 0.9, 0.9, LEAF, M.Grass)
+	end
+	if t >= 2 then
+		b("RoofShade", 2.6, h + 4.6, -2, 7.4, 0.3, 7, k.accent, M.Fabric)
+		for _, x in { -0.8, 6 } do
+			for _, z in { -5, 1 } do
+				b("ShadePost", x, h + 2.6, z, 0.3, 4, 0.3, WOOD, M.Wood)
+			end
+		end
+		b("RoofTable", 2.6, h + 2, -2, 4, 0.3, 2.4, WOOD, M.Wood)
+		fine("RoofBench", 2.6, h + 1.5, 0.2, 4, 0.3, 1, WOOD_LO, M.Wood)
+	end
+	if t >= 3 then
+		b("LampLine", 0, h + 5, f - 1, w, 0.12, 0.12, IRON, M.Metal)
+		for i = -2, 2 do
+			table.insert(out.glow, b("MarketLamp", i * 3, h + 4.4, f - 1, 0.9, 1.1, 0.9, WARM, M.Neon))
+		end
+		for _, s in { -1, 1 } do
+			b("LampPost", s * (w / 2 - 0.4), h + 2.8, f - 1, 0.3, 4.6, 0.3, IRON, M.Metal)
+		end
+		b("GiltLine", 0, 11.1, f + 0.8, w + 0.5, 0.25, 1.3, BRASS, M.Metal)
+	end
+	if o.sale then
+		-- (still the old owner's: the card in his window)
+		local card = b("ForSale", 4.5, 4.6, f + 0.62, 3.6, 4.2, 0.12, PEARL)
+		b("ForSaleFrame", 4.5, 4.6, f + 0.55, 3.9, 4.5, 0.12, WOOD_LO, M.Wood)
+		words(card, Enum.NormalId.Back, o.sale, INK, 80)
+	else
+		b("PlateCrest", -2.7, 6.9, f + 0.62, 0.8, 0.8, 0.14, o.crest or k.accent, nil, CFrame.Angles(0, 0, rad(45)))
+		if o.owner then
+			words(b("Plate", -2.7, 4.4, f + 0.6, 1.5, 0.9, 0.12, BRASS, M.Metal), Enum.NormalId.Back, tostring(o.owner), INK, 40)
+		end
+	end
 end
 
 -- ── the whole place ─────────────────────────────────────────────────────────
@@ -720,6 +865,18 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 	model:SetAttribute("Tier", t)
 	local b, fine = pen(model, at, detail)
 	local out: any = { model = model, moving = {}, glow = {}, lite = detail ~= "full", height = h }
+	if id == "corner_shop" then
+		cornerShop(b, fine, k, t, h, { detail = detail, name = o.name, owner = o.owner, crest = crest, sale = o.sale }, out)
+		if o.works then
+			if detail == "far" then
+				b("Sheet", 0, h * 0.7, FRONT - 3, 14, h * 0.5, 0.3, C(96, 142, 160))
+			else
+				scaffold(b, fine, h, PlaceLook.sizeOf(id))
+			end
+		end
+		model.Parent = parent
+		return out
+	end
 	if detail == "far" then
 		b("Body", 0, h / 2, 0, W, h, D, k.wall, if k.mat == M.Glass then M.SmoothPlastic else k.mat)
 		b("Shopfront", 0, 5, FRONT + 0.2, W - 4, 8, 0.4, if k.gate then k.trim else WARM:Lerp(NIGHT_GLASS, 0.55))
@@ -851,6 +1008,10 @@ end
 -- nobody has built here yet: painted boards all round, under a cloth, and a sign that says what and how much
 function PlaceLook.fence(parent: Instance?, at: CFrame, opts: any?): Model
 	local o = opts or {}
+	if o.id == "corner_shop" then
+		-- (no boards round this one: old Min still runs it)
+		return PlaceLook.outside(parent, at, o.id, 1, { detail = o.detail, name = "MIN'S 24H", sale = o.text }).model
+	end
 	local model = Instance.new("Model")
 	model.Name = "OwnPlace"
 	model:SetAttribute("Place", o.id)
@@ -882,7 +1043,8 @@ function PlaceLook.solid(parent: Instance, at: CFrame, id: string): (Part, Part)
 	mass.Anchored, mass.CanTouch = true, false
 	mass.Transparency = 1
 	mass.CastShadow = false
-	mass.Size = V(W, PlaceLook.SOLID, D)
+	local w, d = PlaceLook.sizeOf(id)
+	mass.Size = V(w, PlaceLook.SOLID, d)
 	mass.CFrame = at * CFrame.new(0, PlaceLook.SOLID / 2, 0)
 	mass.Color = (KINDS[id] or KINDS.cafe).wall
 	mass.Parent = parent
@@ -891,13 +1053,14 @@ function PlaceLook.solid(parent: Instance, at: CFrame, id: string): (Part, Part)
 	door.Anchored, door.CanCollide, door.CanTouch, door.CanQuery = true, false, false, false
 	door.Transparency = 1
 	door.Size = V(6, 7, 1)
-	door.CFrame = at * CFrame.new(0, 3.8, FRONT + 0.8)
+	door.CFrame = at * CFrame.new(0, 3.8, d / 2 + 0.8)
 	door.Parent = parent
 	return mass, door
 end
 -- where you stand when you come out: in front of the door, the street before you
-function PlaceLook.street(at: CFrame): CFrame
-	return at * CFrame.new(0, 3, FRONT + 5) * CFrame.Angles(0, math.pi, 0)
+function PlaceLook.street(at: CFrame, id: string?): CFrame
+	local _, d = PlaceLook.sizeOf(id)
+	return at * CFrame.new(0, 3, d / 2 + 5) * CFrame.Angles(0, math.pi, 0)
 end
 
 PlaceLook.triangles = ForgePlace.triangles
