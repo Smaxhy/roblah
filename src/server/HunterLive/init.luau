@@ -2860,7 +2860,7 @@ function HunterLive.install(S)
 			then -dir * 34 + Vector3.new(0, 6, 0)
 			else dir * (ab.knock or 0) * (1 + (far or 0)) + Vector3.new(0, if ab.launch then 48 elseif ab.knock then 14 else 0, 0)
 		-- (an ordinary foe goes off its feet, farther the stronger you are: server/HunterLive/Thrown)
-		if not ab.pull and not ab.launch and ab.knock and PW.throw and PW.throw(m, dir, ab.knock * (1 + (far or 0))) then
+		if not ab.pull and not ab.launch and ab.knock and PW.throw and PW.throw(m, dir, ab.knock * (1 + (far or 0)), ab.keep) then
 			return
 		end
 		mr.AssemblyLinearVelocity = v
@@ -2878,8 +2878,9 @@ function HunterLive.install(S)
 				return clearDistance(at + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), down) < down
 			end,
 		}
-		function PW.throw(m: any, way: Vector3, knock: number): boolean
-			local ok, went = pcall(Thrown.go, m, way, knock, env)
+		-- keep: what is left of a shot's own range: it is never thrown out of the next one's reach
+		function PW.throw(m: any, way: Vector3, knock: number, keep: number?): boolean
+			local ok, went = pcall(Thrown.go, m, way, knock, env, keep)
 			return ok and went == true
 		end
 		function PW.stumble(m: any, past: Vector3)
@@ -5574,7 +5575,7 @@ function HunterLive.install(S)
 								if stun > 0.12 then
 									stunMonster(m, stun)
 								end
-								push(m, if move.all or move.splash then gatherTo - look * 5 else root.Position, { knock = if plunge then 26 else (move.knock or WeaponFeel.pick(feel.knock, 4, move.heavy)) * (0.4 + 0.6 * fresh) }, throw)
+								push(m, if move.all or move.splash then gatherTo - look * 5 else root.Position, { knock = if plunge then 26 else (move.knock or WeaponFeel.pick(feel.knock, 4, move.heavy)) * (0.4 + 0.6 * fresh), keep = if ranged and not close then (grip.range or 86) - 4 - (mr.Position - root.Position).Magnitude else nil }, throw)
 							end
 							if fresh > 0.5 then
 								fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })

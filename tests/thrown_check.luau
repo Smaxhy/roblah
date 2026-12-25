@@ -130,7 +130,7 @@ do
 	check(ok, "studs by how hard the blow knocks, and still down when the next string can reach it", table.concat(out, ", "))
 	fresh()
 	local m = foe(0, 0)
-	check(T.begin(m, V(1, 0, 0), 8, env) == nil, "a small push is not a throw")
+	check(T.begin(m, V(1, 0, 0), 6, env) == nil, "a small push is not a throw")
 end
 print("2. walls and others")
 do

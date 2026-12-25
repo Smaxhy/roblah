@@ -15,7 +15,8 @@
 	  never      more than AIR of them at once near each other: the rest only stagger
 	An elite is pushed as it always was; a boss, a mid-boss and another Hunter are not moved.
 
-		Thrown.go(m, dir, knock, env) -> boolean     false: it isn't one to throw (push it as before)
+		Thrown.go(m, dir, knock, env, most?) -> boolean   false: it isn't one to throw (push it as before)
+		    most: no further than this (a shot's range: the next one still reaches it)
 		    env = { clear(from, dir, studs) -> studs free of walls, near(at, r) -> { m }, stun(m, s), fx(kind, data),
 		            floor(at) -> boolean }
 		Thrown.stumble(m, past, env) -> seconds      a perfect dodge: its blow met nothing, and it lurches on
@@ -25,7 +26,7 @@
 ]]
 local Thrown = {}
 
-Thrown.LEAST = 10 -- (a knock under this is only a push)
+Thrown.LEAST = 7.5 -- (a knock under this is only a push)
 Thrown.HOLD = 1.05 -- seconds on its back, from the blow
 Thrown.WALL = 1.35 -- (and off a wall)
 Thrown.OVER = 0.75 -- (and one that was knocked over)
@@ -145,7 +146,7 @@ function Thrown.settle(t: any): boolean
 	return false
 end
 
-function Thrown.begin(m: any, dir: Vector3, knock: number, env: any): any?
+function Thrown.begin(m: any, dir: Vector3, knock: number, env: any, most: number?): any?
 	if knock < Thrown.LEAST or not Thrown.can(m) or dir.Magnitude < 0.1 then
 		return nil
 	end
@@ -165,11 +166,17 @@ function Thrown.begin(m: any, dir: Vector3, knock: number, env: any): any?
 	end
 	dir = dir.Unit
 	local want = Thrown.distance(knock)
+	if most then
+		want = math.min(want, most)
+		if want < 1.2 then
+			return nil
+		end
+	end
 	local far, wall = Thrown.way(m, mr.Position, dir, want, env)
 	if far < 1.2 and not wall then
 		return nil -- (it stands at an edge: a stagger, no more)
 	end
-	m.thrownAt = now()
+	m.thrownAt, m.thrownFar = now(), math.max(0.4, far)
 	local t = { m = m, env = env, dir = dir, from = mr.Position, stood = m.model:GetPivot(), far = math.max(0.4, far), wall = wall, time = math.max(0.1, Thrown.TIME * math.clamp(far / want, 0.3, 1) + 0.04), speed = want / Thrown.TIME, age = 0, over = 0, met = {}, now = now }
 	flying[t] = true
 	env.stun(m, Thrown.HOLD)
@@ -208,8 +215,8 @@ function Thrown.count(): number
 	return n
 end
 
-function Thrown.go(m: any, dir: Vector3, knock: number, env: any): boolean
-	local t = Thrown.begin(m, dir, knock, env)
+function Thrown.go(m: any, dir: Vector3, knock: number, env: any, most: number?): boolean
+	local t = Thrown.begin(m, dir, knock, env, most)
 	if not t then
 		return false
 	end
