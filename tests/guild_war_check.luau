@@ -286,7 +286,6 @@ do
 		local n = Dg.bringRecruits(inst, life1.battle)
 		check(n == 1 and life1.battle.allies[1].name == roster[1].name, "walking into a raid: the recruit is in the party", n)
 		check(Dg.bringRecruits(inst, life1.battle) == 0, "once")
-		check(Dg.partnerFor and (#life1.battle.allies > 0), "so nobody else has to be sent with you")
 		Dg.bringAllies(inst)
 		local r = inst.allies and inst.allies[1]
 		check(r ~= nil and r.fighter and r.model and r.model.Name == roster[1].name and r.model:GetAttribute("Class") == roster[1].class and r.hum.MaxHealth > 100 and r.hostLife == life1, "and stands in the Gate as a Hunter of their class, on your side", r and r.model and r.model.Name)

@@ -3,6 +3,8 @@
 	ever draws it; the server's half is server/AdminTools/Checks.
 
 		numbers    how the game runs here: over the page, and in a corner while playing
+		my moves   casts every move you have at a dummy, one after another, and says which drew nothing
+		           (client/FxProbe)
 		the walk   a small bar that takes you from one part of the game to the next: OK, Broken, a note
 		report     marks, notes, this device and the last errors, as one text to copy
 
@@ -326,6 +328,11 @@ function Checks.text(info: any): string
 			line(if g[1] == "broken" then "- " .. table.concat(rows, "\n- ") else table.concat(rows, if g[1] == "ok" then "; " else ", "))
 		end
 	end
+	if info.moves then
+		line("")
+		line("YOUR MOVES, CAST ONE BY ONE")
+		line(info.moves)
+	end
 	if info.quick then
 		line("")
 		line("QUICK CHECKS")
@@ -472,6 +479,60 @@ function Checks.attach(L: any)
 		end)
 		return { ok = true, toast = "The numbers are in the corner now. Press again to hide them." }
 	end
+	-- every move you have, really cast at a dummy, and looked at (client/FxProbe)
+	local stopTour: any = nil
+	function L.run.myMoves(ctx: any): any
+		if stopTour then
+			stopTour()
+			stopTour = nil
+			return { ok = true, toast = "Stopped." }
+		end
+		local Probe = client("FxProbe")
+		local list = {}
+		local ok, why = pcall(function()
+			local rs = service("ReplicatedStorage") :: any
+			local A = require(rs.LifeSim.Hunter:FindFirstChild("Abilities"))
+			local res = rs.LifeSim.Remotes.Request:InvokeServer("hwSkillBar", {})
+			for _, id in res.bar.unlocked or {} do
+				local ab = A.byId[id]
+				if ab then
+					table.insert(list, { id = id, name = ab.name, time = 0.8 + math.clamp(tonumber(ab.delay) or 0, 0, 2) + math.clamp(tonumber(ab.cast) or 0, 0, 1.5) })
+				end
+			end
+		end)
+		if not (Probe and ok) then
+			return { ok = false, error = "Your moves couldn't be read: " .. string.sub(tostring(why), 1, 100) }
+		elseif #list == 0 then
+			return { ok = false, error = "You have no moves yet. Pick a class and a rank first (Build)." }
+		end
+		table.sort(list, function(a, b)
+			return a.name < b.name
+		end)
+		local frame = new("Frame", { Name = "MovesTour", BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -12), Size = UDim2.fromOffset(300, 48), Parent = L.layer() }, { Kit.corner(10), Kit.stroke(C.strokeHi, 1, 0.7) })
+		local words = new("TextLabel", { Name = "TourMove", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -92, 1, 0), Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+		local off = new("TextButton", { Name = "TourStop", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(68, 36), Text = "Stop", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, Parent = frame }, { Kit.corner(8) })
+		stopTour = Probe.tour(list, function(id)
+			local good, said = false, nil
+			ctx.actions.adminCall({ op = "tryMove", id = id }, function(res)
+				good, said = res.ok == true, res.error
+			end)
+			return good, said
+		end, function(i, n, name)
+			words.Text = i .. " of " .. n .. "   " .. name
+		end, function(r)
+			stopTour = nil
+			frame:Destroy()
+			local text = Probe.text(r)
+			memory().moves = text
+			Checks.window(L, "Your moves", text)
+		end)
+		off.Activated:Connect(function()
+			if stopTour then
+				stopTour()
+			end
+		end)
+		return { ok = true, toast = #list .. " moves, one after another. Stand still and watch.", shut = true }
+	end
 	function L.run.guided(ctx: any): any
 		if not Checks.guide(ctx, L, nil) then
 			return { ok = false, error = "Every part is marked. Clear my marks starts it over." }
@@ -531,7 +592,7 @@ function Checks.attach(L: any)
 				local v = (workspace.CurrentCamera :: Camera).ViewportSize
 				d.screen = string.format("%dx%d", v.X, v.Y)
 			end)
-			local text = Checks.text({ numbers = Checks.read(), device = d, server = data.report, walk = walk(), marks = mem.marks, quick = mem.quick, errors = Checks.errors() })
+			local text = Checks.text({ numbers = Checks.read(), device = d, server = data.report, walk = walk(), marks = mem.marks, quick = mem.quick, moves = mem.moves, errors = Checks.errors() })
 			mem.report = text
 			Checks.window(L, "Report", text)
 		end

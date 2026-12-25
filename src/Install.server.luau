@@ -40,6 +40,8 @@ if shared then
 		existing:Destroy()
 	end
 	shared.Name = "LifeSim"
+	-- (how many pieces there are to wait for: a player's game starts once they're all there)
+	shared:SetAttribute("Pieces", #shared:GetDescendants())
 	shared.Parent = ReplicatedStorage
 end
 
@@ -55,6 +57,7 @@ if Config.disableCharacters then
 end
 
 local clientTemplate = kit:WaitForChild("Client")
+clientTemplate:SetAttribute("Pieces", #clientTemplate:GetDescendants())
 
 local function giveClient(player: Player)
 	local playerGui = player:WaitForChild("PlayerGui")

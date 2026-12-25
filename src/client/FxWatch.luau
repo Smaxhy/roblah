@@ -6,6 +6,8 @@
 
 		FxWatch.try(name, f, ...) -> ok, ...     pcall that tells
 		FxWatch.fail(name, err)                  it failed: warns the first time, counts the rest
+		FxWatch.alive(instance) -> bool          still in the world
+		FxWatch.after(t, f, ...)                 task.delay for what draws: it stays whose it was
 		FxWatch.lost(what)                       a piece with no room for it (counted, never warned)
 		FxWatch.emit(emitter, n)                 Emit that can be counted on: an emitter told to in the frame
 		                                         it was made shows nothing, so a new one waits a moment
@@ -41,6 +43,39 @@ function FxWatch.try(name: string, f: (...any) -> ...any, ...: any): (boolean, .
 end
 function FxWatch.lost(what: string)
 	lost[what] = (lost[what] or 0) + 1
+end
+-- WHOSE IT IS: true while what is being drawn is somebody else's (client/CombatFx.asTheirs), so yours
+-- keeps its room in every pool. What a drawing leaves for later must carry it along: after() does
+FxWatch.theirs = false
+function FxWatch.as(theirs: boolean?, f: (...any) -> ...any, ...: any): (boolean, ...any)
+	local was = FxWatch.theirs
+	FxWatch.theirs = theirs == true
+	local r = table.pack(pcall(f, ...))
+	FxWatch.theirs = was
+	return table.unpack(r, 1, r.n)
+end
+-- task.delay for anything that draws
+function FxWatch.after(t: number, f: (...any) -> ...any, ...: any)
+	local whose, a = FxWatch.theirs, table.pack(...)
+	return task.delay(t, function()
+		local ok, err = FxWatch.as(whose, f, table.unpack(a, 1, a.n))
+		if not ok then
+			FxWatch.fail("a later beat", err)
+		end
+	end)
+end
+-- is it still in the world? (swept away with its folder, a pool is drawn in nowhere)
+function FxWatch.alive(x: any): boolean
+	local ok, there = pcall(function()
+		return x:IsDescendantOf(workspace)
+	end)
+	if ok then
+		return there == true
+	end
+	local has, parent = pcall(function()
+		return x.Parent
+	end)
+	return has and parent ~= nil
 end
 FxWatch.WARM = 0.07
 local seen: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any

@@ -1248,9 +1248,8 @@ their levels; no trading in a fight, a Gate, a duel or a card; asks rate-limited
 (post what you want to do, ask to join, the answer sends the crew's own invite; friends in the
 server with "go to them"); the **solo spotlight**: alone, a rival forms around you (original
 name, the class that troubles yours) and challenges you now and then (fought in the street, after
-you alone, losing never ends the life), the city's breaks are told to you by name, and a walked
-raid gone into alone (D-rank and up; not a story or practice Gate) brings a partner of your
-rank (a healer, or a tank for a healer: `Dungeon.partnerFor`). A crew walking together is told
+you alone, losing never ends the life), the city's breaks are told to you by name. Nobody is sent
+into a Gate with you: your own party comes, and Hunters of your own guild. A crew walking together is told
 so. Group Gates were already one server state with everyone's own drops (`Dungeon.claimDrop`).
 
 **16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
