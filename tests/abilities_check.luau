@@ -23,7 +23,9 @@
 	    and used on monsters in front of it; each resolves,
 	    is drawn for everyone, and hurts something if it does damage; cooldowns hold, an E-rank
 	    pool runs dry and is refused, a move above the Hunter's rank can't be equipped
-		lune run tests/abilities_check
+		lune run tests/abilities_check [quick | fx | live | casts] [only=fighter,sword_aura,...]
+	quick: every fortieth move's effect. fx: stop after the effects. live: without the effects, straight on
+	to the city. casts: stop there after the moves. only=: of the casts, these classes and moves.
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -842,7 +844,16 @@ local fxFails, heavy, maxParts, maxId, particles = {}, {}, 0, "", 0
 local silent, offKey = {}, {}
 -- (`quick`: every fortieth move's effect; the whole list takes many minutes)
 local QUICK = table.find(process.args, "quick") ~= nil
-for i, ab in Abilities.list do
+local ARGS: any = { casts = table.find(process.args, "casts") ~= nil, live = table.find(process.args, "live") ~= nil or table.find(process.args, "casts") ~= nil }
+for _, a in process.args do
+	if string.sub(a, 1, 5) == "only=" then
+		ARGS.only = {}
+		for _, id in string.split(string.sub(a, 6), ",") do
+			ARGS.only[id] = true
+		end
+	end
+end
+for i, ab in (if ARGS.live then {} else Abilities.list) do
 	if QUICK and i % 40 ~= 1 then
 		continue
 	end
@@ -1437,6 +1448,14 @@ do
 	Config.hunterLive = Config.hunterLive or {}
 	Config.hunterLive.civilians = 2
 	Config.hunterLive.firstDelay = 1e9
+	-- (this is about moves: the army that marches on the city, and the islands, keep to their own tests.
+	-- Every cast lets three minutes go by, so either would be here long before the last move)
+	Config.hunterLive.arcs = table.clone(Config.hunterLive.arcs or {})
+	Config.hunterLive.arcs.auto = false
+	Config.hunterLive.events = table.clone(Config.hunterLive.events or {})
+	Config.hunterLive.events.auto = false
+	Config.hunterLive.hunts = table.clone(Config.hunterLive.hunts or {})
+	Config.hunterLive.hunts.auto = false
 	local Engine = Loader.require(shared.Engine)
 	local pack = Loader.pack(shared)
 	local sim = Engine.Sim.new(pack)
@@ -1516,6 +1535,7 @@ do
 		InsertService = {},
 		CollectionService = noTags,
 		TextService = {},
+		Debris = { AddItem = function() end },
 		-- (the owner's Studio code: a tween on an enchanted boss's aura, GUIDs for the Gates'
 		-- licences, the clock read from the global `workspace`)
 		TweenService = { Create = function()
@@ -1688,6 +1708,9 @@ do
 				table.insert(mons, Npcs.spawnMonster(6, at, 1, if i % 2 == 0 then "colossus" else "dragonkin"))
 			end
 			for _, ab in Abilities.forClass(class) do
+				if ARGS.only and not (ARGS.only[class] or ARGS.only[ab.id]) then
+					continue
+				end
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
 				-- (grown to its last level: a technique opens as its weapon grows, Hunter/WeaponLevels)
@@ -1769,7 +1792,7 @@ do
 		check(casts == 0 or S.sf.refused > 0, string.format("the server won't slot a move that doesn't fit the class: a spell school a Fighter doesn't cast, an art without its weapon (%d refused)", S.sf.refused))
 		check(#silent == 0, "every cast tells everyone to draw it", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 		check(#harmless == 0, "every move that does damage hurts a monster in front of it", table.concat(harmless, ", ", 1, math.min(#harmless, 12)))
-		check(ticks > 0, string.format("constructs and storms report their steps (%d ticks)", ticks))
+		check(ticks > 0 or ARGS.only ~= nil, string.format("constructs and storms report their steps (%d ticks)", ticks))
 		-- (mage and healer fixes) a spell aimed at the ground, cast with no aim (a phone with no
 		-- lock-on), lands on the foe ahead, even off to one side; a healer's mend reaches the
 		-- party's NPC Hunters too
@@ -1802,15 +1825,19 @@ do
 			side.hum.MaxHealth, side.hum.Health = 1e6, 1e6
 			side.model:PivotTo(roblox.CFrame.new(15, 4 * side.def.size + 1, -26))
 			local cast = castAt("mage", "G", "little_star", nil)
-			check(cast and side.hum.Health < 1e6, "a meteor cast with no aim lands on the foe ahead, even off to one side (it used to land a fixed way in front)")
+			check(cast and side.hum.Health < 1e6, "a star called down with no aim lands on the foe ahead, even off to one side (it used to land a fixed way in front)")
 			Npcs.removeMonster(side)
 			local r = Npcs.responder("hunter", roblox.Vector3.new(4, 3, 0), roblox.Vector3.new(4, 3, -10))
 			r.fighter = true
 			r.hum.MaxHealth = 1000
 			r.hum.Health = 300
-			local healed = castAt("healer", "Q", "small_mend", nil)
+			local healed = castAt("healer", "Q", "mend", nil)
 			check(healed and r.hum.Health > 300, string.format("a Healer's mend heals the party's NPC Hunters too (300 -> %d)", r.hum.Health))
 			pcall(Npcs.removeResponder, r)
+		end
+		if ARGS.casts then
+			print(if fails == 0 then "every one of these casts does what it says" else fails .. " failed")
+			process.exit(if fails == 0 then 0 else 1)
 		end
 		-- a cooldown holds: the same move twice in a row goes off once
 		life.flags = { class_mage = true, licensed = true }
