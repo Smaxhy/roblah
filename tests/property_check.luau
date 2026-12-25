@@ -11,6 +11,7 @@
 	  6. saving and loading
 	  7. the buildings: every tier in its triangles, the way in and the work places clear, set spots
 	     free in every home
+	  8. a guild's hall, lodge and watchtower: the same, at every level
 	Exit code 1 on any failure.
 ]]
 local roblox = require("@lune/roblox")
@@ -459,6 +460,142 @@ do
 	check(nx.home and nx.home.id == "home_apartment" and nx.home.pay < nx.home.price and nx.room == P.ROOMS[1], "the board says what comes next")
 	life.home = { id = "home_estate" }
 	check(P.nextHome(life).home == nil, "and nothing after the estate")
+end
+
+print("8. a guild's hall, lodge and watchtower")
+do
+	local GP = Loader.require(shared.Hunter.GuildPlace)
+	check(GP.levelOf(0) == 1 and GP.levelOf(14) == 1 and GP.levelOf(15) == 2 and GP.levelOf(60) == 3 and GP.levelOf(9999) == 4 and select(2, GP.levelOf(9999)) == nil, "four levels, by what the guild has done")
+	local worst = 0
+	for _, kind in GP.KINDS do
+		local before = 0
+		for level = 1, 4 do
+			for _, all in { false, true } do
+				local tag = kind .. " " .. level .. (if all then " with its doors" else "")
+				local plan = GP.build(nil, V3.new(0, 0, 0), kind, level, { crest = roblox.Color3.fromRGB(180, 60, 70), lodge = all, tower = all })
+				local n = GP.triangles(plan.model)
+				worst = math.max(worst, n)
+				if n > 7000 then
+					check(false, tag .. ": in its triangles", n)
+				end
+				if all then
+					check(n > before, tag .. ": more in it than a level before", n .. " triangles, " .. before .. " before")
+					before = n
+				end
+				-- plain boxes round everything
+				local boxes, solid = {}, {}
+				for _, d in plan.model:GetDescendants() do
+					if d:IsA("BasePart") and not string.find(d.Name, "^View") then
+						local s, cf = d.Size / 2, d.CFrame
+						local p = cf.Position
+						local e = V3.new(
+							math.abs(cf.RightVector.X) * s.X + math.abs(cf.UpVector.X) * s.Y + math.abs(cf.LookVector.X) * s.Z,
+							math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z,
+							math.abs(cf.RightVector.Z) * s.X + math.abs(cf.UpVector.Z) * s.Y + math.abs(cf.LookVector.Z) * s.Z
+						)
+						local box = { p.X - e.X, p.X + e.X, p.Y - e.Y, p.Y + e.Y, p.Z - e.Z, p.Z + e.Z, name = d.Name, held = d.Name == "Floor" }
+						table.insert(boxes, box)
+						if d.CanCollide then
+							table.insert(solid, box)
+						end
+					end
+				end
+				-- everything is held up by something
+				local work = {}
+				for _, x in boxes do
+					if x.held then
+						table.insert(work, x)
+					end
+				end
+				while #work > 0 do
+					local x = table.remove(work)
+					for _, y in boxes do
+						if not y.held and y[1] < x[2] + 0.16 and y[2] > x[1] - 0.16 and y[3] < x[4] + 0.16 and y[4] > x[3] - 0.16 and y[5] < x[6] + 0.16 and y[6] > x[5] - 0.16 then
+							y.held = true
+							table.insert(work, y)
+						end
+					end
+				end
+				local loose = {}
+				for _, x in boxes do
+					if not x.held then
+						table.insert(loose, x.name)
+					end
+				end
+				check(#loose == 0, tag .. ": nothing hangs in the air", table.concat(loose, ", "))
+				-- a walk from the door: a stud at a time, up what a Hunter can step on
+				local function stand(x: number, z: number, y: number): (number?, boolean)
+					local top = nil
+					for _, b in solid do
+						if x > b[1] - 0.1 and x < b[2] + 0.1 and z > b[5] - 0.1 and z < b[6] + 0.1 and b[4] <= y + 1.6 and (top == nil or b[4] > top) then
+							top = b[4]
+						end
+					end
+					local feet = top or y
+					for _, b in solid do
+						if x > b[1] - 0.9 and x < b[2] + 0.9 and z > b[5] - 0.9 and z < b[6] + 0.9 and b[4] > feet + 1.6 and b[3] < feet + 5 then
+							return nil, true
+						end
+					end
+					return top, false
+				end
+				local at = plan.spawn.Position
+				local queue, seen, reach, gap = { { math.round(at.X), math.round(at.Z), 0 } }, {}, {}, nil
+				check(stand(queue[1][1], queue[1][2], 0) == 0, tag .. ": you come in on a clear floor")
+				while #queue > 0 do
+					local q = table.remove(queue)
+					for _, m in { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						local x, z = q[1] + m[1], q[2] + m[2]
+						local y, shut = stand(x, z, q[3])
+						if y then
+							local key = x .. "," .. z .. "," .. math.floor(y * 2 + 0.5)
+							if not seen[key] then
+								seen[key] = true
+								table.insert(reach, V3.new(x, y + 3, z))
+								table.insert(queue, { x, z, y })
+							end
+						elseif not shut then
+							gap = gap or string.format("at %d %d, %.1f up", x, z, q[3])
+						end
+					end
+				end
+				check(gap == nil, tag .. ": no gap to fall through", gap)
+				local function near(part: any, far: number): boolean
+					for _, r in reach do
+						if (r - part.CFrame.Position).Magnitude <= far then
+							return true
+						end
+					end
+					return false
+				end
+				check(near(plan.door, 6), tag .. ": you can walk back to the front door")
+				for _, d in plan.side do
+					check(near(d.host, 6), tag .. ": and to the door to the " .. d.to)
+				end
+				check(#plan.side == (if all then (if kind == "lodge" then 2 else 1) else (if kind == "hall" then 0 else 1)), tag .. ": a door to each of the guild's other places", #plan.side)
+				if kind == "lodge" then
+					check(plan.refinery and near(plan.refinery, 5), tag .. ": you can work the still")
+				elseif kind == "tower" then
+					check(plan.board and near(plan.board, 7), tag .. ": you can stand at the war table")
+				end
+				if kind ~= "hall" then
+					local up = false
+					for _, r in reach do
+						up = up or r.Y > 13
+					end
+					check(up, tag .. ": the stairs lead up")
+				end
+				for _, who in plan.staff do
+					local p = who.cf.Position
+					local y, shut = stand(p.X, p.Z, p.Y)
+					check(y ~= nil and math.abs(y - p.Y) < 0.3 and not shut and near({ CFrame = CF.new(p.X, p.Y + 3, p.Z) }, 6), tag .. ": " .. who.name .. " has room to stand", y)
+				end
+				check(plan.plate and #plan.flags >= 2 and (kind ~= "hall" or plan.deeds ~= nil), tag .. ": somewhere for its logo, its name and its deeds")
+			end
+		end
+	end
+	print("        most triangles: " .. worst)
+	check(worst <= 7000, "every one of them is in its triangles", worst)
 end
 
 if fails > 0 then

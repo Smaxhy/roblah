@@ -546,7 +546,7 @@ function Dungeon.install(L: any)
 		end
 		return changed
 	end
-	D.allyHp = ALLY_HP
+	D.allyHp, D.stepAllies = ALLY_HP, stepAllies
 
 	-- which monster stands for each boss, and how big (Games/<pack>/BossScenes, when there is one)
 	local BossScenes: any = nil
@@ -1525,6 +1525,7 @@ function Dungeon.install(L: any)
 		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
 		m.model:SetAttribute("Size", m.bulk)
 		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
+		m.baseHip = m.hum.HipHeight -- (a dive climbs back to where THIS body stands)
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
 		-- (the camera finds a boss by these: Boss, and its monster Kind)
@@ -1610,6 +1611,7 @@ function Dungeon.install(L: any)
 		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
 		m.model:SetAttribute("Size", m.bulk)
 		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
+		m.baseHip = m.hum.HipHeight
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
@@ -2956,6 +2958,7 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(1.25)
 		end)
+		m.baseHip = m.hum.HipHeight
 		if m.affixes[1] == "shielded" or m.affixes[2] == "shielded" then
 			m.shielded = true
 			raiseShield(inst, m, 1)
@@ -4188,6 +4191,12 @@ function Dungeon.install(L: any)
 		local led = inst.host and S.sessions[inst.host]
 		inst.outSpot = led and led.gateSpot or nil
 		local onward = D.nextLight(inst, last, ring, pad)
+		if D.memory then
+			local okM, err = pcall(D.memory.waits, inst, at, floorY)
+			if not okM then
+				warn("[MemoryGates] " .. tostring(err))
+			end
+		end
 		fxTo(inst, "story", { who = "", line = if onward then "The Gate is cleared. EXIT takes you out, NEXT GATE takes you straight on." else "The Gate is cleared. Walk into the EXIT light, or press EXIT, to leave.", tone = "party" })
 	end
 	D.exitGate = exitGate
@@ -4338,6 +4347,14 @@ function Dungeon.install(L: any)
 				sayLines(inst, lines)
 			end
 		end
+		if inst.hostLife and sim.pack.mainStories and sim.pack.mainStories.leave then
+			sim.pack.mainStories.leave(inst.hostLife)
+		end
+		if sim.pack.carry then
+			for player in inst.players do
+				sim.pack.carry.leave(lifeOfPlayer(player))
+			end
+		end
 		inst.done = true
 		inst.state = outcome
 		if inst.maiden and L.taste then
@@ -4432,6 +4449,10 @@ function Dungeon.install(L: any)
 				pcall(D.double.record, inst, outcome)
 			end
 			local reports = Battle.finish(sim, hostLife, lives, outcome, inst.reports)
+			-- (pack.ways: through it with nobody beside you)
+			if outcome == "won" and #lives == 1 and #(inst.allies or {}) == 0 and sim.pack.ways then
+				pcall(sim.pack.ways.deed, hostLife, "alone")
+			end
 			local gone = {}
 			for player in inst.players do
 				local life, session = lifeOfPlayer(player)
@@ -5111,6 +5132,10 @@ function Dungeon.install(L: any)
 				end
 			end)
 		end
+		-- (who remembers them, and what their trade does in here: server/HunterLive/MemoryGates)
+		if D.memory then
+			pcall(D.memory.enters, inst, player)
+		end
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			local hb = inst.hostLife and inst.hostLife.battle
@@ -5123,6 +5148,35 @@ function Dungeon.install(L: any)
 				end
 			end
 			bringAllies(inst)
+			-- (what you let be sold is in your own team's hands: MainStories.blade)
+			if inst.allies and inst.allies[1] and not inst.bladeAsked then
+				inst.bladeAsked = true
+				local ms = sim.pack.mainStories
+				local ok, how, says, why = pcall(function()
+					if ms and ms.blade then
+						return ms.blade(inst.hostLife)
+					end
+					return nil
+				end)
+				if ok and how then
+					local who = inst.allies[1]
+					for _, r in inst.allies do
+						local cls = r.ally and r.ally.class
+						if how == "lent" then
+							r.blade = ms.BLADE.lent
+						elseif cls == "fighter" or cls == "tanker" or cls == "assassin" then
+							who = r
+							break
+						end
+					end
+					if how == "snap" then
+						who.blade = ms.BLADE.snap
+					end
+					if says then
+						sayLines(inst, { { who = who.ally and who.ally.name or "Your partner", line = says, tone = if how == "snap" then "danger" else "good" }, { who = "Because", line = why, tone = "info" } })
+					end
+				end
+			end
 			-- (UNDERDOGS: said once, so a Gate a rank up is a choice and not a surprise)
 			if inst.raid and not storyOf(inst) and not inst.underdogSaid then
 				inst.underdogSaid = true
@@ -5137,7 +5191,45 @@ function Dungeon.install(L: any)
 			local st = storyOf(inst)
 			if st and st.beats and not inst.enterSaid then
 				inst.enterSaid = true
-				sayLines(inst, st.beats.enter)
+				-- (a main story's: what you did, and when, is said first)
+				local ms = sim.pack.mainStories
+				local ok, why = pcall(function()
+					return ms and ms.enter and ms.enter(sim, inst.hostLife, inst.story)
+				end)
+				if ok and why then
+					local lines = { why }
+					for _, l in st.beats.enter or {} do
+						table.insert(lines, l)
+					end
+					sayLines(inst, lines)
+				else
+					sayLines(inst, st.beats.enter)
+				end
+			elseif not inst.enterSaid and inst.hostLife then
+				-- (the long night: who came, what each of them does, and whose place is empty)
+				inst.enterSaid = true
+				local ms = sim.pack.mainStories
+				local ok, lines = pcall(function()
+					return ms and ms.night and ms.night(inst.hostLife)
+				end)
+				if ok and lines and #lines > 0 then
+					sayLines(inst, lines)
+				end
+			end
+		end
+		-- (what each Hunter's own life brings in with them, once: pack.carry, said to them alone)
+		local cw = L.walking[player]
+		if cw and cw.carried ~= inst.id and sim.pack.carry then
+			cw.carried = inst.id
+			local mine = lifeOfPlayer(player)
+			local ok, line = pcall(sim.pack.carry.enter, mine, inst.rank, mine and HW.playerRank(sim, mine) or 1)
+			if ok and line and not inst.forest then
+				line.fx = "story"
+				task.delay(6, function() -- (after who's with you, and what the Gate is)
+					if player.Parent and byPlayer[player] == inst and not inst.done then
+						L.event:FireClient(player, line)
+					end
+				end)
 			end
 		end
 		-- (going in together: their own record of the run, and who is carried now)
@@ -5164,6 +5256,9 @@ function Dungeon.install(L: any)
 		inst.endedAt = os.clock()
 		inst.closeAt = os.clock()
 		for player in inst.players do
+			if sim.pack.carry then
+				sim.pack.carry.leave(lifeOfPlayer(player))
+			end
 			if byPlayer[player] == inst then
 				pcall(G.unmark, inst, player)
 				pcall(putOutside, player)
@@ -5276,6 +5371,14 @@ function Dungeon.install(L: any)
 		end
 		inst.players[player] = "fled"
 		local life = lifeOfPlayer(player)
+		-- (pack.ways: walking out while somebody is still on the floor in there)
+		local behind = #standing(inst) > 0
+		for _, r in inst.allies or {} do
+			behind = behind or r.knocked ~= nil
+		end
+		if behind and life and sim.pack.ways then
+			pcall(sim.pack.ways.deed, life, "left")
+		end
 		-- (going in together: you leave on your own, with what you got; the others are told)
 		G.onLeave(inst, player)
 		if player==inst.host or #standing(inst) == 0 then
@@ -5430,16 +5533,44 @@ function Dungeon.install(L: any)
 			BossMind.noteCast(mind, player, ab, os.clock())
 		end
 	end
+	-- nearly gone, once a Gate: what you carried in gets you up (pack.carry)
+	local function carried(inst: any, player: Player)
+		local carry, w = sim.pack.carry, L.walking[player]
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not carry or not w or not h or inst.done or w.carryTurned == inst.id or h.Health <= 0 or h.Health > h.MaxHealth * carry.LOW then
+			return
+		end
+		w.carryTurned = inst.id
+		local life = lifeOfPlayer(player)
+		local ok, t = pcall(carry.turn, life)
+		if not ok or not t then
+			return
+		end
+		h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * t.heal)
+		local mana = L.manaOf and L.manaOf(player, S.sessions[player])
+		if mana and t.mana > 0 then
+			mana.cur = math.min(mana.max, mana.cur + mana.max * t.mana)
+		end
+		local root = player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			fxTo(inst, "potion", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, amount = math.floor(h.MaxHealth * t.heal) })
+		end
+		L.event:FireClient(player, { fx = "story", who = t.who, line = t.line, tone = t.tone })
+	end
 	function D.took(player: Player, amount: number)
 		local inst = byPlayer[player]
 		if inst then
 			inst.taken += amount
 			G.note(inst, player, { taken = amount })
+			carried(inst, player)
 		end
 	end
 
 	function D.left(player: Player)
 		local inst = byPlayer[player]
+		if sim.pack.carry then
+			sim.pack.carry.leave(lifeOfPlayer(player))
+		end
 		byPlayer[player] = nil
 		wasWalking[player] = nil
 		-- (out of a red forest nobody walks: a dropped connection keeps its place for a while)
@@ -6133,7 +6264,7 @@ function Dungeon.install(L: any)
 				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)
 				boss.newsAt = if boss.newsAt and boss.newsPhase == boss.phase then boss.newsAt else now
 				boss.newsPhase = boss.phase
-				if BossGames and inst.raid and not inst.maiden and not boss.mid and not inst.game and not inst.gameAt and now - boss.newsAt >= Dungeon.TUNING.NEWS_EVERY
+				if BossGames and inst.raid and not inst.maiden and not boss.mid and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
 					and (m.busyUntil or 0) <= now and not m.gameShield and now >= (boss.open or 0) then
 					startGame(inst, room, boss, boss.phase, now, true)
 				end
@@ -6705,6 +6836,14 @@ function Dungeon.install(L: any)
 		return out
 	end
 	-- (a healer's revive, or the party's own healer) gets a downed Hunter up without anyone
+	-- HOW YOU DO IT (pack.ways): what a Hunter does in here is remembered as who they are
+	local function deed(player: any, key: string)
+		local ways = sim.pack.ways
+		local life = ways and lifeOfPlayer(player)
+		if life then
+			pcall(ways.deed, life, key)
+		end
+	end
 	-- holding the prompt: byName is who did it, share a bigger share of Health for a big heal
 	function D.reviveBy(downed: Player, byName: string, share: number?, helper: Player?): boolean
 		local inst = byPlayer[downed]
@@ -6750,6 +6889,7 @@ function Dungeon.install(L: any)
 		G.dress(inst, downed)
 		if helper then
 			G.note(inst, helper, { revives = 1 })
+			deed(helper, "helped")
 		end
 		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, at = v3t(at) })
 		fxTo(inst, "story", { who = "", line = string.format("%s helped %s back up.", byName, nameOf(downed)), tone = "party" })
@@ -7394,6 +7534,8 @@ function Dungeon.install(L: any)
 			end,
 		}
 		D.friends, D.secrets = Friends.install(kind), Secrets.install(kind)
+		D.MAX_ALLIES, D.lookFor = MAX_ALLIES, lookFor
+		D.memory = require(script.Parent.MemoryGates).install(kind, D, L)
 		D.run = KillRun.install({
 			rush = L.rush or function() end,
 			crystal = function(inst: any, player: Player, m: any?)

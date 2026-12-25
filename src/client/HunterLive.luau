@@ -896,6 +896,16 @@ function HunterLive.start(opts: any?)
             return
         end
         if type(d)=="table" and d.raidChoice then raidDialog(d) return end
+        -- (what your lives left on the city: server/HunterLive/LifeMarks)
+        if type(d)=="table" and d.lifeMarks then
+            require(script.Parent:WaitForChild("LifeMarks")).show(d.lifeMarks)
+            return
+        end
+        -- (somebody of your main story, met in the street: server/HunterLive/LifePeople)
+        if type(d)=="table" and d.lifeTalk then
+            require(script.Parent.UI:WaitForChild("TalkBox")).show(gui,call,toast,d.lifeTalk)
+            return
+        end
         if type(d)=="table" and d.pathFx then
             local tween=game:GetService("TweenService")
             local guard=d.pathFx=="Vanguard"

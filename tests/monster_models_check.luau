@@ -9,6 +9,9 @@
 	     shape is covered, every limb that has a mesh has a block, and nothing stands out of it
 	  5. NO TWO SHARE AN OUTLINE: front and side, as filled shapes, each pair differs
 	  6. what changes in a boss's second half is big enough to see from far off
+	  7. EVERY BOSS AS IT STANDS IN A FIGHT (tests/boss_stand: grown, in its look, standing, walking,
+	     striking, enraged): its feet are on the floor, no joint comes off, the box it is hit in is the
+	     body you see, and what it wears over its kind's model stays on it
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -31,6 +34,7 @@ function RandomStub:NextInteger(a, b)
 end
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local warnings = {}
+local CLIENT = false
 Loader.globals = {
 	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Random = RandomStub,
@@ -52,7 +56,13 @@ Loader.globals = {
 				return {}
 			end }
 		elseif name == "RunService" then
-			return { RenderStepped = { Connect = function() end } }
+			return { RenderStepped = { Connect = function() end }, Heartbeat = { Connect = function() end }, IsClient = function()
+				return CLIENT
+			end }
+		elseif name == "Workspace" then
+			return { GetServerTimeNow = function()
+				return 0
+			end }
 		end
 		return {}
 	end },
@@ -61,8 +71,15 @@ local MonsterKit = Loader.require(shared.Hunter.MonsterKit)
 local Monsters = Loader.require(shared.Hunter.Monsters)
 local sharedGear = Loader.require(shared.Games.BitLeveling.Gear)
 local TIME = false
+local ONLY: { [string]: boolean }? = nil
 for _, a in process.args do
 	TIME = TIME or a == "--time"
+	if string.sub(a, 1, 5) == "only=" then -- (only=a,b: these bosses as they stand in a fight, and nothing else)
+		ONLY = ONLY or {}
+		for x in string.gmatch(string.sub(a, 6), "[^,]+") do
+			ONLY[x] = true
+		end
+	end
 end
 local failures = 0
 local function check(ok, msg, list: any?)
@@ -121,7 +138,7 @@ local function points(m: any): any
 	end
 	return P, s
 end
-for _, list in { kinds, bosses } do
+for _, list in if ONLY then {} else { kinds, bosses } do
 	for _, id in list do
 		if not MonsterKit.has(id) then
 			continue
@@ -295,5 +312,204 @@ print(string.format("        unpacking here: %.0f ms a kind on average, the slow
 	end
 	return out
 end)(), ", ")))
+-- ── 7. every boss, as it stands in a fight ──
+do
+	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	local MonsterAnim = Loader.require(client.MonsterAnim)
+	local Stand = require("./boss_stand").new({ Loader = Loader, shared = shared, roblox = roblox })
+	-- (the engine's mesh maker, stood in for: the real unpacking and dressing round it)
+	Loader.globals.task.spawn = function(f, ...)
+		f(...)
+	end
+	Loader.require(shared.Hunter.KitFromData).extra = function(entries)
+		local m = I.new("Model")
+		for _, e in entries do
+			local p = I.new("MeshPart")
+			p.Name = e[1]
+			p.Parent = m
+		end
+		return m, {}
+	end
+	roblox.implementMethod("Instance", "GetAttributeChangedSignal", function()
+		return { Connect = function()
+			return { Disconnect = function() end }
+		end }
+	end)
+	local OWED = { tb_leviathan_s = true, tb_luggage_d = true, tb_luggage_e = true, mid_glasswood = true } -- (their own models are on the way: said, not failed)
+	local HANGS = { float = true, swim = true, fly = true, orbit = true, flyer = true, tentacled = true, hop = true }
+	local function height(model: any): number
+		local a, b = math.huge, -math.huge
+		for _, m in Stand.look(model, false) do
+			for _, p in m.P do
+				a, b = math.min(a, p.Y), math.max(b, p.Y)
+			end
+		end
+		return b - a
+	end
+	-- each of the four, for one boss standing there: what is wrong with it, or nil
+	local function feetOff(model: any, tall: number): string?
+		local f = Stand.feet(model)
+		local most = 0.04 * tall + 0.15
+		return if f < -most or (f > most and not HANGS[model:GetAttribute("Gait")]) then string.format("%.1f of %.0f", f, tall) else nil
+	end
+	local function jointOff(model: any): string?
+		local g, name = Stand.gaps(model)
+		return if g > 0.75 then string.format("%s %.2f", name, g) else nil
+	end
+	local function boxOff(model: any): string?
+		local h = Stand.hit(model)
+		local out = {}
+		for side, v in h.out do
+			table.insert(out, string.format("%s %+.0f%%", side, v * 100))
+		end
+		if h.holds < 0.8 then
+			table.insert(out, string.format("holds %.0f%%", h.holds * 100))
+		end
+		table.sort(out)
+		return if #out > 0 then table.concat(out, " ") else nil
+	end
+	local function wornOff(model: any): string?
+		local w = Stand.worn(model)
+		local shown = 0
+		CLIENT = true
+		local n = MonsterKit.dress(model)
+		if n == 0 then
+			n = MonsterKit.dress(model) -- (made now: the first time only asks for it)
+		end
+		CLIENT = false
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p:GetAttribute("BossPiece") and p.Transparency < 0.95 then
+				shown += 1
+			end
+		end
+		return if w.n == 0 then "wears nothing" elseif not model:GetAttribute("MonsterDressed") then "no meshes" elseif shown < w.n then (w.n - shown) .. " pieces gone under the meshes"
+			elseif #w.float > 0 then "floats: " .. table.concat(w.float, ", ") elseif w.sunk > w.n * 0.6 then w.sunk .. " of " .. w.n .. " pieces inside it" else nil
+	end
+	local list = Stand.list()
+	-- (the keeper of a break: any kind, with a look made up from its name. One of each family)
+	local fams = {}
+	for _, id in Monsters.ORDER do
+		local d = Monsters.DEFS[id]
+		if not fams[d.family] then
+			fams[d.family] = true
+			table.insert(list, { id = "keeper_" .. id, kind = id, scale = 1.35, rank = d.rank, group = "keeper" })
+		end
+	end
+	local feet, joints, boxes, worn, broke = {}, {}, {}, {}, {}
+	local posed, bosses2, plain = {}, 0, 0
+	for _, row in list do
+		if ONLY and not ONLY[row.id] then
+			continue
+		end
+		local okB, err = pcall(function()
+			local model = Stand.up(row)
+			local tall = height(model)
+			local function add(t: any, why: string?, when: string?)
+				if why then
+					table.insert(t, row.id .. (if when then " " .. when else "") .. " " .. why)
+				end
+			end
+			bosses2 += if row.group == "keeper" then 0 else 1
+			add(boxes, boxOff(model))
+			add(feet, feetOff(model, tall))
+			local key = row.own or row.kind
+			if not posed[key] and row.group ~= "world" then
+				posed[key] = true
+				local bad = jointOff(model)
+				local r = MonsterAnim.rig(model)
+				r.phase, r.seed = 1, 7
+				local root, t = model.PrimaryPart, 0
+				local speed = model:FindFirstChildOfClass("Humanoid").WalkSpeed
+				local low, high = math.huge, -math.huge
+				for _, x in { { "standing", 12, 12 }, { "walking", 40, 10 }, { "striking", 18, 6 }, { "enraged", 10, 10 } } do
+					if x[1] == "striking" then
+						model:SetAttribute("Attacking", (model:GetAttribute("Attacking") or 0) + 1)
+					elseif x[1] == "enraged" then
+						model:SetAttribute("Enraged", true)
+					end
+					for i = 1, x[2] do
+						t += 1 / 30
+						if x[1] == "walking" then
+							root.CFrame = root.CFrame * CF.new(0, 0, -speed / 30)
+						end
+						MonsterAnim.animate(r, 1 / 30, t)
+						if i % x[3] == 0 then
+							Stand.settle(model, true)
+							if not bad then
+								bad = jointOff(model)
+								bad = bad and x[1] .. " " .. bad
+							end
+							if x[1] == "walking" then
+								local f = Stand.feet(model)
+								low, high = math.min(low, f), math.max(high, f)
+							end
+						end
+					end
+				end
+				if ONLY then
+					print(string.format("        %s: %s %.1f tall, feet %.2f standing, %.2f to %.2f walking, joint %s, box %s", row.id, tostring(model:GetAttribute("Gait")), tall, Stand.feet(Stand.up(row)), low, high, tostring(bad), tostring(boxOff(Stand.up(row)))))
+				end
+				add(joints, bad)
+				local g = model:GetAttribute("Gait")
+				if not HANGS[g] and (low < -0.08 * tall - 0.2 or low > 0.07 * tall + 0.2) then
+					table.insert(feet, string.format("%s walking %.1f..%.1f of %.0f", row.id, low, high, tall))
+				end
+			end
+			if not row.own then
+				plain += 1
+				local fresh = Stand.up(row)
+				local why = wornOff(fresh)
+				if why and OWED[row.id] then
+					print("        owed a model of its own: " .. row.id .. " " .. why)
+				else
+					add(worn, why)
+				end
+			end
+		end)
+		if not okB then
+			table.insert(broke, row.id .. " " .. tostring(err))
+		end
+	end
+	print(string.format("== %d bosses as they stand in a fight, %d without a model of their own (a keeper of each family among them)", bosses2, plain))
+	check(#broke == 0, "each is stood up", broke)
+	check(#feet == 0, "its feet are on the floor at the size it fights at, standing and walking", feet)
+	check(#joints == 0, "no joint comes off its plain blocks, standing, walking, striking or enraged", joints)
+	check(#boxes == 0, "the box it is hit in is the body you see (no side off by more than a quarter)", boxes)
+	check(#worn == 0, "what it wears over its kind's model shows, and touches it", worn)
+	-- (each of these measured on one that is broken on purpose)
+	local missed = {}
+	local row, over
+	for _, x in list do
+		row = row or (x.id == "bone_captain" and x or nil)
+		over = over or (x.group == "keeper" and x or nil)
+	end
+	local a = Stand.up(row)
+	a:FindFirstChildOfClass("Humanoid").HipHeight *= 0.4
+	if not feetOff(a, height(a)) then
+		table.insert(missed, "sunk feet")
+	end
+	a = Stand.up(row)
+	local j = a:FindFirstChild("ArmR"):FindFirstChild("ArmRJoint")
+	j.C0 = j.C0 * CF.new(2 * Stand.size(a), 0, 0)
+	Stand.settle(a, false)
+	if not jointOff(a) then
+		table.insert(missed, "an arm off its shoulder")
+	end
+	a = Stand.up(row)
+	a.PrimaryPart.Size = a.PrimaryPart.Size * V3.new(0.5, 1, 0.5)
+	if not boxOff(a) then
+		table.insert(missed, "a hit box half as wide")
+	end
+	a = Stand.up(over)
+	for _, p in a:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("BossPiece") then
+			p.CFrame = p.CFrame + V3.new(0, 6 * Stand.size(a), 0)
+		end
+	end
+	if not wornOff(a) then
+		table.insert(missed, "a crown in the air")
+	end
+	check(#missed == 0, "one broken on purpose is caught (feet, joint, hit box, what it wears)", missed)
+end
 print(if failures == 0 then "monster_models_check: all ok" else "monster_models_check: " .. failures .. " FAILED")
 process.exit(if failures == 0 then 0 else 1)
