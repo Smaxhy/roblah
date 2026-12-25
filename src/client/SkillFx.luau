@@ -882,7 +882,12 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 		rune(I.ground(at), 5 * s, pal.glow, 1.2, 10)
 		flash(at + Vector3.new(0, 3, 0), pal.glow, 9 * s, 0.6)
 	end
-	burst(at + Vector3.new(0, 2, 0), { color = pal.glow, size = 1, life = { 0.5, 1 }, speed = { 6, 14 } }, if back then 12 else 30)
+	-- (ten that rise at once share the sparks of a few)
+	local others = 0
+	for _ in constructs do
+		others += 1
+	end
+	burst(at + Vector3.new(0, 2, 0), { color = pal.glow, size = 1, life = { 0.5, 1 }, speed = { 6, 14 } }, math.max(8, math.floor((if back then 12 else 30) / (1 + others * 0.5))))
 	constructs[key] = h
 	Watch.after(seconds + 2.5, function()
 		if constructs[key] == h then

@@ -343,6 +343,9 @@ function H.new(opts: any?)
 			end
 		end
 	end
+	STUB.GetServerTimeNow = function()
+		return h.past + h.now()
+	end
 	STUB.GetPropertyChangedSignal = function(real, key)
 		return { Connect = function(_, f)
 			heard[real] = heard[real] or {}

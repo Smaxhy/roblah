@@ -620,7 +620,23 @@ SHAPE.field = function(P, list, wait, k)
 		end
 	end)
 end
-SHAPE.implode, SHAPE.bind, SHAPE.curse, SHAPE.wall = SHAPE.field, SHAPE.field, SHAPE.field, SHAPE.field
+SHAPE.implode, SHAPE.bind, SHAPE.curse = SHAPE.field, SHAPE.field, SHAPE.field
+-- it stands up across the way: tall ones in the middle first, then out to the sides
+SHAPE.wall = function(P, list, _wait, k)
+	local d = flat(P.dir)
+	local at = list[1] or P.to
+	if (at - P.at).Magnitude < 4 then
+		at = P.at + d * 6
+	end
+	local side, W = across(d), clamp(P.R, 6, 12)
+	local g = at - UP * (at.Y - P.at.Y + 2.4)
+	local n = if P.low or not P.me then 2 else 3
+	for i = -n, n do
+		local u = i / n
+		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (6.4 - math.abs(u) * 2.2) + d * 0.4, (2.1 - math.abs(u) * 0.5) * grow(P), 0.75, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
+	end
+	FxBody.sweep(P, CFrame.lookAt(g + UP * 1.2, g + UP * 1.2 + d), W * 0.9, 0.3, k * 0.8)
+end
 -- on whoever makes it
 SHAPE.ward = function(P, _list, _wait, k)
 	FxBody.ward(P, function()
