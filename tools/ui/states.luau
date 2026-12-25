@@ -2241,24 +2241,12 @@ local STATES = {
 				local S = h.S
 				local life = h.serverLife()
 				life.battle, life.battleWith, life.battleDone, life.pending = nil, nil, nil, nil
+				-- (a Red Gate walked out of in a picture before this one keeps a seat for you: the
+				-- server clears it a second later, and the fight you are in with it)
+				life.redSeat = nil
 				local id = "orc_warlord"
 				local _, why = S.Engine.Battle.begin(S.sim, life, id, { title = S.Engine.Battle.def(S.sim, id).name })
 				h.assert(life.battle, "the fight won't start: " .. tostring(why))
-				if require("@lune/process").env.TRACE then
-					local real = life.battle
-					local traced = S.Engine.Battle.finish
-					S.Engine.Battle.finish = function(...)
-						print("FINISH", debug.traceback())
-						return traced(...)
-					end
-					task.spawn(function()
-						for i = 1, 30 do
-							h.wait(0.05)
-							print("trace", i, life.battle == real, h.serverLife() == life, h.serverLife() and h.serverLife().battle)
-							if life.battle == nil then break end
-						end
-					end)
-				end
 				States.sendFight(h, life)
 			else
 				h.admin({ op = "battle", id = "orc_warlord" })
