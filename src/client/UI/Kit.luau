@@ -1818,39 +1818,250 @@ function Kit.headScene(frame: Instance, name: string?, height: number, z: number
 	return Kit.hero({ parent = frame, scene = scene, seed = 7, color = tint, height = height, zIndex = z, clear = 0.55 })
 end
 
--- WHAT A LIST WILL HOLD (the owner: "dont have empty uis"): where there is nothing yet, the things
--- that go there as real cards, quiet, each with its picture and how you get it (UI/Soon has them by
--- name). items = { { title, line, value?, gear? | thing? (a thing's own picture), icon? (a sign), id? }, ... }
-function Kit.later(parent: Instance, order: number, items: { any }, wide: boolean?): Frame
+-- CARDS THAT SAY ONE THING EACH (the Association's crystals, jobs and permits; what an empty list
+-- will hold). A picture on the left, a title of a few words, one short line, what it pays as chips,
+-- and its buttons. As many side by side as fit, a row as tall as its tallest card. Words never end
+-- in "...": a long line takes a second row, and what doesn't fit beside goes under.
+--   items = { { id, title, line?, value? (right of the title), tag? = { "E-rank", color },
+--     gear? | thing? | icon? | mark?(slot, z)   the picture; `tint` its light
+--     facts? = { { "3 million won", color? }, ... }   bar? = { value 0..1, "2 of 5", color? }
+--     buttons? = { { "Take", fn, style?, ok?, name? }, ... }   state? = "At 30 reputation" (no button)
+--     dim? , ring? (Color3: the one that is yours) }, ... }
+--   o = { name?, prefix?, cols? (else as many as fit), least? (a card's least width), pic?, even? (the
+--     buttons share the card's width), quiet?, low? (a value stands at the line's end) }
+-- -> grid, { [id or n] = { frame, title, line, value, bar, enable = { [button name] = fn(on) } } }
+local function innerWidth(parent: Instance): number
+	local w = Kit.sizeOf(parent).X
+	local pad = parent:FindFirstChildOfClass("UIPadding")
+	if pad then
+		w -= pad.PaddingLeft.Offset + pad.PaddingRight.Offset
+	end
+	local at: any = parent
+	while at and (at:IsA("GuiObject") or at:IsA("LayerCollector")) do
+		local sc = at:FindFirstChildOfClass("UIScale")
+		if sc and sc.Scale > 0.05 and sc.Name ~= "Motion" then
+			w /= sc.Scale
+		end
+		at = at.Parent
+	end
+	return math.max(120, w)
+end
+-- (how many rows a line of `size` takes in `w`, told before it is laid out; a word is never cut)
+local function rowsOf(text: string, size: number, w: number): number
+	local per = math.max(6, w / (size * 0.52))
+	local rows, at = 1, 0
+	for word in string.gmatch(text, "%S+") do
+		local n = #word
+		if at > 0 and at + 1 + n > per then
+			rows += 1
+			at = n
+		else
+			at += (if at > 0 then 1 else 0) + n
+		end
+	end
+	return rows
+end
+function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (Frame, any)
+	o = o or {}
 	local z = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 2
-	local two = #items > 1 and (if wide ~= nil then wide else Kit.sizeOf(parent).X >= 640)
-	local h, gap = 66, 8
-	local lines = if two then math.ceil(#items / 2) else #items
-	local grid = new("Frame", { Name = "Later", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.max(0, lines * (h + gap) - gap)), LayoutOrder = order, ZIndex = z, Parent = parent })
+	local width, gap, pic = innerWidth(parent), 8, o.pic or 48
+	local cols = math.max(1, o.cols or math.floor((width + gap) / ((o.least or 316) + gap)))
+	if not o.cols then
+		cols = math.min(cols, math.max(1, #items))
+	end
+	local cw = (width - gap * (cols - 1)) / cols
+	local tx = pic + 20
+	local grid = new("Frame", { Name = o.name or "Deals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = order, ZIndex = z, Parent = parent })
+	-- how tall each one is, then each row
+	local plan, rowH = {}, {}
 	for i, it in items do
-		local col, line = if two then (i - 1) % 2 else 0, if two then (i - 1) // 2 else i - 1
+		local p: any = { lines = 0, foot = 0 }
+		local side = 0
+		if it.value and it.value ~= "" then
+			side = #tostring(it.value) * 7.4 + 14
+		end
+		local tagW = if it.tag then #tostring(it.tag[1]) * 7.4 + 22 else 0
+		local room = cw - tx - 12
+		-- (one button and nothing else to say: it stands beside the words, in the middle)
+		p.beside = 0
+		if it.buttons and #it.buttons == 1 and not (it.facts or it.state or it.bar or o.even) then
+			local bw = math.max(84, #it.buttons[1][1] * 9 + 30) + 10
+			if room - bw >= math.max(110, #tostring(it.title) * 7.9 + side + tagW) then
+				p.beside = bw
+				room -= bw
+			end
+		end
+		-- (the value beside the title where both fit, else under the line; o.low: at the line's own end)
+		p.low = side > 0 and o.low == true and (it.line or "") ~= ""
+		p.under = side > 0 and not p.low and #tostring(it.title) * 7.9 + side + tagW > room
+		p.right = (if p.under or p.low then 0 else side) + tagW
+		p.titleRows = math.min(2, rowsOf(tostring(it.title), 14, room - p.right))
+		if it.line and it.line ~= "" then
+			p.lines = math.min(4, rowsOf(it.line, 13, room - (if p.low then side else 0)))
+		end
+		p.words = 18 * p.titleRows + 2 + p.lines * 16 + (if p.under then 19 else 0) + (if it.bar then 18 else 0)
+		-- the foot: what it pays on the left, its buttons on the right, on one row or two
+		local facts, btns = 0, 0
+		for _, f in it.facts or {} do
+			facts += #f[1] * 7.4 + 22
+		end
+		for _, b in if p.beside > 0 then {} else it.buttons or {} do
+			btns += math.max(84, #b[1] * 9 + 30) + 6
+		end
+		if it.state then
+			btns += #it.state * 6.8 + 10
+		end
+		p.factsW, p.btnsW = facts, btns
+		p.split = facts > 0 and btns > 0 and (o.even == true or facts + btns > cw - 24)
+		p.row = if #(it.buttons or {}) > 0 then 38 else 24
+		p.trim = 12 + p.beside
+		p.side = side
+		p.foot = if facts == 0 and btns == 0 then 0 else (if p.split then 24 + 8 else 0) + p.row + 9
+		p.h = 9 + math.max(pic, p.words) + 9 + p.foot
+		plan[i] = p
+		local r = (i - 1) // cols + 1
+		rowH[r] = math.max(rowH[r] or 0, p.h)
+	end
+	local out, y, lastRow = {}, 0, 1
+	for i, it in items do
+		local p = plan[i]
+		local c, r = (i - 1) % cols, (i - 1) // cols + 1
+		if r ~= lastRow then
+			y += rowH[lastRow] + gap
+			lastRow = r
+		end
+		local h = rowH[r]
+		local quiet = o.quiet or it.dim
 		local card = new("Frame", {
-			Name = "Later_" .. tostring(it.id or i), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.2, BorderSizePixel = 0,
-			Position = UDim2.new(col * 0.5, col * 4, 0, line * (h + gap)), Size = UDim2.new(if two then 0.5 else 1, if two then -4 else 0, 0, h), ZIndex = z, Parent = grid,
+			Name = (o.prefix or "Deal_") .. tostring(it.id or i), BackgroundColor3 = C.panelHi, BackgroundTransparency = if it.dim then 0.45 elseif quiet then 0.2 else 0, BorderSizePixel = 0,
+			Position = UDim2.new(c / cols, math.floor(c * gap / cols + 0.5), 0, y), Size = UDim2.new(1 / cols, -math.ceil(gap * (cols - 1) / cols), 0, h), ZIndex = z, Parent = grid,
 		}, { Kit.corner(8) })
-		local slot = new("Frame", { Name = "Slot", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(48, 48), ZIndex = z, Parent = card }, { Kit.corner(8) })
-		local drawn = (it.gear or it.thing) ~= nil and pcall(function()
-			local ItemPreview = require(script.Parent:WaitForChild("ItemPreview") :: any) :: any
-			assert(it.thing or ItemPreview.has(it.gear), "no picture")
-			ItemPreview.lazy(slot, it.thing or it.gear, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = z + 1 })
-		end)
+		if it.ring then
+			Kit.stroke(it.ring, 1.4, 0.2).Parent = card
+		end
+		-- its picture
+		local tint = it.tint
+		local slot = new("Frame", { Name = "Slot", BackgroundColor3 = if tint then C.panelLo:Lerp(tint, if it.dim then 0.08 else 0.18) else C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(pic, pic), ZIndex = z, Parent = card }, { Kit.corner(8) })
+		local drawn = false
+		if it.mark then
+			drawn = pcall(it.mark, slot, z + 1)
+		elseif it.gear or it.thing then
+			drawn = pcall(function()
+				local ItemPreview = require(script.Parent:WaitForChild("ItemPreview") :: any) :: any
+				assert(it.thing or ItemPreview.has(it.gear), "no picture")
+				ItemPreview.lazy(slot, it.thing or it.gear, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = z + 1, tint = tint })
+			end)
+		end
 		if not drawn then
-			local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(it.icon or "misc.lock", 24, C.sub)
+			local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(it.icon or "misc.lock", math.floor(pic * 0.52), if tint and not it.dim then tint:Lerp(C.text, 0.25) else C.sub)
 			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 			mark.Parent = slot
 			Kit.raise(mark, z + 1)
 		end
-		local right = if it.value and it.value ~= "" then 104 else 12
-		new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 12), Size = UDim2.new(1, -68 - right, 0, 20), Text = tostring(it.title), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = card })
-		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.fromOffset(68, 33), Size = UDim2.new(1, -80, 0, 20), Text = tostring(it.line or ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = card })
-		if right > 12 then
-			new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(92, 20), Text = tostring(it.value), FontFace = F.uiBold, TextSize = 13, TextColor3 = it.valueColor or C.money, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 1, Parent = card })
+		-- its words, in the middle of the picture's height while they are shorter
+		local ty = 9 + math.max(0, math.floor((pic - p.words) / 2))
+		local hand: any = { frame = card, slot = slot, enable = {} }
+		local function label(name: string, text: string, at: UDim2, size: UDim2, face: any, px: number, color: Color3, more: any?): TextLabel
+			local t = new("TextLabel", { Name = name, BackgroundTransparency = 1, Position = at, Size = size, Text = text, FontFace = face, TextSize = px, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = z + 1, Parent = card })
+			for k, v in more or {} do
+				(t :: any)[k] = v
+			end
+			return t
 		end
+		hand.title = label("Title", tostring(it.title), UDim2.fromOffset(tx, ty), UDim2.new(1, -tx - p.trim - p.right, 0, 18 * p.titleRows), F.uiBold, 14, if it.dim then C.sub else C.text)
+		local yy = ty + 18 * p.titleRows + 2
+		if p.lines > 0 then
+			hand.line = label("Line", tostring(it.line), UDim2.fromOffset(tx, yy), UDim2.new(1, -tx - p.trim - (if p.low then p.side else 0), 0, 16 * p.lines), F.uiMedium, 13, it.lineColor or if it.dim then C.faint else C.sub)
+			yy += 16 * p.lines
+		end
+		local tagX = p.trim
+		if it.value and it.value ~= "" then
+			hand.value = if p.under then label("Value", tostring(it.value), UDim2.fromOffset(tx, yy + 2), UDim2.new(1, -tx - 12, 0, 17), F.uiBold, 13, it.valueColor or C.money)
+				else label("Value", tostring(it.value), UDim2.new(1, -p.trim, 0, if p.low then ty + 18 * p.titleRows + 2 else ty), UDim2.fromOffset(p.side, 18), F.uiBold, 13, it.valueColor or C.money, { AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+			yy += if p.under then 19 else 0
+			tagX += if p.under or p.low then 0 else #tostring(it.value) * 7.4 + 8
+		end
+		if it.tag then
+			local tag = Kit.chip(it.tag[1], it.tag[2])
+			tag.Name = "Tag"
+			tag.AnchorPoint, tag.Position, tag.ZIndex = Vector2.new(1, 0), UDim2.new(1, -tagX, 0, ty - 2), z + 1
+			tag.Parent = card
+		end
+		if it.bar then
+			hand.bar = Kit.bar({ parent = card, name = "Bar", position = UDim2.fromOffset(tx, yy + 9), size = UDim2.new(1, -tx - 12 - (if it.bar[2] then #it.bar[2] * 7 + 10 else 0), 0, 6), value = it.bar[1], color = it.bar[3], zIndex = z + 1 })
+			if it.bar[2] then
+				hand.count = label("Count", it.bar[2], UDim2.new(1, -12, 0, yy + 3), UDim2.fromOffset(#it.bar[2] * 7 + 6, 18), F.uiBold, 12, C.sub, { AnchorPoint = Vector2.new(1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+			end
+		end
+		local function button(b: any, n: number, into: Instance, size: UDim2): TextButton
+			local btn, enable = Kit.button({ name = b.name or "Act", text = b[1], plain = true, textSize = 13, style = b[3] or "secondary", enabled = b.ok ~= false, onClick = b[2], order = n, zIndex = z + 2, parent = into, size = size })
+			hand.enable[b.name or "Act"] = enable
+			hand[b.name or "Act"] = btn
+			return btn
+		end
+		if p.beside > 0 then
+			local btn = button(it.buttons[1], 1, card, UDim2.fromOffset(p.beside - 10, 38))
+			btn.AnchorPoint, btn.Position = Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0)
+		end
+		-- its foot, on the card's floor
+		if p.foot > 0 then
+			local many = #(it.buttons or {})
+			local rowPx = p.row
+			if #(it.facts or {}) > 0 then
+				local up = if p.split then rowPx + 8 + 9 else 9 + math.floor((rowPx - 24) / 2)
+				local strip = new("Frame", { Name = "Facts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 9, 1, -up), Size = UDim2.new(1, -18, 0, 24), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
+				for n, f in it.facts do
+					local chip = Kit.chip(f[1], if it.dim then C.faint else f[2], n)
+					chip.Name = "Fact" .. n
+					chip.ZIndex = z + 1
+					chip.Parent = strip
+				end
+			end
+			if many > 0 or it.state then
+				local strip = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -9, 1, -9), Size = UDim2.new(if o.even or p.split then 1 else 0, if o.even or p.split then -18 else p.btnsW, 0, rowPx), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+				if it.state then
+					new("TextLabel", { Name = "State", BackgroundTransparency = 1, Size = UDim2.new(0, #it.state * 6.8 + 8, 1, 0), Text = it.state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = it.stateColor or C.faint, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = z + 2, Parent = strip })
+				end
+				for n, b in it.buttons or {} do
+					button(b, n, strip, if o.even or p.split then UDim2.new(1 / many, -6 * (many - 1) / many, 1, 0) else UDim2.new(0, math.max(84, #b[1] * 9 + 30), 1, 0))
+				end
+			end
+		end
+		out[it.id or i] = hand
+	end
+	grid.Size = UDim2.new(1, 0, 0, if #items > 0 then y + rowH[lastRow] else 0)
+	return grid, out
+end
+
+-- WHAT A LIST WILL HOLD (the owner: "dont have empty uis"): where there is nothing yet, the things
+-- that go there as real cards, quiet, each with its picture and how you get it (UI/Soon has them by
+-- name). items = { { title, line, value?, gear? | thing? (a thing's own picture), icon? (a sign), id? }, ... }
+function Kit.later(parent: Instance, order: number, items: { any }, wide: boolean?): Frame
+	local two = #items > 1 and (if wide ~= nil then wide else innerWidth(parent) >= 620)
+	return (Kit.deals(parent, order, items, { name = "Later", prefix = "Later_", cols = if two then 2 else 1, quiet = true, low = true }))
+end
+
+-- NUMBERS AS TILES: what you have or get, each a sign, a big word and what it means under it.
+-- items = { { icon, value, label, color? }, ... }
+function Kit.tiles(parent: Instance, order: number, items: { any }, cols: number?): Frame
+	local z = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 2
+	local width, gap, h = innerWidth(parent), 8, 0
+	local n = cols or math.max(2, math.min(#items, math.floor((width + gap) / 216)))
+	local cw = (width - gap * (n - 1)) / n
+	for _, it in items do
+		h = math.max(h, 12 + 22 + 4 + 16 * math.min(3, rowsOf(it[3], 13, cw - 24)) + 12)
+	end
+	local rows = math.ceil(#items / n)
+	local grid = new("Frame", { Name = "Tiles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * (h + gap) - gap), LayoutOrder = order, ZIndex = z, Parent = parent })
+	for i, it in items do
+		local c, r = (i - 1) % n, (i - 1) // n
+		local card = new("Frame", { Name = "Tile_" .. i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new(c / n, math.floor(c * gap / n + 0.5), 0, r * (h + gap)), Size = UDim2.new(1 / n, -math.ceil(gap * (n - 1) / n), 0, h), ZIndex = z, Parent = grid }, { Kit.corner(8) })
+		local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(it[1], 20, it[4] or C.sub)
+		mark.Position = UDim2.fromOffset(12, 13)
+		mark.Parent = card
+		Kit.raise(mark, z + 1)
+		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 12), Size = UDim2.new(1, -52, 0, 22), Text = it[2], FontFace = F.title, TextSize = 17, TextColor3 = it[4] or C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = card })
+		new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -24, 1, -46), Text = it[3], FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 1, Parent = card })
 	end
 	return grid
 end

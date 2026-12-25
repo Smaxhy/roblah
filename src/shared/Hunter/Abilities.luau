@@ -731,6 +731,14 @@ Abilities.Reign.join(Abilities.MovePlay, Abilities.MovePlays)
 Abilities.COST_UP = {
 	cd = { Q = 1.1, E = 1.15, R = 1.15, T = 1.1, G = 1.2 },
 }
+-- AN ULTIMATE IS THE BIG ONE (the owner: "buff ultimates also by alot, aoe size and more"): on top of
+-- everything else, how much more of the floor it covers, how much further it reaches, how much
+-- harder it lands, and what it mends or lends. (most: studs; a move already near that grows a little)
+Abilities.ULT = { size = { 1.9, 1.9, 1.9, 2.1, 1.75, 1.65 }, reach = 1.3, mult = 1.7, heal = 1.35, buff = 1.35, guard = 1.15, stun = 1.25, most = 110, least = 1.12 }
+local function ultSize(v: number, t: number): number
+	local U = Abilities.ULT
+	return math.floor(math.max(v * U.least, math.min(v * U.size[t], U.most)) * 10 + 0.5) / 10
+end
 -- (owner) how much quicker each class casts its non-ultimate moves
 -- (and how much sooner a caster's moves come back: they live by them)
 local COOL_PACE = { mage = 0.82, healer = 0.88 }
@@ -776,6 +784,21 @@ local function finish(ab: any, i: number)
 		end
 	end
 	ab.hit = nil
+	local ult = if ab.slot == "G" then Abilities.ULT else nil
+	if ult then
+		for _, k in { "radius", "splash", "width", "jump" } do
+			if type(ab[k]) == "number" then
+				ab[k] = ultSize(ab[k], t)
+			end
+		end
+		if type(ab.range) == "number" then
+			-- (thrown further; what is swung from where you stand grows as an area does)
+			ab.range = if ab.range <= 30 then ultSize(ab.range, t) else math.floor(ab.range * ult.reach * 10 + 0.5) / 10
+		end
+		if type(ab.stun) == "number" then
+			ab.stun = r2(ab.stun * ult.stun)
+		end
+	end
 	ab.share = if ab.play then hitFactor else nil -- (how much of a move's worth this play deals)
 	ab.mana = math.max(1, math.floor(math.min(Abilities.MANA.most, S.mana * (ab.manaMul or 1)) * T.mana[t] + 0.5))
 	ab.cd = math.floor(S.cd * T.cd[t] * (ab.cdMul or 1) * 10 + 0.5) / 10
@@ -795,7 +818,7 @@ local function finish(ab: any, i: number)
 	local cdUp = Abilities.COST_UP.cd[ab.slot] or 1.1
 	local slower = r2(ab.cd * cdUp * (COOL_PACE[ab.class] or 1))
 	ab.cd = slower
-	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1)
+	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1) * (if ult then ult.mult else 1)
 	if ab.play then
 		ab.mult = r2(total) -- (all of it: server/HunterLive/Plays shares it out)
 	elseif ab.kind == "zone" then
@@ -806,18 +829,18 @@ local function finish(ab: any, i: number)
 		ab.mult = r2(total)
 	end
 	if (sh.heal and not ab.play) or ab.heals then
-		local h = T.heal[t] * S.heal * (ab.healMul or 1)
+		local h = T.heal[t] * S.heal * (ab.healMul or 1) * (if ult then ult.heal else 1)
 		if (if ab.play then ab.hot else (sh.hot or ab.kind == "zone" or ab.kind == "construct")) then
 			h = h * 1.6 * (ab.tick or 1) / (ab.duration or 6)
 		end
 		ab.heal = math.min(1, math.floor(h * 1000 + 0.5) / 1000)
 	end
 	if (sh.guard and not ab.play) or ab.guards then
-		ab.guard = r2(1 - math.min(0.75, T.guard[t] * S.guard * (ab.guardMul or 1)))
+		ab.guard = r2(1 - math.min(if ult then 0.82 else 0.75, T.guard[t] * S.guard * (ab.guardMul or 1) * (if ult then ult.guard else 1)))
 	end
 	local b = ab.buffs or (if ab.play then nil else sh.buff)
 	if b == "dmg" then
-		ab.buff = { dmg = r2(1 + T.buff[t] * S.buff * (ab.buffMul or 1)) }
+		ab.buff = { dmg = r2(1 + T.buff[t] * S.buff * (ab.buffMul or 1) * (if ult then ult.buff else 1)) }
 	elseif b == "speed" then
         ab.buff={speed=if ab.id=="swift_feet" then 1.45 else r2(1.15+.05*t)}
 	end

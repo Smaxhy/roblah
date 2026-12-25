@@ -538,7 +538,8 @@ do
 	BossGames.step(g, T.now, {})
 	BossGames.step(g, T.now + 1, {})
 	local one = mended.share
-	check(math.abs(one - TUNE.crystals.mend * g.count) < 1e-6, string.format("while they stand they mend it (%.2f%% of its Health a second with %d)", one * 100, g.count))
+	check(math.abs(one - TUNE.crystals.mend * g.count) < 1e-6, string.format("while they stand they give it nothing back (%.2f%% of its Health a second with %d)", one * 100, g.count))
+	check(TUNE.crystals.mend == 0 and TUNE.fail.heal == 0 and TUNE.fail.crystalHeal == 0, "no boss moment gives a boss Health back")
 	local at1 = g.crystalAt[1]
 	check(not BossGames.hit(g, solo[1], at1 + Vector3.new(TUNE.crystals.reach + 4, 0, 0), true, T.now + 1), "a blow out of reach doesn't count")
 	check(BossGames.hit(g, solo[1], at1 + Vector3.new(2, 3, 0), false, T.now + 1.1) and g.crystalHp[1] == g.hitsEach - 1, "a blow by it chips it")
@@ -604,7 +605,7 @@ do
 		if lost.won or not lost.shieldOff or not (lost.hurt or lost.heal or lost.buff) or lost.stagger or lost.expose then
 			okLose = false
 		end
-		if (kind == "struggle" and lost.hurt ~= F.hurt) or (kind == "weakpoint" and not (lost.hurt == F.weakHurt and lost.buff == F.buff)) or (kind == "runes" and lost.heal ~= F.heal) or (kind == "crystals" and not (math.abs(lost.heal - F.crystalHeal * g.count) < 1e-9 and lost.buff == F.crystalBuff)) then
+		if (kind == "struggle" and lost.hurt ~= F.hurt) or (kind == "weakpoint" and not (lost.hurt == F.weakHurt and lost.buff == F.buff)) or (kind == "runes" and (lost.heal ~= nil or lost.buff ~= F.buff)) or (kind == "crystals" and not (lost.heal == nil and lost.buff == F.crystalBuff)) then
 			okLose = false
 		end
 		for _, line in { won.line, lost.line } do
@@ -625,7 +626,7 @@ do
 		BossGames.stop(g)
 	end
 	check(okWin, "won: it staggers and is open (takes more) for a while; a rune circle breaks its shield; crystals burst on it")
-	check(okLose, "lost: the Hunters are hurt (a share of their Health), or it mends, or its blows grow; its shield never stays")
+	check(okLose, "lost: the Hunters are hurt (a share of their Health), or its blows grow; it never mends, and its shield never stays")
 	check(okEnd, "every moment ends by its own time (30 s at most), and stop() takes all its parts away")
 	check(okLines, "each end has a short line to say")
 end
@@ -1223,7 +1224,7 @@ do
 				local dmg0 = m.def.dmg
 				letGo(inst, players)
 				check(inst.gameLast and inst.gameLast.kind == "crystals" and inst.gameLast.won == false, "nobody breaks them: lost")
-				check(m.hum.Health > hpLow and math.abs(m.def.dmg - dmg0 * TUNE.fail.crystalBuff) < 1e-6, string.format("lost: they mended it (%.0f -> %.0f) and its blows grow", hpLow, m.hum.Health))
+				check(m.hum.Health <= hpLow and math.abs(m.def.dmg - dmg0 * TUNE.fail.crystalBuff) < 1e-6, string.format("lost: it gets nothing back (%.0f -> %.0f) and its blows grow", hpLow, m.hum.Health))
 			end
 			for _ = 1, 10 do -- (the last blow is shown first: 3.1 s)
 				for _, x in aliveIn(inst.rooms[inst.at]) do

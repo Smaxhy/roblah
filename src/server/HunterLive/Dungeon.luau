@@ -1063,7 +1063,7 @@ function Dungeon.install(L: any)
 		if not ok or not m then
 			return nil
 		end
-		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead) end
+		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead,inst.storyDef and inst.storyDef.trial.most) end
         m.dungeon = inst.id
         m.dream = inst.dream -- (nothing for it, even if it falls as the Hunter wakes)
         room.formation=room.formation or setmetatable({},{__mode="k"})
@@ -2957,7 +2957,7 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Berserk", math.floor(k * 10 + 0.5) / 10)
 			end
 			if m.regenerating and now >= (m.regenStop or 0) and m.hum.Health < max then
-				Npcs.MonsterAI.mend(m, 0.025 * dt, true)
+				(require(script.Parent.MonsterAI) :: any).mend(m, 0.025 * dt, true)
 				m.lastHp = m.hum.Health
 			end
 			if m.shielded and m.shieldAgain and now >= m.shieldAgain and (m.shieldHp or 0) <= 0 then
@@ -5263,7 +5263,8 @@ function Dungeon.install(L: any)
         if inst.players[player]=="down" then return true end
         inst.players[player]="down"
         if inst.storyDef then D.classTrial.fell(inst,player) end
-        if #standing(inst)>0 then
+        -- (someone who can still help them up: another player, or the raid's own NPC party, Allies)
+        if #standing(inst)>0 or alliesUp(inst)>0 then
             G.onDown(inst,player)
             tell(inst)
             return true
@@ -6582,6 +6583,7 @@ function Dungeon.install(L: any)
 		else
 			sim:kill(life, report, cause)
 		end
+		life.redSeat = nil -- (a Red Gate keeps a seat for who it holds: this one is out of it)
 		if life.alive then
 			-- (another life to spend: Easy. Carried out, like out of a practice Gate)
 			inst.players[player] = "fled"
@@ -7550,6 +7552,8 @@ function Dungeon.install(L: any)
                             end
                         end
                     end
+				elseif st == "down" and player.Parent then
+					downWaiting = true
 				end
 			end
 			-- (a Hunter down with the raid's NPC party still on its feet: they can still be

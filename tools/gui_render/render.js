@@ -441,7 +441,7 @@
   function hugged(n, w, h, ph) {
     const body = n.kids.find((k) => k.p.HugBody);
     if (!body || body.p.Visible === false || !body.mods.list) return h;
-    if (n.kids.some((k) => k !== body && !HUG_FURNITURE.has(k.name) && (k.p.Size || [0, 0, 0, 0])[2] > 0)) return h;
+    if (n.kids.some((k) => k !== body && !k.inFolder && !HUG_FURNITURE.has(k.name) && (k.p.Size || [0, 0, 0, 0])[2] > 0)) return h;
     const kids = body.kids.filter((k) => !k.inFolder);
     if (kids.some((k) => (k.p.Size || [0, 0, 0, 0])[2] > 0 && !/Y$/.test(k.p.AutomaticSize || ""))) return h;
     const s = body.p.Size || [0, 0, 0, 0];
