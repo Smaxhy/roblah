@@ -4339,8 +4339,29 @@ function Dungeon.install(L: any)
 	D.finish = finish
 
 	-- back outside: to the city's streets if that is where they came from, else to their life
-	local function putOutside(player: Player)
+	-- WHAT YOU GOT: the one card everybody gets outside, however they left (client/UI/GateCard). It's
+	-- counted before they are moved, and said once they stand outside. how: only where the Gate's own
+	-- state doesn't say it (carried out while the others fight on)
+	local function gotCard(inst: any, player: Player, how: string?): any
+		if not inst or not L.haul or inst.dream then
+			return nil
+		end
+		local life = lifeOfPlayer(player)
+		if not life or not life.alive then
+			return nil -- (YOU DIED has the screen)
+		end
+		local way = how or (if inst.players[player] == "fled" then "out" elseif inst.state == "won" then "cleared" elseif inst.state == "lost" then "lost" elseif inst.state == "fled" then "out" else "shut")
+		local ok, card = pcall(L.haul.out, inst, player, way)
+		if not ok then
+			warn("[Dungeon] what they got: " .. tostring(card))
+			card = { id = inst.id, how = way, title = inst.title, rank = inst.rank } -- (the card says that much, never nothing)
+		end
+		card.fx = "gotOut"
+		return card
+	end
+	local function putOutside(player: Player, how: string?)
 		local from = byPlayer[player]
+		local card = gotCard(from, player, how)
 		byPlayer[player] = nil
 		local session = S.sessions[player]
 		local w = L.walking[player]
@@ -4372,6 +4393,9 @@ function Dungeon.install(L: any)
 		wasWalking[player] = nil
 		if player.Parent then
 			L.event:FireClient(player, { dungeon = false })
+			if card then
+				L.event:FireClient(player, card)
+			end
 			local N = from and from.state == "won" and S.HunterLive.gates and S.HunterLive.gates.next
 			if N and N.road then
 				pcall(N.road, player)
@@ -6443,7 +6467,7 @@ function Dungeon.install(L: any)
 			-- (a practice Gate: carried out, alive)
 			inst.players[player] = "fled"
 			G.sendResults(inst, player, "fled")
-			putOutside(player)
+			putOutside(player, "lost")
 			tell(inst)
 			return
 		end
@@ -6463,7 +6487,7 @@ function Dungeon.install(L: any)
 			res.toast = "You got back up. This was one of your lives."
 			S.pushTo(player, res)
 			G.sendResults(inst, player, "fled")
-			putOutside(player)
+			putOutside(player, "lost")
 			tell(inst)
 			return
 		end
@@ -6811,6 +6835,11 @@ function Dungeon.install(L: any)
 				out.clear = c
 			else
 				warn("[Dungeon] haul: " .. tostring(c))
+			end
+			-- (lost, or left: no grade, but what they have from it all the same)
+			if inst.done and not out.clear then
+				local okN, haul = pcall(L.haul.now, inst, player)
+				out.got = if okN then haul else nil
 			end
 		end
 		local c = inst.carried and inst.carried[player]
@@ -7359,6 +7388,25 @@ function Dungeon.install(L: any)
 			end
 			if not inst.done and stepAllies(inst) then
 				tell(inst)
+			end
+			-- (whatever came into their bag since, from anything in here: one small line each)
+			if L.haul and now >= (inst.haulAt or 0) then
+				inst.haulAt = now + 0.4
+				for player in inst.players do
+					if byPlayer[player] == inst and player.Parent then
+						local w = L.walking[player]
+						local ok, news = pcall(L.haul.tick, inst, player, w and w.potions)
+						if ok and news then
+							news.fx = "got"
+							L.event:FireClient(player, news)
+							if inst.done then
+								L.event:FireClient(player, { dungeon = viewOf(inst, player) }) -- (its plate counts it too)
+							end
+						elseif not ok then
+							warn("[Dungeon] picked up: " .. tostring(news))
+						end
+					end
+				end
 			end
 			if inst.done then
 				if inst.freeUntil then

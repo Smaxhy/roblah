@@ -4249,7 +4249,9 @@ function HunterLive.install(S)
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
-			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, xpOf = function(session: any): number
+			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, gear = function(id: string): any
+				return sim.pack.gear and sim.pack.gear[id]
+			end, xpOf = function(session: any): number
 				return if Prog and Prog.xpOf then Prog.xpOf(session) else 0
 			end })
 			D = Dungeon.install({

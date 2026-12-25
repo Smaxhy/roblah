@@ -7,7 +7,12 @@
 		Haul.start(inst, player)                     on the way in (once)
 		Haul.won(inst, player, life, rank, base) -> crystals on top of `base`, paid by the caller
 		Haul.lost(life)                              a fall: the streak is over
-		Haul.view(inst, player, rec) -> the plate's `clear` (nil if the Gate wasn't cleared)
+		Haul.view(inst, player) -> the plate's `clear` (nil if the Gate wasn't cleared)
+		Haul.now(inst, player) -> what they have more than they came in with, counted now:
+		    { money, crystals, xpFrom, xpTo, items = { gearId }, list = { { id?, kind, name, rank?, n } } }
+		Haul.tick(inst, player, potions) -> what came since the last tick, for one small line each
+		Haul.out(inst, player, how) -> the card they get outside, however they left
+	Nothing of it is kept from the first look: a chest opened after the boss counts like any other.
 
 	Kept on the life: life.clears = { streak, best = { r1 = seconds }, first = { r1 = true } }.
 ]]
@@ -33,25 +38,60 @@ return function(L: any)
 			return nil
 		end
 		local items = {}
-		for _, id in life.stash or {} do
-			items[id] = (items[id] or 0) + 1
-		end
-		for _, id in (type(life.wardrobe) == "table" and life.wardrobe) or {} do
-			if type(id) == "string" then
-				items[id] = (items[id] or 0) + 1
+		for _, bag in { life.stash or {}, life.wardrobe or {}, life.gear or {} } do
+			if type(bag) == "table" then
+				for _, id in bag do
+					if type(id) == "string" then
+						items[id] = (items[id] or 0) + 1
+					end
+				end
 			end
 		end
-		for _, id in life.gear or {} do
-			if type(id) == "string" then
-				items[id] = (items[id] or 0) + 1
+		local mats = L.Forge.mats(life)
+		return {
+			life = life.id or life, money = tonumber(life.money) or 0, crystals = tonumber(mats.crystals) or 0, items = items, xp = L.xpOf(session) or 0,
+			cores = table.clone(mats.cores), frames = tonumber(mats.frames) or 0, lenses = tonumber(mats.lenses) or 0,
+		}
+	end
+	-- what `b` has over `a`
+	local LETTER = { "E", "D", "C", "B", "A", "S" }
+	local function over(a: any, b: any): any
+		local items, list = {}, {}
+		for id, n in b.items do
+			local more = n - (a.items[id] or 0)
+			for _ = 1, more do
+				table.insert(items, id)
+			end
+			if more > 0 then
+				local ok, def = pcall(L.gear or function() end, id)
+				def = if ok and type(def) == "table" then def else {}
+				local r = (def.weapon and def.weapon.grade) or (def.wearable and def.wearable.grade)
+				table.insert(list, { kind = "item", id = id, name = tostring(def.name or id), rank = tonumber(r), n = more })
 			end
 		end
-		return { life = life, money = tonumber(life.money) or 0, crystals = tonumber(L.Forge.mats(life).crystals) or 0, items = items, xp = L.xpOf(session) or 0 }
+		table.sort(items)
+		for r = 1, 6 do
+			local more = (b.cores[r] or 0) - (a.cores[r] or 0)
+			if more > 0 then
+				table.insert(list, { kind = "core", name = LETTER[r] .. "-rank core", rank = r, n = more })
+			end
+		end
+		for _, k in { "frames", "lenses" } do
+			if b[k] > a[k] then
+				table.insert(list, { kind = "part", name = if k == "frames" then "Frame" else "Lens", n = b[k] - a[k] })
+			end
+		end
+		-- (the best of it first)
+		table.sort(list, function(x, y)
+			local p, q = (if x.kind == "item" then 10 else 0) + (x.rank or 0), (if y.kind == "item" then 10 else 0) + (y.rank or 0)
+			return if p ~= q then p > q else x.name < y.name
+		end)
+		return { money = b.money - a.money, crystals = b.crystals - a.crystals, items = items, list = list, xpFrom = a.xp, xpTo = b.xp }
 	end
 	function Haul.start(inst: any, player: any)
 		inst.had = inst.had or {}
-		if inst.had[player] == nil then
-			inst.had[player] = have(player) or false
+		if not inst.had[player] then
+			inst.had[player] = have(player)
 		end
 	end
 	function Haul.lost(life: any)
@@ -96,27 +136,58 @@ return function(L: any)
 		}
 		return more
 	end
-	function Haul.view(inst: any, player: any): any
-		local c = inst.clears and inst.clears[player]
-		local had = inst.had and inst.had[player]
-		if not c or not had then
+	function Haul.now(inst: any, player: any): any
+		local had, now = inst.had and inst.had[player], have(player)
+		if not had or not now or now.life ~= had.life then
 			return nil
 		end
-		if not c.haul then
-			local now = have(player)
-			if not now or now.life ~= had.life then
-				return nil
-			end
-			local items = {}
-			for id, n in now.items do
-				for _ = 1, n - (had.items[id] or 0) do
-					table.insert(items, id)
-				end
-			end
-			table.sort(items)
-			c.haul = { money = now.money - had.money, crystals = now.crystals - had.crystals, items = items, xpFrom = had.xp, xpTo = now.xp }
+		return over(had, now), now
+	end
+	function Haul.view(inst: any, player: any): any
+		local c = inst.clears and inst.clears[player]
+		if not c then
+			return nil
 		end
+		local haul, now = Haul.now(inst, player)
+		if not haul then
+			return nil
+		end
+		c.haul = haul
+		-- (the plate has said all of this: no line for it)
+		inst.told = inst.told or {}
+		now.potions = inst.told[player] and inst.told[player].potions
+		inst.told[player] = now
 		return c
+	end
+	function Haul.tick(inst: any, player: any, potions: number?): any
+		local all, now = Haul.now(inst, player)
+		if not all then
+			return nil
+		end
+		inst.told = inst.told or {}
+		local was = inst.told[player] or inst.had[player]
+		now.potions = potions
+		inst.told[player] = now
+		local d = over(was, now)
+		local drunk = math.max(0, (potions or 0) - (was.potions or potions or 0))
+		if d.money == 0 and d.crystals == 0 and #d.list == 0 and drunk == 0 then
+			return nil
+		end
+		return {
+			money = math.max(0, d.money), crystals = math.max(0, d.crystals), potions = drunk, list = d.list,
+			total = { money = all.money, crystals = all.crystals, items = #all.items },
+		}
+	end
+	-- how: "cleared", "out" (walked out), "lost" (fell, and lived), "shut" (the Gate let everyone go)
+	function Haul.out(inst: any, player: any, how: string): any
+		local c = inst.clears and inst.clears[player]
+		local haul = Haul.now(inst, player)
+		local st = inst.recs and inst.recs[player]
+		return {
+			id = inst.id, how = how, title = inst.title, rank = inst.rank, gate = inst.kind,
+			seconds = math.floor((inst.endedAt or os.clock()) - (inst.startedAt or os.clock())), kills = tonumber(st and st.kills) or tonumber(inst.kills) or 0,
+			clear = if how == "cleared" and c and haul then c else nil, haul = haul,
+		}
 	end
 	return Haul
 end
