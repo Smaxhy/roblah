@@ -74,9 +74,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Parent = layer,
 	}, {
 		Kit.corner(12),
-		Kit.stroke(C.strokeHi, 1, 0.72),
 		Kit.depth(nil :: any),
 	})
+	Kit.pane(panel)
 	local low = false
 	local rest = UDim2.fromScale(0.5, 1)
 	local frame = if page then Kit.FRAME.page else Kit.FRAME.card

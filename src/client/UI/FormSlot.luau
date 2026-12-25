@@ -36,7 +36,7 @@ function FormSlot.new(parent: Instance, o: any): any
 	local key: any = nil
 	if not o.touch then
 		key = new("TextLabel", { Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -8), Size = UDim2.fromOffset(0, 21), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 14, TextColor3 = C.text, Text = "Z", ZIndex = 7, Parent = b }, {
-			new("UICorner", { CornerRadius = UDim.new(0, 5) }), new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
+			new("UICorner", { CornerRadius = Theme.round(5) }), new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
 		})
 	end
 	-- (the one line of the fight HUD about it: what your class does while it is on. Beside the slot, off it)

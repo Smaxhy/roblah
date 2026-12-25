@@ -159,7 +159,8 @@ local function blanks(): { string }
 	end
 	for _, d in h.realPlayerGui:GetDescendants() do
 		if d:IsA("Frame") or d:IsA("ScrollingFrame") then
-			if h.visible(d) and (d.BackgroundTransparency < 0.4 or d.Name == "Options" or d.Name == "Page") then
+			-- (a panel on a cut plate, Kit.plate: the panel is judged, not the pieces its ground is made of)
+			if h.visible(d) and not (d.Parent and d.Parent.Name == "Plate") and (d.BackgroundTransparency < 0.4 or d:FindFirstChild("Plate") or d.Name == "Options" or d.Name == "Page") then
 				local size = h.wrap(d).AbsoluteSize
 				local ground = size.X >= screenSize.X * 0.9 and size.Y >= screenSize.Y * 0.9 -- (a backdrop: the whole screen is judged below)
 				if size.X >= 150 and size.Y >= 110 and not ground and not shows(d) and not drawn(d) then

@@ -38,7 +38,7 @@ local function tierName(state, tierId: string?): string
 end
 
 function SurnameRoll.open(ctx, layer: Instance, initial)
-	local sheet = Sheets.open(layer, "Family name")
+	local sheet = Sheets.open(layer, "Family name", nil, { tall = true, center = true })
 	local content = sheet.content
 	local state = initial
 	local spinning = false
@@ -50,8 +50,8 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 	local function housePage(parent, house, order: number, center: boolean)
 		local align = if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 		Kit.text({ Text = Format.escape(string.upper(house.kind .. "  ·  " .. house.seat)), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = align, LayoutOrder = order, ZIndex = 2, Parent = parent })
-		Kit.text({ Text = "“" .. Format.escape(house.motto) .. "”", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.text, TextXAlignment = align, LayoutOrder = order + 1, ZIndex = 2, Parent = parent })
-		Kit.text({ Text = Format.escape(house.lore), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order + 2, ZIndex = 2, Parent = parent })
+		Kit.text({ Text = "“" .. Format.escape(house.motto) .. "”", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = align, LayoutOrder = order + 1, ZIndex = 2, Parent = parent })
+		Kit.text({ Text = Format.escape(house.lore), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order + 2, ZIndex = 2, Parent = parent })
 		if house.keepsake or house.elder then
 			Kit.text({
 				Text = Format.color("HANDED DOWN ", C.faint) .. Format.escape(house.keepsake or "the name") .. Format.color("  ·  KEPT BY ", C.faint) .. Format.escape(house.elder or "its elders"),
@@ -82,7 +82,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 			if reading.house then
 				housePage(page, reading.house, 2, false)
 			elseif reading.flavor then
-				Kit.text({ Text = Format.escape(reading.flavor), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = page })
+				Kit.text({ Text = Format.escape(reading.flavor), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = page })
 			end
 		end
 		local narrow = Kit.sizeOf(content).X < 520
@@ -122,77 +122,44 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 		end
 	end
 
-	local function nameLine(parent, name: string?, tierId: string?, order: number, size: number)
-		return Kit.text({
-			Name = "SurnameText",
-			Text = if name then Format.color(Format.escape(name), tierColor(state, tierId)) else "—",
-			FontFace = F.display,
-			TextSize = size,
-			TextColor3 = C.text,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			LayoutOrder = order,
-			ZIndex = 2,
-			Parent = parent,
-		})
-	end
-
 	function fill(rolledNow)
 		Sheets.clear(content)
 		if sheet.isClosed() then
 			return
 		end
 		if not state then
-			Kit.text({ Text = "No family names in this game.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
+			Kit.text({ Text = "No family names in this game.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
 			return
 		end
-		Kit.text({
-			Text = "Your family name goes on every new life you start. Above the common names, every name is a house with its own history and perk. You earn rolls by playing: one a day for showing up, one for every life you finish, and more for big moments.",
-			FontFace = F.serif,
-			TextSize = 13,
-			TextColor3 = C.sub,
-			LayoutOrder = 1,
-			ZIndex = 2,
-			Parent = content,
-		})
-		-- the slot
-		local slot = Kit.panel({ Name = "Slot", BackgroundColor3 = C.panelLo, LayoutOrder = 2, ZIndex = 2, Parent = content }, nil, C.accent)
-		Kit.padding(16, 14, 16, 14).Parent = slot
-		Kit.list(6, nil, Enum.HorizontalAlignment.Center).Parent = slot
+		-- THE REEL: the name in the middle, the one before and the one after it, pale. It stands on a
+		-- plate in the colour of what the name is
 		local showing = state.pending or state.current
-		Kit.caps({
-			Text = if state.pending then "You rolled" else "Your family name",
-			FontFace = F.displayMed,
-			TextSize = 12,
-			TextColor3 = C.faint,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			LayoutOrder = 1,
-			ZIndex = 2,
-			Parent = slot,
-		})
-		local big = nameLine(slot, if showing then showing.name else nil, if showing then showing.tier else nil, 2, 34)
-		Kit.caps({
-			Text = if showing then tierName(state, showing.tier) else "Roll to get one",
-			FontFace = F.display,
-			TextSize = 13,
-			TextColor3 = if showing then tierColor(state, showing.tier) else C.sub,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			LayoutOrder = 3,
-			ZIndex = 2,
-			Parent = slot,
-		})
-		if showing and showing.house then
-			housePage(slot, showing.house, 4, true)
-		elseif showing and showing.flavor then
-			Kit.text({
-				Text = Format.escape(showing.flavor),
-				FontFace = F.serifItalic,
-				TextSize = 13,
-				TextColor3 = C.sub,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				LayoutOrder = 4,
-				ZIndex = 2,
-				Parent = slot,
-			})
+		local tone = if showing then tierColor(state, showing.tier) else C.accent
+		local slot = new("Frame", { Name = "Slot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 148), LayoutOrder = 2, ZIndex = 2, Parent = content })
+		Kit.cut(slot, { color = C.panelLo, tint = tone, line = tone, lineAlpha = 0.45, cut = 14, zIndex = 1 })
+		local function on(props: any): any
+			local d: any = { BackgroundTransparency = 1, Text = "", RichText = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, AnchorPoint = Vector2.new(0.5, 0), ZIndex = 3, Parent = slot }
+			for k, v in props do
+				d[k] = v
+			end
+			return new("TextLabel", d)
+		end
+		on({ Name = "What", Text = if state.pending then "You rolled" elseif showing then "Your family name" else "No family name yet", Position = UDim2.new(0.5, 0, 0, 9), Size = UDim2.new(1, -24, 0, 16) })
+		local before = on({ Name = "Before", TextTransparency = 0.55, TextSize = 14, FontFace = F.display, Position = UDim2.new(0.5, 0, 0, 27), Size = UDim2.new(1, -24, 0, 18) })
+		local big = on({ Name = "SurnameText", Text = if showing then Format.color(Format.escape(showing.name), tone) else "Roll one", FontFace = F.title, TextSize = 48, TextColor3 = C.text, Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.new(1, -24, 0, 54) })
+		local after = on({ Name = "After", TextTransparency = 0.55, TextSize = 14, FontFace = F.display, Position = UDim2.new(0.5, 0, 0, 98), Size = UDim2.new(1, -24, 0, 18) })
+		on({ Name = "Kind", Text = if showing then tierName(state, showing.tier) else "It goes on every new life you start", FontFace = F.uiBold, TextSize = 14, TextColor3 = tone, Position = UDim2.new(0.5, 0, 0, 119), Size = UDim2.new(1, -24, 0, 18) })
+		-- (two marks at the sides of the line that counts)
+		for _, side in { 0, 1 } do
+			new("Frame", { Name = "Mark", BackgroundColor3 = tone, BorderSizePixel = 0, AnchorPoint = Vector2.new(side, 0.5), Position = UDim2.new(side, if side == 0 then 12 else -12, 0, 71), Size = UDim2.fromOffset(18, 2), ZIndex = 3, Parent = slot })
+		end
+		if showing and (showing.house or showing.flavor) then
+			local tells = new("Frame", { Name = "Tells", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, ZIndex = 2, Parent = content }, { Kit.list(5), Kit.padding(2, 4, 2, 4) })
+			if showing.house then
+				housePage(tells, showing.house, 1, true)
+			else
+				Kit.text({ Text = Format.escape(showing.flavor), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = 2, Parent = tells })
+			end
 		end
 		if rolledNow and showing then
 			local sc = new("UIScale", { Scale = 1.6, Parent = big })
@@ -260,7 +227,9 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 					while (os.clock() - t0 < 1.4 or result == nil) and os.clock() - t0 < 8 do
 						i += 1
 						local pick = pool[(i % math.max(1, #pool)) + 1]
+						local last, next = pool[((i - 1) % math.max(1, #pool)) + 1], pool[((i + 1) % math.max(1, #pool)) + 1]
 						if pick and big.Parent then
+							before.Text, after.Text = Format.escape(last.name), Format.escape(next.name)
 							big.Text = Format.color(Format.escape(pick.name), tierColor(state, pick.tier))
 							ctx.sound("click")
 						end
@@ -289,7 +258,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 				name = "Roll",
 				text = string.format("Roll (%d left)", state.rolls or 0),
 				style = if (state.rolls or 0) > 0 then "primary" else "ghost",
-				size = UDim2.new(1, 0, 0, 46),
+				size = UDim2.new(1, 0, 0, 48),
 				order = 3,
 				textSize = 17,
 				zIndex = 2,
@@ -363,26 +332,28 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 		end
 		-- the odds, in full
 		Sheets.sectionTitle(content, "The odds", 5)
+		local bar = new("Frame", { Name = "OddsBar", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 6, ZIndex = 2, Parent = content })
+		local x = 0
+		for _, t in state.tiers do
+			local w = math.max(0.004, (tonumber(t.odds) or 0) / 100)
+			new("Frame", { Name = "Part", BackgroundColor3 = if t.color then Theme.rgb(t.color) else C.text, BorderSizePixel = 0, Position = UDim2.fromScale(x, 0), Size = UDim2.new(math.min(w, 1 - x), -2, 1, 0), ZIndex = 3, Parent = bar })
+			x = math.min(1, x + w)
+		end
 		for i, t in state.tiers do
 			local color = if t.color then Theme.rgb(t.color) else C.text
-			local r = Kit.panel({ BackgroundColor3 = C.panelLo, LayoutOrder = 5 + i, ZIndex = 2, Parent = content })
-			Kit.padding(8, 12, 8, 12).Parent = r
-			Kit.list(3).Parent = r
-			Kit.text({
-				Text = Format.color(string.upper(t.name), color) .. "  ·  " .. Format.color(string.format("%.1f%%", t.odds), C.sub),
-				FontFace = F.display,
-				TextSize = 14,
-				LayoutOrder = 1,
-				ZIndex = 2,
-				Parent = r,
-			})
+			local r = new("Frame", { Name = "Odds_" .. tostring(t.id), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6 + i, ZIndex = 2, Parent = content }, { Kit.padding(5, 4, 7, 18) })
+			new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(-16, 5), Size = UDim2.fromOffset(8, 8), Rotation = 45, ZIndex = 3, Parent = r })
+			new("TextLabel", { Name = "Percent", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(70, 18), Text = string.format("%.1f%%", t.odds), FontFace = F.display, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = r })
+			local says = new("Frame", { Name = "Says", BackgroundTransparency = 1, Size = UDim2.new(1, -78, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = r }, { Kit.list(2) })
+			Kit.text({ Name = "Tier", Text = Format.color(Format.escape(t.name), color), FontFace = F.uiBold, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = says })
 			if t.perk then
-				Kit.text({ Text = Format.escape(t.perk), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = r })
+				Kit.text({ Text = Format.escape(t.perk), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = says })
 			end
 			if t.examples and #t.examples > 0 then
-				Kit.text({ Text = (if t.count then tostring(t.count) .. " names, such as " else "e.g. ") .. Format.escape(table.concat(t.examples, ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = r })
+				Kit.text({ Text = (if t.count then tostring(t.count) .. " names, such as " else "e.g. ") .. Format.escape(table.concat(t.examples, ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = says })
 			end
 		end
+		Kit.text({ Name = "HowTo", Text = "Every new life takes this name. You earn rolls by playing: one a day for showing up, one for every life you finish, and more for big moments.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 39, ZIndex = 2, Parent = content })
 		-- every name there is
 		if state.album and ctx.actions.surnameAlbum then
 			Kit.button({

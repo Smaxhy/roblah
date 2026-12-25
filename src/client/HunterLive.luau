@@ -1934,8 +1934,8 @@ function HunterLive.start(opts: any?)
 	-- every move with its mark in its element's colour)
 	local panel = make("Frame", { Name = "Loadout", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = GuiKit.MIDDLE, Size = UDim2.new(1, -16, 1, -116), BackgroundColor3 = C.panel, BorderSizePixel = 0, Active = true, ZIndex = 20 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
-	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
+	make("UICorner", { CornerRadius = Theme.round(12) }, panel)
+	GuiKit.pane(panel)
 	local movesHead: any = nil -- (its picture is built the first time you look)
 	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -80, 0, 32), BackgroundTransparency = 1, Text = "Your moves", TextColor3 = C.text, FontFace = F.title, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 25 }, panel)
 	local subtitle = make("TextLabel", { Name = "Sub", Position = UDim2.fromOffset(18, 45), Size = UDim2.new(1, -36, 0, 18), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 25 }, panel)
@@ -1947,7 +1947,7 @@ function HunterLive.start(opts: any?)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	-- a search box and the group chips
 	local search = make("TextBox", { Name = "Search", Position = UDim2.fromOffset(14, 156), Size = UDim2.new(0.34, -14, 0, 34), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 5) }, search)
+	make("UICorner", { CornerRadius = Theme.round(5) }, search)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, search)
 	local chips = make("ScrollingFrame", { Position = UDim2.new(0.34, 8, 0, 156), Size = UDim2.new(0.66, -22, 0, 34), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
@@ -1965,7 +1965,7 @@ function HunterLive.start(opts: any?)
 	local rebuild: () -> ()
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { Name = "Slot_" .. slot, LayoutOrder = i, Size = UDim2.new(0.2, -7, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Text = "", AutoButtonColor = false, ZIndex = 25 }, tabs)
-		make("UICorner", { CornerRadius = UDim.new(0, 8) }, t)
+		make("UICorner", { CornerRadius = Theme.round(8) }, t)
 		local light = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1 }, t)
 		local mark = make("Frame", { Name = "Mark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, ZIndex = 26 }, t)
@@ -1980,7 +1980,7 @@ function HunterLive.start(opts: any?)
 	end
 	local function chip(id: string, text: string, order: number)
 		local c = make("TextButton", { LayoutOrder = order, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Text = text, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 13, ZIndex = 22 }, chips)
-		make("UICorner", { CornerRadius = UDim.new(0, 8) }, c)
+		make("UICorner", { CornerRadius = Theme.round(8) }, c)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, c)
 		c.Activated:Connect(function()
 			pickGroup = id
@@ -3643,7 +3643,9 @@ function HunterLive.start(opts: any?)
 				local ch = player.Character
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-				hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen())
+				if HunterLive.handsOff then
+					HunterLive.handsOff()
+				end
 				if hum and hum.Health <= 0 then
 					hud:settle() -- (you fell: the fight is over)
 				end
@@ -3885,6 +3887,17 @@ function HunterLive.start(opts: any?)
 	-- ── THE PLAYER'S OWN CONTROLS (Settings > Controls; Hunter/Controls, client/Binds) ──
 	-- a menu over the walk: the shift lock lets the mouse go while one is up
 	local menuAt, menuUp = -10, false
+	-- (the fight steps back under a window, and on touch its buttons go; not under the small fight menu)
+	function HunterLive.handsOff()
+		local top = Layers.top()
+		hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen(), top ~= nil and top.name == "FightMenu")
+	end
+	Layers.onChange(function()
+		menuAt = -10 -- (asked anew: at once, not with the next tick)
+		if HunterLive.walking then
+			HunterLive.handsOff()
+		end
+	end)
 	local function menuOpen(): boolean
 		if os.clock() - menuAt < 0.2 then
 			return menuUp
@@ -4014,7 +4027,7 @@ function HunterLive.start(opts: any?)
        end
    end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
-   make("UICorner",{CornerRadius=UDim.new(0, 8)},nav)
+   make("UICorner",{CornerRadius=Theme.round(8)},nav)
    -- (a guild's page shows the way to its hall, while you are in the city)
    require(script.Parent.UI.GuildUi).route=function() return if HunterLive.walking then HunterLive.route else nil end
    function HunterLive.route(name)

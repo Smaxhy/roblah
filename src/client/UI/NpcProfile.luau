@@ -75,7 +75,7 @@ end
 local make = Kit.make
 
 function Kit.corner(parent: Instance, r: number?): any
-	return make("UICorner", { CornerRadius = UDim.new(0, r or 6) }, parent)
+	return make("UICorner", { CornerRadius = Theme.round(r or 5) }, parent)
 end
 function Kit.stroke(parent: Instance, color: Color3, thickness: number?, transparency: number?): any
 	-- (a keyline: thin, and quiet unless a screen turns it up for what is picked)
@@ -369,6 +369,8 @@ end
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
 function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number, onClose: (() -> ())?): (any, any)
 	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = Shared.back(), Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
+	-- (a button takes every press beside the window: the thumb buttons and the street are under it)
+	make("TextButton", { Name = "Scrim", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z }, scrim)
 	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
 	-- under them; on a phone it sits on the bottom edge)
 	local narrow = Kit.narrow(gui)
@@ -382,9 +384,9 @@ function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: n
 	}, scrim)
 	make("UISizeConstraint", { MaxSize = Vector2.new(maxW, maxH) }, frame)
 	Kit.corner(frame, 12)
-	local rim = Kit.stroke(frame, C.strokeHi, 1, 0.72)
+	Shared.pane(frame)
 	Layers.open(scrim, { close = onClose })
-	return frame, scrim, rim
+	return frame, scrim
 end
 
 -- ── the profile ─────────────────────────────────────────────────────────────

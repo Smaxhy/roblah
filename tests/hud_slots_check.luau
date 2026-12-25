@@ -336,6 +336,22 @@ local function body()
 		local open = left()
 		open = string.gsub(open, "the target", "")
 		check(open == "", kind .. ": with a menu open only the target's bar stays", open)
+		if hud.touchLayer then
+			local acts = {}
+			hud.act = function(_, what: string, d: any?)
+				table.insert(acts, what .. (if d and d.on == false then " off" else ""))
+			end
+			check(not hud.touchLayer.Visible, kind .. ": a window is open, the thumb buttons are gone")
+			hud:setMenu(true, true)
+			check(hud.touchLayer.Visible, kind .. ": the small fight menu leaves them in hand")
+			hud:guard(true)
+			hud:setMenu(true)
+			check(not hud.touchLayer.Visible and acts[#acts] == "block off", kind .. ": a window over a held BLOCK lets go of it", table.concat(acts, ", "))
+			hud:setMenu(false)
+			check(hud.touchLayer.Visible, kind .. ": closed, they are back")
+			hud.act = nil
+			hud:setMenu(true)
+		end
 		hud:setMenu(false)
 		hud:settle()
 		check(left() == "", kind .. ": closed again, nothing old comes back", left())
