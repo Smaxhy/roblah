@@ -384,7 +384,7 @@ end
 -- next dance comes); toll: what each task lost adds to it (Health, blows); returns: falls
 -- a Hunter comes back from. tests/island_hard_check plays it out.
 Scaling.ISLAND = {
-	rank = 6, floor = 8, hp = 1.2, dmg = 1.2,
+	rank = 6, floor = 8, hp = 1.09, dmg = 1.2,
 	pack = 6, elite = 1.2, bite = 3.5, warden = 0.4,
 	dance = { 0.42, 0.52 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
@@ -433,7 +433,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 67, 57, 67, 98, 115, 98 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,

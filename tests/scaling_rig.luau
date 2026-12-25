@@ -443,20 +443,21 @@ function Rig.new(opts: any?): any
 		return out
 	end
 	-- THE HARDEST SINGLE BLOW this Hunter can land at all: every move they can put on their bar, with
-	-- everything that can be on at once. The upgraded form at `form`, the strongest buff any move lends
+	-- everything that can be on at once. A form of tier `form` (Hunter/Forms: an S-rank's, so more than an
+	-- A-rank can have), the strongest buff any move lends
 	-- (a friend's too), full Focus and MP, low Health (rage); the foe a boss, exposed, broken, weak,
 	-- burning, slowed, nearly beaten, seen from behind and from far. Cast until it was a crit.
 	--   -> biggest, what did it, how many moves were tried, how often each landed
 	function rig.hardest(form: number?): (number, string, number, { [string]: number })
 		local H, U = env.S.HunterLive.power.playHelpers, env.S.HunterLive.upgrades
-		local Ladder = L.require(shared.Hunter.Ladder)
+		local Forms = L.require(shared.Hunter.Forms)
 		local ch = player.Character
 		local hum = ch:FindFirstChildOfClass("Humanoid")
 		local send = env.serverLog.onServer
 		local realForm = U.formOf
 		if form then
 			U.formOf = function()
-				return Ladder.FORM.power[form]
+				return Forms.TIERS[form].power
 			end
 		end
 		local lent = 1
