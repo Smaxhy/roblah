@@ -43,14 +43,14 @@ end
 for r = 1, 6 do
 	local best1, best20 = t[r]["best1"], t[r]["best" .. WL.MAX]
 	local typ = t[r]["typical" .. WL.MAX]
-	check(best20.blow >= best1.blow * 1.07, string.format("%s: a perfect build feels its weapon's levels (+%d%% from the first to the last)", Rig.LETTER[r], math.floor((best20.blow / best1.blow - 1) * 100 + 0.5)), { best1.blow, best20.blow })
+	check(best20.blow >= best1.blow * 1.1, string.format("%s: a perfect build feels its weapon's levels (+%d%% from the first to the last)", Rig.LETTER[r], math.floor((best20.blow / best1.blow - 1) * 100 + 0.5)), { best1.blow, best20.blow })
 	if r >= 4 then
-		check(best20.blow >= typ.blow * 2.2, string.format("%s: a weapon forged to the end, on its stats, is worth %.1f plain ones", Rig.LETTER[r], best20.blow / typ.blow))
+		check(best20.blow >= typ.blow * 3, string.format("%s: a weapon forged to the end, on its stats, is worth %.1f plain ones", Rig.LETTER[r], best20.blow / typ.blow))
 	end
 	check(best20.weapon.rating >= t[r]["weak1"].weapon.rating * 4, string.format("%s: and its page says so: weapon power %d, against %d", Rig.LETTER[r], best20.weapon.rating, t[r]["weak1"].weapon.rating))
 end
 do
-	-- the stat steps: one point over a mark is a jump, worth more than the five points before it
+	-- the stat steps: one point over a mark is a jump, and larger than the ten points before it
 	local Scaling = L.require(shared.Hunter.Scaling)
 	local Attributes = L.require(shared.Hunter.Attributes)
 	local letters = { strength = "A", agility = "C" }
@@ -63,10 +63,10 @@ do
 	for _, at in Attributes.STEPS do
 		local jump, before = unit(at) / unit(at - 1) - 1, unit(at - 1) / unit(at - 11) - 1
 		least = math.min(least, jump)
-		check(jump > before / 10 * 5, string.format("Strength %d: the point that reaches it adds %.1f%% at once; the ten before it %.1f%%", at, jump * 100, before * 100))
+		check(jump > before, string.format("Strength %d: the point that reaches it adds %.1f%% at once; the ten before it %.1f%%", at, jump * 100, before * 100))
 	end
-	check(least >= 0.025, string.format("no step gives less than %.1f%%", least * 100))
-	check(unit(240) / unit(239) > 1.015, string.format("and meeting everything the weapon asks is felt too (+%.1f%%)", (unit(240) / unit(239) - 1) * 100))
+	check(least >= 0.05, string.format("no step gives less than %.1f%%", least * 100))
+	check(unit(240) / unit(239) > 1.02, string.format("and meeting everything the weapon asks is felt too (+%.1f%%)", (unit(240) / unit(239) - 1) * 100))
 end
 
 print("2. the passives of A and S weapons")
