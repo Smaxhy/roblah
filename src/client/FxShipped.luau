@@ -236,6 +236,14 @@ function FxShipped.warm()
 		end)
 	end)
 end
+-- whose it is, where the caller didn't say: yours, unless it is drawn for somebody else
+-- (client/CombatFx.asTheirs)
+local function whose(own: boolean?): boolean
+	if own == nil then
+		return Watch.theirs ~= true
+	end
+	return own :: boolean
+end
 -- (yours always find room: others stop short of the cap)
 local function most(cap: number, own: boolean?): number
 	return if own == false then floor(cap * 0.65) else cap
@@ -245,12 +253,13 @@ local giveEmitter: (r: any) -> ()
 -- (it is full and it is your own blow: the oldest that isn't yours goes back for it)
 local giveUp: (kind: string) -> ()
 local function takeEmitter(own: boolean?, texture: string): any?
+	own = whose(own)
 	local h = home()
 	if h and own == true and nE >= caps.emitters then
 		giveUp("e")
 	end
 	if not h or nE >= most(caps.emitters, own) then
-		Watch.lost("an emitter")
+		Watch.lost((if own then "your own" else "somebody else's") .. " particles")
 		return nil
 	end
 	local r = table.remove(free(emitters, texture)) or newEmitter(h, texture)
@@ -261,12 +270,13 @@ local function takeEmitter(own: boolean?, texture: string): any?
 	return r
 end
 local function takeBeam(own: boolean?, texture: string?): any?
+	own = whose(own)
 	local h = home()
 	if h and own == true and nB >= caps.beams then
 		giveUp("b")
 	end
 	if not h or nB >= most(caps.beams, own) then
-		Watch.lost("a beam")
+		Watch.lost((if own then "your own" else "somebody else's") .. " beam")
 		return nil
 	end
 	local r = table.remove(free(beams, texture or "")) or newBeam(h, texture or "")
@@ -430,7 +440,7 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 	if os.clock() - r.born < FxShipped.WARM then
 		delay = max(delay, FxShipped.WARM)
 	end
-	local job = { kind = "e", r = r, t = 0, delay = delay, till = delay + life + 0.05, n = n, follow = o.follow, cf = set.cf, own = o.own }
+	local job = { kind = "e", r = r, t = 0, delay = delay, till = delay + life + 0.05, n = n, follow = o.follow, cf = set.cf, own = whose(o.own) }
 	if delay <= 0 then
 		job.out = true
 		Watch.try("Emit", r.pe.Emit, r.pe, n)
@@ -467,7 +477,7 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 	local turn = math.rad(o.rot or 0)
 	local seen, tint = -1, c0
 	local aspect = o.aspect or 1
-	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = o.own, f = function(k, age)
+	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = whose(o.own), f = function(k, age)
 		local c = camera()
 		local d = way
 		if not d then
@@ -490,6 +500,61 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 				tint = now
 				l.beam.Color = ColorSequence.new(now)
 			end
+		end
+	end })
+	return true
+end
+-- ── A BLADE OF LIGHT: the engine's soft glow drawn out from a to b and bent, thick in its middle, no edge
+-- anywhere (a plain Beam that wide is a flat plastic strip). o: a, b, w (its thickness as you see it), bend
+-- (how far its middle bows), life, delay, grow (it shoots out of a), fold (it leaves from a), move (it
+-- drifts), alpha, color, color1 (as it ends), bright, own ──
+function FxShipped.blade(o: any): boolean
+	local l = takeBeam(o.own, TEX.glow)
+	if not l then
+		return false
+	end
+	local life, delay = max(0.05, o.life or 0.3), max(0, o.delay or 0)
+	local c0, c1 = o.color or WHITE, o.color1 or o.color or WHITE
+	local ok = Watch.try("a blade of light", function()
+		local bm = l.beam
+		bm.Color = ColorSequence.new(c0)
+		bm.LightInfluence = 0
+		bm.LightEmission, bm.Brightness = mix(c0, c1, clamp(o.bright or 2, 1, 8))
+		bm.Segments = 10
+		bm.ZOffset = 0
+		bm.Transparency = NumberSequence.new(1)
+		bm.Enabled = true
+	end)
+	if not ok then
+		giveBeam(l)
+		return false
+	end
+	-- (the glow's own light sits in its middle two fifths, so it is laid out wider and longer than it reads)
+	local wide, bend, a0 = min((o.w or 1) * 4, 10), o.bend or V(0, 0, 0), o.alpha or 0.9
+	local seen, tint = -1, 0
+	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = whose(o.own), f = function(k)
+		local from, to = o.a, o.b
+		if o.move then
+			from, to = from + o.move * k, to + o.move * k
+		end
+		local g = if o.grow then 1 - (1 - min(1, k * 4.5)) ^ 3 else 1
+		local f = if o.fold then clamp((k - 0.35) / 0.65, 0, 1) else 0
+		local s, e = from:Lerp(to, f), from:Lerp(to, g)
+		local way = e - s
+		local bow = bend * (4 / 3) * (g - f)
+		local d0, d1 = way / 3 + bow, way / 3 - bow
+		l.a.CFrame, l.b.CFrame = along(s - d0 * 1.4, d0), along(e + d1 * 1.4, d1)
+		l.beam.CurveSize0, l.beam.CurveSize1 = d0.Magnitude * 1.9, d1.Magnitude * 1.9
+		local w = wide * (0.7 + 0.3 * min(1, k * 6)) * (1 - k * 0.35)
+		l.beam.Width0, l.beam.Width1 = w, w
+		local v = 1 - a0 * (if k < 0.45 then 1 else 1 - ((k - 0.45) / 0.55) ^ 1.4)
+		if abs(v - seen) > 0.02 then
+			seen = v
+			l.beam.Transparency = NumberSequence.new(clamp(v, 0, 1))
+		end
+		if c1 ~= c0 and k - tint > 0.2 then
+			tint = k
+			l.beam.Color = ColorSequence.new(c0:Lerp(c1, k))
 		end
 	end })
 	return true
@@ -605,7 +670,7 @@ end
 local fitted: any = setmetatable({}, { __mode = "k" }) -- (how big each group was last laid out)
 local function group(o: any, list: { any }, life: number, f: (number, number) -> ())
 	local delay = max(0, o.delay or 0)
-	add({ kind = "b", list = list, t = 0, delay = delay, life = life, till = delay + life, f = f, own = o.own })
+	add({ kind = "b", list = list, t = 0, delay = delay, life = life, till = delay + life, f = f, own = whose(o.own) })
 end
 local function flatOne(tex: string, o: any, alpha: number?, set: any?): boolean
 	local n = frameOf(o)

@@ -1092,7 +1092,7 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 		if Sig then
 			local okS, got = pcall(Sig.strike, model, s, info, force)
 			if not okS then
-				warn("[WeaponFx] " .. tostring(info.id) .. ": " .. tostring(got))
+				Watch.fail("the weapon " .. tostring(info.id), got)
 			else
 				line = got
 			end

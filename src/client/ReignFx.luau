@@ -17,6 +17,7 @@
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local ReignFx = {}
 
 local V = Vector3.new
@@ -89,7 +90,7 @@ local function stand(d: any, id: number, parts: { BasePart }, left: number, step
 					x.t += dt
 					local ok, err = pcall(x.step, x, dt, x.t)
 					if not ok then
-						warn("[ReignFx] " .. k .. ": " .. tostring(err))
+						Watch.fail("a Monarch's " .. k, err)
 						x.step = nil
 					end
 				end
@@ -300,7 +301,7 @@ function ReignFx.on(d: any): boolean
 	end
 	local ok, err = pcall(f, d)
 	if not ok then
-		warn("[ReignFx] " .. tostring(d.id) .. " " .. tostring(d.ev) .. ": " .. tostring(err))
+		Watch.fail("a Monarch's " .. tostring(d.id) .. " " .. tostring(d.ev), err)
 	end
 	return ok
 end

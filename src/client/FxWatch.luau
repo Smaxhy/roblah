@@ -42,6 +42,8 @@ end
 function FxWatch.lost(what: string)
 	lost[what] = (lost[what] or 0) + 1
 end
+-- (what is being drawn now is somebody else's: client/CombatFx.asTheirs)
+FxWatch.theirs = false
 FxWatch.WARM = 0.07
 local seen: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 function FxWatch.emit(pe: ParticleEmitter, n: number)

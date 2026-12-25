@@ -92,7 +92,7 @@ local WHITE = Color3.new(1, 1, 1)
 -- (tools/vfx, Hunter/VfxAssets) are published; then those (CombatFx.tex). Every part here is
 -- anchored, non-colliding and handed to Debris; nothing is left behind.
 local function root(): Instance
-	return ctx.root
+	return CombatFx.rootFolder() or ctx.root
 end
 local function crowded(): boolean
 	local r = ctx.root
@@ -1614,7 +1614,7 @@ function SkillFx.cast(d: any)
 		FxHands.cast(I, t)
 	end)
 	if not ok then
-		warn("[SkillFx] cast " .. tostring(d.ability) .. ": " .. tostring(err))
+		Watch.fail("the wind-up of " .. tostring(d.ability), err)
 	end
 end
 
@@ -1642,7 +1642,7 @@ function SkillFx.play(d: any): boolean
 			(require(script.Parent:WaitForChild("PlayFx")) :: any).begin(d)
 		end)
 		if not ok then
-			warn("[SkillFx] " .. d.ability .. ": " .. tostring(err))
+			Watch.fail(d.ability, err)
 		end
 		ctx.sound(cue, I.at, 1, nil, { tier = I.tier })
 		return ok
@@ -1660,7 +1660,7 @@ function SkillFx.play(d: any): boolean
 		local call = (ab and ab.fx and E[ab.fx]) or E[d.ability] or SHAPES[shape] or SHAPES.construct
 		local ok, err = pcall(call, d, I)
 		if not ok then
-			warn("[SkillFx] " .. d.ability .. ": " .. tostring(err))
+			Watch.fail(d.ability, err)
 		end
 		return ok
 	end
@@ -1740,7 +1740,7 @@ function SkillFx.tick(d: any)
 	end)
 	soundNow = nil
 	if not ok then
-		warn("[SkillFx] tick " .. d.ability .. ": " .. tostring(err))
+		Watch.fail("a beat of " .. d.ability, err)
 	end
 end
 

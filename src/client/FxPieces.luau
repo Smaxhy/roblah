@@ -209,10 +209,7 @@ local function later(t: number?, f: () -> ())
 		f()
 	else
 		Fx.later(t, function()
-			local ok, err = pcall(f)
-			if not ok then
-				warn("[FxPieces] " .. tostring(err))
-			end
+			Watch.try("a move's later piece", f)
 		end)
 	end
 end
@@ -254,6 +251,16 @@ local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
 	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
 	local spare: any = nil
+	if lineHome and #lines > 0 then
+		-- (swept out of the world with everything in it: start again, or every line after that is drawn nowhere)
+		local ok, there = pcall(function()
+			return (lineHome :: any):IsDescendantOf(Workspace)
+		end)
+		if ok and not there then
+			lineHome = nil
+			table.clear(lines)
+		end
+	end
 	for i, l in lines do
 		if i > most then
 			break
@@ -270,7 +277,7 @@ local function takeLine(P: any): any?
 			spare.own, spare.gen = true, spare.gen + 1
 			return spare
 		end
-		Watch.lost(if P.me then "a line of your own move" else "a line")
+		Watch.lost((if P.me then "your own" else "somebody else's") .. " line")
 		return nil
 	end
 	local ok, l = pcall(function()
@@ -315,7 +322,8 @@ function FxPieces.linesOut(): number
 end
 -- a line from a to b, w0 wide at a and w1 at b, for `life` seconds. o: bend (Vector3: how far its
 -- middle bows), color, color1 (its far end), tr, bright, grow (it shoots out from a in the first
--- fifth), fold (it leaves from a), t0, move (Vector3: it drifts)
+-- fifth), fold (it leaves from a), t0, move (Vector3: it drifts), soft (both ends fade in), brush (a stroke:
+-- quick at its root, thinning away at its tip)
 function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, life: number, o: any?)
 	o = o or {}
 	later(o.t0, function()
@@ -357,7 +365,12 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 			local thin = 1 - k * k * 0.8
 			l.beam.Width0, l.beam.Width1 = w0 * thin, w1 * thin
 			local t = tr + (1 - tr) * k ^ (o.linger and 1.2 or 2.5)
-			l.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if o.soft then 1 else t), NumberSequenceKeypoint.new(if o.soft then 0.3 else 0.5, t), NumberSequenceKeypoint.new(1, if o.soft then 1 else t) })
+			if o.brush then
+				-- (a stroke of a brush: it comes in quickly at its root and thins away to nothing at its tip)
+				l.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.14, t), NumberSequenceKeypoint.new(0.6, t + (1 - t) * 0.12), NumberSequenceKeypoint.new(1, 1) })
+			else
+				l.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if o.soft then 1 else t), NumberSequenceKeypoint.new(if o.soft then 0.3 else 0.5, t), NumberSequenceKeypoint.new(1, if o.soft then 1 else t) })
+			end
 		end
 		pcall(pose, 0)
 		Fx.animate(life, function(k)

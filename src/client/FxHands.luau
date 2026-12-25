@@ -232,7 +232,7 @@ function FxHands.cast(I: any, t: number): boolean
 		Signs.wind(P, t)
 	end)
 	if not ok then
-		warn("[FxHands] " .. tostring(I.class) .. " wind-up: " .. tostring(err))
+		Watch.fail("the wind-up of a " .. tostring(I.class), err)
 	end
 	if P.ult and (P.class == "assassin" or P.class == "fighter") then
 		X.readyFrame(P, bodies(P))
@@ -576,6 +576,8 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local _, _, side = FxHands.wayOf(I.def.id)
 	P.turn = side
 	own = Signs.shape(P) or own
+	-- (what reads of it from the fight camera, under everything finer: client/FxBody)
+	Watch.try("the body of " .. shape, Body.shape, P, shape, list, wait)
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	if ok and wait >= 0.9 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
@@ -596,7 +598,7 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 		end)
 	end
 	if not ok then
-		warn("[FxHands] " .. tostring(I.def.id) .. ": " .. tostring(err))
+		Watch.fail(tostring(I.def.id), err)
 	end
 	return ok
 end

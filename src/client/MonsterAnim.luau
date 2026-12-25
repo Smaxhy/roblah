@@ -1780,11 +1780,15 @@ function MonsterAnim.fx(d: any)
 	end
 	local before = #effects
 	local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
+	-- (a monster's: it leaves your own move its room. client/CombatFx.asTheirs)
+	local was = Watch.theirs
+	Watch.theirs = true
 	local ok = Watch.try("a monster's " .. d.what, draw, d)
 	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
 		-- (v-flash) a boss's blows land grander
 		Watch.try("a monster's " .. d.what .. ", its weight", grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
 	end
+	Watch.theirs = was
 	if ok and #effects == before then
 		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)
 		MonsterAnim.layered += 1

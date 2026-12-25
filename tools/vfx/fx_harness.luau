@@ -13,6 +13,8 @@
 		h.live()          what is out right now: { parts, beams, emitters, lights, sprites, planes,
 		                  pooledOut, rigs, lightsOn, highlights, loose = instances not handed to Debris }
 		h.dump(tag)       the frame as tools/vfx/render_fx.py reads it
+		h.faults          (opts.strict) what Roblox would have refused, or taken and drawn nothing of:
+		                  { "what" = { n, where } }; h.where names what is being drawn
 		h.rec             the recorder: every instance made, particle
 		                  emitted and CombatFx call, with the primitive and the phase that made it
 
@@ -210,6 +212,126 @@ function H.new(opts: any?)
 			return {}
 		end,
 	}
+	-- ── what Roblox refuses, or takes and draws nothing of (opts.strict) ──
+	h.faults, h.where, h.past = {}, "", 0
+	local function fault(what: string)
+		local f = h.faults[what]
+		if f then
+			f.n += 1
+		else
+			h.faults[what] = { n = 1, where = h.where, trace = debug.traceback("", 2) }
+		end
+	end
+	h.fault = fault
+	local bornAt = setmetatable({}, { __mode = "k" })
+	local puffs: { any } = {}
+	local function holder(p: any): boolean
+		return p ~= nil and (p:IsA("BasePart") or p.ClassName == "Terrain")
+	end
+	local function badSeq(list: any): string?
+		if type(list) ~= "table" then
+			return nil
+		elseif #list < 2 or #list > 20 then
+			return "has " .. #list .. " points"
+		elseif list[1].Time ~= 0 or math.abs(list[#list].Time - 1) > 1e-6 then
+			return "doesn't run from 0 to 1"
+		end
+		for i = 2, #list do
+			if list[i].Time < list[i - 1].Time then
+				return "goes back in time"
+			end
+		end
+		return nil
+	end
+	local function strictSeq(kind: any, name: string): any
+		return setmetatable({ new = function(a, b)
+			local why = badSeq(a)
+			if why then
+				fault("a " .. name .. " that " .. why)
+				error(name .. " " .. why, 2)
+			end
+			if type(a) == "number" and (a ~= a or (b and b ~= b)) then
+				fault("a " .. name .. " of no number")
+			end
+			return if b ~= nil then kind.new(a, b) else kind.new(a)
+		end }, { __index = kind })
+	end
+	local function strictRange(a: number, b: number?)
+		if b and b < a then
+			fault("a NumberRange whose end is under its start")
+			error("NumberRange: invalid range", 2)
+		end
+		return roblox.NumberRange.new(a, b or a)
+	end
+	if O.strict then
+		local emit = STUB.Emit
+		STUB.Emit = function(pe, count)
+			local p = pe.Parent
+			local at = if p and p:IsA("Attachment") then p.Parent else p
+			if not holder(at) then
+				fault("an emitter told to Emit on a " .. (if at then at.ClassName else "nothing"))
+			elseif not pe:IsDescendantOf(h.workspace) then
+				fault("an emitter told to Emit out of the world")
+			end
+			if h.past + now - (bornAt[pe] or -9) < 0.03 then
+				fault("an emitter told to Emit in the frame it was made")
+			end
+			if (count or 1) < 1 then
+				fault("an emitter told to Emit nothing")
+			end
+			table.insert(puffs, { pe = pe, t = now, life = pe.Lifetime.Min, src = string.match(pe.Texture, "([%w_]+)%.%w+$") or pe.Name })
+			return emit(pe, count)
+		end
+	end
+	-- (what is out: its ends in the world, its places numbers, what was puffed not swept away under it)
+	function h.survey()
+		local function off(cf): boolean
+			local p = cf.Position
+			return p.X ~= p.X or p.Y ~= p.Y or p.Z ~= p.Z or math.abs(p.X) > 1e6 or cf.LookVector.X ~= cf.LookVector.X
+		end
+		for _, d in h.workspace:GetDescendants() do
+			if d:IsA("Beam") then
+				if d.Enabled then
+					local a, b = d.Attachment0, d.Attachment1
+					if not (a and b and holder(a.Parent) and holder(b.Parent) and a:IsDescendantOf(h.workspace) and b:IsDescendantOf(h.workspace)) then
+						fault("a beam without its two ends in the world")
+					elseif off(a.CFrame) or off(b.CFrame) then
+						fault("a beam whose end is nowhere")
+					end
+					if d.Width0 ~= d.Width0 or d.Width1 ~= d.Width1 then
+						fault("a beam of no width")
+					end
+				end
+			elseif d:IsA("BasePart") then
+				if off(d.CFrame) then
+					fault("a part that is nowhere (" .. d.Name .. ")")
+				end
+			elseif d:IsA("Attachment") then
+				if not holder(d.Parent) then
+					fault("an attachment on a " .. d.Parent.ClassName)
+				end
+			elseif d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("PointLight") then
+				local p = d.Parent
+				if not (p:IsA("Attachment") or holder(p)) then
+					fault("a " .. d.ClassName .. " on a " .. p.ClassName)
+				end
+			end
+		end
+		for i = #puffs, 1, -1 do
+			local q = puffs[i]
+			if now >= q.t + q.life * 0.6 then
+				table.remove(puffs, i)
+			else
+				local ok, there = pcall(function()
+					return q.pe:IsDescendantOf(h.workspace)
+				end)
+				if not ok or not there then
+					fault("particles swept away before they were seen (" .. q.src .. ")")
+					table.remove(puffs, i)
+				end
+			end
+		end
+	end
 	-- (GetPropertyChangedSignal: whoever listens is told, by a write, a tween or a BulkMoveTo)
 	local heard: { [any]: { [string]: { (any) -> () } } } = setmetatable({}, { __mode = "k" }) :: any
 	local function changed(real: any, key: string)
@@ -315,6 +437,7 @@ function H.new(opts: any?)
 		if KIND[className] and rec.on and rec.depth == 0 then
 			record(KIND[className], 1)
 		end
+		bornAt[r] = h.past + now
 		if h.onSet then
 			h.onSet(r, "new")
 		end
@@ -384,13 +507,15 @@ function H.new(opts: any?)
 		end } else nil,
 		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 		CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Rect = roblox.Rect,
-		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
-		ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+		NumberSequence = if O.strict then strictSeq(roblox.NumberSequence, "NumberSequence") else roblox.NumberSequence,
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = if O.strict then { new = strictRange } else roblox.NumberRange,
+		ColorSequence = if O.strict then strictSeq(roblox.ColorSequence, "ColorSequence") else roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 		Content = { fromObject = function(o)
 			return { object = o }
 		end },
+		-- (the modules' clock never goes back, though a scene's own starts at 0 again)
 		os = { clock = function()
-			return now
+			return h.past + now
 		end, time = os.time, date = os.date },
 		warn = function(...)
 			if h.onWarn then
@@ -417,12 +542,14 @@ function H.new(opts: any?)
 		game = { GetService = function(_, name)
 			if name == "Workspace" then
 				local w = wrap(workspace)
-				return setmetatable({}, { __index = function(_, k)
+				local it = setmetatable({}, { __eq = same, __index = function(_, k)
 					if k == "CurrentCamera" then
 						return wrap(camera)
 					end
 					return w[k]
 				end })
+				REAL[it] = workspace -- (so it can be asked for by name: thing:IsDescendantOf(Workspace))
+				return it
 			elseif name == "Lighting" then
 				return wrap(lighting)
 			elseif name == "AssetService" then
@@ -617,6 +744,12 @@ function H.new(opts: any?)
 				h.onError(err)
 			end
 		end
+		if O.strict and not h.resetting then
+			h.beat = (h.beat or 0) + 1
+			if h.beat % 2 == 0 then
+				h.survey()
+			end
+		end
 		pcall(CombatFx.stepJobs, dt)
 		for c, f in table.clone(frames) do
 			local okF, errF = pcall(f, dt)
@@ -673,7 +806,10 @@ function H.new(opts: any?)
 		table.insert(queue, { at = t, f = f, args = table.pack() })
 	end
 	function h.reset()
+		h.resetting = true
 		h.advance(now + 6)
+		h.resetting = false
+		table.clear(puffs)
 		table.clear(queue)
 		tweens = {}
 		pcall(function()
@@ -694,6 +830,7 @@ function H.new(opts: any?)
 			end
 		end
 		debris = {}
+		h.past += now
 		now = 0
 		h.casterModel = nil
 		h.shaken = 0
@@ -833,7 +970,9 @@ function H.new(opts: any?)
 			local list = {}
 			for _, b in FxPieces._frame.bodies do
 				local of = unwrap(b.of)
-				table.insert(list, { cf = { of.CFrame:GetComponents() }, size = { of.Size.X, of.Size.Y, of.Size.Z }, color = { 1, 1, 1 }, t = 0, mat = "White", shape = if of:IsA("Part") then of.Shape.Name else "Block" })
+				pcall(function() -- (a body gone since)
+					table.insert(list, { cf = { of.CFrame:GetComponents() }, size = { of.Size.X, of.Size.Y, of.Size.Z }, color = { 1, 1, 1 }, t = 0, mat = "White", shape = if of:IsA("Part") then of.Shape.Name else "Block" })
+				end)
 			end
 			local at = FxPieces._frame.at
 			out.frame = { at = { at.X, at.Y, at.Z }, parts = list }
