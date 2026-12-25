@@ -7,7 +7,6 @@
 		face       FACE         the mood: how far the lids come down, how the brows sit, and the mouth
 		                        when none is picked
 		mouth      MOUTHS       a mouth of its own ("auto": the mood's)
-		nose       NOSES        a little shade ("auto": what suits the eyes)
 		brows      BROWS        in the hair's colour, lifted and turned by the mood
 		marks      MARKS        scars, freckles, paint
 
@@ -50,15 +49,6 @@ Face.MOODS = {
 }
 -- the shapes with one set of lids
 local FIXED = { happy = "fe_happy", dot = "fe_dot", dotlash = "fe_dotlash", closed = "fe_shut", squeezed = "fe_wince" }
--- the nose that suits each shape of eyes, when none is picked (the others: a soft one)
-local NOSE_FOR: { [string]: string } = {
-	dot = "none", dotlash = "none",
-	round = "button", button = "button", doe = "button", puppy = "button", glassy = "button", heart = "button", lashes = "button",
-	sharp = "straight", narrow = "straight", cat = "straight", slit = "straight", void = "straight", cross = "straight", hex = "straight", flame = "straight",
-	fierce = "sharp", wedge = "sharp", fox = "sharp", square = "snub", tiny = "snub",
-	tired = "long", hooded = "long", squint = "long", closed = "long",
-}
-
 local function c3(t: { number }?, fallback: { number }): Color3
 	local c = t or fallback
 	return rgb(c[1], c[2], c[3])
@@ -102,15 +92,7 @@ function Face.parts(look: any, Looks: any): { any }
 			add("fb_" .. style, { main = col }, { flip = side == -1, shift = Vector3.new(0, lift, 0), turn = mood.tilt or 0 })
 		end
 	end
-	-- the nose: a shade of the skin, a light on it
-	local nose = look.nose
-	if nose == nil or nose == "auto" then nose = NOSE_FOR[shape] or "soft" end
-	if nose ~= "none" and Garb.info("fn_" .. nose) then
-		add("fn_" .. nose, {
-			line = { color = skin:Lerp(rgb(140, 62, 44), 0.34):Lerp(BLACK, if light < 0.4 then 0.38 else 0.12) },
-			light = { color = skin:Lerp(rgb(255, 236, 220), if light < 0.4 then 0.28 else 0.45) },
-		})
-	end
+	-- (no nose, whatever an older save says: the owner's faces have none, and no ears)
 	-- the mouth
 	local mouth = look.mouth
 	if mouth == nil or mouth == "auto" or not Garb.info("fm_" .. mouth) then mouth = mood.mouth end

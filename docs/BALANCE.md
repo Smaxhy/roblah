@@ -321,12 +321,13 @@ Q, R and the ultimate are everything that one cast did to one foe, burns and eve
 ## Monsters
 
 - **Their own numbers** (`Hunter/Monsters`) are multiplied by `SOFT_HP` and `SOFT_DMG` by rank, wherever they stand.
-- **A walked raid** adds `RAID_HP` and `RAID_DMG`. An elite has 3.5 times a fighter's Health, a mid-boss 11, a boss 58 (E) to 96 (S). A boss counts as a boss of its Gate's rank whatever body it wears (`BOSS.kind`).
+- **A walked raid** adds `RAID_HP` and `RAID_DMG`. An elite has 3.5 times a fighter's Health, a mid-boss 11, a boss 66 (E), 55, 65, 97, 112, 90 (S), set so a fair fight is about as long at every rank. A boss counts as a boss of its Gate's rank whatever body it wears (`BOSS.kind`), and it can be reached from as far off as its body is thick, by every weapon.
+- **Raid bosses** (`Dungeon.luau` `RAID_BOSS`; 8% of B Gates, 16% of A, 24% of S) have 2.2 times the Health and shrug off 60% of what one Hunter alone does to them. They only come for two or more players.
 - **Alone** from C up: a little harder. Each rank a Gate stands over you, a little more on top of the rank itself. Each extra Hunter adds a third to the pack's Health; a boss has 1.55 times as much for two, 2.05 for three, and so on (`BOSS.party`).
-- **Underdogs** (`Scaling.UNDERDOG`): a Gate one rank over everyone in it, gone into with somebody (a friend, or the NPC Healer who joins a lone Hunter from D up), is easier than the rank alone would make it. Alone, or two ranks over, there is no help. The game says which it is on the way in.
+- **Underdogs** (`Scaling.UNDERDOG`): a Gate one rank over everyone in it, gone into with somebody (a friend, or the NPC Healer who joins a lone Hunter from D up), is easier than the rank alone would make it. For three the help is small, since a third pair of hands is help enough. Alone, or two ranks over, there is none. The game says which it is on the way in.
 - **The first Gates** (`Scaling.FIRST`): a new Hunter's first seven, E and D only, start at a third of the Health and half the blows and climb to normal. The Association's sparring construct has 40% of a boss's Health.
 - **Pressure** (`Scaling.PRESSURE`): how far the party's median Hunter is ahead of a typical one of that rank. A fifth ahead changes nothing. Past that a pack's Health follows lead^0.7, an elite's lead^0.77, a boss's lead^0.86, and blows lead^0.28, up to a lead of fourteen. A great weapon is seen in how a pack falls; the big fights stay long. So stronger gear is always felt, a perfect build still fights, and an S-rank still walks through a C-rank Gate.
-- **One blow** can take at most 28% (E) to 58% (S) of a full Health bar (`ONE_BLOW`). Nobody falls from full to one mistake; at S two are enough.
+- **One blow** can take at most 28% (E) to 58% (S) of a full Health bar (`ONE_BLOW`). Nobody falls from full to one mistake; at S two are enough. The one mark that may take more is Extreme's killing string (see Difficulty).
 - A boss **enrages** after 4.2 (E) to 5.3 (S) minutes, later than a fair fight usually takes.
 
 ## Old saves

@@ -359,6 +359,23 @@ then lays each one out for real and fails when less than half of its height has 
   Loading, then what came, "nothing here yet" with what to do, or "This didn't load" and TRY AGAIN.
 - A frame is measured by Roblox a moment after it is made. Ask `Kit.sizeOf(frame)`, never
   `AbsoluteSize`, when a page chooses its layout as it is built.
-- Pointing at a button changes only light. Nothing a list counts (a scale, an edge's thickness, a
-  heavier word) may change on hover; a button held by its middle may grow in place. `press_check`
-  hovers and holds every button and measures the rest.
+- Pointing at a button changes only light: never a size, a place, a scale, an edge's thickness or a
+  heavier word, not on the button and not on anything else (a UIScale in a list pushes the
+  neighbours). `hover_check` puts the mouse and a pad's focus on every button of the menus and
+  measures everything on the screen; `press_check` holds them down.
+
+## The title and main menu
+
+`UI/TitleMenu`, over the picture `UI/TitleArt` draws from frames, over the live place
+(`client/TitleStage`) once it stands.
+- The picture is there in the first frame: dusk, the city, the river, one great Gate, and your Hunter
+  on a ledge before it, at ease with the weapon in hand (`UI/FigurePose`, which puts the city's own
+  poses on a still figure). It fades when the live place is up; if that never comes, it is the title.
+- Nobody has lived yet: one dark shape with the Gate's light down its edges, and "Your story starts
+  here". A Monarch's Gate has their class's light in it.
+- One left edge for the logo, its line, the cards and the list. One big card (`Kit.cut`, corners cut)
+  with the one bright end on the screen: CONTINUE, or NEW LIFE. NEW LIFE and MY LIVES under it, then
+  the list: an icon and a name, and one bar of light that goes to the word you are on.
+- Each card is as high as what is in it. A place with nothing in it yet is a line, not an empty box.
+- `Kit.cut(parent, { color, tint?, accent?, cut?, line? })` is the plate; the game's other cards keep
+  their round corners.

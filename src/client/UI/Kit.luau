@@ -643,7 +643,7 @@ end)
 -- press point, shows a focus ring when a pad or the keyboard selects it, clicks by its kind
 -- (opts.sound: "confirm" | "back" | "danger" | false), and runs its onClick once at a time: a
 -- second press while it runs is dropped, and one that takes a while shows a spinner.
--- opts.hoverScale / opts.pressScale change how far it moves; opts.cooldown (seconds) keeps a
+-- opts.pressScale changes how far a press moves it; opts.cooldown (seconds) keeps a
 -- submit from being pressed again straight after.
 -- opts.locked = "Level 20": it can't be used yet. It keeps its place, dark, with a small lock and
 -- what it needs under its words; a press answers "no" and shakes it, and nothing runs.
@@ -720,7 +720,6 @@ function Kit.button(opts)
 	Motion.attach(btn, {
 		scale = scale,
 		sound = kindOf(opts),
-		hover = opts.hoverScale or (if glow then 1.03 else 1.02),
 		press = opts.pressScale or 0.95,
 		ripple = opts.ripple,
 	})
@@ -1386,7 +1385,7 @@ function Kit.itemTile(o: any): (TextButton, Frame)
 		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 1 then 24 else 17, 17), Text = o.letter, FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = UDim.new(0, 5) }) })
 	end
 	if o.note and px >= 48 then
-		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, if o.empty then 0 else -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
+		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, if o.empty or px < 56 then 0 else -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
 	end
 	if o.warn then
 		new("TextLabel", { Name = "Warn", BackgroundColor3 = C.crimsonHi, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), Text = "!", FontFace = F.title, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 3, Parent = t }, { Kit.round() })
@@ -1540,7 +1539,7 @@ function Kit.row(o: any): GuiObject
 		local b = row :: any
 		b.Text = ""
 		b.AutoButtonColor = false
-		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.01, press = 0.98, sound = o.sound })
+		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.98, sound = o.sound })
 		if enabled then
 			b.MouseEnter:Connect(function()
 				Kit.tween(b, 0.1, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.06) })
@@ -1713,6 +1712,57 @@ function Kit.wash(parent: Instance, o: any?): Frame
 		new("UICorner", { CornerRadius = UDim.new(0, p.radius or 12) }),
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.87), NumberSequenceKeypoint.new(0.5, 0.96), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
+end
+
+-- A PLATE WITH TWO CUT CORNERS, top left and bottom right (the title's cards and pages): whole, keylined,
+-- and filling whatever it is put in. o: { color, tint? (a light from the right), cut? (pixels), line?,
+-- lineAlpha?, accent? (a line down its left edge), zIndex, tl?, br? = false (that corner stays square) }
+function Kit.cut(parent: Instance, o: any): Frame
+	local c = o.cut or 12
+	local a, b = if o.tl == false then 0 else c, if o.br == false then 0 else c
+	local color, z = o.color or C.panel, o.zIndex or 1
+	local holder = new("Frame", { Name = "Plate", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = parent })
+	local function fill(pos: UDim2, size: UDim2, col: Color3, props: any?): Frame
+		local f = new("Frame", { Name = "Fill", BackgroundColor3 = col, BorderSizePixel = 0, Position = pos, Size = size, ZIndex = z, Parent = holder })
+		for k, v in props or {} do
+			(f :: any)[k] = v
+		end
+		return f
+	end
+	local side = c * math.sqrt(2)
+	local middle = { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45 }
+	fill(UDim2.fromOffset(a, 0), UDim2.new(1, -a, 1, -b), color)
+	fill(UDim2.fromOffset(0, a), UDim2.new(1, -b, 1, -a), color)
+	if a > 0 then
+		fill(UDim2.fromOffset(a, a), UDim2.fromOffset(side, side), color, middle)
+	end
+	if b > 0 then
+		fill(UDim2.new(1, -b, 1, -b), UDim2.fromOffset(side, side), if o.tint then color:Lerp(o.tint, 0.3) else color, middle)
+	end
+	if o.tint then
+		local light = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.7) })
+		new("UIGradient", { Transparency = light, Parent = fill(UDim2.fromScale(0.2, 0), UDim2.new(0.8, 0, 1, -b), o.tint) })
+		if b > 0 then
+			new("UIGradient", { Transparency = light, Parent = fill(UDim2.new(0.2, 0, 1, -b), UDim2.new(0.8, -b, 0, b), o.tint) })
+		end
+	end
+	local line = { BackgroundTransparency = o.lineAlpha or 0.78 }
+	local lc = o.line or C.strokeHi
+	fill(UDim2.fromOffset(a, 0), UDim2.new(1, -a, 0, 1), lc, line)
+	fill(UDim2.fromOffset(0, a), UDim2.new(0, 1, 1, -a), lc, line)
+	fill(UDim2.new(0, 0, 1, -1), UDim2.new(1, -b, 0, 1), lc, line)
+	fill(UDim2.new(1, -1, 0, 0), UDim2.new(0, 1, 1, -b), lc, line)
+	local slant = { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = -45, BackgroundTransparency = line.BackgroundTransparency }
+	if a > 0 then
+		fill(UDim2.fromOffset(a / 2, a / 2), UDim2.fromOffset(side, 1), lc, slant)
+	end
+	if b > 0 then
+		fill(UDim2.new(1, -b / 2, 1, -b / 2), UDim2.fromOffset(side, 1), lc, slant)
+	end
+	if o.accent then
+		fill(UDim2.fromOffset(0, a), UDim2.new(0, 3, 1, -a), o.accent).Name = "Accent"
+	end
+	return holder
 end
 
 -- THE HEAD OF A MAIN WINDOW: its own place, built from parts (client/SceneArt: the street at night

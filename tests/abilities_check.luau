@@ -197,6 +197,32 @@ for _, class in Abilities.CLASSES do
 	check(pick == nil or saved.Q == pick, class .. ": a saved pick stays in its slot")
 	check(saved.R ~= "not_a_move" and saved.E ~= "inferno", class .. ": an unknown id or a move of another slot falls back")
 end
+-- a Monarch's last move over the walked city (Abilities.ULT.city): 500 to 700 studs, whole out to where
+-- it used to end, then less and less; its move itself is as it was. (What the server does with it:
+-- tests/reign_check 21)
+do
+	local C, n, off, widest = Abilities.ULT.city, 0, {}, 0
+	for _, ab in Abilities.list do
+		if ab.radius then
+			widest = math.max(widest, ab.radius)
+		end
+		if string.find(ab.play or "", "^reign_.*_crown$") then
+			n += 1
+			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius <= Abilities.ULT.most
+			ok = ok and R >= 500 and R <= 700 and Abilities.cityShare(ab.radius, R, 0) == 1 and Abilities.cityShare(ab.radius, R, ab.radius) == 1
+			for d = ab.radius, R + 100, 25 do
+				local s = Abilities.cityShare(ab.radius, R, d)
+				ok = ok and s <= last and s >= C.edge
+				last = s
+			end
+			if not ok or math.abs(last - C.edge) > 1e-6 then
+				table.insert(off, ab.id .. " " .. R)
+			end
+		end
+	end
+	check(n == 18 and #off == 0, "over the city, every Monarch's last move goes 500 to 700 studs and falls off to " .. C.edge .. " (" .. n .. ")", table.concat(off, ", "))
+	check(C.foes <= 40 and C.edge < 0.5 and widest * 1.6 < C.over, "it takes " .. C.foes .. " foes at the most, and no other move is as wide as its rule begins", widest)
+end
 -- rank and class gates
 local cleave = Abilities.byId.cleave
 check(Abilities.usable(cleave, "fighter", {}, 1) and not Abilities.usable(cleave, "mage", {}, 6), "a class move is its class's alone")

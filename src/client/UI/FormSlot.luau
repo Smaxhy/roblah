@@ -94,7 +94,7 @@ function FormSlot:paint(v: any)
 	if text ~= self.text then
 		self.text = text
 		self.word.Text = text
-		self.word.TextSize = if v.on then 18 elseif #text > 4 then 12 else 13
+		self.word.TextSize = if v.on then 17 elseif #text > 4 then 12 else 13
 	end
 	if self.key and v.key and self.key.Text ~= v.key then
 		self.key.Text = v.key

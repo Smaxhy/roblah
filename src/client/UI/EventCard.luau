@@ -437,7 +437,7 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 			btn.BackgroundColor3 = restColor
 		end)
 		-- (UI/Motion) it lifts, squashes and ripples like every button
-		Motion.attach(btn, { hover = 1.04, press = 0.94, ripple = true, sound = if a.edge == "advantage" then "confirm" else nil })
+		Motion.attach(btn, { press = 0.94, ripple = true, sound = if a.edge == "advantage" then "confirm" else nil })
 		-- the stat's mark and the way's name
 		if a.stat then
 			local icon = Emblem.make("stat." .. a.stat, 16)
@@ -603,7 +603,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	-- (UI/Motion) it lifts a little on hover, gives under a press with a ripple, and holds a focus
 	-- ring for a pad; one you can't take says "no" when pressed
 	if choice.enabled then
-		Motion.attach(btn, { hover = 1.012, press = 0.985, ripple = true })
+		Motion.attach(btn, { press = 0.985, ripple = true })
 	else
 		btn:SetAttribute("Disabled", true)
 	end

@@ -56,7 +56,7 @@ Turns.TUNE = {
 	bossOdds = 0.35, -- (a boss's room with something to use in it)
 	keg = { reach = 15, share = 0.42, big = 0.14, boss = 0.03, speed = 62, far = 46, n = 5 },
 	runaways = { n = 9, stay = 16, speed = 13, near = 5, pay = 3 },
-	statue = { wake = 13, health = 0.4 },
+	statue = { wake = 13, brittle = 2.5 },
 	gilded = { hp = 1.6, pieces = 4 },
 	momentum = { within = 6, need = 3, reach = 20, share = 0.3, big = 0.1 },
 	gong = { stop = 3.4, rest = 9, rings = 3, boss = 1.4 },
@@ -586,21 +586,21 @@ function Turns.install(X: any): any
 	}
 
 	-- ── STATUES: every other one is stone until it wakes, and stone breaks easily ──
+	-- (it has all its Health and every blow counts for more while it's stone. It used to stand there with
+	-- less and get the rest back as it woke, and foes that "keep healing" was the owner's complaint)
 	G.statues = {
 		wake = function(inst: any, room: any, turn: any, now: number)
 			turn.list = {}
 			for k, m in plain(room) do
 				if k % 2 == 0 then
-					local full = m.hum.MaxHealth
-					m.hum.Health = full * T.statue.health
-					m.lastHp = m.hum.Health
+					m.exposeMult, m.exposedUntil = T.statue.brittle, now + T.statue.wake + #turn.list * 0.4
 					hush(m, now + T.statue.wake)
 					m.lureAt, m.lureUntil = posOf(m), now + T.statue.wake
 					local hl = Instance.new("Highlight")
 					hl.Name = "TurnGlow"
 					hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.15, rgb(230, 230, 240)
 					hl.Parent = m.model
-					table.insert(turn.list, { m = m, full = full, at = now + T.statue.wake + #turn.list * 0.4 })
+					table.insert(turn.list, { m = m, at = now + T.statue.wake + #turn.list * 0.4 })
 				end
 			end
 		end,
@@ -616,9 +616,8 @@ function Turns.install(X: any): any
 					s.done = true
 					s.m.lureUntil = 0
 					unname(s.m)
-					-- (awake: what it had lost as stone it keeps, the rest of it comes back)
-					s.m.hum.Health = math.min(s.full, s.m.hum.Health + s.full * (1 - T.statue.health))
-					s.m.lastHp = s.m.hum.Health
+					-- (awake: it is as hurt as you left it, and no longer brittle)
+					s.m.exposedUntil = 0
 					boom(posOf(s.m), 5, rgb(190, 190, 200), inst, "crack")
 				else
 					hush(s.m, s.at)

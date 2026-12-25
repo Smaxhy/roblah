@@ -52,7 +52,7 @@ Forms.ULT_COST = 0.5 -- (the form's own ultimate asks half its MP)
 local V = "form_"
 Forms.CLASS = {
 	fighter = { name = "Skyline Cut", ult = V .. "skyline_cut" },
-	mage = { name = "The Sky Comes Down", ult = V .. "sky_down" },
+	mage = { name = "Every Star at Once", ult = V .. "sky_down" },
 	assassin = { name = "Nine Doors", ult = V .. "nine_doors" },
 	tanker = { name = "Here I Stand", ult = V .. "here_i_stand" },
 	ranger = { name = "One Long Arrow", ult = V .. "one_arrow" },
@@ -145,7 +145,7 @@ local function row(id: string, name: string, classes: { string }?, up: number, e
 	})
 end
 for class, c in Forms.CLASS do
-	row(c.ult, c.name, { class }, 1, if class == "healer" then "holy" elseif class == "mage" then "arcane" else "physical")
+	row(c.ult, c.name, { class }, 1, if class == "healer" then "holy" elseif class == "mage" then "mana" else "physical")
 end
 local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy" }
 for id, r in Forms.REIGN do
