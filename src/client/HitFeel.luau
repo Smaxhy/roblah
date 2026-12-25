@@ -368,6 +368,32 @@ local function skinOf(model: any): Color3?
 	end
 	return nil
 end
+-- the last foe standing near you: the moment is held for a quarter of a second, no more often than that
+local beatAt = -9
+local felled: { number } = {} -- (when yours fell: one stray in the street is not a room)
+function HitFeel.lastOne(at: Vector3)
+	local now = os.clock()
+	local MA, F = mod("MonsterAnim"), mod("CombatFx")
+	table.insert(felled, now)
+	while felled[1] and now - felled[1] > 25 do
+		table.remove(felled, 1)
+	end
+	if not MA or not F or now - beatAt < 6 or #felled < 3 then
+		return
+	end
+	for model, r in MA.tracked do
+		local root = r.root
+		local hum = (model :: any).Parent and (model :: any):FindFirstChildOfClass("Humanoid")
+		if root and hum and (root.Position - at).Magnitude < 75 then
+			if hum.Health > 0 and not r.deathT then
+				return
+			end
+		end
+	end
+	beatAt = now
+	table.clear(felled)
+	F.slowmo(0.25, 0.3)
+end
 -- a body thrown into a wall, or over another (fx "thrown", server/HunterLive/Thrown)
 function HitFeel.thrown(d: any)
 	local F = mod("CombatFx")
@@ -519,6 +545,9 @@ function HitFeel.landed(d: any, now: boolean?)
 			if H then
 				Watch.try("HitFeel: moment", H.moment, "kill", spot, true)
 			end
+			task.delay(0.06, function()
+				Watch.try("HitFeel: last", HitFeel.lastOne, spot)
+			end)
 		end
 		-- (both bodies hold for the same moment: the heavier, the longer; a crit half as long again)
 		if mine and i == 1 then
@@ -639,6 +668,12 @@ function HitFeel.hurt(model: any, r: any, share: number)
 		return
 	end
 	Watch.try("HitFeel: move struck", MA.struck, model, way, math.clamp(force, 0, 3), nil, { quiet = true })
+	local hum = best.mine and model:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health <= 0 then
+		task.delay(0.06, function()
+			Watch.try("HitFeel: last", HitFeel.lastOne, at)
+		end)
+	end
 	local stop = math.clamp(0.03 + force * 0.032, 0.03, 0.13)
 	if best.mine and first then
 		best.held = true
