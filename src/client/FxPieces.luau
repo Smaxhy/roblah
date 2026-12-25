@@ -254,10 +254,7 @@ local function takeLine(P: any): any?
 	local spare: any = nil
 	if lineHome and #lines > 0 then
 		-- (swept out of the world with everything in it: start again, or every line after that is drawn nowhere)
-		local ok, there = pcall(function()
-			return (lineHome :: any):IsDescendantOf(Workspace)
-		end)
-		if ok and not there then
+		if not Watch.alive(lineHome) then
 			lineHome = nil
 			table.clear(lines)
 		end
