@@ -589,6 +589,42 @@ else
 				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
 			end
 		end
+		-- ("hall": the hall with the most out on its floor, from as high as a player's camera is)
+		do
+			local best, most = nil, 0
+			for i, room in layout.rooms do
+				local n = 10 * #(room.stands or {}) -- (server/HunterLive/DungeonStands)
+				for _, o in room.obstacles or {} do
+					local x, z = math.abs(o.x - room.center.X), math.abs(o.z - room.center.Z)
+					n += if x < room.size.X / 2 - 14 and z < room.size.Y / 2 - 20 and o.r > 1.5 then 1 else 0
+				end
+				if i > 1 and not room.bossSpot and room.kind == "halls" and n > most then
+					best, most = room, n
+				end
+			end
+			if best then
+				-- (from the way through, a step back from the one that stands best, the rest of the hall behind it)
+				local zn = best.center.Z + best.size.Y / 2
+				local at = nil
+				for _, q in best.stands or {} do
+					if zn - q.at.Z > 60 and (at == nil or q.at.Z > at.Z) then
+						at = q.at
+					end
+				end
+				if at then
+					local x = best.center.X - (at.X - best.center.X) * 0.12
+					table.insert(shots, shot("hall", V3.new(x, best.floorY + 13, at.Z + 52), V3.new(at.X * 0.55 + best.center.X * 0.45, best.floorY + 8, at.Z - 14), 74))
+				else
+					table.insert(shots, shot("hall", V3.new(best.center.X + 4, best.floorY + 14, zn - 16), V3.new(best.center.X - 2, best.floorY + 5, zn - best.size.Y * 0.62), 78))
+				end
+			end
+			for _, room in layout.rooms do
+				if room.bossSpot then
+					local w, d = room.size.X, room.size.Y
+					table.insert(shots, shot("arena", V3.new(room.center.X + 6, room.floorY + 15, room.center.Z + d / 2 - 16), V3.new(room.center.X - 2, room.floorY + 7, room.center.Z - d * 0.2), 78))
+				end
+			end
+		end
 		-- the detail the client adds to the room you are in
 		for _, room in layout.model:GetChildren() do
 			if room:GetAttribute("ArtSize") and Walls then

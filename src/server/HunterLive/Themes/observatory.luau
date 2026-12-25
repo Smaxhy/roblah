@@ -4,8 +4,8 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local BLUE, BRASS, PALE, STAR, SKY = rgb(58, 78, 142), rgb(220, 172, 88), rgb(206, 212, 232), rgb(255, 238, 190), rgb(120, 190, 255)
-	local WORLDS = { rgb(226, 140, 84), rgb(110, 180, 220), rgb(200, 190, 150), rgb(160, 110, 190), rgb(120, 190, 130) }
+	local BLUE, BRASS, PALE, STAR, SKY = rgb(36, 48, 104), rgb(226, 158, 58), rgb(178, 186, 212), rgb(255, 220, 146), rgb(96, 176, 255)
+	local WORLDS = { rgb(206, 92, 48), rgb(48, 142, 190), rgb(190, 160, 96), rgb(150, 82, 186), rgb(70, 150, 96) }
 	-- a ring of brass, n straight pieces, stood up or laid down by cf
 	local function ring(b: any, cf: CFrame, r: number, n: number, t: number)
 		for k = 1, n do
@@ -18,8 +18,8 @@ return function(K)
 		b:deco(V3(w + 1.2, h + 1.2, 0.6), cf * CFrame.new(0, 0, 0.12), BRASS, M.Metal, { name = "ChartFrame", role = false })
 		b:deco(V3(w, h, 0.6), cf, rgb(30, 38, 84), M.SmoothPlastic, { name = "Chart", role = false })
 		local last = nil
-		for k = 1, 4 do
-			local p = V3(-w * 0.4 + (k - 1) * w * 0.27, r(-h * 0.32, h * 0.32), -0.5)
+		for k = 1, 3 do
+			local p = V3(-w * 0.36 + (k - 1) * w * 0.36, r(-h * 0.32, h * 0.32), -0.5)
 			b:deco(V3(1, 1, 0.3), cf * CFrame.new(p) * CFrame.Angles(0, 0, 0.78), STAR, M.Neon, { name = "Star", role = false })
 			if last then
 				local mid, d = (p + last) / 2, p - last
@@ -30,12 +30,12 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Chart Room", "The Meridian", "The Lens Gallery", "The Hall of Lesser Moons" }, boss = "The Great Dome", ["break"] = "The Cracked Lens" },
-		floor = { rgb(116, 124, 156), M.Marble },
-		wall = { rgb(92, 108, 164), M.SmoothPlastic },
-		roof = { rgb(56, 66, 122), M.SmoothPlastic },
+		floor = { rgb(118, 86, 58), M.Marble },
+		wall = { rgb(40, 48, 98), M.SmoothPlastic },
+		roof = { rgb(22, 26, 62), M.SmoothPlastic },
 		trim = { BRASS, M.Metal },
 		bands = { { 4, 0.9, BRASS, M.Metal }, { -6, 1.2, PALE, M.Marble } },
-		light = rgb(226, 232, 255),
+		light = rgb(255, 214, 146),
 		bright = 2.3,
 		door = "slab", doorColor = BLUE, doorMaterial = M.Metal,
 		arch = "arch_steel",
@@ -44,7 +44,7 @@ return function(K)
 			pillar = function(b: any, room: any, at: Vector3): BasePart
 				-- a column with a ring round it, and a small world going round the ring
 				local k = math.floor(math.abs(at.X + at.Z))
-				ring(b, CFrame.new(at + V3(0, 10, 0)) * CFrame.Angles(math.rad(80), 0, 0), 5.4, 6, 0.7)
+				b:deco(V3(0.6, 11.6, 11.6), CFrame.new(at + V3(0, 10, 0)) * CFrame.Angles(0, 0, math.rad(80)), BRASS, M.Metal, { shape = CYL, name = "BrassRing", role = false })
 				local a = k * 0.7
 				b:deco(V3(2.8, 2.8, 2.8), CFrame.new(at + V3(math.cos(a) * 5.4, 10, math.sin(a) * 5.4)), WORLDS[k % #WORLDS + 1], M.SmoothPlastic, { shape = BALL, name = "SmallWorld", role = false, shadow = true })
 				b:deco(V3(1.4, 7, 7), CFrame.new(at + V3(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)), BRASS, M.Metal, { shape = CYL, name = "ColumnFoot", role = false })
@@ -59,23 +59,22 @@ return function(K)
 		},
 		dress = function(b: any, room: any)
 			local r = b.rand
-			b:sides(room, if room.kind == "break" then 27 else 22, function(base, i)
+			b:sides(room, if room.kind == "break" then 28 else 25, function(base, i)
 				local k = (i + room.index) % 3
 				if k == 0 then
 					chart(b, base * CFrame.new(0, 13, -0.8), 16, 13, r)
 					b:solid(V3(13, 3, 4), base * CFrame.new(0, 1.5, -2.6), rgb(110, 76, 60), M.Wood, { name = "Desk", role = false })
 				elseif k == 1 then
-					-- an armillary: three rings and the sun in them
+					-- an armillary: a ring, a dial in it and the sun
 					local at = base * CFrame.new(0, 10, -6)
 					b:solid(V3(5, 3.4, 5), base * CFrame.new(0, 1.7, -6), PALE, M.Marble, { name = "Plinth", role = "plinth" })
-					ring(b, at, 6, 8, 0.8)
-					ring(b, at * CFrame.Angles(0, 1.1, 0), 5.2, 6, 0.7)
-					ring(b, at * CFrame.Angles(1.3, 0.3, 0), 4.6, 6, 0.7)
+					ring(b, at, 6, 8, 0.9)
+					b:deco(V3(0.6, 9.4, 9.4), at * CFrame.Angles(0.3, 0, math.rad(74)), BRASS, M.Metal, { shape = CYL, name = "BrassDial", role = false })
 					b:deco(V3(2.6, 2.6, 2.6), at, STAR, M.Neon, { shape = BALL, name = "SmallSun", role = false })
 				else
 					-- a tall window on a sky that is too close
 					b:deco(V3(11, 20, 0.6), base * CFrame.new(0, 12, -0.5), SKY, M.Neon, { name = "Window", role = false, transparency = 0.25 })
-					for j = -1, 1 do
+					for j = -1, 1, 2 do
 						b:deco(V3(0.8, 21, 1.4), base * CFrame.new(j * 5.6, 12, -0.8), BRASS, M.Metal, { name = "Mullion", role = false })
 					end
 					b:deco(V3(12, 0.8, 1.4), base * CFrame.new(0, 14, -0.8), BRASS, M.Metal, { name = "Transom", role = false })
@@ -94,14 +93,13 @@ return function(K)
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
-			-- a world on a rod, with a lamp for a moon
+			-- a small sun on a rod, a ring round it
 			local top = room.floorY + room.H
-			local k = math.floor(math.abs(at.X * 3 + at.Z))
 			b:deco(V3(0.5, top - at.Y, 0.5), CFrame.new(at.X, (top + at.Y) / 2, at.Z), BRASS, M.Metal, { name = "Rod", role = "chain" })
-			b:deco(V3(5, 5, 5), CFrame.new(at + V3(0, 1, 0)), WORLDS[k % #WORLDS + 1], M.SmoothPlastic, { shape = BALL, name = "World", role = false })
-			b:deco(V3(0.4, 10, 10), CFrame.new(at + V3(0, 1, 0)) * CFrame.Angles(0, 0, math.rad(78)), BRASS, M.Metal, { shape = CYL, name = "WorldRing", role = false, transparency = 0.2 })
-			return b:deco(V3(2.4, 2.4, 2.4), CFrame.new(at + V3(4.6, -0.6, 0)), STAR, M.Neon, { shape = BALL, name = "MoonLamp", role = "glow_bloom" })
+			b:deco(V3(0.6, 9.4, 9.4), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(78)), BRASS, M.Metal, { shape = CYL, name = "WorldRing", role = false })
+			return b:deco(V3(4.4, 4.4, 4.4), CFrame.new(at), STAR, M.Neon, { shape = BALL, name = "MoonLamp", role = "glow_bloom" })
 		end,
+		bossGrow = 1.4, -- (it is written big already: grown any more it stands out over the floor)
 		boss = function(b: any, room: any)
 			local D, H = room.D, room.H
 			-- the great telescope, slanting up out of the far wall through its rings
