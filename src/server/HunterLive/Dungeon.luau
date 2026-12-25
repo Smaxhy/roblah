@@ -2957,7 +2957,7 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Berserk", math.floor(k * 10 + 0.5) / 10)
 			end
 			if m.regenerating and now >= (m.regenStop or 0) and m.hum.Health < max then
-				Npcs.MonsterAI.mend(m, 0.025 * dt, true)
+				(require(script.Parent.MonsterAI) :: any).mend(m, 0.025 * dt, true)
 				m.lastHp = m.hum.Health
 			end
 			if m.shielded and m.shieldAgain and now >= m.shieldAgain and (m.shieldHp or 0) <= 0 then
@@ -4131,21 +4131,8 @@ function Dungeon.install(L: any)
 		end
 		prompt.Triggered:Connect(out)
 		-- (whoever stood here as the boss fell isn't thrown out of the hall: they walk off it first)
-		inst.lights = { { at = Vector3.new(at.X, floorY, at.Z), off = {} } }
-		-- (walking into the light: whoever's character touches the pad or the ring)
-		local function touched(hit: BasePart)
-			local model = hit and hit.Parent
-			local okP, player = pcall(function()
-				return game:GetService("Players"):GetPlayerFromCharacter(model)
-			end)
-			if okP and player and inst.lights[1].off[player] then
-				out(player)
-			end
-		end
-		pcall(function()
-			pad.Touched:Connect(touched)
-			ring.Touched:Connect(touched)
-		end)
+		inst.lights = { { at = Vector3.new(at.X, floorY, at.Z), off = {}, go = out } }
+		-- (walking into the light: D.stepLights)
 		local holder = inst.layout.model or workspace
 		pad.Parent = holder
 		ring.Parent = holder
@@ -4249,32 +4236,29 @@ function Dungeon.install(L: any)
 				end
 			end)
 		end
+		spot.go = on
 		if prompt then
 			prompt.Triggered:Connect(on)
 		end
-		local function touched(hit: BasePart)
-			local okP, player = pcall(function()
-				return game:GetService("Players"):GetPlayerFromCharacter(hit and hit.Parent)
-			end)
-			if okP and player and spot.off[player] then
-				on(player)
-			end
-		end
-		pcall(function()
-			pad2.Touched:Connect(touched)
-			ring2.Touched:Connect(touched)
-		end)
 		ring2.Parent, pad2.Parent = ring.Parent, pad.Parent
 		inst.nextPrompt = prompt
 		return true
 	end
 	-- (a light takes whoever walks into it, once they have been off it)
+	local LIGHT_IN = 4
 	function D.stepLights(inst: any)
 		for _, l in inst.lights or {} do
 			for player in inst.players do
 				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if r and Vector3.new(r.Position.X - l.at.X, 0, r.Position.Z - l.at.Z).Magnitude > 9 then
-					l.off[player] = true
+				if r then
+					local d = Vector3.new(r.Position.X - l.at.X, 0, r.Position.Z - l.at.Z).Magnitude
+					if d > 9 then
+						l.off[player] = true
+					elseif d < LIGHT_IN and l.off[player] and l.go and math.abs(r.Position.Y - l.at.Y) < 9 then
+						-- (measured, not touched: a Hunter's body parts have touch switched off, so
+						-- Roblox never says they walked into anything)
+						task.spawn(l.go, player)
+					end
 				end
 			end
 		end
@@ -5263,7 +5247,8 @@ function Dungeon.install(L: any)
         if inst.players[player]=="down" then return true end
         inst.players[player]="down"
         if inst.storyDef then D.classTrial.fell(inst,player) end
-        if #standing(inst)>0 then
+        -- (someone who can still help them up: another player, or the raid's own NPC party, Allies)
+        if #standing(inst)>0 or alliesUp(inst)>0 then
             G.onDown(inst,player)
             tell(inst)
             return true
@@ -6582,6 +6567,7 @@ function Dungeon.install(L: any)
 		else
 			sim:kill(life, report, cause)
 		end
+		life.redSeat = nil -- (a Red Gate keeps a seat for who it holds: this one is out of it)
 		if life.alive then
 			-- (another life to spend: Easy. Carried out, like out of a practice Gate)
 			inst.players[player] = "fled"
@@ -7550,6 +7536,8 @@ function Dungeon.install(L: any)
                             end
                         end
                     end
+				elseif st == "down" and player.Parent then
+					downWaiting = true
 				end
 			end
 			-- (a Hunter down with the raid's NPC party still on its feet: they can still be

@@ -810,6 +810,63 @@ function PlayerAnim.attach(model: Model): any
 	return t
 end
 
+-- A BODY COMES IN PIECES (the owner: "walking animations don't work till you swing"): on the live client
+-- the character is there a moment before its joints are. Looked for once, a Hunter without them stood
+-- stiff until the first blow looked again. So a body that isn't whole is asked for until it is.
+local wanted: { [Model]: number } = {}
+local lookAt = 0
+function PlayerAnim.want(model: Model): any
+	local t = PlayerAnim.attach(model)
+	if not t then
+		wanted[model] = 0
+	end
+	return t
+end
+-- the joints that weren't there yet when it was taken up
+local function wholeAgain(t: any)
+	t.whole = true
+	local missing = nil
+	for _, name in JOINTS do
+		if not t.motors[name] then
+			missing = missing or {}
+			missing[name] = true
+		end
+	end
+	if not missing then
+		return
+	end
+	t.whole = false
+	for name, m in motors(t.model) do
+		if missing[name] then
+			t.motors[name], t.base[name] = m, m.C0
+		end
+	end
+end
+local function lookAgain(dt: number)
+	lookAt -= dt
+	if lookAt > 0 then
+		return
+	end
+	lookAt = 0.1
+	for model, tries in wanted do
+		if PlayerAnim.attach(model) then
+			wanted[model] = nil
+			if model == localModel then
+				pcall(PlayerAnim.warm, model)
+			end
+		elseif tries > 600 or (tries > 20 and model.Parent == nil) then
+			wanted[model] = nil
+		else
+			wanted[model] = tries + 1
+		end
+	end
+	for _, t in tracked do
+		if t.whole ~= true then
+			wholeAgain(t)
+		end
+	end
+end
+
 -- a joint as it was built, before any pose (client/Actors.double)
 function PlayerAnim.restOf(model: Model, name: string): CFrame?
 	local t = tracked[model]
@@ -817,6 +874,7 @@ function PlayerAnim.restOf(model: Model, name: string): CFrame?
 end
 -- every joint back to exactly what it was built with
 function PlayerAnim.release(model: Model)
+	wanted[model] = nil
 	local t = tracked[model]
 	if not t then
 		return
@@ -1013,8 +1071,8 @@ local function sense(t: any, root: BasePart?): any
 	end
 	local hum = t.hum
 	if hum == nil then
-		hum = t.model:FindFirstChildOfClass("Humanoid") or false
-		t.hum = hum
+		hum = t.model:FindFirstChildOfClass("Humanoid")
+		t.hum = hum -- (not there yet: looked for again next frame)
 	end
 	if hum then
 		pcall(function()
@@ -1435,6 +1493,7 @@ function PlayerAnim.word(model: Model?, d: any)
 end
 PlayerAnim.posed = 0 -- (how many bodies have been posed: tests count them)
 function PlayerAnim.step(dt: number)
+	lookAgain(dt)
 	clock += dt
 	local eye, ahead = camPos()
 	for model, t in tracked do
@@ -2074,20 +2133,21 @@ function PlayerAnim.start()
 	local me = Players.LocalPlayer
 	local function watch(p: Player)
 		local function onChar(ch: Model)
+			if p == me then
+				localModel = ch
+			end
 			task.defer(function()
-				if ch:WaitForChild("Humanoid", 5) then
-					PlayerAnim.attach(ch)
-					if p == me then
-						localModel = ch
-						-- (quick anims) the first blow's poses worked out now, and again
-						-- whenever the weapon in hand changes
-						PlayerAnim.warm(ch)
-						pcall(function()
-							ch:GetAttributeChangedSignal("WeaponFamily"):Connect(function()
-								PlayerAnim.warm(ch)
-							end)
+				if PlayerAnim.want(ch) and p == me then
+					-- (quick anims) the first blow's poses worked out now, and again
+					-- whenever the weapon in hand changes
+					PlayerAnim.warm(ch)
+				end
+				if p == me then
+					pcall(function()
+						ch:GetAttributeChangedSignal("WeaponFamily"):Connect(function()
+							PlayerAnim.warm(ch)
 						end)
-					end
+					end)
 				end
 			end)
 		end

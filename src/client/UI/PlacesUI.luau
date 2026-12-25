@@ -448,8 +448,8 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			local y = there[x.id]
 			local col = (i - 1) % columns
 			local card = new("Frame", { Name = "Gives_" .. x.id, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.new(col / columns, if col > 0 then 4 else 0, 0, math.floor((i - 1) / columns) * 78), Size = UDim2.new(1 / columns, if col == 0 or col == columns - 1 then -4 else -8, 0, 70), ZIndex = Z, Parent = f }, { Kit.corner(8) })
-			for k, line in { { x.what, F.uiMedium, 12, C.faint }, { x.now, F.uiBold, 14, if x.none then C.faint else C.good }, { if y and y.now ~= x.now then (word or "") .. y.now else x.sub, F.ui, 12, C.sub } } do
-				new("TextLabel", { Name = "Line_" .. k, BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6 + (k - 1) * 20), Size = UDim2.new(1, -20, 0, 18), Text = line[1], FontFace = line[2], TextSize = line[3], TextColor3 = line[4], TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 1, Parent = card })
+			for k, line in { { x.what, F.uiMedium, 12, C.faint }, { x.now, F.uiBold, if narrow then 13 else 14, if x.none then C.faint else C.good }, { if y and y.now ~= x.now then (word or "") .. (if narrow then (string.gsub(y.now, " damage", "")) else y.now) else x.sub, F.ui, 12, C.sub } } do
+				new("TextLabel", { Name = "Line_" .. k, BackgroundTransparency = 1, Position = UDim2.fromOffset(if narrow then 8 else 12, 6 + (k - 1) * 20), Size = UDim2.new(1, if narrow then -10 else -20, 0, 18), Text = line[1], FontFace = line[2], TextSize = line[3], TextColor3 = line[4], TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 1, Parent = card })
 			end
 		end
 	end
