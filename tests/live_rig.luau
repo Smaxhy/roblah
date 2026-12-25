@@ -477,8 +477,9 @@ function LiveRig.boot(opts: any?): any
 		end, GetInstanceAddedSignal = function()
 			return signal
 		end },
-		Workspace = serviceProxy(wsReal, { Raycast = function()
-			return nil
+		Workspace = serviceProxy(wsReal, { Raycast = function(_, from, dir)
+			-- (nothing is ever in the way, and there is no floor, unless a check says so: env.ray)
+			return if env.ray then env.ray(from, dir) else nil
 		end, GetServerTimeNow = function()
 			return fakeNow
 		end, GetPartBoundsInRadius = function()
