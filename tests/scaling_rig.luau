@@ -449,14 +449,14 @@ function Rig.new(opts: any?): any
 	--   -> biggest, what did it, how many moves were tried, how often each landed
 	function rig.hardest(form: number?): (number, string, number, { [string]: number })
 		local H, U = env.S.HunterLive.power.playHelpers, env.S.HunterLive.upgrades
-		local Ladder = L.require(shared.Hunter.Ladder)
+		local Forms = L.require(shared.Hunter.Forms)
 		local ch = player.Character
 		local hum = ch:FindFirstChildOfClass("Humanoid")
 		local send = env.serverLog.onServer
 		local realForm = U.formOf
 		if form then
 			U.formOf = function()
-				return Ladder.FORM.power[form]
+				return Forms.TIERS[form].power
 			end
 		end
 		local lent = 1

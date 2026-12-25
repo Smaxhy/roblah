@@ -22,7 +22,7 @@
 	    card (Games/BitLeveling/Events/Trials), whose sealed Gate is walked for real; clearing
 	    it (gateEnd, or the card's own win flag up_won_<tier>) upgrades the class
 
-	  - the UPGRADED FORM (an upgraded Hunter's awakened mode, Ladder.FORM): Z, for a while every
+	  - the UPGRADED FORM (an upgraded Hunter's awakened mode, Hunter/Forms): Z, for a while every
 	    blow and move hits harder (U.formOf; the character's UpForm attribute while it lasts)
 
 	Handlers: hwLadder -> { ok, ladder = view }, hwUpTrial -> { ok, toast } (the card comes with
