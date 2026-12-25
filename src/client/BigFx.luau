@@ -1053,13 +1053,13 @@ return function(K: any): any
 		local dark = P.element == "void"
 		line(S, { life = life, soft = true, le = 0.16, b = 1.8, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hue:Lerp(P.deep, 0.3), a = FALL, f = function(k, t)
 			local s = 1 - k * k * 0.8
-			return pt(-0.03, 0, y, t), pt(1.05 * e(t), 0, y, t), W * 1.15 * s, W * 1.3 * s
+			return pt(min(0.1, 5 / L), 0, y, t), pt(1.05 * e(t), 0, y, t), W * 0.16 * s, W * 1.6 * s
 		end })
 		line(S, { life = life * 0.75, soft = true, le = if dark then 0 else 0.7, b = if dark then 1 else 3, c0 = if dark then P.deep:Lerp(BLACK, 0.8) else P.hot, c1 = P.hot, z = 0.3, a = FALL, f = function(k, t)
-			return pt(-0.02, 0, y, t), pt(1.04 * e(t), 0, y, t), W * 0.42 * (1 - k * 0.8), W * 0.32 * (1 - k * 0.8)
+			return pt(min(0.1, 5 / L), 0, y, t), pt(1.04 * e(t), 0, y, t), W * 0.1 * (1 - k * 0.8), W * 0.4 * (1 - k * 0.8)
 		end })
 		for _, s in { -1, 1 } do
-			line(S, { life = life, segs = 1, le = 0.42, b = 2.7, c0 = P.hot, c1 = P.hue, a = FALL, f = function(k, t)
+			line(S, { life = life, segs = 1, le = 0.36, b = 2.5, c0 = P.hue, c1 = P.hot, a = FALL, f = function(k, t)
 				return pt(0, s * W * 0.3, y, t), pt(e(t), s * W * 0.48 * (1 - k * 0.5), y, t), 0.2, 0.65
 			end })
 		end
@@ -1117,6 +1117,15 @@ return function(K: any): any
 		local P, y = S.P, high(W)
 		local count = num(S, 4, 2)
 		local corners = if S.tier == "low" then 3 else ({ 4, 3, 6, 5 })[v + 1]
+		local far = clamp(L / 48, 1, 1.9) -- (a long one is seen from further off)
+		local thick = min(0.95, 0.6 * far)
+		-- (the beam they stand round: its colour, and its hot middle)
+		for j = 1, 2 do
+			line(S, { life = life * 0.85, soft = true, le = if j == 1 then 0.14 else 0.6, b = if j == 1 then 1.8 else 2.8, z = if j == 1 then 0 else 0.3, c0 = if j == 1 then P.hue:Lerp(P.deep, 0.35) else P.hot, c1 = if j == 1 then P.hue else P.hot, a = FALL, f = function(k, t)
+				local w = W * (if j == 1 then 1.1 else 0.3) * sqrt(far) * (1 - k * 0.6)
+				return pt(min(0.1, 5 / L), 0, y + 0.4, t), pt(1.03 * e(t), 0, y + 0.4, t), w * 0.12, w
+			end })
+		end
 		for i = 1, count do
 			local q = (i - 0.3) / count
 			for j = 1, corners do
@@ -1127,13 +1136,10 @@ return function(K: any): any
 					local r = W * (0.42 + 0.16 * q) * out3(t / 0.1) * (1 + k * 0.2)
 					local a0 = j / corners * TAU + t * (if i % 2 == 0 then 2 else -2) + v
 					local a1 = a0 + TAU / corners
-					return pt(q, cos(a0) * r, y + 0.4 + sin(a0) * r * 0.9, t), pt(q, cos(a1) * r, y + 0.4 + sin(a1) * r * 0.9, t), 0.55 * (1 - k * 0.4), 0.55 * (1 - k * 0.4)
+					return pt(q, cos(a0) * r, y + 0.4 + sin(a0) * r * 0.9, t), pt(q, cos(a1) * r, y + 0.4 + sin(a1) * r * 0.9, t), thick * (1 - k * 0.4), thick * (1 - k * 0.4)
 				end })
 			end
 		end
-		line(S, { life = life * 0.6, soft = true, le = 0.4, b = 2.2, c0 = P.hot, c1 = P.hue, a = FALL, f = function(k, t)
-			return pt(-0.02, 0, y + 0.4, t), pt(1.03 * e(t), 0, y + 0.4, t), W * 0.3 * (1 - k * 0.7), W * 0.22 * (1 - k * 0.7)
-		end })
 	end
 	function ROAD.zig(S, pt, L, W, life, v, e)
 		local P = S.P
