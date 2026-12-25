@@ -1726,7 +1726,8 @@ function HunterLive.install(S)
 			if D and D.onDown(player) then
 				return
 			end
-            if Ar then Ar.onDown(player) end
+			-- (the sparring hall says how its own duels end)
+            if Ar and Ar.onDown(player) then return end
 			if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then return end
             -- (on an arc island the medics bring you back: it is never the end of a life)
             if S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(model:GetPivot().Position) then
@@ -1736,10 +1737,29 @@ function HunterLive.install(S)
                 return
             end
             local report = sim.newReport()
+            local hurt = lastHurt[player]
+            lastHurt[player] = nil
+            -- (no blow did it: a reset, a fall out of the world. Not a death, but not free: you black
+            -- out and wake at a clinic, and pay its bill. KNOCKED OUT says so: client/UI/FellScreen)
+            if not (hurt and os.clock() - hurt.t <= FELL_WINDOW) and HW and HW.knockedOut then
+                local okKo, bill, line = pcall(HW.knockedOut, sim, life, report)
+                if okKo then
+                    S.pushTo(player, S.lifeResponse(session, report))
+                else
+                    warn("[HunterLive] the clinic: " .. tostring(bill))
+                end
+                event:FireClient(player, { fx = "fell", kind = "knockout", hold = KNOCKOUT_HOLD, where = "city", bill = if okKo then bill else 0, line = if okKo then line else nil, name = life.first, age = life.age })
+                task.delay(KNOCKOUT_HOLD, function()
+                    if walking[player] and player.Parent and player.Character == model then
+                        spawnCharacter(player, session)
+                    end
+                end)
+                return
+            end
             -- (the record says how it happened out here, and what it costs: Engine/HunterWorld)
             local where = tostring(model:GetAttribute("LastHitAt") or "the street")
             if HW and HW.fellInFight then
-                pcall(HW.fellInFight, sim, life, report, { where = where, cause = "Fell in the city at age "..tostring(life.age) })
+                pcall(HW.fellInFight, sim, life, report, { where = where, rank = hurt and hurt.rank })
             end
             if life.alive then sim:kill(life,report,"Fell in the city at age "..tostring(life.age)) end
             if Prog then pcall(Prog.down,player) end
@@ -1778,7 +1798,9 @@ function HunterLive.install(S)
 		-- the sparring hall; they're asked, and it's theirs to accept. The owner's own client hides it.)
 		do
 			local root0 = model:FindFirstChild("HumanoidRootPart")
-			if root0 and not at then
+			-- (put down somewhere: a Gate and the sparring hall lie far under the city and need none,
+			-- but whoever comes back out of one stands in the street like anyone else)
+			if root0 and (not at or at.Position.Y > -900) then
 				local prompt = Instance.new("ProximityPrompt")
 				prompt.Name = "DuelPrompt"
 				prompt.Enabled = false
@@ -2266,7 +2288,10 @@ function HunterLive.install(S)
 			fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = 0, kind = "player", player = victim.UserId, saved = true })
 			return 0
 		end
-        if amount>0 then combat(victim) end
+        if amount>0 then
+            combat(victim)
+            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil }
+        end
         h:TakeDamage(amount)
 		if D then
 			D.took(victim, amount)
