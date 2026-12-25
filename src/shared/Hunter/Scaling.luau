@@ -176,7 +176,7 @@ function Scaling.ceiling(rank: number, up: number?): number
 	return Scaling.CEILING[math.clamp(math.floor(rank or 1), 1, 6)] * (Scaling.CEILING_UP[math.clamp(math.floor(up or 0), 0, 3)] or 1)
 end
 -- (an ultimate has all of it; a move and a plain blow less, so an ultimate stays the biggest)
-Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1, blow = 0.4 }
+Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1.7, blow = 0.4 } -- (G: with Abilities.ULT)
 Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct)
 function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
 	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)

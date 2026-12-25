@@ -807,11 +807,8 @@ function Red.install(C: any): any
 					cue(if b.id == "bear" then "roar" else "horn", to + V(0, 8, 0))
 				end
 			elseif d > 175 then
-				-- (you walked away: it goes home and gets its breath back)
+				-- (you walked away: it goes home. What you took off it stays off)
 				m.home = b.at
-				if d > 230 then
-					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * 0.004)
-				end
 			else
 				m.home = root.Position
 			end
