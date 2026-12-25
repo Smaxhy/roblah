@@ -99,8 +99,9 @@ local function path(d: any): string
 end
 
 -- everything on the screen now that has a place: { inst, inList, free (the mouse), free (a pad) }
-local function gather(): ({ any }, { any })
-	local list, buttons = {}, {}
+-- the buttons; and those that are stars on the map
+local function gather(): ({ any }, { any }, { any })
+	local list, buttons, stars = {}, {}, {}
 	local function walk(parent: any, free: boolean, map: boolean)
 		local rows = false
 		for _, c in parent:GetChildren() do
@@ -117,12 +118,13 @@ local function gather(): ({ any }, { any })
 			if c:IsA("ScreenGui") and not c.Enabled then
 				continue
 			end
-			local light, sky = free or c.Name == "LightBar", map or c.Name == "Sky"
+			-- (the skill tree's map, and the card beside it that says which star the pad is on)
+			local light, sky = free or c.Name == "LightBar", map or c.Name == "Sky" or (c.Name == "Card" and parent.Name == "Page_sky")
 			if gui or c:IsA("UIComponent") or c:IsA("UILayout") or c.ClassName == "UIScale" then
 				table.insert(list, { c, rows and gui, light, light or sky })
 			end
 			if gui and c:IsA("GuiButton") then
-				table.insert(buttons, c)
+				table.insert(if map then stars else buttons, c)
 			end
 			if c.ClassName ~= "ViewportFrame" then
 				walk(c, light, sky)
@@ -130,7 +132,7 @@ local function gather(): ({ any }, { any })
 		end
 	end
 	walk(h.realPlayerGui, false, false)
-	return list, buttons
+	return list, buttons, stars
 end
 local function snap(list: { any }): { any }
 	local out = {}
@@ -178,8 +180,8 @@ end
 
 local function examine(state: string)
 	h.wait(1.6)
-	local list, buttons = gather()
-	if #buttons == 0 then
+	local list, buttons, stars = gather()
+	if #buttons + #stars == 0 then
 		fail(state .. ": no button on it")
 		return
 	end
@@ -196,13 +198,13 @@ local function examine(state: string)
 		end
 	end
 	local rows = rowsOf(list)
-	local pad = false
+	local onMap = false
 	local function changed(): { string }
 		local now, count = snap(list), rowsOf(list)
 		local out = {}
 		for i, s in now do
 			-- (gone: drawn again by itself, a clock's or a game's; the lists' rows are counted below)
-			if s ~= a[i] and s ~= "gone" and not moving[i] and not list[i][if pad then 4 else 3] then
+			if s ~= a[i] and s ~= "gone" and not moving[i] and not list[i][if onMap then 4 else 3] then
 				table.insert(out, path(list[i][1]) .. ": " .. tostring(a[i]) .. " -> " .. tostring(s))
 			end
 		end
@@ -215,6 +217,7 @@ local function examine(state: string)
 	end
 	local bad = {}
 	local function try(set: { any }, does: any): { string }
+		a, rows = snap(list), rowsOf(list)
 		does(set, true)
 		h.wait(0.12)
 		local mid = changed()
@@ -233,15 +236,28 @@ local function examine(state: string)
 		end
 		return mid
 	end
-	for _, way in { { hover, "the mouse on" }, { focus, "a pad's focus on" } } do
-		pad = way[1] == focus
-		local found = try(buttons, way[1])
+	-- (a star the pad stands on may bring the map along; the mouse may not, nor a button beside it)
+	local every = table.clone(buttons)
+	for _, b in stars do
+		table.insert(every, b)
+	end
+	for _, way in { { hover, "the mouse on", every }, { focus, "a pad's focus on", buttons }, { focus, "a pad's focus on the star", stars } } do
+		local set = way[3]
+		if #set == 0 then
+			continue
+		end
+		onMap = set == stars
+		local found = try(set, way[1])
 		if #found > 0 then
 			-- (which one: each by itself)
 			local named = 0
-			for _, b in buttons do
+			for _, b in set do
 				if named < 6 and path(b) ~= "(gone)" then
+					-- (twice: a notice that went by in that half second isn't this button's doing)
 					local own = try({ b }, way[1])
+					if #own > 0 then
+						own = try({ b }, way[1])
+					end
 					if #own > 0 then
 						named += 1
 						table.insert(bad, way[2] .. " " .. path(b) .. " changes " .. own[1] .. (if #own > 1 then " and " .. (#own - 1) .. " more" else ""))
@@ -250,7 +266,7 @@ local function examine(state: string)
 			end
 			if named == 0 then
 				-- (none of them by itself: it changed on its own meanwhile, or two of them together)
-				local again = try(buttons, way[1])
+				local again = try(set, way[1])
 				if #again > 0 then
 					table.insert(bad, way[2] .. " all of them changes " .. again[1])
 				end
@@ -258,9 +274,9 @@ local function examine(state: string)
 		end
 	end
 	looked += 1
-	pressed += #buttons
+	pressed += #every
 	if #bad == 0 then
-		print(string.format("  ok    %-24s %3d buttons: nothing changes its size or place", state, #buttons))
+		print(string.format("  ok    %-24s %3d buttons: nothing changes its size or place", state, #every))
 	else
 		for _, b in bad do
 			fail(state .. ": " .. b)
