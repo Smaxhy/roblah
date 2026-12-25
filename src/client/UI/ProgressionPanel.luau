@@ -1710,7 +1710,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.padding(list, 2, 8, 6, 2)
 		-- (two beside each other only where both have room for their words)
 		local one = narrow or (require(script.Parent:WaitForChild("Kit")) :: any).sizeOf(parent).X < 900
-		make("UIGridLayout", { CellSize = if one then UDim2.new(1, 0, 0, 92) else UDim2.new(0.5, -5, 0, 92), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+		make("UIGridLayout", { CellSize = if one then UDim2.new(1, 0, 0, 118) else UDim2.new(0.5, -5, 0, 92), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		local r = rec()
 		local factsNow = view.facts or {}
 		local rows = {}
@@ -1748,7 +1748,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				shown += 1
 			end
 			local f = HunterUi.entry({
-				parent = list, name = "Title_" .. t.id, order = i, on = row.earned, picked = row.worn, size = UDim2.fromScale(1, 1), zIndex = Z + 4, room = 128, tall = true,
+				parent = list, name = "Title_" .. t.id, order = i, on = row.earned, picked = row.worn, size = UDim2.fromScale(1, 1), zIndex = Z + 4, room = 128, tall = if one then 3 else true,
 				seal = titleSeal(t), title = t.name, sub = t.how, foot = string.format("%s, +%d point%s", (string.gsub(t.desc, "%.$", "")), t.points, if t.points == 1 then "" else "s"),
 			})
 			if row.earned then

@@ -896,6 +896,16 @@ function HunterLive.start(opts: any?)
             return
         end
         if type(d)=="table" and d.raidChoice then raidDialog(d) return end
+        -- (what your lives left on the city: server/HunterLive/LifeMarks)
+        if type(d)=="table" and d.lifeMarks then
+            require(script.Parent:WaitForChild("LifeMarks")).show(d.lifeMarks)
+            return
+        end
+        -- (somebody of your main story, met in the street: server/HunterLive/LifePeople)
+        if type(d)=="table" and d.lifeTalk then
+            require(script.Parent.UI:WaitForChild("TalkBox")).show(gui,call,toast,d.lifeTalk)
+            return
+        end
         if type(d)=="table" and d.pathFx then
             local tween=game:GetService("TweenService")
             local guard=d.pathFx=="Vanguard"
@@ -1023,7 +1033,12 @@ function HunterLive.start(opts: any?)
                 local root=player.Character and player.Character.PrimaryPart
                 if not HunterLive.walking or not root or (root.Position-v3(d.at)).Magnitude>220 then return end
             end
-            onFx(d)
+            if d.player~=nil and d.player~=player.UserId or d.fx=="hit" or d.fx=="slash" then
+                -- (somebody else's, or a monster's: your own move always finds its room. client/CombatFx.asTheirs)
+                CombatFx.asTheirs(onFx,d)
+            else
+                onFx(d)
+            end
             if d.fx=="drawBlade" then return end
 		end
         if d.course then toast(d.course,{notice="say",key="course"}) end

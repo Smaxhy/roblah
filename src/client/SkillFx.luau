@@ -92,7 +92,7 @@ local WHITE = Color3.new(1, 1, 1)
 -- (tools/vfx, Hunter/VfxAssets) are published; then those (CombatFx.tex). Every part here is
 -- anchored, non-colliding and handed to Debris; nothing is left behind.
 local function root(): Instance
-	return ctx.root
+	return CombatFx.rootFolder() or ctx.root
 end
 local function crowded(): boolean
 	local r = ctx.root
@@ -413,7 +413,7 @@ local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, s
 		Watch.try("SkillFx: spriteTrail", CombatFx.spriteTrail, posOf, glow, t, { tex = "glow", size = size * 2.6, life = 0.2, every = 0.016, bright = 2.6, color1 = color })
 		Watch.try("SkillFx: spriteTrail", CombatFx.spriteTrail, posOf, WHITE:Lerp(glow, 0.4), t, { tex = "streak", size = math.max(1, size * 3), aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 3 })
 	end
-	task.delay(t, function()
+	Watch.after(t, function()
 		p.Transparency = 1
 		for _, c in p:GetChildren() do
 			if c:IsA("ParticleEmitter") then
@@ -475,7 +475,7 @@ local function spike(base: Vector3, height: number, width: number, color: Color3
 	tween(p, 0.12, { CFrame = cfUp }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, delay)
 	tween(p, 0.5, { CFrame = cfDown, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + hold)
 	local dust = emitter(p, { tex = SMOKE, color = Color3.fromRGB(150, 138, 124), light = 0, size = NumberSequence.new(width * 1.2, width * 2.4), life = { 0.4, 0.7 }, speed = { 3, 6 }, spread = 70, transp = NumberSequence.new(0.45, 1) })
-	task.delay(delay or 0, function()
+	Watch.after(delay or 0, function()
 		pcall(function()
 			Watch.emit(dust, Q(3))
 		end)
@@ -497,7 +497,7 @@ local function pillar(at: Vector3, radius: number, height: number, color: Color3
 	-- (a column of light is lines of it, each its own height, round a thin heart: never a white post)
 	if pics("streak") then
 		radius *= 0.42
-		task.delay(delay or 0, function()
+		Watch.after(delay or 0, function()
 			for i = 1, Q(6) do
 				local a = i * 2.4
 				local q = at + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * (1.2 + (i % 3) * 0.7)
@@ -514,7 +514,7 @@ local function pillar(at: Vector3, radius: number, height: number, color: Color3
 		tween(heart, life * 0.6, { Transparency = 1, Size = Vector3.new(height + 0.2, radius * 0.08, radius * 0.08) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + life * 0.3)
 	end
 	local motes = emitter(p, { tex = GLOW, color = WHITE:Lerp(color, 0.5), light = 1, bright = 3, size = NumberSequence.new(radius * 0.25, 0), life = { 0.4, 0.7 }, speed = { height * 0.8, height * 1.2 }, spread = 8, dirn = Enum.NormalId.Right })
-	task.delay(delay or 0, function()
+	Watch.after(delay or 0, function()
 		pcall(function()
 			Watch.emit(motes, Q(10))
 		end)
@@ -633,7 +633,7 @@ local function areaEmitter(at: Vector3, size: Vector3, o: any, seconds: number)
 	local holder = part({ Size = size, CFrame = CFrame.new(at), Transparency = 1 }, seconds + ((o.life or { 1, 2 })[2]) + 0.5)
 	local pe = emitter(holder, o)
 	pe.Rate = if crowded() then (o.rate or 20) * 0.5 else (o.rate or 20)
-	task.delay(seconds, function()
+	Watch.after(seconds, function()
 		pe.Enabled = false
 	end)
 	return holder
@@ -877,7 +877,7 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	flash(at + Vector3.new(0, 3, 0), pal.glow, 9 * s, 0.6)
 	burst(at + Vector3.new(0, 2, 0), { color = pal.glow, size = 1, life = { 0.5, 1 }, speed = { 6, 14 } }, 30)
 	constructs[key] = h
-	task.delay(seconds + 2.5, function()
+	Watch.after(seconds + 2.5, function()
 		if constructs[key] == h then
 			constructs[key] = nil
 		end
@@ -1445,7 +1445,7 @@ end
 local function roar(I: any, at: Vector3, radius: number, color: Color3)
 	local g = I.ground(at)
 	for k = 0, 2 do
-		task.delay(k * 0.12, function()
+		Watch.after(k * 0.12, function()
 			ring(at + Vector3.new(0, 1.5, 0), 1, radius * (0.6 + k * 0.25), color, 0.5, 16, 0.4)
 		end)
 	end
@@ -1469,7 +1469,7 @@ E.mon_rakan_thousand_fangs = function(_d, I)
 	monarchMark(I)
 	for i, t in list do
 		for j = 0, 1 do
-			task.delay((i - 1) * 0.04 + j * 0.09, function()
+			Watch.after((i - 1) * 0.04 + j * 0.09, function()
 				local from = I.at + Vector3.new((math.random() - 0.5) * 8, 9 + math.random() * 4, 0) - I.dir * 3
 				projectile(from, t, fang, I.pal.glow, 0.5, 170, function()
 					if j == 1 then
@@ -1542,7 +1542,7 @@ E.mon_tarnak_horde_call = function(d, I)
 	local g = I.ground(I.to)
 	-- the drum, and iron warriors marching up out of the ground
 	for k = 0, 2 do
-		task.delay(k * 0.18, function()
+		Watch.after(k * 0.18, function()
 			ring(I.ground(I.at), 1, 10 + k * 5, MONARCH_COLOR.tarnak, 0.5, 14, 0.6)
 			sound(THUD, I.at, 0.8, 0.5 + k * 0.05)
 		end)
@@ -1556,7 +1556,7 @@ E.mon_tarnak_endless_horde = function(d, I)
 	monarchCrown(I, 1.8)
 	-- (two rings, not four: the horde itself is most of this effect's parts)
 	for k = 0, 1 do
-		task.delay(k * 0.22, function()
+		Watch.after(k * 0.22, function()
 			ring(I.ground(I.at), 1, 14 + k * 12, MONARCH_COLOR.tarnak, 0.55, 12, 0.7)
 		end)
 	end
@@ -1622,7 +1622,7 @@ function SkillFx.cast(d: any)
 		ultimate("call", I, t)
 	end)
 	if not ok then
-		warn("[SkillFx] cast " .. tostring(d.ability) .. ": " .. tostring(err))
+		Watch.fail("the wind-up of " .. tostring(d.ability), err)
 	end
 end
 
@@ -1651,7 +1651,7 @@ function SkillFx.play(d: any): boolean
 			(require(script.Parent:WaitForChild("PlayFx")) :: any).begin(d)
 		end)
 		if not ok then
-			warn("[SkillFx] " .. d.ability .. ": " .. tostring(err))
+			Watch.fail(d.ability, err)
 		end
 		ctx.sound(cue, I.at, 1, nil, { tier = I.tier })
 		return ok
@@ -1670,7 +1670,7 @@ function SkillFx.play(d: any): boolean
 		local call = (ab and ab.fx and E[ab.fx]) or E[d.ability] or SHAPES[shape] or SHAPES.construct
 		local ok, err = pcall(call, d, I)
 		if not ok then
-			warn("[SkillFx] " .. d.ability .. ": " .. tostring(err))
+			Watch.fail(d.ability, err)
 		end
 		return ok
 	end
@@ -1727,7 +1727,7 @@ function SkillFx.tick(d: any)
 		if d.hit and d.to then
 			local target = v3(d.to)
 			h.swing = 1
-			task.delay(0.25, function()
+			Watch.after(0.25, function()
 				h.swing = 0
 			end)
 			if h.style == "hawk" then
@@ -1750,7 +1750,7 @@ function SkillFx.tick(d: any)
 	end)
 	soundNow = nil
 	if not ok then
-		warn("[SkillFx] tick " .. d.ability .. ": " .. tostring(err))
+		Watch.fail("a beat of " .. d.ability, err)
 	end
 end
 

@@ -461,7 +461,10 @@ function HunterUi.entry(o: any): any
 		end
 	end
 	line("Name", o.title, Theme.fonts.uiBold, 14, if on then C.text else C.sub, 1, 18)
-	line("Desc", o.sub, Theme.fonts.ui, 12, if on then C.sub else C.faint, 2, if o.tall then 29 else 15, o.tall)
+	-- (o.tall: two lines each, or as many as it says)
+	local deep = if type(o.tall) == "number" then o.tall * 14 + 1 elseif o.tall then 29 else 15
+	local wraps = o.tall and true or false
+	line("Desc", o.sub, Theme.fonts.ui, 12, if on then C.sub else C.faint, 2, deep, wraps)
 	if o.value then
 		local bar = new("Frame", { Name = "Bar", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), LayoutOrder = 3, ZIndex = z + 1, Parent = words }, { Kit.round() })
 		if o.value > 0 then
@@ -469,7 +472,7 @@ function HunterUi.entry(o: any): any
 		end
 	end
 	-- (what it pays, on a second line before it is cut: a tall card has the room)
-	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, if o.tall then 29 else 15, o.tall)
+	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, deep, wraps)
 	return b
 end
 

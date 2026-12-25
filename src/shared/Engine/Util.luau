@@ -69,17 +69,27 @@ function Util.say(words: any, text: any): any
 	end))
 end
 
--- Replaces {token} with ctx[token] (if present). Unknown tokens are left as-is.
+-- Replaces {token} with ctx[token] (if present). Unknown tokens are left as-is. A word that opens
+-- a sentence gets its capital ("your mother", "someone at home"): after a full stop, or first in a
+-- text that is itself a whole sentence.
 function Util.render(text: string?, ctx): string
 	if text == nil then
 		return ""
 	end
-	return (string.gsub(text, "{(%w+)}", function(key)
+	local full = string.find(text, "[%.!%?]['\"]?$") ~= nil
+	return (string.gsub(text, "(){(%w+)}", function(at, key)
 		local v = ctx[key]
 		if v == nil then
 			return nil
 		end
-		return tostring(v)
+		v = tostring(v)
+		if string.find(v, "^%l") then
+			local before = string.sub(text, math.max(1, at - 4), at - 1)
+			if string.find(before, "[%.!%?]['\"]?%s+['\"]?$") or (full and (at == 1 or (at == 2 and string.find(before, "^['\"]")))) then
+				return string.upper(string.sub(v, 1, 1)) .. string.sub(v, 2)
+			end
+		end
+		return v
 	end))
 end
 

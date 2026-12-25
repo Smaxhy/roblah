@@ -140,6 +140,110 @@ local function blow(a: number): (number, number)
 	return 0, 1 - ease((a - 0.6) / 0.4)
 end
 
+local Kit: any = nil
+local function designOf(model: Model): any?
+	local id = model:GetAttribute("MonsterDesign")
+	if type(id) ~= "string" then
+		return nil
+	end
+	if Kit == nil then
+		local ok, mod = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Hunter.MonsterKit) :: any
+		end)
+		Kit = if ok and mod then mod else false
+	end
+	return if Kit then Kit.design(id) else nil
+end
+-- ── ITS FEET STAY ON THE FLOOR. A stride that straightens a bent knee, or a crouch of the body its legs
+-- hang from, puts a foot through the ground: a stud or three on a boss. Each leg is followed down to
+-- where it touches the floor (the design's Sole points), and the body is carried up by as much as the
+-- lowest of them has sunk.
+local function soles(model: Model, root: BasePart, joints: { [string]: Motor6D }): { any }
+	local out = {}
+	local d = designOf(model)
+	if not d then
+		return out
+	end
+	local k = root.Size.Y / d.root.Y
+	local by: { [number]: any } = {}
+	local floor = math.huge
+	for name, pt in d.points do
+		if string.sub(name, 1, 4) ~= "Sole" then
+			continue
+		end
+		local leg = by[pt.joint]
+		if not leg then
+			local line, steps, at = {}, {}, pt.joint
+			while at > 0 and #line < 8 do
+				local jt = joints[d.joints[at].name]
+				if not jt then
+					break
+				end
+				table.insert(line, 1, jt)
+				at = d.joints[at].parent
+			end
+			if at ~= 0 or #line == 0 then
+				continue
+			end
+			-- (each joint from the one before it, so a frame costs two steps a joint)
+			for i, jt in line do
+				steps[i] = if i == 1 then jt.C0 else line[i - 1].C1:Inverse() * jt.C0
+			end
+			leg = { line = line, steps = steps, pts = {} }
+			by[pt.joint] = leg
+			table.insert(out, leg)
+		end
+		local p = (pt.at - d.joints[pt.joint].at) * k
+		table.insert(leg.pts, p)
+		floor = math.min(floor, (pt.at.Y - d.rootY) * k)
+	end
+	for _, leg in out do
+		leg.floor = floor
+	end
+	return out
+end
+local function plant(r: any)
+	local up = 0
+	for _, leg in r.soles do
+		local cf = CFrame.identity
+		for i, jt in leg.line do
+			cf = cf * leg.steps[i] * jt.Transform
+		end
+		for _, p in leg.pts do
+			up = math.max(up, leg.floor - (cf * p).Y)
+		end
+	end
+	if up > 0.01 then
+		up = math.min(up, r.root.Size.Y)
+		for _, jt in r.top do
+			jt.Transform = jt.C0:Inverse() * CFrame.new(0, up, 0) * jt.C0 * jt.Transform
+		end
+	end
+end
+-- how far a leg stands out to the side of its own hip (0 hangs straight down, 1 straight out): one that
+-- stands out is swung round, like an oar, not dipped into the ground
+local function splay(model: Model, name: string): number
+	local d = designOf(model)
+	if d then
+		for i, jo in d.joints do
+			if jo.name == name then
+				for n, pt in d.points do
+					local at = pt.joint
+					while string.sub(n, 1, 4) == "Sole" and at > 0 do
+						if at == i then
+							local v = pt.at - jo.at
+							local out = math.sqrt(v.X * v.X + v.Z * v.Z)
+							return out / math.max(0.01, out + math.abs(v.Y))
+						end
+						at = d.joints[at].parent
+					end
+				end
+			end
+		end
+	end
+	return 0
+end
+
 function MonsterAnim.rig(model: Model): any?
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
@@ -158,9 +262,11 @@ function MonsterAnim.rig(model: Model): any?
 	end
 	if not next(joints) then return nil end
     local legsR, legsL = {}, {}
+	local out: { [number]: number } = {}
 	for k = 1, 8 do
 		if joints["LegR" .. k] then
 			legsR[k] = joints["LegR" .. k]
+			out[k] = splay(model, "LegR" .. k)
 		end
 		if joints["LegL" .. k] then
 			legsL[k] = joints["LegL" .. k]
@@ -190,6 +296,8 @@ function MonsterAnim.rig(model: Model): any?
 		top = top,
 		legsR = legsR,
 		legsL = legsL,
+		splay = out,
+		soles = soles(model, root, joints),
 		gait = model:GetAttribute("Gait") or "biped",
 		family = model:GetAttribute("Family") or "",
 		beh = model:GetAttribute("Behaviour") or "melee",
@@ -559,11 +667,12 @@ local function animate(r: any, dt: number, t: number)
 			-- (tripods: right 1 and 3 with left 2; spiders in alternating fours)
 			local off = if (k % 2 == 1) then 0 else math.pi
 			local ph = w + off
-			pose["LegR" .. k] = rz(math.max(0, math.sin(ph)) * amp * 0.9) * rx(math.cos(ph) * amp)
+			local o = r.splay[k] or 0
+			pose["LegR" .. k] = ry(math.cos(ph) * amp * o) * rz(math.max(0, math.sin(ph)) * amp * 0.9) * rx(math.cos(ph) * amp * (1 - o))
 			local l = r.legsL[k]
 			if l then
 				local phl = w + off + math.pi
-				pose["LegL" .. k] = rz(-math.max(0, math.sin(phl)) * amp * 0.9) * rx(math.cos(phl) * amp)
+				pose["LegL" .. k] = ry(-math.cos(phl) * amp * o) * rz(-math.max(0, math.sin(phl)) * amp * 0.9) * rx(math.cos(phl) * amp * (1 - o))
 			end
 		end
 		layer(pose, "Body", pos(0, math.abs(math.sin(w)) * 0.05 * s * moving, 0) * rx(breathe * 0.4))
@@ -1016,6 +1125,9 @@ local function animate(r: any, dt: number, t: number)
 		end
 		jt.Transform = own
 	end
+	if r.soles[1] and not r.deathT and gait ~= "flyer" then
+		plant(r)
+	end
 	if stBody then
 		for _, jt in r.top do
 			jt.Transform = jt.C0:Inverse() * stBody * jt.C0 * jt.Transform
@@ -1029,7 +1141,7 @@ local function animate(r: any, dt: number, t: number)
 	else
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
-	sink = r.burrowK * (r.hip + 2 * s)
+	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
 	if r.deathT then
 		local e = ease((t - r.deathT) / 0.7)
 		local side = if r.seed % 2 > 1 then 1 else -1
@@ -1197,6 +1309,7 @@ local function col(c: any, default: Color3): Color3
 	return default
 end
 
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local Shipped = require(script.Parent:WaitForChild("FxShipped")) :: any
 local FloorMarks = require(script.Parent:WaitForChild("FloorMarks")) :: any
 local function fxHome(): Instance?
@@ -1352,7 +1465,7 @@ DRAW.shot = function(d)
 			ps[1].CFrame = CFrame.new(here) * CFrame.Angles(a * 6, a * 4, 0)
 		end
 	end)
-	task.delay(life, function()
+	Watch.after(life, function()
 		local F = cfx()
 		if F then
 			pcall(F.sparks, b0, c, if kind == "arrow" then 6 else 10)
@@ -1408,7 +1521,7 @@ DRAW.cone = function(d)
 		local preset = if el == "fire" then "flame" elseif el == "frost" then "mist" elseif el == "venom" then "mist" else "core"
 		local ticks = math.max(3, math.floor(life / 0.06))
 		for i = 0, ticks - 1 do
-			task.delay(i * life / ticks, function()
+			Watch.after(i * life / ticks, function()
 				for _, u in { 0.2, 0.45, 0.7, 0.95 } do
 					local yaw = (math.random() * 2 - 1) * ang * 0.6
 					local dd = CFrame.fromAxisAngle(Vector3.yAxis, yaw):VectorToWorldSpace(dir)
@@ -1423,7 +1536,7 @@ DRAW.cone = function(d)
 		pcall(F.light, at + dir * len * 0.4, c, 4, len * 0.5, len * 0.9, life)
 		-- (three bodies of it marching out from the mouth, each wider than the last)
 		for i = 1, 3 do
-			task.delay((i - 1) * 0.09, landed, at + dir * len * (0.08 + i * 0.27), c, 2.5 + i * len * 0.09, false)
+			Watch.after((i - 1) * 0.09, landed, at + dir * len * (0.08 + i * 0.27), c, 2.5 + i * len * 0.09, false)
 		end
 		return
 	end
@@ -1499,7 +1612,7 @@ DRAW.bolt = function(d)
 	if F then
 		-- (v-fx) a jagged bolt out of the sky, struck twice, and the blow where it lands
 		pcall(F.bolt, at + Vector3.new((math.random() - 0.5) * 8, 55, (math.random() - 0.5) * 8), at, { color = c, width = 0.6, life = 0.35, jitter = 0.08 })
-		task.delay(0.06, function()
+		Watch.after(0.06, function()
 			pcall(F.bolt, at + Vector3.new((math.random() - 0.5) * 8, 55, (math.random() - 0.5) * 8), at, { color = Color3.new(1, 1, 1):Lerp(c, 0.4), width = 0.3, life = 0.25, jitter = 0.1 })
 		end)
 	else
@@ -1573,7 +1686,7 @@ DRAW.quake = function(d)
 	local F = cfx()
 	if F then
 		for k = 1, 7 do
-			task.delay(k * 0.05, function()
+			Watch.after(k * 0.05, function()
 				pcall(F.dust, a0:Lerp(b0, k / 7), 1.6, 4)
 				if k % 2 == 1 then
 					landed(a0:Lerp(b0, k / 7), c, 3.4)
@@ -1779,12 +1892,15 @@ function MonsterAnim.fx(d: any)
 		end
 	end
 	local before = #effects
-	local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
+	-- (a monster's: it leaves your own move its room. client/CombatFx.asTheirs)
+	local was = Watch.theirs
+	Watch.theirs = true
 	local ok = Watch.try("a monster's " .. d.what, draw, d)
 	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
 		-- (v-flash) a boss's blows land grander
 		Watch.try("a monster's " .. d.what .. ", its weight", grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
 	end
+	Watch.theirs = was
 	if ok and #effects == before then
 		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)
 		MonsterAnim.layered += 1
@@ -1796,14 +1912,14 @@ function MonsterAnim.stepFx(dt: number)
 		local e = effects[i]
 		e.t += dt
 		local a = math.clamp(e.t / e.life, 0, 1)
-		local ok = pcall(e.update, a, e.parts)
+		local ok = Watch.as(true, e.update, a, e.parts)
 		if a >= 1 or not ok then
 			for _, p in e.parts do
 				p:Destroy()
 				fxParts -= 1
 			end
 			if e.over then
-				pcall(e.over)
+				Watch.as(true, e.over)
 			end
 			table.remove(effects, i)
 		end

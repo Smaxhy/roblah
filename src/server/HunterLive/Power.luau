@@ -185,7 +185,7 @@ function Power.install(L: any): any
 	-- held to the same caps: Hunter/Wearables LIVE_CAP). Everything in the fight reads this one.
 	-- (life: a home to come back to, or a trade, helps a little: pack.lifeLoops.edge. Each key it may
 	-- use, and the most of it)
-	local LIFE_EDGE = { guardPts = 0.06, heal = 0.08, mana = 0.08, fortune = 0.06 }
+	local LIFE_EDGE = { guardPts = 0.1, heal = 0.14, mana = 0.14, fortune = 0.1 }
 	local function merged(raw: any, build: any, load: any, life: any): any
 		local out = table.clone(raw)
 		local caps = L.caps or {}
@@ -195,7 +195,7 @@ function Power.install(L: any): any
 			for k, most in LIFE_EDGE do
 				local v = ok and type(edge) == "table" and tonumber(edge[k]) or nil
 				if v then
-					out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + math.clamp(v, 0, most))
+					out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + math.clamp(v, -most, most))
 				end
 			end
 		end

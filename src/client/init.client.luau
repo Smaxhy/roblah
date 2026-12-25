@@ -11,6 +11,37 @@ task.spawn(function()
 end)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local shared = ReplicatedStorage:WaitForChild("LifeSim")
+-- EVERYTHING IS HERE BEFORE ANYTHING STARTS. This script can run while the rest is still arriving, and a
+-- screen that asks for a piece that isn't there yet breaks for good. The installer says how many
+-- pieces there are ("Pieces"); the first screen (src/first) is up meanwhile. When nothing new has
+-- come for a while the start goes on with what there is.
+local function arrived(root: Instance, quiet: number, max: number)
+	local want = root:GetAttribute("Pieces")
+	if type(want) ~= "number" then
+		return
+	end
+	local by, last, since = os.clock() + max, -1, os.clock()
+	while os.clock() < by do
+		local n = #root:GetDescendants()
+		if n >= want then
+			return
+		end
+		if n ~= last then
+			last, since = n, os.clock()
+		elseif os.clock() - since > quiet then
+			local ok, loaded = pcall(function()
+				return game:IsLoaded()
+			end)
+			if loaded or not ok then
+				break
+			end
+		end
+		task.wait(0.05)
+	end
+	warn(string.format("[BitLeveling] %s: %d of %d pieces are here; starting anyway", root.Name, #root:GetDescendants(), want))
+end
+arrived(script, 6, 90)
+arrived(shared, 6, 90)
 local okCfg, Config = pcall(require, shared:WaitForChild("Config"))
 local live = okCfg and type(Config) == "table" and type(Config.hunterLive) == "table" and Config.hunterLive.enabled ~= false
 local bitLeveling = live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling")

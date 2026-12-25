@@ -1248,9 +1248,8 @@ their levels; no trading in a fight, a Gate, a duel or a card; asks rate-limited
 (post what you want to do, ask to join, the answer sends the crew's own invite; friends in the
 server with "go to them"); the **solo spotlight**: alone, a rival forms around you (original
 name, the class that troubles yours) and challenges you now and then (fought in the street, after
-you alone, losing never ends the life), the city's breaks are told to you by name, and a walked
-raid gone into alone (D-rank and up; not a story or practice Gate) brings a partner of your
-rank (a healer, or a tank for a healer: `Dungeon.partnerFor`). A crew walking together is told
+you alone, losing never ends the life), the city's breaks are told to you by name. Nobody is sent
+into a Gate with you: your own party comes, and Hunters of your own guild. A crew walking together is told
 so. Group Gates were already one server state with everyone's own drops (`Dungeon.claimDrop`).
 
 **16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
@@ -1700,6 +1699,22 @@ family (five at most) is built when you come into your home and gone when you le
 
 To tune: the yearly drift is in `api.year`, how often each side gets its turn in `api.wants`, what
 an investment gives back in `LL.BETS`.
+
+**Ways, main stories, what comes back** (`docs/STORY.md` says what they are for the player):
+
+| file | what it does |
+| --- | --- |
+| `Ways.luau`, `WaysData.luau`, `Events/Ways_Cards.luau` | who you turn out to be; doors that open or shut (`pack.ways`) |
+| `LifeStreet.luau`, `server/HunterLive/LifePeople.luau`, `client/UI/TalkBox.luau` | your people in the walked city, and what they ask |
+| `MainStories.luau`, `MainData_1..3`, `MainTurns`, `MainGates`, `MainDeck`, `Events/Main_Cards` | the twelve main stories (`pack.mainStories`), their Gates, and what a class or a rank changes in them |
+| `Returns.luau`, `Events/Returns_Cards.luau` | the kid, the clerk and the empty chair (`pack.returns`) |
+| `Carry.luau` | what of your life goes into a Gate with you, said at the door; and close ones, counted at home (`pack.carry`, `life.carry`; `Power.LIFE_EDGE` caps it) |
+| `MemoryGates.luau`, `server/HunterLive/MemoryGates.luau` | who you saved stands inside a Gate (and comes along only if asked), who you walked away from waits at its exit, what each trade does that can be seen, and the cards that come home after (`pack.memoryGates`, `life.mg`; `Events/Gate_Cards`) |
+| `Marks.luau`, `Events/Marks_Cards.luau`, `server/HunterLive/LifeMarks.luau`, `client/LifeMarks.luau` | words left on the city, for the next life too (`pack.marks`, `data.lifeMarks`) |
+
+A life keeps them in `life.wy`, `life.ms`, `life.back`, `life.marks` and `life.marksOld`: plain data, and a save
+without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story_check`, `returns_check`,
+`dull_years_check`. Only Studio can show: how the marks and your people look where they stand.
 
 ## The mod menu (what it is made of)
 
