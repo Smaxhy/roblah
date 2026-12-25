@@ -283,11 +283,17 @@ local function play(ab: any, whose: number)
 	end
 	till(over + (tonumber(ab.delay) or 0) + 1)
 	-- (what stands there for a while is over when it says so; after the last landing: four and a half seconds)
-	local last = over
-	for _, m in told.land do
-		last = math.max(last, m.t)
+	-- (one that flies lands when it gets there, which may be while we wait)
+	for _ = 1, 4 do
+		local last = over
+		for _, m in told.land do
+			last = math.max(last, m.t)
+		end
+		if h.now() >= last + 4.5 - 1e-6 then
+			break
+		end
+		till(last + 4.5)
 	end
-	till(last + 4.5)
 	local id = ab.id .. (if mine then "" else " (another's)")
 	most = math.max(most, peak)
 	if #errors > 0 then
