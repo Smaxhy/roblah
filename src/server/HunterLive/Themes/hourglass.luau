@@ -22,7 +22,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Hour", "The Slow Half", "The Hall of Minutes", "What's Left" }, boss = "The Neck of the Glass", ["break"] = "The Spilled Hour" },
-		floor = { rgb(196, 162, 114), M.Sand },
+		floor = { rgb(150, 122, 86), M.Sand }, -- (the builder lightens it by a third: any paler and a red warning mark is lost on it)
 		wall = { rgb(176, 138, 104), M.Sandstone },
 		roof = { rgb(140, 110, 92), M.Sandstone },
 		trim = { BRASS, M.Metal },
