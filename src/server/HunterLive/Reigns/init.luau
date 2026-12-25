@@ -32,6 +32,7 @@ local FILES = { edges = "Edges", bloom = "Bloom", winter = "Winter", furnace = "
 function Reigns.install(PW: any, H: any, L: any): any
 	local P = H.plays or PW.plays
 	local Reign = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Reign")) :: any
+	local Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
 	local R: any = { Reign = Reign }
 	local states: { [any]: any } = {}
 	local kinds: { [string]: any } = {}
@@ -140,6 +141,9 @@ function Reigns.install(PW: any, H: any, L: any): any
 	function T.say(st: any, ev: string, d: any?)
 		local m = d or {}
 		m.id, m.ev, m.player, m.tier = st.id, ev, st.player.UserId, st.tier
+		if (tonumber(m.radius) or 0) >= Abilities.ULT.city.over then
+			m.city, m.radius = m.radius, Abilities.ULT.most -- (over the city: its own look is client/UltFx's)
+		end
 		H.fx("reign", m)
 	end
 	-- a blow of its own, outside a move: through the same groups and ceiling as every other
@@ -238,6 +242,94 @@ function Reigns.install(PW: any, H: any, L: any): any
 		drop(player)
 	end
 
+	-- ── a crown's last move over the city (Hunter/Abilities.ULT.city) ──
+	-- What asks for a circle that wide gets only what belongs to the streets: no monster of a Gate or an
+	-- island, no rival of somebody's duel, nobody who is not walking here; the nearest first, and no more
+	-- than CITY.foes. (No move's own radius comes near CITY.over)
+	local CITY = Abilities.ULT.city
+	local function gap(a: Vector3, b: Vector3): number
+		return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	end
+	local function ofStreets(m: any): boolean
+		local mp = H.monsterPos(m)
+		return mp ~= nil and not m.rival and m.dungeon == nil and not m.watcher and H.cityAt(mp)
+	end
+	local monstersIn, playersIn, npcAlliesIn = H.monstersIn, H.playersIn, H.npcAlliesIn
+	function H.monstersIn(center: Vector3, radius: number): { any }
+		local all = monstersIn(center, radius)
+		if radius < CITY.over then
+			return all
+		end
+		local list, far = {}, {}
+		for _, m in all do
+			if ofStreets(m) then
+				far[m] = gap(H.monsterPos(m), center)
+				table.insert(list, m)
+			end
+		end
+		table.sort(list, function(a, b)
+			return far[a] < far[b]
+		end)
+		for i = #list, CITY.foes + 1, -1 do
+			list[i] = nil
+		end
+		return list
+	end
+	function H.playersIn(center: Vector3, radius: number): { any }
+		local all = playersIn(center, radius)
+		if radius < CITY.over then
+			return all
+		end
+		local list = {}
+		for _, p in all do
+			if H.inStreets(p.player) then
+				table.insert(list, p)
+			end
+		end
+		return list
+	end
+	function H.npcAlliesIn(center: Vector3, radius: number): { any }
+		local all = npcAlliesIn(center, radius)
+		if radius < CITY.over then
+			return all
+		end
+		local list = {}
+		for _, a in all do
+			if #list < CITY.foes and a.dungeon == nil then
+				table.insert(list, a)
+			end
+		end
+		return list
+	end
+	-- the same move, that wide: what it deals falls off past where it used to end. Its messages carry
+	-- both sizes: `radius` is what it was, `city` how far it goes now (client/UltFx draws that)
+	local function cityWide(c: any, ab: any): any
+		local wide = table.clone(ab)
+		wide.radius = Abilities.cityRadius(ab)
+		local at, hit, say = c.root.Position, c.hit, c.say
+		local since, struck = 0, 0
+		function c.hit(m: any, share: number, from: Vector3?, light: boolean?)
+			if not ofStreets(m) then
+				return
+			end
+			local now = os.clock()
+			if now - since > 0.1 then
+				since, struck = now, 0
+			end
+			struck += 1
+			if struck <= CITY.foes then
+				hit(m, share * Abilities.cityShare(ab.radius, wide.radius, gap(H.monsterPos(m), at)), from, light)
+			end
+		end
+		function c.say(ev: string, d: any?)
+			if d and tonumber(d.radius) then
+				d.city, d.radius = d.radius, math.min(d.radius, ab.radius)
+			end
+			say(ev, d)
+		end
+		return wide
+	end
+
 	for id, file in FILES do
 		local k = require(script:WaitForChild(file))(T)
 		kinds[id] = k
@@ -258,6 +350,9 @@ function Reigns.install(PW: any, H: any, L: any): any
 				st.element = ab.element
 				if st.lent then
 					st.lent = os.clock() + (ab.duration or 0) + 9
+				end
+				if name == Reign.CROWN(id) and ab.slot == "G" and ab.radius and H.inStreets(c.player) then
+					ab = cityWide(c, ab)
 				end
 				set[form](c, ab, st)
 				tell(st)

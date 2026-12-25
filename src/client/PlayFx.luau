@@ -137,6 +137,7 @@ end
 -- where it lands: a flash, the element's flourish, the ring as wide as it reached
 local function land(I: any, at: Vector3, r: number, k: number?)
 	K.land(I, at, r, k or 1)
+	Watch.try("UltFx: hit", (require(script.Parent:WaitForChild("UltFx")) :: any).hit, I, at, r, k)
 	K.landSound(I, at, 0.6)
 end
 local function small(I: any, at: Vector3)
@@ -1510,6 +1511,8 @@ function PlayFx.on(d: any): boolean
 	end
 	local ok, err = pcall(function()
 		local I = K.info(d)
+		-- (an ultimate's own beats, round whatever is drawn below; quiet if it fails)
+		Watch.try("UltFx: beat", (require(script.Parent:WaitForChild("UltFx")) :: any).beat, d, I)
 		-- (what a move draws for itself, in place of this beat or under it: client/FxSigns)
 		if K.sign(d, I) then
 			return

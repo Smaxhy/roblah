@@ -3031,6 +3031,19 @@ function HunterLive.install(S)
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
 		end
+		-- over the city's own streets (the Gates' rooms, the halls and the islands are all somewhere else)
+		H.cityAt = function(p: Vector3): boolean
+			return math.abs(p.X) < Map.HALF + 40 and math.abs(p.Z) < Map.HALF + 40 and p.Y > -60 and p.Y < 600
+		end
+		-- walking them: not in a Gate, not in a duel, not out on an island
+		H.inStreets = function(player: any): boolean
+			local w, ch = walking[player], player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			if not w or w.dungeon or not root or (D and D.of and D.of(player)) or (Ar and Ar.of(player)) or (Ev and Ev.away and Ev.away(player)) then
+				return false
+			end
+			return H.cityAt(root.Position)
+		end
 		H.foeOf = function(player: any): any -- (what the Gate they are in asks: Spec's `foe`)
 			local inst = D and D.of and D.of(player)
 			return type(inst) == "table" and inst.foe or nil
