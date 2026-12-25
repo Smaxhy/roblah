@@ -197,6 +197,7 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 		-- (somebody else is here: a friend, a guildmate)
 		Kit.section(list, "OR WITH SOMEBODY HERE", 20)
 		Kit.note(list, "You all play on the hardest difficulty any of you has.", 21)
+		Kit.note(list, "Each friend: boss Health +50%, the rest +40%, your hits +10%.", 21)
 		local function row(text: string, order: number, fn: () -> ())
 			Kit.button({ text = text, plain = true, textSize = 14, style = "secondary", size = UDim2.new(1, 0, 0, 44), order = order, zIndex = list.ZIndex + 1, parent = list, onClick = fn })
 		end

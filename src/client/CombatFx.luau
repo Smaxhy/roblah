@@ -340,7 +340,7 @@ local function share(pos: Vector3?): number
 	local q = quality()
 	decay()
 	local cap = if q.mobile then 700 else 1800
-	local k = q.scale * (if q.mobile then 0.75 else 1)
+	local k = q.scale * (if q.mobile then (if Watch.theirs then 0.58 else 0.75) else 1)
 	local rate = spent.n * 2 -- (a half-second's worth, per second)
 	if rate > cap * 0.6 then
 		k *= math.clamp(1.6 - rate / cap, if Watch.theirs then 0.3 else 0.7, 1)

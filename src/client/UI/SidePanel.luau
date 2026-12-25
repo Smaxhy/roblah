@@ -238,6 +238,9 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 		ZIndex = 2,
 		Parent = self.root,
 	}, nil, C.accent)
+	if Theme.isHunter() and Theme.flags.graphite and slot == "right" then
+		Kit.plate(panel, { cut = 14 })
+	end
 	-- tabs: one row, an icon over a word
 	local perRow = #tabs
 	local barH = TAB_H

@@ -74,7 +74,7 @@ return function(L,Kit,spawn,street)
             end
             return kind=="responder" and p.fighter and not p.dungeon
         end
-        if L.tuneMob then L.tuneMob(m,E.near(ev.at,165),ev.rank) end
+        if L.tuneMob then L.tuneMob(m,ev.rank) end
         if chief then
             m.lineNineBoss=true
             m.hum.MaxHealth*=6+math.min(7,#E.near(ev.at,140))*2.2

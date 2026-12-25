@@ -1439,7 +1439,7 @@ if on(4) then
 		 at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
 	-- (by its rank, as any crowd's boss; an enchanted one, one in four, has more to begin with)
-	local normalHp = wb and Loader.require(shared.Hunter.Scaling).openBoss(wb.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700 * (if wb.enchanted then 1.3 else 1) * wb.proxy.open.lead or 0
+	local normalHp = wb and Loader.require(shared.Hunter.Scaling).openBoss(wb.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700 * (if wb.enchanted then 1.3 else 1) * wb.proxy.open.ease or 0
 	check(wb ~= nil and math.abs(wb.hum.MaxHealth - normalHp * (Z.bossHp or 1)) < 2 and (Z.bossHp or 1) > 1, string.format("a world boss rises with more Health (%d in Normal, %d in High-Danger)", normalHp, wb and wb.hum.MaxHealth or -1))
 	if wb then
 		E.finish(wb, "over")

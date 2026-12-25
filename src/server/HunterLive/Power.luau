@@ -2,7 +2,7 @@
 	WHAT A HUNTER BRINGS TO A FIGHT (server side of Hunter/Scaling and Hunter/Attributes). This
 	gathers a life's stats, points, weapon, armour, skills and build once, keeps the answer for
 	half a second, and hands it to everything that needs a number: the blows and moves in
-	server/HunterLive/init.luau, the monsters' answer to the party (HunterPressure), a body's
+	server/HunterLive/init.luau, a body's
 	Health (init and Progress), damage taken, and the Build page.
 
 		local PW = Power.install(L)      L: { S, sim, HW, lifeOf, rankOf, classOf, live, skills,

@@ -4,6 +4,7 @@
 		local view = AvatarView.new(ctx, {
 			size = UDim2, position = UDim2?, anchor = Vector2?, order = number?,
 			framing = "portrait" | "full",   -- head and shoulders, or the whole figure
+			feet = true,                     -- (full) large, its feet on the view's bottom edge
 			spin = false,                    -- slowly turn (the character creator)
 			chart = false,                   -- mugshot height lines behind the figure
 			background = Color3?, zIndex = number?,
@@ -80,6 +81,7 @@ function AvatarView.new(ctx, opts)
 	local self = setmetatable({}, AvatarView)
 	self.ctx = ctx
 	self.framing = opts.framing or "portrait"
+	self.feet = opts.feet == true
 	self.angle = opts.angle or -18
 	self.signature = nil
 	self.info = nil
@@ -166,8 +168,8 @@ function AvatarView:aim()
 		-- (the R6 rig: framed as the party screen frames it, NpcProfile.kit.portrait)
 		if self.framing == "full" then
 			local h = math.max(info.height, info.top or 0)
-			target = Vector3.new(0, h * 0.52, 0)
-			dist = h * 2.5
+			target = Vector3.new(0, h * (if self.feet then 0.525 else 0.52), 0)
+			dist = h * (if self.feet then 2.1 else 2.5)
 		else
 			target = Vector3.new(0, info.headY - info.headSize * 0.26, 0)
 			dist = info.headSize * 5.9
