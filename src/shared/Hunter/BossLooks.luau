@@ -2335,6 +2335,7 @@ end
 
 -- take a look off again (and what bossDetail's kit pieces had put on)
 local function strip(model: Model)
+	model:SetAttribute("MonsterTint", nil)
 	local gone = {}
 	for _, x in model:GetDescendants() do
 		if x:GetAttribute("BossPiece") then
@@ -2478,6 +2479,15 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 			table.insert(maps, { d.eye, pal.e })
 		end
 		if #maps > 0 then
+			if okK and MonsterKit and model:GetAttribute("MonsterDesign") ~= nil then
+				-- (the same over its meshes, which are painted: Hunter/MonsterKit makes them in these)
+				local t = {}
+				for _, m in maps do
+					table.insert(t, string.format("%s>%s", m[1]:ToHex(), m[2]:ToHex()))
+				end
+				MonsterKit.strip(model)
+				model:SetAttribute("MonsterTint", table.concat(t, ","))
+			end
 			for _, x in model:GetDescendants() do
 				if x:IsA("BasePart") and not x:GetAttribute("BossPiece") then
 					for _, m in maps do
