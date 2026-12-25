@@ -281,7 +281,8 @@ section("wide", function()
 	local done = {}
 	h.casterModel = stand()
 	for _, ab in A.list do
-		local key = if ab.play then ab.play .. "/" .. tostring(ab.form) else nil
+		-- (one of each play; "forms": every form of each, nine minutes)
+		local key = if ab.play then ab.play .. (if only and only.forms then "/" .. tostring(ab.form) else "") else nil
 		if key and not done[key] then
 			done[key] = true
 			local n = 9000 + #ab.id

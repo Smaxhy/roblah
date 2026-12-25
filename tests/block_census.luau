@@ -108,13 +108,13 @@ return function(h: any, own: ((any) -> boolean)?): any
 						add("lit", d, size, L * mid, extra)
 					end
 				elseif shape == "Wedge" or shape == "CornerWedge" then
-					local see = d.Transparency > 0.05
+					local see = d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice" or mat == "Glacier") -- (a stone may fade as it goes)
 					if mid >= 1.1 and (see or not FIRM[mat] or (low < mid * 0.35 and mid > 1.6)) then
 						add("wide", d, size, L * mid, extra)
 					end
 				elseif shape == "Cylinder" then
 					-- (a dark one is a hole)
-					if low < 0.5 and mid > 1.6 and d.Transparency > 0.05 and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
+					if low < 0.5 and mid > 1.6 and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
 						add("wide", d, size, L * mid, extra)
 					end
 				elseif shape == "Block" then
