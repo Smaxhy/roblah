@@ -118,7 +118,7 @@ A boss on Easy, Medium and Hard is set for a **normal player**, alone: middling 
 | Open and standing still after a big move | 3.5 s | 3 s | 3 s | 2 s, still swinging |
 | Longer warning | +20% | +10% | +5% | - |
 | Its own arm while a mark falls | down | down | down | swings |
-| Phases, E to S | 2 to 3 | 2 to 4 | 3 to 4 | 3 to 6 |
+| Phases, E to S | 2 to 3 | 4 | 4 | 3 to 6 |
 
 From a full bar nobody falls in under four seconds, except on Extreme. **Extreme** has fixed numbers of its own: 2.7 times Medium's base Health and 1.6 times its blows, before what `BossCunning` adds. It is meant for good hands or great gear.
 

@@ -6,7 +6,7 @@
 	minutes. It is a model of a player, not a
 	player: it says where the numbers sit, not how it feels.
 	Run: lune run tests/class_trial_odds            (say "why" for where they fall; "scan" to find
-	the trial.dmg a well-built Hunter beats half the time; "fit mage 0.5" to find hp, dmg and lead)
+	the trial.dmg a well-built Hunter beats half the time; "fit mage 0.5" to find hp and dmg)
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -93,6 +93,15 @@ local function rng(seed: number): () -> number
 	end
 end
 
+-- (the difficulty it is tried on: the S+ trial opens on Medium, the two after it need Hard)
+local LEVELS = L.require(shared.Games.BitLeveling.Spec).difficulties
+local FOE: any = {}
+local function onLevel(id: string)
+	FOE = (LEVELS[id] or {}).foe or {}
+end
+local function opensOn(tier: number): string
+	return if tier <= (LEVELS.normal.upgrades or 1) then "normal" else "crisis"
+end
 local function try(class: string, tier: number, m: any, hands: any, seed: number, log: any?): (boolean, number, number)
 	local def = Trials[class][tier]
 	local R = rng(seed)
@@ -104,8 +113,8 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	end
 	local lead = def.trial.lead -- (whoever walks in)
 	local php, pdmg = Scaling.setFor(lead)
-	local HP = TUNE.CURVE_HP[6] * php * def.trial.hp
-	local DMG = TUNE.CURVE_DMG[6] * pdmg * def.trial.dmg
+	local HP = TUNE.CURVE_HP[6] * php * def.trial.hp * (FOE.hp or 1)
+	local DMG = TUNE.CURVE_DMG[6] * pdmg * def.trial.dmg * (FOE.dmg or 1)
 	local full = m.health * SELF[class]
 	local u = { mp = 1, hp = full, potions = POTIONS, sick = 0, blowAt = 0, castAt = -9, cd = { Q = 0, E = 1, R = 2, T = 5, G = 8 } }
 	local t = 0
@@ -624,11 +633,11 @@ print("one try from the first hall, many times over")
 for _, class in Rig.CLASSES do
 	if Trials[class] and (not ONLY or ONLY == class) then
 		for tier = 1, 3 do
+			onLevel(opensOn(tier))
 			local best, typical, top = measure(class, "earned", tier - 1), measure(class, "typical", tier - 1), measure(class, "best", tier - 1)
 			local tp = many(class, tier, top, "day")
 			if process.args[1] == "fit" then
-				-- (all three at once: their Health for how long it takes, their blows for a well-built
-				-- Hunter's half, and `lead`, who it is built for, for a typical one's one time in fourteen)
+				-- (both at once: their Health for how long it takes, their blows for a well-built Hunter's half)
 				local T = Trials[class][tier].trial
 				-- (a third word: so many minutes more or less than that)
 				local minutes = ({ 3.9, 4.3, 4.8 })[tier] + (tonumber(process.args[3]) or 0)
@@ -652,18 +661,6 @@ for _, class in Rig.CLASSES do
 						T.hp = math.clamp(T.hp * (minutes / math.max(1, mins)) ^ 1.5, 0.2, 4)
 					end
 					half()
-					N = 120
-					local lo, hi = 1, best.lead
-					for _ = 1, 6 do
-						T.lead = (lo + hi) / 2
-						if many(class, tier, typical, "day") > 0.07 then
-							lo = T.lead
-						else
-							hi = T.lead
-						end
-					end
-					T.lead = math.floor(T.lead * 20 + 0.5) / 20
-					N = 60
 				end
 				half()
 				T.hp, T.dmg = math.floor(T.hp * 100 + 0.5) / 100, math.floor(T.dmg * 100 + 0.5) / 100
@@ -709,8 +706,15 @@ for _, class in Rig.CLASSES do
 			local sk = many(class, tier, best, SKILLED)
 			local ty = many(class, tier, typical, "day")
 			local ma = many(class, tier, best, MASHER)
+			local harder = 1
+			if opensOn(tier) == "normal" then
+				onLevel("crisis")
+				harder = many(class, tier, best, "day")
+				onLevel("normal")
+				check(harder < a, string.format("%s %d: on Hard it is harder (%.0f%% of an earned build's tries)", class, tier, harder * 100))
+			end
 			-- (the live blows are measured anew each run, and a trial's odds are steep: a tenth either way is that)
-			check(a >= 0.35 and a <= 0.65 and mins >= 3 and mins <= 6, string.format("%s %d: earned and skilled %.0f%% (%.1f minutes)", class, tier, a * 100, mins))
+			check(a >= 0.35 and a <= 0.65 and mins >= 3 and mins <= 6, string.format("%s %d on %s: earned and skilled %.0f%% (%.1f minutes)", class, tier, LEVELS[opensOn(tier)].name, a * 100, mins))
 			check(ty <= 0.15 and ma <= 0.03, string.format("%s %d: a typical build %.0f%%, mashing with the best one %.0f%%", class, tier, ty * 100, ma * 100))
 			print(string.format("        the best hands %.0f%%, the lesser %.0f%%, a perfect build %.0f%% (ahead of a typical Hunter x%.1f; a typical build x%.1f, a perfect one x%.1f)%s", e * 100, sk * 100, tp * 100, best.lead, typical.lead, top.lead, if why then string.format("; worst blow %.0f%%", worst * 100) .. "; fell in hall " .. fell else ""))
 		end
