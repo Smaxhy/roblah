@@ -399,8 +399,8 @@ Scaling.ALLY = 0.2
 -- and `class` the classes; measured by tests/ally_share_check. One over your rank does a tenth more,
 -- each rank under it a quarter less.
 Scaling.BESIDE = {
-	help = { 2, 1.9, 3.2, 4, 1.9, 1.95 }, over = 1.1, under = 0.75,
-	class = { assassin = 0.84, mage = 1.27, ranger = 1.15, tanker = 1.2 },
+	help = { 2, 1.9, 3.2, 4, 1.8, 1.95 }, over = 1.1, under = 0.75,
+	class = { assassin = 0.72, mage = 1.2, ranger = 1.15, tanker = 1.2 },
 }
 function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
 	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
@@ -541,7 +541,7 @@ Scaling.BOSS = {
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
-	elite = 3.5, eliteDmg = 1.35,
+	elite = 3.55, eliteDmg = 1.35,
 }
 -- its Health for so many Hunters, over what one of them faces
 function Scaling.bossParty(players: number): number
