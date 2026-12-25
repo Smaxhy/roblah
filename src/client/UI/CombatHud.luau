@@ -1209,7 +1209,7 @@ function CombatHud:buildGame()
 	local w = if wide then math.clamp(self.w * 0.38, 340, 560) else self.w - self.m * 2
 	local h = if wide then 112 else 108
 	local f = plate({ Name = "BossGame", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.m + 64), Size = UDim2.fromOffset(w, h), Visible = false, Parent = self.root }, K.gold, 0.12)
-	Kit.plate(f, { cut = 14, line = K.gold, lineAlpha = 0.5 })
+	self.gamePlate = Kit.plate(f, { cut = 14, line = K.gold, lineAlpha = 0.35 })
 	self.gameKicker = label({ Name = "Kicker", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -96, 0, 16), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, Parent = f })
 	self.gameLeft = label({ Name = "Left", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(80, 16), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	self.gameTitle = label({ Name = "Title", Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 24), FontFace = F.title, TextSize = if wide then 22 else 17, Parent = f })
@@ -1255,10 +1255,13 @@ function CombatHud:paintGame()
 	local color: Color3 = GAME_COLOR[kind] or K.gold
 	local wasShown = self.game.Visible
 	self.game.Visible = true
-	local stroke = self.game:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = color
-		stroke.Transparency = 0.1
+	if self.gameEdge ~= color then
+		self.gameEdge = color
+		for _, line in self.gamePlate:GetChildren() do
+			if not line:GetAttribute("Face") then
+				line.BackgroundColor3 = color
+			end
+		end
 	end
 	local hunters = tonumber(g.hunters) or 1
 	self.gameKicker.Text = "BOSS MOMENT" .. (if hunters > 1 then string.format("  ·  ALL %d OF YOU", hunters) else "")
