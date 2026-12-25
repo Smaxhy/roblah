@@ -657,8 +657,9 @@ for _, class in Rig.CLASSES do
 				for round = 1, 2 do
 					for _ = 1, if round == 1 then 3 else 2 do
 						half()
-						local _, mins = many(class, tier, best, "day")
-						T.hp = math.clamp(T.hp * (minutes / math.max(1, mins)) ^ 1.5, 0.2, 4)
+						local at, mins = many(class, tier, best, "day")
+						-- (never won at all says nothing about how long it takes: shorter, and again)
+						T.hp = if at < 0.15 then T.hp * 0.6 else math.clamp(T.hp * (minutes / math.max(1, mins)) ^ 1.2, 0.2, 9)
 					end
 					half()
 				end

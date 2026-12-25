@@ -303,7 +303,7 @@ local MASHER = { mash = true, slip = 0, late = 0, swing = 0.62, mark = 0.3, mele
 local NORMAL = { strings = { "LLLL", "LLLH", "LH" }, slip = 0.2, late = 0.15, swing = 0.7, lands = 0.6, mark = 0.5, melee = 0.25, trash = 0.25, move = 0.7 }
 -- (what a boss's change of phase costs in time: its scene and the moment that follows; how often a normal
 -- player wins that moment. Read off the live server: tests/play_pace_check boss)
-local CHANGE = { scene = 4, moment = 5, won = 0.6 }
+local CHANGE = { scene = 2, moment = Scaling.PHASE.brace, won = 0.6 }
 local PLAIN = { "LLLL" }
 local Cunning = L.require(env.server.HunterLive.BossCunning)
 local WISE = { every = Cunning.KILL.every, share = Cunning.KILL.share, cap = Cunning.KILL.cap, hp = Cunning.HP, plain = Cunning.PLAIN }
@@ -407,10 +407,14 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local t, nextMark, nextSwing = 0, 6, 2
 	local answered, killAt = -99, math.huge
 	local guard, openUntil, restUntil = 0, -1, -1
+	local braceUntil, openFrom = -1, math.huge
 	local together = if o.open then 1 else Scaling.together(#who - 1)
 	local function deal(_u: any, n: number, what: string)
 		n *= together
-		n *= if t < openUntil then OPEN else 1
+		n *= if t < openUntil then OPEN elseif t < braceUntil then Scaling.PHASE.take else 1
+		if ease and phase < phases then -- (no blow takes it past the next change)
+			n = math.min(n, math.max(0, hp - most * (1 - phase / phases)) + 0.01)
+		end
 		hp -= n
 		if Tally then
 			Tally[what] = (Tally[what] or 0) + n
@@ -790,15 +794,19 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 				table.remove(allies, k)
 			end
 		end
+		if t >= openFrom then
+			openUntil, openFrom = t + 6, math.huge
+		end
 		local want = math.min(phases, 1 + math.floor((1 - hp / most) * phases))
 		if want > phase then
 			dmg *= Scaling.BOSS.phases ^ ((want - phase) / (phases - 1))
 			phase = want
 			if ease then
-				t += CHANGE.scene + CHANGE.moment
-				nextMark, nextSwing = t + 2, t + 1.5
+				t += CHANGE.scene
+				braceUntil, openUntil = t + CHANGE.moment, -1
+				nextMark, nextSwing = braceUntil + 2, braceUntil + 1.5
 				if R() < CHANGE.won then
-					openUntil = t + 6
+					openFrom = braceUntil
 				else
 					for _, u in up do
 						u.hp -= u.full * 0.12

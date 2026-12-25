@@ -1045,6 +1045,13 @@ function Dungeon.install(L: any)
 		if m.gameShield then
 			return amount * 0.2, true
 		end
+		-- (a boss between two phases: Scaling.PHASE)
+		if (m.phaseBrace or 0) > now and (m.exposedUntil or 0) <= now then
+			return amount * Scaling.PHASE.take, true
+		end
+		if m.phaseAt then
+			amount = math.min(amount, math.max(1, hpOf(m) - m.phaseAt + 0.5))
+		end
 		if m.regenerating then
 			m.regenStop = math.max(m.regenStop or 0, now + (if crit or m.armorOpen then 6 else 1.5))
 		end
@@ -6254,10 +6261,14 @@ function Dungeon.install(L: any)
 				local ratio = bossHp / math.max(1, boss.maxHp or 1)
 				local want = 1
 				local named = (boss.def and boss.def.phases) or {}
+				local gentle = m.ease ~= nil and inst.raid and not boss.mid
+				m.phaseAt = nil
 				for i = 1, boss.phases - 1 do
 					local cut = if #named >= boss.phases - 1 and named[i] and named[i].at then named[i].at else (1 - i / boss.phases)
 					if ratio <= cut then
 						want = i + 1
+					elseif gentle and not m.phaseAt then
+						m.phaseAt = cut * (boss.maxHp or 1)
 					end
 				end
 				-- (a RAID BOSS: how much a blow bites depends on how many are fighting it)
@@ -6315,6 +6326,9 @@ function Dungeon.install(L: any)
 						fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line, mid = true })
 					else
 						held = phaseScene(inst, room, boss, line)
+						if gentle then
+							m.phaseBrace = now + held + Scaling.PHASE.brace
+						end
 					end
 					local st = storyOf(inst)
 					if st and st.beats and st.beats.phase and not boss.mid then
