@@ -675,7 +675,8 @@ do
 				cine = d
 			end
 		end
-		check(cine and type(cine.hold) == "number" and cine.hold <= 7.5 and cine.hold >= 4 and cine.staging and cine.title == boss.name and type(cine.at) == "table" and type(cine.look) == "table" and cine.rank == 4 and cine.monster == boss.kind and type(cine.scale) == "number", "cine bossIntro: at the boss, looking at the way in, its name, title, rank, monster, scale and hold", cine and cine.title)
+		-- (one found asleep makes no entrance: its name, and a moment)
+		check(cine and type(cine.hold) == "number" and cine.hold <= 7.5 and (cine.hold >= 4 or cine.asleep) and cine.staging and cine.title == boss.name and type(cine.at) == "table" and type(cine.look) == "table" and cine.rank == 4 and cine.monster == boss.kind and type(cine.scale) == "number", "cine bossIntro: at the boss, looking at the way in, its name, title, rank, monster, scale and hold", cine and cine.title)
 		if boss then
 			local m = boss.m
 			check(m.model:GetAttribute("Boss") == true and m.model:GetAttribute("Kind") == m.kind, "the boss is marked for the camera (Boss, Kind)")
@@ -939,6 +940,12 @@ end
 
 -- ── 5. the rooms where something happens ───────────────────────────────────────
 print("5. hazards and events")
+-- (these halls are ordered with an event in each: no hall's turn may take one's place,
+-- server/HunterLive/DungeonTurns; the turns have tests/gate_turns_check)
+local assign = Dungeon.Turns.assign
+Dungeon.Turns.assign = function(): any
+	return {}
+end
 do
 	local function marks(from: number, source: string): { any }
 		local out = {}
@@ -1180,6 +1187,7 @@ end
 
 -- ── 6. story and practice Gates ────────────────────────────────────────────────
 print("6. story and practice Gates are walked as written")
+Dungeon.Turns.assign = assign
 do
 	local bad = {}
 	local n = 0

@@ -952,9 +952,11 @@ if REST then
 	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = 5, district = sim:districtDef(life), districtId = life.district, rank = 3 })
 	local tokens = HW.tokens(inc, cfg, "raid", life, 3)
 	local t = Types.byId[inc.dungeon]
-	-- (a card is read in a breath: the first sentence of the lore, the codex page has all of it)
-	local said = t and (string.match(t.lore, "^(.-[%.!%?])%s") or t.lore) or ""
-	check(t and string.find(tokens.gInside, t.name, 1, true) and tokens.gDungeon == t.name and (#said > 110 or string.find(tokens.gInside, said, 1, true)), "the raid card's {gInside} names the place and says the first sentence of its lore", tokens.gInside)
+	check(t and string.find(tokens.gInside, t.name, 1, true) and (function()
+		-- (the first sentence of its lore, when it is a short one: the codex page has the rest)
+		local first = string.match(t.lore, "^(.-[%.!%?])%s") or t.lore
+		return #first > 110 or string.find(tokens.gInside, first, 1, true) ~= nil
+	end)() and #tokens.gInside < 170 and tokens.gDungeon == t.name, "the raid card's {gInside} names the place, with one short sentence of its lore", tokens.gInside)
 	local raidText = sim.eventsById.hw_raid_C and sim.eventsById.hw_raid_C.text
 	check(raidText and string.find(raidText, "{gInside}", 1, true), "the raid cards carry it (Events/Incidents)")
 	inc.outcome = "cleared"
