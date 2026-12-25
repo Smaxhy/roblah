@@ -81,7 +81,7 @@ local function day(R: () -> number): any
 	end
 	return h
 end
-local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.1 }
+local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.3, ranger = 1.05, healer = 1.1 }
 local NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.5, ranger = 0.4, healer = 0.6 }
 local POTIONS = 2
 local worst = 0
@@ -109,14 +109,20 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	local DMG = TUNE.CURVE_DMG[6] * pdmg * sdmg * def.trial.dmg
 	local full = m.health * SELF[class]
 	local u = { mp = 1, hp = full, potions = POTIONS, sick = 0, blowAt = 0, castAt = -9, cd = { Q = 0, E = 1, R = 2, T = 5, G = 8 } }
+	local t = 0
 	local way, V = { n = 0 } :: any, Ways.of[class].v
 	local function earn(share: number, ofString: boolean?)
 		u.mp = math.min(1, u.mp + Ways.earned(share, m.faster or 0, ofString and u.mp < Ways.LOW))
 	end
+	-- (a Mage's ward stands before their Health)
+	local function hurt(n: number)
+		local w = if (way.wardTo or 0) > t then math.min(n, way.ward or 0) else 0
+		way.ward = (way.ward or 0) - w
+		u.hp -= n - w
+	end
 	local st, seen, si, sk, clicks = Strings.new(), {}, 1, 0, 0
 	local cap = Scaling.oneBlow(6)
 	local unit = m.blow / 1.3
-	local t = 0
 	local dashAt = 0
 	local bite = 1
 	local function foe(kind: string?, hp: number, cd: number?): any
@@ -390,6 +396,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							edge += 0.3
 							sure += 0.1 + (if (way.rush or 0) > t then V.crit else 0)
 							earn(V.behindMp)
+							u.hp = math.min(full, u.hp + full * V.keep)
 							if (way.rush or 0) > t then
 								way.n += 1
 								if way.n % V.shadowEvery == 0 then
@@ -401,6 +408,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							edge += 0.15 + (if way.n % V.every == 0 then V.edge else 0) + (if (way.open or 0) > t then V.open else 0)
 							if way.n % V.every == 0 then
 								earn(V.mp)
+								u.hp = math.min(full, u.hp + full * V.keep)
 								way.open = t + V.openFor
 							end
 						elseif class == "fighter" and ender then
@@ -411,6 +419,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							way.follow = t + V.window
 						elseif class == "mage" then
 							earn(V.blowMp)
+							u.hp = math.min(full, u.hp + full * V.drink)
 						elseif class == "healer" and ender then
 							way.n = math.min(V.marks4, way.n + (if mv.light then 1 else 2))
 						end
@@ -433,7 +442,8 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						continue
 					end
 					local cost, more, hollow = m.cost[k] or 0.2, 0, 1
-					local heal = (m.heals or {})[k] or 0
+					-- (measured on someone at 2% Health, where a Healer's do half as much again)
+					local heal = ((m.heals or {})[k] or 0) / (if class == "healer" then 1 + V.more else 1)
 					if class == "fighter" and (way.follow or 0) > t then
 						cost *= 1 - V.cheaper
 						more += V.moment
@@ -451,7 +461,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						or ((m[k] or 0) <= 0 and heal <= 0)) then
 						continue
 					end
-					if u.mp < cost then
+					if u.mp < cost or (k == "Q" and Ways.hollow(u.mp, 1, cost)) then
 						if k ~= "Q" then
 							continue
 						end
@@ -469,7 +479,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							if (way.wearyAt or 0) < t then
 								way.weary = 0
 							end
-							local got = heal * (1 - math.min(V.wearyMost, (way.weary or 0) * V.weary))
+							local got = heal * (1 - math.min(V.wearyMost, (way.weary or 0) * V.weary)) * V.own
 							way.weary, way.wearyAt = (way.weary or 0) + 1, t + V.wearyFor
 							local need = math.min(got, 1 - u.hp / full) / heal
 							u.hp = math.min(full, u.hp + full * got * hollow * (if u.hp < full * V.low then 1 + V.more else 1))
@@ -492,6 +502,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							if (way.follow or 0) > t then
 								way.n += 1
 								way.follow = 0
+								u.hp = math.min(full, u.hp + full * V.keep)
 								if way.n % V.echoEvery == 0 then
 									land(dmg * hollow * V.echo)
 								end
@@ -502,6 +513,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							if way.n >= V.most and (k == "R" or k == "G") then
 								land(dmg * V.echo)
 								way.n = 1
+								way.ward, way.wardTo = full * V.keep, t + V.keepFor
 							else
 								way.n = if way.was == k then 1 else math.min(V.most, way.n + 1)
 							end
@@ -521,7 +533,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					f.at = t + (if f.boss then 1.3 else f.cd * 0.8 + 0.3)
 					local odds = if f.boss then hands.melee else hands.trash * (if f.big then 0.8 else 1)
 					if R() < odds * NEAR[class] then
-						u.hp -= math.min(f.dmg * m.taken, full * cap)
+						hurt(math.min(f.dmg * m.taken, full * cap))
 						if class == "tanker" then
 							way.g = math.min(1, (way.g or 0) + Ways.grudge(math.min(f.dmg * m.taken / full, cap)) * V.own)
 						end
@@ -531,33 +543,45 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						way.g = math.min(1, (way.g or 0) + (if parry then 0.34 else Ways.grudge(f.dmg * 0.78 * 0.6 / m.health)))
 						earn(if parry then Ways.EARN.parry + V.parryMp else V.blockMp)
 						if not parry then
-							u.hp -= math.min(f.dmg * m.taken * (if class == "tanker" then 0.22 else 0.3), full * cap) -- (what comes through a guard)
+							hurt(math.min(f.dmg * m.taken * (if class == "tanker" then 0.22 else 0.3), full * cap)) -- (what comes through a guard)
 						end
 					elseif rule == "answer" and R() < hands.answer * (if f.boss then 0.35 else 0.8) then
 						f.open = t + CT.OPEN
 					elseif rule == "block" and R() < hands.reads * (if f.boss then 0.5 else 0.85) then
 						-- (taken on a guard: a part of it comes through)
 						f.open = t + CT.OPEN
-						u.hp -= math.min(f.dmg * m.taken * (if class == "tanker" then 0.22 else 0.3), full * cap)
+						hurt(math.min(f.dmg * m.taken * (if class == "tanker" then 0.22 else 0.3), full * cap))
 					end
 				end
 				if f.big or f.boss then
 					if t >= f.mark then
 						f.mark = t + (if f.boss then math.max(3.2, 7 - phase * 1.2) + R() * 1.5 else 6 + R() * 3)
 						if R() < hands.mark then
-							u.hp -= math.min(f.dmg * 1.35 * m.taken, full * cap)
+							hurt(math.min(f.dmg * 1.35 * m.taken, full * cap))
 							worst = math.max(worst, math.min(f.dmg * 1.35 * m.taken, full * cap) / full)
 						elseif not hands.mash and R() < 0.33 then
 							earn(Ways.EARN.dodge)
 							if class == "assassin" then
 								way.rush = t + V.last
+								u.hp = math.min(full, u.hp + full * V.slip)
 							end
 						end
 					end
 				end
 			end
 			if u.hp <= 0 then
-				return false, i, t
+				-- (a Healer won't have it, once in a while; then a potion left in the pack, once: Dungeon.lethal)
+				if class == "healer" and (way.saveAt or 0) <= t then
+					way.saveAt = t + V.saveOwn
+					u.hp = full * V.save
+				elseif u.potions > 0 and not way.potion then
+					way.potion = true
+					u.potions -= 1
+					u.sick = t + 7
+					u.hp = full * 0.18
+				else
+					return false, i, t
+				end
 			end
 			if u.hp < full * 0.35 and u.potions > 0 and t > u.sick then
 				u.potions -= 1
