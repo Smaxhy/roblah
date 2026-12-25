@@ -1080,9 +1080,9 @@ function Dungeon.install(L: any)
 			-- (a new Hunter's first Gates are gentler: Scaling.FIRST. Read once, as the Gate opens: the
 			-- oldest hand of those who walked in)
 			if not inst.firstHands then
-				local eldest = 0
+				local eldest, PW = 0, S.HunterLive and S.HunterLive.power
 				for _, p in standing(inst) do
-					eldest = math.max(eldest, S.sessions[p] and S.HunterLive.power.gatesCleared(S.sessions[p]) or 0)
+					eldest = math.max(eldest, PW and S.sessions[p] and PW.gatesCleared(S.sessions[p]) or 99)
 				end
 				inst.firstHands = { Scaling.first(eldest, inst.rank) }
 			end
