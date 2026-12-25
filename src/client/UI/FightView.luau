@@ -623,13 +623,14 @@ function FightView:card(f: any, order: number, count: number)
 	local life = self.ctx and self.ctx.state and self.ctx.state.life
 	local classId = if f.ally then f.class elseif f.me then (f.class or HunterUi.lifeClass(life)) else f.class
 	if not wide then
-		-- (a phone: the whole party in one row. A name, its Health, the number; its outline says who you
-		-- are and who the blow is for)
+		-- (a phone: the whole party in one row. A name, its Health, the number, and whose it is: YOU,
+		-- ALLY; the outline says who the blow is for)
 		local hurt = f.targeted and not f.down
 		local s = share(f.hp, f.maxHp)
 		fitLine({ Name = "Name", Text = tostring((if f.ally then (f.first or f.name) else f.name) or "?"), FontFace = F.uiBold, TextColor3 = if hurt then C.crimsonHi elseif f.me then C.accentHi else C.text, TextTransparency = fade, Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 16), ZIndex = Z + 3, Parent = card }, 13)
 		HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hpColor(s), value = s, height = 5, position = UDim2.fromOffset(8, 23), size = UDim2.new(1, -16, 0, 5), zIndex = Z + 3 })
 		new("TextLabel", { Name = "Hp", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 30), Size = UDim2.new(0.6, -8, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = if f.down or f.fled then C.sub else C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = if f.down then "Down" elseif f.fled then "Out" else tostring(math.max(0, math.floor((f.hp or 0) + 0.5))), ZIndex = Z + 3, Parent = card })
+		new("TextLabel", { Name = "Whose", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 30), Size = UDim2.fromOffset(40, 14), FontFace = F.displayMed, TextSize = 12, TextColor3 = if f.me then C.accentHi else C.sub, TextTransparency = fade, Text = if f.me then "YOU" elseif f.ally then "ALLY" else "PARTY", ZIndex = Z + 3, Parent = card })
 		if f.me and f.mpMax then
 			new("TextLabel", { Name = "Mp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.new(0.4, 0, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = MANA, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.mp or 0)), ZIndex = Z + 3, Parent = card })
 		elseif classId then

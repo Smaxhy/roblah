@@ -496,6 +496,8 @@ function Sim:appearance(life)
 		rank = rank,
 		class = class,
 		worn = worn,
+		upName = life.upName,
+		monarch = (life.flags and life.flags.up_monarch) or nil,
 	}
 end
 

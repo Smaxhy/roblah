@@ -135,6 +135,16 @@ function TitleStage.start(o: any?): any
 		local c = Skyline.point(cam.X, p.Y, cam.Z)
 		return CFrame.lookAt(w, V(c.X, w.Y, c.Z))
 	end
+	-- (a Monarch's Gate has their own class's light in it)
+	local function crownLight(): any
+		local ap = type(opts.life) == "table" and opts.life.appearance
+		if type(ap) ~= "table" or not ap.monarch or not ap.class then
+			return nil
+		end
+		local c: Color3 = (require(script.Parent.UI.Theme) :: any).classColor(ap.class)
+		local white = Color3.new(1, 1, 1)
+		return { rim = c:Lerp(white, 0.3), swirl = c, inner = c:Lerp(white, 0.72), glow = c }
+	end
 	local function people()
 		if dead or not up then
 			return
@@ -157,9 +167,15 @@ function TitleStage.start(o: any?): any
 			whole = true -- (nobody could be built: the place alone)
 			return
 		end
-		you:place(spot(0, 0) * CFrame.Angles(0, math.rad(-14), 0))
-		you:sheathe(true)
-		you:snap(if p.scale < 1 then "wonder" else "relax")
+		-- (you look out at the player; the one nobody has lived yet looks into the Gate)
+		you:place(spot(0, 0) * CFrame.Angles(0, math.rad(if wanted then -14 else 152), 0))
+		local ease: any = "relax"
+		pcall(function()
+			-- (at ease with the weapon in hand, as the drawn picture has them)
+			local over = if wanted then nil else { ra = { 2, 24, 0 }, aim = { -48, 1, 78 } }
+			ease = (require(script.Parent.UI.FigurePose) :: any).calm(you.model:GetAttribute("WeaponFamily"), over)
+		end)
+		you:snap(if p.scale < 1 then "wonder" else ease)
 		-- (nobody has lived yet: only a shape, with the Gate's light round its edge)
 		if not wanted then
 			local shape = Instance.new("Highlight")
@@ -288,7 +304,7 @@ function TitleStage.start(o: any?): any
 				local c = place.at + place.to * 42 + right() * 4.2 + V(0, 6.4, 0)
 				local at = Skyline.point(c.X, c.Y, c.Z)
 				local eye = place.at - place.to * 12
-				local g = GV.new(folder, CFrame.lookAt(at, Skyline.point(eye.X, eye.Y + 4, eye.Z)), 11.5, { rank = 4, quality = if calm then "lite" else nil })
+				local g = GV.new(folder, CFrame.lookAt(at, Skyline.point(eye.X, eye.Y + 4, eye.Z)), 11.5, { rank = 4, quality = if calm then "lite" else nil, look = crownLight() })
 				g:open(0.05)
 				gate = g
 				pcall(GV.autoStep)

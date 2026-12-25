@@ -54,9 +54,9 @@ local us = roblox.Instance.new("UIScale")
 us.Scale = sc
 us.Parent = holder
 local LIVES = {
-	life = { first = "Han", last = "Seo-jin", age = 27, alive = true, preset = "fighter_c", ap = { rank = 3, class = "fighter", gear = { weapon = "crystal_longsword" } }, relations = { { id = "p1", kind = "partner", married = true, age = 27 }, { id = "c1", kind = "child", age = 5 } } },
+	life = { first = "Han", last = "Seo-jin", age = 27, alive = true, preset = "fighter_c", ap = { rank = 3, class = "fighter", gear = { weapon = "w_crystal_longsword_3" } }, relations = { { id = "p1", kind = "partner", married = true, age = 27 }, { id = "c1", kind = "child", age = 5 } } },
 	child = { first = "Han", last = "Seo-jin", age = 8, alive = true, preset = nil, ap = { rank = 0 }, relations = {} },
-	great = { first = "Yun", last = "Ara", age = 34, alive = true, preset = "vesper", ap = { rank = 6, class = "assassin", gear = { weapon = "shadowglass" } }, relations = { { id = "p7", kind = "partner", age = 35 } } },
+	great = { first = "Yun", last = "Ara", age = 34, alive = true, preset = "vesper", ap = { rank = 6, class = "assassin", gear = { weapon = "w_shadowglass_5" } }, relations = { { id = "p7", kind = "partner", age = 35 } } },
 }
 local life = LIVES[WHO]
 for _, l in LIVES do

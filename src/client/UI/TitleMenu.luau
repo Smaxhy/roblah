@@ -10,7 +10,7 @@
 	  CHARACTER       your look: the wardrobe in a life, the creator before one
 	  SPINS, LEGACY   a page each (LEGACY: the Legacy book, the endings, the intro)
 	  SETTINGS
-	A page takes the column's place, never the character's; BACK, B or Escape returns.
+	A page takes the column's place, never the character's; its X, B or Escape returns.
 
 	The picture behind it is there in the first frame (UI/TitleArt, drawn from frames). The live city
 	with your character in it (client/TitleStage) comes up over it when it stands.
@@ -22,7 +22,8 @@
 		TitleMenu.plain(parent, env)   the same doors with nothing round them (show() broke)
 		TitleMenu.waiting(parent, again)   the same screen before your save is here: the logo, why, and
 		                                   TRY AGAIN -> { say(text), destroy() }
-		TitleMenu.where(env) -> string     (pure) the line on the big card: where you were, what's next
+		TitleMenu.where(env, brief?) -> string     (pure) the line on the big card: where you were, and
+		                                   what's next (brief: only that)
 	A part that breaks never takes the menu with it: the place behind it, the picture, the character
 	and the drawing each fall back (a plain column of the same buttons last of all).
 	env = { OneLook?, look, ap? (who stands there), waitLook? (it's still on its way), direct? (back from the game: the logo is already in its place), hasLife, life?,
@@ -167,14 +168,14 @@ end
 
 -- WHERE YOU WERE, in one line of the big card: the city, and the choice or the goal that waits. With
 -- no life: why to press it
-function TitleMenu.where(env: any): string
+function TitleMenu.where(env: any, brief: boolean?): string
 	local life = env.life
 	if not env.hasLife or type(life) ~= "table" then
-		return if (tonumber(env.otherLives) or 0) > 0 then "Be born as somebody new. Your other lives wait for you." else "Be born in a city of Gates. Who you become is up to you."
+		return if (tonumber(env.otherLives) or 0) > 0 then "Be born as somebody new." else "Be born in a city of Gates."
 	end
 	local d = life.district
 	local city = type(d) == "table" and (d.city or d.name) or nil
-	local out = if type(city) == "string" and city ~= "" then "In " .. string.upper(string.sub(city, 1, 1)) .. string.sub(city, 2) .. ". " else ""
+	local out = if type(city) == "string" and city ~= "" and not brief then "In " .. string.upper(string.sub(city, 1, 1)) .. string.sub(city, 2) .. ". " else ""
 	local goal = life.nextGoal
 	if life.pending then
 		return out .. "A choice is waiting for you."
@@ -283,6 +284,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 		class = (life and life.appearance and life.appearance.class) or (env.ap and env.ap.class) or nil
 	end)
 	local tone = if rank then Theme.rankColor(rank) else nil
+	-- (crowned: their class's own light in the Gate)
+	local function crown(): Color3?
+		local ap = life and life.appearance
+		return if type(ap) == "table" and ap.monarch and class and Theme.classes[class] then Theme.classColor(class) else nil
+	end
 	-- the drawn picture behind it all, from the first frame until the place stands
 	local art: any = nil
 	local function picture(E: Vector2, tall: boolean, spot: any)
@@ -293,7 +299,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		if handle.live then
 			return -- (the real place is up)
 		end
-		local ok, a = pcall(Art.build, gui, { size = E, tall = tall, color = tone, spot = spot })
+		local ok, a = pcall(Art.build, gui, { size = E, tall = tall, color = tone, spot = spot, gate = crown() })
 		art = if ok then a else nil
 		handle.art = art
 		if not art then
@@ -398,7 +404,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 		return f
 	end
 
-	-- MY LIVES, three small faces: the one being lived first, then the others, then free places
+	-- MY LIVES: the faces of everybody you are living (the one being lived first), then in a few quiet
+	-- words how many places are free
 	local lifeOf = life
 	function handle.fillFaces()
 		local h = handle.faces
@@ -420,8 +427,14 @@ function TitleMenu.show(parent: Instance, env: any): any
 			ap.r6 = env.look or ap.r6
 			who[1] = { name = env.lifeLine, age = lifeOf.age, rank = if rank then Theme.rankLetters[rank] else nil, ap = ap }
 		end
-		for i = 1, 3 do
+		local n = math.min(#who, h.most)
+		for i = 1, n do
 			face(h.holder, "Face" .. i, UDim2.fromOffset((i - 1) * (h.size + 7), 0), h.size, who[i])
+		end
+		local free = math.max(0, (tonumber(res and res.limit) or 3) - #who)
+		local left = if #who > n then "+" .. (#who - n) .. " more" elseif free > 0 and n < h.most then free .. (if free == 1 then " free place" else " free places") else nil
+		if left and h.words then
+			words(h.holder, "Free", left, 12, C.sub, F.uiMedium, UDim2.fromOffset(n * (h.size + 7) + 4, 0), UDim2.new(1, -(n * (h.size + 7) + 4), 0, h.size))
 		end
 	end
 	local function askLives()
@@ -457,8 +470,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local logoY = if tall then math.floor(E.Y * 0.075) + 8 elseif short then 16 else math.floor(E.Y * 0.075)
 		local under = logoY + math.floor(size * (if short then 1.06 else 1.42))
 		local gap = 10
-		local cardH, twoH, rowH = if short then 106 elseif tall then 112 else 126, if short then 70 elseif tall then 76 else 84, if tall or short then 44 else 42
 		local lives = env.hasLife or (env.otherLives or 0) > 0
+		-- (each as high as what is in it: a life has four lines and a face, a first one two lines)
+		local cardH = if env.hasLife then (if short then 106 elseif tall then 120 else 126) elseif short then 72 elseif tall then 80 else 88
+		local twoH = if not lives then 58 elseif short then 70 elseif tall then 76 else 84
+		local rowH = if tall or short then 44 else 42
 		local list: { any } = {
 			{ "Tile_FRIENDS", "WITH FRIENDS", "tab.friends", function()
 				-- (the "Play with friends" window, where the app has one; else YOUR NEW LIFE, for several)
@@ -469,7 +485,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 					openPage("new")
 				end
 			end },
-			{ "More_CHARACTER", "CHARACTER", "slot.chest", on.character },
+			{ "More_CHARACTER", "CHARACTER", "tab.you", on.character },
 			{ "More_SPINS", "SPINS", "act.star", function()
 				openPage("spins")
 			end },
@@ -495,8 +511,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 		-- your Hunter's place: right of the middle, or on a phone between the name and the card
 		local spot: any = nil
 		if tall then
-			local feet = math.min(0.56, top / E.Y - 0.042)
-			local crown = (logoY + size * 1.42) / E.Y + 0.035
+			-- (air under the name, and under the feet for the words about somebody who isn't yet)
+			local feet = math.min(0.56, top / E.Y - (if lives then 0.035 else 0.058))
+			local crown = (logoY + size * 1.42) / E.Y + 0.05
 			spot = { 0.5, (crown + feet) / 2, math.max(0.16, feet - crown) }
 		end
 		handle.spot = spot
@@ -518,7 +535,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		-- the logo: in the middle where the opening left it, then to its place
 		local logo = Logo.build(f, { size = size, align = if tall then "center" else "left", z = 10, line = if short then false else nil })
 		logo.frame.AnchorPoint = if tall then Vector2.new(0.5, 0) else Vector2.zero
-		local home = if tall then UDim2.new(0.5, 0, 0, logoY) else UDim2.fromOffset(M - 3, logoY)
+		local home = if tall then UDim2.new(0.5, 0, 0, logoY) else UDim2.fromOffset(M - math.floor(size * Logo.AIR + 0.5), logoY)
 		logo.frame.Position = home
 		if first then
 			logo.frame.Position = UDim2.fromOffset(if tall then E.X / 2 else E.X / 2 - logo.width(real.X / E.X) / 2, E.Y / 2 - size * 0.7)
@@ -560,6 +577,27 @@ function TitleMenu.show(parent: Instance, env: any): any
 			local mark = Kit.chevron(go, if tall or short then 20 else 24, C.onAccent, "right", 4)
 			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 			local x = 20
+			if not env.hasLife then
+				-- (a small Gate in it, its light on the card: this is where it all begins)
+				local r = math.floor(cardH * 0.72)
+				local win = make("Frame", { Name = "SmallGate", BackgroundTransparency = 1, ClipsDescendants = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -goW, 0, 1), Size = UDim2.new(0, r * 3, 1, -2), ZIndex = 2 }, main)
+				local blue = Theme.tint.blue
+				local function disc(d: number, alpha: number, color: Color3, line: number?)
+					local c = make("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -r + 6, 0.5, 0), Size = UDim2.fromOffset(d, d), BackgroundColor3 = color, BackgroundTransparency = alpha, BorderSizePixel = 0, ZIndex = 2 }, win)
+					make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, c)
+					if line then
+						make("UIStroke", { Color = blue:Lerp(WHITE, line), Thickness = 1.5, Transparency = 0.25 }, c)
+					end
+				end
+				for i = 1, 5 do
+					disc(r * (3 - i * 0.24), 0.93, blue)
+				end
+				disc(r * 1.62, 0.55, C.shade, 0.1)
+				for i = 1, 4 do
+					disc(r * (1.62 - i * 0.34), 0.72 - i * 0.05, blue:Lerp(WHITE, i * 0.14), 0.15 + i * 0.16)
+				end
+				disc(r * 0.14, 0, WHITE)
+			end
 			if env.hasLife and type(life) == "table" then
 				local faceW = if tall or short then 84 else 100
 				local pic = make("Frame", { Name = "Face", BackgroundTransparency = 1, ClipsDescendants = true, Position = UDim2.fromOffset(8, 6), Size = UDim2.new(0, faceW, 1, -7), ZIndex = 3 }, main)
@@ -576,7 +614,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			end
 			local room = UDim2.new(1, -x - goW - 10, 0, 0)
 			local kicker = if short or tall then 22 else 28
-			local y = if tall or short then 10 else 14
+			local y = if not env.hasLife then math.floor((cardH - kicker - 22) / 2) elseif tall or short then 10 else 14
 			words(main, "Kicker", if env.hasLife then "CONTINUE" else "NEW LIFE", kicker, C.text, F.display, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, kicker))
 			y += kicker + 5
 			if env.hasLife and type(life) == "table" then
@@ -596,7 +634,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				local def = class and Theme.classes[class]
 				local bits = {}
 				if def then
-					table.insert(bits, string.format('<font color="#%s">%s</font>', Theme.classColor(class):Lerp(C.text, 0.15):ToHex(), def.name))
+					table.insert(bits, string.format('<font color="#%s">%s</font>', Theme.classColor(class):Lerp(C.text, 0.15):ToHex(), tostring(type(life.appearance) == "table" and life.appearance.upName or def.name)))
 				elseif rank then
 					table.insert(bits, Theme.rankLetters[rank] .. "-rank")
 				end
@@ -607,7 +645,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				words(main, "What", table.concat(bits, "  ·  "), 13, C.sub, F.uiBold, UDim2.fromOffset(cx, y), UDim2.new(1, -cx - goW - 10, 0, 18), { RichText = true, TextTruncate = Enum.TextTruncate.AtEnd })
 				y += if #bits > 0 or rank then 21 else 0
 			end
-			words(main, "Where", TitleMenu.where(env), 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, math.max(16, cardH - y - 8)), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+			words(main, "Where", TitleMenu.where(env, short), if env.hasLife then 13 else 14, if env.hasLife then C.sub else C.text, F.uiMedium, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, math.max(16, cardH - y - 8)), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
 		end
 
 		-- ── beside each other: NEW LIFE, and MY LIVES with who is in them ──
@@ -630,18 +668,24 @@ function TitleMenu.show(parent: Instance, env: any): any
 			end })
 			words(b, "Title", "MY LIVES", 17, C.text, F.display, UDim2.fromOffset(14, 10), UDim2.new(1, -20, 0, 19))
 			local fs = if half then math.min(40, twoH - 42) else math.min(48, twoH - 28)
-			if not half then
-				words(b, "Line", if lives then "Go on with somebody you were." else "Every life you live is kept here.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -3 * (fs + 7) - 34, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+			if not lives then
+				-- (nobody yet: what will be here, in one quiet line; no empty boxes)
+				words(b, "Line", "Every life you live is kept here.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -28, 0, 15))
+			elseif not half then
+				words(b, "Line", "Go on with somebody you were.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -3 * (fs + 7) - 34, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 			end
-			local holder = make("Frame", { Name = "Faces", BackgroundTransparency = 1, AnchorPoint = if half then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if half then UDim2.new(0, 14, 1, -8) else UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(3 * fs + 14, fs), ZIndex = 3 }, b)
-			handle.faces = { holder = holder, size = fs }
-			handle.fillFaces()
+			if lives then
+				local wide = if half then math.floor((colW - gap) / 2) - 24 else 3 * fs + 14
+				local holder = make("Frame", { Name = "Faces", BackgroundTransparency = 1, AnchorPoint = if half then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if half then UDim2.new(0, 14, 1, -8) else UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(wide, fs), ZIndex = 3 }, b)
+				handle.faces = { holder = holder, size = fs, most = 3, words = half }
+				handle.fillFaces()
+			end
 		end
 
 		-- ── the rest: an icon and a name each, and one bar of light that goes to where you are ──
 		local rest = make("Frame", { Name = "More", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, head), Size = UDim2.new(1, 0, 0, listH), ZIndex = 6 }, col)
 		local cellW = if cols == 1 then colW else math.floor((colW - gap) / 2)
-		local bar = make("Frame", { Name = "LightBar", BackgroundTransparency = 1, Position = UDim2.new(), Size = UDim2.fromOffset(cellW, rowH), ZIndex = 6 }, rest)
+		local bar = make("Frame", { Name = "LightBar", BackgroundTransparency = 1, Position = UDim2.fromOffset(-12, 0), Size = UDim2.fromOffset(cellW + 12, rowH), ZIndex = 6 }, rest)
 		local beam = make("Frame", { Name = "Beam", BackgroundColor3 = accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 6 }, bar)
 		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) }) }, beam)
 		local tick = make("Frame", { Name = "Tick", BackgroundColor3 = accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 7 }, bar)
@@ -656,7 +700,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				if x and x.label.Parent then
 					local lit = x == entry
 					x.dim.Visible, x.bright.Visible = not lit, lit
-					x.label.TextColor3 = if lit then C.text else C.sub
+					x.label.TextColor3 = if lit then WHITE else C.sub
 				end
 			end
 			if entry then
@@ -673,17 +717,17 @@ function TitleMenu.show(parent: Instance, env: any): any
 			local cx, cy = (i - 1) % cols, math.floor((i - 1) / cols)
 			local pos = UDim2.fromOffset(cx * (cellW + gap), cy * rowH)
 			local b = make("TextButton", { Name = m[1], Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = pos, Size = UDim2.fromOffset(cellW, rowH), ZIndex = 7 }, rest)
-			local entry: any = { pos = pos }
+			local entry: any = { pos = pos - UDim2.fromOffset(12, 0) }
 			local function icon(name: string, color: Color3, shown: boolean): any
-				local e = Emblem.make(m[3], 20, color, color)
+				local e = Emblem.make(m[3], 24, color, color)
 				e.Name, e.Visible = name, shown
-				e.AnchorPoint, e.Position = Vector2.new(0.5, 0.5), UDim2.new(0, 26, 0.5, 0)
+				e.AnchorPoint, e.Position = Vector2.new(0.5, 0.5), UDim2.new(0, 14, 0.5, 0)
 				e.Parent = b
 				Kit.raise(e, 8)
 				return e
 			end
-			entry.dim, entry.bright = icon("Icon", C.sub, true), icon("IconLit", C.accentHi, false)
-			entry.label = words(b, "Name", m[2], if cols == 1 then 17 else 14, C.sub, F.display, UDim2.fromOffset(48, 0), UDim2.new(1, -52, 1, 0), { ZIndex = 8 })
+			entry.dim, entry.bright = icon("Icon", C.sub:Lerp(C.text, 0.45), true), icon("IconLit", Theme.tint.blue:Lerp(WHITE, 0.25), false)
+			entry.label = words(b, "Name", m[2], if cols == 1 then 17 else 14, C.sub, F.display, UDim2.fromOffset(40, 0), UDim2.new(1, -44, 1, 0), { ZIndex = 8 })
 			b.MouseEnter:Connect(function()
 				light(entry)
 			end)
@@ -722,7 +766,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		return f
 	end
 
-	-- ── a page, in the column's place: BACK, its name, its rows ──
+	-- ── a page, in the column's place: its name, its X, its rows ──
 	page = function(f: any, g: any)
 		local E = g.E
 		local pW = if g.tall then g.colW else math.max(g.colW, 420)
@@ -731,12 +775,16 @@ function TitleMenu.show(parent: Instance, env: any): any
 		Kit.cut(card, { color = C.panel, cut = 14, lineAlpha = 0.6, zIndex = 1 })
 		local TITLES = { new = "YOUR NEW LIFE", slots = "MY LIVES", spins = "SPINS", legacy = "LEGACY" }
 		local LINES = { new = "How hard, and with whom", slots = "Everybody you are living", spins = "What the next life starts with", legacy = "What stays when a life ends" }
-		local back = Kit.button({ name = "Back", style = "ghost", text = "BACK", textSize = 14, size = UDim2.fromOffset(84, 44), position = UDim2.fromOffset(12, 10), zIndex = 10, sound = "back", onClick = function()
+		-- (the head every window of the game has: its name top left, the X top right)
+		local back = Kit.closeButton(card, function()
 			closePage()
-		end })
-		back.Parent = card
-		words(card, "Title", TITLES[pageOpen] or "", 22, C.text, F.title, UDim2.fromOffset(110, 9), UDim2.new(1, -126, 0, 26), { ZIndex = 10 })
-		words(card, "Line", LINES[pageOpen] or "", 12, C.sub, F.uiMedium, UDim2.fromOffset(110, 36), UDim2.new(1, -126, 0, 16), { ZIndex = 10 })
+		end, 10)
+		back.Name = "Back"
+		if g.tall or g.short then
+			back.Size, back.Position = UDim2.fromOffset(48, 48), UDim2.new(1, -8, 0, 7)
+		end
+		words(card, "Title", TITLES[pageOpen] or "", 22, C.text, F.title, UDim2.fromOffset(18, 10), UDim2.new(1, -78, 0, 26), { ZIndex = 10 })
+		words(card, "Line", LINES[pageOpen] or "", 13, C.sub, F.ui, UDim2.fromOffset(18, 37), UDim2.new(1, -78, 0, 18), { ZIndex = 10 })
 		make("Frame", { Name = "Edge", BackgroundColor3 = C.accent, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 62), Size = UDim2.new(1, -28, 0, 1), ZIndex = 10 }, card)
 		local needsGo = pageOpen == "new"
 		local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 70), Size = UDim2.new(1, -28, 1, if needsGo then -70 - 78 else -84), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.strokeHi, ZIndex = 9 }, card)
@@ -1018,7 +1066,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end)
 	pcall(function()
 		table.insert(conns, UserInputService.InputBegan:Connect(function(input)
-			if alive and pageOpen and gui.Visible and (input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Escape) then
+			if alive and pageOpen and gui.Visible and (input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Escape or (input.KeyCode == Enum.KeyCode.Backspace and UserInputService:GetFocusedTextBox() == nil)) then
 				sfx("back")
 				closePage()
 			end

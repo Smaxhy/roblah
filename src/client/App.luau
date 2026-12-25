@@ -3209,8 +3209,10 @@ function App.start()
 				lifeCreator = function()
 					actions.showQuickStart(modeId)
 				end,
+				-- (the creator, at its talent: the wheel is there, not at its first step)
 				talentSpin = function()
 					actions.showQuickStart(modeId)
+					pcall(quickScreen.openTab, "talent")
 				end,
 				surnameSpin = function()
 					actions.openSurnames()

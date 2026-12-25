@@ -5,8 +5,9 @@
 	for. The live place (client/TitleStage) comes up over it when it stands; if it never does, this is
 	the picture, whole.
 
-		local art = TitleArt.build(parent, { size = Vector2, tall?, color?, spot? })
+		local art = TitleArt.build(parent, { size = Vector2, tall?, color?, spot?, gate? })
 		    size: the screen in this layout's pixels; color: the light on your Hunter (their rank's);
+		    gate: a Monarch's own colour, for the Gate behind them;
 		    spot: { x, middle y, how tall }, where they stand (else TitleArt.SPOT)
 		art.setWho(appearance?)     your Hunter as they are ({ r6, rank, class, gear, age }); nil: a
 		                            dark figure, the one you could be
@@ -15,8 +16,9 @@
 		TitleArt.SPOT(tall)         where the Hunter stands: x, middle y, how tall (shares of the screen;
 		                            client/TitleStage puts the live one in the same place)
 
-	What moves: the Gate's rings turn, sparks go up, the haze drifts, your Hunter breathes. All of it
-	is one step on RenderStepped, thirty times a second; none with Reduce motion on.
+	What moves: the Gate's rings turn, sparks go up, the haze drifts, your Hunter stands at ease
+	(UI/FigurePose: breath, weight, weapon in hand). All of it is one step on RenderStepped, thirty
+	times a second; none with Reduce motion on.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -32,6 +34,7 @@ local P = {
 	far = rgb(58, 60, 112), mid = rgb(36, 40, 82), near = rgb(17, 20, 42), -- art: the city, far to near
 	water = rgb(24, 28, 62), window = rgb(255, 214, 150), star = rgb(214, 224, 255), -- art: the river and its lights
 	deep = rgb(16, 30, 82), arm = rgb(64, 124, 236), pale = rgb(196, 226, 255), rim = rgb(132, 190, 255), -- art: the Gate
+	shape = rgb(9, 11, 24), -- art: the one you could be
 	ledge = rgb(11, 13, 24), ledgeTop = rgb(24, 28, 48), -- art: what your Hunter stands on
 }
 
@@ -70,6 +73,13 @@ function TitleArt.build(parent: Instance, o: any): any
 	local tall = o.tall == true
 	local W, H = E.X, E.Y
 	local art: any = {}
+	local P = P
+	if o.gate then
+		-- (a Monarch stands before a Gate of their own)
+		local g: Color3 = o.gate
+		local white = Color3.new(1, 1, 1)
+		P = setmetatable({ deep = g:Lerp(P.near, 0.74), arm = g, pale = g:Lerp(white, 0.72), rim = g:Lerp(white, 0.3) }, { __index = P }) :: any
+	end
 	local frame = make("Frame", { Name = "Art", BackgroundColor3 = P.high, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, parent)
 	art.frame = frame
 	local calm = false
@@ -83,8 +93,9 @@ function TitleArt.build(parent: Instance, o: any): any
 	end
 	local ground = px(H * (sy + fill / 2)) -- (the ledge your Hunter stands on)
 	local horizon = px(H * (if tall then 0.42 else 0.64))
-	local gx, gy = px(W * sx), px(H * (if tall then sy - 0.03 else 0.45))
-	local gr = px(if tall then math.min(W * 0.46, H * 0.21) else H * 0.36) -- (the Gate's radius)
+	local gx, gy = px(W * sx), px(H * (if tall then sy + 0.005 else 0.45))
+	-- (the Gate's radius; on a phone it ends under the name)
+	local gr = px(if tall then math.min(W * 0.44, H * (fill / 2 + 0.03)) else H * 0.36)
 
 	-- ── the sky ──
 	local sky = box("Sky", Color3.new(1, 1, 1), UDim2.new(1, 0, 0, horizon), UDim2.new(), 1, frame)
@@ -220,37 +231,82 @@ function TitleArt.build(parent: Instance, o: any): any
 	local cam = make("Camera", { FieldOfView = 24 }, view)
 	view.CurrentCamera = cam
 	local room = make("WorldModel", { Name = "Room" }, view)
-	local body: any, parts: { any } = nil, {}
+	local posers: { any } = {} -- (UI/FigurePose: them, and for nobody the light round them)
 	local shown = 1
 	local asked = 0
+	local function client(name: string): any
+		local at = script.Parent:FindFirstChild(name) or (script.Parent :: any).Parent:FindFirstChild(name)
+		return require(at :: any) :: any
+	end
 
-	-- (which pieces breathe: all above the hips, the head a little more)
-	local function count()
-		parts = {}
-		if not body then
-			return
-		end
-		local info = art.info
-		local hip = (info.height or 5) * 0.4
-		for _, d in body:GetDescendants() do
+	-- NOBODY YET: one even dark shape, no face, and the Gate's light down its two edges. The shape is
+	-- its pieces in one colour; behind it stand two pale copies of it, a hair to either side
+	local function shape(model: any, color: Color3)
+		-- (no kit laid over it, client/KitDresser; its clothes take the colour of their piece)
+		model:SetAttribute("R6Look", nil)
+		model:SetAttribute("WeaponBase", nil)
+		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
-				local k = math.clamp((d.Position.Y - hip) / (hip * 0.5), 0, 1)
-				if k > 0 then
-					table.insert(parts, { p = d, cf = d.CFrame, k = k })
+				d.Color, d.Material = color, Enum.Material.SmoothPlastic
+				if d:GetAttribute("GarbTint") then
+					d:SetAttribute("GarbTint", nil)
 				end
+			elseif d:IsA("Decal") or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") then
+				d:Destroy()
+			elseif d:IsA("SpecialMesh") then
+				d.TextureId = ""
+				d.VertexColor = Vector3.new(1, 1, 1)
 			end
 		end
 	end
+	local WIND = 34 -- (out of the Gate, across them: the scarf streams to one side)
+	local function rimsOf(model: any, info: any, pose: any)
+		local eye = cam.CFrame.Position
+		local pixel = 2 * math.tan(math.rad(cam.FieldOfView / 2)) * art.far / math.max(1, view.Size.Y.Offset) -- (at the figure)
+		local f = (art.far + 2.6) / art.far
+		for _, side in { -1, 1 } do
+			local c = model:Clone()
+			shape(c, P.pale)
+			-- (the same figure in the same place on the screen, a step further off)
+			local by = eye * (1 - f) + (cam.CFrame.RightVector * side + cam.CFrame.UpVector * 0.4) * pixel * f * (if tall then 1.5 else 2)
+			for _, p in c:GetDescendants() do
+				if p:IsA("BasePart") then
+					local cf = p.CFrame
+					p.Size *= f
+					p.CFrame = CFrame.new(cf.Position * f + by) * cf.Rotation
+				elseif p:IsA("SpecialMesh") then
+					p.Offset *= f
+					if p.MeshType == Enum.MeshType.FileMesh then
+						p.Scale *= f
+					end
+				end
+			end
+			table.insert(posers, client("FigurePose").new(c, { scale = info.scale * f, pose = pose, wind = WIND }))
+			c.Parent = room
+		end
+	end
+	local function stand(t: number)
+		for _, p in posers do
+			p.step(t)
+		end
+	end
+	local function rest()
+		for _, p in posers do
+			p.stop()
+		end
+		posers = {}
+	end
+
 	function art.setWho(ap: any?)
 		asked += 1
 		local mine = asked
 		task.spawn(function()
-			local ok = pcall(function()
-				local RigView = require(script.Parent:FindFirstChild("RigView")) :: any
+			local ok, why = pcall(function()
+				local RigView = client("RigView")
 				local dark = ap == nil
 				if dark then
 					-- (nobody yet: the shape of somebody who has come far)
-					ap = { rank = 4, class = "fighter", gear = {}, r6 = { hair = "k_messy", back = "long_scarf" } }
+					ap = { rank = 4, class = "fighter", gear = { weapon = "w_assoc_longsword_3" }, r6 = { hair = "k_messy", back = "long_scarf" } }
 					pcall(function()
 						local Looks = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter.Looks) :: any
 						local base = Looks.applyPreset(Looks.DEFAULT, "fighter_c")
@@ -262,34 +318,45 @@ function TitleArt.build(parent: Instance, o: any): any
 				if not model or mine ~= asked or not frame.Parent then
 					return
 				end
-				if body then
-					body:Destroy()
-				end
-				body, art.info = model, info
-				model.Parent = room
+				rest()
+				room:ClearAllChildren()
+				art.info = info
 				local tone = o.color or P.rim
 				if dark then
-					view.Ambient, view.LightColor, view.ImageColor3 = rgb(26, 30, 54), rgb(20, 26, 52), rgb(120, 130, 170) -- art: a figure against the light
+					view.Ambient, view.LightColor = rgb(255, 255, 255), rgb(0, 0, 0) -- art: a flat shape, no light on it
 				else
-					view.Ambient = rgb(118, 122, 150):Lerp(tone, 0.24) -- art: the dusk on them
-					view.LightColor = rgb(236, 224, 214):Lerp(tone, 0.42) -- art: the dusk on them
+					view.Ambient = rgb(126, 130, 156):Lerp(tone, 0.1) -- art: the dusk on them
+					view.LightColor = rgb(236, 226, 218):Lerp(tone, 0.16) -- art: the dusk on them
 				end
 				view.LightDirection = Vector3.new(-0.55, -0.6, 0.62)
-				-- (the whole body, a little from below: they are somebody)
+				-- (the whole body, a little from below: they are somebody. The one who isn't yet looks
+				-- into the Gate, away from you)
 				local h = math.max(info.height, 4)
 				local half = math.tan(math.rad(cam.FieldOfView / 2))
 				local dist = h * 1.34 / (2 * half)
+				art.far = dist
 				local mid = Vector3.new(0, h * (1.17 - 0.67), 0)
-				local a = math.rad(if tall then -14 else 16)
+				local a = math.rad(if dark then 136 elseif tall then -14 else 16)
 				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * 0.03, -math.cos(a) * dist), mid)
-				-- (whole before it shows: never half dressed)
-				pcall(function()
-					(require((script.Parent :: any).Parent:FindFirstChild("FigureReady")) :: any).wait(model, 5)
-				end)
+				local Pose = client("FigurePose")
+				-- (the shape holds its blade out to the side, where it can be seen)
+				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { ra = { 2, 24, 0 }, aim = { -48, 1, 78 } } else nil)
+				if dark then
+					rimsOf(model, info, pose)
+					shape(model, P.shape)
+				end
+				table.insert(posers, Pose.new(model, { scale = info.scale, pose = pose, wind = if dark then WIND else 4 }))
+				stand(0)
+				model.Parent = room
+				if not dark then
+					-- (whole before it shows: never half dressed)
+					pcall(function()
+						client("FigureReady").wait(model, 5)
+					end)
+				end
 				if mine ~= asked or not frame.Parent then
 					return
 				end
-				count()
 				art.dark = dark
 				shown = 0
 				if calm then
@@ -297,7 +364,7 @@ function TitleArt.build(parent: Instance, o: any): any
 				end
 			end)
 			if not ok then
-				art.broke = true -- (the picture stands without them)
+				art.broke = why -- (the picture stands without them)
 			end
 		end)
 	end
@@ -330,20 +397,12 @@ function TitleArt.build(parent: Instance, o: any): any
 		for _, p in puffs do
 			p.f.Position = UDim2.fromOffset(px((p.at + t * p.speed) % 1 * (W + p.w) - p.w), px(p.y))
 		end
-		if body and art.info then
-			local up = math.sin(t * 1.9) * 0.034 * (art.info.scale or 1)
-			for _, q in parts do
-				if q.p.Parent then
-					q.p.CFrame = q.cf + Vector3.new(0, up * q.k, 0)
-				end
-			end
-		end
+		stand(t)
 	end
-	step(0)
+	pcall(step, 0)
 	local conn: RBXScriptConnection? = nil
 	local gone, t, wait = false, 0, 0
 	local fade: any = nil
-	local watch = 0
 	conn = RunService.RenderStepped:Connect(function(dt: number)
 		if gone then
 			return
@@ -371,18 +430,6 @@ function TitleArt.build(parent: Instance, o: any): any
 			return
 		end
 		wait = 0
-		-- (the kit dresses a figure a piece at a time: new pieces breathe too)
-		watch += 1
-		if watch % 45 == 0 and body then
-			local n = 0
-			for _, q in parts do
-				if q.p.Parent then
-					q.p.CFrame = q.cf
-				end
-				n += 1
-			end
-			count()
-		end
 		if not calm then
 			pcall(step, t)
 		end
@@ -422,6 +469,7 @@ function TitleArt.build(parent: Instance, o: any): any
 		if conn then
 			conn:Disconnect()
 		end
+		rest()
 		frame:Destroy()
 	end
 	return art
