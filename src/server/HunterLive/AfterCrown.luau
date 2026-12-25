@@ -5,7 +5,7 @@
 		local A = AfterCrown.install({ S, sim, lifeOf, tierOf })
 		A.gateEnd(inst, outcome)        a Crown Gate walked: the time, kept if it is their best this week
 		A.view(player) -> { name, oath, title, best?, place?, top = { { name, time, you? } }, days }
-		A.sync(life, tier)              the flags the cards ask for (up_monarch, crown_week)
+		A.sync(life, tier, crown?)      the flags the cards ask for (up_monarch, crown_<id>)
 
 	The board: an OrderedDataStore a week (BL_CrownGate_<week>: UserId -> tenths of a second, the
 	least first), read at most every minute; without DataStores this server's memory stands in.
@@ -20,6 +20,7 @@ local TOP, CACHE = 10, 60
 function AfterCrown.install(L: any): any
 	local S, sim = L.S, L.sim
 	local Gates = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates")) :: any
+	local City = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownCity")) :: any
 	local A: any = {}
 	local memory: { [number]: { [string]: number } } = {}
 	local names: { [string]: string } = {}
@@ -108,9 +109,13 @@ function AfterCrown.install(L: any): any
 		return out
 	end
 
-	function A.sync(life: any, tier: number)
+	function A.sync(life: any, tier: number, crown: string?)
 		if type(life) == "table" and type(life.flags) == "table" then
 			life.flags.up_monarch = (tier >= 3) or nil
+			-- (whose crown: the one thing only they can do for the city, Activities_Crown)
+			for id in City.byId do
+				life.flags["crown_" .. id] = (tier >= 3 and id == crown) or nil
+			end
 		end
 	end
 	function A.gateEnd(inst: any, outcome: string)
@@ -148,7 +153,7 @@ function AfterCrown.install(L: any): any
 		if L.tierOf(session) < 3 then
 			return { ok = false, error = "The Crown Gate only opens for a Monarch." }
 		end
-		A.sync(life, 3)
+		life.flags.up_monarch = true
 		local report, err = sim:forceEvent(life, "bl_crown_gate")
 		if not report then
 			return { ok = false, error = err or "The Crown Gate is closed right now." }

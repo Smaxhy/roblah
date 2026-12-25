@@ -31,6 +31,7 @@ Forms.TIERS = {
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
 Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knock = 62, stun = 0.8 }
+Forms.WOKE = 5 -- (seconds after they grow into one: the rank's own moment first, then this)
 -- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
 -- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
 Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
@@ -73,6 +74,28 @@ function Forms.ultOf(class: string?, reign: string?, tier: number): string?
 	local c = tier >= 1 and Forms.CLASS[class or ""]
 	return if c then c.ult else nil
 end
+-- TWO MORE KEYS CHANGE from SS+ on, each to a move the class has nothing like (their plays are
+-- Hunter/MovePlay's own). A Monarch keeps their crown's R, which its own rule feeds on, and takes E
+Forms.KEYS = {
+	fighter = { E = { "form_three_strides", "Three Strides", "flow three" }, R = { "form_loose_wheel", "The Loose Wheel", "roller wheel held" } },
+	mage = { E = { "form_three_stars", "Three Stars, Marked", "called stones" }, R = { "form_long_ray", "The Long Ray", "sweep beam eaten" } },
+	assassin = { E = { "form_already_there", "Already There", "flow behind" }, R = { "form_held_breath", "Between Two Breaths", "hush still" } },
+	tanker = { E = { "form_come_here", "Come Here", "hook from called" }, R = { "form_give_back", "All of It Back", "riposte store" } },
+	ranger = { E = { "form_from_above", "From Above", "skyfall volley" }, R = { "form_five_ready", "Five on the String", "loose rain" } },
+	healer = { E = { "form_stand_here", "A Light to Stand By", "turret lantern" }, R = { "form_breathe_in", "Breathe In", "inout self held" } },
+}
+-- the keys that change, at that tier: { G = id, E = id?, R = id? }
+function Forms.movesOf(class: string?, reign: string?, tier: number): { [string]: string }
+	local out: { [string]: string } = { G = Forms.ultOf(class, reign, tier) :: string }
+	local keys = tier >= 2 and Forms.KEYS[class or ""]
+	if keys then
+		out.E = keys.E[1]
+		if tier == 2 then
+			out.R = keys.R[1]
+		end
+	end
+	return out
+end
 function Forms.unlock(id: string): string
 	return "@" .. id -- (the server's trait set holds it only while the form is on)
 end
@@ -113,6 +136,11 @@ local FORM_OF = {
 for id, r in Forms.REIGN do
 	FORM_OF[r.ult] = "form_reign " .. id
 end
+for _, keys in Forms.KEYS do
+	for _, k in keys do
+		FORM_OF[k[1]] = k[3]
+	end
+end
 -- (each measured on one S Gate's boss, tests/form_check 3: about a sixth of its Health at S+, a fifth at
 -- SS+, a quarter for a crown's, against 5 to 20 of a hundred for an everyday one)
 local POWER = {
@@ -138,14 +166,18 @@ end
 -- ══ their rows (Hunter/Abilities finishes them like any other move) ══════════
 -- `unlock` is there only while the form is on, so no list shows them and no bar keeps one
 Forms.sets = {}
-local function row(id: string, name: string, classes: { string }?, up: number, element: string)
+local function row(id: string, name: string, classes: { string }?, up: number, element: string, slot: string?)
 	table.insert(Forms.sets, {
 		base = { class = "any", classes = classes, group = "form", element = element, unlock = Forms.unlock(id), monarch = "form", inForm = true },
-		rows = { { id, name, "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, manaMul = 1 } } },
+		rows = { { id, name, slot or "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, manaMul = 1 } } },
 	})
 end
 for class, c in Forms.CLASS do
-	row(c.ult, c.name, { class }, 1, if class == "healer" then "holy" elseif class == "mage" then "mana" else "physical")
+	local element = if class == "healer" then "holy" elseif class == "mage" then "mana" else "physical"
+	row(c.ult, c.name, { class }, 1, element)
+	for slot, k in Forms.KEYS[class] do
+		row(k[1], k[2], { class }, 2, element, slot)
+	end
 end
 local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy" }
 for id, r in Forms.REIGN do

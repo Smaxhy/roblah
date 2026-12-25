@@ -46,6 +46,7 @@ function Upgrades.install(L: any): any
 	local U: any = {}
 	local Trial = require(script.Parent:WaitForChild("ClassTrial")) :: any
 	local Reign = require(hunter:WaitForChild("Reign")) :: any
+	local CrownCity = require(hunter.Parent:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownCity")) :: any
 	local after: any = nil -- (after the crown: server/HunterLive/AfterCrown, at the end)
 
 	local function recordOf(session: any): any
@@ -311,8 +312,15 @@ function Upgrades.install(L: any): any
 		end
 		local rule = Reign.byId[p.sub or ""]
 		out.after = if after and out.tier >= 3 then after.view(playerOf(session)) else nil
+		local street = if out.tier >= 3 then CrownCity.byId[U.crownId(session) or ""] else nil
+		out.street = street and ("In the city: " .. CrownCity.PERKS[street.perk].line .. " Once a year, in your life: " .. street.act.name .. ".") or nil
 		out.reign = rule and { name = rule.name, now = if out.tier > 0 then rule.steps[out.tier] else nil, cost = rule.cost } or nil
 		return out
+	end
+	-- (which of the eighteen: "winter", "sky"...)
+	function U.crownId(session: any): string?
+		local s = Sub.byId[U.crowns.path(session) or U.subOf(session) or ""]
+		return s and s.monarch and s.monarch.id
 	end
 	local function tell(player: Player, session: any, extra: any?)
 		local msg: any = { ladder = U.view(session) }
@@ -365,7 +373,7 @@ function Upgrades.install(L: any): any
 			Prog.after(player, session)
 		end
 		if after then
-			after.sync(life, U.tierOf(session))
+			after.sync(life, U.tierOf(session), U.crownId(session))
 			-- (what they are called since, on the title screen's card: Sim:appearance)
 			life.upName = if v.tier > 0 then v.title else nil
 		end

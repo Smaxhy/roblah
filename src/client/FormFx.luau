@@ -612,6 +612,29 @@ function ON.go(d, ch, root)
 		end)
 	end)
 end
+-- they have just grown into one: a small coming of it, and the eyes open for a moment
+function ON.woke(d, ch, root)
+	local tier = math.clamp(tonumber(d.tier) or 0, 0, 3)
+	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
+	local P = lookFor(ch, root, look, 4, true)
+	X.gather(P, function(): Vector3
+		return root.Position
+	end, 0.6, { R = 8, big = 1 })
+	say("wind.suck", root.Position, 0.4, 1.15)
+	task.delay(0.6, function()
+		if not ch.Parent or not root.Parent then
+			return
+		end
+		local at = root.Position
+		local under = V(at.X, P.floor, at.Z)
+		P.at = at
+		RISE[look.rise](P, under, 5 + tier, tier, 0)
+		X.blow(P, under, 4, { R = 7, quiet = true, ground = false })
+		say(look.voice, at, 0.6, 1.05)
+		mineShake(mine(ch), 0.3, -2)
+	end)
+end
+
 function ON.finish(d, ch, root)
 	local tier, time = math.clamp(tonumber(d.tier) or 0, 0, 3), tonumber(d.time) or 0.45
 	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)

@@ -9,6 +9,7 @@
 	  6. what a form is worth: a boss of their own rank, fought the same way with it and without
 	  7. the ring: it never decides a duel on its own
 	  8. what each class can do only in it, seen in the first seconds; a plain S-rank has it, an A-rank never
+	  9. outside a fight: S-rank wakes it, people look and speak, the crown's perk, the life's own thing
 	Run: lune run tests/form_check [1..8] [class] [tier] [times each fight is fought: 3]
 ]]
 local process = require("@lune/process")
@@ -141,9 +142,13 @@ end
 
 -- [class] = one of its subclasses: always the same one, the one whose crown has an ultimate of its own
 -- (SUBS="horizon,choir": others in their place)
-local SUBOF: { [string]: string } = { fighter = "edges", mage = "furnace", assassin = "winter", tanker = "mountain", ranger = "sky", healer = "dawn" }
-for sub in string.gmatch(process.env.SUBS or "", "%a+") do
-	SUBOF[Subs.byId[sub].class] = sub
+local SUBOF: { [string]: string } = {}
+for id in string.gmatch("edges,furnace,winter,mountain,sky,dawn," .. (process.env.SUBS or ""), "%a+") do
+	for sub, s in Subs.byId do
+		if s.monarch and s.monarch.id == id then
+			SUBOF[s.class] = sub
+		end
+	end
 end
 
 print("1. the data")
@@ -216,7 +221,7 @@ if want(3) then
 			be(sub, class, up)
 			local reign = reigns.of(player)
 			local m = foe()
-			local old = att("AbilityIdG")
+			local old, oldE = att("AbilityIdG"), att("AbilityIdE")
 			table.clear(PW.playHelpers.cools[player] or {}) -- (nothing rests from the one before)
 			local plain = ult()
 			tick(1)
@@ -236,12 +241,30 @@ if want(3) then
 			local power = env.S.HunterLive.upgrades and env.S.HunterLive.upgrades.formOf(session)
 			if up > 0 then
 				local gave = ult()
+				-- (and the other keys that change from SS+ on: there, doing something, and gone after)
+				for slot, key in Forms.movesOf(class, reign and reign.id, up) do
+					if slot ~= "G" then
+						check(att("AbilityId" .. slot) == key, tag .. ": " .. slot .. " is " .. A.byId[key].name .. " in the form", att("AbilityId" .. slot))
+						full()
+						table.clear(PW.playHelpers.cools[player])
+						local n = #env.serverLog.all + 1
+						send(player, "skill", { slot = slot, aim = AIM })
+						tick(0.6)
+						send(player, "skill", { slot = slot, aim = AIM })
+						tick(0.6)
+						send(player, "skill", { slot = slot, aim = AIM })
+						tick(3)
+						local d = dealt(n)
+						check(d > 0, tag .. ": " .. A.byId[key].name .. " lands", d)
+						print(string.format("          %s: %.1f of a hundred of the boss", A.byId[key].name, d / 14278))
+					end
+				end
 				-- (against one foe. It is worth a good piece of a boss, never a third of it at once)
 				check(gave > 14278 * 11 and gave < 14278 * 34, tag .. ": its ultimate is worth 11 to 34 of a hundred of an S Gate's boss", gave / 14278)
 				print(string.format("          the everyday one %.0fk, the form's %.0fk: %.0f%% and %.0f%% of an S Gate's boss", plain / 1000, gave / 1000, plain / 14278, gave / 14278))
 			end
 			tick(30)
-			check(att("UpForm") == nil and att("FormUntil") == nil and att("AbilityIdG") == old and said(from, "end") ~= nil, tag .. ": all of it back after", tostring(att("AbilityIdG")))
+			check(att("UpForm") == nil and att("FormUntil") == nil and att("AbilityIdG") == old and att("AbilityIdE") == oldE and said(from, "end") ~= nil, tag .. ": all of it back after", tostring(att("AbilityIdG")))
 			check((cool.G or 0) > 0, tag .. ": the everyday ultimate still rests")
 			local _ = power
 		end
@@ -463,6 +486,78 @@ if want(8) then
 		tick(12)
 		check(att("UpForm") == nil, class .. ": over after its ten seconds")
 	end
+end
+
+print("9. outside a fight")
+if want(9) then
+	local Npcs = rig.Npcs
+	local City = env.Loader.require(env.shared.Games.BitLeveling.CrownCity)
+	local V3 = env.roblox.Vector3
+	local street = env.S.HunterLive.crownStreet
+	check(street ~= nil, "the city's streets know a Monarch")
+	-- (S-rank reached out here: the form wakes, and it is full)
+	be(nil, "fighter", 0, 5)
+	tick(3)
+	F.gauge(session, 0)
+	local from = #env.serverLog.all + 1
+	rig.dress({ class = "fighter", rank = 6, kind = "typical", up = 0 })
+	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+	tick(9)
+	check(said(from, "woke") ~= nil and F.gauge(session) == 100, "reaching S-rank: the form wakes, full, and it shows")
+	local n = 0
+	for id, c in City.byId do
+		n += 1
+		check(City.PERKS[c.perk] ~= nil and #c.say >= 2, id .. " has words and a perk")
+	end
+	check(n == 18, "all eighteen", n)
+	local c = Npcs.civilians[1]
+	check(c ~= nil, "somebody lives here")
+	local function stand(at: any)
+		c.model:PivotTo(env.roblox.CFrame.new(at))
+		c.state, c.target, c.until_ = "walk", at, 0
+	end
+	local function quiet(sub: string, class: string)
+		be(sub, class, 3)
+		local w = PW.playHelpers.walking[player]
+		w.lastAttack = -1e9
+		stand(root.Position + V3.new(2, 0, -8))
+	end
+	quiet(SUBOF.assassin, "assassin")
+	check(att("CrownTitle") == "Monarch of the Pale Winter", "their title is on them", att("CrownTitle"))
+	local before = PW.playHelpers.walking[player].baseSpeed
+	local looked, spoke = false, false
+	for _ = 1, 120 do
+		tick(0.1)
+		looked = looked or c.state == "film"
+		spoke = spoke or c.model.Head:FindFirstChild("Saying") ~= nil
+	end
+	check(looked, "somebody near stops, steps aside and looks")
+	check(spoke, "and says something")
+	check(hum.WalkSpeed > before * 1.1, "road: quicker feet in the city", hum.WalkSpeed / before)
+	send(player, "attack", { aim = AIM })
+	tick(1.5)
+	check(hum.WalkSpeed < before * 1.05, "and not in a fight", hum.WalkSpeed / before)
+	local life = session.profile.Data.life
+	check(life.flags.crown_winter == true and life.flags.crown_sky == nil, "the life knows whose crown it is")
+	local act = nil
+	for _, a in env.sim.pack.activities do
+		if a.id == "bl_crown_winter" then
+			act = a
+		end
+	end
+	check(act ~= nil and (env.sim:activityState(life, act)), "and the DO tab has the one thing only they can do")
+	quiet(SUBOF.healer, "healer")
+	hum.Health = hum.MaxHealth * 0.5
+	tick(12)
+	check(hum.Health > hum.MaxHealth * 0.6, "mend: Health comes back out of a fight", hum.Health / hum.MaxHealth)
+	quiet(SUBOF.fighter, "fighter")
+	life = session.profile.Data.life
+	local money = life.money
+	for _ = 1, 60 do
+		stand(root.Position + V3.new(2, 0, -8))
+		tick(1)
+	end
+	check(life.money > money, "hands: somebody gave them something", life.money - money)
 end
 
 print(if failed == 0 then "all ok" else failed .. " FAILED")

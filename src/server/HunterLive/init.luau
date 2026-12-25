@@ -3055,6 +3055,12 @@ function HunterLive.install(S)
 			up = function(): any
 				return Up
 			end,
+			street = function(): any
+				return S.HunterLive.crownStreet
+			end,
+			notice = function(p: Player, n: any)
+				pcall(S.pushTo, p, { notice = n })
+			end,
 			arena = function(): any
 				return Ar
 			end,
@@ -6562,7 +6568,7 @@ function HunterLive.install(S)
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
 			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
 			dungeons = D, arena = Ar, progress = Prog, events = Ev, gates = GA, RANK_DMG = Scaling.units(),
-			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking,
+			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking, refreshSpeed = refreshSpeed,
 			leaveHome = function(player: Player)
 				if S.leaveResidence then
 					pcall(S.leaveResidence, player)
@@ -6572,7 +6578,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()
