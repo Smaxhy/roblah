@@ -342,7 +342,12 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	end
 	local V3, CF = h.roblox.Vector3, h.roblox.CFrame
 	local Map = h.require(h.serverRoot.HunterLive.Map)
-	h.roblox.implementMethod("RemoteEvent", "FireServer", function() end)
+	-- (nothing reaches the server from here but the way out of a Gate)
+	h.roblox.implementMethod("RemoteEvent", "FireServer", function(_, action: any)
+		if action == "leaveDungeon" then
+			S.HunterLive.dungeons.leave(me)
+		end
+	end)
 	local HL = h.require(h.clientRoot.HunterLive)
 	local Layers = h.ui("Layers")
 	local Notices = h.require(h.clientRoot.Notices)
@@ -411,17 +416,18 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			if HL.walking then
 				h.press("Corner_life")
 				h.wait(1.5)
-				-- (one of the buttons led into a Gate: it asks first, and leaving is the answer)
-				eachSeen(function(o)
-					if o:IsA("GuiButton") and textOf(o) == "LEAVE, AND BACK TO MY LIFE" then
-						h.fire(h.wrap(o), "Activated")
-					end
-				end)
-				for _ = 1, 30 do
-					h.wait(0.5)
+				-- (one of the buttons led into a Gate: once its entrance is over it asks first, and leaving
+				-- is the answer)
+				for _ = 1, 60 do
 					if not HL.walking then
 						break
 					end
+					eachSeen(function(o)
+						if o:IsA("GuiButton") and string.find(textOf(o), "LEAVE, AND BACK", 1, true) then
+							h.fire(h.wrap(o), "Activated")
+						end
+					end)
+					h.wait(0.5)
 				end
 				h.wait(1)
 				h.clearPending()
