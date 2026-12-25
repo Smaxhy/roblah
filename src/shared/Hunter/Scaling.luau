@@ -55,8 +55,8 @@ local soft = Scaling.soft
 Scaling.BASE = { 5.7, 10.3, 18.4, 32.5, 57, 120 }
 -- the groups: where each starts to give less, and the most it can still add past that
 Scaling.GROUPS = {
-	gear = { knee = 1.0, power = 0.75 }, -- (a weapon is never "enough": it bends, it doesn't stop)
-	training = { knee = 0.6, room = 0.7 },
+	gear = { knee = 1.0, power = 0.75 }, -- (up to the rank's usual weapon; past it: GEAR_PAST)
+	training = { knee = 0.7, room = 0.3 },
 	rise = { knee = 1.4, room = 0.6 },
 	moment = { knee = 0.4, room = 0.4 },
 	target = { knee = 0.5, room = 0.7 },
@@ -147,7 +147,7 @@ function Scaling.worth(stat: number?): number
 	return math.min(s, 120) * 0.008 + math.clamp(s - 120, 0, 80) * 0.006 + math.clamp(s - 200, 0, 400) * 0.0043 + math.max(0, s - 600) * 0.001
 end
 -- past somewhat over twice the usual (and under six tenths of it) a point gives less and less
-Scaling.SPREAD = { over = 0.4, overRoom = 0.3, under = 0.5, underRoom = 0.6 }
+Scaling.SPREAD = { over = 0.4, overRoom = 0.2, under = 0.5, underRoom = 0.6 }
 -- x: a sum of (share of the stat x how much more it is worth than the usual one)
 function Scaling.times(x: number): number
 	local S = Scaling.SPREAD
@@ -209,10 +209,20 @@ function Scaling.weaponOwn(g: any): number
 	-- are felt too)
 	return (p + (if p > 0 then math.max(p, Scaling.LEAST_GROWTH) else 0) * more) * (1 - Scaling.lost(g.short))
 end
+-- PAST THE USUAL WEAPON of a rank (what `usual` holds: a plain or fine one of its own grade, a few
+-- levels on it) a better one adds less and less: the first steps up are felt most, and the best
+-- there is comes to about half again a usual one's blow. What it wears beside that, its stats,
+-- crits and speed, comes on top.
+Scaling.GEAR_PAST = { usual = { 0.17, 0.35, 0.55, 1.09, 1.57, 2.5 }, room = { 0.8, 0.95, 1.1, 1.3, 1.5, 1.7 } }
 function Scaling.gearGroup(g: any): number
 	g = g or {}
-	local own = math.min(Scaling.weaponOwn(g), Scaling.CHANNEL[math.clamp(math.floor(g.rank or 6), 1, 6)])
-	return group("gear", own + (g.scroll or 0) + (g.worn or 0))
+	local r = math.clamp(math.floor(g.rank or 6), 1, 6)
+	local own = math.min(Scaling.weaponOwn(g), Scaling.CHANNEL[r]) + (g.scroll or 0) + (g.worn or 0)
+	local usual = Scaling.GEAR_PAST.usual[r]
+	if own <= usual then
+		return group("gear", own)
+	end
+	return group("gear", usual) + soft(own - usual, 0, Scaling.GEAR_PAST.room[r]) * math.max(1, usual) ^ (Scaling.GROUPS.gear.power - 1)
 end
 -- THE NUMBER ON A WEAPON'S PAGE: its power as it is now, stars, shine, level and enchants and all
 -- (a plain E sword 20, a plain S 140, the best there can be about 1,050). Any hands: a Hunter's own
@@ -239,7 +249,12 @@ function Scaling.unit(h: any): (number, any)
 end
 
 -- ── CRITS ──
-Scaling.CRIT = { chanceKnee = 0.35, chanceRoom = 0.3, base = 0.6, knee = 0.4, room = 0.7 }
+Scaling.CRIT = { chanceKnee = 0.3, chanceRoom = 0.1, base = 0.6, knee = 0.3, room = 0.25 }
+-- how much sooner blows can follow each other (a share off the wait), whatever Agility and gear say
+Scaling.HASTE = { knee = 0.2, room = 0.1 }
+function Scaling.haste(share: number): number
+	return 1 - soft(share, Scaling.HASTE.knee, Scaling.HASTE.room)
+end
 function Scaling.critChance(x: number): number
 	local C = Scaling.CRIT
 	return soft(math.max(0, x), C.chanceKnee, C.chanceRoom)

@@ -940,7 +940,7 @@ function HunterLive.install(S)
 		local bl = buildLive(life)
 		crit += bl.crit or 0
 		critMore += bl.critMult or 0
-		out.haste = math.max(0.66, out.haste * (1 - math.min(0.3, bl.haste or 0)))
+		out.haste = Scaling.haste(1 - out.haste * (1 - math.min(0.3, bl.haste or 0)))
 		out.tough *= bl.guard or 1
 		out.critSum, out.critMore = crit, critMore
 		out.crit, out.critMult = Scaling.critChance(crit), Scaling.critMult(critMore)
@@ -957,6 +957,9 @@ function HunterLive.install(S)
 		end,
 		up = function(): any
 			return Up
+		end,
+		pool = function(session: any): number
+			return if session.player then manaOf(session.player, session).max else 0
 		end,
 		changed = function(player: Player, session: any)
 			local life = lifeOf(session)

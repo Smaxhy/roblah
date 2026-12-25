@@ -335,9 +335,9 @@ function Power.install(L: any): any
 		return (a + b) / 2 * math.max(1, sure) / Scaling.typicalUnit(rank)
 	end
 
-	function PW.health(session: any): number
+	function PW.health(session: any, as: any?): number
 		local life = L.lifeOf(session)
-		local sh = PW.sheet(life)
+		local sh = as or PW.sheet(life)
 		if not life then
 			return Scaling.health(0, 0, 0)
 		end
@@ -419,6 +419,51 @@ function Power.install(L: any): any
 			change = pct(would / math.max(1, now) - 1), moveChange = pct(wouldMove / math.max(1, nowMove) - 1),
 		}
 	end
+	-- ── WHAT CHANGED IN THESE HANDS ──
+	-- a Hunter's own four numbers: a blow, a move, Health and MP. Taken before and after a point, a
+	-- year, a training or a thing put on, they make the one line that says what it did.
+	function PW.comma(n: number): string
+		local t = tostring(math.floor(n + 0.5))
+		local out = string.gsub(string.gsub(string.reverse(t), "(%d%d%d)", "%1,"), ",$", "")
+		return string.reverse(out)
+	end
+	function PW.hands(session: any): any
+		local life = L.lifeOf(session)
+		if not life or not life.alive or L.rankOf(session) <= 0 then
+			return nil
+		end
+		PW.sync(session)
+		local sh = PW.sheet(life)
+		return {
+			hit = math.floor(blowOf(session, life, sh) * 1.3 + 0.5), move = math.floor(moveOf(session, life, sh) + 0.5),
+			health = PW.health(session), mp = if L.pool then L.pool(session) else 0,
+		}
+	end
+	-- "Hit 812 -> 868, Health 4,100 -> 4,100": nothing if nothing moved (all: say it anyway)
+	function PW.handsLine(was: any, now: any, all: boolean?): string?
+		if not was or not now then
+			return nil
+		end
+		local bits, moved = {}, false
+		for _, x in { { "hit", "Hit", true }, { "move", "Move", false }, { "health", "Health", true }, { "mp", "MP", false } } do
+			local a, b = was[x[1]], now[x[1]]
+			moved = moved or a ~= b
+			if x[3] or a ~= b then
+				table.insert(bits, string.format("%s %s -> %s", x[2], PW.comma(a), PW.comma(b)))
+			end
+		end
+		return if moved or all then table.concat(bits, ", ") else nil
+	end
+	-- (the fields a stat has of its own, as a row says them; `add` in view)
+	local GIVES = {
+		strength = { { "stagger", "stuns +%.1f%%" }, { "knock", "throws %.1f%% further" } },
+		agility = { { "haste", "blows %.1f%% quicker" }, { "run", "run +%.1f%%" }, { "crit", "crit chance +%.1f%%" }, { "dodge", "dodges back %.1f%% sooner" } },
+		intelligence = { { "size", "moves %.1f%% wider" }, { "earn", "MP per hit +%.1f%%" } },
+		vitality = { { "guardPts", "%.1f%% less taken" }, { "resist", "stuns on you %.1f%% shorter" } },
+		willpower = { { "regen", "MP back %.1f%% sooner" }, { "heal", "healing +%.1f%%" } },
+		luck = { { "critMore", "crits hit +%.1f%%" }, { "fortune", "crystals sell for +%.1f%%" } },
+		charisma = { { "ally", "Hunters beside you +%.1f%%" } },
+	}
 	function PW.view(session: any): any
 		local life = L.lifeOf(session)
 		if not life then
@@ -433,60 +478,52 @@ function Power.install(L: any): any
 		local cap = Attributes.CAP[math.clamp(sh.rank, 0, 6)]
 		local rows = {}
 		local blow, move, hp = blowOf(session, life, sh), moveOf(session, life, sh), PW.health(session)
+		local mp = if L.pool then L.pool(session) else 0
 		for _, k in Attributes.STATS do
 			-- what +1 gives: every number worked out again with one more
 			local more = table.clone(sh)
 			more.stats = table.clone(sh.stats)
 			more.stats[k] += 10
-			more.blowStat = Scaling.statGroup(sh.weapon.letters, more.stats)
+			more.blowStat = Scaling.statGroup(sh.weapon.letters, more.stats, sh.rank, sh.class)
 			more.weapon = weaponOf(life, life.gear and life.gear.weapon, more.stats)
 			more.gear = gearOf(life, more.weapon)
-			more.moveStat = Attributes.moveStat(sh.class, more.stats, more.blowStat)
+			more.moveStat = Attributes.moveStat(sh.class, more.stats, sh.weapon.letters, sh.rank)
+			-- (as this player reads it: what it is now and what it would be, then what else it does)
 			local gives = {}
-			local db, dm = blowOf(session, life, more) / math.max(0.001, blow) - 1, moveOf(session, life, more) / math.max(0.001, move) - 1
-			if db > 0.0005 then
-				table.insert(gives, string.format("weapon blows +%.1f%%", db * 100))
+			local function turn(label: string, was: number, now: number)
+				if now > was + 0.4 and now > was * 1.0005 then
+					table.insert(gives, string.format("%s %s -> %s", label, PW.comma(was), PW.comma(now)))
+				end
 			end
-			if dm > 0.0005 then
-				table.insert(gives, string.format("moves +%.1f%%", dm * 100))
+			local effects = Attributes.effects(more.stats, sh.rank, sh.class)
+			more.effects = effects
+			turn("hit", blow * 1.3, blowOf(session, life, more) * 1.3)
+			turn("move", move, moveOf(session, life, more))
+			if k == "vitality" then
+				turn("Health", hp, PW.health(session, more))
 			end
-			local a, b = Attributes.effects(more.stats), sh.effects
+			if k == "willpower" and mp > 0 then
+				local r = math.max(1, sh.rank)
+				turn("MP", mp, mp * Abilities.manaPool(r, more.stats.willpower, sh.class) / math.max(1, Abilities.manaPool(r, sh.stats.willpower, sh.class)))
+			end
+			local a, b = effects, sh.effects
 			local function add(field: string, text: string)
-				local d = a[field] - b[field]
-				if d > 0.0004 then
+				local d = (a[field] or 0) - (b[field] or 0)
+				if d > 0.0009 then
 					table.insert(gives, string.format(text, d * 100))
 				end
 			end
-			if k == "vitality" then
-				local dh = Scaling.health(sh.rank, more.stats.vitality, 0) - Scaling.health(sh.rank, sh.stats.vitality, 0)
-				if dh > 0 then
-					table.insert(gives, string.format("Health +%d", dh))
-				end
+			for _, x in GIVES[k] or {} do
+				add(x[1], x[2])
 			end
-			if k == "intelligence" or k == "willpower" then
-				local r = math.max(1, sh.rank)
-				local a1 = Abilities.manaPool(r, more.stats.intelligence, more.stats.willpower) / Abilities.manaPool(r, sh.stats.intelligence, sh.stats.willpower) - 1
-				if a1 > 0.0005 then
-					table.insert(gives, string.format("MP +%.1f%%", a1 * 100))
-				end
-			end
-			add("crit", "crit chance +%.1f%%")
-			add("haste", "blows %.1f%% quicker")
-			add("cool", "moves back %.1f%% sooner")
-			add("regen", "MP back %.1f%% sooner")
-			add("heal", "healing +%.1f%%")
-			add("status", "burns and slows %.1f%% longer")
-			add("stagger", "stuns %.1f%% longer")
-			add("resist", "bad effects %.1f%% shorter")
-			add("ally", "Hunters beside you +%.1f%%")
-			add("fortune", "crystals sell for +%.1f%%")
-			if a.carry - b.carry > 0.1 then
-				table.insert(gives, string.format("carry +%.1f", a.carry - b.carry))
-			end
+			local n, on, coming, at = Attributes.marksOf(k, sh.stats[k])
 			table.insert(rows, {
 				id = k, name = Attributes.NAMES[k], short = Attributes.SHORT[k], value = math.floor(sh.stats[k] + 0.5),
 				points = pts[k] or 0, cap = cap, letter = sh.weapon.letters[k],
 				gate = Attributes.LINES[k][1], life = Attributes.LINES[k][2],
+				-- (what a Hunter of this class and rank usually has; the marks, passed and coming)
+				usual = if sh.rank > 0 then math.floor(Scaling.usual(sh.class, sh.rank, k)) else nil,
+				marks = n, mark = on and (on.name .. ": " .. on.line) or nil, nextMark = coming and string.format("At %d, %s: %s", at, coming.name, coming.line) or nil,
 				ten = if #gives > 0 then table.concat(gives, ", ") else "Nothing more for this weapon.",
 			})
 		end
@@ -556,10 +593,12 @@ function Power.install(L: any): any
 			return { ok = false, error = string.format("%s can take %d points at your rank.", Attributes.NAMES[stat], cap), build = PW.view(session) }
 		end
 		n = math.min(n, left, room)
+		local was = PW.hands(session)
 		pts[stat] = (pts[stat] or 0) + n
 		st.pts[key] = pts
 		changed(player, session)
-		return answer(session, { toast = string.format("%s +%d.", Attributes.NAMES[stat], n) })
+		-- (one line on the page, over the stats: what it did)
+		return answer(session, { did = string.format("%s +%d. %s", Attributes.NAMES[stat], n, PW.handsLine(was, PW.hands(session), true) or "") })
 	end
 	function handlers.hwBuildReset(player, session)
 		local life = L.lifeOf(session)

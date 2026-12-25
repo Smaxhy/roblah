@@ -881,6 +881,7 @@ function Server.start()
 	end
 
 	-- Runs one life action with linked friends kept fresh before and after.
+	local liveS: any = nil -- (the shared table S, made further down)
 	local function lifeAction(player, session, fn)
 		local life = session.profile.Data.life
 		if not life then
@@ -889,6 +890,12 @@ function Server.start()
 		syncLinks(session)
 		local lookBefore = Avatar.signature(sim:appearance(life))
 		local wasLicensed = life.flags.licensed
+		-- (what this does to a Hunter's own blow and Health, in one line under it: a year, a training,
+		-- a job, a thing put on. server/HunterLive/Power.hands)
+		local PW = liveS and liveS.HunterLive and liveS.HunterLive.power
+		local okHands, was = pcall(function()
+			return PW and PW.hands(session)
+		end)
         local report, err = fn(life)
 		if not report then
 			return { ok = false, error = err }
@@ -913,6 +920,14 @@ function Server.start()
             end
             if sim:giveGear(life,"w_"..base.."_1",report.entries) then life.flags.classKitIssued=true end
         end
+		if okHands and was and life.alive and report.entries then
+			local okLine, line = pcall(function()
+				return PW.handsLine(was, PW.hands(session))
+			end)
+			if okLine and line then
+				table.insert(report.entries, { kind = "log", age = life.age, text = "In your hands: " .. line .. ".", hands = true })
+			end
+		end
         local res = lifeResponse(session, report)
         if not wasLicensed and life.flags.licensed and res.life and res.life.hw then
             res.grade = res.life.hw.rank
@@ -1658,7 +1673,6 @@ startHunterRecord(data)
 
 	-- (v-grips) the gear changes in the city or in a Gate (between blows, not in the middle of
 	-- one), and the weapon in the hand changes with it at once (server/HunterLive refreshGear)
-	local liveS: any = nil -- (the shared table S, made further down)
 	local function swinging(player): boolean
 		local hl = liveS and liveS.HunterLive
 		return hl ~= nil and type(hl.midSwing) == "function" and hl.midSwing(player) == true
