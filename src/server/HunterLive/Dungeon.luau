@@ -1572,6 +1572,11 @@ function Dungeon.install(L: any)
 		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice*(if inst.dream then Dream.BOSS else 1) else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
+		if D.cunningOf(inst) then -- (Extreme: it kills by what it does, server/HunterLive/BossCunning)
+			hp *= D.Cunning.HP
+			m.def.dmg *= D.Cunning.PLAIN[inst.rank]
+			m.hum.MaxHealth, m.hum.Health = hp, hp
+		end
 		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*((foe.bossTilt or {})[inst.rank] or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
@@ -1989,8 +1994,18 @@ function Dungeon.install(L: any)
 					if inside and not (opts.struck and opts.struck[player]) then
                         if opts.struck then opts.struck[player]=true end
 						hitAny = true
-						-- (a blow that breaks still ends its mark: nothing is left on the floor)
-						local okStrike, took = pcall(L.strikePlayer, m, player, dmg)
+						-- (a blow that breaks still ends its mark: nothing is left on the floor. `bite`: one of
+						-- a killing string, worth `share` blows and capped at that much of anybody's Health)
+						if m and opts.bite then
+							m.bite = opts.bite
+						end
+						local okStrike, took = pcall(L.strikePlayer, m, player, dmg * (opts.share or 1))
+						if m then
+							m.bite = nil
+						end
+						if opts.bite and took == 0 then
+							opts.struck[player] = nil -- (slipped or turned: the next one still counts)
+						end
 						if not okStrike then
 							warn("[Dungeon] a marked blow failed: " .. tostring(took))
 							took = nil
@@ -2209,6 +2224,95 @@ function Dungeon.install(L: any)
 	end
 
 	-- the boss's own blows, beyond what its kind does: marked ground, one pattern at a time
+	-- EXTREME (server/HunterLive/BossCunning): its boss warns less, marks two places at once, answers
+	-- a roll, and at each new phase does its KILLING STRING: six marks in a row, one mistake allowed
+	D.Cunning = require(script.Parent:WaitForChild("BossCunning"))
+	function D.cunningOf(inst: any): boolean
+		return inst.foe ~= nil and inst.foe.cunning == true and inst.raid ~= nil and inst.raid ~= false
+			and not (inst.maiden or inst.practice or inst.dream or inst.storyDef)
+	end
+	function D.playerRoot(p: any): BasePart?
+		local ch = p and p.Character
+		return ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	end
+	function D.killingString(inst: any, boss: any, target: any, now: number)
+		local C = D.Cunning
+		local K, m = C.KILL, boss.m
+		local last = K.at[#K.at] + K.warn[#K.warn]
+		boss.killAt = now + K.every
+		boss.strings = (boss.strings or 0) + 1
+		m.busyUntil = math.max(m.busyUntil or 0, now + last) -- (its own arm rests meanwhile)
+		boss.nextPattern = now + last + K.open + 0.5
+		if boss.strings == 1 then
+			fxTo(inst, "story", { who = "", line = "Killing string: out, aside, stand still. Then all again.", tone = "danger" })
+		end
+		local struck = {} -- (one bite of each of them, however many land)
+		local phase, broke = boss.phase, false
+		local function on(): boolean
+			local t = os.clock()
+			-- (its guard broken, a scene, or its fall: the rest never comes)
+			broke = broke or inst.done or inst.boss ~= boss or hpOf(m) <= 0 or boss.phase ~= phase or (boss.open or 0) > t or (m.inertUntil or 0) > t
+			return not broke
+		end
+		for k, at in K.at do
+			task.delay(at, function()
+				if not on() then
+					return
+				end
+				local r, troot = m.model.PrimaryPart, nil
+				if not table.find(standing(inst), target) then
+					target = standing(inst)[1]
+				end
+				troot = D.playerRoot(target)
+				if not r or not troot then
+					return
+				end
+				local y = inst.rooms[inst.at].layout.floorY
+				local v = troot.AssemblyLinearVelocity
+				local z = C.killing(k, Vector3.new(r.Position.X, y, r.Position.Z), Vector3.new(troot.Position.X, y, troot.Position.Z), v)
+				z.opts.struck, z.opts.bite, z.opts.share = struck, K.cap, K.share
+				m.model:SetAttribute("BossMotion", if z.shape == "line" then "charge" elseif z.shape == "ring" then "ring" else "slam")
+				m.model:SetAttribute("BossWind", z.after)
+				m.model:SetAttribute("BossImpact", workspace:GetServerTimeNow() + z.after)
+				telegraph(inst, z.shape, z.at, z.opts, z.after, m.def.dmg, m)
+			end)
+		end
+		task.delay(last, function()
+			if on() then
+				m.exposedUntil, m.exposeMult = os.clock() + K.open, math.max(m.exposeMult or 1, 1.35)
+				local r = m.model.PrimaryPart
+				if r then
+					fxTo(inst, "bossOpen", { at = v3t(r.Position), time = K.open })
+				end
+			end
+		end)
+	end
+	-- (they rolled out of it: a quick blow where they came down)
+	function D.answerRoll(inst: any, boss: any, cast: number, wait: number)
+		local C, m = D.Cunning, boss.m
+		task.delay(wait + C.REPLY.after, function()
+			local now = os.clock()
+			if inst.done or inst.boss ~= boss or hpOf(m) <= 0 or inst.game or (boss.open or 0) > now or (m.busyUntil or 0) > now + 0.2 then
+				return
+			end
+			for _, p in standing(inst) do
+				local w, r = L.walking[p], D.playerRoot(p)
+				if w and r and C.answers(now, boss.answeredAt, cast, w.lastDodge) then
+					boss.answeredAt = now
+					boss.nextPattern = math.max(boss.nextPattern or 0, now + C.REPLY.warn + 0.5)
+					m.model:SetAttribute("BossMotion", "slam")
+					m.model:SetAttribute("BossWind", C.REPLY.warn)
+					m.model:SetAttribute("BossImpact", workspace:GetServerTimeNow() + C.REPLY.warn)
+					telegraph(inst, "circle", Vector3.new(r.Position.X, inst.rooms[inst.at].layout.floorY, r.Position.Z), { radius = C.REPLY.radius }, C.REPLY.warn, m.def.dmg * C.REPLY.share, m)
+					if not boss.toldAnswer then
+						boss.toldAnswer = true
+						fxTo(inst, "story", { who = "", line = "It strikes where you roll to. Walk out when you can.", tone = "danger" })
+					end
+					return
+				end
+			end
+		end)
+	end
 	local function bossPattern(inst: any, now: number)
 		local boss = inst.boss
 		local m = boss.m
@@ -2374,6 +2478,9 @@ function Dungeon.install(L: any)
         if boss.signature then
             pick = boss.signature
 			boss.signature = nil
+		elseif D.cunningOf(inst) and not boss.mid and phase >= D.Cunning.PHASE and now >= (boss.killAt or 0) then
+			D.killingString(inst, boss, target, now)
+			return
 		end
 		boss.lastMove = pick
 		boss.moves = boss.moves or {}
@@ -2382,6 +2489,10 @@ function Dungeon.install(L: any)
 		if boss.enraged then
 			-- (enraged is quicker, never unreadable)
 			wait = math.max(0.65, wait * ENRAGE.wait)
+		end
+		local cunning = D.cunningOf(inst)
+		if cunning then
+			wait = D.Cunning.wait(wait)
 		end
 		local big = false
 		local function perp(v: Vector3): Vector3
@@ -2396,6 +2507,10 @@ function Dungeon.install(L: any)
         end
         if pick=="overture" then
             m.model:SetAttribute("Dance",activeScore.script)
+            if cunning then
+                activeScore=table.clone(activeScore)
+                activeScore.speed=D.Cunning.wait(activeScore.speed)
+            end
             wait=activeScore.speed
         elseif pick=="undertow" then wait=1.33 elseif pick=="redial" then wait=1.45 end
         m.model:SetAttribute("BossMotion",pick)
@@ -2587,6 +2702,15 @@ function Dungeon.install(L: any)
 			if n > 0 then
 				fxTo(inst, "bossSummon", { n = n, at = { here.X, here.Y, here.Z } })
 				tell(inst)
+			end
+		end
+		if cunning and not boss.mid then
+			local v = troot.AssemblyLinearVelocity
+			for _, z in D.Cunning.shut(pick, { here = here, there = there, dir = dir, moving = v, wait = wait, phase = phase, coin = if boss.beat % 2 == 0 then 1 else -1 }) do
+				telegraph(inst, z.shape, z.at, z.opts, z.after, base * z.share, m)
+			end
+			if not big and pick ~= "overture" and pick ~= "summon" then
+				D.answerRoll(inst, boss, now, wait)
 			end
 		end
 		-- after a big move it's open for a moment: the time to hit it
@@ -5894,6 +6018,7 @@ function Dungeon.install(L: any)
 				end
 				if want > boss.phase then
 					boss.phase = want
+					boss.killAt = 0
 					-- (its blows grow with its phases: by Scaling.BOSS.phases in all, however many it has)
 					m.def.dmg *= Scaling.BOSS.phases ^ (1 / math.max(1, (boss.phases or 2) - 1))
 					m.enraged = true

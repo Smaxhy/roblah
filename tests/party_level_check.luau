@@ -216,6 +216,36 @@ local function driver()
 	-- the boss: Extreme's own Health on top
 	local foe = defs.extreme.foe
 	check(foe.hp * foe.bossHp > 1.3 and foe.pierce > 0.5 and foe.answers == true, "Extreme's bosses have far more Health, and armour stops little of their blows")
+	-- and a killing string (server/HunterLive/BossCunning), whole, on the live server
+	do
+		local m = nil
+		for _, x in inst.rooms[inst.at].monsters do
+			if D.hpOf(x) > 0 then
+				m = x
+			end
+		end
+		local hum = hana.p.Character:FindFirstChildOfClass("Humanoid")
+		local boss = { m = m, phase = 2, phases = 3, name = "The Test", nextPattern = math.huge }
+		local before = inst.boss
+		inst.boss = boss
+		local n3 = #h.pushes
+		D.killingString(inst, boss, hana.p, os.clock())
+		local worst, last = 0, hum.Health / hum.MaxHealth
+		for _ = 1, 65 do
+			wait(0.1)
+			local now = hum.Health / hum.MaxHealth
+			worst = math.max(worst, last - now)
+			hum.Health = hum.MaxHealth
+			last = 1
+		end
+		local marks = 0
+		for _, d in fxTo(hana.p, "telegraph", n3) do
+			marks += if d.source == "boss" then 1 else 0
+		end
+		inst.boss = before
+		check(D.cunningOf(inst) and marks == 6, "a boss on Extreme does its killing string: six marks", marks)
+		check(worst > 0.3 and worst <= D.Cunning.KILL.cap + 0.02, string.format("standing still through it takes one big bite, no more (%.0f%% of her Health)", worst * 100))
+	end
 end
 
 Harness.run(driver, h, nil, 3000)
