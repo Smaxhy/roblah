@@ -2565,7 +2565,7 @@ end
 -- a move with a play of its own has landed, r wide and k strong: the first time it is the whole of
 -- it; the ones that follow close on it are its edge and a few of its shapes
 function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
-	if not ult(I) then
+	if not ult(I) or I.beaten then
 		return
 	end
 	load()
@@ -2628,6 +2628,11 @@ BEAT["string.beat"] = function(I, d, R, W)
 	else
 		road(I, I.at, I.to, W * 2)
 	end
+end
+-- (turned, and struck back: some moves draw that themselves and never say where it landed)
+BEAT["riposte.answer"] = function(I, _d, R)
+	I.beaten = true
+	full(I, feet(I, I.at), R, { self = true })
 end
 BEAT["echo.strike"] = function(I, _d, R)
 	full(I, feet(I, I.at), R, { self = true })
@@ -2834,6 +2839,47 @@ BEAT["stance.blast"] = function(I, _d, R)
 end
 BEAT["turret.beat"] = BEAT["stance.blast"]
 -- (a line laid down waits as a line, not a ring)
+-- (a Monarch's own moves, client/ReignFx: which of their beats is the blow, which only keeps it going)
+local function holds(I, _d, R, _W, left)
+	full(I, feet(I, I.at), R)
+	if left > 1.2 then
+		stand(I, feet(I, I.at), R, left, {})
+	end
+end
+local function onThem(I, d, R, _W, left)
+	due(I)
+	stand(I, feet(I, I.at), clamp(tonumber(d.radius) or R, 6, 22), min(left, 3), { self = true })
+end
+local function lands(I, _d, R)
+	full(I, feet(I, I.at), R, {})
+end
+local function anew(I, d, R)
+	again(I, feet(I, I.at), R, tonumber(d.k) or 1)
+end
+local function comes(I, _d, R, _W, left)
+	local at = feet(I, I.at)
+	wait_(I, at, R, left)
+	X.later(left, function()
+		full(I, at, R, { sky = true }, 0.2)
+	end)
+end
+local function rayed(I, d)
+	road(I, I.at, I.to, 3, { share = if (tonumber(d.k) or 1) == 1 then 0.6 else 0.2 })
+end
+local REIGNS: { [string]: any } = {
+	pin = holds, cage = holds, chains = holds, prison = holds, shackles = holds, chord = holds, pole = holds, gag = holds, bonds = holds, bound = holds,
+	dome = standing, halo = standing, maelstrom = standing, throne = standing, snow = standing, margin = standing, roof = standing, garden = standing, clouds = standing, hush = standing, spiral = standing,
+	eye = onThem, swallow = onThem, bow = onThem, beast = onThem, mantle = onThem, heroes = onThem, blood = onThem, coil = onThem, banner = onThem, line = onThem, unseen = onThem, unbending = onThem, tailwind = onThem, bark = onThem,
+	roar = lands, coffin = lands, seal = lands, coils = lands, quake = lands, breath = lands, reap = lands, down = lands, ring = lands, fall = lands,
+	burst = anew, clear = anew, again = anew, push = anew, open = anew, strike = anew, last = anew,
+	mark = comes, up = waits, horn = waits, grove = waits, beam = rayed, range = rides,
+	prey = function(I)
+		full(I, feet(I, I.at), 5.5, {})
+	end,
+}
+local function reign(d: any): any
+	return if string.find(tostring(d.play), "^reign_") and not string.find(tostring(d.play), "_crown$") then REIGNS[tostring(d.ev)] else nil
+end
 local plainMark = BEAT["called.mark"]
 BEAT["called.mark"] = function(I, d, R, W, left)
 	if d.form == "lines" then
@@ -3014,7 +3060,7 @@ function UltFx.beat(d: any, I: any)
 		return
 	end
 	I.ultR = tonumber(d.radius) -- (how wide this beat truly is: what lands in it is drawn that wide)
-	local go = BEAT[tostring(d.play) .. "." .. tostring(d.ev)] or crown(d)
+	local go = BEAT[tostring(d.play) .. "." .. tostring(d.ev)] or crown(d) or (I.small and reign(d))
 	if not go then
 		return
 	end

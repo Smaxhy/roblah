@@ -207,6 +207,9 @@ local function play(ab: any, whose: number)
 	if big and not ab.radius and not ab.splash and not ab.play and (CLOSE[ab.kind] or ab.kind == "strike" or ab.kind == "projectile" or ab.kind == "construct" or ab.kind == "chain") then
 		size = 4
 	end
+	if ab.play == "decoy" and ab.form ~= "burst" then
+		size *= 0.45 -- (it calls them that far; what it does when it breaks is this wide: Plays.decoy)
+	end
 	local edges = if city then told.city else told.land
 	if city then
 		size = 0
