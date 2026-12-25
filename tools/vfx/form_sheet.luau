@@ -1,7 +1,7 @@
 --[[
 	THE FORM, OFFLINE: its coming, the bodies it makes and the ultimates it changes, played through
 	client/FormFx and client/FormUltFx and drawn at the moments asked for (Hunter/Forms).
-		lune run tools/vfx/form_sheet.luau <name> go:edges:3@0.3,0.85,1.0,1.3 body:fighter:0 ult:edges@0.5,0.95 [--low]
+		lune run tools/vfx/form_sheet.luau <name> go:edges:3@0.3,0.85,1.0,1.3 body:fighter:0 ult:edges@0.5,0.95 [--low] [--wide]
 		python3 tools/vfx/render_fx.py <name>
 	"go" is the coming, "body" what stays (from behind and in front), "ult" one ultimate; a class's name
 	or a Monarch's. The beats are the server's own (server/HunterLive/Reigns/FormUlts), said by hand.
@@ -140,7 +140,7 @@ for _, r in rows do
 		end
 		h.advance(0.6)
 		local i = 1
-		local eye, at = V(26, 20, 34), V(0, 4, -12)
+		local eye, at = if opt.wide then V(46, 34, 54) else V(26, 20, 34), if opt.wide then V(0, 6, -22) else V(0, 4, -12)
 		local function upTo(t: number)
 			while times[i] and times[i] <= t do
 				h.advance(0.6 + times[i])

@@ -66,6 +66,18 @@ Forms.REIGN = {
 	mountain = { name = "The Peaks Close In", ult = V .. "mountain" },
 	sky = { name = "Down From the Clouds", ult = V .. "sky" },
 	dawn = { name = "Noon", ult = V .. "dawn" },
+	anvil = { name = "The Last Hammer", ult = V .. "anvil" },
+	wilds = { name = "Five Herds", ult = V .. "wilds" },
+	codex = { name = "Seven Stars, One Page", ult = V .. "codex" },
+	storm = { name = "The Eye of It", ult = V .. "storm" },
+	veil = { name = "Lights Out", ult = V .. "veil" },
+	venoms = { name = "Three Cups in One", ult = V .. "venoms" },
+	bastion = { name = "The Gate Walks", ult = V .. "bastion" },
+	tide = { name = "The Sea Comes Back", ult = V .. "tide" },
+	horizon = { name = "Five From the Edge", ult = V .. "horizon" },
+	host = { name = "All Who March", ult = V .. "host" },
+	bloom = { name = "The Tree", ult = V .. "bloom" },
+	choir = { name = "The Last Verse", ult = V .. "choir" },
 }
 function Forms.ultOf(class: string?, reign: string?, tier: number): string?
 	if tier >= 3 and reign and Forms.REIGN[reign] then
@@ -125,6 +137,18 @@ local PLAYS: { [string]: any } = {
 			winter = { timing = "again", ask = "place", def = { radius = 14, duration = 3.5 }, words = "The whole street freezes where it stands, for three and a half seconds. Only you move. Press again, or wait: all the ice breaks at once, with whoever is in it." },
 			mountain = { timing = "wait", ask = "place", def = { radius = 14, delay = 1.8 }, words = "A ring of peaks rises far around you and closes in, pushing every foe to the middle. Then the peaks fall on them." },
 			sky = { like = "leap", timing = "again", ask = "aim", def = { range = 30, radius = 9, duration = 2.2 }, words = "You go up out of sight. Nothing can touch you there. Aim, press again, and you come down through the clouds onto that spot, with a storm of feathers behind you." },
+			anvil = { timing = "again", ask = "place", def = { range = 28, radius = 9, window = 1 }, words = "An anvil the size of a house falls where you aim. The hammer falls on it three times, harder each time: press for each, or wait." },
+			wilds = { like = "wave", timing = "lasts", ask = "steer", def = { range = 28, width = 5, duration = 3.2, tick = 0.8 }, words = "Herds of great beasts run past you and over everything in front, one behind the other. They go where you point." },
+			codex = { ask = "place", def = { range = 28, radius = 11, count = 7, tick = 0.22 }, words = "Seven stars open round the place you aim at. Lines join them, and cut whatever they cross. Then the page shuts on all of it." },
+			storm = { timing = "lasts", ask = "near", def = { radius = 12, duration = 5, tick = 0.25 }, words = "For five seconds you are the eye of a storm that walks with you. It strikes the farthest first and jumps to the next. Then all of it breaks." },
+			veil = { timing = "again", ask = "move", def = { radius = 11, duration = 4 }, words = "The lights go out. For four seconds nobody finds you, and whoever you pass or cut carries your mark. Press again: every mark is cut at once." },
+			venoms = { timing = "lasts", ask = "place", def = { range = 28, radius = 11, duration = 5, tick = 0.5 }, words = "Three venoms in one pool, and it grows. The longer they stand in it, the more it hurts. When it ends, it goes off in whoever stayed." },
+			bastion = { like = "wave", timing = "again", ask = "aim", def = { range = 26, width = 6, radius = 8, duration = 3.5 }, words = "A city's gate stands in front of you, and almost nothing gets past it. Press again, or wait: it runs down the street, harder for every blow it took." },
+			tide = { like = "wave", ask = "aim", def = { range = 28, width = 6.5, delay = 1.2 }, words = "The sea goes out and takes their footing with it. Then it comes back down the whole street, and once more on its way home." },
+			horizon = { timing = "again", ask = "aim", def = { range = 34, radius = 4, presses = 5, window = 1.1 }, words = "Five arrows, shot from past the edge of sight. Aim and press for each. The last one hits hardest." },
+			host = { like = "wave", ask = "aim", def = { range = 28, width = 6.5 }, words = "The whole host rides from behind you, through everything in front, turns round at the end of the street and rides back." },
+			bloom = { timing = "lasts", ask = "place", def = { radius = 11, duration = 6, tick = 0.5 }, words = "A tree as tall as a tower grows where you stand. Its shade mends your people, its roots hold your foes, and at the end all its fruit falls." },
+			choir = { timing = "again", ask = "beat", def = { radius = 12, beats = 4, beat = 0.7 }, words = "Four beats, each wider than the last. Press on the beat: that one is sung by everyone, hits harder and mends." },
 			dawn = { timing = "lasts", ask = "place", def = { radius = 10, duration = 6, tick = 0.5 }, words = "The sun stands still over you for six seconds. In its light your people can't fall, and their wounds close. Foes in it burn, and the last second burns most." },
 		},
 	},
@@ -146,6 +170,7 @@ end
 local POWER = {
 	skyline = 0.42, skydown = 0.6, doors = 0.56, stand = 1, arrow = 1.05, light = 0.44,
 	edges = 0.62, furnace = 0.6, winter = 0.68, mountain = 0.33, sky = 0.38, dawn = 0.46,
+	anvil = 0.5, wilds = 0.5, codex = 0.5, storm = 0.5, veil = 0.5, venoms = 0.5, bastion = 0.5, tide = 0.5, horizon = 0.5, host = 0.5, bloom = 0.5, choir = 0.5,
 }
 for _, p in PLAYS do
 	for form, f in p.forms do
@@ -179,7 +204,8 @@ for class, c in Forms.CLASS do
 		row(k[1], k[2], { class }, 2, element, slot)
 	end
 end
-local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy" }
+local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy",
+	anvil = "earth", wilds = "physical", codex = "mana", storm = "lightning", veil = "void", venoms = "venom", bastion = "holy", tide = "water", horizon = "physical", host = "mana", bloom = "life", choir = "sound" }
 for id, r in Forms.REIGN do
 	row(r.ult, r.name, nil, 3, ELEMENT[id])
 end

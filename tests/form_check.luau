@@ -271,6 +271,57 @@ if want(3) then
 	end
 end
 
+print("4. each Monarch's own")
+if want(4) then
+	local ids = {}
+	for id in Forms.REIGN do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	check(#ids == 18, "all eighteen have an ultimate only the form has", #ids)
+	for _, id in ids do
+		if process.args[2] and process.args[2] ~= "all" and process.args[2] ~= id then
+			continue
+		end
+		local sub, class
+		for s, r in Reign.byId do
+			if r.id == id then
+				sub, class = s, Subs.byId[s].class
+			end
+		end
+		be(sub, class, 3)
+		local old = att("AbilityIdG")
+		foe()
+		full()
+		table.clear(PW.playHelpers.cools[player] or {})
+		F.gauge(session, 100)
+		local from = #env.serverLog.all + 1
+		local r = z()
+		check(r.ok and att("UpForm") == 3 and att("AbilityIdG") == Forms.REIGN[id].ult and att("AbilityIdG") ~= old, id .. ": " .. Forms.REIGN[id].name, r.error or att("AbilityIdG"))
+		tick(1.7)
+		local gave = ult()
+		local said_: { [string]: number }, order = {}, {}
+		for i = from, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "play" and e.play == "form_reign" then
+				if not said_[e.ev] then
+					table.insert(order, e.ev)
+				end
+				said_[e.ev] = (said_[e.ev] or 0) + 1
+			end
+		end
+		local l = {}
+		for _, ev in order do
+			table.insert(l, ev .. " x" .. said_[ev])
+		end
+		check(#order >= 2 or #order == 1 and said_[order[1]] >= 4, id .. ": it is seen from its first beat to its last", table.concat(l, ", "))
+		check(gave > 14278 * 14 and gave < 14278 * 34, id .. ": worth 14 to 34 of a hundred of an S Gate's boss", gave / 14278)
+		print(string.format("          %s: %.0f%% of an S Gate's boss (%s)", id, gave / 14278, table.concat(l, ", ")))
+		tick(24)
+		check(att("UpForm") == nil and att("AbilityIdG") == old, id .. ": all of it back after", att("AbilityIdG"))
+	end
+end
+
 print("5. the end of it")
 if want(5) then
 	be(SUBOF.mage, "mage", 2)
@@ -316,7 +367,11 @@ if want(6) then
 		end
 		for up = TIER or 0, TIER or 3 do
 			local sub = if up == 0 then nil else SUBOF[class]
-			local function fight(form: boolean): number
+			-- so long is fought each time, whatever has fallen by then: how much was done in it. (The time
+			-- one boss takes jumps from 40 to 200 seconds with whether the MP lasts to its end, so it says
+			-- nothing about a form. What is done in the same time does.)
+			local LONG = if up == 3 then 45 else 60
+			local function fight(form: boolean): (number, number?)
 				be(sub, class, up)
 				local m = foe()
 				m.boss = true
@@ -329,7 +384,8 @@ if want(6) then
 				local log, logT = "", 10
 				local next = { Q = 0.4, E = 1.2, R = 2, G = 3.2 }
 				local tried = false
-				while t < 400 do
+				local fell: number? = nil
+				while t < LONG do
 					hum.Health = hum.MaxHealth
 					if form and not tried and t >= 2 then
 						tried = z().ok
@@ -354,8 +410,8 @@ if want(6) then
 						local mp = PW.playHelpers.mana(player)
 						log ..= string.format(" %.0fk/%.0f%%", done / 1000, 100 * mp.cur / mp.max)
 					end
-					if done >= HEALTH then
-						break
+					if done >= HEALTH and not fell then
+						fell = t
 					end
 				end
 				if process.env.TRACE then
@@ -373,21 +429,24 @@ if want(6) then
 						print("        with " .. id .. " x" .. n)
 					end
 				end
-				return t
+				return done, fell
 			end
 			-- (the middle one of each, so that one unlucky fight, out of MP or out of reach, says nothing)
 			local xs, ys, each = {}, {}, ""
 			for i = 1, TIMES do
-				xs[i], ys[i] = fight(false), fight(true)
-				each ..= string.format(" %.0f/%.0f", xs[i], ys[i])
+				local fx, fy
+				xs[i], fx = fight(false)
+				ys[i], fy = fight(true)
+				each ..= string.format("  %.0f%% %s and %.0f%% %s", xs[i] / HEALTH * 100, if fx then string.format("(fell at %.0f s)", fx) else "", ys[i] / HEALTH * 100, if fy then string.format("(at %.0f s)", fy) else "")
 			end
 			table.sort(xs)
 			table.sort(ys)
 			local mid = math.ceil(TIMES / 2)
 			local a, b = xs[mid], ys[mid]
-			print(string.format("          %-9s %-4s %-9s %5.0f s without, %5.0f s with one form: %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, sub or "", a, b, 100 * (1 - b / a), each))
-			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
-			check(b > a * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
+			-- (a / b: how long the same boss takes with it, of how long it takes without)
+			print(string.format("          %-9s %-4s %-13s in %d s: %3.0f%% of an S Gate's boss without, %3.0f%% with one form: it falls %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, sub or "", LONG, a / HEALTH * 100, b / HEALTH * 100, 100 * (1 - a / b), each))
+			check(a < b * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", a / b)
+			check(a > b * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", a / b)
 		end
 	end
 end

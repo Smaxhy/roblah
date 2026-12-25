@@ -349,7 +349,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 		end
 		return st
 	end
-	-- (the ultimate a Monarch only has while the form is on: Hunter/Forms)
+	-- (the ultimate a Monarch only has while the form is on: Hunter/Forms. Twelve of them: FormCrowns)
 	P.R.form_reign = function(c: any, ab: any, form: string)
 		local st = stateFor(c.player, form, ab)
 		kinds[form].awake(c, ab, st)
@@ -369,6 +369,9 @@ function Reigns.install(PW: any, H: any, L: any): any
 			end
 		end
 	end
+	require(script:WaitForChild("FormCrowns"))(T, kinds, function(): any
+		return R.forms
+	end)
 
 	-- ── hooked into the calls Plays already gets ──
 	local onHurt, struck, step, clear = P.onHurt, P.struck, P.step, P.clear
