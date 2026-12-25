@@ -888,6 +888,18 @@ function Dungeon.install(L: any)
 		return session and session.profile and session.profile.Data and session.profile.Data.life, session
 	end
 
+	-- what a fall with no help costs: the life, or one of two (Easy)
+	function G.fallCosts(player: Player, whose: string): string
+		local life = lifeOfPlayer(player)
+		local ok, lives = pcall(function()
+			return sim:livesOf(life)
+		end)
+		if ok and lives and lives.left > 1 then
+			return if whose == "their" then "they lose one of their lives" else "you lose one of your lives"
+		end
+		return if whose == "their" then "their life ends" else "this life ends"
+	end
+
 	-- everyone still on their feet in a dungeon
 	local function standing(inst: any): { Player }
 		local out = {}
@@ -5204,7 +5216,7 @@ function Dungeon.install(L: any)
 		-- (down, with the others still fighting: you wait for a hand up; nobody walks out of it)
 		if inst.players[player] == "down" then
 			local left = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock()))
-			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", left, if safeGate(inst) then "you are pulled out, alive" else "this life ends"), tone = "danger" })
+			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", left, if safeGate(inst) then "you are pulled out, alive" else G.fallCosts(player, "your")), tone = "danger" })
 			return
 		end
 		inst.players[player] = "fled"
@@ -6532,8 +6544,8 @@ function Dungeon.install(L: any)
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
 		local safe = safeGate(inst)
-		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else "their life ends"), "danger")
-		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else "this life ends"), tone = "danger" })
+		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else G.fallCosts(player, "their")), "danger")
+		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else G.fallCosts(player, "your")), tone = "danger" })
 		-- (nobody came: the life ends where it fell; a practice Gate only pulls you out)
 		inst.downAt = inst.downAt or {}
 		local at0 = os.clock()
@@ -6986,7 +6998,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		if down and not inst.done then
-			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or %s", BLEED_OUT, if safeGate(inst) then "you are pulled out" else "this life ends") else "You're down"
+			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or %s", BLEED_OUT, if safeGate(inst) then "you are pulled out" else G.fallCosts(player, "your")) else "You're down"
 		end
 		if inst.done then
 			out.results = G.results(inst, player)

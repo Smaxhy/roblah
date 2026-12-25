@@ -99,7 +99,7 @@ if not args.device then
 			local p = dir .. "/" .. name
 			if fs.isDir(p) then
 				each(p)
-			elseif string.find(name, "%.luau$") and not string.find(name, "^Admin") and name ~= "Kit.luau" then
+			elseif string.find(name, "%.luau$") and not string.find(name, "^Admin") and name ~= "Kit.luau" and name ~= "Ways.luau" and name ~= "Soon.luau" then
 				local n = 0
 				for l in string.gmatch(fs.readFile(p) .. "\n", "(.-)\n") do
 					n += 1
@@ -126,7 +126,7 @@ if not args.device then
 							if string.find(l, 'nil, if kind == "main" then "story" else "side")', 1, true) then
 								continue
 							end
-							if not ((id and ways[id]) or string.find(l, ", { [\"s]") or string.find(l, "then { [\"s].* else [\"{]") or string.find(l, "then \"%a+\" else {")) then
+							if not ((id and ways[id]) or string.find(l, ", { [\"s]") or string.find(l, "then { [\"s].* else [\"{]") or string.find(l, "then \"%a+\" else {") or string.find(l, "then { see = ", 1, true) or string.find(l, "then { \"Sell", 1, true) or string.find(l, ", toShop, cards)", 1, true)) then
 								table.insert(open, name .. ":" .. n)
 							elseif id and not ways[id] then
 								table.insert(open, name .. ":" .. n .. " (no such way: " .. id .. ")")

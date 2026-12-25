@@ -1669,6 +1669,9 @@ function HunterLive.install(S)
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
+		pcall(function()
+			player:SetAttribute("LivesLeft", sim:livesOf(life).left) -- (Easy has two: the warnings say so)
+		end)
 		model:SetAttribute("Rank", prank)
         -- A pair of illuminated service pins follows the torso through outfits.
         local torso=model:FindFirstChild("Torso") or model:FindFirstChild("UpperTorso")

@@ -367,16 +367,8 @@ Looks.EYE_SHAPES = {
 	{ id = "rings", name = "Ringed" },
 	{ id = "void", name = "Void Light" },
 }
--- a little shade in the middle of the face (the drawn dots have none unless you pick one)
+-- (the owner: "no noses and ears". The field stays for the saves that have one; it only says none)
 Looks.NOSES = {
-	{ id = "auto", name = "To suit the eyes" },
-	{ id = "soft", name = "Soft" },
-	{ id = "button", name = "Button" },
-	{ id = "snub", name = "Snub" },
-	{ id = "straight", name = "Straight" },
-	{ id = "sharp", name = "Sharp" },
-	{ id = "long", name = "Long" },
-	{ id = "wide", name = "Wide" },
 	{ id = "none", name = "None" },
 }
 Looks.MOUTHS = {
@@ -1417,10 +1409,10 @@ Looks.PRESENCE = {
 	{ id = "plain", name = "Keep it plain" },
 }
 
--- WHOLE FACES, READY: one press sets the eyes, the mood, the mouth, the brows, the nose and the marks
+-- WHOLE FACES, READY: one press sets the eyes, the mood, the mouth, the brows and the marks
 -- (all of them free ones). A choice of many fields at once: Looks.GROUPS, Looks.with, Looks.wearing.
-local function face(id: string, name: string, eyes: string, mood: string, mouth: string, brows: string, nose: string, marks: string?): any
-	return { id = id, name = name, look = { eyeShape = eyes, face = mood, mouth = mouth, brows = brows, nose = nose, marks = marks or "none" } }
+local function face(id: string, name: string, eyes: string, mood: string, mouth: string, brows: string, _nose: string, marks: string?): any
+	return { id = id, name = name, look = { eyeShape = eyes, face = mood, mouth = mouth, brows = brows, nose = "none", marks = marks or "none" } }
 end
 Looks.READY_FACES = {
 	face("fresh", "Fresh Start", "bright", "calm", "auto", "straight", "soft"),
@@ -1452,7 +1444,7 @@ Looks.READY_FACES = {
 	face("dot_cool", "Classic, Cool", "dot", "calm", "p_smirk", "flat", "none"),
 }
 Looks.DEFAULT = {
-	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", nose = "auto", brows = "straight",
+	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", nose = "none", brows = "straight",
 	hair = "k_messy", hairDye = "jet", hairTint = "none", hairDye2 = "white",
 	top = "jacket", topColor = "charcoal", trim = "mana",
 	bottom = "cargo", bottomColor = "black",
@@ -1526,7 +1518,7 @@ end
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "readyFace", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "nose", "brows", "beard", "marks", "extra" } },
+	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "readyFace", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "brows", "beard", "marks", "extra" } },
 	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "hairTint", "hairDye2", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
 	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },

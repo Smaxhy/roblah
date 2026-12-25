@@ -654,6 +654,12 @@ function App.start()
 	state.world = hello.world
 	state.crew = hello.crew
 	state.isAdmin = hello.isAdmin == true
+	-- (whoever can switch the models on is told when Roblox is blocking them)
+	if Theme.isHunter() and (state.isAdmin or game:GetService("RunService"):IsStudio()) then
+		pcall(function()
+			(require(script.Parent:WaitForChild("UI"):WaitForChild("MeshNotice")) :: any).start(playerGui)
+		end)
+	end
 	state.surnames = hello.surnames
 	hud.setWorld(state.world)
 
@@ -2578,6 +2584,16 @@ function App.start()
 
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
+	function actions.sellWeak(after)
+		local res = call("sellWeak", {})
 		if res then
 			applyResponse(res)
 			if after then

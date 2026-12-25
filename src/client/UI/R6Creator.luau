@@ -683,46 +683,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			pick(field, o.id)
 		end)
 	end
-	-- Local looks only. Keep the player's body, face, hair, equipment and accessories.
-	local function travelSets(section: Instance)
-		header(section, "Travel collection", -2, "Owned items only  ·  Undo to revert")
-		local g=grid(section,-1,UDim2.fromOffset(128,43))
-		for i,row in {
-			{"Breakwater","windbreaker","cargo","boots","work","bucket_hat","pack","teal","midnight","gold"},
-			{"Cinder","duster","tactical_pants","knee_boots","leather","goggles","lantern","charcoal","black","orange"},
-			{"First snow","puffer","joggers","hightops","gloves","fur_hat","long_scarf","ivory","navy","mana"},
-			{"Sun court","battle_robe","split_robe","curled","silk","circlet","scrolls","garnet","plum","gold"},
-			{"Courier","varsity","jeans","runners","fingerless","headphones","guitar_case","royal","denim","cream"},
-			{"Orchid","cardigan","wide","loafers","none","hairpin","school_bag","lavender","forest","ivory"},
-			{"Trail guide","sleeveless_hoodie","cargo","boots","work","bandana","pack","olive","khaki","rust"},
-			{"After hours","waistcoat","slacks","dress","silk","beret","half_cape","midnight","black","silver"},
-			{"Fern","trench","baji","tabi","wraps","sedge_hat","lantern","forest","charcoal","jade"},
-		} do
-			local outfit={top=row[2],bottom=row[3],shoes=row[4],gloves=row[5],headwear=row[6],back=row[7],
-				topColor=row[8],bottomColor=row[9],backColor=row[10],trim=row[10]}
-			local on=true
-			for key,id in outfit do
-				if look[key]~=id and not locked(key,id) then on=false end
-			end
-			local b=chip(g,row[1],on,ACCENT_DEEP,function()
-				local nextLook=snapshot()
-				for key,id in outfit do
-					if not locked(key,id) then nextLook[key]=id end
-				end
-				remember()
-				lastPick=nil
-				setLook(nextLook)
-				buyBar()
-			end,i)
-			for k=1,3 do
-				local rgb=Looks.color("PALETTE",row[k+7])
-				if rgb then
-					make("Frame",{Position=UDim2.new(.5,(k-2)*15-6,1,-7),Size=UDim2.fromOffset(12,3),
-						BorderSizePixel=0,BackgroundColor3=c3(rgb)},b)
-				end
-			end
-		end
-	end
 	local function fieldSection(order: number, field: string)
 		local CELL = if LookPics.has(field) then UDim2.fromOffset(108, 122) else UDim2.fromOffset(160, 40)
 		local listName = Looks.listOf(field)
@@ -730,28 +690,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local cur = Looks.chosen(look, field)
 		local section = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, body)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, section)
-		if field=="top" then travelSets(section) end
-		if field == "topColor" then
-			header(section, "Expedition dyes", -2, "Five pieces · undo to revert")
-			local dyes = grid(section, -1, UDim2.fromOffset(112, 33))
-			for i, palette in {
-				{"Caldera","charcoal","black","rust","gunmetal","orange"},
-				{"Sea glass","teal","midnight","navy","steel","mint"},
-				{"Imperial","garnet","shadow","crimson","bronze","gold"},
-				{"Frost","ivory","slate","sky","silver","mana"},
-				{"Warren","forest","brown","olive","gunmetal","cream"},
-				{"Eclipse","shadow","black","plum","charcoal","lavender"},
-			} do
-				local on = look.topColor == palette[2] and look.bottomColor == palette[3] and look.backColor == palette[4] and look.armorColor == palette[5] and look.trim == palette[6]
-				chip(dyes, palette[1], on, ACCENT_DEEP, function()
-					remember()
-					local nextLook = snapshot()
-					nextLook.topColor, nextLook.bottomColor = palette[2], palette[3]
-					nextLook.backColor, nextLook.armorColor, nextLook.trim = palette[4], palette[5], palette[6]
-					setLook(nextLook)
-				end, i)
-			end
-		end
 		header(section, Looks.LABELS[field] or field, 0, cur and cur.name or nil)
 		if SWATCH_LISTS[listName] then
 			swatches(section, 1, field, listName)
