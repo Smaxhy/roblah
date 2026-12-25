@@ -1746,7 +1746,7 @@ return function(K: any): any
 		B.burst(I, at, R, { self = true })
 	end
 	function B.gate(I: any, at: Vector3, R: number)
-		B.burst(I, at, R, {})
+		B.burst(I, at, tonumber(I.def.radius) or min(R, 8), {})
 	end
 	function B.thrown(I: any, a: Vector3, b: Vector3, time: number)
 		local S = begin(I, time + 0.25, 0.2)

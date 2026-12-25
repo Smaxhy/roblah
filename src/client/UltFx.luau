@@ -2525,13 +2525,15 @@ local function handOver(I: any, spots: { Vector3 })
 		end
 		burst(I, feet(I, was), 10, {})
 	else
-		-- (thrown or struck: where it lands, up to three of them)
+		-- (thrown or struck: where it lands, up to three of them. A big ordinary one that strikes only one is
+		-- drawn no wider than that one)
+		local wide = if I.small then (tonumber(ab.radius) or tonumber(ab.splash) or 5.5) else max(a, 10)
 		for i, p in spots do
 			local q = feet(I, p)
 			if i == 1 then
-				burst(I, q, max(a, 10), { sky = ab.shape == "strike" })
+				burst(I, q, wide, { sky = ab.shape == "strike" })
 			elseif i <= 3 then
-				again(I, q, max(a, 10))
+				again(I, q, wide)
 			end
 		end
 	end
@@ -2570,7 +2572,7 @@ function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
 	local p = feet(I, at)
 	r = max(r, tonumber(I.ultR) or 0)
 	if r >= 4 and due(I, nil, r) then
-		burst(I, p, max(r, 7), { self = near(I, p) })
+		burst(I, p, if I.small then r else max(r, 7), { self = near(I, p) })
 	else
 		again(I, p, max(r, 4), k)
 	end

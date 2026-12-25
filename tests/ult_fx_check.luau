@@ -204,7 +204,7 @@ local function play(ab: any, whose: number)
 		table.insert(told[what], { p = p, r = r, t = h.now() })
 	end
 	local beats, size = Takes.of(ab, whose)
-	if big and not ab.radius and not ab.play and CLOSE[ab.kind] then
+	if big and not ab.radius and not ab.splash and not ab.play and (CLOSE[ab.kind] or ab.kind == "strike" or ab.kind == "projectile" or ab.kind == "construct" or ab.kind == "chain") then
 		size = 4
 	end
 	local edges = if city then told.city else told.land
