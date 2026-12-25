@@ -137,6 +137,7 @@ end
 -- where it lands: a flash, the element's flourish, the ring as wide as it reached
 local function land(I: any, at: Vector3, r: number, k: number?)
 	K.land(I, at, r, k or 1)
+	Watch.try("UltFx: hit", (require(script.Parent:WaitForChild("UltFx")) :: any).hit, I, at, r, k)
 	K.landSound(I, at, 0.6)
 end
 local function small(I: any, at: Vector3)
@@ -1514,7 +1515,9 @@ function PlayFx.on(d: any): boolean
 		return false
 	end
 	local ok, err = pcall(function()
-		f(d, K.info(d))
+		local I = K.info(d)
+		f(d, I)
+		Watch.try("UltFx: beat", (require(script.Parent:WaitForChild("UltFx")) :: any).beat, d, I)
 	end)
 	if not ok then
 		warn("[PlayFx] " .. d.play .. " " .. tostring(d.ev) .. ": " .. tostring(err))
