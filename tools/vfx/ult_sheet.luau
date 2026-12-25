@@ -5,6 +5,7 @@
 		lune run tools/vfx/ult_sheet.luau <name> id [id ...] [--low] [--base] [--mine] [--root=DIR] [--t=0.1,0.4,...] [--noimages]
 		python3 tools/vfx/render_fx.py <name> [--true] [--floor=bright] [--out=PATH]
 	--mine: from where the player looks. --root: another checkout's src (a sheet of how it was).
+	--takes=FILE: the beats of the plays (tests/move_play_check beats FILE), for moves that have one.
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -25,6 +26,8 @@ for _, a in process.args do
 		end
 	elseif string.sub(a, 1, 7) == "--root=" then
 		opt.root = string.sub(a, 8)
+	elseif string.sub(a, 1, 8) == "--takes=" then
+		opt.takes = string.sub(a, 9)
 	elseif string.sub(a, 1, 2) == "--" then
 		opt[string.sub(a, 3)] = true
 	elseif not name then
@@ -45,6 +48,7 @@ local WEAPON = { fighter = "plain_katana", mage = "mana_staff", assassin = "shad
 local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = #times + 1, w = 340, h = 230 } }
 h.capture = true
 local A = h.Abilities
+local Takes = opt.takes and require("./ult_takes")(opt.takes)
 for _, id in ids do
 	local ab = A.byId[id]
 	if not ab then
@@ -61,7 +65,7 @@ for _, id in ids do
 	local to = if lane then at + V(0, 0, -L) elseif aimed then at + V(0, 0, -math.clamp(L * 0.7, 6, 40)) else at + V(0, 0, -8)
 	local mid = if lane then at + V(0, 0, -L / 2) elseif aimed then to else at
 	local far = if lane then L * 0.62 else R * 1.25 + 8
-	local eye = mid + V(far * 0.75, far * 0.7, far * 0.85)
+	local eye = mid + V(far * 0.62, far * 0.5, far * 0.72)
 	local look = mid
 	if opt.mine then
 		eye, look = at + V(3, 6.5, 17), at + V(0, 1, -20)
@@ -99,8 +103,40 @@ for _, id in ids do
 	c.cast = cast
 	h.SkillFx.cast(c)
 	h.advance(t0 + cast * 0.85)
-	shoot(string.format("%s  %s %s %s R%d", ab.name, ab.kind, ab.shape or "", ab.element or "", if lane then L else R))
+	shoot(string.format("%s  %s %s %s R%d %s", ab.name, ab.kind, ab.shape or "", ab.element or "", if lane then L else R, if ab.play then ab.play .. " " .. tostring(ab.form) else ""))
 	h.advance(t0 + cast)
+	if ab.play and Takes then
+		-- (its beats: seen just before the biggest of them, as it lands, and after)
+		local list = Takes.of(ab)
+		local main, best = 0, -1
+		for _, m in list do
+			local r = tonumber(m.d.radius) or (if m.d.width or m.d.lines then 3 else 0)
+			if m.d.fx == "play" and not m.d.time and r >= best * (if m.d.left then 1.01 else 1) then
+				main, best = m.t, r
+			end
+		end
+		local at_ = {}
+		for _, t in times do
+			table.insert(at_, main + t)
+		end
+		local i = 1
+		for _, t in at_ do
+			while list[i] and list[i].t <= t do
+				h.advance(t0 + cast + list[i].t)
+				local d = list[i].d
+				if d.fx == "ability" then
+					h.SkillFx.play(d)
+				else
+					h.optional("PlayFx").on(d)
+				end
+				i += 1
+			end
+			h.advance(t0 + cast + t)
+			shoot(string.format("+%.2f of %.1f", t - main, main))
+		end
+		h.advance(t0 + cast + at_[#at_] + 6)
+		continue
+	end
 	h.SkillFx.play(msg)
 	local lead = tonumber(ab.delay) or 0
 	for _, t in times do

@@ -397,20 +397,33 @@ local function stroke(S: any, a: Vector3, b: Vector3, w0: number, w1: number, o:
 	end
 	line(S, o)
 end
--- a stain of the element on the floor: soft-edged by its lobes, gone as it fades
+-- a stain of the element on the floor: one thin round of it, its rim blurred, and blots all over it
+-- (never two rounds: where they'd overlap you'd see both)
 local function stain(S: any, at: Vector3, R: number, color: Color3, tr: number, t0: number, life: number)
-	local lobes = num(S, 5, 1)
-	for i = 0, lobes - 1 do
-		local a = i * 2.1 + S.num
-		local r = if i == 0 then R * (if S.arc then 0.42 else 0.72) else R * (0.3 + S.r() * 0.16)
-		local mid = if i == 0 then (if S.arc then at + S.dir * R * 0.5 else at) else at + S.way(a) * (R * 0.94 - r)
-		local seat = F(mid + UP * (0.03 + i * 0.008)) * A(0, 0, pi / 2)
-		solid(S, { name = "UltFloor", shape = CYL, size = V(0.05, r * 0.4, r * 0.4), cf = seat, color = color, tr = 1, t0 = t0 + i * 0.03, life = life, f = function(p, k, t)
-			local g = out3(t / 0.22) * r * 2
-			p.Size = V(0.05, g, g)
-			p.CFrame = seat
-			return 1 - (1 - tr) * clamp((1 - k) / 0.4, 0, 1)
-		end })
+	local mid = if S.arc then at + S.dir * R * 0.5 else at
+	local r = R * (if S.arc then 0.4 else 0.74)
+	local seat = F(mid + UP * 0.03) * A(0, 0, pi / 2)
+	local thin = max(tr, 0.42)
+	solid(S, { name = "UltFloor", shape = CYL, size = V(0.05, r * 0.4, r * 0.4), cf = seat, color = color, tr = 1, t0 = t0, life = life, f = function(p, k, t)
+		local g = out3(t / 0.22) * r * 2
+		p.Size = V(0.05, g, g)
+		p.CFrame = seat
+		return 1 - (1 - thin) * clamp((1 - k) / 0.4, 0, 1)
+	end })
+	local arc = S.arc
+	S.arc = nil
+	hoop(S, { at = mid + UP * 0.1, r = function(_, t)
+		return out3(t / 0.22) * r
+	end, w = clamp(R * 0.16, 1.2, 5.5), n = 6, least = 3, soft = true, span = 1.12, t0 = t0, life = life, a = { { 0, 0 }, { 0.08, (1 - thin) * 1.25 }, { 0.6, 1 - thin }, { 1, 0 } }, c0 = color, le = 0, b = 1 })
+	S.arc = arc
+	local pic = X.sprites and X.sprites("scorch", "plane")
+	if not pic then
+		return
+	end
+	for i = 1, num(S, 9, 2) do
+		local a = i * 2.4 + S.num
+		pic.plane("scorch", { own = S.P.me, at = at + S.way(a) * R * (0.3 + 0.62 * sqrt(S.r())) + UP * 0.05, normal = UP, delay = t0 + i * 0.02, life = life, dark = true, rot = S.r() * 360, color = color,
+			size = { { 0, 2 }, { 0.1, clamp(R * (0.4 + S.r() * 0.35), 3, 10) }, { 1, 10 } }, alpha = { { 0, 0 }, { 0.08, 0.75 }, { 0.65, 0.6 }, { 1, 0 } } })
 	end
 end
 -- cracks running out: dark, wide where they begin, with the element's light cooling in them
@@ -466,21 +479,23 @@ local function side(d: Vector3): Vector3
 end
 local RISE = { { 0, 0.2 }, { 0.12, 1 }, { 0.7, 0.9 }, { 1, 0 } }
 
--- a tongue of flame: broad at its foot, torn at its top, always moving
+-- a tongue of flame: broad at its foot, bent like an S up to a point, always moving. A shape with an
+-- edge (so it is fire on a pale floor too), its light behind it and a hot one inside
 function MOTIF.fire(S, at, d, h, w, life, t0, i)
 	local P, n = S.P, side(d)
-	local function tongue(H: number, W: number, c0: Color3, c1: Color3, le: number, b: number, ph: number)
-		line(S, { t0 = t0, life = life, soft = true, le = le, b = b, c0 = c0, c1 = c1, a = { { 0, 0 }, { 0.1, 1 }, { 0.65, 0.9 }, { 1, 0 } }, f = function(k, t)
-			local g = out3(t / 0.16) * (1 - k * k * 0.45) * (0.88 + 0.12 * sin(t * 13 + i * 2 + ph))
-			local lick = n * sin(t * 7.3 + i * 1.9 + ph) * W * 0.55
-			local top = at + UP * H * g + d * H * 0.16 + lick
-			return at - UP * H * 0.16, top, W * 1.25, W * 0.16, UP + d * 0.2, UP - lick.Unit * 0.7, H * 0.3 * g
+	local function tongue(H: number, W: number, tip: number, soft: boolean, c0: Color3, c1: Color3, le: number, b: number, ph: number, strong: number)
+		line(S, { t0 = t0, life = life, soft = soft, le = le, b = b, c0 = c0, c1 = c1, a = { { 0, 0 }, { 0.08, strong }, { 0.68, strong * 0.95 }, { 1, 0 } }, f = function(k, t)
+			local g = out3(t / 0.16) * (1 - k * k * 0.5) * (0.86 + 0.14 * sin(t * 13 + i * 2 + ph))
+			local lick = n * sin(t * 6.1 + i * 1.9 + ph)
+			local top = at + UP * H * g + d * H * 0.2 + lick * W * 0.7
+			return at - UP * H * 0.05, top, W * (1 - k * 0.35), tip, UP - lick * 0.75, UP + lick * 0.9 + d * 0.25, H * 0.36 * g
 		end })
 	end
-	tongue(h, w * 1.5, P.hue, P.deep, 0.22, 1.5, 0)
 	if S.tier ~= "low" then
-		tongue(h * 0.62, w * 0.75, P.accent, P.hue, 0.75, 2.6, 1.3)
+		tongue(h * 1.15, w * 3, w, true, P.hue, P.deep, 0.15, 1.3, 0, 0.8)
 	end
+	tongue(h, w * 1.35, 0.04, false, P.hue, P.hue:Lerp(P.deep, 0.35), 0.12, 1.35, 0, 1)
+	tongue(h * 0.6, w * 0.7, 0.03, false, P.accent:Lerp(P.hot, 0.5), P.accent, 0.5, 2.4, 0.5, 1)
 end
 -- a spire of ice: it stands up in a tenth of a second and stays, a white edge down its side
 function MOTIF.frost(S, at, d, h, w, life, t0, i)
@@ -588,7 +603,7 @@ function MOTIF.void(S, at, d, h, w, life, t0, _i)
 		local g = out3(t / 0.2)
 		local shut = out3((t - 0.12) / 0.3)
 		local tip = at + UP * h * g * (1 - 0.12 * shut) - d * h * (0.12 + 0.42 * shut) * g
-		return at + d * w * 0.4, tip, min(0.85, w * 0.5), 0.04, UP + d * 0.35, -d * (0.4 + shut) + UP * 0.4, h * 0.34 * g
+		return at + d * w * 0.4, tip, clamp(w * 0.5, 0.5, 1.6), 0.04, UP + d * 0.35, -d * (0.4 + shut) + UP * 0.4, h * 0.34 * g
 	end })
 end
 -- a stalk that bends over and lets a drop fall
@@ -599,9 +614,9 @@ function MOTIF.venom(S, at, d, h, w, life, t0, i)
 	line(S, { t0 = t0, life = life, le = 0.05, b = 1.1, c0 = P.deep:Lerp(P.hue, 0.25), c1 = P.hue, a = { { 0, 1 }, { 0.85, 1 }, { 1, 0 } }, f = function(k, t)
 		local g = out3(t / 0.24)
 		local e = at:Lerp(tip, g) + UP * sin(t * 4 + i) * 0.12 * h * 0.3 - UP * clamp((k - 0.8) / 0.2, 0, 1) * h * 0.8
-		return at, e, min(0.95, w * 0.75), 0.16, UP, bent.Unit - UP * 0.7, h * 0.42 * g
+		return at, e, clamp(w * 0.75, 0.6, 2.4), 0.16, UP, bent.Unit - UP * 0.7, h * 0.42 * g
 	end })
-	local r = clamp(w * 0.62, 0.35, 1.7)
+	local r = clamp(w * 0.7, 0.45, 2.8)
 	solid(S, { shape = BALL, size = V(r, r, r) * 0.2, cf = F(at - UP * 3), color = P.hue, tr = 0.08, t0 = t0 + 0.14, life = min(life, 1.5), f = function(p, k, t)
 		local fat = r * out3(t / 0.35) * (1 + sin(t * 9 + i) * 0.06)
 		local fall = clamp((k - 0.6) / 0.25, 0, 1)
@@ -620,7 +635,7 @@ function MOTIF.wind(S, at, d, h, w, life, t0, i)
 			local r = r0 * (0.6 + 0.9 * k) * (1 + j * 0.25)
 			local y = h * (0.12 + 0.85 * out3(k * 1.15)) * (0.6 + j * 0.3)
 			local p0, p1 = at + round(a) * r + UP * y, at + round(a + 2) * r + UP * (y + h * 0.22)
-			return p0, p1, 0.04, min(0.95, w * 0.7) * (1 - k * 0.5), side(round(a)) + UP * 0.2, side(round(a + 2)) + UP * 0.2, r * 0.73
+			return p0, p1, 0.04, clamp(w * 0.85, 0.5, 2.6) * (1 - k * 0.5), side(round(a)) + UP * 0.2, side(round(a + 2)) + UP * 0.2, r * 0.73
 		end })
 	end
 end
@@ -635,9 +650,9 @@ function MOTIF.water(S, at, d, h, w, life, t0, i)
 		local y = h * 1.15 * up(k)
 		return at - UP * h * 0.2, at + UP * y + d * y * 0.3, w * 2.1, w * 1.2, UP, d + UP * (0.8 - k * 1.4), y * 0.34
 	end })
-	line(S, { t0 = t0, life = whole, le = 0.4, b = 2.4, c0 = P.hue, c1 = WHITE, a = { { 0, 0.4 }, { 0.12, 1 }, { 0.7, 0.8 }, { 1, 0 } }, f = function(k)
+	line(S, { t0 = t0, life = whole, le = 0.2, b = 1.7, c0 = P.hue, c1 = P.hot:Lerp(WHITE, 0.5), a = { { 0, 0.4 }, { 0.12, 1 }, { 0.7, 0.8 }, { 1, 0 } }, f = function(k)
 		local y = h * up(k)
-		return at, at + UP * y + d * y * 0.42, 0.7, 0.2, UP, d - UP * 0.5, y * 0.4
+		return at, at + UP * y + d * y * 0.5, clamp(w * 0.9, 0.6, 3), 0.05, UP, d - UP * 0.6, y * 0.42
 	end })
 	if i % 2 == 1 then
 		Fx.later(t0 + whole * 0.35, function()
@@ -653,12 +668,12 @@ function MOTIF.life(S, at, d, h, w, life, t0, i)
 	local top = at + UP * h * 0.8 + d * h * 0.14
 	line(S, { t0 = t0, life = life, le = 0.05, b = 1.1, c0 = P.deep, c1 = P.hue, a = { { 0, 1 }, { 0.85, 1 }, { 1, 0 } }, f = function(_, t)
 		local g = out3(t / 0.3)
-		return at, at:Lerp(top, g), min(0.8, w * 0.5), 0.14, UP + side(d) * 0.4, UP - side(d) * 0.3, h * 0.28 * g
+		return at, at:Lerp(top, g), clamp(w * 0.45, 0.4, 1.4), 0.14, UP + side(d) * 0.4, UP - side(d) * 0.3, h * 0.28 * g
 	end })
 	local petals = if S.tier == "low" then 1 elseif S.tier == "base" then 2 else 3
 	for j = 1, petals do
 		local a = j / petals * 2 * pi + i
-		local s = clamp(h * 0.42, 0.8, 5)
+		local s = clamp(h * 0.5, 0.9, 7.5)
 		solid(S, { gem = "petal", shape = WEDGE, size = V(s * 0.62, s, s * 0.34), cf = F(at - UP * 4), color = if (i + j) % 3 == 0 then P.accent else P.hot:Lerp(P.hue, S.r() * 0.6), tr = 0.05, t0 = t0 + 0.18, life = max(0.3, life - 0.18), f = function(p, k, t)
 			local open = out3(t / 0.45)
 			local seat = F(top) * A(0, a + t * 0.25, 0) * A(rad(6 + 58 * open), 0, 0)
@@ -671,7 +686,7 @@ end
 -- a cut stone of mana hanging in the air over its own small figure
 function MOTIF.mana(S, at, d, h, w, life, t0, i)
 	local P = S.P
-	local s = clamp(h * 0.62, 1, 7)
+	local s = clamp(h * 0.66, 1, 10)
 	local wide = max(w * 0.95, s * 0.34)
 	local turn = S.r() * 6
 	solid(S, { gem = "double", shape = CORNER, size = V(wide, s, wide), cf = F(at - UP * 8), color = P.hue:Lerp(P.hot, (i % 3) * 0.28), tr = 0.06, t0 = t0, life = life, f = function(p, k, t)
@@ -699,7 +714,7 @@ function MOTIF.physical(S, at, d, h, w, life, t0, i)
 	local P = S.P
 	local steel = P.hot:Lerp(Color3.new(0.6, 0.64, 0.7), 0.72)
 	local lean = CFrame.lookAt(at, at + d) * A(rad(-14 - S.r() * 16), 0, 0) * A(0, S.r() * 2, 0)
-	local wide = clamp(w * 0.75, 0.5, 2.6)
+	local wide = clamp(w * 0.8, 0.6, 3.6)
 	solid(S, { shape = WEDGE, size = V(wide * 0.26, h, wide), cf = lean * F(0, h * 6, 0), color = steel, mat = M_.Metal, t0 = t0, life = life, f = function(p, k, t)
 		local fall = 1 - clamp(t / 0.1, 0, 1)
 		local rock = sin(clamp((t - 0.1) / 0.25, 0, 1) * pi * 3) * 0.05 * max(0, 1 - t * 2)
@@ -1153,7 +1168,7 @@ UltFx.LEFT = LEFT
 local function some(S: any, el: string, at: Vector3, R: number, n: number, h: number, w: number, t0: number, life: number)
 	for i = 1, num(S, n, 2) do
 		local d = S.way(i * 2.4 + S.num * 1.7)
-		MOTIF[el](S, at + d * R * (0.35 + 0.55 * S.r()), d, h * (0.7 + S.r() * 0.6), w, life * (0.7 + S.r() * 0.3), t0 + S.r() * 0.25, i)
+		MOTIF[el](S, at + d * R * (0.35 + 0.55 * S.r()), d, h * 1.5 * (0.7 + S.r() * 0.6), w * 1.3, life * (0.7 + S.r() * 0.3), t0 + S.r() * 0.25, i)
 	end
 end
 function LEFT.fire(S, at, R, t0, life)
@@ -1608,10 +1623,10 @@ local function grow(S: any, I: any, at: Vector3, R: number, n: number, life: num
 	local el = S.P.element
 	local ways = WAYS[I.def.shape or ""] or { "crown", "spokes", "spiral", "steps", "scatter" }
 	local lay = LAY[ways[S.num % #ways + 1]]
-	local top = clamp(R * 0.3, 2.6, 15) * k
+	local top = clamp(1.6 + R * 0.34, 3.4, 22) * k
 	for i, p in lay(S, R, num(S, n + S.num % 4, 5)) do
 		local h = top * p[3]
-		MOTIF[el](S, at + p[1], p[2], h, clamp(h * 0.24, 0.6, 3.2), life * (0.8 + S.r() * 0.2), p[4], i)
+		MOTIF[el](S, at + p[1], p[2], h, clamp(h * 0.26, 0.7, 5), life * (0.8 + S.r() * 0.2), p[4], i)
 	end
 end
 -- the whole of it, on a disc (or a fan)
@@ -1634,7 +1649,7 @@ local function burst(I: any, at: Vector3, R: number, o: any?)
 		tell("land", I, at, R)
 		front(S, at, R)
 		HEART[P.element](S, if S.arc then at + S.dir * R * 0.45 else at, if S.arc then R * 0.5 else R, tall(R), life)
-		grow(S, I, at, R, 12, life + 0.3, 1)
+		grow(S, I, at, R, 14, life + 0.4, 1)
 		Fx.light(at + UP * 3, P.hot, 5, R * 0.7, min(60, R * 1.5), 0.6)
 		kick(P, at, 1)
 	end
@@ -1681,7 +1696,7 @@ local function stand(I: any, at: Vector3, R: number, seconds: number, o: any?)
 		end
 		i += 1
 		S.num = P.num + i
-		grow(S, I, at, R, 7, min(every * 1.25, T - S.t + 0.2), 0.55)
+		grow(S, I, at, R, 9, min(every * 1.4, T - S.t + 0.2), 0.62)
 		if i % 2 == 0 then
 			front(S, at, R, { stay = 0.15, light = true, slow = 1.6 })
 		end
