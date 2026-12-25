@@ -124,7 +124,7 @@ A boss on Easy, Medium and Hard is set for a **normal player**, alone: middling 
 | Its own arm while a mark falls | down | down | down | swings |
 | Phases, E to S | 2 to 3 | 4 | 4 | 3 to 6 |
 
-**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one, and while it changes it braces for 5 seconds and lets a fifth of a blow through, unless it is left open. So a very strong build still sees every phase, and nothing is taken from its weapon for it.
+**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one. While its scene runs, and a second and a half after it, nothing reaches it at all, and it shows: a pale light round its body, its bar dimmed. Then it stands open for 3 seconds. So a very strong build still sees every phase and is paid for the wait, and nothing is taken from its weapon for it.
 
 From a full bar nobody falls in under four seconds, except on Extreme. **Extreme** has fixed numbers of its own: 2.7 times Medium's base Health and 1.6 times its blows, before what `BossCunning` adds. It is meant for good hands or great gear.
 

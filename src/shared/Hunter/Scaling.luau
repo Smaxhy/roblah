@@ -579,7 +579,7 @@ Scaling.EASE = {
 -- hard, takes it past the next one. While its scene runs, and `after` seconds more, nothing reaches it at
 -- all, and it shows (a light round its body, its bar dimmed); then it stands open for `open` seconds: who
 -- waited is paid for it.
-Scaling.PHASE = { after = 1.2, open = 3 }
+Scaling.PHASE = { after = 1.5, open = 3 }
 -- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
 -- was where somebody on Extreme is fighting it)
 Scaling.EASE_CROWD = 0.75
