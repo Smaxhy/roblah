@@ -954,5 +954,55 @@ do
 	PlayerAnim.release(me)
 end
 
+-- the owner: "walking animations don't work till you swing". On the live client a character is there a
+-- moment before its joints: taken up too early, it stood stiff until the first blow looked again
+section("a body that comes in pieces walks as soon as it is whole")
+do
+	local body = R6Rig.build({ weapon = "hunter_sword" }, { name = "InPieces" })
+	local parts = {}
+	for _, d in body:GetDescendants() do
+		if d:IsA("Motor6D") and table.find(JOINTS, d.Name) then
+			table.insert(parts, { m = d, home = d.Parent })
+			d.Parent = nil
+		end
+	end
+	body.Parent = world
+	check(PlayerAnim.want(body) == nil and PlayerAnim.tracked[body] == nil, "with no joints yet, nothing to pose")
+	-- (the hips come last)
+	local late = {}
+	for _, x in parts do
+		if x.m.Name == "Left Hip" or x.m.Name == "Right Hip" then
+			table.insert(late, x)
+		else
+			x.m.Parent = x.home
+		end
+	end
+	for _ = 1, 10 do
+		PlayerAnim.step(DT)
+	end
+	local tp = PlayerAnim.tracked[body]
+	check(tp ~= nil, "taken up by itself once the joints are there, with no blow struck")
+	for _, x in late do
+		x.m.Parent = x.home
+	end
+	for _ = 1, 10 do
+		PlayerAnim.step(DT)
+	end
+	if tp then
+		tp.sim = { fwd = 16, side = 0, vy = 0, yaw = 0, grounded = true }
+		local most = 0
+		for _ = 1, 60 do
+			PlayerAnim.step(DT)
+			local hip = tp.motors["Left Hip"]
+			if hip then
+				local _, turned = (tp.base["Left Hip"]:Inverse() * hip.C0):ToAxisAngle()
+				most = math.max(most, math.deg(math.abs(turned)))
+			end
+		end
+		check(most > 15, "its legs stride, the late ones too", string.format("%.0f degrees", most))
+	end
+	PlayerAnim.release(body)
+end
+
 print(string.format("\nanim_check: %d failed", fails))
 process.exit(if fails > 0 then 1 else 0)

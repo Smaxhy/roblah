@@ -2957,7 +2957,7 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Berserk", math.floor(k * 10 + 0.5) / 10)
 			end
 			if m.regenerating and now >= (m.regenStop or 0) and m.hum.Health < max then
-				Npcs.MonsterAI.mend(m, 0.025 * dt, true)
+				(require(script.Parent.MonsterAI) :: any).mend(m, 0.025 * dt, true)
 				m.lastHp = m.hum.Health
 			end
 			if m.shielded and m.shieldAgain and now >= m.shieldAgain and (m.shieldHp or 0) <= 0 then
