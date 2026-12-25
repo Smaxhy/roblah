@@ -392,7 +392,21 @@ do
 	P.sleep(life)
 	P.sleep(life)
 	local rest = P.wakeInGate(life)
-	check(rest and rest.dmg <= 1.05 and P.wakeInGate(life) == nil, "one night, one Gate, five percent")
+	check(rest and rest.dmg == P.lives(life).dmg and rest.seconds == P.lives(life).minutes * 60 and P.wakeInGate(life) == nil, "one night, one Gate, as good as the home it was slept in")
+	-- (each home up is better to live in than the last, and doing it up is worth something in any)
+	do
+		local was = P.lives({ flags = {} })
+		check(was.dmg == 1.05 and was.minutes == 3 and was.bond == 0, "a rented room: a good night, nothing more")
+		for _, id in HomeDefs.order do
+			local x = P.lives({ flags = {} }, id)
+			check(x.dmg >= was.dmg and x.minutes >= was.minutes and x.bond >= was.bond and x.train >= was.train and x.storage > was.storage and x.dmg <= 1.1, id .. ": better to live in than the one before", x.dmg)
+			was = x
+		end
+		for f = 1, #P.FINISH do
+			local a, b = P.lives({ flags = {} }, nil, f - 1), P.lives({ flags = {} }, nil, f)
+			check(b.bond > a.bond and b.minutes > a.minutes, "done up, step " .. f .. ": closer, and a longer rest")
+		end
+	end
 	local at = P.atHome(life, 4)
 	check(#at == 2 and at[1].name == "Bo" and at[2].name == "Kit", "your partner and your child are at home, a rival isn't")
 	local _, _ = P.homeTalk(life, 1)

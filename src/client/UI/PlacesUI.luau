@@ -59,7 +59,7 @@ local function reach(model: Instance): (Vector3, Vector3)
 	end
 	return lo, hi
 end
-local function picture(parent: Instance, id: string, tier: number, detail: string, z: number, wide: number?, like: number?): ViewportFrame?
+local function picture(parent: Instance, id: string, tier: number, detail: string, z: number, wide: number?, like: number?, more: any?): ViewportFrame?
 	local house = HomeLook and HomeLook.SIZE[id]
 	if not house and (not PlaceLook or not PlaceLook.HEIGHT[id]) then
 		return nil
@@ -67,7 +67,7 @@ local function picture(parent: Instance, id: string, tier: number, detail: strin
 	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(150, 156, 172), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
 	pcall(function()
 		local from = if house then HomeLook else PlaceLook
-		local set = from.outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false })
+		local set = from.outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false, finish = more and more.finish, look = more and more.look })
 		local lo, hi = reach(set.model)
 		if like and like ~= tier then
 			local top = from.outside(nil, CFrame.new(), id, like, { detail = "far", name = "", works = false }).model
@@ -141,15 +141,15 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local shelf: { [string]: ViewportFrame } = {}
 	local queue: { any } = {}
 	local drawing = false
-	local function show(frame: Instance, id: string, tier: number, detail: string, z: number, wide: number, like: number?)
-		local key = table.concat({ id, tier, detail, like or 0, math.floor(wide * 10) }, ":")
+	local function show(frame: Instance, id: string, tier: number, detail: string, z: number, wide: number, like: number?, more: any?)
+		local key = table.concat({ id, tier, detail, like or 0, math.floor(wide * 10), more and more.finish or 0, more and more.look or "" } :: { any }, ":")
 		if shelf[key] then
-			shelf[key].Parent = frame
+			(shelf[key] :: any).Parent = frame
 			return
 		end
 		table.insert(queue, function()
 			if frame.Parent and not shelf[key] then
-				shelf[key] = picture(frame, id, tier, detail, z, wide, like) :: any
+				shelf[key] = picture(frame, id, tier, detail, z, wide, like, more) :: any
 			end
 		end)
 		if drawing then
@@ -407,8 +407,24 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		note(list[at].name .. ": " .. list[at].gives, C.text)
 	end
+	-- what a home does for your life, a line each. `other`: the same lines of another home, said under
+	-- it after `word`, where the two differ
+	local function living(list: { any }?, other: { any }?, word: string?)
+		local there: { [string]: any } = {}
+		for _, x in other or {} do
+			there[x.id] = x
+		end
+		for _, x in list or {} do
+			local y = there[x.id]
+			local better = y ~= nil and y.now ~= x.now
+			row({ name = "Gives_" .. x.id, title = x.what, sub = if better then (word or "") .. y.now else x.sub, value = x.now, valueColor = C.good })
+		end
+	end
 	local function buildingPart(id: string, p: any, r: any)
 		if id == "home" then
+			section("What living here gives you")
+			local up = p.next and p.next.home
+			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, "The next home up: ")
 			section("Rooms you can add")
 			for i, x in p.roomList do
 				local have = i <= (p.rooms or 0)
@@ -424,7 +440,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			note("Your rooms move house with you.")
 			section("How it is done up")
 			for i, x in p.finishList or {} do
-				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " Your family grows a little closer every year." })
+				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " " .. ((p.finishGives or {})[i] or "") })
 				if i <= (p.finish or 0) then
 					Kit.status(line, "Yours", "good")
 				elseif i == (p.finish or 0) + 1 then
@@ -605,11 +621,12 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			choose("home", "building")
 		end } })
 		local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 or narrow then 140 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
-		picture(pic, id, 1, if low then "lite" else "full", Z + 1)
+		sky(pic)
+		show(pic, id, 1 + (p.rooms or 0), if low then "lite" else "full", Z + 1, across / (if size.Y < 520 or narrow then 140 else 210), nil, { finish = p.finish, look = p.look })
 		Kit.text({ Name = "PlaceName", Text = h.name, FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(h.address)
 		note(h.adds or h.desc or "", C.text)
-		note(string.format("Room for %d more things. It costs %s a year.", h.storage or 0, cash(h.upkeep)))
+		note(string.format("It costs %s a year.", cash(h.upkeep)))
 		local pay = h.price - (p.sellFor or 0)
 		section("For sale", cash(h.price))
 		note(if p.sellFor then string.format("%s is sold for %s, half of what it cost. You pay %s.", p.name, cash(p.sellFor), cash(pay)) else "You leave the rented room. The rooms you added come with you.")
@@ -620,6 +637,8 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			armed = nil
 			act("plHome", { id = id })
 		end } })
+		section("What living there gives you")
+		living(h.living, p.living, "Where you live now: ")
 	end
 	local function one(id: string)
 		if id == "home" and part == "building" and armed ~= nil and HomeLook and HomeLook.TIER[armed] and view.my.homes[HomeLook.TIER[armed]] then
@@ -642,7 +661,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		elseif look then
 			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 or narrow then 140 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
 			sky(pic)
-			show(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1, across / (if size.Y < 520 or narrow then 140 else 210))
+			show(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1, across / (if size.Y < 520 or narrow then 140 else 210), nil, if id == "home" and p then { finish = p.finish, look = p.look } else nil)
 		end
 		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(if p then p.address else Property and Property.address(id) or "")
@@ -658,7 +677,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		local here = view.inside == id
 		if here and id == "home" then
-			note(if p.slept then "You are home, and well rested: +5% damage for the first three minutes of your next Gate." else "You are home. Sleep in your bed and your next Gate starts better.", C.good)
+			note(if p.slept then "You are home, and well rested: " .. (p.restWords or "your next Gate starts better") .. "." else "You are home. Sleep in your bed and your next Gate starts better.", C.good)
 		elseif here then
 			note("You are here.", C.good)
 		else

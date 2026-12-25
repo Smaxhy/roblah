@@ -35,6 +35,7 @@
 local hunter = script.Parent.Parent.Parent:WaitForChild("Hunter")
 local Forge = require(hunter:WaitForChild("Forge"))
 local Crafting = require(script.Parent:WaitForChild("Crafting"))
+local HomeDefs = require(script.Parent:WaitForChild("Homes"))
 
 local A = {}
 local cash = Forge.cash
@@ -251,7 +252,15 @@ function A.fx(life: any): any
 	for _, k in MAX do
 		out[k] = 0
 	end
-	if type(life) ~= "table" or type(life.estate) ~= "table" then
+	if type(life) ~= "table" then
+		return out
+	end
+	-- (the gym, the yard or the hall of the home you live in)
+	local home = type(life.home) == "table" and (HomeDefs :: any)[life.home.id]
+	if type(home) == "table" then
+		out.train += home.train or 0
+	end
+	if type(life.estate) ~= "table" then
 		return out
 	end
 	local function add(fx: any)
@@ -399,11 +408,11 @@ end
 -- training. One line in the life's log says the lot.
 function A.year(sim: any, life: any, report: any): any?
 	local e = type(life.estate) == "table" and life.estate
-	if not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil and not life.home) then
+	if not life.home and (not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil)) then
 		return nil
 	end
 	local Places = A.places -- (Property.luau: the year's plan, callers, a good name, trouble)
-	A.state(life)
+	e = A.state(life)
 	local ids = {}
 	for id in e.owned do
 		table.insert(ids, id)
@@ -506,7 +515,7 @@ function A.year(sim: any, life: any, report: any): any?
 		table.insert(bits, "sent you " .. table.concat(got, ", ") .. " mana crystals")
 	end
 	if trained > 0 then
-		table.insert(bits, "and the hall's drills paid off (+" .. trained .. ")")
+		table.insert(bits, "and a year of training at your own place paid off (+" .. trained .. ")")
 	end
 	local text = if #bits > 0 then "Your assets " .. table.concat(bits, ", ") .. "." else nil
 	if #shut > 0 then
