@@ -429,6 +429,7 @@ end
 function KitFromData.build(kitName: string, opts: any?): (any, any)
 	opts = opts or {}
 	local report = { made = 0, failed = 0, total = 0, tris = 0, why = nil :: string?, failures = {}, meshes = {}, meshOf = {}, freed = 0, kept = 0, keptTris = 0, shared = 0, opaque = nil :: boolean? }
+	local core: { any } = {} -- (what a body needs: asked for before the rest of the kit)
 	local entries = opts.entries or KitCodec.entries(kitName)
 	if kitName == "kit" and not opts.entries then
 		local first, rest = {}, {}
@@ -440,6 +441,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 				or name == "paw" or name == "claw" or name == "fang" or name == "jaw_beast"))
 			table.insert(if core then first else rest, e)
 		end
+		core = table.clone(first)
 		for _, e in rest do table.insert(first, e) end
 		entries = first
 	end
@@ -509,7 +511,15 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	-- built once and the MeshPart copied for the others
 	local copiesOf: { [string]: { any } } = {}
 	local copyOf: { [string]: string } = {}
-	do
+	-- (the data may still be with the server, asked for as it's needed: Hunter/PackParts. Then a twin
+	-- is found when its text comes)
+	local away = KitCodec.away(entries[1])
+	local textFirst: { [string]: string } = {}
+	local madeOf: { [string]: any } = {}
+	if away then
+		KitCodec.want(core, 1)
+		KitCodec.want(entries, opts.level)
+	else
 		local first: { [string]: string } = {}
 		for _, e in entries do
 			local ok, text = pcall(KitCodec.text, e)
@@ -563,6 +573,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			pcall(addBones, part, entry.bones)
 		end
 		part.Parent = kit
+		madeOf[entry[1]] = part
 		report.made += 1
 		report.tris += tris
 		if opts.onPart then
@@ -681,9 +692,25 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 					e = byName[first]
 				end
 				if e and not done[e[1]] then
+					if not away or KitCodec.came(e) then
+						return e
+					end
+					KitCodec.want({ e }, 1) -- (on the screen now: before what's further away)
+				end
+			end
+		end
+		if away then
+			-- (the first whose data is here; none yet: "wait")
+			while at <= #entries and done[entries[at][1]] do
+				at += 1
+			end
+			for i = at, #entries do
+				local e = entries[i]
+				if not done[e[1]] and KitCodec.came(e) then
 					return e
 				end
 			end
+			return if at <= #entries then "wait" else nil
 		end
 		while at <= #entries do
 			local e = entries[at]
@@ -699,6 +726,13 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 		local entry = nextEntry()
 		if entry == nil then
 			break
+		elseif entry == "wait" then
+			if opts.stop and opts.stop() then
+				break
+			end
+			wait()
+			frameStart = clock()
+			continue
 		end
 		done[entry[1]] = true
 		local why = nil
@@ -730,7 +764,32 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			wait()
 			frameStart = clock()
 		end
+		if away and type(entry.bones) ~= "table" then
+			local text = KitCodec.text(entry)
+			local first = text and textFirst[text]
+			if text and not first then
+				textFirst[text] = entry[1]
+			elseif first then
+				while running > 0 and not madeOf[first] and not report.failures[first] do
+					wait()
+					frameStart = clock()
+				end
+				local okC, copy = pcall(function()
+					local c = madeOf[first]:Clone()
+					c:ClearAllChildren()
+					return c
+				end)
+				if okC and copy then
+					report.shared += 1
+					place(entry, copy, 0)
+					KitCodec.drop(entry)
+					finished(entry)
+					continue
+				end
+			end
+		end
 		local okMesh, mesh = pcall(KitCodec.load, entry, rest)
+		KitCodec.drop(entry)
 		if not okMesh then
 			fail(entry, "its data didn't unpack: " .. tostring(mesh))
 			finished(entry)
@@ -994,6 +1053,7 @@ function KitFromData.arm(name: string, first: boolean?)
 	end
 	if armsAsked[name] then
 		if first and not armsHeld[name] then
+			KitCodec.want({ KitCodec.arms()[name] }, 1)
 			local at = table.find(armsQueue, name)
 			if at and at > 8 then
 				table.remove(armsQueue, at)
@@ -1007,6 +1067,7 @@ function KitFromData.arm(name: string, first: boolean?)
 		return
 	end
 	armsAsked[name] = true
+	KitCodec.want({ row }, if first then 1 else 2)
 	if first then
 		table.insert(armsQueue, 1, name)
 	else
@@ -1230,6 +1291,7 @@ local function buildOne(kitName: string, share: number?)
 	local report: any = nil
 	local kit, rep = KitFromData.build(kitName, {
 		stop = stop,
+		level = if kitName == "kit" then 3 else 2, -- (Hunter/PackParts: the city around you before the rest of the bodies)
 		healthy = healthy,
 		urgent = function()
 			return nextAsked(kitName)

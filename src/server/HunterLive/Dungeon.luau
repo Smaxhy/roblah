@@ -5081,6 +5081,21 @@ function Dungeon.install(L: any)
             inst.scanners[step]={part=beacon,read=recover,stage=index,prompt=q}
         end
     end
+	-- who waits in it, bosses too, each once
+	function D.kindsIn(inst: any): { string }
+		local out: { string } = {}
+		local function add(kind: any)
+			if type(kind) == "string" and not table.find(out, kind) then
+				table.insert(out, kind)
+			end
+		end
+		for _, k in inst.kinds or {} do add(k) end
+		for _, room in inst.rooms or {} do
+			for _, k in room.kinds or {} do add(k) end
+			add(room.bossId)
+		end
+		return out
+	end
 	local function place(player: Player, session: any, inst: any)
 		local life = L.lifeOf(session)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
@@ -5114,6 +5129,7 @@ function Dungeon.install(L: any)
 		inst.lifeRefs[player] = life
 		inst.players[player] = "in"
 		byPlayer[player] = inst
+		pcall(function() player:SetAttribute("GateKinds", table.concat(D.kindsIn(inst), ",")) end) -- (client/KitDresser: their models, ahead)
 		L.event:FireClient(player, { walk = true })
         layRecords(inst)
 		-- the way in, as the camera sees it: from the entry, toward the first room

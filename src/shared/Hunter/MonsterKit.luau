@@ -36,6 +36,7 @@ function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
 	return math.max(fullUnits * 2, 12), math.max(liteFrom, 90)
 end
 MonsterKit.SLICE = 0.003 -- seconds of unpacking a frame
+MonsterKit.NO_DATA = 61 -- seconds before a kind whose data didn't come is asked for again
 MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
 
 local V3 = Vector3.new
@@ -447,13 +448,23 @@ end
 -- 4096, three corner numbers a triangle, (slot, tone) of each. Kept a while: a family shares them.
 local shapes: { [number]: any } = {}
 local shapeCount = 0
+-- (in a running game the server keeps the packed text: Hunter/PackParts asks it)
+local NO_DATA = "its data hasn't come"
+local function away(): any
+	local P = sibling("PackParts")
+	return if P and P.away(packFolder()) then P else nil
+end
 local function shapeOf(n: number): any
 	local got = shapes[n]
 	if got then
 		return got
 	end
 	local row = rows[n]
-	local text = require(moduleOf(row[1]))["m" .. n]
+	local P = away()
+	local text = if P then P.text("MonsterPack", row[1], "m" .. n, row[2]) else require(moduleOf(row[1]))["m" .. n]
+	if type(text) ~= "string" then
+		error(NO_DATA, 0)
+	end
 	local Codec = sibling("KitCodec")
 	local buf = Codec.inflate(Codec.fromText(text), row[2], row[3])
 	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
@@ -663,6 +674,13 @@ end
 
 local function build(id: string)
 	local d = MonsterKit.design(id)
+	local P = away()
+	for _, m in if P then d.meshes else {} do
+		local row = rows[m.mesh]
+		if not shapes[m.mesh] and P.text("MonsterPack", row[1], "m" .. m.mesh, row[2]) == nil then
+			error(NO_DATA, 0)
+		end
+	end
 	local From = sibling("KitFromData")
 	local gs = MonsterKit.groups(id)
 	-- (unpacked a piece at a time, a little a frame: a weak phone never stops for it)
@@ -731,6 +749,18 @@ function MonsterKit.arm(id: string?)
 	end
 	asked[id] = true
 	table.insert(queue, id)
+	do
+		local P = away()
+		local okD, d = pcall(MonsterKit.design, id)
+		if P and okD and d then
+			for _, m in d.meshes do
+				local row = rows[m.mesh]
+				if row and not shapes[m.mesh] then
+					P.want("MonsterPack", { { row[1], "m" .. m.mesh, row[2] } }, 2)
+				end
+			end
+		end
+	end
 	if busy then
 		return
 	end
@@ -769,6 +799,12 @@ function MonsterKit.arm(id: string?)
 				if #queue == 1 then
 					task.wait(tries[one])
 				end
+			elseif not ok and made == NO_DATA then
+				-- (it stays as it is, in blocks, and is asked for again in a while if one is there)
+				asked[one] = nil
+				if waiting[one] then
+					task.delay(MonsterKit.NO_DATA, MonsterKit.arm, one)
+				end
 			else
 				waiting[one] = nil
 				if MonsterKit.stats.meshes == 0 then
@@ -780,6 +816,13 @@ function MonsterKit.arm(id: string?)
 		end
 		busy = false
 	end)
+end
+
+-- the kinds a player is about to meet, bosses too (a Gate's, while its loading screen shows)
+function MonsterKit.expect(ids: { string })
+	for _, id in ids do
+		MonsterKit.arm(MonsterKit.forBoss(id))
+	end
 end
 
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any

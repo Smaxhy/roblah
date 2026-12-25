@@ -328,7 +328,39 @@ end
 -- ── one mesh's shape (the pack's data, mirrored or bent as asked) ─────────────
 export type Shape = { nv: number, nt: number, pos: { Vector3 }, nrm: { Vector3 }, col: { Color3 }, tri: buffer, mirror: boolean }
 local modules: { [string]: any } = {}
+-- in a running game the server keeps the packed text (Hunter/PackParts asks it): "whole" is the
+-- mesh's own name, without what mirrors or bends it
+local PackParts = (require :: any)(script.Parent:WaitForChild("PackParts"))
+local gone: boolean? = nil
+local function away(): boolean
+	if gone == nil then
+		gone = PackParts.away(folder())
+	end
+	return gone == true
+end
+-- ask ahead for these meshes; and wait for one -> is it here?
+function Garb.want(keys: { string }, level: number?)
+	if not away() then
+		return
+	end
+	for _, key in keys do
+		local e = Garb.row(key)
+		if e then
+			PackParts.want("GarbPack", { { e[2], string.match(key, "^([^~]+)"), e[3] } }, level)
+		end
+	end
+end
+function Garb.fetch(key: string, level: number?): boolean
+	if not away() then
+		return true
+	end
+	local e = Garb.row(key)
+	return e ~= nil and PackParts.text("GarbPack", e[2], string.match(key, "^([^~]+)"), e[3], level) ~= nil
+end
 local function textOf(key: string, modName: string): string?
+	if away() then
+		return PackParts.text("GarbPack", modName, key)
+	end
 	local data = modules[modName]
 	if data == nil then
 		local f = folder()

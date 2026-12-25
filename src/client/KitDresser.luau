@@ -1357,6 +1357,18 @@ function KitDresser.start(opts: any?)
 			watch(gui)
 		end
 	end)
+	-- (who waits in the Gate you're going into: their models are asked for behind the loading screen)
+	pcall(function()
+		local player = game:GetService("Players").LocalPlayer
+		local function expect()
+			local list = player:GetAttribute("GateKinds")
+			if type(list) == "string" and MonsterKit and MonsterKit.expect then
+				MonsterKit.expect(string.split(list, ","))
+			end
+		end
+		player:GetAttributeChangedSignal("GateKinds"):Connect(expect)
+		expect()
+	end)
 	local hb
     local average=.0167
     hb = game:GetService("RunService").Heartbeat:Connect(function(dt)

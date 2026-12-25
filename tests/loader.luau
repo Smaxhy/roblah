@@ -191,6 +191,28 @@ function Loader.preload(node)
 	return node
 end
 
+-- MODELS=asked: the models' data isn't beside its index, as in a running game: Hunter/PackParts asks
+-- for it, and this answers as server/ModelParts does. MODELS=lost: nothing ever comes.
+Loader.asked = require("@lune/process").env.MODELS
+function Loader.askFor(PackParts, hunter)
+	PackParts.away = function(pack)
+		return pack ~= nil and string.sub(pack.Name, -4) == "Pack"
+	end
+	PackParts.invoke = function(rows)
+		if Loader.asked == "lost" then
+			error("no answer", 0)
+		end
+		local out = {}
+		for i, r in rows do
+			out[i] = Loader.require(hunter[r[1]][r[2]])[r[3]] or false
+		end
+		return out
+	end
+	if Loader.asked == "lost" then
+		PackParts.PAUSE = { 0.05, 0.05 }
+	end
+end
+
 function Loader.require(node)
 	if type(node) ~= "table" or getmetatable(node) ~= nodeMeta then
 		error("require expects a ModuleScript", 2)
@@ -219,6 +241,9 @@ function Loader.require(node)
 		environment = env,
 	})
 	local result = fn()
+	if Loader.asked and string.sub(key, -21) == "Hunter/PackParts.luau" then
+		Loader.askFor(result, rawget(node, "Parent"))
+	end
 	cache[key] = result
 	return result
 end

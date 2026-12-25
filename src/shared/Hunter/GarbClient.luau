@@ -50,6 +50,7 @@ C.AT_ONCE = 3 -- figures being worked on at once
 C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
 C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
 C.AGAIN = { 2, 4, 8, 15, 30, 60 } -- (seconds before a mesh that failed is tried again)
+C.NO_DATA = 30 -- (seconds before a mesh whose data didn't come is asked for again)
 C.CASUAL = 160 -- meshes kept made that only small pictures have shown (UI/LookPics: a list of haircuts)
 C.KEEP = 48 -- far figures kept made after nobody wears them
 C.FULL_SHARE, C.MID_SHARE, C.MID = 1 / 7, 1 / 4, 2.4
@@ -225,7 +226,7 @@ local tinted: { string } = {}
 local function keyFor(mesh: string, tint: string?, base: Color3?): string
 	return if tint then mesh .. "|" .. tint .. "|" .. (base :: Color3):ToHex() else mesh
 end
-local function template(mesh: string, tint: string?, base: Color3?): any
+local function template(mesh: string, tint: string?, base: Color3?, level: number?): any
 	local key = keyFor(mesh, tint, base)
 	while templates[key] == "wait" do
 		task.wait()
@@ -235,6 +236,14 @@ local function template(mesh: string, tint: string?, base: Color3?): any
 		return t or nil
 	end
 	templates[key] = "wait"
+	-- (its data first. One that doesn't come isn't a mesh that can't be made: its plain part shows,
+	-- and it's tried again in a while)
+	local okData, here = pcall(Garb.fetch, mesh, level)
+	if not okData or not here then
+		templates[key] = false
+		missed[key] = { n = 0, at = os.clock() + C.NO_DATA }
+		return nil
+	end
 	local ok, part = pcall(make, function(em)
 		local s = Garb.shape(mesh, breathe, tint, base)
 		breathe()
@@ -282,7 +291,7 @@ end
 local casual: { [string]: number } = {}
 local worn: { [string]: boolean } = {}
 local casualN = 0
-local function templateFor(p: Instance, small: boolean?): any
+local function templateFor(p: Instance, small: boolean?, level: number?): any
 	local key = keyOf(p)
 	if not small then
 		worn[key] = true
@@ -307,7 +316,7 @@ local function templateFor(p: Instance, small: boolean?): any
 		end
 		casual[key] = os.clock()
 	end
-	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color)
+	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color, level)
 end
 C.template = template
 
@@ -386,12 +395,18 @@ end
 
 -- ── far: a mesh a limb, shared by people dressed alike ────────────────────────
 local joined: { [string]: any } = {} -- (key -> { parts = { { limb, part, mid, glow } }, users, at })
-local function joinedFor(look: any, level: number): any
+local function joinedFor(look: any, level: number, prio: number?): any
 	local key = GarbFar.key(look, level)
 	local j = joined[key]
 	if not j then
 		j = { users = 0, at = os.clock(), parts = nil }
 		joined[key] = j
+		local okData, here = pcall(GarbFar.fetch, look, level, prio)
+		if not okData or not here then
+			j.parts = false -- (never a figure with a piece missing: the plain parts, or the pieces)
+			joined[key] = nil
+			return nil
+		end
 		local parts = {}
 		for limb, g in GarbFar.join(look, level, breathe) do
 			for lane = 1, 2 do
@@ -580,7 +595,7 @@ end
 local function showFar(fig: any, level: number): boolean
 	local look = GarbFar.read(fig.model)
 	breathe()
-	local j = joinedFor(look, level)
+	local j = joinedFor(look, level, if fig.always then 1 else 2)
 	if not j or not alive(fig) then
 		return false
 	end
@@ -626,6 +641,15 @@ local function showFull(fig: any): boolean
 		if ba ~= bb then return ba end
 		return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z
 	end)
+	-- (what's missing is asked for in one go: yours, and whoever is in a picture, before the street's)
+	local level = if fig.always then 1 else 3
+	do
+		local keys = {}
+		for _, p in list do
+			if not templates[keyOf(p)] then table.insert(keys, p:GetAttribute("GarbMesh")) end
+		end
+		pcall(Garb.want, keys, level)
+	end
 	-- (two more hands making the meshes that are missing, in the same slices)
 	local at = 0
 	for _ = 1, 2 do
@@ -633,7 +657,7 @@ local function showFull(fig: any): boolean
 			while at < #list and alive(fig) and fig.want == 0 and not C.failed do
 				at += 1
 				local key = keyOf(list[at])
-				if templates[key] == nil then pcall(templateFor, list[at], fig.casual) end
+				if templates[key] == nil then pcall(templateFor, list[at], fig.casual, level) end
 				breathe()
 			end
 		end)
@@ -643,7 +667,7 @@ local function showFull(fig: any): boolean
 		if not alive(fig) or fig.want ~= 0 then
 			return false
 		end
-		local t = templateFor(p, fig.casual)
+		local t = templateFor(p, fig.casual, level)
 		if t and p.Parent and not fig.laid[p] then
 			fig.laid[p] = lay(fig, p, t, covered)
 			if p:GetAttribute("GarbBody") and not covered then hideLimbs(fig) end

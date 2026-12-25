@@ -36,8 +36,22 @@ local function pack(): any
 	end
 	return index
 end
+local PackParts = (require :: any)(script.Parent:WaitForChild("PackParts"))
+local gone: boolean? = nil
+local function away(): boolean
+	if gone == nil then
+		local ok, v = pcall(function()
+			return PackParts.away(script.Parent:FindFirstChild("GarbPack"))
+		end)
+		gone = ok and v
+	end
+	return gone == true
+end
 local modules: { [string]: any } = {}
-local function text(key: string, mod: string): string?
+local function text(key: string, mod: string, size: number?): string?
+	if away() then
+		return PackParts.text("GarbPack", mod, key, size)
+	end
 	if modules[mod] == nil then
 		local ok, d = pcall(function()
 			return (require :: any)((script.Parent:FindFirstChild("GarbPack") :: any):FindFirstChild(mod))
@@ -121,9 +135,11 @@ function GarbFar.shape(name: string, level: number, breathe: (() -> ())?): Far?
 	local far = pack().far
 	local row = far and far[name]
 	local e = row and row[level + 1]
-	local t = e and text(k, row[1])
+	local t = e and text(k, row[1], e[1])
 	if not e or not t then
-		shapes[k] = false
+		if not (e and away()) then
+			shapes[k] = false -- (one that's still with the server may come later)
+		end
 		return nil
 	end
 	local b = KitCodec.inflate(KitCodec.fromText(t), e[1], e[2], breathe)
@@ -242,6 +258,39 @@ function GarbFar.key(look: Look, level: number): string
 	end
 	table.sort(t)
 	return level .. "|" .. table.concat(t, ";")
+end
+
+-- everything a look needs at a level, asked for in one go and waited for -> is it all here?
+function GarbFar.fetch(look: Look, level: number, prio: number?): boolean
+	if not away() then
+		return true
+	end
+	local far = pack().far or {}
+	local rows, seen = {}, {}
+	local function add(name: string, lv: number)
+		local row = far[name]
+		if PRIMS[name] or not row then
+			return
+		end
+		local at = if lv == 3 and not row[4] then 2 else lv
+		local k = name .. "@" .. at
+		if row[at + 1] and shapes[k] == nil and not seen[k] then
+			seen[k] = true
+			table.insert(rows, { row[1], k, row[at + 1][1] })
+		end
+	end
+	for _, b in look.bits do
+		add(b.shape, level)
+		if level == 3 then
+			add(b.shape, 2) -- (what a block stands for is measured on it)
+		end
+	end
+	PackParts.want("GarbPack", rows, prio)
+	local all = true
+	for _, r in rows do
+		all = PackParts.text("GarbPack", r[1], r[2], r[3], prio) ~= nil and all
+	end
+	return all
 end
 
 -- ── joined, a limb at a time ──────────────────────────────────────────────────
