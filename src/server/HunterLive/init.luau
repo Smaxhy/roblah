@@ -2182,7 +2182,8 @@ function HunterLive.install(S)
 	local Str: any = {} -- (strings: what a string does to a foe and to its Hunter, filled in further down)
 	local function strikePlayer(m: any, victim: Player, amount: number): number
 		if not S.sessions[victim] or not S.sessions[victim].openingFinished then return 0 end
-		if m and m.reefHunt and not m.only("player",victim) then return 0 end
+		-- (whoever fights only those it was sent against: its wide blows pass over everybody else too)
+		if m and m.only and not m.only("player",victim) then return 0 end
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -2333,7 +2334,7 @@ function HunterLive.install(S)
 		end
         if amount>0 then
             combat(victim)
-            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil }
+            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, name = m and m.model and m.model.Name or nil }
         end
         h:TakeDamage(amount)
 		if D then
@@ -5874,7 +5875,9 @@ function HunterLive.install(S)
   if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
   local hb=Map.harbour and Map.harbour.places or {}
-  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  local out={ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  for name,at in S.guildHallPlaces or {} do out.places[name]=at end -- (the guilds' halls: GuildDoors)
+  return out
  end
  function handlers.hwLive(_player)
 		local list = {}

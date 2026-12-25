@@ -11,6 +11,9 @@ return function(S,Map,world,walking,canVisit)
  local Shared=game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
  local GuildLogo=require(Shared:WaitForChild("GuildLogo"))
  local GuildPlace=require(Shared:WaitForChild("GuildPlace"))
+ local Looks=require(Shared:WaitForChild("Looks"))
+ local GuildDoors=require(script.Parent:WaitForChild("GuildDoors"))
+ local Guilds=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds"))
  local PlaceLook=require(Shared:WaitForChild("PlaceLook"))
  local HomeSlots=require(script.Parent:WaitForChild("Homes"))
  local UNDER=64 -- (their rooms lie past the last of the players' own: Homes.slotAt)
@@ -24,7 +27,6 @@ return function(S,Map,world,walking,canVisit)
    if not npcNames then
     npcNames={association="The Hunter Association",hunterassociation="The Hunter Association",system="The System"}
     pcall(function()
-     local Guilds=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds"))
      for _,g in Guilds.list do
       for _,n in {g.name,g.short} do if type(n)=="string" then npcNames[GuildBook.plain(n)]=g.name end end
      end
@@ -222,6 +224,13 @@ return function(S,Map,world,walking,canVisit)
  local function tally(g,room)
   local d=room.plan.deeds
   if not d then return end
+  if g.npc then
+   -- (a guild of the world: the Gates it has cleared, and its place among them all)
+   local rec=Guilds.record.of(g.eyes,g.npc)
+   local place=Guilds.record.standing(g.eyes,g.npc)
+   PlaceLook.words(d.part,d.face,rec.cleared.." GATES\n"..rec.lost.." lost\n"..place.place.." of "..place.of.." in the world",Color3.fromRGB(236,230,218),40)
+   return
+  end
   for _,v in d.part:GetChildren() do if v:IsA("SurfaceGui") then v:Destroy() end end
   local level,nextAt=GuildPlace.levelOf(g.book.deeds)
   local n=g.book.deeds or 0
@@ -249,7 +258,7 @@ return function(S,Map,world,walking,canVisit)
   local function here(who,host,far)
    local v=visits[who]
    local ch=who.Character
-   return v~=nil and v.room==room and member[who]==g and walking[who]~=nil and not walking[who].dungeon and ch~=nil and v.ch==ch and (ch:GetPivot().Position-host.Position).Magnitude<=far
+   return v~=nil and v.room==room and (g.npc or member[who]==g) and walking[who]~=nil and not walking[who].dungeon and ch~=nil and v.ch==ch and (ch:GetPivot().Position-host.Position).Magnitude<=far
   end
   prompt(plan.door,"GuildExit","Return to street","Front door",9).Triggered:Connect(function(who)
    if visits[who] and visits[who].room==room then leaveRoom(who) end
@@ -298,7 +307,20 @@ return function(S,Map,world,walking,canVisit)
   dress(g,room)
   tally(g,room)
   local api=homes()
-  if api and api.stand then
+  if g.npc then
+   -- (its own people, by name: press one to talk. Yours come to know you, one a year)
+   GuildDoors.people(plan,level,g.npc,Guilds.people.members(g.npc),function(def,m)
+    local o=Guilds.people.look(def,m)
+    return Looks.forPerson(o.person,nil,o)
+   end,{greet=function(who,m)
+    local s=S.sessions[who]
+    local life=s and s.profile.Data.life
+    if not life or not life.alive or not visits[who] or visits[who].room~=room then return nil end
+    local said,report=Guilds.greet(S.sim,life,g.npc,m)
+    if report then S.pushTo(who,S.lifeResponse(s,report)) end
+    return said
+   end})
+  elseif api and api.stand then
    for _,who in plan.staff do api.stand(plan.model,"guild_"..kind,who.name,who.cf) end
   end
   plan.model.Parent=world
@@ -321,7 +343,7 @@ return function(S,Map,world,walking,canVisit)
   room.coming+=1
   pcall(function() p:RequestStreamAroundAsync(room.plan.at,3) end)
   room.coming-=1
-  if not p.Parent or p.Character~=ch or not walking[p] or walking[p].dungeon or member[p]~=g or rooms[g]~=set or set[kind]~=room then
+  if not p.Parent or p.Character~=ch or not walking[p] or walking[p].dungeon or (not g.npc and member[p]~=g) or rooms[g]~=set or set[kind]~=room then
    settle(room)
    return "Try again."
   end
@@ -332,6 +354,29 @@ return function(S,Map,world,walking,canVisit)
   if was then settle(was.room) end
   return nil
  end
+ -- the guilds of the world have a hall each: a door in their own streets, their people inside
+ local npcGuilds={}
+ local function enterHall(p,def)
+  local s=S.sessions[p]
+  local life=s and s.profile.Data.life
+  if not life or not life.alive then return "Start a life first." end
+  if not walking[p] or not p.Character or not canVisit(p) then return "Return to the city first." end
+  if visits[p] then
+   if visits[p].ch==p.Character then return nil end
+   visits[p]=nil
+  end
+  local g=npcGuilds[def.id]
+  if not g then
+   local n=def.name
+   g={id="npc:"..def.id,npc=def,name=string.upper(string.sub(n,1,1))..string.sub(n,2),logo=Guilds.people.logo(def),book={deeds=GuildPlace.LEVELS[GuildDoors.TIER_LEVEL[def.tier] or 1],members={}},requests={}}
+   npcGuilds[def.id]=g
+  end
+  g.eyes=life -- (whose years its board counts: whoever came in first)
+  return visit(p,g,"hall")
+ end
+ local doorsOk,doorsErr=pcall(function() S.guildDoors=GuildDoors.install(S,Map,world,enterHall) end)
+ if not doorsOk then warn("[Residences] the guilds' doors: "..tostring(doorsErr)) end
+ S.enterGuildHall=enterHall
  -- what a guild has done together: every Gate one of them clears (Progress), every war it wins
  -- (GuildWars). Enough of it and the guild is a level higher: its hall, its lodge and its tower grow
  function S.guildDeed(p,n)
