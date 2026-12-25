@@ -391,11 +391,12 @@ end
 -- few at a time, all the time, with no doors between). minutes: how long there is to live through. A
 -- boss: x what a boss of the Gate's rank has. angry: the one left, once the other is down.
 Scaling.RED_FOREST = {
-	above = { hp = 2.6, dmg = 2.97, boss = 2.97 },
+	above = { hp = 2.6, dmg = 2.77, boss = 2.83 },
 	crowd = { hp = 0.7, dmg = 0.08, head = 2 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
-	hp = { 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }, dmg = { 0.96, 0.96, 1.36, 1.45, 2.18, 2.27 },
+	hp = { 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }, dmg = { 1.43, 1.43, 2.01, 1.77, 2.83, 3.66 },
 	minutes = { 12, 12.5, 13, 13.5, 14, 15 },
-	boss = { hp = { 0.09, 0.094, 0.12, 0.16, 0.25, 0.276 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
+	boss = { hp = { 0.19, 0.199, 0.257, 0.319, 0.395, 0.58 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
+	soft = 0.64, -- (how much of a difficulty's own Health and blows counts in here, as a power: the forest is hard enough on Medium)
 	pay = 0.45, -- (holding out: this much of what both bosses pay)
 	cold = { empty = 150, fill = 8, hurt = 0.012, least = 0.2 }, -- (seconds from warm to frozen; to warm up again; Health a second then, and never under this much)
 }
@@ -424,13 +425,13 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 66, 69, 86, 97, 112, 117 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
-	kind = { 1.4, 1.75 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
+	kind = { 1.5, 1.7 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
 	party = { 1, 1.55, 2.05, 2.5, 2.95, 3.4 }, -- (its Health for one Hunter, two, three...)
-	dmg = { 1.1, 0.95, 0.86, 0.92, 0.85, 0.9 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.24, 1.28, 1.24, 1.12, 1.05, 1.2 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
