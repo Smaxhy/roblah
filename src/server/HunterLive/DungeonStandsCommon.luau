@@ -15,7 +15,7 @@ return function(KIND: { [string]: { any } })
 		local ROCK, BLUE, DEEP, PLANK, RAG, FIRE = rgb(72, 54, 48), rgb(70, 196, 255), rgb(26, 96, 168), rgb(132, 88, 48), rgb(168, 44, 32), rgb(255, 176, 80)
 		KIND.cavern = {
 			-- crystals as tall as a house, grown out of one rock
-			{ 9, 8, 11, 25, function(c, cf)
+			{ 9, 9, 11, 25, function(c, cf)
 				c.solid(V3(13, 5, 11), cf * F(0, 1.8, 0) * A(0, 0.3, 0.06), ROCK, M.Slate, "CrystalRock", nil, nil, true)
 				for k, q in { { 0, 11, 0, 4.6, 24, 0.05, 0 }, { -4.4, 7.4, 1.4, 3.4, 15, 0.42, 0.2 }, { 4.6, 8, -0.8, 3.6, 17, -0.36, -0.1 }, { 1.4, 6, -4.4, 2.8, 12, -0.1, -0.5 }, { -2, 5.6, 4.4, 2.6, 11, 0.16, 0.46 } } do
 					local at = cf * F(q[1], q[2], q[3]) * A(q[7], k * 0.7, q[6])
@@ -42,7 +42,8 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(-3.6, 11, -5), 1.2, FIRE, 32)
 			end },
 			-- two teeth of the cave that met, and the hole between them
-			{ 9, 5, 7, 19, function(c, cf)
+			{ 11, 5, 7, 19, function(c, cf)
+				cf *= F(-0.1, 0, 1.3) -- (its middle)
 				c.solid(V3(5.4, 13, 6.4), cf * F(-6, 6, 0) * A(0, 0.2, -0.2), ROCK, M.Slate, "Tooth", nil, nil, true)
 				c.solid(V3(5, 14, 6), cf * F(6, 6.4, 0) * A(0, -0.3, 0.22), ROCK, M.Slate, "Tooth", nil, nil, true)
 				c.deco(V3(13, 4.6, 6), cf * F(0, 14, 0) * A(0.05, 0, 0.09), ROCK, M.Slate, "Lintel", nil, true)
@@ -58,7 +59,8 @@ return function(KIND: { [string]: { any } })
 		local TIMBER, IRON, RUST, ORE, LAMP = rgb(118, 76, 40), rgb(58, 58, 64), rgb(150, 78, 40), rgb(60, 208, 224), rgb(255, 196, 110)
 		KIND.mine = {
 			-- an ore cart off its rails, what it carried all over the floor
-			{ 10, 6, 14, 12, function(c, cf)
+			{ 10, 5, 14, 12, function(c, cf)
+				cf *= F(-1.1, 0, 0) -- (its middle)
 				local at = cf * F(-1, 0, 0) * A(0, 0.1, 0.32)
 				c.solid(V3(10, 5.6, 6.6), at * F(0, 4.6, 0), RUST, M.CorrodedMetal, "OreCart", nil, true, true)
 				c.deco(V3(11, 1.1, 7.6), at * F(0, 7.4, 0), IRON, M.Metal, "CartRim")
@@ -73,7 +75,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(4, 6, -4), 1, ORE, 34)
 			end },
 			-- the winding gear: a wheel on a frame, a bucket still on its rope
-			{ 7, 5, 13, 25, function(c, cf)
+			{ 7, 6, 13, 25, function(c, cf)
 				for s = -1, 1, 2 do
 					c.solid(V3(1.8, 20, 1.8), cf * F(s * 5, 9.6, -2.6) * A(-0.14, 0, s * 0.1), TIMBER, M.Wood, "Headframe")
 					c.solid(V3(1.8, 20, 1.8), cf * F(s * 5, 9.6, 2.6) * A(0.14, 0, s * 0.1), TIMBER, M.Wood, "Headframe")
@@ -111,7 +113,7 @@ return function(KIND: { [string]: { any } })
 		local STEM, CAP, SPOT, GILL, LOG, MOSS = rgb(206, 190, 168), rgb(150, 30, 74), rgb(236, 196, 206), rgb(120, 255, 214), rgb(92, 62, 50), rgb(58, 112, 66)
 		KIND.mushroom = {
 			-- one you could live under
-			{ 8, 8, 13, 26, function(c, cf)
+			{ 10, 10, 13, 26, function(c, cf)
 				c.solid(V3(15, 5.4, 5.4), cf * F(0, 7, 0) * A(0, 0, 0.05) * UP, STEM, M.SmoothPlastic, "GreatStem", CYL)
 				c.deco(V3(5, 7.4, 7.4), cf * F(0, 2, 0) * UP, STEM, M.SmoothPlastic, "GreatStem", CYL)
 				c.deco(V3(1.2, 17, 17), cf * F(0, 14.4, 0) * UP, GILL, M.Neon, "Gills", CYL)
@@ -126,6 +128,7 @@ return function(KIND: { [string]: { any } })
 			end },
 			-- a log with shelves growing out of it
 			{ 11, 5, 12, 12, function(c, cf)
+				cf *= F(-0.7, 0, 1.2) -- (its middle)
 				c.solid(V3(20, 6.4, 6.4), cf * F(0, 3, 0) * A(0, 0, 0.06), LOG, M.Wood, "Log", CYL, true, true)
 				c.deco(V3(14, 1.4, 5), cf * F(-1, 6.2, 0) * A(0, 0, 0.06), MOSS, M.Grass, "Moss")
 				for k = 0, 3 do
@@ -137,7 +140,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(6, 8, -3), 1, GILL, 32)
 			end },
 			-- three puffballs, lit from inside
-			{ 8, 6, 8, 12, function(c, cf)
+			{ 8, 7, 8, 12, function(c, cf)
 				c.solid(V3(10, 10, 10), cf * F(-2.6, 4.6, 1), rgb(150, 122, 190), M.SmoothPlastic, "Puffball", BALL, true)
 				c.solid(V3(7, 7, 7), cf * F(4.6, 3, -1.6), rgb(176, 140, 206), M.SmoothPlastic, "Puffball", BALL)
 				c.deco(V3(4.4, 4.4, 4.4), cf * F(-3.4, 1.6, -4.8), rgb(150, 122, 190), M.SmoothPlastic, "Puffball", BALL)
@@ -154,7 +157,8 @@ return function(KIND: { [string]: { any } })
 		local BONE, OLD, STRAW, EARTH, HIDE = rgb(222, 208, 178), rgb(178, 158, 124), rgb(186, 146, 74), rgb(92, 64, 46), rgb(120, 70, 42)
 		KIND.den = {
 			-- what it ate before you: ribs you can walk between
-			{ 11, 8, 14, 18, function(c, cf)
+			{ 13, 8, 14, 18, function(c, cf)
+				cf *= F(-2.7, 0, 0) -- (its middle)
 				c.solid(V3(19, 2.2, 2.6), cf * F(-1, 1.2, 0) * A(0, 0, 0.03), OLD, M.SmoothPlastic, "Spine", nil, true, true)
 				for k = 0, 3 do
 					local x, h = -7 + k * 4.4, 14 - math.abs(k - 1.5) * 2
@@ -169,7 +173,7 @@ return function(KIND: { [string]: { any } })
 				end
 			end },
 			-- where it sleeps: a trunk it tore down, straw, and hides
-			{ 10, 7, 11, 12, function(c, cf)
+			{ 11, 8, 11, 12, function(c, cf)
 				c.solid(V3(18, 5.4, 5.4), cf * F(0, 3.4, 3) * A(0, 0.12, 0.12), HIDE, M.Wood, "TornTrunk", CYL, true, true)
 				c.deco(V3(1.6, 13, 13), cf * F(-1, 0.7, -2) * UP, STRAW, M.Fabric, "Straw", CYL)
 				c.deco(V3(1.8, 8.6, 8.6), cf * F(-1, 1.6, -2) * UP, rgb(204, 168, 92), M.Fabric, "Straw", CYL)
@@ -181,7 +185,8 @@ return function(KIND: { [string]: { any } })
 				c.deco(V3(3, 2, 2), cf * F(3.4, 1, -5), BONE, M.SmoothPlastic, "Skull")
 			end },
 			-- a boulder it sharpens itself on
-			{ 7, 6, 8, 17, function(c, cf)
+			{ 9, 7, 8, 17, function(c, cf)
+				cf *= F(-1.5, 0, 0) -- (its middle)
 				c.solid(V3(11, 13, 9), cf * F(0, 5.6, 0) * A(0.08, 0.4, 0.12), EARTH, M.Rock, "ScratchRock", nil, true)
 				c.solid(V3(7, 7, 7), cf * F(5.4, 2.4, 1.6) * A(0.3, 0.2, 0.3), rgb(110, 80, 58), M.Rock, "ScratchRock")
 				c.deco(V3(5, 6, 5), cf * F(-1, 13, 0.6) * A(0.2, 0.9, 0.3), rgb(110, 80, 58), M.Rock, "ScratchRock")
@@ -198,7 +203,8 @@ return function(KIND: { [string]: { any } })
 		local GLOW = rgb(96, 190, 255)
 		KIND.tomb = {
 			-- a king's box with its lid pushed over from inside
-			{ 10, 6, 11, 12, function(c, cf)
+			{ 9, 6, 11, 12, function(c, cf)
+				cf *= F(0.5, 0, -0.8) -- (its middle)
 				c.solid(V3(17, 2.4, 10), cf * F(0, 1.2, 0), STONE, M.Sandstone, "Dais", nil, nil, true)
 				c.solid(V3(13, 5.6, 6), cf * F(0, 5, 0), PALE, M.Sandstone, "Sarcophagus", nil, true, true)
 				c.deco(V3(12, 0.8, 4.6), cf * F(0, 7.9, 0), GLOW, M.Neon, "Within")
@@ -210,7 +216,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 9.4, 0), 1.4, GLOW, 38)
 			end },
 			-- his face, off a statue forty feet tall
-			{ 8, 7, 11, 17, function(c, cf)
+			{ 9, 7, 11, 17, function(c, cf)
 				local at = cf * F(0, 6.4, 0) * A(0.12, 0.2, 0.34)
 				c.solid(V3(9, 12, 8), at, PALE, M.Sandstone, "FallenHead", nil, true, true)
 				c.solid(V3(13, 13, 4), at * F(0, -0.2, 2.8), BLUE, M.SmoothPlastic, "Headcloth", nil, true)
@@ -254,7 +260,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 8, -5), 1, SAC, 36)
 			end },
 			-- a spire wound in silk, with something in it the shape of a man
-			{ 7, 6, 12, 24, function(c, cf)
+			{ 8, 7, 12, 24, function(c, cf)
 				c.solid(V3(8, 7, 8), cf * F(0, 3, 0) * A(0, 0.4, 0), CHITIN, M.Slate, "Spire")
 				c.solid(V3(5.4, 15, 5.4), cf * F(0.4, 12, 0) * A(0.05, 0.8, 0.07), CHITIN, M.Slate, "Spire", nil, true)
 				c.deco(V3(2.8, 6, 2.8), cf * F(1, 21, 0) * A(0.1, 0.2, 0.14), CHITIN, M.Slate, "Spire")
@@ -268,7 +274,7 @@ return function(KIND: { [string]: { any } })
 				end
 			end },
 			-- one she shed: legs and all
-			{ 9, 8, 11, 13, function(c, cf)
+			{ 8, 9, 11, 13, function(c, cf)
 				c.solid(V3(8, 5.4, 7), cf * F(2, 5, 0) * A(0, 0, 0.1), CHITIN, M.SmoothPlastic, "Husk", nil, true)
 				c.solid(V3(5, 4, 5), cf * F(-4, 4.4, 0) * A(0, 0, -0.1), CHITIN, M.SmoothPlastic, "Husk")
 				for k = 0, 5 do
@@ -304,7 +310,8 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(3.4, 11, -5), 1.2, FIRE, 36)
 			end },
 			-- a bolt-thrower, loaded, pointed at the way you came in
-			{ 9, 7, 12, 13, function(c, cf)
+			{ 10, 9, 12, 13, function(c, cf)
+				cf *= F(-2.1, 0, 0) -- (its middle)
 				c.solid(V3(15, 2.6, 4.4), cf * F(0, 4, 0) * A(0, 0, 0.14), LOG, M.Wood, "Thrower", nil, true, true)
 				c.solid(V3(3, 4, 7), cf * F(-3, 2, 0), DARK, M.Wood, "ThrowerFoot")
 				for s = -1, 1, 2 do
@@ -318,7 +325,7 @@ return function(KIND: { [string]: { any } })
 				c.deco(V3(0.8, 9, 0.8), cf * F(-6.8, 8, 2) * A(0.1, 0, 0.1), DARK, M.Wood, "Pennant")
 			end },
 			-- the war drum
-			{ 7, 6, 10, 17, function(c, cf)
+			{ 8, 5, 10, 17, function(c, cf)
 				c.solid(V3(7, 11, 11), cf * F(0, 7.6, 0) * A(0, PI / 2, 0), RED, M.Wood, "WarDrum", CYL, true)
 				for s = -1, 1, 2 do
 					c.deco(V3(0.8, 11.4, 11.4), cf * F(0, 7.6, s * 3.6) * A(0, PI / 2, 0), HIDE, M.Fabric, "DrumSkin", CYL)
@@ -339,7 +346,8 @@ return function(KIND: { [string]: { any } })
 		local STONE, PALE, WOOD, IRON, SOUL = rgb(84, 86, 104), rgb(150, 152, 166), rgb(84, 54, 44), rgb(38, 38, 46), rgb(90, 255, 206)
 		KIND.crypt = {
 			-- an angel over a grave, one wing gone
-			{ 7, 6, 13, 24, function(c, cf)
+			{ 10, 6, 13, 24, function(c, cf)
+				cf *= F(-1.1, 0, 2.2) -- (its middle)
 				c.solid(V3(10, 4, 8), cf * F(0, 2, 0), STONE, M.Cobblestone, "Plinth", nil, nil, true)
 				c.solid(V3(5, 9, 4), cf * F(0, 8.4, 0), PALE, M.Marble, "Angel", nil, true)
 				c.deco(V3(3, 3.4, 3), cf * F(0, 14.6, -0.6) * A(0.3, 0, 0), PALE, M.Marble, "AngelHead")
@@ -352,7 +360,8 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 11, -6), 1.2, SOUL, 38)
 			end },
 			-- coffins, more than there were graves for
-			{ 8, 6, 11, 14, function(c, cf)
+			{ 8, 7, 11, 14, function(c, cf)
+				cf *= F(-1.4, 0, 0.3) -- (its middle)
 				c.solid(V3(13, 4, 5), cf * F(0, 2, -1.6) * A(0, 0.06, 0), WOOD, M.WoodPlanks, "Coffin", nil, nil, true)
 				c.solid(V3(12.6, 4, 5), cf * F(0.4, 2, 3.6) * A(0, -0.1, 0), WOOD, M.WoodPlanks, "Coffin", nil, nil, true)
 				c.solid(V3(12.6, 4, 5), cf * F(-0.4, 6.1, 1) * A(0, 0.16, 0), rgb(104, 66, 50), M.WoodPlanks, "Coffin", nil, true, true)
@@ -386,6 +395,7 @@ return function(KIND: { [string]: { any } })
 		KIND.warcamp = {
 			-- the chief's tent
 			{ 10, 8, 12, 20, function(c, cf)
+				cf *= F(-1.0, 0, 0) -- (its middle)
 				for s = -1, 1, 2 do
 					c.solid(V3(15, 1.6, 14), cf * F(0, 6.6, s * 4) * A(s * 1.02, 0, 0), if s < 0 then RED else HIDE, M.Fabric, "ChiefTent", nil, true, true)
 				end
@@ -416,7 +426,8 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 11, 0), 1.6, FIRE, 46)
 			end },
 			-- a cage on wheels, the door off it
-			{ 8, 6, 14, 15, function(c, cf)
+			{ 10, 6, 14, 15, function(c, cf)
+				cf *= F(-2.4, 0, 0) -- (its middle)
 				c.solid(V3(13, 2, 8), cf * F(0, 3.4, 0) * A(0, 0, 0.05), WOOD, M.WoodPlanks, "CageCart", nil, nil, true)
 				c.deco(V3(13, 1.4, 8), cf * F(0, 13, 0) * A(0, 0, 0.05), WOOD, M.WoodPlanks, "CageRoof", nil, true)
 				for k = 0, 5 do
@@ -437,7 +448,8 @@ return function(KIND: { [string]: { any } })
 		local STONE, PALE, SEA, VINE, GOLD = rgb(116, 108, 84), rgb(158, 148, 116), rgb(54, 226, 204), rgb(48, 118, 62), rgb(206, 158, 70)
 		KIND.ruin = {
 			-- half an arch, and the half that came down
-			{ 10, 6, 12, 25, function(c, cf)
+			{ 10, 5, 12, 25, function(c, cf)
+				cf *= F(0.0, 0, 1.6) -- (its middle)
 				c.solid(V3(5, 20, 5), cf * F(-7, 9.8, 0), PALE, M.Limestone, "ArchPier", nil, true, true)
 				c.deco(V3(6.6, 2.2, 6.6), cf * F(-7, 20.4, 0), STONE, M.Limestone, "Capital")
 				c.deco(V3(9, 3.6, 4.4), cf * F(-3, 22, 0) * A(0, 0, 0.3), PALE, M.Limestone, "Arch", nil, true)
@@ -469,6 +481,7 @@ return function(KIND: { [string]: { any } })
 			end },
 			-- a column down across two others
 			{ 11, 5, 9, 14, function(c, cf)
+				cf *= F(0.2, 0, 1.6) -- (its middle)
 				c.solid(V3(7, 5.6, 5.6), cf * F(-7, 3.4, 0) * UP, PALE, M.Limestone, "ColumnStump", CYL)
 				c.solid(V3(5, 5.6, 5.6), cf * F(8, 2.4, 0) * UP, PALE, M.Limestone, "ColumnStump", CYL)
 				c.solid(V3(20, 5, 5), cf * F(0.4, 8.4, 0) * A(0, 0.06, -0.13), STONE, M.Limestone, "FallenColumn", CYL, true, true)
@@ -497,7 +510,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 9, -4), 1, ICE, 38)
 			end },
 			-- somebody in a block of it, still mid-swing
-			{ 6, 6, 11, 18, function(c, cf)
+			{ 8, 7, 11, 18, function(c, cf)
 				c.solid(V3(9, 15, 8), cf * F(0, 7.4, 0) * A(0, 0.12, 0.03), ICE, M.Glass, "IceBlock", nil, true, nil, 0.55)
 				c.deco(V3(3.4, 5, 2.4), cf * F(0, 7.6, 0), IRON, M.Metal, "Frozen")
 				c.deco(V3(2, 2.2, 2), cf * F(0, 11.4, 0), IRON, M.Metal, "FrozenHelm")
@@ -511,7 +524,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 8, -5.6), 1, ICE, 34)
 			end },
 			-- spears of ice, up through the floor
-			{ 8, 7, 9, 23, function(c, cf)
+			{ 8, 9, 9, 23, function(c, cf)
 				for k, q in { { 0, 10, 0, 5, 22, 0.04, 0 }, { -5, 6, 1.6, 4, 14, 0.34, 0.1 }, { 5, 7, -0.6, 4, 16, -0.3, 0 }, { 1.4, 5, -4.6, 3.2, 11, -0.08, -0.4 }, { -2.4, 4.4, 5, 3, 10, 0.1, 0.4 } } do
 					c.solid(V3(q[4], q[5], q[4]), cf * F(q[1], q[2], q[3]) * A(q[7], k * 0.6, q[6]), if k % 2 == 1 then DEEP else ICE, if k % 2 == 1 then M.Glacier else M.Ice, "IceSpear", nil, k == 1)
 				end
@@ -527,7 +540,7 @@ return function(KIND: { [string]: { any } })
 		local RED, BARK, LEAF, PINK, LAMP, STONE = rgb(190, 40, 30), rgb(76, 52, 42), rgb(44, 104, 56), rgb(236, 120, 158), rgb(255, 196, 104), rgb(112, 114, 112)
 		KIND.grove = {
 			-- the old tree the shrine was built round: it has a rope on, so nobody cuts it
-			{ 9, 9, 12, 27, function(c, cf)
+			{ 12, 10, 12, 27, function(c, cf)
 				c.solid(V3(17, 7, 7), cf * F(0, 8, 0) * A(0, 0, 0.05) * UP, BARK, M.Wood, "ShrineTree", CYL, true)
 				for k = 0, 2 do
 					c.deco(V3(3, 3, 8), cf * A(0, k * PI * 2 / 3 + 0.5, 0) * F(0, 1, -5) * A(-0.2, 0, 0), BARK, M.Wood, "Root")
@@ -542,7 +555,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 12, -5.4), 1, LAMP, 36)
 			end },
 			-- a red gate with nothing behind it
-			{ 9, 4, 9, 22, function(c, cf)
+			{ 10, 4, 9, 22, function(c, cf)
 				for s = -1, 1, 2 do
 					c.solid(V3(18, 2.6, 2.6), cf * F(s * 6, 8.8, 0) * A(0, 0, -s * 0.04) * UP, RED, M.Wood, "ShrineGate", CYL)
 					c.deco(V3(3, 3.6, 3.6), cf * F(s * 6.2, 1.4, 0) * UP, STONE, M.Slate, "GateFoot", CYL)
@@ -554,7 +567,7 @@ return function(KIND: { [string]: { any } })
 				c.lamp(cf * F(0, 12, -2), 1.4, LAMP, 32)
 			end },
 			-- stone lanterns round a bell
-			{ 7, 6, 12, 16, function(c, cf)
+			{ 9, 6, 12, 16, function(c, cf)
 				for s = -1, 1, 2 do
 					c.solid(V3(3, 6, 3), cf * F(s * 5, 3, -2), STONE, M.Slate, "StoneLantern")
 					c.deco(V3(4, 2.6, 4), cf * F(s * 5, 7.2, -2), LAMP, M.Neon, "LanternFire")

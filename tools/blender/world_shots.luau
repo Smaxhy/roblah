@@ -664,6 +664,14 @@ else
 				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
 			end
 		end
+		-- ("look1" to "look4": down over a hall from under its roof, in one of its corners: how its floor is laid out)
+		for i = 1, math.min(4, #layout.rooms) do
+			local room = layout.rooms[i]
+			if not room.bossSpot then
+				local w, d = room.size.X, room.size.Y
+				table.insert(shots, shot("look" .. i, V3.new(room.center.X - w * 0.4, room.floorY + 25, room.center.Z + d * 0.43), V3.new(room.center.X + w * 0.08, room.floorY - 3, room.center.Z - d * 0.05), 84))
+			end
+		end
 		-- ("hall": from the way through, as high as a player's camera is, where the most of what stands out on a
 		-- hall's floor is in view: server/HunterLive/DungeonStands)
 		do

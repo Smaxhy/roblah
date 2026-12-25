@@ -124,6 +124,7 @@ local function march(dt: number)
 end
 
 local dreamXp = 0
+local TOUR: any = nil -- (a tour's own dice)
 local function dreamIn(class: string): any
 	local life = rig.dress({ class = class, rank = 1, kind = "typical" })
 	life.flags["class_" .. class], life.flags.licensed, life.flags.classKitIssued = nil, nil, nil
@@ -164,6 +165,10 @@ local function goIn(rank: number, class: string): any
 	local inc = HW.spawn(life, { cfg = HW.config(env.pack), mode = mode, year = life.year, district = sim:districtDef(life), districtId = life.district, minRank = rank })
 	inc.n = (HW.state(life).serial or 0) + 1
 	inc.rank, inc.readRank, inc.kind = rank, rank, "gate"
+	if TOUR then
+		-- (a place as the city gives them out: the next one of a row that is the same every time)
+		inc.dungeon = env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes).pick(inc, TOUR)
+	end
 	life.pending, life.queue, life.scheduled = nil, {}, {}
 	local id = "hw_raid_" .. string.lower(LETTER[rank])
 	if not sim.eventsById[id] then
@@ -406,6 +411,16 @@ local function run(rank: number, class: string): any
 				dry = {}
 			else
 				dry[st] = (dry[st] or 0) + dt
+				if st == "nobody" and dry[st] > 12 and not r.told then
+					-- (what the hall is waiting for)
+					local who = {}
+					for _, m in room.monsters or {} do
+						if D.hpOf(m) > 0 then
+							table.insert(who, string.format("%s%s", tostring(m.def and m.def.name), if m.model.PrimaryPart then "" else " (no body)"))
+						end
+					end
+					r.told = string.format("%d of %d here [%s], task %s, waves %s, game %s", #who, room.total or 0, table.concat(who, ", "), tostring(room.turn and room.turn.id or room.task ~= nil), tostring(room.waves and #room.waves), tostring(inst.game ~= nil))
+				end
 				local sum = 0
 				for _, v in dry do
 					sum += v
@@ -447,6 +462,7 @@ local function run(rank: number, class: string): any
 		local room = inst.rooms[i]
 		r.what = string.format("%s%s%s%s", tostring(inst.layout.rooms[i].shape or room.kind), if room.event then ", " .. tostring(room.event) else "", if room.turn then ", turn " .. tostring(room.turn.id) else "", if room.own then ", own" else "")
 		r.size = string.format("%dx%d", room.layout.size.X, room.layout.size.Y)
+		r.what ..= if inst.layout.rooms[i].ground then ", " .. inst.layout.rooms[i].ground else ""
 		r.n = #(room.monsters or {})
 	end
 	if what == "dream" then
@@ -458,7 +474,15 @@ end
 
 if what == "tour" then
 	local rank, from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 1, tonumber(process.args[4]) or 6
-	D.forceGoal = nil
+	-- (a walk through the halls: what a Gate asks besides, tests/gate_goals_check does)
+	local x = 90 + rank * 7
+	for _ = 1, 40 + from * 3 do
+		x = (x * 48271) % 2147483647
+	end
+	TOUR = function(): number
+		x = (x * 48271) % 2147483647
+		return x / 2147483647
+	end
 	for k = from, to do
 		D.salt = 400 + k * 37
 		local ok, o = pcall(run, rank, CLASS[rank])
@@ -481,6 +505,9 @@ if what == "tour" then
 				table.sort(list)
 				table.sort(why)
 				print(string.format("      %d %-34s %-9s %2d of them | %-52s | %4.1fs without a blow: %s", i, r.what, r.size, r.n, table.concat(list, ", "), r.dry, table.concat(why, ", ")))
+				if r.told then
+					print("          nobody came: " .. r.told)
+				end
 			end
 		end
 	end

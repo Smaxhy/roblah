@@ -131,6 +131,7 @@ local SHAPES = {
 	gauntlet = { 0, 232 }, cell = { 62, 66 }, islands = { 108, 126 }, wing = { 58, 112 }, storey = { 100, 112 },
 	court = { 78, 84 }, hub = { 92, 96 },
 }
+DungeonBuilder.GROUNDS = { "corners", "ring", "files", "high", "wall" } -- (planTerrain: what stands in a court, a maze's room, a tower's floor)
 DungeonBuilder.SHAPES = { "hall", "gallery", "cavern", "pillars", "ledge", "alcoves", "corridor", "vault", "rest" }
 -- (and the layouts' own shapes, which only a laid-out plan asks for)
 DungeonBuilder.LAYOUT_SHAPES = { "gauntlet", "cell", "islands", "wing", "storey", "court", "hub" }
@@ -2269,6 +2270,97 @@ local function planTerrain(room: any, rand: any)
 			end
 		end
 		return true
+	end
+	-- THE GROUNDS (a court, a room of a maze, a floor of a tower): these are half of all halls from E to B, and each
+	-- kind of them was the same room every time. Five ways to stand one up, taken in turn through a Gate, so the
+	-- next hall is never the last one again: pillars at its corners, a ring of low stones, two slanting files, a
+	-- high side with ramps, a broken wall across it.
+	local quiet = room.event == "vault" or room.event == "rest" or room.event == "rescue" or room.annex
+	if cutting and (shape == "court" or ((shape == "cell" or shape == "storey") and not (cutting[room.S] and Spaces.fits(room)))) and not quiet and not room.islands then
+		cutting.turn = (cutting.turn or 0) + 1
+		local way = DungeonBuilder.GROUNDS[1 + ((cutting.start or 0) + cutting.turn * (cutting.stride or 1)) % #DungeonBuilder.GROUNDS]
+		local gaps = room.gaps or {}
+		local sideWay = #(gaps.left or {}) > 0 or #(gaps.right or {}) > 0
+		-- (a side with no way through it can carry the high ground)
+		local high: number? = nil
+		if way == "high" and W >= 118 and D >= 118 then
+			local first = if cutting.turn % 2 == 0 then 1 else -1
+			for _, s in { first, -first } do
+				if not high and #(gaps[if s < 0 then "left" else "right"] or {}) == 0 then
+					high = s
+				end
+			end
+		end
+		if way == "high" and not high then
+			way = "clumps"
+		end
+		local set = {}
+		local function put(list: { any }, x: number, z: number, r: number, yaw: number?)
+			if not free(x, z, r) or not free0(x, z) or (sideWay and math.abs(z - D / 2) < 13 + r) then
+				return
+			end
+			for _, q in set do
+				if (q.x - x) ^ 2 + (q.z - z) ^ 2 < 17 ^ 2 then
+					return
+				end
+			end
+			local one = { x = x, z = z, yaw = yaw }
+			table.insert(set, one)
+			table.insert(list, one)
+		end
+		if way == "high" and high then
+			local L = { side = high, depth = math.clamp(math.floor(W * 0.12), 14, 22), h = 5, run = 15, z0 = math.max(D * 0.24, if room.index == 1 then 58 else 0), z1 = D * 0.78, plain = true }
+			L.ramps = { L.z0 + 10, L.z1 - 10 }
+			plan.ledge = L
+			local wallSide = if high < 0 then "left" else "right"
+			room.wallAt = function(s: string, along: number): number?
+				return if s == wallSide and along >= L.z0 and along <= L.z1 then L.h else nil
+			end
+			for k = -1, 1, 2 do
+				put(plan.pillars, -high * W * 0.27, D / 2 + k * D * 0.22, 6)
+			end
+			put(plan.covers, -high * W * 0.2, D * 0.5, 5, high * 0.4)
+		elseif way == "ring" then
+			local R = math.min(W, D) * 0.28
+			for _, deg in { 48, 90, 132 } do
+				for s = -1, 1, 2 do
+					local a = math.rad(deg) * s
+					put(plan.covers, math.sin(a) * R, D / 2 - math.cos(a) * R, 5, -a)
+				end
+			end
+		elseif way == "files" then
+			for k = -1, 1 do
+				put(plan.pillars, -W * (0.25 + k * 0.055), D * (0.5 + k * 0.2), 6)
+				put(plan.pillars, W * (0.25 - k * 0.055), D * (0.5 + k * 0.2), 6)
+			end
+		elseif way == "wall" then
+			local z = D * (if not sideWay then 0.5 elseif cutting.turn % 2 == 0 then 0.33 else 0.67)
+			for s = -1, 1, 2 do
+				put(plan.covers, s * (LANE + 8), z + s * 2, 5, s * 0.12)
+				put(plan.covers, s * (LANE + 26), z - s * 2, 5, -s * 0.1)
+				put(plan.pillars, s * (LANE + 44), z, 6)
+			end
+		else -- (the corners, or two clumps of three)
+			for sx = -1, 1, 2 do
+				if way == "clumps" then
+					local z = D * (0.5 + sx * 0.18)
+					put(plan.pillars, sx * W * 0.22, z - 9, 6)
+					put(plan.pillars, sx * W * 0.3, z + 9, 6)
+					put(plan.covers, -sx * W * 0.24, z, 5, sx * 0.5)
+				else
+					for sz = -1, 1, 2 do
+						put(plan.pillars, sx * W * 0.27, D / 2 + sz * D * 0.25, 6)
+					end
+					put(plan.covers, sx * W * 0.15, D / 2 + sx * D * 0.1, 5, sx * 0.6)
+				end
+			end
+		end
+		room.ground = way
+		if shape == "court" or way == "high" then
+			return
+		end
+		DungeonBuilder.planOutline(room, rand)
+		return
 	end
 	if shape == "court" or shape == "hub" then
 		-- (rooms with ways through on any side: four pillars well in from the walls, low cover between)
@@ -5169,6 +5261,11 @@ function DungeonBuilder.build(spec: any): any
 	local id = known(spec.theme)
 	local S = THEMES[id]
 	cutting = {}
+	-- (where the grounds of its halls begin, and which comes after which: this Gate's own)
+	do
+		local n = math.floor(math.abs(tonumber(spec.seed) or 1))
+		cutting.start, cutting.stride = n % 5, 1 + math.floor(n / 5) % 4
+	end
 	if Spaces.LOOK[id] then
 		cutting[S] = true
 	end
@@ -5914,7 +6011,7 @@ function DungeonBuilder.build(spec: any): any
 			far = exitCF.Position,
 			nearCF = nearCF,
 			exitCF = exitCF,
-			obstacles = obstacles, stands = room.stands,
+			obstacles = obstacles, stands = room.stands, ground = room.ground,
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,

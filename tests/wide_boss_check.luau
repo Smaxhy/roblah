@@ -1,0 +1,352 @@
+--[[
+	THE WIDE ONES GET ABOUT (HunterLive/Footing). Every boss and mid-boss, by its measured body, in the room of the
+	Gate it holds:
+	  1. it is born clear of walls, pillars and ledges, with its whole body
+	  2. its post (what it bumps into things with) finds a way to somewhere its blow reaches you from, wherever you stand
+	  3. nobody is shut in: whoever its post holds up for a moment gets past it (the nooks where that could happen are listed)
+	  4. its own blow reaches from the edge of its body (it was measured from its middle: a big one never swung)
+		lune run tests/wide_boss_check [part 1 4] [only <place>] [say]
+]]
+local roblox = require("@lune/roblox")
+local process = require("@lune/process")
+local Loader = require("./loader")
+local I = roblox.Instance
+local V3, CF = roblox.Vector3, roblox.CFrame
+
+local RandomStub = {}
+RandomStub.__index = RandomStub
+function RandomStub.new(seed)
+	return setmetatable({ s = (seed or 1) % 2147483647 + 1 }, RandomStub)
+end
+function RandomStub:NextNumber(a, b)
+	self.s = (self.s * 48271) % 2147483647
+	local r = self.s / 2147483647
+	return (a or 0) + r * ((b or 1) - (a or 0))
+end
+function RandomStub:NextInteger(a, b)
+	return a + math.floor(self:NextNumber() * (b - a + 1))
+end
+
+local workspace = I.new("Folder")
+workspace.Name = "Workspace"
+Loader.globals = {
+	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, UDim = roblox.UDim, UDim2 = roblox.UDim2,
+	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = require("./cframe"), Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	Random = RandomStub, workspace = workspace,
+	PhysicalProperties = roblox.PhysicalProperties,
+	task = { spawn = function(f, ...)
+		f(...)
+	end, delay = function() end, defer = function() end, wait = function()
+		return 0
+	end },
+	warn = print,
+}
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+Loader.globals.game = { GetService = function(_, name)
+	if name == "ReplicatedStorage" then
+		return { WaitForChild = function()
+			return shared
+		end, FindFirstChild = function()
+			return nil
+		end }
+	elseif name == "Workspace" then
+		return workspace
+	end
+	return {}
+end }
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local DB = Loader.require(server.HunterLive.DungeonBuilder)
+local Footing = Loader.require(server.HunterLive.Footing)
+local Types = DB.Types
+local Stand = require("./boss_stand").new({ Loader = Loader, shared = shared, roblox = roblox })
+local Monsters = Stand.Monsters
+local LETTER = { "E", "D", "C", "B", "A", "S" }
+local failures = 0
+local function check(ok: any, msg: string, list: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and list and list[1] then ": " .. table.concat(list, "; ", 1, math.min(#list, 16)) .. (if #list > 16 then string.format(" (+%d more)", #list - 16) else "") else ""))
+	failures += if ok then 0 else 1
+end
+local part, of, ONLY, SAY = 1, 1, nil, false
+do
+	local a = process.args
+	for i = 1, #a do
+		if a[i] == "part" then
+			part, of = tonumber(a[i + 1]) or 1, tonumber(a[i + 2]) or 1
+		elseif a[i] == "only" then
+			ONLY = a[i + 1]
+		elseif a[i] == "say" then
+			SAY = true
+		end
+	end
+end
+
+-- ── the bodies ──
+local body: { [string]: any } = {}
+local short = {}
+for _, row in Stand.list() do
+	if row.group == "world" then
+		continue
+	end
+	local model = Stand.up(row)
+	local def = table.clone(Monsters.DEFS[row.kind])
+	def.reach = (def.reach or 6) * (if row.group == "mid" then 1.3 else 1.5)
+	local m: any = { model = model, def = def, hum = model:FindFirstChildOfClass("Humanoid") }
+	model.Parent = workspace
+	Footing.arm(m)
+	local s = model.PrimaryPart.Size
+	local F = m.footing
+	body[row.id] = { s = s, r = if F then F.r else math.sqrt(s.X ^ 2 + s.Z ^ 2) / 2, high = if F then F.high else s.Y, hip = m.hum.HipHeight, reach = def.reach, post = F ~= nil }
+	-- (standing against the front of it)
+	if s.Z / 2 + 1 >= def.reach or (F and (F.r > 5.6 or model.PrimaryPart.CanCollide)) then
+		table.insert(short, row.id)
+	end
+	if F then
+		F.part:Destroy()
+	end
+	model:Destroy()
+end
+check(#short == 0, "every boss's own blow reaches past the front of its body, and a wide one stands on a narrow post", short)
+
+-- ── the rooms ──
+local STEP = 3
+local function look(room: any, model: any, B: any, spot: any): any
+	local floor, W, D = room.floorY, room.size.X, room.size.Y
+	local c = room.center
+	local solids = {}
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Ramp" and not p:GetAttribute("Floor") then
+			local cf, h = p.CFrame, p.Size / 2
+			local up = math.abs(cf.RightVector.Y) * h.X + math.abs(cf.UpVector.Y) * h.Y + math.abs(cf.LookVector.Y) * h.Z
+			local y0, y1 = cf.Position.Y - up - floor, cf.Position.Y + up - floor
+			if y1 > 1.6 and y0 < 26 and not (p:IsA("WedgePart") and p.Name == "Ramp") then
+				table.insert(solids, { cf = cf, h = h, y0 = y0, y1 = y1, far = math.sqrt(h.X ^ 2 + h.Z ^ 2 + h.Y ^ 2), name = p.Name })
+			end
+		end
+	end
+	-- (how far a spot is from a solid that stands between two heights)
+	local function near(x: number, z: number, lo: number, hi: number, r: number): boolean
+		for _, q in solids do
+			if q.y1 > lo and q.y0 < hi then
+				local dx, dz = x - q.cf.X, z - q.cf.Z
+				if dx * dx + dz * dz < (q.far + r) ^ 2 then
+					local l = q.cf:PointToObjectSpace(V3.new(x, floor + math.clamp((lo + hi) / 2, q.y0, q.y1), z))
+					local ax, ay, az = math.max(0, math.abs(l.X) - q.h.X), math.max(0, math.abs(l.Y) - q.h.Y), math.max(0, math.abs(l.Z) - q.h.Z)
+					if ax * ax + ay * ay + az * az < r * r then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	-- 1. born with all of it clear
+	local born = true
+	for i = -1, 1 do
+		for k = -1, 1 do
+			if near(spot.X + i * B.s.X * 0.42, spot.Z + k * B.s.Z * 0.42, B.hip + 0.5, B.hip + math.min(B.s.Y, 24), math.min(B.s.X, B.s.Z) * 0.16) then
+				born = false
+			end
+		end
+	end
+	local nx, nz = math.floor(W / STEP), math.floor(D / STEP)
+	local function at(i: number, k: number): (number, number)
+		return c.X - W / 2 + (i - 0.5) * STEP, c.Z - D / 2 + (k - 0.5) * STEP
+	end
+	local mine, yours = {}, {}
+	local L = { center = c, size = room.size }
+	local fake = { footing = if B.post then { r = B.r } else nil, leash = L, model = { PrimaryPart = { Size = B.s } } }
+	for i = 1, nx do
+		for k = 1, nz do
+			local x, z = at(i, k)
+			local id = i * 1000 + k
+			if math.abs(x - c.X) < W / 2 - 1.5 and math.abs(z - c.Z) < D / 2 - 1.5 and not near(x, z, 1.6, 5, 1.2) then
+				yours[id] = true
+			end
+			if not near(x, z, B.hip + 0.2, B.hip + B.high, B.r + 0.3) then
+				mine[id] = true
+			end
+		end
+	end
+	local function flood(from: number, ok: (number) -> boolean, stop: ((number) -> boolean)?): (any, boolean)
+		local seen, list, n = { [from] = true }, { from }, 1
+		while n <= #list do
+			local id = list[n]
+			n += 1
+			if stop and stop(id) then
+				return seen, true
+			end
+			for _, d in { 1, -1, 1000, -1000, 1001, -1001, 999, -999 } do
+				local to = id + d
+				local k = to % 1000
+				if not seen[to] and k >= 1 and k <= nz and to >= 1000 and to < (nx + 1) * 1000 and ok(to) then
+					seen[to] = true
+					table.insert(list, to)
+				end
+			end
+		end
+		return seen, false
+	end
+	local function cell(x: number, z: number): number
+		return math.clamp(math.floor((x - c.X + W / 2) / STEP) + 1, 1, nx) * 1000 + math.clamp(math.floor((z - c.Z + D / 2) / STEP) + 1, 1, nz)
+	end
+	local start = cell(spot.X, spot.Z)
+	-- (the way round it is walked: what it can stand on from where it starts)
+	local reach = flood(start, function(id)
+		return mine[id] == true
+	end)
+	local stands = {}
+	for id in reach do
+		local x, z = at(id // 1000, id % 1000)
+		local k = Footing.keep(fake, V3.new(x, 0, z))
+		if math.abs(k.X - x) < STEP * 0.7 and math.abs(k.Z - z) < STEP * 0.7 then
+			table.insert(stands, { x, z })
+		end
+	end
+	-- where a Hunter can get to at all
+	local walk = flood(cell(c.X, c.Z + D / 2 - 14), function(id)
+		return yours[id] == true
+	end)
+	local all, safe, pinned, tried = 0, {}, {}, 0
+	for id in walk do
+		all += 1
+		local x, z = at(id // 1000, id % 1000)
+		local best, bx, bz = math.huge, 0, 0
+		local close, cx, cz = math.huge, 0, 0
+		for _, q in stands do
+			local d = math.sqrt((q[1] - x) ^ 2 + (q[2] - z) ^ 2)
+			if d < best then
+				best, bx, bz = d, q[1], q[2]
+			end
+			-- (it stops coming at six tenths of its reach: HunterLive/MonsterAI)
+			if d >= math.max(B.r + 1.3, B.reach * 0.6) and d < close then
+				close, cx, cz = d, q[1], q[2]
+			end
+		end
+		if best > B.reach + 2.5 then
+			table.insert(safe, { x, z })
+		elseif (id // 1000 + id % 1000) % 3 == 0 and (not yours[id + 1] or not yours[id - 1] or not yours[id + 1000] or not yours[id - 1000]) and close < math.huge then
+			-- (against something: could it shut you in?)
+			tried += 1
+			local _, out = flood(id, function(to)
+				local tx, tz = at(to // 1000, to % 1000)
+				return yours[to] == true and (tx - cx) ^ 2 + (tz - cz) ^ 2 > (B.r + 1.1) ^ 2
+			end, function(to)
+				local tx, tz = at(to // 1000, to % 1000)
+				return (tx - x) ^ 2 + (tz - z) ^ 2 > 32 ^ 2
+			end)
+			if not out then
+				local by = {}
+				for _, q in solids do
+					if (q.cf.X - x) ^ 2 + (q.cf.Z - z) ^ 2 < (math.max(q.h.X, q.h.Z) + 7) ^ 2 and q.y0 < 5 then
+						table.insert(by, string.format("%s %.0fx%.0f", q.name, q.h.X * 2, q.h.Z * 2))
+					end
+				end
+				table.insert(pinned, { x, z, table.concat(by, ", "), cx, cz })
+			end
+		end
+	end
+	return { born = born, all = all, safe = safe, pinned = pinned, tried = tried, way = #stands > 0 }
+end
+
+local inWall, noWay, far, shut, n, worst = {}, {}, {}, {}, 0, { 0, "" }
+local job = 0
+for _, t in Types.list do
+	if ONLY and t.id ~= ONLY then
+		continue
+	end
+	for rank = 1, 6 do
+		if not table.find(t.ranks or {}, rank) or t.breakOnly then
+			continue
+		end
+		job += 1
+		if (job - 1) % of + 1 ~= part then
+			continue
+		end
+		local boss = Types.bossFor(t.id, rank, false)
+		if not boss then
+			continue
+		end
+		local world = I.new("Model")
+		local seed = 11 + job * 37
+		local stages = DB.plan({ theme = t.id, kind = "raid", rank = rank, seed = seed, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
+		local layout = DB.build({ theme = t.id, rank = rank, seed = seed, origin = V3.new(0, 0, 0), parent = world, stages = stages })
+		for i, room in layout.rooms do
+			local st = stages[i]
+			local id = if room.bossSpot then boss elseif st.mid then "mid_" .. t.id else nil
+			local B = id and body[id]
+			local spot = room.bossSpot or room.midSpot
+			if not B or not spot then
+				continue
+			end
+			n += 1
+			local model = layout.model:FindFirstChild("Room" .. i)
+			local o = look(room, model, B, spot)
+			local tag = string.format("%s %s %s (%s, %dx%d, %.0fx%.0f)", t.id, LETTER[rank], id, tostring(stages[1].layout or "linear"), room.size.X, room.size.Y, B.s.X, B.s.Z)
+			if not o.born then
+				table.insert(inWall, tag)
+			end
+			if not o.way then
+				table.insert(noWay, tag)
+			end
+			local share = #o.safe / math.max(1, o.all)
+			if share > worst[1] then
+				worst = { share, tag }
+			end
+			if share > 0.03 then
+				table.insert(far, string.format("%s %.0f%% e.g. %.0f,%.0f", tag, share * 100, o.safe[1][1] - room.center.X, o.safe[1][2] - room.center.Z))
+			end
+			if #o.pinned > 0 then
+				table.insert(shut, string.format("%s %d of %d e.g. %.0f,%.0f", tag, #o.pinned, o.tried, o.pinned[1][1] - room.center.X, o.pinned[1][2] - room.center.Z))
+			end
+			if SAY then
+				print(string.format("        %-70s out of reach %.1f%%, shut in %d of %d", tag, share * 100, #o.pinned, o.tried))
+				for k = 1, math.min(4, #o.pinned) do
+					local q = o.pinned[k]
+					print(string.format("            at %.0f,%.0f with it at %.0f,%.0f: %s", q[1] - room.center.X, q[2] - room.center.Z, q[4] - room.center.X, q[5] - room.center.Z, q[3]))
+				end
+			end
+		end
+		world:Destroy()
+	end
+end
+print(string.format("%d rooms with a boss or a mid-boss of their own in them", n))
+check(#inWall == 0, "it is born clear of walls and pillars, all of it", inWall)
+check(#noWay == 0, "it can move from where it is born", noWay)
+check(#far == 0, string.format("there is hardly a spot its blow can't get to (at worst %.1f%%: %s)", worst[1] * 100, worst[2]), far)
+-- (a nook with its post in the mouth of it: found, and what lets you out tried on one)
+for _, line in shut do
+	print("        a nook it can stand before: " .. line)
+end
+do
+	local clock, post = 100, I.new("Part")
+	local ch = I.new("Model")
+	for _, name in { "HumanoidRootPart", "Solid" } do
+		local q = I.new("Part")
+		q.Name, q.Position = name, V3.new(6, 3, 0)
+		q.Parent = ch
+	end
+	local root = I.new("Part")
+	root.Position = V3.new(0, 10, 0)
+	local m = { footing = { part = post, r = 5 }, model = { PrimaryPart = root } }
+	Footing.test({ now = function()
+		return clock
+	end, players = function()
+		return { { Character = ch } }
+	end })
+	Footing.slip({ m })
+	local first = #post:GetChildren()
+	clock += 1
+	Footing.slip({ m })
+	local free = post:FindFirstChildOfClass("NoCollisionConstraint")
+	local through = free ~= nil and free.Part1 ~= nil and free.Part1.Name == "Solid"
+	for _, q in ch:GetChildren() do
+		q.Position = V3.new(12, 3, 0)
+	end
+	Footing.slip({ m })
+	check(first == 0 and through and #post:GetChildren() == 0, "whoever it holds up for a moment gets past its post, and it is solid again after")
+end
+print(if failures == 0 then "wide_boss_check: PASS" else "wide_boss_check: FAIL")
+if failures > 0 then
+	process.exit(1)
+end
