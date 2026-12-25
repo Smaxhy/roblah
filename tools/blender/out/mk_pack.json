@@ -169,7 +169,7 @@
 },
 "moss_troll": {
 "tris": 3741,
-"meshes": 14,
+"meshes": 13,
 "blocks": 18,
 "joints": 11
 },
@@ -2076,7 +2076,7 @@
 "joints": 7
 },
 "eclipse_engine": {
-"tris": 2023,
+"tris": 2067,
 "meshes": 8,
 "blocks": 21,
 "joints": 7
@@ -2178,37 +2178,37 @@
 "joints": 5
 },
 "guard_totem": {
-"tris": 2402,
+"tris": 2446,
 "meshes": 11,
 "blocks": 17,
 "joints": 6
 },
 "drum_totem": {
-"tris": 2273,
+"tris": 2317,
 "meshes": 11,
 "blocks": 17,
 "joints": 6
 },
 "eye_totem": {
-"tris": 2447,
+"tris": 2491,
 "meshes": 9,
 "blocks": 17,
 "joints": 6
 },
 "thunder_totem": {
-"tris": 2890,
+"tris": 2934,
 "meshes": 12,
 "blocks": 17,
 "joints": 7
 },
 "crusher_totem": {
-"tris": 3427,
+"tris": 3559,
 "meshes": 15,
 "blocks": 18,
 "joints": 10
 },
 "sky_totem": {
-"tris": 4171,
+"tris": 4215,
 "meshes": 19,
 "blocks": 19,
 "joints": 12
@@ -2526,8 +2526,8 @@
 "joints": 16
 },
 "mid_bog": {
-"tris": 5069,
-"meshes": 23,
+"tris": 5157,
+"meshes": 22,
 "blocks": 30,
 "joints": 13
 },
