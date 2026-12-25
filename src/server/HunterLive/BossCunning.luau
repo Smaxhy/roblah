@@ -34,7 +34,7 @@ C.KILL = { every = 28, at = { 0, 0.9, 1.8, 2.8, 3.7, 4.6 }, warn = { 1, 0.95, 0.
 -- such a boss kills by its string, so it needs less Health, and its plain blows (by Gate rank) are less
 -- than Spec's `foe` alone would make them: about what they are on Medium, and many more of them
 C.HP = 0.8
-C.PLAIN = { 0.4, 0.49, 0.36, 0.37, 0.28, 0.42 }
+C.PLAIN = { 0.4, 0.49, 0.37, 0.35, 0.25, 0.38 }
 
 function C.wait(seconds: number): number
 	return math.max(math.min(seconds, C.LEAST), seconds * C.WARN)

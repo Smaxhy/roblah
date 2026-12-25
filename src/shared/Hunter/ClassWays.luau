@@ -102,8 +102,8 @@ W.LIST = {
 	{
 		class = "ranger", id = "eye", name = "Weak Spot", stat = "agility",
 		line = "Keep your distance and your aim: the third hit finds it.",
-		mp = "Each weak spot found gives 3% MP and 0.9% Health.",
-		v = { far = 20, every = 3, edge = 0.45, mp = 0.03, open = 0.08, openFor = 5, pierce = 0.6, pierceRange = 26, keep = 0.0085 },
+		mp = "Each weak spot found gives 3% MP and 1% Health.",
+		v = { far = 20, every = 3, edge = 0.45, mp = 0.03, open = 0.08, openFor = 5, pierce = 0.6, pierceRange = 26, keep = 0.0095 },
 		steps = {
 			{ "Weak Spot", "Every third hit in a row on one foe from 20 studs or more finds its weak spot: 45% harder." },
 			{ "Step Back", "After a perfect dodge or a dash, your next hit from afar finds it at once." },
