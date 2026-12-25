@@ -2852,7 +2852,7 @@ local function cityLand(I: any, at: Vector3, R: number, o: any)
 end
 local CROWN: { [string]: string } = {
 	glow = "waits", up = "waits", rise = "waits", dark = "waits", shake = "waits", coming = "waits", raise = "waits", black = "waits", write = "waits", ebb = "waits", mist = "waits",
-	fall = "full", down = "full", night = "full", peaks = "full", through = "full", shatter = "full", ["break"] = "full", page = "full", flood = "full", burst = "full", flower = "full",
+	fall = "full", down = "full", night = "full", peaks = "full", through = "full", shatter = "full", ["break"] = "full", page = "full", flood = "full", burst = "full", flower = "full", last = "full",
 	noon = "stand", winter = "stand", open = "stand", loose = "stand",
 	dusk = "again", stop = "again", home = "again", join = "again",
 }
