@@ -87,9 +87,9 @@ end
 local function rootFolder(): Instance?
 	if ctx.root then
 		local ok, alive = pcall(function()
-			return ctx.root.Parent ~= nil
+			return ctx.root:IsDescendantOf(Workspace)
 		end)
-		if ok and alive then
+		if alive or not ok then
 			return ctx.root
 		end
 	end
@@ -105,16 +105,39 @@ local function rootFolder(): Instance?
 	return if ok then f else nil
 end
 
+CombatFx.rootFolder = rootFolder
+
+-- WHOSE IT IS. Everything that draws shares the caps below, so in a crowd your own move used to find no
+-- room among six monsters' and two friends'. What somebody else does is drawn inside asTheirs (it stays
+-- theirs through its later beats): it stops at SHARE of each cap, and the rest is always yours.
+CombatFx.SHARE = 0.55
+function CombatFx.asTheirs(f: (...any) -> ...any, ...: any): (boolean, ...any)
+	local was = Watch.theirs
+	Watch.theirs = true
+	local r = table.pack(pcall(f, ...))
+	Watch.theirs = was
+	if not r[1] then
+		Watch.fail("somebody else's effect", r[2])
+	end
+	return table.unpack(r, 1, r.n)
+end
+function CombatFx.isTheirs(): boolean
+	return Watch.theirs
+end
+
 local poolFolder: Instance? = nil
 -- (if the folder is ever taken away, what stood in it is gone with it: the pools start again, or every
 -- effect after that would quietly move a part that is no longer in the world)
 local poolLost: { () -> () } = {}
+function CombatFx.onPoolLost(forget: () -> ())
+	table.insert(poolLost, forget)
+end
 local function pool(): Instance?
 	if poolFolder then
 		local ok, alive = pcall(function()
-			return poolFolder.Parent ~= nil
+			return poolFolder:IsDescendantOf(Workspace)
 		end)
-		if ok and alive then
+		if alive or not ok then
 			return poolFolder
 		end
 		poolFolder = nil
@@ -326,7 +349,7 @@ local function share(pos: Vector3?): number
 	local k = q.scale * (if q.mobile then 0.75 else 1)
 	local rate = spent.n * 2 -- (a half-second's worth, per second)
 	if rate > cap * 0.6 then
-		k *= math.clamp(1.6 - rate / cap, 0.3, 1)
+		k *= math.clamp(1.6 - rate / cap, if Watch.theirs then 0.3 else 0.7, 1)
 	end
 	local eye = pos and camPos()
 	if eye then
@@ -546,6 +569,7 @@ local function stepJobs(dt: number)
 		local j = jobs[i]
 		j.t += dt
 		local k = math.clamp(j.t / j.d, 0, 1)
+		Watch.theirs = j.theirs
 		local ok = Watch.try("an animation", j.f, k, dt)
 		if k >= 1 or not ok then
 			table.remove(jobs, i)
@@ -553,6 +577,7 @@ local function stepJobs(dt: number)
 				pcall(j.done)
 			end
 		end
+		Watch.theirs = false
 	end
 end
 local function startClock()
@@ -574,7 +599,7 @@ local function animate(d: number, f: (number, number) -> (), done: (() -> ())?)
 			pcall(old.done)
 		end
 	end
-	table.insert(jobs, { t = 0, d = math.max(1e-3, d), f = f, done = done })
+	table.insert(jobs, { t = 0, d = math.max(1e-3, d), f = f, done = done, theirs = Watch.theirs })
 end
 CombatFx.animate = animate
 CombatFx.jobs = jobs
@@ -585,8 +610,11 @@ function CombatFx.later(t: number, f: () -> ())
 	later(t, f)
 end
 function later(t: number, f: () -> ())
+	local whose = Watch.theirs
 	task.delay(t, function()
+		Watch.theirs = whose
 		Watch.try("a later beat", f)
+		Watch.theirs = false
 	end)
 end
 
@@ -1400,16 +1428,18 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 	if not pf then
 		return nil
 	end
-		if reserve then
-		if formsOut >= reserve then
-			return nil
-		end
-	elseif partsOut >= partCap() then
+	local most = (reserve or partCap()) * (if Watch.theirs then CombatFx.SHARE else 1)
+	if (if reserve then formsOut else partsOut) >= most then
+		Watch.lost((if Watch.theirs then "somebody else's " else "your own ") .. (if reserve then "shape" else "flash"))
 		return nil
 	end
 	local found = nil
 	for i = #partPool, 1, -1 do
 		local p = partPool[i]
+		if p.Parent ~= pf then
+			table.remove(partPool, i) -- (swept away while it lay here)
+			continue
+		end
 		local is = gemOf[p]
 		if (gem and is == props.Gem) or (not gem and not is and (p :: Part).Shape == (shape or Enum.PartType.Block)) then
 			found = table.remove(partPool, i)
