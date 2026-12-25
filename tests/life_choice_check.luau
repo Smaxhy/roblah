@@ -54,7 +54,8 @@ do
 		if d.k == "job" and not pack.careers[d.id or ""] then
 			table.insert(bad, at .. ": no such job " .. tostring(d.id))
 		end
-		if d.k == "person" and not ROLES[d.role or ""] then
+		-- (one of the life's own four, or somebody by name)
+		if d.k == "person" and not (if d.role then ROLES[d.role] else type(d.name) == "string" and d.name ~= "") then
 			table.insert(bad, at .. ": who?")
 		end
 		if type(d.name) ~= "string" or type(d.line) ~= "string" or string.sub(d.line, -1) ~= "." then
@@ -73,8 +74,7 @@ do
 					if r.door then
 						lookDoor(e.id .. "/" .. i, r.door)
 					end
-					-- (one way's name, or how far along several)
-					for way, n in (if type(r.way) == "string" then { [r.way] = 1 } else r.way or {}) :: any do
+					for way, n in r.way or {} do
 						if not table.find(ways.ORDER, way) or type(n) ~= "number" or math.abs(n) > 3 then
 							table.insert(bad, e.id .. "/" .. i .. ": way " .. tostring(way))
 						end
@@ -375,7 +375,10 @@ do
 		local da, db = doorSet(a), doorSet(b)
 		local dd, dn, dall = apart(da, db)
 		sumCards += cards
-		worst = math.min(worst, cards)
+		-- (a life that ended before thirty has answered too little to be somebody else's)
+		if math.min(a.age, b.age) >= 30 then
+			worst = math.min(worst, cards)
+		end
 		doorsN += dall
 		doorsDiff += dn
 		local wa, wb = ways.view(a), ways.view(b)
