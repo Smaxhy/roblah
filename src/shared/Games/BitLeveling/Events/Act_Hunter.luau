@@ -106,7 +106,7 @@ return {
 		} },
 	{ id = "acx_openday", title = "Open Day", text = "The guild hall is full of curious families.", weight = 0,
 		choices = {
-			{ label = "Show kids the armoury", result = { charisma = 2, log = "A kid tried to lift a shield and declared it 'too heavy for anyone'." } },
+			{ label = "Show kids the armory", result = { charisma = 2, log = "A kid tried to lift a shield and declared it 'too heavy for anyone'." } },
 			{ label = "Run a mini drill", result = { agility = 1, charisma = 1, log = "Fifty kids practised getting to safety, and loved it." } },
 			{ label = "Answer parents' questions", result = { intelligence = 1, charisma = 1, log = "You explained Gate ranks to forty worried parents." } },
 		} },

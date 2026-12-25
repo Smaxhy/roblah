@@ -1,8 +1,9 @@
 --[[
 	HOW OFTEN A CLASS'S OWN TRIAL IS WON (Games/BitLeveling/ClassTrials), one try from the first hall,
 	played with fixed seeds from the live server's own blows (tests/scaling_rig) and the Gate's own
-	numbers. The bar (the owner's): a build that earned the try, in skilled hands, wins about half;
-	a typical build, or somebody who only mashes, (almost) never. It is a model of a player, not a
+	numbers. The bar (the owner's): a build that earned the try, in skilled hands, wins about half; a
+	typical build one time in ten or twenty, somebody who only mashes (almost) never; three to six
+	minutes. It is a model of a player, not a
 	player: it says where the numbers sit, not how it feels.
 	Run: lune run tests/class_trial_odds            (say "why" for where they fall; "scan" to find
 	the trial.dmg a well-built Hunter beats half the time)
@@ -40,6 +41,12 @@ do
 	pack.dmg /= n
 	pack.cd /= n
 end
+-- (MP and each class's own way as the server counts them: Hunter/ClassWays; the same model as
+-- tests/scaling_check's fights. A Monarch's own rule is not in it: it is a little on top)
+local Ways = L.require(shared.Hunter.ClassWays)
+local MANA = rig.Abilities.MANA
+local KEYS = { "G", "R", "E", "T", "Q" }
+local BEHIND, FAR = 0.45, 0.75
 local function measure(class: string, kind: string, up: number): any
 	if kind == "earned" then
 		-- (three quarters of everything: a good S-grade weapon, forged and levelled halfway, a full kit)
@@ -54,22 +61,10 @@ local function measure(class: string, kind: string, up: number): any
 	m.haste, m.critChance, m.critMult = cs.haste, cs.crit, cs.critMult
 	m.lead = PW.lead(rig.session, 6)
 	m.cd = {}
-	for _, s in { "Q", "E", "R", "G" } do
+	for _, s in KEYS do
 		m.cd[s] = tonumber(rig.player.Character:GetAttribute("Cooldown" .. s)) or 20
 	end
-	-- (and what each costs, of the pool they have: a Hunter out of mana is left with their weapon)
-	local H = PW.playHelpers
-	m.cost = {}
-	for _, s in { "Q", "E", "R", "G" } do
-		env.tick(60)
-		local was = H.mana(rig.player)
-		m.pool, m.regen = was.max, was.regen
-		local before = was.cur
-		env.serverLog.onServer(rig.player, "skill", { slot = s, aim = { 3000, 4, 2991 } })
-		m.cost[s] = math.max(0, before - H.mana(rig.player).cur)
-		env.tick(12)
-	end
-	return m
+	return m -- (what each move costs, of a full bar, and what it heals: the rig's own m.cost, m.heals, m.dry)
 end
 -- the hands (tests/scaling_check's own, and `answer`: how many of the blows they avoid are slipped
 -- or turned in the window; `reads`: how much of the time they do what the line at the top says)
@@ -86,7 +81,7 @@ local function day(R: () -> number): any
 	end
 	return h
 end
-local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.7 }
+local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.1 }
 local NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.5, ranger = 0.4, healer = 0.6 }
 local POTIONS = 2
 local worst = 0
@@ -113,7 +108,11 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	local HP = TUNE.CURVE_HP[6] * php * shp * def.trial.hp
 	local DMG = TUNE.CURVE_DMG[6] * pdmg * sdmg * def.trial.dmg
 	local full = m.health * SELF[class]
-	local u = { mp = m.pool, hp = full, potions = POTIONS, sick = 0, blowAt = 0, cd = { Q = 0, E = 1, R = 2, G = 8 } }
+	local u = { mp = 1, hp = full, potions = POTIONS, sick = 0, blowAt = 0, castAt = -9, cd = { Q = 0, E = 1, R = 2, T = 5, G = 8 } }
+	local way, V = { n = 0 } :: any, Ways.of[class].v
+	local function earn(share: number, ofString: boolean?)
+		u.mp = math.min(1, u.mp + Ways.earned(share, m.faster or 0, ofString and u.mp < Ways.LOW))
+	end
 	local st, seen, si, sk, clicks = Strings.new(), {}, 1, 0, 0
 	local cap = Scaling.oneBlow(6)
 	local unit = m.blow / 1.3
@@ -145,7 +144,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 		end
 		while true do
 			t += 0.1
-			u.mp = math.min(m.pool, u.mp + m.regen * 0.1)
+			u.mp = math.min(1, u.mp + 0.1 * MANA.regen * (1 + (m.faster or 0)) * (if t - u.castAt > Ways.CAST_CALM then 1 else Ways.CAST_REGEN))
 			if t - start > 700 then
 				return false, i, t
 			end
@@ -153,6 +152,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 			for k = #foes, 1, -1 do
 				if foes[k].hp <= 0 then
 					local f = table.remove(foes, k)
+					earn(if f.big then Ways.EARN.elite else Ways.EARN.kill)
 					if s.goal == "chain" then
 						kills = if t - last > s.gap then 1 else kills + 1
 						last = t
@@ -311,6 +311,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 				if r == "turn" then
 					aim.open = if R() < reads then t + 0.1 else 0
 				end
+				local letGo: () -> ()
 				local function land(amount: number, all: boolean?)
 					for k, f in foes do
 						if f == aim or (all and k <= 3) then
@@ -319,6 +320,14 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							f.hp -= amount * (if shut then CT.SHUT else 1)
 							f.on, f.hitT = t + 3.5, t
 						end
+					end
+				end
+				function letGo()
+					local g = way.g or 0
+					if g >= V.start then
+						land(unit * 1.3 * V.big * g, true)
+						way.g = 0
+						u.hp = math.min(full, u.hp + full * V.mend * g)
 					end
 				end
 				if r == "dash" and t > aim.open and t >= dashAt and R() < 0.06 * (reads + 0.1) then
@@ -376,7 +385,42 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						if (r == "string" and mv.fin and #mv.path >= 3) or (r == "heavy" and (input == "H" or (mv.fin and not mv.light))) then
 							aim.open = math.max(aim.open, t + CT.OPEN)
 						end
-						land(unit * mv.mult / m.tempo * (1 + Strings.FLOW.each * flow * 0.75) * (if R() < m.critChance then m.critMult else 1), #foes > 1 and r == nil)
+						local edge, sure, ender = 0, m.critChance, mv.fin and not hands.mash
+						if class == "assassin" and R() < BEHIND * (if hands.mash then 0.4 else 1) then
+							edge += 0.3
+							sure += 0.1 + (if (way.rush or 0) > t then V.crit else 0)
+							earn(V.behindMp)
+							if (way.rush or 0) > t then
+								way.n += 1
+								if way.n % V.shadowEvery == 0 then
+									land(unit * 1.3 * V.shadow)
+								end
+							end
+						elseif class == "ranger" and R() < FAR then
+							way.n += 1
+							edge += 0.15 + (if way.n % V.every == 0 then V.edge else 0) + (if (way.open or 0) > t then V.open else 0)
+							if way.n % V.every == 0 then
+								earn(V.mp)
+								way.open = t + V.openFor
+							end
+						elseif class == "fighter" and ender then
+							if (way.ender or 0) > t then
+								edge += V.ender
+								way.ender = 0
+							end
+							way.follow = t + V.window
+						elseif class == "mage" then
+							earn(V.blowMp)
+						elseif class == "healer" and ender then
+							way.n = math.min(V.marks4, way.n + (if mv.light then 1 else 2))
+						end
+						if ender then
+							earn((if mv.light then Ways.EARN.ender else Ways.EARN.heavy) * (if class == "fighter" then V.enderMp else 1), true)
+							if class == "tanker" and not mv.light then
+								letGo()
+							end
+						end
+						land(unit * mv.mult / m.tempo * (1 + Strings.FLOW.each * flow * 0.75) * (1 + Scaling.soft(edge, 0.5, 0.7)) * (if R() < sure then m.critMult else 1), #foes > 1 and r == nil)
 						u.blowAt = math.max(at + mv.wait, at + mv.last + (hands.late or 0.1))
 					else
 						u.blowAt = t + 0.55
@@ -384,15 +428,89 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						sk, clicks = 99, 0
 					end
 				end
-				for _, k in { "Q", "E", "R", "G" } do
-					if t >= u.cd[k] and u.mp >= m.cost[k] and R() < 0.15 and not (rule and rule ~= "cast" and t <= aim.open == false and R() < reads) then
-						u.cd[k] = t + m.cd[k]
-						u.mp -= m.cost[k]
-						if R() < hands.move then
-							if r == "cast" then
-								aim.open = t + CT.OPEN
+				for _, k in KEYS do
+					if t < u.cd[k] or R() >= 0.15 or (rule and rule ~= "cast" and t > aim.open and R() < hands.reads) then
+						continue
+					end
+					local cost, more, hollow = m.cost[k] or 0.2, 0, 1
+					local heal = (m.heals or {})[k] or 0
+					if class == "fighter" and (way.follow or 0) > t then
+						cost *= 1 - V.cheaper
+						more += V.moment
+					elseif class == "mage" then
+						more += way.n * V.each
+						if way.n >= V.most and (k == "R" or k == "G") then
+							cost *= 1 - V.cheaper
+						end
+					end
+					-- (someone who plays: keeps the bar for an ultimate that is nearly back, waits for a
+					-- string's end to follow up, and heals when it is needed or when it will burst)
+					if not hands.mash and ((k ~= "G" and k ~= "Q" and u.cd.G - t < 6 and u.mp - cost < (m.cost.G or 0) * 0.8)
+						or (class == "fighter" and (way.follow or 0) <= t and R() < 0.8)
+						or (heal > 0.02 and (m[k] or 0) <= (m.dry[k] or 0) * 1.05 and u.hp > full * 0.7 and way.n < 3)
+						or ((m[k] or 0) <= 0 and heal <= 0)) then
+						continue
+					end
+					if u.mp < cost then
+						if k ~= "Q" then
+							continue
+						end
+						cost, hollow = 0, Ways.HOLLOW
+					end
+					u.cd[k] = t + m.cd[k]
+					if R() < hands.move then
+						u.mp -= cost
+						u.castAt = t
+						if r == "cast" then
+							aim.open = t + CT.OPEN
+						end
+						local dmg = m[k] or 0
+						if heal > 0.02 then
+							if (way.wearyAt or 0) < t then
+								way.weary = 0
 							end
-							land(m[k] * (if #foes > 1 and not boss then 0.6 else 1), marked == nil)
+							local got = heal * (1 - math.min(V.wearyMost, (way.weary or 0) * V.weary))
+							way.weary, way.wearyAt = (way.weary or 0) + 1, t + V.wearyFor
+							local need = math.min(got, 1 - u.hp / full) / heal
+							u.hp = math.min(full, u.hp + full * got * hollow * (if u.hp < full * V.low then 1 + V.more else 1))
+							dmg = (m.dry[k] or 0) + (dmg - (m.dry[k] or 0)) * (1 - need)
+							if way.n > 0 then
+								land(unit * 1.3 * V.burst * way.n)
+								earn(V.burstMp * way.n)
+								way.n = 0
+							end
+						end
+						local edge = 0
+						if class == "assassin" and R() < BEHIND then
+							edge += 0.3 + (if (way.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
+						elseif class == "ranger" and R() < FAR then
+							edge += 0.15 + (if R() < 1 / V.every then V.edge else 0)
+						end
+						land(dmg * hollow * (1 + Scaling.soft(more, 0.4, 0.4)) * (1 + Scaling.soft(edge, 0.5, 0.7)) * (if #foes > 1 and not boss then 0.6 else 1), marked == nil)
+						if class == "fighter" then
+							way.ender = t + V.enderFor
+							if (way.follow or 0) > t then
+								way.n += 1
+								way.follow = 0
+								if way.n % V.echoEvery == 0 then
+									land(dmg * hollow * V.echo)
+								end
+							end
+						elseif class == "assassin" and k == "E" then
+							way.rush = t + V.last
+						elseif class == "mage" then
+							if way.n >= V.most and (k == "R" or k == "G") then
+								land(dmg * V.echo)
+								way.n = 1
+							else
+								way.n = if way.was == k then 1 else math.min(V.most, way.n + 1)
+							end
+							way.was = k
+							if R() < 0.6 then
+								earn(cost * V.back)
+							end
+						elseif class == "tanker" and k == "R" then
+							letGo()
 						end
 					end
 				end
@@ -404,6 +522,14 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 					local odds = if f.boss then hands.melee else hands.trash * (if f.big then 0.8 else 1)
 					if R() < odds * NEAR[class] then
 						u.hp -= math.min(f.dmg * m.taken, full * cap)
+						if class == "tanker" then
+							way.g = math.min(1, (way.g or 0) + Ways.grudge(math.min(f.dmg * m.taken / full, cap)) * V.own)
+						end
+					elseif class == "tanker" and not hands.mash and rule ~= "block" and R() < 0.35 then
+						-- (a Tanker meets it with their guard, and turns some of it)
+						local parry = R() < 0.25
+						way.g = math.min(1, (way.g or 0) + (if parry then 0.34 else Ways.grudge(f.dmg * 0.78 * 0.6 / m.health)))
+						earn(if parry then Ways.EARN.parry + V.parryMp else V.blockMp)
 					elseif rule == "answer" and R() < hands.answer * (if f.boss then 0.35 else 0.8) then
 						f.open = t + CT.OPEN
 					elseif rule == "block" and R() < hands.reads * (if f.boss then 0.5 else 0.85) then
@@ -418,6 +544,11 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						if R() < hands.mark then
 							u.hp -= math.min(f.dmg * 1.35 * m.taken, full * cap)
 							worst = math.max(worst, math.min(f.dmg * 1.35 * m.taken, full * cap) / full)
+						elseif not hands.mash and R() < 0.33 then
+							earn(Ways.EARN.dodge)
+							if class == "assassin" then
+								way.rush = t + V.last
+							end
 						end
 					end
 				end
@@ -429,6 +560,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 				u.potions -= 1
 				u.sick = t + 6
 				u.hp = math.min(full, u.hp + full * 0.45)
+				earn(Ways.EARN.potion)
 			end
 		end
 		if log then
@@ -442,7 +574,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	end
 	return true, #def.stages, t
 end
-local N = 120
+local N = 60
 local function many(class: string, tier: number, m: any, hands: any): (number, number, string)
 	local won, time, fell, log = 0, 0, {}, {}
 	for i = 1, N do
@@ -462,7 +594,7 @@ local function many(class: string, tier: number, m: any, hands: any): (number, n
 	return won / N, if won > 0 then time / won / 60 else 0, table.concat(out, "/")
 end
 local ONLY = process.args[2]
-print("one try from the first hall, " .. N .. " of each")
+print("one try from the first hall, many times over")
 for _, class in Rig.CLASSES do
 	if Trials[class] and (not ONLY or ONLY == class) then
 		for tier = 1, 3 do
@@ -473,7 +605,7 @@ for _, class in Rig.CLASSES do
 				-- their Health: a trial is five or six minutes, and a typical build loses it)
 				local T = Trials[class][tier].trial
 				local own, hp = T.dmg, T.hp
-				for _, k in { 1, 0.85, 0.7, 0.55 } do
+				for _, k in { 1.2, 1, 0.8, 0.65, 0.5, 0.38 } do
 					T.hp = math.floor(hp * k * 100 + 0.5) / 100
 					local lo, hi = 0.6, 9
 					for _ = 1, 8 do
@@ -485,22 +617,25 @@ for _, class in Rig.CLASSES do
 						end
 					end
 					T.dmg = math.floor((lo + hi) / 2 * 100 + 0.5) / 100
+					N = 120
 					local at, mins, fell = many(class, tier, best, "day")
 					print(string.format("%s %d: hp %.2f, dmg %.2f (now %.2f, %.2f): earned %.0f%% in %.1f minutes, typical %.0f%%, mashing %.0f%%, the best hands %.0f%%, the lesser %.0f%%", class, tier, T.hp, T.dmg, hp, own, at * 100, mins, many(class, tier, typical, "day") * 100, many(class, tier, best, MASHER) * 100, many(class, tier, best, EXPERT) * 100, many(class, tier, best, SKILLED) * 100))
+					N = 60
 					if k == 1 then
-						print(string.format("        mana %d, moves cost %d %d %d %d; fell in hall %s", best.pool, best.cost.Q, best.cost.E, best.cost.R, best.cost.G, fell))
+						print(string.format("        a full bar's share: Q %.0f%%, E %.0f%%, R %.0f%%, T %.0f%%, G %.0f%%; fell in hall %s", (best.cost.Q or 0) * 100, (best.cost.E or 0) * 100, (best.cost.R or 0) * 100, (best.cost.T or 0) * 100, (best.cost.G or 0) * 100, fell))
 					end
 				end
 				T.dmg, T.hp = own, hp
 				continue
 			end
+			N = 120
 			local a, mins, fell = many(class, tier, best, "day")
 			local e = many(class, tier, best, EXPERT)
 			local sk = many(class, tier, best, SKILLED)
 			local ty = many(class, tier, typical, "day")
 			local ma = many(class, tier, best, MASHER)
-			check(a >= 0.38 and a <= 0.62, string.format("%s %d: earned and skilled %.0f%% (%.1f minutes)", class, tier, a * 100, mins))
-			check(ty <= 0.05 and ma <= 0.03, string.format("%s %d: a typical build %.0f%%, mashing with the best one %.0f%%", class, tier, ty * 100, ma * 100))
+			check(a >= 0.38 and a <= 0.62 and mins >= 3 and mins <= 6, string.format("%s %d: earned and skilled %.0f%% (%.1f minutes)", class, tier, a * 100, mins))
+			check(ty <= 0.12 and ma <= 0.03, string.format("%s %d: a typical build %.0f%%, mashing with the best one %.0f%%", class, tier, ty * 100, ma * 100))
 			print(string.format("        the best hands %.0f%%, the lesser %.0f%%, a perfect build %.0f%% (ahead of a typical Hunter x%.1f; a typical build x%.1f, a perfect one x%.1f)%s", e * 100, sk * 100, tp * 100, best.lead, typical.lead, top.lead, if why then string.format("; worst blow %.0f%%", worst * 100) .. "; fell in hall " .. fell else ""))
 		end
 	end

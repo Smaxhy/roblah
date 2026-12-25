@@ -175,7 +175,7 @@ do
 				end
 				local armor = Looks.find("ARMOR", g.look.armor)
 				if not (armor and armor.set and armor.tier == r and armor.cls == cls.id) then
-					table.insert(bad, g.id .. " doesn't wear its class's tier armour")
+					table.insert(bad, g.id .. " doesn't wear its class's tier armor")
 				end
 				-- (from C up a helm, hood, circlet or something on the back; the top suits the class)
 				if r >= 3 and (g.look.headwear or "none") == "none" and (g.look.back or "none") == "none" then

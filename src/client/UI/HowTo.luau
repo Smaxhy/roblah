@@ -99,7 +99,7 @@ function HowTo.open(ctx: any, layer: Instance): any
 	local go: (number) -> ()
 	local picture = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, tall), LayoutOrder = 1, ZIndex = 2, Parent = content }, { Kit.corner(10) })
 	local bars = new("Frame", { Name = "Bars", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 2, ZIndex = 2, Parent = content }, {
-		new("UIGridLayout", { CellSize = UDim2.new(1 / 6, -5, 1, 0), CellPadding = UDim2.fromOffset(6, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIGridLayout", { CellSize = UDim2.new(1 / 6, -7, 1, 0), CellPadding = UDim2.fromOffset(6, 0), FillDirectionMaxCells = 6, SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local marks = {}
 	for i in HowTo.CARDS do

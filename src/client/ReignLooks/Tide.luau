@@ -20,7 +20,7 @@ return function(G: any): any
 		local n = if G.few(d) then 6 else 12
 		local parts = {}
 		for i = 1, n do
-			table.insert(parts, G.solid({ Size = V(2.1, 1, 0.5), CFrame = CFrame.new(0, -500, 0), Color = if i % 3 == 0 then DEEP else WATER, Material = Enum.Material.Glass, Transparency = 0.35 }, 900))
+			table.insert(parts, G.solid({ As = if i % 2 == 0 then "blade" else "edge", Size = V(2.5, 1, 0.8), CFrame = CFrame.new(0, -500, 0), Color = if i % 3 == 0 then DEEP else WATER, Material = Enum.Material.Glass, Transparency = 0.35 }, 900))
 		end
 		local e = G.stand(d, 0, parts, 8, function(x, dt, t)
 			local r = G.root(d)
@@ -34,8 +34,8 @@ return function(G: any): any
 			for i, p in x.parts do
 				local a = i / #x.parts * math.pi * 2 + t * 0.35
 				local tall = math.max(0.15, 0.25 + k * 3.4 + math.sin(t * 3 + i * 1.8) * 0.18 * (0.4 + k))
-				p.Size = V(2.1, tall, 0.45)
-				p.CFrame = CFrame.lookAt(g + V(math.cos(a) * 3.9, tall / 2, math.sin(a) * 3.9), g + V(0, tall / 2, 0))
+				G.size(p, V(2.5, tall, 0.8))
+				G.put(p, CFrame.lookAt(g + V(math.cos(a) * 3.9, tall / 2, math.sin(a) * 3.9), g + V(0, tall / 2, 0)))
 				-- (white when it can be turned)
 				p.Color = if now >= 86 or now <= 14 then FOAM elseif i % 3 == 0 then DEEP else WATER
 			end
@@ -52,7 +52,7 @@ return function(G: any): any
 		local parts = {}
 		for i = 1, n * 2 do
 			local crest = i > n
-			table.insert(parts, G.solid({ Size = V(w / n + 0.6, if crest then 0.7 else tall, if crest then 1.4 else 1.1), CFrame = CFrame.new(0, -500, 0), Color = if crest then FOAM elseif i % 2 == 0 then DEEP else WATER, Material = if crest then Enum.Material.SmoothPlastic else Enum.Material.Glass, Transparency = if crest then 0.1 else 0.3 }, time + 1))
+			table.insert(parts, G.solid({ As = if crest then "rod" else "sheet", Size = V(w / n + 0.6, if crest then tall * 0.16 else tall, if crest then tall * 0.16 else tall * 0.5), CFrame = CFrame.new(0, -500, 0), Color = if crest then FOAM elseif i % 2 == 0 then DEEP else WATER, Material = if crest then Enum.Material.SmoothPlastic else Enum.Material.Glass, Transparency = if crest then 0.1 else 0.3 }, time + 1))
 		end
 		G.stand(d, slot, parts, time, function(h, _dt, t)
 			local k = math.min(1, t / time)
@@ -61,7 +61,7 @@ return function(G: any): any
 				local j = (i - 1) % n + 1
 				local off = j - (n + 1) / 2
 				local at = from + dir * (len * k - math.abs(off) * 0.8) + side * off * (w / n)
-				p.CFrame = CFrame.lookAt(at, at + dir) * CFrame.Angles(-0.35 - k * 0.5, 0, 0) * CFrame.new(0, if i > n then tall * up - 0.2 else tall * (up - 0.5), if i > n then -0.6 else 0)
+				G.put(p, CFrame.lookAt(at, at + dir) * CFrame.Angles(-0.35 - k * 0.5, 0, 0) * CFrame.new(0, if i > n then tall * up - 0.2 else tall * (up - 0.5), if i > n then -0.6 else 0))
 			end
 		end)
 	end
@@ -123,14 +123,14 @@ return function(G: any): any
 			local n = if G.few(d) then 9 else 20
 			local g = I.ground(I.at)
 			for i = 1, n do
-				table.insert(parts, G.solid({ Size = V(4.6, 0.5, 1.5), CFrame = CFrame.new(0, -500, 0), Color = if i % 4 == 0 then FOAM elseif i % 2 == 0 then DEEP else WATER, Material = Enum.Material.Glass, Transparency = 0.25 }, left + 1))
+				table.insert(parts, G.solid({ As = "rod", Size = V(5, 0.7, 1), CFrame = CFrame.new(0, -500, 0), Color = if i % 4 == 0 then FOAM elseif i % 2 == 0 then DEEP else WATER, Material = Enum.Material.Glass, Transparency = 0.25 }, left + 1))
 			end
 			T.stand(d, "pool", parts, left, function(h, _dt, t)
 				for i, p in h.parts do
 					local u = i / n
 					local r = I.radius * (0.18 + 0.78 * u)
 					local a = i * 2.399 + t * (4.4 - 3 * u)
-					p.CFrame = CFrame.new(g + V(math.cos(a) * r, 0.3 + u * u * 3 * math.min(1, t * 3), math.sin(a) * r)) * CFrame.Angles(0, -a + math.pi / 2 + 0.25, 0) * CFrame.Angles(0.45 * u, 0, 0)
+					G.put(p, CFrame.new(g + V(math.cos(a) * r, 0.3 + u * u * 3 * math.min(1, t * 3), math.sin(a) * r)) * CFrame.Angles(0, -a + math.pi / 2 + 0.25, 0) * CFrame.Angles(0.45 * u, 0, 0))
 				end
 			end)
 			X.blow(G.look(I), I.at, 3, { R = I.radius * 0.6 })
@@ -141,7 +141,7 @@ return function(G: any): any
 			local ball = G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 9, CFrame = mid, Color = WATER, Material = Enum.Material.Glass, Transparency = 0.45 }, left + 1)
 			local core = G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 7.6, CFrame = mid, Color = DEEP, Material = Enum.Material.Glass, Transparency = 0.6 }, left + 1)
 			T.stand(d, "ball", { ball, core }, left, function(h, _dt, t)
-				h.parts[1].Size = Vector3.one * (9 * math.min(1, t / 0.15) + math.sin(t * 6) * 0.35)
+				G.size(h.parts[1], Vector3.one * (9 * math.min(1, t / 0.15) + math.sin(t * 6) * 0.35))
 			end)
 			X.blow(G.look(I), I.at, 2)
 		end,
@@ -178,14 +178,23 @@ return function(G: any): any
 	}
 	-- (a high collar like a wave about to break, all of it leaning one way)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		local n = 5 + tier * 2
 		for i = 1, n do
 			local k = (i - (n + 1) / 2) / (n / 2)
-			local h = 1.5 + (k + 1) * 0.75
+			local h = 1.7 + (k + 1) * 0.95
 			local cf = CFrame.new(k * 1.3, 1.1, 0.72 - math.abs(k) * 0.42) * CFrame.Angles(math.rad(-14), 0, -k * 0.35 - 0.12)
-			table.insert(out, G.piece(root, V(0.56, h, 0.22), cf * CFrame.new(0, h * 0.42, 0), if i % 2 == 0 then DEEP else WATER, Enum.Material.Glass))
-			table.insert(out, G.piece(root, V(0.6, 0.26, 0.5), cf * CFrame.new(0, h * 0.92, -0.16), FOAM, Enum.Material.SmoothPlastic))
+			D.leaf(V(0.9, h, 0.34), cf * CFrame.new(0, h * 0.42, 0), if i % 2 == 0 then DEEP else WATER, WATER, Enum.Material.Glass)
+			-- (foam along the top of it, thicker where it is about to break)
+			for b = 1, if k > 0.2 then 2 else 1 do
+				local s = 0.36 + (k + 1) * 0.1 - b * 0.06
+				D.add("ball", V(s, s, s), cf * CFrame.new((b - 1) * 0.3, h * 0.92 - (b - 1) * 0.2, -0.08), FOAM, Enum.Material.SmoothPlastic)
+			end
+		end
+		-- (and the water that runs off the back)
+		for i = 1, 4 do
+			local h = 3.2 - (i % 2) * 0.7
+			D.leaf(V(0.8, h, 0.18), CFrame.new((i - 2.5) * 0.52, 0.9 - h / 2, 0.7) * CFrame.Angles(math.rad(12), 0, (i - 2.5) * 0.08), WATER, DEEP, Enum.Material.Glass, true)
 		end
 		return out
 	end

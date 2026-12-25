@@ -39,10 +39,20 @@ for f, s in sorted((f, read(f)) for f in glob.glob("src/**/*.luau", recursive=Tr
         if m[1] in seen:
             twice.append("%s:%d  %s is already at line %d" % (f, line, m[1], seen[m[1]]))
         seen.setdefault(m[1], line)
+# one spelling in what a player reads (it was "Armour" on one page and "Armor" on the next)
+spelt = []
+for f, s in sorted((f, read(f)) for f in glob.glob("src/**/*.luau", recursive=True)):
+    for n, l in enumerate(s.split("\n"), 1):
+        if "rmour" in l and not l.lstrip().startswith("--"):
+            for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', l):
+                if "rmour" in m[1] and (m[1] == "Armour" and "/client/" in f or " " in m[1]) and not re.search(r"armour\s*=", m[1]):
+                    spelt.append("%s:%d  %s" % (f, n, m[1][:70]))
+for b in spelt:
+    print("  armor, not armour  " + b)
 for b in bad:
     print("  not there  " + b)
 for b in twice:
     print("  twice      " + b)
-bad += twice
+bad += twice + spelt
 print("kit_names_check: %s" % ("%d FAILED" % len(bad) if bad else "every name is there"))
 sys.exit(1 if bad else 0)

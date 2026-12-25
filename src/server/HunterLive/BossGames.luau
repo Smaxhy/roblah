@@ -17,12 +17,15 @@
 	  POWER CRYSTALS  crystals   crystals rise round the room and feed it (it mends while any is
 	                             standing): break them all. Won: they burst, and it takes the blast.
 
+	  WEAK POINT      quick      between two phases, when nothing new has come for a while: one glowing
+	                             point, five seconds. Hit it and it staggers; miss it and nothing happens.
+
 	Failing costs Health or makes the boss stronger, and never locks the fight: the moment always
 	ends when its time is up, and the fight goes on as before. The server decides everything:
 	taps are limited per Hunter (TUNE.struggle.rate a second), a blow counts from where the
 	Hunter stands, a step from where their character is.
 
-		local g = BossGames.start(o)     o = { def, id, phase, kind?, root = the boss's BasePart,
+		local g = BossGames.start(o)     o = { def, id, phase, kind?, quick?, root = the boss's BasePart,
 		                                   center, floorY, span (room to use round the centre),
 		                                   players = { Player }, now, parent, seed, mend = fn(share),
 		                                   pointRadius?, pointLift? (a colossus's weak points: how
@@ -54,9 +57,10 @@ BossGames.TUNE = {
 	struggle = { time = 6, need = 20, perHunter = 12, hard = 4, rate = 12 },
 	weakpoint = { rounds = 3, window = 4.5, minWindow = 3.2, reach = 9 },
 	runes = { pads = 4, each = 0.9, time = 16, padRadius = 4.5, ring = 26 },
-	crystals = { count = 3, hits = 3, time = 14, perCrystal = 2, reach = 8, ring = 24, mend = 0.002 },
+	crystals = { count = 3, hits = 3, time = 14, perCrystal = 2, reach = 8, ring = 24, mend = 0.0003 },
+	quick = { window = 5, stagger = 1.6, expose = 1.35, exposeFor = 4 },
 	win = { stagger = 3, struggleStagger = 4, expose = 1.5, exposeFor = 8, burst = 0.05 },
-	fail = { hurt = 0.15, weakHurt = 0.08, buff = 1.1, heal = 0.06, crystalHeal = 0.03, crystalBuff = 1.08 },
+	fail = { hurt = 0.15, weakHurt = 0.08, buff = 1.1, heal = 0.02, crystalHeal = 0.005, crystalBuff = 1.08 }, -- (a lost moment never mends it more than `heal` in all)
 }
 local T = BossGames.TUNE
 
@@ -165,7 +169,7 @@ end
 function BossGames.start(o: any): any
 	local now = o.now or os.clock()
 	local phase = math.max(2, o.phase or 2)
-	local kind, family = o.kind, nil
+	local kind, family = if o.quick then "weakpoint" else o.kind, nil
 	if not kind then
 		kind, family = BossGames.kindFor(o.def, o.id, phase)
 	end
@@ -173,7 +177,7 @@ function BossGames.start(o: any): any
 		local _, f = BossGames.kindFor(o.def, o.id, phase)
 		family = f
 	end
-	local hard = math.clamp(phase - 2, 0, 2)
+	local hard = if o.quick then 0 else math.clamp(phase - 2, 0, 2)
 	local players = o.players or {}
 	local n = count(players)
 	local who = {}
@@ -207,6 +211,8 @@ function BossGames.start(o: any): any
 		floorY = o.floorY or (o.center and o.center.Y) or 0,
 		span = o.span or 30,
 		mend = o.mend,
+		mended = 0,
+		quick = o.quick == true or nil,
 		done = false,
 		mistakes = 0,
 	}
@@ -219,9 +225,11 @@ function BossGames.start(o: any): any
 	elseif kind == "weakpoint" then
 		local t = T.weakpoint
 		g.points = 4 + (if hard >= 1 then 1 else 0)
-		g.rounds = t.rounds + (if n >= 3 or hard >= 1 then 1 else 0)
-		g.window = math.max(t.minWindow, t.window - 0.4 * hard)
-		g.time = g.rounds * g.window + 1.5
+		g.rounds = if g.quick then 1 else t.rounds + (if n >= 3 or hard >= 1 then 1 else 0)
+		g.enough = math.max(1, g.rounds - 1)
+		g.window = if g.quick then T.quick.window else math.max(t.minWindow, t.window - 0.4 * hard)
+		g.time = g.rounds * g.window + (if g.quick then 0.1 else 1.5)
+		g.title = if g.quick then "WEAK POINT" else g.title
 		g.hits = 0
 		g.round = 1
 		g.roundAt = now
@@ -395,7 +403,7 @@ function BossGames.hit(g: any, player: any, pos: Vector3, heavy: boolean?, now: 
 			g.round += 1
 			g.roundAt = now
 			if g.round > g.rounds then
-				g.result = { won = g.hits >= g.rounds - 1, perfect = g.hits >= g.rounds, kind = g.kind }
+				g.result = { won = g.hits >= g.enough, perfect = g.hits >= g.rounds, kind = g.kind }
 			end
 			return true
 		end
@@ -444,7 +452,7 @@ function BossGames.step(g: any, now: number, where: { [any]: Vector3 }?): any?
 			g.roundAt = now
 			g.mistakes += 1
 			if g.round > g.rounds then
-				g.result = { won = g.hits >= g.rounds - 1, perfect = false, kind = g.kind }
+				g.result = { won = g.hits >= g.enough, perfect = false, kind = g.kind }
 			end
 		end
 		local lit = g.order[g.round]
@@ -508,13 +516,17 @@ function BossGames.step(g: any, now: number, where: { [any]: Vector3 }?): any?
 	elseif g.kind == "crystals" then
 		local standing = g.count - g.broken
 		if standing > 0 and g.mend and not g.result then
-			pcall(g.mend, T.crystals.mend * standing * dt)
+			local share = math.min(T.crystals.mend * standing * dt, T.fail.heal - g.mended)
+			if share > 0 then
+				g.mended += share
+				pcall(g.mend, share)
+			end
 		end
 	end
 	if not g.result and now >= g.endAt then
 		local won = false
 		if g.kind == "weakpoint" then
-			won = g.hits >= g.rounds - 1
+			won = g.hits >= g.enough
 		end
 		g.result = { won = won, perfect = false, timedOut = true, kind = g.kind }
 	end
@@ -586,6 +598,12 @@ end
 --   multiplier from now on; line = one short line to say
 function BossGames.effects(g: any, result: any): any
 	local W, F = T.win, T.fail
+	if g.quick then
+		if result and result.won then
+			return { won = true, stagger = T.quick.stagger, expose = T.quick.expose, exposeFor = T.quick.exposeFor, line = "Right in the weak spot! Hit it now!" }
+		end
+		return { won = false } -- (missed: the spot is gone, and that is all)
+	end
 	if result and result.won then
 		local e: any = { won = true, stagger = W.stagger, expose = W.expose, exposeFor = W.exposeFor }
 		if g.kind == "struggle" then
@@ -614,7 +632,7 @@ function BossGames.effects(g: any, result: any): any
 		e.line = "The circle fades. It mended behind its shield."
 	else
 		local standing = math.max(0, (g.count or 0) - (g.broken or 0))
-		e.heal = F.crystalHeal * standing
+		e.heal = math.clamp(F.crystalHeal * standing, 0, math.max(0, F.heal - (g.mended or 0)))
 		e.buff = F.crystalBuff
 		e.line = "The crystals pour their power into it!"
 	end

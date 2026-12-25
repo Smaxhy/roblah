@@ -95,7 +95,7 @@ for list, field in { TOPS = "top", BOTTOMS = "bottom", SHOES = "shoes", GLOVES =
 	end
 end
 for id in GarbSets.WORN_ARMOR do
-	look("armour from the Gear page", id, base, { armorGear = id })
+	look("armor from the Gear page", id, base, { armorGear = id })
 end
 for _, a in Accessories.list do
 	local l = table.clone(base)

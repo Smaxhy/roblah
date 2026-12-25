@@ -428,11 +428,28 @@
       if (n.autoY) h = Math.max(h, m.h);
       [w, h] = constrain(n, w, h);
     }
+    if (n.p.Hug) h = hugged(n, w, h, ph);
     w = Math.max(0, w);
     h = Math.max(0, h);
     n._sizeKey = key;
     n._size = [w, h];
     return n._size;
+  }
+  // UI/Kit.hug and UI/Sheets: a window is as tall as what it holds, between its least height (a share
+  // of the screen) and the height it asked for; one with a second part of its own keeps that
+  const HUG_FURNITURE = new Set(["Title", "Sub", "Close", "Rule", "HeadRule", "Hero", "Guard", "Tabs", "Header", "Wash", "Key", "Foot"]);
+  function hugged(n, w, h, ph) {
+    const body = n.kids.find((k) => k.p.HugBody);
+    if (!body || body.p.Visible === false || !body.mods.list) return h;
+    if (n.kids.some((k) => k !== body && !HUG_FURNITURE.has(k.name) && (k.p.Size || [0, 0, 0, 0])[2] > 0)) return h;
+    const kids = body.kids.filter((k) => !k.inFolder);
+    if (kids.some((k) => (k.p.Size || [0, 0, 0, 0])[2] > 0 && !/Y$/.test(k.p.AutomaticSize || ""))) return h;
+    const s = body.p.Size || [0, 0, 0, 0];
+    const bw = s[0] * w + s[1], bh = s[2] * h + s[3];
+    const pad = paddingOf(body, bw, bh);
+    const m = listLayout(body, kids, Math.max(0, bw - pad.l - pad.r), bh, true);
+    const least = n.p.Hug > 1 ? n.p.Hug : n.p.Hug * ph;
+    return Math.min(h, Math.max(least, Math.ceil(m.h + pad.t + pad.b - s[3] + 2)));
   }
   // what AutomaticSize grows to: text and children, plus padding
   function measure(n, w, h) {
@@ -1518,6 +1535,36 @@
     return !cell.isText && cell.parent && shownIn.get(cell) === 1 ? cell.parent : cell;
   };
 
+  // HOW FULL A WINDOW IS (tests/empty_ui_check): of its height, how much has something in it. The
+  // rows, cards, pictures, words and buttons are laid on its height; room of up to 40 px between two
+  // of them is breathing room, more is empty.
+  function windowFill() {
+    let win = null;
+    (function find(e) { if (e._grNode && e._grNode.p.FillRoot) win = e._grNode; for (const c of e.children) find(c); })(lastRender.root);
+    if (!win) return null;
+    const W = win.el.getBoundingClientRect(), S = lastRender.root.getBoundingClientRect();
+    const top = Math.max(W.top, S.top), bottom = Math.min(W.bottom, S.bottom), H = bottom - top;
+    const spans = [];
+    (function walk(n) {
+      if (n !== win && n.el) {
+        const r = n.el.getBoundingClientRect();
+        const solid = n.isText ? String(n.p.Text || "").length > 0 : /^(ImageLabel|ImageButton|ViewportFrame|TextBox)$/.test(n.cls) || ((n.p.BackgroundTransparency || 0) < 0.6 && r.height > 6);
+        const shown = r.width > 2 && r.height > 2 && r.bottom > top && r.top < bottom && r.right > W.left && r.left < W.right;
+        // (a plate as tall as the window itself is the window, not something in it)
+        if (solid && shown && (r.height < H * 0.7 || n.isText || n.cls === "ViewportFrame")) spans.push([Math.max(r.top, top), Math.min(r.bottom, bottom)]);
+      }
+      for (const k of n.kids || []) walk(k);
+    })(win);
+    spans.sort((a, b) => a[0] - b[0]);
+    let full = 0, at = top;
+    for (const [a, b] of spans) {
+      if (b <= at) continue;
+      full += a - at <= 40 ? b - at : b - a;
+      at = b;
+    }
+    return { fill: H > 0 ? full / H : 0, height: Math.round(H), share: H / S.height };
+  }
+
   // TWO SCREENS OVER EACH OTHER (tests/layers_check): rectangles of different screens (the first
   // frame under a ScreenGui, or under a layer's Column) that cross and both take a press, or both
   // hold words. What lies under a window's shade (a plate over most of the page that takes the
@@ -1872,11 +1919,11 @@
       root.appendChild(layer);
     }
     if (opts.topbar) topbar(root, W, inset);
-    drawViewports(opts.dpr);
+    if (!opts.flat) drawViewports(opts.dpr); // (flat: only where things are, not the figures in them)
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
     lastRender = { root, dump, guis: guis.map((x) => x.n) };
     return { warnings: warnings.slice() };
   }
 
-  window.GuiRender = { render, parseRich, textlint, screensOver, buttonsCovered, version: 1 };
+  window.GuiRender = { render, parseRich, textlint, screensOver, windowFill, buttonsCovered, version: 1 };
 })();

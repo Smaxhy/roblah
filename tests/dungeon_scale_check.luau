@@ -578,9 +578,10 @@ do
 			end
 			if room.state == "active" then
 				player.Character.Humanoid.Health = player.Character.Humanoid.MaxHealth
-				-- (a raid's monsters have the rank's numbers)
+				-- (a raid's monsters have the rank's numbers; the one a hall's turn has picked out, a
+				-- gilded one or a bounty, is stronger on purpose: server/HunterLive/DungeonTurns)
 				for _, m in alive(room) do
-					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.raidScale(inst))) > 1 then
+					if not m.elite and not m.mid and not m.boss and not m.summoned and not m.turned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.raidScale(inst))) > 1 then
 						curveOk = false
 					end
 				end
@@ -674,7 +675,8 @@ do
 				cine = d
 			end
 		end
-		check(cine and type(cine.hold) == "number" and cine.hold <= 7.5 and cine.hold >= 4 and cine.staging and cine.title == boss.name and type(cine.at) == "table" and type(cine.look) == "table" and cine.rank == 4 and cine.monster == boss.kind and type(cine.scale) == "number", "cine bossIntro: at the boss, looking at the way in, its name, title, rank, monster, scale and hold", cine and cine.title)
+		-- (one found asleep makes no entrance: its name, and a moment)
+		check(cine and type(cine.hold) == "number" and cine.hold <= 7.5 and (cine.hold >= 4 or cine.asleep) and cine.staging and cine.title == boss.name and type(cine.at) == "table" and type(cine.look) == "table" and cine.rank == 4 and cine.monster == boss.kind and type(cine.scale) == "number", "cine bossIntro: at the boss, looking at the way in, its name, title, rank, monster, scale and hold", cine and cine.title)
 		if boss then
 			local m = boss.m
 			check(m.model:GetAttribute("Boss") == true and m.model:GetAttribute("Kind") == m.kind, "the boss is marked for the camera (Boss, Kind)")
@@ -938,6 +940,12 @@ end
 
 -- ── 5. the rooms where something happens ───────────────────────────────────────
 print("5. hazards and events")
+-- (these halls are ordered with an event in each: no hall's turn may take one's place,
+-- server/HunterLive/DungeonTurns; the turns have tests/gate_turns_check)
+local assign = Dungeon.Turns.assign
+Dungeon.Turns.assign = function(): any
+	return {}
+end
 do
 	local function marks(from: number, source: string): { any }
 		local out = {}
@@ -1179,6 +1187,7 @@ end
 
 -- ── 6. story and practice Gates ────────────────────────────────────────────────
 print("6. story and practice Gates are walked as written")
+Dungeon.Turns.assign = assign
 do
 	local bad = {}
 	local n = 0
@@ -1199,6 +1208,15 @@ do
 			if #inst.rooms ~= #story.rooms or inst.raid then
 				table.insert(bad, string.format("%s: %d rooms, written %d", id, #inst.rooms, #story.rooms))
 			end
+			-- (the Crown's Gate and its Rival: written week by week and class by class in CrownGates; what
+			-- the door holds today is on the run itself, and every number in it is its own)
+			local crown = id == "crown_gate" or id == "crown_rival"
+			if crown then
+				if not inst.storyDef or #inst.storyDef.rooms ~= #inst.rooms then
+					table.insert(bad, id .. ": it isn't what is written for today")
+				end
+				story = inst.storyDef or story
+			end
 			for i, r in story.rooms do
 				if type(r.name) == "string" and inst.rooms[i] and inst.rooms[i].name ~= r.name then
 					table.insert(bad, id .. ": room " .. i .. " is " .. tostring(inst.rooms[i].name))
@@ -1207,7 +1225,7 @@ do
 			step(12)
 			local room = inst.rooms[1]
 			local sr = story.rooms[1]
-			if sr.count and #(room.monsters or {}) ~= sr.count then
+			if sr.count and not crown and #(room.monsters or {}) ~= sr.count then
 				table.insert(bad, string.format("%s: room 1 has %d, written %d", id, #(room.monsters or {}), sr.count))
 			end
 			if #(room.waves or {}) > 1 or room.event then
@@ -1216,7 +1234,7 @@ do
 			-- class trials (TrialGates) are made stronger on purpose: `trial.hp` times their own numbers
 			local want = if type(story.trial) == "table" then (story.trial.hp or 1) else 1
 			for _, m in room.monsters or {} do
-				if not m.elite and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
+				if not m.elite and not crown and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
 					table.insert(bad, id .. ": " .. m.kind .. " isn't at its own numbers")
 					break
 				end

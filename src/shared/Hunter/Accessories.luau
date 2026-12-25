@@ -193,9 +193,9 @@ A("acc_void_blades", "Orbiting Void Blades", "assassin", "S", "float", "blades",
 
 -- ── TANKER (Vitality, and less damage) ──
 A("acc_iron_band", "Iron Arm Band", "tanker", "E", "wrist", "bracer", STEEL, nil, { "guard" }, "A plain iron cuff. It's stopped a goblin's teeth.")
-A("acc_steel_buckle", "Heavy Steel Buckle", "tanker", "E", "waist", "belt", STEEL, nil, { "guard", "power" }, "A belt built to hold up armour, not trousers.")
+A("acc_steel_buckle", "Heavy Steel Buckle", "tanker", "E", "waist", "belt", STEEL, nil, { "guard", "power" }, "A belt built to hold up armor, not trousers.")
 A("acc_oak_charm", "Oak-Heart Charm", "tanker", "E", "neck", "token", WOOD, nil, { "vigor", "guard" }, "A disc of old oak. Stubborn wood for a stubborn body.")
-A("acc_rivet_ring", "Riveted Ring", "tanker", "D", "hand", "signet", { 122, 112, 104 }, nil, { "power", "guard" }, "Hammered from an armour rivet.")
+A("acc_rivet_ring", "Riveted Ring", "tanker", "D", "hand", "signet", { 122, 112, 104 }, nil, { "power", "guard" }, "Hammered from an armor rivet.")
 A("acc_shield_pin", "Shield-Wall Pin", "tanker", "D", "chest", "badge", STEEL, MANA, { "guard", "power" }, "Given to everyone who held the line in their first break.")
 A("acc_stone_skin", "Stone-Skin Talisman", "tanker", "D", "neck", "talisman", { 140, 140, 136 }, nil, { "guard", "vigor" }, "A grey talisman that makes the skin feel like slate.")
 A("acc_golem_core", "Golem-Core Amulet", "tanker", "C", "neck", "amulet", { 120, 116, 110 }, EMBER, { "guard", "power", "vigor" }, "A golem's core, still faintly warm.")
