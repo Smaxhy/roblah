@@ -1601,7 +1601,8 @@ function Dungeon.install(L: any)
 		-- ENCHANTED, a RAID BOSS, the Double Dungeon's (walked raids; never a story's or practice's)
 		local enchanted, raidBoss = false, false
 		if inst.raid and not story and not inst.maiden then
-			raidBoss = inst.forceRaidBoss == true or (inst.forceRaidBoss == nil and math.random() < (RAID_BOSS.chance[inst.rank] or 0))
+			-- (a raid boss only for two or more: alone it would be a wall nobody was told about)
+			raidBoss = inst.forceRaidBoss == true or (inst.forceRaidBoss == nil and players >= 2 and math.random() < (RAID_BOSS.chance[inst.rank] or 0))
 			enchanted = inst.forceEnchanted == true or (inst.forceEnchanted == nil and math.random() < (ENCHANTED.chance[inst.rank] or 0))
 		end
 		if inst.maiden then
