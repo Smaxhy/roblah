@@ -50,6 +50,11 @@ for f, s in sorted((f, read(f)) for f in glob.glob("src/**/*.luau", recursive=Tr
         if m[1] in seen:
             twice.append("%s:%d  %s is already at line %d" % (f, line, m[1], seen[m[1]]))
         seen.setdefault(m[1], line)
+    # (and a name that is a function here and a plain value there: PlayerAnim.posed was a counter)
+    for m in re.finditer(r"(?m)^(\w+)\.(\w+)\s*=(?!=)\s*(?!function|\(?\w+ :: |[a-z]\w*\s*$)", s):
+        for name in (m[1] + "." + m[2], m[1] + ":" + m[2]):
+            if name in seen:
+                twice.append("%s:%d  %s is a function at line %d" % (f, s.count("\n", 0, m.start()) + 1, name, seen[name]))
 # one spelling in what a player reads (it was "Armour" on one page and "Armor" on the next)
 spelt = []
 for f, s in sorted((f, read(f)) for f in glob.glob("src/**/*.luau", recursive=True)):

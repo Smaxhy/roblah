@@ -828,7 +828,7 @@ if want(21) then
 		local foes = {}
 		for i, g in gaps do
 			local m = Npcs.spawnMonster(6, V3.new(where.X, 1, where.Z - g), 1, "orc", true)
-			m.hum.MaxHealth, m.hum.Health = 1e12, 1e12
+			m.hum.MaxHealth, m.hum.Health = 2 ^ 27, 2 ^ 27
 			m.nextAttack, m.exposedUntil, m.weakUntil = os.clock() + 999, 0, 0
 			if dress then
 				dress(m, i)
@@ -847,7 +847,7 @@ if want(21) then
 		end
 		local lost, wide = {}, nil
 		for i, m in foes do
-			lost[i] = 1e12 - m.hum.Health
+			lost[i] = 2 ^ 27 - m.hum.Health
 		end
 		for i = from, #env.serverLog.all do
 			local e = env.serverLog.all[i]

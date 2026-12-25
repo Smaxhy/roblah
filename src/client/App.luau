@@ -406,7 +406,9 @@ function App.start()
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
 	local ctx = { state = state, info = nil, actions = {}, sound = sound, toast = toast, fx = fx }
 	Notices.fightWhen("life", function()
-		return state.battleOpen == true or state.duelOpen == true
+		-- (one that is on the screen: walked into a Gate, its own screen is off, and stayed "open" for a
+		-- Hunter who had left the others to it, so nothing was said to them till the raid was over)
+		return cinemaGui.Enabled ~= false and (state.battleOpen == true or state.duelOpen == true)
 	end)
 	Notices.busyWhen("life", function()
 		return state.cinema == true or state.applying == true
@@ -675,6 +677,7 @@ function App.start()
 			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
 		end)
 		Kit.effects = settings.effects ~= false
+		Kit.auras = settings.auras ~= false -- (client/CrownAura)
 		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)

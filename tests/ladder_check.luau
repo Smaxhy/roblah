@@ -174,7 +174,7 @@ do
 	local subMove, upMove, monMove = nil, nil, nil
 	for _, ab in Abilities.list do
 		if ab.subclass == s.id then
-			if ab.ascendant and not monMove then
+			if ab.ascendant and not ab.early and not monMove then
 				monMove = ab
 			elseif ab.upTier == 1 and not upMove then
 				upMove = ab
@@ -193,6 +193,23 @@ do
 		check(not Abilities.usable(subMove, "fighter", none, 6) and Abilities.usable(subMove, "fighter", charted, 6), "a subclass's move needs that subclass charted")
 		check(not Abilities.usable(upMove, "fighter", charted, 6) and Abilities.usable(upMove, "fighter", up1, 6), "an S+ move needs the S+ upgrade")
 		check(not Abilities.usable(monMove, "fighter", up1, 6) and Abilities.usable(monMove, "fighter", up3, 6), "a Monarch's move needs the third upgrade")
+		-- (the first ones open sooner on purpose: Abilities_Monarchs' `early`)
+		local soon, wrong = 0, nil
+		for _, ab in Abilities.list do
+			if ab.subclass == s.id and ab.ascendant and ab.early then
+				soon += 1
+				local before = { ["@sub_" .. s.id] = true }
+				for k = 1, ab.early - 1 do
+					before["@up" .. k] = true
+				end
+				local at = table.clone(before)
+				at["@up" .. ab.early] = true
+				if Abilities.usable(ab, "fighter", before, 6) or not Abilities.usable(ab, "fighter", at, 6) then
+					wrong = ab.id
+				end
+			end
+		end
+		check(soon > 0 and wrong == nil, string.format("and the %d that open sooner do so exactly at their upgrade", soon), wrong)
 		check(not Abilities.usable(subMove, "fighter", other, 6) and not Abilities.usable(subMove, "mage", charted, 6), "another subclass or class can't use it")
 		local reason = Abilities.lockReason and Abilities.lockReason(upMove, "fighter", charted, 6) or "?"
 		check(type(reason) == "string" and #reason > 4, "a locked one says why (" .. tostring(reason) .. ")")

@@ -606,8 +606,8 @@ do
 			end },
 		}
 		-- (an Animator holds a pose on these joints: what a leftover one gets is tests/anim_check's)
-		local heldWas = PlayerAnim.posed
-		PlayerAnim.posed = function() return true end
+		local heldWas = PlayerAnim.animating
+		PlayerAnim.animating = function() return true end
 		for _, s in steps do
 			s[2]()
 			run(0.15)
@@ -642,7 +642,7 @@ do
 				table.insert(bad, mo.Name .. "'s Transform was written (the Animator's)")
 			end
 		end
-		PlayerAnim.posed = heldWas
+		PlayerAnim.animating = heldWas
 		PlayerAnim.release(m)
 		for mo, c0 in base do
 			if mo.C0 ~= c0 then

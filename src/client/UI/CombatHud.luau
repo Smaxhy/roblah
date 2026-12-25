@@ -72,6 +72,8 @@ local PressSign = require(script.Parent.PressSign)
 local HunterUi = require(script.Parent.HunterUi)
 local GroupResults = require(script.Parent.GroupResults)
 local HaulCard = require(script.Parent.HaulCard)
+local GateCard = require(script.Parent:WaitForChild("GateCard")) :: any
+local Pickups = require(script.Parent:WaitForChild("Pickups")) :: any
 local Format = require(script.Parent.Format)
 local MoveIcon = require(script.Parent.MoveIcon)
 local HunterKit = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
@@ -107,6 +109,7 @@ CombatHud.COLORS = {
 	guard = Theme.tint.violet,
 }
 local K = CombatHud.COLORS
+local Gains = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.GateGains)
 
 -- what each control is bound to, by the input in use (touch: the button is the bind) [18, 20]
 CombatHud.BINDS = {
@@ -308,6 +311,10 @@ function CombatHud.new(gui: Instance, opts: any?): any
 	end
 	self.onAction = o.onAction or function() end
 	self.onUnseen = o.onUnseen
+	-- is a scene, or its words, over the screen? (client/Cinematics)
+	self.scene = o.scene or function()
+		return false
+	end
 	self.visible = false
 	-- what it was last told, so a new layout can be painted at once
 	self.s = { identity = { rank = 0 }, vitals = {}, slots = {}, ready = {}, dungeon = nil, nearby = nil, target = nil, hits = 0, hitAge = 99 }
@@ -706,6 +713,9 @@ function CombatHud:buildTracker()
 	self.roomPips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Parent = room }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	self.roomLabel = label({ Name = "RoomLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, LayoutOrder = 2, Parent = room })
 	self.trackRoom = room
+	-- what you have from it so far (money, crystals, things): beside the room on a wide screen, beside
+	-- the room and what's left on a phone, so the plate grows no taller
+	self.gotRow = Pickups.total(if wide then room else self.trackMid, wide)
 	-- monsters left: the number, and how much of the room is done
 	local left = new("Frame", { Name = "Left", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, Parent = rows })
 	self.leftLabel = label({ Name = "LeftLabel", Size = UDim2.new(0.56, 0, 1, 0), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, Parent = left })
@@ -793,10 +803,51 @@ function CombatHud:buildTracker()
 	self.tracker = f
 end
 
+-- what the Gate gave, as the server counts it (server/HunterLive/ClearHaul): with a grade, or without
+local function haulOf(d: any): any
+	return if type(d) ~= "table" then nil elseif type(d.clear) == "table" then d.clear.haul else d.got
+end
+-- THE END: the plate comes up once the scene is over ("GATE CLEARED" lies over the middle of the
+-- screen, or has the camera and hides the HUD: the plate used to play all of it unseen)
+function CombatHud:showEnd(d: any)
+	local ok, err = pcall(self.summary, self, d)
+	if not ok then
+		warn("[CombatHud] the results: " .. tostring(err)) -- (the card outside says it: UI/GateCard)
+		self:closeSummary()
+	end
+end
+function CombatHud:stepEnding(dt: number)
+	local e = self.ending
+	if not e then
+		return
+	end
+	e.t += dt
+	if self.scene() and e.t < 8 then
+		return
+	end
+	self.ending = nil
+	-- (you walked out of it: the card outside has all of it, client/UI/GateCard)
+	if e.d.state ~= "fled" or not e.d.got then
+		self:showEnd(e.d)
+	end
+end
+-- what you picked up, as it comes: a small line at the side, and the sum in the corner
+function CombatHud:got(d: any)
+	self.s.got = d.total
+	self.trackKey = nil
+	self:paintTracker()
+	if not self.summaryFrame and not self.ending then
+		self.picks:add(d)
+	end
+end
+
 function CombatHud:setDungeon(d: any, silent: boolean?)
 	local before = self.s.dungeon
 	if type(d) ~= "table" then
 		self.s.dungeon = nil
+		self.s.got = nil
+		self.ending = nil
+		self.picks:clear()
 		self.leaveArmed = nil
 		-- (out of the Gate: a boss moment of it goes too; a world boss's is the city's own)
 		if self.s.game and not self.s.game.world then
@@ -810,10 +861,22 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 		return
 	end
 	self.s.dungeon = d
+	if before and before.id ~= d.id then
+		self.s.got = nil
+	end
 	self:paintTracker()
 	self:paintBoss()
 	self:paintParty()
 	self:paintDown()
+	-- (a chest opened with the plate up, or before it: the plate counts it)
+	if self.ending and self.ending.d.id == d.id then
+		self.ending.d = d
+	elseif self.s.summary and self.s.summary.id == d.id and before and before.state == d.state then
+		local was, now = haulOf(self.s.summary), haulOf(d)
+		if was and now and Gains.key(was) ~= Gains.key(now) then
+			self:showEnd(d)
+		end
+	end
 	if d.potions ~= nil then
 		self:setVitals({ potions = d.potions })
 	end
@@ -835,7 +898,8 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 			local boss = d.boss or {}
 			self:moment({ title = string.upper(tostring(boss.name or "THE BOSS")), sub = boss.title or "The boss room", color = K.danger, hold = 2.6 })
 		elseif state == "won" or state == "lost" or state == "fled" then
-			self:summary(d)
+			self.ending = { d = d, t = 0 }
+			self:stepEnding(0)
 		end
 	elseif before and before.boss and d.boss and (d.boss.phase or 1) > (before.boss.phase or 1) then
 		self:moment({ title = string.format("PHASE %d", d.boss.phase), sub = d.boss.name, color = K.danger, hold = 1.1 })
@@ -906,6 +970,7 @@ function CombatHud:paintTracker()
 				self.leftFill.Size = UDim2.fromScale(math.clamp(1 - left / math.max(1, room.total), 0, 1), 1)
 			end
 		end
+		Pickups.paint(self.gotRow, if d.state ~= "won" or self.wide then self.s.got else nil)
 		-- (this run's twist, under the objective while the Gate is being walked)
 		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
 		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")
@@ -1344,6 +1409,7 @@ function CombatHud:buildParty()
 	local w = if self.wide then 186 else 156
 	local f = new("Frame", { Name = "Party", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m + (if self.wide then 104 else 104)), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = self.root }, { Kit.list(3) })
 	self.party = f
+	self.picks = Pickups.new(self.root, { wide = self.wide, touch = self.touch, w = w + 14 })
 end
 -- who is in there with you: { { name, rank, class, hp, maxHp, down } } (nil: nobody)
 function CombatHud:setParty(list: any)
@@ -2205,11 +2271,11 @@ function CombatHud:summary(d: any)
 	end
 	-- (cleared: the grade, the pay counting up, what you found, your level: client/UI/HaulCard)
 	self.haul = nil
-	if type(d.clear) == "table" then
-		if not group then
+	if type(haulOf(d)) == "table" then
+		if not group and d.clear then
 			f.Line.Visible = false -- (GATE CLEARED says it)
 		end
-		self.haul = HaulCard.new(f, d.clear, { wide = self.wide, z = 21, order = 5 })
+		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 5, most = if self.h < 520 then 4 else 6 })
 		if self.s.haulShown == d.id then
 			self.haul:finish() -- (drawn again for a new window size: not played twice)
 		end
@@ -2223,8 +2289,14 @@ function CombatHud:summary(d: any)
 	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = if d.kind ~= "duel" and not d.early then "STAY IN THE CITY" else "CONTINUE", FontFace = F.title, TextSize = 17, TextColor3 = C.onAccent, LayoutOrder = 6, ZIndex = 21, Parent = f }, {
 		Kit.corner(8),
 	})
-	go.Activated:Connect(function()
+	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
+	local function read()
+		local now = self.s.dungeon
+		GateCard.read(d.id, haulOf(self.s.summary or d) or (now and now.id == d.id and haulOf(now)))
 		self:closeSummary()
+	end
+	go.Activated:Connect(function()
+		read()
 		self:act("continue")
 	end)
 	-- (and the same way home as the corner's MY LIFE)
@@ -2235,13 +2307,13 @@ function CombatHud:summary(d: any)
 		go.Parent = two
 		local home = new("TextButton", { Name = "MyLife", AutoButtonColor = true, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -4, 1, 0), Text = "BACK TO MY LIFE", FontFace = F.title, TextSize = 14, TextColor3 = C.text, ZIndex = 21, Parent = two }, { Kit.corner(8) })
 		home.Activated:Connect(function()
-			self:closeSummary()
+			read()
 			self:act("life")
 		end)
 	end
 	self.summaryFrame = f
 	Layers.open(f, { kind = "results", close = function()
-		self:closeSummary()
+		read()
 		self:act("continue")
 	end })
 	self:paintFound()
@@ -2410,6 +2482,8 @@ end
 
 -- ── every frame ───────────────────────────────────────────────────────────────
 function CombatHud:step(dt: number)
+	self:stepEnding(dt)
+	self.picks:step(dt, self.party)
 	if self.haul then
 		self.haul:step(dt)
 	end

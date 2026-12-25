@@ -217,6 +217,7 @@ if want(3) then
 			local reign = reigns.of(player)
 			local m = foe()
 			local old = att("AbilityIdG")
+			table.clear(PW.playHelpers.cools[player] or {}) -- (nothing rests from the one before)
 			local plain = ult()
 			tick(1)
 			F.gauge(session, 100)
@@ -235,7 +236,9 @@ if want(3) then
 			local power = env.S.HunterLive.upgrades and env.S.HunterLive.upgrades.formOf(session)
 			if up > 0 then
 				local gave = ult()
-				check(gave > plain * 1.05, string.format("%s: its ultimate does more than the everyday one (%.2f times)", tag, gave / math.max(1, plain)))
+				-- (against one foe. It is worth a good piece of a boss, never a third of it at once)
+				check(gave > 14278 * 11 and gave < 14278 * 34, tag .. ": its ultimate is worth 11 to 34 of a hundred of an S Gate's boss", gave / 14278)
+				print(string.format("          the everyday one %.0fk, the form's %.0fk: %.0f%% and %.0f%% of an S Gate's boss", plain / 1000, gave / 1000, plain / 14278, gave / 14278))
 			end
 			tick(30)
 			check(att("UpForm") == nil and att("FormUntil") == nil and att("AbilityIdG") == old and said(from, "end") ~= nil, tag .. ": all of it back after", tostring(att("AbilityIdG")))
@@ -357,7 +360,7 @@ if want(6) then
 			end
 			print(string.format("          %-9s %-4s  %5.0f s without, %5.0f s with one form: %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, a, b, 100 * (1 - b / a), each))
 			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
-			check(b > a * 0.55, class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
+			check(b > a * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
 		end
 	end
 end

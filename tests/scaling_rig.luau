@@ -443,7 +443,8 @@ function Rig.new(opts: any?): any
 		return out
 	end
 	-- THE HARDEST SINGLE BLOW this Hunter can land at all: every move they can put on their bar, with
-	-- everything that can be on at once. The upgraded form at `form`, the strongest buff any move lends
+	-- everything that can be on at once. A form of tier `form` (Hunter/Forms: an S-rank's, so more than an
+	-- A-rank can have), the strongest buff any move lends
 	-- (a friend's too), full Focus and MP, low Health (rage); the foe a boss, exposed, broken, weak,
 	-- burning, slowed, nearly beaten, seen from behind and from far. Cast until it was a crit.
 	--   -> biggest, what did it, how many moves were tried, how often each landed
