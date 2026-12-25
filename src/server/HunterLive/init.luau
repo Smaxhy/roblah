@@ -3577,7 +3577,7 @@ function HunterLive.install(S)
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
 				awakened = if ab.evolved then true else nil,
 				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
-				up = ab.up, unbound = ab.unbound, form = ab.form,
+				up = ab.up, unbound = ab.unbound, inForm = ab.inForm,
 				link = link.how, linkN = if link.how then link.n else nil, -- (it ended a string of linkN blows, or carried it)
 			}
 			local payoff=0
@@ -3595,7 +3595,7 @@ function HunterLive.install(S)
 				end
 			end
 			local moveCrit = combatOf(life)
-			local moveWeight = Scaling.WEIGHT[slot] * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
+			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
 			local lasts, reels = PW.statusOf(life), PW.staggerOf(life)
             local function apply(m: any, amount: number, from: Vector3, share: number?, light: boolean?)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now

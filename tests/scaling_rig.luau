@@ -442,6 +442,94 @@ function Rig.new(opts: any?): any
 		clear()
 		return out
 	end
+	-- THE HARDEST SINGLE BLOW this Hunter can land at all: every move they can put on their bar, with
+	-- everything that can be on at once. The upgraded form at `form`, the strongest buff any move lends
+	-- (a friend's too), full Focus and MP, low Health (rage); the foe a boss, exposed, broken, weak,
+	-- burning, slowed, nearly beaten, seen from behind and from far. Cast until it was a crit.
+	--   -> biggest, what did it, how many moves were tried, how often each landed
+	function rig.hardest(form: number?): (number, string, number, { [string]: number })
+		local H, U = env.S.HunterLive.power.playHelpers, env.S.HunterLive.upgrades
+		local Ladder = L.require(shared.Hunter.Ladder)
+		local ch = player.Character
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		local send = env.serverLog.onServer
+		local realForm = U.formOf
+		if form then
+			U.formOf = function()
+				return Ladder.FORM.power[form]
+			end
+		end
+		local lent = 1
+		for _, ab in Abilities.list do
+			lent = math.max(lent, ab.buff and ab.buff.dmg or 1)
+		end
+		local top, what, tried, by = 0, "", 0, {}
+		for _, ab in Abilities.list do
+			if (ab.mult or 0) > 0 and (ab.class == rig.o.class or ab.class == "any") then
+				local r = S.handlers.hwSkillBar(player, session, { slot = ab.slot, id = ab.id })
+				if r and r.ok and ch:GetAttribute("AbilityId" .. ab.slot) == ab.id then
+					tried += 1
+					local best, crits, landed = 0, 0, 0
+					-- (an ultimate until it was a crit twice; the rest, that can never be the hardest, once)
+					local most, want = if ab.slot == "G" then 10 else 4, if ab.slot == "G" then 2 else 1
+					for try = 1, most do
+						env.tick(2)
+						for k in H.cools[player] or {} do
+							H.cools[player][k] = 0
+						end
+						local mana = H.mana(player)
+						mana.cur = mana.max
+						hum.Health = hum.MaxHealth * 0.3
+						ch:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+						H.addBuff(player, { dmg = lent }, 30)
+						env.S.HunterLive.power.focus(player, 9)
+						rig.life.flags.raidPath = "Arcanist"
+						local m = rig.dummy(rig.o.rank, if try % 3 == 0 then math.max(7, math.min(40, (ab.range or 10) - 4)) else 7)
+						m.boss = true
+						m.hum.Health = m.hum.MaxHealth * 0.2
+						local late = os.clock() + 1e6
+						m.exposedUntil, m.exposeMult, m.breakUntil, m.weakUntil, m.slowUntil = late, 1.5, late, late, late
+						m.burning = { untilT = late, dps = 0, next = late }
+						local root = m.model.PrimaryPart
+						if try % 3 ~= 1 then
+							m.model:PivotTo(env.roblox.CFrame.lookAt(root.Position, root.Position + V3.new(0, 0, -1))) -- (its back turned)
+						end
+						local at = #env.serverLog.all + 1
+						local aim = { 3000, 4, root.Position.Z }
+						send(player, "skill", { slot = ab.slot, aim = aim })
+						local plays, asked = env.S.HunterLive.power.plays, 0
+						for k = 1, 90 do
+							env.tick(0.1)
+							if plays and k >= 6 and k % 5 == 0 and asked < 4 and plays.waiting(player, ab.slot) then
+								asked += 1
+								send(player, "skill", { slot = ab.slot, aim = aim })
+							end
+						end
+						local crit = false
+						for i = at, #env.serverLog.all do
+							local e = env.serverLog.all[i]
+							if e.fx == "dmg" and e.kind == "monster" then
+								crit = crit or e.crit == true
+								best = math.max(best, e.amount)
+								landed += 1
+							end
+						end
+						crits += if crit then 1 else 0
+						if crits >= want or (try >= 3 and best == 0) then
+							break
+						end
+					end
+					by[ab.id] = best
+					if best > top then
+						top, what = best, ab.name .. " (" .. ab.slot .. ")"
+					end
+				end
+			end
+		end
+		U.formOf = realForm
+		clear()
+		return top, what, tried, by
+	end
 	return rig
 end
 return Rig

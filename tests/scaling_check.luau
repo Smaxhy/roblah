@@ -145,6 +145,33 @@ for _, m in measured do
 	end
 end
 check(topA < 100000, string.format("the biggest number any perfect A-rank build lands is %d: far under 100,000", topA), topA)
+-- (the owner: "A ranks even with super strong gear can't deal 100K". Not worked out but struck, on the live
+-- server: all they can wear, SSS+ (a re-awakened A-rank can hold it), its form, the strongest buff there
+-- is, on a boss that is exposed, broken and nearly beaten; every move the class can use)
+do
+	local worst, line, warned = 0, {}, #env.warnings
+	for _, class in Rig.CLASSES do
+		rig.dress({ class = class, rank = 5, kind = "best", up = 3 })
+		rig.life.flags.reawakened = true
+		local top, what, tried, by = rig.hardest(3)
+		local none = 0
+		for _, n in by do
+			none += if n <= 0 then 1 else 0
+		end
+		worst = math.max(worst, top)
+		table.insert(line, string.format("%s %d with %s (%d moves struck)", class, top, what, tried - none))
+		check(tried - none >= 8, string.format("%s: %d of %d moves landed on the dummy", class, tried - none, tried))
+	end
+	print("        " .. table.concat(line, "\n        "))
+	local broke = {}
+	for i = warned + 1, #env.warnings do
+		if string.find(env.warnings[i], ":%d+: ") then
+			table.insert(broke, env.warnings[i])
+		end
+	end
+	check(#broke == 0, string.format("and every move works with the upgraded form on (%d broke)", #broke), broke[1])
+	check(worst > 60000 and worst < 100000, string.format("no single hit of an A-rank passes 100,000, whatever is on them: the hardest is %d", worst), worst)
+end
 check(castA < 100000, string.format("even one whole cast of a storm or a host on one foe, every hit of it added, comes to %d", castA), castA)
 check(castRisen < 215000, string.format("with SS+ on top, a storm's many hits on one foe come to %d (none over %d)", castRisen, topA), castRisen)
 check(topBlowA < 40000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)

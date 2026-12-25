@@ -324,7 +324,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	local swing = mob.dmg * 1.3 * def.boss.dmg * Scaling.OPEN.dmg * N.dmg * pdmg * dmgUp
 	local nextDance, nextMark, nextSwing, marks = t + 9, t + 16, t + 3, 0
 	local adds, addHp = 0, mob.hp * php * N.pack
-	local split, exposed = nil, 0
+	local split, exposed, frenzy = nil, 0, 0
 	local stop = math.min(56 * 60, t + 16 * 60)
 	while f > 0 do
 		t += 0.1
@@ -357,15 +357,17 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 				if n >= 3 and R() < hands.hold * math.min(1, n / 7) then
 					exposed = t + 6
 				else
-					f = math.min(1, f + N.heal)
+					frenzy = t + N.frenzy.time -- (wild: its blows, its marks and how soon the next comes)
+					nextDance = math.min(nextDance, t + 3)
 				end
 			end
 		end
 		f -= hit * take * (if t < exposed then 1.35 else 1) / most
 		local wild = f < 0.45
-		local share = N.dance[if wild then 2 else 1] * dmgUp
+		local furious = t < frenzy
+		local share = N.dance[if wild then 2 else 1] * dmgUp * (if furious then N.frenzy.dmg else 1)
 		if t >= nextDance then
-			nextDance = t + (if wild then 5.5 else 7.5)
+			nextDance = t + (if wild then 5.5 else 7.5) * (if furious then N.frenzy.pace else 1)
 			for _, u in here do
 				if R() < hands.mark * 1.15 then
 					hurt(u, u.full * share * math.min(1, u.m.taken * 1.6) / SELF[u.class])
@@ -398,7 +400,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 			nextSwing = t + 1.3
 			local u = here[1 + math.floor(R() * n)]
 			if R() < hands.melee * NEAR[u.class] then
-				hurt(u, swing * u.m.taken)
+				hurt(u, swing * (if furious then 1.3 else 1) * u.m.taken)
 			end
 		end
 		mend(crew, 0.1)

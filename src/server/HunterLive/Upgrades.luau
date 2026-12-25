@@ -144,7 +144,7 @@ function Upgrades.install(L: any): any
 				v = table.clone(ab)
 			end
 			v.mult = math.floor(v.mult * form * 10000 + 0.5) / 10000
-			v.form = true
+			v.inForm = true -- (never `form`: that is the name of how a move plays, Hunter/MovePlay; written over, the move does nothing)
 		end
 		return v
 	end

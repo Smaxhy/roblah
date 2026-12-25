@@ -168,8 +168,9 @@ function Scaling.target(sum: number): number
 end
 
 -- ── THE CEILING: one blow, whatever stacks. Up to the knee it is untouched; past it, it bends;
--- it can never reach twice the knee. (A-rank: 76,000 at the very most, 97,000 with SS+; an S-rank
--- risen all the way: about 300,000 for a perfect ultimate.)
+-- it can never reach twice the knee. And no blow of an A-rank or under ever passes RANKED_MOST, whatever
+-- they carry, rose to or were lent (the owner: "A ranks even with super strong gear can't deal 100K").
+-- An S-rank risen all the way: about 415,000 for a perfect ultimate.
 Scaling.CEILING = { 1100, 2600, 6200, 15000, 38000, 130000 }
 Scaling.CEILING_UP = { [0] = 1, 1.15, 1.27, 1.45 }
 function Scaling.ceiling(rank: number, up: number?): number
@@ -177,10 +178,16 @@ function Scaling.ceiling(rank: number, up: number?): number
 end
 -- (an ultimate has all of it; a move and a plain blow less, so an ultimate stays the biggest)
 Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1.7, blow = 0.4 } -- (G: with Abilities.ULT)
+Scaling.WEIGHT_ULT_A = 1.1 -- (an A-rank's ultimate bends sooner: a typical one is nowhere near it, only the best gear there is)
+Scaling.RANKED_MOST = 99000
+function Scaling.weightOf(slot: string, rank: number?): number
+	return if slot == "G" and rank == 5 then Scaling.WEIGHT_ULT_A else Scaling.WEIGHT[slot] or Scaling.WEIGHT.blow
+end
 Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct)
 function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
 	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)
-	return soft(amount, knee, knee)
+	local most = soft(amount, knee, knee)
+	return if rank <= 5 then math.min(most, Scaling.RANKED_MOST) else most
 end
 
 -- ── MOVES THAT KEEP WORKING (fields, storms, constructs, whole hosts) ──
@@ -372,13 +379,14 @@ end
 -- take: how much of a blow lands on it with n Hunters near (fewer than `floor` barely scratch it);
 -- pack and elite: Health of what holds the island over an ordinary one of the rank, bite: its blows;
 -- warden: what gets through to a pack while its warden stands; dance: a mark's share of full Health,
--- and once it is wild; gather: a blow split between everyone standing in it; heal: what the lord
--- drinks when a split is failed; toll: what each task lost adds to it (Health, blows); returns: falls
+-- and once it is wild; gather: a blow split between everyone standing in it; frenzy: what a failed
+-- split leaves the lord in for a while, never any Health back (time; its blows and marks; how soon the
+-- next dance comes); toll: what each task lost adds to it (Health, blows); returns: falls
 -- a Hunter comes back from. tests/island_hard_check plays it out.
 Scaling.ISLAND = {
 	rank = 6, floor = 8, hp = 1.2, dmg = 1.2,
 	pack = 6, elite = 1.2, bite = 3.5, warden = 0.4,
-	dance = { 0.42, 0.52 }, gather = 2, split = 0.6, heal = 0.1, toll = { 0.06, 0.05 }, returns = 1,
+	dance = { 0.42, 0.52 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
 function Scaling.islandTake(n: number): number
 	local I = Scaling.ISLAND
@@ -482,7 +490,7 @@ function Scaling.problems(): { string }
 			table.insert(out, "each rank's ceiling is over the last: " .. r)
 		end
 	end
-	if Scaling.landed(1e12, 5, 2, 1) >= 100000 then
+	if Scaling.landed(1e12, 5, 3, Scaling.WEIGHT.G) >= 100000 or Scaling.landed(1e12, 5, 0, Scaling.weightOf("G", 5)) > 84000 then
 		table.insert(out, "an A-rank blow can pass 100,000")
 	end
 	return out
