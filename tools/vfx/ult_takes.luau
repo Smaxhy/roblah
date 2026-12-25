@@ -35,7 +35,7 @@ return function(file: string)
 			local r = tonumber(ab.radius) or tonumber(ab.splash)
 			local size = if lane then L elseif ab.kind == "aoe" and ab.arc then L else r or 9
 			table.insert(out, { t = 0, main = true, d = {
-				fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = "G", casterClass = ab.class, player = player or 1, rank = 6,
+				fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = ab.class, player = player or 1, rank = 6,
 				at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = ab.duration, to = to, targets = { to }, healed = { { 0, 3, 0 } },
 			} })
 			return out, size
@@ -87,7 +87,7 @@ return function(file: string)
 			if tonumber(d.range) then
 				d.range *= kp
 			end
-			d.ability, d.element, d.tier, d.slot, d.player, d.floor = ab.id, ab.element, ab.tier, "G", player or 1, 0
+			d.ability, d.element, d.tier, d.slot, d.player, d.floor = ab.id, ab.element, ab.tier, ab.slot, player or 1, 0
 			if d.casterClass then
 				d.casterClass = ab.class
 			end

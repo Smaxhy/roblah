@@ -588,7 +588,7 @@ for s, sp in MonsterAI.SPECIALS do
 	end
 end
 check(#spErr == 0, string.format("every special winds up, shows it, goes off and lands (%d run)", #spRun) .. (if #spErr > 0 then ": " .. list(spErr, 6) else ""))
--- healers behind a boss: a new Hunter still wins. (a shaman gave its chief a quarter of twenty
+-- healers behind a boss: nothing they do refills it. (a shaman gave its chief a quarter of twenty
 -- monsters' Health at a time: 4,500 blows, and it stood there)
 do
 	MonsterAI.reset()
@@ -616,7 +616,7 @@ do
 		end
 		high = math.max(high, boss.hum.Health)
 	end
-	check(first ~= nil and first <= 2000 * 0.061 and high <= 1000 + 2000 * MonsterAI.MEND.boss.all + 1, string.format("three healers behind a boss give it back a tenth of its Health in all, not a quarter each time (%d, %d in all, of 2000)", first or 0, high - 1000))
+	check(first == nil and high <= 1000, string.format("healers behind a boss never give it Health back (the owner: bosses don't heal): %d of 2000, it had 1000", high))
 	local kin = makeMonster("goblin", roblox.Vector3.new(0, 3, 2))
 	kin.hum.Health = kin.hum.MaxHealth * 0.4
 	check(MonsterAI.mend(kin, 0.25) > kin.hum.MaxHealth * 0.24, "an ordinary monster is mended as before")

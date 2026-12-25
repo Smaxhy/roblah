@@ -6,6 +6,7 @@
 
 		FxWatch.try(name, f, ...) -> ok, ...     pcall that tells
 		FxWatch.fail(name, err)                  it failed: warns the first time, counts the rest
+		FxWatch.alive(instance) -> bool          still in the world
 		FxWatch.after(t, f, ...)                 task.delay for what draws: it stays whose it was
 		FxWatch.lost(what)                       a piece with no room for it (counted, never warned)
 		FxWatch.emit(emitter, n)                 Emit that can be counted on: an emitter told to in the frame
@@ -62,6 +63,19 @@ function FxWatch.after(t: number, f: (...any) -> ...any, ...: any)
 			FxWatch.fail("a later beat", err)
 		end
 	end)
+end
+-- is it still in the world? (swept away with its folder, a pool is drawn in nowhere)
+function FxWatch.alive(x: any): boolean
+	local ok, there = pcall(function()
+		return x:IsDescendantOf(workspace)
+	end)
+	if ok then
+		return there == true
+	end
+	local has, parent = pcall(function()
+		return x.Parent
+	end)
+	return has and parent ~= nil
 end
 FxWatch.WARM = 0.07
 local seen: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any

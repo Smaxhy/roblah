@@ -126,6 +126,10 @@ function Conditions.check(cond, life, pack, opts): (boolean, string?)
 	if cond.means and pack.lifeLoops and (life.money or 0) < pack.lifeLoops.sum(life, cond.means) then
 		return false, "Needs " .. Money.say(pack.lifeLoops.sum(life, cond.means))
 	end
+	-- (pack.ways) who a life has turned out to be: way = { heart = 4, word = -4 }
+	if cond.way and not (pack.ways and pack.ways.fits(life, cond.way)) then
+		return false, "Not like you"
+	end
 	-- the named build a Hunter has complete (a pack's own: BitLeveling's Hunter/Attributes, kept on
 	-- the life as buildOn by the server): build = "warleader", { ... }, or true for any
 	if cond.build and life.buildOn == nil then

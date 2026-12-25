@@ -13,6 +13,7 @@
 			drawn = os.time(),            when the logo last changed
 			members = { ["12345"] = "Mina" },   by user id (the leader isn't in it)
 			given = true?,                name and logo were given, not picked
+			deeds = 34,                   Gates cleared and wars won: its level (Hunter/GuildPlace)
 		}
 
 	Its id everywhere (wars, boards, other servers): "g" .. the leader's user id.
@@ -55,6 +56,8 @@ function GuildBook.read(data: any): any?
 	end
 	local out: any = { v = 1, name = g.name, made = tonumber(g.made) or 0, named = tonumber(g.named) or 0, drawn = tonumber(g.drawn) or 0, given = g.given == true or nil, members = {} }
 	out.logo = GuildLogo.read(g.logo)
+	local deeds = tonumber(g.deeds)
+	out.deeds = if deeds and deeds == deeds then math.clamp(math.floor(deeds), 0, 99999) else nil
 	local n = 0
 	if type(g.members) == "table" then
 		for uid, name in g.members do

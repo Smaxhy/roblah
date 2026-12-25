@@ -86,10 +86,7 @@ end
 
 local function rootFolder(): Instance?
 	if ctx.root then
-		local ok, alive = pcall(function()
-			return ctx.root:IsDescendantOf(Workspace)
-		end)
-		if alive or not ok then
+		if Watch.alive(ctx.root) then
 			return ctx.root
 		end
 	end
@@ -134,10 +131,7 @@ function CombatFx.onPoolLost(forget: () -> ())
 end
 local function pool(): Instance?
 	if poolFolder then
-		local ok, alive = pcall(function()
-			return poolFolder:IsDescendantOf(Workspace)
-		end)
-		if alive or not ok then
+		if Watch.alive(poolFolder) then
 			return poolFolder
 		end
 		poolFolder = nil
