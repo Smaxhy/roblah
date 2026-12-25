@@ -15,14 +15,18 @@
 	  never      more than AIR of them at once near each other: the rest only stagger
 	An elite is pushed as it always was; a boss, a mid-boss and another Hunter are not moved.
 
-		Thrown.go(m, dir, knock, env) -> boolean     false: it isn't one to throw (push it as before)
+		Thrown.go(m, dir, knock, env, most?) -> boolean   false: it isn't one to throw (push it as before)
+		    most: no further than this (a shot's range: the next one still reaches it)
 		    env = { clear(from, dir, studs) -> studs free of walls, near(at, r) -> { m }, stun(m, s), fx(kind, data),
 		            floor(at) -> boolean }
+		Thrown.stumble(m, past, env) -> seconds      a perfect dodge: its blow met nothing, and it lurches on
+		    after it, past where you stood, open to the counter string (an elite for less long; a boss
+		    and another Hunter keep their feet). Once in STUMBLE_AGAIN seconds for each
 	What it looks like is client/MonsterAnim's: the model's "Flung" attribute says so.
 ]]
 local Thrown = {}
 
-Thrown.LEAST = 10 -- (a knock under this is only a push)
+Thrown.LEAST = 7.5 -- (a knock under this is only a push)
 Thrown.HOLD = 1.05 -- seconds on its back, from the blow
 Thrown.WALL = 1.35 -- (and off a wall)
 Thrown.OVER = 0.75 -- (and one that was knocked over)
@@ -30,6 +34,8 @@ Thrown.AGAIN = 1.5
 Thrown.AIR = 5
 Thrown.TIME = 0.26 -- seconds in the air
 Thrown.EVERY = 0.05
+Thrown.STUMBLE, Thrown.STUMBLE_ELITE = 0.8, 0.5 -- seconds open
+Thrown.STUMBLE_AGAIN = 4
 
 local flying: { [any]: any } = {}
 
@@ -38,6 +44,10 @@ function Thrown.distance(knock: number): number
 end
 -- is it one that can be thrown at all
 function Thrown.can(m: any): boolean
+	local mr = m.model and m.model.PrimaryPart
+	if not mr or mr.Anchored then
+		return false -- (what is fixed where it stands)
+	end
 	return not (m.boss or m.mid or m.elite or m.rival or m.npcHunter or m.disguised) and m.hum ~= nil and m.hum.Health > 0 and (m.def == nil or (m.def.size or 1) < 3.2)
 end
 
@@ -140,7 +150,7 @@ function Thrown.settle(t: any): boolean
 	return false
 end
 
-function Thrown.begin(m: any, dir: Vector3, knock: number, env: any): any?
+function Thrown.begin(m: any, dir: Vector3, knock: number, env: any, most: number?): any?
 	if knock < Thrown.LEAST or not Thrown.can(m) or dir.Magnitude < 0.1 then
 		return nil
 	end
@@ -160,17 +170,43 @@ function Thrown.begin(m: any, dir: Vector3, knock: number, env: any): any?
 	end
 	dir = dir.Unit
 	local want = Thrown.distance(knock)
+	if most then
+		want = math.min(want, most)
+		if want < 1.2 then
+			return nil
+		end
+	end
 	local far, wall = Thrown.way(m, mr.Position, dir, want, env)
 	if far < 1.2 and not wall then
 		return nil -- (it stands at an edge: a stagger, no more)
 	end
-	m.thrownAt = now()
+	m.thrownAt, m.thrownFar = now(), math.max(0.4, far)
 	local t = { m = m, env = env, dir = dir, from = mr.Position, stood = m.model:GetPivot(), far = math.max(0.4, far), wall = wall, time = math.max(0.1, Thrown.TIME * math.clamp(far / want, 0.3, 1) + 0.04), speed = want / Thrown.TIME, age = 0, over = 0, met = {}, now = now }
 	flying[t] = true
 	env.stun(m, Thrown.HOLD)
 	mr.AssemblyLinearVelocity = dir * t.speed * 1.25 + Vector3.new(0, 15, 0)
 	say(m, dir, Thrown.HOLD, "fly")
 	return t
+end
+function Thrown.stumble(m: any, past: Vector3, env: any): number
+	local mr = m.model and m.model.PrimaryPart
+	local now = ((env.now or os.clock) :: () -> number)()
+	if not mr or m.boss or m.rival or m.npcHunter or not m.hum or m.hum.Health <= 0 or now - (m.stumbledAt or -9) < Thrown.STUMBLE_AGAIN then
+		return 0
+	end
+	local dir = flat(past - mr.Position)
+	if dir.Magnitude < 0.3 or dir.Magnitude > 16 then
+		return 0 -- (a shot from across the room: nobody stumbles after an arrow)
+	end
+	dir = dir.Unit
+	m.stumbledAt = now
+	local s = if m.elite or m.mid then Thrown.STUMBLE_ELITE else Thrown.STUMBLE
+	env.stun(m, s)
+	if (Thrown.way(m, mr.Position, dir, 3, env)) > 1.4 then
+		mr.AssemblyLinearVelocity = dir * 16 + Vector3.new(0, mr.AssemblyLinearVelocity.Y, 0)
+	end
+	say(m, dir, s, "stumble")
+	return s
 end
 function Thrown.over(t: any)
 	flying[t] = nil
@@ -183,8 +219,8 @@ function Thrown.count(): number
 	return n
 end
 
-function Thrown.go(m: any, dir: Vector3, knock: number, env: any): boolean
-	local t = Thrown.begin(m, dir, knock, env)
+function Thrown.go(m: any, dir: Vector3, knock: number, env: any, most: number?): boolean
+	local t = Thrown.begin(m, dir, knock, env, most)
 	if not t then
 		return false
 	end

@@ -835,7 +835,7 @@
 },
 "hollow_king": {
 "tris": 4175,
-"meshes": 16,
+"meshes": 19,
 "blocks": 17,
 "joints": 7
 },
@@ -1393,7 +1393,7 @@
 },
 "tin_soldier": {
 "tris": 2933,
-"meshes": 15,
+"meshes": 16,
 "blocks": 18,
 "joints": 10
 },
@@ -1867,13 +1867,13 @@
 },
 "giant_marionette": {
 "tris": 2085,
-"meshes": 11,
+"meshes": 13,
 "blocks": 17,
 "joints": 8
 },
 "curtain_king": {
 "tris": 3323,
-"meshes": 11,
+"meshes": 14,
 "blocks": 17,
 "joints": 8
 },
@@ -2125,7 +2125,7 @@
 },
 "great_gourd": {
 "tris": 3041,
-"meshes": 9,
+"meshes": 10,
 "blocks": 20,
 "joints": 8
 },
@@ -2561,6 +2561,12 @@
 "blocks": 33,
 "joints": 16
 },
+"mid_choir": {
+"tris": 5065,
+"meshes": 26,
+"blocks": 31,
+"joints": 16
+},
 "mid_citadel": {
 "tris": 5538,
 "meshes": 27,
@@ -2609,6 +2615,24 @@
 "blocks": 31,
 "joints": 15
 },
+"mid_dyingstar": {
+"tris": 8638,
+"meshes": 57,
+"blocks": 32,
+"joints": 18
+},
+"mid_eclipse": {
+"tris": 4441,
+"meshes": 14,
+"blocks": 28,
+"joints": 8
+},
+"mid_firstgate": {
+"tris": 7909,
+"meshes": 33,
+"blocks": 32,
+"joints": 17
+},
 "mid_forge": {
 "tris": 6120,
 "meshes": 21,
@@ -2632,6 +2656,18 @@
 "meshes": 21,
 "blocks": 29,
 "joints": 11
+},
+"mid_glasssea": {
+"tris": 6483,
+"meshes": 21,
+"blocks": 34,
+"joints": 15
+},
+"mid_glasswood": {
+"tris": 5118,
+"meshes": 26,
+"blocks": 29,
+"joints": 10
 },
 "mid_graveyard": {
 "tris": 4252,
@@ -2669,6 +2705,12 @@
 "blocks": 30,
 "joints": 14
 },
+"mid_kingsroad": {
+"tris": 9974,
+"meshes": 32,
+"blocks": 30,
+"joints": 12
+},
 "mid_lair": {
 "tris": 7146,
 "meshes": 36,
@@ -2681,6 +2723,12 @@
 "blocks": 31,
 "joints": 15
 },
+"mid_leviathan": {
+"tris": 4358,
+"meshes": 28,
+"blocks": 34,
+"joints": 18
+},
 "mid_library": {
 "tris": 6175,
 "meshes": 28,
@@ -2692,6 +2740,18 @@
 "meshes": 24,
 "blocks": 29,
 "joints": 11
+},
+"mid_lilypond": {
+"tris": 3313,
+"meshes": 19,
+"blocks": 30,
+"joints": 12
+},
+"mid_luggage": {
+"tris": 6207,
+"meshes": 18,
+"blocks": 30,
+"joints": 10
 },
 "mid_manor": {
 "tris": 4367,
@@ -2752,6 +2812,24 @@
 "meshes": 16,
 "blocks": 29,
 "joints": 9
+},
+"mid_orchard": {
+"tris": 4916,
+"meshes": 18,
+"blocks": 30,
+"joints": 8
+},
+"mid_pantry": {
+"tris": 4018,
+"meshes": 6,
+"blocks": 26,
+"joints": 2
+},
+"mid_papergarden": {
+"tris": 1373,
+"meshes": 15,
+"blocks": 29,
+"joints": 7
 },
 "mid_quarry": {
 "tris": 2835,
@@ -2821,7 +2899,7 @@
 },
 "mid_starfall": {
 "tris": 3620,
-"meshes": 23,
+"meshes": 24,
 "blocks": 31,
 "joints": 11
 },
@@ -2861,10 +2939,22 @@
 "blocks": 29,
 "joints": 11
 },
+"mid_upturned": {
+"tris": 5954,
+"meshes": 37,
+"blocks": 30,
+"joints": 14
+},
 "mid_warcamp": {
 "tris": 6301,
 "meshes": 27,
 "blocks": 29,
+"joints": 11
+},
+"mid_worldspine": {
+"tris": 4924,
+"meshes": 24,
+"blocks": 30,
 "joints": 11
 },
 "mid_wreck": {
@@ -2999,6 +3089,12 @@
 "blocks": 34,
 "joints": 18
 },
+"tb_choir": {
+"tris": 6288,
+"meshes": 29,
+"blocks": 30,
+"joints": 12
+},
 "tb_citadel": {
 "tris": 7024,
 "meshes": 33,
@@ -3047,6 +3143,24 @@
 "blocks": 32,
 "joints": 18
 },
+"tb_dyingstar": {
+"tris": 2803,
+"meshes": 31,
+"blocks": 32,
+"joints": 12
+},
+"tb_eclipse": {
+"tris": 4087,
+"meshes": 16,
+"blocks": 32,
+"joints": 9
+},
+"tb_firstgate": {
+"tris": 5688,
+"meshes": 35,
+"blocks": 35,
+"joints": 18
+},
 "tb_forge": {
 "tris": 6089,
 "meshes": 33,
@@ -3070,6 +3184,18 @@
 "meshes": 21,
 "blocks": 29,
 "joints": 11
+},
+"tb_glasssea": {
+"tris": 5037,
+"meshes": 35,
+"blocks": 33,
+"joints": 15
+},
+"tb_glasswood": {
+"tris": 4995,
+"meshes": 32,
+"blocks": 32,
+"joints": 16
 },
 "tb_graveyard": {
 "tris": 5765,
@@ -3107,6 +3233,12 @@
 "blocks": 30,
 "joints": 12
 },
+"tb_kingsroad": {
+"tris": 9177,
+"meshes": 34,
+"blocks": 30,
+"joints": 13
+},
 "tb_lair": {
 "tris": 7151,
 "meshes": 38,
@@ -3119,6 +3251,12 @@
 "blocks": 32,
 "joints": 13
 },
+"tb_leviathan": {
+"tris": 5104,
+"meshes": 24,
+"blocks": 29,
+"joints": 9
+},
 "tb_library": {
 "tris": 7042,
 "meshes": 31,
@@ -3130,6 +3268,18 @@
 "meshes": 25,
 "blocks": 29,
 "joints": 11
+},
+"tb_lilypond": {
+"tris": 4104,
+"meshes": 14,
+"blocks": 28,
+"joints": 7
+},
+"tb_luggage": {
+"tris": 4873,
+"meshes": 13,
+"blocks": 29,
+"joints": 9
 },
 "tb_manor": {
 "tris": 6328,
@@ -3190,6 +3340,24 @@
 "meshes": 17,
 "blocks": 30,
 "joints": 10
+},
+"tb_orchard": {
+"tris": 4758,
+"meshes": 18,
+"blocks": 30,
+"joints": 13
+},
+"tb_pantry": {
+"tris": 6100,
+"meshes": 20,
+"blocks": 31,
+"joints": 15
+},
+"tb_papergarden": {
+"tris": 1128,
+"meshes": 13,
+"blocks": 28,
+"joints": 8
 },
 "tb_quarry": {
 "tris": 5728,
@@ -3293,11 +3461,23 @@
 "blocks": 31,
 "joints": 12
 },
+"tb_upturned": {
+"tris": 6604,
+"meshes": 28,
+"blocks": 30,
+"joints": 14
+},
 "tb_warcamp": {
 "tris": 9872,
 "meshes": 28,
 "blocks": 31,
 "joints": 12
+},
+"tb_worldspine": {
+"tris": 5279,
+"meshes": 19,
+"blocks": 32,
+"joints": 14
 },
 "tb_wreck": {
 "tris": 9418,
@@ -3310,6 +3490,24 @@
 "meshes": 23,
 "blocks": 29,
 "joints": 10
+},
+"trial_boss_1": {
+"tris": 4607,
+"meshes": 32,
+"blocks": 30,
+"joints": 14
+},
+"trial_boss_2": {
+"tris": 5584,
+"meshes": 34,
+"blocks": 39,
+"joints": 20
+},
+"trial_boss_3": {
+"tris": 4700,
+"meshes": 31,
+"blocks": 31,
+"joints": 16
 },
 "wb_ashmaw": {
 "tris": 8094,
