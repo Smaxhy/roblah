@@ -140,7 +140,7 @@ local MARKS: { [string]: { string } } = {
 	["reign_furnace.embers"] = { "bolts", "drops", "star" }, ["reign_furnace.cage"] = { "cage", "fence", "star" }, ["reign_furnace.heart"] = { "tower", "furrow", "thorns" },
 	["reign_horizon.rain"] = { "rain", "drops", "teeth" }, ["reign_horizon.pin"] = { "bolts", "thrusts", "teeth" }, ["reign_horizon.eye"] = { "eye", "beam", "twin" },
 	["reign_host.horn"] = { "horn", "crest", "teeth" }, ["reign_host.line"] = { "pack", "fence", "teeth" }, ["reign_host.banner"] = { "flag", "steps", "thorns" },
-	["reign_mountain.range"] = { "slabs", "steps", "broken" }, ["reign_mountain.shackles"] = { "cage", "chain", "broken" }, ["reign_mountain.throne"] = { "crown", "steps", "broken" },
+	["reign_mountain.range"] = { "slabs", "furrow", "broken" }, ["reign_mountain.shackles"] = { "cage", "chain", "broken" }, ["reign_mountain.throne"] = { "crown", "steps", "broken" },
 	["reign_sky.spiral"] = { "coil", "coil", "thorns" }, ["reign_sky.bonds"] = { "cage", "coil", "thorns" }, ["reign_sky.tailwind"] = { "swirl", "slashes", "thorns" },
 	["reign_storm.heads"] = { "rain", "drops", "thorns" }, ["reign_storm.pole"] = { "tower", "zig", "star" }, ["reign_storm.coil"] = { "coil", "coil", "star" },
 	["reign_tide.maelstrom"] = { "pull", "crest", "scallop" }, ["reign_tide.prison"] = { "coil", "crest", "scallop" }, ["reign_tide.dome"] = { "dome", "crest", "scallop" },
@@ -346,7 +346,7 @@ return function(K: any): any
 		end
 	end
 	function EDGE.star(S, at, r, life, o)
-		local n = num(S, 14, 5)
+		local n = num(S, 14, 6)
 		n -= n % 2
 		n = max(4, n)
 		for i = 1, n do
@@ -1203,7 +1203,7 @@ return function(K: any): any
 			local q = (i - 0.3) / m
 			local s = if v % 2 == 0 then (if i % 2 == 0 then 1 else -1) * W * 0.16 else 0
 			local way = pt(q + 1 / L, s * 3, 0, 0) - pt(q, 0, 0, 0)
-			local h = clamp(W * (0.55 + 0.45 * q), 2, 8)
+			local h = clamp(W * (0.6 + 0.7 * q), 2.4, 12)
 			MOTIF[P.element](S, pt(q, s, 0, 0), flat(way), h, clamp(h * 0.26, 0.6, 2.2), life, 0.02 + q * 0.2, i)
 		end
 		for i = 1, if S.tier == "low" then 1 else 3 do
