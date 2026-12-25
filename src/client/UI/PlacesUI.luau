@@ -47,58 +47,82 @@ end
 -- side and each is bigger than the last. `wide` = its frame's width over its height
 local DIR = Vector3.new(0.5, 0.24, 0.92).Unit
 local FOV = 28
-local function reach(model: Instance): (Vector3, Vector3)
+local function corners(model: Instance, into: { Vector3 }): (Vector3, Vector3)
 	local lo, hi = Vector3.new(1, 1, 1) * 1e6, Vector3.new(1, 1, 1) * -1e6
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and p.Transparency < 1 then
 			local cf, h = p.CFrame, p.Size / 2
-			local x, y, z = cf.XVector, cf.YVector, cf.ZVector
-			local e = Vector3.new(math.abs(x.X) * h.X + math.abs(y.X) * h.Y + math.abs(z.X) * h.Z, math.abs(x.Y) * h.X + math.abs(y.Y) * h.Y + math.abs(z.Y) * h.Z, math.abs(x.Z) * h.X + math.abs(y.Z) * h.Y + math.abs(z.Z) * h.Z)
-			lo, hi = lo:Min(cf.Position - e), hi:Max(cf.Position + e)
+			for _, x in { -h.X, h.X } do
+				for _, y in { -h.Y, h.Y } do
+					for _, z in { -h.Z, h.Z } do
+						local v = cf:PointToWorldSpace(Vector3.new(x, y, z))
+						lo, hi = lo:Min(v), hi:Max(v)
+						table.insert(into, v)
+					end
+				end
+			end
 		end
 	end
 	return lo, hi
+end
+-- the camera that has all of these points in its frame, as near as it can stand
+local function frame(points: { Vector3 }, mid: Vector3, wide: number): CFrame
+	local right = Vector3.new(0, 1, 0):Cross(DIR).Unit
+	local up = DIR:Cross(right)
+	local tall = math.tan(math.rad(FOV / 2)) * 0.92
+	local far = 1
+	for turn = 1, 3 do
+		far = 1
+		for _, p in points do
+			local v = p - mid
+			far = math.max(far, v:Dot(DIR) + math.max(math.abs(v:Dot(right)) / (tall * wide), math.abs(v:Dot(up)) / tall))
+		end
+		if turn < 3 then
+			-- (what is seen, not what is there, goes in the middle)
+			local x0, x1, y0, y1 = 9, -9, 9, -9
+			for _, p in points do
+				local v = p - mid
+				local deep = math.max(1, far - v:Dot(DIR))
+				local x, y = v:Dot(right) / deep, v:Dot(up) / deep
+				x0, x1, y0, y1 = math.min(x0, x), math.max(x1, x), math.min(y0, y), math.max(y1, y)
+			end
+			mid += right * ((x0 + x1) / 2 * far) + up * ((y0 + y1) / 2 * far)
+		end
+	end
+	return CFrame.lookAt(mid + DIR * far, mid)
 end
 local function picture(parent: Instance, id: string, tier: number, detail: string, z: number, wide: number?, like: number?, more: any?): ViewportFrame?
 	local house = HomeLook and HomeLook.SIZE[id]
 	if not house and (not PlaceLook or not PlaceLook.HEIGHT[id]) then
 		return nil
 	end
-	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(150, 156, 172), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
+	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(128, 134, 150), LightColor = Color3.fromRGB(238, 230, 216), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
 	pcall(function()
 		local from = if house then HomeLook else PlaceLook
 		local set = from.outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false, finish = more and more.finish, look = more and more.look })
-		local lo, hi = reach(set.model)
+		local points: { Vector3 } = {}
+		local lo, hi = corners(set.model, points)
+		-- (it stands on a plinth of pavement, with a kerb)
+		local wideX, wideZ = hi.X - lo.X + 7, hi.Z - lo.Z + 6
+		for k, o in { { 0, Color3.fromRGB(150, 150, 146), "Pavement" }, { 1.6, Color3.fromRGB(96, 100, 108), "Kerb" } } do -- art: pavement, and its kerb
+			local slab = Instance.new("Part")
+			slab.Name = o[3] :: any
+			slab.Anchored = true
+			slab.Size = Vector3.new(wideX + (o[1] :: any), 0.8, wideZ + (o[1] :: any))
+			slab.CFrame = CFrame.new((lo.X + hi.X) / 2, -0.4 - (k - 1) * 0.5, (lo.Z + hi.Z) / 2)
+			slab.Color = o[2] :: any
+			slab.Parent = vp
+			corners(slab, points)
+		end
 		if like and like ~= tier then
 			local top = from.outside(nil, CFrame.new(), id, like, { detail = "far", name = "", works = false }).model
-			local a, b = reach(top)
+			local a, b = corners(top, points)
 			lo, hi = lo:Min(a), hi:Max(b)
 			top:Destroy()
 		end
-		-- (as near as every corner of it lets the camera come)
-		local mid = (lo + hi) / 2
-		local right = Vector3.new(0, 1, 0):Cross(DIR).Unit
-		local up = DIR:Cross(right)
-		local tall = math.tan(math.rad(FOV / 2)) * 0.95
-		local far = 0
-		for _, x in { lo.X, hi.X } do
-			for _, y in { lo.Y, hi.Y } do
-				for _, zz in { lo.Z, hi.Z } do
-					local v = Vector3.new(x, y, zz) - mid
-					far = math.max(far, v:Dot(DIR) + math.max(math.abs(v:Dot(right)) / (tall * (wide or 2)), math.abs(v:Dot(up)) / tall))
-				end
-			end
-		end
-		local ground = Instance.new("Part")
-		ground.Name = "Pavement"
-		ground.Anchored = true
-		ground.Size = Vector3.new(hi.X - lo.X + 90, 1, 60)
-		ground.CFrame = CFrame.new(mid.X, -0.5, 6)
-		ground.Color = Color3.fromRGB(92, 98, 108) -- art: the pavement under it
-		ground.Parent = vp
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = FOV
-		cam.CFrame = CFrame.lookAt(mid + DIR * far, mid)
+		cam.CFrame = frame(points, (lo + hi) / 2, wide or 2)
 		cam.Parent = vp
 		vp.CurrentCamera = cam
 	end)
@@ -156,10 +180,10 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			return
 		end
 		drawing = true
-		-- (two a frame: the page is there at once and never waits for its pictures)
+		-- (one or two a frame: the page is there at once and never waits for its pictures)
 		task.spawn(function()
 			while #queue > 0 and open == m.frame do
-				for _ = 1, math.min(2, #queue) do
+				for _ = 1, math.min(if low then 1 else 2, #queue) do
 					table.remove(queue, 1)()
 				end
 				task.wait()
@@ -385,7 +409,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local function steps(id: string, r: any)
 		local list = r.steps
 		local high = if size.Y < 520 or narrow then 118 else 168
-		local at = peek or (if r.tier < #list then r.tier + 1 else r.tier)
+		local at = peek or (if r.tier > 0 then r.tier else 1)
 		local f = new("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, high + 46), LayoutOrder = order(), ZIndex = Z, Parent = body })
 		for i, x in list do
 			local mine = i == r.tier
@@ -405,7 +429,9 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				render()
 			end)
 		end
-		note(list[at].name .. ": " .. list[at].gives, C.text)
+		if peek then
+			note(list[at].name .. ": " .. list[at].gives, C.text)
+		end
 	end
 	-- what a home does for your life, a line each. `other`: the same lines of another home, said under
 	-- it after `word`, where the two differ
@@ -414,17 +440,23 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		for _, x in other or {} do
 			there[x.id] = x
 		end
-		for _, x in list or {} do
+		local columns = if narrow then 2 else 3
+		local rows = math.ceil(#(list or {}) / columns)
+		local f = new("Frame", { Name = "Gives", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * 78 - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+		for i, x in list or {} do
 			local y = there[x.id]
-			local better = y ~= nil and y.now ~= x.now
-			row({ name = "Gives_" .. x.id, title = x.what, sub = if better then (word or "") .. y.now else x.sub, value = x.now, valueColor = C.good })
+			local col = (i - 1) % columns
+			local card = new("Frame", { Name = "Gives_" .. x.id, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.new(col / columns, if col > 0 then 4 else 0, 0, math.floor((i - 1) / columns) * 78), Size = UDim2.new(1 / columns, if col == 0 or col == columns - 1 then -4 else -8, 0, 70), ZIndex = Z, Parent = f }, { Kit.corner(8) })
+			for k, line in { { x.what, F.uiMedium, 12, C.faint }, { x.now, F.uiBold, 14, if x.none then C.faint else C.good }, { if y and y.now ~= x.now then (word or "") .. y.now else x.sub, F.ui, 12, C.sub } } do
+				new("TextLabel", { Name = "Line_" .. k, BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6 + (k - 1) * 20), Size = UDim2.new(1, -20, 0, 18), Text = line[1], FontFace = line[2], TextSize = line[3], TextColor3 = line[4], TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 1, Parent = card })
+			end
 		end
 	end
 	local function buildingPart(id: string, p: any, r: any)
 		if id == "home" then
 			section("What living here gives you")
 			local up = p.next and p.next.home
-			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, "The next home up: ")
+			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, "Next home: ")
 			section("Rooms you can add")
 			for i, x in p.roomList do
 				local have = i <= (p.rooms or 0)
@@ -638,7 +670,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			act("plHome", { id = id })
 		end } })
 		section("What living there gives you")
-		living(h.living, p.living, "Where you live now: ")
+		living(h.living, p.living, "Now: ")
 	end
 	local function one(id: string)
 		if id == "home" and part == "building" and armed ~= nil and HomeLook and HomeLook.TIER[armed] and view.my.homes[HomeLook.TIER[armed]] then

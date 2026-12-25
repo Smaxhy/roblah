@@ -3351,9 +3351,14 @@ local STATES = {
 			local at = h.find("Gives_rest")
 			local list = at.Parent
 			while list and not list:IsA("ScrollingFrame") do
-				list = list.Parent
+				at, list = list, list.Parent
 			end
-			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			-- (nothing scrolls in here: what stands above it steps aside)
+			for _, ch in list:GetChildren() do
+				if ch:IsA("GuiObject") and ch.LayoutOrder < at.LayoutOrder - 1 then
+					ch.Visible = false
+				end
+			end
 			h.wait(0.2)
 		end,
 	},
@@ -3368,9 +3373,14 @@ local STATES = {
 			local at = h.find("Finish_1")
 			local list = at.Parent
 			while list and not list:IsA("ScrollingFrame") do
-				list = list.Parent
+				at, list = list, list.Parent
 			end
-			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			-- (nothing scrolls in here: what stands above it steps aside)
+			for _, ch in list:GetChildren() do
+				if ch:IsA("GuiObject") and ch.LayoutOrder < at.LayoutOrder - 1 then
+					ch.Visible = false
+				end
+			end
 			h.wait(0.2)
 		end,
 	},
@@ -3406,19 +3416,21 @@ local STATES = {
 			for _, a in As.LIST do
 				names[a.id] = a
 			end
-			local wide, high, col, row = 150, 118, 0, 0
+			local wide, high, col, row = 150, 108, 0, 0
 			for _, id in { "cafe", "gear_shop", "workshop", "crystal_firm", "clinic", "studio", "warehouse", "refinery", "private_gate", "aircraft", "island", "guards", "training_hall", "lab", "academy", "guild_tower", "holdings", "home_estate" } do
 				local n = math.min(3, #PL.HEIGHT[id])
 				if id ~= "home_estate" then
 					for t = 1, n do
 						local f = h.wrap(I.new("Frame"))
-						f.Position, f.Size = UDim2.fromOffset(12 + col * (wide * 3 + 22) + (t - 1) * (wide + 2), 10 + row * (high + 30)), UDim2.fromOffset(wide, high)
+						f.Position, f.Size = UDim2.fromOffset(12 + col * (wide * 3 + 22) + (t - 1) * (wide + 2), 58 + row * (high + 30)), UDim2.fromOffset(wide, high)
 						f.BorderSizePixel, f.ClipsDescendants, f.ZIndex, f.Parent = 0, true, 2, back
 						UI.sky(f)
 						UI.picture(f, id, t, "lite", 3, wide / high, #PL.HEIGHT[id])
+						local no = h.wrap(I.new("TextLabel"))
+						no.BackgroundTransparency, no.Position, no.Size, no.Text, no.TextSize, no.TextColor3, no.ZIndex, no.Parent = 1, UDim2.fromOffset(6, 2), UDim2.fromOffset(20, 18), tostring(t), 14, C3.fromRGB(255, 255, 255), 5, f
 					end
 					local l = h.wrap(I.new("TextLabel"))
-					l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(12 + col * (wide * 3 + 22), 10 + row * (high + 30) + high + 2), UDim2.fromOffset(wide * 3, 18)
+					l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(12 + col * (wide * 3 + 22), 58 + row * (high + 30) + high + 2), UDim2.fromOffset(wide * 3, 18)
 					l.Text, l.TextSize, l.TextColor3, l.ZIndex, l.Parent = (names[id] and names[id].name or id) .. (if #PL.HEIGHT[id] > n then "  (and a fourth step)" else ""), 13, C3.fromRGB(230, 232, 238), 4, back
 					l.TextXAlignment = Enum.TextXAlignment.Left
 					col += 1

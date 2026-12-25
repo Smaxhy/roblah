@@ -859,14 +859,17 @@ function P.living(life: any, id: string?, finish: number?): { any }
 	local x = P.lives(life, id, finish)
 	local none = "Nothing yet"
 	local out = {
-		{ id = "rest", what = "Rest", now = string.format("+%d%% damage, %d minutes", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes), sub = "Sleep here, and your next Gate starts better." },
-		{ id = "family", what = "Family", now = if x.bond > 0 then "+" .. x.bond .. " closer a year" else none, sub = "Everybody who likes you, once a year." },
+		{ id = "rest", what = "Rest", now = string.format("+%d%% damage, %d minutes", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes), sub = "Sleep here before a Gate." },
+		{ id = "family", what = "Family", now = if x.bond > 0 then "+" .. x.bond .. " closer a year" else none, sub = "Everybody who likes you." },
 		{ id = "stats", what = "Training", now = if x.train > 0 then string.format("+%d stat point%s a year", x.train, if x.train == 1 then "" else "s") else none, sub = "It goes to your best stat." },
 		{ id = "money", what = "Money", now = if x.income > 0 then cash(x.income) .. " a year" else none, sub = "What people pay to meet there." },
-		{ id = "bag", what = "Space", now = if x.storage > 0 then "+" .. x.storage .. " things" else none, sub = "More room in your bag and your wardrobe." },
+		{ id = "bag", what = "Space", now = if x.storage > 0 then "+" .. x.storage .. " things" else none, sub = "In your bag and wardrobe." },
 	}
+	for _, l in out do
+		l.none = l.now == none or nil
+	end
 	if x.rep > 0 then
-		table.insert(out, { id = "name", what = "Your name", now = "+" .. x.rep .. " reputation a year", sub = "People talk about a house like this." })
+		table.insert(out, { id = "name", what = "Your name", now = "+" .. x.rep .. " reputation a year", sub = "People talk about it." })
 	end
 	return out
 end
