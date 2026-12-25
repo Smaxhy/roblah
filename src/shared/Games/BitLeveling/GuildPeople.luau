@@ -66,7 +66,7 @@ local LINES = {
 	"Used to be afraid of the dark. Says so.",
 	"Cooks for the whole team after a clear.",
 	"Remembers the name of everyone they ever carried out.",
-	"Bets on everything, wins nothing, never complains.",
+	"Races everyone to the door, always comes second, never complains.",
 	"Reads the Gate reports nobody else reads.",
 	"Won't take the last seat, the last bite or the last word.",
 	"Trains at dawn, when the hall is empty.",

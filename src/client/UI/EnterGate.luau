@@ -48,8 +48,8 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 	local letter = Theme.rankLetters[gate.rank] or "E"
 	-- the Gate
 	local top = new("Frame", { Name = "GateHead", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 1, ZIndex = z, Parent = list })
-	new("TextLabel", { Name = "Rank", BackgroundColor3 = Theme.rankColor(gate.rank), BorderSizePixel = 0, Size = UDim2.fromOffset(44, 44), Text = letter, FontFace = F.title, TextSize = 26, TextColor3 = C.shade, ZIndex = z, Parent = top }, { Kit.corner(8) })
-	Kit.text({ Name = "Place", Text = tostring(gate.place or "The Gate"), FontFace = F.uiBold, TextSize = 16, TextColor3 = C.text, Position = UDim2.fromOffset(56, 2), Size = UDim2.new(1, -56, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
+	new("TextLabel", { Name = "Rank", BackgroundColor3 = Theme.rankColor(gate.rank), BorderSizePixel = 0, Size = UDim2.fromOffset(44, 44), Text = letter, FontFace = F.title, TextSize = 28, TextColor3 = C.shade, ZIndex = z, Parent = top }, { Kit.corner(8) })
+	Kit.text({ Name = "Place", Text = tostring(gate.place or "The Gate"), FontFace = F.uiBold, TextSize = 17, TextColor3 = C.text, Position = UDim2.fromOffset(56, 2), Size = UDim2.new(1, -56, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
 	Kit.text({ Name = "Danger", Text = string.format("%s-rank Gate · %s danger", letter, tostring(gate.danger or "Moderate")), FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, Position = UDim2.fromOffset(56, 23), Size = UDim2.new(1, -56, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
 	-- who holds it, and what that costs
 	local h = gate.holder
@@ -63,7 +63,7 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 		end)
 		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -58, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z + 1, Parent = p }, { Kit.list(3) })
 		local name = string.gsub(tostring(h.name or h.short), "^the ", "The ")
-		Kit.text({ Name = "Name", Text = if h.mine then "Your guild holds it" else name .. " holds it", FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text, LayoutOrder = 1, ZIndex = z + 1, Parent = words })
+		Kit.text({ Name = "Name", Text = if h.mine then "Your guild holds it" else name .. " holds it", FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = z + 1, Parent = words })
 		if gate.fee then
 			Kit.text({ Name = "Fee", Text = "Fee: " .. gate.fee .. ", only if you clear it", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = z + 1, Parent = words })
 			Kit.text({ Name = "Keep", Text = "You keep about " .. tostring(gate.keep) .. " and all you find", FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = z + 1, Parent = words })
