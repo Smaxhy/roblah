@@ -815,6 +815,12 @@ function H.new(opts: any?)
 		table.clear(queue)
 		tweens = {}
 		pcall(function()
+			-- (each ends as it would have: what it lit goes back)
+			for _, j in table.clone(CombatFx.jobs) do
+				if j.done then
+					pcall(j.done)
+				end
+			end
 			table.clear(CombatFx.jobs)
 		end)
 		pcall(CombatFx.cleanup)

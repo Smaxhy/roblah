@@ -299,20 +299,32 @@ local function add(job: any)
 	end
 end
 function giveUp(kind: string)
+	-- (nobody else's is out: the one of your own that has nearly gone out, for the move you make now)
+	local spare: any, far = nil, 0.5
 	for _, j in jobs do
-		if j.kind == kind and j.own ~= true and not j.bar and not j.gone then
-			j.gone = true -- (the clock takes it off the list)
-			if kind == "e" then
-				pcall(function()
-					j.r.pe:Clear()
-				end)
-				giveEmitter(j.r)
-			else
-				for _, l in j.list do
-					giveBeam(l)
-				end
+		if j.kind == kind and not j.bar and not j.gone then
+			if j.own ~= true then
+				spare = j
+				break
 			end
-			return
+			local k = if j.till and j.till > 0 then j.t / j.till elseif j.life and j.life > 0 then j.t / j.life else 0
+			if k > far then
+				spare, far = j, k
+			end
+		end
+	end
+	if not spare then
+		return
+	end
+	spare.gone = true -- (the clock takes it off the list)
+	if kind == "e" then
+		pcall(function()
+			spare.r.pe:Clear()
+		end)
+		giveEmitter(spare.r)
+	else
+		for _, l in spare.list do
+			giveBeam(l)
 		end
 	end
 end

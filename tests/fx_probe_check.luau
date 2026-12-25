@@ -69,6 +69,7 @@ for _, tier in { if table.find(process.args, "--low") then "low" else "high" } d
 	end
 	local CF = h.optional("CombatFx")
 	local place = CF.rootFolder
+	h.advance(h.now() + 6)
 	h.reset()
 	local was = Probe.look().area
 	check(was < Probe.NOTHING, tier .. ": nothing standing, nothing seen", was)
