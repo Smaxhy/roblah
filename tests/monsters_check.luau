@@ -237,8 +237,8 @@ for _, id in Monsters.ORDER do
 	end
 end
 check(#oddNums == 0, "every kind has sane hp, damage, speed, reach, aggro range and attack cooldown" .. (if #oddNums > 0 then ": " .. list(oddNums) else ""))
--- (the 24 first kinds kept their numbers)
-local KEPT = { goblin = 60, giant_rat = 45, cave_bat = 35, slime = 70, hobgoblin = 130, beetle = 150, spider = 120, dire_wolf = 110, orc = 300, lizardman = 260, troll = 380, naga = 280, ice_bear = 560, ogre = 700, wraith = 420, iron_golem = 820, warlord = 1200, stone_golem = 1500, wyvern = 1000, minotaur = 1300, dragonkin = 2800, colossus = 3600, abyss_serpent = 2600, hollow_king = 2400 }
+-- (the 24 first kinds keep their numbers: the first ones, times Scaling.SOFT_HP of their rank)
+local KEPT = { goblin = 60, giant_rat = 45, cave_bat = 35, slime = 70, hobgoblin = 137, beetle = 158, spider = 126, dire_wolf = 116, orc = 330, lizardman = 286, troll = 418, naga = 308, ice_bear = 784, ogre = 980, wraith = 588, iron_golem = 1148, warlord = 2280, stone_golem = 2850, wyvern = 1900, minotaur = 2470, dragonkin = 7280, colossus = 9360, abyss_serpent = 6760, hollow_king = 6240 }
 local moved = {}
 for id, hp in KEPT do
 	if not Monsters.DEFS[id] or Monsters.DEFS[id].hp ~= hp then
