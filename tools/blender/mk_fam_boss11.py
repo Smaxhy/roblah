@@ -143,12 +143,12 @@ def _(k):
     for i in range(11):
         a = 360 / 11 * i
         w = 0.42 + 0.10 * (i % 3)
-        h_ = 1.35 + 0.95 * ((i * 5) % 4) / 3
+        h_ = 1.15 + 0.85 * ((i * 5) % 4) / 3
         g = tower((0, 0, 0), w, h_, wall="wall" if i % 2 else "wall2", seed=i)
-        m.add("Torso", g.turn(rotm("y", -a)).move(sn(a) * 1.02, y + 0.12 * (i % 2), 0.15 - cs(a) * 0.86), gear=True)
+        m.add("Torso", g.turn(rotm("y", -a)).move(sn(a) * 1.02, y + 0.12 * (i % 2), 0.15 - cs(a) * 0.86))
     for i in range(4):
         a = 45 + 90 * i
-        m.add("Torso", tower((sn(a) * 0.40, y, 0.15 - cs(a) * 0.35), 0.50, 2.7 - 0.45 * (i % 2), wall="wall2" if i % 2 else "wall", seed=i + 2), gear=True)
+        m.add("Torso", tower((sn(a) * 0.40, y, 0.15 - cs(a) * 0.35), 0.50, 2.2 - 0.45 * (i % 2), wall="wall2" if i % 2 else "wall", seed=i + 2))
     # chain of office, a sash, a gavel
     for i in range(9):
         a = -80 + 20 * i

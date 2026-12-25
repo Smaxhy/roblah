@@ -246,8 +246,8 @@ def _(k):
     if "Cape" in m.joints:
         m.pieces = [p for p in m.pieces if p[0] != "Cape"]
     mantle(m, "cloth", w=1.45, rag=0.12, trim="fur")
-    for i in range(11):
-        a = -125 + 25 * i
+    for i in range(9):
+        a = -124 + 31 * i
         p = A((sn(a) * 1.15, hi[1] - 0.25 - 0.10 * abs(cs(a)), 0.02 - cs(a) * 0.80))
         m.add("Torso", blob("fur", p, (0.42, 0.34, 0.40), seg=(3, 6), jag=0.12, seed=i + 1, box=0.4) + spike("spots", p + A((0, 0.05, -0.36) if abs(a) < 90 else (0, 0.32, 0)), p + A((0, -0.22, -0.42) if abs(a) < 90 else (0, 0.36, 0.2)), 0.07, n=4, box=0), gear=True)
     # the tongs and the crown not yet cold; in the other hand the hammer that shapes them
@@ -256,8 +256,8 @@ def _(k):
     H = limb("wood", [(0, -0.6, 0), (0, 1.5, 0)], 0.09, n=6, box=0.6) + block("metal", (0, 1.65, 0), (0.62, 0.55, 1.05), 0.10, box=0.9) + ring("trim", (0, 1.65, 0), 0.40, 0.06, n=8, axis=(0, 0, 1), box=0)
     hold(m, H.scale(1.1), tilt=42, side="L", out=8)
     # (hurt: every crown on him is as hot as the last)
-    for i in range(7):
-        a = -90 + 30 * i
+    for i in range(5):
+        a = -90 + 45 * i
         m.add(J, X.fire(c + A((sn(a) * 1.35, 1.05 + 0.9 * abs(sn(a)), 0.05)), 1.25, 0.36, 4, slot="glow", core="hot"), phase=2, gear=True)
     m.add(J, crownring("hot", c + A((0, 1.15, 0)), 0.80, 1.2, 9, None), phase=2, gear=True)
     rage(m, "glow", back="fire")
