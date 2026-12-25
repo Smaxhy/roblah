@@ -428,19 +428,18 @@ function Dungeon.install(L: any)
 		end)
 	end
 	-- WHO COMES IN WITH YOU (the owner: "that not a random npc comes with u unless its ur guild"):
-	-- your own party (Engine/Party), and Hunters of your own guild (bringRecruits, below). Nobody is
-	-- sent along: alone is alone.
-	-- GUILD WAR RECRUITS (Games/BitLeveling/GuildWars: life.gw.roster): the Hunters a guild won
-	-- in its wars walk into its leader's and members' Gates as party allies with their real
-	-- moves (server/HunterLive/Allies), in whatever room the raid's own party leaves. Not in a
-	-- story's or a practice Gate.
-	local GWar: any = nil
+	-- your own party (Engine/Party), and the one or two of your own guild you asked along on the
+	-- Gate's card (life.gd.bring: Games/BitLeveling/GuildPeople.allies; nobody until you say so).
+	-- Nobody is sent along: alone is alone, and a guild that holds a Gate waits outside it.
+	-- They fight with their real moves (server/HunterLive/Allies), in whatever room the raid's own
+	-- party leaves. Not in a story's or a practice Gate.
+	local GPeople: any = nil
 	pcall(function()
-		GWar = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildWars"))
+		GPeople = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople"))
 	end)
 	function D.bringRecruits(inst: any, b: any): number
 		local life = inst.hostLife
-		if not (GWar and GWar.raidAllies and inst.raid and life and not inst.story and not inst.practice and not inst.recruitsIn) then
+		if not (GPeople and inst.raid and life and not inst.story and not inst.practice and not inst.recruitsIn) then
 			return 0
 		end
 		inst.recruitsIn = true
@@ -449,7 +448,7 @@ function Dungeon.install(L: any)
 			return HW.playerRank(S.sim, life)
 		end)
 		local have = if type(b.allies) == "table" then #b.allies else 0
-		local list = GWar.raidAllies(life, if okR and rank then rank else 1, ALLY_HP, MAX_ALLIES - have)
+		local list = GPeople.allies(life, if okR and rank then rank else 1, ALLY_HP, MAX_ALLIES - have)
 		if #list == 0 then
 			return 0
 		end
@@ -5048,12 +5047,12 @@ function Dungeon.install(L: any)
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			local hb = inst.hostLife and inst.hostLife.battle
-			-- (the NPC Hunters your guild won in its wars come in too: Games/BitLeveling/GuildWars)
+			-- (and the Hunters of your own guild you asked along: Games/BitLeveling/GuildPeople)
 			if hb and not inst.alliesIn then
 				pcall(D.bringRecruits, inst, hb)
 				if inst.recruitLead and not inst.recruitSaid then
 					inst.recruitSaid = true
-					fxTo(inst, "story", { who = inst.recruitLead, line = "Your guild's with you. Lead the way.", tone = "info" })
+					fxTo(inst, "story", { who = inst.recruitLead, line = "You asked, so here I am. Lead the way.", tone = "info" })
 				end
 			end
 			bringAllies(inst)
