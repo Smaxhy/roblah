@@ -1921,6 +1921,7 @@
       const gw = W, gh = H - top;
       const layer = document.createElement("div");
       layer.className = "gr-gui";
+      layer.style.isolation = "isolate"; // (DisplayOrder comes before any ZIndex inside: a button of a lower one never lies over a higher one)
       layer.dataset.path = n.path;
       layer.style.top = top + "px";
       layer.style.width = gw + "px";

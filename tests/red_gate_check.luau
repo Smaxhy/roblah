@@ -199,7 +199,7 @@ Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } } }, funct
 			check(hana.life.money > money0, "more mana stones than a boss's hoard")
 			local got = false
 			for _, d in t.pushesTo(hana.p, m3) do
-				if type(d) == "table" and d.fx == "bagReward" and d.item then
+				if type(d) == "table" and d.opened and d.opened.list[1] and d.opened.list[1].kind == "item" then
 					got = true
 				end
 			end
