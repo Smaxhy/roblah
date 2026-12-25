@@ -323,12 +323,41 @@ do
 	rig.life.flags.crownPath, rig.life.flags.ownClothes = id, nil
 	S.handlers.hwWalk(player, session, { on = true })
 	tick(2.5)
-	local ch = env.unwrap(player.Character)
-	ch:SetAttribute("InGate", true)
-	S.HunterLive.refreshGear(player, session)
-	tick(2.5)
-	check(missing(id) == nil, "in a Gate", missing(id))
-	ch:SetAttribute("InGate", nil)
+	-- (a real Gate, taken from its card and walked into: Dungeon builds a new body at its door)
+	local life = rig.life
+	local HW, sim = req(env.shared.Engine.HunterWorld), env.sim
+	local D = S.HunterLive.dungeons
+	local street = player.Character
+	life.flags.awakened = true
+	HW.state(life).mode = "normal"
+	HW.state(life).counts = HW.state(life).counts or {}
+	HW.state(life).counts.raids = 5 -- (not their first)
+	local card = "hw_raid_S"
+	local inc = HW.spawn(life, { cfg = HW.config(env.pack), mode = select(2, HW.modeOf(sim, life)), year = life.year, district = sim:districtDef(life), districtId = life.district, minRank = 6 })
+	inc.n = (HW.state(life).serial or 0) + 1
+	inc.rank, inc.readRank, inc.kind = 6, 6, "gate"
+	life.pending, life.queue, life.scheduled = nil, {}, {}
+	HW.queueCard(sim, life, card, inc, "raider")
+	sim:advance(life, sim.newReport(), true)
+	local go = nil
+	for i, c in sim.eventsById[card].choices do
+		go = if c.go then i else go
+	end
+	local _, why = sim:choose(life, go, nil)
+	check(life.battle ~= nil, "a raid is taken", tostring(life.pending) .. " " .. tostring(why))
+	local went = D.enter(player, session)
+	tick(1)
+	check(went and D.of(player) ~= nil and player.Character ~= street, "they walk into a real Gate, in a new body", went)
+	check(missing(id) == nil, "and the outfit is on in there", missing(id))
+	tick(3)
+	check(missing(id) == nil, "and stays on", missing(id))
+	local inst = D.of(player)
+	if inst then
+		pcall(D.abandon, inst)
+		life.battle = nil
+	end
+	newBody()
+	check(missing(id) == nil, "and back in the street after it", missing(id))
 	print("5. another crown")
 	env.advance(20)
 	local r = S.handlers.hwMonarch(player, session, { path = other })
