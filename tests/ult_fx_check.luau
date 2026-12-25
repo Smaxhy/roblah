@@ -185,6 +185,7 @@ local rows, done, most = {}, 0, 0
 local U_MOST = U and (if big then U.BIG else U.MOST)[tier] or 0
 -- (those that are only on the one who makes them, and say no width: a ring at their feet)
 local CLOSE = { shield = true, buff = true, heal = true, taunt = true }
+local HANDS = { "fighter", "mage", "assassin", "tanker", "healer", "ranger" }
 local CLASS = { fighter = "plain_katana", mage = "mana_staff", assassin = "shadowglass", tanker = "riot_shield", healer = "medic_scepter", ranger = "yew_longbow" }
 
 -- one of them; whose: 1 yours, 9 somebody else's
@@ -222,7 +223,9 @@ local function play(ab: any, whose: number)
 	end
 	local cast = 0.5
 	local first = beats[1].d
-	local c = { fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = ab.class, player = whose, rank = 6, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, to = first.to or { 0, 3, -8 }, targets = {}, healed = {}, cast = cast }
+	-- (what any class can learn is cast by each of them in turn: its form is the caster's)
+	local as = if ab.class == "any" then HANDS[done % #HANDS + 1] else ab.class
+	local c = { fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = as, player = whose, rank = 6, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, to = first.to or { 0, 3, -8 }, targets = {}, healed = {}, cast = cast }
 	local t0 = h.now()
 	-- (how far any of it was seen from the middle of each landing, and from the caster)
 	local seen, ofCaster, peak, blocked, n = {}, 0, 0, 0, 0
