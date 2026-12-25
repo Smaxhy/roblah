@@ -807,6 +807,97 @@ if want(20) then
 	reigns.clear(player)
 	check(reigns.of(player) == nil, "cleared with its Hunter")
 end
+
+-- (the owner: "some ultimates city-sized") cast in the streets, a crown's last move is 500 to 700 studs
+-- wide: the server says so, not the client; in a Gate, on an island and in a duel it is as it was
+print("21. over the city")
+if want(21) then
+	local H = env.S.HunterLive.power.playHelpers
+	local C = A.ULT.city
+	local Npcs = rig.Npcs
+	local CF = env.roblox.CFrame.new
+	local ID = "mo_edges_thousand_edge_verdict"
+	-- `where`: they cast it there, with a foe at each of `gaps` studs; what each lost, and what was said
+	local function cast(where: any, gaps: { number }, dress: ((any, number) -> ())?): ({ number }, any)
+		player.Character:PivotTo(CF(where.X, 4, where.Z))
+		tick(1)
+		hum.Health = hum.MaxHealth
+		for i = #Npcs.monsters, 1, -1 do
+			table.remove(Npcs.monsters, i)
+		end
+		local foes = {}
+		for i, g in gaps do
+			local m = Npcs.spawnMonster(6, V3.new(where.X, 1, where.Z - g), 1, "orc", true)
+			m.hum.MaxHealth, m.hum.Health = 1e12, 1e12
+			m.nextAttack, m.exposedUntil, m.weakUntil = os.clock() + 999, 0, 0
+			if dress then
+				dress(m, i)
+			end
+			foes[i] = m
+		end
+		local from = #env.serverLog.all + 1
+		reigns.of(player).nextT = 0
+		H.walking[player].lastAttack = 0
+		press("G", ID)
+		for _ = 1, 40 do
+			for i, m in foes do -- (they stay where they were put)
+				m.model:PivotTo(CF(where.X, 4, where.Z - gaps[i]))
+			end
+			tick(0.1)
+		end
+		local lost, wide = {}, nil
+		for i, m in foes do
+			lost[i] = 1e12 - m.hum.Health
+		end
+		for i = from, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "play" and e.radius then
+				wide = wide or { city = e.city, radius = e.radius }
+			end
+		end
+		for i = #Npcs.monsters, 1, -1 do
+			table.remove(Npcs.monsters, i)
+		end
+		tick(60) -- (its rest)
+		return lost, wide
+	end
+	local st = be("blade_master", "fighter", 3)
+	check(st ~= nil and st.tier == 3 and A.byId[ID] and A.byId[ID].slot == "G", "a Monarch at SSS+", ID)
+	if st then
+		local GAPS = { 40, 300, 480, 900 }
+		local lost, wide = cast(V3.new(-74, 0, 74), GAPS)
+		local said_ = string.format("%.0f, %.0f, %.0f, %.0f; said %s", lost[1], lost[2], lost[3], lost[4], tostring(wide and wide.city))
+		check(wide and wide.city and wide.city >= 500 and wide.city <= 700 and wide.radius <= A.ULT.most, "in the streets it goes 500 to 700 studs, and says both sizes", said_)
+		check(lost[1] > 0 and lost[2] > 0 and lost[3] > 0 and lost[4] == 0, "it reaches foes 300 and 480 studs away, not 900", said_)
+		check(lost[1] > lost[2] and lost[2] > lost[3], "the further off, the less it does", said_)
+		local crowd = {}
+		for i = 1, C.foes + 12 do
+			crowd[i] = 20 + i * 5
+		end
+		lost = cast(V3.new(-74, 0, 74), crowd)
+		local n, inOrder = 0, true
+		for i, x in lost do
+			if x > 0 then
+				n += 1
+				inOrder = inOrder and i <= C.foes
+			end
+		end
+		check(n == C.foes and inOrder, "the nearest " .. C.foes .. " foes and no more", n)
+		lost = cast(V3.new(-74, 0, 74), { 30, 60, 90, 120 }, function(m, i)
+			m.dungeon, m.rival, m.watcher = if i == 1 then 77 else nil, i == 2 or nil, i == 3 or nil
+		end)
+		check(lost[1] == 0 and lost[2] == 0 and lost[3] == 0 and lost[4] > 0, "never one of a Gate's, a duel's rival or a watcher", table.concat(lost, ", "))
+		-- (out of the streets: on open ground as far off as the islands are)
+		lost, wide = cast(V3.new(3000, 0, 3000), { 40, 300 })
+		check(lost[1] > 0 and lost[2] == 0 and wide and wide.city == nil, "past the city's edge it is as it was", tostring(lost[2]))
+		local w = H.walking[player]
+		w.dungeon = 77
+		check(not H.inStreets(player), "in a Gate it is as it was")
+		w.dungeon = nil
+		player.Character:PivotTo(CF(-74, 4, 74))
+		check(H.inStreets(player) and not H.cityAt(V3.new(-4300, 4, 2400)) and not H.cityAt(V3.new(6000, -1590, 6000)), "the islands and the halls are not the city")
+	end
+end
 local warned = {}
 for _, w in env.warnings or {} do
 	if string.find(w, "Reigns", 1, true) or string.find(w, "Plays", 1, true) then

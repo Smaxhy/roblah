@@ -159,6 +159,7 @@ local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") ::
 local Scenes: any = require(script.Parent:WaitForChild("DungeonScenes") :: ModuleScript)
 local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
+local Stands: any = require(script.Parent:WaitForChild("DungeonStands") :: ModuleScript)
 local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
@@ -5647,13 +5648,24 @@ function DungeonBuilder.build(spec: any): any
         b.dressing = nil
 		-- (one thing to remember the room by, if its budget has the room: server/HunterLive/DungeonLandmarks)
 		local spare
+		local stands = Stands.fits(b, room) and Stands.PARTS or 0
 		if room.cuts and Spaces.fits(room) then
 			local B = DungeonBuilder.ROOM_BUDGET
-			local free = math.floor((B.halls[rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)) * 0.92) - (b.count - c0) - 34
+			local free = math.floor((B.halls[rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)) * 0.92) - (b.count - c0) - 34 - stands
 			local ok, err = pcall(Spaces.build, b, room, S, mark, ARCH[b.theme] or "arch_stone", free)
 			if not ok then
 				warn("[DungeonSpaces] " .. tostring(err))
 			end
+		end
+		-- (two or three great things of the place's own, out on the floor: server/HunterLive/DungeonStands)
+		local function stand()
+			local ok, err = pcall(Stands.build, b, room, mark)
+			if not ok then
+				warn("[DungeonStands] " .. tostring(err))
+			end
+		end
+		if stands > 0 and room.kind == "halls" then
+			stand()
 		end
 		do
 			local B = DungeonBuilder.ROOM_BUDGET
@@ -5665,6 +5677,7 @@ function DungeonBuilder.build(spec: any): any
 			spare -= Shift.PARTS
 		end
 		if room.kind == "boss" then
+			spare -= stands
 			b.floorTone = walkable(S.floor[1])
 			if S.boss then
 				-- (what stands at the boss's end is lit on every device)
@@ -5690,6 +5703,9 @@ function DungeonBuilder.build(spec: any): any
 			Landmarks.arena(b, room, S, spare, function(at: Vector3)
 				pillar(b, room, at)
 			end)
+			if stands > 0 then
+				stand()
+			end
 			room.sleeping = Landmarks.sleeping(b, room, S, DungeonBuilder.HAZARDS[b.theme] or DungeonBuilder.HAZARDS.cavern)
 			do
 				local d = S.detail or DungeonBuilder.DETAIL[b.theme] or {}
@@ -5898,7 +5914,7 @@ function DungeonBuilder.build(spec: any): any
 			far = exitCF.Position,
 			nearCF = nearCF,
 			exitCF = exitCF,
-			obstacles = obstacles,
+			obstacles = obstacles, stands = room.stands,
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,

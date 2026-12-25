@@ -830,7 +830,7 @@ function Hud.build(ctx, parent)
 	-- (UI/Motion) the PARTY and GUILD pills that land in the year strip answer like buttons too
 	self.yearStrip.ChildAdded:Connect(function(child)
 		if child:IsA("GuiButton") then
-			Motion.attach(child, { hover = 1.05 })
+			Motion.attach(child, {})
 		end
 	end)
 	-- the actions badge bumps when its count changes
@@ -891,7 +891,6 @@ function Hud:buildAgeButton(bar: any)
 		size = UDim2.fromScale(1, 1),
 		position = UDim2.fromScale(0.5, 0.5),
 		anchor = Vector2.new(0.5, 0.5),
-		hoverScale = 1.04,
 		pressScale = 0.93,
 		zIndex = 2,
 		-- (actions.ageUp plays the year's own sound)

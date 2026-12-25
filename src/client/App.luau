@@ -3225,8 +3225,10 @@ function App.start()
 				lifeCreator = function()
 					actions.showQuickStart(modeId)
 				end,
+				-- (the creator, at its talent: the wheel is there, not at its first step)
 				talentSpin = function()
 					actions.showQuickStart(modeId)
+					pcall(quickScreen.openTab, "talent")
 				end,
 				surnameSpin = function()
 					actions.openSurnames()
@@ -3958,7 +3960,7 @@ end
 			if not b:IsA("GuiButton") then
 				return
 			end
-			Motion.attach(b :: any, { hover = 1.06, press = 0.92 })
+			Motion.attach(b :: any, { press = 0.92 })
 			-- (an ImageButton has no Text: asking for its signal throws in a real place)
 			if not b:IsA("TextButton") then
 				return

@@ -497,6 +497,8 @@ function Sim:appearance(life)
 		class = class,
 		worn = worn,
 		crown = if r6 and life.flags then life.flags.crownWorn else nil, -- (the Monarch's outfit worn over it: server/HunterLive/CrownWear)
+		upName = life.upName,
+		monarch = (life.flags and life.flags.up_monarch) or nil,
 	}
 end
 
@@ -5611,7 +5613,8 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- (BitLeveling) the Gates: the world's own incidents this year (Engine/HunterWorld.luau)
 	if self.pack.hunterWorld then
 		HunterWorld.year(self, life, report)
-  local rent=(if life.flags.ownsCornerShop then 2 else 0)+(if life.flags.ownsGuildLodge then 5 else 0)
+  -- (the corner shop pays with the other places: Games/BitLeveling/Assets.adopt)
+  local rent=if life.flags.ownsGuildLodge then 5 else 0
   local homeTier=life.flags.homeTier or 0
   if life.alive and homeTier>=1 then
     local old=life.stats.intelligence or 0

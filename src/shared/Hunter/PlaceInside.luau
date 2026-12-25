@@ -1,5 +1,5 @@
 --[[
-	A PLACE A PLAYER OWNS, FROM THE INSIDE (BitLeveling). One builder for the seventeen kinds of place
+	A PLACE A PLAYER OWNS, FROM THE INSIDE (BitLeveling). One builder for the eighteen kinds of place
 	(a home's rooms are Hunter/HomePlans): plain parts, no assets. Four kinds of building (SHAPE): a
 	hall with a gallery, two rooms through an arch, a high hangar, the top floor of a tower. In all of
 	them the same things are where you look for them, and it grows with its tier:
@@ -33,6 +33,8 @@ local HomeThings = require(script.Parent:WaitForChild("HomeThings")) :: any
 
 -- how big each tier is inside (studs)
 PlaceInside.SIZE = { { w = 40, d = 35 }, { w = 46, d = 41 }, { w = 56, d = 50 }, { w = 64, d = 56 } }
+-- (the corner shop is narrow whatever it becomes)
+local OWN_SIZE = { corner_shop = { { w = 34, d = 35 }, { w = 38, d = 41 }, { w = 44, d = 47 } } }
 
 local INK, PEARL, STONE, BRASS = C(38, 44, 54), C(230, 226, 216), C(150, 148, 144), C(196, 150, 78)
 local IRON, STEEL, WOOD, WOOD_LO, PALE = C(58, 62, 70), C(142, 150, 162), C(138, 98, 66), C(78, 56, 42), C(192, 160, 118)
@@ -41,6 +43,7 @@ local GLASS = C(120, 156, 176)
 
 -- floor, wall and the light of each kind
 local ROOM: { [string]: any } = {
+	corner_shop = { floor = C(196, 198, 192), mat = M.SmoothPlastic, wall = C(214, 218, 206), accent = C(222, 108, 74) },
 	cafe = { floor = C(150, 112, 80), mat = M.WoodPlanks, wall = C(204, 190, 176), accent = C(206, 122, 74) },
 	gear_shop = { floor = C(134, 104, 76), mat = M.WoodPlanks, wall = C(198, 204, 190), accent = C(200, 148, 74) },
 	workshop = { floor = C(96, 92, 90), mat = M.Slate, wall = C(128, 104, 92), accent = C(204, 116, 66) },
@@ -173,6 +176,57 @@ end
 -- fill(b, t, hw, hd, tone): this kind's own things; returns the part the main prompt goes on. The
 -- aisle (|x| < 4) and the two work places (at |x| > hw - 7, z -2..4) stay clear; t is the tier
 local FILL: { [string]: any } = {}
+-- goods on a shelf you walk round: both sides, in runs of colour
+local GOODS = { C(206, 84, 70), C(236, 188, 84), C(84, 142, 176), C(126, 164, 92), C(214, 142, 96), C(150, 116, 168) }
+local function gondola(b: Pen, x: number, z: number, len: number, k: number)
+	b("GondolaCore", x, 2.3, z, 0.5, 4.6, len, C(206, 210, 208), M.Metal, true)
+	b("GondolaFoot", x, 0.3, z, 2.8, 0.6, len, INK, nil, true)
+	b("GondolaTop", x, 4.75, z, 0.9, 0.3, len + 0.2, C(222, 108, 74))
+	for row = 0, 2 do
+		b("GondolaBoard", x, 0.75 + row * 1.35, z, 2.6, 0.14, len, C(222, 224, 220), M.Metal)
+		for _, s in { -1, 1 } do
+			for g = 0, 2 do
+				local h = 0.7 + (g + row + k) % 3 * 0.14
+				b("Goods", x + s * 0.8, 0.82 + row * 1.35 + h / 2, z + (g - 1) * len / 3, 0.8, h, len / 3 - 0.3, GOODS[(g + row * 2 + k + (if s > 0 then 3 else 0)) % #GOODS + 1])
+			end
+		end
+	end
+end
+function FILL.corner_shop(b, t, hw, hd, tone)
+	-- fridges along the back wall, cold light in each
+	local n = 3 + t
+	for k = 1, n do
+		local x = (k - (n + 1) / 2) * 4.8
+		b("Fridge", x, 4, -hd + 1.3, 4.6, 8, 2.4, C(70, 78, 86), M.Metal, true)
+		b("FridgeInside", x, 4, -hd + 2.52, 4, 6.4, 0.06, C(206, 226, 232))
+		b("FridgeLight", x, 7.4, -hd + 2.58, 4, 0.2, 0.1, C(214, 240, 248), M.Neon)
+		for row = 0, 3 do
+			b("Bottles", x, 1.55 + row * 1.5, -hd + 2.6, 3.7, 0.95, 0.12, GOODS[(k * 2 + row) % #GOODS + 1])
+		end
+		b("FridgeGlass", x, 4, -hd + 2.75, 4.2, 6.8, 0.08, C(176, 206, 216), M.Glass).Transparency = 0.7
+		b("FridgeHandle", x + 1.8, 4, -hd + 2.9, 0.16, 2, 0.2, STEEL, M.Metal)
+	end
+	-- the till, with something hot beside it
+	F.counter(b, 0, -hd + 8, 11 + t, C(222, 216, 202), tone:Lerp(INK, 0.25))
+	b("HotCase", 3.8, 4.5, -hd + 8, 3.4, 2, 1.7, C(230, 196, 140), M.Glass).Transparency = 0.25
+	b("HotLight", 3.8, 5.6, -hd + 8, 3.6, 0.3, 1.9, C(255, 190, 110), M.Neon)
+	for j = -1, 1 do
+		b("Buns", 3.8 + j * 1, 3.85, -hd + 8, 0.8, 0.6, 1, C(236, 214, 178), M.Fabric)
+	end
+	b("Gum", -3.8, 4, -hd + 8.6, 2.6, 1, 0.8, GOODS[2])
+	b("Gum", -3.8, 4.7, -hd + 8.2, 2.6, 0.8, 0.6, GOODS[4])
+	-- shelves to walk between, a row more with every tier
+	for row = 1, if t >= 3 then 2 else 1 do
+		for _, s in { -1, 1 } do
+			gondola(b, s * hw * 0.44, -hd + 8.6 + row * 6.6, if t >= 3 then 5.4 else 5.4 + t, row + s)
+		end
+	end
+	F.shelf(b, -hw + 0.3, -hd + 9, 8, { GOODS[1], GOODS[3], GOODS[2] }, -1)
+	F.shelf(b, hw - 0.3, -hd + 9, 8, { GOODS[4], GOODS[5], GOODS[1] }, 1)
+	local till = b("Till", 0, 4, -hd + 8, 2, 1.1, 1.6, INK, M.Metal)
+	b("TillScreen", 0, 5, -hd + 7.7, 1.7, 1.1, 0.2, C(120, 190, 160))
+	return till
+end
 function FILL.cafe(b, t, hw, hd, tone)
 	F.counter(b, 0, -hd + 6.5, 16 + t * 3, PEARL, WOOD_LO)
 	b("Machine", -4, 4.6, -hd + 6.3, 3.4, 2.3, 1.7, STEEL, M.Metal)
@@ -497,6 +551,38 @@ local function seats(b: Pen, x: number, z: number, n: number, tone: Color3)
 	end
 end
 local MID: { [string]: any } = {}
+function MID.corner_shop(b, t, hw, hd, tone)
+	-- baskets by the way in, the papers, fruit under a little roof of its own, and from the third tier a
+	-- grill with its lamp: the market has moved indoors
+	for k = 0, 2 do
+		b("Basket", hw - 10.6, 0.4 + k * 0.5, hd - 3, 2, 0.5, 1.5, if k % 2 == 0 then tone else C(74, 128, 124))
+	end
+	b("PaperStand", -hw * 0.42 + 0.4, 1.5, -hd * 0.02 + 3.6, 3, 3, 1.4, WOOD, M.Wood, true)
+	for k = -1, 1 do
+		b("Papers", -hw * 0.42 + 0.4 + k, 3.1 + k * 0.05, -hd * 0.02 + 3.6, 0.85, 0.25, 1.2, ({ PEARL, C(206, 212, 220), C(236, 206, 150) })[k + 2], M.Fabric)
+	end
+	b("FruitStand", hw * 0.42, 1.2, hd * 0.02 + 3.6, 5, 2.4, 2.4, WOOD, M.WoodPlanks, true)
+	for k = -1, 1 do
+		b("Fruit", hw * 0.42 + k * 1.55, 2.65, hd * 0.02 + 3.6, 1.4, 0.6, 2, ({ C(226, 142, 62), C(190, 72, 62), C(120, 158, 78) })[k + 2])
+	end
+	if t >= 2 then
+		for _, s in { -1, 1 } do
+			b("StandPost", hw * 0.42 + s * 2.4, 3.4, hd * 0.02 + 3.6, 0.25, 6.8, 0.25, WOOD_LO, M.Wood)
+		end
+		for k = -2, 2 do
+			b("StandRoof", hw * 0.42 + k * 1.1, 6.9, hd * 0.02 + 3.6, 1.1, 0.2, 3.4, if k % 2 == 0 then tone else PEARL, M.Fabric, false, CFrame.Angles(rad(12), 0, 0))
+		end
+	end
+	if t >= 3 then
+		b("Grill", -hw * 0.42, 1.5, hd * 0.24 + 1.4, 4.4, 3, 2.2, IRON, M.Metal, true)
+		b("GrillCoals", -hw * 0.42, 3.05, hd * 0.24 + 1.4, 3.6, 0.12, 1.5, C(255, 140, 70), M.Neon)
+		for k = -1, 1 do
+			b("Skewer", -hw * 0.42 + k * 1.1, 3.3, hd * 0.24 + 1.4, 0.5, 0.35, 1.9, C(166, 104, 66), M.Fabric)
+		end
+		b("GrillHood", -hw * 0.42, 7.4, hd * 0.24 + 1.4, 4.6, 0.8, 2.6, STEEL, M.Metal)
+		b("GrillPipe", -hw * 0.42, 11.8, hd * 0.24 + 1.4, 1, 8, 1, STEEL, M.Metal)
+	end
+end
 function MID.workshop(b, t, hw, hd, tone)
 	armour(b, -hw * 0.42, -hd * 0.12, tone)
 	if t >= 2 then
@@ -663,7 +749,7 @@ PlaceInside.MID = MID
 
 -- the two bits of work: what stands at each (left, right), by kind
 local STEP: { [string]: { any } } = {
-	cafe = { { "pot" }, { "tray" } }, gear_shop = { { "crate" }, { "table" } }, workshop = { { "fire" }, { "block" } },
+	corner_shop = { { "crate" }, { "table" } }, cafe = { { "pot" }, { "tray" } }, gear_shop = { { "crate" }, { "table" } }, workshop = { { "fire" }, { "block" } },
 	crystal_firm = { { "table" }, { "press" } }, clinic = { { "pot" }, { "tray" } }, studio = { { "panel" }, { "panel" } },
 	warehouse = { { "crate" }, { "cart" } }, refinery = { { "cart" }, { "panel" } }, private_gate = { { "panel" }, { "table" } },
 	aircraft = { { "panel" }, { "cart" } }, island = { { "crate" }, { "block" } }, guards = { { "table" }, { "panel" } },
@@ -702,8 +788,9 @@ local function station(b: Pen, x: number, z: number, kind: string, tone: Color3,
 	return host
 end
 
-function PlaceInside.sizeOf(tier: number): any
-	return PlaceInside.SIZE[math.clamp(math.floor(tier), 1, #PlaceInside.SIZE)]
+function PlaceInside.sizeOf(tier: number, id: string?): any
+	local list = OWN_SIZE[id or ""] or PlaceInside.SIZE
+	return list[math.clamp(math.floor(tier), 1, #list)]
 end
 
 -- three kinds of building, and a fourth for who has made it:
@@ -713,12 +800,40 @@ end
 --   tower    a hall on the top floor, a wall of glass, the city under it
 PlaceInside.SHAPE = {
 	cafe = "hall", gear_shop = "hall", crystal_firm = "hall", academy = "hall", lab = "hall",
-	workshop = "wing", clinic = "wing", studio = "wing", guards = "wing", training_hall = "wing",
+	corner_shop = "wing", workshop = "wing", clinic = "wing", studio = "wing", guards = "wing", training_hall = "wing",
 	warehouse = "hangar", refinery = "hangar", private_gate = "hangar", aircraft = "hangar", island = "hangar",
 	guild_tower = "tower", holdings = "tower",
 }
 -- what the second room of a wing is for. put(kind, side, along, dz?, turn?, opts?): a piece of Hunter/HomeThings
 local WING: { [string]: any } = {}
+function WING.corner_shop(put, t, b, x0, x1, z0, tone, z1)
+	-- where the noodles are eaten: a bar with hot water on the wall, stools, later round tables, and at
+	-- last a machine that never lets go of the bear
+	local w = x1 - x0
+	b("NoodleBar", x0 + w / 2 - 1.4, 1.7, z0 + 1.8, w - 6, 3.4, 2.4, WOOD, M.Wood, true)
+	b("NoodleTop", x0 + w / 2 - 1.4, 3.5, z0 + 1.9, w - 5.6, 0.25, 2.8, C(230, 224, 210), M.Marble)
+	b("HotWater", x0 + 4, 4.7, z0 + 1.5, 1.4, 2.2, 1.4, STEEL, M.Metal)
+	b("HotWaterLight", x0 + 4, 5, z0 + 2.24, 0.5, 0.3, 0.06, C(214, 92, 58))
+	b("Microwave", x0 + 7, 4.4, z0 + 1.5, 2.4, 1.6, 1.6, INK, M.Metal)
+	b("MicrowaveGlass", x0 + 6.7, 4.4, z0 + 2.34, 1.5, 1, 0.06, C(150, 170, 176), M.Glass)
+	b("NoodleShelf", x0 + w / 2 - 1.4, 7.4, z0 + 0.7, w - 7, 0.25, 1.4, WOOD, M.Wood)
+	for k = 0, 4 do
+		b("Cups", x0 + 4 + k * (w - 10) / 4, 8, z0 + 0.7, 1.3, 1, 1, GOODS[k % #GOODS + 1])
+	end
+	for k = 0, 1 + t do
+		b("StoolLeg", x0 + 4.4 + k * (w - 10) / (1 + t), 1, z0 + 5, 0.35, 2, 0.35, IRON, M.Metal)
+		b("Stool", x0 + 4.4 + k * (w - 10) / (1 + t), 2.1, z0 + 5, 1.5, 0.3, 1.5, tone, M.Fabric)
+	end
+	put("table", "C", -2.4, 2.6, 90)
+	if t >= 2 then
+		b("ClawBox", x1 - 7, 1.6, z1 - 2, 3.4, 3.2, 2.8, C(74, 128, 124), nil, true)
+		b("ClawGlass", x1 - 7, 4.7, z1 - 2, 3.2, 3, 2.6, C(190, 214, 222), M.Glass).Transparency = 0.6
+		b("ClawTop", x1 - 7, 6.6, z1 - 2, 3.5, 0.9, 2.9, tone)
+		b("ClawBear", x1 - 7.6, 3.8, z1 - 2, 1, 1.1, 0.9, C(176, 130, 86), M.Fabric)
+		b("ClawBear", x1 - 6.4, 3.7, z1 - 2.4, 0.9, 0.9, 0.9, C(222, 168, 180), M.Fabric)
+		b("ClawArm", x1 - 7, 5.6, z1 - 2, 0.3, 1.2, 0.3, STEEL, M.Metal)
+	end
+end
 function WING.workshop(put, t)
 	put("gearrack", "N", -4.4)
 	put("toolbench", "N", 3.2)
@@ -754,7 +869,7 @@ end
 function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: number, opts: any?): any
 	local o = opts or {}
 	local t = math.clamp(math.floor(tier or 1), 1, #PlaceInside.SIZE)
-	local z = PlaceInside.SIZE[t]
+	local z = PlaceInside.sizeOf(t, id)
 	local w, d = z.w, z.d
 	local hw, hd = w / 2, d / 2
 	local shape = PlaceInside.SHAPE[id] or "hall"
@@ -985,7 +1100,7 @@ function PlaceInside.build(parent: Instance?, at: Vector3, id: string, tier: num
 		spotIn(loft, "S", 3.4)
 	elseif wing then
 		local put = putter(wing)
-		WING[id](put, t, b, wing.x0, wing.x1, wing.z0, R.accent)
+		WING[id](put, t, b, wing.x0, wing.x1, wing.z0, R.accent, wing.z1)
 		put("crest", "E", -(wing.z1 - wing.z0) / 2 + 9.4)
 		local lx = (wing.x0 + wing.x1) / 2
 		lamp(lx, math.min(h - 2.4, 12), (wing.z0 + wing.z1) / 2, h - 2, true)
@@ -1250,7 +1365,7 @@ end
 local TROUBLE = {
 	cafe = "water", clinic = "water", academy = "water", refinery = "water", home = "water", island = "water",
 	studio = "power", lab = "power", crystal_firm = "power", private_gate = "power", aircraft = "power",
-	warehouse = "load", gear_shop = "load", workshop = "load",
+	corner_shop = "load", warehouse = "load", gear_shop = "load", workshop = "load",
 	training_hall = "crack", guards = "crack", guild_tower = "crack", holdings = "crack",
 }
 function PlaceInside.broken(parent: Instance, cf: CFrame, id: string?): (Model, Part)

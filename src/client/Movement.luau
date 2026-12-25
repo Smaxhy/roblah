@@ -30,6 +30,7 @@ local Debris = game:GetService("Debris")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Movement = {}
+local Forms = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Forms")) :: any
 
 local SkyEdge: any = require(script.Parent:WaitForChild("SkyEdge") :: ModuleScript)
 local CEILING = 700 -- (studs above where you took off: over the highest peak round the city, not into space)
@@ -458,28 +459,62 @@ function Movement.start(opts: any?)
 			toast(res.toast or res.error or "", if res.ok then Color3.fromRGB(255, 214, 120) else nil)
 		end
 	end
-	local formButton = make("TextButton", {
-		Name = "FormButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -85, 0.36, 0),
-		Size = UDim2.fromOffset(66, 40),
-		BackgroundColor3 = Theme.colors.panel,
-		BackgroundTransparency = 0.06,
-		AutoButtonColor = true,
-		Text = "FORM",
-		TextColor3 = Theme.colors.text,
-		FontFace = Theme.fonts.display,
-		TextSize = 14,
-		Visible = false,
-		ZIndex = 4,
-	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, formButton)
 	Movement.form = goForm -- (a controller's LT + D-pad up: client/CombatInput)
-	formButton.Activated:Connect(goForm)
+	-- (its slot: beside the ultimate, or one of the thumb's buttons. It is the gauge too: UI/FormSlot)
+	local FormSlot = require(script.Parent:WaitForChild("UI"):WaitForChild("FormSlot")) :: any
+	local slot: any, slotIn: Instance? = nil, nil
+	local wasFull, slotT = false, 0
 	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now < slotT then
+			return
+		end
+		slotT = now + 0.1
 		local ch = player.Character
 		local touch = UserInputService.TouchEnabled
-		formButton.Visible = touch and ch ~= nil and ch:GetAttribute("HunterLive") == true and (tonumber(ch:GetAttribute("UpTier")) or 0) > 0
+		local tier = ch and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("FormTier")
+		local hud = (require(script.Parent:WaitForChild("HunterLive")) :: any).hud
+		local bar = hud and hud.bar
+		local home: Instance? = if touch then gui else bar
+		if type(tier) ~= "number" or not home or not home.Parent then
+			if slot then
+				slot.button:Destroy()
+				slot = nil
+			end
+			return
+		end
+		local color = (require(script.Parent:WaitForChild("FormFx")) :: any).colorOf(ch, tier)
+		if not slot or not slot.button.Parent or slotIn ~= home then
+			if slot then
+				slot.button:Destroy()
+			end
+			slotIn = home
+			slot = FormSlot.new(home, if touch
+				then { touch = true, size = 46, anchor = Vector2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = color, press = goForm }
+				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = color, press = goForm })
+		end
+		slot:tint(color)
+		slot.button.Visible = not touch or hud == nil or hud.visible ~= false
+		local untilT = tonumber(ch:GetAttribute("FormUntil"))
+		local gauge = tonumber(ch:GetAttribute("FormGauge")) or 0
+		local key = nil
+		pcall(function()
+			key = (require(script.Parent:FindFirstChild("Binds") :: any) :: any).label("form")
+		end)
+		if untilT and ch:GetAttribute("UpForm") then
+			local left = untilT - Workspace:GetServerTimeNow()
+			local rule = Forms.RULE[string.lower(tostring(ch:GetAttribute("Class") or ""))]
+			slot:paint({ on = true, line = rule and rule.line, left = left, share = left / (Forms.TIERS[tier] or Forms.TIERS[1]).time, key = key })
+			wasFull = false
+			return
+		end
+		local full = gauge >= 100
+		slot:paint({ share = gauge / 100, full = full, key = key })
+		if full and not wasFull and slot.seen then
+			(require(script.Parent:WaitForChild("FormFx")) :: any).ready(ch) -- (one sound, one light at your feet)
+		end
+		slot.seen = true
+		wasFull = full
 	end)
 
 	-- ── the keys ──
@@ -532,41 +567,9 @@ function Movement.start(opts: any?)
 	pcall(function()
 		(require(script.Parent:WaitForChild("RideModels")) :: any).start()
 	end)
-	-- (the upgraded form's stand-in look: a faint shell round the body while UpForm is set)
+	-- (the form on a body, everyone's: client/FormFx)
 	local function seeForm(ch: Model)
-		local t = tonumber(ch:GetAttribute("UpForm"))
-		-- (a Monarch's own form, where it has one: client/ReignFx)
-		if (require(script.Parent.ReignFx) :: any).form(ch, t) then
-			return
-		end
-		local old = ch:FindFirstChild("UpFormShell")
-		if not t and old then
-			old:Destroy()
-		elseif t and not old then
-			local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if not root then
-				return
-			end
-			local tint = ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(120, 170, 255)
-			local shell = make("Part", {
-				Name = "UpFormShell",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(6.2, 3.4 + t * 0.4, 3.4 + t * 0.4),
-				CFrame = root.CFrame * CFrame.Angles(0, 0, math.rad(90)),
-				Color = tint,
-				Material = Enum.Material.ForceField,
-				Transparency = 0.2,
-				Anchored = false,
-				CanCollide = false,
-				CanQuery = false,
-				CanTouch = false,
-				Massless = true,
-				CastShadow = false,
-			})
-			make("WeldConstraint", { Part0 = root, Part1 = shell }, shell)
-			make("PointLight", { Color = tint, Brightness = 0.6, Range = 8 + t * 2 }, shell)
-			shell.Parent = ch
-		end
+		(require(script.Parent:WaitForChild("FormFx")) :: any).see(ch)
 	end
 	local function watchCharacter(ch: Model)
 		seeForm(ch)
@@ -658,12 +661,6 @@ function Movement.start(opts: any?)
                 ring(at,tint,31)
             end)
         end
-        if d.fx == "upForm" then
-			local at = v3(d.at)
-			if at then
-				ring(at, ELEMENT_TINT[tostring(d.element or "")] or Color3.fromRGB(150, 200, 255), 16 + 6 * (tonumber(d.tier) or 1))
-			end
-		end
 		if d.fx == "classUp" then
 			local at = v3(d.at)
 			if at then

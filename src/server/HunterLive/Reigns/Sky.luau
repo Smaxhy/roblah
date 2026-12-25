@@ -3,7 +3,7 @@
 	four times as fast, a blow that lands takes half.
 ]]
 return function(T: any): any
-	local H = T.H
+	local H, P = T.H, T.P
 	local V = Vector3.new
 	local K: any = { moves = {}, crown = {} }
 	local GAINS, DROPS, UP = 4, 14, 50
@@ -181,6 +181,55 @@ return function(T: any): any
 			st.wind = 100
 			st.keepUntil = os.clock() + 4
 		end)
+	end
+	-- (only in the form: Hunter/Forms) up through the clouds, and down where you say
+	function K.awake(c: any, ab: any, st: any)
+		local pos = c.root.Position
+		local at, over = T.at(c, ab.range, ab.radius), false
+		T.safe(c, ab.duration + 0.4)
+		c.msg.steer = ab.duration
+		c.say("up", { at = pos, time = ab.duration, radius = ab.radius }) -- (client/FormFx lifts their own body)
+		local run: any = nil
+		local function down()
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local here = c.root.Position
+			local low = V(here.X, pos.Y, here.Z)
+			local off = V(at.X - low.X, 0, at.Z - low.Z)
+			local d = if off.Magnitude > 0.5 then H.clearDistance(low, off.Unit, off.Magnitude) else 0
+			local dest = if d > 0 then low + off.Unit * d else low
+			c.ch:PivotTo(CFrame.lookAt(dest, dest + P.facing(c)))
+			T.safe(c, 0.5)
+			c.all(H.monstersIn(dest, ab.radius), 0.72, dest)
+			c.say("down", { at = V(dest.X, c.floorY, dest.Z), radius = ab.radius })
+			for i = 1, 4 do
+				c.after(i * 0.2, function()
+					c.all(H.monstersIn(dest, ab.radius), 0.07, dest, true)
+					c.say("storm", { at = dest, radius = ab.radius, k = i })
+				end)
+			end
+			st.wind, st.keepUntil = 100, os.clock() + 6
+			if run then
+				run.stop()
+			end
+		end
+		run = c.run(ab.duration, 0.1, function()
+			if over then
+				return false
+			end
+			local want = T.F.aimed(c, ab.range)
+			at = at:Lerp(V(want.X, at.Y, want.Z), 0.35)
+			c.say("ring", { at = V(at.X, c.floorY, at.Z), radius = ab.radius })
+			return true
+		end, function(ok: boolean)
+			if ok and not over then
+				H.as(c.player, down)
+			end
+		end)
+		c.again(ab.duration, "DOWN", down)
 	end
 	return K
 end

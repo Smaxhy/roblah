@@ -684,7 +684,9 @@ do
 			if d:IsA("BasePart") and d.Transparency < 0.95 then
 				local rel = root:ToObjectSpace(d.CFrame)
 				local reach = d.Size.Magnitude / 2
-				lo, hi = math.min(lo, rel.Position.Y - d.Size.Y / 2), math.max(hi, rel.Position.Y + d.Size.Y / 2)
+				-- (as it is turned: the way BossScenes.HEIGHT is measured in dungeon_types_check)
+				local up = (math.abs(d.CFrame.RightVector.Y) * d.Size.X + math.abs(d.CFrame.UpVector.Y) * d.Size.Y + math.abs(d.CFrame.LookVector.Y) * d.Size.Z) / 2
+				lo, hi = math.min(lo, rel.Position.Y - up), math.max(hi, rel.Position.Y + up)
 				wide = math.max(wide, math.sqrt(rel.Position.X ^ 2 + rel.Position.Z ^ 2) + reach)
 			end
 		end

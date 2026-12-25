@@ -83,6 +83,15 @@ PlayerAnim.STANCE_KINDS = { "blade", "twohand", "dual", "spear", "lance", "heavy
 -- (v-grips) Hunter/WeaponGrips, when the game has it (ReplicatedStorage.LifeSim.Hunter): which
 -- chain a family swings, which hands hold it; tests hand it over with PlayerAnim.useGrips
 local gripsMod: any = nil
+-- is an Animator playing anything on this body right now
+function PlayerAnim.posed(model: Model): boolean
+	local ok, n = pcall(function()
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local an = hum and hum:FindFirstChildOfClass("Animator")
+		return if an then #(an :: any):GetPlayingAnimationTracks() else 0
+	end)
+	return ok and n > 0
+end
 function PlayerAnim.useGrips(mod: any)
 	gripsMod = mod
 end
@@ -1182,7 +1191,8 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			t.drivenAt, t.leftAt = clock, nil
 		else
 			t.leftAt = t.leftAt or clock
-			if clock - t.leftAt > 0.4 then
+			-- (a pose an Animator is holding, a seat's, is no leftover: it would only be written again)
+			if clock - t.leftAt > 0.4 and not PlayerAnim.posed(model) then
 				t.leftAt = nil
 				for _, m in t.motors do
 					pcall(function()
@@ -1334,6 +1344,11 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			add(p, VICTORY, vw)
 			aimAt(p, AIM.victory, vw * 4)
 		end
+	end
+	-- (in the form a body stands and runs its own way: client/FormFx)
+	local Form = script.Parent:FindFirstChild("FormFx")
+	if Form and (model:GetAttribute("UpForm") or model:FindFirstChild("FormLook")) then
+		(require(Form) :: any).pose(t, p, speed, clock)
 	end
 	-- (one blow into the next: out of the pose the body was in, never a jump)
 	local x = t.from

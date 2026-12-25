@@ -128,7 +128,7 @@ if not args.device then
 							end
 							if not ((id and ways[id]) or string.find(l, ", { [\"s]") or string.find(l, "then { [\"s].* else [\"{]") or string.find(l, "then \"%a+\" else {") or string.find(l, "then { see = ", 1, true) or string.find(l, "then { \"Sell", 1, true) or string.find(l, ", toShop, cards)", 1, true)) then
 								table.insert(open, name .. ":" .. n)
-							elseif id and not ways[id] then
+							elseif id and not ways[id] and not string.find(l, '} else "%a+", "' .. id .. '"%)') then
 								table.insert(open, name .. ":" .. n .. " (no such way: " .. id .. ")")
 							end
 						end

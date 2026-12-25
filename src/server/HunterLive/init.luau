@@ -3031,6 +3031,19 @@ function HunterLive.install(S)
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
 		end
+		-- over the city's own streets (the Gates' rooms, the halls and the islands are all somewhere else)
+		H.cityAt = function(p: Vector3): boolean
+			return math.abs(p.X) < Map.HALF + 40 and math.abs(p.Z) < Map.HALF + 40 and p.Y > -60 and p.Y < 600
+		end
+		-- walking them: not in a Gate, not in a duel, not out on an island
+		H.inStreets = function(player: any): boolean
+			local w, ch = walking[player], player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			if not w or w.dungeon or not root or (D and D.of and D.of(player)) or (Ar and Ar.of(player)) or (Ev and Ev.away and Ev.away(player)) then
+				return false
+			end
+			return H.cityAt(root.Position)
+		end
 		H.foeOf = function(player: any): any -- (what the Gate they are in asks: Spec's `foe`)
 			local inst = D and D.of and D.of(player)
 			return type(inst) == "table" and inst.foe or nil
@@ -3041,6 +3054,9 @@ function HunterLive.install(S)
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
 			up = function(): any
 				return Up
+			end,
+			arena = function(): any
+				return Ar
 			end,
 		})
 	end
@@ -3602,7 +3618,7 @@ function HunterLive.install(S)
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
 				awakened = if ab.evolved then true else nil,
 				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
-				up = ab.up, unbound = ab.unbound, form = ab.form,
+				up = ab.up, unbound = ab.unbound, inForm = ab.inForm,
 				link = link.how, linkN = if link.how then link.n else nil, -- (it ended a string of linkN blows, or carried it)
 			}
 			local payoff=0
@@ -3620,7 +3636,7 @@ function HunterLive.install(S)
 				end
 			end
 			local moveCrit = combatOf(life)
-			local moveWeight = Scaling.WEIGHT[slot] * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
+			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
 			local lasts, reels = PW.statusOf(life), PW.staggerOf(life)
             local function apply(m: any, amount: number, from: Vector3, share: number?, light: boolean?)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now

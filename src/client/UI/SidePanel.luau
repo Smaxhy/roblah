@@ -295,7 +295,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			self:render()
 		end)
 		-- (UI/Motion) a tab lifts under the pointer and squashes when pressed
-		Motion.attach(b, { hover = 1.05, press = 0.92 })
+		Motion.attach(b, { press = 0.92 })
 		-- (the lit tab is marked, not read off its colour: that is mid-tween just after a press)
 		b.MouseEnter:Connect(function()
 			if b.BackgroundTransparency < 1 and not b:GetAttribute("Lit") then
@@ -1865,7 +1865,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 				ZIndex = 5,
 				Parent = bar,
 			}, { Kit.corner(5), Kit.padding(2, 4, 2, 4) })
-			Motion.attach(b, { hover = 1.03, press = 0.95 })
+			Motion.attach(b, { press = 0.95 })
 			-- what it gives, in the numbers this life would really get
 			local gives = ""
 			if act.scene then
