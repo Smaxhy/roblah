@@ -10,6 +10,8 @@
 	5. A BOUND PERSON DIES: a card, three ways; and one thing goes to the next life
 	6. IN A REAL GATE: nobody comes unasked; who you can ask; somebody close is stronger beside you,
 	   does one move with you, once; a Bound one steps in, once; and can be hurt, or lost, for real
+	7. THE WHOLE WAY: the Gate's card in the city lists a Close Hunter under BRING; nobody picked, nobody
+	   comes; picked, they stand beside you; and the first time, one line says how
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -405,6 +407,75 @@ local function driver()
 		check(lost > 0 and hurt + lost == 40, "nobody got them up: hurt, and at home for the year, or gone, and it's a card", string.format("%d hurt, %d lost", hurt, lost))
 		D.abandon(inst)
 		wait(1)
+	end
+
+	print("7. the whole way: the Gate's card, BRING, and beside you")
+	do
+		local D, Map = S.HunterLive.dungeons, h.require(h.serverRoot.HunterLive.Map)
+		local V3, CF = h.roblox.Vector3, h.roblox.CFrame
+		local call, p = h.addPlayer("Sora", 502)
+		wait(0.2)
+		call("hello", { openingFinished = true })
+		wait(0.5)
+		local session = S.sessions[p]
+		local function toGate(bring: any): (any, any)
+			local life = grown(61)
+			life.first, life.money = "Sora", 5000
+			life.stats.vitality = sim:maxHealthOf(life)
+			local mina = person(life, { first = "Mina", last = "Oh", rank = 3, class = "assassin", bond = 54 })
+			-- (a year with nobody told anything; then one meal closer)
+			bonds.check(sim, life, sim.newReport())
+			mina.bond = 58
+			local rep = sim.newReport()
+			bonds.check(sim, life, rep)
+			bonds.check(sim, life, rep)
+			local told, news = 0, lines(rep)
+			for _, t in news do
+				told += if string.find(t, "BRING", 1, true) then 1 else 0
+			end
+			session.profile.Data.life, session.openingFinished = life, true
+			call("hwWalk", { on = true })
+			wait(0.5)
+			S.HunterLive.homes.leave(p)
+			wait(0.3)
+			local inc = S.HunterLive.spawn({ kind = "gate", rank = 3 })
+			wait(1.5)
+			p.Character:PivotTo(CF.new(inc.pos + V3.new(6, 3, 6)))
+			local since = #h.pushes
+			call("hwRespond", { id = inc.id })
+			wait(0.6)
+			local card = nil
+			for i = since + 1, #h.pushes do
+				local e = h.pushes[i]
+				if e.player == p and type(e.payload) == "table" and e.payload.raidChoice then
+					card = e.payload
+				end
+			end
+			local list = card and card.bring and card.bring.list or {}
+			local r = call("raidChoice", { mode = "solo", bring = if bring then { list[1] and list[1].key } else {} })
+			wait(1.5)
+			local inst = D.of(p)
+			local out = { told = told, news = news, list = list, now = card and card.bring and card.bring.now, inst = inst, r = r, mina = mina, allies = inst and inst.allies or {} }
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			local a = out.allies[1]
+			out.near = if a and a.model.PrimaryPart and root then (a.model.PrimaryPart.Position - root.Position).Magnitude else nil
+			if inst then
+				D.abandon(inst)
+				wait(1)
+			end
+			call("hwWalk", { on = false })
+			wait(0.5)
+			return out
+		end
+		local _ = Map
+		local no = toGate(false)
+		check(no.told == 1 and #no.news == 1, "the first time a Hunter is Close, one line says how to bring them, once", no.told)
+		print("        " .. tostring(no.news[1]))
+		check(no.list[1] and no.list[1].name == "Mina Oh" and string.find(no.list[1].role, "Crossed Knives", 1, true) and #(no.now or {}) == 0, "the Gate's card has her under BRING, with your move, and nobody ticked", no.list[1] and no.list[1].role)
+		check(no.inst ~= nil and #no.allies == 0, "nobody picked: you go in alone", string.format("%s, %d came", tostring(no.r and no.r.error), #no.allies))
+		local yes = toGate(true)
+		check(yes.inst ~= nil and #yes.allies == 1 and yes.allies[1].ally.rel == yes.mina.id, "picked: she comes in, and only she", string.format("%s, %d came", tostring(yes.r and yes.r.error), #yes.allies))
+		check(yes.near ~= nil and yes.near < 30 and math.abs((yes.allies[1].blade or 1) - 1.08) < 0.001, "and stands beside you, as good as Close makes her", tostring(yes.near))
 	end
 end
 

@@ -472,11 +472,23 @@ function B.install(pack: any): any
 		end
 	end
 	local NEWS = { "", "%s is a friend now.", "You and %s are close now.", "You and %s trust each other now.", "You and %s are bound for life." }
+	-- (the first Hunter who is Close, however they came to be: what the two of you can do now, and
+	-- where. Once in a life, in the same line as the step where there is one)
+	local function how(life: any, rel: any): string?
+		local st = state(life)
+		local move = not st.toldHunt and life.age >= ADULT and rankOf(life) >= 1 and api.joint(life, rel)
+		if not move then
+			return nil
+		end
+		st.toldHunt = true
+		return string.format("You two have a move together: %s. Pick %s under BRING on a Gate's card, then use your ultimate next to them.", move, rel.first)
+	end
 	function api.check(sim: any, life: any, report: any)
 		if type(life) ~= "table" or not life.alive then
 			return
 		end
 		local told = false
+		local st = state(life)
 		for _, rel in life.relations or {} do
 			if rel.alive and rel.userId == nil then
 				local step = B.stepOf(rel.bond)
@@ -490,9 +502,18 @@ function B.install(pack: any): any
 					-- (a child is told what a child can use)
 					if life.age >= ADULT or gift == "training" then
 						local g = gives(life, rel, step)
-						text ..= " " .. says(gift, api.size(gift, step)) .. "." .. (if g[2] and step ~= 4 then " " .. g[2] .. "." else "")
+						local first = how(life, rel)
+						text ..= " " .. says(gift, api.size(gift, step)) .. "." .. (if first then " " .. first elseif g[2] and step ~= 4 then " " .. g[2] .. "." else "")
+					end
+					if step == 3 and not hunts(rel) and life.age >= ADULT and not st.toldClose then
+						st.toldClose = true
+						text ..= " Under PEOPLE you can see what comes next."
 					end
 					push(sim, life, report, text)
+				end
+				local first = how(life, rel)
+				if first then
+					push(sim, life, report, first)
 				end
 			end
 		end
