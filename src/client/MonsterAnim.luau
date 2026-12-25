@@ -396,7 +396,8 @@ local function flungPose(r: any, f: any, u: number, dt: number): CFrame
 		X = pos(l.X * 0.7 * e * s, -h * 0.16 * e + math.abs(math.sin(u * 13)) * 0.12 * s * e, l.Z * 0.7 * e * s) * pos(0, -h * 0.6, 0) * CFrame.fromAxisAngle(axis, 0.62 * e) * rz(f.way * 0.14 * math.sin(u * 13) * e) * pos(0, h * 0.6, 0)
 	elseif how == "fold" then
 		local e = ease(math.clamp(u / 0.12, 0, 1)) * up
-		X = pos(0, math.sin(fly * math.pi) * 0.45 * s - h * 0.42 * e * fly, 0) * CFrame.fromAxisAngle(axis, -0.85 * e)
+		-- (doubled over the blow in the air, then down on its face)
+		X = pos(0, math.sin(fly * math.pi) * 0.45 * s - h * (0.3 * fly + 0.44 * down) * e, 0) * CFrame.fromAxisAngle(axis, -(0.85 + 0.6 * down) * e)
 	elseif how == "drive" then
 		local e = ease(math.clamp(u / 0.08, 0, 1)) * up
 		local knee = ease(down)
