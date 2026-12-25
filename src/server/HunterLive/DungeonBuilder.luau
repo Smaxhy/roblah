@@ -3158,7 +3158,7 @@ end
 -- A break is fought in its street, as one room; a card with no boss room is walked as it is.
 local EVENT_BY_RANK = {
 	{ "hazard", "ambush" },
-	{ "hazard", "ambush", "corridor" },
+	{ "hazard", "ambush", "corridor", "surge" },
 	{ "hazard", "ambush", "corridor", "surge" },
 	{ "hazard", "ambush", "corridor", "surge", "collapse" },
 	{ "hazard", "ambush", "corridor", "surge", "collapse" },
@@ -3226,16 +3226,16 @@ function DungeonBuilder.plan(info: any): { any }
 	if rank >= 3 and rand() < (if crisis then ({ 0, 0, 0, 0, 0, 1 }) else ({ 0, 0, 0.45, 0.55, 0.7, 1 }))[rank] and not rooms[n].mid then
 		rooms[n].event = "rest"
 	end
-	-- a vault, now and then (after a mid-boss if there is one)
-	if rank >= 2 and rand() < 0.3 + 0.06 * rank then
+	-- a vault, now and then (after a mid-boss if there is one; not in a life's first Gate)
+	if not info.first and rand() < 0.3 + 0.06 * rank then
 		local after = if #mids > 0 then math.clamp(mids[1] + 1, 2, n) else math.floor(n / 2) + 1
 		local p = freeAt(after, n)
 		if p then
 			rooms[p].event = "vault"
 		end
 	end
-	-- a Hunter in a cage, sometimes (C and up)
-	if rank >= 3 and rand() < 0.3 then
+	-- a Hunter in a cage, sometimes (D and up)
+	if rank >= 2 and rand() < 0.3 then
 		local p = freeAt(2, n - 1)
 		if p then
 			rooms[p].event = "rescue"

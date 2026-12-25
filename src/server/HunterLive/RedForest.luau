@@ -615,7 +615,7 @@ function Red.install(C: any): any
 			end)
 			m.def.aggro = 300
 			m.def.reach = (m.def.reach or 6) * 1.5
-			Npcs.footing.arm(m)
+			require(script.Parent.Footing).arm(m)
 			m.inertUntil = now + 3.4
 			m.busyUntil = now + 3.6
 			m.cool = now + 4

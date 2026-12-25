@@ -1826,6 +1826,20 @@ broken hourglass) as cover you can walk round on every side that isn't a wall. T
 door, a boss's room keeps more, and their parts come out of the room's budget. Another kind of place gets some by a
 list of pieces in `KIND`; `tests/dungeon_build_check <theme>` says when one is in the way.
 `tests/dungeon_types_check places a,b` checks only the kinds you name.
+The twelve commonest kinds have theirs in `HunterLive/DungeonStandsCommon.luau` (crystals as tall as a house, a great
+toadstool, a ribcage, a chief's tent...).
+
+**No two halls alike** (`DungeonBuilder.GROUNDS`, in planTerrain): a court, a maze's room and a tower's floor are half of
+all halls from E to B, and each kind was the same room every time (60 in 100 halls at E had the shape of the one before).
+Five ways to stand one up, in turn through a Gate, each Gate starting somewhere else. E-rank Gates can have a hoard, D-rank
+ones a caged Hunter and a wellspring. A floor trap shows from the start: an iron grate with a glow in its slits
+(`TrapGrate`, `D.trapSpots`).
+
+**Wide bosses** (`HunterLive/Footing.luau`): a boss's root is as big as its body (where it is hit), so it no longer bumps
+into walls with it: a round post under its middle does, never wider than 11 studs, made for whatever is measured too wide,
+no list of names. It keeps off the walls, lets a Hunter it has held up for a moment past, and its own blow is measured from
+the front of its body (65 of 355 stood against you and could never swing). `tests/wide_boss_check` stands every
+one in its own room.
 
 **What helps in the Red Gate** (`Scaling.RED_FOREST.ease`, by difficulty, nothing on Extreme): a longer hush and a horn
 from the side a hunt comes from, more time between hunts, a fire that mends whoever nothing has hit for four seconds,
