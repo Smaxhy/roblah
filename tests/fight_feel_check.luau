@@ -147,6 +147,8 @@ do
 	local Monsters = Loader.require(Loader.preload(Loader.node("src/server", "Server", nil)).HunterLive.Monsters)
 	local Anim = Loader.require(Loader.preload(Loader.node("src/client", "Client", nil)).MonsterAnim)
 	local seen, bad, n = {}, {}, 0
+	local sent = {}
+	local bends, small, flat, throws = {}, {}, {}, 0
 	local DIRS = { { "front", V(0, 0, 1) }, { "back", V(0, 0, -1) }, { "left", V(1, 0, 0) }, { "right", V(-1, 0, 0) } }
 	for _, id in Monsters.ORDER do
 		local d = Monsters.DEFS[id]
@@ -163,7 +165,7 @@ do
 		local function run(seconds: number, f: any?)
 			for _ = 1, math.floor(seconds * 60 + 0.5) do
 				h.advance(h.now() + 1 / 60)
-				Anim.animate(r, 1 / 60, h.now())
+				Anim.animate(r, 1 / 60, h.past + h.now()) -- (h.now starts over at a reset, the clock doesn't)
 				if f then
 					f()
 				end
@@ -175,6 +177,53 @@ do
 			return jt.Transform.Position, jt.Transform.UpVector
 		end
 		run(1)
+		-- (a string's blow bends it: two to three times the small push, straight again in half a second)
+		do
+			local tips = {}
+			for _, bend in { false, true } do
+				run(1.2)
+				local _, u0 = body()
+				local most = 0
+				Anim.struck(model, V(0, 0, -1), 0.9, nil, { quiet = true, bend = bend })
+				run(0.16, function()
+					local _, u = body()
+					most = math.max(most, math.deg(math.acos(math.clamp(u:Dot(u0), -1, 1))))
+				end)
+				run(0.5)
+				local _, u = body()
+				if math.deg(math.acos(math.clamp(u:Dot(u0), -1, 1))) > 9 then
+					table.insert(bad, d.gait .. " stays bent")
+				end
+				table.insert(tips, most)
+			end
+			table.insert(bends, tips[2])
+			table.insert(small, tips[1])
+			if tips[2] < tips[1] then
+				table.insert(bad, d.gait .. " bends less")
+			end
+			-- (thrown: down on the floor within half a second, up again at the end, never jumping between two frames)
+			for _, how in { "back", "spin", "flat", "fold", "drive", "wall", "stumble" } do
+				run(1)
+				local _, u0 = body()
+				local p1 = body()
+				local worst, lay = 0, 0
+				Anim.struck(model, V(0, 0, -1), 2, nil, { quiet = true, how = if how == "wall" or how == "stumble" then nil else how, last = true })
+				throws += 1
+				model:SetAttribute("Flung", string.format("%d|0|-1|1.05|%s", throws, if how == "wall" or how == "stumble" then how else "fly"))
+				run(1.05, function()
+					local p, u = body()
+					worst = math.max(worst, (p - p1).Magnitude / math.max(1, r.size))
+					p1 = p
+					lay = math.max(lay, math.deg(math.acos(math.clamp(u:Dot(u0), -1, 1))))
+				end)
+				run(0.4)
+				local _, u = body()
+				local left = math.deg(math.acos(math.clamp(u:Dot(u0), -1, 1)))
+				if lay < (if how == "wall" then 8 elseif how == "drive" or how == "stumble" then 20 elseif how == "fold" then 40 else 50) or worst > 1.6 or left > 12 then
+					table.insert(flat, string.format("%s %s: %.0f deg, %.1f studs in a frame, %.0f left", d.gait, how, lay, worst, left))
+				end
+			end
+		end
 		for _, dir in DIRS do
 			local far = {}
 			for _, weight in { 0.6, 1.2, 2.4 } do
@@ -198,9 +247,40 @@ do
 				table.insert(bad, string.format("%s (%s) %s %.2f %.2f %.2f", id, d.gait, dir[1], far[1], far[2], far[3]))
 			end
 		end
+		-- (and dead: a hard blow sends the body off, a light one doesn't)
+		for _, hard in { true, false } do
+			local m2 = Monsters.build(id)
+			local r2 = Anim.rig(m2)
+			r2.phase, r2.seed = 1, 7
+			Anim.tracked[m2] = r2
+			local function go(seconds: number)
+				for _ = 1, math.floor(seconds * 60 + 0.5) do
+					h.advance(h.now() + 1 / 60)
+					Anim.animate(r2, 1 / 60, h.past + h.now())
+				end
+			end
+			go(0.5)
+			h.advance(h.now() + 1) -- (so many bodies in the air at once and no more)
+			m2:FindFirstChildOfClass("Humanoid").Health = 0
+			Anim.struck(m2, m2.PrimaryPart.CFrame:VectorToWorldSpace(V(0, 0, 1)), if hard then 2 else 0.8, nil, { quiet = true, kill = true, how = if hard then "back" else nil, last = hard })
+			go(0.5)
+			local jt = r2.top[1]
+			local away = (jt.C0 * jt.Transform * jt.C1:Inverse() * (jt.C0 * jt.C1:Inverse()):Inverse()).Position
+			local z = away.Z
+			if r2.size <= 2.4 and ((hard and z < 4) or (not hard and math.abs(z) > 5)) then
+				table.insert(sent, string.format("%s %s %.1f", d.gait, if hard then "hard" else "light", z))
+			end
+			Anim.tracked[m2] = nil
+		end
 		Anim.tracked[model] = nil
 	end
 	Loader.globals = before
+	table.sort(bends)
+	table.sort(small)
+	local mid = math.ceil(#bends / 2)
+	check(bends[1] >= 14 and bends[#bends] <= 70 and bends[mid] > small[mid] * 1.3, "a string's blow bends every one of them", string.format("%.0f to %.0f deg, half of them over %.0f; the same button over and over: %.0f to %.0f, half over %.0f", bends[1], bends[#bends], bends[mid], small[1], small[#small], small[mid]))
+	check(#sent == 0, "killed by the last blow of a string it flies the way it was struck, by a quick one it drops where it stood", if #sent > 0 then table.concat(sent, "; ") else nil)
+	check(#flat == 0, throws .. " throws, seven ways each: off its feet, and up again", if #flat > 0 then #flat .. " wrong: " .. table.concat(flat, "; ", 1, math.min(#flat, 12)) else nil)
 	check(#bad == 0, string.format("%d ways of walking, struck from four sides at three weights: pushed and tipped along the blow, further the heavier", n), if #bad > 0 then #bad .. " wrong, " .. table.concat(bad, "; ", 1, math.min(#bad, 8)) else nil)
 end
 
@@ -218,7 +298,7 @@ do
 	local struck, held, stops, was, hold, stop = {}, 0, 0, MA.struck, MA.hold, F.hitstop
 	MA.struck = function(_, dir, force)
 		table.insert(struck, { dir, force })
-		rec.struckAt = h.now()
+		rec.struckAt = h.past + h.now()
 		return true
 	end
 	MA.hold = function()

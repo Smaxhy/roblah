@@ -271,6 +271,36 @@ return function(K: any): any
 		return B.marks()[tostring(ab.id)] or { road = "beam", fig = "star", edge = "ring", v = 0, own = "star", el = tostring(ab.element) }
 	end
 
+	-- (what any class can learn: each class that casts it has a form of its own of the same figure)
+	local HANDS = { fighter = 0, mage = 1, assassin = 2, tanker = 3, healer = 4, ranger = 5 }
+	local theirs: { [string]: any } = {}
+	-- (only the cast itself says the class: what follows it is by the same hand)
+	local hands: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local function markOf(I: any): any
+		local ab, m = I.def, B.mark(I.def)
+		local hand: number? = HANDS[tostring(I.class)]
+		if I.model then
+			if hand then
+				hands[I.model] = hand
+			else
+				hand = hands[I.model]
+			end
+		end
+		if ab.class ~= "any" or not hand then
+			return m
+		end
+		local key = tostring(ab.id) .. hand
+		local t = theirs[key]
+		if not t then
+			t = table.clone(m)
+			t.v = (m.v + hand) % 4
+			t.edge = EDGES[((table.find(EDGES, m.edge) or 1) - 1 + hand) % #EDGES + 1]
+			theirs[key] = t
+		end
+		return t
+	end
+	B.markOf = markOf
+
 	-- ══ strokes ══
 	local FALL = { { 0, 0.7 }, { 0.1, 1 }, { 0.55, 0.9 }, { 1, 0 } }
 	local HOLD = { { 0, 0 }, { 0.12, 1 }, { 0.75, 0.9 }, { 1, 0 } }
@@ -1480,7 +1510,7 @@ return function(K: any): any
 	function B.call(I: any, t: number)
 		local S = begin(I, t + 0.15, 0.36)
 		plain(S)
-		local P, m = S.P, B.mark(I.def)
+		local P, m = S.P, markOf(I)
 		local at = feet(I, I.at)
 		follow(S, I, at)
 		local kind, a, b = K.reach(I)
@@ -1503,7 +1533,7 @@ return function(K: any): any
 	end
 	function B.burst(I: any, at: Vector3, R: number, o: any?)
 		o = o or {}
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local life = whole(I) * (o.long or 1)
 		local lead = if o.sky then 0.2 else 0
 		local S = begin(I, lead + life + 0.05)
@@ -1555,7 +1585,7 @@ return function(K: any): any
 	function B.again(I: any, at: Vector3, R: number, k: number?)
 		local S = begin(I, 0.7, 0.62)
 		plain(S)
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local id = tostring(I.def.id)
 		turns[id] = ((turns[id] or 0) + 1) % 4
 		S.hollow = (at - feet(I, I.at)).Magnitude < 4 and I.def.center ~= "aim"
@@ -1568,7 +1598,7 @@ return function(K: any): any
 	-- (it works for a while: its rim stands as long as it does, and now and then something of it comes up)
 	function B.stand(I: any, at: Vector3, R: number, seconds: number, o: any?)
 		o = o or {}
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local T = clamp(seconds, 0.8, 14)
 		local life = min(whole(I), T)
 		local S = begin(I, T + 0.7)
@@ -1601,7 +1631,7 @@ return function(K: any): any
 	end
 	function B.lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: any?): any
 		o = o or {}
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local stays = o.hold and (o.wall or o.steer)
 		local life = if stays then clamp(o.hold, 0.6, if o.wall then whole(I) else 3) else whole(I) * 0.8
 		local run = clamp(o.run or L * 0.002, 0.06, 3)
@@ -1682,7 +1712,7 @@ return function(K: any): any
 	function B.link(I: any, a: Vector3, b: Vector3, seconds: number, share: number?)
 		local S = begin(I, seconds + 0.55, (share or 0.3) * 1.3)
 		plain(S)
-		local P, m = S.P, B.mark(I.def)
+		local P, m = S.P, markOf(I)
 		local d = b - a
 		local L = max(1, d.Magnitude)
 		tell("land", I, feet(I, b), 5)
@@ -1718,7 +1748,7 @@ return function(K: any): any
 		local T = clamp(seconds, 0.3, 14)
 		local S = begin(I, T + 0.05, 0.24)
 		plain(S)
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		edge(S, m.edge, at, R, T, { still = true, light = true, k = 0.75, run = min(0.35, T * 0.5), a = { { 0, 0 }, { min(0.4, 0.15 / T), 0.8 }, { 1 - min(0.3, 0.2 / T), 0.7 }, { 1, 0 } } })
 		stick(S, at + UP * clamp(R * 0.4, 2.6, 6), at + UP * 0.3, 0.05, 0.6, { life = T, a = HOLD, slim = 0, le = 0.4, b = 2.4, c0 = S.P.hue, c1 = S.P.hot })
 	end
@@ -1739,7 +1769,7 @@ return function(K: any): any
 		plain(S)
 		S.hollow = true
 		follow(S, I, at)
-		local m = B.mark(ab)
+		local m = markOf(I)
 		tell("land", I, at, R)
 		local r = if wide then R else 4.6
 		edge(S, m.edge, at, r, life, { run = 0.3 })
@@ -1769,7 +1799,7 @@ return function(K: any): any
 	end
 	function B.thrown(I: any, a: Vector3, b: Vector3, time: number)
 		local S = begin(I, time + 0.25, 0.2)
-		local P, m = S.P, B.mark(I.def)
+		local P, m = S.P, markOf(I)
 		local d = (b - a).Unit
 		local n = side(flat(d))
 		local function head(t: number): Vector3

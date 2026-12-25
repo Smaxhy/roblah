@@ -141,7 +141,9 @@ if process.args[1] ~= "alike" then
 				table.insert(takes, { play = play, form = form, row = d, beats = heard })
 				heard = nil
 			end
-			local a, b = alone / unit / p.dmg, again / unit / p.dmg
+			-- (a form's ultimate is worth its play's share times its own `power`: Hunter/Forms)
+			local worth = p.dmg * (if string.sub(play, 1, 5) == "form_" then d.power or 1 else 1)
+			local a, b = alone / unit / worth, again / unit / worth
 			if p.dmg == 0 then
 				a, b = alone / unit, again / unit
 			end
@@ -209,7 +211,8 @@ if process.args[1] ~= "alike" then
 	local with = cast(6, blows)
 	put("vow", "stand")
 	local without = cast(6, blows)
-	check(idle == 0 and with > without * 1.05, "a stance does nothing by itself and adds to your blows", string.format("%.0f, %.0f against %.0f", idle, with, without))
+	-- (its first strike comes out of the cast itself: Plays, R.stance. The rest only with your blows)
+	check(idle < with * 0.2 and with > without * 1.05, "a stance strikes once by itself and adds to your blows", string.format("%.0f, %.0f against %.0f", idle, with, without))
 	-- a mark filled by blows is worth more than one left alone
 	put("brand", "stacks")
 	local lone = cast(11)
@@ -254,8 +257,10 @@ local L, shared = env.Loader, env.shared
 local F = L.require(shared.Hunter.SkillFilter)
 local W = L.require(shared.Hunter.Weapons)
 local Sub = L.require(shared.Hunter.Subclasses)
+-- (every skill and upgrade; not another path's or crown's, not what somebody close would have to teach
+-- them first (Bonds), and not what only a form puts on a key (Hunter/Forms): nobody chooses those)
 local function always(what: string): boolean
-	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_")
+	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_" or string.sub(what, 1, 8) == "@taught_" or string.sub(what, 1, 6) == "@form_")
 end
 local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true }
 do

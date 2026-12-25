@@ -168,6 +168,13 @@ function Rig.new(opts: any?): any
 		for _, k in { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" } do
 			life.stats[k] = math.floor(cap * math.min(1, (o.sx or 1) * (o.stats or (if best then 1 elseif o.kind == "weak" then (if k == main then 0.36 elseif k == second then 0.25 else 0.18) elseif k == main then 0.5 elseif k == second then 0.35 else 0.22))))
 		end
+		-- (o.low: a life that never trained for it, whatever its rank. Random lives played to 44 have 33 to 50
+		-- in their main stat and about as much in the others)
+		if o.low then
+			for _, k in { "strength", "agility", "intelligence", "willpower", "charisma", "luck" } do
+				life.stats[k] = if k == main then 45 elseif k == second then 40 else 35
+			end
+		end
 		life.stats.vitality = math.max(life.stats.vitality, 100)
 		-- skills: everything the rank allows (best), or the class's first path (typical)
 		for _, id in Skills.traits.order do

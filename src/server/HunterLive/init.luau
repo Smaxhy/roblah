@@ -146,6 +146,12 @@ local FELL_WINDOW = 12
 local KNOCKOUT_HOLD = 4
 
 function HunterLive.install(S)
+	-- (the count of what a chest held: always there before the first chest is)
+	if not S.opened then
+		pcall(function()
+			(require(script.Parent:WaitForChild("Opened")) :: any).install(S)
+		end)
+	end
 	local Content = S.Content
 	if not Content.hunterWorld then
 		return
@@ -688,6 +694,12 @@ function HunterLive.install(S)
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
+		-- (moves taught by somebody close: Games/BitLeveling/Bonds)
+		if life and type(life.bn) == "table" and type(life.bn.moves) == "table" then
+			for id in life.bn.moves do
+				set["@taught_" .. id] = true
+			end
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -707,7 +719,7 @@ function HunterLive.install(S)
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
-		if ab.class == class or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
+		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
 		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
@@ -820,13 +832,14 @@ function HunterLive.install(S)
 		local life = lifeOf(session)
 		-- (rank, Intelligence, Mana, and what the life's skills, talents, house and gear add)
 		local max, regen = Abilities.manaPool(math.max(1, rankOf(session)), 0, 0)
-		local faster = 0
+		local faster, earn = 0, 0
 		if life then
 			-- (the pool by rank and by the stats as they are in a Gate, worn and dealt points and all;
 			-- then what is flat and every share of more, added up: Hunter/Scaling.soft)
 			local pool, sh = HW.mana(sim, life), PW.sheet(life)
-			max = Abilities.manaPool(math.max(1, rankOf(session)), sh.stats.intelligence, sh.stats.willpower)
-			local more = pool.flat / math.max(1, max) + (sh.live.mana or 0) + (if life.flags.raidPath == "Arcanist" then 0.08 else 0)
+			max = Abilities.manaPool(math.max(1, rankOf(session)), sh.stats.willpower, sh.class)
+			earn = sh.effects.earn or 0 -- (Intelligence: MP from every hit)
+			local more = pool.flat / math.max(1, max) + (sh.effects.pool or 0) + (sh.live.mana or 0) + (if life.flags.raidPath == "Arcanist" then 0.08 else 0)
 			faster = pool.faster + (sh.effects.regen or 0)
 			if Prog then
 				local a, b = Prog.mana(session, 10000, 1)
@@ -856,7 +869,7 @@ function HunterLive.install(S)
 		if S.testing and S.testing.mana(player) then
 			m.cur = max -- (the mod menu: server/AdminTools/Fight)
 		end
-		m.max, m.regen, m.t, m.faster = max, regen, now, faster
+		m.max, m.regen, m.t, m.faster, m.earn = max, regen, now, faster, earn
 		return m
 	end
 	local function showMana(player: Player, session: any)
@@ -925,7 +938,7 @@ function HunterLive.install(S)
 		out.training = 0.02 * base + 0.035 * power
 		out.chain = math.clamp(4 + coins, 4, 6)
 		local crit = 0.05 + heads * 0.012 + st.effects.crit
-		local critMore = 0.03 * power
+		local critMore = 0.03 * power + (st.effects.critMore or 0)
 		out.haste = 1 - st.effects.haste
 		-- (enchants: Swift, Ruin; Precision and Bulwark came in through the gear def above)
 		local en = enchantsOf(life)
@@ -942,7 +955,7 @@ function HunterLive.install(S)
 		local bl = buildLive(life)
 		crit += bl.crit or 0
 		critMore += bl.critMult or 0
-		out.haste = math.max(0.66, out.haste * (1 - math.min(0.3, bl.haste or 0)))
+		out.haste = Scaling.haste(1 - out.haste * (1 - math.min(0.3, bl.haste or 0)))
 		out.tough *= bl.guard or 1
 		out.critSum, out.critMore = crit, critMore
 		out.crit, out.critMult = Scaling.critChance(crit), Scaling.critMult(critMore)
@@ -959,6 +972,9 @@ function HunterLive.install(S)
 		end,
 		up = function(): any
 			return Up
+		end,
+		pool = function(session: any): number
+			return if session.player then manaOf(session.player, session).max else 0
 		end,
 		changed = function(player: Player, session: any)
 			local life = lifeOf(session)
@@ -1693,7 +1709,7 @@ function HunterLive.install(S)
         local priorHum=old and old:FindFirstChildOfClass("Humanoid")
         if walking[player] and priorHum and priorHum.Health>0 then ratio=math.min(ratio,priorHum.Health/math.max(1,priorHum.MaxHealth)) end
         hum.Health=math.max(1,hum.MaxHealth*ratio)
-        hum.WalkSpeed=RANK_SPEED[prank]*(1+(bl.speed or 0)+math.clamp((PW.sheet(life).stats.agility or 0)/330,0,.45))
+        hum.WalkSpeed=RANK_SPEED[prank]*(1+(bl.speed or 0)+PW.run(life))
         if life.flags.raidPath=="Scout" then hum.WalkSpeed*=1.08+math.clamp(life.stats.agility or 0,0,100)/1000 end
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
@@ -2110,7 +2126,7 @@ function HunterLive.install(S)
 		end
 		local now = os.clock()
 		-- (Vitality: it wears off sooner, Hunter/Attributes)
-		local dur = def.dur * (1 - math.min(0.5, PW.sheet(lifeOf(S.sessions[player])).effects.resist or 0))
+		local dur = def.dur * (1 - math.min(0.65, PW.sheet(lifeOf(S.sessions[player])).effects.resist or 0))
 		w.status = w.status or {}
 		local st = w.status[kind :: string]
 		local dps = if def.dot then hit * def.dot else 0
@@ -2203,6 +2219,8 @@ function HunterLive.install(S)
             if m and (w.dodgeUntil or 0)>now and Str.openCounter then
                 Str.openCounter(victim)
                 counter=true
+                -- (it goes stumbling past you, open for as long as the answer takes: HunterLive/Thrown)
+                if PW.stumble then PW.stumble(m,hp) end
             end
             fx("dodged", { player = victim.UserId, counter=counter==true, at = { hp.X, hp.Y, hp.Z } })
 			-- (a blow slipped in a dodge's own window, not a grace period after a respawn)
@@ -2831,7 +2849,8 @@ function HunterLive.install(S)
 		unwind(m) -- (and a blow it was drawing back never lands: MonsterAI.blow)
 		MonsterAI.breakMend(m) -- (nor is anybody mended)
 	end
-	local function push(m: any, from: Vector3, ab: any)
+	-- (far: a strong arm throws further, Strength)
+	local function push(m: any, from: Vector3, ab: any, far: number?)
 		local mr = m.model.PrimaryPart
 		if not mr then
 			return
@@ -2839,8 +2858,34 @@ function HunterLive.install(S)
 		local dir = flat(mr.Position - from)
 		local v = if ab.pull
 			then -dir * 34 + Vector3.new(0, 6, 0)
-			else dir * (ab.knock or 0) + Vector3.new(0, if ab.launch then 48 elseif ab.knock then 14 else 0, 0)
+			else dir * (ab.knock or 0) * (1 + (far or 0)) + Vector3.new(0, if ab.launch then 48 elseif ab.knock then 14 else 0, 0)
+		-- (an ordinary foe goes off its feet, farther the stronger you are: server/HunterLive/Thrown)
+		if not ab.pull and not ab.launch and ab.knock and PW.throw and PW.throw(m, dir, ab.knock * (1 + (far or 0)), ab.keep) then
+			return
+		end
 		mr.AssemblyLinearVelocity = v
+	end
+	do
+		local Thrown = require(script:WaitForChild("Thrown"))
+		local env = {
+			clear = function(from: Vector3, way: Vector3, studs: number): number
+				return clearDistance(from, way, studs)
+			end,
+			near = monstersIn, stun = stunMonster, fx = fx,
+			-- (solid ground within a jump of its feet)
+			floor = function(at: Vector3): boolean
+				local down = 9
+				return clearDistance(at + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), down) < down
+			end,
+		}
+		-- keep: what is left of a shot's own range: it is never thrown out of the next one's reach
+		function PW.throw(m: any, way: Vector3, knock: number, keep: number?): boolean
+			local ok, went = pcall(Thrown.go, m, way, knock, env, keep)
+			return ok and went == true
+		end
+		function PW.stumble(m: any, past: Vector3)
+			pcall(Thrown.stumble, m, past, env)
+		end
 	end
 
 	-- things that keep working: zones, burns, heals over time, constructs (stepped every 0.25 s)
@@ -2966,6 +3011,9 @@ function HunterLive.install(S)
 	do
 		local ok, mod = pcall(AlliesLib.install, {
 			Npcs = Npcs, fx = fx, RANK_DMG = Scaling.allyDamage(), Abilities = Abilities, hurt = hurt, provoked = provoked,
+			hostUnit = function(life: any): (number, number)
+				return PW.unit(life, "attack"), math.max(1, PW.sheet(life).rank)
+			end,
 			-- (Charisma, and some builds: the Hunters beside this one hit harder)
 			allyOf = function(life: any): number
 				-- (and someone known for being hard: they do as they're told. pack.ways)
@@ -2993,6 +3041,7 @@ function HunterLive.install(S)
 				return mod.reviveNear(pos, radius, share)
 			end
 			Npcs.hurtAlly = mod.hurt
+			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
 			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
 			Npcs.hunters = NpcHuntersLib.install({ Npcs = Npcs, MonsterAI = Npcs.MonsterAI, fx = fx })
@@ -3083,6 +3132,12 @@ function HunterLive.install(S)
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
 			up = function(): any
 				return Up
+			end,
+			street = function(): any
+				return S.HunterLive.crownStreet
+			end,
+			notice = function(p: Player, n: any)
+				pcall(S.pushTo, p, { notice = n })
 			end,
 			arena = function(): any
 				return Ar
@@ -3492,6 +3547,12 @@ function HunterLive.install(S)
 		-- (class roles) a Healer's heals a little stronger
 		local bl = buildLive(life)
 		local sh = PW.sheet(life)
+		-- (Intelligence: a wider move; it is drawn as wide as it is)
+		local size = 1 + (sh.effects.size or 0)
+		if math.abs(size - 1) > 0.004 and (ab.radius or 0) > 0 then
+			ab = table.clone(ab)
+			ab.radius = math.floor(ab.radius * size * 10 + 0.5) / 10
+		end
 		local healMul = (1 + Scaling.soft((bl.heal or 0) + sh.effects.heal + (if class == "healer" then ROLE.heal - 1 else 0), 0.4, 0.5))
 		if healMul ~= 1 and ab.heal then
 			ab = table.clone(ab)
@@ -3671,7 +3732,7 @@ function HunterLive.install(S)
 			end
 			local moveCrit = combatOf(life)
 			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
-			local lasts, reels = PW.statusOf(life), PW.staggerOf(life)
+			local lasts, reels, throw = PW.statusOf(life), PW.staggerOf(life), PW.sheet(life).effects.knock or 0
             local function apply(m: any, amount: number, from: Vector3, share: number?, light: boolean?)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now
                 local pinned=ab.id=="far_quarry" and (from-pos).Magnitude>28
@@ -3780,7 +3841,7 @@ function HunterLive.install(S)
 					burnMonster(m, base * (ab.rawBurn or ab.burn), player, life, if ab.element == "venom" then "venom" else "fire")
 				end
 				if ab.knock or ab.launch or ab.pull then
-					push(m, from, ab)
+					push(m, from, ab, throw)
 				end
 				if ab.taunt then
 					provoked[m] = { player = player, untilT = now + ab.taunt }
@@ -4681,7 +4742,7 @@ function HunterLive.install(S)
 				end,
 				-- (builds: a Shadowstep's or a set's pace)
 				speedMult = function(session: any): number
-					return (1 + (buildLive(lifeOf(session)).speed or 0) + math.clamp((PW.sheet(lifeOf(session)).stats.agility or 0) / 330, 0, 0.45)) * (if Up then Up.body(session).speed else 1)
+					return (1 + (buildLive(lifeOf(session)).speed or 0) + PW.run(lifeOf(session))) * (if Up then Up.body(session).speed else 1)
 				end,
 				-- (the class upgrade the rank lets count: Hunter/Ladder)
 				upCap = function(session: any): number?
@@ -5116,7 +5177,8 @@ function HunterLive.install(S)
 				end
 				fx("dodge", { player = player.UserId, at = { r0.Position.X, r0.Position.Y, r0.Position.Z }, dir = { dir.X, 0, dir.Z }, kind = kind })
 			end
-			task.delay(2.4, function()
+			-- (Agility: they come back sooner)
+			task.delay(2.4 * (1 - (PW.sheet(lifeOf(S.sessions[player])).effects.dodge or 0)), function()
 				local w2 = walking[player]
 				local ch2 = player.Character
 				if w2 == w and ch2 then
@@ -5348,7 +5410,7 @@ function HunterLive.install(S)
 			-- (class roles) a Fighter's finisher: a chain's last blow, a heavy one, a plunge
 			local roleEdge = (if class == "fighter" and (plunge or (move.fin and not move.flail)) then ROLE.finisher - 1 else 0)
 			local far = buildLive(life).far or 0
-			local reel = PW.staggerOf(life)
+			local reel, throw = PW.staggerOf(life), PW.sheet(life).effects.knock or 0
 			local gatherTo = root.Position + look * 5
             local rangedTarget
             if ranged and not close then
@@ -5513,7 +5575,7 @@ function HunterLive.install(S)
 								if stun > 0.12 then
 									stunMonster(m, stun)
 								end
-								push(m, if move.all or move.splash then gatherTo - look * 5 else root.Position, { knock = if plunge then 26 else (move.knock or WeaponFeel.pick(feel.knock, 4, move.heavy)) * (0.4 + 0.6 * fresh) })
+								push(m, if move.all or move.splash then gatherTo - look * 5 else root.Position, { knock = if plunge then 26 else (move.knock or WeaponFeel.pick(feel.knock, 4, move.heavy)) * (0.4 + 0.6 * fresh), keep = if ranged and not close then (grip.range or 86) - 4 - (mr.Position - root.Position).Magnitude else nil }, throw)
 							end
 							if fresh > 0.5 then
 								fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })
@@ -6476,7 +6538,7 @@ function HunterLive.install(S)
 		local w = walking[player]
 		return w ~= nil and os.clock() < (w.recover or 0)
 	end
-	S.HunterLive = { power = PW, combatOf = combatOf, npcs = Npcs, killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
+	S.HunterLive = { power = PW, combatOf = combatOf, mana = manaOf, npcs = Npcs, killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
 	S.HunterLive.admin = { open = adminOpen, chest = adminChest, cast = castAbility, up = Up, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
@@ -6603,7 +6665,7 @@ function HunterLive.install(S)
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
 			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
 			dungeons = D, arena = Ar, progress = Prog, events = Ev, gates = GA, RANK_DMG = Scaling.units(),
-			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking,
+			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking, refreshSpeed = refreshSpeed,
 			leaveHome = function(player: Player)
 				if S.leaveResidence then
 					pcall(S.leaveResidence, player)
@@ -6613,7 +6675,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

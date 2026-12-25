@@ -259,6 +259,22 @@ check(#bad == 0, "every shape in every class's hand draws without a fault", said
 check(#noWind == 0, "each winds up first", said(noWind))
 check(#noBody == 0, "each has its body where it lands", said(noBody))
 check(#left == 0, "and nothing is left of any of them", said(left))
+-- (a move's own figure, client/FxFigure, comes in place of the class's thin lines: so what two classes make of
+-- one shape is told by the moves each has of its own, by figure, how it is carried, and element)
+local Figure = h.optional("FxFigure")
+local own: { [string]: { [string]: string } } = {}
+for _, ab in h.Abilities.list do
+	if ab.shape and table.find(CLASSES, ab.class) then
+		own[ab.class] = own[ab.class] or {}
+		local f = Figure.of(ab)
+		own[ab.class][ab.shape] = own[ab.class][ab.shape] or (f.fig .. " " .. tostring(f.carry) .. " " .. tostring(ab.element))
+	end
+end
+for _, class in CLASSES do
+	for _, s in shapes do
+		kits[class][s] = (own[class] or {})[s] or (class .. "'s: none of this shape")
+	end
+end
 local same = {}
 for _, s in shapes do
 	for i = 1, #CLASSES do

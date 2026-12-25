@@ -56,7 +56,7 @@ Scaling.BASE = { 5.7, 10.3, 18.4, 32.5, 57, 120 }
 -- the groups: where each starts to give less, and the most it can still add past that
 Scaling.GROUPS = {
 	gear = { knee = 1.0, power = 0.75 }, -- (a weapon is never "enough": it bends, it doesn't stop)
-	training = { knee = 0.6, room = 0.7 },
+	training = { knee = 0.7, room = 0.3 },
 	rise = { knee = 1.4, room = 0.6 },
 	moment = { knee = 0.4, room = 0.4 },
 	target = { knee = 0.5, room = 0.7 },
@@ -74,7 +74,90 @@ end
 Scaling.group = group
 
 -- ── STAT ──
--- a stat's worth before its letter: quick to 150, slower to 300, slow after
+-- WHAT STATS ARE WORTH is measured from the USUAL Hunter of a class and rank: at their stats a
+-- number is what the curve below says, and every point more or less MULTIPLIES it (worth, times).
+-- So ten points are felt wherever you stand: 7 to 9% of what the stat is for up to 120, 6% to 200,
+-- 4% to 600; and somebody who let a stat lie is clearly behind somebody who trained it.
+-- (measured on typical Hunters in the live rules: tests/scaling_rig; what is worn and the points
+-- of a fair Hunter Level are in these)
+Scaling.USUAL = {
+	fighter = {
+		strength = { 77, 106, 153, 205, 293, 411 },
+		agility = { 28, 35, 44, 58, 75, 113 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 35, 51, 78, 121, 159, 244 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 27, 34, 46, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	tanker = {
+		strength = { 48, 66, 91, 129, 169, 246 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 43, 65, 104, 167, 218, 323 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	assassin = {
+		strength = { 48, 66, 91, 129, 162, 239 },
+		agility = { 78, 107, 151, 202, 264, 382 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 28, 36, 50, 83, 110, 177 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	ranger = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 78, 107, 151, 213, 275, 393 },
+		intelligence = { 48, 66, 91, 127, 166, 243 },
+		vitality = { 28, 36, 49, 72, 103, 168 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	mage = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 71, 100, 144, 199, 277, 395 },
+		vitality = { 28, 36, 49, 82, 103, 168 },
+		willpower = { 48, 66, 91, 123, 162, 239 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	healer = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 48, 66, 91, 123, 162, 239 },
+		vitality = { 28, 36, 49, 82, 107, 173 },
+		willpower = { 71, 100, 144, 199, 261, 379 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+}
+local USUAL_ANY = { 27, 34, 42, 55, 72, 110 }
+function Scaling.usual(class: string?, rank: number?, stat: string): number
+	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+	local row = class and Scaling.USUAL[class]
+	return if row and row[stat] then row[stat][r] else USUAL_ANY[r]
+end
+function Scaling.worth(stat: number?): number
+	local s = math.max(0, tonumber(stat) or 0)
+	return math.min(s, 120) * 0.008 + math.clamp(s - 120, 0, 80) * 0.006 + math.clamp(s - 200, 0, 400) * 0.0043 + math.max(0, s - 600) * 0.001
+end
+-- past somewhat over twice the usual (and under six tenths of it) a point gives less and less
+Scaling.SPREAD = { over = 0.4, overRoom = 0.2, under = 0.5, underRoom = 0.45 }
+-- x: a sum of (share of the stat x how much more it is worth than the usual one)
+function Scaling.times(x: number): number
+	local S = Scaling.SPREAD
+	return math.exp(if x >= 0 then soft(x, S.over, S.overRoom) else -soft(-x, S.under, S.underRoom))
+end
+-- how much more (or less) this Hunter's stat is worth than the usual one's
+function Scaling.ahead(stat: string, have: number?, rank: number?, class: string?): number
+	return Scaling.worth(have) - Scaling.worth(Scaling.usual(class, rank, stat))
+end
+-- the usual Hunter's own number, before that: quick to 150, slower to 300, slow after
 function Scaling.curve(stat: number?): number
 	local s = math.max(0, tonumber(stat) or 0)
 	local a = math.min(s, 150) * 0.008
@@ -84,13 +167,17 @@ function Scaling.curve(stat: number?): number
 end
 Scaling.LETTER = { S = 1.0, A = 0.82, B = 0.62, C = 0.42, D = 0.25, E = 0.12 }
 Scaling.LETTERS = { "S", "A", "B", "C", "D", "E" }
--- letters: { strength = "A", agility = "C" }; stats: { [stat] = number }
-function Scaling.statGroup(letters: any, stats: any): number
-	local n = 0
+-- (and how much of a point more each letter passes on)
+Scaling.LETTER_MORE = { S = 1.05, A = 0.95, B = 0.6, C = 0.3, D = 0.2, E = 0.1 }
+-- letters: { strength = "A", agility = "C" }; stats: { [stat] = number } -> the group, and the sum
+-- behind the points' part of it (a move takes a share of that: Attributes.moveStat)
+function Scaling.statGroup(letters: any, stats: any, rank: number?, class: string?): (number, number)
+	local n, x = 0, 0
 	for stat, letter in letters or {} do
-		n += (Scaling.LETTER[letter] or 0) * Scaling.curve(stats and stats[stat])
+		n += (Scaling.LETTER[letter] or 0) * Scaling.curve(Scaling.usual(class, rank, stat))
+		x += (Scaling.LETTER_MORE[letter] or 0) * Scaling.ahead(stat, stats and stats[stat], rank, class)
 	end
-	return n
+	return (1 + n) * Scaling.times(x) - 1, x
 end
 
 -- ── GEAR ──
@@ -105,7 +192,7 @@ Scaling.LEAST_GROWTH = 0.3
 -- 0.25: a quarter short). Never all of it: an old save's weapon still works.
 function Scaling.lost(short: number?): number
 	local s = math.clamp(tonumber(short) or 0, 0, 1)
-	return if s <= 0 then 0 else math.min(0.7, 0.1 + 1.2 * s)
+	return if s <= 0 then 0 else math.min(0.7, 0.05 + s)
 end
 -- and how much of a weapon a body of each rank can put to use: an S-rank blade in an E-rank's
 -- hands is still held by an E-rank
@@ -152,7 +239,12 @@ function Scaling.unit(h: any): (number, any)
 end
 
 -- ── CRITS ──
-Scaling.CRIT = { chanceKnee = 0.35, chanceRoom = 0.3, base = 0.6, knee = 0.4, room = 0.7 }
+Scaling.CRIT = { chanceKnee = 0.3, chanceRoom = 0.1, base = 0.6, knee = 0.3, room = 0.25 }
+-- how much sooner blows can follow each other (a share off the wait), whatever Agility and gear say
+Scaling.HASTE = { knee = 0.2, room = 0.1 }
+function Scaling.haste(share: number): number
+	return 1 - soft(share, Scaling.HASTE.knee, Scaling.HASTE.room)
+end
 function Scaling.critChance(x: number): number
 	local C = Scaling.CRIT
 	return soft(math.max(0, x), C.chanceKnee, C.chanceRoom)
@@ -233,11 +325,13 @@ end
 
 -- ── HEALTH ──
 Scaling.RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 }
-Scaling.VIT_HEALTH = 0.25 -- (x the stat's curve: Vitality 150 is +30%, 500 is +57%)
+Scaling.VIT_HEALTH = 0.25 -- (x the curve of the usual Vitality)
+Scaling.VIT_MORE = 1.1 -- (and of a point more: ten are 9% of all of it at E, 4.8% at S)
 -- more: the sum of the shares that add to it (stars, Vigor, worn, the class upgrade)
-function Scaling.health(rank: number, vitality: number?, more: number?): number
+function Scaling.health(rank: number, vitality: number?, more: number?, class: string?): number
 	local base = Scaling.RANK_HP[math.clamp(math.floor(rank or 0), 0, 6)] or 100
-	return math.max(1, math.floor(base * math.max(0.4, 1 + Scaling.VIT_HEALTH * Scaling.curve(vitality) + group("health", more or 0)) + 0.5))
+	local own = 1 + Scaling.VIT_HEALTH * Scaling.curve(Scaling.usual(class, rank, "vitality")) + group("health", more or 0)
+	return math.max(1, math.floor(base * math.max(0.4, own) * Scaling.times(Scaling.VIT_MORE * Scaling.ahead("vitality", vitality, rank, class)) + 0.5))
 end
 
 -- ══ THE MONSTERS ═══════════════════════════════════════════════════════════════════════════
@@ -282,6 +376,19 @@ end
 -- an NPC Hunter's blow before their class's own factor (server/HunterLive/Allies): a party of
 -- three beside you is worth about as much as you are
 Scaling.ALLY = 0.2
+-- AT A PLAYER'S SIDE (asked along, a guild's own, one you freed) it goes by that player instead: a
+-- companion is a clear help and never the main damage, about 20 to 35% of what you do yourself,
+-- whatever their rank. `help` evens the ranks out (at some, your own moves are far more of what you do)
+-- and `class` the classes; measured by tests/ally_share_check. One over your rank does a tenth more,
+-- each rank under it a quarter less.
+Scaling.BESIDE = {
+	help = { 2, 1.9, 3.2, 4, 1.8, 1.95 }, over = 1.1, under = 0.75,
+	class = { assassin = 0.72, mage = 1.2, ranger = 1.15, tanker = 1.2 },
+}
+function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
+	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
+	return unit * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
+end
 function Scaling.allyDamage(): { number }
 	local out = {}
 	for r = 1, 6 do
@@ -417,7 +524,7 @@ Scaling.BOSS = {
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
-	elite = 3.5, eliteDmg = 1.35,
+	elite = 3.55, eliteDmg = 1.35,
 }
 -- its Health for so many Hunters, over what one of them faces
 function Scaling.bossParty(players: number): number
@@ -460,12 +567,12 @@ Scaling.EASE = {
 		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
 	},
 	normal = {
-		hp = { 0.335, 0.45, 0.46, 0.325, 0.335, 0.415 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
-		phases = { 2, 2, 3, 3, 3, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
+		hp = { 0.29, 0.4, 0.45, 0.31, 0.325, 0.445 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
+		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.29, 0.39, 0.43, 0.29, 0.27, 0.36 }, dmg = { 1, 0.92, 0.8, 1, 1, 1 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
-		phases = { 3, 3, 3, 3, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
+		hp = { 0.285, 0.39, 0.43, 0.285, 0.297, 0.4 }, dmg = { 1, 0.92, 0.8, 1, 1, 1 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
+		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }
 -- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it

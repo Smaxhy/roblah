@@ -557,7 +557,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		if rank > 0 then
 			Kit.label(info, { Name = "Power", Text = string.format("Trained up %d of 5", p.power or 0), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
 		end
-		local what = p.work or p.role
+		local what = p.work or p.role or (p.bonds and p.bonds.does)
 		if what then
 			Kit.label(info, { Name = "Work", Text = what, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z })
 		end
@@ -574,6 +574,31 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		if p.quote then
 			Kit.label(body, { Name = "Quote", Text = "\u{201C}" .. p.quote .. "\u{201D}", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.serifItalic, TextSize = 17, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = Z })
 		end
+		-- THE BOND, in five steps: what each gives, before you have it (Games/BitLeveling/Bonds)
+		if p.bonds then
+			local bn = p.bonds
+			Kit.heading(body, "What this bond gives you", nextOrder(), if bn.need then string.format("%d more to %s", bn.need, bn.rows[bn.step + 1].word) else "All of it")
+			local ladder = make("Frame", { Name = "Bonds", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z }, body)
+			Kit.list(ladder, 4)
+			for i, r in bn.rows do
+				local lit = r.on or r.had
+				local row = make("Frame", { Name = "Step_" .. r.word, BackgroundColor3 = if r.on then C.panelHi else C.panelLo, BackgroundTransparency = if r.on then 0 else 0.35, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = Z }, ladder)
+				Kit.corner(row, 6)
+				if r.on then
+					Kit.stroke(row, C.mana, 1.5, 0.1)
+				end
+				local dot = make("Frame", { Name = "Dot", BackgroundColor3 = if lit then C.good else C.panel, AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(10, 12), Size = UDim2.fromOffset(10, 10), ZIndex = Z + 1 }, row)
+				Kit.corner(dot, 5)
+				Kit.stroke(dot, if lit then C.good else C.stroke, 1, 0.1)
+				Kit.label(row, { Name = "Word", Text = r.word, FontFace = F.uiBold, TextSize = 13, TextColor3 = if r.on then C.manaHi elseif lit then C.text else C.sub, Position = UDim2.fromOffset(28, 8), Size = UDim2.fromOffset(72, 18), ZIndex = Z + 1 })
+				local words = make("Frame", { Name = "Gives", BackgroundTransparency = 1, Position = UDim2.fromOffset(102, 0), Size = UDim2.new(1, -112, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 1 }, row)
+				Kit.padding(words, 8, 0, 8, 0)
+				Kit.list(words, 2)
+				for n, t in r.gives do
+					Kit.label(words, { Text = t, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = if r.on then F.uiMedium else F.ui, TextSize = 13, TextColor3 = if lit then C.text else C.sub, LayoutOrder = n, ZIndex = Z + 1 })
+				end
+			end
+		end
 		-- personality
 		local traits = make("Frame", { Name = "Traits", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = nextOrder(), ZIndex = Z }, body)
 		Kit.list(traits, 6, true)
@@ -586,7 +611,9 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		-- the bond (and loyalty), or the odds they'd join
 		local bars = make("Frame", { Name = "Bars", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z }, body)
 		Kit.list(bars, 6)
-		Kit.bar(bars, "Bond", p.bond or 0, 100, C.good, 1)
+		if not p.bonds then
+			Kit.bar(bars, "Bond", p.bond or 0, 100, C.good, 1)
+		end
 		if p.inParty and p.loyalty then
 			Kit.bar(bars, "Loyalty", p.loyalty, 100, C.mana, 2)
 		elseif p.odds then

@@ -1716,6 +1716,11 @@ A life keeps them in `life.wy`, `life.ms`, `life.back`, `life.marks` and `life.m
 without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story_check`, `returns_check`,
 `dull_years_check`. Only Studio can show: how the marks and your people look where they stand.
 
+**Bonds** (`Games/BitLeveling/Bonds.luau`, `docs/STORY.md` "What a bond gives"): sizes are `B.GIFT`, the steps
+`B.STEPS`, how fast a bond falls `B.REST` and `B.WEAR`. In a Gate they go through `BOND_EDGE` in
+`server/HunterLive/Power.luau`; the move together and the step in front of a last blow are `together` and
+`stepsIn` in `Dungeon.luau`. Check: `lune run tests/bonds_check`.
+
 ## The mod menu (what it is made of)
 
 - **The door**: `server/Admin.luau` asks who may (Config.admin) on every press. `server/AdminTools/Guard`

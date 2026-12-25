@@ -100,6 +100,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 	t.put(hana.p, g1.pos + Vector3.new(6, 3, 6))
 	hana.call("hwRespond", { id = g1.inc.id })
 	t.wait(0.6)
+	D.forceGoal = "clear" -- (this walk only knows how to clear halls)
 	local rh = hana.call("raidChoice", { mode = "solo" })
 	check(rh and rh.ok, "Hana walks into the first hunt Gate", rh and rh.error)
 	t.wait(1)

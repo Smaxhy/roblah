@@ -484,7 +484,10 @@ function Dungeon.install(L: any)
 				-- party's host is credited with what it puts down)
 				local cls = Npcs.dressAlly and Npcs.dressAlly(r, rank, a.class)
 				r.hostLife = inst.hostLife
-				local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1))
+				-- (somebody close fights better at your side: Games/BitLeveling/Bonds)
+				local close = if sim.pack.bonds and a.rel then (sim.pack.bonds.beside(inst.hostLife, a.rel)) else 0
+				r.blade = (r.blade or 1) * (1 + close)
+				local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1) * (1 + close))
 				r.hum.MaxHealth = maxHp
 				r.hum.Health = maxHp * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
 				-- (what the HUD is told: kept here, so a body that is gone can still be described)
@@ -1638,7 +1641,9 @@ function Dungeon.install(L: any)
 			phases = if inst.maiden then Dungeon.First.PHASES else math.max(phases, BOSS_PHASES[inst.rank])
 		end
 		if m.ease then
-			phases = math.min(phases, m.ease.phases[inst.rank])
+			-- (a Gate's own boss has just these; a story's no more of them than it had)
+			local most = m.ease.phases[inst.rank]
+			phases = if inst.raid and not inst.maiden and not story then most else math.min(phases, most)
 		end
 		-- ENCHANTED, a RAID BOSS, the Double Dungeon's (walked raids; never a story's or practice's)
 		local enchanted, raidBoss = false, false
@@ -5496,6 +5501,75 @@ function Dungeon.install(L: any)
 	end
 
 	-- a blow that would kill: a potion still in the pack is drunk for them, at the last moment
+	-- somebody bound to you, on their feet beside you: once a Gate they take it instead, and go down
+	-- (Games/BitLeveling/Bonds). Help them up in time, or it's for real.
+	local function firstOf(player: Player): string
+		local life = lifeOfPlayer(player)
+		return tostring(life and life.first or player.DisplayName)
+	end
+	local function stepsIn(inst: any, player: Player, w: any, h: any): boolean
+		local bonds = sim.pack.bonds
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not bonds or not inst or inst.done or not w or not h or not root or w.boundSaved == inst.id then
+			return false
+		end
+		for _, r in inst.allies or {} do
+			local rr = r.model and r.model.PrimaryPart
+			if r.ally and r.ally.rel and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 60 then
+				local _, rel = bonds.beside(lifeOfPlayer(player), r.ally.rel)
+				if rel and bonds.stepOf(rel.bond) >= 5 then
+					w.boundSaved = inst.id
+					pcall(function()
+						r.model:PivotTo(root.CFrame * CFrame.new(0, 0, -3))
+					end)
+					h.Health = math.max(1, h.MaxHealth * 0.25)
+					w.invulnUntil = os.clock() + 1.5
+					if Npcs.hurtAlly then
+						pcall(Npcs.hurtAlly, r, 1e9)
+					end
+					fxTo(inst, "story", { who = rel.first, line = string.format("%s stepped in front of %s. Get them up!", rel.first, firstOf(player)), tone = "danger" })
+					tell(inst)
+					return true
+				end
+			end
+		end
+		return false
+	end
+	-- THE MOVE THE TWO OF YOU DO: your ultimate, with somebody close at your side, once a Gate. They do
+	-- it with you, on the same spot (server/HunterLive/Allies joint).
+	local function together(inst: any, player: Player)
+		local bonds, w = sim.pack.bonds, L.walking[player]
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not bonds or not Npcs.jointAlly or not w or not root or inst.done or w.jointAt == inst.id then
+			return
+		end
+		local life = lifeOfPlayer(player)
+		local best, bond, name = nil, -1, nil
+		for _, r in inst.allies or {} do
+			local rr = r.model and r.model.PrimaryPart
+			if r.ally and r.ally.rel and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 80 then
+				local _, rel = bonds.beside(life, r.ally.rel)
+				local move = rel and bonds.joint(life, rel)
+				if move and rel.bond > bond then
+					best, bond, name = r, rel.bond, move
+				end
+			end
+		end
+		if not best then
+			return
+		end
+		w.jointAt = inst.id
+		local rel = select(2, bonds.beside(life, best.ally.rel))
+		task.delay(0.35, function()
+			if inst.done or not root.Parent then
+				return
+			end
+			local ok, n = pcall(Npcs.jointAlly, best, root, 1 + (bonds.beside(life, best.ally.rel)))
+			fxTo(inst, "story", { who = firstOf(player) .. " and " .. tostring(rel and rel.first or best.ally.name), line = tostring(name) .. "!", tone = "good" })
+			inst.jointHit = if ok then n else 0
+		end)
+	end
+	D.together, D.stepsIn = together, stepsIn
 	function D.lethal(player: Player, _damage: number): boolean
 		local inst = byPlayer[player]
 		local w = L.walking[player]
@@ -5512,9 +5586,9 @@ function Dungeon.install(L: any)
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "potions") then
-			return false
+			return stepsIn(inst, player, w, h)
 		end
-		if w.savedOnce then return false end
+		if w.savedOnce then return stepsIn(inst, player, w, h) end
         w.savedOnce=true
         w.potionReady=os.clock()+7
         w.potions -= 1
@@ -5552,6 +5626,9 @@ function Dungeon.install(L: any)
 		local mind = inst and inst.boss and inst.boss.mind
 		if mind and BossMind then
 			BossMind.noteCast(mind, player, ab, os.clock())
+		end
+		if inst and ab and ab.slot == "G" then
+			together(inst, player)
 		end
 	end
 	-- nearly gone, once a Gate: what you carried in gets you up (pack.carry)

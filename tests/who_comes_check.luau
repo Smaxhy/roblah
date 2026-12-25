@@ -141,16 +141,28 @@ end
 People.setBring(life, 3, {})
 check(life.gd.bring == nil and names((enter())) == "", "Nobody, chosen again: nobody")
 
--- someone you are close to (the bonds' part fills this list)
-People.bonded = function()
-	return { { key = "bond:7", name = "Sora Yeo", rank = 3, class = "healer", role = "your closest friend", rel = 7 } }
+-- someone you are close to (Games/BitLeveling/Bonds fills this list)
+life.relations = life.relations or {}
+local was = table.clone(life.relations)
+table.insert(life.relations, { id = 9007, first = "Sora", last = "Yeo", kind = "friend", gender = "female", alive = true, age = 26, bond = 85, rank = 3, class = "healer" })
+table.insert(life.relations, { id = 9008, first = "Minho", last = "Gil", kind = "friend", gender = "male", alive = true, age = 26, bond = 5, rank = 3, class = "tank" })
+local bl = People.bringable(life, 3)
+local close, first, guildFirst = env.sim.pack.bonds.canBring(life, 3), nil, nil
+for i, m in bl.list do
+	first = first or (if m.key == "bond:9007" and m.name == "Sora Yeo" then i else nil)
+	guildFirst = guildFirst or (if m.part ~= "bond" then i else nil)
 end
-check(People.bringable(life, 3).list[1].key == "bond:7", "a person you are close to is first on the list")
-People.setBring(life, 3, { "bond:7" })
+check(first and guildFirst and first < guildFirst and bl.list[1].key == close[1].key, "a person you are close to comes before the guild's, the closest first", tostring(first) .. " " .. tostring(guildFirst))
+local stranger = false
+for _, m in bl.list do
+	stranger = stranger or m.key == "bond:9008"
+end
+check(not stranger, "somebody you hardly know isn't on it")
+People.setBring(life, 3, { "bond:9007" })
 local ib, bb2 = enter()
-check(names(ib) == "Sora Yeo" and bb2.allies[1].rel == 7, "and comes in when asked", names(ib))
-People.bonded = nil
+check(names(ib) == "Sora Yeo" and bb2.allies[1].rel == 9007 and ib.allies[1].ally and ib.allies[1].ally.rel == 9007, "and comes in when asked, still known as the one you're close to", names(ib))
 People.setBring(life, 3, {})
+life.relations = was
 
 print("4. a Gate another guild holds")
 life.gd.guild, life.gd.vice, life.career = "ironvale", nil, life.career
@@ -173,6 +185,19 @@ if inc then
 	local card, bring = gates.gateCard(life, inc)
 	check(card.holder and card.holder.short == "Crimson Kite" and card.holder.logo ~= nil and card.fee and card.keep, "its card says who holds it, the fee and what you keep", card.fee)
 	check(bring and #bring.list >= 2 and #bring.now == 0, "and who of your own guild could come: nobody picked")
+	do -- (well under what the rank asks: the card says so; with what it asks, nothing)
+		local Stats = Loader.require(shared.Hunter.Attributes)
+		local main = Stats.CLASS_MAIN[S.HunterLive.power.sheet(life).class]
+		local was = life.stats[main]
+		life.stats[main] = 5
+		live(1)
+		local low = gates.gateCard(life, inc).under
+		life.stats[main] = 400
+		live(1)
+		local fine = gates.gateCard(life, inc).under
+		life.stats[main] = was
+		check(low ~= nil and low.stat == Stats.NAMES[main] and low.have < low.usual and fine == nil, string.format("a Hunter well under it is told: %s %s, most here have %s", tostring(low and low.stat), tostring(low and low.have), tostring(low and low.usual)))
+	end
 	inc.assoc = true
 	live(2)
 	local guards = {}
