@@ -79,7 +79,11 @@ function Opening.install(S: any)
 			if #paid > 0 then
 				res.dailyDone = res.dailyDone or {}
 				for _, p in paid do
-					table.insert(res.dailyDone, p)
+					if p.bonus and p.got and S.opened then
+						res.opened = S.opened.gift("ALL THREE GOALS DONE", p.got) -- (the day's gift: a pop-up, like a chest's)
+					else
+						table.insert(res.dailyDone, p)
+					end
 				end
 				res.meta = S.metaView(data)
 			end
