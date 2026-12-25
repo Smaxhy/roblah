@@ -35,7 +35,7 @@ local function mark(parent: any, kind: string, size: number, color: Color3): any
 	return new("Frame", {
 		Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), Rotation = if kind == "crystals" then 45 else 0,
 		BackgroundColor3 = color, BorderSizePixel = 0, Parent = parent,
-	}, { if kind == "money" then Kit.round() else Kit.corner(2) })
+	}, { if kind == "money" then Kit.round() else Kit.corner(3) })
 end
 
 function Pickups.new(parent: any, o: any): any
@@ -66,7 +66,7 @@ function Pickups:one(key: string, kind: string, word: string, n: number, color: 
 		old.frame:Destroy()
 	end
 	self.serial = (self.serial or 0) + 1
-	local f = new("Frame", { Name = "Pickup", BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, Active = false, Size = UDim2.new(1, 0, 0, Pickups.HIGH), LayoutOrder = self.serial, Parent = self.root }, { Kit.corner(6) })
+	local f = new("Frame", { Name = "Pickup", BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, Active = false, Size = UDim2.new(1, 0, 0, Pickups.HIGH), LayoutOrder = self.serial, Parent = self.root }, { Kit.corner(5) })
 	f:SetAttribute("Key", key)
 	local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(20, 20), Parent = f })
 	local drawn = it ~= nil and it.kind == "item" and it.id ~= nil and pcall(function()
