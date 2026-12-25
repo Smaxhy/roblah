@@ -447,17 +447,26 @@ if want(6) then
 			end
 			-- (the middle one of each, so that one unlucky fight, out of MP or out of reach, says nothing)
 			local xs, ys, each = {}, {}, ""
-			for i = 1, TIMES do
+			-- (and where the fights of one kind are far apart, four more of each before it is judged)
+			local function apart(l: { number }): boolean
+				return math.max(table.unpack(l)) - math.min(table.unpack(l)) > 0.2 * math.min(table.unpack(l))
+			end
+			local times, i = TIMES, 0
+			while i < times do
+				i += 1
 				local fx, fy
 				local dx, dy
 				dx, fx = fight(false)
 				dy, fy = fight(true)
 				xs[i], ys[i] = fx or LONG * HEALTH / math.max(1, dx), fy or LONG * HEALTH / math.max(1, dy)
 				each ..= string.format(" %.0f/%.0f (%.0f/%.0f%%)", xs[i], ys[i], dx / HEALTH * 100, dy / HEALTH * 100)
+				if i == TIMES and TIMES >= 3 and (apart(xs) or apart(ys)) then
+					times += 4
+				end
 			end
 			table.sort(xs)
 			table.sort(ys)
-			local mid = math.ceil(TIMES / 2)
+			local mid = math.ceil(times / 2)
 			local a, b = xs[mid], ys[mid]
 			print(string.format("          %-9s %-4s %-13s an S Gate's boss alone %3.0f s, with one form %3.0f s: %2.0f%% sooner  (each fight, and how much of it in %d s:%s)", class, Forms.TIERS[up].mark, sub or "", a, b, 100 * (1 - b / a), LONG, each))
 			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
