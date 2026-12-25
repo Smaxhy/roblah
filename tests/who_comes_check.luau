@@ -178,8 +178,10 @@ if inc then
 		local main = Stats.CLASS_MAIN[S.HunterLive.power.sheet(life).class]
 		local was = life.stats[main]
 		life.stats[main] = 5
+		live(1)
 		local low = gates.gateCard(life, inc).under
 		life.stats[main] = 400
+		live(1)
 		local fine = gates.gateCard(life, inc).under
 		life.stats[main] = was
 		check(low ~= nil and low.stat == Stats.NAMES[main] and low.have < low.usual and fine == nil, string.format("a Hunter well under it is told: %s %s, most here have %s", tostring(low and low.stat), tostring(low and low.have), tostring(low and low.usual)))
