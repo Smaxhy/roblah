@@ -83,6 +83,7 @@ Looks.PALETTE = {
 	{ id = "mint", name = "Mint", color = { 150, 220, 190 } },
 	{ id = "forest", name = "Forest", color = { 40, 84, 52 } },
 	{ id = "olive", name = "Olive Drab", color = { 96, 100, 56 } },
+	{ id = "lime", name = "Lime", color = { 150, 232, 90 } },
 }
 
 Looks.HAIR_DYES = {
@@ -740,6 +741,7 @@ end
 -- whatever its rarity, replaces it in the city (Hunter/Weapons.luau)
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Accessories = require(script.Parent:WaitForChild("Accessories"))
+local CrownSets = require(script.Parent:WaitForChild("CrownSets"))
 Looks.Accessories = Accessories
 Looks.MAX_ACCESSORIES = Accessories.MAX_WORN
 Looks.WEAPONS = { { id = "none", name = "Unarmed" } }
@@ -1328,6 +1330,35 @@ for _, cls in CLASS_ORDER do
 		end
 	end
 end
+-- THE EIGHTEEN MONARCHS' OUTFITS (Hunter/CrownSets): above the S ranks, one for each crown. Its helm or
+-- crown, its armour and its back piece are options of their own; `crown` says whose they are (nobody
+-- is dealt one at random, and only who has held the crown owns them: Hunter/Unlocks)
+for _, id in CrownSets.order do
+	local m = CrownSets.rows[id]
+	table.insert(Looks.HEADWEAR, { id = "mon_" .. id, name = m.short .. " Crown", cls = m.cls, combat = true, crown = id, hidesHair = m.helm, coversFace = m.helm })
+	table.insert(Looks.ARMOR, { id = "mon_" .. id, name = m.short .. " Regalia", group = "Monarchs", cls = m.cls, style = 9, crown = id })
+	table.insert(Looks.BACK, { id = "mon_" .. id, name = m.short .. " Mantle", cls = m.cls, combat = true, crown = id })
+end
+-- the outfit of a crown -> { id, cls, name, short, title, desc, look }
+function Looks.crownSet(id: any): any
+	return if type(id) == "string" then CrownSets.rows[id] else nil
+end
+function Looks.crownSets(class: string?): { any }
+	return CrownSets.of(class)
+end
+-- a look with a Monarch's outfit over it: the person (face, hair, build, aura, charms) stays, every
+-- piece of clothing is the crown's. The look given is never changed
+function Looks.crowned(look: any, id: any): any
+	local set = Looks.crownSet(id)
+	if not set then
+		return look
+	end
+	local out = Looks.wearSet(look, set)
+	out.accessories = look.accessories or {}
+	out.weapon = look.weapon
+	return out
+end
+
 local RANK_NUM = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 -- (the sets by class and rank, and each as a preset on its class's shelf, before the old ones)
 local gearByClass: { [string]: { any } } = {}
@@ -1734,7 +1765,7 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	local function pickFor(list: { any }, allowNone: boolean?): any
 		local pool = {}
 		for _, o in list do
-			if o.raid then
+			if o.raid or o.crown then
 				continue -- (the raid sets are worn whole, or picked: never dealt a piece at a time)
 			end
 			if civilian then
@@ -2098,7 +2129,7 @@ local function pieceChoices(key: string, look: any, classId: string?, rank: numb
 		-- (a cape or a cloak of their class, when nothing's on their back yet)
 		if look.back == "none" and classId then
 			for _, b in Looks.BACK do
-				if b.id ~= "none" and Looks.suits(b, classId) then
+				if b.id ~= "none" and not b.crown and Looks.suits(b, classId) then
 					add("back:" .. b.id, 2.5)
 				end
 			end

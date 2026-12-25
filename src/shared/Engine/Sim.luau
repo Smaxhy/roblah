@@ -496,6 +496,7 @@ function Sim:appearance(life)
 		rank = rank,
 		class = class,
 		worn = worn,
+		crown = if r6 and life.flags then life.flags.crownWorn else nil, -- (the Monarch's outfit worn over it: server/HunterLive/CrownWear)
 	}
 end
 

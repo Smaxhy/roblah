@@ -593,6 +593,7 @@ function HunterLive.install(S)
 			career = life.career and life.career.id,
 			quests = quests,
 			bought = bought,
+			crown = life.flags and life.flags.crownHeld, -- (the crown held now: server/HunterLive/CrownWear)
 		}
 	end
 	-- what the life has earned now -> the new pieces and rank sets (for the moment that says so)
@@ -604,6 +605,15 @@ function HunterLive.install(S)
 			return {}, {}
 		end
 		return pieces, sets
+	end
+	-- (the same between life actions: said at once, the way a life action says it)
+	local function grantNow(player: Player, session: any)
+		local pieces, sets = grantUnlocks(session)
+		if (#pieces > 0 or #sets > 0) and S.pushTo then
+			pcall(function()
+				S.pushTo(player, { unlocked = { pieces = pieces, sets = sets }, meta = S.metaView and S.metaView(session.profile.Data) or nil })
+			end)
+		end
 	end
 	do
 		local dealt = firstLook
@@ -1615,26 +1625,12 @@ function HunterLive.install(S)
 		local ride = if inGate then 1 else (rideSpeedOf(life))
 		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride * (if Up then Up.body(session).speed else 1)
 	end
-	local function spawnCharacter(player: Player, session: any, at: CFrame?)
-		if not session.openingFinished then return nil end
-		local old = player.Character
-		-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it
-		-- earned on top of it, built as every viewport builds it (Hunter/OneLook)
+	-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it earned on
+	-- top of it, built as every viewport builds it (Hunter/OneLook) -> the look, the options, what's
+	-- worn by slot (an attribute)
+	local function figureOf(session: any): (any, any, string)
 		local life = lifeOf(session)
-        if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
-            local base=({fighter="jr_licence_blade",mage="apprentice_wand",assassin="alley_twins",ranger="hunting_bow",tanker="riot_shield",healer="field_lantern"})[classOf(life)]
-            if base then
-                local id=HW.weapons().gearId(base,1,false)
-                if life.gear and life.gear.weapon then life.flags.classKitIssued=true
-                elseif sim.pack.gear[id] and sim:giveGear(life,id,{}) then life.flags.classKitIssued=true end
-            end
-        end
 		local look = if life and type(life.r6) == "table" then life.r6 else lookOf(session)
-		local hair = nil
-		local tpl = ensureHair(look.hair)
-		if tpl then
-			hair = tpl:Clone()
-		end
 		-- (builds) what's worn (Hunter/Wearables): the accessories the rig draws for it
 		local wornIds, wornAttr = nil, ""
 		if Wear and life then
@@ -1644,9 +1640,30 @@ function HunterLive.install(S)
 				wornAttr = attr or ""
 			end
 		end
+		local o = OneLook.opts({ r6 = look, rank = rankOf(session), class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds,
+			crown = if Up and Up.wear then Up.wear.worn(session) else nil })
+		return look, o, wornAttr
+	end
+	local function spawnCharacter(player: Player, session: any, at: CFrame?)
+		if not session.openingFinished then return nil end
+		local old = player.Character
+		local life = lifeOf(session)
+        if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
+            local base=({fighter="jr_licence_blade",mage="apprentice_wand",assassin="alley_twins",ranger="hunting_bow",tanker="riot_shield",healer="field_lantern"})[classOf(life)]
+            if base then
+                local id=HW.weapons().gearId(base,1,false)
+                if life.gear and life.gear.weapon then life.flags.classKitIssued=true
+                elseif sim.pack.gear[id] and sim:giveGear(life,id,{}) then life.flags.classKitIssued=true end
+            end
+        end
+		local look, o, wornAttr = figureOf(session)
+		local hair = nil
+		local tpl = ensureHair(look.hair)
+		if tpl then
+			hair = tpl:Clone()
+		end
 		local bl = buildLive(life)
 		local prank = rankOf(session)
-		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds })
 		local item = if type(o.weapon) == "table" then o.weapon else nil
 		o.name = player.Name
 		o.hair = hair
@@ -1840,6 +1857,8 @@ function HunterLive.install(S)
 		if was == nil or was == key then
 			return false
 		end
+		-- (a rank or a class that came from anywhere, the mod menu or the Leveler too: its set is theirs now)
+		grantNow(player, session)
 		local ch = player.Character
 		local life = lifeOf(session)
 		if ch and life and ch:GetAttribute("HunterLive") then
@@ -4614,6 +4633,11 @@ function HunterLive.install(S)
                     local hit=lastHurt[p]
                     return (Ar and Ar.of(p)) or (hit and os.clock()-hit.t<8) or (ch and (ch:GetAttribute("CombatUntil") or 0)>workspace:GetServerTimeNow())
                 end,
+                figureOf=function(s) return figureOf(s) end, -- (CrownWear: what this body should look like now)
+                unlocks=function(s) return grantUnlocks(s) end,
+                dressed=function(p,ch) -- (a weapon put away sits over what is worn now)
+                    if walking[p] and walking[p].sheathed then WeaponModels.sheathe(ch,true) end
+                end,
                 refresh=function(p,s)
                     local life=lifeOf(s)
                     setBarAttributes(p.Character,s,life,classOf(life))
@@ -6074,7 +6098,11 @@ function HunterLive.install(S)
 			local ok, ids = pcall(Wear.visuals, sim, life)
 			worn = if ok then ids else nil
 		end
+		local wear = Up and Up.wear
+		local held = wear and wear.held(session)
 		return {
+			-- (the Monarch's crown held, and whether its outfit is on)
+			crown = if held then { id = held, on = wear.worn(session) ~= nil } else nil,
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
 			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = if Wear and Wear.hidden and Wear.hidden(life, "feet") then nil else life.gear.feet } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
@@ -6135,6 +6163,9 @@ function HunterLive.install(S)
 	end
 	function handlers.r6Save(player, session, payload)
 		local look = Looks.clean(type(payload) == "table" and payload.look or nil)
+		-- (what the rank, the class and the crown have earned by this very moment, however they came: the
+		-- mod menu or the Leveler too. Nobody who has the rank ever loses its set to a save)
+		grantNow(player, session)
 		-- (only what's owned: a locked piece tried on goes back to a starter one)
 		look = Unlocks.restrict(look, ownedOf(session))
 		session.profile.Data.r6 = look
@@ -6144,6 +6175,13 @@ function HunterLive.install(S)
 			life.r6 = look
 		end
 		task.spawn(ensureHair, look.hair)
+		-- (a Monarch's outfit over it, or the clothes just picked: payload.crown)
+		if type(life) == "table" and type(life.flags) == "table" and type(payload) == "table" and type(payload.crown) == "boolean" then
+			life.flags.ownClothes = if payload.crown then nil else true
+		end
+		if Up and Up.wear then
+			pcall(Up.wear.sync, player, session)
+		end
 		-- walking? the new look goes on straight away
 		if walking[player] and not walking[player].dungeon and player.Character then
             local cf=player.Character:GetPivot()
@@ -6155,7 +6193,7 @@ function HunterLive.install(S)
                 if w.lastDamage then ch:SetAttribute('CombatUntil',workspace:GetServerTimeNow()+8-(os.clock()-w.lastDamage)) end
             end
 		end
-		return { ok = true, look = look }
+		return { ok = true, look = look, owned = ownedOf(session) }
 	end
 	-- ONE CHARACTER: the look picked in the NEW LIFE creator (payload.r6) is the look walked in, and
 	-- the life's screens draw it too (life.r6, Engine/Sim appearance.r6: client/UI/RigView)
