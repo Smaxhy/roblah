@@ -143,6 +143,7 @@ end
 -- where it lands: a flash, the element's flourish, the ring as wide as it reached
 local function land(I: any, at: Vector3, r: number, k: number?)
 	K.land(I, at, r, k or 1)
+	Watch.try("UltFx: hit", (require(script.Parent:WaitForChild("UltFx")) :: any).hit, I, at, r, k)
 	K.landSound(I, at, 0.6)
 end
 local function small(I: any, at: Vector3)
@@ -1680,9 +1681,11 @@ function PlayFx.on(d: any): boolean
 		if not BODY[d.play] and string.sub(d.play, 1, 6) == "reign_" and string.sub(d.play, -6) ~= "_crown" and d.ev ~= "gone" then
 			b = BODY.reign :: any
 		end
-		if b then
+		if b and I.slot ~= "G" then -- (an ultimate's body is client/UltFx's)
 			Watch.try("the body of " .. d.play, b, d, I, K.lookOf(I), K.Body)
 		end
+		-- (an ultimate's own beats, round whatever is drawn below; quiet if it fails)
+		Watch.try("UltFx: beat", (require(script.Parent:WaitForChild("UltFx")) :: any).beat, d, I)
 		-- (what a move draws for itself, in place of this beat or under it: client/FxSigns)
 		if K.sign(d, I) then
 			return

@@ -62,12 +62,15 @@ P.BLOCKS = {
 	{ cell = "14_1", street = "Crest Lane", district = "Guild Quarter" },
 	{ cell = "3_15", street = "Persimmon Row", district = "South Bank", homes = true },
 	{ cell = "3_1", street = "Cedar Hill", district = "Hillside", homes = true },
+	-- (one lot, in the court between the flats where every Hunter starts: server/HunterLive/Map)
+	{ court = true, street = "Garden Court", district = "Hillside" },
 }
 P.LOTS = {
 	cafe = { 1, 1 }, gear_shop = { 1, 2 }, workshop = { 1, 3 }, crystal_firm = { 1, 4 }, clinic = { 1, 5 }, studio = { 1, 6 },
 	warehouse = { 2, 1 }, refinery = { 2, 2 }, private_gate = { 2, 3 }, aircraft = { 2, 4 }, island = { 2, 5 }, guards = { 2, 6 },
 	training_hall = { 3, 1 }, lab = { 3, 2 }, academy = { 3, 3 }, guild_tower = { 3, 4 }, holdings = { 3, 5 },
 	home_rooftop = { 4, 1 }, home_officetel = { 4, 2 }, home_apartment = { 4, 3 },
+	corner_shop = { 6, 1 },
 	home_estate = { 5, 1, 0 }, home_townhouse = { 5, 4, -21 }, home_penthouse = { 5, 5, 21 },
 }
 function P.address(id: string): string
@@ -246,6 +249,21 @@ P.PLACES = {
 			call("A diver", "There's something bright under your pier.", { "Dive for it", "crystals" }, { "Let her keep it", "good" }),
 		},
 		trouble = { "The boat broke loose", "The pier lost a plank" }, fix = "Tie it down",
+	},
+	corner_shop = {
+		doing = "Keep the light on all night. Everybody on the street comes in sooner or later.", use = "till", staff = { "Old Min, who sold it to you", "Night clerk Juno", "Tae with the deliveries" }, steps = { "Fill the fridge", "Stack the noodles" },
+		plans = {
+			plan("night", "Open all night", "A little more money. More goes wrong at three in the morning.", { pay = 0.15, calm = 1.3 }),
+			plan("tab", "Let them pay later", "The street remembers it: a better name every year.", { good = 1, pay = -0.05 }),
+			plan("board", "A board for lost Hunters", "+2 reputation a year. Notes from families, pinned by the door.", { rep = 2 }),
+		},
+		calls = {
+			call("A girl counting coins", "She is two short for the noodles.", { "Ring it up as paid", "good" }, { "Let her sweep the step for it", "rep" }),
+			call("A crew on the way to a Gate", "They want everything hot you have, now.", { "Empty the hot shelf for them", "pay" }, { "Swap it for a few crystals", "crystals" }),
+			call("Your landlord from before", "He says the light keeps him awake.", { "Turn the sign to the street", "good" }, { "Give him free coffee for a month", "rep" }),
+			call("A man with a van", "Forty boxes of umbrellas. It has not rained in weeks.", { "Buy them cheap", "pay" }, { "Hand them out when it rains", "good" }),
+		},
+		trouble = { "The big fridge gave up", "Somebody drove into the crates" }, fix = "Fix it",
 	},
 	cafe = {
 		doing = "Set the prices, know the regulars, keep the queue moving.", use = "till", staff = { "Barista Nell Ako", "Cook Ravi", "Waiter Sam" }, steps = { "Pour the coffee", "Carry it to the table" },
@@ -537,7 +555,7 @@ end
 -- ── a shift of your own ─────────────────────────────────────────────────────
 -- some places are for working in: once a year you do an hour there yourself (two steps), for what
 -- that kind of place gives: a point in what the hall drills, money from the till, a better known name
-P.SHIFTS = { training_hall = "stat", academy = "rep", cafe = "pay", studio = "rep", holdings = "pay" }
+P.SHIFTS = { training_hall = "stat", academy = "rep", corner_shop = "pay", cafe = "pay", studio = "rep", holdings = "pay" }
 function P.shiftWhy(life: any, id: string): string?
 	local o = P.record(life, id)
 	if not o or not P.SHIFTS[id] then
@@ -859,17 +877,17 @@ function P.living(life: any, id: string?, finish: number?): { any }
 	local x = P.lives(life, id, finish)
 	local none = "Nothing yet"
 	local out = {
-		{ id = "rest", what = "Rest", now = string.format("+%d%% damage, %d min", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes), sub = "Sleep here before a Gate." },
-		{ id = "family", what = "Family", now = if x.bond > 0 then "+" .. x.bond .. " closer a year" else none, sub = "Everybody who likes you." },
-		{ id = "stats", what = "Training", now = if x.train > 0 then string.format("+%d stat point%s a year", x.train, if x.train == 1 then "" else "s") else none, sub = "It goes to your best stat." },
-		{ id = "money", what = "Money", now = if x.income > 0 then cash(x.income) .. " a year" else none, sub = "What people pay to meet there." },
-		{ id = "bag", what = "Space", now = if x.storage > 0 then "+" .. x.storage .. " things" else none, sub = "In your bag and wardrobe." },
+		{ id = "rest", what = "Rest", now = string.format("+%d%% damage, %d min", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes), sub = "Sleep before a Gate." },
+		{ id = "family", what = "Family", now = if x.bond > 0 then "+" .. x.bond .. " closer a year" else none, sub = "All who like you." },
+		{ id = "stats", what = "Training", now = if x.train > 0 then "+" .. x.train .. " a year" else none, sub = "To your best stat." },
+		{ id = "money", what = "Money", now = if x.income > 0 then cash(x.income) else none, sub = "A year, from guests." },
+		{ id = "bag", what = "Space", now = if x.storage > 0 then "+" .. x.storage .. " things" else none, sub = "Bag and wardrobe." },
 	}
 	for _, l in out do
 		l.none = l.now == none or nil
 	end
 	if x.rep > 0 then
-		table.insert(out, { id = "name", what = "Your name", now = "+" .. x.rep .. " reputation a year", sub = "People talk about it." })
+		table.insert(out, { id = "name", what = "Reputation", now = "+" .. x.rep .. " a year", sub = "People talk about it." })
 	end
 	return out
 end
@@ -1123,7 +1141,7 @@ end
 -- ── old saves ───────────────────────────────────────────────────────────────
 -- The apartment of before was a second home beside the one bought in the shop. Its three upgrades are
 -- rooms of your home now, whatever home that is: nothing is lost and nothing is asked twice. Said once.
-function P.migrate(life: any): string?
+local function apartment(life: any): string?
 	local f = flags(life)
 	local rooms = math.floor(tonumber(f.homeTier) or 0)
 	if f.places_told or type(life.flags) ~= "table" then
@@ -1138,6 +1156,17 @@ function P.migrate(life: any): string?
 		table.insert(names, string.lower(P.ROOMS[i].name))
 	end
 	return string.format("Your apartment and your home are one place now: %s. Everything you paid for came along: %s.", P.home(life).name, table.concat(names, ", "))
+end
+
+-- everything an old save had under another name, said once in one line (nil: nothing to say)
+function P.migrate(life: any): string?
+	Assets.adopt(life)
+	local said = apartment(life)
+	if flags(life).corner_shop_came then
+		life.flags.corner_shop_came = nil
+		said = (if said then said .. " " else "") .. "Your corner shop has a door now: go in, upgrade it, decide what it does. It pays what it always paid."
+	end
+	return said
 end
 
 -- ── the MY PLACES screen ────────────────────────────────────────────────────

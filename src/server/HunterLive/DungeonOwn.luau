@@ -351,7 +351,7 @@ function Own.install(K: any): any
 					end
 				elseif not s.gone and now >= s.at2 then
 					s.gone = true
-					turn.hits += blast(room, s.at, T.shake.reach, T.shake.share, T.shake.big, T.shake.boss, s.by)
+					turn.hits += blast(room, s.at, T.shake.reach, T.shake.share, T.shake.big, T.shake.boss, s.by, inst)
 					boom(s.at + V3(0, 2, 0), T.shake.reach, turn.own.load[3], inst, "drop")
 					for _, p in s.top do
 						p:Destroy()
@@ -725,7 +725,7 @@ function Own.install(K: any): any
 			for _, w in people(inst) do
 				if flat(w.at, spot) <= T.beat.radius + 1 then
 					turn.with += 1
-					turn.hits += blast(room, w.at, T.beat.reach, T.beat.share, T.beat.big, T.beat.boss, w.player)
+					turn.hits += blast(room, w.at, T.beat.reach, T.beat.share, T.beat.big, T.beat.boss, w.player, inst)
 					X.mend(inst, w.player, 0, T.beat.mana)
 					boom(w.at, T.beat.reach, turn.own.a, inst, "beat")
 				end

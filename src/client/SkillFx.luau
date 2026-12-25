@@ -1591,6 +1591,13 @@ function SkillFx.press(model: any, id: string?)
 	end)
 end
 
+-- (an ultimate's three beats, round what its class draws: client/UltFx; anything else goes by)
+local function ultimate(beat: string, I: any, ...: any)
+	CombatFx.safe(function(...)
+		(require(script.Parent:WaitForChild("UltFx")) :: any)[beat](I, ...)
+	end, ...)
+end
+
 function SkillFx.cast(d: any)
 	if type(d) ~= "table" or not ctx.root then
 		return
@@ -1612,6 +1619,7 @@ function SkillFx.cast(d: any)
 		ctx.sound("magic." .. tostring(d.element or I.def.element or "arcane") .. ".charge", I.at, 0.8, nil, { tier = I.tier })
 		-- (a class's own wind-up: client/FxHands)
 		FxHands.cast(I, t)
+		ultimate("call", I, t)
 	end)
 	if not ok then
 		Watch.fail("the wind-up of " .. tostring(d.ability), err)
@@ -1638,6 +1646,7 @@ function SkillFx.play(d: any): boolean
 	local cue = "magic." .. element .. "." .. shape
 	-- (a move with a play of its own: its body is client/PlayFx, beat by beat)
 	if type(d.play) == "string" then
+		ultimate("play", I)
 		local ok, err = pcall(function()
 			(require(script.Parent:WaitForChild("PlayFx")) :: any).begin(d)
 		end)
@@ -1650,6 +1659,7 @@ function SkillFx.play(d: any): boolean
 	-- (a class's own hand draws the whole of it: client/FxHands)
 	local list, wait = landing(d, I)
 	I.landWait = wait
+	ultimate("play", I, list, wait)
 	if not FxHands.play(I, list, wait) then
 		return false
 	end

@@ -577,7 +577,10 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	P.turn = side
 	own = Signs.shape(P) or own
 	-- (what reads of it from the fight camera, under everything finer: client/FxBody)
-	Watch.try("the body of " .. shape, Body.shape, P, shape, list, wait)
+	-- (an ultimate's is client/UltFx's)
+	if I.slot ~= "G" then
+		Watch.try("the body of " .. shape, Body.shape, P, shape, list, wait)
+	end
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	if ok and wait >= 0.9 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)

@@ -171,6 +171,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local history: { any } = {}
 	local myRank, myClass = 0, nil
 	local myGear, myWorn = nil, nil
+	-- (the Monarch's crown held, and whether its outfit is worn over these clothes: Hunter/CrownSets)
+	local crownId: string?, crownOn, crownTouched = nil, false, false
 	local owned: any = {}
 	local mana, won = 0, nil
 	local function locked(field: string, id: any): boolean
@@ -440,7 +442,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local function rebuildInner()
 		local rank = previewRank or myRank
 		-- (built as your life and the city build you: Hunter/OneLook; a rank chip previews one)
-		local bo: any = if OneLook then OneLook.opts({ r6 = look, rank = rank, class = myClass or stageClass(), gear = myGear, worn = myWorn }) else { rank = rank, class = myClass or stageClass() }
+		local bo: any = if OneLook then OneLook.opts({ r6 = look, rank = rank, class = myClass or stageClass(), gear = myGear, worn = myWorn, crown = if crownOn then crownId else nil }) else { rank = rank, class = myClass or stageClass() }
 		bo.name = "Preview"
 		bo.hair = hairFor(look.hair)
 		local ok, m = pcall(R6Rig.build, look, bo)
@@ -550,8 +552,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		rebuild()
 		renderTab()
 	end
+	local CLOTHES = { top = true, topColor = true, trim = true, bottom = true, bottomColor = true, shoes = true, gloves = true, armor = true, armorColor = true, headwear = true, extra = true, back = true, backColor = true }
 	local function pick(field: string, value: any)
 		remember()
+		if crownOn and CLOTHES[field] then
+			-- (picking clothes is wearing them: the crown comes off, one press puts it back)
+			crownOn, crownTouched = false, true
+			if status then
+				status.Text = "Your own clothes. Your crown's outfit is under Rank Sets."
+			end
+		end
 		local new = Looks.with(snapshot(), field, value)
 		if field == "accessories" then
 			-- (the accessory just put on, if any: BUY's)
@@ -683,75 +693,23 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			pick(field, o.id)
 		end)
 	end
-	-- Local looks only. Keep the player's body, face, hair, equipment and accessories.
-	local function travelSets(section: Instance)
-		header(section, "Travel collection", -2, "Owned items only  ·  Undo to revert")
-		local g=grid(section,-1,UDim2.fromOffset(128,43))
-		for i,row in {
-			{"Breakwater","windbreaker","cargo","boots","work","bucket_hat","pack","teal","midnight","gold"},
-			{"Cinder","duster","tactical_pants","knee_boots","leather","goggles","lantern","charcoal","black","orange"},
-			{"First snow","puffer","joggers","hightops","gloves","fur_hat","long_scarf","ivory","navy","mana"},
-			{"Sun court","battle_robe","split_robe","curled","silk","circlet","scrolls","garnet","plum","gold"},
-			{"Courier","varsity","jeans","runners","fingerless","headphones","guitar_case","royal","denim","cream"},
-			{"Orchid","cardigan","wide","loafers","none","hairpin","school_bag","lavender","forest","ivory"},
-			{"Trail guide","sleeveless_hoodie","cargo","boots","work","bandana","pack","olive","khaki","rust"},
-			{"After hours","waistcoat","slacks","dress","silk","beret","half_cape","midnight","black","silver"},
-			{"Fern","trench","baji","tabi","wraps","sedge_hat","lantern","forest","charcoal","jade"},
-		} do
-			local outfit={top=row[2],bottom=row[3],shoes=row[4],gloves=row[5],headwear=row[6],back=row[7],
-				topColor=row[8],bottomColor=row[9],backColor=row[10],trim=row[10]}
-			local on=true
-			for key,id in outfit do
-				if look[key]~=id and not locked(key,id) then on=false end
-			end
-			local b=chip(g,row[1],on,ACCENT_DEEP,function()
-				local nextLook=snapshot()
-				for key,id in outfit do
-					if not locked(key,id) then nextLook[key]=id end
-				end
-				remember()
-				lastPick=nil
-				setLook(nextLook)
-				buyBar()
-			end,i)
-			for k=1,3 do
-				local rgb=Looks.color("PALETTE",row[k+7])
-				if rgb then
-					make("Frame",{Position=UDim2.new(.5,(k-2)*15-6,1,-7),Size=UDim2.fromOffset(12,3),
-						BorderSizePixel=0,BackgroundColor3=c3(rgb)},b)
-				end
-			end
-		end
-	end
 	local function fieldSection(order: number, field: string)
 		local CELL = if LookPics.has(field) then UDim2.fromOffset(108, 122) else UDim2.fromOffset(160, 40)
 		local listName = Looks.listOf(field)
 		local list = Looks[listName]
+		if field == "headwear" or field == "back" or field == "armor" then
+			-- (a Monarch's own pieces: here once they're yours; Rank Sets shows the ones to win)
+			local open_ = {}
+			for _, o in list do
+				if not o.crown or not locked(field, o.id) then
+					table.insert(open_, o)
+				end
+			end
+			list = open_
+		end
 		local cur = Looks.chosen(look, field)
 		local section = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, body)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, section)
-		if field=="top" then travelSets(section) end
-		if field == "topColor" then
-			header(section, "Expedition dyes", -2, "Five pieces · undo to revert")
-			local dyes = grid(section, -1, UDim2.fromOffset(112, 33))
-			for i, palette in {
-				{"Caldera","charcoal","black","rust","gunmetal","orange"},
-				{"Sea glass","teal","midnight","navy","steel","mint"},
-				{"Imperial","garnet","shadow","crimson","bronze","gold"},
-				{"Frost","ivory","slate","sky","silver","mana"},
-				{"Warren","forest","brown","olive","gunmetal","cream"},
-				{"Eclipse","shadow","black","plum","charcoal","lavender"},
-			} do
-				local on = look.topColor == palette[2] and look.bottomColor == palette[3] and look.backColor == palette[4] and look.armorColor == palette[5] and look.trim == palette[6]
-				chip(dyes, palette[1], on, ACCENT_DEEP, function()
-					remember()
-					local nextLook = snapshot()
-					nextLook.topColor, nextLook.bottomColor = palette[2], palette[3]
-					nextLook.backColor, nextLook.armorColor, nextLook.trim = palette[4], palette[5], palette[6]
-					setLook(nextLook)
-				end, i)
-			end
-		end
 		header(section, Looks.LABELS[field] or field, 0, cur and cur.name or nil)
 		if SWATCH_LISTS[listName] then
 			swatches(section, 1, field, listName)
@@ -921,6 +879,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			local lines = Looks.GEAR_LINES and Looks.GEAR_LINES[cls] or { "" }
 			order += 1
 			header(body, (cdef and cdef.name or cls) .. (if cls == myClass then " (your class)" else ""), order, if #lines > 1 then #lines .. " looks, a set for each rank" else "a set for each rank")
+			local crownAt = order + 1 -- (a Monarch's own three stand first, under the class's name)
+			order += 2
 			-- (each of the class's lines: its name, then its six sets, E to S)
 			for style, lineName in lines do
 				if #lines > 1 then
@@ -951,6 +911,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 							remember()
 							local new = Looks.wearSet(snapshot(), set)
 							new.gear = "none"
+							if crownOn then
+								crownOn, crownTouched = false, true
+							end
 							previewRank = i
 							paintStage()
 							setLook(new)
@@ -961,6 +924,55 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 						end)
 					end
 				end
+			end
+			-- the class's three Monarchs, above S: their outfits go on by themselves with the crown
+			local mineFirst = false
+			for _, set in Looks.crownSets(cls) do
+				mineFirst = mineFirst or set.id == crownId
+			end
+			if not mineFirst then
+				crownAt = order + 1
+				order += 2
+			end
+			local lab = make("Frame", { Name = "SetLine", LayoutOrder = crownAt, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
+			make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "MONARCHS · ABOVE S", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12 }, lab)
+			local g = grid(body, crownAt + 1, UDim2.fromOffset(236, 62), 6)
+			for i, set in Looks.crownSets(cls) do
+				local held = crownId == set.id
+				local mine = held or (Unlocks ~= nil and owned[Unlocks.crownKey(set.id)] == true)
+				local hue = Color3.fromHex(set.paint.trim)
+				local b = make("TextButton", { Name = "CrownSet", LayoutOrder = i, BackgroundColor3 = CARD, Text = "", AutoButtonColor = true }, g)
+				b:SetAttribute("Set", "crown:" .. set.id)
+				b:SetAttribute("Locked", not mine)
+				corner(b, 8)
+				stroke(b, if held and crownOn then hue else C.stroke, if mine then 0.2 else 0.75, if held and crownOn then 2 else 1)
+				local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = hue:Lerp(Color3.new(0, 0, 0), 0.6), Text = "M", TextColor3 = hue, FontFace = F.uiBold, TextSize = 13 }, b)
+				corner(badge, 100)
+				local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if mine then C.text else C.sub, FontFace = F.uiBold, TextSize = 13, TextScaled = true }, b)
+				make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, setName)
+				local say = if held and crownOn then "You wear it. Tap for your own clothes." elseif held then "Yours. Tap to wear your crown." elseif mine then "Yours. Tap to wear it as clothes." else "Become " .. set.name .. " to get it."
+				make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = say, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, b)
+				b.Activated:Connect(function()
+					if held then
+						-- (on or off, over the clothes as they are)
+						crownOn, crownTouched = not crownOn, true
+						previewRank, lastPick = nil, nil
+						paintStage()
+						rebuild()
+						renderTab()
+						status.Text = if crownOn then "Your crown is on. Save to keep it so." else "Your own clothes. Save to keep them on."
+						return
+					end
+					remember()
+					local new = Looks.crowned(snapshot(), set.id)
+					new.gear = "none"
+					if crownOn then
+						crownOn, crownTouched = false, true
+					end
+					setLook(new)
+					lastPick = nil
+					status.Text = if mine then set.name .. ": yours to wear." else set.name .. ": tried on. Become " .. set.name .. " to keep it."
+				end)
 			end
 		end
 	end
@@ -1051,8 +1063,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			return
 		end
 		status.Text = "Saving..."
-		local res = call("r6Save", { look = look })
+		local res = call("r6Save", { look = look, crown = if crownTouched then crownOn else nil })
 		if res and res.ok then
+			owned = if type(res.owned) == "table" then res.owned else owned
 			local tried = Unlocks ~= nil and select(2, Unlocks.restrict(look, owned)) == true
 			look = Looks.clean(res.look or look)
 			savedLook = look
@@ -1163,6 +1176,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			won = tonumber(res.won)
 			myGear = if type(res.gear) == "table" then res.gear else nil
 			myWorn = if type(res.worn) == "table" then res.worn else nil
+			if type(res.crown) == "table" and Looks.crownSet(res.crown.id) then
+				crownId, crownOn, crownTouched = res.crown.id, res.crown.on == true, false
+			end
 			manaChip.Text = mana .. " MANA"
 		end
 		if type(myClass) ~= "string" or not Looks.find("CLASSES", myClass) then

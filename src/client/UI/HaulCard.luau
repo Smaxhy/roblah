@@ -9,7 +9,9 @@
 		card:finish()      everything as it ends
 		card.done          it has all been shown
 	clear: server/HunterLive/ClearHaul.view: { grade, parts, par, seconds, streak, record, first,
-	       bonus = { grade, streak, first }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo } }
+	       bonus = { grade, streak, first }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
+	       list = { { id?, kind, name, rank?, n } } } }. No grade (you left, or lost it): the haul alone.
+	o: most = things shown by name (6), tall = the list scrolls inside this height
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -20,7 +22,7 @@ local new = Kit.new
 
 local HaulCard = {}
 HaulCard.__index = HaulCard
-HaulCard.ITEMS = 5 -- (pictures at most; the rest is a number)
+HaulCard.ITEMS = 6 -- (things shown at most; the rest is a number)
 
 local GRADE = { S = T.gold, A = T.orange, B = T.violet, C = T.blue, D = T.silver }
 local WORD = { S = "FLAWLESS", A = "GREAT CLEAR", B = "SOLID CLEAR", C = "CLEARED", D = "BARELY" }
@@ -70,31 +72,34 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 	end
 
 	-- THE GRADE, stamped, and why
-	local head = new("Frame", { Name = "Grade", BackgroundColor3 = T.white, BackgroundTransparency = 0.1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if wide then 64 else 54), LayoutOrder = 1, ZIndex = z, Parent = root }, {
-		Kit.corner(10),
-		new("UIStroke", { Color = color, Transparency = 0.45, Thickness = 1 }),
-		new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.panelHi, 0.72), C.panelHi) }),
-	})
-	local letter = text({ Name = "Letter", Text = clear.grade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 36, 0.5, 0), Size = UDim2.fromOffset(60, 60), FontFace = F.title, TextSize = if wide then 48 else 34, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 2, Parent = head })
-	local scale = new("UIScale", { Scale = 1, Parent = letter })
-	text({ Name = "Word", Text = WORD[clear.grade] or "CLEARED", Position = UDim2.fromOffset(74, if wide then 11 else 8), Size = UDim2.new(1, -84, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = z + 1, Parent = head })
-	local p = clear.parts or {}
-	local why = {
-		clock(clear.seconds or 0) .. (if clear.record then ", your best yet" elseif (p.time or 0) >= 1 then ", fast" else ""),
-		if (p.hits or 0) >= 0.95 then "hardly hit" elseif (p.hits or 0) >= 0.5 then "some hits taken" else "hit hard",
-		if (p.falls or 1) >= 1 then nil else "fell once",
-	}
-	local said = {}
-	for i = 1, 3 do
-		if why[i] then
-			table.insert(said, why[i])
+	local head: any = nil
+	if clear.grade then
+		head = new("Frame", { Name = "Grade", BackgroundColor3 = T.white, BackgroundTransparency = 0.1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if wide then 64 else 54), LayoutOrder = 1, ZIndex = z, Parent = root }, {
+			Kit.corner(10),
+			new("UIStroke", { Color = color, Transparency = 0.45, Thickness = 1 }),
+			new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.panelHi, 0.72), C.panelHi) }),
+		})
+		local letter = text({ Name = "Letter", Text = clear.grade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 36, 0.5, 0), Size = UDim2.fromOffset(60, 60), FontFace = F.title, TextSize = if wide then 48 else 34, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 2, Parent = head })
+		local scale = new("UIScale", { Scale = 1, Parent = letter })
+		text({ Name = "Word", Text = WORD[clear.grade] or "CLEARED", Position = UDim2.fromOffset(74, if wide then 11 else 8), Size = UDim2.new(1, -84, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = z + 1, Parent = head })
+		local p = clear.parts or {}
+		local why = {
+			clock(clear.seconds or 0) .. (if clear.record then ", your best yet" elseif (p.time or 0) >= 1 then ", fast" else ""),
+			if (p.hits or 0) >= 0.95 then "hardly hit" elseif (p.hits or 0) >= 0.5 then "some hits taken" else "hit hard",
+			if (p.falls or 1) >= 1 then nil else "fell once",
+		}
+		local said = {}
+		for i = 1, 3 do
+			if why[i] then
+				table.insert(said, why[i])
+			end
 		end
+		text({ Name = "Why", Text = table.concat(said, "  ·  "), Position = UDim2.fromOffset(74, if wide then 33 else 28), Size = UDim2.new(1, -84, 0, 18), FontFace = F.uiMedium, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = head })
+		beat(0.25, 0.32, function(k)
+			letter.TextTransparency = 1 - math.min(1, k * 2)
+			scale.Scale = 2.4 - 1.4 * out(k)
+		end, "slam")
 	end
-	text({ Name = "Why", Text = table.concat(said, "  ·  "), Position = UDim2.fromOffset(74, if wide then 33 else 28), Size = UDim2.new(1, -84, 0, 18), FontFace = F.uiMedium, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = head })
-	beat(0.25, 0.32, function(k)
-		letter.TextTransparency = 1 - math.min(1, k * 2)
-		scale.Scale = 2.4 - 1.4 * out(k)
-	end, "slam")
 
 	-- THE PAY, counting up
 	local tiles = {}
@@ -112,7 +117,7 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		local n = text({ Name = "Value", Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 0, 24), FontFace = F.title, TextSize = 22, TextColor3 = tile[3], TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = c })
 		text({ Name = "What", Text = tile[1], Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 14), TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = c })
 		beat(0.65 + (i - 1) * 0.18, 0.7, function(k)
-			n.Text = (if tile[2] > 0 then "+" else "") .. tile[4](tile[2] * out(k))
+			n.Text = (if tile[2] > 0 then "+" else "") .. tile[4](if k >= 1 then tile[2] else tile[2] * out(k))
 		end, "tick")
 	end
 	-- what the bonuses were (in the crystals already)
@@ -133,33 +138,58 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		end)
 	end
 
-	-- WHAT YOU FOUND, one after another
-	local items = haul.items or {}
+	-- WHAT YOU FOUND, one after another: its picture, its name, its rank's colour
+	local list = haul.list
+	if type(list) ~= "table" then
+		list = {}
+		for _, id in haul.items or {} do
+			table.insert(list, { kind = "item", id = id, name = tostring(id), n = 1 })
+		end
+	end
 	local at = 1.6
-	if #items > 0 then
-		local size = if wide then 68 else 54
-		local shelf = new("Frame", { Name = "Items", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, size), LayoutOrder = 4, ZIndex = z, Parent = root }, {
-			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-		})
-		for i = 1, math.min(#items, HaulCard.ITEMS) do
-			local slot = new("Frame", { Name = "Item", BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size), LayoutOrder = i, ZIndex = z, Parent = shelf })
-			local face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = slot }, { Kit.corner(10), new("UIStroke", { Color = T.gold, Thickness = 2 }) })
-			local last = i == HaulCard.ITEMS and #items > HaulCard.ITEMS
-			if last then
-				text({ Text = "+" .. (#items - i + 1), Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 1, Parent = face })
+	if #list > 0 then
+		local most = o.most or HaulCard.ITEMS
+		local high = if wide then 40 else 36
+		local shown = if #list > most then most - 1 else #list
+		local rows = math.ceil(math.min(#list, most) / 2)
+		local tall = rows * (high + 6) - 6
+		local cut = o.tall ~= nil and tall > o.tall
+		local shelf = new(if cut then "ScrollingFrame" else "Frame", { Name = "Items", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if cut then o.tall else tall), LayoutOrder = 4, ZIndex = z, Parent = root })
+		if cut then
+			shelf.CanvasSize = UDim2.fromOffset(0, tall)
+			shelf.ScrollBarThickness = 3
+		end
+		for i = 1, math.min(#list, most) do
+			local it = list[i]
+			local rest = i > shown
+			local col = if rest or not it.rank then C.text else Theme.rankColors[math.clamp(math.floor(tonumber(it.rank) or 1), 1, 6)]
+			local slot = new("Frame", {
+				Name = "Item", BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = z, Parent = shelf,
+				Position = UDim2.new(((i - 1) % 2) * 0.5, if i % 2 == 0 then 3 else 0, 0, math.floor((i - 1) / 2) * (high + 6)),
+				Size = UDim2.new(if #list == 1 then 1 else 0.5, if #list == 1 then 0 elseif cut then -5 else -3, 0, high),
+			}, { Kit.corner(8), new("UIStroke", { Color = col, Transparency = 0.55, Thickness = 1 }) })
+			local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(high - 6, high - 6), ZIndex = z + 1, Parent = slot })
+			if rest then
+				text({ Name = "Name", Text = string.format("and %d more, in your bag", #list - shown), Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), TextWrapped = true, TextColor3 = C.sub, ZIndex = z + 1, Parent = slot })
 			else
-				pcall(function()
-					require(script.Parent.ItemPreview).item(face, items[i], { size = UDim2.fromScale(1, 1), zIndex = z + 1 })
+				-- (a picture that can't be drawn leaves its place in the rank's colour; the name is there)
+				local ok = it.kind ~= "part" and pcall(function()
+					require(script.Parent.ItemPreview).item(face, if it.kind == "core" then { kind = "core", grade = it.rank } else it.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = z + 1 })
 				end)
+				if not ok then
+					new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.45, 0.45), Rotation = 45, BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z + 1, Parent = face })
+				end
+				text({ Name = "Name", Text = tostring(it.name) .. (if (tonumber(it.n) or 1) > 1 then "  x" .. it.n else ""), Position = UDim2.fromOffset(high + 3, 1), Size = UDim2.new(1, -high - 8, 1, -2), TextColor3 = col:Lerp(T.white, 0.25), TextSize = if #tostring(it.name) > 22 then 12 else 13, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
 			end
-			local flash = new("Frame", { Name = "Flash", BackgroundColor3 = T.white, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 6, Parent = face }, { Kit.corner(10) })
-			beat(at, 0.34, function(k)
-				-- (it turns over: thin, then wide, and the light goes)
-				face.Visible = k > 0
-				face.Size = UDim2.fromScale(math.max(0.04, out(k)), 0.85 + 0.15 * out(k))
+			local flash = new("Frame", { Name = "Flash", BackgroundColor3 = T.white, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 6, Parent = slot }, { Kit.corner(8) })
+			local full = slot.Size
+			beat(at, 0.3, function(k)
+				-- (it opens out from its left, and the light goes)
+				slot.Visible = k > 0
+				slot.Size = UDim2.new(full.X.Scale * math.max(0.1, out(k)), full.X.Offset, 0, high)
 				flash.BackgroundTransparency = math.clamp(k * 1.2, 0, 1)
 			end, if i == 1 then "card" else "pickup")
-			at += 0.26
+			at += 0.2
 		end
 	end
 
@@ -190,11 +220,13 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		warn("[HaulCard] the level bar could not be drawn")
 	end
 	-- (a tap on it: all of it, now)
-	local tap = new("TextButton", { Name = "Skip", AutoButtonColor = false, BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = z + 8, Parent = head })
-	tap:SetAttribute("UiSoundsOff", true)
-	tap.Activated:Connect(function()
-		self:finish()
-	end)
+	local tap = head and new("TextButton", { Name = "Skip", AutoButtonColor = false, BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = z + 8, Parent = head })
+	if tap then
+		tap:SetAttribute("UiSoundsOff", true)
+		tap.Activated:Connect(function()
+			self:finish()
+		end)
+	end
 	if Motion.reduced() then
 		self:finish()
 	end
@@ -236,6 +268,43 @@ function HaulCard:finish()
 		end
 	end
 	self.done = true
+end
+
+-- THE SAME FACTS IN PLAIN WORDS, for when the drawn one fails: a label and nothing else, so there is
+-- nothing in it to go wrong
+function HaulCard.plain(parent: Instance, clear: any, o: any): any
+	local Gains = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.GateGains)
+	local lines = Gains.lines(clear and clear.haul, Format.moneyShort, levelOf)
+	if #lines == 0 then
+		lines[1] = Gains.nothing(clear and clear.haul)
+	end
+	local l = Instance.new("TextLabel")
+	l.Name = "Plain"
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.new(1, 0, 0, 18 * #lines)
+	l.LayoutOrder = (o and o.order) or 5
+	l.ZIndex = (o and o.z) or 21
+	l.FontFace = F.uiBold
+	l.TextSize = 14
+	l.TextColor3 = C.text
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextWrapped = true
+	l.Text = table.concat(lines, "\n")
+	l.Parent = parent
+	return { root = l, done = true, step = function() end, finish = function() end }
+end
+-- the drawn one, or the plain one: never nothing
+function HaulCard.make(parent: Instance, clear: any, o: any): any
+	local ok, card = pcall(HaulCard.new, parent, clear, o)
+	if ok then
+		return card
+	end
+	warn("[HaulCard] " .. tostring(card))
+	local half = parent:FindFirstChild("Haul")
+	if half then
+		half:Destroy()
+	end
+	return HaulCard.plain(parent, clear, o)
 end
 
 return HaulCard

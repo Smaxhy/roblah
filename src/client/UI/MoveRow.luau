@@ -83,6 +83,7 @@ function MoveRow.new(o: any): Frame
 		Kit.list(6),
 	})
 	-- its mark on a plate of its element's colour with its rank's letter, its name, its numbers
+	-- (a narrow screen: the numbers have a line of their own, whole)
 	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 1, ZIndex = Z, Parent = row })
 	local plate = new("Frame", { Name = "Plate", Size = UDim2.fromOffset(48, 48), BackgroundColor3 = C.panelLo:Lerp(lit, 0.22), BorderSizePixel = 0, ZIndex = Z + 1, Parent = top }, { Kit.corner(8), new("UIStroke", { Color = lit, Transparency = 0.45 }) })
 	local icon = MoveIcon.make(ab.shape, 30, if o.unlocked then col:Lerp(C.text, 0.35) else C.faint, ab.kind)
@@ -90,8 +91,8 @@ function MoveRow.new(o: any): Frame
 	icon.Parent = plate
 	Kit.raise(icon, Z + 2)
 	new("TextLabel", { Name = "Rank", Position = UDim2.fromOffset(3, 1), Size = UDim2.fromOffset(16, 15), BackgroundTransparency = 1, Text = o.letter or "", TextColor3 = lit:Lerp(C.text, 0.5), FontFace = F.display, TextSize = 12, ZIndex = Z + 3, Parent = plate })
-	new("TextLabel", { Name = "Name", Position = UDim2.fromOffset(60, 2), Size = UDim2.new(1, -172, 0, 24), BackgroundTransparency = 1, Text = ab.name, TextColor3 = if o.unlocked then C.text else C.sub, FontFace = F.title, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = top })
-	new("TextLabel", { Name = "Numbers", Position = UDim2.fromOffset(60, 26), Size = UDim2.new(1, -172, 0, 18), BackgroundTransparency = 1, Text = o.numbers, TextColor3 = lit:Lerp(C.text, 0.4), FontFace = F.uiBold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = top })
+	new("TextLabel", { Name = "Name", Position = UDim2.fromOffset(60, if wide then 2 else 12), Size = UDim2.new(1, -172, 0, 24), BackgroundTransparency = 1, Text = ab.name, TextColor3 = if o.unlocked then C.text else C.sub, FontFace = F.title, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = top })
+	new("TextLabel", { Name = "Numbers", LayoutOrder = 2, Position = UDim2.fromOffset(60, 26), Size = if wide then UDim2.new(1, -172, 0, 18) else UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = o.numbers, TextColor3 = lit:Lerp(C.text, 0.4), FontFace = F.uiBold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = if wide then top else row })
 	if o.unlocked then
 		local b = Kit.button({ name = "Use", text = if o.equipped then "In use" else "Use on " .. o.slot, plain = true, style = if o.equipped then "secondary" else "primary", enabled = not o.equipped, textSize = 14, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), size = UDim2.fromOffset(98, 44), zIndex = Z + 1, parent = top, onClick = o.onUse })
 		b.Parent = top
@@ -100,8 +101,8 @@ function MoveRow.new(o: any): Frame
 	end
 	local say, tags = MoveRow.read(ab)
 	local inset = if wide then 60 else 0
-	new("TextLabel", { Name = "What", LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = say, TextColor3 = if o.unlocked then C.text else C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = row }, { new("UIPadding", { PaddingLeft = UDim.new(0, inset) }) })
-	local line = new("Frame", { Name = "Tags", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = Z, Parent = row }, {
+	new("TextLabel", { Name = "What", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = say, TextColor3 = if o.unlocked then C.text else C.sub, FontFace = F.uiMedium, TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = row }, { new("UIPadding", { PaddingLeft = UDim.new(0, inset) }) })
+	local line = new("Frame", { Name = "Tags", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = Z, Parent = row }, {
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 		new("UIPadding", { PaddingLeft = UDim.new(0, inset) }),
 	})

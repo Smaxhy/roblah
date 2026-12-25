@@ -1800,6 +1800,13 @@ theme file, a line in `DungeonPlaces`, `PlaceKin.LIKE` (which older kind lends i
 `BossLooks`, `BossBook`, `EncounterScore`, and its own thing in `DungeonOwn`; `tests/gate_turns_check own` and
 `tests/dungeon_types_check` say what is missing.
 
+**What stands out on their floors** (`HunterLive/DungeonStands.luau`): in those six, two or three great things of the
+place's own stand in the open (a carousel, rows of desks, a fallen mast in its rigging, a grand piano, a telescope, a
+broken hourglass) as cover you can walk round on every side that isn't a wall. The middle stays clear from door to
+door, a boss's room keeps more, and their parts come out of the room's budget. Another kind of place gets some by a
+list of pieces in `KIND`; `tests/dungeon_build_check <theme>` says when one is in the way.
+`tests/dungeon_types_check places a,b` checks only the kinds you name.
+
 ## 23. The pace: from one fight to the next
 
 What a player waits for, walks through or presses for nothing, and the tests that keep it short.

@@ -1142,7 +1142,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			m.model:SetAttribute("BossMotion", "overture")
 			m.model:SetAttribute("BossImpact", workspace:GetServerTimeNow() + score.speed)
 		end)
-		fight.castAt = now + (if hot then 5.5 else 7.5)
+		fight.castAt = now + (if hot then 5.5 else 7.5) * (if X.wild(fight) then HARD.frenzy.pace else 1)
 		m.busyUntil = now + 3
 		for _, p in team do
 			tools.tell(p, { fx = "overture", score = score, at = pack3(here) })

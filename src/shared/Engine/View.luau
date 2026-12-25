@@ -554,6 +554,8 @@ function View.view(self: any, life: any): any
 	v.stash = self:stashView(life)
 	v.loadouts = self:loadoutsView(life)
 	v.bag = Bag.view(life)
+	local weak, weakPay = self:weakGear(life)
+	v.weak = if #weak > 1 then { n = #weak, pay = weakPay } else nil
 	v.sets = {}
 	for _, s in self:activeSets(life) do
 		table.insert(v.sets, { id = s.id, name = s.name, pieces = s.pieces, desc = s.bonus.desc })

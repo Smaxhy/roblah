@@ -537,7 +537,7 @@ return {
 	-- "rolls:N", "boost:heal", "boost:ahn:N", or a look ("outfit:color_coat", "body:feminine").
 	-- expires = a Unix time (os.time()) after which the code stops working; leave it out to keep it.
 	codes = {
-		WELCOME = { grants = { "lunacy:60", "light:5" }, note = "Welcome to the City: 60 Lunacy and 5 Light." },
+		WELCOME = { grants = { "lunacy:60", "light:5" }, note = "Welcome, Hunter. A little to start with." },
 	},
 
 	store = {

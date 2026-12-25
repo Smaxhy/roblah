@@ -27,6 +27,10 @@
 	THE SETTING (settings.notices): "all" shows news too, "important" is the default, "quiet" shows
 	only danger and the answers to your own presses. Everything missed is on the news page.
 
+	THE CARD THAT WAITS FOR AN ANSWER (Notices.hold): what a Gate gave you, once you're outside. It has
+	no clock and no fight sends it away: it's there until you press OK. One at a time; it waits for a
+	scene, a window or a Gate to be over, comes back if its screen goes, and while it's up the cards wait.
+
 	THE MIDDLE of the screen belongs to four things: death, a rank-up, a class upgrade, a Gate
 	cleared (Notices.MIDDLE; UI/Moments asks).
 
@@ -68,6 +72,8 @@ local lastSum = -1000
 local line: any = nil -- the fight's line: { m, rank, at, untilT }
 local nextLine: any = nil
 local running = false
+local held: any = nil -- { n, card }: the card that waits for an answer
+local after: { any } = {} -- (and those behind it: straight from one Gate into the next, twice)
 
 Notices.log = {} :: { any } -- newest first: { title, text, tone, at, count, new }
 Notices.unread = 0
@@ -407,6 +413,8 @@ function Notices.clear()
 end
 function Notices.reset()
 	Notices.clear()
+	held = nil
+	table.clear(after)
 	table.clear(places)
 	table.clear(Notices.log)
 	Notices.unread = 0
@@ -564,6 +572,73 @@ local function sum()
 	end
 end
 
+-- ── the card that waits for an answer ──
+-- { key, draw(done, texts) -> { close, alive }, plain(done, texts) -> the same, simpler, title, text,
+--   window? = () -> boolean: is a window in its way }
+function Notices.hold(n: any)
+	-- (what the fight brought and nothing has shown yet: its words go on the card, the rest is on it)
+	local texts = {}
+	for _, t in (bag and bag.texts) or {} do
+		table.insert(texts, t.text)
+	end
+	bag = nil
+	if held then
+		table.insert(after, { n = n, texts = texts })
+		if #after > 3 then
+			table.remove(after, 1)
+		end
+	else
+		held = { n = n, texts = texts }
+	end
+	ensure()
+end
+function Notices.holding(): any
+	return held and held.n
+end
+local function holdStep()
+	local h = held
+	if h.card then
+		local ok, up = pcall(h.card.alive)
+		if ok and up then
+			return
+		end
+		h.card = nil -- (its screen went without an answer: it comes back)
+	end
+	for name, fn in busy do
+		-- (what counts as a window in its way is the card's own word: n.window)
+		local ok, v = pcall(if name == "window" and h.n.window then h.n.window else fn)
+		if ok and v == true then
+			return
+		end
+	end
+	if Notices.fighting() then
+		return
+	end
+	local function done()
+		if held == h then
+			held = table.remove(after, 1)
+			freeAt = clock() + Notices.GAP
+		end
+		if h.card then
+			pcall(h.card.close)
+		end
+	end
+	Notices.stats.cards += 1
+	for _, draw in { h.n.draw or false, h.n.plain or false } do
+		if draw then
+			local ok, card = pcall(draw, done, h.texts)
+			if ok and card then
+				h.card = card
+				return
+			end
+			warn("[Notices] a card that couldn't be drawn: " .. tostring(card))
+		end
+	end
+	-- (neither: the same facts as an ordinary card)
+	held = table.remove(after, 1)
+	Notices.send({ level = "important", tone = "good", key = h.n.key, title = h.n.title, text = h.n.text, hold = 20 })
+end
+
 -- ── the fight's one line ──
 -- { title, sub?, color?, hold?, rank = 1 (nice to know) | 2 | 3 (act now) }
 function Notices.fight(m: any)
@@ -603,6 +678,9 @@ function Notices.step()
 			Notices.fight(x.m)
 		end
 	end
+	if held then
+		holdStep()
+	end
 	if bag then
 		sum()
 	end
@@ -632,7 +710,7 @@ ensure = function()
 	end
 	running = true
 	task.spawn(function()
-		while cur or #queue > 0 or bag or nextLine do
+		while cur or #queue > 0 or bag or nextLine or held do
 			task.wait(0.15)
 			local ok, err = pcall(Notices.step)
 			if not ok then

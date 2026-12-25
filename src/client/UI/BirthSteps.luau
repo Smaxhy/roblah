@@ -577,7 +577,7 @@ function BirthSteps.new(ctx, hooks)
 					Parent = b,
 				})
 				local scale = popIn(b, i)
-				Motion.attach(b, { hover = 1.03, press = 0.95 })
+				Motion.attach(b, { press = 0.95 })
 				b.Activated:Connect(function()
 					if pickCountry == c.id then
 						return
@@ -666,7 +666,7 @@ function BirthSteps.new(ctx, hooks)
 				Kit.text({ Name = "CityGuilds", Text = Format.color("Guilds here:", C.faint) .. " " .. Format.escape(table.concat(guildNames(d.guilds), ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, Parent = b })
 			end
 			local scale = popIn(b, i)
-			Motion.attach(b, { hover = 1.01, press = 0.97 })
+			Motion.attach(b, { press = 0.97 })
 			b.Activated:Connect(function()
 				if pickDistrict == d.id then
 					return
@@ -846,7 +846,7 @@ function BirthSteps.new(ctx, hooks)
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = b,
 			})
-			Motion.attach(b, { hover = 1.02, press = 0.96 })
+			Motion.attach(b, { press = 0.96 })
 			b.Activated:Connect(function()
 				if on or not cid then
 					return

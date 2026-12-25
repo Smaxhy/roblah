@@ -286,12 +286,12 @@ local THEMES: { [string]: any } = {
 	lilypond = D(rgb(112, 120, 128), rgb(168, 144, 158), 0.2, rgb(255, 248, 244), 0.08, 0.16),
 	papergarden = D(rgb(104, 96, 98), rgb(188, 160, 140), 0.15, rgb(255, 250, 240), 0.08, 0.14),
 	-- what closed and never went home
-	funfair = D(rgb(130, 112, 118), rgb(150, 104, 132), 0.15, rgb(255, 248, 234), 0.09, 0.17),
-	nightschool = D(rgb(120, 118, 112), rgb(126, 132, 122), 0.15, rgb(236, 244, 255), 0.09, 0.1, { exposure = 0.04, lamp = 0.4 }),
-	wreck = D(rgb(118, 112, 106), rgb(74, 110, 106), 0.18, rgb(255, 248, 234), 0.09, 0.12),
-	opera = D(rgb(130, 108, 102), rgb(134, 72, 74), 0.15, rgb(255, 248, 236), 0.09, 0.15),
-	observatory = D(rgb(114, 122, 156), rgb(70, 88, 158), 0.16, rgb(248, 250, 255), 0.09, 0.14, { exposure = 0.04, lamp = 0.4 }),
-	hourglass = D(rgb(130, 116, 100), rgb(196, 152, 104), 0.18, rgb(255, 250, 236), 0.09, 0.13, { exposure = 0.04, lamp = 0.4 }),
+	funfair = D(rgb(114, 100, 132), rgb(92, 58, 112), 0.15, rgb(255, 248, 238), 0.11, 0.14, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),
+	nightschool = D(rgb(103, 114, 118), rgb(66, 84, 84), 0.15, rgb(252, 251, 244), 0.11, 0.1, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),
+	wreck = D(rgb(104, 110, 116), rgb(40, 84, 84), 0.18, rgb(255, 249, 240), 0.11, 0.12, { exposure = 0.24, lamp = 0.8, lampRange = 46 }),
+	opera = D(rgb(119, 100, 112), rgb(92, 40, 48), 0.15, rgb(255, 248, 240), 0.11, 0.13, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),
+	observatory = D(rgb(104, 107, 132), rgb(38, 50, 112), 0.16, rgb(252, 250, 252), 0.11, 0.13, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),
+	hourglass = D(rgb(115, 105, 120), rgb(126, 78, 62), 0.18, rgb(255, 249, 240), 0.11, 0.12, { exposure = 0.24, lamp = 0.8, lampRange = 46 }),
 	-- S's own
 	leviathan = D(rgb(120, 96, 108), rgb(84, 48, 66), 0.21, rgb(255, 244, 246), 0.1, 0.16),
 	upturned = D(rgb(106, 112, 142), rgb(76, 82, 132), 0.17, rgb(250, 248, 255), 0.09, 0.14),

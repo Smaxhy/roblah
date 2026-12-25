@@ -771,7 +771,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			LayoutOrder = 4,
 			Parent = head,
 		}, { Kit.round(), Kit.padding(0, 22, 0, 22), Kit.stroke(color, 1, 0.4) })
-		Motion.attach(read, { hover = 1.04, press = 0.94 })
+		Motion.attach(read, { press = 0.94 })
 		read.Activated:Connect(function()
 			open = not open
 			read.Text = if open then "CLOSE" else "READ"

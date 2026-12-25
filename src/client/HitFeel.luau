@@ -62,6 +62,13 @@ local function grips(): any
 	end
 	return gripsMod or nil
 end
+local bodyMod: any = nil
+local function bodies(): any
+	if bodyMod == nil then
+		bodyMod = shared("FoeBody") or false
+	end
+	return bodyMod or nil
+end
 -- (tests hand them over)
 function HitFeel.use(t: any)
 	feelMod = t.feel or feelMod
@@ -671,11 +678,22 @@ function HitFeel.reach(model: any, info: any): boolean
 	if look.Magnitude < 1e-3 then
 		return false
 	end
+	local B = bodies()
 	for m, r in foes() do
 		local mr = r and r.root
 		if mr and mr.Parent and not r.deathT and (mr.Position - root.Position).Magnitude < 40 then
 			if G.inReach(family, info and info.heavy, mr.Position - root.Position, look.Unit, tonumber((m :: any):GetAttribute("Size")) or 1) then
 				return true
+			end
+			-- (a boss's body, met at its edge as the server counts it: Hunter/FoeBody)
+			if B then
+				local body = { model = { PrimaryPart = mr } }
+				local d, up = B.off(body, root.Position)
+				local off = mr.Position - root.Position
+				local flat = Vector3.new(off.X, 0, off.Z)
+				if up < 4 and d < (G.hitbox(family, info and info.heavy)) and (d < 1.5 or look.Unit:Dot(flat.Unit) > 0.35) then
+					return true
+				end
 			end
 		end
 	end
@@ -698,6 +716,7 @@ function HitFeel.stepIn(model: any, heavy: boolean?)
 	local reach = G.hitbox(family, heavy)
 	local look = root.CFrame.LookVector
 	local gap = nil
+	local B = bodies()
 	for m, r in foes() do
 		local mr = r and r.root
 		if mr and mr.Parent and not r.deathT then
@@ -705,6 +724,9 @@ function HitFeel.stepIn(model: any, heavy: boolean?)
 			local flat = Vector3.new(off.X, 0, off.Z)
 			if flat.Magnitude > 0.5 and look:Dot(flat.Unit) > 0.7 then
 				local g = flat.Magnitude - (tonumber((m :: any):GetAttribute("Size")) or 1) * 1.6
+				if B then
+					g = math.min(g, (B.off({ model = { PrimaryPart = mr } }, root.Position)))
+				end
 				if not gap or g < gap then
 					gap = g
 				end
