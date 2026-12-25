@@ -5073,6 +5073,21 @@ function Dungeon.install(L: any)
             inst.scanners[step]={part=beacon,read=recover,stage=index,prompt=q}
         end
     end
+	-- who waits behind a Gate nobody has gone into yet, and its boss: what its place and rank say
+	function D.kindsFor(typeId: string?, rank: number, kind: string?): { string }
+		local out: { string } = {}
+		pcall(function()
+			local theme = if kind == "red" then "redforest" else Builder.themeFor({ kind = kind or "raid", rank = rank, dungeon = typeId })
+			for _, k in Builder.monstersFor(theme, rank) or {} do
+				table.insert(out, k)
+			end
+			local boss = typeId and Builder.Types and Builder.Types.bossFor(typeId, rank, kind == "red")
+			if boss then
+				table.insert(out, boss)
+			end
+		end)
+		return out
+	end
 	-- who waits in it, bosses too, each once
 	function D.kindsIn(inst: any): { string }
 		local out: { string } = {}

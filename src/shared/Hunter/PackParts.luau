@@ -6,8 +6,9 @@
 	meets, it asks for here, a mesh at a time, many in one request.
 
 	WHAT IS SEEN UNTIL IT COMES: a person is in their simpler shape (Hunter/GarbFar, which goes with
-	the game); a Gate's monsters are asked for behind its loading screen, and one met before its model
-	is here comes out of a dark mist (MonsterKit.veil); an effect has Roblox's own soft pictures.
+	the game); a Gate's monsters and its boss are asked for while you walk to its door, and one met
+	before its model is here is a shadow in a dark mist (MonsterKit.veil); an effect has Roblox's own
+	soft pictures. Weapons go with the game: nobody's hand is ever empty.
 
 		PackParts.away(pack)                      the server keeps this pack's data (false in the
 		                                          tests and in Studio's edit mode: it's beside the index)
@@ -33,7 +34,7 @@ PackParts.YOU, PackParts.NEAR, PackParts.LATER = 1, 2, 3
 PackParts.REMOTE = "ModelParts" -- (the RemoteFunction beside this module: server/ModelParts makes it)
 PackParts.TRIES = 3
 PackParts.PAUSE = { 1, 4 } -- seconds before the second and the third try
-PackParts.TIMEOUT = 25 -- seconds a request may take
+PackParts.TIMEOUT = 10 -- seconds a request may take
 PackParts.AGAIN = 60 -- seconds before what couldn't come may be asked for again
 PackParts.FLIGHTS = 2 -- requests on their way at once
 PackParts.ROWS = 64 -- parts in one request (server/ModelParts takes no more)

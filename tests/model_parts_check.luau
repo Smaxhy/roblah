@@ -8,6 +8,7 @@
 	3. a client: asked once and kept, a whole figure in few requests, yours before the street's
 	4. a request that fails: twice more, then it's over for a while, and nothing breaks
 	5. the readers (Garb, MonsterKit, the pictures) get the same meshes this way
+	6. a monster met before its model is here is a shadow in a mist: never plain blocks, never unseen
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -248,6 +249,33 @@ local Pack = Loader.require(Hunter.FxTexturePack)
 Pack.want({ "glow" })
 local okP, px = pcall(Pack.decode, "glow", { verify = true })
 check(okP and px ~= nil, "an effect's picture", px)
+
+print("6. met before its model is here")
+do
+	local ws = roblox.Instance.new("Folder")
+	local model = roblox.Instance.new("Model")
+	local root = roblox.Instance.new("Part")
+	root.Name, root.Parent = "HumanoidRootPart", model
+	local arm = roblox.Instance.new("Part")
+	arm.Name, arm.Parent = "Arm", model
+	Loader.globals.workspace = ws
+	for _, n in { "NumberRange", "NumberSequenceKeypoint" } do
+		Loader.globals[n] = (roblox :: any)[n]
+	end
+	Loader.globals.Instance = roblox.Instance
+	Loader.clear()
+	local Mk2 = Loader.require(Hunter.MonsterKit)
+	Mk2.veil(model)
+	check(model:FindFirstChild("Shadow") == nil, "in a picture on a screen: as it was")
+	model.Parent = ws
+	Mk2.veil(model)
+	local dark = model:FindFirstChild("Shadow")
+	check(dark and dark.FillTransparency == 0 and root:FindFirstChild("Veil") ~= nil, "in the world: a dark shadow in a mist, not its plain blocks")
+	check(arm.Transparency == 0 and root.Transparency == 0, "and never unseen: what can hit you is there to see")
+	model.Parent = nil
+	task.wait(0.2)
+	check(model:FindFirstChild("Shadow") == nil, "gone with it")
+end
 
 print(if failures == 0 then "\nThe models' data comes when it's needed." else string.format("\n%d failure(s)", failures))
 process.exit(if failures > 0 then 1 else 0)
