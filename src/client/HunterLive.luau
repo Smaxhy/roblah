@@ -920,7 +920,12 @@ function HunterLive.start(opts: any?)
 		if type(d) ~= "table" then
 			return
 		end
-        if d.fx=="bagReward" then require(script.Parent.UI.CityBag).reward(gui,d) return end
+        if d.fx=="bagReward" then
+            -- (in a Gate, stones and crystals are the small lines at the side: UI/Pickups. A thing you found is still shown big)
+            local ch=player.Character
+            if d.item or d.gearId or not (ch and ch:GetAttribute("Dungeon")~=nil) then require(script.Parent.UI.CityBag).reward(gui,d) end
+            return
+        end
         if d.fx=="rangedShot" then
             local a,b=v3(d.at),v3(d.to)
             local cam=Workspace.CurrentCamera
@@ -1375,6 +1380,9 @@ function HunterLive.start(opts: any?)
 		end,
 		onAction = function(action: string, data: any?)
 			hudAction(action, data)
+		end,
+		scene = function(): boolean
+			return Cinematics.showing()
 		end,
 	})
 	HunterLive.hud = hud
@@ -2955,6 +2963,19 @@ function HunterLive.start(opts: any?)
 		if d.at and near(d.at) then
 			CombatFx.safe("potion", v3(d.at) + Vector3.new(0, 3, 0), nil)
 		end
+	end
+	-- something came into your bag: { money, crystals, potions, list, total }
+	function COMBAT_FX.got(d: any)
+		hud:got(d)
+	end
+	-- you're outside: WHAT YOU GOT, however you left (client/UI/GateCard)
+	function COMBAT_FX.gotOut(d: any)
+		hud.ending = nil
+		local s = hud.s.summary
+		if s and s.id == d.id then
+			hud:closeSummary() -- (this says all of it)
+		end
+		(require(script.Parent.UI.GateCard) :: any).show(d)
 	end
 	-- you pulled out and the others fight on: your own results
 	function COMBAT_FX.groupResults(d: any)

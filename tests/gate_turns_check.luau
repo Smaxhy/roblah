@@ -376,17 +376,25 @@ local function driver()
 			seen.ok = t.hits >= 1
 		end,
 		shake = function(_room, t)
+			-- (one of them led under it: nobody walks by themselves here, and a hall may have its posts far
+			-- from where they stand. With none left to run into, the hall is fought like any other)
+			local spent = true
 			for _, s in t.list do
 				if not s.at2 then
 					local m = first(_room)
-					if m and not seen.led then
-						m.lureAt, m.lureUntil = s.at, clock() + 3
+					if m then
+						m.model:PivotTo(CFrame.new(s.at + Vector3.new(4, 3, 0)))
 					end
 					put(s.at + Vector3.new(3, 3, 0))
+					spent = false
 					break
 				end
+				spent = spent and s.gone
 			end
 			seen.ok = t.hits >= 1
+			if spent and not seen.ok then
+				kill(_room.monsters)
+			end
 		end,
 		light = function(_room, t)
 			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -703,6 +711,7 @@ local function driver()
 				elseif b then
 					-- (rolled at it; what heals it is looked at elsewhere)
 					local low = hp0
+					kill(last.monsters, b.m) -- (its guards stand in the way of a keg, as they should)
 					for _, keg in last.turn.kegs or {} do
 						local at = b.m.model.PrimaryPart.Position
 						local way = (Vector3.new(at.X - keg.at.X, 0, at.Z - keg.at.Z)).Unit
@@ -720,12 +729,39 @@ local function driver()
 							low = math.min(low, b.m.hum.Health)
 						end
 					end
-					local lost = 1 - low / hp0
+					local lost = (hp0 - low) / b.m.hum.MaxHealth
 					local hit = 0
 					for _, keg in last.turn.kegs or {} do
 						hit += if keg.gone then 1 else 0
 					end
-					check(lost > 0.005 and lost < 0.2, string.format("kegs rolled at a boss (%d burst): %.1f%% of it", hit, lost * 100), string.format("kegs %d, shield %s, inert %.1f, boss at %.0f%%", #(last.turn.kegs or {}), tostring(b.m.gameShield or b.m.shieldHp), (b.m.inertUntil or 0) - clock(), b.m.hum.Health / b.m.hum.MaxHealth * 100))
+					check(lost >= 0.03 and lost <= 0.16, string.format("kegs rolled at a boss (%d burst): %.1f%% of it", hit, lost * 100), string.format("kegs %d, shield %s, inert %.1f, boss at %.0f%%", #(last.turn.kegs or {}), tostring(b.m.gameShield or b.m.shieldHp), (b.m.inertUntil or 0) - clock(), b.m.hum.Health / b.m.hum.MaxHealth * 100))
+					-- one keg, square on: a clear bite and seen to be; and never the last of it
+					kill(last.monsters, b.m)
+					last.turn = { id = "kegs", boss = true }
+					D.turns.wake(inst, last, clock())
+					local function one(k: number, from: number): (number, number)
+						b.m.hum.Health = b.m.hum.MaxHealth * from
+						b.m.turnBit, b.m.gameShield, b.m.inertUntil = nil, nil, 0
+						inst.game, inst.gameAt = nil, nil
+						local keg = last.turn.kegs[k]
+						b.m.model:PivotTo(CFrame.new(keg.at + Vector3.new(24, 3, 0)))
+						local was, worst = b.m.hum.Health, b.m.hum.Health
+						put(keg.at - Vector3.new(3, -3, 0))
+						for _ = 1, 20 do
+							heal()
+							wait(0.1)
+							worst = math.min(worst, b.m.hum.Health)
+							if keg.gone then
+								break
+							end
+						end
+						return (was - worst) / b.m.hum.MaxHealth, worst
+					end
+					local bit = one(1, 0.8)
+					check(bit >= 0.03 and bit <= 0.04, string.format("one, square on, takes %.1f%% of it", bit * 100), (b.m.busyUntil or 0) - clock())
+					check((b.m.busyUntil or 0) > clock(), "and it reels")
+					local _, left = one(#last.turn.kegs, 0.02)
+					check(left >= b.m.hum.MaxHealth * 0.0099 and not inst.done, string.format("the last of it is yours to take (%.1f%% left)", left / b.m.hum.MaxHealth * 100))
 				end
 				D.abandon(inst)
 				session.profile.Data.life.battle = nil

@@ -35,6 +35,10 @@
 
 local CombatDemo = {}
 
+local LOOT = {
+	{ kind = "item", id = "w_crystal_longsword_1", name = "Crystal Longsword", rank = 3, n = 1 }, { kind = "item", id = "wr_starlit_signet", name = "Starlit Signet", rank = 2, n = 1 },
+	{ kind = "core", name = "C-rank core", rank = 3, n = 1 },
+}
 local PARTY = {
 	{ name = "Han Jae-won", class = "tanker", rank = 4, hp = 610, maxHp = 820 },
 	{ name = "Seo Ye-rin", class = "healer", rank = 3, hp = 300, maxHp = 380 },
@@ -145,7 +149,7 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 		if name == "won" then
 			s.dungeon.clear = {
 				grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 540, seconds = 372, streak = 3, record = true,
-				bonus = { grade = 5, streak = 2 }, haul = { money = 42, crystals = 41, items = { "w_crystal_longsword_1", "wr_starlit_signet" }, xpFrom = 5200, xpTo = 6900 },
+				bonus = { grade = 5, streak = 2 }, haul = { money = 42, crystals = 41, items = { "w_crystal_longsword_1", "wr_starlit_signet" }, xpFrom = 5200, xpTo = 6900, list = LOOT },
 			}
 		end
 		s.party = PARTY
@@ -153,6 +157,9 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 	end
 	return s
 end
+
+-- (what came into the bag a moment ago: the small lines at the side)
+CombatDemo.GOT = { money = 24, crystals = 6, potions = 1, list = { LOOT[1] }, total = { money = 31, crystals = 14, items = 1 } }
 
 -- put a scene on a HUD (the rig's pictures and the tests): everything it carries, then half a
 -- second of frames so the sweeps are drawn and the line across the middle is fully there
@@ -171,6 +178,9 @@ function CombatDemo.show(hud: any, scene: any, danger: Color3?)
 	end
 	hud:setParty(scene.party)
 	hud:setTarget(scene.target)
+	if scene.dungeon and scene.dungeon.state == "fight" and scene.dungeon.kind ~= "duel" and hud.got then
+		hud:got(CombatDemo.GOT)
+	end
 	if scene.game and hud.setGame then
 		hud:setGame(scene.game)
 	end
