@@ -391,7 +391,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		hp *= ease.hp[gate]
 		most, dmg = hp, dmg * ease.dmg[gate]
 	end
-	local phases = if ease then math.min(TUNE.BOSS_PHASES[gate], ease.phases[gate]) else TUNE.BOSS_PHASES[gate]
+	local phases = if ease then ease.phases[gate] else TUNE.BOSS_PHASES[gate]
 	local phase, enraged = 1, false
 	local cap = Scaling.oneBlow(gate, ease)
 	local quiet = -1 -- (a scene: nobody does anything)

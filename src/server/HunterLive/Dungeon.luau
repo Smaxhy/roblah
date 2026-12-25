@@ -1643,7 +1643,9 @@ function Dungeon.install(L: any)
 			phases = if inst.maiden then Dungeon.First.PHASES else math.max(phases, BOSS_PHASES[inst.rank])
 		end
 		if m.ease then
-			phases = math.min(phases, m.ease.phases[inst.rank])
+			-- (a Gate's own boss has just these; a story's no more of them than it had)
+			local most = m.ease.phases[inst.rank]
+			phases = if inst.raid and not inst.maiden and not story then most else math.min(phases, most)
 		end
 		-- ENCHANTED, a RAID BOSS, the Double Dungeon's (walked raids; never a story's or practice's)
 		local enchanted, raidBoss = false, false

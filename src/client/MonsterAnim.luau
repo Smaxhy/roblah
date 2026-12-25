@@ -46,6 +46,7 @@
 ]]
 
 local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -317,6 +318,168 @@ function MonsterAnim.rig(model: Model): any?
 end
 
 -- what the server says the monster is doing, read each frame (no connections to leak)
+-- THROWN (server/HunterLive/Thrown says so in the "Flung" attribute; the blow that did it says how:
+-- opts.how of struck, from client/HitFeel). It goes off its feet, lands, lies there, gets up:
+--   back   off its feet and onto its back        spin   the same, turned right round in the air
+--   flat   straight into the floor, and a bounce fold   doubled over the blow, down on its knees
+--   drive  pushed back on its heels, then a knee wall   against a wall, and down it
+-- At most FLUNG of them are drawn so at once (fewer on Low); the others lean, as for a heavy blow
+local FLUNG = { low = 3, all = 7 }
+local FLY, RISE = 0.3, 0.24
+local HOVERS = { flyer = true, float = true, orbit = true, swim = true }
+local function flingOf(r: any, t: number): (any, number)
+	local f = r.fling
+	if not f then
+		return nil, 0
+	end
+	local u = t - f.at
+	if u > FLY and not f.down then
+		f.down = true -- (it comes down: dust, and the sound of it)
+		local F = cfx()
+		if F and f.how ~= "wall" then
+			local at = r.root.CFrame.Position - Vector3.new(0, r.hip + r.root.Size.Y / 2 - 0.2, 0)
+			pcall(F.dust, at, math.clamp(r.size, 0.7, 2), 5)
+			pcall(F.hitSound, at, { element = "physical", weight = 1, family = "gauntlets", quiet = true })
+		end
+	end
+	if u > f.secs or r.deathT then
+		r.fling = nil
+		return nil, 0
+	end
+	return f, u
+end
+local function fling(r: any, said: string, t: number)
+	local _, dx, dz, secs, how = string.match(said, "^(%d+)|(%-?[%d%.]+)|(%-?[%d%.]+)|([%d%.]+)|(%a+)$")
+	if not how then
+		return
+	end
+	local n = 0
+	for _, o in tracked do
+		if o ~= r and o.fling then
+			n += 1
+		end
+	end
+	local F = cfx()
+	local most = if F and F.tier and F.tier() == "low" then FLUNG.low else FLUNG.all
+	if n >= most and not r.fling then
+		r.struckT, r.struckW = t, 3
+		return
+	end
+	r.fling = { at = t, secs = tonumber(secs) or 1, how = how, dir = Vector3.new(tonumber(dx) or 0, 0, tonumber(dz) or 1), way = if r.seed % 2 > 1 then 1 else -1 }
+	voice(r.model, "hurt")
+end
+-- the whole body, in its root's space
+local function flungPose(r: any, f: any, u: number, dt: number): CFrame
+	local s = math.min(2.5, r.size)
+	local h = r.hip + r.root.Size.Y / 2
+	local how = f.how
+	if how == "fly" or how == "over" then
+		how = if r.goes and math.abs((r.goesAt or -9) - f.at) < 0.6 then r.goes else "back"
+	end
+	local l = r.root.CFrame:VectorToObjectSpace(f.dir)
+	l = Vector3.new(l.X, 0, l.Z)
+	l = if l.Magnitude > 1e-3 then l.Unit else Vector3.new(0, 0, 1)
+	local axis = Vector3.new(l.Z, 0, -l.X)
+	local up = 1 - ease(math.clamp((u - (f.secs - RISE)) / RISE, 0, 1)) -- (getting up again)
+	local fly = math.clamp(u / FLY, 0, 1)
+	local down = math.clamp((u - FLY) / 0.18, 0, 1)
+	local X: CFrame
+	if HOVERS[r.gait] then
+		local e = ease(math.clamp(u / 0.16, 0, 1)) * up
+		X = pos(0, math.sin(fly * math.pi) * 0.6 * s - 0.5 * h * e * fly, 0) * CFrame.fromAxisAngle(axis, 0.95 * e) * ry(f.way * 2.4 * (1 - fly) * up)
+	elseif how == "wall" then
+		local e = ease(math.clamp((u - 0.08) / 0.3, 0, 1)) * up
+		X = pos(l.X * 0.3 * s, -h * 0.5 * e, l.Z * 0.3 * s) * CFrame.fromAxisAngle(axis, (if u < 0.08 then 0.3 else 0.16) * up)
+	elseif how == "fold" then
+		local e = ease(math.clamp(u / 0.12, 0, 1)) * up
+		X = pos(0, math.sin(fly * math.pi) * 0.45 * s - h * 0.42 * e * fly, 0) * CFrame.fromAxisAngle(axis, -0.85 * e)
+	elseif how == "drive" then
+		local e = ease(math.clamp(u / 0.08, 0, 1)) * up
+		local knee = ease(down)
+		X = pos(0, -h * 0.4 * knee * up, 0) * pos(0, -h, 0) * CFrame.fromAxisAngle(axis, (0.62 - 0.95 * knee) * e) * pos(0, h, 0)
+	else
+		local quick = if how == "flat" then 0.09 else 0.22
+		local e = ease(math.clamp(u / quick, 0, 1)) * up
+		local high = if how == "flat" then 0.12 else 1.5
+		local hop = math.sin(down * math.pi) * (if how == "flat" then 0.5 else 0.28)
+		local spun = if how == "spin" then f.way * math.pi * 2 * (1 - (1 - fly) ^ 2) else 0
+		X = pos(0, (math.sin(fly * math.pi) * high + hop) * s + 0.42 * s * e, 0) * pos(0, -h, 0) * CFrame.fromAxisAngle(axis, 1.46 * e) * ry(spun) * pos(0, h, 0)
+	end
+	-- (from however it was: never a jump from one frame to the next)
+	r.flungX = (r.flungX or CFrame.identity):Lerp(X, 1 - math.exp(-dt * 42))
+	return r.flungX
+end
+
+-- THE KILLING BLOW: a hard one (the last of a string, a heavy one, a big move) sends the body the way it
+-- was struck, off a wall if there is one, or down the hole if there isn't a floor; a light one drops it
+-- where it stood (client/MonsterMoves' own falls). Only the picture: the foe is dead already
+local OUT, HARD = 0.36, 1.5 -- seconds in the air; the least that throws it
+local outs: { any } = {}
+local function sendOff(r: any, t: number)
+	if r.sentAt or t - r.deathT > 0.14 or not r.struckAt or t - r.struckAt > 0.4 or not r.struckDir then
+		return
+	end
+	local ender = r.goes ~= nil and t - (r.goesAt or -9) < 0.4
+	if not ender and (r.struckF or 0) < HARD or r.model:GetAttribute("Boss") or r.size > 2.4 then
+		return
+	end
+	for i = #outs, 1, -1 do
+		if t - outs[i] > 0.5 or t < outs[i] then
+			table.remove(outs, i)
+		end
+	end
+	local F = cfx()
+	if #outs >= (if F and F.tier and F.tier() == "low" then FLUNG.low else FLUNG.all) then
+		return
+	end
+	table.insert(outs, t)
+	local how = if ender then r.goes else "back"
+	local far = if how == "flat" then 3 elseif how == "drive" then 11 else 8.5
+	local way = r.root.CFrame:VectorToWorldSpace(r.struckDir)
+	r.sentAt, r.sentHow, r.sentFar, r.sentWall, r.sentPit = t, how, far, false, false
+	pcall(function()
+		local p = RaycastParams.new()
+		p.FilterType = Enum.RaycastFilterType.Exclude
+		local skip: { Instance } = { r.model.Parent }
+		for _, pl in Players:GetPlayers() do
+			if pl.Character then
+				table.insert(skip, pl.Character)
+			end
+		end
+		p.FilterDescendantsInstances = skip
+		p.RespectCanCollide = true
+		local from = r.root.CFrame.Position
+		local hit = workspace:Raycast(from, way * (far + 1.5), p)
+		if hit then
+			r.sentWall = true
+			r.sentFar = math.max(0.3, (hit.Position - from).Magnitude - 1.2)
+		else
+			r.sentPit = workspace:Raycast(from + way * far, Vector3.new(0, -12, 0), p) == nil and workspace:Raycast(from, Vector3.new(0, -12, 0), p) ~= nil
+		end
+	end)
+end
+local function sentPose(r: any, u: number): CFrame
+	local s = math.min(2.4, r.size)
+	local h = r.hip + r.root.Size.Y / 2
+	local l = r.struckDir
+	local axis = Vector3.new(l.Z, 0, -l.X)
+	local k = math.clamp(u / OUT, 0, 1)
+	local short = math.clamp(r.sentFar / 8.5, 0.35, 1)
+	local go = r.sentFar * (1 - (1 - math.min(1, k / short)) ^ 1.6)
+	local after = math.max(0, u - OUT * short)
+	local how = r.sentHow
+	if r.sentWall and after > 0 then
+		go -= math.min(1.2, after * 5) -- (off it, and down)
+	elseif not r.sentPit then
+		go += math.min(1.4, after * 4) -- (it slides a little)
+	end
+	local high = (if how == "flat" then 0.3 elseif how == "drive" then 0.9 else 2) * s * math.sin(math.min(1, k / short) * math.pi)
+	local low = if r.sentPit and k >= 1 then -after * after * 60 else 0
+	local tip = if how == "flat" then -1.5 else 1.5
+	local spun = if how == "spin" then (if r.seed % 2 > 1 then 1 else -1) * 7 * k else 0
+	return pos(l.X * go, high + low, l.Z * go) * pos(0, -h + 0.4 * s * k, 0) * CFrame.fromAxisAngle(axis, tip * ease(math.min(1, u / 0.16))) * ry(spun) * pos(0, h, 0)
+end
+
 local function readState(r: any, t: number)
 	local m = r.model
 	-- A BLOW, ONE MOTION. The server draws it back (Charging = "blow", for BlowTime seconds) and looses
@@ -447,6 +610,14 @@ local function readState(r: any, t: number)
 		end
 		r.hp = hp
 	end
+	local said = m:GetAttribute("Flung")
+	if said ~= r.flungSaid then
+		r.flungSaid = said
+		if type(said) == "string" and r.flungRead and (r.hp or 0) > 0 and not m:GetAttribute("Boss") then
+			fling(r, said, t)
+		end
+	end
+	r.flungRead = true -- (what was said before you saw it is over)
 end
 
 -- the pose this frame, layered: pose[name] = CFrame (multiplied as layers add to it)
@@ -521,6 +692,9 @@ local function animate(r: any, dt: number, t: number)
 				jt.Transform = pos(l.X * out - l.Z * shiver, 0, l.Z * out + l.X * shiver) * tip * r.heldTop[i]
 			end
 			r.struckT = t - 0.15 * (0.3 + 0.05 * w)
+		end
+		if r.fling then
+			r.fling.at += dt
 		end
 		for _, f in { "hurtT", "struckAt", "attackT", "castT", "chargeT", "specialT", "looseT" } do
 			if type(r[f]) == "number" then
@@ -952,7 +1126,7 @@ local function animate(r: any, dt: number, t: number)
 	-- ── a flinch when it's hurt ──
 	local hurt = t - r.hurtT
 	-- (v-flash) a blow you land snaps it back harder the heavier it was, and longer
-	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * (r.struckK or 1) * 0.55 else 1
+	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * (r.struckK or 1) * 0.55 + (r.struckBend or 0) * 0.7 else 1
 	local hurtDur = 0.24 + 0.06 * hw
 	if hurt >= 0 and hurt < hurtDur then
 		local e = hurt / hurtDur
@@ -1105,6 +1279,16 @@ local function animate(r: any, dt: number, t: number)
 	if Mv then
 		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
 	end
+	-- (thrown: arms and legs go where they like)
+	local flung, flungU = flingOf(r, t)
+	if flung then
+		local k = math.clamp(flungU / 0.1, 0, 1) * math.clamp((flung.secs - flungU) / RISE, 0, 1) * (if flungU < FLY then 1 else 0.45)
+		layer(pose, "ArmR", rx(-1.5 * k) * rz(0.7 * k))
+		layer(pose, "ArmL", rx(-1.2 * k) * rz(-0.8 * k))
+		layer(pose, "LegR", rx(0.5 * k))
+		layer(pose, "LegL", rx(-0.35 * k))
+		layer(pose, "Head", rx(0.45 * k) * rz(0.2 * k * flung.way))
+	end
 	-- (a filmed scene has it, client/BossSet: its joints over these, or these not at all)
 	local stJoints, stBody, stStill = nil, nil, 0
 	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
@@ -1125,7 +1309,7 @@ local function animate(r: any, dt: number, t: number)
 		end
 		jt.Transform = own
 	end
-	if r.soles[1] and not r.deathT and gait ~= "flyer" then
+	if r.soles[1] and not r.deathT and not flung and gait ~= "flyer" then
 		plant(r)
 	end
 	if stBody then
@@ -1143,10 +1327,24 @@ local function animate(r: any, dt: number, t: number)
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
 	if r.deathT then
+		sendOff(r, t)
+		local sent = r.sentAt and t - r.sentAt
 		local e = ease((t - r.deathT) / 0.7)
+		if sent then
+			e = ease(math.clamp((sent - OUT) / 0.36, 0, 1)) -- (it is seen all the way, then goes)
+			if sent > OUT * 0.95 and not r.sentDown and not r.sentPit then
+				r.sentDown = true
+				local F = cfx()
+				if F then
+					local at = r.root.CFrame.Position + r.root.CFrame:VectorToWorldSpace(r.struckDir) * r.sentFar
+					pcall(F.dust, at - Vector3.new(0, r.hip + r.root.Size.Y / 2 - 0.2, 0), math.clamp(r.size, 0.8, 2), 7)
+					pcall(F.hitSound, at, { element = "physical", weight = if r.sentWall then 2.4 else 1.6, family = "gauntlets" })
+				end
+			end
+		end
 		local side = if r.seed % 2 > 1 then 1 else -1
 		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
-		local down = if Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		local down = if sent then sentPose(r, sent) elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
 		if down then
 			for _, jt in r.top do
 				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
@@ -1179,6 +1377,15 @@ local function animate(r: any, dt: number, t: number)
 	end
 	-- (v-flash) knocked back along the blow: the body thrown a little the way it was struck and
 	-- tipped away from it, then settling (the root stays where the server has it)
+	if flung then
+		local X = flungPose(r, flung, flungU, dt)
+		for _, jt in r.top do
+			jt.Transform = jt.C0:Inverse() * X * jt.C0 * jt.Transform
+		end
+		r.struckT = nil
+	elseif r.flungX then
+		r.flungX = nil
+	end
 	if r.struckT and not r.deathT then
 		local e = (t - r.struckT) / (0.3 + 0.05 * (r.struckW or 1) * (r.struckK or 1))
 		if e < 1 then
@@ -1187,8 +1394,18 @@ local function animate(r: any, dt: number, t: number)
 			local l = r.struckDir or Vector3.new(0, 0, 1)
 			local push = (0.18 + w * 0.2) * math.min(2.5, s) * k
 			local tip = CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), (0.08 + w * 0.06) * k)
-			for _, jt in r.top do
-				jt.Transform = pos(l.X * push, 0, l.Z * push) * tip * jt.Transform
+			if (r.struckBend or 0) > 0 then
+				-- (a blow of a string bends it from the hips, two to three times as far: 14 to 20 degrees)
+				local hips = (r.hip + r.root.Size.Y / 2) * 0.55
+				tip = pos(0, -hips, 0) * CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), (0.2 + w * 0.055) * k * r.struckBend) * pos(0, hips, 0)
+				local X = pos(l.X * push, 0, l.Z * push) * tip
+				for _, jt in r.top do
+					jt.Transform = jt.C0:Inverse() * X * jt.C0 * jt.Transform
+				end
+			else
+				for _, jt in r.top do
+					jt.Transform = pos(l.X * push, 0, l.Z * push) * tip * jt.Transform
+				end
 			end
 		else
 			r.struckT = nil
@@ -1221,6 +1438,9 @@ end
 -- (v-flash) a blow lands on it: a white flash, a flinch as heavy as the blow and a knockback
 -- along it (dir: the way the blow went, in the world; weight 0 light .. 3 a finisher)
 -- opts.quiet: the sparks and the dust of it are drawn already (client/HitFeel)
+-- opts.bend: a clean blow, not the fifth of the same button: it bends the body over (a boss less)
+-- opts.how: how it goes if this blow throws it (back | spin | flat | fold | drive); opts.last: the last
+-- of a string: a boss, which is never moved, leans back from it all the same
 function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?, opts: any?): boolean
 	local r = tracked[model :: any]
 	if not r then
@@ -1229,10 +1449,17 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	local t = os.clock()
 	r.hurtT = t
 	r.struckT, r.struckW = t, math.clamp(weight or 1, 0, 3)
-	r.struckAt = t
+	r.struckAt, r.struckF = t, weight or 1
+	r.struckBend = if opts and opts.bend then (if r.model:GetAttribute("Boss") then 0.45 else 1) else 0
 	-- (v-boost) a PC at the high tier: the flinch and the knockback a third heavier
 	local F0 = cfx()
 	r.struckK = if F0 and F0.high and F0.high() then 1.35 else 1
+	if opts and opts.how then
+		r.goes, r.goesAt = opts.how, t
+	end
+	if opts and opts.last and r.model:GetAttribute("Boss") then
+		r.struckW, r.struckK = 3, 1.9
+	end
 	local l = Vector3.new(0, 0, 1)
 	if dir and dir.Magnitude > 1e-3 then
 		local flatDir = Vector3.new(dir.X, 0, dir.Z)

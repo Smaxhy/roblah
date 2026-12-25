@@ -50,6 +50,7 @@ local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 
 -- where you were: the page is drawn again after every change (and the next time you open it)
 local at = { part = "worn", slot = "weapon", item = nil :: string?, filter = "all", odds = false }
+local did: string? = nil -- (what the last thing put on did in these hands: the server's one line)
 local stats: any = nil -- (hwBuild's values, for what a weapon asks)
 
 local function can(ctx: any, name: string): boolean
@@ -57,6 +58,12 @@ local function can(ctx: any, name: string): boolean
 end
 
 function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instance)
+	local said = did
+	did = nil -- (said once)
+	local function tell(res: any)
+		did = if type(res) == "table" and type(res.did) == "string" then res.did else nil
+		refresh()
+	end
 	for _, c in content:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -286,9 +293,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		return { name = "Equip", text = if e.wear then "Wear" else "Equip", style = "primary", enabled = e.item.canWear ~= false, onClick = function()
 			at.item = nil
 			if e.wear then
-				ctx.actions.wear("wearEquip", { id = e.id }, refresh)
+				ctx.actions.wear("wearEquip", { id = e.id }, tell)
 			else
-				ctx.actions.equipGear(e.id, refresh)
+				ctx.actions.equipGear(e.id, tell)
 			end
 		end }
 	end
@@ -482,7 +489,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			-- (one press instead of eighteen: every place gets the best piece you own for it)
 			if (tonumber(W.best) or 0) > 0 then
 				Kit.button({ name = "WearBest", text = if W.best == 1 then "Put on 1 better piece" else string.format("Put on %d better pieces", W.best), plain = true, style = "primary", textSize = 14, size = UDim2.new(1, 0, 0, 40), order = 0, zIndex = 4, onClick = function()
-					ctx.actions.wear("wearBest", { id = "all" }, refresh)
+					ctx.actions.wear("wearBest", { id = "all" }, tell)
 				end }).Parent = right
 			end
 			local p = places[at.slot] or places.weapon or places[order[1]]
@@ -497,7 +504,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				end
 				local list = { { name = "TakeOff", text = "Take off", onClick = function()
 					if p.wear then
-						ctx.actions.wear("wearRemove", { slot = p.id }, refresh)
+						ctx.actions.wear("wearRemove", { slot = p.id }, tell)
 					else
 						ctx.actions.dropGear(p.id, refresh)
 					end
@@ -769,7 +776,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -230, 0, 20), Text = if lo.pieces == 0 then "Loadout " .. lo.n else Format.escape(lo.weapon or "No weapon"), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = row })
 				new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -230, 0, 16), Text = if lo.pieces == 0 then "Empty" else string.format("%d piece%s", lo.pieces, if lo.pieces == 1 then "" else "s"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = row })
 				Kit.button({ name = "Use", text = if on then "On you" else "Put on", plain = true, style = "primary", textSize = 13, size = UDim2.fromOffset(92, 38), position = UDim2.new(1, -9, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, enabled = lo.pieces > 0 and not lo.worn, onClick = function()
-					ctx.actions.useLoadout(lo.n, refresh)
+					ctx.actions.useLoadout(lo.n, tell)
 				end }).Parent = row
 				Kit.button({ name = "Save", text = "Save here", plain = true, style = "secondary", textSize = 13, size = UDim2.fromOffset(100, 38), position = UDim2.new(1, -109, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, onClick = function()
 					ctx.actions.saveLoadout(lo.n, refresh)
@@ -848,6 +855,9 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 	local PAGES = { worn = wornPage, bag = bagPage, sets = setsPage, skills = skillsPage, shops = shopsPage }
 	draw = function()
 		clearPage();
+		if said then
+			Kit.text({ Name = "Did", Text = said, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.good, LayoutOrder = -1, ZIndex = 3, Parent = page })
+		end;
 		(PAGES[at.part] or wornPage)()
 	end
 	draw()

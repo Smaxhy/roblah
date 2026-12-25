@@ -543,9 +543,9 @@ for _, slot in Abilities.SLOTS do
 	end
 	check(n >= (if slot == "G" then 3 else 5), string.format("%s slot has moves at %d of the six tiers", slot, n))
 end
-local pool1, regen1 = Abilities.manaPool(1, 10, 10)
-local pool6, regen6 = Abilities.manaPool(6, 10, 10)
-check(pool6 > pool1 * 5 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
+local pool1, regen1 = Abilities.manaPool(1, 10)
+local pool6, regen6 = Abilities.manaPool(6, 10)
+check(pool6 > pool1 * 4 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
 local ultS = Abilities.byId.inferno
 -- (its price is for a bar grown by the stats; nobody is ever asked for more than Abilities.MANA.bar of
 -- their own, and this is the move that asks for all of that)
@@ -1932,8 +1932,8 @@ do
 		end
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
-		-- (no Intelligence, no Mana, and what the Hunter level adds: server/HunterLive/Progress)
-		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank and level alone it is %s", tostring(ch2 and ch2:GetAttribute("ManaMax")), tostring(math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5))))
+		-- (no Mana stat, and what the Hunter level adds: server/HunterLive/Progress)
+		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank and level alone it is %s", tostring(ch2 and ch2:GetAttribute("ManaMax")), tostring(math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5))))
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot

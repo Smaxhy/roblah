@@ -57,7 +57,7 @@ do
 	local function unit(str: number): number
 		local st = { strength = str, agility = 100 }
 		local n = Attributes.stepsOf(letters, st)
-		return (Scaling.unit({ rank = 6, stat = Scaling.statGroup(letters, st), gear = Scaling.gearGroup({ rank = 6, power = 30, level = 0.4, enchant = 0.3, steps = n, met = str >= 240 }) }))
+		return (Scaling.unit({ rank = 6, stat = (Scaling.statGroup(letters, st, 6, "fighter")), gear = Scaling.gearGroup({ rank = 6, power = 30, level = 0.4, enchant = 0.3, steps = n, met = str >= 240 }) }))
 	end
 	local least = math.huge
 	for _, at in Attributes.STEPS do
@@ -373,8 +373,12 @@ function TRY.pyre()
 	list[1].hum.Health, list[2].hum.Health = 1, 1
 	local before = lost(list[3])
 	home()
-	for _ = 1, 6 do
-		blow()
+	-- (at one of the two as it stands now: they step aside, and a star thrown straight ahead goes between)
+	for k = 1, 6 do
+		local m = if list[1].hum.Health > 0 then list[1] else list[2]
+		local at = m.model.PrimaryPart and m.model.PrimaryPart.Position
+		send(player, "attack", { aim = if at and m.hum.Health > 0 then { at.X, 4, at.Z } else AIM })
+		clock(0.75)
 	end
 	clock(1)
 	return lost(list[3]) > before and told() > 0, "a fallen foe burst"
@@ -383,8 +387,11 @@ function TRY.bloodprice()
 	foes(1)
 	ready()
 	hum().Health = hum().MaxHealth
-	skill("Q")
-	return hum().Health < hum().MaxHealth * 0.99 and (X.cost(player, life(), { mana = 40 }, "Q")) == 20, "a move cost blood and half the MP"
+	-- (read as the move goes off: what it heals by its own hits comes after)
+	send(player, "skill", { slot = "Q", aim = AIM })
+	local after = hum().Health / hum().MaxHealth
+	clock(1.4)
+	return after < 0.97 and (X.cost(player, life(), { mana = 40 }, "Q")) == 20, "a move cost blood and half the MP"
 end
 function TRY.clearmind()
 	foes(1)

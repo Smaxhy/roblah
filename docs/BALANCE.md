@@ -24,9 +24,9 @@ Inside a group everything **adds**. Past a group's knee each further point is wo
 
 | Group | What adds up in it | Knee | The most past it |
 |---|---|---|---|
-| STAT | the weapon's letters x life, worn and build points | bends at 150 and 300 of a stat | - |
+| STAT | the weapon's letters x life, worn and build points | measured from the usual Hunter of the class and rank: see "What a stat is worth" | about 1.7 times the usual |
 | GEAR | the weapon (its power x what is done to it: level, Keen, Infusion, stat steps, its needs met), scroll | 1.0 | grows as a power (0.75) of itself; bounded by what a rank can channel |
-| TRAINING | class skills, stars, title, archetype, named build | 0.6 | +0.7 |
+| TRAINING | class skills, stars, title, archetype, named build | 0.7 | +0.3 |
 | RISE | the class upgrade, a move's mastery | 1.4 | +0.6 |
 | MOMENT | auras, the upgraded form, rage, a full MP bar | 0.4 | +0.4 |
 | TARGET | marked, broken, combos, backstab, finisher, Executioner, Bane, Gatebreaker | 0.5 | +0.7 |
@@ -36,6 +36,44 @@ One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there
 **No single hit of an A-rank passes 100,000.** An A-rank's ultimate has 1.1 of the ceiling, and whatever is stacked (SSS+, a form lent, buffs, a broken boss) it stops at 99,000 (`Scaling.RANKED_MOST`). `scaling_check` casts every move an A-rank can put on the bar, on the live server, with all of that on, and fails if one goes over. Without those two numbers the hardest was 181,000.
 
 **Ultimates** (`Abilities.ULT`) hit 1.7 times as hard as before, over up to twice the floor.
+
+## What a stat is worth
+
+A stat is measured from the **usual Hunter** of a class and rank (`Scaling.USUAL`: Strength 77 for an E-rank Fighter, 411 at S; the Build page says it beside your own). At those stats every number is what it always was, so monsters stay set to them. Each point more or less **multiplies**:
+
+| Your stat | Ten more points are worth |
+|---|---|
+| up to 120 | 8% |
+| 120 to 200 | 6% |
+| 200 to 600 | 4% |
+| past about one and a half times the usual | less and less |
+
+| Stat | What it is for | What else it does |
+|---|---|---|
+| Strength | how hard a blow lands, by the weapon's letter | heavies stun longer, blows throw further |
+| Agility | blows follow sooner, more crits, and its letter's blows | you run faster, dodges come back sooner |
+| Intelligence | how hard moves land | moves reach wider, hits bring more MP |
+| Vitality | Health | less taken, on your feet again sooner |
+| MP | how deep the bar is and how fast it fills | healing does more |
+| Luck | what a crit adds | crystals sell for more |
+| Charisma | the life outside | the Hunters beside you hit harder |
+
+At 50, 100, 200 and 350 each gives a small named bonus for good (`Attributes.MARKS`: Firm Grip, Wide Cast, Big Heart...).
+
+`tests/stat_feel_check` spends ten points on the live server at every rank and reads the change:
+
+| | E | D | C | B | A | S |
+|---|---|---|---|---|---|---|
+| Strength: a blow | 7% | 13% | 6% | 12% | 4% | 4% |
+| Agility: damage a second | 9% | 18% | 7% | 10% | 5% | 5% |
+| Intelligence: a move | 8% | 14% | 6% | 6% | 5% | 5% |
+| Vitality: Health | 8% | 9% | 9% | 7% | 5% | 5% |
+| MP: the bar | 8% | 11% | 6% | 6% | 4% | 4% |
+| Luck: what a crit adds | 6% | 6% | 6% | 6% | 6% | 5% |
+
+Over a tenth, those ten also reached the weapon's next step or met what it asks for. From let lie to trained, with the same gear: Strength x1.75 at E to x5.6 at S, Agility x2.0 to x8.8, Intelligence x1.8 to x5.2, Vitality x1.6 to x2.0, MP x1.7 to x3.5, Luck x1.1 to x1.6.
+
+**You see it.** The Build page says of every stat what ten more would do in these hands ("hit 812 -> 868"), and what the last points did. A year, a training, a job or a thing put on ends with one line: "In your hands: Hit 812 -> 868, Health 4,100 -> 4,180." (`Power.hands`, `Power.handsLine`; the server's own numbers).
 
 ## Targets, and where they stand
 
