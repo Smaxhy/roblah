@@ -39,14 +39,16 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		return U
 	end
-	-- the tier they can take: 1..3 with a class upgrade, 0 at S-rank without one, nil: not yet
+	-- the tier they can take: 1..3 with a class upgrade, 0 without one, nil: not S-rank yet
 	function F.tierOf(session: any): number?
 		local U = up()
 		if not U then
 			return nil
 		end
-		local t = U.tierOf(session)
-		return if t > 0 then t elseif U.awake(session) then 0 else nil
+		if not U.awake(session) then
+			return nil -- (S-rank and up: a B- or an A-rank who holds an upgrade has its moves, not a form)
+		end
+		return U.tierOf(session)
 	end
 	function F.of(session: any): any
 		local s = states[session]
@@ -99,6 +101,13 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		return if on.duel then 1 + (p - 1) * Data.DUEL.power else p
 	end
 
+	-- (where they aim, if they said so just now)
+	function P.aimedAt(player: any): any
+		local a = F.aims[player]
+		return if a and os.clock() - a.t < 0.6 and type(a.aim) == "table" and type(a.aim[1]) == "number" and type(a.aim[3]) == "number" then a.aim else nil
+	end
+	local Rules = (require(script.Parent:WaitForChild("FormRules")) :: any).install(P, H, L, T, Data)
+
 	-- ══ over ══
 	function F.stop(player: any, session: any, why: string?)
 		local s = states[session]
@@ -106,7 +115,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		if not on then
 			return
 		end
-		s.on = nil
+		s.on, on.over = nil, true
 		local now = os.clock()
 		if why == "left" then
 			-- (a room left in the middle of it: what was left of it stays in the gauge)
@@ -188,7 +197,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	function F.press(player: any, session: any): any
 		local tier = F.tierOf(session)
 		if not tier then
-			return { ok = false, error = "Your form wakes at S-rank, or with your first class upgrade." }
+			return { ok = false, error = "Your form wakes at S-rank." }
 		end
 		local ch, h, root = place(player)
 		if not ch then
@@ -240,7 +249,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			pcall(U.refresh, player, session)
 			H.tell(player, { cooldown = { slot = "G", left = Data.COMING.burst, id = on.ult } })
 		end
-		tell(player, "go", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = tier, class = class, element = on.element, id2 = on.reign, time = def.time, burst = Data.COMING.burst, radius = Data.COMING.reach[tier] })
+		tell(player, "go", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = tier, class = class, element = on.element, id2 = on.reign, time = def.time, burst = Data.COMING.burst, line = (Data.RULE[class or ""] or {}).line, radius = Data.COMING.reach[tier] })
 		task.delay(Data.COMING.burst, function()
 			local _, h2, root2 = place(player)
 			if h2 and F.of(session) == on and player.Character == ch and not on.duel then
@@ -281,6 +290,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			return
 		end
 		local now = os.clock()
+		if s.on and not m.leaveBe then
+			Rules.landed(player, s.on, m, amount, basic, now)
+		end
 		if basic then
 			if w.blowId ~= s.blow then
 				s.blow = w.blowId
@@ -299,6 +311,13 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	local nextT = 0
 	function P.step(now: number)
 		step(now)
+		-- (their class's own rule: a swing and a dash are answered at once)
+		for player, w in H.walking do
+			local s = states[L.sessions[player]]
+			if s and s.on then
+				Rules.step(player, s.on, w, now)
+			end
+		end
 		if now < nextT then
 			return
 		end

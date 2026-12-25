@@ -21,6 +21,21 @@ B.ULT = {
 B.CLASS_OF = { edges = "fighter", anvil = "fighter", wilds = "fighter", codex = "mage", storm = "mage", furnace = "mage", veil = "assassin", venoms = "assassin", winter = "assassin", mountain = "tanker", bastion = "tanker", tide = "tanker", horizon = "ranger", sky = "ranger", host = "ranger", bloom = "healer", dawn = "healer", choir = "healer" }
 B.REACH = { [0] = 14, 18, 22, 28 }
 
+-- what a class does only in its form (server/HunterLive/FormRules)
+B.RULE = {
+	fighter = { what = "wave", dir = { 0, 0, -1 }, range = 36, width = 5.5, time = 0.33 },
+	mage = { what = "echo", at = { 0, 3, -10 }, to = { 9, 3, -17 } },
+	assassin = { what = "cut", to = { 0, 3, -20 }, n = 2, spots = { { 1, 3, -8 }, { -1, 3, -15 } } },
+	tanker = { what = "quake", radius = 17 },
+	ranger = { what = "split", at = { 0, 3, -10 }, spots = { { 9, 3, -18 }, { -8, 3, -16 } } },
+	healer = { what = "mend", at = { 0, 3, -10 }, spots = { { 0, 3, 0 }, { 8, 3, 2 } } },
+}
+B.RULE2 = { tanker = { what = "shield", radius = 26 }, assassin = { what = "back" }, ranger = { what = "split", at = { 0, 3, -10 }, spots = { { 0, 3, -10 } }, back = true } }
+function B.ruled(who: string, d0: any, tier: number): any
+	local d = table.clone(d0)
+	d.fx, d.ev, d.how, d.player, d.class, d.tier, d.floor, d.at = "reign", "form", "rule", 1, who, tier, 0, d.at or { 0, 3, 0 }
+	return d
+end
 -- one beat as the client gets it
 function B.said(who: string, b: any, me: any): any
 	local d = table.clone(b[3])

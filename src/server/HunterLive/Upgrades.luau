@@ -149,9 +149,9 @@ function Upgrades.install(L: any): any
 		local on = F and F.of(session)
 		return on and F.power(on) or nil
 	end
-	-- S-rank, and no class upgrade yet: a smaller form of its own
+	-- S-rank: they have a form (a smaller one until their first class upgrade)
 	function U.awake(session: any): boolean
-		return classKeyOf(session) ~= nil and U.cap(session) >= 3
+		return classKeyOf(session) ~= nil and rankOf(session) >= 6
 	end
 	U.classKeyOf = classKeyOf
 	function U.look(sub: string): any

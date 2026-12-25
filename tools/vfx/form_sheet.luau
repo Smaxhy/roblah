@@ -91,6 +91,24 @@ for _, r in rows do
 		h.advance(1.6)
 		shoot(who .. " " .. tier .. " behind", V(-5, 6.2, 12.6), V(0, 4.3, 0))
 		shoot(who .. " " .. tier .. " front", V(5, 5.4, -12), V(0, 4.3, 0))
+	elseif kind == "rule" then
+		body(V(0, 0, -10), 1)
+		body(V(9, 0, -17), 1)
+		body(V(-8, 0, -16), 1)
+		ch:SetAttribute("UpForm", tier)
+		FormFx.see(ch)
+		h.advance(1)
+		for _, set in { Beats.RULE, Beats.RULE2 } do
+			if set[who] then
+				local t0 = h.now()
+				ReignFx.on(Beats.ruled(who, set[who], tier))
+				for _, t in times do
+					h.advance(t0 + t)
+					shoot(string.format("%s %s +%.2f", who, set[who].what, t), V(15, 10, 14), V(0, 3, -9))
+				end
+				h.advance(t0 + 1.4)
+			end
+		end
 	elseif kind == "go" then
 		body(V(5, 0, -9), 1)
 		body(V(-7, 0, -8), 1)

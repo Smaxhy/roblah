@@ -5,7 +5,7 @@
 	the form, and again to end it in one blow. On touch it is one round button of the thumb's.
 
 		local slot = FormSlot.new(parent, { touch, size, position, color, press })
-		slot:paint({ share 0..1, full?, on?, left? seconds, key? })     cheap: only what changed is written
+		slot:paint({ share 0..1, full?, on?, left? seconds, key?, line? })     cheap: only what changed is written
 ]]
 local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Theme)
@@ -39,10 +39,16 @@ function FormSlot.new(parent: Instance, o: any): any
 			new("UICorner", { CornerRadius = UDim.new(0, 5) }), new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
 		})
 	end
+	-- (the one line of the fight HUD about it: what your class does while it is on. Beside the slot, off it)
+	local line = new("TextLabel", {
+		Name = "Rule", BackgroundTransparency = 1, AnchorPoint = if o.touch then Vector2.new(1, 0.5) else Vector2.new(0, 0.5), Position = if o.touch then UDim2.new(0, -8, 0.5, 0) else UDim2.new(1, 12, 0.5, 4),
+		Size = UDim2.fromOffset(if o.touch then 132 else 150, 34), FontFace = F.uiBold, TextSize = if o.touch then 12 else 13, TextWrapped = true, TextColor3 = C.text, TextStrokeTransparency = 0.4,
+		TextXAlignment = if o.touch then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left, Text = "", Visible = false, ZIndex = 6, Parent = b,
+	})
 	b.Activated:Connect(function()
 		o.press()
 	end)
-	return setmetatable({ button = b, stroke = stroke, fill = fill, cut = cut, word = word, key = key, color = o.color, share = -1, state = "", text = "" }, FormSlot)
+	return setmetatable({ button = b, stroke = stroke, fill = fill, cut = cut, word = word, key = key, line = line, color = o.color, share = -1, state = "", text = "" }, FormSlot)
 end
 function FormSlot:tint(color: Color3)
 	if color ~= self.color then
@@ -78,6 +84,11 @@ function FormSlot:paint(v: any)
 		self.stroke.Color = if state == "filling" then C.stroke else self.color
 		self.fill.BackgroundTransparency = if state == "filling" then 0.45 else 0.12
 		self.word.TextColor3 = if state == "filling" then C.sub else C.text
+	end
+	local line = if v.on and v.line then v.line else ""
+	if self.line.Text ~= line then
+		self.line.Text = line
+		self.line.Visible = line ~= ""
 	end
 	local text = if v.on then tostring(math.max(0, math.ceil(v.left or 0))) elseif v.full then "READY" else "FORM"
 	if text ~= self.text then

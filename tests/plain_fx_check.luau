@@ -459,6 +459,13 @@ section("forms", function()
 					end)
 				end
 			end
+			for _, set in { FB.RULE, FB.RULE2 } do
+				if tier == 0 and set[id] then
+					pulse(id .. "'s own rule, " .. set[id].what, 1, function()
+						RF.on(FB.ruled(id, set[id], tier))
+					end)
+				end
+			end
 			pulse(id .. "'s last blow", 1.6, function()
 				RF.on({ fx = "reign", ev = "form", how = "finish", player = 1, at = { 0, 3, 0 }, floor = 0, tier = tier, class = class, id2 = if FB.CLASS_OF[id] then id else nil, time = 0.45, left = 0.6, radius = 24 })
 			end)

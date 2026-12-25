@@ -8,7 +8,8 @@
 	  5. the end: its time, Z again, death, leaving the Gate, another class: nothing is left behind
 	  6. what a form is worth: a boss of their own rank, fought the same way with it and without
 	  7. the ring: it never decides a duel on its own
-	Run: lune run tests/form_check [1..7] [class] [tier] [times each fight is fought: 3]
+	  8. what each class can do only in it, seen in the first seconds; a plain S-rank has it, an A-rank never
+	Run: lune run tests/form_check [1..8] [class] [tier] [times each fight is fought: 3]
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -38,7 +39,7 @@ local function tick(n: number)
 		env.tick(0.1)
 	end
 end
-local function be(sub: string?, class: string, up: number): any
+local function be(sub: string?, class: string, up: number, rank: number?): any
 	rig.onDress = function(_life, st, _o)
 		local P = rig.P
 		if not sub then
@@ -78,7 +79,7 @@ local function be(sub: string?, class: string, up: number): any
 			end
 		end
 	end
-	rig.dress({ class = class, rank = 6, kind = "typical", up = up, sub = sub })
+	rig.dress({ class = class, rank = rank or 6, kind = "typical", up = up, sub = sub })
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 	hum = player.Character:FindFirstChildOfClass("Humanoid")
 	root = player.Character:FindFirstChild("HumanoidRootPart")
@@ -296,7 +297,10 @@ if want(6) then
 				full()
 				F.gauge(session, if form then 100 else 0)
 				local seen, done = #env.serverLog.all, 0
+				local first = seen + 1
 				local t, cools = 0, PW.playHelpers.cools[player] or {}
+				table.clear(cools) -- (nothing rests from the fight before)
+				local log, logT = "", 10
 				local next = { Q = 0.4, E = 1.2, R = 2, G = 3.2 }
 				local tried = false
 				while t < 400 do
@@ -304,21 +308,43 @@ if want(6) then
 					if form and not tried and t >= 2 then
 						tried = z().ok
 					end
+					-- (blows, and a move when it's likely to be ready: a press that can't be paid for lets go
+					-- of the blow being drawn, init's Str.feint, so nobody hammers an empty key here)
 					send(player, "attack", { aim = AIM })
 					for slot, at in next do
 						if t >= at then
 							local was = cools[slot]
 							send(player, "skill", { slot = slot, aim = AIM })
 							cools = PW.playHelpers.cools[player] or {}
-							next[slot] = t + (if cools[slot] ~= was then 1.1 else 0.6)
+							next[slot] = t + (if cools[slot] ~= was then 1.1 else 2.5)
 						end
 					end
 					tick(0.3)
 					t += 0.3
 					done += dealt(seen + 1)
 					seen = #env.serverLog.all
+					if t >= logT then
+						logT += 10
+						local mp = PW.playHelpers.mana(player)
+						log ..= string.format(" %.0fk/%.0f%%", done / 1000, 100 * mp.cur / mp.max)
+					end
 					if done >= HEALTH then
 						break
+					end
+				end
+				if process.env.TRACE then
+					print((if form then "with   " else "without") .. log)
+					local casts: { [string]: number } = {}
+					for i = first, #env.serverLog.all do
+						local e = env.serverLog.all[i]
+						if e.fx == "ability" then
+							casts[e.ability] = (casts[e.ability] or 0) + 1
+						elseif e.fx == "attack" or e.fx == "swing" then
+							casts[e.fx] = (casts[e.fx] or 0) + 1
+						end
+					end
+					for id, n in casts do
+						print("        with " .. id .. " x" .. n)
 					end
 				end
 				return t
@@ -370,6 +396,66 @@ if want(7) then
 	check(took < 1000 * 0.95, "eight of the biggest blows in one form don't end it", took)
 	Ar.of = of
 	tick(0.5)
+end
+
+print("8. what each class does only in it")
+if want(8) then
+	be(nil, "fighter", 0, 5)
+	F.gauge(session, 100)
+	local r = z()
+	check(not r.ok and att("UpForm") == nil and att("FormTier") == nil, "an A-rank has no form and no gauge", r.error)
+	be(SUBOF.fighter, "fighter", 3, 5)
+	F.gauge(session, 100)
+	r = z()
+	check(not r.ok and att("UpForm") == nil, "nor with upgrades their rank doesn't let count", r.error)
+	local WANT = { fighter = { "wave" }, mage = { "echo" }, assassin = { "cut", "back" }, tanker = { "shield", "quake" }, ranger = { "split" }, healer = { "mend" } }
+	for _, class in CLASSES do
+		be(nil, class, 0)
+		local m = foe()
+		full()
+		F.gauge(session, 100)
+		local heard: { [string]: number } = {}
+		local from = #env.serverLog.all + 1
+		r = z()
+		check(r.ok and att("UpForm") == 0, class .. ": a plain S-rank presses Z and has a form", r.error)
+		hum.Health = hum.MaxHealth * 0.5
+		tick(1.2)
+		local slots = { "Q", "E", "R" }
+		for i = 1, 14 do
+			send(player, "attack", { aim = AIM })
+			-- (a move lets go of the string: those whose rule is in its end only strike)
+			if i % 3 == 0 and class ~= "fighter" and class ~= "tanker" then
+				send(player, "skill", { slot = slots[(i // 3 - 1) % 3 + 1], aim = AIM })
+			end
+			if class == "assassin" and i == 6 then
+				send(player, "dodge", { dir = { 0, 0, -1 }, kind = "dash" })
+				root.CFrame = env.roblox.CFrame.new(3000, 4, 2985)
+				tick(0.3)
+				m.hum.Health = 1 -- (and the next blow fells it)
+				root.CFrame = env.roblox.CFrame.new(3000, 4, 3000)
+			end
+			tick(0.45)
+		end
+		for i = from, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "reign" and e.ev == "form" and e.how == "rule" then
+				heard[e.what] = (heard[e.what] or 0) + 1
+			end
+		end
+		for _, what in WANT[class] do
+			check((heard[what] or 0) > 0, class .. ": " .. Forms.RULE[class].line .. " (" .. what .. ")")
+		end
+		print("          said: " .. (function()
+			local l = {}
+			for k, n in heard do
+				table.insert(l, k .. " x" .. n)
+			end
+			return table.concat(l, ", ")
+		end)())
+		check(#Forms.RULE[class].line <= 42, class .. ": its line is short", #Forms.RULE[class].line)
+		tick(12)
+		check(att("UpForm") == nil, class .. ": over after its ten seconds")
+	end
 end
 
 print(if failed == 0 then "all ok" else failed .. " FAILED")

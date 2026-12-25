@@ -503,7 +503,8 @@ function Movement.start(opts: any?)
 		end)
 		if untilT and ch:GetAttribute("UpForm") then
 			local left = untilT - Workspace:GetServerTimeNow()
-			slot:paint({ on = true, left = left, share = left / (Forms.TIERS[tier] or Forms.TIERS[1]).time, key = key })
+			local rule = Forms.RULE[string.lower(tostring(ch:GetAttribute("Class") or ""))]
+			slot:paint({ on = true, line = rule and rule.line, left = left, share = left / (Forms.TIERS[tier] or Forms.TIERS[1]).time, key = key })
 			wasFull = false
 			return
 		end

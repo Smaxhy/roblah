@@ -10,7 +10,8 @@
 	  Z     again ends it early in one big blow: the sooner, the bigger
 
 		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: short, and G stays what it was
-		Forms.CLASS[class]     { name, ult = move id, line }
+		Forms.CLASS[class]     { name, ult = move id }
+		Forms.RULE[class]      what that class can do only in it, and the one line that says so
 		Forms.REIGN[id]        the same, for each Monarch (Hunter/Reign ids)
 		Forms.ultOf(class, reign, tier) -> move id?
 		Forms.sets             the moves' rows, as Hunter/Abilities takes them (through MonarchMoves)
@@ -30,6 +31,17 @@ Forms.TIERS = {
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
 Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knock = 62, stun = 0.8 }
+-- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
+-- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
+Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
+Forms.RULE = {
+	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
+	mage = { line = "Every move strikes again and leaps on", worth = 0.7, second = 0.7, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
+	assassin = { line = "A dash cuts. A kill gives it back", worth = 1.1, width = 5, wait = 0.16 },
+	tanker = { line = "Your guard covers everyone near you", worth = 0.8, range = 13, wait = 0.24, shield = 26, guard = 0.7 },
+	ranger = { line = "Every hit goes on into two more", worth = 0.45, alone = 0.7, n = 2, leap = 26, wait = 0.14, gap = 0.3 },
+	healer = { line = "Every hit on a foe mends everyone near", heal = 0.012, range = 32, gap = 0.4 },
+}
 -- Z again: not before `after` seconds of it; what it is worth of the form's ultimate, all of it left
 Forms.FINISH = { after = 2, worth = 0.55, least = 0.4, reach = { [0] = 18, 24, 28, 36 }, at = 0.45 }
 -- (in the ring against another Hunter: half its power, a third of a second of safety, no blast, half a

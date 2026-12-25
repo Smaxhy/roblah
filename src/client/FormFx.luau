@@ -632,6 +632,115 @@ ON["end"] = function(d, ch, root)
 		say("ab.whoosh", root.Position, 0.4, 0.8)
 	end
 end
+-- ══ what their class does only in it (server/HunterLive/FormRules): small, quick, at its true reach ══
+local function vec(p: any): Vector3
+	return V(p[1], p[2], p[3])
+end
+local RULE: { [string]: (any, any, Model, BasePart, boolean) -> () } = {}
+-- (a crescent as wide as what it cuts, all the way to where it ends)
+function RULE.wave(P, d, ch, _root, _own)
+	local dir = vec(d.dir)
+	local a = V(d.at[1], P.floor + 2.4, d.at[3])
+	local _ = ch
+	X.airBlade(P, a + dir * 2, a + dir * d.range, d.width * 1.8, { time = d.time })
+	X.airBlade(P, a + V(0, 1.6, 0) - dir * 1.5, a + V(0, 1.6, 0) + dir * (d.range - 1.5), d.width * 1.2, { time = d.time, tilt = 24 })
+	X.split(P, V(a.X, P.floor, a.Z) + dir * 3, V(a.X, P.floor, a.Z) + dir * d.range, { w = 0.8, speed = d.range / math.max(0.1, d.time), life = 0.7 })
+	say("heavy.whoosh", a, 0.45, 1.25)
+end
+function RULE.echo(P, d, _ch, _root, _own)
+	local at = vec(d.at)
+	X.bolt(P, at + V(2, 16, 1), at, { w = 0.5, life = 0.2 })
+	X.core(P, at, 2.4, { rays = 0.5 })
+	X.sparks(P, at, 2.6, { n = 6 * P.q })
+	if d.to then
+		local to = vec(d.to)
+		X.bolt(P, at, to, { w = 0.36, life = 0.22, t0 = 0.05 })
+		X.core(P, to, 1.8, { rays = 0.4, t0 = 0.07 })
+	end
+	say("ab.whoosh", at, 0.3, 1.7)
+end
+function RULE.cut(P, d, _ch, _root, _own)
+	local a, b = vec(d.at), vec(d.to)
+	X.smear(P, a, b, { w = 0.8 })
+	X.line(P, a, b, 0.5, 0.05, 0.34, { grow = true, color = P.hot, color1 = P.hue })
+	for i, p in d.spots or {} do
+		X.cut(P, vec(p), V(cos(i * 2.1), sin(i * 2.1), 0.2), 2.6, 0.3, 0.26, { t0 = i * 0.03 })
+	end
+	if (d.n or 0) > 0 then
+		say("blade.hit", b, 0.5, 1.35)
+	end
+end
+-- (the dash is back: a ring at the heel, and a sound you learn)
+function RULE.back(P, d, _ch, root, own)
+	X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 3.4)
+	if own then
+		say("blade.draw", vec(d.at), 0.5, 1.6)
+	end
+end
+function RULE.quake(P, d, _ch, _root, own)
+	local at = V(d.at[1], P.floor, d.at[3])
+	X.ground(P, at, d.radius * 0.28, { life = 0.6 })
+	X.ring(P, at, d.radius)
+	X.dust(P, at, d.radius * 0.7)
+	say("ab.boom.big", at, 0.4, 1.5)
+	mineShake(own, 0.25, -1.5)
+end
+-- (as far as the guard covers; and one plate before each of them: client/FxPieces.plates)
+function RULE.shield(P, d, _ch, root, _own)
+	X.ring(P, V(root.Position.X, P.floor, root.Position.Z), d.radius, { life = 0.8 })
+	for _, p in game:GetService("Players"):GetPlayers() do
+		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if r and (r.Position - root.Position).Magnitude < d.radius then
+			X.plates(P, r.Position, r.CFrame.LookVector, 3, { life = 0.7, size = 1.3 })
+		end
+	end
+end
+function RULE.split(P, d, _ch, _root, _own)
+	local at = vec(d.at)
+	for i, p in d.spots or {} do
+		local to = vec(p)
+		if d.back then
+			-- (out behind it, round, and back in)
+			local far = at + V(cos(i) * 7, 3, sin(i) * 7)
+			X.tail(P, function(t: number): Vector3
+				local k = math.clamp(t / 0.16, 0, 1)
+				return at:Lerp(far, sin(k * pi))
+			end, 0.24, { w = 0.24, lag = 0.1, color = P.hot, color1 = P.hue })
+		else
+			X.line(P, at, to, 0.3, 0.08, 0.22, { grow = true, color = P.hot, color1 = P.hue })
+		end
+		X.core(P, to, 1.6, { rays = 0.4, t0 = 0.12 })
+	end
+	say("ab.whoosh", at, 0.25, 2)
+end
+-- (a thread of light from the foe it was struck out of to each it mends)
+function RULE.mend(P, d, _ch, _root, _own)
+	local at = vec(d.at)
+	for i, p in d.spots or {} do
+		local to = vec(p) + V(0, 0.6, 0)
+		local side = V(cos(i * 2), 1.4, sin(i * 2)) * 2.4
+		X.tail(P, function(t: number): Vector3
+			local k = math.clamp(t / 0.32, 0, 1)
+			return at:Lerp(to, k * k) + side * sin(k * pi)
+		end, 0.4, { w = 0.34, lag = 0.14, color = P.accent, color1 = P.hue })
+		X.core(P, to, 1.8, { soft = true, t0 = 0.3 })
+	end
+end
+function ON.rule(d, ch, root)
+	local cam = Workspace.CurrentCamera
+	if cam and (cam.CFrame.Position - root.Position).Magnitude > 170 then
+		return
+	end
+	local f = RULE[tostring(d.what)]
+	if f then
+		local own = mine(ch)
+		-- (somebody else's, on Low: only what reaches you too)
+		if G.low() and not own and d.what ~= "wave" and d.what ~= "shield" then
+			return
+		end
+		f(lookFor(ch, root, lookOf(if (d.tier or 0) >= 1 then d.id2 else nil, d.class), 3, false), d, ch, root, own)
+	end
+end
 function FormFx.on(d: any): boolean
 	load()
 	local ch = type(d) == "table" and characterOf(d)
