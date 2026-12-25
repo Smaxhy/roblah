@@ -332,7 +332,7 @@ local function show(o: any, done: () -> ()): any
 	end)
 	if pictured then
 		badge.BackgroundColor3 = C.panelHi:Lerp(color, 0.14)
-		badge:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 8)
+		badge:FindFirstChildOfClass("UICorner").CornerRadius = Theme.round(8)
 	elseif icon == "!" then
 		bang(badge, ICON - 8, color)
 	else

@@ -182,8 +182,8 @@ local function plate(props: any, edge: Color3?, alpha: number?): Frame
 		d[k] = v
 	end
 	local f = new("Frame", d)
-	new("UICorner", { CornerRadius = UDim.new(0, 10), Parent = f })
-	new("UIStroke", { Color = edge or C.strokeHi, Transparency = if edge then 0.55 else 0.8, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	new("UICorner", { CornerRadius = Theme.round(10), Parent = f })
+	new("UIStroke", { Color = edge or C.strokeHi, Transparency = if edge then 0.5 else 0.66, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	return f
 end
 
@@ -1209,6 +1209,7 @@ function CombatHud:buildGame()
 	local w = if wide then math.clamp(self.w * 0.38, 340, 560) else self.w - self.m * 2
 	local h = if wide then 112 else 108
 	local f = plate({ Name = "BossGame", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.m + 64), Size = UDim2.fromOffset(w, h), Visible = false, Parent = self.root }, K.gold, 0.12)
+	Kit.plate(f, { cut = 14, line = K.gold, lineAlpha = 0.5 })
 	self.gameKicker = label({ Name = "Kicker", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -96, 0, 16), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, Parent = f })
 	self.gameLeft = label({ Name = "Left", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(80, 16), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	self.gameTitle = label({ Name = "Title", Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 24), FontFace = F.title, TextSize = if wide then 22 else 17, Parent = f })
@@ -1716,11 +1717,11 @@ end
 -- ── the moves: five slots, each with its cost, its sweep and its bind [5, 9, 10] ─────
 local function slotParts(self: any, b: TextButton, slot: string, round: boolean, size: number)
 	local ult = slot == "G"
-	new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else UDim.new(0, 8), Parent = b })
+	new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else Theme.round(8), Parent = b })
 	local stroke = new("UIStroke", { Color = C.stroke, Thickness = if ult then 2 else 1.4, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
 	-- (the move's own light, up from its foot: what element it is, at a glance)
 	local glow = new("Frame", { Name = "Glow", BackgroundColor3 = C.accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = b }, {
-		new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else UDim.new(0, 8) }),
+		new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else Theme.round(8) }),
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.96), NumberSequenceKeypoint.new(0.4, 0.88), NumberSequenceKeypoint.new(1, 0.62) }) }),
 	})
 	local glyph = label({ Name = "Glyph", Size = UDim2.fromScale(1, if round then 0.78 else 1), FontFace = F.title, TextSize = math.floor(size * 0.36), TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
@@ -1729,7 +1730,7 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	local sweep = new("Frame", { Name = "Sweep", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 3, Parent = b })
 	local function half(right: boolean): UIGradient
 		local clip = new("Frame", { Name = if right then "Right" else "Left", BackgroundTransparency = 1, ClipsDescendants = true, Position = UDim2.fromScale(if right then 0.5 else 0, 0), Size = UDim2.fromScale(0.5, 1), ZIndex = 3, Parent = sweep })
-		local face = new("Frame", { Name = "Face", BackgroundColor3 = C.shade, BackgroundTransparency = 0.22, BorderSizePixel = 0, Position = UDim2.fromScale(if right then -1 else 0, 0), Size = UDim2.fromScale(2, 1), ZIndex = 3, Parent = clip }, { new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else UDim.new(0, 8) }) })
+		local face = new("Frame", { Name = "Face", BackgroundColor3 = C.shade, BackgroundTransparency = 0.22, BorderSizePixel = 0, Position = UDim2.fromScale(if right then -1 else 0, 0), Size = UDim2.fromScale(2, 1), ZIndex = 3, Parent = clip }, { new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else Theme.round(8) }) })
 		return new("UIGradient", { Name = "Cut", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1) }), Parent = face })
 	end
 	local cut = { right = half(true), left = half(false) }
@@ -1765,7 +1766,7 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	end)
 	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
 	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
-	new("UICorner", { CornerRadius = UDim.new(0, 5), Parent = again })
+	new("UICorner", { CornerRadius = Theme.round(5), Parent = again })
 	return { button = b, stroke = stroke, glow = glow, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 

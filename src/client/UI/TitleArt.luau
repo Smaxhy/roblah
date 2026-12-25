@@ -245,7 +245,7 @@ function TitleArt.build(parent: Instance, o: any): any
 				local dark = ap == nil
 				if dark then
 					-- (nobody yet: the shape of somebody who has come far)
-					ap = { rank = 4, class = "fighter", gear = { weapon = "w_assoc_longsword_3" }, r6 = { hair = "k_messy", back = "none" } }
+					ap = { rank = 4, class = "fighter", gear = { weapon = "w_hunter_spear_3" }, r6 = { hair = "k_messy", back = "none" } }
 					pcall(function()
 						local Looks = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter.Looks) :: any
 						local base = Looks.applyPreset(Looks.DEFAULT, "fighter_c")
@@ -280,8 +280,8 @@ function TitleArt.build(parent: Instance, o: any): any
 				local a = math.rad(if dark then 136 elseif tall then -14 else 16)
 				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * (if dark then 0.35 else 0.03), -math.cos(a) * dist), mid)
 				local Pose = client("FigurePose")
-				-- (the shape holds its blade out to the side, where it can be seen)
-				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { root = { 0, 8, 0, 0, 0 }, legs = { 0, 0, 5, 5 }, ra = { 2, 24, 0 }, aim = { -40, 1, -102 } } else nil)
+				-- (the shape holds a spear upright beside it, where it can be seen)
+				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { root = { 0, 8, 0, 0, 0 }, legs = { 0, 0, 5, 5 }, ra = { 14, 26, 0 } } else nil)
 				if dark then
 					rimsOf(model, info, pose)
 					shape(model, P.shape)

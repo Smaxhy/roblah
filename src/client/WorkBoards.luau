@@ -64,7 +64,7 @@ local function label(parent: Instance, text: string, size: number, color: Color3
 end
 local function button(parent: Instance, text: string, color: Color3, onClick: () -> ()): TextButton
 	local b = make("TextButton", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, AutoButtonColor = false, Text = text, TextSize = 14, FontFace = F.uiBold }, parent)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+	make("UICorner", { CornerRadius = Theme.round(8) }, b)
 	-- (what gets you going in your own colour, the rest plain; a way out says so in its words)
 	local main = color == GREEN or color == BLUE
 	b.TextColor3 = if main then C.onAccent elseif color == RED then C.crimsonHi else C.text
@@ -87,7 +87,7 @@ end
 -- a row: words on the left, a button (or a note) on the right
 local function row(parent: Instance, order: number, title: string, line: string?, titleColor: Color3?): (Frame, Frame)
 	local f = make("Frame", { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, LayoutOrder = order }, parent)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
+	make("UICorner", { CornerRadius = Theme.round(8) }, f)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.88 }, f)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi:Lerp(titleColor or C.panelHi, 0.06), C.panelHi:Lerp(C.panel, 0.35)) }, f)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, f)
@@ -111,7 +111,7 @@ local function ensure(): any
 	-- the panel
 	local panel = make("Frame", { Name = "Panel", Visible = false, Active = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = Kit.MIDDLE, Size = UDim2.new(1, -16, 1, -116), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = 20 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(680, 700) }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
+	make("UICorner", { CornerRadius = Theme.round(12) }, panel)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
 	st.panel = panel
 	make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -78, 0, 32), Text = "Hunter work", FontFace = F.title, TextSize = 28, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22 }, panel)
@@ -142,7 +142,7 @@ local function ensure(): any
 	;(require(script.Parent:WaitForChild("UI"):WaitForChild("Layers")) :: any).toggle(panel, { name = "WorkBoards", shade = C.shade, see = 0.34 })
 	-- the crystal chip (top middle, under Roblox's bar)
 	local chip = make("TextButton", { Name = "CrystalChip", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(132, 26), BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, Text = "CRYSTALS  0", TextColor3 = C.text, TextSize = 12, FontFace = F.display }, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
+	make("UICorner", { CornerRadius = Theme.round(8) }, chip)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.8, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, chip)
 	chip.Activated:Connect(function()
 		WorkBoards.open(st.call, "CRYSTALS")
@@ -158,7 +158,7 @@ local function ensure(): any
 	-- a card for the rules of a Red Gate, and for an arc's call
 	local card = make("Frame", { Name = "RulesCard", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.16, 0), Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.04 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(420, 400) }, card)
-	make("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
+	make("UICorner", { CornerRadius = Theme.round(12) }, card)
 	st.cardStroke = make("UIStroke", { Color = RED, Transparency = 0.55, Thickness = 1 }, card)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, card)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, card)
@@ -210,7 +210,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, row)
 		local function button(name: string, text: string, back: Color3, order: number, fn: (() -> ())?)
 			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.new(0.5, -4, 0, 44), BorderSizePixel = 0, BackgroundColor3 = back, Text = text, TextColor3 = if name == "Yes" then C.onAccent else C.text, TextSize = 14, FontFace = F.uiBold, AutoButtonColor = false }, row)
-			make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+			make("UICorner", { CornerRadius = Theme.round(8) }, b)
 			Motion.attach(b)
 			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, b)
 			b.Activated:Connect(function()

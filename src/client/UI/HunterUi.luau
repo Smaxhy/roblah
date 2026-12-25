@@ -737,8 +737,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 	}, {
 		new("UISizeConstraint", { MaxSize = Kit.FRAME.page }),
 		Kit.corner(12),
-		new("UIStroke", { Color = C.strokeHi, Transparency = 0.72, Thickness = 1 }),
 	})
+	Kit.pane(frame)
 	pcall(function()
 		frame.Destroying:Connect(function()
 			scrim:Destroy()

@@ -10,7 +10,7 @@ local function box(parent,name,w,h)
     f.Name=name f.BackgroundColor3=C.panel f.BorderSizePixel=0 f.ZIndex=22
     f.Size=UDim2.new(.92,0,.82,0) f.AnchorPoint=Vector2.new(.5,.5) f.Position=UDim2.fromScale(.5,.51)
     Instance.new("UISizeConstraint",f).MaxSize=Vector2.new(w,h)
-    Instance.new("UICorner",f).CornerRadius=UDim.new(0, 12)
+    Instance.new("UICorner",f).CornerRadius=Theme.round(12)
     local line=Instance.new("UIStroke",f) line.Color=C.strokeHi line.Transparency=.72
     f.Parent=parent
     Layers.open(f)
@@ -89,7 +89,7 @@ function Bag.toggle(gui,call)
         for i,item in data.rows do
             local row=Instance.new("Frame",list) row.BackgroundColor3=panel row.LayoutOrder=i row.Size=UDim2.new(1,-6,0,56) row.ZIndex=23
             matches[row]=string.lower(table.concat({item.name,item.slot or "",tostring(item.rarity or ""),if item.equipped then "worn" else "stored"}," "))
-            Instance.new("UICorner",row).CornerRadius=UDim.new(0, 8)
+            Instance.new("UICorner",row).CornerRadius=Theme.round(8)
             local col=if item.equipped then C.accent elseif item.stars==3 then gold else dim
             label(row,if item.slot=="weapon" then "▲" elseif item.slot=="charm" then "★" else "◇",10,0,28,56,20,col)
             label(row,item.name,42,5,-126,24,14,white)
@@ -148,7 +148,7 @@ function Bag.titles(gui,call)
             end)
             button.Name=(if worn then "0" else "1")..def.name
             button.BackgroundTransparency=0 button.BackgroundColor3=panel
-            Instance.new("UICorner",button).CornerRadius=UDim.new(0, 8)
+            Instance.new("UICorner",button).CornerRadius=Theme.round(8)
         end
         hint.Text=if count==0 then "Earn titles by completing milestones in the skill tree." else tostring(count).." unlocked. Tap a title to wear it."
     end
