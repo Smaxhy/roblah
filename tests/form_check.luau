@@ -139,11 +139,11 @@ local function ult(): number
 	return dealt(from)
 end
 
-local SUBOF: { [string]: string } = {} -- [class] = one of its subclasses
-for sub, s in Subs.byId do
-	if Reign.byId[sub] and not SUBOF[s.class] then
-		SUBOF[s.class] = sub
-	end
+-- [class] = one of its subclasses: always the same one, the one whose crown has an ultimate of its own
+-- (SUBS="horizon,choir": others in their place)
+local SUBOF: { [string]: string } = { fighter = "edges", mage = "furnace", assassin = "winter", tanker = "mountain", ranger = "sky", healer = "dawn" }
+for sub in string.gmatch(process.env.SUBS or "", "%a+") do
+	SUBOF[Subs.byId[sub].class] = sub
 end
 
 print("1. the data")
@@ -352,13 +352,17 @@ if want(6) then
 				end
 				return t
 			end
-			local a, b, each = 0, 0, ""
-			for _ = 1, TIMES do
-				local x, y = fight(false), fight(true)
-				a, b = a + x / TIMES, b + y / TIMES
-				each ..= string.format(" %.0f/%.0f", x, y)
+			-- (the middle one of each, so that one unlucky fight, out of MP or out of reach, says nothing)
+			local xs, ys, each = {}, {}, ""
+			for i = 1, TIMES do
+				xs[i], ys[i] = fight(false), fight(true)
+				each ..= string.format(" %.0f/%.0f", xs[i], ys[i])
 			end
-			print(string.format("          %-9s %-4s  %5.0f s without, %5.0f s with one form: %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, a, b, 100 * (1 - b / a), each))
+			table.sort(xs)
+			table.sort(ys)
+			local mid = math.ceil(TIMES / 2)
+			local a, b = xs[mid], ys[mid]
+			print(string.format("          %-9s %-4s %-9s %5.0f s without, %5.0f s with one form: %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, sub or "", a, b, 100 * (1 - b / a), each))
 			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
 			check(b > a * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
 		end
