@@ -532,7 +532,7 @@ function Ways.install(H: any, X: any): any
 				w = { n = 0 }
 				weary[who] = w
 			end
-			less = (1 - math.min(L.wearyMost, w.n * L.weary)) * (if p.player == healer and C.of.healer == C.of[H.sheetOf(life).class or ""] then L.own else 1)
+			less = (1 - math.min(L.wearyMost, w.n * L.weary)) * (if p.player == healer and C.of.healer == C.of[H.sheetOf(life).class or ""] then L.own * (H.foeOf and (H.foeOf(healer) or {}).wounds or 1) else 1)
 			w.n, w.untilT = w.n + 1, now + L.wearyFor
 		end
 		local class, v, step = of(healer, life)

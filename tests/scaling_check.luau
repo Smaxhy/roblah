@@ -528,7 +528,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 								if (weak.wearyAt or 0) < t then
 									weak.weary = 0
 								end
-								local got = heal * (1 - math.min(V.wearyMost, (weak.weary or 0) * V.weary)) * (if weak == u then V.own else 1)
+								local got = heal * (1 - math.min(V.wearyMost, (weak.weary or 0) * V.weary)) * (if weak == u then V.own * (o.wounds or 1) else 1)
 								weak.weary, weak.wearyAt = (weak.weary or 0) + 1, t + V.wearyFor
 								local need = math.min(got, 1 - weak.hp / weak.full) / heal
 								weak.hp = math.min(weak.full, weak.hp + weak.full * got * hollow * (if weak.hp < weak.full * V.low and u.step >= 2 then 1 + V.more else 1))
@@ -732,7 +732,7 @@ do
 	local function ex(o: any?): any
 		local out = o or {}
 		out.soft, out.bite, out.answers, out.pierce = d.hp * d.bossHp, d.dmg * d.bossDmg, d.answers, d.pierce
-		out.tilt = d.bossTilt
+		out.tilt, out.wounds = d.bossTilt, d.wounds
 		return out
 	end
 	local cells, by, sum = {}, {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }

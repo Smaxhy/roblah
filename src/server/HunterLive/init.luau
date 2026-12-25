@@ -2970,6 +2970,10 @@ function HunterLive.install(S)
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
 		end
+		H.foeOf = function(player: any): any -- (what the Gate they are in asks: Spec's `foe`)
+			local inst = D and D.of and D.of(player)
+			return type(inst) == "table" and inst.foe or nil
+		end
 		PW.ways = require(script.Ways).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
