@@ -828,7 +828,7 @@ function HunterLive.start(opts: any?)
             end
             row("Join raid",1,function() join(false) end)
         else
-            row("Choose who goes in with you. Together you play on the hardest difficulty any of you has.",0)
+            row("Together: the hardest difficulty among you, and 10% more damage per friend.",0)
             -- (what your life outside lends you in here, in one line: life.loops)
             local lends=HunterLive.lifeLends and HunterLive.lifeLends()
             if lends then row(lends,90) end

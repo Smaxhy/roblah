@@ -433,7 +433,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 67, 59, 73, 99, 115, 104 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
@@ -465,8 +465,48 @@ end
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow
 Scaling.ONE_BLOW = { 0.28, 0.34, 0.4, 0.46, 0.52, 0.58 }
-function Scaling.oneBlow(gateRank: number?): number
-	return Scaling.ONE_BLOW[math.clamp(math.floor(gateRank or 1), 1, 6)]
+-- (ease: the Gate's difficulty, below: it may hold one blow to less)
+function Scaling.oneBlow(gateRank: number?, ease: any?): number
+	return math.min(Scaling.ONE_BLOW[math.clamp(math.floor(gateRank or 1), 1, 6)], ease and ease.bite or 1)
+end
+
+-- A GATE'S BOSS ON EASY, MEDIUM AND HARD (the owner, after playing: "the boss overall is very strong").
+-- The numbers above are Extreme's own; everybody else's boss is this much of it. Set for a normal
+-- player, alone, in middling gear, who lands 60% of what they swing and gets out of half of what is
+-- marked: at their own rank 45 to 75 seconds on Easy, 60 to 100 on Medium, 80 to 130 on Hard, and still
+-- standing 95, 85 and 70 times in a hundred (tests/scaling_check normal).
+--   hp, dmg   of Extreme's base, by the Gate's rank; mid: the same for a mid-boss
+--   pace      how long it waits between its marks, times this; warn: how long a mark gives you
+--   open      seconds it stands still and open after a big one (Extreme's: 2, and it keeps swinging)
+--   phases    at most so many, by rank; adds: so much of the pack each new one calls
+--   rage      how much harder it hits once it is enraged
+--   bite      the most of a full bar one blow takes
+-- One thing at a time, too: while a mark is falling its own arm stays down.
+Scaling.EASE = {
+	easy = {
+		hp = { 0.4, 0.4, 0.4, 0.35, 0.35, 0.35 }, dmg = { 0.8, 0.8, 0.8, 0.8, 0.8, 0.8 }, mid = 0.6, pace = 1.4, warn = 1.25, open = 4,
+		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.4, rage = 1.1, bite = 0.35,
+	},
+	normal = {
+		hp = { 0.4, 0.4, 0.4, 0.35, 0.35, 0.35 }, dmg = { 0.8, 0.8, 0.8, 0.8, 0.8, 0.8 }, mid = 0.6, pace = 1.25, warn = 1.15, open = 3.5,
+		phases = { 2, 2, 3, 3, 3, 4 }, adds = 0.6, rage = 1.2, bite = 0.45,
+	},
+	crisis = {
+		hp = { 0.4, 0.4, 0.4, 0.35, 0.35, 0.35 }, dmg = { 0.8, 0.8, 0.8, 0.8, 0.8, 0.8 }, mid = 0.7, pace = 1.1, warn = 1.05, open = 3,
+		phases = { 3, 3, 3, 3, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
+	},
+}
+-- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
+-- was where somebody on Extreme is fighting it)
+Scaling.EASE_CROWD = 0.75
+-- (nobody goes from full Health to nothing in less than this, whatever lands. Not on Extreme)
+Scaling.FULL_FOR = 4
+
+-- TOGETHER YOU HIT HARDER: each Hunter in a Gate, for every other real player in it. (What the monsters
+-- get for it is PARTY's)
+Scaling.TOGETHER = { each = 0.1, most = 0.3 }
+function Scaling.together(others: number): number
+	return 1 + math.min(Scaling.TOGETHER.most, Scaling.TOGETHER.each * math.max(0, others))
 end
 
 -- ── the sense of it (tests/scaling_check; an empty list is sound) ──

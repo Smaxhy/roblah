@@ -1010,6 +1010,38 @@ function Dungeon.install(L: any)
 		return hp*uhp, dmg*udmg
 	end
 	D.raidScale = raidScale
+	-- how many other real players are in the Gate with this one (Scaling.together)
+	function D.others(userId: number): number
+		for p, inst in byPlayer do
+			if p.UserId == userId then
+				return playersIn(inst) - 1
+			end
+		end
+		return 0
+	end
+	-- what this Gate's difficulty makes of a boss (Scaling.EASE): nothing on Extreme, and a class trial,
+	-- a drill and a life's first Gate keep numbers of their own
+	function D.easeOf(inst: any): any
+		if inst.storyDef or inst.maiden or inst.practice or inst.dream or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
+			return nil
+		end
+		local list = S.pack and S.pack.difficulties or sim.pack.difficulties
+		for _, id in (list and list.order) or {} do
+			if list[id] == inst.level then
+				return Scaling.EASE[id]
+			end
+		end
+		return nil
+	end
+	-- (a boss's Health and blow under it; mid: a mid-boss's)
+	function D.easing(ease: any, rank: number, mid: boolean?, raidBoss: boolean?): (number, number)
+		if not ease then
+			return 1, 1
+		elseif raidBoss then
+			return Scaling.EASE_CROWD, Scaling.EASE_CROWD
+		end
+		return if mid then ease.mid else ease.hp[rank], ease.dmg[rank]
+	end
 	-- the life's raid follows its Hunter: the card stage the room stands for (a hall, or the boss
 	-- room), so what it records at the end (whose cause, whose name) is where they were
 	local function syncStage(inst: any, room: any)
@@ -1110,6 +1142,7 @@ function Dungeon.install(L: any)
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
+		m.ease = D.easeOf(inst) -- (Scaling.EASE: how much one blow may take)
 		if inst.danger or inst.twists or inst.foe then
 			local hp = m.hum.MaxHealth * dangerHp(inst)
 			m.hum.MaxHealth = hp
@@ -1507,6 +1540,13 @@ function Dungeon.install(L: any)
 		m.hum.Health = hp
 		local floorDmg = (Monsters.RANK_DMG and Monsters.RANK_DMG[inst.rank] or m.def.dmg) * 1.2 * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
 		m.def.dmg = math.max(m.def.dmg, floorDmg) * MID_DMG
+		do
+			local eh, ed = D.easing(m.ease, inst.rank, true)
+			m.hum.MaxHealth *= eh
+			m.hum.Health = m.hum.MaxHealth
+			m.def.dmg *= ed
+			hp = m.hum.MaxHealth
+		end
 		m.def.reach = (m.def.reach or 6) * 1.3
 		m.mid = true
 		local scale = (def and tonumber(def.scale)) or MID_SCALE
@@ -1610,12 +1650,21 @@ function Dungeon.install(L: any)
 		if inst.raid then
 			phases = if inst.maiden then Dungeon.First.PHASES else math.max(phases, BOSS_PHASES[inst.rank])
 		end
+		if m.ease then
+			phases = math.min(phases, m.ease.phases[inst.rank])
+		end
 		-- ENCHANTED, a RAID BOSS, the Double Dungeon's (walked raids; never a story's or practice's)
 		local enchanted, raidBoss = false, false
 		if inst.raid and not story and not inst.maiden then
 			-- (a raid boss only for two or more: alone it would be a wall nobody was told about)
 			raidBoss = inst.forceRaidBoss == true or (inst.forceRaidBoss == nil and players >= 2 and math.random() < (RAID_BOSS.chance[inst.rank] or 0))
 			enchanted = inst.forceEnchanted == true or (inst.forceEnchanted == nil and math.random() < (ENCHANTED.chance[inst.rank] or 0))
+		end
+		do -- (Easy, Medium and Hard: Scaling.EASE)
+			local eh, ed = D.easing(m.ease, inst.rank, false, raidBoss)
+			m.hum.MaxHealth *= eh
+			m.hum.Health = m.hum.MaxHealth
+			m.def.dmg *= ed
 		end
 		if inst.maiden then
 			m.hum.MaxHealth *= Dungeon.First.BOSS_HP
@@ -2514,6 +2563,10 @@ function Dungeon.install(L: any)
 		if cunning then
 			wait = D.Cunning.wait(wait)
 		end
+		local ease = m.ease
+		if ease then
+			wait *= ease.warn
+		end
 		local big = false
 		local function perp(v: Vector3): Vector3
 			return Vector3.new(-v.Z, 0, v.X)
@@ -2710,7 +2763,7 @@ function Dungeon.install(L: any)
 					alive += 1
 				end
 			end
-			local n = math.clamp(2 + phase - alive, 0, 4)
+			local n = math.clamp(math.floor((2 + phase) * (if ease then ease.adds else 1) + 0.5) - alive, 0, 4)
 			for k = 1, n do
 				local at = room.layout.spawns[((boss.summons or 0) + k) % math.max(1, #room.layout.spawns) + 1]
 				if at then
@@ -2734,22 +2787,32 @@ function Dungeon.install(L: any)
 			end
 		end
 		-- after a big move it's open for a moment: the time to hit it
+		-- (on all but Extreme for longer, and it stands still for it)
+		local open = if ease then ease.open else 2
 		if big then
 			task.delay(wait * 1.4, function()
 				if not inst.done and hpOf(m) > 0 then
-					m.exposedUntil, m.exposeMult = os.clock() + 2, math.max(m.exposeMult or 1, 1.35)
+					local untilT = os.clock() + open
+					m.exposedUntil, m.exposeMult = untilT, math.max(m.exposeMult or 1, 1.35)
+					if ease then
+						m.busyUntil, m.cool = math.max(m.busyUntil or 0, untilT - 0.4), math.max(m.cool or 0, untilT)
+						m.hum:MoveTo(m.model.PrimaryPart and m.model.PrimaryPart.Position or here)
+					end
 					local r = m.model.PrimaryPart
 					if r then
-						fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = 2 })
+						fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = open })
 					end
 				end
 			end)
+		end
+		if ease then -- (one thing at a time: while a mark falls, its own arm stays down)
+			m.cool = math.max(m.cool or 0, now + wait + 0.3)
 		end
 		-- (and the next one: quicker in each phase, quicker still at A and S; a mid-boss, slower)
 		local gap = math.max(3.2, 7 - phase * 1.2) + math.random() * 1.5
 		-- (a combo: the next blow follows close behind, still marked first)
 		if boss.queue and #boss.queue > 0 then
-			gap = math.min(gap, wait + 0.9)
+			gap = math.min(gap, wait + 0.9 * (if ease then ease.pace else 1))
 		end
 		if inst.raid and not boss.mid then
 			gap *= ({ 1, 1, 0.97, 0.93, 0.88, 0.82 })[rank]
@@ -2758,6 +2821,9 @@ function Dungeon.install(L: any)
 		end
 		if boss.enraged then
 			gap *= ENRAGE.gap
+		end
+		if ease then
+			gap = math.max(gap * ease.pace, if big then wait * 1.4 + open + 0.3 else 0)
 		end
 		if pick=="overture" then gap=math.max(gap,wait+1.95) end
         if pick=="redial" or pick=="undertow" then gap=math.max(gap,4.1) end
@@ -6043,7 +6109,7 @@ function Dungeon.install(L: any)
 				if not boss.mid and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
 					boss.enraged = true
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
-					m.def.dmg *= ENRAGE.dmg
+					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
 					m.hum.WalkSpeed *= ENRAGE.speed
 					m.model:SetAttribute("Enraged", true)
 					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = boss.name .. " is ENRAGED. Its blows come faster and hit harder.", enraged = true })
@@ -6063,7 +6129,7 @@ function Dungeon.install(L: any)
 						if not okT then
 							warn("[Dungeon] the arena didn't turn: " .. tostring(why))
 						end
-						pcall(D.callAdds, inst, room, boss, (PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2))
+						pcall(D.callAdds, inst, room, boss, math.floor(((PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2)) * (if m.ease then m.ease.adds else 1) + 0.5))
 						boss.signature = if inst.rank >= 6 then (if want >= boss.phases then "meteor" else "lattice") elseif inst.rank >= 5 then "lattice" elseif inst.rank >= 4 then "nova" elseif inst.rank >= 3 then "spin" else "ring"
 					end
 					local line = (inst.storyDef and D.classTrial.phaseLine(inst, want)) or (named[want - 1] and named[want - 1].line)
@@ -6401,7 +6467,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		if G.isGroup(inst) and inst.players[player] == "in" then
-			sayToOthers(inst, player, string.format("%s is in with you.", rec.name))
+			sayToOthers(inst, player, string.format("%s is in with you. You all hit %d%% harder.", rec.name, math.floor((Scaling.together(playersIn(inst) - 1) - 1) * 100 + 0.5)))
 		end
 		G.recarry(inst)
 		G.dress(inst, player)
@@ -6427,22 +6493,31 @@ function Dungeon.install(L: any)
 		end
 		if hardness(def) <= hardness(inst.level) then
 			if hardness(def) < hardness(inst.level) then
-				L.event:FireClient(player, { fx = "story", who = "This Gate", line = string.format("%s, for all of you: the hardest any of you plays. %gx loot.", inst.level.name, inst.level.loot or 1), tone = "danger" })
+				L.event:FireClient(player, { fx = "story", who = "This Gate", line = string.format("%s for all of you: %gx loot, %d%% more damage per friend.", inst.level.name, inst.level.loot or 1, Scaling.TOGETHER.each * 100), tone = "danger" })
 			end
 			return
 		end
 		local was, now = inst.foe or {}, def.foe or {}
+		local easeWas = D.easeOf(inst)
 		inst.level, inst.foe = def, def.foe
+		local easeNow = D.easeOf(inst)
 		-- (what is already standing gets up to it too, keeping the share of Health it has left)
 		local hp, dmg = (now.hp or 1) / (was.hp or 1), (now.dmg or 1) / (was.dmg or 1)
 		for _, room in inst.rooms do
 			for _, m in room.monsters or {} do
 				if m.hum and m.hum.Health > 0 and not m.ally then
-					local h = hp * (if m.boss then (now.bossHp or 1) / (was.bossHp or 1) else 1)
+					local eh, ed = 1, 1
+					if m.boss or m.mid then
+						local h0, d0 = D.easing(easeWas, inst.rank, m.mid, m.raidBoss)
+						local h1, d1 = D.easing(easeNow, inst.rank, m.mid, m.raidBoss)
+						eh, ed = h1 / h0, d1 / d0
+					end
+					m.ease = easeNow
+					local h = eh * hp * (if m.boss then (now.bossHp or 1) / (was.bossHp or 1) else 1)
 					m.hum.MaxHealth *= h
 					m.hum.Health *= h
 					m.def = table.clone(m.def)
-					m.def.dmg *= dmg * (if m.boss then (now.bossDmg or 1) / (was.bossDmg or 1) else 1)
+					m.def.dmg *= ed * dmg * (if m.boss then (now.bossDmg or 1) / (was.bossDmg or 1) else 1)
 				end
 			end
 		end
@@ -6451,7 +6526,7 @@ function Dungeon.install(L: any)
 		end
 		for p in inst.players do
 			if p.Parent and byPlayer[p] == inst then
-				L.event:FireClient(p, { fx = "story", who = "This Gate", line = string.format("Now on %s: %s plays on it. More danger, and %gx loot for all of you.", def.name, nameOf(player), def.loot or 1), tone = "danger" })
+				L.event:FireClient(p, { fx = "story", who = "This Gate", line = string.format("%s, as %s plays: %gx loot, %d%% more damage per friend.", def.name, nameOf(player), def.loot or 1, Scaling.TOGETHER.each * 100), tone = "danger" })
 			end
 		end
 	end

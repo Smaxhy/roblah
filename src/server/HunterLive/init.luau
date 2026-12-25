@@ -2280,7 +2280,8 @@ function HunterLive.install(S)
             if amount > 0 then w.lastMonsterHit = now end
             -- (nobody at full Health falls to one; a guard up takes its share off a killing string's bite too)
             local bite = m.bite and m.bite * (if blocked then (if tanker then 0.35 else 0.5) else 1) * math.max(0.5, guardOf(victim))
-            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank))))
+            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank, m.ease))))
+            if h.Health >= h.MaxHealth * 0.97 then w.fullAt = now end
         end
 		-- (a counter, a shell, a plate: server/HunterLive/Plays)
 		if PW.plays and m and amount > 0 then
@@ -2303,6 +2304,10 @@ function HunterLive.install(S)
 				return 0
 			end
 		end
+        -- (nobody goes from full to nothing in a moment: Scaling.FULL_FOR; not on Extreme)
+        if w and m and m.ease and amount >= h.Health and now - (w.fullAt or -99) < Scaling.FULL_FOR then
+            amount = math.max(0, h.Health - math.max(1, h.MaxHealth * 0.02))
+        end
         if S.testing then amount = S.testing.struck(victim, amount, h) end -- (the mod menu: never die)
         -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
         -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
@@ -2667,6 +2672,10 @@ function HunterLive.install(S)
                 end
             end
         end
+		-- (together you hit harder: Scaling.TOGETHER)
+		if striker and m.dungeon and not exact and D and D.others then
+			amount *= Scaling.together(D.others(striker))
+		end
 		-- (every bonus against this foe, added; then the ceiling one blow has, by rank)
 		if not exact then
 			amount *= Scaling.target(target)
