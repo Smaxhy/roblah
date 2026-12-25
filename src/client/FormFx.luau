@@ -266,8 +266,8 @@ local function edge(ch: Model, b: any)
 	end
 	if got then
 		trail(b.folder, got.Attachment0 :: Attachment, got.Attachment1 :: Attachment, b.look.accent:Lerp(b.look.hue, 0.45), b.look.hue, if b.tier >= 2 then 0.3 else 0.2, 0.25, "FormEdge")
-		if not b.small then
-			-- (a light that lies along the blade, never a glow round the whole Hunter)
+		if b.mine and not b.low then
+			-- (yours only: sixteen of them would be sixteen lights. It's one that lies along the blade, never a glow round the whole Hunter)
 			local at = (got.Attachment0 :: Attachment).Parent
 			if at and at:IsA("BasePart") then
 				local l = Instance.new("PointLight")
@@ -361,6 +361,46 @@ local function step(dt: number)
 	end
 end
 
+-- WHAT ONE BODY CARRIES: up to sixteen of them stand in one city. The biggest pieces stay (they are its
+-- outline), a size at a time, so both sides lose the same ones.
+local MOST = { own = 44, other = 26, ownLow = 14, otherLow = 9 }
+local function thin(folder: Instance, most: number)
+	local sizes: { any }, by = {}, {}
+	local n = 0
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") then
+			n += 1
+			local s = p.Size
+			local big = math.max(s.X, s.Y, s.Z)
+			local key = math.floor(big * 8 + 0.5)
+			if not by[key] then
+				by[key] = { big = big, list = {} }
+				table.insert(sizes, by[key])
+			end
+			table.insert(by[key].list, p)
+		end
+	end
+	if n <= most then
+		return
+	end
+	table.sort(sizes, function(a, b)
+		return a.big > b.big
+	end)
+	local kept = 0
+	for i, size in sizes do
+		local stays = kept + #size.list <= most
+		-- (its biggest size alone is over it: every other pair of halves, all the way round)
+		local each = if i == 1 and not stays then math.ceil(#size.list / most) else 1
+		for k, p in size.list do
+			if (stays or i == 1) and (k - 1) // 2 % each == 0 and kept < most then
+				kept += 1
+			else
+				p:Destroy()
+			end
+		end
+	end
+end
+
 -- what they are while it is on
 local function open(ch: Model, tier: number)
 	load()
@@ -386,15 +426,12 @@ local function open(ch: Model, tier: number)
 		local make = WEAR[class or "fighter"] or WEAR.fighter
 		local parts, D = G.dresser(root)
 		make(D, look.hue, look.accent)
-		for i, p in parts do
-			if small and i % 3 ~= 1 then
-				p:Destroy()
-			else
-				p.Parent = folder
-			end
+		for _, p in parts do
+			p.Parent = folder
 		end
 		worn = folder
 	end
+	thin(worn :: Instance, if own then (if low then MOST.ownLow else MOST.own) else (if low then MOST.otherLow else MOST.other))
 	local b: any = {
 		tier = tier, look = look, root = root, folder = folder, at = clockNow(), open = 0, run = false, skip = 0,
 		mine = own, low = low, small = small, lookT = 0, wispT = clockNow() + 0.6, print = root.Position, last = root.Position, lastT = clockNow(), pace = 0, foot = 1, fade = {},

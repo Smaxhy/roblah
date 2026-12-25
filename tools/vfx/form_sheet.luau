@@ -29,6 +29,12 @@ h.onWarn = function(t)
 	print("warn: " .. string.sub(tostring(t), 1, 600))
 end
 h.onError = h.onWarn
+local you: any = { UserId = 1 }
+h.player = you
+local Set = h.optional("Graphics")
+if Set then
+	Set.applied = if opt.low then "low" else "high"
+end
 local PlayFx, ReignFx, FormFx = h.optional("PlayFx"), h.optional("ReignFx"), h.optional("FormFx")
 local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 4, w = 340, h = 250 } }
 h.capture = true
@@ -56,29 +62,14 @@ local function body(at: any, big: number)
 	end
 end
 local ME = { 0, 3, 0 }
--- { when, word, what it says }
-local BEATS: { [string]: { any } } = {
-	fighter = { "skyline", { 0, "raise", { k = 1, to = { 0, 3, -62 } } }, { 0.24, "fall", { to = { 0, 3, -62 }, radius = 13 } }, { 0.9, "raise", { k = 2, radius = 28 } }, { 1.06, "round", { radius = 28 } }, { 1.7, "leap", { to = { 0, 3, -18 }, time = 0.5, radius = 28 } }, { 2.2, "crash", { at = { 0, 3, -18 }, radius = 32 } } },
-	mage = { "skydown", { 0, "open", { at = { 0, 3, -16 }, radius = 15, time = 2 } }, { 0.5, "walk", { at = { 6, 3, -18 }, radius = 15, k = 2 } }, { 1, "walk", { at = { 14, 3, -16 }, radius = 15, k = 4 } }, { 2, "close", { at = { 14, 3, -16 }, radius = 30, time = 2 } } },
-	assassin = { "doors", { 0, "vanish", { time = 0.9 } }, { 0.1, "cut", { to = { 8, 3, -8 }, k = 1 } }, { 0.2, "cut", { at = { 8, 3, -8 }, to = { -9, 3, -10 }, k = 2 } }, { 0.3, "cut", { at = { -9, 3, -10 }, to = { 3, 3, -18 }, k = 3 } }, { 0.4, "cut", { at = { 3, 3, -18 }, to = { 12, 3, -20 }, k = 4 } }, { 0.5, "cut", { at = { 12, 3, -20 }, to = { -6, 3, -4 }, k = 5 } }, { 0.6, "cut", { at = { -6, 3, -4 }, to = { 9, 3, -12 }, k = 6 } }, { 1.02, "ninth", { at = { 0, 3, -12 }, to = { 0, 3, -16 }, radius = 9 } } },
-	tanker = { "stand", { 0, "plant", { radius = 25, time = 2 } }, { 0.6, "took", { to = { 0, 3, -7 }, k = 2 } }, { 1, "beat", { radius = 15, k = 1 } }, { 2, "giveback", { radius = 35, k = 4 } } },
-	ranger = { "arrow", { 0, "draw", { time = 1.4 } }, { 1.4, "loose", { to = { 0, 3, -110 }, stage = 3, radius = 10 } }, { 1.93, "rain", { at = { 0, 3, -70 }, radius = 9, k = 1 } }, { 2.06, "rain", { at = { 0, 3, -52 }, radius = 9, k = 2 } }, { 2.19, "rain", { at = { 0, 3, -36 }, radius = 9, k = 3 } }, { 2.32, "rain", { at = { 0, 3, -20 }, radius = 9, k = 4 } } },
-	healer = { "light", { 0, "dawn", { radius = 37, time = 0.35 } }, { 0.35, "ring", { radius = 22, k = 1 } }, { 1.05, "ring", { radius = 30, k = 2 } }, { 1.75, "ring", { radius = 37, k = 3 } } },
-	edges = { "edges", { 0, "one", { to = { 0, 3, -90 }, time = 0.9, had = 7, radius = 14 } }, { 0.9, "fall", { to = { 0, 3, -90 }, had = 7, radius = 14 } } },
-	furnace = { "furnace", { 0, "sunup", { radius = 22, time = 6 } }, { 2.5, "throw", { to = { 0, 3, -30 }, time = 0.4, radius = 29 } } },
-	winter = { "winter", { 0, "hush", { radius = 62, time = 2 } }, { 2, "crack", { radius = 62 } } },
-	mountain = { "mountain", { 0, "ring", { radius = 62, time = 1.8 } }, { 1.8, "fall", { radius = 62 } } },
-	sky = { "sky", { 0, "up", { radius = 40, time = 1.6 } }, { 0.4, "ring", { at = { 6, 0, -26 }, radius = 40 } }, { 1.6, "down", { at = { 6, 0, -26 }, radius = 40 } }, { 1.8, "storm", { at = { 6, 0, -26 }, radius = 40, k = 1 } }, { 2, "storm", { at = { 6, 0, -26 }, radius = 40, k = 2 } } },
-	dawn = { "dawn", { 0, "noonup", { radius = 44, left = 3 } }, { 2.6, "noonburn", { radius = 44, k = 12 } }, { 3, "noonend", { radius = 44 } } },
-}
-local CLASS_OF = { edges = "fighter", anvil = "fighter", wilds = "fighter", codex = "mage", storm = "mage", furnace = "mage", veil = "assassin", venoms = "assassin", winter = "assassin", mountain = "tanker", bastion = "tanker", tide = "tanker", horizon = "ranger", sky = "ranger", host = "ranger", bloom = "healer", dawn = "healer", choir = "healer" }
-local REACH = { [0] = 14, 18, 22, 28 }
+local Beats = require("./form_beats")
+local BEATS, CLASS_OF, REACH = Beats.ULT, Beats.CLASS_OF, Beats.REACH
 local clock = 0
 for _, r in rows do
 	h.reset()
 	h.bursts = {}
 	h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2)
-	h.player = { Character = h.casterModel, UserId = 1 }
+	you.Character = h.casterModel
 	local ch = h.casterModel
 	local kind, who, rest = string.match(r, "^(%a+):(%w+):?(.*)$")
 	local tier = tonumber(string.match(rest, "^(%d)")) or 3
@@ -132,11 +123,7 @@ for _, r in rows do
 			local b = set[k]
 			upTo(b[1] - 0.001)
 			h.advance(0.6 + b[1])
-			local d = table.clone(b[3])
-			d.at, d.dir, d.floor, d.player, d.n, d.ev = d.at or ME, { 0, 0, -1 }, 0, 1, 1, b[2]
-			d.play, d.form, d.slot, d.tier, d.class = if reign then "form_reign" else "form_class", set[1], "G", 6, class
-			d.ability = if reign then "form_" .. who else "form_skyline_cut"
-			PlayFx.on(d)
+			PlayFx.on(Beats.said(who, b, ME))
 		end
 		upTo(1e9)
 	end

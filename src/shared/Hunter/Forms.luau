@@ -24,7 +24,7 @@ Forms.TIERS = {
 	[0] = { mark = "S", word = "AWAKENING", time = 10, power = 1.15, cool = 0.15, mp = 0.2 },
 	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.3, cool = 0.2, mp = 0.35 },
 	{ mark = "SS+", word = "SS+ FORM", time = 24, power = 1.46, cool = 0.25, mp = 0.35 },
-	{ mark = "SSS+", word = "MONARCH", time = 28, power = 1.9, cool = 0.3, mp = 0.5 },
+	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.7, cool = 0.3, mp = 0.4 },
 }
 -- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }

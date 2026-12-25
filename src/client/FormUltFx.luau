@@ -604,7 +604,7 @@ REIGN.furnace = {
 				nextLick = t + 0.25
 				local a = t * 5
 				local to = under(I, c) + V(cos(a) * R * 0.85, 0.2, sin(a) * R * 0.85)
-				X.line(P, h.at, to, 1.1, 0.3, 0.3, { bend = V(cos(a), 0.5, sin(a)) * 6, color = P.hot, color1 = P.hue, grow = true })
+				X.line(P, h.at, to, 0.95, 0.3, 0.3, { bend = V(cos(a), 0.5, sin(a)) * 6, color = P.hot, color1 = P.hue, grow = true })
 				X.mark(P, to, 2.4, 1.6)
 				if t % 1 < 0.26 then
 					X.ring(P, under(I, c), R)

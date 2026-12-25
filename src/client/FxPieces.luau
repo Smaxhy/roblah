@@ -709,11 +709,12 @@ function FxPieces.split(P: any, a: Vector3, b: Vector3, o: any?)
 		-- (the gash itself: hot, then dark, and it stays)
 		-- (it runs from side to side the way stone breaks: thick at the blow, a hair at its end)
 		local bits = if P.low then 3 else clamp(floor(L / 3.2), 3, 7)
+		local gash = min(w * 0.3, 0.95) -- (a street wide it would be a bare ribbon: client/FormUltFx)
 		local from = g0
 		for i = 1, bits do
 			local u0, u1 = (i - 1) / bits, i / bits
 			local to = g0 + d * L * u1 + side * (if i == bits then 0 else (if i % 2 == 0 then 1 else -1) * w * (0.12 + rnd() * 0.16))
-			line(P, from + UP * 0.09, to + UP * 0.09, w * 0.3 * (1 - u0 * 0.75), w * 0.3 * (1 - u1 * 0.9), 1.5 * (1 - u1 * 0.3), { t0 = L * u0 / speed, grow = true, linger = true, color = P.hot, color1 = P.hue:Lerp(P.deep, 0.3), bright = 4 })
+			line(P, from + UP * 0.09, to + UP * 0.09, gash * (1 - u0 * 0.75), gash * (1 - u1 * 0.9), 1.5 * (1 - u1 * 0.3), { t0 = L * u0 / speed, grow = true, linger = true, color = P.hot, color1 = P.hue:Lerp(P.deep, 0.3), bright = 4 })
 			from = to
 		end
 		local pl = spr("fissure", "plane")

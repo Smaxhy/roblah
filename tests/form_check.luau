@@ -8,7 +8,7 @@
 	  5. the end: its time, Z again, death, leaving the Gate, another class: nothing is left behind
 	  6. what a form is worth: a boss of their own rank, fought the same way with it and without
 	  7. the ring: it never decides a duel on its own
-	Run: lune run tests/form_check [1..7]
+	Run: lune run tests/form_check [1..7] [class] [tier] [times each fight is fought: 3]
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -282,8 +282,12 @@ end
 print("6. a boss of their own rank, with a form and without")
 if want(6) then
 	local HEALTH = 1427791 -- (an S Gate's boss, as tests/dungeon_scale_check prints it)
+	local ONLY, TIER, TIMES = process.args[2], tonumber(process.args[3]), tonumber(process.args[4]) or 3
 	for _, class in CLASSES do
-		for up = 0, 3 do
+		if ONLY and ONLY ~= "all" and ONLY ~= class then
+			continue
+		end
+		for up = TIER or 0, TIER or 3 do
 			local sub = if up == 0 then nil else SUBOF[class]
 			local function fight(form: boolean): number
 				be(sub, class, up)
@@ -319,8 +323,13 @@ if want(6) then
 				end
 				return t
 			end
-			local a, b = fight(false), fight(true)
-			print(string.format("          %-9s %-4s  %5.0f s without, %5.0f s with one form: %2.0f%% sooner", class, Forms.TIERS[up].mark, a, b, 100 * (1 - b / a)))
+			local a, b, each = 0, 0, ""
+			for _ = 1, TIMES do
+				local x, y = fight(false), fight(true)
+				a, b = a + x / TIMES, b + y / TIMES
+				each ..= string.format(" %.0f/%.0f", x, y)
+			end
+			print(string.format("          %-9s %-4s  %5.0f s without, %5.0f s with one form: %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, a, b, 100 * (1 - b / a), each))
 			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
 			check(b > a * 0.55, class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
 		end
