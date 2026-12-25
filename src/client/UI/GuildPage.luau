@@ -79,7 +79,7 @@ function GuildPage.people(body: Instance, def: any, order: number, o: any): Fram
 	local LINE = if o.narrow then 76 else 58 -- (who is picked, over them: seen from every row)
 	local room = new("Frame", { Name = "People", BackgroundColor3 = field:Lerp(Color3.new(0, 0, 0), 0.45), ClipsDescendants = true, Size = UDim2.new(1, 0, 0, rows * rowH + LINE + 8), LayoutOrder = order, Parent = body }, {
 		Kit.corner(12),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160)) }),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160)) }), -- art: the light on the row of people
 	})
 	-- (the floor each row stands on, in its colour)
 	for r = 1, rows do
@@ -164,7 +164,7 @@ function GuildPage.record(body: Instance, page: any, order: number, color: Color
 	for i, t in tiles do
 		local cell = new("Frame", { Name = "Number_" .. i, BackgroundColor3 = C.panelHi, LayoutOrder = i, Parent = grid }, { Kit.corner(8), Kit.padding(8, 12, 8, 12), Kit.list(1) })
 		new("TextLabel", { Name = "What", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), Text = t[1], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 1, Parent = cell })
-		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), Text = t[2], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 20, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45), LayoutOrder = 2, Parent = cell })
+		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), Text = t[2], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 22, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45), LayoutOrder = 2, Parent = cell })
 		if t[3] then
 			new("TextLabel", { Name = "Note", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), Text = t[3], TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 12, TextColor3 = t[4], LayoutOrder = 3, Parent = cell })
 		end
@@ -196,7 +196,7 @@ function GuildPage.steps(body: Instance, g: any, order: number, o: any): Frame
 		local at, past = i == g.rank, i < (g.rank or 0)
 		local lines = gives[i] or {}
 		local r = new("Frame", { Name = "Step_" .. i, BackgroundColor3 = if at then color:Lerp(C.panel, 0.72) else C.panelHi, BackgroundTransparency = if i > (g.rank or 0) then 0.35 else 0, AnchorPoint = if wide then Vector2.new(0, 1) else Vector2.zero, Position = if wide then UDim2.new((i - 1) / count, if i == 1 then 0 else 3, 1, 0) else UDim2.new(), Size = if wide then UDim2.new(1 / count, -6, 1, -RISE * (count - i)) else UDim2.new(1, 0, 0, 0), AutomaticSize = if wide then Enum.AutomaticSize.None else Enum.AutomaticSize.Y, LayoutOrder = i, Parent = stairs }, { Kit.corner(8), Kit.padding(9, 12, 9, 12), Kit.list(if wide then 5 else 2) })
-		new("TextLabel", { Name = "Place", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), RichText = true, Text = name .. (if at then '  <font size="12">You</font>' else ""), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiBold, TextSize = 15, TextColor3 = if at then color:Lerp(Color3.new(1, 1, 1), 0.4) elseif past then C.text else C.sub, LayoutOrder = 1, Parent = r })
+		new("TextLabel", { Name = "Place", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), RichText = true, Text = name .. (if at then '  <font size="12">You</font>' else ""), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiBold, TextSize = 14, TextColor3 = if at then color:Lerp(Color3.new(1, 1, 1), 0.4) elseif past then C.text else C.sub, LayoutOrder = 1, Parent = r })
 		for k, line in lines do
 			new("TextLabel", { Name = "Gives", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = line, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiMedium, TextSize = 13, TextColor3 = if at or past then C.text else C.sub, LayoutOrder = 1 + k, Parent = r })
 		end
