@@ -43,7 +43,7 @@ function TalkBox.show(gui: Instance, call: any, toast: any, d: any)
 		Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, TextColor3 = C.text, LayoutOrder = order, ZIndex = z, Parent = list })
 	end
 	local function button(text: string, order: number, style: string, fn: any)
-		Kit.button({ name = "Answer" .. order, text = text, plain = true, textSize = 15, style = style, size = UDim2.new(1, 0, 0, 48), order = order, zIndex = z, parent = list, onClick = fn })
+		Kit.button({ name = "Answer" .. order, text = text, plain = true, textSize = 14, style = style, size = UDim2.new(1, 0, 0, 48), order = order, zIndex = z, parent = list, onClick = fn })
 	end
 	local busy = false
 	local function answer(c: any)

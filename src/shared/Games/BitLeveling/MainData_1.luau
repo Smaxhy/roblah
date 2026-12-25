@@ -102,7 +102,7 @@ return {
 					{ "'She walks past it every day'", "He stood there a while, dripping. Then he went home, and left the bucket. You kicked it all the way down the steps. It was very loud. It was very satisfying.", { way = "h-1 w1", f = "hard" } },
 				} },
 			{ id = "6", gate = "ms_names_2", at = "harbor_cranes", who = "foe", open = "I know the way. Let me take you.", art = "gate_street",
-				title = "What He Was Doing In There", text = "The Sluice is open for one more night. Then it's gone for good. Deputy Moon is there, in armour twenty years too small. 'There's a room we never got to,' he says. 'I've still got the map.'",
+				title = "What He Was Doing In There", text = "The Sluice is open for one more night. Then it's gone for good. Deputy Moon is there, in armor twenty years too small. 'There's a room we never got to,' he says. 'I've still got the map.'",
 				go = "Go in, with Moon", foes = { "abyss_serpent", "What Was Behind The Door" },
 				win = { "In the last room there was a bar across the far door, and a rope round the bar, tied by someone who knew ropes. He hadn't been trying to get out, those nineteen days. He'd been holding it shut.", { f = "held" } },
 				lose = { "Moon got you out on his back. He'd seen the last room over your shoulder. 'There was a rope on the far door,' he said. 'He wasn't trying to get out. He was holding it shut.' He said it eleven times.", { f = "held" } },

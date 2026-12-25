@@ -122,12 +122,12 @@ return {
 	-- ══ THE SAME DAY EVERY YEAR ══ a Gate that opens each fourth of May, and a man who waits
 	{
 		id = "may", title = "The Fourth Of May", from = 28, to = 52,
-		goal = "Get Mr Seo's wife out", against = "Time, and the men who want it closed",
+		goal = "Get Mr Seo's sister out", against = "Time, and the men who want it closed",
 		host = { "Mr Seo", "civilian" }, foe = { "Captain Ryeo", "hunter" }, place = "pond",
 		cut = { "4", "She's inside, by the gate, in her work shoes. She thinks it's still Tuesday." },
 		beats = {
 			{ id = "1", at = "pond", who = "host", open = "Is it four o'clock? Have you got four o'clock?", art = "park", title = "Two Cups",
-				text = "There's an old man on the bench by the pond with a flask and two cups. At four, exactly, the air in front of him goes blue and a Gate the size of a door opens. At five past, it shuts. 'My wife's in there,' says Mr Seo. 'Fourth of May. Every year. I bring the tea.'",
+				text = "There's an old man on the bench by the pond with a flask and two cups. At four, exactly, the air in front of him goes blue and a Gate the size of a door opens. At five past, it shuts. 'My sister's in there,' says Mr Seo. 'Fourth of May. Every year. I bring the tea.'",
 				choices = {
 					{ "Have the second cup", "'You can't have that one,' says Mr Seo kindly, and gives you his. It's barley. He's kept it warm for nineteen years.", { way = "h1", f = "tea" } },
 					{ "Put your hand in the Gate", "It's warm in there. It smells of rain and buses. Your watch, when you took your hand out, had lost four minutes.", { way = "n1", f = "watch" }, "Who knows what's in it." },
@@ -167,7 +167,7 @@ return {
 				text = "The Gate's gone. The grass there is a different green. There's a bench, and a flask, and it's five past four on the fourth of May. How did it end? You were there. You're one of the four people who know.",
 				choices = {
 					{ "They both came out", "She's thirty-four, and he's sixty-two, and she cuts his hair in the park. People think she's his daughter. She thinks that's the funniest thing in the world. There are three cups now. One's yours.", { ending = "out", door = { k = "person", name = "Mr and Mrs Seo", line = "The Seos keep a cup for you, and somebody at the shelter always knows you." }, mark = { k = "wall", at = "pond", text = "Two people on a bench, and a flask" }, charisma = 2 }, nil, { "toldher" } },
-					{ "They both stayed in", "He'd stopped at the bus stop, and put up the umbrella, and she'd said, 'Oh, it's you.' The Gate closed on that. It's always four minutes past four in there. You drink the tea. You leave a cup out.", { ending = "stay", sanity = -3, luck = 3, mark = { k = "grave", at = "pond", text = "Mr Seo's bench. Four o'clock." }, page = "Mr Seo found his wife, and stayed. It's always Tuesday there." }, nil, { "lethim" } },
+					{ "They both stayed in", "He'd stopped at the bus stop, and put up the umbrella, and she'd said, 'Oh, it's you.' The Gate closed on that. It's always four minutes past four in there. You drink the tea. You leave a cup out.", { ending = "stay", sanity = -3, luck = 3, mark = { k = "grave", at = "pond", text = "Mr Seo's bench. Four o'clock." }, page = "Mr Seo found his sister, and stayed. It's always Tuesday there." }, nil, { "lethim" } },
 					{ "She came out. He didn't.", "He'd held the door for her. Nobody had ever told her how long he'd waited. You did. It took you all afternoon. She comes every May, with a flask. She's begun to go a little grey. 'I'm catching him up,' she says.", { ending = "she", willpower = 2, mark = { k = "grave", at = "pond", text = "He brought the tea" }, door = { k = "exam", name = "Captain Ryeo", line = "Captain Ryeo speaks for you, and your hands are read again sooner." }, page = "Mrs Seo came out. Mr Seo held the door." } },
 					{ "Nobody was ever there", "That's what the report says. 'No persons found.' You signed it. It let the school open on Monday. Mr Seo moved away and didn't leave an address. There's a sleeve in your drawer.", { ending = "report", way = "w-2", money = 15, page = "NO PERSONS FOUND, says the report. You signed it." }, nil, "sleeve" },
 				} },

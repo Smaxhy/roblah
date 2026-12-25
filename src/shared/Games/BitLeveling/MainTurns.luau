@@ -208,12 +208,12 @@ return {
 	may = {
 		["2"] = {
 			lo = { drop = 1,
-				text = "'They've sent me an E or a D, then,' says Captain Ryeo, without looking up. She's got a map with a school on it. She talks to you as people talk to the cat. 'It'll open one May and not shut. I'll have to close it on his wife. I haven't told anyone that. I don't know why I'm telling you.'",
+				text = "'They've sent me an E or a D, then,' says Captain Ryeo, without looking up. She's got a map with a school on it. She talks to you as people talk to the cat. 'It'll open one May and not shut. I'll have to close it on his sister. I haven't told anyone that. I don't know why I'm telling you.'",
 				choice = { "'Because I won't pass it on'", "'No,' she says. 'You won't, will you.' She looks at you properly, for the first time. 'One May,' she says. 'Then I push the lever.'", { way = "h1", f = "one" }, "She'd never say it to an S rank." },
 			},
 			hi = { drop = 1,
 				text = "Captain Ryeo stands up straight. She's got a map with a school on it, and a speech. 'My guild will collapse it next May. It's all in hand.' She says it to your collar. Everyone in the room says it's all in hand. You've noticed that people only say that to you.",
-				choice = { "Send everyone else out. Ask again.", "It took her a minute. 'It's not in hand,' says Captain Ryeo. 'His wife's in there. I'd be shutting it on her.' She sits down. 'Give it one May,' you say. She nods, and keeps nodding.", { way = "w1", f = "one" }, "Nobody brings you bad news." },
+				choice = { "Send everyone else out. Ask again.", "It took her a minute. 'It's not in hand,' says Captain Ryeo. 'His sister's in there. I'd be shutting it on her.' She sits down. 'Give it one May,' you say. She nods, and keeps nodding.", { way = "w1", f = "one" }, "Nobody brings you bad news." },
 			},
 		},
 		["3"] = { because = {
