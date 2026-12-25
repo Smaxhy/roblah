@@ -280,7 +280,7 @@ function Layers.onChange(fn: () -> ())
 end
 
 -- where an answer goes while a window is up: under it, or over it on a phone whose sheet stands on
--- the bottom edge
+-- the bottom edge; "head": a phone's page with no room beside it (the forge), its top line left of the X
 function Layers.gap(): string?
 	local e = Layers.top()
 	if not e then
@@ -291,8 +291,11 @@ function Layers.gap(): string?
 		local f = e.frame:FindFirstChild("Window") or e.frame
 		local g = guiOf(e.frame)
 		local below = g.AbsolutePosition.Y + g.AbsoluteSize.Y - f.AbsolutePosition.Y - f.AbsoluteSize.Y
-		if below < 36 and f.AbsolutePosition.Y - g.AbsolutePosition.Y >= 36 then
-			where = "top"
+		local above = f.AbsolutePosition.Y - g.AbsolutePosition.Y
+		-- (the room over it is under Roblox's own bar: an answer can't stand there)
+		local bar = if g.IgnoreGuiInset then game:GetService("GuiService"):GetGuiInset().Y else 0
+		if below < 36 and above >= 36 then
+			where = if g.AbsoluteSize.X < 700 and above - bar < 36 then "head" else "top"
 		end
 	end)
 	return where

@@ -145,7 +145,7 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		local chip = new("TextLabel", {
 			Name = "Rank" .. L, LayoutOrder = i, Size = UDim2.fromOffset(chipW, chipW), BackgroundColor3 = col:Lerp(Color3.new(0, 0, 0), 0.75),
 			BackgroundTransparency = 0.2, Text = L, TextColor3 = col:Lerp(Color3.new(0, 0, 0), 0.4), FontFace = F.display, TextSize = if narrow then 22 else 22, ZIndex = 63, Parent = S.ladder,
-		}, { new("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+		}, { new("UICorner", { CornerRadius = Theme.round(8) }) })
 		S.chips[i] = { label = chip, stroke = new("UIStroke", { Color = col, Thickness = 1.5, Transparency = 0.7, Parent = chip }), color = col }
 	end
 	S.caption = Kit.label(S.root, {

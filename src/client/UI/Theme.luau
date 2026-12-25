@@ -106,6 +106,12 @@ function Theme.snapRadius(r: number): number
 	end
 	return best
 end
+-- (how each of them is drawn: hard lines, like the menu's plates. The numbers above say what a thing
+-- is; this is the one place that says how round that is)
+Theme.sharp = { [3] = 2, [5] = 3, [8] = 4, [10] = 5, [12] = 6 } :: { [number]: number }
+function Theme.round(r: number): UDim
+	return UDim.new(0, Theme.sharp[Theme.snapRadius(r)] or r)
+end
 -- FIXED COLOURS, for what a colour means (docs/GUI.md): the same everywhere, safe to read before
 -- the look is chosen. red danger or loss, gold won and rare, green gain, blue mana and links,
 -- violet the strange, orange effort, teal the city; the greys are the panels'. dim is the same

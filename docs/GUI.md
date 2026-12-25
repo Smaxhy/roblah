@@ -62,7 +62,9 @@ sections 24. Button heights 36 small, 44 normal, 56 big, 72 the year. A thing yo
 44 on a phone.
 
 Corners (`Theme.radius`, `Kit.corner`): 3 a thin bar, 5 a tag, 8 a row or a button, 10 a panel, 12 a
-window. `Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
+window. That says what a thing is; how round it is drawn is said once, in `Theme.sharp` (12 is drawn
+as 6), and `Kit.corner` and `Theme.round(n)` read it, so the whole game has the menu's hard lines.
+`Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
 drop shadows: what is above something is lighter than it, and what is behind steps back into the dark.
 
 ## The two frames
@@ -76,7 +78,8 @@ Every page is one of these, in the middle of the screen (`Kit.FRAME`); on a phon
 
 (`board`, 1320 by 860, is the skill tree's alone.) The title is top left, 22 px; the X is top right,
 40 px; tabs sit on the line under the title. On a computer Backspace closes the top one. A page is
-made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; all three read `Kit.FRAME`
+made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; each stands on a plate whose
+lower right corner is cut (`Kit.pane`), as on the menu; all three read `Kit.FRAME`
 and `Kit.back`, so change it there.
 
 **A window is as tall as what is in it** (`Kit.hug`, in all three): never under four tenths of the
@@ -96,7 +99,8 @@ can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 | Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
 | Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger, selected, boxed }` | no box: a hairline under it, lit when you point at it; the one you are on is filled with a bar at its left. `boxed = true` keeps a fill, for a row alone on a page. A chevron only when it opens something |
-| Plate | `Kit.plate(panel, { cut, tint?, accent?, tl? })` | puts a panel on a graphite plate with two corners cut (`Kit.cut`): the menu's cards, the life screen's panels. Always solid. `Kit.button{ cut = 12 }` is a button cut the same way |
+| Plate | `Kit.plate(panel, { cut, tint?, accent?, tl? })` | puts a panel on a graphite plate with two corners cut (`Kit.cut`): the menu's cards, the life screen's panels. Always solid. `Kit.button{ cut = 12 }` is a button cut the same way; the main button always is |
+| Light | `Kit.lit(button, { rest?, clear? })` | what a row or a card says back: its ground comes up under the mouse or a pad, brighter while it is held, and its chevron with it. Never a change of size |
 | Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words. In a list only what is ready to give you something has it (HAND IN) |
 | Normal button | `Kit.button{}` | lighter graphite, white words |
 | Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
@@ -404,5 +408,4 @@ then lays each one out for real and fails when less than half of its height has 
   with the one bright end on the screen: CONTINUE, or NEW LIFE. NEW LIFE and MY LIVES under it, then
   the list: an icon and a name, and one bar of light that goes to the word you are on.
 - Each card is as high as what is in it. A place with nothing in it yet is a line, not an empty box.
-- `Kit.cut(parent, { color, tint?, accent?, cut?, line? })` is the plate; the game's other cards keep
-  their round corners.
+- `Kit.cut(parent, { color, tint?, accent?, cut?, line? })` is the plate.
