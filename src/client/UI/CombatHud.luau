@@ -938,6 +938,9 @@ function CombatHud:paintTracker()
 		local n = self.s.nearby
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.far), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
 	end
+	if self.summaryFrame then
+		key ..= "|results"
+	end
 	if key == self.trackKey then
 		return
 	end
@@ -1042,8 +1045,10 @@ function CombatHud:paintTracker()
 			self.trackMid.Visible = room ~= nil or self.leaveBtn.Visible
 		end
 		-- (a phone with a boss up: the boss's bar says what to do, so the Gate keeps one line)
-		local thin = not self.wide and inside and (d.boss ~= nil or d.opponent ~= nil)
+		-- (nor does it lie half under the results)
+		local thin = not self.wide and inside and (d.boss ~= nil or d.opponent ~= nil or self.summaryFrame ~= nil)
 		self.trackTitle.Visible = not thin
+		self.trackWords.Position = UDim2.fromOffset(self.trackWords.Position.X.Offset, if thin then 6 else 0)
 		if thin then
 			if self.trackMid then
 				self.trackMid.Visible = false
@@ -1054,7 +1059,7 @@ function CombatHud:paintTracker()
 				self.trackKind.Text = string.format("%s  ·  BOSSES %d/2", woodTime, woodDead)
 			end
 			if room and not c and not forkText then
-				self.trackKind.Text = string.format("%s-RANK · BOSS · %d/%d", RANKS[rank], room.index or 1, room.count or 1)
+				self.trackKind.Text = if d.state == "won" then string.format("%s-RANK · CLEARED", RANKS[rank]) else string.format("%s-RANK · BOSS · %d/%d", RANKS[rank], room.index or 1, room.count or 1)
 			end
 		end
 		local armed = self.leaveArmed and self.clock - self.leaveArmed < 3
@@ -2320,9 +2325,8 @@ function CombatHud:summary(d: any)
 		local left = tonumber(d.loan.left) or 0
 		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 5, ZIndex = 21, Parent = f })
 	end
-	local go = new("TextButton", { Name = "Continue", AutoButtonColor = true, BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), Text = if d.kind ~= "duel" and not d.early then "STAY IN THE CITY" else "CONTINUE", FontFace = F.title, TextSize = 17, TextColor3 = C.onAccent, LayoutOrder = 6, ZIndex = 21, Parent = f }, {
-		Kit.corner(8),
-	})
+	local two = d.kind ~= "duel" and not d.early
+	local go = Kit.button({ name = "Continue", style = "primary", text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.new(1, 0, 0, 44), order = 6, zIndex = 21, parent = f })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
 		local now = self.s.dungeon
@@ -2334,18 +2338,17 @@ function CombatHud:summary(d: any)
 		self:act("continue")
 	end)
 	-- (and the same way home as the corner's MY LIFE)
-	if d.kind ~= "duel" and not d.early then
+	if two then
+		local ways = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 6, ZIndex = 21, Parent = f })
 		go.Size = UDim2.new(0.5, -4, 1, 0)
-		go.TextSize = 14
-		local two = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 6, ZIndex = 21, Parent = f })
-		go.Parent = two
-		local home = new("TextButton", { Name = "MyLife", AutoButtonColor = true, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, -4, 1, 0), Text = "BACK TO MY LIFE", FontFace = F.title, TextSize = 14, TextColor3 = C.text, ZIndex = 21, Parent = two }, { Kit.corner(8) })
-		home.Activated:Connect(function()
+		go.Parent = ways
+		Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = ways, onClick = function()
 			read()
 			self:act("life")
-		end)
+		end })
 	end
 	self.summaryFrame = f
+	pcall(self.paintTracker, self)
 	Layers.open(f, { kind = "results", close = function()
 		read()
 		self:act("continue")
@@ -2360,6 +2363,7 @@ function CombatHud:closeSummary()
 		self.summaryFrame:Destroy()
 		self.summaryFrame = nil
 	end
+	pcall(self.paintTracker, self)
 	if self.touchLayer then
 		self.touchLayer.Visible = self.visible
 	end

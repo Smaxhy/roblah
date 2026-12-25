@@ -27,7 +27,6 @@ local LegacyBook = {}
 local open: Frame? = nil
 
 local GOLD = Theme.tint.gold
-local GOOD = Theme.tint.green
 local PERK = Theme.tint.violet
 
 -- what is on each record's seal: the number it asks for, the rank it proves, or what it is about
