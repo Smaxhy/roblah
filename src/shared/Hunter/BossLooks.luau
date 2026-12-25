@@ -2396,6 +2396,9 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 	if not root then
 		return 0
 	end
+	if okK and MonsterKit then
+		MonsterKit.stand(model) -- (scaled already: on its feet at that size)
+	end
 	local recipe, group = lookup(bossId)
 	if not recipe then
 		recipe, group = made(bossId), if opts.mid then "mid" else "unknown"

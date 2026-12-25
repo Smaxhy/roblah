@@ -193,7 +193,7 @@ scene("negative","The stranger at the table","In the older picture a man sits be
     go("Call him back and ask about his daughter","daughter","There was a very long breath. Then he gave you an address."),
 })
 scene("witness","Twelve people on board","The doors open. Your family runs to you. Eleven strangers stumble out behind them, each carrying a picture of the same kitchen. The driver hands you the keys. ‘I never touched the wheel.’",{
-    endCase("Give the keys to the investigators","caseWitness","The depot crew opened every abandoned bus in Seoul. Six more families came home.",{charisma=3,willpower=2},"keys"),
+    endCase("Give the keys to the investigators","caseWitness","The depot crew opened every abandoned bus in the city. Six more families came home.",{charisma=3,willpower=2},"keys"),
     endCase("Let Mina drive them all home","caseDriver","At every stop a family joins the ride. Nobody wants the bus to be empty again.",{sanity=7,charisma=2},"keys"),
 })
 scene("taps","Your secret knock","Two taps. A pause. Three quick ones. You used that knock as a kid when the doorbell broke. Your family is pointing down at a little red lever under the door.",{

@@ -844,10 +844,16 @@ function G.canApply(sim: any, life: any, id: string): (boolean, string?)
 		return false, "Register with the Association first."
 	end
 	local need = def.entry and def.entry.rank or 1
-	if prank < need then
-		return false, string.format("%s takes %s-rank Hunters and up.", def.short, LETTERS[need])
+	-- (pack.ways) what this life did, in front of people who talk to guilds
+	local more, numbers, because = 0, true, nil
+	if sim.pack.ways then
+		more, numbers, because = sim.pack.ways.guild(life)
 	end
-	for stat, n in (def.entry and def.entry.stats) or {} do
+	need = math.clamp(need + more, 1, 6)
+	if prank < need then
+		return false, string.format("%s takes %s-rank Hunters and up.%s", def.short, LETTERS[need], if more > 0 and because then " " .. because else "")
+	end
+	for stat, n in if numbers then (def.entry and def.entry.stats) or {} else {} do
 		if (life.stats[stat] or 0) < n then
 			return false, string.format("%s wants %d %s.", def.short, n, string.upper(string.sub(stat, 1, 1)) .. string.sub(stat, 2))
 		end
@@ -867,7 +873,7 @@ function G.canApply(sim: any, life: any, id: string): (boolean, string?)
 	if life.battle or life.battleWith or life.duel or life.run then
 		return false, "Finish what you're doing first."
 	end
-	return true, nil
+	return true, if more < 0 then because else nil
 end
 
 -- the guild's people, as a card's tokens (and the year's guild cards' tokens)
