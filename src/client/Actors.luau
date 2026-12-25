@@ -96,7 +96,7 @@ local function full(p: any): any
 			end
 		end
 	end
-	out.plant = p.plant or 0
+	out.plant, out.twoHand = p.plant or 0, p.twoHand
 	return out
 end
 
@@ -472,6 +472,7 @@ local function towards(a: any, b: any, k: number)
 		end
 	end
 	a.plant += ((b.plant or 0) - a.plant) * k
+	a.twoHand = b.twoHand
 end
 
 function Actors:step(dt: number)

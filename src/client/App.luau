@@ -406,7 +406,9 @@ function App.start()
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
 	local ctx = { state = state, info = nil, actions = {}, sound = sound, toast = toast, fx = fx }
 	Notices.fightWhen("life", function()
-		return state.battleOpen == true or state.duelOpen == true
+		-- (one that is on the screen: walked into a Gate, its own screen is off, and stayed "open" for a
+		-- Hunter who had left the others to it, so nothing was said to them till the raid was over)
+		return cinemaGui.Enabled ~= false and (state.battleOpen == true or state.duelOpen == true)
 	end)
 	Notices.busyWhen("life", function()
 		return state.cinema == true or state.applying == true
@@ -654,6 +656,12 @@ function App.start()
 	state.world = hello.world
 	state.crew = hello.crew
 	state.isAdmin = hello.isAdmin == true
+	-- (whoever can switch the models on is told when Roblox is blocking them)
+	if Theme.isHunter() and (state.isAdmin or game:GetService("RunService"):IsStudio()) then
+		pcall(function()
+			(require(script.Parent:WaitForChild("UI"):WaitForChild("MeshNotice")) :: any).start(playerGui)
+		end)
+	end
 	state.surnames = hello.surnames
 	hud.setWorld(state.world)
 
@@ -669,6 +677,7 @@ function App.start()
 			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
 		end)
 		Kit.effects = settings.effects ~= false
+		Kit.auras = settings.auras ~= false -- (client/CrownAura)
 		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
@@ -1547,6 +1556,7 @@ function App.start()
 		end
 	end
 
+	ctx.unlockedMoment = unlockedMoment
 	local function applyInner(res)
 		if res.meta then
 			state.meta = res.meta
@@ -2586,6 +2596,16 @@ function App.start()
 		end
 	end
 
+	function actions.sellWeak(after)
+		local res = call("sellWeak", {})
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
 	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
 	function actions.upgradeBag(after)
 		local res = call("upgradeBag", {})
@@ -2778,6 +2798,15 @@ function App.start()
 				return require(UI:WaitForChild("R6Creator", 5)) :: any
 			end)
 			if ok and type(Creator) == "table" then
+				-- (a Monarch's outfit put on or off: the life's screens draw it at once)
+				ctx.crownWorn = function(worn: any)
+					local life = state.life
+					if life and life.appearance then
+						life.appearance.crown = if type(worn) == "string" then worn else nil
+						hud:setLife(life)
+						side:setLife(life)
+					end
+				end
 				Creator.onSaved = function(look: any)
 					local life = state.life
 					if life and life.appearance then
@@ -3209,8 +3238,10 @@ function App.start()
 				lifeCreator = function()
 					actions.showQuickStart(modeId)
 				end,
+				-- (the creator, at its talent: the wheel is there, not at its first step)
 				talentSpin = function()
 					actions.showQuickStart(modeId)
+					pcall(quickScreen.openTab, "talent")
 				end,
 				surnameSpin = function()
 					actions.openSurnames()
@@ -3942,7 +3973,7 @@ end
 			if not b:IsA("GuiButton") then
 				return
 			end
-			Motion.attach(b :: any, { hover = 1.06, press = 0.92 })
+			Motion.attach(b :: any, { press = 0.92 })
 			-- (an ImageButton has no Text: asking for its signal throws in a real place)
 			if not b:IsA("TextButton") then
 				return
@@ -4238,6 +4269,13 @@ end
 					{ text = question.buttons[1].label, onClick = question.buttons[1].onClick },
 				},
 			})
+		end
+		-- (a Monarch's outfit put on or off; a set that came with a rank between two life actions)
+		if payload.crownWorn ~= nil and ctx.crownWorn then
+			pcall(ctx.crownWorn, payload.crownWorn)
+		end
+		if payload.unlocked and not payload.applyAll and Theme.isHunter() then
+			pcall(ctx.unlockedMoment, payload.unlocked)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then

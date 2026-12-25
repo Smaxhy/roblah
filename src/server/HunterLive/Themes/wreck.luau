@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local OAK, TAR, BRASS, SEA, ROPE, LAMP = rgb(146, 104, 68), rgb(74, 58, 50), rgb(206, 160, 84), rgb(90, 220, 200), rgb(196, 170, 122), rgb(255, 206, 128)
+	local OAK, TAR, BRASS, SEA, ROPE, LAMP = rgb(112, 74, 46), rgb(50, 38, 34), rgb(164, 114, 46), rgb(40, 168, 152), rgb(166, 134, 86), rgb(255, 190, 104)
 	local function porthole(b: any, cf: CFrame, s: number)
 		b:deco(V3(1.2, s, s), cf * CFrame.Angles(0, math.rad(90), 0), BRASS, M.Metal, { shape = CYL, name = "PortRim", role = false })
 		b:deco(V3(1.4, s * 0.76, s * 0.76), cf * CFrame.Angles(0, math.rad(90), 0), SEA, M.Neon, { shape = CYL, name = "PortGlass", role = false, transparency = 0.1 })
@@ -19,9 +19,9 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Gun Deck", "The Orlop", "The Hammock Rows", "The Flooded Hold" }, boss = "The Great Cabin", ["break"] = "The Hole in the Hull" },
-		floor = { rgb(140, 108, 78), M.WoodPlanks },
-		wall = { rgb(116, 86, 64), M.WoodPlanks },
-		roof = { rgb(96, 72, 56), M.WoodPlanks },
+		floor = { rgb(118, 86, 60), M.WoodPlanks },
+		wall = { rgb(48, 78, 82), M.WoodPlanks },
+		roof = { rgb(54, 40, 36), M.WoodPlanks },
 		trim = { TAR, M.Wood },
 		bands = { { 3, 1.4, TAR, M.Wood }, { -5, 1.2, OAK, M.Wood } },
 		light = LAMP,
@@ -35,7 +35,7 @@ return function(K)
 				for k = 0, 2 do
 					b:deco(V3(1, 5.6, 5.6), CFrame.new(at + V3(0, 4 + k * 8, 0)) * CFrame.Angles(0, 0, math.rad(90)), if k == 1 then BRASS else ROPE, if k == 1 then M.Metal else M.Fabric, { shape = CYL, name = "MastBand", role = false })
 				end
-				barrel(b, CFrame.new(at + V3(3.6, 2.3, 1.4)), 3.6, true)
+				barrel(b, CFrame.new(at + V3(3.6, 2.3, 1.4)), 3.6)
 				return b:post(at, room.H, 4.4, OAK, M.Wood, { name = "Mast", role = false })
 			end,
 			cover = function(b: any, _room: any, cf: CFrame): BasePart
@@ -81,7 +81,7 @@ return function(K)
 			end)
 			-- water that came in with her
 			for _ = 1, 3 do
-				b:flat(room, r(-room.W / 3, room.W / 3), r(20, room.D - 20), r(10, 18), r(8, 14), rgb(70, 150, 146), M.Glass, 0.35, r(0, 3))
+				b:flat(room, r(-room.W / 3, room.W / 3), r(20, room.D - 20), r(10, 18), r(8, 14), rgb(30, 128, 122), M.Glass, 0.35, r(0, 3))
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
@@ -92,6 +92,7 @@ return function(K)
 			b:deco(V3(3.6, 0.8, 3.6), CFrame.new(at + V3(0.4, -2, 0)) * CFrame.Angles(0, 0, 0.12), BRASS, M.Metal, { name = "LanternFoot", role = false })
 			return b:deco(V3(2.6, 3.4, 2.6), CFrame.new(at) * CFrame.Angles(0, 0, 0.12), LAMP, M.Neon, { name = "LanternGlass", role = false })
 		end,
+		bossGrow = 1.4, -- (it is written big already: grown any more it stands out over the floor)
 		boss = function(b: any, room: any)
 			local D, H = room.D, room.H
 			-- the stern windows, five of them, the sea behind the glass; and the wheel

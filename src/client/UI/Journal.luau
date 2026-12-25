@@ -816,10 +816,10 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			})
 			for i, s in bk.sections or {} do
 				local cell = new("Frame", { Name = "Section_" .. s.id, BackgroundColor3 = C.panelHi, LayoutOrder = i, Parent = grid }, { Kit.corner(8), Kit.padding(5, 8, 5, 8) })
-				-- (a phone's half-width tile: the name gives a point of size before it gives letters)
-				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -42, 0, 16), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextScaled = narrow, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 12 }) })
-				new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(40, 16), Text = string.format("%d/%d", s.have, s.total), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Parent = cell })
-				HunterUi.bar(cell, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else C.accent, height = 6, position = UDim2.fromOffset(0, 24), size = UDim2.new(1, 0, 0, 6) })
+				-- (a phone's half-width tile: the name has the whole line, the count stands beside the bar)
+				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, if narrow then 0 else -42, 0, 16), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextScaled = narrow, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 12 }) })
+				new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if narrow then 18 else 0), Size = UDim2.fromOffset(40, 16), Text = string.format("%d/%d", s.have, s.total), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Parent = cell })
+				HunterUi.bar(cell, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else C.accent, height = 6, position = UDim2.fromOffset(0, 24), size = UDim2.new(1, if narrow then -46 else 0, 0, 6) })
 			end
 		end
 		-- this life's finds

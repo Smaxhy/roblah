@@ -1146,7 +1146,8 @@ function Abilities.problems(): { string }
 		if not Abilities.SHAPES[ab.shape] then
 			table.insert(out, where .. ": unknown shape " .. tostring(ab.shape))
 		end
-		if not groupSet[ab.group] then
+		-- (a form's own ultimate, Hunter/Forms, is in no list and opens with the form, not with a skill)
+		if not groupSet[ab.group] and not ab.inForm then
 			table.insert(out, where .. ": unknown group " .. tostring(ab.group))
 		end
 		if type(ab.desc) ~= "string" or #ab.desc < 8 then
@@ -1158,7 +1159,7 @@ function Abilities.problems(): { string }
 		if type(ab.cd) ~= "number" or ab.cd <= 0 or type(ab.mana) ~= "number" or ab.mana <= 0 or type(ab.cast) ~= "number" or ab.cast < 0 then
 			table.insert(out, where .. ": needs a cooldown, a mana cost and a cast time")
 		end
-		if ab.unlock ~= nil and (type(ab.unlock) ~= "string" or string.sub(ab.unlock, 1, 3) ~= "sk_") then
+		if ab.unlock ~= nil and not ab.inForm and (type(ab.unlock) ~= "string" or string.sub(ab.unlock, 1, 3) ~= "sk_") then
 			table.insert(out, where .. ": unlock must be a skill id (sk_...)")
 		end
 		if ab.class == "any" and ab.unlock == nil and ab.classes == nil and ab.family == nil then

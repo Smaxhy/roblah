@@ -9,7 +9,8 @@
 
 		ReignFx.on(msg)
 		ReignFx.join(ON, kit, tools)     (client/PlayFx, as it starts: adds the moves' beats)
-		ReignFx.form(ch, tier) -> bool   the upgraded form's look on a body; false: none of its own
+		ReignFx.form(ch, tier, quiet) -> bool   what a Monarch wears (client/FormFx moves it); false: none of its own
+		                                 (quiet: without its own small entrance)
 		ReignFx.out() -> number          things standing now (tests read it)
 
 	Built with client/SkillFx's own tools: no second effects system. Solid shapes first, very little
@@ -289,6 +290,10 @@ local function load()
 end
 function ReignFx.on(d: any): boolean
 	load()
+	if type(d) == "table" and d.ev == "form" then
+		-- (the form comes over somebody, or leaves them: client/FormFx)
+		return (require(script.Parent:WaitForChild("FormFx")) :: any).on(d)
+	end
 	if type(d) == "table" and d.ev == "rival" then
 		-- (another Monarch walks in: their crown on them, whoever they are)
 		return typeof(d.model) == "Instance" and ReignFx.form(d.model, 3)
@@ -327,9 +332,11 @@ function ReignFx.join(ON: any, k: any, tools: any)
 		end
 		ON[play] = out
 	end
+	-- (the ultimates only the form has: client/FormUltFx)
+	;(require(script.Parent:WaitForChild("FormUltFx")) :: any).join(ON, G, tools)
 end
 
-function ReignFx.form(ch: Model, tier: number?): boolean
+function ReignFx.form(ch: Model, tier: number?, quiet: boolean?): boolean
 	local old = ch:FindFirstChild("ReignFormLook")
 	if not tier then
 		if old then
@@ -355,7 +362,7 @@ function ReignFx.form(ch: Model, tier: number?): boolean
 		p.Parent = folder
 	end
 	-- (the entrance, once: it gathers on them, then the ground answers)
-	if not (own.quiet and own.quiet()) then
+	if not quiet and not (own.quiet and own.quiet()) then
 		-- (the ground is under their feet, whoever's: a look down from somebody else's body finds their own head)
 		local hum, leg = ch:FindFirstChildOfClass("Humanoid"), ch:FindFirstChild("Left Leg")
 		local down = (if hum then hum.HipHeight else 0) + root.Size.Y / 2 + (if leg and leg:IsA("BasePart") then leg.Size.Y else 0)

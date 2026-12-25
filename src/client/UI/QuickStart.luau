@@ -75,7 +75,7 @@ local TABS = {
 local HUNTER_TABS = {
 	{ id = "where", name = "Where", birth = true },
 	{ id = "family", name = "Family", birth = true },
-	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "hairTint", "hairDye2", "readyFace", "eyeShape", "eyes", "eyes2", "face", "mouth", "nose", "brows", "beard" } },
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "hairTint", "hairDye2", "readyFace", "eyeShape", "eyes", "eyes2", "face", "mouth", "brows", "beard" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
 	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
@@ -700,7 +700,7 @@ function QuickStart.new(ctx, parent: Instance)
 					}, { Kit.round() })
 				end
 			end
-			Motion.attach(b, { hover = 1.04, press = 0.94 })
+			Motion.attach(b, { press = 0.94 })
 			b.Activated:Connect(function()
 				if tab ~= t.id then
 					tab = t.id
@@ -1584,7 +1584,7 @@ function QuickStart.new(ctx, parent: Instance)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = footer,
 		})
-		Motion.attach(talentChip, { hover = 1.02, press = 0.97 })
+		Motion.attach(talentChip, { press = 0.97 })
 		talentChip.Activated:Connect(function()
 			-- (the spin still to do, else the talent's own step, else the class step)
 			local go = birth.missing() or (if tabButtons.talent then "talent" else "sins")

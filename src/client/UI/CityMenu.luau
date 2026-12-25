@@ -165,7 +165,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		icon.Parent = b
 		Kit.raise(icon, 7)
 		item.hintLabel = new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(40, 13), BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 12, TextColor3 = C.text, TextStrokeTransparency = 0.5, ZIndex = 7, Parent = b })
-		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.06, press = 0.92 })
+		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.92 })
 		b.Activated:Connect(function()
 			if item.id == "menu" then
 				menu.toggle()
@@ -195,7 +195,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		item.word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 14, TextColor3 = C.panelLo, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
 		item.age = new("TextLabel", { Name = "Age", BackgroundTransparency = 1, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.panelLo, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
 		item.hintLabel = new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(40, 13), BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 12, TextColor3 = C.text, TextStrokeTransparency = 0.5, ZIndex = 7, Parent = b })
-		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.04, press = 0.95 })
+		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.95 })
 		b.Activated:Connect(function()
 			menu.press("life")
 		end)
@@ -427,7 +427,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			local ok, v = pcall(item.dot)
 			dot(b, ok and v == true, z + 2, UDim2.new(1, -14, 0.5, 0))
 		end
-		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.02, press = 0.96 })
+		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.96 })
 		local function lit(on: boolean)
 			b.BackgroundTransparency = if on then 0 else rest
 			b.BackgroundColor3 = if on then C.panelHi:Lerp(Color3.new(1, 1, 1), 0.07) else C.panelHi
@@ -582,7 +582,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			local ok, v = pcall(item.dot)
 			dot(b, ok and v == true, z + 4, UDim2.new(1, -12, 0, 12))
 		end
-		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), hover = 1.02, press = 0.96 })
+		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.96 })
 		b.SelectionGained:Connect(function()
 			lastId = item.id
 		end)

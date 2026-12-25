@@ -501,6 +501,9 @@ function Arena.install(L: any): any
 			dmg *= ap.weakMult or 1
 		end
 		dmg = math.min(dmg, h.MaxHealth * Arena.CAP)
+		if A.fair then
+			dmg = A.fair(attacker, dmg, h.MaxHealth) -- (what a form may take in the ring: Hunter/Forms.DUEL)
+		end
 		if proc then
 			dmg = math.min(dmg * Arena.PROC, h.MaxHealth * Arena.PROC_CAP)
 		end

@@ -147,6 +147,52 @@ end
 
 -- what each state must show (BitLeveling's Hunter pieces; any pack's basics)
 local EXPECT = {}
+-- THE TITLE (UI/TitleMenu, UI/TitleArt): somebody stands there, whole, and moves; one big card; every
+-- place with nothing in it yet is words, never an empty box
+local function titleView(h, life: boolean)
+	if not HUNTER then
+		return
+	end
+	check(h.has("Art") and h.has("Gate"), "the picture behind it: the Gate")
+	local view = h.find("Hunter")
+	local real = view and (h.realOf[view] or view)
+	local parts, colors = {}, {}
+	for _, d in if real then real:GetDescendants() else {} do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+			table.insert(parts, d)
+			colors[tostring(d.Color)] = true
+		end
+	end
+	local kinds = 0
+	for _ in colors do
+		kinds += 1
+	end
+	check(view ~= nil and view.ImageTransparency == 0 and #parts > 40, "somebody stands before it (" .. #parts .. " pieces)")
+	check(if life then kinds > 4 else kinds == 2, if life then "your own Hunter, in their colours" else "nobody yet: one even dark shape, with a rim of light (" .. kinds .. " colours)")
+	local was = {}
+	for i, p in parts do
+		was[i] = p.CFrame.Position
+	end
+	h.wait(1.3)
+	local moved = 0
+	for i, p in parts do
+		if (p.CFrame.Position - was[i]).Magnitude > 0.004 then
+			moved += 1
+		end
+	end
+	check(moved > #parts * 0.5, "they stand at ease, breathing (" .. moved .. " pieces move)")
+	check(h.has("Tile_LIVES") and h.has("GoEnd") and (if life then h.has("Tile_CONTINUE") and h.has("Tile_NEWLIFE") and h.has("Face1") else h.has("Play") and h.has("Someday") and not h.has("Face1")), if life then "CONTINUE is the big card, NEW LIFE and MY LIVES (their faces) under it" else "NEW LIFE is the big card, MY LIVES says what will be there")
+end
+EXPECT.title = function(h)
+	titleView(h, false)
+end
+EXPECT["menu-life"] = function(h)
+	titleView(h, true)
+end
+EXPECT["menu-monarch"] = function(h)
+	titleView(h, true)
+	check(#texts(h, "MONARCH OF KNIVES") == 1, "the crown's name on the card")
+end
 EXPECT.creator = function(h)
 	check(h.has("QuickStart"), "the creator is open")
 end

@@ -667,7 +667,7 @@ function Rig.guis(h, root: any?)
 		if real:IsA("ViewportFrame") then
 			out.viewport = partsOf(h, real)
 		end
-		if not isMod then
+		if not isMod or cls == "UIStroke" then -- (an outline can have a gradient of its own)
 			local kids = {}
 			for _, c in real:GetChildren() do
 				local n = node(c)

@@ -468,7 +468,8 @@ function HunterUi.entry(o: any): any
 			new("Frame", { Name = "Fill", BackgroundColor3 = o.barColor or C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(o.value, 0.02, 1), 1), ZIndex = z + 2, Parent = bar }, { Kit.round() })
 		end
 	end
-	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, 15)
+	-- (what it pays, on a second line before it is cut: a tall card has the room)
+	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, if o.tall then 29 else 15, o.tall)
 	return b
 end
 

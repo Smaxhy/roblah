@@ -320,5 +320,47 @@ return function(T: any): any
 			c.say("burst", { at = at, radius = ab.radius })
 		end)
 	end
+	-- (only in the form: Hunter/Forms) a small sun over your head, till you throw it
+	function K.awake(c: any, ab: any, st: any)
+		local ticks = math.max(1, math.floor(ab.duration / ab.tick + 0.5))
+		local k, over = 0, false
+		local run: any = nil
+		c.msg.steer = ab.duration
+		c.say("sunup", { at = c.root.Position, radius = ab.radius, time = ab.duration })
+		local function throw(aim: any)
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local pos = c.root.Position
+			local m = aim and P.picked(c, aim, ab.range)
+			local at = if aim then (m and H.monsterPos(m)) or H.aimPoint(aim, pos, P.facing(c), ab.range) else pos
+			at = V(at.X, pos.Y, at.Z)
+			local time = math.clamp((at - pos).Magnitude / 90, 0.12, 0.6)
+			c.say("throw", { at = pos, to = at, time = time, radius = ab.radius * 1.3 })
+			c.after(time, function()
+				-- (what it hadn't burnt yet goes with it)
+				c.all(H.monstersIn(at, ab.radius * 1.3), 0.5 + 0.35 * (1 - k / ticks), at)
+				for i = 1, 3 do
+					local a = i / 3 * math.pi * 2
+					lay(st, at + V(math.cos(a), 0, math.sin(a)) * ab.radius * 0.7, { fuel = c.dmg * 0.02, size = 2 })
+				end
+			end)
+			if run then
+				run.stop()
+			end
+		end
+		run = c.run(ab.duration, ab.tick, function()
+			k += 1
+			c.all(H.monstersIn(c.root.Position, ab.radius), 0.5 / ticks, c.root.Position, true)
+			return not over
+		end, function(ok: boolean)
+			if ok and not over then
+				H.as(c.player, throw, nil)
+			end
+		end)
+		c.again(ab.duration, "THROW", throw)
+	end
 	return K
 end

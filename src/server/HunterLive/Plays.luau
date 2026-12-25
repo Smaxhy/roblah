@@ -123,6 +123,13 @@ function Plays.install(H: any): any
 	end
 
 	P.picked, P.facing = picked, facing
+	-- (a key held down: letting go looses it. Hunter/Forms' long arrow)
+	function P.hold(c: any, seconds: number, loose: any)
+		local w = waiting[c.player] or {}
+		waiting[c.player] = w
+		w[c.slot] = { untilT = os.clock() + seconds + 0.6, fn = loose, c = c, hold = true }
+		H.tell(c.player, { fx = "again", slot = c.slot, left = seconds + 0.5, word = "HOLD", hold = true })
+	end
 
 	-- what one cast can do ──────────────────────────────────────────────────
 	local function dress(c: any)

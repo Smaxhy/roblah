@@ -3,11 +3,13 @@
 		lune run tests/title_check
 	  0. the loading screen (UI/LoadingScreen): drawn art, the bar that follows its steps, the kit's
 	     step, START NOW, short tips, and it goes once it's done
-	  1. the title (UI/TitleMenu over client/TitleStage): the place behind it stands for how far you
-	     have come, with your own character in it and whoever lives with you
-	  2. one lit button (PLAY, or CONTINUE with who you are), and every other way on, each doing
-	     what it says; everything inside the screen and none over another, on a laptop, a phone
-	     held both ways and a tablet; nothing to tap is under 44 real pixels on a phone
+	  1. the title (UI/TitleMenu over client/TitleStage): never black (the drawn picture, UI/TitleArt,
+	     is there as the menu is, and stays when the place never comes); the place behind it stands
+	     for how far you have come, with your own character in it and whoever lives with you. Nobody
+	     yet: one dark shape, alone, looking into the Gate
+	  2. one big card (NEW LIFE, or CONTINUE with who you are and where you were), and every other way
+	     on, each doing what it says; everything inside the screen and none over another, on a laptop,
+	     a phone held both ways and a tablet; nothing to tap is under 44 real pixels on a phone
 	  3. the new life page: the world and alone or with friends are what CREATE MY CHARACTER starts
 	  4. slots: play one, clear one (asked twice)
 	  5. leaving gives the camera and the light back to the skyline
@@ -186,8 +188,15 @@ end
 
 -- ── the title, on a screen of its own ──
 local PLACE = { new = "roof", life = "roof", child = "yard", great = "pad" }
-local function open(device, who, direct)
+local function open(device, who, direct, noPlace)
 	local E = Stage.new({ device = device })
+	if noPlace then
+		E.load("TitleStage").start = function()
+			return { ready = function()
+				return false
+			end, frame = function() end, surge = function() end, destroy = function() end }
+		end
+	end
 	local watch = require("./r6_watch")(E.hunter("R6Rig"))
 	E.load("UI", "Theme").apply({ style = "hunter" })
 	local people = {}
@@ -241,6 +250,12 @@ local function open(device, who, direct)
 			T.title.setLook(life.appearance.r6, life.appearance)
 		end
 	end)
+	do
+		-- (as the menu is made, before a single frame has passed)
+		local r = holder:FindFirstChild("BitLevelingTitle")
+		local art = r and r:FindFirstChild("Art")
+		T.drawn = art ~= nil and art:FindFirstChild("Sky") ~= nil and art:FindFirstChild("Gate") ~= nil and art:FindFirstChild("Ledge") ~= nil and r:FindFirstChild("Tiles", true) ~= nil and r:GetAttribute("Ready") == true
+	end
 	E.run(6, 12)
 	T.env, T.calls, T.people, T.holder, T.scale, T.on = E, calls, people, holder, sc, on
 	T.root = holder:FindFirstChild("BitLevelingTitle")
@@ -308,7 +323,7 @@ end
 
 -- ── 1 and 2. the title, by who's playing ──
 local WANT = {
-	new = { Play = false, Tile_FRIENDS = false, Tile_CREATE = "character" },
+	new = { Play = false, Tile_FRIENDS = false, More_CHARACTER = "character", Tile_LIVES = false },
 	life = { Tile_CONTINUE = "continue", Tile_CITY = "walk", ["More_CHARACTER"] = "character", Tile_LIVES = false },
 }
 for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, { "tall", "child" }, { "tablet", "life" }, { "phone", "new" } } do
@@ -321,9 +336,16 @@ for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, {
 		end
 	end
 	check(T.title ~= nil and T.title.stage and T.title.stage.place == PLACE[c[2]] and T.title.stage.ready() and T.find("Ground").BackgroundTransparency == 1, what .. ": the place behind it is up (" .. PLACE[c[2]] .. ")")
-	check(cast.You ~= nil and (c[2] ~= "life" or (cast.Family1 and cast.Family2)) and (c[2] ~= "new" or cast.Family1 ~= nil), what .. ": your character stands there" .. (if c[2] == "life" then ", with your family" else ""))
+	check(cast.You ~= nil and (c[2] ~= "life" or (cast.Family1 and cast.Family2)) and (c[2] ~= "new" or cast.Family1 == nil), what .. (if c[2] == "new" then ": somebody stands there, alone" else ": your character stands there") .. (if c[2] == "life" then ", with your family" else ""))
+	check(T.drawn, what .. ": the drawn picture and every button are there before the first frame")
+	check(T.root:FindFirstChild("Art") == nil, what .. ": the picture is gone once the place stands in it")
 	-- (on the screen, in front of the camera, clear of the words)
 	local you = cast.You
+	if you and c[2] == "new" then
+		local shape = you.model:FindFirstChild("Someday")
+		local away = you.ground.LookVector:Dot(T.env.camera.CFrame.LookVector)
+		check(shape ~= nil and away > 0.3, what .. ": a dark shape, looking into the Gate")
+	end
 	if you then
 		local l = T.env.camera.CFrame:PointToObjectSpace(you:chest())
 		local half = math.tan(math.rad(T.env.camera.FieldOfView / 2))
@@ -343,9 +365,13 @@ for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, {
 		end
 		check(there and (not call or (T.last() and T.last().name == call)), string.format("%s: %s%s", what, name, if call then " does what it says" else " is there"))
 	end
-	for word, call in { SETTINGS = "settings", ENDINGS = "endings", LEGACY = "legacy", INTRO = "replay" } do
-		T.press("More_" .. word)
-		check(T.last() and T.last().name == call, what .. ": " .. word)
+	T.press("More_SETTINGS")
+	check(T.last() and T.last().name == "settings", what .. ": SETTINGS")
+	for word, call in { ENDINGS = "endings", BOOK = "legacy", INTRO = "replay" } do
+		T.press("More_LEGACY")
+		T.press("Legacy_" .. word)
+		check(T.last() and T.last().name == call, what .. ": LEGACY, " .. word)
+		T.press("Back")
 	end
 	-- a page takes the buttons' place, and gives it back
 	T.press(if c[2] == "new" then "Play" else "Tile_NEWLIFE")
@@ -361,6 +387,18 @@ for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, {
 	T.title.destroy()
 	T.env.run(1, 12)
 	check(not Sky.held() and T.env.workspace:FindFirstChild("TitleStage") == nil and T.holder:FindFirstChild("BitLevelingTitle") == nil and T.env.playerGui:FindFirstChild("TitleWipe") == nil, what .. ": leaving gives everything back")
+end
+
+-- ── the place never comes: the drawn picture is the title, and nothing waits for it ──
+for _, who in { "new", "life" } do
+	local T = open("laptop", who, false, true)
+	local art = T.root and T.root:FindFirstChild("Art")
+	local fig = art and art:FindFirstChild("Hunter")
+	-- (who stands in it is a RigView figure: tests/ui_check looks at them on the UI rig)
+	check(T.drawn and art ~= nil and art.BackgroundTransparency == 0 and fig ~= nil, who .. ", with no place: the picture stays, whole")
+	T.press(if who == "new" then "Play" else "Tile_CONTINUE")
+	check(if who == "new" then T.find("Go") ~= nil else T.last() ~= nil and T.last().name == "continue", who .. ", with no place: the big card works")
+	T.title.destroy()
 end
 
 -- ── 3. a new life ──

@@ -1,7 +1,9 @@
 --[[
 	The title screen as it opens (UI/TitleMenu over client/TitleStage): the place behind it for
 	tools/blender/front_shots.py, and the words for tools/gui_render/shoot.js.
-		lune run tools/front/title -- <outdir> [pc|laptop|phone|tall] [new|life|child|great] [page?]
+		lune run tools/front/title -- <outdir> [pc|laptop|phone|tall] [new|life|child|great] [page?|-] [drawn]
+	page: the button that opens it (More_SPINS). drawn: the live place never comes, so what is seen is
+	the picture every player has from the first frame (UI/TitleArt).
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -13,7 +15,10 @@ for _, a in process.args do
 		table.insert(args, a)
 	end
 end
-local OUT, DEVICE, WHO, PAGE = args[1], args[2] or "laptop", args[3] or "new", args[4]
+local OUT, DEVICE, WHO, PAGE, DRAWN = args[1], args[2] or "laptop", args[3] or "new", args[4], args[5] == "drawn"
+if PAGE == "-" then
+	PAGE = nil
+end
 fs.writeDir(OUT)
 local env = Stage.new({ device = DEVICE, loud = true })
 Dump.kit(env)
@@ -49,14 +54,26 @@ local us = roblox.Instance.new("UIScale")
 us.Scale = sc
 us.Parent = holder
 local LIVES = {
-	life = { first = "Han", last = "Seo-jin", age = 27, alive = true, preset = "fighter_c", ap = { rank = 3, class = "fighter", gear = { weapon = "crystal_longsword" } }, relations = { { id = "p1", kind = "partner", married = true, age = 27 }, { id = "c1", kind = "child", age = 5 } } },
+	life = { first = "Han", last = "Seo-jin", age = 27, alive = true, preset = "fighter_c", ap = { rank = 3, class = "fighter", gear = { weapon = "w_crystal_longsword_3" } }, relations = { { id = "p1", kind = "partner", married = true, age = 27 }, { id = "c1", kind = "child", age = 5 } } },
 	child = { first = "Han", last = "Seo-jin", age = 8, alive = true, preset = nil, ap = { rank = 0 }, relations = {} },
-	great = { first = "Yun", last = "Ara", age = 34, alive = true, preset = "vesper", ap = { rank = 6, class = "assassin", gear = { weapon = "shadowglass" } }, relations = { { id = "p7", kind = "partner", age = 35 } } },
+	great = { first = "Yun", last = "Ara", age = 34, alive = true, preset = "vesper", ap = { rank = 6, class = "assassin", gear = { weapon = "w_shadowglass_5" } }, relations = { { id = "p7", kind = "partner", age = 35 } } },
 }
 local life = LIVES[WHO]
-if life then
-	life.ap.r6 = if life.preset then Looks.applyPreset(Looks.DEFAULT, life.preset) else table.clone(Looks.DEFAULT)
-	life.appearance = life.ap
+for _, l in LIVES do
+	l.ap.r6 = if l.preset then Looks.applyPreset(Looks.DEFAULT, l.preset) else table.clone(Looks.DEFAULT)
+	l.appearance = l.ap
+end
+for i, l in LIVES do
+	l.district = { name = if i == "great" then "Tokyo" else "Seoul" }
+	l.difficulty = { id = "normal", name = "Medium" }
+	l.nextGoal = if i == "child" then nil else { text = if i == "great" then "Clear an S-rank Gate" else "Clear a B-rank Gate" }
+end
+if DRAWN then
+	env.load("TitleStage").start = function()
+		return { ready = function()
+			return false
+		end, frame = function() end, surge = function() end, destroy = function() end }
+	end
 end
 local TitleMenu = env.load("UI", "TitleMenu")
 local nothing = function() end
@@ -70,7 +87,7 @@ env.task.spawn(function()
 		on = { continue = nothing, newLife = nothing, together = nothing, character = nothing, walk = nothing, settings = nothing, endings = nothing, legacy = nothing, replay = nothing, talentSpin = nothing, surnameSpin = nothing,
 			slots = function()
 				return { ok = true, rows = { "Han Seo-jin, 27", "Yun Ara, 34", "Empty" }, active = 1, limit = 3, passId = 1, ids = {}, free = true,
-					lives = { ["1"] = { name = "Han Seo-jin", age = 27, alive = true, rank = "C" }, ["2"] = { name = "Yun Ara", age = 34, alive = true, rank = "S" } } }
+					lives = if not life then {} else { ["1"] = { name = "Han Seo-jin", age = 27, alive = true, rank = "C", ap = LIVES.life.ap }, ["2"] = { name = "Yun Ara", age = 34, alive = true, rank = "S", ap = LIVES.great.ap } } }
 			end },
 	})
 	if life then
@@ -88,7 +105,7 @@ if PAGE then
 	env.run(1.5, 20)
 end
 env.settle(actors)
-local name = DEVICE .. "_" .. WHO .. (if PAGE then "_page" else "")
+local name = DEVICE .. "_" .. WHO .. (if PAGE then "_" .. PAGE else "") .. (if DRAWN then "_drawn" else "")
 local h = math.floor(960 * vp.Y / vp.X)
 local f = Dump.write(env, OUT .. "/" .. name .. ".json", { w = if vp.X < vp.Y then 390 else 960, h = if vp.X < vp.Y then 844 else h })
 Dump.gui(env, OUT .. "/" .. name .. ".gui.json", name)

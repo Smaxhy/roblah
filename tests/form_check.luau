@@ -1,0 +1,465 @@
+--[[
+	THE FORM (Hunter/Forms, server/HunterLive/Forms), on the live server:
+	  1. the data: every class and every Monarch named there has its own ultimate, with a play that runs
+	  2. the gauge: it fills by fighting well, Z does nothing until it is full, it is empty after
+	  3. every tier of every class: the bar's G is the form's own while it lasts and the old one after;
+	     every blow is worth more; the ultimate does something; what a tier is worth in all
+	  4. each Monarch's own
+	  5. the end: its time, Z again, death, leaving the Gate, another class: nothing is left behind
+	  6. what a form is worth: a boss of their own rank, fought the same way with it and without
+	  7. the ring: it never decides a duel on its own
+	  8. what each class can do only in it, seen in the first seconds; a plain S-rank has it, an A-rank never
+	Run: lune run tests/form_check [1..8] [class] [tier] [times each fight is fought: 3]
+]]
+local process = require("@lune/process")
+local Rig = require("./scaling_rig")
+local ONE = if process.args[1] and process.args[1] ~= "--" then process.args[1] else nil
+local function want(n: number): boolean
+	return ONE == nil or string.find("," .. ONE .. ",", "," .. n .. ",", 1, true) ~= nil
+end
+local rig = Rig.new({ cframe = true })
+local env, A = rig.env, rig.Abilities
+local Forms = env.Loader.require(env.shared.Hunter.Forms)
+local Subs = env.Loader.require(env.shared.Hunter.Subclasses)
+local Reign = A.Reign
+local player = rig.player
+local send = env.serverLog.onServer
+local PW = env.S.HunterLive.power
+local reigns = PW.reigns
+local failed = 0
+local function check(ok: any, name: string, extra: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil then " (" .. tostring(extra) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+local hum: any, root: any
+local function tick(n: number)
+	for _ = 1, math.max(1, math.floor(n * 10 + 0.5)) do
+		env.tick(0.1)
+	end
+end
+local function be(sub: string?, class: string, up: number, rank: number?): any
+	rig.onDress = function(_life, st, _o)
+		local P = rig.P
+		if not sub then
+			return
+		end
+		local goal, was = Subs.byId[sub].node, st.alloc[class] or {}
+		st.alloc[class] = {}
+		local from: { [string]: any }, queue = {}, {}
+		for _, id in P.trees[class].nodes do
+			if P.nodes[id].root then
+				from[id] = true
+				table.insert(queue, id)
+			end
+		end
+		while #queue > 0 and not from[goal] do
+			local at = table.remove(queue, 1) :: string
+			for _, id in P.nodes[at].links do
+				if not from[id] and (id == goal or not Subs.byNode[id]) and P.nodes[id].tree == class then
+					from[id] = at
+					table.insert(queue, id)
+				end
+			end
+		end
+		local way, at = {}, goal
+		while type(at) == "string" do
+			table.insert(way, 1, at)
+			at = from[at]
+		end
+		for _, id in way do
+			P.allocate(st, class, id)
+		end
+		for _ = 1, 4 do
+			for _, id in was do
+				if P.canAllocate(st, class, id) then
+					P.allocate(st, class, id)
+				end
+			end
+		end
+	end
+	rig.dress({ class = class, rank = rank or 6, kind = "typical", up = up, sub = sub })
+	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+	hum = player.Character:FindFirstChildOfClass("Humanoid")
+	root = player.Character:FindFirstChild("HumanoidRootPart")
+	hum.Health = hum.MaxHealth
+	reigns.clear(player)
+	tick(4)
+	return reigns.of(player)
+end
+local F = reigns.forms
+local session = rig.session
+local AIM = { 3000, 4, 2993 }
+local function foe(): any
+	local m = rig.dummy(6, 5)
+	m.exposedUntil = 0
+	return m
+end
+local function full()
+	local mp = PW.playHelpers.mana(player)
+	mp.cur = mp.max
+	hum.Health = hum.MaxHealth
+end
+local function dealt(from: number): number
+	local t = 0
+	for i = from, #env.serverLog.all do
+		local e = env.serverLog.all[i]
+		if e.fx == "dmg" and e.kind == "monster" then
+			t += e.amount
+		end
+	end
+	return t
+end
+local function said(from: number, how: string): any
+	for i = from, #env.serverLog.all do
+		local e = env.serverLog.all[i]
+		if e.fx == "reign" and e.ev == "form" and e.how == how then
+			return e
+		end
+	end
+	return nil
+end
+local function z(): any
+	return env.S.handlers.hwForm(player, session)
+end
+local function att(name: string): any
+	return player.Character:GetAttribute(name)
+end
+-- one ultimate, pressed again as often as it asks. How much it did
+local function ult(): number
+	full()
+	local from = #env.serverLog.all + 1
+	send(player, "skill", { slot = "G", aim = AIM })
+	for _ = 1, 3 do
+		tick(1.1)
+		send(player, "skill", { slot = "G", aim = AIM })
+	end
+	tick(7)
+	return dealt(from)
+end
+
+local SUBOF: { [string]: string } = {} -- [class] = one of its subclasses
+for sub, s in Subs.byId do
+	if Reign.byId[sub] and not SUBOF[s.class] then
+		SUBOF[s.class] = sub
+	end
+end
+
+print("1. the data")
+if want(1) then
+	local names: { [string]: boolean } = {}
+	local n = 0
+	for _, set in { Forms.CLASS, Forms.REIGN } do
+		for id, r in set do
+			n += 1
+			local ab = A.byId[r.ult]
+			check(ab ~= nil and ab.slot == "G" and ab.inForm and ab.play ~= nil and PW.plays.R[ab.play] ~= nil, id .. ": " .. r.name .. " exists and has its play", ab and ab.play)
+			if ab then
+				check(not names[ab.name] and #ab.desc > 40, id .. ": a name and words of its own", ab.desc)
+				names[ab.name] = true
+				print(string.format("          x%.1f  MP %s  rest %ss  %s", ab.mult or 0, tostring(ab.mana), tostring(ab.cd), if ab.radius then "r " .. ab.radius else "len " .. tostring(ab.range)))
+			end
+		end
+	end
+	check(n >= 12, "six classes and six Monarchs at least", n)
+end
+
+print("2. the gauge")
+if want(2) then
+	be(SUBOF.fighter, "fighter", 1)
+	F.gauge(session, 0)
+	local r = z()
+	check(not r.ok and att("UpForm") == nil, "empty: Z only says how full it is", r.error)
+	foe()
+	local w = PW.playHelpers.walking[player]
+	local t = 0
+	while F.gauge(session) < 100 and t < 150 do
+		send(player, "attack", { aim = AIM })
+		if t % 6 < 0.5 then
+			full()
+			send(player, "skill", { slot = "Q", aim = AIM })
+		end
+		if math.floor(t) % 12 == 0 and t % 1 < 0.5 then
+			w.counterStr = os.clock() + 0.01 -- (a dodge at the last moment)
+		end
+		tick(0.5)
+		t += 0.5
+	end
+	print(string.format("          full after %.0f s of fighting", t))
+	check(t >= 30 and t <= 110, "it fills in half a minute to two minutes of good fighting", t)
+	tick(1)
+	check(att("FormGauge") == 100 and att("FormTier") == 1, "the client is told", tostring(att("FormGauge")))
+	r = z()
+	check(r.ok and att("UpForm") == 1 and F.gauge(session) == 0, "full: Z takes the form and empties it", r.error)
+	local before = F.gauge(session)
+	send(player, "attack", { aim = AIM })
+	tick(1)
+	check(F.gauge(session) == before, "and it doesn't fill while the form is on")
+	tick(24)
+	check(att("UpForm") == nil, "over when its time is up")
+end
+
+local CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+print("3. every class")
+if want(3) then
+	for _, class in CLASSES do
+		for up = 0, 3 do
+			local sub = if up == 0 then nil else SUBOF[class]
+			if up == 3 then
+				for s, r in Reign.byId do
+					if Subs.byId[s].class == class and Forms.REIGN[r.id] then
+						sub = s
+					end
+				end
+			end
+			be(sub, class, up)
+			local reign = reigns.of(player)
+			local m = foe()
+			local old = att("AbilityIdG")
+			table.clear(PW.playHelpers.cools[player] or {}) -- (nothing rests from the one before)
+			local plain = ult()
+			tick(1)
+			F.gauge(session, 100)
+			local cool = PW.playHelpers.cools[player]
+			cool.G = os.clock() + 40
+			local from = #env.serverLog.all + 1
+			local r = z()
+			local id = Forms.ultOf(class, reign and reign.id, up)
+			local tag = class .. " " .. Forms.TIERS[up].mark
+			check(r.ok and att("UpForm") == up and said(from, "go") ~= nil, tag .. ": Z takes it", r.error)
+			check(att("AbilityIdG") == (id or old), tag .. ": G is " .. tostring(id or "what it was"), att("AbilityIdG"))
+			local hp = hum.Health
+			env.S.HunterLive.buffs.strikePlayer(m, player, hum.MaxHealth * 0.2)
+			check(hum.Health >= hp, tag .. ": nothing hurts while it comes")
+			tick(1.7)
+			local power = env.S.HunterLive.upgrades and env.S.HunterLive.upgrades.formOf(session)
+			if up > 0 then
+				local gave = ult()
+				-- (against one foe. It is worth a good piece of a boss, never a third of it at once)
+				check(gave > 14278 * 11 and gave < 14278 * 34, tag .. ": its ultimate is worth 11 to 34 of a hundred of an S Gate's boss", gave / 14278)
+				print(string.format("          the everyday one %.0fk, the form's %.0fk: %.0f%% and %.0f%% of an S Gate's boss", plain / 1000, gave / 1000, plain / 14278, gave / 14278))
+			end
+			tick(30)
+			check(att("UpForm") == nil and att("FormUntil") == nil and att("AbilityIdG") == old and said(from, "end") ~= nil, tag .. ": all of it back after", tostring(att("AbilityIdG")))
+			check((cool.G or 0) > 0, tag .. ": the everyday ultimate still rests")
+			local _ = power
+		end
+	end
+end
+
+print("5. the end of it")
+if want(5) then
+	be(SUBOF.mage, "mage", 2)
+	F.gauge(session, 100)
+	foe()
+	local old = att("AbilityIdG")
+	z()
+	tick(3)
+	local from = #env.serverLog.all + 1
+	z()
+	tick(1.2)
+	check(att("UpForm") == nil and dealt(from) > 0 and said(from, "finish") ~= nil, "Z again ends it in one blow", dealt(from))
+	F.gauge(session, 100)
+	z()
+	tick(2)
+	hum.Health = 0
+	tick(1)
+	check(F.of(session) == nil and F.gauge(session) == 0, "death ends it")
+	be(SUBOF.mage, "mage", 2)
+	F.gauge(session, 100)
+	z()
+	tick(4)
+	local w = PW.playHelpers.walking[player]
+	local room = w.dungeon
+	w.dungeon = {}
+	tick(1)
+	check(att("UpForm") == nil and F.gauge(session) > 40 and att("AbilityIdG") == old, "leaving the Gate ends it, and keeps what was left", F.gauge(session))
+	w.dungeon = room
+	F.gauge(session, 100)
+	z()
+	tick(2)
+	be(SUBOF.tanker, "tanker", 1)
+	check(att("UpForm") == nil and F.of(session) == nil, "another class ends it")
+end
+
+print("6. a boss of their own rank, with a form and without")
+if want(6) then
+	local HEALTH = 1427791 -- (an S Gate's boss, as tests/dungeon_scale_check prints it)
+	local ONLY, TIER, TIMES = process.args[2], tonumber(process.args[3]), tonumber(process.args[4]) or 3
+	for _, class in CLASSES do
+		if ONLY and ONLY ~= "all" and ONLY ~= class then
+			continue
+		end
+		for up = TIER or 0, TIER or 3 do
+			local sub = if up == 0 then nil else SUBOF[class]
+			local function fight(form: boolean): number
+				be(sub, class, up)
+				local m = foe()
+				m.boss = true
+				full()
+				F.gauge(session, if form then 100 else 0)
+				local seen, done = #env.serverLog.all, 0
+				local first = seen + 1
+				local t, cools = 0, PW.playHelpers.cools[player] or {}
+				table.clear(cools) -- (nothing rests from the fight before)
+				local log, logT = "", 10
+				local next = { Q = 0.4, E = 1.2, R = 2, G = 3.2 }
+				local tried = false
+				while t < 400 do
+					hum.Health = hum.MaxHealth
+					if form and not tried and t >= 2 then
+						tried = z().ok
+					end
+					-- (blows, and a move when it's likely to be ready: a press that can't be paid for lets go
+					-- of the blow being drawn, init's Str.feint, so nobody hammers an empty key here)
+					send(player, "attack", { aim = AIM })
+					for slot, at in next do
+						if t >= at then
+							local was = cools[slot]
+							send(player, "skill", { slot = slot, aim = AIM })
+							cools = PW.playHelpers.cools[player] or {}
+							next[slot] = t + (if cools[slot] ~= was then 1.1 else 2.5)
+						end
+					end
+					tick(0.3)
+					t += 0.3
+					done += dealt(seen + 1)
+					seen = #env.serverLog.all
+					if t >= logT then
+						logT += 10
+						local mp = PW.playHelpers.mana(player)
+						log ..= string.format(" %.0fk/%.0f%%", done / 1000, 100 * mp.cur / mp.max)
+					end
+					if done >= HEALTH then
+						break
+					end
+				end
+				if process.env.TRACE then
+					print((if form then "with   " else "without") .. log)
+					local casts: { [string]: number } = {}
+					for i = first, #env.serverLog.all do
+						local e = env.serverLog.all[i]
+						if e.fx == "ability" then
+							casts[e.ability] = (casts[e.ability] or 0) + 1
+						elseif e.fx == "attack" or e.fx == "swing" then
+							casts[e.fx] = (casts[e.fx] or 0) + 1
+						end
+					end
+					for id, n in casts do
+						print("        with " .. id .. " x" .. n)
+					end
+				end
+				return t
+			end
+			local a, b, each = 0, 0, ""
+			for _ = 1, TIMES do
+				local x, y = fight(false), fight(true)
+				a, b = a + x / TIMES, b + y / TIMES
+				each ..= string.format(" %.0f/%.0f", x, y)
+			end
+			print(string.format("          %-9s %-4s  %5.0f s without, %5.0f s with one form: %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, a, b, 100 * (1 - b / a), each))
+			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
+			check(b > a * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
+		end
+	end
+end
+
+print("7. the ring")
+if want(7) then
+	local Ar = env.S.HunterLive.arena
+	local of = Ar.of
+	be(SUBOF.fighter, "fighter", 2)
+	F.gauge(session, 100)
+	local duel: any = { state = "count" }
+	Ar.of = function()
+		return duel
+	end
+	tick(0.5)
+	check(F.gauge(session) <= Forms.DUEL.start, "whatever you bring, it starts less than half full", F.gauge(session))
+	F.gauge(session, 100)
+	check(not z().ok and not att("UpForm"), "nothing before the count is over")
+	duel.state = "fight"
+	local m = foe()
+	local from = #env.serverLog.all + 1
+	local r = z()
+	check(r.ok and att("UpForm") == 2, "in the fight, Z takes it", r.error)
+	tick(0.6)
+	local hp = hum.Health
+	env.S.HunterLive.buffs.strikePlayer(m, player, hum.MaxHealth * 0.1)
+	check(hum.Health < hp, "a third of a second of safety, not a second and a half")
+	tick(1)
+	check(dealt(from) == 0, "the blast hurts nobody", dealt(from))
+	local power = env.S.HunterLive.power and F.power(F.of(session))
+	check(power < 1 + (Forms.TIERS[2].power - 1) * 0.6, "half its power", power)
+	local took = 0
+	for _ = 1, 8 do
+		took += Ar.fair(player, 300, 1000) -- (eight blows at the ring's cap, back to back)
+	end
+	check(took < 1000 * 0.95, "eight of the biggest blows in one form don't end it", took)
+	Ar.of = of
+	tick(0.5)
+end
+
+print("8. what each class does only in it")
+if want(8) then
+	be(nil, "fighter", 0, 5)
+	F.gauge(session, 100)
+	local r = z()
+	check(not r.ok and att("UpForm") == nil and att("FormTier") == nil, "an A-rank has no form and no gauge", r.error)
+	be(SUBOF.fighter, "fighter", 3, 5)
+	F.gauge(session, 100)
+	r = z()
+	check(not r.ok and att("UpForm") == nil, "nor with upgrades their rank doesn't let count", r.error)
+	local WANT = { fighter = { "wave" }, mage = { "echo" }, assassin = { "cut", "back" }, tanker = { "shield", "quake" }, ranger = { "split" }, healer = { "mend" } }
+	for _, class in CLASSES do
+		be(nil, class, 0)
+		local m = foe()
+		full()
+		F.gauge(session, 100)
+		local heard: { [string]: number } = {}
+		local from = #env.serverLog.all + 1
+		r = z()
+		check(r.ok and att("UpForm") == 0, class .. ": a plain S-rank presses Z and has a form", r.error)
+		hum.Health = hum.MaxHealth * 0.5
+		tick(1.2)
+		local slots = { "Q", "E", "R" }
+		for i = 1, 14 do
+			send(player, "attack", { aim = AIM })
+			-- (a move lets go of the string: those whose rule is in its end only strike)
+			if i % 3 == 0 and class ~= "fighter" and class ~= "tanker" then
+				send(player, "skill", { slot = slots[(i // 3 - 1) % 3 + 1], aim = AIM })
+			end
+			if class == "assassin" and i == 6 then
+				send(player, "dodge", { dir = { 0, 0, -1 }, kind = "dash" })
+				root.CFrame = env.roblox.CFrame.new(3000, 4, 2985)
+				tick(0.3)
+				m.hum.Health = 1 -- (and the next blow fells it)
+				root.CFrame = env.roblox.CFrame.new(3000, 4, 3000)
+			end
+			tick(0.45)
+		end
+		for i = from, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "reign" and e.ev == "form" and e.how == "rule" then
+				heard[e.what] = (heard[e.what] or 0) + 1
+			end
+		end
+		for _, what in WANT[class] do
+			check((heard[what] or 0) > 0, class .. ": " .. Forms.RULE[class].line .. " (" .. what .. ")")
+		end
+		print("          said: " .. (function()
+			local l = {}
+			for k, n in heard do
+				table.insert(l, k .. " x" .. n)
+			end
+			return table.concat(l, ", ")
+		end)())
+		check(#Forms.RULE[class].line <= 42, class .. ": its line is short", #Forms.RULE[class].line)
+		tick(12)
+		check(att("UpForm") == nil, class .. ": over after its ten seconds")
+	end
+end
+
+print(if failed == 0 then "all ok" else failed .. " FAILED")
+process.exit(if failed == 0 then 0 else 1)

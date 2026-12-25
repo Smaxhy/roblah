@@ -399,7 +399,7 @@ local function build(info, head)
 	if not head.year then
 		-- it answers the pointer: there is more to read inside
 		local base = outer.BackgroundColor3
-		Motion.attach(outer, { hover = 1.006, press = 0.985 })
+		Motion.attach(outer, { press = 0.985 })
 		outer.MouseEnter:Connect(function()
 			outer.BackgroundColor3 = if Theme.flags.graphite then base else base:Lerp(Color3.new(1, 1, 1), 0.05)
 			if Theme.flags.graphite then

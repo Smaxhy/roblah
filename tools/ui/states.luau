@@ -782,6 +782,61 @@ local function buildLife(h)
 	h.wait(0.3)
 end
 
+-- the title with a life of its own behind it (UI/TitleMenu, as App opens it): who, and the page open
+local TITLE_WHO = {
+	life = { first = "Han", last = "Seo-jin", age = 27, preset = "fighter_c", rank = 3, class = "fighter", weapon = "w_crystal_longsword_3", city = "Seoul", hard = "Medium", goal = "Clear a B-rank Gate" },
+	monarch = { first = "Yun", last = "Ara", age = 34, preset = "vesper", rank = 6, class = "assassin", weapon = "w_shadowglass_5", city = "Tokyo", hard = "Hard", goal = "The Crown Gate, this week", up = "Monarch of Knives" },
+}
+local function titleOf(h, who: string?, page: string?)
+	States.titleOff(h)
+	h.closeSheets()
+	local layer = overlay(h)
+	local Looks = h.require(h.sharedRoot.Hunter.Looks)
+	local OneLook = h.require(h.sharedRoot.Hunter.OneLook)
+	local lives = {}
+	for id, w in TITLE_WHO do
+		lives[id] = { first = w.first, last = w.last, age = w.age, alive = true, difficulty = { id = "normal", name = w.hard }, district = { name = w.city }, nextGoal = { text = w.goal },
+			appearance = { r6 = Looks.applyPreset(Looks.DEFAULT, w.preset), rank = w.rank, class = w.class, upName = w.up, monarch = w.up and true or nil, gear = { weapon = w.weapon } } }
+	end
+	local life = who and lives[who]
+	local function noop() end
+	local on: any = { slots = function()
+		local rows, out = { "Han Seo-jin, 27", "Yun Ara, 34", "Empty" }, {}
+		if life then
+			for i, id in { "life", "monarch" } do
+				local l = lives[id]
+				out[tostring(i)] = { name = l.first .. " " .. l.last, age = l.age, alive = true, rank = if id == "life" then "C" else "S", ap = l.appearance }
+			end
+		else
+			rows = { "Empty", "Empty", "Empty" }
+		end
+		return { ok = true, rows = rows, active = if who == "monarch" then 2 else 1, limit = 3, passId = 1, ids = {}, lives = out }
+	end }
+	for _, k in { "continue", "newLife", "together", "character", "walk", "settings", "endings", "legacy", "replay", "talentSpin", "surnameSpin", "friends" } do
+		on[k] = noop
+	end
+	local ok, list = pcall(function()
+		return h.state.info.difficulties.list
+	end)
+	local t = h.ui("TitleMenu").show(layer, { OneLook = OneLook, look = life and life.appearance.r6, ap = life and life.appearance, direct = page ~= nil, hasLife = life ~= nil, life = life,
+		lifeLine = if life then string.format("%s %s, %d", life.first, life.last, life.age) else nil, difficulties = ok and list or {}, difficulty = "normal", modes = { { id = "life" } }, on = on })
+	States.titleShown = t
+	h.wait(0.8)
+	if page then
+		t.page(page)
+		h.wait(0.6)
+	end
+	h.assert(h.has("Menu"), "no menu")
+	return t
+end
+function States.titleOff(_h)
+	local t = States.titleShown
+	States.titleShown = nil
+	if t then
+		t.destroy()
+	end
+end
+
 local STATES = {
 	{
 		name = "title",
@@ -3843,6 +3898,62 @@ local STATES = {
 		end,
 	},
 	{
+		name = "wardrobe-monarch",
+		note = "WARDROBE, RANK SETS, for a Monarch: the class's three crowns stand first; the one held is worn over their clothes and a tap takes it off; the other two say who to become.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Creator = h.ui("R6Creator")
+			pcall(Creator.close)
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
+				local res = h.call(action, payload)
+				if action == "r6Get" and type(res) == "table" then
+					res.class, res.rank, res.crown = "fighter", 6, { id = "blade_master", on = true }
+				end
+				return res
+			end, R6Rig, { tab = "sets" })
+			h.wait(1)
+			local n, shut = 0, 0
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Name == "CrownSet" and d:FindFirstAncestor("R6Creator") then
+					n += 1
+					shut += if d:GetAttribute("Locked") == true then 1 else 0
+				end
+			end
+			h.assert(n == 18 and shut == 17, string.format("eighteen Monarchs, the one held open: %d shown, %d locked", n, shut))
+			h.assert(h.findText("You wear it. Tap for your own clothes.") ~= nil, "the crown held isn't worn")
+		end,
+	},
+	{
+		name = "class-page-monarch",
+		note = "Your class, a Monarch's: the crown's outfit and the way out of it (wear my own clothes), over the crowns to switch to.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				class = "fighter", title = "Fighter", tier = 3, stored = 3, cap = 3, level = 180, licensed = true, max = 3,
+				subclass = { id = "blade_master", name = "Blademaster", blurb = "Swords, and the air they leave behind." }, subs = {},
+				crownOutfit = { id = "blade_master", name = "Edge Monarch", on = true },
+				path = "blade_master", paths = { { id = "blade_master", name = "Edge Monarch", ultimate = "Nine Edge Heaven" }, { id = "iron_breaker", name = "Anvil Monarch", ultimate = "The Last Hammer" }, { id = "wildheart", name = "Wild Monarch", ultimate = "The Whole Pack" } },
+			} })
+			h.wait(0.3)
+			h.assert(h.findText("Wear my own clothes") ~= nil, "no way out of the crown's outfit")
+		end,
+	},
+	{
 		name = "wardrobe-locked",
 		note = "WARDROBE, OUTFIT: a locked top tried on: the lock and how to get it on every locked piece, and a BUY card with its Mana price on the stage.",
 		pack = "BitLeveling",
@@ -4779,6 +4890,61 @@ local STATES = {
 			h.wait(1)
 			h.assert(h.has("Lobby") or h.findText("TOGETHER") ~= nil or h.findText("LOBBY") ~= nil, "the lobby didn't open")
 		end,
+	},
+	-- (the main menu as others meet it: last, so whatever walks this list to a life never meets them)
+	{
+		name = "menu-life",
+		note = "The main menu with a C-rank's life: their face on the big card, their Hunter before the Gate.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", nil)
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-monarch",
+		note = "The same for a Monarch: the crown's name on the card, the Gate's light in their rank's colour.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "monarch", nil)
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-lives",
+		note = "MY LIVES: everybody being lived, and the free places.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", "slots")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-legacy",
+		note = "LEGACY: the book, the endings, the intro.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", "legacy")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-spins",
+		note = "SPINS, for somebody who has not lived yet.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, nil, "spins")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-new",
+		note = "YOUR NEW LIFE: how hard, alone or with friends.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, nil, "new")
+		end,
+		after = States.titleOff,
 	},
 }
 
