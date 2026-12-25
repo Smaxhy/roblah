@@ -44,6 +44,10 @@ function Thrown.distance(knock: number): number
 end
 -- is it one that can be thrown at all
 function Thrown.can(m: any): boolean
+	local mr = m.model and m.model.PrimaryPart
+	if not mr or mr.Anchored then
+		return false -- (what is fixed where it stands)
+	end
 	return not (m.boss or m.mid or m.elite or m.rival or m.npcHunter or m.disguised) and m.hum ~= nil and m.hum.Health > 0 and (m.def == nil or (m.def.size or 1) < 3.2)
 end
 

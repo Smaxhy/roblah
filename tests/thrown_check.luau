@@ -213,6 +213,11 @@ do
 			table.insert(moved, k)
 		end
 	end
+	local fixed = foe(0, 0)
+	fixed.model.PrimaryPart.Anchored = true
+	if T.begin(fixed, V(1, 0, 0), 40, env) then
+		table.insert(moved, "anchored")
+	end
 	check(#moved == 0, "a boss, a mid-boss, an elite and another Hunter are not thrown", table.concat(moved, ", "))
 end
 print("6. a perfect dodge")
