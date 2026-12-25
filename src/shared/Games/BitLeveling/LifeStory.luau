@@ -1004,7 +1004,9 @@ function LS.install(pack: any): any
 	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost" }
 	-- (a card about somebody close, Bonds: it takes the room that's left once everything that was due has
 	-- had its turn, and none at all in a year with a card in line that can open or shut a door. A door is
-	-- what makes this life another one. The day somebody Bound dies waits for nothing)
+	-- what makes this life another one. After three years in line it has its turn all the same, and after
+	-- five it's let go: Bonds deals it again if the two of you are still where it finds you. The day
+	-- somebody Bound dies waits for nothing)
 	local GIVES_WAY = { "bn_" }
 	local function has(t: any, depth: number): boolean
 		if type(t) ~= "table" or depth > 6 then
@@ -1195,6 +1197,9 @@ function LS.install(pack: any): any
 			if n > 4 and any(id, FLAVOUR) then
 				return
 			end
+			if n > 5 and any(id, GIVES_WAY) and not any(id, STORY) then
+				return
+			end
 			if e and life.gw and life.gw.byEvent and life.gw.byEvent[id] then
 				-- (a card about this year's own news can't wait: it goes, and its slot with it)
 				dropGate(life, id)
@@ -1273,6 +1278,12 @@ function LS.install(pack: any): any
 				table.insert(out, id)
 			else
 				later(id)
+			end
+		end
+		for i = #close, 1, -1 do
+			if room > 0 and (deals[close[i]] or 0) >= 3 then
+				room -= 1
+				table.insert(out, table.remove(close, i) :: string)
 			end
 		end
 		for _, id in story do

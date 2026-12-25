@@ -311,7 +311,15 @@ if want(3) then
 				worst = math.min(worst, hum.Health - math.min(before, hum.MaxHealth * 0.12))
 				dealtLow += 1
 				if share == 1 then
-					check(hum.Health < before and said(from, "bloom", "blood") == 1, x[2] .. " costs blood", string.format("%.0f of %.0f", hum.Health, before))
+					-- (what was paid, not what is left: its own first hit may give it all back at once)
+					local paid = 0
+					for i = from, #env.serverLog.all do
+						local e = env.serverLog.all[i]
+						if e.fx == "reign" and e.id == "bloom" and e.ev == "blood" then
+							paid += e.share or 0
+						end
+					end
+					check(paid > 0.01 and said(from, "bloom", "blood") == 1, x[2] .. " costs blood", string.format("%.1f%%, %.0f of %.0f left", paid * 100, hum.Health, before))
 				end
 			end
 		end

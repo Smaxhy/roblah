@@ -358,6 +358,7 @@ local GUI_PROPS = {
 	"Visible", "Size", "Position", "AnchorPoint", "AutomaticSize", "Rotation", "ZIndex", "LayoutOrder",
 	"BackgroundColor3", "BackgroundTransparency", "BorderSizePixel", "BorderColor3", "BorderMode",
 	"ClipsDescendants", "SizeConstraint",
+	"Active", -- (what takes a press and lets nothing under it have it: tools/gui_render, screensOver and buttonsCovered)
 }
 local TEXT_PROPS = {
 	"Text", "RichText", "FontFace", "TextSize", "TextScaled", "TextWrapped", "TextColor3", "TextTransparency",
