@@ -3527,6 +3527,11 @@ function HunterLive.install(S)
 		end
 		mana.cur -= ab.mana
 		showMana(player, session)
+		-- (the move is on its way: only now is a blow still being drawn back let go of. A key that is
+		-- resting, or a move they can't pay for, leaves the swing alone)
+		if walking[player] then
+			Str.feint(walking[player], now0)
+		end
 		local learned = skillCount(life, class)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
@@ -4929,7 +4934,6 @@ function HunterLive.install(S)
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
 				local tNow = os.clock()
-				Str.feint(w, tNow)
 				casterNow = player
 				castAbility(player, session, slot, type(data) == "table" and data.aim or nil)
 				casterNow = nil
