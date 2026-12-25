@@ -228,6 +228,7 @@ local function driver()
 		local boss = { m = m, phase = 2, phases = 3, name = "The Test", nextPattern = math.huge }
 		local before = inst.boss
 		inst.boss = boss
+		wait(9) -- (nothing touches somebody who has only just come in)
 		local n3 = #h.pushes
 		D.killingString(inst, boss, hana.p, os.clock())
 		local worst, last = 0, hum.Health / hum.MaxHealth
