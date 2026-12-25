@@ -3292,6 +3292,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Lot_cafe"), "the cafe can't be pressed")
 			h.wait(0.5)
+			h.assert(h.has("Step_1") and h.has("Step_2"), "its steps don't stand side by side")
 			h.assert(h.has("GoThere") and h.has("Fix") and h.has("Answer_1a") and h.has("Plan_high"), "something is missing on its page")
 		end,
 	},
@@ -3340,21 +3341,46 @@ local STATES = {
 		end,
 	},
 	{
-		name = "places-look",
-		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		name = "places-living",
+		note = "MY PLACES, home, BUILDING: what living here gives you, a line each, and what the next home up would make of it.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.press("Never")
 			h.wait(0.3)
+			h.assert(h.has("Gives_rest") and h.has("Gives_family") and h.has("Gives_stats"), "what a home gives isn't said")
+			local at = h.find("Gives_rest")
+			local list = at.Parent
+			while list and not list:IsA("ScrollingFrame") do
+				at, list = list, list.Parent
+			end
+			-- (nothing scrolls in here: what stands above it steps aside)
+			for _, ch in list:GetChildren() do
+				if ch:IsA("GuiObject") and ch.LayoutOrder < at.LayoutOrder - 1 then
+					ch.Visible = false
+				end
+			end
+			h.wait(0.2)
+		end,
+	},
+	{
+		name = "places-look",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		pack = "BitLeveling",
+		run = function(h)
 			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
 			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
 			h.wait(0.5)
 			local at = h.find("Finish_1")
 			local list = at.Parent
 			while list and not list:IsA("ScrollingFrame") do
-				list = list.Parent
+				at, list = list, list.Parent
 			end
-			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			-- (nothing scrolls in here: what stands above it steps aside)
+			for _, ch in list:GetChildren() do
+				if ch:IsA("GuiObject") and ch.LayoutOrder < at.LayoutOrder - 1 then
+					ch.Visible = false
+				end
+			end
 			h.wait(0.2)
 		end,
 	},
@@ -3371,6 +3397,49 @@ local STATES = {
 			pcall(function()
 				h.ui("PlacesUI").close()
 			end)
+		end,
+	},
+	{
+		name = "places-sheet",
+		note = "Every business at its steps, side by side, as MY PLACES draws them (client/UI/PlacesUI.picture): each told apart at a glance, each step bigger than the last.",
+		pack = "BitLeveling",
+		run = function(h)
+			local UI = h.ui("PlacesUI")
+			local PL = h.require(h.sharedRoot.Hunter.PlaceLook)
+			local As = h.S.sim.pack.estate.Assets
+			local gui = overlay(h)
+			local I, C3, F2 = h.roblox.Instance, h.roblox.Color3, h.roblox.Font
+			local back = h.wrap(I.new("Frame"))
+			back.Size, back.BackgroundColor3, back.ZIndex, back.Parent = UDim2.fromScale(1, 1), C3.fromRGB(24, 27, 34), 1, gui
+			local _ = F2
+			local names = {}
+			for _, a in As.LIST do
+				names[a.id] = a
+			end
+			local wide, high, col, row = 150, 108, 0, 0
+			for _, id in { "cafe", "gear_shop", "workshop", "crystal_firm", "clinic", "studio", "warehouse", "refinery", "private_gate", "aircraft", "island", "guards", "training_hall", "lab", "academy", "guild_tower", "holdings", "home_estate" } do
+				local n = math.min(3, #PL.HEIGHT[id])
+				if id ~= "home_estate" then
+					for t = 1, n do
+						local f = h.wrap(I.new("Frame"))
+						f.Position, f.Size = UDim2.fromOffset(12 + col * (wide * 3 + 22) + (t - 1) * (wide + 2), 58 + row * (high + 30)), UDim2.fromOffset(wide, high)
+						f.BorderSizePixel, f.ClipsDescendants, f.ZIndex, f.Parent = 0, true, 2, back
+						UI.sky(f)
+						UI.picture(f, id, t, "lite", 3, wide / high, #PL.HEIGHT[id])
+						local no = h.wrap(I.new("TextLabel"))
+						no.BackgroundTransparency, no.Position, no.Size, no.Text, no.TextSize, no.TextColor3, no.ZIndex, no.Parent = 1, UDim2.fromOffset(6, 2), UDim2.fromOffset(20, 18), tostring(t), 14, C3.fromRGB(255, 255, 255), 5, f
+					end
+					local l = h.wrap(I.new("TextLabel"))
+					l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(12 + col * (wide * 3 + 22), 58 + row * (high + 30) + high + 2), UDim2.fromOffset(wide * 3, 18)
+					l.Text, l.TextSize, l.TextColor3, l.ZIndex, l.Parent = (names[id] and names[id].name or id) .. (if #PL.HEIGHT[id] > n then "  (and a fourth step)" else ""), 13, C3.fromRGB(230, 232, 238), 4, back
+					l.TextXAlignment = Enum.TextXAlignment.Left
+					col += 1
+					if col == 3 then
+						col, row = 0, row + 1
+					end
+				end
+			end
+			h.wait(0.4)
 		end,
 	},
 	{

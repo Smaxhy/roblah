@@ -101,8 +101,8 @@ local function window(b, fine, out, x: number, y: number, z: number, w: number, 
 	fine("WindowBar", x, y, z + 0.46, 0.25, h, 0.1, trim)
 	fine("WindowSill", x, y - h / 2 - 0.4, z + 0.5, w + 1.2, 0.35, 1, trim)
 end
-local function tree(b, fine, x: number, y: number, z: number, s: number, plain: boolean?)
-	b("Trunk", x, y + 1.8 * s, z, 0.7 * s, 3.6 * s, 0.7 * s, C(112, 84, 62), M.Wood)
+local function tree(b, fine, x: number, y: number, z: number, s: number, plain: boolean?, trunk: any?)
+	(trunk or b)("Trunk", x, y + 1.8 * s, z, 0.7 * s, 3.6 * s, 0.7 * s, C(112, 84, 62), M.Wood)
 	b("Crown", x, y + 5 * s, z, 4.2 * s, 4.2 * s, 4.2 * s, LEAF, M.Grass, if plain then CFrame.Angles(0, rad(45), 0) else nil, if plain then nil else "ball")
 	fine("Crown", x + 0.7 * s, y + 6.9 * s, z - 0.3, 2.5 * s, 2.3 * s, 2.5 * s, LEAF_HI, M.Grass, CFrame.Angles(0, rad(30), rad(8)))
 end
@@ -139,8 +139,8 @@ local function rooms(b, fine, out, level: number, bay: { number }, stack: { numb
 	if level >= 4 then
 		b("RuneRim", rune[1], rune[2], rune[3] + 0.3, 0.8, 5.4, 5.4, trim, nil, CFrame.Angles(0, rad(90), 0), "rod")
 		b("RuneWindow", rune[1], rune[2], rune[3] + 0.6, 0.6, 4.4, 4.4, VIOLET, M.Neon, CFrame.Angles(0, rad(90), 0), "rod")
-		b("RuneBar", rune[1], rune[2], rune[3] + 0.95, 0.3, 4.4, 0.1, INK)
-		b("RuneBar", rune[1], rune[2], rune[3] + 0.95, 4.4, 0.3, 0.1, INK)
+		fine("RuneBar", rune[1], rune[2], rune[3] + 0.95, 0.3, 4.4, 0.1, INK)
+		fine("RuneBar", rune[1], rune[2], rune[3] + 0.95, 4.4, 0.3, 0.1, INK)
 	end
 end
 
@@ -382,19 +382,20 @@ function MAKE.home_estate(b, fine, out, lv, o)
 	for _, s in { -1, 1 } do
 		b("Lawn", s * 25, 0.14, 7, 28, 0.2, 11, C(100, 144, 84), M.Grass)
 		tree(b, fine, s * 17, 0.2, 7.4, 1.2)
-		tree(b, fine, s * 31, 0.2, 8, 1.35, true)
+		-- (its trunk stands behind the street wall: only close by can anybody see it)
+		tree(b, fine, s * 31, 0.2, 8, 1.35, true, fine)
 		fine("Hedge", s * 24, 1.2, 1, 11, 2.2, 1.8, LEAF, M.Grass)
 	end
 	b("FountainBowl", 0, 0.8, 8.2, 1.4, 5.4, 5.4, STONE, M.Marble, UP, "rod")
 	b("FountainWater", 0, 1.55, 8.2, 0.12, 4.6, 4.6, WATER, M.Glass, UP, "rod")
-	b("FountainStem", 0, 2.6, 8.2, 0.7, 2.4, 0.7, STONE, M.Marble)
+	fine("FountainStem", 0, 2.6, 8.2, 0.7, 2.4, 0.7, STONE, M.Marble)
 	-- the wall to the street, and the gate
 	for _, s in { -1, 1 } do
 		b("StreetWall", s * 23, 2.8, 13.6, 36, 5.6, 1, wall:Lerp(STONE, 0.4), M.Brick)
-		b("WallCap", s * 23, 5.8, 13.6, 36.4, 0.5, 1.6, trim, M.Slate)
+		fine("WallCap", s * 23, 5.8, 13.6, 36.4, 0.5, 1.6, trim, M.Slate)
 		b("GatePost", s * 4.8, 4.6, 13.8, 2, 9.2, 2, PEARL, M.Marble)
 		table.insert(out.glow, b("GateLamp", s * 4.8, 10, 13.8, 1.3, 1.6, 1.3, WARM, M.Neon))
-		b("GateRail", s * 1.95, 7.4, 13.9, 3.6, 0.4, 0.4, INK, M.Metal)
+		fine("GateRail", s * 1.95, 7.4, 13.9, 3.6, 0.4, 0.4, INK, M.Metal)
 		fine("GateRail", s * 1.95, 1, 13.9, 3.6, 0.4, 0.4, INK, M.Metal)
 		for k = 0, 3 do
 			(if k % 2 == 0 then b else fine)("GateBar", s * (0.5 + k * 0.95), 4.2, 13.9, 0.25, 7, 0.25, INK, M.Metal)
@@ -549,7 +550,7 @@ function HomeLook.outside(parent: Instance?, at: CFrame, id: string, level: numb
 			b("DoorLamp", z.door + s * 5, high + 0.5, 14.6, 0.9, 1.1, 0.9, C(255, 220, 168), M.Neon)
 			fine("DoorLampCap", z.door + s * 5, high + 1.15, 14.6, 1.2, 0.2, 1.2, BRASS, M.Metal)
 			if finish >= 3 then
-				b("BannerArm", z.door + s * 5, high - 0.7, 14.75, 2.2, 0.2, 0.2, BRASS, M.Metal)
+				fine("BannerArm", z.door + s * 5, high - 0.7, 14.75, 2.2, 0.2, 0.2, BRASS, M.Metal)
 				b("Banner", z.door + s * 5, high - 2.9, 14.85, 1.9, 4.2, 0.14, o.crest or C(150, 60, 58), M.Fabric)
 			end
 		end

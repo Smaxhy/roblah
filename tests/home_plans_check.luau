@@ -28,6 +28,7 @@ local Shell = Loader.require(shared.Hunter.RoomShell)
 local Things = Loader.require(shared.Hunter.HomeThings)
 local Homes = Loader.require(server.HunterLive.Homes)
 local PlaceInside = Loader.require(shared.Hunter.PlaceInside)
+local Kit = Loader.require(shared.Hunter.MonsterKit)
 
 local failures = 0
 local function check(ok: any, msg: string, detail: any?)
@@ -271,7 +272,10 @@ for tier = 0, 6 do
 					local base = string.sub(d.Name, 1, 4) ~= "View" and (d.Name == "Floor" or d.Name == "Wall" or d.Name == "Ceiling")
 					local v = string.sub(d.Name, 1, 4) == "View"
 					if not v then
-						table.insert(parts, { n = d.Name, lo = c - e, hi = c + e, on = base })
+						-- (the parked sports car's wing: its two thin stays are in its meshes only, not in its
+						-- blocks, so it may stand up to half a stud over the boot. Nothing else may)
+						local wing = d.Parent.Name == "ParkedRide" and d.Name == "Piece" and math.min(d.Size.X, d.Size.Y, d.Size.Z) < 0.2
+						table.insert(parts, { n = d.Name, lo = c - e, hi = c + e, on = base, wing = wing })
 						-- (upright, lying flat, or turned about the up axis: nothing leans but a hand rail)
 						local upright = false
 						for _, a in { r.XVector, r.YVector, r.ZVector } do
@@ -289,7 +293,7 @@ for tier = 0, 6 do
 				for _, a in parts do
 					if not a.on then
 						for _, b in parts do
-							if b.on and a.lo.X <= b.hi.X + 0.12 and a.hi.X >= b.lo.X - 0.12 and a.lo.Y <= b.hi.Y + 0.12 and a.hi.Y >= b.lo.Y - 0.12 and a.lo.Z <= b.hi.Z + 0.12 and a.hi.Z >= b.lo.Z - 0.12 then
+							if b.on and a.lo.X <= b.hi.X + 0.12 and a.hi.X >= b.lo.X - 0.12 and a.lo.Y <= b.hi.Y + (if a.wing then 0.5 else 0.12) and a.hi.Y >= b.lo.Y - 0.12 and a.lo.Z <= b.hi.Z + 0.12 and a.hi.Z >= b.lo.Z - 0.12 then
 								a.on, grew = true, true
 								break
 							end
@@ -306,11 +310,30 @@ for tier = 0, 6 do
 			end
 			check(#floating == 0, "nothing floats: every part rests on the floor, a wall or another part", table.concat(floating, "; "))
 			check(#tipped == 0, "nothing is tipped over", table.concat(tipped, ", "))
+			-- (the ride in the garage: its blocks are looked at above; its meshes stand on the floor too)
+			local ride = model:FindFirstChild("ParkedRide", true)
+			if ride then
+				local design = ride:GetAttribute("MonsterDesign")
+				local d = Kit.design(design)
+				local root = ride:FindFirstChild("HumanoidRootPart")
+				local s = root.Size.Y / d.root.Y
+				local lo = math.huge
+				for _, g in Kit.groups(design) do
+					lo = math.min(lo, root.CFrame.Position.Y - d.rootY * s + (g.at.Y - g.size.Y / 2) * s)
+				end
+				local under = math.huge
+				for _, a in parts do
+					if a.n == "Floor" and root.CFrame.Position.X >= a.lo.X and root.CFrame.Position.X <= a.hi.X and root.CFrame.Position.Z >= a.lo.Z and root.CFrame.Position.Z <= a.hi.Z then
+						under = math.min(under, math.abs(lo - a.hi.Y))
+					end
+				end
+				check(under < 0.06, "the ride in the garage stands on its wheels", string.format("%.2f off the floor", under))
+			end
 			local tris = PlaceInside.triangles(model)
 			print(string.format("        %d parts, %d triangles, %d spots", #parts, tris, #p.spots))
 			check(tris <= 34000, "under 34,000 triangles", tris)
 			if finish > 0 and rooms == 3 then
-				check(#parts > before + 5, "doing it up shows: more in it than the step before", before .. " -> " .. #parts)
+				check(#parts > before + (if finish == 1 then 20 else 8), "doing it up shows: more in it than the step before", before .. " -> " .. #parts)
 			end
 			before = #parts
 		end

@@ -473,6 +473,222 @@ function MARK.home_estate(b, fine, t, top, h, out, parent, at, crest)
 	end
 end
 
+-- ── the same places from far away, and small in a list on a phone ───────────
+-- a handful of blocks each: its roof's outline and the one thing nothing else in the street has
+local TURN = CFrame.Angles(0, rad(180), 0)
+local FAR_ROOF: { [string]: any } = {}
+function FAR_ROOF.flat(b, k, h)
+	b("Roof", 0, h + 0.7, 0, W + 0.6, 1.4, D + 0.6, k.trim)
+	return h + 1.4
+end
+function FAR_ROOF.gable(b, k, h)
+	local tone = k.trim:Lerp(INK, 0.35)
+	b("Roof", 0, h + 2.9, -D / 4, W + 2, 5.8, D / 2 + 1, tone, M.Slate, nil, "wedge")
+	b("Roof", 0, h + 2.9, D / 4, W + 2, 5.8, D / 2 + 1, tone, M.Slate, TURN, "wedge")
+	b("Ridge", 0, h + 5.9, 0, W + 2.2, 0.7, 1.2, k.accent)
+	return h + 5.4
+end
+function FAR_ROOF.saw(b, k, h)
+	for i = -1, 1 do
+		b("Saw", i * W / 3, h + 1.8, 0, D, 3.6, W / 3, k.trim, M.Metal, CFrame.Angles(0, rad(90), 0), "wedge")
+	end
+	return h + 3.4
+end
+function FAR_ROOF.arch(b, k, h)
+	for i, wide in { 1, 0.8, 0.46 } do
+		b("Arch", 0, h + i * 2.3 - 1.15, 0, W * wide, 2.4, D, k.wall:Lerp(PEARL, i * 0.07), M.Metal)
+	end
+	return h + 7
+end
+function FAR_ROOF.crown(b, k, h)
+	b("Rampart", 0, h + 0.4, 0, W + 1.4, 1.2, D + 1.4, k.trim, M.Slate)
+	for i = -1, 1 do
+		b("Merlon", i * (W / 2 - 1.6), h + 2, FRONT - 0.8, 3.4, 2.4, 1.6, k.trim, M.Slate)
+	end
+	return h + 2.4
+end
+function FAR_ROOF.eaves(b, k, h)
+	b("Eave", 0, h + 0.4, 0, W + 4, 1, D + 4, k.trim)
+	b("Roof", 0, h + 1.8, 0, W, 2, D, INK)
+	b("Ridge", 0, h + 3.6, 0, W * 0.7, 1.8, D * 0.6, INK)
+	return h + 4.4
+end
+function FAR_ROOF.dome(b, k, h)
+	b("Roof", 0, h + 0.7, 0, W + 0.6, 1.4, D + 0.6, k.trim)
+	local tone = k.wall:Lerp(GLASS, 0.45)
+	b("Dome", 0, h + 4, 0, 13, 6, 13, tone)
+	b("Dome", 0, h + 4, 0, 13, 6, 13, tone, nil, CFrame.Angles(0, rad(45), 0))
+	b("Dome", 0, h + 8, 0, 9, 3, 9, tone:Lerp(PEARL, 0.2), nil, CFrame.Angles(0, rad(22), 0))
+	return h + 9
+end
+function FAR_ROOF.temple(b, k, h)
+	b("Cornice", 0, h + 0.6, 0, W + 2, 1.2, D + 2, k.trim)
+	for _, s in { -1, 1 } do
+		b("Pediment", s * W / 4, h + 3.8, 0, D + 1, 5.4, W / 2, k.trim, nil, CFrame.Angles(0, rad(s * -90), 0), "wedge")
+	end
+	return h + 6
+end
+function FAR_ROOF.spire(b, k, h)
+	b("Cornice", 0, h + 0.6, 0, W + 1.6, 1.2, D + 1.6, k.trim)
+	b("Step", 0, h + 3, 0, W * 0.7, 3.8, D * 0.7, k.wall)
+	b("Step", 0, h + 6.4, 0, W * 0.44, 3.4, D * 0.44, k.wall:Lerp(PEARL, 0.12))
+	b("Mast", 0, h + 12, 0, 1.2, 9, 1.2, k.accent)
+	return h + 16
+end
+local FAR_MARK: { [string]: any } = {}
+local function awning(b, k)
+	b("Awning", 0, 9.4, FRONT + 1.8, W - 1, 0.5, 4, k.accent, nil, CFrame.Angles(rad(20), 0, 0))
+	for _, x in { -8.4, 0, 8.4 } do
+		b("Awning", x, 9.5, FRONT + 1.8, 3.4, 0.5, 4.1, PEARL, nil, CFrame.Angles(rad(20), 0, 0))
+	end
+end
+function FAR_MARK.cafe(b, k, t, top)
+	b("Cup", 0, top + 2.8, 6, 6.4, 4.6, 6.4, PEARL)
+	b("Coffee", 0, top + 5.2, 6, 5.2, 0.2, 5.2, C(96, 60, 40))
+	b("Handle", 4.2, top + 2.8, 6, 2.2, 2.6, 0.9, PEARL)
+	b("Saucer", 0, top + 0.4, 6, 9.4, 0.7, 9.4, k.accent)
+	awning(b, k)
+end
+function FAR_MARK.gear_shop(b, k, t, top, h)
+	b("Bottle", 9.4, h - 1.6, FRONT + 1.6, 4, 4.4, 4, C(196, 72, 78))
+	b("BottleNeck", 9.4, h + 1.6, FRONT + 1.6, 1.8, 2.2, 1.8, C(214, 210, 204))
+	b("Pack", -9, 1.4, FRONT + 1.6, 8, 2.8, 1.8, C(142, 98, 62))
+	awning(b, k)
+end
+function FAR_MARK.workshop(b, k, t, top, h)
+	for i = 1, t do
+		b("Chimney", -9 + (i - 1) * 6, h + 4, -7, 3.2, 12, 3.2, C(92, 60, 50), M.Brick)
+		b("ChimneyFire", -9 + (i - 1) * 6, h + 10.4, -7, 2.2, 0.8, 2.2, C(255, 140, 56), M.Neon)
+	end
+	b("AnvilTop", -1, GROUND + 5.8, FRONT + 1.2, 8, 1.5, 1.6, IRON)
+	b("AnvilFoot", 0, GROUND + 4.4, FRONT + 1.2, 3.6, 2, 1.4, IRON)
+end
+function FAR_MARK.crystal_firm(b, k, t, top)
+	b("Plinth", 0, top + 0.6, 2, 9, 2, 9, C(206, 214, 226))
+	for i, q in { { 0, 11, 0 }, { 2.6, 7, -16 }, { -2.4, 8, 14 } } do
+		b("GreatCrystal", q[1], top + 1.4 + q[2] / 2, 2, 2.8 - i * 0.2, q[2], 2.8 - i * 0.2, C(118, 176, 214):Lerp(PEARL, i * 0.1), nil, CFrame.Angles(0, 0, rad(q[3])) * CFrame.Angles(0, rad(45), 0))
+	end
+end
+function FAR_MARK.clinic(b, k, t, top, h)
+	b("CrossPlate", 0, h - 3.4, FRONT + 0.5, 7.4, 7.4, 0.5, PEARL)
+	b("Cross", 0, h - 3.4, FRONT + 0.9, 5.6, 1.9, 0.4, GREEN)
+	b("Cross", 0, h - 3.4, FRONT + 0.95, 1.9, 5.6, 0.4, GREEN)
+	b("RoofGarden", 0, top + 0.8, FRONT - 2.4, W - 4, 2, 2.6, LEAF)
+end
+function FAR_MARK.studio(b, k, t, top)
+	local mast = 8 + t * 6
+	b("Mast", 0, top + mast / 2, -6, 1.6, mast, 1.6, k.accent)
+	b("MastRung", 0, top + mast * 0.6, -6, 4, 0.6, 0.6, PEARL)
+	b("MastLight", 0, top + mast + 0.6, -6, 1.2, 1.2, 1.2, C(255, 96, 88), M.Neon)
+	b("Dish", 8, top + 3.4, 4, 6, 6, 0.7, PEARL, nil, CFrame.Angles(rad(-28), rad(20), rad(45)))
+	b("Screen", 0, GROUND + 5, FRONT + 0.6, 16, 6, 0.6, INK)
+	b("ScreenPicture", 0, GROUND + 5, FRONT + 0.95, 15.2, 5.2, 0.1, C(92, 124, 176))
+end
+function FAR_MARK.warehouse(b, k, t, top, h)
+	for _, s in { -1, 1 } do
+		b("Shutter", s * 8, 4.6, FRONT + 0.5, 9, 8.4, 0.4, STEEL)
+	end
+	b("Crate", 10.4, 1.8, FRONT + 2.6, 3.4, 3.4, 3.4, WOOD)
+	b("Crate", 6.6, 1.8, FRONT + 2.6, 3.4, 3.4, 3.4, C(152, 112, 72))
+	b("HoistBeam", -9, h - 1.4, FRONT + 2.4, 1, 1, 6, k.accent)
+end
+function FAR_MARK.refinery(b, k, t, top, h)
+	for i = 1, math.min(3, t) do
+		local x = -9 + (i - 1) * 9
+		b("Vat", x, top + 3.4, -4, 6.6, 7, 6.6, STEEL, M.Metal)
+		b("Pipe", x, (h + GROUND) / 2 + 0.8, FRONT + 0.9, 1.4, h - GROUND + 1.6, 1.4, k.trim)
+	end
+	if t >= 4 then
+		b("RoyalCrystal", 0, top + 11, -4, 3.4, 9, 3.4, k.accent, nil, CFrame.Angles(0, rad(45), 0))
+	end
+end
+function FAR_MARK.private_gate(b, k, t, top)
+	local r = 6 + t
+	local y = top + 1.4 + r * 0.55
+	for i = 0, 4 do
+		local a = rad(-10 + i * 50)
+		b("RingStone", math.cos(a) * r, y + math.sin(a) * r, 2, 2.6, r * 0.9, 2.6, C(120, 122, 134), M.Slate, CFrame.Angles(0, 0, a))
+	end
+	b("GateLight", 0, y, 2, r * 1.3, r * 1.3, 0.4, C(64, 96, 168), nil, CFrame.Angles(0, 0, rad(45)))
+	b("GateCore", 0, y, 2.2, r * 0.7, r * 0.7, 0.4, C(150, 190, 250), M.Neon, CFrame.Angles(0, 0, rad(45)))
+end
+function FAR_MARK.aircraft(b, k, t, top)
+	local y = top + 1.4
+	b("Pad", 0, y - 0.8, 0, 20, 0.6, 14, k.trim)
+	if t == 1 then
+		b("Body", 0, y + 2.4, 0, 8, 3.8, 3.6, k.accent)
+		b("Tail", -6.8, y + 3.2, 0, 7, 1.1, 1, k.accent)
+		b("Rotor", 0, y + 5, 0, 15, 0.3, 1.2, IRON)
+	else
+		b("Body", 1, y + 2.4, 0, 19, 2.8, 2.8, PEARL)
+		b("Wing", -1, y + 1.8, 0, 3.8, 0.4, 20, C(206, 210, 214))
+		b("TailFin", -7.4, y + 5, 0, 2.8, 4.4, 0.5, k.accent)
+	end
+end
+function FAR_MARK.island(b, k, t, top, h)
+	local lh = 12 + t * 7
+	b("LightTower", 9, h + lh / 2 - 2, -8, 5.6, lh, 5.6, PEARL)
+	b("LightBand", 9, h + lh * 0.4, -8, 6, 3, 6, k.accent)
+	b("LightRoom", 9, h + lh - 0.8, -8, 4, 2.6, 4, C(255, 224, 160), M.Neon)
+	b("LightRoof", 9, h + lh + 0.9, -8, 5.4, 1, 5.4, INK)
+	b("Boat", -9, 1.5, FRONT + 2.6, 9, 1.8, 3.2, k.trim)
+end
+function FAR_MARK.guards(b, k, t, top, h)
+	b("Watch", -9, h + 5, -7, 8, 12, 8, k.wall, M.Slate)
+	b("WatchTop", -9, h + 11.6, -7, 9.6, 1.6, 9.6, k.trim, M.Slate)
+	b("WatchLamp", -9, h + 8, -2.8, 4.4, 2, 0.3, WARM, M.Neon)
+	b("Shield", 0, GROUND + 8.2, FRONT + 0.8, 5.6, 4.4, 0.7, k.accent)
+	b("Shield", 0, GROUND + 5.7, FRONT + 0.8, 4, 4, 0.7, k.accent, nil, CFrame.Angles(0, 0, rad(45)))
+	b("ShieldBar", 0, GROUND + 7, FRONT + 1.25, 0.9, 6, 0.3, BRASS)
+end
+function FAR_MARK.training_hall(b, k, t, top, h)
+	b("PorchRoof", 0, GROUND + 0.8, FRONT + 2.4, 15, 1.2, 6, k.trim)
+	for _, s in { -1, 1 } do
+		b("Pillar", s * 6.4, GROUND / 2, FRONT + 4.4, 1.4, GROUND, 1.4, k.accent)
+		b("Drum", s * 10.4, 3.4, FRONT + 2, 4.2, 4.2, 2.4, k.accent)
+	end
+	if t >= 2 then
+		b("MidEave", 0, h * 0.62, 0, W + 3.4, 1, D + 3.4, k.trim)
+	end
+end
+function FAR_MARK.lab(b, k, t, top, h)
+	b("Telescope", 0, top + 1, 6, 2.4, 2.4, 10, k.trim, nil, CFrame.Angles(rad(38), 0, 0))
+	for _, s in { -1, 1 } do
+		b("GlassTube", s * 11.4, h * 0.55, FRONT + 0.8, 2, h * 0.7, 2, k.accent)
+		b("TubeLight", s * 11.4, h * 0.4, FRONT + 1.2, 1.4, 2, 1.6, C(196, 180, 250), M.Neon)
+	end
+end
+function FAR_MARK.academy(b, k, t, top, h)
+	for _, x in { -12, -4.6, 4.6, 12 } do
+		b("Column", x, h / 2, FRONT + 2, 1.9, h, 1.9, PEARL)
+	end
+	b("Porch", 0, h + 0.4, FRONT + 1.4, W + 2, 1.6, 4, PEARL)
+	b("Belfry", 0, top + 2, -4, 7, 8, 7, k.wall)
+	b("BelfryRoof", 0, top + 6.6, -4, 8.4, 1.4, 8.4, k.accent)
+end
+function FAR_MARK.guild_tower(b, k, t, top, h, crest)
+	for _, s in { -1, 1 } do
+		b("Banner", s * 10, h * 0.6, FRONT + 0.8, 4.4, math.min(24, h * 0.55), 0.3, crest)
+	end
+	b("Crest", 0, GROUND + 5, FRONT + 0.8, 5, 5, 0.6, BRASS, nil, CFrame.Angles(0, 0, rad(45)))
+	b("CrestHeart", 0, GROUND + 5, FRONT + 1.2, 3.6, 3.6, 0.4, crest, nil, CFrame.Angles(0, 0, rad(45)))
+end
+function FAR_MARK.holdings(b, k, t, top, h)
+	for i = 1, 3 do
+		b("Fin", -W / 2 + i * W / 4, (h + GROUND) / 2, FRONT + 0.7, 0.9, h - GROUND, 1.4, k.trim)
+	end
+	b("Canopy", 0, GROUND + 0.4, FRONT + 3, 14, 0.8, 6, k.accent)
+	b("Coin", 0, top + 6, 2, 8, 8, 0.9, k.accent, nil, CFrame.Angles(0, rad(20), 0))
+	b("Coin", 0, top + 6, 2, 8, 8, 0.9, k.accent, nil, CFrame.Angles(0, rad(20), 0) * CFrame.Angles(0, 0, rad(45)))
+end
+function FAR_MARK.home_estate(b, k, t, top)
+	for _, s in { -1, 1 } do
+		b("Column", s * 4.8, GROUND / 2 + 0.4, FRONT + 3.4, 1.7, GROUND + 0.8, 1.7, PEARL)
+		b("Hedge", s * 10.4, 1.8, FRONT + 3, 6.4, 3.6, 2.6, LEAF)
+	end
+	b("Balcony", 0, GROUND + 1.2, FRONT + 2.4, 13, 1, 5, PEARL)
+end
+
 -- ── scaffolding: a place being built or made bigger ─────────────────────────
 local function scaffold(b, fine, h: number)
 	local top = h + 3
@@ -506,11 +722,14 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 	local out: any = { model = model, moving = {}, glow = {}, lite = detail ~= "full", height = h }
 	if detail == "far" then
 		b("Body", 0, h / 2, 0, W, h, D, k.wall, if k.mat == M.Glass then M.SmoothPlastic else k.mat)
-		b("Roof", 0, h + 0.8, 0, W + 1.4, 1.6, D + 1.4, k.trim)
-		b("Shopfront", 0, 5, FRONT + 0.2, W - 4, 8, 0.4, NIGHT_GLASS)
-		b("Sign", 0, GROUND + 1.4, FRONT + 0.4, W - 6, 2.4, 0.6, k.accent)
-		for y = GROUND + 6, h - 3, math.max(8, (h - GROUND) / 4) do
-			b("Windows", 0, y, FRONT + 0.15, W - 5, 3.4, 0.3, GLASS)
+		b("Shopfront", 0, 5, FRONT + 0.2, W - 4, 8, 0.4, if k.gate then k.trim else WARM:Lerp(NIGHT_GLASS, 0.55))
+		b("Sign", 0, GROUND + 0.6, FRONT + 0.4, W - 6, 2.2, 0.6, k.accent)
+		for i = 1, if h - GROUND > 18 then 2 elseif h - GROUND > 9 then 1 else 0 do
+			b("Windows", 0, GROUND + (h - GROUND) * (if i == 1 then 0.42 else 0.74), FRONT + 0.15, W - 5, 3.4, 0.3, GLASS)
+		end
+		local top = (FAR_ROOF[k.roof] or FAR_ROOF.flat)(b, k, h)
+		if FAR_MARK[id] then
+			FAR_MARK[id](b, k, t, top, h, crest)
 		end
 		if o.works then
 			b("Sheet", 0, h * 0.6, FRONT + 1.4, W, h * 0.6, 0.3, C(96, 142, 160))

@@ -140,7 +140,7 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 					if drop > 0 then
 						b("LampCord", x, top - drop / 2, z, 0.2, drop, 0.2, P.metal, Enum.Material.Metal)
 					end
-					local lamp = HomeTouches.lamp(b, x, top - drop, z, P, finish, w * d >= 240)
+					local lamp = HomeTouches.lamp(b, x, top - drop, z, P, finish, w * d >= 480)
 					local light = Instance.new("PointLight")
 					light.Range, light.Brightness, light.Color, light.Shadows = 24, if nx * nz > 2 then 0.45 else 0.7, Color3.fromRGB(255, 243, 228), false
 					light.Parent = lamp
