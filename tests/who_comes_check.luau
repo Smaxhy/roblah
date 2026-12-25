@@ -173,6 +173,17 @@ if inc then
 	local card, bring = gates.gateCard(life, inc)
 	check(card.holder and card.holder.short == "Crimson Kite" and card.holder.logo ~= nil and card.fee and card.keep, "its card says who holds it, the fee and what you keep", card.fee)
 	check(bring and #bring.list >= 2 and #bring.now == 0, "and who of your own guild could come: nobody picked")
+	do -- (well under what the rank asks: the card says so; with what it asks, nothing)
+		local Stats = Loader.require(shared.Hunter.Attributes)
+		local main = Stats.CLASS_MAIN[S.HunterLive.power.sheet(life).class]
+		local was = life.stats[main]
+		life.stats[main] = 5
+		local low = gates.gateCard(life, inc).under
+		life.stats[main] = 400
+		local fine = gates.gateCard(life, inc).under
+		life.stats[main] = was
+		check(low ~= nil and low.stat == Stats.NAMES[main] and low.have < low.usual and fine == nil, string.format("a Hunter well under it is told: %s %s, most here have %s", tostring(low and low.stat), tostring(low and low.have), tostring(low and low.usual)))
+	end
 	inc.assoc = true
 	live(2)
 	local guards = {}
