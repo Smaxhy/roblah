@@ -81,21 +81,7 @@ function GuildPage.people(body: Instance, def: any, order: number, o: any): Fram
 		Kit.corner(12),
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160)) }),
 	})
-	-- (its crest on the wall behind them, big and faint, and the floor each row stands on)
-	local banner = GuildPage.logo(def, rowH - 24)
-	if banner then
-		banner.Name = "WallCrest"
-		banner.AnchorPoint = Vector2.new(0.5, 0)
-		banner.Position = UDim2.new(0.5, 0, 0, 10)
-		for _, d in banner:GetDescendants() do
-			if d:IsA("Frame") then
-				d.BackgroundTransparency = math.min(1, 1 - (1 - d.BackgroundTransparency) * 0.16)
-			elseif d:IsA("UIStroke") then
-				d.Transparency = 1
-			end
-		end
-		banner.Parent = room
-	end
+	-- (the floor each row stands on, in its colour)
 	for r = 1, rows do
 		new("Frame", { Name = "Floor", BorderSizePixel = 0, BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.55), BackgroundTransparency = 0.45, Position = UDim2.fromOffset(0, (r - 1) * rowH + figH - 14), Size = UDim2.new(1, 0, 0, 22), ZIndex = 2, Parent = room }, {
 			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }) }),

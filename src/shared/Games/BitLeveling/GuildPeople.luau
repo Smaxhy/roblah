@@ -257,28 +257,37 @@ local function rivalsOf(a: any, b: any): boolean
 end
 local function friendsMade(): { [string]: { string } }
 	local out: { [string]: { string } } = {}
-	local pairs_ = {}
+	local pairs_, far = {}, {}
 	for i, a in LIST do
 		out[a.id] = {}
 		for j = i + 1, #LIST do
 			local b = LIST[j]
-			if a.country == b.country and not rivalsOf(a, b) and math.abs(STEP[a.tier] - STEP[b.tier]) <= 1 then
-				table.insert(pairs_, { a = a.id, b = b.id, n = hashOf(a.id .. "&" .. b.id) - (if a.home == b.home then 4e8 else 0) })
+			if not rivalsOf(a, b) and math.abs(STEP[a.tier] - STEP[b.tier]) <= 1 then
+				table.insert(if a.country == b.country then pairs_ else far, { a = a.id, b = b.id, n = hashOf(a.id .. "&" .. b.id) - (if a.home == b.home then 4e8 else 0) })
 			end
 		end
 	end
-	table.sort(pairs_, function(x, y)
+	local function order(x: any, y: any): boolean
 		if x.n ~= y.n then
 			return x.n < y.n
 		end
 		return x.a .. x.b < y.a .. y.b
-	end)
+	end
+	table.sort(pairs_, order)
+	table.sort(far, order)
 	for most = 1, 2 do
 		for _, p in pairs_ do
 			if #out[p.a] < most and #out[p.b] < most then
 				table.insert(out[p.a], p.b)
 				table.insert(out[p.b], p.a)
 			end
+		end
+	end
+	-- (the only one of its size at home: a friend from abroad)
+	for _, p in far do
+		if (#out[p.a] == 0 and #out[p.b] < 3) or (#out[p.b] == 0 and #out[p.a] < 3) then
+			table.insert(out[p.a], p.b)
+			table.insert(out[p.b], p.a)
 		end
 	end
 	return out

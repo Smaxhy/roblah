@@ -726,7 +726,7 @@ function GuildUi.attach(o: any)
 	function GuildUi.openGuild(tab: string?)
 		if GuildSheet then
 			GuildUi.close()
-			GuildSheet.open(o.gui, o.call, { tab = tab, apply = apply, toast = o.toast, openAlerts = acts.openAlerts, openAuction = GuildUi.openAuction, crest = GuildUi.crest })
+			GuildSheet.open(o.gui, o.call, { tab = tab, apply = apply, toast = o.toast, openAlerts = acts.openAlerts, openAuction = GuildUi.openAuction, crest = GuildUi.crest, route = GuildUi.route and GuildUi.route() })
 		end
 	end
 	function GuildUi.openAuction(tab: string?)

@@ -143,6 +143,16 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local turf = d and P.turf(d)
 		return "Its hall: " .. tostring(def.hq) .. (if turf then "\nIts streets: " .. P.STREET_NAMES[turf] else "")
 	end
+	-- (in the city: the line on the ground to its door)
+	local function way(parent: Instance, page: any, order: number)
+		if opts.route and page and page.hall then
+			local b = Kit.button({ text = "SHOW ME ITS HALL", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = order, parent = parent, onClick = function()
+				GuildSheet.close()
+				opts.route(page.hall)
+			end })
+			b.Name = "HallWay"
+		end
+	end
 	local showPage: (id: string) -> ()
 	local showMine: () -> ()
 	showMine = function()
@@ -215,6 +225,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		section("What it has done", 7.2)
 		if g.page then
 			GuildPage.record(body, g.page, 7.3, color, narrow)
+			way(body, g.page, 7.4)
 			GuildPage.ties(body, g.page, 8, byId, function(id)
 				m.setTab("directory")
 				showPage(id)
@@ -540,6 +551,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			waiting:Destroy()
 			if ok and res and res.page then
 				GuildPage.record(body, res.page, doneAt, color, narrow)
+				way(body, res.page, doneAt)
 				GuildPage.ties(body, res.page, tiesAt, byId, showPage)
 			else
 				Kit.note(body, "Its record isn't here right now. Open the page again.", doneAt)

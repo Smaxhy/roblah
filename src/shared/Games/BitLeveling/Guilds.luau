@@ -1203,6 +1203,45 @@ function G.askRise(sim: any, life: any): (any?, string?)
 	return report, nil
 end
 
+-- somebody of a guild, in their own hall, says something; and in YOUR guild you come to know one of
+-- them a year (a bond like any other: LifePeople, the Gate's BRING list)
+local OURS = {
+	"Need a hand in a Gate? Pick me on its card.", "There's soup. Take a bowl before somebody else does.", "I sharpened everything on the rack. Don't touch the rack.",
+	"We go in at six. Bring dry socks.", "You did well last time. I told them so.", "If the master asks, I was here all morning.",
+	"Count the doors on the way in. It helps on the way out.", "My sister says I should get a desk job. What would I do at a desk?", "Sit down a minute. You look like I feel.",
+	"New Gate by the river last night. Small one. Gone before breakfast.",
+}
+local GUESTS = {
+	"You're not one of ours. Yet.", "Look around. The table is for members, the soup is for everybody.", "We take people who come back when they say they will.",
+	"You hold a licence? Then talk to the master.", "Mind the step. Everybody trips on it once.", "If you go into one of our Gates, pay the fee and come out alive. Both, please.",
+	"The banner is older than I am.", "Quiet day. I like quiet days.",
+}
+function G.greet(sim: any, life: any, def: any, m: any): (string, any?)
+	local gd = G.state(life)
+	local mine = gd.guild == def.id
+	if mine and not gd.met[m.name] and gd.hallYear ~= life.year then
+		gd.hallYear = life.year
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		local extra = {}
+		if G.meet(sim, life, def, { name = m.name, role = m.role or "of the guild", rank = m.rank, class = m.class, born = m.born, roster = m.roster }, extra, 34) then
+			for _, e in extra do
+				sim:push(life, report, e)
+			end
+			G.ensure(sim, life)
+			return string.format("%s, right? I'm %s. Good to have you with us.", life.first or "Hunter", m.name), report
+		end
+	end
+	if m.part == "master" then
+		return if mine then "Good, you're here. Look at the board before you go." else string.format("Welcome to %s. Look around.", def.short), nil
+	end
+	local list = if mine then OURS else GUESTS
+	local n = 0
+	for i = 1, #m.name do
+		n = (n * 31 + string.byte(m.name, i)) % 9973
+	end
+	return list[(n + (life.year or 0)) % #list + 1], nil
+end
+
 -- a guild's page: what its short entry leaves out (the server's part; who its people are and what
 -- they wear is GuildPeople's, the same on both sides)
 function G.page(sim: any, life: any, id: string): any?
@@ -1215,7 +1254,7 @@ function G.page(sim: any, life: any, id: string): any?
 	return {
 		id = def.id, cleared = rec.cleared, lost = rec.lost, helped = rec.helped, log = rec.log, standing = G.record.standing(life, def),
 		friends = G.people.friends(def), rivals = def.rivals, tie = G.people.tie(mine, def),
-		gives = G.GIVES, ranks = G.RANK_NAMES,
+		gives = G.GIVES, ranks = G.RANK_NAMES, hall = if G.people.turf(def) then def.short .. " hall" else nil,
 	}
 end
 
