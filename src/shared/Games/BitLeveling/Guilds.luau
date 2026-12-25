@@ -13,14 +13,17 @@
 	colours and a crest, a headquarters (the live city's six have towers: Map.marks.guild_<id>),
 	a motto, a history and what it takes to get in.
 
-	1 CLAIMS. When the world makes a Gate (HW.year), the guilds that work that city buy most
-	  licences before the public hears: by the Gate's rank (each tier has the ranks it buys), the
-	  guild's wealth and its specialty. inc.owner = guild id, or nil (the Association's roster).
-	  The rare and high ones (A and S, an odd reading, a strange theme) go to AUCTION instead.
+	1 CLAIMS. When the world makes a Gate (HW.year), a guild that works that city holds about half
+	  of those from C-rank up: by the Gate's rank (each tier has the ranks it buys), the guild's
+	  wealth and its specialty. E and D are everybody's. inc.owner = guild id, or nil (the
+	  Association's roster). Some of the rare and high ones (A and S, an odd reading, a strange
+	  theme) go to AUCTION instead. A held Gate is not a locked door: any Hunter of the right rank
+	  goes in for a small fee (Guilds.gateFee), taken from the winnings and only on a clear.
 	2 ACCESS. Guilds.access(sim, life, inc) -> { ok, route, label, how }. Routes: emergency (a
 	  break), licence (yours: won at auction, or your own guild's at the desk), contract (a
 	  guild hired you), crew (a crewmate with access invited you), guild (your guild's Gate and
-	  you're on its strike list), roster (nobody bought it, and your rank is near enough).
+	  you're on its strike list), paid (another guild holds it: its fee, on a clear), roster
+	  (nobody bought it, and your rank is near enough).
 	  Without access, `how` says how to get it.
 	3 ALERTS. The Hunter app (life.gd.alerts): a few a year (Guilds.ALERTS_PER_YEAR), the most
 	  urgent first, kept to Guilds.ALERT_MAX, each with its access; settings pick which kinds.
@@ -49,6 +52,9 @@ local HW = require(Engine:WaitForChild("HunterWorld"))
 local LIST = require(script.Parent:WaitForChild("GuildList"))
 
 local G = {}
+-- (a guild's named Hunters and who of them comes in with you; its Gates and its place in the world)
+G.people = require(script.Parent:WaitForChild("GuildPeople"))
+G.record = require(script.Parent:WaitForChild("GuildRecord"))
 
 G.list = LIST
 G.byId = {}
@@ -267,6 +273,8 @@ function G.rankOf(life: any): number
 	return map[math.clamp(c.rank or 1, 1, #map)]
 end
 
+G.people.rankOf = G.rankOf
+
 function G.rankName(i: number): string
 	return G.RANK_NAMES[math.clamp(i, 1, 5)]
 end
@@ -357,8 +365,18 @@ function G.ensure(sim: any, life: any)
 end
 
 -- ── 1. CLAIMS: who holds a Gate's licence ──────────────────────────────────
-local CLAIM_P = { 0.5, 0.62, 0.72, 0.8, 0.86, 0.95 } -- that a guild buys it before the public hears
-local AUCTION_P = { 0, 0, 0.03, 0.1, 0.38, 0.6 } -- that the Association auctions it instead
+-- (with the auctions, about half of the Gates from C-rank up are a guild's; E and D are open)
+local CLAIM_P = { 0, 0, 0.5, 0.48, 0.42, 0.35 } -- that a guild holds it before the public hears
+local AUCTION_P = { 0, 0, 0.03, 0.08, 0.2, 0.3 } -- that the Association auctions it instead
+G.CLAIM_P, G.AUCTION_P = CLAIM_P, AUCTION_P
+
+-- what a guild takes from an outside Hunter who clears a Gate it holds: about a fourteenth of
+-- what the raid card pays (5 to 10 of every 100), and nothing if they don't clear it
+G.FEE_SHARE = 0.07
+function G.gateFee(rank: number?): number
+	local p = G.PAY[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]
+	return math.max(1, math.floor((p[1] + p[2]) / 2 * 1.1 * G.FEE_SHARE + 0.5))
+end
 
 -- the guilds that would buy this Gate, and how much each wants it
 local function buyers(inc: any, district: string?, country: string?, lost: any?): ({ any }, { number })
@@ -372,6 +390,10 @@ local function buyers(inc: any, district: string?, country: string?, lost: any?)
 			local w = (g.wealth / 100) * tier.appetite
 			if table.find(g.specialty, theme) then
 				w *= 2.2
+			end
+			-- (a guild looks after its own district first)
+			if g.home == district then
+				w *= 1.6
 			end
 			-- a guild sweet on its own ranks (a top guild hardly bothers with a C)
 			if r == tier.maxRank or r == tier.maxRank - 1 then
@@ -436,7 +458,7 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 		end
 	end
 	-- (a guild that holds a Gate never shuts a Hunter out: whoever the open roster would have
-	-- taken, it takes on for the day. G.access, route "hire")
+	-- taken may go in for its fee. G.access, route "paid")
 	if #list > 0 and Rng.chance(gd, CLAIM_P[r]) then
 		setOwner(inc, list[Rng.weighted(gd, ws) or 1])
 		count(gd, "claimed")
@@ -447,8 +469,10 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 	end
 end
 
--- a live city's Gate (server/HunterLive/GateAccess): one of the city's own guilds, or the roster
-function G.claimLive(st: any, inc: any, ids: { string }): boolean
+-- a live city's Gate (server/HunterLive/GateAccess): one of the guilds that work the city, by
+-- its size, what it is good at and whose streets it opened on (`turf`: the city's district), or
+-- the roster
+function G.claimLive(st: any, inc: any, ids: { string }, turf: string?): boolean
 	inc.theme = G.themeOf(inc)
 	local r = inc.readRank or 1
 	if inc.unseen then
@@ -461,6 +485,9 @@ function G.claimLive(st: any, inc: any, ids: { string }): boolean
 		local tier = g and G.TIERS[g.tier]
 		if tier and r <= tier.maxRank and r >= math.min(tier.minRank, 2) then
 			local w = (g.wealth / 100) * tier.appetite * (if table.find(g.specialty, inc.theme) then 2.2 else 1)
+			if turf and G.people.turf(g) == turf then
+				w *= 4
+			end
 			table.insert(list, g)
 			table.insert(ws, w)
 		end
@@ -516,7 +543,7 @@ function G.ownerLine(inc: any): string
 	elseif inc.owner == "player" then
 		return "Licence: yours, won at auction."
 	elseif inc.ownerName then
-		return string.format("Licensed to %s. Raid in %d %s.", inc.ownerName, G.raidIn(inc), if G.raidIn(inc) == 1 then "day" else "days")
+		return string.format("Held by %s. Its team goes in in %d %s, if nobody has cleared it.", inc.ownerName, G.raidIn(inc), if G.raidIn(inc) == 1 then "day" else "days")
 	elseif inc.auction then
 		return "The licence is up for auction at the Association."
 	end
@@ -585,10 +612,11 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	if inc.owner then
 		local name = inc.ownerShort or inc.ownerName or "another guild"
-		if G.canHire(sim, life, inc) then
-			return { ok = true, route = "hire", label = name .. " is hiring", how = string.format("%s holds the licence and is a Hunter short: go in for a day's fee and a share.", tostring(inc.ownerName or name)) }
+		if G.canPay(sim, life, inc) then
+			local fee = G.gateFee(inc.readRank)
+			return { ok = true, route = "paid", fee = fee, label = "Held by " .. name, how = cap(string.format("%s holds this Gate. Its fee is %s, taken only if you clear it. You keep the rest, and everything you find.", tostring(inc.ownerName or name), cash(fee))) }
 		end
-		return { ok = false, route = "owned", label = "Licensed to " .. name, how = string.format("Licensed to %s. Join %s, take one of its contracts, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name)) }
+		return { ok = false, route = "owned", label = "Held by " .. name, how = cap(string.format("%s holds this Gate, and it reads two or more ranks above your licence. Join %s, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name))) }
 	end
 	local r = inc.readRank or 1
 	if r > prank + 1 then
@@ -613,7 +641,7 @@ function G.cardFor(sim: any, inc: any, route: string): string?
 	elseif inc.kind == "double" then
 		return has("hw_double_" .. L)
 	end
-	local suffix = ({ roster = "", guild = "_guild", licence = "_lic", contract = "_contract", hire = "_contract", crew = "_crew" })[route]
+	local suffix = ({ roster = "", guild = "_guild", licence = "_lic", contract = "_contract", paid = "_paid", crew = "_crew" })[route]
 	if suffix == nil then
 		return nil
 	end
@@ -662,7 +690,7 @@ local function gateAlert(kind: string, inc: any, acc: any): any
 	local title, text, tone, action = "GATE ALERT", "", "plain", "none"
 	if kind == "guild" then
 		title = string.format("GATE ALERT · %s · %s", rw, inc.city or "?")
-		text = string.format("%s, licensed to %s (your guild): the strike team musters in %s.", where(inc), inc.ownerShort or inc.ownerName or "your guild", dayWord)
+		text = string.format("%s, held by %s (your guild): the strike team musters in %s.", where(inc), inc.ownerShort or inc.ownerName or "your guild", dayWord)
 		tone = "good"
 	elseif kind == "roster" then
 		title = string.format("ROSTER · %s · %s", rw, inc.city or "?")
@@ -685,7 +713,7 @@ local function gateAlert(kind: string, inc: any, acc: any): any
 		action = "bid"
 	elseif kind == "owned" then
 		title = string.format("GATE ALERT · %s · %s", rw, inc.city or "?")
-		text = string.format("%s: licensed to %s, raid in %s.", where(inc), inc.ownerShort or inc.ownerName or "another guild", dayWord)
+		text = string.format("%s: held by %s, raid in %s.", where(inc), inc.ownerShort or inc.ownerName or "another guild", dayWord)
 	elseif kind == "near" then
 		title = string.format("GATE NEAR YOU · %s", inc.city or "?")
 		text = string.format("A %s Gate opened at %s. The cordon is up: keep clear.", rw, where(inc))
@@ -1720,6 +1748,14 @@ function G.year(sim: any, life: any, report: any, incs: { any })
 		gd.app = nil
 	end
 	yearAuction(sim, life, report, incs)
+	-- (the Gates it held near you, and how they ended: its record, and its place in the world)
+	for _, inc in incs or {} do
+		local g = inc.owner and G.byId[inc.owner]
+		local how = g and G.record.outcome(inc)
+		if g and how then
+			G.record.note(life, g, how, inc)
+		end
+	end
 	yearAlerts(sim, life, incs)
 	contractOffer(sim, life, incs)
 	if #gd.lots > 0 then
@@ -1816,10 +1852,6 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 	if table.find(life.queue, id2) or life.flags["hw_on_" .. id2] then
 		return nil, "Another raid of that kind is already waiting for you."
 	end
-	if acc.route == "hire" then
-		-- (hired at the tape: the day's contract, and its fee)
-		acc = { ok = true, route = "contract", label = acc.label, how = acc.how, hired = G.hireAtTape(life, gateInc) }
-	end
 	local inc = table.clone(gateInc)
 	inc.player = { role = "raider" }
 	if acc.route == "guild" or inc.owner == "own" then
@@ -1833,7 +1865,9 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 		slot.key = keyOf(gateInc)
 		local c = life.gd.contracts[keyOf(gateInc)]
 		slot.tokens.gOwner = gateInc.ownerName or "the Association"
-		slot.tokens.gdFee = tostring((c and c.fee) or 0)
+		slot.fee = if acc.route == "paid" then acc.fee or G.gateFee(gateInc.readRank) else nil
+		slot.tokens.gdFee = tostring(slot.fee or (c and c.fee) or 0)
+		slot.tokens.gOwnerShort = gateInc.ownerShort or slot.tokens.gOwner
 		local line = G.SCENES[acc.route]
 		if line then
 			slot.tokens.gScene = HW.capital((string.gsub(Rng.pick(G.state(life), line), "{(%w+)}", function(k)
@@ -1849,26 +1883,15 @@ end
 -- Everything that can stop a Hunter going in, said plainly, and the raid card put first in the
 -- queue so it's the one that opens (it went to the back: any card already waiting opened instead,
 -- the walk-in did nothing, and the next try said a raid was already waiting).
--- A guild that holds a Gate hires you at the tape (a day contract) for any Gate the open roster
--- would have taken you for, one rank above yours at most: a guild's name on a Gate is who you
--- work for that day, never a locked door.
+-- A guild that holds a Gate lets any Hunter in the open roster would have taken, one rank above
+-- yours at most: its name on a Gate is who gets a small share of a clear, never a locked door.
 -- Returns (event id, access) or (nil, why, access).
-function G.canHire(sim: any, life: any, inc: any): boolean
+function G.canPay(sim: any, life: any, inc: any): boolean
 	local gd = G.state(life)
 	local prank = prankOf(sim, life)
 	local g = inc.owner and G.byId[inc.owner]
 	return g ~= nil and prank > 0 and life.flags.licensed == true and inc.owner ~= gd.guild and not inc.auction
 		and (inc.readRank or 1) <= prank + 1
-end
-
-function G.hireAtTape(life: any, inc: any): any
-	local gd = G.state(life)
-	local g = G.byId[inc.owner]
-	local p = G.PAY[math.clamp(inc.readRank or 1, 1, 6)]
-	local fee = math.max(1, math.floor((p[1] + p[2]) * 0.25))
-	local c = { guild = g.id, guildName = g.name, short = g.short, fee = fee, year = life.year, tape = true }
-	gd.contracts[keyOf(inc)] = c
-	return c
 end
 
 -- The card a life has waiting (life.pending) steps aside: it goes back to the front of the
@@ -1937,12 +1960,7 @@ function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 		end
 	end
 	life.flags["hw_on_" .. want] = nil
-	local hire = acc.route == "hire"
 	local id, why = G.raidCard(sim, life, inc, acc)
-	if id and hire then
-		acc = G.access(sim, life, inc)
-		acc.hired = G.state(life).contracts[keyOf(inc)]
-	end
 	if not id then
 		G.putBack(life, aside)
 		return nil, why, acc
@@ -1964,6 +1982,10 @@ G.SCENES = {
 	contract = {
 		"{gOwner} holds the licence for {gARank} Gate at {gPlace}, and it's short a Hunter. The contract on the table pays {gdFee} million won to go in, and a share of the crystals.",
 		"a recruiter from {gOwner} meets you at the tape: '{gRank}, {gPlace}. You go in on our licence, on our strike list, for {gdFee} million and a share.'",
+	},
+	paid = {
+		"{gOwner} holds {gARank} Gate at {gPlace}. Its people have the door, and they'll let you by: {gdFee} million won if you clear it, nothing if you don't.",
+		"two of {gOwner}'s Hunters are standing at {gPlace}'s Gate ({gRank}). 'You first, then. {gdFee} million won if you clear it. We'll wait out here.'",
 	},
 	crew = {
 		"your teammate holds the licence for {gARank} Gate at {gPlace}, and the permit has room for your name on it.",
@@ -2064,7 +2086,7 @@ function G.op(sim: any, life: any, spec: any, extra: any): boolean
 end
 
 -- ── after a raid card (HW.afterChoice): favour, loyalty, a licence used up ──
-function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: boolean?)
+function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: boolean?, report: any?)
 	local gd = G.state(life)
 	local id = event.id
 	local role = choice and choice.hw
@@ -2080,6 +2102,26 @@ function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: b
 		-- (a contract with someone else's guild: your own notices)
 		if gd.guild and role ~= "declined" then
 			gd.loyalty = math.max(0, (gd.loyalty or 0) - 4)
+		end
+	end
+	-- (a held Gate cleared: the guild's fee, out of the winnings; and its record, helped or its own)
+	local inc = slot and slot.inc
+	local holder = inc and inc.owner and G.byId[inc.owner]
+	if won and role ~= "declined" and holder and life.alive ~= false then
+		if slot.route == "paid" then
+			local fee = math.min(math.max(0, math.floor(life.money or 0)), slot.fee or G.gateFee(inc.readRank))
+			if fee > 0 then
+				life.money -= fee
+				count(gd, "fees", fee)
+				if report and report.entries and sim.push then
+					sim:push(life, report, { kind = "system", text = string.format("%s took its fee for the Gate: %s.", HW.capital(holder.name), cash(fee)), deltas = { money = -fee }, thread = "you" })
+				end
+			end
+			G.record.note(life, holder, "helped", inc)
+			gd.helped = gd.helped or {}
+			gd.helped[holder.id] = (gd.helped[holder.id] or 0) + 1
+		elseif slot.route == "guild" then
+			G.record.note(life, holder, "cleared", inc)
 		end
 	end
 	if slot and slot.key then
@@ -2300,7 +2342,7 @@ end
 -- the tokens the guild cards use (pack.hunterWorld.tokens: Engine/Validate accepts them)
 G.TOKENS = {
 	gOwner = 1, gOwnerLine = 1, gdGuild = 1, gdShort = 1, gdMaster = 1, gdOfficer = 1, gdMotto = 1, gdTier = 1, gdRival = 1,
-	gdRank = 1, gdNext = 1, gdTest = 1, gdOther = 1, gdOtherShort = 1, gdOtherMaster = 1, gdOtherTier = 1, gdFee = 1,
+	gdRank = 1, gdNext = 1, gdTest = 1, gdOther = 1, gdOtherShort = 1, gdOtherMaster = 1, gdOtherTier = 1, gdFee = 1, gOwnerShort = 1,
 }
 
 return G
