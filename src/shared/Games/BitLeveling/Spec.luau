@@ -898,7 +898,10 @@ local spec = {
 	--   world      which world's Gates it is born into (pack.hunterWorld.modes)
 	--   foe        a walked Gate's monsters: Health and blows, times this (the hardest difficulty of
 	--              everyone inside decides: Dungeon's G.harden). bossHp, bossDmg: a boss's, on top;
-	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure)
+	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure);
+	--              bossTilt: a boss's blows again, by the Gate's rank;
+	--              wounds: a Healer's heals on themself, times this;
+	--              pierce: this share of what armour stops of a boss's blows comes through all the same
 	-- (Medium and Hard keep the ids of the two worlds there were before: saved lives stay as they are)
 	-- (a new life never ends the one you have: it waits in its own place, the title's MY LIVES)
 	keepLives = true,
@@ -927,7 +930,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters take far more and hit far harder. Most lives end early.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.57, bossDmg = 1.72, answers = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.2, bossDmg = 1.06, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, answers = true },
 		},
 	},
 

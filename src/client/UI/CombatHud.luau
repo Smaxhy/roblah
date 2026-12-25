@@ -74,6 +74,9 @@ local GroupResults = require(script.Parent.GroupResults)
 local HaulCard = require(script.Parent.HaulCard)
 local Format = require(script.Parent.Format)
 local MoveIcon = require(script.Parent.MoveIcon)
+local HunterKit = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Abilities = require(HunterKit:WaitForChild("Abilities")) :: any
+local ClassWays = require(HunterKit:WaitForChild("ClassWays")) :: any
 
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -86,7 +89,7 @@ CombatHud.__index = CombatHud
 local function mpOf(ab: any): number
 	local lp = game.Players.LocalPlayer
 	local ch = lp and lp.Character
-	return math.floor((ab.mana or 0) * (tonumber(ch and ch:GetAttribute("MoveCost")) or 1) + 0.5)
+	return Abilities.mpCost(ab, tonumber(ch and ch:GetAttribute("MoveCost")), tonumber(ch and ch:GetAttribute("ManaMax")))
 end
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -1913,14 +1916,21 @@ function CombatHud:paintCosts()
 	if not self.slotUi then
 		return
 	end
-	local mana = tonumber(self.s.vitals.mana)
+	local mana, most = tonumber(self.s.vitals.mana), tonumber(self.s.vitals.manaMax)
 	for _, slot in SLOTS do
 		local u = self.slotUi[slot]
 		local id = self.s.slots[slot]
 		local ab = id and self.moveOf(id)
 		if ab then
-			local short = mana ~= nil and mana < mpOf(ab)
-			u.cost.TextColor3 = if short then C.crimsonHi else Theme.tint.blue
+			local cost = mpOf(ab)
+			-- (a Q with the bar low goes off at half strength and costs nothing: it is never "not enough")
+			local half = slot == "Q" and mana ~= nil and most ~= nil and ClassWays.hollow(mana, most, cost)
+			local short = mana ~= nil and mana < cost and slot ~= "Q"
+			local words = if half then "HALF" else string.format("%d MP", cost)
+			if u.cost.Text ~= words then
+				u.cost.Text = words
+			end
+			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.blue
 			MoveIcon.tint(u.icon, nil, if u.waiting then 0.75 elseif short then 0.6 else 0)
 			u.glyph.TextTransparency = if u.waiting then 0.75 elseif short then 0.55 else 0
 			if u.name then

@@ -19,6 +19,7 @@
 	     reached (the spread printed), Red Gates and Double Dungeons only fitting ones, each at a
 	     rank it opens at; the raid card says what's inside and the news names it
 		lune run tests/dungeon_types_check
+	in parts, for a busy machine, the same rows: `part 1 4` to `part 4 4`, and `only <layout>` for each
 	Exit code 1 on any failure.
 ]]
 
@@ -851,9 +852,11 @@ for w, spec in WALK do
 	step(30)
 end
 
+-- (run in parts, side by side, these two are part 1's: every row once over the lot)
+local REST = process.args[1] == nil or process.args[1] == "part" and tonumber(process.args[2]) == 1 or process.args[2] == "none"
 -- ── 4. story Gates ────────────────────────────────────────────────────────────────
 print("4. story and practice Gates are walked as written")
-do
+if REST then
 	local bad, n = {}, 0
 	for _, src in { pack.storyDungeons or {}, pack.practiceGates or {} } do
 		for id, story in src do
@@ -881,7 +884,7 @@ end
 
 -- ── 5. the incidents ────────────────────────────────────────────────────────────
 print("5. every Gate the world opens opens onto a kind of place")
-do
+if REST then
 	local cfg = HW.config(pack)
 	local seen, bad, total, wrongKind = {}, {}, 0, {}
 	local red, double = 0, 0
@@ -949,7 +952,11 @@ do
 	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = 5, district = sim:districtDef(life), districtId = life.district, rank = 3 })
 	local tokens = HW.tokens(inc, cfg, "raid", life, 3)
 	local t = Types.byId[inc.dungeon]
-	check(t and string.find(tokens.gInside, t.name, 1, true) and string.find(tokens.gInside, t.lore, 1, true) and tokens.gDungeon == t.name, "the raid card's {gInside} names the place and its lore", tokens.gInside)
+	check(t and string.find(tokens.gInside, t.name, 1, true) and (function()
+		-- (the first sentence of its lore, when it is a short one: the codex page has the rest)
+		local first = string.match(t.lore, "^(.-[%.!%?])%s") or t.lore
+		return #first > 110 or string.find(tokens.gInside, first, 1, true) ~= nil
+	end)() and #tokens.gInside < 170 and tokens.gDungeon == t.name, "the raid card's {gInside} names the place, with one short sentence of its lore", tokens.gInside)
 	local raidText = sim.eventsById.hw_raid_C and sim.eventsById.hw_raid_C.text
 	check(raidText and string.find(raidText, "{gInside}", 1, true), "the raid cards carry it (Events/Incidents)")
 	inc.outcome = "cleared"
