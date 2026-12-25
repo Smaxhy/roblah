@@ -487,7 +487,7 @@ do
 			-- (how far its palette is from its kind's, where it was given one: a pale crane made cream is hard to tell)
 			local asked = 0
 			for from, to in string.gmatch(model:GetAttribute("MonsterTint") or "", "(%x+)>(%x+)") do
-				local a, b = Color3.fromHex(from), Color3.fromHex(to)
+				local a, b = roblox.Color3.fromHex(from), roblox.Color3.fromHex(to)
 				asked = math.max(asked, (math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)) * 255)
 			end
 			for s, c in now.colours do
