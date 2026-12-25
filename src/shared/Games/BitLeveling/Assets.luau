@@ -408,7 +408,9 @@ end
 -- training. One line in the life's log says the lot.
 function A.year(sim: any, life: any, report: any): any?
 	local e = type(life.estate) == "table" and life.estate
-	if not life.home and (not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil)) then
+	-- (a rented room counts too, once you do it up or decide something for it)
+	local lived = life.home or (e and ((tonumber(e.finish) or 0) > 0 or (type(e.home) == "table" and e.home.plan)))
+	if not lived and (not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil)) then
 		return nil
 	end
 	local Places = A.places -- (Property.luau: the year's plan, callers, a good name, trouble)

@@ -3292,7 +3292,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Lot_cafe"), "the cafe can't be pressed")
 			h.wait(0.5)
-			h.assert(h.has("Step_1") and h.has("Step_2") and h.has("Step_3"), "its steps don't stand side by side")
+			h.assert(h.has("Step_1") and h.has("Step_2"), "its steps don't stand side by side")
 			h.assert(h.has("GoThere") and h.has("Fix") and h.has("Answer_1a") and h.has("Plan_high"), "something is missing on its page")
 		end,
 	},

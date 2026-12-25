@@ -407,6 +407,19 @@ do
 			check(b.bond > a.bond and b.minutes > a.minutes, "done up, step " .. f .. ": closer, and a longer rest")
 		end
 	end
+	-- (the year brings what the page says, in a rented room as much as in a house)
+	do
+		local function year(home: string?, finish: number): any
+			local l: any = { id = "y1", age = 30, money = 1000, alive = true, flags = {}, stats = { strength = 20, vitality = 50 }, estate = { finish = finish }, home = if home then { id = home } else nil,
+				relations = { { id = 1, name = "Bo", kind = "partner", alive = true, bond = 40, age = 31 } } }
+			A.year({ statCap = function() return 100 end, push = function() end, maxHealthOf = function() return 100 end, vital = "vitality" }, l, {})
+			return l
+		end
+		check(year(nil, 0).relations[1].bond == 40, "a rented room as it was let: nobody grows closer for it")
+		check(year(nil, 2).relations[1].bond == 42, "a rented room done up: closer every year")
+		local big = year("home_estate", 3)
+		check(big.relations[1].bond == 40 + P.lives(big).bond and big.stats.strength == 20 + P.lives(big).train, "the best home, done up: family and training, as its page says", big.relations[1].bond)
+	end
 	local at = P.atHome(life, 4)
 	check(#at == 2 and at[1].name == "Bo" and at[2].name == "Kit", "your partner and your child are at home, a rival isn't")
 	local _, _ = P.homeTalk(life, 1)
