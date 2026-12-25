@@ -861,7 +861,7 @@ do
 		sum += e.rate
 		bslow = math.min(bslow, e.btime)
 	end
-	-- (these hands hit with every blow they press; on the server itself, tests/play_pace_check boss needs half as long again)
+	-- (these hands hit with every blow they press; on the server itself a C boss took 154 to 274 seconds by class)
 	check(fast >= 100 and slow <= 260, string.format("a solo boss of your rank takes %.1f to %.1f minutes", fast / 60, slow / 60))
 	check(low >= 0.4 and sum / #even >= 0.65, string.format("a prepared Hunter usually wins it (%.0f%% of all; the hardest pairing %.0f%%)", sum / #even * 100, low * 100))
 	check(bslow >= 45, string.format("a perfect build still has to fight it (%.0f seconds at least)", bslow))
