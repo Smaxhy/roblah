@@ -124,7 +124,7 @@ local function pack(): any
 end
 
 function MonsterKit.has(id: string?): boolean
-	return id ~= nil and pack() ~= nil and texts[id] ~= nil
+	return id ~= nil and pack() ~= nil and texts[string.match(id, "^[^#]+") or ""] ~= nil
 end
 function MonsterKit.ids(): { string }
 	local out = {}
@@ -148,6 +148,74 @@ function MonsterKit.forBoss(bossId: string?): string?
 	return if one and MonsterKit.has(one) then one else nil
 end
 
+-- ── A KIND IN A BOSS'S COLOURS ──
+-- A boss with no model of its own (the keeper of a break, any kind) is its kind in other colours. Its
+-- blocks are recoloured where they stand (Hunter/BossLooks); its meshes are painted, so they are made
+-- once more: the design "goblin#608246>a02020,..." is the goblin's with every shade of the one colour
+-- the same shade of the other. What is bone, steel, wood or shadow stays what it is.
+local PLAIN = { bone = true, metal = true, metal2 = true, iron = true, dark = true, claw = true, wood = true, wood2 = true, leather = true, gum = true, edge = true, white = true, rope = true, moss = true, leaf = true }
+local BODY = { "skin", "stone", "ice", "paper", "gel", "shell", "brass", "mask", "cloth" }
+local function rgbOf(h: string): { number }
+	local n = tonumber(h, 16) or 0
+	return { n // 65536, n // 256 % 256, n % 256 }
+end
+local function tinted(d: any, id: string, tint: string, names: { string }): any
+	local maps = {}
+	for from, to in string.gmatch(tint, "(%x+)>(%x+)") do
+		table.insert(maps, { rgbOf(from), rgbOf(to), 0 })
+	end
+	local out = table.clone(d)
+	out.id, out.groups, out.colours = id, nil, table.clone(d.colours)
+	local function put(s: number, m: any, f: number)
+		local c = {}
+		for k = 1, 3 do
+			c[k] = math.clamp(math.floor(m[2][k] * f + 0.5), 0, 255)
+		end
+		out.colours[s] = c
+		m[3] += 1
+	end
+	for s, c in d.colours do
+		if PLAIN[names[s + 1]] then
+			continue
+		end
+		local best, off, by = nil, 0.2, 1
+		for _, m in maps do
+			local a = m[1]
+			local aa = math.max(1, a[1] * a[1] + a[2] * a[2] + a[3] * a[3])
+			local f = (a[1] * c[1] + a[2] * c[2] + a[3] * c[3]) / aa
+			local r, all = 0, 1
+			for k = 1, 3 do
+				r += (c[k] - a[k] * f) ^ 2
+				all += c[k] * c[k]
+			end
+			r = math.sqrt(r / all)
+			if r < off and f > 0.35 and f < 2 then
+				best, off, by = m, r, f
+			end
+		end
+		if best then
+			put(s, best, by)
+		end
+	end
+	-- (a body painted in none of its kind's colours still turns the boss's)
+	if maps[1] and maps[1][3] == 0 then
+		for _, n in BODY do
+			local s = (table.find(names, n) or 0) - 1
+			if out.colours[s] then
+				put(s, maps[1], 1)
+				break
+			end
+		end
+	end
+	return out
+end
+-- which design a model wears: its own, in the colours its look gave it
+function MonsterKit.keyOf(model: Instance): string?
+	local id = model:GetAttribute("MonsterDesign")
+	local tint = model:GetAttribute("MonsterTint")
+	return if type(id) == "string" and type(tint) == "string" and tint ~= "" then id .. "#" .. tint else id
+end
+
 local SHAPE = { "Block", "Ball", "Cylinder", "Wedge" }
 local designs: { [string]: any } = {}
 -- a design, read once (all in studs at the kind's size 1, the ground's middle the origin)
@@ -157,6 +225,15 @@ function MonsterKit.design(id: string): any
 		return d
 	end
 	local ix = pack()
+	local one, tint = string.match(id, "^([^#]+)#(.+)$")
+	if one then
+		d = ix and MonsterKit.design(one)
+		if d then
+			d = tinted(d, id, tint :: string, ix.slots)
+			designs[id] = d
+		end
+		return d
+	end
 	local row = ix and texts[id]
 	if not row then
 		return nil
@@ -188,6 +265,8 @@ function MonsterKit.design(id: string): any
 	d.rootY = i16()
 	d.root = size3()
 	d.hip = i16()
+	d.rootZ = i16()
+	d.was = u16() -- (its root's height before it was fitted to the body: client/ColossusAnim's stud)
 	d.joints = {}
 	for k = 1, u8() do
 		local name, parent = u8(), u8()
@@ -331,6 +410,9 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 		m.Parent = part
 	end
 	for name, pt in d.points do
+		if string.sub(name, 1, 4) == "Sole" then
+			continue -- (where its feet touch the floor: client/MonsterAnim reads them from the design)
+		end
 		local host = parts[pt.joint]
 		if host then
 			local a = Instance.new("Attachment")
@@ -360,7 +442,7 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (Bas
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.Size = d.root * s
-	root.CFrame = base * CFrame.new(0, d.rootY * s, 0)
+	root.CFrame = base * CFrame.new(0, d.rootY * s, d.rootZ * s)
 	root.Transparency = 1
 	root.CanCollide = true
 	root.CastShadow = false
@@ -368,16 +450,44 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (Bas
 	root.Parent = model
 	model.PrimaryPart = root
 	lay(model, d, s, base, root, 9)
+	-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
+	pcall(function()
+		root:GetPropertyChangedSignal("Size"):Connect(function()
+			MonsterKit.stand(model)
+		end)
+	end)
 	return root, math.max(0.1, d.hip * s)
 end
 
--- a boss's own body in place of the one its kind gave it, on the same root (hit where it was hit)
+-- how high its Humanoid carries it at the size it is now (nil: no design of its own). A flier that
+-- dives and climbs again climbs back to this.
+function MonsterKit.hip(model: Model): number?
+	local id = model:GetAttribute("MonsterDesign")
+	local d = if type(id) == "string" then MonsterKit.design(id) else nil
+	local root = model.PrimaryPart
+	return if d and root then math.max(0.1, d.hip * root.Size.Y / d.root.Y) else nil
+end
+
+-- its feet on the floor at the size it is now
+function MonsterKit.stand(model: Model)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local hip = if hum then MonsterKit.hip(model) else nil
+	if hum and hip then
+		hum.HipHeight = hip
+	end
+end
+
+-- a boss's own body in place of the one its kind gave it, at the size that one has been given: its root
+-- becomes the new body's (Hunter/FoeBody measures blows to it), its feet stay where they were
 function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
 	local d = MonsterKit.design(id)
 	local root = model.PrimaryPart
 	if not (d and root) then
 		return false
 	end
+	local was = MonsterKit.design(model:GetAttribute("MonsterDesign") or "")
+	MonsterKit.strip(model) -- (a scene's, dressed already in its kind's meshes)
+	model:SetAttribute("MonsterTint", nil)
 	for _, x in model:GetChildren() do
 		if x:IsA("BasePart") and x ~= root or x:IsA("Model") or x:IsA("Folder") then
 			x:Destroy()
@@ -388,8 +498,13 @@ function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
 			x:Destroy()
 		end
 	end
-	local s = root.Size.Y / d.root.Y
-	lay(model, d, s, root.CFrame * CFrame.new(0, -d.rootY * s, 0), root, rank or 9)
+	local old = was or d
+	local s = root.Size.Y / old.root.Y
+	local base = root.CFrame * CFrame.new(0, -old.rootY * s, -old.rootZ * s)
+	root.Size = d.root * s
+	root.CFrame = base * CFrame.new(0, d.rootY * s, d.rootZ * s)
+	lay(model, d, s, base, root, rank or 9)
+	MonsterKit.stand(model)
 	model:SetAttribute("MonsterRank", rank)
 	-- (it goes on the legs it has now: a spirit's kind stood up as a wolf walks as a wolf)
 	local legs, four, six = false, false, false
@@ -794,7 +909,7 @@ local function phaseMeshes(model: Model, w: any)
 end
 
 function MonsterKit.dress(model: Model): number
-	local id = model:GetAttribute("MonsterDesign")
+	local id = MonsterKit.keyOf(model)
 	if off or type(id) ~= "string" or worn[model] or model:GetAttribute("MonsterDressed") or not client() then
 		return 0
 	end
@@ -824,7 +939,8 @@ function MonsterKit.dress(model: Model): number
 	local hurt = hurtNow(model)
 	local stone = model:GetAttribute("Watcher") == true
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p ~= root and p:GetAttribute("KitRole") == nil then
+		-- (what a boss wears over its kind's body stays on: Hunter/BossLooks)
+		if p:IsA("BasePart") and p ~= root and p:GetAttribute("KitRole") == nil and not p:GetAttribute("BossPiece") then
 			table.insert(w.blocks, p)
 		end
 	end
@@ -871,7 +987,7 @@ function MonsterKit.dress(model: Model): number
 end
 
 function MonsterKit.strip(model: Model)
-	local id = model:GetAttribute("MonsterDesign")
+	local id = MonsterKit.keyOf(model)
 	late[model] = nil
 	if id and waiting[id] then
 		waiting[id][model] = nil -- (its meshes are on their way: it no longer asks for them)

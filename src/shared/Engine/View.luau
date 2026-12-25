@@ -69,9 +69,23 @@ function View.shopRow(self: any, life: any, id: string): any?
 		ok, why = Conditions.check(g.requires, life, pack, { noChance = true })
 	end
 	local listed = (if shelf then g.shelfPrice else g.price) or 0
-	local price = self:priceFor(life, listed)
+	local price = self:priceFor(life, listed, g.slot)
+	-- (pack.ways) why it costs this much here, and what they'd let you pay later
+	local _, because = nil, nil
+	local later = nil
+	if pack.ways then
+		_, because = pack.ways.off(life, g.slot)
+	end
 	if ok and life.money < price then
-		ok, why = false, "Needs " .. Money.say(price, pack.meta.currency)
+		local owe, word = 0, nil
+		if pack.ways then
+			owe, word = pack.ways.slate(life)
+		end
+		if price - math.max(0, life.money) <= owe then
+			later = string.format("Pay %s now, the rest later. %s", Money.say(math.max(0, life.money), pack.meta.currency), word or "")
+		else
+			ok, why = false, "Needs " .. Money.say(price, pack.meta.currency)
+		end
 	end
 	-- (a card waiting doesn't close the shop: the walked city keeps one waiting most of the time)
 	if ok and (not life.alive or life.run) then
@@ -97,6 +111,8 @@ function View.shopRow(self: any, life: any, id: string): any?
 		rank = g.weapon and g.weapon.grade or g.rank or nil,
 		grade = if g.weapon then GRADE_LETTERS[g.weapon.grade] elseif g.rank then GRADE_LETTERS[g.rank] else nil,
 		shelf = shelf or nil,
+		because = because,
+		later = later,
 	}
 end
 
@@ -117,6 +133,10 @@ function View.pending(self: any, life: any): any?
 		end
 		for i, c in event.choices do
 			local ok, why = Conditions.check(c.requires, life, pack, { noChance = true })
+			-- (an answer only some lives have: the others aren't shown a locked button)
+			if c.hide and not ok then
+				continue
+			end
 			-- (v0.19) your party in this fight: who's there and what they add, on the hint; the
 			-- chips are what you'd really get (their shares out, what they take off a loss)
 			local partyLine: string? = nil
@@ -383,7 +403,10 @@ function View.view(self: any, life: any): any
 		if partyOn and rel.userId == nil then
 			Party.ensure(self, life, rel)
 		end
+		local doable = if rel.alive then self:interactionsFor(life, rel) else nil
 		table.insert(v.relations, {
+			-- (pack.bonds) the step, what they give now, what's next, the best thing to do together
+			bn = if (pack :: any).bonds then (pack :: any).bonds.row(self, life, rel, doable) else nil,
 			-- (v0.19) who they are as a Hunter, and whether they're in your party
 			rank = if partyOn then rel.rank else nil,
 			rankLetter = if partyOn and (rel.rank or 0) > 0 then Party.letter(rel.rank) else nil,
@@ -409,7 +432,7 @@ function View.view(self: any, life: any): any
 			online = rel.online == true,
 			player = rel.player,
 			userId = rel.userId,
-			interactions = if rel.alive then self:interactionsFor(life, rel) else nil,
+			interactions = doable,
 			-- linked friends send their real, current look; everyone else has a stored one
 			appearance = if rel.userId and rel.appearance
 				then rel.appearance
@@ -535,7 +558,8 @@ function View.view(self: any, life: any): any
 				firstRank = def.ranks[1],
 				salary = self:salaryFor(life, id, 1),
 				enabled = ok,
-				reason = why,
+				reason = if ok then nil else why,
+				because = if ok then why else nil, -- (pack.ways: they'd have you, and why)
 				current = life.career ~= nil and life.career.id == id,
 			})
 		end

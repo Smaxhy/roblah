@@ -126,7 +126,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
@@ -253,6 +253,55 @@ section("moves", function()
 	end
 	check(moves > 5, "the moves are cast", moves)
 	check(next(dark) == nil, "every move draws light", say(dark))
+end)
+
+-- WATER, ICE, EARTH, SHIELDS: what makes a loose part and what lends one out never gives a wide box you see
+-- through, a wide coloured one or a wide sheet; and no play of the plays (client/PlayFx) shows one
+section("wide", function()
+	local M = roblox.Enum.Material
+	local wrong = {}
+	local function seen(p: any): boolean
+		return p ~= nil and not h.unwrap(p):GetAttribute("OfLight")
+	end
+	for _, c in { { "water", V(3.8, 6, 3), M.Glass, 0.25 }, { "ice", V(4, 6, 1.6), M.Ice, 0.2 }, { "a shield", V(4, 5, 0.3), M.SmoothPlastic, 0 }, { "a wall of earth", V(6, 7, 0.4), M.Slate, 0 }, { "a sheet of steel", V(3, 5, 0.2), M.Metal, 0 } } do
+		local loose = h.SkillFx.kit.part({ Size = c[2], CFrame = roblox.CFrame.new(0, 3, 0), Material = c[3], Transparency = c[4], Color = C3(90, 160, 230) }, 0.4)
+		local lent = F.livePart(nil, { Size = c[2], CFrame = roblox.CFrame.new(8, 3, 0), Material = c[3], Transparency = c[4], Color = C3(90, 160, 230) }, 0.4)
+		if seen(loose) or seen(lent) then
+			table.insert(wrong, c[1])
+		end
+		run(0.5, c[1])
+	end
+	-- (a chip and a rock stay solid)
+	local rock = h.SkillFx.kit.part({ Size = V(3, 3, 2.6), CFrame = roblox.CFrame.new(0, 3, 0), Material = M.Slate, Color = C3(90, 80, 70) }, 0.4)
+	if not seen(rock) then
+		table.insert(wrong, "a rock is gone")
+	end
+	check(#wrong == 0, "water, ice, shields and walls are strokes of light, never a wide box", table.concat(wrong, ", "))
+	local Play = h.optional("PlayFx")
+	local done = {}
+	h.casterModel = stand()
+	for _, ab in A.list do
+		-- (one of each play; "forms": every form of each, nine minutes)
+		local key = if ab.play then ab.play .. (if only and only.forms then "/" .. tostring(ab.form) else "") else nil
+		if key and not done[key] then
+			done[key] = true
+			local n = 9000 + #ab.id
+			for ev in Play.ON[ab.play] or {} do
+				pcall(Play.on, {
+					fx = "play", play = ab.play, form = ab.form, ev = ev, n = n, k = 1, ability = ab.id, element = ab.element, class = if ab.class == "any" then "fighter" else ab.class, slot = ab.slot, tier = ab.tier, player = 1,
+					at = P(at), to = P(to), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius or 8, range = ab.range or 20, width = ab.width or 5, time = 0.6, left = 1, hold = 0.6, stage = 3, targets = { P(to), P(to + V(5, 0, 2)) }, points = { P(to), P(at) },
+				})
+				-- (two looks are enough for things that stand or fly: this one runs with every release)
+				for _, t in { 0.1, 0.25 } do
+					h.advance(h.now() + t)
+					census.look(ab.id .. " " .. ev, t)
+				end
+			end
+			Play.clear()
+			h.reset()
+			h.casterModel = stand()
+		end
+	end
 end)
 
 section("blows", function()
@@ -478,6 +527,9 @@ section("forms", function()
 			me:SetAttribute("UpForm", nil)
 			FX.see(me)
 			h.advance(h.now() + 1)
+			pulse(id .. "'s form wakes, tier " .. tier, 1.6, function()
+				RF.on({ fx = "reign", ev = "form", how = "woke", player = 1, at = { 0, 3, 0 }, floor = 0, tier = tier, class = class, id2 = if FB.CLASS_OF[id] then id else nil })
+			end)
 			-- (and what they carry without it: client/CrownAura)
 			if CA and tier >= 1 then
 				me:SetAttribute("HunterLive", true)
@@ -636,6 +688,13 @@ if process.env.CENSUS_OUT then
 	fs.writeFile(process.env.CENSUS_OUT, require("@lune/serde").encode("json", rows))
 end
 check(#errors == 0, "nothing fails", #errors .. ": " .. tostring(errors[1]) .. " / " .. tostring(errors[2]) .. " / " .. tostring(errors[3]))
+local wide = {}
+for _, r in rows do
+	if r.kind == "wide" then
+		table.insert(wide, r.name .. " " .. r.size .. " " .. r.material .. " (" .. tostring(r.at[1]) .. ")")
+	end
+end
+check(#wide == 0, "no wide flat or see-through box in anything that plays", #wide .. ": " .. table.concat(wide, "; ", 1, math.min(8, #wide)))
 check(bad == 0, "nothing a player sees is a block, a lit shape or a bare sheet", bad .. " kinds, " .. string.format("%.1f", secs) .. " s in all: " .. table.concat(lines, "\n        ", 1, math.min(#lines, 6)))
 check(next(over) == nil, "the caps hold", say(over))
 print(failed == 0 and "\nplain effects (" .. TIER .. "): all good" or ("\nplain effects (" .. TIER .. "): " .. failed .. " failed"))

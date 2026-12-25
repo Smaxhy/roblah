@@ -65,10 +65,6 @@ for rank = 1, if TUNE then 0 else 6 do
 		m.taken = PW.taken(rig.life, { cs.tough, if env.S.HunterLive.progress then env.S.HunterLive.progress.taken(rig.player, rig.session) else 1 })
 		m.haste, m.critChance, m.critMult = cs.haste, cs.crit, cs.critMult
 		m.cd = {}
-		m.leads = {}
-		for r = rank, math.min(6, rank + 1) do
-			m.leads[tostring(r)] = PW.lead(rig.session, r)
-		end
 		for _, s in { "Q", "E", "R", "G" } do
 			m.cd[s] = tonumber(rig.player.Character:GetAttribute("Cooldown" .. s)) or 20
 		end
@@ -84,7 +80,7 @@ elseif process.env.RED_KINDS then
 	fs.writeFile(KEPT, net.encode("json", kinds))
 end
 
-local FOE: any, EASE: any = {}, N.ease.normal or {} -- (the difficulty's, Games/BitLeveling/Spec: none is Medium's; and what it gives them)
+local FOE: any, EASE: any, GATE: any = {}, N.ease.normal or {}, Scaling.EASE.normal -- (the difficulty's, Games/BitLeveling/Spec: none is Medium's; and what it gives them)
 local function level(id: string?)
 	local spec = (env.S.pack or env.S.sim.pack).difficulties
 	FOE = {}
@@ -92,6 +88,7 @@ local function level(id: string?)
 		FOE[k] = if type(v) == "number" then v ^ N.soft else v -- (as RedForest does)
 	end
 	EASE = N.ease[id or "normal"] or {}
+	GATE = Scaling.EASE[id or "normal"] -- (how much one blow may take: every Gate's own)
 	return spec
 end
 local function night(read: number, count: number, skill: string, way: string, seed: number): (boolean, any)
@@ -107,7 +104,7 @@ local function night(read: number, count: number, skill: string, way: string, se
 	for _, k in { "trash", "mark" } do
 		H[k] *= form
 	end
-	local crew, leads = {}, {}
+	local crew = {}
 	for i = 1, count do
 		local m = kinds[read][TEAM[(i - 1 + seed) % 6 + 1]]
 		if count == 4 then
@@ -124,13 +121,14 @@ local function night(read: number, count: number, skill: string, way: string, se
 			moves += m[k] / (m.cd[k] + 1.5) * H.move
 		end
 		table.insert(crew, { m = m, class = m.class, full = m.health * SELF[m.class], hp = 1, plain = plain, moves = moves, potions = 2, sick = -9 })
-		table.insert(leads, m.leads[tostring(rank)])
 	end
-	table.sort(leads)
-	local php, pdmg = Scaling.pressure(leads[math.ceil(#leads / 2)])
-	local bhp, bdmg = Scaling.pressure(leads[math.ceil(#leads / 2)], "boss")
-	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (count - 1)) * N.hp[rank] * php * (FOE.hp or 1)
-	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * pdmg * (FOE.dmg or 1) * ((EASE.even or {})[read] or 1)
+	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (count - 1)) * N.hp[rank] * (FOE.hp or 1)
+	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * (FOE.dmg or 1) * ((EASE.even or {})[read] or 1)
+	-- (together they all hit harder: Scaling.TOGETHER)
+	for _, u in crew do
+		u.plain *= Scaling.together(count - 1)
+		u.moves *= Scaling.together(count - 1)
+	end
 	local pool: any = {}
 	local t, stop = 0, N.minutes[rank] * 60
 	local log: any = { downs = 0, kills = 0, bosses = 0 }
@@ -149,11 +147,17 @@ local function night(read: number, count: number, skill: string, way: string, se
 		return out
 	end
 	local function hurt(u: any, amount: number)
-		u.hp -= math.min(amount, Scaling.oneBlow(rank) * u.full) / u.full
+		if u.hp >= 0.97 then
+			u.fullAt = t
+		end
+		u.hp -= math.min(amount, Scaling.oneBlow(rank, GATE) * u.full) / u.full
 		if u.hp < 0.35 and u.hp > 0 and u.potions > 0 and t > u.sick then
 			u.potions -= 1
 			u.sick = t + 7
 			u.hp = math.min(1, u.hp + 0.24)
+		end
+		if u.hp <= 0 and GATE and t - (u.fullAt or -99) < Scaling.FULL_FOR then
+			u.hp = 0.02
 		end
 		if u.hp <= 0 then
 			if u.potions > 0 and not u.saved then
@@ -205,9 +209,9 @@ local function night(read: number, count: number, skill: string, way: string, se
 		end
 		if #bosses > 0 and not boss and t >= goAt and #pool <= 1 then
 			local id = table.remove(bosses, 1)
-			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * bhp * (FOE.hp or 1) * (FOE.bossHp or 1) * (EASE.boss or 1) * (if over then N.above.boss else 1), angry = log.bosses > 0 }
+			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * (FOE.hp or 1) * (FOE.bossHp or 1) * (EASE.boss or 1) * (if over then N.above.boss else 1), angry = log.bosses > 0 }
 			boss.hp = boss.max
-			boss.dmg = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * bdmg * (FOE.dmg or 1) * (FOE.bossDmg or 1) * (if over then N.above.dmg else 1) * (if boss.angry then N.angry.dmg else 1)
+			boss.dmg = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (FOE.dmg or 1) * (FOE.bossDmg or 1) * (if over then N.above.dmg else 1) * (if boss.angry then N.angry.dmg else 1)
 			boss.next = t + 6
 			boss.swing = t + 4
 			add(if id == "elf" then ELF else BEAR, if boss.angry then 0 elseif id == "elf" then 8 else 3)
@@ -524,12 +528,10 @@ print("how one of them feels, to a typical Hunter of the reading (a crew of four
 for read = 1, 6 do
 	local rank, k = math.min(6, read + 1), kinds[read].fighter
 	local over = read >= 6
-	local php, pdmg = Scaling.pressure(k.leads[tostring(rank)])
-	local bhp, bdmg = Scaling.pressure(k.leads[tostring(rank)], "boss")
-	local hp = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * 3) * N.hp[rank] * php * ELF.hp
-	local dmg = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * 3) * N.dmg[rank] * pdmg * ELF.dmg
-	local boss = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(4) * N.boss.hp[rank] * bhp * (if over then N.above.boss else 1)
-	local bd = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * bdmg * (if over then N.above.dmg else 1)
+	local hp = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * 3) * N.hp[rank] * ELF.hp
+	local dmg = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * 3) * N.dmg[rank] * ELF.dmg
+	local boss = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(4) * N.boss.hp[rank] * (if over then N.above.boss else 1)
+	local bd = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (if over then N.above.dmg else 1)
 	print(string.format("        reads %s: an elf falls to %4.1f blows, its own takes %3.0f%% of you (the most one may: %.0f%%); a boss is %.0f elves, its marks take %3.0f%%", LETTER[read], hp / k.blow, dmg * k.taken / k.health * 100, Scaling.oneBlow(rank) * 100, boss / hp, bd * N.boss.mark * k.taken / k.health * 100))
 end
 print(if env.fails() == 0 then "red_hard_check: PASS" else "red_hard_check: FAIL")

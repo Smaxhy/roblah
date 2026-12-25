@@ -796,12 +796,6 @@ function HunterLive.start(opts: any?)
             else GuiKit.note(list,title,order) end
         end
         local function close() w.close() end
-        local function choose(mode,target)
-            close()
-            local r=call("raidChoice",{mode=mode,target=target})
-            if not r or not r.ok then toast((r and r.error) or "Gate unavailable",C.crimsonHi) end
-            if r and r.waiting then toast("Waiting for a teammate, 35 seconds",C.accentHi) end
-        end
         row("Cancel",99,close)
         task.delay(if d.raidInvite then 40 else 35,close)
         if d.readyInvite then
@@ -827,28 +821,6 @@ function HunterLive.start(opts: any?)
                 end
             end
             row("Join raid",1,function() join(false) end)
-        else
-            row("Choose who goes in with you. Together you play on the hardest difficulty any of you has.",0)
-            -- (what your life outside lends you in here, in one line: life.loops)
-            local lends=HunterLive.lifeLends and HunterLive.lifeLends()
-            if lends then row(lends,90) end
-            row("Enter solo",1,function() choose("solo") end)
-            row("Wait for a guildmate",2,function() choose("guild") end)
-            row("Or take a friend from anywhere in the city:",3)
-            task.spawn(function()
-                local n=0
-                for _,p in game.Players:GetPlayers() do
-                    if p~=game.Players.LocalPlayer then
-                        local ok,yes=pcall(function() return game.Players.LocalPlayer:IsFriendsWithAsync(p.UserId) end)
-                        if not panel.Parent then return end
-                        if (ok and yes) or table.find(d.crew or {},p.UserId) then
-                            n+=1
-                            row(p.DisplayName,4+n,function() choose("friend",p.UserId) end)
-                        end
-                    end
-                end
-                if n==0 and panel.Parent then row("No friends or crew in this server",5) end
-            end)
         end
     end
 	-- (each step on its own: one that breaks on a message never stops the steps after it)
@@ -895,7 +867,21 @@ function HunterLive.start(opts: any?)
                 actions={{text="Answer",onClick=function() raidDialog(d) end},{text="Not now"}}})
             return
         end
-        if type(d)=="table" and d.raidChoice then raidDialog(d) return end
+        if type(d)=="table" and d.raidChoice then
+            -- (the Gate's card: who holds it, the fee, who comes along. UI/EnterGate)
+            require(script.Parent.UI.EnterGate).open(gui,d,call,function(t,bad) toast(t,if bad then C.crimsonHi else C.accentHi) end,HunterLive.lifeLends and HunterLive.lifeLends())
+            return
+        end
+        -- (what your lives left on the city: server/HunterLive/LifeMarks)
+        if type(d)=="table" and d.lifeMarks then
+            require(script.Parent:WaitForChild("LifeMarks")).show(d.lifeMarks)
+            return
+        end
+        -- (somebody of your main story, met in the street: server/HunterLive/LifePeople)
+        if type(d)=="table" and d.lifeTalk then
+            require(script.Parent.UI:WaitForChild("TalkBox")).show(gui,call,toast,d.lifeTalk)
+            return
+        end
         if type(d)=="table" and d.pathFx then
             local tween=game:GetService("TweenService")
             local guard=d.pathFx=="Vanguard"
@@ -920,12 +906,6 @@ function HunterLive.start(opts: any?)
 		if type(d) ~= "table" then
 			return
 		end
-        if d.fx=="bagReward" then
-            -- (in a Gate, stones and crystals are the small lines at the side: UI/Pickups. A thing you found is still shown big)
-            local ch=player.Character
-            if d.item or d.gearId or not (ch and ch:GetAttribute("Dungeon")~=nil) then require(script.Parent.UI.CityBag).reward(gui,d) end
-            return
-        end
         if d.fx=="rangedShot" then
             local a,b=v3(d.at),v3(d.to)
             local cam=Workspace.CurrentCamera
@@ -2980,7 +2960,9 @@ function HunterLive.start(opts: any?)
 		if s and s.id == d.id then
 			hud:closeSummary() -- (this says all of it)
 		end
-		(require(script.Parent.UI.GateCard) :: any).show(d)
+		local pop = require(script.Parent.UI.ChestPop) :: any
+		pop.close() -- (and so is a chest you opened on the way out)
+		;(require(script.Parent.UI.GateCard) :: any).show(d)
 	end
 	-- you pulled out and the others fight on: your own results
 	function COMBAT_FX.groupResults(d: any)
@@ -3156,6 +3138,18 @@ function HunterLive.start(opts: any?)
 			return hum, rootPart :: BasePart
 		end
 		return nil, nil
+	end
+	-- (what a chest held is one small line while something that bites is this close: UI/ChestPop)
+	;(require(script.Parent.UI.ChestPop) :: any).near = function(studs: number): boolean
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		for model in if hrp then monsters else {} do
+			local _, at = alive(model)
+			if at and model ~= ch and (at.Position - hrp.Position).Magnitude < studs then
+				return true
+			end
+		end
+		return false
 	end
 	-- the nearest thing in front of you (`skip`: not this one)
 	local function pickTarget(skip: any?): any
@@ -4016,6 +4010,8 @@ function HunterLive.start(opts: any?)
    end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
    make("UICorner",{CornerRadius=UDim.new(0, 8)},nav)
+   -- (a guild's page shows the way to its hall, while you are in the city)
+   require(script.Parent.UI.GuildUi).route=function() return if HunterLive.walking then HunterLive.route else nil end
    function HunterLive.route(name)
     if not name then target=nil places=nil return end
     local res=call("hwPlaces",{})

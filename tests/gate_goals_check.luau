@@ -672,7 +672,7 @@ local function driver()
 			local said = {}
 			for k = n0 + 1, #h.pushes do
 				local d = h.pushes[k].payload
-				if process.args[2] == "look" and type(d) == "table" and (d.line or d.fx == "bagReward") then
+				if process.args[2] == "look" and type(d) == "table" and (d.line or d.opened) then
 					print("        > " .. tostring(d.fx) .. ": " .. tostring(d.line))
 				end
 				if type(d) == "table" and d.fx == "story" and table.find(First.LINES, d.line) then

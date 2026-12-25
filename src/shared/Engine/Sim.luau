@@ -282,9 +282,9 @@ function Sim.new(pack)
 			self.fatesById[f.id] = f
 		end
 		-- a boss fight in turns ends later than its card: the incident hears how it went then
-		self.battleHook = function(sim: any, life: any, event: any, choice: any, outcome: string)
+		self.battleHook = function(sim: any, life: any, event: any, choice: any, outcome: string, report: any?)
 			if life.gw then
-				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" } })
+				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" }, report = report })
 			end
 		end
 	end
@@ -590,7 +590,7 @@ function Sim:salaryFor(life, id: string, rank: number): number
 	local def = self.pack.careers[id]
 	local base = def.salary[rank] or 0
 	local d = self:districtDef(life)
-	local mult = self:wageMult(life) * ((d.careerPay and d.careerPay[id]) or 1) * (1 + self:perkSum(life, "wage"))
+	local mult = self:wageMult(life) * ((d.careerPay and d.careerPay[id]) or 1) * (1 + self:perkSum(life, "wage") + self:bondSum(life, "wage"))
 	-- (BitLeveling) a Hunter's pay follows their rank: careers with `hunter = true` pay
 	-- what the form says (pack.forms[form].wage)
 	if def.hunter then
@@ -739,7 +739,21 @@ function Sim:render(life, text: any, extra): string
 			end
 		end
 	end
-	return Util.render(text, ctx)
+	local out = Util.render(text, ctx)
+	-- (a Gate's words can be empty: no gap where one was, and it still starts like a sentence)
+	if life.gw and life.gw.tokens and type(out) == "string" then
+		out = string.gsub(string.gsub(out, "  +", " "), "^%s*(%l)", string.upper)
+		out = string.gsub(out, "%s+$", "")
+		-- (a long one only names the place inside: the look of it is what you're about to see)
+		local t = life.gw.tokens
+		if #out > 320 and t.gInside and t.gDungeon and t.gDungeon ~= "" and #t.gInside > #t.gDungeon + 9 then
+			local a, b = string.find(out, t.gInside, 1, true)
+			if a and b then
+				out = string.sub(out, 1, a - 1) .. "Inside: " .. t.gDungeon .. "." .. string.sub(out, b + 1)
+			end
+		end
+	end
+	return out
 end
 
 -- what a cast member is called in this life
@@ -1235,6 +1249,10 @@ function Sim:relationDied(life, rel, extra, how: string?, fate: string?)
 	end
 	-- (v0.19) out of the party, whatever it was
 	Party.onDeath(self, life, rel, extra)
+	-- (pack.bonds) somebody bound to you leaves you something
+	if (self.pack :: any).bonds then
+		(self.pack :: any).bonds.died(self, life, rel)
+	end
 end
 
 function Sim:killRelation(life, spec: any, extra)
@@ -1529,6 +1547,10 @@ function Sim:whyOf(life, event): string?
 		end
 	end
 	if when.flags then
+		-- (a long story's first card comes with the birth: nothing was done yet)
+		if (life.age or 0) < 1 then
+			return "This is how your life begins."
+		end
 		return "Because of something you did, or saw, earlier in this life."
 	end
 	if when.hasRelation then
@@ -1777,16 +1799,31 @@ function Sim:buyGear(life, id: string)
 	if not ok then
 		return nil, why
 	end
-	local price = self:priceFor(life, (if shelf then def.shelfPrice else def.price) or 0)
+	local price = self:priceFor(life, (if shelf then def.shelfPrice else def.price) or 0, def.slot)
+	-- (pack.ways) a shop that knows you writes the rest down: it's a debt like the bank's
+	local ways = self.pack.ways
+	local later = 0
 	if life.money < price then
-		return nil, "Needs " .. Money.say(price, self.pack.meta.currency)
+		later = price - math.max(0, life.money)
+		if not ways or later > ways.slate(life) then
+			return nil, "Needs " .. Money.say(price, self.pack.meta.currency)
+		end
+		life.loops.debt = (life.loops.debt or 0) + later
 	end
 	local report = newReport()
-	life.money -= price
+	life.money -= price - later
 	local extra = {}
 	self:giveGear(life, id, extra)
 	self:push(life, report, { kind = "event", title = "Bought: " .. def.name, thread = "you" })
-	self:push(life, report, { kind = "log", text = def.buyLog or ("You paid " .. Money.say(price, self.pack.meta.currency) .. " for " .. aOrAn(def.name) .. "."), deltas = if price > 0 then { money = -price } else nil })
+	self:push(life, report, { kind = "log", text = def.buyLog or ("You paid " .. Money.say(price, self.pack.meta.currency) .. " for " .. aOrAn(def.name) .. "."), deltas = if price > 0 then { money = -(price - later) } else nil })
+	if later > 0 then
+		self:push(life, report, { kind = "log", tone = "bad", text = string.format("They wrote %s down. You'll pay it off a bit a year. %s", Money.say(later, self.pack.meta.currency), select(2, ways.slate(life)) or "") })
+	elseif ways and price > 0 then
+		local _, because = ways.off(life, def.slot)
+		if because then
+			self:push(life, report, { kind = "log", text = because })
+		end
+	end
 	for _, e in extra do
 		self:push(life, report, e)
 	end
@@ -2235,10 +2272,22 @@ function Sim:charmOf(life): number
 	return if key then math.max(0, (life.stats[key] or 0) + self:carried(life, "charm")) else 0
 end
 
+-- (pack.bonds) what the people close to this life give it, in the life: "price", "wage", "training"
+function Sim:bondSum(life: any, key: string): number
+	local bonds = (self.pack :: any).bonds
+	return if bonds then bonds.sum(life, key) else 0
+end
+
 -- what a price comes to for this life: Charisma talks it down, up to a fifth off
-function Sim:priceFor(life, price: number): number
+function Sim:priceFor(life, price: number, what: string?): number
 	local charm = self:charmOf(life)
 	local off = math.min(0.2, math.max(0, charm) / 300) + self:perkSum(life, "price") + self:carried(life, "priceCut")
+	-- (pack.ways) a shop, or a district, that knows you: a bit less, or a bit more
+	local known = if self.pack.ways then (self.pack.ways.off(life, what)) else 0
+	if known < 0 then
+		return if price <= 0 then price else math.max(1, math.floor(price * (1 - math.min(0.35, off + self:bondSum(life, "price"))) * (1 - known) + 0.5))
+	end
+	off += known + self:bondSum(life, "price")
 	if off <= 0 or price <= 0 then
 		return price
 	end
@@ -4264,7 +4313,7 @@ end
 
 -- what an activity or a job is done under (Effects.apply is handed the same)
 function Sim:workCtx(life)
-	local training = self:perkSum(life, "training") + self:carried(life, "training")
+	local training = self:perkSum(life, "training") + self:carried(life, "training") + self:bondSum(life, "training")
 	return { activity = true, training = if training > 0 then training else nil }
 end
 
@@ -6463,7 +6512,7 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		report.clash.art = event.art -- the fight is staged where the scene was
 	end
 	-- (BitLeveling) the incident (and the life's record) learns what the player did
-	if life.gw then
+	if life.gw or (self.pack :: any).worldStory then
 		HunterWorld.afterChoice(self, life, event, choice, report)
 	end
 	-- (v0.19) the people this card introduces, and the party card it was
@@ -7078,6 +7127,10 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 	if not (def.party and Party.interact(self, life, rel, def, option, report, tokens, approachId, arg)) then
 		self:resolveOption(life, option, report, approachId, tokens)
 	end
+	-- (pack.bonds) a step closer is news, once
+	if (self.pack :: any).bonds then
+		(self.pack :: any).bonds.check(self, life, report)
+	end
 	life.focusLink = nil
 	self:advance(life, report)
 	self:checkAmbitions(life, report)
@@ -7106,7 +7159,18 @@ function Sim:careerState(life, id: string): (boolean, string?)
 		local s = self.pack.sides[def.sides[1]]
 		return false, "Only in " .. (if s then s.short else def.sides[1])
 	end
-	local ok, why = Conditions.check(def.requires, life, self.pack, { noChance = true })
+	-- (pack.ways) a door this life opened or shut: they'd have you, or they ask for more
+	local known, because = nil, nil
+	if self.pack.ways then
+		known, because = self.pack.ways.job(self, life, id, def)
+		if known == false then
+			return false, because
+		end
+	end
+	local ok, why = true, nil
+	if known == nil then
+		ok, why = Conditions.check(def.requires, life, self.pack, { noChance = true })
+	end
 	if not ok then
 		return false, why
 	end
@@ -7123,7 +7187,7 @@ function Sim:careerState(life, id: string): (boolean, string?)
 	if life.actionsLeft <= 0 then
 		return false, "No actions left this year"
 	end
-	return true, nil
+	return true, because
 end
 
 function Sim:joinCareer(life, id: string)

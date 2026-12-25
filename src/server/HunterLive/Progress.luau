@@ -848,11 +848,12 @@ function Progress.install(L: any): any
 		local B = bonusesOf(session)
 		return math.max(0, 1 + B.crystal)
 	end
-	function P.cache(player: Player, session: any, _rank: number)
+	function P.cache(player: Player, session: any, _rank: number): number -- (the mana shards it had)
 		local st = stateOf(session)
 		bump(st, "caches")
 		st.shards = math.min(1e7, st.shards + Progression.SHARDS.cache)
 		grant(player, session, XP.cache, "cache")
+		return Progression.SHARDS.cache
 	end
 	function P.help(player: Player, session: any)
 		local st = stateOf(session)
@@ -921,6 +922,10 @@ function Progress.install(L: any): any
 					elseif outcome == "won" and st0 ~= "fled" then
 						if not carried then
 							bump(st, "gates")
+							-- (their guild's as well: a deed, two from C, three from S)
+							if S.guildDeed then
+								S.guildDeed(player, 1 + rank // 3)
+							end
 							if inst.kind == "break" then
 								bump(st, "breaks")
 							end

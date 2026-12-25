@@ -385,6 +385,24 @@ local function wave(model: Model)
 	end
 end
 
+-- somebody worth stopping for (server/HunterLive/CrownStreet): out of their way first if they are in
+-- it, then a look, sometimes with a phone up, and on with their walk
+function Npcs.regard(c: any, at: Vector3, aside: Vector3?, seconds: number, film: boolean?)
+	local root = c.model.PrimaryPart
+	if not root or c.state ~= "walk" or c.hum.Health <= 0 then
+		return
+	end
+	c.state, c.danger, c.until_ = "film", at, os.clock() + seconds
+	c.target = root.Position + (aside or Vector3.zero)
+	c.hum.WalkSpeed = 9
+	if film then
+		phone(c.model)
+	end
+	if aside then
+		animate(c.model, "walk")
+	end
+end
+
 -- a civilian reacts to an incident at `pos` (radius r)
 function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoints: { Vector3 })
     local reserved={}

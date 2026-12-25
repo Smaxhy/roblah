@@ -313,7 +313,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				table.insert(words, t)
 				if string.find(t, "^Loading") or string.find(t, "^%u%a+ing [%a%s']+%.%.%.$") then
 					waits = t
-				elseif bare(t) and not under(o, "Empty") then
+				elseif bare(t) and not under(o, "Empty") and not under(o, "Log") then -- (the year's story may begin so)
 					table.insert(bad, "alone: " .. string.sub(t, 1, 70))
 				end
 			end

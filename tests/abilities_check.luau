@@ -209,7 +209,7 @@ do
 		end
 		if string.find(ab.play or "", "^reign_.*_crown$") then
 			n += 1
-			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius <= Abilities.ULT.most
+			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius < 200
 			ok = ok and R >= 500 and R <= 700 and Abilities.cityShare(ab.radius, R, 0) == 1 and Abilities.cityShare(ab.radius, R, ab.radius) == 1
 			for d = ab.radius, R + 100, 25 do
 				local s = Abilities.cityShare(ab.radius, R, d)
@@ -478,19 +478,21 @@ for _, slot in Abilities.SLOTS do
 			hi = t
 		end
 	end
-	-- (by shape: the weakest of its highest tier beats the strongest of its lowest)
+	-- (by shape: the weakest of its highest tier beats the strongest of its lowest. Not the moves only a
+	-- form has: those come on top of its power and nearly free, so they are smaller on purpose, and
+	-- tests/form_check 3 and 4 measure them)
 	local outBad, outN = {}, 0
 	for shapeId in Abilities.SHAPES do
 		local low, high, tl, th = {}, {}, nil, nil
 		for _, ab in Abilities.list do
-			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 				tl = if tl == nil or ab.tier < tl then ab.tier else tl
 				th = if th == nil or ab.tier > th then ab.tier else th
 			end
 		end
 		if tl and th and th - tl >= 2 then
 			for _, ab in Abilities.list do
-				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 					if ab.tier == tl then
 						table.insert(low, rating(ab) * (ab.power or 1))
 					elseif ab.tier == th then
@@ -1215,7 +1217,7 @@ do
 					low = a
 				end
 			end
-			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
+			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text) or ("said: " .. (function() local t = {} for _, x in said do table.insert(t, tostring(type(x.opts) == "table" and x.opts.title or x.text)) end return table.concat(t, " | ") end)()))
 			hum.Health = 300
 			Alerts.push = push0
 			local okFell, errFell = pcall(function()
@@ -1931,7 +1933,7 @@ do
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
 		-- (no Intelligence, no Mana, and what the Hunter level adds: server/HunterLive/Progress)
-		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD")
+		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank and level alone it is %s", tostring(ch2 and ch2:GetAttribute("ManaMax")), tostring(math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5))))
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
@@ -2639,7 +2641,7 @@ do
 				check(boss ~= nil and not boss.mid and boss.enchanted and boss.raidBoss and string.sub(boss.name, 1, 10) == "Enchanted " and boss.m.model:GetAttribute("Enchanted") == true, "an ENCHANTED boss: it glows, and says so (" .. tostring(boss and boss.name) .. ")")
 				if boss and not boss.mid then
 					local m = boss.m
-					check(boss.phases >= T.BOSS_PHASES[3] + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
+					check(boss.phases >= math.min(T.BOSS_PHASES[3], Loader.require(shared.Hunter.Scaling).EASE.normal.phases[3]) + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
 					-- (alone: not even the partner a lone Hunter is given at the Gate)
 					for _, r in inst6.allies or {} do
 						r.hum.Health = 0

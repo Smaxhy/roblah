@@ -108,6 +108,22 @@ local function cfx(): any
 	return CFx or nil
 end
 
+-- (its root is fitted to the body it is drawn with now, Hunter/MonsterKit: how tall it was says the stud)
+local function studOf(model: Model, root: BasePart, form: string): number
+	local h = ROOT_H[form] or 2
+	local id = model:GetAttribute("MonsterDesign")
+	if type(id) == "string" then
+		local ok, k = pcall(function()
+			local d = (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MonsterKit")) :: any).design(id)
+			return d.was / d.root.Y
+		end)
+		if ok then
+			return root.Size.Y * k / h
+		end
+	end
+	return root.Size.Y / h
+end
+
 function ColossusAnim.rig(model: Model): any?
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local id, form = model:GetAttribute("Colossus"), model:GetAttribute("ColossusForm")
@@ -135,7 +151,7 @@ function ColossusAnim.rig(model: Model): any?
 		form = form,
 		rank = model:GetAttribute("Rank"),
 		-- a stud length of the body's own units (it was scaled up on the server)
-		U = math.max(0.5, root.Size.Y / (ROOT_H[form] or 2)),
+		U = math.max(0.5, studOf(model, root, form)),
 		hip = if hum then hum.HipHeight else root.Size.Y,
 		light = light,
 		glow = if light then light.Brightness else 1.4,
@@ -740,7 +756,7 @@ local function fall(r: any, P: any, e: number)
 		add(P, "ShinR", rx(-1.2 * give))
 		add(P, "ShinL", rx(-1.1 * give))
 		local pivot = Vector3.new(0, ground, -0.4 * U)
-		local drop = mv(0, -0.32 * (r.hip) * give, 0)
+		local drop = mv(0, -0.5 * r.hip * give, 0)
 		add(P, "Hips", drop * CFrame.new(pivot) * rx(-1.25 * down) * CFrame.new(-pivot))
 		add(P, "Torso", rx(-0.35 * down))
 	elseif f == "drake" or f == "wyvern" then
@@ -754,7 +770,7 @@ local function fall(r: any, P: any, e: number)
 			add(P, "Tail" .. i, rx(0.08 * down))
 		end
 		local pivot = Vector3.new(0, ground, 0)
-		add(P, "Body", mv(0, -0.25 * r.hip * give, 0) * CFrame.new(pivot) * rz(1.2 * down) * CFrame.new(-pivot))
+		add(P, "Body", mv(0, -0.4 * r.hip * give, 0) * CFrame.new(pivot) * rz(1.2 * down) * CFrame.new(-pivot))
 	else
 		local n = if f == "wyrm" then 7 else 6
 		for i = 1, n do

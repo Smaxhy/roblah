@@ -4,7 +4,7 @@ Every number a fight is made of comes from three files:
 
 | File | What it holds |
 |---|---|
-| `src/shared/Hunter/Scaling.luau` | The maths and every knob: the groups and their soft caps, armour, Health, the ceiling, the monsters' curves, pressure, bosses. Plain numbers, no Roblox: the server uses it, a tooltip may too. |
+| `src/shared/Hunter/Scaling.luau` | The maths and every knob: the groups and their soft caps, armour, Health, the ceiling, the monsters' curves, bosses, how strong each difficulty makes them. Plain numbers, no Roblox: the server uses it, a tooltip may too. |
 | `src/shared/Hunter/Attributes.luau` | What each stat does, the weapon letters, what gear asks for, load, build points, the eighteen builds. |
 | `src/server/HunterLive/Power.luau` | Gathers what one Hunter has (life, gear, points, skills, upgrade) and asks the other two. The only place the server reads a Hunter's strength from. |
 
@@ -31,47 +31,99 @@ Inside a group everything **adds**. Past a group's knee each further point is wo
 | MOMENT | auras, the upgraded form, rage, a full MP bar | 0.4 | +0.4 |
 | TARGET | marked, broken, combos, backstab, finisher, Executioner, Bane, Gatebreaker | 0.5 | +0.7 |
 
-One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there and can never reach twice it. An A-rank's ultimate can never pass 76,000 (97,000 with SS+).
+One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there and can never reach twice it. How much of the ceiling a blow has goes by its kind (`Scaling.WEIGHT`): a plain one 0.4, Q and E 0.5, R and T 0.65, an ultimate 1.7.
+
+**No single hit of an A-rank passes 100,000.** An A-rank's ultimate has 1.1 of the ceiling, and whatever is stacked (SSS+, a form lent, buffs, a broken boss) it stops at 99,000 (`Scaling.RANKED_MOST`). `scaling_check` casts every move an A-rank can put on the bar, on the live server, with all of that on, and fails if one goes over. Without those two numbers the hardest was 181,000.
+
+**Ultimates** (`Abilities.ULT`) hit 1.7 times as hard as before, over up to twice the floor.
 
 ## Targets, and where they stand
 
 | | Wanted | Now |
 |---|---|---|
-| The biggest hit of a perfect A-rank build | far under 100,000 | 71,580 |
-| A perfect S-rank Monarch | 250,000 to 350,000 | 337,000 to 353,000 |
-| Trash at an even rank | 3 to 6 blows | 3.0 to 5.4 |
-| An elite | 12 to 20 blows | 10.4 to 18.7 |
-| A boss of your rank, alone | 2.5 to 5 minutes | 2.6 to 5.0 minutes, won 97% of the time |
-| The same, only mashing | clearly worse | won 37%, and 38% slower when won |
-| One rank over, alone, typical | a struggle | won 0%; by someone who reads almost every mark 16%; with the best gear 69% |
-| Two ranks over | usually lost | won 0% |
-| A perfect build against a boss of its rank | still a fight | at least 84 seconds |
-| Two typical Hunters, one rank over | about half | won 64% |
-| Three | a little more | won 75% |
-| One, with the NPC Healer | a real chance | won 45% |
+| The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked |
+| A perfect S-rank Monarch | well past it | 415,000 |
+| Trash at an even rank | 3 to 6 blows | 2.9 to 4.9 |
+| An elite | 10 to 20 blows | 10.2 to 19.0 |
+| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 45 to 79 seconds, won 100% |
+| Medium | 60 to 100 seconds, 85% | 61 to 95 seconds, 95 to 100% |
+| Hard | 80 to 130 seconds, 70% | 81 to 125 seconds, 68 to 95% |
+| One rank over, alone, on Hard, in good hands | a struggle | won 44% |
+| Two ranks over | lost | won 0% |
+| A rank over the Gate, alone | won | 100%, in 50 seconds at the longest |
+| Two typical Hunters, one rank over, on Hard | won | 86 to 100% |
 | A new Hunter's first three Gates | almost always | the worst class and Gate 98% |
 | Heavy blows woven in | worth it with every weapon | +13% (axes) to +19% (odachi) damage a second |
-| A class trial, by a build that earned it | can be won | 43% at the hardest |
-| A boss out in the world, five Hunters of its rank | 5 to 8 minutes | 5.3 to 5.8 minutes, always won |
-| Ten Hunters or more | 3 to 5 minutes | 3.0 to 3.3 minutes |
+| A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.3 to 5.8 minutes |
 | The same boss, alone | nearly impossible | won 0% |
-| Its worst blow on a prepared Hunter | never from full to nothing | 40% of their Health |
+
+## A Gate is as strong as it is
+
+Nothing in a Gate, in the streets or in an arc gets Health or damage because the Hunter in front of it has better gear, better stats or a higher level. What a monster has comes from four things, read as its room opens, and then it stays:
+
+1. the Gate's **rank** (`RAID_HP`, `RAID_DMG`, `BOSS.hp`, `BOSS.dmg`)
+2. the **kind** of Gate (High-Danger, double, Red, a Gate above S, a class trial)
+3. the **difficulty** of the hardest player inside (`Spec.luau` `difficulties.<id>.foe`, `Scaling.EASE`)
+4. how many **real players** opened the room: each one after the first adds 50% to a boss's Health and 40% to everybody else's (`BOSS.party`, `PARTY`). They all hit 10% harder for each other player, up to 30% (`TOGETHER`). The Gate card says both.
+
+Nobody's coming, falling or leaving changes what stands in a room already. Somebody on a harder difficulty who comes in while the boss is up joins the Gate as it is, with its loot.
+
+A class trial and a Gate above S are written once for somebody well over a typical S-rank (`Scaling.setFor`: a trial for 3.6, 4.75 and 5.9 times as strong) and are the same for everyone. `lune run tests/scale_fixed_check` walks a badly dressed Hunter and a perfect build 54 times as strong into the same Gate, on the live server.
 
 ## Difficulty
 
-`Spec.luau` `difficulties.<id>.foe` (monsters' Health and blows, and a boss's on top). A boss of your own rank on **Extreme** has 2.2 times Medium's Health and hits 2.5 times as hard, and monsters answer a rank lead:
+A boss on Easy, Medium and Hard is set for a **normal player**, alone: middling gear, 60% of blows land, half of the marks are dodged. Before, most of that player's fights at their own rank were lost, and on Hard all of them.
 
-| On Extreme, against a boss of your rank | Won |
+| | Easy | Medium | Hard | Extreme |
+|---|---|---|---|---|
+| The most of a full bar one blow takes | 35% | 45% | 60% | 28% (E) to 58% (S) |
+| Open and standing still after a big move | 3.5 s | 3 s | 3 s | 2 s, still swinging |
+| Longer warning | +20% | +10% | +5% | - |
+| Its own arm while a mark falls | down | down | down | swings |
+| Phases, E to S | 2 to 3 | 2 to 4 | 3 to 4 | 3 to 6 |
+
+From a full bar nobody falls in under four seconds, except on Extreme. **Extreme** has fixed numbers of its own: 2.7 times Medium's base Health and 1.6 times its blows, before what `BossCunning` adds. It is meant for good hands or great gear.
+
+The table is `tests/scaling_check normal` with three sets of stats and the same gear: stats let lie (half of a usual life's), usual, and trained (1.8 times). Seconds a win takes, and wins in a hundred:
+
+| Easy | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
+|---|---|---|---|---|---|---|
+| E | 211 s, 52 | **70 s, 100** | 179 s, 74 | **61 s, 100** | 160 s, 82 | **46 s, 100** |
+| D | 162 s, 33 | **75 s, 100** | 132 s, 55 | **59 s, 100** | 117 s, 57 | **46 s, 100** |
+| C | 151 s, 34 | **78 s, 100** | 118 s, 50 | **60 s, 100** | 109 s, 55 | **47 s, 100** |
+| B | 181 s, 22 | **83 s, 100** | 167 s, 56 | **60 s, 100** | 156 s, 58 | **48 s, 100** |
+| A | 233 s, 5 | **97 s, 100** | 168 s, 50 | **61 s, 100** | 153 s, 53 | **48 s, 100** |
+| S | 208 s, 17 | **105 s, 100** | 122 s, 72 | **62 s, 100** | 119 s, 71 | **50 s, 100** |
+
+| Medium | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
+|---|---|---|---|---|---|---|
+| E | 247 s, 1 | **91 s, 100** | 196 s, 13 | **78 s, 100** | 172 s, 18 | **59 s, 100** |
+| D | 175 s, 1 | **98 s, 81** | 147 s, 7 | **77 s, 96** | 142 s, 5 | **60 s, 100** |
+| C | 177 s, 5 | **99 s, 84** | 142 s, 14 | **79 s, 98** | 132 s, 14 | **64 s, 100** |
+| B | 207 s, 12 | **107 s, 90** | 185 s, 15 | **79 s, 100** | 192 s, 11 | **66 s, 100** |
+| A | lost every time | **130 s, 70** | 218 s, 1 | **80 s, 100** | 189 s, 6 | **65 s, 100** |
+| S | lost every time | **133 s, 67** | 145 s, 22 | **79 s, 100** | 153 s, 16 | **67 s, 100** |
+
+| Hard | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
+|---|---|---|---|---|---|---|
+| E | lost every time | **118 s, 91** | lost every time | **102 s, 95** | lost every time | **79 s, 100** |
+| D | lost every time | **122 s, 45** | lost every time | **100 s, 70** | lost every time | **79 s, 90** |
+| C | lost every time | **134 s, 43** | lost every time | **105 s, 74** | lost every time | **84 s, 91** |
+| B | lost every time | **138 s, 36** | lost every time | **102 s, 76** | lost every time | **83 s, 95** |
+| A | lost every time | **163 s, 25** | lost every time | **105 s, 79** | lost every time | **84 s, 95** |
+| S | lost every time | **172 s, 11** | lost every time | **101 s, 67** | lost every time | **86 s, 90** |
+
+**Extreme**, usual stats and gear unless it says otherwise:
+
+| Boss of your rank | Won |
 |---|---|
-| Alone, ordinary play | 0 to 6% |
-| Alone, reading nearly every mark | 68 to 96% |
-| The same with the best gear | 76 to 100% |
-| A rank over the Gate, ordinary play | 38 to 76% |
-| Two, one a Healer, ordinary play | 32 to 86% |
+| Ordinary play | 3 to 8% |
+| Reading nearly every mark | 47 to 56% |
+| The same with the best gear | 93 to 100% |
+| A rank over the Gate, ordinary play | 73 to 97% |
+| Two, one a Healer, ordinary play | 10 to 62% |
 
-A win takes 4 and a half to 5 minutes. `lune run tests/scaling_check extreme` prints it.
-
-A group plays on the hardest difficulty of anyone inside (`Dungeon.luau` `G.harden`), with that difficulty's loot; it never goes down again in that Gate. Each more Hunter adds monsters, Health and damage (`Scaling.PARTY`).
+A group plays on the hardest difficulty of anyone inside (`Dungeon.luau` `G.harden`), with that difficulty's loot; it never goes down again in that Gate.
 
 ## The weapon
 
@@ -112,7 +164,11 @@ Before, a weapon counted up to a cap a perfect one had long passed, so levels di
 
 ## Bosses out in the world
 
-A world boss, the lord of an island, an invasion's generals and the voice behind them, and the Hunt's quarry share one rule (`Scaling.OPEN`, `WorkKit.fit`). Their Health is a time: about six and a half minutes for five typical Hunters of the boss's rank, four for ten or more. It counts who is really fighting (anyone whose blow landed in the last 30 seconds; an NPC squad is half a Hunter; a Hunter under the boss's rank counts for what they are worth) and goes up or down as they come and go, at the same share of Health left. It is never set for fewer than four, or two for one of an invasion's three generals. Time limits were raised to fit: 13 minutes for a world boss and the last fight of the invasion, 20 for the Hunt, 25 for an invasion; an island stays open 50. The point a general stands on now wears down more slowly, or it would fall long before the general could.
+A world boss, the lord of an island, an invasion's generals and the voice behind them, and the Hunt's quarry share one rule (`Scaling.OPEN`, `WorkKit.fit`). Their Health is a time: about six and a half minutes for five typical Hunters of the boss's rank, four for ten or more. It counts who starts the fight: everyone standing there when it comes and everyone who strikes it in its first 40 seconds (an NPC squad is half a Hunter; a Hunter under the boss's rank counts for what the rank is worth). Then it is fixed. It is never set for fewer than four, or two for one of an invasion's three generals. **A quarter less** of the Health and of the blows (`EASE_CROWD`), raid bosses in Gates too, unless somebody who plays on Extreme started it. Time limits: 13 minutes for a world boss and the last fight of the invasion, 20 for the Hunt, 25 for an invasion, 50 for an island.
+
+**An island** is written for a prepared crew (forged S weapons, a class upgrade: about three times a typical S-rank). Twelve like that take it a little more than every other time, about one in three with somebody on Extreme there; twelve typical S-ranks almost never (`tests/island_hard_check`).
+
+**No boss takes its own Health back.** An island's lord used to drink a tenth of it when a crew failed to hold three places at once; now it goes wild for 14 seconds (`Scaling.ISLAND.frenzy`): its blows and marks hit 1.3 times as hard, and the next one comes after 0.7 of the time.
 
 ## Before
 
@@ -304,7 +360,7 @@ An S-rank boss had about 160,000 Health. A best-in-slot A-rank did twenty times 
 
 Q, R and the ultimate are everything that one cast did to one foe, burns and every tick of a field included; 0 is a heal, a guard or a mark. A single hit is what the ceiling holds.
 
-"Trash: blows" is how many plain blows an ordinary monster of the same rank takes, alone in the Gate, after its answer to that Hunter's strength.
+"Trash: blows" is how many plain blows an ordinary monster of the same rank takes, alone in the Gate.
 
 ### By Hunter Level (a typical S-rank Fighter, same gear)
 
@@ -321,13 +377,10 @@ Q, R and the ultimate are everything that one cast did to one foe, burns and eve
 ## Monsters
 
 - **Their own numbers** (`Hunter/Monsters`) are multiplied by `SOFT_HP` and `SOFT_DMG` by rank, wherever they stand.
-- **A walked raid** adds `RAID_HP` and `RAID_DMG`. An elite has 3.5 times a fighter's Health, a mid-boss 11, a boss 66 (E), 55, 65, 97, 112, 90 (S), set so a fair fight is about as long at every rank. A boss counts as a boss of its Gate's rank whatever body it wears (`BOSS.kind`), and it can be reached from as far off as its body is thick, by every weapon.
+- **A walked raid** adds `RAID_HP` and `RAID_DMG`. An elite has 3.5 times a fighter's Health, a mid-boss 11, a boss `BOSS.hp` (66 at E to 83 at S on Extreme, a third to a half of that below it), set so a fair fight is about as long at every rank. A boss counts as a boss of its Gate's rank whatever body it wears (`BOSS.kind`), and it can be reached from as far off as its body is thick, by every weapon.
 - **Raid bosses** (`Dungeon.luau` `RAID_BOSS`; 8% of B Gates, 16% of A, 24% of S) have 2.2 times the Health and shrug off 60% of what one Hunter alone does to them. They only come for two or more players.
-- **Alone** from C up: a little harder. Each rank a Gate stands over you, a little more on top of the rank itself. Each extra Hunter adds a third to the pack's Health; a boss has 1.55 times as much for two, 2.05 for three, and so on (`BOSS.party`).
-- **Underdogs** (`Scaling.UNDERDOG`): a Gate one rank over everyone in it, gone into with somebody (a friend, or the NPC Healer who joins a lone Hunter from D up), is easier than the rank alone would make it. For three the help is small, since a third pair of hands is help enough. Alone, or two ranks over, there is none. The game says which it is on the way in.
 - **The first Gates** (`Scaling.FIRST`): a new Hunter's first seven, E and D only, start at a third of the Health and half the blows and climb to normal. The Association's sparring construct has 40% of a boss's Health.
-- **Pressure** (`Scaling.PRESSURE`): how far the party's median Hunter is ahead of a typical one of that rank. A fifth ahead changes nothing. Past that a pack's Health follows lead^0.7, an elite's lead^0.77, a boss's lead^0.86, and blows lead^0.28, up to a lead of fourteen. A great weapon is seen in how a pack falls; the big fights stay long. So stronger gear is always felt, a perfect build still fights, and an S-rank still walks through a C-rank Gate.
-- **One blow** can take at most 28% (E) to 58% (S) of a full Health bar (`ONE_BLOW`). Nobody falls from full to one mistake; at S two are enough. The one mark that may take more is Extreme's killing string (see Difficulty).
+- **One blow** can take at most 28% (E) to 58% (S) of a full Health bar (`ONE_BLOW`), and less on Easy, Medium and Hard. The one mark that may take more is Extreme's killing string.
 - A boss **enrages** after 4.2 (E) to 5.3 (S) minutes, later than a fair fight usually takes.
 
 ## Old saves

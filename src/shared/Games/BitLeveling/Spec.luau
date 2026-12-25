@@ -898,7 +898,6 @@ local spec = {
 	--   world      which world's Gates it is born into (pack.hunterWorld.modes)
 	--   foe        a walked Gate's monsters: Health and blows, times this (the hardest difficulty of
 	--              everyone inside decides: Dungeon's G.harden). bossHp, bossDmg: a boss's, on top;
-	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure);
 	--              bossTilt: a boss's blows again, by the Gate's rank;
 	--              cunning: a Gate's boss fights smarter (server/HunterLive/BossCunning: less warning, two
 	--              marks at once, an answer to a roll, a killing string at each new phase);
@@ -932,7 +931,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters hit far harder, and bosses answer how you move.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.2, bossDmg = 1.06, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, answers = true, cunning = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.7, bossDmg = 1.08, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
 		},
 	},
 
@@ -1029,6 +1028,10 @@ local spec = {
 			end
 			-- (the class trials' sealed Gates: TrialGates.luau)
 			for id, d in require(script.Parent:WaitForChild("TrialGates")) do
+				all[id] = all[id] or d
+			end
+			-- (the main stories' own: MainGates.luau)
+			for id, d in require(script.Parent:WaitForChild("MainGates")) do
 				all[id] = all[id] or d
 			end
 			-- (after the crown: CrownGates.luau)
@@ -1364,6 +1367,7 @@ local spec = {
 					"As the shops were closing,", "At lunchtime, with the streets full,", "Just before dawn,", "On the way home from work,",
 					"During a school run,", "On a public holiday, with everyone out,",
 				},
+				short = true, -- (HunterWorld.tokens: one thing said about a Gate, not three)
 				warnings = {
 					civilian = { "You have no rank and no licence. The tape is there for you.", "You're not a Hunter. Nobody expects more of you than to get clear." },
 					below = { "Well under your rank. This should be routine.", "Beneath you, on paper. Most Hunters who die, die on paper." },

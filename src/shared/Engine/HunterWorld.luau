@@ -680,6 +680,7 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	t.gOwner = inc.ownerName or t.gAssoc
 	t.gOwnerLine = if cfg.guilds and cfg.guilds.ownerLine then cfg.guilds.ownerLine(inc) else ""
 	t.gdFee = "0"
+	t.gOwnerShort = inc.ownerShort or t.gOwner
 	local lines = cfg.lines or {}
 	local function pickLine(pool: any): string
 		if type(pool) ~= "table" or #pool == 0 then
@@ -707,8 +708,26 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 			t.gWarn = pickLine(w.above)
 		elseif gap <= -2 then
 			t.gWarn = pickLine(w.below)
+		elseif lines.short then
+			pickLine(w.even)
 		else
 			t.gWarn = pickLine(w.even)
+		end
+	end
+	-- (lines.short: a Gate card is read a hundred times in a life. The one thing that's different this
+	-- time is said, not three: a warning that matters, or what the street's doing, or what's inside)
+	if lines.short and situation ~= "red" and situation ~= "double" and (t.gWarn ~= "" or t.gInside ~= "") then
+		t.gCrowd = ""
+	end
+	if lines.short and situation == "raid" then
+		-- (you were rung up about it, so what time it was doesn't matter; and with a warning to read,
+		-- the inside is only named)
+		t.gTime = ""
+		if t.gWarn ~= "" and t.gDungeon ~= "" then
+			t.gInside = "Inside: " .. t.gDungeon .. "."
+		end
+		if not (inc.owner or inc.ownerName or inc.auction) then
+			t.gOwnerLine = "" -- (its title says it's the Association's)
 		end
 	end
 	-- (guilds) a raid card ends with who holds the licence (in {gWarn}: a card saved before the
@@ -1557,10 +1576,16 @@ function HW.reassessNeed(sim: any, life: any, cfg: any?): any
 		main = math.max(main, life.stats[key] or 0)
 	end
 	local counts = HW.state(life).counts or {}
+	-- (pack.ways) examiners who know this life: they ask for less and call sooner, or ask for more
+	local ask, often, door = 1, 1, nil
+	if sim.pack.ways then
+		ask, often, door = sim.pack.ways.exam(life)
+	end
 	return {
-		rank = prank + 1, raids = counts.won or counts.raids or 0, of = (rule.raids or ra.raids)[prank] or math.huge,
-		stat = main, statOf = (rule.stat or ra.stat)[prank] or math.huge,
-		sure = not lv and prank < (ra.sure or 0), leveler = lv, chance = rule.chance or ra.chance or 0,
+		rank = prank + 1, raids = counts.won or counts.raids or 0, of = math.ceil(((rule.raids or ra.raids)[prank] or math.huge) * ask),
+		stat = main, statOf = math.ceil(((rule.stat or ra.stat)[prank] or math.huge) * math.max(0.85, ask)),
+		sure = not lv and prank < (ra.sure or 0), leveler = lv, chance = math.min(1, (rule.chance or ra.chance or 0) * often),
+		door = door,
 	}
 end
 -- roll: a yearly roll already made, false: make one if it's needed, nil: only the sure ones
@@ -1838,7 +1863,7 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	-- (guilds) favour, loyalty, a licence or contract used up: Guilds.after
 	local cfgG = cfgOf(sim.pack)
 	if cfgG and cfgG.guilds and choice then
-		cfgG.guilds.after(sim, life, event, choice, slot, won)
+		cfgG.guilds.after(sim, life, event, choice, slot, won, if report and report.entries then report else report and report.report)
 	end
 	local role = choice.hw or "watched"
 	local inc = slot.inc
@@ -2087,7 +2112,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		else
 			local pay = if F then F.sellValue(id) else math.max(1, math.floor(power * 2))
 			life.money += pay
-			table.insert(extra, { kind = "system", text = string.format("Duplicate or full stash. A broker paid %s.", (require(script.Parent.Money) :: any).say(pay)) })
+			table.insert(extra, { kind = "system", soldId = id, text = string.format("Duplicate or full stash. A broker paid %s.", (require(script.Parent.Money) :: any).say(pay)) })
 		end
 	end
 	local gw = HW.state(life)

@@ -17,7 +17,7 @@ local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown
 -- (v0.14) an event's cutscene: client/UI/Stage.luau
 local SCENE_KEYS = { set = 1, time = 1, title = 1, kicker = 1, line = 1, voice = 1, reply = 1, color = 1, stand = 1, other = 1 }
 local SCENE_SETS = { street = 1, alley = 1, facility = 1, rooftop = 1, room = 1, nest = 1, underpass = 1, hall = 1, lake = 1, stairs = 1, gym = 1 }
-local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1, halls = 1, stageName = 1, go = 1, story = 1, spar = 1,
+local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1, halls = 1, stageName = 1, go = 1, story = 1, spar = 1, hide = 1,
 	-- a boss fight with someone at your side who isn't in your party (the one who asked you along:
 	-- pack.allyOf turns the word into a person; Engine/Party.allies)
 	with = 1,
@@ -61,6 +61,7 @@ local COND_KEYS = {
 	school = 1, bloodYears = 1, -- (v0.17)
 	build = 1, -- (a complete named build: BitLeveling)
 	means = 1, -- (money in the life's own size: BitLeveling's LifeLoops)
+	way = 1, -- (who a life has turned out to be: BitLeveling's Ways)
 }
 local BASE_RESULT_KEYS = {
 	log = 1, sanity = 1, money = 1, paycheck = 1,
@@ -76,7 +77,8 @@ local BASE_RESULT_KEYS = {
 	caseOpen = 1, caseClue = 1, caseClose = 1, limitBreak = 1, marry = 1, reconcile = 1,
 	lifespan = 1, train = 1, -- (v0.17)
 	means = 1, loop = 1, -- (BitLeveling) Games/BitLeveling/LifeLoops.luau
-	remember = 1, person = 1, page = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau
+	way = 1, door = 1, mark = 1, -- (BitLeveling) Games/BitLeveling/Ways.luau
+	remember = 1, person = 1, page = 1, bn = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau, Bonds.luau
 	loyalty = 1, partyLoyalty = 1, partyJoin = 1, partyLeave = 1, partyShare = 1, partyRecover = 1, partyPay = 1, -- (v0.19) Engine/Party.luau
 }
 -- filled from the pack's own stats (pack.stats.order) at the start of every run
@@ -1061,7 +1063,12 @@ function Validate.run(pack)
 		if e.choices then
 			-- a beat of a main story may offer five ways out; everything else, up to four
 			local most = if e.story then 5 else 4
-			if #e.choices < 1 or #e.choices > most then
+			-- (hide: only the lives that have it see it. tests/main_story_check counts what each one sees)
+			local shown = 0
+			for _, c in e.choices do
+				shown += if c.hide then 0 else 1
+			end
+			if #e.choices < 1 or shown > most then
 				err(where, "should have 1-" .. most .. " choices")
 			end
 			for i, c in e.choices do

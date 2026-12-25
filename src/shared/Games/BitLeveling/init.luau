@@ -47,6 +47,29 @@ require(script:WaitForChild("LifeStory")).install(pack)
 -- first, promotions that are asked for, and one card a year about what needs it most
 -- (LifeLoops.luau, Events/Loop_*.luau)
 require(script:WaitForChild("LifeLoops")).install(pack)
+-- (how you do it, and what it opens) kind or hard, bold or careful, straight or crooked; and the
+-- doors a choice opens and shuts, with the reason kept (Ways.luau, WaysData.luau, Events/Ways_*.luau)
+require(script:WaitForChild("Ways")).install(pack)
+-- (your people in the street) who of this life stands in the walked city, and what they say
+-- (LifeStreet.luau; server/HunterLive/LifePeople)
+require(script:WaitForChild("LifeStreet")).install(pack)
+-- (the main stories) one long story at a time, eight years or so each, in the city and on cards,
+-- and one knot under them that ties your family to your rival (MainStories.luau, MainData_*.luau)
+do
+	local deck = require(script:WaitForChild("MainDeck"))
+	require(script:WaitForChild("MainStories")).install(pack, deck.data, deck.meta)
+	-- (who comes back: the child you carried out, the one you walked past, the empty chair)
+	require(script:WaitForChild("Returns")).install(pack)
+	-- (words left on the city, and the next life that walks past them)
+	require(script:WaitForChild("Marks")).install(pack)
+	-- (what of your life goes into a Gate with you, and what a close one does at home)
+	require(script:WaitForChild("Carry")).install(pack)
+	-- (who you saved or walked away from, in the Gate with you; what a trade does there; and what it
+	-- does at home: MemoryGates.luau, server/HunterLive/MemoryGates)
+	require(script:WaitForChild("MemoryGates")).install(pack)
+	-- (what a bond gives, in five steps: Bonds.luau, Events/Bond_Cards)
+	require(script:WaitForChild("Bonds")).install(pack)
+end
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)

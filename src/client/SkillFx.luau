@@ -905,6 +905,10 @@ local function moveConstruct(h: any, to: Vector3)
 end
 local function dissolve(h: any, I: any)
 	h.alive = false
+	-- (it went with the Gate or the street it stood in: nothing to take apart, and the new one still comes)
+	if not (h.parts[1] and Watch.alive(h.parts[1].p)) then
+		return
+	end
 	for _, e in h.parts do
 		tween(e.p, 0.6, { Transparency = 1, Size = e.p.Size * 0.6 })
 	end

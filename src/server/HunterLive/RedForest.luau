@@ -226,7 +226,7 @@ function Red.install(C: any): any
 			end
 			m.boss = boss ~= nil or nil
 			if L.tuneMob then
-				pcall(L.tuneMob, m, crew(), rank, if boss then "boss" else nil, inst.foe ~= nil and inst.foe.answers == true)
+				L.tuneMob(m, rank)
 			end
 			m.def = table.clone(m.def)
 			local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (F.party - 1))
@@ -254,6 +254,7 @@ function Red.install(C: any): any
 			m.def.dmg *= dmgK
 			m.rank = rank
 			m.dungeon = inst.id
+			m.ease = D.easeOf(inst) -- (Scaling.EASE: how much one blow may take, as in every Gate)
 			m.home = pos
 			m.guard = D.guardHit
 			m.group = g
@@ -1362,7 +1363,9 @@ function Red.install(C: any): any
 				return
 			end
 			local list = crew()
-			F.party = #list
+			if F.stage == "turn" then
+				F.party = math.max(F.party, #list) -- (who came in, counted once: nobody's fall or leaving changes what is out there)
+			end
 			for key, seat in F.seats do
 				if now >= seat.till then
 					F.seats[key] = nil
