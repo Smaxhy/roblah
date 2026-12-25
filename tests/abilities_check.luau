@@ -478,19 +478,21 @@ for _, slot in Abilities.SLOTS do
 			hi = t
 		end
 	end
-	-- (by shape: the weakest of its highest tier beats the strongest of its lowest)
+	-- (by shape: the weakest of its highest tier beats the strongest of its lowest. Not the moves only a
+	-- form has: those come on top of its power and nearly free, so they are smaller on purpose, and
+	-- tests/form_check 3 and 4 measure them)
 	local outBad, outN = {}, 0
 	for shapeId in Abilities.SHAPES do
 		local low, high, tl, th = {}, {}, nil, nil
 		for _, ab in Abilities.list do
-			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 				tl = if tl == nil or ab.tier < tl then ab.tier else tl
 				th = if th == nil or ab.tier > th then ab.tier else th
 			end
 		end
 		if tl and th and th - tl >= 2 then
 			for _, ab in Abilities.list do
-				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 					if ab.tier == tl then
 						table.insert(low, rating(ab) * (ab.power or 1))
 					elseif ab.tier == th then
