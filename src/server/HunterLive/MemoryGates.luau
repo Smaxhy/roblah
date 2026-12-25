@@ -580,7 +580,10 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 			return
 		end
 		local where = inst.place
-		for _, r in inst.allies or {} do
+		for _, a in inst.freed or {} do
+			R.freed(sim, life, a.name, a.class, where)
+		end
+		for _, r in inst.allies or {} do -- (a Red Gate's lost Hunters, who walk with you)
 			local a = r.ally
 			if a and a.rescued and a.name then
 				R.freed(sim, life, a.name, a.class, where)

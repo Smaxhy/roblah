@@ -135,7 +135,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		m.home = pos
 		m.group = g
 		if L.tuneMob then
-			pcall(L.tuneMob, m, near(g.at, 200), r)
+			L.tuneMob(m, r)
 		end
 		m.def.aggro = math.max(m.def.aggro or 90, 80)
 		m.hum.MaxHealth = math.floor(m.hum.MaxHealth * HARD.pack)
@@ -1064,9 +1064,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		tools.scaleTo(q, rank)
 		if L.tuneMob then
-			pcall(L.tuneMob, q, ashore(), rank)
+			L.tuneMob(q, rank)
 		end
-		-- (its Health: a crowd's fight, by who is really there. Hunter/Scaling.OPEN)
+		-- (its Health: a crowd's fight, by how many of them start it. Hunter/Scaling.OPEN)
 		Kit.fit(L, q, { rank = rank, near = near(hall, 260), floor = HARD.floor, times = ops.effect("hp", 1) * HARD.hp * (1 + HARD.toll[1] * X.lost), extra = function()
 			return helpers
 		end })

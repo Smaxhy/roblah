@@ -102,11 +102,10 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	if hands == "day" then
 		hands = day(R)
 	end
-	local lead = math.min(math.max(m.lead, def.trial.lead or 0), def.trial.most or math.huge)
-	local php, pdmg = Scaling.pressure(lead)
-	local shp, sdmg = Scaling.party(6, 0, 0, true)
-	local HP = TUNE.CURVE_HP[6] * php * shp * def.trial.hp
-	local DMG = TUNE.CURVE_DMG[6] * pdmg * sdmg * def.trial.dmg
+	local lead = def.trial.lead -- (whoever walks in)
+	local php, pdmg = Scaling.setFor(lead)
+	local HP = TUNE.CURVE_HP[6] * php * def.trial.hp
+	local DMG = TUNE.CURVE_DMG[6] * pdmg * def.trial.dmg
 	local full = m.health * SELF[class]
 	local u = { mp = 1, hp = full, potions = POTIONS, sick = 0, blowAt = 0, castAt = -9, cd = { Q = 0, E = 1, R = 2, T = 5, G = 8 } }
 	local t = 0
@@ -141,7 +140,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 		local start = t
 		local hp0, po0 = u.hp, u.potions
 		if i == #def.stages then
-			boss = foe(nil, 1.6 * Scaling.promote(lead, "boss") * Scaling.BOSS.hp[6] * Scaling.BOSS.story)
+			boss = foe(nil, 1.6 * Scaling.setFor(lead, "boss") / php * Scaling.BOSS.hp[6] * Scaling.BOSS.story)
 			boss.most = boss.hp
 			boss.dmg *= 1.3 * Scaling.BOSS.dmg[6]
 			boss.boss = true

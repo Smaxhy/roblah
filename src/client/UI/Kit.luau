@@ -679,6 +679,8 @@ function Kit.button(opts)
 	end
 	local enabled = opts.enabled ~= false
 	local glow = Theme.flags.glow
+	-- (opts.cut: a face with two cut corners, the title's: a plate that follows the button's colour)
+	local cut = opts.cut and Theme.flags.graphite
 	local btn = new("TextButton", {
 		Name = opts.name or "Button",
 		AutoButtonColor = false,
@@ -703,7 +705,25 @@ function Kit.button(opts)
 	local restStroke = if Theme.flags.graphite then (if opts.strokeColor then 0.55 else style.rest or 0.86) elseif Theme.flags.system then 0.2 elseif glow then 0.45 else 0.2
 	local stroke = Kit.stroke(style.stroke, if glow then 1.4 else 1, restStroke)
 	stroke.Parent = btn
-	if Theme.flags.system and (opts.style or "secondary") == "primary" then
+	local face = nil
+	if cut then
+		stroke.Enabled = false
+		face = Kit.cut(btn, { color = style.bg, cut = opts.cut, line = style.stroke, lineAlpha = 0.6, zIndex = 0 })
+		local function paint()
+			-- (dimmed: sunk toward the graphite, not see-through)
+			local c = if btn:GetAttribute("Off") then btn.BackgroundColor3:Lerp(C.panel, 0.62) else btn.BackgroundColor3
+			for _, f in face:GetChildren() do
+				if f:GetAttribute("Face") then
+					f.BackgroundColor3 = c
+				end
+			end
+		end
+		btn:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
+		btn:GetAttributeChangedSignal("Off"):Connect(paint)
+	end
+	if cut then
+		-- (the plate is the whole of it)
+	elseif Theme.flags.system and (opts.style or "secondary") == "primary" then
 		-- (lit from inside: brighter blue at the top, deep at the bottom; a glow line on top)
 		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 170, 210)), Parent = btn }) -- art: shading, or the look of a game with no style
 		Kit.headline(btn)
@@ -725,7 +745,10 @@ function Kit.button(opts)
 	})
 	local loading = false
 	local function apply()
-		btn.BackgroundTransparency = if enabled then 0 else 0.5
+		btn.BackgroundTransparency = if cut then 1 elseif enabled then 0 else 0.5
+		if cut then
+			btn:SetAttribute("Off", not enabled or nil)
+		end
 		btn.TextTransparency = if enabled and not loading then 0 elseif loading then 0.55 else 0.5
 		stroke.Transparency = if enabled then restStroke else 0.7
 	end
@@ -1460,6 +1483,55 @@ function Kit.cityLine(o: any): any
 	return line
 end
 
+-- WHAT A ROW WITHOUT A BOX SAYS BACK: under the mouse or a pad's focus its ground comes up and its
+-- chevron is bright; held down, both at once and brighter. Light only: it keeps its size and place.
+function Kit.lit(b: any, o: any?)
+	local opts = o or {}
+	local rest, clear = opts.rest or C.panelHi, opts.clear or 1
+	local white = Color3.new(1, 1, 1)
+	local over, down = false, false
+	local function show(t: number)
+		Kit.tween(b, t, {
+			BackgroundColor3 = if down then rest:Lerp(white, 0.16) elseif over and clear < 1 then rest:Lerp(white, 0.06) else rest,
+			BackgroundTransparency = if down or over then 0 else clear,
+		})
+		local ch = b:FindFirstChild("Chevron")
+		if ch then
+			for _, bar in ch:GetDescendants() do
+				if bar:IsA("Frame") then
+					bar.BackgroundColor3 = if down or over then C.text else C.faint
+				end
+			end
+		end
+	end
+	local function set(o2: boolean?, d: boolean?, t: number)
+		return function()
+			if o2 ~= nil then
+				over = o2
+			end
+			down = d == true
+			show(t)
+		end
+	end
+	b.MouseEnter:Connect(function()
+		-- (a phone's tap sends it too: no light that stays behind)
+		if not Motion.touchOnly() then
+			set(true, false, 0.08)()
+		end
+	end)
+	b.MouseLeave:Connect(set(false, false, 0.14))
+	b.SelectionGained:Connect(set(true, false, 0.08))
+	b.SelectionLost:Connect(set(false, false, 0.14))
+	b.MouseButton1Down:Connect(set(nil, true, 0.04))
+	b.MouseButton1Up:Connect(set(nil, false, 0.14))
+	-- (a finger that slides away to scroll lets go too)
+	b.InputEnded:Connect(function(input: any)
+		if down and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			set(nil, false, 0.14)()
+		end
+	end)
+end
+
 -- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
@@ -1467,10 +1539,13 @@ function Kit.row(o: any): GuiObject
 	local click = o.onClick ~= nil
 	local enabled = o.enabled ~= false
 	local tall = o.height or (if o.sub and o.sub ~= "" then 58 else 48)
+	local flat = Theme.flags.graphite == true and not o.boxed
 	local row = new(if click then "TextButton" else "Frame", {
 		Name = o.name or "Row",
 		BackgroundColor3 = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi,
-		BackgroundTransparency = if o.plain then 1 else 0,
+		-- (graphite: a row lies on its panel, with one line under it: no box in a box. The one you are
+		-- on, or the one you picked, is lit)
+		BackgroundTransparency = if o.plain or (flat and not o.selected) then 1 else 0,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, tall),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -1480,8 +1555,12 @@ function Kit.row(o: any): GuiObject
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
 	})
-	if o.selected then
+	if o.selected and flat then
+		new("Frame", { Name = "Here", BackgroundColor3 = C.accent, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(0, 3, 1, -16), ZIndex = z + 1, Parent = row }, { Kit.round() })
+	elseif o.selected then
 		Kit.stroke(C.accent, 1.2, 0.25).Parent = row
+	elseif flat and not o.plain then
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, 3), Size = UDim2.new(1, -24, 0, 1), ZIndex = z, Parent = row })
 	end
 	local left = 14
 	if o.icon then
@@ -1541,12 +1620,7 @@ function Kit.row(o: any): GuiObject
 		b.AutoButtonColor = false
 		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.98, sound = o.sound })
 		if enabled then
-			b.MouseEnter:Connect(function()
-				Kit.tween(b, 0.1, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.06) })
-			end)
-			b.MouseLeave:Connect(function()
-				Kit.tween(b, 0.14, { BackgroundColor3 = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi })
-			end)
+			Kit.lit(b, { rest = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi, clear = if flat and not o.selected then 1 else 0 })
 			b.Activated:Connect(function()
 				Motion.run(b, o.onClick, { cooldown = o.cooldown })
 			end)
@@ -1731,19 +1805,25 @@ function Kit.cut(parent: Instance, o: any): Frame
 	end
 	local side = c * math.sqrt(2)
 	local middle = { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45 }
-	fill(UDim2.fromOffset(a, 0), UDim2.new(1, -a, 1, -b), color)
-	fill(UDim2.fromOffset(0, a), UDim2.new(1, -b, 1, -a), color)
+	-- (the corner pieces first: the two plates lie over all of them but the corner itself)
+	local faces = {}
 	if a > 0 then
-		fill(UDim2.fromOffset(a, a), UDim2.fromOffset(side, side), color, middle)
+		table.insert(faces, fill(UDim2.fromOffset(a, a), UDim2.fromOffset(side, side), color, middle))
 	end
 	if b > 0 then
-		fill(UDim2.new(1, -b, 1, -b), UDim2.fromOffset(side, side), if o.tint then color:Lerp(o.tint, 0.3) else color, middle)
+		table.insert(faces, fill(UDim2.new(1, -b, 1, -b), UDim2.fromOffset(side, side), if o.tint then color:Lerp(o.tint, 0.3) else color, middle))
+	end
+	table.insert(faces, fill(UDim2.fromOffset(a, 0), UDim2.new(1, -a, 1, -b), color))
+	table.insert(faces, fill(UDim2.fromOffset(0, a), UDim2.new(1, -b, 1, -a), color))
+	for _, f in faces do
+		f:SetAttribute("Face", true)
 	end
 	if o.tint then
-		local light = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.7) })
-		new("UIGradient", { Transparency = light, Parent = fill(UDim2.fromScale(0.2, 0), UDim2.new(0.8, 0, 1, -b), o.tint) })
-		if b > 0 then
-			new("UIGradient", { Transparency = light, Parent = fill(UDim2.new(0.2, 0, 1, -b), UDim2.new(0.8, -b, 0, b), o.tint) })
+		-- (the light is in the plates themselves: a piece laid over them would show its own edge)
+		for i = #faces - 1, #faces do
+			local f = faces[i]
+			f.BackgroundColor3 = Color3.new(1, 1, 1)
+			new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color), ColorSequenceKeypoint.new(0.2, color), ColorSequenceKeypoint.new(1, color:Lerp(o.tint, 0.3)) }), Parent = f })
 		end
 	end
 	local line = { BackgroundTransparency = o.lineAlpha or 0.78 }
@@ -1763,6 +1843,27 @@ function Kit.cut(parent: Instance, o: any): Frame
 		fill(UDim2.fromOffset(0, a), UDim2.new(0, 3, 1, -a), o.accent).Name = "Accent"
 	end
 	return holder
+end
+
+-- PUT A PANEL ON SUCH A PLATE: its own face and keyline go, the plate takes the whole of it (past its
+-- padding) and lies under everything in it. Not for a panel that lists its children itself.
+function Kit.plate(panel: any, o: any?): Frame
+	local opts = table.clone(o or {})
+	opts.zIndex = opts.zIndex or 0
+	panel.BackgroundTransparency = 1
+	for _, c in panel:GetChildren() do
+		if c:IsA("UIStroke") then
+			c.Enabled = false
+		end
+	end
+	local plate = Kit.cut(panel, opts)
+	local pad = panel:FindFirstChildOfClass("UIPadding")
+	if pad then
+		local l, t = pad.PaddingLeft.Offset, pad.PaddingTop.Offset
+		plate.Position = UDim2.fromOffset(-l, -t)
+		plate.Size = UDim2.new(1, l + pad.PaddingRight.Offset, 1, t + pad.PaddingBottom.Offset)
+	end
+	return plate
 end
 
 -- THE HEAD OF A MAIN WINDOW: its own place, built from parts (client/SceneArt: the street at night

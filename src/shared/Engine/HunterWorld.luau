@@ -680,6 +680,7 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	t.gOwner = inc.ownerName or t.gAssoc
 	t.gOwnerLine = if cfg.guilds and cfg.guilds.ownerLine then cfg.guilds.ownerLine(inc) else ""
 	t.gdFee = "0"
+	t.gOwnerShort = inc.ownerShort or t.gOwner
 	local lines = cfg.lines or {}
 	local function pickLine(pool: any): string
 		if type(pool) ~= "table" or #pool == 0 then
@@ -1862,7 +1863,7 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	-- (guilds) favour, loyalty, a licence or contract used up: Guilds.after
 	local cfgG = cfgOf(sim.pack)
 	if cfgG and cfgG.guilds and choice then
-		cfgG.guilds.after(sim, life, event, choice, slot, won)
+		cfgG.guilds.after(sim, life, event, choice, slot, won, if report and report.entries then report else report and report.report)
 	end
 	local role = choice.hw or "watched"
 	local inc = slot.inc

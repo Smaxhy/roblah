@@ -1335,8 +1335,14 @@ function HunterLive.install(S)
 			inc.raidSent = true
 			local n = math.clamp(3 + math.floor(inc.readRank / 2), 3, 6)
 			inc.raiders = {}
+			-- (a held Gate's team is its guild's own people: server/HunterLive/GateAccess)
+			local team = GA and GA.team and GA.team(inc, n)
 			for k = 1, n do
-				local r = Npcs.responder("hunter", spotFor(inc, 40, n, k), inc.pos)
+				local who = team and team[k]
+				local r = Npcs.responder("hunter", spotFor(inc, 40, n, k), inc.pos, who and who.look)
+				if who then
+					pcall(GA.sign, r, who.m, who.def)
+				end
 				table.insert(inc.responders, r)
 				table.insert(inc.raiders, r)
 				r.hum:MoveTo(inc.pos)
@@ -2283,7 +2289,8 @@ function HunterLive.install(S)
             if amount > 0 then w.lastMonsterHit = now end
             -- (nobody at full Health falls to one; a guard up takes its share off a killing string's bite too)
             local bite = m.bite and m.bite * (if blocked then (if tanker then 0.35 else 0.5) else 1) * math.max(0.5, guardOf(victim))
-            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank))))
+            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank, m.ease))))
+            if h.Health >= h.MaxHealth * 0.97 then w.fullAt = now end
         end
 		-- (a counter, a shell, a plate: server/HunterLive/Plays)
 		if PW.plays and m and amount > 0 then
@@ -2306,6 +2313,10 @@ function HunterLive.install(S)
 				return 0
 			end
 		end
+        -- (nobody goes from full to nothing in a moment: Scaling.FULL_FOR; not on Extreme)
+        if w and m and m.ease and amount >= h.Health and now - (w.fullAt or -99) < Scaling.FULL_FOR then
+            amount = math.max(0, h.Health - math.max(1, h.MaxHealth * 0.02))
+        end
         if S.testing then amount = S.testing.struck(victim, amount, h) end -- (the mod menu: never die)
         -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
         -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
@@ -2670,6 +2681,10 @@ function HunterLive.install(S)
                 end
             end
         end
+		-- (together you hit harder: Scaling.TOGETHER)
+		if striker and m.dungeon and not exact and D and D.others then
+			amount *= Scaling.together(D.others(striker))
+		end
 		-- (every bonus against this foe, added; then the ceiling one blow has, by rank)
 		if not exact then
 			amount *= Scaling.target(target)
@@ -4400,7 +4415,7 @@ function HunterLive.install(S)
 			end })
 			D = Dungeon.install({
 				haul = Haul,
-                tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
+                tuneMob=require(script.MobRank),
 				-- (what a Hunter Level gave for good: Hunter/Milestones)
 				perk = function(player: Player, id: string): boolean
 					return PW.perk(S.sessions[player], id)
@@ -4485,8 +4500,8 @@ function HunterLive.install(S)
 			onFinish = function(inst: any, outcome: string)
 				-- (a posted Gate somebody cleared closes behind them; the next opens soon after)
 				for _, inc in incidents do
-					if outcome == "won" and inc.posted and inc.key ~= nil and inc.key == inst.gateKey and not inc.closing then
-						inc.closing, inc.resolved = true, true
+					if outcome == "won" and (inc.posted or inc.owner) and inc.key ~= nil and inc.key == inst.gateKey and not inc.closing and not inc.inside then
+						inc.closing, inc.resolved, inc.clearedBy = true, true, inst.host
 						inc.closeAt = os.clock() - inc.t0 + 8
 					end
 				end
@@ -6557,7 +6572,7 @@ function HunterLive.install(S)
 	if GA then
 		local okGA, errGA = pcall(GateAccess.live, GA, {
 			S = S, sim = sim, HW = HW, Map = Map, event = event, walking = walking, incidents = incidents,
-			lifeNews = lifeNews, world = world,
+			lifeNews = lifeNews, world = world, Npcs = Npcs,
 		})
 		if not okGA then
 			warn("[HunterLive] guilds: " .. tostring(errGA))
@@ -6579,7 +6594,7 @@ function HunterLive.install(S)
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
+            tuneMob=require(script.MobRank),
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
@@ -6736,7 +6751,7 @@ function HunterLive.install(S)
 			end
 		end
 		for _, inc in incidents do
-			local free = not inc.auction and not inc.owner and not inc.sealed and not inc.closing and not inc.unseen
+			local free = not inc.auction and inc.owner ~= "player" and not inc.sealed and not inc.closing and not inc.unseen
 			if free and not inc.inside then
 				table.insert(open, { at = inc.pos, rank = inc.readRank or 1, posted = inc.posted })
 			end
