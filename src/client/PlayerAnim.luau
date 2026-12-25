@@ -751,6 +751,7 @@ end
 
 -- ── one Hunter ──────────────────────────────────────────────────────────────────
 local tracked: { [Model]: any } = {}
+local started = false
 PlayerAnim.tracked = tracked
 local clock = 0
 local myLock = false
@@ -810,61 +811,82 @@ function PlayerAnim.attach(model: Model): any
 	return t
 end
 
--- A BODY COMES IN PIECES (the owner: "walking animations don't work till you swing"): on the live client
--- the character is there a moment before its joints are. Looked for once, a Hunter without them stood
--- stiff until the first blow looked again. So a body that isn't whole is asked for until it is.
-local wanted: { [Model]: number } = {}
+-- A BODY COMES IN PIECES (the owner, twice: "running animation doesn't work until I swing"). On the live
+-- client a character is there a moment before its joints are, leaves the world and comes back (streaming,
+-- a Gate, a ride), and an outfit can bring new joints. Taken up once and never looked at again, a Hunter
+-- stood stiff until the first blow looked. So nobody is taken up "once": every Hunter in the game is
+-- looked at four times a second, for as long as they play, and whatever is missing or new is taken up.
+local LOOK_EVERY = 0.25
 local lookAt = 0
+local wanted: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+PlayerAnim.health = { bodies = 0, stiff = 0, errors = 0, last = "" } -- (Studio's checks read it)
 function PlayerAnim.want(model: Model): any
 	local t = PlayerAnim.attach(model)
-	if not t then
-		wanted[model] = 0
-	end
+	wanted[model] = true
 	return t
 end
--- the joints that weren't there yet when it was taken up
-local function wholeAgain(t: any)
-	t.whole = true
-	local missing = nil
+-- the joints that came late, went, or were changed for new ones
+local function mend(t: any): boolean
+	local missing = false
 	for _, name in JOINTS do
-		if not t.motors[name] then
-			missing = missing or {}
-			missing[name] = true
+		local m = t.motors[name]
+		if not m or not m:IsDescendantOf(t.model) then
+			missing = true
+			break
 		end
 	end
 	if not missing then
-		return
+		return true
 	end
-	t.whole = false
-	for name, m in motors(t.model) do
-		if missing[name] then
-			t.motors[name], t.base[name] = m, m.C0
+	local now = motors(t.model)
+	for _, name in JOINTS do
+		local old, new = t.motors[name], now[name]
+		if new and new ~= old then
+			t.motors[name], t.base[name] = new, new.C0
+		elseif not new and old then
+			t.motors[name], t.base[name] = nil, nil
 		end
 	end
+	return now.RootJoint ~= nil and now["Right Hip"] ~= nil and now["Left Hip"] ~= nil
 end
 local function lookAgain(dt: number)
 	lookAt -= dt
 	if lookAt > 0 then
 		return
 	end
-	lookAt = 0.1
-	for model, tries in wanted do
-		if PlayerAnim.attach(model) then
-			wanted[model] = nil
-			if model == localModel then
-				pcall(PlayerAnim.warm, model)
+	lookAt = LOOK_EVERY
+	if started then
+		pcall(function()
+			local Players = game:GetService("Players")
+			for _, p in Players:GetPlayers() do
+				if p.Character then
+					wanted[p.Character] = true
+				end
 			end
-		elseif tries > 600 or (tries > 20 and model.Parent == nil) then
-			wanted[model] = nil
-		else
-			wanted[model] = tries + 1
+			-- (yours, whether or not the word that it was added ever came)
+			localModel = (Players.LocalPlayer and Players.LocalPlayer.Character) or localModel
+		end)
+	end
+	local stiff = 0
+	for model in wanted do
+		if model.Parent and not tracked[model] then
+			if PlayerAnim.attach(model) then
+				if model == localModel then
+					pcall(PlayerAnim.warm, model)
+				end
+			else
+				stiff += 1
+			end
 		end
 	end
+	local n = 0
 	for _, t in tracked do
-		if t.whole ~= true then
-			wholeAgain(t)
+		n += 1
+		if not mend(t) then
+			stiff += 1
 		end
 	end
+	PlayerAnim.health.bodies, PlayerAnim.health.stiff = n, stiff
 end
 
 -- a joint as it was built, before any pose (client/Actors.double)
@@ -1151,9 +1173,27 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	-- a dash, a blow taken. Where an Animator is playing a walk of its own (L.external), the
 	-- stride is left to it and only carried further in a sprint.
 	local rh, lh = swingOf(t, "Right Hip"), swingOf(t, "Left Hip")
-	local driven = math.abs(rh) > 0.5 or math.abs(lh) > 0.5
-	if driven then
-		t.drivenAt = clock
+	-- (only a turn that MOVES is somebody's walk. One left behind on a joint, by a flight or a ride that
+	-- ended, stayed for good and took the legs' stride away with it: it is put back instead)
+	local turning = math.abs(rh - (t.wasRh or 0)) + math.abs(lh - (t.wasLh or 0))
+	t.wasRh, t.wasLh = rh, lh
+	if math.abs(rh) > 0.5 or math.abs(lh) > 0.5 then
+		if turning > 0.02 then
+			t.drivenAt, t.leftAt = clock, nil
+		else
+			t.leftAt = t.leftAt or clock
+			if clock - t.leftAt > 0.4 then
+				t.leftAt = nil
+				for _, m in t.motors do
+					pcall(function()
+						m.Transform = CFrame.identity
+					end)
+				end
+				rh, lh = 0, 0
+			end
+		end
+	else
+		t.leftAt = nil
 	end
 	L.external = L.external + ((if t.drivenAt and clock - t.drivenAt < 0.5 then 1 else 0) - L.external) * (1 - math.exp(-dt * 12))
 	s.sprint = not fighting
@@ -1492,6 +1532,10 @@ function PlayerAnim.word(model: Model?, d: any)
 	end
 end
 PlayerAnim.posed = 0 -- (how many bodies have been posed: tests count them)
+local function cueNow(t: any, dt: number)
+	waitForWord(t, dt)
+	cue(t)
+end
 function PlayerAnim.step(dt: number)
 	lookAgain(dt)
 	clock += dt
@@ -1515,7 +1559,7 @@ function PlayerAnim.step(dt: number)
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local from = if eye and root then root.CFrame.Position - eye else nil
 		local dist = if from then from.Magnitude else 0
-		if dist > FAR then
+		if dist > FAR and model ~= localModel then
 			-- (far away: back to as built, and left alone)
 			if t.applied then
 				for name, m in t.motors do
@@ -1525,8 +1569,14 @@ function PlayerAnim.step(dt: number)
 			end
 			continue
 		end
-		waitForWord(t, dt)
-		cue(t)
+		if t.swing then
+			local okCue, errCue = pcall(cueNow, t, dt)
+			if not okCue then
+				t.swing = nil
+				PlayerAnim.health.errors += 1
+				PlayerAnim.health.last = tostring(errCue)
+			end
+		end
 		-- (its moves are called out on time above whether it is posed or not; the pose catches up)
 		t.frame += 1
 		t.owed = (t.owed or 0) + dt
@@ -1542,7 +1592,16 @@ function PlayerAnim.step(dt: number)
 		local owed = math.min(t.owed, 0.1)
 		t.owed = 0
 		PlayerAnim.posed += 1
-		apply(t, owed)
+		-- (one body whose pose fails must not leave everyone after it standing stiff)
+		local ok, err = pcall(apply, t, owed)
+		if not ok then
+			local H = PlayerAnim.health
+			H.errors += 1
+			if H.last ~= tostring(err) then
+				H.last = tostring(err)
+				warn("[PlayerAnim] " .. H.last)
+			end
+		end
 	end
 end
 function PlayerAnim.clock(): number
@@ -2122,7 +2181,6 @@ function PlayerAnim.on(d: any)
 end
 
 -- ── on the live client ──────────────────────────────────────────────────────────
-local started = false
 function PlayerAnim.start()
 	if started then
 		return

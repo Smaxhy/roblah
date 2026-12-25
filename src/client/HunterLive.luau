@@ -1167,6 +1167,13 @@ function HunterLive.start(opts: any?)
 		end)
 		if okAnim and PA and PA.PROCEDURAL ~= false then
 			healthOk("animations", "code-driven (client/Locomotion)")
+			-- (Studio says it out loud if your body still has joints nobody could find, or a pose fails)
+			task.delay(6, function()
+				local H = PA.health
+				if H and ch.Parent and (H.stiff > 0 or H.errors > 0) then
+					healthFail("animations", string.format("%d of %d bodies stiff, %d poses failed %s", H.stiff, H.bodies, H.errors, H.last))
+				end
+			end)
 			return
 		end
 		local animator = hum:FindFirstChildOfClass("Animator") or make("Animator", {}, hum)
