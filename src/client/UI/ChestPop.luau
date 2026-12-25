@@ -403,7 +403,7 @@ function Pop.show(card: any)
 		gui.Name = "ChestPop"
 		gui.ResetOnSpawn = false
 		gui.IgnoreGuiInset = true
-		gui.DisplayOrder = 49 -- (over the walk, a window and a plate; under a scene)
+		gui.DisplayOrder = 53 -- (over the walk, a window, a plate and the mod button; under a scene)
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 		local touch = false
