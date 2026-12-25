@@ -62,7 +62,7 @@ def _(k):
     H = lathe("cloth3", [(0.50, 1.62), (0.60, 1.66), (0.66, 1.0), (1.30, 0.92), (2.30, 1.06), (2.42, 1.12), (2.48, 0.6)], n=12, box=1.0) + lathe("red", [(0.68, 1.05), (1.05, 1.00)], n=12, box=0) + lathe("trim", [(0, 0.44), (0.08, 0.46), (0.12, 0.38)], n=12, R=rotm("x", -90), at=(0, 1.55, -0.92), box=0.3) + slit("copper", A((0, 1.55, -1.06)), 0.10, 0.46, 0, 0) + bulbs("glow", (0, 0.62, 0), 1.58, 10, 0.10)
     onhead(m, H.turn(rotm("z", -9) @ rotm("x", 5)))
     # the mallet
-    hold(m, X.hammer(2.5, 1.35, 0.86, 0.86, slot="red", haft="wood", trim="cream", down=0.6, r=0.085), tilt=34)
+    hold(m, X.hammer(2.5, 1.35, 0.86, 0.86, slot="red", haft="wood", trim="cream", down=0.6, r=0.085), tilt=16, out=24)
     # the hoops he never lets you win, on the other arm
     q = lerp(m.F["el"], m.F["wr"], 0.55) * A((-1, 1, 1))
     for i in range(3):
@@ -165,7 +165,7 @@ def _(k):
     for i in range(18):
         for s in (1, -1):
             q = q + block("dark", (0.21 - 0.02 - (0.10 if i % 3 == 0 else 0.055), -0.62 + 0.215 * i, s * 0.056), (0.20 if i % 3 == 0 else 0.11, 0.03, 0.01), 0, box=0)
-    hold(m, q, tilt=44)
+    hold(m, q, tilt=20, out=20)
     b = m.F["hand"] * A((-1, 1, 1)) + A((0.02, 0.10, -0.30))
     O = G()
     for s in (1, -1):
@@ -595,7 +595,7 @@ def _(k):
     m = mk.new(dict(k, id=k["boss"]["kind"]), stone=(176, 142, 96), stone2=(128, 98, 68), brass=(214, 160, 80), brass2=(146, 104, 58), trim=(248, 214, 128), sand=(240, 200, 122), glow=(255, 224, 140), glassw=(196, 226, 230), dark=(50, 36, 32), rune=(255, 232, 170), white=(250, 240, 214))
     m.id, m.kind = k["id"], k
     F = m.F
-    m.clear["glassw"] = 0.42
+    m.clear["glassw"] = 0.6
     leg = 1.75
     hip = A((0, leg + 0.30, 0))
     m.joint("Torso", None, hip)
