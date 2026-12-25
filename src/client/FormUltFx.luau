@@ -6,6 +6,7 @@
 		FormUltFx.join(ON, G, tools)      client/ReignFx, as client/PlayFx starts
 ]]
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local FormUltFx = {}
 
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -54,9 +55,11 @@ local function sword(L: number, w: number, life: number, a: Color3?, b: Color3?)
 	}
 	return function(cf: CFrame, tr: number?)
 		for _, x in list do
-			G.put(x[1], cf * x[2])
-			if tr then
-				x[1].Transparency = tr
+			if x[1].Parent then
+				G.put(x[1], cf * x[2])
+				if tr then
+					x[1].Transparency = tr
+				end
 			end
 		end
 	end
@@ -64,7 +67,7 @@ end
 local function fadeAll(parts: { BasePart }, k: number)
 	for _, p in parts do
 		if p.Parent then
-			p.Transparency = math.max(p.Transparency, k)
+			p.Transparency = k
 		end
 	end
 end
@@ -85,6 +88,7 @@ local function look(I: any, hue: Color3, accent: Color3?): any
 	if accent then
 		P.accent = accent
 	end
+	P.few = P.low or not I.me -- (somebody else's, or a small phone: the same shape out of fewer pieces)
 	return P
 end
 local function body(I: any): Vector3
@@ -196,12 +200,12 @@ CLASS.skydown = {
 		local h = { at = under(I, I.at), to = under(I, I.at), over = nil :: number? }
 		pillars[tostring(d.player)] = h
 		local parts = {
-			{ solid("rod", V(R * 0.42, 90, R * 0.42), P.hot:Lerp(Color3.new(1, 1, 1), 0.5), life), 0.42, 0.02 },
-			{ solid("rod", V(R * 0.9, 90, R * 0.9), P.hot, life, nil, 0.5), 0.9, 0.55 },
-			{ solid("rod", V(R * 1.5, 90, R * 1.5), P.hue, life, nil, 0.7), 1.5, 0.74 },
+			{ solid("rod", V(R * 0.42, 90, R * 0.42), P.hot:Lerp(Color3.new(1, 1, 1), 0.5), life, Enum.Material.Neon), 0.42 },
+			{ solid("rod", V(R * 0.9, 90, R * 0.9), P.hot, life, Enum.Material.Neon, 0.62), 0.9 },
+			{ solid("rod", V(R * 1.5, 90, R * 1.5), P.hue, life, Enum.Material.Neon, 0.8), 1.5 },
 		}
 		-- (shards wheeling at its true edge: where it burns is never a guess)
-		local n = if P.low then 5 else 10
+		local n = if P.few then 5 else 10
 		local shards = {}
 		for i = 1, n do
 			shards[i] = { solid("blade", V(0.5, 3.4, 0.24), P.hue, life), solid("edge", V(0.5, 3.4, 0.24), P.hot, life) }
@@ -263,7 +267,7 @@ CLASS.doors = {
 		local P = look(I, WINE, rgb(255, 226, 240))
 		X.clones(P, 3, { life = 0.5, every = 0.06 })
 		X.smoke(P, I.at, 5, 0.8)
-		X.dim(P, 0.9, (d.time or 1) + 0.2)
+		X.dim(P, 0.45, (d.time or 1) + 0.1)
 		G.sound("void.reverse", I.at, 0.7, 1.2)
 	end,
 	cut = function(d, I)
@@ -491,7 +495,7 @@ REIGN.edges = {
 		local P = look(I, STEEL, IVORY)
 		local time = d.time or 0.9
 		local L = math.min(110, (I.to - I.at).Magnitude)
-		local n = if P.low then 8 else 14
+		local n = if P.few then 8 else 14
 		local face = CFrame.lookAt(I.at, I.at + I.dir)
 		local small = {}
 		for i = 1, n do
@@ -503,7 +507,7 @@ REIGN.edges = {
 		end
 		local set = sword(L, 7, time + 0.75, STEEL, EDGE)
 		run(time + 0.7, function(t)
-			local raise = face * CF(0, 2, 3) * A(rad(12), 0, 0)
+			local raise = face * CF(0, 2, 3) * A(rad(-16), 0, 0)
 			local k = ease(t / (time * 0.62))
 			for _, s in small do
 				local cf = (s[2] * CF(0, k * 10, 0) * A(0, s[4] * (1 - k) * 6, 0)):Lerp(raise * s[3], k)
@@ -512,12 +516,12 @@ REIGN.edges = {
 			-- (whole for one breath, then it falls in a tenth of a second)
 			local fall = math.clamp((t - time + 0.12) / 0.12, 0, 1)
 			local tr = if t < time * 0.62 then 1 elseif t > time + 0.25 then ease((t - time - 0.25) / 0.42) else 1 - ease((t - time * 0.62) / 0.08)
-			set(face * CF(0, 2, 3 * (1 - fall)) * A(rad(12 - 100 * fall * fall), 0, 0), tr)
+			set(face * CF(0, 2, 3 * (1 - fall)) * A(rad(-16 - 72 * fall * fall), 0, 0), tr)
 		end)
 		X.gather(P, function(): Vector3
 			return body(I) + V(0, 14, 0)
 		end, time * 0.8, { R = 26, big = 2 })
-		X.dim(P, 0.8, time)
+		X.dim(P, 0.3, time)
 		G.sound("blade.draw", I.at, 1, 0.6)
 	end,
 	fall = function(d, I)
@@ -541,12 +545,18 @@ local function ball(size: number, color: Color3, life: number, tr: number?): Bas
 end
 -- a sun: a pale heart, two skins, and tongues that stand off it like petals. put(at, size, t, tr)
 local function sunOf(P: any, life: number, hue: Color3, dark: Color3, n: number): (Vector3, number, number, number) -> ()
-	local heart, skin, veil = ball(1, P.hot:Lerp(Color3.new(1, 1, 1), 0.55), life), ball(1, P.hot, life, 0.35), ball(1, hue, life, 0.68)
+	local heart, skin, veil = ball(1, P.hot, life), ball(1, P.hot:Lerp(hue, 0.6), life, 0.35), ball(1, hue, life, 0.68)
 	local petals = {}
+	local nextGlow = 0
 	for i = 1, n do
 		petals[i] = { solid("blade", V(0.5, 1, 0.2), hue, life), solid("edge", V(0.5, 1, 0.2), dark, life) }
 	end
 	return function(at: Vector3, size: number, t: number, tr: number)
+		if t >= nextGlow and tr < 0.5 then
+			-- (its light: a soft burst out of the heart of it, over and over)
+			nextGlow = t + 0.22
+			X.core(P, at, size * 0.62, { rays = 0.5 })
+		end
 		for j, p in { heart, skin, veil } do
 			local s = size * ({ 0.72, 1, 1.32 })[j] * (1 + sin(t * 9 + j) * 0.03)
 			p.Size = V(s, s, s)
@@ -573,7 +583,7 @@ REIGN.furnace = {
 	sunup = function(d, I)
 		local P = look(I, EMBER, rgb(255, 226, 150))
 		local life = (d.time or 6) + 1.4
-		local put = sunOf(P, life, EMBER, COAL, if P.low then 8 else 18)
+		local put = sunOf(P, life, EMBER, COAL, if P.few then 8 else 18)
 		local h: any = { thrown = nil }
 		suns[tostring(d.player)] = h
 		local R = I.radius
@@ -629,12 +639,12 @@ REIGN.winter = {
 	hush = function(d, I)
 		local P = look(I, ICE, PALE)
 		local at, R, time = under(I, I.at), I.radius, d.time or 3.5
-		X.dim(P, 0.6, time)
+		X.dim(P, 0.25, time)
 		X.ring(P, at, R)
 		X.spikes(P, at, R * 0.9, "ice", { life = time, rings = { { 0.42, 7, 0.7 }, { 0.72, 11, 0.9 }, { 1, 14, 1.15 } } })
 		-- (snow that was falling, and isn't: it hangs in the air till the ice breaks)
 		local flakes = {}
-		local n = if P.low then 10 else 34
+		local n = if P.few then 10 else 34
 		for i = 1, n do
 			local a, r = i * 2.39996, R * math.sqrt(i / n) * 0.95
 			flakes[i] = { solid("stone", V(0.34, 0.5, 0.34) * (0.7 + (i % 4) * 0.25), if i % 3 == 0 then PALE else ICE, time + 1.4, Enum.Material.Glass, 0.1), at + V(cos(a) * r, 2 + (i * 7 % 13), sin(a) * r) }
@@ -664,11 +674,11 @@ REIGN.mountain = {
 	ring = function(d, I)
 		local P = look(I, rgb(206, 158, 100), IVORY)
 		local at, R, time = under(I, I.at), I.radius, d.time or 1.8
-		local n = if P.low then 7 else 11
+		local n = if P.few then 7 else 11
 		local life = time + 1.7
 		local peaks = {}
 		for i = 1, n do
-			local h = 17 + (i * 5 % 9)
+			local h = 13 + (i * 5 % 8)
 			peaks[i] = {
 				{ solid("stone", V(8, h, 7), ROCK, life, Enum.Material.Slate), CF(0, h / 2, 0) },
 				{ solid("stone", V(6, h * 0.66, 6), SLATE, life, Enum.Material.Slate), CF(4, h * 0.33, 1) * A(0, pi / 2, 0) },
@@ -680,15 +690,25 @@ REIGN.mountain = {
 			local up = ease(t / 0.3)
 			local walk = ease((t - 0.25) / (time - 0.4))
 			-- (they come in to a stone's throw from you, and then they fall inward)
-			local r = R * 0.95 - (R * 0.95 - 13) * walk
+			local r = R * 0.95 - (R * 0.95 - 16) * walk
 			local tip = math.clamp((t - time + 0.14) / 0.16, 0, 1)
 			local sink = ease((t - time - 0.7) / 0.9)
+			local cam = Workspace.CurrentCamera
 			for i, p in peaks do
 				local a = i / n * pi * 2
 				local foot = at + V(cos(a) * r, -26 * (1 - up) - 24 * sink, sin(a) * r)
 				local cf = CFrame.lookAt(foot, V(at.X, foot.Y, at.Z)) * A(rad(sin(t * 30 + i) * (if tip == 0 then 0.6 else 0)), 0, 0) * A(rad(-62 * tip * tip), 0, 0)
+				-- (one that comes between your camera and you is seen through)
+				local tr = 0
+				if I.me and cam then
+					local off = V(cam.CFrame.Position.X - at.X, 0, cam.CFrame.Position.Z - at.Z)
+					if off.Magnitude > 1 and off.Unit:Dot(V(cos(a), 0, sin(a))) > 0.75 and r < off.Magnitude + 6 then
+						tr = 0.82
+					end
+				end
 				for _, x in p do
 					x[1].CFrame = cf * x[2]
+					x[1].Transparency = tr
 				end
 			end
 			if t >= nextDust and t < time then
@@ -718,7 +738,7 @@ REIGN.sky = {
 		local h = { over = false, at = under(I, I.to) }
 		flights[tostring(d.player)] = h
 		X.blow(P, under(I, I.at), 4, { quiet = true, R = 9 })
-		for i = 1, if P.low then 3 else 8 do
+		for i = 1, if P.few then 3 else 8 do
 			local a0 = i / 8 * pi * 2
 			X.tail(P, function(t: number): Vector3
 				local k = math.clamp(t / 0.5, 0, 1)
@@ -800,13 +820,13 @@ REIGN.dawn = {
 		local P = look(I, GOLD, IVORY)
 		local time = d.left or 6
 		local life = time + 0.8
-		local put = sunOf(P, life, GOLD, IVORY, if P.low then 7 else 14)
+		local put = sunOf(P, life, GOLD, IVORY, if P.few then 7 else 14)
 		local R = I.radius
 		local h = { over = false }
 		noons[tostring(d.player)] = h
 		-- (long rays standing off it, turning like the hand of a clock that has stopped)
 		local rays = {}
-		local n = if P.low then 6 else 10
+		local n = if P.few then 6 else 10
 		for i = 1, n do
 			rays[i] = { solid("blade", V(0.8, 9, 0.3), GOLD, life), solid("edge", V(0.8, 9, 0.3), IVORY, life) }
 		end
@@ -816,8 +836,11 @@ REIGN.dawn = {
 			local up = ease(t / 0.5)
 			local gone = ease((t - time) / 0.6)
 			put(c, 6.5 * up, t * 0.6, gone)
+			-- (they stand across your view, wherever you look at it from)
+			local cam = Workspace.CurrentCamera
+			local eye = if cam then cam.CFrame.Position else c + V(0, 0, 40)
 			for i, s in rays do
-				local cf = CF(c) * A(rad(90), 0, 0) * A(0, 0, i / n * pi * 2 + t * 0.2) * CF(0, 5.4 + 5 * up, 0)
+				local cf = CFrame.lookAt(c, eye) * A(0, 0, i / n * pi * 2 + t * 0.2) * CF(0, 5.4 + 5 * up, 0)
 				G.put(s[1], cf * CF(-0.4, 0, 0))
 				G.put(s[2], cf * CF(0.4, 0, 0))
 				fadeAll(s, math.max(1 - up, gone))

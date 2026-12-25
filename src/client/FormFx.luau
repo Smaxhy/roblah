@@ -18,6 +18,7 @@
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local FormFx = {}
 
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -30,7 +31,6 @@ local function load()
 		X = G.X
 	end
 end
-local Forms = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Forms")) :: any
 
 -- ══ who looks like what ══════════════════════════════════════════════════════
 -- hue and accent; how its pieces move ("fan" and "flap": its two sides about the spine; "sway": the
@@ -79,7 +79,7 @@ function WEAR.fighter(D, hue, _accent)
 	-- (a torn war scarf, five tongues of it, the middle ones longest)
 	for i = 1, 6 do
 		local off = i - 3.5
-		D.leaf(V(0.62, 3.1 - math.abs(off) * 0.45, 0.12), CF(off * 0.34, 0.62, 0.62) * A(rad(-38), 0, rad(180 + off * 9)) * CF(0, 1.4, 0), hue:Lerp(Color3.new(), 0.25), hue:Lerp(Color3.new(), 0.48), Enum.Material.Fabric)
+		D.leaf(V(0.74, 4.6 - math.abs(off) * 0.6, 0.14), CF(off * 0.34, 0.75, 0.62) * A(rad(-46), 0, rad(180 + off * 11)) * CF(0, 2.1, 0), hue:Lerp(Color3.new(), 0.25), hue:Lerp(Color3.new(), 0.48), Enum.Material.Fabric)
 	end
 	D.leaf(V(1.2, 1.3, 0.5), CF(1.5, 1.15, 0) * A(0, 0, rad(-62)), rgb(66, 58, 62), hue:Lerp(Color3.new(), 0.3))
 end
@@ -87,34 +87,34 @@ function WEAR.mage(D, hue, accent)
 	-- (a broken ring of runes behind the head, six long shards)
 	for i = 1, 6 do
 		local a = i / 6 * pi * 2
-		D.leaf(V(0.42, 1.7, 0.14), CF(0, 1.9, 0.8) * A(0, 0, a) * CF(0, 1.75, 0), hue, accent:Lerp(hue, 0.5), Enum.Material.Glass)
+		D.leaf(V(0.56, 2.5, 0.16), CF(0, 1.9, 0.8) * A(0, 0, a) * CF(0, 2.4, 0), hue, accent:Lerp(hue, 0.5), Enum.Material.Glass)
 	end
 end
 function WEAR.assassin(D, hue, _accent)
 	for _, s in { -1, 1 } do
 		for i = 1, 3 do
-			D.leaf(V(0.42, 3.4 - i * 0.4, 0.1), CF(s * (0.25 + i * 0.16), 0.9, 0.6) * A(rad(-52 + i * 9), 0, rad(180 + s * i * 10)) * CF(0, 1.5, 0), rgb(46, 38, 62), hue:Lerp(Color3.new(), 0.45), Enum.Material.Fabric)
+			D.leaf(V(0.6, 5.2 - i * 0.6, 0.12), CF(s * (0.25 + i * 0.16), 0.9, 0.6) * A(rad(-62 + i * 10), 0, rad(180 + s * i * 11)) * CF(0, 2.3, 0), rgb(46, 38, 62), hue:Lerp(Color3.new(), 0.45), Enum.Material.Fabric)
 		end
 	end
 end
 function WEAR.tanker(D, hue, _accent)
 	for _, s in { -1, 1 } do
 		for i = 1, 3 do
-			D.leaf(V(1.5 - i * 0.2, 1.9, 0.4), CF(s * (1.25 + i * 0.3), 1.3 - i * 0.28, 0) * A(0, 0, -s * rad(34 + i * 22)), rgb(120, 112, 104):Lerp(hue, i * 0.1), rgb(82, 76, 74), Enum.Material.Metal)
+			D.leaf(V(1.9 - i * 0.2, 2.6, 0.5), CF(s * (1.35 + i * 0.36), 1.55 - i * 0.34, 0) * A(0, 0, -s * rad(34 + i * 22)), rgb(120, 112, 104):Lerp(hue, i * 0.1), rgb(82, 76, 74), Enum.Material.Metal)
 		end
 	end
 end
 function WEAR.ranger(D, hue, accent)
 	for _, s in { -1, 1 } do
 		for i = 1, 4 do
-			D.leaf(V(0.5, 1.4 + i * 0.42, 0.1), CF(s * 0.35, 1, 0.66) * A(rad(20 + i * 6), 0, -s * rad(28 + i * 17)) * CF(0, 1, 0), hue:Lerp(Color3.new(), 0.18), accent:Lerp(hue, 0.55), Enum.Material.Fabric)
+			D.leaf(V(0.66, 2.2 + i * 0.6, 0.12), CF(s * 0.35, 0.9, 0.66) * A(rad(16 + i * 5), 0, -s * rad(14 + i * 17)) * CF(0, 1.3 + i * 0.2, 0), hue:Lerp(Color3.new(), 0.18), accent:Lerp(hue, 0.55), Enum.Material.Fabric)
 		end
 	end
 end
 function WEAR.healer(D, hue, accent)
 	for i = 1, 8 do
 		local a = i / 8 * pi * 2
-		D.leaf(V(0.36, if i % 2 == 0 then 1.35 else 0.85, 0.12), CF(0, 2, 0.75) * A(0, 0, a) * CF(0, 1.55, 0), hue, accent, Enum.Material.SmoothPlastic)
+		D.leaf(V(0.46, if i % 2 == 0 then 2 else 1.2, 0.14), CF(0, 2, 0.75) * A(0, 0, a) * CF(0, if i % 2 == 0 then 2.15 else 1.75, 0), hue, accent, Enum.Material.SmoothPlastic)
 	end
 end
 
@@ -289,14 +289,16 @@ local function strip(ch: Model, b: any)
 		b.light:Destroy()
 	end
 	b.folder:Destroy()
-	;(require(script.Parent:WaitForChild("ReignFx")) :: any).form(ch, nil)
+	if b.worn.Parent then
+		b.worn:Destroy() -- (a Monarch's: client/ReignFx.form made it)
+	end
 	if not next(bodies) and running then
 		running:Disconnect()
 		running = nil
 	end
 end
 local function step(dt: number)
-	local cam = workspace.CurrentCamera
+	local cam = Workspace.CurrentCamera
 	local eye = cam and cam.CFrame.Position
 	for ch, b in bodies do
 		local root = b.root
@@ -326,9 +328,12 @@ local function step(dt: number)
 		-- (open in a third of a second, a little past it, and back)
 		local k = math.clamp(t / 0.34, 0, 1)
 		b.open = if k >= 1 then 1 else 1 + 2.2 * (k - 1) ^ 3 + 1.2 * (k - 1) ^ 2
-		local v = root.AssemblyLinearVelocity
-		local flat = V(v.X, 0, v.Z)
-		b.run = flat.Magnitude > 6
+		-- (how fast, from where they were: another Hunter's body has no speed of its own to ask for)
+		local here = root.Position
+		local pace = V(here.X - b.last.X, 0, here.Z - b.last.Z).Magnitude / math.max(1e-3, now - b.lastT)
+		b.last, b.lastT = here, now
+		b.pace += (math.min(pace, 60) - b.pace) * math.min(1, dt * 10)
+		b.run = b.pace > 6
 		place(b, t)
 		if now >= b.lookT then
 			b.lookT = now + 1
@@ -392,8 +397,9 @@ local function open(ch: Model, tier: number)
 	end
 	local b: any = {
 		tier = tier, look = look, root = root, folder = folder, at = clockNow(), open = 0, run = false, skip = 0,
-		mine = own, low = low, small = small, lookT = 0, wispT = clockNow() + 0.6, print = root.Position, foot = 1, fade = {},
+		mine = own, low = low, small = small, lookT = 0, wispT = clockNow() + 0.6, print = root.Position, last = root.Position, lastT = clockNow(), pace = 0, foot = 1, fade = {},
 	}
+	b.worn = worn
 	b.hubs = hang(root, worn :: Instance, look.move)
 	eyes(ch, folder, look, small)
 	folder.Parent = ch

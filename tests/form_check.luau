@@ -178,7 +178,7 @@ if want(2) then
 			send(player, "skill", { slot = "Q", aim = AIM })
 		end
 		if math.floor(t) % 12 == 0 and t % 1 < 0.5 then
-			w.counterStr = {} -- (a dodge at the last moment)
+			w.counterStr = os.clock() + 0.01 -- (a dodge at the last moment)
 		end
 		tick(0.5)
 		t += 0.5
