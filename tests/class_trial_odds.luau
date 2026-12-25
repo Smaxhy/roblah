@@ -6,7 +6,7 @@
 	minutes. It is a model of a player, not a
 	player: it says where the numbers sit, not how it feels.
 	Run: lune run tests/class_trial_odds            (say "why" for where they fall; "scan" to find
-	the trial.dmg a well-built Hunter beats half the time)
+	the trial.dmg a well-built Hunter beats half the time; "fit mage 0.5" to find hp, dmg and lead)
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -102,7 +102,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	if hands == "day" then
 		hands = day(R)
 	end
-	local lead = math.max(m.lead, def.trial.lead or 0)
+	local lead = math.min(math.max(m.lead, def.trial.lead or 0), def.trial.most or math.huge)
 	local php, pdmg = Scaling.pressure(lead)
 	local shp, sdmg = Scaling.party(6, 0, 0, true)
 	local HP = TUNE.CURVE_HP[6] * php * shp * def.trial.hp
@@ -530,12 +530,15 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						local parry = R() < 0.25
 						way.g = math.min(1, (way.g or 0) + (if parry then 0.34 else Ways.grudge(f.dmg * 0.78 * 0.6 / m.health)))
 						earn(if parry then Ways.EARN.parry + V.parryMp else V.blockMp)
+						if not parry then
+							u.hp -= math.min(f.dmg * m.taken * (if class == "tanker" then 0.22 else 0.3), full * cap) -- (what comes through a guard)
+						end
 					elseif rule == "answer" and R() < hands.answer * (if f.boss then 0.35 else 0.8) then
 						f.open = t + CT.OPEN
 					elseif rule == "block" and R() < hands.reads * (if f.boss then 0.5 else 0.85) then
 						-- (taken on a guard: a part of it comes through)
 						f.open = t + CT.OPEN
-						u.hp -= math.min(f.dmg * m.taken * 0.12, full * cap)
+						u.hp -= math.min(f.dmg * m.taken * (if class == "tanker" then 0.22 else 0.3), full * cap)
 					end
 				end
 				if f.big or f.boss then
@@ -600,6 +603,55 @@ for _, class in Rig.CLASSES do
 		for tier = 1, 3 do
 			local best, typical, top = measure(class, "earned", tier - 1), measure(class, "typical", tier - 1), measure(class, "best", tier - 1)
 			local tp = many(class, tier, top, "day")
+			if process.args[1] == "fit" then
+				-- (all three at once: their Health for how long it takes, their blows for a well-built
+				-- Hunter's half, and `lead`, who it is built for, for a typical one's one time in fourteen)
+				local T = Trials[class][tier].trial
+				-- (a third word: so many minutes more or less than that)
+				local minutes = ({ 3.9, 4.3, 4.8 })[tier] + (tonumber(process.args[3]) or 0)
+				T.most = math.floor(best.lead * 10 + 0.5) / 10 -- (a better build than it asks for is simply stronger than it)
+				local was = string.format("%.2f, %.2f, %.2f", T.hp, T.dmg, T.lead)
+				local function half()
+					local lo, hi = 0.6, 9
+					for _ = 1, 8 do
+						T.dmg = (lo + hi) / 2
+						if many(class, tier, best, "day") > 0.5 then
+							lo = T.dmg
+						else
+							hi = T.dmg
+						end
+					end
+				end
+				for round = 1, 2 do
+					for _ = 1, if round == 1 then 3 else 2 do
+						half()
+						local _, mins = many(class, tier, best, "day")
+						T.hp = math.clamp(T.hp * (minutes / math.max(1, mins)) ^ 1.5, 0.2, 4)
+					end
+					half()
+					N = 120
+					local lo, hi = 1, best.lead
+					for _ = 1, 6 do
+						T.lead = (lo + hi) / 2
+						if many(class, tier, typical, "day") > 0.07 then
+							lo = T.lead
+						else
+							hi = T.lead
+						end
+					end
+					T.lead = math.floor(T.lead * 20 + 0.5) / 20
+					N = 60
+				end
+				half()
+				T.hp, T.dmg = math.floor(T.hp * 100 + 0.5) / 100, math.floor(T.dmg * 100 + 0.5) / 100
+				N = 240
+				local at, mins, fell = many(class, tier, best, "day")
+				local typ, tmins = many(class, tier, typical, "day")
+				print(string.format("%s %d: hp = %.2f, dmg = %.2f, lead = %.2f, most = %.1f (was %s): earned %.0f%% in %.1f minutes, typical %.0f%% in %.1f, mashing %.0f%%, the best hands %.0f%%, the lesser %.0f%%, a perfect build %.0f%% (leads %.1f, %.1f, %.1f)", class, tier, T.hp, T.dmg, T.lead, T.most, was, at * 100, mins, typ * 100, tmins, many(class, tier, best, MASHER) * 100, many(class, tier, best, EXPERT) * 100, many(class, tier, best, SKILLED) * 100, many(class, tier, top, "day") * 100, best.lead, typical.lead, top.lead))
+				print("        fell in hall " .. fell)
+				N = 60
+				continue
+			end
 			if process.args[1] == "scan" then
 				-- (the size of their blows that a well-built Hunter beats half the time, at a few sizes of
 				-- their Health: a trial is five or six minutes, and a typical build loses it)

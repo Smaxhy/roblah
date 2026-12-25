@@ -1062,7 +1062,7 @@ function Dungeon.install(L: any)
 		if not ok or not m then
 			return nil
 		end
-		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead) end
+		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead,inst.storyDef and inst.storyDef.trial.most) end
         m.dungeon = inst.id
         m.dream = inst.dream -- (nothing for it, even if it falls as the Hunter wakes)
         room.formation=room.formation or setmetatable({},{__mode="k"})

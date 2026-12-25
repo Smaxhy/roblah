@@ -80,7 +80,7 @@ out.fighter = {
 		bossScale = 2.7,
 		trial = { tier = 2, hp = 1.25, dmg = 1.8, lead = 4.4, line = "A house built for one kind of guest: somebody who doesn't step back." },
 		stages = {
-			{ name = "The Doorway", goal = "hold", time = 40, radius = 13, alive = 4, dmg = 2.4, say = "Hold the doorway. Step out of the ring and it runs back.", tip = "Stay in the ring. Dodge along its edge, not out of it, and hit whoever steps in first." },
+			{ name = "The Doorway", goal = "hold", time = 34, radius = 13, alive = 4, dmg = 2.4, say = "Hold the doorway. Step out of the ring and it runs back.", tip = "Stay in the ring. Dodge along its edge, not out of it, and hit whoever steps in first." },
 			{ name = "The Anvil Room", goal = "duel", foes = { 1, 1 }, hp = 5.4, dmg = 2.8, kind = "minotaur_champion", rule = "heavy", say = "Light blows ring off it. Hit it like you mean it.", tip = "Heavy blows, or a string that ends on one. They're slow, so start them right after it has swung." },
 			{ name = "The Full Table", goal = "chain", count = 14, gap = 7, alive = 5, hp = 1.5, dmg = 2.4, say = "Fourteen in a row, no more than seven seconds apart. Miss one and you start again.", tip = "Hurt two or three before you finish one, so the next kill is always close." },
 			{ name = "The Narrow Stair", goal = "duel", foes = { 1, 1, 1 }, hp = 4.1, dmg = 2.8, kind = "dragonkin_knight", rule = "mix", rules = { "answer", "string", "heavy" }, each = true, say = "Three guards, one after another, and each one guards differently.", tip = "Watch the line at the top: it says what opens this one." },
@@ -111,7 +111,7 @@ out.fighter = {
 		stages = {
 			{ name = "Names You Know", goal = "duel", foes = { 1, 1, 1 }, hp = 4.4, dmg = 2.8, kind = "dragonkin_knight", rule = "mix", rules = { "answer", "string", "heavy" }, each = true, say = "Three duels. Everything the first two doors taught you.", tip = "Read the line at the top before you move: it says what opens this one." },
 			{ name = "The Long Swing", goal = "duel", foes = { 1, 1 }, hp = 4.8, dmg = 2.8, kind = "minotaur_champion", rule = "dash", say = "It won't let you walk up to it. Come in out of a dash.", tip = "Dash, and strike as you arrive. That blow opens it for three seconds; spend them well." },
-			{ name = "The Square", goal = "hold", time = 55, radius = 12, alive = 5, dmg = 2.4, say = "Hold the square. A minute is a long time.", tip = "Kill what's already in the ring first. The ones outside have to come to you." },
+			{ name = "The Square", goal = "hold", time = 40, radius = 12, alive = 5, dmg = 2.4, say = "Hold the square. A minute is a long time.", tip = "Kill what's already in the ring first. The ones outside have to come to you." },
 			{ name = "No Rest", goal = "chain", count = 20, gap = 6, alive = 6, hp = 1.5, dmg = 2.4, say = "Twenty in a row, six seconds apart.", tip = "Never finish the last one standing near you until the next is hurt." },
 			{ name = "Two of You", goal = "duel", foes = { 2 }, hp = 5.4, dmg = 2.8, kind = "dragonkin_knight", rule = "turn", say = "They fight the way you do, and take turns.", tip = "Only the marked one can be hurt. Use the other one's swing as your dodge." },
 			{ name = "The Place Where It Stopped" },

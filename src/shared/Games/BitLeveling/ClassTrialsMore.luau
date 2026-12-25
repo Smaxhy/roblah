@@ -50,7 +50,7 @@ out.mage = {
 		bossScale = 2.2,
 		trial = { tier = 2, hp = 1.22, dmg = 1.75, lead = 4.4, line = "Every spell in there is on fire. Take what you can carry." },
 		stages = {
-			{ name = "The Shelf by the Door", goal = "guard", thing = "shelves", what = "The shelves", time = 45, alive = 5, bite = 4, dmg = 2.3, say = "Keep them off the shelves. They want the paper, not you.", tip = "Hit one and it turns on you for a few seconds. Moves that reach everybody are worth the most here." },
+			{ name = "The Shelf by the Door", goal = "guard", thing = "shelves", what = "The shelves", time = 36, alive = 5, bite = 4, dmg = 2.3, say = "Keep them off the shelves. They want the paper, not you.", tip = "Hit one and it turns on you for a few seconds. Moves that reach everybody are worth the most here." },
 			{ name = "Read Aloud", goal = "duel", foes = { 1, 1 }, hp = 5, dmg = 2.8, kind = "dragonkin_flamecaller", rule = "cast", say = "It only listens to whole words. Moves, not bolts.", tip = "Open it with your cheapest move, then use the three seconds." },
 			{ name = "The Reading Rings", goal = "seals", count = 13, radius = 8, alive = 6, hp = 1.5, dmg = 2.4, say = "Thirteen, inside the lit ring. The ring is smaller than it was.", tip = "Gather them first. A pull or a slow at the ring is worth more than damage outside it." },
 			{ name = "The Three Lecterns", goal = "duel", foes = { 1, 1, 1 }, hp = 4, dmg = 2.8, kind = "dragonkin", rule = "mix", rules = { "far", "cast", "heavy" }, each = true, say = "Three teachers, and each one marks differently.", tip = "Read the line at the top: it says what opens this one." },
@@ -76,7 +76,7 @@ out.mage = {
 			{ name = "The First Line", goal = "duel", foes = { 1, 1, 1 }, hp = 4.3, dmg = 2.8, kind = "dragonkin_flamecaller", rule = "mix", rules = { "cast", "far", "heavy" }, each = true, say = "Three of them, and all you learned behind the first two doors.", tip = "Read the line at the top before you cast anything." },
 			{ name = "Falling Stars", goal = "seals", count = 15, radius = 8, alive = 6, hp = 1.6, dmg = 2.4, say = "Fifteen, each inside the lit ring.", tip = "Stand on the far side of the ring from them. Let the ring do the aiming." },
 			{ name = "The Named Ones", goal = "marks", count = 9, gap = 11, alive = 6, hp = 1.7, dmg = 2.4, say = "Only the marked one. Fell another, and you lose one.", tip = "Save a move that hits one foe for each mark. The wide ones will cost you here." },
-			{ name = "The Margin", goal = "hold", time = 50, radius = 13, alive = 5, dmg = 2.3, say = "Stay inside the line for as long as it takes to read.", tip = "Slow them at the edge. Dodge along the ring and not out of it." },
+			{ name = "The Margin", goal = "hold", time = 38, radius = 13, alive = 5, dmg = 2.3, say = "Stay inside the line for as long as it takes to read.", tip = "Slow them at the edge. Dodge along the ring and not out of it." },
 			{ name = "The Two Pens", goal = "duel", foes = { 2 }, hp = 5, dmg = 2.8, kind = "dragonkin_flamecaller", rule = "turn", say = "Two of them write one line. Only the marked one is open.", tip = "Turn when the mark turns. Keep your big move for right after it changes." },
 			{ name = "The Top of the Page" },
 		},
@@ -175,9 +175,9 @@ out.tanker = {
 		bossScale = 1.7,
 		trial = { tier = 1, hp = 0.96, dmg = 1.85, lead = 3.4, line = "There are people on that boat. You're the reason they get across." },
 		stages = {
-			{ name = "Loading", goal = "guard", thing = "ferry", what = "The ferry", time = 40, alive = 4, bite = 3.5, dmg = 2.8, say = "They go for the ferry. Make them go for you.", tip = "Provoke them. A foe you've hit or taunted leaves the ferry alone for a few seconds." },
+			{ name = "Loading", goal = "guard", thing = "ferry", what = "The ferry", time = 34, alive = 4, bite = 3.5, dmg = 2.8, say = "They go for the ferry. Make them go for you.", tip = "Provoke them. A foe you've hit or taunted leaves the ferry alone for a few seconds." },
 			{ name = "The Man at the Rope", goal = "duel", foes = { 1, 1 }, hp = 3.4, dmg = 3.4, kind = "minotaur_champion", rule = "block", say = "It's only open right after it hits your guard.", tip = "Raise your guard and face it. The moment it lands, let go and strike: you have three seconds." },
-			{ name = "The Landing", goal = "hold", time = 40, radius = 12, alive = 4, dmg = 2.8, say = "Stand on the landing until everybody is off.", tip = "Stay in the ring. Don't chase anybody." },
+			{ name = "The Landing", goal = "hold", time = 34, radius = 12, alive = 4, dmg = 2.8, say = "Stand on the landing until everybody is off.", tip = "Stay in the ring. Don't chase anybody." },
 			{ name = "The Middle of the River" },
 		},
 		keeper = {
@@ -196,10 +196,10 @@ out.tanker = {
 		bossScale = 2,
 		trial = { tier = 2, hp = 1.12, dmg = 2.05, lead = 4.4, line = "Four miles of wall, and one Tanker. They sent the right number." },
 		stages = {
-			{ name = "The Gap", goal = "hold", time = 45, radius = 11, alive = 5, dmg = 2.8, say = "There's a gap in the wall. Be the wall.", tip = "Stay in the ring. Your guard costs you nothing while you wait for the next swing." },
-			{ name = "The Gatehouse", goal = "guard", thing = "door", what = "The gate", time = 50, alive = 5, bite = 3.5, dmg = 2.8, say = "The gate is all that's left of the gatehouse. Keep it up.", tip = "Taunt them all as soon as they arrive, then keep hitting whoever lets go." },
+			{ name = "The Gap", goal = "hold", time = 36, radius = 11, alive = 5, dmg = 2.8, say = "There's a gap in the wall. Be the wall.", tip = "Stay in the ring. Your guard costs you nothing while you wait for the next swing." },
+			{ name = "The Gatehouse", goal = "guard", thing = "door", what = "The gate", time = 38, alive = 5, bite = 3.5, dmg = 2.8, say = "The gate is all that's left of the gatehouse. Keep it up.", tip = "Taunt them all as soon as they arrive, then keep hitting whoever lets go." },
 			{ name = "The Champions' Road", goal = "duel", foes = { 1, 1, 1 }, hp = 3.2, dmg = 3.3, kind = "minotaur_champion", rule = "mix", rules = { "block", "heavy", "answer" }, each = true, say = "They send three champions, one at a time.", tip = "Read the line at the top: it says what opens this one." },
-			{ name = "The Supply Cart", goal = "guard", thing = "cart", what = "The cart", time = 50, alive = 6, bite = 4, dmg = 2.8, say = "That cart is all the food there is. Six of them want it.", tip = "Don't finish the weak ones first. Every one you're holding is one that isn't biting the cart." },
+			{ name = "The Supply Cart", goal = "guard", thing = "cart", what = "The cart", time = 38, alive = 6, bite = 4, dmg = 2.8, say = "That cart is all the food there is. Six of them want it.", tip = "Don't finish the weak ones first. Every one you're holding is one that isn't biting the cart." },
 			{ name = "The Wall Itself" },
 		},
 		keeper = {
@@ -219,11 +219,11 @@ out.tanker = {
 		bossScale = 2.1,
 		trial = { tier = 3, hp = 1.04, dmg = 2.1, lead = 5.4, line = "It happened once, in one night, on this street. Somebody has to stand where they stood." },
 		stages = {
-			{ name = "The First Knock", goal = "guard", thing = "shelter", what = "The shelter", time = 50, alive = 5, bite = 3.5, dmg = 2.8, say = "There are children in that shelter. Nothing gets to it.", tip = "Taunt early. A foe that is looking at you isn't looking at the shelter." },
+			{ name = "The First Knock", goal = "guard", thing = "shelter", what = "The shelter", time = 38, alive = 5, bite = 3.5, dmg = 2.8, say = "There are children in that shelter. Nothing gets to it.", tip = "Taunt early. A foe that is looking at you isn't looking at the shelter." },
 			{ name = "The Big Ones", goal = "duel", foes = { 1, 1 }, hp = 3.9, dmg = 3.4, kind = "minotaur_champion", rule = "block", say = "Let them hit you. They open when they do.", tip = "Guard up, face it, and strike the moment it lands." },
-			{ name = "Both Ends of the Street", goal = "hold", time = 60, radius = 11, alive = 6, dmg = 2.7, say = "A minute in the middle of the street, with both ends open.", tip = "Turn your guard to whoever is swinging. Drink early, not late." },
+			{ name = "Both Ends of the Street", goal = "hold", time = 42, radius = 11, alive = 6, dmg = 2.7, say = "A minute in the middle of the street, with both ends open.", tip = "Turn your guard to whoever is swinging. Drink early, not late." },
 			{ name = "The Twins", goal = "duel", foes = { 2 }, hp = 4, dmg = 3.2, kind = "minotaur_champion", rule = "turn", say = "Two of them, and one is always covering for the other.", tip = "Only the marked one can be hurt. Block the other one and hit this one." },
-			{ name = "The Last Knock", goal = "guard", thing = "shelter", what = "The shelter", time = 60, alive = 7, bite = 3.5, dmg = 2.8, say = "They all come now. One more minute.", tip = "Save every taunt and every wide move for this. Let nothing stand still beside it." },
+			{ name = "The Last Knock", goal = "guard", thing = "shelter", what = "The shelter", time = 44, alive = 7, bite = 3.5, dmg = 2.8, say = "They all come now. One more minute.", tip = "Save every taunt and every wide move for this. Let nothing stand still beside it." },
 			{ name = "The Corner Where It Turned Back" },
 		},
 		keeper = {
@@ -294,7 +294,7 @@ out.ranger = {
 		stages = {
 			{ name = "The Last Trees", goal = "marks", count = 12, gap = 8, alive = 7, hp = 1.6, dmg = 2.3, say = "Twelve marks, eight seconds each.", tip = "Don't shoot through a crowd. Take two steps, and the line is clear." },
 			{ name = "Thin Air", goal = "duel", foes = { 1, 1 }, hp = 4.8, dmg = 2.8, kind = "duskcrown_stag", rule = "still", say = "There's hardly any air up here. Stand still, or you'll miss.", tip = "Dodge, plant your feet, breathe out, loose." },
-			{ name = "The Camp", goal = "guard", thing = "cart", what = "The camp", time = 45, alive = 5, bite = 3.5, dmg = 2.3, say = "That camp is the only way back down. Keep them off it.", tip = "One arrow each turns them on you. Then run them round in a circle." },
+			{ name = "The Camp", goal = "guard", thing = "cart", what = "The camp", time = 38, alive = 5, bite = 3.5, dmg = 2.3, say = "That camp is the only way back down. Keep them off it.", tip = "One arrow each turns them on you. Then run them round in a circle." },
 			{ name = "The Drop", goal = "duel", foes = { 1, 1 }, hp = 5, dmg = 2.8, kind = "dragonkin", rule = "far", say = "From twenty paces, with your back to the edge.", tip = "Circle. Always leave yourself one way out, and a dodge to take it." },
 			{ name = "Two Shadows", goal = "duel", foes = { 2 }, hp = 4.8, dmg = 2.8, kind = "ice_elf_rimesinger", rule = "turn", say = "Two shadows on the snow, and only one of them is real.", tip = "Hit the marked one. When the mark moves, so should you." },
 			{ name = "Above the Clouds" },
@@ -321,9 +321,9 @@ out.healer = {
 		bossScale = 2.4,
 		trial = { tier = 1, hp = 0.92, dmg = 1.6, lead = 3.4, line = "Three beds, one Healer, and no way out until morning." },
 		stages = {
-			{ name = "Three Beds", goal = "tend", count = 3, time = 45, drain = 2.2, bite = 6, alive = 3, dmg = 2.2, say = "Keep all three alive. Your heals reach the beds.", tip = "Heal when the worst one is at half, not at a tenth. Hit whatever gets close: it leaves the bed and comes for you." },
+			{ name = "Three Beds", goal = "tend", count = 3, time = 38, drain = 2.2, bite = 6, alive = 3, dmg = 2.2, say = "Keep all three alive. Your heals reach the beds.", tip = "Heal when the worst one is at half, not at a tenth. Hit whatever gets close: it leaves the bed and comes for you." },
 			{ name = "The Orderly", goal = "duel", foes = { 1, 1 }, hp = 3.2, dmg = 2.7, kind = "ice_elf_rimesinger", rule = "gift", say = "It only opens when you give something away. Heal, then strike.", tip = "Any heal will do, on yourself too. Then you have three seconds." },
-			{ name = "The Tent Flap", goal = "hold", time = 35, radius = 13, alive = 4, dmg = 2.2, say = "Keep the cold out. Stand in the way until the wind drops.", tip = "Stay in the ring and heal through it. You're the one Hunter who can." },
+			{ name = "The Tent Flap", goal = "hold", time = 30, radius = 13, alive = 4, dmg = 2.2, say = "Keep the cold out. Stand in the way until the wind drops.", tip = "Stay in the ring and heal through it. You're the one Hunter who can." },
 			{ name = "Before Morning" },
 		},
 		keeper = {
@@ -342,10 +342,10 @@ out.healer = {
 		bossScale = 2.4,
 		trial = { tier = 2, hp = 1.05, dmg = 1.7, lead = 4.4, line = "They shut both ends of the street. You're on the right side of it." },
 		stages = {
-			{ name = "Number Four", goal = "tend", count = 4, time = 50, drain = 2.3, bite = 6, alive = 4, dmg = 2.2, say = "Four beds in one room. All four of them.", tip = "Stand between the beds, so that one heal reaches them all." },
-			{ name = "The Pump", goal = "guard", thing = "cart", what = "The water", time = 45, alive = 5, bite = 3.2, dmg = 2.2, say = "It's the only clean water on the street. Keep them off it.", tip = "Hit each one once. They'll come for you instead, and you can take it." },
+			{ name = "Number Four", goal = "tend", count = 4, time = 40, drain = 2.3, bite = 6, alive = 4, dmg = 2.2, say = "Four beds in one room. All four of them.", tip = "Stand between the beds, so that one heal reaches them all." },
+			{ name = "The Pump", goal = "guard", thing = "cart", what = "The water", time = 35, alive = 5, bite = 3.2, dmg = 2.2, say = "It's the only clean water on the street. Keep them off it.", tip = "Hit each one once. They'll come for you instead, and you can take it." },
 			{ name = "The Bad Doctors", goal = "duel", foes = { 1, 1 }, hp = 3.8, dmg = 2.7, kind = "demon_warlock", rule = "gift", say = "They take. So give, and they've nothing to hold on to.", tip = "Heal, then strike for three seconds. Use your cheapest heal." },
-			{ name = "Number Nine", goal = "tend", count = 5, time = 50, drain = 2.5, bite = 6, alive = 4, dmg = 2.2, say = "Five beds now, and the lamp is going out.", tip = "Keep one heal back. Something always goes wrong at the end." },
+			{ name = "Number Nine", goal = "tend", count = 5, time = 42, drain = 2.5, bite = 6, alive = 4, dmg = 2.2, say = "Five beds now, and the lamp is going out.", tip = "Keep one heal back. Something always goes wrong at the end." },
 			{ name = "The End of the Street" },
 		},
 		keeper = {
@@ -365,11 +365,11 @@ out.healer = {
 		bossScale = 2.5,
 		trial = { tier = 3, hp = 1, dmg = 1.75, lead = 5.4, line = "Every Healer who ever came this far lost one. This is the one." },
 		stages = {
-			{ name = "The Morning Round", goal = "tend", count = 4, time = 50, drain = 2.5, bite = 6, alive = 4, dmg = 2.2, say = "Four beds before breakfast.", tip = "Stand in the middle. One good heal is worth four small ones." },
+			{ name = "The Morning Round", goal = "tend", count = 4, time = 36, drain = 2.5, bite = 6, alive = 4, dmg = 2.2, say = "Four beds before breakfast.", tip = "Stand in the middle. One good heal is worth four small ones." },
 			{ name = "The Ones Who Refuse", goal = "duel", foes = { 1, 1 }, hp = 4.2, dmg = 2.7, kind = "dragonkin_flamecaller", rule = "gift", say = "They only open to somebody who gives first.", tip = "Heal, then strike. Don't heal and then wait." },
-			{ name = "The Dispensary", goal = "guard", thing = "shelves", what = "The medicine", time = 50, alive = 6, bite = 3, dmg = 2.2, say = "Everything that's left to mend them with is on that shelf.", tip = "Hit each one once and lead them away from it." },
-			{ name = "The Long Shift", goal = "hold", time = 55, radius = 13, alive = 5, dmg = 2.2, say = "Nobody is coming to take over. Stand there.", tip = "You mend faster than they can hurt you. Don't let them chase you out of the ring." },
-			{ name = "All of Them at Once", goal = "tend", count = 6, time = 55, drain = 2.6, bite = 5.5, alive = 5, dmg = 2.2, say = "Six beds. You can't save everybody, they said.", tip = "Your widest heal first, your strongest for whoever is lowest." },
+			{ name = "The Dispensary", goal = "guard", thing = "shelves", what = "The medicine", time = 36, alive = 6, bite = 3, dmg = 2.2, say = "Everything that's left to mend them with is on that shelf.", tip = "Hit each one once and lead them away from it." },
+			{ name = "The Long Shift", goal = "hold", time = 38, radius = 13, alive = 5, dmg = 2.2, say = "Nobody is coming to take over. Stand there.", tip = "You mend faster than they can hurt you. Don't let them chase you out of the ring." },
+			{ name = "All of Them at Once", goal = "tend", count = 6, time = 42, drain = 2.6, bite = 5.5, alive = 5, dmg = 2.2, say = "Six beds. You can't save everybody, they said.", tip = "Your widest heal first, your strongest for whoever is lowest." },
 			{ name = "The Quiet Room" },
 		},
 		keeper = {
