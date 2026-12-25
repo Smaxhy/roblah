@@ -23,9 +23,9 @@ local Forms = {}
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
 	[0] = { mark = "S", word = "AWAKENING", time = 12, power = 1.3, cool = 0.3, mp = 0.35 },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35, by = { ranger = 1.6, healer = 1.2, assassin = 1.55 } },
-	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.2, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.1, mage = 1.1 } },
-	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.5, mage = 1.25, assassin = 1.2 } },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35, by = { ranger = 1.6, healer = 1.2, assassin = 1.35 } },
+	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.2, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.05, mage = 1.15 } },
+	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.4, mage = 1.15, assassin = 1.2 } },
 }
 -- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
 -- carry most of it, so the number itself is lower. `by`: a class whose own rule gives it more or less

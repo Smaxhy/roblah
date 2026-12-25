@@ -100,6 +100,21 @@ for _, r in rows do
 		h.advance(1.6)
 		shoot(who .. " " .. tier .. " behind", V(-5, 6.2, 12.6), V(0, 4.3, 0))
 		shoot(who .. " " .. tier .. " front", V(5, 5.4, -12), V(0, 4.3, 0))
+	elseif kind == "was" then
+		-- (what an upgraded form looked like before Hunter/Forms: a faint shell round the body, or a
+		-- Monarch's pieces hung on it at once. An S-rank with no upgrade had none)
+		if tier > 0 and not (reign and ReignFx.form(ch, tier)) then
+			local shell = roblox.Instance.new("Part")
+			shell.Shape = roblox.Enum.PartType.Cylinder
+			shell.Size = V(6.2, 3.4 + tier * 0.4, 3.4 + tier * 0.4)
+			shell.CFrame = roblox.CFrame.new(0, 3, 0) * roblox.CFrame.Angles(0, 0, math.rad(90))
+			shell.Color = roblox.Color3.fromRGB(120, 170, 255)
+			shell.Material = roblox.Enum.Material.Neon
+			shell.Transparency = 0.85
+			shell.Parent = h.workspace
+		end
+		h.advance(1.2)
+		shoot(who .. " " .. tier .. " before", V(8, 7.4, 13.5), V(0, 4.2, 0))
 	elseif kind == "aura" then
 		local CA = h.optional("CrownAura")
 		ch:SetAttribute("HunterLive", true)
@@ -138,6 +153,10 @@ for _, r in rows do
 		for _, t in times do
 			h.advance(t)
 			shoot(string.format("%s %d +%.2f", who, tier, t), V(16, 9, 22), V(0, 5, 0))
+		end
+		if opt.stay then
+			h.advance(times[#times] + 2.4)
+			shoot(who .. " " .. tier .. " stays", V(8, 7.4, 13.5), V(0, 4.2, 0))
 		end
 	else
 		local set = BEATS[who :: string]
