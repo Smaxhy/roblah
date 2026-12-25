@@ -864,10 +864,19 @@ if want(21) then
 	local st = be("blade_master", "fighter", 3)
 	check(st ~= nil and st.tier == 3 and A.byId[ID] and A.byId[ID].slot == "G", "a Monarch at SSS+", ID)
 	if st then
-		local GAPS = { 40, 300, 480, 900 }
-		local lost, wide = cast(V3.new(-74, 0, 74), GAPS)
+		-- (eight at each distance, so that a lucky blow doesn't decide it)
+		local gaps, lost = {}, { 0, 0, 0, 0 }
+		for _ = 1, 8 do
+			for _, g in { 40, 300, 480, 900 } do
+				table.insert(gaps, g)
+			end
+		end
+		local each, wide = cast(V3.new(-74, 0, 74), gaps)
+		for i, x in each do
+			lost[(i - 1) % 4 + 1] += x / 8
+		end
 		local said_ = string.format("%.0f, %.0f, %.0f, %.0f; said %s", lost[1], lost[2], lost[3], lost[4], tostring(wide and wide.city))
-		check(wide and wide.city and wide.city >= 500 and wide.city <= 700 and wide.radius <= A.ULT.most, "in the streets it goes 500 to 700 studs, and says both sizes", said_)
+		check(wide and wide.city and wide.city >= 500 and wide.city <= 700 and wide.radius < 200, "in the streets it goes 500 to 700 studs, and says both sizes", said_)
 		check(lost[1] > 0 and lost[2] > 0 and lost[3] > 0 and lost[4] == 0, "it reaches foes 300 and 480 studs away, not 900", said_)
 		check(lost[1] > lost[2] and lost[2] > lost[3], "the further off, the less it does", said_)
 		local crowd = {}
@@ -889,7 +898,7 @@ if want(21) then
 		check(lost[1] == 0 and lost[2] == 0 and lost[3] == 0 and lost[4] > 0, "never one of a Gate's, a duel's rival or a watcher", table.concat(lost, ", "))
 		-- (out of the streets: on open ground as far off as the islands are)
 		lost, wide = cast(V3.new(3000, 0, 3000), { 40, 300 })
-		check(lost[1] > 0 and lost[2] == 0 and wide and wide.city == nil, "past the city's edge it is as it was", tostring(lost[2]))
+		check(lost[1] > 0 and lost[2] == 0 and wide and wide.city == nil, "past the city's edge it is as it was", string.format("%.0f, %.0f, said %s %s", lost[1], lost[2], tostring(wide and wide.radius), tostring(wide and wide.city)))
 		local w = H.walking[player]
 		w.dungeon = 77
 		check(not H.inStreets(player), "in a Gate it is as it was")

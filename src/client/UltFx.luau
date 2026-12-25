@@ -1220,7 +1220,7 @@ end
 function HEART.physical(S, at, R, T, life)
 	local P, r = S.P, middle(S, R)
 	if P.arms == "stone" then
-		return HEART.earth(S, at, R, T, life)
+		HEART.earth(S, at, R, T, life)
 	elseif P.arms == "arrow" then
 		-- (one great arrow, and the air it came through; round somebody: a ring of them)
 		local n = if r > 0 then num(S, 6, 3) else 1
@@ -2741,7 +2741,7 @@ end
 -- That is drawn out of what you can see of a city: its sky, its streets with the light running down
 -- them, and a few shapes as high as its towers, standing at its crossroads. No more pieces than any
 -- other ultimate has: what the class draws at the middle is told to make do with what is left.
-local CITY_SHARE = 0.46
+local CITY_SHARE = 0.6
 local BLOCK_, FIRST = 148, -1258 -- (its crossroads: server/HunterLive/Map.line)
 local function crossing(p: Vector3): Vector3
 	return V(floor((p.X - FIRST) / BLOCK_ + 0.5) * BLOCK_ + FIRST, p.Y, floor((p.Z - FIRST) / BLOCK_ + 0.5) * BLOCK_ + FIRST)
@@ -2768,6 +2768,16 @@ local function cityWait(I: any, at: Vector3, R: number, seconds: number)
 	skyRing(S, at, 196, function(_, t)
 		return R * (0.62 - 0.36 * out3(t / T))
 	end, 34, { n = 6, least = 3, life = T + 0.6, a = open, c0 = P.hue, c1 = P.hot, le = 0.35, b = 1.9, spin = 0.5, span = 0.9 })
+	-- (the arms of the wheel, bent, running in to over your head)
+	for i = 1, num(S, 7, 3) do
+		local a0 = i / num(S, 7, 3) * 2 * pi
+		line(S, { t0 = T * 0.1, life = T * 0.9 + 0.5, soft = true, le = 0.2, b = 1.5, c0 = P.deep, c1 = P.hue, a = open, f = function(_, t)
+			local turn = a0 + 0.22 * t
+			local r0, r1 = R * (0.95 - 0.45 * out3(t / T)), R * 0.1
+			local p0, p1 = at + round(turn) * r0 + UP * 208, at + round(turn + 1.1) * r1 + UP * 190
+			return p0, p1, 10, 44, side(round(turn)) - round(turn) * 0.6, side(round(turn + 1.1)) * 0.4 - round(turn + 1.1), r0 * 0.35
+		end })
+	end
 	for i = 1, num(S, 8, 3) do
 		local foot = crossing(at + round(i * 2.4 + S.num) * R * (0.25 + 0.6 * sqrt(i / 9)))
 		line(S, { t0 = T * 0.15 + i * 0.05, life = T * 0.85, soft = true, le = 0.35, b = 1.8, c0 = P.hot, c1 = P.hue, a = { { 0, 0 }, { 0.3, 0.75 }, { 0.9, 0.9 }, { 1, 0 } }, f = function(k)
@@ -2789,10 +2799,22 @@ local function cityLand(I: any, at: Vector3, R: number, o: any)
 	end
 	-- (the front, as high as a house, all the way out: you see it come down the street)
 	local shown = { { 0, 0.7 }, { min(0.6, run / life), 1 }, { 0.82, 0.65 }, { 1, 0 } }
-	hoop(S, { at = at + UP * 7, r = r, w = 15, n = 12, least = 7, soft = true, span = 1.08, life = life, a = shown, c0 = P.hue, c1 = P.hot, le = 0.3, b = 1.9 })
-	hoop(S, { at = at + UP * 3, r = function(k, t)
-		return r(k, t) * 0.97
-	end, w = 24, n = 8, least = 0, soft = true, span = 1.1, life = life * 0.8, a = { { 0, 0.4 }, { 0.4, 0.75 }, { 1, 0 } }, c0 = P.deep, le = 0, b = 1 })
+	hoop(S, { at = at + UP * 7, r = r, w = 15, n = if o.small then 8 else 10, least = 6, soft = true, span = 1.08, life = life, a = shown, c0 = P.hue, c1 = P.hot, le = 0.3, b = 1.9 })
+	-- (its own shapes, taller than most of the towers, one after another as the front goes by)
+	local n = if o.small then num(S, 5, 2) else num(S, 9, 4)
+	for i = 1, n do
+		local foot = crossing(at + round(i * 2.4 + S.num + (o.turn or 0)) * R * (0.22 + 0.56 * sqrt((i - 0.5) / n)))
+		local far = V(foot.X - at.X, 0, foot.Z - at.Z)
+		if far.Magnitude < 60 then
+			foot += round(i * 2.4) * BLOCK_
+			far = V(foot.X - at.X, 0, foot.Z - at.Z)
+		end
+		local h = (if o.small then 120 else 160) + 90 * S.r()
+		local begins = if o.opens then far.Magnitude / R * run else 0.1 + far.Magnitude / R * run * 0.5
+		if begins < life - 0.6 then
+			MOTIF[P.element](S, foot, far.Unit, h, clamp(h * 0.2, 20, 44), min(life - begins, if stays > 0 then stays else 2.2), begins, i)
+		end
+	end
 	-- (out of the sky onto the middle of it, from over your head)
 	if not o.small then
 		line(S, { life = 1.1, soft = true, le = 0.3, b = 2, c0 = P.hue, c1 = P.hot, a = { { 0, 1 }, { 0.4, 0.9 }, { 1, 0 } }, f = function(k)
@@ -2803,31 +2825,20 @@ local function cityLand(I: any, at: Vector3, R: number, o: any)
 		end })
 		skyRing(S, at, 200, function(_, t)
 			return R * (0.16 + 0.6 * out3(t / 1.3))
-		end, 46, { n = 7, life = max(1.7, stays), a = { { 0, 0.4 }, { min(0.4, 0.5 / max(1.7, stays)), 1 }, { 0.8, 0.8 }, { 1, 0 } }, c0 = P.hue, c1 = P.deep, le = 0.25, b = 1.6, spin = 0.3 })
+		end, 46, { n = 6, least = 4, life = max(1.7, stays), a = { { 0, 0.4 }, { min(0.4, 0.5 / max(1.7, stays)), 1 }, { 0.8, 0.8 }, { 1, 0 } }, c0 = P.hue, c1 = P.deep, le = 0.25, b = 1.6, spin = 0.3 })
 	end
 	-- (down every street from where you stand)
 	local mid = crossing(at)
-	for i = 1, (if S.tier == "low" then 4 elseif S.tier == "base" then 6 else 8) do
+	for i = 1, (if o.small or S.tier == "low" then 4 else 6) do
 		local way = round(i * pi / 2)
-		local off = side(way) * (if i <= 4 then 0 elseif i <= 6 then BLOCK_ else -BLOCK_)
+		local off = side(way) * (if i <= 4 then 0 else BLOCK_)
 		local d = max(20, R * R - off:Dot(off)) ^ 0.5
-		stroke(S, mid + off + way * (if i <= 4 then 12 else 0) + UP * 1.2, mid + off + way * d * 0.94 + UP * 1.2, 7, 3, { life = min(life, 1.9), soft = true, le = 0.4, b = 1.9, c0 = P.hot, c1 = P.hue, grow = 0.8, a = { { 0, 1 }, { 0.6, 0.8 }, { 1, 0 } } })
+		stroke(S, mid + off + way * (if i <= 4 then 12 else 0) + UP * 1.2, mid + off + way * d * 0.94 + UP * 1.2, 9, 4, { life = min(life, 1.9), soft = true, le = 0.4, b = 1.9, c0 = P.hot, c1 = P.hue, grow = 0.8, a = { { 0, 1 }, { 0.6, 0.8 }, { 1, 0 } } })
 	end
-	-- (and its own shapes, as tall as towers, one after another as the front goes by)
-	local n = num(S, if o.small then 5 else 9, 3)
-	for i = 1, n do
-		local foot = crossing(at + round(i * 2.4 + S.num + (o.turn or 0)) * R * (0.24 + 0.58 * sqrt((i - 0.5) / n)))
-		local far = V(foot.X - at.X, 0, foot.Z - at.Z)
-		if far.Magnitude < 60 then
-			foot += round(i * 2.4) * BLOCK_
-			far = V(foot.X - at.X, 0, foot.Z - at.Z)
-		end
-		local h = 105 + 75 * S.r()
-		local begins = if o.opens then far.Magnitude / R * run else 0.1 + far.Magnitude / R * run * 0.55
-		if begins < life - 0.6 then
-			MOTIF[P.element](S, foot, far.Unit, h, clamp(h * 0.2, 14, 32), min(life - begins, if stays > 0 then stays else 2.1), begins, i)
-		end
-	end
+	-- (and the dark it pushes before it)
+	hoop(S, { at = at + UP * 3, r = function(k, t)
+		return r(k, t) * 0.97
+	end, w = 24, n = 6, least = 0, soft = true, span = 1.1, life = life * 0.8, a = { { 0, 0.4 }, { 0.4, 0.75 }, { 1, 0 } }, c0 = P.deep, le = 0, b = 1 })
 	Fx.light(at + UP * 14, P.hot, 6, 60, 60, 1.1)
 	kick(P, at, if o.small then 0.7 else 1.5)
 	if o.small then

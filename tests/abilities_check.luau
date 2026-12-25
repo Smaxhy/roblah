@@ -208,7 +208,7 @@ do
 		end
 		if string.find(ab.play or "", "^reign_.*_crown$") then
 			n += 1
-			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius <= Abilities.ULT.most
+			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius < 200
 			ok = ok and R >= 500 and R <= 700 and Abilities.cityShare(ab.radius, R, 0) == 1 and Abilities.cityShare(ab.radius, R, ab.radius) == 1
 			for d = ab.radius, R + 100, 25 do
 				local s = Abilities.cityShare(ab.radius, R, d)
