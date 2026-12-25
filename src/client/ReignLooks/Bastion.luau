@@ -46,10 +46,16 @@ return function(G: any): any
 	end
 	-- plates that keep in front of a body, `left` seconds
 	local function wall(d: any, I: any, T: any, key: string, left: number, n: number, far: number, arc: number)
-		local parts = {}
+		-- (each a tall shield with its point to the ground: two halves, and a boss in the middle)
+		local parts, rest = {}, {}
 		for i = 1, n do
 			local mid = i == math.ceil(n / 2)
-			table.insert(parts, G.solid({ Size = V(3, if mid then 9 else 7.4, 0.45), CFrame = CFrame.new(0, -500, 0), Color = if mid then PALE else GOLD, Material = Enum.Material.Metal, Transparency = 0.12 }, left + 1))
+			local tall = if mid then 9 else 7.4
+			for _, half in { { "fang", -0.95, GOLD }, { "tooth", 0.95, PALE }, { "disc", 0, if mid then PALE else STONE } } do
+				local disc = half[1] == "disc"
+				table.insert(rest, { i, tall, CFrame.new(half[2] :: number, if disc then tall * 0.22 else 0, if disc then -0.2 else 0) })
+				table.insert(parts, G.solid({ As = half[1], Size = if disc then V(1.5, 1.5, 0.5) else V(1.9, tall, 0.45), CFrame = CFrame.new(0, -500, 0), Color = half[3], Material = Enum.Material.Metal, Transparency = 0.08 }, left + 1))
+			end
 		end
 		T.stand(d, key, parts, left, function(h, _dt, t)
 			local r = G.root(d)
@@ -58,10 +64,11 @@ return function(G: any): any
 			end
 			local g = I.ground(r.Position)
 			local up = math.min(1, t / 0.18)
-			for i, p in h.parts do
+			for j, p in h.parts do
+				local i, tall = rest[j][1], rest[j][2]
 				local a = (i - (n + 1) / 2) * arc
 				local cf = CFrame.lookAt(g, g + V(r.CFrame.LookVector.X, 0, r.CFrame.LookVector.Z)) * CFrame.Angles(0, -a, 0)
-				p.CFrame = cf * CFrame.new(0, p.Size.Y / 2 - (1 - up) * 7, -far) * CFrame.Angles(math.rad(-5), 0, 0)
+				G.put(p, cf * CFrame.new(0, tall / 2 - (1 - up) * 7, -far) * CFrame.Angles(math.rad(-5), 0, 0) * rest[j][3])
 			end
 		end)
 	end
@@ -108,8 +115,8 @@ return function(G: any): any
 			for i = 1, 4 do
 				local a = i * math.pi / 2 + 0.78
 				local p = I.ground(I.at + V(math.cos(a), 0, math.sin(a)) * I.radius * 0.96)
-				table.insert(parts, G.solid({ Size = V(2, 11, 2), CFrame = CFrame.new(p + V(0, 5.5, 0)), Color = STONE, Material = Enum.Material.Slate }, (d.left or 8) + 1))
-				table.insert(parts, G.solid({ Size = V(2.8, 0.8, 2.8), CFrame = CFrame.new(p + V(0, 11.2, 0)), Color = GOLD, Material = Enum.Material.Metal }, (d.left or 8) + 1))
+				table.insert(parts, G.solid({ As = "rod", Size = V(2, 11, 2), CFrame = CFrame.new(p + V(0, 5.5, 0)), Color = STONE, Material = Enum.Material.Slate }, (d.left or 8) + 1))
+				table.insert(parts, G.solid({ As = "disc", Size = V(3.2, 0.8, 3.2), CFrame = CFrame.new(p + V(0, 11.2, 0)), Color = GOLD, Material = Enum.Material.Metal }, (d.left or 8) + 1))
 			end
 			T.stand(d, "roof", parts, d.left or 8)
 		end,
@@ -133,7 +140,7 @@ return function(G: any): any
 					local a = i / n * math.pi * 2
 					local r = ring * 11
 					table.insert(rest, CFrame.Angles(0, -a, 0) * CFrame.new(r, 0, 0) * CFrame.Angles(0, 0, math.rad(-ring * 6)))
-					table.insert(parts, G.solid({ Size = if ring == 0 then V(11, 3, 11) else V(10, 1.4, if ring == 1 then 9 else 10), CFrame = CFrame.new(0, -500, 0), Color = if ring == 1 then PALE else GOLD, Material = Enum.Material.Metal }, time + 1.5))
+					table.insert(parts, G.solid({ As = "disc", Size = if ring == 0 then V(12, 3, 12) else V(11.5, 1.4, 11.5), CFrame = CFrame.new(0, -500, 0), Color = if ring == 1 then PALE else GOLD, Material = Enum.Material.Metal }, time + 1.5))
 				end
 			end
 			local g = I.ground(I.at)
@@ -141,7 +148,7 @@ return function(G: any): any
 				local k = math.clamp(t / time, 0, 1)
 				local base = CFrame.new(g + V(0, 2 + 90 * (1 - k ^ 3), 0)) * CFrame.Angles(0, t * 0.5, 0)
 				for i, p in h.parts do
-					p.CFrame = base * rest[i]
+					G.put(p, base * rest[i])
 				end
 			end)
 		end,
@@ -154,15 +161,28 @@ return function(G: any): any
 	}
 	-- (a great shield's rim standing behind the shoulders, and a heavy skirt of plates)
 	local function form(_ch, root, tier)
-		local out = {}
-		local n = 3 + tier * 2
+		-- (the shield itself: a rim, a face, a boss, and studs all the way round)
+		local out, D = G.dresser(root)
+		local big = 3.6 + tier * 0.55
+		local cf = CFrame.new(0, 1.1, 0.95) * CFrame.Angles(math.rad(8), 0, 0)
+		D.add("disc", V(big, big, 0.2), cf, GOLD)
+		D.add("disc", V(big * 0.8, big * 0.8, 0.28), cf, PALE)
+		D.add("disc", V(big * 0.42, big * 0.42, 0.36), cf, GOLD)
+		D.add("ball", V(0.9, 0.9, 0.9), cf * CFrame.new(0, 0, 0.14), PALE)
+		local n = 6 + tier * 2
 		for i = 1, n do
-			local a = (i - (n + 1) / 2) * math.rad(150 / n)
-			table.insert(out, G.piece(root, V(1.05, 0.9, 0.24), CFrame.new(0, 0.6, 1.05) * CFrame.Angles(0, 0, -a) * CFrame.new(0, 2.6, 0), if i % 2 == 0 then PALE else GOLD))
+			local a = i / n * math.pi * 2
+			local out_ = cf * CFrame.Angles(0, 0, -a) * CFrame.new(0, big * 0.5, 0)
+			if i % 2 == 0 then
+				D.leaf(V(0.62, 0.95, 0.24), out_ * CFrame.new(0, 0.4, 0), GOLD, PALE)
+			else
+				D.add("ball", V(0.4, 0.4, 0.4), out_, PALE)
+			end
 		end
-		for i = 1, 4 do
-			local s = if i <= 2 then -1 else 1
-			table.insert(out, G.piece(root, V(0.24, 1.5, 0.9), CFrame.new(s * 1.15, -1.3, (i % 2 - 0.5) * 0.95) * CFrame.Angles(0, 0, s * math.rad(9)), if i % 2 == 0 then STONE else GOLD))
+		for _, s in { -1, 1 } do
+			for i = 1, 2 do
+				D.leaf(V(0.85, 1.9, 0.2), CFrame.new(s * 1.14, -1.45, (i - 1.5) * 0.9) * CFrame.Angles(0, s * math.pi / 2, 0) * CFrame.Angles(math.rad(8), 0, 0), if i == 1 then STONE else GOLD, PALE, nil, true)
+			end
 		end
 		return out
 	end

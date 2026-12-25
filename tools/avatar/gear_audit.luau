@@ -82,7 +82,7 @@ for _, a in Looks.ARMOR do
 		tierArmor += 1
 	end
 end
-print(string.format("MADE  rank sets: %d (6 classes x E..S), %d tier armours", sets, tierArmor))
+print(string.format("MADE  rank sets: %d (6 classes x E..S), %d tier armors", sets, tierArmor))
 local perClass = {}
 for _, a in Accessories.list do
 	local c = a.class or "general"
@@ -104,7 +104,7 @@ for _, f in creatorFields do
 	local list = Looks[Looks.FIELDS[f]]
 	inCreator += if type(list) == "table" then #list else 0
 end
-print(string.format("BEFORE the NEW LIFE creator listed %d options in %d fields; the rank sets, armour, back pieces, auras, marks and accessories were only in the HUNTER CREATOR, all of them at once", inCreator, #creatorFields))
+print(string.format("BEFORE the NEW LIFE creator listed %d options in %d fields; the rank sets, armor, back pieces, auras, marks and accessories were only in the HUNTER CREATOR, all of them at once", inCreator, #creatorFields))
 if okU and Unlocks then
 	local r = Unlocks.audit()
 	print(string.format("AFTER  starter (free): %d; by rank: %d; by age: %d; by a career: %d; by a quest or an achievement: %d; for Mana: %d; colours and the face's shapes free: %d", r.starter, r.rank, r.age, r.career, r.feat, r.mana, r.free))

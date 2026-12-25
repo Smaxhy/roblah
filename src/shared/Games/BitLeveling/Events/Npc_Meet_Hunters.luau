@@ -378,8 +378,8 @@ add(M({ npc = "npc_rafael_cruz", kind = "friend", bond = 30, weight = 4,
 }))
 add(M({ npc = "npc_kyunghee_myung", kind = "acquaintance", bond = 22, weight = 4,
 	when = { minAge = 17, district = "incheon", form = HUNTERS, flags = LIC },
-	title = "Second-Hand Armour",
-	text = "A gear shop near the port with racks of other people's armour and a woman behind the counter who tells you which guild every breastplate came from by its scratches, and which raid. 'Selling?' she says. 'Buying? Just looking? Everything's on sale. Nothing's on sale.'",
+	title = "Second-Hand Armor",
+	text = "A gear shop near the port with racks of other people's armor and a woman behind the counter who tells you which guild every breastplate came from by its scratches, and which raid. 'Selling?' she says. 'Buying? Just looking? Everything's on sale. Nothing's on sale.'",
 	yes = { label = "Sell your old guard", log = "She gave you a third more than anyone else would have. You suspect she still made a profit. You don't mind.", gains = { money = { 1, 3 } } },
 	no = { label = "Just look", log = "She talked the whole time you looked. You learned more about guild politics in ten minutes than in a year." },
 }))

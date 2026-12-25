@@ -177,6 +177,7 @@ local DANGER = {
 }
 Dungeon.DANGER = DANGER
 Dungeon.TUNING = {
+	NEWS_EVERY = 22, -- (seconds in a boss fight with no phase and no moment, and a weak point shows: BossGames.quick)
 	PACK = PACK, PACK_STORY = PACK_STORY, WAVES = WAVES, CURVE_HP = CURVE_HP, CURVE_DMG = CURVE_DMG, ELITES = ELITES,
 	ELITE_CHANCE = ELITE_CHANCE, AFFIXES = AFFIXES, SUPPORT = SUPPORT, TACTICS = TACTICS, Goals = DungeonGoals, BREATH = BREATH,
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
@@ -612,6 +613,7 @@ function Dungeon.install(L: any)
 	-- first of the party who came in), "{ally2}", "{boss}" (the boss's name) or "{you}" (the
 	-- Hunter's first name). The lines go to everyone inside (fx "story"), one after another.
 	-- (the game's story Gates and its practice Gates, in one table)
+	local Dream = (S.Content and S.Content.dream) or {} -- (Games/BitLeveling/Dream: the Gate a child dreams)
 	local storyDefs = {}
 	for _, src in { (S.Content and S.Content.storyDungeons) or {}, (S.Content and S.Content.practiceGates) or {} } do
 		for id, def in src do
@@ -910,7 +912,7 @@ function Dungeon.install(L: any)
 	D.alliesUp = alliesUp
 	-- (the long game counts it for everyone still in the raid: Progress.count)
 	local function countAll(inst: any, key: string, n: number?)
-		if not L.progCount then
+		if not L.progCount or inst.dream then
 			return
 		end
 		for player, st in inst.players do
@@ -1062,6 +1064,7 @@ function Dungeon.install(L: any)
 		end
 		if inst.kind~="practice" and not inst.practice and L.tuneMob then L.tuneMob(m,standing(inst),inst.rank,nil,inst.foe~=nil and inst.foe.answers==true,inst.storyDef and inst.storyDef.trial.lead) end
         m.dungeon = inst.id
+        m.dream = inst.dream -- (nothing for it, even if it falls as the Hunter wakes)
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
@@ -1494,6 +1497,8 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
+		m.model:SetAttribute("Size", m.bulk)
 		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
@@ -1547,6 +1552,7 @@ function Dungeon.install(L: any)
 		-- leave a boss with an ordinary monster's Health.
 		m.boss = true
 		local foe=inst.foe or {}
+		m.pierce = tonumber(foe.pierce)
 		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
@@ -1563,14 +1569,16 @@ function Dungeon.install(L: any)
 			m.def.dmg*=math.clamp(own.dmg/Monsters.RANK_DMG[own.rank],1.1,1.4)*Monsters.RANK_DMG[inst.rank]/own.dmg
 		end
 		local drill=type(inst.story)=="string" and string.sub(inst.story,1,9)=="practice_"
-		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
+		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice*(if inst.dream then Dream.BOSS else 1) else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
+		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*((foe.bossTilt or {})[inst.rank] or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
+		m.model:SetAttribute("Size", m.bulk)
 		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
@@ -1644,6 +1652,9 @@ function Dungeon.install(L: any)
 			dress("its way in", function()
 				way, secs, seen = entrance(inst, room.bossId, kind, false)
 			end)
+		end
+		if inst.storyDef then
+			secs = math.min(secs, 3) -- (a class trial's keeper, or a crown's: you came for the fight, and may come three times)
 		end
 		hold(inst, room, secs)
 		if inst.mood and D.turns then
@@ -2642,7 +2653,7 @@ function Dungeon.install(L: any)
 	end
 
 	local function rewardCrystals(inst: any, at: Vector3, n: number, floorY: number)
-		if L.dropCrystal then
+		if L.dropCrystal and not inst.dream then
 			n=if n>=4 then 2 else 1
             for i = 1, n do
 				local ang = i / n * math.pi * 2
@@ -2814,7 +2825,7 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Berserk", math.floor(k * 10 + 0.5) / 10)
 			end
 			if m.regenerating and now >= (m.regenStop or 0) and m.hum.Health < max then
-				m.hum.Health = math.min(max, m.hum.Health + max * 0.025 * dt)
+				Npcs.MonsterAI.mend(m, 0.025 * dt, true)
 				m.lastHp = m.hum.Health
 			end
 			if m.shielded and m.shieldAgain and now >= m.shieldAgain and (m.shieldHp or 0) <= 0 then
@@ -3711,6 +3722,9 @@ function Dungeon.install(L: any)
 	local CHEST_PAY = { 1, 2, 4, 8, 16, 40 }
 	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
+		if inst.dream then
+			return
+		end
 		local model = Instance.new("Model")
 		model.Name = if big then "BossChest" else "Chest"
 		local s = if big then 1.6 else 1
@@ -4022,6 +4036,13 @@ function Dungeon.install(L: any)
 		if not Next or not inst.raid or not host or byPlayer[host] ~= inst or not wasWalking[host] then
 			return false
 		end
+		for p in inst.players do
+			local s = S.sessions[p]
+			if s and inst.gateKey then
+				s.gatesDone = s.gatesDone or {}
+				s.gatesDone[inst.gateKey] = true -- (it stands a while yet: nobody is sent back into it)
+			end
+		end
 		local session = S.sessions[host]
 		local ok, inc = pcall(Next.find, host, session and session.gateSpot and session.gateSpot.Position, true)
 		if not ok or not inc then
@@ -4056,9 +4077,20 @@ function Dungeon.install(L: any)
 		local sign = ring2:FindFirstChildOfClass("BillboardGui")
 		local label = sign and sign:FindFirstChildOfClass("TextLabel")
 		if sign and label then
-			local okS, streak = pcall(Next.streak, lifeOfPlayer(host))
-			sign.Size = UDim2.fromOffset(260, if okS and streak then 76 else 56)
-			label.Text = "NEXT GATE\n" .. Next.word(inc) .. (if okS and streak then "\n" .. streak else "")
+			-- (and what one more brings, on a line of its own: the next level's gift, or the streak's pay)
+			local okP, pull = pcall(Next.pull, host)
+			sign.Size = UDim2.fromOffset(300, 82)
+			label.Size = UDim2.new(1, 0, 0, 56)
+			label.Text = "NEXT GATE\n" .. Next.word(inc)
+			if okP and pull then
+				local more = label:Clone()
+				more.Name = "Pull"
+				more.Position = UDim2.fromOffset(0, 58)
+				more.Size = UDim2.new(1, 0, 0, 24)
+				more.TextColor3 = Color3.fromRGB(255, 214, 120)
+				more.Text = pull
+				more.Parent = sign
+			end
 		end
 		local prompt = ring2:FindFirstChildOfClass("ProximityPrompt")
 		if prompt then
@@ -4145,6 +4177,11 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = outcome
+		if inst.maiden and L.taste then
+			for player in inst.players do
+				pcall(L.taste, player, nil)
+			end
+		end
 		inst.endedAt = os.clock()
 		if inst.forest and inst.lifeRefs then
 			for player in inst.players do -- (however it ended, nothing holds their place in there any more)
@@ -4171,11 +4208,14 @@ function Dungeon.install(L: any)
 			countAll(inst, "redClears", 1)
 		end
 		-- (the live city's long game: XP for a Gate cleared, pulled out of or lost)
-		if L.onFinish then
+		if L.onFinish and not inst.dream then
 			pcall(L.onFinish, inst, outcome)
 		end
 		local hostLife = inst.hostLife
 		local b = hostLife and hostLife.battle
+		if inst.dream and hostLife.gear and b then
+			hostLife.gear.weapon = b.dreamWas -- (awake: what was in their hands is gone)
+		end
 		if b then
 			local lives = {}
 			local alone = true
@@ -4217,7 +4257,7 @@ function Dungeon.install(L: any)
 							f.shareWord = string.format("You held out. Living through it pays %d%% of what both of them dead would have.", math.floor(inst.forest.share * 100 + 0.5))
 						end
 					end
-                    if st ~= "down" and life.alive then
+                    if st ~= "down" and life.alive and not inst.dream then
 						life.stats[sim.vital] = math.max(1, math.floor(max * math.max(ratio, if st == "down" then 0.05 else 0.02)))
 					end
 				end
@@ -4272,8 +4312,8 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER else 6)
-		if outcome == "won" then
+		inst.closeAt = os.clock() + (if inst.dream then Dream.wake elseif outcome == "won" then EXIT_AFTER else 6)
+		if outcome == "won" and not inst.dream then
 			pcall(exitGate, inst)
 		end
 		if inst.storyDef then
@@ -4651,6 +4691,13 @@ function Dungeon.install(L: any)
 					table.remove(gw.gateTurns, 1)
 				end
 				inst.mood = Dungeon.Turns.mood(rank, spec.seed, gw.gateMood)
+				-- (a Hunter's second and third Gate: the two best sights first: DungeonFirst.THEN)
+				if not D.forceTurn then
+					local mood = Dungeon.First.after(inst, HW.state(life).counts)
+					for _, m in Dungeon.Turns.MOODS do
+						inst.mood = if m.id == mood then m else inst.mood
+					end
+				end
 				gw.gateMood = if inst.mood then inst.mood.id else gw.gateMood
 			end)
 			if not ok then
@@ -4718,6 +4765,15 @@ function Dungeon.install(L: any)
 		end
 		b.physical = true
 		b.checkpoint = nil
+		-- (a child's dream of being a Hunter: that class's first weapon in hand; nothing in it is kept)
+		if b.dream then
+			inst.dream = true
+			local id = HW.weapons().gearId(Dream.WEAPONS[b.dream], 1, false)
+			life.gear = life.gear or {}
+			if life.gear.weapon ~= id then
+				b.dreamWas, life.gear.weapon = life.gear.weapon, id
+			end
+		end
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
 		if spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
@@ -5428,7 +5484,11 @@ function Dungeon.install(L: any)
 		inst.gameToldAt = now
 		fxTo(inst, "bossGame", { game = v })
 	end
-	local function startGame(inst: any, room: any, boss: any, phase: number, now: number)
+	-- (every way a boss mends counts toward one limit for the whole fight: MonsterAI.MEND)
+	D.mendBoss = function(m: any, share: number)
+		(require(script.Parent.MonsterAI) :: any).mend(m, share, true)
+	end
+	local function startGame(inst: any, room: any, boss: any, phase: number, now: number, quick: boolean?)
 		local m = boss.m
 		local root = m.model.PrimaryPart
 		if not BossGames or not root or hpOf(m) <= 0 then
@@ -5440,6 +5500,7 @@ function Dungeon.install(L: any)
 			def = boss.def or { name = boss.name, monster = boss.kind },
 			id = boss.id or boss.kind,
 			phase = phase,
+			quick = quick,
 			root = root,
 			center = layout.center,
 			floorY = layout.floorY,
@@ -5450,7 +5511,7 @@ function Dungeon.install(L: any)
 			seed = (tonumber(inst.id) or 1) * 31 + phase,
 			mend = function(share: number)
 				if hpOf(m) > 0 then
-					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * share)
+					D.mendBoss(m, share)
 				end
 			end,
 		})
@@ -5471,7 +5532,10 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Shield", 1)
 			end)
 		end
-		boss.nextPattern = math.max(boss.nextPattern or 0, g.endAt + 1.5)
+		boss.newsAt = now
+		if not quick then
+			boss.nextPattern = math.max(boss.nextPattern or 0, g.endAt + 1.5)
+		end
 		tellGame(inst, now)
 	end
 	local function endGame(inst: any, boss: any, res: any, now: number)
@@ -5517,7 +5581,7 @@ function Dungeon.install(L: any)
 				hum.Health = math.max(1, hum.Health - hum.MaxHealth * e.burst)
 			end
 			if e.heal then
-				hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * e.heal)
+				D.mendBoss(m, e.heal)
 			end
 			if e.buff then
 				m.def.dmg *= e.buff
@@ -5532,8 +5596,10 @@ function Dungeon.install(L: any)
 			end
 		end
 		BossGames.stop(g)
-		inst.gameLast = { kind = g.kind, won = e.won == true, timedOut = res and res.timedOut or nil, at = now }
-		fxTo(inst, "bossGame", { game = false, result = { kind = g.kind, won = e.won == true, line = e.line } })
+		boss.newsAt = now
+		inst.gameLast = { kind = g.kind, won = e.won == true, quick = g.quick, timedOut = res and res.timedOut or nil, at = now }
+		-- (a quick one missed goes without a word)
+		fxTo(inst, "bossGame", { game = false, result = if g.quick and not e.won then nil else { kind = g.kind, won = e.won == true, line = e.line } })
 		tell(inst)
 	end
 	local function stepGame(inst: any, boss: any, now: number)
@@ -5729,7 +5795,7 @@ function Dungeon.install(L: any)
 					local p = root.Position
 					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
                     local chance = if m.boss then 1 elseif m.mid then .55 elseif m.elite then .28 else .075
-                    if L.dropCrystal and not m.summoned and math.random()<chance then
+                    if L.dropCrystal and not inst.dream and not m.summoned and math.random()<chance then
                         L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil)
                     end
 				end
@@ -5864,6 +5930,27 @@ function Dungeon.install(L: any)
 						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
 					end
+					-- (a life's first Gate: their Ultimate wakes for one press; the boss's own moment waits for it)
+					if inst.maiden and L.taste then
+						local by = Dungeon.First.TASTE
+						inst.gameAt = if inst.gameAt then inst.gameAt + by.first else nil
+						boss.nextPattern = math.max(now + held + 2.5, now + 1.5)
+						task.delay(held + 0.4, function()
+							for _, player in if inst.done then {} else standing(inst) do
+								local ok, has = pcall(L.taste, player, by)
+								if ok and has then
+									L.event:FireClient(player, { fx = "story", who = "", line = by.line, tone = "good" })
+								end
+							end
+						end)
+					end
+				end
+				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)
+				boss.newsAt = if boss.newsAt and boss.newsPhase == boss.phase then boss.newsAt else now
+				boss.newsPhase = boss.phase
+				if BossGames and inst.raid and not inst.maiden and not boss.mid and not inst.game and not inst.gameAt and now - boss.newsAt >= Dungeon.TUNING.NEWS_EVERY
+					and (m.busyUntil or 0) <= now and not m.gameShield and now >= (boss.open or 0) then
+					startGame(inst, room, boss, boss.phase, now, true)
 				end
 				if BossGames and not boss.mid and (inst.game or inst.gameAt) then
 					stepGame(inst, boss, now)
@@ -5895,12 +5982,13 @@ function Dungeon.install(L: any)
 		local runEnd = if room.event == "collapse" then room.collapseAt elseif room.event == "gauntlet" then room.runAt else nil
 		if runEnd and inst.raid and not room.runDone then
 			local here = G.posIn(inst, room)
-			local through = #here > 0
+			local over = 0
 			for _, p in here do
-				if not beyondExit(room.layout, p) then
-					through = false
-				end
+				over += if beyondExit(room.layout, p) then 1 else 0
 			end
+			-- (a friend who stands still at the entrance holds nobody up: six seconds, and it goes on)
+			room.firstOver = if over > 0 then room.firstOver or now else nil
+			local through = over > 0 and (over == #here or now - room.firstOver >= 6)
 			if through or now >= runEnd + (if room.event == "gauntlet" then 1.5 else 0) then
 				room.runDone = true
 				for _, m in room.monsters do
@@ -7213,6 +7301,30 @@ function Dungeon.install(L: any)
 			end,
 			send = function(inst: any, fx: string, d: any)
 				fxTo(inst, fx, d)
+			end,
+			-- (a share of a Hunter's Health back, and their mana at many times its pace for a moment)
+			mend = function(inst: any, player: Player, share: number, mana: number?)
+				local ch = player.Character
+				local h = ch and ch:FindFirstChildOfClass("Humanoid")
+				local root = rootOfPlayer(player)
+				if not ch or not h or h.Health <= 0 then
+					return
+				end
+				local n = math.min(h.MaxHealth - h.Health, h.MaxHealth * share)
+				if n >= 1 then
+					h.Health += n
+					if root then
+						fxTo(inst, "potion", { player = player.UserId, at = v3t(root.Position), amount = math.floor(n) })
+					end
+				end
+				if mana and mana > 1 then
+					ch:SetAttribute("ManaSurge", mana)
+					task.delay(4, function()
+						if ch.Parent and ch:GetAttribute("ManaSurge") == mana then
+							ch:SetAttribute("ManaSurge", nil)
+						end
+					end)
+				end
 			end,
 		}
 		D.goals = DungeonGoals.install(hands)

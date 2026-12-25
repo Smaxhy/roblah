@@ -368,7 +368,7 @@ return {
 	{
 		id = "b15_rcorp_rhino",
 		title = "The Rhino",
-		text = "The Rhino comes round the corner on foot, which is worse than anything with wheels: an R Corp soldier in armour the size of a shop front, a hammer on its back, a team callsign painted on its chest. It lowers its head.",
+		text = "The Rhino comes round the corner on foot, which is worse than anything with wheels: an R Corp soldier in armor the size of a shop front, a hammer on its back, a team callsign painted on its chest. It lowers its head.",
 		weight = 0,
 		tags = BOSS,
 		scene = { set = "street", time = "night", title = "The Rhino", kicker = "R Corp", line = "Hostile confirmed. Rhino engaging.", other = { name = "The Rhino", foe = "rcorp_rhino" } },
@@ -377,7 +377,7 @@ return {
 				label = "Fight the Rhino", battle = "rcorp_rhino",
 				hint = "A boss of R Corp. Every hit shakes you apart.",
 				clash = boss("The Rhino", "rcorp_rhino", { id = "tremor", potency = 3 }),
-				win = { strength = 4, gear = "b15_rhino_plate", rep = { wings = -20 }, setFlags = { "b15_slew_rhino", "bl_trophy" }, chronicle = "b15_act_rhino", log = "It went down like a building and lay there, armour ticking as it cooled. The team pulled out. They left a plate of its armour in the road." },
+				win = { strength = 4, gear = "b15_rhino_plate", rep = { wings = -20 }, setFlags = { "b15_slew_rhino", "bl_trophy" }, chronicle = "b15_act_rhino", log = "It went down like a building and lay there, armor ticking as it cooled. The team pulled out. They left a plate of its armor in the road." },
 				lose = { health = { -44, -28 }, condition = "broken_ribs", cause = "Charged down by R Corp's Rhino", log = "It didn't swing the hammer. It didn't need to." },
 			},
 			{

@@ -461,6 +461,11 @@ local function render(plan,code,k,base,side,h,tint)
         p.Shape=if i%2==0 then Enum.PartType.CornerWedge else Enum.PartType.Wedge
         p.Material=if lit then Enum.Material.Neon else Enum.Material.Slate
         p.Color=if lit then tint:Lerp(Color3.new(1,1,1),.35) else tint:Lerp(Color3.new(.05,.05,.08),.66)
+        if lit then
+            -- (a splinter of light: a tapering Beam along it, never a lit wedge)
+            p.Size=Vector3.new(.1,1,.1)*h
+            pcall(function() (require(script.Parent:WaitForChild("FxShipped")) :: any).wear(p) end)
+        end
         p.Parent=folder
         plan.props[i]=p
     end

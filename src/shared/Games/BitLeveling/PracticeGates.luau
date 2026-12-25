@@ -42,4 +42,7 @@ for r = 1, 6 do
 	}
 end
 
+-- (the child's dream of being a Hunter: safe like these, walked once at six: Dream.luau)
+gates.practice_dream = (require(script.Parent:WaitForChild("Dream")) :: any).gate
+
 return gates

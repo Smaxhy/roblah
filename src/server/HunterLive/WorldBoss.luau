@@ -48,7 +48,7 @@ WorldBoss.ROSTER = {
 	{ id = "hollowcoil", kind = "sand_wyrm", scale = 3, name = "Hollowcoil", title = "the Wyrm Under the Street", status = "stun", lines = { "It coils through the broken road.", "The street buckles in waves around it." } },
     {id="cathedral",kind="sunken_citadel",scale=2.1,name="Salt Cathedral",title="the City Below",status="stun",lines={"The plates of its shell grind together.","A drowned bell sounds beneath the road."}},
     {id="tessera",kind="prism_mother",scale=2.4,name="Tessera",title="the Glass Brood",status="chill",lines={"A web of ice runs between the lamps.","Every shard reflects a different street."}},
-    {id="kiln",kind="furnace_train",scale=2.15,name="Kiln",title="the Engine Below",status="burn",lines={"The rails turn white with heat.","The pavement splits beneath its armour."}},
+    {id="kiln",kind="furnace_train",scale=2.15,name="Kiln",title="the Engine Below",status="burn",lines={"The rails turn white with heat.","The pavement splits beneath its armor."}},
     {id="lastwinter",kind="winter_packlord",scale=2.65,name="Last Winter",title="the Voice of the Pass",status="chill",lines={"The howl bounces off the apartments.","Frost closes over the rooftops."}},
 	-- (the high levels: RAID world bosses, too strong to face alone: a lone Hunter's blows
 	-- bite much less, RAID_TAKE, so it takes the city together)

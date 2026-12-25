@@ -98,7 +98,7 @@ reign("wildheart", {
 
 -- ══ MAGE ═════════════════════════════════════════════════════════════════════
 reign("arcanist", {
-	{ "annulment_line", "Line of Annulment", "Q", "needle", "A beam thinner than a thread. It goes through armour, walls and barriers alike.", { range = 150, power = 1.4 } },
+	{ "annulment_line", "Line of Annulment", "Q", "needle", "A beam thinner than a thread. It goes through armor, walls and barriers alike.", { range = 150, power = 1.4 } },
 	{ "page_turn", "Page Turn", "E", "blink", "Turn the page and you're somewhere else.", { range = 50, radius = 12, power = 1.1 } },
 	{ "hundred_lines", "Hundred-Line Volley", "R", "barrage", "Circles open in rows behind you, and beam after beam falls in layers.", { count = 24, range = 100, power = 1.1 } },
 	{ "sealing_script", "Sealing Script", "R", "bind", "Lines of writing wrap a monster and lock it in place.", { stun = 3, weaken = true, duration = 8 } },

@@ -1780,6 +1780,26 @@ has kegs or a gong about one time in three, and the boss is found hurt, asleep o
 runs of five (`Turns.MOODS`). Not in a first Gate, a story's, a trial's, a Red Gate or a Double Dungeon. The mod
 menu's "Go straight inside" picks one ("In the halls"); tests: `D.forceTurn`, `tests/gate_turns_check`.
 
+**Never a Gate without one** (E to B; one in fifty at A): the goal holds 40% of the halls
+(`DungeonGoals.TUNE.share`), an ambush, a surge, a collapse or a corridor gives way when a Gate has fewer free
+halls than `Turns.TUNE.least`, and if there is still none the goal gives up its last hall. Whoever changes
+`DungeonBuilder.HALLS` or the events should count again (`tests/gate_turns_check boss` opens five Gates).
+
+**What only this place does** (`HunterLive/DungeonOwn.luau`): every one of the 67 kinds of place has one thing no
+other has, with its own name, line and look, in one hall of nearly every run (with two or more
+free halls always, with one in seven of ten). Twelve ways of working under them (`Own.HOW`): something on rails you call,
+a shake that drops things, a light that mends you, pods, a mouth under the floor, a gust, a blow the walls give
+back, the fallen who get up for you, one picked out in the light, a beat in the floor, a wheel of three spins, a
+bell that holds everyone but you. Each one wounds what is in the hall by a share of its Health, so it helps the
+weakest Hunter as much as the strongest (`Own.TUNE`). Four of them can be in a boss's room (`Own.BOSS`).
+
+**Six kinds of place added on 24 December**, each a theme file in `HunterLive/Themes`, a boss, a mid boss and one
+of the ways above: the fair (E, D), the night school (E to C), the ship that didn't sink (D to B), the empty
+opera house (C to A), the night observatory (B to S) and the glass of hours (A, S). A new kind needs: the
+theme file, a line in `DungeonPlaces`, `PlaceKin.LIKE` (which older kind lends it its small tables), its bosses in
+`BossLooks`, `BossBook`, `EncounterScore`, and its own thing in `DungeonOwn`; `tests/gate_turns_check own` and
+`tests/dungeon_types_check` say what is missing.
+
 ## 23. The pace: from one fight to the next
 
 What a player waits for, walks through or presses for nothing, and the tests that keep it short.
@@ -1803,3 +1823,24 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   seconds at a time; `year` counts the life side's presses), `tests/next_gate_check` goes from one Gate to the
   next, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
   (a person's reading speed is a model), `tests/kill_run_check` the run.
+
+## 24. Every monster, boss and ride is a model of its own
+
+All of them are drawn in headless Blender by `tools/blender/mk_*.py` and travel inside the place as data
+(`Hunter/MonsterPack`, generated: never edit or merge it by hand, run the packer again).
+
+- **A kind's design** is one function in a family's file (`mk_fam_*.py`, `@design("grey_wolf")`), put together from
+  bodies (`mk_bodies`), heads (`mk_heads`), clothes and armour (`mk_wear`) and gear (`mk_gear`). Bosses are in
+  `mk_fam_boss1` to `boss6` (`tb_` a place's own, `mid_` the ones halfway, `wb_` the world bosses, `ws_` and `hc_` the
+  stories'), rides and mounts in `mk_fam_rides`. A piece with `phase=2` shows from a boss's second half on.
+- **Look at it**: `python mk_view.py goblin out.png`; every kind on one sheet: `python mk_all.py out.jpg`.
+- **Pack it**: `python mk_kinds.py pack` (only what changed is done again; `MK_CACHE` is where it remembers).
+- **In the game** `Hunter/MonsterKit` builds the joints and about twenty plain blocks shaped like it on the server;
+  each client puts the meshes over them when it first sees that kind, 3 milliseconds a frame, the nearest first.
+  Far off, on Low, and where a place may not build meshes, the blocks stay: always whole, never bare.
+  The joints are the same Motor6Ds as ever, so `client/MonsterAnim`, `MonsterMoves` and `ColossusAnim` move them.
+- **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
+  is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
+  Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
+- **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
+  half that shows), `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.

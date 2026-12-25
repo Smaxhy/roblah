@@ -47,7 +47,7 @@ local SLOT = {
 	arm = { name = "Augment arm", icon = "stat.strength" }, -- (v0.17)
 	-- (BitLeveling's slots)
 	weapon = { name = "Weapon", icon = "misc.fight" },
-	armor = { name = "Armour", icon = "tab.you" },
+	armor = { name = "Armor", icon = "tab.you" },
 	ride = { name = "Ride", icon = "act.bike" },
 	home = { name = "Home", icon = "act.house" },
 	-- (builds: what's worn, Hunter/Wearables)
@@ -587,7 +587,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 	})
 	-- (the piece itself, on what a rarity's light falls on)
 	if item and item.id then
-		local stage = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelLo:Lerp(r.color, 0.16), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 0, ZIndex = 3, Parent = tile }, { Kit.corner(6) })
+		local stage = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelLo:Lerp(r.color, 0.16), BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 0, ZIndex = 3, Parent = tile }, { Kit.corner(Theme.radius.tag) })
 		ItemPreview.lazy(stage, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 4 })
 	end
 	-- (every line wraps and the tile grows: the rows of the grid stand as tall as their tallest)
@@ -843,7 +843,7 @@ end
 -- ── the Workshop ───────────────────────────────────────────────────────────
 
 -- the shop's tabs: one per kind of thing the pack sells (its gear slots), then sets
-local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armour", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
+local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armor", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
 local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tank", ranger = "Ranger", healer = "Healer" }
 local CLASS_ORDER = { "fighter", "assassin", "ranger", "mage", "tanker", "healer" }
 local GRADES = { "E", "D", "C", "B", "A", "S" }
@@ -1051,7 +1051,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			more.Parent = sheet.content
 		end
 		if #list == 0 then
-			Kit.empty(sheet.content, "What you can buy goes here. Each year brings more.", nextOrder(), "year")
+			Kit.empty(sheet.content, "What you can buy goes here. Each year brings more.", nextOrder(), nil, "shop")
 		end
 	end
 	fill()

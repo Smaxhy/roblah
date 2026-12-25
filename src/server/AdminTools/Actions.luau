@@ -328,7 +328,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "titleAll", g = "items", n = "Every title", me = true, p = { op = "title", id = "all" } })
 		add({ id = "ride", g = "items", n = "Rides", w = "bike car helicopter mount", list = "rides", each = "Ride: %s", me = true, p = { op = "ride" } })
 	end
-	add({ id = "gear", g = "items", n = "Any other item", s = "Clothes, charms, tools.", w = "gear armour armor", list = "gear", each = "Item: %s", me = true, p = { op = "gear" } })
+	add({ id = "gear", g = "items", n = "Any other item", s = "Clothes, charms, tools.", w = "gear armor armor", list = "gear", each = "Item: %s", me = true, p = { op = "gear" } })
 
 	-- ── Players ──
 	if hunter then

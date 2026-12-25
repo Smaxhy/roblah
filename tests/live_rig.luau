@@ -143,13 +143,15 @@ function LiveRig.boot(opts: any?): any
 		end
 		return table.unpack(out, 1, out.n)
 	end
+	-- (one function for every wrapper: two tables are only ever compared by a `__eq` they share)
+	local function same(a, b)
+		return unwrap(a) == unwrap(b)
+	end
 	function wrap(real)
 		local proxy = {}
 		REAL[proxy] = real
 		return setmetatable(proxy, {
-			__eq = function(a, b)
-				return unwrap(a) == unwrap(b)
-			end,
+			__eq = same,
 			__index = function(_, k)
 				if k == "Emit" then
 					return function() end

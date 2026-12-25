@@ -55,8 +55,9 @@ Goals.DEFS = {
 }
 Goals.order = { "clear", "lamps", "thief", "pup", "stones", "captives", "hoard", "source", "carry", "sleepers", "seal", "hunt", "feud", "escort", "fall", "follower", "siege", "stalker" }
 Goals.TUNE = {
-	share = 0.5, -- (of the halls, the ones the goal holds)
+	share = 0.4, -- (of the halls, the ones the goal holds: two of a C-rank Gate's five, so the rest have room for something else)
 	most = 5,
+	waitFor = 6, -- (a hall you cross: the first one over waits this long for the rest)
 	lampFor = 2.2, freeFor = 1.6, liftFor = 2.5, digFor = 2, -- (seconds beside it)
 	captiveClock = 75, thiefClock = 42, feudClock = 45,
 	takeFor = 1.3, leaveFor = 1.5, piles = 4, -- (the hoard)
@@ -202,6 +203,16 @@ function Goals.install(X: any): any
 			end
 		end
 		return out
+	end
+	-- everyone is through the far door, or somebody has been for T.waitFor seconds: a friend who
+	-- stands still at the entrance holds nobody up
+	local function across(room: any, here: { any }, now: number): boolean
+		local n = 0
+		for _, w in here do
+			n += if X.beyond(room.layout, w.at) then 1 else 0
+		end
+		room.firstOver = if n > 0 then room.firstOver or now else nil
+		return n > 0 and (n == #here or now - room.firstOver >= T.waitFor)
 	end
 	local function nearest(list: { any }, p: Vector3): (any, number)
 		local best, bd = nil, math.huge
@@ -1171,11 +1182,7 @@ function Goals.install(X: any): any
 					end
 				end
 			end
-			local through = #here > 0
-			for _, w in here do
-				through = through and X.beyond(room.layout, w.at)
-			end
-			if through then
+			if across(room, here, now) then
 				X.say(inst, "Not one of them stirred.", "party")
 				win(inst, room, true)
 			end
@@ -1579,11 +1586,7 @@ function Goals.install(X: any): any
 				end
 			end
 			local here = people(inst)
-			local through = #here > 0
-			for _, w in here do
-				through = through and X.beyond(room.layout, w.at)
-			end
-			if through then
+			if across(room, here, now) then
 				win(inst, room, true)
 			elseif front >= task.len then
 				lose(inst, room, "The last of the floor goes. You land hard, but you land.")

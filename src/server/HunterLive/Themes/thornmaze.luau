@@ -7,7 +7,8 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local HEDGE, ROSE, THORN = rgb(40, 76, 44), rgb(230, 40, 70), rgb(60, 40, 34)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 10, 20) else rgb(40, 20, 44), if b.red then rgb(120, 30, 40) else rgb(110, 60, 80))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 10, 20) else rgb(62, 42, 96), if b.red then rgb(120, 30, 40) else rgb(204, 112, 128), 70)
+		K.skyline(b, mid, size, rooms[1].floorY, { far = rgb(122, 72, 112), near = rgb(66, 44, 76), disc = rgb(255, 226, 214), cloud = rgb(255, 176, 170), red = b.red })
 		local r = b.rand
 		for _ = 1, 5 do
 			b:deco(V3(r(40, 80), 0.4, r(8, 16)), CFrame.new(mid.X + r(-size.X / 3, size.X / 3), mid.Y - r(6, 14), mid.Z + r(-size.Z / 2, size.Z / 2)) * CFrame.Angles(0, r(-0.3, 0.3), 0), rgb(255, 170, 160), M.Neon, { transparency = 0.6, name = "Cloud" })

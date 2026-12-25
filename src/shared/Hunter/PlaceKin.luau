@@ -9,6 +9,7 @@ local PlaceKin = {}
 
 PlaceKin.LIKE = {
 	orchard = "grove", pantry = "giant", luggage = "subway", lilypond = "bog", papergarden = "bamboo",
+	funfair = "toybox", nightschool = "manor", wreck = "drowned", opera = "mirror", observatory = "clockwork", hourglass = "tomb",
 	leviathan = "drowned", upturned = "street", eclipse = "colosseum", glasswood = "mirror",
 	worldspine = "ridge", glasssea = "skyisle", choir = "cathedral", dyingstar = "caldera", kingsroad = "lichtower", firstgate = "rift",
 } :: { [string]: string }

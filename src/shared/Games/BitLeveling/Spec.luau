@@ -898,7 +898,10 @@ local spec = {
 	--   world      which world's Gates it is born into (pack.hunterWorld.modes)
 	--   foe        a walked Gate's monsters: Health and blows, times this (the hardest difficulty of
 	--              everyone inside decides: Dungeon's G.harden). bossHp, bossDmg: a boss's, on top;
-	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure)
+	--              answers: they answer a Hunter over the Gate's rank too (HunterPressure);
+	--              bossTilt: a boss's blows again, by the Gate's rank;
+	--              wounds: a Healer's heals on themself, times this;
+	--              pierce: this share of what armour stops of a boss's blows comes through all the same
 	-- (Medium and Hard keep the ids of the two worlds there were before: saved lives stay as they are)
 	-- (a new life never ends the one you have: it waits in its own place, the title's MY LIVES)
 	keepLives = true,
@@ -927,7 +930,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters take far more and hit far harder. Most lives end early.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.57, bossDmg = 1.72, answers = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.4, dmg = 1.45, bossHp = 1.2, bossDmg = 1.06, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, answers = true },
 		},
 	},
 
@@ -1039,6 +1042,8 @@ local spec = {
 		sceneKit = "hunter",
 		-- the Association's practice Gates: safe story Gates (server/HunterLive/Dungeon)
 		practiceGates = require(script.Parent:WaitForChild("PracticeGates")),
+		-- the child's dream of being a Hunter: something to play before Rank Day
+		dream = require(script.Parent:WaitForChild("Dream")),
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,
@@ -1186,7 +1191,7 @@ local spec = {
 			},
 			monsters = {
 				E = { "goblins", "goblins and their shaman", "kobold miners", "giant rats", "cave bats", "mana slimes", "cave crawlers", "skeleton soldiers", "screaming mandrakes", "a mud golem", "mana wisps", "gremlin tinkers", "a ring of sporelings", "wasp drones", "tin soldiers", "bristle piglets" },
-				D = { "hobgoblins", "goblin wolf riders", "kobolds and their foreman", "armoured beetles", "giant spiders", "dire wolves", "dwarf miners", "lizardman skirmishers", "skeleton archers", "acid slimes", "razorback boars", "a mimic in a treasure room", "orc raiders and their war-drummer", "a dwarf shield wall", "trapdoor spiders", "moss tortoises", "a clay golem", "imp firestarters" },
+				D = { "hobgoblins", "goblin wolf riders", "kobolds and their foreman", "armored beetles", "giant spiders", "dire wolves", "dwarf miners", "lizardman skirmishers", "skeleton archers", "acid slimes", "razorback boars", "a mimic in a treasure room", "orc raiders and their war-drummer", "a dwarf shield wall", "trapdoor spiders", "moss tortoises", "a clay golem", "imp firestarters" },
 				C = { "orcs", "an orc war band with a shaman", "lizardmen", "naga", "cave trolls", "forest elf rangers", "a dwarf shield wall", "blade mantises", "sand scorpions", "harpies", "fire elementals", "gaunt ghouls", "centaur skirmishers", "orc boar riders", "ice elf trappers", "forest elf thornblades", "dark elf poisoners", "ember widows", "a crypt bellringer and its dead", "snapping turtles" },
 				B = { "ice bears", "ogres", "high orcs", "naga sirens", "dark elf stalkers", "frost trolls", "iron golems", "wraiths", "treants", "kraken spawn", "minotaur raiders", "a dwarf runesmith's hall", "two-headed hounds", "storm wolves", "barrow wights", "hornet guards", "a gremlin ringleader and its gang", "dwarf stonebreakers", "forest elf hawkcallers" },
 				A = { "high orcs and a shaman", "stone golems", "wyverns", "ice elf hunters", "a dwarf forge-lord's hall", "dark elf sorceresses", "minotaurs", "grave knights", "demon knights", "a basilisk", "thunder tigers", "centaur lancers", "ice elf sentinels", "a dwarf thane's war band", "a wasp matriarch's hive", "forest elf moonbows", "dark elf shadowdancers", "ember tortoises" },
@@ -1358,11 +1363,11 @@ local spec = {
 					"During a school run,", "On a public holiday, with everyone out,",
 				},
 				warnings = {
-					civilian = { "You have no rank and no licence. You are exactly who the cordon is for.", "You're not a Hunter. Nobody expects you to do anything but get clear." },
-					below = { "The reading is well under your rank. For you, this should be routine. Should be.", "It's beneath you, on paper. Most Hunters who die, die on paper." },
-					even = { "It's your rank. A fair fight, if anything in a Gate is fair.", "The reading matches your licence. This is the work you're for." },
-					above = { "It reads one rank above yours. The Association's guidance is: support role only.", "The reading is above your licence. You can go. You'd be the weakest one there." },
-					deadly = { "It reads two or more ranks above yours. A Hunter your rank does not survive this. The odds say so, and so does every report.", "Far beyond your rank. Even being near it is a risk. Everything you know says run." },
+					civilian = { "You have no rank and no licence. The tape is there for you.", "You're not a Hunter. Nobody expects more of you than to get clear." },
+					below = { "Well under your rank. This should be routine.", "Beneath you, on paper. Most Hunters who die, die on paper." },
+					even = { "It's your rank: a fair fight.", "It matches your licence. This is the work you're for." },
+					above = { "It reads one rank above yours. You can go, and you'd be the weakest one there.", "One rank above your licence. Stay near the healers." },
+					deadly = { "Two ranks or more above yours. Hunters your rank don't come back from this.", "Far beyond your rank. Everything you know says run." },
 				},
 				city = {
 					scenes = {
@@ -1414,19 +1419,19 @@ local spec = {
 					-- who called, by how the Hunter gets into Gates (hunterWorld.affiliation)
 					byCall = {
 						roster = {
-							"{gAssoc} posted {gARank} Gate at {gPlace} on the open roster: nobody bought the licence, so it's theirs to clear. Twelve names by morning. Yours could be one.",
-							"a text from {gAssoc}'s roster desk: {gARank} Gate, {gPlace}, opened yesterday, no guild wants it. Licensed Hunters, assembly at six.",
-							"the roster board at {gAssoc}'s branch has a new card pinned to it: {gPlace}, {gRank}. Under it, in marker, the names of the people going. There's room at the bottom.",
+							"{gAssoc} put {gARank} Gate at {gPlace} on the open roster. Nobody bought it, and there's room for your name.",
+							"a text from {gAssoc}: {gARank} Gate at {gPlace}, and no guild wants it. Assembly at six.",
+							"a new card on {gAssoc}'s board: {gPlace}, {gRank}. There's room at the bottom.",
 						},
 						guild = {
-							"your guild bought the licence for {gARank} Gate at {gPlace}. The strike list went up in the hall this morning, and your name is on it.",
-							"the guild master outbid {gGuild} for a Gate in {gPlace}: {gRank}, opened two days ago. The briefing is at seven. Attendance is not a question.",
-							"a licence came through overnight, {gARank} Gate at {gPlace}, and the guild wants it cleared before the fee looks like a mistake. You're on the strike team.",
+							"your guild bought {gARank} Gate at {gPlace}. Your name is on the strike list.",
+							"the guild master outbid {gGuild} for a Gate in {gPlace}: {gRank}. Briefing at seven.",
+							"the licence came overnight: {gARank} Gate at {gPlace}. You're on the strike team.",
 						},
 						own = {
-							"{gAssoc}'s licence desk has {gARank} Gate at {gPlace} going for {gFee} million won. {gGuild} is circling it. Your people are looking at you.",
-							"a Gate in {gPlace}, {gRank}, measured this morning. The licence is {gFee} million won and the auction closes at noon. It's your signature, and your money.",
-							"your vice-master puts a printout on the desk: {gPlace}, {gRank}, {gFee} million for the licence. 'We can clear it,' she says. She says that about all of them.",
+							"{gARank} Gate at {gPlace} is going for {gFee} million won. {gGuild} is circling it. Your people look at you.",
+							"a Gate in {gPlace}, {gRank}: {gFee} million won for the licence, until noon. Your money, your signature.",
+							"your vice-master puts a printout on the desk: {gPlace}, {gRank}, {gFee} million. 'We can clear it.'",
 						},
 					},
 					scenes = {

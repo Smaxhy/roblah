@@ -19,6 +19,7 @@
 	     reached (the spread printed), Red Gates and Double Dungeons only fitting ones, each at a
 	     rank it opens at; the raid card says what's inside and the news names it
 		lune run tests/dungeon_types_check
+	in parts, for a busy machine, the same rows: `part 1 4` to `part 4 4`, and `only <layout>` for each
 	Exit code 1 on any failure.
 ]]
 
@@ -276,6 +277,24 @@ do
 			end
 		end
 		table.insert(names, id)
+	end
+	-- (the heights bosses are scaled by, against the models as they are built now)
+	do
+		local off = {}
+		for kind, h in BossScenes.HEIGHT do
+			local lo, hi = math.huge, -math.huge
+			for _, p in Monsters.build(kind):GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					local cf, z = p.CFrame, p.Size
+					local half = (math.abs(cf.RightVector.Y) * z.X + math.abs(cf.UpVector.Y) * z.Y + math.abs(cf.LookVector.Y) * z.Z) / 2
+					lo, hi = math.min(lo, cf.Position.Y - half), math.max(hi, cf.Position.Y + half)
+				end
+			end
+			if math.abs((hi - lo) / h - 1) > 0.03 then
+				table.insert(off, string.format("%s = %.3f", kind, hi - lo))
+			end
+		end
+		check(#off == 0, "the bosses' models are as tall as BossScenes.HEIGHT says (put these there)", list(off, 40))
 	end
 	check(#bad == 0, string.format("each of the %d has its own name, lore, ranks, room names, hazard, monsters at every rank, a boss of its own at every rank (in Bosses and BossScenes, as tall as it says), a mid-boss, a codex page, its Gate's colours and layouts it knows", #kinds), list(bad, 10))
 	-- (the Gate's rim: every hint is one the client draws)
@@ -639,7 +658,8 @@ for w, spec in WALK do
 	check(enter and enter.kind == "gateEnter" and enter.sub == DB.describe(spec.theme).title, tag .. ": cine gateEnter names the place", enter and enter.sub)
 	local bossId = inst.rooms[#inst.rooms].bossId
 	check(bossId == Types.bossFor(spec.theme, spec.rank, false), tag .. ": the boss is the place's own (" .. tostring(bossId) .. ")")
-	local countOk, doorsOk, sealed, rounds, fell, champions, annexChest, ran = true, true, false, 0, false, 0, false, false
+	local fellHow, falls = "", 0
+	local countOk, doorsOk, sealed, rounds, champions, annexChest, ran = true, true, false, 0, 0, false, false
 	local guard = 0
 	local lastAt = 0
 	local anyOrder, waited, went = false, true, 0
@@ -698,14 +718,32 @@ for w, spec in WALK do
 				if room.champion then
 					champions += 1
 				end
-				-- (on the platforms: step off one and fall)
-				if room.layout.islands and not fell then
-					local h = player.Character.Humanoid
-					local before = h.Health
+				-- (on the platforms, in every hall of them: step off one and fall. Past the first ten seconds, when
+				-- a fall is free, and not straight after another)
+				if room.layout.islands then
+					local h, root = player.Character.Humanoid, player.Character.HumanoidRootPart
+					local before, falls0 = h.Health, inst.falls or 0
+					inst.startedAt, inst.fellAt = math.min(inst.startedAt, T.now - 20), nil
+					-- (what it cost is read as the net puts you back: a hall may mend you in the same breath)
+					local back, lost, free = D.fall.back, 0, nil
+					D.fall.back = function(i: any, pl: any, to: any, f: any, line: any)
+						local was = h.Health
+						back(i, pl, to, f, line)
+						lost, free = lost + (was - h.Health) / h.MaxHealth, f
+					end
 					standAt(player, room.layout.center + Vector3.new(0, -30, 0))
-					step(2)
-					local root = player.Character.HumanoidRootPart
-					fell = root.Position.Y > room.layout.floorY - 2 and h.Health < before and (inst.falls or 0) > 0
+					step(1)
+					-- (this rig keeps CFrame and Position apart: where it was put is the CFrame)
+					local at = root.CFrame.Position
+					D.fall.back = back
+					put(root, root.CFrame)
+					step(3)
+					local solid = Dungeon.Fall.under(Dungeon.Fall.ground(inst), at)
+					local caught = (inst.falls or 0) == falls0 + 1 and solid ~= nil and at.Y - solid < 5 and at.Y > room.layout.floorY - 2
+					falls += 1
+					if not caught or lost < 0.02 or lost > 0.15 then
+						fellHow ..= string.format(" hall %d (%s): %d falls, %.1f over the floor, %.0f%% of Health (free: %s, Health %.0f then %.0f);", inst.at, tostring(room.event or (room.task and room.task.id) or "plain"), (inst.falls or 0) - falls0, at.Y - room.layout.floorY, lost * 100, tostring(free), before, h.Health)
+					end
 					standIn(player, room.layout)
 				end
 			end
@@ -785,7 +823,7 @@ for w, spec in WALK do
 	elseif spec.layout == "gauntlet" then
 		check(ran, tag .. ": a run against the clock, done by getting through")
 	elseif spec.layout == "islands" then
-		check(fell, tag .. ": a fall from the platforms puts you back, for some Health")
+		check(falls >= 3 and fellHow == "", tag .. string.format(": %d falls from the platforms, one in each hall of them: back on solid ground in a quarter of a second, once, for some Health", falls), falls .. " falls," .. fellHow)
 	elseif spec.layout == "rush" then
 		check(champions >= 3, tag .. string.format(": a run of champions (%d) before the boss", champions))
 	elseif spec.layout == "climb" then
@@ -814,9 +852,11 @@ for w, spec in WALK do
 	step(30)
 end
 
+-- (run in parts, side by side, these two are part 1's: every row once over the lot)
+local REST = process.args[1] == nil or process.args[1] == "part" and tonumber(process.args[2]) == 1 or process.args[2] == "none"
 -- ── 4. story Gates ────────────────────────────────────────────────────────────────
 print("4. story and practice Gates are walked as written")
-do
+if REST then
 	local bad, n = {}, 0
 	for _, src in { pack.storyDungeons or {}, pack.practiceGates or {} } do
 		for id, story in src do
@@ -844,7 +884,7 @@ end
 
 -- ── 5. the incidents ────────────────────────────────────────────────────────────
 print("5. every Gate the world opens opens onto a kind of place")
-do
+if REST then
 	local cfg = HW.config(pack)
 	local seen, bad, total, wrongKind = {}, {}, 0, {}
 	local red, double = 0, 0
@@ -912,7 +952,11 @@ do
 	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = 5, district = sim:districtDef(life), districtId = life.district, rank = 3 })
 	local tokens = HW.tokens(inc, cfg, "raid", life, 3)
 	local t = Types.byId[inc.dungeon]
-	check(t and string.find(tokens.gInside, t.name, 1, true) and string.find(tokens.gInside, t.lore, 1, true) and tokens.gDungeon == t.name, "the raid card's {gInside} names the place and its lore", tokens.gInside)
+	check(t and string.find(tokens.gInside, t.name, 1, true) and (function()
+		-- (the first sentence of its lore, when it is a short one: the codex page has the rest)
+		local first = string.match(t.lore, "^(.-[%.!%?])%s") or t.lore
+		return #first > 110 or string.find(tokens.gInside, first, 1, true) ~= nil
+	end)() and #tokens.gInside < 170 and tokens.gDungeon == t.name, "the raid card's {gInside} names the place, with one short sentence of its lore", tokens.gInside)
 	local raidText = sim.eventsById.hw_raid_C and sim.eventsById.hw_raid_C.text
 	check(raidText and string.find(raidText, "{gInside}", 1, true), "the raid cards carry it (Events/Incidents)")
 	inc.outcome = "cleared"

@@ -1199,7 +1199,8 @@ check(#rigLiveBad == 0 and rigs == #looks, string.format("the same Hunters as th
 check(#famBad == 0, string.format("a weapon of every family (%d) wears its meshes", #famNames), list(famBad))
 
 -- monsters: every family, as the client builds them and as the server does
-local monBad, monLiveBad, monCount = {}, {}, 0
+-- (one with a model of its own is dressed by Hunter/MonsterKit: tests/monster_models_check)
+local monBad, monLiveBad, monCount, designed = {}, {}, 0, 0
 local famList = {}
 for fam, ids in Monsters.FAMILIES do
 	table.insert(famList, { fam, ids[1] })
@@ -1211,6 +1212,12 @@ for _, f in famList do
 	local okM, m = pcall(Monsters.build, f[2])
 	if not okM then
 		table.insert(monBad, f[2] .. ": " .. tostring(m))
+		continue
+	end
+	monCount += 1
+	if m:GetAttribute("MonsterDesign") then
+		designed += 1
+		m:Destroy()
 		continue
 	end
 	m.Parent = sceneRoot
@@ -1229,13 +1236,12 @@ for _, f in famList do
 	else
 		table.insert(monLiveBad, f[2] .. ": " .. tostring(live))
 	end
-	monCount += 1
 end
-check(#monBad == 0, string.format("a monster of every family (%d) built with the kit wears it whole", monCount), list(monBad))
+check(#monBad == 0, string.format("a monster of every family (%d) has a model of its own (%d), or wears the kit whole", monCount, designed), list(monBad))
 check(#monLiveBad == 0, "the same monsters as the server builds them, dressed here", list(monLiveBad))
 
 -- bosses: the server's looks (BossLooks), and the server's Boss mark on a plain kind (its detail here)
-local bossBad, bossCount, detailAdded = {}, 0, 0
+local bossBad, bossCount, detailAdded, ownBosses = {}, 0, 0, 0
 local ids = BossLooks.ids()
 for i = 1, #ids, math.max(1, #ids // 14) do
 	local id = ids[i]
@@ -1250,12 +1256,17 @@ for i = 1, #ids, math.max(1, #ids // 14) do
 		table.insert(bossBad, id .. ": " .. tostring(m))
 		continue
 	end
+	bossCount += 1
+	if m:GetAttribute("MonsterDesign") then
+		ownBosses += 1
+		m:Destroy()
+		continue
+	end
 	m.Parent = liveRoot
 	KitDresser.dress(m)
 	for _, b in undressed(m, "live") do
 		table.insert(bossBad, id .. ": " .. b)
 	end
-	bossCount += 1
 end
 for _, kind in { "warlord", "goblin", "dire_wolf", "lich" } do
 	if Monsters.DEFS[kind] then
@@ -1264,7 +1275,11 @@ for _, kind in { "warlord", "goblin", "dire_wolf", "lich" } do
 			model:SetAttribute("Boss", true)
 			return model
 		end)
-		if okB then
+		if okB and m:GetAttribute("MonsterDesign") then
+			ownBosses += 1
+			bossCount += 1
+			m:Destroy()
+		elseif okB then
 			local before = #m:GetDescendants()
 			m.Parent = liveRoot
 			KitDresser.dress(m)
@@ -1279,7 +1294,7 @@ for _, kind in { "warlord", "goblin", "dire_wolf", "lich" } do
 	end
 end
 check(#bossBad == 0, string.format("bosses (%d: their looks, and kinds the server marked) wear the kit whole", bossCount), list(bossBad))
-check(detailAdded >= 2, string.format("a boss the server marked gets its kit detail here (%d)", detailAdded))
+check(detailAdded >= 2 or ownBosses >= 4, string.format("a boss the server marked has a model of its own (%d), or gets its kit detail here (%d)", ownBosses, detailAdded))
 
 -- every world role, as the server builds the places (dressed here, live)
 do
@@ -1366,12 +1381,19 @@ local function horned(rig: any)
 	return rig
 end
 
+local function plainMonster(kind: string): any
+	local m = Monsters.build(kind)
+	m:SetAttribute("MonsterDesign", nil)
+	return m
+end
+
 -- ══ 5. live dressing keeps in step with the server ═════════════════════════
 print("5. live dressing keeps in step with the server")
 do
 	local okL, rig = asServer(function()
-		-- (a monster: a person's body and clothes are Hunter/Garb's pieces, not this kit's)
-		return Monsters.build(Monsters.FAMILIES.goblins[1])
+		-- (a monster: a person's body and clothes are Hunter/Garb's pieces, not this kit's. Every kind has
+		-- a model of its own now, Hunter/MonsterKit's to lay: taken off, so this one wears the kit)
+		return plainMonster(Monsters.FAMILIES.goblins[1])
 	end)
 	rig.Parent = liveRoot
 	local okW, who = asServer(function()
@@ -1435,7 +1457,7 @@ do
 	check(armMesh ~= nil and armMesh.Parent == nil and KitDresser.record(arm) == nil, "a part the server removes (gear changed, a rig rebuilt) takes its mesh with it")
 	-- new gear the server adds is dressed as it comes
 	local okP, extra = asServer(function()
-		return Monsters.build(Monsters.FAMILIES.wasps[1])
+		return plainMonster(Monsters.FAMILIES.wasps[1])
 	end)
 	local moved = 0
 	if okP then

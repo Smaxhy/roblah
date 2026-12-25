@@ -7,7 +7,7 @@
 	  1. an A-rank mage and a B-rank fighter each open the S+ trial: it is built at their own rank
 	     (never under B), with small packs, and a room can be cleared in a fair number of blows
 	  2. the A-rank mage walks it end to end: every room wakes in order, the way on opens, the
-	     boss is there only in the last room, it can be hurt once its intro is over (3 s at most),
+	     boss is there only in the last room, it can be hurt once its way in is over (3 s at most),
 	     the Gate is won and the life carries the win (up_won_1: the class upgrade)
 	  3. the unstuck safety: monsters put where they can't be reached (out of the room, shielded)
 	     are brought out beside the Hunter, awake and hittable; a third time the pack is cleared

@@ -8,25 +8,26 @@ local GRIP = Color3.fromRGB(44, 52, 82)
 
 return function(G: any): any
 	local X = G.X
-	local solid, stand, of, sound, piece = G.solid, G.stand, G.of, G.sound, G.piece
-	-- a plain long sword, point down in the ground: blade, edge, guard, grip
+	local solid, stand, of, sound = G.solid, G.stand, G.of, G.sound
+	-- a long sword, point down in the ground: both sides of the blade, guard, grip, pommel
 	local SWORD = {
-		{ V(0.5, 4.2, 0.12), CFrame.new(0, 2.1, 0), STEEL, Enum.Material.Metal },
-		{ V(0.1, 4.2, 0.16), CFrame.new(0.25, 2.1, 0), EDGE, Enum.Material.SmoothPlastic },
-		{ V(1.5, 0.2, 0.3), CFrame.new(0, 4.3, 0), GRIP, Enum.Material.Metal },
-		{ V(0.24, 1.1, 0.24), CFrame.new(0, 4.95, 0), GRIP, Enum.Material.SmoothPlastic },
+		{ V(0.36, 4.4, 0.2), CFrame.new(-0.18, 2.1, 0), STEEL, Enum.Material.Metal, "fang" },
+		{ V(0.36, 4.4, 0.2), CFrame.new(0.18, 2.1, 0), EDGE, Enum.Material.SmoothPlastic, "tooth" },
+		{ V(1.6, 0.26, 0.26), CFrame.new(0, 4.36, 0), GRIP, Enum.Material.Metal, "rod" },
+		{ V(0.22, 1.1, 0.22), CFrame.new(0, 5, 0), GRIP, Enum.Material.SmoothPlastic, "rod" },
+		{ V(0.42, 0.42, 0.42), CFrame.new(0, 5.6, 0), STEEL, Enum.Material.Metal, "ball" },
 	}
 	local function sword(life: number): { BasePart }
 		local out = {}
 		for _, s in SWORD do
-			table.insert(out, solid({ Size = s[1], Color = s[3], Material = s[4], CFrame = CFrame.new(0, -500, 0) }, life))
+			table.insert(out, solid({ Size = s[1], Color = s[3], Material = s[4], As = s[5], CFrame = CFrame.new(0, -500, 0) }, life))
 		end
 		return out
 	end
 	local function lay(parts: { BasePart }, cf: CFrame)
 		for i, s in SWORD do
 			if parts[i] then
-				parts[i].CFrame = cf * s[2]
+				G.put(parts[i], cf * s[2])
 			end
 		end
 	end
@@ -121,10 +122,10 @@ return function(G: any): any
 		for _, id in d.ids or {} do
 			local h = of(d, id)
 			if h then
-				local from = h.parts[1].CFrame
+				local from = h.parts[1].Position
 				h.t, h.untilT = 0, os.clock() + 2.4
 				h.step = function(x: any, _dt: number, t: number)
-					lay(x.parts, CFrame.new(from.Position + V(0, math.min(30, t * t * 14), 0)))
+					lay(x.parts, CFrame.new(from + V(0, math.min(30, t * t * 14), 0)))
 				end
 			end
 		end
@@ -199,15 +200,20 @@ return function(G: any): any
 	}
 
 	local function form(_ch, root, tier)
-		-- (long blades fanned behind the back, like the spokes of a wheel half risen)
-		local out = {}
+		-- (whole swords fanned behind the back, like the spokes of a wheel half risen: the middle one
+		-- longest, all of them out of one dark boss)
+		local out, D = G.dresser(root)
 		local n = ({ 3, 5, 7 })[tier]
 		for i = 1, n do
-			local a = (i - (n + 1) / 2) * math.rad(26)
-			local cf = CFrame.new(0, 0.6, 1.5) * CFrame.Angles(math.rad(-8), 0, a) * CFrame.new(0, 3.1, 0)
-			table.insert(out, piece(root, V(0.42, 3.4, 0.1), cf, STEEL))
-			table.insert(out, piece(root, V(0.9, 0.14, 0.2), cf * CFrame.new(0, -1.8, 0), GRIP))
+			local off = i - (n + 1) / 2
+			local long = 4.4 - math.abs(off) * 0.34
+			local cf = CFrame.new(0, 0.5, 1) * CFrame.Angles(math.rad(-9), 0, off * math.rad(25))
+			D.leaf(V(0.72, long, 0.16), cf * CFrame.new(0, 1.55 + long / 2, 0), STEEL, EDGE)
+			D.add("rod", V(1.1, 0.18, 0.18), cf * CFrame.new(0, 1.5, 0), GRIP)
+			D.add("rod", V(0.18, 0.8, 0.18), cf * CFrame.new(0, 1.05, 0), GRIP)
 		end
+		D.add("disc", V(1.7, 1.7, 0.2), CFrame.new(0, 0.5, 0.86), GRIP)
+		D.add("disc", V(0.9, 0.9, 0.3), CFrame.new(0, 0.5, 0.88), EDGE)
 		return out
 	end
 	return { world = edges, moves = moves, crown = crown, form = form, element = "physical", spikes = "blade" }

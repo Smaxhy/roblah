@@ -51,7 +51,7 @@ local Graphics = {}
 Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
-	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1.3, monsters = { 170, 24, false }, lamps = { 90, 260, 0 }, people = { 9, 15 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
+	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1.6, monsters = { 170, 32, false }, lamps = { 90, 260, 0 }, people = { 14, 22 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
 	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10, 16 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
 	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.22, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 3, 6 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
 }
@@ -442,6 +442,12 @@ local function busy(): any
 		ctx.blow = phase == "wind" or phase == "strike"
 	end)
 	return ctx
+end
+
+-- may a window draw a small picture that stands still? Yes, unless you chose Low yourself or Auto
+-- has measured that this device can't keep up (a phone only STARTS at Low)
+function Graphics.pictures(): boolean
+	return Graphics.applied ~= "low" or (Graphics.level == "auto" and (auto == nil or next(auto.tries) == nil))
 end
 
 function Graphics.set(level: string?)

@@ -269,7 +269,7 @@ function Battles.install(S)
 			else
 				res.battle = viewFor(player.UserId, player.UserId)
 			end
-			if session.gatePartyMode then
+			if session.gatePartyMode or (life.battle and life.battle.dream) then
                 if life.battle then life.battle.inviteOnly=true end
             else
                 task.defer(invite, player, life)

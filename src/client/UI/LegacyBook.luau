@@ -385,7 +385,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local function housesPage()
 		local houses = view.houses or {}
 		if #houses == 0 then
-			Kit.empty(body, "Your houses go here, one for each surname. Every life you finish adds to its house.", nextOrder(), "year")
+			Kit.empty(body, "Your houses go here, one for each surname. Every life you finish adds to its house.", nextOrder(), nil, "houses")
 		end
 		for _, hh in houses do
 			local here = view.house and hh.name == view.house.name

@@ -379,7 +379,7 @@ end
         if a.mode=="choose" then
             if not l.flags.lineNine1 or l.flags.lineNinePath or (a.path~="engineer" and a.path~="hunter") then return fail("That choice is unavailable.") end
             l.flags.lineNinePath=a.path
-            local message=if a.path=="hunter" then "You gave the tape to the hunters. They found a weakness in every rogue leader's armour." else "You gave the tape to the station crew. They taught you to restore relays under fire."
+            local message=if a.path=="hunter" then "You gave the tape to the hunters. They found a weakness in every rogue leader's armor." else "You gave the tape to the station crew. They taught you to restore relays under fire."
             Kit.grant(L,p,{log=message},message)
             return {ok=true}
         end

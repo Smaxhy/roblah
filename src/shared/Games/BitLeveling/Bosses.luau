@@ -98,7 +98,7 @@ local BOSSES = {
 			{ id = "maul", name = "Maul", text = "rears up and comes down on you", power = 20, weight = 10, heavy = true, status = "bleed" },
 			{ id = "blizzard", name = "Whiteout", text = "shakes the ceiling loose, and the cavern fills with ice", power = 10, weight = 5, target = "all" },
 		},
-		phases = { { at = 0.4, line = "Frost spreads across its fur like armour.", base = 4, power = 4 } },
+		phases = { { at = 0.4, line = "Frost spreads across its fur like armor.", base = 4, power = 4 } },
 		barks = { start = { "*a roar that shakes the ice*" }, hurt = { "*a pained bellow*" }, phase = { "*the cold deepens*" } },
 	},
 	wraith_lord = {
@@ -143,7 +143,7 @@ local BOSSES = {
 		hp = 1100, coins = 4, base = 55, coinPower = 11, temper = "brute",
 		cause = "Killed by a dragon-kin tyrant",
 		moves = {
-			{ id = "jaws", name = "Jaws", text = "closes jaws that bite through armour plate", power = 44, weight = 10, heavy = true },
+			{ id = "jaws", name = "Jaws", text = "closes jaws that bite through armor plate", power = 44, weight = 10, heavy = true },
 			{ id = "flame", name = "Black Flame", text = "breathes a fire that doesn't give light", power = 26, weight = 6, target = "all", status = "burn" },
 			{ id = "wing", name = "Wingbeat", text = "beats its wings once, and the party is thrown down", power = 18, weight = 5, target = "all", status = "tremor" },
 		},
@@ -162,10 +162,10 @@ local BOSSES = {
 			{ id = "court", name = "The Court Rises", text = "lifts a hand, and the court's dead stand up from their seats", power = 24, weight = 6, target = "all", status = "sinking" },
 		},
 		phases = {
-			{ at = 0.5, line = "The crown on the empty armour flares. The King stands.", base = 7, power = 7 },
+			{ at = 0.5, line = "The crown on the empty armor flares. The King stands.", base = 7, power = 7 },
 			{ at = 0.2, line = "The throne room begins to fold in on itself.", base = 8, power = 8, moves = { { id = "collapse", name = "Collapse", text = "brings the hall down around everyone in it", power = 32, weight = 9, target = "all", status = "rupture" } } },
 		},
-		barks = { start = { "*a voice from inside empty armour*" }, hurt = { "*a hollow ringing*" }, phase = { "*the crown burns*" } },
+		barks = { start = { "*a voice from inside empty armor*" }, hurt = { "*a hollow ringing*" }, phase = { "*the crown burns*" } },
 	},
 
 	-- ══ the high levels' new bosses (ORIGINAL): an A-rank Gate's and two S-rank Gates', none a
@@ -289,7 +289,7 @@ local BOSSES = {
 		hp = 640, coins = 4, base = 26, coinPower = 8, temper = "brute",
 		cause = "Killed by a hive matron",
 		moves = {
-			{ id = "mandibles", name = "Mandibles", text = "closes mandibles that shear through armour", power = 29, weight = 10, heavy = true },
+			{ id = "mandibles", name = "Mandibles", text = "closes mandibles that shear through armor", power = 29, weight = 10, heavy = true },
 			{ id = "acid", name = "Acid Rain", text = "sprays acid across the whole nest chamber", power = 15, weight = 6, target = "all", status = "rupture" },
 		},
 		phases = { { at = 0.45, line = "The chamber walls open. Her guards come out of them.", base = 6, power = 6, moves = { { id = "guards", name = "Royal Guard", text = "sends her plated guards in", power = 21, weight = 8, target = "all", status = "bleed" } } } },
@@ -435,7 +435,7 @@ local CHAPTER_BOSSES = {
 			{ id = "maul", name = "Maul", text = "rears up out of the ice and comes down on you", power = 20, weight = 10, heavy = true },
 			{ id = "quake", name = "Ice Quake", text = "slams the floor, and the cavern's icicles come down", power = 10, weight = 5, target = "all", status = "tremor" },
 		},
-		phases = { { at = 0.4, line = "The Sow roars, and frost climbs over her like armour.", base = 4, power = 4 } },
+		phases = { { at = 0.4, line = "The Sow roars, and frost climbs over her like armor.", base = 4, power = 4 } },
 		barks = { start = { "*a roar that cracks the ice*" }, hurt = { "*a pained bellow*" }, phase = { "*the cold deepens*" } },
 	},
 	hc_hrodmar = {

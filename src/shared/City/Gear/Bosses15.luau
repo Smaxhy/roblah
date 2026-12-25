@@ -53,7 +53,7 @@ return {
 	},
 	b15_rhino_plate = {
 		name = "A Plate of the Rhino", slot = "coat", rarity = "legendary", unique = true, keep = true,
-		desc = "One plate of R Corp's Rhino armour, cut down into something a person can wear. It's still warm some mornings, which nobody can explain.",
+		desc = "One plate of R Corp's Rhino armor, cut down into something a person can wear. It's still warm some mornings, which nobody can explain.",
 		effect = "You take 25% less Health damage. Resists Tremor 2. -1 coin in Speed clashes.",
 		toughness = 0.75, resist = { tremor = 2 }, clash = { speed = { coins = -1 } },
 		look = { kind = "greatcoat", color = { 80, 84, 92 } },
