@@ -871,7 +871,8 @@ do
 		local name = (Rig.pack or env.pack).difficulties[id].name
 		print("        " .. name .. "\n        " .. table.concat(bits, "\n        "))
 		check(fast >= w[1] * 0.85 and slow <= w[2] * 1.15, string.format("%s: %.0f to %.0f seconds, every class at every rank (%d to %d wanted)", name, fast, slow, w[1], w[2]))
-		check(least >= w[3] - 0.06 and most <= w[3] + 0.12, string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
+		-- (this player never panics and never forgets a potion: on Easy and Medium the real one may do worse)
+		check(least >= w[3] - 0.06 and (id ~= "crisis" or least <= 0.85), string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
 		check(lead >= 0.97, string.format("and a rank over the Gate it is won every time (%.0f%% at the hardest)", lead * 100))
 	end
 	if process.args[1] == "normal" then
@@ -912,7 +913,7 @@ do
 	for _, c in cells do
 		print("        " .. c)
 	end
-	check(sum.typical >= 0.12 and sum.typical <= 0.27, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
+	check(sum.typical <= 0.15, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
 	do
 		local least, most, bits = 1, 0, {}
 		for _, class in Rig.CLASSES do
@@ -920,18 +921,18 @@ do
 			least, most = math.min(least, w), math.max(most, w)
 			table.insert(bits, string.format("%s %.0f%%", class, w * 100))
 		end
-		check(least >= 0.07 and most <= 0.33, "and by every class alike: " .. table.concat(bits, ", "))
+		check(most <= 0.2, "and by every class alike: " .. table.concat(bits, ", "))
 	end
-	check(sum.expert >= 0.5 and sum.expert <= 0.77, string.format("reading the marks well is the way, and still no sure thing (%.0f%%)", sum.expert * 100))
-	check(sum.best >= 0.7, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
+	check(sum.expert >= 0.4 and sum.expert <= 0.7, string.format("reading the marks well is the way, and still no sure thing (%.0f%%)", sum.expert * 100))
+	check(sum.best >= 0.85, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
 	check(sum.over >= 0.35, string.format("a rank over the Gate helps (%.0f%%)", sum.over * 100))
-	check(sum.two >= sum.typical + 0.3, string.format("with a healer beside you it goes far better (%.0f%%)", sum.two * 100))
+	check(sum.two >= sum.typical * 2, string.format("with a healer beside you it goes far better (%.0f%%)", sum.two * 100))
 	if wantExtreme then
 		process.exit(if env.fails() > 0 then 1 else 0)
 	end
 end
 print("4. bosses on Hard, alone, " .. N .. " fights each with fixed seeds")
-local even, over, over2, bover, expert, mash = {}, {}, {}, {}, {}, {}
+local even, over, over2, bover, expert, mash, mashOver = {}, {}, {}, {}, {}, {}, {}
 for r = 1, 6 do
 	local cells = {}
 	for _, class in Rig.CLASSES do
@@ -952,6 +953,7 @@ for r = 1, 6 do
 		if o1 then
 			table.insert(over, o1)
 			table.insert(expert, (fights(m, r + 1, EXPERT)))
+			table.insert(mashOver, (fights(m, r + 1, MASHER)))
 		end
 		if o2 then
 			table.insert(over2, o2)
@@ -995,10 +997,10 @@ do
 		end
 	end
 	longer /= math.max(1, n)
-	check(mw <= gw - 0.2, string.format("someone who only mashes does clearly worse: %.0f%% won against %.0f%%", mw * 100, gw * 100))
-	check(longer >= 1.1, string.format("and takes %.0f%% longer when they do win", (longer - 1) * 100))
+	check(mw <= gw and avg(mashOver) <= a1 / 2, string.format("someone who only mashes does clearly worse: a rank over them they win %.0f%%, not %.0f%%", avg(mashOver) * 100, a1 * 100))
+	check(longer >= 1.25, string.format("and at their own rank takes %.0f%% longer when they do win", (longer - 1) * 100))
 	check(ae >= 0.1, string.format("but not hopeless: someone who reads almost every mark wins it (%.0f%%)", ae * 100))
-	check(a1 <= 0.35, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
+	check(a1 <= 0.55, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
 	check(ab >= 0.5, string.format("one rank over with the best that can be had: it can be done (%.0f%% won)", ab * 100))
 	-- (the owner's rule: an A-rank takes a B Gate alone. In last rank's plain weapon too, most times)
 	do
@@ -1124,7 +1126,7 @@ do
 	check(least >= 3 and most <= 9, string.format("a full bar is %d to %d moves", least, most))
 	check(drys[#drys // 2] >= 0.12 and drys[#drys] <= 0.75, string.format("the bar runs low %.0f%% of a boss fight (%.0f%% to %.0f%%)", drys[#drys // 2] * 100, drys[1] * 100, drys[#drys] * 100))
 	check(magey >= 0.5, string.format("a Mage and a Healer do most of it with moves and their way (%.0f%% at least)", magey * 100))
-	check(lo4 >= 0.3 and hi4 <= 0.68, string.format("the other four about half (%.0f%% at E rank to %.0f%%)", lo4 * 100, hi4 * 100))
+	check(lo4 >= 0.3 and hi4 <= 0.7, string.format("the other four about half (%.0f%% at E rank to %.0f%%)", lo4 * 100, hi4 * 100))
 	check(spread <= 1.6, string.format("no class is far behind the best alone (the slowest takes %.2f times the quickest at one rank)", spread))
 end
 

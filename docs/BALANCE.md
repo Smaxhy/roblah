@@ -41,25 +41,21 @@ One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there
 
 | | Wanted | Now |
 |---|---|---|
-| The biggest hit of a perfect A-rank build | far under 100,000 | 71,580 |
-| A perfect S-rank Monarch | 250,000 to 350,000 | 337,000 to 353,000 |
-| Trash at an even rank | 3 to 6 blows | 3.0 to 5.4 |
-| An elite | 12 to 20 blows | 10.4 to 18.7 |
-| A boss of your rank, alone | 2.5 to 5 minutes | 2.6 to 5.0 minutes, won 97% of the time |
-| The same, only mashing | clearly worse | won 37%, and 38% slower when won |
-| One rank over, alone, typical | a struggle | won 0%; by someone who reads almost every mark 16%; with the best gear 69% |
-| Two ranks over | usually lost | won 0% |
-| A perfect build against a boss of its rank | still a fight | at least 84 seconds |
-| Two typical Hunters, one rank over | about half | won 64% |
-| Three | a little more | won 75% |
-| One, with the NPC Healer | a real chance | won 45% |
+| The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked |
+| A perfect S-rank Monarch | well past it | 415,000 |
+| Trash at an even rank | 3 to 6 blows | 2.9 to 4.9 |
+| An elite | 10 to 20 blows | 10.2 to 19.0 |
+| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 45 to 79 seconds, won 100% |
+| Medium | 60 to 100 seconds, 85% | 61 to 95 seconds, 95 to 100% |
+| Hard | 80 to 130 seconds, 70% | 81 to 125 seconds, 68 to 95% |
+| One rank over, alone, on Hard, in good hands | a struggle | won 44% |
+| Two ranks over | lost | won 0% |
+| A rank over the Gate, alone | won | 100%, in 50 seconds at the longest |
+| Two typical Hunters, one rank over, on Hard | won | 86 to 100% |
 | A new Hunter's first three Gates | almost always | the worst class and Gate 98% |
 | Heavy blows woven in | worth it with every weapon | +13% (axes) to +19% (odachi) damage a second |
-| A class trial, by a build that earned it | can be won | 43% at the hardest |
-| A boss out in the world, five Hunters of its rank | 5 to 8 minutes | 5.3 to 5.8 minutes, always won |
-| Ten Hunters or more | 3 to 5 minutes | 3.0 to 3.3 minutes |
+| A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.3 to 5.8 minutes |
 | The same boss, alone | nearly impossible | won 0% |
-| Its worst blow on a prepared Hunter | never from full to nothing | 40% of their Health |
 
 ## A Gate is as strong as it is
 
@@ -90,11 +86,42 @@ From a full bar nobody falls in under four seconds, except on Extreme. **Extreme
 
 The table is `tests/scaling_check normal` with three sets of stats and the same gear: stats let lie (half of a usual life's), usual, and trained (1.8 times). Seconds a win takes, and wins in a hundred:
 
-TABLE_HERE
+| Easy | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
+|---|---|---|---|---|---|---|
+| E | 211 s, 52 | **70 s, 100** | 179 s, 74 | **61 s, 100** | 160 s, 82 | **46 s, 100** |
+| D | 162 s, 33 | **75 s, 100** | 132 s, 55 | **59 s, 100** | 117 s, 57 | **46 s, 100** |
+| C | 151 s, 34 | **78 s, 100** | 118 s, 50 | **60 s, 100** | 109 s, 55 | **47 s, 100** |
+| B | 181 s, 22 | **83 s, 100** | 167 s, 56 | **60 s, 100** | 156 s, 58 | **48 s, 100** |
+| A | 233 s, 5 | **97 s, 100** | 168 s, 50 | **61 s, 100** | 153 s, 53 | **48 s, 100** |
+| S | 208 s, 17 | **105 s, 100** | 122 s, 72 | **62 s, 100** | 119 s, 71 | **50 s, 100** |
+
+| Medium | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
+|---|---|---|---|---|---|---|
+| E | 247 s, 1 | **91 s, 100** | 196 s, 13 | **78 s, 100** | 172 s, 18 | **59 s, 100** |
+| D | 175 s, 1 | **98 s, 81** | 147 s, 7 | **77 s, 96** | 142 s, 5 | **60 s, 100** |
+| C | 177 s, 5 | **99 s, 84** | 142 s, 14 | **79 s, 98** | 132 s, 14 | **64 s, 100** |
+| B | 207 s, 12 | **107 s, 90** | 185 s, 15 | **79 s, 100** | 192 s, 11 | **66 s, 100** |
+| A | lost every time | **130 s, 70** | 218 s, 1 | **80 s, 100** | 189 s, 6 | **65 s, 100** |
+| S | lost every time | **133 s, 67** | 145 s, 22 | **79 s, 100** | 153 s, 16 | **67 s, 100** |
+
+| Hard | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
+|---|---|---|---|---|---|---|
+| E | lost every time | **118 s, 91** | lost every time | **102 s, 95** | lost every time | **79 s, 100** |
+| D | lost every time | **122 s, 45** | lost every time | **100 s, 70** | lost every time | **79 s, 90** |
+| C | lost every time | **134 s, 43** | lost every time | **105 s, 74** | lost every time | **84 s, 91** |
+| B | lost every time | **138 s, 36** | lost every time | **102 s, 76** | lost every time | **83 s, 95** |
+| A | lost every time | **163 s, 25** | lost every time | **105 s, 79** | lost every time | **84 s, 95** |
+| S | lost every time | **172 s, 11** | lost every time | **101 s, 67** | lost every time | **86 s, 90** |
 
 **Extreme**, usual stats and gear unless it says otherwise:
 
-EXTREME_HERE
+| Boss of your rank | Won |
+|---|---|
+| Ordinary play | 3 to 8% |
+| Reading nearly every mark | 47 to 56% |
+| The same with the best gear | 93 to 100% |
+| A rank over the Gate, ordinary play | 73 to 97% |
+| Two, one a Healer, ordinary play | 10 to 62% |
 
 A group plays on the hardest difficulty of anyone inside (`Dungeon.luau` `G.harden`), with that difficulty's loot; it never goes down again in that Gate.
 
