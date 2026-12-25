@@ -1822,7 +1822,7 @@ function UltFx.call(I: any, t: number)
 end
 local function wasCalled(I: any): boolean
 	local c = called[I.model or I.at]
-	return c ~= nil and c.id == I.def.id and os.clock() - c.at < 1.5
+	return c ~= nil and c.id == I.def.id and os.clock() - c.at < (if I.small then 5 else 1.5)
 end
 
 -- ══ 2. THE LANDING, and 3. WHAT IT LEAVES ══
@@ -2765,6 +2765,10 @@ BEAT["focus.focus"] = function(I, d, R, W)
 	local k = d.k or 1
 	if k == 1 and #I.targets == 0 then
 		road(I, I.at, I.to, W * 2)
+	elseif d.form == "blade" and k == 2 then
+		-- (half round: all of it ahead)
+		I.def = setmetatable({ arc = 0, range = R, radius = false, play = false, kind = "aoe" }, { __index = I.def })
+		burst(I, feet(I, I.at), R, { fan = true })
 	elseif d.form == "blade" then
 		full(I, feet(I, I.at), R, { self = true })
 	else

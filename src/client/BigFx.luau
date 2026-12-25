@@ -214,7 +214,7 @@ return function(K: any): any
 				end
 				return a.id < b.id
 			end)
-			local used, times = {}, {}
+			local used, times, beside = {}, {}, {}
 			for _, ab in list do
 				local row = keyOf(ab)
 				local figs, roads, edges = words(row[1]), words(row[2]), words(row[3])
@@ -242,7 +242,7 @@ return function(K: any): any
 				-- (and of the other kind, for the beats that show it: the one least seen here)
 				local other, least = "", 1e9
 				for i, g in if road then figs else roads do
-					local at = (times[el .. g] or 0) * 10 + (times[g] or 0) * 2 + i
+					local at = ((times[el .. g] or 0) + (beside[el .. g] or 0)) * 10 + ((times[g] or 0) + (beside[g] or 0)) * 2 + i
 					if at < least then
 						other, least = g, at
 					end
@@ -255,8 +255,8 @@ return function(K: any): any
 				times[el .. f] = (times[el .. f] or 0) + 1
 				times[f] = n + 1
 				times[f .. e] = (times[f .. e] or 0) + 1
-				times[el .. other] = (times[el .. other] or 0) + 1
-				times[other] = (times[other] or 0) + 1
+				beside[el .. other] = (beside[el .. other] or 0) + 1
+				beside[other] = (beside[other] or 0) + 1
 				out[ab.id] = m
 			end
 		end
@@ -398,6 +398,9 @@ return function(K: any): any
 			return R * 0.99 * (0.15 + 0.85 * out3(t / run))
 		end
 		EDGE[name](S, g, r, life, o)
+		if o.light then
+			return
+		end
 		-- (a dark band under it: that is what shows on a pale floor)
 		hoop(S, { at = g - UP * 0.04, r = function(k, t)
 			return r(k, t) * 0.97
@@ -450,7 +453,7 @@ return function(K: any): any
 			local h = T * (1.1 + 0.4 * (i % 2))
 			local w = clamp(R * 0.12, 1, 2.8)
 			local t0 = (i - 1) / n * 0.28
-			line(S, { t0 = t0, life = life * 0.8, soft = true, le = 0.28, b = 1.8, c0 = P.hue, c1 = P.hot, a = HOLD, f = function(k, t)
+			line(S, { t0 = t0, life = life * 0.8, soft = true, le = 0.16, b = 1.8, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hot, a = HOLD, f = function(k, t)
 				return foot - UP * h * 0.18, foot + UP * h * 1.2 * out3(t / 0.12), w * 1.6 * (1 - k * 0.5), w * (1 - k * 0.5)
 			end })
 			stick(S, foot, foot + UP * h, 0.5, 0.05, { t0 = t0, life = life * 0.6, le = 0.6, b = 3, c0 = P.hot })
@@ -677,9 +680,9 @@ return function(K: any): any
 			local h = T * (if first then 1.7 else 1.1)
 			local lean = UP + d * (if v >= 2 then -0.35 else 0.28) * (if first then 0 else 1)
 			local t0 = (i - 1) * 0.055
-			line(S, { t0 = t0, life = life * 0.85, soft = true, le = 0.28, b = 1.9, c0 = P.hue, c1 = P.hot, a = FALL, f = function(k, t)
+			line(S, { t0 = t0, life = life * 0.85, soft = true, le = 0.16, b = 1.9, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hot, a = FALL, f = function(k, t)
 				local y = 40 * (1 - clamp(t / 0.1, 0, 1))
-				return foot + lean * (y - h * 0.12), foot + lean * (y + h * 1.2), clamp(R * (if first then 0.2 else 0.12), 1.2, 4) * (1 - k * 0.6), clamp(R * 0.05, 0.5, 1.6)
+				return foot + lean * (y - h * 0.12), foot + lean * (y + h * 1.2), clamp(R * (if first then 0.3 else 0.2), 1.9, 5) * (1 - k * 0.5), clamp(R * 0.08, 0.8, 2)
 			end })
 			stick(S, function(_: number, t: number)
 				return foot + lean * 40 * (1 - clamp(t / 0.1, 0, 1))
@@ -698,7 +701,7 @@ return function(K: any): any
 		local P = S.P
 		local foot = if S.hollow then at + S.dir * 4.6 else at
 		local h, w = T * 1.6, clamp(R * 0.18, 1.4, 4)
-		line(S, { life = life, soft = true, le = 0.28, b = 1.9, c0 = P.hue, c1 = P.hot, a = HOLD, f = function(k, t)
+		line(S, { life = life, soft = true, le = 0.16, b = 1.9, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hot, a = HOLD, f = function(k, t)
 			return foot - UP * h * 0.16, foot + UP * h * 1.15 * out3(t / 0.14), w * 1.5 * (1 - k * 0.4), w * (1 - k * 0.4)
 		end })
 		stick(S, foot, foot + UP * h, 0.9, 0.1, { life = life * 0.8, a = HOLD, le = 0.6, b = 3, c0 = P.hot, c1 = P.accent })
@@ -913,7 +916,7 @@ return function(K: any): any
 			ringY(S, p + UP * 0.14, function(_: number, t: number)
 				return s * out3(t / 0.14)
 			end, 0.5, { n = 3, least = 2, t0 = t0, life = life - t0, a = HOLD, spin = 2, span = 0.9 })
-			line(S, { t0 = t0, life = life * 0.7, soft = true, le = 0.25, b = 1.7, c0 = P.hue, c1 = P.hot, a = HOLD, f = function(k, t)
+			line(S, { t0 = t0, life = life * 0.7, soft = true, le = 0.16, b = 1.7, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hot, a = HOLD, f = function(k, t)
 				return p - UP * 0.6, p + UP * T * 1.1 * out3(t / 0.16), s * 1.8 * (1 - k * 0.4), s * 0.8 * (1 - k * 0.6)
 			end })
 			if S.tier ~= "low" then
@@ -993,8 +996,8 @@ return function(K: any): any
 	function DISC.crown(S, at, R, T, life, v)
 		local P = S.P
 		local n = max(4, num(S, 7 + v % 3, 4))
-		local r = if S.hollow then clamp(R * 0.6, 4, 9) else R * 0.62
-		local h = clamp(T * 0.75, 3, 7)
+		local r = if S.hollow then clamp(R * 0.55, 4, 17) else R * 0.62
+		local h = clamp(T * 0.75, 3, 9)
 		for i = 1, n do
 			local a = i / n * TAU
 			local half = pi / n
@@ -1048,7 +1051,7 @@ return function(K: any): any
 	function ROAD.beam(S, pt, L, W, life, v, e)
 		local P, y = S.P, high(W)
 		local dark = P.element == "void"
-		line(S, { life = life, soft = true, le = 0.24, b = 1.8, c0 = P.hue, c1 = P.hue:Lerp(P.deep, 0.3), a = FALL, f = function(k, t)
+		line(S, { life = life, soft = true, le = 0.16, b = 1.8, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hue:Lerp(P.deep, 0.3), a = FALL, f = function(k, t)
 			local s = 1 - k * k * 0.8
 			return pt(-0.03, 0, y, t), pt(1.05 * e(t), 0, y, t), W * 1.15 * s, W * 1.3 * s
 		end })
@@ -1155,19 +1158,19 @@ return function(K: any): any
 	end
 	function ROAD.slashes(S, pt, L, W, life, v, e)
 		local P, y = S.P, high(W)
-		local n = num(S, 4 + v % 2, 2)
+		local n = num(S, 5 + v % 2, 2)
 		for i = 1, n do
-			local t0 = (i - 1) * 0.06
+			local t0 = (i - 1) * 0.05
 			for j = 1, if S.tier == "low" then 1 else 2 do
 				line(S, { t0 = t0, life = life * 0.8, segs = 12, le = if j == 1 then 0.42 else 0.18, b = if j == 1 then 2.8 else 1.7, c0 = if j == 1 then P.hot else P.hue, c1 = if j == 1 then P.hot else P.hue, a = FALL, f = function(k, t)
 					local far = (0.06 + (i / n) * 0.92 * max(e(t), out3(t / 0.2))) - (j - 1) * 0.02
-					local half = W * 0.5 * (0.7 + 0.3 * i / n)
-					local tilt = (if (i + v) % 2 == 0 then 1 else -1) * W * (if v >= 2 then 0.22 else 0.08)
+					local half = W * 0.6 * (0.75 + 0.35 * i / n)
+					local tilt = (if (i + v) % 2 == 0 then 1 else -1) * W * (if v % 2 == 1 then 0.3 else 0.16)
 					local p, q = pt(far - half * 0.5 / L, -half, y - tilt, t), pt(far - half * 0.5 / L, half, y + tilt, t)
-					local tip = pt(far + half * 0.55 / L, 0, y, t)
+					local tip = pt(far + half * 0.8 / L, 0, y, t)
 					local h = (tip - (p + q) / 2) * 4 / 3
 					local d = (q - p) / 3
-					return p, q, 0.05, (if j == 1 then 0.9 else clamp(W * 0.22, 0.9, 2.6)) * (1 - k * 0.6), d + h, d - h, (d + h).Magnitude
+					return p, q, 0.05, (if j == 1 then 0.95 else clamp(W * 0.42, 1.3, 4)) * (1 - k * 0.55), d + h, d - h, (d + h).Magnitude
 				end })
 			end
 		end
@@ -1270,7 +1273,7 @@ return function(K: any): any
 				return pt(q, s, y, t), pt(q - 0.6 / L, s, y + clamp(W * 0.9, 4, 9) * (1 - k * 0.6), t), 0.95, 0.05
 			end })
 			if S.tier ~= "low" then
-				line(S, { t0 = t0 + 0.08, life = life * 0.7, soft = true, le = 0.25, b = 1.8, c0 = P.hue, a = FALL, f = function(k)
+				line(S, { t0 = t0 + 0.08, life = life * 0.7, soft = true, le = 0.16, b = 1.8, c0 = P.hue:Lerp(P.deep, 0.3), a = FALL, f = function(k)
 					return pt(q, s, -0.8, 0), pt(q, s, clamp(W * 0.5, 2.5, 5), 0), 1.8 * (1 - k * 0.5), 0.8
 				end })
 			end
@@ -1330,7 +1333,7 @@ return function(K: any): any
 			local q = (i - 0.4) / n
 			local h = clamp(W * (0.45 + 0.85 * q), 2.5, 9)
 			local t0 = q * 0.3
-			line(S, { t0 = t0, life = life * 0.75, soft = true, le = 0.26, b = 1.8, c0 = P.hue, c1 = P.hot, a = FALL, f = function(k, t)
+			line(S, { t0 = t0, life = life * 0.75, soft = true, le = 0.16, b = 1.8, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hot, a = FALL, f = function(k, t)
 				local up = h * out3(t / 0.1)
 				return pt(q, 0, -0.16 * h, 0), pt(q, 0, up * 1.15, 0), W * 0.44 * (1 - k * 0.5), W * 0.28 * (1 - k * 0.6)
 			end })
@@ -1346,6 +1349,7 @@ return function(K: any): any
 		local _ = e
 	end
 	B.ROAD = ROAD
+	local ENDS = { beam = true, coil = true, frames = true, thrusts = true }
 
 	-- ══ what is left: thin, low, soon gone ══
 	local function left(S: any, at: Vector3, R: number, life: number)
@@ -1428,7 +1432,7 @@ return function(K: any): any
 		return 0.95 + clamp(I.tier or 1, 1, 6) * 0.07
 	end
 	local function high_(R: number): number
-		return clamp(R * 0.5, 3.6, 15)
+		return clamp(R * 0.64, 5, 16)
 	end
 	local function begin(I: any, life: number, share: number?): any
 		local P = K.look(I)
@@ -1454,12 +1458,15 @@ return function(K: any): any
 			end
 		end
 	end
-	local function garnish(S: any, at: Vector3, R: number, T: number, life: number, n: number)
+	-- (figures that lie low: with them the element's own shapes stand taller, and more of them)
+	local LOW = { rings = true, star = true, web = true, lattice = true, clock = true, eye = true, wheel = true, pull = true, cross = true, crescent = true, horn = true, steps_ = true }
+	local function garnish(S: any, at: Vector3, R: number, T: number, life: number, n: number, fig: string?)
 		-- (a few of the element's own shapes just inside its edge)
-		local m = num(S, n, 1)
+		local low = fig ~= nil and LOW[fig]
+		local m = num(S, if low then n * 1.8 else n, 1)
 		for i = 1, m do
 			local d = S.way((i + 0.3) / m * TAU + S.num)
-			local h = clamp(T * 0.55, 1.8, 5.5)
+			local h = clamp(T * (if low then 0.9 else 0.55), 1.8, if low then 9 else 5.5) * (0.75 + 0.5 * S.r())
 			MOTIF[S.P.element](S, at + d * R * 0.86, d, h, clamp(h * 0.26, 0.5, 1.5), life * 0.9, 0.08 + S.r() * 0.08, i)
 		end
 	end
@@ -1519,7 +1526,7 @@ return function(K: any): any
 			edge(S, m.edge, at, R, life * 0.85)
 			DISC[o.fig or m.fig](S, at, R, T, life * 0.86, m.v)
 			if m.fig ~= "slabs" then
-				garnish(S, at, R, T, life * 0.8, 4)
+				garnish(S, at, R, T, life * 0.85, 4, m.fig)
 			end
 			Fx.light(at + UP * 2.5, P.hot, 2.6, R * 0.5, min(30, 6 + R), 0.35)
 			hit(I, S, at, 1)
@@ -1536,14 +1543,20 @@ return function(K: any): any
 			end
 		end)
 	end
-	-- (one that follows close on another)
+	-- (one that follows close on another: the same figure again, quicker, with half of it, and turned: its
+	-- cousin of the next one)
+	local turns: { [string]: number } = {}
 	function B.again(I: any, at: Vector3, R: number, k: number?)
-		local S = begin(I, 0.75, 0.4)
+		local S = begin(I, 0.7, 0.62)
 		plain(S)
 		local m = B.mark(I.def)
+		local id = tostring(I.def.id)
+		turns[id] = ((turns[id] or 0) + 1) % 4
+		S.hollow = (at - feet(I, I.at)).Magnitude < 4 and I.def.center ~= "aim"
+		S.q *= 0.62
 		tell("land", I, at, R)
-		edge(S, m.edge, at, R, 0.6)
-		garnish(S, at, R * 0.8, high_(R), 0.7, 5)
+		edge(S, m.edge, at, R, 0.5, { light = true, k = 0.85 })
+		DISC[m.fig](S, at, R, high_(R) * 0.85, 0.65, (m.v + turns[id]) % 4)
 		hit(I, S, at, 0.35 * min(1, k or 1))
 	end
 	-- (it works for a while: its rim stands as long as it does, and now and then something of it comes up)
@@ -1638,7 +1651,7 @@ return function(K: any): any
 				local h = clamp(W * 0.42, 1.6, 4.4)
 				MOTIF[P.element](S, from + d * L * q + side(d) * s * W * 0.5, side(d) * s, h, clamp(h * 0.24, 0.5, 1.3), life * 0.85, 0.04 + q * max(0.14, if o.run then run else 0), i)
 			end
-			if not o.wall then
+			if not o.wall and ENDS[m.road] then
 				hoop(S, { at = from + d * L + UP * high(W), normal = d, r = function(k_: number)
 					return W * (0.2 + 0.4 * out3(k_ * 1.4))
 				end, w = 0.6, n = 4, least = 0, t0 = run, life = 0.4, c0 = P.hot, c1 = P.hue, le = 0.4, b = 2.6 })
@@ -1671,8 +1684,8 @@ return function(K: any): any
 		if m.road == "chain" or m.road == "zig" or m.road == "coil" then
 			-- (its own kind of cord)
 			ROAD[m.road](S, function(q: number, off: number, y: number)
-				return a + d * q + n * off * 0.5 + UP * (y - high(3)) * 0.5
-			end, L, 3, seconds, m.v, function(t: number)
+				return a + d * q + n * off * 0.6 + UP * (y - high(5)) * 0.6
+			end, L, 5, seconds, m.v, function(t: number)
 				return out3(t / 0.1)
 			end)
 		else
@@ -1697,10 +1710,10 @@ return function(K: any): any
 	-- (waiting for it: its rim, thin)
 	function B.wait_(I: any, at: Vector3, R: number, seconds: number)
 		local T = clamp(seconds, 0.3, 14)
-		local S = begin(I, T + 0.05, 0.4)
+		local S = begin(I, T + 0.05, 0.24)
 		plain(S)
 		local m = B.mark(I.def)
-		edge(S, m.edge, at, R, T, { still = true, k = 0.75, run = min(0.35, T * 0.5), a = { { 0, 0 }, { min(0.4, 0.15 / T), 0.8 }, { 1 - min(0.3, 0.2 / T), 0.7 }, { 1, 0 } } })
+		edge(S, m.edge, at, R, T, { still = true, light = true, k = 0.75, run = min(0.35, T * 0.5), a = { { 0, 0 }, { min(0.4, 0.15 / T), 0.8 }, { 1 - min(0.3, 0.2 / T), 0.7 }, { 1, 0 } } })
 		stick(S, at + UP * clamp(R * 0.4, 2.6, 6), at + UP * 0.3, 0.05, 0.6, { life = T, a = HOLD, slim = 0, le = 0.4, b = 2.4, c0 = S.P.hue, c1 = S.P.hot })
 	end
 	function B.patch(I: any, at: Vector3, R: number, seconds: number)
@@ -1725,7 +1738,7 @@ return function(K: any): any
 		local r = if wide then R else 4.6
 		edge(S, m.edge, at, r, life, { run = 0.3 })
 		DISC[m.fig](S, at, max(r, 6), clamp(high_(r), 5, 12), life, m.v)
-		garnish(S, at, max(r, 5) * 0.95, high_(r), life, 3)
+		garnish(S, at, max(r, 5) * 0.95, high_(r), life, 3, m.fig)
 		if T > life + 0.6 then
 			-- (as long as it lasts: a thin ring at their feet)
 			hoop(S, { at = at + UP * 0.13, r = if wide and wide < 24 and (ab.kind == "shield" or ab.kind == "zone") then wide * 0.99 else 3.3, w = 0.34, n = 5, least = 2, span = 0.62, spin = 0.9, t0 = life * 0.8, life = T - life * 0.8, a = { { 0, 0 }, { 0.06, 0.8 }, { 0.92, 0.7 }, { 1, 0 } }, c0 = S.P.hue, c1 = S.P.hot, le = 0.28, b = 1.9 })
