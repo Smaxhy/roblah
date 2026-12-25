@@ -42,25 +42,100 @@ function PlacesUI.close()
 		open = nil
 	end
 end
--- a building's picture: standing still, seen from across its street
-local function picture(parent: Instance, id: string, tier: number, detail: string, z: number): ViewportFrame?
+-- a building's picture: the one that stands in the street, seen from across it, as large as its frame
+-- lets it be. `like` = the step it is drawn to the size of, so the steps of one place stand side by
+-- side and each is bigger than the last. `wide` = its frame's width over its height
+local DIR = Vector3.new(0.5, 0.24, 0.92).Unit
+local FOV = 28
+local function corners(model: Instance, into: { Vector3 }): (Vector3, Vector3)
+	local lo, hi = Vector3.new(1, 1, 1) * 1e6, Vector3.new(1, 1, 1) * -1e6
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			local cf, h = p.CFrame, p.Size / 2
+			for _, x in { -h.X, h.X } do
+				for _, y in { -h.Y, h.Y } do
+					for _, z in { -h.Z, h.Z } do
+						local v = cf:PointToWorldSpace(Vector3.new(x, y, z))
+						lo, hi = lo:Min(v), hi:Max(v)
+						table.insert(into, v)
+					end
+				end
+			end
+		end
+	end
+	return lo, hi
+end
+-- the camera that has all of these points in its frame, as near as it can stand
+local function frame(points: { Vector3 }, mid: Vector3, wide: number): CFrame
+	local right = Vector3.new(0, 1, 0):Cross(DIR).Unit
+	local up = DIR:Cross(right)
+	local tall = math.tan(math.rad(FOV / 2)) * 0.92
+	local far = 1
+	for turn = 1, 3 do
+		far = 1
+		for _, p in points do
+			local v = p - mid
+			far = math.max(far, v:Dot(DIR) + math.max(math.abs(v:Dot(right)) / (tall * wide), math.abs(v:Dot(up)) / tall))
+		end
+		if turn < 3 then
+			-- (what is seen, not what is there, goes in the middle)
+			local x0, x1, y0, y1 = 9, -9, 9, -9
+			for _, p in points do
+				local v = p - mid
+				local deep = math.max(1, far - v:Dot(DIR))
+				local x, y = v:Dot(right) / deep, v:Dot(up) / deep
+				x0, x1, y0, y1 = math.min(x0, x), math.max(x1, x), math.min(y0, y), math.max(y1, y)
+			end
+			mid += right * ((x0 + x1) / 2 * far) + up * ((y0 + y1) / 2 * far)
+		end
+	end
+	return CFrame.lookAt(mid + DIR * far, mid)
+end
+local function picture(parent: Instance, id: string, tier: number, detail: string, z: number, wide: number?, like: number?, more: any?): ViewportFrame?
 	local house = HomeLook and HomeLook.SIZE[id]
 	if not house and (not PlaceLook or not PlaceLook.HEIGHT[id]) then
 		return nil
 	end
-	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(150, 156, 172), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
+	local vp = new("ViewportFrame", { Name = "Picture", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(128, 134, 150), LightColor = Color3.fromRGB(238, 230, 216), LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z, Parent = parent }) -- art: daylight on the model
 	pcall(function()
-		local set = (if house then HomeLook else PlaceLook).outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false })
-		local h = if house then math.max(set.height, house.w * 0.62) + 6 else set.height + 13
+		local from = if house then HomeLook else PlaceLook
+		local set = from.outside(vp, CFrame.new(), id, tier, { detail = detail, name = "", works = false, finish = more and more.finish, look = more and more.look })
+		local points: { Vector3 } = {}
+		local lo, hi = corners(set.model, points)
+		-- (it stands on a plinth of pavement, with a kerb)
+		local wideX, wideZ = hi.X - lo.X + 7, hi.Z - lo.Z + 6
+		for k, o in { { 0, Color3.fromRGB(150, 150, 146), "Pavement" }, { 1.6, Color3.fromRGB(96, 100, 108), "Kerb" } } do -- art: pavement, and its kerb
+			local slab = Instance.new("Part")
+			slab.Name = o[3] :: any
+			slab.Anchored = true
+			slab.Size = Vector3.new(wideX + (o[1] :: any), 0.8, wideZ + (o[1] :: any))
+			slab.CFrame = CFrame.new((lo.X + hi.X) / 2, -0.4 - (k - 1) * 0.5, (lo.Z + hi.Z) / 2)
+			slab.Color = o[2] :: any
+			slab.Parent = vp
+			corners(slab, points)
+		end
+		if like and like ~= tier then
+			local top = from.outside(nil, CFrame.new(), id, like, { detail = "far", name = "", works = false }).model
+			local a, b = corners(top, points)
+			lo, hi = lo:Min(a), hi:Max(b)
+			top:Destroy()
+		end
 		local cam = Instance.new("Camera")
-		cam.FieldOfView = 28
-		local far = math.max(h, 36) * 2.6
-		cam.CFrame = CFrame.lookAt(Vector3.new(far * 0.42, h * 0.55 + 8, far * 0.92), Vector3.new(0, h * 0.42, 0))
+		cam.FieldOfView = FOV
+		cam.CFrame = frame(points, (lo + hi) / 2, wide or 2)
 		cam.Parent = vp
 		vp.CurrentCamera = cam
 	end)
 	return vp
 end
+PlacesUI.picture = picture
+-- (a morning sky behind it)
+local function sky(parent: any)
+	parent.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- art: the gradient's own colours show
+	parent.BackgroundTransparency = 0
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(70, 96, 138), Color3.fromRGB(176, 190, 204)), Parent = parent }) -- art: sky
+end
+PlacesUI.sky = sky
 
 function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((string, Color3?) -> ())?, first: any?, at: any?)
 	PlacesUI.close()
@@ -81,16 +156,51 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local part = "year" -- year | people | show | building
 	local spot: number? = nil -- the set spot being filled
 	local armed: string? = nil -- (selling asks twice)
+	local peek: number? = nil -- (the step whose words are read)
 	local working = false
 	local failed = false -- (the first look came back with nothing)
 	local render: () -> ()
 
+	-- (pictures that were drawn once wait here: a page you come back to has them at once)
+	local shelf: { [string]: ViewportFrame } = {}
+	local queue: { any } = {}
+	local drawing = false
+	local function show(frame: Instance, id: string, tier: number, detail: string, z: number, wide: number, like: number?, more: any?)
+		local key = table.concat({ id, tier, detail, like or 0, math.floor(wide * 10), more and more.finish or 0, more and more.look or "" } :: { any }, ":")
+		if shelf[key] then
+			(shelf[key] :: any).Parent = frame
+			return
+		end
+		table.insert(queue, function()
+			if frame.Parent and not shelf[key] then
+				shelf[key] = picture(frame, id, tier, detail, z, wide, like, more) :: any
+			end
+		end)
+		if drawing then
+			return
+		end
+		drawing = true
+		-- (one or two a frame: the page is there at once and never waits for its pictures)
+		task.spawn(function()
+			while #queue > 0 and open == m.frame do
+				for _ = 1, math.min(if low then 1 else 2, #queue) do
+					table.remove(queue, 1)()
+				end
+				task.wait()
+			end
+			table.clear(queue)
+			drawing = false
+		end)
+	end
 	local n = 0
 	local function order(): number
 		n += 1
 		return n
 	end
 	local function clear()
+		for _, vp in shelf do
+			vp.Parent = nil
+		end
 		for _, ch in body:GetChildren() do
 			if ch:IsA("GuiObject") then
 				ch:Destroy()
@@ -152,7 +262,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		return nil
 	end
 	local function choose(id: string?, which: string?)
-		chosen, part, spot, armed = id, which or "year", nil, nil
+		chosen, part, spot, armed, peek = id, which or "year", nil, nil, nil
 		render()
 		pcall(function()
 			body.CanvasPosition = Vector2.new()
@@ -164,6 +274,9 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	end
 
 	-- ── the streets ──
+	local TILE = if narrow then 156 else 186
+	local across = math.min(size.X, 980) - 40
+	local tileWide = (across / (if narrow then 2 else 3) - 8) / (TILE - 46)
 	local function tile(host: Instance, id: string, i: number, columns: number)
 		local r = assetRow(id)
 		local home = view.my.places.home
@@ -179,15 +292,17 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			name, price = own and own.name or r and r.name or id, r and r.next and r.next.price or 0
 		end
 		local real = if house then "home" else id
-		local b = new("TextButton", { Name = "Lot_" .. id, Text = "", AutoButtonColor = false, BackgroundColor3 = if mine then C.panelHi else C.panelLo, BorderSizePixel = 0, Position = UDim2.new(((i - 1) % columns) / columns, 0, 0, math.floor((i - 1) / columns) * 146), Size = UDim2.new(1 / columns, -8, 0, 138), ZIndex = Z, Parent = host }, { Kit.corner(8) })
-		local pic = new("Frame", { Name = "Ground", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 94), ClipsDescendants = true, ZIndex = Z, Parent = b })
-		local vp = picture(pic, id, tier, if mine and not low then "lite" else "far", Z + 1)
-		if vp and not mine then
-			vp.ImageTransparency = 0.45
+		local b = new("TextButton", { Name = "Lot_" .. id, Text = "", AutoButtonColor = false, BackgroundColor3 = if mine then C.panelHi else C.panelLo, BorderSizePixel = 0, Position = UDim2.new(((i - 1) % columns) / columns, 0, 0, math.floor((i - 1) / columns) * (TILE + 8)), Size = UDim2.new(1 / columns, -8, 0, TILE), ZIndex = Z, Parent = host }, { Kit.corner(8) })
+		if mine then
+			Kit.stroke(C.good, 1.5, 0.2).Parent = b
 		end
-		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 96), Size = UDim2.new(1, -16, 0, 18), Text = name, FontFace = F.uiBold, TextSize = 13, TextColor3 = if mine then C.text else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
-		local state = if mine then (if r and r.shut then "Shut this year" elseif r and r.tiers > 1 then string.format("Yours, tier %d of %d", r.tier, r.tiers) else "Yours") else cash(price)
-		new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 114), Size = UDim2.new(1, -16, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if mine then (if r and r.shut then C.crimsonHi else C.good) elseif (view.money or 0) >= price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
+		Motion.attach(b, { sound = "tick" })
+		local pic = new("Frame", { Name = "Ground", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, TILE - 46), ClipsDescendants = true, ZIndex = Z, Parent = b }, { Kit.corner(8) })
+		sky(pic)
+		show(pic, id, tier, if low then "far" else "lite", Z + 1, tileWide)
+		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, TILE - 42), Size = UDim2.new(1, -20, 0, 18), Text = name, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
+		local state = if mine then (if r and r.shut then "Shut this year" elseif r and r.tiers > 1 then string.format("Yours, step %d of %d", r.tier, r.tiers) else "Yours") else cash(price)
+		new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, TILE - 24), Size = UDim2.new(1, -20, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if mine then (if r and r.shut then C.crimsonHi else C.good) elseif (view.money or 0) >= price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
 		if mine and wants(real) > 0 then
 			new("Frame", { Name = "Dot", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(10, 10), ZIndex = Z + 3, Parent = b }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 		end
@@ -250,7 +365,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				return Property.LOTS[x][2] < Property.LOTS[y][2]
 			end)
 			section(block.street, block.district)
-			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / columns) * 146 - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / columns) * (TILE + 8) - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
 			for i, id in ids do
 				tile(host, id, i, columns)
 			end
@@ -290,8 +405,59 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			end)
 		end
 	end
+	-- what every step of it looks like, side by side, yours marked. Press one to read what it gives
+	local function steps(id: string, r: any)
+		local list = r.steps
+		local high = if size.Y < 520 or narrow then 118 else 168
+		local at = peek or (if r.tier > 0 then r.tier else 1)
+		local side = if narrow then 6 else 10
+		local f = new("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, high + 46), LayoutOrder = order(), ZIndex = Z, Parent = body })
+		for i, x in list do
+			local mine = i == r.tier
+			local card = new("TextButton", { Name = "Step_" .. i, Text = "", AutoButtonColor = false, BackgroundColor3 = if i == at then C.panelHi else C.panelLo, BorderSizePixel = 0, Position = UDim2.new((i - 1) / #list, if i > 1 then 4 else 0, 0, 0), Size = UDim2.new(1 / #list, if i == 1 or i == #list then -4 else -8, 1, 0), ZIndex = Z, Parent = f }, { Kit.corner(8) })
+			if mine or i == at then
+				Kit.stroke(if mine then C.good else C.accent, if mine then 2 else 1.5, 0.1).Parent = card
+			end
+			local pic = new("Frame", { Name = "Ground", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, high), ClipsDescendants = true, ZIndex = Z, Parent = card }, { Kit.corner(8) })
+			sky(pic)
+			show(pic, id, i, if low then "far" else "lite", Z + 1, (across / #list - 8) / high, #list)
+			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.new(0, side, 0, high + 4), Size = UDim2.new(1, -side - 4, 0, 18), Text = if narrow then x.name else i .. ". " .. x.name, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = card })
+			local state = if mine then "Yours now" elseif i < r.tier then "Built" else cash(x.price)
+			new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.new(0, side, 0, high + 22), Size = UDim2.new(1, -side - 4, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if i <= r.tier then C.good elseif (view.money or 0) >= x.price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = card })
+			Motion.attach(card, { sound = "tick" })
+			card.Activated:Connect(function()
+				peek = i
+				render()
+			end)
+		end
+		if peek then
+			note(list[at].name .. ": " .. list[at].gives, C.text)
+		end
+	end
+	-- what a home does for your life, a line each. `other`: the same lines of another home, said under
+	-- it after `word`, where the two differ
+	local function living(list: { any }?, other: { any }?, word: string?)
+		local there: { [string]: any } = {}
+		for _, x in other or {} do
+			there[x.id] = x
+		end
+		local columns = if narrow then 2 else 3
+		local rows = math.ceil(#(list or {}) / columns)
+		local f = new("Frame", { Name = "Gives", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * 78 - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+		for i, x in list or {} do
+			local y = there[x.id]
+			local col = (i - 1) % columns
+			local card = new("Frame", { Name = "Gives_" .. x.id, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.new(col / columns, if col > 0 then 4 else 0, 0, math.floor((i - 1) / columns) * 78), Size = UDim2.new(1 / columns, if col == 0 or col == columns - 1 then -4 else -8, 0, 70), ZIndex = Z, Parent = f }, { Kit.corner(8) })
+			for k, line in { { x.what, F.uiMedium, 12, C.faint }, { x.now, F.uiBold, 14, if x.none then C.faint else C.good }, { if y and y.now ~= x.now then (word or "") .. y.now else x.sub, F.ui, 12, C.sub } } do
+				new("TextLabel", { Name = "Line_" .. k, BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6 + (k - 1) * 20), Size = UDim2.new(1, -20, 0, 18), Text = line[1], FontFace = line[2], TextSize = line[3], TextColor3 = line[4], TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 1, Parent = card })
+			end
+		end
+	end
 	local function buildingPart(id: string, p: any, r: any)
 		if id == "home" then
+			section("What living here gives you")
+			local up = p.next and p.next.home
+			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, if narrow then "Next: " else "Next home: ")
 			section("Rooms you can add")
 			for i, x in p.roomList do
 				local have = i <= (p.rooms or 0)
@@ -307,7 +473,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			note("Your rooms move house with you.")
 			section("How it is done up")
 			for i, x in p.finishList or {} do
-				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " Your family grows a little closer every year." })
+				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " " .. ((p.finishGives or {})[i] or "") })
 				if i <= (p.finish or 0) then
 					Kit.status(line, "Yours", "good")
 				elseif i == (p.finish or 0) + 1 then
@@ -488,11 +654,12 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			choose("home", "building")
 		end } })
 		local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 or narrow then 140 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
-		picture(pic, id, 1, if low then "lite" else "full", Z + 1)
+		sky(pic)
+		show(pic, id, 1 + (p.rooms or 0), if low then "lite" else "full", Z + 1, across / (if size.Y < 520 or narrow then 140 else 210), nil, { finish = p.finish, look = p.look })
 		Kit.text({ Name = "PlaceName", Text = h.name, FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(h.address)
 		note(h.adds or h.desc or "", C.text)
-		note(string.format("Room for %d more things. It costs %s a year.", h.storage or 0, cash(h.upkeep)))
+		note(string.format("It costs %s a year.", cash(h.upkeep)))
 		local pay = h.price - (p.sellFor or 0)
 		section("For sale", cash(h.price))
 		note(if p.sellFor then string.format("%s is sold for %s, half of what it cost. You pay %s.", p.name, cash(p.sellFor), cash(pay)) else "You leave the rented room. The rooms you added come with you.")
@@ -503,6 +670,8 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			armed = nil
 			act("plHome", { id = id })
 		end } })
+		section("What living there gives you")
+		living(h.living, p.living, "Now: ")
 	end
 	local function one(id: string)
 		if id == "home" and part == "building" and armed ~= nil and HomeLook and HomeLook.TIER[armed] and view.my.homes[HomeLook.TIER[armed]] then
@@ -520,9 +689,12 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			end
 		end } })
 		local look = if id == "home" then p.home or "home_rooftop" else id
-		if look then
+		if id ~= "home" and r and r.steps and #r.steps > 1 then
+			steps(id, r)
+		elseif look then
 			local pic = new("Frame", { Name = "Hero", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if size.Y < 520 or narrow then 140 else 210), ClipsDescendants = true, LayoutOrder = order(), ZIndex = Z, Parent = body }, { Kit.corner(10) })
-			picture(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1)
+			sky(pic)
+			show(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1, across / (if size.Y < 520 or narrow then 140 else 210), nil, if id == "home" and p then { finish = p.finish, look = p.look } else nil)
 		end
 		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(if p then p.address else Property and Property.address(id) or "")
@@ -538,7 +710,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		local here = view.inside == id
 		if here and id == "home" then
-			note(if p.slept then "You are home, and well rested: +5% damage for the first three minutes of your next Gate." else "You are home. Sleep in your bed and your next Gate starts better.", C.good)
+			note(if p.slept then "You are home, and well rested: " .. (p.restWords or "your next Gate starts better") .. "." else "You are home. Sleep in your bed and your next Gate starts better.", C.good)
 		elseif here then
 			note("You are here.", C.good)
 		else

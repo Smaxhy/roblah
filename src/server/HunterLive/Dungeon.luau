@@ -7447,6 +7447,11 @@ function Dungeon.install(L: any)
 					for _, player in standing(inst) do
 						local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 						if root then
+							-- (the breath is taken on the way to its door, not standing inside it)
+							local near = room.layout.near
+							if near and not room.approachAt and (root.Position - near).Magnitude < 24 then
+								room.approachAt = now + Dungeon.TUNING.APPROACH_WAIT
+							end
 							if insideRoom(room.layout, root.Position) then
 								go = true
 							elseif room.alt and not room.chose and insideRoom(room.alt, root.Position) then

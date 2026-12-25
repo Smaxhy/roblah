@@ -383,9 +383,11 @@ if okAnim and MonsterAnim and MonsterAnim.rig and MonsterAnim.animate then
 				end
 			end
 			if not why then
-				model:SetAttribute("Attacking", 1)
+				-- (seen first, then it strikes: a blow counted before it is seen isn't played)
 				local moved = {}
 				local ok, err = pcall(function()
+					MonsterAnim.animate(r, 1 / 30, 0)
+					model:SetAttribute("Attacking", (model:GetAttribute("Attacking") or 0) + 1)
 					for k = 1, 24 do
 						MonsterAnim.animate(r, 1 / 30, k / 30)
 						for name, j in r.joints do

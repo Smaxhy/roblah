@@ -392,14 +392,15 @@ function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
 	lay(model, d, s, root.CFrame * CFrame.new(0, -d.rootY * s, 0), root, rank or 9)
 	model:SetAttribute("MonsterRank", rank)
 	-- (it goes on the legs it has now: a spirit's kind stood up as a wolf walks as a wolf)
-	local legs, four = false, false
+	local legs, four, six = false, false, false
 	for _, j in d.joints do
 		legs = legs or j.name == "LegR" or j.name == "LegR1"
 		four = four or j.name == "LegR2"
+		six = six or j.name == "LegR3"
 	end
 	local gait = model:GetAttribute("Gait")
 	if legs and (gait == "orbit" or gait == "float" or gait == "blob" or gait == "swim" or gait == "tentacled") then
-		model:SetAttribute("Gait", if four then "quad" else "biped")
+		model:SetAttribute("Gait", if six then "crawler" elseif four then "quad" else "biped")
 	end
 	return true
 end
