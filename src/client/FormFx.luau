@@ -610,6 +610,22 @@ function FormFx.on(d: any): boolean
 	return ok
 end
 
+-- its colour on this body (the slot's fill: client/UI/FormSlot)
+function FormFx.colorOf(ch: Model, tier: number?): Color3
+	return lookOf(if (tier or 0) >= 1 then ch:GetAttribute("Reign") else nil, classOf(ch)).hue
+end
+-- yours is full: one sound, and one ring of its light at your feet
+function FormFx.ready(ch: Model)
+	load()
+	local root = rootOf(ch)
+	if root then
+		local P = lookFor(ch, root, lookOf(ch:GetAttribute("Reign"), classOf(ch)), 3, false)
+		X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 7)
+		X.core(P, root.Position, 3, { soft = true })
+		say("buff.up", root.Position, 0.6, 1.15)
+	end
+end
+
 -- ══ how it stands and runs (client/PlayerAnim.poseOf, its last word) ═════════
 -- root { forward, turn, side, up }, arms { forward, out }, legs { forward, out }, as there
 local IDLE = {
