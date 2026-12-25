@@ -14,7 +14,7 @@
                           see GuiRender.textlint in render.js. tools/ui/textlint.luau reads it.
     --no-png              with --textlint: lint only, no pictures
     options: --device pc|phone|tablet   --states menu,hud (prefixes work)   --scale 2 (hi-dpi PNGs)
-             --bg city|dark|none   --no-topbar   --folder-padding off   --outline
+             --bg plain|dark|none   --no-topbar   --folder-padding off   --outline
              --art some/manifest.json   the UI art list whose PNGs stand in for its pieces' images
                                         (default tools/ui/art/manifest.json; --art none: hatched)
   Writes tools/gui_render/out/<device>/<state>.png and tools/gui_render/out/index.html.
@@ -32,7 +32,7 @@ const OUT = path.join(HERE, "out");
 const DUMPS = path.join(OUT, "dumps");
 
 function parseArgs(argv) {
-  const a = { scale: 1, bg: "city", topbar: true, folderPadding: true, outline: false, renderOnly: false };
+  const a = { scale: 1, bg: "plain", topbar: true, folderPadding: true, outline: false, renderOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const next = () => argv[++i];
