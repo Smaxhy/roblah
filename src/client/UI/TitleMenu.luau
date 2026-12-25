@@ -1,24 +1,30 @@
 --[[
-	THE TITLE SCREEN AND MAIN MENU (BitLeveling): one screen. Your own character stands somewhere
-	in the live city (client/TitleStage), the logo (UI/Logo) where the opening left it, one lit
-	button, and the rest quiet:
+	THE TITLE SCREEN AND MAIN MENU (BitLeveling): one screen, and never a black one. The logo and one
+	column on the left, your own Hunter before a great Gate on the right:
 
-	  CONTINUE        back into the life you're living, who and how old under the word
-	  PLAY            (no life yet) the new life page
-	  NEW LIFE        how hard the world is, alone or with friends, then CREATE MY CHARACTER
-	  WITH FRIENDS    the same page, set to together
-	  CITY            (with a life) straight into the live city
+	  CONTINUE        the one big card: your face, your name and age, your rank and class, how hard
+	                  the world is, where you were and what comes next. With no life yet: NEW LIFE
+	  NEW LIFE        beside it, MY LIVES with the faces of everybody you are living
+	  THE CITY        (with a life) straight into the live city
+	  WITH FRIENDS    the "Play with friends" window
 	  CHARACTER       your look: the wardrobe in a life, the creator before one
-	  along the foot  SLOTS, SPINS, LEGACY, ENDINGS, SETTINGS, INTRO
-	A page takes the buttons' place, never the character's; BACK, B or Escape returns. Every part is
-	the Kit's (docs/GUI.md). Everything a button does is the app's own action (App passes them in).
+	  SPINS, LEGACY   a page each (LEGACY: the Legacy book, the endings, the intro)
+	  SETTINGS
+	A page takes the column's place, never the character's; BACK, B or Escape returns.
+
+	The picture behind it is there in the first frame (UI/TitleArt, drawn from frames). The live city
+	with your character in it (client/TitleStage) comes up over it when it stands.
+	Under the mouse a button lights up, and one bar of light goes to the word you are on; nothing
+	ever changes its size or its place (tests/hover_check). Every part is the Kit's (docs/GUI.md).
+	Everything a button does is the app's own action (App passes them in).
 
 		local title = TitleMenu.show(parent, env)   -> { gui, menu(), setLook(look, ap), hide(), showAgain(), destroy() }
 		TitleMenu.plain(parent, env)   the same doors with nothing round them (show() broke)
 		TitleMenu.waiting(parent, again)   the same screen before your save is here: the logo, why, and
 		                                   TRY AGAIN -> { say(text), destroy() }
-	A part that breaks never takes the menu with it: the place behind it, the character and the
-	drawing each fall back (a plain column of the same buttons last of all).
+		TitleMenu.where(env) -> string     (pure) the line on the big card: where you were, what's next
+	A part that breaks never takes the menu with it: the place behind it, the picture, the character
+	and the drawing each fall back (a plain column of the same buttons last of all).
 	env = { OneLook?, look, ap? (who stands there), waitLook? (it's still on its way), direct? (back from the game: the logo is already in its place), hasLife, life?,
 	        lifeLine, difficulties = { { id, name, desc } }, difficulty, modes, on = { continue,
 	        newLife(difficultyId, modeId), together(difficultyId), slots(slot?, wipe?, lifeId?),
@@ -31,6 +37,8 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Logo = require(script.Parent:WaitForChild("Logo"))
+local Emblem = require(script.Parent:WaitForChild("Emblem"))
+local Art = require(script.Parent:WaitForChild("TitleArt")) :: any
 local C, F = Theme.colors, Theme.fonts
 
 local TitleMenu = {}
@@ -125,6 +133,14 @@ function TitleMenu.waiting(parent: Instance, again: () -> ()): any
 	local gui = make("Frame", { Name = "BitLevelingTitle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 1 }, parent)
 	gui:SetAttribute("Ready", true)
 	pcall(function()
+		local real, k = measure(parent)
+		local E = real * k
+		local art = Art.build(gui, { size = E, tall = E.X < E.Y * 1.1 })
+		-- (dark enough for the words in the middle)
+		make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 2 }, gui)
+		gui.Destroying:Connect(art.destroy)
+	end)
+	pcall(function()
 		local real = measure(parent)
 		local logo = Logo.build(gui, { size = Logo.sizeFor(real), z = 10 })
 		logo.frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -147,6 +163,25 @@ function TitleMenu.waiting(parent: Instance, again: () -> ()): any
 			gui:Destroy()
 		end,
 	}
+end
+
+-- WHERE YOU WERE, in one line of the big card: the city, and the choice or the goal that waits. With
+-- no life: why to press it
+function TitleMenu.where(env: any): string
+	local life = env.life
+	if not env.hasLife or type(life) ~= "table" then
+		return if (tonumber(env.otherLives) or 0) > 0 then "Be born as somebody new. Your other lives wait for you." else "Be born in a city of Gates. Who you become is up to you."
+	end
+	local d = life.district
+	local city = type(d) == "table" and (d.city or d.name) or nil
+	local out = if type(city) == "string" and city ~= "" then "In " .. string.upper(string.sub(city, 1, 1)) .. string.sub(city, 2) .. ". " else ""
+	local goal = life.nextGoal
+	if life.pending then
+		return out .. "A choice is waiting for you."
+	elseif type(goal) == "table" and type(goal.text) == "string" and goal.text ~= "" then
+		return out .. "Next: " .. goal.text
+	end
+	return out .. (if (tonumber(life.age) or 99) < 12 then "Your Hunter licence comes at 12." else "Go on where you left off.")
 end
 
 -- the last way out: the same doors, as plain as can be, if drawing the screen broke
@@ -207,7 +242,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local on = env.on or {}
 	local alive = true
 	local gui = make("Frame", { Name = "BitLevelingTitle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 1 }, parent)
-	-- (the dark it comes up from, until the place behind it stands; with no place, it stays)
+	-- (under the picture: seen only where the picture itself broke)
 	local ground = make("Frame", { Name = "Ground", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 1 }, gui)
 	local StageMod = optional(function()
 		return (script.Parent :: any).Parent:FindFirstChild("TitleStage")
@@ -227,6 +262,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local openPage: (string) -> ()
 	local draw: () -> ()
 	local closePage: () -> ()
+	local page: (any, any) -> ()
 	local first = env.direct ~= true
 	local conns: { any } = {}
 	local chosenDiff = env.difficulty
@@ -240,289 +276,609 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end)
 	end
 
+	local life = if env.hasLife then env.life else nil
+	local rank: number?, class: string? = nil, nil
+	pcall(function()
+		rank = Theme.rankIndex(type(life) == "table" and type(life.appearance) == "table" and life.appearance.rank or env.ap and env.ap.rank)
+		class = (life and life.appearance and life.appearance.class) or (env.ap and env.ap.class) or nil
+	end)
+	local tone = if rank then Theme.rankColor(rank) else nil
+	-- the drawn picture behind it all, from the first frame until the place stands
+	local art: any = nil
+	local function picture(E: Vector2, tall: boolean, spot: any)
+		if art then
+			art.destroy()
+			art = nil
+		end
+		if handle.live then
+			return -- (the real place is up)
+		end
+		local ok, a = pcall(Art.build, gui, { size = E, tall = tall, color = tone, spot = spot })
+		art = if ok then a else nil
+		handle.art = art
+		if not art then
+			return
+		end
+		ground.BackgroundTransparency = 1
+		if env.look and (env.hasLife or env.ap) then
+			local ap: any = {}
+			for k, v in handle.lastAp or env.ap or {} do
+				ap[k] = v
+			end
+			ap.r6 = handle.lastLook or env.look
+			ap.age = life and life.age
+			art.setWho(ap)
+		elseif not env.waitLook then
+			art.setWho(nil)
+		end
+	end
+
+	-- A BUTTON ON A CUT PLATE: it lights under the mouse, and keeps its size and its place
+	local WHITE = Color3.new(1, 1, 1)
+	local function plate(o: any): any
+		local b = make("TextButton", { Name = o.name, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = o.position, Size = o.size, ZIndex = 7 }, o.parent)
+		local face = Kit.cut(b, { color = o.color or C.panel, tint = o.tint, accent = o.accent, line = o.line, lineAlpha = o.lineAlpha, zIndex = 1, cut = o.cut })
+		local fills = {}
+		for _, f in face:GetChildren() do
+			if f:IsA("Frame") and f.BackgroundTransparency == 0 and f.Name == "Fill" and not f:FindFirstChildOfClass("UIGradient") then
+				table.insert(fills, { f = f, c = f.BackgroundColor3 })
+			end
+		end
+		local over, down = false, false
+		local function light()
+			for _, x in fills do
+				local to = if down then x.c:Lerp(C.shade, 0.3) elseif over then x.c:Lerp(WHITE, 0.09) else x.c
+				tween(x.f, 0.12, { BackgroundColor3 = to }, Enum.EasingStyle.Quad)
+			end
+			if o.onLight then
+				o.onLight(over)
+			end
+		end
+		b.MouseEnter:Connect(function()
+			over = true
+			light()
+		end)
+		b.MouseLeave:Connect(function()
+			over, down = false, false
+			light()
+		end)
+		b.SelectionGained:Connect(function()
+			over = true
+			light()
+		end)
+		b.SelectionLost:Connect(function()
+			over = false
+			light()
+		end)
+		b.MouseButton1Down:Connect(function()
+			down = true
+			light()
+		end)
+		b.MouseButton1Up:Connect(function()
+			down = false
+			light()
+		end)
+		b.Activated:Connect(function()
+			if o.onClick then
+				o.onClick()
+			end
+		end)
+		if Motion then
+			Motion.attach(b, { light = false, ripple = false, sound = o.sound })
+		end
+		return b
+	end
+	local function words(parent: Instance, name: string, text: string, size: number, color: Color3, font: any, pos: UDim2, box: UDim2, more: any?): any
+		local l = make("TextLabel", { Name = name, BackgroundTransparency = 1, Position = pos, Size = box, Text = text, FontFace = font, TextSize = size, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, parent)
+		for k, v in more or {} do
+			l[k] = v
+		end
+		return l
+	end
+	-- (a small face in a frame of its rank's colour; no face to show: their rank's letter)
+	local function face(parent: Instance, name: string, pos: UDim2, size: number, who: any?): any
+		local tint = if who and who.rank and Theme.rankIndex(who.rank) then Theme.rankColor(who.rank) elseif who then C.strokeHi else C.stroke
+		local f = make("Frame", { Name = name, BackgroundColor3 = if who then C.panelHi:Lerp(tint, 0.18) else C.panelLo, BorderSizePixel = 0, ClipsDescendants = true, Position = pos, Size = UDim2.fromOffset(size, size), ZIndex = 3 }, parent)
+		Kit.corner(5).Parent = f
+		Kit.stroke(tint, 1, if who then 0.25 else 0.5).Parent = f
+		local drawn = false
+		if who and type(who.ap) == "table" and type(who.ap.r6) == "table" then
+			drawn = pcall(function()
+				local View = require(script.Parent:FindFirstChild("AvatarView")) :: any
+				local ap = table.clone(who.ap)
+				ap.age = who.age
+				local v = View.new({}, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 4 })
+				v.frame.Parent = f
+				v:set(ap)
+			end)
+		end
+		if not drawn then
+			words(f, "Letter", if who then tostring(who.rank or string.upper(string.sub(who.name or "?", 1, 1))) else "+", 17, if who then tint else C.faint, F.display, UDim2.new(), UDim2.fromScale(1, 1), { TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		return f
+	end
+
+	-- MY LIVES, three small faces: the one being lived first, then the others, then free places
+	local lifeOf = life
+	function handle.fillFaces()
+		local h = handle.faces
+		if not h or not h.holder.Parent then
+			return
+		end
+		h.holder:ClearAllChildren()
+		local who: { any } = {}
+		local res = handle.slotRows
+		if res and res.lives then
+			for i = 1, 6 do
+				local x = res.lives[tostring(i)]
+				if x then
+					table.insert(who, if i == res.active then 1 else #who + 1, x)
+				end
+			end
+		elseif type(lifeOf) == "table" then
+			local ap: any = table.clone(env.ap or {})
+			ap.r6 = env.look or ap.r6
+			who[1] = { name = env.lifeLine, age = lifeOf.age, rank = if rank then Theme.rankLetters[rank] else nil, ap = ap }
+		end
+		for i = 1, 3 do
+			face(h.holder, "Face" .. i, UDim2.fromOffset((i - 1) * (h.size + 7), 0), h.size, who[i])
+		end
+	end
+	local function askLives()
+		task.spawn(function()
+			local ok, res = pcall(function()
+				return on.slots and on.slots()
+			end)
+			if alive and ok and type(res) == "table" and res.rows then
+				handle.slotRows = res
+				pcall(handle.fillFaces)
+			end
+		end)
+	end
+
 	local function compose()
 		if body then
 			body:Destroy()
 		end
+		handle.faces = nil
 		local E, k = measure(parent)
 		local tall = E.X < E.Y * 1.1
-		local short = E.Y < 560
+		local short = not tall and E.Y < 560
 		local f = make("Frame", { Name = "Menu", BackgroundTransparency = 1, Size = UDim2.fromOffset(E.X, E.Y), ZIndex = 5 }, gui)
 		make("UIScale", { Name = "Fit", Scale = k }, f)
 		body = f
-		local M = if tall then 20 else math.max(28, math.floor(E.X * 0.055))
-		local colW = if tall then math.min(460, E.X - 2 * M) else math.clamp(math.floor(E.X * 0.3), 330, 400)
+		local M = if tall then 16 else math.max(28, math.floor(E.X * 0.055))
+		local colW = if tall then math.min(460, E.X - 2 * M) else math.clamp(math.floor(E.X * 0.31), 360, 430)
 		local colX = if tall then math.floor((E.X - colW) / 2) else M
-		-- the words' side, shaded, so they read over any sky
-		local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 2 }, f)
-		make("UIGradient", if tall
-			then { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.24, 0.85), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(0.68, 0.3), NumberSequenceKeypoint.new(1, 0.04) }) }
-			else { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.3, 0.5), NumberSequenceKeypoint.new(0.56, 1), NumberSequenceKeypoint.new(1, 1) }) }, shade)
-		if not tall then
-			local low = make("Frame", { Name = "Low", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 2 }, f)
-			make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.5) }, low)
+
+		-- ── what is where: the logo, the big card, the two beside each other, the list ──
+		local real, px = screenSize(E)
+		local size = math.floor(math.min(Logo.sizeFor(real) * px, E.Y * (if short then 0.13 else 0.118)))
+		local logoY = if tall then math.floor(E.Y * 0.075) + 8 elseif short then 16 else math.floor(E.Y * 0.075)
+		local under = logoY + math.floor(size * (if short then 1.06 else 1.42))
+		local gap = 10
+		local cardH, twoH, rowH = if short then 106 elseif tall then 112 else 126, if short then 70 elseif tall then 76 else 84, if tall or short then 44 else 42
+		local lives = env.hasLife or (env.otherLives or 0) > 0
+		local list: { any } = {
+			{ "Tile_FRIENDS", "WITH FRIENDS", "tab.friends", function()
+				-- (the "Play with friends" window, where the app has one; else YOUR NEW LIFE, for several)
+				if on.friends then
+					on.friends()
+				else
+					together = true
+					openPage("new")
+				end
+			end },
+			{ "More_CHARACTER", "CHARACTER", "slot.chest", on.character },
+			{ "More_SPINS", "SPINS", "act.star", function()
+				openPage("spins")
+			end },
+			{ "More_LEGACY", "LEGACY", "act.book", function()
+				openPage("legacy")
+			end },
+			{ "More_SETTINGS", "SETTINGS", "act.tv", on.settings },
+		}
+		if env.hasLife then
+			table.insert(list, 1, { "Tile_CITY", "THE CITY", "tab.city", on.walk })
+		end
+		local head = cardH + gap + twoH + gap
+		local top = if tall then 0 else under + (if short then 6 else 14)
+		local cols = if tall or top + head + #list * rowH > E.Y - 14 then 2 else 1
+		local listH = math.ceil(#list / cols) * rowH
+		if tall then
+			top = E.Y - 14 - head - listH
+		elseif not short then
+			-- (a big screen: the column sits a little lower than the logo, not at the very top)
+			top += math.floor(math.max(0, E.Y - 40 - (top + head + listH)) * 0.35)
 		end
 
+		-- your Hunter's place: right of the middle, or on a phone between the name and the card
+		local spot: any = nil
+		if tall then
+			local feet = math.min(0.56, top / E.Y - 0.042)
+			local crown = (logoY + size * 1.42) / E.Y + 0.035
+			spot = { 0.5, (crown + feet) / 2, math.max(0.16, feet - crown) }
+		end
+		handle.spot = spot
+		if not art or handle.artFor ~= E then
+			handle.artFor = E
+			picture(E * k, tall, spot)
+		end
+		if stage and stage.spot then
+			stage.spot(spot)
+		end
+
+		-- the words' side, shaded, so they read over any sky
+		local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0, ZIndex = 2 }, f)
+		local cut = math.clamp(top / E.Y, 0.3, 0.8)
+		make("UIGradient", if tall
+			then { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.2, 0.9), NumberSequenceKeypoint.new(cut - 0.12, 1), NumberSequenceKeypoint.new(cut, 0.42), NumberSequenceKeypoint.new(1, 0.08) }) }
+			else { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.14), NumberSequenceKeypoint.new(0.26, 0.3), NumberSequenceKeypoint.new(0.52, 1), NumberSequenceKeypoint.new(1, 1) }) }, shade)
+
 		-- the logo: in the middle where the opening left it, then to its place
-		local real, px = screenSize(E)
-		local size = math.floor(Logo.sizeFor(real) * px)
-		local logoY = if tall then math.floor(E.Y * 0.075) + 10 elseif short then 24 else math.floor(E.Y * 0.17)
-		local logo = Logo.build(f, { size = size, align = if tall then "center" else "left", z = 10 })
+		local logo = Logo.build(f, { size = size, align = if tall then "center" else "left", z = 10, line = if short then false else nil })
 		logo.frame.AnchorPoint = if tall then Vector2.new(0.5, 0) else Vector2.zero
 		local home = if tall then UDim2.new(0.5, 0, 0, logoY) else UDim2.fromOffset(M - 3, logoY)
 		logo.frame.Position = home
 		if first then
 			logo.frame.Position = UDim2.fromOffset(if tall then E.X / 2 else E.X / 2 - logo.width(real.X / E.X) / 2, E.Y / 2 - size * 0.7)
 			logo.line.TextTransparency = 1
-			tween(logo.frame, 1.1, { Position = home })
-			tween(logo.line, 1.4, { TextTransparency = 0 }, Enum.EasingStyle.Quad)
+			tween(logo.frame, 0.6, { Position = home })
+			tween(logo.line, 0.6, { TextTransparency = 0 }, Enum.EasingStyle.Quad)
 			first = false
 		end
-		local under = logoY + math.floor(size * 1.4)
 
-		-- the buttons: everything after the first is quiet
-		local bigH, midH, gap = if short then 62 else 74, if short then 44 else 50, 8
-		-- (somebody to go back to: MY LIVES is one of the big ones. Nobody yet: a word at the foot)
-		local lives = env.hasLife or (env.otherLives or 0) > 0
-		local function myLives()
-			openPage("slots")
+		if pageOpen then
+			page(f, { E = E, tall = tall, short = short, colX = colX, colW = colW, top = if tall then math.min(top, math.floor(E.Y * 0.4)) else under + (if short then 4 else 14) })
+			return f
 		end
-		local more = {
-			if lives then { "CHARACTER", on.character } else { "MY LIVES", myLives },
-			{ "SPINS", function()
-				openPage("spins")
-			end },
-			{ "LEGACY", on.legacy },
-			{ "ENDINGS", on.endings },
-			{ "SETTINGS", on.settings },
-			{ "INTRO", on.replay },
-		}
-		local moreH = if tall then 44 * 2 + 6 else 44
-		local rows = if env.hasLife then 2 else 1
-		local blockH = bigH + gap + rows * (midH + gap)
-		local top = if tall then E.Y - 18 - moreH - 10 - blockH elseif short then under + 6 else math.floor(math.max(under + 26, E.Y * 0.44))
 
-		local col = make("Frame", { Name = "Tiles", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, top), Size = UDim2.fromOffset(colW, blockH), ZIndex = 6 }, f)
-		local main = Kit.button({
-			name = if env.hasLife then "Tile_CONTINUE" else "Play",
-			style = "primary",
-			text = if env.hasLife then "CONTINUE" else "PLAY",
-			textSize = 28,
-			size = UDim2.new(1, 0, 0, bigH),
-			corner = 10,
-			zIndex = 7,
-			sound = "play",
-			onClick = function()
-				if env.hasLife then
-					if on.continue then
-						on.continue()
-					end
-				else
-					together = false
-					openPage("new")
-				end
-			end,
-		})
-		main.Parent = col
-		-- (who it is, under the word)
-		local sub = if env.hasLife then env.lifeLine else "Start your first life"
-		if sub and sub ~= "" then
-			main.TextYAlignment = Enum.TextYAlignment.Top
-			make("UIPadding", { PaddingTop = UDim.new(0, if short then 7 else 10) }, main)
-			make("TextLabel", { Name = "Who", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if short then -7 else -10), Size = UDim2.new(1, -20, 0, 18), BackgroundTransparency = 1, Text = sub, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.onAccent, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 8 }, main)
-		end
-		-- (the "Play with friends" window, where the app has one; else YOUR NEW LIFE, for several)
-		local function friends()
-			if on.friends then
-				on.friends()
-			else
-				together = true
-				openPage("new")
-			end
-		end
-		local mids: { any } = if env.hasLife
-			then { { "Tile_NEWLIFE", "NEW LIFE", function()
-				together = false
-				openPage("new")
-			end }, { "Tile_LIVES", "MY LIVES", myLives }, { "Tile_CITY", "CITY", on.walk }, { "Tile_FRIENDS", "WITH FRIENDS", friends } }
-			elseif lives then { { "Tile_LIVES", "MY LIVES", myLives }, { "Tile_FRIENDS", "WITH FRIENDS", friends } }
-			else { { "Tile_FRIENDS", "WITH FRIENDS", friends }, { "Tile_CREATE", "CHARACTER", on.character } }
-		for i, m in mids do
-			local b = Kit.button({
-				name = m[1],
-				text = m[2],
-				textSize = 17,
-				size = UDim2.new(0.5, -gap / 2, 0, midH),
-				position = UDim2.new(if i % 2 == 1 then 0 else 0.5, if i % 2 == 1 then 0 else gap / 2, 0, bigH + gap + math.floor((i - 1) / 2) * (midH + gap)),
-				zIndex = 7,
+		local col = make("Frame", { Name = "Tiles", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, top), Size = UDim2.fromOffset(colW, head + listH), ZIndex = 6 }, f)
+
+		-- ── the main thing: CONTINUE, or your first life ──
+		local accent = C.accent
+		local main
+		do
+			local goW = if tall or short then 46 else 54
+			main = plate({
+				parent = col, name = if env.hasLife then "Tile_CONTINUE" else "Play", position = UDim2.new(), size = UDim2.new(1, 0, 0, cardH),
+				color = C.panel, tint = tone or Theme.tint.blue, cut = 14, line = accent, lineAlpha = 0.5, sound = "confirm",
 				onClick = function()
-					if m[3] then
-						m[3]()
+					if env.hasLife then
+						if on.continue then
+							on.continue()
+						end
+					else
+						together = false
+						openPage("new")
 					end
 				end,
 			})
-			b.Parent = col
-		end
-		-- along the foot: a word each, quiet
-		local foot = make("Frame", { Name = "More", BackgroundTransparency = 1, Position = if tall then UDim2.fromOffset(colX - 3, E.Y - 18 - moreH) else UDim2.fromOffset(M - 3, E.Y - 44 - (if short then 10 else 22)), Size = UDim2.fromOffset(if tall then colW + 6 else math.min(E.X - 2 * M + 6, #more * 128), moreH), ZIndex = 6 }, f)
-		local per = if tall then 3 else #more
-		for i, m in more do
-			local b = Kit.button({ name = "More_" .. m[1], style = "secondary", text = m[1], textSize = 14, size = UDim2.new(1 / per, -6, 0, 44), position = UDim2.new(((i - 1) % per) / per, 3, 0, math.floor((i - 1) / per) * 50), zIndex = 7, sound = "open", onClick = function()
-				if m[2] then
-					m[2]()
+			-- (its end: the one bright thing on the screen, where to press)
+			local go = make("Frame", { Name = "GoEnd", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, goW, 1, 0), ZIndex = 3 }, main)
+			Kit.cut(go, { color = accent, tl = false, cut = 14, line = C.accentHi, lineAlpha = 0.6, zIndex = 1 })
+			local mark = Kit.chevron(go, if tall or short then 20 else 24, C.onAccent, "right", 4)
+			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			local x = 20
+			if env.hasLife and type(life) == "table" then
+				local faceW = if tall or short then 84 else 100
+				local pic = make("Frame", { Name = "Face", BackgroundTransparency = 1, ClipsDescendants = true, Position = UDim2.fromOffset(8, 6), Size = UDim2.new(0, faceW, 1, -7), ZIndex = 3 }, main)
+				pcall(function()
+					local View = require(script.Parent:FindFirstChild("AvatarView")) :: any
+					local ap = table.clone(handle.lastAp or env.ap or {})
+					ap.r6 = handle.lastLook or env.look or ap.r6
+					ap.age = life.age
+					local v = View.new({}, { size = UDim2.fromScale(1, 1), framing = "portrait", background = false, zIndex = 3 })
+					v.frame.Parent = pic
+					v:set(ap)
+				end)
+				x = faceW + 16
+			end
+			local room = UDim2.new(1, -x - goW - 10, 0, 0)
+			local kicker = if short or tall then 22 else 28
+			local y = if tall or short then 10 else 14
+			words(main, "Kicker", if env.hasLife then "CONTINUE" else "NEW LIFE", kicker, C.text, F.display, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, kicker))
+			y += kicker + 5
+			if env.hasLife and type(life) == "table" then
+				words(main, "Who", tostring(env.lifeLine or ""), 14, C.text, F.uiBold, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, 17), { TextTruncate = Enum.TextTruncate.AtEnd })
+				y += 21
+				-- (the rank's badge, the class in its own colour, how hard the world is)
+				local cx = x
+				if rank then
+					pcall(function()
+						local badge = (require(script.Parent:FindFirstChild("HunterUi")) :: any).rankBadge(rank, 18)
+						badge.Position = UDim2.fromOffset(x, y)
+						badge.Parent = main
+						Kit.raise(badge, 4)
+						cx += 24
+					end)
 				end
-			end })
-			b.Parent = foot
+				local def = class and Theme.classes[class]
+				local bits = {}
+				if def then
+					table.insert(bits, string.format('<font color="#%s">%s</font>', Theme.classColor(class):Lerp(C.text, 0.15):ToHex(), def.name))
+				elseif rank then
+					table.insert(bits, Theme.rankLetters[rank] .. "-rank")
+				end
+				local d = life.difficulty
+				if type(d) == "table" and d.name then
+					table.insert(bits, tostring(d.name))
+				end
+				words(main, "What", table.concat(bits, "  ·  "), 13, C.sub, F.uiBold, UDim2.fromOffset(cx, y), UDim2.new(1, -cx - goW - 10, 0, 18), { RichText = true, TextTruncate = Enum.TextTruncate.AtEnd })
+				y += if #bits > 0 or rank then 21 else 0
+			end
+			words(main, "Where", TitleMenu.where(env), 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, math.max(16, cardH - y - 8)), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
 		end
 
-		-- ── a page, in the buttons' place ──
-		if pageOpen then
-			col:Destroy()
-			foot:Destroy()
-			local pTop = if tall then math.floor(E.Y * 0.4) elseif short then under else math.floor(math.max(under + 10, E.Y * 0.36))
-			local pW = if tall then colW else math.max(colW, 390)
-			local card = make("Frame", { Name = "Page", BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = UDim2.fromOffset(colX, pTop), Size = UDim2.fromOffset(pW, E.Y - pTop - (if tall or short then 14 else 40)), ZIndex = 8 }, f)
-			Kit.corner(12).Parent = card
-			Kit.stroke(C.strokeHi, 1, Kit.KEYLINE).Parent = card
-			local back = Kit.button({ name = "Back", style = "ghost", text = "BACK", textSize = 14, size = UDim2.fromOffset(92, 44), position = UDim2.fromOffset(8, 6), zIndex = 10, sound = "back", onClick = function()
-				closePage()
+		-- ── beside each other: NEW LIFE, and MY LIVES with who is in them ──
+		do
+			local y = cardH + gap
+			local half = env.hasLife
+			if half then
+				local b = plate({ parent = col, name = "Tile_NEWLIFE", position = UDim2.fromOffset(0, y), size = UDim2.new(0.5, -gap / 2, 0, twoH), color = C.panel, lineAlpha = 0.72, cut = 10, onClick = function()
+					together = false
+					openPage("new")
+				end })
+				local sign = make("Frame", { Name = "Plus", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 13), Size = UDim2.fromOffset(14, 14), ZIndex = 4 }, b)
+				make("Frame", { Name = "Across", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(14, 2), ZIndex = 4 }, sign)
+				make("Frame", { Name = "Down", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(2, 14), ZIndex = 4 }, sign)
+				words(b, "Title", "NEW LIFE", 17, C.text, F.display, UDim2.fromOffset(14, 10), UDim2.new(1, -44, 0, 19))
+				words(b, "Line", "Be somebody else, from the first day.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -24, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+			end
+			local b = plate({ parent = col, name = "Tile_LIVES", position = if half then UDim2.new(0.5, gap / 2, 0, y) else UDim2.fromOffset(0, y), size = if half then UDim2.new(0.5, -gap / 2, 0, twoH) else UDim2.new(1, 0, 0, twoH), color = C.panel, lineAlpha = 0.72, cut = 10, onClick = function()
+				openPage("slots")
 			end })
-			back.Parent = card
-			local TITLES = { new = "YOUR NEW LIFE", slots = "MY LIVES", spins = "SPINS" }
-			make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(104, 6), Size = UDim2.new(1, -208, 0, 44), Text = TITLES[pageOpen] or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, ZIndex = 10 }, card)
-			local needsGo = pageOpen == "new"
-			local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -28, 1, if needsGo then -56 - 76 else -68), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.stroke, ZIndex = 9 }, card)
-			make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-			make("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, list)
-			local function row(o: any): any
-				o.parent = list
-				o.zIndex = 10
-				return Kit.row(o)
+			words(b, "Title", "MY LIVES", 17, C.text, F.display, UDim2.fromOffset(14, 10), UDim2.new(1, -20, 0, 19))
+			local fs = if half then math.min(40, twoH - 42) else math.min(48, twoH - 28)
+			if not half then
+				words(b, "Line", if lives then "Go on with somebody you were." else "Every life you live is kept here.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -3 * (fs + 7) - 34, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 			end
-			if pageOpen == "new" then
-				Kit.segments({ parent = list, order = 1, size = UDim2.new(1, 0, 0, 44), zIndex = 10, items = { { "solo", "On my own" }, { "together", "With friends" } }, at = if together then "together" else "solo", onPick = function(id)
-					together = id == "together"
-					draw()
-				end })
-				Kit.section(list, "HOW HARD", 2)
-				local diffs = env.difficulties or {}
-				chosenDiff = chosenDiff or (diffs[1] and diffs[1].id)
-				for i, d in diffs do
-					local line = string.match(d.desc or "", "^(.-[%.!?])%s") or d.desc
-					row({ name = "World_" .. tostring(d.id), title = d.name or d.id, sub = if line and #line <= 64 then line else nil, selected = d.id == chosenDiff, order = 2 + i, onClick = function()
-						chosenDiff = d.id
-						draw()
-					end })
-				end
-				local go = Kit.button({ name = "Go", style = "primary", text = "CREATE MY CHARACTER", textSize = 17, size = UDim2.new(1, -28, 0, 56), position = UDim2.new(0, 14, 1, -70), zIndex = 10, sound = "begin", onClick = function()
-					if stage then
-						stage.surge()
-					end
-					if together then
-						if on.together then
-							on.together(chosenDiff)
-						end
-					elseif on.newLife then
-						on.newLife(chosenDiff, env.modes and env.modes[1] and env.modes[1].id or nil)
-					end
-				end })
-				go.Parent = card
-				focus(go)
-			elseif pageOpen == "spins" then
-				row({ name = "TalentSpin", title = "Talent", sub = "What your next life is born good at. Odds first.", open = true, order = 1, onClick = function()
-					if on.talentSpin then
-						on.talentSpin()
-					end
-				end })
-				row({ name = "NameSpin", title = "Family name", sub = "One roll a life.", open = true, order = 2, onClick = function()
-					if on.surnameSpin then
-						on.surnameSpin()
-					end
-				end })
-				focus(back)
-			elseif pageOpen == "slots" then
-				focus(back)
-				local res = handle.slotRows
-				if not res then
-					-- (still on its way, or it didn't come)
-					Kit.note(list, if handle.slotMiss then "Your lives didn't come." else "Getting your lives", 0, if handle.slotMiss then C.bad else C.sub)
-					if handle.slotMiss then
-						row({ name = "SlotsAgain", title = "Try again", open = true, order = 1, onClick = function()
-							openPage("slots")
-						end })
-					end
-				end
-				for i, label in (res and res.rows) or {} do
-					local mine = i == res.active
-					-- (who: a name, an age and a rank, and one press goes on with them)
-					local who = res.lives and res.lives[tostring(i)]
-					local empty = string.find(label, "^Empty") ~= nil
-					local what = if empty then "A free place" elseif who then string.format("%s, %d", who.name, who.age) else label
-					local under = if empty then "Start a new life here"
-						elseif who and not who.alive then "This life is over"
-						else (if who and who.rank then who.rank .. "-rank Hunter. " else "") .. (if mine then "Playing now" else "Press to go on")
-					-- (their rank, in its colour: a Hunter is known by it. No rank yet: their first letter)
-					local letter = if empty then "+" elseif who and who.rank then who.rank else string.upper(string.sub(what, 1, 1))
-					local tone = if empty then C.sub elseif who and who.rank then (if Theme.rankIndex(who.rank) then Theme.rankColor(who.rank) else Theme.rankTrim) else C.text
-					local badge = make("TextLabel", { Name = "Badge", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromOffset(38, 38), Text = letter, FontFace = F.title, TextSize = if #letter > 1 then 14 else 17, TextColor3 = tone })
-					Kit.corner(8).Parent = badge
-					Kit.stroke(tone, 1.4, 0.35).Parent = badge
-					row({ name = "Slot_" .. i, title = what, sub = under, icon = badge, selected = mine and not empty, open = true, order = i * 3, onClick = function()
-						if empty then
-							-- (the server puts the new life in a free place, and keeps the one you have)
-							together = false
-							openPage("new")
-						elseif mine and env.hasLife and on.continue then
-							on.continue()
-						else
-							on.slots(i)
-						end
-					end })
-					if not mine and not string.find(label, "^Empty") and i <= (res.limit or 0) then
-						-- (asked twice: a life is gone for good)
-						if handle.wiping == i then
-							row({ name = "Keep_" .. i, title = "Keep " .. (if who then who.name else "it"), order = 60 + i * 3 + 1, onClick = function()
-								handle.wiping = nil
-								draw()
-							end })
-							local gone = false
-							row({ name = "Sure_" .. i, title = "Delete " .. (if who then who.name else "slot " .. i) .. " for good", sub = "This can't be undone", danger = true, order = 60 + i * 3 + 2, onClick = function()
-								if gone then
-									return
-								end
-								gone = true
-								local r = on.slots(i, label, res.ids and res.ids[tostring(i)])
-								handle.wiping = nil
-								if not (r and r.ok) then
-									handle.note = (r and r.error) or "Try again."
-								end
-								handle.slotRows = on.slots() or res
-								if alive and pageOpen == "slots" then
-									draw()
-								end
-							end })
-						else
-							row({ name = "Wipe_" .. i, title = "Clear " .. (if who then who.name else "slot " .. i), danger = true, order = 60 + i * 3 + 1, onClick = function()
-								handle.wiping = i
-								draw()
-							end })
-						end
-					end
-				end
-				if handle.note then
-					Kit.note(list, handle.note, 0, C.bad)
-					handle.note = nil
-				end
-				if res and res.limit == 3 and (res.passId or 0) > 0 then
-					row({ name = "MoreSlots", title = "3 more places", sub = "A Robux pass. Open MY LIVES again after.", open = true, order = 40, onClick = function()
-						game:GetService("MarketplaceService"):PromptGamePassPurchase(game:GetService("Players").LocalPlayer, res.passId)
-					end })
+			local holder = make("Frame", { Name = "Faces", BackgroundTransparency = 1, AnchorPoint = if half then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if half then UDim2.new(0, 14, 1, -8) else UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(3 * fs + 14, fs), ZIndex = 3 }, b)
+			handle.faces = { holder = holder, size = fs }
+			handle.fillFaces()
+		end
+
+		-- ── the rest: an icon and a name each, and one bar of light that goes to where you are ──
+		local rest = make("Frame", { Name = "More", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, head), Size = UDim2.new(1, 0, 0, listH), ZIndex = 6 }, col)
+		local cellW = if cols == 1 then colW else math.floor((colW - gap) / 2)
+		local bar = make("Frame", { Name = "LightBar", BackgroundTransparency = 1, Position = UDim2.new(), Size = UDim2.fromOffset(cellW, rowH), ZIndex = 6 }, rest)
+		local beam = make("Frame", { Name = "Beam", BackgroundColor3 = accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 6 }, bar)
+		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) }) }, beam)
+		local tick = make("Frame", { Name = "Tick", BackgroundColor3 = accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 7 }, bar)
+		local at: any = nil
+		local function light(entry: any?)
+			if at == entry then
+				return
+			end
+			local from = at
+			at = entry
+			for _, x in { from, entry } do
+				if x and x.label.Parent then
+					local lit = x == entry
+					x.dim.Visible, x.bright.Visible = not lit, lit
+					x.label.TextColor3 = if lit then C.text else C.sub
 				end
 			end
-		elseif not handle.hidden then
+			if entry then
+				if from then
+					tween(bar, 0.16, { Position = entry.pos })
+				else
+					bar.Position = entry.pos
+				end
+			end
+			tween(beam, 0.12, { BackgroundTransparency = if entry then 0.35 else 1 }, Enum.EasingStyle.Quad)
+			tween(tick, 0.12, { BackgroundTransparency = if entry then 0 else 1 }, Enum.EasingStyle.Quad)
+		end
+		for i, m in list do
+			local cx, cy = (i - 1) % cols, math.floor((i - 1) / cols)
+			local pos = UDim2.fromOffset(cx * (cellW + gap), cy * rowH)
+			local b = make("TextButton", { Name = m[1], Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = pos, Size = UDim2.fromOffset(cellW, rowH), ZIndex = 7 }, rest)
+			local entry: any = { pos = pos }
+			local function icon(name: string, color: Color3, shown: boolean): any
+				local e = Emblem.make(m[3], 20, color, color)
+				e.Name, e.Visible = name, shown
+				e.AnchorPoint, e.Position = Vector2.new(0.5, 0.5), UDim2.new(0, 26, 0.5, 0)
+				e.Parent = b
+				Kit.raise(e, 8)
+				return e
+			end
+			entry.dim, entry.bright = icon("Icon", C.sub, true), icon("IconLit", C.accentHi, false)
+			entry.label = words(b, "Name", m[2], if cols == 1 then 17 else 14, C.sub, F.display, UDim2.fromOffset(48, 0), UDim2.new(1, -52, 1, 0), { ZIndex = 8 })
+			b.MouseEnter:Connect(function()
+				light(entry)
+			end)
+			b.SelectionGained:Connect(function()
+				light(entry)
+			end)
+			b.MouseLeave:Connect(function()
+				if at == entry then
+					light(nil)
+				end
+			end)
+			b.SelectionLost:Connect(function()
+				if at == entry then
+					light(nil)
+				end
+			end)
+			b.Activated:Connect(function()
+				if m[4] then
+					m[4]()
+				end
+			end)
+			if Motion then
+				Motion.attach(b, { light = false, ripple = false })
+			end
+		end
+
+		-- (nobody yet: whose shape that is)
+		if not lives and not env.look then
+			local sx = if spot then spot[1] else Art.SPOT(tall)
+			local feet = if spot then spot[2] + spot[3] / 2 else 0.85
+			words(f, "Someday", "Your story starts here", if tall or short then 14 else 17, C.text, F.uiBold, UDim2.new(sx, -150, feet, if tall then 6 else 18), UDim2.fromOffset(300, 22), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
+		end
+		if not handle.hidden then
 			focus(main)
 		end
 		return f
+	end
+
+	-- ── a page, in the column's place: BACK, its name, its rows ──
+	page = function(f: any, g: any)
+		local E = g.E
+		local pW = if g.tall then g.colW else math.max(g.colW, 420)
+		local foot = if g.tall or g.short then 14 else 40
+		local card = make("Frame", { Name = "Page", BackgroundTransparency = 1, Position = UDim2.fromOffset(g.colX, g.top), Size = UDim2.fromOffset(pW, E.Y - g.top - foot), ZIndex = 8 }, f)
+		Kit.cut(card, { color = C.panel, cut = 14, lineAlpha = 0.6, zIndex = 1 })
+		local TITLES = { new = "YOUR NEW LIFE", slots = "MY LIVES", spins = "SPINS", legacy = "LEGACY" }
+		local LINES = { new = "How hard, and with whom", slots = "Everybody you are living", spins = "What the next life starts with", legacy = "What stays when a life ends" }
+		local back = Kit.button({ name = "Back", style = "ghost", text = "BACK", textSize = 14, size = UDim2.fromOffset(84, 44), position = UDim2.fromOffset(12, 10), zIndex = 10, sound = "back", onClick = function()
+			closePage()
+		end })
+		back.Parent = card
+		words(card, "Title", TITLES[pageOpen] or "", 22, C.text, F.title, UDim2.fromOffset(110, 9), UDim2.new(1, -126, 0, 26), { ZIndex = 10 })
+		words(card, "Line", LINES[pageOpen] or "", 12, C.sub, F.uiMedium, UDim2.fromOffset(110, 36), UDim2.new(1, -126, 0, 16), { ZIndex = 10 })
+		make("Frame", { Name = "Edge", BackgroundColor3 = C.accent, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 62), Size = UDim2.new(1, -28, 0, 1), ZIndex = 10 }, card)
+		local needsGo = pageOpen == "new"
+		local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 70), Size = UDim2.new(1, -28, 1, if needsGo then -70 - 78 else -84), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.strokeHi, ZIndex = 9 }, card)
+		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+		make("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, list)
+		local function row(o: any): any
+			o.parent = list
+			o.zIndex = 10
+			return Kit.row(o)
+		end
+		local function sign(id: string): any
+			local plateOf = make("Frame", { Name = "Sign", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(38, 38) })
+			Kit.corner(8).Parent = plateOf
+			local e = Emblem.make(id, 20, C.accentHi)
+			e.AnchorPoint, e.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			e.Parent = plateOf
+			return plateOf
+		end
+		if pageOpen == "new" then
+			Kit.segments({ parent = list, order = 1, size = UDim2.new(1, 0, 0, 44), zIndex = 10, items = { { "solo", "On my own" }, { "together", "With friends" } }, at = if together then "together" else "solo", onPick = function(id)
+				together = id == "together"
+				draw()
+			end })
+			Kit.section(list, "HOW HARD", 2)
+			local diffs = env.difficulties or {}
+			chosenDiff = chosenDiff or (diffs[1] and diffs[1].id)
+			for i, d in diffs do
+				local line = string.match(d.desc or "", "^(.-[%.!?])%s") or d.desc
+				row({ name = "World_" .. tostring(d.id), title = d.name or d.id, sub = if line and #line <= 64 then line else nil, selected = d.id == chosenDiff, order = 2 + i, onClick = function()
+					chosenDiff = d.id
+					draw()
+				end })
+			end
+			local go = Kit.button({ name = "Go", style = "primary", text = "CREATE MY CHARACTER", textSize = 17, size = UDim2.new(1, -28, 0, 56), position = UDim2.new(0, 14, 1, -70), zIndex = 10, sound = "begin", onClick = function()
+				if stage then
+					stage.surge()
+				end
+				if together then
+					if on.together then
+						on.together(chosenDiff)
+					end
+				elseif on.newLife then
+					on.newLife(chosenDiff, env.modes and env.modes[1] and env.modes[1].id or nil)
+				end
+			end })
+			go.Parent = card
+			focus(go)
+		elseif pageOpen == "spins" then
+			row({ name = "TalentSpin", icon = sign("act.star"), title = "Talent", sub = "What your next life is born good at. You see the odds first.", open = true, order = 1, onClick = function()
+				if on.talentSpin then
+					on.talentSpin()
+				end
+			end })
+			row({ name = "NameSpin", icon = sign("tab.people"), title = "Family name", sub = "Who you come from. One roll a life.", open = true, order = 2, onClick = function()
+				if on.surnameSpin then
+					on.surnameSpin()
+				end
+			end })
+			focus(back)
+		elseif pageOpen == "legacy" then
+			for i, x in { { "Legacy_BOOK", "act.book", "Legacy book", "Points from the lives you lived, and what they buy the next one.", on.legacy }, { "Legacy_ENDINGS", "act.flag", "Endings", "The ways a life can end, and the ones you have seen.", on.endings }, { "Legacy_INTRO", "misc.play", "Watch the intro", "How it all began.", on.replay } } do
+				row({ name = x[1], icon = sign(x[2]), title = x[3], sub = x[4], open = true, order = i, onClick = function()
+					if x[5] then
+						(x[5] :: any)()
+					end
+				end })
+			end
+			focus(back)
+		elseif pageOpen == "slots" then
+			focus(back)
+			local res = handle.slotRows
+			if not res then
+				-- (still on its way, or it didn't come)
+				Kit.note(list, if handle.slotMiss then "Your lives didn't come." else "Getting your lives", 0, if handle.slotMiss then C.bad else C.sub)
+				if handle.slotMiss then
+					row({ name = "SlotsAgain", title = "Try again", open = true, order = 1, onClick = function()
+						openPage("slots")
+					end })
+				end
+			end
+			for i, label in (res and res.rows) or {} do
+				local mine = i == res.active
+				-- (who: a name, an age and a rank, and one press goes on with them)
+				local who = res.lives and res.lives[tostring(i)]
+				local empty = string.find(label, "^Empty") ~= nil
+				local what = if empty then "A free place" elseif who then string.format("%s, %d", who.name, who.age) else label
+				local under = if empty then "Start a new life here"
+					elseif who and not who.alive then "This life is over"
+					else (if who and who.rank then who.rank .. "-rank Hunter. " else "") .. (if mine then "Playing now" else "Press to go on")
+				local badge = face(nil :: any, "Badge", UDim2.new(), 42, if empty then nil elseif who then who else { name = what })
+				row({ name = "Slot_" .. i, title = what, sub = under, icon = badge, selected = mine and not empty, open = true, order = i * 3, onClick = function()
+					if empty then
+						-- (the server puts the new life in a free place, and keeps the one you have)
+						together = false
+						openPage("new")
+					elseif mine and env.hasLife and on.continue then
+						on.continue()
+					else
+						on.slots(i)
+					end
+				end })
+				if not mine and not string.find(label, "^Empty") and i <= (res.limit or 0) then
+					-- (asked twice: a life is gone for good)
+					if handle.wiping == i then
+						row({ name = "Keep_" .. i, title = "Keep " .. (if who then who.name else "it"), order = 60 + i * 3 + 1, onClick = function()
+							handle.wiping = nil
+							draw()
+						end })
+						local gone = false
+						row({ name = "Sure_" .. i, title = "Delete " .. (if who then who.name else "slot " .. i) .. " for good", sub = "This can't be undone", danger = true, order = 60 + i * 3 + 2, onClick = function()
+							if gone then
+								return
+							end
+							gone = true
+							local r = on.slots(i, label, res.ids and res.ids[tostring(i)])
+							handle.wiping = nil
+							if not (r and r.ok) then
+								handle.note = (r and r.error) or "Try again."
+							end
+							handle.slotRows = on.slots() or res
+							if alive and pageOpen == "slots" then
+								draw()
+							end
+						end })
+					else
+						row({ name = "Wipe_" .. i, title = "Clear " .. (if who then who.name else "slot " .. i), danger = true, order = 60 + i * 3 + 1, onClick = function()
+							handle.wiping = i
+							draw()
+						end })
+					end
+				end
+			end
+			if handle.note then
+				Kit.note(list, handle.note, 0, C.bad)
+				handle.note = nil
+			end
+			if res and res.limit == 3 and (res.passId or 0) > 0 then
+				row({ name = "MoreSlots", title = "3 more places", sub = "A Robux pass. Open MY LIVES again after.", open = true, order = 40, onClick = function()
+					game:GetService("MarketplaceService"):PromptGamePassPurchase(game:GetService("Players").LocalPlayer, res.passId)
+				end })
+			end
+		end
 	end
 	local function plain()
 		if body then
@@ -553,7 +909,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 		-- answer first, and a slow one looked like a dead button)
 		local shown = false
 		if id == "slots" then
-			handle.slotRows, handle.wiping, handle.slotMiss = nil, nil, false
+			-- (what is known already shows at once, and is asked again behind it)
+			handle.wiping, handle.slotMiss = nil, false
 			local ask = {}
 			handle.slotAsk = ask
 			task.spawn(function()
@@ -563,7 +920,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 				if not alive or handle.slotAsk ~= ask then
 					return
 				end
-				handle.slotRows = if ok and type(res) == "table" and res.rows then res else nil
+				if ok and type(res) == "table" and res.rows then
+					handle.slotRows = res
+				end
 				handle.slotMiss = handle.slotRows == nil
 				if shown and pageOpen == "slots" then
 					draw()
@@ -587,37 +946,55 @@ function TitleMenu.show(parent: Instance, env: any): any
 		arrive("Tiles")
 	end
 
-	-- the foot of the first look: the words come up with the place behind them
+	-- the first look: the column comes in with the logo, in half a second; every button works from
+	-- the first frame
 	draw()
-	do
-		local tiles, foot = body and body:FindFirstChild("Tiles"), body and body:FindFirstChild("More")
-		if env.direct ~= true then
-			for _, x in { tiles, foot } do
-				if x then
-					local home = x.Position
-					x.Position = home + UDim2.fromOffset(0, 26)
-					tween(x, 0.7, { Position = home })
-				end
-			end
+	if env.direct ~= true then
+		local tiles = body and body:FindFirstChild("Tiles")
+		if tiles then
+			local home = tiles.Position
+			tiles.Position = home + UDim2.fromOffset(0, 26)
+			tween(tiles, 0.5, { Position = home })
 		end
 	end
-	task.spawn(function()
-		-- (the menu is what matters: past a few seconds it opens on the dark, and the place comes
-		-- up behind it when it can)
-		local t0 = os.clock()
-		while alive and stage and not stage.ready() and os.clock() - t0 < 4 do
-			task.wait()
-		end
-		pcall(function()
-			gui:SetAttribute("Ready", true)
-		end)
-		while alive and stage and not stage.ready() and os.clock() - t0 < 30 do
-			task.wait(0.1)
-		end
-		if alive and stage and stage.ready() then
-			tween(ground, 0.7, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
-		end
+	pcall(function()
+		gui:SetAttribute("Ready", true)
 	end)
+	askLives()
+	-- THE PLACE COMES UP OVER THE PICTURE: the live city with your character in it, where the drawn one
+	-- stood. Until then, and if it never comes, the picture is the title
+	local function arriveStage(mine: any)
+		task.spawn(function()
+			local by = os.clock() + 40
+			while alive and stage == mine and not mine.ready() and os.clock() < by do
+				task.wait(0.05)
+			end
+			if not (alive and stage == mine and mine.ready()) then
+				return
+			end
+			handle.live = true
+			tween(ground, 0.7, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
+			if art then
+				local a = art
+				a.fade(if Motion then Motion.time(0.9, true) else 0.9, function()
+					if art == a then
+						art, handle.art = nil, nil
+					end
+				end)
+			end
+		end)
+	end
+	if stage then
+		arriveStage(stage)
+	end
+	if env.waitLook then
+		-- (who you were is on its way; if it doesn't come, the one you could be)
+		task.delay(5, function()
+			if alive and art and not handle.lastLook then
+				art.setWho(nil)
+			end
+		end)
+	end
 
 	-- a screen that turns or is resized draws itself again; B and Escape go back a page
 	local E0 = measure(parent)
@@ -655,14 +1032,33 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 	end
 	function handle.setLook(look: any, ap: any?)
-		if not (stage and look) then
+		if not look then
 			return
 		end
-		pcall(stage.setYou, look, ap, whoOf(env, look, ap), if env.hasLife then env.life else nil)
+		if stage then
+			pcall(stage.setYou, look, ap, whoOf(env, look, ap), if env.hasLife then env.life else nil)
+		end
+		if env.look ~= look then
+			-- (known a moment later: the card and the picture have it too)
+			env.look, env.ap = look, ap
+			pcall(function()
+				rank = Theme.rankIndex(ap and ap.rank)
+				class = ap and ap.class
+				tone = if rank then Theme.rankColor(rank) else nil
+			end)
+			handle.artFor = nil
+			if alive and not handle.hidden then
+				draw()
+			end
+		end
 	end
 	function handle.hide()
 		gui.Visible = false
 		handle.hidden = true
+		if art then
+			art.destroy()
+			art, handle.art = nil, nil
+		end
 		if stage then
 			stage.destroy()
 			stage = nil
@@ -675,17 +1071,15 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 		handle.hidden = false
 		if StageMod then
-			ground.BackgroundTransparency = 0
+			handle.live = false
+			handle.artFor = nil
 			local ok, s = pcall(StageMod.start, { life = if env.hasLife then env.life else nil, you = whoOf(env, handle.lastLook or env.look, handle.lastAp or env.ap) })
 			stage = if ok then s else nil
 			handle.stage = stage
-			task.spawn(function()
-				local by = os.clock() + 8
-				while alive and stage and not stage.ready() and os.clock() < by do
-					task.wait()
-				end
-				tween(ground, 0.6, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
-			end)
+			draw()
+			if stage then
+				arriveStage(stage)
+			end
 		end
 		gui.Visible = true
 	end
@@ -694,6 +1088,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 			return
 		end
 		alive = false
+		if art then
+			art.destroy()
+			art = nil
+		end
 		for _, c in conns do
 			pcall(function()
 				c:Disconnect()

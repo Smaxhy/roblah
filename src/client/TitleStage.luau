@@ -3,10 +3,13 @@
 	in the skyline's own city, with your own character standing in it. The place says how far you
 	have come: a child's is the playground, most lives have the roof of the old block (laundry, pots,
 	a lit room, the towers a long way off), and from rank B up it is a tower's roof over the river,
-	with the whole city below. Whoever you live with stands there too.
+	with the whole city below. Whoever you live with stands there too. Behind you, in every one of
+	them, one great Gate; the light on you is your rank's own colour. Nobody yet: a dark figure
+	against the Gate, the one you could be.
 
 		local stage = TitleStage.start({ life? })
 		stage.setYou(look, ap?, opts?, life?)     your character (opts: OneLook.opts of the appearance)
+		stage.spot({ x, y, tall }?)               a phone's own place for you (shares of the screen)
 		stage.frame(k)                            0 the title, 1 a page is open (a step closer)
 		stage.ready() -> boolean                  the place is up and somebody stands in it
 		stage.surge()                             a light over the scene: something begins
@@ -90,6 +93,7 @@ function TitleStage.start(o: any?): any
 	local up, whole = false, false
 	local place = TitleStage.PLACES[handle.place]
 	local key, rim: any = nil, nil
+	local gate: any = nil
 	local calm = false
 	pcall(function()
 		calm = (require(script.Parent.UI.Motion) :: any).reduced() == true
@@ -101,6 +105,10 @@ function TitleStage.start(o: any?): any
 	end
 	function handle.frame(k: number)
 		zoomTo = k
+	end
+	-- (a phone's own place for you: { across, middle down, how tall }, shares of the screen)
+	function handle.spot(s: any)
+		handle.at = s
 	end
 	function handle.surge()
 		if up and you then
@@ -152,15 +160,31 @@ function TitleStage.start(o: any?): any
 		you:place(spot(0, 0) * CFrame.Angles(0, math.rad(-14), 0))
 		you:sheathe(true)
 		you:snap(if p.scale < 1 then "wonder" else "relax")
+		-- (nobody has lived yet: only a shape, with the Gate's light round its edge)
+		if not wanted then
+			local shape = Instance.new("Highlight")
+			shape.Name = "Someday"
+			shape.FillColor, shape.FillTransparency = Color3.fromRGB(8, 10, 22), 0.06
+			shape.OutlineColor, shape.OutlineTransparency = Color3.fromRGB(150, 200, 255), 0.45
+			shape.DepthMode = Enum.HighlightDepthMode.Occluded
+			shape.Parent = you.model
+		end
+		-- (your rank's own light, from behind)
+		if rim then
+			local tint = place.rim
+			pcall(function()
+				local r = tonumber(p.rank) or 0
+				if r >= 1 then
+					tint = (require(script.Parent.UI.Theme) :: any).rankColor(r):Lerp(place.rim, 0.25)
+				end
+			end)
+			rim.light.Color = tint
+		end
 		local Looks: any = nil
 		pcall(function()
 			Looks = (require((ReplicatedStorage :: any):FindFirstChild("LifeSim").Hunter.Looks) :: any)
 		end)
 		local family = TitleStage.family(life)
-		if not life then
-			-- (the next one, already looking up at you)
-			family = { { id = "title:kid", kind = "child", age = 7, look = { hair = "k_twin_buns", hairDye = "brown", skin = "light", face = "curious", figure = "feminine", top = "hoodie", topColor = "cream", trim = "gold", bottom = "cargo", bottomColor = "navy", shoes = "sneakers" } } }
-		end
 		for i, r in family do
 			local look = r.look
 			if type(look) ~= "table" or not look.top then
@@ -210,6 +234,9 @@ function TitleStage.start(o: any?): any
 			return
 		end
 		dead = true
+		if gate then
+			pcall(gate.destroy, gate)
+		end
 		folder:Destroy()
 		if Skyline then
 			pcall(Skyline.hold, nil)
@@ -254,6 +281,19 @@ function TitleStage.start(o: any?): any
 		end
 		waitBy = 0
 		up = true
+		-- THE GREAT GATE, behind you on the line from the camera, as the drawn picture has it (UI/TitleArt)
+		pcall(function()
+			local GV = optional("GateVfx")
+			if GV then
+				local c = place.at + place.to * 42 + right() * 4.2 + V(0, 6.4, 0)
+				local at = Skyline.point(c.X, c.Y, c.Z)
+				local eye = place.at - place.to * 12
+				local g = GV.new(folder, CFrame.lookAt(at, Skyline.point(eye.X, eye.Y + 4, eye.Z)), 11.5, { rank = 4, quality = if calm then "lite" else nil })
+				g:open(0.05)
+				gate = g
+				pcall(GV.autoStep)
+			end
+		end)
 		-- (a look that can't be built: the stranger; and the camera takes its place whatever happens)
 		if not pcall(people) then
 			wanted = nil
@@ -282,9 +322,10 @@ function TitleStage.start(o: any?): any
 			-- (how much of the screen's height the body takes, and where on it its middle is)
 			local fov = 34
 			local half = math.tan(math.rad(fov / 2))
-			local fill = (if tall then 0.4 else 0.6) + 0.05 * zoom
+			local at = handle.at
+			local fill = (if at then at[3] elseif tall then 0.36 else 0.6) + 0.05 * zoom
 			local dist = math.clamp(tallness / fill / (2 * half), 8, 17)
-			local sx, sy = if tall then 0 else 0.34, if tall then 0.2 else -0.1
+			local sx, sy = if at then at[1] * 2 - 1 elseif tall then 0 else 0.38, if at then 1 - at[2] * 2 elseif tall then 0.27 else -0.1
 			local mid = place.at + V(0, tallness * 0.5, 0)
 			local sway = if calm then 0 else math.sin(t * 0.22) * 0.35
 			local eye = mid - place.to * dist + right() * (sway - 1.2) + V(0, 0.7, 0)
