@@ -1982,7 +1982,7 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	hostLife.battle = nil
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
 	if sim.battleHook and event and choice and not b.dream then
-		sim.battleHook(sim, hostLife, event, choice, outcome)
+		sim.battleHook(sim, hostLife, event, choice, outcome, reports[tostring(hostLife.id)])
 	end
 	if sim.pack.journey and sim.pack.journey.afterBattle and not b.dream then
 		sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)

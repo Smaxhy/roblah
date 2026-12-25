@@ -711,12 +711,12 @@ function GuildWars.install(l: any)
 		end
 		local gw = life and life.gw
 		out.record = if gw then { wins = gw.wins or 0, losses = gw.losses or 0, draws = gw.draws or 0, season = (gw.seasons or {})[tostring(out.season.id)] or 0, recruits = gw.recruits or 0 } else { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }
-		-- (the NPC Hunters won in wars: the first of them come into your Gates)
+		-- (the Hunters won in wars, and which of them you ask along: chosen on a Gate's card)
 		out.roster = {}
 		for _, r in GW.roster(life) do
-			table.insert(out.roster, { name = r.name, class = r.class, rank = r.rank, from = r.from })
+			table.insert(out.roster, { id = r.id, name = r.name, class = r.class, rank = r.rank, from = r.from })
 		end
-		out.raidRecruits = GW.RULES.raidRecruits
+		out.bring = life and life.gd and life.gd.bring or {}
 		out.terms = {}
 		for id, t in GW.TERMS do
 			table.insert(out.terms, { id = id, name = t.name, text = t.text })

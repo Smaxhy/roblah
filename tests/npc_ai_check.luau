@@ -211,6 +211,8 @@ local function licensed(seed0: number): any
 					l.pending = nil
 				end
 			else
+				-- (a dream's fight, a run: a card can start one, and no year passes until it is over)
+				l.battle, l.battleWith, l.run = nil, nil, nil
 				env.sim:ageUp(l)
 			end
 		end

@@ -428,19 +428,18 @@ function Dungeon.install(L: any)
 		end)
 	end
 	-- WHO COMES IN WITH YOU (the owner: "that not a random npc comes with u unless its ur guild"):
-	-- your own party (Engine/Party), and Hunters of your own guild (bringRecruits, below). Nobody is
-	-- sent along: alone is alone.
-	-- GUILD WAR RECRUITS (Games/BitLeveling/GuildWars: life.gw.roster): the Hunters a guild won
-	-- in its wars walk into its leader's and members' Gates as party allies with their real
-	-- moves (server/HunterLive/Allies), in whatever room the raid's own party leaves. Not in a
-	-- story's or a practice Gate.
-	local GWar: any = nil
+	-- your own party (Engine/Party), and the one or two of your own guild you asked along on the
+	-- Gate's card (life.gd.bring: Games/BitLeveling/GuildPeople.allies; nobody until you say so).
+	-- Nobody is sent along: alone is alone, and a guild that holds a Gate waits outside it.
+	-- They fight with their real moves (server/HunterLive/Allies), in whatever room the raid's own
+	-- party leaves. Not in a story's or a practice Gate.
+	local GPeople: any = nil
 	pcall(function()
-		GWar = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildWars"))
+		GPeople = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople"))
 	end)
 	function D.bringRecruits(inst: any, b: any): number
 		local life = inst.hostLife
-		if not (GWar and GWar.raidAllies and inst.raid and life and not inst.story and not inst.practice and not inst.recruitsIn) then
+		if not (GPeople and inst.raid and life and not inst.story and not inst.practice and not inst.recruitsIn) then
 			return 0
 		end
 		inst.recruitsIn = true
@@ -449,7 +448,7 @@ function Dungeon.install(L: any)
 			return HW.playerRank(S.sim, life)
 		end)
 		local have = if type(b.allies) == "table" then #b.allies else 0
-		local list = GWar.raidAllies(life, if okR and rank then rank else 1, ALLY_HP, MAX_ALLIES - have)
+		local list = GPeople.allies(life, if okR and rank then rank else 1, ALLY_HP, MAX_ALLIES - have)
 		if #list == 0 then
 			return 0
 		end
@@ -5073,12 +5072,12 @@ function Dungeon.install(L: any)
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			local hb = inst.hostLife and inst.hostLife.battle
-			-- (the NPC Hunters your guild won in its wars come in too: Games/BitLeveling/GuildWars)
+			-- (and the Hunters of your own guild you asked along: Games/BitLeveling/GuildPeople)
 			if hb and not inst.alliesIn then
 				pcall(D.bringRecruits, inst, hb)
 				if inst.recruitLead and not inst.recruitSaid then
 					inst.recruitSaid = true
-					fxTo(inst, "story", { who = inst.recruitLead, line = "Your guild's with you. Lead the way.", tone = "info" })
+					fxTo(inst, "story", { who = inst.recruitLead, line = "You asked, so here I am. Lead the way.", tone = "info" })
 				end
 			end
 			bringAllies(inst)
@@ -6262,8 +6261,8 @@ function Dungeon.install(L: any)
 		return left == 0 and not waiting
 	end
 
-	-- a Hunter freed: they fight on with you to the end of it (a room's cage, or the cage on the
-	-- other side of a fork a split party took)
+	-- a Hunter freed: they thank you and walk out (a room's cage, or the cage on the other side of a
+	-- fork a split party took)
 	local function freeCaptive(inst: any, room: any)
 		if room.captive then
 			local cap = room.captive
@@ -6275,25 +6274,29 @@ function Dungeon.install(L: any)
 				end)
 			end
 			if r and r.model and r.model.Parent and r.hum.Health > 0 then
-				local rank = math.clamp(inst.rank, 1, 6)
-				r.kind = "hunter"
-				r.fighter = true
-				r.dungeon = inst.id
-				r.rank = rank
-				r.hum.MaxHealth = ALLY_HP[rank]
-				r.hum.Health = ALLY_HP[rank] * 0.6
-				r.hum.WalkSpeed = 16
-				r.ally = { name = who.name, rank = rank, class = who.class, hp = 0, maxHp = ALLY_HP[rank], rescued = true }
-				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
+				-- (nobody comes along that you didn't ask: they hand over their potion, and walk out)
 				r.model:SetAttribute("Captive", nil)
-				r.model:SetAttribute("Ally", who.name)
-				r.model:SetAttribute("Rank", rank)
-				r.slot = if #(inst.allies or {}) % 2 == 0 then 6 else -6
-				inst.allies = inst.allies or {}
-				table.insert(inst.allies, r)
 				inst.rescued = (inst.rescued or 0) + 1
+				inst.freed = inst.freed or {}
+				table.insert(inst.freed, { name = who.name, class = who.class })
+				for _, p in standing(inst) do
+					local w = L.walking[p]
+					if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(p) then
+						w.potions = (w.potions or 0) + 1
+						pcall(function()
+							p.Character:SetAttribute("Potions", w.potions)
+						end)
+					end
+				end
 				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or r.model:GetPivot().Position) })
-				fxTo(inst, "story", { who = who.name, line = "I owe you one. I'll see this Gate through with you.", tone = "party" })
+				fxTo(inst, "story", { who = who.name, line = "Thank you. Take my potion, you need it more. I know the way out.", tone = "party" })
+				pcall(function()
+					r.hum.WalkSpeed = 15
+					r.hum:MoveTo(inst.layout.entry.Position)
+				end)
+				task.delay(5, function()
+					Npcs.removeResponder(r)
+				end)
 			end
 		end
 	end
@@ -7347,7 +7350,6 @@ function Dungeon.install(L: any)
 				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
 			end
 		end
-		-- a Hunter freed: they fight on with you to the end of it
 		freeCaptive(inst, room)
 		inst.state = "cleared"
 		if room.door then
