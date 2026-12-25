@@ -756,7 +756,7 @@ local function fall(r: any, P: any, e: number)
 		add(P, "ShinR", rx(-1.2 * give))
 		add(P, "ShinL", rx(-1.1 * give))
 		local pivot = Vector3.new(0, ground, -0.4 * U)
-		local drop = mv(0, -0.32 * (r.hip) * give, 0)
+		local drop = mv(0, -0.5 * r.hip * give, 0)
 		add(P, "Hips", drop * CFrame.new(pivot) * rx(-1.25 * down) * CFrame.new(-pivot))
 		add(P, "Torso", rx(-0.35 * down))
 	elseif f == "drake" or f == "wyvern" then
@@ -770,7 +770,7 @@ local function fall(r: any, P: any, e: number)
 			add(P, "Tail" .. i, rx(0.08 * down))
 		end
 		local pivot = Vector3.new(0, ground, 0)
-		add(P, "Body", mv(0, -0.25 * r.hip * give, 0) * CFrame.new(pivot) * rz(1.2 * down) * CFrame.new(-pivot))
+		add(P, "Body", mv(0, -0.4 * r.hip * give, 0) * CFrame.new(pivot) * rz(1.2 * down) * CFrame.new(-pivot))
 	else
 		local n = if f == "wyrm" then 7 else 6
 		for i = 1, n do

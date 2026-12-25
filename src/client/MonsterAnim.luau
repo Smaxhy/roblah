@@ -140,6 +140,110 @@ local function blow(a: number): (number, number)
 	return 0, 1 - ease((a - 0.6) / 0.4)
 end
 
+local Kit: any = nil
+local function designOf(model: Model): any?
+	local id = model:GetAttribute("MonsterDesign")
+	if type(id) ~= "string" then
+		return nil
+	end
+	if Kit == nil then
+		local ok, mod = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Hunter.MonsterKit) :: any
+		end)
+		Kit = if ok and mod then mod else false
+	end
+	return if Kit then Kit.design(id) else nil
+end
+-- ── ITS FEET STAY ON THE FLOOR. A stride that straightens a bent knee, or a crouch of the body its legs
+-- hang from, puts a foot through the ground: a stud or three on a boss. Each leg is followed down to
+-- where it touches the floor (the design's Sole points), and the body is carried up by as much as the
+-- lowest of them has sunk.
+local function soles(model: Model, root: BasePart, joints: { [string]: Motor6D }): { any }
+	local out = {}
+	local d = designOf(model)
+	if not d then
+		return out
+	end
+	local k = root.Size.Y / d.root.Y
+	local by: { [number]: any } = {}
+	local floor = math.huge
+	for name, pt in d.points do
+		if string.sub(name, 1, 4) ~= "Sole" then
+			continue
+		end
+		local leg = by[pt.joint]
+		if not leg then
+			local line, steps, at = {}, {}, pt.joint
+			while at > 0 and #line < 8 do
+				local jt = joints[d.joints[at].name]
+				if not jt then
+					break
+				end
+				table.insert(line, 1, jt)
+				at = d.joints[at].parent
+			end
+			if at ~= 0 or #line == 0 then
+				continue
+			end
+			-- (each joint from the one before it, so a frame costs two steps a joint)
+			for i, jt in line do
+				steps[i] = if i == 1 then jt.C0 else line[i - 1].C1:Inverse() * jt.C0
+			end
+			leg = { line = line, steps = steps, pts = {} }
+			by[pt.joint] = leg
+			table.insert(out, leg)
+		end
+		local p = (pt.at - d.joints[pt.joint].at) * k
+		table.insert(leg.pts, p)
+		floor = math.min(floor, (pt.at.Y - d.rootY) * k)
+	end
+	for _, leg in out do
+		leg.floor = floor
+	end
+	return out
+end
+local function plant(r: any)
+	local up = 0
+	for _, leg in r.soles do
+		local cf = CFrame.identity
+		for i, jt in leg.line do
+			cf = cf * leg.steps[i] * jt.Transform
+		end
+		for _, p in leg.pts do
+			up = math.max(up, leg.floor - (cf * p).Y)
+		end
+	end
+	if up > 0.01 then
+		up = math.min(up, r.root.Size.Y)
+		for _, jt in r.top do
+			jt.Transform = jt.C0:Inverse() * CFrame.new(0, up, 0) * jt.C0 * jt.Transform
+		end
+	end
+end
+-- how far a leg stands out to the side of its own hip (0 hangs straight down, 1 straight out): one that
+-- stands out is swung round, like an oar, not dipped into the ground
+local function splay(model: Model, name: string): number
+	local d = designOf(model)
+	if d then
+		for i, jo in d.joints do
+			if jo.name == name then
+				for n, pt in d.points do
+					local at = pt.joint
+					while string.sub(n, 1, 4) == "Sole" and at > 0 do
+						if at == i then
+							local v = pt.at - jo.at
+							local out = math.sqrt(v.X * v.X + v.Z * v.Z)
+							return out / math.max(0.01, out + math.abs(v.Y))
+						end
+						at = d.joints[at].parent
+					end
+				end
+			end
+		end
+	end
+	return 0
+end
+
 function MonsterAnim.rig(model: Model): any?
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
@@ -158,9 +262,11 @@ function MonsterAnim.rig(model: Model): any?
 	end
 	if not next(joints) then return nil end
     local legsR, legsL = {}, {}
+	local out: { [number]: number } = {}
 	for k = 1, 8 do
 		if joints["LegR" .. k] then
 			legsR[k] = joints["LegR" .. k]
+			out[k] = splay(model, "LegR" .. k)
 		end
 		if joints["LegL" .. k] then
 			legsL[k] = joints["LegL" .. k]
@@ -190,6 +296,8 @@ function MonsterAnim.rig(model: Model): any?
 		top = top,
 		legsR = legsR,
 		legsL = legsL,
+		splay = out,
+		soles = soles(model, root, joints),
 		gait = model:GetAttribute("Gait") or "biped",
 		family = model:GetAttribute("Family") or "",
 		beh = model:GetAttribute("Behaviour") or "melee",
@@ -559,11 +667,12 @@ local function animate(r: any, dt: number, t: number)
 			-- (tripods: right 1 and 3 with left 2; spiders in alternating fours)
 			local off = if (k % 2 == 1) then 0 else math.pi
 			local ph = w + off
-			pose["LegR" .. k] = rz(math.max(0, math.sin(ph)) * amp * 0.9) * rx(math.cos(ph) * amp)
+			local o = r.splay[k] or 0
+			pose["LegR" .. k] = ry(math.cos(ph) * amp * o) * rz(math.max(0, math.sin(ph)) * amp * 0.9) * rx(math.cos(ph) * amp * (1 - o))
 			local l = r.legsL[k]
 			if l then
 				local phl = w + off + math.pi
-				pose["LegL" .. k] = rz(-math.max(0, math.sin(phl)) * amp * 0.9) * rx(math.cos(phl) * amp)
+				pose["LegL" .. k] = ry(-math.cos(phl) * amp * o) * rz(-math.max(0, math.sin(phl)) * amp * 0.9) * rx(math.cos(phl) * amp * (1 - o))
 			end
 		end
 		layer(pose, "Body", pos(0, math.abs(math.sin(w)) * 0.05 * s * moving, 0) * rx(breathe * 0.4))
@@ -1016,6 +1125,9 @@ local function animate(r: any, dt: number, t: number)
 		end
 		jt.Transform = own
 	end
+	if r.soles[1] and not r.deathT and gait ~= "flyer" then
+		plant(r)
+	end
 	if stBody then
 		for _, jt in r.top do
 			jt.Transform = jt.C0:Inverse() * stBody * jt.C0 * jt.Transform
@@ -1029,7 +1141,7 @@ local function animate(r: any, dt: number, t: number)
 	else
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
-	sink = r.burrowK * (r.hip + 2 * s)
+	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
 	if r.deathT then
 		local e = ease((t - r.deathT) / 0.7)
 		local side = if r.seed % 2 > 1 then 1 else -1

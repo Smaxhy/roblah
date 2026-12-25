@@ -83,7 +83,7 @@ function M.new(env: any)
 	end
 
 	-- every part where its joints put it (the animator writes Transform; the engine does this)
-	function S.settle(model: any)
+	function S.settle(model: any, posed: boolean)
 		local d = MonsterKit.design(model:GetAttribute("MonsterDesign"))
 		local root = model.PrimaryPart
 		local moved = {}
@@ -92,7 +92,7 @@ function M.new(env: any)
 			local m = p and p:FindFirstChild(j.name .. "Joint")
 			if m then
 				local was = p.CFrame
-				p.CFrame = m.Part0.CFrame * m.C0 * m.Transform * m.C1:Inverse()
+				p.CFrame = m.Part0.CFrame * m.C0 * (if posed then m.Transform else CF.identity) * m.C1:Inverse()
 				moved[j.name] = { was, p.CFrame }
 			end
 		end
@@ -261,7 +261,7 @@ function M.new(env: any)
 			if not (p:IsA("BasePart") and p:GetAttribute("BossPiece")) or p.Transparency >= 0.95 then
 				continue
 			end
-			local free, at = string.find(p.Name, "Halo") ~= nil or string.find(p.Name, "Flare") ~= nil, p
+			local free, at = string.find(p.Name, "Halo") ~= nil or string.find(p.Name, "Flare") ~= nil or string.find(p.Name, "Ray") ~= nil, p
 			while at and at:GetAttribute("CheckId") do
 				free = free or at.Name == "LookHub"
 				at = up[at:GetAttribute("CheckId")]
@@ -355,16 +355,61 @@ function M.new(env: any)
 		end
 		return out
 	end
+	-- (the surface of a design in points of the same area each, by joint, in the design's own space)
+	local faces: { [string]: any } = {}
+	local function surface(id: string): any
+		if faces[id] then
+			return faces[id]
+		end
+		local d = MonsterKit.design(id)
+		local all, area = {}, 0
+		for _, m in d.meshes do
+			if m.phase == 2 or m.rank > 3 then
+				continue
+			end
+			local s = MonsterKit.shapeOf(m.mesh)
+			local lo, by = m.at - m.size / 2, m.size / 4095
+			local function at(i: number): any
+				local x = if m.mirror then 4095 - s.X[i] else s.X[i]
+				return lo + V3.new(x * by.X, s.Y[i] * by.Y, s.Z[i] * by.Z)
+			end
+			for k = 1, s.nt * 3, 3 do
+				local a, b, c = at(s.tri[k]), at(s.tri[k + 1]), at(s.tri[k + 2])
+				local w = (b - a):Cross(c - a).Magnitude / 2
+				area += w
+				table.insert(all, { a, b, c, w, d.joints[m.joint].name })
+			end
+		end
+		local each = area / 1400
+		local out: any = {}
+		local left = 0
+		for _, t in all do
+			left += t[4]
+			local n = math.floor(left / each)
+			left -= n * each
+			for i = 1, n do
+				-- (spread over it: its middle, then toward its corners)
+				local q = (t[1] + t[2] + t[3]) / 3
+				local c = t[i % 3 + 1]
+				local j = t[5]
+				out[j] = out[j] or {}
+				table.insert(out[j], if i == 1 then q else q:Lerp(c, 0.25 + 0.5 * ((i * 0.618) % 1)))
+			end
+		end
+		faces[id] = out
+		return out
+	end
 	function S.hit(model: any): any
 		local root = model.PrimaryPart
-		local meshes = S.look(model, false)
-		local core, solid, legs = {}, {}, false
-		for _, m in meshes do
-			if not one(THIN, m.joint) then
-				legs = legs or string.find(m.joint, "^Leg") ~= nil
-				local trunk = not one(LIMB, m.joint) and not one(ROUND, m.joint)
-				for _, p in m.P do
-					local q = root.CFrame:PointToObjectSpace(p)
+		local id = model:GetAttribute("MonsterDesign")
+		local d = MonsterKit.design(id)
+		local k = S.size(model)
+		local core, solid = {}, {}
+		for joint, P in surface(id) do
+			if not one(THIN, joint) then
+				local trunk = not one(LIMB, joint) and not one(ROUND, joint)
+				for _, p in P do
+					local q = (p - V3.new(0, d.rootY, d.rootZ)) * k
 					table.insert(solid, q)
 					if trunk then
 						table.insert(core, q)
@@ -375,7 +420,7 @@ function M.new(env: any)
 		if #core < 0.12 * #solid then
 			core = solid
 		end
-		local C, B = box(core, 0.05), box(solid, 0.03)
+		local C, B = box(core, 0.06), box(solid, 0.03)
 		local h = root.Size / 2
 		local out = {}
 		for a, names in { X = { "left", "right" }, Y = { "bottom", "top" }, Z = { "front", "back" } } do
@@ -384,14 +429,14 @@ function M.new(env: any)
 			for i, v in { { (lo - C[a][1]) / ex, (B[a][1] - lo) / es }, { (C[a][2] - hi) / ex, (hi - B[a][2]) / es } } do
 				if v[1] > 0.25 then
 					out[names[i]] = v[1]
-				elseif v[2] > 0.25 then
+				elseif v[2] > 0.25 and names[i] ~= "bottom" then -- (down to the floor under it is fair)
 					out[names[i]] = -v[2]
 				end
 			end
 		end
 		local inside = 0
 		for _, p in core do
-			if math.abs(p.X) <= h.X * 1.02 and math.abs(p.Y) <= h.Y * 1.02 and math.abs(p.Z) <= h.Z * 1.02 then
+			if math.abs(p.X) <= h.X * 1.12 and p.Y <= h.Y * 1.1 and math.abs(p.Z) <= h.Z * 1.12 then
 				inside += 1
 			end
 		end

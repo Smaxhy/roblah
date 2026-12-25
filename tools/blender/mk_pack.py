@@ -463,6 +463,7 @@ def main(designs, make, only=None):
     for i, m in ms.items():
         mk_stand.stand(m, i not in mk.KINDS)
     print("  held things swung up off the floor: " + ", ".join(i for i, m in ms.items() if getattr(m, "swung", None)))
+    print("  rods to a joint off its piece: " + "; ".join("%s %s" % (i, ", ".join(m.rodded)) for i, m in ms.items() if getattr(m, "rodded", None)))
     private(ms)
     slots, names, points = [], [], []
     for m in ms.values():

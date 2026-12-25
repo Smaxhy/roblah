@@ -1062,7 +1062,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			end
 		end
 	end
-	return done
+	return done + own
 end
 
 return MeshLibrary

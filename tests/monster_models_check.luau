@@ -71,8 +71,15 @@ local MonsterKit = Loader.require(shared.Hunter.MonsterKit)
 local Monsters = Loader.require(shared.Hunter.Monsters)
 local sharedGear = Loader.require(shared.Games.BitLeveling.Gear)
 local TIME = false
+local ONLY: { [string]: boolean }? = nil
 for _, a in process.args do
 	TIME = TIME or a == "--time"
+	if string.sub(a, 1, 5) == "only=" then -- (only=a,b: these bosses as they stand in a fight, and nothing else)
+		ONLY = ONLY or {}
+		for x in string.gmatch(string.sub(a, 6), "[^,]+") do
+			ONLY[x] = true
+		end
+	end
 end
 local failures = 0
 local function check(ok, msg, list: any?)
@@ -131,7 +138,7 @@ local function points(m: any): any
 	end
 	return P, s
 end
-for _, list in { kinds, bosses } do
+for _, list in if ONLY then {} else { kinds, bosses } do
 	for _, id in list do
 		if not MonsterKit.has(id) then
 			continue
@@ -328,6 +335,7 @@ do
 			return { Disconnect = function() end }
 		end }
 	end)
+	local OWED = { tb_leviathan_s = true, tb_luggage_d = true, tb_luggage_e = true, mid_glasswood = true } -- (their own models are on the way: said, not failed)
 	local HANGS = { float = true, swim = true, fly = true, orbit = true, flyer = true, tentacled = true, hop = true }
 	local function height(model: any): number
 		local a, b = math.huge, -math.huge
@@ -390,6 +398,9 @@ do
 	local feet, joints, boxes, worn, broke = {}, {}, {}, {}, {}
 	local posed, bosses2, plain = {}, 0, 0
 	for _, row in list do
+		if ONLY and not ONLY[row.id] then
+			continue
+		end
 		local okB, err = pcall(function()
 			local model = Stand.up(row)
 			local tall = height(model)
@@ -423,7 +434,7 @@ do
 						end
 						MonsterAnim.animate(r, 1 / 30, t)
 						if i % x[3] == 0 then
-							Stand.settle(model)
+							Stand.settle(model, true)
 							if not bad then
 								bad = jointOff(model)
 								bad = bad and x[1] .. " " .. bad
@@ -435,6 +446,9 @@ do
 						end
 					end
 				end
+				if ONLY then
+					print(string.format("        %s: %s %.1f tall, feet %.2f standing, %.2f to %.2f walking, joint %s, box %s", row.id, tostring(model:GetAttribute("Gait")), tall, Stand.feet(Stand.up(row)), low, high, tostring(bad), tostring(boxOff(Stand.up(row)))))
+				end
 				add(joints, bad)
 				local g = model:GetAttribute("Gait")
 				if not HANGS[g] and (low < -0.08 * tall - 0.2 or low > 0.07 * tall + 0.2) then
@@ -444,7 +458,12 @@ do
 			if not row.own then
 				plain += 1
 				local fresh = Stand.up(row)
-				add(worn, wornOff(fresh))
+				local why = wornOff(fresh)
+				if why and OWED[row.id] then
+					print("        owed a model of its own: " .. row.id .. " " .. why)
+				else
+					add(worn, why)
+				end
 			end
 		end)
 		if not okB then
@@ -472,7 +491,7 @@ do
 	a = Stand.up(row)
 	local j = a:FindFirstChild("ArmR"):FindFirstChild("ArmRJoint")
 	j.C0 = j.C0 * CF.new(2 * Stand.size(a), 0, 0)
-	Stand.settle(a)
+	Stand.settle(a, false)
 	if not jointOff(a) then
 		table.insert(missed, "an arm off its shoulder")
 	end

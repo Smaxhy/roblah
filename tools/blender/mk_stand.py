@@ -126,6 +126,69 @@ def skin(m, want):
     return np.array(P), np.array(A_)
 
 
+def rods(m, far=0.7):
+    """a joint that turns clear of the piece it hangs on gets a rod to it: a face of a totem on the post
+    through them all, an engine's arm on its axle"""
+    from mk_core import limb
+
+    for n in m.order:
+        j = m.joints[n]
+        pa = j["parent"]
+        if pa is None or n.startswith(("Orb", "Whirl", "Tumble", "Look", "Pulse")):
+            continue
+        at = np.asarray(j["at"], float)
+        V, S = [], {}
+        for J, g, r, p, e in m.pieces:
+            if J == pa and r == 0 and p in (0, 10) and g.f:
+                q = np.asarray(g.v, float)
+                V.append(q)
+                V.append(np.array([q[list(f)].mean(0) for f in g.f]))
+                V.append(np.concatenate([(q[list(f)] + np.roll(q[list(f)], 1, 0)) / 2 for f in g.f]))
+                for s in g.s:
+                    S[s] = S.get(s, 0) + 1
+        if not V:
+            continue
+        V = np.concatenate(V)
+        d = np.linalg.norm(V - at, axis=1)
+        if d.min() <= far:
+            continue
+        to = V[d.argmin()]
+        slot = max((s for s in S if s not in m.glow and s not in m.clear), key=S.get, default=None)
+        if slot is None:
+            continue
+        way = (to - at) / d.min()
+        m.add(pa, limb(slot, [at - way * 0.1, to + way * 0.25], 0.16, n=6, sq=0, box=1.0))
+        m.rodded = getattr(m, "rodded", []) + ["%s %.1f" % (n, d.min())]
+
+
+def soles(m):
+    """where each leg touches the floor (its lowest point; a flat foot's toe and heel too): the animator
+    keeps those on it"""
+    has = lambda j: any(J == j for J, *_ in m.pieces)  # noqa: E731
+    k = 0
+    for n in [n for n in m.order if n.startswith("Leg") and n[3:4] in "RL"]:
+        line, more = [n], True
+        while more:
+            nxt = next((c for c in m.order if m.joints[c]["parent"] == line[-1] and c.startswith(("Shin", "Foot", "Leg")) and has(c)), None)
+            more = nxt is not None
+            if more:
+                line.append(nxt)
+        J = line[-1]
+        V = [np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j == J and p in (0, 10) and r <= 3 and g.v]
+        if not V:
+            continue
+        V = np.concatenate(V)
+        lo = V[V[:, 1].argmin()]
+        F = V[V[:, 1] < lo[1] + 0.12]
+        P = [lo]
+        for q in (F[F[:, 2].argmin()], F[F[:, 2].argmax()]):
+            if min(np.linalg.norm(q - p) for p in P) > 0.25:
+                P.append(q)
+        for q in P:
+            k += 1
+            m.points["Sole%d" % k] = (J, np.array(q))
+
+
 def stand(m, boss):
     k = m.kind
     m.was, m.rootZ = m.root[1], 0.0
@@ -139,6 +202,7 @@ def stand(m, boss):
     if gait not in HOVER or m.id.startswith("wb_") or (boss and legs and gait in LEGGED):
         hover = 0.0
     m.hover = hover
+    rods(m)
     f = feet(m)
     if f is not None and abs(f) > 0.01 and hover == 0:
         m.shift(-f)
@@ -153,7 +217,8 @@ def stand(m, boss):
         P, W = B, WB
     q = lambda ax, a, X=P, w=W: share(X[:, ax], w, a)  # noqa: E731
     bottom0 = m.rootY - m.root[1] / 2
-    half = max(abs(q(0, 0.04)), abs(q(0, 0.96)), min(abs(q(0, 0.06, B, WB)), abs(q(0, 0.94, B, WB))))
+    wide = sorted((abs(q(0, 0.04)), abs(q(0, 0.96))))
+    half = max(0.2 * wide[0] + 0.8 * wide[1], min(abs(q(0, 0.06, B, WB)), abs(q(0, 0.94, B, WB))))
     z0, z1 = min(q(2, 0.04), q(2, 0.08, B, WB)), max(q(2, 0.96), q(2, 0.92, B, WB))
     top = q(1, 0.97)
     H, wh = skin(m, lambda j, e: j.startswith("Head"))
@@ -177,4 +242,5 @@ def stand(m, boss):
     m.root = (max(0.3, 2 * half), max(0.4, top - bottom), max(0.3, z1 - z0))
     m.rootY, m.rootZ = (top + bottom) / 2, (z0 + z1) / 2
     m.hip = bottom + hover
+    soles(m)
     return m

@@ -333,6 +333,9 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 		m.Parent = part
 	end
 	for name, pt in d.points do
+		if string.sub(name, 1, 4) == "Sole" then
+			continue -- (where its feet touch the floor: client/MonsterAnim reads them from the design)
+		end
 		local host = parts[pt.joint]
 		if host then
 			local a = Instance.new("Attachment")
