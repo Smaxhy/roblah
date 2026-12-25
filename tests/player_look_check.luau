@@ -66,6 +66,8 @@ Loader.globals = {
 	game = { GetService = function(_, name)
 		if name == "Players" then
 			return players
+		elseif name == "Workspace" then
+			return workspace -- (light is hung up in it: client/FxShipped)
 		end
 		return {}
 	end },
@@ -425,7 +427,9 @@ do
 		end
 	end
 	local busy = PlayerFx.counts()
-	if busy.parts == 0 or busy.live == 0 or busy.ghosts == 0 or busy.highlights == 0 then
+	-- (what glows is light now, not a part: client/FxShipped.bar)
+	local Shipped = Loader.require(client.FxShipped)
+	if busy.parts + Shipped.drawn == 0 or busy.live == 0 or busy.ghosts == 0 or busy.highlights == 0 then
 		table.insert(bad, "nothing was out while the effects played")
 	end
 	if busy.parts > 90 or busy.highlights > 4 then
