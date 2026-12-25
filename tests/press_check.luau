@@ -195,7 +195,12 @@ local function moved(a: any, b: any, btn: any): string?
 		if b[o] == nil and not jumpy[o] and pcall(function()
 			return o.Parent.Name
 		end) and inRow(o) then
-			return shortPath(o) .. " left its row"
+			-- (another piece of the screen that folded by itself just then, like the tracker's title,
+			-- has nothing to do with this button)
+			local okO, mine = pcall(pieceOf, o)
+			if not (okP and okO and mine ~= piece) then
+				return shortPath(o) .. " left its row"
+			end
 		end
 	end
 	return nil
