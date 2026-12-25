@@ -11,8 +11,9 @@
 	  - nothing solid between the camera and you, half a second after it went off
 	  - another player's: no shake from beyond 60 studs, no dimming
 	  - when it is over nothing of it is left
-	Run: lune run tests/ult_fx_check [low|base|high] [part/of] [beats=FILE] [bare] [table] [id ...]
-	     (e.g. low 1/3; bare: no pictures and no meshes)
+	Run: lune run tests/ult_fx_check [low|base|high] [part/of] [beats=FILE] [bare] [city] [table] [id ...]
+	     (e.g. low 1/3; bare: no pictures and no meshes; city: only the Monarchs' last moves, as they
+	     are cast in the streets, 500 to 700 studs wide: Hunter/Abilities.ULT.city)
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -45,6 +46,7 @@ if not process.env.ULT_FX_CHILD then
 end
 
 local tier, part, of, file, bare, say, only = "high", 1, 1, nil, false, false, {}
+local city = false
 for _, a in process.args do
 	local p, n = string.match(a, "^(%d+)/(%d+)$")
 	if a == "low" or a == "base" or a == "high" then
@@ -55,6 +57,8 @@ for _, a in process.args do
 		file = string.sub(a, 7)
 	elseif a == "bare" then
 		bare = true
+	elseif a == "city" then
+		city = true
 	elseif a == "table" then
 		say = true
 	elseif a ~= "--" then
@@ -155,7 +159,7 @@ end
 
 local list = {}
 for id, ab in h.Abilities.byId do
-	if ab.slot == "G" and (#only == 0 or table.find(only, id)) then
+	if ab.slot == "G" and (#only == 0 or table.find(only, id)) and (not city or string.find(ab.play or "", "^reign_.*_crown$")) then
 		table.insert(list, ab)
 	end
 end
@@ -182,11 +186,21 @@ local function play(ab: any, whose: number)
 	h.player = { Character = if mine then h.casterModel else nil, UserId = 1 }
 	eyes = if mine then V(0, 9, 16) else V(90, 12, 60)
 	h.camera.CFrame = h.lookAt(eyes, if mine then V(0, 4, -6) else at)
-	local told = { call = {}, land = {}, left = {} }
+	local told = { call = {}, land = {}, left = {}, sky = {}, city = {}, after = {} }
 	U.told = function(what, _I, p, r)
 		table.insert(told[what], { p = p, r = r, t = h.now() })
 	end
 	local beats, size = Takes.of(ab, whose)
+	local edges = if city then told.city else told.land
+	if city then
+		size = 0
+		for _, b in beats do
+			if b.d.fx == "play" and tonumber(b.d.radius) then
+				b.d.city = h.Abilities.cityRadius(b.d)
+				size = math.max(size, b.d.city)
+			end
+		end
+	end
 	local cast = 0.5
 	local first = beats[1].d
 	local c = { fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = "G", casterClass = ab.class, player = whose, rank = 6, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, to = first.to or { 0, 3, -8 }, targets = {}, healed = {}, cast = cast }
@@ -205,13 +219,13 @@ local function play(ab: any, whose: number)
 		for _, l in L do
 			ofCaster = math.max(ofCaster, flat(l.a, at), flat(l.b, at))
 		end
-		for i, m in told.land do
+		for i, m in edges do
 			local s = seen[i] or 0
-			if s < m.r * 0.97 and h.now() - m.t < 1.4 then
+			if s < m.r * 0.97 and h.now() - m.t < (if city then 8 else 1.4) then
 				for _, l in L do
 					for _, p in { l.a, l.b } do
 						local d = flat(p, m.p)
-						if d > s and d < m.r * 1.12 + 1 and p.Y < 3 then
+						if d > s and d < m.r * 1.12 + 1 and p.Y < (if city then 9 else 3) then
 							s = d
 						end
 					end
@@ -284,6 +298,9 @@ local function play(ab: any, whose: number)
 			fault(k, id)
 		end
 	end
+	if city and (#told.city == 0 or #told.after == 0) then
+		fault("land", id, "over the city: " .. #told.city .. " seen landing, " .. #told.after .. " left")
+	end
 	if peak > U_MOST then
 		fault("many", id, tostring(peak))
 	end
@@ -298,7 +315,7 @@ local function play(ab: any, whose: number)
 	end
 	-- (its widest landing, as really seen, against how far the move truly goes)
 	local far, said = 0, 0
-	for i, m in told.land do
+	for i, m in edges do
 		far = math.max(far, seen[i] or 0)
 		said = math.max(said, m.r)
 	end
@@ -360,5 +377,5 @@ print(done .. " played" .. (if #list == 0 then ", none found" else ""))
 if #list == 0 then
 	failed += 1
 end
-print("ultimates (" .. tier .. (if bare then ", bare" else "") .. "): " .. (if failed == 0 then "all good" else failed .. " FAILED"))
+print("ultimates (" .. tier .. (if bare then ", bare" else "") .. (if city then ", city" else "") .. "): " .. (if failed == 0 then "all good" else failed .. " FAILED"))
 process.exit(if failed == 0 then 0 else 1)

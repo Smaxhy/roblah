@@ -94,6 +94,11 @@ return function(file: string)
 			if d.class then
 				d.class = ab.class
 			end
+			if d.ev == "spent" and d.play == "riposte" then
+				-- (nobody struck them while it was recorded: here somebody does, and it answers)
+				d.ev, d.at, d.to, d.dir, d.radius = "answer", { 0, 3, 0 }, { 0, 3, -5 }, { 0, 0, -1 }, ab.radius
+				size = math.max(size, ab.radius or 0)
+			end
 			table.insert(out, { t = b.t, d = d })
 		end
 		return out, size

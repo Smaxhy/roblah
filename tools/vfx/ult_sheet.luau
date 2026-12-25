@@ -5,7 +5,8 @@
 		lune run tools/vfx/ult_sheet.luau <name> id [id ...] [--low] [--base] [--mine] [--root=DIR] [--t=0.1,0.4,...] [--noimages]
 		python3 tools/vfx/render_fx.py <name> [--true] [--floor=bright] [--out=PATH]
 	--mine: from where the player looks. --root: another checkout's src (a sheet of how it was).
-	--takes=FILE: the beats of the plays (tests/move_play_check beats FILE), for moves that have one.
+	--city: over the walked city (Hunter/Abilities.ULT.city), among blocks as big as its own: each moment
+	twice, from where the player stands and from above. --takes=FILE: the beats of the plays (tests/move_play_check beats FILE), for moves that have one.
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -67,6 +68,25 @@ for _, id in ids do
 	local far = if lane then L * 0.62 else R * 1.25 + 8
 	local eye = mid + V(far * 0.62, far * 0.5, far * 0.72)
 	local look = mid
+	local above: any = nil
+	if opt.city then
+		eye, look = at + V(5, 7, 22), at + V(-2, 26, -60)
+		above = { P(V(470, 330, 620)), P(V(0, 30, -20)) }
+		for i = -4, 4 do
+			for j = -4, 4 do
+				if i ~= 0 or j ~= 0 then
+					local s = math.abs(math.sin(i * 12.9 + j * 78.2) * 437.5) % 1
+					for _, b in { { 100, 12 + s * 14, 100, 0 }, { 44 + s * 22, 30 + s * s * 95, 50, (s - 0.5) * 40 } } do
+						local p = roblox.Instance.new("Part")
+						p.Size = V(b[1], b[2], b[3])
+						p.CFrame = roblox.CFrame.new(i * 148 + b[4], b[2] / 2, j * 148 - b[4])
+						p.Color = roblox.Color3.fromRGB(74 + s * 40, 76 + s * 34, 88 + s * 30)
+						p.Parent = h.workspace
+					end
+				end
+			end
+		end
+	end
 	if opt.mine then
 		eye, look = at + V(3, 6.5, 17), at + V(0, 1, -20)
 	end
@@ -91,6 +111,11 @@ for _, id in ids do
 		local d = h.dump(tag)
 		d.cam = { P(eye), P(look) }
 		table.insert(out.scenes, d)
+		if above then
+			local e = table.clone(d)
+			e.cam = above
+			table.insert(out.scenes, e)
+		end
 		for _, b in h.bursts do
 			local c = table.clone(b)
 			c.scene = #out.scenes
@@ -108,6 +133,13 @@ for _, id in ids do
 	if ab.play and Takes then
 		-- (its beats: seen just before the biggest of them, as it lands, and after)
 		local list = Takes.of(ab)
+		if opt.city then
+			for _, m in list do
+				if m.d.fx == "play" and tonumber(m.d.radius) then
+					m.d.city = A.cityRadius(m.d)
+				end
+			end
+		end
 		local main, best = 0, -1
 		for _, m in list do
 			local r = tonumber(m.d.radius) or (if m.d.width or m.d.lines then 3 else 0)
