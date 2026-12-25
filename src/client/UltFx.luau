@@ -50,7 +50,7 @@ local M_ = Enum.Material
 -- (the big ordinary moves, slots R and T, of these classes: drawn the same way at half the size by
 -- client/BigFx. One move's pieces, and whose are ready)
 UltFx.BIG = { high = 48, base = 30, low = 16 }
-UltFx.READY = { fighter = true, mage = true, assassin = true, tanker = true }
+UltFx.READY = { fighter = true, mage = true, assassin = true, tanker = true, healer = true, ranger = true }
 
 local X: any, H: any, Fx: any, SOFT: string = nil, nil, nil, ""
 local Big: any = nil
@@ -178,30 +178,32 @@ local function eyes(S: any)
 	end)
 end
 -- (how close two sticks come: a to b, and c to d)
-local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number)
+local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number, number)
 	local u, v, w = b - a, d - c, a - c
 	local uu, uv, vv, uw, vw = u:Dot(u), u:Dot(v), v:Dot(v), u:Dot(w), v:Dot(w)
 	local D = uu * vv - uv * uv
 	local q = if D > 1e-4 then clamp((uv * vw - vv * uw) / D, 0, 1) else 0
 	local k = if vv > 1e-4 then clamp((uv * q + vw) / vv, 0, 1) else 0
 	q = if uu > 1e-4 then clamp((uv * k - uw) / uu, 0, 1) else 0
-	return ((a + u * q) - (c + v * k)).Magnitude, k
+	return ((a + u * q) - (c + v * k)).Magnitude, k, q
 end
 -- how much of a piece from p to q, r studs thick, has to go so you see yourself: 0 none, 1 all of it.
 -- (Right by the camera it goes sooner: a wide light there is a coloured screen)
-local function inWay(S: any, p: Vector3, q: Vector3, r: number): number
+-- (r1: its other end's, when that is not the same: a beam is as thick as it is where it passes you)
+local function inWay(S: any, p: Vector3, q: Vector3, r0: number, r1: number?): number
 	local e, h = S.eye, S.head
 	if not e then
 		return 0
 	end
 	local gone = 0
 	if h then
-		local off, k = apart(p, q, e, h)
+		local off, k, s = apart(p, q, e, h)
 		if k > 0.02 then
-			gone = clamp((3.4 - (off - r)) / 1.6, 0, 1)
+			gone = clamp((3.4 - (off - r0 - ((r1 or r0) - r0) * s)) / 1.6, 0, 1)
 		end
 	end
-	local close = apart(p, q, e, e + UP * 0.01) - r
+	local far, _, s = apart(p, q, e, e + UP * 0.01)
+	local close = far - r0 - ((r1 or r0) - r0) * s
 	return max(gone, clamp((9 - close) / 7, 0, 1))
 end
 local function along(p: Vector3, d: Vector3): CFrame
@@ -246,12 +248,12 @@ local function draw(S: any, o: any)
 	end
 	l.beam.Width0, l.beam.Width1 = max(0.02, w0), max(0.02, w1)
 	if S.veil > 0 then
-		local r = max(w0, w1) / 2
+		local r0, r1 = w0 / 2, w1 / 2
 		if bend > 0.1 then
 			local c = (p0 + p1) / 2 + (d0.Unit - d1.Unit) * bend * 0.375
-			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r), inWay(S, c, p1, r))
+			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r0, (r0 + r1) / 2), inWay(S, c, p1, (r0 + r1) / 2, r1))
 		else
-			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r)
+			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r0, r1)
 		end
 	end
 	if abs(a - o.seen) > 0.015 then
@@ -2852,7 +2854,7 @@ local function holds(I, _d, R, _W, left)
 end
 local function onThem(I, d, R, _W, left)
 	due(I)
-	stand(I, feet(I, I.at), clamp(tonumber(d.radius) or R, 6, 22), min(left, 3), { self = true })
+	stand(I, feet(I, I.at), if tonumber(d.radius) then R else clamp(R, 6, 22), min(left, 3), { self = true })
 end
 local function lands(I, _d, R)
 	full(I, feet(I, I.at), R, {})
@@ -2868,6 +2870,10 @@ local function comes(I, _d, R, _W, left)
 	end)
 end
 local function rayed(I, d)
+	if (feet(I, I.to) - feet(I, I.at)).Magnitude < 3 then -- (straight down out of the sky)
+		full(I, feet(I, I.to), 6, { sky = true }, 0.7)
+		return
+	end
 	road(I, I.at, I.to, 3, { share = if (tonumber(d.k) or 1) == 1 then 0.6 else 0.2 })
 end
 local REIGNS: { [string]: any } = {
