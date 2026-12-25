@@ -879,6 +879,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			local lines = Looks.GEAR_LINES and Looks.GEAR_LINES[cls] or { "" }
 			order += 1
 			header(body, (cdef and cdef.name or cls) .. (if cls == myClass then " (your class)" else ""), order, if #lines > 1 then #lines .. " looks, a set for each rank" else "a set for each rank")
+			local crownAt = order + 1 -- (a Monarch's own three stand first, under the class's name)
+			order += 2
 			-- (each of the class's lines: its name, then its six sets, E to S)
 			for style, lineName in lines do
 				if #lines > 1 then
@@ -924,11 +926,17 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end
 			end
 			-- the class's three Monarchs, above S: their outfits go on by themselves with the crown
-			order += 1
-			local lab = make("Frame", { Name = "SetLine", LayoutOrder = order, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
+			local mineFirst = false
+			for _, set in Looks.crownSets(cls) do
+				mineFirst = mineFirst or set.id == crownId
+			end
+			if not mineFirst then
+				crownAt = order + 1
+				order += 2
+			end
+			local lab = make("Frame", { Name = "SetLine", LayoutOrder = crownAt, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
 			make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "MONARCHS · ABOVE S", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12 }, lab)
-			order += 1
-			local g = grid(body, order, UDim2.fromOffset(236, 62), 6)
+			local g = grid(body, crownAt + 1, UDim2.fromOffset(236, 62), 6)
 			for i, set in Looks.crownSets(cls) do
 				local held = crownId == set.id
 				local mine = held or (Unlocks ~= nil and owned[Unlocks.crownKey(set.id)] == true)
