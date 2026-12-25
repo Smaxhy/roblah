@@ -55,7 +55,7 @@ local soft = Scaling.soft
 Scaling.BASE = { 5.7, 10.3, 18.4, 32.5, 57, 120 }
 -- the groups: where each starts to give less, and the most it can still add past that
 Scaling.GROUPS = {
-	gear = { knee = 1.0, power = 0.75 }, -- (up to the rank's usual weapon; past it: GEAR_PAST)
+	gear = { knee = 1.0, power = 0.75 }, -- (a weapon is never "enough": it bends, it doesn't stop)
 	training = { knee = 0.7, room = 0.3 },
 	rise = { knee = 1.4, room = 0.6 },
 	moment = { knee = 0.4, room = 0.4 },
@@ -202,34 +202,17 @@ Scaling.CHANNEL = { 1.3, 2, 3.4, 5, 7.6, 11.5 }
 -- g: { rank, power, level (share), enchant (share), steps (stat steps reached), met (it asks for
 -- something, and has it), short, scroll (share), worn (share) }
 -- a weapon's own part, before its rank's limit: what a weapon page shows a Hunter growing
-function Scaling.weaponOwn(g: any, most: number?): (number, number)
+function Scaling.weaponOwn(g: any): number
 	local more = (g.level or 0) + (g.enchant or 0) + (g.steps or 0) * Scaling.STEP + (if g.met then Scaling.MET else 0)
 	local p = (g.power or 0) / Scaling.POWER_UNIT
 	-- (what is done to a small weapon counts as if it were not quite so small: a first sword's levels
 	-- are felt too)
-	return (p + (if p > 0 then math.max(p, Scaling.LEAST_GROWTH) else 0) * math.min(more, most or 99)) * (1 - Scaling.lost(g.short)), more
+	return (p + (if p > 0 then math.max(p, Scaling.LEAST_GROWTH) else 0) * more) * (1 - Scaling.lost(g.short))
 end
--- PAST THE USUAL WEAPON of a rank (`usual`: a plain or fine one of its own grade; `grown`: a few
--- levels on it, a stat step or two, what it asks met) two things go on being felt, each in its way:
---   a better weapon (grade, stars, shine) adds less and less: `room` is the most it can still add
---   what is done to it (levels, enchants, stat steps) multiplies: GROWN of each share past the usual
--- So the best there is comes to about half again a usual one's blow, and every step towards it shows.
--- What it wears beside that (its stats, crits and speed) comes on top.
-Scaling.GEAR_PAST = {
-	usual = { 0.17, 0.35, 0.55, 1.09, 1.57, 2.5 },
-	grown = { 0.06, 0.39, 0.48, 0.53, 0.74, 0.97 },
-	room = { 0.5, 0.6, 0.75, 0.95, 1.2, 2.1 },
-}
-Scaling.GROWN = 0.17
 function Scaling.gearGroup(g: any): number
 	g = g or {}
-	local G, r = Scaling.GEAR_PAST, math.clamp(math.floor(g.rank or 6), 1, 6)
-	local own, more = Scaling.weaponOwn(g, G.grown[r])
-	own = math.min(own, Scaling.CHANNEL[r]) + (g.scroll or 0) + (g.worn or 0)
-	local usual = G.usual[r]
-	local n = if own <= usual then group("gear", own) else group("gear", usual) + soft(own - usual, 0, G.room[r]) * math.max(1, usual) ^ (Scaling.GROUPS.gear.power - 1)
-	local extra = if (g.power or 0) > 0 then math.max(0, more - G.grown[r]) * (1 - Scaling.lost(g.short)) else 0
-	return (1 + n) * (1 + Scaling.GROWN * extra) - 1
+	local own = math.min(Scaling.weaponOwn(g), Scaling.CHANNEL[math.clamp(math.floor(g.rank or 6), 1, 6)])
+	return group("gear", own + (g.scroll or 0) + (g.worn or 0))
 end
 -- THE NUMBER ON A WEAPON'S PAGE: its power as it is now, stars, shine, level and enchants and all
 -- (a plain E sword 20, a plain S 140, the best there can be about 1,050). Any hands: a Hunter's own
