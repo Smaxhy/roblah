@@ -50,9 +50,9 @@ return function(K: any): any
 			local P = look(I, HOT, BRIGHT)
 			local at, life = under(I, I.at), (d.time or 3) + 1.6
 			local put = thing(life, {
-				{ "disc", V(9, 1.6, 9), CF(0, 0.8, 0), IRON, METAL }, { "disc", V(5.4, 3, 5.4), CF(0, 3, 0), rgb(66, 64, 74), METAL },
-				{ "disc", V(9.6, 2.4, 9.6), CF(0, 5.6, 0), IRON, METAL }, { "disc", V(8.6, 0.4, 8.6), CF(0, 7, 0), rgb(188, 186, 196), METAL },
-				{ "blade", V(4, 7, 2.2), CF(7.6, 5.7, 0) * A(0, 0, rad(-90)), IRON, METAL }, { "edge", V(3, 7, 2.2), CF(7.6, 5.7, 0) * A(0, 0, rad(-90)), rgb(132, 130, 142), METAL },
+				{ "disc", V(15.3, 2.72, 15.3), CF(0, 1.36, 0), IRON, METAL }, { "disc", V(9.18, 5.1, 9.18), CF(0, 5.1, 0), rgb(66, 64, 74), METAL },
+				{ "disc", V(16.32, 4.08, 16.32), CF(0, 9.52, 0), IRON, METAL }, { "disc", V(14.62, 0.68, 14.62), CF(0, 11.9, 0), rgb(188, 186, 196), METAL },
+				{ "blade", V(6.8, 11.9, 3.74), CF(12.92, 9.69, 0) * A(0, 0, rad(-90)), IRON, METAL }, { "edge", V(5.1, 11.9, 3.74), CF(12.92, 9.69, 0) * A(0, 0, rad(-90)), rgb(132, 130, 142), METAL },
 			})
 			kept[key(d, "anvil")] = { at = at }
 			run(life, function(t)
@@ -81,7 +81,7 @@ return function(K: any): any
 			local from = I.caster()
 			local dir = V(at.X - from.X, 0, at.Z - from.Z)
 			dir = if dir.Magnitude > 1 then dir.Unit else I.dir
-			local foot = facing(at - dir * 24 * s + V(0, 7, 0), dir)
+			local foot = facing(at - dir * 24 * s + V(0, 12, 0), dir)
 			run(0.8, function(t)
 				local w = math.clamp(t / 0.3, 0, 1)
 				put(foot * A(rad(-90 * w * w * w + 40 * (1 - w)), 0, 0), ease((t - 0.45) / 0.3))
@@ -93,9 +93,9 @@ return function(K: any): any
 			local at = under(I, I.at)
 			local k = d.k or 1
 			boom(P, I, at + V(0, 0, 0), I.radius, if k == 3 then 6 else 4, { black = k == 3, ground = k == 3 })
-			X.sparks(P, at + V(0, 7, 0), I.radius * 0.8, { n = (14 + k * 8) * P.q })
-			X.core(P, at + V(0, 8, 0), 7 + k * 2)
-			X.ring(P, at + V(0, 7, 0), I.radius * 0.6)
+			X.sparks(P, at + V(0, 12, 0), I.radius * 0.8, { n = (14 + k * 8) * P.q })
+			X.core(P, at + V(0, 13, 0), 7 + k * 2)
+			X.ring(P, at + V(0, 12, 0), I.radius * 0.6)
 			G.sound("shield.bang", at, 1, 0.75 - k * 0.07)
 			G.sound("ab.boom.big", at, 0.5 + k * 0.15, 1.1 - k * 0.1)
 		end,
@@ -165,6 +165,8 @@ return function(K: any): any
 			local at, R, life = under(I, I.at), I.radius, (d.time or 2) + 0.7
 			local n = d.k or 7
 			local stars = {}
+			local h: any = {}
+			kept[key(d, "page")] = h
 			for i = 1, n do
 				local rows = {}
 				leaf(rows, V(1.5, 7, 0.8), CF(0, 3.2, 0), INK, STAR)
@@ -177,7 +179,10 @@ return function(K: any): any
 			run(life, function(t)
 				for i, s in stars do
 					local up = ease((t - (i - 1) * 0.05) / 0.3)
-					s[1](CF(s[2] + V(0, -8 + 14 * up + sin(t * 3 + i) * 0.4, 0)) * A(0, t * 1.6 + i, 0), math.max(1 - up, ease((t - life + 0.3) / 0.3)))
+					-- (the page shuts: all seven run into the middle)
+					local k = if h.shut then math.clamp((os.clock() - h.shut) / 0.22, 0, 1) else 0
+					local p = s[2]:Lerp(at, k * k)
+					s[1](CF(p + V(0, -8 + 14 * up + 6 * k + sin(t * 3 + i) * 0.4, 0)) * A(0, t * 1.6 + i + k * 5, 0), math.max(1 - up, if k >= 1 then 1 else 0, ease((t - life + 0.3) / 0.3)))
 				end
 			end)
 			X.seal(P, at, R * 0.55, life, {})
@@ -191,19 +196,26 @@ return function(K: any): any
 			X.core(P, b, 5)
 			G.sound("holy.ding", I.to, 0.6, 0.9 + (d.k or 1) * 0.07)
 		end,
-		shut = function(_d, I)
+		shut = function(d, I)
 			local P = look(I, INK, STAR)
 			local at, R = under(I, I.at), I.radius
-			-- (two great pages stand up at the edges and clap together over it)
-			for s = -1, 1, 2 do
-				local put = thing(0.8, {
-					{ "sheet", V(R * 1.1, R * 0.8, 1.2), CF(0, R * 0.4, 0), rgb(232, 232, 246) }, { "sheet", V(R * 0.9, R * 0.62, 1.4), CF(0, R * 0.34, -0.3), INK:Lerp(STAR, 0.45) },
-				})
-				run(0.75, function(t)
-					local k = math.clamp(t / 0.22, 0, 1)
-					put(CF(at) * A(0, pi / 2, 0) * CF(0, 0, s * R * 0.5 * (1 - k)) * A(rad(-s * 80 * (1 - k * k)), 0, 0), math.max(0.25, ease((t - 0.3) / 0.4)))
-				end)
+			local h = kept[key(d, "page")]
+			if h then
+				h.shut = os.clock()
+				kept[key(d, "page")] = nil
 			end
+			-- (and one stands where they met, as tall as a house: eight points, and it goes up in light)
+			local rows = {}
+			for q = 0, 3 do
+				local turn = A(0, 0, q * pi / 2)
+				leaf(rows, V(3.4, 17, 1.6), turn * CF(0, 9, 0), INK, STAR)
+				leaf(rows, V(2.4, 9, 1.2), turn * A(0, 0, pi / 4) * CF(0, 5, 0), STAR, INK)
+			end
+			local put = thing(1.2, rows)
+			run(1.15, function(t)
+				local k = ease((t - 0.18) / 0.1)
+				put(facing(at + V(0, 14 + t * 5, 0), I.dir) * A(0, t * 2.4, 0), if k <= 0 then 1 else ease((t - 0.7) / 0.4))
+			end)
 			task.delay(0.2, function()
 				boom(P, I, at, R, 6, { black = true, spikes = "crystal" })
 				G.sound("arcane.blast", at, 1, 0.8)
