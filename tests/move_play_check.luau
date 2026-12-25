@@ -257,8 +257,10 @@ local L, shared = env.Loader, env.shared
 local F = L.require(shared.Hunter.SkillFilter)
 local W = L.require(shared.Hunter.Weapons)
 local Sub = L.require(shared.Hunter.Subclasses)
+-- (every skill and upgrade; not another path's or crown's, not what somebody close would have to teach
+-- them first (Bonds), and not what only a form puts on a key (Hunter/Forms): nobody chooses those)
 local function always(what: string): boolean
-	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_")
+	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_" or string.sub(what, 1, 8) == "@taught_" or string.sub(what, 1, 6) == "@form_")
 end
 local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true }
 do
