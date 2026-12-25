@@ -419,7 +419,7 @@ for _ = 1, 40 do
 	env.tick(0.25)
 end
 check(w3.points[3].owner == "b", "the defenders' side takes a point too")
-check(h2 and h2.Health >= (hp2 or 0), "the defenders aren't hurt by their own guards or by the attackers", string.format("%s Health before, %s after", tostring(hp2), tostring(h2 and h2.Health)))
+check(h2 and h2.Health >= (hp2 or 0), "the defenders aren't hurt by their own guards or by the attackers", string.format("%s Health before, %s after, by %s", tostring(hp2), tostring(h2 and h2.Health), tostring((S.HunterLive.lastHurt[P[2]] or {}).name)))
 local _ = hp1
 local sur = S.handlers.gwPeace(P[1], env.sessions[1], { term = "surrender" })
 check(sur.ok and w3.state == "over" and w3.winner == "b", "player 1 surrenders: player 2's guild wins", sur.error)

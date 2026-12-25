@@ -202,5 +202,83 @@ if inc then
 	check(rec.log[1] and rec.log[1].what == "cleared", "and it goes in the guild's record", rec.log[1] and rec.log[1].what)
 end
 
+print("5. the guilds' halls")
+do
+	local n, own = 0, nil
+	for name, at in S.guildHallPlaces or {} do
+		n += 1
+		own = if name == "Ironvale hall" then at else own
+	end
+	local seoul = 0
+	for _, g in Guilds.list do
+		seoul += if People.turf(g) then 1 else 0
+	end
+	check(n == seoul and own ~= nil, string.format("every guild of Seoul has a door in the city (%d of %d)", n, seoul))
+	local places = S.handlers.hwPlaces(P[1], env.sessions[1], {})
+	check(places and places.ok and places.places["Ironvale hall"] ~= nil, "the way there can be shown", places and places.error)
+	life.battle, life.run, life.pending = nil, nil, nil
+	life.gd.guild = "ironvale"
+	local err = S.enterGuildHall(P[1], Guilds.byId.ironvale)
+	check(err == nil and P[1].Character:GetAttribute("AtHome") == true, "in through the door", err)
+	local hall, inside = nil, {}
+	for _, d in env.workspace:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d.Name == "GuildTalk" and d.Parent.Parent:GetAttribute("Guild") == "ironvale" then
+			table.insert(inside, d)
+			hall = d.Parent.Parent.Parent
+		end
+	end
+	local list = People.members(Guilds.byId.ironvale)
+	check(hall and #inside == #list, string.format("its %d people are in there, by name", #list), #inside)
+	local close = 0
+	for i, a in inside do
+		for j = i + 1, #inside do
+			if (a.Parent.Position - inside[j].Parent.Position).Magnitude < 2.6 then
+				close += 1
+			end
+		end
+	end
+	check(close == 0, "nobody stands in anybody", close)
+	life.gd.hallYear = nil
+	life.gd.met = life.gd.met or {}
+	life.gd.met[list[5].name] = nil
+	local rels = #life.relations
+	local said, rep = Guilds.greet(env.sim, life, Guilds.byId.ironvale, list[5])
+	check(type(said) == "string" and rep ~= nil and #life.relations == rels + 1 and life.relations[#life.relations].guild == "ironvale", "talk to one of your own: you know each other now", said)
+	local _, rep2 = Guilds.greet(env.sim, life, Guilds.byId.ironvale, list[6])
+	check(rep2 == nil and #life.relations == rels + 1, "one new face a year")
+	check(select(2, Guilds.greet(env.sim, life, Guilds.byId.skyforge, People.members(Guilds.byId.skyforge)[2])) == nil, "another guild's people only talk")
+end
+print("6. rising in it")
+do
+	life.gd.guild, life.gd.vice, life.gd.rose = "ironvale", nil, nil
+	life.career = { id = "guild_hunter", rank = 1, years = 1, rankYears = 1 }
+	life.gd.favour = 5
+	local nx = Guilds.rise(env.sim, life)
+	check(nx and not nx.ok and nx.need == 15, "a Recruit is told what the next place asks", nx and nx.why)
+	check(select(2, Guilds.askRise(env.sim, life)) ~= nil and life.career.rank == 1, "and doesn't get it early")
+	life.gd.favour = 20
+	check(Guilds.askRise(env.sim, life) ~= nil and life.career.rank == 2 and life.gd.favour == 5 and Guilds.rankOf(life) == 2, "with the favour: a Member, and it is spent")
+	life.gd.favour = 100
+	check(Guilds.askRise(env.sim, life) == nil and life.career.rank == 2, "once a year")
+	life.gd.rose, life.gd.loyalty, life.career.rank, life.age = nil, 70, 5, 30
+	check(Guilds.askRise(env.sim, life) ~= nil and life.gd.vice == true and Guilds.rise(env.sim, life) == nil, "an Officer can have the vice master's chair, and that is the top")
+	local bad = {}
+	for _, g in Guilds.list do
+		local fr = People.friends(g)
+		if #fr < 1 then
+			table.insert(bad, g.id)
+		end
+		for _, id in fr do
+			if table.find(g.rivals or {}, id) or not table.find(People.friends(Guilds.byId[id]), g.id) then
+				table.insert(bad, g.id .. "/" .. id)
+			end
+		end
+	end
+	check(#bad == 0, "every guild has a friend, never a rival, and it goes both ways", table.concat(bad, ", "))
+	check(Guilds.gateFee(4, "friend") < Guilds.gateFee(4) and Guilds.gateFee(4, "rival") > Guilds.gateFee(4), "a friend's fee is less, a rival's is more")
+	local pg = Guilds.page(env.sim, life, "crimson_kite")
+	check(pg and pg.cleared > 0 and pg.standing.place >= 1 and pg.hall == "Crimson Kite hall", "a guild's page has its record, its place and its hall")
+end
+
 print(if failures == 0 then "\nNobody walks into a Gate with you unless you asked them." else string.format("\n%d failure(s)", failures))
 process.exit(if failures > 0 then 1 else 0)
