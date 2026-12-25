@@ -232,6 +232,13 @@ def stand(m, boss):
         half = max(half, min(abs(share(O[:, 0], wo, 0.12)), abs(share(O[:, 0], wo, 0.88))))
         z0, z1 = min(z0, share(O[:, 2], wo, 0.12)), max(z1, share(O[:, 2], wo, 0.88))
         top = max(top, share(O[:, 1], wo, 0.9))
+    # (four fifths of the trunk and head at the least, whatever its shape)
+    for _ in range(8):
+        inn = (np.abs(P[:, 0]) <= half * 1.1) & (P[:, 1] <= top + 0.05 * top) & (P[:, 2] >= z0 - 0.06 * (z1 - z0)) & (P[:, 2] <= z1 + 0.06 * (z1 - z0))
+        if W[inn].sum() >= 0.86 * W.sum():
+            break
+        half, top = half * 1.03, min(top * 1.03, m.bounds()[1][1])
+        z0, z1 = z0 - 0.02 * (z1 - z0), z1 + 0.02 * (z1 - z0)
     tall = m.bounds()[1][1]
     bottom = max(q(1, 0.04), min(0.3, 0.1 * tall))
     if not boss:
