@@ -8,8 +8,7 @@
 	  2. the party finder: post, list (with friends here), ask to join, the answer sends the
 	     crew's own invite
 	  3. the solo spotlight: a rival forms around you and challenges you when you're alone; its
-	     fight is after you only and never ends the life; a walked raid gone into alone brings a
-	     partner of your rank and the class you lack (server/HunterLive/Dungeon.partnerFor)
+	     fight is after you only and never ends the life; nobody is sent into a Gate with you
 	  4. with friends: a crew walking together is told so; the server's cap is 16 (the place file
 	     and the join check)
 	Exit code 1 on any failure.
@@ -219,21 +218,9 @@ if stC.fight then
 	local saved = m.onLethal(m, C, h)
 	check(saved and h.Health > 0 and lc.alive and (rival.wins or 0) == 1, "losing to it leaves you standing (its win, its story), never dead")
 end
--- a walked raid gone into alone brings a partner
+-- a walked raid gone into alone: nobody comes along (the owner: "not a random npc comes with u")
 local Dg = S.HunterLive and S.HunterLive.dungeons
-check(Dg and Dg.partnerFor, "the Dungeon knows the spotlight's partner")
-if Dg and Dg.partnerFor then
-	lc.flags.class_mage = true
-	local p = Dg.partnerFor({ raid = true, hostLife = lc, id = 1 })
-	local rank = HW.playerRank(env.sim, lc)
-	if rank >= 2 then
-		check(p and p.class == "healer" and p.rank == rank and p.key == "ally:spotlight", "alone in a walked raid: a partner of your rank, a healer for a mage", p and p.name)
-	else
-		check(p == nil, "an E-rank's first Gates stay theirs alone")
-	end
-	check(Dg.partnerFor({ raid = true, hostLife = lc, story = true }) == nil, "never in a story's Gate")
-	lc.flags.class_mage = nil
-end
+check(Dg and Dg.partnerFor == nil, "nobody is sent into a Gate with you")
 
 -- ── 4. with friends; the server's cap ──
 print("4. with friends; the cap")

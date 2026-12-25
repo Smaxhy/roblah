@@ -775,9 +775,15 @@ function PlaceRooms.install(L: any): any
 			if root then
 				root.AssemblyLinearVelocity = Vector3.zero
 			end
-			-- (their computer may not have the street yet: Landing)
+			api.land(player, cf)
+		end
+	end
+	-- (their computer may not have the street yet: Landing)
+	function api.land(player: Player, cf: CFrame)
+		local ch = player.Character
+		if ch then
 			Landing.watch(player, ch, cf, function()
-				return walking[player] ~= nil and not walking[player].dungeon and api.inside[player] == nil and not ch:GetAttribute("Arena") and not ch:GetAttribute("Dungeon")
+				return walking[player] ~= nil and not walking[player].dungeon and api.inside[player] == nil and not ch:GetAttribute("AtHome") and not ch:GetAttribute("Arena") and not ch:GetAttribute("Dungeon")
 			end)
 		end
 	end
@@ -1003,6 +1009,8 @@ function PlaceRooms.install(L: any): any
 			api.tick()
 		end
 	end)
+	-- (the guild's places are made of the same: server/HunterLive/Residences)
+	api.stand = stand
 	return api
 end
 

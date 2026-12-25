@@ -9,7 +9,7 @@
   measure and draw text (same fonts, same wrapping) and to paint the boxes.
 
     GuiRender.render(dump, container, options) -> Promise<{ warnings }>
-      options: backdrop "city" | "dark" | "none"   (the 3D City isn't GUI; this stands in)
+      options: backdrop "plain" | "dark" | "none"   (the 3D world is not GUI: a plain ground stands in)
                topbar true | false                 (Roblox's topbar buttons over the inset)
                folderPadding true | false           (does a parent's UIPadding move children
                                                      that sit in a Folder? true = assume yes)
@@ -1871,7 +1871,7 @@
 
   // ── entry point ───────────────────────────────────────────────────────────
   async function render(dump, container, options) {
-    opts = Object.assign({ backdrop: "city", topbar: true, folderPadding: true, outline: false, dpr: window.devicePixelRatio || 1 }, options || {});
+    opts = Object.assign({ backdrop: "plain", topbar: true, folderPadding: true, outline: false, dpr: window.devicePixelRatio || 1 }, options || {});
     warnings.length = 0;
     viewports = [];
     textNodes = [];

@@ -471,6 +471,7 @@ local function endWar(war: any, winner: string?, why: string?)
 	war.applied = true
 	local season = GW.seasonOf()
 	for _, s in { "a", "b" } do
+		local told = false
 		for _, p in membersOf(war[s]) do
 			local session = L.S.sessions[p]
 			local ok, life = pcall(L.lifeOf, session)
@@ -480,6 +481,11 @@ local function endWar(war: any, winner: string?, why: string?)
 				-- (a war won: the title "War Banner", on the player's record)
 				if o.won and L.progress and L.progress.count then
 					pcall(L.progress.count, p, session, "warWins", 1)
+				end
+				-- (and fifteen deeds for the guild, once: server/HunterLive/Residences)
+				if o.won and not told and L.S.guildDeed then
+					told = true
+					pcall(L.S.guildDeed, p, 15)
 				end
 				if o.recruit then
 					pcall(L.S.pushTo, p, { toast = string.format("%s joined your guild. They will walk into your Gates with you.", o.recruit.name) })

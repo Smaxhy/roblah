@@ -127,7 +127,7 @@ return {
 	}),
 	n("lln_door", { age = { 20, 70 } }, "They've Found The House", "home", "There's four cameras on the pavement. {llKin} has gone out to take the bins in, and is being asked how it feels. You can see it on television. You can also see it out of the window. There's a small delay.", {
 		{ "Go out and answer everything", "You were out there an hour. They got what they wanted, and left. {llKin}'s hand was cold. You held it till the kettle went.", { name = 7, home = 3, body = -4 } },
-		{ "Bring {llKin} in, and shut the curtains", "It was a week. You played cards by lamplight. {llKin} cheats. You'd no idea.", { home = 8, name = -5 } },
+		{ "Bring {llKin} in, and shut the curtains", "It was a week. You played cards by lamplight. It turns out that {llKin} cheats.", { home = 8, name = -5 } },
 		{ "Send out tea", "Four cups, on the good tray. They drank it. They washed the cups in the garden tap and went home. It's never happened before or since.", { charisma = 1, name = 3, luck = -1 } },
 	}),
 	n("lln_letter", { age = { 20, 72 } }, "The One That Wasn't Kind", "home", "You get letters. There's a box. Most of them have got hearts on. This one hasn't. It's four lines. It's from somebody whose street you didn't get to. It doesn't shout. You'd have preferred it if it had.{nc}", {

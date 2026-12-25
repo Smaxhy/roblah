@@ -87,12 +87,15 @@ function Opening.rankUp(sim: any, life: any): any
 	local L = LETTERS[need.rank]
 	local left = math.max(0, need.of - need.raids)
 	local short = math.max(0, need.statOf - need.stat)
+	-- (what you did once, and the people who measure you: Ways' "exam" door)
+	local d = need.door
+	local known = if d and type(d.why) == "string" then string.format(" They ask you for %s: %s.", if d.open then "less" else "more", d.why) else ""
 	return {
 		rank = need.rank, left = left, short = short,
 		text = if left > 0 then string.format("Become %s-rank: clear %s", L, plural(left, "more Gate", "more Gates")) else string.format("Become %s-rank: train your best stat to %d", L, need.statOf),
-		why = if left > 0 and short > 0 then string.format("%d of %d Gates won. Train your best stat to %d too: it's %d now.", need.raids, need.of, need.statOf, need.stat)
+		why = (if left > 0 and short > 0 then string.format("%d of %d Gates won. Train your best stat to %d too: it's %d now.", need.raids, need.of, need.statOf, need.stat)
 			elseif left > 0 then string.format("%d of %d Gates won. Then the Association measures you again.", need.raids, need.of)
-			else string.format("It's %d now. Train in DO, or keep clearing Gates.", need.stat),
+			else string.format("It's %d now. Train in DO, or keep clearing Gates.", need.stat)) .. known,
 		progress = math.clamp(math.min(need.raids / need.of, 1) * 0.8 + math.min(need.stat / need.statOf, 1) * 0.2, 0, 1),
 		reward = L .. "-rank",
 	}

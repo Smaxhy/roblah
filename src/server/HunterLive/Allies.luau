@@ -270,7 +270,7 @@ function Allies.install(L: any): any
 		local cls = Allies.CLASS[classOf(r)]
 		local arch = r.arch or {}
 		local buff = if (r.buffUntil or 0) > os.clock() then (r.buffMult or 1) else 1
-		return RANK_DMG[math.clamp(r.rank or 1, 1, 6)] * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * (bodyOf(r).attack or 1)
+		return RANK_DMG[math.clamp(r.rank or 1, 1, 6)] * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * (bodyOf(r).attack or 1) * (r.blade or 1)
 	end
 	local function hit(r: any, m: any, amount: number, element: string?)
 		local cls = Allies.CLASS[classOf(r)]
@@ -487,6 +487,9 @@ function Allies.install(L: any): any
 					r.reviving = nil
 				else
 					local need = if class == "healer" then Allies.REVIVE_TIME.healer else Allies.REVIVE_TIME.other
+					if down.player and L.liftTime then
+						need *= L.liftTime(down.player)
+					end
 					if not r.reviving or r.reviving.key ~= (down.player or down.ally) then
 						r.reviving = { key = down.player or down.ally, at = now }
 						pcall(fx, "allyRevive", { at = v3t(pos), to = v3t(down.at), time = need })

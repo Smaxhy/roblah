@@ -387,6 +387,9 @@ function LL.install(pack: any): any
 		end
 		life.money -= n
 		L.debt -= n
+		if pack.ways then
+			pack.ways.deed(life, "paid")
+		end
 		return if L.debt <= 0 then "You paid the last of it. The bank sent a calendar." else "You paid " .. Money.say(n) .. ". You still owe " .. Money.say(L.debt) .. ".", n
 	end
 
@@ -1351,7 +1354,7 @@ function LL.install(pack: any): any
 		return nil, nil
 	end
 
-	-- ── what a life outside lends to a fight: one small thing (server/HunterLive/Power) ──
+	-- ── what a life outside lends to a fight: home and trade, a little each (server/HunterLive/Power) ──
 	local TRADE = {
 		{ { "paramedic" }, { heal = 0.06 }, "Your trade: you heal others a little better." },
 		{ { "construction", "police", "collection_crew" }, { guardPts = 0.04 }, "Your trade: blows hurt you a little less." },
@@ -1363,18 +1366,24 @@ function LL.install(pack: any): any
 		if type(L) ~= "table" then
 			return nil, nil
 		end
+		-- (home and the trade both count; what a trade does that can be SEEN is MemoryGates.TRADES)
 		local job = life.career and life.career.id
+		local edge, says = {}, {}
 		if L.bar.home >= 70 and #family(life) > 0 then
-			return { guardPts = 0.05 }, "Someone to come home to: blows hurt you a little less."
+			edge.guardPts = 0.05
+			table.insert(says, "Someone to come home to: blows hurt you a little less.")
 		end
 		if job and L.bar.work >= 45 then
 			for _, t in TRADE do
 				if has(t[1], job) then
-					return t[2], t[3]
+					for k, v in t[2] do
+						edge[k] = (edge[k] or 0) + v
+					end
+					table.insert(says, t[3])
 				end
 			end
 		end
-		return nil, nil
+		return if #says > 0 then edge else nil, if #says > 0 then table.concat(says, " ") else nil
 	end
 	function api.edge(life: any): any?
 		return (api.edgeOf(life))
