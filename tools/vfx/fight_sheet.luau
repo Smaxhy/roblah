@@ -125,8 +125,8 @@ local function rigged(model)
 end
 
 
-local EYE, AT = V(15, 6, 5), V(0, 2.6, -8)
-local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 8, w = 300, h = 230 } }
+local EYE, AT = V(17, 5.5, -7), V(0, 2.6, -8.5)
+local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 8, w = 320, h = 230 } }
 h.capture = true
 h.meshes = not opt.blocks
 local id, path, kind = list[1] or "dragonkin_fang", list[2] or "LLLH", list[3] or "goblin"
@@ -244,7 +244,7 @@ local function shoot(tag: string)
 	end
 end
 run(0.7)
-shoot((if opt.before then "BEFORE: " else "NOW: ") .. id .. ", ready")
+shoot((if opt.before then "BEFORE" else "NOW") .. (if opt.kill then ", the last blow kills" else ", " .. id .. ", ready"))
 local names = { "left", "left", "left", "left" }
 for i = 1, #path do
 	local last = i == #path
@@ -260,7 +260,7 @@ for i = 1, #path do
 	end
 	if last then
 		local knock = move.knock or feel.pick(feel.of(w.family).knock, 4, false)
-		if opt.before then
+		if opt.before or opt.kill then -- (a dead one isn't thrown by the server: its flight is the client's)
 			zv = knock * 0.14
 		else
 			zv = Loader.require(server.HunterLive.Thrown).distance(knock)
@@ -272,8 +272,8 @@ for i = 1, #path do
 			foeW:SetAttribute("Health", 0)
 		end
 	end
-	run(0.034)
-	shoot(if last then "right lands" else names[i] .. " lands")
+	run(if last then 0.034 else 0.11)
+	shoot(if last then "right lands" else names[i] .. ", +0.1 s")
 	if last then
 		run(0.09)
 		shoot("+0.12 s")
