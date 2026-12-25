@@ -347,6 +347,10 @@ local function play(ab: any, whose: number)
 		fault("way", id, blocked .. " times")
 	end
 	for _, r in census.rows() do
+		-- (a beam that isn't this file's is somebody else's to answer for: tests/plain_fx_check)
+		if r.kind == "ribbon" and r.name ~= "Ult" then
+			continue
+		end
 		fault("block", id, r.kind .. " " .. r.who .. " " .. r.size .. " " .. r.shape)
 	end
 	-- (its widest landing, as really seen, against how far the move truly goes)
