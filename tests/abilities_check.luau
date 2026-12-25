@@ -1217,7 +1217,7 @@ do
 					low = a
 				end
 			end
-			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
+			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text) or ("said: " .. (function() local t = {} for _, x in said do table.insert(t, tostring(type(x.opts) == "table" and x.opts.title or x.text)) end return table.concat(t, " | ") end)()))
 			hum.Health = 300
 			Alerts.push = push0
 			local okFell, errFell = pcall(function()
@@ -1933,7 +1933,7 @@ do
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
 		-- (no Intelligence, no Mana, and what the Hunter level adds: server/HunterLive/Progress)
-		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD")
+		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank and level alone it is %s", tostring(ch2 and ch2:GetAttribute("ManaMax")), tostring(math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5))))
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
