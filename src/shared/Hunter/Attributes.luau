@@ -46,7 +46,7 @@ A.GRADES = { "E", "D", "C", "B", "A", "S" }
 A.EFFECT = {
 	carry = { strength = 7, vitality = 8.5, base = 17 }, -- how much weight is easy to carry
 	stagger = { strength = 0.22, more = 0.3 },
-	knock = { strength = 0, more = 0.4 },
+	knock = { strength = 0, more = 0.4, least = -0.3 },
 	haste = { agility = 0.09, more = 0.18 },
 	critAgi = { agility = 0.02, more = 0.08 },
 	run = { agility = 0, more = 0.15, least = -0.2, most = 0.6 },
@@ -55,7 +55,7 @@ A.EFFECT = {
 	size = { intelligence = 0, more = 0.12, least = -0.1, most = 0.25 },
 	earn = { intelligence = 0, more = 0.6, least = -0.35, most = 0.8 },
 	critLuck = { luck = 0.09, more = 0.03 },
-	critMore = { luck = 0, more = 0.45, least = -0.2, most = 0.7 },
+	critMore = { luck = 0, more = 0.48, least = -0.2, most = 0.7 },
 	fortune = { luck = 0.1, more = 0.25 },
 	resist = { vitality = 0.22, more = 0.2, most = 0.6 },
 	guardPts = { vitality = 0, more = 0.12, least = -0.1, most = 0.25 },
@@ -317,20 +317,22 @@ function A.weaponNeeds(letters: any, grade: number, stars: number?): any
 	end
 	return out
 end
--- how short: 0 when met; the biggest share missing, and why in words
+-- how short: 0 when met; the share missing of all it asks (its first stat asks for most of it, so it
+-- counts for most), and why in words
 function A.short(needs: any, stats: any): (number, string?)
-	local worst, why = 0, nil
+	local missing, asked, why = 0, 0, nil
 	for _, k in A.STATS do
 		local need = needs[k]
 		if need and need > 0 then
 			local have = math.floor(s(stats, k))
+			asked += need
 			if have < need then
-				worst = math.max(worst, (need - have) / need)
+				missing += need - have
 				why = (if why then why .. " and " else "Needs ") .. string.format("%s %d (you have %d)", A.NAMES[k], need, have)
 			end
 		end
 	end
-	return worst, why
+	return if asked > 0 then missing / asked else 0, why
 end
 
 -- ══ armour: its weight, what it asks ═══════════════════════════════════════════════════════

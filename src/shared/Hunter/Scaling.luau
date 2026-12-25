@@ -147,7 +147,7 @@ function Scaling.worth(stat: number?): number
 	return math.min(s, 120) * 0.008 + math.clamp(s - 120, 0, 80) * 0.006 + math.clamp(s - 200, 0, 400) * 0.0043 + math.max(0, s - 600) * 0.001
 end
 -- past somewhat over twice the usual (and under six tenths of it) a point gives less and less
-Scaling.SPREAD = { over = 0.4, overRoom = 0.2, under = 0.5, underRoom = 0.6 }
+Scaling.SPREAD = { over = 0.4, overRoom = 0.2, under = 0.5, underRoom = 0.45 }
 -- x: a sum of (share of the stat x how much more it is worth than the usual one)
 function Scaling.times(x: number): number
 	local S = Scaling.SPREAD
@@ -192,7 +192,7 @@ Scaling.LEAST_GROWTH = 0.3
 -- 0.25: a quarter short). Never all of it: an old save's weapon still works.
 function Scaling.lost(short: number?): number
 	local s = math.clamp(tonumber(short) or 0, 0, 1)
-	return if s <= 0 then 0 else math.min(0.7, 0.1 + 1.2 * s)
+	return if s <= 0 then 0 else math.min(0.7, 0.05 + s)
 end
 -- and how much of a weapon a body of each rank can put to use: an S-rank blade in an E-rank's
 -- hands is still held by an E-rank
@@ -343,7 +343,7 @@ end
 -- ── HEALTH ──
 Scaling.RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 }
 Scaling.VIT_HEALTH = 0.25 -- (x the curve of the usual Vitality)
-Scaling.VIT_MORE = 0.95 -- (and of a point more: ten are 8% of all of it at E, 4% at S)
+Scaling.VIT_MORE = 1.1 -- (and of a point more: ten are 9% of all of it at E, 4.8% at S)
 -- more: the sum of the shares that add to it (stars, Vigor, worn, the class upgrade)
 function Scaling.health(rank: number, vitality: number?, more: number?, class: string?): number
 	local base = Scaling.RANK_HP[math.clamp(math.floor(rank or 0), 0, 6)] or 100

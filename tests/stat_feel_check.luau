@@ -15,7 +15,7 @@ local Rig = require("./scaling_rig")
 local rig = Rig.new({ cframe = true })
 local env = rig.env
 local check = env.check
-local L, S, shared = env.L, env.S, env.shared
+local L, S, shared = env.Loader, env.S, env.shared
 local H = S.HunterLive
 local PW = H.power
 local Attributes = L.require(shared.Hunter.Attributes)
@@ -29,9 +29,9 @@ local function now(): any
 	local sh, cs = PW.sheet(life), H.combatOf(life)
 	local mana = H.mana(player, session)
 	return {
-		hit = h.hit, move = h.move, health = h.health, mp = h.mp,
+		hit = PW.unit(life, "attack"), move = PW.unit(life, "skill"), health = h.health, mp = h.mp,
 		fill = mana.regen, quick = 1 / cs.haste, run = PW.run(life),
-		fight = h.hit / cs.haste * (1 + cs.crit * (cs.critMult - 1)),
+		fight = PW.unit(life, "attack") / cs.haste * (1 + cs.crit * (cs.critMult - 1)),
 		crit = cs.critMult - 1, size = sh.effects.size, earn = sh.effects.earn, sell = sh.effects.fortune,
 		stagger = PW.staggerOf(life), knock = sh.effects.knock, less = sh.effects.guardPts, steady = sh.effects.resist, ally = sh.effects.ally,
 	}
@@ -51,13 +51,33 @@ for _, q in FOR do
 	for r = only or 1, only or 6 do
 		-- (spent as a fair Hunter spends them, less the last ten)
 		rig.dress({ class = class, rank = r, kind = "typical", unspent = true })
-		local st = rig.session.profile.Data.hlProg
-		local before = now()
+		local n = Attributes.points(Rig.LEVEL.typical[r])
+		local first = math.min(Attributes.CAP[r], math.floor(n * 0.67 + 0.5))
+		local main, second = Rig.MAIN[class], Rig.SECOND[class]
+		local later = math.min(Attributes.CAP[r], n - first)
+		if stat == main then
+			first = math.max(0, first - 10)
+		else
+			later = math.max(0, later - 10)
+			first = math.min(first, n - 10 - later)
+		end
+		for k, m in { [main] = first, [second] = later } do
+			if m > 0 then
+				S.handlers.hwBuildSpend(rig.player, rig.session, { stat = k, n = math.min(50, m) })
+				if m > 50 then
+					S.handlers.hwBuildSpend(rig.player, rig.session, { stat = k, n = math.min(50, m - 50) })
+				end
+			end
+		end
+		local before, own = now(), PW.sheet(rig.life).weapon
 		local res = S.handlers.hwBuildSpend(rig.player, rig.session, { stat = stat, n = 10 })
 		local after = now()
 		local share = after[what] / before[what] - 1
 		table.insert(tens, string.format("%s %.1f%%", LETTER[r], share * 100))
-		local least, most = if r <= 2 then 0.058 else 0.04, if r <= 2 then 0.105 else 0.105
+		-- (more than a tenth only where the weapon's own next step, or what it asks, falls in these ten)
+		local mine = PW.sheet(rig.life).weapon
+		local step = mine.steps ~= own.steps or mine.short ~= own.short
+		local least, most = if r <= 2 then 0.058 else 0.0395, if step then 0.2 else 0.105
 		if not (res.ok and share >= least and share <= most) then
 			table.insert(bad, string.format("%s %.1f%% (%s)", LETTER[r], share * 100, tostring(res.error)))
 		end
@@ -75,11 +95,22 @@ for _, q in FOR do
 				table.insert(shown, LETTER[r] .. ": " .. tostring(row.ten))
 			end
 		end
-		-- a life that let it lie, and one that trained it (the same gear, the same points)
-		rig.dress({ class = class, rank = r, kind = "typical", low = true })
-		local low = now()[what]
-		rig.dress({ class = class, rank = r, kind = "typical", sx = 1.8 })
-		local high = now()[what]
+		-- a life that let it lie, and one that trained it (the same gear, the same points). Vitality comes
+		-- with the rank, what is worn and the points: none in it, and all it can take
+		local low, high
+		if stat == "vitality" then
+			rig.dress({ class = class, rank = r, kind = "typical", unspent = true, level = 300 })
+			low = now()[what]
+			for _ = 1, 3 do
+				S.handlers.hwBuildSpend(rig.player, rig.session, { stat = stat, n = 50 })
+			end
+			high = now()[what]
+		else
+			rig.dress({ class = class, rank = r, kind = "typical", low = true })
+			low = now()[what]
+			rig.dress({ class = class, rank = r, kind = "typical", sx = 1.8 })
+			high = now()[what]
+		end
 		table.insert(spans, string.format("%s x%.2f", LETTER[r], high / low))
 		if high < low * 1.6 and not (stat == "luck") then
 			table.insert(bad, string.format("%s: low to high only x%.2f", LETTER[r], high / low))

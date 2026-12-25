@@ -104,7 +104,7 @@ do
 	check(PW.sheet(life).weapon.short == 0, "and isn't once the stats are there")
 	life.stats.strength, life.stats.agility = 77, 37
 	PW.clear(life)
-	check(low > Scaling.typicalUnit(2) * 0.6 and Scaling.lost(w.short) > 0.2 and Scaling.lost(1) <= 0.7, string.format("it still works, %d%% of its power gone (never more than 70%%)", Scaling.lost(w.short) * 100))
+	check(low > Scaling.typicalUnit(2) * 0.6 and Scaling.lost(w.short) > 0.15 and Scaling.lost(1) <= 0.7, string.format("it still works, %d%% of its power gone (never more than 70%%)", Scaling.lost(w.short) * 100))
 	local cmp = PW.compare(life, life.gear.weapon)
 	check(cmp and not cmp.met and cmp.lost and #cmp.needs > 0, "the Build page shows what is missing and what is lost")
 	local res = S.handlers.hwBuildWeapon(player, session, { id = Weapons.gearId(rig.weapon("sword", 2), 1, false) })
