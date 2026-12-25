@@ -8,6 +8,8 @@
 		                       crystal is yours, and so is the risk.
 		hw_raid_<L>_contract   A GUILD CONTRACT: a guild that holds the licence hires you for
 		                       a fee to go in, and a share.
+		hw_raid_<L>_paid       ANOTHER GUILD'S GATE: go in for its fee, taken only on a clear;
+		                       the rest is yours. Its people stay outside.
 		hw_raid_<L>_crew       A CREWMATE'S LICENCE: they asked you in on their permit.
 	The words come from the incident ({gRank}, {gPlace}, {gOwner}...: Engine/HunterWorld's
 	tokens, with the route's own opening from Guilds.SCENES). GO IN walks your character into
@@ -139,6 +141,24 @@ for r = 1, 6 do
 			),
 			rear,
 			{ label = "Turn the contract down", hint = "There'll be other contracts.", hw = "declined", result = { sanity = 1, log = "You said no thanks. The recruiter wrote something in a notebook and moved on to the next name." } },
+		},
+	})
+
+	-- ── another guild's Gate: its fee, on a clear ─────────────────────────
+	add({
+		id = "hw_raid_" .. L .. "_paid",
+		title = "{gOwnerShort}'s Gate: {gRank} at {gPlace}",
+		text = "{gScene} {gWarn}",
+		art = "gate_cave",
+		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
+		choices = {
+			strike("Go in", "{gOwner} takes {gdFee} million won if you clear it, and nothing if you don't. The rest, and everything you find, is yours.",
+				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.1), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = bossMeet, log = "You took the boss in a Gate that was somebody else's. Their two at the door read the reading twice, then one of them held out a hand to shake." },
+				{ vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The guild's people at the door heard it, and came in for you.", cause = "Killed by a Gate's boss" },
+				{ sanity = -4, log = "You backed out of the boss room. The guild's own team went in after you, and nobody asked you for a fee." }
+			),
+			rear,
+			{ label = "Leave it to them", hint = "Their team goes in if nobody else does.", hw = "declined", result = { sanity = 1, log = "You nodded to the two at the door and walked on. Their team had it cleared by evening." } },
 		},
 	})
 

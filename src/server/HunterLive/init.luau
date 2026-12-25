@@ -1332,8 +1332,14 @@ function HunterLive.install(S)
 			inc.raidSent = true
 			local n = math.clamp(3 + math.floor(inc.readRank / 2), 3, 6)
 			inc.raiders = {}
+			-- (a held Gate's team is its guild's own people: server/HunterLive/GateAccess)
+			local team = GA and GA.team and GA.team(inc, n)
 			for k = 1, n do
-				local r = Npcs.responder("hunter", spotFor(inc, 40, n, k), inc.pos)
+				local who = team and team[k]
+				local r = Npcs.responder("hunter", spotFor(inc, 40, n, k), inc.pos, who and who.look)
+				if who then
+					pcall(GA.sign, r, who.m, who.def)
+				end
 				table.insert(inc.responders, r)
 				table.insert(inc.raiders, r)
 				r.hum:MoveTo(inc.pos)
@@ -4491,8 +4497,8 @@ function HunterLive.install(S)
 			onFinish = function(inst: any, outcome: string)
 				-- (a posted Gate somebody cleared closes behind them; the next opens soon after)
 				for _, inc in incidents do
-					if outcome == "won" and inc.posted and inc.key ~= nil and inc.key == inst.gateKey and not inc.closing then
-						inc.closing, inc.resolved = true, true
+					if outcome == "won" and (inc.posted or inc.owner) and inc.key ~= nil and inc.key == inst.gateKey and not inc.closing and not inc.inside then
+						inc.closing, inc.resolved, inc.clearedBy = true, true, inst.host
 						inc.closeAt = os.clock() - inc.t0 + 8
 					end
 				end
@@ -6560,7 +6566,7 @@ function HunterLive.install(S)
 	if GA then
 		local okGA, errGA = pcall(GateAccess.live, GA, {
 			S = S, sim = sim, HW = HW, Map = Map, event = event, walking = walking, incidents = incidents,
-			lifeNews = lifeNews, world = world,
+			lifeNews = lifeNews, world = world, Npcs = Npcs,
 		})
 		if not okGA then
 			warn("[HunterLive] guilds: " .. tostring(errGA))
@@ -6739,7 +6745,7 @@ function HunterLive.install(S)
 			end
 		end
 		for _, inc in incidents do
-			local free = not inc.auction and not inc.owner and not inc.sealed and not inc.closing and not inc.unseen
+			local free = not inc.auction and inc.owner ~= "player" and not inc.sealed and not inc.closing and not inc.unseen
 			if free and not inc.inside then
 				table.insert(open, { at = inc.pos, rank = inc.readRank or 1, posted = inc.posted })
 			end

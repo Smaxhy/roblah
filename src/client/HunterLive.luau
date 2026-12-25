@@ -796,12 +796,6 @@ function HunterLive.start(opts: any?)
             else GuiKit.note(list,title,order) end
         end
         local function close() w.close() end
-        local function choose(mode,target)
-            close()
-            local r=call("raidChoice",{mode=mode,target=target})
-            if not r or not r.ok then toast((r and r.error) or "Gate unavailable",C.crimsonHi) end
-            if r and r.waiting then toast("Waiting for a teammate, 35 seconds",C.accentHi) end
-        end
         row("Cancel",99,close)
         task.delay(if d.raidInvite then 40 else 35,close)
         if d.readyInvite then
@@ -827,29 +821,6 @@ function HunterLive.start(opts: any?)
                 end
             end
             row("Join raid",1,function() join(false) end)
-        else
-            row("Together: the hardest difficulty any of you plays.",0)
-            row("Each friend: boss Health +50%, the rest +40%, your hits +10%.",0)
-            -- (what your life outside lends you in here, in one line: life.loops)
-            local lends=HunterLive.lifeLends and HunterLive.lifeLends()
-            if lends then row(lends,90) end
-            row("Enter solo",1,function() choose("solo") end)
-            row("Wait for a guildmate",2,function() choose("guild") end)
-            row("Or take a friend from anywhere in the city:",3)
-            task.spawn(function()
-                local n=0
-                for _,p in game.Players:GetPlayers() do
-                    if p~=game.Players.LocalPlayer then
-                        local ok,yes=pcall(function() return game.Players.LocalPlayer:IsFriendsWithAsync(p.UserId) end)
-                        if not panel.Parent then return end
-                        if (ok and yes) or table.find(d.crew or {},p.UserId) then
-                            n+=1
-                            row(p.DisplayName,4+n,function() choose("friend",p.UserId) end)
-                        end
-                    end
-                end
-                if n==0 and panel.Parent then row("No friends or crew in this server",5) end
-            end)
         end
     end
 	-- (each step on its own: one that breaks on a message never stops the steps after it)
@@ -896,7 +867,11 @@ function HunterLive.start(opts: any?)
                 actions={{text="Answer",onClick=function() raidDialog(d) end},{text="Not now"}}})
             return
         end
-        if type(d)=="table" and d.raidChoice then raidDialog(d) return end
+        if type(d)=="table" and d.raidChoice then
+            -- (the Gate's card: who holds it, the fee, who comes along. UI/EnterGate)
+            require(script.Parent.UI.EnterGate).open(gui,d,call,function(t,bad) toast(t,if bad then C.crimsonHi else C.accentHi) end,HunterLive.lifeLends and HunterLive.lifeLends())
+            return
+        end
         -- (what your lives left on the city: server/HunterLive/LifeMarks)
         if type(d)=="table" and d.lifeMarks then
             require(script.Parent:WaitForChild("LifeMarks")).show(d.lifeMarks)

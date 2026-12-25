@@ -843,9 +843,9 @@ local function onDifficulty(id: string, gate: number, o: any?): any
 	out.bite = (foe.dmg or 1) * (foe.bossDmg or 1) * (if danger then DANGER.dmg[gate] else 1)
 	return out
 end
--- (what is not said to be anything else is Medium)
-local function fights(m: any, gate: number, hands: any?): (number, number)
-	return many({ m }, gate, onDifficulty("normal", gate, { hands = hands }))
+-- (what is not said to be anything else is on Hard)
+local function fights(m: any, gate: number, hands: any?, id: string?): (number, number)
+	return many({ m }, gate, onDifficulty(id or "crisis", gate, { hands = hands }))
 end
 do
 	local WANT = { easy = { 45, 75, 0.95 }, normal = { 60, 100, 0.85 }, crisis = { 80, 130, 0.7 } }
@@ -930,13 +930,14 @@ do
 		process.exit(if env.fails() > 0 then 1 else 0)
 	end
 end
-print("4. bosses, alone, " .. N .. " fights each with fixed seeds")
+print("4. bosses on Hard, alone, " .. N .. " fights each with fixed seeds")
 local even, over, over2, bover, expert, mash = {}, {}, {}, {}, {}, {}
 for r = 1, 6 do
 	local cells = {}
 	for _, class in Rig.CLASSES do
 		local m = rows[class][r].typical
 		local rate, time = fights(m, r)
+		local easier, sooner = fights(m, r, nil, "normal")
 		local best = rows[class][r].up or rows[class][r].best
 		local brate, btime = fights(best, r)
 		local o1 = if r < 6 then (fights(m, r + 1)) else nil
@@ -947,7 +948,7 @@ for r = 1, 6 do
 		local o2 = if r < 5 then (fights(m, r + 2)) else nil
 		local mrate, mtime = fights(m, r, MASHER)
 		table.insert(mash, { rate = mrate, time = mtime, good = rate, goodTime = time })
-		table.insert(even, { rate = rate, time = time, class = class, rank = r, best = brate, btime = btime })
+		table.insert(even, { rate = easier, time = sooner, class = class, rank = r, best = brate, btime = btime })
 		if o1 then
 			table.insert(over, o1)
 			table.insert(expert, (fights(m, r + 1, EXPERT)))
@@ -971,7 +972,7 @@ do
 		bslow = math.min(bslow, e.btime)
 	end
 	-- (these hands hit with every blow they press; on the server itself a C boss took 154 to 274 seconds by class)
-	check(fast >= 25 and slow <= 100, string.format("in good hands a boss of your rank takes %.0f to %.0f seconds", fast, slow))
+	check(fast >= 25 and slow <= 100, string.format("in good hands a boss of your rank takes %.0f to %.0f seconds on Medium", fast, slow))
 	check(low >= 0.9, string.format("and is won (the hardest pairing %.0f%%)", low * 100))
 	check(bslow <= fast / 2, string.format("a perfect build is felt: %.0f seconds at the quickest", bslow))
 	local function avg(l: { number }): number

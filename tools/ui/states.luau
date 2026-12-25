@@ -790,6 +790,9 @@ local TITLE_WHO = {
 local function titleOf(h, who: string?, page: string?)
 	States.titleOff(h)
 	h.closeSheets()
+	pcall(function()
+		h.ui("FriendsPlay").trip(false) -- (the cover of a trip an earlier state began)
+	end)
 	local layer = overlay(h)
 	local Looks = h.require(h.sharedRoot.Hunter.Looks)
 	local OneLook = h.require(h.sharedRoot.Hunter.OneLook)
@@ -4320,6 +4323,31 @@ local STATES = {
 			h.ui("GuildWar").open(gui, call, function() end)
 			h.wait(0.5)
 			h.assert(h.has("GuildWar"), "the guild war screen didn't open")
+		end,
+	},
+	{
+		name = "enter-gate",
+		note = "The Gate's card in the city: a guild holds it (its crest, its fee, what you keep), and who of your own guild comes along.",
+		pack = "BitLeveling",
+		run = function(h)
+			local G = h.require(h.sharedRoot.Games.BitLeveling.Guilds)
+			local P = G.people
+			local def, mine = G.byId.crimson_kite, G.byId.ironvale
+			local list = {}
+			for i, m in P.members(mine) do
+				if i >= 3 and #list < 4 then
+					table.insert(list, { key = m.key, name = m.name, rank = math.min(m.rank, 4), class = m.class, role = m.role })
+				end
+			end
+			h.ui("EnterGate").open(overlay(h), {
+				alone = true,
+				gate = { rank = 3, danger = "Moderate", place = "Harbor Yards, Pier 4", fee = "2 million won", keep = "20 million won", holder = { id = def.id, name = def.name, short = def.short, color = def.color, logo = P.logo(def) } },
+				bring = { max = 2, guild = "Ironvale", now = { list[2].key }, list = list },
+			}, function()
+				return { ok = true }
+			end, function() end)
+			h.wait(0.6)
+			h.assert(h.has("GoIn") and h.has("Bring_nobody") and h.has("Holder"), "the way in, the holder or the names aren't there")
 		end,
 	},
 	{

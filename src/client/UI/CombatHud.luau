@@ -76,6 +76,7 @@ local GateCard = require(script.Parent:WaitForChild("GateCard")) :: any
 local Pickups = require(script.Parent:WaitForChild("Pickups")) :: any
 local Format = require(script.Parent.Format)
 local MoveIcon = require(script.Parent.MoveIcon)
+local Emblem = require(script.Parent.Emblem)
 local HunterKit = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
 local Abilities = require(HunterKit:WaitForChild("Abilities")) :: any
 local ClassWays = require(HunterKit:WaitForChild("ClassWays")) :: any
@@ -186,7 +187,13 @@ local function plate(props: any, edge: Color3?, alpha: number?): Frame
 	return f
 end
 
--- A METER (docs/GUI.md): a slim round bar with nothing on it. What was just lost stays pale behind
+-- (every bar in a fight: a crisp edge, lit from above)
+local function bevel(f: Frame, r: number)
+	new("UICorner", { CornerRadius = UDim.new(0, r), Parent = f })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.45, Color3.new(0.9, 0.9, 0.9)), ColorSequenceKeypoint.new(1, Color3.new(0.62, 0.62, 0.62)) }), Parent = f }) -- art: light and shade over any colour
+end
+
+-- A METER (docs/GUI.md): a slim bar with nothing on it. What was just lost stays pale behind
 -- it and drains after a moment [8]. Its tag and its number stand beside the bar, never on it, on
 -- the line `o.words` px over (or under, when negative) it.
 --	m.track   the whole thing (its place, its name)     m.line   the bar itself (ticks go on it)
@@ -210,9 +217,10 @@ local function meter(parent: Instance, o: any): any
 		Position = UDim2.fromOffset(0, if over > 0 then over else 0),
 		Size = UDim2.new(1, 0, 0, h),
 		Parent = holder,
-	}, { Kit.round() })
-	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Theme.tint.text, BackgroundTransparency = 0.25, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = line }, { Kit.round() })
-	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = line }, { Kit.round() })
+	}, { Kit.corner(3), new("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.72, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = color:Lerp(WHITE, 0.6), BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = line }, { Kit.corner(3) })
+	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = line })
+	bevel(fill, 3)
 	local m: any = { track = holder, line = line, fill = fill, ghost = ghost, color = color, value = 1, pale = 1, hold = 0, h = h }
 	if o.tag then
 		local y = if over > 0 then 0 else h + 2
@@ -224,7 +232,7 @@ local function meter(parent: Instance, o: any): any
 end
 -- (a sliver of a round bar is a dot, never narrower than it is tall)
 local function barSize(m: any, share: number): UDim2
-	return UDim2.new(share, if share > 0 and share < 0.05 then math.floor(m.h * (1 - share / 0.05)) else 0, 1, 0)
+	return UDim2.new(share, if share > 0 and share < 0.05 then math.floor(math.min(m.h, 6) * (1 - share / 0.05)) else 0, 1, 0)
 end
 local function setMeter(m: any, value: number, max: number, text: string?)
 	local share = if max > 0 then math.clamp(value / max, 0, 1) else 0
@@ -518,11 +526,15 @@ function CombatHud:buildVitals()
 	self.nameLabel = label({ Name = "Name", Position = UDim2.fromOffset(x, -1), Size = UDim2.new(1, -x - 86, 0, 17), FontFace = F.title, TextSize = if wide then 17 else 13, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })
 	self.subLabel = label({ Name = "Sub", Position = UDim2.fromOffset(x, if wide then 62 else 54), Size = UDim2.new(1, -x, 0, 16), FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, Parent = id })
 	-- (thick enough to read in the corner of an eye, mid-fight)
-	local hpH, mpH = if wide then 13 else 10, if wide then 7 else 5
+	local hpH, mpH = if wide then 15 else 11, if wide then 7 else 5
 	local top = if wide then 20 else 18
 	self.hp = meter(f, { name = "Health", tag = "HP", showTag = false, color = K.hp, height = hpH, words = top, text = if wide then 16 else 13, position = UDim2.fromOffset(x, -1), size = UDim2.new(1, -x, 0, top + hpH) })
 	self.mp = meter(f, { name = "Mana", tag = "MP", color = K.mp, height = mpH, words = -16, text = if wide then 13 else 12, ink = C.text, position = UDim2.fromOffset(x, top + hpH + 3), size = UDim2.new(1, -x, 0, mpH + 16) })
 	self.mp.tag.Visible = false
+	-- (a notch at each quarter: how much is left, without the number)
+	for i = 1, 3 do
+		new("Frame", { Name = "Notch", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 3, Parent = self.hp.line })
+	end
 	-- (what the last blow took, or a heal gave, beside your Health for a moment)
 	self.delta = label({ Name = "Delta", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(1, 8, 0, 14), Size = UDim2.fromOffset(70, 18), FontFace = F.title, TextSize = 14, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
 	-- (MP a fight just earned, and why; under it, how far this class's own way has come: Hunter/ClassWays)
@@ -1122,7 +1134,7 @@ function CombatHud:buildBoss()
 	})
 	self.bossName = label({ Name = "Name", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0.66, 0, 0, 19), FontFace = F.title, TextSize = if wide then 17 else 14, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	self.bossHp = label({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.new(0.3, 0, 0, 18), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
-	self.bossBar = meter(f, { name = "Health", color = K.danger, height = 12, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 12) })
+	self.bossBar = meter(f, { name = "Health", color = K.danger, height = 13, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 13) })
 	self.breakTrack = new("Frame", { Name = "Guard", BorderSizePixel = 0, BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, Size = UDim2.new(1, 0, 0, 4), Position = UDim2.fromOffset(0, 35), Visible = false, Parent = f }, { Kit.round() })
 	self.breakFill = new("Frame", { Name = "Progress", BorderSizePixel = 0, BackgroundColor3 = K.warn, Size = UDim2.fromScale(0, 1), Parent = self.breakTrack }, { Kit.round() })
 	self.bossTicks = new("Frame", { Name = "Ticks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.bossBar.line })
@@ -1706,6 +1718,11 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	local ult = slot == "G"
 	new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else UDim.new(0, 8), Parent = b })
 	local stroke = new("UIStroke", { Color = C.stroke, Thickness = if ult then 2 else 1.4, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+	-- (the move's own light, up from its foot: what element it is, at a glance)
+	local glow = new("Frame", { Name = "Glow", BackgroundColor3 = C.accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = b }, {
+		new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else UDim.new(0, 8) }),
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.96), NumberSequenceKeypoint.new(0.4, 0.88), NumberSequenceKeypoint.new(1, 0.62) }) }),
+	})
 	local glyph = label({ Name = "Glyph", Size = UDim2.fromScale(1, if round then 0.78 else 1), FontFace = F.title, TextSize = math.floor(size * 0.36), TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
 	-- THE COOLDOWN: a shade that empties like a clock from twelve, and the seconds. Two halves, each
 	-- the slot's own shape cut by a turning gradient (a gradient turns about its middle).
@@ -1749,7 +1766,7 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
 	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
 	new("UICorner", { CornerRadius = UDim.new(0, 5), Parent = again })
-	return { button = b, stroke = stroke, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
+	return { button = b, stroke = stroke, glow = glow, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 
 function CombatHud:buildBar()
@@ -1795,12 +1812,12 @@ function CombatHud:buildStrip()
 	self.chips = {}
 	local compact = self.w < 1000
 	local function chip(id: string, word: string, order: number, color: Color3, hold: boolean?)
-		local b = new("TextButton", { Name = "Do_" .. id, AutoButtonColor = false, BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "", LayoutOrder = order, Parent = f }, {
+		local b = new("TextButton", { Name = "Do_" .. id, AutoButtonColor = false, BackgroundColor3 = C.panel, BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, Text = "", LayoutOrder = order, Parent = f }, {
 			Kit.corner(8),
 			new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 8) }),
 			Kit.list(5, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 		})
-		local stroke = new("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.8, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+		local stroke = new("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
 		local key = keycap(b, "", 1)
 		local text = label({ Name = "Word", Text = word, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, LayoutOrder = 2, Visible = not compact or id == "potion", Parent = b })
 		local extra = new("Frame", { Name = "State", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, Parent = b }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
@@ -1841,11 +1858,19 @@ function CombatHud:buildTouch()
 		local p = if spec.tall then (if short then spec.short else spec.tall) else spec
 		return UDim2.new(1, mid.X + p[1] * k, 1, mid.Y + p[2] * k), math.min(p[3] * k,if short then 76 else 115)
 	end
+	local ICONS = { Do_attack = "slot.weapon", Do_heavy = "temper.brute", Do_dodge = "act.run", Do_block = "act.shield", Do_potion = "act.heal", Do_lock = "tab.goals", Do_run = "temper.quick" }
 	local function round(name: string, spec: any, color: Color3, word: string, textSize: number?): TextButton
 		local pos, size = at(spec)
 		local b = new("TextButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.panel, BackgroundTransparency = 0.18, BorderSizePixel = 0, Text = word, FontFace = F.title, TextSize = textSize or 12, TextColor3 = C.text, Parent = layer }, {
 			new("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		})
+		-- (its sign, and its word under it)
+		b.TextYAlignment = Enum.TextYAlignment.Bottom
+		new("UIPadding", { PaddingBottom = UDim.new(0, math.floor(size * (if name == "Do_attack" or name == "Do_dodge" then 0.24 else 0.17))), Parent = b })
+		local mark = Emblem.make(ICONS[name], math.floor(size * (if name == "Do_attack" then 0.42 else 0.38)), if name == "Do_attack" then C.accentHi else C.text)
+		mark.Name = "Mark"
+		mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, math.floor(size * 0.13))
+		mark.Parent = b
 		new("UIStroke", { Color = if name == "Do_attack" then C.accent else C.strokeHi, Thickness = if name == "Do_attack" then 2 else 1.4, Transparency = if name == "Do_attack" then 0.1 else 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
 		return b
 	end
@@ -1865,7 +1890,7 @@ function CombatHud:buildTouch()
 	on(attack, "MouseButton1Down", function()
 		self:act("attack")
 	end)
-	local chain = new("Frame", { Name = "State", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8 * k), Size = UDim2.fromOffset(0, 12), AutomaticSize = Enum.AutomaticSize.X, Parent = attack }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+	local chain = new("Frame", { Name = "State", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, math.floor(attack.Size.Y.Offset * 0.24) - 7 * k), Size = UDim2.fromOffset(0, 12), AutomaticSize = Enum.AutomaticSize.X, Parent = attack }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 	for i = 1, 4 do
 		pip(chain, 10, i, C.accent)
 	end
@@ -1881,7 +1906,7 @@ function CombatHud:buildTouch()
 		-- (a dash: a slide at a sprint, an air dash in the air from Hunter Level 10)
 		self:act("dash")
 	end)
-	local charges = new("Frame", { Name = "State", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6 * k), Size = UDim2.fromOffset(0, 12), AutomaticSize = Enum.AutomaticSize.X, Parent = dodge }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+	local charges = new("Frame", { Name = "State", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, math.floor(dodge.Size.Y.Offset * 0.24) - 4 * k), Size = UDim2.fromOffset(0, 12), AutomaticSize = Enum.AutomaticSize.X, Parent = dodge }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 	self.chips.dodge = { button = dodge, stroke = dodge:FindFirstChildOfClass("UIStroke"), extra = charges, color = C.accentHi }
 	local block = round("Do_block", CombatHud.TOUCH.block, K.guard, "BLOCK")
 	on(block, "MouseButton1Down", function()
@@ -1928,15 +1953,18 @@ function CombatHud:paintBar()
 			local col = if ab.evolved and self.awakenedColor then self.awakenedColor(ab.element) else self.elementColor(ab.element)
 			-- (the slot is graphite; the move's element colours its mark and, thinly, its edge)
 			local ink = col:Lerp(WHITE, 0.35)
-			u.stroke.Color = if slot == "G" then C.accent else col:Lerp(C.strokeHi, 0.5)
-			u.button.BackgroundColor3 = C.panel:Lerp(col, 0.1)
+			u.stroke.Color = if slot == "G" then C.accent else col:Lerp(C.strokeHi, 0.3)
+			u.stroke.Transparency = 0.25
+			u.button.BackgroundColor3 = C.panel:Lerp(col, 0.06)
+			u.glow.BackgroundColor3 = col
+			u.glow.BackgroundTransparency = 0
 			local mark = tostring(ab.shape) .. "|" .. ink:ToHex()
 			if u.mark ~= mark then
 				u.mark = mark
 				if u.icon then
 					u.icon:Destroy()
 				end
-				local icon = MoveIcon.make(ab.shape, math.floor(u.size * 0.44), ink, ab.kind)
+				local icon = MoveIcon.make(ab.shape, math.floor(u.size * (if u.round then 0.5 else 0.56)), ink, ab.kind)
 				icon.AnchorPoint = Vector2.new(0.5, 0.5)
 				icon.Position = UDim2.fromScale(0.5, if u.round then 0.42 else 0.4)
 				icon.ZIndex = 2
@@ -1956,7 +1984,9 @@ function CombatHud:paintBar()
 			end
 		else
 			u.stroke.Color = C.stroke
+			u.stroke.Transparency = 0.4
 			u.button.BackgroundColor3 = C.panel
+			u.glow.BackgroundTransparency = 1
 			if u.icon then
 				u.icon:Destroy()
 				u.icon, u.mark = nil, nil
@@ -1996,7 +2026,7 @@ function CombatHud:paintCosts()
 			if u.cost.Text ~= words then
 				u.cost.Text = words
 			end
-			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.blue
+			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.blue:Lerp(C.text, 0.4)
 			MoveIcon.tint(u.icon, nil, if u.waiting then 0.75 elseif short then 0.6 else 0)
 			u.glyph.TextTransparency = if u.waiting then 0.75 elseif short then 0.55 else 0
 			if u.name then
@@ -2129,13 +2159,13 @@ function CombatHud:paintActions()
 			end
 		end
 		local empty = max > 0 and (tonumber(v.dodges) or 0) <= 0
-		dodge.button.BackgroundTransparency = if empty then 0.6 else (if self.touch then 0.18 else 0.25)
+		dodge.button.BackgroundTransparency = if empty then 0.6 else (if self.touch then 0.18 else 0.45)
 	end
 	local block = self.chips.block
 	if block then
 		local on = v.blocking == true
 		block.stroke.Color = if on then K.guard else C.strokeHi
-		block.stroke.Transparency = if on then 0 else (if self.touch then 0.55 else 0.8)
+		block.stroke.Transparency = if on then 0 else (if self.touch then 0.55 else 1)
 		block.stroke.Thickness = if on then 3 else (if self.touch then 1.4 else 1)
 		block.button.BackgroundColor3 = if on then K.guard:Lerp(BLACK, 0.45) else C.panel
 	end
@@ -2147,14 +2177,14 @@ function CombatHud:paintActions()
 		elseif potion.word then
 			potion.word.Text = string.format("POTION %d", n)
 		end
-		potion.button.BackgroundTransparency = if n <= 0 then 0.6 else (if self.touch then 0.18 else 0.25)
+		potion.button.BackgroundTransparency = if n <= 0 then 0.6 else (if self.touch then 0.18 else 0.45)
 	end
 	local lock = self.chips.lock
 	if lock then
 		local t = self.s.target
 		local on = type(t) == "table" and t.locked == true
 		lock.stroke.Color = if on then K.warn else C.strokeHi
-		lock.stroke.Transparency = if on then 0 else (if self.touch then 0.55 else 0.8)
+		lock.stroke.Transparency = if on then 0 else (if self.touch then 0.55 else 1)
 		lock.stroke.Thickness = if on then 3 else (if self.touch then 1.4 else 1)
 	end
 end
