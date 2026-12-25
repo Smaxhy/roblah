@@ -1309,6 +1309,7 @@ local function col(c: any, default: Color3): Color3
 	return default
 end
 
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local Shipped = require(script.Parent:WaitForChild("FxShipped")) :: any
 local FloorMarks = require(script.Parent:WaitForChild("FloorMarks")) :: any
 local function fxHome(): Instance?
@@ -1464,7 +1465,7 @@ DRAW.shot = function(d)
 			ps[1].CFrame = CFrame.new(here) * CFrame.Angles(a * 6, a * 4, 0)
 		end
 	end)
-	task.delay(life, function()
+	Watch.after(life, function()
 		local F = cfx()
 		if F then
 			pcall(F.sparks, b0, c, if kind == "arrow" then 6 else 10)
@@ -1520,7 +1521,7 @@ DRAW.cone = function(d)
 		local preset = if el == "fire" then "flame" elseif el == "frost" then "mist" elseif el == "venom" then "mist" else "core"
 		local ticks = math.max(3, math.floor(life / 0.06))
 		for i = 0, ticks - 1 do
-			task.delay(i * life / ticks, function()
+			Watch.after(i * life / ticks, function()
 				for _, u in { 0.2, 0.45, 0.7, 0.95 } do
 					local yaw = (math.random() * 2 - 1) * ang * 0.6
 					local dd = CFrame.fromAxisAngle(Vector3.yAxis, yaw):VectorToWorldSpace(dir)
@@ -1535,7 +1536,7 @@ DRAW.cone = function(d)
 		pcall(F.light, at + dir * len * 0.4, c, 4, len * 0.5, len * 0.9, life)
 		-- (three bodies of it marching out from the mouth, each wider than the last)
 		for i = 1, 3 do
-			task.delay((i - 1) * 0.09, landed, at + dir * len * (0.08 + i * 0.27), c, 2.5 + i * len * 0.09, false)
+			Watch.after((i - 1) * 0.09, landed, at + dir * len * (0.08 + i * 0.27), c, 2.5 + i * len * 0.09, false)
 		end
 		return
 	end
@@ -1611,7 +1612,7 @@ DRAW.bolt = function(d)
 	if F then
 		-- (v-fx) a jagged bolt out of the sky, struck twice, and the blow where it lands
 		pcall(F.bolt, at + Vector3.new((math.random() - 0.5) * 8, 55, (math.random() - 0.5) * 8), at, { color = c, width = 0.6, life = 0.35, jitter = 0.08 })
-		task.delay(0.06, function()
+		Watch.after(0.06, function()
 			pcall(F.bolt, at + Vector3.new((math.random() - 0.5) * 8, 55, (math.random() - 0.5) * 8), at, { color = Color3.new(1, 1, 1):Lerp(c, 0.4), width = 0.3, life = 0.25, jitter = 0.1 })
 		end)
 	else
@@ -1685,7 +1686,7 @@ DRAW.quake = function(d)
 	local F = cfx()
 	if F then
 		for k = 1, 7 do
-			task.delay(k * 0.05, function()
+			Watch.after(k * 0.05, function()
 				pcall(F.dust, a0:Lerp(b0, k / 7), 1.6, 4)
 				if k % 2 == 1 then
 					landed(a0:Lerp(b0, k / 7), c, 3.4)
@@ -1891,12 +1892,15 @@ function MonsterAnim.fx(d: any)
 		end
 	end
 	local before = #effects
-	local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
+	-- (a monster's: it leaves your own move its room. client/CombatFx.asTheirs)
+	local was = Watch.theirs
+	Watch.theirs = true
 	local ok = Watch.try("a monster's " .. d.what, draw, d)
 	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
 		-- (v-flash) a boss's blows land grander
 		Watch.try("a monster's " .. d.what .. ", its weight", grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
 	end
+	Watch.theirs = was
 	if ok and #effects == before then
 		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)
 		MonsterAnim.layered += 1
@@ -1908,14 +1912,14 @@ function MonsterAnim.stepFx(dt: number)
 		local e = effects[i]
 		e.t += dt
 		local a = math.clamp(e.t / e.life, 0, 1)
-		local ok = pcall(e.update, a, e.parts)
+		local ok = Watch.as(true, e.update, a, e.parts)
 		if a >= 1 or not ok then
 			for _, p in e.parts do
 				p:Destroy()
 				fxParts -= 1
 			end
 			if e.over then
-				pcall(e.over)
+				Watch.as(true, e.over)
 			end
 			table.remove(effects, i)
 		end

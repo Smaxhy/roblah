@@ -19,7 +19,7 @@
 
 	(events are deferred and a new screen has no size in its first frame, as in a real place)
 
-		lune run tests/start_safe_check [pc|phone] [sections, as 47]
+		lune run tests/start_safe_check [pc|phone] [sections, as 147: 1 always, it does the first start]
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -142,12 +142,27 @@ local function blanks(): { string }
 		end
 		return false
 	end
+	-- (a picture drawn of plain shapes has no words: it is whole when most of its shapes are there)
+	local function drawn(d: any): boolean
+		local a = d
+		while a and a ~= h.realPlayerGui do
+			if a:GetAttribute("Drawn") then
+				local n = 0
+				for _, x in a:GetDescendants() do
+					n += if x:IsA("GuiObject") and h.visible(x) then 1 else 0
+				end
+				return n >= 40
+			end
+			a = a.Parent
+		end
+		return false
+	end
 	for _, d in h.realPlayerGui:GetDescendants() do
 		if d:IsA("Frame") or d:IsA("ScrollingFrame") then
 			if h.visible(d) and (d.BackgroundTransparency < 0.4 or d.Name == "Options" or d.Name == "Page") then
 				local size = h.wrap(d).AbsoluteSize
 				local ground = size.X >= screenSize.X * 0.9 and size.Y >= screenSize.Y * 0.9 -- (a backdrop: the whole screen is judged below)
-				if size.X >= 150 and size.Y >= 110 and not ground and not shows(d) then
+				if size.X >= 150 and size.Y >= 110 and not ground and not shows(d) and not drawn(d) then
 					table.insert(out, d:GetFullName():gsub("^.*PlayerGui%.", "") .. string.format(" (%d x %d)", size.X, size.Y))
 				end
 			end
@@ -266,17 +281,19 @@ local function driver()
 	section("3", function()
 	print("3. SLOTS while the server is slow")
 	do
-		fresh()
-		start()
-		until_(menuUp, 10)
-		bind()
+		-- (slow from the start: the menu asks for the lives as it opens, and shows what it has at once)
 		local slow = true
+		fresh()
 		rule = function(a)
 			return if a == "characterSlots" and slow then "silent" else nil
 		end
-		check(h.press("Tile_LIVES") or h.press("More_MY LIVES"), "MY LIVES is pressed")
+		start()
+		until_(menuUp, 10)
+		bind()
+		local there = h.has("Tile_LIVES")
+		check(h.press("Tile_LIVES") or h.press("More_MY LIVES"), "MY LIVES is pressed", there)
 		h.wait(0.2)
-		check(h.has("Page") and h.findText("GETTING YOUR LIVES") ~= nil, "the page is there at once and says it's waiting")
+		check(h.has("Page") and h.findText("Getting your lives") ~= nil, "the page is there at once and says it's waiting")
 		local miss = until_(function()
 			return h.has("SlotsAgain")
 		end, 25)

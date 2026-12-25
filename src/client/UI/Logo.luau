@@ -15,6 +15,7 @@ local Theme = require(script.Parent.Theme)
 
 local Logo = {}
 Logo.LINE = "Live a life. Become the Hunter."
+Logo.AIR = 0.067 -- how far in from its frame the B begins, in letter heights
 
 -- the letters' height on a screen, in its real pixels: the opening's end and the title share it
 function Logo.sizeFor(vp: Vector2): number
@@ -57,7 +58,9 @@ function Logo.build(parent: Instance, o: any?): any
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GATE), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, GATE) }) }, gate)
 	local rim = make("UIStroke", { Color = GATE, Thickness = math.max(1, h * 0.022), Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, gate)
 	local b = letters("TLEVELING", 3)
-	local line = make("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, h * 1.02), Size = UDim2.new(1, 0, 0, math.max(18, h * 0.26)), FontFace = F.uiMedium, Text = if opts.line == false then "" else (opts.line or Logo.LINE), TextSize = math.max(14, math.floor(h * 0.19)), TextColor3 = C.sub, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center, ZIndex = z }, frame)
+	-- (on the left, the line starts under the B's own edge: a letter has a little air before it)
+	local inset = if left then Logo.AIR else 0
+	local line = make("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, math.max(0, h * inset - 1), 0, h * 1.02), Size = UDim2.new(1, 0, 0, math.max(18, h * 0.26)), FontFace = F.uiMedium, Text = if opts.line == false then "" else (opts.line or Logo.LINE), TextSize = math.max(14, math.floor(h * 0.19)), TextColor3 = C.sub, TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center, ZIndex = z }, frame)
 
 	local self: any = { frame = frame, word = row, line = line, gate = gate }
 	-- (the word's width in the pixels it's laid out in: about 4.9 letter heights, until it's measured)
@@ -76,7 +79,7 @@ function Logo.build(parent: Instance, o: any?): any
 		slot.Size = UDim2.new(0, h * 0.24, 1, 0)
 		gate.Size = UDim2.new(0, h * 0.105, 0, h * 0.72)
 		rim.Thickness = math.max(1, h * 0.022)
-		line.Position = UDim2.new(0, 0, 0, h * 1.02)
+		line.Position = UDim2.new(0, math.max(0, h * inset - 1), 0, h * 1.02)
 		line.Size = UDim2.new(1, 0, 0, math.max(18, h * 0.26))
 		line.TextSize = math.max(14, math.floor(h * 0.19))
 	end

@@ -115,7 +115,8 @@ local function puff(root: BasePart, color: Color3)
 		e.SpreadAngle = Vector2.new(80, 80)
 		e.Rate = 0
 		e.Parent = at
-		e:Emit(12)
+		-- (told in the frame it was made it would show nothing)
+		;(require(script.Parent:WaitForChild("FxWatch")) :: any).emit(e, 12)
 		task.delay(0.8, function()
 			at:Destroy()
 		end)

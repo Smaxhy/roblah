@@ -395,7 +395,7 @@ function MageBeamFx.draw(root: Instance, a: Vector3, b: Vector3, spec: any, qual
 	local draw = PATTERN[spec.pattern] or PATTERN.straight
 	local ok, err = pcall(draw, D)
 	if not ok then
-		warn("[MageBeamFx] " .. tostring(spec.pattern) .. ": " .. tostring(err))
+		Watch.fail("a staff's " .. tostring(spec.pattern), err)
 		Watch.try("MageBeamFx: straight", PATTERN.straight, D)
 	end
 	pcall(head, D)

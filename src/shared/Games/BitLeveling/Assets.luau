@@ -117,6 +117,12 @@ A.LIST = {
 		T("Island Fortress", 400000, 4000, 0, { bag = 150, xp = 0.20, safety = 0.3, train = 2, tax = 0.02 }, "+150 bag space, +20% XP, fewer bad years still, +2 a year, and 2% off the Association's levy."),
 	}),
 
+	-- (the first thing a young Hunter can own: the shop on the street they start in. No age of 18 for it)
+	asset("corner_shop", "business", "Corner Shop", "Noodles, batteries and a light on all night, in the street where you started.", {
+		T("Corner Shop", 15, 0, 2, {}, "About 2 million won a year."),
+		T("24-Hour Store", 60, 0, 9, {}, "About 9 million won a year. Hot food, and a place to eat it."),
+		T("Night Market", 160, 0, 25, {}, "About 25 million won a year. A whole market under one roof."),
+	}, { age = 12 }),
 	asset("cafe", "business", "Hunter Café", "Coffee by the Association's gate. Always a queue.", {
 		T("Hunter Café", 200, 0, 22, {}, "About 22 million won a year."),
 		T("Café Chain", 1100, 0, 130, {}, "About 130 million won a year."),
@@ -218,7 +224,24 @@ function A.buyGearLot(sim: any, life: any, year: number?): (string?, string?)
 end
 
 -- ── what a life owns ────────────────────────────────────────────────────────
+-- the corner shop was a flag that paid 2 million a year. It is a place like any other now: whoever had
+-- it has it still, at its first tier, paid the same. Done the first time the save is read, once
+function A.adopt(life: any)
+	local f = type(life) == "table" and life.flags
+	if type(f) ~= "table" or not f.ownsCornerShop then
+		return
+	end
+	f.ownsCornerShop = nil
+	f.corner_shop_came = true -- (said once: Property.migrate)
+	local owned = A.state(life).owned
+	if type(owned.corner_shop) ~= "table" then
+		owned.corner_shop = { tier = 1 }
+	end
+end
 function A.state(life: any): any
+	if life.flags and life.flags.ownsCornerShop then
+		A.adopt(life)
+	end
 	local e = life.estate
 	if type(e) ~= "table" then
 		e = {}
@@ -233,6 +256,7 @@ function A.state(life: any): any
 	return e
 end
 function A.tierOf(life: any, id: string): number
+	A.adopt(life)
 	local o = type(life.estate) == "table" and type(life.estate.owned) == "table" and life.estate.owned[id]
 	return (type(o) == "table" and math.floor(tonumber(o.tier) or 0)) or 0
 end
@@ -333,8 +357,8 @@ function A.buy(life: any, id: any, sim: any?): (string?, string?)
 	if why then
 		return nil, why
 	end
-	if (life.age or 0) < 18 then
-		return nil, "You have to be 18 to sign for it."
+	if (life.age or 0) < (a.age or 18) then
+		return nil, string.format("You have to be %d to sign for it.", a.age or 18)
 	end
 	if (life.money or 0) < t.price then
 		return nil, string.format("It costs %s (you have %s).", cash(t.price), cash(math.floor(life.money or 0)))
@@ -407,6 +431,7 @@ end
 -- upkeep first (an asset that can't be paid for is shut this year), then income, crystals,
 -- training. One line in the life's log says the lot.
 function A.year(sim: any, life: any, report: any): any?
+	A.adopt(life)
 	local e = type(life.estate) == "table" and life.estate
 	-- (a rented room counts too, once you do it up or decide something for it)
 	local lived = life.home or (e and ((tonumber(e.finish) or 0) > 0 or (type(e.home) == "table" and e.home.plan)))
@@ -535,6 +560,7 @@ end
 
 -- ── the next life ───────────────────────────────────────────────────────────
 function A.inherit(parent: any, heir: any): { string }
+	A.adopt(parent)
 	local got = {}
 	local pe = type(parent.estate) == "table" and parent.estate
 	if not pe then
@@ -620,8 +646,8 @@ function A.view(sim: any, life: any): any
 				local tier = A.tierOf(life, a.id)
 				local cur, nxt = a.tiers[tier], a.tiers[tier + 1]
 				local why = reqWhy(sim, life, a)
-				if not why and (life.age or 0) < 18 then
-					why = "You have to be 18 to sign for it."
+				if not why and (life.age or 0) < (a.age or 18) then
+					why = string.format("You have to be %d to sign for it.", a.age or 18)
 				end
 				if not why and nxt and (life.money or 0) < nxt.price then
 					why = string.format("Needs %s more.", cash(nxt.price - math.floor(life.money or 0)))

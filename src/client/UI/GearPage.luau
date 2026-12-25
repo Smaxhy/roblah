@@ -658,6 +658,21 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(56, 20), Text = string.format("%d / %d", r[2], r[3]), FontFace = F.uiBold, TextSize = 13, TextColor3 = if full >= 0.9 then C.crimsonHi else C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 2, Parent = half })
 			Kit.bar({ parent = half, position = UDim2.fromOffset(0, 24), size = UDim2.new(1, 0, 0, 4), height = 4, value = math.clamp(full, 0, 1), color = if full >= 0.9 then C.crimsonHi else C.accent, zIndex = 2 })
 		end
+		-- (what you've outgrown, sold in one go: the button asks once more before it does)
+		local weak = life.weak
+		if weak and can(ctx, "sellWeak") then
+			-- (sure: how many it asked about; a bag that changed since is asked about again)
+			local sure = at.sellWeak == weak.n
+			Kit.button({ name = "SellWeak", text = if sure then string.format("Sure? Press again to sell all %d", weak.n) else string.format("Sell %d weaker pieces for %s", weak.n, Format.moneyShort(weak.pay)), plain = true, style = if sure then "primary" else "secondary", textSize = 14, size = UDim2.new(1, 0, 0, 42), order = 5, zIndex = 3, parent = left, onClick = function()
+				if sure then
+					at.item, at.sellWeak = nil, nil
+					ctx.actions.sellWeak(refresh)
+				else
+					at.sellWeak = weak.n
+					draw()
+				end
+			end })
+		end
 		if b and b.nextCost and can(ctx, "upgradeBag") then
 			Kit.button({ name = "BiggerBag", text = string.format("Bigger bag for %s: %s holds %d", Format.moneyShort(b.nextCost), b.nextName, b.nextCap), plain = true, style = "secondary", textSize = 13, size = UDim2.new(1, 0, 0, 40), order = 5, zIndex = 3, enabled = (life.money or 0) >= b.nextCost, onClick = function()
 				ctx.actions.upgradeBag(refresh)
@@ -801,6 +816,11 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		if #(W.shop or {}) > 0 then
 			door("OpenJeweller", "stat.luck", "Jeweller", "Rings, earrings, gloves and more, new ones every year", 2, function()
 				Arsenal.jeweller(ctx, layer, refresh)
+			end)
+		end
+		if can(ctx, "openAuctionHouse") then
+			door("OpenAuction", "act.shop", "Auction House", "Buy from and sell to players on every server", 3, function()
+				ctx.actions.openAuctionHouse()
 			end)
 		end
 		if can(ctx, "openForge") then

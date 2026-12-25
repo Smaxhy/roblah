@@ -477,7 +477,7 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 		end
 	end)
 	-- (and whatever becomes of that clock, never longer than this)
-	task.delay(duration + 0.35, function()
+	Watch.after(duration + 0.35, function()
 		off(false)
 	end)
 end
@@ -683,7 +683,7 @@ local function projectile(s, from: Vector3, to: Vector3, size: Vector3, speed: n
 		Watch.try("WeaponFx: spriteTrail", CombatFx.spriteTrail, posOf, if s.shiny then GOLD else s.pal.color, t, { tex = "glow", size = L * 1.4, life = 0.18, every = 0.016, bright = 2.2 + s.stars * 0.3 })
 		Watch.try("WeaponFx: spriteTrail", CombatFx.spriteTrail, posOf, s.pal.light, t, { tex = "streak", size = L * 2, aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 2.8 })
 	end
-	task.delay(t, function()
+	Watch.after(t, function()
 		bolt.Transparency = 1
 		for _, c in bolt:GetChildren() do
 			if c:IsA("ParticleEmitter") then
@@ -827,7 +827,7 @@ STYLE.lash = function(s)
 		prev = pt
 	end
 	local tipAt = prev
-	task.delay(0.08, function()
+	Watch.after(0.08, function()
 		CombatFx.emitAt("flare", CFrame.new(tipAt), 1, s.pal.light, 0.8 * s.scale)
 		CombatFx.emitAt("ring", CFrame.new(tipAt), 1, s.pal.color, 0.6 * s.scale)
 		CombatFx.puff("sparks", tipAt, 6, s.pal.light, 0.8)
@@ -885,7 +885,7 @@ local function flair(s)
 	-- the family's flavour: daggers flicker twice more, the heavy ones shake the ground
 	if s.family and FLICKER[s.family] and s.style ~= "throw" then
 		for i = 1, 2 do
-			task.delay(i * 0.05, function()
+			Watch.after(i * 0.05, function()
 				local tilt = CFrame.Angles(0, 0, math.rad(if i == 1 then -55 else 55))
 				CombatFx.slashArc(aim(front, front + s.dir) * tilt, { radius = 1.6 * s.scale, span = 120, width = 0.35 * s.scale, color = s.pal.light, core = Color3.new(1, 1, 1), dur = 0.16, sweep = 0.04 })
 			end)
@@ -1092,7 +1092,7 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 		if Sig then
 			local okS, got = pcall(Sig.strike, model, s, info, force)
 			if not okS then
-				warn("[WeaponFx] " .. tostring(info.id) .. ": " .. tostring(got))
+				Watch.fail("the weapon " .. tostring(info.id), got)
 			else
 				line = got
 			end
@@ -1159,7 +1159,7 @@ end
 HIT.lightning = function(_parent, at, pal, k)
 	for b = 0, 1 do
 		local from = at + Vector3.new(math.random() * 4 - 2, 10 + math.random() * 3, math.random() * 4 - 2)
-		task.delay(b * 0.05, function()
+		Watch.after(b * 0.05, function()
 			CombatFx.bolt(from, at, { color = if b == 0 then pal.color else pal.light, width = 0.22 * k, life = 0.24 })
 		end)
 	end
@@ -1195,7 +1195,7 @@ local function flair(position: Vector3, pal: any, k: number, heavy: boolean, cri
 		return
 	end
 	flairLive += 1
-	task.delay(1.6, function()
+	Watch.after(1.6, function()
 		flairLive -= 1
 	end)
 	local host = Instance.new("Part")

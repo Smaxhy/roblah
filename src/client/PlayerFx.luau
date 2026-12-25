@@ -248,8 +248,11 @@ function PlayerFx.charge(model: Model, color: Color3?, time: number?): boolean
 		end)
 		if orb then
 			made = true
-			-- (one light, in Full)
+		end
+		do
+			-- (one light, in Full; it needs no beam to spare, so a hand never stays dark)
 			if i == 1 and many(1, 0) > 0 then
+				made = true
 				local l = Instance.new("PointLight")
 				l.Color = c
 				l.Range = 8

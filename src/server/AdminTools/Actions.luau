@@ -341,6 +341,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "numbers", g = "checks", n = "Numbers while I play", s = "FPS, ping and more in the corner.", w = "fps ping memory triangles parts overlay", c = "numbers" })
 		add({ id = "guided", g = "checks", n = "Walk me through", s = "Takes you to each part of the game. Mark it OK or Broken there.", w = "test everything checklist tour", c = "guided", shut = true })
 		add({ id = "quick", g = "checks", n = "Quick checks", s = "Looks at every weapon, monster, boss, move and card by itself.", w = "automatic test", p = { op = "quick" } })
+		add({ id = "myMoves", g = "checks", n = "Cast all my moves", s = "At a dummy, one after another. Then it says which drew nothing.", w = "vfx effects skills abilities show visible test", c = "myMoves", shut = true, city = true })
 		add({ id = "report", g = "checks", n = "Copy report", s = "Your marks, this device and the last errors, as text to paste.", w = "log error bug", p = { op = "report" } })
 		add({ id = "marksClear", g = "checks", n = "Clear my marks", p = { op = "marksClear" } })
 		for _, x in Actions.WALK do

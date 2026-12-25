@@ -1,0 +1,541 @@
+--[[
+	THE BODY OF A MOVE (BitLeveling, client): the big, plain-to-see shape under its fine lines.
+
+	Measured from the fight camera (tools/vfx/see_moves: 14 studs behind you, 7 up), a quarter of the
+	moves were a stick of light two pixels wide: a thrust runs straight away from the camera behind your
+	own back, a ring lies flat, a cut is thinner than a sword. These are the shapes that read from there.
+	Each is in the move's own colour and drawn in its class's own hand, soft-edged (never a slab or a
+	sheet) with one hard line of light in it, so it is there even where a picture isn't, and gone inside
+	half a second:
+
+		FxBody.haze(P, at, size, life, o)       a soft light of its colour, for the rest to stand in
+		FxBody.blade(P, a, b, w, life, o)       one blade of light, its line inside it
+		FxBody.spear(P, a, b, k)                a thrust: the air opening in rings across its way, its
+		                                        long blades running in to one point, and that point bursting
+		FxBody.sweep(P, cf, r, life, k)         a cut: edges behind one another, thick in the middle
+		FxBody.touch(P, at, R, k)               where it lands
+		FxBody.wall(P, at, R, k)                a ring that stands up and runs outward
+		FxBody.ward(P, at(), R, life, k)        round a body
+		FxBody.beacon(P, at, R, life, k)        something set down: a shaft over it and light at its foot
+		FxBody.muzzle(P, at, dir, k)            the moment it leaves the hand
+
+	k: how strong (0.5 a tick, 1 its usual, 1.5 its best). Built of client/FxPieces and the pooled
+	pictures only: capped, lighter on Low and for others, and always under a monster's warning marks.
+
+	THE HANDS (HAND): fighter flames, tanker the ribs of a bell, mage hoops, assassin hooked cuts low
+	round the feet, ranger winds, healer petals.
+]]
+local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
+local Shipped: any = require(script.Parent:WaitForChild("FxShipped"))
+local FxBody = {}
+local X: any = FxPieces
+local V = Vector3.new
+local UP = V(0, 1, 0)
+local WHITE = Color3.new(1, 1, 1)
+local cos, sin, pi, max, min, clamp, floor = math.cos, math.sin, math.pi, math.max, math.min, math.clamp, math.floor
+local line, flat, round = X.line, X.flat, X.round
+
+-- how much bigger a move of a higher rank stands (its tier 1..6)
+local function grow(P: any): number
+	return 1 + 0.1 * ((P.tier or 1) - 1)
+end
+local function across(d: Vector3): Vector3
+	return V(-d.Z, 0, d.X)
+end
+local function pic(name: string, kind: string?): any
+	return X.sprites(name, kind)
+end
+local function view(): (Vector3, Vector3)
+	local ok, cf = pcall(function()
+		return (workspace.CurrentCamera :: any).CFrame
+	end)
+	if ok and cf then
+		return cf.RightVector, cf.UpVector
+	end
+	return V(1, 0, 0), UP
+end
+-- how many of n: all for you, fewer for others and on Low (never fewer than 2)
+local function some(P: any, n: number): number
+	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) + 0.5))
+end
+FxBody.HAND = { fighter = "flame", tanker = "bell", mage = "hoop", assassin = "hook", ranger = "wind", healer = "petal" }
+local function hand(P: any): string
+	return FxBody.HAND[P.class] or "flame"
+end
+
+-- w: how thick it reads. A stroke of its colour, broad at its root and gone at its tip, a hot line down it
+-- and (yours, not on Low) the engine's soft glow round it. The stroke and the line need no picture.
+-- o: t0, alpha, bend, grow, fold, move, color, thin (no hot line), both (as broad at its far end: a stroke
+-- across you, or along the floor)
+function FxBody.blade(P: any, a: Vector3, b: Vector3, w: number, life: number, o: any?)
+	o = o or {}
+	local hue = o.color or P.hue
+	local alpha = (o.alpha or 1) * (if P.me then 1 else 0.75)
+	local bend = o.bend or (b - a):Cross(UP + V(0.01, 0, 0.02)).Unit * 0.12 -- (never quite straight)
+	local set = { t0 = o.t0, bend = bend, grow = o.grow, fold = o.fold, move = o.move, brush = true, color = hue, color1 = o.color1 or hue, bright = 2, tr = 1 - 0.8 * alpha }
+	-- (on Low there are half as many and no soft glow round them: each is broader and stays a little longer)
+	if P.low then
+		w, life = w * 1.45, life * 1.15
+	end
+	w = min(w, if P.low then 4.2 else 3.2)
+	if o.both then
+		-- (thick in its middle: two strokes from there)
+		local mid = (a + b) / 2 + bend
+		local q = bend * 0.25
+		for _, e in { a, b } do
+			local s = table.clone(set)
+			local lap = (mid - e).Unit * w * 0.5
+			s.bend = q
+			line(P, mid + lap, e, w, 0.04, life, s)
+		end
+	else
+		line(P, a, b, w, 0.05, life, set)
+	end
+	if not o.thin then
+		local c = clamp(w * 0.3, 0.16, 0.6)
+		line(P, a, b, c, c * 0.3, life * 0.8, { t0 = o.t0, bend = bend, grow = o.grow, fold = o.fold, move = o.move, linger = true, soft = true, color = P.hot, color1 = WHITE:Lerp(P.hot, 0.5), bright = 5 })
+	end
+	if P.me and not P.low then
+		local go = if P.shift then P.shift() else Vector3.zero
+		Shipped.blade({ own = true, a = a + go, b = b + go, w = w * 1.7, life = life, delay = o.t0, bend = bend, grow = o.grow, fold = o.fold, move = o.move, alpha = 0.7 * alpha, color = hue, color1 = P.deep, bright = 1.6 })
+	end
+end
+local blade = FxBody.blade
+
+function FxBody.haze(P: any, at: Vector3, size: number, life: number, o: any?)
+	o = o or {}
+	local s = pic("glow")
+	if not s or (P.low and not P.me) then
+		return
+	end
+	local a = (o.a or 0.6) * (if P.me then 1 else 0.6)
+	-- (a puff of its colour: a glow alone is a quarter as wide as it is asked for)
+	s.emit("puff", { own = P.me, at = at, delay = o.t0, follow = o.follow, life = life, size = { { 0, size * 0.5 }, { 0.25, size * 0.9 }, { 1, size * (o.swell or 1.1) } }, alpha = { { 0, a * 0.6 }, { 0.12, a }, { 0.5, a * 0.75 }, { 1, 0 } }, color = o.color or P.hue, color1 = o.color1 or P.deep, bright = o.bright or 1.3, spin = 40 })
+	if not o.plain then
+		s.emit("glow", { own = P.me, at = at, delay = o.t0, follow = o.follow, life = life * 0.7, size = { { 0, size }, { 0.25, size * 1.6 }, { 1, size } }, alpha = { { 0, a }, { 0.3, a }, { 1, 0 } }, color = P.hot:Lerp(P.hue, 0.5), color1 = P.hue, bright = 1.8 })
+	end
+end
+local haze = FxBody.haze
+
+-- the dashed ring, across `way` or flat on the floor
+local function dashes(P: any, at: Vector3, way: Vector3, R: number, life: number, o: any?)
+	o = o or {}
+	local s = pic("ringdash", "plane")
+	if s then
+		s.plane("ringdash", { own = P.me, at = at, normal = way, thick = o.thick or 0.1, faceCamera = o.face, delay = o.t0, life = life, size = { { 0, R * 0.8 }, { 0.4, R * 2 }, { 1, R * (o.to or 2.5) } }, alpha = { { 0, 1 }, { 0.5, 0.85 }, { 1, 0 } }, color = o.color or P.hue, color1 = P.hue, bright = 2, rot = o.rot or 40, spin = o.spin or 180 })
+	end
+end
+local function sparkle(P: any, at: Vector3, R: number, life: number)
+	local s = pic("star")
+	if s then
+		s.emit("star", { own = P.me, at = at, life = life, size = { { 0, R * 0.9 }, { 0.3, min(9, R * 1.9) }, { 1, R * 0.8 } }, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hot, bright = 4, rot = 20 })
+	end
+end
+
+-- ══ where it lands: across your view, a shape for each hand ══
+local TOUCH: { [string]: (any, Vector3, Vector3, Vector3, number, number) -> () } = {}
+-- a star of long uneven blades
+TOUCH.flame = function(P, at, r, u, R, life)
+	local n = some(P, 8)
+	for i = 1, n do
+		local a = 0.35 + i / n * 2 * pi
+		local long = R * (if i % 2 == 0 then 0.62 else 1) * (0.9 + (i * 37 % 7) * 0.03)
+		local d = r * cos(a) + u * sin(a)
+		blade(P, at + d * R * 0.06, at + d * long, R * 0.26, life * (if i % 2 == 0 then 0.8 else 1), { bend = (u * cos(a) - r * sin(a)) * long * 0.1, grow = true, color = if i % 2 == 0 then P.hue else P.hue:Lerp(P.hot, 0.3) })
+	end
+end
+-- a crown thrown up off the floor, and the floor's own ring
+TOUCH.bell = function(P, at, r, u, R, life)
+	local n = some(P, 7)
+	for i = 1, n do
+		local a = pi * (0.06 + 0.88 * (i - 0.5) / n)
+		local d = r * cos(a) + u * sin(a)
+		local foot = at - u * R * 0.42 + r * cos(a) * R * 0.3
+		blade(P, foot, foot + d * R * (0.95 + (i % 2) * 0.3), R * 0.34, life, { bend = r * cos(a) * R * 0.12, grow = true })
+	end
+	dashes(P, X.onFloor(P, at, 0.12), UP, R * 0.8, life, { thick = 0.09 })
+end
+-- a hoop struck like a bell, its marks round it
+TOUCH.hoop = function(P, at, r, u, R, life)
+	local n = some(P, 6)
+	for i = 1, n do
+		local a, b = i / n * 2 * pi, (i + 0.72) / n * 2 * pi
+		local m = (a + b) / 2
+		local function on(x: number): Vector3
+			return at + (r * cos(x) + u * sin(x)) * R * 0.8
+		end
+		local out = r * cos(m) + u * sin(m)
+		blade(P, on(a), on(b), R * 0.24, life, { bend = out * R * 0.8 * (1 - cos((b - a) / 2)), move = out * R * 0.22 })
+		blade(P, at + out * R * 0.12, at + out * R * 0.5, R * 0.16, life * 0.7, { grow = true, thin = P.low })
+	end
+end
+-- two long cuts crossed, and a third a breath later
+TOUCH.hook = function(P, at, r, u, R, life)
+	for i, c in { { 0.72, 1.25, 0 }, { 2.35, 1.25, 0.03 }, { 0.05, 1.05, 0.07 } } do
+		if i <= 2 or not P.low then
+			local d = r * cos(c[1]) + u * sin(c[1])
+			local side = (u * cos(c[1]) - r * sin(c[1])) * (if i % 2 == 0 then 1 else -1)
+			blade(P, at - d * R * c[2], at + d * R * c[2], R * 0.3, life, { both = true, t0 = c[3], bend = side * R * 0.34, grow = true, fold = true, color = if i == 3 then P.hot:Lerp(P.hue, 0.5) else P.hue })
+		end
+	end
+end
+-- a long needle across and the wind bent round it
+TOUCH.wind = function(P, at, r, u, R, life)
+	blade(P, at - r * R * 1.35, at + r * R * 1.35, R * 0.22, life * 0.9, { both = true, bend = u * 0.1, color = P.hot:Lerp(P.hue, 0.45) })
+	local n = some(P, 5)
+	for i = 1, n do
+		local a = i / n * 2 * pi + 0.4
+		local d, e = r * cos(a) + u * sin(a), r * cos(a + 1.3) + u * sin(a + 1.3)
+		blade(P, at + d * R * 0.3, at + e * R * 0.98, R * 0.26, life, { bend = (d + e) * R * 0.22, grow = true, fold = true })
+	end
+end
+-- a flower opening
+TOUCH.petal = function(P, at, r, u, R, life)
+	local n = some(P, 6)
+	for i = 1, n do
+		local a = i / n * 2 * pi + pi / 2
+		local d, s = r * cos(a) + u * sin(a), u * cos(a) - r * sin(a)
+		for _, j in if P.low then { 1 } else { -1, 1 } do
+			blade(P, at + d * R * 0.1, at + d * R * 0.92, R * 0.24, life * 1.1, { bend = s * j * R * 0.24, grow = true, thin = j < 0 })
+		end
+	end
+end
+
+function FxBody.touch(P: any, at: Vector3, R: number, k: number)
+	R = clamp(R, 5.6, 11) * grow(P) * (0.9 + 0.2 * k)
+	local life = 0.34 + 0.06 * min(2, k)
+	at += UP * 0.6
+	haze(P, at, min(10, R * 1.5), life + 0.1, { a = 0.42 + 0.2 * min(1.4, k) })
+	local r, u = view()
+	TOUCH[hand(P)](P, at, r, u, R, life)
+	sparkle(P, at, R * 0.9, life * 0.6)
+end
+
+function FxBody.muzzle(P: any, at: Vector3, dir: Vector3, k: number)
+	local d = flat(dir)
+	-- (seen from behind, a ring across its way is a whole circle round your own outline)
+	local R = (2.9 + 0.8 * k) * grow(P)
+	dashes(P, at + d * 2.4 + UP * 0.5, d, R, 0.28, { thick = 0.11, face = true, spin = 200 })
+	local x = across(d)
+	-- (either side of the body, where the body doesn't hide it)
+	for _, j in if P.low then { 1 } else { -1, 1 } do
+		local p = at + d * 1.2 + x * j * R * 0.75
+		haze(P, p - UP * 0.8, min(9, R * 1.25), 0.3, { a = 0.5, plain = true })
+		blade(P, p - UP * 1.6 - d * 1.5, p + d * (2.5 + 2 * k) + UP * 0.8 - x * j * R * 0.3, 1.3 + 0.4 * k, 0.32, { bend = x * j * 0.7, grow = true, fold = true })
+	end
+end
+
+function FxBody.spear(P: any, a: Vector3, b: Vector3, k: number)
+	local way = b - a
+	local L = way.Magnitude
+	if L < 2 then
+		return
+	end
+	local d = way.Unit
+	local G = grow(P)
+	local side = if math.abs(d.Y) > 0.9 then V(1, 0, 0) else across(flat(d))
+	local over = side:Cross(d).Unit
+	local wide = (1 + 0.4 * k) * G
+	-- its long blades: a body either side of the middle and one over it, bowed out and shut again at the point
+	for _, j in if P.low then { 0 } else { -1, 1, 0 } do
+		local off = side * j * wide * 0.7 + over * (if j == 0 then wide * 0.5 else 0)
+		blade(P, a + off * 0.8, b, (1.7 + 0.5 * k) * G, 0.4, { grow = true, fold = true, bend = off * 1.4, thin = j ~= 0 })
+	end
+	line(P, a, b + d * 1.2, 0.05, 0.3 + 0.1 * k, 0.22, { grow = true, fold = true, color = P.hot, color1 = WHITE, bright = 7 })
+	-- the air opens across its way, wider as it goes
+	if L > 5 and math.abs(d.Y) < 0.75 then
+		for i, f in if P.low or not P.me then { 0.9 } else { 0.34, 0.66, 0.95 } do
+			dashes(P, a:Lerp(b, f), d, (2.2 + 1.8 * f) * G * (0.8 + 0.25 * k), 0.3, { t0 = (i - 1) * 0.03, face = true, rot = i * 50, spin = 160, to = 2.6, color = if i % 2 == 0 then P.hot else P.hue })
+		end
+	end
+	FxBody.muzzle(P, a, d, k * 0.8)
+	FxBody.touch(P, b, 5 + k, k)
+end
+
+function FxBody.sweep(P: any, cf: CFrame, r: number, life: number, k: number)
+	local G = grow(P)
+	local c, right, ahead, up = cf.Position, cf.RightVector, cf.LookVector, cf.UpVector
+	r = clamp(r, 3.5, 24)
+	life = max(0.3, life)
+	local w = clamp((1.6 + 0.7 * k) * G, 1.6, 3.6)
+	local function on(a: number, q: number): Vector3
+		return c + (right * sin(a) + ahead * cos(a)) * r * q
+	end
+	-- its edges, one behind another: { how far in, how thick, when, how much, how far round }
+	local edges = { { 1, 1, 0, 1, 1.35 } }
+	if not P.low then
+		table.insert(edges, { 0.84, 0.95, 0.03, 0.75, 1.15 })
+		if P.me then
+			table.insert(edges, { 0.66, 0.85, 0.06, 0.5, 0.95 })
+		end
+	end
+	for i, e in edges do
+		local a, b = on(-e[5], e[1]), on(e[5], e[1])
+		local bow = (on(0, e[1]) - (a + b) / 2)
+		blade(P, a, b, w * e[2], life * (0.9 + i * 0.12), { both = true, t0 = e[3], bend = bow, alpha = e[4], thin = true, color = if i == 1 then P.hue else P.hue:Lerp(P.deep, 0.25 * i) })
+	end
+	-- (the bright edge itself, in two halves, so it is thin at both ends)
+	for _, h in { { -1.35, 0.12, -0.62, 0 }, { 0.12, 1.35, 0.74, 0.035 } } do
+		local a, b = on(h[1], 1.02), on(h[2], 1.02)
+		local first, t = h[4] == 0, clamp(w * 0.24, 0.35, 0.8)
+		line(P, a, b, if first then 0.02 else t, if first then t else 0.02, life * 0.8, { t0 = h[4], bend = on(h[3], 1.02) - (a + b) / 2, grow = true, color = P.hot, color1 = WHITE, bright = 7 })
+	end
+	for i, a in if P.low then { 0.1 } else { 0.1, -0.7, 0.85 } do
+		haze(P, on(a, 0.85) + up * 0.1, clamp(r * 0.7, 4.5, 10) * (if i == 1 then 1.1 else 0.85), life * 0.9, { t0 = (i - 1) * 0.025, a = 0.45, plain = i > 1 })
+	end
+	sparkle(P, on(0.35, 1), 2.4 * G, 0.2)
+end
+
+-- ══ a ring that stands up and runs outward ══
+-- each hand: { how many (of 12), how high, how thick, how far it leans out, how far round it slants }
+local WALL: { [string]: { number } } = {
+	flame = { 1, 1.1, 0.34, 0.3, 0.1 }, bell = { 0.7, 0.9, 0.62, 0.15, 0 }, hoop = { 0.8, 1.35, 0.2, 0, 0 },
+	hook = { 0.9, 0.62, 0.34, 0.9, 0.5 }, wind = { 0.9, 0.85, 0.3, 0.45, 0.85 }, petal = { 0.85, 1.05, 0.4, 0.8, 0 },
+}
+function FxBody.wall(P: any, at: Vector3, R: number, k: number)
+	local H = WALL[hand(P)]
+	local g = X.onFloor(P, at, 0.1)
+	R = clamp(R, 2.5, 30)
+	local n = some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15))
+	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.8) * H[2]
+	local life = 0.36 + R * 0.006
+	for i = 1, n do
+		local d = round(i / n * 2 * pi + 0.2)
+		local s = V(-d.Z, 0, d.X)
+		local from = g + d * R * 0.32
+		local tall = h * (0.8 + (i % 3) * 0.2)
+		blade(P, from, from + UP * tall + d * h * H[4] + s * h * H[5], max(1.5, h * H[3]), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h, thin = P.low and i % 2 == 0 })
+	end
+	local puffs = if P.low then 0 elseif P.me then 5 else 3
+	for i = 1, puffs do
+		haze(P, g + round(i / puffs * 2 * pi) * R * 0.62 + UP * 0.8, clamp(R * 0.8, 3.5, 9), life, { a = 0.42, plain = true })
+	end
+	haze(P, g + UP, clamp(R * 1.3, 4, 10), life * 0.8, { a = 0.5 })
+	dashes(P, g, UP, R * 0.8, life, { thick = clamp(0.5 / R + 0.03, 0.04, 0.1) })
+end
+
+-- ══ round a body: it rises from the floor ══
+local WARD: { [string]: (any, Vector3, number, number, number) -> () } = {}
+WARD.flame = function(P, g, R, h, life)
+	local n = some(P, 9)
+	for i = 1, n do
+		local d = round(i / n * 2 * pi + 0.4)
+		local tall = h * (0.5 + (i * 29 % 6) * 0.09)
+		blade(P, g + d * R, g + d * R * 0.86 + UP * tall, 1.8, life * (0.75 + (i % 3) * 0.12), { t0 = (i % 3) * 0.025, bend = d * 0.35, grow = true, move = UP * h * 0.35 })
+	end
+end
+WARD.bell = function(P, g, R, h, life)
+	local n = some(P, 6)
+	for i = 1, n do
+		local d = round(i / n * 2 * pi + 0.4)
+		blade(P, g + d * R, g + d * R * 0.4 + UP * h, 2.1, life, { bend = d * R * 0.42, grow = true })
+	end
+end
+WARD.hoop = function(P, g, R, h, life)
+	-- (three hoops up the body, each a turn on from the last)
+	local rows = if P.low then 2 else 3
+	for row = 1, rows do
+		local at = g + UP * h * (0.12 + 0.66 * (row - 1) / rows)
+		local r = R * (1.12 - 0.14 * row)
+		for i = 1, 4 do
+			local a, b = i / 4 * 2 * pi + row * 0.5, (i + 0.8) / 4 * 2 * pi + row * 0.5
+			local m = round((a + b) / 2)
+			blade(P, at + round(a) * r, at + round(b) * r, 1.3, life, { t0 = (row - 1) * 0.04, bend = m * r * (1 - cos((b - a) / 2)), move = UP * h * 0.22, thin = P.low })
+		end
+	end
+end
+WARD.hook = function(P, g, R, h, life)
+	local n = some(P, 6)
+	for i = 1, n do
+		local a = i / n * 2 * pi
+		local from, to = round(a), round(a + 1.7)
+		blade(P, g + from * R * 1.25 + UP * 0.3, g + to * R * 0.6 + UP * h * (0.35 + (i % 2) * 0.28), 2, life, { t0 = (i % 3) * 0.03, bend = (from + to) * R * 0.32, grow = true, fold = true, color = if i % 2 == 0 then P.hue:Lerp(P.deep, 0.3) else P.hue })
+	end
+end
+WARD.wind = function(P, g, R, h, life)
+	local n = some(P, 5)
+	for i = 1, n do
+		local a = i / n * 2 * pi
+		local low, mid, top = round(a), round(a + 1.5), round(a + 3)
+		blade(P, g + low * R, g + mid * R * 0.95 + UP * h * 0.48, 1.6, life * 0.9, { bend = (low + mid) * R * 0.3, grow = true, fold = true })
+		blade(P, g + mid * R * 0.95 + UP * h * 0.48, g + top * R * 0.7 + UP * h, 1.4, life, { t0 = 0.07, bend = (mid + top) * R * 0.3, grow = true, fold = true })
+	end
+end
+WARD.petal = function(P, g, R, h, life)
+	local n = some(P, 8)
+	for i = 1, n do
+		local d = round(i / n * 2 * pi + 0.4)
+		local wide = i % 2 == 0
+		blade(P, g + d * R * 0.35 + UP * 0.2, g + d * R * (if wide then 1.45 else 0.8) + UP * h * (if wide then 0.42 else 0.72), 2.1, life * 1.05, { t0 = if wide then 0.05 else 0, bend = (UP * -0.5 + d) * R * 0.2, grow = true })
+	end
+end
+function FxBody.ward(P: any, at: () -> Vector3, R: number, life: number, k: number)
+	R = clamp(R, 2.8, 12)
+	local base = at()
+	local g = X.onFloor(P, base, 0.1)
+	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P), life * 1.15)
+	haze(P, base + UP * 0.4, min(10, R * 2.4), life, { a = 0.4, follow = function()
+		local ok, now = pcall(at)
+		return if ok then now - base else Vector3.zero
+	end })
+	dashes(P, g, UP, R * 1.1, life, { thick = 0.09, color = P.hot, spin = 90, to = 2.4 })
+end
+
+function FxBody.beacon(P: any, at: Vector3, R: number, life: number, k: number)
+	local G = grow(P)
+	local g = X.onFloor(P, at, 0.1)
+	local how = hand(P)
+	local h = (7.5 + 3 * k) * G * (if how == "hook" then 0.7 else 1)
+	local x = (view())
+	-- the shaft: down out of the sky (an assassin's comes up out of the floor; a ranger's falls aslant)
+	local top = g + UP * h + (if how == "wind" then x * h * 0.35 else Vector3.zero)
+	local a, b = if how == "hook" then g else top, if how == "hook" then top else g
+	blade(P, a, b, (1.5 + 0.5 * k) * G, life, { grow = true })
+	if how == "hoop" then
+		for i = 1, if P.low then 1 else 3 do
+			dashes(P, g + UP * h * 0.24 * i, UP, 2.6 * G - i * 0.4, life * 0.8, { t0 = i * 0.03, thick = 0.09, spin = 240 })
+		end
+	end
+	local n = some(P, 6)
+	for i = 1, n do
+		local d = round(i / n * 2 * pi + 0.5)
+		local out = clamp(R * 0.7, 2, 6)
+		blade(P, g + d * 0.4, g + d * out + UP * (1.6 + 1 * k) * G * (if how == "petal" then 0.6 elseif how == "bell" then 1.3 else 1), 1.7, life * 0.8, { grow = true, bend = -UP * 0.7, thin = i % 2 == 0 })
+	end
+	haze(P, g + UP * 1.4, clamp(R * 1.5, 5, 10), life, { a = 0.5 })
+	dashes(P, g, UP, clamp(R, 2.5, 9), life, { thick = 0.07 })
+end
+
+-- ══ the moves without a play of their own: a body for each shape ══
+-- FxBody.shape(P, shape, list, wait): it lands on `list` `wait` seconds from now (client/FxHands.play)
+local SHAPE: { [string]: (any, { Vector3 }, number, number) -> () } = {}
+local later = X.later
+local function high(p: Vector3): Vector3
+	return p + UP * 1.2
+end
+local function facing(P: any, tilt: number, y: number?): CFrame
+	local at = P.at + UP * (y or 0.9)
+	return CFrame.lookAt(at, at + flat(P.dir)) * CFrame.Angles(0, 0, tilt)
+end
+local function lands(P: any, list: { Vector3 }, wait: number, k: number, f: (Vector3, number) -> ())
+	for i, at in list do
+		if i <= 3 then
+			later(wait + (i - 1) * 0.04, function()
+				f(at, if i == 1 then k else k * 0.7)
+			end)
+		end
+	end
+end
+-- a cut in front of you
+SHAPE.slash = function(P, list, wait, k)
+	FxBody.sweep(P, facing(P, -0.42), clamp(P.R, 6, 13), 0.34, k)
+	lands(P, list, wait, k * 0.8, function(at, q)
+		FxBody.touch(P, at, P.R * 0.6, q)
+	end)
+end
+-- a breath before you: one low sweep, a second further out
+SHAPE.cone = function(P, list, wait, k)
+	FxBody.muzzle(P, P.at, P.dir, k)
+	FxBody.sweep(P, facing(P, 0.06, 0.2), clamp(P.R * 0.55, 5, 11), 0.32, k * 0.8)
+	later(0.07, function()
+		FxBody.sweep(P, facing(P, -0.06, 0), clamp(P.R, 9, 20), 0.36, k)
+	end)
+end
+-- a wave runs out along the ground: crest after crest
+SHAPE.wave = function(P, list, wait, k)
+	FxBody.muzzle(P, P.at, P.dir, k)
+	local d = flat(P.dir)
+	local L = clamp(((list[1] or P.to) - P.at).Magnitude, 8, 40)
+	for i = 0, if P.low then 1 else 2 do
+		later(i * max(0.06, wait / 3), function()
+			local at = P.at + d * L * (0.12 + 0.36 * i) - UP * 0.8
+			FxBody.sweep(P, CFrame.lookAt(at, at + d) * CFrame.Angles(0, 0, 0.1), clamp(P.R * 0.7, 5, 11), 0.34, k * (0.8 + i * 0.15))
+		end)
+	end
+end
+-- let go, and where it lands
+SHAPE.projectile = function(P, list, wait, k)
+	FxBody.muzzle(P, P.at, P.dir, k)
+	lands(P, list, wait, k, function(at, q)
+		FxBody.touch(P, at, max(5, P.R * 0.7), q)
+	end)
+end
+SHAPE.volley, SHAPE.barrage, SHAPE.chain, SHAPE.piercer = SHAPE.projectile, SHAPE.projectile, SHAPE.projectile, SHAPE.projectile
+-- a line driven through
+SHAPE.lance = function(P, list, wait, k)
+	local d = (if list[1] then list[1] - P.at else P.dir)
+	FxBody.spear(P, high(P.at) + flat(d), high(P.at) + (if d.Magnitude > 3 then d else flat(P.dir) * 14), k)
+end
+SHAPE.needle = SHAPE.lance
+SHAPE.dash = SHAPE.lance
+-- out of the ground, or down onto it
+SHAPE.strike = function(P, list, wait, k)
+	if wait < 0.25 then
+		FxBody.muzzle(P, P.at, P.dir, k * 0.8)
+	end
+	lands(P, list, wait, k, function(at, q)
+		FxBody.touch(P, at, max(5, P.R * 0.7), q)
+	end)
+end
+SHAPE.smite = function(P, list, wait, k)
+	lands(P, list, wait, k, function(at, q)
+		FxBody.beacon(P, at, max(4, P.R * 0.7), 0.5, q * 1.2)
+		FxBody.touch(P, at, 5, q)
+	end)
+end
+SHAPE.pillar, SHAPE.storm, SHAPE.rain = SHAPE.smite, SHAPE.smite, SHAPE.smite
+SHAPE.nova = function(P, list, wait, k)
+	later(wait, function()
+		FxBody.wall(P, list[1] or P.at, P.R, k)
+	end)
+end
+SHAPE.shockwave, SHAPE.spikes, SHAPE.eruption = SHAPE.nova, SHAPE.nova, SHAPE.nova
+SHAPE.cataclysm = function(P, list, wait, k)
+	later(wait, function()
+		local at = list[1] or P.at
+		FxBody.wall(P, at, P.R, k * 1.2)
+		FxBody.beacon(P, at, P.R * 0.6, 0.6, k * 1.4)
+		FxBody.touch(P, at, P.R * 0.6, k)
+	end)
+end
+SHAPE.meteor, SHAPE.leap = SHAPE.cataclysm, SHAPE.cataclysm
+SHAPE.field = function(P, list, wait, k)
+	later(wait, function()
+		local at = list[1] or P.at
+		FxBody.wall(P, at, P.R * 0.85, k)
+		FxBody.beacon(P, at, P.R * 0.7, 0.6, k)
+	end)
+end
+SHAPE.implode, SHAPE.bind, SHAPE.curse, SHAPE.wall = SHAPE.field, SHAPE.field, SHAPE.field, SHAPE.field
+-- on whoever makes it
+SHAPE.ward = function(P, _list, _wait, k)
+	FxBody.ward(P, function()
+		return P.at + (if P.shift then P.shift() else Vector3.zero)
+	end, 3.4 + (P.tier or 1) * 0.15, 0.5, k)
+end
+SHAPE.dome = function(P, list, wait, k)
+	SHAPE.ward(P, list, wait, k)
+	FxBody.wall(P, P.at, P.R * 0.7, k * 0.6)
+end
+SHAPE.motes = function(P, list, wait, k)
+	SHAPE.ward(P, list, wait, k * 0.8)
+	for i, at in list do
+		if i <= 3 and (at - P.at).Magnitude > 3 then
+			FxBody.beacon(P, at, 4, 0.5, k * 0.6)
+		end
+	end
+end
+SHAPE.haste, SHAPE.taunt, SHAPE.orbit, SHAPE.construct, SHAPE.legion, SHAPE.cleanse, SHAPE.renew, SHAPE.aura = SHAPE.ward, SHAPE.dome, SHAPE.ward, SHAPE.ward, SHAPE.dome, SHAPE.motes, SHAPE.motes, SHAPE.dome
+SHAPE.blink = function(P, list, wait, k)
+	SHAPE.ward(P, list, wait, k * 0.7)
+	FxBody.touch(P, P.to or list[1] or P.at, 5, k)
+end
+FxBody.SHAPE = SHAPE
+function FxBody.shape(P: any, shape: string, list: { Vector3 }, wait: number)
+	local f = SHAPE[shape]
+	if f then
+		f(P, list, wait, 0.75 + 0.1 * (P.tier or 1))
+	end
+end
+
+return FxBody

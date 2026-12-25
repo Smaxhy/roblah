@@ -593,7 +593,7 @@ def beam_items(cam, b):
             w = b["w0"] + (b["w1"] - b["w0"]) * t
             tr = seq_at(b["transp"], t)
             if "implosion" in (b.get("tex") or ""):
-                tr = 1 - (1 - tr) * math.sin(math.pi * t)  # (a soft light stretched along it)
+                tr = 1 - (1 - tr) * math.exp(-((t - 0.5) / 0.1) ** 2 / 2)  # (the round glow, stretched along it: its light is all in its middle)
             col = cseq_at(b["color"], t)
             out.append((prev, q, w, tr, col, b))
         prev = q
@@ -620,10 +620,12 @@ def paint_beam(cv, cam, segs, texmap=None):
                scale=(1 - segs[0][3]) * min(1.6, 0.55 + b0["bright"] * 0.12), tint=segs[0][4], glow=0.7,
                emit=b0.get("light", 1), bright=(b0["bright"], 1 - segs[0][3]))
         return
+    soft = "implosion" in (b0.get("tex") or "")
+    narrow = 0.2 if soft else 1.0  # (and across it the same)
     def wide(g):
-        return float(max(1.0, g[2] / ((g[0][2] + g[1][2]) / 2) * cam.focal))
+        return float(max(1.0, g[2] * narrow / ((g[0][2] + g[1][2]) / 2) * cam.focal))
     most = max(wide(g) for g in segs)
-    pad = int(min(most, 200) + 6)
+    pad = int(min(most, 200) * (1.6 if soft else 1) + 6)
     xs = [q[0] for g in segs for q in g[:2]]
     ys = [q[1] for g in segs for q in g[:2]]
     x0, y0 = max(int(min(xs)) - pad, -40), max(int(min(ys)) - pad, -40)
@@ -640,8 +642,7 @@ def paint_beam(cv, cam, segs, texmap=None):
         if r > 0.8:
             d.ellipse((b[0] - x0 - r, b[1] - y0 - r, b[0] - x0 + r, b[1] - y0 + r), fill=c)
     b0 = segs[0][5]
-    soft = "implosion" in (b0.get("tex") or "")
-    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, min(most, 160) * (0.3 if soft else 0.1)))))
+    img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, min(most, 160) * (0.4 if soft else 0.1)))))
     if b0.get("light", 1) < 0.5 and not TRUE:
         cv.over(img, x0, y0, alpha_scale=1.0)
         return

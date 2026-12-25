@@ -7,7 +7,7 @@
 	  calls    every few minutes two tasks call at once. What isn't done in time is LOST: gone for
 	           this arc, and the boss is stronger for each (Scaling.ISLAND.toll)
 	  the lord four parts. SPLIT (second and last): three hives or vents, far apart, held at the same
-	           time, or it drinks its Health back. MARKS all through: one that has to be carried away
+	           time, or it goes wild for a while (never any Health back). MARKS all through: one that has to be carried away
 	           from everybody, one that has to be shared by many. In the last part the ground closes in
 
 		Hard.install(ctx) -> X      ctx: what IslandOps shares (below)
@@ -244,7 +244,11 @@ function Hard.install(c: any): any
 		end
 	end
 	function X.share(fight: any): number
-		return N.dance[if fight.m.hum.Health <= fight.m.hum.MaxHealth * 0.45 then 2 else 1]
+		return N.dance[if fight.m.hum.Health <= fight.m.hum.MaxHealth * 0.45 then 2 else 1] * (if X.wild(fight) then N.frenzy.dmg else 1)
+	end
+	-- (a split was lost: it is wild for a while)
+	function X.wild(fight: any): boolean
+		return (fight.wildUntil or 0) > os.clock()
 	end
 
 	-- SPLIT: three places at once
@@ -301,8 +305,15 @@ function Hard.install(c: any): any
 				m.exposedUntil, m.exposeMult = now + 6, 1.35
 				note("CUT OFF", "It staggers. Hit it now.", "good", 5)
 			else
-				m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * N.heal)
-				note("IT DRINKS", string.format("They weren't held together. It has %d%% of its Health back.", N.heal * 100), "danger", 5)
+				-- (its own blows: MonsterAI's empowered; its dances and marks: X.share, X.wild)
+				fight.wildUntil = now + N.frenzy.time
+				m.empoweredUntil = fight.wildUntil
+				m.model:SetAttribute("Empowered", true)
+				if m.baseSpeed then
+					m.hum.WalkSpeed = m.baseSpeed * 1.2
+				end
+				fight.castAt = math.min(fight.castAt or math.huge, now + 3)
+				note("FURIOUS", "They weren't held together. Keep back until it calms.", "danger", 5)
 			end
 		end
 	end

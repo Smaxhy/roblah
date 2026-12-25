@@ -295,7 +295,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			self:render()
 		end)
 		-- (UI/Motion) a tab lifts under the pointer and squashes when pressed
-		Motion.attach(b, { hover = 1.05, press = 0.92 })
+		Motion.attach(b, { press = 0.92 })
 		-- (the lit tab is marked, not read off its colour: that is mid-tween just after a press)
 		b.MouseEnter:Connect(function()
 			if b.BackgroundTransparency < 1 and not b:GetAttribute("Lit") then
@@ -808,12 +808,12 @@ end
 local MORE = {
 	{ head = "This life" },
 
-	-- (BitLeveling: Gear is in the Hunter hub, client/App's HUNTER HUB; the other packs keep it here)
 	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armor: what you wear into a Gate.", life = "Gear" },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
 	{ id = "places", name = "My places", icon = "act.house", line = "Your home, your buildings, and who is waiting for you there.", action = "openPlaces", hunter = true },
 
+	{ id = "auction", name = "Auction House", icon = "act.shop", line = "Buy from and sell to players on every server.", action = "openAuctionHouse", hunter = true },
 	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.shield"},
     {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},
     {id="reopenTimeline",name="Restore Gates",line="End the rewritten timeline.",action="reopenTimeline",hunter=true,icon="misc.year"},
@@ -1865,7 +1865,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 				ZIndex = 5,
 				Parent = bar,
 			}, { Kit.corner(5), Kit.padding(2, 4, 2, 4) })
-			Motion.attach(b, { hover = 1.03, press = 0.95 })
+			Motion.attach(b, { press = 0.95 })
 			-- what it gives, in the numbers this life would really get
 			local gives = ""
 			if act.scene then

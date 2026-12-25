@@ -250,7 +250,7 @@ local function tile(parent: Instance, order: number, opts)
 		Tip.attach(btn, opts.name, opts.tipBody)
 	end
 	if enabled and opts.onClick then
-		Motion.attach(btn, { hover = 1.02, press = 0.96 })
+		Motion.attach(btn, { press = 0.96 })
 		btn.MouseEnter:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })
 		end)
@@ -736,7 +736,7 @@ local function card(parent: Instance, order: number, opts)
 		Tip.attach(btn, opts.name, opts.tipBody)
 	end
 	if enabled and opts.onClick then
-		Motion.attach(btn, { hover = 1.01, press = 0.97 })
+		Motion.attach(btn, { press = 0.97 })
 		btn.MouseEnter:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })
 		end)

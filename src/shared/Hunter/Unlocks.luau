@@ -8,6 +8,7 @@
 	            unlocked whole when a life of that class reaches that rank: its armour, top, boots,
 	            gloves, helm and back piece (a short moment says so: server/HunterLive)
 	  age       a life reaching an age (a school uniform at 6, a suit at 18)
+	  crown     a Monarch's outfit (Hunter/CrownSets): holding that crown, once, in any life
 	  career    a life working that job (a medic's coat, a chef's whites)
 	  quest     a Journal quest done (Games/BitLeveling/JourneyQuests): the showpieces
 	  shop      an accessory bought in a life's shop (it's a charm there, with its stats)
@@ -193,6 +194,12 @@ local function ruleOf(field: string, id: any): any
 	if starterSet[field] and starterSet[field][sid] then
 		return { free = true, starter = true }
 	end
+	if string.sub(sid, 1, 4) == "mon_" then
+		local m = Looks.crownSet(string.sub(sid, 5))
+		if m then
+			return { crown = m.id, crownName = m.name }
+		end
+	end
 	local special = SPECIAL[field] and SPECIAL[field][sid]
 	if special then
 		return table.clone(special)
@@ -300,6 +307,10 @@ function Unlocks.setKey(cls: string, rank: any): string
 	return "r6set:" .. cls .. ":" .. tostring(letter)
 end
 
+function Unlocks.crownKey(id: string): string
+	return "r6set:crown:" .. tostring(id)
+end
+
 function Unlocks.owns(owned: any, field: string, id: any): boolean
 	if not GATED[field] or id == nil then
 		return true
@@ -321,6 +332,9 @@ end
 function Unlocks.why(rule: any): string
 	if rule.free then
 		return "Free"
+	end
+	if rule.crown then
+		return "Become the " .. rule.crownName
 	end
 	local parts = {}
 	if rule.rank then
@@ -350,6 +364,9 @@ end
 function Unlocks.short(rule: any): string
 	if rule.free then
 		return "Free"
+	end
+	if rule.crown then
+		return "Become the " .. rule.crownName
 	end
 	local way
 	if rule.rank then
@@ -405,12 +422,23 @@ function Unlocks.grant(owned: any, info: any): ({ any }, { any })
 			end
 		end
 	end
+	-- the crown held: its whole outfit, for good (said by the crowning itself, not by a notice)
+	local crown = Looks.crownSet(info.crown)
+	if crown and not owned[Unlocks.crownKey(crown.id)] then
+		owned[Unlocks.crownKey(crown.id)] = true
+		for _, f in SET_FIELDS do
+			local id = crown.look[f]
+			if id ~= nil and id ~= "none" and not Unlocks.rule(f, id).free then
+				owned[Unlocks.key(f, id)] = true
+			end
+		end
+	end
 	-- every other piece whose way the life has met
 	for _, f in Unlocks.FIELDS do
 		local list = Looks[Looks.FIELDS[f]]
 		for _, d in list or {} do
 			local r = Unlocks.rule(f, d.id)
-			if not r.free and not r.set and not owned[Unlocks.key(f, d.id)] then
+			if not r.free and not r.set and not r.crown and not owned[Unlocks.key(f, d.id)] then
 				local met = (r.rank ~= nil and r.class == nil and rank >= r.rank)
 					or (r.rank ~= nil and r.class ~= nil and r.class == info.class and rank >= r.rank)
 					or (r.age ~= nil and (tonumber(info.age) or 0) >= r.age)

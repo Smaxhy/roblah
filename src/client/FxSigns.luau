@@ -14,6 +14,7 @@
 	Built from client/FxPieces only, so all of it is pooled, capped, lighter on Low and for others. Nothing
 	here hits anybody: when and how wide a move lands is the server's (server/HunterLive).
 ]]
+local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local FxSigns = {}
@@ -1423,7 +1424,7 @@ S.rebirth = {
 local function safely(P: any, what: string, f: (...any) -> any, ...: any): any
 	local got = table.pack(pcall(f, ...))
 	if not got[1] then
-		warn("[FxSigns] " .. tostring(P.I and P.I.def.id) .. " " .. what .. ": " .. tostring(got[2]))
+		Watch.fail(tostring(P.I and P.I.def.id) .. " " .. what, got[2])
 		return nil
 	end
 	return got[2]

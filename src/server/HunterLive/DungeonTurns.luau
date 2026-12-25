@@ -54,9 +54,11 @@ Turns.TUNE = {
 	own = 0.7, -- (how often a Gate with a single hall to give has the place's own in it; with two or more, always)
 	bossOwn = 0.4, -- (of the bosses' rooms that have something in them: the place's own, where it has one for that)
 	bossOdds = 0.35, -- (a boss's room with something to use in it)
-	keg = { reach = 15, share = 0.42, big = 0.14, boss = 0.03, speed = 62, far = 46, n = 5 },
+	-- (farBoss: how far one rolls in a boss's hall, which is a big one: a keg kicked at it gets there)
+	keg = { reach = 15, share = 0.42, big = 0.14, boss = 0.035, speed = 62, far = 46, farBoss = 95, n = 5 },
+	bossMost = 0.15, bossLeft = 0.01, -- (of a boss, all that a hall's things ever take off it; and they never take the last of it)
 	runaways = { n = 9, stay = 16, speed = 13, near = 5, pay = 3 },
-	statue = { wake = 13, health = 0.4 },
+	statue = { wake = 13, brittle = 2.5 },
 	gilded = { hp = 1.6, pieces = 4 },
 	momentum = { within = 6, need = 3, reach = 20, share = 0.3, big = 0.1 },
 	gong = { stop = 3.4, rest = 9, rings = 3, boss = 1.4 },
@@ -332,19 +334,6 @@ function Turns.install(X: any): any
 	end
 	-- everything within reach: a share of its Health (a champion's less, a boss's a sliver), as
 	-- blows of whoever did it, so the kill is theirs
-	local function blast(room: any, at: Vector3, reach: number, share: number, big: number, boss: number?, by: any?): number
-		local n = 0
-		for _, m in alive(room) do
-			if flat(posOf(m), at) <= reach + ((m.def.size or 1) - 1) * 2 then
-				local k = if m.boss or m.mid then boss or 0 elseif m.elite or m.turned then big else share
-				if k > 0 then
-					n += 1
-					X.hurt(m, m.hum.MaxHealth * k, by)
-				end
-			end
-		end
-		return n
-	end
 	local function hush(m: any, untilT: number)
 		m.busyUntil = math.max(m.busyUntil or 0, untilT)
 		m.cool = math.max(m.cool or 0, untilT + 0.2)
@@ -352,6 +341,38 @@ function Turns.install(X: any): any
 		if m.model.PrimaryPart and not m.boss then
 			m.lureAt, m.lureUntil = m.model.PrimaryPart.Position, math.max(m.lureUntil or 0, untilT)
 		end
+	end
+	-- a boss: a clear bite, whatever the rank of whoever did it (as a blow of theirs it was cut to nearly
+	-- nothing by the ceiling one blow has: Scaling.landed), and it reels for a moment
+	local function bite(inst: any, m: any, share: number, by: any?)
+		local max = m.hum.MaxHealth
+		local n = math.min(max * share, max * T.bossMost - (m.turnBit or 0), m.hum.Health - max * T.bossLeft)
+		if n <= 0 then
+			return
+		end
+		m.turnBit = (m.turnBit or 0) + n
+		X.hurt(m, n, by, true)
+		hush(m, os.clock() + 0.7)
+		if inst then
+			boom(posOf(m) + V3(0, 3, 0), 10 + (m.def.size or 1) * 3, rgb(255, 206, 96), inst, "pop")
+		end
+	end
+	local function blast(room: any, at: Vector3, reach: number, share: number, big: number, boss: number?, by: any?, inst: any?): number
+		local n = 0
+		for _, m in alive(room) do
+			if flat(posOf(m), at) <= reach + ((m.def.size or 1) - 1) * 2 then
+				local k = if m.boss or m.mid then boss or 0 elseif m.elite or m.turned then big else share
+				if k > 0 then
+					n += 1
+					if m.boss or m.mid then
+						bite(inst, m, k, by)
+					else
+						X.hurt(m, m.hum.MaxHealth * k, by)
+					end
+				end
+			end
+		end
+		return n
 	end
 	-- n open spots well apart, not on top of anybody who has just come in
 	local function spots(room: any, n: number, gap: number): { Vector3 }
@@ -477,7 +498,7 @@ function Turns.install(X: any): any
 				boom(keg.at + V3(0, 2, 0), T.keg.reach, rgb(90, 220, 255), inst)
 				keg.body:Destroy()
 				keg.band:Destroy()
-				blast(room, keg.at, T.keg.reach, T.keg.share, T.keg.big, T.keg.boss, keg.by)
+				blast(room, keg.at, T.keg.reach, T.keg.share, T.keg.big, T.keg.boss, keg.by, inst)
 				-- (one sets off another)
 				for _, o in turn.kegs do
 					if not o.gone and flat(o.at, keg.at) < T.keg.reach * 0.7 then
@@ -491,6 +512,7 @@ function Turns.install(X: any): any
 					end
 				end
 			end
+			local far = if turn.boss then T.keg.farBoss else T.keg.far
 			for _, keg in turn.kegs do
 				if keg.gone then
 					continue
@@ -505,7 +527,7 @@ function Turns.install(X: any): any
 						local best, bd = nil, 0.55
 						for _, m in alive(room) do
 							local to = V3(posOf(m).X - keg.at.X, 0, posOf(m).Z - keg.at.Z)
-							if to.Magnitude > 1 and to.Magnitude < T.keg.far and to.Unit:Dot(keg.dir) > bd then
+							if to.Magnitude > 1 and to.Magnitude < far and to.Unit:Dot(keg.dir) > bd then
 								best, bd = to.Unit, to.Unit:Dot(keg.dir)
 							end
 						end
@@ -521,7 +543,7 @@ function Turns.install(X: any): any
 						go -= s
 						keg.went += s
 						keg.at += keg.dir * s
-						local met = keg.went > T.keg.far or not inside(room, keg.at)
+						local met = keg.went > far or not inside(room, keg.at)
 						for _, m in alive(room) do
 							met = met or flat(posOf(m), keg.at) < 4 + (m.def.size or 1)
 						end
@@ -586,21 +608,21 @@ function Turns.install(X: any): any
 	}
 
 	-- ── STATUES: every other one is stone until it wakes, and stone breaks easily ──
+	-- (it has all its Health and every blow counts for more while it's stone. It used to stand there with
+	-- less and get the rest back as it woke, and foes that "keep healing" was the owner's complaint)
 	G.statues = {
 		wake = function(inst: any, room: any, turn: any, now: number)
 			turn.list = {}
 			for k, m in plain(room) do
 				if k % 2 == 0 then
-					local full = m.hum.MaxHealth
-					m.hum.Health = full * T.statue.health
-					m.lastHp = m.hum.Health
+					m.exposeMult, m.exposedUntil = T.statue.brittle, now + T.statue.wake + #turn.list * 0.4
 					hush(m, now + T.statue.wake)
 					m.lureAt, m.lureUntil = posOf(m), now + T.statue.wake
 					local hl = Instance.new("Highlight")
 					hl.Name = "TurnGlow"
 					hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.15, rgb(230, 230, 240)
 					hl.Parent = m.model
-					table.insert(turn.list, { m = m, full = full, at = now + T.statue.wake + #turn.list * 0.4 })
+					table.insert(turn.list, { m = m, at = now + T.statue.wake + #turn.list * 0.4 })
 				end
 			end
 		end,
@@ -616,9 +638,8 @@ function Turns.install(X: any): any
 					s.done = true
 					s.m.lureUntil = 0
 					unname(s.m)
-					-- (awake: what it had lost as stone it keeps, the rest of it comes back)
-					s.m.hum.Health = math.min(s.full, s.m.hum.Health + s.full * (1 - T.statue.health))
-					s.m.lastHp = s.m.hum.Health
+					-- (awake: it is as hurt as you left it, and no longer brittle)
+					s.m.exposedUntil = 0
 					boom(posOf(s.m), 5, rgb(190, 190, 200), inst, "crack")
 				else
 					hush(s.m, s.at)

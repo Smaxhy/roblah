@@ -51,6 +51,7 @@ function Estate.year(sim: any, life: any, report: any)
 end
 
 function Estate.view(sim: any, life: any): any?
+	Assets.adopt(life)
 	local licensed = life.flags and life.flags.licensed
 	local owns = type(life.estate) == "table" and (next(life.estate.owned or {}) ~= nil or next(life.estate.relics or {}) ~= nil)
 	if not licensed and not owns then

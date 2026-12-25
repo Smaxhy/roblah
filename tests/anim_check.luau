@@ -1001,6 +1001,57 @@ do
 		end
 		check(most > 15, "its legs stride, the late ones too", string.format("%.0f degrees", most))
 	end
+	-- out of the world and back in (streamed out, a Gate, a ride): walking again with no blow struck
+	local function strides(what: string)
+		for _ = 1, 40 do
+			PlayerAnim.step(DT)
+		end
+		local q = PlayerAnim.tracked[body]
+		local most = 0
+		if q then
+			q.sim = { fwd = 16, side = 0, vy = 0, yaw = 0, grounded = true }
+			for _ = 1, 60 do
+				PlayerAnim.step(DT)
+				for _, name in { "Left Hip", "Right Hip" } do
+					local hip = q.motors[name]
+					if hip and hip:IsDescendantOf(body) then
+						local _, turned = (q.base[name]:Inverse() * hip.C0):ToAxisAngle()
+						most = math.max(most, math.deg(math.abs(turned)))
+					end
+				end
+			end
+		end
+		check(most > 15, what, string.format("%.0f degrees", most))
+	end
+	body.Parent = nil
+	for _ = 1, 5 do
+		PlayerAnim.step(DT)
+	end
+	check(PlayerAnim.tracked[body] == nil, "out of the world: let go")
+	body.Parent = world
+	strides("back in the world: it walks again by itself")
+	-- an outfit that brings new joints
+	for _, x in parts do
+		local new = x.m:Clone()
+		x.m.Parent = nil
+		new.Parent = x.home
+	end
+	strides("new joints (a new outfit): it still walks")
+	-- a turn a flight left on the hips
+	for _, name in { "Left Hip", "Right Hip" } do
+		pcall(function()
+			PlayerAnim.tracked[body].motors[name].Transform = CFrame.Angles(0, 0, 0.5)
+		end)
+	end
+	strides("a turn left on the hips by a flight: put back, and it still walks")
+	-- one body whose pose fails, and the others
+	local bad = R6Rig.build({}, { name = "Bad" })
+	bad.Parent = world
+	local tb = PlayerAnim.attach(bad)
+	tb.w = nil
+	strides("another body's pose fails: this one still walks")
+	check(PlayerAnim.health.errors > 0 and PlayerAnim.health.stiff == 0, "and it is counted for Studio's checks", PlayerAnim.health.errors)
+	PlayerAnim.release(bad)
 	PlayerAnim.release(body)
 end
 

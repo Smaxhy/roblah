@@ -888,6 +888,18 @@ function Dungeon.install(L: any)
 		return session and session.profile and session.profile.Data and session.profile.Data.life, session
 	end
 
+	-- what a fall with no help costs: the life, or one of two (Easy)
+	function G.fallCosts(player: Player, whose: string): string
+		local life = lifeOfPlayer(player)
+		local ok, lives = pcall(function()
+			return sim:livesOf(life)
+		end)
+		if ok and lives and lives.left > 1 then
+			return if whose == "their" then "they lose one of their lives" else "you lose one of your lives"
+		end
+		return if whose == "their" then "their life ends" else "this life ends"
+	end
+
 	-- everyone still on their feet in a dungeon
 	local function standing(inst: any): { Player }
 		local out = {}
@@ -4448,8 +4460,29 @@ function Dungeon.install(L: any)
 	D.finish = finish
 
 	-- back outside: to the city's streets if that is where they came from, else to their life
-	local function putOutside(player: Player)
+	-- WHAT YOU GOT: the one card everybody gets outside, however they left (client/UI/GateCard). It's
+	-- counted before they are moved, and said once they stand outside. how: only where the Gate's own
+	-- state doesn't say it (carried out while the others fight on)
+	local function gotCard(inst: any, player: Player, how: string?): any
+		if not inst or not L.haul or inst.dream then
+			return nil
+		end
+		local life = lifeOfPlayer(player)
+		if not life or not life.alive then
+			return nil -- (YOU DIED has the screen)
+		end
+		local way = how or (if inst.players[player] == "fled" then "out" elseif inst.state == "won" then "cleared" elseif inst.state == "lost" then "lost" elseif inst.state == "fled" then "out" else "shut")
+		local ok, card = pcall(L.haul.out, inst, player, way)
+		if not ok then
+			warn("[Dungeon] what they got: " .. tostring(card))
+			card = { id = inst.id, how = way, title = inst.title, rank = inst.rank } -- (the card says that much, never nothing)
+		end
+		card.fx = "gotOut"
+		return card
+	end
+	local function putOutside(player: Player, how: string?)
 		local from = byPlayer[player]
+		local card = gotCard(from, player, how)
 		byPlayer[player] = nil
 		local session = S.sessions[player]
 		local w = L.walking[player]
@@ -4481,6 +4514,9 @@ function Dungeon.install(L: any)
 		wasWalking[player] = nil
 		if player.Parent then
 			L.event:FireClient(player, { dungeon = false })
+			if card then
+				L.event:FireClient(player, card)
+			end
 			local N = from and from.state == "won" and S.HunterLive.gates and S.HunterLive.gates.next
 			if N and N.road then
 				pcall(N.road, player)
@@ -5142,6 +5178,11 @@ function Dungeon.install(L: any)
 			end
 			-- still standing in a Gate that is over: they leave it for the next one
 			was = wasWalking[player]
+			-- (straight on to the next one: the card for this one waits for them outside)
+			local card = gotCard(old, player)
+			if card then
+				L.event:FireClient(player, card)
+			end
 			old.players[player] = nil
 			byPlayer[player] = nil
 			if next(old.players) == nil then
@@ -5204,7 +5245,7 @@ function Dungeon.install(L: any)
 		-- (down, with the others still fighting: you wait for a hand up; nobody walks out of it)
 		if inst.players[player] == "down" then
 			local left = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock()))
-			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", left, if safeGate(inst) then "you are pulled out, alive" else "this life ends"), tone = "danger" })
+			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", left, if safeGate(inst) then "you are pulled out, alive" else G.fallCosts(player, "your")), tone = "danger" })
 			return
 		end
 		inst.players[player] = "fled"
@@ -6532,8 +6573,8 @@ function Dungeon.install(L: any)
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
 		local safe = safeGate(inst)
-		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else "their life ends"), "danger")
-		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else "this life ends"), tone = "danger" })
+		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else G.fallCosts(player, "their")), "danger")
+		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else G.fallCosts(player, "your")), tone = "danger" })
 		-- (nobody came: the life ends where it fell; a practice Gate only pulls you out)
 		inst.downAt = inst.downAt or {}
 		local at0 = os.clock()
@@ -6554,7 +6595,7 @@ function Dungeon.install(L: any)
 			-- (a practice Gate: carried out, alive)
 			inst.players[player] = "fled"
 			G.sendResults(inst, player, "fled")
-			putOutside(player)
+			putOutside(player, "lost")
 			tell(inst)
 			return
 		end
@@ -6575,7 +6616,7 @@ function Dungeon.install(L: any)
 			res.toast = "You got back up. This was one of your lives."
 			S.pushTo(player, res)
 			G.sendResults(inst, player, "fled")
-			putOutside(player)
+			putOutside(player, "lost")
 			tell(inst)
 			return
 		end
@@ -6924,6 +6965,11 @@ function Dungeon.install(L: any)
 			else
 				warn("[Dungeon] haul: " .. tostring(c))
 			end
+			-- (lost, or left: no grade, but what they have from it all the same)
+			if inst.done and not out.clear then
+				local okN, haul = pcall(L.haul.now, inst, player)
+				out.got = if okN then haul else nil
+			end
 		end
 		local c = inst.carried and inst.carried[player]
 		if c then
@@ -6986,7 +7032,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		if down and not inst.done then
-			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or %s", BLEED_OUT, if safeGate(inst) then "you are pulled out" else "this life ends") else "You're down"
+			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or %s", BLEED_OUT, if safeGate(inst) then "you are pulled out" else G.fallCosts(player, "your")) else "You're down"
 		end
 		if inst.done then
 			out.results = G.results(inst, player)
@@ -7408,9 +7454,9 @@ function Dungeon.install(L: any)
 				return if id then "the " .. string.gsub(id, "_", " ") else "the others"
 			end,
 			-- (the turns': a blow of whoever set it off, a stone from the roof, and a sight for this Gate alone)
-			hurt = function(m: any, amount: number, player: any?)
+			hurt = function(m: any, amount: number, player: any?, exact: boolean?)
 				local life = player and lifeOfPlayer(player)
-				if life and L.hurt and pcall(L.hurt, m, amount, life, nil, true) then
+				if life and L.hurt and pcall(L.hurt, m, amount, life, nil, true, nil, nil, nil, nil, exact) then
 					return
 				end
 				m.hum.Health = math.max(0, m.hum.Health - amount)
@@ -7471,6 +7517,25 @@ function Dungeon.install(L: any)
 			end
 			if not inst.done and stepAllies(inst) then
 				tell(inst)
+			end
+			-- (whatever came into their bag since, from anything in here: one small line each)
+			if L.haul and now >= (inst.haulAt or 0) then
+				inst.haulAt = now + 0.4
+				for player in inst.players do
+					if byPlayer[player] == inst and player.Parent then
+						local w = L.walking[player]
+						local ok, news = pcall(L.haul.tick, inst, player, w and w.potions)
+						if ok and news then
+							news.fx = "got"
+							L.event:FireClient(player, news)
+							if inst.done then
+								L.event:FireClient(player, { dungeon = viewOf(inst, player) }) -- (its plate counts it too)
+							end
+						elseif not ok then
+							warn("[Dungeon] picked up: " .. tostring(news))
+						end
+					end
+				end
 			end
 			if inst.done then
 				if inst.freeUntil then
