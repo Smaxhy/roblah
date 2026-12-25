@@ -56,6 +56,20 @@ FxShipped.TEX = {
 }
 local TEX = FxShipped.TEX
 
+-- ── a colour stays a colour on any floor ──
+-- Light that is only added (LightEmission 1) burns out to white over a cream hall or a street at noon, and
+-- a strong Brightness does the same to the colour itself. So white heat is added, as ever, and a colour
+-- covers most of what is behind it at a brightness it survives. On a dark floor both look the same.
+local function depth(c: Color3): number
+	local top = max(c.R, c.G, c.B)
+	return if top > 0 then (top - min(c.R, c.G, c.B)) / top else 0
+end
+function FxShipped.mix(c0: Color3, c1: Color3?, bright: number): (number, number)
+	local k = clamp(((depth(c0) + depth(c1 or c0)) / 2 - 0.25) / 0.35, 0, 1)
+	return 1 - 0.68 * k, bright * (1 - k) + min(bright, 2) * k
+end
+local mix = FxShipped.mix
+
 -- each picture: how it is drawn. t = the texture; fit = its size against ours; long = drawn out along
 -- its way (Squash); n = how many cross in the middle (rays); k = the kind of plane
 local KIND: { [string]: any } = {
@@ -375,9 +389,13 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 	local ok = Watch.try("the picture " .. tex, function()
 		local pe = r.pe
 		pe.Color = ColorSequence.new(c0, c1)
-		pe.LightEmission = glowK
 		pe.LightInfluence = if dark or soft then 1 else 0
-		pe.Brightness = if dark or soft then 1 else clamp((o.bright or 1) * 1.3, 1, 8)
+		if dark or soft then
+			pe.LightEmission, pe.Brightness = glowK, 1
+		else
+			local le, br = mix(c0, c1, clamp((o.bright or 1) * 1.3, 1, 8))
+			pe.LightEmission, pe.Brightness = min(glowK, le), br
+		end
 		local fit = set.fit or D.fit or 1
 		-- (a long picture: as tall as its long side, drawn thin by Squash)
 		local long = set.long or 0
@@ -434,8 +452,8 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 	local ok = Watch.try("the picture " .. tex, function()
 		local bm = l.beam
 		bm.Color = ColorSequence.new(c0)
-		bm.LightEmission, bm.LightInfluence = 1, 0
-		bm.Brightness = clamp((o.bright or 1) * 1.3, 1, 8)
+		bm.LightInfluence = 0
+		bm.LightEmission, bm.Brightness = mix(c0, c1, clamp((o.bright or 1) * 1.3, 1, 8))
 		bm.Segments = 1
 		bm.CurveSize0, bm.CurveSize1 = 0, 0
 		bm.ZOffset = 0.4
@@ -456,7 +474,7 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 			local a = turn + math.rad(tonumber(o.spin) or 0) * age
 			d = if c then c.RightVector * cos(a) - c.UpVector * sin(a) else V(1, 0, 0)
 		end
-		local size = max(0.02, at(o.size, k, 1) * fit)
+		local size = clamp(at(o.size, k, 1) * fit, 0.02, 10) -- (a Beam is never wider than ten studs)
 		local L = size * (if long then long else aspect)
 		local p = o.at + (if o.follow then o.follow() else Vector3.zero)
 		l.a.CFrame, l.b.CFrame = along(p - d * L / 2, d), along(p + d * L / 2, d)
@@ -574,9 +592,12 @@ local function light(l: any, o: any, segs: number, c0: Color3?, c1: Color3?)
 	local bm = l.beam
 	bm.Color = ColorSequence.new(c0 or o.color or WHITE, c1 or c0 or o.color or WHITE)
 	local lit = not o.dark and (o.bright or 0) > 0
-	bm.LightEmission = if lit then 1 else 0
 	bm.LightInfluence = if o.dark then 1 else 0
-	bm.Brightness = if lit then clamp(o.bright * 1.3, 1, 8) else 1
+	if lit then
+		bm.LightEmission, bm.Brightness = mix(c0 or o.color or WHITE, c1 or c0 or o.color or WHITE, clamp(o.bright * 1.3, 1, 8))
+	else
+		bm.LightEmission, bm.Brightness = 0, 1
+	end
 	bm.Segments = segs
 	bm.Transparency = NumberSequence.new(1)
 	bm.Enabled = true
@@ -643,7 +664,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * 0.5 * 0.93
-			local w = clamp(size * (D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
+			local w = clamp(size * (o.thick or D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
 			local mid = pos + (if o.follow then o.follow() else Vector3.zero)
 			local turn = a0 + math.rad(o.spin or 0) * age
 			local c = 4 / 3 * math.tan(span / 4) * r

@@ -18,6 +18,7 @@
 ]]
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
+local Body: any = require(script.Parent:WaitForChild("FxBody"))
 local Signs: any = require(script.Parent:WaitForChild("FxSigns"))
 local FxHands = {}
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
@@ -621,6 +622,10 @@ function FxHands.land(I: any, at: Vector3, r: number, k: number)
 	local _, _, side = FxHands.wayOf(I.def.id)
 	P.turn = side
 	FxMoves.CLASS[P.class].hit(P, at, { dir = P.dir })
+	Body.touch(P, at, max(3.5, P.R), clamp(k, 0.5, 1.5))
+	if k >= 0.8 and P.R > 4 then
+		Body.wall(P, at, P.R, clamp(k * 0.7, 0.5, 1.1))
+	end
 	if k >= 0.8 then
 		if k >= 1 then
 			darkBeat(P, at)
@@ -651,6 +656,7 @@ function FxHands.kit(K: any): any
 	T.sign = function(d: any, I: any): boolean
 		return Signs.beat(of(I), d, I, T)
 	end
+	T.lookOf, T.Body = of, Body
 	T.land = FxHands.land
 	T.impactBeat = function(I: any, at: Vector3, k: number?)
 		FxHands.land(I, at, of(I).R, k or 1)
@@ -658,12 +664,16 @@ function FxHands.kit(K: any): any
 	-- something small touched: a point and a few needles
 	T.small = function(I: any, at: Vector3)
 		local L = of(I)
+		Body.touch(L, at - UP * 0.4, 3.4, 0.55)
 		X.core(L, at + UP * 0.5, 1.5 + L.tier * 0.12, { rays = 0.6 })
 		X.sparks(L, at + UP * 0.5, 2.6, { n = 7 * L.q })
 	end
 	T.ring = function(at: Vector3, r0: number, r1: number, color: Color3, _life: number?, n: number?, _h: number?)
 		local L = look(color)
 		X.ring(L, at, max(r0, r1) * 0.92, { inward = r1 < r0 })
+		if r1 > r0 then
+			Body.wall(L, at, r1 * 0.92, clamp((_h or 1) * 0.6, 0.4, 1.3))
+		end
 		if r1 > r0 and (n or 0) >= 14 then
 			X.sparks(L, at + UP * 0.6, r1 * 0.5, { n = 14 * L.q })
 		end
@@ -674,34 +684,36 @@ function FxHands.kit(K: any): any
 	-- a stroke of light from a to b, and its thin line left hanging
 	T.slash = function(a: Vector3, b: Vector3, color: Color3, w: number, life: number?)
 		local L = look(color)
-		local t = max(0.16, life or 0.2)
-		X.line(L, a, b, 0.04, w * 0.75, t, { grow = true, fold = true, color = L.hue, color1 = L.hot, bright = 5 })
-		X.line(L, a, b, 0.02, w * 0.26, t * 1.5, { grow = true, linger = true, color = L.hot, color1 = WHITE, bright = 7, tr = 0.1 })
+		local t = max(0.2, life or 0.2)
+		local way = b - a
+		if way.Magnitude > 4 and w >= 0.45 and math.abs(way.Unit.Y) < 0.6 then
+			-- (one that runs along the ground, away from you: client/FxBody's spear, or it hides behind your back)
+			Body.spear(L, a, b, clamp(w, 0.5, 1.5))
+			return
+		end
+		X.line(L, a, b, 0.06, clamp(w * 1.5, 0.4, 0.95), t, { grow = true, fold = true, color = L.hue, color1 = L.hue, bright = 2 })
+		X.line(L, a, b, 0.03, clamp(w * 0.5, 0.16, 0.45), t * 1.3, { grow = true, linger = true, color = L.hot, color1 = WHITE, bright = 7, tr = 0.05 })
+		if way.Magnitude > 8 and w >= 0.6 and way.Unit.Y < -0.6 then
+			Body.beacon(L, b, 3, t * 1.4, clamp(w * 0.6, 0.4, 1.2))
+		end
 	end
 	-- a swung edge: its arc from one tip over the middle to the other, thin at both ends
 	T.crescent = function(cf: CFrame, r: number, color: Color3, life: number, _pieces: number?, w: number?)
 		local L = look(color)
-		local wide = clamp((w or 0.6) * 1.3, 0.5, 2.2)
-		local c, right, ahead = cf.Position, cf.RightVector, cf.LookVector
+		Body.sweep(L, cf, r, life, clamp(w or 0.6, 0.4, 1.6))
 		local function on(a: number): Vector3
-			return c + (right * sin(a) + ahead * cos(a)) * r
+			return cf.Position + (cf.RightVector * sin(a) + cf.LookVector * cos(a)) * r
 		end
-		local a0, a1, mid = on(-1.35), on(1.35), on(0.12)
-		for i, layer in { { 1, L.hue, L.hue, 4, 0.15, 1 }, { 0.42, L.hot, WHITE, 8, 0, 0.8 } } do
-			local out = 1 + (i - 1) * 0.02
-			for _, half in { { a0, mid, -0.62, 0 }, { mid, a1, 0.74, 0.035 } } do
-				local a, b = half[1], half[2]
-				local bow = (on(half[3]) - (a + b) / 2) * out
-				local first = half[4] == 0
-				X.line(L, a, b, if first then 0.02 else wide * layer[1], if first then wide * layer[1] else 0.02, max(0.2, life) * layer[6], { t0 = half[4], bend = bow, grow = true, color = layer[2], color1 = layer[3], bright = layer[4], tr = layer[5] })
-			end
-		end
+		local right = cf.RightVector
 		if L.weight >= 3 then
 			X.sparks(L, on(0.5), r * 0.4, { dir = right, spread = 30, n = 6 * L.q })
 		end
 	end
 	T.pillar = function(at: Vector3, r: number, h: number, color: Color3, life: number, delay: number?)
 		local L = look(color)
+		X.later(delay, function()
+			Body.beacon(L, at, r * 1.6, max(0.35, life), clamp(h / 14, 0.5, 1.4))
+		end)
 		X.beam(L, at + UP * h * 1.4, at, r * (if r < 2 then 0.4 else 0.75), { t0 = delay, hold = max(0.08, life * 0.35) })
 		X.ring(L, at, r * 1.8, { t0 = delay })
 	end
@@ -752,6 +764,7 @@ function FxHands.kit(K: any): any
 	end
 	T.shoot = function(I: any, a: Vector3, b: Vector3, size: number, speed: number, onLand: (() -> ())?)
 		local L = of(I)
+		Body.muzzle(L, a, b - a, clamp(size, 0.5, 1.3))
 		local time = max(0.05, (b - a).Magnitude / speed)
 		X.missile(L, a, b, time, FxMoves.CLASS[L.class].throw, { size = 0.7 + size * 0.5 })
 		if onLand then

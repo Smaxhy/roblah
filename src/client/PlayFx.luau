@@ -1485,6 +1485,117 @@ ON.inout = {
 	end,
 }
 
+-- ── the plain-to-see shape under each beat that would else be only small things (client/FxBody) ──
+-- (a thrust, a cut, a shot and a landing carry theirs already: client/FxHands.kit)
+local BODY: { [string]: { [string]: (any, any, any, any) -> () } } = {}
+do
+	local function round(I: any): () -> Vector3
+		return function()
+			return I.caster()
+		end
+	end
+	-- round whoever does it: r studs wide, k strong
+	local function self_(r: number, k: number, life: number?)
+		return function(_d: any, I: any, P: any, B: any)
+			B.ward(P, round(I), r, life or 0.5, k)
+		end
+	end
+	-- something set down there
+	local function put(k: number, of: string?)
+		return function(d: any, I: any, P: any, B: any)
+			local list = if of then pointsOf(d) else {}
+			for i, at in if #list > 0 then list else { if of == "to" then I.to else I.at } do
+				if i <= 4 then
+					B.beacon(P, at, math.clamp(I.radius, 3, 9), 0.5, k)
+				end
+			end
+		end
+	end
+	local function ground(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.wall(P, I.at, math.clamp(I.radius, 4, 20), k)
+			B.beacon(P, I.at, math.clamp(I.radius, 3, 9), 0.5, k * 0.8)
+		end
+	end
+	local function hit(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.touch(P, I.at, 4, k)
+		end
+	end
+	local function go(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.muzzle(P, I.at, I.dir, k)
+		end
+	end
+	local function out(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.spear(P, up(I.at), up(I.to), k)
+		end
+	end
+	BODY.charge = { hold = self_(3.2, 0.6) }
+	BODY.called = { mark = put(0.4) }
+	BODY.plant = { stick = put(0.7, "targets") }
+	BODY.boomerang = { throw = go(1) }
+	BODY.lob = { lob = function(_d, I, P, B)
+		B.muzzle(P, I.at, I.dir, 0.9)
+		B.beacon(P, I.to, math.clamp(I.radius, 3, 9), 0.4, 0.5)
+	end, mark = put(0.4) }
+	BODY.sweep = { lit = go(1.2) }
+	BODY.pulse = { beats = self_(4, 0.7) }
+	BODY.brand = { brand = put(0.8, "to"), stack = hit(0.5) }
+	BODY.stance = { stance = self_(3.4, 1) }
+	BODY.turret = { stand = ground(0.7), beat = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius, 4, 16), 0.5)
+	end }
+	BODY.trap = { set = put(0.6, "targets"), leave = go(0.6) }
+	BODY.fence = { stand = put(0.7, "targets"), cut = hit(0.5) }
+	BODY.shatter = { rise = ground(0.9) }
+	BODY.roller = { roll = go(1.2) }
+	BODY.loose = { circle = self_(4, 0.8) }
+	BODY.hook = { line = out(0.7) }
+	BODY.seize = { hold = go(1), miss = go(0.5) }
+	BODY.tether = { peg = ground(0.7), tie = out(0.6) }
+	BODY.drain = { drink = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius, 4, 18), 0.8)
+	end, latch = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius, 4, 18), 0.8)
+	end }
+	BODY.link = { web = put(0.7, "targets") }
+	BODY.swap = { double = self_(3, 0.8) }
+	BODY.decoy = { double = self_(3, 0.8) }
+	BODY.trail = { run = self_(3, 0.6) }
+	BODY.anchor = { anchor = put(0.8) }
+	BODY.ride = { ride = function(_d, I, P, B)
+		B.muzzle(P, I.at, I.dir, 1.2)
+		B.ward(P, round(I), 3.4, 0.45, 0.8)
+	end }
+	BODY.veil = { under = self_(3.2, 0.7) }
+	BODY.skyfall = { up = self_(3.4, 1.1) }
+	BODY.gates = { doors = function(d, I, P, B)
+		B.beacon(P, I.at, 5, 0.5, 1)
+		B.beacon(P, I.to, 5, 0.5, 1)
+	end, through = hit(1) }
+	BODY.riposte = { set = self_(3, 0.8), took = hit(0.9) }
+	BODY.shell = { shell = self_(3.8, 1), took = hit(0.7) }
+	BODY.lives = { plates = self_(3.8, 1), plate = hit(0.8) }
+	BODY.banner = { plant = ground(0.9), move = put(0.7) }
+	BODY.lend = { send = self_(3, 0.8), spot = put(1, "to") }
+	BODY.vow = { vow = self_(3.6, 1.1) }
+	BODY.pack = { call = function(d, I, P, B)
+		for i, u in d.units or {} do
+			if i <= 4 then
+				B.beacon(P, K.v3(u), 4, 0.45, 0.6)
+			end
+		end
+		B.ward(P, round(I), 3, 0.4, 0.5)
+	end }
+	BODY.hush = { hush = ground(1.1) }
+	BODY.inout = { draw = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius * 0.6, 4, 14), 0.8)
+	end }
+end
+PlayFx.BODY = BODY
+
 -- ── the way in ──
 local ready = false
 local function start()
@@ -1510,6 +1621,10 @@ function PlayFx.on(d: any): boolean
 	end
 	local ok, err = pcall(function()
 		local I = K.info(d)
+		local b = BODY[d.play] and BODY[d.play][d.ev]
+		if b then
+			Watch.try("the body of " .. d.play, b, d, I, K.lookOf(I), K.Body)
+		end
 		-- (what a move draws for itself, in place of this beat or under it: client/FxSigns)
 		if K.sign(d, I) then
 			return

@@ -67,6 +67,8 @@ local cos, sin, pi, rad, floor, max, min, clamp = math.cos, math.sin, math.pi, m
 local M_ = Enum.Material
 
 local Fx: any, Bl: any = nil, nil
+-- (how much a colour covers what is behind it, so it is still a colour on a pale floor: client/FxShipped)
+local Mix: any = (require(script.Parent:WaitForChild("FxShipped")) :: any).mix
 local function load()
 	if not Fx then
 		Fx = require((script.Parent :: any).CombatFx)
@@ -246,20 +248,29 @@ end
 
 -- ══ lines of light that taper: pooled Beams, always facing you ══
 local lines: { any } = {}
-FxPieces.LINES = { low = 10, base = 40, high = 90 }
+FxPieces.LINES = { low = 26, base = 72, high = 150 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
-	local most = floor((FxPieces.LINES[P.quality] or 40) * (if P.me then 1 else 0.65))
+	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
+	local spare: any = nil
 	for i, l in lines do
 		if i > most then
-			return nil
+			break
 		elseif not l.busy then
-			l.busy = true
+			l.busy, l.own, l.gen = true, P.me == true, (l.gen or 0) + 1
 			return l
+		elseif P.me and not l.own and (not spare or l.gen < spare.gen) then
+			spare = l
 		end
 	end
 	if #lines >= most then
+		-- (full: your own move always gets its line, from somebody else's)
+		if spare then
+			spare.own, spare.gen = true, spare.gen + 1
+			return spare
+		end
+		Watch.lost(if P.me then "a line of your own move" else "a line")
 		return nil
 	end
 	local ok, l = pcall(function()
@@ -283,9 +294,10 @@ local function takeLine(P: any): any?
 		beam.LightInfluence = 0
 		beam.Enabled = false
 		beam.Parent = lineHome
-		return { a = a, b = b, beam = beam, busy = true }
+		return { a = a, b = b, beam = beam, busy = true, own = P.me == true, gen = 1 }
 	end)
 	if not ok then
+		Watch.fail("a line of light", l)
 		return nil
 	end
 	table.insert(lines, l)
@@ -315,10 +327,12 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 		local bend = o.bend or Vector3.zero
 		local tr = o.tr or 0
 		pcall(function()
-			l.beam.Color = ColorSequence.new(o.color or P.hot, o.color1 or o.color or P.hue)
-			l.beam.Brightness = o.bright or 4
+			local c0, c1 = o.color or P.hot, o.color1 or o.color or P.hue
+			l.beam.Color = ColorSequence.new(c0, c1)
+			l.beam.LightEmission, l.beam.Brightness = Mix(c0, c1, o.bright or 4)
 			l.beam.Enabled = true
 		end)
+		local gen = l.gen
 		local function pose(k: number)
 			local from, to = a, b
 			if P.shift and not o.still then
@@ -347,8 +361,13 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 		end
 		pcall(pose, 0)
 		Fx.animate(life, function(k)
-			pose(k)
+			if l.gen == gen then
+				pose(k)
+			end
 		end, function()
+			if l.gen ~= gen then
+				return
+			end
 			l.busy = false
 			pcall(function()
 				l.beam.Enabled = false
@@ -372,12 +391,16 @@ function FxPieces.tail(P: any, f: (number) -> Vector3, life: number, o: any?)
 		local lag, w, tr = o.lag or 0.12, o.w or 0.4, o.tr or 0
 		pcall(function()
 			l.beam.Color = ColorSequence.new(o.color or P.hot, o.color1 or P.hue)
-			l.beam.Brightness = o.bright or 4
+			l.beam.LightEmission, l.beam.Brightness = Mix(o.color or P.hot, o.color1 or P.hue, o.bright or 4)
 			l.beam.Transparency = NumberSequence.new(tr, 1)
 			l.beam.Width0, l.beam.Width1 = w, 0
 			l.beam.Enabled = true
 		end)
+		local gen = l.gen
 		Fx.animate(life + lag * 0.7, function(k)
+			if l.gen ~= gen then
+				return
+			end
 			local t = k * (life + lag * 0.7)
 			local a, b, c = f(min(t, life)), f(clamp(t - lag * 0.5, 0, life)), f(clamp(t - lag, 0, life))
 			if P.shift then
@@ -398,6 +421,9 @@ function FxPieces.tail(P: any, f: (number) -> Vector3, life: number, o: any?)
 			local L = (c - a).Magnitude
 			l.beam.CurveSize0, l.beam.CurveSize1 = L * 0.34, L * 0.34
 		end, function()
+			if l.gen ~= gen then
+				return
+			end
 			l.busy = false
 			pcall(function()
 				l.beam.Enabled = false
