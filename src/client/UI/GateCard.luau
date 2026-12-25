@@ -102,7 +102,7 @@ local function draw(d: any, done: () -> (), texts: { string }): any
 		end
 		return new("TextLabel", p)
 	end
-	line("Title", "WHAT YOU GOT", 1, { FontFace = F.title, TextSize = if short then 20 else 24, TextColor3 = C.text })
+	line("Title", "WHAT YOU GOT", 1, { FontFace = F.title, TextSize = 22, TextColor3 = C.text })
 	line("Where", where(d), 2)
 	local haul = d.haul
 	if not haul then
@@ -144,7 +144,7 @@ local function plain(d: any, done: () -> ()): any
 	box.BackgroundColor3 = C.panel
 	box.BorderSizePixel = 0
 	box.TextColor3 = C.text
-	box.TextSize = 15
+	box.TextSize = 14
 	box.TextWrapped = true
 	box.Text = "WHAT YOU GOT\n\n" .. table.concat(lines, "\n") .. "\n\nOK"
 	box.Parent = gui

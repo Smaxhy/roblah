@@ -21,7 +21,7 @@ Pickups.__index = Pickups
 Pickups.HOLD = 3.4 -- seconds a line stays after the last of it came
 Pickups.FADE = 0.5
 Pickups.MOST = 4
-Pickups.HIGH = 24
+Pickups.HIGH = 27
 
 local function label(props: any): any
 	local d: any = { BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = F.uiBold, TextColor3 = C.text, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Text = "" }
@@ -68,7 +68,7 @@ function Pickups:one(key: string, kind: string, word: string, n: number, color: 
 	self.serial = (self.serial or 0) + 1
 	local f = new("Frame", { Name = "Pickup", BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, Active = false, Size = UDim2.new(1, 0, 0, Pickups.HIGH), LayoutOrder = self.serial, Parent = self.root }, { Kit.corner(6) })
 	f:SetAttribute("Key", key)
-	local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(20, 20), Parent = f })
+	local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(20, 20), Parent = f })
 	local drawn = it ~= nil and it.kind == "item" and it.id ~= nil and pcall(function()
 		require(script.Parent.ItemPreview).item(face, it.id, { size = UDim2.fromOffset(20, 20), frame = false, tag = false, light = true })
 	end)
@@ -76,7 +76,7 @@ function Pickups:one(key: string, kind: string, word: string, n: number, color: 
 		mark(face, kind, 9, color)
 	end
 	local line: any = { key = key, kind = kind, n = n, age = 0, frame = f }
-	line.name = label({ Name = "Name", Text = word, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -72, 1, 0), TextColor3 = color:Lerp(T.white, 0.35), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = true, TextSize = if #word > 15 then 11 else 12, Parent = f })
+	line.name = label({ Name = "Name", Text = word, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -72, 1, 0), TextColor3 = color:Lerp(T.white, 0.35), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = true, TextSize = 12, Parent = f })
 	line.count = label({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 0), Size = UDim2.new(0, 44, 1, 0), FontFace = F.title, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	paint(line)
 	table.insert(self.lines, line)

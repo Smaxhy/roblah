@@ -282,6 +282,15 @@ draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for 
   most urgent first; a press that did nothing is a small line by the hit counter.
 - What you gained is added up and said once: on the results plate, or in one card after the fight. In
   the street, every 20 seconds at most.
+- **What a Gate gives you** is seen three times. In there, each pickup is one small line at the left under
+  the party (`UI/Pickups`: picture, name, how many; the same thing adds to its line; gone after 3.4 s, no
+  sound), with the sum so far in the Gate's corner plate. At the end, the results plate, once GATE CLEARED
+  has left the screen, counted again whenever more comes in. Outside, WHAT YOU GOT (`UI/GateCard`):
+  however you left (cleared, walked out, lost and lived, straight into the next Gate, out of a group that
+  fights on), until you press OK. Only a plate you closed yourself, with nothing new since, is not said
+  again. All of it is what your life holds now less what it held going in (`server/HunterLive/ClearHaul`),
+  so nothing can be missed and nothing is added up twice. A picture that fails leaves the same facts in
+  words.
 - The city's life (a Gate somewhere, a surge, the news) is never on the screen: it is on the News page
   (city menu, or MORE in a life), and a small dot says there is something new.
 - The middle of the screen is for four things: death, a rank-up, a class upgrade, a Gate cleared.
@@ -311,7 +320,7 @@ you can press it or it is telling you to do something.
 - **Top middle**: the target, or the boss (name, bar with its phases marked, what it is doing).
 - **In a Red Gate's forest**: two numbers side by side, the time to stay alive and the bosses dead, "or"
   between them. On a phone with a boss up they move into the boss's line.
-- **Top right**: where you are and what to do. In the city, one line: the nearest Gate. The words and
+- **Top right**: where you are and what to do, and in a Gate what you have from it so far, small. In the city, one line: the nearest Gate. The words and
   RESPOND come when you are near it.
 - **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
   that empties like a clock with the seconds on it. FOCUS is a row of small diamonds over them.

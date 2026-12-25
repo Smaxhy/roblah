@@ -10,6 +10,7 @@ local Loader = require("./loader")
 States.pack = "BitLeveling"
 -- (lune run tests/haul_check phone: the same walk at a phone's size)
 local DEVICE = require("@lune/process").args[1] or "pc"
+local dumps: { [string]: string } = {} -- (written at the end: writing a file waits, and the rig's clock can't)
 local LOOK = if process.args[2] == "look" then process.args[3] else nil
 local h = Rig.boot(DEVICE, { pack = "BitLeveling" })
 local fails, finished = 0, false
@@ -134,7 +135,7 @@ Rig.run(h, function()
 	local Clears = {}
 	local function look(name: string)
 		if LOOK then
-			require("@lune/fs").writeFile(LOOK .. "/" .. name .. "_" .. DEVICE .. ".json", (Rig.dump(h, name, "haul_check")))
+			dumps[name .. "_" .. DEVICE .. ".json"] = (Rig.dump(h, name, "haul_check"))
 		end
 	end
 	local function enter(rank: number): any
@@ -477,6 +478,9 @@ Rig.run(h, function()
 	end
 	finished = true
 end, nil, 1500)
+for name, json in dumps do
+	require("@lune/fs").writeFile(LOOK .. "/" .. name, json)
+end
 
 if not finished then
 	check(false, "the check ran to the end")
