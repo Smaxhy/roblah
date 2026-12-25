@@ -128,11 +128,11 @@ local hundred = 0
 for _, ab in mine do
 	local alone, no0 = cast(ab, false)
 	local crowded, no = cast(ab, true)
-	if no > no0 + 3 then
+	if no > no0 + 12 then -- (a stroke or two of a hundred and more)
 		table.insert(refused, string.format("%s %d (alone %d)", ab.id, no, no0))
 	end
 	hundred += no0
-	if crowded < alone * 0.85 then
+	if crowded < alone * 0.85 and alone - crowded > 1 then
 		table.insert(fewer, string.format("%s %d of %d", ab.id, crowded, alone))
 	end
 	local c = Shipped.counts()

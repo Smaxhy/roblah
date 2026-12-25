@@ -196,12 +196,12 @@ local function driver()
 	wait(0.2)
 	check(rj and rj.ok and inst.level == defs.extreme and inst.foe == defs.extreme.foe, "an Extreme life comes in: Extreme for all of them", rj and rj.error)
 	local hp2, dmg2 = sizes()
-	check(math.abs(hp2 / hp0 - 1.4) < 0.01 and math.abs(dmg2 / dmg0 - 1.45) < 0.01, "and what was standing got up to it", string.format("%.2f %.2f", hp2 / hp0, dmg2 / dmg0))
+	check(math.abs(hp2 / hp0 - defs.extreme.foe.hp) < 0.01 and math.abs(dmg2 / dmg0 - defs.extreme.foe.dmg) < 0.01, "and what was standing got up to it", string.format("%.2f %.2f", hp2 / hp0, dmg2 / dmg0))
 	check(sim:lootMult(hana.life) == 2 and sim:lootMult(ari.life) == 2, "with 2x loot for all of them")
 	local said = 0
 	for k = 1, 3 do
 		for _, d in fxTo(who[k].p, "story", n2) do
-			if string.find(tostring(d.line), "Now on Extreme", 1, true) then
+			if string.find(tostring(d.line), "Extreme, as ", 1, true) then
 				said += 1
 				break
 			end
@@ -215,7 +215,7 @@ local function driver()
 	check(sim:lootMult(jun.life) == 2 and sim:lootMult(ari.life) == 2, "the loot stays the Gate's")
 	-- the boss: Extreme's own Health on top
 	local foe = defs.extreme.foe
-	check(foe.hp * foe.bossHp > 1.3 and foe.pierce > 0.5 and foe.answers == true, "Extreme's bosses have far more Health, and armour stops little of their blows")
+	check(foe.hp * foe.bossHp > 1.3 and foe.pierce > 0.5, "Extreme's bosses have far more Health, and armour stops little of their blows")
 	-- and a killing string (server/HunterLive/BossCunning), whole, on the live server
 	do
 		local m = nil

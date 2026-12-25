@@ -816,6 +816,12 @@ function H.new(opts: any?)
 		table.clear(queue)
 		tweens = {}
 		pcall(function()
+			-- (each ends as it would have: what it lit goes back)
+			for _, j in table.clone(CombatFx.jobs) do
+				if j.done then
+					pcall(j.done)
+				end
+			end
 			table.clear(CombatFx.jobs)
 		end)
 		pcall(CombatFx.cleanup)
@@ -917,7 +923,7 @@ function H.new(opts: any?)
 			if h.meshes and d:IsA("BasePart") and d:GetAttribute("KitBlock") then
 				continue
 			end
-			if d:IsA("BasePart") and (d.Transparency < 0.99 or own) then
+			if d:IsA("BasePart") and (d.Transparency < 0.99 or own) and not d:GetAttribute("OfLight") then
 				local shape = if d:IsA("Part") then d.Shape.Name else "Block"
 				local gem = d:GetAttribute("Gem")
 				if own then

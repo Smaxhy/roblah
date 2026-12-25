@@ -1114,4 +1114,30 @@ for _, g in made do
 	table.insert(LIST, g)
 end
 
+-- THE REST OF EACH GUILD'S PEOPLE (g.people): with its master and officers, six to twelve named
+-- Hunters a guild, the same ones in every life. The first are its strike team, the last its
+-- newest recruit; their classes go round, so a team has a Tanker and a Healer in it.
+local PEOPLE_N = { small = { 6, 7 }, mid = { 7, 9 }, major = { 9, 11 }, top = { 10, 12 } }
+local MEMBER_ROLES = { "scout", "porter", "crystal cutter", "line fighter", "watch keeper", "mapper", "gear keeper" }
+for _, g in LIST do
+	local span = PEOPLE_N[g.tier] or PEOPLE_N.small
+	local n = between(span[1], span[2], g.id .. ":people") - 1 - #g.officers
+	local low = math.max(1, ((g.entry and g.entry.rank) or 1) - (if g.tier == "top" then 1 else 0))
+	local high = math.max(low, (g.master.rank or 1) - 1)
+	local strike = if g.tier == "small" then 1 elseif g.tier == "mid" then 2 else 3
+	local turn = hash(g.id .. ":classes")
+	g.people = {}
+	for i = 1, n do
+		local part = if i <= strike then "strike" elseif i == n then "recruit" else "member"
+		table.insert(g.people, {
+			name = personName(g.country, g.id .. ":member" .. i),
+			born = -(if part == "recruit" then between(17, 21, g.id .. ":mborn" .. i) else between(20, 41, g.id .. ":mborn" .. i)),
+			rank = if part == "strike" then high elseif part == "recruit" then low else math.clamp(high - 1 - (i - strike) // 3, low, high),
+			class = CLASSES[(turn + i) % #CLASSES + 1],
+			part = part,
+			role = if part == "strike" then "strike team" elseif part == "recruit" then "newest recruit" else MEMBER_ROLES[(turn + i) % #MEMBER_ROLES + 1],
+		})
+	end
+end
+
 return LIST

@@ -95,7 +95,8 @@ can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 | Window | `Kit.window{ parent, name, title, sub, page, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
 | Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
-| Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
+| Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger, selected, boxed }` | no box: a hairline under it, lit when you point at it; the one you are on is filled with a bar at its left. `boxed = true` keeps a fill, for a row alone on a page. A chevron only when it opens something |
+| Plate | `Kit.plate(panel, { cut, tint?, accent?, tl? })` | puts a panel on a graphite plate with two corners cut (`Kit.cut`): the menu's cards, the life screen's panels. Always solid. `Kit.button{ cut = 12 }` is a button cut the same way |
 | Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words. In a list only what is ready to give you something has it (HAND IN) |
 | Normal button | `Kit.button{}` | lighter graphite, white words |
 | Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
@@ -217,7 +218,14 @@ Health or more.
 
 The year's story is the page. Everything else is one line, or one tap away.
 
-- **Who you are**: face, name, class with its mark, rank, age, money. Then `UI/LifeStrip.luau`: **Mood**
+- **Behind it: nothing painted.** `UI/Ground`: a dark wall, a floor, one soft light behind your Hunter
+  (your rank's colour, faint). The title and the loading screen stand on the same. No drawn city, no
+  houses, no sky: the real city is outside, in 3D.
+- **Your Hunter stands on the card with your name**, large, its feet on the card's top edge. That edge is
+  the light of your rank. The panels are plates with cut corners, as on the menu; their rows have no
+  boxes, a thin line parts them.
+
+- **Who you are**: name, class with its mark, rank, age, money. Then `UI/LifeStrip.luau`: **Mood**
   (a tap reads all of it) and **Comes first**, or the one bar that is slipping (opens "Your life").
 - **Three stats**: Health and the two your class fights with; before a class, the two that are highest.
   ALL STATS under them shows the rest, FEWER puts them away.
@@ -313,7 +321,7 @@ Middle of the screen empty. Bars are slim lines with nothing on them: the words 
 What a blow took stays pale behind the bar for a moment, then drains. No plate has a box round it unless
 you can press it or it is telling you to do something.
 
-- **Top left, you**: your class's mark with your rank on its corner, HP (13 px, 10 on a phone), MP (7 px, 5 on a phone), then dodges
+- **Top left, you**: your class's mark with your rank on its corner, HP (15 px, 11 on a phone, a notch at each quarter), MP (7 px, 5 on a phone), then dodges
   and potions (on touch those are on their buttons). A Tanker has a guard bar too. The last hit or heal
   shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
 - **Under it, the party**, two thin rows and how many more. A Healer's current target has a bright edge and the word HEAL.
@@ -322,7 +330,8 @@ you can press it or it is telling you to do something.
   between them. On a phone with a boss up they move into the boss's line.
 - **Top right**: where you are and what to do, and in a Gate what you have from it so far, small. In the city, one line: the nearest Gate. The words and
   RESPOND come when you are near it.
-- **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
+- **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, the light of
+  their element up from the foot of the tile, and a sweep
   that empties like a clock with the seconds on it. FOCUS is a row of small diamonds over them.
 - **The control hints** over the skills: each goes once you have used it three times. The help key (F1)
   or a changed key brings them back.
@@ -377,8 +386,8 @@ then lays each one out for real and fails when less than half of its height has 
 
 `UI/TitleMenu`, over the picture `UI/TitleArt` draws from frames, over the live place
 (`client/TitleStage`) once it stands.
-- The picture is there in the first frame: dusk, the city, the river, one great Gate, and your Hunter
-  on a ledge before it, at ease with the weapon in hand (`UI/FigurePose`, which puts the city's own
+- The picture is there in the first frame: a plain dark ground (`UI/Ground`), one great Gate, and your
+  Hunter on a ledge before it, at ease with the weapon in hand (`UI/FigurePose`, which puts the city's own
   poses on a still figure). It fades when the live place is up; if that never comes, it is the title.
 - Nobody has lived yet: one dark shape with the Gate's light down its edges, and "Your story starts
   here". A Monarch's Gate has their class's light in it.
