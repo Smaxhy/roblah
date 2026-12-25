@@ -1279,6 +1279,42 @@ end
 -- chip or a splinter, by its shape)
 local cuts = 0
 function FxShipped.cut(p: any): any
+	-- (a wide one you see through, or a sheet: strokes of light in its place, client/FxFigure)
+	local ok, lit = pcall(function()
+		local F = (require((script.Parent :: any).FxFigure) :: any)
+		if p:GetAttribute("OfLight") then
+			return true
+		elseif p.ClassName ~= "Part" or p.Shape == Enum.PartType.Ball then
+			return false
+		end
+		local function boxed(): boolean
+			if p.Shape == Enum.PartType.Cylinder then
+				return F.sheet(p.Size, p.Transparency, p.Color)
+			end
+			return F.wide(p.Size, p.Transparency, p.Material)
+		end
+		local function light()
+			Watch.try("a box as light", F.unbox, p, (require((script.Parent :: any).CombatFx) :: any).tier() == "low")
+		end
+		if boxed() then
+			light()
+			return true
+		elseif p.Transparency > 0.05 and p.Transparency < 0.95 then
+			-- (it may only be small for now)
+			local conn: any
+			conn = p:GetPropertyChangedSignal("Size"):Connect(function()
+				if conn and boxed() then
+					conn:Disconnect()
+					conn = nil
+					light()
+				end
+			end)
+		end
+		return false
+	end)
+	if ok and lit then
+		return p
+	end
 	pcall(function()
 		if p.ClassName == "Part" and p.Shape == Enum.PartType.Block then
 			local s = p.Size

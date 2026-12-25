@@ -159,7 +159,9 @@ function Stories.install(S,sim,Map,lifeOf,eligible,Forge)
         if n==#s then
             f["ending"..i]=note
             f[if i==1 then "kitchenKey" else "cassette"]=a.answer
+            local had=S.opened.have(life)
             Forge.gain(life,18,4,1)
+            S.opened.tell(player,life,had,{title=string.upper(s.name),what="gift",rank=4})
             note..="  +18 crystals and a B core."
         end
         local report=sim.newReport()

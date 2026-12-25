@@ -1571,6 +1571,10 @@ function App.start()
 		if res.dailyGoals then
 			state.dailyGoals = res.dailyGoals
 		end
+		if type(res.opened) == "table" then
+			Notices.opened(res.opened)
+			res.opened = nil
+		end
 		for _, d in res.dailyDone or {} do
 			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Theme.tint.blue, notice = "small" })
 		end
@@ -2135,10 +2139,15 @@ function App.start()
 					state.meta = res.meta
 					side:setMeta(state.meta)
 				end
+				if type(res.opened) == "table" then
+					Notices.opened(res.opened)
+					res.opened = nil
+				else
+					Celebrate.banner(ctx, toastColumn, { title = "Code redeemed", sub = res.toast or "", color = CELEBRATIONS.purchase.color })
+				end
 				if res.life then
 					applyResponse(res)
 				end
-				Celebrate.banner(ctx, toastColumn, { title = "Code redeemed", sub = res.toast or "", color = CELEBRATIONS.purchase.color })
 			end
 			if after then
 				after(res)
@@ -2559,9 +2568,20 @@ function App.start()
 		if res then
 			applyResponse(res)
 			if after then
-				after()
+				after(res)
 			end
 		end
+	end
+
+	-- (UI/ChestPop's EQUIP: a weapon in your hand, a piece to wear on you)
+	;(require(UI.ChestPop) :: any).equip = function(it: any, done: (boolean?) -> ())
+		task.spawn(function()
+			local res = call(if it.wear then "wearEquip" else "equipGear", { id = it.id })
+			if res then
+				applyResponse(res)
+			end
+			done(res ~= nil)
+		end)
 	end
 
 	-- (v-grips) loadouts: save what you carry as set n, or put set n back on
@@ -2586,7 +2606,7 @@ function App.start()
 		if res then
 			applyResponse(res)
 			if after then
-				after()
+				after(res)
 			end
 		end
 	end
@@ -2639,7 +2659,7 @@ function App.start()
 		if res then
 			applyResponse(res)
 			if after then
-				after()
+				after(res)
 			end
 		end
 	end
@@ -4184,6 +4204,10 @@ end
 		end
 		if payload.noticeEnd then
 			Notices.finish(payload.noticeEnd)
+		end
+		-- (a chest, a box, a gift opened: what was in it, at once)
+		if type(payload.opened) == "table" then
+			Notices.opened(payload.opened)
 		end
 		if payload.toast and not payload.gateAlert and not (payload.celebrate and CELEBRATIONS[payload.celebrate]) then
 			-- (an older server line: a warning or a danger is worth waiting for, the rest is only

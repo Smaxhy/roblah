@@ -403,7 +403,10 @@ function View.view(self: any, life: any): any
 		if partyOn and rel.userId == nil then
 			Party.ensure(self, life, rel)
 		end
+		local doable = if rel.alive then self:interactionsFor(life, rel) else nil
 		table.insert(v.relations, {
+			-- (pack.bonds) the step, what they give now, what's next, the best thing to do together
+			bn = if (pack :: any).bonds then (pack :: any).bonds.row(self, life, rel, doable) else nil,
 			-- (v0.19) who they are as a Hunter, and whether they're in your party
 			rank = if partyOn then rel.rank else nil,
 			rankLetter = if partyOn and (rel.rank or 0) > 0 then Party.letter(rel.rank) else nil,
@@ -429,7 +432,7 @@ function View.view(self: any, life: any): any
 			online = rel.online == true,
 			player = rel.player,
 			userId = rel.userId,
-			interactions = if rel.alive then self:interactionsFor(life, rel) else nil,
+			interactions = doable,
 			-- linked friends send their real, current look; everyone else has a stored one
 			appearance = if rel.userId and rel.appearance
 				then rel.appearance

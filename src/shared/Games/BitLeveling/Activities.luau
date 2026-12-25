@@ -96,7 +96,7 @@ local list = {
 }
 
 -- the themed lists (each a plain list, same format)
-for _, name in { "Activities_School", "Activities_Work", "Activities_Hunter", "Activities_Life" } do
+for _, name in { "Activities_School", "Activities_Work", "Activities_Hunter", "Activities_Life", "Activities_Crown" } do
 	for _, a in require(script.Parent:WaitForChild(name)) do
 		table.insert(list, a)
 	end

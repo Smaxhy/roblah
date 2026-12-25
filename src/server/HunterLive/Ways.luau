@@ -115,7 +115,8 @@ function Ways.install(H: any, X: any): any
 			return
 		end
 		local low = (key == "ender" or key == "heavy") and mana.cur < mana.max * C.LOW
-		local n = mana.max * C.earned((share or C.EARN[key] or 0) * (x or 1), mana.faster or 0, low)
+		-- (Intelligence: more of it from every hit, Hunter/Attributes)
+		local n = mana.max * C.earned((share or C.EARN[key] or 0) * (x or 1), mana.faster or 0, low) * (1 + (mana.earn or 0))
 		if n <= 0 then
 			return
 		end

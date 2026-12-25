@@ -541,7 +541,7 @@ local function carried(P: any, kind: string, size: number, f: (number) -> Vector
 			end
 		end
 		if o.tail ~= false then
-			FxPieces.tail(P, f, life, { w = min(K.w * size, 0.9 + size * 0.2) * (o.w or if o.fades then 0.5 else 1), lag = o.lag or 0.1, tr = if o.fades then 0.35 else 0, color = if K.stone and not P.burns then P.hue else nil })
+			FxPieces.tail(P, f, life, { w = if P.fig and not o.fades and not o.w then min(K.w * size * 1.7, 0.98) else min(K.w * size, 0.9 + size * 0.2) * (o.w or if o.fades then 0.5 else 1), lag = o.lag or 0.1, tr = if o.fades then 0.35 else 0, color = if K.stone and not P.burns then P.hue else nil })
 		end
 	end)
 end

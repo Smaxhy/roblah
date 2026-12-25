@@ -216,6 +216,34 @@ people up. `Dungeon.luau` calls it twice: `D.memory.enters` on the way in, `D.me
   won't go home, and can join your team; whoever you let out of a cage writes, and the letter can go into Gates
   with you; a parent rings at ten past six; the head has you up at assembly; your child draws an empty door.
 
+## What a bond gives (`Bonds.luau`, `Events/Bond_Cards.luau`, `tests/bonds_check`)
+
+One number per person, as before (0 to 100), read as five steps. Their page says what every step gives
+before you have it; the PEOPLE tab says who, which step, what they give now, what's next, and has one
+button: the best thing to do together this year.
+
+| step | from | what it gives |
+| --- | --- | --- |
+| Stranger | 0 | nothing yet |
+| Friend | 30 | their gift, 5% (by class: blows, blows taken, Mana, healing, crits, speed; by trade: prices, pay, training, Health, what you find). A Hunter comes into a Gate when you ask |
+| Close | 55 | the gift, 7 to 10%. A Hunter: one move together, on your ultimate, once a Gate. Anybody grown: stands by you in one hard fight a year |
+| Trusted | 75 | the gift, 9 to 15%, and their door: a move of their class on your bar, a job, an exam, a better price, a weapon, money once when there's none |
+| Bound | 90 | the gift, 10 to 20%. Saves your life once; a Hunter at your side steps in front of the last blow, once a Gate, and goes down. What they leave is yours |
+
+- Two people with the same gift don't add up: the closer one counts.
+- Nobody comes into a Gate unasked. `pack.bonds.canBring(life, rank)` is the list for the Gate card's
+  "Bring" (`GuildPeople.bonded`). Somebody hurt beside you stays at home for the year; left down, they can
+  be lost for good.
+- Leave somebody alone for two years and the bond falls 3 a year, to 25 (family 40).
+- News only at a step, one line. The first Hunter who is Close: that line says to pick them under BRING on a
+  Gate's card and use your ultimate next to them; the first of anybody else says to look under PEOPLE. Five cards: two of four in a life, and the day a Bound person dies (keep
+  what they left and half their gift stays; give it away; or leave it with them).
+- The most it adds in a fight, every gift at Bound at once (six people, each of another kind): for a trained
+  Hunter +33% damage at E, +23% at S (+36% for somebody with no training), +14% to +11% Health, and with
+  fewer hurts you last a quarter longer. It is per player, so a party's is the same. Two are picked under
+  BRING at most, by whoever opens the Gate.
+- The next life gets one Bound person's thing in a parcel: 5% of their gift.
+
 ## No dull years (`tests/dull_years_check`)
 
 What +1 YEAR gives, over seeded lives: years that ask nothing, the same card twice, words to read

@@ -2008,7 +2008,11 @@ function HW.mana(sim: any, life: any): { max: number, regen: number }
 	local wit = sim.roles and sim.roles.work
 	local max, regen = 60, 1.2
 	if A and A.manaPool then
-		max, regen = A.manaPool(math.max(1, rank), life.stats.intelligence or (wit and life.stats[wit]) or 0, (will and life.stats[will]) or 0)
+		local class = nil
+		for flag in life.flags or {} do
+			class = class or string.match(tostring(flag), "^class_(%l+)$")
+		end
+		max, regen = A.manaPool(math.max(1, rank), (will and life.stats[will]) or 0, class)
 		if rank <= 0 then
 			max = math.floor(max * 0.4)
 		end
@@ -2112,7 +2116,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		else
 			local pay = if F then F.sellValue(id) else math.max(1, math.floor(power * 2))
 			life.money += pay
-			table.insert(extra, { kind = "system", text = string.format("Duplicate or full stash. A broker paid %s.", (require(script.Parent.Money) :: any).say(pay)) })
+			table.insert(extra, { kind = "system", soldId = id, text = string.format("Duplicate or full stash. A broker paid %s.", (require(script.Parent.Money) :: any).say(pay)) })
 		end
 	end
 	local gw = HW.state(life)

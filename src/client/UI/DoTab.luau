@@ -252,13 +252,9 @@ local function tile(parent: Instance, order: number, opts)
 	if enabled and opts.onClick then
 		Motion.attach(btn, { press = 0.96 })
 		local function over(on: boolean)
-			if flat then
-				Kit.tween(btn, 0.1, { BackgroundTransparency = if on then 0 else 1, BackgroundColor3 = C.panelHi })
-			else
-				Kit.tween(stroke, 0.1, if on then { Color = C.strokeHi, Transparency = 0.5 } else { Color = restColor, Transparency = restAlpha })
-				if not on then
-					Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelHi })
-				end
+			Kit.tween(stroke, 0.1, if on then { Color = C.strokeHi, Transparency = 0.5 } else { Color = restColor, Transparency = restAlpha })
+			if not on then
+				Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelHi })
 			end
 		end
 		btn.MouseEnter:Connect(function()

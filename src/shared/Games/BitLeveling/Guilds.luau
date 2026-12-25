@@ -372,10 +372,16 @@ G.CLAIM_P, G.AUCTION_P = CLAIM_P, AUCTION_P
 
 -- what a guild takes from an outside Hunter who clears a Gate it holds: about a fourteenth of
 -- what the raid card pays (5 to 10 of every 100), and nothing if they don't clear it
+-- (friends of your guild ask less, its rivals more: GuildPeople.tie)
 G.FEE_SHARE = 0.07
-function G.gateFee(rank: number?): number
+G.FEE_TIE = { friend = 0.05, rival = 0.1 }
+function G.gateFee(rank: number?, tie: string?): number
 	local p = G.PAY[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]
-	return math.max(1, math.floor((p[1] + p[2]) / 2 * 1.1 * G.FEE_SHARE + 0.5))
+	return math.max(1, math.floor((p[1] + p[2]) / 2 * 1.1 * (G.FEE_TIE[tie or ""] or G.FEE_SHARE) + 0.5))
+end
+-- what this life would be asked for this Gate
+function G.feeFor(life: any, inc: any): number
+	return G.gateFee(inc.readRank, G.people.tie(G.guildOf(life), G.byId[inc.owner or ""]))
 end
 
 -- the guilds that would buy this Gate, and how much each wants it
@@ -613,8 +619,10 @@ function G.access(sim: any, life: any, inc: any): any
 	if inc.owner then
 		local name = inc.ownerShort or inc.ownerName or "another guild"
 		if G.canPay(sim, life, inc) then
-			local fee = G.gateFee(inc.readRank)
-			return { ok = true, route = "paid", fee = fee, label = "Held by " .. name, how = cap(string.format("%s holds this Gate. Its fee is %s, taken only if you clear it. You keep the rest, and everything you find.", tostring(inc.ownerName or name), cash(fee))) }
+			local fee = G.feeFor(life, inc)
+			local tie = G.people.tie(G.guildOf(life), G.byId[inc.owner])
+			local why = if tie == "friend" then " (less, for a friend of your guild)" elseif tie == "rival" then " (more, for a rival of your guild)" else ""
+			return { ok = true, route = "paid", fee = fee, tie = tie, label = "Held by " .. name, how = cap(string.format("%s holds this Gate. Its fee is %s%s, taken only if you clear it. You keep the rest, and everything you find.", tostring(inc.ownerName or name), cash(fee), why)) }
 		end
 		return { ok = false, route = "owned", label = "Held by " .. name, how = cap(string.format("%s holds this Gate, and it reads two or more ranks above your licence. Join %s, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name))) }
 	end
@@ -1124,6 +1132,130 @@ function G.quit(sim: any, life: any): (any?, string?)
 		sim:push(life, report, e)
 	end
 	return report, nil
+end
+
+-- ── RISING: what each rank gives, and asking for the next one ────────────────
+-- (every line is a rule of this file or of GuildPeople: what a place opens, never a promise)
+G.GIVES = {
+	{ "One of its people comes with you when you ask", "Its Gates: no fee once the team takes you" },
+	{ "Two of its people come when you ask", "With 40 favour, its Gates your rank can take" },
+	{ "Every Gate it holds, and no fee", "Its strikers come when you ask" },
+	{ "Its officers come when you ask", "Its vice master's chair is next" },
+	{ "Its master comes into a Gate with you" },
+}
+-- the favour each place asks for, and what asking spends of it
+G.RISE = { 0, 15, 35, 60, 80 }
+G.RISE_COST = 15
+G.CHAIR_LOYALTY, G.CHAIR_AGE = 60, 24
+
+-- the next step up: { title, place, favour, need, ok, why } or nil at the top
+function G.rise(sim: any, life: any): any?
+	local gd = G.state(life)
+	local def, c = G.guildOf(life), life.career
+	local map = c and G.CAREER_RANKS[c.id]
+	local at = G.rankOf(life)
+	if not def or not map or at >= 5 then
+		return nil
+	end
+	local cdef = sim.pack.careers[c.id]
+	local chair = c.rank >= #map
+	local place = if chair then 5 else map[c.rank + 1]
+	local need = G.RISE[place] - (if place == at then 10 else 0)
+	local out: any = { title = if chair then G.rankName(5) else cdef.ranks[c.rank + 1], place = place, favour = gd.favour or 0, need = need, ok = true }
+	if gd.rose == life.year then
+		out.ok, out.why = false, "You rose this year already. Ask again next year."
+	elseif (gd.favour or 0) < need then
+		out.ok, out.why = false, string.format("%d more favour. Clear Gates with the guild, and stay with it.", need - (gd.favour or 0))
+	elseif chair and (gd.loyalty or 0) < G.CHAIR_LOYALTY then
+		out.ok, out.why = false, string.format("%d more loyalty. Every year with the guild counts.", G.CHAIR_LOYALTY - (gd.loyalty or 0))
+	elseif chair and life.age < G.CHAIR_AGE then
+		out.ok, out.why = false, string.format("The chair waits until you are %d.", G.CHAIR_AGE)
+	end
+	return out
+end
+
+function G.askRise(sim: any, life: any): (any?, string?)
+	local next_ = G.rise(sim, life)
+	if not next_ then
+		return nil, if G.guildOf(life) then "There is no higher place in the guild." else "You're not in a guild."
+	elseif life.pending or life.battle or life.battleWith or life.duel or life.run then
+		return nil, "Finish what you're doing first."
+	elseif not next_.ok then
+		return nil, next_.why
+	end
+	local gd = G.state(life)
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	local extra = {}
+	gd.favour = math.max(0, (gd.favour or 0) - G.RISE_COST)
+	gd.rose = life.year
+	if next_.place == 5 and life.career.rank >= #G.CAREER_RANKS[life.career.id] then
+		gd.vice = true
+		table.insert(extra, { kind = "system", tone = "good", text = string.format("You're %s's vice master now.", (G.guildOf(life) :: any).name) })
+	else
+		sim:promote(life, extra)
+	end
+	G.ensure(sim, life)
+	G.refreshTokens(sim, life)
+	for _, e in extra do
+		sim:push(life, report, e)
+	end
+	count(gd, "rose")
+	return report, nil
+end
+
+-- somebody of a guild, in their own hall, says something; and in YOUR guild you come to know one of
+-- them a year (a bond like any other: LifePeople, the Gate's BRING list)
+local OURS = {
+	"Need a hand in a Gate? Pick me on its card.", "There's soup. Take a bowl before somebody else does.", "I sharpened everything on the rack. Don't touch the rack.",
+	"We go in at six. Bring dry socks.", "You did well last time. I told them so.", "If the master asks, I was here all morning.",
+	"Count the doors on the way in. It helps on the way out.", "My sister says I should get a desk job. What would I do at a desk?", "Sit down a minute. You look like I feel.",
+	"New Gate by the river last night. Small one. Gone before breakfast.",
+}
+local GUESTS = {
+	"You're not one of ours. Yet.", "Look around. The table is for members, the soup is for everybody.", "We take people who come back when they say they will.",
+	"You hold a licence? Then talk to the master.", "Mind the step. Everybody trips on it once.", "If you go into one of our Gates, pay the fee and come out alive. Both, please.",
+	"The banner is older than I am.", "Quiet day. I like quiet days.",
+}
+function G.greet(sim: any, life: any, def: any, m: any): (string, any?)
+	local gd = G.state(life)
+	local mine = gd.guild == def.id
+	if mine and not gd.met[m.name] and gd.hallYear ~= life.year then
+		gd.hallYear = life.year
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		local extra = {}
+		if G.meet(sim, life, def, { name = m.name, role = m.role or "of the guild", rank = m.rank, class = m.class, born = m.born, roster = m.roster }, extra, 34) then
+			for _, e in extra do
+				sim:push(life, report, e)
+			end
+			G.ensure(sim, life)
+			return string.format("%s, right? I'm %s. Good to have you with us.", life.first or "Hunter", m.name), report
+		end
+	end
+	if m.part == "master" then
+		return if mine then "Good, you're here. Look at the board before you go." else string.format("Welcome to %s. Look around.", def.short), nil
+	end
+	local list = if mine then OURS else GUESTS
+	local n = 0
+	for i = 1, #m.name do
+		n = (n * 31 + string.byte(m.name, i)) % 9973
+	end
+	return list[(n + (life.year or 0)) % #list + 1], nil
+end
+
+-- a guild's page: what its short entry leaves out (the server's part; who its people are and what
+-- they wear is GuildPeople's, the same on both sides)
+function G.page(sim: any, life: any, id: string): any?
+	local def = G.byId[id]
+	if not def then
+		return nil
+	end
+	local rec = G.record.of(life, def)
+	local mine = G.guildOf(life)
+	return {
+		id = def.id, cleared = rec.cleared, lost = rec.lost, helped = rec.helped, log = rec.log, standing = G.record.standing(life, def),
+		friends = G.people.friends(def), rivals = def.rivals, tie = G.people.tie(mine, def),
+		gives = G.GIVES, ranks = G.RANK_NAMES, hall = if G.people.turf(def) then def.short .. " hall" else nil,
+	}
 end
 
 -- a year in a guild: favour, loyalty, being poached, the guild's cards
@@ -1872,7 +2004,7 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 		local c = life.gd.contracts[keyOf(gateInc)]
 		slot.tokens.gOwner = gateInc.ownerName or "the Association"
 		slot.owner = gateInc.owner
-		slot.fee = if acc.route == "paid" then acc.fee or G.gateFee(gateInc.readRank) else nil
+		slot.fee = if acc.route == "paid" then acc.fee or G.feeFor(life, gateInc) else nil
 		slot.tokens.gdFee = tostring(slot.fee or (c and c.fee) or 0)
 		slot.tokens.gOwnerShort = gateInc.ownerShort or slot.tokens.gOwner
 		local line = G.SCENES[acc.route]
@@ -2243,6 +2375,8 @@ function G.view(sim: any, life: any): any
 		mine.joined = gd.joined
 		mine.salary = sim:salaryOf(life)
 		mine.title = life.career and sim:rankName(life) or nil
+		mine.page = G.page(sim, life, def.id)
+		mine.next = G.rise(sim, life)
 		mine.strike = G.rankOf(life) >= 3 or ((gd.favour or 0) >= 40 and G.rankOf(life) == 2)
 		-- its Gates this year (from the incident board), and the people you've met
 		local gates = {}

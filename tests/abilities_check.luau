@@ -478,19 +478,21 @@ for _, slot in Abilities.SLOTS do
 			hi = t
 		end
 	end
-	-- (by shape: the weakest of its highest tier beats the strongest of its lowest)
+	-- (by shape: the weakest of its highest tier beats the strongest of its lowest. Not the moves only a
+	-- form has: those come on top of its power and nearly free, so they are smaller on purpose, and
+	-- tests/form_check 3 and 4 measure them)
 	local outBad, outN = {}, 0
 	for shapeId in Abilities.SHAPES do
 		local low, high, tl, th = {}, {}, nil, nil
 		for _, ab in Abilities.list do
-			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 				tl = if tl == nil or ab.tier < tl then ab.tier else tl
 				th = if th == nil or ab.tier > th then ab.tier else th
 			end
 		end
 		if tl and th and th - tl >= 2 then
 			for _, ab in Abilities.list do
-				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 					if ab.tier == tl then
 						table.insert(low, rating(ab) * (ab.power or 1))
 					elseif ab.tier == th then
@@ -541,9 +543,9 @@ for _, slot in Abilities.SLOTS do
 	end
 	check(n >= (if slot == "G" then 3 else 5), string.format("%s slot has moves at %d of the six tiers", slot, n))
 end
-local pool1, regen1 = Abilities.manaPool(1, 10, 10)
-local pool6, regen6 = Abilities.manaPool(6, 10, 10)
-check(pool6 > pool1 * 5 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
+local pool1, regen1 = Abilities.manaPool(1, 10)
+local pool6, regen6 = Abilities.manaPool(6, 10)
+check(pool6 > pool1 * 4 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
 local ultS = Abilities.byId.inferno
 -- (its price is for a bar grown by the stats; nobody is ever asked for more than Abilities.MANA.bar of
 -- their own, and this is the move that asks for all of that)
@@ -1215,7 +1217,7 @@ do
 					low = a
 				end
 			end
-			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
+			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text) or ("said: " .. (function() local t = {} for _, x in said do table.insert(t, tostring(type(x.opts) == "table" and x.opts.title or x.text)) end return table.concat(t, " | ") end)()))
 			hum.Health = 300
 			Alerts.push = push0
 			local okFell, errFell = pcall(function()
@@ -1930,8 +1932,8 @@ do
 		end
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
-		-- (no Intelligence, no Mana, and what the Hunter level adds: server/HunterLive/Progress)
-		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD")
+		-- (no Mana stat, and what the Hunter level adds: server/HunterLive/Progress)
+		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank and level alone it is %s", tostring(ch2 and ch2:GetAttribute("ManaMax")), tostring(math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5))))
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot

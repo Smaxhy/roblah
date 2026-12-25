@@ -420,8 +420,13 @@ local function driver()
 		end
 		check(opened and not D.openChest(chest, hana.p), "everyone opens the chest for themselves (once each)")
 		for _, w in who do
-			local got = fxTo(w.p, "bagReward", n1)
-			check(#got == 1 and (got[1].money or 0) > 0 and (got[1].crystals or 0) > 0 and type(got[1].title) == "string", "a card with money and crystals: " .. w.p.Name, got[1] and got[1].summary)
+			local got = {}
+			for _, d in pushesTo(w.p, n1) do
+				if type(d) == "table" and d.opened then
+					table.insert(got, d.opened)
+				end
+			end
+			check(#got == 1 and got[1].money > 0 and got[1].crystals > 0 and type(got[1].title) == "string", "one pop-up each, with money and crystals: " .. w.p.Name, #got)
 		end
 		local payOf = {}
 		local alone = true

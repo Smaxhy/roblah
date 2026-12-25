@@ -560,7 +560,7 @@ end
 SHAPE.projectile = function(P, list, wait, k)
 	FxBody.muzzle(P, P.at, P.dir, k)
 	lands(P, list, wait, k, function(at, q)
-		FxBody.touch(P, at, max(5, P.R * 0.7), q)
+		FxBody.touch(P, at, max(if q >= k and P.fig then 6.5 else 5, P.R * 0.7), q)
 	end)
 end
 SHAPE.volley, SHAPE.barrage, SHAPE.chain, SHAPE.piercer = SHAPE.projectile, SHAPE.projectile, SHAPE.projectile, SHAPE.projectile

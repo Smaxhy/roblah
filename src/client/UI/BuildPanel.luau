@@ -34,15 +34,6 @@ local function comma(n: any): string
 end
 BuildPanel.comma = comma
 
--- (the server says what ten more give, in words; a point is a tenth of it)
-function BuildPanel.one(text: string): string
-	return (string.gsub(text, "%d+%.?%d*", function(d)
-		local n = (tonumber(d) or 0) / 10
-		local s = string.format(if n >= 10 then "%.0f" elseif n >= 1 then "%.1f" else "%.2f", n)
-		return if string.find(s, ".", 1, true) then (string.gsub(string.gsub(s, "0+$", ""), "%.$", "")) else s
-	end))
-end
-
 -- the weapon's letter for a stat, S (most) to E (least): a small square
 local function letterMark(parent: Instance, letter: string, z: number): Frame
 	local strong = letter == "S" or letter == "A"
@@ -100,6 +91,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 
 	local draw: () -> ()
 	local busy = false
+	local did: string? = nil -- (what the last point did: one line over the stats)
 	local function ask(action: string, payload: any?)
 		if busy then
 			return
@@ -113,6 +105,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 		if res.build then
 			view = res.build
 		end
+		did = if type(res.did) == "string" then res.did elseif action == "hwBuild" then did else nil
 		if res.toast then
 			toast(res.toast, C.good)
 		elseif res.error then
@@ -167,6 +160,9 @@ function BuildPanel.page(parent: Instance, o: any): any
 		local left = p.left or 0
 		Kit.section(list, "Stats", nextOrder(), if left > 0 then string.format("%d points to spend", left) else nil)
 		line(list, "Left", if left > 0 then string.format("Up to %d in one stat at your rank.", p.cap or 0) elseif p.next then string.format("All points spent. The next comes at Hunter Level %d.", p.next) else "All points spent.", nextOrder(), C.sub)
+		if did then
+			line(list, "Did", did, nextOrder(), C.good, 13)
+		end
 		-- the stats
 		for _, s in v.stats or {} do
 			local f = card("Stat_" .. s.id)
@@ -187,11 +183,13 @@ function BuildPanel.page(parent: Instance, o: any): any
 					end })
 				end
 			end
-			line(f, "One", "+1 gives " .. BuildPanel.one(tostring(s.ten or "")), 2, if string.find(tostring(s.ten), "%d") then C.good else C.faint)
-			if not string.find(tostring(s.ten), "%d") then
-				(f:FindFirstChild("One") :: any).Text = tostring(s.ten)
-			end
+			-- (what ten more would do in this player's own hands, before and after)
+			local ten = tostring(s.ten or "")
+			line(f, "One", if string.find(ten, "%d") then "Ten more: " .. ten .. "." else ten, 2, if string.find(ten, "%d") then C.good else C.faint)
 			line(f, "Gate", s.gate .. (if narrow then "" else " In life: " .. s.life) .. (if (s.points or 0) > 0 then string.format(" %d of it from points.", s.points) else ""), 3, C.sub, 12)
+			if s.usual then
+				line(f, "Usual", string.format("Usual at your rank: %d.", s.usual) .. (if s.nextMark then " " .. s.nextMark else if s.mark then " " .. s.mark else ""), 4, C.sub, 12)
+			end
 		end
 		if (p.spent or 0) > 0 then
 			Kit.button({ name = "ResetPoints", text = string.format("Take all %d points back (%s)", p.spent, if (p.reset or 0) > 0 then comma(p.reset) .. " million won" else "free"), style = "secondary", size = UDim2.new(1, 0, 0, 40), order = nextOrder(), textSize = 14, zIndex = Z + 2, parent = list, onClick = function()

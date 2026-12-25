@@ -228,7 +228,9 @@ function Kit.notice(L: any, players: any, n: any)
 end
 
 -- a result on the player's life (money, loot, a log line), and what they're told
-function Kit.grant(L: any, player: any, result: any, toast: string?, extra: any?): boolean
+-- opened = { title, what, rank }: it comes out of something, so one pop-up says what it was
+-- (server/Opened) and `toast` stays unsaid. had: what they had, if some of it was given before this
+function Kit.grant(L: any, player: any, result: any, toast: string?, extra: any?, opened: any?, had: any?): boolean
 	local S, sim = L.S, L.sim
 	local session = S.sessions[player]
 	local life = session and L.lifeOf(session)
@@ -236,9 +238,15 @@ function Kit.grant(L: any, player: any, result: any, toast: string?, extra: any?
 		return false
 	end
 	local report = sim.newReport and sim.newReport() or { entries = {} }
+	local before = opened and S.opened and (had or S.opened.have(life))
 	local ok = pcall(function()
 		sim:applyResult(life, result, report)
 	end)
+	if before then
+		opened.report = report
+		S.opened.tell(player, life, before, opened)
+		toast = nil
+	end
 	local res = if S.lifeResponse then S.lifeResponse(session, report) else {}
 	if type(res) ~= "table" then
 		res = {}
@@ -273,7 +281,7 @@ function Kit.topLoot(L: any, ranked: { any }, loot: { any }, rank: number, what:
 			money = money,
 			loot = { rank = lootRank, chance = 1, minStars = t.minStars, shinyBoost = t.shinyBoost },
 			log = string.format("You came #%d in %s. The Association gave you first pick of what was found: a weapon, and %s.", place, what, Kit.cash(L.S, money)),
-		}, "TOP LOOT  •  " .. line)
+		}, "TOP LOOT  •  " .. line, nil, { title = string.format("FIRST PICK  ·  #%d", place), what = "hoard", rank = lootRank })
 		if ok then
 			out[player] = line
 			if t.title and session then

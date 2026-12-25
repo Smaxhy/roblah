@@ -165,6 +165,29 @@ function GateAccess.install(S: any): any
 		return respond(player, session, report)
 	end
 
+	-- a guild's page: its record, its place, its friends (UI/GuildPage)
+	function handlers.gdPage(_player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local page = type(payload) == "table" and type(payload.id) == "string" and G.page(sim, life, payload.id)
+		return if page then { ok = true, page = page } else { ok = false, error = "Bad request." }
+	end
+
+	-- MY GUILD: ask for the next place in it
+	function handlers.gdRise(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local report, err = G.askRise(sim, life)
+		if not report then
+			return { ok = false, error = err }
+		end
+		return respond(player, session, report)
+	end
+
 	function handlers.gdLeave(player, session)
 		local life, bad = needLife(session)
 		if not life then
@@ -1018,13 +1041,21 @@ function GateAccess.live(GA: any, L: any)
 		if not life then
 			return false
 		end
-		return G.access(sim, life, lifeInc(life, inc)).route == "paid" or People.bringable(life, prankIn(life)).max > 0
+		if G.access(sim, life, lifeInc(life, inc)).route == "paid" then
+			return true
+		end
+		-- (the first Gate of a life takes one press: who comes along is asked from the second on)
+		local Opening = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Opening")) :: any
+		return Opening.gatesCleared(life) > 0 and People.bringable(life, prankIn(life)).max > 0
 	end
 	enterLive = function(player, inc, pressed)
 		requestEntry(player, inc, if pressed and not company(player) and not askFirst(player, inc) then "solo" else nil)
 	end
 	-- THE GATE'S CARD (client/HunterLive's "Enter the Gate"): the Gate, who holds it, the fee and
 	-- what you keep, and who of your guild comes along
+	GA.UNDER = 0.7
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Scaling, Stats = require(Shared:WaitForChild("Scaling")) :: any, require(Shared:WaitForChild("Attributes")) :: any
 	local function gateCard(life: any, inc: any): (any, any)
 		local acc = G.access(sim, life, lifeInc(life, inc))
 		local def = inc.owner and G.byId[inc.owner]
@@ -1036,6 +1067,15 @@ function GateAccess.live(GA: any, L: any)
 			fee = if acc.route == "paid" then cash(acc.fee) else nil,
 			keep = if acc.route == "paid" then cash(math.max(0, math.floor((pay[1] + pay[2]) / 2 * 1.1) - (acc.fee or 0))) else nil,
 		}
+		-- (somebody well under what its rank usually has is told so, by the stat their class lives on)
+		pcall(function()
+			local sh = S.HunterLive.power.sheet(life)
+			local stat = Stats.CLASS_MAIN[sh.class]
+			local have, usual = math.floor(sh.stats[stat] or 0), math.floor(Scaling.usual(sh.class, rank, stat))
+			if have < usual * GA.UNDER then
+				card.under = { stat = Stats.NAMES[stat], have = have, usual = usual }
+			end
+		end)
 		local b = People.bringable(life, prankIn(life))
 		local bring = nil
 		if b.max > 0 then

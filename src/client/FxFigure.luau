@@ -922,8 +922,40 @@ function FxFigure.light(props: any, gem: string?): boolean
 	end
 	return not FIRM[if props.Material then props.Material.Name else "Plastic"] or (gem == "petal" and d[2] > 1.2)
 end
+-- A BOX NOBODY SHOULD SEE: a wide thing you can see through, a wide coloured one, or a wide flat sheet.
+-- (a stone, a splinter of ice or steel up to about a stud across, or a whole rock, may be solid.)
+-- The two places every loose or pooled part comes through ask this: client/FxShipped.cut, client/CombatFx
+FxFigure.WIDE = 1.1
+function FxFigure.wide(size: Vector3, tr: number?, mat: any): boolean
+	local d = { size.X, size.Y, size.Z }
+	table.sort(d)
+	if d[2] < FxFigure.WIDE or (tr or 0) >= 0.95 then
+		return false
+	end
+	return (tr or 0) > 0.05 or not FIRM[if mat then mat.Name else "Neon"] or (d[1] < d[2] * 0.35 and d[2] > 1.6)
+end
+-- a pale round sheet you see through, lying there (a dark one is a hole: that may be)
+function FxFigure.sheet(size: Vector3, tr: number?, c: Color3): boolean
+	return size.X < 0.5 and min(size.Y, size.Z) > 1.6 and (tr or 0) > 0.05 and (tr or 0) < 0.95 and max(c.R, c.G, c.B) > 0.3
+end
+-- draws it as light instead -> what takes the light off again (a pooled part's next life)
+local lately, since = 0, 0
+function FxFigure.unbox(p: BasePart, low: boolean): (() -> ())?
+	local c = p.Color
+	local top = max(c.R, c.G, c.B)
+	local hue = if top < 0.45 then c:Lerp(WHITE, 0.3) else c
+	-- (a storm of them at once is drawn lighter)
+	local now = os.clock()
+	if now - since > 1.2 then
+		lately, since = 0, now
+	end
+	lately += 1
+	return FxFigure.dress(p, if p:IsA("Part") and p.Shape == Enum.PartType.Cylinder then "disc" else nil, { hue, hue:Lerp(WHITE, 0.65), c:Lerp(BLACK, 0.65) }, low or lately > 14)
+end
 -- how: "cracks" (a rock that stays one, lit), "orb" (round), "leaf" (broad at its foot, a point on top), else a lens. c = { hue, hot, deep }
-function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean)
+function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> ()
+	local clear, conns = p.Transparency, {}
+	local thin = 1
 	if how ~= "cracks" then
 		pcall(function()
 			(p :: any).LocalTransparencyModifier = 1
@@ -944,6 +976,24 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean)
 			end
 		end
 		for _, b in beams do
+			if b.r0 then
+				-- (on the round: from b.r0 at b.a0 to b.r1 at b.a1, bent along it)
+				local R = min(s.Y, s.Z) / 2
+				local function at(a: number, r: number): Vector3
+					return V(0, cos(a), sin(a)) * R * r
+				end
+				local from, to = at(b.a0, b.r0), at(b.a1, b.r1)
+				local round = b.r0 == b.r1
+				local k = if round then R * b.r0 * (4 / 3) * math.tan((b.a1 - b.a0) / 4) else (to - from).Magnitude / 3
+				local m0 = if round then at(b.a0 + pi / 2, 1).Unit else (to - from).Unit
+				local m1 = if round then at(b.a1 + pi / 2, 1).Unit else (at(b.a1 + pi / 2, 1).Unit * 0.8 + (to - from).Unit).Unit
+				b.a.CFrame = CFrame.lookAt(from, from + m0, V(1, 0, 0)) * CFrame.Angles(0, pi / 2, 0)
+				b.b.CFrame = CFrame.lookAt(to, to + m1, V(1, 0, 0)) * CFrame.Angles(0, pi / 2, 0)
+				b.beam.CurveSize0, b.beam.CurveSize1 = k, k
+				local wide = clamp(R * b.w, 0.14, 0.9) * thin
+				b.beam.Width0, b.beam.Width1 = wide, wide * b.tip
+				continue
+			end
 			local x, w = b.x * W, clamp(W * b.w, 0.12, 3.4)
 			-- (from b.f to b.t of its length, bowed b.bow of its width out to the side it leans)
 			local from, to = axis * L * b.f + b.side(across, axis) * x, axis * L * b.t + b.side(across, axis) * x * b.close
@@ -953,7 +1003,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean)
 			b.a.CFrame = CFrame.lookAt(from, from + m0 + V(0, 0, 1e-3), V(0.3, 0.2, 1)) * CFrame.Angles(0, pi / 2, 0)
 			b.b.CFrame = CFrame.lookAt(to, to + m1 + V(0, 0, 1e-3), V(0.3, 0.2, 1)) * CFrame.Angles(0, pi / 2, 0)
 			b.beam.CurveSize0, b.beam.CurveSize1 = m0.Magnitude, m1.Magnitude
-			b.beam.Width0, b.beam.Width1 = w, w * b.tip
+			b.beam.Width0, b.beam.Width1 = w * thin, w * b.tip * thin
 		end
 	end
 	local function add(c0: Color3, c1: Color3, bright: number, tr: number, o: any)
@@ -982,6 +1032,14 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean)
 			add(hot, hue, 4, 0, { w = 0.075, bow = 0.5 * (if i % 2 == 0 then 1 else -1), tip = 0.5, even = true, side = if i > 2 or (low and i == 2) then function(x: Vector3, y: Vector3): Vector3
 				return x:Cross(y)
 			end else nil })
+		end
+	elseif how == "disc" then
+		-- (broken arcs round its edge, crooked lines in from them)
+		local n = if low then 3 else 5
+		for i = 1, n do
+			local a = i / n * pi * 2 + (i % 2) * 0.3
+			add(hue, hue, 2, 0.1, { r0 = 0.92, r1 = 0.92, a0 = a, a1 = a + pi * 2 / n * 0.7, w = 0.13, even = true, tip = 1 })
+			add(hot, hue, 3, 0.05, { r0 = 0.86, r1 = 0.25, a0 = a + 0.2, a1 = a + 0.75, w = 0.07, tip = 0.1 })
 		end
 	elseif how == "orb" then
 		-- (four broad bands from pole to pole, a white heart)
@@ -1024,17 +1082,35 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean)
 	end
 	set()
 	pcall(function()
-		p:GetPropertyChangedSignal("Size"):Connect(function()
+		conns[1] = p:GetPropertyChangedSignal("Size"):Connect(function()
 			pcall(set)
 		end)
-		-- (whoever made it fades it out: its light goes with it)
-		p:GetPropertyChangedSignal("Transparency"):Connect(function()
-			local on = p.Transparency < 0.7
-			for _, b in beams do
-				b.beam.Enabled = on
+		-- (whoever made it fades it out: its light thins to nothing with it)
+		conns[2] = p:GetPropertyChangedSignal("Transparency"):Connect(function()
+			local now = if clear >= 0.95 then (if p.Transparency < 0.95 then 1 else 0) else clamp((1 - p.Transparency) / (1 - clear), 0, 1)
+			if math.abs(now - thin) > 0.04 or (now <= 0) ~= (thin <= 0) then
+				thin = now
+				for _, b in beams do
+					b.beam.Enabled = thin > 0.03
+				end
+				pcall(set)
 			end
 		end)
 	end)
+	return function()
+		pcall(function()
+			for _, c2 in conns do
+				c2:Disconnect()
+			end
+			for _, b in beams do
+				b.a:Destroy()
+				b.b:Destroy()
+				b.beam:Destroy()
+			end
+			(p :: any).LocalTransparencyModifier = 0
+			p:SetAttribute("OfLight", nil)
+		end)
+	end
 end
 
 return FxFigure
