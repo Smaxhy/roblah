@@ -35,6 +35,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 SHOTS = os.path.join(HERE, "shots")
 W, H = 640, 400
+# --true: light mixed as Roblox does it (a layer's colour times its Brightness; LightEmission 1 only adds,
+# less than that covers what is behind it too), so what washes out in the game washes out here.
+# --floor=bright: the pale floor and walls many halls and streets have, the hardest place to see an effect
+TRUE = "--true" in __import__("sys").argv
+BRIGHT = "--floor=bright" in __import__("sys").argv
 FOV = math.radians(55)
 BUILTIN = {
     "sparkles_main": "flare", "fire_main": "fire", "smoke_main": "smoke", "fire_sparks_main": "spark",
@@ -186,7 +191,7 @@ class Canvas:
         reg = self.rgb[cy0:cy1, cx0:cx1]
         self.rgb[cy0:cy1, cx0:cx1] = reg * (1 - al) + col * al
 
-    def add(self, img, x0, y0, scale=1.0, tint=(1, 1, 1), glow=0.6):
+    def add(self, img, x0, y0, scale=1.0, tint=(1, 1, 1), glow=0.6, emit=1.0, bright=None):
         a = np.asarray(img, float) / 255
         h, w = a.shape[:2]
         x1, y1 = x0 + w, y0 + h
@@ -194,6 +199,13 @@ class Canvas:
         if cx0 >= cx1 or cy0 >= cy1:
             return
         sub = a[cy0 - y0:cy1 - y0, cx0 - x0:cx1 - x0]
+        if TRUE and bright is not None:
+            al = np.clip(sub[..., 3:4] * bright[1], 0, 1)
+            light = np.clip(sub[..., :3] * np.array(tint) * bright[0], 0, 8) * al
+            self.rgb[cy0:cy1, cx0:cx1] *= 1 - al * (1 - emit)
+            self.rgb[cy0:cy1, cx0:cx1] += light
+            self.glow[cy0:cy1, cx0:cx1] += np.clip(light - 0.8, 0, 2) * glow * 0.35
+            return
         light = sub[..., :3] * np.array(tint) * sub[..., 3:4] * scale
         self.rgb[cy0:cy1, cx0:cx1] += light
         self.glow[cy0:cy1, cx0:cx1] += light * glow
@@ -272,7 +284,22 @@ def fringe(out, f):
     return out
 
 
+def pale(cv, cam):
+    """a pale hall: cream paving with joints, walls a little darker"""
+    ys, xs = np.mgrid[0:H, 0:W]
+    dirs = cam.f[None, None, :] + ((xs - W / 2) / cam.focal)[..., None] * cam.r + ((H / 2 - ys) / cam.focal)[..., None] * cam.u
+    dy = dirs[..., 1]
+    t = np.where(dy < -1e-4, -cam.eye[1] / np.minimum(dy, -1e-4), 1e9)
+    px, pz = cam.eye[0] + dirs[..., 0] * t, cam.eye[2] + dirs[..., 2] * t
+    on = (dy < -1e-4) & (t < 90)
+    joint = np.clip((np.maximum(np.abs((px / 5) % 1 - 0.5), np.abs((pz / 5) % 1 - 0.5)) - 0.485) * 90, 0, 1) * np.clip(1 - t / 90, 0, 1)
+    col = (1.15 * (1 - 0.35 * joint))[..., None] * np.array([1.0, 0.92, 0.72])
+    cv.rgb = np.where(on[..., None], col, np.array([0.86, 0.78, 0.6]))
+
+
 def floor(cv, cam):
+    if BRIGHT:
+        return pale(cv, cam)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for i in range(-30, 31, 3):
@@ -586,11 +613,12 @@ def paint_beam(cv, cam, segs, texmap=None):
     a, z = segs[0][0], segs[-1][1]
     wpx = segs[0][2] / a[2] * cam.focal
     long = math.hypot(z[0] - a[0], z[1] - a[1])
-    if texmap is not None and b0.get("tex") and 1 < wpx and long < wpx * 2.2 and b0.get("light", 1) >= 0.5:
+    if texmap is not None and b0.get("tex") and 1 < wpx and long < wpx * 2.2 and (TRUE or b0.get("light", 1) >= 0.5):
         img = texture(tex_name(b0["tex"], texmap)).resize((max(2, int(long)), max(2, int(wpx))), Image.BILINEAR)
         img = img.rotate(-math.degrees(math.atan2(z[1] - a[1], z[0] - a[0])), expand=True, resample=Image.BILINEAR)
         cv.add(img, int((a[0] + z[0]) / 2 - img.size[0] / 2), int((a[1] + z[1]) / 2 - img.size[1] / 2),
-               scale=(1 - segs[0][3]) * min(1.6, 0.55 + b0["bright"] * 0.12), tint=segs[0][4], glow=0.7)
+               scale=(1 - segs[0][3]) * min(1.6, 0.55 + b0["bright"] * 0.12), tint=segs[0][4], glow=0.7,
+               emit=b0.get("light", 1), bright=(b0["bright"], 1 - segs[0][3]))
         return
     def wide(g):
         return float(max(1.0, g[2] / ((g[0][2] + g[1][2]) / 2) * cam.focal))
@@ -614,10 +642,10 @@ def paint_beam(cv, cam, segs, texmap=None):
     b0 = segs[0][5]
     soft = "implosion" in (b0.get("tex") or "")
     img = img.filter(ImageFilter.GaussianBlur(float(max(0.6, min(most, 160) * (0.3 if soft else 0.1)))))
-    if b0.get("light", 1) < 0.5:
+    if b0.get("light", 1) < 0.5 and not TRUE:
         cv.over(img, x0, y0, alpha_scale=1.0)
         return
-    cv.add(img, x0, y0, scale=min(1.4, 0.5 + segs[0][5]["bright"] * 0.12), glow=0.8)
+    cv.add(img, x0, y0, scale=min(1.4, 0.5 + segs[0][5]["bright"] * 0.12), glow=0.8, emit=b0.get("light", 1), bright=(b0["bright"], 1))
 
 
 DIRS = {"Top": (0, 1, 0), "Bottom": (0, -1, 0), "Front": (0, 0, -1), "Back": (0, 0, 1), "Right": (1, 0, 0), "Left": (-1, 0, 0)}
@@ -718,8 +746,8 @@ def paint_particle(cv, cam, item):
     elif orient != "VelocityPerpendicular":
         img = img.rotate(rotdeg, expand=True, resample=Image.BILINEAR)
     x0, y0 = int(q[0] - img.size[0] / 2), int(q[1] - img.size[1] / 2)
-    if b["light"] >= 0.5:
-        cv.add(img, x0, y0, scale=alpha * min(1.6, 0.55 + b["bright"] * 0.12), tint=col, glow=0.7)
+    if b["light"] >= 0.5 or TRUE:
+        cv.add(img, x0, y0, scale=alpha * min(1.6, 0.55 + b["bright"] * 0.12), tint=col, glow=0.7, emit=b["light"], bright=(b["bright"], alpha))
     else:
         cv.over(img, x0, y0, alpha_scale=alpha, tint=col)
 

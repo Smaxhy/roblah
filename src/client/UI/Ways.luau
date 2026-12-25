@@ -7,7 +7,7 @@
 		Ways.start({ at = () -> "life" | "city" | "gate", life = () -> life, acts = ctx.actions, city = HunterLive })
 		Ways.of(id) -> { text, go }?      nil: nothing you could do from here
 	gate     the nearest Gate (no licence yet: the licence; too young: the next year)
-	shop     the weapon shop      market   the Auction House
+	shop     the weapon shop      buy      the shop, or nothing      market   the Auction House
 	invite   Roblox's own invite  guild    the guilds      party   who you could ask
 	year     the next year of your life     do       what you can do this year
 ]]
@@ -79,6 +79,13 @@ function FIND.shop(at)
 		return "Go to the shop", act("openShop")
 	end
 	return FIND.gate(at)
+end
+-- (the shop or nothing: where "see what you can do" has no place, as in the Auction House)
+function FIND.buy(at)
+	if at ~= "gate" and hw().licensed then
+		return FIND.shop(at)
+	end
+	return nil, nil
 end
 function FIND.market(at)
 	if at == "gate" then

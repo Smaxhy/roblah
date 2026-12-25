@@ -76,7 +76,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	pcall(function()
 		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
 	end)
-	local filter = { tier = "all", where = "all", ready = false }
+	local filter = { tier = "all", where = "all", ready = false, open = false }
 	local paged: string? = nil -- the guild whose PAGE is open (from the directory)
 	sub.Text = "Loading the guilds..."
 	local view: any = opts.view
@@ -369,44 +369,50 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local dir = view.directory or {}
 		-- the pyramid, counted
 		local counts = { top = 0, major = 0, mid = 0, small = 0 }
-		local sGuilds = 0
 		for _, g in dir do
 			counts[g.tier] = (counts[g.tier] or 0) + 1
-			if (g.sRanks or 0) > 0 then
-				sGuilds += 1
+		end
+		local ready = 0
+		for _, team in dir do
+			if team.canApply then
+				ready += 1
 			end
 		end
-		local ready=0
-		for _,team in dir do if team.canApply then ready+=1 end end
-		note(if view.guild then "Your team is marked YOURS. Tap any crest to compare teams." elseif ready>0 then "Tap a crest to see the team. Apply starts an entry test or interview." else "Tap a crest to see what you need to join. You can browse any team.",1)
-		local eligibility=chipRow(4)
-		chip(eligibility,"Eligible","CAN APPLY  ("..ready..")",filter.ready,C.accent,1,function()
-			filter.ready=not filter.ready
-			filter.tier,filter.where="all","all"
+		note(if view.guild then "Yours is marked. Tap a crest to see its people." elseif ready > 0 then "Tap a crest to see the guild, and to apply." else "Tap a crest to see what a guild asks of you.", 1)
+		-- ONE ROW: the ones that would take you, everyone, and the rest behind FILTERS
+		local picked = (if filter.tier ~= "all" then 1 else 0) + (if filter.where ~= "all" then 1 else 0)
+		local top = chipRow(2)
+		chip(top, "Eligible", string.format("CAN APPLY  %d", ready), filter.ready, C.accent, 1, function()
+			filter.ready = not filter.ready
 			showDirectory()
 		end)
-		chip(eligibility,"Reset","SHOW ALL",not filter.ready and filter.where=="all" and filter.tier=="all",C.sub,2,function()
-			filter.ready=false
-			filter.tier,filter.where="all","all"
+		chip(top, "Reset", string.format("ALL  %d", #dir), not filter.ready and picked == 0, C.sub, 2, function()
+			filter.ready, filter.tier, filter.where = false, "all", "all"
 			showDirectory()
 		end)
-		local tiers = chipRow(2)
-		chip(tiers, "Tier_all", "ALL", filter.tier == "all", C.accent, 0, function()
-			filter.tier = "all"
+		chip(top, "Filters", if picked > 0 then string.format("FILTERS  %d", picked) else "FILTERS", filter.open or picked > 0, C.sub, 3, function()
+			filter.open = not filter.open
 			showDirectory()
 		end)
-		for i, t in TIERS do
-			chip(tiers, "Tier_" .. t[1], string.format("%s · %d", t[2], counts[t[1]] or 0), filter.tier == t[1], TIER_COLORS[t[1]], i, function()
-				filter.tier = t[1]
+		if filter.open then
+			local tiers = chipRow(3)
+			chip(tiers, "Tier_all", "ANY SIZE", filter.tier == "all", C.accent, 0, function()
+				filter.tier = "all"
 				showDirectory()
 			end)
-		end
-		local where = chipRow(3)
-		for i, w in WHERE do
-			chip(where, "Where_" .. w[1], w[2], filter.where == w[1], C.sub, i, function()
-				filter.where = w[1]
-				showDirectory()
-			end)
+			for i, t in TIERS do
+				chip(tiers, "Tier_" .. t[1], string.format("%s  %d", string.gsub(t[2], " GUILDS", ""), counts[t[1]] or 0), filter.tier == t[1], TIER_COLORS[t[1]], i, function()
+					filter.tier = t[1]
+					showDirectory()
+				end)
+			end
+			local where = chipRow(4)
+			for i, w in WHERE do
+				chip(where, "Where_" .. w[1], w[2], filter.where == w[1], C.sub, i, function()
+					filter.where = w[1]
+					showDirectory()
+				end)
+			end
 		end
 		local cols = if narrow then 2 else 5
 		-- (the modal's width: 94% of the screen, at most 980, less its padding and scroll bar)

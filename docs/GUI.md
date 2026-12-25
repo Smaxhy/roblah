@@ -96,7 +96,7 @@ can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 | Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
 | Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
-| Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words |
+| Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words. In a list only what is ready to give you something has it (HAND IN) |
 | Normal button | `Kit.button{}` | lighter graphite, white words |
 | Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
 | Danger button | `Kit.button{ style = "danger" }` | red ground, light red words |
@@ -105,6 +105,8 @@ can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 | Item | `Kit.itemTile{ item colour, letter, note, warn, onClick }` | a square with the item's own picture (`ItemPreview.lazy`), its grade in the corner, a red ! when your stats are too low |
 | Parts of a page | `Kit.segments{ items, at, onPick }` | two to five words on one dark strip, under the tabs. Never a second row of tabs |
 | Entry | `HunterUi.entry{ seal, title, sub, foot, value, on, onClick }` | something to earn or find: its picture on a seal (`HunterUi.seal`: a rank, a number, an icon, or the item), its name, one line, what it pays. A list shows what you have and the next eight; `HunterUi.more` shows the rest |
+| Cards | `Kit.deals(parent, order, items, { cols, least, even })` | a list of things to do, buy or take: a picture, a title of a few words, one short line, what it pays as chips, one button (or `state`, the few words that say why not). As many side by side as fit. A long line takes a second row: **no card ends in "..."**. What stops you from all of them is said once, on top, and then none has a button |
+| Tiles | `Kit.tiles(parent, order, { { icon, value, label } })` | what you have or get, as numbers: a sign, a big word, what it means |
 | Tabs | `Kit.tabs` | words on a line; the one you are on is bright with an accent line under it |
 | Bar | `Kit.bar{ value, color, height, ghost }` | 5 to 14 px tall; in a fight the pale part is what was just lost |
 | Chip | `Kit.chip` | a word in its colour on a tint of it, no edge |
@@ -349,7 +351,7 @@ A window opens on the tab that has something: Guilds on the directory while you 
 House on what is for sale, the news of a first year on the world you were born into. A part of a page with nothing in it isn't there at all: no heading over an empty space, no row
 of zeros. `tests/empty_ui_check` reads the source for a lone "Nothing yet", then opens every window and
 every tab with a life just born, with a licence at twelve, in the city, and with a server that says nothing;
-then lays each one out for real and fails when less than half of its height has something in it.
+then lays each one out for real and fails when less than half of its height has something in it, or when its words end in "...".
 
 ## Never blank, never moving
 
