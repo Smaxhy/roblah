@@ -5547,7 +5547,8 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- (BitLeveling) the Gates: the world's own incidents this year (Engine/HunterWorld.luau)
 	if self.pack.hunterWorld then
 		HunterWorld.year(self, life, report)
-  local rent=(if life.flags.ownsCornerShop then 2 else 0)+(if life.flags.ownsGuildLodge then 5 else 0)
+  -- (the corner shop pays with the other places: Games/BitLeveling/Assets.adopt)
+  local rent=if life.flags.ownsGuildLodge then 5 else 0
   local homeTier=life.flags.homeTier or 0
   if life.alive and homeTier>=1 then
     local old=life.stats.intelligence or 0
