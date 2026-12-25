@@ -1126,7 +1126,7 @@ local function animate(r: any, dt: number, t: number)
 	-- ── a flinch when it's hurt ──
 	local hurt = t - r.hurtT
 	-- (v-flash) a blow you land snaps it back harder the heavier it was, and longer
-	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * (r.struckK or 1) * 0.55 else 1
+	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * (r.struckK or 1) * 0.55 + (r.struckBend or 0) * 0.7 else 1
 	local hurtDur = 0.24 + 0.06 * hw
 	if hurt >= 0 and hurt < hurtDur then
 		local e = hurt / hurtDur
@@ -1394,8 +1394,18 @@ local function animate(r: any, dt: number, t: number)
 			local l = r.struckDir or Vector3.new(0, 0, 1)
 			local push = (0.18 + w * 0.2) * math.min(2.5, s) * k
 			local tip = CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), (0.08 + w * 0.06) * k)
-			for _, jt in r.top do
-				jt.Transform = pos(l.X * push, 0, l.Z * push) * tip * jt.Transform
+			if (r.struckBend or 0) > 0 then
+				-- (a blow of a string bends it from the hips, two to three times as far: 14 to 20 degrees)
+				local hips = (r.hip + r.root.Size.Y / 2) * 0.55
+				tip = pos(0, -hips, 0) * CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), (0.2 + w * 0.055) * k * r.struckBend) * pos(0, hips, 0)
+				local X = pos(l.X * push, 0, l.Z * push) * tip
+				for _, jt in r.top do
+					jt.Transform = jt.C0:Inverse() * X * jt.C0 * jt.Transform
+				end
+			else
+				for _, jt in r.top do
+					jt.Transform = pos(l.X * push, 0, l.Z * push) * tip * jt.Transform
+				end
 			end
 		else
 			r.struckT = nil
@@ -1428,6 +1438,7 @@ end
 -- (v-flash) a blow lands on it: a white flash, a flinch as heavy as the blow and a knockback
 -- along it (dir: the way the blow went, in the world; weight 0 light .. 3 a finisher)
 -- opts.quiet: the sparks and the dust of it are drawn already (client/HitFeel)
+-- opts.bend: a clean blow, not the fifth of the same button: it bends the body over (a boss less)
 -- opts.how: how it goes if this blow throws it (back | spin | flat | fold | drive); opts.last: the last
 -- of a string: a boss, which is never moved, leans back from it all the same
 function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?, opts: any?): boolean
@@ -1439,6 +1450,7 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	r.hurtT = t
 	r.struckT, r.struckW = t, math.clamp(weight or 1, 0, 3)
 	r.struckAt, r.struckF = t, weight or 1
+	r.struckBend = if opts and opts.bend then (if r.model:GetAttribute("Boss") then 0.45 else 1) else 0
 	-- (v-boost) a PC at the high tier: the flinch and the knockback a third heavier
 	local F0 = cfx()
 	r.struckK = if F0 and F0.high and F0.high() then 1.35 else 1

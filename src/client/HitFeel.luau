@@ -121,6 +121,7 @@ local function crack(F: any, spot: Vector3, way: Vector3, size: number, color: C
 	end
 end
 
+local pressed: any = setmetatable({}, { __mode = "k" }) -- (how many quick blows since the last string ended)
 local ctx: any = { me = 0, root = nil, sound = nil }
 function HitFeel.init(o: any)
 	for k, v in o do
@@ -479,6 +480,17 @@ function HitFeel.landed(d: any, now: boolean?)
 		force *= 0.6 -- (a mending weapon's blow is a light one, whatever it is made of)
 	end
 	local worst, killed = false, false
+	-- (the same button over and over only shakes it: the bend is for a string)
+	local mashed = false
+	if ch and not mv then
+		local m = pressed[ch]
+		m = if m and os.clock() - m.at < 1.6 and not heavy then m else { n = 0, at = 0 }
+		m.n, m.at = (if heavy then 0 else m.n + 1), os.clock()
+		pressed[ch] = m
+		mashed = m.n > 4
+	elseif ch then
+		pressed[ch] = nil
+	end
 	local ender = not small and d.closing ~= false and (heavy or step == 4) -- (the last of a string, or a heavy one)
 	for i, t in list do
 		if i > 6 then
@@ -524,7 +536,7 @@ function HitFeel.landed(d: any, now: boolean?)
 			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else color, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
 		end
 		if model and MA then
-			Watch.try("HitFeel: struck", MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill, how = if ender then HitFeel.goes(family, d.move, id) else nil, last = ender })
+			Watch.try("HitFeel: struck", MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill, how = if ender then HitFeel.goes(family, d.move, id) else nil, last = ender, bend = not mashed and not small })
 			if ender and boss then
 				Watch.try("HitFeel: crack", crack, F, spot, way, math.min(3, tonumber(model:GetAttribute("Size")) or 1), color)
 			end
