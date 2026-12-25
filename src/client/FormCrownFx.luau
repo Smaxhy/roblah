@@ -6,7 +6,7 @@
 ]]
 return function(K: any): any
 	local G, X = K.G, K.X
-	local run, ease, solid, fadeAll, shake, under, look, body, boom = K.run, K.ease, K.solid, K.fadeAll, K.shake, K.under, K.look, K.body, K.boom
+	local run, ease, solid, shake, under, look, body, boom = K.run, K.ease, K.solid, K.shake, K.under, K.look, K.body, K.boom
 	local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 	local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
 	local rgb = Color3.fromRGB
@@ -231,24 +231,27 @@ return function(K: any): any
 			local P = look(I, VOLT, WHITE)
 			local R, life = I.radius, (d.time or 5) + 0.6
 			-- (a wall of cloud goes round at its true edge, low, and a crown of it over you)
-			local n = if P.few then 7 else 14
-			local puffs = {}
+			local n = if P.few then 8 else 18
+			local torn = {}
 			for i = 1, n do
-				local s = 6 + (i * 5 % 5)
-				puffs[i] = { solid("ball", V(s, s, s), CLOUD:Lerp(VOLT, (i % 4) * 0.12), life, nil, 0.35), solid("ball", V(s, s, s) * 0.6, CLOUD:Lerp(WHITE, 0.4), life, nil, 0.35) }
+				local rows = {}
+				local long = 13 + (i * 5 % 9)
+				local c1 = CLOUD:Lerp(VOLT, (i % 4) * 0.12)
+				-- (a point before and a longer one behind, lying along the wind)
+				leaf(rows, V(3.4, long * 0.45, 1.6), CF(0, long * 0.22, 0), c1, c1:Lerp(WHITE, 0.35))
+				leaf(rows, V(3.4, long, 1.6), CF(0, -long * 0.5, 0), c1, c1:Lerp(WHITE, 0.35), nil, true)
+				torn[i] = thing(life, rows)
 			end
 			local nextRing = 0
 			run(life, function(t)
 				local c = under(I, body(I))
 				local up, gone = ease(t / 0.4), ease((t - life + 0.45) / 0.4)
-				for i, s in puffs do
-					local high = i % 2 == 0
-					local a = i / n * pi * 2 + t * (if high then -1.6 else 2.2)
-					local r = if high then R * 0.45 else R
-					local p = c + V(cos(a) * r * up, if high then 26 + sin(t + i) else 3, sin(a) * r * up)
-					s[1].CFrame = CF(p)
-					s[2].CFrame = CF(p + V(1.6, 1.8, 0))
-					fadeAll(s, math.max(0.35, 1 - up, gone))
+				for i, put in torn do
+					local high = i % 3 == 0
+					local a = i / n * pi * 2 + t * (if high then 2.8 else 1.9)
+					local rr = (if high then R * 0.4 else R) * up
+					local y = if high then 24 + (i % 4) else 2.5 + (i * 7 % 5) * 3
+					put(CF(c + V(cos(a) * rr, y, sin(a) * rr)) * A(0, -a, 0) * A(rad(90), 0, 0), math.max(0.15, 1 - up, gone))
 				end
 				if t >= nextRing and gone == 0 then
 					nextRing = t + 0.8
@@ -302,18 +305,21 @@ return function(K: any): any
 			local n = if P.few then 6 else 12
 			local cloths = {}
 			for i = 1, n do
-				cloths[i] = { solid("sheet", V(9, 16, 0.6), rgb(54, 42, 82), life + 0.5, nil, 0.3), solid("sheet", V(5, 12, 0.8), SHADE:Lerp(rgb(40, 30, 66), 0.5), life + 0.5, nil, 0.3) }
+				local rows = {}
+				local dark, lit = rgb(46, 36, 72), SHADE:Lerp(rgb(40, 30, 66), 0.45)
+				for q = -1, 1 do
+					local high = (if q == 0 then 22 else 13) + (i * 7 + q * 3) % 5
+					leaf(rows, V(4.6, high, 0.9), CF(q * 3.6, high / 2 - 8, 0) * A(0, 0, rad(-q * 9)), dark, lit)
+				end
+				cloths[i] = thing(life + 0.5, rows)
 			end
 			run(life + 0.45, function(t)
 				local up = ease(t / 0.35)
 				local gone = if h.over then 1 else ease((t - life) / 0.4)
-				for i, s in cloths do
+				for i, put in cloths do
 					local a = i / n * pi * 2 + t * 0.12
 					local p = at + V(cos(a) * R, -16 + 24 * up, sin(a) * R)
-					local cf = CFrame.lookAt(p, V(at.X, p.Y, at.Z)) * A(rad(sin(t * 1.7 + i) * 4), 0, 0)
-					G.put(s[1], cf)
-					G.put(s[2], cf * CF(2, -1.5, -0.4))
-					fadeAll(s, math.max(0.3, gone))
+					put(CFrame.lookAt(p, V(at.X, p.Y, at.Z)) * A(rad(sin(t * 1.7 + i) * 5), 0, 0), math.max(0.12, gone))
 				end
 			end)
 			X.smoke(P, I.at, 7, 1)
@@ -358,10 +364,10 @@ return function(K: any): any
 			for i, hue in { WILT, NUMB, SCALD } do
 				local a = i / 3 * pi * 2
 				local put = thing(1.5, {
-					{ "disc", V(4.6, 0.7, 4.6), CF(0, 3.4, 0), rgb(214, 196, 150), METAL }, { "fang", V(2.2, 3.6, 4), CF(-1.1, 1.4, 0), rgb(176, 150, 104), METAL },
-					{ "tooth", V(2.2, 3.6, 4), CF(1.1, 1.4, 0), rgb(206, 184, 136), METAL }, { "disc", V(2.8, 0.5, 2.8), CF(0, -0.8, 0), rgb(176, 150, 104), METAL },
+					{ "disc", V(8.28, 1.26, 8.28), CF(0, 6.12, 0), rgb(214, 196, 150), METAL }, { "fang", V(3.96, 6.48, 7.2), CF(-1.98, 2.52, 0), rgb(176, 150, 104), METAL },
+					{ "tooth", V(3.96, 6.48, 7.2), CF(1.98, 2.52, 0), rgb(206, 184, 136), METAL }, { "disc", V(5.04, 0.9, 5.04), CF(0, -1.44, 0), rgb(176, 150, 104), METAL },
 				})
-				local p = at + V(cos(a) * 7, 15, sin(a) * 7)
+				local p = at + V(cos(a) * 12, 19, sin(a) * 12)
 				run(1.4, function(t)
 					local tip = ease((t - 0.1) / 0.3)
 					put(CFrame.lookAt(p, V(at.X, p.Y, at.Z)) * A(rad(-115 * tip), 0, 0), math.max(1 - ease(t / 0.1), ease((t - 0.95) / 0.4)))

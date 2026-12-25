@@ -22,10 +22,10 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 10, power = 1.15, cool = 0.15, mp = 0.2 },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.3, cool = 0.2, mp = 0.35 },
-	{ mark = "SS+", word = "SS+ FORM", time = 24, power = 1.46, cool = 0.25, mp = 0.35 },
-	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.7, cool = 0.3, mp = 0.4 },
+	[0] = { mark = "S", word = "AWAKENING", time = 10, power = 1.25, cool = 0.15, mp = 0.2 },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35 },
+	{ mark = "SS+", word = "SS+ FORM", time = 24, power = 1.45, cool = 0.25, mp = 0.35 },
+	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.6, cool = 0.3, mp = 0.4 },
 }
 -- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
@@ -38,7 +38,7 @@ Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
 Forms.RULE = {
 	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
 	mage = { line = "Every move strikes again and leaps on", worth = 0.7, second = 0.7, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
-	assassin = { line = "A dash cuts. A kill gives it back", worth = 1.1, width = 5, wait = 0.16 },
+	assassin = { line = "A dash cuts. A kill gives it back", worth = 0.9, width = 5, wait = 0.16 },
 	tanker = { line = "Your guard covers everyone near you", worth = 0.8, range = 13, wait = 0.24, shield = 26, guard = 0.7 },
 	ranger = { line = "Every hit goes on into two more", worth = 0.45, alone = 0.7, n = 2, leap = 26, wait = 0.14, gap = 0.3 },
 	healer = { line = "Every hit on a foe mends everyone near", heal = 0.012, range = 32, gap = 0.4 },
@@ -168,8 +168,8 @@ end
 -- (each measured on one S Gate's boss, tests/form_check 3: about a sixth of its Health at S+, a fifth at
 -- SS+, a quarter for a crown's, against 5 to 20 of a hundred for an everyday one)
 local POWER = {
-	skyline = 0.42, skydown = 0.6, doors = 0.56, stand = 1, arrow = 1.05, light = 0.44,
-	edges = 0.62, furnace = 0.6, winter = 0.68, mountain = 0.33, sky = 0.38, dawn = 0.46,
+	skyline = 0.42, skydown = 0.6, doors = 0.46, stand = 1, arrow = 1.05, light = 0.44,
+	edges = 0.62, furnace = 0.6, winter = 0.52, mountain = 0.33, sky = 0.38, dawn = 0.46,
 	anvil = 0.5, wilds = 0.5, codex = 0.5, storm = 0.5, veil = 0.5, venoms = 0.5, bastion = 0.5, tide = 0.5, horizon = 0.5, host = 0.5, bloom = 0.5, choir = 0.5,
 }
 for _, p in PLAYS do
