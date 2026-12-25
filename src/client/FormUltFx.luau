@@ -874,6 +874,11 @@ FormUltFx.CLASS, FormUltFx.REIGN = CLASS, REIGN
 
 function FormUltFx.join(ON: any, g: any, _tools: any)
 	G, X = g, g.X
+	-- (the other twelve crowns', out of the same tools)
+	local more = (require(script.Parent:WaitForChild("FormCrownFx")) :: any)({ G = G, X = X, run = run, ease = ease, solid = solid, fadeAll = fadeAll, shake = shake, under = under, look = look, body = body, boom = boom })
+	for id, set in more do
+		REIGN[id] = set
+	end
 	for play, sets in { form_class = CLASS, form_reign = REIGN } do
 		-- (two of them may say the same word: which one is meant is the move's own form)
 		ON[play] = setmetatable({}, { __index = function(_, ev: any): any
