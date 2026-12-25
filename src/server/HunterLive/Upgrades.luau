@@ -366,6 +366,8 @@ function Upgrades.install(L: any): any
 		end
 		if after then
 			after.sync(life, U.tierOf(session))
+			-- (what they are called since, on the title screen's card: Sim:appearance)
+			life.upName = if v.tier > 0 then v.title else nil
 		end
 		U.move_attrs(player, session)
 		-- (the UPGRADE prompt: the client hears when the ladder's ready state turns)

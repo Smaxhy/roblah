@@ -1078,7 +1078,8 @@ function Server.start()
 				ids[tostring(i)]=tostring(l.id)
 				-- (who they are, for MY LIVES)
 				local okR, rank = pcall(Engine.HunterWorld.playerRank, sim, l)
-				lives[tostring(i)] = {name=string.format("%s %s",l.first,l.last),age=l.age,alive=l.alive==true,rank=if okR and type(rank)=="number" and rank>0 then Engine.HunterWorld.rankLetter(rank) else nil}
+				local okA, ap = pcall(sim.appearance, sim, l) -- (their face, for the title and MY LIVES)
+				lives[tostring(i)] = {name=string.format("%s %s",l.first,l.last),age=l.age,alive=l.alive==true,ap=if okA and type(ap)=="table" then ap else nil,rank=if okR and type(rank)=="number" and rank>0 then Engine.HunterWorld.rankLetter(rank) else nil}
 			end
             rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
 		end
