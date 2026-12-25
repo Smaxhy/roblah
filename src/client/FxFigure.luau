@@ -58,7 +58,7 @@ function FxFigure.stroke(P: any, a: Vector3, b: Vector3, w: number, life: number
 	w = min(w, 4.2)
 	o.bend = o.bend or (b - a):Cross(UP + V(0.01, 0, 0.02)).Unit * 0.12 -- (never quite straight)
 	local el = P.element
-	if not o.light and not (o.thin and P.low) then
+	if not o.light and not (P.low and (o.thin or o.calm)) then
 		-- the dark edge: seen on a pale floor, lost on a dark one
 		brush(P, a, b, min(w * 1.42, 5.4), life * 1.05, o, P.deep:Lerp(BLACK, 0.35), 0.75 * alpha, 1)
 	end
@@ -520,6 +520,10 @@ function FxFigure.land(P: any, name: string, at: Vector3, r: Vector3, u: Vector3
 		line(P, at + d * 0.3, at + d * l, 0.75, 0.03, 0.17, { brush = true, grow = true, color = WHITE, color1 = P.hot, bright = 6 })
 	end
 	FxFigure.draw(P, name, at + u * R * 0.24, r, u, R, life, o)
+	local mine = P.fig
+	if mine and mine.inner and mine.fig == name then
+		FxFigure.draw(P, mine.inner, at + u * R * 0.2, r, u, R * 0.46, life * 0.9, { t0 = 0.05, light = true, turn = 0.3 })
+	end
 	-- (the floor: dark underneath, its colour on top, broken in four)
 	local far = clamp((P.R or 5) * 1.15, 6.5, 14)
 	local parts = if P.low or not P.me then 3 else 4
@@ -767,6 +771,45 @@ FxFigure.PICK = {
 	sc_arcanist_fold_space = "knot beads", sc_arcanist_null_seal = "ripples bars", sc_arcanist_short_fold = "diamond rails", sc_arcanist_star_chart = "star rails", sc_emberwright_ember_hop = "lotus drill", sc_emberwright_ember_wings = "crown blades",
 	sc_emberwright_fire_lines = "moon heads", sc_emberwright_flame_skate = "serpent ribbon", sc_tempest_weaver_nine_bolts = "shards forks", sc_tempest_weaver_static_hop = "spike forks", sc_tempest_weaver_storm_step = "thorns forks", sc_tempest_weaver_thunder_dash = "claws forks",
 	sky_fault = "steps heavy", spell_skip = "ripples beads", spellstride = "scythe forks", weight_magic_heavy_step = "drop bars", weight_magic_lift = "chevrons steps", winter_dial = "gear blades",
+	-- the Assassin
+	backstab_lunge = "fan scissor", ghost_dash = "claws drill", knife_dance_knife_rain = "shards beads", knife_dance_knife_step = "twin steps", mo_veil_through_the_veil = "eye ribbon", mo_veil_unheard_steps = "net scissor",
+	mo_venoms_green_needle = "spike drill", mo_venoms_viper_waltz = "serpent ribbon", mo_winter_glass_street = "thorns steps", mo_winter_hundred_icicles = "star bars", mo_winter_winter_road = "chevrons blades",
+	moon_step = "moon steps", needle_exit = "glass heads", sc_phantom_hundred_steps = "scythe steps", sc_phantom_side_slip = "wings heads", sc_phantom_vanish_step = "whirl beads", sc_phantom_veil_walk = "halo ribbon",
+	sc_rimeblade_frost_slide = "curl rails", sc_rimeblade_ice_glide = "delta rails", sc_rimeblade_mirror_ice = "diamond round", sc_rimeblade_winter_steps = "lotus steps", sc_venom_dancer_dancing_cut = "whirl ribbon", sc_venom_dancer_serpent_line = "curl wide",
+	sc_venom_dancer_side_skip = "drop beads", sc_venom_dancer_venom_rain = "thorns beads", shade_slip = "ripples rails", shadow_step = "pincer rails", side_step = "comet ribbon", smoke_bomb = "shock beads",
+	blade_flurry = "cross scissor", fan_of_knives = "fan heads", fang_feint = "jaws scissor", knife_dance_first_knife = "delta heads", knife_dance_quiet_knives = "gear beads", mo_veil_soundless_cut = "moon heavy", mo_venoms_thousandth_sting = "crown beads",
+	mo_venoms_wilting_line = "hook forks", mo_winter_rime_reaper_cut = "scythe wide", quick_nick = "twin comb", quickdraw_cut = "eye steep", sc_phantom_after_image = "twin twin", sc_phantom_ghost_cut = "ripples comb", sc_phantom_hushed_cut = "cross wide",
+	sc_phantom_two_shades = "knot drill", sc_rimeblade_chill_cut = "claws twin", sc_rimeblade_cold_pair = "glass bars", sc_rimeblade_reaper_frost = "hook steep", sc_rimeblade_winter_edge = "star saw", sc_venom_dancer_sovereign_sting = "chevrons drill",
+	sc_venom_dancer_sting = "star forks", sc_venom_dancer_twin_stings = "scythe twin", sc_venom_dancer_viper_coil = "knot ribbon", twin_fang_strike = "jaws ribbon", viper_bite = "jaws forks",
+	-- the Healer
+	guiding_rush = "comet rails", halo_leap = "halo bars", helping_wind = "whirl ribbon", light_step = "sun beads", mending_arts_green_rings = "ripples beads", mending_arts_mend_step = "lotus ribbon", mercy_seal = "crown bars",
+	mo_bloom_petal_road = "thorns ribbon", mo_bloom_spring_guardian = "palm bars", mo_choir_echoing_round = "ripples ribbon", mo_choir_song_step = "wings beads", mo_dawn_light_step = "glass rails", mo_dawn_pillar_of_morning = "spike bars",
+	purifying_wave = "curl wide", sc_choirwarden_choir_wall = "cage bars", sc_choirwarden_echo_step = "twin beads", sc_choirwarden_skip_beat = "chevrons heads", sc_choirwarden_song_wind = "curl round", sc_exorcist_dawn_step = "drop rails",
+	sc_exorcist_halo_step = "gear rails", sc_exorcist_light_step = "chevrons rails", sc_exorcist_radiant_chains = "knot bars", sc_lifebinder_grove_road = "wings steps", sc_lifebinder_root_step = "hook steps", sc_lifebinder_saint_steps = "drop steps",
+	sc_lifebinder_vine_step = "serpent ribbon", sun_step = "star steps", wing_step = "wings blades",
+	dawn_needle = "fan drill", gentle_touch = "palm beads", halo_toss = "moon round", mending_arts_quick_mend = "cross beads", mending_arts_steady_heart = "drop beads", mend = "lotus beads", mo_bloom_thorned_bloom = "thorns drill",
+	mo_choir_stone_breaking_note = "shards heads", mo_dawn_first_light = "sun drill", mo_dawn_lances_of_day = "fan blades", radiant_spark = "shock bars", sc_choirwarden_chorus_call = "delta ribbon", sc_choirwarden_keeper_canon = "steps heads",
+	sc_choirwarden_note = "glass heads", sc_choirwarden_two_notes = "pincer scissor", sc_exorcist_dawn_ray = "halo rails", sc_exorcist_holy_needle = "spike heads", sc_exorcist_radiant_word = "rune steps", sc_exorcist_two_rays = "delta wide",
+	sc_lifebinder_bloom_burst = "sun steps", sc_lifebinder_grove_seed = "diamond forks", sc_lifebinder_seed_shot = "whirl bars", sc_lifebinder_small_bloom = "fan beads", small_mend = "knot ribbon", soothing_light = "diamond beads",
+	-- the Ranger
+	backstep_shot = "ripples heads", cliff_leap = "chevrons heads", hawk_dive = "wings drill", kite_wire = "net rails", mo_horizon_hundred_arrow_line = "fan rails", mo_horizon_skyline_leap = "twin heads", mo_host_hawk_host = "wings ribbon",
+	mo_host_host_charge = "crown wide", mo_host_vanguard_riders = "chevrons comb", mo_sky_gale_lances = "spike drill", mo_sky_sky_walk = "steps ribbon", sc_beastcaller_leap_aside = "palm beads", sc_beastcaller_legion_charge = "claws heads",
+	sc_beastcaller_pack_run = "jaws steps", sc_marksman_back_roll = "shock heads", sc_marksman_horizon_line = "net heads", sc_marksman_skyline_shot = "star rails", sc_marksman_step_and_shoot = "cross heads", sc_pathfinder_quick_vault = "hook ribbon",
+	sc_pathfinder_sky_road = "scythe drill", sc_pathfinder_sky_step = "glass ribbon", sc_pathfinder_wind_leap = "lotus heads", sky_archery_light_step = "sun beads", sky_archery_through_arrow = "rune rails", sky_step = "drop drill", trackers_leap = "whirl drill",
+	tumble_shot = "delta heads", wind_vault = "curl ribbon",
+	fire_arrow = "comet drill", gale_piercer = "serpent drill", mo_horizon_arrow_past_sight = "eye rails", mo_host_vanguard_call = "crown bars", mo_sky_wind_blade = "moon twin", multishot = "fan heads", piercing_arrow = "spike rails", rail_shot = "branch rails",
+	sc_beastcaller_call_hound = "jaws heads", sc_beastcaller_hawk_flight = "wings rails", sc_beastcaller_legion_lance = "gear wide", sc_beastcaller_whistle_hawk = "wings comb", sc_marksman_double_tap = "twin rails", sc_marksman_horizon_shot = "halo heads",
+	sc_marksman_star_arrow = "star beads", sc_marksman_true_shot = "diamond heads", sc_pathfinder_gust_arrow = "whirl round", sc_pathfinder_sky_arrow = "delta drill", sc_pathfinder_strider_volley = "shards drill", sc_pathfinder_twin_gusts = "pincer twin",
+	sky_archery_light_arrow = "sun rails", steady_shot = "eye heads", swift_loose = "claws rails",
+	-- the Tanker
+	boulder_roll = "gear heavy", brace_step = "pincer heavy", bulwark_charge = "diamond bars", hero_landing = "sun bars", iron_muster = "crown bars", iron_stride = "chevrons steps", mo_bastion_last_wall_charge = "diamond heads", mo_bastion_shield_host = "crown rails",
+	mo_mountain_mountain_road = "steps heavy", mo_mountain_rising_cliff = "steps bars", mo_mountain_stone_host = "palm bars", mo_tide_pressure_line = "drop rails", mo_tide_ride_the_deep = "curl ribbon", rampart_leap = "hammer bars", sc_bulwark_bulwark_rush = "chevrons rails",
+	sc_bulwark_gate_of_light = "cage rails", sc_bulwark_rampart_march = "comet bars", sc_bulwark_shield_step = "halo rails", sc_sentinel_cliff_rise = "thorns bars", sc_sentinel_heavy_step = "shock steps", sc_sentinel_landslide_step = "curl saw",
+	sc_sentinel_rockslide = "shards heavy", sc_tidewall_deep_current = "whirl wide", sc_tidewall_surf = "serpent ribbon", sc_tidewall_tidal_leap = "drop drill", sc_tidewall_wave_step = "ripples wide", wall_rush = "cage bars",
+	anvil_blow = "hammer steep", fortress_blow = "scythe heavy", gate_slam = "glass bars", mo_bastion_bastion_edge = "moon round", mo_mountain_mountain_fist = "spike bars", mo_tide_undertow_strike = "pincer wide", rampart_slam = "ripples bars",
+	sc_bulwark_bastion_strike = "hammer rails", sc_bulwark_bright_bash = "shock wide", sc_bulwark_rampart_bash = "rune heavy", sc_bulwark_shield_tap = "delta twin", sc_sentinel_mountain_fist = "palm heavy", sc_sentinel_rock_toss = "comet beads",
+	sc_sentinel_stone_jab = "fan steps", sc_sentinel_warden_fist = "palm steps", sc_tidewall_deep_lash = "hook ribbon", sc_tidewall_riptide = "claws wide", sc_tidewall_tide_slap = "moon ribbon", sc_tidewall_water_whip = "serpent drill",
+	shield_bash = "diamond heavy", shield_shove = "chevrons wide", taunting_strike = "twin heavy",
 } :: { [string]: string }
 
 -- which figures a shape takes first, when nobody chose one for the move
@@ -800,11 +843,18 @@ local function begin()
 	table.sort(list, function(a, b)
 		return a.id < b.id
 	end)
+	local again: { [string]: number } = {}
+	local INNER = { "star", "whirl", "delta", "diamond", "cross", "ripples" }
 	local function take(ab: any, fig: string, carry: string)
 		local g = groupOf(ab)
 		group[g] = group[g] or {}
 		group[g][fig] = (group[g][fig] or 0) + 1
-		chosen[ab.id] = { fig = fig, carry = carry, turn = 0 }
+		-- (the second of its class and element with that figure: another one inside it, and turned a little)
+		local key = g .. " " .. fig .. " " .. tostring(ab.element)
+		local n = again[key] or 0
+		again[key] = n + 1
+		local inner = if n == 0 then nil else INNER[(hash(ab.id) + n) % #INNER + 1]
+		chosen[ab.id] = { fig = fig, carry = carry, turn = (n % 3) * 0.32, inner = if inner == fig then "shards" else inner }
 	end
 	for _, ab in list do
 		local pick = FxFigure.PICK[ab.id]

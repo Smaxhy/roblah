@@ -549,6 +549,7 @@ check(loose == 0, "nothing left lit, colliding or loose in the effect folder", l
 -- ── budgets and settings ──
 local function measure(fn)
 	-- (what is drawn: particles, the pieces and the pictures client/BlowFx draws a blow with)
+	runJobs() -- (what the blows before it still had to throw is theirs)
 	local b, p, was = emitted, Sprites.counts(), CombatFx.counts().parts
 	fn()
 	local q, now = Sprites.counts(), CombatFx.counts().parts

@@ -246,7 +246,7 @@ end
 
 -- ══ lines of light that taper: pooled Beams, always facing you ══
 local lines: { any } = {}
-FxPieces.LINES = { low = 52, base = 90, high = 170 }
+FxPieces.LINES = { low = 60, base = 120, high = 230 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
@@ -298,7 +298,7 @@ local function takeLine(P: any): any?
 		a.Parent, b.Parent = lineHome, lineHome
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.FaceCamera = true
-		beam.Segments = 12
+		beam.Segments = 10
 		beam.LightEmission = 1
 		beam.LightInfluence = 0
 		beam.Enabled = false

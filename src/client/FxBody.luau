@@ -224,7 +224,7 @@ function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 		end
 		if first then
 			-- (raised, so your own back doesn't hide it, and no smaller than you can read)
-			Figure.land(P, P.fig.fig, at, r, u, max(7.4 + 0.5 * (P.tier or 1), R * 1.15), life * 1.3, { flip = seen.turned == true })
+			Figure.land(P, P.fig.fig, at, r, u, max(7.4 + 0.5 * (P.tier or 1), R * 1.15), life * 1.3, { flip = seen.turned == true, turn = P.fig.turn })
 		else
 			Figure.draw(P, P.fig.fig, at + u * 0.4, r, u, R * 0.68, life * 0.8, { light = true, flip = seen.turned == true })
 		end
