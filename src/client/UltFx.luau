@@ -50,7 +50,7 @@ local M_ = Enum.Material
 -- (the big ordinary moves, slots R and T, of these classes: drawn the same way at half the size by
 -- client/BigFx. One move's pieces, and whose are ready)
 UltFx.BIG = { high = 48, base = 30, low = 16 }
-UltFx.READY = { fighter = true, mage = true }
+UltFx.READY = { fighter = true, mage = true, assassin = true, tanker = true }
 
 local X: any, H: any, Fx: any, SOFT: string = nil, nil, nil, ""
 local Big: any = nil
@@ -2707,7 +2707,11 @@ BEAT["sweep.lit"] = function(I, d, R, W)
 		I.def = setmetatable({ arc = tonumber(d.arc) or 0.6, range = R, radius = false, play = false, kind = "aoe" }, { __index = I.def })
 		burst(I, feet(I, I.at), R, { fan = true })
 	else
-		lane(I, feet(I, I.at), flat(I.dir), R, W * 2, { hold = time, steer = true, wheel = d.form == "wheel", quick = true })
+		local ring = I.small and d.form == "wheel"
+		if ring then
+			burst(I, feet(I, I.at), R, { self = true })
+		end
+		lane(I, feet(I, I.at), flat(I.dir), R * (if ring then 0.9 else 1), W * 2, { hold = time, steer = true, wheel = d.form == "wheel", quick = true })
 	end
 end
 BEAT["trap.set"] = function(I, _d, R, _W, left)
@@ -2871,7 +2875,7 @@ local REIGNS: { [string]: any } = {
 	dome = standing, halo = standing, maelstrom = standing, throne = standing, snow = standing, margin = standing, roof = standing, garden = standing, clouds = standing, hush = standing, spiral = standing,
 	eye = onThem, swallow = onThem, bow = onThem, beast = onThem, mantle = onThem, heroes = onThem, blood = onThem, coil = onThem, banner = onThem, line = onThem, unseen = onThem, unbending = onThem, tailwind = onThem, bark = onThem,
 	roar = lands, coffin = lands, seal = lands, coils = lands, quake = lands, breath = lands, reap = lands, down = lands, ring = lands, fall = lands,
-	burst = anew, clear = anew, again = anew, push = anew, open = anew, strike = anew, last = anew,
+	burst = anew, clear = anew, again = anew, push = lands, open = anew, strike = anew, last = anew,
 	mark = comes, up = waits, horn = waits, grove = waits, beam = rayed, range = rides,
 	prey = function(I)
 		full(I, feet(I, I.at), 5.5, {})
