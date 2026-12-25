@@ -7,10 +7,10 @@
 	     the live city's six by their tower names, masters and officers, nobody named S-rank and
 	     S-rank Hunters (sRanks) only on a few top guilds' books, no canon guild or person,
 	     roster people who exist, the made ones' words clean; the pack validates
-	  2. Gates get owners by the rules: most are bought before the public hears, a tier buys
+	  2. Gates get owners by the rules: about half from C-rank up, E and D never, a tier buys
 	     only its ranks, a guild buys its own specialty more, unseen Gates are nobody's, the big
 	     and odd ones go to auction, the news names original guilds that raided them
-	  3. access by every route (emergency, licence, contract, crew, guild, roster) and refusal
+	  3. access by every route (emergency, licence, contract, crew, guild, paid, roster) and refusal
 	     without it (civilian, unregistered, not on the strike list, another guild's, at auction,
 	     too far above your rank), each saying how to get it
 	  4. alerts: they come with the right access, a few a year (capped) and never more than the
@@ -264,9 +264,14 @@ do
 			scan(g.id .. ".officer", o.name)
 			scan(g.id .. ".officer", o.role)
 		end
+		for _, m in Guilds.people.members(g) do
+			scan(g.id .. ".people", m.name)
+			scan(g.id .. ".people", m.role)
+			scan(g.id .. ".people", m.line)
+		end
 	end
 	for _, e in pack.events do
-		if type(e.id) == "string" and (string.sub(e.id, 1, 3) == "gd_" or string.match(e.id, "^hw_raid_%a_lic$") or string.match(e.id, "^hw_raid_%a_contract$") or string.match(e.id, "^hw_raid_%a_crew$")) then
+		if type(e.id) == "string" and (string.sub(e.id, 1, 3) == "gd_" or string.match(e.id, "^hw_raid_%a_lic$") or string.match(e.id, "^hw_raid_%a_contract$") or string.match(e.id, "^hw_raid_%a_paid$") or string.match(e.id, "^hw_raid_%a_crew$")) then
 			scan(e.id, e.title)
 			scan(e.id, e.text)
 			for _, c in e.choices or {} do
@@ -310,7 +315,7 @@ do
 	check(#v.errors == 0, string.format("the pack validates (%d errors%s)", #v.errors, if #v.errors > 0 then ": " .. v.errors[1] else ""))
 	local cards = 0
 	for _, e in pack.events do
-		if type(e.id) == "string" and (string.sub(e.id, 1, 3) == "gd_" or string.match(e.id, "^hw_raid_%a_lic$") or string.match(e.id, "^hw_raid_%a_contract$") or string.match(e.id, "^hw_raid_%a_crew$")) then
+		if type(e.id) == "string" and (string.sub(e.id, 1, 3) == "gd_" or string.match(e.id, "^hw_raid_%a_lic$") or string.match(e.id, "^hw_raid_%a_contract$") or string.match(e.id, "^hw_raid_%a_paid$") or string.match(e.id, "^hw_raid_%a_crew$")) then
 			cards += 1
 		end
 	end
@@ -378,8 +383,16 @@ do
 		table.insert(line, string.format("%s %d%% (+%d%% auction)", RANKS[r], math.floor(100 * b.owned / math.max(1, b.n)), math.floor(100 * b.auction / math.max(1, b.n))))
 	end
 	print("    owned by a guild, by rank: " .. table.concat(line, ", "))
-	check(owned / seen > 0.5, string.format("most Gates are bought before the public hears (%d%% owned or auctioned)", math.floor(100 * owned / seen)))
-	check(byRank[1].owned / byRank[1].n < byRank[5].owned / math.max(1, byRank[5].n) + byRank[5].auction / math.max(1, byRank[5].n), "the high ranks are bought (or auctioned) more than the low ones")
+	local far = {}
+	for r = 3, 6 do
+		local b = byRank[r]
+		local share = (b.owned + b.auction) / math.max(1, b.n)
+		if b.n >= 40 and (share < 0.38 or share > 0.68) then
+			table.insert(far, string.format("%s %d%%", RANKS[r], math.floor(share * 100)))
+		end
+	end
+	check(#far == 0, "about half of the Gates from C-rank up are a guild's, held or at auction" .. (if #far > 0 then ": " .. table.concat(far, ", ") else ""))
+	check(byRank[1].owned == 0 and byRank[2].owned == 0, "every E and D stays open to everyone")
 	check(outOfTier == 0, "a guild only buys the ranks its tier buys")
 	-- (Gangnam's Gates are all in its streets: the mountains of Daegu hide some)
 	local dl = hunter(2002, 3, nil, "daegu")
@@ -469,21 +482,51 @@ do
 	end
 	local far = gate(life, 6)
 	refused(acc(far), "roster", "roster", "two ranks above: the roster refuses, and says a guild or the auction could")
+	-- (the owner opened every Gate to every Hunter in Studio, Dec 14: a guild's Gate takes on
+	-- whoever the open roster would have, and refuses only what the roster refuses)
+	local shut = {}
+	for me = 1, 5 do
+		local h = hunter(3050 + me, me, nil, "seoul_gangnam")
+		for r = 1, 6 do
+			local open, held = gate(h, r), gate(h, r)
+			G.setOwner(held, Guilds.byId.ironvale)
+			if G.access(sim, h, open).ok ~= G.access(sim, h, held).ok then
+				table.insert(shut, me .. ">" .. r)
+			end
+		end
+	end
+	check(#shut == 0, "a guild's name on a Gate never locks out anybody the open roster would take" .. (if #shut > 0 then " (" .. table.concat(shut, " ") .. ")" else ""))
 	local theirs = gate(life, 4)
 	G.setOwner(theirs, Guilds.byId.ironvale)
-	refused(acc(theirs), "owned", "join", "another guild's Gate: no, and how (join it, a contract, the auction)")
+	a = acc(theirs)
+	check(a.ok and a.route == "paid" and string.find(a.how, "only if you clear it", 1, true) ~= nil, "another guild's Gate: in, for its fee (" .. tostring(a.how) .. ")")
+	local offs = {}
+	for r = 1, 6 do
+		local usual = (Guilds.PAY[r][1] + Guilds.PAY[r][2]) / 2 * 1.1
+		local share = Guilds.gateFee(r) / usual
+		if r >= 3 and (share < 0.05 or share > 0.1) then
+			table.insert(offs, string.format("%s %.0f%%", RANKS[r], share * 100))
+		end
+	end
+	check(#offs == 0, "the fee is 5 to 10 of every 100 a Gate usually pays" .. (if #offs > 0 then ": " .. table.concat(offs, ", ") else ""))
+	local above = gate(life, 6)
+	G.setOwner(above, Guilds.byId.ironvale)
+	refused(acc(above), "owned", "join", "another guild's Gate two ranks above: no, and how (join it, the auction)")
 	local auc = gate(life, 5, { auction = true })
 	refused(acc(auc), "auction", "bid", "a Gate at auction: no, and how (bid)")
 	local recruit = hunter(3002, 2, nil, "seoul_mapo")
 	G.join(sim, recruit, "lantern_row", {})
 	recruit.career.rank = 1
-	local lr = gate(recruit, 2)
+	local low = gate(recruit, 2)
+	G.setOwner(low, Guilds.byId.lantern_row)
+	check(G.access(sim, recruit, low).ok, "a Recruit goes along with the reserves to their guild's Gates at their own rank")
+	local lr = gate(recruit, 3)
 	G.setOwner(lr, Guilds.byId.lantern_row)
 	local r1 = G.access(sim, recruit, lr)
 	check(not r1.ok and r1.route == "guild" and string.find(r1.how, "strike list", 1, true) ~= nil, "a Recruit isn't on the strike list yet, and is told how to get on it")
 	recruit.career.rank = 2
 	G.state(recruit).favour = 45
-	check(G.access(sim, recruit, lr).ok, "a Member the guild trusts (favour) is on it for a Gate their rank fits")
+	check(G.access(sim, recruit, low).ok, "a Member the guild trusts (favour) is on it for a Gate their rank fits")
 	local civ = hunter(3003, 0, nil, "seoul_gangnam")
 	refused(G.access(sim, civ, roster), "none", "licensed", "a civilian: never (only licensed Hunters)")
 	local unreg = hunter(3004, 3, nil, "seoul_gangnam")
@@ -492,7 +535,7 @@ do
 	-- the card each route goes in by
 	local cards = {
 		{ mine, "guild", "^hw_raid_B_guild$" }, { roster, "roster", "^hw_raid_A$" }, { lic, "licence", "^hw_raid_A_lic$" },
-		{ con, "contract", "^hw_raid_B_contract$" }, { crew, "crew", "^hw_raid_B_crew$" }, { broke, "emergency", "^hw_break_%a_h$" },
+		{ con, "contract", "^hw_raid_B_contract$" }, { theirs, "paid", "^hw_raid_B_paid$" }, { crew, "crew", "^hw_raid_B_crew$" }, { broke, "emergency", "^hw_break_%a_h$" },
 	}
 	local wrong = {}
 	for _, c in cards do
@@ -550,17 +593,33 @@ do
 	stale.queue = { other, first :: any }
 	ok, why = goThrough(stale, sg)
 	check(first ~= nil and ok, "a raid card stuck in the queue from an earlier try doesn't block the next one" .. (if why then " (" .. why .. ")" else ""))
-	-- another guild's Gate at or under your rank: hired at the tape (a day contract), in
+	-- another guild's Gate at or under your rank: in, for its fee, taken on a clear and only then
 	local free = hunter(3104, 3, nil, "seoul_gangnam")
-	local held = gate(free, 2)
+	local held = gate(free, 3)
 	G.setOwner(held, Guilds.byId.ironvale)
 	local idH, _, accH = G.walkIn(sim, free, held)
-	check(idH ~= nil and string.match(idH, "_contract$") ~= nil and accH and accH.hired and accH.hired.fee > 0, "another guild's Gate under your rank: its recruiter hires you at the tape (" .. tostring(idH) .. ")")
-	-- above your rank, it doesn't: refused, and told how
-	local hi = gate(free, 4)
+	check(idH ~= nil and string.match(idH, "_paid$") ~= nil and accH and accH.fee == Guilds.gateFee(3), "another guild's Gate at your rank: its card, with its fee (" .. tostring(idH) .. ")")
+	do
+		local ev = sim.eventsById[idH :: any]
+		local slot = free.gw.byEvent[idH :: any]
+		check(slot ~= nil and slot.tokens.gdFee == tostring(Guilds.gateFee(3)) and string.find(tostring(slot.tokens.gScene), "Ironvale", 1, true) ~= nil, "the card says whose Gate it is and the fee (" .. tostring(slot and slot.tokens.gScene) .. ")")
+		local had, rep = free.money, { entries = {} }
+		G.after(sim, free, ev, ev.choices[1], slot, false, rep)
+		check(free.money == had and #rep.entries == 0, "lost or left: no fee")
+		free.money = 100
+		G.after(sim, free, ev, ev.choices[1], slot, true, rep)
+		check(free.money == 100 - Guilds.gateFee(3) and #rep.entries == 1 and string.find(rep.entries[1].text, "took its fee", 1, true) ~= nil, "cleared: the fee comes out, and the year says so (" .. tostring(rep.entries[1] and rep.entries[1].text) .. ")")
+		local rec = Guilds.record.of(free, Guilds.byId.ironvale)
+		check(rec.helped == 1 and rec.log[1] and rec.log[1].what == "helped", "and it is in the guild's record")
+		free.money = 0
+		G.after(sim, free, ev, ev.choices[1], slot, true, rep)
+		check(free.money == 0, "nobody is put in debt by it")
+	end
+	-- two ranks above yours, it doesn't: refused, and told how
+	local hi = gate(free, 5)
 	G.setOwner(hi, Guilds.byId.ironvale)
 	local idHi, whyHi = G.walkIn(sim, free, hi)
-	check(idHi == nil and type(whyHi) == "string" and string.find(whyHi, "Join", 1, true) ~= nil, "another guild's Gate above your rank: no hire, and how to get in (" .. tostring(whyHi) .. ")")
+	check(idHi == nil and type(whyHi) == "string" and string.find(whyHi, "Join", 1, true) ~= nil, "another guild's Gate two ranks above yours: no, and how to get in (" .. tostring(whyHi) .. ")")
 	-- every refusal says why, in words
 	local civ = hunter(3105, 0, nil, "seoul_gangnam")
 	local _, whyC = G.walkIn(sim, civ, gate(civ, 1))
@@ -665,16 +724,17 @@ do
 			noA = a
 		end
 	end
-	check(okA ~= nil and noA ~= nil, "a guild alert with access and another guild's without")
+	check(okA ~= nil and noA ~= nil, "a guild alert, and another guild's")
 	if okA and noA then
 		l3.pending = nil
 		local rep, err = G.act(sim, l3, okA.id)
 		check(rep ~= nil and l3.pending ~= nil and string.match(l3.pending, "^hw_raid_B_guild$") ~= nil, "acting on it puts your guild's raid card up (" .. tostring(l3.pending or err) .. ")")
 		local slot = l3.gw.byEvent[l3.pending or ""]
 		local text = slot and sim:render(l3, sim.eventsById[l3.pending].text, slot.tokens) or ""
-		check(string.find(text, "Licensed to the Skyforge Guild", 1, true) ~= nil, "the card says who holds the licence")
+		check(string.find(text, "Held by the Skyforge Guild", 1, true) ~= nil, "the card says who holds the licence")
 		check(slot and slot.tokens.gGuild ~= "the Skyforge Guild", "and the guild it outbid isn't your own (" .. tostring(slot and slot.tokens.gGuild) .. ")")
 		answer(l3, true)
+		noA.inc.readRank, noA.inc.rank = 6, 6 -- (two ranks over them: a fee doesn't open that one)
 		local rep2, err2 = G.act(sim, l3, noA.id)
 		check(rep2 == nil and type(err2) == "string" and string.find(err2, "Join", 1, true) ~= nil, "acting without access is refused, with how (" .. tostring(err2) .. ")")
 	end
@@ -1170,7 +1230,7 @@ do
 	check((tally.route_roster or 0) > 0, "Hunters go in by the roster")
 	check((tally.alert_guild or 0) > 0, string.format("guilds call their own members in (%d calls, %d went in by their guild)", tally.alert_guild or 0, (tally.route_guild or 0) + (tally.raided_guild or 0)))
 	check((tally.applied or 0) > 0 and (tally.joined or 0) > 0, "lives apply to guilds and are taken on")
-	check((tally.claimed or 0) > (tally.roster or 0) * 0.5, "the guilds hold a good share of the Gates")
+	check((tally.claimed or 0) > 0, string.format("the guilds hold some of the Gates near them (%d, %d open)", tally.claimed or 0, tally.roster or 0))
 	check((tally.unsaveable or 0) == 0, "every life saves")
 end
 

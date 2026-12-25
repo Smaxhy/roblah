@@ -668,7 +668,8 @@ do
 		standIn(player, room)
 		step(1)
 		local boss = inst.boss
-		check(room.kind == "boss" and boss and not boss.mid and boss.phases >= TUNE.BOSS_PHASES[4], string.format("the boss room wakes with its boss, %s phases (at least %d at B)", tostring(boss and boss.phases), TUNE.BOSS_PHASES[4]))
+		local due = Loader.require(shared.Hunter.Scaling).EASE.normal.phases[4]
+		check(room.kind == "boss" and boss and not boss.mid and boss.phases >= due, string.format("the boss room wakes with its boss, %s phases (at least %d at B on Medium)", tostring(boss and boss.phases), due))
 		local cine = nil
 		for _, d in sentSince(nB, "cine") do
 			if d.kind == "bossIntro" then
@@ -1161,26 +1162,7 @@ do
 			end
 			step(3)
 		end
-		local joined = false
-		for _, r in inst.allies or {} do
-			if cap and r == cap.r and r.ally and r.ally.rescued and r.fighter and r.kind == "hunter" then
-				joined = true
-			end
-		end
-		check(cage.state == "cleared" and joined and cage.layout.cage.Parent == nil, "cleared: the cage goes, and they fight on with you")
-		local inParty = false
-		local b = life and nil
-		local _ = b
-		for _, d in sentSince(0) do
-			if type(d.dungeon) == "table" and d.dungeon.party then
-				for _, a in d.dungeon.party do
-					if cap and a.name == cap.who.name then
-						inParty = true
-					end
-				end
-			end
-		end
-		check(inParty, "and the HUD has them in the party")
+		check(cage.state == "cleared" and #(inst.allies or {}) == 0 and inst.freed and inst.freed[1] and inst.freed[1].name == cap.who.name and cage.layout.cage.Parent == nil, "cleared: the cage goes, they thank you and leave: nobody comes along")
 		leave(player)
 	end
 end

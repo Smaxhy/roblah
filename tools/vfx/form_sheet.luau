@@ -1,7 +1,7 @@
 --[[
 	THE FORM, OFFLINE: its coming, the bodies it makes and the ultimates it changes, played through
 	client/FormFx and client/FormUltFx and drawn at the moments asked for (Hunter/Forms).
-		lune run tools/vfx/form_sheet.luau <name> go:edges:3@0.3,0.85,1.0,1.3 body:fighter:0 ult:edges@0.5,0.95 [--low]
+		lune run tools/vfx/form_sheet.luau <name> go:edges:3@0.3,0.85,1.0,1.3 body:fighter:0 ult:edges@0.5,0.95 [--low] [--wide]
 		python3 tools/vfx/render_fx.py <name>
 	"go" is the coming, "body" what stays (from behind and in front), "ult" one ultimate; a class's name
 	or a Monarch's. The beats are the server's own (server/HunterLive/Reigns/FormUlts), said by hand.
@@ -69,9 +69,18 @@ for _, r in rows do
 	h.reset()
 	h.bursts = {}
 	h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2)
+	local kind, who, rest = string.match(r, "^(%a+):(%w+):?(.*)$")
+	if kind == "worn" then
+		-- (over their Monarch's own outfit, as parts)
+		for id, x in h.Subclasses.byId do
+			if x.monarch and x.monarch.id == who then
+				h.casterModel:Destroy()
+				h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2, false, { crown = id, class = x.class, rank = 7 })
+			end
+		end
+	end
 	you.Character = h.casterModel
 	local ch = h.casterModel
-	local kind, who, rest = string.match(r, "^(%a+):(%w+):?(.*)$")
 	local tier = tonumber(string.match(rest, "^(%d)")) or 3
 	local times = {}
 	for x in string.gmatch(string.match(r, "@(.*)$") or "", "[%d%.]+") do
@@ -85,12 +94,27 @@ for _, r in rows do
 	end
 	-- (the harness counts from the start of each reset)
 	clock = 0
-	if kind == "body" then
+	if kind == "body" or kind == "worn" then
 		ch:SetAttribute("UpForm", tier)
 		FormFx.see(ch)
 		h.advance(1.6)
 		shoot(who .. " " .. tier .. " behind", V(-5, 6.2, 12.6), V(0, 4.3, 0))
 		shoot(who .. " " .. tier .. " front", V(5, 5.4, -12), V(0, 4.3, 0))
+	elseif kind == "was" then
+		-- (what an upgraded form looked like before Hunter/Forms: a faint shell round the body, or a
+		-- Monarch's pieces hung on it at once. An S-rank with no upgrade had none)
+		if tier > 0 and not (reign and ReignFx.form(ch, tier)) then
+			local shell = roblox.Instance.new("Part")
+			shell.Shape = roblox.Enum.PartType.Cylinder
+			shell.Size = V(6.2, 3.4 + tier * 0.4, 3.4 + tier * 0.4)
+			shell.CFrame = roblox.CFrame.new(0, 3, 0) * roblox.CFrame.Angles(0, 0, math.rad(90))
+			shell.Color = roblox.Color3.fromRGB(120, 170, 255)
+			shell.Material = roblox.Enum.Material.Neon
+			shell.Transparency = 0.85
+			shell.Parent = h.workspace
+		end
+		h.advance(1.2)
+		shoot(who .. " " .. tier .. " before", V(8, 7.4, 13.5), V(0, 4.2, 0))
 	elseif kind == "aura" then
 		local CA = h.optional("CrownAura")
 		ch:SetAttribute("HunterLive", true)
@@ -130,6 +154,10 @@ for _, r in rows do
 			h.advance(t)
 			shoot(string.format("%s %d +%.2f", who, tier, t), V(16, 9, 22), V(0, 5, 0))
 		end
+		if opt.stay then
+			h.advance(times[#times] + 2.4)
+			shoot(who .. " " .. tier .. " stays", V(8, 7.4, 13.5), V(0, 4.2, 0))
+		end
 	else
 		local set = BEATS[who :: string]
 		ch:SetAttribute("UpForm", if reign then 3 else 1)
@@ -140,7 +168,7 @@ for _, r in rows do
 		end
 		h.advance(0.6)
 		local i = 1
-		local eye, at = V(26, 20, 34), V(0, 4, -12)
+		local eye, at = if opt.wide then V(46, 34, 54) else V(26, 20, 34), if opt.wide then V(0, 6, -22) else V(0, 4, -12)
 		local function upTo(t: number)
 			while times[i] and times[i] <= t do
 				h.advance(0.6 + times[i])

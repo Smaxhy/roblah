@@ -209,7 +209,7 @@ do
 		end
 		if string.find(ab.play or "", "^reign_.*_crown$") then
 			n += 1
-			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius <= Abilities.ULT.most
+			local R, last, ok = Abilities.cityRadius(ab), 1, ab.slot == "G" and ab.radius < 200
 			ok = ok and R >= 500 and R <= 700 and Abilities.cityShare(ab.radius, R, 0) == 1 and Abilities.cityShare(ab.radius, R, ab.radius) == 1
 			for d = ab.radius, R + 100, 25 do
 				local s = Abilities.cityShare(ab.radius, R, d)
@@ -2639,7 +2639,7 @@ do
 				check(boss ~= nil and not boss.mid and boss.enchanted and boss.raidBoss and string.sub(boss.name, 1, 10) == "Enchanted " and boss.m.model:GetAttribute("Enchanted") == true, "an ENCHANTED boss: it glows, and says so (" .. tostring(boss and boss.name) .. ")")
 				if boss and not boss.mid then
 					local m = boss.m
-					check(boss.phases >= T.BOSS_PHASES[3] + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
+					check(boss.phases >= math.min(T.BOSS_PHASES[3], Loader.require(shared.Hunter.Scaling).EASE.normal.phases[3]) + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
 					-- (alone: not even the partner a lone Hunter is given at the Gate)
 					for _, r in inst6.allies or {} do
 						r.hum.Health = 0

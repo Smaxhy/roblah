@@ -1001,7 +1001,7 @@ function LS.install(pack: any): any
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
-	local STORY = { "ws_salt_", "lc_", "mem_", "rt_" }
+	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_" }
 	local GATES = { "hw_", "bl_practice_", "ws_inv_", "ws_far_", "jr_cr_", "tq_beast_" }
 	local TIMED = { "tq_year_", "ws_case_", "ws_far_", "arc_" } -- (they say how long it's been)
 	local FLAVOUR = { "vi_", "vn_", "vb_", "vg_", "ve_", "vw_", "vj_", "acx_" }
@@ -1018,7 +1018,7 @@ function LS.install(pack: any): any
 		return any(id, GATES) and not (starts(id, "ws_far_") and string.find(id, "_thanks", 1, true) ~= nil)
 	end
 	function api.isOwn(id: string): boolean
-		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_" })
+		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_" })
 	end
 	-- a Gate card that isn't coming: the year forgets it was about to
 	local function dropGate(life: any, id: string)
@@ -1190,10 +1190,18 @@ function LS.install(pack: any): any
 			end
 		end
 		local kept = if stood >= 4 then 1 else 0
+		-- (the last queued is the chapter's own: it goes before the mystery and the question; what has
+		-- waited two years goes before them all, and still a year holds what it holds)
+		local order: { [string]: number } = {}
+		for i, id in patient do
+			order[id] = i + (if (deals[id] or 0) >= 2 then 100 * deals[id] else 0)
+		end
+		table.sort(patient, function(x: string, y: string): boolean
+			return order[x] < order[y]
+		end)
 		for i = #patient, 1, -1 do
-			-- (the last queued is the chapter's own: it goes before the mystery and the question)
 			local id = patient[i]
-			if #out < limit - kept or (deals[id] or 0) >= 2 then
+			if #out < limit - (if (deals[id] or 0) >= 2 then 0 else kept) then
 				table.insert(out, id)
 			else
 				later(id)

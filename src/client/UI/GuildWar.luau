@@ -128,15 +128,15 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		local rec = d.record or {}
 		head(if d.season and d.season.name then tostring(d.season.name) else "This season", string.format("Your score %d", rec.season or 0))
 		Kit.row({ parent = list, order = nextOrder(), icon = if d.guild then GuildLogo.draw(nil, d.logo, { size = 40 }) else nil, title = d.guild or "No guild", sub = string.format("%d won, %d lost, %d even, %d recruits", rec.wins or 0, rec.losses or 0, rec.draws or 0, rec.recruits or 0), value = if d.guild then (if d.leader then "Leader" else "Member") else nil, valueColor = C.accentHi })
-		-- (the NPC Hunters won in wars: they walk into your Gates with you)
+		-- (the Hunters won in wars: you can ask them along on a Gate's card)
 		if #(d.roster or {}) > 0 then
 			head("Hunters you won")
 		end
 		for i, r in d.roster or {} do
 			local class = tostring(r.class or "fighter")
 			local line = Kit.row({ parent = list, order = nextOrder(), title = tostring(r.name), sub = string.format("%s-rank %s from %s", ({ "E", "D", "C", "B", "A", "S" })[r.rank or 1] or "E", string.upper(string.sub(class, 1, 1)) .. string.sub(class, 2), tostring(r.from or "a rival guild")) })
-			if i <= (d.raidRecruits or 2) then
-				Kit.status(line, "Raids with you", "good")
+			if table.find(d.bring or {}, "won:" .. tostring(r.id)) then
+				Kit.status(line, "Comes with you", "good")
 			end
 		end
 		-- (every server's guilds this week: server/Worldwide)

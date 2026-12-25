@@ -1,7 +1,7 @@
 --[[
 	THE TITLE'S PICTURE (BitLeveling): what stands behind the title and main menu (UI/TitleMenu) from
-	its very first frame: the dusk over the city, the river, one great Gate with light in it, and your
-	own Hunter on a ledge before it. Drawn from frames, with nothing to download and nothing to wait
+	its very first frame: a dark, plain ground, one great Gate with light in it, and your own Hunter on
+	a ledge before it. No city is painted here (the live one is the real one). Drawn from frames, with nothing to download and nothing to wait
 	for. The live place (client/TitleStage) comes up over it when it stands; if it never does, this is
 	the picture, whole.
 
@@ -16,7 +16,7 @@
 		TitleArt.SPOT(tall)         where the Hunter stands: x, middle y, how tall (shares of the screen;
 		                            client/TitleStage puts the live one in the same place)
 
-	What moves: the Gate's rings turn, sparks go up, the haze drifts, your Hunter stands at ease
+	What moves: the Gate's rings turn, sparks go up, your Hunter stands at ease
 	(UI/FigurePose: breath, weight, weapon in hand). All of it is one step on RenderStepped, thirty
 	times a second; none with Reduce motion on.
 ]]
@@ -24,19 +24,17 @@
 local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Ground = require(script.Parent:WaitForChild("Ground"))
 
 local TitleArt = {}
 
--- (the picture's own light: a dusk, and the Gate's blue. Nothing else in the game reads these)
+-- (the picture's own light: the dark, and the Gate's blue. Nothing else in the game reads these)
 local rgb = Color3.fromRGB
 local P = {
-	top = rgb(12, 15, 36), high = rgb(30, 35, 78), low = rgb(78, 74, 128), glow = rgb(150, 116, 142), -- art: the sky at dusk
-	far = rgb(58, 60, 112), mid = rgb(36, 40, 82), near = rgb(17, 20, 42), -- art: the city, far to near
-	water = rgb(24, 28, 62), window = rgb(255, 214, 150), star = rgb(214, 224, 255), -- art: the river and its lights
 	deep = rgb(16, 30, 82), arm = rgb(64, 124, 236), pale = rgb(196, 226, 255), rim = rgb(132, 190, 255), -- art: the Gate
 	shape = rgb(9, 11, 24), -- art: the one you could be
-	ledge = rgb(11, 13, 24), ledgeTop = rgb(24, 28, 48), -- art: what your Hunter stands on
-}
+	ledge = rgb(10, 12, 16), ledgeTop = rgb(26, 31, 40), near = rgb(14, 17, 24), -- art: what your Hunter stands on
+} :: any
 
 -- where the Hunter stands: across, the middle of the body down, and how much of the height it takes
 function TitleArt.SPOT(tall: boolean?): (number, number, number)
@@ -46,28 +44,10 @@ function TitleArt.SPOT(tall: boolean?): (number, number, number)
 	return 0.69, 0.55, 0.6
 end
 
-local function make(cls: string, props: any, parent: Instance?): any
-	local i = Instance.new(cls)
-	for k, v in props do
-		(i :: any)[k] = v
-	end
-	i.Parent = parent
-	return i
-end
-local function box(name: string, color: Color3, size: UDim2, pos: UDim2, z: number, parent: Instance, alpha: number?): any
-	return make("Frame", { Name = name, BackgroundColor3 = color, BackgroundTransparency = alpha or 0, BorderSizePixel = 0, Size = size, Position = pos, ZIndex = z }, parent)
-end
+local make, box, seq = Ground.make, Ground.box, Ground.seq
 local function round(p: Instance)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, p)
 end
-local function seq(...: any): NumberSequence
-	local keys = {}
-	for _, k in { ... } do
-		table.insert(keys, NumberSequenceKeypoint.new(k[1], k[2]))
-	end
-	return NumberSequence.new(keys)
-end
-
 function TitleArt.build(parent: Instance, o: any): any
 	local E: Vector2 = o.size
 	local tall = o.tall == true
@@ -80,7 +60,7 @@ function TitleArt.build(parent: Instance, o: any): any
 		local white = Color3.new(1, 1, 1)
 		P = setmetatable({ deep = g:Lerp(P.near, 0.74), arm = g, pale = g:Lerp(white, 0.72), rim = g:Lerp(white, 0.3) }, { __index = P }) :: any
 	end
-	local frame = make("Frame", { Name = "Art", BackgroundColor3 = P.high, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, parent)
+	local frame = make("Frame", { Name = "Art", BackgroundColor3 = Ground.wall[1], BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, parent)
 	frame:SetAttribute("Drawn", true) -- (a picture made of plain shapes: tests count its pieces, not its words)
 	art.frame = frame
 	local calm = false
@@ -98,72 +78,21 @@ function TitleArt.build(parent: Instance, o: any): any
 	-- (the Gate's radius; on a phone it ends under the name)
 	local gr = px(if tall then math.min(W * 0.44, H * (fill / 2 + 0.03)) else H * 0.36)
 
-	-- ── the sky ──
-	local sky = box("Sky", Color3.new(1, 1, 1), UDim2.new(1, 0, 0, horizon), UDim2.new(), 1, frame)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, P.top), ColorSequenceKeypoint.new(0.5, P.high), ColorSequenceKeypoint.new(0.84, P.low), ColorSequenceKeypoint.new(1, P.glow) }) }, sky)
+	-- ── the ground: dark and plain, the floor lit where the Gate's light falls on it ──
 	local rng = Random.new(29)
-	for _ = 1, 26 do
-		local s = rng:NextInteger(1, 2)
-		box("Star", P.star, UDim2.fromOffset(s, s), UDim2.fromOffset(rng:NextInteger(0, px(W)), rng:NextInteger(0, px(horizon * 0.62))), 1, frame, rng:NextNumber(0.35, 0.8))
+	Ground.lay(frame, horizon / H, 1)
+
+	-- ── the Gate's light on the air (soft: many thin rings of it) ──
+	for i = 16, 1, -1 do
+		local r = px(gr * (1.03 + i * 0.062))
+		round(box("Air", P.arm, UDim2.fromOffset(r * 2, r * 2), UDim2.fromOffset(gx - r, gy - r), 2, frame, 0.975))
 	end
 
-	-- ── the Gate's light on the air, behind the city (soft: many thin rings of it) ──
-	for i = 7, 1, -1 do
-		local r = px(gr * (1.04 + i * 0.13))
-		round(box("Air", P.arm, UDim2.fromOffset(r * 2, r * 2), UDim2.fromOffset(gx - r, gy - r), 2, frame, 0.945))
+	-- (and on the floor: wide, faint, gone at both ends)
+	for i = 1, 2 do
+		local w = px(gr * (3.6 - i * 1.2))
+		make("UIGradient", { Transparency = seq({ 0, 1 }, { 0.5, 0.86 }, { 1, 1 }) }, box("Floorlight", P.arm, UDim2.fromOffset(w, H - horizon), UDim2.fromOffset(gx - px(w / 2), horizon), 5, frame))
 	end
-
-	-- ── the city, three rows of it, far to near ──
-	local lit = 0
-	local function row(color: Color3, lo: number, hi: number, wLo: number, wHi: number, z: number, windows: number)
-		local x = -px(W * 0.01)
-		while x < W do
-			local w = rng:NextInteger(px(H * wLo), px(H * wHi))
-			local h = px(H * rng:NextNumber(lo, hi))
-			-- (a clear view of the Gate: the blocks before it are low)
-			if math.abs(x + w / 2 - gx) < gr * 0.95 then
-				h = px(h * 0.52)
-			end
-			local b = box("Block", color, UDim2.fromOffset(w, h + 2), UDim2.fromOffset(x, horizon - h), z, frame)
-			-- (a smaller box on the roof, a mast on the tall ones: not one row of teeth)
-			if rng:NextNumber() < 0.55 and h > H * lo * 0.7 then
-				local cw, ch = px(w * rng:NextNumber(0.3, 0.6)), px(H * rng:NextNumber(0.012, 0.035))
-				local cx = px((w - cw) * rng:NextNumber())
-				box("Crown", color, UDim2.fromOffset(cw, ch), UDim2.fromOffset(cx, -ch), z, b)
-				if h > H * (lo + hi) / 2 and rng:NextNumber() < 0.6 then
-					box("Mast", color, UDim2.fromOffset(2, ch * 2), UDim2.fromOffset(cx + px(cw / 2), -ch * 3), z, b)
-				end
-			end
-			if windows > 0 and w > 16 and h > 24 then
-				local cols, rows = math.max(1, px(w / 13)), math.max(1, px(h / 15))
-				for _ = 1, windows do
-					if lit < 78 then
-						lit += 1
-						box("Window", P.window, UDim2.fromOffset(4, 5), UDim2.fromOffset(5 + 13 * rng:NextInteger(0, cols - 1), 7 + 15 * rng:NextInteger(0, rows - 1)), z, b, rng:NextNumber(0.2, 0.6))
-					end
-				end
-			end
-			x += w + rng:NextInteger(0, px(H * 0.008))
-		end
-	end
-	row(P.far, 0.1, 0.3, 0.05, 0.09, 3, 0)
-	row(P.mid, 0.07, 0.2, 0.05, 0.1, 4, 2)
-	-- (haze lying between the rows, and on the water)
-	local function band(y: number, h: number, color: Color3, z: number, most: number)
-		local b = box("Haze", color, UDim2.new(1, 0, 0, px(h)), UDim2.fromOffset(0, px(y)), z, frame)
-		make("UIGradient", { Rotation = 90, Transparency = seq({ 0, 1 }, { 0.6, most }, { 1, 1 }) }, b)
-	end
-	band(horizon - H * 0.17, H * 0.22, P.glow, 4, 0.62)
-
-	-- ── the river: the Gate's light and the city's, broken on it ──
-	local river = box("River", Color3.new(1, 1, 1), UDim2.new(1, 0, 1, -horizon), UDim2.fromOffset(0, horizon), 5, frame)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(P.low:Lerp(P.water, 0.55), P.top) }, river)
-	for i = 1, 16 do
-		local w = px(gr * (1.5 - i * 0.055) * rng:NextNumber(0.5, 1))
-		local b = box("Glint", if i % 4 == 0 then P.window else P.rim, UDim2.fromOffset(w, 2), UDim2.fromOffset(gx - px(w / 2) + rng:NextInteger(-px(gr * 0.3), px(gr * 0.3)), horizon + 5 + px(i * (H - horizon) * 0.034)), 5, frame, 0.55 + i * 0.022)
-		make("UIGradient", { Transparency = seq({ 0, 1 }, { 0.5, 0 }, { 1, 1 }) }, b)
-	end
-	row(P.near, 0.025, 0.085, 0.06, 0.13, 6, 1)
 
 	-- ── the Gate ──
 	local gate = make("Frame", { Name = "Gate", BackgroundTransparency = 1, Size = UDim2.fromOffset(gr * 2, gr * 2), Position = UDim2.fromOffset(gx - gr, gy - gr), ZIndex = 7 }, frame)
@@ -196,9 +125,6 @@ function TitleArt.build(parent: Instance, o: any): any
 	make("UIStroke", { Color = P.rim, Thickness = math.max(2, gr * 0.014), Transparency = 0.12 }, edge)
 	local halo = disc(1.045, P.deep, 1, 3)
 	make("UIStroke", { Color = P.rim, Thickness = 1, Transparency = 0.6 }, halo)
-
-	-- (the air is thick at its foot)
-	band(horizon - H * 0.02, H * 0.16, P.low, 8, 0.6)
 
 	-- ── the ledge: a roof's edge over the river, lit from behind ──
 	local tint = o.color or P.rim
@@ -245,7 +171,6 @@ function TitleArt.build(parent: Instance, o: any): any
 	local function shape(model: any, color: Color3)
 		-- (no kit laid over it, client/KitDresser; its clothes take the colour of their piece)
 		model:SetAttribute("R6Look", nil)
-		model:SetAttribute("WeaponBase", nil)
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.Color, d.Material = color, Enum.Material.SmoothPlastic
@@ -261,12 +186,23 @@ function TitleArt.build(parent: Instance, o: any): any
 		end
 	end
 	local WIND = 34 -- (out of the Gate, across them: the scarf streams to one side)
+	local rims: { any } = {}
 	local function rimsOf(model: any, info: any, pose: any)
+		for _, r in rims do
+			r.pose.stop()
+			local at = table.find(posers, r.pose)
+			if at then
+				table.remove(posers, at)
+			end
+			r.model:Destroy()
+		end
+		rims = {}
 		local eye = cam.CFrame.Position
 		local pixel = 2 * math.tan(math.rad(cam.FieldOfView / 2)) * art.far / math.max(1, view.Size.Y.Offset) -- (at the figure)
 		local f = (art.far + 2.6) / art.far
 		for _, side in { -1, 1 } do
 			local c = model:Clone()
+			c:SetAttribute("WeaponBase", nil) -- (its blade comes with it, once that is laid)
 			shape(c, P.pale)
 			-- (the same figure in the same place on the screen, a step further off)
 			local by = eye * (1 - f) + (cam.CFrame.RightVector * side + cam.CFrame.UpVector * 0.4) * pixel * f * (if tall then 1.5 else 2)
@@ -282,7 +218,9 @@ function TitleArt.build(parent: Instance, o: any): any
 					end
 				end
 			end
-			table.insert(posers, client("FigurePose").new(c, { scale = info.scale * f, pose = pose, wind = WIND }))
+			local p = client("FigurePose").new(c, { scale = info.scale * f, pose = pose, wind = WIND })
+			table.insert(posers, p)
+			table.insert(rims, { model = c, pose = p })
 			c.Parent = room
 		end
 	end
@@ -295,7 +233,7 @@ function TitleArt.build(parent: Instance, o: any): any
 		for _, p in posers do
 			p.stop()
 		end
-		posers = {}
+		posers, rims = {}, {}
 	end
 
 	function art.setWho(ap: any?)
@@ -307,11 +245,11 @@ function TitleArt.build(parent: Instance, o: any): any
 				local dark = ap == nil
 				if dark then
 					-- (nobody yet: the shape of somebody who has come far)
-					ap = { rank = 4, class = "fighter", gear = { weapon = "w_assoc_longsword_3" }, r6 = { hair = "k_messy", back = "long_scarf" } }
+					ap = { rank = 4, class = "fighter", gear = { weapon = "w_assoc_longsword_3" }, r6 = { hair = "k_messy", back = "none" } }
 					pcall(function()
 						local Looks = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter.Looks) :: any
 						local base = Looks.applyPreset(Looks.DEFAULT, "fighter_c")
-						base.hair, base.back = "k_messy", "long_scarf"
+						base.hair, base.back = "k_messy", "none"
 						ap.r6 = base
 					end)
 				end
@@ -333,20 +271,39 @@ function TitleArt.build(parent: Instance, o: any): any
 				-- (the whole body, a little from below: they are somebody. The one who isn't yet looks
 				-- into the Gate, away from you)
 				local h = math.max(info.height, 4)
+				-- (the shape is seen from far off and low: both its feet are on the step)
+				cam.FieldOfView = if dark then 12 else 24
 				local half = math.tan(math.rad(cam.FieldOfView / 2))
 				local dist = h * 1.34 / (2 * half)
 				art.far = dist
 				local mid = Vector3.new(0, h * (1.17 - 0.67), 0)
 				local a = math.rad(if dark then 136 elseif tall then -14 else 16)
-				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * 0.03, -math.cos(a) * dist), mid)
+				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * (if dark then 0.35 else 0.03), -math.cos(a) * dist), mid)
 				local Pose = client("FigurePose")
 				-- (the shape holds its blade out to the side, where it can be seen)
-				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { ra = { 2, 24, 0 }, aim = { -48, 1, 78 } } else nil)
+				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { root = { 0, 8, 0, 0, 0 }, legs = { 0, 0, 5, 5 }, ra = { 2, 24, 0 }, aim = { -40, 1, -102 } } else nil)
 				if dark then
 					rimsOf(model, info, pose)
 					shape(model, P.shape)
 				end
-				table.insert(posers, Pose.new(model, { scale = info.scale, pose = pose, wind = if dark then WIND else 4 }))
+				local you = Pose.new(model, { scale = info.scale, pose = pose, wind = if dark then WIND else 4 })
+				table.insert(posers, you)
+				if dark then
+					-- (the blade is a model of its own, and comes a moment later: it takes the shape's
+					-- colour, and the rim is cut again with it)
+					task.spawn(function()
+						pcall(function()
+							client("FigureReady").wait(model, 12)
+						end)
+						task.wait()
+						if mine == asked and frame.Parent and model.Parent then
+							shape(model, P.shape)
+							you.built() -- (a copy of a posed figure would be posed twice)
+							rimsOf(model, info, pose)
+							stand(0)
+						end
+					end)
+				end
 				stand(0)
 				model.Parent = room
 				if not dark then
@@ -377,13 +334,6 @@ function TitleArt.build(parent: Instance, o: any): any
 		local m = box("Spark", P.pale, UDim2.fromOffset(s, s), UDim2.fromOffset(gx, gy), 8, frame, 1)
 		table.insert(motes, { f = m, x = rng:NextNumber(-1, 1), at = rng:NextNumber(), speed = rng:NextNumber(0.03, 0.07), phase = i * 1.7 })
 	end
-	local puffs = {}
-	for i = 1, 5 do
-		local w, h = px(W * rng:NextNumber(0.3, 0.5)), px(H * rng:NextNumber(0.05, 0.09))
-		local p = box("Puff", if i % 2 == 0 then P.low else P.glow, UDim2.fromOffset(w, h), UDim2.new(), 8, frame, 0.965)
-		round(p)
-		table.insert(puffs, { f = p, w = w, y = horizon - H * rng:NextNumber(-0.05, 0.12), at = rng:NextNumber(), speed = rng:NextNumber(0.004, 0.009) })
-	end
 	local function step(t: number)
 		for _, r in rings do
 			r.g.Rotation = (r.at + t * r.speed) % 360
@@ -394,9 +344,6 @@ function TitleArt.build(parent: Instance, o: any): any
 			local k = (m.at + t * m.speed) % 1
 			m.f.Position = UDim2.fromOffset(px(gx + m.x * gr * (1 - k * 0.35) + math.sin(t * 0.7 + m.phase) * 7), px(ground - k * H * (if tall then 0.34 else 0.62)))
 			m.f.BackgroundTransparency = 1 - 0.7 * math.sin(k * math.pi)
-		end
-		for _, p in puffs do
-			p.f.Position = UDim2.fromOffset(px((p.at + t * p.speed) % 1 * (W + p.w) - p.w), px(p.y))
 		end
 		stand(t)
 	end
@@ -458,7 +405,7 @@ function TitleArt.build(parent: Instance, o: any): any
 			end
 		end
 		asked += 1
-		motes, puffs = {}, {}
+		motes = {}
 		fade = { k = 0, d = math.max(0.05, seconds), list = list, after = after }
 	end
 	function art.destroy()

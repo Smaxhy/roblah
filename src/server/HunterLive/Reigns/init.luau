@@ -137,11 +137,13 @@ function Reigns.install(PW: any, H: any, L: any): any
 		T.safe(c, safe)
 		return pos, dest, look
 	end
+	-- (true while a crown's last move goes over the city: further down)
+	local wide = false
 	-- everyone sees it: { fx = "reign", id, ev, player, ... } (client/ReignFx)
 	function T.say(st: any, ev: string, d: any?)
 		local m = d or {}
 		m.id, m.ev, m.player, m.tier = st.id, ev, st.player.UserId, st.tier
-		if (tonumber(m.radius) or 0) >= Abilities.ULT.city.over then
+		if wide and (tonumber(m.radius) or 0) >= Abilities.ULT.city.over then
 			m.city, m.radius = m.radius, Abilities.ULT.most -- (over the city: its own look is client/UltFx's)
 		end
 		H.fx("reign", m)
@@ -245,8 +247,21 @@ function Reigns.install(PW: any, H: any, L: any): any
 	-- ── a crown's last move over the city (Hunter/Abilities.ULT.city) ──
 	-- What asks for a circle that wide gets only what belongs to the streets: no monster of a Gate or an
 	-- island, no rival of somebody's duel, nobody who is not walking here; the nearest first, and no more
-	-- than CITY.foes. (No move's own radius comes near CITY.over)
+	-- than CITY.foes. Only while such a move is doing its work (`wide`): a mastered ultimate at the end
+	-- of a string of blows is past CITY.over by itself, and in a Gate it must find the Gate's monsters
 	local CITY = Abilities.ULT.city
+	local function widely(fn: any): any
+		return function(...)
+			local was = wide
+			wide = true
+			local out = table.pack(pcall(fn, ...))
+			wide = was
+			if not out[1] then
+				error(out[2], 0)
+			end
+			return table.unpack(out, 2, out.n)
+		end
+	end
 	local function gap(a: Vector3, b: Vector3): number
 		return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 	end
@@ -257,7 +272,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 	local monstersIn, playersIn, npcAlliesIn = H.monstersIn, H.playersIn, H.npcAlliesIn
 	function H.monstersIn(center: Vector3, radius: number): { any }
 		local all = monstersIn(center, radius)
-		if radius < CITY.over then
+		if not wide or radius < CITY.over then
 			return all
 		end
 		local list, far = {}, {}
@@ -277,7 +292,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 	end
 	function H.playersIn(center: Vector3, radius: number): { any }
 		local all = playersIn(center, radius)
-		if radius < CITY.over then
+		if not wide or radius < CITY.over then
 			return all
 		end
 		local list = {}
@@ -290,7 +305,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 	end
 	function H.npcAlliesIn(center: Vector3, radius: number): { any }
 		local all = npcAlliesIn(center, radius)
-		if radius < CITY.over then
+		if not wide or radius < CITY.over then
 			return all
 		end
 		local list = {}
@@ -304,9 +319,15 @@ function Reigns.install(PW: any, H: any, L: any): any
 	-- the same move, that wide: what it deals falls off past where it used to end. Its messages carry
 	-- both sizes: `radius` is what it was, `city` how far it goes now (client/UltFx draws that)
 	local function cityWide(c: any, ab: any): any
-		local wide = table.clone(ab)
-		wide.radius = Abilities.cityRadius(ab)
-		local at, hit, say = c.root.Position, c.hit, c.say
+		local big = table.clone(ab)
+		big.radius = Abilities.cityRadius(ab)
+		local at, hit, say, after, run = c.root.Position, c.hit, c.say, c.after, c.run
+		function c.after(t: number, fn: any)
+			after(t, widely(fn))
+		end
+		function c.run(seconds: number, tick: number, step: any, done: any?): any
+			return run(seconds, tick, widely(step), done and widely(done))
+		end
 		local since, struck = 0, 0
 		function c.hit(m: any, share: number, from: Vector3?, light: boolean?)
 			if not ofStreets(m) then
@@ -318,7 +339,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 			end
 			struck += 1
 			if struck <= CITY.foes then
-				hit(m, share * Abilities.cityShare(ab.radius, wide.radius, gap(H.monsterPos(m), at)), from, light)
+				hit(m, share * Abilities.cityShare(ab.radius, big.radius, gap(H.monsterPos(m), at)), from, light)
 			end
 		end
 		function c.say(ev: string, d: any?)
@@ -327,7 +348,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 			end
 			say(ev, d)
 		end
-		return wide
+		return big
 	end
 
 	-- a move only its Monarch can cast, cast by somebody else: a test's Hunter, or a crown put on this instant
@@ -349,7 +370,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 		end
 		return st
 	end
-	-- (the ultimate a Monarch only has while the form is on: Hunter/Forms)
+	-- (the ultimate a Monarch only has while the form is on: Hunter/Forms. Twelve of them: FormCrowns)
 	P.R.form_reign = function(c: any, ab: any, form: string)
 		local st = stateFor(c.player, form, ab)
 		kinds[form].awake(c, ab, st)
@@ -362,13 +383,17 @@ function Reigns.install(PW: any, H: any, L: any): any
 			P.R[name] = function(c: any, ab: any, form: string)
 				local st = stateFor(c.player, id, ab)
 				if name == Reign.CROWN(id) and ab.slot == "G" and ab.radius and H.inStreets(c.player) then
-					ab = cityWide(c, ab)
+					widely(set[form])(c, cityWide(c, ab), st)
+				else
+					set[form](c, ab, st)
 				end
-				set[form](c, ab, st)
 				tell(st)
 			end
 		end
 	end
+	require(script:WaitForChild("FormCrowns"))(T, kinds, function(): any
+		return R.forms
+	end)
 
 	-- ── hooked into the calls Plays already gets ──
 	local onHurt, struck, step, clear = P.onHurt, P.struck, P.step, P.clear

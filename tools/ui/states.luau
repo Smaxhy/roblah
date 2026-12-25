@@ -328,6 +328,40 @@ local function overlay(h)
 end
 States.overlay = overlay
 
+-- a guild's view without a life behind it: your guild (Strike Team in it) and every other one
+local function guildView(h, id: string): (any, any)
+	local G = h.require(h.sharedRoot.Games.BitLeveling.Guilds)
+	local life = { id = "shot", age = 27, year = 31, relations = {}, flags = {}, stats = {}, gd = { guild = id, favour = 52, loyalty = 48, joined = 24, met = {}, rec = { [id] = { c = 3, l = 0, h = 1, p = 60, y = 31, yp = 40, log = { { w = "cleared", r = 4, at = "Harbor Yards", y = 31 }, { w = "helped", r = 3, at = "Riverside", y = 30 } } } } } }
+	local def = G.byId[id]
+	local mine = G.card(def)
+	mine.grade, mine.trend, mine.rivals = G.gradeOf(def), G.repTrend(def, life.year), def.rivals
+	mine.rank, mine.rankName, mine.ranks = 3, G.rankName(3), G.RANK_NAMES
+	mine.favour, mine.loyalty, mine.joined, mine.salary, mine.title, mine.strike, mine.gates = 52, 48, 24, 180, "Strike Team", true, { { rank = 4, place = "Harbor Yards", city = "Seoul", outcome = "cleared" } }
+	mine.people = { { id = 5, name = def.officers[1].name, rank = def.officers[1].rank, bond = 46 } }
+	mine.page = G.page and G.page(nil, life, id) or nil
+	mine.next = { title = "Squad Leader", place = 3, favour = 52, need = 60, ok = false, why = "8 more favour. Clear Gates with the guild, and stay with it." }
+	local dir = {}
+	for _, g in G.LIST or h.require(h.sharedRoot.Games.BitLeveling.GuildList) do
+		local c = G.brief(g)
+		c.canApply, c.why, c.local_, c.here, c.mine, c.trend = false, "You're in a guild already.", g.country == def.country, g.home == def.home, g.id == id, G.repTrend(g, life.year, 6)
+		table.insert(dir, c)
+	end
+	return { guild = mine, directory = dir, rank = "B", alerts = {}, lots = {}, settings = {} }, function(name: string, payload: any)
+		if name == "gdPage" then
+			return { ok = true, page = G.page(nil, life, payload.id) }
+		end
+		return { ok = true }
+	end
+end
+-- (the sheet's list, moved so a part of it is at the top)
+local function guildScroll(h, name: string)
+	local part = h.gui:FindFirstChild(name, true)
+	h.assert(part ~= nil, name .. " isn't on the sheet")
+	local list = part.Parent
+	list.CanvasPosition = h.roblox.Vector2.new(0, math.max(0, part.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y - 34))
+	h.wait(0.3)
+end
+
 -- THE AUCTION HOUSE (server/AuctionHouse, in the rig's per-server store): listings from other
 -- Hunters, written into the store and its index the way a listing on another server would be
 local AUCTION_SELLERS = { { 9101, "Hunter Baek" }, { 9102, "Hunter Yoon" }, { 9103, "Hunter Seo" } }
@@ -790,6 +824,9 @@ local TITLE_WHO = {
 local function titleOf(h, who: string?, page: string?)
 	States.titleOff(h)
 	h.closeSheets()
+	pcall(function()
+		h.ui("FriendsPlay").trip(false) -- (the cover of a trip an earlier state began)
+	end)
 	local layer = overlay(h)
 	local Looks = h.require(h.sharedRoot.Hunter.Looks)
 	local OneLook = h.require(h.sharedRoot.Hunter.OneLook)
@@ -2130,11 +2167,13 @@ local STATES = {
 		end,
 		run = function(h)
 			h.closeSheets()
-			-- (what a boss's hoard gives: the one summary, with the weapon's picture)
+			-- (what a boss's hoard gives: the one pop-up, with the weapon's picture)
 			h.ui("Alerts").clear()
-			h.ui("CityBag").reward(nil, { big = true, gearId = "w_frostwall_3", item = "Frostwall Pavise", money = 240, crystals = 6, potion = true })
-			h.wait(2.4)
-			h.wait(0.1)
+			h.ui("ChestPop").show({
+				title = "THE BOSS'S HOARD", what = "hoard", rank = 3, money = 240, crystals = 6, shards = 0, potions = 1, n = 1,
+				list = { { kind = "item", id = "w_frostwall_3", name = "Frostwall Pavise", rank = 3, stars = 3, n = 1, line = "C-rank shield.", better = true } },
+			})
+			h.wait(1.4)
 		end,
 	},
 	{
@@ -4320,6 +4359,70 @@ local STATES = {
 			h.ui("GuildWar").open(gui, call, function() end)
 			h.wait(0.5)
 			h.assert(h.has("GuildWar"), "the guild war screen didn't open")
+		end,
+	},
+	{
+		name = "gpage-mine",
+		note = "MY GUILD: its crest, the five places in it and what each gives, its people standing there, what it has done, its friends and rivals.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			local view, call = guildView(h, "ironvale")
+			h.ui("GuildSheet").open(overlay(h), call, { view = view })
+			h.wait(1.2)
+			h.assert(h.has("GuildSheet"), "the guild sheet didn't open")
+		end,
+	},
+	{
+		name = "gpage-people",
+		note = "MY GUILD, further down: the places in it, and what each gives.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			local view, call = guildView(h, "ironvale")
+			h.ui("GuildSheet").open(overlay(h), call, { view = view })
+			h.wait(1.2)
+			guildScroll(h, "Steps")
+		end,
+	},
+	{
+		name = "gpage-other",
+		note = "Another guild's page: its crest, how to join, its people standing there, its record.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			local view, call = guildView(h, "ironvale")
+			local Sheet = h.ui("GuildSheet")
+			Sheet.open(overlay(h), call, { view = view, tab = "directory" })
+			h.wait(0.6)
+			Sheet._page("crimson_kite")
+			h.wait(1.2)
+			h.assert(h.has("PageHead"), "the page didn't open")
+		end,
+	},
+	{
+		name = "enter-gate",
+		note = "The Gate's card in the city: a guild holds it (its crest, its fee, what you keep), and who of your own guild comes along.",
+		pack = "BitLeveling",
+		run = function(h)
+			local G = h.require(h.sharedRoot.Games.BitLeveling.Guilds)
+			local P = G.people
+			local def, mine = G.byId.crimson_kite, G.byId.ironvale
+			local list = {}
+			for i, m in P.members(mine) do
+				if i >= 3 and #list < 4 then
+					table.insert(list, { key = m.key, name = m.name, rank = math.min(m.rank, 4), class = m.class, role = m.role })
+				end
+			end
+			h.ui("EnterGate").open(overlay(h), {
+				alone = true,
+				gate = { rank = 3, danger = "Moderate", place = "Harbor Yards, Pier 4", fee = "2 million won", keep = "20 million won", holder = { id = def.id, name = def.name, short = def.short, color = def.color, logo = P.logo(def) } },
+				bring = { max = 2, guild = "Ironvale", now = { list[2].key }, list = list },
+			}, function()
+				return { ok = true }
+			end, function() end)
+			h.wait(0.6)
+			h.assert(h.has("GoIn") and h.has("Bring_nobody") and h.has("Holder"), "the way in, the holder or the names aren't there")
 		end,
 	},
 	{

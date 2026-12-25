@@ -1351,7 +1351,7 @@ function hooks.give(sim: any, life: any, id: string, extra: { any }?, how: strin
 		local pay = Wearables.sellValue(id)
 		life.money += pay
 		if extra then
-			table.insert(extra, { kind = "system", text = string.format("%s: %s. Your wardrobe is full: a broker took it for %s.", how or "Wearable", w.name, cash(pay)) })
+			table.insert(extra, { kind = "system", soldId = id, text = string.format("%s: %s. Your wardrobe is full: a broker took it for %s.", how or "Wearable", w.name, cash(pay)) })
 		end
 		return true
 	end

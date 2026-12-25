@@ -70,7 +70,9 @@ return function(L)
                 local first=not life.flags.crossingMedal
                 local n=if first then 24 else 4
                 life.flags.crossingMedal=true
+                local had=L.S.opened.have(life)
                 L.Forge.gain(life,n,if first then 5 else nil,if first then 1 else nil)
+                L.S.opened.tell(p,life,had,{title="THE FERRY IS HOME",what="gift",rank=if first then 5 else 1})
                 local line=if first then "Ferry home! +24 crystals and an A core." else "Ferry home! +4 crystals."
                 send(p,"win",line,6)
                 local report=L.sim.newReport()

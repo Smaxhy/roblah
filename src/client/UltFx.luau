@@ -47,7 +47,13 @@ local pi, sin, cos, abs, max, min, clamp, floor, sqrt, rad = math.pi, math.sin, 
 local BALL, CYL, WEDGE, CORNER = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.PartType.Wedge, Enum.PartType.CornerWedge
 local M_ = Enum.Material
 
+-- (the big ordinary moves, slots R and T, of these classes: drawn the same way at half the size by
+-- client/BigFx. One move's pieces, and whose are ready)
+UltFx.BIG = { high = 48, base = 30, low = 16 }
+UltFx.READY = { fighter = true, mage = true, assassin = true, tanker = true, healer = true, ranger = true }
+
 local X: any, H: any, Fx: any, SOFT: string = nil, nil, nil, ""
+local Big: any = nil
 local function load()
 	if not X then
 		X = require((script.Parent :: any).FxPieces)
@@ -55,6 +61,10 @@ local function load()
 		Fx = require((script.Parent :: any).CombatFx)
 		SOFT = (require((script.Parent :: any).FxShipped) :: any).TEX.glow
 		X._load()
+		local kit = (UltFx :: any)._kit()
+		kit.X, kit.H, kit.Fx = X, H, Fx
+		Big = (require((script.Parent :: any).BigFx) :: any)(kit)
+		UltFx.Big = Big
 	end
 end
 local function out3(k: number): number
@@ -168,30 +178,32 @@ local function eyes(S: any)
 	end)
 end
 -- (how close two sticks come: a to b, and c to d)
-local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number)
+local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number, number)
 	local u, v, w = b - a, d - c, a - c
 	local uu, uv, vv, uw, vw = u:Dot(u), u:Dot(v), v:Dot(v), u:Dot(w), v:Dot(w)
 	local D = uu * vv - uv * uv
 	local q = if D > 1e-4 then clamp((uv * vw - vv * uw) / D, 0, 1) else 0
 	local k = if vv > 1e-4 then clamp((uv * q + vw) / vv, 0, 1) else 0
 	q = if uu > 1e-4 then clamp((uv * k - uw) / uu, 0, 1) else 0
-	return ((a + u * q) - (c + v * k)).Magnitude, k
+	return ((a + u * q) - (c + v * k)).Magnitude, k, q
 end
 -- how much of a piece from p to q, r studs thick, has to go so you see yourself: 0 none, 1 all of it.
 -- (Right by the camera it goes sooner: a wide light there is a coloured screen)
-local function inWay(S: any, p: Vector3, q: Vector3, r: number): number
+-- (r1: its other end's, when that is not the same: a beam is as thick as it is where it passes you)
+local function inWay(S: any, p: Vector3, q: Vector3, r0: number, r1: number?): number
 	local e, h = S.eye, S.head
 	if not e then
 		return 0
 	end
 	local gone = 0
 	if h then
-		local off, k = apart(p, q, e, h)
+		local off, k, s = apart(p, q, e, h)
 		if k > 0.02 then
-			gone = clamp((3.4 - (off - r)) / 1.6, 0, 1)
+			gone = clamp((3.4 - (off - r0 - ((r1 or r0) - r0) * s)) / 1.6, 0, 1)
 		end
 	end
-	local close = apart(p, q, e, e + UP * 0.01) - r
+	local far, _, s = apart(p, q, e, e + UP * 0.01)
+	local close = far - r0 - ((r1 or r0) - r0) * s
 	return max(gone, clamp((9 - close) / 7, 0, 1))
 end
 local function along(p: Vector3, d: Vector3): CFrame
@@ -236,12 +248,12 @@ local function draw(S: any, o: any)
 	end
 	l.beam.Width0, l.beam.Width1 = max(0.02, w0), max(0.02, w1)
 	if S.veil > 0 then
-		local r = max(w0, w1) / 2
+		local r0, r1 = w0 / 2, w1 / 2
 		if bend > 0.1 then
 			local c = (p0 + p1) / 2 + (d0.Unit - d1.Unit) * bend * 0.375
-			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r), inWay(S, c, p1, r))
+			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r0, (r0 + r1) / 2), inWay(S, c, p1, (r0 + r1) / 2, r1))
 		else
-			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r)
+			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r0, r1)
 		end
 	end
 	if abs(a - o.seen) > 0.015 then
@@ -253,17 +265,24 @@ local function draw(S: any, o: any)
 		l.beam.Color = ColorSequence.new(c)
 	end
 end
+-- (how many pieces one beat has out, and with it the whole move)
+local function bump(S: any, d: number)
+	S.n += d
+	if S.group then
+		S.group.n += d
+	end
+end
 local function step(S: any, dt: number)
 	S.t += dt
 	S.off = if S.go then S.go() else ZERO
-	S.veil = clamp((S.t - 0.18) / 0.2, 0, 1)
+	S.veil = if S.group then clamp(S.t / 0.08, 0, 1) else clamp((S.t - 0.18) / 0.2, 0, 1)
 	eyes(S)
 	local list = S.list
 	for i = #list, 1, -1 do
 		local o = list[i]
 		if S.t - o.t0 >= o.life then
 			give(o.l)
-			S.n -= 1
+			bump(S, -1)
 			list[i] = list[#list]
 			list[#list] = nil
 		else
@@ -277,9 +296,11 @@ local lean = 1 -- (what the rest of a move may use while it is also drawn over t
 local function scene(P: any, life: number, share: number?): any
 	rank += 1
 	local tier = if P.low then "low" elseif P.quality == "high" then "high" else "base"
+	local one = if P.group then UltFx.BIG else UltFx.ONE
 	local S: any = {
+		group = P.group, cap = floor(one[tier] * (if P.me then 1 else 0.6)),
 		P = P, t = 0, life = life, list = {}, n = 0, off = ZERO, veil = 0, tier = tier, r = dice((P.num or 1) + rank % 3), num = P.num or 1,
-		most = floor(UltFx.ONE[tier] * (share or 1) * lean * (if P.me then 1 else 0.6)), all = UltFx.MOST[tier] * (if P.me then 1 else 0.6),
+		most = floor(one[tier] * (share or 1) * lean * (if P.me then 1 else 0.6)), all = UltFx.MOST[tier] * (if P.me then 1 else 0.6),
 		-- (how many of what a full one has: a third on Low)
 		q = (if tier == "high" then 1 elseif tier == "base" then 0.64 else 0.34) * (if P.me then 1 else 0.7),
 	}
@@ -290,7 +311,8 @@ local function scene(P: any, life: number, share: number?): any
 		for _, o in S.list do
 			give(o.l)
 		end
-		S.list, S.n, S.over = {}, 0, true
+		bump(S, -S.n)
+		S.list, S.over = {}, true
 	end)
 	return S
 end
@@ -299,8 +321,11 @@ local function num(S: any, n: number, least: number?): number
 end
 -- a line: o.f(k, t) -> from, to, width there, width here, way out, way in, how far it bows
 -- o: t0, life, a (its strength, a number or keys), c0, c1, le (0 covers, 1 only adds), b, soft (a column), segs, heat
+local function room(S: any): boolean
+	return not S.over and S.n < S.most and UltFx.count() < S.all and (S.group == nil or S.group.n < S.cap)
+end
 local function line(S: any, o: any): boolean
-	if S.over or S.n >= S.most or UltFx.count() >= S.all then
+	if not room(S) then
 		return false
 	end
 	local ok, l = pcall(take, if o.soft then SOFT else "")
@@ -320,7 +345,7 @@ local function line(S: any, o: any): boolean
 	bm.ZOffset = o.z or 0
 	bm.Transparency = NumberSequence.new(1)
 	bm.Enabled = true
-	S.n += 1
+	bump(S, 1)
 	table.insert(S.list, o)
 	return true
 end
@@ -328,14 +353,14 @@ end
 local function solid(S: any, o: any)
 	local life = o.life or 1
 	local function make()
-		if S.over or S.n >= S.most or UltFx.count() >= S.all then
+		if not room(S) then
 			return
 		end
 		life = min(life, S.life - S.t)
 		if life < 0.06 then
 			return
 		end
-		S.n += 1
+		bump(S, 1)
 		table.insert(solids, os.clock() + life)
 		local base = o.tr or 0
 		local done = false
@@ -356,7 +381,9 @@ local function solid(S: any, o: any)
 			end
 			if k >= 1 and not done then
 				done = true
-				S.n -= 1
+				if not S.over then
+					bump(S, -1)
+				end
 			end
 		end)
 	end
@@ -1220,7 +1247,7 @@ end
 function HEART.physical(S, at, R, T, life)
 	local P, r = S.P, middle(S, R)
 	if P.arms == "stone" then
-		return HEART.earth(S, at, R, T, life)
+		HEART.earth(S, at, R, T, life)
 	elseif P.arms == "arrow" then
 		-- (one great arrow, and the air it came through; round somebody: a ring of them)
 		local n = if r > 0 then num(S, 6, 3) else 1
@@ -1634,6 +1661,7 @@ local function sigil(S: any, at: Vector3, R: number, t: number, stay: number)
 end
 
 -- ══ which move this is ══
+local groups: { [string]: { n: number, t: number } } = {}
 local SOFTLY = { holy = true, life = true, water = true, sound = true, wind = true }
 local function look(I: any): any
 	load()
@@ -1645,6 +1673,17 @@ local function look(I: any): any
 	end
 	P.num = H.number(tostring(I.def.id or "x"))
 	P.arms = armsOf(I.def)
+	if I.small then
+		-- (all the beats of one cast share what one move may have)
+		local id = tostring(I.def.id) .. tostring(I.model or "")
+		local g = groups[id]
+		if not g or os.clock() - g.t > 20 or os.clock() < g.t then
+			g = { n = 0, t = os.clock() }
+			groups[id] = g
+		end
+		g.t = os.clock()
+		P.group = g
+	end
 	return P
 end
 local function sector(S: any, I: any)
@@ -1680,8 +1719,21 @@ function UltFx.reach(I: any): (string, number, number)
 	end
 	return "disc", R or (if kind == "strike" or kind == "projectile" then 9 elseif kind == "chain" then 7 else 10), 0
 end
+-- (is it one of ours: an ultimate, or a big ordinary move of a class that is ready)
 local function ult(I: any): boolean
-	return type(I) == "table" and type(I.def) == "table" and (I.slot == "G" or I.def.slot == "G")
+	if type(I) ~= "table" or type(I.def) ~= "table" then
+		return false
+	end
+	local slot = I.def.slot or I.slot
+	if slot == "G" or I.slot == "G" then
+		return true
+	end
+	if (slot == "R" or slot == "T") and UltFx.READY[tostring(I.def.class)] then
+		load()
+		I.small = true
+		return true
+	end
+	return false
 end
 local function feet(I: any, p: Vector3): Vector3
 	return V(p.X, I.floor + 0.02, p.Z)
@@ -1707,9 +1759,13 @@ function UltFx.call(I: any, t: number)
 	if not ult(I) then
 		return
 	end
-	local P = look(I)
 	t = clamp(t, 0.1, 2)
 	called[I.model or I.at] = { id = I.def.id, at = os.clock() + t }
+	if I.small then
+		Big.call(I, t)
+		return
+	end
+	local P = look(I)
 	local S = scene(P, t + 0.45, 0.5)
 	sector(S, I)
 	S.arc = nil
@@ -1768,7 +1824,7 @@ function UltFx.call(I: any, t: number)
 end
 local function wasCalled(I: any): boolean
 	local c = called[I.model or I.at]
-	return c ~= nil and c.id == I.def.id and os.clock() - c.at < 1.5
+	return c ~= nil and c.id == I.def.id and os.clock() - c.at < (if I.small then 5 else 1.5)
 end
 
 -- ══ 2. THE LANDING, and 3. WHAT IT LEAVES ══
@@ -1815,6 +1871,10 @@ end
 -- the whole of it, on a disc (or a fan)
 local function burst(I: any, at: Vector3, R: number, o: any?)
 	o = o or {}
+	if I.small then
+		Big.burst(I, at, R, o)
+		return
+	end
 	local P = look(I)
 	local rest = after(I)
 	local life = 1.5
@@ -1849,6 +1909,10 @@ end
 -- it stands for as long as it works: an edge at its true reach, its shapes round it, and its middle
 local function stand(I: any, at: Vector3, R: number, seconds: number, o: any?)
 	o = o or {}
+	if I.small then
+		Big.stand(I, at, R, seconds, o)
+		return
+	end
 	local P = look(I)
 	local rest = 1.5 + clamp(I.tier, 1, 6) * 0.1
 	local T = clamp(seconds, 0.8, 14)
@@ -1897,8 +1961,11 @@ local LANE: { [string]: string } = {
 	fire = "rows", frost = "rows", earth = "rows", physical = "rows", venom = "rows", holy = "rows",
 	lightning = "coil", wind = "coil", life = "coil", water = "coil", void = "gates", sound = "gates", mana = "gates",
 }
-local function lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: any?)
+local function lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: any?): any
 	o = o or {}
+	if I.small then
+		return Big.lane(I, from, d, L, W, o)
+	end
 	local P = look(I)
 	local rest = after(I)
 	local el, run = P.element, clamp(o.run or L * 0.0022, 0.08, 3)
@@ -2112,6 +2179,10 @@ local function due(I: any, gap: number?, r: number?): boolean
 end
 -- one that follows close on another: its edge and a few of its shapes, no more
 local function again(I: any, at: Vector3, R: number, k: number?)
+	if I.small then
+		Big.again(I, at, R, k)
+		return
+	end
 	local P = look(I)
 	local S = scene(P, 1.7, 0.34)
 	sector(S, I)
@@ -2145,6 +2216,10 @@ local function road(I: any, a: Vector3, b: Vector3, W: number, opts: any?)
 end
 -- something of it holding two together: a cord that shivers, and a knot of light at each end
 local function link(I: any, a: Vector3, b: Vector3, seconds: number, share: number?)
+	if I.small then
+		Big.link(I, a, b, seconds, share)
+		return
+	end
 	local P = look(I)
 	local rest = 1.5
 	local S = scene(P, seconds + rest + 0.2, share or 0.3)
@@ -2183,6 +2258,10 @@ local function link(I: any, a: Vector3, b: Vector3, seconds: number, share: numb
 end
 -- waiting for something: its edge, thin, and its sigil, dim. No more: it hasn't landed yet
 local function wait_(I: any, at: Vector3, R: number, seconds: number)
+	if I.small then
+		Big.wait_(I, at, R, seconds)
+		return
+	end
 	local P = look(I)
 	local T = clamp(seconds, 0.3, 14)
 	local S = scene(P, T + 0.1, 0.36)
@@ -2204,6 +2283,10 @@ local function wait_(I: any, at: Vector3, R: number, seconds: number)
 end
 -- a small patch it leaves behind as it goes
 local function patch(I: any, at: Vector3, R: number, seconds: number)
+	if I.small then
+		Big.patch(I, at, R, seconds)
+		return
+	end
 	local P = look(I)
 	local S = scene(P, clamp(seconds, 0.6, 4) + 0.1, 0.22)
 	sector(S, I)
@@ -2216,6 +2299,10 @@ end
 -- like a fan, climbs, and goes on out over everyone it reaches
 local function sun(I: any, at: Vector3, R: number, seconds: number, o: any?)
 	o = o or {}
+	if I.small then
+		Big.sun(I, at, R, seconds)
+		return
+	end
 	local P = look(I)
 	local rest = after(I)
 	local T = clamp(seconds, 1.6, 2.6)
@@ -2268,6 +2355,10 @@ local function sun(I: any, at: Vector3, R: number, seconds: number, o: any?)
 end
 -- A DOME (a guard): ribs that close over the top, and what holds them up at its foot
 local function dome(I: any, at: Vector3, R: number, seconds: number)
+	if I.small then
+		Big.dome(I, at, R, seconds)
+		return
+	end
 	local P = look(I)
 	local rest = 1.6 + clamp(I.tier, 1, 6) * 0.1
 	local T = clamp(seconds, 1.6, 5)
@@ -2315,6 +2406,10 @@ local function dome(I: any, at: Vector3, R: number, seconds: number)
 end
 -- A ROAR (a taunt): rings of it going out over their heads, and everyone's eyes drawn back in
 local function roar(I: any, at: Vector3, R: number)
+	if I.small then
+		Big.roar(I, at, R)
+		return
+	end
 	local P = look(I)
 	local rest = after(I)
 	local S = scene(P, 1.6 + rest + 0.2)
@@ -2350,6 +2445,10 @@ local function roar(I: any, at: Vector3, R: number)
 end
 -- one thrown: a head of light with its own tail, there by `time`
 local function thrown(I: any, a: Vector3, b: Vector3, time: number)
+	if I.small then
+		Big.thrown(I, a, b, time)
+		return
+	end
 	local P = look(I)
 	local S = scene(P, time + 0.35, 0.12)
 	sector(S, I)
@@ -2364,6 +2463,10 @@ local function thrown(I: any, a: Vector3, b: Vector3, time: number)
 end
 -- a gate something steps out of: its shapes in a ring, and rings of light climbing off it
 local function gate(I: any, at: Vector3, R: number)
+	if I.small then
+		Big.gate(I, at, R)
+		return
+	end
 	burst(I, at, R, {})
 	local P = look(I)
 	local S = scene(P, 1.8, 0.2)
@@ -2424,13 +2527,15 @@ local function handOver(I: any, spots: { Vector3 })
 		end
 		burst(I, feet(I, was), 10, {})
 	else
-		-- (thrown or struck: where it lands, up to three of them)
+		-- (thrown or struck: where it lands, up to three of them. A big ordinary one that strikes only one is
+		-- drawn no wider than that one)
+		local wide = if I.small then (tonumber(ab.radius) or tonumber(ab.splash) or 5.5) else max(a, 10)
 		for i, p in spots do
 			local q = feet(I, p)
 			if i == 1 then
-				burst(I, q, max(a, 10), { sky = ab.shape == "strike" })
+				burst(I, q, wide, { sky = ab.shape == "strike" })
 			elseif i <= 3 then
-				again(I, q, max(a, 10))
+				again(I, q, wide)
 			end
 		end
 	end
@@ -2462,14 +2567,14 @@ end
 -- a move with a play of its own has landed, r wide and k strong: the first time it is the whole of
 -- it; the ones that follow close on it are its edge and a few of its shapes
 function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
-	if not ult(I) then
+	if not ult(I) or I.beaten then
 		return
 	end
 	load()
 	local p = feet(I, at)
 	r = max(r, tonumber(I.ultR) or 0)
 	if r >= 4 and due(I, nil, r) then
-		burst(I, p, max(r, 7), { self = near(I, p) })
+		burst(I, p, if I.small then r else max(r, 7), { self = near(I, p) })
 	else
 		again(I, p, max(r, 4), k)
 	end
@@ -2525,6 +2630,11 @@ BEAT["string.beat"] = function(I, d, R, W)
 	else
 		road(I, I.at, I.to, W * 2)
 	end
+end
+-- (turned, and struck back: some moves draw that themselves and never say where it landed)
+BEAT["riposte.answer"] = function(I, _d, R)
+	I.beaten = true
+	full(I, feet(I, I.at), R, { self = true })
 end
 BEAT["echo.strike"] = function(I, _d, R)
 	full(I, feet(I, I.at), R, { self = true })
@@ -2599,7 +2709,11 @@ BEAT["sweep.lit"] = function(I, d, R, W)
 		I.def = setmetatable({ arc = tonumber(d.arc) or 0.6, range = R, radius = false, play = false, kind = "aoe" }, { __index = I.def })
 		burst(I, feet(I, I.at), R, { fan = true })
 	else
-		lane(I, feet(I, I.at), flat(I.dir), R, W * 2, { hold = time, steer = true, wheel = d.form == "wheel", quick = true })
+		local ring = I.small and d.form == "wheel"
+		if ring then
+			burst(I, feet(I, I.at), R, { self = true })
+		end
+		lane(I, feet(I, I.at), flat(I.dir), R * (if ring then 0.9 else 1), W * 2, { hold = time, steer = true, wheel = d.form == "wheel", quick = true })
 	end
 end
 BEAT["trap.set"] = function(I, _d, R, _W, left)
@@ -2662,6 +2776,10 @@ BEAT["focus.focus"] = function(I, d, R, W)
 	local k = d.k or 1
 	if k == 1 and #I.targets == 0 then
 		road(I, I.at, I.to, W * 2)
+	elseif d.form == "blade" and k == 2 then
+		-- (half round: all of it ahead)
+		I.def = setmetatable({ arc = 0, range = R, radius = false, play = false, kind = "aoe" }, { __index = I.def })
+		burst(I, feet(I, I.at), R, { fan = true })
 	elseif d.form == "blade" then
 		full(I, feet(I, I.at), R, { self = true })
 	else
@@ -2727,6 +2845,51 @@ BEAT["stance.blast"] = function(I, _d, R)
 end
 BEAT["turret.beat"] = BEAT["stance.blast"]
 -- (a line laid down waits as a line, not a ring)
+-- (a Monarch's own moves, client/ReignFx: which of their beats is the blow, which only keeps it going)
+local function holds(I, _d, R, _W, left)
+	full(I, feet(I, I.at), R)
+	if left > 1.2 then
+		stand(I, feet(I, I.at), R, left, {})
+	end
+end
+local function onThem(I, d, R, _W, left)
+	due(I)
+	stand(I, feet(I, I.at), if tonumber(d.radius) then R else clamp(R, 6, 22), min(left, 3), { self = true })
+end
+local function lands(I, _d, R)
+	full(I, feet(I, I.at), R, {})
+end
+local function anew(I, d, R)
+	again(I, feet(I, I.at), R, tonumber(d.k) or 1)
+end
+local function comes(I, _d, R, _W, left)
+	local at = feet(I, I.at)
+	wait_(I, at, R, left)
+	X.later(left, function()
+		full(I, at, R, { sky = true }, 0.2)
+	end)
+end
+local function rayed(I, d)
+	if (feet(I, I.to) - feet(I, I.at)).Magnitude < 3 then -- (straight down out of the sky)
+		full(I, feet(I, I.to), 6, { sky = true }, 0.7)
+		return
+	end
+	road(I, I.at, I.to, 3, { share = if (tonumber(d.k) or 1) == 1 then 0.6 else 0.2 })
+end
+local REIGNS: { [string]: any } = {
+	pin = holds, cage = holds, chains = holds, prison = holds, shackles = holds, chord = holds, pole = holds, gag = holds, bonds = holds, bound = holds,
+	dome = standing, halo = standing, maelstrom = standing, throne = standing, snow = standing, margin = standing, roof = standing, garden = standing, clouds = standing, hush = standing, spiral = standing,
+	eye = onThem, swallow = onThem, bow = onThem, beast = onThem, mantle = onThem, heroes = onThem, blood = onThem, coil = onThem, banner = onThem, line = onThem, unseen = onThem, unbending = onThem, tailwind = onThem, bark = onThem,
+	roar = lands, coffin = lands, seal = lands, coils = lands, quake = lands, breath = lands, reap = lands, down = lands, ring = lands, fall = lands,
+	burst = anew, clear = anew, again = anew, push = lands, open = anew, strike = anew, last = anew,
+	mark = comes, up = waits, horn = waits, grove = waits, beam = rayed, range = rides,
+	prey = function(I)
+		full(I, feet(I, I.at), 5.5, {})
+	end,
+}
+local function reign(d: any): any
+	return if string.find(tostring(d.play), "^reign_") and not string.find(tostring(d.play), "_crown$") then REIGNS[tostring(d.ev)] else nil
+end
 local plainMark = BEAT["called.mark"]
 BEAT["called.mark"] = function(I, d, R, W, left)
 	if d.form == "lines" then
@@ -2741,7 +2904,7 @@ end
 -- That is drawn out of what you can see of a city: its sky, its streets with the light running down
 -- them, and a few shapes as high as its towers, standing at its crossroads. No more pieces than any
 -- other ultimate has: what the class draws at the middle is told to make do with what is left.
-local CITY_SHARE = 0.46
+local CITY_SHARE = 0.6
 local BLOCK_, FIRST = 148, -1258 -- (its crossroads: server/HunterLive/Map.line)
 local function crossing(p: Vector3): Vector3
 	return V(floor((p.X - FIRST) / BLOCK_ + 0.5) * BLOCK_ + FIRST, p.Y, floor((p.Z - FIRST) / BLOCK_ + 0.5) * BLOCK_ + FIRST)
@@ -2768,6 +2931,16 @@ local function cityWait(I: any, at: Vector3, R: number, seconds: number)
 	skyRing(S, at, 196, function(_, t)
 		return R * (0.62 - 0.36 * out3(t / T))
 	end, 34, { n = 6, least = 3, life = T + 0.6, a = open, c0 = P.hue, c1 = P.hot, le = 0.35, b = 1.9, spin = 0.5, span = 0.9 })
+	-- (the arms of the wheel, bent, running in to over your head)
+	for i = 1, num(S, 7, 3) do
+		local a0 = i / num(S, 7, 3) * 2 * pi
+		line(S, { t0 = T * 0.1, life = T * 0.9 + 0.5, soft = true, le = 0.2, b = 1.5, c0 = P.deep, c1 = P.hue, a = open, f = function(_, t)
+			local turn = a0 + 0.22 * t
+			local r0, r1 = R * (0.95 - 0.45 * out3(t / T)), R * 0.1
+			local p0, p1 = at + round(turn) * r0 + UP * 208, at + round(turn + 1.1) * r1 + UP * 190
+			return p0, p1, 10, 44, side(round(turn)) - round(turn) * 0.6, side(round(turn + 1.1)) * 0.4 - round(turn + 1.1), r0 * 0.35
+		end })
+	end
 	for i = 1, num(S, 8, 3) do
 		local foot = crossing(at + round(i * 2.4 + S.num) * R * (0.25 + 0.6 * sqrt(i / 9)))
 		line(S, { t0 = T * 0.15 + i * 0.05, life = T * 0.85, soft = true, le = 0.35, b = 1.8, c0 = P.hot, c1 = P.hue, a = { { 0, 0 }, { 0.3, 0.75 }, { 0.9, 0.9 }, { 1, 0 } }, f = function(k)
@@ -2789,10 +2962,22 @@ local function cityLand(I: any, at: Vector3, R: number, o: any)
 	end
 	-- (the front, as high as a house, all the way out: you see it come down the street)
 	local shown = { { 0, 0.7 }, { min(0.6, run / life), 1 }, { 0.82, 0.65 }, { 1, 0 } }
-	hoop(S, { at = at + UP * 7, r = r, w = 15, n = 12, least = 7, soft = true, span = 1.08, life = life, a = shown, c0 = P.hue, c1 = P.hot, le = 0.3, b = 1.9 })
-	hoop(S, { at = at + UP * 3, r = function(k, t)
-		return r(k, t) * 0.97
-	end, w = 24, n = 8, least = 0, soft = true, span = 1.1, life = life * 0.8, a = { { 0, 0.4 }, { 0.4, 0.75 }, { 1, 0 } }, c0 = P.deep, le = 0, b = 1 })
+	hoop(S, { at = at + UP * 7, r = r, w = 15, n = if o.small then 8 else 10, least = 6, soft = true, span = 1.08, life = life, a = shown, c0 = P.hue, c1 = P.hot, le = 0.3, b = 1.9 })
+	-- (its own shapes, taller than most of the towers, one after another as the front goes by)
+	local n = if o.small then num(S, 5, 2) else num(S, 9, 4)
+	for i = 1, n do
+		local foot = crossing(at + round(i * 2.4 + S.num + (o.turn or 0)) * R * (0.22 + 0.56 * sqrt((i - 0.5) / n)))
+		local far = V(foot.X - at.X, 0, foot.Z - at.Z)
+		if far.Magnitude < 60 then
+			foot += round(i * 2.4) * BLOCK_
+			far = V(foot.X - at.X, 0, foot.Z - at.Z)
+		end
+		local h = (if o.small then 120 else 160) + 90 * S.r()
+		local begins = if o.opens then far.Magnitude / R * run else 0.1 + far.Magnitude / R * run * 0.5
+		if begins < life - 0.6 then
+			MOTIF[P.element](S, foot, far.Unit, h, clamp(h * 0.2, 20, 44), min(life - begins, if stays > 0 then stays else 2.2), begins, i)
+		end
+	end
 	-- (out of the sky onto the middle of it, from over your head)
 	if not o.small then
 		line(S, { life = 1.1, soft = true, le = 0.3, b = 2, c0 = P.hue, c1 = P.hot, a = { { 0, 1 }, { 0.4, 0.9 }, { 1, 0 } }, f = function(k)
@@ -2803,31 +2988,20 @@ local function cityLand(I: any, at: Vector3, R: number, o: any)
 		end })
 		skyRing(S, at, 200, function(_, t)
 			return R * (0.16 + 0.6 * out3(t / 1.3))
-		end, 46, { n = 7, life = max(1.7, stays), a = { { 0, 0.4 }, { min(0.4, 0.5 / max(1.7, stays)), 1 }, { 0.8, 0.8 }, { 1, 0 } }, c0 = P.hue, c1 = P.deep, le = 0.25, b = 1.6, spin = 0.3 })
+		end, 46, { n = 6, least = 4, life = max(1.7, stays), a = { { 0, 0.4 }, { min(0.4, 0.5 / max(1.7, stays)), 1 }, { 0.8, 0.8 }, { 1, 0 } }, c0 = P.hue, c1 = P.deep, le = 0.25, b = 1.6, spin = 0.3 })
 	end
 	-- (down every street from where you stand)
 	local mid = crossing(at)
-	for i = 1, (if S.tier == "low" then 4 elseif S.tier == "base" then 6 else 8) do
+	for i = 1, (if o.small or S.tier == "low" then 4 else 6) do
 		local way = round(i * pi / 2)
-		local off = side(way) * (if i <= 4 then 0 elseif i <= 6 then BLOCK_ else -BLOCK_)
+		local off = side(way) * (if i <= 4 then 0 else BLOCK_)
 		local d = max(20, R * R - off:Dot(off)) ^ 0.5
-		stroke(S, mid + off + way * (if i <= 4 then 12 else 0) + UP * 1.2, mid + off + way * d * 0.94 + UP * 1.2, 7, 3, { life = min(life, 1.9), soft = true, le = 0.4, b = 1.9, c0 = P.hot, c1 = P.hue, grow = 0.8, a = { { 0, 1 }, { 0.6, 0.8 }, { 1, 0 } } })
+		stroke(S, mid + off + way * (if i <= 4 then 12 else 0) + UP * 1.2, mid + off + way * d * 0.94 + UP * 1.2, 9, 4, { life = min(life, 1.9), soft = true, le = 0.4, b = 1.9, c0 = P.hot, c1 = P.hue, grow = 0.8, a = { { 0, 1 }, { 0.6, 0.8 }, { 1, 0 } } })
 	end
-	-- (and its own shapes, as tall as towers, one after another as the front goes by)
-	local n = num(S, if o.small then 5 else 9, 3)
-	for i = 1, n do
-		local foot = crossing(at + round(i * 2.4 + S.num + (o.turn or 0)) * R * (0.24 + 0.58 * sqrt((i - 0.5) / n)))
-		local far = V(foot.X - at.X, 0, foot.Z - at.Z)
-		if far.Magnitude < 60 then
-			foot += round(i * 2.4) * BLOCK_
-			far = V(foot.X - at.X, 0, foot.Z - at.Z)
-		end
-		local h = 105 + 75 * S.r()
-		local begins = if o.opens then far.Magnitude / R * run else 0.1 + far.Magnitude / R * run * 0.55
-		if begins < life - 0.6 then
-			MOTIF[P.element](S, foot, far.Unit, h, clamp(h * 0.2, 14, 32), min(life - begins, if stays > 0 then stays else 2.1), begins, i)
-		end
-	end
+	-- (and the dark it pushes before it)
+	hoop(S, { at = at + UP * 3, r = function(k, t)
+		return r(k, t) * 0.97
+	end, w = 24, n = 6, least = 0, soft = true, span = 1.1, life = life * 0.8, a = { { 0, 0.4 }, { 0.4, 0.75 }, { 1, 0 } }, c0 = P.deep, le = 0, b = 1 })
 	Fx.light(at + UP * 14, P.hot, 6, 60, 60, 1.1)
 	kick(P, at, if o.small then 0.7 else 1.5)
 	if o.small then
@@ -2841,7 +3015,7 @@ local function cityLand(I: any, at: Vector3, R: number, o: any)
 end
 local CROWN: { [string]: string } = {
 	glow = "waits", up = "waits", rise = "waits", dark = "waits", shake = "waits", coming = "waits", raise = "waits", black = "waits", write = "waits", ebb = "waits", mist = "waits",
-	fall = "full", down = "full", night = "full", peaks = "full", through = "full", shatter = "full", ["break"] = "full", page = "full", flood = "full", burst = "full", flower = "full",
+	fall = "full", down = "full", night = "full", peaks = "full", through = "full", shatter = "full", ["break"] = "full", page = "full", flood = "full", burst = "full", flower = "full", last = "full",
 	noon = "stand", winter = "stand", open = "stand", loose = "stand",
 	dusk = "again", stop = "again", home = "again", join = "again",
 }
@@ -2896,7 +3070,7 @@ function UltFx.beat(d: any, I: any)
 		return
 	end
 	I.ultR = tonumber(d.radius) -- (how wide this beat truly is: what lands in it is drawn that wide)
-	local go = BEAT[tostring(d.play) .. "." .. tostring(d.ev)] or crown(d)
+	local go = BEAT[tostring(d.play) .. "." .. tostring(d.ev)] or crown(d) or (I.small and reign(d))
 	if not go then
 		return
 	end
@@ -2925,6 +3099,15 @@ function UltFx.beat(d: any, I: any)
 		error(err, 0)
 	end
 	overCity(d, I, clamp(wide, R, 800))
+end
+
+-- what client/BigFx draws with
+function UltFx._kit(): any
+	return {
+		Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities") :: any), MOTIF = MOTIF, LAY = LAY,
+		line = line, hoop = hoop, solid = solid, fill = fill, stroke = stroke, num = num, twist = twist, scene = scene, sector = sector, look = look, reach = UltFx.reach,
+		tell = tell, feet = feet, out3 = out3, round = round, flat = flat, side = side,
+	}
 end
 
 return UltFx

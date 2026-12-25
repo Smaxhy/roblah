@@ -8,6 +8,7 @@
 		                            scale: RigView's info.scale; wind: degrees, what hangs blown to a side
 		poser.step(t)               where every part is at time t (call it as often as it should move)
 		poser.stop()                it stays as it stands
+		poser.built()               back as it was built, with what was laid on it since (to be copied)
 		FigurePose.calm(family, over?) -> function(t) -> pose     at ease with that weapon (nil: empty
 		                            hands; over: a joint list of its own, { aim = ... }); the live
 		                            place's Hunter stands the same (client/TitleStage)
@@ -136,6 +137,7 @@ function FigurePose.new(model: Model, opts: any?): any
 	if not (PA and root) then
 		-- (no joints to go by: it stands as it was built)
 		function self.step() end
+		function self.built() end
 		function self.stop() end
 		return self
 	end
@@ -254,14 +256,28 @@ function FigurePose.new(model: Model, opts: any?): any
 	end)
 
 	local posed = o.pose or FigurePose.calm(nil)
+	local function came()
+		for _, x in late do
+			if x[1].Parent then
+				add(x[1], x[2])
+			end
+		end
+		table.clear(late)
+	end
+	function self.built()
+		came()
+		for i = 2, #bones do
+			at[i] = at[bones[i].from] * bones[i].rel
+		end
+		for _, q in parts do
+			if q.p.Parent then
+				q.p.CFrame = at[q.g] * q.rel
+			end
+		end
+	end
 	function self.step(t: number)
 		if #late > 0 then
-			for _, x in late do
-				if x[1].Parent then
-					add(x[1], x[2])
-				end
-			end
-			table.clear(late)
+			came()
 		end
 		local off = PA.offsets(T, posed(t))
 		for i = 2, #bones do
