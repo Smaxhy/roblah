@@ -91,7 +91,7 @@ def _(k):
     hold(m, g, 40)
     back(m, X.banner(4.4, 1.6, 2.1, "cloth", "wood", "bone", "bone", "trim").move(0.55, -0.4, 0.2), 0.6, 0.05)
     W.trophies(m, 3)
-    rage(m, "flame", back="fire", L=1.7, n=7, w=0.4)
+    rage(m, "flame", back="fire", L=1.7, n=6, w=0.45)
     shoulders(m, lambda r_: X.fire((0.2 * r_, 0.6 * r_, 0), 1.9 * r_, 0.5 * r_, 4), phase=2)
     return m
 
@@ -109,10 +109,13 @@ def _(k):
         l2, h2 = box(m, J)
         m.add(J, band("trim", (l2 + h2) / 2, (h2[0] - l2[0]) * 0.52, (h2[1] - l2[1]) * 0.52, 0.2, 0.05, n=11, sq=0, R=rotm("x", 90), box=0.1), gear=True)
     lo, hi = box(m, trunk(m))
-    w, y, z = (hi[0] - lo[0]) * 0.5 + 1.1, hi[1], hi[2] + 0.35
-    for s_, top in ((1, 3.1), (-1, 2.2)):
-        m.add(trunk(m), lathe("marble", [(-1.0, 0.36), (-0.8, 0.36), (-0.75, 0.27), (top - 0.35, 0.25), (top - 0.3, 0.38), (top, 0.38)], n=8, at=(s_ * w, y, z), box=1.1) + limb("trim", [(0, y - 0.3, z - 0.3), (s_ * w, y - 0.3, z)], 0.12, n=4, box=0.2), gear=True)
-    m.add(trunk(m), limb("marble", [(w, y + 3.2, z), (w * 0.55, y + 4.2, z), (-w * 0.15, y + 4.5, z)], [(0.34, 0.30), (0.34, 0.30), (0.26, 0.22)], n=4, sq=0, box=1.0) + rock("marble", (-w * 0.75, y + 3.5, z), (0.42, 0.34, 0.36), 3, 3, 0.2, box=0.3), gear=True)
+    # (what's left of the arch she guards, on a slab of its own wall that she carries on her back)
+    w, y, z = (hi[0] - lo[0]) * 0.5 - 0.05, hi[1] - 0.55, hi[2] + 0.30
+    slab = lambda x, h, d, at: limb("marble", [(-x, at, z), (x, at, z)], [(h, d), (h, d)], n=4, sq=0, box=1.0)
+    m.add(trunk(m), slab(w + 0.55, 0.34, 0.50, y) + slab(w + 0.40, 0.44, 0.40, y - 0.70) + limb("trim", [(-w - 0.5, y + 0.02, z + 0.42), (w + 0.5, y + 0.02, z + 0.42)], 0.09, n=4, box=0.1), gear=True)
+    for s_, top in ((1, 3.5), (-1, 2.1)):
+        m.add(trunk(m), lathe("marble", [(0.1, 0.42), (0.38, 0.42), (0.43, 0.30), (top - 0.35, 0.27), (top - 0.3, 0.42), (top, 0.42)], n=8, at=(s_ * w, y, z), box=1.1), gear=True)
+    m.add(trunk(m), limb("marble", [(w, y + 3.4, z), (w * 0.62, y + 4.35, z), (-w * 0.05, y + 4.75, z)], [(0.38, 0.34), (0.38, 0.34), (0.28, 0.24)], n=4, sq=0, box=1.0) + limb("marble", [(-w, y + 2.0, z), (-w * 0.86, y + 2.75, z)], [(0.38, 0.34), (0.24, 0.20)], n=4, sq=0, box=0.6), gear=True)
     erupt(m, trunk(m), ("fin", "glow"), 9, 1.7, 0.42, "tuft", BACK, 4)
     rage(m, "glow", back=None)
     return m

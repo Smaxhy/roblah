@@ -35,6 +35,7 @@
 local hunter = script.Parent.Parent.Parent:WaitForChild("Hunter")
 local Forge = require(hunter:WaitForChild("Forge"))
 local Crafting = require(script.Parent:WaitForChild("Crafting"))
+local HomeDefs = require(script.Parent:WaitForChild("Homes"))
 
 local A = {}
 local cash = Forge.cash
@@ -51,6 +52,15 @@ local function asset(id: string, group: string, name: string, line: string, tier
 		a[k] = v
 	end
 	return a
+end
+
+-- every step of it, for its page: name, price, what it gives
+local function stepsOf(a: any): { any }
+	local out = {}
+	for i, t in a.tiers do
+		out[i] = { name = t.name, price = t.price, gives = t.gives }
+	end
+	return out
 end
 
 A.GROUPS = { "building", "business", "transport", "people" }
@@ -242,7 +252,15 @@ function A.fx(life: any): any
 	for _, k in MAX do
 		out[k] = 0
 	end
-	if type(life) ~= "table" or type(life.estate) ~= "table" then
+	if type(life) ~= "table" then
+		return out
+	end
+	-- (the gym, the yard or the hall of the home you live in)
+	local home = type(life.home) == "table" and (HomeDefs :: any)[life.home.id]
+	if type(home) == "table" then
+		out.train += home.train or 0
+	end
+	if type(life.estate) ~= "table" then
 		return out
 	end
 	local function add(fx: any)
@@ -390,11 +408,13 @@ end
 -- training. One line in the life's log says the lot.
 function A.year(sim: any, life: any, report: any): any?
 	local e = type(life.estate) == "table" and life.estate
-	if not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil and not life.home) then
+	-- (a rented room counts too, once you do it up or decide something for it)
+	local lived = life.home or (e and ((tonumber(e.finish) or 0) > 0 or (type(e.home) == "table" and e.home.plan)))
+	if not lived and (not e or (next(e.owned or {}) == nil and next(e.relics or {}) == nil)) then
 		return nil
 	end
 	local Places = A.places -- (Property.luau: the year's plan, callers, a good name, trouble)
-	A.state(life)
+	e = A.state(life)
 	local ids = {}
 	for id in e.owned do
 		table.insert(ids, id)
@@ -497,7 +517,7 @@ function A.year(sim: any, life: any, report: any): any?
 		table.insert(bits, "sent you " .. table.concat(got, ", ") .. " mana crystals")
 	end
 	if trained > 0 then
-		table.insert(bits, "and the hall's drills paid off (+" .. trained .. ")")
+		table.insert(bits, "and a year of training at your own place paid off (+" .. trained .. ")")
 	end
 	local text = if #bits > 0 then "Your assets " .. table.concat(bits, ", ") .. "." else nil
 	if #shut > 0 then
@@ -610,6 +630,7 @@ function A.view(sim: any, life: any): any
 					id = a.id, name = a.name, line = a.line, tier = tier, tiers = #a.tiers, shut = A.isShut(life, a.id) or nil,
 					now = cur and { name = cur.name, gives = cur.gives, upkeep = cur.upkeep, income = cur.income } or nil,
 					next = nxt and { name = nxt.name, gives = nxt.gives, price = nxt.price, upkeep = nxt.upkeep, income = nxt.income, ok = why == nil or nil, why = why } or nil,
+					steps = stepsOf(a),
 					sellFor = if tier > 0 then math.floor(A.paid(a, tier) * A.SELL_BACK) else nil,
 					inherit = a.inherit or nil, idle = (tier > 0 and a.needsGuild and not (life.gd and life.gd.guild)) and "Works only while you are in a guild." or nil,
 				}

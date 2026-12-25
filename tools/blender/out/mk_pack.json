@@ -1254,7 +1254,7 @@
 "joints": 12
 },
 "rimeback_bear": {
-"tris": 2613,
+"tris": 2616,
 "meshes": 13,
 "blocks": 19,
 "joints": 12
@@ -1796,13 +1796,13 @@
 "burrow_roller": {
 "tris": 2665,
 "meshes": 11,
-"blocks": 19,
+"blocks": 18,
 "joints": 10
 },
 "spikeback_roller": {
 "tris": 2517,
 "meshes": 11,
-"blocks": 19,
+"blocks": 18,
 "joints": 10
 },
 "sand_spitter": {
@@ -2318,7 +2318,7 @@
 "lamp_snail": {
 "tris": 1129,
 "meshes": 13,
-"blocks": 19,
+"blocks": 20,
 "joints": 9
 },
 "geode_snail": {
@@ -2754,7 +2754,7 @@
 "joints": 13
 },
 "mid_ruin": {
-"tris": 6143,
+"tris": 6268,
 "meshes": 30,
 "blocks": 31,
 "joints": 15
@@ -3228,7 +3228,7 @@
 "joints": 12
 },
 "tb_warcamp": {
-"tris": 10004,
+"tris": 9872,
 "meshes": 28,
 "blocks": 30,
 "joints": 12

@@ -492,9 +492,31 @@ elseif what == "homes" then
 				big = r
 			end
 		end
+		-- (the corner with the least standing in the way of it)
+		local corner, least = V3.new(0, 0, 0), math.huge
+		if big then
+			local mid = V3.new((big.x0 + big.x1) / 2, (big.y or 0) + 5, (big.z0 + big.z1) / 2)
+			for _, c in { V3.new(big.x1 - 2, (big.y or 0) + 7.4, big.z1 - 2), V3.new(big.x0 + 2, (big.y or 0) + 7.4, big.z1 - 2), V3.new(big.x1 - 2, (big.y or 0) + 7.4, big.z0 + 2), V3.new(big.x0 + 2, (big.y or 0) + 7.4, big.z0 + 2) } do
+				local n = 0
+				for _, d in root:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 1 and d.Size.Magnitude < 30 then
+						for i = 0, 5 do
+							local at_ = c:Lerp(mid, i / 9)
+							local l = d.CFrame:PointToObjectSpace(at_)
+							if math.abs(l.X) < d.Size.X / 2 + 1 and math.abs(l.Y) < d.Size.Y / 2 + 1 and math.abs(l.Z) < d.Size.Z / 2 + 1 then
+								n += 6 - i
+							end
+						end
+					end
+				end
+				if n < least then
+					corner, least = c, n
+				end
+			end
+		end
 		table.insert(places, { id = "home" .. tier, kind = "dungeon", parts = parts, lights = lights, signs = signs, moods = moods, shots = {
 			shot("in", at, (s * CF.new(if tier == 0 then -8 else -2, 0.6, -20)).Position, 84),
-			if big then shot("big", V3.new(big.x1 - 2, (big.y or 0) + 7.4, big.z1 - 2), V3.new((big.x0 + big.x1) / 2 - 2, (big.y or 0) + 4.2, (big.z0 + big.z1) / 2 - 2), 84) else nil,
+			if big then shot("big", corner, V3.new((big.x0 + big.x1) / 2, (big.y or 0) + 4.2, (big.z0 + big.z1) / 2), 84) else nil,
 		} })
 		-- (the roof off: everything under eleven high, and nothing of the view)
 		for _, d in root:GetDescendants() do

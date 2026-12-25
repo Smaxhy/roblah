@@ -622,6 +622,7 @@ end
 local queue = {}
 local warnings = {}
 local fakeNow = 1000
+local waits, waitedAt = 0, 0
 Loader.globals = {
 	Instance = { new = function(className, parent)
 		local r = I.new(className)
@@ -653,7 +654,17 @@ Loader.globals = {
 		delay = function(t, f, ...)
 			table.insert(queue, { t = fakeNow + t, f = f, args = table.pack(...) })
 		end,
-		wait = function()
+		wait = function(n)
+			-- (work runs in one go here, so a wait takes no time; but a loop that waits for something, again
+			-- and again at one moment, gets its time, and so comes to its own end)
+			if waitedAt ~= fakeNow then
+				waitedAt, waits = fakeNow, 0
+			end
+			waits += 1
+			if waits > 50 then
+				fakeNow += math.max(tonumber(n) or 0, 1 / 60)
+				waitedAt = fakeNow
+			end
 			return 0
 		end,
 	},
@@ -884,10 +895,12 @@ do
 	local nC = #serverLog.one
 	local shards0, xp2 = rec().shards, rec().xp
 	local money0 = life.money
+	-- (a B-rank monster's crystal is often a lower one: Hunter/Drops.grade; this one pays as what it is)
+	local cr = crystal:GetAttribute("Rank")
 	C.pickUp(player, crystal)
 	local got = progMsgs(nC, "crystal")
-	check(crystal ~= nil and #got == 1 and rec().xp == xp2 + got[1].gain and got[1].gain >= P.XP.crystal[4], string.format("picking up a B-rank crystal gives XP (%s)", tostring(got[1] and got[1].gain)))
-	check(rec().shards == shards0 + P.SHARDS.crystal[4] and rec().stats.crystals == 1 and life.money > money0, "and mana shards on the record, and money in the life")
+	check(crystal ~= nil and #got == 1 and rec().xp == xp2 + got[1].gain and got[1].gain >= P.XP.crystal[cr], string.format("picking up a B-rank monster's crystal gives its XP (%s)", tostring(got[1] and got[1].gain)))
+	check(rec().shards == shards0 + P.SHARDS.crystal[cr] and rec().stats.crystals == 1 and life.money > money0, "and mana shards on the record, and money in the life")
 	-- one too far away can't be picked up
 	C.drop(roblox.Vector3.new(80, 0, 80), 2, 0)
 	local farAway = nil
@@ -1141,7 +1154,7 @@ do
 		local inc = HW.spawn(l, { cfg = cfg, mode = mode, year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
 		inc.n = (HW.state(l).serial or 0) + 1
 		HW.queueCard(sim, l, "hw_raid_C", inc, "raider")
-		sim:advance(l, sim.newReport())
+		sim:advance(l, sim.newReport(), true) -- (now: cards wait their turn else)
 		local go = nil
 		for i, c in sim.eventsById.hw_raid_C.choices do
 			if c.go then
