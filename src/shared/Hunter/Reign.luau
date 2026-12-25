@@ -125,6 +125,8 @@ function Reign.CROWN(id: string): string
 	return "reign_" .. id .. "_crown"
 end
 function Reign.join(MovePlay: any, MovePlays: any)
+	local Forms = require(script.Parent:WaitForChild("Forms")) :: any -- (what the form alone has)
+	Forms.join(MovePlay, MovePlays)
 	for _, r in byId do
 		for name, play in { [Reign.PLAY(r.id)] = r.play, [Reign.CROWN(r.id)] = r.crownPlay } do
 			MovePlay.PLAYS[name] = play

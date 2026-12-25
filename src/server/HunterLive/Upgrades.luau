@@ -101,6 +101,19 @@ function Upgrades.install(L: any): any
 		local s = Sub.byId[U.crowns.path(session) or U.subOf(session) or ""]
 		return s and s.monarch and (s.monarch.short .. "'s") or nil
 	end
+	-- (the bar while the form is on: another ultimate on G. Hunter/Forms)
+	local barOf = U.crowns.bar
+	function U.crowns.bar(session: any, life: any): any
+		local own = barOf(session, life)
+		local on = U.forms and U.forms.of(session)
+		if on and next(on.moves) then
+			own = table.clone(own or session.profile.Data.hlBar or {})
+			for slot, id in on.moves do
+				own[slot] = id
+			end
+		end
+		return own
+	end
 	local function levelOf(session: any): number
 		local st = recordOf(session)
 		return if st then (Progression.levelOf(st.xp or 0)) else 1
@@ -118,16 +131,36 @@ function Upgrades.install(L: any): any
         for k = 1, t do
 			set["@up" .. k] = true
 		end
+		-- (and what only the form has, while it is on)
+		local on = U.forms and U.forms.of(session)
+		if on then
+			for _, id in on.moves do
+				set["@" .. id] = true
+			end
+		end
 		return set
 	end
-	-- the upgraded form (an upgraded Hunter's awakened mode, Ladder.FORM): { untilT, tier, ready }
-	local forms: { [any]: any } = {}
+	-- the form they're in (server/HunterLive/Forms): what every blow is worth, on MOMENT
+	local function forms(): any
+		return U.forms
+	end
 	function U.formOf(session: any): number?
-		local f = forms[session]
-		if f and os.clock() < f.untilT then
-			return Ladder.FORM.power[f.tier]
+		local F = forms()
+		local on = F and F.of(session)
+		return on and F.power(on) or nil
+	end
+	-- S-rank: they have a form (a smaller one until their first class upgrade)
+	function U.awake(session: any): boolean
+		return classKeyOf(session) ~= nil and rankOf(session) >= 6
+	end
+	U.classKeyOf = classKeyOf
+	function U.look(sub: string): any
+		return Sub.byId[sub]
+	end
+	function U.refresh(player: Player, session: any)
+		if L.refresh then
+			L.refresh(player, session)
 		end
-		return nil
 	end
 	-- a move as this Hunter casts it (after the stars and mastery: Progress.moveFor)
 	function U.move(session: any, ab: any): any
@@ -138,18 +171,16 @@ function Upgrades.install(L: any): any
 			return ab
 		end
 		local v = Ladder.transform(ab, t, mastery, monarchWord(session))
-		local form = U.formOf(session)
-		if form and type(v.mult) == "number" then
-			if v == ab then
-				v = table.clone(ab)
-			end
-			v.mult = math.floor(v.mult * form * 10000 + 0.5) / 10000
-			v.inForm = true -- (never `form`: that is the name of how a move plays, Hunter/MovePlay; written over, the move does nothing)
+		if ab.inForm then
+			v.name = ab.name -- (Hunter/Forms: it is nobody's upgraded move, it has its own name)
 		end
 		return v
 	end
 	-- the name a slot shows (the bar's attributes, the HUD)
 	function U.nameOf(session: any, ab: any): string
+		if ab.inForm then
+			return ab.name
+		end
 		local t = U.tierOf(session)
 		local st = recordOf(session)
 		local mastery = if st and st.mastery then Progression.masteryRank(st.mastery[ab.id]) else 0
@@ -493,41 +524,13 @@ function Upgrades.install(L: any): any
 		return { ok = true, ladder = v, toast = string.format("The %s trial's card is waiting in your life.", v.nextMark or "next") }
 	end
 
-	-- the upgraded form: Z (client/Movement). Needs a class upgrade; lasts Ladder.FORM.time,
-	-- rests Ladder.FORM.cd. The character's UpForm attribute says so while it lasts (the look).
+	-- Z (client/Movement): server/HunterLive/Forms
 	function handlers.hwForm(player, session)
-		local t = U.tierOf(session)
-		if t <= 0 then
-			return { ok = false, error = "The upgraded form comes with your first class upgrade (S+)." }
-		end
-		local ch = player.Character
-		if not ch or not ch:GetAttribute("HunterLive") then
+		local F = forms()
+		if not F then
 			return { ok = false, error = "Use it in the city or a Gate." }
 		end
-		local now = os.clock()
-		local f = forms[session]
-		if f and now < (f.ready or 0) then
-			return { ok = false, error = string.format("Your upgraded form comes back in %d s.", math.ceil(f.ready - now)) }
-		end
-		local time = Ladder.FORM.time[t]
-		local untilT = now + time
-		forms[session] = { untilT = untilT, tier = t, ready = now + time + Ladder.FORM.cd }
-		ch:SetAttribute("UpForm", t)
-		task.delay(time + 0.05, function()
-			local cur = forms[session]
-			if cur and cur.untilT == untilT then
-				local ch2 = player.Character
-				if ch2 then
-					ch2:SetAttribute("UpForm", nil)
-				end
-			end
-		end)
-		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root and L.fx then
-			local s = Sub.byId[U.crowns.path(session) or U.subOf(session) or ""]
-			pcall(L.fx, "upForm", { player = player.UserId, at = { root.Position.X, root.Position.Y, root.Position.Z }, tier = t, time = time, element = s and s.element or nil })
-		end
-		return { ok = true, toast = string.format("%s FORM: every blow %d%% harder for %d s.", Ladder.TIERS[t].mark, math.floor((Ladder.FORM.power[t] - 1) * 100 + 0.5), time), time = time }
+		return F.press(player, session)
 	end
 
 	-- the constellation's own handlers (server/HunterLive/Progress), with the ladder after each:
@@ -556,10 +559,6 @@ function Upgrades.install(L: any): any
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
 		mounted[player] = nil
 		lastSaid[player] = nil
-		local session = S.sessions and S.sessions[player]
-		if session then
-			forms[session] = nil
-		end
 	end)
 	-- (every two seconds: a Gate walked into grounds the flyer, walking out lets them fly again,
 	-- and a new character gets its attributes)

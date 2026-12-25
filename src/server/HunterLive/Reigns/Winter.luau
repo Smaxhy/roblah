@@ -277,5 +277,29 @@ return function(T: any): any
 			end)
 		end)
 	end
+	-- (only in the form: Hunter/Forms) everything stops but you
+	function K.awake(c: any, ab: any, st: any)
+		local at = c.root.Position
+		local over = false
+		c.say("hush", { at = at, radius = ab.radius, time = ab.duration })
+		for _, m in H.monstersIn(at, ab.radius) do
+			if m.hum.Health > 0 then
+				freeze(st, m, { cap = c.dmg * 0.35, left = ab.duration + 0.4, c = c, last = true })
+				H.stun(m, if T.small(m) then ab.duration else ab.duration * 0.45)
+			end
+		end
+		local function crack()
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			c.say("crack", { at = at, radius = ab.radius })
+			all(st, true)
+			c.all(H.monstersIn(at, ab.radius), 0.85, at)
+		end
+		c.again(ab.duration, "BREAK IT", crack)
+		c.after(ab.duration, crack)
+	end
 	return K
 end

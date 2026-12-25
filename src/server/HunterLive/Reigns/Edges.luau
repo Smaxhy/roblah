@@ -333,5 +333,27 @@ return function(T: any): any
 			c.say("home", { at = at, to = c.root.Position, radius = ab.radius, had = had })
 		end)
 	end
+	-- (only in the form: Hunter/Forms) every blade standing is one sword, and ten new ones stand along its cut
+	function K.awake(c: any, ab: any, st: any)
+		local pos, dir = c.root.Position, T.toward(c, ab.range)
+		local ids = {}
+		for _, b in st.blades do
+			table.insert(ids, b.id)
+		end
+		local had = math.min(10, #ids)
+		st.blades = {}
+		st.emptyUntil = 0
+		T.say(st, "rise", { ids = ids })
+		T.safe(c, ab.delay + 0.2)
+		c.say("one", { at = pos, to = pos + dir * ab.range, dir = dir, time = ab.delay, had = had, radius = ab.width })
+		c.after(ab.delay, function()
+			c.all(H.along(pos, dir, ab.range, ab.width), 0.6 + 0.4 * had / 10, pos)
+			c.say("fall", { at = pos, to = pos + dir * ab.range, dir = dir, had = had, radius = ab.width })
+			local side = V(-dir.Z, 0, dir.X)
+			for i = 1, 10 do
+				leave(st, pos + dir * (ab.range * (i - 0.3) / 10) + side * (if i % 2 == 0 then 3 else -3), { c = c, share = 0.05 })
+			end
+		end)
+	end
 	return K
 end

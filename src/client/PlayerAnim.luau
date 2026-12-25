@@ -1345,6 +1345,11 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			aimAt(p, AIM.victory, vw * 4)
 		end
 	end
+	-- (in the form a body stands and runs its own way: client/FormFx)
+	local Form = script.Parent:FindFirstChild("FormFx")
+	if Form and (model:GetAttribute("UpForm") or model:FindFirstChild("FormLook")) then
+		(require(Form) :: any).pose(t, p, speed, clock)
+	end
 	-- (one blow into the next: out of the pose the body was in, never a jump)
 	local x = t.from
 	if x then
