@@ -235,8 +235,13 @@ button: the best thing to do together this year.
   "Bring" (`GuildPeople.bonded`). Somebody hurt beside you stays at home for the year; left down, they can
   be lost for good.
 - Leave somebody alone for two years and the bond falls 3 a year, to 25 (family 40).
-- News only at a step, one line. Five cards: two of four in a life, and the day a Bound person dies (keep
+- News only at a step, one line. The first Hunter who is Close: that line says to pick them under BRING on a
+  Gate's card and use your ultimate next to them; the first of anybody else says to look under PEOPLE. Five cards: two of four in a life, and the day a Bound person dies (keep
   what they left and half their gift stays; give it away; or leave it with them).
+- The most it adds in a fight, every gift at Bound at once (six people, each of another kind): for a trained
+  Hunter +33% damage at E, +23% at S (+36% for somebody with no training), +14% to +11% Health, and with
+  fewer hurts you last a quarter longer. It is per player, so a party's is the same. Two are picked under
+  BRING at most, by whoever opens the Gate.
 - The next life gets one Bound person's thing in a parcel: 5% of their gift.
 
 ## No dull years (`tests/dull_years_check`)
