@@ -176,9 +176,9 @@ end
 -- (each measured on one S Gate's boss, tests/form_check 3: about a sixth of its Health at S+, a fifth at
 -- SS+, a quarter for a crown's, against 5 to 20 of a hundred for an everyday one)
 local POWER = {
-	skyline = 0.5, skydown = 0.6, doors = 0.46, stand = 1, arrow = 1.05, light = 0.38,
-	edges = 0.62, furnace = 0.44, winter = 0.44, mountain = 0.33, sky = 0.3, dawn = 0.36,
-	anvil = 0.38, wilds = 0.4, codex = 0.42, storm = 0.36, veil = 0.48, venoms = 0.32, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, bloom = 0.6, choir = 0.5,
+	skyline = 0.5, skydown = 0.6, doors = 0.46, stand = 1, arrow = 1.05, light = 0.43,
+	edges = 0.62, furnace = 0.44, winter = 0.52, mountain = 0.33, sky = 0.39, dawn = 0.36,
+	anvil = 0.38, wilds = 0.4, codex = 0.45, storm = 0.36, veil = 0.48, venoms = 0.32, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, bloom = 0.52, choir = 0.55,
 }
 for _, p in PLAYS do
 	for form, f in p.forms do
