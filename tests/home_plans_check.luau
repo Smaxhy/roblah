@@ -264,9 +264,8 @@ for tier = 0, 6 do
 		if ok then
 			local parts, tipped = {}, {}
 			for _, d in model:GetDescendants() do
-				-- (the forge and the circle are other modules', drawn whole by each client; the ride's plain
-				-- blocks hide under its meshes, which are looked at below)
-				if d:IsA("BasePart") and d.Name ~= "Anvil" and d.Parent.Name ~= "EnchantSet" and d.Parent.Name ~= "ParkedRide" then
+				-- (the forge and the circle are other modules', drawn whole by each client)
+				if d:IsA("BasePart") and d.Name ~= "Anvil" and d.Parent.Name ~= "EnchantSet" then
 					local r, h = d.CFrame - d.CFrame.Position, d.Size / 2
 					local e = V.new(math.abs(r.XVector.X) * h.X + math.abs(r.YVector.X) * h.Y + math.abs(r.ZVector.X) * h.Z, math.abs(r.XVector.Y) * h.X + math.abs(r.YVector.Y) * h.Y + math.abs(r.ZVector.Y) * h.Z, math.abs(r.XVector.Z) * h.X + math.abs(r.YVector.Z) * h.Y + math.abs(r.ZVector.Z) * h.Z)
 					local c = d.CFrame.Position
@@ -308,7 +307,7 @@ for tier = 0, 6 do
 			end
 			check(#floating == 0, "nothing floats: every part rests on the floor, a wall or another part", table.concat(floating, "; "))
 			check(#tipped == 0, "nothing is tipped over", table.concat(tipped, ", "))
-			-- (the ride in the garage: what you see of it is its meshes, and they stand on the floor)
+			-- (the ride in the garage: its blocks are looked at above; its meshes stand on the floor too)
 			local ride = model:FindFirstChild("ParkedRide", true)
 			if ride then
 				local design = ride:GetAttribute("MonsterDesign")
