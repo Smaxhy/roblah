@@ -32,7 +32,8 @@ if not process.env.ULT_FX_CHILD then
 		env[k] = v
 	end
 	env.ULT_FX_CHILD = "1"
-	local r = process.exec("lune", args, { env = env, stdio = "tee" })
+	local r = process.exec("lune", args, { env = env, stdio = { stderr = "inherit" } })
+	print((string.gsub(r.stdout, "%s+$", "")))
 	local last = string.match(r.stdout, "([^\n]+)%s*$") or ""
 	if r.ok and string.match(last, "^ultimates %(.-%): all good$") then
 		process.exit(0)
@@ -142,7 +143,7 @@ end
 local function solids(): { any }
 	local out = {}
 	for _, p in h.workspace:GetDescendants() do
-		if string.sub(p.Name, 1, 3) == "Ult" and p.Name ~= "UltLines" and p:IsA("BasePart") and p.Transparency < 0.93 and p.Position.Y > -30 then
+		if string.sub(p.Name, 1, 3) == "Ult" and p.Name ~= "UltLines" and p:IsA("BasePart") and p.Transparency < 0.93 and p.CFrame.Position.Y > -30 then
 			table.insert(out, p)
 		end
 	end
@@ -239,9 +240,9 @@ local function play(ab: any, whose: number)
 			end
 			for _, p in solids() do
 				if p.Transparency < 0.5 then
-					local q = (p.Position - eyes):Dot(way) / len
+					local q = (p.CFrame.Position - eyes):Dot(way) / len
 					local near = math.min(p.Size.X, p.Size.Y, p.Size.Z) * 0.5
-					if q > 1 and q < len - 1.5 and ((p.Position - eyes) - way / len * q).Magnitude < near then
+					if q > 1 and q < len - 1.5 and ((p.CFrame.Position - eyes) - way / len * q).Magnitude < near then
 						blocked += 1
 					end
 				end
@@ -266,7 +267,13 @@ local function play(ab: any, whose: number)
 		end
 		over = math.max(over, h.now() + math.min(14, tonumber(b.d.left) or tonumber(b.d.time) or (if ab.play then 0 else tonumber(ab.duration) or 0)))
 	end
-	till(over + (tonumber(ab.delay) or 0) + 5.5)
+	till(over + (tonumber(ab.delay) or 0) + 1)
+	-- (what stands there for a while is over when it says so; after the last landing: four and a half seconds)
+	local last = over
+	for _, m in told.land do
+		last = math.max(last, m.t)
+	end
+	till(last + 4.5)
 	local id = ab.id .. (if mine then "" else " (another's)")
 	most = math.max(most, peak)
 	if #errors > 0 then

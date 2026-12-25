@@ -709,9 +709,131 @@ function MOTIF.mana(S, at, d, h, w, life, t0, i)
 		end
 	end
 end
--- a blade that comes down point first and stays in the floor
+-- a bare weapon's strength: what it is depends on whose it is (ARMS below)
+local ARM: { [string]: (any, Vector3, Vector3, number, number, number, number, number) -> () } = {}
+-- arrows: out of the sky at a slant, and they stay in the floor, shaft and feather
+function ARM.arrow(S, at, d, h, w, life, t0, i)
+	local P = S.P
+	local lean = (UP * 1 - d * 0.25 + side(d) * (S.r() - 0.5) * 0.3).Unit
+	local long = clamp(h * 0.85, 2.4, 11)
+	local fall = 0.12
+	local tail = P.dark:Lerp(P.hue, 0.35)
+	line(S, { t0 = t0, life = life, segs = 1, le = 0.05, b = 1, c0 = tail, c1 = tail, a = { { 0, 1 }, { 0.85, 1 }, { 1, 0 } }, f = function(_, t)
+		local up = lean * 60 * (1 - clamp(t / fall, 0, 1))
+		return at + up, at + lean * long + up, clamp(w * 0.16, 0.16, 0.5), clamp(w * 0.12, 0.12, 0.4)
+	end })
+	for _, k in { -1, 1 } do
+		line(S, { t0 = t0 + fall, life = life - fall, le = 0.25, b = 1.8, c0 = P.hue, c1 = P.hot, a = { { 0, 1 }, { 0.85, 1 }, { 1, 0 } }, f = function()
+			local n = side(d) * k * long * 0.12
+			return at + lean * long * 0.72, at + lean * long * 1.04 + n, 0.04, clamp(w * 0.3, 0.25, 0.9)
+		end })
+	end
+	line(S, { t0 = t0, life = 0.4, le = 0.55, b = 3, c0 = P.hot, c1 = P.hue, a = { { 0, 1 }, { 0.4, 0.8 }, { 1, 0 } }, f = function(k, t)
+		local up = 60 * (1 - clamp(t / fall, 0, 1))
+		return at + lean * up, at + lean * (up + h * 3.4 * (1 - k)), clamp(w * 0.34, 0.4, 0.95), 0.03
+	end })
+	if i % 3 == 0 then
+		hoop(S, { at = at + UP * 0.13, r = function(k)
+			return w * (0.5 + 1.6 * out3(k))
+		end, w = 0.3, n = 3, least = 1, t0 = t0 + fall, life = 0.5, a = { { 0, 1 }, { 1, 0 } }, c0 = P.hot, c1 = P.hue, le = 0.4, b = 2 })
+	end
+end
+-- claws: three of them at once, up out of the floor and over, and what they leave in it
+function ARM.claw(S, at, d, h, w, life, t0, i)
+	local P, n = S.P, side(d) * (if i % 2 == 0 then 1 else -1)
+	local whole = min(life, 0.8)
+	for j = -1, 1 do
+		local gap = n * j * clamp(w * 0.85, 0.7, 3)
+		line(S, { t0 = t0 + (j + 1) * 0.04, life = whole, le = 0.25, b = 2, c0 = P.hue, c1 = P.hot, a = { { 0, 0.6 }, { 0.12, 1 }, { 0.6, 0.9 }, { 1, 0 } }, f = function(k, t)
+			local g = out3(t / 0.16)
+			local tip = at + gap + (d * h * 0.75 + UP * h * (1 - 0.15 * abs(j))) * g
+			return at + gap - d * h * 0.2 + UP * 0.1, tip, clamp(w * 0.62, 0.5, 2.6) * (1 - k * 0.6), 0.03, UP + d * 0.2, d - UP * 0.5, h * 0.5 * g
+		end })
+		if S.tier ~= "low" then
+			stroke(S, at + gap - d * h * 0.35 + UP * 0.12, at + gap + d * h * 0.75 + UP * 0.12, 0.65, 0.04, { t0 = t0 + 0.06, life = life - 0.06, le = 0, b = 1, c0 = P.dark:Lerp(BLACK, 0.5), grow = 0.08 })
+		end
+	end
+end
+-- knives and hooks: two cuts that cross in the air, and two more
+function ARM.knife(S, at, d, h, w, life, t0, i)
+	local P, n = S.P, side(d)
+	for pass = 0, if S.tier == "low" then 0 else 1 do
+		for _, k in { -1, 1 } do
+			local mid = at + UP * h * (0.5 + pass * 0.22)
+			local way = (n * k + UP * (0.8 - pass * 0.5) + d * (S.r() - 0.5) * 0.6).Unit
+			line(S, { t0 = t0 + pass * 0.32 + (k + 1) * 0.035, life = 0.5, le = 0.4, b = 2.8, c0 = P.hot, c1 = P.hue, a = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, f = function(q, t)
+				local g = out3(t / 0.1)
+				local a, b = mid - way * h * 0.75, mid + way * h * 0.75
+				return a:Lerp(b, q * 0.35), a:Lerp(b, g), 0.03, clamp(w * 0.5, 0.45, 2) * (1 - q), way + d * 0.5, way - d * 0.5, h * 0.4 * g
+			end })
+		end
+	end
+	if i % 2 == 0 then
+		stroke(S, at - n * w * 1.6 + UP * 0.12, at + n * w * 1.6 + UP * 0.12, 0.5, 0.04, { t0 = t0 + 0.1, life = life, le = 0, b = 1, c0 = P.dark:Lerp(BLACK, 0.5), grow = 0.05 })
+	end
+end
+-- a spear: twice as tall as anything else, and thin
+function ARM.spear(S, at, d, h, w, life, t0, i)
+	local P = S.P
+	local steel = P.hot:Lerp(Color3.new(0.6, 0.64, 0.7), 0.6)
+	local tall = h * 1.5
+	local seat = CFrame.lookAt(at, at + d) * A(rad(-8 - S.r() * 10), 0, 0)
+	local wide = clamp(w * 0.42, 0.4, 1.8)
+	solid(S, { gem = "spire", shape = CORNER, size = V(wide, tall * 0.42, wide), cf = seat * F(0, -h * 3, 0), color = steel, mat = M_.Metal, t0 = t0, life = life, f = function(p, k, t)
+		p.CFrame = seat * F(0, tall * (-0.4 + 0.62 * out3(t / 0.09)), 0)
+		return clamp((k - 0.85) / 0.15, 0, 1)
+	end })
+	line(S, { t0 = t0, life = life, segs = 1, le = 0.1, b = 1.2, c0 = P.dark:Lerp(P.hue, 0.3), a = { { 0, 1 }, { 0.85, 1 }, { 1, 0 } }, f = function(_, t)
+		return at, seat * V(0, tall * 0.55 * out3(t / 0.09), 0), wide * 0.36, wide * 0.36
+	end })
+	line(S, { t0 = t0, life = 0.4, le = 0.55, b = 3, c0 = P.hue, c1 = P.hot, a = { { 0, 1 }, { 0.4, 0.8 }, { 1, 0 } }, f = function(k, t)
+		return at, seat * V(0, tall * 1.6 * out3(t / 0.09), 0), 0.85 * (1 - k), 0.03
+	end })
+	if i % 2 == 0 then
+		stroke(S, at - d * w + UP * 0.12, at + d * w * 2 + UP * 0.12, 0.7, 0.04, { t0 = t0 + 0.05, life = life, le = 0, b = 1, c0 = P.dark:Lerp(BLACK, 0.5), grow = 0.05 })
+	end
+end
+-- fists, hammers, shields: the floor itself
+function ARM.stone(S, at, d, h, w, life, t0, i)
+	MOTIF.earth(S, at, d, h * 0.9, w, life, t0, i)
+end
+local ARMS: { { string } } = {
+	{ "claw", "claws", "karambit", "wild", "beast", "rakan", "wildheart", "lycan" },
+	{ "arrow", "bow", "arbalest", "compound", "recurve", "harp", "blowgun", "sling", "ranger", "archery", "marksman", "horizon", "javelin", "pathfinder" },
+	{ "knife", "dagger", "sai", "tanto", "kunai", "katar", "sickle", "hooksword", "chainblade", "whip", "kusarigama", "shuriken", "chakram", "boomerang", "throwing", "assassin", "knife", "bolas", "waltz", "warfan", "parasol", "crescent" },
+	{ "spear", "spear", "lance", "halberd", "glaive", "trident", "bardiche", "staff", "rod", "scythe" },
+	{ "stone", "fist", "gauntlet", "hammer", "mace", "warclub", "flail", "tonfa", "warpick", "shield", "buckler", "tanker", "tarnak", "sentinel", "bulwark", "mountain", "iron", "bell", "anvil" },
+}
+local armOf: { [string]: string } = {}
+local function armsOf(def: any): string
+	local id = tostring(def.id)
+	local got = armOf[id]
+	if not got then
+		got = "blade"
+		for _, name in { tostring(def.family or ""), tostring(def.group or ""), tostring(def.class or "") } do
+			for _, row in ARMS do
+				for j = 2, #row do
+					if got == "blade" and name ~= "" and string.find(name, row[j], 1, true) then
+						got = row[1]
+					end
+				end
+			end
+			if got ~= "blade" then
+				break
+			end
+		end
+		armOf[id] = got
+	end
+	return got
+end
+-- (and a sword's: a blade that comes down point first and stays in the floor)
 function MOTIF.physical(S, at, d, h, w, life, t0, i)
 	local P = S.P
+	local arm = ARM[P.arms or ""]
+	if arm then
+		arm(S, at, d, h, w, life, t0, i)
+		return
+	end
 	local steel = P.hot:Lerp(Color3.new(0.6, 0.64, 0.7), 0.72)
 	local lean = CFrame.lookAt(at, at + d) * A(rad(-14 - S.r() * 16), 0, 0) * A(0, S.r() * 2, 0)
 	local wide = clamp(w * 0.8, 0.6, 3.6)
@@ -1054,6 +1176,22 @@ function HEART.mana(S, at, R, T, life)
 end
 function HEART.physical(S, at, R, T, life)
 	local P, r = S.P, middle(S, R)
+	if P.arms == "stone" then
+		return HEART.earth(S, at, R, T, life)
+	elseif P.arms == "arrow" then
+		-- (one great arrow, and the air it came through; round somebody: a ring of them)
+		local n = if r > 0 then num(S, 6, 3) else 1
+		for i = 1, n do
+			local d = round(i / n * 2 * pi + S.num)
+			ARM.arrow(S, if r > 0 then at + d * r else at, d, T * (if r > 0 then 0.5 else 1.1), T * (if r > 0 then 0.1 else 0.2), life + 0.6, (i - 1) * 0.04, 3)
+		end
+		if r == 0 then
+			column(S, at, T, clamp(R * 0.12, 2, 8), 0.4)
+		end
+		fill(S, "dust", at, R * 0.7, 20, (X.blows().surface(at)), clamp(R * 0.11, 1.5, 3.6), {})
+		fill(S, "sparks", at, R * 0.4, 24, P.hot, clamp(R * 0.06, 1, 2.4), { y = 1 })
+		return
+	end
 	-- (great cuts across all of it, one after another: the air first, the floor after)
 	local n = num(S, 3 + S.num % 2, 2)
 	for i = 1, n do
@@ -1462,6 +1600,7 @@ local function look(I: any): any
 		P.element = "mana"
 	end
 	P.num = H.number(tostring(I.def.id or "x"))
+	P.arms = armsOf(I.def)
 	return P
 end
 local function sector(S: any, I: any)
@@ -1590,7 +1729,7 @@ end
 
 -- ══ 2. THE LANDING, and 3. WHAT IT LEAVES ══
 local function after(I: any): number
-	return 1.5 + clamp(I.tier, 1, 6) * 0.25
+	return 1.5 + clamp(I.tier, 1, 6) * 0.2
 end
 local function kick(P: any, at: Vector3, k: number)
 	if P.me then
@@ -1636,7 +1775,7 @@ local function burst(I: any, at: Vector3, R: number, o: any?)
 	local rest = after(I)
 	local life = 1.5
 	local lead = if o.sky then 0.28 else 0
-	local S = scene(P, lead + life + rest + 0.2)
+	local S = scene(P, lead + 0.45 + rest + 0.5)
 	sector(S, I)
 	if not o.fan then
 		S.arc, S.way = nil, round
@@ -1660,7 +1799,7 @@ local function burst(I: any, at: Vector3, R: number, o: any?)
 	end
 	Fx.later(lead + 0.45, function()
 		tell("left", I, at, R)
-		LEFT[P.element](S, at, R, 0, rest + 0.9)
+		LEFT[P.element](S, at, R, 0, rest + 0.4)
 	end)
 end
 -- it stands for as long as it works: an edge at its true reach, its shapes round it, and its middle
@@ -1913,17 +2052,18 @@ local function lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: 
 end
 
 -- ══ which of them a move is ══
-local last: { [any]: number } = {}
+local last: { [any]: { t: number, r: number } } = setmetatable({}, { __mode = "k" }) :: any
 local function who(I: any): any
 	return I.model or tostring(I.def.id)
 end
--- (is the whole of it due now, or did it only just come?)
-local function due(I: any, gap: number?): boolean
+-- (is the whole of it due now, or did it only just come? One a good deal wider than the last always is)
+local function due(I: any, gap: number?, r: number?): boolean
 	local id, now = who(I), os.clock()
-	if now - (last[id] or -10) < (gap or 1.3) then
+	local was = last[id]
+	if was and now - was.t < (gap or 1.3) and now >= was.t and not (r and r > was.r * 1.2) then
 		return false
 	end
-	last[id] = now
+	last[id] = { t = now, r = r or 0 }
 	return true
 end
 -- one that follows close on another: its edge and a few of its shapes, no more
@@ -1932,12 +2072,13 @@ local function again(I: any, at: Vector3, R: number, k: number?)
 	local S = scene(P, 1.7, 0.34)
 	sector(S, I)
 	S.arc, S.way = nil, round
+	tell("land", I, at, R)
 	front(S, at, R, { stay = 0.35 })
-	grow(S, I, at, R, 5, 1.1, 0.8)
+	grow(S, I, at, R, 6, 1.2, 0.8)
 	kick(P, at, 0.35 * min(1, k or 1))
 end
 local function full(I: any, at: Vector3, R: number, o: any?, gap: number?)
-	if due(I, gap) then
+	if due(I, gap, R) then
 		burst(I, at, R, o)
 	else
 		again(I, at, R)
@@ -2200,7 +2341,7 @@ local function handOver(I: any, spots: { Vector3 })
 	local kind, a, b = UltFx.reach(I)
 	local here = feet(I, I.at)
 	local there = feet(I, if aimed(I) then I.to else I.at)
-	last[who(I)] = os.clock()
+	last[who(I)] = { t = os.clock(), r = a }
 	if ab.kind == "beam" then
 		lane(I, here, flat(I.dir), a, b)
 	elseif ab.kind == "zone" then
@@ -2283,7 +2424,7 @@ function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
 	load()
 	local p = feet(I, at)
 	r = max(r, tonumber(I.ultR) or 0)
-	if r >= 4 and due(I) then
+	if r >= 4 and due(I, nil, r) then
 		burst(I, p, max(r, 7), { self = near(I, p) })
 	else
 		again(I, p, max(r, 4), k)
@@ -2298,7 +2439,7 @@ local function v3(t: any): Vector3?
 	return if type(t) == "table" and type(t[1]) == "number" then V(t[1], t[2], t[3]) else nil
 end
 local function standing(I, _d, R, _W, left)
-	due(I)
+	due(I, 0, R)
 	stand(I, feet(I, I.at), R, left, { self = near(I, I.at) and I.def.center ~= "aim" })
 end
 local function waits(I, _d, R, _W, left)
