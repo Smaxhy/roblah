@@ -186,6 +186,7 @@ function Power.install(L: any): any
 	-- (life: a home to come back to, or a trade, helps a little: pack.lifeLoops.edge. Each key it may
 	-- use, and the most of it)
 	local LIFE_EDGE = { guardPts = 0.1, heal = 0.14, mana = 0.14, fortune = 0.1 }
+	local BOND_EDGE = { dmg = 0.15, skill = 0.15, crit = 0.1, haste = 0.1, hp = 0.15, guardPts = 0.12, heal = 0.15, mana = 0.15, fortune = 0.15 }
 	local function merged(raw: any, build: any, load: any, life: any): any
 		local out = table.clone(raw)
 		local caps = L.caps or {}
@@ -196,6 +197,16 @@ function Power.install(L: any): any
 				local v = ok and type(edge) == "table" and tonumber(edge[k]) or nil
 				if v then
 					out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + math.clamp(v, -most, most))
+				end
+			end
+		end
+		-- (what the people close to you give, each through its own cap: pack.bonds.gate)
+		if sim.pack.bonds then
+			local ok, more = pcall(sim.pack.bonds.gate, life)
+			for k, most in BOND_EDGE do
+				local v = ok and type(more) == "table" and tonumber(more[k]) or nil
+				if v then
+					out[k] = math.min(caps[k] or 9, (tonumber(out[k]) or 0) + math.clamp(v, 0, most))
 				end
 			end
 		end
