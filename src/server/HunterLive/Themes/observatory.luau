@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local BLUE, BRASS, PALE, STAR, SKY = rgb(36, 48, 104), rgb(226, 158, 58), rgb(178, 186, 212), rgb(255, 220, 146), rgb(96, 176, 255)
+	local BLUE, BRASS, PALE, STAR, SKY = rgb(36, 48, 104), rgb(168, 112, 42), rgb(126, 134, 172), rgb(255, 220, 146), rgb(96, 176, 255)
 	local WORLDS = { rgb(206, 92, 48), rgb(48, 142, 190), rgb(190, 160, 96), rgb(150, 82, 186), rgb(70, 150, 96) }
 	-- a ring of brass, n straight pieces, stood up or laid down by cf
 	local function ring(b: any, cf: CFrame, r: number, n: number, t: number)
@@ -30,7 +30,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Chart Room", "The Meridian", "The Lens Gallery", "The Hall of Lesser Moons" }, boss = "The Great Dome", ["break"] = "The Cracked Lens" },
-		floor = { rgb(118, 86, 58), M.Marble },
+		floor = { rgb(114, 86, 62), M.Wood },
 		wall = { rgb(40, 48, 98), M.SmoothPlastic },
 		roof = { rgb(22, 26, 62), M.SmoothPlastic },
 		trim = { BRASS, M.Metal },

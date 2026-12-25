@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local VELVET, GOLD, IVORY, NIGHT, LAMP = rgb(138, 18, 30), rgb(226, 166, 66), rgb(214, 198, 170), rgb(32, 38, 86), rgb(255, 206, 128)
+	local VELVET, GOLD, IVORY, NIGHT, LAMP = rgb(138, 18, 30), rgb(172, 118, 44), rgb(180, 166, 142), rgb(32, 38, 86), rgb(255, 206, 128)
 	-- a box: a front that bellies out under a gold rail, red velvet over it, a lamp in every second one, and nobody in it
 	local function box(b: any, cf: CFrame, w: number, lit: boolean)
 		b:deco(V3(w, 9, 0.6), cf * CFrame.new(0, 4, -0.2), dark(VELVET, 0.55), M.Fabric, { name = "BoxDark", role = false })
@@ -71,7 +71,7 @@ return function(K)
 					b:deco(V3(9, 12, 1.4), base * CFrame.new(0, 6, -1), VELVET, M.Fabric, { name = "Drape", role = false })
 				end
 			end)
-			b:flat(room, 0, room.D / 2, 13, room.D - 8, rgb(104, 18, 30), M.Fabric)
+			b:flat(room, 0, room.D / 2, 13, room.D - 8, rgb(122, 48, 46), M.Fabric)
 			for side = -1, 1, 2 do
 				b:flat(room, side * 7, room.D / 2, 0.8, room.D - 8, GOLD, M.Metal)
 			end

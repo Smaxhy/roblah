@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local LOCKER, WOOD, GREEN, CHALK, LAMP = rgb(38, 84, 96), rgb(128, 82, 48), rgb(30, 72, 58), rgb(226, 230, 218), rgb(255, 214, 140)
+	local LOCKER, WOOD, GREEN, CHALK, LAMP = rgb(38, 84, 96), rgb(128, 82, 48), rgb(30, 72, 58), rgb(182, 186, 174), rgb(255, 214, 140)
 	local function lockers(b: any, base: CFrame, n: number, k: number)
 		b:solid(V3(n * 3.4, 12, 3), base * CFrame.new(0, 6.4, -1.8), LOCKER, M.Metal, { name = "Lockers", role = false })
 		-- (every second door is a piece of its own; the row's own front is the ones between)

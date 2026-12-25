@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, BALL, CYL = K.V3, K.rgb, K.M, K.BALL, K.CYL
-	local SAND, GOLDEN, BRASS, GLASS = rgb(206, 142, 68), rgb(255, 196, 96), rgb(186, 122, 48), rgb(40, 170, 174)
+	local SAND, GOLDEN, BRASS, GLASS = rgb(178, 120, 58), rgb(255, 196, 96), rgb(150, 98, 40), rgb(40, 170, 174)
 	-- sand coming down: a rope of it from h up, and the heap it makes
 	local function fall(b: any, cf: CFrame, h: number, s: number, heap: number?)
 		local w = heap or s -- (how wide its heap is)

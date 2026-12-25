@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local OAK, TAR, BRASS, SEA, ROPE, LAMP = rgb(112, 74, 46), rgb(50, 38, 34), rgb(206, 148, 62), rgb(48, 196, 176), rgb(166, 134, 86), rgb(255, 190, 104)
+	local OAK, TAR, BRASS, SEA, ROPE, LAMP = rgb(112, 74, 46), rgb(50, 38, 34), rgb(164, 114, 46), rgb(40, 168, 152), rgb(166, 134, 86), rgb(255, 190, 104)
 	local function porthole(b: any, cf: CFrame, s: number)
 		b:deco(V3(1.2, s, s), cf * CFrame.Angles(0, math.rad(90), 0), BRASS, M.Metal, { shape = CYL, name = "PortRim", role = false })
 		b:deco(V3(1.4, s * 0.76, s * 0.76), cf * CFrame.Angles(0, math.rad(90), 0), SEA, M.Neon, { shape = CYL, name = "PortGlass", role = false, transparency = 0.1 })

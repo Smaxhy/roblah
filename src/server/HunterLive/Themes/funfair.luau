@@ -4,7 +4,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local RED, CREAM, TEAL, GOLD, BULB = rgb(196, 40, 44), rgb(236, 216, 184), rgb(34, 118, 126), rgb(230, 166, 60), rgb(255, 212, 128)
+	local RED, CREAM, TEAL, GOLD, BULB = rgb(166, 32, 38), rgb(186, 166, 136), rgb(30, 104, 112), rgb(174, 118, 42), rgb(255, 212, 128)
 	local COATS = { rgb(246, 240, 230), rgb(150, 96, 62), rgb(92, 98, 112), rgb(232, 196, 130) }
 	-- a tent's front: stripes up, a scalloped edge, a peak
 	local function tent(b: any, base: CFrame, w: number, h: number, a: Color3)

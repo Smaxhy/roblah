@@ -31,7 +31,7 @@ local KIND: { [string]: { any } } = {}
 
 -- the fair
 do
-	local RED, CREAM, TEAL, GOLD, BULB = rgb(196, 40, 44), rgb(236, 216, 184), rgb(34, 118, 126), rgb(230, 166, 60), rgb(255, 212, 128)
+	local RED, CREAM, TEAL, GOLD, BULB = rgb(166, 32, 38), rgb(186, 166, 136), rgb(30, 104, 112), rgb(174, 118, 42), rgb(255, 212, 128)
 	KIND.funfair = {
 		-- the carousel: a striped drum, a tented roof over it, four horses still going round
 		{ 11, 11, 24, 25, function(c, cf)
@@ -82,7 +82,7 @@ end
 
 -- the school
 do
-	local WOOD, GREEN, ORANGE, CHALK = rgb(128, 82, 48), rgb(30, 72, 58), rgb(232, 132, 40), rgb(226, 230, 218)
+	local WOOD, GREEN, ORANGE, CHALK = rgb(128, 82, 48), rgb(30, 72, 58), rgb(184, 98, 30), rgb(182, 186, 174)
 	KIND.nightschool = {
 		-- desks in two rows, as they were left, one chair pushed back
 		{ 10, 7, 17, 7, function(c, cf)
@@ -123,7 +123,7 @@ end
 
 -- the ship
 do
-	local OAK, TAR, BRASS, SEA, ROPE, SAIL = rgb(112, 74, 46), rgb(50, 38, 34), rgb(206, 148, 62), rgb(48, 196, 176), rgb(166, 134, 86), rgb(206, 190, 154)
+	local OAK, TAR, BRASS, SEA, ROPE, SAIL = rgb(112, 74, 46), rgb(50, 38, 34), rgb(164, 114, 46), rgb(40, 168, 152), rgb(166, 134, 86), rgb(206, 190, 154)
 	KIND.wreck = {
 		-- the mast that came through the deck, its yard and its sail with it
 		{ 12, 6, 14, 17, function(c, cf)
@@ -170,7 +170,7 @@ end
 
 -- the opera house
 do
-	local VELVET, GOLD, IVORY, EBONY, LAMP = rgb(138, 18, 30), rgb(226, 166, 66), rgb(226, 212, 186), rgb(34, 26, 30), rgb(255, 206, 128)
+	local VELVET, GOLD, IVORY, EBONY, LAMP = rgb(138, 18, 30), rgb(172, 118, 44), rgb(180, 166, 142), rgb(34, 26, 30), rgb(255, 206, 128)
 	KIND.opera = {
 		-- two rows of the stalls, still bolted down
 		{ 11, 7, 14, 9, function(c, cf)
@@ -217,7 +217,7 @@ end
 
 -- the observatory
 do
-	local BLUE, BRASS, PALE, STAR, SKY = rgb(36, 48, 104), rgb(226, 158, 58), rgb(178, 186, 212), rgb(255, 220, 146), rgb(96, 176, 255)
+	local BLUE, BRASS, PALE, STAR, SKY = rgb(36, 48, 104), rgb(168, 112, 42), rgb(126, 134, 172), rgb(255, 220, 146), rgb(96, 176, 255)
 	KIND.observatory = {
 		-- a telescope as long as a bus, on its fork
 		{ 10, 5, 13, 22, function(c, cf)
@@ -263,7 +263,7 @@ end
 
 -- the hourglass
 do
-	local SAND, GOLDEN, BRASS, GLASS = rgb(206, 142, 68), rgb(255, 196, 96), rgb(186, 122, 48), rgb(40, 170, 174)
+	local SAND, GOLDEN, BRASS, GLASS = rgb(178, 120, 58), rgb(255, 196, 96), rgb(150, 98, 40), rgb(40, 170, 174)
 	KIND.hourglass = {
 		-- one as big as a van on its side, one bell gone and the sand run out over the floor
 		{ 11, 6, 14, 12, function(c, cf)
