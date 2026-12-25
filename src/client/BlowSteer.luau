@@ -92,8 +92,14 @@ function BlowSteer.pick(model: any, look: Vector3, reach: number, o: any?): (any
 		if mr and mr.Parent and not r.deathT and not r.disguised then
 			local off = mr.Position - root.Position
 			local size = tonumber((m :: any):GetAttribute("Size")) or 1
-			local d = flat(off).Magnitude - size * 1.2
-			if d < reach and math.abs(off.Y) < 16 then
+			local d, up = flat(off).Magnitude - size * 1.2, math.abs(off.Y)
+			-- (a big body is met at its edge, as the server counts it: Hunter/FoeBody)
+			local B = shared("FoeBody")
+			if B then
+				local bd, bu = B.off({ model = { PrimaryPart = mr } }, root.Position)
+				d, up = math.min(d, bd), math.min(up, bu)
+			end
+			if d < reach and up < 16 then
 				local dot = if flat(off).Magnitude < 1.5 then 1 else look:Dot(flat(off).Unit)
 				-- (along your aim first; one beside you only when nothing is ahead)
 				local c = math.max(0, d) + (if dot > 0.35 then (1 - dot) * 9 else 60 + (1 - dot) * 12)
@@ -107,6 +113,24 @@ function BlowSteer.pick(model: any, look: Vector3, reach: number, o: any?): (any
 		end
 	end
 	return best, at
+end
+
+-- how far a foe's body reaches toward you from its middle: a step stops at its edge, not inside it
+function BlowSteer.wide(model: any, foe: any): number
+	if not foe then
+		return 1
+	end
+	local size = tonumber(foe:GetAttribute("Size")) or 1
+	local B, MA = shared("FoeBody"), mod("MonsterAnim")
+	local r = MA and (MA.tracked or {})[foe]
+	local mr, root = r and r.root, model:FindFirstChild("HumanoidRootPart")
+	if B and mr and mr.Parent and root then
+		local to = flat(root.Position - mr.Position)
+		if to.Magnitude > 0.1 then
+			size = math.max(size, B.across({ model = { PrimaryPart = mr } }, to.Unit))
+		end
+	end
+	return size
 end
 
 local function release()
@@ -171,7 +195,7 @@ function BlowSteer.blow(model: any, move: any, aim: any, o: any?): { number }?
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 	local s: any = {
 		model = model, root = root, hum = hum, dir = dir, t = 0, hit = move.hit, last = move.last or move.hit, foe = foe, move = move,
-		size = if foe then tonumber(foe:GetAttribute("Size")) or 1 else 1, lead = lead, gone = 0, rushing = rushing, stand = math.max(3, reach * 0.62), rotate = hum.AutoRotate ~= false, turned = false,
+		size = BlowSteer.wide(model, foe), lead = lead, gone = 0, rushing = rushing, stand = math.max(3, reach * 0.62), rotate = hum.AutoRotate ~= false, turned = false,
 		carry = grounded and not far and foe ~= nil and lead > 0, hold = (move.last or move.hit) + 0.06,
 	}
 	-- (a rush with nothing to rush at still goes: half as far)

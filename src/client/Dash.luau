@@ -161,6 +161,8 @@ local function go(ch: any, hrp: any, dir: Vector3, kind: string)
 			att.Name = "DodgeAttachment"
 			att.Parent = hrp
 		end
+		-- (pushed at its weight's middle: from beside it a dash turns the body over)
+		att.Position = require(game:GetService("ReplicatedStorage").LifeSim.Hunter.Steady).push(hrp)
 		local lv = Instance.new("LinearVelocity")
 		lv.Name = "Dodge"
 		lv.Attachment0 = att

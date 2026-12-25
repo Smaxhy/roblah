@@ -269,11 +269,17 @@ local function build(self, root: Frame)
 		logBox.Position = UDim2.new(0.68, 0, 0, teleH + 10)
 		logBox.Size = UDim2.new(0.32, 0, 1, -teleH - 10)
 	else
+		-- (a phone: the stage takes the whole width, and the last few words stand at its foot. It was
+		-- half a stage beside a column of small print)
+		local room = Kit.sizeOf(root).Y - midTop - midBottom - teleH - 8
+		self.logRows = if room < 230 then 1 else 3
+		local logH = if self.logRows == 1 then 32 else 72
 		incoming.Size = UDim2.new(1, 0, 0, teleH)
 		figureBox.Position = UDim2.fromOffset(0, teleH + 8)
-		figureBox.Size = UDim2.new(0.44, 0, 1, -teleH - 8)
-		logBox.Position = UDim2.new(0.44, 4, 0, teleH + 8)
-		logBox.Size = UDim2.new(0.56, -4, 1, -teleH - 8)
+		figureBox.Size = UDim2.new(1, 0, 1, -teleH - 8 - logH - 4)
+		logBox.AnchorPoint = Vector2.new(0, 1)
+		logBox.Position = UDim2.fromScale(0, 1)
+		logBox.Size = UDim2.new(1, 0, 0, logH)
 	end
 	self.figureBox, self.incoming, self.logBox = figureBox, incoming, logBox
 
@@ -285,20 +291,21 @@ local function build(self, root: Frame)
 	self.inTags = row(incoming, "IncomingTags", Z + 3, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, if wide then -12 else -8), Size = UDim2.new(1, -28, 0, 18) })
 
 	-- the log: what happened, newest at the bottom
-	Kit.caps({ Name = "LogTitle", Text = "What happened", FontFace = F.display, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 14), TextSize = 12, TextColor3 = C.sub, ZIndex = Z + 3, Parent = logBox })
+	local logTitle = Kit.caps({ Name = "LogTitle", Text = "What happened", FontFace = F.display, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 14), TextSize = 12, TextColor3 = C.sub, ZIndex = Z + 3, Parent = logBox })
+	logTitle.Visible = wide
 	self.logLines = new("ScrollingFrame", {
 		Name = "Lines",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(12, 26),
-		Size = UDim2.new(1, -24, 1, -30),
+		Position = if wide then UDim2.fromOffset(12, 26) else UDim2.fromOffset(4, 0),
+		Size = if wide then UDim2.new(1, -24, 1, -30) else UDim2.new(1, -8, 1, 0),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 2,
 		ZIndex = Z + 3,
 		Parent = logBox,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	}, { new("UIListLayout", { Padding = UDim.new(0, if wide then 5 else 2), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = if wide then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom }) })
 
 	-- this turn, in one line
 	self.result = fitLine({ Name = "ResultLine", Text = "", FontFace = F.uiBold, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -resultBottom), Size = UDim2.new(1, -pad * 2, 0, resultH), ZIndex = Z + 3, Parent = root }, if wide then 16 else 14)
@@ -317,7 +324,7 @@ local function build(self, root: Frame)
 		ScrollBarThickness = 0,
 		ZIndex = Z + 1,
 		Parent = root,
-	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, if wide then 10 else 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, if wide then 10 else 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
 	self.party = party
 
 	-- ── your moves ──
@@ -416,7 +423,7 @@ function FightView:arenaRect()
 		local p = fb.AbsolutePosition - self.root.AbsolutePosition
 		return { p.X / size.X, p.Y / size.Y, (p.X + fb.AbsoluteSize.X) / size.X, (p.Y + fb.AbsoluteSize.Y) / size.Y }
 	end
-	return if self.wide then { 0.02, 0.2, 0.66, 0.7 } else { 0, 0.34, 0.44, 0.68 }
+	return if self.wide then { 0.02, 0.2, 0.66, 0.7 } else { 0, 0.3, 1, 0.62 }
 end
 
 -- the stage: your side on the left, the foe on the right (nil on Lite: the figure box stays)
@@ -444,7 +451,29 @@ function FightView:ensureArena(left, right, set: string, seed: any)
 	})
 end
 
--- the figure box (no 3D stage): a creature, or a person
+-- the figure box (no 3D stage): the Gate behind it, not a black screen
+function FightView:setPlace(scene: string, seed: any)
+	if self.arena or self.placeOf == scene or not self.root then
+		return
+	end
+	self.placeOf = scene
+	task.spawn(function()
+		pcall(function()
+			local client = script.Parent.Parent
+			local Graphics = require(client:WaitForChild("Graphics") :: any)
+			if not Graphics.pictures() then
+				return
+			end
+			local place = new("Frame", { Name = "Place", BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = self.root })
+			require(client:WaitForChild("SceneArt") :: any).draw(place, scene, #tostring(seed), { empty = true, still = true })
+			new("Frame", { Name = "Dark", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = place }, {
+				new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.3, 0.42), NumberSequenceKeypoint.new(0.6, 0.42), NumberSequenceKeypoint.new(1, 0.1) }) }),
+			})
+		end)
+	end)
+end
+
+-- the figure in it: a creature, or a person
 function FightView:setFigure(key: string, enemy: any, appearance: any)
 	if self.figureKey == key then
 		return
@@ -526,7 +555,7 @@ end
 function FightView:setLog(log: any)
 	clear(self.logLines)
 	log = log or {}
-	local from = math.max(1, #log - (if self.wide then 7 else 5))
+	local from = math.max(1, #log - (if self.wide then 7 else (self.logRows or 3) - 1))
 	for i = from, #log do
 		local e = log[i]
 		local text = if type(e) == "table" then e.text else e
@@ -568,9 +597,10 @@ function FightView:say(text: string, color: Color3?)
 end
 
 -- ── YOUR PARTY ──────────────────────────────────────────────────────────────
-function FightView:card(f: any, order: number)
+function FightView:card(f: any, order: number, count: number)
 	local wide = self.wide
-	local w, h = if wide then 212 else 168, self.L.partyH - 4
+	local h = self.L.partyH - 4
+	local w = if wide then 212 else math.floor((Kit.sizeOf(self.party).X - 6 * (math.min(count, 4) - 1)) / math.clamp(count, 2, 4))
 	local tone = if f.down or f.fled then C.faint elseif f.targeted then C.crimsonHi elseif f.me then C.accent else C.strokeHi
 	local card = new("Frame", {
 		Name = "Fighter_" .. tostring(f.key),
@@ -591,7 +621,25 @@ function FightView:card(f: any, order: number)
 	local fade = if f.down or f.fled then 0.45 else 0
 	local life = self.ctx and self.ctx.state and self.ctx.state.life
 	local classId = if f.ally then f.class elseif f.me then (f.class or HunterUi.lifeClass(life)) else f.class
-	local bs = if wide then 34 else 30
+	if not wide then
+		-- (a phone: the whole party in one row. A name, its Health, the number; its outline says who you
+		-- are and who the blow is for)
+		local hurt = f.targeted and not f.down
+		local s = share(f.hp, f.maxHp)
+		fitLine({ Name = "Name", Text = tostring((if f.ally then (f.first or f.name) else f.name) or "?"), FontFace = F.uiBold, TextColor3 = if hurt then C.crimsonHi elseif f.me then C.accentHi else C.text, TextTransparency = fade, Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 16), ZIndex = Z + 3, Parent = card }, 13)
+		HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hpColor(s), value = s, height = 5, position = UDim2.fromOffset(8, 23), size = UDim2.new(1, -16, 0, 5), zIndex = Z + 3 })
+		new("TextLabel", { Name = "Hp", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 30), Size = UDim2.new(0.6, -8, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = if f.down or f.fled then C.sub else C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = if f.down then "Down" elseif f.fled then "Out" else tostring(math.max(0, math.floor((f.hp or 0) + 0.5))), ZIndex = Z + 3, Parent = card })
+		if f.me and f.mpMax then
+			new("TextLabel", { Name = "Mp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 30), Size = UDim2.new(0.4, 0, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = MANA, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(math.floor(f.mp or 0)), ZIndex = Z + 3, Parent = card })
+		elseif classId then
+			local badge = HunterUi.classBadge(classId, 14)
+			badge.AnchorPoint, badge.Position = Vector2.new(1, 0), UDim2.new(1, -8, 0, 30)
+			badge.Parent = card
+			Kit.raise(badge, Z + 3)
+		end
+		return card
+	end
+	local bs = 34
 	local mark: GuiObject
 	if classId then
 		mark = HunterUi.classBadge(classId, bs)
@@ -627,7 +675,7 @@ end
 function FightView:setParty(list: { any })
 	clear(self.party)
 	for i, f in list do
-		self:card(f, i)
+		self:card(f, i, #list)
 	end
 end
 
@@ -1107,6 +1155,7 @@ function FightView:setBattle(view)
 	end
 	self:setFigure("boss:" .. tostring(boss.id), boss.enemy, nil)
 	pcall(self.ensureArena, self, left, { bossWho }, Arena.setFor(boss.id, boss.enemy), boss.id)
+	self:setPlace(if select(2, bossGate(boss)) == "red" then "red_gate" else "gate_cave", boss.id)
 	-- INCOMING
 	local inc = t.incoming or {}
 	local tags = {}
@@ -1184,6 +1233,7 @@ function FightView:setDuel(view)
 	local left = if me.appearance then { { key = me.key, name = me.name, appearance = me.appearance, me = true } } else {}
 	local right = if them.appearance then { { key = them.key, name = them.name, appearance = them.appearance } } else {}
 	pcall(self.ensureArena, self, left, right, "gym", tostring(me.key) .. ":" .. tostring(them.key))
+	self:setPlace("hunter_training", them.key)
 	-- what you can see of them
 	local tags = {}
 	if them.mpMax then
@@ -1335,7 +1385,7 @@ function FightView:openMoment(kind: string, where: string): Frame
 		self.incoming.Visible = false
 		self.logBox.Visible = false
 	else
-		f = new("Frame", { Name = kind, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.12, BorderSizePixel = 0, Position = UDim2.fromOffset(L.pad, L.midTop), Size = UDim2.new(1, -L.pad * 2, 1, -L.midTop - L.pad), ZIndex = Z + 6, Parent = self.root }, {
+		f = new("Frame", { Name = kind, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.38, BorderSizePixel = 0, Position = UDim2.fromOffset(L.pad, L.midTop), Size = UDim2.new(1, -L.pad * 2, 1, -L.midTop - L.pad), ZIndex = Z + 6, Parent = self.root }, {
 			Kit.corner(12),
 			Kit.stroke(C.strokeHi, 1, 0.6),
 		})

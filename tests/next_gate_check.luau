@@ -60,6 +60,14 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 	local function light(name: string): any
 		return t.named(name)[1]
 	end
+	-- off to its side, then into its middle
+	local function walkInto(ring: any)
+		local at = ring.CFrame.Position
+		t.put(p, at + V3.new(0, -3, 14))
+		wait(0.6)
+		t.put(p, at + V3.new(0, -3, 0))
+		wait(1.2)
+	end
 	t.walk(hana)
 	check(G and G.next, "the next Gate's hands are in")
 	if PARTY then
@@ -136,10 +144,10 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		p.Character:FindFirstChildOfClass("Humanoid").Health = 5
 		hana.life.pending, hana.life.queue = nil, {}
 		since = t.mark()
-		local ok, why = G.next.go(p, want)
-		wait(1)
+		-- (on foot: a Hunter's body parts have touch off, so the lights go by where they stand)
+		walkInto(nxt)
 		local b = D.of(p)
-		check(ok and b and b ~= a, "it takes them straight into the next Gate", why)
+		check(b and b ~= a, "walking into it takes them straight into the next Gate")
 		check(not hana.life.battle or b, "with its own fight")
 		local hum = p.Character:FindFirstChildOfClass("Humanoid")
 		check(hum.Health >= hum.MaxHealth * 0.9, "whole again")
@@ -148,8 +156,8 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		if b and b ~= a then
 			clear()
 			hana.life.pending, hana.life.queue = nil, {}
-			D.leave(p)
-			wait(1)
+			walkInto(light("ExitGate"))
+			check(D.of(p) == nil, "walking into the EXIT light lets them out, with no key pressed")
 			local at = t.rootPos(p)
 			check(at and flat(at, want.pos) < 47, "EXIT comes out by the Gate they went into", at and math.floor(flat(at, want.pos)))
 			check(at and flat(at, want.pos) > 8, "and clear of its light")

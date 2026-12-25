@@ -281,6 +281,12 @@ local function hush(seconds: number)
 		leaving = v.sound
 		fade(v.sound, 0, seconds)
 		drop(v.sound, seconds + 0.05)
+		-- (gone by then: the next one to leave doesn't reach for it)
+		task.delay(seconds, function()
+			if leaving == v.sound then
+				leaving = nil
+			end
+		end)
 	end
 end
 local function forget()

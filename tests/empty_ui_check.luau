@@ -11,7 +11,8 @@
 	Each window is opened and each of its tabs pressed. FAILS on a window with nothing in it, on
 	"Nothing yet" with no button beside it, on a line too long to read, on "Loading..." that stays,
 	and on a button of an empty window that does nothing. Then every window is laid out for real
-	(tools/gui_render) and FAILS when less than half of its height has something in it.
+	(tools/gui_render) and FAILS when less than half of its height has something in it, or when words
+	in it end in "...".
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -602,6 +603,19 @@ do
 		end
 	end
 	check(n > 0, n .. " windows at least half full")
+	-- (a short note on a card says all of its words: it takes a second line, it never ends in "...")
+	local cut, told = 0, {}
+	for _, x in if ok then res.results else {} do
+		for _, i in x.issues or {} do
+			local id = i.path .. i.text
+			if i.kind == "truncated" and not told[id] then
+				told[id] = true
+				cut += 1
+				check(false, (pages[x.state] or x.state) .. ": all of its words", string.format("%s: %s", string.match(i.path, "[^/>]+$") or i.path, i.detail and i.detail.full or i.text))
+			end
+		end
+	end
+	check(cut == 0, "no words cut off with \"...\"")
 	table.sort(worst, function(a, b)
 		return a[1] < b[1]
 	end)

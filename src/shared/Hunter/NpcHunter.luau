@@ -142,6 +142,9 @@ function NpcHunter.strength(ab: any, slot: string?): number
 	local t = math.clamp(math.floor(tonumber(ab.tier) or 1), 1, 6)
 	local ref = (A.SLOT_BASE.Q.mult or 1.6) * A.TIER.power[t]
 	local m = (tonumber(ab.mult) or ref) / math.max(0.01, ref)
+	if ab.slot == "G" and A.ULT then
+		m /= A.ULT.mult -- (the players' ultimates were raised; what is cast AT you wasn't)
+	end
 	local s = slot or ab.slot or "Q"
 	return math.clamp(m * (SLOT_K[s] or 1), 0.6, if s == "G" then 3.6 else 2.4)
 end

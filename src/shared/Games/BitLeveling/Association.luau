@@ -381,7 +381,7 @@ function A.quests(sim: any?, life: any): { any }
 		local id = string.format("q%d_%d", year, i)
 		table.insert(out, {
 			id = id, who = if guild then "Your guild" else "The Association", guild = guild or nil,
-			kind = kind, kindName = Crafting.KIND[kind].name, grade = g, n = count, pay = pay, merit = 4 + g * 2,
+			kind = kind, kindName = Crafting.KIND[kind].name, color = Crafting.KIND[kind].color, from = Crafting.KIND[kind].from, grade = g, n = count, pay = pay, merit = 4 + g * 2,
 			have = Crafting.have(life, kind, g), done = s.quests.done[id] == true or nil,
 			line = string.format("%s needs %d %s crystals, grade %s or better.", if guild then "Your guild's smiths" else ({ "The research wing", "The barrier team", "The relief stores" })[i] or "The Association", count, Crafting.KIND[kind].name, LETTERS[g]),
 		})
@@ -584,7 +584,7 @@ function A.view(sim: any?, life: any, fx: any?): any
 		for g = 1, 6 do
 			if bag[k][g] > 0 or g <= prank then
 				table.insert(v.exchange, {
-					kind = k, name = Crafting.KIND[k].name, grade = g, letter = LETTERS[g], n = bag[k][g],
+					kind = k, name = Crafting.KIND[k].name, color = Crafting.KIND[k].color, grade = g, letter = LETTERS[g], n = bag[k][g],
 					price = math.max(1, math.floor(Crafting.price(k, g, year) * (1 + bonus) + 0.5)), trend = Crafting.trend(k, g, year),
 					buy = math.max(1, math.floor(Crafting.price(k, g, year) * Crafting.EXCHANGE.buyMarkup + 0.5)),
 				})
