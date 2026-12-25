@@ -2994,21 +2994,52 @@ function Dungeon.install(L: any)
 		return TRAP_DMG[math.clamp(inst.rank, 1, 6)] * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
 	end
 	D.trapDmg = trapDmg
-	setTraps = function(inst: any, room: any)
+	-- THE FLOOR TRAPS of a hall: where they are is settled as the Gate opens, and each is an iron grate you can
+	-- see from the door (its mark a second before it goes off is the second warning, not the only one)
+	local TRAP_LIT = Color3.fromRGB(255, 150, 60)
+	local function trapSpots(inst: any, room: any): { Vector3 }
+		if room.trapAt then
+			return room.trapAt
+		end
+		room.trapAt = {}
 		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "quiet" or room.event == "rules" then
-			return
+			return room.trapAt
 		end
 		local spawns = room.layout.spawns or {}
 		local n = if inst.rank >= 3 then 2 else 1
 		if inst.raid and inst.rank >= 5 then
 			n = 3
 		end
-		room.traps = {}
 		for i = 1, n do
 			local at = spawns[((inst.id * 7 + room.index * 5 + i * 3) % math.max(1, #spawns)) + 1]
-			if at then
-				table.insert(room.traps, { at = at, radius = 6, every = 6.5 + i * 1.3, nextT = os.clock() + 3 + i * 1.7 })
+			if at and not table.find(room.trapAt, at) then
+				table.insert(room.trapAt, at)
 			end
+		end
+		for _, at in room.trapAt do
+			local floor = CFrame.new(at.X, room.layout.floorY or at.Y, at.Z)
+			local function part(size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, round: boolean?)
+				local p = Instance.new("Part")
+				p.Name = "TrapGrate"
+				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+				p.Shape = if round then Enum.PartType.Cylinder else Enum.PartType.Block
+				p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material
+				p.Parent = inst.layout.model
+			end
+			local flat = CFrame.Angles(0, 0, math.rad(90))
+			part(Vector3.new(0.14, 12.6, 12.6), floor * CFrame.new(0, 0.12, 0) * flat, Color3.fromRGB(92, 58, 34), Enum.Material.CorrodedMetal, true)
+			part(Vector3.new(0.14, 11, 11), floor * CFrame.new(0, 0.17, 0) * flat, Color3.fromRGB(26, 24, 28), Enum.Material.Metal, true)
+			for k = -1, 1 do
+				part(Vector3.new(if k == 0 then 9 else 7, 0.1, 0.55), floor * CFrame.new(0, 0.26, k * 2.8), TRAP_LIT, Enum.Material.Neon)
+			end
+		end
+		return room.trapAt
+	end
+	D.trapSpots = trapSpots
+	setTraps = function(inst: any, room: any)
+		room.traps = {}
+		for i, at in trapSpots(inst, room) do
+			table.insert(room.traps, { at = at, radius = 6, every = 6.5 + i * 1.3, nextT = os.clock() + 3 + i * 1.7 })
 		end
 	end
 	local function stepTraps(inst: any, room: any, now: number)
@@ -4778,6 +4809,9 @@ function Dungeon.install(L: any)
 			if type(sr) == "table" and type(sr.name) == "string" then
 				inst.rooms[i].name = sr.name
 			end
+		end
+		for _, room in inst.rooms do
+			pcall(D.trapSpots, inst, room) -- (its grates are in the floor before anybody walks in)
 		end
 		-- WHAT IT ASKS OF YOU (server/HunterLive/DungeonGoals): one goal, not one of the last few this
 		-- Hunter had; a story's, a trial's, a Red Gate's and a Double Dungeon's are their own

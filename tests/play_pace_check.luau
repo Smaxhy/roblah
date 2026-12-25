@@ -8,6 +8,8 @@
 		                                           mended it, and all it did, ten seconds at a time
 		                                           (a gate run prints that too)
 		lune run tests/play_pace_check mash 3      the same, by somebody who only presses the one button
+		lune run tests/play_pace_check tour 2 1 6  a D-rank Hunter's first to sixth Gate as the city opens them: every hall,
+		                                           what it was, and its longest time without a blow, and why
 		lune run tests/play_pace_check dream       the Gate a child dreams at six (BitLeveling/Dream), each class
 		lune run tests/play_pace_check year        presses a year on the life side (the engine alone, quick)
 	It stands beside pacing_check (when and where the city's Gates open), next_gate_check (from one
@@ -213,6 +215,8 @@ local function run(rank: number, class: string): any
 	local out: any = { rank = rank, class = class, rooms = #inst.rooms, fight = 0, walk = 0, wait = 0, blows = 0, kills = 0, between = {}, halls = {}, crystals = 0 }
 	local send = env.serverLog.onServer
 	local swingAt, castAt, pick, firstBlow = 0, 0, 1, nil
+	local tour: any, dry, lastRoom = { rooms = {} }, {}, nil
+	out.tour = tour
 	local clearedAt, inRoom, wokeAt = nil, nil, nil
 	local beat = 0
 	send(player, "sprint", { on = true })
@@ -389,6 +393,28 @@ local function run(rank: number, class: string): any
 		end
 		local was = inst.at
 		local wasState = room.state
+		-- (the tour: what this second was spent on)
+		do
+			local r = tour.rooms[inst.at] or { n = 0, spent = {}, dry = 0 }
+			tour.rooms[inst.at] = r
+			if lastRoom ~= inst.at then
+				lastRoom = inst.at
+			end
+			local st = if foe and gap <= (if class == "ranger" or class == "mage" then 20 else 5.5) + foe.def.size then "fight" elseif foe then "to them" elseif room.state == "active" and room.holdUntil then "scene" elseif room.state == "active" then "nobody" elseif goal == nil then "stands" else "walks on"
+			r.spent[st] = (r.spent[st] or 0) + dt
+			if st == "fight" then
+				dry = {}
+			else
+				dry[st] = (dry[st] or 0) + dt
+				local sum = 0
+				for _, v in dry do
+					sum += v
+				end
+				if sum > r.dry then
+					r.dry, r.why = sum, table.clone(dry)
+				end
+			end
+		end
 		march(dt)
 		env.tick(dt)
 		for _, c in S.HunterLive.crystals.folder:GetChildren() do
@@ -416,6 +442,13 @@ local function run(rank: number, class: string): any
 	D.dealt = dealt
 	S.HunterLive.progress.used = used
 	out.stuck = if inst.done then nil else inst.at
+	tour.kind, tour.theme, tour.mood = inst.layout.kind, inst.theme, inst.mood and inst.mood.id
+	for i, r in tour.rooms do
+		local room = inst.rooms[i]
+		r.what = string.format("%s%s%s%s", tostring(inst.layout.rooms[i].shape or room.kind), if room.event then ", " .. tostring(room.event) else "", if room.turn then ", turn " .. tostring(room.turn.id) else "", if room.own then ", own" else "")
+		r.size = string.format("%dx%d", room.layout.size.X, room.layout.size.Y)
+		r.n = #(room.monsters or {})
+	end
 	if what == "dream" then
 		return out
 	end
@@ -423,6 +456,36 @@ local function run(rank: number, class: string): any
 	return out
 end
 
+if what == "tour" then
+	local rank, from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 1, tonumber(process.args[4]) or 6
+	D.forceGoal = nil
+	for k = from, to do
+		D.salt = 400 + k * 37
+		local ok, o = pcall(run, rank, CLASS[rank])
+		if not ok then
+			check(false, "the walk ran: " .. tostring(o))
+			continue
+		end
+		local T = o.tour
+		print(string.format("%s %d  %s, %s, boss %s%s: %ds (%d fighting, %d walking, %d waiting), %d chests%s", LETTER[rank], k, tostring(T.theme), tostring(T.kind), tostring(o.boss.name), if T.mood then " (" .. T.mood .. ")" else "", o.total, o.fight, o.walk, o.wait, o.chests, if o.stuck then "  STUCK in " .. o.stuck else ""))
+		for i = 1, o.rooms do
+			local r = T.rooms[i]
+			if r then
+				local list, why = {}, {}
+				for st, v in r.spent do
+					table.insert(list, string.format("%s %d", st, v))
+				end
+				for st, v in r.why or {} do
+					table.insert(why, string.format("%s %.1f", st, v))
+				end
+				table.sort(list)
+				table.sort(why)
+				print(string.format("      %d %-34s %-9s %2d of them | %-52s | %4.1fs without a blow: %s", i, r.what, r.size, r.n, table.concat(list, ", "), r.dry, table.concat(why, ", ")))
+			end
+		end
+	end
+	process.exit(0)
+end
 if what == "gate" or BOSS_ONLY then
 	local ranks = {}
 	for i = 2, #process.args do

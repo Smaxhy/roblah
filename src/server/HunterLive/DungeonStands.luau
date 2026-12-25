@@ -308,6 +308,9 @@ do
 		end },
 	}
 end
+pcall(function() -- (the commonest places, E to B: a file of their own)
+	(require(script.Parent:WaitForChild("DungeonStandsCommon")) :: any)(KIND)
+end)
 Stands.KIND = KIND
 
 -- ── where they stand ────────────────────────────────────────────────────────
