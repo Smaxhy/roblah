@@ -355,11 +355,12 @@ P.ROOMS = {
 	{ name = "Rune room", price = 1500, gives = "An enchanting circle at home. 35 million won a year, and a lens for every Gate you clear." },
 }
 -- how the home is done up (Hunter/HomeTouches draws it): three steps, everywhere in the house, and
--- they move house with you. bond: how much closer the family grows a year for it
+-- they move house with you. bond: how much closer the family grows a year for it. rest: more
+-- minutes of the head start a night in your own bed gives. rep: reputation a year
 P.FINISH = {
-	{ name = "Lived in", price = 30, bond = 1, gives = "Pictures, lamps on little tables, vases and carpets in every bare room." },
-	{ name = "Well kept", price = 400, bond = 2, gives = "Panelled walls, mouldings, shelves and wall lamps." },
-	{ name = "Splendid", price = 6000, bond = 3, gives = "Beams and chandeliers, statues, and long banners with your guild's logo." },
+	{ name = "Lived in", price = 30, bond = 1, rest = 1, gives = "Pictures, lamps on little tables, vases and carpets in every bare room." },
+	{ name = "Well kept", price = 400, bond = 2, rest = 2, gives = "Panelled walls, mouldings, shelves and wall lamps." },
+	{ name = "Splendid", price = 6000, bond = 3, rest = 3, rep = 5, gives = "Beams and chandeliers, statues, and long banners with your guild's logo." },
 }
 P.HOME_ADDRESS = {}
 for i, id in (HomeDefs :: any).order do
@@ -844,26 +845,58 @@ end
 
 -- ── living there ────────────────────────────────────────────────────────────
 -- a night in your own bed: your next Gate starts well (server/HunterLive reads and spends it)
-P.REST = { dmg = 1.05, seconds = 180 }
+-- what living somewhere does for you: this life's home and how it is done up, or another home (`id`)
+-- and another step of doing it up (`finish`): { dmg, minutes, bond, train, rep, income, storage }
+P.RENT = { rest = { 0.05, 3 } }
+function P.lives(life: any, id: string?, finish: number?): any
+	local d: any = (HomeDefs :: any)[id or P.home(life).id or ""]
+	d = if type(d) == "table" and d.tier then d else P.RENT
+	local f: any = P.FINISH[finish or P.finishOf(life)] or {}
+	return { dmg = 1 + d.rest[1], minutes = d.rest[2] + (f.rest or 0), bond = (d.bond or 0) + (f.bond or 0), train = d.train or 0, rep = f.rep or 0, income = d.income or 0, storage = d.storage or 0, renown = d.renown or 0 }
+end
+-- the same in words, a line each, for its page: { id, what, now }
+function P.living(life: any, id: string?, finish: number?): { any }
+	local x = P.lives(life, id, finish)
+	local none = "Nothing yet"
+	local out = {
+		{ id = "rest", what = "Rest", now = string.format("+%d%% damage, %d min", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes), sub = "Sleep here before a Gate." },
+		{ id = "family", what = "Family", now = if x.bond > 0 then "+" .. x.bond .. " closer a year" else none, sub = "Everybody who likes you." },
+		{ id = "stats", what = "Training", now = if x.train > 0 then string.format("+%d stat point%s a year", x.train, if x.train == 1 then "" else "s") else none, sub = "It goes to your best stat." },
+		{ id = "money", what = "Money", now = if x.income > 0 then cash(x.income) .. " a year" else none, sub = "What people pay to meet there." },
+		{ id = "bag", what = "Space", now = if x.storage > 0 then "+" .. x.storage .. " things" else none, sub = "In your bag and wardrobe." },
+	}
+	for _, l in out do
+		l.none = l.now == none or nil
+	end
+	if x.rep > 0 then
+		table.insert(out, { id = "name", what = "Your name", now = "+" .. x.rep .. " reputation a year", sub = "People talk about it." })
+	end
+	return out
+end
+local function restWords(life: any): string
+	local x = P.lives(life)
+	return string.format("+%d%% damage for the first %d minutes of your next Gate", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes)
+end
 function P.sleep(life: any, loops: any?): string
 	local e = Assets.state(life)
 	-- (once a year it does more than heal: LifeHome.homeRest)
 	local long = loops and loops.homeRest(life)
 	if long and not e.slept then
 		e.slept = true
-		return "You sleep till ten in your own bed, and feel better than you have for a while. +5% damage for the first three minutes of your next Gate."
+		return "You sleep till ten in your own bed, and feel better than you have for a while. " .. restWords(life) .. "."
 	end
 	if e.slept then
-		return "You are well rested already. Your next Gate starts with +5% damage for three minutes."
+		return "You are well rested already: " .. restWords(life) .. "."
 	end
 	e.slept = true
-	return "You sleep like a stone. Full Health, and +5% damage for the first three minutes of your next Gate."
+	return "You sleep like a stone. Full Health, and " .. restWords(life) .. "."
 end
 function P.wakeInGate(life: any): any?
 	local e = type(life.estate) == "table" and life.estate
 	if e and e.slept then
 		e.slept = nil
-		return P.REST
+		local x = P.lives(life)
+		return { dmg = x.dmg, seconds = x.minutes * 60, say = string.format("Well rested: +%d%% damage for %d minutes.", math.floor((x.dmg - 1) * 100 + 0.5), x.minutes) }
 	end
 	return nil
 end
@@ -1006,8 +1039,9 @@ function P.year(sim: any, life: any, _report: any?): any
 				end
 			end
 			-- (a home people like to be in)
-			local f = if id == "home" then P.FINISH[P.finishOf(life)] else nil
+			local f = if id == "home" then P.lives(life) else nil
 			if f then
+				got.rep += f.rep
 				for _, r in life.relations or {} do
 					if r.alive ~= false and not r.dead and r.kind ~= "rival" and type(r.bond) == "number" then
 						r.bond = math.clamp(r.bond + f.bond, 0, 100)
@@ -1159,13 +1193,19 @@ function P.view(sim: any, life: any): any
 	hv.sellFor = if h.id then math.floor(h.price * 0.5 + 0.5) else nil
 	hv.roomList = P.ROOMS
 	hv.finish, hv.finishList, hv.look = P.finishOf(life), P.FINISH, P.lookOf(life) or "own"
+	hv.living, hv.restWords = P.living(life), restWords(life)
+	-- (what the next step of doing it up brings, said the same way)
+	hv.finishGives = {}
+	for i, f in P.FINISH do
+		hv.finishGives[i] = string.format("Your family grows %d closer a year for it, and a night's rest lasts %d minute%s longer%s.", f.bond, f.rest, if f.rest == 1 then "" else "s", if f.rep then ". +" .. f.rep .. " reputation a year" else "")
+	end
 	hv.next = P.nextHome(life)
 	hv.party = { cost = P.PARTY[h.tier] or 1, why = P.partyWhy(life) }
 	hv.slept = Assets.state(life).slept
 	hv.showing = P.showing(life, "home")
 	for i, id in (HomeDefs :: any).order do
 		local d = (HomeDefs :: any)[id]
-		table.insert(out.homes, { id = id, name = d.name, desc = d.desc, price = d.price, upkeep = d.upkeep, storage = d.storage, adds = d.adds, tier = d.tier, address = P.HOME_ADDRESS[i], owned = h.id == id or nil })
+		table.insert(out.homes, { id = id, name = d.name, desc = d.desc, price = d.price, upkeep = d.upkeep, storage = d.storage, adds = d.adds, tier = d.tier, address = P.HOME_ADDRESS[i], living = P.living(life, id), owned = h.id == id or nil })
 	end
 	out.decor = {}
 	local e = Assets.state(life)

@@ -93,6 +93,12 @@ function Rides.park(parent: Instance, id: string?, cf: CFrame): Model?
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = true
+			-- (the blocks' wheels are a little small: they reach the floor, for whoever sees no meshes)
+			if string.sub(p.Name, 1, 5) == "Wheel" and p.Transparency < 1 then
+				local size, tall = p.Size, 2 * (p.CFrame.Position.Y - cf.Position.Y)
+				local thin = math.min(size.X, size.Y, size.Z)
+				p.Size = Vector3.new(if size.X == thin then thin else tall, if size.Y == thin then thin else tall, if size.Z == thin then thin else tall)
+			end
 		end
 	end
 	(model.PrimaryPart :: BasePart).CanCollide = false

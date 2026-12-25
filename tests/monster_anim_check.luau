@@ -179,9 +179,19 @@ for _, id in Monsters.ORDER do
 			return best
 		end
 		for _, l in links do
-			if l:IsA("Motor6D") and l.Part0 and l.Part1 and d.gait ~= "orbit" then
+			if l:IsA("Motor6D") and l.Part0 and l.Part1 and d.gait ~= "orbit" and not (string.match(l.Name, "^Orb%d") or string.match(l.Name, "^Whirl%d") or string.match(l.Name, "^Tumble%d")) then
+				-- (what goes round a body, orbs and rings, turns about the middle it circles)
 				local pivot = (l.Part0.CFrame * l.C0).Position
-				local gap = math.max(off(l.Part0, pivot), off(l.Part1, pivot)) / s
+				local on = if l.Part0 == root then 0 else off(l.Part0, pivot) -- (the root is never seen)
+				if on > 0.9 * s then
+					-- (a totem's faces: each turns on the one under it, all held by the post)
+					for _, o in links do
+						if o ~= l and o:IsA("Motor6D") and o.Part0 and o.Part1 and no(o.Part0) == no(l.Part0) then
+							on = math.min(on, off(o.Part1, pivot))
+						end
+					end
+				end
+				local gap = math.max(on, off(l.Part1, pivot)) / s
 				if gap > worstPivot then
 					worstPivot, worstName = gap, l.Name
 				end

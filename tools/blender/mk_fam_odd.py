@@ -849,13 +849,13 @@ def _(k):
         a = i * 2.4
         m.add("Body", lathe("gold", [(-0.03, 0.15), (0.03, 0.15)], n=7, R=euler(x=20 * (i % 3) - 20, z=18 * (i % 4) - 25), at=b + A((math.cos(a) * 0.7, 0.60, 0.15 + math.sin(a) * 0.4)), box=0), gear=True)
     m.add("Body", limb("gum", [b + A((0.1, 0.55, 0.1)), b + A((0.12, 0.75, -0.85)), b + A((0.18, 0.15, -1.35)), b + A((0.35, -0.55, -1.45)), b + A((0.55, -0.70, -1.85))], [(0.30, 0.10), (0.30, 0.10), (0.25, 0.09), (0.17, 0.08), (0.03, 0.03)], n=7, sq=0, mid=1, box=0.4))
-    T = [b + A((-w * 0.95, 0.52, 0.5)), b + A((-w * 0.95, 0.52, -d * 0.95)), b + A((w * 0.95, 0.52, -d * 0.95)), b + A((w * 0.95, 0.52, 0.5))]
+    T = [b + A((-w * 0.92, 0.52, 0.5)), b + A((-w * 0.92, 0.52, -d * 0.84)), b + A((w * 0.92, 0.52, -d * 0.84)), b + A((w * 0.92, 0.52, 0.5))]
     for p, q, n in ((T[0], T[1], 3), (T[1], T[2], 7), (T[2], T[3], 3)):
         m.add("Body", teeth("bone", [p, q], (0, 1, 0), 0.42, 0.12, n))
     lj = b + A((0, 0.55, d * 0.95))
     m.joint("Lid", "Body", lj)
-    # the lid stands open: a barrel top, teeth, two eyes in the dark of it
-    R = rotm("x", 34)
+    # the lid, shut at rest (the animator lifts it): a barrel top, teeth, two eyes in the dark of it
+    R = rotm("x", 0)
     g = limb("wood", [(-w * 0.98, 0, 0), (w * 0.98, 0, 0)], (d * 1.02, 0.72), n=12, sq=0, ref=(0, 0, 1), cap=(0, 0))
     keep = [i for i, f in enumerate(g.f) if sum(g.v[j][1] for j in f) / len(f) > -0.05]
     g = G(g.v, [g.f[i] for i in keep], [g.s[i] for i in keep], [g.t[i] for i in keep], [(A((0, 0.30, 0)), np.eye(3), A((w * 1.96, 0.66, d * 1.9)), "wood", 1.0, "Block")])

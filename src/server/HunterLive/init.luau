@@ -4320,7 +4320,7 @@ function HunterLive.install(S)
 					local rest = life and P and P.wakeInGate(life)
 					if rest and PW.playHelpers.addBuff then
 						PW.playHelpers.addBuff(player, { dmg = rest.dmg }, rest.seconds)
-						S.pushTo(player, { toast = "Well rested: +5% damage for three minutes." })
+						S.pushTo(player, { toast = rest.say })
 					end
 				end,
 				-- (a life that ended in there: YOU DIED, then the life's own end)

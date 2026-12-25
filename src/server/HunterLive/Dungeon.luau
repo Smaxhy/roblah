@@ -185,9 +185,10 @@ Dungeon.TUNING = {
 	DANGER = DANGER,
 	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes. Both
 	-- short: standing in an empty hall is dead time (tests/play_pace_check))
-	ENTRY_WAIT = 3, APPROACH_WAIT = 0.5,
+	ENTRY_WAIT = 3, APPROACH_WAIT = 0.2,
 	-- (a hall cleared: everyone runs this much faster for this long, so the walk to the next is short; it ends as anything wakes)
-	RUSH = 1.4, RUSH_FOR = 7,
+	-- (and at a boss, once its entrance is over: CHARGE seconds of it)
+	RUSH = 1.6, RUSH_FOR = 7, CHARGE = 2,
 	-- (THE UNSTUCK SAFETY: a room whose monsters lose no Health for this long, with a Hunter in
 	-- it, has them moved out into the open beside the Hunter; the third time in a row the pack
 	-- is cleared so the way on opens. A boss is only ever moved and unshielded, never cleared.)
@@ -1416,6 +1417,9 @@ function Dungeon.install(L: any)
 			else
 				inst.boss.nextPattern = free + 2
 				inst.boss.startedAt = free
+				for _, p in if L.rush then standing(inst) else {} do
+					pcall(L.rush, p, Dungeon.TUNING.RUSH, 0.45 + Dungeon.TUNING.CHARGE)
+				end
 			end
 		end
 		if it.room.endUntil then
@@ -1799,6 +1803,9 @@ function Dungeon.install(L: any)
 				D.classTrial.boss(inst)
 			end
 			inst.state = "boss"
+			for _, player in if L.rush then standing(inst) else {} do
+				pcall(L.rush, player, Dungeon.TUNING.RUSH, math.max(0, (room.holdUntil or 0) - os.clock()) + Dungeon.TUNING.CHARGE)
+			end
 		else
 			inst.state = "fight"
 		end
@@ -7565,6 +7572,11 @@ function Dungeon.install(L: any)
 					for _, player in standing(inst) do
 						local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 						if root then
+							-- (the breath is taken on the way to its door, not standing inside it)
+							local near = room.layout.near
+							if near and not room.approachAt and (root.Position - near).Magnitude < 24 then
+								room.approachAt = now + Dungeon.TUNING.APPROACH_WAIT
+							end
 							if insideRoom(room.layout, root.Position) then
 								go = true
 							elseif room.alt and not room.chose and insideRoom(room.alt, root.Position) then
@@ -7577,7 +7589,8 @@ function Dungeon.install(L: any)
 				if inst.at == 1 then
      go = now >= (inst.entryReadyAt or math.huge) and #standing(inst)>0
     elseif go then
-     room.approachAt = room.approachAt or now + Dungeon.TUNING.APPROACH_WAIT
+     -- (a boss's room: its entrance is the breath)
+     room.approachAt = room.approachAt or now + (if room.kind == "boss" then 0 else Dungeon.TUNING.APPROACH_WAIT)
      go = now >= room.approachAt
     end
     if room.readyAt and now < room.readyAt then
