@@ -7,7 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
-local CityArt = require(script.Parent.CityArt)
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Sheets = require(script.Parent.Sheets)
@@ -548,7 +548,7 @@ function Hud.build(ctx, parent)
 	-- the light of the life over the report and the figure (Theme.lifeLight)
 	self.lights = {}
 	if Theme.flags.graphite then
-		table.insert(self.lights, Kit.wash(logPanel, { height = 220, radius = 0 }))
+		-- (what you read stands on plain graphite; the light of the years is on your own card)
 		if not bust then
 			local top = Kit.wash(header, { height = 84, zIndex = 0 })
 			-- (out to the panel's own edges, past its padding)
@@ -1668,7 +1668,7 @@ function Hud:buildLeft()
 	Kit.padding(12, 14, 12, 14).Parent = left
 	self.left = left
 	-- (graphite) YOU, IN THE CITY: no box round you. You stand on the edge of your own card, as on the
-	-- title, with the city behind you (UI/CityArt), and the card says who you are
+	-- title, before a plain dark ground (UI/Ground), and the card says who you are
 	local open = Theme.isHunter() and Theme.flags.graphite
 	if open then
 		left.BackgroundTransparency = 1
@@ -2037,12 +2037,12 @@ function Hud:show(visible: boolean)
 	self.root.Visible = visible
 end
 
--- THE CITY BEHIND YOUR LIFE (UI/CityArt), in the light of the years you're in: `under` is the layer
--- under every page (App: LifeSimBack)
+-- WHAT YOUR LIFE STANDS BEFORE (UI/Ground): plain, with one soft light behind your Hunter. `under` is
+-- the layer under every page (App: LifeSimBack)
 function Hud:setPlace(under: Instance)
-	self.city = CityArt.page(under)
+	self.ground = Ground.page(under)
 	local function follow()
-		self.city.frame.Visible = self.root.Visible
+		self.ground.frame.Visible = self.root.Visible
 	end
 	self.root:GetPropertyChangedSignal("Visible"):Connect(follow)
 	follow()
@@ -2147,8 +2147,8 @@ function Hud:setLife(life)
 	local hunter = Theme.isHunter()
 	local rank = if hunter then Hud.rankOf(life) else nil
 	local class = if hunter and rank then Hud.classOf(life) else nil
-	if self.city then
-		self.city.set({ age = life.age, rank = rank, color = if rank then Theme.rankColor(rank) else nil, dead = not life.alive })
+	if self.ground then
+		self.ground.set({ color = if rank then Theme.rankColor(rank) else nil, dead = not life.alive })
 	end
 	if hunter then
 		-- (docs/GUI.md) the whole interface takes your class's colour

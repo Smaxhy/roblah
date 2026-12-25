@@ -1,7 +1,7 @@
 --[[
 	THE TITLE'S PICTURE (BitLeveling): what stands behind the title and main menu (UI/TitleMenu) from
-	its very first frame: the dusk over the city, the river, one great Gate with light in it, and your
-	own Hunter on a ledge before it. Drawn from frames, with nothing to download and nothing to wait
+	its very first frame: a dark, plain ground, one great Gate with light in it, and your own Hunter on
+	a ledge before it. No city is painted here (the live one is the real one). Drawn from frames, with nothing to download and nothing to wait
 	for. The live place (client/TitleStage) comes up over it when it stands; if it never does, this is
 	the picture, whole.
 
@@ -16,7 +16,7 @@
 		TitleArt.SPOT(tall)         where the Hunter stands: x, middle y, how tall (shares of the screen;
 		                            client/TitleStage puts the live one in the same place)
 
-	What moves: the Gate's rings turn, sparks go up, the haze drifts, your Hunter stands at ease
+	What moves: the Gate's rings turn, sparks go up, your Hunter stands at ease
 	(UI/FigurePose: breath, weight, weapon in hand). All of it is one step on RenderStepped, thirty
 	times a second; none with Reduce motion on.
 ]]
@@ -24,17 +24,17 @@
 local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
-local CityArt = require(script.Parent:WaitForChild("CityArt"))
+local Ground = require(script.Parent:WaitForChild("Ground"))
 
 local TitleArt = {}
 
--- (the picture's own light: a dusk, and the Gate's blue. Nothing else in the game reads these)
+-- (the picture's own light: the dark, and the Gate's blue. Nothing else in the game reads these)
 local rgb = Color3.fromRGB
-local P = setmetatable({
+local P = {
 	deep = rgb(16, 30, 82), arm = rgb(64, 124, 236), pale = rgb(196, 226, 255), rim = rgb(132, 190, 255), -- art: the Gate
 	shape = rgb(9, 11, 24), -- art: the one you could be
-	ledge = rgb(11, 13, 24), ledgeTop = rgb(24, 28, 48), -- art: what your Hunter stands on
-}, { __index = CityArt.DUSK }) :: any
+	ledge = rgb(10, 12, 16), ledgeTop = rgb(26, 31, 40), near = rgb(14, 17, 24), -- art: what your Hunter stands on
+} :: any
 
 -- where the Hunter stands: across, the middle of the body down, and how much of the height it takes
 function TitleArt.SPOT(tall: boolean?): (number, number, number)
@@ -44,7 +44,7 @@ function TitleArt.SPOT(tall: boolean?): (number, number, number)
 	return 0.69, 0.55, 0.6
 end
 
-local make, box, seq = CityArt.make, CityArt.box, CityArt.seq
+local make, box, seq = Ground.make, Ground.box, Ground.seq
 local function round(p: Instance)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, p)
 end
@@ -60,7 +60,7 @@ function TitleArt.build(parent: Instance, o: any): any
 		local white = Color3.new(1, 1, 1)
 		P = setmetatable({ deep = g:Lerp(P.near, 0.74), arm = g, pale = g:Lerp(white, 0.72), rim = g:Lerp(white, 0.3) }, { __index = P }) :: any
 	end
-	local frame = make("Frame", { Name = "Art", BackgroundColor3 = P.high, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, parent)
+	local frame = make("Frame", { Name = "Art", BackgroundColor3 = Ground.wall[1], BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, parent)
 	frame:SetAttribute("Drawn", true) -- (a picture made of plain shapes: tests count its pieces, not its words)
 	art.frame = frame
 	local calm = false
@@ -78,31 +78,21 @@ function TitleArt.build(parent: Instance, o: any): any
 	-- (the Gate's radius; on a phone it ends under the name)
 	local gr = px(if tall then math.min(W * 0.44, H * (fill / 2 + 0.03)) else H * 0.36)
 
-	-- ── the sky ──
-	local city = CityArt.new(frame, { w = W, h = H, horizon = horizon, colors = P, clear = { gx, gr * 0.95 } })
-	local row, band, rng = city.row, city.band, city.rng
-	city.sky()
+	-- ── the ground: dark and plain, the floor lit where the Gate's light falls on it ──
+	local rng = Random.new(29)
+	Ground.lay(frame, horizon / H, 1)
 
-	-- ── the Gate's light on the air, behind the city (soft: many thin rings of it) ──
-	for i = 7, 1, -1 do
-		local r = px(gr * (1.04 + i * 0.13))
-		round(box("Air", P.arm, UDim2.fromOffset(r * 2, r * 2), UDim2.fromOffset(gx - r, gy - r), 2, frame, 0.945))
+	-- ── the Gate's light on the air (soft: many thin rings of it) ──
+	for i = 16, 1, -1 do
+		local r = px(gr * (1.03 + i * 0.062))
+		round(box("Air", P.arm, UDim2.fromOffset(r * 2, r * 2), UDim2.fromOffset(gx - r, gy - r), 2, frame, 0.975))
 	end
 
-	-- ── the city, three rows of it, far to near ──
-	row(P.far, 0.1, 0.3, 0.05, 0.09, 3, 0)
-	row(P.mid, 0.07, 0.2, 0.05, 0.1, 4, 2)
-	band(horizon - H * 0.17, H * 0.22, P.glow, 4, 0.62)
-
-	-- ── the river: the Gate's light and the city's, broken on it ──
-	local river = box("River", Color3.new(1, 1, 1), UDim2.new(1, 0, 1, -horizon), UDim2.fromOffset(0, horizon), 5, frame)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(P.low:Lerp(P.water, 0.55), P.top) }, river)
-	for i = 1, 16 do
-		local w = px(gr * (1.5 - i * 0.055) * rng:NextNumber(0.5, 1))
-		local b = box("Glint", if i % 4 == 0 then P.window else P.rim, UDim2.fromOffset(w, 2), UDim2.fromOffset(gx - px(w / 2) + rng:NextInteger(-px(gr * 0.3), px(gr * 0.3)), horizon + 5 + px(i * (H - horizon) * 0.034)), 5, frame, 0.55 + i * 0.022)
-		make("UIGradient", { Transparency = seq({ 0, 1 }, { 0.5, 0 }, { 1, 1 }) }, b)
+	-- (and on the floor: wide, faint, gone at both ends)
+	for i = 1, 2 do
+		local w = px(gr * (3.6 - i * 1.2))
+		make("UIGradient", { Transparency = seq({ 0, 1 }, { 0.5, 0.86 }, { 1, 1 }) }, box("Floorlight", P.arm, UDim2.fromOffset(w, H - horizon), UDim2.fromOffset(gx - px(w / 2), horizon), 5, frame))
 	end
-	row(P.near, 0.025, 0.085, 0.06, 0.13, 6, 1)
 
 	-- ── the Gate ──
 	local gate = make("Frame", { Name = "Gate", BackgroundTransparency = 1, Size = UDim2.fromOffset(gr * 2, gr * 2), Position = UDim2.fromOffset(gx - gr, gy - gr), ZIndex = 7 }, frame)
@@ -135,9 +125,6 @@ function TitleArt.build(parent: Instance, o: any): any
 	make("UIStroke", { Color = P.rim, Thickness = math.max(2, gr * 0.014), Transparency = 0.12 }, edge)
 	local halo = disc(1.045, P.deep, 1, 3)
 	make("UIStroke", { Color = P.rim, Thickness = 1, Transparency = 0.6 }, halo)
-
-	-- (the air is thick at its foot)
-	band(horizon - H * 0.02, H * 0.16, P.low, 8, 0.6)
 
 	-- ── the ledge: a roof's edge over the river, lit from behind ──
 	local tint = o.color or P.rim
@@ -292,7 +279,7 @@ function TitleArt.build(parent: Instance, o: any): any
 				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * 0.03, -math.cos(a) * dist), mid)
 				local Pose = client("FigurePose")
 				-- (the shape holds its blade out to the side, where it can be seen)
-				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { ra = { 2, 24, 0 }, aim = { -48, 1, 78 } } else nil)
+				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { ra = { 2, 24, 0 }, aim = { -40, 1, -102 } } else nil)
 				if dark then
 					rimsOf(model, info, pose)
 					shape(model, P.shape)
@@ -345,13 +332,6 @@ function TitleArt.build(parent: Instance, o: any): any
 		local m = box("Spark", P.pale, UDim2.fromOffset(s, s), UDim2.fromOffset(gx, gy), 8, frame, 1)
 		table.insert(motes, { f = m, x = rng:NextNumber(-1, 1), at = rng:NextNumber(), speed = rng:NextNumber(0.03, 0.07), phase = i * 1.7 })
 	end
-	local puffs = {}
-	for i = 1, 5 do
-		local w, h = px(W * rng:NextNumber(0.3, 0.5)), px(H * rng:NextNumber(0.05, 0.09))
-		local p = box("Puff", if i % 2 == 0 then P.low else P.glow, UDim2.fromOffset(w, h), UDim2.new(), 8, frame, 0.965)
-		round(p)
-		table.insert(puffs, { f = p, w = w, y = horizon - H * rng:NextNumber(-0.05, 0.12), at = rng:NextNumber(), speed = rng:NextNumber(0.004, 0.009) })
-	end
 	local function step(t: number)
 		for _, r in rings do
 			r.g.Rotation = (r.at + t * r.speed) % 360
@@ -362,9 +342,6 @@ function TitleArt.build(parent: Instance, o: any): any
 			local k = (m.at + t * m.speed) % 1
 			m.f.Position = UDim2.fromOffset(px(gx + m.x * gr * (1 - k * 0.35) + math.sin(t * 0.7 + m.phase) * 7), px(ground - k * H * (if tall then 0.34 else 0.62)))
 			m.f.BackgroundTransparency = 1 - 0.7 * math.sin(k * math.pi)
-		end
-		for _, p in puffs do
-			p.f.Position = UDim2.fromOffset(px((p.at + t * p.speed) % 1 * (W + p.w) - p.w), px(p.y))
 		end
 		stand(t)
 	end
@@ -426,7 +403,7 @@ function TitleArt.build(parent: Instance, o: any): any
 			end
 		end
 		asked += 1
-		motes, puffs = {}, {}
+		motes = {}
 		fade = { k = 0, d = math.max(0.05, seconds), list = list, after = after }
 	end
 	function art.destroy()
