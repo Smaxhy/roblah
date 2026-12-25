@@ -62,7 +62,8 @@ check(#problems == 0, string.format("all %d moves are valid data", #Abilities.li
 check(#Abilities.list >= 200, "there are at least 200 moves", #Abilities.list)
 local missing = {}
 for _, ab in Abilities.list do
-	if ab.unlock and not (Skills.traits[ab.unlock] and Skills.traits[ab.unlock].category == "skill") then
+	-- (a form's own ultimate opens with the form: Hunter/Forms, tests/form_check)
+	if ab.unlock and not ab.inForm and not (Skills.traits[ab.unlock] and Skills.traits[ab.unlock].category == "skill") then
 		table.insert(missing, ab.id .. " -> " .. ab.unlock)
 	end
 end
