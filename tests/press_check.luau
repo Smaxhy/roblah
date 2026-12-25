@@ -555,6 +555,16 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			return nil
 		end
 		local top = Layers.top()
+		if not top then
+			-- (a phone's own pages slide in from the side: UI/SidePanel's drawer)
+			local drawer = nil
+			eachSeen(function(o)
+				if o.Name == "Drawer" and o.Parent and o.Parent:FindFirstChild("DrawerScrim") and o.Parent.DrawerScrim.Visible then
+					drawer = o
+				end
+			end)
+			return drawer
+		end
 		return top and h.realOf[top.frame] or (top and top.frame)
 	end
 
