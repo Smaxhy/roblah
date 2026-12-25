@@ -8,9 +8,9 @@
 -- Except on Extreme (`answers`): there it is answered like any other strength.
 return function(sessions, PW, Scaling, rankOf)
 	-- kind: "boss" | "elite"; not said: read from the monster itself, else one of the pack (Dungeon
-	-- raises some of those later: Scaling.promote). atLeast: a class trial's own bar: what it asks
-	-- for doesn't bend to a weaker build
-	return function(m, players, rank, kind, answers, atLeast)
+	-- raises some of those later: Scaling.promote). atLeast, atMost: a class trial's own bar: what it
+	-- asks for doesn't bend to a weaker build, and a better one than it asks for walks in stronger
+	return function(m, players, rank, kind, answers, atLeast, atMost)
 		if m.pressure then
 			return
 		end
@@ -33,7 +33,7 @@ return function(sessions, PW, Scaling, rankOf)
 		end
 		local easyHp, easyDmg = Scaling.first(eldest, rank)
 		local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
-		lead = math.max(lead, tonumber(atLeast) or 0)
+		lead = math.min(math.max(lead, tonumber(atLeast) or 0), tonumber(atMost) or math.huge)
 		m.lead = lead
 		local hp, dmg = Scaling.pressure(lead, kind or (if m.boss then "boss" elseif m.elite or m.mid then "elite" else nil))
 		m.pressure = hp - 1
