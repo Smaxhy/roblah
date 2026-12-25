@@ -1813,8 +1813,9 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   Association posts one. Never a Red Gate or a Double Dungeon. In a raid the leader's press takes whoever has said
   yes, by their own press on the light; nobody else is moved. The taxi has "The nearest Gate" too, and so does the
   map's button. EXIT comes out where you went in.
-- **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), half a second as you walk into the
-  next (`APPROACH_WAIT`), and a 1.4 times run for up to 7 seconds after a cleared hall, over as anything wakes.
+- **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
+  into the next (`APPROACH_WAIT`; none at a boss's door, whose entrance follows), and a 1.6 times run (`RUSH`) for up
+  to 7 seconds after a cleared hall, over as a hall wakes, and for 2 seconds after a boss's entrance (`CHARGE`).
 - **A run of kills** (`HunterLive/KillRun.luau`): one after another within 6 seconds and you run faster; 20 in a
   row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
 - **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
