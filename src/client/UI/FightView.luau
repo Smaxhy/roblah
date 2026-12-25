@@ -260,7 +260,8 @@ local function build(self, root: Frame)
 	})
 	self.inEdge = Kit.stroke(C.crimsonHi, 1, 0.6)
 	self.inEdge.Parent = incoming
-	local logBox = new("Frame", { Name = "Log", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = Z + 2, Parent = mid })
+	-- (words are read on a ground of their own: over the stage's lights they swam)
+	local logBox = new("Frame", { Name = "Log", BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 2, Parent = mid }, { Kit.corner(10) })
 	local teleH = if wide then 148 else 108
 	if wide then
 		figureBox.Size = UDim2.new(0.66, 0, 1, 0)
@@ -273,7 +274,7 @@ local function build(self, root: Frame)
 		-- half a stage beside a column of small print)
 		local room = Kit.sizeOf(root).Y - midTop - midBottom - teleH - 8
 		self.logRows = if room < 230 then 1 else 3
-		local logH = if self.logRows == 1 then 32 else 72
+		local logH = if self.logRows == 1 then 40 else 78
 		incoming.Size = UDim2.new(1, 0, 0, teleH)
 		figureBox.Position = UDim2.fromOffset(0, teleH + 8)
 		figureBox.Size = UDim2.new(1, 0, 1, -teleH - 8 - logH - 4)
@@ -297,8 +298,8 @@ local function build(self, root: Frame)
 		Name = "Lines",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = if wide then UDim2.fromOffset(12, 26) else UDim2.fromOffset(4, 0),
-		Size = if wide then UDim2.new(1, -24, 1, -30) else UDim2.new(1, -8, 1, 0),
+		Position = if wide then UDim2.fromOffset(12, 26) else UDim2.fromOffset(10, 5),
+		Size = if wide then UDim2.new(1, -24, 1, -30) else UDim2.new(1, -20, 1, -10),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -572,7 +573,7 @@ function FightView:setLog(log: any)
 				FontFace = if type(e) == "table" and e.tone == "voice" then F.serifItalic else F.ui,
 				TextSize = if self.wide then 13 else 12,
 				TextWrapped = true,
-				TextColor3 = if i == #log then color else color:Lerp(C.sub, 0.35),
+				TextColor3 = if i == #log then color:Lerp(C.text, 0.3) else C.sub,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = text,
 				ZIndex = Z + 4,
