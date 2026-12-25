@@ -283,6 +283,24 @@ local function lookFor(ch: Model, root: BasePart, look: any, tier: number, ult: 
 	return X.look({ at = root.Position, floor = floorOf(ch, root), hue = look.hue, accent = look.accent, tier = tier, ult = ult, me = mine(ch), model = ch, dir = root.CFrame.LookVector })
 end
 
+-- (what an upgraded Hunter carries without the form, out of the same pieces: client/CrownAura)
+FormFx.eyes = eyes
+function FormFx.lookFor(ch: Model, root: BasePart, look: any, tier: number, ult: boolean): any
+	load()
+	return lookFor(ch, root, look, tier, ult)
+end
+function FormFx.lookOf(reign: any, ch: Model): any
+	return lookOf(reign, classOf(ch))
+end
+function FormFx.edge(ch: Model, folder: Instance, look: any, life: number, tr: number)
+	for _, d in ch:GetDescendants() do
+		if d:IsA("Trail") and d.Name == "WeaponTrail" and d.Attachment0 and d.Attachment1 then
+			trail(folder, d.Attachment0, d.Attachment1, look.accent:Lerp(look.hue, 0.6), look.hue, life, tr, "CrownEdge")
+			return
+		end
+	end
+end
+
 local function strip(ch: Model, b: any)
 	bodies[ch] = nil
 	if b.light then

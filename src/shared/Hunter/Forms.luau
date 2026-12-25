@@ -113,6 +113,17 @@ local FORM_OF = {
 for id, r in Forms.REIGN do
 	FORM_OF[r.ult] = "form_reign " .. id
 end
+-- (each measured on one S Gate's boss, tests/form_check 3: about a sixth of its Health at S+, a fifth at
+-- SS+, a quarter for a crown's, against 5 to 20 of a hundred for an everyday one)
+local POWER = {
+	skyline = 0.42, skydown = 0.6, doors = 0.56, stand = 1, arrow = 1.05, light = 0.44,
+	edges = 0.62, furnace = 0.6, winter = 0.68, mountain = 0.33, sky = 0.38, dawn = 0.46,
+}
+for _, p in PLAYS do
+	for form, f in p.forms do
+		f.def.power = POWER[form]
+	end
+end
 Forms.PLAYS = PLAYS
 Forms.FORM_OF = FORM_OF
 function Forms.join(MovePlay: any, MovePlays: any)
@@ -127,18 +138,18 @@ end
 -- ══ their rows (Hunter/Abilities finishes them like any other move) ══════════
 -- `unlock` is there only while the form is on, so no list shows them and no bar keeps one
 Forms.sets = {}
-local function row(id: string, name: string, classes: { string }?, up: number, element: string, power: number)
+local function row(id: string, name: string, classes: { string }?, up: number, element: string)
 	table.insert(Forms.sets, {
 		base = { class = "any", classes = classes, group = "form", element = element, unlock = Forms.unlock(id), monarch = "form", inForm = true },
-		rows = { { id, name, "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, power = power, manaMul = 1 } } },
+		rows = { { id, name, "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, manaMul = 1 } } },
 	})
 end
 for class, c in Forms.CLASS do
-	row(c.ult, c.name, { class }, 1, if class == "healer" then "holy" elseif class == "mage" then "mana" else "physical", 0.7)
+	row(c.ult, c.name, { class }, 1, if class == "healer" then "holy" elseif class == "mage" then "mana" else "physical")
 end
 local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy" }
 for id, r in Forms.REIGN do
-	row(r.ult, r.name, nil, 3, ELEMENT[id], 0.8)
+	row(r.ult, r.name, nil, 3, ELEMENT[id])
 end
 
 return Forms

@@ -360,6 +360,19 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 					if ch:GetAttribute("FormTier") ~= t then
 						ch:SetAttribute("FormTier", t)
 					end
+					-- (what the others read over them: the name's own letters, and a Monarch's title)
+					local U = up()
+					local sub = t and t >= 1 and ((U.crowns and U.crowns.path(session)) or U.subOf(session))
+					local crown = t == 3 and sub and U.look(sub) and U.look(sub).monarch
+					local title = crown and crown.title or nil
+					if ch:GetAttribute("CrownTitle") ~= title then
+						ch:SetAttribute("CrownTitle", title)
+					end
+					local hum = ch:FindFirstChildOfClass("Humanoid")
+					local mark = if t and t >= 1 then " [" .. Data.TIERS[t].mark .. "]" else nil
+					if hum and mark and hum.DisplayName ~= player.DisplayName .. mark then
+						hum.DisplayName = player.DisplayName .. mark
+					end
 				end
 				local g = math.floor(s.gauge)
 				if ch and ch:GetAttribute("FormGauge") ~= g and ch:GetAttribute("FormTier") then

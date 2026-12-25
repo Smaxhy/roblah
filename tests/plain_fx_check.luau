@@ -417,6 +417,12 @@ section("forms", function()
 	end
 	table.sort(who)
 	local heavy: { string } = {}
+	local CA, auraOf = h.optional("CrownAura"), nil :: any
+	table.insert(steppers, function()
+		if auraOf then
+			CA.stepBody(auraOf, h.now())
+		end
+	end)
 	for i, id in who do
 		if of and i % tonumber(of) ~= tonumber(part) - 1 then
 			continue
@@ -472,6 +478,24 @@ section("forms", function()
 			me:SetAttribute("UpForm", nil)
 			FX.see(me)
 			h.advance(h.now() + 1)
+			-- (and what they carry without it: client/CrownAura)
+			if CA and tier >= 1 then
+				me:SetAttribute("HunterLive", true)
+				me:SetAttribute("FormTier", tier)
+				me:SetAttribute("CrownTitle", "Monarch of the Checks")
+				auraOf = me
+				pulse(id .. "'s aura, tier " .. tier, 3.2, function() end)
+				auraOf = nil
+				local n = 0
+				for _, d in h.unwrap(me):GetDescendants() do
+					if d:IsA("BasePart") and d.Parent and d.Parent.Name == "CrownLook" then
+						n += 1
+					end
+				end
+				if n ~= 2 then
+					table.insert(heavy, id .. " " .. tier .. ": an aura of " .. n .. " pieces that stay")
+				end
+			end
 			h.reset()
 		end
 	end

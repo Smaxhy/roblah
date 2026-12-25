@@ -675,6 +675,7 @@ function App.start()
 			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
 		end)
 		Kit.effects = settings.effects ~= false
+		Kit.auras = settings.auras ~= false -- (client/CrownAura)
 		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
