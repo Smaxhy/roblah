@@ -69,9 +69,18 @@ for _, r in rows do
 	h.reset()
 	h.bursts = {}
 	h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2)
+	local kind, who, rest = string.match(r, "^(%a+):(%w+):?(.*)$")
+	if kind == "worn" then
+		-- (over their Monarch's own outfit, as parts)
+		for id, x in h.Subclasses.byId do
+			if x.monarch and x.monarch.id == who then
+				h.casterModel:Destroy()
+				h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2, false, { crown = id, class = x.class, rank = 7 })
+			end
+		end
+	end
 	you.Character = h.casterModel
 	local ch = h.casterModel
-	local kind, who, rest = string.match(r, "^(%a+):(%w+):?(.*)$")
 	local tier = tonumber(string.match(rest, "^(%d)")) or 3
 	local times = {}
 	for x in string.gmatch(string.match(r, "@(.*)$") or "", "[%d%.]+") do
@@ -85,7 +94,7 @@ for _, r in rows do
 	end
 	-- (the harness counts from the start of each reset)
 	clock = 0
-	if kind == "body" then
+	if kind == "body" or kind == "worn" then
 		ch:SetAttribute("UpForm", tier)
 		FormFx.see(ch)
 		h.advance(1.6)

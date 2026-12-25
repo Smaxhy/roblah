@@ -371,6 +371,7 @@ if want(6) then
 			-- one boss takes jumps from 40 to 200 seconds with whether the MP lasts to its end, so it says
 			-- nothing about a form. What is done in the same time does.)
 			local LONG = if up == 3 then 45 else 60
+			local V3 = env.roblox.Vector3.new
 			local function fight(form: boolean): (number, number?)
 				be(sub, class, up)
 				local m = foe()
@@ -387,16 +388,30 @@ if want(6) then
 				local fell: number? = nil
 				while t < LONG do
 					hum.Health = hum.MaxHealth
+					-- (it walks back to its foe and looks at it, as anybody would: a move that throws one of
+					-- the two across the street would else end the fight)
+					local aim = AIM
+					local it = m.model and m.model.PrimaryPart
+					if it then
+						local off = V3(it.Position.X - root.Position.X, 0, it.Position.Z - root.Position.Z)
+						local far = off.Magnitude
+						if far > 0.5 then
+							local at = root.Position + (if far > 7 then off.Unit * math.min(far - 6, 7) else V3(0, 0, 0))
+							at = V3(at.X, 4, at.Z)
+							root.CFrame = env.roblox.CFrame.lookAt(at, at + off.Unit)
+						end
+						aim = { it.Position.X, 4, it.Position.Z }
+					end
 					if form and not tried and t >= 2 then
 						tried = z().ok
 					end
 					-- (blows, and a move when it's likely to be ready: a press that can't be paid for lets go
 					-- of the blow being drawn, init's Str.feint, so nobody hammers an empty key here)
-					send(player, "attack", { aim = AIM })
+					send(player, "attack", { aim = aim })
 					for slot, at in next do
 						if t >= at then
 							local was = cools[slot]
-							send(player, "skill", { slot = slot, aim = AIM })
+							send(player, "skill", { slot = slot, aim = aim })
 							cools = PW.playHelpers.cools[player] or {}
 							next[slot] = t + (if cools[slot] ~= was then 1.1 else 2.5)
 						end

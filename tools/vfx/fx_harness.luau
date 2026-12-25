@@ -634,6 +634,7 @@ function H.new(opts: any?)
 	h.GemMesh = optional("GemMesh")
 	h.Abilities = Loader.require(shared.Hunter.Abilities)
 	h.R6Rig = Loader.require(shared.Hunter.R6Rig)
+	h.Subclasses = Loader.require(shared.Hunter.Subclasses)
 
 	-- the effects' folder, the tier, and the modules started as the client starts them
 	local fxRoot = roblox.Instance.new("Folder")
@@ -1113,8 +1114,10 @@ function H.new(opts: any?)
 	end
 
 	-- a rig to cast from (R6, a weapon in hand), stood at `at`
-	function h.rig(base: string?, at: Vector3?, stars: number?, shiny: boolean?): any
-		local m = h.R6Rig.build({}, { weapon = { base = base or "crystal_longsword", stars = stars or 1, shiny = shiny == true } })
+	function h.rig(base: string?, at: Vector3?, stars: number?, shiny: boolean?, worn: any?): any
+		local opts = worn or {}
+		opts.weapon = { base = base or "crystal_longsword", stars = stars or 1, shiny = shiny == true }
+		local m = h.R6Rig.build({}, opts)
 		unwrap(m).Parent = workspace
 		-- (alive: a body with no Health set reads as an error here, and its trails and arcs as put away)
 		local hum = unwrap(m):FindFirstChildOfClass("Humanoid")

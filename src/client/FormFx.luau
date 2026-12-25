@@ -146,6 +146,45 @@ local function hold(root: BasePart, folder: Instance, at: CFrame, name: string):
 	hub.Parent = folder
 	return hub, w
 end
+-- over what they already wear (a Monarch's outfit has a crown and a back piece of its own: Hunter/
+-- CrownSets): what the form puts on the back goes behind that, what it puts on the head above it
+local LIMB = { Head = true, Torso = true, HumanoidRootPart = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true }
+local function over(ch: Model, root: BasePart, folder: Instance)
+	local back, top = 0.5, 2.2
+	local inv = root.CFrame:Inverse()
+	for _, p in ch:GetDescendants() do
+		if p:IsA("BasePart") and p.Parent ~= folder and not LIMB[p.Name] and p.Transparency < 1 then
+			local cf = inv * p.CFrame
+			local s, r, u, l = p.Size / 2, cf.RightVector, cf.UpVector, cf.LookVector
+			if cf.Z > 0.45 and math.abs(cf.X) < 1.3 and cf.Y > -0.8 and cf.Y < 2 then
+				back = math.max(back, cf.Z + math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z)
+			elseif cf.Y > 1.7 and math.abs(cf.X) < 0.9 and math.abs(cf.Z) < 0.9 then
+				top = math.max(top, cf.Y + math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z)
+			end
+		end
+	end
+	local near, low = math.huge, math.huge
+	local behind, above = {}, {}
+	for _, p in folder:GetChildren() do
+		local w = p:FindFirstChildOfClass("Weld")
+		if p:IsA("BasePart") and w and w.Part0 == root then
+			local c = w.C0
+			if c.Z > 0.4 then
+				table.insert(behind, w)
+				near = math.min(near, c.Z)
+			elseif c.Y > 1.9 and math.abs(c.X) < 2 then
+				table.insert(above, w)
+				low = math.min(low, c.Y)
+			end
+		end
+	end
+	for _, w in behind do
+		w.C0 = CF(0, 0, math.clamp(back - near, 0, 1.3)) * w.C0
+	end
+	for _, w in above do
+		w.C0 = CF(0, math.clamp(top - low, 0, 1.4), 0) * w.C0
+	end
+end
 -- its pieces, hung on hubs by which side of the spine they are on
 local function hang(root: BasePart, folder: Instance, move: string): { any }
 	local sides: { [string]: { any } } = { L = {}, C = {}, R = {} }
@@ -455,6 +494,7 @@ local function open(ch: Model, tier: number)
 		mine = own, low = low, small = small, lookT = 0, wispT = clockNow() + 0.6, print = root.Position, last = root.Position, lastT = clockNow(), pace = 0, foot = 1, fade = {},
 	}
 	b.worn = worn
+	over(ch, root, worn :: Instance)
 	b.hubs = hang(root, worn :: Instance, look.move)
 	eyes(ch, folder, look, small)
 	folder.Parent = ch
