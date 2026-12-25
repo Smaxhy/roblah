@@ -165,6 +165,29 @@ function GateAccess.install(S: any): any
 		return respond(player, session, report)
 	end
 
+	-- a guild's page: its record, its place, its friends (UI/GuildPage)
+	function handlers.gdPage(_player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local page = type(payload) == "table" and type(payload.id) == "string" and G.page(sim, life, payload.id)
+		return if page then { ok = true, page = page } else { ok = false, error = "Bad request." }
+	end
+
+	-- MY GUILD: ask for the next place in it
+	function handlers.gdRise(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local report, err = G.askRise(sim, life)
+		if not report then
+			return { ok = false, error = err }
+		end
+		return respond(player, session, report)
+	end
+
 	function handlers.gdLeave(player, session)
 		local life, bad = needLife(session)
 		if not life then

@@ -1771,7 +1771,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(62, 6),
-		Size = UDim2.new(1, -70, 0, 18),
+		Size = UDim2.new(1, if rel.bn then -138 else -70, 0, 18),
 		Text = Format.escape(rel.name),
 		FontFace = F.display,
 		TextSize = 14,
@@ -1793,7 +1793,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(62, 25),
-		Size = UDim2.new(1, -70, 0, 16),
+		Size = UDim2.new(1, if rel.bn then -140 else -70, 0, 16),
 		Text = Format.escape(kindText) .. (if alive then "  ·  age " .. tostring(rel.age) elseif rel.fate then "  ·  " .. Format.escape(rel.fate) else "  ·  gone at " .. tostring(rel.age)) .. (if rel.heir and alive then "  ·  heir" else ""),
 		FontFace = F.ui,
 		TextSize = 12,
@@ -1803,94 +1803,147 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		ZIndex = 3,
 		Parent = row,
 	})
-	-- the bond: a word for it, and a bar
-	local bond = rel.bond or 0
-	local word = if not alive then "Remembered" elseif bond >= 80 then "Close" elseif bond >= 55 then "Warm" elseif bond >= 30 then "Distant" else "Strained"
-	new("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(62, 40),
-		Size = UDim2.fromOffset(84, 14),
-		Text = string.upper(word),
-		FontFace = F.displayMed,
-		TextSize = 12,
-		TextColor3 = if not alive then C.faint elseif bond >= 55 then C.good elseif bond >= 30 then C.sub else C.crimsonHi,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 3,
-		Parent = row,
-	})
-	local track = new("Frame", {
-		BackgroundColor3 = C.panel,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 132, 0, 47),
-		Size = UDim2.new(1, -146, 0, 4),
-		ZIndex = 3,
-		Parent = row,
-	}, { Kit.corner(3) })
-	new("Frame", {
-		BackgroundColor3 = if not alive then C.faint elseif bond >= 30 then C.good else C.crimsonHi,
-		BorderSizePixel = 0,
-		Size = UDim2.new(math.clamp(bond / 100, 0, 1), 0, 1, 0),
-		ZIndex = 3,
-		Parent = track,
-	}, { Kit.corner(3) })
-	-- what you can do with them this year, right here (the first three; tap the row for all)
-	local quick = {}
-	for _, act in rel.interactions or {} do
-		if #quick < 3 and act.enabled then
-			table.insert(quick, act)
+	-- THE BOND (life.relations[].bn, Games/BitLeveling/Bonds): the step and five pips, what they give
+	-- you now, what the next step gives, and one button: the best thing to do together this year
+	local bn = rel.bn
+	if bn then
+		local step = bn.step or 1
+		local col = if not alive then C.faint elseif step >= 5 then C.accentHi elseif step >= 2 then C.good else C.sub
+		local pips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 11), Size = UDim2.fromOffset(58, 10), ZIndex = 3, Parent = row }, { Kit.list(4, Enum.FillDirection.Horizontal) })
+		for i = 1, 5 do
+			local on = i <= step
+			new("Frame", { BackgroundColor3 = if on then col else C.panel, BorderSizePixel = 0, Size = UDim2.fromOffset(8, 8), LayoutOrder = i, ZIndex = 3, Parent = pips }, { Kit.round(), Kit.stroke(if on then col else C.stroke, 1, 0.2) })
 		end
+		new("TextLabel", {
+			Name = "Step", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 25), Size = UDim2.fromOffset(100, 16),
+			Text = string.upper(bn.word or ""), FontFace = F.displayMed, TextSize = 12, TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = row,
+		})
+		local y = 43
+		local function line(name: string, text: string, color: Color3, tall: number)
+			new("TextLabel", {
+				Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(62, y), Size = UDim2.new(1, -72, 0, tall),
+				Text = Format.escape(text), FontFace = if name == "Now" then F.uiBold else F.ui, TextSize = 12, TextColor3 = color, TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3, Parent = row,
+			})
+			y += tall
+		end
+		if bn.now then
+			line("Now", bn.now, if alive then C.text else C.sub, 16)
+		end
+		if alive and bn.next then
+			local text = string.format("%d more to %s: %s", bn.need or 0, bn.next, bn.gives or "")
+			line("Next", text, C.sub, if #text > 44 then 28 else 15)
+		end
+		y = math.max(y + 5, 62)
+		local best = bn.best
+		if alive and best then
+			local b = Kit.button({
+				name = "Do_" .. tostring(best.id),
+				text = best.name .. (if (best.cost or 0) > 0 then "  ·  " .. tostring(best.cost) .. " million" else ""),
+				style = "ghost",
+				size = UDim2.new(1, -16, 0, 32),
+				textSize = 13,
+				zIndex = 4,
+				onClick = function()
+					ctx.actions.interact(rel.id, best.id)
+				end,
+			})
+			b.Position = UDim2.fromOffset(8, y)
+			b.Parent = row
+			y += 40
+		end
+		row.Size = UDim2.new(1, 0, 0, y)
 	end
-	if alive and #quick > 0 then
-		-- (the words wrap to two short lines in a button, never "ASK ABOUT THEIR P...")
-		row.Size = UDim2.new(1, 0, 0, 106)
-		local bar = new("Frame", {
-			Name = "Quick",
+	if not bn then
+		-- the bond: a word for it, and a bar
+		local bond = rel.bond or 0
+		local word = if not alive then "Remembered" elseif bond >= 80 then "Close" elseif bond >= 55 then "Warm" elseif bond >= 30 then "Distant" else "Strained"
+		new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(8, 62),
-			Size = UDim2.new(1, -16, 0, 36),
-			ZIndex = 4,
+			Position = UDim2.fromOffset(62, 40),
+			Size = UDim2.fromOffset(84, 14),
+			Text = string.upper(word),
+			FontFace = F.displayMed,
+			TextSize = 12,
+			TextColor3 = if not alive then C.faint elseif bond >= 55 then C.good elseif bond >= 30 then C.sub else C.crimsonHi,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 3,
 			Parent = row,
-		}, { Kit.list(6, Enum.FillDirection.Horizontal) })
-		for i, act in quick do
-			local b = new("TextButton", {
-				Name = "Do_" .. tostring(act.id),
-				AutoButtonColor = false,
-				BackgroundColor3 = C.panel,
-				BorderSizePixel = 0,
-				Size = UDim2.new(1 / #quick, -4, 1, 0),
-				Text = string.upper(act.short or act.name),
-				FontFace = F.displayMed,
-				TextSize = 12,
-				TextWrapped = true,
-				TextColor3 = C.text,
-				LayoutOrder = i,
-				ZIndex = 5,
-				Parent = bar,
-			}, { Kit.corner(5), Kit.padding(2, 4, 2, 4) })
-			Motion.attach(b, { press = 0.95 })
-			-- what it gives, in the numbers this life would really get
-			local gives = ""
-			if act.scene then
-				gives = " A scene: what you choose there decides what it gives."
-			else
-				local words = {}
-				for _, c in DoTab.stakeChips(ctx, act.gains or (act.stakes and act.stakes.win), 5) do
-					table.insert(words, c.text)
-				end
-				if #words > 0 then
-					gives = (if act.stakes then " Win: " else " Gives ") .. table.concat(words, ", ") .. "."
-				end
+		})
+		local track = new("Frame", {
+			BackgroundColor3 = C.panel,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 132, 0, 47),
+			Size = UDim2.new(1, -146, 0, 4),
+			ZIndex = 3,
+			Parent = row,
+		}, { Kit.corner(3) })
+		new("Frame", {
+			BackgroundColor3 = if not alive then C.faint elseif bond >= 30 then C.good else C.crimsonHi,
+			BorderSizePixel = 0,
+			Size = UDim2.new(math.clamp(bond / 100, 0, 1), 0, 1, 0),
+			ZIndex = 3,
+			Parent = track,
+		}, { Kit.corner(3) })
+		-- what you can do with them this year, right here (the first three; tap the row for all)
+		local quick = {}
+		for _, act in rel.interactions or {} do
+			if #quick < 3 and act.enabled then
+				table.insert(quick, act)
 			end
-			Tip.attach(b, act.name, (act.desc or "") .. gives .. (if act.cost and act.cost > 0 then " Costs " .. tostring(act.cost) .. "." else ""))
-			b.Activated:Connect(function()
-				if act.clash then
-					-- a risk: the person's own sheet has the odds and the ways to go in
-					ctx.actions.openPerson(rel)
+		end
+		if alive and #quick > 0 then
+			-- (the words wrap to two short lines in a button, never "ASK ABOUT THEIR P...")
+			row.Size = UDim2.new(1, 0, 0, 106)
+			local bar = new("Frame", {
+				Name = "Quick",
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(8, 62),
+				Size = UDim2.new(1, -16, 0, 36),
+				ZIndex = 4,
+				Parent = row,
+			}, { Kit.list(6, Enum.FillDirection.Horizontal) })
+			for i, act in quick do
+				local b = new("TextButton", {
+					Name = "Do_" .. tostring(act.id),
+					AutoButtonColor = false,
+					BackgroundColor3 = C.panel,
+					BorderSizePixel = 0,
+					Size = UDim2.new(1 / #quick, -4, 1, 0),
+					Text = string.upper(act.short or act.name),
+					FontFace = F.displayMed,
+					TextSize = 12,
+					TextWrapped = true,
+					TextColor3 = C.text,
+					LayoutOrder = i,
+					ZIndex = 5,
+					Parent = bar,
+				}, { Kit.corner(5), Kit.padding(2, 4, 2, 4) })
+				Motion.attach(b, { press = 0.95 })
+				-- what it gives, in the numbers this life would really get
+				local gives = ""
+				if act.scene then
+					gives = " A scene: what you choose there decides what it gives."
 				else
-					ctx.actions.interact(rel.id, act.id)
+					local words = {}
+					for _, c in DoTab.stakeChips(ctx, act.gains or (act.stakes and act.stakes.win), 5) do
+						table.insert(words, c.text)
+					end
+					if #words > 0 then
+						gives = (if act.stakes then " Win: " else " Gives ") .. table.concat(words, ", ") .. "."
+					end
 				end
-			end)
+				Tip.attach(b, act.name, (act.desc or "") .. gives .. (if act.cost and act.cost > 0 then " Costs " .. tostring(act.cost) .. "." else ""))
+				b.Activated:Connect(function()
+					if act.clash then
+						-- a risk: the person's own sheet has the odds and the ways to go in
+						ctx.actions.openPerson(rel)
+					else
+						ctx.actions.interact(rel.id, act.id)
+					end
+				end)
+			end
 		end
 	end
 	if alive then
@@ -2041,9 +2094,15 @@ function SidePanel:drawFamily(body: Instance)
 	end
 	-- the people, by how they're yours
 	local shown = {}
+	-- (the closest first)
+	local people = table.clone(life.relations or {})
+	table.sort(people, function(x, y)
+		local bx, by = x.bond or 0, y.bond or 0
+		return if bx ~= by then bx > by else (tonumber(x.id) or 0) < (tonumber(y.id) or 0)
+	end)
 	for _, group in FAMILY_GROUPS do
 		local first = true
-		for _, rel in life.relations or {} do
+		for _, rel in people do
 			if group.kinds[rel.kind] and rel.alive then
 				if first then
 					first = false
@@ -2080,7 +2139,7 @@ function SidePanel:drawFamily(body: Instance)
 	if #(life.relations or {}) == 0 then
 		Kit.empty(body, "The people you meet go here.", nextOrder(), "year")
 	else
-		Kit.text({ Text = "Tap someone to spend time with them, ask for help, or make peace.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		Kit.text({ Text = "Tap someone to see all five steps, and everything you can do together.", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	end
 end
 

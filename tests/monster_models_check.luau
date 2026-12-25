@@ -476,6 +476,25 @@ do
 	check(#joints == 0, "no joint comes off its plain blocks, standing, walking, striking or enraged", joints)
 	check(#boxes == 0, "the box it is hit in is the body you see (no side off by more than a quarter)", boxes)
 	check(#worn == 0, "what it wears over its kind's model shows, and touches it", worn)
+	-- (its colours: the boss's own over its blocks are over its painted meshes too)
+	local pale, toned = {}, 0
+	for _, r in list do
+		if not r.own and (r.group == "keeper" or r.group == "place" or r.group == "mid") and not (ONLY and not ONLY[r.id]) then
+			local model = Stand.up(r)
+			local key = MonsterKit.keyOf(model)
+			local was, now = MonsterKit.design(r.kind), MonsterKit.design(key or r.kind)
+			local most = 0
+			for s, c in now.colours do
+				local o = was.colours[s]
+				most = math.max(most, math.abs(c[1] - o[1]) + math.abs(c[2] - o[2]) + math.abs(c[3] - o[3]))
+			end
+			toned += 1
+			if model:GetAttribute("MonsterTint") and most < 24 or r.group ~= "keeper" and not model:GetAttribute("MonsterTint") then
+				table.insert(pale, r.id .. " " .. tostring(key))
+			end
+		end
+	end
+	check(#pale == 0, string.format("its colours are on its meshes as on its blocks (%d looked at)", toned), pale)
 	-- (each of these measured on one that is broken on purpose)
 	local missed = {}
 	local row, over

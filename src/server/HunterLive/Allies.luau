@@ -813,6 +813,45 @@ function Allies.install(L: any): any
 		return took
 	end
 
+	-- the move an ally does together with the Hunter they're close to (Dungeon together): it's beside
+	-- them at once, and everything in front of the two of them takes it. -> how many
+	function Allies.joint(r: any, root: BasePart, more: number?): number
+		local p = rootOf(r)
+		if not p or not alive(r) or r.knocked then
+			return 0
+		end
+		pcall(function()
+			r.model:PivotTo(root.CFrame * CFrame.new(3.5, 0, 0))
+		end)
+		local from = root.Position
+		local target, near = nil, 40
+		for _, m in monstersNear(r, from, 40) do
+			local d = ((m.model.PrimaryPart :: BasePart).Position - from).Magnitude
+			if d < near then
+				target, near = m, d
+			end
+		end
+		local at = if target then (target.model.PrimaryPart :: BasePart).Position else from + flat(root.CFrame.LookVector) * 12
+		local upT, upSub = upOf(r)
+		local moves = upMovesFor(classOf(r), math.clamp(r.rank or 1, 1, 6), upSub, upT)
+		local spots, n = {}, 0
+		for _, m in monstersNear(r, at, 18) do
+			table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+			hit(r, m, base(r) * 7 * (more or 1), moves.G and moves.G.element)
+			n += 1
+		end
+		if classOf(r) == "healer" then
+			for _, f in friends(r, from, 34) do
+				if f.kind == "player" then
+					healPlayer({ hum = f.hum }, 0.3)
+				end
+			end
+		end
+		r.ultAt = os.clock() + Allies.ULT_EVERY
+		draw(r, moves.G, from, at, spots)
+		return n
+	end
+
 	-- knocked party members near a point get up (a healer's revive move, a healer ally's ultimate)
 	function Allies.reviveNear(pos: Vector3, radius: number, share_: number?): number
 		local n = 0

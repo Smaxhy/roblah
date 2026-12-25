@@ -688,6 +688,12 @@ function HunterLive.install(S)
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
+		-- (moves taught by somebody close: Games/BitLeveling/Bonds)
+		if life and type(life.bn) == "table" and type(life.bn.moves) == "table" then
+			for id in life.bn.moves do
+				set["@taught_" .. id] = true
+			end
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -707,7 +713,7 @@ function HunterLive.install(S)
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
-		if ab.class == class or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
+		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
 		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
@@ -2182,7 +2188,8 @@ function HunterLive.install(S)
 	local Str: any = {} -- (strings: what a string does to a foe and to its Hunter, filled in further down)
 	local function strikePlayer(m: any, victim: Player, amount: number): number
 		if not S.sessions[victim] or not S.sessions[victim].openingFinished then return 0 end
-		if m and m.reefHunt and not m.only("player",victim) then return 0 end
+		-- (whoever fights only those it was sent against: its wide blows pass over everybody else too)
+		if m and m.only and not m.only("player",victim) then return 0 end
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -2333,7 +2340,7 @@ function HunterLive.install(S)
 		end
         if amount>0 then
             combat(victim)
-            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil }
+            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, name = m and m.model and m.model.Name or nil }
         end
         h:TakeDamage(amount)
 		if D then
@@ -2992,6 +2999,7 @@ function HunterLive.install(S)
 				return mod.reviveNear(pos, radius, share)
 			end
 			Npcs.hurtAlly = mod.hurt
+			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
 			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
 			Npcs.hunters = NpcHuntersLib.install({ Npcs = Npcs, MonsterAI = Npcs.MonsterAI, fx = fx })
@@ -3082,6 +3090,12 @@ function HunterLive.install(S)
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
 			up = function(): any
 				return Up
+			end,
+			street = function(): any
+				return S.HunterLive.crownStreet
+			end,
+			notice = function(p: Player, n: any)
+				pcall(S.pushTo, p, { notice = n })
 			end,
 			arena = function(): any
 				return Ar
@@ -5874,7 +5888,9 @@ function HunterLive.install(S)
   if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
   local hb=Map.harbour and Map.harbour.places or {}
-  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  local out={ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  for name,at in S.guildHallPlaces or {} do out.places[name]=at end -- (the guilds' halls: GuildDoors)
+  return out
  end
  function handlers.hwLive(_player)
 		local list = {}
@@ -6600,7 +6616,7 @@ function HunterLive.install(S)
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
 			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
 			dungeons = D, arena = Ar, progress = Prog, events = Ev, gates = GA, RANK_DMG = Scaling.units(),
-			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking,
+			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking, refreshSpeed = refreshSpeed,
 			leaveHome = function(player: Player)
 				if S.leaveResidence then
 					pcall(S.leaveResidence, player)
@@ -6610,7 +6626,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

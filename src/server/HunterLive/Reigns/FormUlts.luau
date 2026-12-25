@@ -19,7 +19,10 @@ function FormUlts.install(P: any, H: any, T: any, _R: any, F: any)
 		if a and os.clock() - a.t < 0.8 then
 			return H.aimPoint(a.aim, pos, P.facing(c), range)
 		end
-		return pos + P.facing(c) * math.min(range, 24)
+		-- (nobody pointing: on the foe nearest in front, as a phone's aim does it)
+		local m = P.picked(c, nil, range)
+		local mp = m and H.monsterPos(m)
+		return if mp then V(mp.X, pos.Y, mp.Z) else pos + P.facing(c) * math.min(range, 24)
 	end
 	F.aimed = aimed
 
@@ -41,14 +44,14 @@ function FormUlts.install(P: any, H: any, T: any, _R: any, F: any)
 				T.safe(c, 0.3)
 				c.say("raise", { at = pos, dir = look, to = pos + look * ab.range, k = 1 })
 				c.after(0.24, function()
-					c.all(H.along(pos, look, ab.range, ab.width), 0.3, pos)
+					c.all(H.along(pos, look, ab.range, ab.width), 0.25, pos)
 					c.say("fall", { at = pos, dir = look, to = pos + look * ab.range, radius = ab.width })
 				end)
 			elseif k == 2 then
 				T.safe(c, 0.45)
 				c.say("raise", { at = pos, dir = look, k = 2, radius = ab.radius })
 				c.after(0.16, function()
-					c.all(H.monstersIn(c.root.Position, ab.radius), 0.27, c.root.Position, true)
+					c.all(H.monstersIn(c.root.Position, ab.radius), 0.23, c.root.Position, true)
 					c.say("round", { at = c.root.Position, dir = look, radius = ab.radius })
 				end)
 			else
@@ -61,7 +64,7 @@ function FormUlts.install(P: any, H: any, T: any, _R: any, F: any)
 						local dest = c.root.Position + off.Unit * H.clearDistance(c.root.Position, off.Unit, off.Magnitude - 3)
 						c.ch:PivotTo(CFrame.lookAt(dest, dest + off.Unit))
 					end
-					c.all(H.monstersIn(at, ab.radius * 1.15), 0.43, at)
+					c.all(H.monstersIn(at, ab.radius * 1.15), 0.37, at)
 					c.say("crash", { at = at, dir = look, radius = ab.radius * 1.15 })
 				end)
 			end
