@@ -9,6 +9,8 @@
 		lune run tools/ui/screens -- --device phone       one device (pc | phone | wide | tablet)
 		lune run tools/ui/screens -- --states hud,death   only these (prefixes work; the states
 		                                                  before them still run, unsaved)
+		lune run tools/ui/screens -- --states enter-gate --only       nothing before them: for the
+		                                                  ones that stand on their own
 		lune run tools/ui/screens -- --pack Emberhold     another pack (the kit's other game)
 		lune run tools/ui/screens -- --png                also draw PNGs (node + Playwright)
 		lune run tools/ui/screens -- --list               the states, in order
@@ -100,8 +102,10 @@ if deviceArg == "all" or string.find(deviceArg, ",", 1, true) then
 				table.insert(childArgs, args[key])
 			end
 		end
-		if args.png then
-			table.insert(childArgs, "--png")
+		for _, key in { "png", "only" } do
+			if args[key] then
+				table.insert(childArgs, "--" .. key)
+			end
 		end
 		local r = process.exec("lune", childArgs, { stdio = "inherit" })
 		if not r.ok then
@@ -141,7 +145,7 @@ end
 Rig.run(h, function()
 	for i = 1, lastWanted do
 		local s = STATES[i]
-		if not forPack(s) then
+		if not forPack(s) or (args.only and not isWanted(s.name)) then
 			continue
 		end
 		if i > 1 then

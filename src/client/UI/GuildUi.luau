@@ -285,6 +285,11 @@ end
 
 function GuildUi.crest(card: any, size: number?): Frame
 	local s = size or 40
+	-- (a guild of the world wears its own logo, from the same kit a player's guild picks from)
+	local own = card and card.id and require(script.Parent:WaitForChild("GuildPage") :: any).logo(card, s)
+	if own then
+		return own
+	end
 	local c1 = rgb(card and card.color, C.accent)
 	local c2 = rgb(card and card.color2, C.panelLo)
 	local shape = (card and card.crest and card.crest.shape) or "shield"

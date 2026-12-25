@@ -240,6 +240,63 @@ function P.turf(def: any): string?
 	return if list then list[hashOf(def.id .. ":turf") % #list + 1] else nil
 end
 
+-- (the names on the city's own signs: server/HunterLive/Map.DISTRICTS)
+P.STREET_NAMES = {
+	guild = "the Guild Quarter", downtown = "Downtown", hillside = "Hillside", market = "Market Street", harbor = "Harbor Yards",
+	river = "Riverside", southbank = "South Bank", park = "Grand Park", newtown = "New Town",
+}
+
+-- ── friends and rivals ───────────────────────────────────────────────────────
+-- rivals are written down (GuildList); friends are guilds of the same country that are nobody's
+-- rival there, near it in size, two or three each, and it goes both ways. In a guild, its friends
+-- take a smaller fee for a Gate they hold, and its rivals a bigger one (Guilds.gateFee).
+local friends: { [string]: { string } }? = nil
+local STEP = { small = 1, mid = 2, major = 3, top = 4 }
+local function rivalsOf(a: any, b: any): boolean
+	return table.find(a.rivals or {}, b.id) ~= nil or table.find(b.rivals or {}, a.id) ~= nil
+end
+local function friendsMade(): { [string]: { string } }
+	local out: { [string]: { string } } = {}
+	local pairs_ = {}
+	for i, a in LIST do
+		out[a.id] = {}
+		for j = i + 1, #LIST do
+			local b = LIST[j]
+			if a.country == b.country and not rivalsOf(a, b) and math.abs(STEP[a.tier] - STEP[b.tier]) <= 1 then
+				table.insert(pairs_, { a = a.id, b = b.id, n = hashOf(a.id .. "&" .. b.id) - (if a.home == b.home then 4e8 else 0) })
+			end
+		end
+	end
+	table.sort(pairs_, function(x, y)
+		if x.n ~= y.n then
+			return x.n < y.n
+		end
+		return x.a .. x.b < y.a .. y.b
+	end)
+	for most = 1, 2 do
+		for _, p in pairs_ do
+			if #out[p.a] < most and #out[p.b] < most then
+				table.insert(out[p.a], p.b)
+				table.insert(out[p.b], p.a)
+			end
+		end
+	end
+	return out
+end
+function P.friends(def: any): { string }
+	friends = friends or friendsMade()
+	return (friends :: any)[def.id] or {}
+end
+-- "friend" | "rival" | nil: how two guilds stand to each other
+function P.tie(a: any, b: any): string?
+	if not a or not b or a.id == b.id then
+		return nil
+	elseif rivalsOf(a, b) then
+		return "rival"
+	end
+	return if table.find(P.friends(a), b.id) then "friend" else nil
+end
+
 -- ── the team it sends to a Gate ──────────────────────────────────────────────
 -- the ones whose rank fits it best: never the newest recruit into a high one, the master only
 -- into the highest the guild takes

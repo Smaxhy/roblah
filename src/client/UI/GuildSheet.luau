@@ -27,6 +27,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local GuildUi = require(script.Parent:WaitForChild("GuildUi"))
+local GuildPage = require(script.Parent:WaitForChild("GuildPage"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
@@ -48,12 +49,16 @@ local CITY = {
 }
 local TIERS = { { "top", "TOP GUILDS" }, { "major", "MAJOR GUILDS" }, { "mid", "MID-SIZE GUILDS" }, { "small", "SMALL GUILDS" } }
 local WHERE = { { "all", "EVERYWHERE" }, { "here", "YOUR CITY" }, { "country", "THE COUNTRY" }, { "abroad", "ABROAD" } }
-local LETTERS = { "E", "D", "C", "B", "A", "S" }
 local OUTCOMES = {
 	cleared = "cleared", break_contained = "broke, contained", break_spread = "broke and spread", zone_lost = "the area was lost",
 	red_survivors = "turned red, survivors", red_lost = "turned red, nobody came out", double_survivors = "a Double Dungeon, survivors",
 	double_lost = "a Double Dungeon",
 }
+
+local function capital(text: any): string
+	local s = tostring(text)
+	return string.upper(string.sub(s, 1, 1)) .. string.sub(s, 2)
+end
 
 function GuildSheet.close()
 	if open then
@@ -100,7 +105,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local g = view.guild
 		if g then
-			sub.Text = string.format('<font color="#%s"><b>%s</b></font> · %s · %s', GuildUi.rgb(g.color, C.accent):ToHex(), g.name, g.tierName, g.rankName)
+			sub.Text = string.format('<font color="#%s"><b>%s</b></font> · %s · %s', GuildUi.rgb(g.color, C.accent):ToHex(), capital(g.name), g.tierName, g.rankName)
 		else
 			sub.Text = (if view.rank then string.format("%s-rank Hunter · no guild", view.rank) else "Not a Hunter") .. (if view.applying then " · applying to " .. view.applying else "")
 		end
@@ -123,7 +128,24 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.caps({ Name = "Section", Text = text, TextSize = 12, FontFace = F.display, TextColor3 = C.sub, LayoutOrder = order, Size = UDim2.new(1, 0, 0, 22), Parent = body })
 	end
 
-	local function showMine()
+	local function byId(id: string): any?
+		for _, g in (view and view.directory) or {} do
+			if g.id == id then
+				return g
+			end
+		end
+		return nil
+	end
+	-- (where its hall is, and the streets it looks after)
+	local function where(def: any): string
+		local P = GuildPage.People()
+		local d = P and P.byId[def.id]
+		local turf = d and P.turf(d)
+		return "Its hall: " .. tostring(def.hq) .. (if turf then "\nIts streets: " .. P.STREET_NAMES[turf] else "")
+	end
+	local showPage: (id: string) -> ()
+	local showMine: () -> ()
+	showMine = function()
 		clear()
 		leaveArmed = false
 		if not view then
@@ -143,34 +165,29 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local _, words = GuildUi.entry(body, 1, color, 64, function(slot)
 			GuildUi.crest(g, 64).Parent = slot
 		end)
-		Kit.text({ Text = g.name, FontFace = F.title, TextSize = 22, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.25), LayoutOrder = 1, Parent = words })
+		Kit.text({ Text = capital(g.name), FontFace = F.title, TextSize = 22, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.25), LayoutOrder = 1, Parent = words })
 		local tags = GuildUi.buttonRow(words, 2)
 		GuildUi.pill(tags, g.tierName, TIER_COLORS[g.tier] or C.accent, 1)
 		GuildUi.pill(tags, CITY[g.home] or g.home, C.sub, 2)
 		GuildUi.pill(tags, string.format("%d members", g.members or 0), C.sub, 3)
 		Kit.text({ Text = '"' .. tostring(g.motto) .. '"', FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, Parent = words })
 		-- your place in it
-		section("Your rank", 2)
-		local ladder = new("Frame", { Name = "Ladder", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 3, Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(0.2, -5, 0, 44), CellPadding = UDim2.fromOffset(6, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
-		})
-		for i, name in g.ranks or {} do
-			local on = i == g.rank
-			local past = i < (g.rank or 0)
-			local cell = new("TextLabel", {
-				Name = "Rank" .. i,
-				BackgroundColor3 = if on then color else C.panelHi,
-				BackgroundTransparency = if on then 0.1 elseif past then 0.5 else 0.2,
-				Text = string.upper(name),
-				TextWrapped = true,
-				TextColor3 = if on then C.panelLo elseif past then color else C.faint,
-				FontFace = F.display,
-				TextSize = 12,
-				LayoutOrder = i,
-				Parent = ladder,
-			}, { Kit.corner(5), Kit.stroke(if on or past then color else C.stroke, 1, if on then 0 else 0.5), Kit.padding(2, 4, 2, 4) })
-			local _ = cell
-		end
+		section("Its people", 1.1)
+		GuildPage.people(body, GuildUi.static(g.id), 1.2, { narrow = narrow, known = g.people })
+		section("Your place in it", 2)
+		GuildPage.steps(body, g, 3, { narrow = narrow, color = color, ask = function()
+			local ok, res = pcall(call, "gdRise")
+			if not ok or not res or not res.ok then
+				if opts.toast then
+					opts.toast((ok and res and res.error) or "That didn't work. Try again.")
+				end
+				return
+			end
+			apply(res)
+			if open == frame then
+				showMine()
+			end
+		end })
 		local info = HunterUi.row(body, 4, nil)
 		Kit.padding(10, 12, 10, 12).Parent = info
 		Kit.list(6).Parent = info
@@ -195,47 +212,13 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.text({ Text = "Raided by " .. g.short .. ": " .. (OUTCOMES[gt.outcome or ""] or tostring(gt.outcome or "?")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = w })
 			end
 		end
-		-- its people
-		section("Its people", 7)
-		local people = {}
-		table.insert(people, { name = g.master.name, role = "Guild master · " .. tostring(g.master.role), rank = g.master.rank, class = g.master.class })
-		for _, o in g.officers or {} do
-			table.insert(people, { name = o.name, role = "Officer · " .. tostring(o.role), rank = o.rank, class = o.class })
-		end
-		local met = {}
-		for _, p in g.people or {} do
-			met[p.name] = p
-		end
-		for i, p in people do
-			local known = met[p.name]
-			local _, w = GuildUi.entry(body, 7 + i / 100, nil, 30, function(slot)
-				HunterUi.rankBadge(p.rank or 1, 30).Parent = slot
+		section("What it has done", 7.2)
+		if g.page then
+			GuildPage.record(body, g.page, 7.3, color, narrow)
+			GuildPage.ties(body, g.page, 8, byId, function(id)
+				m.setTab("directory")
+				showPage(id)
 			end)
-			Kit.text({ Text = p.name .. (if known then string.format("  ·  bond %d", known.bond or 0) else "  ·  not met yet"), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if known then C.text else C.sub, LayoutOrder = 1, Parent = w })
-			Kit.text({ Text = p.role, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = w })
-		end
-		for i, p in g.people or {} do
-			local listed = false
-			for _, q in people do
-				if q.name == p.name then
-					listed = true
-				end
-			end
-			if not listed then
-				local _, w = GuildUi.entry(body, 7.5 + i / 100, nil, 30, function(slot)
-					HunterUi.rankBadge(p.rank or 1, 30).Parent = slot
-				end)
-				Kit.text({ Text = string.format("%s  ·  bond %d", p.name, p.bond or 0), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = w })
-				Kit.text({ Text = tostring(p.work or "A member you've met"), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = w })
-			end
-		end
-		-- its name over the years, and who it's up against
-		local standing = new("Frame", { Name = "Standing", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 8, Parent = body }, { Kit.list(6) })
-		Kit.caps({ Name = "Section", Text = "Its reputation", TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 22), Parent = standing })
-		local repBox = new("Frame", { Name = "Reputation", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 96), LayoutOrder = 2, Parent = standing }, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
-		GuildUi.trend(repBox, g.trend, color, UDim2.fromScale(1, 1), { labels = true })
-		if #(g.rivals or {}) > 0 then
-			GuildSheet._rivals(standing, g.rivals, 3)
 		end
 		-- its story
 		section("Its story", 9)
@@ -243,7 +226,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.padding(10, 12, 10, 12).Parent = story
 		Kit.list(6).Parent = story
 		Kit.text({ Text = tostring(g.history), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = story })
-		Kit.text({ Text = "Headquarters: " .. tostring(g.hq), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = story })
+		Kit.text({ Text = where(g), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = story })
 		Kit.text({ Text = "Good at: " .. table.concat(g.specialty or {}, ", "), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = story })
 		local row = GuildUi.buttonRow(body, 11)
 		if opts.openAlerts then
@@ -275,14 +258,6 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end)
 	end
 
-	local function byId(id: string): any?
-		for _, g in (view and view.directory) or {} do
-			if g.id == id then
-				return g
-			end
-		end
-		return nil
-	end
 	local function chip(parent: Instance, name: string, text: string, on: boolean, color: Color3, order: number, onClick: () -> ())
 		local b = new("TextButton", {
 			Name = name,
@@ -311,8 +286,6 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end)
 		return row
 	end
-	local showPage: (id: string) -> ()
-
 	-- a crest on the wall: the crest, its short name, its grade, its tier's colour
 	local function tile(parent: Instance, g: any, order: number)
 		local color = GuildUi.rgb(g.color, C.accent)
@@ -465,38 +438,6 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 	end
 
-	-- the rivals: their crests, each opening its page
-	GuildSheet._rivals = function(parent: Instance, rivals: { string }, order: number)
-		local block = new("Frame", { Name = "RivalsBlock", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = parent }, { Kit.list(6) })
-		Kit.caps({ Name = "Section", Text = "Its rivals", TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 22), Parent = block })
-		local row = new("Frame", { Name = "Rivals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = block })
-		local l = new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
-		pcall(function()
-			(l :: any).Wraps = true
-		end)
-		for i, id in rivals do
-			local rg = byId(id)
-			if rg then
-				local b = new("TextButton", { Name = "Rival_" .. id, AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(170, 52), BackgroundColor3 = C.panelHi, LayoutOrder = i, Parent = row }, {
-					Kit.corner(8),
-					Kit.stroke(Theme.tint.red, 1, 0.5),
-				})
-				local cr = GuildUi.crest(rg, 40)
-				cr.Position = UDim2.fromOffset(6, 6)
-				cr.Parent = b
-				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 8), Size = UDim2.new(1, -58, 0, 18), Text = tostring(rg.short), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, Parent = b })
-				new("TextLabel", { Name = "Tier", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 27), Size = UDim2.new(1, -58, 0, 14), Text = string.upper(tostring(rg.tierName)) .. " · " .. LETTERS[math.clamp(rg.grade or 1, 1, 6)], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 12, TextColor3 = TIER_COLORS[rg.tier] or C.sub, Parent = b })
-				Motion.attach(b :: any, { sound = "confirm" })
-				b.Activated:Connect(function()
-					Motion.run(b, function()
-						m.setTab("directory")
-						showPage(id)
-					end)
-				end)
-			end
-		end
-	end
-
 	-- a guild's PAGE
 	showPage = function(id: string)
 		local g = byId(id)
@@ -530,7 +471,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local hw = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(cs + 26, 10), Size = UDim2.new(1, -(cs + 36), 1, -20), Parent = head }, {
 			new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
-		new("TextLabel", { Name = "GuildName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 22 else 28), Text = tostring(g.name), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, FontFace = F.title, TextColor3 = Color3.new(1, 1, 1), LayoutOrder = 1, Parent = hw }, { new("UITextSizeConstraint", { MaxTextSize = if narrow then 22 else 28 }) })
+		new("TextLabel", { Name = "GuildName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 22 else 28), Text = capital(g.name), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, FontFace = F.title, TextColor3 = Color3.new(1, 1, 1), LayoutOrder = 1, Parent = hw }, { new("UITextSizeConstraint", { MaxTextSize = if narrow then 22 else 28 }) })
 		local tags = new("Frame", { Name = "Tags", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = hw }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
@@ -585,50 +526,25 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		elseif g.why then
 			Kit.text({ Name = "Why", Text = g.why, FontFace = F.uiMedium, TextSize = 12, TextColor3 = GuildUi.AMBER, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 1, Parent = buttons })
 		end
-		-- its master (their figure) and officers, beside its reputation
-		section("Who runs it", po())
-		local leaders = new("Frame", { Name = "Leaders", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = po(), Parent = body })
-		local pw = if narrow then 116 else 132
-		local ph = if narrow then 156 else 176
-		local fig = new("Frame", { Name = "Master", BackgroundColor3 = C.panelLo, Size = UDim2.fromOffset(pw, ph), Parent = leaders }, { Kit.corner(10), Kit.stroke(color, 1, 0.45) })
-		local master = g.master or {}
-		-- (head to feet, the way every named person is drawn: GuildUi.masterLook, GuildUi.figure)
-		GuildUi.figure(fig, GuildUi.masterLook(st.id and st or id, master), { name = "MasterPortrait", size = UDim2.new(1, -8, 1, -44), aspect = (pw - 8) / (ph - 44), position = UDim2.fromOffset(4, 4), zIndex = 2, cornerRadius = 8 })
-		-- (their name and rank under the figure, at a size you can read: a long name wraps)
-		local caption = new("Frame", { Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -5), Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 3, Parent = fig }, { Kit.list(2) })
-		new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = tostring(master.name or "?"), FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 3, Parent = caption })
-		new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 13), Text = string.format("MASTER · %s-RANK", LETTERS[math.clamp(master.rank or 1, 1, 6)]), FontFace = F.display, TextSize = 12, TextColor3 = Theme.rankColor(master.rank or 1), LayoutOrder = 2, ZIndex = 3, Parent = caption })
-		local side = new("Frame", { Name = "Side", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 12, 0), Size = UDim2.new(1, -(pw + 12), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = leaders }, { Kit.list(6) })
-		local repBox = new("Frame", { Name = "Reputation", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 92), LayoutOrder = 1, Parent = side }, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
-		GuildUi.trend(repBox, g.trend, color:Lerp(Color3.new(1, 1, 1), 0.15), UDim2.fromScale(1, 1), { labels = true, short = narrow })
-		for i, off in st.officers or {} do
-			if i > 3 then
-				break
+		-- its people, standing there; then what it has done (from the server, a moment later)
+		section("Its people", po())
+		GuildPage.people(body, st, po(), { narrow = narrow, known = g.known })
+		section("What it has done", po())
+		local doneAt, tiesAt = po(), po()
+		local waiting = new("Frame", { Name = "Waiting", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 158 else 76), LayoutOrder = doneAt, Parent = body })
+		task.spawn(function()
+			local ok, res = pcall(call, "gdPage", { id = id })
+			if open ~= frame or paged ~= id or not waiting.Parent then
+				return
 			end
-			-- (the name and the role wrap, and the row grows: nothing is cut)
-			local r = new("Frame", { Name = "Officer", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 + i, Parent = side }, { Kit.corner(5), new("UIPadding", { PaddingBottom = UDim.new(0, 7) }) })
-			local rb = HunterUi.rankBadge(off.rank or 1, 22)
-			rb.Position = UDim2.fromOffset(6, 4)
-			rb.Parent = r
-			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(34, 7), Size = UDim2.new(1, -40, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, RichText = true, Text = string.format('%s <font color="#9aa6c0">· %s</font>', tostring(off.name), tostring(off.role or "Officer")), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, Parent = r })
-		end
-		-- the people you know there
-		section(string.format("People you know there · %d", #(g.known or {})), po())
-		if #(g.known or {}) == 0 then
-			note("People you know who work there go here.", po())
-		else
-			local wall = new("Frame", { Name = "Known", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = po(), Parent = body }, {
-				new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 156 else 200, 40), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			for i, k in g.known do
-				local r = new("Frame", { Name = "Person", BackgroundColor3 = C.panelHi, LayoutOrder = i, Parent = wall }, { Kit.corner(8) })
-				local rb = HunterUi.rankBadge(k.rank or 1, 26)
-				rb.Position = UDim2.fromOffset(6, 7)
-				rb.Parent = r
-				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(38, 3), Size = UDim2.new(1, -44, 0, 18), Text = tostring(k.name), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, Parent = r })
-				new("TextLabel", { Name = "Bond", BackgroundTransparency = 1, Position = UDim2.fromOffset(38, 20), Size = UDim2.new(1, -44, 0, 14), Text = string.format("bond %d", k.bond or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, Parent = r })
+			waiting:Destroy()
+			if ok and res and res.page then
+				GuildPage.record(body, res.page, doneAt, color, narrow)
+				GuildPage.ties(body, res.page, tiesAt, byId, showPage)
+			else
+				Kit.note(body, "Its record isn't here right now. Open the page again.", doneAt)
 			end
-		end
+		end)
 		-- its Gates you've seen
 		section(string.format("Its Gates you've seen · %d", #(g.gates or {})), po())
 		if #(g.gates or {}) == 0 then
@@ -642,10 +558,6 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.text({ Text = OUTCOMES[gt.outcome or ""] or tostring(gt.outcome or "?"), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = w })
 			end
 		end
-		-- its rivals
-		if #(g.rivals or {}) > 0 then
-			GuildSheet._rivals(body, g.rivals, po())
-		end
 		-- its story
 		section("Its story", po())
 		local story = HunterUi.row(body, po(), nil)
@@ -655,7 +567,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Kit.text({ Text = tostring(st.history), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = story })
 		end
 		if st.hq then
-			Kit.text({ Text = "Headquarters: " .. tostring(st.hq), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = story })
+			Kit.text({ Text = where(st), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = story })
 		end
 		Kit.text({ Text = "Good at: " .. table.concat(g.specialty or {}, ", "), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = story })
 		pcall(function()

@@ -2266,6 +2266,21 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		-- (a Hunter with nothing else to go on wears their class's outfit for their rank:
 		-- the client's Looks.classPreset(class, rank))
 	end
+	-- (a guild's own people wear its uniform, the same on the street, on its page and in a Gate)
+	if def == nil and type(rel.guild) == "string" and not civ then
+		local guilds = sim.pack.hunterWorld and sim.pack.hunterWorld.guilds
+		local g = guilds and guilds.people and guilds.byId[rel.guild]
+		if g then
+			local full = rel.first .. (if type(rel.last) == "string" and rel.last ~= "" then " " .. rel.last else "")
+			local part = "member"
+			for _, m in guilds.people.members(g) do
+				if m.name == full then
+					part = m.part
+				end
+			end
+			preset, overrides = nil, guilds.people.uniform(g, rel.class, part)
+		end
+	end
 	return {
 		preset = preset,
 		overrides = overrides,
