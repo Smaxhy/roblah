@@ -415,7 +415,7 @@ Scaling.RED_FOREST = {
 -- than three get half of three's. Two ranks over is nobody's fair fight: no help.
 Scaling.UNDERDOG = {
 	allies = { hp = { 1, 0.83, 0.6, 0.61, 0.56, 0.55 }, dmg = { 1, 0.79, 0.8, 0.78, 0.74, 0.69 } },
-	two = { hp = { 1, 1, 0.82, 0.75, 0.79, 0.76 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
+	two = { hp = { 1, 1.08, 0.86, 0.76, 0.86, 0.82 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
 	three = { hp = { 1, 1, 0.86, 0.82, 0.78, 0.75 }, dmg = { 1, 0.95, 0.96, 0.82, 0.92, 0.94 } },
 }
 function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
@@ -433,7 +433,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 67, 59, 73, 99, 115, 104 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
