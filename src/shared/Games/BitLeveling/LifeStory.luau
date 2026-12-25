@@ -1001,7 +1001,35 @@ function LS.install(pack: any): any
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
-	local STORY = { "ws_salt_", "lc_", "mem_", "rt_" }
+	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost" }
+	-- (a card about somebody close, Bonds: it takes the room that's left once everything that was due has
+	-- had its turn, and none at all in a year with a card in line that can open or shut a door. A door is
+	-- what makes this life another one. After three years in line it has its turn all the same, and after
+	-- five it's let go: Bonds deals it again if the two of you are still where it finds you. The day
+	-- somebody Bound dies waits for nothing)
+	local GIVES_WAY = { "bn_" }
+	local function has(t: any, depth: number): boolean
+		if type(t) ~= "table" or depth > 6 then
+			return false
+		end
+		if type(t.door) == "table" then
+			return true
+		end
+		for _, v in t do
+			if has(v, depth + 1) then
+				return true
+			end
+		end
+		return false
+	end
+	-- (asked in play, not at load: Ways hangs most of the doors on the cards after this file is done)
+	local opens: { [string]: boolean } = {}
+	function api.opensDoor(id: string): boolean
+		if opens[id] == nil then
+			opens[id] = byId[id] ~= nil and has(byId[id].choices, 0)
+		end
+		return opens[id]
+	end
 	local GATES = { "hw_", "bl_practice_", "ws_inv_", "ws_far_", "jr_cr_", "tq_beast_" }
 	local TIMED = { "tq_year_", "ws_case_", "ws_far_", "arc_" } -- (they say how long it's been)
 	local FLAVOUR = { "vi_", "vn_", "vb_", "vg_", "ve_", "vw_", "vj_", "acx_" }
@@ -1018,7 +1046,7 @@ function LS.install(pack: any): any
 		return any(id, GATES) and not (starts(id, "ws_far_") and string.find(id, "_thanks", 1, true) ~= nil)
 	end
 	function api.isOwn(id: string): boolean
-		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_" })
+		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_" })
 	end
 	-- a Gate card that isn't coming: the year forgets it was about to
 	local function dropGate(life: any, id: string)
@@ -1097,7 +1125,8 @@ function LS.install(pack: any): any
 		if not ls or not life.alive or #life.queue == 0 then
 			return
 		end
-		local must, story, due, gates, chance, loops = {}, {}, {}, {}, {}, {}
+		local must, story, due, gates, chance, loops, close = {}, {}, {}, {}, {}, {}, {}
+		local door = false
 		local gone, line = {}, {} :: { [string]: boolean }
 		local big = false
 		local deals = ls.wait or {}
@@ -1113,6 +1142,7 @@ function LS.install(pack: any): any
 				continue
 			end
 			seen[id] = true
+			door = door or api.opensDoor(id)
 			-- (a card whose time has gone, or the twin of one that came: it used to stand in line for
 			-- years, take a year's place, and then not come at all. It gets one more year, then goes)
 			if not any(id, MUST) and not api.asksGate(id) and not isLoop(id) and not stillFits(sim, life, e) then
@@ -1138,6 +1168,8 @@ function LS.install(pack: any): any
 				table.insert(must, id)
 			elseif any(id, STORY) then
 				table.insert(story, id)
+			elseif any(id, GIVES_WAY) then
+				table.insert(close, id)
 			elseif isLoop(id) then
 				table.insert(loops, id)
 			elseif (e.weight or 10) <= 0 then
@@ -1163,6 +1195,9 @@ function LS.install(pack: any): any
 			local e = byId[id]
 			-- (a small thing that has waited four years has had its moment)
 			if n > 4 and any(id, FLAVOUR) then
+				return
+			end
+			if n > 5 and any(id, GIVES_WAY) and not any(id, STORY) then
 				return
 			end
 			if e and life.gw and life.gw.byEvent and life.gw.byEvent[id] then
@@ -1245,6 +1280,12 @@ function LS.install(pack: any): any
 				later(id)
 			end
 		end
+		for i = #close, 1, -1 do
+			if room > 0 and (deals[close[i]] or 0) >= 3 then
+				room -= 1
+				table.insert(out, table.remove(close, i) :: string)
+			end
+		end
 		for _, id in story do
 			if room > 0 then
 				room -= 1
@@ -1313,6 +1354,14 @@ function LS.install(pack: any): any
 		end
 		for _, id in due do
 			if room > 0 then
+				room -= 1
+				table.insert(out, id)
+			else
+				later(id)
+			end
+		end
+		for _, id in close do
+			if room > 0 and not door then
 				room -= 1
 				table.insert(out, id)
 			else

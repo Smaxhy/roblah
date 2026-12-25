@@ -36,9 +36,10 @@ local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi, max, min, clamp, floor = math.cos, math.sin, math.pi, math.max, math.min, math.clamp, math.floor
 local line, flat, round = X.line, X.flat, X.round
 
--- how much bigger a move of a higher rank stands (its tier 1..6)
+-- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
+-- small arts filled less of the screen than the grass)
 local function grow(P: any): number
-	return 1 + 0.1 * ((P.tier or 1) - 1)
+	return 1.12 + 0.076 * ((P.tier or 1) - 1)
 end
 local function across(d: Vector3): Vector3
 	return V(-d.Z, 0, d.X)
@@ -560,7 +561,7 @@ end
 SHAPE.projectile = function(P, list, wait, k)
 	FxBody.muzzle(P, P.at, P.dir, k)
 	lands(P, list, wait, k, function(at, q)
-		FxBody.touch(P, at, max(5, P.R * 0.7), q)
+		FxBody.touch(P, at, max(if q >= k and P.fig then 6.5 else 5, P.R * 0.7), q)
 	end)
 end
 SHAPE.volley, SHAPE.barrage, SHAPE.chain, SHAPE.piercer = SHAPE.projectile, SHAPE.projectile, SHAPE.projectile, SHAPE.projectile
@@ -620,7 +621,23 @@ SHAPE.field = function(P, list, wait, k)
 		end
 	end)
 end
-SHAPE.implode, SHAPE.bind, SHAPE.curse, SHAPE.wall = SHAPE.field, SHAPE.field, SHAPE.field, SHAPE.field
+SHAPE.implode, SHAPE.bind, SHAPE.curse = SHAPE.field, SHAPE.field, SHAPE.field
+-- it stands up across the way: tall ones in the middle first, then out to the sides
+SHAPE.wall = function(P, list, _wait, k)
+	local d = flat(P.dir)
+	local at = list[1] or P.to
+	if (at - P.at).Magnitude < 4 then
+		at = P.at + d * 6
+	end
+	local side, W = across(d), clamp(P.R, 6, 12)
+	local g = at - UP * (at.Y - P.at.Y + 2.4)
+	local n = if P.low or not P.me then 2 else 3
+	for i = -n, n do
+		local u = i / n
+		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (7.6 - math.abs(u) * 2.4) + d * 0.4, (2.9 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
+	end
+	FxBody.sweep(P, CFrame.lookAt(g + UP * 1.2, g + UP * 1.2 + d), W * 0.9, 0.3, k * 0.8)
+end
 -- on whoever makes it
 SHAPE.ward = function(P, _list, _wait, k)
 	FxBody.ward(P, function()

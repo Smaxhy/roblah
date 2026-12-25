@@ -7,7 +7,7 @@
 
 	GO IN and WAIT FOR A FRIEND stay at the foot; the rest scrolls on a small screen.
 
-	gate  = { rank, danger, place, holder = { name, short, color, logo, mine }?, fee?, keep? }
+	gate  = { rank, danger, place, under = { stat, have, usual }?, holder = { name, short, color, logo, mine }?, fee?, keep? }
 	bring = { max, guild, now = { key }, list = { { key, name, rank, class, role } } } or nil
 
 	The Gate and its danger; the guild that holds it, by its crest, its fee and what you keep; and
@@ -18,6 +18,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
+local HunterUi = require(script.Parent.HunterUi)
 
 local EnterGate = {}
 
@@ -51,6 +52,11 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 	new("TextLabel", { Name = "Rank", BackgroundColor3 = Theme.rankColor(gate.rank), BorderSizePixel = 0, Size = UDim2.fromOffset(44, 44), Text = letter, FontFace = F.title, TextSize = 28, TextColor3 = C.shade, ZIndex = z, Parent = top }, { Kit.corner(8) })
 	Kit.text({ Name = "Place", Text = tostring(gate.place or "The Gate"), FontFace = F.uiBold, TextSize = 17, TextColor3 = C.text, Position = UDim2.fromOffset(56, 2), Size = UDim2.new(1, -56, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
 	Kit.text({ Name = "Danger", Text = string.format("%s-rank Gate · %s danger", letter, tostring(gate.danger or "Moderate")), FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, Position = UDim2.fromOffset(56, 23), Size = UDim2.new(1, -56, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
+	-- (well under what this rank asks: said here, before the door)
+	local u = gate.under
+	if u then
+		Kit.text({ Name = "Under", Text = string.format("Too strong for you yet: %s %d, most here have %d.", u.stat, u.have, u.usual), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.red, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = z, Parent = list })
+	end
 	-- who holds it, and what that costs
 	local h = gate.holder
 	if h then
@@ -109,8 +115,28 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 				onBring(table.clone(api.keys))
 			end
 		end
-		local function option(key: string?, name: string, sub: string?, i: number)
-			local b = Kit.button({ text = "", plain = true, style = "secondary", size = UDim2.new(1, 0, 0, 44), order = 4 + i, zIndex = z, parent = list, onClick = function()
+		-- (each one's own face; a class mark for somebody the guilds' own list doesn't know)
+		local function face(b: Instance, m: any)
+			local box = new("Frame", { Name = "Face", BackgroundColor3 = C.panelLo, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 38, 0.5, 0), Size = UDim2.fromOffset(38, 38), ZIndex = z + 1, Parent = b }, { Kit.corner(8) })
+			local drawn = false
+			pcall(function()
+				local P = (require(script.Parent:WaitForChild("GuildPage")) :: any).People()
+				local who = P and P.byKey(m.key)
+				local desc = if who then P.look(P.byId[who.guild], who) else m.look
+				if desc then
+					desc.name = m.name
+					drawn = (require(script.Parent:WaitForChild("NpcProfile")) :: any).kit.portrait(box, desc, { size = UDim2.fromScale(1, 1), zIndex = z + 2, cornerRadius = 8 }) ~= nil
+				end
+			end)
+			if not drawn then
+				local mark = HunterUi.classIcon(m.class, 24, Theme.rankColor(m.rank or 1))
+				mark.AnchorPoint = Vector2.new(0.5, 0.5)
+				mark.Position = UDim2.fromScale(0.5, 0.5)
+				mark.Parent = box
+			end
+		end
+		local function option(key: string?, name: string, sub: string?, i: number, m: any?)
+			local b = Kit.button({ text = "", plain = true, style = "secondary", size = UDim2.new(1, 0, 0, if m then 48 else 44), order = 4 + i, zIndex = z, parent = list, onClick = function()
 				press(key)
 			end })
 			b.Name = "Bring_" .. tostring(key or "nobody")
@@ -120,15 +146,19 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 			line.Parent = b
 			local ring = new("Frame", { Name = "Ring", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(16, 16), ZIndex = z + 1, Parent = b }, { Kit.round(), Kit.stroke(C.sub, 1.5) })
 			local dot = new("Frame", { Name = "Dot", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8), ZIndex = z + 1, Parent = ring }, { Kit.round() })
-			Kit.text({ Name = "Who", Text = name, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 40, 0.5, 0), Size = UDim2.new(0.55, -40, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
+			local left = if m then 86 else 40
+			if m then
+				face(b, m)
+			end
+			Kit.text({ Name = "Who", Text = name, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, left, 0.5, 0), Size = UDim2.new(0.62, -left, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
 			if sub then
-				Kit.text({ Name = "What", Text = sub, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0.45, -12, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
+				Kit.text({ Name = "What", Text = sub, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0.38, -12, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = b })
 			end
 			table.insert(rows, { key = key, b = b, line = line, dot = dot })
 		end
 		option(nil, "Nobody", nil, 0)
 		for i, m in bring.list do
-			option(m.key, m.name, string.format("%s · %s", CLASS[m.class] or "Hunter", Theme.rankLetters[m.rank] or "E"), math.min(i, 6))
+			option(m.key, m.name, string.format("%s · %s", CLASS[m.class] or "Hunter", Theme.rankLetters[m.rank] or "E"), math.min(i, 6), m)
 		end
 		paint()
 		api.press = press
@@ -163,7 +193,7 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 	if lends then
 		Kit.note(list, lends, 40)
 	end
-	local foot = w.foot(56)
+	local foot = w.foot(72)
 	local solo = Kit.button({ text = "GO IN", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 1, zIndex = foot.ZIndex + 1, parent = foot, onClick = function()
 		choose("solo")
 	end })

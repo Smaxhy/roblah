@@ -34,21 +34,22 @@ end)()
 mods.CrownSiege=(function()
 ${server('CrownSiege')}
 end)()
-local pressure=(function()
-${server('HunterPressure')}
+local mobRank=(function()
+${server('MobRank')}
 end)()
 local a,b={UserId=1,Parent=true},{UserId=2,Parent=true}
 local sessions={[a]={flags={},stats={},mult=1},[b]={flags={},stats={},mult=15}}
 local function same(x)return x end
 local function rank()return 3 end
-local tune=pressure(sessions,same,rank,function(s)return s.mult end,function()return {attack=1,haste=1}end)
+local function tune(m,_,r) mobRank(m,r) end
 local function mob(pos)
     return {hum={MaxHealth=100,Health=100},def={dmg=100},guard=same,model={SetAttribute=noop,PrimaryPart={Position=pos},GetBoundingBox=function()return {Position=pos},v(10,20,10)end}}
 end
-for _,pair in {{{a},100},{{b},235},{{a,b},167.5},{{a,a,b},100}} do
+-- a monster is as strong as its Gate, whoever walks in and with whatever strength
+for _,who in {{a},{b},{a,b}} do
     local m=mob()
-    tune(m,pair[1],3) tune(m,pair[1],3)
-    assert(math.abs(m.hum.Health-pair[2])<.001 and m.def.dmg<=119)
+    tune(m,who,5) tune(m,who,5)
+    assert(m.hum.Health==100 and m.hum.MaxHealth==100 and m.def.dmg==100 and m.veteran==5)
 end
 local S={handlers={},sessions=sessions}
 local impacts,falls,cutscenes=0,0,0
@@ -58,7 +59,7 @@ local Kit={v3t=function(p)return {p.X,p.Y,p.Z}end,rootOf=function(p)return p.Cha
 for _,p in {a,b} do p.Character={root={Position=v(0,0,0)},FindFirstChildOfClass=function()return {MaxHealth=100,Health=100}end,PivotTo=function(ch,cf)ch.root.Position=cf.Position end} end
 local Map={marks={plaza=v(0,0,0)},standSpot=function(pos)return pos+v(10,0,0)end,collapseNear=function(pos)falls+=1 return true,{center=pos,w=30,h=60,d=30} end}
 local function people()return {a,b}end
-local E={KINDS={},REWARD={},list={},crowdRank=rank,near=people,cityPlayers=people,rootOf=Kit.rootOf,inCity=yes,bigFree=yes,bigTake=noop,
+local E={KINDS={},REWARD={},list={},handWait=function()return 0 end,crowdRank=rank,near=people,cityPlayers=people,rootOf=Kit.rootOf,inCity=yes,bigFree=yes,bigTake=noop,
     cine=function(_,d) assert(d.kind=="crownRise" or d.score) cutscenes+=1 end,send=noop,ownIncident=rank,shuffle=same,
     districts=function()return {{pos=v(0,0,0),label="A"},{pos=v(300,0,0),label="B"},{pos=v(650,0,0),label="C"}}end,
     scoreOf=function(ev,p)ev.scores[p]=ev.scores[p] or {pts=0,escort=0} return ev.scores[p]end,announce=noop,sweep=noop,alive=function()return 0 end,standings=function()return {} end}

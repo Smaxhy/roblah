@@ -96,6 +96,32 @@ end
 -- (an end that isn't struck with the weapon's edge)
 local MOVE_KIND = { launchFist = "fist", closeShoulder = "blunt", breakKick = "blunt", breakDrill = "pierce", flurry = "pierce" }
 
+-- how a foe goes when the last blow of a string takes it off its feet (client/MonsterAnim; the server
+-- says whether it does: HunterLive/Thrown). By the move, else by what the weapon is
+local GOES = {
+	areaWheel = "spin", areaQuake = "flat", closeLunge = "drive", closeSlip = "fold", closeShoulder = "back", breakKick = "back", breakDrill = "drive", breakCross = "spin",
+	flurry = "fold", pushShot = "drive", pierceShot = "drive", volleyShot = "fold", rainShot = "flat", burstShot = "back", verdict = "back", farVerdict = "drive", dashCut = "spin", airSlam = "flat",
+	floorSlam = "flat", groundStrike = "flat", risingCut = "back", shieldBash = "back", needleThrust = "drive", driveThrust = "drive", redlineShot = "drive", reapSweep = "spin",
+	lashCrack = "spin", jabPair = "fold", crossSlash = "spin", starBolt = "back", orbThrow = "back", pageSweep = "back", bloomRings = "back", fanThrow = "fold", gustFan = "back",
+}
+local GOES_BY = { greatblade = "flat", maul = "flat", mace = "flat", chopper = "spin", polearm = "spin", lash = "spin", spear = "drive", knives = "fold", dagger = "fold", fists = "fold", bow = "drive", crossbow = "drive", thrown = "fold", pair = "spin", blade = "spin" }
+function HitFeel.goes(family: string?, move: string?, sig: string?): string
+	local G = grips()
+	local kind = G and family and G.of(family).kind
+	return GOES[move or ""] or (if move == nil then GOES[sig or ""] else nil) or GOES_BY[kind or ""] or "back"
+end
+-- a boss is never moved: the last blow of a string cracks light out of it instead
+local function crack(F: any, spot: Vector3, way: Vector3, size: number, color: Color3)
+	local side = Vector3.new(-way.Z, 0, way.X)
+	local n = if F.tier and F.tier() == "low" then 2 else 4
+	for i = 1, n do
+		local a = i / n * math.pi * 2 + 0.5
+		local out = side * math.cos(a) + Vector3.new(0, 1, 0) * math.sin(a)
+		F.bolt(spot + way * 0.4, spot + way * 0.5 + out * (2 + size * 1.1) * (if i % 2 == 0 then 1 else 0.7), { color = color, life = 0.34, width = 0.4 })
+	end
+end
+
+local pressed: any = setmetatable({}, { __mode = "k" }) -- (how many quick blows since the last string ended)
 local ctx: any = { me = 0, root = nil, sound = nil }
 function HitFeel.init(o: any)
 	for k, v in o do
@@ -343,6 +369,48 @@ local function skinOf(model: any): Color3?
 	end
 	return nil
 end
+-- the last foe standing near you: the moment is held for a quarter of a second, no more often than that
+local beatAt = -9
+local felled: { number } = {} -- (when yours fell: one stray in the street is not a room)
+function HitFeel.lastOne(at: Vector3)
+	local now = os.clock()
+	local MA, F = mod("MonsterAnim"), mod("CombatFx")
+	table.insert(felled, now)
+	while felled[1] and now - felled[1] > 25 do
+		table.remove(felled, 1)
+	end
+	if not MA or not F or now - beatAt < 6 or #felled < 3 then
+		return
+	end
+	for model, r in MA.tracked do
+		local root = r.root
+		local hum = (model :: any).Parent and (model :: any):FindFirstChildOfClass("Humanoid")
+		if root and hum and (root.Position - at).Magnitude < 75 then
+			if hum.Health > 0 and not r.deathT then
+				return
+			end
+		end
+	end
+	beatAt = now
+	table.clear(felled)
+	F.slowmo(0.25, 0.3)
+end
+-- a body thrown into a wall, or over another (fx "thrown", server/HunterLive/Thrown)
+function HitFeel.thrown(d: any)
+	local F = mod("CombatFx")
+	if not F or type(d.at) ~= "table" then
+		return
+	end
+	local at, way = v3(d.at), v3(d.dir)
+	F.hitSound(at, { element = "physical", weight = if d.wall then 2.4 else 1.4, family = "gauntlets" })
+	if d.wall then
+		F.impact(at + way * 1.6, { element = "earth", weight = 2, dir = -way, floor = at.Y - 3 })
+		F.debris(at + way * 1.4, 5, nil, 6, 0.5)
+	else
+		F.dust(at - Vector3.new(0, 2.6, 0), 1, 4)
+	end
+end
+
 function HitFeel.landed(d: any, now: boolean?)
 	local who = Players:GetPlayerByUserId(tonumber(d.player) or 0)
 	local ch = who and who.Character
@@ -412,6 +480,18 @@ function HitFeel.landed(d: any, now: boolean?)
 		force *= 0.6 -- (a mending weapon's blow is a light one, whatever it is made of)
 	end
 	local worst, killed = false, false
+	-- (the same button over and over only shakes it: the bend is for a string)
+	local mashed = false
+	if ch and not mv then
+		local m = pressed[ch]
+		m = if m and os.clock() - m.at < 1.6 and not heavy then m else { n = 0, at = 0 }
+		m.n, m.at = (if heavy then 0 else m.n + 1), os.clock()
+		pressed[ch] = m
+		mashed = m.n > 4
+	elseif ch then
+		pressed[ch] = nil
+	end
+	local ender = not small and d.closing ~= false and (heavy or step == 4) -- (the last of a string, or a heavy one)
 	for i, t in list do
 		if i > 6 then
 			break
@@ -424,6 +504,7 @@ function HitFeel.landed(d: any, now: boolean?)
 		local way = at - from
 		way = if Vector3.new(way.X, 0, way.Z).Magnitude > 0.5 then Vector3.new(way.X, 0, way.Z).Unit else dir
 		local model = modelOf(type(d.ids) == "table" and d.ids[i], at)
+		local boss = model ~= nil and model:GetAttribute("Boss") == true
 		local spot = touch(model, at, from, way)
 		local k = if i == 1 then 1 else 0.72
 		local HS = mod("HitSfx")
@@ -455,7 +536,10 @@ function HitFeel.landed(d: any, now: boolean?)
 			F.light(spot, if crit then Color3.fromRGB(255, 208, 98) else color, 4 + force * 2.4, 5, 10 + force * 4, 0.16 + force * 0.05)
 		end
 		if model and MA then
-			Watch.try("HitFeel: struck", MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill })
+			Watch.try("HitFeel: struck", MA.struck, model, way, math.clamp(force * (if row then row.flinch else 1) * 0.8 + (if crit then 0.6 else 0), 0, 3), nil, { quiet = true, kill = kill, how = if ender then HitFeel.goes(family, d.move, id) else nil, last = ender, bend = not mashed and not small })
+			if ender and boss then
+				Watch.try("HitFeel: crack", crack, F, spot, way, math.min(3, tonumber(model:GetAttribute("Size")) or 1), color)
+			end
 		end
 		if i <= 2 then
 			Watch.try("HitFeel: hitSound", F.hitSound, spot, { element = el, weight = math.clamp(force + (if heavy then 0.4 else 0), 0, 3), crit = crit, family = if family then (mod("WorldSfx") and mod("WorldSfx").weaponCategory and mod("WorldSfx").weaponCategory(family, style)) else nil, fist = family == nil, delay = (i - 1) * 0.03, mine = mine and i == 1, on = on, last = i == 1 and not small and (mv ~= nil or heavy or step == 4) })
@@ -473,12 +557,22 @@ function HitFeel.landed(d: any, now: boolean?)
 			if H then
 				Watch.try("HitFeel: moment", H.moment, "kill", spot, true)
 			end
+			task.delay(0.06, function()
+				Watch.try("HitFeel: last", HitFeel.lastOne, spot)
+			end)
 		end
 		-- (both bodies hold for the same moment: the heavier, the longer; a crit half as long again)
 		if mine and i == 1 then
 			local stop = if WF and row then WF.pick(row.stop, step, heavy) else 0.05
-			stop *= (if small then 0.4 else 1) * (if crit then 1.45 elseif kill then 1.25 else 1)
+			stop *= (if small then 0.4 else 1) * (if crit then 1.45 elseif kill then 1.25 else 1) * (if ender and boss then 1.5 else 1)
 			F.hitstop(math.min(stop, 0.17), model)
+			-- (it has gone some way: your next blow carries you after it)
+			if ender and not boss and not kill then
+				local St = mod("BlowSteer")
+				if St then
+					St.rush()
+				end
+			end
 		elseif mine and model and MA then
 			Watch.try("HitFeel: hold", MA.hold, model, if row and WF then WF.pick(row.stop, step, heavy) else 0.05)
 		end
@@ -586,6 +680,12 @@ function HitFeel.hurt(model: any, r: any, share: number)
 		return
 	end
 	Watch.try("HitFeel: move struck", MA.struck, model, way, math.clamp(force, 0, 3), nil, { quiet = true })
+	local hum = best.mine and model:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health <= 0 then
+		task.delay(0.06, function()
+			Watch.try("HitFeel: last", HitFeel.lastOne, at)
+		end)
+	end
 	local stop = math.clamp(0.03 + force * 0.032, 0.03, 0.13)
 	if best.mine and first then
 		best.held = true

@@ -180,8 +180,8 @@ return function(T: any): any
 				if not done[m] and (first or n < 4) then
 					done[m] = true
 					n += 1
-					c.hit(m, 0.55, pos, true)
-					freeze(st, m, { cap = c.dmg * 0.45, start = c.dmg * 0.15, left = 3.5, c = c })
+					c.hit(m, 0.85, pos, true)
+					freeze(st, m, { cap = c.dmg * 0.6, start = c.dmg * 0.2, left = 3.5, c = c })
 				end
 			end
 		end

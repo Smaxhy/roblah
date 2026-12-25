@@ -2775,6 +2775,11 @@ function HunterLive.start(opts: any?)
 			CombatWorld.word(at + Vector3.new(0, 8, 0), "THE ROOM IS COMING DOWN", K.danger)
 		end
 	end
+	function COMBAT_FX.thrown(d: any)
+		if d.at and near(d.at) then
+			CombatFx.safe((require(script.Parent.HitFeel) :: any).thrown, d)
+		end
+	end
 	function COMBAT_FX.stagger(d: any)
 		if d.at and near(d.at) then
 			-- (the word only for what is hard to stagger: on every small monster it was noise)
@@ -4023,6 +4028,8 @@ function HunterLive.start(opts: any?)
    end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
    make("UICorner",{CornerRadius=Theme.round(8)},nav)
+   -- (a guild's page shows the way to its hall, while you are in the city)
+   require(script.Parent.UI.GuildUi).route=function() return if HunterLive.walking then HunterLive.route else nil end
    function HunterLive.route(name)
     if not name then target=nil places=nil return end
     local res=call("hwPlaces",{})

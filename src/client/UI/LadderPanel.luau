@@ -235,7 +235,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	-- (the thing only this one has: Hunter/Reign)
 	if v.reign and v.reign.now then
 		heading(body, v.reign.name, 20, if tier >= 1 then "yours at " .. MARKS[math.min(tier, 3)] else nil)
-		para(body, v.reign.now .. "\n" .. (v.reign.cost or ""), 21, T.text, 13)
+		para(body, v.reign.now .. "\n" .. (v.reign.cost or "") .. (if v.street then "\n" .. v.street else ""), 21, T.text, 13)
 	end
 
 	-- ── after the crown: the week's Gate, its board and the way in (server/HunterLive/AfterCrown) ──

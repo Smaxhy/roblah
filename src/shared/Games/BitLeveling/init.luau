@@ -67,6 +67,8 @@ do
 	-- (who you saved or walked away from, in the Gate with you; what a trade does there; and what it
 	-- does at home: MemoryGates.luau, server/HunterLive/MemoryGates)
 	require(script:WaitForChild("MemoryGates")).install(pack)
+	-- (what a bond gives, in five steps: Bonds.luau, Events/Bond_Cards)
+	require(script:WaitForChild("Bonds")).install(pack)
 end
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
