@@ -11,7 +11,8 @@
 	included, has another Size, Position, AnchorPoint, Rotation, LayoutOrder, UIScale, padding, stroke
 	thickness, text size, or a word that changes the width of a box that fits its words; when a row in
 	a list comes or goes; or when any of it is not back once the mouse has left. Light and colour may
-	change. The one thing that travels is the title's own bar of light (LightBar).
+	change. Two things travel on purpose: the title's own bar of light (LightBar), and the skill tree's
+	sky, a map that comes along as a pad walks from star to star.
 	(A UIScale on a button inside a UIListLayout pushes its neighbours in Roblox: that was the bug.)
 ]]
 local process = require("@lune/process")
@@ -85,19 +86,22 @@ local function measure(d: any, inList: boolean): string?
 	return nil
 end
 local function path(d: any): string
-	local out, p, n = d.Name .. " (" .. d.ClassName .. ")", d.Parent, 0
-	while p and n < 4 do
-		out = p.Name .. "." .. out
-		p = p.Parent
-		n += 1
-	end
-	return out
+	local ok, text = pcall(function()
+		local out, p, n = d.Name .. " (" .. d.ClassName .. ")", d.Parent, 0
+		while p and n < 4 do
+			out = p.Name .. "." .. out
+			p = p.Parent
+			n += 1
+		end
+		return out
+	end)
+	return if ok then text else "(gone)"
 end
 
--- everything on the screen now that has a place: { inst, inList, free }
+-- everything on the screen now that has a place: { inst, inList, free (the mouse), free (a pad) }
 local function gather(): ({ any }, { any })
 	local list, buttons = {}, {}
-	local function walk(parent: any, free: boolean)
+	local function walk(parent: any, free: boolean, map: boolean)
 		local rows = false
 		for _, c in parent:GetChildren() do
 			rows = rows or LAYOUTS[c.ClassName] == true
@@ -106,33 +110,35 @@ local function gather(): ({ any }, { any })
 			local gui = c:IsA("GuiObject")
 			if gui and not c.Visible then
 				if rows then
-					table.insert(list, { c, true, free })
+					table.insert(list, { c, true, free, map })
 				end
 				continue
 			end
 			if c:IsA("ScreenGui") and not c.Enabled then
 				continue
 			end
-			local light = free or c.Name == "LightBar"
+			local light, sky = free or c.Name == "LightBar", map or c.Name == "Sky"
 			if gui or c:IsA("UIComponent") or c:IsA("UILayout") or c.ClassName == "UIScale" then
-				table.insert(list, { c, rows and gui, light })
+				table.insert(list, { c, rows and gui, light, light or sky })
 			end
 			if gui and c:IsA("GuiButton") then
 				table.insert(buttons, c)
 			end
 			if c.ClassName ~= "ViewportFrame" then
-				walk(c, light)
+				walk(c, light, sky)
 			end
 		end
 	end
-	walk(h.realPlayerGui, false)
+	walk(h.realPlayerGui, false, false)
 	return list, buttons
 end
 local function snap(list: { any }): { any }
 	local out = {}
 	for i, x in list do
-		local ok, s = pcall(measure, x[1], x[2])
-		out[i] = if ok and x[1].Parent ~= nil then s or false else "gone"
+		local ok, s = pcall(function()
+			return if x[1].Parent == nil then "gone" else measure(x[1], x[2]) or false
+		end)
+		out[i] = if ok then s else "gone"
 	end
 	return out
 end
@@ -140,28 +146,33 @@ end
 local function rowsOf(list: { any }): { [number]: number }
 	local out = {}
 	for i, x in list do
-		if LAYOUTS[x[1].ClassName] and x[1].Parent then
-			local n = 0
-			for _, c in x[1].Parent:GetChildren() do
-				if c:IsA("GuiObject") and c.Visible then
-					n += 1
+		pcall(function()
+			if LAYOUTS[x[1].ClassName] and x[1].Parent then
+				local n = 0
+				for _, c in x[1].Parent:GetChildren() do
+					if c:IsA("GuiObject") and c.Visible then
+						n += 1
+					end
 				end
+				out[i] = n
 			end
-			out[i] = n
-		end
+		end)
 	end
 	return out
 end
 
 local function hover(buttons: { any }, on: boolean)
 	for _, b in buttons do
-		local p = h.wrap(b)
-		pcall(h.fire, p, if on then "MouseEnter" else "MouseLeave", 0, 0)
+		pcall(function()
+			h.fire(h.wrap(b), if on then "MouseEnter" else "MouseLeave", 0, 0)
+		end)
 	end
 end
 local function focus(buttons: { any }, on: boolean)
 	for _, b in buttons do
-		pcall(h.fire, h.wrap(b), if on then "SelectionGained" else "SelectionLost")
+		pcall(function()
+			h.fire(h.wrap(b), if on then "SelectionGained" else "SelectionLost")
+		end)
 	end
 end
 
@@ -185,11 +196,13 @@ local function examine(state: string)
 		end
 	end
 	local rows = rowsOf(list)
+	local pad = false
 	local function changed(): { string }
 		local now, count = snap(list), rowsOf(list)
 		local out = {}
 		for i, s in now do
-			if s ~= a[i] and not moving[i] and not list[i][3] then
+			-- (gone: drawn again by itself, a clock's or a game's; the lists' rows are counted below)
+			if s ~= a[i] and s ~= "gone" and not moving[i] and not list[i][if pad then 4 else 3] then
 				table.insert(out, path(list[i][1]) .. ": " .. tostring(a[i]) .. " -> " .. tostring(s))
 			end
 		end
@@ -221,12 +234,13 @@ local function examine(state: string)
 		return mid
 	end
 	for _, way in { { hover, "the mouse on" }, { focus, "a pad's focus on" } } do
+		pad = way[1] == focus
 		local found = try(buttons, way[1])
 		if #found > 0 then
 			-- (which one: each by itself)
 			local named = 0
 			for _, b in buttons do
-				if b.Parent and named < 6 then
+				if named < 6 and path(b) ~= "(gone)" then
 					local own = try({ b }, way[1])
 					if #own > 0 then
 						named += 1
@@ -235,7 +249,11 @@ local function examine(state: string)
 				end
 			end
 			if named == 0 then
-				table.insert(bad, way[2] .. " all of them changes " .. found[1])
+				-- (none of them by itself: it changed on its own meanwhile, or two of them together)
+				local again = try(buttons, way[1])
+				if #again > 0 then
+					table.insert(bad, way[2] .. " all of them changes " .. again[1])
+				end
 			end
 		end
 	end
