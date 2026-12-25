@@ -410,6 +410,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		local list = r.steps
 		local high = if size.Y < 520 or narrow then 118 else 168
 		local at = peek or (if r.tier > 0 then r.tier else 1)
+		local side = if narrow then 6 else 10
 		local f = new("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, high + 46), LayoutOrder = order(), ZIndex = Z, Parent = body })
 		for i, x in list do
 			local mine = i == r.tier
@@ -420,9 +421,9 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			local pic = new("Frame", { Name = "Ground", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, high), ClipsDescendants = true, ZIndex = Z, Parent = card }, { Kit.corner(8) })
 			sky(pic)
 			show(pic, id, i, if low then "far" else "lite", Z + 1, (across / #list - 8) / high, #list)
-			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, high + 4), Size = UDim2.new(1, -20, 0, 18), Text = i .. ". " .. x.name, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = card })
+			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.new(0, side, 0, high + 4), Size = UDim2.new(1, -side - 4, 0, 18), Text = if narrow then x.name else i .. ". " .. x.name, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = card })
 			local state = if mine then "Yours now" elseif i < r.tier then "Built" else cash(x.price)
-			new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, high + 22), Size = UDim2.new(1, -20, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if i <= r.tier then C.good elseif (view.money or 0) >= x.price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = card })
+			new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.new(0, side, 0, high + 22), Size = UDim2.new(1, -side - 4, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if i <= r.tier then C.good elseif (view.money or 0) >= x.price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = card })
 			Motion.attach(card, { sound = "tick" })
 			card.Activated:Connect(function()
 				peek = i
@@ -456,7 +457,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		if id == "home" then
 			section("What living here gives you")
 			local up = p.next and p.next.home
-			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, "Next home: ")
+			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, if narrow then "Next: " else "Next home: ")
 			section("Rooms you can add")
 			for i, x in p.roomList do
 				local have = i <= (p.rooms or 0)
