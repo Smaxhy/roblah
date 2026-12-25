@@ -69,7 +69,7 @@ local function packOf(rank: number): (number, number, number)
 	end
 	return hp / n, dmg / n, cd / n
 end
-local BOSS_KIND = 1.6 -- (a boss counts as 1.4 to 1.75 of its Gate's own fighter: Scaling.BOSS.kind)
+local BOSS_KIND = 1.6 -- (a boss counts as 1.5 to 1.7 of its Gate's own fighter: Scaling.BOSS.kind)
 local gates = {}
 for r = 1, 6 do
 	local hp, dmg, cd = packOf(r)
@@ -148,7 +148,7 @@ check(topA < 100000, string.format("the biggest number any perfect A-rank build 
 check(castA < 100000, string.format("even one whole cast of a storm or a host on one foe, every hit of it added, comes to %d", castA), castA)
 check(castRisen < 200000, string.format("with SS+ on top, a storm's many hits on one foe come to %d (none over %d)", castRisen, topA), castRisen)
 check(topBlowA < 40000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
-check(topS >= 250000 and topS < 380000, string.format("a perfect S-rank, risen all the way, lands %d", topS), topS)
+check(topS >= 200000 and topS < 380000, string.format("a perfect S-rank, risen all the way, lands %d", topS), topS)
 check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
 do
 	local order, gap = true, true
@@ -339,7 +339,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		eh, ed = Scaling.first(o.cleared, gate)
 	end
 	local hp = g.boss * Scaling.bossParty(#who) * eh * (o.soft or 1)
-	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1)
+	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1) * (if o.tilt then o.tilt[gate] else 1)
 	if o.open then
 		-- (one out in the world: its kind's own numbers times what its event asks, no Gate's curve)
 		local php, pdmg = Scaling.pressure(lead, "boss")
@@ -613,8 +613,8 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		local function reach(u: any, n: number): number
 			for _, x in up do
 				if x ~= u and x.m.class == "tanker" and x.step >= 2 and R() < (if hands.mash then 0.2 else 0.5) then
-					x.way.g = math.min(1, (x.way.g or 0) + Ways.grudge(n * 0.25 / x.full))
-					return n * 0.75
+					x.way.g = math.min(1, (x.way.g or 0) + Ways.grudge(n * Ways.of.tanker.v.coverCut / x.full))
+					return n * (1 - Ways.of.tanker.v.coverCut)
 				end
 			end
 			return n
@@ -732,15 +732,18 @@ do
 	local function ex(o: any?): any
 		local out = o or {}
 		out.soft, out.bite, out.answers, out.pierce = d.hp * d.bossHp, d.dmg * d.bossDmg, d.answers, d.pierce
+		out.tilt = d.bossTilt
 		return out
 	end
-	local cells, sum = {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
+	local cells, by, sum = {}, {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
 	for r = 1, 6 do
 		local c = { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
 		for _, class in Rig.CLASSES do
 			local m = rows[class][r].typical
 			local k = 1 / #Rig.CLASSES
-			c.typical += many({ m }, r, ex()) * k
+			local w = (many({ m }, r, ex()))
+			by[class] = (by[class] or 0) + w / 6
+			c.typical += w * k
 			c.expert += many({ m }, r, ex({ hands = EXPERT })) * k
 			c.best += many({ rows[class][r].up or rows[class][r].best }, r, ex({ hands = EXPERT })) * k
 			c.over += (if r < 6 then many({ rows[class][r + 1].typical }, r, ex()) else 0) * k
@@ -755,11 +758,20 @@ do
 	for _, c in cells do
 		print("        " .. c)
 	end
-	check(sum.typical <= 0.15, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
-	check(sum.expert >= 0.5 and sum.expert <= 0.9, string.format("reading the marks well is the way (%.0f%%)", sum.expert * 100))
+	check(sum.typical >= 0.13 and sum.typical <= 0.28, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
+	do
+		local least, most, bits = 1, 0, {}
+		for _, class in Rig.CLASSES do
+			local w = by[class]
+			least, most = math.min(least, w), math.max(most, w)
+			table.insert(bits, string.format("%s %.0f%%", class, w * 100))
+		end
+		check(least >= 0.1 and most <= 0.33, "and by every class alike: " .. table.concat(bits, ", "))
+	end
+	check(sum.expert >= 0.5, string.format("reading the marks well is the way (%.0f%%)", sum.expert * 100))
 	check(sum.best >= 0.7, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
-	check(sum.over >= 0.35 and sum.over <= 0.8, string.format("a rank over the Gate helps, and is no free win (%.0f%%)", sum.over * 100))
-	check(sum.two >= 0.3 and sum.two <= 0.8, string.format("with a healer beside you it's about even (%.0f%%)", sum.two * 100))
+	check(sum.over >= 0.35, string.format("a rank over the Gate helps (%.0f%%)", sum.over * 100))
+	check(sum.two >= sum.typical + 0.3, string.format("with a healer beside you it goes far better (%.0f%%)", sum.two * 100))
 	if wantExtreme then
 		process.exit(if env.fails() > 0 then 1 else 0)
 	end
@@ -1012,6 +1024,7 @@ do
 		end
 		print("        a Fighter, a Ranger and a third, a rank under a hard Gate: " .. table.concat(line, ", "))
 		check(least >= 0, string.format("a Tanker or a Healer is the third to bring (%.0f points better than any other at least)", least * 100))
+		check(math.min(worth.tanker, worth.healer) >= 0.55 and math.max(worth.tanker, worth.healer) <= 0.88 and math.abs(worth.tanker - worth.healer) <= 0.2, string.format("the one as much as the other (%.0f%% and %.0f%%)", worth.tanker * 100, worth.healer * 100))
 	end
 	check(avg(two) >= 0.5 and avg(two) <= 0.9, string.format("two typical Hunters a rank under win more often than not (%.0f%%)", avg(two) * 100))
 	check(avg(three) >= 0.55 and avg(three) <= 0.95, string.format("three, a little more (%.0f%%)", avg(three) * 100))

@@ -61,7 +61,7 @@ Abilities.TIER = {
 	cast = { 0.6, 0.75, 0.9, 1.0, 1.15, 1.35 }, -- cast time
 	size = { 1.0, 1.1, 1.22, 1.36, 1.55, 1.8 }, -- reach and area
 	dur = { 1.0, 1.08, 1.18, 1.3, 1.45, 1.65 }, -- how long it lasts
-	heal = { 0.1, 0.115, 0.133, 0.15, 0.168, 0.19 }, -- share of max health
+	heal = { 0.09, 0.1, 0.115, 0.13, 0.145, 0.165 }, -- share of max health
 	guard = { 0.34, 0.38, 0.42, 0.47, 0.52, 0.58 }, -- share of damage turned aside
 	buff = { 0.18, 0.22, 0.27, 0.33, 0.4, 0.5 }, -- extra damage
 	debuff = { 0.15, 0.19, 0.24, 0.3, 0.36, 0.45 }, -- weaken / expose
@@ -69,8 +69,8 @@ Abilities.TIER = {
 -- by slot
 Abilities.SLOT_BASE = {
 	Q = { mult = 1.7, mana = 13, cd = 4, cast = 0, heal = 1, guard = 0.7, buff = 0.8 },
-	E = { mult = 1.4, mana = 19, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
-	R = { mult = 3.4, mana = 34, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
+	E = { mult = 1.4, mana = 16, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
+	R = { mult = 3.4, mana = 30, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
 	T = { mult = 1.8, mana = 30, cd = 20, cast = 0.2, heal = 1.1, guard = 1, buff = 1 },
 	G = { mult = 5, mana = 74, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
 }
