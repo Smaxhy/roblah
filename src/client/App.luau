@@ -606,6 +606,11 @@ function App.start()
 
 	local hud = Hud.build(ctx, mainColumn)
 	ctx.hud = hud
+	if Config.hunterLive and Config.hunterLive.enabled ~= false then
+		-- (the drawn city is behind your life: there from the first frame, and nothing is black)
+		back.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		hud:setPlace(back)
+	end
 	Alerts.room = function(h: number)
 		return hud:roomForAlert(h)
 	end

@@ -546,7 +546,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 
 		if pageOpen then
-			page(f, { E = E, tall = tall, short = short, colX = colX, colW = colW, top = if tall then math.min(top, math.floor(E.Y * 0.4)) else under + (if short then 4 else 14) })
+			page(f, { E = E, k = k, tall = tall, short = short, colX = colX, colW = colW, top = if tall then math.min(top, math.floor(E.Y * 0.4)) else under + (if short then 4 else 14) })
 			return f
 		end
 
@@ -790,15 +790,26 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local list = make("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(14, 70), Size = UDim2.new(1, -28, 1, if needsGo then -70 - 78 else -84), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = C.strokeHi, ZIndex = 9 }, card)
 		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		make("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, list)
+		-- (as tall as what is on it, down to the foot of the screen at most: no half-empty page)
+		local most = E.Y - g.top - foot
+		local around = 70 + 14 + 10 + (if needsGo then 64 else 0)
+		local lines = list:FindFirstChildOfClass("UIListLayout") :: any
+		local function fit()
+			local h = Kit.measure(lines, "AbsoluteContentSize").Y / math.max(0.01, g.k or 1)
+			if h > 1 then
+				card.Size = UDim2.fromOffset(pW, math.min(most, math.ceil(h + around)))
+			end
+		end
+		Kit.onChange(lines, "AbsoluteContentSize", fit)
+		task.defer(fit)
 		local function row(o: any): any
 			o.parent = list
 			o.zIndex = 10
 			return Kit.row(o)
 		end
 		local function sign(id: string): any
-			local plateOf = make("Frame", { Name = "Sign", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(38, 38) })
-			Kit.corner(8).Parent = plateOf
-			local e = Emblem.make(id, 20, C.accentHi)
+			local plateOf = make("Frame", { Name = "Sign", BackgroundTransparency = 1, Size = UDim2.fromOffset(32, 32) })
+			local e = Emblem.make(id, 26, C.accentHi)
 			e.AnchorPoint, e.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 			e.Parent = plateOf
 			return plateOf
