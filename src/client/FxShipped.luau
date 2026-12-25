@@ -580,7 +580,7 @@ end
 
 local PAR, PERP = Enum.ParticleOrientation.VelocityParallel, Enum.ParticleOrientation.VelocityPerpendicular
 local function ownHalf(n: number, own: boolean?): number
-	return max(2, floor(n * (if tier == "low" then 0.5 elseif own == false then 0.6 else 1) + 0.5))
+	return max(2, floor(n * (if tier == "low" then 0.5 else 1) * (if whose(own) then 1 else 0.6) + 0.5))
 end
 -- (how thin a picture w wide by h high has to be drawn)
 local function thin(aspect: number?): number

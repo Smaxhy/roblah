@@ -32,7 +32,11 @@ local line = X.line
 -- extras: the element's own bits are left off)
 local function brush(P: any, a: Vector3, b: Vector3, w: number, life: number, o: any, color: Color3, alpha: number, bright: number?)
 	local set = { t0 = o.t0, bend = o.bend, grow = o.grow, fold = o.fold, move = o.move, brush = true, color = color, color1 = o.color1 or color, bright = bright or 2, tr = 1 - alpha }
-	if o.both then
+	if o.both and P.low and (o.calm or o.light) then
+		-- (on Low the lesser ones are one line, not two: a figure has to fit in what a phone may have out)
+		set.brush, set.soft = nil, true
+		line(P, a, b, min(w, 0.95), min(w, 0.95), life, set)
+	elseif o.both then
 		local mid = (a + b) / 2 + o.bend
 		for _, e in { a, b } do
 			local s = table.clone(set)
@@ -56,9 +60,12 @@ function FxFigure.stroke(P: any, a: Vector3, b: Vector3, w: number, life: number
 		w, life = w * 1.4, life * 1.15
 	end
 	w = min(w, 4.2)
+	-- (little room left: the stroke itself and nothing round it, so all of the figure still comes)
+	local room = X.room(P)
+	local bare = o.light or room < (if o.calm then 0.75 else 0.4)
 	o.bend = o.bend or (b - a):Cross(UP + V(0.01, 0, 0.02)).Unit * 0.12 -- (never quite straight)
 	local el = P.element
-	if not o.light and not (P.low and (o.thin or o.calm)) then
+	if not bare and not (P.low and (o.thin or o.calm)) then
 		-- the dark edge: seen on a pale floor, lost on a dark one
 		brush(P, a, b, min(w * 1.42, 5.4), life * 1.05, o, P.deep:Lerp(BLACK, 0.35), 0.75 * alpha, 1)
 	end
@@ -69,7 +76,7 @@ function FxFigure.stroke(P: any, a: Vector3, b: Vector3, w: number, life: number
 	else
 		brush(P, a, b, w, life, o, hue, 0.94 * alpha)
 	end
-	if not o.thin then
+	if not o.thin and not (P.low and o.calm) and (room > (if o.calm then 0.55 else 0.15)) then
 		local c = clamp(w * 0.3, 0.16, 0.62)
 		line(P, a, b, c, c * 0.3, life * 0.8, { t0 = o.t0, bend = o.bend, grow = o.grow, fold = o.fold, move = o.move, linger = true, soft = true, color = P.hot, color1 = WHITE:Lerp(P.hot, 0.5), bright = 5 })
 	end
@@ -77,7 +84,7 @@ function FxFigure.stroke(P: any, a: Vector3, b: Vector3, w: number, life: number
 		local go = if P.shift then P.shift() else Vector3.zero
 		Shipped.blade({ own = true, a = a + go, b = b + go, w = w * 1.7, life = life, delay = o.t0, bend = o.bend, grow = o.grow, fold = o.fold, move = o.move, alpha = 0.6 * alpha, color = hue, color1 = P.deep, bright = 1.6 })
 	end
-	if not o.calm and not o.light and not P.low and P.me and EXTRA[el] then
+	if not o.calm and not bare and not P.low and P.me and EXTRA[el] then
 		EXTRA[el](P, a, b, w, life, o)
 	end
 end
@@ -887,6 +894,147 @@ function FxFigure.of(ab: any): any
 	end
 	local id = if type(ab) == "table" then ab.id else ab
 	return (id and chosen[id]) or { fig = NAMES[hash(tostring(id)) % #NAMES + 1], carry = "wide", turn = 0 }
+end
+
+-- ══ A SOLID OF LIGHT ══
+-- What a play sets down, throws or raises (client/PlayFx) was a part of its colour: where our own shapes
+-- can't be built (client/GemMesh) that is a coloured block. Stone, ice and steel may be solid; anything
+-- else is a body of strokes in the same place, moving, turning and growing with a part nobody sees.
+local FIRM: { [any]: boolean } = {}
+for _, name in { "Slate", "Rock", "Basalt", "Granite", "Concrete", "Ice", "Glacier", "Metal", "DiamondPlate", "Wood", "WoodPlanks", "Limestone", "Marble" } do
+	FIRM[name] = true
+end
+-- is this better drawn as light? props: a part's (Size, Material, Shape), gem: the shape it would have
+function FxFigure.light(props: any, gem: string?): boolean
+	if gem then
+		local ok, there = pcall(function()
+			return (require((script.Parent :: any).GemMesh) :: any).template(gem) ~= nil
+		end)
+		if ok and there then
+			return false
+		end
+	end
+	local s = props.Size
+	local d = { s.X, s.Y, s.Z }
+	table.sort(d)
+	if d[2] < 0.4 or (props.Shape == Enum.PartType.Cylinder and d[1] < 0.3) or (props.Transparency or 0) >= 0.99 then
+		return false -- (a stick, a round on the floor, nothing at all)
+	end
+	return not FIRM[if props.Material then props.Material.Name else "Plastic"] or (gem == "petal" and d[2] > 1.2)
+end
+-- how: "cracks" (a rock that stays one, lit), "orb" (round), "leaf" (broad at its foot, a point on top), else a lens. c = { hue, hot, deep }
+function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean)
+	if how ~= "cracks" then
+		pcall(function()
+			(p :: any).LocalTransparencyModifier = 1
+		end)
+		p:SetAttribute("OfLight", true)
+	end
+	local beams: { any } = {}
+	local function set()
+		local s = p.Size
+		local axis, across, L, W = V(0, 1, 0), V(1, 0, 0), s.Y, max(s.X, s.Z)
+		if not how then
+			if s.X > s.Y and s.X >= s.Z then
+				axis, across, L, W = V(1, 0, 0), if s.Y > s.Z then V(0, 1, 0) else V(0, 0, 1), s.X, max(s.Y, s.Z)
+			elseif s.Z > s.Y and s.Z > s.X then
+				axis, across, L, W = V(0, 0, 1), if s.Y > s.X then V(0, 1, 0) else V(1, 0, 0), s.Z, max(s.X, s.Y)
+			elseif s.Z > s.X then
+				across = V(0, 0, 1)
+			end
+		end
+		for _, b in beams do
+			local x, w = b.x * W, clamp(W * b.w, 0.12, 3.4)
+			-- (from b.f to b.t of its length, bowed b.bow of its width out to the side it leans)
+			local from, to = axis * L * b.f + b.side(across, axis) * x, axis * L * b.t + b.side(across, axis) * x * b.close
+			local way = to - from
+			local out = b.side(across, axis) * (b.bow * W)
+			local m0, m1 = way / 3 + out * (4 / 3), way / 3 - out * (4 / 3)
+			b.a.CFrame = CFrame.lookAt(from, from + m0 + V(0, 0, 1e-3), V(0.3, 0.2, 1)) * CFrame.Angles(0, pi / 2, 0)
+			b.b.CFrame = CFrame.lookAt(to, to + m1 + V(0, 0, 1e-3), V(0.3, 0.2, 1)) * CFrame.Angles(0, pi / 2, 0)
+			b.beam.CurveSize0, b.beam.CurveSize1 = m0.Magnitude, m1.Magnitude
+			b.beam.Width0, b.beam.Width1 = w, w * b.tip
+		end
+	end
+	local function add(c0: Color3, c1: Color3, bright: number, tr: number, o: any)
+		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a.Parent, b.Parent = p, p
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera, beam.Segments, beam.LightInfluence = true, 8, 0
+		beam.Color = ColorSequence.new(c0, c1)
+		beam.LightEmission, beam.Brightness = Shipped.mix(c0, c1, bright)
+		beam.ZOffset = o.z or 0
+		local K = NumberSequenceKeypoint.new
+		beam.Transparency = if o.even then NumberSequence.new({ K(0, 1), K(0.25, tr), K(0.75, tr), K(1, 1) }) else NumberSequence.new({ K(0, if o.root then 1 else tr), K(0.14, tr), K(0.6, tr), K(1, 1) })
+		beam.Parent = p
+		o.a, o.b, o.beam = a, b, beam
+		o.x, o.w, o.f, o.t, o.bow, o.tip, o.close = o.x or 0, o.w or 1, o.f or -0.5, o.t or 0.5, o.bow or 0.08, o.tip or 0.05, o.close or 1
+		o.side = o.side or function(x: Vector3)
+			return x
+		end
+		table.insert(beams, o)
+	end
+	local hue, hot, deep = c[1], c[2], c[3]:Lerp(BLACK, 0.3)
+	local WHITISH = WHITE:Lerp(hot, 0.4)
+	if how == "cracks" then
+		-- (a rock stays a rock: lit cracks run over it from pole to pole)
+		for i = 1, if low then 2 else 4 do
+			add(hot, hue, 4, 0, { w = 0.075, bow = 0.5 * (if i % 2 == 0 then 1 else -1), tip = 0.5, even = true, side = if i > 2 or (low and i == 2) then function(x: Vector3, y: Vector3): Vector3
+				return x:Cross(y)
+			end else nil })
+		end
+	elseif how == "orb" then
+		-- (four broad bands from pole to pole, a white heart)
+		local function other(x: Vector3, y: Vector3): Vector3
+			return x:Cross(y)
+		end
+		for i, j in if low then { -1, 1 } else { -1, 1, -1, 1 } do
+			local s = if i > 2 then other else nil
+			if not low then
+				add(deep, deep, 1, 0.35, { w = 0.7, bow = 0.34 * j, tip = 1, even = true, side = s })
+			end
+			add(hue, hue, 2, 0.08, { w = 0.52, bow = 0.3 * j, tip = 1, even = true, side = s })
+		end
+		add(hot, WHITISH, 5, 0, { w = 0.24, bow = 0.06, tip = 0.8, even = true, f = -0.3, t = 0.3, z = 0.2 })
+	else
+		local s = p.Size
+		local d = { s.X, s.Y, s.Z }
+		table.sort(d)
+		-- (one as broad as it is long is a few side by side)
+		local n = if how == "leaf" then 1 else clamp(floor(d[2] / 1.7 + 0.5), 1, if low then 2 else 3)
+		for i = 1, n do
+			local x = if n == 1 then 0 else (i - (n + 1) / 2) / n
+			local bow = if n == 1 then 0.14 else x * 0.5
+			if how == "leaf" then
+				if not low then
+					add(deep, deep, 1, 0.3, { w = 1.3, bow = 0.3, tip = 0.1, root = true })
+				end
+				add(hue, hue, 2, 0.06, { w = 0.95, bow = 0.28, tip = 0.05, root = true })
+				add(hot, WHITISH, 3, 0.1, { x = 0.3, w = 0.11, bow = 0.3, tip = 0.2, root = true, z = 0.1, close = 0.1 })
+			else
+				for _, j in { -1, 1 } do
+					if not low then
+						add(deep, deep, 1, 0.35, { x = x, w = 1.3 / n, bow = bow * 0.3, f = -0.12 * j, t = 0.54 * j, root = true })
+					end
+					add(hue, hue, 2, 0.06, { x = x, w = 0.95 / n, bow = bow * 0.3, f = -0.1 * j, t = 0.5 * j, root = true })
+				end
+				add(hot, WHITISH, 5, 0, { x = x, w = 0.26 / n, bow = bow, tip = 0.9, even = true, f = -0.4, t = 0.4, z = 0.1 })
+			end
+		end
+	end
+	set()
+	pcall(function()
+		p:GetPropertyChangedSignal("Size"):Connect(function()
+			pcall(set)
+		end)
+		-- (whoever made it fades it out: its light goes with it)
+		p:GetPropertyChangedSignal("Transparency"):Connect(function()
+			local on = p.Transparency < 0.7
+			for _, b in beams do
+				b.beam.Enabled = on
+			end
+		end)
+	end)
 end
 
 return FxFigure

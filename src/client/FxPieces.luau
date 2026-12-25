@@ -312,6 +312,19 @@ local function takeLine(P: any): any?
 	table.insert(lines, l)
 	return l
 end
+-- how much of the lines a move of P may still take (0..1): yours may take everybody else's too
+function FxPieces.room(P: any): number
+	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
+	local n = 0
+	for i, l in lines do
+		if i > most then
+			break
+		elseif l.busy and (l.own or not P.me) then
+			n += 1
+		end
+	end
+	return 1 - n / most
+end
 -- how many are out now
 function FxPieces.linesOut(): number
 	local n = 0

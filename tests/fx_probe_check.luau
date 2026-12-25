@@ -37,9 +37,9 @@ for _, tier in { if table.find(process.args, "--low") then "low" else "high" } d
 	local Probe = h.optional("FxProbe")
 	local Body = h.optional("FxBody")
 	local function best(id: string): number
-		local m = C.begin(h.Abilities.byId[id])
-		m.run(-0.03)
+		h.advance(h.now() + 3) -- (what the one before it left has gone)
 		local was, most = Probe.look().area, 0
+		local m = C.begin(h.Abilities.byId[id])
 		m.run(0.7, function(t)
 			if t > 0 then
 				most = math.max(most, Probe.look().area - was)

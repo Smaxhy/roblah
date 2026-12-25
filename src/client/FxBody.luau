@@ -57,7 +57,32 @@ local function view(): (Vector3, Vector3)
 end
 -- how many of n: all for you, fewer for others and on Low (never fewer than 2)
 local function some(P: any, n: number): number
-	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) + 0.5))
+	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) * (if P.half then 0.5 else 1) + 0.5))
+end
+-- under client/UltFx's own figure (an R or a T it draws) the wall, the ward and the beacon stand at half,
+-- and none of it crosses the caster's own back
+local function under(P: any): any
+	if not P.big or P.half then
+		return P
+	end
+	local q = table.clone(P)
+	q.half = true
+	return q
+end
+local function acrossBack(P: any, p: Vector3): boolean
+	local ok, eye = pcall(function()
+		return (workspace.CurrentCamera :: any).CFrame.Position
+	end)
+	if not ok or not eye then
+		return false
+	end
+	local way = P.at - eye
+	local L = way.Magnitude
+	if L < 1 then
+		return false
+	end
+	local along = (p - eye):Dot(way.Unit)
+	return along < L + 0.5 and (eye + way.Unit * along - p).Magnitude < 2.4
 end
 FxBody.HAND = { fighter = "flame", tanker = "bell", mage = "hoop", assassin = "hook", ranger = "wind", healer = "petal" }
 local function hand(P: any): string
@@ -70,6 +95,9 @@ end
 -- across you, or along the floor)
 function FxBody.blade(P: any, a: Vector3, b: Vector3, w: number, life: number, o: any?)
 	o = o or {}
+	if P.half and acrossBack(P, (a + b) / 2 + (o.bend or Vector3.zero)) then
+		return
+	end
 	if P.fig then
 		-- (in the move's matter: client/FxFigure)
 		local q = table.clone(o)
@@ -218,7 +246,7 @@ function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 	if P.fig then
 		-- (the move's own figure, client/FxFigure: whole when it lands, its lines only for what follows)
 		local seen = P.I or P
-		local first = k >= 0.45 and os.clock() - (seen.touched or -9) > 0.18
+		local first = k >= 0.45 and os.clock() - (seen.touched or -9) > 0.35
 		if first then
 			seen.touched = os.clock()
 		end
@@ -226,7 +254,7 @@ function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 			-- (raised, so your own back doesn't hide it, and no smaller than you can read)
 			Figure.land(P, P.fig.fig, at, r, u, max(7.4 + 0.5 * (P.tier or 1), R * 1.15), life * 1.3, { flip = seen.turned == true, turn = P.fig.turn })
 		else
-			Figure.draw(P, P.fig.fig, at + u * 0.4, r, u, R * 0.68, life * 0.8, { light = true, flip = seen.turned == true })
+			Figure.draw(P, P.fig.fig, at + u * 0.4, r, u, max(4, R * 0.72), life * 0.9, { light = true, flip = seen.turned == true })
 		end
 		seen.turned = not seen.turned
 		return
@@ -359,11 +387,12 @@ local WALL: { [string]: { number } } = {
 	hook = { 0.9, 0.62, 0.34, 0.9, 0.5 }, wind = { 0.9, 0.85, 0.3, 0.45, 0.85 }, petal = { 0.85, 1.05, 0.4, 0.8, 0 },
 }
 function FxBody.wall(P: any, at: Vector3, R: number, k: number)
+	P = under(P)
 	local H = WALL[hand(P)]
 	local g = X.onFloor(P, at, 0.1)
 	R = clamp(R, 2.5, 30)
 	local n = some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15))
-	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.8) * H[2] * (if P.fig then 1.4 else 1)
+	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.8) * H[2] * (if P.fig then 1.4 elseif P.half then 0.5 else 1)
 	local life = 0.36 + R * 0.006
 	for i = 1, n do
 		local d = round(i / n * 2 * pi + 0.2)
@@ -436,11 +465,12 @@ WARD.petal = function(P, g, R, h, life)
 	end
 end
 function FxBody.ward(P: any, at: () -> Vector3, R: number, life: number, k: number)
+	P = under(P)
 	R = clamp(R, 2.8, 12)
 	local base = at()
 	local g = X.onFloor(P, base, 0.1)
-	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P), life * 1.15)
-	if P.fig and k >= 0.45 then
+	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P) * (if P.half then 0.5 else 1), life * 1.15)
+	if P.fig and k >= 0.45 and X.room(P) > 0.55 then
 		-- (and the move's own figure under it, laid on the floor like a seal)
 		local r, u = view()
 		local ahead = flat(u + V(0, 0, -1e-3))
@@ -454,10 +484,11 @@ function FxBody.ward(P: any, at: () -> Vector3, R: number, life: number, k: numb
 end
 
 function FxBody.beacon(P: any, at: Vector3, R: number, life: number, k: number)
+	P = under(P)
 	local G = grow(P)
 	local g = X.onFloor(P, at, 0.1)
 	local how = hand(P)
-	local h = (7.5 + 3 * k) * G * (if how == "hook" then 0.7 else 1)
+	local h = (7.5 + 3 * k) * G * (if P.half then 0.5 else 1) * (if how == "hook" then 0.7 else 1)
 	local x = (view())
 	-- the shaft: down out of the sky (an assassin's comes up out of the floor; a ranger's falls aslant)
 	local top = g + UP * h + (if how == "wind" then x * h * 0.35 else Vector3.zero)
