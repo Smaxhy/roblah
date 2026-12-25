@@ -76,18 +76,18 @@ function GuildPage.people(body: Instance, def: any, order: number, o: any): Fram
 	local figH, capH = if o.narrow then 118 else 150, 50
 	local rows = math.ceil(#list / cols)
 	local rowH = figH + capH + 8
-	local LINE = 58
+	local LINE = if o.narrow then 76 else 58 -- (who is picked, over them: seen from every row)
 	local room = new("Frame", { Name = "People", BackgroundColor3 = field:Lerp(Color3.new(0, 0, 0), 0.45), ClipsDescendants = true, Size = UDim2.new(1, 0, 0, rows * rowH + LINE + 8), LayoutOrder = order, Parent = body }, {
 		Kit.corner(12),
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160)) }),
 	})
 	-- (the floor each row stands on, in its colour)
 	for r = 1, rows do
-		new("Frame", { Name = "Floor", BorderSizePixel = 0, BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.55), BackgroundTransparency = 0.45, Position = UDim2.fromOffset(0, (r - 1) * rowH + figH - 14), Size = UDim2.new(1, 0, 0, 22), ZIndex = 2, Parent = room }, {
+		new("Frame", { Name = "Floor", BorderSizePixel = 0, BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.55), BackgroundTransparency = 0.45, Position = UDim2.fromOffset(0, LINE + (r - 1) * rowH + figH - 14), Size = UDim2.new(1, 0, 0, 22), ZIndex = 2, Parent = room }, {
 			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 	end
-	local words = new("TextLabel", { Name = "About", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, LINE), RichText = true, TextWrapped = true, Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = room }, { Kit.padding(6, 14, 6, 14) })
+	local words = new("TextLabel", { Name = "About", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, Size = UDim2.new(1, 0, 0, LINE), RichText = true, TextWrapped = true, Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = room }, { Kit.padding(6, 14, 6, 14) })
 	local met = {}
 	for _, k in o.known or {} do
 		met[k.name] = k
@@ -108,7 +108,7 @@ function GuildPage.people(body: Instance, def: any, order: number, o: any): Fram
 		local r = (i - 1) // cols
 		local inRow = if r == rows - 1 then #list - r * cols else cols
 		local x = ((i - 1) % cols + 0.5) / cols + (cols - inRow) / cols / 2
-		local spot = new("TextButton", { Name = "Person_" .. i, AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, r * rowH + 6), Size = UDim2.new(1 / cols, -4, 0, rowH - 4), ZIndex = 3, Parent = room }, { Kit.corner(8) })
+		local spot = new("TextButton", { Name = "Person_" .. i, AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, LINE + r * rowH + 6), Size = UDim2.new(1 / cols, -4, 0, rowH - 4), ZIndex = 3, Parent = room }, { Kit.corner(8) })
 		marks[i] = spot
 		Motion.attach(spot :: any, { sound = "confirm" })
 		spot.Activated:Connect(function()

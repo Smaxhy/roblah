@@ -4370,14 +4370,14 @@ local STATES = {
 	},
 	{
 		name = "gpage-people",
-		note = "MY GUILD, further down: its people and its record.",
+		note = "MY GUILD, further down: the places in it, and what each gives.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.ui("GuildSheet").close()
 			local view, call = guildView(h, "ironvale")
 			h.ui("GuildSheet").open(overlay(h), call, { view = view })
 			h.wait(1.2)
-			guildScroll(h, "People")
+			guildScroll(h, "Steps")
 		end,
 	},
 	{
