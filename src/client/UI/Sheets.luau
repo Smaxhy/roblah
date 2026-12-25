@@ -1590,7 +1590,7 @@ local function journalQuests(ctx, content)
 			Kit.section(content, "How they work", 4)
 			Kit.later(content, 5, (require(script.Parent:WaitForChild("Soon") :: any) :: any).quests)
 		end
-		Kit.button({ name = "OpenJournal", text = if ready > 0 then string.format("Take %d in the Journal", ready) else "Open the Journal", style = if ready > 0 then "primary" else "secondary", size = UDim2.new(1, 0, 0, 44), order = 6, zIndex = 2, parent = content, onClick = function()
+		Kit.button({ name = "OpenJournal", text = if ready > 0 then string.format("Take %d in the Journal", ready) else "Open the Journal", plain = true, textSize = 14, style = if ready > 0 then "primary" else "secondary", size = UDim2.new(1, 0, 0, 44), order = 6, zIndex = 2, parent = content, onClick = function()
 			ctx.actions.openJournal(if ready > 0 then nil else "main")
 		end })
 	end)

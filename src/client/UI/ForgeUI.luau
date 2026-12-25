@@ -303,7 +303,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		local w = find(chosen)
 		local k = kind or (if not w then "empty" elseif #(w.enchants or {}) > 0 and (w.stars or 1) < 3 then "charged" elseif (w.stars or 1) >= 5 then "best" elseif (w.stars or 1) >= 2 then "starred" else "plain")
-		words.Text = string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), FPlace.SMITH.name, if bare and mode == "forge" then "This one is mine. Bring me yours." else FPlace.says(k, if w then #w.gear + (w.stars or 1) else 0))
+		words.Text = string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), FPlace.SMITH.name, if bare and mode == "forge" then "This one is mine. Bring me yours." elseif bare then "Pick one. I'll put it on the anvil." else FPlace.says(k, if w then #w.gear + (w.stars or 1) else 0))
 	end
 
 	-- ── asking the server ──
@@ -445,7 +445,12 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				Kit.section(body, "What one star does for this sword", order())
 				changes(a, b)
 			end
-			Kit.empty(body, "Bring a weapon of your own and the forge makes it better.", order(), toShop, "forge")
+			-- (a phone: the numbers above say what a star is, and the button stays in sight)
+			local cards = table.clone((require(script.Parent:WaitForChild("Soon") :: any) :: any).forge)
+			if a and b and not wide then
+				table.remove(cards, 1)
+			end
+			Kit.empty(body, "Bring your own, and it gets better.", order(), toShop, cards)
 			return
 		end
 		title(w)
@@ -993,7 +998,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if shown == 0 then
 			Kit.empty(body, "No weapon for your class this year.", order(), if mine and not everyClass then { "Show every class", function() everyClass = true render() end } else "gate")
 		elseif not pick then
-			say(foot, "PickOne", "Pick one: it goes on the anvil, beside yours.", 14, C.sub)
+			say(foot, "PickOne", if bare then "Pick one to see what it does." else "Pick one: it goes on the anvil, beside yours.", 14, C.sub)
 		end
 	end
 

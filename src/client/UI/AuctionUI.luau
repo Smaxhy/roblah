@@ -2078,7 +2078,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- ── MY BIDS ──
 	local function renderBids()
 		local lim = market.limits or {}
-		note(string.format("%d of %d bids out. Held from your money: %s (bids and deposits).", lim.bidding or 0, lim.bids or 20, cash(market.held)))
+		if #(market.myBids or {}) > 0 or (market.held or 0) > 0 then
+			note(string.format("%d of %d bids out. Held from your money: %s (bids and deposits).", lim.bidding or 0, lim.bids or 20, cash(market.held)))
+		end
 		if #(market.myBids or {}) == 0 then
 			Kit.empty(body, "Your bids go here. If someone beats you, the money comes straight back.", nextOrder(), { "See what's for sale", function()
 				toTab("browse")

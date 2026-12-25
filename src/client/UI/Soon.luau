@@ -11,6 +11,7 @@
 ]]
 local SWORD, BOW, STAFF = "shortsword", "plain_katana", "riverstone_odachi"
 local CAPE, BELT = "wr_rookie_rain_cape", "wr_recruit_s_utility_belt"
+local BLUE = Color3.fromRGB(143, 211, 255) -- art: a mana crystal's own blue
 local CRYSTAL, CORE = { kind = "crystal", grade = 1 }, { kind = "core", grade = 2 }
 
 local Soon: { [string]: { any } } = {
@@ -18,13 +19,13 @@ local Soon: { [string]: { any } } = {
 	sell = {
 		{ title = "Weapons", line = "Shops sell plain ones. Gates drop the rest.", gear = SWORD },
 		{ title = "Things you wear", line = "Gates drop them. The Jeweller has a few.", gear = CAPE },
-		{ title = "Mana crystals", line = "In every Gate you clear.", thing = CRYSTAL },
+		{ title = "Mana crystals", line = "In every Gate you clear.", thing = CRYSTAL, tint = BLUE },
 		{ title = "Monster cores", line = "The boss of a Gate carries one.", thing = CORE },
 	},
 	browse = {
 		{ title = "Weapons", line = "From other Hunters, most with stars on them.", gear = BOW },
 		{ title = "Things you wear", line = "Capes, belts, rings and more.", gear = BELT },
-		{ title = "Mana crystals", line = "For the Forge.", thing = CRYSTAL },
+		{ title = "Mana crystals", line = "For the Forge.", thing = CRYSTAL, tint = BLUE },
 		{ title = "Monster cores", line = "For the strongest weapons.", thing = CORE },
 	},
 	listings = {
@@ -147,7 +148,7 @@ local Soon: { [string]: { any } } = {
 	},
 	forge = {
 		{ title = "Stars", line = "Up to five. Each one makes it hit harder.", icon = "act.star" },
-		{ title = "Enchants", line = "Every star opens a place for one more.", thing = CRYSTAL },
+		{ title = "Enchants", line = "Every star opens a place for one more.", thing = CRYSTAL, tint = BLUE },
 		{ title = "Crafting", line = "Crystals and scrolls, from what Gates drop.", thing = CORE },
 	},
 	skills = {

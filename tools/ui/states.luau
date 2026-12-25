@@ -2244,13 +2244,28 @@ local STATES = {
 				local id = "orc_warlord"
 				local _, why = S.Engine.Battle.begin(S.sim, life, id, { title = S.Engine.Battle.def(S.sim, id).name })
 				h.assert(life.battle, "the fight won't start: " .. tostring(why))
+				if require("@lune/process").env.TRACE then
+					local real = life.battle
+					local traced = S.Engine.Battle.finish
+					S.Engine.Battle.finish = function(...)
+						print("FINISH", debug.traceback())
+						return traced(...)
+					end
+					task.spawn(function()
+						for i = 1, 30 do
+							h.wait(0.05)
+							print("trace", i, life.battle == real, h.serverLife() == life, h.serverLife() and h.serverLife().battle)
+							if life.battle == nil then break end
+						end
+					end)
+				end
 				States.sendFight(h, life)
 			else
 				h.admin({ op = "battle", id = "orc_warlord" })
 			end
 			h.wait(1.5)
 			h.assert(h.has(if States.pack == "BitLeveling" then "FightView" else "BattleView"), "no battle screen")
-			h.assert(h.serverLife().battle ~= nil, "a fight on the screen that the server doesn't have")
+			h.assert(h.serverLife().battle ~= nil, "a fight on the screen that the server doesn't have: " .. States.why(h))
 		end,
 	},
 	{
