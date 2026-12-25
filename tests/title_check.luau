@@ -254,7 +254,7 @@ local function open(device, who, direct, noPlace)
 		-- (as the menu is made, before a single frame has passed)
 		local r = holder:FindFirstChild("BitLevelingTitle")
 		local art = r and r:FindFirstChild("Art")
-		T.drawn = art ~= nil and art:FindFirstChild("Sky") ~= nil and art:FindFirstChild("Gate") ~= nil and art:FindFirstChild("Ledge") ~= nil and r:FindFirstChild("Tiles", true) ~= nil and r:GetAttribute("Ready") == true
+		T.drawn = art ~= nil and art:FindFirstChild("Room") ~= nil and art:FindFirstChild("Gate") ~= nil and art:FindFirstChild("Ledge") ~= nil and r:FindFirstChild("Tiles", true) ~= nil and r:GetAttribute("Ready") == true
 	end
 	E.run(6, 12)
 	T.env, T.calls, T.people, T.holder, T.scale, T.on = E, calls, people, holder, sc, on
