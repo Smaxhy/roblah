@@ -80,9 +80,11 @@ end
 local seen: { [string]: Instance } = {}
 local function piece(name: string): any
 	local at = seen[name]
+	-- (the walk's own screen has them; looked up again only when the last one is gone)
 	if not at or not at.Parent then
 		local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") or Players.LocalPlayer:FindFirstChild("PlayerGui")
-		at = pg and pg:FindFirstChild(name, true)
+		local walk = pg and pg:FindFirstChild("HunterCombatHud")
+		at = walk and walk:FindFirstChild(name, true)
 		seen[name] = at
 	end
 	return at
@@ -236,7 +238,7 @@ local function drawBig(card: any, W: number, H: number, fresh: boolean)
 	local px = if wide then 128 elseif W < 350 then 92 else 104
 	local w = if wide then 460 else math.min(366, W - 24)
 	local f = new("TextButton", {
-		Name = "Chest", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+		Name = "Chest", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, if wide then 0.44 else 0.42), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 3, Parent = P.gui,
 	}, { Kit.corner(12), Kit.stroke(color, 1.5, 0.35), Kit.padding(12, 14, 14, 14), Kit.list(10) })
 	local scale = new("UIScale", { Scale = if wide then math.clamp(H / 820, 0.8, 1.2) else 1, Parent = f })
@@ -283,7 +285,7 @@ local function drawBig(card: any, W: number, H: number, fresh: boolean)
 	end
 	local most = if H < 560 then 4 else 8
 	if #rest > 0 then
-		local two = wide and #rest > 1
+		local two = #rest > (if wide then 1 else 2) -- (side by side)
 		local grid = new("Frame", { Name = "Rest", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, ZIndex = 4, Parent = f }, {
 			new("UIGridLayout", { CellSize = UDim2.new(if two then 0.5 else 1, if two then -4 else 0, 0, 34), CellPadding = UDim2.fromOffset(8, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
@@ -323,6 +325,7 @@ local function drawSmall(card: any, W: number, H: number, fresh: boolean)
 	local canPut = first.better and Pop.equip ~= nil
 	local band = piece("Party")
 	local at = HudSlots.prize(W, H, { inGate = gate(), city = Kit.inCity == true, touch = P.touch, line = warned(), equip = canPut, party = band ~= nil and band.Visible })
+	canPut = canPut and not at.bare
 	local f = new("Frame", {
 		Name = "Chest", Active = false, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, Position = UDim2.fromOffset(at.x, at.y), Size = UDim2.fromOffset(at.w, at.h), ZIndex = 3, Parent = P.gui,
 	}, { Kit.corner(8), Kit.stroke(color, 1, 0.35) })
@@ -339,9 +342,7 @@ local function drawSmall(card: any, W: number, H: number, fresh: boolean)
 		counter(name, first.kind, first.n)
 	end
 	local bits = {}
-	if first.better then
-		table.insert(bits, "Better than yours")
-	end
+	-- (EQUIP says it's better than yours)
 	for _, it in card.list or {} do
 		if it ~= first then
 			table.insert(bits, named(it))

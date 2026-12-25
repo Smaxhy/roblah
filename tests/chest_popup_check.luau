@@ -511,7 +511,18 @@ local function main()
 	check(f and f:IsA("Frame") and f.Active == false and f.AbsolutePosition.Y < cam.Y * 0.4, "in a fight: small, high, and it takes no press but EQUIP", f and f.ClassName)
 	check(string.find(words(), small.name, 1, true) ~= nil and string.find(words(), "C-rank core", 1, true) and string.find(words(), "+6 crystals", 1, true), "and names it all the same", words())
 	look("fight")
-	h.wait(1.7)
+	Notices.fight({ rank = 3, title = "BREAK IT", sub = "It is winding up.", hold = 1.2 })
+	h.wait(0.4)
+	local moment = pg:FindFirstChild("Moment", true)
+	local a, b2 = screen(), moment and moment:FindFirstChild("Line") and moment
+	check(a and b2 and (a.AbsolutePosition.Y + a.AbsoluteSize.Y <= b2.AbsolutePosition.Y + 1 or a.AbsolutePosition.Y >= b2.AbsolutePosition.Y + b2.AbsoluteSize.Y - 1), "a warning comes up: it isn't under it", a and b2 and a.AbsolutePosition.Y .. " / " .. b2.AbsolutePosition.Y or "no line")
+	check(Pop.danger(), "and with one up the next is small too")
+	me.Character:SetAttribute("CombatUntil", 0)
+	h.wait(0.1)
+	check(DEVICE ~= "phone" or Pop.danger(), "on a phone the fight's line alone is reason enough")
+	me.Character:SetAttribute("CombatUntil", World:GetServerTimeNow() + 60)
+	look("warned")
+	h.wait(1.6)
 	check(screen() == nil, "gone after 2.5 seconds")
 	local ok2 = true
 	local phones = { { 320, 568 }, { 360, 640 }, { 375, 667 }, { 390, 844 }, { 430, 932 } }
@@ -527,7 +538,7 @@ local function main()
 							over = name
 						end
 					end
-					if line and HudSlots.overlap(at, { x = 8, y = H2 * 0.4 - 28, w = W2 - 16, h = 56 }) then
+					if line and HudSlots.overlap(at, { x = 8, y = 58 + (H2 - 58) * 0.4 - 28, w = W2 - 16, h = 56 }) then
 						over = "the warning"
 					end
 					if gate and H2 >= 640 then
@@ -541,8 +552,7 @@ local function main()
 					if at.x < 0 or at.x + at.w > W2 then
 						over = "the edge"
 					end
-					-- (a short phone, a party's bars and a warning at once: no room is left but theirs)
-					if over and H2 >= 640 and not (over == "party" and line and H2 < 700) then
+					if over and H2 >= 640 then
 						ok2 = false
 						print(string.format("        %dx%d %s%s: over %s", W2, H2, if gate then "Gate" else "street", if line then ", a warning up" else "", over))
 					end

@@ -180,14 +180,16 @@ function HudSlots.prize(W: number, H: number, o: any): any
 	local h = if o.equip then 74 else 50
 	local R = HudSlots.reserved(W, H, o.inGate == true, true)
 	-- (the fight's one line on a phone: CombatHud's Moment)
-	local line = { x = 8, y = H * 0.4 - 28, w = W - 16, h = 56 }
+	local mid = 58 + (H - 58) * 0.4 -- (its screen starts under Roblox's own bar)
+	local line = { x = 8, y = mid - 28, w = W - 16, h = 56 }
+	local under = math.max(math.ceil(mid + 32), 335) -- (under it, and under your party)
 	for _, at in {
 		-- beside your party's corner, or under the target's bar in the street
 		if o.inGate then { x = 170, y = 243, w = W - 178, h = h } else { x = 8, y = 246, w = W - 208, h = h },
 		{ x = 170, y = 243, w = W - 178 - 58, h = h },
-		{ x = 8, y = H * 0.4 + 32, w = W - 16, h = h },
-		{ x = 8, y = H * 0.4 + 32, w = W - 78, h = h },
-		{ x = 8, y = H * 0.4 + 32, w = W - 146, h = h },
+		{ x = 8, y = under, w = W - 16, h = h },
+		{ x = 8, y = under, w = W - 78, h = h },
+		{ x = 8, y = under, w = W - 146, h = h },
 	} do
 		local clear = at.w >= 150 and not (o.line and HudSlots.overlap(at, line))
 		for name, r in R do
@@ -200,7 +202,15 @@ function HudSlots.prize(W: number, H: number, o: any): any
 			return at
 		end
 	end
-	return { x = 8, y = math.floor(H * 0.4 + 32), w = W - 146, h = h, narrow = true, line = o.line == true }
+	if o.equip then
+		-- (no room for the button on a phone this short: the thing is in your bag all the same)
+		local bare = table.clone(o)
+		bare.equip = false
+		local at = HudSlots.prize(W, H, bare)
+		at.bare = true
+		return at
+	end
+	return { x = 8, y = under, w = W - 146, h = h, narrow = true, line = o.line == true }
 end
 
 -- two boxes overlap (tests)
