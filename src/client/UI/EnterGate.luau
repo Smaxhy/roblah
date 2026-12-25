@@ -7,7 +7,7 @@
 
 	GO IN and WAIT FOR A FRIEND stay at the foot; the rest scrolls on a small screen.
 
-	gate  = { rank, danger, place, holder = { name, short, color, logo, mine }?, fee?, keep? }
+	gate  = { rank, danger, place, under = { stat, have, usual }?, holder = { name, short, color, logo, mine }?, fee?, keep? }
 	bring = { max, guild, now = { key }, list = { { key, name, rank, class, role } } } or nil
 
 	The Gate and its danger; the guild that holds it, by its crest, its fee and what you keep; and
@@ -52,6 +52,11 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 	new("TextLabel", { Name = "Rank", BackgroundColor3 = Theme.rankColor(gate.rank), BorderSizePixel = 0, Size = UDim2.fromOffset(44, 44), Text = letter, FontFace = F.title, TextSize = 28, TextColor3 = C.shade, ZIndex = z, Parent = top }, { Kit.corner(8) })
 	Kit.text({ Name = "Place", Text = tostring(gate.place or "The Gate"), FontFace = F.uiBold, TextSize = 17, TextColor3 = C.text, Position = UDim2.fromOffset(56, 2), Size = UDim2.new(1, -56, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
 	Kit.text({ Name = "Danger", Text = string.format("%s-rank Gate · %s danger", letter, tostring(gate.danger or "Moderate")), FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, Position = UDim2.fromOffset(56, 23), Size = UDim2.new(1, -56, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
+	-- (well under what this rank asks: said here, before the door)
+	local u = gate.under
+	if u then
+		Kit.text({ Name = "Under", Text = string.format("Too strong for you yet: %s %d, most here have %d.", u.stat, u.have, u.usual), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.red, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = z, Parent = list })
+	end
 	-- who holds it, and what that costs
 	local h = gate.holder
 	if h then

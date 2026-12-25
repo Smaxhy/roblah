@@ -540,7 +540,10 @@ do
 		step(14)
 		local nRoom, dRoom = nInst.rooms[1], dInst.rooms[1]
 		local okNum = true
-		local seen = 0
+		local seen, off = 0, {}
+		local function say(m, hp, dmg)
+			table.insert(off, string.format("%s %s: Health %.1f of %.1f, blow %.2f of %.2f", tostring(m.kind), tostring(m.affix or m.captain or m.arrived or ""), m.hum.MaxHealth, hp, m.def.dmg, dmg))
+		end
 		for _, m in alive(dRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
@@ -549,6 +552,7 @@ do
 				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3] * Dungeon.twist(dInst, "hp", 1) * dHp
 				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1) * dDmg) > 0.01 then
 					okNum = false
+					say(m, want, def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1) * dDmg)
 				end
 				seen += 1
 			end
@@ -558,10 +562,11 @@ do
 				local def = Monsters.DEFS[m.kind]
 				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst, nRoom))) > 1 then
 					okNum = false
+					say(m, def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst, nRoom)), 0)
 				end
 			end
 		end
-		check(seen > 0 and okNum, string.format("a High-Danger C-rank Gate's monsters: %.2fx Health and %.2fx damage on top of the curve; Normal's as before", Z.hp[3], Z.dmg[3]))
+		check(seen > 0 and okNum, string.format("a High-Danger C-rank Gate's monsters: %.2fx Health and %.2fx damage on top of the curve; Normal's as before", Z.hp[3], Z.dmg[3]), table.concat(off, " | "))
 		-- the breath: let a hall clear and see what comes back
 		local function breathOf(inst: any, player: any): number
 			local room = inst.rooms[inst.at]

@@ -989,7 +989,7 @@ those: nothing moves and nobody can be hurt. The first hit you take ends any of 
 | duel | 2.6 s (inside the 3 s count) | the same | Between the two Hunters, low, on them, with their name plate. A whip pan to you and your plate. Out to both side-on, and VS. |
 | generic | 2.8 s | It flies to `at` and orbits it, with a title card from `title` and `sub`. |
 
-![Keyframes of every cutscene](images/cutscenes_sheet.jpg)
+![Ten ways a boss comes in, two new phases, a last blow, and the crowning](images/cutscenes_sheet.jpg)
 
 ### How they play
 
@@ -1085,8 +1085,8 @@ Roblox's camera runs at 0.
   - the rank;
   - the player camera;
   - HunterLive taking `{ fx = "cine" }` off its remote.
-- `tools/vfx/cine_sheet.luau` and `render_cine.py` render four keyframes of each cutscene through
-  the real client code (`docs/images/cutscenes_sheet.jpg`).
+- `tools/vfx/cine_sheet.luau` and `render_cine.py` render keyframes of a cutscene through the
+  real client code (a choice of them: `docs/images/cutscenes_sheet.jpg`).
 
 ## The opening, the title and the menu
 
