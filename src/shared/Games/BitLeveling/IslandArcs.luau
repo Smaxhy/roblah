@@ -190,7 +190,7 @@ I.ARC = {
 		elite = "wasp_hornet_guard",
 		cap = 50,
 		boss = { kind = "wasp_matriarch", name = "The Glasswing Queen", score = "vesra", hp = 60, perHunter = 0.72, dmg = 1.5, scale = 2.6, phases = 4, adds = 6, guards = 4, line = "Gather when she marks one of you. Split when the hives rise.",
-			split = { name = "GLASS HIVES", object = "hive", color = { 129, 233, 225 }, say = "Three hives rise. Hold ALL THREE at once, or she drinks from them." }, close = "The glass is closing in. Stay near the middle." },
+			split = { name = "GLASS HIVES", object = "hive", color = { 129, 233, 225 }, say = "Three hives rise. Hold ALL THREE at once, or she goes wild." }, close = "The glass is closing in. Stay near the middle." },
 		goals = {
 			{ id = "brood1", kind = "nest", spot = { "broods", 1 }, name = "The jungle brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
 			{ id = "brood2", kind = "nest", spot = { "broods", 2 }, name = "The ravine brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
@@ -235,7 +235,7 @@ I.ARC = {
 		elite = "magma_golem",
 		cap = 42,
 		boss = { kind = "dragonkin_flamecaller", name = "Haeryun, the Cinder Drake", score = "haeryun", hp = 64, perHunter = 0.74, dmg = 1.6, scale = 2.7, phases = 4, adds = 4, guards = 2, line = "Gather when he marks one of you. Split when the vents open.",
-			split = { name = "FIRE VENTS", object = "vent", color = { 255, 140, 64 }, say = "Three vents open. Stand on ALL THREE at once, or he breathes them in." }, close = "The rim is falling in. Stay near the middle." },
+			split = { name = "FIRE VENTS", object = "vent", color = { 255, 140, 64 }, say = "Three vents open. Stand on ALL THREE at once, or he goes wild." }, close = "The rim is falling in. Stay near the middle." },
 		-- every so often the mountain breathes: a warning, then ash over all the open ground.
 		-- a roof, a cave, the village or a waking grandfather's circle keeps it off
 		ash = { first = 150, every = 170, warn = 12, seconds = 16, share = 0.035, shelter = 40 },

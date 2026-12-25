@@ -545,7 +545,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	q.hum.Health = ops.fight.max * 0.6
 	t.wait(1.5)
 	check(ops.fight.phase == 2 and #ops.groups.queen.list >= n1, "in each of her four parts she calls for help")
-	-- the split: three hives at once, or she drinks
+	-- the split: three hives at once, or she goes wild (and never any Health back)
 	for _ = 1, 30 do
 		if ops.fight.split then
 			break
@@ -564,7 +564,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		sp.untilT = vnow() + 2
 		t.wait(3)
 		heal()
-		check(ops.fight.split == nil and q.hum.Health > q.hum.MaxHealth * 0.68, string.format("two of three held isn't enough: she drinks (%d%%)", q.hum.Health / q.hum.MaxHealth * 100))
+		check(ops.fight.split == nil and (ops.fight.wildUntil or 0) > vnow() and (q.empoweredUntil or 0) > vnow(), "two of three held isn't enough: she goes wild")
+		check(q.hum.Health <= q.hum.MaxHealth * 0.6 + 1, string.format("and gets no Health back (%d%%)", q.hum.Health / q.hum.MaxHealth * 100))
 	end
 	-- the marks
 	local seen = {}
