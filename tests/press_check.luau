@@ -757,7 +757,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			-- (its own first, then what stands beside it in the same layer)
 			for _, own in { true, false } do
 				eachSeen(function(o)
-					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
+					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or o.Name == "CloseDrawer" or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
 						x = o
 					end
 				end)
