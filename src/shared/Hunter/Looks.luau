@@ -83,6 +83,7 @@ Looks.PALETTE = {
 	{ id = "mint", name = "Mint", color = { 150, 220, 190 } },
 	{ id = "forest", name = "Forest", color = { 40, 84, 52 } },
 	{ id = "olive", name = "Olive Drab", color = { 96, 100, 56 } },
+	{ id = "lime", name = "Lime", color = { 150, 232, 90 } },
 }
 
 Looks.HAIR_DYES = {
@@ -367,16 +368,8 @@ Looks.EYE_SHAPES = {
 	{ id = "rings", name = "Ringed" },
 	{ id = "void", name = "Void Light" },
 }
--- a little shade in the middle of the face (the drawn dots have none unless you pick one)
+-- (the owner: "no noses and ears". The field stays for the saves that have one; it only says none)
 Looks.NOSES = {
-	{ id = "auto", name = "To suit the eyes" },
-	{ id = "soft", name = "Soft" },
-	{ id = "button", name = "Button" },
-	{ id = "snub", name = "Snub" },
-	{ id = "straight", name = "Straight" },
-	{ id = "sharp", name = "Sharp" },
-	{ id = "long", name = "Long" },
-	{ id = "wide", name = "Wide" },
 	{ id = "none", name = "None" },
 }
 Looks.MOUTHS = {
@@ -740,6 +733,7 @@ end
 -- whatever its rarity, replaces it in the city (Hunter/Weapons.luau)
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Accessories = require(script.Parent:WaitForChild("Accessories"))
+local CrownSets = require(script.Parent:WaitForChild("CrownSets"))
 Looks.Accessories = Accessories
 Looks.MAX_ACCESSORIES = Accessories.MAX_WORN
 Looks.WEAPONS = { { id = "none", name = "Unarmed" } }
@@ -1328,6 +1322,35 @@ for _, cls in CLASS_ORDER do
 		end
 	end
 end
+-- THE EIGHTEEN MONARCHS' OUTFITS (Hunter/CrownSets): above the S ranks, one for each crown. Its helm or
+-- crown, its armour and its back piece are options of their own; `crown` says whose they are (nobody
+-- is dealt one at random, and only who has held the crown owns them: Hunter/Unlocks)
+for _, id in CrownSets.order do
+	local m = CrownSets.rows[id]
+	table.insert(Looks.HEADWEAR, { id = "mon_" .. id, name = m.short .. " Crown", cls = m.cls, combat = true, crown = id, hidesHair = m.helm, coversFace = m.helm })
+	table.insert(Looks.ARMOR, { id = "mon_" .. id, name = m.short .. " Regalia", group = "Monarchs", cls = m.cls, style = 9, crown = id })
+	table.insert(Looks.BACK, { id = "mon_" .. id, name = m.short .. " Mantle", cls = m.cls, combat = true, crown = id })
+end
+-- the outfit of a crown -> { id, cls, name, short, title, desc, look }
+function Looks.crownSet(id: any): any
+	return if type(id) == "string" then CrownSets.rows[id] else nil
+end
+function Looks.crownSets(class: string?): { any }
+	return CrownSets.of(class)
+end
+-- a look with a Monarch's outfit over it: the person (face, hair, build, aura, charms) stays, every
+-- piece of clothing is the crown's. The look given is never changed
+function Looks.crowned(look: any, id: any): any
+	local set = Looks.crownSet(id)
+	if not set then
+		return look
+	end
+	local out = Looks.wearSet(look, set)
+	out.accessories = look.accessories or {}
+	out.weapon = look.weapon
+	return out
+end
+
 local RANK_NUM = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 -- (the sets by class and rank, and each as a preset on its class's shelf, before the old ones)
 local gearByClass: { [string]: { any } } = {}
@@ -1417,10 +1440,10 @@ Looks.PRESENCE = {
 	{ id = "plain", name = "Keep it plain" },
 }
 
--- WHOLE FACES, READY: one press sets the eyes, the mood, the mouth, the brows, the nose and the marks
+-- WHOLE FACES, READY: one press sets the eyes, the mood, the mouth, the brows and the marks
 -- (all of them free ones). A choice of many fields at once: Looks.GROUPS, Looks.with, Looks.wearing.
-local function face(id: string, name: string, eyes: string, mood: string, mouth: string, brows: string, nose: string, marks: string?): any
-	return { id = id, name = name, look = { eyeShape = eyes, face = mood, mouth = mouth, brows = brows, nose = nose, marks = marks or "none" } }
+local function face(id: string, name: string, eyes: string, mood: string, mouth: string, brows: string, _nose: string, marks: string?): any
+	return { id = id, name = name, look = { eyeShape = eyes, face = mood, mouth = mouth, brows = brows, nose = "none", marks = marks or "none" } }
 end
 Looks.READY_FACES = {
 	face("fresh", "Fresh Start", "bright", "calm", "auto", "straight", "soft"),
@@ -1452,7 +1475,7 @@ Looks.READY_FACES = {
 	face("dot_cool", "Classic, Cool", "dot", "calm", "p_smirk", "flat", "none"),
 }
 Looks.DEFAULT = {
-	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", nose = "auto", brows = "straight",
+	skin = "light", face = "calm", eyeShape = "bright", eyes = "amber", eyes2 = "same", mouth = "auto", nose = "none", brows = "straight",
 	hair = "k_messy", hairDye = "jet", hairTint = "none", hairDye2 = "white",
 	top = "jacket", topColor = "charcoal", trim = "mana",
 	bottom = "cargo", bottomColor = "black",
@@ -1526,7 +1549,7 @@ end
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "readyFace", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "nose", "brows", "beard", "marks", "extra" } },
+	{ id = "body", name = "Body & Face", fields = { "skin", "figure", "build", "readyFace", "eyeShape", "eyes", "eyes2", "eyeGlow", "face", "mouth", "brows", "beard", "marks", "extra" } },
 	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "hairTint", "hairDye2", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
 	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },
@@ -1734,7 +1757,7 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	local function pickFor(list: { any }, allowNone: boolean?): any
 		local pool = {}
 		for _, o in list do
-			if o.raid then
+			if o.raid or o.crown then
 				continue -- (the raid sets are worn whole, or picked: never dealt a piece at a time)
 			end
 			if civilian then
@@ -2098,7 +2121,7 @@ local function pieceChoices(key: string, look: any, classId: string?, rank: numb
 		-- (a cape or a cloak of their class, when nothing's on their back yet)
 		if look.back == "none" and classId then
 			for _, b in Looks.BACK do
-				if b.id ~= "none" and Looks.suits(b, classId) then
+				if b.id ~= "none" and not b.crown and Looks.suits(b, classId) then
 					add("back:" .. b.id, 2.5)
 				end
 			end

@@ -1741,6 +1741,11 @@ function Admin.install(S)
 				for _, s in Looks.GEAR_SETS or {} do
 					data.cosmetics[Unlocks.setKey(s.cls, s.rank)] = true
 				end
+				for _, cls in Looks.CLASSES do
+					for _, m in Looks.crownSets(cls.id) do
+						data.cosmetics[Unlocks.crownKey(m.id)] = true
+					end
+				end
 			end)
 		end
 		for _, o in Content.origins or {} do

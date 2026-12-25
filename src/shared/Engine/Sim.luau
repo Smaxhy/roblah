@@ -496,6 +496,7 @@ function Sim:appearance(life)
 		rank = rank,
 		class = class,
 		worn = worn,
+		crown = if r6 and life.flags then life.flags.crownWorn else nil, -- (the Monarch's outfit worn over it: server/HunterLive/CrownWear)
 	}
 end
 
@@ -1862,6 +1863,69 @@ function Sim:sellGear(life, id: string)
 	life.money += pay
 	local report = newReport()
 	self:push(life, report, { kind = "log", text = "You sold your " .. def.name .. " to a workshop that didn't ask where it came from.", deltas = { money = pay } })
+	return report
+end
+
+-- THE WEAK ONES, ALL AT ONCE (the bag's one press): what is in the stash and weaker than what you carry
+-- in its place. Never something shiny, enchanted, levelled up, kept in a saved set, or that nobody buys.
+function Sim:weakGear(life): ({ string }, number)
+	local out, pay = {}, 0
+	local gear = self.pack.gear
+	if not gear or type(life.stash) ~= "table" then
+		return out, pay
+	end
+	local saved = {}
+	for _, set in life.loadouts or {} do
+		if type(set) == "table" then
+			for _, id in set do
+				saved[id] = true
+			end
+		end
+	end
+	local xp = life.weaponXp or {}
+	for _, id in life.stash do
+		local def = gear[id]
+		local on = def and life.gear and gear[life.gear[def.slot] or ""]
+		if not def or not on or def.keep or saved[id] then
+			continue
+		end
+		local w, mine = def.weapon, on.weapon
+		if w and (w.shiny or #(w.enchants or {}) > 0 or string.find(id, "+", 1, true) or (tonumber(xp[id]) or 0) > 0) then
+			continue
+		end
+		local weaker
+		if w and mine then
+			weaker = (w.power or 0) < (mine.power or 0)
+		else
+			weaker = self:gearValue(id) < self:gearValue(life.gear[def.slot])
+		end
+		if weaker then
+			table.insert(out, id)
+			pay += self:gearValue(id)
+		end
+	end
+	return out, pay
+end
+function Sim:sellWeak(life)
+	if not life.alive then
+		return nil, "This life is over."
+	end
+	if life.run then
+		return nil, "Not now."
+	end
+	local ids, pay = self:weakGear(life)
+	if #ids == 0 then
+		return nil, "Nothing here is weaker than what you carry."
+	end
+	for _, id in ids do
+		local at = table.find(life.stash, id)
+		if at then
+			table.remove(life.stash, at)
+		end
+	end
+	life.money += pay
+	local report = newReport()
+	self:push(life, report, { kind = "log", text = string.format("You sold %d piece%s you had outgrown.", #ids, if #ids == 1 then "" else "s"), deltas = { money = pay } })
 	return report
 end
 

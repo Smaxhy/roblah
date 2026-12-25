@@ -1708,7 +1708,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local function buildTitles(parent: Instance)
 		local list = make("ScrollingFrame", { Name = "TitleList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
 		Kit.padding(list, 2, 8, 6, 2)
-		make("UIGridLayout", { CellSize = if narrow then UDim2.new(1, 0, 0, 96) else UDim2.new(0.5, -5, 0, 84), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+		-- (two beside each other only where both have room for their words)
+		local one = narrow or Kit.sizeOf(parent).X < 820
+		make("UIGridLayout", { CellSize = if one then UDim2.new(1, 0, 0, 92) else UDim2.new(0.5, -5, 0, 92), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		local r = rec()
 		local factsNow = view.facts or {}
 		local rows = {}

@@ -1686,6 +1686,12 @@ startHunterRecord(data)
 			return sim:sellGear(life, payload.id)
 		end)
 	end
+	-- (everything weaker than what you carry, in one press: Engine/Sim.sellWeak says what is left alone)
+	function handlers.sellWeak(player, session)
+		return lifeAction(player, session, function(life)
+			return sim:sellWeak(life)
+		end)
+	end
 
 	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
 	function handlers.upgradeBag(player, session)

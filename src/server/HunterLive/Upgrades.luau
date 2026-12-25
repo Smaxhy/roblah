@@ -576,6 +576,7 @@ function Upgrades.install(L: any): any
 			end
 		end)
 	end)
+	U.wear = require(script.Parent:WaitForChild("CrownWear"))(L, U) -- (a Monarch's outfit, on and off)
 	return U
 end
 
