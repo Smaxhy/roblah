@@ -411,6 +411,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			if HL.walking then
 				h.press("Corner_life")
 				h.wait(1.5)
+				-- (one of the buttons led into a Gate: it asks first, and leaving is the answer)
+				eachSeen(function(o)
+					if o:IsA("GuiButton") and textOf(o) == "LEAVE, AND BACK TO MY LIFE" then
+						h.fire(h.wrap(o), "Activated")
+					end
+				end)
+				h.wait(1.5)
 				h.clearPending()
 			end
 			if A.pressHome then
@@ -555,6 +562,16 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			return nil
 		end
 		local top = Layers.top()
+		if not top then
+			-- (a phone's own pages slide in from the side: UI/SidePanel's drawer)
+			local drawer = nil
+			eachSeen(function(o)
+				if o.Name == "Drawer" and o.Parent and o.Parent:FindFirstChild("DrawerScrim") and o.Parent.DrawerScrim.Visible then
+					drawer = o
+				end
+			end)
+			return drawer
+		end
 		return top and h.realOf[top.frame] or (top and top.frame)
 	end
 
@@ -757,7 +774,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			-- (its own first, then what stands beside it in the same layer)
 			for _, own in { true, false } do
 				eachSeen(function(o)
-					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
+					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or o.Name == "CloseDrawer" or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
 						x = o
 					end
 				end)
