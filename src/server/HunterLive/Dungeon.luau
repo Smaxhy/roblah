@@ -484,7 +484,10 @@ function Dungeon.install(L: any)
 				-- party's host is credited with what it puts down)
 				local cls = Npcs.dressAlly and Npcs.dressAlly(r, rank, a.class)
 				r.hostLife = inst.hostLife
-				local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1))
+				-- (somebody close fights better at your side: Games/BitLeveling/Bonds)
+				local close = if sim.pack.bonds and a.rel then (sim.pack.bonds.beside(inst.hostLife, a.rel)) else 0
+				r.blade = (r.blade or 1) * (1 + close)
+				local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1) * (1 + close))
 				r.hum.MaxHealth = maxHp
 				r.hum.Health = maxHp * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
 				-- (what the HUD is told: kept here, so a body that is gone can still be described)
@@ -3919,6 +3922,22 @@ function Dungeon.install(L: any)
 	-- Hunter in there can open it once: mana crystals' worth of money, sometimes a potion for
 	-- the road, and rarely a weapon (the boss's hoard more often, two stars or more: Hunter/Drops).
 	local CHEST_PAY = { 1, 2, 4, 8, 16, 40 }
+	-- what came in since the last look: one small line each at the side (client/UI/Pickups), and the sum so
+	-- far. said: a pop-up has named it already, so only the sum moves
+	function D.haulNews(inst: any, player: Player, said: boolean?): any
+		if not L.haul then
+			return nil
+		end
+		local w = L.walking[player]
+		local ok, news = pcall(if said then L.haul.said else L.haul.tick, inst, player, w and w.potions)
+		if ok and news then
+			news.fx = "got"
+			L.event:FireClient(player, news)
+		elseif not ok then
+			warn("[Dungeon] the haul: " .. tostring(news))
+		end
+		return ok and news or nil
+	end
 	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
 		if inst.dream then
@@ -3992,14 +4011,10 @@ function Dungeon.install(L: any)
 		end
         chest.opened[player]=true
         local prompt=chest.body:FindFirstChildWhichIsA("ProximityPrompt")
-        local oldCrystals=life.mats and life.mats.crystals or 0
-        local oldCores=table.clone(life.mats and life.mats.cores or {})
-        local known={}
-        for _,id in life.gear or {} do known[id]=true end
-        for _,id in life.stash or {} do known[id]=true end
-        for _,id in life.wardrobe or {} do known[id]=true end
-        local oldMoney=life.money or 0
 		local w = L.walking[player]
+		-- (what you picked up off the floor a moment ago keeps its small line: said before this is counted)
+		D.haulNews(inst, player)
+		local had = S.opened.have(life)
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		-- (a carried Hunter's chest is worth what it would be at their own rank: Engine/Carry)
 		local lootRank, mult = G.lootOf(inst, player)
@@ -4055,7 +4070,7 @@ function Dungeon.install(L: any)
 			return false
 		end
 		if L.onChest then
-			local okC, errC = pcall(L.onChest, player, session)
+			local okC, errC = pcall(L.onChest, player, session, report)
 			if not okC then
 				warn("[BitLeveling] a chest's crystals: " .. tostring(errC))
 			end
@@ -4069,38 +4084,12 @@ function Dungeon.install(L: any)
 			end
 		end
 		local res = S.lifeResponse(session, report)
-        local awarded
-        for _,entry in report.entries or {} do
-            local item=type(entry.text)=="string" and entry.text:match("^LOOT: (.+)%.$")
-            if item then awarded=item end
-        end
-        local extras={}
-        local function gained(id)
-            local def=sim.pack.gear[id]
-            if not known[id] and def and not def.weapon then
-                table.insert(extras,def.name or id)
-                known[id]=true
-            end
-        end
-        for _,id in life.gear or {} do gained(id) end
-        for _,id in life.stash or {} do gained(id) end
-        for _,id in life.wardrobe or {} do gained(id) end
-        if #extras>0 then awarded=(if awarded then awarded.."   •   " else "")..table.concat(extras,"   •   ") end
-        local delta=(life.mats and life.mats.crystals or 0)-oldCrystals
-        local cash=(life.money or oldMoney)-oldMoney
-        local summary=string.format("+%s won   •   +%d crystals",if cash>=1000 then string.format("%.3gB",cash/1000) else tostring(cash).."M",delta)
-        if gotPotion then summary..="   •   Potion" end
-        local gearId,sold
-        for _,entry in report.entries or {} do
-            gearId=entry.gearId or gearId
-            if entry.text and entry.text:find("broker paid",1,true) then sold=true end
-        end
-        local core
-        for r=1,6 do
-            if ((life.mats and life.mats.cores or {})[r] or 0)>(oldCores[r] or 0) then core=string.sub("EDCBAS",r,r).."-rank core" end
-        end
-        local title=if chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED"
-        L.event:FireClient(player,{fx="bagReward",big=big,summary=summary,item=awarded,gearId=gearId,sold=sold,money=cash,crystals=delta,potion=gotPotion,core=core,title=title})
+		-- WHAT WAS IN IT, in the moment the lid goes: every thing the bag really got, on one pop-up
+		S.opened.tell(player, life, had, {
+			title = if chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED",
+			what = if big or chest.rare then "hoard" else "chest", rank = if result.loot then result.loot.rank else lootRank, report = report, potions = if gotPotion then 1 else 0,
+		})
+		D.haulNews(inst, player, true)
         -- (alone in here: an opened chest has nothing more to ask)
         if not G.isGroup(inst) and prompt then prompt.Enabled=false end
         res.toast=nil
@@ -5068,10 +5057,11 @@ function Dungeon.install(L: any)
                 if not notes[step] then
                     notes[step]=true
                     if notes[1] and notes[2] and notes[3] then
-                        local n=2+inst.rank
-                        life.mats=life.mats or {}
-                        life.mats.crystals=(life.mats.crystals or 0)+n
-                        L.event:FireClient(player,{fx="bagReward",summary="+"..n.." crystals",item=tale[1].."  •  Complete"})
+                        D.haulNews(inst, player)
+                        local had=S.opened.have(life)
+                        life.mats.crystals=(life.mats.crystals or 0)+2+inst.rank
+                        S.opened.tell(player,life,had,{title=string.upper(tale[1]).."  ·  COMPLETE",what="gift",rank=inst.rank})
+                        D.haulNews(inst, player, true)
                     end
                 end
                 L.event:FireClient(player,{fx="story",who=tale[1].."  "..step.."/3",line=message})
@@ -5493,6 +5483,75 @@ function Dungeon.install(L: any)
 	end
 
 	-- a blow that would kill: a potion still in the pack is drunk for them, at the last moment
+	-- somebody bound to you, on their feet beside you: once a Gate they take it instead, and go down
+	-- (Games/BitLeveling/Bonds). Help them up in time, or it's for real.
+	local function firstOf(player: Player): string
+		local life = lifeOfPlayer(player)
+		return tostring(life and life.first or player.DisplayName)
+	end
+	local function stepsIn(inst: any, player: Player, w: any, h: any): boolean
+		local bonds = sim.pack.bonds
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not bonds or not inst or inst.done or not w or not h or not root or w.boundSaved == inst.id then
+			return false
+		end
+		for _, r in inst.allies or {} do
+			local rr = r.model and r.model.PrimaryPart
+			if r.ally and r.ally.rel and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 60 then
+				local _, rel = bonds.beside(lifeOfPlayer(player), r.ally.rel)
+				if rel and bonds.stepOf(rel.bond) >= 5 then
+					w.boundSaved = inst.id
+					pcall(function()
+						r.model:PivotTo(root.CFrame * CFrame.new(0, 0, -3))
+					end)
+					h.Health = math.max(1, h.MaxHealth * 0.25)
+					w.invulnUntil = os.clock() + 1.5
+					if Npcs.hurtAlly then
+						pcall(Npcs.hurtAlly, r, 1e9)
+					end
+					fxTo(inst, "story", { who = rel.first, line = string.format("%s stepped in front of %s. Get them up!", rel.first, firstOf(player)), tone = "danger" })
+					tell(inst)
+					return true
+				end
+			end
+		end
+		return false
+	end
+	-- THE MOVE THE TWO OF YOU DO: your ultimate, with somebody close at your side, once a Gate. They do
+	-- it with you, on the same spot (server/HunterLive/Allies joint).
+	local function together(inst: any, player: Player)
+		local bonds, w = sim.pack.bonds, L.walking[player]
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not bonds or not Npcs.jointAlly or not w or not root or inst.done or w.jointAt == inst.id then
+			return
+		end
+		local life = lifeOfPlayer(player)
+		local best, bond, name = nil, -1, nil
+		for _, r in inst.allies or {} do
+			local rr = r.model and r.model.PrimaryPart
+			if r.ally and r.ally.rel and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 80 then
+				local _, rel = bonds.beside(life, r.ally.rel)
+				local move = rel and bonds.joint(life, rel)
+				if move and rel.bond > bond then
+					best, bond, name = r, rel.bond, move
+				end
+			end
+		end
+		if not best then
+			return
+		end
+		w.jointAt = inst.id
+		local rel = select(2, bonds.beside(life, best.ally.rel))
+		task.delay(0.35, function()
+			if inst.done or not root.Parent then
+				return
+			end
+			local ok, n = pcall(Npcs.jointAlly, best, root, 1 + (bonds.beside(life, best.ally.rel)))
+			fxTo(inst, "story", { who = firstOf(player) .. " and " .. tostring(rel and rel.first or best.ally.name), line = tostring(name) .. "!", tone = "good" })
+			inst.jointHit = if ok then n else 0
+		end)
+	end
+	D.together, D.stepsIn = together, stepsIn
 	function D.lethal(player: Player, _damage: number): boolean
 		local inst = byPlayer[player]
 		local w = L.walking[player]
@@ -5509,9 +5568,9 @@ function Dungeon.install(L: any)
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "potions") then
-			return false
+			return stepsIn(inst, player, w, h)
 		end
-		if w.savedOnce then return false end
+		if w.savedOnce then return stepsIn(inst, player, w, h) end
         w.savedOnce=true
         w.potionReady=os.clock()+7
         w.potions -= 1
@@ -5549,6 +5608,9 @@ function Dungeon.install(L: any)
 		local mind = inst and inst.boss and inst.boss.mind
 		if mind and BossMind then
 			BossMind.noteCast(mind, player, ab, os.clock())
+		end
+		if inst and ab and ab.slot == "G" then
+			together(inst, player)
 		end
 	end
 	-- nearly gone, once a Gate: what you carried in gets you up (pack.carry)
@@ -7701,16 +7763,8 @@ function Dungeon.install(L: any)
 				inst.haulAt = now + 0.4
 				for player in inst.players do
 					if byPlayer[player] == inst and player.Parent then
-						local w = L.walking[player]
-						local ok, news = pcall(L.haul.tick, inst, player, w and w.potions)
-						if ok and news then
-							news.fx = "got"
-							L.event:FireClient(player, news)
-							if inst.done then
-								L.event:FireClient(player, { dungeon = viewOf(inst, player) }) -- (its plate counts it too)
-							end
-						elseif not ok then
-							warn("[Dungeon] picked up: " .. tostring(news))
+						if D.haulNews(inst, player) and inst.done then
+							L.event:FireClient(player, { dungeon = viewOf(inst, player) }) -- (its plate counts it too)
 						end
 					end
 				end

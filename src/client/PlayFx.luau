@@ -94,9 +94,39 @@ local function step(dt: number)
 	end
 end
 
+local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
+local function hasGem(gem: string): boolean
+	local ok, there = pcall(function()
+		return (require((script.Parent :: any).GemMesh) :: any).template(gem) ~= nil
+	end)
+	return ok and there == true
+end
+local function onLow(): boolean
+	local ok, t = pcall(function()
+		return (require((script.Parent :: any).CombatFx) :: any).tier()
+	end)
+	return ok and t == "low"
+end
 local function solid(props: any, life: number): BasePart
 	if props.Material == nil then
 		props.Material = Enum.Material.SmoothPlastic
+	end
+	-- (light, not a block, unless it is stone, ice or steel: client/FxFigure.dress)
+	local gem, pal = props.Gem, props.Pal
+	props.Pal = nil
+	if gem == "boulder" and not Figure.light(props, gem) and not hasGem(gem) then
+		props.Gem, props.Shape = nil, Enum.PartType.Ball
+		local rock = K.part(props, life + 1.2)
+		if pal then
+			Watch.try("a rock", Figure.dress, rock, "cracks", { pal.core, pal.glow, pal.dark }, onLow())
+		end
+		return rock
+	elseif Figure.light(props, gem) then
+		props.Gem = nil
+		local c: Color3 = props.Color
+		local p = K.part(props, life + 1.2)
+		Watch.try("a solid of light", Figure.dress, p, if gem == "boulder" or props.Shape == Enum.PartType.Ball then "orb" elseif gem == "petal" then "leaf" else nil, if pal then { pal.core, pal.glow, pal.dark } else { c, c:Lerp(Color3.new(1, 1, 1), 0.6), c:Lerp(Color3.new(0, 0, 0), 0.65) }, onLow())
+		return p
 	end
 	return K.part(props, life + 1.2)
 end
@@ -132,7 +162,7 @@ end
 local LONG = CFrame.Angles(-math.pi / 2, 0, 0) -- (one of those, laid along the way it looks)
 local function made(I: any, size: Vector3, cf: CFrame, life: number, gem: string?): BasePart
 	local B = K.body(I, 1)
-	return solid({ Gem = gem, Size = size, CFrame = cf, Color = B.color, Material = B.material or Enum.Material.SmoothPlastic, Transparency = B.transparency or 0 }, life)
+	return solid({ Gem = gem, Pal = I.pal, Size = size, CFrame = cf, Color = B.color, Material = B.material or Enum.Material.SmoothPlastic, Transparency = B.transparency or 0 }, life)
 end
 local function up(p: Vector3, y: number?): Vector3
 	return p + V(0, y or 1.5, 0)

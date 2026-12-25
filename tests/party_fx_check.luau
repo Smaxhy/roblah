@@ -91,6 +91,7 @@ local function round(list: { any }): number
 	end
 	return sum
 end
+h.advance(h.now() + 3) -- (the pictures are asked for once, unseen, before anybody fights)
 local rounds = 0
 local left = 0
 for i = 1, 10 do

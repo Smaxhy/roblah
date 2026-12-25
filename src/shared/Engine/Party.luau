@@ -1238,7 +1238,9 @@ function Party.fall(sim: any, life: any, rel: any, report: any, how: string?)
 	for _, e in extra do
 		sim:push(life, report, e)
 	end
-	Party.queueCard(sim, life, "memorial", rel)
+	if not rel.bnLast then
+		Party.queueCard(sim, life, "memorial", rel) -- (a Bound one has their own: pack.bonds)
+	end
 end
 
 -- after a clash fought with them: who got hurt, who didn't come back, loyalty, the shares
@@ -2215,6 +2217,10 @@ function Party.afterBattle(sim: any, life: any, b: any, outcome: string, report:
 					Party.note(life, rel, "Fought a boss beside you, and lost.")
 				end
 				table.insert(who, { id = rel.id, first = rel.first, share = m.share or 0.08 })
+			elseif (sim.pack :: any).bonds then
+				-- (somebody close who came because you asked: Games/BitLeveling/Bonds)
+				(sim.pack :: any).bonds.cameWith(life, rel, outcome == "won", a.down == true)
+				Party.note(life, rel, if outcome == "won" then "Went into a Gate with you, and came out." else "Went into a Gate with you. It went badly.")
 			end
 		end
 	end
@@ -2265,6 +2271,21 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		end
 		-- (a Hunter with nothing else to go on wears their class's outfit for their rank:
 		-- the client's Looks.classPreset(class, rank))
+	end
+	-- (a guild's own people wear its uniform, the same on the street, on its page and in a Gate)
+	if def == nil and type(rel.guild) == "string" and not civ then
+		local guilds = sim.pack.hunterWorld and sim.pack.hunterWorld.guilds
+		local g = guilds and guilds.people and guilds.byId[rel.guild]
+		if g then
+			local full = rel.first .. (if type(rel.last) == "string" and rel.last ~= "" then " " .. rel.last else "")
+			local part = "member"
+			for _, m in guilds.people.members(g) do
+				if m.name == full then
+					part = m.part
+				end
+			end
+			preset, overrides = nil, guilds.people.uniform(g, rel.class, part)
+		end
 	end
 	return {
 		preset = preset,
@@ -2573,6 +2594,8 @@ function Party.profileView(sim: any, life: any, rel: any): any
 		roster = rel.roster,
 		canon = def ~= nil and def.canon == true or nil,
 		archetype = Party.archetypeView(sim, life, rel),
+		-- (what each step of the bond gives, before you have it: pack.bonds)
+		bonds = if (sim.pack :: any).bonds then (sim.pack :: any).bonds.page(sim, life, rel) else nil,
 	}
 end
 

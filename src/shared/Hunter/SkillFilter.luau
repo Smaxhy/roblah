@@ -194,6 +194,10 @@ function SkillFilter.fits(ab: any, ctx: any): (boolean, string?)
         if ctx.has("@up3") and ctx.has("@crown_"..ab.subclass) then return true end
         return false,"Switch to that Monarch first"
     end
+	-- (a move somebody close to you taught you: Games/BitLeveling/Bonds, "@taught_<id>")
+	if ab.class ~= class and ctx.has and ctx.has("@taught_" .. tostring(ab.id)) then
+		return true
+	end
 	if ab.class ~= class and ab.class ~= "any" then
 		return false, "Another class's move"
 	end

@@ -307,7 +307,8 @@ function HunterLive.install(S)
 	end
 	-- a wearable found in a walked Gate (kind "chest" or "boss"; the odds are on the gear page)
 	local wearRng = Random.new()
-	local function wearFound(player: Player, session: any, life: any, kind: string, inst: any)
+	-- (into: a chest's own report. Its pop-up names the piece, so no line of its own)
+	local function wearFound(player: Player, session: any, life: any, kind: string, inst: any, into: any?)
 		if not Wear or type(life) ~= "table" or not life.alive then
 			return
 		end
@@ -327,7 +328,9 @@ function HunterLive.install(S)
 		sim:giveGear(life, id, extra)
 		buildCache[life] = nil
 		local line = extra[1] and extra[1].text
-		if line then
+		if into then
+			table.insert(into.entries, extra[1])
+		elseif line then
 			S.pushTo(player, { toast = line })
 		end
 	end
@@ -685,6 +688,12 @@ function HunterLive.install(S)
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
+		-- (moves taught by somebody close: Games/BitLeveling/Bonds)
+		if life and type(life.bn) == "table" and type(life.bn.moves) == "table" then
+			for id in life.bn.moves do
+				set["@taught_" .. id] = true
+			end
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -704,7 +713,7 @@ function HunterLive.install(S)
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
-		if ab.class == class or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
+		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
 		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
@@ -2183,7 +2192,8 @@ function HunterLive.install(S)
 	local Str: any = {} -- (strings: what a string does to a foe and to its Hunter, filled in further down)
 	local function strikePlayer(m: any, victim: Player, amount: number): number
 		if not S.sessions[victim] or not S.sessions[victim].openingFinished then return 0 end
-		if m and m.reefHunt and not m.only("player",victim) then return 0 end
+		-- (whoever fights only those it was sent against: its wide blows pass over everybody else too)
+		if m and m.only and not m.only("player",victim) then return 0 end
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -2334,7 +2344,7 @@ function HunterLive.install(S)
 		end
         if amount>0 then
             combat(victim)
-            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil }
+            lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, name = m and m.model and m.model.Name or nil }
         end
         h:TakeDamage(amount)
 		if D then
@@ -2994,6 +3004,7 @@ function HunterLive.install(S)
 				return mod.reviveNear(pos, radius, share)
 			end
 			Npcs.hurtAlly = mod.hurt
+			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
 			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
 			Npcs.hunters = NpcHuntersLib.install({ Npcs = Npcs, MonsterAI = Npcs.MonsterAI, fx = fx })
@@ -3084,6 +3095,12 @@ function HunterLive.install(S)
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
 			up = function(): any
 				return Up
+			end,
+			street = function(): any
+				return S.HunterLive.crownStreet
+			end,
+			notice = function(p: Player, n: any)
+				pcall(S.pushTo, p, { notice = n })
 			end,
 			arena = function(): any
 				return Ar
@@ -4584,7 +4601,7 @@ function HunterLive.install(S)
 				end
 			end,
 				-- (a chest opened in a Gate: the bounty board counts it; the Forge gets its crystals)
-				onChest = function(player: Player, session: any)
+				onChest = function(player: Player, session: any, report: any?)
 					if Prog and Prog.chest then
 						Prog.chest(player, session)
 					end
@@ -4595,11 +4612,8 @@ function HunterLive.install(S)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
 						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
-						if core then
-							S.pushTo(player, { toast = "The chest held " .. (if r == 1 or r >= 5 then "an " else "a ") .. HW.rankLetter(r) .. "-rank monster core, for the Forge." })
-						end
 						-- (builds) and maybe a wearable
-						wearFound(player, session, clife, "chest", inst)
+						wearFound(player, session, clife, "chest", inst, report)
 					end
 				end,
 			})
@@ -5671,21 +5685,22 @@ function HunterLive.install(S)
 			c:Destroy()
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
+		local inside = if D then D.of(player) else nil
+		if inside and (isWeapon or inGate) then
+			D.haulNews(inside, player) -- (what came before this keeps its own small line)
+		end
+		local had = S.opened.have(life)
 		if isWeapon then
-			if Prog then
-				Prog.cache(player, session, rank)
-			end
+			local shine = if Prog then Prog.cache(player, session, rank) else 0
 			if D and D.gained then
 				D.gained(player, "weapon", nil, rank) -- (group)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
-            local reward={fx="bagReward",cache=true,summary="Check Inventory for your gear"}
-            for _,e in report.entries or {} do
-                if e.gearId then reward.gearId=e.gearId reward.item=sim.pack.gear[e.gearId].name end
-                if e.text and e.text:find("broker paid",1,true) then reward.summary=e.text reward.sold=true end
-            end
-            event:FireClient(player,reward)
+			S.opened.tell(player, life, had, { title = "WEAPON BOX", what = "box", rank = rank, report = report, shards = shine })
+			if inside then
+				D.haulNews(inside, player, true)
+			end
 			S.pushTo(player, res)
 			return
 		end
@@ -5705,13 +5720,21 @@ function HunterLive.install(S)
 			life.stash=life.stash or {}
 			if armor and (not life.gear or life.gear.armor~=id) and not table.find(life.stash,id) and #life.stash<require(Shared.Engine.Bag).cap(life) then
 				table.insert(life.stash,id)
-				found=armor.name.." found! Open Gear to equip it."
-				sim:push(life,report,{kind="log",text=found})
+				found=armor.name
+				sim:push(life,report,{kind="log",text=found.." found! Open Gear to equip it."})
 			end
 		end
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
-        res.toast=found or string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
+		if found then
+			-- (a piece of armour in the crystal: that is opened, not picked up)
+			S.opened.tell(player, life, had, { title = "SOMETHING IN THE CRYSTAL", what = "crystal", rank = rank, report = report })
+			if inside then
+				D.haulNews(inside, player, true)
+			end
+		elseif not inside then
+			res.toast = string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
+		end
 		S.pushTo(player, res)
 		-- (Hunter work: the HUD's crystal count, a collection job, a sponsor's extra crystal)
 		for _, fn in (S.HunterLive and S.HunterLive.pickHooks) or {} do
@@ -5877,7 +5900,9 @@ function HunterLive.install(S)
   if city then return {ok=true,tide=step,city=city.name,places=city.places} end
   local m=Map.marks
   local hb=Map.harbour and Map.harbour.places or {}
-  return {ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  local out={ok=true,tide=step,places={Ferry=hb.Ferry,Radio=hb.Radio,Parcels=hb.Parcels,Beacon=hb.Beacon,Crossing=hb.Crossing,Forge=m.forge,Market=m.market_gate,Home=(life and HomesApi and HomesApi.homeStreet(life) or CFrame.new(Map.home or Vector3.zero)).Position,Guildhouse=Map.home,Station=Map.stops.Association and Map.stops.Association.pos,Plaza=m.plaza,Association=m.hq_entrance,School=m.school}}
+  for name,at in S.guildHallPlaces or {} do out.places[name]=at end -- (the guilds' halls: GuildDoors)
+  return out
  end
  function handlers.hwLive(_player)
 		local list = {}
@@ -6400,13 +6425,10 @@ function HunterLive.install(S)
 				return
 			end
 			opened = true
-			local report = sim.newReport()
-			local result = HW.chestResult(g)
-			sim:applyResult(life, result, report)
-			local res = S.lifeResponse(session, report)
-			local label = HW.lootLabel(report)
-			res.toast = string.format("%s-rank chest: %s%s.", HW.rankLetter(g), S.Engine.Money.say(result.money), if label then ", " .. label else "")
-			S.pushTo(player, res)
+			local report, had = sim.newReport(), S.opened.have(life)
+			sim:applyResult(life, HW.chestResult(g), report)
+			S.opened.tell(player, life, had, { title = "CHEST OPENED", rank = g, report = report })
+			S.pushTo(player, S.lifeResponse(session, report))
 			model:Destroy()
 		end)
 		task.delay(120, function()
@@ -6606,7 +6628,7 @@ function HunterLive.install(S)
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
 			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
 			dungeons = D, arena = Ar, progress = Prog, events = Ev, gates = GA, RANK_DMG = Scaling.units(),
-			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking,
+			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking, refreshSpeed = refreshSpeed,
 			leaveHome = function(player: Player)
 				if S.leaveResidence then
 					pcall(S.leaveResidence, player)
@@ -6616,7 +6638,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

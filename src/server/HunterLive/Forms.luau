@@ -97,7 +97,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		return Ar and Ar.of(player)
 	end
 	function F.power(on: any): number
-		local p = Data.TIERS[on.tier].power
+		local p = Data.powerOf(on.tier, on.class)
 		return if on.duel then 1 + (p - 1) * Data.DUEL.power else p
 	end
 
@@ -128,8 +128,10 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		local cool = H.cools[player]
 		if cool and on.ult then
-			-- (the ultimate they came in with is as ready as it would have been)
-			cool.G = math.max(on.coolG or 0, 0)
+			-- (what they came in with is as ready as it would have been)
+			for slot in on.moves do
+				cool[slot] = on.cool[slot] or 0
+			end
 		end
 		F.aims[player] = nil
 		if not player.Parent then
@@ -138,7 +140,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		local U = up()
 		if U and next(on.moves) then
 			pcall(U.refresh, player, session)
-			H.tell(player, { cooldown = { slot = "G", left = math.max(0, (on.coolG or 0) - now) } })
+			for slot in on.moves do
+				H.tell(player, { cooldown = { slot = slot, left = math.max(0, (on.cool[slot] or 0) - now) } })
+			end
 		end
 		tell(player, "end", { why = why })
 	end
@@ -229,9 +233,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		local on: any = {
 			tier = tier, at = now, time = def.time, untilT = now + def.time + Data.COMING.burst, class = class, ch = ch, room = w.dungeon,
 			reign = r and r.id, element = (look and look.element) or ch:GetAttribute("Element") or "physical",
-			ult = Data.ultOf(class, r and r.id, tier), coolG = cool.G,
+			ult = Data.ultOf(class, r and r.id, tier), cool = table.clone(cool),
 		}
-		on.moves = { G = on.ult }
+		on.moves = Data.movesOf(class, r and r.id, tier)
 		on.duel, on.took = duel ~= nil, 0
 		s.on, s.gauge = on, 0
 		w.invulnUntil = math.max(w.invulnUntil or 0, now + (if on.duel then Data.DUEL.safe else Data.COMING.safe))
@@ -244,10 +248,14 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			H.showMana(player)
 		end
 		if on.ult then
-			-- (another ultimate on G, and it is ready)
-			cool.G = now + Data.COMING.burst
+			-- (another ultimate on G, and the other keys that change: ready)
+			for slot in on.moves do
+				cool[slot] = now + Data.COMING.burst
+			end
 			pcall(U.refresh, player, session)
-			H.tell(player, { cooldown = { slot = "G", left = Data.COMING.burst, id = on.ult } })
+			for slot, id in on.moves do
+				H.tell(player, { cooldown = { slot = slot, left = Data.COMING.burst, id = id } })
+			end
 		end
 		tell(player, "go", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = tier, class = class, element = on.element, id2 = on.reign, time = def.time, burst = Data.COMING.burst, line = (Data.RULE[class or ""] or {}).line, radius = Data.COMING.reach[tier] })
 		task.delay(Data.COMING.burst, function()
@@ -269,7 +277,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		local on = F.of(L.sessions[player])
 		if on then
 			sooner = 1 - (1 - (sooner or 0)) * (1 - Data.TIERS[on.tier].cool)
-			if ab.inForm then
+			if ab.inForm and slot == "G" then
 				cost = (cost or 0) * Data.ULT_COST
 			end
 		end
@@ -359,6 +367,30 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 					local t = F.tierOf(session)
 					if ch:GetAttribute("FormTier") ~= t then
 						ch:SetAttribute("FormTier", t)
+					end
+					-- (they have just grown into one, or into a greater one: it is full, and it shows once the
+					-- rank's own moment is over)
+					local was = s.known
+					s.known = t or -1
+					if was and s.known > was then
+						s.gauge, s.wokeT = 100, now + Data.WOKE
+					end
+					if s.wokeT and now >= s.wokeT and not s.on and t and not duel then
+						s.wokeT = nil
+						local _, h, root = place(player)
+						if h then
+							tell(player, "woke", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = t, class = classOf(session), id2 = ch:GetAttribute("Reign") })
+							if L.notice then
+								L.notice(player, {
+									key = "form", level = "important", tone = "good", title = if t == 0 then "S-rank: your form is awake" else "Your form has grown",
+									text = string.format("The round slot beside your ultimate takes it, for %d seconds. Nothing can hurt you while it comes. Fight well to fill it again.", Data.TIERS[t].time),
+								})
+							end
+							local street = L.street and L.street()
+							if street then
+								street.woke(player)
+							end
+						end
 					end
 					-- (what the others read over them: the name's own letters, and a Monarch's title)
 					local U = up()

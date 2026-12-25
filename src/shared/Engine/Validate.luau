@@ -78,7 +78,7 @@ local BASE_RESULT_KEYS = {
 	lifespan = 1, train = 1, -- (v0.17)
 	means = 1, loop = 1, -- (BitLeveling) Games/BitLeveling/LifeLoops.luau
 	way = 1, door = 1, mark = 1, -- (BitLeveling) Games/BitLeveling/Ways.luau
-	remember = 1, person = 1, page = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau
+	remember = 1, person = 1, page = 1, bn = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau, Bonds.luau
 	loyalty = 1, partyLoyalty = 1, partyJoin = 1, partyLeave = 1, partyShare = 1, partyRecover = 1, partyPay = 1, -- (v0.19) Engine/Party.luau
 }
 -- filled from the pack's own stats (pack.stats.order) at the start of every run

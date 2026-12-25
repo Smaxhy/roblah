@@ -126,7 +126,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
@@ -478,6 +478,9 @@ section("forms", function()
 			me:SetAttribute("UpForm", nil)
 			FX.see(me)
 			h.advance(h.now() + 1)
+			pulse(id .. "'s form wakes, tier " .. tier, 1.6, function()
+				RF.on({ fx = "reign", ev = "form", how = "woke", player = 1, at = { 0, 3, 0 }, floor = 0, tier = tier, class = class, id2 = if FB.CLASS_OF[id] then id else nil })
+			end)
 			-- (and what they carry without it: client/CrownAura)
 			if CA and tier >= 1 then
 				me:SetAttribute("HunterLive", true)

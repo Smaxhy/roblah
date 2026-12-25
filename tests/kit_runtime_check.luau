@@ -919,7 +919,7 @@ local function undressed(root, mode)
 			continue
 		end
 		-- (a monster with a model of its own: it is wearing it, and no block of it shows through)
-		if unit:GetAttribute("MonsterDesign") ~= nil and not p:GetAttribute("KitWeapon") and not p:GetAttribute("KitBlock") then
+		if unit:GetAttribute("MonsterDesign") ~= nil and not p:GetAttribute("KitWeapon") and not p:GetAttribute("KitBlock") and not p:GetAttribute("BossPiece") then
 			if not unit:GetAttribute("MonsterDressed") then
 				if not seen[keyOf(unit)] then
 					seen[keyOf(unit)] = true
