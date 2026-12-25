@@ -14,6 +14,8 @@
 		P.members(def)            -> { { key, name, rank, class, role, part, person, line } }
 		P.look(def, m)            -> { person, rank, class, overrides } for Looks.forPerson(look.person, nil, look)
 		P.uniform(def, class, part) -> the uniform's fields alone (a look's overrides)
+		P.logo(def)               -> its crest (Hunter/GuildLogo): the same kit player guilds use
+		P.turf(def)               -> the district of the walked city it looks after, or nil
 		P.team(def, rank, n)      -> the n Hunters it sends to a Gate of that rank
 
 	WHO COMES IN WITH YOU. Nobody, until you say so. If you are in a guild you can ask one or two
@@ -173,6 +175,53 @@ function P.look(def: any, m: any): any
 		-- (someone on the city's own roster keeps the clothes they are known in: the colours only)
 		overrides = if m.roster then { trim = P.uniform(def, m.class, m.part).trim } else P.uniform(def, m.class, m.part),
 	}
+end
+
+-- ── its crest, from the players' own logo kit (Hunter/GuildLogo): what it is good at in the
+-- middle, its two colours, a shape and a pattern of its own; six with towers are set by hand
+local EMBLEMS = {
+	strange = { "eye", "gate" }, demons = { "moon", "trident" }, undead = { "skull", "sun" }, frost = { "frost", "crystal" }, fire = { "flame", "bolt" },
+	fliers = { "wings", "feather" }, water = { "drop", "trident" }, insects = { "bow", "blades" }, mines = { "axe", "crystal" }, vermin = { "sword", "paw" },
+	orcs = { "blades", "axe" }, beasts = { "wolf", "paw" }, elves = { "flower", "bow" },
+}
+local HAND = { skyforge = "flame", azure_tide = "trident", ironvale = "keep", silver_lynx = "paw", morning_star = "star", crimson_kite = "wings" }
+local SHAPE_OF = { shield = "shield", round = "round", diamond = "diamond", hex = "hex", banner = "banner", tower = "tower", star = "diamond", ring = "round", leaf = "shield", cross = "hex" }
+local logos: { [string]: any } = {}
+function P.logo(def: any): any
+	local had = logos[def.id]
+	if had then
+		return had
+	end
+	local ok, Logo = pcall(function()
+		return require(script.Parent.Parent.Parent:WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
+	end)
+	if not ok or type(Logo) ~= "table" then
+		return nil
+	end
+	local h = hashOf(def.id .. ":logo")
+	local function near(c: { number }, but: string?): string
+		local best, bestD = "silver", math.huge
+		for _, x in Logo.COLORS do
+			local r, g, b = x.c.R * 255 - c[1], x.c.G * 255 - c[2], x.c.B * 255 - c[3]
+			local d = r * r * 0.3 + g * g * 0.5 + b * b * 0.2
+			if x.id ~= but and d < bestD then
+				best, bestD = x.id, d
+			end
+		end
+		return best
+	end
+	local pool = EMBLEMS[def.specialty and def.specialty[1] or ""] or EMBLEMS.vermin
+	-- (the field first: the emblem and the pattern are drawn in the guild's own colour on it)
+	local field = near(def.color2)
+	local logo = {
+		shape = SHAPE_OF[def.crest and def.crest.shape or ""] or "shield",
+		pattern = Logo.PATTERNS[h % #Logo.PATTERNS + 1].id,
+		emblem = HAND[def.id] or pool[h // 7 % #pool + 1],
+		c1 = field,
+		c2 = near(def.color, field),
+	}
+	logos[def.id] = Logo.read(logo) or Logo.default(h)
+	return logos[def.id]
 end
 
 -- ── the streets it holds ─────────────────────────────────────────────────────

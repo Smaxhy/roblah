@@ -1871,6 +1871,7 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 		slot.key = keyOf(gateInc)
 		local c = life.gd.contracts[keyOf(gateInc)]
 		slot.tokens.gOwner = gateInc.ownerName or "the Association"
+		slot.owner = gateInc.owner
 		slot.fee = if acc.route == "paid" then acc.fee or G.gateFee(gateInc.readRank) else nil
 		slot.tokens.gdFee = tostring(slot.fee or (c and c.fee) or 0)
 		slot.tokens.gOwnerShort = gateInc.ownerShort or slot.tokens.gOwner
@@ -2112,7 +2113,7 @@ function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: b
 	end
 	-- (a held Gate cleared: the guild's fee, out of the winnings; and its record, helped or its own)
 	local inc = slot and slot.inc
-	local holder = inc and inc.owner and G.byId[inc.owner]
+	local holder = inc and slot.owner and G.byId[slot.owner]
 	if won and role ~= "declined" and holder and life.alive ~= false then
 		if slot.route == "paid" then
 			local fee = math.min(math.max(0, math.floor(life.money or 0)), slot.fee or G.gateFee(inc.readRank))
