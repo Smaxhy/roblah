@@ -52,8 +52,8 @@ that let the Gates go, have their own versions of every turning point. Each chap
 raise the stat you lean on, keep a job, join a guild) shown as NEXT GOAL with a reason. Doing them brings the turning
 point sooner. Not doing them never blocks anything.
 
-**What a life is dealt:** one family story of five (by the family it was born into), one rival story of three, one
-promise of three, one cost of five, five city scenes of thirteen, one opening mystery of five, two personal mysteries of
+**What a life is dealt:** one family story of six (by the family it was born into), one rival story of four, one
+promise of three, one cost of six, five city scenes of thirteen, one opening mystery of five, two personal mysteries of
 six. Recent lives' picks are avoided.
 
 **Cause and effect.** `Memory` keeps up to 40 things: `saved, left, debt, passed, kind, grudge, lost, deed`, each with a
@@ -108,3 +108,127 @@ years were full, and all of one thing.
 Now there's one card a year about the life itself (HANDOFF section 19), and at 35, 50 and 65 one
 that decides what the life is remembered for (`Events/Loop_Turns.luau`, `LL.TURNS`): the epilogue
 starts with what was put first the most, and then with that.
+
+## What a choice does later (`Ways.luau`, `LifeStreet.luau`)
+
+- **Who you turn out to be.** Kind or hard, bold or careful, straight or crooked. A choice moves
+  one of the three by a little (`way = { heart = 1 }` on a result; the older cards' are in
+  `WaysData.CARDS`), and so does what you do inside a Gate. From 4 it's a word on the Your life
+  page, a small help in a Gate, cards only that person gets (`Events/Ways_Cards`), another price
+  in the shops, and the last line of the life. Every end gives something and costs something.
+- **Doors.** A choice can open or shut one: a job, a guild, a shop, a district, a person, the
+  examiners, a weapon out of the family's cupboard. Whatever asks "may I?" says why: "Because you
+  kept the shop open." A shut door leaves another way (dearer, slower or harder) and is forgotten
+  in eight years. A door is told of within two years, and in the city on the next visit.
+- **Before you press**, a choice of weight says what kind it is ("Somebody will remember this"),
+  worked out from its result.
+- **In the street.** Somebody out of the life stands near you in the walked city: whoever a door
+  brought, then family, friend, rival, mentor, a year at a time. Only you hear them.
+
+`tests/life_choice_check` lives the same seed twice with opposite answers: at least a third of what
+is met after 16 must differ, and with the same answers nothing may. It also fails any choice that
+looks weighty and does nothing later.
+
+## The main stories (`MainStories.luau`, `MainData_*.luau`, `MainGates.luau`)
+
+A grown life has one long story running at a time: seven beats over about eight years, with a goal,
+somebody against you, a turn in the middle and three or four ends. Under them all, from fifteen to
+fifty-eight, runs one **knot**: the story that ties your family to your rival. A life has two long
+stories and its knot (`MS.MOST`): the first begins somewhere from 22 to 25, the second from 36 to 41, and
+which they are is a throw, so no story comes again in a player's next three lives (eight stories, two a life).
+
+- **A beat** is a card. If it has a place, the person stands there in the walked city first, for a
+  year, and their words open as a panel (`UI/TalkBox`); a player who doesn't walk gets the same card
+  from the year button. Two beats of a story are Gates of its own; somebody without a licence always
+  has another way through them.
+- **What you did comes back.** An answer sets `f = "x"`; a later one may ask for it (`needs`, the
+  fifth field). An end leaves a door, sometimes words on a wall, and a line in the epilogue (`told`).
+- **To write one**: copy a story in `MainData_1.luau`, and give its Gates an inside in
+  `MainGates.luau`. `lune run tests/main_story_check` says what's missing.
+- `cut = { beat, line }` names the one moment of each story worth a film.
+- **Why, in one line.** The next card about something you did says so first, with your age
+  (`because`, in `MainTurns.luau`), and so does the Gate on the way in; where it helped, blows hurt
+  a little less in there. An E or D rank hears another version of one beat, an A or S rank a third
+  (`lo`, `hi`), and in one beat of each story your class has an answer nobody else has (`class`).
+
+## What comes back
+
+| you did | later | file |
+| --- | --- | --- |
+| carried a child out, and signed their form, sent them to nursing or said no | your apprentice, who comes for you; the nurse on your ward; a stranger who isn't there | `Returns.luau` (`rt_kid_*`) |
+| left somebody at a Gate | the clerk at the window you need is theirs, and remembers how you answered | `rt_left_*` |
+| lost somebody on your team | their table is laid: go, pay or stay away; ten years on, three different cards | `rt_chair*` |
+| took a share of the bad blades, or had them lent | one snaps in a teammate's hand in your next Gate; or theirs hold, from then on | `MainStories.blade` |
+| kept a friend, a rival, family or a mentor close, or sent them away | on the long night each does one thing only they can do, and says so in its Gate; or there's an empty place, with a name and your age | `LifeStory.crewOf`, `MainStories.night` |
+| ended a story with words | they stand in the walked city, and your next life stops at nine and reads them | `Marks.luau` (`mk_found_*`) |
+
+Each says what you did and when. `tests/main_story_check` (5) and `tests/returns_check` play them both ways.
+
+## What you carry in (`Carry.luau`, `tests/carry_check`)
+
+Your life goes into every Gate with you: one thing of it each time, another the next time.
+
+| how you live | said at the door | in the Gate |
+| --- | --- | --- |
+| home looked after | "Mina is keeping you a plate. You said seven o'clock. Blows hurt you less." | under 35% Health, once a Gate: "Supper's getting cold. Up." and a quarter of your Health back |
+| a child of yours | a drawing in your pocket | the same, for the drawing |
+| walked out on them | "You left in the middle of a row." | Mana comes back slower |
+| slept, eaten, run / worn out | "Your legs know it." / "Four hours' sleep, on a chair." | healing does more / blows hurt more |
+| a known name | a crowd at the tape | Mana, and half of it back near the end |
+| trouble / a debt | a man writes down the time / you look twice in every corner | you find less / more |
+| somebody died these two years | "This one's for Yuna." | Mana, and they get you up |
+| a close friend | a lucky coin they want back | you find more, and it gets you up |
+
+A life you only left alone brings nothing and loses nothing. The line is said when it's new this year;
+the one that gets you up is said each time.
+
+And back: a Gate that nearly kept you counts. After three such years somebody at home says "that's three
+times" (`rt_close`), and the answer is what you carry from then on: a promise (a help in a Gate of your
+rank or under it, a weight in one over it), their names sewn in your coat, or "somebody has to".
+
+What the years cost you (chapter 6) comes from how you lived too: a close friend, many Gates, a home that
+came second (`ls_cost_*`, weights in `LifeStory.resolve`).
+
+## Who remembers you, in the Gate (`MemoryGates.luau`, `tests/memory_gates_check`)
+
+What a life did is standing in the Gate, and what the Gate did is on the kitchen table next year. The rules
+and every word are in `Games/BitLeveling/MemoryGates.luau`; `server/HunterLive/MemoryGates.luau` stands the
+people up. `Dungeon.luau` calls it twice: `D.memory.enters` on the way in, `D.memory.waits` when the exit opens.
+
+- **They're standing inside.** Somebody you got out of a street or a Gate, or who carried you out, stands by the way
+  in and says why in one line ("It was my day off when you came for me. It's my day off now."), then where and when it
+  was. Nobody walks along that you didn't ask. Talk to them and it's one thing of three: they come with you, they tell
+  you what they've seen (the boss's weak point much sooner), or it's a potion. A child you saved is grown first. One
+  Gate in six or so for a life with such a person, never two of them, and always when the Gate's own card said they
+  were at the tape.
+- **They're waiting at the exit.** You walked away from somebody's brother: years on they stand by the light with
+  two hired Hunters. Pay (under half of what the Gate paid), fight (two Hunters of your rank; nobody dies: you
+  end on 1 Health and they take their price), or walk past and meet them again. If you told them the truth when
+  they first asked, there's a third way: say it again. One panel, opened once, only when you walk up or leave.
+- **Each trade does one thing you can see** (`MemoryGates.TRADES`, and on each job's own description): paramedic, the
+  first one down gets straight up; police, people in the street listen and get clear; construction, the hollow
+  floor is marked; office, the overtime on page nine; Association staff, one more potion; reporter, your picture
+  is sold and your name grows; researcher, the boss's weak point much sooner; shop, a hot lunch for everybody
+  once; collection crew, two crystals more. The line is said three times in a life, then you only see it. Home
+  and trade both lend their small share now (`LifeLoops.edgeOf`), not one or the other.
+- **And back** (`Events/Gate_Cards.luau`, dealt by `Returns`, one card in two years at most): the one who got hurt
+  for you is in the ward, and grapes instead of a visit is a grudge at an exit three years on; the one who came
+  won't go home, and can join your team; whoever you let out of a cage writes, and the letter can go into Gates
+  with you; a parent rings at ten past six; the head has you up at assembly; your child draws an empty door.
+
+## No dull years (`tests/dull_years_check`)
+
+What +1 YEAR gives, over seeded lives: years that ask nothing, the same card twice, words to read
+before each answer. Seeded lives, before and after:
+
+| | before | after |
+| --- | --- | --- |
+| years that ask nothing | 1.9% (only at 1 and 2 years old) | the same |
+| cards a year | 3.1 | 2.9 |
+| years with five cards or more | 12.4% | 7.6% |
+| cards over 330 letters | 9.3% | 4.7%, then shorter again |
+| a Gate's card | about 700 letters | about 300 |
+| the same card dealt twice in a life | not measured apart | 0.2% |
+
+Nothing was dull because a year was empty; it was the reading. A Gate's card now says who called, the
+one warning that matters, and the name of the place inside.
