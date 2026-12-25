@@ -2983,6 +2983,9 @@ function HunterLive.install(S)
 	do
 		local ok, mod = pcall(AlliesLib.install, {
 			Npcs = Npcs, fx = fx, RANK_DMG = Scaling.allyDamage(), Abilities = Abilities, hurt = hurt, provoked = provoked,
+			hostUnit = function(life: any): (number, number)
+				return PW.unit(life, "attack"), math.max(1, PW.sheet(life).rank)
+			end,
 			-- (Charisma, and some builds: the Hunters beside this one hit harder)
 			allyOf = function(life: any): number
 				-- (and someone known for being hard: they do as they're told. pack.ways)

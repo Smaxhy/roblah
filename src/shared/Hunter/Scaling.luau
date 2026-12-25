@@ -393,6 +393,19 @@ end
 -- an NPC Hunter's blow before their class's own factor (server/HunterLive/Allies): a party of
 -- three beside you is worth about as much as you are
 Scaling.ALLY = 0.2
+-- AT A PLAYER'S SIDE (asked along, a guild's own, one you freed) it goes by that player instead: a
+-- companion is a clear help and never the main damage, about 20 to 35% of what you do yourself,
+-- whatever their rank. `help` evens the ranks out (at some, your own moves are far more of what you do)
+-- and `class` the classes; measured by tests/ally_share_check. One over your rank does a tenth more,
+-- each rank under it a quarter less.
+Scaling.BESIDE = {
+	help = { 2, 1.9, 3.2, 4, 1.9, 1.95 }, over = 1.1, under = 0.75,
+	class = { assassin = 0.84, mage = 1.27, ranger = 1.15, tanker = 1.2 },
+}
+function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
+	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
+	return unit * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
+end
 function Scaling.allyDamage(): { number }
 	local out = {}
 	for r = 1, 6 do
@@ -571,12 +584,12 @@ Scaling.EASE = {
 		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
 	},
 	normal = {
-		hp = { 0.3, 0.41, 0.46, 0.29, 0.3, 0.415 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
-		phases = { 3, 3, 3, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
+		hp = { 0.29, 0.4, 0.45, 0.31, 0.325, 0.445 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
+		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.29, 0.39, 0.39, 0.26, 0.27, 0.36 }, dmg = { 1, 0.92, 0.8, 1, 1, 1 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
-		phases = { 3, 3, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
+		hp = { 0.285, 0.39, 0.43, 0.285, 0.297, 0.4 }, dmg = { 1, 0.92, 0.8, 1, 1, 1 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
+		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }
 -- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
