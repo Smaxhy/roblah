@@ -563,22 +563,23 @@ end
 -- One thing at a time, too: while a mark is falling its own arm stays down.
 Scaling.EASE = {
 	easy = {
-		hp = { 0.37, 0.43, 0.455, 0.32, 0.29, 0.4 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.6, pace = 1.2, warn = 1.2, open = 3.5,
+		hp = { 0.37, 0.46, 0.51, 0.345, 0.35, 0.47 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.6, pace = 1.2, warn = 1.2, open = 3.5,
 		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
 	},
 	normal = {
-		hp = { 0.38, 0.42, 0.45, 0.31, 0.325, 0.445 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
+		hp = { 0.55, 0.5, 0.55, 0.38, 0.405, 0.525 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
 		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.345, 0.4, 0.43, 0.285, 0.297, 0.4 }, dmg = { 1, 0.89, 0.79, 1, 0.96, 0.95 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
+		hp = { 0.42, 0.46, 0.49, 0.33, 0.335, 0.44 }, dmg = { 1.05, 0.92, 0.84, 1.02, 0.98, 0.98 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
 		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }
 -- A CHANGE OF PHASE is a moment, not a number (Easy, Medium and Hard, a Gate's own boss): no blow, however
--- hard, takes it past the next one, and while it changes it braces: only `take` of a blow gets through
--- for `brace` seconds, or until it is left open.
-Scaling.PHASE = { brace = 5, take = 0.2 }
+-- hard, takes it past the next one. While its scene runs, and `after` seconds more, nothing reaches it at
+-- all, and it shows (a light round its body, its bar dimmed); then it stands open for `open` seconds: who
+-- waited is paid for it.
+Scaling.PHASE = { after = 1.2, open = 3 }
 -- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
 -- was where somebody on Extreme is fighting it)
 Scaling.EASE_CROWD = 0.75

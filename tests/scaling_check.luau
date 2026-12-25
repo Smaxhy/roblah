@@ -303,7 +303,7 @@ local MASHER = { mash = true, slip = 0, late = 0, swing = 0.62, mark = 0.3, mele
 local NORMAL = { strings = { "LLLL", "LLLH", "LH" }, slip = 0.2, late = 0.15, swing = 0.7, lands = 0.6, mark = 0.5, melee = 0.25, trash = 0.25, move = 0.7 }
 -- (what a boss's change of phase costs in time: its scene and the moment that follows; how often a normal
 -- player wins that moment. Read off the live server: tests/play_pace_check boss)
-local CHANGE = { scene = 2, moment = Scaling.PHASE.brace, won = 0.6 }
+local CHANGE = { scene = 2 + Scaling.PHASE.after, open = Scaling.PHASE.open, moment = 5, won = 0.6 }
 local PLAIN = { "LLLL" }
 local Cunning = L.require(env.server.HunterLive.BossCunning)
 local WISE = { every = Cunning.KILL.every, share = Cunning.KILL.share, cap = Cunning.KILL.cap, hp = Cunning.HP, plain = Cunning.PLAIN }
@@ -407,11 +407,11 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local t, nextMark, nextSwing = 0, 6, 2
 	local answered, killAt = -99, math.huge
 	local guard, openUntil, restUntil = 0, -1, -1
-	local braceUntil, openFrom = -1, math.huge
+	local openFrom = math.huge
 	local together = if o.open then 1 else Scaling.together(#who - 1)
 	local function deal(_u: any, n: number, what: string)
 		n *= together
-		n *= if t < openUntil then OPEN elseif t < braceUntil then Scaling.PHASE.take else 1
+		n *= if t < openUntil then OPEN else 1
 		if ease and phase < phases then -- (no blow takes it past the next change)
 			n = math.min(n, math.max(0, hp - most * (1 - phase / phases)) + 0.01)
 		end
@@ -803,10 +803,12 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			phase = want
 			if ease then
 				t += CHANGE.scene
-				braceUntil, openUntil = t + CHANGE.moment, -1
-				nextMark, nextSwing = braceUntil + 2, braceUntil + 1.5
+				-- (it stands open first; then the moment, in which they go on hitting it)
+				openUntil = t + CHANGE.open
+				local over = openUntil + CHANGE.moment
+				nextMark, nextSwing = over + 2, over + 1.5
 				if R() < CHANGE.won then
-					openFrom = braceUntil
+					openFrom = over
 				else
 					for _, u in up do
 						u.hp -= u.full * 0.12
@@ -865,7 +867,9 @@ do
 			local cells, won, time = {}, 0, 0
 			for _, class in Rig.CLASSES do
 				local rate, secs = many({ rows[class][r].typical }, r, onDifficulty(id, r, { hands = NORMAL }))
-				fast, slow = math.min(fast, secs), math.max(slow, secs)
+				-- (an E-rank boss is the first one anybody meets: a fifth longer is meant. Somebody who lands
+				-- everything there still needs 45 seconds, tests/play_pace_check boss)
+				fast, slow = math.min(fast, secs), math.max(slow, if r == 1 then secs / 1.2 else secs)
 				won += rate / 6
 				time += secs / 6
 				table.insert(cells, string.format("%s %.0f s %.0f%%", string.sub(class, 1, 4), secs, rate * 100))

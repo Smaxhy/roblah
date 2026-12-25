@@ -1045,10 +1045,7 @@ function Dungeon.install(L: any)
 		if m.gameShield then
 			return amount * 0.2, true
 		end
-		-- (a boss between two phases: Scaling.PHASE)
-		if (m.phaseBrace or 0) > now and (m.exposedUntil or 0) <= now then
-			return amount * Scaling.PHASE.take, true
-		end
+		-- (no blow takes a boss past its next phase: Scaling.PHASE)
 		if m.phaseAt then
 			amount = math.min(amount, math.max(1, hpOf(m) - m.phaseAt + 0.5))
 		end
@@ -2356,6 +2353,22 @@ function Dungeon.install(L: any)
 			end
 		end)
 	end
+	-- a boss stands open for a while: more of every blow gets through (and, on all but Extreme, it
+	-- stands still for it). quiet: shown on its body and its bar alone
+	function D.openBoss(inst: any, boss: any, secs: number, quiet: boolean?)
+		local m = boss.m
+		local r = m.model.PrimaryPart
+		if inst.done or inst.boss ~= boss or hpOf(m) <= 0 or not r then
+			return
+		end
+		local untilT = os.clock() + secs
+		m.exposedUntil, m.exposeMult = untilT, math.max(m.exposeMult or 1, 1.35)
+		if m.ease then
+			m.busyUntil, m.cool = math.max(m.busyUntil or 0, untilT - 0.4), math.max(m.cool or 0, untilT)
+			m.hum:MoveTo(r.Position)
+		end
+		fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = secs, quiet = quiet })
+	end
 	-- (they rolled out of it: a quick blow where they came down)
 	function D.answerRoll(inst: any, boss: any, cast: number, wait: number)
 		local C, m = D.Cunning, boss.m
@@ -2791,18 +2804,7 @@ function Dungeon.install(L: any)
 		local open = if ease then ease.open else 2
 		if big then
 			task.delay(wait * 1.4, function()
-				if not inst.done and hpOf(m) > 0 then
-					local untilT = os.clock() + open
-					m.exposedUntil, m.exposeMult = untilT, math.max(m.exposeMult or 1, 1.35)
-					if ease then
-						m.busyUntil, m.cool = math.max(m.busyUntil or 0, untilT - 0.4), math.max(m.cool or 0, untilT)
-						m.hum:MoveTo(m.model.PrimaryPart and m.model.PrimaryPart.Position or here)
-					end
-					local r = m.model.PrimaryPart
-					if r then
-						fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = open })
-					end
-				end
+				D.openBoss(inst, boss, open)
 			end)
 		end
 		if ease then -- (one thing at a time: while a mark falls, its own arm stays down)
@@ -6326,8 +6328,19 @@ function Dungeon.install(L: any)
 						fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line, mid = true })
 					else
 						held = phaseScene(inst, room, boss, line)
+						-- (out of reach for just that long, and it shows; then open: Scaling.PHASE)
 						if gentle then
-							m.phaseBrace = now + held + Scaling.PHASE.brace
+							held += Scaling.PHASE.after
+							local untilT = now + held
+							m.inertUntil, m.busyUntil = math.max(m.inertUntil or 0, untilT), math.max(m.busyUntil or 0, untilT)
+							m.cool = math.max(m.cool or 0, untilT)
+						end
+						if held > 0 then
+							fxTo(inst, "bossGuard", { time = held })
+						end
+						if gentle then
+							task.delay(held, D.openBoss, inst, boss, Scaling.PHASE.open, true)
+							held += Scaling.PHASE.open
 						end
 					end
 					local st = storyOf(inst)
