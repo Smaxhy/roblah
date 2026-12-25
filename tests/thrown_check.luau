@@ -215,5 +215,20 @@ do
 	end
 	check(#moved == 0, "a boss, a mid-boss, an elite and another Hunter are not thrown", table.concat(moved, ", "))
 end
+print("6. a perfect dodge")
+do
+	fresh()
+	local m, e, b = foe(0, 0), foe(4, 0, { elite = true }), foe(-4, 0, { boss = true })
+	local at = clock
+	local s1, s2, s3 = T.stumble(m, V(0, 3, 4), env), T.stumble(e, V(4, 3, 4), env), T.stumble(b, V(-4, 3, 4), env)
+	check(s1 == T.STUMBLE and s2 == T.STUMBLE_ELITE and s3 == 0 and m.held - at >= 0.7, "whoever swung stumbles past you, an elite for less long, a boss not", string.format("%.1f, %.1f, %.1f s", s1, s2, s3))
+	check(T.stumble(m, V(0, 3, 4), env) == 0 and T.stumble(foe(8, 0), V(8, 3, 30), env) == 0, "not again at once, and not after an arrow from across the room")
+	local edge = foe(9, 3)
+	T.stumble(edge, V(9, 3, 8), env)
+	for _ = 1, 20 do
+		world(0.05)
+	end
+	check(not hole(edge.model.PrimaryPart.Position), "and never over an edge", string.format("z %.1f, the hole from 5", edge.model.PrimaryPart.Position.Z))
+end
 print(if fails == 0 then "\nthrown_check: ALL OK" else "\nthrown_check: " .. fails .. " failed")
 process.exit(if fails == 0 then 0 else 1)

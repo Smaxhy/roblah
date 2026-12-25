@@ -336,7 +336,7 @@ local function flingOf(r: any, t: number): (any, number)
 	if u > FLY and not f.down then
 		f.down = true -- (it comes down: dust, and the sound of it)
 		local F = cfx()
-		if F and f.how ~= "wall" then
+		if F and f.how ~= "wall" and f.how ~= "stumble" then
 			local at = r.root.CFrame.Position - Vector3.new(0, r.hip + r.root.Size.Y / 2 - 0.2, 0)
 			pcall(F.dust, at, math.clamp(r.size, 0.7, 2), 5)
 			pcall(F.hitSound, at, { element = "physical", weight = 1, family = "gauntlets", quiet = true })
@@ -390,6 +390,10 @@ local function flungPose(r: any, f: any, u: number, dt: number): CFrame
 	elseif how == "wall" then
 		local e = ease(math.clamp((u - 0.08) / 0.3, 0, 1)) * up
 		X = pos(l.X * 0.3 * s, -h * 0.5 * e, l.Z * 0.3 * s) * CFrame.fromAxisAngle(axis, (if u < 0.08 then 0.3 else 0.16) * up)
+	elseif how == "stumble" then
+		-- (after its own blow: pitched forward over its feet, two short steps, a hand to the floor)
+		local e = ease(math.clamp(u / 0.14, 0, 1)) * up
+		X = pos(l.X * 0.7 * e * s, -h * 0.16 * e + math.abs(math.sin(u * 13)) * 0.12 * s * e, l.Z * 0.7 * e * s) * pos(0, -h * 0.6, 0) * CFrame.fromAxisAngle(axis, 0.62 * e) * rz(f.way * 0.14 * math.sin(u * 13) * e) * pos(0, h * 0.6, 0)
 	elseif how == "fold" then
 		local e = ease(math.clamp(u / 0.12, 0, 1)) * up
 		X = pos(0, math.sin(fly * math.pi) * 0.45 * s - h * 0.42 * e * fly, 0) * CFrame.fromAxisAngle(axis, -0.85 * e)

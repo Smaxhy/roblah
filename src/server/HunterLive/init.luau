@@ -2215,6 +2215,8 @@ function HunterLive.install(S)
             if m and (w.dodgeUntil or 0)>now and Str.openCounter then
                 Str.openCounter(victim)
                 counter=true
+                -- (it goes stumbling past you, open for as long as the answer takes: HunterLive/Thrown)
+                if PW.stumble then PW.stumble(m,hp) end
             end
             fx("dodged", { player = victim.UserId, counter=counter==true, at = { hp.X, hp.Y, hp.Z } })
 			-- (a blow slipped in a dodge's own window, not a grace period after a respawn)
@@ -2874,6 +2876,9 @@ function HunterLive.install(S)
 		function PW.throw(m: any, way: Vector3, knock: number): boolean
 			local ok, went = pcall(Thrown.go, m, way, knock, env)
 			return ok and went == true
+		end
+		function PW.stumble(m: any, past: Vector3)
+			pcall(Thrown.stumble, m, past, env)
 		end
 	end
 
