@@ -73,7 +73,8 @@ do
 					if r.door then
 						lookDoor(e.id .. "/" .. i, r.door)
 					end
-					for way, n in r.way or {} do
+					-- (one way's name, or how far along several)
+					for way, n in (if type(r.way) == "string" then { [r.way] = 1 } else r.way or {}) :: any do
 						if not table.find(ways.ORDER, way) or type(n) ~= "number" or math.abs(n) > 3 then
 							table.insert(bad, e.id .. "/" .. i .. ": way " .. tostring(way))
 						end

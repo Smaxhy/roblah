@@ -1485,6 +1485,7 @@ function Dungeon.install(L: any)
 		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
 		m.model:SetAttribute("Size", m.bulk)
 		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
+		m.baseHip = m.hum.HipHeight -- (a dive climbs back to where THIS body stands)
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
 		-- (the camera finds a boss by these: Boss, and its monster Kind)
@@ -1570,6 +1571,7 @@ function Dungeon.install(L: any)
 		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
 		m.model:SetAttribute("Size", m.bulk)
 		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
+		m.baseHip = m.hum.HipHeight
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
@@ -2890,6 +2892,7 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(1.25)
 		end)
+		m.baseHip = m.hum.HipHeight
 		if m.affixes[1] == "shielded" or m.affixes[2] == "shielded" then
 			m.shielded = true
 			raiseShield(inst, m, 1)
