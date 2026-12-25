@@ -361,7 +361,7 @@ end
 -- never set for fewer than `floor`, so alone it outlasts anyone. rate: how many units (Scaling.unit)
 -- a typical Hunter puts into a boss a second over a whole fight, dodging and all; dmg: its blows, over
 -- what its event gives it.
-Scaling.OPEN = { rate = { 3.25, 3.35, 4.65, 4.8, 6.3, 6 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
+Scaling.OPEN = { rate = { 3.35, 3.5, 4.75, 5, 6.6, 6.8 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
 function Scaling.openTime(n: number): number
 	local O = Scaling.OPEN
 	return O.few + (O.many - O.few) * math.clamp((n - O.from) / (O.to - O.from), 0, 1)
@@ -415,7 +415,7 @@ Scaling.RED_FOREST = {
 -- than three get half of three's. Two ranks over is nobody's fair fight: no help.
 Scaling.UNDERDOG = {
 	allies = { hp = { 1, 0.83, 0.6, 0.61, 0.56, 0.55 }, dmg = { 1, 0.79, 0.8, 0.78, 0.74, 0.69 } },
-	two = { hp = { 1, 0.92, 0.75, 0.75, 0.69, 0.69 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
+	two = { hp = { 1, 1, 0.82, 0.75, 0.79, 0.76 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
 	three = { hp = { 1, 1, 0.86, 0.82, 0.78, 0.75 }, dmg = { 1, 0.95, 0.96, 0.82, 0.92, 0.94 } },
 }
 function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
@@ -433,7 +433,7 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 67, 57, 67, 98, 115, 98 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
