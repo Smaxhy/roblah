@@ -212,6 +212,9 @@ do
 	local life = data(1).life
 	life.money = 500
 	life.flags.ownsGuildLodge, life.flags.guildTower = nil, nil
+	for i = 1, 3 do
+		guild(i, "return") -- (a first walk starts at home)
+	end
 	atDoor(1)
 	local street = where(1)
 	local h = guild(1, "hall")
@@ -292,6 +295,8 @@ do
 		guild(2, "return")
 	end
 	life.flags.ownsGuildLodge, life.flags.guildTower = nil, nil
+	data(1).guild.drawn -= 120
+	guild(1, "edit", { logo = with("emblem", "wolf") })
 end
 local function away(i: number)
 	-- (gone from the city and from the server. A new join starts with no walk)

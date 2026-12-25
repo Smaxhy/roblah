@@ -4151,10 +4151,25 @@ local STATES = {
 			local gui = overlay(h)
 			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
 			h.ui("Residences")(gui, function()
-				return { ok = true, name = "Amber Falcons", logo = { shape = "shield", pattern = "bend", emblem = "flame", c1 = "gold", c2 = "wine" }, leader = true, rows = {}, balance = 200 }
+				return { ok = true, name = "Amber Falcons", logo = { shape = "shield", pattern = "bend", emblem = "flame", c1 = "gold", c2 = "wine" }, leader = true, rows = {}, balance = 200, level = 2, deeds = 34, nextAt = 60, refinery = true }
 			end, function() end, function() end, "Guild")
 			h.wait(0.4)
 			h.assert(h.findText("Change its name or logo") ~= nil and L ~= nil, "a leader can't change the logo")
+			h.assert(h.findText("Guild level 2") ~= nil and h.findText("26 more deeds") ~= nil, "it doesn't say how far the guild is")
+		end,
+	},
+	{
+		name = "guild-houses",
+		note = "HOME AND GUILD at the guild houses: the hall, the lodge, the tower, and the corner shop across the court.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("Residences")(overlay(h), function()
+				return { ok = true, name = "Amber Falcons", leader = true, rows = {}, balance = 200, near = true, lodge = true, refinery = true, tower = true, level = 2, deeds = 34, nextAt = 60 }
+			end, function() end, function() end)
+			h.wait(0.4)
+			for _, text in { "Visit the guild hall", "Enter the guild lodge", "Climb the watchtower", "Corner shop" } do
+				h.assert(h.findText(text) ~= nil, "no way to: " .. text)
+			end
 		end,
 	},
 	{

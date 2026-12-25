@@ -120,13 +120,11 @@ return function(S,Map,world,walking,canVisit)
   if not book.logo then book.logo,book.drawn=GuildLogo.default(p.UserId),0 end
   -- (a guild from before levels: what its leader has done counts, up to level 3)
   if not book.deeds then
-   local n=0
-   pcall(function()
+   local ok,n=pcall(function()
     local s=S.sessions[p]
-    n+=(S.HunterLive.progress.stateOf(s).stats.gates or 0)
-    n+=15*((s.profile.Data.life.gw or {}).wins or 0)
+    return (S.HunterLive.progress.stateOf(s).stats.gates or 0)+15*((s.profile.Data.life.gw or {}).wins or 0)
    end)
-   book.deeds=math.clamp(math.floor(n),0,100)
+   if ok then book.deeds=math.clamp(math.floor(n),0,100) end
   end
   local i=1 while groups[i] do i+=1 end
   local g={id=i,owner=p,name=said or GuildLogo.name(p.UserId),logo=book.logo,book=book,requests={}}

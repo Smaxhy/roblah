@@ -48,9 +48,13 @@ function LiveRig.boot(opts: any?): any
 	end
 	local signal = { Connect = quiet, Once = quiet }
 	-- (a prompt remembers who listens, so a test can press it: prompt.Triggered:Fire(player))
-	local pressed = setmetatable({}, { __mode = "k" })
+	-- (by a number on it: Lune hands out another userdata for the same instance each time)
+	local pressed: { any } = {}
 	local function promptOf(real: any): any
-		if not pressed[real] then
+		local id = real:GetAttribute("_prompt")
+		if not id then
+			id = #pressed + 1
+			real:SetAttribute("_prompt", id)
 			local fns = {}
 			local sig = {}
 			function sig.Connect(_, fn)
@@ -63,9 +67,9 @@ function LiveRig.boot(opts: any?): any
 					fn(...)
 				end
 			end
-			pressed[real] = sig
+			pressed[id] = sig
 		end
-		return pressed[real]
+		return pressed[id]
 	end
 	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptHidden = true }
 	local serverLog = { all = {}, one = {}, onServer = nil }
