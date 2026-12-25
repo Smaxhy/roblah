@@ -7,7 +7,9 @@
 			extra   = { gate = true (a card that needs the Gates: it says (non-canon) after Gate
 			            Year 12, and never comes in the rewritten world), minAge, maxAge, flags,
 			            notFlags, once = false, choice = { [n] = { battle fields } } }
-	A result may carry remember, person and page (Memory.luau, LifeStory.luau).
+	            way = { heart = 4 } (only for who a life has turned out to be: Ways.luau)
+	A result may carry remember, person and page (Memory.luau, LifeStory.luau), and way and door
+	(Ways.luau, WaysData.luau).
 ]]
 
 local K = {}
@@ -16,6 +18,7 @@ function K.card(id: string, art: string?, title: string, text: string, choices: 
 	local x = extra or {}
 	local when: any = { minAge = x.minAge, maxAge = x.maxAge, minYear = if x.gate then 0 else nil }
 	when.flags = x.flags
+	when.way = x.way
 	local nots = table.clone(x.notFlags or {})
 	if x.gate then
 		table.insert(nots, "world_rewritten")

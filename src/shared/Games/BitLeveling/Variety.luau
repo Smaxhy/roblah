@@ -1085,6 +1085,12 @@ function Variety.install(pack: any): any
 			if (not x.exempt[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id])) and sim.eventsById[id] then
 				table.insert(met, { id = id, age = tonumber(age) or 0 })
 			end
+			-- (a long story of a life's own, by its first card, and before everything else: the next
+			-- lives are dealt another: MainStories)
+			local main = pack.mainStories and pack.mainStories.META[id]
+			if main and main.beat == 1 then
+				table.insert(met, { id = id, age = -1 })
+			end
 		end
 		table.sort(met, function(a, b)
 			if a.age ~= b.age then

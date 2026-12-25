@@ -581,8 +581,9 @@ mark("scar_jaw")(lambda put: scar(put, [(-0.34, -0.235), (-0.20, -0.330), (-0.06
 
 @mark("scar_cross")
 def _(put):
-    scar(put, [(0.21, -0.115), (0.345, -0.245)], 0.034)
-    scar(put, [(0.35, -0.125), (0.215, -0.240)], 0.034)
+    # (bent through its middle, so that it lies on the cheek's curve and doesn't cut under it)
+    scar(put, [(0.200, -0.110), (0.275, -0.185), (0.345, -0.255)], 0.036)
+    scar(put, [(0.350, -0.120), (0.280, -0.180), (0.205, -0.250)], 0.036)
 
 
 @mark("claw")

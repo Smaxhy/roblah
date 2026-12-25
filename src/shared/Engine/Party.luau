@@ -1220,6 +1220,7 @@ function Party.fall(sim: any, life: any, rel: any, report: any, how: string?)
 	sim:relationDied(life, rel, extra, text)
 	sim:changeSanity(life, -Rng.int(life, 3, 7), {})
 	st.fallen = (st.fallen or 0) + 1
+	rel.fell = life.age -- (their table is still laid: Returns)
 	st.lastFall = life.age
 	st.fallenNames = st.fallenNames or {}
 	table.insert(st.fallenNames, fullName(rel))

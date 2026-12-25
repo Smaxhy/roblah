@@ -51,7 +51,7 @@ local LS = {}
 
 LS.TOKENS = {
 	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
-	lsCrew = 1, lsCrewShort = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsHeirC = 1, lsRivalThing = 1,
+	lsCrew = 1, lsCrewShort = 1, lsDid = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsHeirC = 1, lsRivalThing = 1,
 }
 
 -- h: a licensed Hunter; c: everyone else; q: a world with no Gates in it
@@ -73,9 +73,9 @@ LS.BUDGET = { { upTo = 3, n = 1 }, { upTo = 12, n = 2 }, { upTo = 999, n = 3 } }
 LS.GATE_CAP = { perYear = 1, window = 5, inWindow = 2 }
 LS.MAX_THREADS = 2
 
-local RIVAL_LINES = { "mirror", "easy", "wound" }
-local RIVAL_THING = { mirror = "the results list, with both your names on it", easy = "half of a test, folded very small", wound = "a bus ticket, from the night of the flood" }
-local BOX_KIN = { shop = "The ladle from the shop.", nights = "Forty notes from a fridge.", two = "A stub of chalk.", gran = "The queen of hearts, bent to fit a slipper.", money = "A stapler." }
+local RIVAL_LINES = { "mirror", "easy", "wound", "nice" }
+local RIVAL_THING = { mirror = "the results list, with both your names on it", easy = "half of a test, folded very small", wound = "a bus ticket, from the night of the flood", nice = "your old soup flask, very clean" }
+local BOX_KIN = { shop = "The ladle from the shop.", nights = "Forty notes from a fridge.", two = "A stub of chalk.", gran = "The queen of hearts, bent to fit a slipper.", money = "A stapler.", band = "A pair of silver trousers." }
 local CITY = { "lc_stairs", "lc_maps", "lc_crocodile", "lc_soup", "lc_porters", "lc_wedding", "lc_q_lift", "lc_lamp", "lc_q_form", "lc_first_day", "lc_q_piano", "lc_radio", "lc_q_night_school" }
 LS.CITY = CITY
 
@@ -238,7 +238,8 @@ function LS.install(pack: any): any
 				table.insert(ws, w * stale(life, "lsk_" .. line .. "_1"))
 			end
 		end
-		offer("shop", parent, if o == "shop" then 6 elseif o == "ordinary" then 1 else 0)
+		offer("band", parent, if o == "wealthy" then 1 else 2.2)
+		offer("shop", parent, if o == "shop" then 4 elseif o == "ordinary" then 1 else 0)
 		offer("nights", parent, if o == "single" then 4 elseif o == "ordinary" then 1 else 0)
 		offer("two", sib, if o == "doctor" or o == "military" then 4 else 1.5)
 		offer("gran", gran, if o == "grandparents" then 6 else 0.8)
@@ -342,6 +343,16 @@ function LS.install(pack: any): any
 	end
 
 	-- the crew: who comes on the long night, and why (from this life's own people and memories)
+	-- (an age in words: "nineteen")
+	local ONES = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" }
+	local TENS = { [2] = "twenty", [3] = "thirty", [4] = "forty", [5] = "fifty", [6] = "sixty", [7] = "seventy", [8] = "eighty", [9] = "ninety" }
+	local function years(n: number): string
+		if ONES[n] then
+			return ONES[n]
+		end
+		local t = TENS[n // 10]
+		return if not t then tostring(n) elseif n % 10 == 0 then t else t .. "-" .. ONES[n % 10]
+	end
 	local function crewOf(sim: any, life: any): any
 		local asked = life.flags.ls_fc_people == true
 		local list = {}
@@ -354,13 +365,32 @@ function LS.install(pack: any): any
 		end
 		local quiet = life.flags.world_rewritten == true
 		local pal, rival, mentor = alive(sim, life, "pal"), alive(sim, life, "rival"), alive(sim, life, "mentor")
+		-- KEY: who does one thing only they can do, that night and in its Gate (at most three; the
+		-- edge is MainStories.night). GAP: the empty place, whose it was, and when you emptied it
+		local key: { any } = {}
+		local function hand(rel: any, does: string, says: string, help: string)
+			if #key < 3 then
+				table.insert(key, { name = rel.first, does = does, says = says, help = help })
+			end
+		end
 		if pal and (pal.bond or 0) >= 35 then
 			come(pal.first, "who promised", pal)
+			hand(pal, "led the children out by the way only you two know", "I've got the children. Our way. You know the one.", "guard")
 		end
 		if rival and life.flags.ls_rival_ally then
 			come(rival.first, "already arguing about where to stand", rival)
+			hand(rival, "held the left all night, and argued the whole time", "I'm on the left. You always forget your left.", "guard")
 		elseif rival and life.flags.ls_rival_even then
 			come(rival.first, "who says they were just passing", rival)
+			hand(rival, "held the left all night, and never mentioned it again", "I was passing. I'm on the left. Don't make it a thing.", "guard")
+		end
+		-- (family comes because it's family: it doesn't make a street of it)
+		local kin = alive(sim, life, "kin")
+		local home = 0
+		if kin and (kin.age or 30) >= 16 and (kin.bond or 0) >= 50 and not seen[kin.first] then
+			come(kin.first, "with everybody's coats", kin)
+			hand(kin, "counted everybody, twice, out loud", "Everybody's coat is on somebody. Go. I'm counting.", "mana")
+			home = 1
 		end
 		for _, x in Memory.find(life, { k = { "saved", "debt", "kind" } }) do
 			local rel = x.rel and sim:relationById(life, x.rel)
@@ -375,6 +405,7 @@ function LS.install(pack: any): any
 		end
 		if mentor and (mentor.age or 0) < 80 then
 			come(mentor.first, "with a whistle", mentor)
+			hand(mentor, "blew the whistle, and the whole street turned round", "One whistle, stop. Two, run. Like I taught you.", "mana")
 		end
 		if life.flags.gd_member and not quiet then
 			come("half your guild", "in odd socks")
@@ -385,8 +416,24 @@ function LS.install(pack: any): any
 		if life.flags.gd_member and not quiet then
 			hands -= 1
 		end
-		hands -= #Memory.find(life, { k = "grudge" })
-		local size = if hands >= 6 then "many" elseif #list >= 2 then "few" else "none"
+		hands -= #Memory.find(life, { k = "grudge" }) + home
+		local size = if hands >= 6 then "many" elseif #list - home >= 2 then "few" else "none"
+		local gap = nil
+		local function whenHurt(who: string): string
+			local x = Memory.find(life, { k = "grudge", who = who })[1]
+			return if x then "at " .. years(x.age) else "years ago"
+		end
+		if rival and life.flags.ls_rival_enemy then
+			gap = string.format("Nobody's on the left. That was %s's place. You sent them away %s.", rival.first, whenHurt(rival.first))
+		end
+		for _, th in (life.back and life.back.list) or {} do
+			if gap == nil and th.t == "chair" and th.k == "away" then
+				gap = string.format("Nobody's come from %s's house. You stayed away, at %s.", th.who, years(th.said))
+			end
+		end
+		if gap == nil and pal and (pal.bond or 0) < 35 then
+			gap = string.format("%s isn't here. You stopped ringing, and so did they.", pal.first)
+		end
 		-- the words
 		local names = {}
 		for i = 1, math.min(3, #list) do
@@ -395,13 +442,15 @@ function LS.install(pack: any): any
 		local short = if #names == 0 then "nobody" elseif #names == 1 then names[1] else table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
 		local text
 		if size == "none" then
-			text = if #list == 1 then string.format("You look round. There's %s. And there's you. That's everyone.", list[1].name) else "You look round for the others. There's a dog, and a street light, and you."
+			text = if #list == 1 then string.format("You look round. There's %s. And there's you. That's everyone.", list[1].name)
+				elseif #list == 2 then string.format("You look round. There's %s, and %s. And there's you. That's everyone.", list[1].name, list[2].name)
+				else "You look round for the others. There's a dog, and a street light, and you."
 		else
 			local parts = {}
 			local used = 0
 			for i = 1, math.min(3, #list) do
 				local bit = list[i].name .. ", " .. list[i].why .. "."
-				if used + #bit <= 170 then
+				if used + #bit <= (if gap then 110 else 170) then
 					used += #bit
 					table.insert(parts, bit)
 				end
@@ -412,7 +461,15 @@ function LS.install(pack: any): any
 				text ..= string.format(" And %d more behind them.", more)
 			end
 		end
-		return { size = size, text = text, short = short, list = list }
+		if gap then
+			text ..= " " .. gap
+		end
+		-- (what the first two of them did, for the end of whatever you chose)
+		local did = ""
+		for i = 1, math.min(2, #key) do
+			did ..= " " .. key[i].name .. " " .. key[i].does .. "."
+		end
+		return { size = size, text = text, short = short, list = list, key = key, gap = gap, did = did }
 	end
 	api.crewOf = crewOf
 
@@ -517,11 +574,15 @@ function LS.install(pack: any): any
 				end
 			end
 			local pal, mentor, kin = alive(sim, life, "pal"), alive(sim, life, "mentor"), alive(sim, life, "kin")
-			offer("ls_cost_pal", if pal then 1 else 0)
+			-- (what it costs comes from how you've lived: who you're close to, how many Gates, how home is)
+			local hunts = path == "h" and math.min(1.5, ((life.gw and life.gw.counts and life.gw.counts.raids) or 0) / 8) or 0
+			local bar = type(life.loops) == "table" and life.loops.bar or {}
+			offer("ls_cost_pal", if pal then (if (pal.bond or 0) >= 70 then 1.6 else 0.9) else 0)
 			-- (someone who put a rookie on the tape goes back in for people, too)
 			offer("ls_cost_mentor", if mentor and path == "h" and (life.history.ls_door_h or life.history.ls_door_h_2 or life.history.ls_door_h_3) then 1.2 else 0)
 			offer("ls_cost_street", 1)
-			offer("ls_cost_hand", if path == "h" and kin then 1 else 0)
+			offer("ls_cost_hand", if path == "h" and kin then 0.6 + hunts else 0)
+			offer("ls_cost_seat", if kin then 0.8 + hunts * 0.6 + (if (bar.home or 50) < 45 then 0.8 else 0) else 0)
 			offer("ls_cost_two", if kin then (if f.ls_rival_ally then 2 else 1) else 0)
 			if #ids == 0 then
 				offer("ls_cost_quiet", if ensure(sim, life, "pal") then 1 else 0)
@@ -529,7 +590,7 @@ function LS.install(pack: any): any
 			return ids[Rng.weighted(ls, ws) or 1]
 		elseif k == "cost2" then
 			local id = tostring(ls.cost) .. "_2"
-			local needs = if ls.cost == "ls_cost_pal" or ls.cost == "ls_cost_quiet" then "pal" elseif ls.cost == "ls_cost_two" then "kin" else nil
+			local needs = if ls.cost == "ls_cost_pal" or ls.cost == "ls_cost_quiet" then "pal" elseif ls.cost == "ls_cost_two" or ls.cost == "ls_cost_seat" then "kin" else nil
 			return if (needs == nil or alive(sim, life, needs)) and fits(life, id) then id else nil
 		elseif k == "forecast" then
 			local id = if path == "q" then "ls_forecast_q" else "ls_forecast"
@@ -936,11 +997,11 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ws_fam_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_" } -- (the last six: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended)
+	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_" } -- (the last six: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
-	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_" }
+	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
-	local STORY = { "ws_salt_", "lc_", "mem_" }
+	local STORY = { "ws_salt_", "lc_", "mem_", "rt_" }
 	local GATES = { "hw_", "bl_practice_", "ws_inv_", "ws_far_", "jr_cr_", "tq_beast_" }
 	local TIMED = { "tq_year_", "ws_case_", "ws_far_", "arc_" } -- (they say how long it's been)
 	local FLAVOUR = { "vi_", "vn_", "vb_", "vg_", "ve_", "vw_", "vj_", "acx_" }
@@ -957,7 +1018,7 @@ function LS.install(pack: any): any
 		return any(id, GATES) and not (starts(id, "ws_far_") and string.find(id, "_thanks", 1, true) ~= nil)
 	end
 	function api.isOwn(id: string): boolean
-		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_" })
+		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_" })
 	end
 	-- a Gate card that isn't coming: the year forgets it was about to
 	local function dropGate(life: any, id: string)
@@ -1089,7 +1150,8 @@ function LS.install(pack: any): any
 		local out = {}
 		local patient = {}
 		for _, id in must do
-			if any(id, PATIENT) and not any(id, PRESSING) then
+			-- (a card that always comes needn't come this very year: a fourth one waits for the next)
+			if (any(id, PATIENT) and not any(id, PRESSING)) or not any(id, MUST) then
 				table.insert(patient, id)
 			else
 				table.insert(out, id)
@@ -1119,10 +1181,19 @@ function LS.install(pack: any): any
 		for _, id in gone do
 			later(id)
 		end
+		-- (one place is kept for what has stood in line four years: with two long stories and a
+		-- chapter's own, the patient ones filled every year of someone's thirties)
+		local stood = 0
+		for _, list in { due, story } do
+			for _, id in list do
+				stood = math.max(stood, deals[id] or 0)
+			end
+		end
+		local kept = if stood >= 4 then 1 else 0
 		for i = #patient, 1, -1 do
 			-- (the last queued is the chapter's own: it goes before the mystery and the question)
 			local id = patient[i]
-			if #out < limit or (deals[id] or 0) >= 2 then
+			if #out < limit - kept or (deals[id] or 0) >= 2 then
 				table.insert(out, id)
 			else
 				later(id)
@@ -1477,6 +1548,7 @@ function LS.install(pack: any): any
 		ctx.lsAgo = cap(ctx.lsAgoWords) .. " late"
 		local crew = ls.crew
 		ctx.lsCrew = if crew then crew.text else "You look round for the others."
+		ctx.lsDid = if crew then crew.did or "" else ""
 		ctx.lsCrewShort = if crew then crew.short else "Everyone"
 		ctx.lsHurt = ls.hurt or name("neighbor", "The man opposite")
 		ctx.lsBox = if life.ls then boxWords(life) else ""
@@ -1549,7 +1621,7 @@ function LS.install(pack: any): any
 				memory.fillTokens(sim, life, ctx)
 			end
 			-- ({g...}: a Gate's or a guild's word on a card shown outside one; {firstSignal}: Saltwind)
-			if text == nil or string.find(text, "{ls", 1, true) or string.find(text, "{g", 1, true) or string.find(text, "{firstSignal", 1, true) then
+			if text == nil or string.find(text, "{ls", 1, true) or string.find(text, "{m", 1, true) or string.find(text, "{rt", 1, true) or string.find(text, "{g", 1, true) or string.find(text, "{firstSignal", 1, true) then
 				api.fillTokens(sim, life, ctx)
 			end
 		end
