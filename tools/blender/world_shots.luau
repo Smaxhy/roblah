@@ -359,6 +359,59 @@ elseif what == "insides" then
 			if p.shape ~= "hangar" then shot("out", V3.new(-p.w * 0.36, 10.5, -p.d / 2 + 4), V3.new(p.w * 0.26, 5, p.d / 2 - 3), 84) else nil,
 		}, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
 	end
+elseif what == "guildplaces" then
+	-- a guild's hall, lodge and watchtower (Hunter/GuildPlace), new and as far as they go. args[3]: levels
+	local GP, GL = Loader.require(shared.Hunter.GuildPlace), Loader.require(shared.Hunter.GuildLogo)
+	local PL = Loader.require(shared.Hunter.PlaceLook)
+	local logo = GL.read("shield.bend.wolf.gold.wine") or GL.default(7)
+	local EYES = {
+		hall = { { "in", { 5, 7, -4, 1 }, { -1, 5, 0, -1 }, 84 }, { "back", { -10, 9, 5, -1 }, { 5, 4, -4, 1 }, 84 } },
+		lodge = { { "in", { 9, 8, 15, 0 }, { -9, 6, -10, 0 }, 88 }, { "up", { 16, 15, -11, 0 }, { -13, 5, 12, 0 }, 86 } },
+		tower = { { "in", { 9, 8, 10, 0 }, { -3, 3.5, -6, 0 }, 86 }, { "deck", { 8, 19, 9, 0 }, { -4, 15, -9, 0 }, 86 } },
+	}
+	for _, kind in GP.KINDS do
+		for _, level in string.split(args[3] or "1,4", ",") do
+			local root = I.new("Folder")
+			local lv = tonumber(level) or 1
+			local p = GP.build(root, V3.new(0, 0, 0), kind, lv, { crest = GL.color(logo), lodge = lv > 1 or kind ~= "hall", tower = lv > 1 })
+			for _, t in p.tinted do
+				t.part.Color = GL.color(logo):Lerp(roblox.Color3.fromRGB(44, 48, 58), t.dark)
+			end
+			for _, f in p.flags do
+				for _, face in f.faces do
+					GL.on(f.part, face, logo, 60)
+				end
+			end
+			GL.on(p.plate.part, p.plate.face, logo, 60)
+			if p.deeds then
+				PL.words(p.deeds.part, p.deeds.face, "LEVEL " .. lv .. "\n9 deeds\n6 to level 2", roblox.Color3.fromRGB(236, 230, 218), 40)
+			end
+			local hd = 18 + lv * 2
+			local parts, lights, signs = dump(root)
+			print(kind, lv, #parts, "parts", GP.triangles(root), "triangles")
+			local shots = {}
+			for _, e in EYES[kind] do
+				-- (the fourth number: how much of the hall's own half length is added)
+				table.insert(shots, shot(e[1], V3.new(e[2][1], e[2][2], e[2][3] + e[2][4] * hd), V3.new(e[3][1], e[3][2], e[3][3] + e[3][4] * hd), e[4]))
+			end
+			table.insert(places, { id = kind .. level, kind = "dungeon", parts = parts, lights = lights, signs = signs, shots = shots, moods = if Moods then { inside = plain(Moods.interior("home")) } else {} })
+		end
+	end
+elseif what == "shop" then
+	-- the corner shop in its court: old Min's, then yours at each tier
+	local PL = Loader.require(shared.Hunter.PlaceLook)
+	local root = I.new("Folder")
+	PL.fence(root, CF.new(-30, 0, 0), { id = "corner_shop", detail = "full", text = "FOR SALE\nCorner Shop\n15 million" })
+	for t, name in { "Corner Shop", "24-Hour Store", "Night Market" } do
+		PL.outside(root, CF.new(-30 + t * 20, 0, 0), "corner_shop", t, { detail = args[3] or "full", name = name, owner = "Mina", works = false, crest = roblox.Color3.fromRGB(196, 74, 66) })
+	end
+	local ground = I.new("Part")
+	ground.Size, ground.CFrame, ground.Color = V3.new(160, 1, 90), CF.new(0, -0.5, 10), roblox.Color3.fromRGB(150, 146, 138)
+	ground.Parent = root
+	local parts, lights, signs = dump(root)
+	table.insert(places, { id = "shop", kind = "city", parts = parts, lights = lights, signs = signs, shots = {
+		shot("street", V3.new(4, 11, 48), V3.new(0, 11, 0), 78),
+	}, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {} })
 elseif what == "pieces" then
 	-- what stands on set spots, and the four kinds of trouble (Hunter/PlaceInside), in a row
 	local PI = Loader.require(shared.Hunter.PlaceInside)

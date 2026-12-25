@@ -198,19 +198,6 @@ local function stepZoom(dt: number, head: Vector3, actual: number)
 			st.room = nil
 		end
 		st.wantMax = PlayerCamera.zoomFor(inside, st.room and st.room.around, st.room and st.room.up)
-        st.home=false
-        if not inside then
-            for _,floor in game:GetService("CollectionService"):GetTagged("HunterHomeFloor") do
-                if floor:IsA("BasePart") then
-                    local v=floor.CFrame:PointToObjectSpace(head)
-                    if math.abs(v.X)<10.3 and math.abs(v.Z)<8.25 and v.Y>0 and v.Y<10 then
-                        st.home=true
-                        st.wantMax=6
-                        break
-                    end
-                end
-            end
-        end
 	end
 	local want = st.wantMax or PlayerCamera.CITY_MAX
 	-- (a camera further out than the new limit is drawn in at a walking pace, never snapped;
@@ -302,7 +289,7 @@ function PlayerCamera.post(dt: number)
 		local v = root.AssemblyLinearVelocity
 		speed = Vector3.new(v.X, 0, v.Z).Magnitude
 	end)
-	local wantFov = if PlayerCamera.fx.fov and not st.home then PlayerCamera.SPRINT_FOV * math.clamp((speed - 18) / 5, 0, 1) else 0
+	local wantFov = if PlayerCamera.fx.fov then PlayerCamera.SPRINT_FOV * math.clamp((speed - 18) / 5, 0, 1) else 0
 	st.fovAdd = approach(st.fovAdd, wantFov, 4, dt)
 	if st.fovAdd > 0.05 then
 		local fov = math.clamp(c.FieldOfView + st.fovAdd, 20, 110)
@@ -312,7 +299,7 @@ function PlayerCamera.post(dt: number)
 	end
 	-- (the camera a moment behind the Hunter: it eases after a start, a stop, a jump)
 	local lag = Vector3.zero
-	if PlayerCamera.fx.lag and not st.home then
+	if PlayerCamera.fx.lag then
 		if st.lagAt and (st.lagAt - head).Magnitude < 10 then
 			st.lagAt = st.lagAt:Lerp(head, 1 - math.exp(-dt * PlayerCamera.LAG_RATE))
 			lag = st.lagAt - head
@@ -381,19 +368,13 @@ function PlayerCamera.post(dt: number)
 	st.lift = approach(st.lift, if troot or shiftShoulder > 0 then 0.35 else 0, 5, dt)
 	st.tilt = approach(st.tilt, wantTilt, 2.5, dt)
 	st.pull = approach(st.pull, wantPull, 2, dt)
-	if not st.home and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and lag.Magnitude < 0.01 then
+	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and lag.Magnitude < 0.01 then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
 	local base = c.CFrame
 	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt, 0, 0)
 	want = want + lag
-	if st.home then
-        local distance=math.clamp((base.Position-head).Magnitude,.8,6)
-        focus=head
-        local view=base.LookVector
-        want=CFrame.new(head-view*distance)*base.Rotation
-    end
     local d = want.Position - focus
 	if d.Magnitude > 0.5 then
 		local hit = cast(focus, d, ignoreList())

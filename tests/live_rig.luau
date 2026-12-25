@@ -47,6 +47,26 @@ function LiveRig.boot(opts: any?): any
 		return { Disconnect = function() end, Connected = true }
 	end
 	local signal = { Connect = quiet, Once = quiet }
+	-- (a prompt remembers who listens, so a test can press it: prompt.Triggered:Fire(player))
+	local pressed = setmetatable({}, { __mode = "k" })
+	local function promptOf(real: any): any
+		if not pressed[real] then
+			local fns = {}
+			local sig = {}
+			function sig.Connect(_, fn)
+				table.insert(fns, fn)
+				return quiet()
+			end
+			sig.Once = sig.Connect
+			function sig.Fire(_, ...)
+				for _, fn in fns do
+					fn(...)
+				end
+			end
+			pressed[real] = sig
+		end
+		return pressed[real]
+	end
 	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptHidden = true }
 	local serverLog = { all = {}, one = {}, onServer = nil }
 	env.serverLog = serverLog
@@ -155,6 +175,9 @@ function LiveRig.boot(opts: any?): any
 			__index = function(_, k)
 				if k == "Emit" then
 					return function() end
+				end
+				if k == "Triggered" then
+					return promptOf(real)
 				end
 				if EVENTS[k] then
 					return signal

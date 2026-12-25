@@ -7,7 +7,7 @@
 	  a storm      stronger still (Workspace attribute "Storm" = true, or "WindScale" = a number:
 	               the weather and the events set these)
 	  an open Gate pulls the air toward it, close by (Wind.gates = function() -> { Vector3 })
-	  indoors      none: inside a home (the "HunterHomeFloor" tag) and inside a dungeon's rooms,
+	  indoors      none: inside a place somebody owns (the character's "AtHome") and inside a dungeon's rooms,
 	               unless the theme says so (Workspace attribute "DungeonWind" = a number)
 
 		Wind.at(pos, t, model?) -> Vector3   the wind where `pos` is (studs a second)
@@ -51,32 +51,19 @@ function Wind.scaleAt(pos: Vector3, model: any?, t: number): number
 	local inside = false
 	if model then
 		pcall(function()
-			inside = model:GetAttribute("Dungeon") ~= nil or model:GetAttribute("InGate") == true
+			inside = model:GetAttribute("Dungeon") ~= nil or model:GetAttribute("InGate") == true or model:GetAttribute("AtHome") == true
 		end)
 	end
 	if inside then
 		scale = math.max(0, tonumber(attr("DungeonWind")) or 0)
 	else
-		pcall(function()
-			for _, floor in game:GetService("CollectionService"):GetTagged("HunterHomeFloor") do
-				if floor:IsA("BasePart") then
-					local v = floor.CFrame:PointToObjectSpace(pos)
-					if math.abs(v.X) < 10.3 and math.abs(v.Z) < 8.25 and v.Y > 0 and v.Y < 10 then
-						scale = 0
-						break
-					end
-				end
-			end
-		end)
-		if scale > 0 then
-			scale *= 1 + (Wind.ROOF_SCALE - 1) * math.clamp((pos.Y - Wind.ROOF_FROM) / (Wind.ROOF_TO - Wind.ROOF_FROM), 0, 1)
-			if attr("Storm") == true then
-				scale *= Wind.STORM_SCALE
-			end
-			local extra = tonumber(attr("WindScale"))
-			if extra then
-				scale *= math.clamp(extra, 0, 4)
-			end
+		scale *= 1 + (Wind.ROOF_SCALE - 1) * math.clamp((pos.Y - Wind.ROOF_FROM) / (Wind.ROOF_TO - Wind.ROOF_FROM), 0, 1)
+		if attr("Storm") == true then
+			scale *= Wind.STORM_SCALE
+		end
+		local extra = tonumber(attr("WindScale"))
+		if extra then
+			scale *= math.clamp(extra, 0, 4)
 		end
 	end
 	if model then

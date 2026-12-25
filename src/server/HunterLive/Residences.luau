@@ -1,12 +1,20 @@
--- The guild halls and the player guilds of this server. Story guilds stay independent.
+-- The player guilds of this server and the places they own: the hall, the lodge, the watchtower
+-- (shared/Hunter/GuildPlace draws them). Story guilds stay independent.
 -- (your own home is a place you own like any other: server/HunterLive/PlaceRooms)
 return function(S,Map,world,walking,canVisit)
  local P=game:GetService("Players")
  local groups,member,rooms,visits,slots,last={},{},{},{},{},{}
  -- (what a guild is called and looks like, and where that is kept: server/HunterLive/GuildBook.
- -- g = { id, owner, name, logo, book = its record in the leader's save, requests })
+ -- g = { id, owner, name, logo, book = its record in the leader's save, requests }
+ -- rooms[g] = { hall = room, lodge = room, tower = room }, visits[p] = { ch, key = g, kind, room, cf })
  local GuildBook=require(script.Parent:WaitForChild("GuildBook"))
- local GuildLogo=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo"))
+ local Shared=game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+ local GuildLogo=require(Shared:WaitForChild("GuildLogo"))
+ local GuildPlace=require(Shared:WaitForChild("GuildPlace"))
+ local PlaceLook=require(Shared:WaitForChild("PlaceLook"))
+ local HomeSlots=require(script.Parent:WaitForChild("Homes"))
+ local UNDER=64 -- (their rooms lie past the last of the players' own: Homes.slotAt)
+ local function homes() return S.HunterLive and S.HunterLive.homes end
  local npcNames=nil
  local Book=GuildBook.new({
   filter=function(p,text) return S.filterText(p,text) end,
@@ -56,22 +64,31 @@ return function(S,Map,world,walking,canVisit)
  end
  S.cityGuildMembers=function(g) local out={} for who,v in member do if v==g then table.insert(out,who) end end return out end
  S.cityGuilds=function() return groups end
+ local settle -- (below, with the rooms)
+ -- back to where they went in from
  local function leaveRoom(p)
   local r=visits[p]
   visits[p]=nil
-  if r and p.Character==r.ch and walking[p] and not walking[p].dungeon then
-   p.Character:PivotTo(r.cf)
+  if not r then return end
+  if r.ch then r.ch:SetAttribute("AtHome",nil) end
+  if r.ch and p.Character==r.ch and walking[p] and not walking[p].dungeon then
+   r.ch:PivotTo(r.cf)
+   local api=homes()
+   if api and api.land then api.land(p,r.cf) end
   end
+  settle(r.room)
  end
  S.leaveResidence=leaveRoom
  S.updateResidence=function(p,ch)
-    if visits[p] then visits[p].ch=ch end
+  if visits[p] then visits[p].ch=ch ch:SetAttribute("AtHome",true) end
  end
- local function removeRoom(key)
-  local room=rooms[key]
-  if not room then return end
-  for p,r in visits do if r.key==key then leaveRoom(p) end end
-  slots[room.i]=nil rooms[key]=nil room.model:Destroy()
+ -- all of a guild's rooms: whoever is in one stands in the street again
+ local function removeRoom(g)
+  local set=rooms[g]
+  if not set then return end
+  for p,r in table.clone(visits) do if r.key==g then leaveRoom(p) end end
+  rooms[g]=nil
+  for _,room in set do slots[room.slot]=nil room.model:Destroy() end
  end
  -- off this server's list. (The leader's save keeps the guild: it is back when they are.)
  local function leaveGuild(p)
@@ -101,6 +118,16 @@ return function(S,Map,world,walking,canVisit)
    said=book.name
   end
   if not book.logo then book.logo,book.drawn=GuildLogo.default(p.UserId),0 end
+  -- (a guild from before levels: what its leader has done counts, up to level 3)
+  if not book.deeds then
+   local n=0
+   pcall(function()
+    local s=S.sessions[p]
+    n+=(S.HunterLive.progress.stateOf(s).stats.gates or 0)
+    n+=15*((s.profile.Data.life.gw or {}).wins or 0)
+   end)
+   book.deeds=math.clamp(math.floor(n),0,100)
+  end
   local i=1 while groups[i] do i+=1 end
   local g={id=i,owner=p,name=said or GuildLogo.name(p.UserId),logo=book.logo,book=book,requests={}}
   groups[i]=g join(p,g) save(g)
@@ -140,204 +167,189 @@ return function(S,Map,world,walking,canVisit)
   if not ok then warn("[Guild] "..tostring(err)) end
  end
  P.PlayerRemoving:Connect(function(p)
+  local r=visits[p]
   visits[p]=nil last[p]=nil arriving[p]=nil leaveGuild(p)
+  if r then settle(r.room) end
   for _,g in groups do g.requests[p]=nil end
  end)
- local function visit(p,g)
-  local key=g
-  local ch=p.Character
-  if not rooms[key] then
-   local src=Map.residenceTemplate
-   if not src then return "Residence is loading." end
-   local i=1 while slots[i] do i+=1 end
-   local m=src:Clone()
-   local floor=m:FindFirstChild("Floor")
-   if not floor then m:Destroy() return "Floor unavailable." end
-   local pos=Vector3.new(3400+i*90,.6,1800)
-   m:PivotTo(m:GetPivot()+pos-floor.Position)
-   local color,tinted=GuildLogo.color(g.logo),{}
-   local function part(name,at,size,c)
-    local v=Instance.new("Part") v.Anchored=true v.Name=name v.Size=size
-    v.Position=pos+at v.Color=c v.Material=Enum.Material.SmoothPlastic v.Parent=m
-    if c==color then table.insert(tinted,v) end
-    return v
-   end
-   local V=Vector3.new
-   -- An enclosed street below each private apartment, separate from city gameplay.
-   local function facade(name,x,y,z,w,h,d,hex,mat)
-       local v=part(name,V(x,y,z),V(w,h,d),Color3.fromHex(hex))
-       v.Material=mat or Enum.Material.Concrete
-       return v
-   end
-   facade("Foundation",0,-.35,0,20,.5,16,"73665c",Enum.Material.Brick)
-   facade("Road",0,-1.1,0,84,1,220,"343b45",Enum.Material.Asphalt)
-   facade("Pavement",0,-.43,0,32,.32,26,"999da2")
-   for _,side in {-1,1} do
-       facade("Window sill",0,1.28,side*8,20,2.55,.3,"384353")
-       -- A single silhouette replaces the inaccessible street of window parts.
-       facade("Neighbouring roofs",0,16,side*36,74,32,12,"39475b")
-       for j=-2,2 do
-           facade("Dormer",j*14,32,side*36,11,3+(j+2)%3*4,12,"475568")
-       end
-   end
-   facade("Porch",13,-.2,0,6,.45,10,"727782")
-   for j=-4,4 do
-       facade("Crosswalk",19,-.56,j*1.35,5,.05,.67,"ebe3ce")
-   end
-   for _,side in {-1,1} do
-       facade("Planter",13,.12,side*7,4,1.35,3,"a47254",Enum.Material.Brick)
-       facade("Hedge",13,1.15,side*7,3.8,1.1,2.8,"417359",Enum.Material.Grass)
-       facade("Street light",16,4,side*11,.22,9,.22,"3d4349",Enum.Material.Metal)
-       facade("Lantern",16,8.6,side*11,.65,1,.65,"ffe3a2",Enum.Material.Neon)
-   end
-   for _,side in {-1,1} do facade("Rail",13,1.55,side*5,6,3.1,.14,"303944",Enum.Material.Metal) end
-   local slate=Color3.fromRGB(28,38,53)
-   m.Name="Guild hall"
-   local pane=part("Window",V(10,4,0),V(.2,8,8),color)
-   pane.Transparency=.65 pane.Material=Enum.Material.Glass
-   for _,side in {-1,1} do
-    local window=part("Glass",V(0,5,8*side),V(20,5,.15),color)
-    window.Transparency=.7 window.Material=Enum.Material.Glass
-   end
-   do
-    for _,v in m:GetChildren() do if table.find({"Bed","Quilt","Pillow","Desk","Seat","Monitor","Screen","Keyboard","Headboard","Throw"},v.Name) then v:Destroy() end end
-    part("Council table",V(-3,1.35,0),V(4,2.4,9),slate)
-    for _,z in {-3,0,3} do for _,x in {-6.5,.5} do part("Stool",V(x,.85,z),V(1.7,1.6,1.7),color) end end
-   end
-   local owner=S.sessions[g.owner]
-   local deed=owner and owner.profile.Data.life
-   if deed and deed.flags.ownsGuildLodge then
-    m.Name="Guild lodge"
-    for _,side in {-1,1} do
-     part("Banner",V(-9.45,5,side*6),V(.18,7,2.4),color)
-     part("Gold trim",V(-9.3,2,side*6),V(.15,.55,2.4),Color3.fromRGB(246,192,87))
-     part("Bench",V(4,1,side*6),V(6,1.8,2),slate)
-    end
-    part("Map",V(-3,2.6,0),V(3,.12,5),color)
-     local bench=part("Refinery",V(1,1.7,-6),V(3,3,2),slate)
-     local core=part("Core",V(1,3.8,-6),V(.85,1.2,.85),color)
-     core.Material=Enum.Material.Neon
-     core.CanCollide=false
-     core.CFrame*=CFrame.Angles(.2,.6,.4)
-     local brew=Instance.new("ProximityPrompt",bench)
-     brew.ObjectText="Guild refinery • 4 crystals"
-     brew.ActionText="Brew extra raid potion"
-     brew.HoldDuration=.75
-     brew.MaxActivationDistance=6
-     brew.RequiresLineOfSight=false
-     brew.Triggered:Connect(function(who)
-        local visit=visits[who]
-        local session=S.sessions[who]
-        local life=session and session.profile.Data.life
-        if not visit or visit.key~=g or member[who]~=g or not life or not life.alive or life.battle or not walking[who] or walking[who].dungeon then return end
-        local ch=who.Character
-        if not ch or visit.ch~=ch or (ch:GetPivot().Position-bench.Position).Magnitude>8 then return end
-        local report=S.sim.newReport()
-        local msg
-        if life.flags.raidBrew then msg="Your next raid already has an extra potion."
-        elseif not life.mats or (life.mats.crystals or 0)<4 then msg="You need four crystals to brew a potion."
-        else
-            life.mats.crystals-=4
-            life.flags.raidBrew=true
-            msg="Four crystals spent. One extra potion will be packed for your next raid."
-        end
-        S.sim:push(life,report,{kind="log",text=msg})
-        S.pushTo(who,S.lifeResponse(session,report))
-        local notice=Instance.new("BillboardGui",core)
-        notice.Size=UDim2.fromOffset(214,44)
-        notice.StudsOffset=V(0,2,0)
-        local text=Instance.new("TextLabel",notice)
-        text.Size=UDim2.fromScale(1,1)
-        text.TextWrapped=true text.TextSize=13 text.TextColor3=Color3.new(1,1,1)
-        text.BackgroundColor3=slate text.Text=who.DisplayName.." • "..msg
-        game:GetService("Debris"):AddItem(notice,3)
-     end)
-   end
-   -- The front door opens to an enclosed garden, separate from the public map.
-   pane.CanCollide=false
-   pane.Transparency=1
-   pane.CanQuery=false
-   for _,s in {-1,1} do
-       facade("Garden wall",8,8,s*27,38,17,.7,"394e5d")
-       facade("Garden screen",s*26,9,0,.45,19,55,"344452")
-       facade("Lower screen",s*(-18),8,s*27,16,17,.7,"394e5d")
-       facade("Raised border",23,.6,12*s,5,1.8,24,"855344",Enum.Material.Brick)
-       for j=1,6 do
-           local h=2+(j*3)%5
-           facade("Bamboo",23,1.5+h/2,s*j*3.5,.28,h,.28,"687547",Enum.Material.Wood)
-           facade("Crown",23,1.5+h,s*j*3.5,3.4,3.7,3.4,"53876b",Enum.Material.Grass).Shape=Enum.PartType.Ball
-       end
-       facade("Veranda",1,-.25,17*s,24,.5,16,"9e6743",Enum.Material.WoodPlanks)
-       for _,x in {-10,12} do
-           for _,z in {10,24} do facade("Post",x,5,z*s,.6,10,.6,"574139",Enum.Material.Wood) end
-       end
-       if not (deed and deed.flags.guildTower and s==1) then for j=-5,5 do facade("Sun shade",1+j*2.15,10,17*s,.65,.55,16,"604a40",Enum.Material.Wood) end end
-       facade("Eave",1,9.7,10*s,24,.6,.7,"ba9457")
-       facade("Pendant",1,8.7,10*s,1,1.5,1,"ffd697",Enum.Material.Neon)
-   end
-   local function tableSet(z)
-       facade("Tea table",1,1.15,z,6,.4,4,"5a3b34",Enum.Material.Wood)
-       for _,s in {-1,1} do
-           facade("Trestle",1,.6,z+s*1.6,5,.9,.4,"544137")
-           facade("Floor cushion",1,.33,z+s*3.5,5,.55,1.9,"397575",Enum.Material.Fabric)
-           facade("Cup",s+1,1.63,z,.48,.54,.48,"fff2cd",Enum.Material.Marble)
-       end
-   end
-   tableSet(-17)
-   if deed and deed.flags.guildTower then
-       -- Stair treads rise 0.7 studs, with an open landing above the war room.
-       for j=1,14 do
-           facade("Tower stair",14, .35*j-.5,7+j,4,.7*j,j==14 and 2 or 1,"ba915d",Enum.Material.Wood)
-       end
-       facade("Watch floor",1,9,17,24,.6,16,"284152",Enum.Material.Metal)
-       for _,s in {-1,1} do
-           facade("Parapet",1,11,17+s*7.6,24,3.5,.7,"556675")
-           for _,x in {-10,12} do
-               facade("Spire",x,15,17+s*7,1,12,1,"d5ad64")
-               part("Standard",V(x,18,17+s*5),V(.16,4,4),color)
-           end
-       end
-       facade("West rail",-10.5,11,17,.6,3.5,15,"556675")
-       facade("East rail",12.6,11,14,.6,3.5,9,"556675")
-       local board=facade("War board",1,10.5,17,8,2.4,5,"624638",Enum.Material.Wood)
-       local plans=Instance.new("ProximityPrompt",board)
-       plans.Name="TowerWarBoard"
-       plans.ObjectText="Command table"
-       plans.ActionText="Guild wars"
-       plans.RequiresLineOfSight=false
-       plans.MaxActivationDistance=9
-       for j=-1,1 do part("Control point",V(1+j*2.5,12,17),V(.8,.8,.8),color).Material=Enum.Material.Neon end
-   else tableSet(17) end
-   local plate=part("Crest",V(-9.65,5.8,0),V(.2,5,9),slate)
-   -- (its colours, its logo and its name; done again when the leader changes them)
-   local function dress()
-    color=GuildLogo.color(g.logo)
-    for _,v in tinted do v.Color=color end
-    for _,v in m:GetDescendants() do if v.Name=="GuildLogoSign" then v:Destroy() end end
-    for _,v in tinted do
-     if v.Name=="Banner" or v.Name=="Standard" then
-      GuildLogo.on(v,Enum.NormalId.Right,g.logo,60)
-      if v.Name=="Standard" then GuildLogo.on(v,Enum.NormalId.Left,g.logo,60) end
-     end
-    end
-    local gui=Instance.new("SurfaceGui") gui.Name="GuildLogoSign" gui.Face=Enum.NormalId.Right gui.CanvasSize=Vector2.new(450,250) gui.LightInfluence=.35
-    GuildLogo.draw(gui,g.logo,{size=160,position=UDim2.fromScale(.5,.36),anchor=Vector2.new(.5,.5)})
-    local label=Instance.new("TextLabel") label.Name="GuildName" label.AnchorPoint=Vector2.new(.5,1) label.Position=UDim2.fromScale(.5,.97) label.Size=UDim2.fromScale(.94,.24) label.BackgroundTransparency=1
-    label.TextColor3=Color3.fromRGB(236,230,218) label.TextScaled=true label.Font=Enum.Font.GothamBold
-    label.Text=g.name label.Parent=gui
-    gui.Parent=plate
-   end
-   dress()
-   local light=Instance.new("PointLight",plate) light.Brightness=1.6 light.Range=24 light.Color=Color3.fromRGB(255,230,190)
-   local exit=Instance.new("ProximityPrompt",pane) exit.ObjectText="Front door" exit.ActionText="Return to street" exit.RequiresLineOfSight=false
-   exit.Triggered:Connect(function(who) if visits[who] and visits[who].key==key then leaveRoom(who) end end)
-   m.Parent=world
-   slots[i]=true rooms[key]={model=m,i=i,pos=pos,dress=dress}
-  end
-  visits[p]={ch=ch,key=key,cf=ch:GetPivot()}
-  ch:PivotTo(CFrame.lookAt(rooms[key].pos+Vector3.new(5,3.3,0),rooms[key].pos+Vector3.new(0,3.3,0)))
+ -- ── the guild's own places: the hall it always has, the lodge and the tower it buys. Each is built the
+ -- first time somebody goes in, under the city, as far along as the guild is (shared/Hunter/GuildPlace)
+ local function deedOf(g)
+  local owner=S.sessions[g.owner]
+  return owner and owner.profile.Data.life
  end
- local function homes() return S.HunterLive and S.HunterLive.homes end
+ local function has(g,kind)
+  local life=deedOf(g)
+  local f=life and life.flags or {}
+  if kind=="lodge" then return f.ownsGuildLodge and true or false end
+  if kind=="tower" then return (f.ownsGuildLodge and f.guildTower) and true or false end
+  return kind=="hall"
+ end
+ -- how many doors its rooms have to the others (GuildPlace)
+ local function doorsOf(g,kind)
+  if kind=="hall" then return if has(g,"lodge") then 1 else 0 end
+  return if kind=="lodge" and has(g,"tower") then 2 else 1
+ end
+ local function crowd(room)
+  local n=room.coming
+  for _,r in visits do if r.room==room then n+=1 end end
+  return n
+ end
+ local function drop(g,kind)
+  local room=rooms[g] and rooms[g][kind]
+  if not room then return end
+  rooms[g][kind]=nil slots[room.slot]=nil room.model:Destroy()
+ end
+ -- (nobody left in it: gone a moment later, once whoever stepped out stands in the street)
+ settle=function(room)
+  task.delay(2,function()
+   local g=room.guild
+   if rooms[g] and rooms[g][room.kind]==room and crowd(room)==0 then drop(g,room.kind) end
+  end)
+ end
+ -- its colours, its logo and its name; done again when the leader changes them
+ local function dress(g,room)
+  local plan,color=room.plan,GuildLogo.color(g.logo)
+  for _,t in plan.tinted do t.part.Color=color:Lerp(Color3.fromRGB(44,48,58),t.dark) end
+  for _,v in room.model:GetDescendants() do if v.Name=="GuildLogoSign" then v:Destroy() end end
+  for _,f in plan.flags do for _,face in f.faces do GuildLogo.on(f.part,face,g.logo,60) end end
+  local gui=Instance.new("SurfaceGui") gui.Name="GuildLogoSign" gui.Face=plan.plate.face gui.CanvasSize=Vector2.new(450,250) gui.LightInfluence=.35 gui.MaxDistance=90
+  GuildLogo.draw(gui,g.logo,{size=160,position=UDim2.fromScale(.5,.36),anchor=Vector2.new(.5,.5)})
+  local label=Instance.new("TextLabel") label.Name="GuildName" label.AnchorPoint=Vector2.new(.5,1) label.Position=UDim2.fromScale(.5,.97) label.Size=UDim2.fromScale(.94,.24) label.BackgroundTransparency=1
+  label.TextColor3=Color3.fromRGB(236,230,218) label.TextScaled=true label.Font=Enum.Font.GothamBold
+  label.Text=g.name label.Parent=gui
+  gui.Parent=plan.plate.part
+ end
+ -- the board by the hall's door: how far the guild is
+ local function tally(g,room)
+  local d=room.plan.deeds
+  if not d then return end
+  for _,v in d.part:GetChildren() do if v:IsA("SurfaceGui") then v:Destroy() end end
+  local level,nextAt=GuildPlace.levelOf(g.book.deeds)
+  local n=g.book.deeds or 0
+  PlaceLook.words(d.part,d.face,"LEVEL "..level.."\n"..n..(if n==1 then " deed" else " deeds").."\n"..(if nextAt then (nextAt-n).." to level "..(level+1) else "As high as it goes"),Color3.fromRGB(236,230,218),40)
+ end
+ local visit
+ local function prompt(host,name,action,object,far,hold)
+  local v=Instance.new("ProximityPrompt")
+  v.Name,v.ActionText,v.ObjectText=name,action,object
+  v.HoldDuration=hold or .2
+  v.MaxActivationDistance=far
+  v.RequiresLineOfSight=false
+  -- (J, clear of the fight's keys, like every other door you own)
+  v.KeyboardKeyCode,v.GamepadKeyCode=Enum.KeyCode.J,Enum.KeyCode.DPadRight
+  v.Parent=host
+  return v
+ end
+ local function build(g,kind)
+  local slot=1 while slots[slot] do slot+=1 end
+  slots[slot]=true
+  local level=GuildPlace.levelOf(g.book.deeds)
+  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.color(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower")})
+  local room={guild=g,kind=kind,slot=slot,level=level,plan=plan,model=plan.model,coming=0}
+  -- (in that room, on their feet, as near as the prompt says)
+  local function here(who,host,far)
+   local v=visits[who]
+   local ch=who.Character
+   return v~=nil and v.room==room and member[who]==g and walking[who]~=nil and not walking[who].dungeon and ch~=nil and v.ch==ch and (ch:GetPivot().Position-host.Position).Magnitude<=far
+  end
+  prompt(plan.door,"GuildExit","Return to street","Front door",9).Triggered:Connect(function(who)
+   if visits[who] and visits[who].room==room then leaveRoom(who) end
+  end)
+  for _,d in plan.side do
+   local names={hall="To the guild hall",lodge=if kind=="tower" then "Down to the lodge" else "To the lodge",tower="Up to the watchtower"}
+   prompt(d.host,"GuildDoor","Go through",names[d.to],9).Triggered:Connect(function(who)
+    if not here(who,d.host,12) then return end
+    local err=visit(who,g,d.to)
+    if err then S.pushTo(who,{toast=err}) end
+   end)
+  end
+  if plan.refinery then
+   local bench,core=plan.refinery,plan.core
+   prompt(bench,"GuildRefinery","Brew extra raid potion","Guild refinery • 4 crystals",7,.75).Triggered:Connect(function(who)
+    local session=S.sessions[who]
+    local life=session and session.profile.Data.life
+    if not here(who,bench,9) or not life or not life.alive or life.battle then return end
+    local report=S.sim.newReport()
+    local msg
+    if life.flags.raidBrew then msg="Your next raid already has an extra potion."
+    elseif not life.mats or (life.mats.crystals or 0)<4 then msg="You need four crystals to brew a potion."
+    else
+     life.mats.crystals-=4
+     life.flags.raidBrew=true
+     msg="Four crystals spent. One extra potion will be packed for your next raid."
+    end
+    S.sim:push(life,report,{kind="log",text=msg})
+    S.pushTo(who,S.lifeResponse(session,report))
+    for _,v in core:GetChildren() do if v:IsA("BillboardGui") then v:Destroy() end end
+    local notice=Instance.new("BillboardGui")
+    notice.Size=UDim2.fromOffset(214,44)
+    notice.StudsOffset=Vector3.new(0,2.4,0)
+    local text=Instance.new("TextLabel",notice)
+    text.Size=UDim2.fromScale(1,1)
+    text.TextWrapped=true text.TextSize=13 text.TextColor3=Color3.new(1,1,1)
+    text.BackgroundColor3=Color3.fromRGB(28,38,53) text.Text=who.DisplayName.." • "..msg
+    notice.Parent=core
+    game:GetService("Debris"):AddItem(notice,3)
+   end)
+  end
+  if plan.board then
+   -- (the client opens the guild wars on it: client/HunterLive)
+   prompt(plan.board,"TowerWarBoard","Guild wars","Command table",9)
+  end
+  dress(g,room)
+  tally(g,room)
+  local api=homes()
+  if api and api.stand then
+   for _,who in plan.staff do api.stand(plan.model,"guild_"..kind,who.name,who.cf) end
+  end
+  plan.model.Parent=world
+  return room
+ end
+ -- into one of them, from the street or from the next room
+ visit=function(p,g,kind)
+  kind=if kind=="hall" or kind=="lodge" or kind=="tower" then kind elseif has(g,"lodge") then "lodge" else "hall"
+  if not has(g,kind) then return "Your guild hasn't got one yet." end
+  local ch=p.Character
+  rooms[g]=rooms[g] or {}
+  local set=rooms[g]
+  local room=set[kind]
+  -- (the guild has come further, or bought the house next door: built again when nobody is in it)
+  if room and crowd(room)==0 and (room.level~=GuildPlace.levelOf(g.book.deeds) or #room.plan.side~=doorsOf(g,kind)) then
+   drop(g,kind) room=nil
+  end
+  if not room then room=build(g,kind) set[kind]=room end
+  -- (streaming: the room is there before you are, so nobody drops through its floor)
+  room.coming+=1
+  pcall(function() p:RequestStreamAroundAsync(room.plan.at,3) end)
+  room.coming-=1
+  if not p.Parent or p.Character~=ch or not walking[p] or walking[p].dungeon or member[p]~=g or rooms[g]~=set or set[kind]~=room then
+   settle(room)
+   return "Try again."
+  end
+  local was=visits[p]
+  visits[p]={ch=ch,key=g,kind=kind,room=room,cf=if was then was.cf else ch:GetPivot()}
+  ch:PivotTo(room.plan.spawn)
+  ch:SetAttribute("AtHome",true)
+  if was then settle(was.room) end
+  return nil
+ end
+ -- what a guild has done together: every Gate one of them clears (Progress), every war it wins
+ -- (GuildWars). Enough of it and the guild is a level higher: its hall, its lodge and its tower grow
+ function S.guildDeed(p,n)
+  local g=member[p]
+  if not g then return end
+  local before=GuildPlace.levelOf(g.book.deeds)
+  g.book.deeds=math.min(99999,(g.book.deeds or 0)+n)
+  save(g)
+  for _,room in rooms[g] or {} do tally(g,room) end
+  local level=GuildPlace.levelOf(g.book.deeds)
+  if level>before then
+   for who,v in member do
+    if v==g then pcall(S.pushTo,who,{toast=g.name.." is a level "..level.." guild. "..GuildPlace.GROWS[level]}) end
+   end
+  end
+ end
  function S.handlers.hwGuildHome(p,s,a)
   a=if type(a)=="table" then a else {}
   local function fail(msg) return {ok=false,error=msg} end
@@ -366,24 +378,23 @@ return function(S,Map,world,walking,canVisit)
    if life.money<120 then return fail("You need 120 million won.") end
    life.money-=120
    life.flags.guildTower=true
-   removeRoom(g)
    local report=S.sim.newReport()
    S.sim:push(life,report,{kind="log",text="Built a guild watchtower beside the lodge.",deltas={money=-120}})
    S.pushTo(p,S.lifeResponse(s,report))
-  elseif op=="shop" or op=="base" then
+  elseif op=="shop" then
+   -- (a place like any other now: its own page, to buy it or to look after it)
+   local own=S.sim.pack.estate and S.sim.pack.estate.Assets.tierOf(life,"corner_shop")>0
+   S.pushTo(p,{openPlaces=if own then {id="corner_shop"} else {buy="corner_shop"}})
+  elseif op=="base" then
    if visits[p] or not atDoor then return fail("Buy property at the residence.") end
    if life.pending or life.battle or life.run then return fail("Finish the current event first.") end
-   local shop=op=="shop"
-   local flag=if shop then "ownsCornerShop" else "ownsGuildLodge"
-   local cost=if shop then 15 else 45
-   if life.flags[flag] then return fail("Already owned.") end
-   if not shop and (not g or g.owner~=p) then return fail("Only a guild leader can buy the lodge.") end
-   if life.money<cost then return fail("You need "..cost.." million won.") end
-   life.money-=cost
-   life.flags[flag]=true
-   if not shop then removeRoom(g) end
+   if life.flags.ownsGuildLodge then return fail("Already owned.") end
+   if not g or g.owner~=p then return fail("Only a guild leader can buy the lodge.") end
+   if life.money<45 then return fail("You need 45 million won.") end
+   life.money-=45
+   life.flags.ownsGuildLodge=true
    local report=S.sim.newReport()
-   S.sim:push(life,report,{kind="log",text=if shop then "You bought the corner shop. It pays 2 million won each birthday." else "Your guild has a lodge. The shop downstairs pays 5 million won a year.",deltas={money=-cost}})
+   S.sim:push(life,report,{kind="log",text="Your guild has a lodge. The shop downstairs pays 5 million won a year.",deltas={money=-45}})
    S.pushTo(p,S.lifeResponse(s,report))
   elseif op=="rally" or op=="ready" or op=="travel" then
    if not g or visits[p] then return fail("Return to the street with your guild.") end
@@ -417,7 +428,7 @@ return function(S,Map,world,walking,canVisit)
   elseif op=="hall" then
    if not g then return fail("Join a guild first.") end
    if not atDoor then return fail("Follow the marker to the guild houses first.") end
-   local err=visit(p,g)
+   local err=visit(p,g,a.part)
    if err then return fail(err) end
   elseif op=="create" then
    if g then return refuse("You are in a guild already.") end
@@ -439,7 +450,7 @@ return function(S,Map,world,walking,canVisit)
     local i=1 while groups[i] do i+=1 end
     local now=os.time()
     for _,other in groups do other.requests[p]=nil end
-    local new={id=i,owner=p,name=name,logo=logo,requests={},book={v=1,name=name,logo=logo,made=now,named=now,drawn=now,members={}}}
+    local new={id=i,owner=p,name=name,logo=logo,requests={},book={v=1,name=name,logo=logo,made=now,named=now,drawn=now,members={},deeds=0}}
     groups[i]=new join(p,new) save(new)
     return new
    end)
@@ -473,7 +484,7 @@ return function(S,Map,world,walking,canVisit)
    if name or logo then
     save(g)
     for who,v in member do if v==g then mark(who) end end
-    if rooms[g] then rooms[g].dress() end
+    for _,room in rooms[g] or {} do dress(g,room) end
     said=if name then "Your guild is called "..g.name.." now." else g.name.." has a new logo."
    end
   elseif op=="join" then
@@ -505,8 +516,8 @@ return function(S,Map,world,walking,canVisit)
     if op=="accept" and not member[who] then join(who,g) end
    end
   end
-  local out={ok=true,shop=life.flags.ownsCornerShop,lodge=life.flags.ownsGuildLodge,balance=life.money,inside=visits[p]~=nil or (homes()~=nil and homes().isHome(p)),near=atDoor,rows={},name=g and g.name,logo=g and g.logo,leader=g and g.owner==p,said=said}
-  out.inHall=visits[p]~=nil
+  local out={ok=true,shop=S.sim.pack.estate~=nil and S.sim.pack.estate.Assets.tierOf(life,"corner_shop")>0,lodge=life.flags.ownsGuildLodge,balance=life.money,inside=visits[p]~=nil or (homes()~=nil and homes().isHome(p)),near=atDoor,rows={},name=g and g.name,logo=g and g.logo,leader=g and g.owner==p,said=said}
+  out.inHall=visits[p] and visits[p].kind or nil
   if g and g.owner==p then
    out.given=g.book.given
    out.nameWait=math.max(0,GuildBook.NAME_WAIT-(os.time()-g.book.named))
@@ -514,6 +525,8 @@ return function(S,Map,world,walking,canVisit)
   if g then
    local leader=S.sessions[g.owner]
    local deed=leader and leader.profile.Data.life
+   out.level,out.nextAt=GuildPlace.levelOf(g.book.deeds)
+   out.deeds=g.book.deeds or 0
    out.refinery=deed and deed.flags.ownsGuildLodge
    out.tower=deed and deed.flags.guildTower
    if g.rally and g.untilAt>os.clock() then
