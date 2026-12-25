@@ -1041,7 +1041,12 @@ function GateAccess.live(GA: any, L: any)
 		if not life then
 			return false
 		end
-		return G.access(sim, life, lifeInc(life, inc)).route == "paid" or People.bringable(life, prankIn(life)).max > 0
+		if G.access(sim, life, lifeInc(life, inc)).route == "paid" then
+			return true
+		end
+		-- (the first Gate of a life takes one press: who comes along is asked from the second on)
+		local Opening = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Opening")) :: any
+		return Opening.gatesCleared(life) > 0 and People.bringable(life, prankIn(life)).max > 0
 	end
 	enterLive = function(player, inc, pressed)
 		requestEntry(player, inc, if pressed and not company(player) and not askFirst(player, inc) then "solo" else nil)

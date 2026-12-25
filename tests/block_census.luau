@@ -11,9 +11,12 @@
 	        slab    a flat Block sheet lying or standing there
 	        ribbon  a Beam with nothing to soften its edges, wider than 1 stud all the way along, or straight and
 	                wider than 1 anywhere (a crescent, thin at its ends and bent, is a blade of light)
+	        wide    a thing a stud across or more that you see through, or of plain colour (not stone, ice, steel,
+	                wood), or a flat sheet of any of them: water, a shield, a wall of ice are strokes of light
 	        square  an emitter that throws plain squares (no texture)
 ]]
 local LIT, BOX, SLAB = 0.45, 0.32, 0.6 -- (smaller than this, in studs, is a spark or a chip)
+local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true }
 local SKIP = { livePart = true, takePart = true, part = true, solid = true, fxPart = true, bar = true, newPart = true, tweenPart = true, made = true, take = true, asLight = true, seg = true }
 
 return function(h: any, own: ((any) -> boolean)?): any
@@ -89,7 +92,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 		for _, d in h.workspace:GetDescendants() do
 			local cls = d.ClassName
 			if cls == "Part" or cls == "MeshPart" then
-				if d.Transparency >= 0.95 or hidden(d) or (own and own(d)) then
+				if d.Transparency >= 0.95 or d:GetAttribute("OfLight") or hidden(d) or (own and own(d)) then
 					continue
 				end
 				local s = d.Size
@@ -103,6 +106,16 @@ return function(h: any, own: ((any) -> boolean)?): any
 					-- (a dark disc is a hole, not a light: a Gate's basin and eye)
 					if L > LIT and not (shape == "Cylinder" and math.max(d.Color.R, d.Color.G, d.Color.B) < 0.25) then
 						add("lit", d, size, L * mid, extra)
+					end
+				elseif shape == "Wedge" or shape == "CornerWedge" then
+					local see = d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice" or mat == "Glacier") -- (a stone may fade as it goes)
+					if mid >= 1.1 and (see or not FIRM[mat] or (low < mid * 0.35 and mid > 1.6)) then
+						add("wide", d, size, L * mid, extra)
+					end
+				elseif shape == "Cylinder" then
+					-- (a dark one is a hole)
+					if low < 0.5 and mid > 1.6 and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
+						add("wide", d, size, L * mid, extra)
 					end
 				elseif shape == "Block" then
 					if low <= 0.2 and mid > SLAB then

@@ -77,6 +77,19 @@ local function driver()
 	local hello = host("hello")
 	check(hello.ok ~= false, "hello failed")
 
+	-- (every life begins with a card of its long story: a duel waits until it's answered)
+	check(host("duelChallenge", { userId = 9102 }).ok == false, "a duel shouldn't start over an open card")
+	for _, fn in { host, ann } do
+		fn("openingDone", { openingFinished = true })
+		for _ = 1, 6 do
+			local life = fn("hello").life
+			if not (life and (life.card or life.pending)) then
+				break
+			end
+			fn("choose", { index = 1 })
+		end
+	end
+
 	-- Host challenges Ann; Ann accepts
 	local ch = host("duelChallenge", { userId = 9102 })
 	check(ch.ok, "the host couldn't challenge Ann: " .. tostring(ch.error))
