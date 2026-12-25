@@ -283,5 +283,34 @@ return function(T: any): any
 			end
 		end)
 	end
+	-- (only in the form: Hunter/Forms) a ring of peaks that walks in, and falls on what it gathered
+	function K.awake(c: any, ab: any, st: any)
+		local at = c.root.Position
+		T.safe(c, 0.5)
+		c.say("ring", { at = at, radius = ab.radius, time = ab.delay })
+		local n = 0
+		c.run(ab.delay + 0.1, ab.delay / 6, function()
+			n += 1
+			for _, m in H.monstersIn(at, ab.radius) do
+				local mp = H.monsterPos(m)
+				if mp and T.small(m) and V(mp.X - at.X, 0, mp.Z - at.Z).Magnitude > 9 then
+					H.push(m, at, { pull = true })
+				end
+			end
+			return n < 5
+		end)
+		c.after(ab.delay, function()
+			for _, m in H.monstersIn(at, ab.radius) do
+				local mp = H.monsterPos(m)
+				local close = mp ~= nil and V(mp.X - at.X, 0, mp.Z - at.Z).Magnitude < 15
+				c.hit(m, if close then 1 else 0.6, at)
+			end
+			c.say("fall", { at = at, radius = ab.radius })
+			for i = 1, 6 do
+				local a = i / 6 * math.pi * 2
+				raise(st, at + V(math.cos(a), 0, math.sin(a)) * 9, { fuel = c.dmg * 0.03, c = c })
+			end
+		end)
+	end
 	return K
 end

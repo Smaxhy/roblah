@@ -110,6 +110,30 @@ do
 	local shut = lifeOf("old")
 	shut.estate = { owned = { cafe = { tier = 1 }, workshop = { tier = 2, shut = true } }, relics = {} }
 	check(#P.placeIds(shut) == 3 and P.viewOf(shut, "cafe") ~= nil and P.viewOf(shut, "workshop") ~= nil, "a save from before with a cafe and a workshop: both are places")
+	-- the corner shop was a flag that paid 2 a year
+	local shop = lifeOf("shop")
+	shop.flags.ownsCornerShop = true
+	check(A.tierOf(shop, "corner_shop") == 1 and shop.flags.ownsCornerShop == nil and P.viewOf(shop, "corner_shop") ~= nil, "a save with the old corner shop: it is a place now, at its first tier")
+	local word = P.migrate(shop)
+	check(word and string.find(word, "corner shop", 1, true) and P.migrate(shop) == nil, "and that is said once", word)
+	own(shop, "corner_shop", 3)
+	shop.flags.ownsCornerShop = true
+	check(A.tierOf(shop, "corner_shop") == 3 and shop.flags.ownsCornerShop == nil, "a flag that turns up again takes nothing back")
+	local kept = lifeOf("kept")
+	kept.flags.ownsCornerShop = true
+	local was = kept.money
+	A.year({ statCap = function()
+		return 100
+	end, push = function() end, maxHealthOf = function()
+		return 100
+	end, vital = "vitality" }, kept, {})
+	check(kept.money == was + 2, "it pays what it always paid, once", kept.money - was)
+	local child = lifeOf("child")
+	child.age, child.money = 12, 15
+	check(A.buy(child, "corner_shop", sim) ~= nil and child.money == 0 and A.tierOf(child, "corner_shop") == 1, "twelve is old enough for a corner shop")
+	child.age, child.money = 11, 500
+	child.estate = nil
+	check(A.buy(child, "corner_shop", sim) == nil and child.money == 500, "eleven isn't")
 end
 
 print("3. a year")

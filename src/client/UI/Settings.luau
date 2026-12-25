@@ -485,6 +485,10 @@ function Settings.open(ctx, layer: Instance)
 	Settings.choice(content, nextOrder(), "Screen shake and flashes", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.effects == false then "off" else "on", function(id)
 		ctx.actions.setSetting("effects", id == "on")
 	end)
+	-- (client/CrownAura) what S+ Hunters and Monarchs carry all the time: lit eyes, a low aura
+	Settings.choice(content, nextOrder(), "Auras", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.auras == false then "off" else "on", function(id)
+		ctx.actions.setSetting("auras", id == "on")
+	end)
 	-- (client/Notices) what comes up by itself: everything, what matters, or only danger. The rest
 	-- is on the News page
 	Settings.choice(content, nextOrder(), "Notices", { { id = "all", name = "All" }, { id = "important", name = "Important" }, { id = "quiet", name = "Quiet" } }, settings.notices or "important", function(id)

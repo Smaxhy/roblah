@@ -596,14 +596,29 @@ function HunterLive.install(S)
 		}
 	end
 	-- what the life has earned now -> the new pieces and rank sets (for the moment that says so)
+	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
+	local Up: any = nil
 	local function grantUnlocks(session: any): ({ any }, { any })
 		local owned = ownedOf(session)
-		local ok, pieces, sets = pcall(Unlocks.grant, owned, unlockInfo(lifeOf(session)))
+		local info = unlockInfo(lifeOf(session))
+		if Up and Up.wear and type(info) == "table" then
+			info.crown = Up.wear.held(session) -- (the Monarch's crown held now: server/HunterLive/CrownWear)
+		end
+		local ok, pieces, sets = pcall(Unlocks.grant, owned, info)
 		if not ok then
 			warn("[BitLeveling] unlocks: " .. tostring(pieces))
 			return {}, {}
 		end
 		return pieces, sets
+	end
+	-- (the same between life actions: said at once, the way a life action says it)
+	local function grantNow(player: Player, session: any)
+		local pieces, sets = grantUnlocks(session)
+		if (#pieces > 0 or #sets > 0) and S.pushTo then
+			pcall(function()
+				S.pushTo(player, { unlocked = { pieces = pieces, sets = sets }, meta = S.metaView and S.metaView(session.profile.Data) or nil })
+			end)
+		end
 	end
 	do
 		local dealt = firstLook
@@ -644,8 +659,6 @@ function HunterLive.install(S)
 	-- (what a Hunter sees and may use: Hunter/SkillFilter, shared with the client's lists)
 	local SkillFilter = require(hunter:WaitForChild("SkillFilter")) :: any
 	local Rides = require(hunter:WaitForChild("Rides")) :: any
-	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
-	local Up: any = nil
  local function traitSet(life: any,session:any): { [string]: boolean }
   local set = {["@levelGate"]=true}
   local st=session.profile.Data.hlProg
@@ -1615,26 +1628,12 @@ function HunterLive.install(S)
 		local ride = if inGate then 1 else (rideSpeedOf(life))
 		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride * (if Up then Up.body(session).speed else 1)
 	end
-	local function spawnCharacter(player: Player, session: any, at: CFrame?)
-		if not session.openingFinished then return nil end
-		local old = player.Character
-		-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it
-		-- earned on top of it, built as every viewport builds it (Hunter/OneLook)
+	-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it earned on
+	-- top of it, built as every viewport builds it (Hunter/OneLook) -> the look, the options, what's
+	-- worn by slot (an attribute)
+	local function figureOf(session: any): (any, any, string)
 		local life = lifeOf(session)
-        if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
-            local base=({fighter="jr_licence_blade",mage="apprentice_wand",assassin="alley_twins",ranger="hunting_bow",tanker="riot_shield",healer="field_lantern"})[classOf(life)]
-            if base then
-                local id=HW.weapons().gearId(base,1,false)
-                if life.gear and life.gear.weapon then life.flags.classKitIssued=true
-                elseif sim.pack.gear[id] and sim:giveGear(life,id,{}) then life.flags.classKitIssued=true end
-            end
-        end
 		local look = if life and type(life.r6) == "table" then life.r6 else lookOf(session)
-		local hair = nil
-		local tpl = ensureHair(look.hair)
-		if tpl then
-			hair = tpl:Clone()
-		end
 		-- (builds) what's worn (Hunter/Wearables): the accessories the rig draws for it
 		local wornIds, wornAttr = nil, ""
 		if Wear and life then
@@ -1644,9 +1643,30 @@ function HunterLive.install(S)
 				wornAttr = attr or ""
 			end
 		end
+		local o = OneLook.opts({ r6 = look, rank = rankOf(session), class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds,
+			crown = if Up and Up.wear then Up.wear.worn(session) else nil })
+		return look, o, wornAttr
+	end
+	local function spawnCharacter(player: Player, session: any, at: CFrame?)
+		if not session.openingFinished then return nil end
+		local old = player.Character
+		local life = lifeOf(session)
+        if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
+            local base=({fighter="jr_licence_blade",mage="apprentice_wand",assassin="alley_twins",ranger="hunting_bow",tanker="riot_shield",healer="field_lantern"})[classOf(life)]
+            if base then
+                local id=HW.weapons().gearId(base,1,false)
+                if life.gear and life.gear.weapon then life.flags.classKitIssued=true
+                elseif sim.pack.gear[id] and sim:giveGear(life,id,{}) then life.flags.classKitIssued=true end
+            end
+        end
+		local look, o, wornAttr = figureOf(session)
+		local hair = nil
+		local tpl = ensureHair(look.hair)
+		if tpl then
+			hair = tpl:Clone()
+		end
 		local bl = buildLive(life)
 		local prank = rankOf(session)
-		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = if life and Wear and Wear.shownGear then Wear.shownGear(life) else life and life.gear, worn = wornIds })
 		local item = if type(o.weapon) == "table" then o.weapon else nil
 		o.name = player.Name
 		o.hair = hair
@@ -1669,6 +1689,9 @@ function HunterLive.install(S)
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
+		pcall(function()
+			player:SetAttribute("LivesLeft", sim:livesOf(life).left) -- (Easy has two: the warnings say so)
+		end)
 		model:SetAttribute("Rank", prank)
         -- A pair of illuminated service pins follows the torso through outfits.
         local torso=model:FindFirstChild("Torso") or model:FindFirstChild("UpperTorso")
@@ -1862,6 +1885,8 @@ function HunterLive.install(S)
 		if was == nil or was == key then
 			return false
 		end
+		-- (a rank or a class that came from anywhere, the mod menu or the Leveler too: its set is theirs now)
+		grantNow(player, session)
 		local ch = player.Character
 		local life = lifeOf(session)
 		if ch and life and ch:GetAttribute("HunterLive") then
@@ -2545,8 +2570,9 @@ function HunterLive.install(S)
 	local hitSerial = 0
 	-- (edge: what the caller knows of the moment, as a sum of shares: a finisher, a backstab, a
 	-- combo; what is known of the foe is added to it here, and Scaling.target keeps the sum in
-	-- hand. by: an NPC Hunter's blow, their rank: the kill is the host's, the bonuses are not. weight: the share of the ceiling this kind of blow has: Scaling.WEIGHT)
-	local function hurt(m: any, amount: number, life: any, crit: boolean?, proc: boolean?, element: string?, edge: number?, by: number?, weight: number?): boolean
+	-- hand. by: an NPC Hunter's blow, their rank: the kill is the host's, the bonuses are not. weight: the share of the ceiling this kind of blow has: Scaling.WEIGHT.
+	-- exact: so much and no less, whoever did it: a share of the foe's own Health, not a blow of theirs: DungeonTurns)
+	local function hurt(m: any, amount: number, life: any, crit: boolean?, proc: boolean?, element: string?, edge: number?, by: number?, weight: number?, exact: boolean?): boolean
 		if m.rival then
 			return Ar ~= nil and Ar.hit(m, amount, life, crit, proc)
 		end
@@ -2642,7 +2668,7 @@ function HunterLive.install(S)
             end
         end
 		-- (every bonus against this foe, added; then the ceiling one blow has, by rank)
-		do
+		if not exact then
 			amount *= Scaling.target(target)
 			if by or life then
 				local cr, cu = by or 1, 0
@@ -3006,6 +3032,19 @@ function HunterLive.install(S)
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
 		end
+		-- over the city's own streets (the Gates' rooms, the halls and the islands are all somewhere else)
+		H.cityAt = function(p: Vector3): boolean
+			return math.abs(p.X) < Map.HALF + 40 and math.abs(p.Z) < Map.HALF + 40 and p.Y > -60 and p.Y < 600
+		end
+		-- walking them: not in a Gate, not in a duel, not out on an island
+		H.inStreets = function(player: any): boolean
+			local w, ch = walking[player], player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			if not w or w.dungeon or not root or (D and D.of and D.of(player)) or (Ar and Ar.of(player)) or (Ev and Ev.away and Ev.away(player)) then
+				return false
+			end
+			return H.cityAt(root.Position)
+		end
 		H.foeOf = function(player: any): any -- (what the Gate they are in asks: Spec's `foe`)
 			local inst = D and D.of and D.of(player)
 			return type(inst) == "table" and inst.foe or nil
@@ -3016,6 +3055,9 @@ function HunterLive.install(S)
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
 			up = function(): any
 				return Up
+			end,
+			arena = function(): any
+				return Ar
 			end,
 		})
 	end
@@ -3577,7 +3619,7 @@ function HunterLive.install(S)
 				-- (its awakened mode, mastery V: drawn bigger, in its other colours)
 				awakened = if ab.evolved then true else nil,
 				-- (a class upgrade's form of it: 1..3, Unbound past mastery X, the upgraded form on)
-				up = ab.up, unbound = ab.unbound, form = ab.form,
+				up = ab.up, unbound = ab.unbound, inForm = ab.inForm,
 				link = link.how, linkN = if link.how then link.n else nil, -- (it ended a string of linkN blows, or carried it)
 			}
 			local payoff=0
@@ -3595,7 +3637,7 @@ function HunterLive.install(S)
 				end
 			end
 			local moveCrit = combatOf(life)
-			local moveWeight = Scaling.WEIGHT[slot] * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
+			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
 			local lasts, reels = PW.statusOf(life), PW.staggerOf(life)
             local function apply(m: any, amount: number, from: Vector3, share: number?, light: boolean?)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now
@@ -4334,7 +4376,9 @@ function HunterLive.install(S)
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
-			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, xpOf = function(session: any): number
+			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, gear = function(id: string): any
+				return sim.pack.gear and sim.pack.gear[id]
+			end, xpOf = function(session: any): number
 				return if Prog and Prog.xpOf then Prog.xpOf(session) else 0
 			end })
 			D = Dungeon.install({
@@ -4638,6 +4682,11 @@ function HunterLive.install(S)
                     local ch=p.Character
                     local hit=lastHurt[p]
                     return (Ar and Ar.of(p)) or (hit and os.clock()-hit.t<8) or (ch and (ch:GetAttribute("CombatUntil") or 0)>workspace:GetServerTimeNow())
+                end,
+                figureOf=function(s) return figureOf(s) end, -- (CrownWear: what this body should look like now)
+                unlocks=function(s) return grantUnlocks(s) end,
+                dressed=function(p,ch) -- (a weapon put away sits over what is worn now)
+                    if walking[p] and walking[p].sheathed then WeaponModels.sheathe(ch,true) end
                 end,
                 refresh=function(p,s)
                     local life=lifeOf(s)
@@ -6099,7 +6148,11 @@ function HunterLive.install(S)
 			local ok, ids = pcall(Wear.visuals, sim, life)
 			worn = if ok then ids else nil
 		end
+		local wear = Up and Up.wear
+		local held = wear and wear.held(session)
 		return {
+			-- (the Monarch's crown held, and whether its outfit is on)
+			crown = if held then { id = held, on = wear.worn(session) ~= nil } else nil,
 			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
 			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm, armor = life.gear.armor, feet = if Wear and Wear.hidden and Wear.hidden(life, "feet") then nil else life.gear.feet } else nil, worn = worn,
 			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
@@ -6160,6 +6213,9 @@ function HunterLive.install(S)
 	end
 	function handlers.r6Save(player, session, payload)
 		local look = Looks.clean(type(payload) == "table" and payload.look or nil)
+		-- (what the rank, the class and the crown have earned by this very moment, however they came: the
+		-- mod menu or the Leveler too. Nobody who has the rank ever loses its set to a save)
+		grantNow(player, session)
 		-- (only what's owned: a locked piece tried on goes back to a starter one)
 		look = Unlocks.restrict(look, ownedOf(session))
 		session.profile.Data.r6 = look
@@ -6169,6 +6225,13 @@ function HunterLive.install(S)
 			life.r6 = look
 		end
 		task.spawn(ensureHair, look.hair)
+		-- (a Monarch's outfit over it, or the clothes just picked: payload.crown)
+		if type(life) == "table" and type(life.flags) == "table" and type(payload) == "table" and type(payload.crown) == "boolean" then
+			life.flags.ownClothes = if payload.crown then nil else true
+		end
+		if Up and Up.wear then
+			pcall(Up.wear.sync, player, session)
+		end
 		-- walking? the new look goes on straight away
 		if walking[player] and not walking[player].dungeon and player.Character then
             local cf=player.Character:GetPivot()
@@ -6180,7 +6243,7 @@ function HunterLive.install(S)
                 if w.lastDamage then ch:SetAttribute('CombatUntil',workspace:GetServerTimeNow()+8-(os.clock()-w.lastDamage)) end
             end
 		end
-		return { ok = true, look = look }
+		return { ok = true, look = look, owned = ownedOf(session) }
 	end
 	-- ONE CHARACTER: the look picked in the NEW LIFE creator (payload.r6) is the look walked in, and
 	-- the life's screens draw it too (life.r6, Engine/Sim appearance.r6: client/UI/RigView)

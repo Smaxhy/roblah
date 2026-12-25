@@ -126,7 +126,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
@@ -397,6 +397,109 @@ section("hunters", function()
 		Beats.fall(at, 0, C3(200, 60, 60), 8)
 		Beats.turn(at, 0, C3(200, 60, 60), 8)
 	end)
+end)
+
+-- THE FORM (client/FormFx, client/FormUltFx): its coming, the body it makes, at every tier, and the
+-- ultimates it changes; and what one body may carry (sixteen of them can stand in a city)
+section("forms", function()
+	local FB = require("../tools/vfx/form_beats")
+	-- (it is your own body, and the settings the client would have on this machine)
+	local you: any = { UserId = 1 }
+	h.player = you
+	local Set = h.optional("Graphics")
+	if Set then
+		Set.applied = if TIER == "low" then "low" else "high"
+	end
+	local PF, RF, FX = h.optional("PlayFx"), h.optional("ReignFx"), h.optional("FormFx")
+	local who = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+	for id in FB.CLASS_OF do
+		table.insert(who, id)
+	end
+	table.sort(who)
+	local heavy: { string } = {}
+	local CA, auraOf = h.optional("CrownAura"), nil :: any
+	table.insert(steppers, function()
+		if auraOf then
+			CA.stepBody(auraOf, h.now())
+		end
+	end)
+	for i, id in who do
+		if of and i % tonumber(of) ~= tonumber(part) - 1 then
+			continue
+		end
+		local class = FB.CLASS_OF[id] or id
+		for tier = (if FB.CLASS_OF[id] then 1 else 0), (if FB.CLASS_OF[id] then 3 else 0) do
+			local me = stand("crystal_longsword", V(0, 3, 0), 2)
+			you.Character = me
+			me:SetAttribute("Class", class)
+			me:SetAttribute("Reign", if FB.CLASS_OF[id] then id else nil)
+			me:SetAttribute("UpForm", tier)
+			FX.see(me)
+			pulse(id .. "'s form comes, tier " .. tier, 2.2, function()
+				RF.on({ fx = "reign", ev = "form", how = "go", player = 1, at = { 0, 3, 0 }, floor = 0, tier = tier, class = class, id2 = if FB.CLASS_OF[id] then id else nil, time = 20, burst = 0.8, radius = FB.REACH[tier] })
+			end)
+			local parts, lights = 0, 0
+			for _, d in h.unwrap(me):GetDescendants() do
+				local a = d.Parent
+				while a and a.Name ~= "ReignFormLook" and a.Name ~= "FormLook" and a.Name ~= "FormHub" do
+					a = a.Parent
+				end
+				if a and d:IsA("BasePart") then
+					parts += 1
+				elseif d:IsA("Light") and (a or d.Name == "FormEdgeLight") then
+					lights += 1
+				end
+			end
+			if TABLE then
+				print(string.format("          %-9s tier %d: %d parts, %d lights", id, tier, parts, lights))
+			end
+			if parts > (if TIER == "low" then 20 else 50) or lights > (if TIER == "low" then 0 else 1) then
+				table.insert(heavy, string.format("%s %d: %d parts, %d lights", id, tier, parts, lights))
+			end
+			local set = tier == (if FB.CLASS_OF[id] then 3 else 0) and FB.ULT[id]
+			if set then
+				for k = 2, #set do
+					local b, after = set[k], set[k + 1]
+					pulse(id .. "'s ultimate, " .. b[2], if after then after[1] - b[1] else 1.6, function()
+						PF.on(FB.said(id, b, { 0, 3, 0 }))
+					end)
+				end
+			end
+			for _, set in { FB.RULE, FB.RULE2 } do
+				if tier == 0 and set[id] then
+					pulse(id .. "'s own rule, " .. set[id].what, 1, function()
+						RF.on(FB.ruled(id, set[id], tier))
+					end)
+				end
+			end
+			pulse(id .. "'s last blow", 1.6, function()
+				RF.on({ fx = "reign", ev = "form", how = "finish", player = 1, at = { 0, 3, 0 }, floor = 0, tier = tier, class = class, id2 = if FB.CLASS_OF[id] then id else nil, time = 0.45, left = 0.6, radius = 24 })
+			end)
+			me:SetAttribute("UpForm", nil)
+			FX.see(me)
+			h.advance(h.now() + 1)
+			-- (and what they carry without it: client/CrownAura)
+			if CA and tier >= 1 then
+				me:SetAttribute("HunterLive", true)
+				me:SetAttribute("FormTier", tier)
+				me:SetAttribute("CrownTitle", "Monarch of the Checks")
+				auraOf = me
+				pulse(id .. "'s aura, tier " .. tier, 3.2, function() end)
+				auraOf = nil
+				local n = 0
+				for _, d in h.unwrap(me):GetDescendants() do
+					if d:IsA("BasePart") and d.Parent and d.Parent.Name == "CrownLook" then
+						n += 1
+					end
+				end
+				if n ~= 2 then
+					table.insert(heavy, id .. " " .. tier .. ": an aura of " .. n .. " pieces that stay")
+				end
+			end
+			h.reset()
+		end
+	end
+	check(#heavy == 0, "what one body in its form carries", table.concat(heavy, ", "))
 end)
 
 section("weapons", function()

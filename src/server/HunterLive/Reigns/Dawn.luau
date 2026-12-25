@@ -219,5 +219,36 @@ return function(T: any): any
 			end)
 		end)
 	end
+	-- (only in the form: Hunter/Forms) it is noon over you, and nobody in it falls
+	function K.awake(c: any, ab: any, st: any)
+		local ticks = math.max(1, math.floor(ab.duration / ab.tick + 0.5))
+		local k = 0
+		c.say("noonup", { at = c.root.Position, radius = ab.radius, left = ab.duration })
+		c.run(ab.duration + 0.1, ab.tick, function()
+			k += 1
+			local at = c.root.Position
+			local last = k > ticks - 2
+			c.all(H.monstersIn(at, ab.radius), if last then 0.2 else 0.6 / (ticks - 2), at, not last)
+			for _, p in H.playersIn(at, ab.radius) do
+				local hum = p.hum
+				c.onStruck(ab.tick + 0.15, function(_: any, amount: number): number
+					return math.min(amount, math.max(0, hum.Health - hum.MaxHealth * 0.05))
+				end, p.player)
+				H.healPlayer(p, 0.022)
+			end
+			for _, a in H.npcAlliesIn(at, ab.radius) do
+				H.healNpc(a, 0.022)
+			end
+			if last then
+				c.say("noonburn", { at = at, radius = ab.radius, k = k })
+			end
+			return k < ticks
+		end, function()
+			c.say("noonend", { at = c.root.Position, radius = ab.radius })
+			if st.sun then
+				st.sun.h = 100
+			end
+		end)
+	end
 	return K
 end

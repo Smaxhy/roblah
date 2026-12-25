@@ -406,7 +406,9 @@ function App.start()
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
 	local ctx = { state = state, info = nil, actions = {}, sound = sound, toast = toast, fx = fx }
 	Notices.fightWhen("life", function()
-		return state.battleOpen == true or state.duelOpen == true
+		-- (one that is on the screen: walked into a Gate, its own screen is off, and stayed "open" for a
+		-- Hunter who had left the others to it, so nothing was said to them till the raid was over)
+		return cinemaGui.Enabled ~= false and (state.battleOpen == true or state.duelOpen == true)
 	end)
 	Notices.busyWhen("life", function()
 		return state.cinema == true or state.applying == true
@@ -654,6 +656,12 @@ function App.start()
 	state.world = hello.world
 	state.crew = hello.crew
 	state.isAdmin = hello.isAdmin == true
+	-- (whoever can switch the models on is told when Roblox is blocking them)
+	if Theme.isHunter() and (state.isAdmin or game:GetService("RunService"):IsStudio()) then
+		pcall(function()
+			(require(script.Parent:WaitForChild("UI"):WaitForChild("MeshNotice")) :: any).start(playerGui)
+		end)
+	end
 	state.surnames = hello.surnames
 	hud.setWorld(state.world)
 
@@ -669,6 +677,7 @@ function App.start()
 			require(script.Parent:WaitForChild("UiSounds")).setVolume(settings.uiVolume)
 		end)
 		Kit.effects = settings.effects ~= false
+		Kit.auras = settings.auras ~= false -- (client/CrownAura)
 		Notices.setMode(settings.notices or "important")
 		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
@@ -2578,6 +2587,16 @@ function App.start()
 
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
+	function actions.sellWeak(after)
+		local res = call("sellWeak", {})
 		if res then
 			applyResponse(res)
 			if after then
