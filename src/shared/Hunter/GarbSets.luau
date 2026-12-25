@@ -12,6 +12,8 @@
 	A slot with no paint takes main's.
 ]]
 
+local CrownSets = require(script.Parent:WaitForChild("CrownSets"))
+
 local GarbSets = {}
 
 GarbSets.COLORS = {
@@ -878,6 +880,13 @@ local CARRY: { [string]: any } = {
 	long_scarf = { { "b_scarf_long", { main = "back", trim = "trim" } }, { "b_scarf", { main = "back", trim = "trim" } } },
 	medic_pack = { { "b_pack", { main = "#e9eee9", trim = "back", leather = "leather", metal = "steel~m" } }, { "b_cross", { main = "#2ea068" } } },
 }
+-- the Monarchs' own crowns, armour and mantles (Hunter/CrownSets)
+for id, m in CrownSets.rows do
+	local own = "mon_" .. id
+	S.HEADWEAR[own], S.ARMOR[own], S.BACK[own] = m.head, m.armor, m.back
+	GarbSets.BAND[own] = not m.helm or nil
+end
+
 function GarbSets.back(id: string, headwear: string?): { any }?
 	if S.BACK[id] then
 		return S.BACK[id]

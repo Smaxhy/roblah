@@ -274,6 +274,23 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	end
 
 	if v.paths then
+        -- (the crown's outfit: on by itself since the crowning; this is the way out of it, and back)
+        if v.crownOutfit then
+            local on=v.crownOutfit.on
+            heading(body,"Your outfit",29,nil)
+            local changing=false
+            Shared.row({ parent = body, name = "CrownWear", title = if on then "Wear my own clothes" else "Wear my crown", sub = if on then "You wear the "..v.crownOutfit.name.."'s outfit. Your own clothes are kept." else "Puts the "..v.crownOutfit.name.."'s outfit over your clothes.", order = 30,
+                zIndex = Z + 3, open = true, onClick = function()
+                if changing then return end
+                changing=true
+                local r=call("hwCrownWear",{on=not on})
+                changing=false
+                if r and r.ok then
+                    LadderPanel.close()
+                    toast(r.toast,C.gold)
+                else toast(r and r.error or "Try again.",C.warn) end
+            end })
+        end
         heading(body,"Switch Monarch",32,"SSS+")
         para(body,"Pick a crown to equip its moves. Your original class stays. Edit each bar in Moves. Switch outside combat every 15 seconds.",33,C.text,13)
         local switching=false

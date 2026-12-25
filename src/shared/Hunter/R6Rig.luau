@@ -1353,6 +1353,9 @@ local function cutOf(look: any, hairDef: any, hw: any): (string, string)
 end
 
 -- ── the character ─────────────────────────────────────────────────────────
+-- (where a Monarch's outfit has a piece of its own: a charm worn there stays off under it)
+local CROWN_HAS = { pads = true, head = true, shoulder = true, back = true, rig = true, chest = true, band = true, waist = true }
+
 function R6Rig.build(rawLook: any, opts: any?): Model
 	opts = opts or {}
 	local look = Looks.clean(rawLook)
@@ -1379,7 +1382,21 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 			end
 		end
 	end
-	local pair = GarbSets.WORN_BOOTS[opts.bootsGear or ""]
+	-- a Monarch's outfit (opts.crown: Hunter/CrownSets) goes over all of it, whole: the clothes, the
+	-- armour and boots of the Gear page and whatever is worn on the head, the shoulders or the back
+	local crown = if opts.civilian then nil else Looks.crownSet(opts.crown)
+	if crown then
+		look = Looks.crowned(look, crown.id)
+		padded = false
+		local keep = {}
+		for _, acc in worn do
+			if not (acc.wear or CROWN_HAS[acc.spot]) then
+				table.insert(keep, acc)
+			end
+		end
+		worn = keep
+	end
+	local pair = if crown then nil else GarbSets.WORN_BOOTS[opts.bootsGear or ""]
 	if pair then
 		look = table.clone(look)
 		look.shoes = pair
@@ -1391,6 +1408,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	local skin = c3(Looks.color("SKIN", look.skin))
 	local model = Instance.new("Model")
 	model.Name = opts.name or "Hunter"
+	model:SetAttribute("CrownSet", if crown then crown.id else nil)
 
 	local root = newPart({
 		Name = "HumanoidRootPart",
@@ -1471,7 +1489,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	-- (everything the clothes and gear share)
 	local ctx = {
 		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true,
-		wornArmor = GarbSets.WORN_ARMOR[opts.armorGear or ""],
+		wornArmor = if crown then nil else GarbSets.WORN_ARMOR[opts.armorGear or ""],
 		padded = padded, -- (shoulder pads worn: the outfit's own come off)
 		pad = (Looks.find("BUILD", look.build) or Looks.BUILD[2]).pad,
 		col = colorOf(look, "topColor", { 52, 54, 60 }), trim = colorOf(look, "trim", { 70, 150, 255 }),
@@ -1562,6 +1580,98 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	-- the Blender mesh kit over the gear and the weapon, if the place has it (Hunter/MeshLibrary)
 	MeshLibrary.dress(model)
 	return model
+end
+
+--[[ NEW CLOTHES ON A BODY THAT GOES ON LIVING (a crown put on or off mid-walk, in a Gate): the figure is
+	built again as it should look, and only what differs changes hands, limb by limb. The body, its
+	joints, its health, its weapon and everything hung on it stay. What comes off goes a moment after
+	what goes on, so nobody is ever seen undressed. -> how many pieces went on, came off ]]
+function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
+	local o = table.clone(opts or {})
+	o.weapon, o.name = false, model.Name
+	local new = R6Rig.build(look, o)
+	local LIMBS = { "Torso", "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+	local function limbOf(p: Instance): BasePart?
+		local w = p:FindFirstChild("Fit")
+		return if w and w:IsA("WeldConstraint") then w.Part0 else nil
+	end
+	-- (the same piece in the same place on the same limb: it stays, in its new colour)
+	local function keyOf(p: BasePart, limb: BasePart): string
+		local at, s = limb.CFrame:ToObjectSpace(p.CFrame).Position, p.Size
+		return string.format("%s|%s|%s|%s|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f|%.2f", p.Name, limb.Name, tostring(p:GetAttribute("GarbMesh")), p.Material.Name, at.X + 40, at.Y + 40, at.Z + 40, s.X, s.Y, s.Z, p.Reflectance)
+			.. tostring(p:GetAttribute("GarbTint")) .. tostring(p:GetAttribute("GarbClear"))
+	end
+	local had: { [string]: { BasePart } } = {}
+	local off = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("GarbMesh") then
+			local limb = limbOf(p)
+			if limb then
+				local k = keyOf(p, limb)
+				had[k] = had[k] or {}
+				table.insert(had[k], p)
+				off[p] = true
+			end
+		end
+	end
+	local on = 0
+	for _, p in new:GetChildren() do
+		if not (p:IsA("BasePart") and p:GetAttribute("GarbMesh")) then
+			continue
+		end
+		local from = limbOf(p)
+		local limb = from and model:FindFirstChild(from.Name) :: BasePart?
+		if not from or not limb then
+			continue
+		end
+		local same = had[keyOf(p, from)]
+		local old = same and table.remove(same)
+		if old then
+			off[old] = nil
+			if old.Color ~= p.Color then
+				old.Color = p.Color
+			end
+		else
+			local at = from.CFrame:ToObjectSpace(p.CFrame)
+			local fit = p:FindFirstChild("Fit") :: WeldConstraint
+			fit.Parent = nil
+			p.CFrame = limb.CFrame * at
+			local w = Instance.new("WeldConstraint")
+			w.Name, w.Part0, w.Part1, w.Parent = "Fit", limb, p, p
+			p.Parent = model
+			on += 1
+		end
+	end
+	-- (what the limbs show with no mesh, and what the outfit says of itself)
+	for _, name in LIMBS do
+		local a, b = new:FindFirstChild(name) :: BasePart?, model:FindFirstChild(name) :: BasePart?
+		if a and b and name ~= "Head" then
+			b.Color = a.Color
+		end
+	end
+	local c0, c1 = new:FindFirstChildOfClass("BodyColors"), model:FindFirstChildOfClass("BodyColors")
+	if c0 and c1 then
+		c0.Parent = nil
+		c1:Destroy()
+		c0.Parent = model
+	end
+	for _, name in { "CrownSet", "WornArmor", "HairStyle" } do
+		model:SetAttribute(name, new:GetAttribute(name))
+	end
+	local gone = 0
+	for p in off do
+		gone += 1
+		p:SetAttribute("GarbLeaving", true)
+	end
+	if gone > 0 then
+		task.delay(0.45, function()
+			for p in off do
+				p:Destroy()
+			end
+		end)
+	end
+	new:Destroy()
+	return on, gone
 end
 
 -- move a built rig (before it's simulated): keeps every weld
