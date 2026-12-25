@@ -272,7 +272,10 @@ for tier = 0, 6 do
 					local base = string.sub(d.Name, 1, 4) ~= "View" and (d.Name == "Floor" or d.Name == "Wall" or d.Name == "Ceiling")
 					local v = string.sub(d.Name, 1, 4) == "View"
 					if not v then
-						table.insert(parts, { n = d.Name, lo = c - e, hi = c + e, on = base })
+						-- (the parked sports car's wing: its two thin stays are in its meshes only, not in its
+						-- blocks, so it may stand up to half a stud over the boot. Nothing else may)
+						local wing = d.Parent.Name == "ParkedRide" and d.Name == "Piece" and math.min(d.Size.X, d.Size.Y, d.Size.Z) < 0.2
+						table.insert(parts, { n = d.Name, lo = c - e, hi = c + e, on = base, wing = wing })
 						-- (upright, lying flat, or turned about the up axis: nothing leans but a hand rail)
 						local upright = false
 						for _, a in { r.XVector, r.YVector, r.ZVector } do
@@ -290,7 +293,7 @@ for tier = 0, 6 do
 				for _, a in parts do
 					if not a.on then
 						for _, b in parts do
-							if b.on and a.lo.X <= b.hi.X + 0.12 and a.hi.X >= b.lo.X - 0.12 and a.lo.Y <= b.hi.Y + 0.12 and a.hi.Y >= b.lo.Y - 0.12 and a.lo.Z <= b.hi.Z + 0.12 and a.hi.Z >= b.lo.Z - 0.12 then
+							if b.on and a.lo.X <= b.hi.X + 0.12 and a.hi.X >= b.lo.X - 0.12 and a.lo.Y <= b.hi.Y + (if a.wing then 0.5 else 0.12) and a.hi.Y >= b.lo.Y - 0.12 and a.lo.Z <= b.hi.Z + 0.12 and a.hi.Z >= b.lo.Z - 0.12 then
 								a.on, grew = true, true
 								break
 							end
