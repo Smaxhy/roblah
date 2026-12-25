@@ -1506,18 +1506,22 @@ function PlayFx.on(d: any): boolean
 	start()
 	local set = ON[d.play]
 	local f = set and set[d.ev]
-	if not f then
-		-- (most things that end only need to go)
-		if d.ev == "gone" then
-			drop(d.n)
-			return true
-		end
+	if not f and d.ev ~= "gone" then
 		return false
 	end
 	local ok, err = pcall(function()
 		local I = K.info(d)
-		f(d, I)
+		-- (an ultimate's own beats, round whatever is drawn below; quiet if it fails)
 		Watch.try("UltFx: beat", (require(script.Parent:WaitForChild("UltFx")) :: any).beat, d, I)
+		-- (what a move draws for itself, in place of this beat or under it: client/FxSigns)
+		if K.sign(d, I) then
+			return
+		elseif f then
+			f(d, I)
+		else
+			-- (most things that end only need to go)
+			drop(d.n)
+		end
 	end)
 	if not ok then
 		warn("[PlayFx] " .. d.play .. " " .. tostring(d.ev) .. ": " .. tostring(err))

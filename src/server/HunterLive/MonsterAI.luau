@@ -766,11 +766,11 @@ end
 -- two of them, and the fight never ended. (The owner: "they keep healing".) What you take off a boss or
 -- a mid-boss stays off, whatever would mend it; an elite gets a little back, once
 MonsterAI.MEND = { boss = { each = 0, all = 0 }, mid = { each = 0, all = 0 }, elite = { each = 0.05, all = 0.15 } }
--- own: its own doing (a blow that drains, flesh that grows back, a moment it won): a boss or a
--- mid-boss has the same limit over the whole fight, only not a mend at a time
+-- own: its own doing (a blow that drains, flesh that grows back, a moment it won): the same limit
+-- over the whole fight, only not a mend at a time
 function MonsterAI.mend(who: any, share: number, own: boolean?): number
 	local rule = if who.boss then MonsterAI.MEND.boss elseif who.mid then MonsterAI.MEND.mid elseif who.elite then MonsterAI.MEND.elite else nil
-	if own and not (who.boss or who.mid) then
+	if own and not (who.boss or who.mid or who.elite) then
 		rule = nil
 	end
 	if rule then

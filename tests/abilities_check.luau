@@ -23,7 +23,9 @@
 	    and used on monsters in front of it; each resolves,
 	    is drawn for everyone, and hurts something if it does damage; cooldowns hold, an E-rank
 	    pool runs dry and is refused, a move above the Hunter's rank can't be equipped
-		lune run tests/abilities_check
+		lune run tests/abilities_check [quick | fx | live | casts] [only=fighter,sword_aura,...]
+	quick: every fortieth move's effect. fx: stop after the effects. live: without the effects, straight on
+	to the city. casts: stop there after the moves. only=: of the casts, these classes and moves.
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -516,9 +518,10 @@ local pool1, regen1 = Abilities.manaPool(1, 10, 10)
 local pool6, regen6 = Abilities.manaPool(6, 10, 10)
 check(pool6 > pool1 * 5 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
 local ultS = Abilities.byId.inferno
--- (its price is for a bar grown by the stats; nobody is ever asked for more than most of their own)
+-- (its price is for a bar grown by the stats; nobody is ever asked for more than Abilities.MANA.bar of
+-- their own, and this is the move that asks for all of that)
 local askS = Abilities.mpCost(ultS, 1, pool6)
-check(askS < pool6 and askS > pool6 * 0.5 and askS > pool1, string.format("an S ultimate costs more than an E-rank pool, and less than an S-rank one (%d of %d)", askS, pool6))
+check(askS == math.floor(pool6 * Abilities.MANA.bar) and askS > pool1, string.format("an S ultimate asks the most a move may, %d%% of the bar, and more than an E-rank pool (%d of %d)", Abilities.MANA.bar * 100, askS, pool6))
 
 -- ── the effects ──
 local REAL = setmetatable({}, { __mode = "k" })
@@ -638,6 +641,9 @@ function wrap(real)
 			local okGet, v = pcall(function()
 				return real[k]
 			end)
+			if not okGet and (k == "AssemblyLinearVelocity" or k == "AssemblyAngularVelocity") then
+				return roblox.Vector3.zero -- (nothing moves by itself here, and nothing was pushed yet)
+			end
 			if not okGet then
 				-- methods the engine has and @lune/roblox doesn't (moving models, humanoids, remotes)
 				local stub = METHODS[k]
@@ -669,7 +675,15 @@ function wrap(real)
 				real.CFrame = roblox.CFrame.new(v) * (cf - cf.Position)
 				return
 			end
-			real[k] = unwrap(v)
+			local to = unwrap(v)
+			-- (in the engine putting something in a model that was destroyed a moment ago is quiet: it is
+			-- in no world either way. Offline that ends the whole program, so it is let go of instead)
+			if k == "Parent" and to ~= nil and not pcall(function()
+				return to.Name
+			end) then
+				to = nil
+			end
+			real[k] = to
 		end,
 	})
 end
@@ -795,6 +809,11 @@ local function flush()
 	end
 	return n
 end
+-- (a blow lands when the weapon gets there, a moment after the button: this waits for it)
+function serverLog.strike(player, how, payload)
+	serverLog.onServer(player, how, payload)
+	flush()
+end
 local function message(ab: any): any
 	local P = function(x, y, z)
 		return { x, y, z }
@@ -843,9 +862,17 @@ end
 local fxFails, heavy, maxParts, maxId, particles = {}, {}, 0, "", 0
 local silent, offKey = {}, {}
 -- (`quick`: every fortieth move's effect; the whole list takes many minutes)
-local QUICK = table.find(process.args, "quick") ~= nil
-for i, ab in Abilities.list do
-	if QUICK and i % 40 ~= 1 then
+local ARGS: any = { quick = table.find(process.args, "quick") ~= nil, casts = table.find(process.args, "casts") ~= nil, live = table.find(process.args, "live") ~= nil or table.find(process.args, "casts") ~= nil }
+for _, a in process.args do
+	if string.sub(a, 1, 5) == "only=" then
+		ARGS.only = {}
+		for _, id in string.split(string.sub(a, 6), ",") do
+			ARGS.only[id] = true
+		end
+	end
+end
+for i, ab in (if ARGS.live then {} else Abilities.list) do
+	if ARGS.quick and i % 40 ~= 1 then
 		continue
 	end
 	if not SkillFx.has(ab.id) then
@@ -916,8 +943,8 @@ check(#tweenErrors == 0, "every tween's goals are real properties of the right t
 check(#heavy == 0, string.format("every effect stays under %d parts (the biggest: %s, %d)", SkillFx.MAX_PARTS, maxId, maxParts), table.concat(heavy, ", "))
 check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
-check(particles > (if QUICK then #Abilities.list / 40 else #Abilities.list) * 10, string.format("the effects are made of many pieces (%d in all)", particles))
-check(shaken > 0.2, "big moves shake the camera", shaken)
+check(ARGS.live or particles > (if ARGS.quick then #Abilities.list / 40 else #Abilities.list) * 10, string.format("the effects are made of many pieces (%d in all)", particles))
+check(ARGS.live or shaken > 0.2, "big moves shake the camera", shaken)
 if table.find(process.args, "fx") then
 	print("abilities_check fx: " .. fails .. " failed so far")
 	process.exit(if fails > 0 then 1 else 0)
@@ -1439,10 +1466,19 @@ do
 	Config.hunterLive = Config.hunterLive or {}
 	Config.hunterLive.civilians = 2
 	Config.hunterLive.firstDelay = 1e9
+	-- (this is about moves: the army that marches on the city, and the islands, keep to their own tests.
+	-- Every cast lets three minutes go by, so either would be here long before the last move)
+	Config.hunterLive.arcs = table.clone(Config.hunterLive.arcs or {})
+	Config.hunterLive.arcs.auto = false
+	Config.hunterLive.events = table.clone(Config.hunterLive.events or {})
+	Config.hunterLive.events.auto = false
+	Config.hunterLive.hunts = table.clone(Config.hunterLive.hunts or {})
+	Config.hunterLive.hunts.auto = false
 	local Engine = Loader.require(shared.Engine)
 	local pack = Loader.pack(shared)
 	local sim = Engine.Sim.new(pack)
 	local fakeNow = 1000
+	math.randomseed(11) -- (the same city, the same Gates and the same luck every run)
 	Loader.globals.os = setmetatable({ clock = function()
 		return fakeNow
 	end }, { __index = os })
@@ -1518,6 +1554,7 @@ do
 		InsertService = {},
 		CollectionService = noTags,
 		TextService = {},
+		Debris = { AddItem = function() end },
 		-- (the owner's Studio code: a tween on an enchanted boss's aura, GUIDs for the Gates'
 		-- licences, the clock read from the global `workspace`)
 		TweenService = { Create = function()
@@ -1690,6 +1727,9 @@ do
 				table.insert(mons, Npcs.spawnMonster(6, at, 1, if i % 2 == 0 then "colossus" else "dragonkin"))
 			end
 			for _, ab in Abilities.forClass(class) do
+				if ARGS.only and not (ARGS.only[class] or ARGS.only[ab.id]) then
+					continue
+				end
 				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
 				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
 				-- (grown to its last level: a technique opens as its weapon grows, Hunter/WeaponLevels)
@@ -1771,7 +1811,7 @@ do
 		check(casts == 0 or S.sf.refused > 0, string.format("the server won't slot a move that doesn't fit the class: a spell school a Fighter doesn't cast, an art without its weapon (%d refused)", S.sf.refused))
 		check(#silent == 0, "every cast tells everyone to draw it", table.concat(silent, ", ", 1, math.min(#silent, 10)))
 		check(#harmless == 0, "every move that does damage hurts a monster in front of it", table.concat(harmless, ", ", 1, math.min(#harmless, 12)))
-		check(ticks > 0, string.format("constructs and storms report their steps (%d ticks)", ticks))
+		check(ticks > 0 or ARGS.only ~= nil, string.format("constructs and storms report their steps (%d ticks)", ticks))
 		-- (mage and healer fixes) a spell aimed at the ground, cast with no aim (a phone with no
 		-- lock-on), lands on the foe ahead, even off to one side; a healer's mend reaches the
 		-- party's NPC Hunters too
@@ -1804,15 +1844,19 @@ do
 			side.hum.MaxHealth, side.hum.Health = 1e6, 1e6
 			side.model:PivotTo(roblox.CFrame.new(15, 4 * side.def.size + 1, -26))
 			local cast = castAt("mage", "G", "little_star", nil)
-			check(cast and side.hum.Health < 1e6, "a meteor cast with no aim lands on the foe ahead, even off to one side (it used to land a fixed way in front)")
+			check(cast and side.hum.Health < 1e6, "a star called down with no aim lands on the foe ahead, even off to one side (it used to land a fixed way in front)")
 			Npcs.removeMonster(side)
 			local r = Npcs.responder("hunter", roblox.Vector3.new(4, 3, 0), roblox.Vector3.new(4, 3, -10))
 			r.fighter = true
 			r.hum.MaxHealth = 1000
 			r.hum.Health = 300
-			local healed = castAt("healer", "Q", "small_mend", nil)
+			local healed = castAt("healer", "Q", "mend", nil)
 			check(healed and r.hum.Health > 300, string.format("a Healer's mend heals the party's NPC Hunters too (300 -> %d)", r.hum.Health))
 			pcall(Npcs.removeResponder, r)
+		end
+		if ARGS.casts then
+			print(if fails == 0 then "every one of these casts does what it says" else fails .. " failed")
+			process.exit(if fails == 0 then 0 else 1)
 		end
 		-- a cooldown holds: the same move twice in a row goes off once
 		life.flags = { class_mage = true, licensed = true }
@@ -1858,7 +1902,8 @@ do
 		end
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
-		check(ch2 and type(ch2:GetAttribute("ManaMax")) == "number" and ch2:GetAttribute("ManaMax") == Abilities.manaPool(1, 0, 0), "the character carries its mana pool for the HUD")
+		-- (no Intelligence, no Mana, and what the Hunter level adds: server/HunterLive/Progress)
+		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD")
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
@@ -1881,6 +1926,9 @@ do
 		local charm = Accessories.list[1]
 		life.flags = { class_fighter = true, licensed = true }
 		life.gear = { weapon = Weapons.gearId(fire.id, 3), charm = charm.id }
+		-- (out and in again: the city is walked with what was worn on the way in)
+		fakeNow += 30
+		pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		local ch3 = serverPlayer.Character
 		local root3 = ch3 and ch3:FindFirstChild("HumanoidRootPart")
@@ -1892,7 +1940,7 @@ do
 		target.model:PivotTo(roblox.CFrame.new(0, 4 * target.def.size + 1, -5))
 		fakeNow += 5
 		local nSw = #serverLog.all
-		local okAtk, errAtk = pcall(serverLog.onServer, serverPlayer, "attack")
+		local okAtk, errAtk = pcall(serverLog.strike, serverPlayer, "attack")
 		local swing = nil
 		for k = nSw + 1, #serverLog.all do
 			if serverLog.all[k].fx == "swing" then
@@ -1911,6 +1959,9 @@ do
 			local HW = Engine.HunterWorld
 			local D = S.HunterLive and S.HunterLive.dungeons
 			check(D ~= nil and S.HunterLive.enterDungeon ~= nil, "the live server has dungeons")
+			-- (an ordinary Gate, hall after hall, fought through; what a Gate can ask for:
+			-- tests/gate_goals_check; its other layouts: tests/dungeon_types_check)
+			D.forceGoal, D.forceLayout = "clear", "linear"
 			local function step(n: number)
 				for _ = 1, n do
 					fakeNow += 0.25
@@ -1938,7 +1989,7 @@ do
 				local inc = HW.spawn(l, { cfg = cfg, mode = mode, year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
 				inc.n = (HW.state(l).serial or 0) + 1
 				HW.queueCard(sim, l, id, inc, "raider")
-				sim:advance(l, sim.newReport())
+				sim:advance(l, sim.newReport(), true)
 				local go = nil
 				for i, c in sim.eventsById[id].choices do
 					if c.go then
@@ -2005,7 +2056,7 @@ do
 				local steps, staggered, numbers = {}, false, 0
 				for _ = 1, 4 do
 					local nA = #serverLog.all
-					serverLog.onServer(serverPlayer, "attack")
+					serverLog.strike(serverPlayer, "attack")
 					for k = nA + 1, #serverLog.all do
 						local d = serverLog.all[k]
 						if d.fx == "swing" then
@@ -2026,7 +2077,7 @@ do
 				for _ = 1, 3 do
 					fakeNow += 3
 					local was = target.hum.Health
-					serverLog.onServer(serverPlayer, "attack")
+					serverLog.strike(serverPlayer, "attack")
 					light = math.min(light, was - target.hum.Health)
 				end
 				local before
@@ -2051,7 +2102,7 @@ do
 					fakeNow += 3
 					local was = target.hum.Health
 					local nP = #serverLog.all
-					serverLog.onServer(serverPlayer, "attack", { air = true })
+					serverLog.strike(serverPlayer, "attack", { air = true })
 					flush()
 					local slam = nil
 					for k = nP + 1, #serverLog.all do
@@ -2061,7 +2112,7 @@ do
 					end
 					check(slam ~= nil and slam.hit == true and target.hum.Health < was, string.format("struck from the air, a plunge lands all round where they come down, even behind them (%.0f)", was - target.hum.Health))
 					local nQ = #serverLog.all
-					serverLog.onServer(serverPlayer, "attack", { air = true })
+					serverLog.strike(serverPlayer, "attack", { air = true })
 					flush()
 					local again = false
 					for k = nQ + 1, #serverLog.all do
@@ -2071,7 +2122,7 @@ do
 					hum.FloorMaterial = roblox.Enum.Material.Plastic
 					fakeNow += 3
 					local nR = #serverLog.all
-					serverLog.onServer(serverPlayer, "attack", { air = true })
+					serverLog.strike(serverPlayer, "attack", { air = true })
 					local ground = false
 					for k = nR + 1, #serverLog.all do
 						ground = ground or serverLog.all[k].fx == "plunge"
@@ -2129,8 +2180,12 @@ do
 				-- (one that fights up close: an orc, set down in the room for this)
 				local spot = inst.rooms[1].layout.center + roblox.Vector3.new(14, 3, 0)
 				local m = Npcs.spawnMonster(3, spot, inst.incident, "orc", true)
-				m.def.sp = {}
+				m.def.sp, m.elite = {}, nil -- (a plain one: an elite isn't thrown off its blows)
 				m.hum.MaxHealth, m.hum.Health = 1e6, 1e6
+				-- (only this one: a stun from somebody else in the room would hold the Hunter's own blows)
+				for _, x in inst.rooms[1].monsters do
+					x.cool, x.busyUntil, x.nextSpecial = 1e9, 1e9, 1e9
+				end
 				local function pin(dist: number)
 					hum.Health = hum.MaxHealth
 					local mp = m.model.PrimaryPart.Position
@@ -2183,21 +2238,25 @@ do
 				l0 = landed()
 				pin(2)
 				fakeNow += 0.01
-				serverLog.onServer(serverPlayer, "attack")
+				serverLog.strike(serverPlayer, "attack")
 				flush()
 				local down = m.model:GetAttribute("Charging") == nil
 				past()
 				check((m.interrupted or 0) == i0 + 1 and landed() == l0 and down, "a plain blow throws it off its own, and its arm comes down at once", string.format("%d %d %s", (m.interrupted or 0) - i0, landed() - l0, tostring(down)))
 				local threw = 0
-				for _ = 1, WF.REEL.most + 1 do
+				-- (the last blow of a string staggers in a way of its own and isn't one of them)
+				for _ = 1, WF.REEL.most * 2 do
 					fakeNow += 0.5
 					pin(2)
 					local was = m.reeled or 0
-					serverLog.onServer(serverPlayer, "attack")
+					serverLog.strike(serverPlayer, "attack")
 					flush()
 					threw += if (m.reeled or 0) > was then 1 else 0
+					if (m.braceUntil or 0) > fakeNow then
+						break
+					end
 				end
-				check(threw >= 2 and (m.braceUntil or 0) > fakeNow, "not for ever: after a few in a row it strikes through them", threw)
+				check(threw >= 2 and threw <= WF.REEL.most and (m.braceUntil or 0) > fakeNow, "not for ever: after a few in a row it strikes through them", threw)
 				-- tactics: a guard is only good from the front, so they go round
 				m.cool, m.busyUntil = fakeNow + 50, 0
 				serverLog.onServer(serverPlayer, "block", { on = true })
@@ -2262,7 +2321,7 @@ do
 				fakeNow += 3
 				St.apply(serverPlayer, "stun", 30)
 				local vh0 = victim.hum.Health
-				serverLog.onServer(serverPlayer, "attack")
+				serverLog.strike(serverPlayer, "attack")
 				local d0 = ch:GetAttribute("Dodges")
 				serverLog.onServer(serverPlayer, "dodge", { dir = { x = 1, y = 0, z = 0 } })
 				check(victim.hum.Health == vh0 and ch:GetAttribute("Dodges") == d0 and h.WalkSpeed == 0, "a stun stops you striking, dodging and moving")
@@ -2271,12 +2330,12 @@ do
 				-- a weakening curse: a quarter off your blows
 				fakeNow += 3
 				vh0 = victim.hum.Health
-				serverLog.onServer(serverPlayer, "attack")
+				serverLog.strike(serverPlayer, "attack")
 				local full = vh0 - victim.hum.Health
 				St.apply(serverPlayer, "weaken", 30)
 				fakeNow += 3
 				vh0 = victim.hum.Health
-				serverLog.onServer(serverPlayer, "attack")
+				serverLog.strike(serverPlayer, "attack")
 				local weak = vh0 - victim.hum.Health
 				-- (a crit on either blow would muddy it: the weakening is read off the multiplier itself)
 				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and (weak < full or weak < full * 1.6 * 0.8), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
@@ -2302,7 +2361,12 @@ do
 						if D.hpOf(m) > 0 and m.model.PrimaryPart then
 							ch:PivotTo(roblox.CFrame.new(m.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
 							fakeNow += 1.2
-							serverLog.onServer(serverPlayer, "attack")
+							serverLog.strike(serverPlayer, "attack")
+							if (m.boss or m.elite) and m.hum.Health > 0 then
+								-- (how long a boss or a vault's keepers last is tests/dungeon_scale_check's: here it's
+								-- what happens on the way)
+								m.hum.Health = math.max(1, m.hum.Health - m.hum.MaxHealth * (if m.boss then 0.01 else 0.06))
+							end
 							break
 						end
 					end
@@ -2332,7 +2396,10 @@ do
 					end
 				end
 			end
-			check(doors == #inst.rooms - 1, "clearing each hall opens the way on, to the boss room at last (" .. doors .. " doors)")
+			do
+				local lastRoom = inst.rooms[inst.at]
+				check(doors == #inst.rooms - 1, string.format("clearing each hall opens the way on, to the boss room at last (%d doors; it ended in room %d of %d, %s, %s)", doors, inst.at, #inst.rooms, tostring(lastRoom.event or lastRoom.kind), lastRoom.state))
+			end
 			check(bossSeen and marked > 0, "the boss room holds the boss, and its heavy blows are marked on the floor before they land (" .. marked .. ")")
 			check(phases >= 1, "hurt enough, the boss changes")
 			check(inst.done and inst.state == "won" and life1.battle == nil and life1.battleDone and life1.battleDone.outcome == "won" and life1.money > money, "bringing the boss down clears the Gate, and the raid pays the life")
@@ -2342,13 +2409,17 @@ do
 			serverLog.onServer(serverPlayer, "leaveDungeon")
 			check(D.of(serverPlayer) == nil and lastDungeon(nL) == false and serverPlayer.Character ~= nil and serverPlayer.Character:GetAttribute("Dungeon") == nil, "leaving by the way out puts them back on the street")
 
-			-- 2. a potion in the pack is drunk at the last moment, twice; then falling alone is the end
+			-- 2. a potion in the pack is drunk at the last moment, once a Gate; then falling alone is the end
 			local life2 = raider(4243)
 			check(goIn(life2, "hw_raid_C"), "a second raid can be gone into")
 			local inst2 = D.of(serverPlayer)
 			step(14)
-			check(D.lethal(serverPlayer, 9999) and D.lethal(serverPlayer, 9999) and not D.lethal(serverPlayer, 9999), "two potions a dungeon: each saves them once")
+			check(D.lethal(serverPlayer, 9999) and not D.lethal(serverPlayer, 9999), "a potion in the pack saves them at the last moment, once a Gate")
 			local hum2 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+			-- (whoever comes in alone has a partner at the Gate, who would help them up: down first)
+			for _, r in inst2.allies or {} do
+				r.hum.Health = 0
+			end
 			hum2.Health = 0
 			D.onDown(serverPlayer)
 			check(inst2.done and inst2.state == "lost" and life2.alive == false and type(life2.cause) == "string", "falling alone inside a Gate is the end of that life (" .. tostring(life2.cause) .. ")")
@@ -2425,7 +2496,7 @@ do
 				check(tank.class == "tanker" and healer.class == "healer" and tank.hum.MaxHealth > healer.hum.MaxHealth and tank.hum.MaxHealth > D.allyHp[3], string.format("each party member fights as its class, sized by its rank (a C-rank Tanker %d Health, a Healer %d)", tank.hum.MaxHealth, healer.hum.MaxHealth))
 				-- the Tanker taunts what's near onto itself
 				local taunted = 0
-				for _ = 1, 10 do
+				for _ = 1, 40 do -- (its skill comes round every seven seconds)
 					taunted = 0
 					for _, pv in Npcs.provoked or {} do
 						if type(pv) == "table" and pv.responder == tank and pv.untilT > os.clock() - 1e9 then
@@ -2444,7 +2515,8 @@ do
 					step(1)
 				end
 				check(taunted > 0, "the Tanker taunts the room's monsters onto itself (" .. taunted .. ")")
-				-- nothing left to hit anyone: the Healer mends the worst off
+				-- nothing left to hit anyone, and nothing more to come: the Healer mends the worst off
+				room5.traps, room5.waves, room5.wave = {}, { 1 }, 1
 				for _, m in table.clone(Npcs.monsters) do
 					if m.dungeon == inst5.id then
 						m.hum.Health = 0
@@ -2456,8 +2528,8 @@ do
 				healer.model:PivotTo(roblox.CFrame.new(hp5 + roblox.Vector3.new(4, 0, 0)))
 				hum5.Health = math.floor(hum5.MaxHealth * 0.4)
 				local h0 = hum5.Health
-				step(20) -- (five seconds)
-				check(hum5.Health >= h0 + hum5.MaxHealth * 0.1, string.format("the Healer heals the Hunter who's hurt (%d -> %d of %d)", h0, hum5.Health, hum5.MaxHealth))
+				step(20) -- (five seconds: one mend at least, server/HunterLive/Allies.HEAL)
+				check(hum5.Health >= h0 + hum5.MaxHealth * Loader.require(server.HunterLive.Allies).HEAL[3] - 1, string.format("the Healer heals the Hunter who's hurt (%d -> %d of %d)", h0, hum5.Health, hum5.MaxHealth))
 				-- a party member at the end of its Health is knocked down, not killed, and helped up
 				Npcs.hurtAlly(tank, 1e9)
 				check(tank.knocked ~= nil and tank.hum.Health > 0 and tank.model:GetAttribute("Down") == true, "a party member brought to nothing is knocked down, not killed")
@@ -2540,9 +2612,17 @@ do
 				if boss and not boss.mid then
 					local m = boss.m
 					check(boss.phases >= T.BOSS_PHASES[3] + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
-					step(16) -- (its intro passes)
-					for _ = 1, 4 do
+					-- (alone: not even the partner a lone Hunter is given at the Gate)
+					for _, r in inst6.allies or {} do
+						r.hum.Health = 0
+					end
+					inst6.allies = {} -- (a destroyed body still answers in Roblox, here it raises)
+					-- (its entrance passes: at most five seconds, client/Cinematics)
+					for _ = 1, 40 do
 						step(1)
+						if not inst6.rooms[inst6.at].holdUntil then
+							break
+						end
 					end
 					check(m.raidTake ~= nil and m.raidTake < 0.5, string.format("alone, a Hunter's blows bite much less (x%.2f)", m.raidTake or -1))
 					local hp0 = m.hum.Health
@@ -2583,7 +2663,7 @@ do
 							marked += 1
 						end
 					end
-					check(sig ~= nil and boss.signature == nil and marked >= 2, string.format("and its SIGNATURE blow (%s), marked on the floor (%d marks)", tostring(sig), marked))
+					check(sig ~= nil and boss.signature == nil and marked >= 2, string.format("and its SIGNATURE blow (%s), marked on the floor (%d marks, %s still to come, %d of %d Health, game %s)", tostring(sig), marked, tostring(boss.signature), boss.m.hum.Health, boss.m.hum.MaxHealth, tostring(inst6.game ~= nil)))
 					-- the enrage: too long a fight
 					boss.startedAt = os.clock() - 10000
 					local nE = #serverLog.one
@@ -2601,8 +2681,12 @@ do
 						x.hum.Health = 0
 					end
 					m.hum.Health = 0
-					for _ = 1, 8 do
+					-- (its last scene first: at most five seconds)
+					for _ = 1, 40 do
 						step(1)
+						if inst6.done then
+							break
+						end
 					end
 					local rare = nil
 					for _, c in inst6.chests or {} do
@@ -2696,21 +2780,35 @@ do
 				D.storyDefs.test_story = nil
 			end
 
-			-- 6. a Red Gate seals; its halls have an elite and traps; chests pay out
+			-- 6. a Red Gate seals (all of its forest: tests/red_forest_check)
 			do
 				local life7 = raider(4249)
 				check(goIn(life7, "hw_red_C"), "a Red Gate can be gone into")
 				local inst7 = D.of(serverPlayer)
-				check(inst7 and inst7.kind == "red", "and it is a Red Gate")
+				step(30)
+				check(inst7 and inst7.kind == "red" and inst7.forest ~= nil, "and it is a Red Gate, one great forest")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				check(D.of(serverPlayer) == inst7 and not inst7.done, "you can't walk out of a Red Gate: it has sealed")
+				-- (out: here the fight is simply called off for the test)
+				D.finish(inst7, "fled")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+			end
+			-- 7. a hall's elites and traps; chests pay out
+			do
+				local life7 = raider(4250)
+				check(goIn(life7, "hw_raid_C"), "one more raid can be gone into")
+				local inst7 = D.of(serverPlayer)
 				step(16)
 				local room7 = inst7.rooms[1]
 				local elite = nil
 				for _, m in room7.monsters do
-					if m.elite then
+					if D.hpOf(m) > 0 and not m.elite and not elite then
+						D.makeElite(inst7, m, "shielded")
 						elite = m
 					end
 				end
-				check(elite ~= nil and elite.model:GetAttribute("EliteName") ~= nil and elite.model:FindFirstChild("EliteGlow") ~= nil, "a Red Gate's halls always hold an elite, outlined and named (" .. tostring(elite and elite.model:GetAttribute("EliteName")) .. ")")
+				check(elite ~= nil and elite.model:GetAttribute("EliteName") ~= nil and elite.model:FindFirstChild("EliteGlow") ~= nil, "an elite is outlined and named (" .. tostring(elite and elite.model:GetAttribute("EliteName")) .. ")")
 				local nT = #serverLog.one
 				for _ = 1, 40 do
 					local h7 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
@@ -2741,7 +2839,7 @@ do
 					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
 					fakeNow += 3
 					local was = target.hum.Health
-					serverLog.onServer(serverPlayer, "attack")
+					serverLog.strike(serverPlayer, "attack")
 					light = math.min(light, was - target.hum.Health)
 				end
 				target.armor = nil
@@ -2750,15 +2848,12 @@ do
 					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
 					fakeNow += 3
 					local was = target.hum.Health
-					serverLog.onServer(serverPlayer, "attack")
+					serverLog.strike(serverPlayer, "attack")
 					plain = math.min(plain, was - target.hum.Health)
 				end
 				check(light > 0 and light < plain * 0.6, string.format("an armored elite turns light blows (%.0f against %.0f)", light, plain))
 				target.hum.MaxHealth = 100 -- (back to an ordinary monster: a retreat heals a share of its maximum)
 				target.hum.Health = 1
-				-- the seal
-				serverLog.onServer(serverPlayer, "leaveDungeon")
-				check(D.of(serverPlayer) == inst7 and not inst7.done, "you can't walk out of a Red Gate: it has sealed")
 				-- a chest
 				local money = life7.money
 				local chest = D.spawnChest(inst7, room7.layout.center, room7.layout.floorY, true)
@@ -2766,8 +2861,6 @@ do
 				local opened = D.openChest(chest, serverPlayer)
 				local again = D.openChest(chest, serverPlayer)
 				check(opened and not again and life7.money > money, string.format("opening it pays (%d -> %d), once", money, life7.money))
-				-- out: the boss has to go first; here, the life is simply ended for the test
-				D.finish(inst7, "fled")
 				serverLog.onServer(serverPlayer, "leaveDungeon")
 				step(40)
 				check(chest.model.Parent == nil, "and the chest goes with the Gate")
@@ -2782,7 +2875,7 @@ do
 				local h9 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
 				h9.Health = 0
 				D.onDown(serverPlayer)
-				check(inst9.done and life9.alive and life9.battle == nil and life9.battleDone and life9.battleDone.outcome == "fled", "falling in there means being pulled out, never the end (" .. tostring(life9.battleDone and life9.battleDone.outcome) .. ")")
+				check(inst9.done and life9.alive and life9.battle == nil and life9.battleDone and life9.battleDone.outcome == "lost", "falling in there means being pulled out, never the end (" .. tostring(life9.battleDone and life9.battleDone.outcome) .. ")")
 				serverLog.onServer(serverPlayer, "leaveDungeon")
 				step(40)
 			end
@@ -2945,14 +3038,14 @@ do
 			check(type(va) == "table" and va.state == "count" and va.them and va.them.name == lb.first and va.me.floor > 0, "a three-count first; each sees the other across the ring, and the line a friendly duel stops at")
 			local hb = humOf(rival)
 			fakeNow += 2
-			serverLog.onServer(serverPlayer, "attack")
+			serverLog.strike(serverPlayer, "attack")
 			check(humOf(serverPlayer).WalkSpeed == 0 and hb.Health == hb.MaxHealth, "nobody moves or strikes before the count is done")
 			step(14)
 			check(Ar.of(serverPlayer).state == "fight" and humOf(serverPlayer).WalkSpeed > 0, "then it's on")
 			square(4)
 			fakeNow += 3
 			local before = hb.Health
-			serverLog.onServer(serverPlayer, "attack")
+			serverLog.strike(serverPlayer, "attack")
 			local plain = before - hb.Health
 			check(plain > hb.MaxHealth * 0.02 and plain < hb.MaxHealth * 0.12, string.format("a blow lands on the other Hunter (%.0f of %.0f)", plain, hb.MaxHealth))
 			-- a dodge slips it
@@ -2960,15 +3053,20 @@ do
 			serverLog.onServer(rival, "dodge", { dir = { x = 1, y = 0, z = 0 } })
 			fakeNow += 0.1
 			before = hb.Health
-			serverLog.onServer(serverPlayer, "attack")
+			serverLog.strike(serverPlayer, "attack")
 			check(hb.Health == before, "a dodge slips a Hunter's blow too")
 			-- a guard takes most of it
 			fakeNow += 3
 			serverLog.onServer(rival, "block", { on = true })
 			fakeNow += 1
-			before = hb.Health
-			serverLog.onServer(serverPlayer, "attack")
-			local guarded = before - hb.Health
+			-- (any one blow can be a critical: the smallest of three says what a guard lets through)
+			local guarded = math.huge
+			for _ = 1, 3 do
+				before = hb.Health
+				serverLog.strike(serverPlayer, "attack")
+				guarded = math.min(guarded, before - hb.Health)
+				fakeNow += 3
+			end
 			check(guarded > 0 and guarded < plain * 0.5, string.format("a guard takes most of it from the front (%.0f against %.0f)", guarded, plain))
 			serverLog.onServer(rival, "block", { on = false })
 			-- a guard raised just in time turns it, and the one who swung reels, open
@@ -2976,7 +3074,7 @@ do
 			serverLog.onServer(rival, "block", { on = true })
 			fakeNow += 0.1
 			before = hb.Health
-			serverLog.onServer(serverPlayer, "attack")
+			serverLog.strike(serverPlayer, "attack")
 			local px = Ar.proxyOf(serverPlayer)
 			check(hb.Health == before and not Ar.canAct(serverPlayer) and (px.exposedUntil or 0) > fakeNow, "a guard raised just in time turns the blow: the one who swung reels, and is open")
 			serverLog.onServer(rival, "block", { on = false })
@@ -2988,7 +3086,7 @@ do
 				guard += 1
 				square(4)
 				fakeNow += 1.2
-				serverLog.onServer(serverPlayer, "attack")
+				serverLog.strike(serverPlayer, "attack")
 				step(1)
 			end
 			local inst = Ar.of(serverPlayer)
@@ -3025,6 +3123,7 @@ do
 			challenge()
 			step(14)
 			square(10)
+			fakeNow += 4 -- (nobody can be touched for a moment after the count)
 			local myH, theirH = humOf(serverPlayer), humOf(rival)
 			local mine, theirs = myH.Health, theirH.Health
 			local at = rootOf(rival).Position
@@ -3054,7 +3153,7 @@ do
 				guard += 1
 				square(4)
 				fakeNow += 1.2
-				serverLog.onServer(serverPlayer, "attack")
+				serverLog.strike(serverPlayer, "attack")
 				step(1)
 			end
 			local blood = Ar.of(serverPlayer)
@@ -3091,7 +3190,7 @@ do
 					local inc = HW.spawn(l, { cfg = HW.config(pack), mode = select(2, HW.modeOf(sim, l)), year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
 					inc.n = (HW.state(l).serial or 0) + 1
 					HW.queueCard(sim, l, "hw_raid_C", inc, "raider")
-					sim:advance(l, sim.newReport())
+					sim:advance(l, sim.newReport(), true)
 					local go = nil
 					for i, c in sim.eventsById.hw_raid_C.choices do
 						if c.go then
@@ -3148,6 +3247,9 @@ do
 					return { ok = true, life = { alive = l.alive, cause = l.cause }, lantern = if l.alive then nil else { cause = l.cause } }
 				end
 				local me = grown(5030, "hunter_c")
+				-- (out of the city with the life before, in with this one)
+				fakeNow += 30
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
 				session.profile.Data.life = me
 				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 				local first = serverPlayer.Character
@@ -3247,7 +3349,7 @@ do
 				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 				fakeNow += 20
 				local n0 = #serverLog.one
-				pcall(serverLog.onServer, serverPlayer, "attack")
+				pcall(serverLog.strike, serverPlayer, "attack")
 				local civ = saidSince(n0, "civilian")
 				check(civ ~= nil and string.find(civ.text, "awakened", 1, true) ~= nil, "a blow from someone who never awakened says why nothing happens", civ and civ.text)
 				n0 = #serverLog.one
@@ -3261,14 +3363,16 @@ do
 				me.stash = { "w_galestring_1" }
 				session.profile.Data.life = me
 				local okBag, bag = pcall(S.handlers.hwBag, serverPlayer, session)
-				local names = ""
-				for _, it in (okBag and type(bag) == "table" and bag.carried) or {} do
+				local names, worn, put = "", 0, 0
+				for _, it in (okBag and type(bag) == "table" and bag.rows) or {} do
 					names ..= tostring(it.name) .. "|"
+					if it.equipped then
+						worn += 1
+					else
+						put += 1
+					end
 				end
-				for _, it in (okBag and type(bag) == "table" and bag.stash) or {} do
-					names ..= tostring(it.name) .. "|"
-				end
-				check(okBag and type(bag) == "table" and bag.ok and #bag.carried >= 1 and #bag.stash == 1 and type(bag.crystals) == "number" and not string.find(names, "w_", 1, true), "the BAG lists the weapon in hand and the stash by name, with the Forge's crystals (" .. names .. ")", if okBag then nil else bag)
+				check(okBag and type(bag) == "table" and bag.ok and worn >= 1 and put == 1 and type(bag.crystals) == "number" and not string.find(names, "w_", 1, true), "the BAG lists the weapon in hand and the stash by name, with the Forge's crystals (" .. names .. ")", if okBag and type(bag) == "table" then bag.error else bag)
 			end)()
 			S.sessions[rival] = nil
 			table.remove(otherPlayers, table.find(otherPlayers, rival))
