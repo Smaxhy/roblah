@@ -127,6 +127,19 @@ function Ways.install(pack: any): any
 		end
 	end
 	api.missing = missing
+	-- (a card may write its way short, "h1 w-1", as the main stories do. As words it counted for nothing)
+	for _, e in pack.events or {} do
+		for _, c in e.choices or {} do
+			for _, key in { "result", "win", "lose" } do
+				local r = c[key]
+				if type(r) == "table" and type(r.way) == "string" then
+					r = table.clone(r)
+					r.way = parse(r.way)
+					c[key] = r
+				end
+			end
+		end
+	end
 
 	-- ── moving ──
 	local function wayOf(result: any): any?
