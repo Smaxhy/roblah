@@ -370,7 +370,7 @@ function P.bringable(life: any, prank: number?): any
 	local place = if def then math.clamp(P.rankOf(life), 1, 5) else 0
 	-- (nobody is more than a rank over you in there: a Gate is yours to clear)
 	local function put(m: any)
-		table.insert(out, { key = m.key, name = m.name, rank = math.clamp(math.min(tonumber(m.rank) or 1, mine + 1), 1, 6), class = m.class or "fighter", role = m.role, part = m.part, src = m.src })
+		table.insert(out, { key = m.key, name = m.name, rank = math.clamp(math.min(tonumber(m.rank) or 1, mine + 1), 1, 6), class = m.class or "fighter", role = m.role, part = m.part, src = m.src, at = #out })
 	end
 	if P.bonded then
 		local ok, close = pcall(P.bonded, life, mine)
@@ -396,6 +396,8 @@ function P.bringable(life: any, prank: number?): any
 	table.sort(out, function(a, b)
 		if (a.part == "bond") ~= (b.part == "bond") then
 			return a.part == "bond"
+		elseif a.part == "bond" then
+			return a.at < b.at -- (the closest first, as they came)
 		end
 		if a.rank ~= b.rank then
 			return a.rank > b.rank
