@@ -688,6 +688,12 @@ function HunterLive.install(S)
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
+		-- (moves taught by somebody close: Games/BitLeveling/Bonds)
+		if life and type(life.bn) == "table" and type(life.bn.moves) == "table" then
+			for id in life.bn.moves do
+				set["@taught_" .. id] = true
+			end
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -707,7 +713,7 @@ function HunterLive.install(S)
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
-		if ab.class == class or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
+		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
 		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
@@ -2993,6 +2999,7 @@ function HunterLive.install(S)
 				return mod.reviveNear(pos, radius, share)
 			end
 			Npcs.hurtAlly = mod.hurt
+			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
 			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
 			Npcs.hunters = NpcHuntersLib.install({ Npcs = Npcs, MonsterAI = Npcs.MonsterAI, fx = fx })
