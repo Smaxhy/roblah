@@ -55,9 +55,18 @@ function Ground.page(parent: any): any
 	-- (behind the person on the left; it is gone before it reaches the words)
 	local light = box("Light", LIGHT, UDim2.fromScale(0.46, 1), UDim2.new(), 3, frame)
 	make("UIGradient", { Transparency = seq({ 0, 0.97 }, { 0.42, 0.86 }, { 1, 1 }) }, light)
+	-- (on a phone held upright nobody stands at the left: no light there either)
+	local dead = false
+	local function show()
+		local at = frame.AbsoluteSize
+		light.Visible = not dead and at.X >= at.Y
+	end
+	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(show)
+	show()
 	function page.set(o: any)
 		light.BackgroundColor3 = if o.color then LIGHT:Lerp(o.color, 0.55) else LIGHT
-		light.Visible = not o.dead
+		dead = o.dead == true
+		show()
 	end
 	return page
 end
