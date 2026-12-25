@@ -1065,6 +1065,14 @@ do
 	local workspace = world()
 	local sampleBar = nil
 	local localPlayer = { UserId = 1, Name = "Tester", DisplayName = "Tester", Character = nil, CharacterAdded = capture("charAdded") }
+	-- (the player's own attributes: how many lives are left, and so on)
+	local ownAttributes: { [string]: any } = {}
+	function localPlayer.GetAttribute(_self: any, name: string): any
+		return ownAttributes[name]
+	end
+	function localPlayer.SetAttribute(_self: any, name: string, value: any)
+		ownAttributes[name] = value
+	end
 	function localPlayer:WaitForChild()
 		return playerGui
 	end
