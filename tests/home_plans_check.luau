@@ -310,7 +310,7 @@ for tier = 0, 6 do
 			print(string.format("        %d parts, %d triangles, %d spots", #parts, tris, #p.spots))
 			check(tris <= 34000, "under 34,000 triangles", tris)
 			if finish > 0 and rooms == 3 then
-				check(#parts > before + 5, "doing it up shows: more in it than the step before", before .. " -> " .. #parts)
+				check(#parts > before + (if finish == 1 then 20 else 8), "doing it up shows: more in it than the step before", before .. " -> " .. #parts)
 			end
 			before = #parts
 		end
