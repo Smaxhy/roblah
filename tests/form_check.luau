@@ -27,6 +27,25 @@ local player = rig.player
 local send = env.serverLog.onServer
 local PW = env.S.HunterLive.power
 local reigns = PW.reigns
+-- the Health of an S Gate's boss, as tests/dungeon_scale_check works it out: the places' own monsters of
+-- S and A rank, 1.6 for a leader's kind, and what the Gates put on top
+local HEALTH = (function(): number
+	local M = env.Loader.require(env.shared.Hunter.Monsters)
+	local DB = env.Loader.require(env.server.HunterLive.DungeonBuilder)
+	local TUNE = env.Loader.require(env.server.HunterLive.Dungeon).TUNING
+	local hp, n = 0, 0
+	for _, theme in DB.themes do
+		for _, k in DB.monstersFor(theme, 6) do
+			local d = M.DEFS[k]
+			if d.rank <= 6 and d.rank >= 5 then
+				hp += d.hp
+				n += 1
+			end
+		end
+	end
+	return hp / n * TUNE.CURVE_HP[6] * 1.6 * TUNE.BOSS_HP[6]
+end)()
+print(string.format("(an S Gate's boss: %.0fk Health)", HEALTH / 1000))
 local failed = 0
 local function check(ok: any, name: string, extra: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil then " (" .. tostring(extra) .. ")" else ""))
@@ -256,12 +275,12 @@ if want(3) then
 						tick(3)
 						local d = dealt(n)
 						check(d > 0, tag .. ": " .. A.byId[key].name .. " lands", d)
-						print(string.format("          %s: %.1f of a hundred of the boss", A.byId[key].name, d / 14278))
+						print(string.format("          %s: %.1f of a hundred of the boss", A.byId[key].name, d / HEALTH * 100))
 					end
 				end
 				-- (against one foe. It is worth a good piece of a boss, never a third of it at once)
-				check(gave > 14278 * 11 and gave < 14278 * 34, tag .. ": its ultimate is worth 11 to 34 of a hundred of an S Gate's boss", gave / 14278)
-				print(string.format("          the everyday one %.0fk, the form's %.0fk: %.0f%% and %.0f%% of an S Gate's boss", plain / 1000, gave / 1000, plain / 14278, gave / 14278))
+				check(gave > HEALTH / 100 * 11 and gave < HEALTH / 100 * 34, tag .. ": its ultimate is worth 11 to 34 of a hundred of an S Gate's boss", gave / HEALTH * 100)
+				print(string.format("          the everyday one %.0fk, the form's %.0fk: %.0f%% and %.0f%% of an S Gate's boss", plain / 1000, gave / 1000, plain / HEALTH * 100, gave / HEALTH * 100))
 			end
 			tick(30)
 			check(att("UpForm") == nil and att("FormUntil") == nil and att("AbilityIdG") == old and att("AbilityIdE") == oldE and said(from, "end") ~= nil, tag .. ": all of it back after", tostring(att("AbilityIdG")))
@@ -315,8 +334,8 @@ if want(4) then
 			table.insert(l, ev .. " x" .. said_[ev])
 		end
 		check(#order >= 2 or #order == 1 and said_[order[1]] >= 4, id .. ": it is seen from its first beat to its last", table.concat(l, ", "))
-		check(gave > 14278 * 14 and gave < 14278 * 34, id .. ": worth 14 to 34 of a hundred of an S Gate's boss", gave / 14278)
-		print(string.format("          %s: %.0f%% of an S Gate's boss (%s)", id, gave / 14278, table.concat(l, ", ")))
+		check(gave > HEALTH / 100 * 14 and gave < HEALTH / 100 * 34, id .. ": worth 14 to 34 of a hundred of an S Gate's boss", gave / HEALTH * 100)
+		print(string.format("          %s: %.0f%% of an S Gate's boss (%s)", id, gave / HEALTH * 100, table.concat(l, ", ")))
 		tick(24)
 		check(att("UpForm") == nil and att("AbilityIdG") == old, id .. ": all of it back after", att("AbilityIdG"))
 	end
@@ -359,7 +378,6 @@ end
 
 print("6. a boss of their own rank, with a form and without")
 if want(6) then
-	local HEALTH = 1427791 -- (an S Gate's boss, as tests/dungeon_scale_check prints it)
 	local ONLY, TIER, TIMES = process.args[2], tonumber(process.args[3]), tonumber(process.args[4]) or 3
 	for _, class in CLASSES do
 		if ONLY and ONLY ~= "all" and ONLY ~= class then
