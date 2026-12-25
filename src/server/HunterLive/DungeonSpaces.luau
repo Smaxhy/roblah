@@ -58,6 +58,8 @@ local LOOK: { [string]: { any } } = {
 }
 LOOK.orchard, LOOK.pantry, LOOK.papergarden = { "timber", "beams", { "stores", "deadwood" } }, { "timber", "beams", { "stores", "stores" } }, { "timber", "slab", { "shrine", "stores" } }
 LOOK.luggage, LOOK.leviathan, LOOK.upturned = { "stone", "beams", { "stores", "stores" } }, { "rock", "bone", { "bones", "stores" } }, { "stone", "slab", { "blocks", "stores" } }
+LOOK.funfair, LOOK.nightschool, LOOK.wreck = { "timber", "beams", { "stores", "blocks" } }, { "stone", "beams", { "study", "study" } }, { "timber", "beams", { "stores", "hoard" } }
+LOOK.opera, LOOK.observatory, LOOK.hourglass = { "stone", "slab", { "statue", "study" } }, { "stone", "slab", { "study", "gears" } }, { "stone", "slab", { "column", "blocks" } }
 LOOK.kingsroad, LOOK.choir, LOOK.dyingstar = { "stone", "slab", { "tomb", "statue" } }, { "stone", "slab", { "statue", "column" } }, { "basalt", "none", { "column", "blocks" } }
 require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(LOOK)
 Spaces.LOOK = LOOK

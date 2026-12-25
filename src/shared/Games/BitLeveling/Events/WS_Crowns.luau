@@ -101,7 +101,7 @@ for r = 1, 6 do
 	table.insert(events, {
 		id = "ws_crown_herald_" .. l, title = "The Herald's Camp{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger", "gate" }, art = "park",
-		text = "At dawn a black-armoured herald walks out of a Gate in the park. It kneels to set down a tiny pair of shoes. ‘The voice on your line promised our people a way home.’ Behind it stand thousands of empty tents. ‘Give back our cities, or we take yours.’",
+		text = "At dawn a black-armored herald walks out of a Gate in the park. It kneels to set down a tiny pair of shoes. ‘The voice on your line promised our people a way home.’ Behind it stand thousands of empty tents. ‘Give back our cities, or we take yours.’",
 		when = when,
 		choices = {
 			{ label = "Take the camp", hint = "A walked Gate: the black banners, then the herald's tent.",

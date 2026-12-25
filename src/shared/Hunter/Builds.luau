@@ -103,7 +103,7 @@ local LIST = {
 	{ id = "starcaller", class = "mage", stats = { "agility", "luck" }, default = true, name = "Starcaller", perk = "Quick Sigils", line = "Short spells, fast hands, a lot of them.",
 		trait = { heads = 3 }, live = { cool = 0.1, crit = 0.03 }, party = { heads = 3 } },
 	-- ASSASSIN
-	{ id = "fortunes_edge", class = "assassin", stats = { "luck" }, name = "Fortune's Edge", perk = "Lucky Opening", line = "The gap in the armour is always where it looks.",
+	{ id = "fortunes_edge", class = "assassin", stats = { "luck" }, name = "Fortune's Edge", perk = "Lucky Opening", line = "The gap in the armor is always where it looks.",
 		trait = { clash = { luck = { base = 2 } }, heads = 6 }, live = { crit = 0.08, critMult = 0.25 }, party = { heads = 5 } },
 	{ id = "shadowstep", class = "assassin", stats = { "agility" }, name = "Shadowstep", perk = "Between Heartbeats", line = "Gone before the blow lands.",
 		trait = { clash = { agility = { base = 2 } }, heads = 2 }, live = { haste = 0.1, dodge = 1, speed = 0.06 }, party = { heads = 4 } },
@@ -116,7 +116,7 @@ local LIST = {
 		trait = { toughness = 0.88, maxHealth = 15 }, live = { hp = 0.15 }, party = { absorb = 0.05 } },
 	{ id = "siegebreaker", class = "tanker", stats = { "strength" }, name = "Siegebreaker", perk = "Shield Bash", line = "Blocks with the shield, then hits with it.",
 		trait = { clash = { strength = { base = 2 } }, toughness = 0.95 }, live = { dmg = 0.08, reflect = 0.1 }, party = { base = 0.2, absorb = 0.02 } },
-	{ id = "aegis", class = "tanker", stats = { "willpower" }, name = "Aegis", perk = "Mana Shell", line = "A skin of mana over the armour.",
+	{ id = "aegis", class = "tanker", stats = { "willpower" }, name = "Aegis", perk = "Mana Shell", line = "A skin of mana over the armor.",
 		trait = { clash = { willpower = { base = 1 } }, toughness = 0.92, manaRegen = 0.15 }, live = { hp = 0.05 }, party = { absorb = 0.04 } },
 	{ id = "stalwart", class = "tanker", stats = { "charisma" }, default = true, name = "Stalwart", perk = "Hold the Line", line = "Never the strongest, never the one who breaks.",
 		trait = { toughness = 0.94, maxHealth = 10 }, live = { hp = 0.08 }, party = { absorb = 0.03 } },

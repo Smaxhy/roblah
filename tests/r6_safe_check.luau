@@ -61,7 +61,7 @@ do
 			look(field .. " " .. tostring(d.id) .. " (in town)", l, TOWN)
 		end
 	end
-	for id in GarbSets.WORN_ARMOR do look("armour " .. id, base, { rank = 4, class = "tanker", armorGear = id }) end
+	for id in GarbSets.WORN_ARMOR do look("armor " .. id, base, { rank = 4, class = "tanker", armorGear = id }) end
 	for _, a in Accessories.list do
 		local l = table.clone(base)
 		l.accessories = { a.id }

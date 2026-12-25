@@ -296,8 +296,8 @@ add(M({ npc = "npc_yongho_kang", kind = "acquaintance", bond = 28, story = true,
 add(M({ npc = "npc_matteo_conti", kind = "acquaintance", bond = 24, weight = 4,
 	when = { minAge = 20, form = HIGH, flags = LIC, district = SEOUL },
 	title = "A Fitting",
-	text = "A sponsor sends you to an atelier in Gangnam for 'appropriate armour'. The Italian designer takes one look at what you're wearing, says 'no', and spends two hours measuring you while explaining why Hunters shouldn't dress like dustbins.",
-	yes = { label = "Let him", log = "The armour fits like a suit and stops a goblin's knife. He made you promise to wear it to the next auction.", gains = { charisma = 2, money = -3 } },
+	text = "A sponsor sends you to an atelier in Gangnam for 'appropriate armor'. The Italian designer takes one look at what you're wearing, says 'no', and spends two hours measuring you while explaining why Hunters shouldn't dress like dustbins.",
+	yes = { label = "Let him", log = "The armor fits like a suit and stops a goblin's knife. He made you promise to wear it to the next auction.", gains = { charisma = 2, money = -3 } },
 	no = { label = "Keep your old gear", log = "He looked genuinely wounded. He sent you a sketch anyway, with a price on it." },
 }))
 
@@ -330,7 +330,7 @@ add(M({ id = "nm_gyumin_in_c", npc = "npc_gyumin_in", kind = "acquaintance", bon
 add(M({ id = "nm_jongsu_tak_b", npc = "npc_jongsu_tak", kind = "acquaintance", bond = 26, weight = 5,
 	when = { minAge = 16, district = "busan", minYear = 3 },
 	title = "The Gate Taxi",
-	text = "It's raining, every taxi in Busan is taken, and the one that finally stops for you already has a Hunter in the back, in armour, with a spear across both laps. 'Sharing's fine,' says the driver. 'He's going to the shipyard Gate. You're going home. Shipyard first. Sit in the front.'",
+	text = "It's raining, every taxi in Busan is taken, and the one that finally stops for you already has a Hunter in the back, in armor, with a spear across both laps. 'Sharing's fine,' says the driver. 'He's going to the shipyard Gate. You're going home. Shipyard first. Sit in the front.'",
 	yes = { label = "Sit in the front and talk baseball", log = "He talked baseball all the way to the shipyard and all the way back, and wouldn't take your fare either. 'You sat with a Hunter in the rain,' he said. 'That counts.'", gains = { sanity = 3, charisma = 1 } },
 	no = { label = "Wait for another taxi", log = "You waved him on. You saw the taxi again an hour later, going the other way, with the Hunter asleep in the back." },
 }))

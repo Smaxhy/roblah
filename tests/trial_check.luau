@@ -7,7 +7,7 @@
 	  1. an A-rank mage and a B-rank fighter each open the S+ trial: it is built at their own rank
 	     (never under B), with small packs, and a room can be cleared in a fair number of blows
 	  2. the A-rank mage walks it end to end: every room wakes in order, the way on opens, the
-	     boss is there only in the last room, it can be hurt once its intro is over (3 s at most),
+	     boss is there only in the last room, it can be hurt once its way in is over (3 s at most),
 	     the Gate is won and the life carries the win (up_won_1: the class upgrade)
 	  3. the unstuck safety: monsters put where they can't be reached (out of the room, shielded)
 	     are brought out beside the Hunter, awake and hittable; a third time the pack is cleared
@@ -208,6 +208,10 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 	local boss = inst2.boss and inst2.boss.m
 	check(boss ~= nil and D.hpOf(boss) > 0, "the boss wakes in the last room")
 	if boss then
+		-- (it hits hard between two rescues, and nobody is brought to a Hunter who has fallen)
+		local hum = mira.p.Character.Humanoid
+		hum.MaxHealth = 1e7
+		hum.Health = 1e7
 		for _ = 1, 40 do
 			boss.model:PivotTo(t.CFrame.new(bossRoom.layout.center + Vector3.new(bossRoom.layout.size.X / 2 + 5, 2, 0)))
 			boss.inertUntil = os.clock() + 1e6

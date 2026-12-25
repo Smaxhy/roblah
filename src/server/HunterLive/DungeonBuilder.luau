@@ -1166,7 +1166,7 @@ THEMES.nest = {
 
 -- FORT: the goblins' and the orcs' timber hall: a palisade, roof trusses, banners, fire
 THEMES.fort = {
-	names = { halls = { "The Outer Yard", "The Barracks", "The Mess Hall", "The Armoury" }, boss = "The War Hall", ["break"] = "The Stockade" },
+	names = { halls = { "The Outer Yard", "The Barracks", "The Mess Hall", "The Armory" }, boss = "The War Hall", ["break"] = "The Stockade" },
 	floor = { rgb(98, 78, 56), M.Ground },
 	wall = { rgb(104, 72, 44), M.WoodPlanks },
 	roof = { rgb(50, 36, 26), M.Wood },
@@ -3978,6 +3978,12 @@ DETAIL = {
 	luggage = { floor = "tiles", centre = "compass", scatter = { "scrap", "toys" }, ceiling = "pipes" },
 	lilypond = { floor = "puddles", scatter = { "petals", "kelp" }, pool = Color3.fromRGB(255, 160, 200) },
 	papergarden = { floor = "rugs", centre = "mosaic", scatter = { "petals", "books" }, ceiling = "drapes" },
+	funfair = { floor = "planks", centre = "compass", scatter = { "toys", "straw" }, ceiling = "drapes" },
+	nightschool = { floor = "planks", scatter = { "books", "scrap" }, ceiling = "pipes" },
+	wreck = { floor = "planks", scatter = { "kelp", "coins" }, ceiling = "beams", pool = Color3.fromRGB(90, 220, 200) },
+	opera = { floor = "rugs", centre = "mosaic", scatter = { "petals", "candles" }, ceiling = "drapes" },
+	observatory = { floor = "tiles", centre = "compass", scatter = { "gears", "glass" }, ceiling = "ribs", pool = Color3.fromRGB(120, 190, 255) },
+	hourglass = { floor = "ripples", centre = "compass", scatter = { "rubble", "coins" }, pool = Color3.fromRGB(255, 214, 130) },
 	leviathan = { floor = "veins", scatter = { "bones", "kelp" }, ceiling = "drapes", pool = Color3.fromRGB(90, 226, 210) },
 	upturned = { floor = "flags", centre = "compass", scatter = { "rubble", "glass" }, pool = Color3.fromRGB(255, 210, 140) },
 	eclipse = { floor = "tiles", centre = "compass", scatter = { "rubble", "coins" }, pool = Color3.fromRGB(255, 160, 70) },

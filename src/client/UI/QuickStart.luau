@@ -75,7 +75,7 @@ local TABS = {
 local HUNTER_TABS = {
 	{ id = "where", name = "Where", birth = true },
 	{ id = "family", name = "Family", birth = true },
-	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "hairTint", "hairDye2", "eyeShape", "eyes", "eyes2", "face", "mouth", "brows", "beard" } },
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "figure", "build", "hair", "hairDye", "hairTint", "hairDye2", "readyFace", "eyeShape", "eyes", "eyes2", "face", "mouth", "nose", "brows", "beard" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
 	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
@@ -876,14 +876,15 @@ function QuickStart.new(ctx, parent: Instance)
 	local function fillR6(def): number
 		local Looks = RigView.modules().Looks
 		local order = 0
+		local rows: { () -> () } = {} -- (every row's marks: a ready face changes several)
 		for _, field in def.r6 do
-			local listName = Looks.FIELDS[field]
+			local listName = Looks.listOf(field)
 			local list = listName and Looks[listName]
 			if not list then
 				continue
 			end
 			local label = Looks.LABELS[field] or field
-			local cur = Looks.find(listName, r6look[field])
+			local cur = Looks.chosen(r6look, field)
 			order += 1
 			local head = Kit.caps({
 				Name = "Field_" .. field,
@@ -899,7 +900,7 @@ function QuickStart.new(ctx, parent: Instance)
 			local buttons: { [any]: any } = {}
 			local function paint()
 				for id, b in buttons do
-					local on = r6look[field] == id
+					local on = Looks.wearing(r6look, field, id)
 					b.stroke.Color = if on then (if swatch then Color3.new(1, 1, 1) else C.accentHi) else C.stroke
 					b.stroke.Thickness = if on then (if swatch then 3 else 2) else 1
 					b.stroke.Transparency = if on then 0 else 0.35
@@ -907,16 +908,21 @@ function QuickStart.new(ctx, parent: Instance)
 						b.button.BackgroundColor3 = if on then C.panelHi else C.panelLo
 					end
 				end
-				local now = Looks.find(listName, r6look[field])
+				local now = Looks.chosen(r6look, field)
 				head.Text = string.upper(label .. (if now then "  ·  " .. now.name else ""))
 			end
+			table.insert(rows, paint)
 			local U = unlocksMod()
 			local function choose(o: any, scale: UIScale?)
-				r6look[field] = o.id
+				for k, v in Looks.with(r6look, field, o.id) do
+					r6look[k] = v
+				end
 				r6Touched = true
 				sfx("click")
 				pulse(scale)
-				paint()
+				for _, again in rows do
+					again()
+				end
 				LookPics.changed()
 				showFigure(true)
 				-- a locked piece: it's tried on; how to get it, or BUY it now

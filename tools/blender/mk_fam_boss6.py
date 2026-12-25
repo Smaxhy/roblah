@@ -122,14 +122,51 @@ def part(m, j, new_, p, n, keep=lambda lo, hi: True, parent=None):
     return m
 
 
+def lumps(g):
+    """a piece's lumps: faces that hang together by their corners"""
+    up = list(range(len(g.v)))
+
+    def find(i):
+        while up[i] != i:
+            i = up[i]
+        return i
+
+    at = {}
+    for i, p in enumerate(g.v):
+        up[find(i)] = find(at.setdefault(tuple(np.round(p, 3)), i))
+    for f in g.f:
+        for i in f[1:]:
+            up[find(i)] = find(f[0])
+    L = {}
+    for f in g.f:
+        L.setdefault(find(f[0]), []).append(f)
+    V = np.array([np.asarray(p, float) for p in g.v])
+    return [(V, fs) for fs in L.values()]
+
+
 def wrists(m, u=0.60):
     """WingR2 and WingL2: the outer wing on a joint of its own"""
     at = A(m.joints["WingR"]["at"])
     hi = np.max([g.bounds()[1] for j, g, *_ in m.pieces if j == "WingR"], 0)
-    span = float(hi[0] - at[0])
-    # (where the arm is there: the thick of it, up and forward)
-    V = np.array([v for j, g, *_ in m.pieces if j == "WingR" for v in g.v if abs(v[0] - at[0] - span * u) < span * 0.06])
-    p = A((at[0] + span * u, V[:, 1].max() - 0.1, V[V[:, 1].argmax(), 2])) if len(V) else at + A((span * u, 0, 0))
+    # (on the arm itself: of all that crosses that line, the lump that is thickest both ways)
+    X_, best, p = float(at[0] + (hi[0] - at[0]) * u), 0, None
+    for j, g, *_ in m.pieces:
+        if j != "WingR":
+            continue
+        for V, F_ in lumps(g):
+            C = []
+            for f in F_:
+                for q in range(len(f)):
+                    v, w = V[f[q]], V[f[q - 1]]
+                    if (v[0] - X_) * (w[0] - X_) < 0:
+                        C.append(v + (w - v) * (X_ - v[0]) / (w[0] - v[0]))
+            if len(C) > 3:
+                C = np.array(C)
+                k = float(min(np.ptp(C[:, 1]), np.ptp(C[:, 2])))
+                if k > best:
+                    best, p = k, C.mean(0)
+    if p is None:
+        p = at + A((X_ - at[0], 0, 0))
     part(m, "WingR", "WingR2", p, (1, 0, 0))
     part(m, "WingL", "WingL2", p * A((-1, 1, 1)), (-1, 0, 0))
     return m

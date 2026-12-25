@@ -244,7 +244,7 @@ do
 		return n, lo, hi
 	end
 	local na, _, ha = slotRange("armor")
-	check(na >= 10 and ha >= 5000, "armour for every rank, up to billions", string.format("%d pieces, top %d", na, ha))
+	check(na >= 10 and ha >= 5000, "armor for every rank, up to billions", string.format("%d pieces, top %d", na, ha))
 	local nc, _, hc = slotRange("charm")
 	check(nc >= 100 and hc >= 5000, "charms up to billions", hc)
 	local nr, lr, hr = slotRange("ride")

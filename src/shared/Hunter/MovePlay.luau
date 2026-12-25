@@ -606,6 +606,8 @@ function MovePlay.apply(row: any, spec: string, grow: number, old: number?)
 	assert(f, "move " .. tostring(row.id) .. ": " .. play .. " has no form " .. tostring(form))
 	row.play, row.form = play, form
 	row.shape = f.like or p.like
+	-- (a weapon's own technique is fitted to its length: a thrust never stops short of the pole's tip)
+	local reach = if string.sub(tostring(row.id), 1, 3) == "wt_" and row.shape == "lance" then row.range else nil
 	-- (its old shape's own geometry goes: a play has its own)
 	for _, k in { "range", "radius", "width", "splash", "jump", "duration", "tick", "delay", "count", "arc", "speed", "chains", "hits", "back", "center", "follow", "army", "construct", "kind", "stun", "launch", "pull", "knock", "slow", "slowFor", "burn", "expose", "weaken", "taunt", "power", "buffs" } do
 		row[k] = nil
@@ -614,6 +616,9 @@ function MovePlay.apply(row: any, spec: string, grow: number, old: number?)
 		for k, v in set do
 			row[k] = if GEOM[k] then math.floor(v * grow * 10 + 0.5) / 10 else v
 		end
+	end
+	if reach and row.range then
+		row.range = math.max(row.range, reach)
 	end
 	if touch and touch ~= "" then
 		assert(MovePlay.TOUCH[touch], "move " .. tostring(row.id) .. ": no touch " .. touch)

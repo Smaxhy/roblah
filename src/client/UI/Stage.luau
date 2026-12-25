@@ -1105,7 +1105,7 @@ local function hunterDiorama(ctx: any, parent: Instance, scene: string?, seed: n
 	cam.CFrame = CFrame.lookAt(eye, look)
 	cam.Parent = vf
 	vf.CurrentCamera = cam
-	if Kit.effects then
+	if Kit.effects and not (opts and opts.still) then
 		pcall(function()
 			local TweenService = game:GetService("TweenService")
 			local to = CFrame.lookAt(eye + Vector3.new(-1.6, 0.25, -0.6), look + Vector3.new(-0.4, 0, 0))

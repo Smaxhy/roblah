@@ -551,8 +551,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function pick(field: string, value: any)
 		remember()
-		local new = snapshot()
-		new[field] = value
+		local new = Looks.with(snapshot(), field, value)
 		if field == "accessories" then
 			-- (the accessory just put on, if any: BUY's)
 			local added = nil
@@ -646,7 +645,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 	local function option(parent: Instance, i: number, o: any, field: string)
-		local on = look[field] == o.id
+		local on = Looks.wearing(look, field, o.id)
 		local shut = locked(field, o.id)
 		local b = make("TextButton", { Name = "Option", LayoutOrder = i, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = "", AutoButtonColor = true }, parent)
 		b:SetAttribute("Field", field)
@@ -725,9 +724,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function fieldSection(order: number, field: string)
 		local CELL = if LookPics.has(field) then UDim2.fromOffset(108, 122) else UDim2.fromOffset(160, 40)
-		local listName = Looks.FIELDS[field]
+		local listName = Looks.listOf(field)
 		local list = Looks[listName]
-		local cur = Looks.find(listName, look[field])
+		local cur = Looks.chosen(look, field)
 		local section = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, body)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, section)
 		if field=="top" then travelSets(section) end
@@ -770,7 +769,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			-- (by group: haircuts by their kind; everyday armour, then each class's gear tiers, E to S)
 			local groups, seen = {}, {}
 			for _, o in list do
-				local gname = o.group or "Everyday armour"
+				local gname = o.group or "Everyday armor"
 				if not seen[gname] then
 					seen[gname] = true
 					table.insert(groups, gname)
@@ -780,7 +779,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 12 }, section)
 				local g = grid(section, gi * 2 + 1, CELL)
 				for i, o in list do
-					if (o.group or "Everyday armour") == gname then
+					if (o.group or "Everyday armor") == gname then
 						option(g, i, o, field)
 					end
 				end

@@ -32,6 +32,22 @@ Sheets.stack = {}
 -- Set by the app on a console: moves the gamepad selection into a newly opened sheet.
 Sheets.focus = nil :: ((Instance) -> ())?
 
+-- a job's own sign on its card
+local JOB_SIGN: { [string]: string } = {
+	collection_crew = "act.stall", freelance_hunter = "misc.fight", guild_hunter = "act.flag", elite_guild = "act.medal", assoc_surveillance = "act.shield",
+	assoc_staff = "tab.ranks", police = "act.key", paramedic = "act.heal", office = "act.pen", construction = "tab.work", reporter = "act.camera",
+	researcher = "act.stetho", shop = "act.shop",
+}
+
+-- one line under a page's name: what it is for
+local ABOUT: { [string]: string } = {
+	Job = "Work pays you once a year.", Gear = "What you wear and carry.", Quests = "What people have asked you to do.",
+	Friends = "Players who share your life.", Records = "What all your lives have done.", Team = "Go into Gates with other players.",
+	["Do this year"] = "Each one costs an action.", Goals = "What to aim for, and what it gives.", Rankings = "The best lives and Hunters.",
+	Shop = "Weapons, armor and more.", Jeweller = "Rings, necklaces and earrings.", Duels = "Fight another player.",
+	Ambitions = "What you want from this life.", ["Your life"] = "Who you are, and what you have done.", ["How to play"] = "Six pictures.",
+}
+
 -- Generic sheet. Returns { content = ScrollingFrame, close = fn, header = Frame, panel = Frame }
 -- opts.tall: nearly the full height. opts.wide: wider than the column where the screen allows.
 function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boolean?, wide: boolean?, center: boolean?, maxWidth: number? }?)
@@ -64,9 +80,16 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	local low = false
 	local rest = UDim2.fromScale(0.5, 1)
 	local frame = if page then Kit.FRAME.page else Kit.FRAME.card
-	local hugged = false
 	local inner: number? = nil -- (hug: what the page holds, in its own pixels)
-	local function fit()
+	local full = 600 -- (how tall it could be, in its own pixels)
+	local function fit(soft: boolean?)
+		local function size(to: UDim2)
+			if soft then
+				Kit.tween(panel, 0.16, { Size = to })
+			else
+				panel.Size = to
+			end
+		end
 		local all = if gui then gui.AbsoluteSize else (layer :: any).AbsoluteSize
 		if all.X <= 0 then
 			return
@@ -83,16 +106,28 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		low = all.X < 700
 		if low then
 			local share = if page then 0.89 else 0.75
-			panel.Size = if inner and inner * k < all.Y * share then UDim2.new(1, 0, 0, math.max(220, inner)) else UDim2.new(1, 0, share, 0)
+			full = all.Y * share / k
+			size(if inner and inner * k < all.Y * share then UDim2.new(1, 0, 0, math.max(all.Y * 0.4 / k, inner)) else UDim2.new(1, 0, share, 0))
 			rest = UDim2.fromScale(0.5, 1)
 		else
 			local w, h = math.min(most.X, all.X * 0.94) / k, math.min(most.Y, (all.Y + bar) * 0.88) / k
+			full = h
 			if inner then
-				h = math.min(h, math.max(220, inner))
+				h = math.min(h, math.max(all.Y * 0.4 / k, inner))
 			end
-			panel.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
+			size(UDim2.fromOffset(math.floor(w), math.floor(h)))
 			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2 - bar / 2 / k))
 		end
+	end
+	-- (its own place in the head: Kit.PLACE, by the word over it; what it is for under that word)
+	local about = Theme.isHunter() and ABOUT[title]
+	local HEAD = if Theme.isHunter() and Kit.PLACE[title] then (if about then 78 else 62) else 58
+	local hero: any = nil
+	local function setPlace(name: string)
+		if hero then
+			hero:Destroy()
+		end
+		hero = Kit.headScene(panel, name, HEAD, 1)
 	end
 	fit()
 	if gui then
@@ -120,13 +155,18 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	}, { Kit.round() })
 
 	-- the head: your class's colour, softly (Kit.wash), and a rule under it
-	Kit.wash(panel, { zIndex = 2 })
+	if HEAD > 58 then
+		setPlace(title)
+	else
+		Kit.wash(panel, { zIndex = 2 })
+	end
 	new("Frame", {
 		Name = "HeadRule",
 		BackgroundColor3 = C.strokeHi,
 		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 57),
+		Visible = HEAD <= 58,
+		Position = UDim2.fromOffset(0, HEAD - 1),
 		Size = UDim2.new(1, 0, 0, 1),
 		ZIndex = 2,
 		Parent = panel,
@@ -161,6 +201,24 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		ZIndex = 2,
 		Parent = header,
 	})
+
+	local aboutLine = nil
+	if about then
+		aboutLine = new("TextLabel", {
+			Name = "About",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(18, 48),
+			Size = UDim2.new(1, -40, 0, 18),
+			Text = about,
+			FontFace = F.uiMedium,
+			TextSize = 13,
+			TextColor3 = C.sub,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 2,
+			Parent = panel,
+		})
+	end
 
 	local closed = false
 	local held: any = nil -- (UI/Layers)
@@ -217,8 +275,8 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	local content = new("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0, 0, 0, 60),
-		Size = UDim2.new(1, 0, 1, -60),
+		Position = UDim2.new(0, 0, 0, HEAD + 2),
+		Size = UDim2.new(1, 0, 1, -HEAD - 2),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -249,40 +307,58 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			end
 		end)
 	end
+	-- A PAGE IS AS TALL AS WHAT IT HOLDS (the owner: "dont have empty uis"), up to the frame above
+	local list = content:FindFirstChildOfClass("UIListLayout")
+	panel:SetAttribute("Hug", 0.4)
+	content:SetAttribute("HugBody", true)
+	content:SetAttribute("Full", full - HEAD - 2)
+	local function measure()
+		if closed then
+			return
+		end
+		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
+		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		local h = 0
+		pcall(function()
+			h = (list :: any).AbsoluteContentSize.Y / k
+		end)
+		if h <= 4 then
+			return
+		end
+		h += HEAD + 2 + 32 -- (the head, and the page's own edges)
+		if inner == nil or math.abs(h - inner) > 1 then
+			local first = inner == nil
+			inner = h
+			fit(not first)
+			content:SetAttribute("Full", full - HEAD - 2)
+			if not low then
+				if first then
+					panel.Position = rest
+				else
+					Kit.tween(panel, 0.16, { Position = rest })
+				end
+			end
+		end
+	end
+	Kit.onChange(list :: any, "AbsoluteContentSize", measure)
 	return { content = content, close = close, header = header, panel = panel, guard = guard, isClosed = function()
 		return closed
+	end, place = function(name: string)
+		-- (a page with tabs: each has its own place and its own line)
+		if HEAD > 58 and Theme.isHunter() and Kit.PLACE[name] and not closed then
+			setPlace(name)
+			if aboutLine then
+				aboutLine.Text = ABOUT[name] or ""
+			end
+		end
 	end, hug = function(narrow: boolean?)
-		-- a page that holds little is as tall as what it holds (and, narrow, a card's width)
+		-- (narrow: a card's width)
 		if closed then
 			return
 		end
 		frame = if narrow then Kit.FRAME.card elseif page then Kit.FRAME.page else Kit.FRAME.card
-		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
-		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
-		local list = content:FindFirstChildOfClass("UIListLayout")
-		local function measure()
-			local h = 0
-			pcall(function()
-				h = (list :: any).AbsoluteContentSize.Y / k
-			end)
-			if closed or h <= 0 then
-				return
-			end
-			h += 60 + 32 -- (the head, and the page's own edges)
-			if inner == nil or math.abs(h - inner) > 1 then
-				inner = h
-				fit()
-				if not low then
-					panel.Position = rest
-				end
-			end
-		end
 		fit()
 		measure()
-		if list and not hugged then
-			hugged = true
-			Kit.onChange(list, "AbsoluteContentSize", measure)
-		end
 	end }
 end
 
@@ -935,7 +1011,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 			})
 		end
 		if #m.goods == 0 then
-			Kit.empty(sheet.content, "The tables are bare this year. They fill again next year.", nextOrder(), "year")
+			Kit.empty(sheet.content, "The tables are bare this year. They fill again next year.", nextOrder(), nil, "shop")
 		end
 		for _, g in m.goods do
 			local gives = {}
@@ -1015,51 +1091,53 @@ local function careerTab(ctx, content, sheet)
 		})
 		quit.Parent = content
 	end
-	sectionTitle(content, "Find work (costs an action)", nextOrder())
-	-- (the ones you can take, the best paid first; the closed ones are folded under a press)
+	-- (the ones you can take, the best paid first; the closed ones under them, each with what it asks)
 	local open, shut = {}, {}
 	for _, job in life.careers do
 		if not job.current then
 			table.insert(if job.enabled then open else shut, job)
 		end
 	end
-	table.sort(open, function(a, b)
+	local function byPay(a, b)
 		return (a.salary or 0) > (b.salary or 0)
-	end)
-	local function show(job: any)
+	end
+	table.sort(open, byPay)
+	if #open > 0 then
+		sectionTitle(content, "Find work (costs an action)", nextOrder())
+	end
+	for _, job in open do
 		row(content, nextOrder(), {
 			title = Format.escape(job.name),
 			desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
-			meta = if job.enabled then string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)) else (job.reason or "Not available"),
-			metaColor = if job.enabled then C.money else C.faint,
-			enabled = job.enabled,
+			meta = string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)),
+			metaColor = C.money,
 			onClick = function()
 				sheet.close()
 				ctx.actions.joinCareer(job.id)
 			end,
 		})
 	end
-	for _, job in open do
-		show(job)
-	end
 	if #open == 0 then
-		Kit.empty(content, "The jobs you can take go here. Train a stat, or grow a year.", nextOrder(), "year")
+		Kit.note(content, "No job is open to you yet. Each one says what it asks for, and what it pays a year.", nextOrder(), C.sub)
 	end
 	if #shut > 0 then
-		local more
-		more = Kit.button({ name = "ShowClosed", text = string.format("Show %d you can't take yet", #shut), plain = true, style = "ghost", textSize = 13, size = UDim2.new(1, 0, 0, 40), zIndex = 3, order = nextOrder(), parent = content, onClick = function()
-			more:Destroy()
-			for _, job in shut do
-				show(job)
-			end
-		end })
+		-- (the easiest first: they are the ones that open next)
+		table.sort(shut, function(a, b)
+			return (a.salary or 0) < (b.salary or 0)
+		end)
+		sectionTitle(content, "Jobs for later", nextOrder())
+		local list = {}
+		for _, job in shut do
+			table.insert(list, { id = job.id, title = job.name, line = job.reason or "Not open to you yet", value = Format.money(job.salary, ctx.info), icon = JOB_SIGN[job.id] or "tab.work" })
+		end
+		Kit.later(content, nextOrder(), list)
 	end
 end
 
 local function peopleTab(ctx, content, sheet)
 	local life = ctx.state.life
 	if #life.relations == 0 then
-		Kit.empty(content, "The people you meet go here.", 1, "year")
+		Kit.empty(content, "The people you meet go here.", 1, nil, "people")
 		return
 	end
 	for i, rel in life.relations do
@@ -1188,7 +1266,7 @@ function Sheets.person(ctx, layer: Instance, rel)
 	sectionTitle(content, "Do something together", nextOrder())
 	local list = rel.interactions or {}
 	if #list == 0 then
-		Kit.empty(content, "What you can do with " .. Format.escape(rel.name) .. " goes here. Try again next year.", nextOrder(), "year")
+		Kit.empty(content, "What you can do with " .. Format.escape(rel.name) .. " goes here. Try again next year.", nextOrder(), nil, "visit")
 	end
 	for _, act in list do
 		local meta = {}
@@ -1284,7 +1362,7 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 
 	sectionTitle(content, string.format("Linked lives (%d of %d)", #friends.links, friends.max or 8), nextOrder())
 	if #friends.links == 0 then
-		Kit.empty(content, if #friends.players > 0 then "Friends whose life is tied to yours go here. Ask someone below." else "Friends whose life is tied to yours go here.", nextOrder(), "invite")
+		Kit.empty(content, if #friends.players > 0 then "Friends whose life is tied to yours go here. Ask someone below." else "Friends whose life is tied to yours go here.", nextOrder(), "invite", "linked")
 	end
 	for _, link in friends.links do
 		local who = Format.escape(link.name)
@@ -1415,7 +1493,7 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 
 	sectionTitle(content, info.meta.ledgerName, nextOrder())
 	if #meta.lanterns == 0 then
-		Kit.empty(content, ctx.info.meta.emptyLedger or "No lanterns yet. Every life that ends will float here.", nextOrder(), "year")
+		Kit.empty(content, ctx.info.meta.emptyLedger or "No lanterns yet. Every life that ends will float here.", nextOrder(), nil, "records")
 	end
 	for _, l in meta.lanterns do
 		local lines = {
@@ -1494,7 +1572,7 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 	-- tall sheet)
 	local gui = screenGuiOf(layer)
 	local roomy = Theme.isHunter() and gui ~= nil and Kit.sizeOf(gui).X >= 760
-	local sheet = Sheets.open(layer, if Theme.isHunter() then "Life & job" else "Life", nil, if roomy then { wide = true, center = true, maxWidth = 980 } elseif Theme.isHunter() then { tall = true } else nil)
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Job" else "Life", nil, if roomy then { wide = true, center = true, maxWidth = 980 } elseif Theme.isHunter() then { tall = true } else nil)
 	-- one row of words, the one you're on underlined; the sheet is named after it
 	local select: (string) -> ()
 	local TITLE = if Theme.isHunter() then { Career = "Job", Ledger = "Records" } else {}
@@ -1525,6 +1603,7 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		if heading and Theme.isHunter() then
 			heading.Text = TITLE[name] or name
 		end
+		sheet.place(TITLE[name] or name)
 		clear(body)
 		if name == "Career" then
 			careerTab(ctx, body, sheet)

@@ -30,7 +30,7 @@ return function(G: any): any
 		local n = if G.few(d) then 3 else 6
 		local parts = {}
 		for i = 1, n * 2 do
-			table.insert(parts, G.solid({ Size = V(0.7 - ((i - 1) // 2) * 0.05, 0.08, 1.25), CFrame = CFrame.new(0, -500, 0), Color = if i % 2 == 0 then CLOTH else BLUE, Material = Enum.Material.Fabric }, 600))
+			table.insert(parts, G.solid({ As = "rodZ", Size = V(0.46 - ((i - 1) // 2) * 0.05, 0.3, 1.3), CFrame = CFrame.new(0, -500, 0), Color = if i % 2 == 0 then CLOTH else BLUE, Material = Enum.Material.Fabric }, 600))
 		end
 		local show: { Vector3 } = {}
 		G.stand(d, 0, parts, 590, function(h, dt, t)
@@ -51,7 +51,7 @@ return function(G: any): any
 					end
 					show[key] = at
 					if (at - prev).Magnitude > 0.05 then
-						h.parts[(i - 1) * 2 + s + 1].CFrame = CFrame.lookAt((at + prev) / 2, at)
+						G.put(h.parts[(i - 1) * 2 + s + 1], CFrame.lookAt((at + prev) / 2, at))
 					end
 					prev = at
 				end
@@ -77,7 +77,7 @@ return function(G: any): any
 			local parts = {}
 			local n = if G.few(d) then 8 else 18
 			for i = 1, n do
-				table.insert(parts, G.solid({ Size = V(0.12, 0.5, if i % 3 == 0 then 1.8 else 3.4), CFrame = CFrame.new(0, -500, 0), Color = if i % 3 == 0 then QUILL else CLOTH, Transparency = 0.25 }, left + 1))
+				table.insert(parts, G.solid({ As = "rodZ", Size = V(0.2, 0.2, if i % 3 == 0 then 1.8 else 3.4), CFrame = CFrame.new(0, -500, 0), Color = if i % 3 == 0 then QUILL else CLOTH, Transparency = 0.25 }, left + 1))
 			end
 			T.stand(d, "spiral", parts, left, function(h, _dt, t)
 				local r = G.root(d)
@@ -88,7 +88,7 @@ return function(G: any): any
 						local rr = I.radius * (0.35 + 0.6 * u) * math.min(1, t * 3)
 						local a = u * math.pi * 5 + t * (6 - 2.5 * u)
 						local at = g + V(math.cos(a) * rr, u * 9, math.sin(a) * rr)
-						p.CFrame = CFrame.lookAt(at, at + V(-math.sin(a), 0.12, math.cos(a)))
+						G.put(p, CFrame.lookAt(at, at + V(-math.sin(a), 0.12, math.cos(a))))
 					end
 				end
 			end)
@@ -98,7 +98,7 @@ return function(G: any): any
 			local left = d.left or 6
 			local rope = {}
 			for _ = 1, 3 do
-				table.insert(rope, G.solid({ Size = V(0.14, 0.14, 1), CFrame = CFrame.new(0, -500, 0), Color = CLOTH, Material = Enum.Material.Fabric }, left + 1))
+				table.insert(rope, G.solid({ As = "rodZ", Size = V(0.18, 0.18, 1), CFrame = CFrame.new(0, -500, 0), Color = CLOTH, Material = Enum.Material.Fabric }, left + 1))
 			end
 			-- (three ropes from your hand to it, for as long as you hold on)
 			T.stand(d, "rope", rope, left, function(h, _dt, t)
@@ -107,8 +107,8 @@ return function(G: any): any
 					local from = r.Position + r.CFrame.LookVector + V(0, 0.4, 0)
 					for i, p in h.parts do
 						local to = I.at + V(0, i * 1.3 - 1.8 + math.sin(t * 9 + i) * 0.15, 0)
-						p.Size = V(0.14, 0.14, math.max(0.2, (to - from).Magnitude))
-						p.CFrame = CFrame.lookAt((from + to) / 2, to)
+						G.size(p, V(0.18, 0.18, math.max(0.2, (to - from).Magnitude)))
+						G.put(p, CFrame.lookAt((from + to) / 2, to))
 					end
 				end
 			end)
@@ -152,15 +152,21 @@ return function(G: any): any
 			X.blow(P, I.at, 6)
 		end,
 	}
-	-- (two folded wings of long white quills, swept back: thin from the front, long from the side)
+	-- (two open wings of long white quills, raised and swept back)
 	local function form(_ch, root, tier)
-		local out = {}
+		local out, D = G.dresser(root)
 		for _, s in { -1, 1 } do
 			for i = 1, 3 + tier do
-				local h = 2 + i * 0.42
-				local cf = CFrame.new(s * (0.4 + i * 0.1), 1.35, 0.72) * CFrame.Angles(math.rad(64 + i * 6), 0, -s * math.rad(12 + i * 7))
-				table.insert(out, G.piece(root, V(0.42, h, 0.07), cf * CFrame.new(0, h * 0.45, 0), if i % 3 == 0 then BLUE elseif i % 2 == 0 then CLOTH else QUILL, Enum.Material.Fabric))
+				local h = 2.4 + i * 0.52
+				local cf = CFrame.new(s * (0.4 + i * 0.1), 1.35, 0.72) * CFrame.Angles(math.rad(24 + i * 6), 0, -s * math.rad(20 + i * 12))
+				D.leaf(V(0.74, h, 0.1), cf * CFrame.new(0, h * 0.45, 0), if i % 3 == 0 then BLUE elseif i % 2 == 0 then CLOTH else QUILL, if i % 3 == 0 then CLOTH else BLUE:Lerp(CLOTH, 0.6), Enum.Material.Fabric)
 			end
+			-- (the short feathers over them, and the wing's own bone)
+			for i = 1, 1 + tier do
+				local cf = CFrame.new(s * (0.45 + i * 0.12), 1.4, 0.62) * CFrame.Angles(math.rad(20 + i * 7), 0, -s * math.rad(24 + i * 14))
+				D.leaf(V(0.6, 1.5, 0.12), cf * CFrame.new(0, 0.7, 0), QUILL, CLOTH, Enum.Material.Fabric)
+			end
+			D.add("rod", V(0.28, 1.6, 0.28), CFrame.new(s * 0.75, 1.35, 0.6) * CFrame.Angles(math.rad(40), 0, -s * math.rad(40)), BLUE, Enum.Material.Fabric)
 		end
 		return out
 	end

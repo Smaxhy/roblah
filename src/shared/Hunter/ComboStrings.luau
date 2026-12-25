@@ -87,7 +87,7 @@ Strings.DOES = {
 	launch = { word = "LAUNCH", line = "Throws the foe up. Keep clicking to follow it." },
 	stagger = { word = "STAGGER", line = "Rocks it back and stops its blow." },
 	gather = { word = "PULL", line = "Drags everything near into one place." },
-	["break"] = { word = "GUARD BREAK", line = "Smashes a guard and armour open." },
+	["break"] = { word = "GUARD BREAK", line = "Smashes a guard and armor open." },
 	close = { word = "RUSH", line = "Carries you across the gap." },
 	area = { word = "AREA", line = "Hits everything around." },
 	flurry = { word = "FLURRY", line = "Many cuts on what is in front." },

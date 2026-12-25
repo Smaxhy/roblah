@@ -175,7 +175,7 @@ do
 				end
 				local armor = Looks.find("ARMOR", g.look.armor)
 				if not (armor and armor.set and armor.tier == r and armor.cls == cls.id) then
-					table.insert(bad, g.id .. " doesn't wear its class's tier armour")
+					table.insert(bad, g.id .. " doesn't wear its class's tier armor")
 				end
 				-- (from C up a helm, hood, circlet or something on the back; the top suits the class)
 				if r >= 3 and (g.look.headwear or "none") == "none" and (g.look.back or "none") == "none" then
@@ -995,7 +995,7 @@ do
 		-- every shape of eyes, mouth, brow and mark is its own model, and each eye takes its own colour
 		local Garb = Loader.require(shared.Hunter.Garb)
 		local bad = {}
-		for field, pre in { eyeShape = "fe_", mouth = "fm_", brows = "fb_", marks = "fk_" } do
+		for field, pre in { eyeShape = "fe_", mouth = "fm_", nose = "fn_", brows = "fb_", marks = "fk_" } do
 			local seen = {}
 			for _, o in Looks[Looks.FIELDS[field]] do
 				if o.id == "none" or o.id == "auto" then continue end

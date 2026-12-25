@@ -3,7 +3,8 @@
 	played through client/PlayFx and client/ReignFx, drawn at the moments asked for.
 		lune run tools/vfx/reign_sheet.luau <name> "reign_winter reaper@0.1,0.3" ["form:winter"] [--low]
 		python3 tools/vfx/render_fx.py <name>
-	"form:<id>" is the upgraded form on a body, from the front, the side, behind and far off ("form:<id>:behind": just that one).
+	"form:<id>" is the upgraded form on a body, from the front, the side, behind and far off ("form:<id>:behind": just that one;
+	"back" and "face" are the whole body, for a sheet with their names).
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -75,9 +76,9 @@ for _, r in rows do
 		ReignFx.form(ch, 3)
 		h.advance(3)
 		local _ = quiet
-		for _, e in { { "front", V(4, 5, -9) }, { "side", V(10, 4.5, 1) }, { "behind", V(-4, 5, 9) }, { "far", V(16, 9, -20) } } do
-			if only == "" or only == e[1] then
-				shoot(form .. " form, " .. e[1], e[2], V(0, 3.6, 0))
+		for _, e in { { "front", V(4, 5, -9) }, { "side", V(10, 4.5, 1) }, { "behind", V(-4, 5, 9) }, { "far", V(16, 9, -20) }, { "back", V(-5, 6.2, 12.6), V(0, 4.3, 0) }, { "face", V(4.8, 5.8, -11.6), V(0, 4.3, 0) } } do
+			if (only == "" and not e[3]) or only == e[1] then
+				shoot(form .. " form, " .. e[1], e[2], e[3] or V(0, 3.6, 0))
 			end
 		end
 		continue

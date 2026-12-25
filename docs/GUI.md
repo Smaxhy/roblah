@@ -20,7 +20,7 @@ Graphite panels, thin silver keylines, **one accent**: your class's colour. Ever
 | `shade` | 8 9 11 | behind everything, scrims |
 | `panelLo` | 16 18 21 | wells: a bar's track, an input, a picture's ground |
 | `panel` | 23 25 29 | a panel |
-| `panelHi` | 35 38 44 | a row or a secondary button on a panel |
+| `panelHi` | 41 45 53 | a row or a secondary button on a panel |
 | `stroke` | 66 71 80 | a keyline |
 | `strokeHi` | 176 184 196 | silver: a selected or focused edge |
 | `text` / `sub` / `faint` | 242 / 178 / 128 | what matters / what explains / what can wait |
@@ -78,6 +78,15 @@ Every page is one of these, in the middle of the screen (`Kit.FRAME`); on a phon
 40 px; tabs sit on the line under the title. On a computer Backspace closes the top one. A page is
 made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; all three read `Kit.FRAME`
 and `Kit.back`, so change it there.
+
+**A window is as tall as what is in it** (`Kit.hug`, in all three): never under four tenths of the
+screen, never over its frame, and it moves softly when the page changes. The sizes above are the most
+it can be. One that has a second part beside its list keeps its frame.
+
+**Each window has its own place in its head**: a picture and a quiet colour (`Kit.PLACE` says which, by
+the window's name or the word over a life's page; `Kit.placeLook` has the colour), so you know where you
+are at a glance. The picture is drawn on a phone too, standing still; a device set to Low, or one that
+can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 
 ## The parts
 
@@ -224,9 +233,9 @@ A new page about the life (Memories, a chapter) is a row in GOALS or MORE, not a
 ## The Gear page
 
 `UI/GearPage.luau`, five parts on one strip: **Worn, Bag, Sets, Skills, Shops**. Worn: you in the
-middle, what you wear around you, the piece you picked in full beside it (under it on a phone): its
+middle, your name and class over the picture and your stats under it (nothing lies on you), what you wear around you, the piece you picked in full beside it (under it on a phone): its
 picture, what it gives, what it needs of your stats and what you have, and one button. Bag: pictures,
-sorted by weapons, armour and worn pieces.
+sorted by weapons, armor and worn pieces.
 
 ## The order of the screen
 
@@ -255,7 +264,8 @@ and over every window.
 
 One short line, at the thing it speaks of (`UI/FirstTips`): a year, the licence, the city (MY LIFE), a Gate,
 a fight, a skill point, the forge. One at a time, never over a window, gone when you have done it, once an
-account, off in Settings. HOW TO PLAY (`UI/HowTo`) is six short cards; the long pages stay in the Guide.
+account, off in Settings. HOW TO PLAY (`UI/HowTo`) is six pictures
+with one line each; the long pages stay in the Guide.
 
 ## Notices: what comes up by itself
 
@@ -263,6 +273,9 @@ One queue decides it, `src/client/Notices.luau`; `UI/Alerts` draws the one small
 draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for them).
 
 - Outside a fight: one small card at a time, at the top, with a short gap between two.
+- Your life: on a wide screen the card has the strip over the panels; on a phone it has room of its own
+  under NEXT GOAL, and the log steps down for as long as it is there (`Hud:roomForAlert`). It never lies
+  on your name, your age or your money.
 - In a fight: no card. The fight has one line of its own (a phase, a broken guard, "you're down"), the
   most urgent first; a press that did nothing is a small line by the hit counter.
 - What you gained is added up and said once: on the results plate, or in one card after the fight. In
@@ -326,11 +339,17 @@ the same bars, the same rows, one bright button for the usual move.
 ## Nothing is ever empty
 
 A brand-new life owns nothing and knows nobody, and opens every window all the same. A page with nothing
-on it says **what goes there**, never "Nothing yet", and its one button gets the first. The button knows
-where you are and how far (`UI/Ways`): with no licence FIND A GATE is GET MY LICENCE, and before twelve it
-is +1 YEAR. A part of a page with nothing in it isn't there at all: no heading over an empty space, no row
+on it says **what goes there**, never "Nothing yet", and shows it: the things the list will hold as quiet
+cards, each with its picture and how you get it. `UI/Soon.luau` has the cards by name, `Kit.empty(list,
+"one line", order, way, "sell")` draws them; two or three with a place behind them come as pictures
+(`Kit.pictureCards`). A button is there when it belongs to the window: SEE WHAT'S FOR SALE in the Auction
+House, LOOK AT GUILDS under your guild. It knows where you are and how far (`UI/Ways`): with no licence
+FIND A GATE is GET MY LICENCE. **+1 YEAR is never a window's button**; it stands on the life's own page.
+A window opens on the tab that has something: Guilds on the directory while you have none, the Auction
+House on what is for sale, the news of a first year on the world you were born into. A part of a page with nothing in it isn't there at all: no heading over an empty space, no row
 of zeros. `tests/empty_ui_check` reads the source for a lone "Nothing yet", then opens every window and
-every tab with a life just born, with a licence at twelve, in the city, and with a server that says nothing.
+every tab with a life just born, with a licence at twelve, in the city, and with a server that says nothing;
+then lays each one out for real and fails when less than half of its height has something in it.
 
 ## Never blank, never moving
 

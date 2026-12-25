@@ -56,7 +56,8 @@ function Reigns.install(PW: any, H: any, L: any): any
 		return ch, h, root
 	end
 	function T.floor(root: any, h: any): number
-		return root.Position.Y - (h.HipHeight + root.Size.Y / 2)
+		local leg = root.Parent and root.Parent:FindFirstChild("Left Leg") -- (R6: its legs carry it)
+		return root.Position.Y - (h.HipHeight + root.Size.Y / 2 + (if leg and leg:IsA("BasePart") then leg.Size.Y else 0))
 	end
 	function T.floorAt(st: any): number?
 		local _, h, root = T.body(st)

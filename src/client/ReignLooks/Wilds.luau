@@ -21,21 +21,25 @@ return function(G: any): any
 	end
 	-- a mane, a hunched back and a tail over a body
 	local function beast(root: BasePart, n: number): { BasePart }
-		local out = {}
+		local out, D = G.dresser(root)
 		for i = 1, n do
 			local a = (i - (n + 1) / 2) * math.rad(210 / n)
-			local h = 1.4 + (i * 5 % 3) * 0.35
-			table.insert(out, G.piece(root, V(0.62, h, 0.5), CFrame.new(0, 1.35, 0.35) * CFrame.Angles(math.rad(26), 0, -a) * CFrame.new(0, 1.1, 0), if i % 3 == 0 then AMBER elseif i % 2 == 0 then DARK else FUR, Enum.Material.Fabric))
+			-- (two rings of it: long dark fur, and a shorter one in front with the light in its ends)
+			local h = 2.3 + (i * 5 % 3) * 0.45
+			D.leaf(V(1, h, 0.4), CFrame.new(0, 1.2, 0.5) * CFrame.Angles(math.rad(24), 0, -a) * CFrame.new(0, 0.6 + h / 2, 0), if i % 2 == 0 then DARK else FUR, FUR, Enum.Material.Fabric)
+			if i % 2 == 1 then
+				D.leaf(V(0.7, h * 0.62, 0.3), CFrame.new(0, 1.25, 0.2) * CFrame.Angles(math.rad(20), 0, -a) * CFrame.new(0, 0.7 + h * 0.3, 0), AMBER, FUR, Enum.Material.Fabric)
+			end
 		end
 		for i = 1, 4 do
-			table.insert(out, G.piece(root, V(0.55 - i * 0.07, 1, 0.55 - i * 0.07), CFrame.new(math.sin(i) * 0.25, -0.9 - i * 0.35, 0.7 + i * 0.5) * CFrame.Angles(math.rad(62 - i * 14), 0, 0), if i == 4 then AMBER else FUR, Enum.Material.Fabric))
+			D.add(if i == 4 then "stone" else "rod", V(0.62 - i * 0.07, 1.1, 0.62 - i * 0.07), CFrame.new(math.sin(i) * 0.25, -0.9 - i * 0.35, 0.7 + i * 0.5) * CFrame.Angles(math.rad(62 - i * 14), 0, 0), if i == 4 then AMBER else FUR, Enum.Material.Fabric)
 		end
 		for _, s in { -1, 1 } do
 			-- (horns, forward; and hands that end in claws)
-			table.insert(out, G.piece(root, V(0.32, 1.1, 0.32), CFrame.new(s * 0.62, 2.5, -0.1) * CFrame.Angles(math.rad(-24), 0, -s * math.rad(30)), HORN, Enum.Material.SmoothPlastic))
-			table.insert(out, G.piece(root, V(0.22, 0.8, 0.22), CFrame.new(s * 0.98, 3.15, -0.5) * CFrame.Angles(math.rad(-56), 0, 0), HORN, Enum.Material.SmoothPlastic))
+			D.add("rod", V(0.36, 1.1, 0.36), CFrame.new(s * 0.62, 2.4, -0.1) * CFrame.Angles(math.rad(-24), 0, -s * math.rad(34)), HORN, Enum.Material.SmoothPlastic)
+			D.leaf(V(0.36, 1.3, 0.34), CFrame.new(s * 1.02, 3.2, -0.55) * CFrame.Angles(math.rad(-54), 0, 0), HORN, HORN:Lerp(DARK, 0.3), Enum.Material.SmoothPlastic)
 			for k = 0, 2 do
-				table.insert(out, G.piece(root, V(0.13, 0.9, 0.13), CFrame.new(s * (1.25 + k * 0.22), -1.4, -0.35) * CFrame.Angles(math.rad(-34), 0, 0), HORN, Enum.Material.SmoothPlastic))
+				D.add(if s == 1 then "fang" else "tooth", V(0.22, 1.1, 0.2), CFrame.new(s * (1.25 + k * 0.22), -1.45, -0.4) * CFrame.Angles(math.rad(30), 0, 0), HORN, Enum.Material.SmoothPlastic)
 			end
 		end
 		return out
@@ -99,12 +103,12 @@ return function(G: any): any
 				local out = V(math.cos(a), 0, math.sin(a))
 				local cf = CFrame.lookAt(g + out * 3.4 + V(0, 1, 0), g + V(0, 2.6, 0)) * CFrame.Angles(math.rad(-46), 0, 0)
 				table.insert(rest, cf)
-				table.insert(parts, G.solid({ Size = V(0.6, 2.6, 0.5), CFrame = cf, Color = HORN, Material = Enum.Material.SmoothPlastic }, (d.left or 7) + 1))
+				table.insert(parts, G.solid({ As = if i % 2 == 0 then "blade" else "edge", Size = V(0.95, 3, 0.6), CFrame = cf, Color = HORN, Material = Enum.Material.SmoothPlastic }, (d.left or 7) + 1))
 			end
 			T.stand(d, "jaw", parts, d.left or 7, function(h, _dt, t)
 				local k = math.min(1, t / 0.12)
 				for i, p in h.parts do
-					p.CFrame = rest[i] * CFrame.new(0, 0, (1 - k) * 4) * CFrame.Angles(math.rad((1 - k) * 60 + math.sin(t * 3) * 4), 0, 0)
+					G.put(p, rest[i] * CFrame.new(0, 0, (1 - k) * 4) * CFrame.Angles(math.rad((1 - k) * 60 + math.sin(t * 3) * 4), 0, 0))
 				end
 			end)
 			X.blow(G.look(I, AMBER), I.at, 2)

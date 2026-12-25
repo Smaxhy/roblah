@@ -347,7 +347,7 @@ return {
 			},
 			phase = {
 				[2] = {
-					{ who = "{boss}", line = "*frost climbs over her like armour, and she rears*", tone = "boss" },
+					{ who = "{boss}", line = "*frost climbs over her like armor, and she rears*", tone = "boss" },
 					{ who = "Areum", line = "Keep moving! If you stop, the cold gets you before she does!" },
 				},
 			},
@@ -558,7 +558,7 @@ return {
 				{ who = "{ally2}", line = "Somebody's lunchbox. With a name on it. Oh, {you}.", tone = "party" },
 			},
 			room = {
-				[1] = { { who = "{ally2}", line = "The armour's moving! There's nothing inside it!", tone = "party" } },
+				[1] = { { who = "{ally2}", line = "The armor's moving! There's nothing inside it!", tone = "party" } },
 				[2] = { { who = "{boss}", line = "You are not on my list. Everything in this hall is on my list.", tone = "boss" } },
 			},
 			cleared = {

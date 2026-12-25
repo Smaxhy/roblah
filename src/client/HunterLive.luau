@@ -48,7 +48,6 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
-local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
 -- money in words, the same everywhere (UI/Format.money: Engine/Money)
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
@@ -1494,7 +1493,7 @@ function HunterLive.start(opts: any?)
 		end
 		-- (a Q goes off hollow with no MP, and a class or a weapon may make a move cheaper: the server
 		-- has the last word when it is close)
-		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
+		local need = Abilities.mpCost(ab, tonumber(player.Character and player.Character:GetAttribute("MoveCost")), manaSeen.max)
 		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
@@ -1833,6 +1832,9 @@ function HunterLive.start(opts: any?)
 			goingLife = false
 			if t < 10 and HunterLive.walking then
 				HunterLive.goLife()
+			elseif t >= 10 and dungeon and not dungeon.exitLocked then
+				-- (never a press without an answer)
+				Notices.answer("Couldn't leave just now. Press it again.", "warning")
 			end
 		end)
 	end
@@ -2004,7 +2006,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function statLine(ab: any): string
-        local parts={string.format("%d MP",ab.mana),string.format("%.1fs wait",ab.cd)}
+        local parts={string.format("%d MP",Abilities.mpCost(ab,nil,manaSeen.max)),string.format("%.1fs wait",ab.cd)}
         if (ab.mult or 0)>0 then table.insert(parts,string.format("%.2fx%s",ab.mult,if ab.tick then " / tick" else " power")) end
         if ab.range then table.insert(parts,string.format("%g m",ab.range)) end
         if ab.radius then table.insert(parts,string.format("%g radius",ab.radius)) end
@@ -2111,7 +2113,7 @@ function HunterLive.start(opts: any?)
 					HunterLive.openLoadout()
 				end)
 			elseif barState.asked then
-				GuiKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, "year")
+				GuiKit.empty(list, "Your moves go here. You get the first when you awaken.", 1, nil, "moves")
 			else
 				GuiKit.note(list, "Loading...", 1)
 			end
@@ -2683,6 +2685,58 @@ function HunterLive.start(opts: any?)
 			pcall(CombatFx.sphere, at, color, 3, r * 0.6, 0.7, Enum.Material.ForceField, 0.35)
 			pcall(CombatFx.shakeAt, at, 0.7, 120)
 			sound("bell.hit", at, 1.6, 0.7)
+		-- (what only one kind of place does: server/HunterLive/DungeonOwn)
+		elseif d.what == "ring" then
+			pcall(CombatFx.flash, at, color, 1.6)
+			sound("bell.ring", at, 1.3, 1)
+		elseif d.what == "pass" then
+			pcall(CombatFx.dust, low, 4, 22)
+			pcall(CombatFx.shakeAt, at, 1, 160)
+			sound("gate.whomp", at, 1.3, 0.8)
+			sound("wind.big", at, 1, 0.8)
+		elseif d.what == "light" then
+			pcall(CombatFx.sparks, at, color, 16)
+			pcall(CombatFx.sphere, at, color, 1, r, 0.5, Enum.Material.ForceField, 0.3)
+			sound("bell.chime", at, 1, 1.1)
+		elseif d.what == "pop" then
+			pcall(CombatFx.sphere, at, color, 1.5, r * 0.8, 0.45, Enum.Material.ForceField, 0.3)
+			pcall(CombatFx.dust, low, 2.4, 14, color)
+			pcall(CombatFx.sparks, at, color, 12)
+			sound("ab.proc.burst", at, 1, 1.1)
+		elseif d.what == "drop" then
+			pcall(CombatFx.debris, at, 14, color, r * 0.7, 1)
+			pcall(CombatFx.dust, low, 3, 16)
+			pcall(CombatFx.groundRing, low, color, r, { dust = true })
+			pcall(CombatFx.shakeAt, at, 0.85, 90)
+			sound("ab.slam", at, 1.2, 0.9)
+		elseif d.what == "gulp" then
+			pcall(CombatFx.debris, at, 12, color, r * 0.6, 1.1)
+			pcall(CombatFx.dust, low, 3.4, 16)
+			pcall(CombatFx.shakeAt, at, 0.9, 100)
+			sound("monster.growl", at, 1.5, 0.6)
+		elseif d.what == "gust" then
+			pcall(CombatFx.sphere, at, color, r, 3, 1.2, Enum.Material.ForceField, 0.45)
+			pcall(CombatFx.groundRing, low, color, r * 0.6, { dust = true })
+			pcall(CombatFx.dust, low, 3, 18)
+			sound("wind.suck", at, 1.6, 0.9)
+		elseif d.what == "echo" then
+			pcall(CombatFx.impact, at, { color = color, weight = 1 })
+			sound("ab.proc.echo", at, 0.6, 1.2)
+		elseif d.what == "rise" then
+			pcall(CombatFx.groundRing, low, color, r, { dust = true })
+			pcall(CombatFx.sphere, at, color, 1, r * 0.7, 0.6, Enum.Material.ForceField, 0.35)
+			pcall(CombatFx.sparks, at, color, 14)
+			sound("ab.void.windup", at, 1.1, 1.2)
+		elseif d.what == "cheer" then
+			pcall(CombatFx.sparks, at, color, 18)
+			sound("city.crowd", at, 1.6, 1.1)
+			sound("bell.chime", at, 0.9, 1)
+		elseif d.what == "beat" then
+			pcall(CombatFx.flash, at, color, 3)
+			pcall(CombatFx.groundRing, low, color, r, { dust = true })
+			pcall(CombatFx.sphere, at, color, 2, r * 0.8, 0.45, Enum.Material.Neon, 0.45)
+			pcall(CombatFx.shakeAt, at, 0.6, 70)
+			sound("ab.nova", at, 1.2, 0.85)
 		else
 			pcall(CombatFx.flash, at, color, math.clamp(r / 4, 1.5, 5))
 			pcall(CombatFx.sphere, at, color, 1.5, r * 0.8, 0.4, Enum.Material.Neon, 0.35)

@@ -110,6 +110,16 @@ function States.fresh(h)
 		life.stats.vitality = math.max(life.stats.vitality or 0, life.maxHealth or 100)
 	end
 end
+-- the fight as the server has it now, sent to the screen
+function States.sendFight(h, life)
+	local S = h.S
+	local key = tostring(life.id)
+	local res = S.lifeResponse(h.session(), S.sim.newReport())
+	res.battle = S.Engine.Battle.view(S.sim, life, { [key] = life }, key)
+	for p in S.sessions do
+		S.pushTo(p, res)
+	end
+end
 -- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
 -- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
 -- now, so each kind of moment gets its picture whichever boss is up
@@ -132,12 +142,7 @@ function States.bossMoment(h, family: string, phase: number, tip: string?)
 	spec.phase = life.battle.phase or spec.phase
 	life.battle.game = spec
 	States.lastSpec = spec
-	local key = tostring(life.id)
-	local res = S.lifeResponse(h.session(), sim.newReport())
-	res.battle = S.Engine.Battle.view(sim, life, { [key] = life }, key)
-	for p in S.sessions do
-		S.pushTo(p, res)
-	end
+	States.sendFight(h, life)
 	h.waitFor(function()
 		return h.has("BossGame")
 	end, 6, "no boss moment")
@@ -1144,6 +1149,14 @@ local STATES = {
 				h.wait(0.4)
 			end
 			h.clearPending()
+			-- (a window the step before left open goes first, by the game's own BACK)
+			local L = h.ui("Layers")
+			for _ = 1, 4 do
+				if L.top() and not L.back() then
+					break
+				end
+				h.wait(0.3)
+			end
 			-- (born under the Gates: nine years in is the story's own years, with news in them)
 			h.liveYears(if States.pack == "BitLeveling" then 9 else 12)
 			h.closeSheets()
@@ -1693,6 +1706,10 @@ local STATES = {
 		note = "A level that put something on you: its picture, big, with the level and what it does.",
 		pack = "BitLeveling",
 		run = function(h)
+			-- (a gain waits while a window is open: the one a picture before left up is put away)
+			h.require(h.clientRoot.UI.Layers).clear()
+			h.closeSheets()
+			h.wait(0.3)
 			local N = h.require(h.clientRoot.Notices)
 			N.clear()
 			N.gain({ level = 4, points = 4, text = "Rookie's Rain Cape: it's on your back now.", picture = "wr_rookie_rain_cape" })
@@ -2212,9 +2229,21 @@ local STATES = {
 					{ name = "Bae Tae-oh", rank = 3, class = "mage", traits = { "proud" } },
 				})
 			end
-			h.admin({ op = "battle", id = "orc_warlord" })
+			if States.pack == "BitLeveling" then
+				-- (the mod menu's own boss fight walks into the boss's room: this is the one in turns)
+				local S = h.S
+				local life = h.serverLife()
+				life.battle, life.battleWith, life.battleDone, life.pending = nil, nil, nil, nil
+				local id = "orc_warlord"
+				local _, why = S.Engine.Battle.begin(S.sim, life, id, { title = S.Engine.Battle.def(S.sim, id).name })
+				h.assert(life.battle, "the fight won't start: " .. tostring(why))
+				States.sendFight(h, life)
+			else
+				h.admin({ op = "battle", id = "orc_warlord" })
+			end
 			h.wait(1.5)
 			h.assert(h.has(if States.pack == "BitLeveling" then "FightView" else "BattleView"), "no battle screen")
+			h.assert(h.serverLife().battle ~= nil, "a fight on the screen that the server doesn't have")
 		end,
 	},
 	{
@@ -3619,7 +3648,7 @@ local STATES = {
 	},
 	{
 		name = "r6-creator-gear",
-		note = "R6 LOOK, GEAR BY CLASS: armour grouped by class and rank, each piece a pick of its own, the back, the weapon, the presence and the aura; no button puts on a whole set.",
+		note = "R6 LOOK, GEAR BY CLASS: armor grouped by class and rank, each piece a pick of its own, the back, the weapon, the presence and the aura; no button puts on a whole set.",
 		pack = "BitLeveling",
 		run = function(h)
 			local Creator = h.ui("R6Creator")

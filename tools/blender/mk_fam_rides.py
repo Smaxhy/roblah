@@ -295,7 +295,7 @@ def _(k):
 
 @design("ride_heli")
 def _(k):
-    m = ride(k, (2, 2, 4), 2.0, paint=(52, 62, 86), belly=(224, 224, 230), trim=(232, 200, 120), blade=(66, 70, 80), glass=(120, 170, 196), red=(230, 70, 60))
+    m = ride(k, (2, 2, 4), 2.0, paint=(52, 62, 86), belly=(224, 224, 230), trim=(232, 200, 120), blade=(66, 70, 80), red=(230, 70, 60))
     m.glow |= {"red"}
     cx = 1.0
     m.joint("Body", None, (cx, 3.6, 1.2))

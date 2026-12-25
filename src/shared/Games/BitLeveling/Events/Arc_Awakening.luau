@@ -165,7 +165,7 @@ add(A.arc({
 			text = "Nari's first pay is more than your family earns in a year. There's an envelope on your pillow. 'For your course,' Nari says from the doorway. 'Don't be weird about it.'",
 			choices = {
 				{ "Take it. Say thank you.", { money = 3, intelligence = 1, setFlags = { "@took" }, next = { "4", 1 }, log = "You were a bit weird about it. Then you paid your fees, and bought Nari six pairs of socks." } },
-				{ "'Keep it. Buy better armour.'", { willpower = 1, setFlags = { "@refused" }, next = { "4", 1 }, log = "Nari bought the armour. And then, the sneak, paid your fees anyway, straight to the office." } },
+				{ "'Keep it. Buy better armor.'", { willpower = 1, setFlags = { "@refused" }, next = { "4", 1 }, log = "Nari bought the armor. And then, the sneak, paid your fees anyway, straight to the office." } },
 			} },
 		{ key = "4", title = "The Hospital Chair", art = "clinic",
 			text = "A raid went wrong. Nari has a broken arm and is fine. Two of the team are not coming back. Nari won't talk to the guild's counsellor or to your aunt. There's a chair by the bed.",
