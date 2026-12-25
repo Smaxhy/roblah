@@ -8,7 +8,7 @@
 	  - every move shows something that needs no picture (a texture that never loads takes the rest)
 	  - every move shows where its caster's body isn't there (far off, not streamed in, just respawned)
 	  - when the effects' own folders are swept out of the world, the next move draws again
-	  - in a crowd (six monsters, two allies and a boss all drawing) your own move keeps all it has
+	(in a crowd: tests/crowd_fx_check)
 	Run: lune run tests/fx_faults_check FILE-of-beats [part/of] [id,id | play] [--low]
 ]]
 local process = require("@lune/process")

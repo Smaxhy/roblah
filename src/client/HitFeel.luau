@@ -729,8 +729,21 @@ function HitFeel.wire(PlayerAnim: any)
 		MA.onHurt = HitFeel.hurt
 	end
 	mods.PlayerAnim = PlayerAnim
-	PlayerAnim.events.strike = HitFeel.strike
-	PlayerAnim.events.contact = HitFeel.contact
+	-- (another Hunter's blow, or an NPC's, leaves yours its room: client/FxWatch)
+	local function own(f: (any, any) -> ()): (any, any) -> ()
+		return function(model, info)
+			if mineModel(model) then
+				f(model, info)
+			else
+				local ok, err = Watch.as(true, f, model, info)
+				if not ok then
+					Watch.fail("somebody's blow", err)
+				end
+			end
+		end
+	end
+	PlayerAnim.events.strike = own(HitFeel.strike)
+	PlayerAnim.events.contact = own(HitFeel.contact)
 	PlayerAnim.inReach = HitFeel.reach
 end
 

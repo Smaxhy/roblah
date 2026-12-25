@@ -70,7 +70,11 @@ local function round(list: { any }): number
 	for i, ab in list do
 		local d = message(ab, i)
 		d.fx = "ability"
-		h.SkillFx.play(d)
+		if i == 1 then
+			h.SkillFx.play(d)
+		else
+			h.CombatFx.asTheirs(h.SkillFx.play, d) -- (as client/HunterLive hands on another player's)
+		end
 	end
 	local sum = 0
 	for _ = 1, 75 do

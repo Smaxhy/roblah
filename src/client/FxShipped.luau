@@ -239,7 +239,9 @@ end
 -- whose it is, where the caller didn't say: yours, unless it is drawn for somebody else
 -- (client/CombatFx.asTheirs)
 local function whose(own: boolean?): boolean
-	if own == nil then
+	-- (and while somebody else's is being drawn nothing passes for yours: a monster's blow used to mark
+	-- the ground as if you had struck it, and took your next move's room)
+	if own == nil or Watch.theirs then
 		return Watch.theirs ~= true
 	end
 	return own :: boolean

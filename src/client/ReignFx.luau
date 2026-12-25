@@ -77,7 +77,7 @@ local function stand(d: any, id: number, parts: { BasePart }, left: number, step
 		end
 		gone(out, 0.1)
 	end
-	local h = { parts = parts, untilT = os.clock() + left + 1, step = step, t = 0 }
+	local h = { parts = parts, untilT = os.clock() + left + 1, step = step, t = 0, theirs = Watch.theirs }
 	live[key] = h
 	table.insert(order, key)
 	if not running then
@@ -88,7 +88,7 @@ local function stand(d: any, id: number, parts: { BasePart }, left: number, step
 					gone(k)
 				elseif x.step then
 					x.t += dt
-					local ok, err = pcall(x.step, x, dt, x.t)
+					local ok, err = Watch.as(x.theirs, x.step, x, dt, x.t)
 					if not ok then
 						Watch.fail("a Monarch's " .. k, err)
 						x.step = nil

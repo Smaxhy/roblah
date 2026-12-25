@@ -58,7 +58,7 @@ end
 -- parts that stand until the cast says otherwise (or `left` is up). step(h, dt, t) moves them
 local function stand(d: any, key: string, parts: { BasePart }, left: number, step: any?): any
 	drop(d.n, key, 0.1)
-	local h = { parts = parts, step = step, t = 0, untilT = os.clock() + left }
+	local h = { parts = parts, step = step, t = 0, untilT = os.clock() + left, theirs = Watch.theirs }
 	live[d.n] = live[d.n] or {}
 	live[d.n][key] = h
 	count += 1
@@ -84,7 +84,7 @@ local function step(dt: number)
 				drop(n, key)
 			elseif h.step then
 				h.t += dt
-				local ok, err = pcall(h.step, h, dt, h.t)
+				local ok, err = Watch.as(h.theirs, h.step, h, dt, h.t)
 				if not ok then
 					Watch.fail("what stands: " .. key, err)
 					h.step = nil
@@ -571,7 +571,7 @@ ON.focus = {
 		else
 			stand(d, "rain", edge(I, I.to, I.radius, 1), 0.8)
 			for i = 1, 6 do
-				task.delay(0.2 + i * 0.09, function()
+				Watch.after(0.2 + i * 0.09, function()
 					local at = I.ground(I.to) + turn(I.dir, i * 2.4) * I.radius * (0.2 + (i % 3) * 0.28)
 					K.slash(at + V(2, 26, 1), at, I.pal.core, 0.7, 0.2)
 					small(I, at)
@@ -595,7 +595,7 @@ ON.facing = {
 			K.crescent(CFrame.lookAt(up(I.to, 1), up(I.to, 1) - I.dir), I.radius * 1.1, I.pal.core, 0.3, 16, 0.9)
 		else
 			K.slash(up(I.at + I.dir * 5, 9), I.at + I.dir * 7 - V(0, 2, 0), I.pal.glow, 1.7, 0.35)
-			task.delay(0.22, function()
+			Watch.after(0.22, function()
 				land(I, I.at + I.dir * 7, 5, 1)
 			end)
 		end
@@ -617,7 +617,7 @@ ON.height = {
 	shower = function(d, I)
 		stand(d, "rain", edge(I, I.to, I.radius, 1), 0.6)
 		for i = 1, 8 do
-			task.delay(i * 0.05, function()
+			Watch.after(i * 0.05, function()
 				local at = I.ground(I.to) + turn(I.dir, i * 2.4) * I.radius * (0.15 + (i % 4) * 0.22)
 				K.slash(I.at, at, I.pal.core, 0.45, 0.18)
 				small(I, at)
@@ -828,7 +828,7 @@ ON.loose = {
 		local n = d.k or 5
 		if d.form == "one" then
 			for i = 1, n do
-				task.delay(i * 0.07, function()
+				Watch.after(i * 0.07, function()
 					local a = i / n * math.pi * 2
 					K.shoot(I, up(I.at) + V(math.cos(a) * 3, 1, math.sin(a) * 3), up(I.to), 0.7, 170, function()
 						small(I, I.to)
@@ -843,11 +843,11 @@ ON.loose = {
 			stand(d, "ring", edge(I, I.to, I.radius, 1), 0.6)
 			for i = 1, n do
 				local at = I.ground(I.to) + turn(I.dir, i * 2.4) * I.radius * 0.5
-				task.delay(0.3 + i * 0.04, function()
+				Watch.after(0.3 + i * 0.04, function()
 					K.slash(at + V(0, 22, 0), at, I.pal.core, 0.8, 0.2)
 				end)
 			end
-			task.delay(0.5, function()
+			Watch.after(0.5, function()
 				land(I, I.to, I.radius, 1.1)
 			end)
 		end
@@ -893,7 +893,7 @@ ON.seize = {
 			local f = math.min(1, t / (d.time or 0.3))
 			h.parts[1].CFrame = CFrame.new(up(I.at:Lerp(I.to, f)) + V(0, math.sin(f * math.pi) * 7, 0))
 		end)
-		task.delay(d.time or 0.3, function()
+		Watch.after(d.time or 0.3, function()
 			K.debrisAt(I, I.to, 8)
 			land(I, I.to, I.radius, 1.2)
 		end)

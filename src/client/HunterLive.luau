@@ -1018,8 +1018,8 @@ function HunterLive.start(opts: any?)
                 local root=player.Character and player.Character.PrimaryPart
                 if not HunterLive.walking or not root or (root.Position-v3(d.at)).Magnitude>220 then return end
             end
-            if type(d.player)=="number" and d.player~=player.UserId then
-                -- (somebody else's: your own move always finds its room. client/CombatFx.asTheirs)
+            if d.player~=nil and d.player~=player.UserId or d.fx=="hit" or d.fx=="slash" then
+                -- (somebody else's, or a monster's: your own move always finds its room. client/CombatFx.asTheirs)
                 CombatFx.asTheirs(onFx,d)
             else
                 onFx(d)

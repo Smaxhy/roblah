@@ -144,7 +144,8 @@ function FxPieces.look(o: any): any
 	local hot = o.hot or (if L and not o.hue then L[2] else hue:Lerp(WHITE, 0.62))
 	local h, s, v = hue:ToHSV()
 	return {
-		at = at, dir = dir, right = side, floor = ground, element = o.element, class = o.class, model = o.model, me = o.me == true,
+		at = at, dir = dir, right = side, floor = ground, element = o.element, class = o.class, model = o.model, me = o.me == true and not Watch.theirs, -- (a monster's blow is never yours, whatever drew it said)
+	
 		tier = tier, ult = o.ult == true, low = low, quality = name,
 		-- (how much of it: by the machine, and whether it is your own)
 		q = (if low then 0.42 elseif name == "high" then 1 else 0.7) * (if o.me then 1 else 0.6) * (1 - crowd * (if o.me then 0.35 else 0.6)),
@@ -245,7 +246,7 @@ end
 
 -- ══ lines of light that taper: pooled Beams, always facing you ══
 local lines: { any } = {}
-FxPieces.LINES = { low = 26, base = 72, high = 150 }
+FxPieces.LINES = { low = 40, base = 72, high = 150 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)

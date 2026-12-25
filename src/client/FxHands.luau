@@ -770,7 +770,7 @@ function FxHands.kit(K: any): any
 		local time = max(0.05, (b - a).Magnitude / speed)
 		X.missile(L, a, b, time, FxMoves.CLASS[L.class].throw, { size = 0.7 + size * 0.5 })
 		if onLand then
-			task.delay(time, onLand)
+			Watch.after(time, onLand)
 		end
 	end
 	T.debrisAt = function(I: any, at: Vector3, n: number)
