@@ -593,13 +593,18 @@ function HunterLive.install(S)
 			career = life.career and life.career.id,
 			quests = quests,
 			bought = bought,
-			crown = life.flags and life.flags.crownHeld, -- (the crown held now: server/HunterLive/CrownWear)
 		}
 	end
 	-- what the life has earned now -> the new pieces and rank sets (for the moment that says so)
+	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
+	local Up: any = nil
 	local function grantUnlocks(session: any): ({ any }, { any })
 		local owned = ownedOf(session)
-		local ok, pieces, sets = pcall(Unlocks.grant, owned, unlockInfo(lifeOf(session)))
+		local info = unlockInfo(lifeOf(session))
+		if Up and Up.wear and type(info) == "table" then
+			info.crown = Up.wear.held(session) -- (the Monarch's crown held now: server/HunterLive/CrownWear)
+		end
+		local ok, pieces, sets = pcall(Unlocks.grant, owned, info)
 		if not ok then
 			warn("[BitLeveling] unlocks: " .. tostring(pieces))
 			return {}, {}
@@ -654,8 +659,6 @@ function HunterLive.install(S)
 	-- (what a Hunter sees and may use: Hunter/SkillFilter, shared with the client's lists)
 	local SkillFilter = require(hunter:WaitForChild("SkillFilter")) :: any
 	local Rides = require(hunter:WaitForChild("Rides")) :: any
-	-- (the class upgrades: server/HunterLive/Upgrades, installed with the long game below)
-	local Up: any = nil
  local function traitSet(life: any,session:any): { [string]: boolean }
   local set = {["@levelGate"]=true}
   local st=session.profile.Data.hlProg

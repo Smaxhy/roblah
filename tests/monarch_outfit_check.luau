@@ -187,6 +187,33 @@ local function leftOf(id: string, now: string?): string?
 	end
 	return if #out > 0 then table.concat(out, " ") else nil
 end
+-- the joints that move a body: the same six (and each where it was) after any change of clothes
+local JOINTS = { "RootJoint", "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
+local function joints(): { [string]: any }
+	local out = {}
+	for _, d in env.unwrap(player.Character):GetDescendants() do
+		if d:IsA("Motor6D") and table.find(JOINTS, d.Name) then
+			out[d.Name] = d
+			out.n = (out.n or 0) + 1
+		end
+	end
+	return out
+end
+local function jointsKept(before: { [string]: any }): string?
+	local now = joints()
+	if before.n ~= 6 or now.n ~= 6 then
+		return tostring(before.n) .. " joints before, " .. tostring(now.n) .. " after"
+	end
+	for _, name in JOINTS do
+		local j = now[name]
+		if j ~= before[name] then
+			return name .. " was replaced"
+		elseif not (j.Part0 and j.Part1 and j.Part0.Parent and j.Part1.Parent) or j.Enabled == false then
+			return name .. " doesn't hold its limb"
+		end
+	end
+	return nil
+end
 local function weapon(): number
 	local n = 0
 	for _, d in env.unwrap(player.Character):GetDescendants() do
@@ -237,13 +264,16 @@ for _, id in ORDER do
 	local kept = serde.encode("json", life.r6)
 	local hp = player.Character:FindFirstChildOfClass("Humanoid")
 	local body, arms = player.Character, weapon()
+	local moves = joints()
 	-- crowned: the record says SSS+, and the attributes follow (as Upgrades.upgrade does it)
 	local st = session.profile.Data.hlProg
 	st.up[Subs.byId[id].class] = 3
 	life.flags.crownPath = id
-	tick(2.5)
+	S.handlers.hwLadder(player, session, {}) -- (the upgrade's own sync: what a crowning, a spawn and the two-second look all call)
+	tick(1)
 	note("crowned", id, missing(id))
 	note("body", id, if player.Character ~= body or player.Character:FindFirstChildOfClass("Humanoid") ~= hp then "the body was changed for another" elseif weapon() < arms then "the weapon was lost" else nil)
+	note("joints", id, jointsKept(moves))
 	note("own look", id, if serde.encode("json", life.r6) ~= kept then "the life's own look was changed" else nil)
 	local get = S.handlers.r6Get(player, session, {})
 	note("owned", id, if not (get.crown and get.crown.id == id and get.crown.on) then "r6Get doesn't say so" elseif not get.owned[Unlocks.crownKey(id)] or not Unlocks.owns(get.owned, "back", "mon_" .. id) then "not owned" else nil)
@@ -254,12 +284,15 @@ for _, id in ORDER do
 	newBody()
 	note("respawn", id, missing(id))
 	-- off, exactly as they were; and on again
+	moves = joints()
 	S.handlers.hwCrownWear(player, session, { on = false })
 	tick(1)
+	note("joints", id, jointsKept(moves))
 	note("off", id, if sheet() ~= own then "their own clothes came back different" else nil)
 	note("saved off", id, if not life.flags.ownClothes or env.sim:appearance(life).crown ~= nil then "the choice isn't in the save" else nil)
 	S.handlers.hwCrownWear(player, session, { on = true })
 	tick(1)
+	note("joints", id, jointsKept(moves))
 	note("on", id, missing(id))
 	-- saved and loaded: the flags alone say it, and the life's screens draw it
 	local copy = serde.decode("json", serde.encode("json", { flags = life.flags, r6 = life.r6 }))
@@ -278,6 +311,7 @@ print("2. crowned, in the street")
 say("before", "no crown, no outfit")
 say("crowned", "every piece goes on by itself")
 say("body", "on the same body: its health and its weapon stay")
+say("joints", "and the same six joints: walking, running and swings go on as they were")
 say("own look", "the life's own look isn't touched")
 print("3. it stays on")
 say("respawn", "on a new body")
