@@ -4,6 +4,7 @@
 		mirror    they come first, you come second, and it's costing them
 		easy      they always know a shorter way, and it's always somebody else who pays
 		wound     they think your family took their family's seat on the bus
+		nice      everybody loves them, and so, nearly, do you
 	Beats: 1 how it starts (chapter 2), 2 the clash (4), 3 the turn (5: ls_rival_ally,
 	ls_rival_even or ls_rival_enemy), and the end of it (8), which reads the turn. The turn is
 	also who stands beside you in chapters 6 and 7.
@@ -65,6 +66,23 @@ return {
 		{ "'Let's find out who.'", { intelligence = 2, setFlags = { "ls_rival_ally" }, person = { role = "rival", bond = 30, kind = "friend" }, page = "You and {lsRival} found the man who lied about the flood bus.", log = "A driver, very old, in a home by the sea. He'd been scared, and he'd shut the doors. He cried. You had tea with him." } },
 		{ "Sit with them a while", { sanity = 3, setFlags = { "ls_rival_even" }, person = { role = "rival", bond = 16 }, page = "{lsRival} told you the flood bus had four seats.", log = "The windows steamed up. {lsRival} drew a little bus on the glass, with four people in it." } },
 		{ "'It was thirty years ago.'", { sanity = -3, setFlags = { "ls_rival_enemy" }, person = { role = "rival", bond = -20 }, remember = { k = "grudge", who = "rival", what = "four seats", where = "the night bus" }, page = "{lsRival} told you the truth about the bus, and you didn't care.", log = "'Not for me,' said {lsRival}. They opened the doors. It wasn't your stop." } },
+	}),
+
+	-- ── the nicest person anybody knows ──
+	card("lsr_nice_1", "school", "The Nicest Person In School", "{lsRival} has won the class vote again. {lsRival} holds doors. {lsRival} knows the caretaker's birthday. You coughed yesterday, so today {lsRival} has brought you soup. It's very good soup.", {
+		{ "Say thank you, and mean it", { charisma = 1, way = { heart = 1 }, person = { role = "rival", bond = 8 }, page = "{lsRival}, who everybody liked best, brought you soup.", log = "'Any time,' said {lsRival}. You could tell that it was true. That was the annoying part." } },
+		{ "Bring them better soup", { willpower = 1, way = { nerve = 1 }, person = { role = "rival", bond = 5 }, page = "{lsRival} brought you soup, so you brought back better soup.", log = "{lsRival} cried a bit, and asked how you made it. There's been a flask on somebody's desk every Monday since. It's got out of hand." } },
+		{ "'Nobody's that nice.'", { intelligence = 1, way = { heart = -1 }, setFlags = { "ls_rv_saw" }, person = { role = "rival", bond = -10 }, page = "You told {lsRival} that nobody was that nice.", log = "{lsRival} thought about it. 'No,' they said, quietly. They didn't smile again all day. You were the only one who saw." } },
+	}),
+	card("lsr_nice_2", "hall", "Everybody To Thank", "There's an award for what the two of you did on flood night. {lsRival} is on the stage with it, thanking people. The nurses. The bus driver. A dog. They keep looking for you in the crowd, and they can't find you.", {
+		{ "Put your hand up", { charisma = 2, way = { word = 1 }, setFlags = { "ls_rv_paid" }, person = { role = "rival", bond = 14 }, page = "{lsRival} thanked you in front of four hundred people.", log = "They stopped in the middle of a word, and pointed. Four hundred people turned round. You had noodles on your chin." } },
+		{ "Leave by the side door", { willpower = 1, sanity = -2, way = { heart = -1 }, person = { role = "rival", bond = -12 }, remember = { k = "grudge", who = "rival", what = "a speech", where = "the award" }, page = "{lsRival} got the award. You left before the end.", log = "They rang that night, and the night after. You let it ring. There was nothing wrong with the speech. That's what was wrong with it." } },
+		{ "Shout 'THE DOG!'", { luck = 2, way = { nerve = 1 }, setFlags = { "ls_rv_paid" }, person = { role = "rival", bond = 10 }, page = "{lsRival} got the award, and the dog got the cheer.", log = "The dog got the biggest cheer of the night. {lsRival} laughed so much that they had to sit down on the stage. They gave you the award to hold. You've still got it." } },
+	}),
+	card("lsr_nice_3", "home", "No More Soup", "It's late, and it's raining. {lsRival} is on your step with no coat on. 'I can't be nice to one more person,' says {lsRival}. 'Everybody thinks I'm fine. You never thought so. So I came here.'", {
+		{ "Make them soup", { sanity = 4, way = { heart = 1 }, setFlags = { "ls_rival_ally" }, person = { role = "rival", bond = 30, kind = "friend" }, page = "{lsRival} came to you when they couldn't be nice any more. You made soup.", log = "'This is horrible,' said {lsRival}, and ate all of it. It was the first bad thing that you'd ever heard them say. You've been friends ever since." } },
+		{ "'Come in. Say something mean.'", { charisma = 1, sanity = 3, way = { word = 1 }, setFlags = { "ls_rival_even" }, person = { role = "rival", bond = 16 }, page = "{lsRival} sat in your kitchen and was mean about everybody until four.", log = "The doors. The birthdays. The dog. It was wonderful. In the morning {lsRival} went back out and was nice to a postman. But they wink at you now." } },
+		{ "'Somebody else will let you in.'", { sanity = -3, way = { heart = -1 }, setFlags = { "ls_rival_enemy" }, person = { role = "rival", bond = -25 }, remember = { k = "grudge", who = "rival", what = "a shut door", where = "your front step" }, page = "{lsRival} came to your door in the rain. You didn't let them in.", log = "Somebody did. {lsRival} is still nice to everyone in the city. There's only one person that they cross the road from." } },
 	}),
 
 	-- ── the end of it (chapter 8) ──

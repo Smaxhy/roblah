@@ -9,10 +9,13 @@
 	  3. live (server/HunterLive/Residences): founding, a forged logo, a new name and its wait,
 	     leaving and coming back, a member who comes back, a saved name the filter refuses now, a
 	     save from before any of this, closing a guild
+	  4. its hall, lodge and watchtower: who gets in, the doors between them, the still, the war
+	     table, a new logo while they stand in it, its level, out onto the street
 	Exit code 1 on any failure.
 ]]
 
 local process = require("@lune/process")
+local roblox = require("@lune/roblox")
 local LiveRig = require("./live_rig")
 local env = LiveRig.boot({ players = 3 })
 local check, Loader, S = env.check, env.Loader, env.S
@@ -175,6 +178,126 @@ guild(1, "accept", { uid = P[2].UserId })
 check(S.cityGuild(P[2]) == g1 and P[2]:GetAttribute("GuildName") == "Iron Falcons" and data(1).guild.members[tostring(P[2].UserId)] ~= nil, "a member carries the guild's name, and is in its save")
 local notHis = guild(2, "edit", { name = "Mine Now", logo = good })
 check(notHis.refused ~= nil and g1.name == "Iron Falcons", "a member can't change it", notHis.refused)
+-- the guild's own places: in, about its rooms, and out again
+do
+	local Map = Loader.require(server.HunterLive.Map)
+	local V3 = roblox.Vector3
+	local function body(i: number): any
+		return P[i].Character
+	end
+	local function atDoor(i: number)
+		body(i):PivotTo(roblox.CFrame.new(Map.home + V3.new(0, 1, 4)))
+	end
+	local function where(i: number): any
+		return body(i):GetPivot().Position
+	end
+	local function room(name: string): any
+		for _, d in env.workspace:GetDescendants() do
+			if d.Name == name and d:IsA("Model") then
+				return d
+			end
+		end
+		return nil
+	end
+	local function press(i: number, model: any, name: string, to: string?): boolean
+		for _, d in model:GetDescendants() do
+			if d:IsA("ProximityPrompt") and d.Name == name and (to == nil or string.find(string.lower(d.ObjectText), to, 1, true)) then
+				body(i):PivotTo(roblox.CFrame.new(d.Parent.CFrame.Position))
+				d.Triggered:Fire(P[i])
+				return true
+			end
+		end
+		return false
+	end
+	local life = data(1).life
+	life.money = 500
+	life.flags.ownsGuildLodge, life.flags.guildTower = nil, nil
+	for i = 1, 3 do
+		guild(i, "return") -- (a first walk starts at home)
+	end
+	atDoor(1)
+	local street = where(1)
+	local h = guild(1, "hall")
+	local hall = room("Guild hall")
+	check(h.ok and h.inHall == "hall" and hall ~= nil and where(1).Y < -500 and body(1):GetAttribute("AtHome") == true, "into the guild hall, under the city", h.error)
+	if hall then
+		local signs, words = 0, ""
+		for _, d in hall:GetDescendants() do
+			if d.Name == "GuildLogoSign" then
+				signs += 1
+			elseif d:IsA("TextLabel") then
+				words ..= d.Text .. " "
+			end
+		end
+		check(signs >= 3 and string.find(words, "Iron Falcons", 1, true) and string.find(words, "LEVEL 1", 1, true), "its logo on the banners, its name on the wall, its level by the door", words)
+		check(h.level == 1 and h.nextAt == 15, "a new guild: level 1", h.level)
+		-- what they do together counts
+		for _ = 1, 15 do
+			S.guildDeed(P[1], 1)
+		end
+		local v = guild(1)
+		check(v.level == 2 and v.deeds == 15 and data(1).guild.deeds == 15, "fifteen deeds: level 2, and it is in the save", v.level)
+		data(1).guild.drawn -= 120
+		guild(1, "edit", { logo = with("emblem", "crown") })
+		local again = 0
+		for _, d in hall:GetDescendants() do
+			if d.Name == "GuildLogoSign" then
+				again += 1
+			end
+		end
+		check(again == signs, "a new logo goes up in the room they stand in, once", again .. " of " .. signs)
+		check(press(1, hall, "GuildExit") and (where(1) - street).Magnitude < 2 and body(1):GetAttribute("AtHome") == nil and not guild(1).inside, "out by the front door, onto the street they came from", where(1))
+		env.advance(4)
+		check(room("Guild hall") == nil, "an empty hall is put away")
+	end
+	atDoor(1)
+	check(guild(1, "hall", { part = "tower" }).ok == false and not guild(1).inside, "no tower before it is bought")
+	atDoor(1)
+	check(guild(1, "base").ok and life.money == 455 and life.flags.ownsGuildLodge == true, "the lodge is bought", life.money)
+	atDoor(1)
+	local before = life.money
+	check(guild(1, "tower").ok and life.money == before - 120 and life.flags.guildTower == true, "and the watchtower")
+	atDoor(1)
+	h = guild(1, "hall")
+	local lodge = room("Guild lodge")
+	check(h.ok and h.inHall == "lodge" and lodge ~= nil, "the lodge, when they have one", h.error)
+	if lodge then
+		life.mats = life.mats or {}
+		life.mats.crystals, life.flags.raidBrew = 5, nil
+		check(press(1, lodge, "GuildRefinery") and life.flags.raidBrew == true and life.mats.crystals == 1, "the still takes four crystals and packs a potion", life.mats.crystals)
+		press(1, lodge, "GuildRefinery")
+		check(life.mats.crystals == 1, "not twice")
+		body(1):PivotTo(roblox.CFrame.new(where(1) + V3.new(0, 60, 0)))
+		for _, d in lodge:GetDescendants() do
+			if d.Name == "GuildRefinery" then
+				life.flags.raidBrew = nil
+				life.mats.crystals = 9
+				d.Triggered:Fire(P[1])
+			end
+		end
+		check(life.mats.crystals == 9, "and never from far away")
+		check(press(1, lodge, "GuildDoor", "watchtower") and guild(1).inHall == "tower", "up the stairs to the watchtower")
+		local tower = room("Watchtower")
+		local board = nil
+		for _, d in tower and tower:GetDescendants() or {} do
+			if d.Name == "TowerWarBoard" then
+				board = d
+			end
+		end
+		check(board ~= nil and board.ActionText == "Guild wars", "the war table opens the guild wars")
+		-- a member finds the leader there; somebody else doesn't get in
+		atDoor(2)
+		check(guild(2, "hall", { part = "tower" }).inHall == "tower" and (where(2) - where(1)).Magnitude < 40, "a member walks into the same room")
+		atDoor(3)
+		check(guild(3, "hall", { part = "tower" }).ok == false, "somebody from outside doesn't")
+		check(press(1, tower, "GuildDoor", "lodge") and guild(1).inHall == "lodge", "and down again")
+		check(guild(1, "return").ok and (where(1) - street).Magnitude < 12 and not guild(1).inside, "RETURN TO STREET", where(1))
+		guild(2, "return")
+	end
+	life.flags.ownsGuildLodge, life.flags.guildTower = nil, nil
+	data(1).guild.drawn -= 120
+	guild(1, "edit", { logo = with("emblem", "wolf") })
+end
 local function away(i: number)
 	-- (gone from the city and from the server. A new join starts with no walk)
 	local off = S.handlers.hwWalk(P[i], env.sessions[i], { on = false })

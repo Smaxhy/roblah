@@ -334,7 +334,7 @@ function Unlocks.why(rule: any): string
 		return "Free"
 	end
 	if rule.crown then
-		return "Become " .. rule.crownName
+		return "Become the " .. rule.crownName
 	end
 	local parts = {}
 	if rule.rank then
@@ -366,7 +366,7 @@ function Unlocks.short(rule: any): string
 		return "Free"
 	end
 	if rule.crown then
-		return "Become " .. rule.crownName
+		return "Become the " .. rule.crownName
 	end
 	local way
 	if rule.rank then

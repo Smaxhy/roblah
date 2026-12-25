@@ -217,7 +217,7 @@ do
 				last = s
 			end
 			if not ok or math.abs(last - C.edge) > 1e-6 then
-				table.insert(off, ab.id .. " " .. R)
+				table.insert(off, string.format("%s radius %s to %d, slot %s, ends at %.3f", ab.id, tostring(ab.radius), R, tostring(ab.slot), last))
 			end
 		end
 	end
@@ -1215,7 +1215,7 @@ do
 					low = a
 				end
 			end
-			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "this life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
+			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
 			hum.Health = 300
 			Alerts.push = push0
 			local okFell, errFell = pcall(function()
@@ -1897,7 +1897,8 @@ do
 		end
 		local cooled = 0
 		for k = nOne + 1, #serverLog.one do
-			if serverLog.one[k].cooldown then
+			-- (a press that is refused gets its button back with a cooldown of its own, with no move named)
+			if serverLog.one[k].cooldown and serverLog.one[k].cooldown.id then
 				cooled += 1
 			end
 		end

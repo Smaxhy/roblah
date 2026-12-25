@@ -56,6 +56,20 @@ FxShipped.TEX = {
 }
 local TEX = FxShipped.TEX
 
+-- ── a colour stays a colour on any floor ──
+-- Light that is only added (LightEmission 1) burns out to white over a cream hall or a street at noon, and
+-- a strong Brightness does the same to the colour itself. So white heat is added, as ever, and a colour
+-- covers most of what is behind it at a brightness it survives. On a dark floor both look the same.
+local function depth(c: Color3): number
+	local top = max(c.R, c.G, c.B)
+	return if top > 0 then (top - min(c.R, c.G, c.B)) / top else 0
+end
+function FxShipped.mix(c0: Color3, c1: Color3?, bright: number): (number, number)
+	local k = clamp(((depth(c0) + depth(c1 or c0)) / 2 - 0.25) / 0.35, 0, 1)
+	return 1 - 0.68 * k, bright * (1 - k) + min(bright, 2) * k
+end
+local mix = FxShipped.mix
+
 -- each picture: how it is drawn. t = the texture; fit = its size against ours; long = drawn out along
 -- its way (Squash); n = how many cross in the middle (rays); k = the kind of plane
 local KIND: { [string]: any } = {
@@ -222,6 +236,16 @@ function FxShipped.warm()
 		end)
 	end)
 end
+-- whose it is, where the caller didn't say: yours, unless it is drawn for somebody else
+-- (client/CombatFx.asTheirs)
+local function whose(own: boolean?): boolean
+	-- (and while somebody else's is being drawn nothing passes for yours: a monster's blow used to mark
+	-- the ground as if you had struck it, and took your next move's room)
+	if own == nil or Watch.theirs then
+		return Watch.theirs ~= true
+	end
+	return own :: boolean
+end
 -- (yours always find room: others stop short of the cap)
 local function most(cap: number, own: boolean?): number
 	return if own == false then floor(cap * 0.65) else cap
@@ -231,12 +255,13 @@ local giveEmitter: (r: any) -> ()
 -- (it is full and it is your own blow: the oldest that isn't yours goes back for it)
 local giveUp: (kind: string) -> ()
 local function takeEmitter(own: boolean?, texture: string): any?
+	own = whose(own)
 	local h = home()
 	if h and own == true and nE >= caps.emitters then
 		giveUp("e")
 	end
 	if not h or nE >= most(caps.emitters, own) then
-		Watch.lost("an emitter")
+		Watch.lost((if own then "your own" else "somebody else's") .. " particles")
 		return nil
 	end
 	local r = table.remove(free(emitters, texture)) or newEmitter(h, texture)
@@ -247,12 +272,13 @@ local function takeEmitter(own: boolean?, texture: string): any?
 	return r
 end
 local function takeBeam(own: boolean?, texture: string?): any?
+	own = whose(own)
 	local h = home()
 	if h and own == true and nB >= caps.beams then
 		giveUp("b")
 	end
 	if not h or nB >= most(caps.beams, own) then
-		Watch.lost("a beam")
+		Watch.lost((if own then "your own" else "somebody else's") .. " beam")
 		return nil
 	end
 	local r = table.remove(free(beams, texture or "")) or newBeam(h, texture or "")
@@ -375,9 +401,13 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 	local ok = Watch.try("the picture " .. tex, function()
 		local pe = r.pe
 		pe.Color = ColorSequence.new(c0, c1)
-		pe.LightEmission = glowK
 		pe.LightInfluence = if dark or soft then 1 else 0
-		pe.Brightness = if dark or soft then 1 else clamp((o.bright or 1) * 1.3, 1, 8)
+		if dark or soft then
+			pe.LightEmission, pe.Brightness = glowK, 1
+		else
+			local le, br = mix(c0, c1, clamp((o.bright or 1) * 1.3, 1, 8))
+			pe.LightEmission, pe.Brightness = min(glowK, le), br
+		end
 		local fit = set.fit or D.fit or 1
 		-- (a long picture: as tall as its long side, drawn thin by Squash)
 		local long = set.long or 0
@@ -412,7 +442,7 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 	if os.clock() - r.born < FxShipped.WARM then
 		delay = max(delay, FxShipped.WARM)
 	end
-	local job = { kind = "e", r = r, t = 0, delay = delay, till = delay + life + 0.05, n = n, follow = o.follow, cf = set.cf, own = o.own }
+	local job = { kind = "e", r = r, t = 0, delay = delay, till = delay + life + 0.05, n = n, follow = o.follow, cf = set.cf, own = whose(o.own) }
 	if delay <= 0 then
 		job.out = true
 		Watch.try("Emit", r.pe.Emit, r.pe, n)
@@ -434,8 +464,8 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 	local ok = Watch.try("the picture " .. tex, function()
 		local bm = l.beam
 		bm.Color = ColorSequence.new(c0)
-		bm.LightEmission, bm.LightInfluence = 1, 0
-		bm.Brightness = clamp((o.bright or 1) * 1.3, 1, 8)
+		bm.LightInfluence = 0
+		bm.LightEmission, bm.Brightness = mix(c0, c1, clamp((o.bright or 1) * 1.3, 1, 8))
 		bm.Segments = 1
 		bm.CurveSize0, bm.CurveSize1 = 0, 0
 		bm.ZOffset = 0.4
@@ -449,14 +479,14 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 	local turn = math.rad(o.rot or 0)
 	local seen, tint = -1, c0
 	local aspect = o.aspect or 1
-	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = o.own, f = function(k, age)
+	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = whose(o.own), f = function(k, age)
 		local c = camera()
 		local d = way
 		if not d then
 			local a = turn + math.rad(tonumber(o.spin) or 0) * age
 			d = if c then c.RightVector * cos(a) - c.UpVector * sin(a) else V(1, 0, 0)
 		end
-		local size = max(0.02, at(o.size, k, 1) * fit)
+		local size = clamp(at(o.size, k, 1) * fit, 0.02, 10) -- (a Beam is never wider than ten studs)
 		local L = size * (if long then long else aspect)
 		local p = o.at + (if o.follow then o.follow() else Vector3.zero)
 		l.a.CFrame, l.b.CFrame = along(p - d * L / 2, d), along(p + d * L / 2, d)
@@ -472,6 +502,61 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 				tint = now
 				l.beam.Color = ColorSequence.new(now)
 			end
+		end
+	end })
+	return true
+end
+-- ── A BLADE OF LIGHT: the engine's soft glow drawn out from a to b and bent, thick in its middle, no edge
+-- anywhere (a plain Beam that wide is a flat plastic strip). o: a, b, w (its thickness as you see it), bend
+-- (how far its middle bows), life, delay, grow (it shoots out of a), fold (it leaves from a), move (it
+-- drifts), alpha, color, color1 (as it ends), bright, own ──
+function FxShipped.blade(o: any): boolean
+	local l = takeBeam(o.own, TEX.glow)
+	if not l then
+		return false
+	end
+	local life, delay = max(0.05, o.life or 0.3), max(0, o.delay or 0)
+	local c0, c1 = o.color or WHITE, o.color1 or o.color or WHITE
+	local ok = Watch.try("a blade of light", function()
+		local bm = l.beam
+		bm.Color = ColorSequence.new(c0)
+		bm.LightInfluence = 0
+		bm.LightEmission, bm.Brightness = mix(c0, c1, clamp(o.bright or 2, 1, 8))
+		bm.Segments = 10
+		bm.ZOffset = 0
+		bm.Transparency = NumberSequence.new(1)
+		bm.Enabled = true
+	end)
+	if not ok then
+		giveBeam(l)
+		return false
+	end
+	-- (the glow's own light sits in its middle two fifths, so it is laid out wider and longer than it reads)
+	local wide, bend, a0 = min((o.w or 1) * 4, 10), o.bend or V(0, 0, 0), o.alpha or 0.9
+	local seen, tint = -1, 0
+	add({ kind = "b", list = { l }, t = 0, delay = delay, life = life, till = delay + life, own = whose(o.own), f = function(k)
+		local from, to = o.a, o.b
+		if o.move then
+			from, to = from + o.move * k, to + o.move * k
+		end
+		local g = if o.grow then 1 - (1 - min(1, k * 4.5)) ^ 3 else 1
+		local f = if o.fold then clamp((k - 0.35) / 0.65, 0, 1) else 0
+		local s, e = from:Lerp(to, f), from:Lerp(to, g)
+		local way = e - s
+		local bow = bend * (4 / 3) * (g - f)
+		local d0, d1 = way / 3 + bow, way / 3 - bow
+		l.a.CFrame, l.b.CFrame = along(s - d0 * 1.4, d0), along(e + d1 * 1.4, d1)
+		l.beam.CurveSize0, l.beam.CurveSize1 = d0.Magnitude * 1.9, d1.Magnitude * 1.9
+		local w = wide * (0.7 + 0.3 * min(1, k * 6)) * (1 - k * 0.35)
+		l.beam.Width0, l.beam.Width1 = w, w
+		local v = 1 - a0 * (if k < 0.45 then 1 else 1 - ((k - 0.45) / 0.55) ^ 1.4)
+		if abs(v - seen) > 0.02 then
+			seen = v
+			l.beam.Transparency = NumberSequence.new(clamp(v, 0, 1))
+		end
+		if c1 ~= c0 and k - tint > 0.2 then
+			tint = k
+			l.beam.Color = ColorSequence.new(c0:Lerp(c1, k))
 		end
 	end })
 	return true
@@ -574,9 +659,12 @@ local function light(l: any, o: any, segs: number, c0: Color3?, c1: Color3?)
 	local bm = l.beam
 	bm.Color = ColorSequence.new(c0 or o.color or WHITE, c1 or c0 or o.color or WHITE)
 	local lit = not o.dark and (o.bright or 0) > 0
-	bm.LightEmission = if lit then 1 else 0
 	bm.LightInfluence = if o.dark then 1 else 0
-	bm.Brightness = if lit then clamp(o.bright * 1.3, 1, 8) else 1
+	if lit then
+		bm.LightEmission, bm.Brightness = mix(c0 or o.color or WHITE, c1 or c0 or o.color or WHITE, clamp(o.bright * 1.3, 1, 8))
+	else
+		bm.LightEmission, bm.Brightness = 0, 1
+	end
 	bm.Segments = segs
 	bm.Transparency = NumberSequence.new(1)
 	bm.Enabled = true
@@ -584,7 +672,7 @@ end
 local fitted: any = setmetatable({}, { __mode = "k" }) -- (how big each group was last laid out)
 local function group(o: any, list: { any }, life: number, f: (number, number) -> ())
 	local delay = max(0, o.delay or 0)
-	add({ kind = "b", list = list, t = 0, delay = delay, life = life, till = delay + life, f = f, own = o.own })
+	add({ kind = "b", list = list, t = 0, delay = delay, life = life, till = delay + life, f = f, own = whose(o.own) })
 end
 local function flatOne(tex: string, o: any, alpha: number?, set: any?): boolean
 	local n = frameOf(o)
@@ -643,7 +731,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * 0.5 * 0.93
-			local w = clamp(size * (D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
+			local w = clamp(size * (o.thick or D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
 			local mid = pos + (if o.follow then o.follow() else Vector3.zero)
 			local turn = a0 + math.rad(o.spin or 0) * age
 			local c = 4 / 3 * math.tan(span / 4) * r

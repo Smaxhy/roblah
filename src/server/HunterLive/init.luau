@@ -2949,7 +2949,16 @@ function HunterLive.install(S)
 			Npcs = Npcs, fx = fx, RANK_DMG = Scaling.allyDamage(), Abilities = Abilities, hurt = hurt, provoked = provoked,
 			-- (Charisma, and some builds: the Hunters beside this one hit harder)
 			allyOf = function(life: any): number
-				return if life then 1 + PW.sheet(life).effects.ally + (buildLive(life).ally or 0) else 1
+				-- (and someone known for being hard: they do as they're told. pack.ways)
+				local hard = life ~= nil and sim.pack.ways ~= nil and (sim.pack.ways.side(life, "heart")) < 0
+				return if life then 1 + PW.sheet(life).effects.ally + (buildLive(life).ally or 0) + (if hard then 0.05 else 0) else 1
+			end,
+			-- (how long it takes them to get this one back up: less for somebody kind)
+			liftTime = function(player: any): number
+				local session = S.sessions[player]
+				local life = session and lifeOf(session)
+				local side = if life and sim.pack.ways then (sim.pack.ways.side(life, "heart")) else 0
+				return if side > 0 then 0.75 elseif side < 0 then 1.15 else 1
 			end,
 			healPlayer = healPlayer,
 			playersNear = function(pos: Vector3, radius: number): { any }
@@ -3527,6 +3536,11 @@ function HunterLive.install(S)
 		end
 		mana.cur -= ab.mana
 		showMana(player, session)
+		-- (the move is on its way: only now is a blow still being drawn back let go of. A key that is
+		-- resting, or a move they can't pay for, leaves the swing alone)
+		if walking[player] then
+			Str.feint(walking[player], now0)
+		end
 		local learned = skillCount(life, class)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
@@ -4400,6 +4414,7 @@ function HunterLive.install(S)
 				spawnCharacter = spawnCharacter,
 				stopWalking = stopWalking,
 				strikePlayer = strikePlayer,
+				manaOf = manaOf, -- (what your life brings in can give Mana back: pack.carry)
 				dropCrystal = dropCrystal,
 				hurt = hurt, -- (DungeonTurns: a keg's burst is a blow of whoever kicked it)
 				fx = fx,
@@ -4929,7 +4944,6 @@ function HunterLive.install(S)
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
 				local tNow = os.clock()
-				Str.feint(w, tNow)
 				casterNow = player
 				castAbility(player, session, slot, type(data) == "table" and data.aim or nil)
 				casterNow = nil
@@ -6575,7 +6589,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

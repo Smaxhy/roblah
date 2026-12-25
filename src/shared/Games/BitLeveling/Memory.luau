@@ -309,6 +309,11 @@ function Memory.install(pack: any): any
 				if line then
 					m.allyAge = life.age
 					slot.ally = { n = x.n, k = x.k }
+					m.tape = { n = x.n, age = life.age } -- (and if you go in, they're in it: MemoryGates.draw)
+					-- (a door this life opened: the reason goes with it)
+					if x.why then
+						line = if x.k == "grudge" then string.format("%s is on the cordon, and won't look at you. Because %s.", x.who, x.why) else string.format("%s is already at the tape, with a coat on. Because %s.", x.who, x.why)
+					end
 					slot.tokens.gScene = if slot.tokens.gScene == "" then line else slot.tokens.gScene .. " " .. line
 					return line
 				end

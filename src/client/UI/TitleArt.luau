@@ -61,6 +61,7 @@ function TitleArt.build(parent: Instance, o: any): any
 		P = setmetatable({ deep = g:Lerp(P.near, 0.74), arm = g, pale = g:Lerp(white, 0.72), rim = g:Lerp(white, 0.3) }, { __index = P }) :: any
 	end
 	local frame = make("Frame", { Name = "Art", BackgroundColor3 = P.high, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, parent)
+	frame:SetAttribute("Drawn", true) -- (a picture made of plain shapes: tests count its pieces, not its words)
 	art.frame = frame
 	local calm = false
 	pcall(function()

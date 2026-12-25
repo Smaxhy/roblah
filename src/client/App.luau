@@ -1561,6 +1561,7 @@ function App.start()
 		end
 	end
 
+	ctx.unlockedMoment = unlockedMoment
 	local function applyInner(res)
 		if res.meta then
 			state.meta = res.meta
@@ -2802,6 +2803,15 @@ function App.start()
 				return require(UI:WaitForChild("R6Creator", 5)) :: any
 			end)
 			if ok and type(Creator) == "table" then
+				-- (a Monarch's outfit put on or off: the life's screens draw it at once)
+				ctx.crownWorn = function(worn: any)
+					local life = state.life
+					if life and life.appearance then
+						life.appearance.crown = if type(worn) == "string" then worn else nil
+						hud:setLife(life)
+						side:setLife(life)
+					end
+				end
 				Creator.onSaved = function(look: any)
 					local life = state.life
 					if life and life.appearance then
@@ -4264,6 +4274,13 @@ end
 					{ text = question.buttons[1].label, onClick = question.buttons[1].onClick },
 				},
 			})
+		end
+		-- (a Monarch's outfit put on or off; a set that came with a rank between two life actions)
+		if payload.crownWorn ~= nil and ctx.crownWorn then
+			pcall(ctx.crownWorn, payload.crownWorn)
+		end
+		if payload.unlocked and not payload.applyAll and Theme.isHunter() then
+			pcall(ctx.unlockedMoment, payload.unlocked)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then
