@@ -291,6 +291,21 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end
 	-- the drawn picture behind it all, from the first frame until the place stands
 	local art: any = nil
+	-- WHO STANDS THERE WITHOUT A SAVED LOOK: with a life it is always somebody, lit, in their class's
+	-- clothes; the dark shape is only for who has never lived
+	local function somebody(): any
+		if not env.hasLife then
+			return nil
+		end
+		local at = handle.lastAp or env.ap or (life and life.appearance) or {}
+		local ap: any = { rank = at.rank or 0, class = at.class, gear = at.gear, age = life and life.age }
+		pcall(function()
+			local Looks = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter.Looks) :: any
+			ap.r6 = Looks.applyPreset(Looks.DEFAULT, if at.class then (if at.class == "tanker" then "tank" else tostring(at.class)) .. "_c" else "")
+		end)
+		return ap
+	end
+
 	local function picture(E: Vector2, tall: boolean, spot: any)
 		if art then
 			art.destroy()
@@ -315,7 +330,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			ap.age = life and life.age
 			art.setWho(ap)
 		elseif not env.waitLook then
-			art.setWho(nil)
+			art.setWho(somebody())
 		end
 	end
 
@@ -1048,9 +1063,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 	end
 	if env.waitLook then
 		-- (who you were is on its way; if it doesn't come, the one you could be)
-		task.delay(5, function()
+		task.delay(if env.hasLife then 2 else 5, function()
 			if alive and art and not handle.lastLook then
-				art.setWho(nil)
+				art.setWho(somebody())
 			end
 		end)
 	end

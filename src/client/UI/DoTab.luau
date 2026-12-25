@@ -676,6 +676,12 @@ local function card(parent: Instance, order: number, opts)
 			Parent = btn,
 		})
 	end
+	if flat and enabled and opts.onClick then
+		-- (it is a button: the same chevron every row that leads somewhere has)
+		local ch = Kit.chevron(btn, 12, C.faint, "right", 3)
+		ch.AnchorPoint, ch.Position = Vector2.new(1, 0.5), UDim2.new(1, 2, 0.5, if opts.odds then 8 else 0)
+		rightW = math.max(rightW, 22)
+	end
 	-- the words: name, one line, chips
 	local col = new("Frame", {
 		Name = "Words",
@@ -756,7 +762,11 @@ local function card(parent: Instance, order: number, opts)
 	if opts.tipBody and opts.tipBody ~= "" then
 		Tip.attach(btn, opts.name, opts.tipBody)
 	end
-	if enabled and opts.onClick then
+	if flat and enabled and opts.onClick then
+		Motion.attach(btn, { press = 0.98 })
+		Kit.lit(btn)
+		btn.Activated:Connect(opts.onClick)
+	elseif enabled and opts.onClick then
 		Motion.attach(btn, { press = 0.97 })
 		btn.MouseEnter:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })

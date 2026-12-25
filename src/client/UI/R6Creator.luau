@@ -108,9 +108,11 @@ function Creator.close()
 		end)
 	end
 	table.clear(conns)
-	if open then
-		open:Destroy()
-		open = nil
+	-- (whoever held it may have gone already)
+	local was = open
+	open = nil
+	if was then
+		pcall(was.Destroy, was)
 	end
 end
 

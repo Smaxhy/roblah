@@ -1483,6 +1483,55 @@ function Kit.cityLine(o: any): any
 	return line
 end
 
+-- WHAT A ROW WITHOUT A BOX SAYS BACK: under the mouse or a pad's focus its ground comes up and its
+-- chevron is bright; held down, both at once and brighter. Light only: it keeps its size and place.
+function Kit.lit(b: any, o: any?)
+	local opts = o or {}
+	local rest, clear = opts.rest or C.panelHi, opts.clear or 1
+	local white = Color3.new(1, 1, 1)
+	local over, down = false, false
+	local function show(t: number)
+		Kit.tween(b, t, {
+			BackgroundColor3 = if down then rest:Lerp(white, 0.16) elseif over and clear < 1 then rest:Lerp(white, 0.06) else rest,
+			BackgroundTransparency = if down or over then 0 else clear,
+		})
+		local ch = b:FindFirstChild("Chevron")
+		if ch then
+			for _, bar in ch:GetDescendants() do
+				if bar:IsA("Frame") then
+					bar.BackgroundColor3 = if down or over then C.text else C.faint
+				end
+			end
+		end
+	end
+	local function set(o2: boolean?, d: boolean?, t: number)
+		return function()
+			if o2 ~= nil then
+				over = o2
+			end
+			down = d == true
+			show(t)
+		end
+	end
+	b.MouseEnter:Connect(function()
+		-- (a phone's tap sends it too: no light that stays behind)
+		if not Motion.touchOnly() then
+			set(true, false, 0.08)()
+		end
+	end)
+	b.MouseLeave:Connect(set(false, false, 0.14))
+	b.SelectionGained:Connect(set(true, false, 0.08))
+	b.SelectionLost:Connect(set(false, false, 0.14))
+	b.MouseButton1Down:Connect(set(nil, true, 0.04))
+	b.MouseButton1Up:Connect(set(nil, false, 0.14))
+	-- (a finger that slides away to scroll lets go too)
+	b.InputEnded:Connect(function(input: any)
+		if down and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			set(nil, false, 0.14)()
+		end
+	end)
+end
+
 -- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
@@ -1571,25 +1620,7 @@ function Kit.row(o: any): GuiObject
 		b.AutoButtonColor = false
 		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.98, sound = o.sound })
 		if enabled then
-			local rest = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi
-			local clear = if flat and not o.selected then 1 else 0
-			local function over(on: boolean)
-				Kit.tween(b, if on then 0.1 else 0.14, { BackgroundColor3 = if on and not flat then C.panelHi:Lerp(Color3.new(1, 1, 1), 0.06) elseif on then rest:Lerp(Color3.new(1, 1, 1), if o.selected then 0.06 else 0) else rest, BackgroundTransparency = if on then 0 else clear })
-			end
-			b.MouseEnter:Connect(function()
-				over(true)
-			end)
-			b.MouseLeave:Connect(function()
-				over(false)
-			end)
-			if flat then
-				b.SelectionGained:Connect(function()
-					over(true)
-				end)
-				b.SelectionLost:Connect(function()
-					over(false)
-				end)
-			end
+			Kit.lit(b, { rest = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi, clear = if flat and not o.selected then 1 else 0 })
 			b.Activated:Connect(function()
 				Motion.run(b, o.onClick, { cooldown = o.cooldown })
 			end)

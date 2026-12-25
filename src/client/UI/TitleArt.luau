@@ -245,11 +245,11 @@ function TitleArt.build(parent: Instance, o: any): any
 				local dark = ap == nil
 				if dark then
 					-- (nobody yet: the shape of somebody who has come far)
-					ap = { rank = 4, class = "fighter", gear = { weapon = "w_assoc_longsword_3" }, r6 = { hair = "k_messy", back = "long_scarf" } }
+					ap = { rank = 4, class = "fighter", gear = { weapon = "w_assoc_longsword_3" }, r6 = { hair = "k_messy", back = "none" } }
 					pcall(function()
 						local Looks = require((game:GetService("ReplicatedStorage") :: any).LifeSim.Hunter.Looks) :: any
 						local base = Looks.applyPreset(Looks.DEFAULT, "fighter_c")
-						base.hair, base.back = "k_messy", "long_scarf"
+						base.hair, base.back = "k_messy", "none"
 						ap.r6 = base
 					end)
 				end
@@ -271,15 +271,17 @@ function TitleArt.build(parent: Instance, o: any): any
 				-- (the whole body, a little from below: they are somebody. The one who isn't yet looks
 				-- into the Gate, away from you)
 				local h = math.max(info.height, 4)
+				-- (the shape is seen from far off and low: both its feet are on the step)
+				cam.FieldOfView = if dark then 12 else 24
 				local half = math.tan(math.rad(cam.FieldOfView / 2))
 				local dist = h * 1.34 / (2 * half)
 				art.far = dist
 				local mid = Vector3.new(0, h * (1.17 - 0.67), 0)
 				local a = math.rad(if dark then 136 elseif tall then -14 else 16)
-				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * 0.03, -math.cos(a) * dist), mid)
+				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * (if dark then 0.35 else 0.03), -math.cos(a) * dist), mid)
 				local Pose = client("FigurePose")
 				-- (the shape holds its blade out to the side, where it can be seen)
-				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { ra = { 2, 24, 0 }, aim = { -40, 1, -102 } } else nil)
+				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { root = { 0, 8, 0, 0, 0 }, legs = { 0, 0, 5, 5 }, ra = { 2, 24, 0 }, aim = { -40, 1, -102 } } else nil)
 				if dark then
 					rimsOf(model, info, pose)
 					shape(model, P.shape)
