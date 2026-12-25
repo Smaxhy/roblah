@@ -31,7 +31,11 @@ Inside a group everything **adds**. Past a group's knee each further point is wo
 | MOMENT | auras, the upgraded form, rage, a full MP bar | 0.4 | +0.4 |
 | TARGET | marked, broken, combos, backstab, finisher, Executioner, Bane, Gatebreaker | 0.5 | +0.7 |
 
-One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there and can never reach twice it. An A-rank's ultimate can never pass 76,000 (97,000 with SS+).
+One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there and can never reach twice it. How much of the ceiling a blow has goes by its kind (`Scaling.WEIGHT`): a plain one 0.4, Q and E 0.5, R and T 0.65, an ultimate 1.7.
+
+**No single hit of an A-rank passes 100,000.** An A-rank's ultimate has 1.1 of the ceiling, and whatever is stacked (SSS+, a form lent, buffs, a broken boss) it stops at 99,000 (`Scaling.RANKED_MOST`). `scaling_check` casts every move an A-rank can put on the bar, on the live server, with all of that on, and fails if one goes over. Without those two numbers the hardest was 181,000.
+
+**Ultimates** (`Abilities.ULT`) hit 1.7 times as hard as before, over up to twice the floor. The bosses of a rank still take more than eight of them.
 
 ## Targets, and where they stand
 
@@ -113,6 +117,8 @@ Before, a weapon counted up to a cap a perfect one had long passed, so levels di
 ## Bosses out in the world
 
 A world boss, the lord of an island, an invasion's generals and the voice behind them, and the Hunt's quarry share one rule (`Scaling.OPEN`, `WorkKit.fit`). Their Health is a time: about six and a half minutes for five typical Hunters of the boss's rank, four for ten or more. It counts who is really fighting (anyone whose blow landed in the last 30 seconds; an NPC squad is half a Hunter; a Hunter under the boss's rank counts for what they are worth) and goes up or down as they come and go, at the same share of Health left. It is never set for fewer than four, or two for one of an invasion's three generals. Time limits were raised to fit: 13 minutes for a world boss and the last fight of the invasion, 20 for the Hunt, 25 for an invasion; an island stays open 50. The point a general stands on now wears down more slowly, or it would fall long before the general could.
+
+**No boss takes its own Health back.** An island's lord used to drink a tenth of it when a crew failed to hold three places at once; now it goes wild for 14 seconds (`Scaling.ISLAND.frenzy`): its blows and marks hit 1.3 times as hard, and the next one comes after 0.7 of the time. A full crew of typical S-ranks still wins an island about one time in eight, a prepared one about two in five (`tests/island_hard_check`).
 
 ## Before
 

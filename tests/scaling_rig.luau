@@ -260,6 +260,11 @@ function Rig.new(opts: any?): any
 			env.flush()
 			player.Character = nil
 		end
+		-- (nothing of the last Hunter's stays on this one: the longest buff there is, Focus, stacks and
+		-- cooldowns all run out first; rig.hardest leaves every one of them on)
+		for _ = 1, 16 do
+			env.tick(3)
+		end
 		env.setLife(1, life)
 		local r = S.handlers.hwWalk(player, session, { on = true })
 		assert(r and r.ok, tostring(r and r.error))
