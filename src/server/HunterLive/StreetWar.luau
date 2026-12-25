@@ -346,9 +346,10 @@ end
                 local first=not l.flags[key]
                 l.flags[key]=true
                 local amount=(if first then 28 else 6)+math.min(5,ev.saved or 0)*2
+                local had=L.S.opened.have(l)
                 L.Forge.gain(l,amount,ev.rank,if first then 1 else 0)
                 l.flags["lineReport"..ev.chapter]=ev.story.ending
-                Kit.grant(L,p,{log=ev.title.." • "..ev.story.ending},ev.title.." • +"..amount.." crystals")
+                Kit.grant(L,p,{log=ev.title.." • "..ev.story.ending},nil,nil,{title=string.upper(ev.title),what="gift",rank=ev.rank},had)
             end
         end
     end

@@ -1566,6 +1566,10 @@ function App.start()
 		if res.dailyGoals then
 			state.dailyGoals = res.dailyGoals
 		end
+		if type(res.opened) == "table" then
+			Notices.opened(res.opened)
+			res.opened = nil
+		end
 		for _, d in res.dailyDone or {} do
 			Celebrate.banner(ctx, toastColumn, { title = if d.bonus then "Daily bonus" else "Daily goal done", sub = d.text, color = Theme.tint.blue, notice = "small" })
 		end
@@ -2130,10 +2134,15 @@ function App.start()
 					state.meta = res.meta
 					side:setMeta(state.meta)
 				end
+				if type(res.opened) == "table" then
+					Notices.opened(res.opened)
+					res.opened = nil
+				else
+					Celebrate.banner(ctx, toastColumn, { title = "Code redeemed", sub = res.toast or "", color = CELEBRATIONS.purchase.color })
+				end
 				if res.life then
 					applyResponse(res)
 				end
-				Celebrate.banner(ctx, toastColumn, { title = "Code redeemed", sub = res.toast or "", color = CELEBRATIONS.purchase.color })
 			end
 			if after then
 				after(res)
@@ -4179,6 +4188,10 @@ end
 		end
 		if payload.noticeEnd then
 			Notices.finish(payload.noticeEnd)
+		end
+		-- (a chest, a box, a gift opened: what was in it, at once)
+		if type(payload.opened) == "table" then
+			Notices.opened(payload.opened)
 		end
 		if payload.toast and not payload.gateAlert and not (payload.celebrate and CELEBRATIONS[payload.celebrate]) then
 			-- (an older server line: a warning or a danger is worth waiting for, the rest is only

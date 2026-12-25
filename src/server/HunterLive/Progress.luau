@@ -848,11 +848,12 @@ function Progress.install(L: any): any
 		local B = bonusesOf(session)
 		return math.max(0, 1 + B.crystal)
 	end
-	function P.cache(player: Player, session: any, _rank: number)
+	function P.cache(player: Player, session: any, _rank: number): number -- (the mana shards it had)
 		local st = stateOf(session)
 		bump(st, "caches")
 		st.shards = math.min(1e7, st.shards + Progression.SHARDS.cache)
 		grant(player, session, XP.cache, "cache")
+		return Progression.SHARDS.cache
 	end
 	function P.help(player: Player, session: any)
 		local st = stateOf(session)

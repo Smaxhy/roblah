@@ -1078,16 +1078,17 @@ function Admin.install(S)
 
 	-- (BitLeveling) a good chest of a grade, opened for them: money, a weapon of two stars or more,
 	-- the Forge's spoils (Engine/HunterWorld.chestResult)
-	function lifeOps.chest(life, a)
+	function lifeOps.chest(life, a, who)
 		local HW = S.Engine.HunterWorld
 		if not (HW and HW.chestResult and Content.hunterWorld) then
 			return nil, "This game has no chests."
 		end
-		local report = sim.newReport()
-		local result = HW.chestResult(tonumber(a.grade) or 3)
-		sim:applyResult(life, result, report)
-		local label = HW.lootLabel(report)
-		return report, nil, string.format("Chest: %s%s.", S.Engine.Money.say(result.money), if label then ", " .. label else "")
+		local report, had = sim.newReport(), S.opened.have(life)
+		sim:applyResult(life, HW.chestResult(tonumber(a.grade) or 3), report)
+		if who and who.player then
+			S.opened.tell(who.player, life, had, { title = "CHEST OPENED", rank = tonumber(a.grade) or 3, report = report })
+		end
+		return report, nil, "Chest opened."
 	end
 
 	function lifeOps.condition(life, a)
