@@ -2754,7 +2754,7 @@
 "joints": 13
 },
 "mid_ruin": {
-"tris": 6143,
+"tris": 6268,
 "meshes": 30,
 "blocks": 31,
 "joints": 15
@@ -3228,7 +3228,7 @@
 "joints": 12
 },
 "tb_warcamp": {
-"tris": 10004,
+"tris": 9872,
 "meshes": 28,
 "blocks": 30,
 "joints": 12
