@@ -2133,11 +2133,13 @@ local STATES = {
 		end,
 		run = function(h)
 			h.closeSheets()
-			-- (what a boss's hoard gives: the one summary, with the weapon's picture)
+			-- (what a boss's hoard gives: the one pop-up, with the weapon's picture)
 			h.ui("Alerts").clear()
-			h.ui("CityBag").reward(nil, { big = true, gearId = "w_frostwall_3", item = "Frostwall Pavise", money = 240, crystals = 6, potion = true })
-			h.wait(2.4)
-			h.wait(0.1)
+			h.ui("ChestPop").show({
+				title = "THE BOSS'S HOARD", what = "hoard", rank = 3, money = 240, crystals = 6, shards = 0, potions = 1, n = 1,
+				list = { { kind = "item", id = "w_frostwall_3", name = "Frostwall Pavise", rank = 3, stars = 3, n = 1, line = "C-rank shield.", better = true } },
+			})
+			h.wait(1.4)
 		end,
 	},
 	{

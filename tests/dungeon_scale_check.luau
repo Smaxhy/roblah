@@ -668,7 +668,8 @@ do
 		standIn(player, room)
 		step(1)
 		local boss = inst.boss
-		check(room.kind == "boss" and boss and not boss.mid and boss.phases >= TUNE.BOSS_PHASES[4], string.format("the boss room wakes with its boss, %s phases (at least %d at B)", tostring(boss and boss.phases), TUNE.BOSS_PHASES[4]))
+		local due = Loader.require(shared.Hunter.Scaling).EASE.normal.phases[4]
+		check(room.kind == "boss" and boss and not boss.mid and boss.phases >= due, string.format("the boss room wakes with its boss, %s phases (at least %d at B on Medium)", tostring(boss and boss.phases), due))
 		local cine = nil
 		for _, d in sentSince(nB, "cine") do
 			if d.kind == "bossIntro" then

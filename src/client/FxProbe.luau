@@ -110,7 +110,7 @@ function FxProbe.look(): any
 					end
 				end
 			elseif d:IsA("BasePart") then
-				if d.Transparency < 0.95 then
+				if d.Transparency < 0.95 and not d:GetAttribute("OfLight") then
 					local p, s = seen(d.Position)
 					if p and p.X > 0 and p.X < view.X and p.Y > 0 and p.Y < view.Y then
 						local z = d.Size

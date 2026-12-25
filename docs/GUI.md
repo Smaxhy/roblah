@@ -303,6 +303,15 @@ draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for 
   again. All of it is what your life holds now less what it held going in (`server/HunterLive/ClearHaul`),
   so nothing can be missed and nothing is added up twice. A picture that fails leaves the same facts in
   words.
+- **Everything you open says what was in it**, in one and the same pop-up (`UI/ChestPop`, through
+  `Notices.opened`): hall chests, the boss's hoard, the rare caches, weapon boxes, a find in a crystal, an
+  island's chests and pay-out, first pick after a hunt, event prizes, gift codes, the day's three goals. The
+  server counts the bag before and after (`server/Opened`, `shared/Hunter/Opened`) and sends it as the lid
+  goes. Safe: near the middle, a bit above, the best of it big on its rank's colour, one line, EQUIP when it
+  beats what you wear, the rest and the numbers under it; a press closes it, or 5 to 9 seconds. In a fight, a
+  monster within 60 studs, a scene or a plate: one small line high up (`HudSlots.prize`), 2.5 seconds, only
+  EQUIP takes a press. The next chest joins the one that is up. The small lines at the side are for what you
+  pick off the floor; nothing is said in both. (`tests/chest_popup_check` opens each kind.)
 - The city's life (a Gate somewhere, a surge, the news) is never on the screen: it is on the News page
   (city menu, or MORE in a life), and a small dot says there is something new.
 - The middle of the screen is for four things: death, a rank-up, a class upgrade, a Gate cleared.

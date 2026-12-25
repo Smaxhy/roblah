@@ -114,7 +114,7 @@ function DailyGoals.bump(profile: any, day: number, event: string, n: number?): 
 		if all then
 			st.bonusPaid = true
 			pay(profile, DailyGoals.BONUS)
-			table.insert(paid, { text = DailyGoals.BONUS.word .. ".", bonus = true })
+			table.insert(paid, { text = DailyGoals.BONUS.word .. ".", bonus = true, got = { { name = "Mana", n = DailyGoals.BONUS.glow }, { name = "Family name roll", n = DailyGoals.BONUS.rolls } } })
 		end
 	end
 	return paid

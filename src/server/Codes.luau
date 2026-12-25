@@ -145,6 +145,26 @@ function Codes.install(S)
 		return nil
 	end
 
+	-- a code's grants in words: { { name, n } }
+	local function said(grants: any): { any }
+		local names = { lunacy = meta.premiumName or "Crystals", light = meta.glowName or "Mana", rolls = "Family name rolls", premiumRolls = "Best family name rolls" }
+		local out = {}
+		for _, key in grants or {} do
+			local kind, rest = string.match(key, "^([%w_]+):(.+)$")
+			local n = tonumber(rest)
+			if kind and names[kind] and n then
+				table.insert(out, { name = names[kind], n = n })
+			elseif kind == "boost" then
+				table.insert(out, { name = "A boost for this life", n = 1 })
+			elseif kind and rest then
+				-- (a look: "hairColor:tidesilver" is "Hair color, tidesilver")
+				local word = string.lower(string.gsub(kind, "%u", " %0"))
+				table.insert(out, { name = string.upper(string.sub(word, 1, 1)) .. string.sub(word, 2) .. ", " .. string.gsub(rest, "[_:]", " "), n = 1 })
+			end
+		end
+		return out
+	end
+
 	local tries = {} -- [userId] = { n, since }
 	function S.handlers.redeemCode(player, session, payload)
 		local t = tries[player.UserId]
@@ -175,6 +195,10 @@ function Codes.install(S)
 		if report and data.life then
 			res.life = S.sim:view(data.life)
 			res.entries = report.entries
+		end
+		-- (what the gift was, thing by thing: the same pop-up a chest has)
+		if S.opened then
+			res.opened = S.opened.gift("GIFT", said(def.grants))
 		end
 		return res
 	end

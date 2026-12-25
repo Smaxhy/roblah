@@ -74,7 +74,7 @@ return function(L,Kit,spawn,street)
             end
             return kind=="responder" and p.fighter and not p.dungeon
         end
-        if L.tuneMob then L.tuneMob(m,E.near(ev.at,165),ev.rank) end
+        if L.tuneMob then L.tuneMob(m,ev.rank) end
         if chief then
             m.lineNineBoss=true
             m.hum.MaxHealth*=6+math.min(7,#E.near(ev.at,140))*2.2
@@ -346,9 +346,10 @@ end
                 local first=not l.flags[key]
                 l.flags[key]=true
                 local amount=(if first then 28 else 6)+math.min(5,ev.saved or 0)*2
+                local had=L.S.opened.have(l)
                 L.Forge.gain(l,amount,ev.rank,if first then 1 else 0)
                 l.flags["lineReport"..ev.chapter]=ev.story.ending
-                Kit.grant(L,p,{log=ev.title.." • "..ev.story.ending},ev.title.." • +"..amount.." crystals")
+                Kit.grant(L,p,{log=ev.title.." • "..ev.story.ending},nil,nil,{title=string.upper(ev.title),what="gift",rank=ev.rank},had)
             end
         end
     end

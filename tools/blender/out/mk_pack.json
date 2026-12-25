@@ -2621,6 +2621,12 @@
 "blocks": 30,
 "joints": 12
 },
+"mid_funfair": {
+"tris": 3597,
+"meshes": 13,
+"blocks": 31,
+"joints": 9
+},
 "mid_giant": {
 "tris": 4280,
 "meshes": 21,
@@ -2644,6 +2650,12 @@
 "meshes": 26,
 "blocks": 30,
 "joints": 13
+},
+"mid_hourglass": {
+"tris": 4665,
+"meshes": 21,
+"blocks": 31,
+"joints": 12
 },
 "mid_ice": {
 "tris": 4224,
@@ -2717,11 +2729,29 @@
 "blocks": 30,
 "joints": 12
 },
+"mid_nightschool": {
+"tris": 4055,
+"meshes": 19,
+"blocks": 29,
+"joints": 10
+},
+"mid_observatory": {
+"tris": 3597,
+"meshes": 14,
+"blocks": 27,
+"joints": 4
+},
 "mid_obsidian": {
 "tris": 5439,
 "meshes": 25,
 "blocks": 29,
 "joints": 11
+},
+"mid_opera": {
+"tris": 5251,
+"meshes": 16,
+"blocks": 29,
+"joints": 9
 },
 "mid_quarry": {
 "tris": 2835,
@@ -2836,6 +2866,12 @@
 "meshes": 27,
 "blocks": 29,
 "joints": 11
+},
+"mid_wreck": {
+"tris": 3800,
+"meshes": 17,
+"blocks": 30,
+"joints": 13
 },
 "mount_royal_stag": {
 "tris": 3650,
@@ -3023,6 +3059,12 @@
 "blocks": 29,
 "joints": 11
 },
+"tb_funfair": {
+"tris": 7491,
+"meshes": 16,
+"blocks": 29,
+"joints": 8
+},
 "tb_giant": {
 "tris": 5589,
 "meshes": 21,
@@ -3046,6 +3088,12 @@
 "meshes": 24,
 "blocks": 31,
 "joints": 15
+},
+"tb_hourglass": {
+"tris": 6217,
+"meshes": 20,
+"blocks": 29,
+"joints": 10
 },
 "tb_ice": {
 "tris": 5633,
@@ -3119,11 +3167,29 @@
 "blocks": 31,
 "joints": 13
 },
+"tb_nightschool": {
+"tris": 4045,
+"meshes": 14,
+"blocks": 29,
+"joints": 8
+},
+"tb_observatory": {
+"tris": 6487,
+"meshes": 18,
+"blocks": 29,
+"joints": 10
+},
 "tb_obsidian": {
 "tris": 6886,
 "meshes": 27,
 "blocks": 30,
 "joints": 12
+},
+"tb_opera": {
+"tris": 6612,
+"meshes": 17,
+"blocks": 30,
+"joints": 10
 },
 "tb_quarry": {
 "tris": 5728,
@@ -3232,6 +3298,12 @@
 "meshes": 28,
 "blocks": 31,
 "joints": 12
+},
+"tb_wreck": {
+"tris": 9418,
+"meshes": 20,
+"blocks": 33,
+"joints": 13
 },
 "trial_boss": {
 "tris": 3077,

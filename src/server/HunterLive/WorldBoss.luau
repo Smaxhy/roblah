@@ -238,7 +238,7 @@ function WorldBoss.kind(E: any, L: any): any
 					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 					if r and h and h.Health > 0 and inside(shape, ground, o, r.Position) and not (o.struck and o.struck[p]) then
                         if o.struck then o.struck[p]=true end
-						local took = L.strikePlayer(ev.proxy, p, h.MaxHealth * share * mult)
+						local took = L.strikePlayer(ev.proxy, p, h.MaxHealth * share * mult * (if ev.proxy.open then ev.proxy.open.ease else 1))
 						if took > 0 then
 							hit = true
 							if status and L.applyStatus then
@@ -806,7 +806,7 @@ function WorldBoss.kind(E: any, L: any): any
 		if dz and tonumber(dz.bossHp) then
 			ev.dangerHp = tonumber(dz.bossHp) :: number
 		end
-		-- (a crowd's fight: by who is really fighting it, counted again as they come and go)
+		-- (a crowd's fight: by how many start it, and then it stays as it is)
 		require(script.Parent.WorkKit).fit(L, ev.proxy, { rank = ev.rank, near = E.near(ev.home, 220), times = ev.dangerHp * (if ev.enchanted then 1.3 else 1) * cfg.hpPerDmg / 700 })
 		ev.maxHp = ev.hum.MaxHealth
 		table.insert(Npcs.monsters, ev.proxy)

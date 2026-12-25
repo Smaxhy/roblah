@@ -307,7 +307,8 @@ function HunterLive.install(S)
 	end
 	-- a wearable found in a walked Gate (kind "chest" or "boss"; the odds are on the gear page)
 	local wearRng = Random.new()
-	local function wearFound(player: Player, session: any, life: any, kind: string, inst: any)
+	-- (into: a chest's own report. Its pop-up names the piece, so no line of its own)
+	local function wearFound(player: Player, session: any, life: any, kind: string, inst: any, into: any?)
 		if not Wear or type(life) ~= "table" or not life.alive then
 			return
 		end
@@ -327,7 +328,9 @@ function HunterLive.install(S)
 		sim:giveGear(life, id, extra)
 		buildCache[life] = nil
 		local line = extra[1] and extra[1].text
-		if line then
+		if into then
+			table.insert(into.entries, extra[1])
+		elseif line then
 			S.pushTo(player, { toast = line })
 		end
 	end
@@ -2286,7 +2289,8 @@ function HunterLive.install(S)
             if amount > 0 then w.lastMonsterHit = now end
             -- (nobody at full Health falls to one; a guard up takes its share off a killing string's bite too)
             local bite = m.bite and m.bite * (if blocked then (if tanker then 0.35 else 0.5) else 1) * math.max(0.5, guardOf(victim))
-            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank))))
+            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank, m.ease))))
+            if h.Health >= h.MaxHealth * 0.97 then w.fullAt = now end
         end
 		-- (a counter, a shell, a plate: server/HunterLive/Plays)
 		if PW.plays and m and amount > 0 then
@@ -2309,6 +2313,10 @@ function HunterLive.install(S)
 				return 0
 			end
 		end
+        -- (nobody goes from full to nothing in a moment: Scaling.FULL_FOR; not on Extreme)
+        if w and m and m.ease and amount >= h.Health and now - (w.fullAt or -99) < Scaling.FULL_FOR then
+            amount = math.max(0, h.Health - math.max(1, h.MaxHealth * 0.02))
+        end
         if S.testing then amount = S.testing.struck(victim, amount, h) end -- (the mod menu: never die)
         -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
         -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
@@ -2673,6 +2681,10 @@ function HunterLive.install(S)
                 end
             end
         end
+		-- (together you hit harder: Scaling.TOGETHER)
+		if striker and m.dungeon and not exact and D and D.others then
+			amount *= Scaling.together(D.others(striker))
+		end
 		-- (every bonus against this foe, added; then the ceiling one blow has, by rank)
 		if not exact then
 			amount *= Scaling.target(target)
@@ -4403,7 +4415,7 @@ function HunterLive.install(S)
 			end })
 			D = Dungeon.install({
 				haul = Haul,
-                tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
+                tuneMob=require(script.MobRank),
 				-- (what a Hunter Level gave for good: Hunter/Milestones)
 				perk = function(player: Player, id: string): boolean
 					return PW.perk(S.sessions[player], id)
@@ -4564,7 +4576,7 @@ function HunterLive.install(S)
 				end
 			end,
 				-- (a chest opened in a Gate: the bounty board counts it; the Forge gets its crystals)
-				onChest = function(player: Player, session: any)
+				onChest = function(player: Player, session: any, report: any?)
 					if Prog and Prog.chest then
 						Prog.chest(player, session)
 					end
@@ -4575,11 +4587,8 @@ function HunterLive.install(S)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
 						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
-						if core then
-							S.pushTo(player, { toast = "The chest held " .. (if r == 1 or r >= 5 then "an " else "a ") .. HW.rankLetter(r) .. "-rank monster core, for the Forge." })
-						end
 						-- (builds) and maybe a wearable
-						wearFound(player, session, clife, "chest", inst)
+						wearFound(player, session, clife, "chest", inst, report)
 					end
 				end,
 			})
@@ -5650,21 +5659,22 @@ function HunterLive.install(S)
 			c:Destroy()
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
+		local inside = if D then D.of(player) else nil
+		if inside and (isWeapon or inGate) then
+			D.haulNews(inside, player) -- (what came before this keeps its own small line)
+		end
+		local had = S.opened.have(life)
 		if isWeapon then
-			if Prog then
-				Prog.cache(player, session, rank)
-			end
+			local shine = if Prog then Prog.cache(player, session, rank) else 0
 			if D and D.gained then
 				D.gained(player, "weapon", nil, rank) -- (group)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
-            local reward={fx="bagReward",cache=true,summary="Check Inventory for your gear"}
-            for _,e in report.entries or {} do
-                if e.gearId then reward.gearId=e.gearId reward.item=sim.pack.gear[e.gearId].name end
-                if e.text and e.text:find("broker paid",1,true) then reward.summary=e.text reward.sold=true end
-            end
-            event:FireClient(player,reward)
+			S.opened.tell(player, life, had, { title = "WEAPON BOX", what = "box", rank = rank, report = report, shards = shine })
+			if inside then
+				D.haulNews(inside, player, true)
+			end
 			S.pushTo(player, res)
 			return
 		end
@@ -5684,13 +5694,21 @@ function HunterLive.install(S)
 			life.stash=life.stash or {}
 			if armor and (not life.gear or life.gear.armor~=id) and not table.find(life.stash,id) and #life.stash<require(Shared.Engine.Bag).cap(life) then
 				table.insert(life.stash,id)
-				found=armor.name.." found! Open Gear to equip it."
-				sim:push(life,report,{kind="log",text=found})
+				found=armor.name
+				sim:push(life,report,{kind="log",text=found.." found! Open Gear to equip it."})
 			end
 		end
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
-        res.toast=found or string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
+		if found then
+			-- (a piece of armour in the crystal: that is opened, not picked up)
+			S.opened.tell(player, life, had, { title = "SOMETHING IN THE CRYSTAL", what = "crystal", rank = rank, report = report })
+			if inside then
+				D.haulNews(inside, player, true)
+			end
+		elseif not inside then
+			res.toast = string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
+		end
 		S.pushTo(player, res)
 		-- (Hunter work: the HUD's crystal count, a collection job, a sponsor's extra crystal)
 		for _, fn in (S.HunterLive and S.HunterLive.pickHooks) or {} do
@@ -6379,13 +6397,10 @@ function HunterLive.install(S)
 				return
 			end
 			opened = true
-			local report = sim.newReport()
-			local result = HW.chestResult(g)
-			sim:applyResult(life, result, report)
-			local res = S.lifeResponse(session, report)
-			local label = HW.lootLabel(report)
-			res.toast = string.format("%s-rank chest: %s%s.", HW.rankLetter(g), S.Engine.Money.say(result.money), if label then ", " .. label else "")
-			S.pushTo(player, res)
+			local report, had = sim.newReport(), S.opened.have(life)
+			sim:applyResult(life, HW.chestResult(g), report)
+			S.opened.tell(player, life, had, { title = "CHEST OPENED", rank = g, report = report })
+			S.pushTo(player, S.lifeResponse(session, report))
 			model:Destroy()
 		end)
 		task.delay(120, function()
@@ -6579,7 +6594,7 @@ function HunterLive.install(S)
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
+            tuneMob=require(script.MobRank),
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,

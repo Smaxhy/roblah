@@ -11,6 +11,7 @@
 		Haul.now(inst, player) -> what they have more than they came in with, counted now:
 		    { money, crystals, xpFrom, xpTo, items = { gearId }, list = { { id?, kind, name, rank?, n } } }
 		Haul.tick(inst, player, potions) -> what came since the last tick, for one small line each
+		Haul.said(inst, player, potions) -> the same, but it was named already (a chest's pop-up): the sum only
 		Haul.out(inst, player, how) -> the card they get outside, however they left
 	Nothing of it is kept from the first look: a chest opened after the boss counts like any other.
 
@@ -18,6 +19,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Grade = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.ClearGrade)
+local Opened = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Opened) -- (what a bag has now over what it had)
 
 return function(L: any)
 	local Haul = {}
@@ -37,56 +39,15 @@ return function(L: any)
 		if not life then
 			return nil
 		end
-		local items = {}
-		for _, bag in { life.stash or {}, life.wardrobe or {}, life.gear or {} } do
-			if type(bag) == "table" then
-				for _, id in bag do
-					if type(id) == "string" then
-						items[id] = (items[id] or 0) + 1
-					end
-				end
-			end
-		end
-		local mats = L.Forge.mats(life)
-		return {
-			life = life.id or life, money = tonumber(life.money) or 0, crystals = tonumber(mats.crystals) or 0, items = items, xp = L.xpOf(session) or 0,
-			cores = table.clone(mats.cores), frames = tonumber(mats.frames) or 0, lenses = tonumber(mats.lenses) or 0,
-		}
+		local now = Opened.have(life)
+		now.xp = L.xpOf(session) or 0
+		return now
 	end
 	-- what `b` has over `a`
-	local LETTER = { "E", "D", "C", "B", "A", "S" }
 	local function over(a: any, b: any): any
-		local items, list = {}, {}
-		for id, n in b.items do
-			local more = n - (a.items[id] or 0)
-			for _ = 1, more do
-				table.insert(items, id)
-			end
-			if more > 0 then
-				local ok, def = pcall(L.gear or function() end, id)
-				def = if ok and type(def) == "table" then def else {}
-				local r = (def.weapon and def.weapon.grade) or (def.wearable and def.wearable.grade)
-				table.insert(list, { kind = "item", id = id, name = tostring(def.name or id), rank = tonumber(r), n = more })
-			end
-		end
-		table.sort(items)
-		for r = 1, 6 do
-			local more = (b.cores[r] or 0) - (a.cores[r] or 0)
-			if more > 0 then
-				table.insert(list, { kind = "core", name = LETTER[r] .. "-rank core", rank = r, n = more })
-			end
-		end
-		for _, k in { "frames", "lenses" } do
-			if b[k] > a[k] then
-				table.insert(list, { kind = "part", name = if k == "frames" then "Frame" else "Lens", n = b[k] - a[k] })
-			end
-		end
-		-- (the best of it first)
-		table.sort(list, function(x, y)
-			local p, q = (if x.kind == "item" then 10 else 0) + (x.rank or 0), (if y.kind == "item" then 10 else 0) + (y.rank or 0)
-			return if p ~= q then p > q else x.name < y.name
-		end)
-		return { money = b.money - a.money, crystals = b.crystals - a.crystals, items = items, list = list, xpFrom = a.xp, xpTo = b.xp }
+		local got = Opened.over(a, b, L.gear)
+		got.xpFrom, got.xpTo = a.xp, b.xp
+		return got
 	end
 	function Haul.start(inst: any, player: any)
 		inst.had = inst.had or {}
@@ -177,6 +138,17 @@ return function(L: any)
 			money = math.max(0, d.money), crystals = math.max(0, d.crystals), potions = drunk, list = d.list,
 			total = { money = all.money, crystals = all.crystals, items = #all.items },
 		}
+	end
+	-- what is in the bag now has been said (a chest's pop-up named it): no line for it, only the sum so far
+	function Haul.said(inst: any, player: any, potions: number?): any
+		local all, now = Haul.now(inst, player)
+		if not all then
+			return nil
+		end
+		inst.told = inst.told or {}
+		now.potions = potions
+		inst.told[player] = now
+		return { money = 0, crystals = 0, potions = 0, list = {}, total = { money = all.money, crystals = all.crystals, items = #all.items } }
 	end
 	-- how: "cleared", "out" (walked out), "lost" (fell, and lived), "shut" (the Gate let everyone go)
 	function Haul.out(inst: any, player: any, how: string): any
