@@ -309,7 +309,8 @@ function Rig.new(opts: any?): any
 		out.health = math.floor(ch:FindFirstChildOfClass("Humanoid").MaxHealth)
 		-- plain chain: four blows, crits left out
 		local real = math.random
-		local per = {}
+		local per, seen = {}, {}
+		local critMult = env.S.HunterLive.combatOf(rig.life).critMult
 		local critTop = 0
 		for step = 1, 40 do
 			local m = rig.dummy(r)
@@ -323,17 +324,21 @@ function Rig.new(opts: any?): any
 			-- (which step it was: read once it has been struck. After a finisher that found nothing the
 			-- server keeps the next press until the body is ready, so at the press it isn't said yet)
 			local st = ch:GetAttribute("Combo")
+			-- (the biggest number of the press is the blow: what an enchant, a passive or an ally adds
+			-- beside it is smaller, and may come first)
+			local big, crit = 0, false
 			for i = at, #env.serverLog.all do
 				local e = env.serverLog.all[i]
-				if e.fx == "dmg" and e.kind == "monster" and e.amount > 0 then
-					if e.crit then
-						critTop = math.max(critTop, e.amount)
-					elseif st and st >= 1 then
-						-- (the least of ten: every fifth hit of a five-star weapon is a Starfall)
-						per[st] = math.min(per[st] or math.huge, e.amount)
-					end
-					break
+				if e.fx == "dmg" and e.kind == "monster" and e.amount > big and e.by == player.UserId then
+					big, crit = e.amount, e.crit == true
 				end
+			end
+			if crit then
+				critTop = math.max(critTop, big)
+			end
+			if big > 0 and st and st >= 1 then
+				seen[st] = seen[st] or {}
+				table.insert(seen[st], { n = if crit then big / critMult else big, crit = crit })
 			end
 			-- (each weapon at its own tempo: Hunter/WeaponFeel)
 			local wait = Feel.blow(ch:GetAttribute("WeaponFamily"), st or 1, ch:GetAttribute("AttackHaste") or 1).wait
@@ -345,6 +350,22 @@ function Rig.new(opts: any?): any
 		-- (one share of the weapon, by the step that shows it cleanest: a build that crits most of the
 		-- time may leave a step only its Starfalls. The chain's four blows average 1.3 of it)
 		local unit = math.huge
+		-- (the middle one of what each step did: every fifth hit of a five-star weapon is a Starfall, and
+		-- a press that finds nothing leaves only what was burning)
+		-- (crits count, as what they would have been: some builds hardly do anything else)
+		for st, list in seen do
+			table.sort(list, function(a, b)
+				return a.n < b.n
+			end)
+			local mid = list[math.ceil(#list / 2)].n
+			per[st] = mid
+			for _, x in list do
+				if not x.crit and math.abs(x.n / mid - 1) < 0.2 then
+					per[st] = x.n
+					break
+				end
+			end
+		end
 		for k = 1, 4 do
 			if per[k] then
 				unit = math.min(unit, per[k] / ({ 1, 1.1, 1.3, 1.8 })[k])

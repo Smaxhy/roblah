@@ -30,7 +30,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Long Corridor", "Room Nought", "The Gymnasium", "Detention" }, boss = "The Assembly Hall", ["break"] = "The Broken Window" },
-		floor = { rgb(172, 146, 108), M.WoodPlanks },
+		floor = { rgb(140, 118, 88), M.WoodPlanks }, -- (the builder lightens it by a third: any paler and a red warning mark is lost on it)
 		wall = { rgb(196, 186, 158), M.Plaster },
 		roof = { rgb(150, 148, 142), M.Concrete },
 		trim = { WOOD, M.WoodPlanks },

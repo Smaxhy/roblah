@@ -561,6 +561,9 @@ local function hurt(sim, life, report, amount: number, cause: string, condition:
 	if amount <= 0 or not life.alive then
 		return 0
 	end
+	if life.battle and life.battle.dream then
+		return 0 -- (played as turns, a dream hurts nobody either)
+	end
 	local before = life.stats[sim.vital] or 0
 	-- (the pack's Health stat: its id is the pack's own, e.g. BitLeveling's vitality)
 	local result: any = { [sim.vital or "health"] = -amount, cause = cause }

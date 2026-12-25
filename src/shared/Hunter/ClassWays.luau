@@ -9,8 +9,9 @@
 	MP       a bar is about one round of moves, no more. It comes back slowly on its own, slower
 	         still while you are casting; most of it is EARNED, by fighting well (EARN), and each
 	         class has a way of its own (WAYS). Under LOW every string's end gives double, and a Q
-	         with no MP left still goes off, HOLLOW: for half, and nothing else with it. So running
-	         dry changes what you do, and never leaves you with nothing to do.
+	         goes off HOLLOW: for half, free, and it leaves the rest of the bar alone. So a bar that
+	         ran dry grows back into an R or an E while you fight, whatever you press; an ultimate
+	         is what you hold back for.
 
 	WAYS     what each class does that nobody else can. Four steps, at Hunter rank E, D, B and S;
 	         what comes after S belongs to the class upgrades (Hunter/Ladder). Shares go into the
@@ -39,8 +40,8 @@ end
 -- ══ MP ═════════════════════════════════════════════════════════════════════════════════════
 -- every number is a share of the whole bar
 W.EARN = {
-	ender = 0.014, -- the last blow of a string of light ones, landed
-	heavy = 0.023, -- the same, ended with a heavy one
+	ender = 0.026, -- the last blow of a string of light ones, landed
+	heavy = 0.043, -- the same, ended with a heavy one
 	dodge = 0.04, -- a blow slipped at the last moment
 	parry = 0.05,
 	guard = 0.1, -- breaking a guard, for everyone near
@@ -51,9 +52,14 @@ W.EARN = {
 W.EARN_WORDS = {
 	ender = "a full string", heavy = "a heavy finish", dodge = "slipped it", parry = "turned it", guard = "broke its guard", kill = "a kill", elite = "a kill", potion = "potion", way = "",
 }
-W.LOW = 0.22 -- under this share of the bar a string's end gives double
+W.LOW = 0.3 -- under this share of the bar a string's end gives double, and a Q leaves it alone
 W.LOW_GAIN = 2
 W.HOLLOW = 0.5 -- a Q with no MP behind it
+-- A Q NEVER EATS THE LAST OF THE BAR: where it would take it under LOW it goes off hollow, for free.
+-- (Pressed each time it came back, it used to take every bit the fight gave, and no other move was ever cast)
+function W.hollow(cur: number, max: number, cost: number): boolean
+	return cost > 0 and cur - cost < max * W.LOW
+end
 W.EARN_FASTER = 0.35 -- how much of "MP comes back faster" counts for what is earned
 W.CAST_CALM = 4 -- seconds after a cast before MP comes back at its full pace
 W.CAST_REGEN = 0.35 -- and its pace until then
@@ -63,14 +69,16 @@ function W.earned(share: number, faster: number, low: boolean?): number
 	return share * (1 + W.EARN_FASTER * math.max(-0.8, faster)) * (if low then W.LOW_GAIN else 1)
 end
 
+-- STAYING ALIVE (keep): a Tanker and a Healer have their guard and their heals; the four others get a
+-- little Health back for doing their own way well, so nobody has to stop fighting to live.
 -- ══ the six ways ═══════════════════════════════════════════════════════════════════════════
 W.STEPS = { 1, 2, 4, 6 } -- the Hunter rank each step comes at
 W.LIST = {
 	{
 		class = "fighter", id = "follow", name = "Follow Through", stat = "strength",
 		line = "Strings and moves feed each other: finish a string, then press a move.",
-		mp = "A string's end gives half again as much MP.",
-		v = { window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5 },
+		mp = "A string's end gives half again as much MP; a Follow Through gives back 2% Health.",
+		v = { window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
 		steps = {
 			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP." },
 			{ "Both Ways", "After a move lands, your next string's last blow hits 25% harder." },
@@ -81,8 +89,8 @@ W.LIST = {
 	{
 		class = "assassin", id = "rush", name = "Rush", stat = "agility",
 		line = "In, behind them, gone. Speed first.",
-		mp = "A blow from behind gives 0.8% MP.",
-		v = { last = 3, haste = 0.12, crit = 0.15, behindMp = 0.008, back = 1, shadowEvery = 4, shadow = 0.6 },
+		mp = "A blow from behind gives 0.8% MP and 0.4% Health; a perfect dodge 5%.",
+		v = { last = 3, haste = 0.12, crit = 0.15, behindMp = 0.008, back = 1, shadowEvery = 4, shadow = 0.6, keep = 0.004, slip = 0.05 },
 		steps = {
 			{ "Rush", "Your E, or a dash through a foe's blow, starts a rush: for 3 seconds your blows come 12% quicker and find the back 15% more often." },
 			{ "Nobody There", "A perfect dodge or a kill brings your E back at once." },
@@ -94,8 +102,8 @@ W.LIST = {
 	{
 		class = "ranger", id = "eye", name = "Weak Spot", stat = "agility",
 		line = "Keep your distance and your aim: the third hit finds it.",
-		mp = "Each weak spot found gives 3% MP.",
-		v = { far = 20, every = 3, edge = 0.45, mp = 0.03, open = 0.08, openFor = 5, pierce = 0.6, pierceRange = 26 },
+		mp = "Each weak spot found gives 3% MP and 0.8% Health.",
+		v = { far = 20, every = 3, edge = 0.45, mp = 0.03, open = 0.08, openFor = 5, pierce = 0.6, pierceRange = 26, keep = 0.0075 },
 		steps = {
 			{ "Weak Spot", "Every third hit in a row on one foe from 20 studs or more finds its weak spot: 45% harder." },
 			{ "Step Back", "After a perfect dodge or a dash, your next hit from afar finds it at once." },
@@ -106,8 +114,8 @@ W.LIST = {
 	{
 		class = "mage", id = "weave", name = "Weave", stat = "intelligence",
 		line = "Don't repeat yourself: each different spell makes the next one stronger.",
-		mp = "Your staff drinks: each of its blows that lands gives 0.4% MP.",
-		v = { most = 3, each = 0.09, blowMp = 0.004, cheaper = 0.3, caught = 3, back = 0.2, echo = 0.35, lasts = 12 },
+		mp = "Your staff's blows give 0.4% MP and 0.1% Health; an R or ultimate at three threads wards you for 8%.",
+		v = { most = 3, each = 0.09, blowMp = 0.004, cheaper = 0.3, caught = 3, back = 0.2, echo = 0.35, lasts = 12, keep = 0.08, keepFor = 8, drink = 0.0012 },
 		steps = {
 			{ "Weave", "Each move that isn't the one before adds a thread (3 at most). Each thread makes your moves hit 9% harder; the same move twice drops them." },
 			{ "Full Pattern", "At three threads your next R or ultimate costs 30% less MP." },
@@ -119,23 +127,23 @@ W.LIST = {
 		class = "tanker", id = "grudge", name = "Grudge", stat = "vitality",
 		line = "What they throw at you is yours to give back.",
 		mp = "A blow stopped on your guard gives 4% MP, a parry 6% more.",
-		v = { full = 0.26, most = 5.4, radius = 13, blockMp = 0.04, parryMp = 0.06, start = 0.25, own = 0.5, cover = 14, coverCut = 0.25, pull = 18, barrier = 0.1, barrierFor = 6, mend = 0.05, big = 6.6 },
+		v = { full = 0.26, most = 5, radius = 13, blockMp = 0.04, parryMp = 0.06, start = 0.25, own = 0.35, cover = 14, coverCut = 0.17, pull = 18, barrier = 0.1, barrierFor = 6, mend = 0.01, big = 5.2 },
 		steps = {
-			{ "Grudge", "Every blow you stop or take fills it, by how hard it was. A string's heavy finish or an R lets it go: a shock worth up to 5.4 blows on everything around you." },
-			{ "Stand Behind Me", "While you guard, friends within 14 studs take a quarter less, and it fills your Grudge." },
+			{ "Grudge", "Every blow you stop or take fills it, by how hard it was. A string's heavy finish or an R lets it go: a shock worth up to 5 blows on everything around you." },
+			{ "Stand Behind Me", "While you guard, friends within 14 studs take a sixth less, and it fills your Grudge." },
 			{ "Come Here", "Let go at full, it drags them in, turns them to you, and leaves a barrier of 10% Health on you and everyone near." },
-			{ "Never Mind the Pain", "It holds up to 6.6 blows, and letting it go gives back 5% Health." },
+			{ "Never Mind the Pain", "It holds up to 5.2 blows, and letting it go gives back a little Health." },
 		},
 	},
 	{
 		class = "healer", id = "light", name = "Overflow", stat = "willpower",
 		line = "Your healing hurts them: what isn't needed becomes light.",
 		mp = "Each mark a heal bursts gives 1.5% MP.",
-		v = { perShare = 14, most = 3, mostUlt = 9, least = 0.5, weary = 0.35, wearyMost = 0.8, wearyFor = 10, range = 34, marks = 3, marks4 = 5, burst = 1.3, burstMp = 0.015, markFor = 14, low = 0.3, more = 0.5, guard = 0.5, guardFor = 2.5, save = 0.2, saveRange = 28, saveCd = 90, chain = 3 },
+		v = { own = 0.4, perShare = 14, most = 3, mostUlt = 9, least = 0.5, weary = 0.5, wearyMost = 0.8, wearyFor = 14, range = 34, marks = 3, marks4 = 5, burst = 1.3, burstMp = 0.015, markFor = 14, low = 0.3, more = 0.5, guard = 0.5, guardFor = 2.5, save = 0.2, saveRange = 28, saveCd = 90, saveOwn = 240, chain = 3 },
 		steps = {
-			{ "Overflow", "Healing past full Health becomes light and strikes the nearest foe. Heals on the same Hunter within 10 seconds mend a third less each time; what is lost turns to light too. The last blow of your strings leaves a mark on what it hits (3 at most); any heal of yours bursts them." },
+			{ "Overflow", "Healing past full Health becomes light and strikes the nearest foe. Heals on the same Hunter within 14 seconds mend half as much less each time, and on yourself two fifths (a fifth against Extreme); what is lost turns to light too. The last blow of your strings leaves a mark on what it hits (3 at most); any heal of yours bursts them." },
 			{ "Caught You", "Healing someone under 30% Health does half as much again and halves what hits them for 2.5 seconds." },
-			{ "Not Today", "Once every 90 seconds, a blow that would fell a friend near you, or you, leaves them standing at 20%." },
+			{ "Not Today", "Once every 90 seconds, a blow that would fell a friend near you leaves them standing at 20%. You, once every 4 minutes." },
 			{ "Morning", "The light strikes three foes at once, and a foe can carry 5 marks." },
 		},
 	},

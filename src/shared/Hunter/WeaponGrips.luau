@@ -227,14 +227,17 @@ function WeaponGrips.inReach(family: string?, heavy: boolean?, off: Vector3, loo
 	local reach, arc, width = WeaponGrips.hitbox(family, heavy)
 	local sz = size or 1
 	local flatOff = Vector3.new(off.X, 0, off.Z)
-	local d = off.Magnitude
+	-- (its middle may be far over your head while it stands right before you: what counts is how far off
+	-- its body is, up or down as well as along the floor)
+	local over = math.max(0, math.abs(off.Y) - 2 - sz * 3)
+	local d = math.sqrt(flatOff.Magnitude ^ 2 + over ^ 2)
 	if d >= reach + sz * 2 then
 		return false
 	end
 	if d < 3 then
 		return true
 	end
-	if look:Dot(off.Unit) > arc then
+	if flatOff.Magnitude < 0.05 or look:Dot(flatOff.Unit) > arc then
 		return true
 	end
 	local ahead = look:Dot(flatOff)

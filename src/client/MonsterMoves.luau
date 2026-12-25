@@ -47,7 +47,7 @@ local HURT: { [string]: any } = {}
 function Moves.own(r: any): string?
 	local m = r.manner
 	if m == nil then
-		m = MANNER[r.family] or false
+		m = if r.joints and r.joints.Lid then "chest" else MANNER[r.family] or false
 		if m == "lurch" and r.gait == "float" then
 			m = "slide"
 		elseif m == "lurch" and r.gait ~= "biped" then
@@ -127,7 +127,7 @@ ATTACK.heave = function(add: any, w: number, k: number, s: number, st: string, _
 	local both = if st == "slam" or st == "claw" then 1 else 0.35
 	add("Torso", P(0, (0.05 * w - 0.42 * k) * s, (0.22 * w - 0.38 * k) * s) * R(0.42 * w - 0.86 * k, -0.35 * w + 0.22 * k, 0))
 	add("Head", R(-0.20 * w + 0.45 * k, 0.25 * w, 0))
-	add("ArmR", R(3.00 * w + 1.35 * k, 0, 0.18 * w))
+	add("ArmR", R(2.90 * w + 1.35 * k, 0, 0.18 * w))
 	add("ForeR", R(1.25 * w + 0.05 * k))
 	add("ArmL", R((0.9 + 2.0 * both) * w + (0.15 + 1.1 * both) * k, 0, -0.45 * w + 0.15 * k))
 	add("ForeL", R(0.6 * w + 0.3 * k))
@@ -147,6 +147,20 @@ HURT.heave = function(add: any, h: number, s: number, _r: any)
 	add("LegL", P(0, 0.18 * h * s, 0) * R(0.55 * h))
 	add("ShinL", R(-0.7 * h))
 	add("Jaw", R(0.7 * h))
+end
+
+-- ── a mimic: it rears back with its lid thrown wide, jumps, and the lid slams shut on you ──
+ATTACK.chest = function(add: any, w: number, k: number, s: number, _st: string, _r: any)
+	add("Body", P(0, (0.18 * w + 0.12 * k) * s, (0.25 * w - 0.55 * k) * s) * R(0.42 * w - 0.30 * k))
+	add("Lid", R(0.75 * w - 0.45 * k))
+	for i = 1, 2 do
+		add("LegR" .. i, R(-0.35 * w + 0.45 * k, 0, 0.30 * w))
+		add("LegL" .. i, R(-0.35 * w + 0.45 * k, 0, -0.30 * w))
+	end
+end
+HURT.chest = function(add: any, h: number, s: number, _r: any)
+	add("Body", P(0, 0.10 * h * s, 0.20 * h * s) * R(0.25 * h, 0.12 * h, 0.14 * h))
+	add("Lid", R(0.55 * h))
 end
 
 -- ── golems: it lifts a foot, lets its whole weight go; hit, the stones jolt apart and settle ──

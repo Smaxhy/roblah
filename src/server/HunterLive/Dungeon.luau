@@ -185,9 +185,10 @@ Dungeon.TUNING = {
 	DANGER = DANGER,
 	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes. Both
 	-- short: standing in an empty hall is dead time (tests/play_pace_check))
-	ENTRY_WAIT = 3, APPROACH_WAIT = 0.5,
+	ENTRY_WAIT = 3, APPROACH_WAIT = 0.2,
 	-- (a hall cleared: everyone runs this much faster for this long, so the walk to the next is short; it ends as anything wakes)
-	RUSH = 1.4, RUSH_FOR = 7,
+	-- (and at a boss, once its entrance is over: CHARGE seconds of it)
+	RUSH = 1.6, RUSH_FOR = 7, CHARGE = 2,
 	-- (THE UNSTUCK SAFETY: a room whose monsters lose no Health for this long, with a Hunter in
 	-- it, has them moved out into the open beside the Hunter; the third time in a row the pack
 	-- is cleared so the way on opens. A boss is only ever moved and unshielded, never cleared.)
@@ -1416,6 +1417,9 @@ function Dungeon.install(L: any)
 			else
 				inst.boss.nextPattern = free + 2
 				inst.boss.startedAt = free
+				for _, p in if L.rush then standing(inst) else {} do
+					pcall(L.rush, p, Dungeon.TUNING.RUSH, 0.45 + Dungeon.TUNING.CHARGE)
+				end
 			end
 		end
 		if it.room.endUntil then
@@ -1497,6 +1501,8 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
+		m.model:SetAttribute("Size", m.bulk)
 		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
@@ -1550,6 +1556,7 @@ function Dungeon.install(L: any)
 		-- leave a boss with an ordinary monster's Health.
 		m.boss = true
 		local foe=inst.foe or {}
+		m.pierce = tonumber(foe.pierce)
 		local hpScale=Scaling.bossParty(players)*Scaling.promote(m.lead,"boss")*(foe.bossHp or 1)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
@@ -1569,11 +1576,13 @@ function Dungeon.install(L: any)
 		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice*(if inst.dream then Dream.BOSS else 1) else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
+		m.def.dmg *= BOSS_DMG[inst.rank]*(foe.bossDmg or 1)*((foe.bossTilt or {})[inst.rank] or 1)*(if drill then Scaling.BOSS.practiceDmg else 1)
 		m.def.reach = (m.def.reach or 6) * 1.5
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		m.bulk = (m.def.size or 1) * (1 + (scale - 1) * 0.6) -- (how big it is to a blade: a boss's body is scaled up)
+		m.model:SetAttribute("Size", m.bulk)
 		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
@@ -1789,6 +1798,9 @@ function Dungeon.install(L: any)
 				D.classTrial.boss(inst)
 			end
 			inst.state = "boss"
+			for _, player in if L.rush then standing(inst) else {} do
+				pcall(L.rush, player, Dungeon.TUNING.RUSH, math.max(0, (room.holdUntil or 0) - os.clock()) + Dungeon.TUNING.CHARGE)
+			end
 		else
 			inst.state = "fight"
 		end
@@ -2820,7 +2832,7 @@ function Dungeon.install(L: any)
 				m.model:SetAttribute("Berserk", math.floor(k * 10 + 0.5) / 10)
 			end
 			if m.regenerating and now >= (m.regenStop or 0) and m.hum.Health < max then
-				m.hum.Health = math.min(max, m.hum.Health + max * 0.025 * dt)
+				Npcs.MonsterAI.mend(m, 0.025 * dt, true)
 				m.lastHp = m.hum.Health
 			end
 			if m.shielded and m.shieldAgain and now >= m.shieldAgain and (m.shieldHp or 0) <= 0 then
@@ -7447,7 +7459,8 @@ function Dungeon.install(L: any)
 				if inst.at == 1 then
      go = now >= (inst.entryReadyAt or math.huge) and #standing(inst)>0
     elseif go then
-     room.approachAt = room.approachAt or now + Dungeon.TUNING.APPROACH_WAIT
+     -- (a boss's room: its entrance is the breath)
+     room.approachAt = room.approachAt or now + (if room.kind == "boss" then 0 else Dungeon.TUNING.APPROACH_WAIT)
      go = now >= room.approachAt
     end
     if room.readyAt and now < room.readyAt then
