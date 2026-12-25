@@ -75,7 +75,7 @@ end
 local make = Kit.make
 
 function Kit.corner(parent: Instance, r: number?): any
-	return make("UICorner", { CornerRadius = UDim.new(0, r or 6) }, parent)
+	return make("UICorner", { CornerRadius = Theme.round(r or 5) }, parent)
 end
 function Kit.stroke(parent: Instance, color: Color3, thickness: number?, transparency: number?): any
 	-- (a keyline: thin, and quiet unless a screen turns it up for what is picked)
@@ -382,9 +382,9 @@ function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: n
 	}, scrim)
 	make("UISizeConstraint", { MaxSize = Vector2.new(maxW, maxH) }, frame)
 	Kit.corner(frame, 12)
-	local rim = Kit.stroke(frame, C.strokeHi, 1, 0.72)
+	Shared.pane(frame)
 	Layers.open(scrim, { close = onClose })
-	return frame, scrim, rim
+	return frame, scrim
 end
 
 -- ── the profile ─────────────────────────────────────────────────────────────

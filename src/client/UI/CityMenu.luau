@@ -616,7 +616,8 @@ function CityMenu.new(gui: Instance, o: any): any
 			Active = true,
 			ZIndex = Z,
 			Parent = gui,
-		}, { Kit.corner(12), Kit.stroke(C.strokeHi, 1, 0.72) })
+		}, { Kit.corner(12) })
+		Kit.pane(frame)
 		if not wide then
 			new("UISizeConstraint", { MaxSize = Vector2.new(560, 460), Parent = frame })
 		end

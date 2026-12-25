@@ -112,7 +112,7 @@ local function ensure(): any
 	local panel = make("Frame", { Name = "Panel", Visible = false, Active = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = Kit.MIDDLE, Size = UDim2.new(1, -16, 1, -116), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = 20 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(680, 700) }, panel)
 	make("UICorner", { CornerRadius = Theme.round(12) }, panel)
-	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
+	Kit.pane(panel)
 	st.panel = panel
 	make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -78, 0, 32), Text = "Hunter work", FontFace = F.title, TextSize = 28, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22 }, panel)
 	Kit.closeButton(panel, function()
