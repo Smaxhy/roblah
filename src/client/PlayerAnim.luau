@@ -84,7 +84,7 @@ PlayerAnim.STANCE_KINDS = { "blade", "twohand", "dual", "spear", "lance", "heavy
 -- chain a family swings, which hands hold it; tests hand it over with PlayerAnim.useGrips
 local gripsMod: any = nil
 -- is an Animator playing anything on this body right now
-function PlayerAnim.posed(model: Model): boolean
+function PlayerAnim.animating(model: Model): boolean
 	local ok, n = pcall(function()
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		local an = hum and hum:FindFirstChildOfClass("Animator")
@@ -1192,7 +1192,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		else
 			t.leftAt = t.leftAt or clock
 			-- (a pose an Animator is holding, a seat's, is no leftover: it would only be written again)
-			if clock - t.leftAt > 0.4 and not PlayerAnim.posed(model) then
+			if clock - t.leftAt > 0.4 and not PlayerAnim.animating(model) then
 				t.leftAt = nil
 				for _, m in t.motors do
 					pcall(function()

@@ -879,60 +879,6 @@ local STATES = {
 		end,
 	},
 	{
-		name = "menu-life",
-		note = "The main menu with a C-rank's life: their face on the big card, their Hunter before the Gate.",
-		pack = "BitLeveling",
-		run = function(h)
-			titleOf(h, "life", nil)
-		end,
-		after = States.titleOff,
-	},
-	{
-		name = "menu-monarch",
-		note = "The same for a Monarch: the crown's name on the card, the Gate's light in their rank's colour.",
-		pack = "BitLeveling",
-		run = function(h)
-			titleOf(h, "monarch", nil)
-		end,
-		after = States.titleOff,
-	},
-	{
-		name = "menu-lives",
-		note = "MY LIVES: everybody being lived, and the free places.",
-		pack = "BitLeveling",
-		run = function(h)
-			titleOf(h, "life", "slots")
-		end,
-		after = States.titleOff,
-	},
-	{
-		name = "menu-legacy",
-		note = "LEGACY: the book, the endings, the intro.",
-		pack = "BitLeveling",
-		run = function(h)
-			titleOf(h, "life", "legacy")
-		end,
-		after = States.titleOff,
-	},
-	{
-		name = "menu-spins",
-		note = "SPINS, for somebody who has not lived yet.",
-		pack = "BitLeveling",
-		run = function(h)
-			titleOf(h, nil, "spins")
-		end,
-		after = States.titleOff,
-	},
-	{
-		name = "menu-new",
-		note = "YOUR NEW LIFE: how hard, alone or with friends.",
-		pack = "BitLeveling",
-		run = function(h)
-			titleOf(h, nil, "new")
-		end,
-		after = States.titleOff,
-	},
-	{
 		name = "intro",
 		note = "(other packs) the kit's join cinematic and mode select.",
 		pack = "other",
@@ -4888,6 +4834,61 @@ local STATES = {
 			h.wait(1)
 			h.assert(h.has("Lobby") or h.findText("TOGETHER") ~= nil or h.findText("LOBBY") ~= nil, "the lobby didn't open")
 		end,
+	},
+	-- (the main menu as others meet it: last, so whatever walks this list to a life never meets them)
+	{
+		name = "menu-life",
+		note = "The main menu with a C-rank's life: their face on the big card, their Hunter before the Gate.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", nil)
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-monarch",
+		note = "The same for a Monarch: the crown's name on the card, the Gate's light in their rank's colour.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "monarch", nil)
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-lives",
+		note = "MY LIVES: everybody being lived, and the free places.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", "slots")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-legacy",
+		note = "LEGACY: the book, the endings, the intro.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", "legacy")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-spins",
+		note = "SPINS, for somebody who has not lived yet.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, nil, "spins")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-new",
+		note = "YOUR NEW LIFE: how hard, alone or with friends.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, nil, "new")
+		end,
+		after = States.titleOff,
 	},
 }
 
