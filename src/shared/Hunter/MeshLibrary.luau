@@ -847,6 +847,8 @@ end
 
 -- lay the kit over a built model: every part with a role gets its mesh
 function MeshLibrary.dress(model: Instance, gait: string?): number
+	-- (a boss in its kind's own model: what it wears over that, Hunter/BossLooks, is the kit's)
+	local own, pieces = 0, false
 	if model:GetAttribute("MonsterDesign") ~= nil then
 		-- (a monster with a model of its own: Hunter/MonsterKit; its far version is its blocks)
 		if MeshLibrary.bodyLevel == "lite" then
@@ -855,10 +857,14 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 		local ok, n = pcall(function()
 			return require(script.Parent:FindFirstChild("MonsterKit") :: any).dress(model)
 		end)
-		return if ok then n else 0
+		own = if ok then n else 0
+		pieces = (tonumber(model:GetAttribute("BossLookParts")) or 0) > 0
+		if not pieces then
+			return own
+		end
 	end
 	if not MeshLibrary.ready() then
-		return 0
+		return own
 	end
 	gait = gait or (model:GetAttribute("Gait") :: string?)
 	local done = 0
@@ -866,7 +872,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 	-- the parts that carry MeshCover = its id: dress the sockets first, then hide what they cover
 	local parts = {}
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and not p:IsA("MeshPart") and not p:GetAttribute("Dressed") then
+		if p:IsA("BasePart") and not p:IsA("MeshPart") and not p:GetAttribute("Dressed") and (not pieces or p:GetAttribute("BossPiece")) then
 			table.insert(parts, p)
 		end
 	end
@@ -1056,7 +1062,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			end
 		end
 	end
-	return done
+	return done + own
 end
 
 return MeshLibrary

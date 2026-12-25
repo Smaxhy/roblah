@@ -188,6 +188,8 @@ function MonsterKit.design(id: string): any
 	d.rootY = i16()
 	d.root = size3()
 	d.hip = i16()
+	d.rootZ = i16()
+	d.was = u16() -- (its root's height before it was fitted to the body: client/ColossusAnim's stud)
 	d.joints = {}
 	for k = 1, u8() do
 		local name, parent = u8(), u8()
@@ -331,6 +333,9 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 		m.Parent = part
 	end
 	for name, pt in d.points do
+		if string.sub(name, 1, 4) == "Sole" then
+			continue -- (where its feet touch the floor: client/MonsterAnim reads them from the design)
+		end
 		local host = parts[pt.joint]
 		if host then
 			local a = Instance.new("Attachment")
@@ -360,7 +365,7 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (Bas
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.Size = d.root * s
-	root.CFrame = base * CFrame.new(0, d.rootY * s, 0)
+	root.CFrame = base * CFrame.new(0, d.rootY * s, d.rootZ * s)
 	root.Transparency = 1
 	root.CanCollide = true
 	root.CastShadow = false
@@ -368,16 +373,43 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (Bas
 	root.Parent = model
 	model.PrimaryPart = root
 	lay(model, d, s, base, root, 9)
+	-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
+	pcall(function()
+		root:GetPropertyChangedSignal("Size"):Connect(function()
+			MonsterKit.stand(model)
+		end)
+	end)
 	return root, math.max(0.1, d.hip * s)
 end
 
--- a boss's own body in place of the one its kind gave it, on the same root (hit where it was hit)
+-- how high its Humanoid carries it at the size it is now (nil: no design of its own). A flier that
+-- dives and climbs again climbs back to this.
+function MonsterKit.hip(model: Model): number?
+	local id = model:GetAttribute("MonsterDesign")
+	local d = if type(id) == "string" then MonsterKit.design(id) else nil
+	local root = model.PrimaryPart
+	return if d and root then math.max(0.1, d.hip * root.Size.Y / d.root.Y) else nil
+end
+
+-- its feet on the floor at the size it is now
+function MonsterKit.stand(model: Model)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local hip = if hum then MonsterKit.hip(model) else nil
+	if hum and hip then
+		hum.HipHeight = hip
+	end
+end
+
+-- a boss's own body in place of the one its kind gave it, at the size that one has been given: its root
+-- becomes the new body's (Hunter/FoeBody measures blows to it), its feet stay where they were
 function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
 	local d = MonsterKit.design(id)
 	local root = model.PrimaryPart
 	if not (d and root) then
 		return false
 	end
+	local was = MonsterKit.design(model:GetAttribute("MonsterDesign") or "")
+	MonsterKit.strip(model) -- (a scene's, dressed already in its kind's meshes)
 	for _, x in model:GetChildren() do
 		if x:IsA("BasePart") and x ~= root or x:IsA("Model") or x:IsA("Folder") then
 			x:Destroy()
@@ -388,8 +420,13 @@ function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
 			x:Destroy()
 		end
 	end
-	local s = root.Size.Y / d.root.Y
-	lay(model, d, s, root.CFrame * CFrame.new(0, -d.rootY * s, 0), root, rank or 9)
+	local old = was or d
+	local s = root.Size.Y / old.root.Y
+	local base = root.CFrame * CFrame.new(0, -old.rootY * s, -old.rootZ * s)
+	root.Size = d.root * s
+	root.CFrame = base * CFrame.new(0, d.rootY * s, d.rootZ * s)
+	lay(model, d, s, base, root, rank or 9)
+	MonsterKit.stand(model)
 	model:SetAttribute("MonsterRank", rank)
 	-- (it goes on the legs it has now: a spirit's kind stood up as a wolf walks as a wolf)
 	local legs, four, six = false, false, false
@@ -824,7 +861,8 @@ function MonsterKit.dress(model: Model): number
 	local hurt = hurtNow(model)
 	local stone = model:GetAttribute("Watcher") == true
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p ~= root and p:GetAttribute("KitRole") == nil then
+		-- (what a boss wears over its kind's body stays on: Hunter/BossLooks)
+		if p:IsA("BasePart") and p ~= root and p:GetAttribute("KitRole") == nil and not p:GetAttribute("BossPiece") then
 			table.insert(w.blocks, p)
 		end
 	end
