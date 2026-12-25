@@ -1053,6 +1053,9 @@ function GateAccess.live(GA: any, L: any)
 	end
 	-- THE GATE'S CARD (client/HunterLive's "Enter the Gate"): the Gate, who holds it, the fee and
 	-- what you keep, and who of your guild comes along
+	GA.UNDER = 0.7
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Scaling, Stats = require(Shared:WaitForChild("Scaling")) :: any, require(Shared:WaitForChild("Attributes")) :: any
 	local function gateCard(life: any, inc: any): (any, any)
 		local acc = G.access(sim, life, lifeInc(life, inc))
 		local def = inc.owner and G.byId[inc.owner]
@@ -1064,6 +1067,15 @@ function GateAccess.live(GA: any, L: any)
 			fee = if acc.route == "paid" then cash(acc.fee) else nil,
 			keep = if acc.route == "paid" then cash(math.max(0, math.floor((pay[1] + pay[2]) / 2 * 1.1) - (acc.fee or 0))) else nil,
 		}
+		-- (somebody well under what its rank usually has is told so, by the stat their class lives on)
+		pcall(function()
+			local sh = S.HunterLive.power.sheet(life)
+			local stat = Stats.CLASS_MAIN[sh.class]
+			local have, usual = math.floor(sh.stats[stat] or 0), math.floor(Scaling.usual(sh.class, rank, stat))
+			if have < usual * GA.UNDER then
+				card.under = { stat = Stats.NAMES[stat], have = have, usual = usual }
+			end
+		end)
 		local b = People.bringable(life, prankIn(life))
 		local bring = nil
 		if b.max > 0 then

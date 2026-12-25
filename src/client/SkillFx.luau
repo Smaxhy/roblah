@@ -802,8 +802,13 @@ local STYLES = {
 		},
 	},
 }
-local function buildConstruct(key: string, style: string, at: Vector3, I: any, seconds: number): any
+-- (`back`: it stands behind others of a host. It is the same figure in fewer, larger pieces, and
+-- the front row's runes and light are enough for all of them)
+local function buildConstruct(key: string, style: string, at: Vector3, I: any, seconds: number, back: boolean?): any
 	local def = STYLES[style] or STYLES.knight
+	if back and STYLES[style .. "Back"] then
+		def = STYLES[style .. "Back"]
+	end
 	local pal = I.pal
 	local h: any = { parts = {}, style = style, def = def, pos = at, yaw = math.atan2(-I.dir.X, -I.dir.Z), move = 0, swing = 0, alive = true }
 	local s = def.scale
@@ -873,14 +878,16 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	end
 	h.place(0)
 	-- it rises out of a rune
-	rune(I.ground(at), 5 * s, pal.glow, 1.2, 10)
-	flash(at + Vector3.new(0, 3, 0), pal.glow, 9 * s, 0.6)
+	if not back then
+		rune(I.ground(at), 5 * s, pal.glow, 1.2, 10)
+		flash(at + Vector3.new(0, 3, 0), pal.glow, 9 * s, 0.6)
+	end
 	-- (ten that rise at once share the sparks of a few)
 	local others = 0
 	for _ in constructs do
 		others += 1
 	end
-	burst(at + Vector3.new(0, 2, 0), { color = pal.glow, size = 1, life = { 0.5, 1 }, speed = { 6, 14 } }, math.max(8, math.floor(30 / (1 + others * 0.5))))
+	burst(at + Vector3.new(0, 2, 0), { color = pal.glow, size = 1, life = { 0.5, 1 }, speed = { 6, 14 } }, math.max(8, math.floor((if back then 12 else 30) / (1 + others * 0.5))))
 	constructs[key] = h
 	Watch.after(seconds + 2.5, function()
 		if constructs[key] == h then
@@ -1223,7 +1230,7 @@ SHAPES.legion = function(d, I)
         local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1]
 			elseif style=="wolfpack" then "wolf" -- (five beasts are five, not five packs of three)
 			else style
-        buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration)
+        buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration,row>0)
 	end
 	flourish(I, I.to + Vector3.new(0, 1, 0), 1)
 	shake(I.to, 0.8 + I.tier * 0.2, 70)
@@ -1341,6 +1348,26 @@ STYLES.wolf = { scale = 1.25, ground = true, parts = (function()
 	wolfParts(Vector3.zero, 1, out, true)
 	return out
 end)() }
+-- the same three as they stand in a host's back rows
+STYLES.wolfBack = { scale = 1.25, ground = true, parts = {
+	{ "body", Vector3.new(1.5, 1.3, 3.8), CFrame.new(0, 0.05, -0.2), "glass" },
+	{ "spine", Vector3.new(0.3, 0.2, 3.4), CFrame.new(0, 0.75, 0), "glow" },
+	{ "head", Vector3.new(0.95, 0.9, 1.8), CFrame.new(0, 0.5, -2.5), "glass", "thrust" },
+	{ "legsF", Vector3.new(1.3, 1.3, 0.4), CFrame.new(0, -1.05, -1.2), "glass", "legA" },
+	{ "legsB", Vector3.new(1.3, 1.3, 0.4), CFrame.new(0, -1.05, 1.2), "glass", "legB" },
+} }
+STYLES.knightBack = { scale = 1.25, parts = {
+	{ "body", Vector3.new(2.9, 4.6, 1.3), CFrame.new(0, -0.8, 0), "glass" },
+	{ "head", Vector3.new(1.3, 1.6, 1.3), CFrame.new(0, 2.25, 0), "core" },
+	{ "shield", Vector3.new(0.3, 2.6, 1.8), CFrame.new(-1.9, 0, -0.4), "core" },
+	{ "sword", Vector3.new(0.3, 0.3, 4.2), CFrame.new(1.8, -0.4, -2.3), "glow", "armR" },
+} }
+STYLES.sentinelBack = { scale = 1.4, ground = true, parts = {
+	{ "body", Vector3.new(2.9, 5.3, 1.3), CFrame.new(0, -0.9, 0), "ice" },
+	{ "head", Vector3.new(1.2, 1.5, 1.2), CFrame.new(0, 2.4, 0), "ice" },
+	{ "icicle", Vector3.new(0.5, 1.7, 0.5), CFrame.new(0, 3.8, 0), "glow" },
+	{ "spear", Vector3.new(0.28, 0.28, 7.4), CFrame.new(1.7, -0.3, -3), "glow", "armR" },
+} }
 STYLES.wolfpack = { scale = 1.1, ground = true, parts = wolfPack() }
 -- a sentinel of ice: tall, a spear, a crown of icicles
 STYLES.sentinel = {
@@ -1415,7 +1442,7 @@ local LOOKS = {
 		return { Color = pal.glow, Material = Enum.Material.ForceField, Transparency = 0.25 }
 	end,
 }
-for _, st in { STYLES.wolf, STYLES.wolfpack, STYLES.sentinel, STYLES.court, STYLES.hive, STYLES.swarm, STYLES.titan, STYLES.horde } do
+for _, st in { STYLES.wolf, STYLES.wolfBack, STYLES.sentinelBack, STYLES.wolfpack, STYLES.sentinel, STYLES.court, STYLES.hive, STYLES.swarm, STYLES.titan, STYLES.horde } do
 	st.looks = LOOKS
 end
 
