@@ -73,7 +73,11 @@ function FxBody.blade(P: any, a: Vector3, b: Vector3, w: number, life: number, o
 	local alpha = (o.alpha or 1) * (if P.me then 1 else 0.75)
 	local bend = o.bend or (b - a):Cross(UP + V(0.01, 0, 0.02)).Unit * 0.12 -- (never quite straight)
 	local set = { t0 = o.t0, bend = bend, grow = o.grow, fold = o.fold, move = o.move, brush = true, color = hue, color1 = o.color1 or hue, bright = 2, tr = 1 - 0.8 * alpha }
-	w = min(w, 3.2)
+	-- (on Low there are half as many and no soft glow round them: each is broader and stays a little longer)
+	if P.low then
+		w, life = w * 1.45, life * 1.15
+	end
+	w = min(w, if P.low then 4.2 else 3.2)
 	if o.both then
 		-- (thick in its middle: two strokes from there)
 		local mid = (a + b) / 2 + bend
@@ -286,7 +290,7 @@ end
 -- each hand: { how many (of 12), how high, how thick, how far it leans out, how far round it slants }
 local WALL: { [string]: { number } } = {
 	flame = { 1, 1.1, 0.34, 0.3, 0.1 }, bell = { 0.7, 0.9, 0.62, 0.15, 0 }, hoop = { 0.8, 1.35, 0.2, 0, 0 },
-	hook = { 0.9, 0.62, 0.34, 0.9, 0.5 }, wind = { 0.9, 0.85, 0.3, 0.45, 0.85 }, petal = { 0.85, 0.8, 0.4, 0.8, 0 },
+	hook = { 0.9, 0.62, 0.34, 0.9, 0.5 }, wind = { 0.9, 0.85, 0.3, 0.45, 0.85 }, petal = { 0.85, 1.05, 0.4, 0.8, 0 },
 }
 function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	local H = WALL[hand(P)]

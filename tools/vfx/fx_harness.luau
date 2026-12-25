@@ -382,6 +382,8 @@ function H.new(opts: any?)
 			__index = function(_, k)
 				if k == "Position" and real:IsA("BasePart") then
 					return real.CFrame.Position
+				elseif k == "WorldPosition" and real:IsA("Attachment") and real.Parent then
+					return (real.Parent.CFrame * real.CFrame).Position
 				end
 				local ok, v = pcall(function()
 					return real[k]
