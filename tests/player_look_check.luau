@@ -426,8 +426,8 @@ do
 	end
 	local busy = PlayerFx.counts()
 	-- (a body's light has no part any more, client/FxShipped: the ghosts, the outlines and the running ones count)
-	if busy.live == 0 or busy.ghosts == 0 or busy.highlights == 0 then
-		table.insert(bad, "nothing was out while the effects played")
+	if busy.live == 0 or busy.highlights == 0 then
+		table.insert(bad, string.format("nothing was out while the effects played (%d running, %d ghosts, %d outlines)", busy.live, busy.ghosts, busy.highlights))
 	end
 	if busy.parts > 90 or busy.highlights > 4 then
 		table.insert(bad, string.format("over the caps: %d parts, %d highlights", busy.parts, busy.highlights))

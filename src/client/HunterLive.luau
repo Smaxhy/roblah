@@ -2056,7 +2056,7 @@ function HunterLive.start(opts: any?)
 		local cls = barState.class
 		local rankLetter = ({ "E", "D", "C", "B", "A", "S" })[barState.rank or 0] or "?"
 		subtitle.Text = if cls
-			then string.format("%s-rank %s. %d moves, %d to learn. Pick a key, then its move.", rankLetter, (Theme.classes[string.lower(cls)] or {}).name or cls, #(barState.unlocked or {}), (function()
+			then string.format(if GuiKit.sizeOf(subtitle).X < 430 then "%s-rank %s. %d moves, %d to learn." else "%s-rank %s. %d moves, %d to learn. Pick a key, then its move.", rankLetter, (Theme.classes[string.lower(cls)] or {}).name or cls, #(barState.unlocked or {}), (function()
 				local n = 0
 				for _ in barState.locked or {} do
 					n += 1
