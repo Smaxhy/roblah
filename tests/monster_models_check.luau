@@ -335,7 +335,7 @@ do
 			return { Disconnect = function() end }
 		end }
 	end)
-	local OWED = { tb_leviathan_s = true, tb_luggage_d = true, tb_luggage_e = true, mid_glasswood = true } -- (their own models are on the way: said, not failed)
+	local OWED: { [string]: boolean } = {} -- (whose own model is on the way: said, not failed)
 	local HANGS = { float = true, swim = true, fly = true, orbit = true, flyer = true, tentacled = true, hop = true }
 	local function height(model: any): number
 		local a, b = math.huge, -math.huge
@@ -484,12 +484,18 @@ do
 			local key = MonsterKit.keyOf(model)
 			local was, now = MonsterKit.design(r.kind), MonsterKit.design(key or r.kind)
 			local most = 0
+			-- (how far its palette is from its kind's, where it was given one: a pale crane made cream is hard to tell)
+			local asked = 0
+			for from, to in string.gmatch(model:GetAttribute("MonsterTint") or "", "(%x+)>(%x+)") do
+				local a, b = Color3.fromHex(from), Color3.fromHex(to)
+				asked = math.max(asked, (math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)) * 255)
+			end
 			for s, c in now.colours do
 				local o = was.colours[s]
 				most = math.max(most, math.abs(c[1] - o[1]) + math.abs(c[2] - o[2]) + math.abs(c[3] - o[3]))
 			end
 			toned += 1
-			if model:GetAttribute("MonsterTint") and most < 24 or r.group ~= "keeper" and not model:GetAttribute("MonsterTint") then
+			if model:GetAttribute("MonsterTint") and most < math.min(24, asked * 0.5) or r.group ~= "keeper" and not model:GetAttribute("MonsterTint") then
 				table.insert(pale, r.id .. " " .. tostring(key))
 			end
 		end
