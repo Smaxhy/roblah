@@ -246,12 +246,12 @@ end
 
 -- ══ lines of light that taper: pooled Beams, always facing you ══
 local lines: { any } = {}
-FxPieces.LINES = { low = 40, base = 72, high = 150 }
+FxPieces.LINES = { low = 60, base = 120, high = 230 }
 local lineHome: BasePart? = nil
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
 	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
-	local spare: any = nil
+	local spare: any, fading: any = nil, nil
 	if lineHome and #lines > 0 then
 		-- (swept out of the world with everything in it: start again, or every line after that is drawn nowhere)
 		if not Watch.alive(lineHome) then
@@ -263,16 +263,20 @@ local function takeLine(P: any): any?
 		if i > most then
 			break
 		elseif not l.busy then
-			l.busy, l.own, l.gen = true, P.me == true, (l.gen or 0) + 1
+			l.busy, l.own, l.gen, l.k = true, P.me == true, (l.gen or 0) + 1, 0
 			return l
 		elseif P.me and not l.own and (not spare or l.gen < spare.gen) then
 			spare = l
+		elseif P.me and l.own and (l.k or 0) > 0.5 and (not fading or l.k > fading.k) then
+			fading = l
 		end
 	end
 	if #lines >= most then
-		-- (full: your own move always gets its line, from somebody else's)
+		-- (full: your own move always gets its line, from somebody else's, or from what is going out of
+		-- the move before it)
+		spare = spare or fading
 		if spare then
-			spare.own, spare.gen = true, spare.gen + 1
+			spare.own, spare.gen, spare.k = true, spare.gen + 1, 0
 			return spare
 		end
 		Watch.lost((if P.me then "your own" else "somebody else's") .. " line")
@@ -294,7 +298,7 @@ local function takeLine(P: any): any?
 		a.Parent, b.Parent = lineHome, lineHome
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.FaceCamera = true
-		beam.Segments = 12
+		beam.Segments = 10
 		beam.LightEmission = 1
 		beam.LightInfluence = 0
 		beam.Enabled = false
@@ -307,6 +311,19 @@ local function takeLine(P: any): any?
 	end
 	table.insert(lines, l)
 	return l
+end
+-- how much of the lines a move of P may still take (0..1): yours may take everybody else's too
+function FxPieces.room(P: any): number
+	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
+	local n = 0
+	for i, l in lines do
+		if i > most then
+			break
+		elseif l.busy and (l.own or not P.me) then
+			n += 1
+		end
+	end
+	return 1 - n / most
 end
 -- how many are out now
 function FxPieces.linesOut(): number
@@ -373,6 +390,7 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 		pcall(pose, 0)
 		Fx.animate(life, function(k)
 			if l.gen == gen then
+				l.k = k
 				pose(k)
 			end
 		end, function()
