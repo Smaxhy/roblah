@@ -1806,6 +1806,11 @@ door, a boss's room keeps more, and their parts come out of the room's budget. A
 list of pieces in `KIND`; `tests/dungeon_build_check <theme>` says when one is in the way.
 `tests/dungeon_types_check places a,b` checks only the kinds you name.
 
+**What helps in the Red Gate** (`Scaling.RED_FOREST.ease`, by difficulty, nothing on Extreme): a longer hush and a horn
+from the side a hunt comes from, more time between hunts, a fire that mends whoever nothing has hit for four seconds,
+and Health back for everyone round a dead campfire the first time it is lit. `tests/red_hard_check` holds what a
+difficulty should let through (`table kept`: only that); `RED_EASE` tries other numbers.
+
 ## 23. The pace: from one fight to the next
 
 What a player waits for, walks through or presses for nothing, and the tests that keep it short.

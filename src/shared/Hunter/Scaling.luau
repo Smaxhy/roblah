@@ -407,6 +407,15 @@ Scaling.RED_FOREST = {
 	soft = 0.64, -- (how much of a difficulty's own Health and blows counts in here, as a power: the forest is hard enough on Medium)
 	pay = 0.45, -- (holding out: this much of what both bosses pay)
 	cold = { empty = 150, fill = 8, hurt = 0.012, least = 0.2 }, -- (seconds from warm to frozen; to warm up again; Health a second then, and never under this much)
+	-- what a difficulty gives a crew to work with, with one life and no way out (Extreme gives nothing). warn:
+	-- seconds between the woods going quiet and a hunt setting out. gap: how much longer between hunts. mend: Health a
+	-- second by a burning fire, once nothing has hit you for four. spark: Health back to everyone round a dead
+	-- campfire the first time it is lit.
+	ease = {
+		easy = { warn = 14, gap = 1.3, mend = 0.02, spark = 0.25 },
+		normal = { warn = 12, gap = 1.3, mend = 0.02, spark = 0.25 },
+		crisis = { warn = 9, gap = 1.15, mend = 0.015, spark = 0.2 },
+	},
 }
 
 -- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
