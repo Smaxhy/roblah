@@ -369,6 +369,8 @@ end
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
 function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number, onClose: (() -> ())?): (any, any)
 	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = Shared.back(), Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
+	-- (a button takes every press beside the window: the thumb buttons and the street are under it)
+	make("TextButton", { Name = "Scrim", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z }, scrim)
 	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
 	-- under them; on a phone it sits on the bottom edge)
 	local narrow = Kit.narrow(gui)

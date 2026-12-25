@@ -461,7 +461,17 @@ function CombatHud:settle()
 	end
 end
 -- (a menu or a panel opens over the fight: its passing marks step back until it closes)
-function CombatHud:setMenu(open: boolean)
+-- `inHand`: the small fight menu. Under anything else the thumb buttons go: they showed through a
+-- window's dim, round its lower corner
+function CombatHud:setMenu(open: boolean, inHand: boolean?)
+	local away = open and not inHand
+	if self.handsAway ~= away then
+		self.handsAway = away
+		if away and self.touch and self.guardHeld then
+			self:guard(false) -- (a finger on BLOCK: its button is gone before it lets go)
+		end
+		self:paintTouch()
+	end
 	if self.menuUp == open then
 		return
 	end
@@ -503,9 +513,17 @@ function CombatHud:setVisible(on: boolean)
 	if self.root then
 		self.root.Visible = on
 	end
+	self:paintTouch()
+end
+-- the thumb buttons: there while you walk and fight, gone under a window and a Gate's results
+function CombatHud:paintTouch()
 	if self.touchLayer then
-		self.touchLayer.Visible = on and self.s.summary == nil
+		self.touchLayer.Visible = self.visible and self.s.summary == nil and not self.handsAway
 	end
+end
+function CombatHud:guard(on: boolean)
+	self.guardHeld = on
+	self:act("block", { on = on })
 end
 
 -- ── vitals: rank, class, Health, MP, dodge charges, potions [1] ─────────────────
@@ -1858,7 +1876,7 @@ end
 
 -- ── touch: the right thumb's buttons, round Roblox's jump button [18, 21] ─────────
 function CombatHud:buildTouch()
-	local layer = new("Frame", { Name = "Touch", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = self.visible and self.s.summary == nil, Parent = self.gui })
+	local layer = new("Frame", { Name = "Touch", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = self.visible and self.s.summary == nil and not self.handsAway, Parent = self.gui })
 	self.touchLayer = layer
 	local jump, mid = CombatHud.jumpButton(self.screen)
     local k=math.min(jump/70,self.screen.Y/410,1.22)
@@ -1919,10 +1937,10 @@ function CombatHud:buildTouch()
 	self.chips.dodge = { button = dodge, stroke = dodge:FindFirstChildOfClass("UIStroke"), extra = charges, color = C.accentHi }
 	local block = round("Do_block", CombatHud.TOUCH.block, K.guard, "BLOCK")
 	on(block, "MouseButton1Down", function()
-		self:act("block", { on = true })
+		self:guard(true)
 	end)
 	on(block, "MouseButton1Up", function()
-		self:act("block", { on = false })
+		self:guard(false)
 	end)
 	self.chips.block = { button = block, stroke = block:FindFirstChildOfClass("UIStroke"), color = K.guard }
 	local potion = round("Do_potion", CombatHud.TOUCH.potion, K.heal, "", 14)
@@ -2268,9 +2286,7 @@ function CombatHud:summary(d: any)
 	end
 	-- (the fight is over: the thumb buttons step aside until CONTINUE, so a phone's six-Hunter
 	-- results aren't under them)
-	if self.touchLayer then
-		self.touchLayer.Visible = false
-	end
+	self:paintTouch()
 	local e = END[d.state] or END.won
 	local color = K[e[3]]
 	-- (going in together: each Hunter's own results, client/UI/GroupResults)
@@ -2364,9 +2380,7 @@ function CombatHud:closeSummary()
 		self.summaryFrame = nil
 	end
 	pcall(self.paintTracker, self)
-	if self.touchLayer then
-		self.touchLayer.Visible = self.visible
-	end
+	self:paintTouch()
 end
 
 -- ── GOING IN TOGETHER ─────────────────────────────────────────────────────────

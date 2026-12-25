@@ -3638,7 +3638,9 @@ function HunterLive.start(opts: any?)
 				local ch = player.Character
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-				hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen())
+				if HunterLive.handsOff then
+					HunterLive.handsOff()
+				end
 				if hum and hum.Health <= 0 then
 					hud:settle() -- (you fell: the fight is over)
 				end
@@ -3880,6 +3882,17 @@ function HunterLive.start(opts: any?)
 	-- ── THE PLAYER'S OWN CONTROLS (Settings > Controls; Hunter/Controls, client/Binds) ──
 	-- a menu over the walk: the shift lock lets the mouse go while one is up
 	local menuAt, menuUp = -10, false
+	-- (the fight steps back under a window, and on touch its buttons go; not under the small fight menu)
+	function HunterLive.handsOff()
+		local top = Layers.top()
+		hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen(), top ~= nil and top.name == "FightMenu")
+	end
+	Layers.onChange(function()
+		menuAt = -10 -- (asked anew: at once, not with the next tick)
+		if HunterLive.walking then
+			HunterLive.handsOff()
+		end
+	end)
 	local function menuOpen(): boolean
 		if os.clock() - menuAt < 0.2 then
 			return menuUp

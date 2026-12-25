@@ -33,6 +33,7 @@ function PageTabs.new(gui: Instance, o: any): any
 	local strip: any = nil
 	local shownAt: string? = nil
 	local fitted: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+	local tries: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 	local function width(): number
 		local w = 1280
@@ -52,20 +53,40 @@ function PageTabs.new(gui: Instance, o: any): any
 		return nil
 	end
 	-- the window itself, moved clear of the row
-	local function fit(f: any, top: number)
+	local fit: (any, number) -> ()
+	function fit(f: any, top: number)
 		local w = f:FindFirstChild("Window") or f
 		if fitted[w] then
 			return
 		end
-		fitted[w] = true
 		local pos, size, anchor = w.AbsolutePosition, w.AbsoluteSize, w.AnchorPoint
 		local parent = w.Parent
 		local base = if parent and parent:IsA("GuiObject") then parent.AbsolutePosition elseif (gui :: any).AbsolutePosition then (gui :: any).AbsolutePosition else Vector2.zero
-		local y = pos.Y - base.Y
-		if size.Y < 40 or y >= top then
+		local y, h = pos.Y - base.Y, size.Y
+		if w:GetAttribute("Hug") and parent and parent:IsA("GuiObject") and parent.AbsoluteSize.Y > 40 then
+			-- (Kit.hug: it is as tall as what has come in so far. Judged at its tallest, or the row
+			-- lies over its title and its X as soon as its list is there)
+			local ph = parent.AbsoluteSize.Y
+			h = math.min(ph * w.Size.Y.Scale + w.Size.Y.Offset, w:GetAttribute("HugMost") or math.huge)
+			y = ph * w.Position.Y.Scale + w.Position.Y.Offset - h * anchor.Y
+		end
+		if size.Y < 40 then
+			-- (just made, not laid out yet: its row lay over its title and its X. Asked again in a moment)
+			tries[w] = (tries[w] or 0) + 1
+			if tries[w] < 20 then
+				task.delay(0.03, function()
+					if w.Parent and strip then
+						fit(f, top)
+					end
+				end)
+			end
 			return
 		end
-		local bottom = math.max(y + size.Y, top + 200)
+		fitted[w] = true
+		if y >= top then
+			return
+		end
+		local bottom = math.max(y + h, top + 200)
 		w.AutomaticSize = Enum.AutomaticSize.None
 		w.Size = UDim2.new(w.Size.X.Scale, w.Size.X.Offset, 0, bottom - top)
 		w.Position = UDim2.new(w.Position.X.Scale, w.Position.X.Offset, 0, top + (bottom - top) * anchor.Y)

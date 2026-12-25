@@ -192,6 +192,7 @@ Notices.busyWhen("opened", function()
 	return (require(script.Parent:WaitForChild("ChestPop")) :: any).up()
 end)
 local seat: string? = nil
+local HEAD = 72 -- (what stays free at the right of a page's top line: its X)
 -- (your life on a wide screen: the strip over the panels, beside Roblox's own buttons, is free. Under
 -- it a card would lie on NEXT GOAL)
 local function rest(host: Frame): UDim2
@@ -232,7 +233,7 @@ local function sit(host: Frame, where: string?)
 	seat = where
 	local low = where == "bottom"
 	host.AnchorPoint = Vector2.new(0, if low then 1 else 0)
-	host.Position = if low then UDim2.new(0, 0, 1, 4) elseif where then UDim2.new() else rest(host)
+	host.Position = if low then UDim2.new(0, 0, 1, 4) elseif where == "head" then UDim2.fromOffset(-HEAD / 2, 4) elseif where then UDim2.new() else rest(host)
 	local pad = host:FindFirstChildOfClass("UIPadding")
 	if pad and where then
 		pad.PaddingTop = UDim.new(0, 0)
@@ -251,7 +252,7 @@ end)
 local function slim(host: Frame, o: any, color: Color3, order: number, done: () -> ()): any
 	local f = new("TextButton", {
 		Name = "Alert", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panelHi, BorderSizePixel = 0,
-		Size = UDim2.fromOffset(width(), 32), ZIndex = 21, LayoutOrder = order, Parent = host,
+		Size = UDim2.fromOffset(if seat == "head" then math.max(200, width() - HEAD + 2 * Theme.space.l - 8) else width(), 32), ZIndex = 21, LayoutOrder = order, Parent = host,
 	}, { Kit.corner(8), Kit.stroke(color, 1, 0.5) })
 	f:SetAttribute("Level", o.tone or "info")
 	new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(8, 8), ZIndex = 22, Parent = f }, { Kit.round() })

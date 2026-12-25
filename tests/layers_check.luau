@@ -3,6 +3,7 @@
 	The play-test: "guis overlay".
 		lune run tests/layers_check                      laptop, tablet and phone
 		lune run tests/layers_check -- --device phone    one of them (pc1366 | tablet | phone)
+		... --alone                                      each screen alone, drawn; no pairs (quick)
 	On the real client, in the walked city and on the life screen: every screen is opened over every
 	other one, in both orders.
 	  - after each pair the second one is on the screen, whole and alone: the first is hidden or gone
@@ -15,6 +16,7 @@ local process = require("@lune/process")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local device = nil
+local alone = table.find(process.args, "--alone") ~= nil
 for i, a in process.args do
 	if a == "--device" then
 		device = process.args[i + 1]
@@ -23,7 +25,7 @@ end
 if not device then
 	local bad = {}
 	for _, d in { "pc1366", "tablet", "phone" } do
-		if not process.exec("lune", { "run", "tests/layers_check", "--", "--device", d }, { stdio = "inherit" }).ok then
+		if not process.exec("lune", { "run", "tests/layers_check", "--", "--device", d, if alone then "--alone" else nil }, { stdio = "inherit" }).ok then
 			table.insert(bad, d)
 		end
 	end
@@ -234,7 +236,7 @@ Rig.run(h, function()
 			Notices.clear()
 		end
 		local wrong, n = {}, 0
-		for _, a in good do
+		for _, a in if alone then {} else good do
 			for _, b in good do
 				-- (the bag IS the Gear page: opening it again with its own key closes it)
 				if a == b or ((a[1] == "bag" or a[1] == "gear") and (b[1] == "bag" or b[1] == "gear")) then

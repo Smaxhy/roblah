@@ -928,8 +928,12 @@ function Kit.scrim(parent: Instance, zIndex: number)
 		target = parent.Parent
 		z = 1
 	end
-	return new("Frame", {
+	-- (a button, not a frame: whatever Roblox makes of an Active frame, nothing under it can be pressed)
+	return new("TextButton", {
 		Name = "Scrim",
+		Text = "",
+		AutoButtonColor = false,
+		Selectable = false,
 		BackgroundColor3 = C.shade,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -2518,6 +2522,7 @@ function Kit.hug(frame: any, body: any, least: number?): any
 	end
 	local most, at, born = cap.MaxSize, cap.MaxSize.Y, os.clock()
 	frame:SetAttribute("Hug", low)
+	frame:SetAttribute("HugMost", most.Y) -- (UI/PageTabs: how tall it may still grow)
 	body:SetAttribute("HugBody", true)
 	local function floor(k: number): number
 		local screen = frame:FindFirstAncestorWhichIsA("LayerCollector")
