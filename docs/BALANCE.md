@@ -106,7 +106,11 @@ Nothing in a Gate, in the streets or in an arc gets Health or damage because the
 
 Nobody's coming, falling or leaving changes what stands in a room already. Somebody on a harder difficulty who comes in while the boss is up joins the Gate as it is, with its loot.
 
-A class trial and a Gate above S are written once for somebody well over a typical S-rank (`Scaling.setFor`: a trial for 3.6, 4.75 and 5.9 times as strong) and are the same for everyone. `lune run tests/scale_fixed_check` walks a badly dressed Hunter and a perfect build 54 times as strong into the same Gate, on the live server.
+A class trial and a Gate above S are written once and are the same for everyone (`Scaling.setFor`). `lune run tests/scale_fixed_check` walks a badly dressed Hunter and a perfect build 54 times as strong into the same Gate, on the live server.
+
+**A class trial** is won about every other time by an earned build (three quarters of everything: a good S weapon forged halfway, a full kit) in skilled hands, at the difficulty it opens on: the S+ trial on Medium, the two after it on Hard. The S+ trial on Hard is harder again. A usual Hunter's build almost never gets through, and somebody who only mashes never. `tests/class_trial_odds` plays them; its `fit` finds a trial's Health and blows.
+
+**A companion** at a player's side goes by that player's own blow, not by its rank (`Scaling.beside`): 18 to 36% of what they do beside a typical Fighter, one a rank over included (`tests/ally_share_check`).
 
 ## Difficulty
 
@@ -119,6 +123,8 @@ A boss on Easy, Medium and Hard is set for a **normal player**, alone: middling 
 | Longer warning | +20% | +10% | +5% | - |
 | Its own arm while a mark falls | down | down | down | swings |
 | Phases, E to S | 2 to 3 | 4 | 4 | 3 to 6 |
+
+**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one, and while it changes it braces for 5 seconds and lets a fifth of a blow through, unless it is left open. So a very strong build still sees every phase, and nothing is taken from its weapon for it.
 
 From a full bar nobody falls in under four seconds, except on Extreme. **Extreme** has fixed numbers of its own: 2.7 times Medium's base Health and 1.6 times its blows, before what `BossCunning` adds. It is meant for good hands or great gear.
 
