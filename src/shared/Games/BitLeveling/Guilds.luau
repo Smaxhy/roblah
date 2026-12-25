@@ -435,9 +435,16 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 			return
 		end
 	end
-	setOwner(inc, nil)
-    inc.guild = "Association open roster"
-    count(gd, "roster")
+	-- (a guild that holds a Gate never shuts a Hunter out: whoever the open roster would have
+	-- taken, it takes on for the day. G.access, route "hire")
+	if #list > 0 and Rng.chance(gd, CLAIM_P[r]) then
+		setOwner(inc, list[Rng.weighted(gd, ws) or 1])
+		count(gd, "claimed")
+	else
+		setOwner(inc, nil)
+		inc.guild = "Association open roster"
+		count(gd, "roster")
+	end
 end
 
 -- a live city's Gate (server/HunterLive/GateAccess): one of the city's own guilds, or the roster
@@ -458,8 +465,12 @@ function G.claimLive(st: any, inc: any, ids: { string }): boolean
 			table.insert(ws, w)
 		end
 	end
+	if #list > 0 and Rng.chance(st, CLAIM_P[r]) then
+		setOwner(inc, list[Rng.weighted(st, ws) or 1])
+		return true
+	end
 	setOwner(inc, nil)
-    return false
+	return false
 end
 
 -- the guild a licence was bought out from under: a rival of yours, or another guild of the city
@@ -557,7 +568,10 @@ function G.access(sim: any, life: any, inc: any): any
 		if G.onStrikeList(sim, life, inc) then
 			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }
 		end
-		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, but you're not on the strike list: reach Strike Team, or earn the guild's favour (ask for a place on the strike list)." }
+		if (inc.readRank or 1) <= prank then
+			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and it reads no higher than your own: you go in at the back, with the reserves." }
+		end
+		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, but it reads above your rank and you're not on the strike list: reach Strike Team, or earn the guild's favour (ask for a place on the strike list)." }
 	end
 	if inc.auction and not inc.owner then
 		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their team go in." }
@@ -571,6 +585,9 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	if inc.owner then
 		local name = inc.ownerShort or inc.ownerName or "another guild"
+		if G.canHire(sim, life, inc) then
+			return { ok = true, route = "hire", label = name .. " is hiring", how = string.format("%s holds the licence and is a Hunter short: go in for a day's fee and a share.", tostring(inc.ownerName or name)) }
+		end
 		return { ok = false, route = "owned", label = "Licensed to " .. name, how = string.format("Licensed to %s. Join %s, take one of its contracts, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name)) }
 	end
 	local r = inc.readRank or 1
@@ -596,7 +613,7 @@ function G.cardFor(sim: any, inc: any, route: string): string?
 	elseif inc.kind == "double" then
 		return has("hw_double_" .. L)
 	end
-	local suffix = ({ roster = "", guild = "_guild", licence = "_lic", contract = "_contract", crew = "_crew" })[route]
+	local suffix = ({ roster = "", guild = "_guild", licence = "_lic", contract = "_contract", hire = "_contract", crew = "_crew" })[route]
 	if suffix == nil then
 		return nil
 	end
@@ -1799,6 +1816,10 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 	if table.find(life.queue, id2) or life.flags["hw_on_" .. id2] then
 		return nil, "Another raid of that kind is already waiting for you."
 	end
+	if acc.route == "hire" then
+		-- (hired at the tape: the day's contract, and its fee)
+		acc = { ok = true, route = "contract", label = acc.label, how = acc.how, hired = G.hireAtTape(life, gateInc) }
+	end
 	local inc = table.clone(gateInc)
 	inc.player = { role = "raider" }
 	if acc.route == "guild" or inc.owner == "own" then
@@ -1828,15 +1849,16 @@ end
 -- Everything that can stop a Hunter going in, said plainly, and the raid card put first in the
 -- queue so it's the one that opens (it went to the back: any card already waiting opened instead,
 -- the walk-in did nothing, and the next try said a raid was already waiting).
--- A guild that holds a Gate at or under your rank hires you at the tape (a day contract), so a
--- licensed Hunter without a guild can go into most Gates near their rank.
+-- A guild that holds a Gate hires you at the tape (a day contract) for any Gate the open roster
+-- would have taken you for, one rank above yours at most: a guild's name on a Gate is who you
+-- work for that day, never a locked door.
 -- Returns (event id, access) or (nil, why, access).
 function G.canHire(sim: any, life: any, inc: any): boolean
 	local gd = G.state(life)
 	local prank = prankOf(sim, life)
 	local g = inc.owner and G.byId[inc.owner]
 	return g ~= nil and prank > 0 and life.flags.licensed == true and inc.owner ~= gd.guild and not inc.auction
-		and (inc.readRank or 1) <= prank and inc.kind ~= "red" and inc.kind ~= "double"
+		and (inc.readRank or 1) <= prank + 1
 end
 
 function G.hireAtTape(life: any, inc: any): any
@@ -1897,11 +1919,6 @@ function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 		return nil, "You're on a raid already. Finish it first.", nil
 	end
 	local acc = G.access(sim, life, inc)
-	if not acc.ok and acc.route == "owned" and G.canHire(sim, life, inc) then
-		local c = G.hireAtTape(life, inc)
-		acc = G.access(sim, life, inc)
-		acc.hired = c
-	end
 	if not acc.ok then
 		return nil, acc.label .. ": " .. acc.how, acc
 	end
@@ -1920,7 +1937,12 @@ function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 		end
 	end
 	life.flags["hw_on_" .. want] = nil
+	local hire = acc.route == "hire"
 	local id, why = G.raidCard(sim, life, inc, acc)
+	if id and hire then
+		acc = G.access(sim, life, inc)
+		acc.hired = G.state(life).contracts[keyOf(inc)]
+	end
 	if not id then
 		G.putBack(life, aside)
 		return nil, why, acc
