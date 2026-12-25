@@ -146,6 +146,12 @@ local FELL_WINDOW = 12
 local KNOCKOUT_HOLD = 4
 
 function HunterLive.install(S)
+	-- (the count of what a chest held: always there before the first chest is)
+	if not S.opened then
+		pcall(function()
+			(require(script.Parent:WaitForChild("Opened")) :: any).install(S)
+		end)
+	end
 	local Content = S.Content
 	if not Content.hunterWorld then
 		return
