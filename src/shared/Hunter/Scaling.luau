@@ -74,7 +74,90 @@ end
 Scaling.group = group
 
 -- ── STAT ──
--- a stat's worth before its letter: quick to 150, slower to 300, slow after
+-- WHAT STATS ARE WORTH is measured from the USUAL Hunter of a class and rank: at their stats a
+-- number is what the curve below says, and every point more or less MULTIPLIES it (worth, times).
+-- So ten points are felt wherever you stand: 7 to 9% of what the stat is for up to 120, 6% to 200,
+-- 4% to 600; and somebody who let a stat lie is clearly behind somebody who trained it.
+-- (measured on typical Hunters in the live rules: tests/scaling_rig; what is worn and the points
+-- of a fair Hunter Level are in these)
+Scaling.USUAL = {
+	fighter = {
+		strength = { 77, 106, 153, 205, 293, 411 },
+		agility = { 28, 35, 44, 58, 75, 113 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 35, 51, 78, 121, 159, 244 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 27, 34, 46, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	tanker = {
+		strength = { 48, 66, 91, 129, 169, 246 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 43, 65, 104, 167, 218, 323 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	assassin = {
+		strength = { 48, 66, 91, 129, 162, 239 },
+		agility = { 78, 107, 151, 202, 264, 382 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 28, 36, 50, 83, 110, 177 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	ranger = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 78, 107, 151, 213, 275, 393 },
+		intelligence = { 48, 66, 91, 127, 166, 243 },
+		vitality = { 28, 36, 49, 72, 103, 168 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	mage = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 71, 100, 144, 199, 277, 395 },
+		vitality = { 28, 36, 49, 82, 103, 168 },
+		willpower = { 48, 66, 91, 123, 162, 239 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	healer = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 48, 66, 91, 123, 162, 239 },
+		vitality = { 28, 36, 49, 82, 107, 173 },
+		willpower = { 71, 100, 144, 199, 261, 379 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+}
+local USUAL_ANY = { 27, 34, 42, 55, 72, 110 }
+function Scaling.usual(class: string?, rank: number?, stat: string): number
+	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+	local row = class and Scaling.USUAL[class]
+	return if row and row[stat] then row[stat][r] else USUAL_ANY[r]
+end
+function Scaling.worth(stat: number?): number
+	local s = math.max(0, tonumber(stat) or 0)
+	return math.min(s, 120) * 0.008 + math.clamp(s - 120, 0, 80) * 0.006 + math.clamp(s - 200, 0, 400) * 0.0043 + math.max(0, s - 600) * 0.001
+end
+-- past somewhat over twice the usual (and under six tenths of it) a point gives less and less
+Scaling.SPREAD = { over = 0.4, overRoom = 0.3, under = 0.5, underRoom = 0.6 }
+-- x: a sum of (share of the stat x how much more it is worth than the usual one)
+function Scaling.times(x: number): number
+	local S = Scaling.SPREAD
+	return math.exp(if x >= 0 then soft(x, S.over, S.overRoom) else -soft(-x, S.under, S.underRoom))
+end
+-- how much more (or less) this Hunter's stat is worth than the usual one's
+function Scaling.ahead(stat: string, have: number?, rank: number?, class: string?): number
+	return Scaling.worth(have) - Scaling.worth(Scaling.usual(class, rank, stat))
+end
+-- the usual Hunter's own number, before that: quick to 150, slower to 300, slow after
 function Scaling.curve(stat: number?): number
 	local s = math.max(0, tonumber(stat) or 0)
 	local a = math.min(s, 150) * 0.008
@@ -84,13 +167,17 @@ function Scaling.curve(stat: number?): number
 end
 Scaling.LETTER = { S = 1.0, A = 0.82, B = 0.62, C = 0.42, D = 0.25, E = 0.12 }
 Scaling.LETTERS = { "S", "A", "B", "C", "D", "E" }
--- letters: { strength = "A", agility = "C" }; stats: { [stat] = number }
-function Scaling.statGroup(letters: any, stats: any): number
-	local n = 0
+-- (and how much of a point more each letter passes on)
+Scaling.LETTER_MORE = { S = 1.05, A = 0.95, B = 0.6, C = 0.3, D = 0.2, E = 0.1 }
+-- letters: { strength = "A", agility = "C" }; stats: { [stat] = number } -> the group, and the sum
+-- behind the points' part of it (a move takes a share of that: Attributes.moveStat)
+function Scaling.statGroup(letters: any, stats: any, rank: number?, class: string?): (number, number)
+	local n, x = 0, 0
 	for stat, letter in letters or {} do
-		n += (Scaling.LETTER[letter] or 0) * Scaling.curve(stats and stats[stat])
+		n += (Scaling.LETTER[letter] or 0) * Scaling.curve(Scaling.usual(class, rank, stat))
+		x += (Scaling.LETTER_MORE[letter] or 0) * Scaling.ahead(stat, stats and stats[stat], rank, class)
 	end
-	return n
+	return (1 + n) * Scaling.times(x) - 1, x
 end
 
 -- ── GEAR ──
@@ -233,11 +320,13 @@ end
 
 -- ── HEALTH ──
 Scaling.RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 }
-Scaling.VIT_HEALTH = 0.25 -- (x the stat's curve: Vitality 150 is +30%, 500 is +57%)
+Scaling.VIT_HEALTH = 0.25 -- (x the curve of the usual Vitality)
+Scaling.VIT_MORE = 0.95 -- (and of a point more: ten are 8% of all of it at E, 4% at S)
 -- more: the sum of the shares that add to it (stars, Vigor, worn, the class upgrade)
-function Scaling.health(rank: number, vitality: number?, more: number?): number
+function Scaling.health(rank: number, vitality: number?, more: number?, class: string?): number
 	local base = Scaling.RANK_HP[math.clamp(math.floor(rank or 0), 0, 6)] or 100
-	return math.max(1, math.floor(base * math.max(0.4, 1 + Scaling.VIT_HEALTH * Scaling.curve(vitality) + group("health", more or 0)) + 0.5))
+	local own = 1 + Scaling.VIT_HEALTH * Scaling.curve(Scaling.usual(class, rank, "vitality")) + group("health", more or 0)
+	return math.max(1, math.floor(base * math.max(0.4, own) * Scaling.times(Scaling.VIT_MORE * Scaling.ahead("vitality", vitality, rank, class)) + 0.5))
 end
 
 -- ══ THE MONSTERS ═══════════════════════════════════════════════════════════════════════════

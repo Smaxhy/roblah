@@ -78,11 +78,13 @@ Abilities.SLOT_BASE = {
 -- back when they aren't casting (a share of the pool a second; Hunter/ClassWays has the rest: what a
 -- fight earns). A move's `mana` in SLOT_BASE is a share of the pool of its own rank, in hundredths:
 -- an ultimate is half a bar for whoever put nothing into it, and no move is ever more (bar).
-Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.5 }
-function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
+Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, more = 0.95, most = 95, bar = 0.5 }
+-- (the usual Hunter's pool by class and rank; then the Mana stat, point by point: Scaling.ahead)
+function Abilities.manaPool(rank: number, willpower: number?, class: string?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
 	local M = Abilities.MANA
-	local pool = math.floor(base * (1 + M.int * Scaling.curve(intelligence) + M.will * Scaling.curve(willpower)))
+	local usual = 1 + M.int * Scaling.curve(Scaling.usual(class, rank, "intelligence")) + M.will * Scaling.curve(Scaling.usual(class, rank, "willpower"))
+	local pool = math.floor(base * usual * Scaling.times(M.more * Scaling.ahead("willpower", willpower, rank, class)))
 	return pool, pool * Abilities.MANA.regen
 end
 

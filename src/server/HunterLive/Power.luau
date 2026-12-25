@@ -219,16 +219,17 @@ function Power.install(L: any): any
 		local ar = armourOf(life, stats)
 		local ctx = { rank = rank, stats = stats, letters = w.letters, shape = w.shape, armour = ar and ar.kind }
 		local build = if class and rank > 0 then Attributes.complete(class, ctx, life.buildPick) else nil
-		local blow = Scaling.statGroup(w.letters, stats)
+		local blow = Scaling.statGroup(w.letters, stats, rank, class)
+		local effects = Attributes.effects(stats, rank, class)
 		local load = Attributes.load(ar, w.shape, stats)
 		return {
 			live = merged(raw, build, load, life),
 			rank = rank, class = class, stats = stats, weapon = w, armour = ar, ctx = ctx, build = build,
-			effects = Attributes.effects(stats),
+			effects = effects,
 			load = load,
 			blowStat = blow,
 			-- (a move is mostly the Hunter's own craft: Attributes.moveStat)
-			moveStat = Attributes.moveStat(class, stats, blow),
+			moveStat = Attributes.moveStat(class, stats, w.letters, rank),
 			gear = gearOf(life, w),
 		}
 	end
@@ -266,6 +267,11 @@ function Power.install(L: any): any
 		local sh = PW.sheet(life)
 		return 1 + (sh.effects.stagger or 0) + (sh.live.stagger or 0)
 	end
+	-- how much faster these legs run (Agility)
+	function PW.run(life: any): number
+		local sh = PW.sheet(life)
+		return math.clamp(math.clamp(Scaling.usual(sh.class, sh.rank, "agility") / 330, 0, 0.45) + (sh.effects.run or 0), 0, 0.6)
+	end
 	-- does the weapon in hand (the armour worn) give its special effect?
 	function PW.meets(life: any): boolean
 		return PW.sheet(life).weapon.short <= 0
@@ -275,12 +281,12 @@ function Power.install(L: any): any
 		local live = sh.live
 		local n = (live.dmg or 0)
 		if kind == "skill" then
-			n += (live.skill or 0)
+			n += (live.skill or 0) + (sh.effects.move or 0)
 			if sh.class then
 				n += L.skills(life, sh.class) * 0.03
 			end
 		else
-			n += (live.attack or 0)
+			n += (live.attack or 0) + (sh.effects.blow or 0)
 		end
 		return n
 	end
@@ -335,7 +341,7 @@ function Power.install(L: any): any
 		if not life then
 			return Scaling.health(0, 0, 0)
 		end
-		local more = (sh.live.hp or 0) + (L.enchants(life).hp - 1)
+		local more = (sh.live.hp or 0) + (L.enchants(life).hp - 1) + (sh.effects.hp or 0)
 		local Prog, Up = L.prog(), L.up()
 		if Prog and Prog.healthShare then
 			more += Prog.healthShare(session)
@@ -347,7 +353,7 @@ function Power.install(L: any): any
 			more += 0.1
 		end
 		more += (if PW.perk(session, "body") then 0.05 else 0) + (if PW.perk(session, "body2") then 0.05 else 0)
-		return Scaling.health(sh.rank, sh.stats.vitality, more)
+		return Scaling.health(sh.rank, sh.stats.vitality, more, sh.class)
 	end
 	-- factors: a list of "this much gets through" factors (0.85: 15% less); each becomes points
 	function PW.taken(life: any, factors: { number }): number
@@ -355,7 +361,8 @@ function Power.install(L: any): any
 		for _, f in factors do
 			points += Scaling.points(f)
 		end
-		points += PW.sheet(life).live.guardPts or 0
+		local sh = PW.sheet(life)
+		points += (sh.live.guardPts or 0) + (sh.effects.guardPts or 0)
 		return Scaling.through(points)
 	end
 	function PW.ceiling(life: any): (number, number)
@@ -389,8 +396,8 @@ function Power.install(L: any): any
 		end
 		local other = table.clone(sh)
 		other.weapon = w
-		other.blowStat = Scaling.statGroup(w.letters, sh.stats)
-		other.moveStat = Attributes.moveStat(sh.class, sh.stats, other.blowStat)
+		other.blowStat = Scaling.statGroup(w.letters, sh.stats, sh.rank, sh.class)
+		other.moveStat = Attributes.moveStat(sh.class, sh.stats, w.letters, sh.rank)
 		other.gear = gearOf(life, w)
 		local now, would = blowOf(session, life, sh), blowOf(session, life, other)
 		local nowMove, wouldMove = moveOf(session, life, sh), moveOf(session, life, other)

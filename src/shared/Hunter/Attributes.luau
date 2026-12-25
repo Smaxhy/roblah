@@ -34,69 +34,163 @@ A.CLASS_MAIN = { fighter = "strength", mage = "intelligence", assassin = "agilit
 A.GRADES = { "E", "D", "C", "B", "A", "S" }
 
 -- ══ what a stat does beside a weapon's damage ══════════════════════════════════════════════
--- each is a share of the stat's curve (Scaling.curve: 100 is 0.8, 200 is 1.43, 500 is 2.28)
+-- each: what the usual Hunter of a class and rank gets (a share of the stat's curve), and `more`:
+-- what each point past theirs is worth (x Scaling.ahead; under theirs, less). One stat, one job:
+--   Strength      the blow (its letter), stuns and guard breaks from heavies, how far things fly
+--   Agility       blows follow sooner, legs and dodges, crit chance
+--   Intelligence  moves: their damage, their size, the MP a landed hit brings, back sooner
+--   Vitality      Health, less taken, on your feet again sooner
+--   Mana          the pool and how fast it fills; healing; what you leave on a foe lasts
+--   Luck          how hard a crit lands, what crystals sell for
+--   Charisma      the Hunters beside you (and the life outside)
 A.EFFECT = {
 	carry = { strength = 7, vitality = 8.5, base = 17 }, -- how much weight is easy to carry
-	stagger = 0.22, -- Strength: stuns and guard breaks from heavy blows
-	haste = 0.09, -- Agility: blows follow sooner
-	critAgi = 0.02,
-	cool = 0.055, -- Intelligence: moves come back sooner
-	critLuck = 0.09, -- Luck: crit chance
-	fortune = 0.1, -- Luck: crystals sell for more
-	resist = 0.22, -- Vitality: burns, chills and stuns wear off sooner
-	heal = 0.28, -- Mana: healing done
-	regen = 0.2, -- Mana: MP comes back sooner
-	status = 0.24, -- Mana: burns, slows and stuns you leave last longer
-	ally = 0.2, -- Charisma: the Hunters beside you hit harder, auras you give are stronger
+	stagger = { strength = 0.22, more = 0.3 },
+	knock = { strength = 0, more = 0.4 },
+	haste = { agility = 0.09, more = 0.18 },
+	critAgi = { agility = 0.02, more = 0.08 },
+	run = { agility = 0, more = 0.15, least = -0.2, most = 0.6 },
+	dodge = { agility = 0, more = 0.2, most = 0.4 },
+	cool = { intelligence = 0.055, more = 0.03, most = 0.16 },
+	size = { intelligence = 0, more = 0.12, least = -0.1, most = 0.25 },
+	earn = { intelligence = 0, more = 0.6, least = -0.35, most = 0.8 },
+	critLuck = { luck = 0.09, more = 0.03 },
+	critMore = { luck = 0, more = 0.45, least = -0.2, most = 0.7 },
+	fortune = { luck = 0.1, more = 0.25 },
+	resist = { vitality = 0.22, more = 0.2, most = 0.6 },
+	guardPts = { vitality = 0, more = 0.12, least = -0.1, most = 0.25 },
+	heal = { willpower = 0.28, more = 0.4 },
+	regen = { willpower = 0.2, more = 0.25 },
+	status = { willpower = 0.24, more = 0.2 },
+	ally = { charisma = 0.2, more = 0.1 },
 }
+-- NAMED MARKS: at 50, 100, 200 and 350 a stat gives a little something of its own, for good
+A.MARK_AT = { 50, 100, 200, 350 }
+A.MARKS = {
+	strength = {
+		{ name = "Firm Grip", line = "Heavies stun 5% longer.", stagger = 0.05 },
+		{ name = "Wide Shoulders", line = "Blows throw 15% further.", knock = 0.15 },
+		{ name = "Iron Arms", line = "Weapon blows +3%.", blow = 0.03 },
+		{ name = "Hill Breaker", line = "Weapon blows +4%, stuns 10% longer.", blow = 0.04, stagger = 0.1 },
+	},
+	agility = {
+		{ name = "Light Step", line = "You run 4% faster.", run = 0.04 },
+		{ name = "Quick Wrist", line = "Blows 2% quicker.", haste = 0.02 },
+		{ name = "Open Eye", line = "Crit chance +2%.", critAgi = 0.02 },
+		{ name = "Never There", line = "Dodges come back 15% sooner.", dodge = 0.15 },
+	},
+	intelligence = {
+		{ name = "Clear Head", line = "Hits bring 5% more MP.", earn = 0.05 },
+		{ name = "Wide Cast", line = "Moves reach 5% wider.", size = 0.05 },
+		{ name = "Deep Study", line = "Moves +3%.", move = 0.03 },
+		{ name = "Grand Design", line = "Moves +4%, back 2% sooner.", move = 0.04, cool = 0.02 },
+	},
+	vitality = {
+		{ name = "Thick Skin", line = "You take about 2% less.", guardPts = 0.02 },
+		{ name = "Steady Feet", line = "Stuns on you 8% shorter.", resist = 0.08 },
+		{ name = "Big Heart", line = "Health +3%.", hp = 0.03 },
+		{ name = "Unmoved", line = "Health +3%, about 3% less taken.", hp = 0.03, guardPts = 0.03 },
+	},
+	willpower = {
+		{ name = "Slow Breath", line = "MP comes back 5% sooner.", regen = 0.05 },
+		{ name = "Deep Well", line = "MP +4%.", pool = 0.04 },
+		{ name = "Warm Hands", line = "Healing +5%.", heal = 0.05 },
+		{ name = "Open Gate", line = "MP +5%, back 5% sooner.", pool = 0.05, regen = 0.05 },
+	},
+	luck = {
+		{ name = "Good Eye", line = "Crystals sell for 3% more.", fortune = 0.03 },
+		{ name = "Sharp Turn", line = "Crits hit 4% harder.", critMore = 0.06 },
+		{ name = "Loaded Dice", line = "Crit chance +1%.", critLuck = 0.01 },
+		{ name = "Born Lucky", line = "Crystals +5%, crits 4% harder.", fortune = 0.05, critMore = 0.06 },
+	},
+	charisma = {
+		{ name = "Good Company", line = "Hunters beside you +1%.", ally = 0.01 },
+		{ name = "Known Voice", line = "Hunters beside you +1%.", ally = 0.01 },
+		{ name = "They Follow", line = "Hunters beside you +2%.", ally = 0.02 },
+		{ name = "One Word", line = "Hunters beside you +3%.", ally = 0.03 },
+	},
+} :: { [string]: { any } }
 local curve = Scaling.curve
 local function s(stats: any, k: string): number
 	return math.max(0, tonumber(stats and stats[k]) or 0)
 end
--- everything a set of stats gives: { stagger, haste, crit, cool, fortune, resist, heal, status, ally, carry }
-function A.effects(stats: any): any
-	local E = A.EFFECT
-	return {
-		stagger = E.stagger * curve(s(stats, "strength")),
-		haste = E.haste * curve(s(stats, "agility")),
-		crit = E.critAgi * curve(s(stats, "agility")) + E.critLuck * curve(s(stats, "luck")),
-		cool = E.cool * curve(s(stats, "intelligence")),
-		fortune = E.fortune * curve(s(stats, "luck")),
-		resist = E.resist * curve(s(stats, "vitality")),
-		heal = E.heal * curve(s(stats, "willpower")),
-		status = E.status * curve(s(stats, "willpower")),
-		regen = E.regen * curve(s(stats, "willpower")),
-		ally = E.ally * curve(s(stats, "charisma")),
-		carry = E.carry.base + E.carry.strength * curve(s(stats, "strength")) + E.carry.vitality * curve(s(stats, "vitality")),
-	}
-end
--- what a move goes through: mostly the Hunter's own class stat, a little the weapon in hand. So a
--- Mage with a sword still casts like a Mage, and a stat that isn't the class's makes another build,
--- not a better one.
-A.MOVE_OWN = 0.7
-function A.moveStat(class: string?, stats: any, blowStat: number): number
-	local main = class and A.CLASS_MAIN[class] or "strength"
-	local own = Scaling.LETTER.S * curve(s(stats, main))
-	if main == "willpower" then
-		own += Scaling.LETTER.D * curve(s(stats, "intelligence"))
-	else
-		own += Scaling.LETTER.D * curve(s(stats, "willpower"))
+-- the marks a stat has passed (their number), the last one's row and the next one's with its place
+function A.marksOf(stat: string, have: number?): (number, any, any, number?)
+	local n = 0
+	for i, at in A.MARK_AT do
+		if math.floor((tonumber(have) or 0) + 0.5) >= at then
+			n = i
+		end
 	end
-	return (1 - A.MOVE_OWN) * blowStat + A.MOVE_OWN * own
+	local list = A.MARKS[stat] or {}
+	return n, list[n], list[n + 1], A.MARK_AT[n + 1]
+end
+-- everything a set of stats gives: { stagger, knock, haste, crit, critMore, run, dodge, cool, size,
+-- earn, fortune, resist, guardPts, heal, regen, status, ally, carry, and the marks' blow, move, hp, pool }
+function A.effects(stats: any, rank: number?, class: string?): any
+	local out = { blow = 0, move = 0, hp = 0, pool = 0 }
+	for name, e in A.EFFECT do
+		if name ~= "carry" then
+			for _, k in A.STATS do
+				local share = e[k]
+				if share then
+					local n = share * curve(Scaling.usual(class, rank, k)) + e.more * Scaling.ahead(k, s(stats, k), rank, class)
+					out[name] = math.clamp(n, e.least or 0, e.most or 9)
+				end
+			end
+		end
+	end
+	for k, list in A.MARKS do
+		for i = 1, (A.marksOf(k, s(stats, k))) do
+			for field, v in list[i] do
+				if type(v) == "number" then
+					out[field] = (out[field] or 0) + v
+				end
+			end
+		end
+	end
+	out.crit = out.critAgi + out.critLuck
+	local C = A.EFFECT.carry
+	out.carry = C.base + C.strength * curve(s(stats, "strength")) + C.vitality * curve(s(stats, "vitality"))
+	return out
+end
+-- what a move goes through: mostly the Hunter's own class stat and Intelligence, a little the weapon
+-- in hand (x: what statGroup said of it). So a Mage with a sword still casts like a Mage.
+A.MOVE_OWN = 0.7
+A.MOVE_MORE = { main = 1.05, other = 0.4 }
+local function second(main: string): string
+	return if main == "willpower" then "intelligence" else "willpower"
+end
+function A.moveStat(class: string?, stats: any, letters: any, rank: number?): number
+	local main = class and A.CLASS_MAIN[class] or "strength"
+	local blow, x = 0, 0
+	do
+		for stat, letter in letters or {} do
+			blow += (Scaling.LETTER[letter] or 0) * curve(Scaling.usual(class, rank, stat))
+		end
+		local _, y = Scaling.statGroup(letters, stats, rank, class)
+		x = y
+	end
+	local own = Scaling.LETTER.S * curve(Scaling.usual(class, rank, main)) + Scaling.LETTER.D * curve(Scaling.usual(class, rank, second(main)))
+	local more = A.MOVE_MORE.main * Scaling.ahead(main, s(stats, main), rank, class)
+	if main ~= "intelligence" then
+		more += A.MOVE_MORE.other * Scaling.ahead("intelligence", s(stats, "intelligence"), rank, class)
+	end
+	return (1 + (1 - A.MOVE_OWN) * blow + A.MOVE_OWN * own) * Scaling.times((1 - A.MOVE_OWN) * x + A.MOVE_OWN * more) - 1
 end
 function A.moveLine(class: string?): string
 	local main = class and A.CLASS_MAIN[class] or "strength"
-	return string.format("Your moves go by %s (S), then %s (D); the weapon adds the rest.", A.NAMES[main], A.NAMES[if main == "willpower" then "intelligence" else "willpower"])
+	return if main == "intelligence" then "Your moves go by Intelligence; the weapon adds a little." else string.format("Your moves go by %s, then Intelligence; the weapon adds a little.", A.NAMES[main])
 end
 -- in words, one line a stat (the Gate half, and the life half beside it)
 A.LINES = {
-	strength = { "Strength weapons hit harder. Heavy blows stagger longer. You carry more weight.", "Labour, training and hard jobs." },
-	agility = { "Agility weapons hit harder. Blows and steps come quicker, crits a little more often.", "Sports, driving, getting out in time." },
-	intelligence = { "Spells and Intelligence weapons hit harder. More MP, and moves come back sooner.", "School, licences, desk work, plans." },
-	vitality = { "More Health. Burns, chills and stuns wear off sooner. You carry more weight.", "Long years, illness, bad falls." },
-	willpower = { "Healing and holy weapons do more. MP comes back sooner. What you leave on a foe lasts longer.", "Nerve, faith, keeping your head." },
-	luck = { "Crits come more often, and crystals sell for more.", "Chances, finds, near misses." },
-	charisma = { "The Hunters beside you hit harder, and your auras are stronger.", "People, prices, guilds, love." },
+	strength = { "Harder blows. Heavies stun longer and throw things further.", "Labour, training and hard jobs." },
+	agility = { "Quicker blows, legs and dodges, and more crits.", "Sports, driving, getting out in time." },
+	intelligence = { "Stronger, wider moves, and more MP from every hit.", "School, licences, desk work, plans." },
+	vitality = { "More Health, less taken, on your feet again sooner.", "Long years, illness, bad falls." },
+	willpower = { "A deeper MP bar that fills faster. Healing does more.", "Nerve, faith, keeping your head." },
+	luck = { "Crits land harder, and crystals sell for more.", "Chances, finds, near misses." },
+	charisma = { "The Hunters beside you hit harder. Mostly for your life outside.", "People, prices, guilds, love." },
 }
 
 -- ══ weapon letters ═════════════════════════════════════════════════════════════════════════
@@ -293,7 +387,7 @@ A.LOADS = {
 }
 function A.load(armour: any, shape: string?, stats: any): any
 	local w = (if armour then armour.weight else 0) + (A.SHAPE_WEIGHT[shape or ""] or 0)
-	local can = A.effects(stats).carry
+	local can = A.effects(stats).carry -- (carry goes by the stats themselves)
 	local share = w / math.max(1, can)
 	local pick = A.LOADS[#A.LOADS]
 	for _, L in A.LOADS do
