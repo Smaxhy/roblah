@@ -425,13 +425,13 @@ end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 66, 53, 60, 97, 112, 88 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
 	kind = { 1.5, 1.7 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
 	party = { 1, 1.55, 2.05, 2.5, 2.95, 3.4 }, -- (its Health for one Hunter, two, three...)
-	dmg = { 1.24, 1.28, 1.24, 1.08, 1.05, 1.18 }, -- (on top of its kind's, which hits harder already)
+	dmg = { 1.24, 1.28, 1.24, 1.12, 1.05, 1.2 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,

@@ -69,8 +69,8 @@ Abilities.TIER = {
 -- by slot
 Abilities.SLOT_BASE = {
 	Q = { mult = 1.7, mana = 13, cd = 4, cast = 0, heal = 1, guard = 0.7, buff = 0.8 },
-	E = { mult = 1.4, mana = 16, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
-	R = { mult = 3.4, mana = 30, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
+	E = { mult = 1.4, mana = 13, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
+	R = { mult = 3.4, mana = 29, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
 	T = { mult = 1.8, mana = 30, cd = 20, cast = 0.2, heal = 1.1, guard = 1, buff = 1 },
 	G = { mult = 5, mana = 74, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
 }
