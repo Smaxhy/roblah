@@ -251,12 +251,27 @@ local function tile(parent: Instance, order: number, opts)
 	end
 	if enabled and opts.onClick then
 		Motion.attach(btn, { press = 0.96 })
+		local function over(on: boolean)
+			if flat then
+				Kit.tween(btn, 0.1, { BackgroundTransparency = if on then 0 else 1, BackgroundColor3 = C.panelHi })
+			else
+				Kit.tween(stroke, 0.1, if on then { Color = C.strokeHi, Transparency = 0.5 } else { Color = restColor, Transparency = restAlpha })
+				if not on then
+					Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelHi })
+				end
+			end
+		end
 		btn.MouseEnter:Connect(function()
-			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })
+			over(true)
 		end)
 		btn.MouseLeave:Connect(function()
-			Kit.tween(stroke, 0.1, { Color = restColor, Transparency = restAlpha })
-			Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelHi })
+			over(false)
+		end)
+		btn.SelectionGained:Connect(function()
+			over(true)
+		end)
+		btn.SelectionLost:Connect(function()
+			over(false)
 		end)
 		btn.MouseButton1Down:Connect(function()
 			Kit.tween(btn, 0.06, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08) })
@@ -602,11 +617,13 @@ local function card(parent: Instance, order: number, opts)
 	local SP = Theme.space
 	local enabled = opts.enabled ~= false
 	local dim = if enabled then 0 else 0.45
+	-- (graphite: rows on the panel, no box in a box; the one under your mouse is lit)
+	local flat = Theme.flags.graphite == true
 	local btn: any = new("TextButton", {
 		Name = opts.id or "Card",
 		AutoButtonColor = false,
 		BackgroundColor3 = C.panelHi,
-		BackgroundTransparency = if enabled then 0 else 0.55,
+		BackgroundTransparency = if flat then 1 elseif enabled then 0 else 0.55,
 		BorderSizePixel = 0,
 		Text = "",
 		Size = UDim2.new(1, 0, 0, 0),
@@ -614,7 +631,11 @@ local function card(parent: Instance, order: number, opts)
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(5), Kit.padding(SP.m, SP.m, SP.m, SP.m) })
+	}, { Kit.corner(5), Kit.padding(SP.m, SP.m, SP.m, if flat then SP.xs else SP.m) })
+	if flat then
+		-- (one line between a thing and the next)
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, Position = UDim2.new(0, 28 + SP.m, 1, SP.m), Size = UDim2.new(1, -28, 0, 1), ZIndex = 2, Parent = btn })
+	end
 	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
 	local restAlpha = if Theme.flags.graphite then 1 elseif opts.done or opts.failed then 0.25 elseif opts.accent then 0.4 else 0.5
 	local stroke = Kit.stroke(restColor, 1, restAlpha)
@@ -629,7 +650,7 @@ local function card(parent: Instance, order: number, opts)
 		ZIndex = 2,
 		Parent = btn,
 	}, { Kit.corner(5) })
-	local icon = Emblem.make(opts.icon or "tab.do", 22, C.accentHi)
+	local icon = Emblem.make(opts.icon or "tab.do", if flat then 24 else 22, C.accentHi)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = 3
@@ -654,6 +675,12 @@ local function card(parent: Instance, order: number, opts)
 			ZIndex = 3,
 			Parent = btn,
 		})
+	end
+	if flat and enabled and opts.onClick then
+		-- (it is a button: the same chevron every row that leads somewhere has)
+		local ch = Kit.chevron(btn, 12, C.faint, "right", 3)
+		ch.AnchorPoint, ch.Position = Vector2.new(1, 0.5), UDim2.new(1, 2, 0.5, if opts.odds then 8 else 0)
+		rightW = math.max(rightW, 22)
 	end
 	-- the words: name, one line, chips
 	local col = new("Frame", {
@@ -735,7 +762,11 @@ local function card(parent: Instance, order: number, opts)
 	if opts.tipBody and opts.tipBody ~= "" then
 		Tip.attach(btn, opts.name, opts.tipBody)
 	end
-	if enabled and opts.onClick then
+	if flat and enabled and opts.onClick then
+		Motion.attach(btn, { press = 0.98 })
+		Kit.lit(btn)
+		btn.Activated:Connect(opts.onClick)
+	elseif enabled and opts.onClick then
 		Motion.attach(btn, { press = 0.97 })
 		btn.MouseEnter:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = C.strokeHi, Transparency = 0.5 })

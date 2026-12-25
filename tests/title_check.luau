@@ -79,8 +79,8 @@ do
 		end
 	end
 	local logo = gui and gui:FindFirstChild("Logo", true)
-	check(gui ~= nil and logo ~= nil and logo.Word:GetAttribute("Says") == "BITLEVELING" and count("Swirl") >= 40 and count("Building") >= 20 and gui:FindFirstChild("Hunter", true) ~= nil and images == 0,
-		string.format("it's drawn from frames: a skyline (%d), one Gate turning (%d strokes), a Hunter, BITLEVELING (no images: %d)", count("Building"), count("Swirl"), images))
+	check(gui ~= nil and logo ~= nil and logo.Word:GetAttribute("Says") == "BITLEVELING" and count("Swirl") >= 40 and count("Building") == 0 and gui:FindFirstChild("Hunter", true) ~= nil and images == 0,
+		string.format("it's drawn from frames, with no painted houses (%d): one Gate turning (%d strokes), a Hunter, BITLEVELING (no images: %d)", count("Building"), count("Swirl"), images))
 	local hunter = gui and gui:FindFirstChild("Hunter", true)
 	local head = hunter and hunter:FindFirstChild("Head")
 	check(head ~= nil and head:FindFirstChildOfClass("UICorner") ~= nil and hunter:FindFirstChild("Hand") == nil and hunter:FindFirstChild("HandL") == nil, "the Hunter is blocky with a round head and no hands")

@@ -11,6 +11,8 @@
 		                                                  before them still run, unsaved)
 		lune run tools/ui/screens -- --pack Emberhold     another pack (the kit's other game)
 		lune run tools/ui/screens -- --png                also draw PNGs (node + Playwright)
+		lune run tools/ui/screens -- --only --states title   nothing before them runs (for screens that
+		                                                 stand on nothing: title, menu-*)
 		lune run tools/ui/screens -- --list               the states, in order
 		lune run tools/ui/screens -- --out some/dir       where (default tools/ui/shots/<pack>/<device>)
 
@@ -142,6 +144,10 @@ Rig.run(h, function()
 	for i = 1, lastWanted do
 		local s = STATES[i]
 		if not forPack(s) then
+			continue
+		end
+		-- (--only: the wanted ones alone, for screens that stand on nothing before them)
+		if args.only and i > 1 and not isWanted(s.name) then
 			continue
 		end
 		if i > 1 then
