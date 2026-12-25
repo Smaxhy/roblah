@@ -70,7 +70,7 @@ local function frames(): { string }
 		end
 		for _, c in g:GetChildren() do
 			for _, x in if c.Name == "Column" then c:GetChildren() else { c } do
-				if x:IsA("GuiObject") and x.Visible and x.BackgroundTransparency < 0.98 and not SKIP[x.Name] then
+				if x:IsA("GuiObject") and x.Visible and (x.BackgroundTransparency < 0.98 or x:FindFirstChild("Plate") ~= nil) and not SKIP[x.Name] then
 					table.insert(out, g.Name .. "." .. x.Name)
 				end
 			end

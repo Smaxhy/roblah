@@ -280,8 +280,8 @@ function TitleArt.build(parent: Instance, o: any): any
 				local a = math.rad(if dark then 136 elseif tall then -14 else 16)
 				cam.CFrame = CFrame.lookAt(mid + Vector3.new(-math.sin(a) * dist, -h * (if dark then 0.35 else 0.03), -math.cos(a) * dist), mid)
 				local Pose = client("FigurePose")
-				-- (the shape holds a spear upright beside it, where it can be seen)
-				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { root = { 0, 8, 0, 0, 0 }, legs = { 0, 0, 5, 5 }, ra = { 14, 26, 0 }, aim = { 107, 1, 13 } } else nil)
+				-- (the shape holds a spear upright beside it, its arm a little back: so it stands clear of the body)
+				local pose = Pose.calm(model:GetAttribute("WeaponFamily"), if dark then { root = { 0, 8, 0, 0, 0 }, legs = { 0, 0, 5, 5 }, ra = { -16, 30, 0 } } else nil)
 				if dark then
 					rimsOf(model, info, pose)
 					shape(model, P.shape)

@@ -88,8 +88,8 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		orderN += 1
 		return orderN
 	end
-	local function heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
+	local function heading(text: string)
+		Kit.section(body, text, nextOrder())
 	end
 	local function note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
