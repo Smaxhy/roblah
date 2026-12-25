@@ -884,10 +884,12 @@ do
 	local nC = #serverLog.one
 	local shards0, xp2 = rec().shards, rec().xp
 	local money0 = life.money
+	-- (a B-rank monster's crystal is often a lower one: Hunter/Drops.grade; this one pays as what it is)
+	local cr = crystal:GetAttribute("Rank")
 	C.pickUp(player, crystal)
 	local got = progMsgs(nC, "crystal")
-	check(crystal ~= nil and #got == 1 and rec().xp == xp2 + got[1].gain and got[1].gain >= P.XP.crystal[4], string.format("picking up a B-rank crystal gives XP (%s)", tostring(got[1] and got[1].gain)))
-	check(rec().shards == shards0 + P.SHARDS.crystal[4] and rec().stats.crystals == 1 and life.money > money0, "and mana shards on the record, and money in the life")
+	check(crystal ~= nil and #got == 1 and rec().xp == xp2 + got[1].gain and got[1].gain >= P.XP.crystal[cr], string.format("picking up a B-rank monster's crystal gives its XP (%s)", tostring(got[1] and got[1].gain)))
+	check(rec().shards == shards0 + P.SHARDS.crystal[cr] and rec().stats.crystals == 1 and life.money > money0, "and mana shards on the record, and money in the life")
 	-- one too far away can't be picked up
 	C.drop(roblox.Vector3.new(80, 0, 80), 2, 0)
 	local farAway = nil
