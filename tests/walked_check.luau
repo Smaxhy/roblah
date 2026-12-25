@@ -518,8 +518,14 @@ do
 		local inst, player = goIn(life, 3)
 		return inst, player, n0
 	end
+	-- (no hall of these two has a turn of its own: one of them, the twins, has twice the Health on purpose)
+	local assign = Dungeon.Turns.assign
+	Dungeon.Turns.assign = function(): any
+		return {}
+	end
 	local nInst, nPlayer = walk("normal")
 	local dInst, dPlayer, d0 = walk("crisis")
+	Dungeon.Turns.assign = assign
 	check(nInst and dInst and nInst.mode == "normal" and not nInst.danger and dInst.mode == "crisis" and dInst.danger == true, "the dungeon takes the host life's world (HW.modeOf): normal, and crisis for High-Danger")
 	if nInst and dInst then
 		local nw, dw = W.walking[nPlayer], W.walking[dPlayer]

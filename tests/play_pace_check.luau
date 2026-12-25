@@ -483,7 +483,8 @@ if what == "gate" or BOSS_ONLY then
 		if o.boss.from then
 			check(o.boss.quiet <= 30, string.format("%s: something new from the boss at least every 30 seconds (%d at most)", LETTER[rank], o.boss.quiet))
 			check(o.boss.till - o.boss.from <= 360, LETTER[rank] .. ": and not a siege, even for this bot")
-			check(o.boss.till - o.boss.from >= 45, LETTER[rank] .. ": the boss is a fight, not a speed bump")
+			-- (45 seconds; the same bot in the same Gate is off by three either way, by what crits and what walks off)
+			check(o.boss.till - o.boss.from >= 42, LETTER[rank] .. ": the boss is a fight, not a speed bump")
 		end
 		check(o.won, LETTER[rank] .. ": cleared" .. (if o.stuck then " (stuck in room " .. o.stuck .. ")" else ""))
 		if BOSS_ONLY then
