@@ -91,6 +91,17 @@ for _, r in rows do
 		h.advance(1.6)
 		shoot(who .. " " .. tier .. " behind", V(-5, 6.2, 12.6), V(0, 4.3, 0))
 		shoot(who .. " " .. tier .. " front", V(5, 5.4, -12), V(0, 4.3, 0))
+	elseif kind == "aura" then
+		local CA = h.optional("CrownAura")
+		ch:SetAttribute("HunterLive", true)
+		ch:SetAttribute("FormTier", tier)
+		for i = 1, 60 do
+			CA.stepBody(ch, h.now())
+			h.advance(h.now() + 0.05)
+			if i == 35 or i == 48 then
+				shoot(string.format("%s %s carried", who, tier), if i == 35 then V(-5, 5, 10) else V(5, 5, -10), V(0, 3, 0))
+			end
+		end
 	elseif kind == "rule" then
 		body(V(0, 0, -10), 1)
 		body(V(9, 0, -17), 1)

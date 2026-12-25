@@ -1552,6 +1552,9 @@ startHunterRecord(data)
 		elseif payload.key == "notices" and (payload.value == "all" or payload.value == "important" or payload.value == "quiet") then
 			-- (client/Notices) what may come up on the screen by itself
 			data.settings.notices = payload.value
+		elseif payload.key == "auras" and type(payload.value) == "boolean" then
+			-- (client/CrownAura) what upgraded Hunters carry all the time
+			data.settings.auras = payload.value
 		elseif payload.key == "tips" and type(payload.value) == "boolean" then
 			-- (client/UI/FirstTips) the lines that say what to do the first time
 			data.settings.tips = payload.value
