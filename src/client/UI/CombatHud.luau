@@ -190,7 +190,7 @@ end
 -- (every bar in a fight: a crisp edge, lit from above)
 local function bevel(f: Frame, r: number)
 	new("UICorner", { CornerRadius = UDim.new(0, r), Parent = f })
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.45, Color3.new(0.9, 0.9, 0.9)), ColorSequenceKeypoint.new(1, Color3.new(0.62, 0.62, 0.62)) }), Parent = f })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.45, Color3.new(0.9, 0.9, 0.9)), ColorSequenceKeypoint.new(1, Color3.new(0.62, 0.62, 0.62)) }), Parent = f }) -- art: shading
 end
 
 -- A METER (docs/GUI.md): a slim bar with nothing on it. What was just lost stays pale behind
