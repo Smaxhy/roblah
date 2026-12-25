@@ -13,7 +13,8 @@
 	armour, no back piece, no aura, no weapon drawn.
 
 		OneLook.opts(appearance, how?) -> opts for Hunter/R6Rig.build
-		    appearance = { r6, rank, class, gear = { weapon, charm }, worn = { accessory ids } }
+		    appearance = { r6, rank, class, gear = { weapon, charm }, worn = { accessory ids },
+		      crown = the Monarch whose outfit is worn over the look, or nil (Hunter/CrownSets) }
 		      (Engine/Sim appearance; the server makes the same from the life)
 		    how.portrait  head and shoulders: no weapon
 		OneLook.key(opts) -> string   what makes two figures' extras the same
@@ -43,6 +44,7 @@ function OneLook.opts(ap: any, how: any?): any
 		class = if type(ap.class) == "string" then ap.class else nil,
 		civilian = rank <= 0,
 		weapon = false,
+		crown = if rank > 0 and type(ap.crown) == "string" then ap.crown else nil,
 	}
 	local gear = if type(ap.gear) == "table" then ap.gear else nil
 	-- (the armour equipped shows on the body, over the look's clothes: Hunter/GarbSets WORN_ARMOR)
@@ -91,6 +93,7 @@ function OneLook.key(o: any): string
 		tostring(o.element),
 		tostring(o.armorGear),
 		tostring(o.bootsGear),
+		tostring(o.crown),
 		table.concat(o.accessories or {}, ","),
 	}, "#")
 end

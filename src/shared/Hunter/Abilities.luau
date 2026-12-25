@@ -735,6 +735,21 @@ Abilities.COST_UP = {
 -- everything else, how much more of the floor it covers, how much further it reaches, how much
 -- harder it lands, and what it mends or lends. (most: studs; a move already near that grows a little)
 Abilities.ULT = { size = { 1.9, 1.9, 1.9, 2.1, 1.75, 1.65 }, reach = 1.3, mult = 1.7, heal = 1.35, buff = 1.35, guard = 1.15, stun = 1.25, most = 110, least = 1.12 }
+-- THE CROWN'S LAST MOVE, OVER THE CITY (the owner: "some ultimates city-sized"). A Monarch's district
+-- move, cast while walking the city's own streets, is this wide instead: `times` its radius, between
+-- `least` and `most` studs (the city is 2,554 across). Inside a Gate, on an island and in a duel it
+-- stays as it was. Out to its old radius it hits in full; past that less and less, down to `edge` at
+-- its rim. The nearest `foes` monsters, no more. (The server decides: server/HunterLive/Reigns)
+Abilities.ULT.city = { times = 7, least = 500, most = 700, foes = 40, edge = 0.3, over = 230 }
+function Abilities.cityRadius(ab: any): number
+	local C = Abilities.ULT.city
+	return math.floor(math.clamp((tonumber(ab.radius) or 0) * C.times, C.least, C.most) + 0.5)
+end
+-- what share of its blow lands `d` studs out, for one that was `near` wide and is `wide` now
+function Abilities.cityShare(near: number, wide: number, d: number): number
+	local C = Abilities.ULT.city
+	return 1 - (1 - C.edge) * math.clamp((d - near) / math.max(1, wide - near), 0, 1)
+end
 local function ultSize(v: number, t: number): number
 	local U = Abilities.ULT
 	return math.floor(math.max(v * U.least, math.min(v * U.size[t], U.most)) * 10 + 0.5) / 10

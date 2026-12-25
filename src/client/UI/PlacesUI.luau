@@ -354,7 +354,13 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			choose("home")
 		end })
 		local columns = if narrow then 2 else 3
+		-- (the court where you started first: its shop is the first thing anybody can own)
+		local streets = {}
 		for b, block in (Property and Property.BLOCKS) or {} do
+			table.insert(streets, if (block :: any).court then 1 else #streets + 1, { b, block })
+		end
+		for _, q in streets do
+			local b, block = q[1], q[2]
 			local ids = {}
 			for id, lot in Property.LOTS do
 				if lot[1] == b then

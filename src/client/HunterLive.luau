@@ -2056,7 +2056,7 @@ function HunterLive.start(opts: any?)
 		local cls = barState.class
 		local rankLetter = ({ "E", "D", "C", "B", "A", "S" })[barState.rank or 0] or "?"
 		subtitle.Text = if cls
-			then string.format("%s-rank %s. %d moves learned, %d still to learn. Pick a key, then its move.", rankLetter, (Theme.classes[string.lower(cls)] or {}).name or cls, #(barState.unlocked or {}), (function()
+			then string.format(if GuiKit.sizeOf(subtitle).X < 430 then "%s-rank %s. %d moves, %d to learn." else "%s-rank %s. %d moves, %d to learn. Pick a key, then its move.", rankLetter, (Theme.classes[string.lower(cls)] or {}).name or cls, #(barState.unlocked or {}), (function()
 				local n = 0
 				for _ in barState.locked or {} do
 					n += 1
@@ -2932,9 +2932,18 @@ function HunterLive.start(opts: any?)
 		Notices.fight({ rank = 1, title = "YOU'RE BEING CARRIED", sub = string.format("You keep %d%% of what it pays. Stay close to your party.", tonumber(d.share) or 0), color = K.gold, hold = 3 })
 	end
 	-- someone is down ({ player, name, at }), or helped back up ({ player, by, name, byName })
+	-- (Easy has two lives: a fall takes one of them, and the warning says which it is)
+	function HunterLive.fallCosts(): string
+		return if (tonumber(player:GetAttribute("LivesLeft")) or 1) > 1 then "you lose one of your lives" else "this life ends"
+	end
+	-- ("Potion (X)": your own key for it, and no key at all on a screen you touch)
+	function HunterLive.potionWord(): string
+		local touch = game:GetService("UserInputService")
+		return if touch.TouchEnabled and not touch.KeyboardEnabled then "Potion" else "Potion (" .. Binds.label("potion") .. ")"
+	end
 	function COMBAT_FX.down(d: any)
 		if mine(d) then
-			Notices.fight({ rank = 3, title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, " .. (if dungeon and dungeon.safe then "you are pulled out, alive." else "this life ends."), color = K.danger, hold = 3 })
+			Notices.fight({ rank = 3, title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, " .. (if dungeon and dungeon.safe then "you are pulled out, alive." else HunterLive.fallCosts() .. "."), color = K.danger, hold = 3 })
 		end
 	end
 	function COMBAT_FX.revived(d: any)
@@ -3621,10 +3630,10 @@ function HunterLive.start(opts: any?)
 							lowWarned, lowWarnAt = true, os.clock()
 							local inGate = dungeon ~= nil or ch:GetAttribute("Dungeon") ~= nil
 							toast(if inGate and dungeon and dungeon.safe
-								then "Fall in here and you are pulled out alive, but it counts as lost. Potion (X), back off, or pull out."
+								then "Fall in here and you are pulled out alive, but it counts as lost. " .. HunterLive.potionWord() .. ", back off, or pull out."
 								elseif inGate
-								then "Fall in here with nobody to help you up, and this life ends. Potion (X), back off, or pull out."
-								else "You can die out here, and this life ends. Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
+								then "Fall in here with nobody to help you up, and " .. HunterLive.fallCosts() .. ". " .. HunterLive.potionWord() .. ", back off, or pull out."
+								else "You can die out here, and " .. HunterLive.fallCosts() .. ". Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
 					elseif ratio >= LOW_HP + 0.2 then
 						lowWarned = false

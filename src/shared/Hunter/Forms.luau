@@ -1,0 +1,144 @@
+--[[
+	THE FORM (BitLeveling, ORIGINAL game content): an S-rank's awakened mode, and what a class upgrade
+	and a crown make of it. Plain data, no Roblox globals. server/HunterLive/Forms does it,
+	client/FormFx draws it.
+
+	  Z     a gauge fills while you fight well: blows, the end of a string, moves, a dodge at the last
+	        moment, a parry. Full, Z takes the form.
+	  G     while it lasts G is another ultimate: a second one for each class (S+ and SS+), and one each
+	        Monarch has only here (SSS+)
+	  Z     again ends it early in one big blow: the sooner, the bigger
+
+		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: short, and G stays what it was
+		Forms.CLASS[class]     { name, ult = move id }
+		Forms.RULE[class]      what that class can do only in it, and the one line that says so
+		Forms.REIGN[id]        the same, for each Monarch (Hunter/Reign ids)
+		Forms.ultOf(class, reign, tier) -> move id?
+		Forms.sets             the moves' rows, as Hunter/Abilities takes them (through MonarchMoves)
+		Forms.join(MovePlay, MovePlays)   their plays (Hunter/Reign.join calls it)
+]]
+local Forms = {}
+
+-- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
+-- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
+Forms.TIERS = {
+	[0] = { mark = "S", word = "AWAKENING", time = 10, power = 1.15, cool = 0.15, mp = 0.2 },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.3, cool = 0.2, mp = 0.35 },
+	{ mark = "SS+", word = "SS+ FORM", time = 24, power = 1.46, cool = 0.25, mp = 0.35 },
+	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.7, cool = 0.3, mp = 0.4 },
+}
+-- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
+Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
+-- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
+Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knock = 62, stun = 0.8 }
+-- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
+-- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
+Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
+Forms.RULE = {
+	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
+	mage = { line = "Every move strikes again and leaps on", worth = 0.7, second = 0.7, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
+	assassin = { line = "A dash cuts. A kill gives it back", worth = 1.1, width = 5, wait = 0.16 },
+	tanker = { line = "Your guard covers everyone near you", worth = 0.8, range = 13, wait = 0.24, shield = 26, guard = 0.7 },
+	ranger = { line = "Every hit goes on into two more", worth = 0.45, alone = 0.7, n = 2, leap = 26, wait = 0.14, gap = 0.3 },
+	healer = { line = "Every hit on a foe mends everyone near", heal = 0.012, range = 32, gap = 0.4 },
+}
+-- Z again: not before `after` seconds of it; what it is worth of the form's ultimate, all of it left
+Forms.FINISH = { after = 2, worth = 0.55, least = 0.4, reach = { [0] = 18, 24, 28, 36 }, at = 0.45 }
+-- (in the ring against another Hunter: half its power, a third of a second of safety, no blast, half a
+-- finish; it takes at most `most` of the other's Health in all, and a blow past that counts `past`)
+Forms.DUEL = { power = 0.5, safe = 0.35, finish = 0.5, most = 0.45, past = 0.25, start = 40 }
+Forms.ULT_COST = 0.5 -- (the form's own ultimate asks half its MP)
+
+local V = "form_"
+Forms.CLASS = {
+	fighter = { name = "Skyline Cut", ult = V .. "skyline_cut" },
+	mage = { name = "The Sky Comes Down", ult = V .. "sky_down" },
+	assassin = { name = "Nine Doors", ult = V .. "nine_doors" },
+	tanker = { name = "Here I Stand", ult = V .. "here_i_stand" },
+	ranger = { name = "One Long Arrow", ult = V .. "one_arrow" },
+	healer = { name = "First Light", ult = V .. "first_light" },
+}
+Forms.REIGN = {
+	edges = { name = "All of Them, One", ult = V .. "edges" },
+	furnace = { name = "The Walking Sun", ult = V .. "furnace" },
+	winter = { name = "The Street Holds Its Breath", ult = V .. "winter" },
+	mountain = { name = "The Peaks Close In", ult = V .. "mountain" },
+	sky = { name = "Down From the Clouds", ult = V .. "sky" },
+	dawn = { name = "Noon", ult = V .. "dawn" },
+}
+function Forms.ultOf(class: string?, reign: string?, tier: number): string?
+	if tier >= 3 and reign and Forms.REIGN[reign] then
+		return Forms.REIGN[reign].ult
+	end
+	local c = tier >= 1 and Forms.CLASS[class or ""]
+	return if c then c.ult else nil
+end
+function Forms.unlock(id: string): string
+	return "@" .. id -- (the server's trait set holds it only while the form is on)
+end
+
+-- ══ the six classes' second ultimates ════════════════════════════════════════
+-- (sizes as Hunter/MovePlay takes them: Abilities.ULT and the upgrade make them three to four times this)
+local PLAYS: { [string]: any } = {
+	form_class = {
+		name = "In the form", like = "cataclysm", dmg = 1.6, timing = "press", ask = "aim",
+		def = { heals = false },
+		forms = {
+			skyline = { like = "slash", timing = "again", def = { range = 26, width = 3.5, radius = 8.5, presses = 3, window = 2.6 }, words = "Your blade grows three storeys long. It falls on the street in front of you. Press again: it sweeps everything round you. Press again: you jump, and come down with all of it." },
+			skydown = { timing = "lasts", ask = "steer", def = { range = 45, radius = 4.5, duration = 4, tick = 0.25 }, words = "A pillar of light comes down where you aim, and follows your aim for four seconds. Walk it over them. When it ends it bursts." },
+			doors = { like = "dash", timing = "press", ask = "aim", def = { range = 18, radius = 2.6, count = 9 }, words = "Nine cuts, each on a different foe near you, faster than they can turn round. Nothing touches you till the ninth, and that one is for the foe you aimed at." },
+			stand = { like = "ward", timing = "lasts", ask = "read", def = { radius = 7.5, duration = 5 }, words = "Plant your feet. Everything near is dragged to you and has to hit you, and little of it gets through. After five seconds all of it goes back at once: more, the more they hit you." },
+			arrow = { like = "lance", timing = "hold", ask = "aim", def = { range = 50, width = 3, hold = 1.4 }, words = "Hold to draw one arrow as long as a street. Let go: it goes through everything in its line, and a rain of smaller ones comes down along its way." },
+			light = { timing = "wait", ask = "place", def = { radius = 11, tick = 0.7, count = 3 }, words = "Three rings of morning light go out from you, each wider than the last. They burn foes and mend everyone of yours they pass." },
+		},
+	},
+	-- ══ and what only a Monarch has, only here ══
+	form_reign = {
+		name = "The crown, awake", like = "cataclysm", dmg = 1.75, timing = "wait", ask = "aim",
+		def = { heals = false },
+		forms = {
+			edges = { like = "lance", ask = "aim", def = { range = 26, width = 3.2, delay = 0.9 }, words = "Every blade you have standing flies up and becomes one sword as long as the street. It falls where you aim, harder for each blade in it, and ten new ones stand along the cut." },
+			furnace = { timing = "again", ask = "place", def = { radius = 5, duration = 6, tick = 0.5, range = 30 }, words = "A small sun rises over your head and walks with you for six seconds, burning everything near. Press again to throw it where you aim." },
+			winter = { timing = "again", ask = "place", def = { radius = 14, duration = 3.5 }, words = "The whole street freezes where it stands, for three and a half seconds. Only you move. Press again, or wait: all the ice breaks at once, with whoever is in it." },
+			mountain = { timing = "wait", ask = "place", def = { radius = 14, delay = 1.8 }, words = "A ring of peaks rises far around you and closes in, pushing every foe to the middle. Then the peaks fall on them." },
+			sky = { like = "leap", timing = "again", ask = "aim", def = { range = 30, radius = 9, duration = 2.2 }, words = "You go up out of sight. Nothing can touch you there. Aim, press again, and you come down through the clouds onto that spot, with a storm of feathers behind you." },
+			dawn = { timing = "lasts", ask = "place", def = { radius = 10, duration = 6, tick = 0.5 }, words = "The sun stands still over you for six seconds. In its light your people can't fall, and their wounds close. Foes in it burn, and the last second burns most." },
+		},
+	},
+}
+local FORM_OF = {
+	[V .. "skyline_cut"] = "form_class skyline", [V .. "sky_down"] = "form_class skydown", [V .. "nine_doors"] = "form_class doors",
+	[V .. "here_i_stand"] = "form_class stand", [V .. "one_arrow"] = "form_class arrow", [V .. "first_light"] = "form_class light",
+}
+for id, r in Forms.REIGN do
+	FORM_OF[r.ult] = "form_reign " .. id
+end
+Forms.PLAYS = PLAYS
+Forms.FORM_OF = FORM_OF
+function Forms.join(MovePlay: any, MovePlays: any)
+	for name, p in PLAYS do
+		MovePlay.PLAYS[name] = p
+	end
+	for id, spec in FORM_OF do
+		MovePlays[id] = spec
+	end
+end
+
+-- ══ their rows (Hunter/Abilities finishes them like any other move) ══════════
+-- `unlock` is there only while the form is on, so no list shows them and no bar keeps one
+Forms.sets = {}
+local function row(id: string, name: string, classes: { string }?, up: number, element: string, power: number)
+	table.insert(Forms.sets, {
+		base = { class = "any", classes = classes, group = "form", element = element, unlock = Forms.unlock(id), monarch = "form", inForm = true },
+		rows = { { id, name, "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, power = power, manaMul = 1 } } },
+	})
+end
+for class, c in Forms.CLASS do
+	row(c.ult, c.name, { class }, 1, if class == "healer" then "holy" elseif class == "mage" then "arcane" else "physical", 0.7)
+end
+local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy" }
+for id, r in Forms.REIGN do
+	row(r.ult, r.name, nil, 3, ELEMENT[id], 0.8)
+end
+
+return Forms

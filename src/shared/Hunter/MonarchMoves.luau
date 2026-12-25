@@ -36,7 +36,7 @@ end
 
 local R, S, Q, L, T = "rakan", "sillad", "querehsha", "legia", "tarnak"
 
-return {
+local out: any = {
 	groups = {
 		{ id = "mon_rakan", name = "Fangs (non-canon)", kind = "monarch", monarch = "rakan" },
 		{ id = "mon_sillad", name = "Frost Monarch (non-canon)", kind = "monarch", monarch = "sillad" },
@@ -155,3 +155,9 @@ return {
 		},
 	},
 }
+
+-- (what a Hunter only has while their form is on: Hunter/Forms)
+for _, set in (require(script.Parent:WaitForChild("Forms")) :: any).sets do
+	table.insert(out.sets, set)
+end
+return out

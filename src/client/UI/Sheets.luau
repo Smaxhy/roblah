@@ -453,7 +453,7 @@ local function row(parent, order: number, opts)
 	-- (UI/Motion) a row you can press lifts a touch, gives under a press with a ripple, and runs
 	-- once per press (no double submit)
 	if enabled and opts.onClick then
-		Motion.attach(btn, { hover = 1.01, press = 0.98 })
+		Motion.attach(btn, { press = 0.98 })
 	end
 	btn.Activated:Connect(function()
 		if enabled and opts.onClick then

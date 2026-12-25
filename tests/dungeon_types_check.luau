@@ -363,8 +363,10 @@ if not (process.args[1] == "only") then
 	local count = 0
 	-- (a quarter of the kinds at a time, on a busy machine: ... dungeon_types_check part 1 4)
 	local PART, OF = if process.args[1] == "part" then tonumber(process.args[2]) or 1 else 1, if process.args[1] == "part" then tonumber(process.args[3]) or 4 else 1
+	-- (or only the places named: ... dungeon_types_check places funfair,opera)
+	local NAMED = if process.args[1] == "places" then "," .. tostring(process.args[2]) .. "," else nil
 	for kth, t in kinds do
-		if kth % OF ~= PART % OF then
+		if kth % OF ~= PART % OF or (NAMED and not string.find(NAMED, "," .. t.id .. ",", 1, true)) then
 			for _, kind in t.layouts do
 				used[kind] = true
 			end
@@ -633,7 +635,7 @@ local WALK = {
 	{ layout = "shaft", theme = "mine", rank = 2 },
 }
 -- (one layout alone, while working on it: lune run tests/dungeon_types_check only <layout>)
-local ONLY = if process.args[1] == "only" then process.args[2] elseif process.args[1] == "part" then "none" else nil
+local ONLY = if process.args[1] == "only" then process.args[2] elseif process.args[1] == "part" or process.args[1] == "places" then "none" else nil
 for w, spec in WALK do
 	if ONLY and spec.layout ~= ONLY then
 		continue

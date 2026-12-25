@@ -9,7 +9,9 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 
 def read(f):
-    return re.sub(r"--[^\n]*", "", open(f, encoding="utf8").read())
+    s = open(f, encoding="utf8").read()
+    s = re.sub(r"--\[\[.*?\]\]", lambda c: "\n" * c[0].count("\n"), s, flags=re.S)  # (a file's words at its top)
+    return re.sub(r"--[^\n]*", "", s)
 
 
 # (a name set from another file counts too: App sets Kit.shakeScale)
@@ -29,6 +31,15 @@ for f, s in sorted(every.items()):
         for x in re.finditer(r"(?<![\w.\"'])%s[.:](\w+)" % m[1], s):
             if x[1] not in have[mod[1]] and x[1] != "WaitForChild":
                 bad.append("%s:%d  %s.%s" % (f, s.count("\n", 0, x.start()) + 1, m[1], x[1]))
+# the Hunter windows' own small kit (UI/NpcProfile.kit) is not UI/Kit: the titles page asked it for
+# Kit.sizeOf, and opened empty
+own = every["src/client/UI/NpcProfile.luau"]
+small = set(re.findall(r"function Kit[.:](\w+)", own)) | set(re.findall(r"(?<![\w.])Kit\.(\w+)\s*=(?!=)", own))
+for f, s in sorted(every.items()):
+    for m in re.finditer(r"local (\w+)(?::\s*any)?\s*=\s*NpcProfile\.kit\b(?!\.)", s):
+        for x in re.finditer(r"(?<![\w.\"'])%s[.:](\w+)" % m[1], s):
+            if x[1] not in small:
+                bad.append("%s:%d  NpcProfile.kit.%s" % (f, s.count("\n", 0, x.start()) + 1, x[1]))
 # a name given twice in one file: the second one silently takes the first one's place (Kit.face was
 # a button's colours; a player's picture took the same name and every Auction House button lost its face)
 twice = []

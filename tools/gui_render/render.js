@@ -370,7 +370,11 @@
       if (MODS.has(c.class)) {
         const m = { cls: c.class, p: Object.assign({}, defaults[c.class] || {}, c.props || {}) };
         const slot = { UICorner: "corner", UIGradient: "gradient", UIPadding: "padding", UIListLayout: "list", UIPageLayout: "list", UITableLayout: "list", UIGridLayout: "grid", UIAspectRatioConstraint: "aspect", UISizeConstraint: "sizeLimit", UITextSizeConstraint: "textSize", UIScale: "scale", UIFlexItem: "flex" }[c.class];
-        if (c.class === "UIStroke") n.strokes.push(m);
+        if (c.class === "UIStroke") {
+          const g = (c.children || []).find((x) => x.class === "UIGradient");
+          if (g) m.grad = Object.assign({}, defaults.UIGradient || {}, g.props || {});
+          n.strokes.push(m);
+        }
         else if (slot && !n.mods[slot]) n.mods[slot] = m;
       } else if (c.class === "Folder") walkFolder(c);
       else if (GUI.has(c.class)) addKid(c, false);
@@ -654,8 +658,8 @@
 
   // ── painting ──────────────────────────────────────────────────────────────
   const warnings = [];
-  function gradientSvg(n, w, h, color, alpha, radius) {
-    const g = n.mods.gradient.p;
+  function gradientSvg(n, w, h, color, alpha, radius, stroke) {
+    const g = stroke ? stroke.g : n.mods.gradient.p;
     const colorKeys = g.Color || [[0, 255, 255, 255], [1, 255, 255, 255]];
     const alphaKeys = g.Transparency || [[0, 0, 0], [1, 0, 0]];
     const times = [...new Set([...colorKeys.map((k) => k[0]), ...alphaKeys.map((k) => k[0])])].sort((a, b) => a - b);
@@ -679,6 +683,13 @@
     }).join("");
     const rot = g.Rotation || 0, off = g.Offset || [0, 0];
     const id = "g" + Math.random().toString(36).slice(2);
+    if (stroke) {
+      // an outline lit by its own gradient (UIStroke > UIGradient): the line round the box
+      const t = stroke.t, W = w + t, H = h + t, r = Math.min(radius + t / 2, W / 2, H / 2);
+      return `<svg width="${W + t}" height="${H + t}" style="position:absolute;left:${-t}px;top:${-t}px;overflow:visible">` +
+        `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${t / 2}" y1="${(H + t) / 2}" x2="${W + t / 2}" y2="${(H + t) / 2}" gradientTransform="rotate(${rot} ${(W + t) / 2} ${(H + t) / 2})">${stops}</linearGradient></defs>` +
+        `<rect x="${t / 2}" y="${t / 2}" width="${W}" height="${H}" rx="${r}" fill="none" stroke="url(#${id})" stroke-width="${t}"/></svg>`;
+    }
     // objectBoundingBox: the gradient lives in the box's own 0..1 space, stretched with it, as in Roblox
     return `<svg width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none" style="position:absolute;inset:0;border-radius:${radius}px;overflow:hidden">` +
       `<defs><linearGradient id="${id}" gradientUnits="objectBoundingBox" x1="0" y1="0.5" x2="1" y2="0.5" gradientTransform="translate(${off[0]} ${off[1]}) rotate(${rot} 0.5 0.5)">${stops}</linearGradient></defs>` +
@@ -743,6 +754,14 @@
       if (mode === "Contextual" && n.isText) continue; // drawn on the text
       const t = s.p.Thickness ?? 1, a = 1 - (s.p.Transparency ?? 0);
       if (t <= 0 || a <= 0) continue;
+      if (s.grad && s.grad.Enabled !== false) {
+        const line = document.createElement("div");
+        line.className = "gr-bg";
+        line.innerHTML = gradientSvg(n, n.w, n.h, s.p.Color || [0, 0, 0], a, radius, { g: s.grad, t });
+        el.appendChild(line);
+        el.dataset.draws = "1";
+        break;
+      }
       const c = rgba(s.p.Color || [0, 0, 0], a);
       const where = s.p.BorderStrokePosition || "Outer";
       if (where === "Inner") shadows.unshift(`inset 0 0 0 ${t}px ${c}`);

@@ -14,7 +14,8 @@
 		                                  holds it: a button being held down)
 
 	A BUTTON
-		Motion.attach(button, opts)       hover lift, press squash, a ripple from the press point, a
+		Motion.attach(button, opts)       light under the pointer (never a change of size or place:
+		                                  tests/hover_check), a press squash, a ripple, a
 		                                  focus ring for gamepads and keys (GuiService selection), and
 		                                  a click by kind (opts.sound: "confirm" | "back" | "danger")
 		Motion.setEnabled(button, on)     a disabled button doesn't lift, and says "no" when pressed
@@ -325,7 +326,7 @@ end
 local records = setmetatable({}, { __mode = "k" })
 Motion.live = 0 -- buttons with motion that haven't been destroyed yet (tests read it)
 
-local HOVER, PRESS = 1.03, 0.95
+local PRESS = 0.95
 
 -- the gamepad and keyboard focus ring (GuiService draws it over whatever is selected)
 local ringTemplate: Frame? = nil
@@ -391,10 +392,7 @@ local function target(rec): number
 	if rec.pressed then
 		return bySize(rec, rec.opts.press or PRESS, 4)
 	end
-	if rec.hover or rec.focused then
-		return bySize(rec, rec.opts.hover or HOVER, 3)
-	end
-	return 1
+	return 1 -- (nothing moves or grows under the mouse, anywhere: it lights up. tests/hover_check)
 end
 
 local function settle(rec, t: number?, style: Enum.EasingStyle?)
@@ -402,8 +400,9 @@ local function settle(rec, t: number?, style: Enum.EasingStyle?)
 		return
 	end
 	Motion.tween(rec.scale, t or 0.12, { Scale = target(rec) }, style or Enum.EasingStyle.Quad)
-	-- (one that keeps its size answers with light: brighter under the pointer, darker when pressed)
-	local want = if not rec.enabled or rec.loading or not steady(rec) then nil elseif rec.pressed then "down" elseif rec.hover or rec.focused then "up" else nil
+	-- (it answers with light: brighter under the pointer; one that keeps its size when it is pressed,
+	-- darker then. opts.light = false: it lights itself)
+	local want = if not rec.enabled or rec.loading or rec.opts.light == false then nil elseif rec.pressed then (if steady(rec) then "down" else nil) elseif rec.hover or rec.focused then "up" else nil
 	if want == rec.lit or (want == nil and not rec.light) then
 		return
 	end

@@ -4,12 +4,13 @@
 ]]
 return function(K)
 	local V3, rgb, M, BALL, CYL = K.V3, K.rgb, K.M, K.BALL, K.CYL
-	local SAND, GOLDEN, BRASS, GLASS = rgb(228, 192, 128), rgb(255, 214, 132), rgb(196, 144, 72), rgb(176, 214, 220)
+	local SAND, GOLDEN, BRASS, GLASS = rgb(178, 120, 58), rgb(255, 196, 96), rgb(150, 98, 40), rgb(40, 170, 174)
 	-- sand coming down: a rope of it from h up, and the heap it makes
-	local function fall(b: any, cf: CFrame, h: number, s: number)
+	local function fall(b: any, cf: CFrame, h: number, s: number, heap: number?)
+		local w = heap or s -- (how wide its heap is)
 		b:deco(V3(s, h, s), cf * CFrame.new(0, h / 2, 0), GOLDEN, M.Neon, { name = "SandFall", role = false, transparency = 0.25 })
 		for k = 0, 2 do
-			b:deco(V3(1.6, s * (9 - k * 2.4), s * (9 - k * 2.4)), cf * CFrame.new(0, 0.7 + k * 1.4, 0) * CFrame.Angles(0, 0, math.rad(90)), SAND, M.Sand, { shape = CYL, name = "SandHeap", role = false, shadow = k == 2 })
+			b:deco(V3(1.6, w * (9 - k * 2.4), w * (9 - k * 2.4)), cf * CFrame.new(0, 0.7 + k * 1.4, 0) * CFrame.Angles(0, 0, math.rad(90)), SAND, M.Sand, { shape = CYL, name = "SandHeap", role = false, shadow = k == 2 })
 		end
 	end
 	local function glassPanel(b: any, base: CFrame, w: number, h: number)
@@ -22,12 +23,12 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Hour", "The Slow Half", "The Hall of Minutes", "What's Left" }, boss = "The Neck of the Glass", ["break"] = "The Spilled Hour" },
-		floor = { rgb(150, 122, 86), M.Sand }, -- (the builder lightens it by a third: any paler and a red warning mark is lost on it)
-		wall = { rgb(176, 138, 104), M.Sandstone },
-		roof = { rgb(140, 110, 92), M.Sandstone },
+		floor = { rgb(122, 82, 58), M.Sandstone }, -- (dark terracotta, for the sand and the red marks to show on)
+		wall = { rgb(78, 52, 86), M.Sandstone },
+		roof = { rgb(48, 36, 64), M.Sandstone },
 		trim = { BRASS, M.Metal },
 		bands = { { 3, 1.2, BRASS, M.Metal }, { -7, 1.6, BRASS, M.Metal } },
-		light = rgb(255, 230, 184),
+		light = rgb(255, 200, 124),
 		bright = 2.3,
 		door = "slab", doorColor = BRASS, doorMaterial = M.Metal,
 		arch = "arch_stone",
@@ -74,19 +75,18 @@ return function(K)
 				b:flat(room, 0, room.D / 2, 0.8, math.min(room.W, room.D) * 0.8, BRASS, M.Metal, 0.1, a)
 			end
 			for _ = 1, 4 do
-				b:flat(room, r(-room.W / 3, room.W / 3), r(16, room.D - 16), r(9, 18), r(6, 11), rgb(222, 190, 134), M.Sand, 0, r(0, 3))
+				b:flat(room, r(-room.W / 3, room.W / 3), r(16, room.D - 16), r(9, 18), r(6, 11), SAND, M.Sand, 0, r(0, 3))
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a small glass on a chain, its sand alight
 			local top = room.floorY + room.H
 			b:deco(V3(0.5, top - at.Y, 0.5), CFrame.new(at.X, (top + at.Y) / 2, at.Z), BRASS, M.Metal, { name = "Chain", role = "chain" })
-			for s = -1, 1, 2 do
-				b:deco(V3(0.8, 4.4, 4.4), CFrame.new(at + V3(0, s * 3.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), BRASS, M.Metal, { shape = CYL, name = "GlassCap", role = false })
-				b:deco(V3(2.8, 2.8, 2.8), CFrame.new(at + V3(0, s * 1.5, 0)), GLASS, M.Glass, { shape = BALL, name = "GlassBell", role = false, transparency = 0.5 })
-			end
+			b:deco(V3(0.9, 4.6, 4.6), CFrame.new(at + V3(0, 3.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), BRASS, M.Metal, { shape = CYL, name = "GlassCap", role = false })
+			b:deco(V3(4.6, 3.4, 3.4), CFrame.new(at + V3(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), GLASS, M.Glass, { shape = CYL, name = "GlassBell", role = false, transparency = 0.5 })
 			return b:deco(V3(2, 2, 2), CFrame.new(at - V3(0, 1.4, 0)), GOLDEN, M.Neon, { shape = BALL, name = "LitSand", role = "glow_bloom" })
 		end,
+		bossGrow = 1.4, -- (it is written big already: grown any more it stands out over the floor)
 		boss = function(b: any, room: any)
 			local D, H = room.D, room.H
 			local h = math.min(H - 2, 46)
@@ -98,7 +98,7 @@ return function(K)
 				end
 				b:deco(V3(3, 36, 16), room:cf(0, h / 2 + s * h * 0.5, D - 7) * CFrame.Angles(0, 0, math.rad(90)), BRASS, M.Metal, { name = "GreatCap", role = false, shadow = true })
 				b:solid(V3(4, h, 4), room:cf(s * 19, h / 2, D - 7), BRASS, M.Metal, { name = "GreatPost", role = false })
-				fall(b, room:cf(s * 34, 0, D - 9), H, 2.4)
+				fall(b, room:cf(s * 34, 0, D - 3), H, 2.2, 1.1)
 			end
 			for k = 0, 2 do
 				b:deco(V3(h * 0.1, 26 - k * 8, 12 - k * 3), room:cf(0, 4 + k * h * 0.1, D - 6.4) * CFrame.Angles(0, 0, math.rad(90)), SAND, M.Sand, { shape = CYL, name = "GreatSand", role = false })

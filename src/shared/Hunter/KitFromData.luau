@@ -754,6 +754,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			-- spent: the rest stay parts for now
 			stopped = true
 			report.refused = no == "refused"
+			KitFromData.notAllowed = KitFromData.notAllowed or no == "refused" -- (client/UI/MeshNotice says it on the screen)
 			report.short = no == "short"
 			report.why = if no == "refused"
 				then "EditableMesh isn't allowed here (Game Settings > Security: Allow Mesh / Image APIs): " .. tostring(msg)
