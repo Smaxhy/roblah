@@ -425,6 +425,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		return a and a:Clone()
 	end
 	local function describe()
+		local crown = if crownOn then Looks.crownSet(crownId) else nil
+		if crown then
+			outfitName.Text = string.upper(crown.name)
+			outfitSub.Text = "your crown's outfit"
+			return
+		end
 		local top = Looks.find("TOPS", look.top)
 		outfitName.Text = string.upper(top and top.name or "")
 		local n = #(look.accessories or {})
@@ -879,6 +885,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			local lines = Looks.GEAR_LINES and Looks.GEAR_LINES[cls] or { "" }
 			order += 1
 			header(body, (cdef and cdef.name or cls) .. (if cls == myClass then " (your class)" else ""), order, if #lines > 1 then #lines .. " looks, a set for each rank" else "a set for each rank")
+			local crownAt = order + 1 -- (a Monarch's own three stand first, under the class's name)
+			order += 2
 			-- (each of the class's lines: its name, then its six sets, E to S)
 			for style, lineName in lines do
 				if #lines > 1 then
@@ -924,11 +932,17 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end
 			end
 			-- the class's three Monarchs, above S: their outfits go on by themselves with the crown
-			order += 1
-			local lab = make("Frame", { Name = "SetLine", LayoutOrder = order, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
+			local mineFirst = false
+			for _, set in Looks.crownSets(cls) do
+				mineFirst = mineFirst or set.id == crownId
+			end
+			if not mineFirst then
+				crownAt = order + 1
+				order += 2
+			end
+			local lab = make("Frame", { Name = "SetLine", LayoutOrder = crownAt, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
 			make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "MONARCHS · ABOVE S", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12 }, lab)
-			order += 1
-			local g = grid(body, order, UDim2.fromOffset(236, 62), 6)
+			local g = grid(body, crownAt + 1, UDim2.fromOffset(236, 62), 6)
 			for i, set in Looks.crownSets(cls) do
 				local held = crownId == set.id
 				local mine = held or (Unlocks ~= nil and owned[Unlocks.crownKey(set.id)] == true)
@@ -942,7 +956,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				corner(badge, 100)
 				local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if mine then C.text else C.sub, FontFace = F.uiBold, TextSize = 13, TextScaled = true }, b)
 				make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, setName)
-				local say = if held and crownOn then "You wear it. Tap for your own clothes." elseif held then "Yours. Tap to wear your crown." elseif mine then "Yours. Tap to wear it as clothes." else "Become " .. set.name .. " to get it."
+				local say = if held and crownOn then "You wear it. Tap for your own clothes." elseif held then "Yours. Tap to wear your crown." elseif mine then "Yours. Tap to wear it as clothes." else "Become the " .. set.name .. " to get it."
 				make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = say, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, b)
 				b.Activated:Connect(function()
 					if held then
@@ -963,7 +977,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					end
 					setLook(new)
 					lastPick = nil
-					status.Text = if mine then set.name .. ": yours to wear." else set.name .. ": tried on. Become " .. set.name .. " to keep it."
+					status.Text = if mine then set.name .. ": yours to wear." else set.name .. ": tried on. Become the " .. set.name .. " to keep it."
 				end)
 			end
 		end

@@ -48,7 +48,12 @@ return function(L: any, U: any): any
 				pcall(L.unlocks, session) -- (its outfit is theirs now, for good)
 			end
 		end
-		life.flags.crownWorn = worn
+		if life.flags.crownWorn ~= worn then
+			life.flags.crownWorn = worn
+			if S.pushTo then
+				pcall(S.pushTo, player, { crownWorn = worn or false }) -- (the life's screens draw it too)
+			end
+		end
 		local ch = player.Character
 		if not ch or not ch:GetAttribute("HunterLive") or ch:GetAttribute("CrownSet") == worn or not L.figureOf then
 			return

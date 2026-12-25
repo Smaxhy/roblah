@@ -406,7 +406,9 @@ function App.start()
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
 	local ctx = { state = state, info = nil, actions = {}, sound = sound, toast = toast, fx = fx }
 	Notices.fightWhen("life", function()
-		return state.battleOpen == true or state.duelOpen == true
+		-- (one that is on the screen: walked into a Gate, its own screen is off, and stayed "open" for a
+		-- Hunter who had left the others to it, so nothing was said to them till the raid was over)
+		return cinemaGui.Enabled ~= false and (state.battleOpen == true or state.duelOpen == true)
 	end)
 	Notices.busyWhen("life", function()
 		return state.cinema == true or state.applying == true
@@ -1554,6 +1556,7 @@ function App.start()
 		end
 	end
 
+	ctx.unlockedMoment = unlockedMoment
 	local function applyInner(res)
 		if res.meta then
 			state.meta = res.meta
@@ -2795,6 +2798,15 @@ function App.start()
 				return require(UI:WaitForChild("R6Creator", 5)) :: any
 			end)
 			if ok and type(Creator) == "table" then
+				-- (a Monarch's outfit put on or off: the life's screens draw it at once)
+				ctx.crownWorn = function(worn: any)
+					local life = state.life
+					if life and life.appearance then
+						life.appearance.crown = if type(worn) == "string" then worn else nil
+						hud:setLife(life)
+						side:setLife(life)
+					end
+				end
 				Creator.onSaved = function(look: any)
 					local life = state.life
 					if life and life.appearance then
@@ -4257,6 +4269,13 @@ end
 					{ text = question.buttons[1].label, onClick = question.buttons[1].onClick },
 				},
 			})
+		end
+		-- (a Monarch's outfit put on or off; a set that came with a rank between two life actions)
+		if payload.crownWorn ~= nil and ctx.crownWorn then
+			pcall(ctx.crownWorn, payload.crownWorn)
+		end
+		if payload.unlocked and not payload.applyAll and Theme.isHunter() then
+			pcall(ctx.unlockedMoment, payload.unlocked)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then

@@ -2570,8 +2570,9 @@ function HunterLive.install(S)
 	local hitSerial = 0
 	-- (edge: what the caller knows of the moment, as a sum of shares: a finisher, a backstab, a
 	-- combo; what is known of the foe is added to it here, and Scaling.target keeps the sum in
-	-- hand. by: an NPC Hunter's blow, their rank: the kill is the host's, the bonuses are not. weight: the share of the ceiling this kind of blow has: Scaling.WEIGHT)
-	local function hurt(m: any, amount: number, life: any, crit: boolean?, proc: boolean?, element: string?, edge: number?, by: number?, weight: number?): boolean
+	-- hand. by: an NPC Hunter's blow, their rank: the kill is the host's, the bonuses are not. weight: the share of the ceiling this kind of blow has: Scaling.WEIGHT.
+	-- exact: so much and no less, whoever did it: a share of the foe's own Health, not a blow of theirs: DungeonTurns)
+	local function hurt(m: any, amount: number, life: any, crit: boolean?, proc: boolean?, element: string?, edge: number?, by: number?, weight: number?, exact: boolean?): boolean
 		if m.rival then
 			return Ar ~= nil and Ar.hit(m, amount, life, crit, proc)
 		end
@@ -2667,7 +2668,7 @@ function HunterLive.install(S)
             end
         end
 		-- (every bonus against this foe, added; then the ceiling one blow has, by rank)
-		do
+		if not exact then
 			amount *= Scaling.target(target)
 			if by or life then
 				local cr, cu = by or 1, 0
@@ -3532,6 +3533,11 @@ function HunterLive.install(S)
 		end
 		mana.cur -= ab.mana
 		showMana(player, session)
+		-- (the move is on its way: only now is a blow still being drawn back let go of. A key that is
+		-- resting, or a move they can't pay for, leaves the swing alone)
+		if walking[player] then
+			Str.feint(walking[player], now0)
+		end
 		local learned = skillCount(life, class)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
@@ -4381,7 +4387,9 @@ function HunterLive.install(S)
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
-			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, xpOf = function(session: any): number
+			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, gear = function(id: string): any
+				return sim.pack.gear and sim.pack.gear[id]
+			end, xpOf = function(session: any): number
 				return if Prog and Prog.xpOf then Prog.xpOf(session) else 0
 			end })
 			D = Dungeon.install({
@@ -4932,7 +4940,6 @@ function HunterLive.install(S)
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
 				local tNow = os.clock()
-				Str.feint(w, tNow)
 				casterNow = player
 				castAbility(player, session, slot, type(data) == "table" and data.aim or nil)
 				casterNow = nil

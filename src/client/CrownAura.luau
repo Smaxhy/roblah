@@ -119,7 +119,7 @@ function CrownAura.title(ch: Model, words: any, color: Color3?)
 	t.Size = UDim2.fromScale(1, 1)
 	t.Text = words
 	t.FontFace = Theme.fonts.title
-	t.TextSize = 15
+	t.TextSize = 14
 	t.TextColor3 = (color or Color3.new(1, 1, 1)):Lerp(Color3.new(1, 1, 1), 0.45)
 	t.TextStrokeTransparency = 0.35
 	t.Parent = g
