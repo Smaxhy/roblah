@@ -1721,7 +1721,7 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	-- (the move's own light, up from its foot: what element it is, at a glance)
 	local glow = new("Frame", { Name = "Glow", BackgroundColor3 = C.accent, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = b }, {
 		new("UICorner", { CornerRadius = if round then UDim.new(1, 0) else UDim.new(0, 8) }),
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.94), NumberSequenceKeypoint.new(0.45, 0.8), NumberSequenceKeypoint.new(1, 0.38) }) }),
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.96), NumberSequenceKeypoint.new(0.4, 0.88), NumberSequenceKeypoint.new(1, 0.62) }) }),
 	})
 	local glyph = label({ Name = "Glyph", Size = UDim2.fromScale(1, if round then 0.78 else 1), FontFace = F.title, TextSize = math.floor(size * 0.36), TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
 	-- THE COOLDOWN: a shade that empties like a clock from twelve, and the seconds. Two halves, each
@@ -2026,7 +2026,7 @@ function CombatHud:paintCosts()
 			if u.cost.Text ~= words then
 				u.cost.Text = words
 			end
-			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.blue
+			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.blue:Lerp(C.text, 0.4)
 			MoveIcon.tint(u.icon, nil, if u.waiting then 0.75 elseif short then 0.6 else 0)
 			u.glyph.TextTransparency = if u.waiting then 0.75 elseif short then 0.55 else 0
 			if u.name then

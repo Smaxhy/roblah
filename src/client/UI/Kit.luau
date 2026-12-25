@@ -1788,14 +1788,11 @@ function Kit.cut(parent: Instance, o: any): Frame
 		f:SetAttribute("Face", true)
 	end
 	if o.tint then
-		-- (one light over both plates: the lower one is the same light, seen as far as the corner)
-		local light = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.7) })
-		new("UIGradient", { Transparency = light, Parent = fill(UDim2.fromScale(0.2, 0), UDim2.new(0.8, 0, 1, -b), o.tint) })
-		if b > 0 then
-			local foot = fill(UDim2.new(0.2, 0, 1, -b), UDim2.new(0.8, -b, 0, b), o.tint, { BackgroundTransparency = 1, ClipsDescendants = true })
-			local whole = fill(UDim2.new(), UDim2.new(1, b, 1, 0), o.tint)
-			new("UIGradient", { Transparency = light, Parent = whole })
-			whole.Parent = foot
+		-- (the light is in the plates themselves: a piece laid over them would show its own edge)
+		for i = #faces - 1, #faces do
+			local f = faces[i]
+			f.BackgroundColor3 = Color3.new(1, 1, 1)
+			new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color), ColorSequenceKeypoint.new(0.2, color), ColorSequenceKeypoint.new(1, color:Lerp(o.tint, 0.3)) }), Parent = f })
 		end
 	end
 	local line = { BackgroundTransparency = o.lineAlpha or 0.78 }

@@ -295,6 +295,10 @@ function TitleArt.build(parent: Instance, o: any): any
 				if dark then
 					rimsOf(model, info, pose)
 					shape(model, P.shape)
+				end
+				local you = Pose.new(model, { scale = info.scale, pose = pose, wind = if dark then WIND else 4 })
+				table.insert(posers, you)
+				if dark then
 					-- (the blade is a model of its own, and comes a moment later: it takes the shape's
 					-- colour, and the rim is cut again with it)
 					task.spawn(function()
@@ -304,11 +308,12 @@ function TitleArt.build(parent: Instance, o: any): any
 						task.wait()
 						if mine == asked and frame.Parent and model.Parent then
 							shape(model, P.shape)
+							you.built() -- (a copy of a posed figure would be posed twice)
 							rimsOf(model, info, pose)
+							stand(0)
 						end
 					end)
 				end
-				table.insert(posers, Pose.new(model, { scale = info.scale, pose = pose, wind = if dark then WIND else 4 }))
 				stand(0)
 				model.Parent = room
 				if not dark then

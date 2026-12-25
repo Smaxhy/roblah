@@ -548,7 +548,7 @@ function Hud.build(ctx, parent)
 	-- the light of the life over the report and the figure (Theme.lifeLight)
 	self.lights = {}
 	if Theme.flags.graphite then
-		table.insert(self.lights, Kit.wash(logPanel, { height = 220, radius = if bust then 0 else nil }))
+		table.insert(self.lights, Kit.wash(logPanel, { height = 220, radius = 0 }))
 		if not bust then
 			local top = Kit.wash(header, { height = 84, zIndex = 0 })
 			-- (out to the panel's own edges, past its padding)
