@@ -447,6 +447,7 @@ function Stands.build(b: any, room: any, mark: any): number
 	local first = math.floor(math.abs(room.zNear) / 7 + (room.index or 1)) % #list
 	local side = if r(0, 1) < 0.5 then -1 else 1
 	local lane = if boss then 24 else LANE
+	local along: { number } = if boss then { 0.44, 0.3, 0.54, 0.38, 0.5, 0.34, 0.26 } else { 0.36, 0.64, 0.5, 0.25, 0.75, 0.43, 0.57, 0.3, 0.7, 0.2, 0.8, 0.395, 0.605, 0.465, 0.535 }
 	-- a place for one of them: where it stands, its turn and how big; as big as the hall asks first, smaller where that won't fit
 	local function place(kind: any): (number?, number?, number?, number?)
 		local k = math.min(size0, (room.H - 5) / kind[4])
@@ -458,7 +459,7 @@ function Stands.build(b: any, room: any, mark: any): number
 				local hx = (math.abs(math.cos(turn)) * kind[1] + math.abs(math.sin(turn)) * kind[2]) * try[1]
 				local hz = (math.abs(math.sin(turn)) * kind[1] + math.abs(math.cos(turn)) * kind[2]) * try[1]
 				-- (well out on the floor first; then nearer the wall; then along it)
-				for _, f in if boss then { 0.44, 0.3, 0.54, 0.38, 0.5, 0.34, 0.26 } else { 0.36, 0.64, 0.5, 0.25, 0.75, 0.43, 0.57, 0.3, 0.7, 0.2, 0.8, 0.395, 0.605, 0.465, 0.535 } do
+				for _, f in along do
 					for _, sx in { side, -side } do
 						for _, reach in { 0.2, 0.26, 0.32, 0.38 } do
 							local x = sx * math.clamp(W * reach, lane + hx, math.max(lane + hx, W / 2 - BAND - 1 - hx))

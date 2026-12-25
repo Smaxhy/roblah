@@ -611,34 +611,55 @@ else
 				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
 			end
 		end
-		-- ("hall": the hall with the most out on its floor, from as high as a player's camera is)
+		-- ("hall": from the way through, as high as a player's camera is, where the most of what stands out on a
+		-- hall's floor is in view: server/HunterLive/DungeonStands)
 		do
-			local best, most = nil, 0
+			local best, cam, look = 0, nil, nil
 			for i, room in layout.rooms do
-				local n = 10 * #(room.stands or {}) -- (server/HunterLive/DungeonStands)
-				for _, o in room.obstacles or {} do
-					local x, z = math.abs(o.x - room.center.X), math.abs(o.z - room.center.Z)
-					n += if x < room.size.X / 2 - 14 and z < room.size.Y / 2 - 20 and o.r > 1.5 then 1 else 0
+				if room.bossSpot or room.kind ~= "halls" then
+					continue
 				end
-				if i > 1 and not room.bossSpot and room.kind == "halls" and n > most then
-					best, most = room, n
-				end
-			end
-			if best then
-				-- (from the way through, a step back from the one that stands best, the rest of the hall behind it)
-				local zn = best.center.Z + best.size.Y / 2
-				local at = nil
-				for _, q in best.stands or {} do
-					if zn - q.at.Z > 60 and (at == nil or q.at.Z > at.Z) then
-						at = q.at
+				local walls = {}
+				local model = layout.model:FindFirstChild("Room" .. i)
+				for _, d in if model then model:GetDescendants() else {} do
+					if d:IsA("BasePart") and d.CanCollide and d.Size.Y > 13 and math.max(d.Size.X, d.Size.Z) > 10 then
+						table.insert(walls, d)
 					end
 				end
-				if at then
-					local x = best.center.X - (at.X - best.center.X) * 0.12
-					table.insert(shots, shot("hall", V3.new(x, best.floorY + 13, at.Z + 52), V3.new(at.X * 0.55 + best.center.X * 0.45, best.floorY + 8, at.Z - 14), 74))
-				else
-					table.insert(shots, shot("hall", V3.new(best.center.X + 4, best.floorY + 14, zn - 16), V3.new(best.center.X - 2, best.floorY + 5, zn - best.size.Y * 0.62), 78))
+				local function open(a: any, b: any): boolean
+					for t = 0.04, 0.8, 0.04 do
+						local at = a + (b - a) * t
+						for _, w in walls do
+							local l = w.CFrame:PointToObjectSpace(at)
+							if math.abs(l.X) < w.Size.X / 2 + 2 and math.abs(l.Y) < w.Size.Y / 2 + 1 and math.abs(l.Z) < w.Size.Z / 2 + 2 then
+								return false
+							end
+						end
+					end
+					return true
 				end
+				local zn, d = room.center.Z + room.size.Y / 2, room.size.Y
+				for k = 0.08, 0.6, 0.04 do
+					for _, off in { 0, -9, 9 } do
+						local from = V3.new(room.center.X + off, room.floorY + 13, zn - d * k)
+						local seen, mid = 0, V3.new(0, 0, 0)
+						for _, q in room.stands or {} do
+							local to = q.at + V3.new(0, 7, 0)
+							local dz, dx = from.Z - to.Z, math.abs(from.X - to.X)
+							if dz > 34 and dx < dz * 0.8 and open(from, to) then
+								local worth = 60 / math.max(60, dz)
+								seen += worth
+								mid += to * worth
+							end
+						end
+						if seen > best + 0.01 then
+							best, cam, look = seen, from, mid / seen
+						end
+					end
+				end
+			end
+			if cam then
+				table.insert(shots, shot("hall", cam, V3.new(look.X, look.Y - 2, look.Z), 76))
 			end
 			for _, room in layout.rooms do
 				if room.bossSpot then
@@ -677,7 +698,12 @@ else
 			moods.boss = plain(Moods.bossRoom(Moods.dungeon(theme, tint)))
 		end
 		table.insert(places, { id = theme, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, moods = moods, rank = rank, layout = stages[1].layout })
-		print(theme, "rank " .. rank, stages[1].layout or "linear", #layout.rooms .. " rooms", #parts .. " parts", #lights .. " lights")
+		-- (what stands out on each room's floor: server/HunterLive/DungeonStands)
+		local out = {}
+		for i, room in layout.rooms do
+			table.insert(out, string.format("%s%s:%d", if room.bossSpot then "boss" else tostring(room.kind), if room.event then "/" .. tostring(room.event) else "", #(room.stands or {})))
+		end
+		print(theme, "rank " .. rank, stages[1].layout or "linear", #layout.rooms .. " rooms", #parts .. " parts", #lights .. " lights", table.concat(out, " "))
 		world:Destroy()
 	end
 end
