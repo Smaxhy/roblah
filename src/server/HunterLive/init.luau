@@ -4406,7 +4406,7 @@ function HunterLive.install(S)
 			end })
 			D = Dungeon.install({
 				haul = Haul,
-                tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
+                tuneMob=require(script.MobRank),
 				-- (what a Hunter Level gave for good: Hunter/Milestones)
 				perk = function(player: Player, id: string): boolean
 					return PW.perk(S.sessions[player], id)
@@ -6582,7 +6582,7 @@ function HunterLive.install(S)
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.HunterPressure)(S.sessions,PW,Scaling,rankOf),
+            tuneMob=require(script.MobRank),
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,

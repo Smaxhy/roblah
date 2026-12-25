@@ -147,6 +147,7 @@ function Rig.new(opts: any?): any
 	end
 
 	-- put a Hunter together and walk them into the city
+	-- (sx: every stat times this, the gear as it is: 0.5 a life that let them lie, 1.8 one that trained)
 	function rig.dress(o: any): any
 		local class, rank, best = o.class, o.rank, o.kind == "best"
 		local up = o.up or 0
@@ -165,7 +166,7 @@ function Rig.new(opts: any?): any
 		local main, second = Rig.MAIN[class], Rig.SECOND[class]
 		local cap = capOf(rank)
 		for _, k in { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" } do
-			life.stats[k] = math.floor(cap * (o.stats or (if best then 1 elseif o.kind == "weak" then (if k == main then 0.36 elseif k == second then 0.25 else 0.18) elseif k == main then 0.5 elseif k == second then 0.35 else 0.22)))
+			life.stats[k] = math.floor(cap * math.min(1, (o.sx or 1) * (o.stats or (if best then 1 elseif o.kind == "weak" then (if k == main then 0.36 elseif k == second then 0.25 else 0.18) elseif k == main then 0.5 elseif k == second then 0.35 else 0.22))))
 		end
 		life.stats.vitality = math.max(life.stats.vitality, 100)
 		-- skills: everything the rank allows (best), or the class's first path (typical)
@@ -254,6 +255,12 @@ function Rig.new(opts: any?): any
 		session.profile.Data.hlBar = nil
 		if rig.onDress then
 			rig.onDress(life, st, o)
+		end
+		if o.inside then -- (they stand in a Gate, and go on standing there: another life, the same place)
+			env.setLife(1, life)
+			life.battle = rig.life.battle
+			rig.life, rig.o = life, o
+			return life
 		end
 		if player.Character then
 			S.handlers.hwWalk(player, session, { on = false })

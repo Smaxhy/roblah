@@ -13,7 +13,7 @@
 		Kit.leader(Monsters, family, rank)    its strongest kind at or under the rank
 		Kit.boss(L, ev, kind, at, o)     a boss for an event: { hp, dmg, scale, name, title, take }
 		                                 take(m, life) -> share of a blow that lands (a raid boss)
-		Kit.fit(L, m, o)                 its Health by who is really fighting it (Scaling.OPEN)
+		Kit.fit(L, m, o)                 its Health by how many start the fight (Scaling.OPEN)
 		Kit.schedule(first, every, rng)  the next time something recurring should start
 ]]
 
@@ -378,13 +378,17 @@ function Kit.boss(L: any, E: any, ev: any, kind: string?, at: Vector3, o: any): 
 	return m
 end
 
--- A CROWD'S BOSS: its Health by who is really fighting it (Hunter/Scaling.OPEN), counted again as
--- they come and go: everyone who has hurt it in the last half minute, and each NPC squad as half a
--- Hunter. A Hunter under its rank counts for what they are worth. Call it last, once the boss stands
--- at its rank. o: { rank, near = { player }, extra = fn() -> number?, part, floor, times }
+-- A CROWD'S BOSS: its Health by how many start the fight (Hunter/Scaling.OPEN): everyone who stands
+-- there when it comes, and everyone who strikes it in its first Kit.GATHER seconds; each NPC squad is
+-- half a Hunter, and one under its rank counts for what the rank is worth. After that it is fixed:
+-- whoever comes, falls or leaves, nothing about it changes. What they wear and how strong they are is
+-- never looked at. A quarter less of it, and of its blows, unless somebody who plays on Extreme started
+-- it too (Scaling.EASE_CROWD). Call it last, once the boss stands at its rank.
+-- o: { rank, near = { player }, extra = fn() -> number?, part, floor, times }
+-- m.open: { rank, n, ease (Health and blows), untilAt }
+Kit.GATHER = 40
 function Kit.fit(L: any, m: any, o: any): any
 	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
-	local PW = L.S and L.S.HunterLive and L.S.HunterLive.power
 	local rank = math.clamp(math.floor(o.rank or m.rank or 1), 1, 6)
 	local most = Scaling.typicalUnit(rank)
 	local HW = L.HW or (L.S and L.S.Engine and L.S.Engine.HunterWorld)
@@ -393,73 +397,53 @@ function Kit.fit(L: any, m: any, o: any): any
 	-- is set for the two who are there, and grows with them)
 	local own = L.S and L.S.FriendServers and L.S.FriendServers.own
 	local least = o.floor or (if own then 2 else nil)
-	local open: any = { rank = rank, seen = {}, lead = 1, low = nil, nextAt = 0 }
-	local function share(life: any): number
+	local open: any = { rank = rank, n = 0, ease = Scaling.EASE_CROWD, untilAt = nil, nextAt = 0 }
+	local there: { [any]: number } = {}
+	local function came(life: any)
+		if there[life] then
+			return
+		end
 		local ok, r = pcall(HW.playerRank, sim, life)
-		return math.min(1, Scaling.typicalUnit(math.clamp(if ok and type(r) == "number" then r else 1, 1, 6)) / most)
+		there[life] = math.min(1, Scaling.typicalUnit(math.clamp(if ok and type(r) == "number" then r else 1, 1, 6)) / most)
+		local okD, d = pcall(function()
+			return sim:difficultyDef(life)
+		end)
+		if okD and d and d.foe and d.foe.cunning then
+			open.ease = 1
+		end
 	end
-	local function set(n: number)
-		local left = m.hum.Health / math.max(1, m.hum.MaxHealth)
-		open.n = n
-		m.hum.MaxHealth = math.floor(Scaling.openBoss(rank, n, o.part, least) * open.lead * (o.times or 1))
-		m.hum.Health = m.hum.MaxHealth * left
-	end
-	-- who stands there when it comes
-	local n, leads = 0, {}
 	for _, p in o.near or {} do
 		local session = L.S and L.S.sessions[p]
 		local life = session and L.lifeOf(session)
 		if life then
-			n += share(life)
-			if PW then
-				table.insert(leads, PW.lead(session, rank))
-			end
+			came(life)
 		end
 	end
-	if #leads > 0 then
-		-- (and how strong they are, as any monster answers it: Scaling.PRESSURE)
-		table.sort(leads)
-		open.lead = (Scaling.pressure(leads[math.ceil(#leads / 2)], "boss"))
-	end
-	local function extra(): number
-		local ok, x = pcall(o.extra or function()
+	m.def = table.clone(m.def)
+	local dmg = (m.def.dmg or 0) * Scaling.OPEN.dmg
+	local function set()
+		local ok, n = pcall(o.extra or function()
 			return 0
 		end)
-		return if ok and type(x) == "number" then x else 0
+		n = if ok and type(n) == "number" then n else 0
+		for _, share in there do
+			n += share
+		end
+		open.n = math.max(open.n, n)
+		local left = m.hum.Health / math.max(1, m.hum.MaxHealth)
+		m.hum.MaxHealth = math.floor(Scaling.openBoss(rank, open.n, o.part, least) * open.ease * (o.times or 1))
+		m.hum.Health = m.hum.MaxHealth * left
+		m.def.dmg = dmg * open.ease
 	end
-	set(n + extra())
+	set()
 	m.open = open
-	m.def = table.clone(m.def)
-	m.def.dmg = (m.def.dmg or 0) * Scaling.OPEN.dmg
 	local before = m.guard
 	m.guard = function(mm: any, amount: number, crit: boolean?, life: any): (number, boolean?)
 		local now = os.clock()
-		if life then
-			open.seen[life] = now
-		end
-		if now >= open.nextAt and m.hum.Health > 0 then
-			open.nextAt = now + 3
-			local count = extra()
-			for who, at in open.seen do
-				if now - at > 30 then
-					open.seen[who] = nil
-				else
-					count += share(who)
-				end
-			end
-			if count > open.n * 1.05 then
-				open.low = nil
-				set(count)
-			elseif count < open.n * 0.85 then
-				-- (they left, or fell: not at once, so nobody steps out to soften it)
-				open.low = open.low or now
-				if now - open.low > 40 then
-					open.low = nil
-					set(count)
-				end
-			else
-				open.low = nil
-			end
+		open.untilAt = open.untilAt or now + Kit.GATHER
+		if life and now < open.untilAt and not there[life] and m.hum.Health > 0 then
+			came(life)
+			set()
 		end
 		if before then
 			return before(mm, amount, crit, life)

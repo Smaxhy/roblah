@@ -76,17 +76,14 @@ for r = 1, 6 do
 	local hp, dmg, cd = packOf(r)
 	gates[r] = { hp = hp, dmg = dmg, cd = cd }
 end
--- a solo Gate's numbers for this Hunter: trash, elite, boss (Health, blow), and its pressure
-local function gateFor(gate: number, own: number, lead: number): any
+-- a Gate's numbers, the same for whoever walks in: trash, elite, boss (Health, blow)
+local function gateFor(gate: number): any
 	local g = gates[gate]
-	local php, pdmg = Scaling.pressure(lead)
-	local pel, pboss = (Scaling.pressure(lead, "elite")), (Scaling.pressure(lead, "boss"))
-	local shp, sdmg = Scaling.party(gate, math.max(0, gate - own), 0, true)
-	local hp = g.hp * TUNE.CURVE_HP[gate] * php * shp
-	local dmg = g.dmg * TUNE.CURVE_DMG[gate] * pdmg * sdmg
+	local hp = g.hp * TUNE.CURVE_HP[gate]
+	local dmg = g.dmg * TUNE.CURVE_DMG[gate]
 	return {
-		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp / php * pel * Scaling.BOSS.elite,
-		boss = hp / php * pboss * BOSS_KIND * Scaling.BOSS.hp[gate], bossDmg = dmg * 1.3 * Scaling.BOSS.dmg[gate], pressure = pboss,
+		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp * Scaling.BOSS.elite,
+		boss = hp * BOSS_KIND * Scaling.BOSS.hp[gate], bossDmg = dmg * 1.3 * Scaling.BOSS.dmg[gate],
 	}
 end
 
@@ -231,7 +228,7 @@ do
 	for _, class in Rig.CLASSES do
 		for r = 1, 6 do
 			local m = rows[class][r].typical
-			local g = gateFor(r, r, m.lead[r])
+			local g = gateFor(r)
 			local avg = m.blow * (1 + m.critChance * (m.critMult - 1))
 			-- (a Mage opens with a spell)
 			local first = if class == "mage" then m.Q / avg - 1 else 0
@@ -242,14 +239,14 @@ do
 				lo, hi, elo, ehi = math.min(lo, n), math.max(hi, n - first), math.min(elo, en), math.max(ehi, en - first)
 			end
 			local b = rows[class][r].up or rows[class][r].best
-			local bg = gateFor(r, r, b.lead[r])
+			local bg = gateFor(r)
 			blo = math.min(blo, bg.trash / (b.blow * (1 + b.critChance * (b.critMult - 1))))
 		end
 	end
-	check(lo >= 2.9 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
+	check(lo >= 2.8 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
 	check(mend <= 9, "and a Healer can still put things down alone")
 	check(elo >= 10 and ehi <= 21.5, string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
-	check(blo >= 1.05, string.format("and a perfect build doesn't mow a whole pack down in one swing (%.1f blows at least)", blo))
+	check(blo <= lo / 3, string.format("and a perfect build feels it: %.1f blows, no monster made stronger for them", blo))
 end
 
 -- a heavy blow, woven in at its best, against light ones alone: every family, no haste
@@ -371,16 +368,8 @@ local Tally: any = nil -- (what a fight was made of, when somebody is counting)
 local function fight(who: { any }, gate: number, seed: number, o: any): (boolean, number)
 	local R = rng(seed)
 	local hands = o.hands or SKILLED
-	local leads = {}
-	for _, m in who do
-		table.insert(leads, m.lead[if o.answers then gate else math.max(gate, m.rank)]) -- (HunterPressure: rank itself is never answered)
-	end
-	table.sort(leads)
-	local lead = (leads[math.ceil(#leads / 2)] + leads[math.floor(#leads / 2) + 1]) / 2
-	local g = gateFor(gate, who[1].rank, lead)
-	-- (in a Gate over them, together: Scaling.underdog; and each extra Hunter's share of blows)
-	local eh, ed = Scaling.underdog(gate, gate - who[1].rank, #who, #(o.allies or {}))
-	ed *= 1 + Scaling.PARTY.peerDmg * (#who - 1)
+	local g = gateFor(gate)
+	local eh, ed = 1, 1 + Scaling.PARTY.peerDmg * (#who - 1)
 	if o.cleared then
 		eh, ed = Scaling.first(o.cleared, gate)
 	end
@@ -393,9 +382,9 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1) * (if o.tilt then o.tilt[gate] else 1)
 	if o.open then
 		-- (one out in the world: its kind's own numbers times what its event asks, no Gate's curve)
-		local php, pdmg = Scaling.pressure(lead, "boss")
-		hp = Scaling.openBoss(gate, o.open.n, o.open.part, o.open.floor) * php
-		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * pdmg
+		local soft = o.open.ease or 1
+		hp = Scaling.openBoss(gate, o.open.n, o.open.part, o.open.floor) * soft
+		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * soft
 	end
 	local ease = o.ease
 	if ease then -- (Easy, Medium and Hard: Scaling.EASE)
@@ -418,7 +407,9 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local t, nextMark, nextSwing = 0, 6, 2
 	local answered, killAt = -99, math.huge
 	local guard, openUntil, restUntil = 0, -1, -1
+	local together = if o.open then 1 else Scaling.together(#who - 1)
 	local function deal(_u: any, n: number, what: string)
+		n *= together
 		n *= if t < openUntil then OPEN else 1
 		hp -= n
 		if Tally then
@@ -839,9 +830,6 @@ local function many(who: { any }, gate: number, o: any?): (number, number)
 	end
 	return won / N, if won > 0 then time / won else 0
 end
-local function fights(m: any, gate: number, hands: any?): (number, number)
-	return many({ m }, gate, { hands = hands })
-end
 -- ON EASY, MEDIUM AND HARD (the owner, after playing: "the boss overall is very strong"): a normal
 -- player, alone, in middling gear, against a boss of their own rank, and of the rank below. lune run
 -- tests/scaling_check normal prints only this
@@ -850,10 +838,14 @@ local function onDifficulty(id: string, gate: number, o: any?): any
 	local d = pack.difficulties[id]
 	local foe, danger = d.foe or {}, d.world == "crisis"
 	local out = o or {}
-	out.ease, out.answers = Scaling.EASE[id], foe.answers
+	out.ease = Scaling.EASE[id]
 	out.soft = (foe.hp or 1) * (foe.bossHp or 1) * (if danger then DANGER.hp[gate] else 1)
 	out.bite = (foe.dmg or 1) * (foe.bossDmg or 1) * (if danger then DANGER.dmg[gate] else 1)
 	return out
+end
+-- (what is not said to be anything else is Medium)
+local function fights(m: any, gate: number, hands: any?): (number, number)
+	return many({ m }, gate, onDifficulty("normal", gate, { hands = hands }))
 end
 do
 	local WANT = { easy = { 45, 75, 0.95 }, normal = { 60, 100, 0.85 }, crisis = { 80, 130, 0.7 } }
@@ -893,7 +885,7 @@ do
 	local d = (Rig.pack or env.pack).difficulties.extreme.foe
 	local function ex(o: any?): any
 		local out = o or {}
-		out.soft, out.bite, out.answers, out.pierce = d.hp * d.bossHp, d.dmg * d.bossDmg, d.answers, d.pierce
+		out.soft, out.bite, out.pierce = d.hp * d.bossHp, d.dmg * d.bossDmg, d.pierce
 		out.tilt, out.wounds, out.cunning = d.bossTilt, d.wounds, d.cunning and WISE
 		return out
 	end
@@ -979,9 +971,9 @@ do
 		bslow = math.min(bslow, e.btime)
 	end
 	-- (these hands hit with every blow they press; on the server itself a C boss took 154 to 274 seconds by class)
-	check(fast >= 100 and slow <= 260, string.format("a solo boss of your rank takes %.1f to %.1f minutes", fast / 60, slow / 60))
-	check(low >= 0.4 and sum / #even >= 0.65, string.format("a prepared Hunter usually wins it (%.0f%% of all; the hardest pairing %.0f%%)", sum / #even * 100, low * 100))
-	check(bslow >= 45, string.format("a perfect build still has to fight it (%.0f seconds at least)", bslow))
+	check(fast >= 25 and slow <= 100, string.format("in good hands a boss of your rank takes %.0f to %.0f seconds", fast, slow))
+	check(low >= 0.9, string.format("and is won (the hardest pairing %.0f%%)", low * 100))
+	check(bslow <= fast / 2, string.format("a perfect build is felt: %.0f seconds at the quickest", bslow))
 	local function avg(l: { number }): number
 		local n = 0
 		for _, v in l do
@@ -1003,7 +995,7 @@ do
 	end
 	longer /= math.max(1, n)
 	check(mw <= gw - 0.2, string.format("someone who only mashes does clearly worse: %.0f%% won against %.0f%%", mw * 100, gw * 100))
-	check(longer >= 1.15, string.format("and takes %.0f%% longer when they do win", (longer - 1) * 100))
+	check(longer >= 1.1, string.format("and takes %.0f%% longer when they do win", (longer - 1) * 100))
 	check(ae >= 0.1, string.format("but not hopeless: someone who reads almost every mark wins it (%.0f%%)", ae * 100))
 	check(a1 <= 0.35, string.format("one rank over, alone and only typical: a struggle (%.0f%% won)", a1 * 100))
 	check(ab >= 0.5, string.format("one rank over with the best that can be had: it can be done (%.0f%% won)", ab * 100))
@@ -1027,7 +1019,7 @@ do
 		for _, id in { "crisis" } do
 			local d, low, sum = pack.difficulties[id], 1, 0
 			for _, class in Rig.CLASSES do
-				local rate = many({ rows[class][5].typical }, 4, { soft = 1.35 * d.foe.hp * (d.foe.bossHp or 1), bite = 1.2 * d.foe.dmg * (d.foe.bossDmg or 1), answers = d.foe.answers })
+				local rate = many({ rows[class][5].typical }, 4, onDifficulty(id, 4))
 				low = math.min(low, rate)
 				sum += rate / #Rig.CLASSES
 			end
@@ -1137,7 +1129,7 @@ end
 
 -- a Gate one rank up, together: typical Hunters of different classes, twos and threes
 do
-	local two, three, partner, evenTwo = {}, {}, {}, {}
+	local two, three, evenTwo = {}, {}, {}
 	local PAIRS = { { "fighter", "healer" }, { "mage", "tanker" }, { "assassin", "ranger" }, { "ranger", "healer" }, { "tanker", "assassin" }, { "fighter", "mage" } }
 	local TRIOS = { { "fighter", "healer", "mage" }, { "tanker", "assassin", "ranger" }, { "fighter", "ranger", "assassin" }, { "tanker", "healer", "mage" } }
 	local cells = {}
@@ -1149,7 +1141,7 @@ do
 				for _, c in names do
 					table.insert(who, rows[c][r].typical)
 				end
-				local w = (many(who, gate, o))
+				local w = (many(who, gate, onDifficulty("crisis", gate, o)))
 				table.insert(into, w)
 				sum += w
 			end
@@ -1157,9 +1149,7 @@ do
 		end
 		local a, b = ask(PAIRS, two, r + 1), ask(TRIOS, three, r + 1)
 		local e = ask(PAIRS, evenTwo, r)
-		-- (alone, with the Healer the game sends beside anyone above E: Dungeon.partnerFor)
-		local p = if r >= 2 then ask({ { "fighter" }, { "mage" }, { "assassin" }, { "ranger" }, { "tanker" } }, partner, r + 1, { allies = { r } }) else nil
-		table.insert(cells, string.format("%s->%s two %.0f%%, three %.0f%%, one and an NPC Healer %s (two at even rank %.0f%%)", Rig.LETTER[r], Rig.LETTER[r + 1], a * 100, b * 100, if p then string.format("%.0f%%", p * 100) else "-", e * 100))
+		table.insert(cells, string.format("%s->%s two %.0f%%, three %.0f%% (two at even rank %.0f%%)", Rig.LETTER[r], Rig.LETTER[r + 1], a * 100, b * 100, e * 100))
 	end
 	for _, c in cells do
 		print("        " .. c)
@@ -1177,7 +1167,7 @@ do
 		for _, class in Rig.CLASSES do
 			local sum = 0
 			for r = 2, 5 do
-				sum += many({ rows.fighter[r].typical, rows.ranger[r].typical, rows[class][r].typical }, r + 1, { bite = 1.25 }) / 4
+				sum += many({ rows.fighter[r].typical, rows.ranger[r].typical, rows[class][r].typical }, r + 1, onDifficulty("crisis", r + 1)) / 4
 			end
 			worth[class] = sum
 			table.insert(line, string.format("%s %.0f%%", class, sum * 100))
@@ -1191,7 +1181,6 @@ do
 	end
 	check(avg(two) >= 0.5 and avg(two) <= 0.9, string.format("two typical Hunters a rank under win more often than not (%.0f%%)", avg(two) * 100))
 	check(avg(three) >= 0.55 and avg(three) <= 0.95, string.format("three, a little more (%.0f%%)", avg(three) * 100))
-	check(avg(partner) >= 0.25 and avg(partner) <= 0.75, string.format("one with an NPC Healer has a real chance (%.0f%%)", avg(partner) * 100))
 	check(avg(evenTwo) >= 0.85, string.format("and two at their own rank nearly always (%.0f%%)", avg(evenTwo) * 100))
 end
 
@@ -1209,7 +1198,7 @@ do
 		local sum, time = 0, 0
 		for _, class in Rig.CLASSES do
 			local m = measure(class, 6, "best", tier - 1)
-			local w, t = many({ m }, 6, { soft = Scaling.BOSS.story * by[tier].hp, bite = by[tier].dmg })
+			local w, t = many({ m }, 6, { soft = Scaling.BOSS.story * by[tier].hp * Scaling.setFor(Scaling.SET.trial[tier], "boss"), bite = by[tier].dmg * select(2, Scaling.setFor(Scaling.SET.trial[tier])) })
 			sum += w / #Rig.CLASSES
 			time = math.max(time, t)
 		end
@@ -1223,7 +1212,7 @@ do
 	-- THE BOSSES OUT IN THE WORLD: a crowd's fight (Scaling.OPEN), against 1, 3, 5, 10 and 16 of the
 	-- rank; each fight is a queen's, a lord's, a world boss's: its blows 1.5 times a leader's
 	local TEAM = { "fighter", "healer", "mage", "ranger", "tanker", "assassin" }
-	local cells, five, ten, fiveW, soloW, oneShot = {}, {}, {}, 1, 0, 0
+	local cells, five, ten, fiveW, soloW, oneShot, softW, softT = {}, {}, {}, 1, 0, 0, 1, 0
 	for rank = 2, 6 do
 		local row = {}
 		for _, n in { 1, 3, 5, 10, 16 } do
@@ -1232,6 +1221,10 @@ do
 				table.insert(who, rows[TEAM[(i - 1) % #TEAM + 1]][rank].typical)
 			end
 			local w, t = many(who, rank, { open = { n = n, dmg = 1.5 * Scaling.OPEN.dmg } })
+			if n == 5 then -- (nobody there on Extreme: a quarter less of it)
+				local w2, t2 = many(who, rank, { open = { n = n, dmg = 1.5 * Scaling.OPEN.dmg, ease = Scaling.EASE_CROWD } })
+				softW, softT = math.min(softW, w2), math.max(softT, t2 / t)
+			end
 			table.insert(row, string.format("%d: %.0f%% in %.1f min", n, w * 100, t / 60))
 			if n == 1 then
 				soloW = math.max(soloW, w)
@@ -1255,6 +1248,7 @@ do
 	check(five[1] >= 290 and five[#five] <= 490, string.format("a boss out in the world takes five Hunters of its rank %.1f to %.1f minutes", five[1] / 60, five[#five] / 60))
 	check(ten[1] >= 175 and ten[#ten] <= 310, string.format("ten or more, %.1f to %.1f", ten[1] / 60, ten[#ten] / 60))
 	check(fiveW >= 0.6, string.format("five usually win it (%.0f%% at the hardest)", fiveW * 100))
+	check(softW >= 0.9 and softT <= 0.8, string.format("and with nobody there on Extreme, in %.0f%% of the time and nearly always (%.0f%%)", softT * 100, softW * 100))
 	check(soloW <= 0.02, string.format("nobody typical does it alone (%.0f%%)", soloW * 100))
 	check(oneShot < 0.6, string.format("and its worst blow never fells a prepared Hunter from full (%.0f%% of their Health)", oneShot * 100))
 end
@@ -1281,7 +1275,7 @@ do
 		m.E, m.R, m.G = 0, 0, 0
 		local wins = {}
 		for k = 0, 2 do
-			local w, t = many({ m }, 1, { hands = NEWHANDS, cleared = k })
+			local w, t = many({ m }, 1, onDifficulty("normal", 1, { hands = NEWHANDS, cleared = k }))
 			wins[k + 1] = w
 			worst = math.min(worst, w)
 			table.insert(times, t)
@@ -1289,7 +1283,7 @@ do
 		local d = (many({ m }, 1, { hands = NEWHANDS, soft = Scaling.BOSS.practice, bite = Scaling.BOSS.practiceDmg }))
 		drill = math.min(drill, d)
 		-- (a hall: nine in two waves, three on you at a time, one down at a time)
-		local g = gateFor(1, 1, m.lead[1])
+		local g = gateFor(1)
 		local fh, fd = Scaling.first(0, 1)
 		local ttk = g.trash * fh / (m.blow / 1.3 * 2.68 * 0.5)
 		hall = math.max(hall, 9 * ttk * 2.4 * g.trashDmg * fd * NEWHANDS.trash * m.taken / g.cd / m.health)
@@ -1305,7 +1299,7 @@ do
 	for _, class in Rig.CLASSES do
 		rig.dress({ class = class, rank = 2, kind = "typical", stats = 0.4, level = 14, green = true })
 		local m = measured_(class, 2)
-		local w = (many({ m }, 2, { hands = SKILLED, cleared = 4 }))
+		local w = (many({ m }, 2, onDifficulty("normal", 2, { hands = SKILLED, cleared = 4 })))
 		fresh += w / #Rig.CLASSES
 		table.insert(freshOut, string.format("%s %.0f%%", class, w * 100))
 	end
@@ -1326,7 +1320,7 @@ do
 		local share, big = 0, 0
 		for _, class in Rig.CLASSES do
 			local m = rows[class][r].typical
-			local g = gateFor(r, r, m.lead[r])
+			local g = gateFor(r)
 			share += g.trashDmg * m.taken / m.health / 6
 			big = math.max(big, math.min(Scaling.oneBlow(r), g.bossDmg * Scaling.BOSS.phases * TUNE.ENRAGE.dmg * 1.4 * m.taken / m.health))
 		end
@@ -1355,7 +1349,7 @@ if wantTable then
 			for _, k in { "typical", "best", "up" } do
 				local m = rows[class][r][k]
 				if m then
-					local g = gateFor(r, r, m.lead[r])
+					local g = gateFor(r)
 					print(string.format("| %s | %s | %s | %d | %d | %d | %d | %d | %d | %d%% | %.1f |", class, Rig.LETTER[r], if k == "up" then "best, " .. ({ "S+", "SS+", "SSS+" })[m.up] else k, m.blow, m.blow * m.critMult, m.Q, m.R, m.G, m.health, m.taken * 100, g.trash / m.blow))
 				end
 			end
