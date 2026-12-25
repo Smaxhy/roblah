@@ -479,7 +479,7 @@ function Movement.start(opts: any?)
 	RunService.Heartbeat:Connect(function()
 		local ch = player.Character
 		local touch = UserInputService.TouchEnabled
-		formButton.Visible = touch and ch ~= nil and ch:GetAttribute("HunterLive") == true and (tonumber(ch:GetAttribute("UpTier")) or 0) > 0
+		formButton.Visible = touch and ch ~= nil and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("FormTier") ~= nil
 	end)
 
 	-- ── the keys ──
@@ -532,41 +532,9 @@ function Movement.start(opts: any?)
 	pcall(function()
 		(require(script.Parent:WaitForChild("RideModels")) :: any).start()
 	end)
-	-- (the upgraded form's stand-in look: a faint shell round the body while UpForm is set)
+	-- (the form on a body, everyone's: client/FormFx)
 	local function seeForm(ch: Model)
-		local t = tonumber(ch:GetAttribute("UpForm"))
-		-- (a Monarch's own form, where it has one: client/ReignFx)
-		if (require(script.Parent.ReignFx) :: any).form(ch, t) then
-			return
-		end
-		local old = ch:FindFirstChild("UpFormShell")
-		if not t and old then
-			old:Destroy()
-		elseif t and not old then
-			local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if not root then
-				return
-			end
-			local tint = ELEMENT_TINT[tostring(ch:GetAttribute("Element") or "")] or Color3.fromRGB(120, 170, 255)
-			local shell = make("Part", {
-				Name = "UpFormShell",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(6.2, 3.4 + t * 0.4, 3.4 + t * 0.4),
-				CFrame = root.CFrame * CFrame.Angles(0, 0, math.rad(90)),
-				Color = tint,
-				Material = Enum.Material.ForceField,
-				Transparency = 0.2,
-				Anchored = false,
-				CanCollide = false,
-				CanQuery = false,
-				CanTouch = false,
-				Massless = true,
-				CastShadow = false,
-			})
-			make("WeldConstraint", { Part0 = root, Part1 = shell }, shell)
-			make("PointLight", { Color = tint, Brightness = 0.6, Range = 8 + t * 2 }, shell)
-			shell.Parent = ch
-		end
+		(require(script.Parent:WaitForChild("FormFx")) :: any).see(ch)
 	end
 	local function watchCharacter(ch: Model)
 		seeForm(ch)
@@ -658,12 +626,6 @@ function Movement.start(opts: any?)
                 ring(at,tint,31)
             end)
         end
-        if d.fx == "upForm" then
-			local at = v3(d.at)
-			if at then
-				ring(at, ELEMENT_TINT[tostring(d.element or "")] or Color3.fromRGB(150, 200, 255), 16 + 6 * (tonumber(d.tier) or 1))
-			end
-		end
 		if d.fx == "classUp" then
 			local at = v3(d.at)
 			if at then

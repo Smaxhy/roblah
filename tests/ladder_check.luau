@@ -108,8 +108,8 @@ do
 	local fly1 = Ladder.canFly(Ladder.FLY_LEVEL, 0)
 	local fly2 = Ladder.canFly(10, Ladder.FLY_TIER)
 	check(not fly0 and fly1 and fly2, "flight comes with a high Hunter Level or the SS+ upgrade")
-	local F = Ladder.FORM
-	check(F.power[1] > 1 and F.power[2] > F.power[1] and F.power[3] > F.power[2] and F.time[3] >= F.time[1] and F.cd > F.time[3], string.format("the upgraded form: harder every tier (x%.2f .. x%.2f), and it rests longer than it lasts", F.power[1], F.power[3]))
+	local F = (Loader.require(root.Hunter.Forms) :: any).TIERS
+	check(F[0].power > 1 and F[1].power > F[0].power and F[2].power > F[1].power and F[3].power > F[2].power and F[3].time >= F[1].time, string.format("the form: harder every tier (%.2f .. %.2f)", F[0].power, F[3].power))
 	check(Ladder.DASH[4] > Ladder.DASH[1] and Ladder.MOUNT_SPEED[4] > Ladder.MOUNT_SPEED[1] and Ladder.FLY_SPEED[4] > Ladder.FLY_SPEED[1], "dashes, mounts and flight go further with each upgrade")
 end
 

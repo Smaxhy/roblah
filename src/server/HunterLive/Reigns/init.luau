@@ -238,27 +238,37 @@ function Reigns.install(PW: any, H: any, L: any): any
 		drop(player)
 	end
 
+	-- a move only its Monarch can cast, cast by somebody else: a test's Hunter, or a crown put on this instant
+	local function stateFor(player: any, id: string, ab: any): any
+		local st = states[player]
+		if not st or st.id ~= id then
+			local sub
+			for s, r in Reign.byId do
+				if r.id == id then
+					sub = s
+				end
+			end
+			st = begin(player, Reign.byId[sub], 3, sub)
+			st.lent = 0
+		end
+		st.element = ab.element
+		if st.lent then
+			st.lent = os.clock() + (ab.duration or 0) + 9
+		end
+		return st
+	end
+	-- (the ultimate a Monarch only has while the form is on: Hunter/Forms)
+	P.R.form_reign = function(c: any, ab: any, form: string)
+		local st = stateFor(c.player, form, ab)
+		kinds[form].awake(c, ab, st)
+		tell(st)
+	end
 	for id, file in FILES do
 		local k = require(script:WaitForChild(file))(T)
 		kinds[id] = k
 		for name, set in { [Reign.PLAY(id)] = k.moves, [Reign.CROWN(id)] = k.crown } do
 			P.R[name] = function(c: any, ab: any, form: string)
-				local st = states[c.player]
-				if not st or st.id ~= id then
-					-- (a move only its Monarch can cast: this is a test's Hunter, or a crown put on this instant)
-					local sub
-					for s, r in Reign.byId do
-						if r.id == id then
-							sub = s
-						end
-					end
-					st = begin(c.player, Reign.byId[sub], 3, sub)
-					st.lent = 0
-				end
-				st.element = ab.element
-				if st.lent then
-					st.lent = os.clock() + (ab.duration or 0) + 9
-				end
+				local st = stateFor(c.player, id, ab)
 				set[form](c, ab, st)
 				tell(st)
 			end
@@ -355,6 +365,16 @@ function Reigns.install(PW: any, H: any, L: any): any
 	function P.clear(player: any)
 		clear(player)
 		drop(player)
+	end
+	-- (Z, and all it changes: server/HunterLive/Forms)
+	local ok, F = pcall(function()
+		return (require(script.Parent:WaitForChild("Forms")) :: any).install(PW, H, L, T, R)
+	end)
+	if ok then
+		R.forms = F
+		T.F = F
+	else
+		warn("[Reigns] forms: " .. tostring(F))
 	end
 	return R
 end
