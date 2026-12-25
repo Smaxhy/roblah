@@ -1150,7 +1150,7 @@ function LL.install(pack: any): any
 				kin = r
 			end
 		end
-		ctx.llKin = if kin == nil then "someone at home" elseif kin.kind == "mother" or kin.kind == "father" then "your " .. kin.kind else kin.first
+		ctx.llKin = if kin == nil then "your neighbour" elseif kin.kind == "mother" or kin.kind == "father" then "your " .. kin.kind else kin.first
 		local pal = nil
 		for _, r in life.relations do
 			if r.alive and r.kind == "friend" and (pal == nil or (r.bond or 0) > (pal.bond or 0)) then
