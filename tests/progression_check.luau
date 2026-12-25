@@ -1141,7 +1141,7 @@ do
 		local inc = HW.spawn(l, { cfg = cfg, mode = mode, year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
 		inc.n = (HW.state(l).serial or 0) + 1
 		HW.queueCard(sim, l, "hw_raid_C", inc, "raider")
-		sim:advance(l, sim.newReport())
+		sim:advance(l, sim.newReport(), true) -- (now: cards wait their turn else)
 		local go = nil
 		for i, c in sim.eventsById.hw_raid_C.choices do
 			if c.go then
