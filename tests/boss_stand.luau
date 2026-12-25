@@ -328,6 +328,75 @@ function M.new(env: any)
 		end
 		return { n = #list, float = float, sunk = sunk, tall = tall, k = k }
 	end
+	-- the box it is hit in (its root's: Hunter/FoeBody) against the body drawn. `out`: each side that is
+	-- off by more than a quarter of the body, + the body stands out of the box, - the box past all of it.
+	-- `holds`: the share of its trunk and head that is in the box.
+	local THIN = { "Wing", "Tail", "Tent", "Ant", "Sway", "Lure", "Look", "Pulse" }
+	local ROUND = { "Orb", "Whirl", "Tumble" }
+	local LIMB = { "Arm", "Fore", "Hand", "Leg", "Shin", "Foot", "Mand", "Jaw" }
+	local function one(list: any, n: string): boolean
+		for _, w in list do
+			if string.sub(n, 1, #w) == w then
+				return true
+			end
+		end
+		return false
+	end
+	local function box(P: any, trim: number): any
+		local out = {}
+		for _, a in { "X", "Y", "Z" } do
+			local t = table.create(#P)
+			for i, p in P do
+				t[i] = p[a]
+			end
+			table.sort(t)
+			local n = #t
+			out[a] = { t[math.max(1, math.floor(n * trim) + 1)], t[math.min(n, math.ceil(n * (1 - trim)))] }
+		end
+		return out
+	end
+	function S.hit(model: any): any
+		local root = model.PrimaryPart
+		local meshes = S.look(model, false)
+		local core, solid, legs = {}, {}, false
+		for _, m in meshes do
+			if not one(THIN, m.joint) then
+				legs = legs or string.find(m.joint, "^Leg") ~= nil
+				local trunk = not one(LIMB, m.joint) and not one(ROUND, m.joint)
+				for _, p in m.P do
+					local q = root.CFrame:PointToObjectSpace(p)
+					table.insert(solid, q)
+					if trunk then
+						table.insert(core, q)
+					end
+				end
+			end
+		end
+		if #core < 0.12 * #solid then
+			core = solid
+		end
+		local C, B = box(core, 0.05), box(solid, 0.03)
+		local h = root.Size / 2
+		local out = {}
+		for a, names in { X = { "left", "right" }, Y = { "bottom", "top" }, Z = { "front", "back" } } do
+			local ex, es = math.max(0.01, C[a][2] - C[a][1]), math.max(0.01, B[a][2] - B[a][1])
+			local lo, hi = -h[a], h[a]
+			for i, v in { { (lo - C[a][1]) / ex, (B[a][1] - lo) / es }, { (C[a][2] - hi) / ex, (hi - B[a][2]) / es } } do
+				if v[1] > 0.25 then
+					out[names[i]] = v[1]
+				elseif v[2] > 0.25 then
+					out[names[i]] = -v[2]
+				end
+			end
+		end
+		local inside = 0
+		for _, p in core do
+			if math.abs(p.X) <= h.X * 1.02 and math.abs(p.Y) <= h.Y * 1.02 and math.abs(p.Z) <= h.Z * 1.02 then
+				inside += 1
+			end
+		end
+		return { out = out, holds = inside / math.max(1, #core) }
+	end
 	S.MonsterKit, S.BossLooks, S.Monsters = MonsterKit, BossLooks, Monsters
 	return S
 end

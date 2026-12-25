@@ -40,6 +40,34 @@ def fist(m, J):
     return V[d >= np.quantile(d, 0.75)].mean(0), at
 
 
+def fists_up(m):
+    """arms longer than the legs: bent at the elbow until the knuckles are on the floor, not under it"""
+    for J in [j for j in m.order if j.startswith("Arm")]:
+        kids = [J]
+        for j in m.order:
+            if m.joints[j]["parent"] in kids and j not in kids:
+                kids.append(j)
+        flesh = lambda: [low(g) for j, g, r, p, e in m.pieces if j in kids and not e and p in (0, 10) and g.v]  # noqa: E731,B023
+        if not flesh() or min(flesh()) > -0.03:
+            continue
+        for turnat in [j for j in kids if j.startswith("Fore")][:1] + [J]:
+            part = [turnat] + [j for j in kids[kids.index(turnat) + 1:]] if turnat in kids else kids
+            at = np.asarray(m.joints[turnat]["at"], float)
+            V = np.concatenate([np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j in part and not e and p in (0, 10) and g.v]) - at
+            a = next((a for a in np.radians(np.arange(2, 74, 2)) if (V @ rx(a).T)[:, 1].min() + at[1] > 0.02), None)
+            if a is None:
+                continue
+            T = rx(a)
+            m.pieces = [(j, g.move(*(-at)).turn(T).move(*at) if j in part else g, r, p, e) for j, g, r, p, e in m.pieces]
+            for j in part:
+                m.joints[j]["at"] = at + T @ (np.asarray(m.joints[j]["at"], float) - at)
+            for n, (j, q) in list(m.points.items()):
+                if j in part:
+                    m.points[n] = (j, at + T @ (np.asarray(q, float) - at))
+            m.swung = getattr(m, "swung", []) + [turnat]
+            break
+
+
 def arms_up(m):
     """what a hand holds, or wears, off the floor: swung up in the fist, or slid up if that is not enough"""
     for J in [j for j in m.order if j.startswith(ARM)]:
@@ -114,6 +142,7 @@ def stand(m, boss):
     f = feet(m)
     if f is not None and abs(f) > 0.01 and hover == 0:
         m.shift(-f)
+        fists_up(m)
         arms_up(m)
     thin = lambda j: j.startswith(THIN)  # noqa: E731
     P, W = skin(m, lambda j, e: not thin(j) and not j.startswith(LIMB))
@@ -131,8 +160,19 @@ def stand(m, boss):
     if len(H):
         top = max(top, share(H[:, 1], wh, 0.86))
         z0 = min(z0, share(H[:, 2], wh, 0.25))
+    # (what is mostly rings and stones round a small heart is hit where they are)
+    lap = [ax for ax in range(3)] if any(j.startswith(("Orb", "Whirl", "Tumble")) for j in m.order) else []
+    if lap:
+        O, wo = skin(m, lambda j, e: j.startswith(("Orb", "Whirl", "Tumble")) or not (thin(j) or j.startswith(LIMB)))
+        half = max(half, min(abs(share(O[:, 0], wo, 0.12)), abs(share(O[:, 0], wo, 0.88))))
+        z0, z1 = min(z0, share(O[:, 2], wo, 0.12)), max(z1, share(O[:, 2], wo, 0.88))
+        top = max(top, share(O[:, 1], wo, 0.9))
     tall = m.bounds()[1][1]
-    bottom = min(bottom0, max(q(1, 0.04), min(0.3, 0.1 * tall)))
+    bottom = max(q(1, 0.04), min(0.3, 0.1 * tall))
+    if not boss:
+        bottom = min(bottom0, bottom)
+    if legs:  # (down over its thighs: a Hunter's blow comes in at the height of a giant's knee)
+        bottom = min(bottom, max(0.6 * bottom, 0.35))
     bottom = max(0.08, bottom)
     m.root = (max(0.3, 2 * half), max(0.4, top - bottom), max(0.3, z1 - z0))
     m.rootY, m.rootZ = (top + bottom) / 2, (z0 + z1) / 2

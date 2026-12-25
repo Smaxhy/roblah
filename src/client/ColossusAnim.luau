@@ -108,6 +108,22 @@ local function cfx(): any
 	return CFx or nil
 end
 
+-- (its root is fitted to the body it is drawn with now, Hunter/MonsterKit: how tall it was says the stud)
+local function studOf(model: Model, root: BasePart, form: string): number
+	local h = ROOT_H[form] or 2
+	local id = model:GetAttribute("MonsterDesign")
+	if type(id) == "string" then
+		local ok, k = pcall(function()
+			local d = (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MonsterKit")) :: any).design(id)
+			return d.was / d.root.Y
+		end)
+		if ok then
+			return root.Size.Y * k / h
+		end
+	end
+	return root.Size.Y / h
+end
+
 function ColossusAnim.rig(model: Model): any?
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local id, form = model:GetAttribute("Colossus"), model:GetAttribute("ColossusForm")
@@ -135,7 +151,7 @@ function ColossusAnim.rig(model: Model): any?
 		form = form,
 		rank = model:GetAttribute("Rank"),
 		-- a stud length of the body's own units (it was scaled up on the server)
-		U = math.max(0.5, root.Size.Y / (ROOT_H[form] or 2)),
+		U = math.max(0.5, studOf(model, root, form)),
 		hip = if hum then hum.HipHeight else root.Size.Y,
 		light = light,
 		glow = if light then light.Brightness else 1.4,
