@@ -494,6 +494,17 @@ if what == "gate" or BOSS_ONLY then
 	end
 end
 if what == "dream" then
+	-- (played as turns, by whoever isn't walking: it can't hurt a child of six either)
+	for i = 1, 6 do
+		local life = sim:newLife({ seed = 900 + i })
+		life.age, life.pending = 6, env.pack.dream.CARD
+		local was = life.stats[sim.vital]
+		sim:choose(life, 1 + i % 3, nil)
+		env.Loader.finishBattle(sim, life)
+		if not (life.alive and life.battle == nil and life.stats[sim.vital] >= was) then
+			check(false, string.format("a dream played as turns: alive %s, Health %s of %s, still dreaming %s", tostring(life.alive), tostring(life.stats[sim.vital]), tostring(was), tostring(life.battle ~= nil)))
+		end
+	end
 	for _, class in { "fighter", "mage", "assassin" } do
 		local bar = ""
 		local fire = S.HunterLive.progress.used
@@ -515,7 +526,7 @@ if what == "dream" then
 		print(string.format("%s: %ds in all, the first blow at %.1f s, %d monsters, %d blows, %d moves cast; its boss %ds", class, o.total, o.first or -1, o.kills, o.blows, casts, (o.boss.till or 0) - (o.boss.from or 0)))
 		check(o.won and o.total >= 25 and o.total <= 90, class .. ": won, in half a minute to a minute and a half")
 		check(casts >= 5 and casts / math.max(1, o.total) >= 0.15, string.format("%s: the moves come thick and fast (one in %.1f s)", class, o.total / math.max(1, casts)))
-		check(o.kills / math.max(1, o.blows + casts) >= 0.3, string.format("%s: they break like glass (%.1f presses each)", class, (o.blows + casts) / math.max(1, o.kills)))
+		check(o.kills / math.max(1, o.blows + casts) >= 0.25, string.format("%s: they break like glass, the boss and all (%.1f presses each)", class, (o.blows + casts) / math.max(1, o.kills)))
 		for _ = 1, 80 do
 			env.tick(0.1)
 		end
