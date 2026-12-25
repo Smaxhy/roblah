@@ -922,6 +922,10 @@ function Progress.install(L: any): any
 					elseif outcome == "won" and st0 ~= "fled" then
 						if not carried then
 							bump(st, "gates")
+							-- (their guild's as well: a deed, two from C, three from S)
+							if S.guildDeed then
+								S.guildDeed(player, 1 + rank // 3)
+							end
 							if inst.kind == "break" then
 								bump(st, "breaks")
 							end

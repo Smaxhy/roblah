@@ -1031,6 +1031,10 @@ local spec = {
 			for id, d in require(script.Parent:WaitForChild("TrialGates")) do
 				all[id] = all[id] or d
 			end
+			-- (the main stories' own: MainGates.luau)
+			for id, d in require(script.Parent:WaitForChild("MainGates")) do
+				all[id] = all[id] or d
+			end
 			-- (after the crown: CrownGates.luau)
 			for id, d in (require(script.Parent:WaitForChild("CrownGates")) :: any).gates do
 				all[id] = all[id] or d
@@ -1364,6 +1368,7 @@ local spec = {
 					"As the shops were closing,", "At lunchtime, with the streets full,", "Just before dawn,", "On the way home from work,",
 					"During a school run,", "On a public holiday, with everyone out,",
 				},
+				short = true, -- (HunterWorld.tokens: one thing said about a Gate, not three)
 				warnings = {
 					civilian = { "You have no rank and no licence. The tape is there for you.", "You're not a Hunter. Nobody expects more of you than to get clear." },
 					below = { "Well under your rank. This should be routine.", "Beneath you, on paper. Most Hunters who die, die on paper." },

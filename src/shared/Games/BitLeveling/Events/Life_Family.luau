@@ -5,6 +5,7 @@
 		shop     the family shop with nine tables
 		nights   someone who works nights, and the notes on the fridge
 		two      a brother or a sister, and a chalk line down the middle of the room
+		band     silver trousers, a trumpet, and one Saturday
 		gran     a grandmother who cheats at cards, and starts to forget
 		money    a company that builds shelter walls, and a report in a drawer
 	Three beats: 1 in childhood, 2 at the licence age, 3 when it costs something (chapter 6).
@@ -58,6 +59,28 @@ return {
 		{ "Pay for the best care there is", { money = -20, person = { role = "kin", bond = 10 }, page = "You paid for {lsKin}'s care.", log = "They got a room with a window. They told the nurse the floor wasn't clean enough. The nurse said they were probably right." }, "-20 million won", { min = { money = 20 } } },
 		{ "Move them in with you", { sanity = -2, vitality = -2, charisma = 2, person = { role = "kin", bond = 14 }, page = "{lsKin} moved in with you.", log = "They reorganised your kitchen in one afternoon. There's a note on your fridge. You haven't eaten the green thing." } },
 	}, { flags = { "lsk_nights_quiet" } }),
+
+	-- ── the silver trousers ──
+	card("lsk_band_1", "hall", "Saturday Trousers", "{lsKinWhoC} counts other people's money, Monday to Friday. On Saturdays {lsKin} puts on silver trousers and plays the trumpet at weddings. Tonight there was nobody to leave you with. So you're at a wedding. You don't know anybody.", {
+		{ "Eat cake under the table", { luck = 1, page = "You ate somebody's wedding cake, under somebody's table.", log = "A girl in a stiff dress was hiding there already. You had four slices each. When she got married herself, she asked you to come. The card said: 'Under the table. Bring a fork.'" } },
+		{ "Dance with everybody", { charisma = 1, setFlags = { "lsk_band_danced" }, page = "You danced at a wedding with a hundred and ten strangers.", log = "A hundred and ten people, and a coat stand. You're in the wedding album of a family who've spent years asking each other who you are." } },
+		{ "Hold the music up", { willpower = 1, person = { role = "kin", bond = 6 }, page = "You held {lsKin}'s music up for five hours.", log = "Five hours. Your arms went to sleep before you did. After every song {lsKin} bowed, and pointed at you." } },
+	}),
+	card("lsk_band_2", "home", "The Same Saturday", "{lsKin}'s band has been asked to play on television. One song, one Saturday. It's the same Saturday as your big day at school. {lsKin} has put the silver trousers back in the cupboard, and is humming, very quietly.", {
+		{ "'Go. I'll be fine.'", { willpower = 2, sanity = -1, setFlags = { "lsk_band_played" }, person = { role = "kin", bond = 12 }, page = "You sent {lsKin} off to play on television, and did your big day alone.", log = "There was an empty chair in the third row, with sunglasses on it. That night you all watched {lsKin} on television, a bit out of tune, and so happy that you had to look at the floor." } },
+		{ "'I want you there.'", { sanity = 3, setFlags = { "lsk_band_stayed" }, person = { role = "kin", bond = 6 }, page = "{lsKin} came to your big day instead of playing on television.", log = "{lsKin} sat in the third row, and clapped for everybody's children. Somebody else played the trumpet. The song was a hit. You heard it in shops for years. {lsKin} always hummed along." } },
+		{ "Get the school to change the day", { charisma = 2, setFlags = { "lsk_band_played" }, person = { role = "kin", bond = 16 }, page = "You got the whole school to move a Saturday, so that {lsKin} could play.", log = "It took four letters. Then the whole school came along to the studio. If you listen to the end of the record, that's all of you, shouting." }, nil, { min = { charisma = 40 } } },
+	}),
+	card("lsk_band_3a", "street", "It's Your Song", "The song comes on in the taxi. {lsKin}'s song. The driver turns it up. 'My daughter took her first steps to this,' he says. {lsKin} is next to you, with the shopping on their knees, looking out of the window and saying nothing at all.", {
+		{ "'That's the trumpet. Right there.'", { charisma = 2, sanity = 4, person = { role = "kin", bond = 10 }, page = "A taxi driver's daughter took her first steps to {lsKin}'s song. You told him who he'd got in the back.", log = "He stopped the taxi. He got out, and opened {lsKin}'s door, and shook hands in the middle of the road. Everyone was hooting. He wouldn't take any money." } },
+		{ "Look out of your window too", { sanity = 5, person = { role = "kin", bond = 8 }, page = "{lsKin}'s song came on in a taxi. Neither of you said a thing.", log = "The shops went by. When it came to the trumpet, {lsKin} played it with one finger, on the back of your hand." } },
+		{ "Sing", { luck = 2, sanity = 3, page = "You, {lsKin} and a taxi driver sang all the way home.", log = "You sang. The driver sang. {lsKin} said, 'It's in B flat,' and then gave in, and was the loudest. You went right past your street." } },
+	}, { flags = { "lsk_band_played" } }),
+	card("lsk_band_3b", "home", "At The Back Of The Cupboard", "{lsKin} is moving to a smaller flat, and you're doing the cupboards. The silver trousers are at the very back. They wouldn't fit anybody now. 'I never minded, you know,' says {lsKin}, before you've said a word.", {
+		{ "'I did. I'm sorry.'", { willpower = 2, sanity = 4, person = { role = "kin", bond = 14 }, page = "You said sorry to {lsKin} for one Saturday.", log = "'You forgot your words,' said {lsKin}. 'You looked up, and you found me, and you remembered them. I had the best seat in the city.' They folded the trousers up, very small." } },
+		{ "Get the band back together", { money = -6, charisma = 2, person = { role = "kin", bond = 16 }, page = "You got {lsKin}'s band back together.", log = "Two of them had no hair, and one thought that he was somebody else. They played in the park, in the rain, for nobody. Then somebody stopped. Then nobody left. {lsKin} wore the trousers as a scarf." }, "-6 million won", { min = { money = 6 } } },
+		{ "Ask if you can have them", { luck = 3, page = "{lsKin} gave you the silver trousers.", log = "You wore them once, for luck, to a very dull meeting. It's the only meeting that anyone in that building has ever talked about." } },
+	}, { flags = { "lsk_band_stayed" } }),
 
 	-- ── two of you ──
 	card("lsk_two_1", "home", "The Chalk Line", "You share a room with {lsKin}. Today they've drawn a chalk line down the middle of it. Fair's fair. But the door is on their side.", {

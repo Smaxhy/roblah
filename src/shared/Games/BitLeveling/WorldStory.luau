@@ -369,7 +369,7 @@ function WS.install(pack: any): any
 		-- Each life recognises a different trace of the original rescue network.
         local f=life.flags or {}
         ctx.lastBell=if f.ws_rollcall then "The herald leaves a pair of small footprints in the dust beside its banner. The lost families are free. The fourth Crown still commands their armies through the city bells."
-            elseif f.ws_crown_champion then "Inside the broken dial lies a brass bird. Its beak opens. Every bell in Seoul repeats the same word. ‘March.’"
+            elseif f.ws_crown_champion then "Inside the broken dial lies a brass bird. Its beak opens. Every bell in the city repeats the same word. ‘March.’"
             else "The exchange is dead. Copies of the fourth Crown’s voice are still ringing in the city bells."
         ctx.firstSignal=if f.ot_t_locket then "Your locket hums the opening notes of the distress call."
             elseif f.ot_t_letter then "The call sign matches the return address on your childhood letter."

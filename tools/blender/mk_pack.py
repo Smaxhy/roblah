@@ -354,13 +354,13 @@ def bits(g):
         yield (lo + hi) / 2, np.maximum(hi - lo, 0.05), max(set(ss), key=ss.count)
 
 
-def cells(rows, rootY=0.0):
+def cells(rows, root=(0, 0, 0)):
     """a shape as tools/vfx/family_shape reads it"""
     out = {}
     for ji, q, own in rows:
         if q[4] is None or q[7] not in (0, 10):
             continue
-        k = (ji if own else -1, q[5], *np.floor(np.asarray(q[3]) / 0.25 + 0.5).astype(int), *np.floor((np.asarray(q[1], float) - (0, rootY, 0)) / 0.5 + 0.5).astype(int))
+        k = (ji if own else -1, q[5], *np.floor(np.asarray(q[3]) / 0.25 + 0.5).astype(int), *np.floor((np.asarray(q[1], float) - np.asarray(root, float)) / 0.5 + 0.5).astype(int))
         out[k] = out.get(k, 0) + 1
     return out
 
@@ -383,7 +383,7 @@ def apart(ms, fam, most=0.70, more=9):
     for ids in fams.values():
         lumps = {}
         for n in range(more):
-            cs = {i: cells(rows[i], ms[i].rootY) for i in ids}
+            cs = {i: cells(rows[i], (0, ms[i].rootY, ms[i].rootZ)) for i in ids}
             near = {i for i in ids for o in ids if i != o and same(cs[i], cs[o]) >= most}
             if not near:
                 break
@@ -405,7 +405,7 @@ def apart(ms, fam, most=0.70, more=9):
         print("  kinds given plain blocks of their own: " + ", ".join("%s %d" % x for x in sorted(added.items())))
     left = []
     for ids in fams.values():
-        cs = {i: cells(rows[i], ms[i].rootY) for i in ids}
+        cs = {i: cells(rows[i], (0, ms[i].rootY, ms[i].rootZ)) for i in ids}
         left += ["%s ~ %s %.2f" % (a, b, same(cs[a], cs[b])) for n, a in enumerate(ids) for b in ids[n + 1:] if same(cs[a], cs[b]) >= 0.8]
     if left:
         print("  still alike in plain blocks: " + "; ".join(left))
@@ -458,6 +458,12 @@ def main(designs, make, only=None):
             bad.remove(b)
         if bad:
             raise SystemExit("FAILED\n" + "\n".join(bad))
+    import mk_stand
+
+    for i, m in ms.items():
+        mk_stand.stand(m, i not in mk.KINDS)
+    print("  held things swung up off the floor: " + ", ".join(i for i, m in ms.items() if getattr(m, "swung", None)))
+    print("  rods to a joint off its piece: " + "; ".join("%s %s" % (i, ", ".join(m.rodded)) for i, m in ms.items() if getattr(m, "rodded", None)))
     private(ms)
     slots, names, points = [], [], []
     for m in ms.values():
@@ -526,7 +532,7 @@ def main(designs, make, only=None):
     plain = apart(ms, lambda i: mk.KINDS[i]["fam"] if i in mk.KINDS else None)
     for id, m in ms.items():
         gr = groups[id]
-        b = bytearray(struct.pack("<h3Hh", i16(m.rootY), *map(u16, m.root), i16(m.kind["hip"] / m.size + m.rootY - m.kind["rootY"] / m.size)))
+        b = bytearray(struct.pack("<h3HhhH", i16(m.rootY), *map(u16, m.root), i16(m.hip), i16(m.rootZ), u16(m.was)))
         b.append(len(m.order))
         for n in m.order:
             j = m.joints[n]

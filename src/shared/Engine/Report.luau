@@ -77,11 +77,17 @@ function Report.stakesOf(self: any, result: any, gain: any, loss: any, life: any
 			end
 		end
 	end
+	-- (pack.ways) what kind of thing this may do later: said before it's pressed, worked out from
+	-- the result itself
+	local weight = self.pack.ways and self.pack.ways.weight(r)
+	if weight then
+		table.insert(list, { key = "weight", min = 0, max = 0, text = weight })
+	end
 	-- (pack.lifeLoops) which bars of the life it moves, in words
 	if type(r.loop) == "table" and self.pack.lifeLoops then
 		self.pack.lifeLoops.sim = self
 		for i, chip in self.pack.lifeLoops.chips(life, r.loop) do
-			table.insert(list, i, chip)
+			table.insert(list, i + (if weight then 1 else 0), chip)
 		end
 	end
 	if r.die then
