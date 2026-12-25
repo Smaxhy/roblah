@@ -275,6 +275,16 @@ do
 	model.Parent = nil
 	task.wait(0.2)
 	check(model:FindFirstChild("Shadow") == nil, "gone with it")
+	-- (more of them than the engine draws shadows for)
+	Mk2.SHADOWS = 0
+	local own = roblox.Color3.fromRGB(200, 60, 40)
+	arm.Color = own
+	model.Parent = ws
+	Mk2.veil(model)
+	check(model:FindFirstChild("Shadow") == nil and arm.Color ~= own and arm.Color.R < 0.1 and arm.Transparency == 0, "in a crowd: its body is painted as dark, never its plain blocks")
+	model.Parent = nil
+	task.wait(0.2)
+	check(arm.Color == own, "and has its own colours back after")
 end
 
 print(if failures == 0 then "\nThe models' data comes when it's needed." else string.format("\n%d failure(s)", failures))

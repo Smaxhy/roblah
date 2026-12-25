@@ -952,8 +952,10 @@ local function phaseMeshes(model: Model, w: any)
 end
 
 -- A kind met before its model is here: a shadow in a dark mist, there to be seen and hit (never its
--- plain blocks), until the model is made. MonsterKit.SHADOWS: the engine draws 31 of these at most.
+-- plain blocks), until the model is made. MonsterKit.SHADOWS: the engine draws only so many of these
+-- at once, so in a bigger crowd the others' bodies are painted as dark instead.
 MonsterKit.SHADOWS = 20
+MonsterKit.SHADOW = Color3.fromRGB(20, 15, 32)
 local veiled: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local shadows = 0
 function MonsterKit.veil(model: Model)
@@ -963,15 +965,23 @@ function MonsterKit.veil(model: Model)
 	end
 	veiled[model] = true
 	local dark: any = nil
+	local painted: { [BasePart]: Color3 } = {}
 	if shadows < MonsterKit.SHADOWS then
 		shadows += 1
 		dark = Instance.new("Highlight")
 		dark.Name = "Shadow"
-		dark.FillColor, dark.FillTransparency = Color3.fromRGB(20, 15, 32), 0
+		dark.FillColor, dark.FillTransparency = MonsterKit.SHADOW, 0
 		dark.OutlineColor, dark.OutlineTransparency = Color3.fromRGB(112, 84, 176), 0.3
 		dark.DepthMode = Enum.HighlightDepthMode.Occluded
 		dark.Adornee = model
 		dark.Parent = model
+	else
+		for _, p in model:GetChildren() do
+			if p:IsA("BasePart") and p ~= root then
+				painted[p] = p.Color
+				p.Color = MonsterKit.SHADOW
+			end
+		end
 	end
 	local mist = Instance.new("ParticleEmitter")
 	mist.Name = "Veil"
@@ -990,6 +1000,10 @@ function MonsterKit.veil(model: Model)
 			shadows -= 1
 			dark:Destroy()
 		end
+		for p, color in painted do
+			p.Color = color
+		end
+		veiled[model] = nil -- (its model may be let go and asked for again: MonsterKit.KEEP)
 		mist.Enabled = false
 		task.wait(1)
 		mist:Destroy()
