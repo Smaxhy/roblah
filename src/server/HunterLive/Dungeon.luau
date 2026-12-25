@@ -7296,9 +7296,9 @@ function Dungeon.install(L: any)
 				return if id then "the " .. string.gsub(id, "_", " ") else "the others"
 			end,
 			-- (the turns': a blow of whoever set it off, a stone from the roof, and a sight for this Gate alone)
-			hurt = function(m: any, amount: number, player: any?)
+			hurt = function(m: any, amount: number, player: any?, exact: boolean?)
 				local life = player and lifeOfPlayer(player)
-				if life and L.hurt and pcall(L.hurt, m, amount, life, nil, true) then
+				if life and L.hurt and pcall(L.hurt, m, amount, life, nil, true, nil, nil, nil, nil, exact) then
 					return
 				end
 				m.hum.Health = math.max(0, m.hum.Health - amount)
