@@ -2267,6 +2267,7 @@ function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
 	end
 	load()
 	local p = feet(I, at)
+	r = max(r, tonumber(I.ultR) or 0)
 	if r >= 4 and due(I) then
 		burst(I, p, max(r, 7), { self = near(I, p) })
 	else
@@ -2523,11 +2524,43 @@ BEAT["called.mark"] = function(I, d, R, W, left)
 	end
 	plainMark(I, d, R, W, left)
 end
+-- (the last move of a class's crown, client/ReignFx: most gather over the whole field first, then come
+-- down on all of it; the rest stand there for a while)
+local CROWN: { [string]: string } = {
+	glow = "waits", up = "waits", rise = "waits", dark = "waits", shake = "waits", coming = "waits", raise = "waits", black = "waits", write = "waits", ebb = "waits", mist = "waits",
+	fall = "full", down = "full", night = "full", peaks = "full", through = "full", shatter = "full", ["break"] = "full", page = "full", flood = "full", burst = "full", flower = "full",
+	noon = "stand", winter = "stand", open = "stand", loose = "stand",
+	dusk = "again", stop = "again", home = "again", join = "again",
+}
+local function crown(d: any): any
+	if not string.find(tostring(d.play), "^reign_.*_crown$") or not d.radius then
+		return nil
+	end
+	local how = CROWN[tostring(d.ev)]
+	if d.ev == "city" then
+		how = if d.left then "stand" else "full"
+	end
+	if how == "waits" then
+		return if d.time then waits else nil
+	elseif how == "stand" then
+		return standing
+	elseif how == "full" then
+		return function(I, _d, R)
+			full(I, feet(I, I.at), R, { self = true, sky = d.ev == "fall" or d.ev == "down" or d.ev == "break" })
+		end
+	elseif how == "again" then
+		return function(I, _d, R)
+			again(I, feet(I, I.at), R, 0.6)
+		end
+	end
+	return nil
+end
 function UltFx.beat(d: any, I: any)
 	if not ult(I) then
 		return
 	end
-	local go = BEAT[tostring(d.play) .. "." .. tostring(d.ev)]
+	I.ultR = tonumber(d.radius) -- (how wide this beat truly is: what lands in it is drawn that wide)
+	local go = BEAT[tostring(d.play) .. "." .. tostring(d.ev)] or crown(d)
 	if not go then
 		return
 	end
