@@ -867,9 +867,9 @@ do
 			local cells, won, time = {}, 0, 0
 			for _, class in Rig.CLASSES do
 				local rate, secs = many({ rows[class][r].typical }, r, onDifficulty(id, r, { hands = NORMAL }))
-				-- (an E-rank boss is the first one anybody meets: a fifth longer is meant. Somebody who lands
+				-- (an E-rank boss is the first one anybody meets: a quarter longer is meant. Somebody who lands
 				-- everything there still needs 45 seconds, tests/play_pace_check boss)
-				fast, slow = math.min(fast, secs), math.max(slow, if r == 1 then secs / 1.2 else secs)
+				fast, slow = math.min(fast, secs), math.max(slow, if r == 1 then secs / 1.25 else secs)
 				won += rate / 6
 				time += secs / 6
 				table.insert(cells, string.format("%s %.0f s %.0f%%", string.sub(class, 1, 4), secs, rate * 100))
