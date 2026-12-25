@@ -208,6 +208,10 @@ Rig.run("trial_check", { hunters = { { "Mira", 601, 5, "mage" }, { "Bo", 602, 4,
 	local boss = inst2.boss and inst2.boss.m
 	check(boss ~= nil and D.hpOf(boss) > 0, "the boss wakes in the last room")
 	if boss then
+		-- (it hits hard between two rescues, and nobody is brought to a Hunter who has fallen)
+		local hum = mira.p.Character.Humanoid
+		hum.MaxHealth = 1e7
+		hum.Health = 1e7
 		for _ = 1, 40 do
 			boss.model:PivotTo(t.CFrame.new(bossRoom.layout.center + Vector3.new(bossRoom.layout.size.X / 2 + 5, 2, 0)))
 			boss.inertUntil = os.clock() + 1e6

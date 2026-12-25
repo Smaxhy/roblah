@@ -48,7 +48,6 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
-local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
 -- money in words, the same everywhere (UI/Format.money: Engine/Money)
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
@@ -1833,6 +1832,9 @@ function HunterLive.start(opts: any?)
 			goingLife = false
 			if t < 10 and HunterLive.walking then
 				HunterLive.goLife()
+			elseif t >= 10 and dungeon and not dungeon.exitLocked then
+				-- (never a press without an answer)
+				Notices.answer("Couldn't leave just now. Press it again.", "warning")
 			end
 		end)
 	end

@@ -79,8 +79,20 @@ Loader.globals = {
 	CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+	TweenInfo = { new = function(...)
+		return { ... }
+	end },
 	game = { GetService = function(_, name)
-		if name == "HttpService" then
+		if name == "TweenService" then
+			-- (a part that glides: it is where it is going at once)
+			return { Create = function(_, on, _info, props)
+				return { Cancel = function() end, Play = function()
+					for k, v in props do
+						on[k] = v
+					end
+				end }
+			end }
+		elseif name == "HttpService" then
 			return {GenerateGUID=function() sceneId+=1 return "scene_"..sceneId end}
 		elseif name == "ReplicatedStorage" then
 			return replicated
@@ -1267,10 +1279,20 @@ do
 		end
 		return calm, T.now - t0, string.format("%d marks, %d blows, %d moments, moved %.2f, %.2f s", bossMarks(n), #Wd.strikes - s, #sentSince(n, "bossGame"), moved, T.now - t0)
 	end
-	local function party(seed: number, met: boolean): (any, { any })
+	local function moods(): { any }
+		return Loader.require(server.HunterLive.DungeonTurns).MOODS
+	end
+	local function party(seed: number, met: boolean, asleep: boolean?): (any, { any })
 		local host = raidLife(seed, 4)
 		local lives = { host }
 		local inst, p1 = goIn(host)
+		if inst then
+			-- (how it is found is dealt by the Gate's seed: one found asleep makes no entrance. The row at the end asks for that one)
+			inst.mood = nil
+			for _, m in if asleep then moods() else {} do
+				inst.mood = if m.sleeps then m else inst.mood
+			end
+		end
 		local players = { p1 }
 		for k = 2, 4 do
 			local life = hunterLife(seed + k, 4)
@@ -1405,6 +1427,15 @@ do
 		check(d and d.seen == true and d.hold == Ent.PHASE_SEEN, "and changes in a breath", d and d.hold)
 	else
 		check(false, "the second party's way to its room")
+	end
+
+	local inst3, them = party(8501, false, true)
+	if inst3 and #them == 4 and toBoss(inst3, them) then
+		local n = wake(inst3, them)
+		local d = (cines(n, "bossIntro")[1] or {}).d
+		check(d and d.asleep == true and d.hold == Ent.SEEN, "one found asleep makes no entrance: its name, and you may walk up to it", d and tostring(d.asleep) .. " " .. tostring(d.hold))
+	else
+		check(false, "the third party's way to its room")
 	end
 end
 

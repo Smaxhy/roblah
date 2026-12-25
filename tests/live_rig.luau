@@ -392,6 +392,14 @@ function LiveRig.boot(opts: any?): any
 	end
 	local guidN = 0
 	local services = {
+		-- (a part that glides: it is where it is going at once)
+		TweenService = { Create = function(_, on, _info, props)
+			return { Cancel = function() end, Pause = function() end, Completed = signal, Play = function()
+				for k, v in props do
+					on[k] = v
+				end
+			end }
+		end },
 		Players = { GetPlayers = function()
 			return table.clone(players)
 		end, GetPlayerByUserId = function(_, uid)
