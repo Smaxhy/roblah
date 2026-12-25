@@ -56,7 +56,20 @@ local function packFolder(): any
 	return if ok then f else nil
 end
 
-local index: any = nil
+-- one of its modules (a client may be asked before all of the place has come down: it waits for it)
+local function moduleOf(name: string): any
+	local f = packFolder()
+	local m = f and f:FindFirstChild(name)
+	if f and not m then
+		pcall(function()
+			m = f:WaitForChild(name, 30)
+		end)
+	end
+	return m
+end
+
+local index: any = nil -- (false: not here; asked for again, twice a second)
+local askAt = 0
 local rows: { any } = {}
 local texts: any = nil
 local function words(s: string): { string }
@@ -67,12 +80,24 @@ local function words(s: string): { string }
 	return out
 end
 local function pack(): any
-	if index == nil then
+	if index == nil or index == false and os.clock() >= askAt then
 		index = false
+		askAt = os.clock() + 0.5
 		local f = packFolder()
 		local ok, own = pcall(function()
 			return f and require(f)
 		end)
+		if f and not ok then
+			askAt = math.huge -- (it is here and it is broken: no use asking again)
+		end
+		local books = {}
+		for n = 1, if ok and type(own) == "table" and own.format == 2 then own.designs or 1 else 0 do
+			local book = f:FindFirstChild(if own.designs then string.format("Designs%02d", n) else "Designs")
+			if not book then
+				return nil -- (some of it is still on its way)
+			end
+			table.insert(books, book)
+		end
 		if ok and type(own) == "table" and own.format == 2 then
 			index = { slots = words(own.slots), joints = words(own.joints), points = words(own.points), modules = own.modules }
 			local i, m = 0, 1
@@ -85,10 +110,8 @@ local function pack(): any
 				rows[i] = { own.modules[m][1], tonumber(a), tonumber(b), tonumber(c), tonumber(d) }
 			end
 			texts = {}
-			for n = 1, own.designs or 1 do
-				local okD, D = pcall(function()
-					return require(f:FindFirstChild(if own.designs then string.format("Designs%02d", n) else "Designs"))
-				end)
+			for _, book in books do
+				local okD, D = pcall(require, book)
 				if okD and type(D) == "table" then
 					for id, row in D do
 						texts[id] = row
@@ -368,6 +391,16 @@ function MonsterKit.rebody(model: Model, id: string, rank: number?): boolean
 	local s = root.Size.Y / d.root.Y
 	lay(model, d, s, root.CFrame * CFrame.new(0, -d.rootY * s, 0), root, rank or 9)
 	model:SetAttribute("MonsterRank", rank)
+	-- (it goes on the legs it has now: a spirit's kind stood up as a wolf walks as a wolf)
+	local legs, four = false, false
+	for _, j in d.joints do
+		legs = legs or j.name == "LegR" or j.name == "LegR1"
+		four = four or j.name == "LegR2"
+	end
+	local gait = model:GetAttribute("Gait")
+	if legs and (gait == "orbit" or gait == "float" or gait == "blob" or gait == "swim" or gait == "tentacled") then
+		model:SetAttribute("Gait", if four then "quad" else "biped")
+	end
 	return true
 end
 
@@ -382,8 +415,7 @@ local function shapeOf(n: number): any
 		return got
 	end
 	local row = rows[n]
-	local mod = packFolder():FindFirstChild(row[1])
-	local text = require(mod)["m" .. n]
+	local text = require(moduleOf(row[1]))["m" .. n]
 	local Codec = sibling("KitCodec")
 	local buf = Codec.inflate(Codec.fromText(text), row[2], row[3])
 	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
@@ -713,6 +745,21 @@ function MonsterKit.arm(id: string?)
 end
 
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+-- what can't be dressed yet (the pack, or some of its own parts, still coming down) is tried again,
+-- twice a second, for as long as it is there and wanted
+local late: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function later(model: Model): number
+	local n = (late[model] or 0) + 1
+	late[model] = n
+	if n <= 60 then
+		task.delay(0.5, function()
+			if late[model] == n and model.Parent then
+				MonsterKit.dress(model)
+			end
+		end)
+	end
+	return 0
+end
 
 local function hide(p: BasePart, on: boolean)
 	if on then
@@ -752,7 +799,7 @@ function MonsterKit.dress(model: Model): number
 	end
 	local d = MonsterKit.design(id)
 	if not d then
-		return 0
+		return if pack() then 0 else later(model)
 	end
 	local set = ready[id]
 	if not set then
@@ -765,7 +812,7 @@ function MonsterKit.dress(model: Model): number
 	for _, x in d.joints do
 		local p = model:FindFirstChild(x.name)
 		if not p then
-			return 0 -- (still streaming in)
+			return later(model) -- (still streaming in)
 		end
 		table.insert(hosts, p)
 	end
@@ -811,6 +858,7 @@ function MonsterKit.dress(model: Model): number
 		hide(p, true)
 	end
 	worn[model] = w
+	late[model] = nil
 	model:SetAttribute("MonsterDressed", true)
 	for _, a in { "Enraged", "Phase" } do
 		table.insert(w.conns, model:GetAttributeChangedSignal(a):Connect(function()
@@ -823,6 +871,7 @@ end
 
 function MonsterKit.strip(model: Model)
 	local id = model:GetAttribute("MonsterDesign")
+	late[model] = nil
 	if id and waiting[id] then
 		waiting[id][model] = nil -- (its meshes are on their way: it no longer asks for them)
 	end

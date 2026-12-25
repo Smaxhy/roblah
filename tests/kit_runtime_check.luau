@@ -83,6 +83,11 @@ for _, cls in { "Part", "MeshPart", "WedgePart" } do
 	end)
 end
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+roblox.implementMethod("Instance", "GetAttributeChangedSignal", function()
+	return { Connect = function()
+		return { Disconnect = function() end }
+	end }
+end)
 -- buttons' events: recorded, so the menu's PLAY can be pressed
 local handlers = {}
 for _, cls in { "TextButton", "ImageButton" } do
@@ -448,11 +453,15 @@ local function fakeAssets(o)
 end
 
 local assetsInUse = fakeAssets({ batch = true })
+local SERVER_SIDE = false
 local services = {
 	Players = { LocalPlayer = player }, ReplicatedStorage = rsStub, TweenService = TweenService, Lighting = lighting,
 	Workspace = workspace, Debris = Debris, UserInputService = { InputBegan = signalOf({}) },
+	-- (a client: Hunter/MonsterKit makes a monster's own meshes on one; the server's builds are asServer's)
 	RunService = { RenderStepped = signalOf(renderFns), Heartbeat = signalOf({}), IsStudio = function()
 		return false
+	end, IsClient = function()
+		return not SERVER_SIDE
 	end },
 }
 local warnings = {}
@@ -884,7 +893,7 @@ local function ltm(p)
 	return if ok then v else 0
 end
 local function undressed(root, mode)
-	local bad = {}
+	local bad, seen = {}, {}
 	local function isShown(p)
 		return p.Transparency < 0.95 and ltm(p) < 1
 	end
@@ -907,6 +916,18 @@ local function undressed(root, mode)
 		-- a WorldModel's floor, a city's kerb, are no one's to dress, published kit or not)
 		local unit, kind = KitDresser.unitOf(p)
 		if kind ~= "model" then
+			continue
+		end
+		-- (a monster with a model of its own: it is wearing it, and no block of it shows through)
+		if unit:GetAttribute("MonsterDesign") ~= nil and not p:GetAttribute("KitWeapon") and not p:GetAttribute("KitBlock") then
+			if not unit:GetAttribute("MonsterDressed") then
+				if not seen[keyOf(unit)] then
+					seen[keyOf(unit)] = true
+					table.insert(bad, unit:GetFullName() .. " doesn't wear its own model (" .. tostring(unit:GetAttribute("MonsterDesign")) .. ")")
+				end
+			elseif isShown(p) and p.Parent == unit then
+				table.insert(bad, p:GetFullName() .. " shows through its own model")
+			end
 			continue
 		end
 		local gait = unit and unit:GetAttribute("Gait")
@@ -1106,7 +1127,9 @@ sceneRoot.Parent = workspace
 local function asServer(fn)
 	MeshLibrary.setKit(nil)
 	WorldKit.setKit(nil)
+	SERVER_SIDE = true
 	local ok, m = pcall(fn)
+	SERVER_SIDE = false
 	MeshLibrary.setKit(kit)
 	WorldKit.setKit(world)
 	return ok, m
@@ -1114,6 +1137,15 @@ end
 MeshLibrary.setKit(kit)
 WorldKit.setKit(world)
 
+-- (the monsters' own meshes, which a client builds as it sees each kind, Hunter/MonsterKit: the real
+-- unpacking, joining and dressing, the stand-in mesh API making the MeshParts)
+local MonsterKit = Loader.require(shared.Hunter.MonsterKit)
+local monsterMeshes = 0
+KitFromData.extra = function(entries)
+	local made, rep = build("kit", fakeAssets({ opaque = true }), { entries = entries })
+	monsterMeshes += rep and rep.made or 0
+	return made, rep
+end
 -- (the weapons' own meshes, which a client builds as it sees each weapon: Hunter/KitFromData.arm;
 -- all of them here at once. tests/weapon_kit_check has them on their own)
 do
@@ -1217,10 +1249,11 @@ for _, f in famList do
 	monCount += 1
 	if m:GetAttribute("MonsterDesign") then
 		designed += 1
-		m:Destroy()
-		continue
 	end
 	m.Parent = sceneRoot
+	if m:GetAttribute("MonsterDesign") then
+		KitDresser.dress(m)
+	end
 	for _, b in undressed(m, "scene") do
 		table.insert(monBad, b)
 	end
@@ -1259,8 +1292,6 @@ for i = 1, #ids, math.max(1, #ids // 14) do
 	bossCount += 1
 	if m:GetAttribute("MonsterDesign") then
 		ownBosses += 1
-		m:Destroy()
-		continue
 	end
 	m.Parent = liveRoot
 	KitDresser.dress(m)
@@ -1275,11 +1306,8 @@ for _, kind in { "warlord", "goblin", "dire_wolf", "lich" } do
 			model:SetAttribute("Boss", true)
 			return model
 		end)
-		if okB and m:GetAttribute("MonsterDesign") then
-			ownBosses += 1
-			bossCount += 1
-			m:Destroy()
-		elseif okB then
+		if okB then
+			ownBosses += if m:GetAttribute("MonsterDesign") then 1 else 0
 			local before = #m:GetDescendants()
 			m.Parent = liveRoot
 			KitDresser.dress(m)
@@ -1765,6 +1793,12 @@ for _, when in { "there from the start", "arriving after them", "never there" } 
 		table.insert(bad, b)
 	end
 	local meshes = meshCount(folder)
+	if when == "never there" then
+		-- (the beast's model is not this kit's: its own is counted apart)
+		for _, m in folder:GetChildren() do
+			meshes -= if m:GetAttribute("MonsterDressed") then meshCount(m) else 0
+		end
+	end
 	check(n == 9 and #bad == 0 and (if when == "never there" then meshes == 0 else meshes > 60), string.format("the opening's people and beast (%d), the kit %s: %d meshes", n, when, meshes), list(bad))
 	folder:Destroy()
 end
@@ -1800,9 +1834,68 @@ do
 	for _, b in undressed(vp, "scene") do
 		table.insert(bad, b)
 	end
-	check(#bad == 0 and meshCount(vp) > 20, string.format("a cutscene's extras and a viewport's Hunter and monster, built before the kit, wear it once it's here (%d + %d meshes)", meshCount(folder), meshCount(vp)), list(bad))
+	check(#bad == 0 and boss:GetAttribute("MonsterDressed") and meshCount(boss) >= 4 and meshCount(preview) >= 1, string.format("a cutscene's extras and a viewport's Hunter and monster, built before the kit, wear it once it's here (%d + %d meshes)", meshCount(folder), meshCount(vp)), list(bad))
 	MeshLibrary.setKit(nil)
 	WorldKit.setKit(nil)
+end
+
+-- a monster that is there before the monsters' pack is (a client is asked while the place still comes
+-- down), and one whose own parts come late: both wear their model as soon as they can
+do
+	local hidden, half = true, false
+	local some = Loader.node("src/shared/./Hunter/MonsterPack", "MonsterPack", nil) -- (its books not all there yet)
+	rawset(some, "FindFirstChild", function()
+		return nil
+	end)
+	local parent = { FindFirstChild = function(_, name)
+		if name ~= "MonsterPack" then
+			return shared.Hunter:FindFirstChild(name)
+		elseif hidden then
+			return nil
+		end
+		local pack = shared.Hunter:FindFirstChild("MonsterPack")
+		return if half then some else pack
+	end }
+	local MK = Loader.require(Loader.node("src/shared/./Hunter/MonsterKit.luau", "MonsterKit", parent))
+	local function pass(seconds)
+		-- (this clock and the real one side by side: MonsterKit asks for the pack by the real one)
+		local from, k = os.clock(), 0
+		while os.clock() < from + seconds do
+			if os.clock() - from >= k / 30 then
+				k += 1
+				frame(1 / 30)
+			end
+		end
+	end
+	local okM, m = asServer(function()
+		return Monsters.build("grey_wolf")
+	end)
+	m.Parent = liveRoot
+	local n0 = MK.dress(m)
+	pass(0.1)
+	check(okM and not MK.has("grey_wolf") and n0 == 0 and not m:GetAttribute("MonsterDressed"), "a monster before the pack is there: its blocks, no error")
+	hidden, half = false, true
+	pass(0.7)
+	local halfway = m:GetAttribute("MonsterDressed")
+	half = false
+	pass(1.3)
+	check(not halfway and MK.has("grey_wolf") and m:GetAttribute("MonsterDressed") == true and meshCount(m) > 3, string.format("the pack arrives after it: it wears its model (%d meshes)", meshCount(m)))
+	m:Destroy()
+	local okL, late = asServer(function()
+		return Monsters.build("grey_wolf")
+	end)
+	late.Parent = liveRoot
+	local head = late:FindFirstChild("Head")
+	head.Parent = nil
+	MK.dress(late)
+	pass(0.1)
+	local before = late:GetAttribute("MonsterDressed")
+	head.Parent = late
+	for _ = 1, 40 do
+		frame(1 / 30)
+	end
+	check(okL and not before and late:GetAttribute("MonsterDressed") == true, "one whose head streams in after the rest: it wears its model once it's whole")
+	late:Destroy()
 end
 
 -- ══ 7. (KIT_SCENES) a boss's intro and every monster family, as the server builds them ═══

@@ -225,8 +225,9 @@ function Red.install(C: any): any
 			end
 			-- (High-Danger, and the hardest difficulty anyone in here plays)
 			local foe = inst.foe or {}
-			hpK *= C.dangerHp(inst) * (if boss then foe.bossHp or 1 else 1)
-			dmgK *= C.dangerDmg(inst) * (if boss then foe.bossDmg or 1 else 1)
+			local soft = N.soft - 1 -- (Scaling.RED_FOREST.soft: dangerHp and dangerDmg hold the whole of it already)
+			hpK *= C.dangerHp(inst) * (foe.hp or 1) ^ soft * (if boss then (foe.bossHp or 1) ^ N.soft else 1)
+			dmgK *= C.dangerDmg(inst) * (foe.dmg or 1) ^ soft * (if boss then (foe.bossDmg or 1) ^ N.soft else 1)
 			m.hum.MaxHealth = math.max(10, math.floor(m.hum.MaxHealth * hpK))
 			m.hum.Health = m.hum.MaxHealth
 			m.def.dmg *= dmgK

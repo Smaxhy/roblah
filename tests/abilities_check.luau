@@ -516,7 +516,9 @@ local pool1, regen1 = Abilities.manaPool(1, 10, 10)
 local pool6, regen6 = Abilities.manaPool(6, 10, 10)
 check(pool6 > pool1 * 5 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
 local ultS = Abilities.byId.inferno
-check(ultS.mana < pool6 and ultS.mana > pool1, "an S ultimate costs more than an E-rank pool, and less than an S-rank one")
+-- (its price is for a bar grown by the stats; nobody is ever asked for more than most of their own)
+local askS = Abilities.mpCost(ultS, 1, pool6)
+check(askS < pool6 and askS > pool6 * 0.5 and askS > pool1, string.format("an S ultimate costs more than an E-rank pool, and less than an S-rank one (%d of %d)", askS, pool6))
 
 -- ── the effects ──
 local REAL = setmetatable({}, { __mode = "k" })

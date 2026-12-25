@@ -48,7 +48,6 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
-local Notices = require(script.Parent:WaitForChild("Notices")) :: any -- (what comes up by itself, in one queue)
 -- money in words, the same everywhere (UI/Format.money: Engine/Money)
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
@@ -1494,7 +1493,7 @@ function HunterLive.start(opts: any?)
 		end
 		-- (a Q goes off hollow with no MP, and a class or a weapon may make a move cheaper: the server
 		-- has the last word when it is close)
-		local need = math.floor(ab.mana * (tonumber(player.Character and player.Character:GetAttribute("MoveCost")) or 1) + 0.5)
+		local need = Abilities.mpCost(ab, tonumber(player.Character and player.Character:GetAttribute("MoveCost")), manaSeen.max)
 		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
@@ -1833,6 +1832,9 @@ function HunterLive.start(opts: any?)
 			goingLife = false
 			if t < 10 and HunterLive.walking then
 				HunterLive.goLife()
+			elseif t >= 10 and dungeon and not dungeon.exitLocked then
+				-- (never a press without an answer)
+				Notices.answer("Couldn't leave just now. Press it again.", "warning")
 			end
 		end)
 	end
@@ -2004,7 +2006,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function statLine(ab: any): string
-        local parts={string.format("%d MP",ab.mana),string.format("%.1fs wait",ab.cd)}
+        local parts={string.format("%d MP",Abilities.mpCost(ab,nil,manaSeen.max)),string.format("%.1fs wait",ab.cd)}
         if (ab.mult or 0)>0 then table.insert(parts,string.format("%.2fx%s",ab.mult,if ab.tick then " / tick" else " power")) end
         if ab.range then table.insert(parts,string.format("%g m",ab.range)) end
         if ab.radius then table.insert(parts,string.format("%g radius",ab.radius)) end

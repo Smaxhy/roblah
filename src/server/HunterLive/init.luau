@@ -2214,6 +2214,9 @@ function HunterLive.install(S)
 				end
 			end
 			local through = PW.taken(wearer, parts)
+			if m and m.pierce then -- (Extreme: a boss's blows go through part of what is worn)
+				through += (1 - through) * m.pierce
+			end
 			amount *= if open < 1 then math.max(Scaling.GUARD_FLOOR, through * open) else through
 		else
 			amount *= open
@@ -2311,7 +2314,7 @@ function HunterLive.install(S)
 				end
 				-- (a vampiric elite mends itself with every blow that lands)
 				if took > 0 and m.vampiric and m.hum.Health > 0 then
-					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * m.vampiric)
+					MonsterAI.mend(m, m.vampiric, true)
 				end
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
@@ -2967,6 +2970,10 @@ function HunterLive.install(S)
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
 		end
+		H.foeOf = function(player: any): any -- (what the Gate they are in asks: Spec's `foe`)
+			local inst = D and D.of and D.of(player)
+			return type(inst) == "table" and inst.foe or nil
+		end
 		PW.ways = require(script.Ways).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
@@ -3366,9 +3373,9 @@ function HunterLive.install(S)
 			ab = table.clone(ab)
 			ab.mana = math.floor(mana.max * Abilities.MANA.bar)
 		end
-		if mana.cur < ab.mana then
+		if mana.cur < ab.mana or (slot == "Q" and ((ab.mult or 0) > 0 or ab.heal) and ClassWays.hollow(mana.cur, mana.max, ab.mana)) then
 			if slot == "Q" and ((ab.mult or 0) > 0 or ab.heal) then
-				-- (HOLLOW: a Q always goes off. With no MP behind it, for half: Hunter/ClassWays)
+				-- (HOLLOW: a Q always goes off. With the bar low, for half and for nothing: Hunter/ClassWays)
 				ab = table.clone(ab)
 				ab.mana, ab.hollow = 0, true
 				for _, key in { "mult", "raw", "burn", "rawBurn", "heal" } do
@@ -5227,13 +5234,13 @@ function HunterLive.install(S)
 							end
 						end
 					elseif move.light then
-						reaches = WeaponGrips.inReach(gripFamily, false, off, look, m.def.size)
+						reaches = WeaponGrips.inReach(gripFamily, false, off, look, m.bulk or m.def.size)
 					elseif move.all then
-						reaches = off.Magnitude < hbReach + 1 + m.def.size * 2
+						reaches = off.Magnitude < hbReach + 1 + (m.bulk or m.def.size) * 2
 					elseif move.reach or move.arc then
-						reaches = off.Magnitude < hbReach + m.def.size * 2 and (off.Magnitude < 3 + m.def.size or look:Dot(flat(off)) > (move.arc or 0.2))
+						reaches = off.Magnitude < hbReach + (m.bulk or m.def.size) * 2 and (off.Magnitude < 3 + m.def.size or look:Dot(flat(off)) > (move.arc or 0.2))
 					else
-						reaches = WeaponGrips.inReach(gripFamily, true, off, look, m.def.size)
+						reaches = WeaponGrips.inReach(gripFamily, true, off, look, m.bulk or m.def.size)
 					end
 					-- (an air blow only finds what is up there, or right in front)
 					if reaches then

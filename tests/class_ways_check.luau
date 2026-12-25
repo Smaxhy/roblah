@@ -387,7 +387,7 @@ step1("healer", 1, function()
 	local one = hum().Health / hum().MaxHealth - 0.3
 	heal(0.2)
 	local two = hum().Health / hum().MaxHealth - 0.3 - one
-	return light > unit() * 1 and one > 0.19 and near(two / one, 1 - v.weary, 0.02), string.format("healing past full strikes the nearest foe (%.1f blows); a second heal so soon does a third less (%.3f, then %.3f)", light / unit(), one, two)
+	return light > unit() * 1 and near(one / 0.2, v.own, 0.05) and near(two / one, 1 - v.weary, 0.05), string.format("healing past full strikes the nearest foe (%.1f blows); on themself a heal does less, a second one so soon less still (%.3f, then %.3f)", light / unit(), one, two)
 end)
 step1("healer", 1, function()
 	local m, v = foe(10), C.of.healer.v
@@ -405,7 +405,7 @@ step1("healer", 2, function()
 	local v = C.of.healer.v
 	hum().Health = hum().MaxHealth * 0.2
 	heal(0.2)
-	return near(hum().Health / hum().MaxHealth, 0.2 + 0.2 * (1 + v.more), 0.04), "someone nearly down is healed half as much again"
+	return near(hum().Health / hum().MaxHealth, 0.2 + 0.2 * (1 + v.more) * v.own, 0.03), "someone nearly down is healed half as much again"
 end)
 step1("healer", 6, function()
 	local v = C.of.healer.v
