@@ -29,7 +29,7 @@ h.onError = function(e)
 	table.insert(errors, tostring(e))
 end
 h.onWarn = function(t)
-	if string.find(t, "Fx]", 1, true) then
+	if (string.find(t, "Fx]", 1, true) or string.find(t, "[Effects]", 1, true)) then
 		table.insert(errors, t)
 	end
 end

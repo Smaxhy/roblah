@@ -107,7 +107,7 @@ local function draw(d: any, done: () -> (), texts: { string }): any
 	local haul = d.haul
 	if not haul then
 		line("None", "The Gate's list didn't come through. Everything you picked up is in your bag.", 3, { TextColor3 = C.text, TextSize = 14 })
-	elseif Gains.empty(haul) then
+	elseif Gains.none(haul) then
 		line("None", Gains.nothing(haul), 3, { TextColor3 = C.text, TextSize = 14 })
 	else
 		-- (the grade was the plate's; here it's shown again only where there's room for it)
@@ -132,7 +132,7 @@ end
 local function plain(d: any, done: () -> ()): any
 	local gui = screen()
 	local lines = Gains.lines(d.haul, Format.moneyShort, level)
-	if Gains.empty(d.haul) then
+	if Gains.none(d.haul) then
 		lines = { Gains.nothing(d.haul) }
 	end
 	local box = Instance.new("TextButton")

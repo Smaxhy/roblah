@@ -119,6 +119,14 @@ local function projectFor(id: string): string
       }
     },
     "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false, "MaxPlayers": 16 } },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "FirstScreen": {
+        "$path": "../src/first",
+        "Theme": { "$path": "../src/client/UI/Theme.luau" },
+        "Logo": { "$path": "../src/client/UI/Logo.luau" }
+      }
+    },
     "ReplicatedStorage": { "$className": "ReplicatedStorage" },
     "Lighting": {
       "$className": "Lighting",

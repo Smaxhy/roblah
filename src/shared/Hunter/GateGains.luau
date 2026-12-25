@@ -6,7 +6,7 @@
 
 		Gains.total(haul) -> { money, crystals, items }
 		Gains.key(haul) -> string          the same key: nothing came in between
-		Gains.empty(haul) -> boolean       nothing to carry out (going in is worth a few XP all the same)
+		Gains.none(haul) -> boolean       nothing to carry out (going in is worth a few XP all the same)
 		Gains.nothing(haul) -> string      and that, in one line
 		Gains.lines(haul, money, levelOf?) -> { string }    one fact a line
 ]]
@@ -27,7 +27,7 @@ function Gains.key(haul: any): string
 	end
 	return string.format("%d|%d|%d|%d|%d", t.money, t.crystals, t.items, things, Gains.xp(haul))
 end
-function Gains.empty(haul: any): boolean
+function Gains.none(haul: any): boolean
 	local t = Gains.total(haul)
 	return t.money == 0 and t.crystals <= 0 and t.items == 0 and #((haul and haul.list) or {}) == 0
 end

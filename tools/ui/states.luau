@@ -3898,6 +3898,62 @@ local STATES = {
 		end,
 	},
 	{
+		name = "wardrobe-monarch",
+		note = "WARDROBE, RANK SETS, for a Monarch: the class's three crowns stand first; the one held is worn over their clothes and a tap takes it off; the other two say who to become.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Creator = h.ui("R6Creator")
+			pcall(Creator.close)
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
+				local res = h.call(action, payload)
+				if action == "r6Get" and type(res) == "table" then
+					res.class, res.rank, res.crown = "fighter", 6, { id = "blade_master", on = true }
+				end
+				return res
+			end, R6Rig, { tab = "sets" })
+			h.wait(1)
+			local n, shut = 0, 0
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Name == "CrownSet" and d:FindFirstAncestor("R6Creator") then
+					n += 1
+					shut += if d:GetAttribute("Locked") == true then 1 else 0
+				end
+			end
+			h.assert(n == 18 and shut == 17, string.format("eighteen Monarchs, the one held open: %d shown, %d locked", n, shut))
+			h.assert(h.findText("You wear it. Tap for your own clothes.") ~= nil, "the crown held isn't worn")
+		end,
+	},
+	{
+		name = "class-page-monarch",
+		note = "Your class, a Monarch's: the crown's outfit and the way out of it (wear my own clothes), over the crowns to switch to.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				class = "fighter", title = "Fighter", tier = 3, stored = 3, cap = 3, level = 180, licensed = true, max = 3,
+				subclass = { id = "blade_master", name = "Blademaster", blurb = "Swords, and the air they leave behind." }, subs = {},
+				crownOutfit = { id = "blade_master", name = "Edge Monarch", on = true },
+				path = "blade_master", paths = { { id = "blade_master", name = "Edge Monarch", ultimate = "Nine Edge Heaven" }, { id = "iron_breaker", name = "Anvil Monarch", ultimate = "The Last Hammer" }, { id = "wildheart", name = "Wild Monarch", ultimate = "The Whole Pack" } },
+			} })
+			h.wait(0.3)
+			h.assert(h.findText("Wear my own clothes") ~= nil, "no way out of the crown's outfit")
+		end,
+	},
+	{
 		name = "wardrobe-locked",
 		note = "WARDROBE, OUTFIT: a locked top tried on: the lock and how to get it on every locked piece, and a BUY card with its Mana price on the stage.",
 		pack = "BitLeveling",

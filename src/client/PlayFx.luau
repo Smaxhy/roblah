@@ -58,7 +58,7 @@ end
 -- parts that stand until the cast says otherwise (or `left` is up). step(h, dt, t) moves them
 local function stand(d: any, key: string, parts: { BasePart }, left: number, step: any?): any
 	drop(d.n, key, 0.1)
-	local h = { parts = parts, step = step, t = 0, untilT = os.clock() + left }
+	local h = { parts = parts, step = step, t = 0, untilT = os.clock() + left, theirs = Watch.theirs }
 	live[d.n] = live[d.n] or {}
 	live[d.n][key] = h
 	count += 1
@@ -70,6 +70,12 @@ end
 function PlayFx.out(): number
 	return count
 end
+-- everything that stands, gone (a new place; the checks between two moves)
+function PlayFx.clear()
+	for n in table.clone(live) do
+		drop(n, nil, 0)
+	end
+end
 local function step(dt: number)
 	local now = os.clock()
 	for n, set in live do
@@ -78,9 +84,9 @@ local function step(dt: number)
 				drop(n, key)
 			elseif h.step then
 				h.t += dt
-				local ok, err = pcall(h.step, h, dt, h.t)
+				local ok, err = Watch.as(h.theirs, h.step, h, dt, h.t)
 				if not ok then
-					warn("[PlayFx] " .. key .. ": " .. tostring(err))
+					Watch.fail("what stands: " .. key, err)
 					h.step = nil
 				end
 			end
@@ -566,7 +572,7 @@ ON.focus = {
 		else
 			stand(d, "rain", edge(I, I.to, I.radius, 1), 0.8)
 			for i = 1, 6 do
-				task.delay(0.2 + i * 0.09, function()
+				Watch.after(0.2 + i * 0.09, function()
 					local at = I.ground(I.to) + turn(I.dir, i * 2.4) * I.radius * (0.2 + (i % 3) * 0.28)
 					K.slash(at + V(2, 26, 1), at, I.pal.core, 0.7, 0.2)
 					small(I, at)
@@ -590,7 +596,7 @@ ON.facing = {
 			K.crescent(CFrame.lookAt(up(I.to, 1), up(I.to, 1) - I.dir), I.radius * 1.1, I.pal.core, 0.3, 16, 0.9)
 		else
 			K.slash(up(I.at + I.dir * 5, 9), I.at + I.dir * 7 - V(0, 2, 0), I.pal.glow, 1.7, 0.35)
-			task.delay(0.22, function()
+			Watch.after(0.22, function()
 				land(I, I.at + I.dir * 7, 5, 1)
 			end)
 		end
@@ -612,7 +618,7 @@ ON.height = {
 	shower = function(d, I)
 		stand(d, "rain", edge(I, I.to, I.radius, 1), 0.6)
 		for i = 1, 8 do
-			task.delay(i * 0.05, function()
+			Watch.after(i * 0.05, function()
 				local at = I.ground(I.to) + turn(I.dir, i * 2.4) * I.radius * (0.15 + (i % 4) * 0.22)
 				K.slash(I.at, at, I.pal.core, 0.45, 0.18)
 				small(I, at)
@@ -823,7 +829,7 @@ ON.loose = {
 		local n = d.k or 5
 		if d.form == "one" then
 			for i = 1, n do
-				task.delay(i * 0.07, function()
+				Watch.after(i * 0.07, function()
 					local a = i / n * math.pi * 2
 					K.shoot(I, up(I.at) + V(math.cos(a) * 3, 1, math.sin(a) * 3), up(I.to), 0.7, 170, function()
 						small(I, I.to)
@@ -838,11 +844,11 @@ ON.loose = {
 			stand(d, "ring", edge(I, I.to, I.radius, 1), 0.6)
 			for i = 1, n do
 				local at = I.ground(I.to) + turn(I.dir, i * 2.4) * I.radius * 0.5
-				task.delay(0.3 + i * 0.04, function()
+				Watch.after(0.3 + i * 0.04, function()
 					K.slash(at + V(0, 22, 0), at, I.pal.core, 0.8, 0.2)
 				end)
 			end
-			task.delay(0.5, function()
+			Watch.after(0.5, function()
 				land(I, I.to, I.radius, 1.1)
 			end)
 		end
@@ -888,7 +894,7 @@ ON.seize = {
 			local f = math.min(1, t / (d.time or 0.3))
 			h.parts[1].CFrame = CFrame.new(up(I.at:Lerp(I.to, f)) + V(0, math.sin(f * math.pi) * 7, 0))
 		end)
-		task.delay(d.time or 0.3, function()
+		Watch.after(d.time or 0.3, function()
 			K.debrisAt(I, I.to, 8)
 			land(I, I.to, I.radius, 1.2)
 		end)
@@ -926,7 +932,7 @@ ON.tether = {
 	tie = function(d, I)
 		local from = I.at
 		cord(d, I, "cord", function()
-			return if d.form == "pair" then up(from) else up(I.caster(), 0.6)
+			return if d.form == "pair" and (I.to - from).Magnitude > 3 then up(from) else up(I.caster(), 0.6)
 		end, function()
 			return up(I.to)
 		end, (d.left or 5) + 0.1)
@@ -1486,6 +1492,166 @@ ON.inout = {
 	end,
 }
 
+-- ── the plain-to-see shape under each beat that would else be only small things (client/FxBody) ──
+-- (a thrust, a cut, a shot and a landing carry theirs already: client/FxHands.kit)
+local BODY: { [string]: { [string]: (any, any, any, any) -> () } } = {}
+do
+	local function round(I: any): () -> Vector3
+		return function()
+			return I.caster()
+		end
+	end
+	-- round whoever does it: r studs wide, k strong
+	local function self_(r: number, k: number, life: number?)
+		return function(_d: any, I: any, P: any, B: any)
+			B.ward(P, round(I), r, life or 0.5, k)
+		end
+	end
+	-- something set down there
+	local function put(k: number, of: string?)
+		return function(d: any, I: any, P: any, B: any)
+			local list = if of then pointsOf(d) else {}
+			for i, at in if #list > 0 then list else { if of == "to" then I.to else I.at } do
+				if i <= 4 then
+					B.beacon(P, at, math.clamp(I.radius, 3, 9), 0.5, k)
+				end
+			end
+		end
+	end
+	local function ground(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.wall(P, I.at, math.clamp(I.radius, 4, 20), k)
+			B.beacon(P, I.at, math.clamp(I.radius, 3, 9), 0.5, k * 0.8)
+		end
+	end
+	local function hit(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.touch(P, I.at, 4, k)
+		end
+	end
+	local function go(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.muzzle(P, I.at, I.dir, k)
+		end
+	end
+	local function out(k: number)
+		return function(_d: any, I: any, P: any, B: any)
+			B.spear(P, up(I.at), up(I.to), k)
+		end
+	end
+	BODY.charge = { hold = self_(3.2, 0.6) }
+	BODY.called = { mark = put(0.4) }
+	BODY.plant = { stick = put(0.7, "targets") }
+	-- (out of the hand and round: the way it goes, laid out before you)
+	local function swing(k: number, tilt: number)
+		return function(_d: any, I: any, P: any, B: any)
+			local d = V(I.dir.X, 0, I.dir.Z)
+			local at = I.at + V(0, 0.6, 0)
+			B.muzzle(P, I.at, I.dir, k)
+			B.sweep(P, CFrame.lookAt(at, at + (if d.Magnitude > 0.1 then d else V(0, 0, -1))) * CFrame.Angles(0, 0, tilt), math.clamp(I.radius, 7, 11), 0.4, k)
+		end
+	end
+	BODY.boomerang = { throw = swing(1.1, 0.2) }
+	BODY.lob = { lob = function(_d, I, P, B)
+		B.muzzle(P, I.at, I.dir, 0.9)
+		B.beacon(P, I.to, math.clamp(I.radius, 3, 9), 0.4, 0.5)
+	end, mark = put(0.4) }
+	BODY.sweep = { lit = swing(1.2, -0.1) }
+	BODY.pulse = { beats = self_(4, 0.7) }
+	BODY.brand = { brand = put(1.2, "to"), stack = hit(0.6), cash = hit(1) }
+	BODY.echo = { double = put(0.6, "to"), strike = swing(0.9, -0.3) }
+	BODY.facing = { way = swing(1, 0.05) }
+	BODY.bounce = { send = go(1.2), skip = go(1.2), hop = hit(0.8) }
+	BODY.focus = { focus = swing(1.2, -0.2) }
+	BODY.stance = { stance = self_(3.4, 1) }
+	BODY.turret = { stand = ground(0.7), beat = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius, 4, 16), 0.5)
+	end }
+	BODY.trap = { set = put(0.6, "targets"), leave = go(0.6) }
+	BODY.fence = { stand = put(0.7, "targets"), cut = hit(0.5) }
+	BODY.shatter = { rise = ground(0.9) }
+	BODY.roller = { roll = go(1.2) }
+	BODY.loose = { circle = self_(4, 0.8) }
+	BODY.hook = { line = out(0.7) }
+	BODY.seize = { hold = go(1), miss = go(0.5) }
+	BODY.tether = { peg = ground(0.7), tie = function(_d, I, P, B)
+		-- (tied to nobody else yet: from you to them)
+		local from = if (I.to - I.at).Magnitude < 3 then I.caster() else I.at
+		B.spear(P, up(from), up(I.to), 0.9)
+		B.beacon(P, I.to, 4, 0.5, 0.8)
+	end, meet = hit(1) }
+	BODY.drain = { drink = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius, 4, 18), 0.8)
+	end, latch = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius, 4, 18), 0.8)
+	end }
+	BODY.link = { web = put(0.7, "targets") }
+	BODY.swap = { double = self_(3, 0.8) }
+	BODY.decoy = { double = self_(3, 0.8) }
+	BODY.trail = { run = self_(3, 0.6) }
+	BODY.anchor = { anchor = put(0.8) }
+	BODY.ride = { ride = function(_d, I, P, B)
+		B.muzzle(P, I.at, I.dir, 1.2)
+		B.ward(P, round(I), 3.4, 0.45, 0.8)
+	end }
+	BODY.veil = { under = self_(3.2, 0.7) }
+	BODY.skyfall = { up = self_(3.4, 1.1) }
+	BODY.gates = { doors = function(d, I, P, B)
+		B.beacon(P, I.at, 5, 0.5, 1)
+		B.beacon(P, I.to, 5, 0.5, 1)
+	end, through = hit(1) }
+	BODY.riposte = { set = self_(3, 0.8), took = hit(0.9) }
+	BODY.shell = { shell = self_(3.8, 1), took = hit(0.7) }
+	BODY.lives = { plates = self_(3.8, 1), plate = hit(0.8) }
+	BODY.banner = { plant = ground(0.9), move = put(0.7) }
+	BODY.lend = { send = self_(3, 0.8), spot = put(1, "to") }
+	BODY.vow = { vow = self_(3.6, 1.1) }
+	BODY.pack = { call = function(d, I, P, B)
+		for i, u in d.units or {} do
+			if i <= 4 then
+				B.beacon(P, K.v3(u), 4, 0.45, 0.6)
+			end
+		end
+		B.ward(P, round(I), 3, 0.4, 0.5)
+	end }
+	BODY.hush = { hush = ground(1.1) }
+	BODY.inout = { draw = function(_d, I, P, B)
+		B.wall(P, I.at, math.clamp(I.radius * 0.6, 4, 14), 0.8)
+	end }
+	-- (a Monarch's own: by what the beat says of itself. The crowns draw their own, client/UltFx)
+	local beats: { [any]: number }, kept = {}, 0
+	function BODY.reign(d, I, P, B)
+		if not beats[d.n] then
+			kept += 1
+			if kept > 40 then
+				beats, kept = {}, 1
+			end
+		end
+		local n = (beats[d.n] or 0) + 1
+		beats[d.n] = n
+		if n > 6 then
+			return
+		end
+		local k = if n == 1 then 1.2 else 0.6
+		local way = if d.to then I.to - I.at else Vector3.zero
+		if way.Magnitude > 4 then
+			B.spear(P, up(I.at), up(I.to), k)
+			if n <= 2 then
+				B.touch(P, I.to, 5, k * 0.8)
+			end
+		elseif I.at and (I.at - I.caster()).Magnitude > 5 then
+			B.touch(P, I.at, 5, k)
+			B.beacon(P, I.at, math.clamp(I.radius, 4, 9), 0.5, k * 0.8)
+		else
+			if d.radius and d.radius > 7 then
+				B.wall(P, I.at, math.clamp(d.radius, 5, 20), k)
+			end
+			B.ward(P, round(I), 3.8, 0.5, k * 0.9)
+		end
+	end
+end
+PlayFx.BODY = BODY
+
 -- ── the way in ──
 local ready = false
 local function start()
@@ -1511,6 +1677,13 @@ function PlayFx.on(d: any): boolean
 	end
 	local ok, err = pcall(function()
 		local I = K.info(d)
+		local b = BODY[d.play] and BODY[d.play][d.ev]
+		if not BODY[d.play] and string.sub(d.play, 1, 6) == "reign_" and string.sub(d.play, -6) ~= "_crown" and d.ev ~= "gone" then
+			b = BODY.reign :: any
+		end
+		if b and I.slot ~= "G" then -- (an ultimate's body is client/UltFx's)
+			Watch.try("the body of " .. d.play, b, d, I, K.lookOf(I), K.Body)
+		end
 		-- (an ultimate's own beats, round whatever is drawn below; quiet if it fails)
 		Watch.try("UltFx: beat", (require(script.Parent:WaitForChild("UltFx")) :: any).beat, d, I)
 		-- (what a move draws for itself, in place of this beat or under it: client/FxSigns)
@@ -1524,7 +1697,7 @@ function PlayFx.on(d: any): boolean
 		end
 	end)
 	if not ok then
-		warn("[PlayFx] " .. d.play .. " " .. tostring(d.ev) .. ": " .. tostring(err))
+		Watch.fail(d.play .. " " .. tostring(d.ev), err)
 	end
 	return ok
 end

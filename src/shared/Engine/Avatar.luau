@@ -375,6 +375,9 @@ function Avatar.signature(ap): string
 	local age = ap.age or 0
 	table.insert(parts, tostring(if age < 17 then age else (if age >= 50 then age // 4 else 17)))
 	table.insert(parts, tostring(ap.form))
+	if ap.crown then
+		table.insert(parts, "crown=" .. tostring(ap.crown)) -- (a Monarch's outfit: Hunter/CrownSets)
+	end
 	local gear = {}
 	for slot, id in ap.gear or {} do
 		table.insert(gear, slot .. "=" .. tostring(id))
