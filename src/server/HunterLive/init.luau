@@ -2857,7 +2857,29 @@ function HunterLive.install(S)
 		local v = if ab.pull
 			then -dir * 34 + Vector3.new(0, 6, 0)
 			else dir * (ab.knock or 0) * (1 + (far or 0)) + Vector3.new(0, if ab.launch then 48 elseif ab.knock then 14 else 0, 0)
+		-- (an ordinary foe goes off its feet, farther the stronger you are: server/HunterLive/Thrown)
+		if not ab.pull and not ab.launch and ab.knock and PW.throw and PW.throw(m, dir, ab.knock * (1 + (far or 0))) then
+			return
+		end
 		mr.AssemblyLinearVelocity = v
+	end
+	do
+		local Thrown = require(script:WaitForChild("Thrown"))
+		local env = {
+			clear = function(from: Vector3, way: Vector3, studs: number): number
+				return clearDistance(from, way, studs)
+			end,
+			near = monstersIn, stun = stunMonster, fx = fx,
+			-- (solid ground within a jump of its feet)
+			floor = function(at: Vector3): boolean
+				local down = 9
+				return clearDistance(at + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), down) < down
+			end,
+		}
+		function PW.throw(m: any, way: Vector3, knock: number): boolean
+			local ok, went = pcall(Thrown.go, m, way, knock, env)
+			return ok and went == true
+		end
 	end
 
 	-- things that keep working: zones, burns, heals over time, constructs (stepped every 0.25 s)

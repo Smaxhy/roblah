@@ -49,7 +49,7 @@ D.CARDS = {
 	},
 	lsk_nights_3b = { { "w1" }, { "h1" }, { "h1", person("kin", "{lsKin} waits up, and sees you off.", "you moved {lsKin} in with you") } },
 	lsk_band_1 = { { "n-1" }, { "n1" }, { "h1" } },
-	lsk_band_2 = { { "h2" }, { "w1" }, { "h1 n1" } },
+	lsk_band_2 = { { "h2" }, { "w1", person("kin", "{lsKin} comes when you ask.", "you said out loud that you wanted {lsKin} there") }, { "h1 n1" } },
 	lsk_band_3a = { { "w1" }, { "h1" }, { "n1" } },
 	lsk_band_3b = { { "w1 h1" }, { "h1", place("shop", "The music shop on the corner", "They never charge you for anything small.", "you put {lsKin}'s band back together") }, { "n1" } },
 	lsk_two_1 = { { "h1" }, { "w-1" }, { "n1" } },
@@ -87,7 +87,7 @@ D.CARDS = {
 		{ "n1" },
 		{ "h-1", person("rival", "{lsRival} won't stand next to you.", "you shut the door on {lsRival}", true) },
 	},
-	lsr_easy_1 = { { "w-2" }, { "w1" }, { "w1 h-1" } },
+	lsr_easy_1 = { { "w-2", person("rival", "{lsRival} will cover for you.", "you took half of it and told nobody") }, { "w1" }, { "w1 h-1" } },
 	lsr_easy_2 = {
 		{ "n1 w-1" }, { "w2" },
 		{ "w1 h-1", job("police", "The police", "They'd have you. They liked how you put things.", "you reported the blue glass") },
@@ -114,9 +114,9 @@ D.CARDS = {
 	lsr_end_enemy = { { "h1" }, { "n-1" }, { "h-1" } },
 
 	-- ── a door of your own, and what it costs ──
-	ls_door_h = { { "h1" }, { "n-1" }, { "h1 n1" } },
-	ls_door_h_2 = { { "n-1" }, { "h1" }, { "n1" } },
-	ls_door_h_3 = { { "n1" }, { "w1" }, { "n-1" } },
+	ls_door_h = { { "h1" }, { "n-1", job("assoc_staff", "The cordon", "The Association would have you on it tomorrow.", "you held the tape when a boy begged you to lift it") }, { "h1 n1" } },
+	ls_door_h_2 = { { "n-1", job("collection_crew", "The porters", "They'd trust you to count them in and out.", "you counted twice on your first day") }, { "h1" }, { "n1" } },
+	ls_door_h_3 = { { "n1" }, { "w1" }, { "n-1", job("collection_crew", "The porters", "They'd have you on the crew tomorrow.", "you carried forty crates that nobody had asked you to") } },
 	ls_door_c = { { "n-1" }, { "w1" }, { "n1" } },
 	ls_door_c_2 = { { "h1" }, { "w1" }, { "h1" } },
 	ls_door_c_3 = { { "n-1" }, { "h1" }, { "n1" } },
@@ -153,7 +153,7 @@ D.CARDS = {
 	ls_cost_quiet = { { "n1" }, { "n-1" }, { "h1" } },
 
 	-- ── the city ──
-	lc_stairs = { { "n-1" }, { "h1" }, { "h-1" }, { "n1" } },
+	lc_stairs = { { "n-1" }, { "h1" }, { "h-1", place("district", "The people on your stairs", "They charge you a bit more here.", "you heard the family on fourteen, and went to bed", true) }, { "n1" } },
 	lc_maps = { { "h1" }, { "h1" }, { "w1" }, { "n1" } },
 	lc_crocodile = { { "h1" }, { "n-1" }, { "h1" }, { "n-1" } },
 	lc_porters = {
@@ -188,13 +188,18 @@ D.CARDS = {
 	mem_saved_2 = { { "n1", job("assoc_staff", "{memWho}'s office", "They'd have you there. {memWho} still waters the plant.", "you got {memWho} out of {memWhere}") }, { "h1" } },
 	mem_saved_1 = { { "h1" }, false, { "w-1" } },
 	mem_saved_kid = { { "n1" }, { "n-1" }, { "h-1" } },
-	mem_left_1 = { { "w2" }, { "w1" }, { "w-2" } },
+	mem_left_1 = { { "w2" }, { "w1" }, { "w-2", { k = "person", name = "{memWho}", line = "{memWho} won't come to a Gate of yours.", why = "you said you didn't remember", shut = true } } },
 	mem_left_2 = { { "w1" }, { "w-1" }, { "w-1" } },
 	mem_debt_1 = { { "h1" }, { "w1" }, { "h-1" } },
 	mem_debt_2 = { { "h1 w1" }, { "h1" }, { "n-1" } },
 	mem_kind_1 = { { "h1", place("shop", "{memWho}'s place", "You pay a tenth less in shops.", "you met {memWho} at {memWhere}, and stopped") }, { "w1" }, false },
-	mem_grudge_1 = { { "h1" }, { "n1" }, { "h-1" } },
+	mem_grudge_1 = { { "h1" }, { "n1" }, { "h-1", { k = "person", name = "{memWho}", line = "{memWho} won't come to a Gate of yours.", why = "you kept the letter, and never wrote back", shut = true } } },
 	mem_passed_1 = { { "h1" }, { "h-1" } },
+
+	-- ── the long stories (they say their own way): what the harder answer opens or shuts ──
+	ms_lamps_2_lo = { { nil, place("district", "Lamp Street", "They charge you a bit more here.", "you walked down it for Mr Pyo's money", true) } },
+	ms_lamps_4 = { [3] = { nil, job("reporter", "The paper", "They'd keep a desk for you.", "you brought them all forty-one letters") } },
+	ms_shift_2 = { { nil, person("rival", "{lsRival} tells you things first now.", "you took the box home, and looked after it") } },
 
 	-- ── home, work, money (the yearly cards): which way they lean ──
 	llh_vase = { { "w1" }, { "w-1" }, { "w-1" } }, llh_dark = { { "n-1" }, { "n1" }, false }, llh_later = { false, { "h-1" }, { "w1" } },
@@ -203,7 +208,8 @@ D.CARDS = {
 	llm_lend = { { "h1" }, { "w1" }, { "h-1" } }, llm_flat = { { "h1" }, { "h-1" }, false }, llm_shares = { { "w-1" }, { "w1" }, { "n-1" } },
 	llm_debt2 = { { "n-1" }, { "h1 n1" }, { "n1" } }, llm_debt1 = { { "w1" }, { "w1" }, { "w-1" } }, llm_rich = { { "h1" }, { "h1" }, { "n-1" }, { "n1" } },
 	llm_tax = { { "h1 w-1" }, { "h-1" }, { "w2" } },
-	llw_blame = { { "w2" }, { "w-2" }, { "n-1" } }, llw_strike = { { "h1 n1" }, { "h-1" }, { "h1" } }, llw_rev_4 = { { "h-1" }, { "h1" }, { "h1" } },
+	llw_blame = { { "w2" }, { "w-2" }, { "n-1" } }, llw_strike = { { "h1 n1" }, { "h-1", place("shop", "The cafe across from work", "You pay a bit more in shops.", "you went in past the line", true) }, { "h1" } },
+	llw_rev_4 = { { "h-1", job("assoc_staff", "The Association's office", "They want somebody who can say the hard part in person.", "you told all nine yourself, to their faces") }, { "h1" }, { "h1" } },
 	llw_build_1 = { { "h1 n1" }, { "h-1" }, { "h1" } },
 	llw_build_2 = {
 		{ "w1" }, { "w-2" },
@@ -224,7 +230,7 @@ D.CARDS = {
 		{ "w-2", place("district", "Everyone under that alarm", "They charge you a bit more here.", "you signed", true) },
 	},
 	llt_50_kid = { { "h1 w1" }, { "w-1 h1" }, { "w1" } }, llt_50_street = { { "h1" }, { "n-1" }, { "h-1" } }, llt_65_gate = { { "n2" }, { "n-1" } },
-	llt_35_hunt = { { "n-1" }, { "n1" }, { "h1" } }, llt_65_rich = { { "h1" }, { "n1" }, { "n-1" } },
+	llt_35_hunt = { { "n-1", place("district", "Your street", "Prices are kinder here, and people talk to you first.", "you were home for supper, and they got to know you") }, { "n1" }, { "h1" } }, llt_65_rich = { { "h1" }, { "n1" }, { "n-1" } },
 	llx_envelope = { { "w1" }, { "w-2" }, { "w2" } }, llx_bag = { { "w-1" }, { "h1" }, { "n-1" } }, llx_car = { { "w2" }, { "n-1" }, { "n1" } },
 	llx_ask = { { "w1 n1" }, { "w-2" }, { "h1" } }, llx_knock = { { "w2" }, { "n-1" }, { "w-1 h-1" } }, llx_inside = { { "w2" }, { "w-1" } },
 	llx_after = { { "h1" }, { "w1" }, { "n-1" } }, llf_debt = { { "h1" }, false, { "h-1" } }, llf_ladder = { { "n1" }, { "n-1" } },

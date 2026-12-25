@@ -242,6 +242,9 @@ button: the best thing to do together this year.
   Hunter +33% damage at E, +23% at S (+36% for somebody with no training), +14% to +11% Health, and with
   fewer hurts you last a quarter longer. It is per player, so a party's is the same. Two are picked under
   BRING at most, by whoever opens the Gate.
+- These cards give way (`LifeStory.direct`): they take the room that's left once what was due has had its
+  turn, and none in a year with a card in line that can open or shut a door. The day a Bound person dies
+  waits for nothing.
 - The next life gets one Bound person's thing in a parcel: 5% of their gift.
 
 ## No dull years (`tests/dull_years_check`)
