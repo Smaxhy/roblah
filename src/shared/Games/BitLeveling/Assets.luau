@@ -53,6 +53,15 @@ local function asset(id: string, group: string, name: string, line: string, tier
 	return a
 end
 
+-- every step of it, for its page: name, price, what it gives
+local function stepsOf(a: any): { any }
+	local out = {}
+	for i, t in a.tiers do
+		out[i] = { name = t.name, price = t.price, gives = t.gives }
+	end
+	return out
+end
+
 A.GROUPS = { "building", "business", "transport", "people" }
 A.GROUP_NAMES = { building = "BUILDINGS", business = "BUSINESSES", transport = "TRANSPORT", people = "PEOPLE", relic = "GRAND AUCTION" }
 A.LIST = {
@@ -610,6 +619,7 @@ function A.view(sim: any, life: any): any
 					id = a.id, name = a.name, line = a.line, tier = tier, tiers = #a.tiers, shut = A.isShut(life, a.id) or nil,
 					now = cur and { name = cur.name, gives = cur.gives, upkeep = cur.upkeep, income = cur.income } or nil,
 					next = nxt and { name = nxt.name, gives = nxt.gives, price = nxt.price, upkeep = nxt.upkeep, income = nxt.income, ok = why == nil or nil, why = why } or nil,
+					steps = stepsOf(a),
 					sellFor = if tier > 0 then math.floor(A.paid(a, tier) * A.SELL_BACK) else nil,
 					inherit = a.inherit or nil, idle = (tier > 0 and a.needsGuild and not (life.gd and life.gd.guild)) and "Works only while you are in a guild." or nil,
 				}
