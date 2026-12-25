@@ -76,7 +76,10 @@ return function(file: string)
 			end
 			if tonumber(d.radius) then
 				d.radius *= kr
-				size = math.max(size, d.radius)
+				-- (a leash's is how far it may be drawn out, and the first message's is the whole move's)
+				if d.fx == "play" and d.ev ~= "latch" then
+					size = math.max(size, d.radius)
+				end
 			end
 			if tonumber(d.width) then
 				d.width *= kw

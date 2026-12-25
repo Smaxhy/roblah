@@ -165,17 +165,32 @@ local function eyes(S: any)
 		S.head = if root then root.Position + UP * 1.2 elseif S.P.me then S.P.at + UP * 1.2 else nil
 	end)
 end
--- how much of a piece at p, r studs thick, has to go so you see yourself: 0 none, 1 all of it
-local function inWay(S: any, p: Vector3, r: number): number
+-- (how close two sticks come: a to b, and c to d)
+local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number)
+	local u, v, w = b - a, d - c, a - c
+	local uu, uv, vv, uw, vw = u:Dot(u), u:Dot(v), v:Dot(v), u:Dot(w), v:Dot(w)
+	local D = uu * vv - uv * uv
+	local q = if D > 1e-4 then clamp((uv * vw - vv * uw) / D, 0, 1) else 0
+	local k = if vv > 1e-4 then clamp((uv * q + vw) / vv, 0, 1) else 0
+	q = if uu > 1e-4 then clamp((uv * k - uw) / uu, 0, 1) else 0
+	return ((a + u * q) - (c + v * k)).Magnitude, k
+end
+-- how much of a piece from p to q, r studs thick, has to go so you see yourself: 0 none, 1 all of it.
+-- (Right by the camera it goes sooner: a wide light there is a coloured screen)
+local function inWay(S: any, p: Vector3, q: Vector3, r: number): number
 	local e, h = S.eye, S.head
-	if not e or not h then
+	if not e then
 		return 0
 	end
-	local way = h - e
-	local L = way:Dot(way)
-	local k = if L > 0.01 then clamp((p - e):Dot(way) / L, 0, 1) else 0
-	local off = (p - (e + way * k)).Magnitude - r
-	return clamp((3.4 - off) / 1.6, 0, 1)
+	local gone = 0
+	if h then
+		local off, k = apart(p, q, e, h)
+		if k > 0.02 then
+			gone = clamp((3.4 - (off - r)) / 1.6, 0, 1)
+		end
+	end
+	local close = apart(p, q, e, e + UP * 0.01) - r
+	return max(gone, clamp((9 - close) / 7, 0, 1))
 end
 local function along(p: Vector3, d: Vector3): CFrame
 	d = if d.Magnitude > 1e-4 then d.Unit else V(1, 0, 0)
@@ -206,11 +221,19 @@ local function draw(S: any, o: any)
 	bend = bend or 0
 	l.a.CFrame, l.b.CFrame = along(p0, d0), along(p1, d1)
 	l.beam.CurveSize0, l.beam.CurveSize1 = bend, bend
+	if l.tex == "" and bend < max(w0, w1) * 0.6 then
+		-- (bare and nearly straight: a wide one would be a plank)
+		w0, w1 = min(w0, 0.95), min(w1, 0.95)
+	end
 	l.beam.Width0, l.beam.Width1 = max(0.02, w0), max(0.02, w1)
 	if S.veil > 0 then
 		local r = max(w0, w1) / 2
-		local c = (p0 + p1) / 2 + (d0.Unit - d1.Unit) * bend * 0.375
-		a *= 1 - 0.92 * S.veil * max(inWay(S, p0, r), inWay(S, c, r), inWay(S, p1, r))
+		if bend > 0.1 then
+			local c = (p0 + p1) / 2 + (d0.Unit - d1.Unit) * bend * 0.375
+			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r), inWay(S, c, p1, r))
+		else
+			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r)
+		end
 	end
 	if abs(a - o.seen) > 0.015 then
 		o.seen = a
@@ -298,6 +321,10 @@ local function solid(S: any, o: any)
 		if S.over or S.n >= S.most or UltFx.count() >= S.all then
 			return
 		end
+		life = min(life, S.life - S.t)
+		if life < 0.06 then
+			return
+		end
 		S.n += 1
 		table.insert(solids, os.clock() + life)
 		local base = o.tr or 0
@@ -312,7 +339,7 @@ local function solid(S: any, o: any)
 			end
 			if S.veil > 0 then
 				local s = p.Size
-				tr = max(tr, 0.9 * S.veil * inWay(S, p.Position, max(s.X, s.Y, s.Z) * 0.42))
+				tr = max(tr, 0.9 * S.veil * inWay(S, p.Position, p.Position, max(s.X, s.Y, s.Z) * 0.42))
 			end
 			if abs(p.Transparency - tr) > 0.02 or tr == 1 then
 				p.Transparency = tr
@@ -461,6 +488,12 @@ local function front(S: any, at: Vector3, R: number, o: any?)
 	-- (the dark it pushes before it: this is what shows on a pale floor)
 	if not o.light then
 		hoop(S, { at = g - UP * 0.05, r = r, w = clamp(R * 0.1, 1.4, 5), n = 6, soft = true, span = 1.1, t0 = t0, life = life * 0.9, a = { { 0, 0.3 }, { 0.2, 0.75 }, { 0.6, 0.5 }, { 1, 0 } }, c0 = P.deep, le = 0, b = 1 })
+	end
+	-- (a wide one carries a band of its light, or from its middle you'd not see where it ends)
+	if R > 24 and S.tier ~= "low" then
+		hoop(S, { at = g + UP * 0.3, r = function(k, t)
+			return r(k, t) * 0.985
+		end, w = clamp(R * 0.06, 1.5, 6), n = 6, soft = true, span = 1.1, t0 = t0, life = life * 0.8, a = { { 0, 0.3 }, { 0.15, 0.9 }, { 0.6, 0.6 }, { 1, 0 } }, c0 = P.hue, le = 0.4, b = 1.7 })
 	end
 	-- (and broken strokes after it, thin at one end)
 	hoop(S, { at = g + UP * 0.05, r = function(k, t)
@@ -1304,9 +1337,10 @@ local FROM_SKY = { meteor = true, smite = true, rain = true, storm = true, strik
 local LEFT: { [string]: (any, Vector3, number, number, number) -> () } = {}
 UltFx.LEFT = LEFT
 local function some(S: any, el: string, at: Vector3, R: number, n: number, h: number, w: number, t0: number, life: number)
+	local big = 1.5 + clamp((R - 40) / 70, 0, 1) * 1.3
 	for i = 1, num(S, n, 2) do
 		local d = S.way(i * 2.4 + S.num * 1.7)
-		MOTIF[el](S, at + d * R * (0.35 + 0.55 * S.r()), d, h * 1.5 * (0.7 + S.r() * 0.6), w * 1.3, life * (0.7 + S.r() * 0.3), t0 + S.r() * 0.25, i)
+		MOTIF[el](S, at + d * R * (0.35 + 0.55 * S.r()), d, h * big * (0.7 + S.r() * 0.6), w * big * 0.86, life * (0.7 + S.r() * 0.3), t0 + S.r() * 0.25, i)
 	end
 end
 function LEFT.fire(S, at, R, t0, life)
@@ -1739,7 +1773,7 @@ local function kick(P: any, at: Vector3, k: number)
 	end
 end
 local function tall(R: number): number
-	return clamp(R * 0.75, 6, 30)
+	return clamp(R * 0.75, 6, 46)
 end
 -- something of the element coming down out of the sky, onto `at` at t0
 local function fallOn(S: any, at: Vector3, R: number, t0: number)
@@ -1762,10 +1796,10 @@ local function grow(S: any, I: any, at: Vector3, R: number, n: number, life: num
 	local el = S.P.element
 	local ways = WAYS[I.def.shape or ""] or { "crown", "spokes", "spiral", "steps", "scatter" }
 	local lay = LAY[ways[S.num % #ways + 1]]
-	local top = clamp(1.6 + R * 0.34, 3.4, 22) * k
+	local top = clamp(1.6 + R * 0.34, 3.4, 34) * k
 	for i, p in lay(S, R, num(S, n + S.num % 4, 5)) do
 		local h = top * p[3]
-		MOTIF[el](S, at + p[1], p[2], h, clamp(h * 0.26, 0.7, 5), life * (0.8 + S.r() * 0.2), p[4], i)
+		MOTIF[el](S, at + p[1], p[2], h, clamp(h * 0.26, 0.7, 8), life * (0.8 + S.r() * 0.2), p[4], i)
 	end
 end
 -- the whole of it, on a disc (or a fan)
@@ -2460,8 +2494,15 @@ BEAT["flow.dash"], BEAT["split.shot"], BEAT["boomerang.throw"], BEAT["stance.wav
 BEAT["turret.stand"], BEAT["banner.plant"], BEAT["loose.circle"], BEAT["drain.drink"], BEAT["hush.hush"] = standing, standing, standing, standing, standing
 BEAT["inout.draw"], BEAT["riposte.set"], BEAT["pulse.beats"], BEAT["skyfall.ring"], BEAT["called.mark"], BEAT["lob.mark"] = waits, waits, waits, waits, waits, waits
 BEAT["anchor.anchor"], BEAT["swap.double"] = waits, waits
-BEAT["lob.lob"], BEAT["decoy.double"], BEAT["plant.stick"], BEAT["veil.under"] = waitsThere, waitsThere, waitsThere, waitsThere
+BEAT["decoy.double"], BEAT["plant.stick"], BEAT["veil.under"] = waitsThere, waitsThere, waitsThere
 BEAT["vow.vow"], BEAT["stance.stance"], BEAT["shell.mend"] = lent, lent, lent
+-- (thrown high: its place waits for it, and all of that place is where it comes down)
+BEAT["lob.lob"] = function(I, d, R, W, left)
+	waitsThere(I, d, R, W, left)
+	X.later(max(0, (tonumber(d.time) or 0.8) - 0.33), function()
+		full(I, feet(I, I.to), R, { sky = true }, 0.2)
+	end)
+end
 BEAT["trail.run"] = function(I, _d, R, W)
 	full(I, feet(I, I.at), max(R, W, 8), { self = true })
 end
@@ -2647,7 +2688,10 @@ end
 BEAT["skyfall.up"] = function(I, _d, R)
 	again(I, feet(I, I.at), max(6, R * 0.5))
 end
-BEAT["height.spring"] = BEAT["skyfall.up"]
+-- (up: the ground answers it, all round)
+BEAT["height.spring"] = function(I, _d, R)
+	full(I, feet(I, I.at), R, { self = true })
+end
 BEAT["skyfall.shower"] = function(I, _d, R)
 	full(I, feet(I, I.to), R, { sky = true })
 end
