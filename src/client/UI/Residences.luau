@@ -1,7 +1,7 @@
 -- HOME AND GUILD (BitLeveling, client): the way home, the city's guild homes, and this server's
 -- player guilds. Drawn with the one window of the game (UI/Kit, docs/GUI.md).
---	Home     go home; the corner shop and the guild's houses, for sale at Garden Court
---	Guild    your guild: meet up, ready, travel, war
+--	Home     go home; into the guild's hall, lodge and tower; what is for sale at Garden Court
+--	Guild    your guild: its level, meet up, ready, travel, war
 --	Members  who is in it and who asks to join; the guilds of this server when you have none
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -58,7 +58,7 @@ Residences = function(parent, call, route, toast, first: string?)
 	local busy = false
 	local shown = false -- (a page has been drawn once)
 	local setTab: (string) -> ()
-	local paint: (string?, any?, any?) -> ()
+	local paint: (string?, any?, any?, string?) -> ()
 	-- the maker is a window of its own; this one is back on the guild's page after it
 	local function maker(d: any?)
 		w.close()
@@ -69,7 +69,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			end,
 		})
 	end
-	paint = function(op, id, uid)
+	paint = function(op, id, uid, part)
 		if busy then
 			return
 		end
@@ -78,7 +78,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			w.clear()
 			Kit.empty(list, "Loading...", 1)
 		end
-		local ok, d = pcall(call, "hwGuildHome", { op = op, id = id, uid = uid })
+		local ok, d = pcall(call, "hwGuildHome", { op = op, id = id, uid = uid, part = part })
 		if not ok then
 			d = nil
 		end
@@ -97,7 +97,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			return
 		end
 		shown = true
-		if op == "flat" or op == "hall" or op == "return" then
+		if op == "flat" or op == "hall" or op == "return" or op == "shop" then
 			w.close()
 			return
 		end
@@ -112,7 +112,7 @@ Residences = function(parent, call, route, toast, first: string?)
 		setTab(page)
 		if page == "Home" then
 			if d.inside then
-				note(if d.inHall then "You are in the guild hall. Meet at the council table or step out on the terrace." else "You are in a place of your own. The day book on the desk has what waits there.")
+				note(if d.inHall == "tower" then "You are up in the watchtower. The war table is in the middle, the stairs lead to the open deck." elseif d.inHall == "lodge" then "You are in the guild lodge. The still is under the gallery, the garden behind the glass." elseif d.inHall then "You are in the guild hall. The board by the door says how far your guild is." else "You are in a place of your own. The day book on the desk has what waits there.")
 				button("Return to street", "primary", function()
 					paint("return")
 				end)
@@ -124,19 +124,19 @@ Residences = function(parent, call, route, toast, first: string?)
 			if not d.inside and d.near then
 				section("The guild houses")
 				if d.name then
-					button(if d.tower then "Enter the lodge and watchtower" elseif d.refinery then "Enter the guild lodge" else "Visit the guild hall", "secondary", function()
-						paint("hall")
-					end)
+					for _, v in { { "hall", "Visit the guild hall", true }, { "lodge", "Enter the guild lodge", d.refinery }, { "tower", "Climb the watchtower", d.refinery and d.tower } } do
+						if v[3] then
+							button(v[2] :: string, "secondary", function()
+								paint("hall", nil, nil, v[1] :: string)
+							end)
+						end
+					end
 				end
 				section("Property", "You have " .. tostring(d.balance) .. " million won")
-				if d.shop then
-					Kit.status(row({ title = "Corner shop", sub = "Earns 2 million each year" }), "Yours", "good")
-				else
-					sure("Corner shop, 15 million", "Buy the shop for 15 million?", "secondary", function()
-						paint("shop")
-					end)
-					note("It earns you 2 million every year.")
-				end
+				-- (a place with a door of its own, over there in the court: its page in My places)
+				row({ title = "Corner shop", sub = if d.shop then "Yours. Its door is across the court" else "15 million. The first place you can own, from 12", value = if d.shop then "Open" else "For sale", valueColor = if d.shop then C.good else nil, open = true, onClick = function()
+					paint("shop")
+				end })
 				if d.lodge then
 					Kit.status(row({ title = "Guild lodge", sub = "Earns 5 million each year" }), "Yours", "good")
 				elseif d.leader then
@@ -168,6 +168,15 @@ Residences = function(parent, call, route, toast, first: string?)
 		end
 		if page == "Guild" and d.name then
 			row({ icon = GuildLogo.draw(nil, d.logo, { size = 56 }), height = 76, title = d.name, sub = if d.leader then "You lead it. It opens wherever you walk the city" else "You are in it. Together whenever its leader is here" })
+			-- (what everybody in it has done together: the houses grow with it)
+			do
+				local deeds, level = d.deeds or 0, d.level or 1
+				row({
+					title = "Guild level " .. level,
+					sub = if d.nextAt then string.format("%d more %s to level %d. Every Gate and war counts", d.nextAt - deeds, if d.nextAt - deeds == 1 then "deed" else "deeds", level + 1) else "As high as it goes. Your houses are finished",
+					value = if d.nextAt then deeds .. " / " .. d.nextAt else tostring(deeds),
+				})
+			end
 			if d.leader then
 				if d.given then
 					note("Your guild has no name of its own yet. Pick one, and a logo: the first change is free of any wait.", C.accentHi)
