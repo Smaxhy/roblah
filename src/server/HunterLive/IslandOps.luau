@@ -775,12 +775,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					-- island's day is paid, then a share: Hunter/Drops ISLAND)
 					local first = ops.full(player, "chest", true)
 					local n = math.max(1, math.floor(Data.LOOT.chestCrystals[own] * (if first or ops.full(player, "won") then 1 else Data.LOOT.again) + 0.5))
+					local had = S.opened.have(life)
 					if first then
 						ops.material(life, Data.LOOT.chest)
 					end
 					L.Forge.gain(life, n, own, 0)
 					points(player, P.chest)
-					Kit.grant(L, player, { log = string.format("You found a chest hidden on %s.", def.name) }, string.format("An old chest: %s%d Forge crystals.", if first then ops.materialWords(Data.LOOT.chest) .. " and " else "", n))
+					Kit.grant(L, player, { log = string.format("You found a chest hidden on %s.", def.name) }, nil, nil, { title = "OLD CHEST", rank = own }, had)
 					return true
 				end,
 			})
@@ -1330,6 +1331,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if not full[p] then
 				n = if outcome == "won" then 1 else 0
 			end
+			local had = S.opened.have(life)
 			if n > 0 then
 				ops.material(life, n)
 			end
@@ -1369,8 +1371,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if not full[p] then
 				table.insert(bits, "less than the first time (each island's full spoils are once a day)")
 			end
-			local text = "FROM " .. string.upper(def.name) .. "  •  " .. table.concat(bits, ", ") .. "."
-			Kit.grant(L, p, { log = string.format("You brought home from %s: %s.", def.name, table.concat(bits, ", ")) }, text)
+			Kit.grant(L, p, { log = string.format("You brought home from %s: %s.", def.name, table.concat(bits, ", ")) }, if n > 0 or found then nil else "FROM " .. string.upper(def.name) .. "  •  " .. table.concat(bits, ", ") .. ".", nil, if n > 0 or found then { title = "FROM " .. string.upper(def.name), what = "hoard", rank = ev.rank } else nil, had)
 			lines[p] = (if lines[p] then lines[p] .. " " else "") .. "Also " .. table.concat(bits, ", ") .. "."
 		end
 		return lines

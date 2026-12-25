@@ -25,13 +25,13 @@ return function(L)
 		if not won then L.npc.remove(e.m) end
 		for p,life in e.team do
 			if won and e.hit[p] and inside(e,p) then
+				local had=L.S.opened.have(life)
 				L.Forge.gain(life,30,6,1)
+				L.S.opened.tell(p,life,had,{title="THE CAPE IS CLEAR",what="gift",rank=6})
 				local report=L.sim.newReport()
 				local msg="The cape is clear! You earned 30 crystals and an S-rank core."
 				L.sim:push(life,report,{kind="log",text=msg})
-				local res=L.S.lifeResponse(L.S.sessions[p],report)
-				res.toast=msg
-				L.S.pushTo(p,res)
+				L.S.pushTo(p,L.S.lifeResponse(L.S.sessions[p],report))
 			elseif L.S.sessions[p] then
 				L.S.pushTo(p,{toast=if won then "The rogue fell. Land a hit and stay nearby to earn loot." else "The rogue escaped in the fog."})
 			end

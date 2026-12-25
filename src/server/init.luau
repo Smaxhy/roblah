@@ -2033,6 +2033,7 @@ startHunterRecord(data)
 			Health.ok("studio plugin", "not inside the place")
 		end
 	end)
+	install("opened", function() require(script.Opened).install(S) end) -- (a chest, a box, a gift: one pop-up says what was in it)
 	install("city", function() City.install(S) end)
 	install("crews", function() Crews.install(S) end)
 	install("world events", function() WorldEvents.install(S) end)

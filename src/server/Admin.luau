@@ -1078,14 +1078,18 @@ function Admin.install(S)
 
 	-- (BitLeveling) a good chest of a grade, opened for them: money, a weapon of two stars or more,
 	-- the Forge's spoils (Engine/HunterWorld.chestResult)
-	function lifeOps.chest(life, a)
+	function lifeOps.chest(life, a, who)
 		local HW = S.Engine.HunterWorld
 		if not (HW and HW.chestResult and Content.hunterWorld) then
 			return nil, "This game has no chests."
 		end
-		local report = sim.newReport()
+		local report, had = sim.newReport(), S.opened and S.opened.have(life)
 		local result = HW.chestResult(tonumber(a.grade) or 3)
 		sim:applyResult(life, result, report)
+		if had and who and who.player then
+			S.opened.tell(who.player, life, had, { title = "CHEST OPENED", rank = tonumber(a.grade) or 3, report = report })
+			report.told = true -- (theirs is the pop-up: no line beside it)
+		end
 		local label = HW.lootLabel(report)
 		return report, nil, string.format("Chest: %s%s.", S.Engine.Money.say(result.money), if label then ", " .. label else "")
 	end
@@ -1870,7 +1874,12 @@ function Admin.install(S)
 			if not report then
 				return { ok = false, error = err or "That didn't work." }
 			end
-			pushLife(target, session, report, said or (if Content.hunterWorld then "Something in the world shifted around you." else "Something shifted around you."))
+			local told = report.told == true
+			report.told = nil
+			if told and target == player then
+				said = nil
+			end
+			pushLife(target, session, report, if told then nil else said or (if Content.hunterWorld then "Something in the world shifted around you." else "Something shifted around you."))
 			return { ok = true, toast = said or "Done." }
 		end, function(e)
 			return debug.traceback(tostring(e), 2)

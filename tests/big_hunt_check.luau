@@ -210,7 +210,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 		end
 	end
 	check(sawSquad and first and first.name == "Hana", "players and squads are ranked together; Hana is first", first and first.name)
-	check(ends[1] and ends[1].bigHuntEnd.loot ~= nil and t.said(hana.p, m4, "TOP LOOT"), "the top Hunter gets first pick: a weapon")
+	check(ends[1] and ends[1].bigHuntEnd.loot ~= nil and t.said(hana.p, m4, "FIRST PICK"), "the top Hunter gets first pick: a weapon")
 	check(hana.life.money > money0, "and is paid")
 	local paidJun = false
 	for _, d in t.fxTo(jun.p, "liveEventEnd", m4) do
@@ -245,7 +245,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 		local m5 = t.mark()
 		h2.ev.endsAt = 0
 		t.wait(2)
-		check(H.hunt == nil and H.last.outcome == "over" and not t.said(hana.p, m5, "TOP LOOT"), "out of time: called off, no top loot")
+		check(H.hunt == nil and H.last.outcome == "over" and not t.said(hana.p, m5, "FIRST PICK"), "out of time: called off, no top loot")
 		t.wait(12)
 		local left = 0
 		for _, inc in S.HunterLive.incidents do

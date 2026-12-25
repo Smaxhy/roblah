@@ -81,6 +81,7 @@ Notices.unread = 0
 Notices.stats = { cards = 0, replies = 0, lines = 0, sums = 0, merged = 0, logged = 0, dropped = 0 }
 
 Notices.draw = nil :: any
+Notices.pop = nil :: any -- (what a chest held: UI/ChestPop.show)
 Notices.line = nil :: any
 Notices.note = nil :: any
 Notices.sink = nil :: any
@@ -105,6 +106,13 @@ local function any(list: { [string]: () -> boolean }): boolean
 end
 function Notices.fighting(): boolean
 	return any(fights)
+end
+-- is this one of busyWhen's true now?
+function Notices.occupied(name: string): boolean
+	local ok, v = pcall(busy[name] or function(): boolean
+		return false
+	end)
+	return ok and v == true
 end
 function Notices.setMode(m: any)
 	if table.find(Notices.MODES, m) then
@@ -494,43 +502,53 @@ function Notices.words(b: any): { string }
 	end
 	return out
 end
--- WHAT A CHEST HELD, the moment it's opened, inside a Gate too: the whole Gate counts as a fight, so
--- as a gain it stayed unseen until you were out (the owner: "chest rewards also dont work"). It's
--- the answer to your own press, so nothing holds it back. The same fields as a gain, and a title.
-function Notices.loot(g: any)
-	local b: any = { items = {}, texts = {} }
-	for _, k in NUMBERS do
-		local v = tonumber(g[k])
-		if v and v ~= 0 then
-			b[k] = v
-		end
+-- WHAT A CHEST HELD, the moment it's opened, in a fight too (the owner: "pop ups again of what you get
+-- after opening chests"): card = shared/Hunter/Opened.card's. Everything you open comes here; it's on the
+-- news page as well. Notices.pop draws it (UI/ChestPop), and joins one that's still up; the other cards
+-- wait for it. If it can't be drawn, a plain card says the same.
+function Notices.opened(card: any)
+	local words = {}
+	for _, it in card.list or {} do
+		table.insert(words, tostring(it.name) .. (if (it.n or 1) > 1 then " x" .. it.n else "") .. (if it.sold then " (sold)" else ""))
 	end
-	if type(g.item) == "table" then
-		b.items[1] = g.item
+	local function some(n: any): number?
+		return if (tonumber(n) or 0) > 0 then tonumber(n) else nil
 	end
-	if g.text and g.text ~= "" then
-		b.texts[1] = { text = tostring(g.text), count = 1 }
+	for _, w in Notices.words({ items = {}, texts = {}, money = some(card.money), crystals = some(card.crystals), shards = some(card.shards), potion = some(card.potions) }) do
+		table.insert(words, w)
 	end
-	local words = Notices.words(b)
 	if #words == 0 then
-		words[1] = "It was empty."
+		words[1] = "It's in your bag."
 	end
 	local n = {
-		key = "loot|" .. tostring(clock()), level = "loot", tone = "good", title = g.title or "CHEST OPENED",
-		text = table.concat(words, "  ·  "), gearId = b.items[1] and b.items[1].gearId, hold = 4.5,
+		key = "loot|" .. tostring(clock()), level = "loot", tone = "good", title = card.title or "CHEST OPENED",
+		text = table.concat(words, "  ·  "), gearId = card.list and card.list[1] and card.list[1].id, hold = 4.5,
 	}
 	note(n, true)
+	Notices.stats.opened = (Notices.stats.opened or 0) + 1
 	-- (a card you hadn't had time to read comes back after it)
 	local was = cur
-	if was and was.n.level == "important" then
+	if was and was.n.level ~= "reply" then
 		local left = was.untilT - clock()
 		shut(was)
-		if left > 1.5 then
+		if left > 1.5 and was.n.level == "important" then
 			gone[was.n.key] = nil
 			wait(was.n, was.count, true)
 		end
 	end
-	put(n)
+	local drawn = false
+	if Notices.pop then
+		local fine, err = pcall(Notices.pop, card)
+		drawn = fine
+		if not fine then
+			warn("[Notices] what a chest held couldn't be drawn: " .. tostring(err))
+		end
+	end
+	if drawn then
+		freeAt = math.max(freeAt, clock() + 2.5)
+	else
+		put(n)
+	end
 	ensure()
 end
 local function sum()
