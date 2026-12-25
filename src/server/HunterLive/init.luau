@@ -2231,7 +2231,9 @@ function HunterLive.install(S)
         if w and m and not m.player then
             if now - (w.lastMonsterHit or -10) < 0.48 then return 0 end
             if amount > 0 then w.lastMonsterHit = now end
-            amount = math.min(amount, math.ceil(h.MaxHealth * Scaling.oneBlow(m.rank))) -- (nobody at full Health falls to one)
+            -- (nobody at full Health falls to one; a guard up takes its share off a killing string's bite too)
+            local bite = m.bite and m.bite * (if blocked then (if tanker then 0.35 else 0.5) else 1) * math.max(0.5, guardOf(victim))
+            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank))))
         end
 		-- (a counter, a shell, a plate: server/HunterLive/Plays)
 		if PW.plays and m and amount > 0 then
