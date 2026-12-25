@@ -265,7 +265,7 @@ return function(K: any): any
 			local P = look(I, VOLT, WHITE)
 			local to = under(I, I.at)
 			local top = under(I, body(I)) + V(0, 26, 0)
-			X.bolt(P, top, to, { w = 1.1, life = 0.24 })
+			X.bolt(P, top, to, { w = 0.95, life = 0.24 })
 			X.core(P, to + V(0, 1, 0), 5)
 			if d.to then
 				X.bolt(P, to + V(0, 2, 0), under(I, I.to) + V(0, 2, 0), { w = 0.6, life = 0.2 })
