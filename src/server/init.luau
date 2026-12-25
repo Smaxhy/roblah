@@ -920,15 +920,18 @@ function Server.start()
             end
             if sim:giveGear(life,"w_"..base.."_1",report.entries) then life.flags.classKitIssued=true end
         end
+		local did: string? = nil
 		if okHands and was and life.alive and report.entries then
 			local okLine, line = pcall(function()
 				return PW.handsLine(was, PW.hands(session))
 			end)
 			if okLine and line then
 				table.insert(report.entries, { kind = "log", age = life.age, text = "In your hands: " .. line .. ".", hands = true })
+				did = line
 			end
 		end
         local res = lifeResponse(session, report)
+		res.did = did -- (the Gear page says it where the thing was put on)
         if not wasLicensed and life.flags.licensed and res.life and res.life.hw then
             res.grade = res.life.hw.rank
             if res.grade == "S" then

@@ -74,7 +74,7 @@ do
 		life.stats[stat or "none"] = if stat then (life.stats[stat] or 0) + 60 else nil
 		PW.clear(life)
 		local cs = S.HunterLive.combatOf(life)
-		local out = { blow = PW.unit(life, "attack"), haste = cs.haste, crit = cs.crit, heal = PW.sheet(life).effects.heal, ally = PW.sheet(life).effects.ally, stagger = PW.staggerOf(life), status = PW.statusOf(life), mana = env.Engine.HunterWorld.mana(env.sim, life).max }
+		local out = { blow = PW.unit(life, "attack"), haste = cs.haste, crit = cs.crit, critMult = cs.critMult, move = PW.unit(life, "skill"), earn = PW.sheet(life).effects.earn, size = PW.sheet(life).effects.size, heal = PW.sheet(life).effects.heal, ally = PW.sheet(life).effects.ally, stagger = PW.staggerOf(life), status = PW.statusOf(life), mana = env.Engine.HunterWorld.mana(env.sim, life).max }
 		if stat then
 			life.stats[stat] -= 60
 		end
@@ -85,9 +85,10 @@ do
 	local str, agi, int, mp, luck, cha = numbers("strength"), numbers("agility"), numbers("intelligence"), numbers("willpower"), numbers("luck"), numbers("charisma")
 	check(str.blow > base.blow * 1.05 and str.stagger > base.stagger, string.format("60 more Strength: a sword hits %.0f%% harder and staggers longer", (str.blow / base.blow - 1) * 100))
 	check(agi.haste < base.haste and agi.blow > base.blow, "Agility: quicker blows, and a sword's second letter")
-	check(int.mana > base.mana, "Intelligence: more MP")
+	check(int.move > base.move and int.earn > base.earn and int.size > base.size, string.format("Intelligence: a Fighter's moves %.0f%% stronger, wider, and more MP from a hit", (int.move / base.move - 1) * 100))
+	check(mp.mana > base.mana * 1.2, string.format("Mana: a bar %.0f%% deeper", (mp.mana / base.mana - 1) * 100))
 	check(mp.heal > base.heal and mp.status > base.status, "Mana: better healing, longer burns and slows")
-	check(luck.crit > base.crit, "Luck: more crits")
+	check(luck.crit > base.crit and luck.critMult > base.critMult, "Luck: crits a little more often, and harder")
 	check(cha.ally > base.ally, "Charisma: the Hunters beside you hit harder")
 end
 

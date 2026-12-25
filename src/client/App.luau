@@ -2559,7 +2559,7 @@ function App.start()
 		if res then
 			applyResponse(res)
 			if after then
-				after()
+				after(res)
 			end
 		end
 	end
@@ -2586,7 +2586,7 @@ function App.start()
 		if res then
 			applyResponse(res)
 			if after then
-				after()
+				after(res)
 			end
 		end
 	end
@@ -2639,7 +2639,7 @@ function App.start()
 		if res then
 			applyResponse(res)
 			if after then
-				after()
+				after(res)
 			end
 		end
 	end

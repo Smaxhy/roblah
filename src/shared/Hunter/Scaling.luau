@@ -202,27 +202,34 @@ Scaling.CHANNEL = { 1.3, 2, 3.4, 5, 7.6, 11.5 }
 -- g: { rank, power, level (share), enchant (share), steps (stat steps reached), met (it asks for
 -- something, and has it), short, scroll (share), worn (share) }
 -- a weapon's own part, before its rank's limit: what a weapon page shows a Hunter growing
-function Scaling.weaponOwn(g: any): number
+function Scaling.weaponOwn(g: any, most: number?): (number, number)
 	local more = (g.level or 0) + (g.enchant or 0) + (g.steps or 0) * Scaling.STEP + (if g.met then Scaling.MET else 0)
 	local p = (g.power or 0) / Scaling.POWER_UNIT
 	-- (what is done to a small weapon counts as if it were not quite so small: a first sword's levels
 	-- are felt too)
-	return (p + (if p > 0 then math.max(p, Scaling.LEAST_GROWTH) else 0) * more) * (1 - Scaling.lost(g.short))
+	return (p + (if p > 0 then math.max(p, Scaling.LEAST_GROWTH) else 0) * math.min(more, most or 99)) * (1 - Scaling.lost(g.short)), more
 end
--- PAST THE USUAL WEAPON of a rank (what `usual` holds: a plain or fine one of its own grade, a few
--- levels on it) a better one adds less and less: the first steps up are felt most, and the best
--- there is comes to about half again a usual one's blow. What it wears beside that, its stats,
--- crits and speed, comes on top.
-Scaling.GEAR_PAST = { usual = { 0.17, 0.35, 0.55, 1.09, 1.57, 2.5 }, room = { 0.8, 0.95, 1.1, 1.3, 1.5, 1.7 } }
+-- PAST THE USUAL WEAPON of a rank (`usual`: a plain or fine one of its own grade; `grown`: a few
+-- levels on it, a stat step or two, what it asks met) two things go on being felt, each in its way:
+--   a better weapon (grade, stars, shine) adds less and less: `room` is the most it can still add
+--   what is done to it (levels, enchants, stat steps) multiplies: GROWN of each share past the usual
+-- So the best there is comes to about half again a usual one's blow, and every step towards it shows.
+-- What it wears beside that (its stats, crits and speed) comes on top.
+Scaling.GEAR_PAST = {
+	usual = { 0.17, 0.35, 0.55, 1.09, 1.57, 2.5 },
+	grown = { 0.06, 0.39, 0.48, 0.53, 0.74, 0.97 },
+	room = { 0.5, 0.6, 0.75, 0.95, 1.2, 2.1 },
+}
+Scaling.GROWN = 0.17
 function Scaling.gearGroup(g: any): number
 	g = g or {}
-	local r = math.clamp(math.floor(g.rank or 6), 1, 6)
-	local own = math.min(Scaling.weaponOwn(g), Scaling.CHANNEL[r]) + (g.scroll or 0) + (g.worn or 0)
-	local usual = Scaling.GEAR_PAST.usual[r]
-	if own <= usual then
-		return group("gear", own)
-	end
-	return group("gear", usual) + soft(own - usual, 0, Scaling.GEAR_PAST.room[r]) * math.max(1, usual) ^ (Scaling.GROUPS.gear.power - 1)
+	local G, r = Scaling.GEAR_PAST, math.clamp(math.floor(g.rank or 6), 1, 6)
+	local own, more = Scaling.weaponOwn(g, G.grown[r])
+	own = math.min(own, Scaling.CHANNEL[r]) + (g.scroll or 0) + (g.worn or 0)
+	local usual = G.usual[r]
+	local n = if own <= usual then group("gear", own) else group("gear", usual) + soft(own - usual, 0, G.room[r]) * math.max(1, usual) ^ (Scaling.GROUPS.gear.power - 1)
+	local extra = if (g.power or 0) > 0 then math.max(0, more - G.grown[r]) * (1 - Scaling.lost(g.short)) else 0
+	return (1 + n) * (1 + Scaling.GROWN * extra) - 1
 end
 -- THE NUMBER ON A WEAPON'S PAGE: its power as it is now, stars, shine, level and enchants and all
 -- (a plain E sword 20, a plain S 140, the best there can be about 1,050). Any hands: a Hunter's own
@@ -564,12 +571,12 @@ Scaling.EASE = {
 		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
 	},
 	normal = {
-		hp = { 0.335, 0.45, 0.46, 0.325, 0.335, 0.415 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
-		phases = { 2, 2, 3, 3, 3, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
+		hp = { 0.3, 0.41, 0.46, 0.29, 0.3, 0.415 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
+		phases = { 3, 3, 3, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.29, 0.39, 0.43, 0.29, 0.27, 0.36 }, dmg = { 1, 0.92, 0.8, 1, 1, 1 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
-		phases = { 3, 3, 3, 3, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
+		hp = { 0.29, 0.39, 0.39, 0.26, 0.27, 0.36 }, dmg = { 1, 0.92, 0.8, 1, 1, 1 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
+		phases = { 3, 3, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }
 -- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
