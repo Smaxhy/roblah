@@ -1342,7 +1342,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				local own = #(s.weapons or {}) > 0 or #(s.accessories or {}) > 0
 				Kit.empty(body, "Nobody is selling right now. This is what Hunters trade here.", nextOrder(), if own then { "Sell something", function()
 					toTab("sell")
-				end } else "shop", "browse")
+				end } else "buy", "browse")
 			end
 		end
 		-- the spotlights (the first page, nothing filtered, a grid)

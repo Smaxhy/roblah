@@ -50,7 +50,7 @@ local ABOUT: { [string]: string } = {
 
 -- Generic sheet. Returns { content = ScrollingFrame, close = fn, header = Frame, panel = Frame }
 -- opts.tall: nearly the full height. opts.wide: wider than the column where the screen allows.
-function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boolean?, wide: boolean?, center: boolean?, maxWidth: number? }?)
+function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boolean?, wide: boolean?, center: boolean?, maxWidth: number?, tabs: boolean? }?)
 	local scrim = Kit.scrim(layer, 1)
 	Kit.tween(scrim, Theme.motion.panel, { BackgroundTransparency = Kit.back(not (opts and (opts.wide or opts.center or opts.tall))) })
 	local tapOut = new("TextButton", {
@@ -121,7 +121,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	end
 	-- (its own place in the head: Kit.PLACE, by the word over it; what it is for under that word)
 	local about = Theme.isHunter() and ABOUT[title]
-	local HEAD = if Theme.isHunter() and Kit.PLACE[title] then (if about then 78 else 62) else 58
+	-- (opts.tabs: the page's parts stand in the head, under its line, as in every other window)
+	local tabbed = opts ~= nil and opts.tabs == true and Theme.isHunter()
+	local HEAD = if Theme.isHunter() and Kit.PLACE[title] then (if tabbed then 120 elseif about then 78 else 62) else 58
 	local hero: any = nil
 	local function setPlace(name: string)
 		if hero then
@@ -341,7 +343,11 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		end
 	end
 	Kit.onChange(list :: any, "AbsoluteContentSize", measure)
-	return { content = content, close = close, header = header, panel = panel, guard = guard, isClosed = function()
+	local tabRow = nil
+	if tabbed then
+		tabRow = new("Frame", { Name = "TabRow", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, HEAD - 45), Size = UDim2.new(1, -16, 0, 44), ZIndex = 3, Parent = panel })
+	end
+	return { content = content, close = close, header = header, panel = panel, guard = guard, tabRow = tabRow, isClosed = function()
 		return closed
 	end, place = function(name: string)
 		-- (a page with tabs: each has its own place and its own line)
@@ -1520,8 +1526,82 @@ local TABS = { "Career", "People", "Gear", "Quests", "Friends", "City", "Ledger"
 -- (the Hunter style: people are the PEOPLE tab and the city is walked, so the sheet keeps five)
 local HUNTER_TABS = { "Career", "Gear", "Quests", "Friends", "Ledger" }
 
+-- (the Hunter game's quests are the Journal's, UI/Journal: the ones you're on, what each wants and
+-- what it pays, and the way to the book itself, where you take what a finished one gives)
+local function journalQuests(ctx, content)
+	local Journal = require(script.Parent:WaitForChild("Journal") :: any) :: any
+	local wait = Kit.note(content, "Opening your Journal...", 1)
+	task.spawn(function()
+		local ok, res = pcall(function()
+			return Journal.call("jnOpen", {})
+		end)
+		if not Kit.alive(content) or not Kit.alive(wait) then
+			return
+		end
+		wait:Destroy()
+		local j = if ok and type(res) == "table" then res.journal else nil
+		if not j then
+			Kit.again(content, "Your Journal didn't open.", 1, function()
+				clear(content)
+				journalQuests(ctx, content)
+			end)
+			return
+		end
+		-- the ones you're on (a finished one first), else the first that will come
+		local rows = {}
+		for _, state in { "ready", "active", "locked" } do
+			for _, kind in { "main", "side" } do
+				for _, r in j[kind] or {} do
+					if r.state == state and #rows < (if state == "locked" then 2 else 4) then
+						table.insert(rows, r)
+					end
+				end
+			end
+		end
+		local ready = j.counts and j.counts.ready or 0
+		local items = {}
+		for _, r in rows do
+			local goal = r.goals[1]
+			for _, g in r.goals do
+				if not g.met then
+					goal = g
+					break
+				end
+			end
+			-- (what it pays, in as many words as a card has room for)
+			local pays = {}
+			for _, l in r.reward or {} do
+				if #pays < 2 and #(l.text or "") <= 26 then
+					table.insert(pays, { l.text, if l.kind == "money" then C.money elseif l.kind == "stats" then C.good else C.accentHi })
+				end
+			end
+			local shut = r.state == "locked"
+			table.insert(items, {
+				id = r.id, icon = if r.kind == "main" then "tab.story" else "tab.goals", tint = if shut then nil elseif r.state == "ready" then C.money else C.accent, dim = shut, ring = if r.state == "ready" then C.money else nil,
+				title = Format.escape(r.title), line = if r.state == "ready" then "Done. Take what it pays in the Journal." elseif shut then r.why or r.text else (goal and goal.label) or r.text,
+				tag = if r.state == "ready" then { "Ready", C.money } else nil,
+				bar = if goal and r.state == "active" then { goal.have / math.max(1, goal.need), string.format("%d of %d", goal.have, goal.need) } else nil,
+				facts = if #pays > 0 then pays else nil,
+			})
+		end
+		Kit.section(content, if ready > 0 then "Take what they pay" else "Your quests", 2, string.format("%d done", j.counts and j.counts.done or 0))
+		Kit.deals(content, 3, items, { least = 360 })
+		if (j.counts and j.counts.done or 0) == 0 then
+			Kit.section(content, "How they work", 4)
+			Kit.later(content, 5, (require(script.Parent:WaitForChild("Soon") :: any) :: any).quests)
+		end
+		Kit.button({ name = "OpenJournal", text = if ready > 0 then string.format("Take %d in the Journal", ready) else "Open the Journal", style = if ready > 0 then "primary" else "secondary", size = UDim2.new(1, 0, 0, 44), order = 6, zIndex = 2, parent = content, onClick = function()
+			ctx.actions.openJournal(if ready > 0 then nil else "main")
+		end })
+	end)
+end
+
 -- The quest log: what each side quest wants from you next.
 function Sheets.questsContent(ctx, content)
+	if Theme.isHunter() and ctx.actions.openJournal then
+		journalQuests(ctx, content)
+		return
+	end
 	local life = ctx.state.life
 	local quests = (life and life.quests) or {}
 	Kit.text({
@@ -1572,18 +1652,14 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 	-- tall sheet)
 	local gui = screenGuiOf(layer)
 	local roomy = Theme.isHunter() and gui ~= nil and Kit.sizeOf(gui).X >= 760
-	local sheet = Sheets.open(layer, if Theme.isHunter() then "Job" else "Life", nil, if roomy then { wide = true, center = true, maxWidth = 980 } elseif Theme.isHunter() then { tall = true } else nil)
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Job" else "Life", nil, if roomy then { wide = true, center = true, maxWidth = 980, tabs = true } elseif Theme.isHunter() then { tall = true, tabs = true } else nil)
 	-- one row of words, the one you're on underlined; the sheet is named after it
 	local select: (string) -> ()
 	local TITLE = if Theme.isHunter() then { Career = "Job", Ledger = "Records" } else {}
-	-- (a wide window has room for them where its name would stand: they say it already)
 	local heading = sheet.header:FindFirstChildOfClass("TextLabel")
-	local tabs = Kit.tabs({ parent = if roomy then sheet.header else sheet.content, name = "LifeTabs", order = 0, zIndex = 2, size = if roomy then UDim2.new(1, -120, 0, 44) else nil, position = if roomy then UDim2.fromOffset(-8, 4) else nil, onPick = function(name)
+	local tabs = Kit.tabs({ parent = sheet.tabRow or sheet.content, name = "LifeTabs", order = 0, zIndex = 3, onPick = function(name)
 		select(name)
 	end })
-	if roomy and heading then
-		heading.Visible = false
-	end
 	local body = new("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),

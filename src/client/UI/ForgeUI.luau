@@ -34,6 +34,8 @@ local open: any = nil
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 local ROMAN = { "I", "II", "III", "IV", "V" }
 local STAR = "★"
+-- (hers, on the anvil while you have none of your own: a plain sword, and the same with one more star)
+local SAMPLE, SAMPLE_NEXT = "w_shortsword_1", "w_shortsword_2"
 local CRYSTAL = Color3.fromRGB(143, 211, 255) -- art: a mana crystal's own blue
 local CORE = Color3.fromRGB(200, 162, 255) -- art: a monster core's own violet
 
@@ -129,6 +131,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 
 	local wide = true
 	local tight = false -- (a phone held upright with a list open: the picture steps back, the strip goes)
+	local bare = false -- (no weapon of your own: no strip of them, and hers lies on the anvil)
 	local footH = 0
 	local pageH = 1080 -- (how high the page is, known once it is placed)
 	local function fitBody()
@@ -161,7 +164,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(10, 4), UDim2.new(0.5, 0, 0, 44)
 			purse.Position, purse.Size = UDim2.new(0.5, 10, 0, 0), UDim2.new(0.5, -74, 1, 0)
 			panel.Position, panel.Size = UDim2.new(1, -pw, 0, 52), UDim2.new(0, pw, 1, -52)
-			local sh = if small then 62 else 92
+			local sh = if bare then 0 elseif small then 62 else 92
 			strip.Position, strip.Size = UDim2.new(0, 0, 1, -sh), UDim2.new(1, -pw, 0, sh)
 			stage.frame.Position, stage.frame.Size = UDim2.fromOffset(0, 52), UDim2.new(1, -pw, 1, -52 - sh)
 			words.Position, words.Size = UDim2.new(0, 18, 1, -sh - 12), UDim2.new(1, -pw - 130, 0, 44)
@@ -170,13 +173,13 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(6, 48), UDim2.new(1, -12, 0, 44)
 			purse.Position, purse.Size = UDim2.fromOffset(14, 0), UDim2.new(1, -76, 0, 50)
 			local sh = if tight then math.clamp(math.floor(s.Y * 0.22), 150, 300) else math.clamp(math.floor(s.Y * 0.32), 190, 420)
-			local strh = if tight then 0 else 66
+			local strh = if tight or bare then 0 else 66
 			stage.frame.Position, stage.frame.Size = UDim2.fromOffset(0, 92), UDim2.new(1, 0, 0, sh)
 			strip.Position, strip.Size = UDim2.fromOffset(0, 92 + sh), UDim2.new(1, 0, 0, strh)
 			panel.Position, panel.Size = UDim2.fromOffset(0, 92 + sh + strh), UDim2.new(1, 0, 1, -(92 + sh + strh))
 			words.Position, words.Size = UDim2.new(0, 14, 0, 92 + sh - 8), UDim2.new(1, -110, 0, 40)
 		end
-		strip.Visible = wide or not tight
+		strip.Visible = not bare and (wide or not tight)
 		purse.TextXAlignment = if wide then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 		fitBody()
 	end
@@ -300,7 +303,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		local w = find(chosen)
 		local k = kind or (if not w then "empty" elseif #(w.enchants or {}) > 0 and (w.stars or 1) < 3 then "charged" elseif (w.stars or 1) >= 5 then "best" elseif (w.stars or 1) >= 2 then "starred" else "plain")
-		words.Text = string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), FPlace.SMITH.name, FPlace.says(k, if w then #w.gear + (w.stars or 1) else 0))
+		words.Text = string.format('<font color="%s">%s</font>  %s', hex(C.accentHi), FPlace.SMITH.name, if bare and mode == "forge" then "This one is mine. Bring me yours." else FPlace.says(k, if w then #w.gear + (w.stars or 1) else 0))
 	end
 
 	-- ── asking the server ──
@@ -389,6 +392,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			say(body, "Level", if lv.level >= lv.max then string.format("Level %d, the highest: +%d%% weapon power", lv.level, lv.bonus) else string.format("Level %d from use: +%d%% weapon power", lv.level, lv.bonus), 13, C.faint)
 		end
 	end
+	local toShop = { "Go to the shop", function()
+		mode = "shop"
+		tabs.set("shop")
+		render()
+	end }
 	local function forgePage()
 		if view.armor then
 			segments({ { "weapon", "Weapon" }, { "armour", "Armor" } }, part.forge, function(id)
@@ -431,12 +439,13 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		local w = find(chosen)
 		if not w then
-			Kit.empty(body, "Buy your first one here. Gates give the rest.", order(), { see = "Do" })
-			primary("Go to the shop", true, nil, function()
-				mode = "shop"
-				tabs.set("shop")
-				render()
-			end, false)
+			-- (what a star does, on hers: the real numbers of the next one)
+			local a, b = Fg and Fg.stats(SAMPLE), Fg and Fg.stats(SAMPLE_NEXT)
+			if a and b then
+				Kit.section(body, "What one star does for this sword", order())
+				changes(a, b)
+			end
+			Kit.empty(body, "Bring a weapon of your own and the forge makes it better.", order(), toShop, "forge")
 			return
 		end
 		title(w)
@@ -528,7 +537,15 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local function enchantPage()
 		local w = find(chosen)
 		if not w then
-			Kit.empty(body, "The circle needs a weapon. Buy one in the shop, or find one in a Gate.", order(), { "Go to the shop", function() tabs.set("shop") mode = "shop" render() end })
+			-- (some of what the circle can set, in their own words and colours)
+			local cards, seen = {}, {}
+			for _, c in view.catalog or {} do
+				if #cards < 4 and not seen[c.id] then
+					seen[c.id] = true
+					table.insert(cards, { id = c.id, title = c.name, line = up(c.desc) .. ".", icon = "act.star", tint = WeaponCard.rgb(c.color) })
+				end
+			end
+			Kit.empty(body, "Set one of these in a weapon of your own.", order(), toShop, cards)
 			return
 		end
 		local slots = w.slots or 1
@@ -854,7 +871,10 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	-- ── SHOP ──
 	local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer" }
 	local function grid(): Frame
-		local cell = 84
+		-- (as many as fit, and they fill the row)
+		local room = math.floor(Kit.sizeOf(body).X) - 32
+		local cols = math.max(3, math.floor((room + 8) / 84))
+		local cell = math.floor((room - 8 * (cols - 1)) / cols)
 		return new("Frame", { Name = "Stock", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order(), ZIndex = Z + 13, Parent = body }, {
 			new("UIGridLayout", { CellSize = UDim2.fromOffset(cell, cell), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
@@ -1069,9 +1089,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end
 			return
 		end
-		local want = mode == "enchant" and family ~= nil or mode == "shop"
-		if want ~= tight then
-			tight = want
+		local want, none = mode == "enchant" and family ~= nil or mode == "shop", #(view.weapons or {}) == 0
+		if want ~= tight or none ~= bare then
+			tight, bare = want, none
 			place()
 		end
 		if not chosen or not find(chosen) then
@@ -1114,8 +1134,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end
 			stage.tint(tint and WeaponCard.rgb(tint) or nil)
 		else
-			stage.scene("forge")
-			stage.weapon(if mode == "shop" and pick and (pick.kind == "buy" or pick.kind == "sell") then pick.id else chosen)
+			stage.scene(if mode == "enchant" then "circle" else "forge")
+			if mode == "enchant" then
+				stage.sockets({}, 3, 1, function() end)
+			end
+			stage.weapon(if mode == "shop" and pick and (pick.kind == "buy" or pick.kind == "sell") then pick.id else chosen or SAMPLE)
 		end
 		speak()
 		renderStrip()

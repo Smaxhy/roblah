@@ -1056,5 +1056,9 @@ end
 function Journal.hooked(): any
 	return hooked
 end
+-- ask the server for the book without opening it (the life page's QUESTS tab, UI/Sheets)
+function Journal.call(action: string, payload: any?): any
+	return hooked and hooked.call(action, payload)
+end
 
 return Journal

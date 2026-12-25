@@ -29,11 +29,11 @@ local Soon: { [string]: { any } } = {
 	},
 	listings = {
 		{ title = "Up for sale", line = "Up to 8 things at once.", icon = "act.shop" },
-		{ title = "Sold", line = "The money comes to you, even while you're away.", icon = "misc.check" },
+		{ title = "Sold", line = "The money finds you, even while you're away.", icon = "misc.check" },
 	},
 	bids = {
-		{ title = "You lead", line = "The highest bid gets it when the time runs out.", icon = "act.medal" },
-		{ title = "Someone beat you", line = "Your money is back at once. Bid again if you like.", icon = "misc.clock" },
+		{ title = "You lead", line = "The highest bid wins when time is up.", icon = "act.medal" },
+		{ title = "Someone beat you", line = "Your money comes back at once.", icon = "misc.clock" },
 	},
 	trades = {
 		{ title = "What you bought", line = "With what you paid for it.", icon = "act.shop" },
@@ -47,7 +47,7 @@ local Soon: { [string]: { any } } = {
 	},
 	record = {
 		{ title = "Gates you lived through", line = "They count from the first one near you.", icon = "act.gate" },
-		{ title = "Raids", line = "Every Gate you fight in, after your licence.", icon = "misc.fight" },
+		{ title = "Raids", line = "Every Gate you fight in.", icon = "misc.fight" },
 		{ title = "People you saved", line = "Help when a Gate opens near you.", icon = "act.shield" },
 	},
 	live = {
@@ -69,7 +69,7 @@ local Soon: { [string]: { any } } = {
 	},
 	alerts = {
 		{ title = "A Gate near you", line = "Go, or let someone else take it.", icon = "act.gate" },
-		{ title = "Your guild calls", line = "Raids and wars your guild wants you in.", icon = "act.flag" },
+		{ title = "Your guild calls", line = "For a raid, or for a war.", icon = "act.flag" },
 	},
 	-- people
 	team = {
@@ -106,8 +106,8 @@ local Soon: { [string]: { any } } = {
 		{ title = "A job, a home, a family", line = "They come as you grow up.", icon = "act.house" },
 	},
 	story = {
-		{ title = "Chapter one", line = "It begins when you are old enough to choose.", icon = "tab.story" },
-		{ title = "What you choose", line = "Your choices come back later in the story.", icon = "tab.goals" },
+		{ title = "Chapter one", line = "When you are old enough to choose.", icon = "tab.story" },
+		{ title = "What you choose", line = "It comes back later in the story.", icon = "tab.goals" },
 	},
 	side = {
 		{ title = "Friends", line = "Someone you know needs a hand.", icon = "tab.people" },
@@ -144,6 +144,21 @@ local Soon: { [string]: { any } } = {
 		{ title = "Agility", line = "Faster feet and hands.", icon = "act.run" },
 		{ title = "Intelligence", line = "Stronger spells, more MP.", icon = "act.book" },
 		{ title = "Vitality", line = "More Health.", icon = "act.heal" },
+	},
+	forge = {
+		{ title = "Stars", line = "Up to five. Each one makes it hit harder.", icon = "act.star" },
+		{ title = "Enchants", line = "Every star opens a place for one more.", thing = CRYSTAL },
+		{ title = "Crafting", line = "Crystals and scrolls, from what Gates drop.", thing = CORE },
+	},
+	skills = {
+		{ title = "Skills of its own", line = "Every kind of weapon has different ones.", gear = SWORD },
+		{ title = "More as you use it", line = "At weapon level 4, 8 and 14.", gear = BOW },
+		{ title = "On your skill bar", line = "Put them there from Skills.", icon = "misc.fight" },
+	},
+	quests = {
+		{ title = "They count by themselves", line = "Live your life. The bars fill up.", icon = "misc.check" },
+		{ title = "Each one pays", line = "Money, stats, titles, sometimes gear.", icon = "act.medal" },
+		{ title = "Side quests", line = "People, Gates and guilds give you those.", icon = "tab.people" },
 	},
 	bounties = {
 		{ title = "Three a day", line = "Each pays the moment it is done.", icon = "act.medal" },

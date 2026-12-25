@@ -215,12 +215,28 @@ async function main() {
   await page.route("**/three.min.js", (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: three }));
   await page.goto(pathToFileURL(path.join(HERE, "render.html")).href + "?shot=1");
 
+  // (how full a window is, without a picture: only the window itself is laid out, not the page
+  // behind it. A dump with no window marked is left as it is)
+  const onlyWindow = (dump) => {
+    const has = (n) => !!((n.props && n.props.FillRoot) || (n.children || []).some(has));
+    const cut = (n) => {
+      if (n.props && n.props.FillRoot) return;
+      n.children = (n.children || []).filter((c) => /^UI/.test(c.class) || has(c));
+      n.children.forEach(cut);
+    };
+    if (!(dump.guis || []).some(has)) return;
+    dump.guis = dump.guis.filter(has);
+    dump.guis.forEach(cut);
+    delete dump.meshes; // (a picture counts by its frame: its shapes aren't drawn)
+    delete dump.backdropCalls;
+  };
   const art = artMap(args.art);
   const results = [];
   const lintResults = [];
   for (const d of dumps) {
     const t0 = Date.now();
     const dump = JSON.parse(fs.readFileSync(d.file, "utf8"));
+    if (args.fill && args.noPng) onlyWindow(dump);
     const [w, h] = dump.screen;
     await page.setViewportSize({ width: w, height: h });
     pageErrors.length = 0;
@@ -232,7 +248,7 @@ async function main() {
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });
         if (args.over) lint.issues = await page.evaluate(() => window.GuiRender.screensOver());
-        if (args.fill) { lint.issues = []; lint.fill = await page.evaluate(() => window.GuiRender.windowFill()); }
+        if (args.fill) { lint.issues = (lint.issues || []).filter((x) => x.kind === "truncated"); lint.fill = await page.evaluate(() => window.GuiRender.windowFill()); }
         if (args.reach) lint.issues = await page.evaluate(() => window.GuiRender.buttonsCovered());
         lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues, fill: lint.fill });
         lintNote = `  ${lint.issues.length} text issue${lint.issues.length === 1 ? "" : "s"} in ${lint.texts} texts`;

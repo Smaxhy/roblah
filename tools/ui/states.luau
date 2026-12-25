@@ -102,6 +102,13 @@ function States.together(h, trading: boolean)
 end
 
 -- the fight goes on: both sides whole again, so no picture of it ends it
+-- (why there is no fight any more: said in the assert)
+function States.why(h): string
+	local life = h.serverLife()
+	local d = life and life.battleDone
+	local list = h.has("FightView") and "the screen still shows it" or "no fight on the screen"
+	return string.format("%s, %s, %d of %d HP, turns %s, %s", tostring(d and d.outcome), if life and life.alive then "alive" else "dead", life and life.stats.vitality or -1, life and life.maxHealth or 0, tostring(d and d.turns), list)
+end
 function States.fresh(h)
 	local life = h.serverLife()
 	local b = life and life.battle
@@ -132,7 +139,7 @@ function States.bossMoment(h, family: string, phase: number, tip: string?)
 	local S = h.S
 	local sim = S.sim
 	local life = h.serverLife()
-	h.assert(life and life.battle, "the fight is over")
+	h.assert(life and life.battle, "the fight is over: " .. States.why(h))
 	local FightTurns = h.require(h.sharedRoot.Engine.FightTurns)
 	local spec = FightTurns.gameFor(family, phase, { rng = 4242 })
 	if tip then
@@ -2316,7 +2323,7 @@ local STATES = {
 			local sim = h.S.sim
 			local life = h.serverLife()
 			local b = life and life.battle
-			h.assert(b ~= nil, "the fight is over")
+			h.assert(b ~= nil, "the fight is over: " .. States.why(h))
 			local def = sim.pack.bosses[b.boss]
 			local mark = def.phases[b.phase] and def.phases[b.phase].at or 0.35
 			b.hp = math.floor(b.maxHp * mark) + 1
@@ -2378,7 +2385,7 @@ local STATES = {
 			end, 16, "the boss moment didn't end")
 			local life = h.serverLife()
 			local b = life and life.battle
-			h.assert(b ~= nil, "the fight is over")
+			h.assert(b ~= nil, "the fight is over: " .. States.why(h))
 			b.hp = 1
 			b.game = nil
 			h.assert(h.press("Act_attack"), "no ATTACK")
@@ -3209,6 +3216,10 @@ local STATES = {
 			for _ = 1, 12 do
 				A.kill(life, 3)
 			end
+			local bag = h.S.sim.pack.estate.Crafting.bag(life)
+			bag.ember[1] += 4
+			bag.frost[1] += 2
+			bag.storm[2] += 1
 			h.pushLife()
 			h.wait(1.2)
 			local UI = h.ui("AssociationUI")
@@ -3248,6 +3259,48 @@ local STATES = {
 			h.assert(h.press("Tab_quests"), "no QUESTS tab")
 			h.wait(0.5)
 			h.assert(h.findText("CRYSTAL QUESTS") ~= nil, "no quests")
+		end,
+	},
+	{
+		name = "association-jobs",
+		note = "The Hunter Association, JOBS: the missions board, a card for each job, what it pays, and the ones a later licence opens.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_jobs"), "no JOBS tab")
+			h.wait(0.8)
+			h.assert(h.has("Take"), "no job to take")
+		end,
+	},
+	{
+		name = "association-licences",
+		note = "The Hunter Association, JOBS, Licences: the exams, how near your reputation is, and what each opens.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_exams"), "no Licences part")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "association-sponsors",
+		note = "The Hunter Association, JOBS, Sponsors: who pays you to wear their name, and the Hunter you can hire.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_sponsors"), "no Sponsors part")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "association-tiers",
+		note = "The Hunter Association, STANDING with its more opened: the tiers, the branch and its rule.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_standing"), "no STANDING tab")
+			h.wait(0.4)
+			h.assert(h.press("More"), "no more")
+			h.wait(0.5)
+			h.assert(h.findText("THE TIERS") ~= nil, "no tiers")
+			local win = h.realPlayerGui:FindFirstChild("UiShotOverlay"):FindFirstChild("Association")
+			win.Body.CanvasPosition = Vector2.new(0, 760)
 		end,
 		after = function(h)
 			pcall(function()
@@ -4162,6 +4215,8 @@ local STATES = {
 		note = "The directory filtered to SMALL guilds in THE COUNTRY: the wide base of the pyramid.",
 		pack = "BitLeveling",
 		run = function(h)
+			h.assert(h.press("Filters"), "no FILTERS")
+			h.wait(0.3)
 			h.assert(h.press("Tier_small"), "no SMALL filter")
 			h.wait(0.3)
 			h.assert(h.press("Where_country"), "no COUNTRY filter")
