@@ -188,6 +188,9 @@ end
 Notices.busyWhen("window", function()
 	return Layers.up()
 end)
+Notices.busyWhen("opened", function()
+	return (require(script.Parent:WaitForChild("ChestPop")) :: any).up()
+end)
 local seat: string? = nil
 -- (your life on a wide screen: the strip over the panels, beside Roblox's own buttons, is free. Under
 -- it a card would lie on NEXT GOAL)
@@ -467,6 +470,10 @@ local function show(o: any, done: () -> ()): any
 	return card
 end
 Notices.draw = show
+-- (what a chest, a box or a gift held: its own pop-up, UI/ChestPop)
+Notices.pop = function(card: any)
+	(require(script.Parent:WaitForChild("ChestPop")) :: any).show(card)
+end
 
 function Alerts.dismiss(key: string)
 	Notices.finish(key)

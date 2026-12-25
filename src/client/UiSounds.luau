@@ -191,6 +191,15 @@ CUES.money = { layers = { L("ui_coins", 0.24, { 1, 1.06 }, { len = 0.9, fade = 0
 CUES.statUp = { layers = { L("ui_pickup", 0.24, { 1.02, 1.08 }), L("ho_bell", 0.07, { 1.5, 1.58 }, { delay = 0.07, len = 0.7, fade = 0.4 }) } }
 CUES.loss = { layers = { L("ui_notifyLow", 0.2, { 0.9, 0.94 }, { len = 1.2, fade = 0.5 }) } }
 CUES.year = CUES.yearLand
+-- a chest's lid (UI/ChestPop), by how good the best thing in it is: coins; a find; one you'll remember
+CUES.chest1 = { layers = { L("ui_pickup", 0.3, { 0.98, 1.04 }), L("ui_coins", 0.22, { 1, 1.05 }, { delay = 0.05, len = 0.9, fade = 0.4 }) } }
+CUES.chest2 = { layers = { L("ui_stinger", 0.28, { 1, 1.03 }), L("ui_coins", 0.16, 1.05, { delay = 0.08, len = 1, fade = 0.4 }), L("ho_tree", 0.12, 1.25, { delay = 0.1, len = 1.4, fade = 0.7 }) } }
+CUES.chest3 = { layers = {
+	L("ui_aura", 0.34, 1.05, { len = 1.1, fade = 0.35 }),
+	L("rb_victory", 0.28, 1, { delay = 0.04 }),
+	L("mg_deepboom", 0.16, 1.2, { len = 1.2, fade = 0.6 }),
+	L("ho_tree", 0.16, 1.15, { delay = 0.25, len = 2, fade = 1 }),
+}, duck = { 0.55, 1.3 } }
 local ALIAS = { tap = "click", cant = "deny", win = "statUp", lose = "loss", ageUp = "year", coin = "money" }
 local WEIGHT: { [string]: { number } } = {
 	hover = { 0, 0.04 }, tile = { 0, 0.04 }, slider = { 0, 0.03 }, tick = { 0, 0.02 }, yearTick = { 0, 0.02 },
@@ -200,6 +209,7 @@ local WEIGHT: { [string]: { number } } = {
 	money = { 3, 0.35 }, sell = { 3, 0.35 }, purchase = { 3, 0.4 }, statUp = { 3, 0.35 }, loss = { 3, 0.35 },
 	toast = { 3, 0.4 }, notify = { 3, 0.4 }, notifyLow = { 3, 0.4 }, alertInfo = { 3, 0.4 }, alertGood = { 3, 0.4 },
 	alertWarn = { 4, 0.6 }, alertDanger = { 5, 0.7 },
+	chest1 = { 4, 0.3 }, chest2 = { 5, 0.5 }, chest3 = { 6, 0.8 },
 	unlock = { 5, 0.8 }, spinWin = { 5, 0.8 }, rankUp = { 6, 1.4 }, ending = { 6, 1.4 },
 }
 UiSounds.WEIGHT = WEIGHT

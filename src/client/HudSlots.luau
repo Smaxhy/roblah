@@ -168,6 +168,41 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	return out
 end
 
+-- WHAT A CHEST HELD, IN A FIGHT (client/UI/ChestPop): one small line high on the screen, on none of the
+-- fight's own places and never over its one line. o: { inGate, city, touch, line = the fight's line is up,
+-- equip = it has a button, party = your party's bars are up }
+function HudSlots.prize(W: number, H: number, o: any): any
+	if W >= HudSlots.COMPACT_UNDER then
+		-- (in the free strip over the target's bar, between Roblox's buttons and yours)
+		local w = math.clamp(W - 2 * 290, 240, 460)
+		return { x = math.floor((W - w) / 2), y = 8, w = w, h = 54, narrow = false, line = o.line == true }
+	end
+	local h = if o.equip then 74 else 50
+	local R = HudSlots.reserved(W, H, o.inGate == true, true)
+	-- (the fight's one line on a phone: CombatHud's Moment)
+	local line = { x = 8, y = H * 0.4 - 28, w = W - 16, h = 56 }
+	for _, at in {
+		-- beside your party's corner, or under the target's bar in the street
+		if o.inGate then { x = 170, y = 243, w = W - 178, h = h } else { x = 8, y = 246, w = W - 208, h = h },
+		{ x = 170, y = 243, w = W - 178 - 58, h = h },
+		{ x = 8, y = H * 0.4 + 32, w = W - 16, h = h },
+		{ x = 8, y = H * 0.4 + 32, w = W - 78, h = h },
+		{ x = 8, y = H * 0.4 + 32, w = W - 146, h = h },
+	} do
+		local clear = at.w >= 150 and not (o.line and HudSlots.overlap(at, line))
+		for name, r in R do
+			if o.city ~= false and not (name == "party" and o.party == false) and HudSlots.overlap(at, r) then
+				clear = false
+			end
+		end
+		if clear then
+			at.narrow, at.line = true, o.line == true
+			return at
+		end
+	end
+	return { x = 8, y = math.floor(H * 0.4 + 32), w = W - 146, h = h, narrow = true, line = o.line == true }
+end
+
 -- two boxes overlap (tests)
 function HudSlots.overlap(a: any, b: any): boolean
 	return a.x < b.x + b.w - 0.5 and b.x < a.x + a.w - 0.5 and a.y < b.y + b.h - 0.5 and b.y < a.y + a.h - 0.5

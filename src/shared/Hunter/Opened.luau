@@ -14,7 +14,6 @@
 		    line?, better?, wear?, sold?)
 		Opened.join(a, b) -> a        two of them in a row are one
 		Opened.first(card) -> thing   the one to show big: { kind = "item"|"core"|"part"|"crystals"|"money"|..., ... }
-		Opened.words(card, money) -> { string }     one fact each, for a card without pictures
 ]]
 local Hunter = script.Parent
 local Forge = require(Hunter:WaitForChild("Forge")) :: any
@@ -230,23 +229,6 @@ function Opened.first(card: any): any
 		end
 	end
 	return best or { kind = "nothing" }
-end
-
-function Opened.words(card: any, money: ((number) -> string)?): { string }
-	local out: { string } = {}
-	for _, it in card.list or {} do
-		table.insert(out, tostring(it.name) .. (if (it.n or 1) > 1 then " x" .. it.n else "") .. (if it.sold then " (sold)" else ""))
-	end
-	if (card.money or 0) > 0 then
-		table.insert(out, "+" .. (if money then money(card.money) else card.money .. "M"))
-	end
-	for _, k in { { "crystals", "crystal" }, { "shards", "mana shard" }, { "potions", "potion" } } do
-		local n = card[k[1]] or 0
-		if n > 0 then
-			table.insert(out, string.format("+%d %s%s", n, k[2], if n == 1 then "" else "s"))
-		end
-	end
-	return out
 end
 
 return Opened

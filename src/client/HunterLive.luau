@@ -930,12 +930,6 @@ function HunterLive.start(opts: any?)
 		if type(d) ~= "table" then
 			return
 		end
-        if d.fx=="bagReward" then
-            -- (in a Gate, stones and crystals are the small lines at the side: UI/Pickups. A thing you found is still shown big)
-            local ch=player.Character
-            if d.item or d.gearId or not (ch and ch:GetAttribute("Dungeon")~=nil) then require(script.Parent.UI.CityBag).reward(gui,d) end
-            return
-        end
         if d.fx=="rangedShot" then
             local a,b=v3(d.at),v3(d.to)
             local cam=Workspace.CurrentCamera
@@ -2990,7 +2984,9 @@ function HunterLive.start(opts: any?)
 		if s and s.id == d.id then
 			hud:closeSummary() -- (this says all of it)
 		end
-		(require(script.Parent.UI.GateCard) :: any).show(d)
+		local pop = require(script.Parent.UI.ChestPop) :: any
+		pop.close() -- (and so is a chest you opened on the way out)
+		;(require(script.Parent.UI.GateCard) :: any).show(d)
 	end
 	-- you pulled out and the others fight on: your own results
 	function COMBAT_FX.groupResults(d: any)
@@ -3166,6 +3162,18 @@ function HunterLive.start(opts: any?)
 			return hum, rootPart :: BasePart
 		end
 		return nil, nil
+	end
+	-- (what a chest held is one small line while something that bites is this close: UI/ChestPop)
+	;(require(script.Parent.UI.ChestPop) :: any).near = function(studs: number): boolean
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		for model in if hrp then monsters else {} do
+			local _, at = alive(model)
+			if at and model ~= ch and (at.Position - hrp.Position).Magnitude < studs then
+				return true
+			end
+		end
+		return false
 	end
 	-- the nearest thing in front of you (`skip`: not this one)
 	local function pickTarget(skip: any?): any
