@@ -129,10 +129,13 @@ end
 -- ══ 2. the moves ═════════════════════════════════════════════════════════════
 print("== 2. the Monarchs' moves in the live city")
 local monMoves = {}
+local formMoves = {} -- (not an authority's: a transformation opens these itself, Hunter/Forms. Section 2b)
 do
 	local per, slots, bad = {}, {}, {}
 	for _, ab in Abilities.list do
-		if ab.monarch then
+		if ab.inForm then
+			table.insert(formMoves, ab)
+		elseif ab.monarch then
 			table.insert(monMoves, ab)
 			per[ab.monarch] = (per[ab.monarch] or 0) + 1
 			slots[ab.monarch] = slots[ab.monarch] or {}
@@ -204,13 +207,86 @@ do
 	local _ = MonarchMoves
 end
 
+-- ══ 2b. the moves only a form has ═══════════════════════════════════════════
+-- (Hunter/Forms: S+ and up change G, SS+ and up two more keys. The form opens them by itself, through a
+-- key of the server's own, "@" and the move's id, that no authority, skill or crown is. That the button
+-- gets the move and that pressing it lands, for every class and tier and all eighteen Monarchs, is
+-- played on the live server in tests/form_check 3 and 4)
+print("== 2b. the moves only a form has")
+do
+	local Forms = Loader.require(root.Hunter.Forms)
+	local every = {}
+	for id, def in pack.traits do
+		if type(def) == "table" then
+			every[id] = true
+		end
+	end
+	for k = 1, 3 do
+		every["@up" .. k] = true
+	end
+	local families: { any } = { false }
+	for f in Loader.require(root.Hunter.Weapons).FAMILIES do
+		table.insert(families, f)
+	end
+	local open, shut, barred, asked = {}, {}, {}, {}
+	local reigns: { any } = { false }
+	for id in Forms.REIGN do
+		table.insert(reigns, id)
+	end
+	for _, class in Abilities.CLASSES do
+		for _, ab in formMoves do
+			if Abilities.usable(ab, class, every, 6) then
+				table.insert(open, class .. "/" .. ab.id)
+			end
+		end
+		for slot, id in Abilities.resolveBar(class, nil, every, 6) do
+			if Abilities.byId[id].inForm then
+				table.insert(barred, class .. "/" .. slot .. "=" .. id)
+			end
+		end
+		-- (what the form puts on this class's keys, at each tier and with each crown: each of them exists,
+		-- is for that key, and opens with the form's own key)
+		for tier = 1, 3 do
+			for _, reign in if tier == 3 then reigns else { false } do
+				for slot, id in Forms.movesOf(class, reign or nil, tier) do
+					local ab = Abilities.byId[id]
+					asked[id] = true
+					-- (what the server's trait set says of an upgraded Hunter with the form on, and any weapon)
+					local has: { [string]: boolean } = { [Forms.unlock(id)] = true }
+					for k = 1, tier do
+						has["@up" .. k] = true
+					end
+					for _, f in families do
+						if not ab or ab.slot ~= slot or not Abilities.usable(ab, class, has, 6, f or nil) then
+							table.insert(shut, class .. "/" .. tier .. "/" .. slot .. "=" .. id .. " with " .. tostring(f or "no weapon"))
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	local never = {}
+	for _, ab in formMoves do
+		if not asked[ab.id] then
+			table.insert(never, ab.id)
+		end
+	end
+	check(#formMoves >= 36 and #never == 0, string.format("%d moves only a form has, and each is put on somebody's key", #formMoves) .. (if #never > 0 then " (never: " .. some(never) .. ")" else ""))
+	check(#open == 0, "none opens with every skill, authority and upgrade there is, only with the form" .. (if #open > 0 then ": " .. some(open) else ""))
+	check(#barred == 0, "and the skill bar never offers one" .. (if #barred > 0 then ": " .. some(barred) else ""))
+	check(#shut == 0, "with the form on, every class can use each one on its own key: at every tier, under every crown, with every kind of weapon" .. (if #shut > 0 then ": " .. some(shut) else ""))
+end
+
 -- ══ 3. scale ═════════════════════════════════════════════════════════════════
 print("== 3. above an ordinary S-rank move, within reason")
 do
 	local bestOrd, bestMon = 0, {}
 	for _, ab in Abilities.list do
 		if ab.slot == "G" and ab.tier == 6 then
-			if ab.monarch then
+			if ab.inForm then
+				continue
+			elseif ab.monarch then
 				bestMon[ab.monarch] = math.max(bestMon[ab.monarch] or 0, ab.mult)
 			else
 				bestOrd = math.max(bestOrd, ab.mult)
@@ -239,7 +315,9 @@ do
 	local ordQ, monQ = 0, 0
 	for _, ab in Abilities.list do
 		if ab.slot == "Q" and ab.tier == 6 then
-			if ab.monarch then
+			if ab.inForm then
+				continue
+			elseif ab.monarch then
 				monQ = math.max(monQ, ab.mult)
 			else
 				ordQ = math.max(ordQ, ab.mult)
