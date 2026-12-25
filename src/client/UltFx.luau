@@ -226,6 +226,13 @@ local function draw(S: any, o: any)
 	if l.tex == "" and bend < max(w0, w1) * 0.6 then
 		-- (bare and nearly straight: a wide one would be a plank)
 		w0, w1 = min(w0, 0.95), min(w1, 0.95)
+	elseif l.tex == "" and min(w0, w1) > 0.95 then
+		-- (and a bent one is thin at one end)
+		if w0 < w1 then
+			w0 = 0.95
+		else
+			w1 = 0.95
+		end
 	end
 	l.beam.Width0, l.beam.Width1 = max(0.02, w0), max(0.02, w1)
 	if S.veil > 0 then
