@@ -1547,6 +1547,10 @@ function Sim:whyOf(life, event): string?
 		end
 	end
 	if when.flags then
+		-- (a long story's first card comes with the birth: nothing was done yet)
+		if (life.age or 0) < 1 then
+			return "This is how your life begins."
+		end
 		return "Because of something you did, or saw, earlier in this life."
 	end
 	if when.hasRelation then
