@@ -50,7 +50,7 @@ local M_ = Enum.Material
 -- (the big ordinary moves, slots R and T, of these classes: drawn the same way at half the size by
 -- client/BigFx. One move's pieces, and whose are ready)
 UltFx.BIG = { high = 48, base = 30, low = 16 }
-UltFx.READY = { fighter = true, mage = true } :: { [string]: boolean }
+UltFx.READY = { fighter = true, mage = true }
 
 local X: any, H: any, Fx: any, SOFT: string = nil, nil, nil, ""
 local Big: any = nil
