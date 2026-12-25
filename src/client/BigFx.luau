@@ -47,7 +47,7 @@ local MARKS: { [string]: { string } } = {
 	["decoy.burst"] = { "star splash", "frames", "star broken" },
 	["drain.all"] = { "pull web coil", "chain", "thorns beads" },
 	["drain.leash"] = { "web pull", "chain coil", "beads thorns" },
-	["echo.chorus"] = { "clock cross rings", "slashes thrusts", "twin beads" },
+	["echo.chorus"] = { "cross clock rings", "slashes thrusts", "twin beads" },
 	["echo.mirror"] = { "cross portal crescent", "slashes frames", "twin broken" },
 	["echo.shade"] = { "portal crescent", "slashes", "broken twin" },
 	["facing.shot"] = { "eye star", "beam thrusts frames", "teeth twin" },
@@ -57,8 +57,8 @@ local MARKS: { [string]: { string } } = {
 	["flow.behind"] = { "crescent cross", "claws slashes", "thorns twin" },
 	["focus.blade"] = { "crescent cross star", "slashes", "thorns broken" },
 	["focus.bolt"] = { "eye bolts star", "beam thrusts", "teeth star" },
-	["gates.pair"] = { "portal web", "frames", "twin beads" },
-	["height.slam"] = { "splash bolts", "steps", "broken star" },
+	["gates.pair"] = { "portal web eye", "frames", "twin beads" },
+	["height.slam"] = { "splash bolts slabs", "steps", "broken star" },
 	["height.volley"] = { "rain bolts star", "drops", "beads star teeth" },
 	["hook.from"] = { "pull jaws", "chain claws", "thorns teeth" },
 	["hook.to"] = { "jaws pull", "chain claws", "teeth thorns" },
@@ -86,7 +86,7 @@ local MARKS: { [string]: { string } } = {
 	["pulse.columns"] = { "columns steps_ tower rain", "steps drops furrow", "star twin teeth" },
 	["ride.wave"] = { "crest rings", "crest ball slashes", "scallop thorns ring" },
 	["ride.bull"] = { "jaws claws", "claws ball crest", "teeth broken" },
-	["riposte.cut"] = { "cross clock crescent star", "slashes", "twin thorns broken teeth" },
+	["riposte.cut"] = { "cross clock crescent star tower", "slashes", "twin thorns broken teeth" },
 	["riposte.store"] = { "clock star plates rings", "slashes", "teeth twin star" },
 	["riposte.vanish"] = { "portal cross crescent", "frames slashes", "broken twin" },
 	["roller.wheel"] = { "wheel coil", "ball coil", "thorns twin" },
@@ -95,13 +95,13 @@ local MARKS: { [string]: { string } } = {
 	["seize.shield"] = { "cage plates jaws", "chain", "teeth ring twin" },
 	["seize.throw"] = { "splash cage", "chain slashes", "broken thorns" },
 	["seize.slam"] = { "jaws splash cage", "chain claws", "broken teeth beads" },
-	["shatter.march"] = { "slabs splash columns", "furrow steps drops", "broken star teeth" },
+	["shatter.march"] = { "slabs splash columns", "furrow steps drops crest", "broken star teeth" },
 	["shatter.front"] = { "slabs crest", "crest furrow", "broken beads" },
 	["shatter.ring"] = { "slabs star plates posts", "furrow", "star broken teeth" },
-	["shell.burst"] = { "dome plates star crown", "steps", "ring star twin" },
+	["shell.burst"] = { "dome plates crown star", "steps", "ring star twin" },
 	["shell.mend"] = { "bloom dome plates coil", "coil", "scallop ring twin" },
 	["skyfall.volley"] = { "rain bolts columns", "drops", "star beads teeth" },
-	["skyfall.dive"] = { "splash bolts", "steps", "broken star" },
+	["skyfall.dive"] = { "splash bolts slabs rings", "steps", "broken star" },
 	["split.fork"] = { "star web", "zig beam thrusts", "beads star" },
 	["split.burst"] = { "wheel star", "thrusts zig frames", "star thorns beads" },
 	["split.behind"] = { "crescent portal", "thrusts slashes", "thorns broken" },
@@ -200,7 +200,15 @@ return function(K: any): any
 			end
 		end
 		for _, list in crowds do
+			-- (those with only one figure that is theirs choose first, then the ones learnt first)
+			local choice: { [any]: number } = {}
+			for _, ab in list do
+				choice[ab] = #words(keyOf(ab)[if B.road(ab) then 2 else 1])
+			end
 			table.sort(list, function(a, b)
+				if choice[a] ~= choice[b] and min(choice[a], choice[b]) == 1 then
+					return choice[a] < choice[b]
+				end
 				if (a.tier or 0) ~= (b.tier or 0) then
 					return (a.tier or 0) < (b.tier or 0)
 				end
@@ -220,7 +228,7 @@ return function(K: any): any
 					for i, f in if pass == 1 then first elseif road then { "beam", "slashes", "coil", "thrusts", "frames", "claws", "zig", "steps" } else MORE do
 						for j, e in if pass == 1 then edges else EDGES do
 							if not used[el .. f .. e] then
-								local at = (times[el .. f] or 0) * 100 + (times[f] or 0) * 14 + (times[f .. e] or 0) * 9 + i * 3 + j + pass * 60
+								local at = (times[el .. f] or 0) * 45 + (times[f] or 0) * 4 + (times[f .. e] or 0) * 9 + i * 6 + j + pass * 60
 								if at < bestAt then
 									best, bestAt = { f, e }, at
 								end
@@ -354,23 +362,14 @@ return function(K: any): any
 		local n = num(S, 9, 4)
 		for i = 1, n do
 			local a0, a1 = (i - 1) / n * TAU, i / n * TAU
-			bow(S, function(k, t)
-				return at + S.way(a0) * r(k, t) * 0.86
-			end, function(k, t)
-				return at + S.way(a1) * r(k, t) * 0.86
-			end, S.way((a0 + a1) / 2), 0, o.w * 0.35, o.w * 1.2, { life = life, a = o.a, grow = 0.01, slim = 0, c0 = S.P.hue, c1 = S.P.hot })
-			local l = S.list[#S.list]
-			if l and l.f then
-				-- (its belly touches the true edge)
-				l.f = function(k, t)
-					local far = r(k, t)
-					local p, q = at + S.way(a0) * far * 0.86, at + S.way(a1) * far * 0.86
-					local m = at + S.way((a0 + a1) / 2) * far
-					local h = (m - (p + q) / 2) * 4 / 3
-					local d = (q - p) / 3
-					return p, q, o.w * 0.35, o.w * 1.2, d + h, d - h, (d + h).Magnitude
-				end
-			end
+			-- (its belly touches the true edge)
+			line(S, { life = life, a = o.a, c0 = S.P.hue, c1 = S.P.hot, le = 0.28, b = 2.1, f = function(k, t)
+				local far = r(k, t)
+				local p, q = at + S.way(a0) * far * 0.86, at + S.way(a1) * far * 0.86
+				local h = (at + S.way((a0 + a1) / 2) * far - (p + q) / 2) * 4 / 3
+				local d = (q - p) / 3
+				return p, q, o.w * 0.35, o.w * 1.2, d + h, d - h, (d + h).Magnitude
+			end })
 		end
 	end
 	function EDGE.thorns(S, at, r, life, o)

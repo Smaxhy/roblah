@@ -410,6 +410,15 @@ if big then
 		end
 	end
 	print("        " .. n .. " big ordinary moves have a mark")
+	if marksOnly and say then
+		local all = {}
+		for id, m in U.Big.marks() do
+			local ab = h.Abilities.byId[id]
+			table.insert(all, string.format("%-34s %-9s %-10s %-8s %-8s %-9s %-7s %d  %s", U.Big.crowd(ab), ab.element or "", if U.Big.road(ab) then "road" else "figure", m.own, m.fig, m.road, m.edge, m.v, id))
+		end
+		table.sort(all)
+		print(table.concat(all, "\n"))
+	end
 	if n == 0 then
 		fault("alike", "none", "found")
 	end

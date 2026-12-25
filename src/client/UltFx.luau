@@ -3042,7 +3042,7 @@ end
 -- what client/BigFx draws with
 function UltFx._kit(): any
 	return {
-		Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")), MOTIF = MOTIF, LAY = LAY,
+		Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities") :: any), MOTIF = MOTIF, LAY = LAY,
 		line = line, hoop = hoop, solid = solid, fill = fill, stroke = stroke, num = num, twist = twist, scene = scene, sector = sector, look = look, reach = UltFx.reach,
 		tell = tell, feet = feet, out3 = out3, round = round, flat = flat, side = side,
 	}
