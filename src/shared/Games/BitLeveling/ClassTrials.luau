@@ -14,6 +14,7 @@
 		}
 	  lead    how far past a typical Hunter of the rank it expects you to be (server/HunterLive/
 	          HunterPressure): a weaker build finds the same trial, not an easier one
+	  most    and how far at most: a better build than that is simply stronger than its trial
 	  hp, dmg a hall's foes', on top of the trial's
 	  goal    clear   everything in the hall falls
 	          duel    `foes` = how many stand up at a time, in turn
@@ -48,7 +49,7 @@ out.fighter = {
 		bossTitle = "Every Fighter who failed here is cut into its arm",
 		bossKind = "rune_sentinel",
 		bossScale = 2.6,
-		trial = { tier = 1, hp = 0.93, dmg = 2.6, lead = 2.35, most = 4.3, line = "No crowds in here. One foe at a time, and each one knows how to fight." },
+		trial = { tier = 1, hp = 0.95, dmg = 2.68, lead = 2.45, most = 4.3, line = "No crowds in here. One foe at a time, and each one knows how to fight." },
 		stages = {
 			{ name = "The First Rung", goal = "duel", foes = { 1, 1 }, hp = 4.4, dmg = 2.8, kind = "dragonkin_knight", rule = "answer", say = "It only opens after it swings. Slip the blow, then answer.", tip = "Don't trade. Wait for its swing, dodge or parry it, then strike: for three seconds everything lands in full." },
 			{ name = "The Second Rung", goal = "duel", foes = { 1, 1 }, hp = 4.4, dmg = 2.8, kind = "minotaur_champion", rule = "string", say = "Loose blows slide off. Only the end of a string gets through.", tip = "Three blows or more, then the last one counts. Don't stop halfway, and don't start one while it's swinging." },

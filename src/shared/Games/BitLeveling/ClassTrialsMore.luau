@@ -217,7 +217,7 @@ out.tanker = {
 		bossTitle = "It has knocked on every door in the city, and one didn't open",
 		bossKind = "colossus",
 		bossScale = 2.1,
-		trial = { tier = 3, hp = 0.87, dmg = 2.73, lead = 3.95, most = 7, line = "It happened once, in one night, on this street. Somebody has to stand where they stood." },
+		trial = { tier = 3, hp = 0.87, dmg = 2.85, lead = 3.95, most = 7, line = "It happened once, in one night, on this street. Somebody has to stand where they stood." },
 		stages = {
 			{ name = "The First Knock", goal = "guard", thing = "shelter", what = "The shelter", time = 38, alive = 5, bite = 3.5, dmg = 2.8, say = "There are children in that shelter. Nothing gets to it.", tip = "Taunt early. A foe that is looking at you isn't looking at the shelter." },
 			{ name = "The Big Ones", goal = "duel", foes = { 1, 1 }, hp = 3.9, dmg = 3.4, kind = "minotaur_champion", rule = "block", say = "Let them hit you. They open when they do.", tip = "Guard up, face it, and strike the moment it lands." },
@@ -246,7 +246,7 @@ out.ranger = {
 		bossTitle = "Four hundred hunts, and nobody has seen it twice",
 		bossKind = "duskcrown_stag",
 		bossScale = 2.4,
-		trial = { tier = 1, hp = 1.29, dmg = 2.01, lead = 1.8, most = 4.1, line = "There's a whole herd in there. You only want one of them." },
+		trial = { tier = 1, hp = 1.38, dmg = 2.12, lead = 1.8, most = 4.1, line = "There's a whole herd in there. You only want one of them." },
 		stages = {
 			{ name = "The Herd", goal = "marks", count = 8, gap = 11, alive = 6, hp = 1.4, dmg = 2.3, say = "Only the marked one. Fell another, and you lose one.", tip = "Move until nothing stands between you and the mark. Then shoot." },
 			{ name = "Downwind", goal = "duel", foes = { 1, 1 }, hp = 4.4, dmg = 2.8, kind = "dragonkin", rule = "far", say = "From twenty paces, or not at all.", tip = "Back away round the edge, never into a corner. Use your dodges to make room, not to flee." },
@@ -363,7 +363,7 @@ out.healer = {
 		bossTitle = "The one nobody could mend",
 		bossKind = "elder_treant",
 		bossScale = 2.5,
-		trial = { tier = 3, hp = 0.95, dmg = 4.77, lead = 3.95, most = 5, line = "Every Healer who ever came this far lost one. This is the one." },
+		trial = { tier = 3, hp = 0.95, dmg = 4.95, lead = 3.95, most = 5, line = "Every Healer who ever came this far lost one. This is the one." },
 		stages = {
 			{ name = "The Morning Round", goal = "tend", count = 4, time = 36, drain = 2.5, bite = 6, alive = 4, dmg = 2.2, say = "Four beds before breakfast.", tip = "Stand in the middle. One good heal is worth four small ones." },
 			{ name = "The Ones Who Refuse", goal = "duel", foes = { 1, 1 }, hp = 4.2, dmg = 2.7, kind = "dragonkin_flamecaller", rule = "gift", say = "They only open to somebody who gives first.", tip = "Heal, then strike. Don't heal and then wait." },
