@@ -5263,7 +5263,8 @@ function Dungeon.install(L: any)
         if inst.players[player]=="down" then return true end
         inst.players[player]="down"
         if inst.storyDef then D.classTrial.fell(inst,player) end
-        if #standing(inst)>0 then
+        -- (someone who can still help them up: another player, or the raid's own NPC party, Allies)
+        if #standing(inst)>0 or alliesUp(inst)>0 then
             G.onDown(inst,player)
             tell(inst)
             return true
@@ -7550,6 +7551,8 @@ function Dungeon.install(L: any)
                             end
                         end
                     end
+				elseif st == "down" and player.Parent then
+					downWaiting = true
 				end
 			end
 			-- (a Hunter down with the raid's NPC party still on its feet: they can still be

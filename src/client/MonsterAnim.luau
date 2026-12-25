@@ -729,8 +729,8 @@ local function animate(r: any, dt: number, t: number)
 				layer(pose, "ArmL", rx(wind * 0.6))
 			end
 		elseif st == "slam" then
-			layer(pose, "ArmR", rx(wind * 2.7 - strike * 0.4))
-			layer(pose, "ArmL", rx(wind * 2.7 - strike * 0.4))
+			layer(pose, "ArmR", rx(wind * 2.5 - strike * 0.4))
+			layer(pose, "ArmL", rx(wind * 2.5 - strike * 0.4))
 			layer(pose, "Torso", rx(wind * 0.15 - strike * 0.35))
 			layer(pose, "Body", pos(0, (wind * 0.3 - strike * 0.25) * s, 0))
 		elseif st == "claw" then

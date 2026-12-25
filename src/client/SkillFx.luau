@@ -1584,6 +1584,10 @@ function SkillFx.press(model: any, id: string?)
 		end
 		local at = (require(script.Parent:WaitForChild("WeaponFx")) :: any).muzzleOf(model) or root.Position + root.CFrame.LookVector * 1.6 + Vector3.new(0, 0.4, 0)
 		CombatFx.glowAt(at, CombatFx.palette(ab.element).core, 1.3 + (tonumber(ab.tier) or 1) * 0.12, 0.2, { bright = 2 })
+		if ctx.root and not ((tonumber(ab.cast) or 0) > 0) then
+			local p, look = root.Position, root.CFrame.LookVector
+			FxHands.press(info({ ability = ab.id, player = ctx.me, slot = ab.slot, at = { p.X, p.Y, p.Z }, dir = { look.X, 0, look.Z }, range = ab.range, radius = ab.radius }), 0.24)
+		end
 	end)
 end
 
