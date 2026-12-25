@@ -6261,8 +6261,8 @@ function Dungeon.install(L: any)
 		return left == 0 and not waiting
 	end
 
-	-- a Hunter freed: they fight on with you to the end of it (a room's cage, or the cage on the
-	-- other side of a fork a split party took)
+	-- a Hunter freed: they thank you and walk out (a room's cage, or the cage on the other side of a
+	-- fork a split party took)
 	local function freeCaptive(inst: any, room: any)
 		if room.captive then
 			local cap = room.captive
@@ -6274,25 +6274,29 @@ function Dungeon.install(L: any)
 				end)
 			end
 			if r and r.model and r.model.Parent and r.hum.Health > 0 then
-				local rank = math.clamp(inst.rank, 1, 6)
-				r.kind = "hunter"
-				r.fighter = true
-				r.dungeon = inst.id
-				r.rank = rank
-				r.hum.MaxHealth = ALLY_HP[rank]
-				r.hum.Health = ALLY_HP[rank] * 0.6
-				r.hum.WalkSpeed = 16
-				r.ally = { name = who.name, rank = rank, class = who.class, hp = 0, maxHp = ALLY_HP[rank], rescued = true }
-				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
+				-- (nobody comes along that you didn't ask: they hand over their potion, and walk out)
 				r.model:SetAttribute("Captive", nil)
-				r.model:SetAttribute("Ally", who.name)
-				r.model:SetAttribute("Rank", rank)
-				r.slot = if #(inst.allies or {}) % 2 == 0 then 6 else -6
-				inst.allies = inst.allies or {}
-				table.insert(inst.allies, r)
 				inst.rescued = (inst.rescued or 0) + 1
+				inst.freed = inst.freed or {}
+				table.insert(inst.freed, { name = who.name, class = who.class })
+				for _, p in standing(inst) do
+					local w = L.walking[p]
+					if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(p) then
+						w.potions = (w.potions or 0) + 1
+						pcall(function()
+							p.Character:SetAttribute("Potions", w.potions)
+						end)
+					end
+				end
 				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or r.model:GetPivot().Position) })
-				fxTo(inst, "story", { who = who.name, line = "I owe you one. I'll see this Gate through with you.", tone = "party" })
+				fxTo(inst, "story", { who = who.name, line = "Thank you. Take my potion, you need it more. I know the way out.", tone = "party" })
+				pcall(function()
+					r.hum.WalkSpeed = 15
+					r.hum:MoveTo(inst.layout.entry.Position)
+				end)
+				task.delay(5, function()
+					Npcs.removeResponder(r)
+				end)
 			end
 		end
 	end
@@ -7346,7 +7350,6 @@ function Dungeon.install(L: any)
 				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
 			end
 		end
-		-- a Hunter freed: they fight on with you to the end of it
 		freeCaptive(inst, room)
 		inst.state = "cleared"
 		if room.door then

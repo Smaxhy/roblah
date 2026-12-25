@@ -141,6 +141,17 @@ end
 People.setBring(life, 3, {})
 check(life.gd.bring == nil and names((enter())) == "", "Nobody, chosen again: nobody")
 
+-- someone you are close to (the bonds' part fills this list)
+People.bonded = function()
+	return { { key = "bond:7", name = "Sora Yeo", rank = 3, class = "healer", role = "your closest friend", rel = 7 } }
+end
+check(People.bringable(life, 3).list[1].key == "bond:7", "a person you are close to is first on the list")
+People.setBring(life, 3, { "bond:7" })
+local ib, bb2 = enter()
+check(names(ib) == "Sora Yeo" and bb2.allies[1].rel == 7, "and comes in when asked", names(ib))
+People.bonded = nil
+People.setBring(life, 3, {})
+
 print("4. a Gate another guild holds")
 life.gd.guild, life.gd.vice, life.career = "ironvale", nil, life.career
 local Map = Loader.require(env.server.HunterLive.Map)

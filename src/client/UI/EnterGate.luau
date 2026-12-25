@@ -1,7 +1,11 @@
 --[[
-	ENTER THE GATE: what the card says before you go in (BitLeveling; client/HunterLive's window).
+	ENTER THE GATE: the Gate's card, before you go in (BitLeveling; client/HunterLive opens it when
+	the server asks: server/HunterLive/GateAccess's raidChoice).
 
-		EnterGate.build(list, gate, bring, onBring)
+		EnterGate.open(gui, d, call, say, lends?)      d = { gate, bring, crew, alone }
+		EnterGate.build(list, gate, bring, onBring)    its lines alone
+
+	GO IN and WAIT FOR A FRIEND stay at the foot; the rest scrolls on a small screen.
 
 	gate  = { rank, danger, place, holder = { name, short, color, logo, mine }?, fee?, keep? }
 	bring = { max, guild, now = { key }, list = { { key, name, rank, class, role } } } or nil
@@ -130,6 +134,81 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 		api.press = press
 	end
 	return api
+end
+
+-- the window: closes itself after 35 seconds, when the server stops waiting for the answer
+function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (string, boolean?) -> (), lends: string?): any
+	local old = gui:FindFirstChild("RaidOptions")
+	if old then
+		old:Destroy()
+	end
+	local C = Theme.colors
+	local w = Kit.window({ parent = gui, name = "RaidOptions", title = "Enter the Gate", size = Vector2.new(480, if d.bring then 560 elseif d.alone then 380 else 480), zIndex = 90 })
+	local list = w.body
+	local bring: { string }? = nil
+	local function choose(mode: string, target: any)
+		w.close()
+		local r = call("raidChoice", { mode = mode, target = target, bring = bring })
+		if not r or not r.ok then
+			say((r and r.error) or "The Gate didn't open. Try again.", true)
+		elseif r.waiting then
+			say("Waiting for a teammate, 35 seconds")
+		end
+	end
+	if d.gate then
+		EnterGate.build(list, d.gate, d.bring, function(keys)
+			bring = keys
+		end)
+	end
+	if lends then
+		Kit.note(list, lends, 40)
+	end
+	local foot = w.foot(56)
+	local solo = Kit.button({ text = "GO IN", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 1, zIndex = foot.ZIndex + 1, parent = foot, onClick = function()
+		choose("solo")
+	end })
+	solo.Name = "GoIn"
+	if not d.alone then
+		-- (somebody else is here: a friend, a guildmate)
+		Kit.section(list, "OR WITH SOMEBODY HERE", 20)
+		Kit.note(list, "You all play on the hardest difficulty any of you has.", 21)
+		local function row(text: string, order: number, fn: () -> ())
+			Kit.button({ text = text, plain = true, textSize = 14, style = "secondary", size = UDim2.new(1, 0, 0, 44), order = order, zIndex = list.ZIndex + 1, parent = list, onClick = fn })
+		end
+		row("Wait for a guildmate", 22, function()
+			choose("guild")
+		end)
+		task.spawn(function()
+			local Players = game:GetService("Players")
+			local me = Players.LocalPlayer
+			local n = 0
+			for _, p in Players:GetPlayers() do
+				if p ~= me then
+					local ok, yes = pcall(function()
+						return me:IsFriendsWithAsync(p.UserId)
+					end)
+					if not w.frame.Parent then
+						return
+					end
+					if (ok and yes) or table.find(d.crew or {}, p.UserId) then
+						n += 1
+						row("Ask " .. p.DisplayName, 22 + n, function()
+							choose("friend", p.UserId)
+						end)
+					end
+				end
+			end
+			if n == 0 and w.frame.Parent then
+				Kit.note(list, "No friends or crew in this server right now.", 23, C.faint)
+			end
+		end)
+	end
+	task.delay(35, function()
+		if w.frame.Parent then
+			w.close()
+		end
+	end)
+	return w
 end
 
 return EnterGate

@@ -23,6 +23,8 @@
 	the guild says who will come: a Recruit one fellow member; a Member two; the Strike Team its
 	strikers too; an Officer the officers; a Vice Master the master. The Hunters a guild of yours
 	won in its wars (life.gw.roster) can always be asked.
+	People you are close to can be asked too: the bonds' part sets P.bonded(life, prank) -> { { key =
+	"bond:<relation>", name, rank, class, role, rel, look } }, and they come first on the list.
 		P.bringable(life, prank)  -> { list = { { key, name, rank, class, role } }, max }
 		P.setBring(life, prank, keys) -> the keys kept
 		P.brought(life, prank)    -> the keys chosen that can come today
@@ -285,6 +287,8 @@ local PARTS = {
 }
 P.MAX = 2
 
+P.bonded = nil :: any -- ((life, prank) -> { ... }: set by whoever keeps the bonds)
+
 local function recruitsOf(life: any): { any }
 	local gw = life and life.gw
 	return if type(gw) == "table" and type(gw.roster) == "table" then gw.roster else {}
@@ -302,6 +306,15 @@ function P.bringable(life: any, prank: number?): any
 	local function put(m: any)
 		table.insert(out, { key = m.key, name = m.name, rank = math.clamp(math.min(tonumber(m.rank) or 1, mine + 1), 1, 6), class = m.class or "fighter", role = m.role, part = m.part, src = m.src })
 	end
+	if P.bonded then
+		local ok, close = pcall(P.bonded, life, mine)
+		for _, m in (ok and type(close) == "table" and close) or {} do
+			if type(m) == "table" and type(m.key) == "string" and type(m.name) == "string" then
+				put({ key = m.key, name = m.name, rank = m.rank, class = m.class, role = m.role, part = "bond", src = m })
+			end
+		end
+	end
+	local bonds = #out > 0
 	for _, r in recruitsOf(life) do
 		put({ key = "won:" .. tostring(r.id), name = r.name, rank = r.rank, class = r.class, role = "won in a guild war", part = "won", src = r })
 	end
@@ -312,9 +325,12 @@ function P.bringable(life: any, prank: number?): any
 			end
 		end
 	end
-	-- the strongest first, the highest in the guild before the rest
+	-- the ones close to you, then the strongest, the highest in the guild before the rest
 	local order = { master = 1, officer = 2, won = 3, strike = 4, member = 5, recruit = 6 }
 	table.sort(out, function(a, b)
+		if (a.part == "bond") ~= (b.part == "bond") then
+			return a.part == "bond"
+		end
 		if a.rank ~= b.rank then
 			return a.rank > b.rank
 		end
@@ -325,7 +341,7 @@ function P.bringable(life: any, prank: number?): any
 		return a.key < b.key
 	end)
 	local recruits = #recruitsOf(life) > 0
-	return { list = out, max = if #out == 0 then 0 elseif place >= 2 or recruits then P.MAX else 1, guild = def and def.short or nil }
+	return { list = out, max = if #out == 0 then 0 elseif place >= 2 or recruits or bonds then P.MAX else 1, guild = def and def.short or nil }
 end
 
 -- the ones chosen who can come today, in the order they were chosen
@@ -381,14 +397,14 @@ function P.allies(life: any, prank: number?, hpByRank: { number }?, room: number
 			break
 		end
 		local hp = (hpByRank and hpByRank[m.rank]) or 100 * m.rank
-		local who = if m.part == "won" then nil else P.byKey(m.key)
-		local look = nil
+		local who = if m.part == "won" or m.part == "bond" then nil else P.byKey(m.key)
+		local look = if m.part == "bond" then m.src.look else nil
 		if who then
 			look = P.look(P.byId[who.guild], who)
 		end
 		table.insert(out, {
-			key = "ally:" .. (if m.src then tostring(m.src.id) else m.key), name = m.name, class = m.class, rank = m.rank, power = 0,
-			hp = hp, maxHp = hp, down = false, dealt = 0, healed = 0, blocked = 0, guildmate = true,
+			key = "ally:" .. (if m.part == "won" then tostring(m.src.id) else m.key), rel = if m.part == "bond" then m.src.rel else nil, name = m.name, class = m.class, rank = m.rank, power = 0,
+			hp = hp, maxHp = hp, down = false, dealt = 0, healed = 0, blocked = 0, guildmate = who ~= nil or m.part == "won",
 			recruit = if m.part == "won" then true else nil, from = m.src and m.src.from or nil, look = look,
 		})
 	end
