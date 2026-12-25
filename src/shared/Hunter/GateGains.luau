@@ -6,7 +6,8 @@
 
 		Gains.total(haul) -> { money, crystals, items }
 		Gains.key(haul) -> string          the same key: nothing came in between
-		Gains.empty(haul) -> boolean
+		Gains.empty(haul) -> boolean       nothing to carry out (going in is worth a few XP all the same)
+		Gains.nothing(haul) -> string      and that, in one line
 		Gains.lines(haul, money, levelOf?) -> { string }    one fact a line
 ]]
 local Gains = {}
@@ -28,7 +29,11 @@ function Gains.key(haul: any): string
 end
 function Gains.empty(haul: any): boolean
 	local t = Gains.total(haul)
-	return t.money <= 0 and t.crystals <= 0 and t.items == 0 and #((haul and haul.list) or {}) == 0 and Gains.xp(haul) == 0
+	return t.money == 0 and t.crystals <= 0 and t.items == 0 and #((haul and haul.list) or {}) == 0
+end
+function Gains.nothing(haul: any): string
+	local xp = Gains.xp(haul)
+	return if xp > 0 then string.format("Nothing to carry out of this one. +%d XP.", xp) else "Nothing from this one."
 end
 function Gains.lines(haul: any, money: (number) -> string, levelOf: ((number) -> number)?): { string }
 	local out: { string } = {}

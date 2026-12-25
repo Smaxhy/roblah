@@ -108,7 +108,7 @@ local function draw(d: any, done: () -> (), texts: { string }): any
 	if not haul then
 		line("None", "The Gate's list didn't come through. Everything you picked up is in your bag.", 3, { TextColor3 = C.text, TextSize = 14 })
 	elseif Gains.empty(haul) then
-		line("None", "Nothing from this one.", 3, { TextColor3 = C.text, TextSize = 14 })
+		line("None", Gains.nothing(haul), 3, { TextColor3 = C.text, TextSize = 14 })
 	else
 		-- (the grade was the plate's; here it's shown again only where there's room for it)
 		local clear = if d.clear and not short then table.clone(d.clear) else { bonus = d.clear and d.clear.bonus, streak = d.clear and d.clear.streak }
@@ -132,8 +132,8 @@ end
 local function plain(d: any, done: () -> ()): any
 	local gui = screen()
 	local lines = Gains.lines(d.haul, Format.moneyShort, level)
-	if #lines == 0 then
-		lines[1] = "Nothing from this one."
+	if Gains.empty(d.haul) then
+		lines = { Gains.nothing(d.haul) }
 	end
 	local box = Instance.new("TextButton")
 	box.Name = "Card"
@@ -161,6 +161,11 @@ function GateCard.show(d: any)
 	end
 	Notices.hold({
 		key = "gate|" .. tostring(d.id), title = "WHAT YOU GOT", text = table.concat(Gains.lines(d.haul, Format.moneyShort), "  ·  "),
+		-- (over the party's results, which are there again after it: yours first)
+		window = function(): boolean
+			local top = Layers.top()
+			return top ~= nil and top.kind ~= "results"
+		end,
 		draw = function(done, texts)
 			return GateCard.draw(d, done, texts)
 		end,

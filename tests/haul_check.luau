@@ -203,7 +203,7 @@ Rig.run(h, function()
 	-- ── WHAT YOU GOT ──
 	local pg = h.gui.Parent
 	local function screen(name: string): any
-		return pg:FindFirstChild(name)
+		return pg:FindFirstChild(name, true)
 	end
 	local function card(): any
 		local g = screen("GateCard")
@@ -220,6 +220,10 @@ Rig.run(h, function()
 			table.insert(out, root.Text)
 		end
 		return table.concat(out, " | ")
+	end
+	local function crystals(root: any): string?
+		local t = root and root:FindFirstChild("CRYSTALS", true)
+		return t and t.Value.Text
 	end
 	local function up(want: boolean, seconds: number): any
 		local t = 0
@@ -249,7 +253,8 @@ Rig.run(h, function()
 			chest = c
 		end
 	end
-	chest = chest or D.spawnChest(inst, inst.rooms[#inst.rooms], me.Character:GetPivot().Position, true)
+	local lay = inst.rooms[#inst.rooms].layout
+	chest = chest or D.spawnChest(inst, lay.center, lay.floorY, true)
 	local m1 = l.money
 	check(chest ~= nil and D.openChest(chest, me), "a chest opened with the plate already up")
 	h.wait(1.5)
@@ -262,7 +267,7 @@ Rig.run(h, function()
 	D.leave(me)
 	local c = up(true, 10)
 	check(c ~= nil and string.find(words(c), "WHAT YOU GOT", 1, true) ~= nil, "out by the exit with the plate still up: the card comes", words(c))
-	check(plate() ~= nil and #pg:GetDescendants() > 0 and c ~= nil and c.Haul.Pay.CRYSTALS.Value.Text == "+" .. clear.haul.crystals, "with the same numbers, at once", c and words(c))
+	check(plate() ~= nil and #pg:GetDescendants() > 0 and c ~= nil and crystals(c) == "+" .. clear.haul.crystals, "with the same numbers, at once", c and words(c))
 	local named = 0
 	for _, d in c and c:GetDescendants() or {} do
 		if d.Name == "Item" and d:FindFirstChild("Name", true) then
@@ -328,7 +333,7 @@ Rig.run(h, function()
 	print("5. however you leave")
 	D.leave(me)
 	c = up(true, 10)
-	check(c ~= nil and string.find(words(c), "You walked out", 1, true) ~= nil and c.Haul.Pay.CRYSTALS.Value.Text == "+5", "walking out early", words(c))
+	check(c ~= nil and string.find(words(c), "You walked out", 1, true) ~= nil and crystals(c) == "+5", "walking out early", words(c))
 	check(pg:FindFirstChild("Summary", true) == nil, "one card, not two")
 	look("out")
 	press(card(), "Ok")
@@ -338,7 +343,7 @@ Rig.run(h, function()
 	h.wait(2)
 	D.leave(me)
 	c = up(true, 10)
-	check(c ~= nil and string.find(words(c), "Nothing from this one.", 1, true) ~= nil, "with nothing: it says so in one line", words(c))
+	check(c ~= nil and string.find(words(c), "Nothing to carry out of this one.", 1, true) ~= nil, "with nothing: it says so in one line", words(c))
 	press(card(), "Ok")
 	h.wait(1)
 
@@ -347,26 +352,7 @@ Rig.run(h, function()
 	Forge.gain(l, 4)
 	D.finish(inst, "lost")
 	c = up(true, 25)
-	check(l.alive and c ~= nil and string.find(words(c), "You fell, and lived", 1, true) ~= nil and c.Haul.Pay.CRYSTALS.Value.Text == "+4", "a Gate lost and lived through", words(c))
-	press(card(), "Ok")
-	h.wait(1)
-
-	-- (another Hunter still fighting in there: somebody with a body, and no screen of their own)
-	inst = enter(1)
-	h.wait(2)
-	Forge.gain(l, 6)
-	local other: any = { Parent = true, UserId = 77, Name = "Bora", DisplayName = "Bora" }
-	other.Character = { FindFirstChildOfClass = function() return { Health = 100, MaxHealth = 100 } end, FindFirstChild = function() return nil end, GetAttribute = function() return nil end, PrimaryPart = nil }
-	inst.players[other], inst.host, inst.everN = "in", other, 2
-	local okG, errG = pcall(D.leave, me)
-	inst.players[other] = nil
-	c = up(true, 3)
-	local mates = pg:FindFirstChild("Summary", true)
-	if mates and not c then
-		press(mates, "Continue") -- (everybody's own numbers, first)
-		c = up(true, 5)
-	end
-	check(c ~= nil and c.Haul.Pay.CRYSTALS.Value.Text == "+6", "pulled out of a group that fights on", (if okG then "" else tostring(errG)) .. words(c))
+	check(l.alive and c ~= nil and string.find(words(c), "You fell, and lived", 1, true) ~= nil and crystals(c) == "+4", "a Gate lost and lived through", words(c))
 	press(card(), "Ok")
 	h.wait(1)
 
@@ -401,27 +387,85 @@ Rig.run(h, function()
 	print("7. the plate and the scene")
 	inst = enter(1)
 	h.wait(2)
+	-- (the rig has no camera to film with: the scene is said to be on, for as long as one lasts)
+	local showing = Scenes.showing
+	Scenes.showing = function()
+		return true
+	end
 	D.finish(inst, "won")
-	local early, over, seenAt = false, false, nil
-	for _ = 1, 100 do
-		h.wait(0.1)
-		local on, there = Scenes.showing(), pg:FindFirstChild("Summary", true)
-		over = over or on
-		if on and there then
-			early = true
-		elseif there and not seenAt then
-			local pay = there:FindFirstChild("Pay", true)
-			seenAt = pay and pay.CRYSTALS.Value.Text
+	h.wait(2)
+	check(pg:FindFirstChild("Summary", true) == nil, "GATE CLEARED plays first, with no plate behind it")
+	Scenes.showing = showing
+	h.wait(0.3)
+	local g = pg:FindFirstChild("Summary", true)
+	local host = g and g:FindFirstAncestorOfClass("ScreenGui")
+	local pay = g and g:FindFirstChild("Pay", true)
+	check(host ~= nil and host.Enabled and g.Visible and pay ~= nil and pay.CRYSTALS.Value.Text == "+0", "then the plate, on a screen that is on, from its first number", pay and pay.CRYSTALS.Value.Text)
+	h.wait(5)
+	-- walking into the light that leads out, no key: the same card
+	press(g, "Continue")
+	Forge.gain(l, 9)
+	h.wait(1)
+	local light = inst.lights and inst.lights[1]
+	if light then
+		me.Character:PivotTo(CF.new(light.at + V3.new(14, 3, 0)))
+		h.wait(0.8)
+		me.Character:PivotTo(CF.new(light.at + V3.new(0, 3, 0)))
+	end
+	c = up(true, 12)
+	check(light ~= nil and D.of(me) == nil and c ~= nil and string.find(words(c), "Cleared", 1, true) ~= nil and crystals(c) == "+" .. inst.clears[me].haul.crystals, "out by walking into the light, with more since the plate was read", (light and "" or "no light ") .. words(c))
+	press(card(), "Ok")
+	h.wait(1)
+
+	print("8. from one Gate straight into the next")
+	inst = enter(1)
+	h.wait(2)
+	Forge.gain(l, 11)
+	S.HunterLive.spawn({ rank = 1 })
+	D.finish(inst, "won")
+	h.wait(2)
+	light = inst.lights and inst.lights[2]
+	if light then
+		me.Character:PivotTo(CF.new(light.at + V3.new(14, 3, 0)))
+		h.wait(0.8)
+		me.Character:PivotTo(CF.new(light.at + V3.new(0, 3, 0)))
+	end
+	local first = inst
+	for _ = 1, 40 do
+		h.wait(0.25)
+		inst = D.of(me)
+		if inst and inst ~= first then
 			break
 		end
 	end
-	check(over and not early, "GATE CLEARED plays first, with no plate behind it", if over then "both at once" else "no scene")
-	local g = pg:FindFirstChild("Summary", true)
-	local host = g and g:FindFirstAncestorOfClass("ScreenGui")
-	check(seenAt ~= nil and host ~= nil and host.Enabled and g.Visible and seenAt == "0", "then the plate, on a screen that is on, from its first number", tostring(seenAt))
+	check(light ~= nil and inst ~= nil and inst ~= first and card() == nil, "in the next Gate, with nothing over the fight", light and tostring(inst and inst.id) .. " " .. words(card()) or "no light")
+	h.wait(1)
 	D.leave(me)
-	up(true, 10)
+	c = up(true, 10)
+	check(string.find(words(c), "Cleared", 1, true) ~= nil, "outside: the first one's card", words(c))
 	press(card(), "Ok")
+	h.wait(2)
+	c = up(true, 5)
+	check(string.find(words(c), "You walked out", 1, true) ~= nil, "and then the second's", words(c))
+	press(card(), "Ok")
+	h.wait(1)
+
+	print("9. leaving a group that fights on")
+	-- (another Hunter still fighting in there: somebody with a body, and no screen of their own)
+	inst = enter(1)
+	h.wait(2)
+	Forge.gain(l, 6)
+	local other: any = { Parent = true, UserId = 77, Name = "Bora", DisplayName = "Bora" }
+	other.Character = { FindFirstChildOfClass = function() return { Health = 100, MaxHealth = 100 } end, FindFirstChild = function() return nil end, GetAttribute = function() return nil end, PrimaryPart = nil }
+	inst.players[other], inst.host, inst.everN = "in", other, 2
+	inst.hostLife, l.battle = { id = "bora", alive = true, battle = inst.battle }, nil -- (the fight is on their life)
+	local okG, errG = pcall(D.leave, me)
+	inst.players[other] = nil
+	c = up(true, 10)
+	check(c ~= nil and crystals(c) == "+6", "pulled out of a group that fights on", (if okG then "" else tostring(errG)) .. words(c))
+	press(card(), "Ok")
+	local mates = pg:FindFirstChild("Summary", true)
+	check(mates ~= nil and mates.Visible and press(mates, "Continue"), "and after it everybody's own numbers")
 	h.wait(1)
 	l.clears.streak = 4
 	S.HunterLive.spawn({ rank = 1 })

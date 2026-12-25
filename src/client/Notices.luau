@@ -73,6 +73,7 @@ local line: any = nil -- the fight's line: { m, rank, at, untilT }
 local nextLine: any = nil
 local running = false
 local held: any = nil -- { n, card }: the card that waits for an answer
+local after: { any } = {} -- (and those behind it: straight from one Gate into the next, twice)
 
 Notices.log = {} :: { any } -- newest first: { title, text, tone, at, count, new }
 Notices.unread = 0
@@ -413,6 +414,7 @@ end
 function Notices.reset()
 	Notices.clear()
 	held = nil
+	table.clear(after)
 	table.clear(places)
 	table.clear(Notices.log)
 	Notices.unread = 0
@@ -571,18 +573,23 @@ local function sum()
 end
 
 -- ── the card that waits for an answer ──
--- { key, draw(done, texts) -> { close, alive }, plain(done, texts) -> the same, simpler, title, text }
+-- { key, draw(done, texts) -> { close, alive }, plain(done, texts) -> the same, simpler, title, text,
+--   window? = () -> boolean: is a window in its way }
 function Notices.hold(n: any)
-	if held and held.card then
-		pcall(held.card.close)
-	end
 	-- (what the fight brought and nothing has shown yet: its words go on the card, the rest is on it)
 	local texts = {}
 	for _, t in (bag and bag.texts) or {} do
 		table.insert(texts, t.text)
 	end
 	bag = nil
-	held = { n = n, texts = texts }
+	if held then
+		table.insert(after, { n = n, texts = texts })
+		if #after > 3 then
+			table.remove(after, 1)
+		end
+	else
+		held = { n = n, texts = texts }
+	end
 	ensure()
 end
 function Notices.holding(): any
@@ -597,12 +604,19 @@ local function holdStep()
 		end
 		h.card = nil -- (its screen went without an answer: it comes back)
 	end
-	if any(busy) or Notices.fighting() then
+	for name, fn in busy do
+		-- (what counts as a window in its way is the card's own word: n.window)
+		local ok, v = pcall(if name == "window" and h.n.window then h.n.window else fn)
+		if ok and v == true then
+			return
+		end
+	end
+	if Notices.fighting() then
 		return
 	end
 	local function done()
 		if held == h then
-			held = nil
+			held = table.remove(after, 1)
 			freeAt = clock() + Notices.GAP
 		end
 		if h.card then
@@ -621,7 +635,7 @@ local function holdStep()
 		end
 	end
 	-- (neither: the same facts as an ordinary card)
-	held = nil
+	held = table.remove(after, 1)
 	Notices.send({ level = "important", tone = "good", key = h.n.key, title = h.n.title, text = h.n.text, hold = 20 })
 end
 

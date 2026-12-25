@@ -1374,7 +1374,9 @@ function HunterLive.start(opts: any?)
 		onAction = function(action: string, data: any?)
 			hudAction(action, data)
 		end,
-		scene = Cinematics.showing,
+		scene = function(): boolean
+			return Cinematics.showing()
+		end,
 	})
 	HunterLive.hud = hud
 	local function relayout()

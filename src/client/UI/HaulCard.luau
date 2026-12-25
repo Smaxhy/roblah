@@ -276,7 +276,7 @@ function HaulCard.plain(parent: Instance, clear: any, o: any): any
 	local Gains = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.GateGains)
 	local lines = Gains.lines(clear and clear.haul, Format.moneyShort, levelOf)
 	if #lines == 0 then
-		lines[1] = "Nothing from this Gate."
+		lines[1] = Gains.nothing(clear and clear.haul)
 	end
 	local l = Instance.new("TextLabel")
 	l.Name = "Plain"

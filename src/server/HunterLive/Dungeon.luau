@@ -5166,6 +5166,11 @@ function Dungeon.install(L: any)
 			end
 			-- still standing in a Gate that is over: they leave it for the next one
 			was = wasWalking[player]
+			-- (straight on to the next one: the card for this one waits for them outside)
+			local card = gotCard(old, player)
+			if card then
+				L.event:FireClient(player, card)
+			end
 			old.players[player] = nil
 			byPlayer[player] = nil
 			if next(old.players) == nil then
