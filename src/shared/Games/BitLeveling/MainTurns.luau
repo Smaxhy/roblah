@@ -105,7 +105,7 @@ return {
 			{ "truth", "You told her all of it {at}, the knock too. She thanked you." },
 			{ "moon", "You went to Moon first {at}. He came to her himself, the week after." },
 		} },
-		why = { truth = "you had all of it cut in the stone", rule = "there's a Cha rule now", ten = "you told her to let go" },
+		why = { truth = "you had all of it cut in the stone", rule = "you got them the Cha rule", ten = "you told her to let go" },
 	},
 
 	hours = {
@@ -287,7 +287,7 @@ return {
 			{ "ha", "You asked her to come in with you {at}. She's still got the boots on." },
 			{ "sure", "You told her you'd all come back out, {at}. It's on her cuff." },
 		} },
-		why = { team = "Room Nine was your class", school = "you taught the class nobody wanted", home = "you taught the baker" },
+		why = { team = "you taught Room Nine", school = "you taught the class nobody wanted", home = "you taught the baker" },
 	},
 
 	-- ── MainData_3 ──
@@ -354,7 +354,7 @@ return {
 			{ "lend", "You said lend them {at}. She's done the sum on every tablecloth in the city." },
 			{ "mended", "You said it shouldn't be a lie, {at}. It says MENDED on the box." },
 		} },
-		why = { library = "you told her to lend them", yours = "it's your name on the stamp", yul = "you gave Yul a chance", bird = "you put the gold bird back" },
+		why = { library = "you told her to lend them", yours = "you put your own name on the stamp", yul = "you gave Yul a chance", bird = "you put the gold bird back" },
 	},
 	map = {
 		["2"] = {
@@ -397,7 +397,7 @@ return {
 			{ "cake", "You had Mr Do bring cake {at}. He's hardly left." },
 			{ "sheet", "You were paid half for that sheet {at}. It's still in the drawer, face down." },
 		} },
-		why = { light = "not one doorstep was moved", open = "you let everyone in", drill = "they drilled it, and you'd said yes" },
+		why = { light = "you didn't let them move one doorstep", open = "you let everyone in", drill = "you said yes, and they drilled it" },
 	},
 	carry = {
 		["2"] = {
