@@ -622,6 +622,7 @@ end
 local queue = {}
 local warnings = {}
 local fakeNow = 1000
+local waits, waitedAt = 0, 0
 Loader.globals = {
 	Instance = { new = function(className, parent)
 		local r = I.new(className)
@@ -653,7 +654,17 @@ Loader.globals = {
 		delay = function(t, f, ...)
 			table.insert(queue, { t = fakeNow + t, f = f, args = table.pack(...) })
 		end,
-		wait = function()
+		wait = function(n)
+			-- (work runs in one go here, so a wait takes no time; but a loop that waits for something, again
+			-- and again at one moment, gets its time, and so comes to its own end)
+			if waitedAt ~= fakeNow then
+				waitedAt, waits = fakeNow, 0
+			end
+			waits += 1
+			if waits > 50 then
+				fakeNow += math.max(tonumber(n) or 0, 1 / 60)
+				waitedAt = fakeNow
+			end
 			return 0
 		end,
 	},

@@ -1656,6 +1656,8 @@ function HunterLive.install(S)
 			pcall(WeaponModels.enchant, model, item.enchants)
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+		-- (what bumps into the world is an upright box: a roll no longer turns the torso through the floor)
+		require(hunter:WaitForChild("Steady")).body(model)
 		PW.sync(session)
 		hum.MaxHealth = PW.health(session) -- (rank, Vitality, stars, what's worn, the upgrade: Hunter/Scaling)
         local ratio=math.clamp((life.stats[sim.vital] or sim:maxHealthOf(life))/math.max(1,sim:maxHealthOf(life)),.01,1)
@@ -2229,7 +2231,9 @@ function HunterLive.install(S)
         if w and m and not m.player then
             if now - (w.lastMonsterHit or -10) < 0.48 then return 0 end
             if amount > 0 then w.lastMonsterHit = now end
-            amount = math.min(amount, math.ceil(h.MaxHealth * Scaling.oneBlow(m.rank))) -- (nobody at full Health falls to one)
+            -- (nobody at full Health falls to one; a guard up takes its share off a killing string's bite too)
+            local bite = m.bite and m.bite * (if blocked then (if tanker then 0.35 else 0.5) else 1) * math.max(0.5, guardOf(victim))
+            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank))))
         end
 		-- (a counter, a shell, a plate: server/HunterLive/Plays)
 		if PW.plays and m and amount > 0 then
@@ -2363,6 +2367,7 @@ function HunterLive.install(S)
 		end
 		return out
 	end
+	local FoeBody = require(hunter:WaitForChild("FoeBody")) -- (a big body is hit where it is, not only at its middle)
 	local function monstersIn(center: Vector3, radius: number): { any }
 		if S.testing then
 			S.testing.area("circle", center, radius)
@@ -2372,7 +2377,8 @@ function HunterLive.install(S)
 			local mp = monsterPos(m)
 			if mp then
 				local off = mp - center
-				if Vector3.new(off.X, 0, off.Z).Magnitude < radius + m.def.size * 2 and math.abs(off.Y) < radius + 10 then
+				local gap, over = FoeBody.off(m, center)
+				if (Vector3.new(off.X, 0, off.Z).Magnitude < radius + m.def.size * 2 or gap < radius + 1) and over < radius + 8 then
 					table.insert(out, m)
 				end
 			end
@@ -2387,6 +2393,10 @@ function HunterLive.install(S)
 			if mp and not (skip and skip[m]) then
 				local off = mp - pos
 				local d = off.Magnitude
+				local gap, over = FoeBody.off(m, pos)
+				if d >= range + m.def.size * 2 and over < range then
+					d = gap + over -- (its middle is out of reach and its body isn't)
+				end
 				if d < range + m.def.size * 2 and d < bd and (d < 4 or look:Dot(flat(off)) > dot) then
 					best, bd = m, d
 				end
@@ -2405,7 +2415,8 @@ function HunterLive.install(S)
 			if mp then
 				local rel = Vector3.new(mp.X - pos.X, 0, mp.Z - pos.Z)
 				local t = rel:Dot(dir)
-				if t > -2 and t < length + m.def.size * 2 and (rel - dir * t).Magnitude < width + m.def.size * 1.5 then
+				local deep, wide = FoeBody.across(m, dir), FoeBody.across(m, Vector3.new(-dir.Z, 0, dir.X))
+				if t > -2 - deep and t < length + math.max(m.def.size * 2, deep) and (rel - dir * t).Magnitude < width + math.max(m.def.size * 1.5, wide) then
 					table.insert(out, m)
 				end
 			end
@@ -3275,6 +3286,45 @@ function HunterLive.install(S)
 		mine[key] = now
 		event:FireClient(player, { denied = { key = key, text = text } })
 	end
+	-- (A PRESS IS NEVER LOST. The body has already drawn back when the key's word gets here, so a move that
+	-- can't start this instant, because another is still being cast or you reel, waits its turn and goes
+	-- off the moment you are free. When it can't at all, its button is given back at once)
+	local Held = { KEEP = 1.3, next = {} :: { [Player]: any }, cast = nil :: any, since = nil :: number? }
+	function Held.back(player: Player, slot: string, left: number?)
+		event:FireClient(player, { cooldown = { slot = slot, left = math.max(0, left or 0) } })
+	end
+	function Held.press(player: Player, slot: string, aim: any, free: number)
+		local now = os.clock()
+		local was = Held.next[player]
+		if was and was.slot ~= slot then
+			Held.back(player, was.slot)
+		end
+		local since = Held.since or now -- (a press that has waited already goes on waiting, not from the start)
+		if free - since > Held.KEEP or now - since > Held.KEEP then
+			Held.next[player] = nil
+			Held.back(player, slot)
+			return
+		end
+		local mine = { slot = slot, aim = aim, since = since }
+		Held.next[player] = mine
+		task.delay(math.max(0, free - now) + 0.02, function()
+			if Held.next[player] ~= mine then
+				return -- (another was pressed since)
+			end
+			Held.next[player] = nil
+			local session = S.sessions[player]
+			if not session or not walking[player] or not player.Parent then
+				return
+			end
+			casterNow, Held.since = player, mine.since
+			local ok, err = pcall(Held.cast, player, session, slot, aim)
+			casterNow, Held.since = nil, nil
+			if not ok then
+				warn("[HunterLive] a held move: " .. tostring(err))
+				Held.back(player, slot)
+			end
+		end)
+	end
 	local function castAbility(player: Player, session: any, slot: string, aim: any)
 		local life = lifeOf(session)
 		local class = classOf(life)
@@ -3290,10 +3340,12 @@ function HunterLive.install(S)
 			return
 		end
 		if Ar and not Ar.canAct(player) then
+			Held.back(player, slot)
 			return -- (the count isn't done, the duel is over, or they're reeling from a parry)
 		end
 		if not canMove(player) then
-			return -- (stunned)
+			Held.press(player, slot, aim, (walking[player] and walking[player].stunUntil or 0)) -- (stunned)
+			return
 		end
 		-- off cooldown (checked first: it's cheap), not spammed, then the move in that slot, if
 		-- this Hunter can use it (class, skill, rank), with the mana for it
@@ -3305,7 +3357,13 @@ function HunterLive.install(S)
 		if PW.plays and PW.plays.again(player, slot, aim) then
 			return
 		end
-		if (cool[slot] or 0) > now0 or now0 - (cool._last or 0) < 0.15 or (cool._castUntil or 0) > now0 then
+		if (cool[slot] or 0) > now0 + 0.12 then
+			Held.back(player, slot, cool[slot] - now0) -- (its real time left, whatever the screen guessed)
+			return
+		end
+		local free = math.max(cool[slot] or 0, (cool._last or 0) + 0.15, cool._castUntil or 0)
+		if free > now0 then
+			Held.press(player, slot, aim, free)
 			return
 		end
 		cool._last = now0
@@ -3317,11 +3375,13 @@ function HunterLive.install(S)
 		local ab = tried or id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
+			Held.back(player, slot)
 			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
 			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
+			Held.back(player, slot)
 			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
 			return
 		end
@@ -4244,6 +4304,7 @@ function HunterLive.install(S)
 			perform()
 		end
 	end
+	Held.cast = castAbility
 
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
@@ -4318,7 +4379,7 @@ function HunterLive.install(S)
 					local rest = life and P and P.wakeInGate(life)
 					if rest and PW.playHelpers.addBuff then
 						PW.playHelpers.addBuff(player, { dmg = rest.dmg }, rest.seconds)
-						S.pushTo(player, { toast = "Well rested: +5% damage for three minutes." })
+						S.pushTo(player, { toast = rest.say })
 					end
 				end,
 				-- (a life that ended in there: YOU DIED, then the life's own end)
@@ -5219,6 +5280,7 @@ function HunterLive.install(S)
 					-- (a line as wide as its width), a mace short and wide, a plunge all round
 					-- (strings) an ender has its own: all round, a splash where the shot lands, a line
 					local reaches
+					local bodyGap, bodyOver = FoeBody.off(m, root.Position)
 					if plunge then
 						reaches = off.Magnitude < 10 + m.def.size * 2
 					elseif ranged and not close then
@@ -5241,6 +5303,10 @@ function HunterLive.install(S)
 						reaches = off.Magnitude < hbReach + (m.bulk or m.def.size) * 2 and (off.Magnitude < 3 + m.def.size or look:Dot(flat(off)) > (move.arc or 0.2))
 					else
 						reaches = WeaponGrips.inReach(gripFamily, true, off, look, m.bulk or m.def.size)
+					end
+					-- (right up against its side, facing it: its middle may be far off and to one side)
+					if not reaches and (not ranged or close) and not plunge then
+						reaches = bodyGap < hbReach and bodyOver < 4 and (bodyGap < 1.5 or look:Dot(flat(off)) > 0.35)
 					end
 					-- (an air blow only finds what is up there, or right in front)
 					if reaches then
@@ -6535,6 +6601,7 @@ function HunterLive.install(S)
 			PW.plays.clear(player)
 		end
 		PW.traits.clear(player)
+		Held.next[player] = nil
 		cools[player] = nil
 		manas[player] = nil
 	end)

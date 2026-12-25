@@ -687,8 +687,9 @@ START.drain = function(m, sp, tgt, ctx)
 		end
 		fx(ctx, { what = "beam", at = v3(headPos(m)), to = v3(p), t = 0.9, c = sp.c })
 		strike(m, tgt, sp.mult, ctx, sp)
-		MonsterAI.mend(m, m.def.dmg * sp.mult * sp.heal / math.max(1, m.hum.MaxHealth), true)
-		fx(ctx, { what = "heal", at = v3((m.model.PrimaryPart :: BasePart).CFrame.Position), c = sp.c })
+		if MonsterAI.mend(m, m.def.dmg * sp.mult * sp.heal / math.max(1, m.hum.MaxHealth), true) > 0 then
+			fx(ctx, { what = "heal", at = v3((m.model.PrimaryPart :: BasePart).CFrame.Position), c = sp.c })
+		end
 		done(m, sp)
 	end)
 end
@@ -762,9 +763,9 @@ local function mostHurt(m: any, radius: number, ctx: any): any?
 end
 -- A MEND IS A SHARE OF ITS OWN FULL HEALTH, and a boss has twenty to eighty times an ordinary
 -- monster's: a goblin shaman gave its chief back 490 at a time, more than a new Hunter deals between
--- two of them, and the fight never ended. On a boss, a mid-boss or an elite a mend is small, and all
--- of them together only ever give back so much of one fight
-MonsterAI.MEND = { boss = { each = 0.02, all = 0.1 }, mid = { each = 0.04, all = 0.15 }, elite = { each = 0.08, all = 0.3 } }
+-- two of them, and the fight never ended. (The owner: "they keep healing".) What you take off a boss or
+-- a mid-boss stays off, whatever would mend it; an elite gets a little back, once
+MonsterAI.MEND = { boss = { each = 0, all = 0 }, mid = { each = 0, all = 0 }, elite = { each = 0.05, all = 0.15 } }
 -- own: its own doing (a blow that drains, flesh that grows back, a moment it won): a boss or a
 -- mid-boss has the same limit over the whole fight, only not a mend at a time
 function MonsterAI.mend(who: any, share: number, own: boolean?): number
@@ -1193,7 +1194,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	local T = MonsterAI.TACTICS
 	local fam = tostring(def.family or "")
 	if RETREATS[def.beh] or string.find(fam, "beast", 1, true) or string.find(fam, "wolves", 1, true) then
-		if not m.boss and not m.elite and not m.retreated and m.hum.Health > 0 and m.hum.Health < m.hum.MaxHealth * T.retreatAt then
+		if not m.boss and not m.mid and not m.elite and not m.retreated and m.hum.Health > 0 and m.hum.Health < m.hum.MaxHealth * T.retreatAt then
 			m.retreated = true
 			m.retreatUntil = now + T.retreatFor
 			m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * T.retreatHeal)

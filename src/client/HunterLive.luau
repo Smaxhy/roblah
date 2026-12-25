@@ -1249,6 +1249,8 @@ function HunterLive.start(opts: any?)
 	end)
 	player.CharacterAdded:Connect(function(ch)
 		if ch:WaitForChild("Humanoid", 5) and ch:WaitForChild("HumanoidRootPart",5) and ch==player.Character then
+			-- (never tripped over: Hunter/Steady. The states are this computer's to set, it moves the body)
+			require(Hunter:WaitForChild("Steady")).states(ch:FindFirstChildOfClass("Humanoid"))
 			task.spawn(animateCharacter, ch)
 			if HunterLive.walking then
 				task.defer(function()

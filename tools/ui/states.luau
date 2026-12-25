@@ -102,6 +102,13 @@ function States.together(h, trading: boolean)
 end
 
 -- the fight goes on: both sides whole again, so no picture of it ends it
+-- (why there is no fight any more: said in the assert)
+function States.why(h): string
+	local life = h.serverLife()
+	local d = life and life.battleDone
+	local list = h.has("FightView") and "the screen still shows it" or "no fight on the screen"
+	return string.format("%s, %s, %d of %d HP, turns %s, %s", tostring(d and d.outcome), if life and life.alive then "alive" else "dead", life and life.stats.vitality or -1, life and life.maxHealth or 0, tostring(d and d.turns), list)
+end
 function States.fresh(h)
 	local life = h.serverLife()
 	local b = life and life.battle
@@ -132,7 +139,7 @@ function States.bossMoment(h, family: string, phase: number, tip: string?)
 	local S = h.S
 	local sim = S.sim
 	local life = h.serverLife()
-	h.assert(life and life.battle, "the fight is over")
+	h.assert(life and life.battle, "the fight is over: " .. States.why(h))
 	local FightTurns = h.require(h.sharedRoot.Engine.FightTurns)
 	local spec = FightTurns.gameFor(family, phase, { rng = 4242 })
 	if tip then
@@ -2234,6 +2241,9 @@ local STATES = {
 				local S = h.S
 				local life = h.serverLife()
 				life.battle, life.battleWith, life.battleDone, life.pending = nil, nil, nil, nil
+				-- (a Red Gate walked out of in a picture before this one keeps a seat for you: the
+				-- server clears it a second later, and the fight you are in with it)
+				life.redSeat = nil
 				local id = "orc_warlord"
 				local _, why = S.Engine.Battle.begin(S.sim, life, id, { title = S.Engine.Battle.def(S.sim, id).name })
 				h.assert(life.battle, "the fight won't start: " .. tostring(why))
@@ -2243,7 +2253,7 @@ local STATES = {
 			end
 			h.wait(1.5)
 			h.assert(h.has(if States.pack == "BitLeveling" then "FightView" else "BattleView"), "no battle screen")
-			h.assert(h.serverLife().battle ~= nil, "a fight on the screen that the server doesn't have")
+			h.assert(h.serverLife().battle ~= nil, "a fight on the screen that the server doesn't have: " .. States.why(h))
 		end,
 	},
 	{
@@ -2316,7 +2326,7 @@ local STATES = {
 			local sim = h.S.sim
 			local life = h.serverLife()
 			local b = life and life.battle
-			h.assert(b ~= nil, "the fight is over")
+			h.assert(b ~= nil, "the fight is over: " .. States.why(h))
 			local def = sim.pack.bosses[b.boss]
 			local mark = def.phases[b.phase] and def.phases[b.phase].at or 0.35
 			b.hp = math.floor(b.maxHp * mark) + 1
@@ -2378,7 +2388,7 @@ local STATES = {
 			end, 16, "the boss moment didn't end")
 			local life = h.serverLife()
 			local b = life and life.battle
-			h.assert(b ~= nil, "the fight is over")
+			h.assert(b ~= nil, "the fight is over: " .. States.why(h))
 			b.hp = 1
 			b.game = nil
 			h.assert(h.press("Act_attack"), "no ATTACK")
@@ -3209,6 +3219,10 @@ local STATES = {
 			for _ = 1, 12 do
 				A.kill(life, 3)
 			end
+			local bag = h.S.sim.pack.estate.Crafting.bag(life)
+			bag.ember[1] += 4
+			bag.frost[1] += 2
+			bag.storm[2] += 1
 			h.pushLife()
 			h.wait(1.2)
 			local UI = h.ui("AssociationUI")
@@ -3248,6 +3262,48 @@ local STATES = {
 			h.assert(h.press("Tab_quests"), "no QUESTS tab")
 			h.wait(0.5)
 			h.assert(h.findText("CRYSTAL QUESTS") ~= nil, "no quests")
+		end,
+	},
+	{
+		name = "association-jobs",
+		note = "The Hunter Association, JOBS: the missions board, a card for each job, what it pays, and the ones a later licence opens.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_jobs"), "no JOBS tab")
+			h.wait(0.8)
+			h.assert(h.has("Take"), "no job to take")
+		end,
+	},
+	{
+		name = "association-licences",
+		note = "The Hunter Association, JOBS, Licences: the exams, how near your reputation is, and what each opens.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_exams"), "no Licences part")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "association-sponsors",
+		note = "The Hunter Association, JOBS, Sponsors: who pays you to wear their name, and the Hunter you can hire.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Part_sponsors"), "no Sponsors part")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "association-tiers",
+		note = "The Hunter Association, STANDING with its more opened: the tiers, the branch and its rule.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_standing"), "no STANDING tab")
+			h.wait(0.4)
+			h.assert(h.press("More"), "no more")
+			h.wait(0.5)
+			h.assert(h.findText("THE TIERS") ~= nil, "no tiers")
+			local win = h.realPlayerGui:FindFirstChild("UiShotOverlay"):FindFirstChild("Association")
+			win.Body.CanvasPosition = Vector2.new(0, 760)
 		end,
 		after = function(h)
 			pcall(function()
@@ -3292,6 +3348,7 @@ local STATES = {
 		run = function(h)
 			h.assert(h.press("Lot_cafe"), "the cafe can't be pressed")
 			h.wait(0.5)
+			h.assert(h.has("Step_1") and h.has("Step_2"), "its steps don't stand side by side")
 			h.assert(h.has("GoThere") and h.has("Fix") and h.has("Answer_1a") and h.has("Plan_high"), "something is missing on its page")
 		end,
 	},
@@ -3340,21 +3397,46 @@ local STATES = {
 		end,
 	},
 	{
-		name = "places-look",
-		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		name = "places-living",
+		note = "MY PLACES, home, BUILDING: what living here gives you, a line each, and what the next home up would make of it.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.press("Never")
 			h.wait(0.3)
+			h.assert(h.has("Gives_rest") and h.has("Gives_family") and h.has("Gives_stats"), "what a home gives isn't said")
+			local at = h.find("Gives_rest")
+			local list = at.Parent
+			while list and not list:IsA("ScrollingFrame") do
+				at, list = list, list.Parent
+			end
+			-- (nothing scrolls in here: what stands above it steps aside)
+			for _, ch in list:GetChildren() do
+				if ch:IsA("GuiObject") and ch.LayoutOrder < at.LayoutOrder - 1 then
+					ch.Visible = false
+				end
+			end
+			h.wait(0.2)
+		end,
+	},
+	{
+		name = "places-look",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		pack = "BitLeveling",
+		run = function(h)
 			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
 			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
 			h.wait(0.5)
 			local at = h.find("Finish_1")
 			local list = at.Parent
 			while list and not list:IsA("ScrollingFrame") do
-				list = list.Parent
+				at, list = list, list.Parent
 			end
-			list.CanvasPosition = Vector2.new(0, list.CanvasPosition.Y + at.AbsolutePosition.Y - list.AbsolutePosition.Y - 40)
+			-- (nothing scrolls in here: what stands above it steps aside)
+			for _, ch in list:GetChildren() do
+				if ch:IsA("GuiObject") and ch.LayoutOrder < at.LayoutOrder - 1 then
+					ch.Visible = false
+				end
+			end
 			h.wait(0.2)
 		end,
 	},
@@ -3371,6 +3453,49 @@ local STATES = {
 			pcall(function()
 				h.ui("PlacesUI").close()
 			end)
+		end,
+	},
+	{
+		name = "places-sheet",
+		note = "Every business at its steps, side by side, as MY PLACES draws them (client/UI/PlacesUI.picture): each told apart at a glance, each step bigger than the last.",
+		pack = "BitLeveling",
+		run = function(h)
+			local UI = h.ui("PlacesUI")
+			local PL = h.require(h.sharedRoot.Hunter.PlaceLook)
+			local As = h.S.sim.pack.estate.Assets
+			local gui = overlay(h)
+			local I, C3, F2 = h.roblox.Instance, h.roblox.Color3, h.roblox.Font
+			local back = h.wrap(I.new("Frame"))
+			back.Size, back.BackgroundColor3, back.ZIndex, back.Parent = UDim2.fromScale(1, 1), C3.fromRGB(24, 27, 34), 1, gui
+			local _ = F2
+			local names = {}
+			for _, a in As.LIST do
+				names[a.id] = a
+			end
+			local wide, high, col, row = 150, 108, 0, 0
+			for _, id in { "cafe", "gear_shop", "workshop", "crystal_firm", "clinic", "studio", "warehouse", "refinery", "private_gate", "aircraft", "island", "guards", "training_hall", "lab", "academy", "guild_tower", "holdings", "home_estate" } do
+				local n = math.min(3, #PL.HEIGHT[id])
+				if id ~= "home_estate" then
+					for t = 1, n do
+						local f = h.wrap(I.new("Frame"))
+						f.Position, f.Size = UDim2.fromOffset(12 + col * (wide * 3 + 22) + (t - 1) * (wide + 2), 58 + row * (high + 30)), UDim2.fromOffset(wide, high)
+						f.BorderSizePixel, f.ClipsDescendants, f.ZIndex, f.Parent = 0, true, 2, back
+						UI.sky(f)
+						UI.picture(f, id, t, "lite", 3, wide / high, #PL.HEIGHT[id])
+						local no = h.wrap(I.new("TextLabel"))
+						no.BackgroundTransparency, no.Position, no.Size, no.Text, no.TextSize, no.TextColor3, no.ZIndex, no.Parent = 1, UDim2.fromOffset(6, 2), UDim2.fromOffset(20, 18), tostring(t), 14, C3.fromRGB(255, 255, 255), 5, f
+					end
+					local l = h.wrap(I.new("TextLabel"))
+					l.BackgroundTransparency, l.Position, l.Size = 1, UDim2.fromOffset(12 + col * (wide * 3 + 22), 58 + row * (high + 30) + high + 2), UDim2.fromOffset(wide * 3, 18)
+					l.Text, l.TextSize, l.TextColor3, l.ZIndex, l.Parent = (names[id] and names[id].name or id) .. (if #PL.HEIGHT[id] > n then "  (and a fourth step)" else ""), 13, C3.fromRGB(230, 232, 238), 4, back
+					l.TextXAlignment = Enum.TextXAlignment.Left
+					col += 1
+					if col == 3 then
+						col, row = 0, row + 1
+					end
+				end
+			end
+			h.wait(0.4)
 		end,
 	},
 	{
@@ -4162,6 +4287,8 @@ local STATES = {
 		note = "The directory filtered to SMALL guilds in THE COUNTRY: the wide base of the pyramid.",
 		pack = "BitLeveling",
 		run = function(h)
+			h.assert(h.press("Filters"), "no FILTERS")
+			h.wait(0.3)
 			h.assert(h.press("Tier_small"), "no SMALL filter")
 			h.wait(0.3)
 			h.assert(h.press("Where_country"), "no COUNTRY filter")
