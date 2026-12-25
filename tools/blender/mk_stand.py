@@ -1,0 +1,140 @@
+"""HOW A MONSTER STANDS, AND WHERE IT IS HIT. Run by mk_pack.py on every finished design.
+  1. its feet are on the floor: not the end of a club that hangs lower (that is swung up in its fist)
+  2. its root, the box blows are measured to (Hunter/FoeBody) and that bumps into walls, is as big as
+     the body drawn: trunk, head and arms, without thin wings, tails, tentacles, horns or weapons
+  3. its hip carries that root at the height the body was made for (a flier's hover on top)
+rootZ is how far the root's middle is behind the ground's middle; `was` the root's height before."""
+import numpy as np
+
+HOVER = {"float", "swim", "fly", "orbit", "flyer", "tentacled", "hop"}
+LEGGED = {"orbit", "float", "blob", "swim", "tentacled"}  # (Hunter/MonsterKit.rebody: on legs, these walk)
+THIN = ("Wing", "Tail", "Tent", "Orb", "Whirl", "Ant", "Tumble", "Sway", "Lure", "Look", "Pulse")
+ARM = ("Arm", "Fore", "Hand")
+LEG = ("Leg", "Shin", "Foot")
+LIMB = ARM + LEG + ("Mand", "Jaw")
+
+
+def rx(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], float)
+
+
+def low(g):
+    return min(v[1] for v in g.v)
+
+
+def feet(m):
+    """the lowest of its feet; None if it has none"""
+    L = [low(g) for j, g, r, p, e in m.pieces if j.startswith(LEG) and p in (0, 10) and r == 0 and g.v]
+    return min(L) if L else None
+
+
+def fist(m, J):
+    """the middle of the hand on an arm's last joint, and the joint itself"""
+    at = np.asarray(m.joints[J]["at"], float)
+    V = [np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j == J and not e and p in (0, 10) and g.v]
+    if not V:
+        return at, at
+    V = np.concatenate(V)
+    d = np.linalg.norm(V - at, axis=1)
+    return V[d >= np.quantile(d, 0.75)].mean(0), at
+
+
+def arms_up(m):
+    """what a hand holds, or wears, off the floor: swung up in the fist, or slid up if that is not enough"""
+    for J in [j for j in m.order if j.startswith(ARM)]:
+        ix = [i for i, (j, g, r, p, e) in enumerate(m.pieces) if j == J and e and g.v]
+        if not ix or min(low(m.pieces[i][1]) for i in ix) > -0.03:
+            continue
+        hand, elbow = fist(m, J)
+        reach = np.linalg.norm(hand - elbow)
+        # (a bracer stays on its arm: what is nearer to the elbow than to the hand)
+        held = [i for i in ix if np.linalg.norm(np.mean(m.pieces[i][1].v, 0) - elbow) > 0.8 * reach or low(m.pieces[i][1]) < -0.03]
+        V = np.concatenate([np.asarray(m.pieces[i][1].v, float) for i in held]) - hand
+        # (the way it already leans; forward if it hangs straight down)
+        ways = [np.radians(a) for a in range(2, 66, 2)]
+        best = next((s * a for a in ways for s in (1, -1) if (V @ rx(s * a).T)[:, 1].min() + hand[1] > 0.03), None)
+        if best is not None and hand[1] > 0.1:
+            T = rx(best)
+            turn = lambda g: g.move(*(-hand)).turn(T).move(*hand)  # noqa: E731
+            pt = lambda q: hand + T @ (np.asarray(q, float) - hand)  # noqa: E731
+        else:
+            up = np.array([0, 0.03 - min(low(m.pieces[i][1]) for i in held), 0])
+            turn = lambda g: g.move(*up)  # noqa: E731
+            pt = lambda q: np.asarray(q, float) + up  # noqa: E731
+        boxes = [m.pieces[i][1].bounds() for i in held]
+        for i in held:
+            j, g, r, p, e = m.pieces[i]
+            m.pieces[i] = (j, turn(g), r, p, e)
+        for n, (j, q) in list(m.points.items()):
+            if j == J and any((np.asarray(q) >= a - 0.05).all() and (np.asarray(q) <= b + 0.05).all() for a, b in boxes):
+                m.points[n] = (j, pt(q))
+        m.swung = getattr(m, "swung", []) + [J]
+
+
+def share(v, w, q):
+    """the weighted quantile"""
+    o = np.argsort(v)
+    c = np.cumsum(w[o])
+    return float(v[o][min(len(o) - 1, int(np.searchsorted(c, q * c[-1])))])
+
+
+def skin(m, want):
+    """(middles, areas) of the faces `want(joint, gear)` picks, whole and unhurt"""
+    P, A_ = [], []
+    for j, g, r, p, e in m.pieces:
+        if p not in (0, 10) or r > 3 or not g.f or not want(j, e):
+            continue
+        V = np.asarray(g.v, float)
+        for f in g.f:
+            q = V[list(f)]
+            n = sum((np.cross(q[k] - q[0], q[k + 1] - q[0]) for k in range(1, len(f) - 1)), np.zeros(3))
+            a = np.linalg.norm(n) / 2
+            c = q.mean(0)
+            # (a big face counts at its corners too)
+            for x, w in [(c, 0.5)] + [((v + c) / 2, 0.5 / len(q)) for v in q]:
+                P.append(x)
+                A_.append(a * w)
+    return np.array(P), np.array(A_)
+
+
+def stand(m, boss):
+    k = m.kind
+    m.was, m.rootZ = m.root[1], 0.0
+    hip = k["hip"] / m.size + m.rootY - k["rootY"] / m.size
+    hover = hip - (m.rootY - m.root[1] / 2)
+    if m.id.startswith(("ride_", "mount_")):
+        m.hip = hip
+        return m
+    gait = k.get("gait")
+    legs = any(j.startswith("Leg") for j in m.order)
+    if gait not in HOVER or m.id.startswith("wb_") or (boss and legs and gait in LEGGED):
+        hover = 0.0
+    m.hover = hover
+    f = feet(m)
+    if f is not None and abs(f) > 0.01 and hover == 0:
+        m.shift(-f)
+        arms_up(m)
+    thin = lambda j: j.startswith(THIN)  # noqa: E731
+    P, W = skin(m, lambda j, e: not thin(j) and not j.startswith(LIMB))
+    B, WB = skin(m, lambda j, e: not thin(j) and not j.startswith(LEG + ("Mand", "Jaw")) and not (e and j.startswith(ARM)))
+    if not len(B):
+        B, WB = skin(m, lambda j, e: True)
+    if not len(P) or W.sum() < 0.2 * WB.sum():
+        P, W = B, WB
+    q = lambda ax, a, X=P, w=W: share(X[:, ax], w, a)  # noqa: E731
+    bottom0 = m.rootY - m.root[1] / 2
+    half = max(abs(q(0, 0.04)), abs(q(0, 0.96)), min(abs(q(0, 0.06, B, WB)), abs(q(0, 0.94, B, WB))))
+    z0, z1 = min(q(2, 0.04), q(2, 0.08, B, WB)), max(q(2, 0.96), q(2, 0.92, B, WB))
+    top = q(1, 0.97)
+    H, wh = skin(m, lambda j, e: j.startswith("Head"))
+    if len(H):
+        top = max(top, share(H[:, 1], wh, 0.86))
+        z0 = min(z0, share(H[:, 2], wh, 0.25))
+    tall = m.bounds()[1][1]
+    bottom = min(bottom0, max(q(1, 0.04), min(0.3, 0.1 * tall)))
+    bottom = max(0.08, bottom)
+    m.root = (max(0.3, 2 * half), max(0.4, top - bottom), max(0.3, z1 - z0))
+    m.rootY, m.rootZ = (top + bottom) / 2, (z0 + z1) / 2
+    m.hip = bottom + hover
+    return m
