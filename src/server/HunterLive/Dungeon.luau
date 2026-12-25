@@ -6583,6 +6583,7 @@ function Dungeon.install(L: any)
 		else
 			sim:kill(life, report, cause)
 		end
+		life.redSeat = nil -- (a Red Gate keeps a seat for who it holds: this one is out of it)
 		if life.alive then
 			-- (another life to spend: Easy. Carried out, like out of a practice Gate)
 			inst.players[player] = "fled"
