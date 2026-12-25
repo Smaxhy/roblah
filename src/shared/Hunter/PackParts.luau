@@ -1,9 +1,13 @@
 --[[
-	THE MODELS' DATA, AS IT'S NEEDED (each client). The bodies, clothes, weapons, monsters and effect
-	pictures are some 24 MB of packed text (Hunter/GarbPack, KitPack, WeaponPack, MonsterPack,
-	FxTexturePack). Everything in ReplicatedStorage is sent before a player sees the game, so in a
-	running game the server keeps that text to itself (server/ModelParts) and only each pack's index
-	is sent. What a client then meets, it asks for here, a mesh at a time, many in one request.
+	THE MODELS' DATA, AS IT'S NEEDED (each client). The clothes in full, the monsters and the effect
+	pictures are some 16 MB of packed text (Hunter/GarbPack, MonsterPack, FxTexturePack). Everything
+	in ReplicatedStorage is sent before a player sees the game, so in a running game the server keeps
+	that text to itself (server/ModelParts) and only each pack's index is sent. What a client then
+	meets, it asks for here, a mesh at a time, many in one request.
+
+	WHAT IS SEEN UNTIL IT COMES: a person is in their simpler shape (Hunter/GarbFar, which goes with
+	the game); a Gate's monsters are asked for behind its loading screen, and one met before its model
+	is here comes out of a dark mist (MonsterKit.veil); an effect has Roblox's own soft pictures.
 
 		PackParts.away(pack)                      the server keeps this pack's data (false in the
 		                                          tests and in Studio's edit mode: it's beside the index)
@@ -15,12 +19,12 @@
 		PackParts.stats                           (the mod menu's and the checks')
 
 	LEVELS: YOU goes before NEAR, NEAR before LATER; asking again with a lower one moves it forward.
-		YOU     your own body, clothes, hair and weapon, and whoever is in a picture on the screen
-		NEAR    monsters, the city, effects, the simple shapes of people in the street
-		LATER   the street's people in full, and the rest of the kit
+		YOU     your own body, clothes and hair, and whoever is in a picture on the screen
+		NEAR    monsters, effects
+		LATER   the street's people in full
 
 	EACH PART IS ASKED FOR ONCE AND KEPT. A request that fails is tried twice more; then the part is
-	`settled` without its text, whoever wanted it keeps its plain parts, and it may be asked for
+	`settled` without its text, whoever wanted it stays as it was seen, and it may be asked for
 	again a minute later. ON A SLOW LINE the requests get smaller (about half a second each), so what
 	happens in the game isn't held up behind a model.
 ]]

@@ -40,7 +40,7 @@ if shared then
 		existing:Destroy()
 	end
 	shared.Name = "LifeSim"
-	-- (the models' data stays with the server, 23 MB that nobody has to wait for: each player is sent
+	-- (the models' data stays with the server, 17 MB that nobody has to wait for: each player is sent
 	-- what they meet, when they meet it. If it can't be put away, it goes with the rest, as before)
 	local okParts, whyParts = pcall(function()
 		(require(kit:WaitForChild("Server"):WaitForChild("ModelParts")) :: any).start(shared)

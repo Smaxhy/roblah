@@ -7,7 +7,7 @@
 	2. answer: only names on the packs' own lists, a full answer says so, too many are put off
 	3. a client: asked once and kept, a whole figure in few requests, yours before the street's
 	4. a request that fails: twice more, then it's over for a while, and nothing breaks
-	5. the readers (Garb, GarbFar, KitCodec, MonsterKit, the pictures) get the same meshes this way
+	5. the readers (Garb, MonsterKit, the pictures) get the same meshes this way
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -123,24 +123,28 @@ for _, name in PACKS do
 	end
 end
 print(string.format("        %.2f MB of models before, %.2f MB after", before / 1e6, after / 1e6))
-check(after < 2e6 and before > 20e6, "about a fifteenth of it goes with the game")
+check(after < 0.4 * before and before > 20e6, "about a third of it goes with the game")
 local stay = {}
 for _, name in PACKS do
 	for _, m in hunter:FindFirstChild(name):GetChildren() do
 		table.insert(stay, m.Name)
 	end
-	check(hunter:FindFirstChild(name):GetAttribute("Served") == true, name .. " says its data is with the server")
+	local served = table.find(ModelParts.PACKS, name)
+	check((hunter:FindFirstChild(name):GetAttribute("Served") == true) == (served ~= nil), name .. (if served then " says its data is with the server" else " goes whole"))
+	for _, m in hunter:FindFirstChild(name):GetChildren() do
+		if served and ModelParts.isData(m.Name) then
+			check(false, "its data went too", m.Name)
+		end
+	end
 end
-for _, n in stay do
-	check(n == "Index" or n == "Tailor" or string.sub(n, 1, 7) == "Designs", "what stays beside an index is small: " .. n)
-end
+check(table.find(stay, "Far01") and table.find(stay, "Designs01") and table.find(stay, "Index") and table.find(stay, "Weapons01") and table.find(stay, "Kit01"), "people's simpler shapes, the designs, the weapons and the kit go with the game")
 
 print("2. the server's answers")
 local G = Loader.require(sharedNode.Hunter.GarbPack).pieces
 local rows, want = {}, {}
 for name, d in G do
 	for _, r in d do
-		if type(r) == "table" and type(r[1]) == "string" and #rows < 40 then
+		if type(r) == "table" and type(r[1]) == "string" and #rows < 41 then
 			table.insert(rows, { "GarbPack", r[2], name .. "." .. r[1] })
 			table.insert(want, r[3])
 		end
@@ -166,7 +170,7 @@ Loader.globals.task = task
 local Hunter = sharedNode.Hunter
 local PackParts = Loader.require(Hunter.PackParts)
 PackParts.away = function(f: any): boolean
-	return f ~= nil and table.find(PACKS, f.Name) ~= nil
+	return f ~= nil and table.find(ModelParts.PACKS, f.Name) ~= nil
 end
 local calls, asked, order, fail = 0, {}, {}, 0
 local P = { Name = "P" }
@@ -211,14 +215,8 @@ check(calls <= 12, "many in one request", calls)
 
 print("4. when it fails")
 calls, fail = 0, 2
-check(PackParts.text("KitPack", "Kit01", (function()
-	for _, e in Loader.require(Hunter.KitCodec).entries("kit") do
-		if e[2] == "Kit01" then
-			return e[1]
-		end
-	end
-	return ""
-end)()) ~= nil and calls == 3, "two misses, then it comes", calls)
+local other = rows[41]
+check(PackParts.text(other[1], other[2], other[3]) ~= nil and calls == 3, "two misses, then it comes", calls)
 calls, fail = 0, 99
 check(PackParts.text("GarbPack", rows[1][2], "gone.main") == nil and calls == 3, "three misses: it's over", calls)
 check(PackParts.settled("GarbPack", rows[1][2], "gone.main") and PackParts.text("GarbPack", rows[1][2], "gone.main") == nil and calls == 3, "and not asked again at once")
@@ -241,20 +239,6 @@ for _, k in keys do
 	good += if s and s.nv > 0 and s.nt == Garb.row(k)[6] then 1 else 0
 end
 check(good == 12, "clothes", good)
-local KC = Loader.require(Hunter.KitCodec)
-local kit = KC.entries("kit")
-local m = KC.load(kit[1])
-check(m and m.nt == kit[1][6], "the kit")
-local arm = KC.arms().w1
-local w = KC.load(arm)
-check(w and w.nt == arm[6], "a weapon")
-local Far = Loader.require(Hunter.GarbFar)
-local name = nil
-for i = 1, 40 do
-	name = name or (if Far.has(rows[i][3]) then rows[i][3] else nil)
-end
-local look: any = { bits = { { shape = name }, { shape = "box" } }, limbs = {} }
-check(name ~= nil and Far.fetch(look, 2, 2) and Far.shape(name, 2) ~= nil, "the simple shapes of people far off")
 local Mk = Loader.require(Hunter.MonsterKit)
 local id = Mk.ids()[1]
 local d = Mk.design(id)

@@ -241,7 +241,7 @@ local function template(mesh: string, tint: string?, base: Color3?, level: numbe
 	local okData, here = pcall(Garb.fetch, mesh, level)
 	if not okData or not here then
 		templates[key] = false
-		missed[key] = { n = 0, at = os.clock() + C.NO_DATA }
+		missed[key] = { n = 0, at = os.clock() + C.NO_DATA, data = true }
 		return nil
 	end
 	local ok, part = pcall(make, function(em)
@@ -395,18 +395,12 @@ end
 
 -- ── far: a mesh a limb, shared by people dressed alike ────────────────────────
 local joined: { [string]: any } = {} -- (key -> { parts = { { limb, part, mid, glow } }, users, at })
-local function joinedFor(look: any, level: number, prio: number?): any
+local function joinedFor(look: any, level: number): any
 	local key = GarbFar.key(look, level)
 	local j = joined[key]
 	if not j then
 		j = { users = 0, at = os.clock(), parts = nil }
 		joined[key] = j
-		local okData, here = pcall(GarbFar.fetch, look, level, prio)
-		if not okData or not here then
-			j.parts = false -- (never a figure with a piece missing: the plain parts, or the pieces)
-			joined[key] = nil
-			return nil
-		end
 		local parts = {}
 		for limb, g in GarbFar.join(look, level, breathe) do
 			for lane = 1, 2 do
@@ -595,7 +589,7 @@ end
 local function showFar(fig: any, level: number): boolean
 	local look = GarbFar.read(fig.model)
 	breathe()
-	local j = joinedFor(look, level, if fig.always then 1 else 2)
+	local j = joinedFor(look, level)
 	if not j or not alive(fig) then
 		return false
 	end
@@ -681,13 +675,28 @@ local function showFull(fig: any): boolean
 	-- (what couldn't be made is tried again: the figure is looked at once more then. While a body
 	-- mesh is missing, its limb is seen)
 	fig.again = nil
+	local short = false
 	for p in fig.parts do
 		if p.Parent and not fig.laid[p] then
 			local m = missed[keyOf(p)]
 			if m and m.at < math.huge then
 				fig.again = math.min(fig.again or math.huge, m.at)
 			end
+			short = short or (m ~= nil and m.data == true)
 		end
+	end
+	if short and fig.far then
+		-- (its data didn't come: it stays in its simpler shape, whole, until it does. What was laid
+		-- under it goes, so Hunter/WholeBody doesn't take an unseen piece for one that's there)
+		dropFull(fig)
+		for _, m in fig.far do
+			if m.Parent == nil then
+				showFar(fig, if fig.live then 2 else 1) -- (a piece of that shape was taken away: made again)
+				break
+			end
+		end
+		fig.hold = os.clock() + C.NO_DATA
+		return false
 	end
 	dropFar(fig)
 	hideLimbs(fig)
@@ -725,8 +734,15 @@ local function work(fig: any)
 			if fig.shown == nil and fig.live and want < 2 and fresh(fig) and showFar(fig, 2) then
 				return -- (it's dressed; the rest after everyone else is too)
 			end
+			if fig.shown == nil and not fig.live and want == 0 and Garb.asks() and fresh(fig) then
+				showFar(fig, 1) -- (a picture's, while its pieces are on their way from the server)
+			end
 			if want == 0 then
+				fig.hold = nil
 				showFull(fig)
+				if fig.hold then
+					return
+				end
 			elseif not showFar(fig, want) and not C.failed then
 				fig.want = 0 -- (its far shape can't be made: the pieces)
 				fig.stuck = true
@@ -866,7 +882,7 @@ function C.assign()
 			busy += 1
 			if fig.casual then small += 1 end
 		end
-		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 then C.hurry = true end
+		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 and not (fig.hold and not fig.dirty and os.clock() < fig.hold) then C.hurry = true end
 	end
 	-- (small pictures: two at most at a time, so whoever is on the stage always has a hand free)
 	-- (yours, then whoever isn't dressed at all, then the rest)
@@ -876,7 +892,7 @@ function C.assign()
 				return
 			end
 			if fig.casual and small >= 2 then continue end
-			if pass == (if fig.casual then 3 elseif fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) then
+			if pass == (if fig.casual then 3 elseif fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) and not (fig.hold and not fig.dirty and os.clock() < fig.hold) then
 				busy += 1
 				if fig.casual then small += 1 end
 				task.spawn(work, fig)

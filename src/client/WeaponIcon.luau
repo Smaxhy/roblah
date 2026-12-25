@@ -118,13 +118,6 @@ function WeaponIcon.paint(gearId: string, px: number, rest: (() -> ())?): buffer
 	local groups: { any } = {}
 	local byArm: { [string]: any } = {}
 	local rows = m.KitCodec.arms()
-	if m.KitCodec.want then
-		local ahead = {}
-		for _, piece in d.meshes do
-			table.insert(ahead, rows[piece.lite or piece.mesh])
-		end
-		m.KitCodec.want(ahead, 1)
-	end
 	for _, piece in d.meshes do
 		local row = rows[piece.lite or piece.mesh]
 		if not row then

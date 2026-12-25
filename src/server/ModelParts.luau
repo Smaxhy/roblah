@@ -1,10 +1,12 @@
 --[[
 	THE MODELS' DATA, KEPT HERE AND HANDED OVER WHEN ASKED (the server's side of Hunter/PackParts).
 	Everything in ReplicatedStorage is sent to a player before the game starts for them. The packed
-	bodies, clothes, weapons, monsters and pictures are some 24 MB, so they don't go there: on start,
-	before Shared is put into ReplicatedStorage, each pack's data modules are moved into ServerStorage
-	(LifeSimModels). What stays is each pack's index, and the designs that the bodies' plain parts are
-	built from, so "is there a model for this" is answered on both sides without the data.
+	bodies, clothes, weapons, monsters and pictures are some 27 MB, so most of it doesn't go there: on start,
+	before Shared is put into ReplicatedStorage, the data modules of the largest three are moved into
+	ServerStorage (LifeSimModels): the clothes in full, the monsters, the effects' pictures. What goes
+	with the game: every index and design (so "is there a model for this" is answered on both sides
+	without the data), the people's simpler shapes (who isn't here in full yet is seen in those), the
+	weapons, and the bodies' and the city's kit.
 
 		ModelParts.start(shared)       -- src/Install.server, before Shared goes into ReplicatedStorage
 		ModelParts.answer(player, rows) -> { text | true | false } | "later" | nil
@@ -19,7 +21,7 @@
 	because the kit (a folder dropped into ServerScriptService) can't put anything in ServerStorage.
 ]]
 local ModelParts = {}
-ModelParts.PACKS = { "GarbPack", "KitPack", "WeaponPack", "MonsterPack", "FxTexturePack" }
+ModelParts.PACKS = { "GarbPack", "MonsterPack", "FxTexturePack" }
 ModelParts.ROWS = 64
 ModelParts.MOST = 256_000 -- bytes in one answer (the first row always goes)
 ModelParts.BURST, ModelParts.RATE = 60, 8 -- requests: at once, and then a second
@@ -33,12 +35,6 @@ local packs: { [string]: { [string]: ModuleScript } } = {}
 local data: { [ModuleScript]: any } = {}
 local had: { [Player]: { left: number, at: number, bytes: number } } = {}
 
--- what of a pack is data (Garb01, World03, Data7...). The rest goes with the game: the index, what's
--- needed to build the plain parts (Designs), and what somebody keeps beside them
-local function stays(name: string): boolean
-	return string.match(name, "^%a+%d+$") == nil or string.sub(name, 1, 7) == "Designs"
-end
-
 local function dataOf(mod: ModuleScript): any
 	local d = data[mod]
 	if d == nil then
@@ -47,6 +43,13 @@ local function dataOf(mod: ModuleScript): any
 		data[mod] = d
 	end
 	return d
+end
+
+-- is this one of a pack's data modules (Garb01, Hair03, Monsters12, Data7...)? The rest goes with the
+-- game: the index, the designs, the people's simpler shapes (Far01...), and what's kept beside them
+function ModelParts.isData(name: string): boolean
+	local kind = string.match(name, "^(%a+)%d+$")
+	return kind ~= nil and kind ~= "Designs" and kind ~= "Far"
 end
 
 function ModelParts.answer(player: Player, rows: any): any
@@ -112,7 +115,7 @@ function ModelParts.start(shared: Instance)
 			box.Parent = store
 			local mods: { [string]: ModuleScript } = {}
 			for _, m in index:GetChildren() do
-				if m:IsA("ModuleScript") and not stays(m.Name) then
+				if m:IsA("ModuleScript") and ModelParts.isData(m.Name) then
 					mods[m.Name] = m
 				end
 			end

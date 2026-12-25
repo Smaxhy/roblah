@@ -196,7 +196,7 @@ end
 Loader.asked = require("@lune/process").env.MODELS
 function Loader.askFor(PackParts, hunter)
 	PackParts.away = function(pack)
-		return pack ~= nil and string.sub(pack.Name, -4) == "Pack"
+		return pack ~= nil and (pack.Name == "GarbPack" or pack.Name == "MonsterPack" or pack.Name == "FxTexturePack")
 	end
 	PackParts.invoke = function(rows)
 		if Loader.asked == "lost" then
@@ -210,6 +210,20 @@ function Loader.askFor(PackParts, hunter)
 	end
 	if Loader.asked == "lost" then
 		PackParts.PAUSE = { 0.05, 0.05 }
+	end
+	local threads, T = false, Loader.globals.task
+	if T then
+		T.spawn(function()
+			threads = true
+		end)
+	end
+	if not threads then
+		-- (a test without threads: the answer at once)
+		PackParts.text = function(pack, mod, key)
+			local ok, out = pcall(PackParts.invoke, { { pack, mod, key } })
+			return ok and out[1] or nil
+		end
+		PackParts.want = function() end
 	end
 end
 

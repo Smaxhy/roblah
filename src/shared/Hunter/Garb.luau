@@ -338,6 +338,9 @@ local function away(): boolean
 	end
 	return gone == true
 end
+function Garb.asks(): boolean
+	return away()
+end
 -- ask ahead for these meshes; and wait for one -> is it here?
 function Garb.want(keys: { string }, level: number?)
 	if not away() then

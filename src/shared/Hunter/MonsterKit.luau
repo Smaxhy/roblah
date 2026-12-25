@@ -951,6 +951,47 @@ local function phaseMeshes(model: Model, w: any)
 	end
 end
 
+-- A kind met before its model is here: it comes out of a dark mist, a second or so (its simple body
+-- stays unseen in it). When the model still isn't there, the simple body steps out.
+MonsterKit.VEIL = 1.5
+local veiled: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function MonsterKit.veil(model: Model)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if veiled[model] or not root or not model:IsDescendantOf(workspace) then
+		return -- (a picture on a screen has no mist)
+	end
+	veiled[model] = true
+	local hidden = {}
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.LocalTransparencyModifier == 0 then
+			p.LocalTransparencyModifier = 1
+			table.insert(hidden, p)
+		end
+	end
+	local mist = Instance.new("ParticleEmitter")
+	mist.Name = "Veil"
+	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	mist.Color = ColorSequence.new(Color3.fromRGB(34, 26, 52))
+	mist.Size = NumberSequence.new(root.Size.Y * 1.6, root.Size.Y * 3)
+	mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	mist.Lifetime, mist.Rate, mist.Speed = NumberRange.new(0.6, 1), 26, NumberRange.new(1, 3)
+	mist.SpreadAngle, mist.Rotation, mist.LightInfluence = Vector2.new(180, 180), NumberRange.new(0, 360), 1
+	mist.Parent = root
+	mist:Emit(14)
+	task.spawn(function()
+		local till = os.clock() + MonsterKit.VEIL
+		while os.clock() < till and model.Parent and not worn[model] do
+			task.wait()
+		end
+		for _, p in hidden do
+			p.LocalTransparencyModifier = 0
+		end
+		mist.Enabled = false
+		task.wait(1)
+		mist:Destroy()
+	end)
+end
+
 function MonsterKit.dress(model: Model): number
 	local id = MonsterKit.keyOf(model)
 	if off or type(id) ~= "string" or worn[model] or model:GetAttribute("MonsterDressed") or not client() then
@@ -965,6 +1006,9 @@ function MonsterKit.dress(model: Model): number
 		waiting[id] = waiting[id] or setmetatable({}, { __mode = "k" }) :: any
 		waiting[id][model] = true
 		MonsterKit.arm(id)
+		if away() and not ready[id] then
+			MonsterKit.veil(model)
+		end
 		return 0
 	end
 	local hosts = {}

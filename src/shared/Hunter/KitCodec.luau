@@ -27,8 +27,7 @@
 		KitCodec.index()                       -- the index (Hunter/KitPack/init), or nil if the place hasn't it
 		KitCodec.entries(kitName)              -- { { name, module, packed, raw, nv, nt, tier, bones? }... }
 		KitCodec.arms()                        -- [mesh name] = its row: the weapons' (Hunter/WeaponPack)
-		KitCodec.text(entry)                   -- a mesh's packed text (requires its data module; in a
-		                                       -- running game it's asked for: Hunter/PackParts)
+		KitCodec.text(entry)                   -- a mesh's packed text (requires its data module)
 		KitCodec.unpack(text, packed, raw)     -- -> mesh: { buf, nv, nt, flags, size?, mid?, off... }
 		KitCodec.load(entry)                   -- text + unpack, for one index entry
 		KitCodec.position(mesh, i)             -- x, y, z of vertex i (0-based) in the unit box
@@ -676,7 +675,7 @@ function KitCodec.arms(): { [string]: any }
 				end
 				local packed, raw, nv, nt = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
 				local name = "w" .. i
-				rows[name] = { name, own.modules[m][1], tonumber(packed), tonumber(raw), tonumber(nv), tonumber(nt), 2, pack = "WeaponPack" }
+				rows[name] = { name, own.modules[m][1], tonumber(packed), tonumber(raw), tonumber(nv), tonumber(nt), 2 }
 			end
 		end
 		armRows = rows
@@ -721,58 +720,8 @@ function KitCodec.entries(kitName: string): { any }
 end
 
 local modules: { [string]: any } = {}
--- in a running game the server keeps the packed text: Hunter/PackParts asks it for a mesh's
-local PackParts: any = nil
-local awayOf: { [string]: boolean } = {}
-local function parts(entry: any): (any, string?)
-	if entry.make then
-		return nil, nil
-	end
-	local name = if entry.pack == "WeaponPack" then "WeaponPack" else "KitPack"
-	local away = awayOf[name]
-	if away == nil then
-		local f = if name == "WeaponPack" then weapons() else folder()
-		if not f then
-			return nil, nil
-		end
-		local ok, P = pcall(function()
-			return require(script.Parent:FindFirstChild("PackParts")) :: any
-		end)
-		away = ok and P.away(f)
-		awayOf[name] = away
-		PackParts = if ok then P else nil
-	end
-	return if away then PackParts else nil, name
-end
--- is this one's data somewhere else? then `came` says when it's here (or isn't coming for now), and
--- `want` asks for a list ahead of time (level: PackParts.YOU, NEAR, LATER)
-function KitCodec.away(entry: any): boolean
-	return (parts(entry)) ~= nil
-end
-function KitCodec.came(entry: any): boolean
-	local P, pack = parts(entry)
-	return P == nil or P.settled(pack, entry[2], entry[1])
-end
-function KitCodec.want(entries: { any }, level: number?)
-	for _, e in entries do
-		local P, pack = parts(e)
-		if P then
-			P.want(pack, { { e[2], e[1], e[3] } }, level)
-		end
-	end
-end
-function KitCodec.drop(entry: any)
-	local P, pack = parts(entry)
-	if P then
-		P.drop(pack, entry[2], entry[1])
-	end
-end
 function KitCodec.text(entry: any): string?
 	local name, modName = entry[1], entry[2]
-	local P, pack = parts(entry)
-	if P then
-		return P.text(pack, modName, name, entry[3])
-	end
 	local data = modules[modName]
 	if data == nil then
 		data = false
