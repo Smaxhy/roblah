@@ -1190,10 +1190,18 @@ function LS.install(pack: any): any
 			end
 		end
 		local kept = if stood >= 4 then 1 else 0
+		-- (the last queued is the chapter's own: it goes before the mystery and the question; what has
+		-- waited two years goes before them all, and still a year holds what it holds)
+		local order: { [string]: number } = {}
+		for i, id in patient do
+			order[id] = i + (if (deals[id] or 0) >= 2 then 100 * deals[id] else 0)
+		end
+		table.sort(patient, function(x: string, y: string): boolean
+			return order[x] < order[y]
+		end)
 		for i = #patient, 1, -1 do
-			-- (the last queued is the chapter's own: it goes before the mystery and the question)
 			local id = patient[i]
-			if #out < limit - kept or (deals[id] or 0) >= 2 then
+			if #out < limit - (if (deals[id] or 0) >= 2 then 0 else kept) then
 				table.insert(out, id)
 			else
 				later(id)

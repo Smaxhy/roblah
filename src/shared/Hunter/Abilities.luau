@@ -740,7 +740,7 @@ Abilities.ULT = { size = { 1.9, 1.9, 1.9, 2.1, 1.75, 1.65 }, reach = 1.3, mult =
 -- `least` and `most` studs (the city is 2,554 across). Inside a Gate, on an island and in a duel it
 -- stays as it was. Out to its old radius it hits in full; past that less and less, down to `edge` at
 -- its rim. The nearest `foes` monsters, no more. (The server decides: server/HunterLive/Reigns)
-Abilities.ULT.city = { times = 7, least = 500, most = 700, foes = 40, edge = 0.3, over = 230 }
+Abilities.ULT.city = { times = 5, least = 500, most = 700, foes = 40, edge = 0.3, over = 260 }
 function Abilities.cityRadius(ab: any): number
 	local C = Abilities.ULT.city
 	return math.floor(math.clamp((tonumber(ab.radius) or 0) * C.times, C.least, C.most) + 0.5)

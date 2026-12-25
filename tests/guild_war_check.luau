@@ -146,6 +146,8 @@ local function licensed(seed0: number): any
 					l.pending = nil
 				end
 			else
+				-- (a dream's fight, a run: a card can start one, and no year passes until it is over)
+				l.battle, l.battleWith, l.run = nil, nil, nil
 				env.sim:ageUp(l)
 			end
 		end
@@ -283,8 +285,12 @@ do
 		life1.battle = { allies = {} }
 		local at = roblox.CFrame.new(war.field + V3.new(60, 3, 60))
 		local inst = { raid = true, hostLife = life1, id = 99001, layout = { entry = at } }
+		check(Dg.bringRecruits({ raid = true, hostLife = life1, id = 99000 }, { allies = {} }) == 0, "nobody comes along until you ask them")
+		local People = Loader.require(shared.Games.BitLeveling.GuildPeople)
+		life1.gd = life1.gd or {}
+		People.setBring(life1, HW.playerRank(env.sim, life1), { "won:" .. tostring(roster[1].id) })
 		local n = Dg.bringRecruits(inst, life1.battle)
-		check(n == 1 and life1.battle.allies[1].name == roster[1].name, "walking into a raid: the recruit is in the party", n)
+		check(n == 1 and life1.battle.allies[1].name == roster[1].name, "asked along on the Gate's card: the recruit is in the party", n)
 		check(Dg.bringRecruits(inst, life1.battle) == 0, "once")
 		Dg.bringAllies(inst)
 		local r = inst.allies and inst.allies[1]

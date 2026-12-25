@@ -282,9 +282,9 @@ function Sim.new(pack)
 			self.fatesById[f.id] = f
 		end
 		-- a boss fight in turns ends later than its card: the incident hears how it went then
-		self.battleHook = function(sim: any, life: any, event: any, choice: any, outcome: string)
+		self.battleHook = function(sim: any, life: any, event: any, choice: any, outcome: string, report: any?)
 			if life.gw then
-				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" } })
+				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" }, report = report })
 			end
 		end
 	end
@@ -6498,7 +6498,7 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		report.clash.art = event.art -- the fight is staged where the scene was
 	end
 	-- (BitLeveling) the incident (and the life's record) learns what the player did
-	if life.gw then
+	if life.gw or (self.pack :: any).worldStory then
 		HunterWorld.afterChoice(self, life, event, choice, report)
 	end
 	-- (v0.19) the people this card introduces, and the party card it was

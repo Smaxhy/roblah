@@ -4,6 +4,8 @@
 	edge, its shapes, what it leaves, and how it goes.
 		lune run tools/vfx/ult_sheet.luau <name> id [id ...] [--low] [--base] [--mine] [--root=DIR] [--t=0.1,0.4,...] [--noimages]
 		python3 tools/vfx/render_fx.py <name> [--true] [--floor=bright] [--out=PATH]
+	--near=0.7: from closer by. --size=520x340: how big each panel is.
+	--told: also prints each beat as it is drawn.
 	--mine: from where the player looks. --root: another checkout's src (a sheet of how it was).
 	--city: over the walked city (Hunter/Abilities.ULT.city), among blocks as big as its own: each moment
 	twice, from where the player stands and from above. --takes=FILE: the beats of the plays (tests/move_play_check beats FILE), for moves that have one.
@@ -25,6 +27,10 @@ for _, a in process.args do
 		for x in string.gmatch(string.sub(a, 5), "[^,]+") do
 			table.insert(times, tonumber(x))
 		end
+	elseif string.sub(a, 1, 7) == "--near=" then
+		opt.near = tonumber(string.sub(a, 8))
+	elseif string.sub(a, 1, 7) == "--size=" then
+		opt.w, opt.h = string.match(a, "=(%d+)x(%d+)$")
 	elseif string.sub(a, 1, 7) == "--root=" then
 		opt.root = string.sub(a, 8)
 	elseif string.sub(a, 1, 8) == "--takes=" then
@@ -46,9 +52,16 @@ local function P(v)
 	return { v.X, v.Y, v.Z }
 end
 local WEAPON = { fighter = "plain_katana", mage = "mana_staff", assassin = "shadowglass", tanker = "riot_shield", healer = "medic_scepter", ranger = "yew_longbow" }
-local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = #times + 1, w = 340, h = 230 } }
+local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = #times + 1, w = tonumber(opt.w) or 340, h = tonumber(opt.h) or 230 } }
 h.capture = true
 local A = h.Abilities
+if opt.told then
+	-- (what it says it draws, and when, and how many pieces are out)
+	local U = h.optional("UltFx")
+	U.told = function(what, I, p, r)
+		print(string.format("  %6.2f %-5s %-30s r %.1f at %.0f %.0f, %d out", h.now(), what, I.def.id, r, p.X, p.Z, U.count()))
+	end
+end
 local Takes = opt.takes and require("./ult_takes")(opt.takes)
 for _, id in ids do
 	local ab = A.byId[id]
@@ -65,7 +78,7 @@ for _, id in ids do
 	local at = V(0, 3, 0)
 	local to = if lane then at + V(0, 0, -L) elseif aimed then at + V(0, 0, -math.clamp(L * 0.7, 6, 40)) else at + V(0, 0, -8)
 	local mid = if lane then at + V(0, 0, -L / 2) elseif aimed then to else at
-	local far = if lane then L * 0.62 else R * 1.25 + 8
+	local far = (if lane then L * 0.62 else R * 1.25 + 8) * (opt.near or 1)
 	local eye = mid + V(far * 0.62, far * 0.5, far * 0.72)
 	local look = mid
 	local above: any = nil
