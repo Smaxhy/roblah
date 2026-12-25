@@ -417,7 +417,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 						h.fire(h.wrap(o), "Activated")
 					end
 				end)
-				h.wait(1.5)
+				for _ = 1, 30 do
+					h.wait(0.5)
+					if not HL.walking then
+						break
+					end
+				end
+				h.wait(1)
 				h.clearPending()
 			end
 			if A.pressHome then
