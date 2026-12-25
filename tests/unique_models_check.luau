@@ -246,6 +246,9 @@ local function joints(model: Model): { [string]: any }
 	return j
 end
 local spins, wings = 0, 0
+-- (a look with a model of its own, Hunter/MonsterKit, takes the whole body's place: then it is the
+-- NEW body's joints that must be whole, and the animator must be on them: below)
+local MonsterKit = Loader.require(shared.Hunter.MonsterKit)
 for i, kind in Monsters.ORDER do
 	for _, id in { "tb_colosseum_s", "mid_clockwork", "tb_rift_s", "zz_nameless_" .. kind } do
 		local model = Monsters.build(kind)
@@ -261,9 +264,23 @@ for i, kind in Monsters.ORDER do
 		if not root or not root.Parent then
 			why = "lost its root"
 		end
-		for name in before do
-			if not after[name] then
-				why = "lost joint " .. name
+		if MonsterKit.forBoss(id) then
+			local top = 0
+			for name, j in after do
+				if not (j.Part0 and j.Part1 and j.Part0:IsDescendantOf(model) and j.Part1:IsDescendantOf(model)) then
+					why = "its new body's " .. name .. " joins nothing"
+				elseif j.Part0 == root then
+					top += 1
+				end
+			end
+			if top == 0 then
+				why = "its new body hangs on no root"
+			end
+		else
+			for name in before do
+				if not after[name] then
+					why = "lost joint " .. name
+				end
 			end
 		end
 		if model:GetAttribute("BossLook") ~= id or not model:GetAttribute("BossDetail") then
@@ -345,6 +362,53 @@ if okAnim and MonsterAnim and MonsterAnim.rig and MonsterAnim.animate then
 			table.insert(bad, id .. " its Spin1 stands still")
 		end
 	end
+	-- a kind the client has rigged, then stood up as a boss with a body of its own: the client's
+	-- rule (the look changed: rig again) leaves it on joints that are there, moving, with no error
+	local seen, stiff = 0, {}
+	for _, id in BossLooks.ids() do
+		local info = BossLooks.info(id)
+		if info and MonsterKit.forBoss(id) then
+			seen += 1
+			local model = Monsters.build(info.kind)
+			local old = MonsterAnim.rig(model)
+			BossLooks.apply(model, id, { rank = 6 })
+			local r = old
+			if not old or old.look ~= model:GetAttribute("BossLook") then
+				r = MonsterAnim.rig(model)
+			end
+			local why = if not r then "no rig" elseif r == old then "still on its old rig" else nil
+			for name, j in if r then r.joints else {} do
+				if not (j.Parent and j:IsDescendantOf(model) and j.Part0 and j.Part1 and j.Part0:IsDescendantOf(model) and j.Part1:IsDescendantOf(model)) then
+					why = "holds on to " .. name .. ", which is gone"
+				end
+			end
+			if not why then
+				-- (seen first, then it strikes: a blow counted before it is seen isn't played)
+				local moved = {}
+				local ok, err = pcall(function()
+					MonsterAnim.animate(r, 1 / 30, 0)
+					model:SetAttribute("Attacking", (model:GetAttribute("Attacking") or 0) + 1)
+					for k = 1, 24 do
+						MonsterAnim.animate(r, 1 / 30, k / 30)
+						for name, j in r.joints do
+							if (j.Transform.Position - roblox.Vector3.zero).Magnitude > 0.02 or j.Transform.LookVector.Z > -0.999 or j.Transform.UpVector.Y < 0.999 then
+								moved[name] = true
+							end
+						end
+					end
+				end)
+				local n = 0
+				for _ in moved do
+					n += 1
+				end
+				why = if not ok then tostring(err) elseif n < 2 then "stiff: " .. n .. " joints move" else nil
+			end
+			if why then
+				table.insert(stiff, id .. ": " .. why)
+			end
+		end
+	end
+	check(#stiff == 0 and seen > 0, string.format("%d bosses with a body of their own: the animator is on the joints of the body they end up with, and moves them", seen), list(stiff))
 	check(#bad == 0, "client/MonsterAnim rigs a dressed boss and turns what goes round it", list(bad))
 else
 	check(false, "client/MonsterAnim loads", tostring(MonsterAnim))

@@ -27,14 +27,14 @@ def stripes(m, slot="accent", zs=(-0.5, -0.1, 0.3, 0.7), w=0.10, a0=20, a1=105, 
     return m
 
 
-def ridge(m, slot="bone", z0=-0.9, z1=0.9, n=7, L=0.55, r=0.14, lean=0.5, x=0, taper=0.3, flat=1.0):
+def ridge(m, slot="bone", z0=-0.9, z1=0.9, n=7, L=0.55, r=0.14, lean=0.5, x=0, taper=0.3, flat=1.0, box=0.35):
     for i in range(n):
         u = i / max(1, n - 1)
         z = z0 + (z1 - z0) * u
         k = 1 - taper * abs(2 * u - 0.7)
         for s in ((1, -1) if x else (0,)):
             p = over(m, z, x * s, -0.05)
-            m.add("Body", spike(slot, p, p + unit(A((math.sin(math.radians(x * s)), 1, lean))) * L * k, r * k, n=5, flat=flat, ref=(0, 0, 1), box=0.35))
+            m.add("Body", spike(slot, p, p + unit(A((math.sin(math.radians(x * s)), 1, lean))) * L * k, r * k, n=5, flat=flat, ref=(0, 0, 1), box=box))
     return m
 
 
@@ -276,8 +276,9 @@ def _(k):
 def _(k):
     m = new(k, hair=(190, 206, 226), skin2=(176, 194, 216), claw=(150, 200, 230), ice=(140, 206, 244))
     bear(m, hs=0.72, hump=0.45, W_=1.75)
-    ridge(m, "ice", -0.95, 1.0, 7, 1.15, 0.24, 0.35)
-    ridge(m, "ice", -0.8, 0.8, 5, 0.75, 0.18, 0.35, x=38)
+    # (a mountain ridge of ice, tallest at the shoulders, that shows from any side)
+    ridge(m, "ice", -0.95, 1.0, 7, 1.55, 0.30, 0.35, box=3)
+    ridge(m, "ice", -0.8, 0.8, 5, 0.95, 0.22, 0.35, x=38, box=0.6)
     return m
 
 

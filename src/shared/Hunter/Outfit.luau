@@ -80,6 +80,23 @@ function Outfit.dress(ctx: any, Looks: any)
 			top = keep
 		end
 	end
+	-- (a coat's epaulettes lie unseen under an armour's plates on both shoulders: they stay off)
+	if topDef.epaulettes then
+		local plates = if worn then worn.pieces elseif tier then GarbSets.armor(Looks.find("ARMOR", look.armor) or { id = "none" }) or {} else {}
+		local both = false
+		for _, r in plates do
+			if r.side == nil and r[1] ~= "a_sh_leather" and (string.find(r[1], "_sh%d*$") or string.find(r[1], "^a_sh_")) then
+				both = true
+			end
+		end
+		if both then
+			local keep = {}
+			for _, r in top do
+				if r[1] ~= "w_epaulettes" then table.insert(keep, r) end
+			end
+			top = keep
+		end
+	end
 	ctx.topPieces = {}
 	for _, q in top do ctx.topPieces[q[1]] = true end
 	if not (worn and worn.top) then

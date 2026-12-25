@@ -55,13 +55,13 @@ Abilities.TIER_LETTER = { "E", "D", "C", "B", "A", "S" }
 -- ── the scaling ──
 -- by tier (1 E .. 6 S): every table rises
 Abilities.TIER = {
-	power = { 1.25, 1.6, 1.95, 2.4, 3.0, 3.75 }, -- damage
+	power = { 1.25, 1.6, 1.95, 2.5, 3.0, 3.8 }, -- damage
 	mana = { 0.88, 1.35, 2.45, 3.9, 8, 12.6 }, -- MP cost (as the pool of a typical Hunter grows by rank: Abilities.MANA)
 	cd = { 0.8, 0.86, 0.92, 0.98, 1.04, 1.1 }, -- cooldown (bigger moves take a little longer to come back; MP is what holds them)
 	cast = { 0.6, 0.75, 0.9, 1.0, 1.15, 1.35 }, -- cast time
 	size = { 1.0, 1.1, 1.22, 1.36, 1.55, 1.8 }, -- reach and area
 	dur = { 1.0, 1.08, 1.18, 1.3, 1.45, 1.65 }, -- how long it lasts
-	heal = { 0.14, 0.165, 0.19, 0.215, 0.24, 0.27 }, -- share of max health
+	heal = { 0.09, 0.1, 0.115, 0.13, 0.145, 0.165 }, -- share of max health
 	guard = { 0.34, 0.38, 0.42, 0.47, 0.52, 0.58 }, -- share of damage turned aside
 	buff = { 0.18, 0.22, 0.27, 0.33, 0.4, 0.5 }, -- extra damage
 	debuff = { 0.15, 0.19, 0.24, 0.3, 0.36, 0.45 }, -- weaken / expose
@@ -69,21 +69,28 @@ Abilities.TIER = {
 -- by slot
 Abilities.SLOT_BASE = {
 	Q = { mult = 1.7, mana = 13, cd = 4, cast = 0, heal = 1, guard = 0.7, buff = 0.8 },
-	E = { mult = 1.4, mana = 19, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
-	R = { mult = 3.4, mana = 34, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
+	E = { mult = 1.4, mana = 13, cd = 7.5, cast = 0, heal = 0.8, guard = 0.8, buff = 0.8 },
+	R = { mult = 3.4, mana = 29, cd = 11, cast = 0.3, heal = 1.3, guard = 0.9, buff = 1 },
 	T = { mult = 1.8, mana = 30, cd = 20, cast = 0.2, heal = 1.1, guard = 1, buff = 1 },
-	G = { mult = 5, mana = 86, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
+	G = { mult = 5, mana = 74, cd = 48, cast = 0.6, heal = 2, guard = 1.3, buff = 1.4 },
 }
 -- a Hunter's MP: the pool by rank, grown by Intelligence and by the Mana stat, and how fast it comes
 -- back when they aren't casting (a share of the pool a second; Hunter/ClassWays has the rest: what a
 -- fight earns). A move's `mana` in SLOT_BASE is a share of the pool of its own rank, in hundredths:
--- an ultimate is most of a bar for whoever put nothing into it.
-Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.9 }
+-- an ultimate is half a bar for whoever put nothing into it, and no move is ever more (bar).
+Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.5 }
 function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
 	local M = Abilities.MANA
 	local pool = math.floor(base * (1 + M.int * Scaling.curve(intelligence) + M.will * Scaling.curve(willpower)))
 	return pool, pool * Abilities.MANA.regen
+end
+
+-- what a move asks of this Hunter: its MP, times what they carry (moveCost: Hollow Well), and never
+-- more than half of their own bar (max)
+function Abilities.mpCost(ab: any, moveCost: number?, max: number?): number
+	local n = math.floor((ab.mana or 0) * (moveCost or 1) + 0.5)
+	return if max and max > 0 then math.min(n, math.floor(max * Abilities.MANA.bar)) else n
 end
 
 -- what each kind does on the server
@@ -958,7 +965,8 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 		return "Not a school your class casts"
 	end
 	if not trained(ab,has) then
-  local year=({E=13,R=14,T=15,G=16})[ab.slot]
+  -- (years only hold back the levels a life came with: server/HunterLive traitSet)
+  local year=if hasOf(has)("@grow") then ({E=13,R=14,T=15,G=16})[ab.slot] else nil
   return (if year then "Age "..year.." + " else "").."Hunter level "..Abilities.levelNeeded(ab)
  end
 	if rank ~= nil and requiredRank(ab) > rank then

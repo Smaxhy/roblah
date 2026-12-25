@@ -215,7 +215,7 @@ local function driver()
 	check(sim:lootMult(jun.life) == 2 and sim:lootMult(ari.life) == 2, "the loot stays the Gate's")
 	-- the boss: Extreme's own Health on top
 	local foe = defs.extreme.foe
-	check(foe.bossHp > 1.2 and foe.bossDmg > 1.1 and foe.answers == true, "Extreme's bosses are more than its monsters are")
+	check(foe.hp * foe.bossHp > 1.3 and foe.pierce > 0.5 and foe.answers == true, "Extreme's bosses have far more Health, and armour stops little of their blows")
 end
 
 Harness.run(driver, h, nil, 3000)

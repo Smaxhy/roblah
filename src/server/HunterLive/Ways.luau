@@ -25,6 +25,7 @@ function Ways.install(H: any, X: any): any
 	local states: any = setmetatable({}, { __mode = "k" })
 	local weary: any = setmetatable({}, { __mode = "k" }) -- (by who was healed)
 	local saves: any = setmetatable({}, { __mode = "k" })
+	local ownSaves: any = setmetatable({}, { __mode = "k" })
 	local base: any = table.clone(X)
 
 	-- the way this Hunter has, its numbers, its step, its running state
@@ -68,6 +69,13 @@ function Ways.install(H: any, X: any): any
 			return H.hurt(m, H.unit(life) * 1.3 * blows, life, false, true, element)
 		end
 		return false
+	end
+	-- (what doing one's own way well gives back: ClassWays, keep)
+	local function keep(player: any, share: number)
+		local _, h = rootOf(player)
+		if h and h.Health > 0 then
+			h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * share)
+		end
 	end
 	local function sooner(player: any, slot: string, seconds: number)
 		local cool, now = H.cools[player], os.clock()
@@ -171,6 +179,7 @@ function Ways.install(H: any, X: any): any
 		st.found = nil
 		show(player, st, 0, v.every, true)
 		W.earn(player, "way", 1, v.mp)
+		keep(player, v.keep)
 		local mp = H.monsterPos(m)
 		if mp then
 			H.procFx("burst", element, 3, player, mp)
@@ -258,6 +267,7 @@ function Ways.install(H: any, X: any): any
 			end
 		elseif class == "assassin" and o.back then
 			W.earn(player, "way", 1, v.behindMp)
+			keep(player, v.keep)
 			if step >= 4 and (st.rushUntil or 0) > now then
 				st.n += 1
 				if st.n >= v.shadowEvery then
@@ -274,6 +284,7 @@ function Ways.install(H: any, X: any): any
 			spotFound(player, life, m, v, step, st, o.element)
 		elseif class == "mage" and o.first then
 			W.earn(player, "way", 1, v.blowMp)
+			keep(player, v.drink)
 		elseif class == "tanker" and o.last and o.heavy and not o.flail and o.first then
 			release(player, life, v, step, st)
 		elseif class == "healer" and o.last and not o.flail then
@@ -327,6 +338,7 @@ function Ways.install(H: any, X: any): any
 			if (st.followUntil or 0) > now then
 				st.followUntil = 0
 				st.n += 1
+				keep(player, v.keep)
 				if step >= 4 and st.n % v.echoEvery == 0 then
 					st.echo = { ab = ab.id, left = 6 }
 				end
@@ -339,6 +351,12 @@ function Ways.install(H: any, X: any): any
 			local same = st.lastMove == ab.id or (st.weaveAt or 0) + v.lasts < now
 			local had = if same then 0 else st.n
 			st.echo = if had >= v.most and step >= 4 and (slot == "R" or slot == "G") then { ab = ab.id, left = 8 } else nil
+			if had >= v.most and (slot == "R" or slot == "G") then
+				local _, h = rootOf(player)
+				if h then
+					X.barrier(player, h.MaxHealth * v.keep, v.keepFor)
+				end
+			end
 			-- (a full pattern is spent by the move it made cheap)
 			st.n = if same then 1 elseif had >= v.most and (slot == "R" or slot == "G") and step >= 2 then 1 else math.min(v.most, had + 1)
 			st.lastMove, st.weaveAt = ab.id, now
@@ -420,6 +438,7 @@ function Ways.install(H: any, X: any): any
 			if step >= 2 then
 				sooner(player, "E", 99)
 			end
+			keep(player, v.slip)
 		elseif class == "ranger" and step >= 2 then
 			st.spotReady = now + 4
 			show(player, st, v.every, v.every)
@@ -513,7 +532,7 @@ function Ways.install(H: any, X: any): any
 				w = { n = 0 }
 				weary[who] = w
 			end
-			less = 1 - math.min(L.wearyMost, w.n * L.weary)
+			less = (1 - math.min(L.wearyMost, w.n * L.weary)) * (if p.player == healer and C.of.healer == C.of[H.sheetOf(life).class or ""] then L.own * (H.foeOf and (H.foeOf(healer) or {}).wounds or 1) else 1)
 			w.n, w.untilT = w.n + 1, now + L.wearyFor
 		end
 		local class, v, step = of(healer, life)
@@ -590,11 +609,14 @@ function Ways.install(H: any, X: any): any
 		end
 		local now = os.clock()
 		for player, w in H.walking do
-			if w.dungeon == (H.walking[victim] or {}).dungeon and (saves[player] or 0) <= now then
+			if w.dungeon == (H.walking[victim] or {}).dungeon and (saves[player] or 0) <= now and (player ~= victim or (ownSaves[player] or 0) <= now) then
 				local class, v, step = of(player, H.lifeOf(player))
 				local mine = rootOf(player)
 				if class == "healer" and step >= 3 and mine and (mine.Position - root.Position).Magnitude <= v.saveRange then
 					saves[player] = now + v.saveCd
+					if player == victim then
+						ownSaves[player] = now + v.saveOwn
+					end
 					h.Health = math.max(h.Health, h.MaxHealth * v.save)
 					local vw = H.walking[victim]
 					if vw then
@@ -610,7 +632,7 @@ function Ways.install(H: any, X: any): any
 	end
 	function X.clear(player: any)
 		base.clear(player)
-		states[player], saves[player], weary[player] = nil, nil, nil
+		states[player], saves[player], ownSaves[player], weary[player] = nil, nil, nil, nil
 	end
 	-- (how much quicker blows come now: a share added to what the build gives)
 	function W.haste(player: any, life: any): number

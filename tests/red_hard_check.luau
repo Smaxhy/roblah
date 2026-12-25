@@ -462,13 +462,20 @@ if process.args[1] ~= "feel" then
 	local spec = env.S.pack and env.S.pack.difficulties or env.S.sim.pack.difficulties
 	local rates = {}
 	for _, id in spec.order do
-		FOE = spec[id].foe or {}
+		FOE = {}
+		for k, v in spec[id].foe or {} do
+			FOE[k] = if type(v) == "number" then v ^ N.soft else v -- (as RedForest does)
+		end
 		rates[id] = (rate(2, 4, "well", "hold") + rate(5, 4, "well", "hold")) / 2
 		print(string.format("        %s: %.0f%%", tostring(spec[id].name), rates[id] * 100))
 	end
 	FOE = {}
 	local a, b = rates[spec.order[1]], rates[spec.order[#spec.order]]
 	check(a > b and a > 0.75, "the easiest is kind, and the hardest is the hardest", string.format("%.0f%% and %.0f%%", a * 100, b * 100))
+	-- (the owner: "very strong elves", and the hardest difficulty "REALLY hard")
+	local hard = rates[spec.order[#spec.order - 1]]
+	check(hard >= 0.55 and hard <= 0.75, string.format("on Hard four who play well are in danger too: %.0f%%", hard * 100))
+	check(b >= 0.1 and b <= 0.3, string.format("on Extreme most crews don't come out: %.0f%%", b * 100))
 end
 print("how one of them feels, to a typical Hunter of the reading (a crew of four)")
 for read = 1, 6 do

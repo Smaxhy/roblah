@@ -12,10 +12,24 @@
 		First.TWIST                    the run's one twist: what eases it, said on the way in
 		First.waves(room, players)     how many come, and when (nil: as ever)
 		First.line(room)               what is said as the room wakes
+		First.after(inst, counts)      the second and third (First.THEN): which turn one of its halls has, and
+		                               how the boss is found (returned); every one after that is dealt
+		First.TASTE                    THE TASTE: with the boss at half, the class's Ultimate wakes, once, long
+		                               before its level: the big round button, and what it will be to hold it
 ]]
 local First = {}
 First.HALLS, First.LAYOUT, First.GOAL, First.PHASES, First.BOSS_HP = 2, "linear", "pup", 2, 0.6
 First.TWIST = { id = "first", name = "Your first Gate", line = "Two halls and a boss. Whatever they drop is yours.", hp = 0.7, dmg = 0.7, chests = 30 }
+-- (a move of the first tier each: a Tanker's and a Healer's own hurt nothing, so theirs is the one anybody can learn)
+First.TASTE = {
+	moves = {
+		fighter = "street_breaker", mage = "little_star", assassin = "shadow_frenzy", ranger = "arrow_shower",
+		tanker = "tq_everything_youve_got", healer = "tq_everything_youve_got",
+	},
+	more = 5, secs = 60, first = 9, -- (its hits, times this: about a quarter of the boss in one press; how long it waits for the press; how long the boss's moment waits)
+	line = "Your ULTIMATE is awake, just this once. Press G, the big round button!",
+	after = "At level 12 your Ultimate is yours to keep.",
+}
 First.LINES = {
 	"Empty the hall and the way on opens.",
 	"Red on the floor is where it will hit. Step off, then hit back.",
@@ -40,5 +54,34 @@ end
 function First.line(room: any): string?
 	-- (the pup's hall has the pup's own line)
 	return if room.kind == "boss" then First.LINES[2] elseif room.index == 1 then First.LINES[1] else nil
+end
+-- THE TWO AFTER IT, by the Gates cleared before: a hall that pays (DungeonTurns), and a boss found at a
+-- disadvantage. The best sights come first, while a Hunter is still deciding whether this is fun
+First.THEN = {
+	{ turn = "runaways", mood = "asleep" }, -- (lights to catch; the first blows are free)
+	{ turn = "gilded", mood = "hurt" }, -- (one that bleeds crystals; somebody got here first)
+}
+function First.after(inst: any, counts: any): string?
+	local plan = inst.rank == 1 and type(counts) == "table" and First.THEN[tonumber(counts.raids) or 0]
+	if not plan then
+		return nil
+	end
+	local free = nil
+	for _, room in inst.rooms do
+		if room.turn and not room.turn.boss then
+			if room.turn.id == plan.turn then
+				return plan.mood
+			end
+			free = free or room
+		end
+	end
+	if free then
+		local k = table.find(inst.turns, free.turn.id)
+		free.turn.id = plan.turn
+		if k then
+			inst.turns[k] = plan.turn
+		end
+	end
+	return plan.mood
 end
 return First
