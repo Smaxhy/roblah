@@ -6,7 +6,9 @@
 	     every blow is worth more; the ultimate does something; what a tier is worth in all
 	  4. each Monarch's own
 	  5. the end: its time, Z again, death, leaving the Gate, another class: nothing is left behind
-	Run: lune run tests/form_check [1..5]
+	  6. what a form is worth: a boss of their own rank, fought the same way with it and without
+	  7. the ring: it never decides a duel on its own
+	Run: lune run tests/form_check [1..7]
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -275,6 +277,90 @@ if want(5) then
 	tick(2)
 	be(SUBOF.tanker, "tanker", 1)
 	check(att("UpForm") == nil and F.of(session) == nil, "another class ends it")
+end
+
+print("6. a boss of their own rank, with a form and without")
+if want(6) then
+	local HEALTH = 1427791 -- (an S Gate's boss, as tests/dungeon_scale_check prints it)
+	for _, class in CLASSES do
+		for up = 0, 3 do
+			local sub = if up == 0 then nil else SUBOF[class]
+			local function fight(form: boolean): number
+				be(sub, class, up)
+				local m = foe()
+				m.boss = true
+				full()
+				F.gauge(session, if form then 100 else 0)
+				local seen, done = #env.serverLog.all, 0
+				local t, cools = 0, PW.playHelpers.cools[player] or {}
+				local next = { Q = 0.4, E = 1.2, R = 2, G = 3.2 }
+				local tried = false
+				while t < 400 do
+					hum.Health = hum.MaxHealth
+					if form and not tried and t >= 2 then
+						tried = z().ok
+					end
+					send(player, "attack", { aim = AIM })
+					for slot, at in next do
+						if t >= at then
+							local was = cools[slot]
+							send(player, "skill", { slot = slot, aim = AIM })
+							cools = PW.playHelpers.cools[player] or {}
+							next[slot] = t + (if cools[slot] ~= was then 1.1 else 0.6)
+						end
+					end
+					tick(0.3)
+					t += 0.3
+					done += dealt(seen + 1)
+					seen = #env.serverLog.all
+					if done >= HEALTH then
+						break
+					end
+				end
+				return t
+			end
+			local a, b = fight(false), fight(true)
+			print(string.format("          %-9s %-4s  %5.0f s without, %5.0f s with one form: %2.0f%% sooner", class, Forms.TIERS[up].mark, a, b, 100 * (1 - b / a)))
+			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
+			check(b > a * 0.55, class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
+		end
+	end
+end
+
+print("7. the ring")
+if want(7) then
+	local Ar = env.S.HunterLive.arena
+	local of = Ar.of
+	be(SUBOF.fighter, "fighter", 2)
+	F.gauge(session, 100)
+	local duel: any = { state = "count" }
+	Ar.of = function()
+		return duel
+	end
+	tick(0.5)
+	check(F.gauge(session) <= Forms.DUEL.start, "whatever you bring, it starts less than half full", F.gauge(session))
+	F.gauge(session, 100)
+	check(not z().ok and not att("UpForm"), "nothing before the count is over")
+	duel.state = "fight"
+	local m = foe()
+	local from = #env.serverLog.all + 1
+	local r = z()
+	check(r.ok and att("UpForm") == 2, "in the fight, Z takes it", r.error)
+	tick(0.6)
+	local hp = hum.Health
+	env.S.HunterLive.buffs.strikePlayer(m, player, hum.MaxHealth * 0.1)
+	check(hum.Health < hp, "a third of a second of safety, not a second and a half")
+	tick(1)
+	check(dealt(from) == 0, "the blast hurts nobody", dealt(from))
+	local power = env.S.HunterLive.power and F.power(F.of(session))
+	check(power < 1 + (Forms.TIERS[2].power - 1) * 0.6, "half its power", power)
+	local took = 0
+	for _ = 1, 8 do
+		took += Ar.fair(player, 300, 1000) -- (eight blows at the ring's cap, back to back)
+	end
+	check(took < 1000 * 0.95, "eight of the biggest blows in one form don't end it", took)
+	Ar.of = of
+	tick(0.5)
 end
 
 print(if failed == 0 then "all ok" else failed .. " FAILED")

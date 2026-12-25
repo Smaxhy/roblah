@@ -147,7 +147,7 @@ function Upgrades.install(L: any): any
 	function U.formOf(session: any): number?
 		local F = forms()
 		local on = F and F.of(session)
-		return on and F.Data.TIERS[on.tier].power or nil
+		return on and F.power(on) or nil
 	end
 	-- S-rank, and no class upgrade yet: a smaller form of its own
 	function U.awake(session: any): boolean

@@ -3017,6 +3017,9 @@ function HunterLive.install(S)
 			up = function(): any
 				return Up
 			end,
+			arena = function(): any
+				return Ar
+			end,
 		})
 	end
 

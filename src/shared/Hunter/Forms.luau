@@ -32,6 +32,9 @@ Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill =
 Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knock = 62, stun = 0.8 }
 -- Z again: not before `after` seconds of it; what it is worth of the form's ultimate, all of it left
 Forms.FINISH = { after = 2, worth = 0.55, least = 0.4, reach = { [0] = 18, 24, 28, 36 }, at = 0.45 }
+-- (in the ring against another Hunter: half its power, a third of a second of safety, no blast, half a
+-- finish; it takes at most `most` of the other's Health in all, and a blow past that counts `past`)
+Forms.DUEL = { power = 0.5, safe = 0.35, finish = 0.5, most = 0.45, past = 0.25, start = 40 }
 Forms.ULT_COST = 0.5 -- (the form's own ultimate asks half its MP)
 
 local V = "form_"

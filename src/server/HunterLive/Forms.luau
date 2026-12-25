@@ -74,6 +74,31 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		return U and U.classKeyOf(session)
 	end
 
+	-- ══ THE RING (Hunter/Forms.DUEL): it may turn a duel, never decide it on its own ══
+	local ring: any = nil
+	local function duelOf(player: any): any
+		local Ar = L.arena and L.arena()
+		if Ar and Ar ~= ring then
+			ring = Ar
+			-- (all a form may take of the other Hunter's Health; past it, blows count for a little)
+			function Ar.fair(attacker: any, dmg: number, max: number): number
+				local on = F.of(L.sessions[attacker])
+				if not on or not on.duel then
+					return dmg
+				end
+				local free = math.max(0, Data.DUEL.most * max - on.took)
+				dmg = math.min(dmg, free) + math.max(0, dmg - free) * Data.DUEL.past
+				on.took += dmg
+				return dmg
+			end
+		end
+		return Ar and Ar.of(player)
+	end
+	function F.power(on: any): number
+		local p = Data.TIERS[on.tier].power
+		return if on.duel then 1 + (p - 1) * Data.DUEL.power else p
+	end
+
 	-- ══ over ══
 	function F.stop(player: any, session: any, why: string?)
 		local s = states[session]
@@ -141,7 +166,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		local fin = Data.FINISH
 		local left = math.clamp((on.untilT - os.clock()) / on.time, 0, 1)
 		local w = H.walking[player]
-		w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + fin.at + 0.5)
+		if not on.duel then
+			w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + fin.at + 0.5)
+		end
 		local reach = fin.reach[on.tier]
 		tell(player, "finish", { at = T.v3t(root.Position), floor = T.floor(root, h), radius = reach, left = left, tier = on.tier, class = on.class, element = on.element, id2 = on.reign, time = fin.at })
 		task.delay(fin.at, function()
@@ -151,7 +178,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			local _, h2, root2 = place(player)
 			if h2 then
 				local ab = Abilities.byId[on.ult or Data.CLASS[on.class or "fighter"].ult]
-				local worth = (ab and ab.mult or 10) * fin.worth * (fin.least + (1 - fin.least) * left) * (if on.tier == 0 then 0.4 else 1)
+				local worth = (ab and ab.mult or 10) * fin.worth * (fin.least + (1 - fin.least) * left) * (if on.tier == 0 then 0.4 else 1) * (if on.duel then Data.DUEL.finish else 1)
 				H.as(player, around, player, life, root2.Position, reach, H.unit(life) * worth, on.element, { knock = Data.COMING.knock, launch = true })
 			end
 			F.stop(player, session, "spent")
@@ -177,6 +204,10 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		if s.gauge < 100 then
 			return { ok = false, error = string.format("Your form is %d%% full. Finish strings, use moves and dodge at the last moment.", math.floor(s.gauge)) }
 		end
+		local duel = duelOf(player)
+		if duel and duel.state ~= "fight" then
+			return { ok = false, error = "Wait for the count." }
+		end
 		local U = up()
 		local def = Data.TIERS[tier]
 		local sub = (U.crowns and U.crowns.path(session)) or U.subOf(session)
@@ -192,8 +223,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			ult = Data.ultOf(class, r and r.id, tier), coolG = cool.G,
 		}
 		on.moves = { G = on.ult }
+		on.duel, on.took = duel ~= nil, 0
 		s.on, s.gauge = on, 0
-		w.invulnUntil = math.max(w.invulnUntil or 0, now + Data.COMING.safe)
+		w.invulnUntil = math.max(w.invulnUntil or 0, now + (if on.duel then Data.DUEL.safe else Data.COMING.safe))
 		ch:SetAttribute("UpForm", tier)
 		ch:SetAttribute("FormGauge", 0)
 		ch:SetAttribute("FormUntil", workspace:GetServerTimeNow() + def.time + Data.COMING.burst)
@@ -211,7 +243,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		tell(player, "go", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = tier, class = class, element = on.element, id2 = on.reign, time = def.time, burst = Data.COMING.burst, radius = Data.COMING.reach[tier] })
 		task.delay(Data.COMING.burst, function()
 			local _, h2, root2 = place(player)
-			if h2 and F.of(session) == on and player.Character == ch then
+			if h2 and F.of(session) == on and player.Character == ch and not on.duel then
 				local life = L.lifeOf(session)
 				H.as(player, around, player, life, root2.Position, Data.COMING.reach[tier], H.unit(life) * (1 + tier * 0.5), on.element, { knock = Data.COMING.knock, launch = true })
 			end
@@ -284,6 +316,12 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 					s.counter = w.counterStr
 					fill(session, Data.FILL.slip)
 				end
+				-- (into the ring: whatever you bring, it starts at most this full)
+				local duel = duelOf(player) ~= nil
+				if duel and not s.duel then
+					s.gauge = math.min(s.gauge, Data.DUEL.start)
+				end
+				s.duel = duel
 				local on = s.on
 				if on then
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")
