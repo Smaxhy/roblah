@@ -117,7 +117,7 @@ local function crack(F: any, spot: Vector3, way: Vector3, size: number, color: C
 	for i = 1, n do
 		local a = i / n * math.pi * 2 + 0.5
 		local out = side * math.cos(a) + Vector3.new(0, 1, 0) * math.sin(a)
-		F.bolt(spot - way * 0.5, spot - way * 0.3 + out * (2 + size * 1.1) * (if i % 2 == 0 then 1 else 0.7), { color = color, life = 0.34, width = 0.4 })
+		F.bolt(spot + way * 0.4, spot + way * 0.5 + out * (2 + size * 1.1) * (if i % 2 == 0 then 1 else 0.7), { color = color, life = 0.34, width = 0.4 })
 	end
 end
 

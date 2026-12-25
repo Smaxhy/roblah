@@ -2,7 +2,7 @@
 	A STRING AGAINST A REAL FOE, OFFLINE: your rig plays left, left, left, right (or another string) with
 	the client's own code, and one of the game's own monsters takes it, drawn at the moments that count:
 	each blow landing, then the last one 0.12, 0.3 and 0.7 seconds on.
-		lune run tools/vfx/fight_sheet.luau <name> <weapon> <string, e.g. LLLH> <monster> [--before] [--kill]
+		lune run tools/vfx/fight_sheet.luau <name> <weapon> <string, e.g. LLLH> <monster> [--before] [--kill] [--boss]
 		python3 tools/vfx/render_fx.py <name> [--out=PATH]
 	The server's part is acted here: how far the foe goes (HunterLive/Thrown's own numbers; --before: the
 	push it had until then) and its "Flung" attribute.
@@ -152,6 +152,9 @@ for _, n in { "BitLevelingLive", "LiveNPCs" } do
 end
 foe.Parent = live
 foe:SetAttribute("MonsterId", 7)
+if opt.boss then -- (never thrown: what the last blow shows on it instead)
+	foe:SetAttribute("Boss", true)
+end
 local foeW = h.wrap(foe)
 local root = foe.PrimaryPart
 local r = MA.rig(foeW)
@@ -260,7 +263,9 @@ for i = 1, #path do
 	end
 	if last then
 		local knock = move.knock or feel.pick(feel.of(w.family).knock, 4, false)
-		if opt.before or opt.kill then -- (a dead one isn't thrown by the server: its flight is the client's)
+		if opt.boss then
+			zv = 0
+		elseif opt.before or opt.kill then -- (a dead one isn't thrown by the server: its flight is the client's)
 			zv = knock * 0.14
 		else
 			zv = Loader.require(server.HunterLive.Thrown).distance(knock)
