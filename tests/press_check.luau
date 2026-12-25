@@ -411,6 +411,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			if HL.walking then
 				h.press("Corner_life")
 				h.wait(1.5)
+				-- (one of the buttons led into a Gate: it asks first, and leaving is the answer)
+				eachSeen(function(o)
+					if o:IsA("GuiButton") and textOf(o) == "LEAVE, AND BACK TO MY LIFE" then
+						h.fire(h.wrap(o), "Activated")
+					end
+				end)
+				h.wait(1.5)
 				h.clearPending()
 			end
 			if A.pressHome then
