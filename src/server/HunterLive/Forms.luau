@@ -97,7 +97,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		return Ar and Ar.of(player)
 	end
 	function F.power(on: any): number
-		local p = Data.TIERS[on.tier].power
+		local p = Data.powerOf(on.tier, on.class)
 		return if on.duel then 1 + (p - 1) * Data.DUEL.power else p
 	end
 

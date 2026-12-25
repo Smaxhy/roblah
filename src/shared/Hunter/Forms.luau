@@ -22,11 +22,19 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 10, power = 1.25, cool = 0.15, mp = 0.2 },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35 },
-	{ mark = "SS+", word = "SS+ FORM", time = 24, power = 1.45, cool = 0.25, mp = 0.35 },
-	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.6, cool = 0.3, mp = 0.4 },
+	[0] = { mark = "S", word = "AWAKENING", time = 12, power = 1.3, cool = 0.3, mp = 0.35 },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35, by = { ranger = 1.6, healer = 1.2, assassin = 1.55 } },
+	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.2, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.1, mage = 1.1 } },
+	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.5, mage = 1.25, assassin = 1.2 } },
 }
+-- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
+-- carry most of it, so the number itself is lower. `by`: a class whose own rule gives it more or less
+-- than the others. All of it is measured: one form, one boss of their own rank, 25 to 40 of a hundred
+-- sooner, tests/form_check 6)
+function Forms.powerOf(tier: number, class: string?): number
+	local t = Forms.TIERS[tier]
+	return t.by and t.by[class or ""] or t.power
+end
 -- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
@@ -37,7 +45,7 @@ Forms.WOKE = 5 -- (seconds after they grow into one: the rank's own moment first
 Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
 Forms.RULE = {
 	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
-	mage = { line = "Every move strikes again and leaps on", worth = 0.7, second = 0.7, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
+	mage = { line = "Every move strikes again and leaps on", worth = 0.55, second = 0.55, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
 	assassin = { line = "A dash cuts. A kill gives it back", worth = 0.9, width = 5, wait = 0.16 },
 	tanker = { line = "Your guard covers everyone near you", worth = 0.8, range = 13, wait = 0.24, shield = 26, guard = 0.7 },
 	ranger = { line = "Every hit goes on into two more", worth = 0.45, alone = 0.7, n = 2, leap = 26, wait = 0.14, gap = 0.3 },
@@ -48,7 +56,7 @@ Forms.FINISH = { after = 2, worth = 0.55, least = 0.4, reach = { [0] = 18, 24, 2
 -- (in the ring against another Hunter: half its power, a third of a second of safety, no blast, half a
 -- finish; it takes at most `most` of the other's Health in all, and a blow past that counts `past`)
 Forms.DUEL = { power = 0.5, safe = 0.35, finish = 0.5, most = 0.45, past = 0.25, start = 40 }
-Forms.ULT_COST = 0.5 -- (the form's own ultimate asks half its MP)
+Forms.ULT_COST = 0.15 -- (the form's own ultimate asks next to nothing: whoever spent their MP on the way in still gets it)
 
 local V = "form_"
 Forms.CLASS = {
@@ -168,9 +176,9 @@ end
 -- (each measured on one S Gate's boss, tests/form_check 3: about a sixth of its Health at S+, a fifth at
 -- SS+, a quarter for a crown's, against 5 to 20 of a hundred for an everyday one)
 local POWER = {
-	skyline = 0.42, skydown = 0.6, doors = 0.46, stand = 1, arrow = 1.05, light = 0.44,
-	edges = 0.62, furnace = 0.6, winter = 0.52, mountain = 0.33, sky = 0.38, dawn = 0.46,
-	anvil = 0.5, wilds = 0.5, codex = 0.5, storm = 0.5, veil = 0.5, venoms = 0.5, bastion = 0.5, tide = 0.5, horizon = 0.5, host = 0.5, bloom = 0.5, choir = 0.5,
+	skyline = 0.42, skydown = 0.6, doors = 0.46, stand = 1, arrow = 1.05, light = 0.38,
+	edges = 0.62, furnace = 0.44, winter = 0.44, mountain = 0.33, sky = 0.3, dawn = 0.36,
+	anvil = 0.38, wilds = 0.4, codex = 0.42, storm = 0.36, veil = 0.42, venoms = 0.32, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, bloom = 0.6, choir = 0.5,
 }
 for _, p in PLAYS do
 	for form, f in p.forms do

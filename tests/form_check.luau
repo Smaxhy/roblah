@@ -143,7 +143,7 @@ end
 -- [class] = one of its subclasses: always the same one, the one whose crown has an ultimate of its own
 -- (SUBS="horizon,choir": others in their place)
 local SUBOF: { [string]: string } = {}
-for id in string.gmatch("edges,furnace,winter,mountain,sky,dawn," .. (process.env.SUBS or ""), "%a+") do
+for id in string.gmatch("edges,furnace,venoms,mountain,sky,dawn," .. (process.env.SUBS or ""), "%a+") do
 	for sub, s in Subs.byId do
 		if s.monarch and s.monarch.id == id then
 			SUBOF[s.class] = sub
@@ -367,9 +367,8 @@ if want(6) then
 		end
 		for up = TIER or 0, TIER or 3 do
 			local sub = if up == 0 then nil else SUBOF[class]
-			-- so long is fought each time, whatever has fallen by then: how much was done in it. (The time
-			-- one boss takes jumps from 40 to 200 seconds with whether the MP lasts to its end, so it says
-			-- nothing about a form. What is done in the same time does.)
+			-- so long is fought each time, whatever has fallen by then. The measure is when the boss falls;
+			-- one that still stands at the end falls when the same pace would have done it
 			local LONG = if up == 3 then 45 else 60
 			local V3 = env.roblox.Vector3.new
 			local function fight(form: boolean): (number, number?)
@@ -450,18 +449,19 @@ if want(6) then
 			local xs, ys, each = {}, {}, ""
 			for i = 1, TIMES do
 				local fx, fy
-				xs[i], fx = fight(false)
-				ys[i], fy = fight(true)
-				each ..= string.format("  %.0f%% %s and %.0f%% %s", xs[i] / HEALTH * 100, if fx then string.format("(fell at %.0f s)", fx) else "", ys[i] / HEALTH * 100, if fy then string.format("(at %.0f s)", fy) else "")
+				local dx, dy
+				dx, fx = fight(false)
+				dy, fy = fight(true)
+				xs[i], ys[i] = fx or LONG * HEALTH / math.max(1, dx), fy or LONG * HEALTH / math.max(1, dy)
+				each ..= string.format(" %.0f/%.0f (%.0f/%.0f%%)", xs[i], ys[i], dx / HEALTH * 100, dy / HEALTH * 100)
 			end
 			table.sort(xs)
 			table.sort(ys)
 			local mid = math.ceil(TIMES / 2)
 			local a, b = xs[mid], ys[mid]
-			-- (a / b: how long the same boss takes with it, of how long it takes without)
-			print(string.format("          %-9s %-4s %-13s in %d s: %3.0f%% of an S Gate's boss without, %3.0f%% with one form: it falls %2.0f%% sooner  (%s )", class, Forms.TIERS[up].mark, sub or "", LONG, a / HEALTH * 100, b / HEALTH * 100, 100 * (1 - a / b), each))
-			check(a < b * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", a / b)
-			check(a > b * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", a / b)
+			print(string.format("          %-9s %-4s %-13s an S Gate's boss alone %3.0f s, with one form %3.0f s: %2.0f%% sooner  (each fight, and how much of it in %d s:%s)", class, Forms.TIERS[up].mark, sub or "", a, b, 100 * (1 - b / a), LONG, each))
+			check(b < a * 0.97, class .. " " .. Forms.TIERS[up].mark .. ": a form turns the fight", b / a)
+			check(b > a * (if up == 3 then 0.45 else 0.55), class .. " " .. Forms.TIERS[up].mark .. ": and doesn't skip it", b / a)
 		end
 	end
 end
@@ -492,7 +492,7 @@ if want(7) then
 	tick(1)
 	check(dealt(from) == 0, "the blast hurts nobody", dealt(from))
 	local power = env.S.HunterLive.power and F.power(F.of(session))
-	check(power < 1 + (Forms.TIERS[2].power - 1) * 0.6, "half its power", power)
+	check(power < 1 + (Forms.powerOf(2, "fighter") - 1) * 0.6, "half its power", power)
 	local took = 0
 	for _ = 1, 8 do
 		took += Ar.fair(player, 300, 1000) -- (eight blows at the ring's cap, back to back)

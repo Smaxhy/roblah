@@ -516,10 +516,13 @@ return function(K: any): any
 			local x = ((i - 0.5) / n * 2 - 1) * w
 			local wide = w * 2 / n * 1.12
 			local h = high * (0.86 + 0.14 * sin(i * 2.3)) * (1 - 0.3 * math.abs(x / w) ^ 2)
-			cols[i] = thing(life, {
-				{ "sheet", V(wide, h, high * 0.6), CF(x, h / 2, high * 0.2), DEEP, Enum.Material.Glass }, { "sheet", V(wide, h * 0.8, high * 0.5), CF(x, h * 0.4, -high * 0.05), SEA, Enum.Material.Glass },
-				{ "ball", V(wide * 0.8, wide * 0.8, wide * 0.8), CF(x, h * 0.96, -high * 0.12), FOAM }, { "ball", V(wide * 0.5, wide * 0.5, wide * 0.5), CF(x + wide * 0.4, h * 0.86, -high * 0.24), FOAM:Lerp(SEA, 0.3) },
-			})
+			-- (each a tongue of water: its back, its lit face, and the crest that is already falling over)
+			local rows = {}
+			leaf(rows, V(wide * 1.5, h, high * 0.42), CF(x, h / 2, 0) * A(rad(6), 0, 0), DEEP, DEEP:Lerp(SEA, 0.45), Enum.Material.Glass)
+			leaf(rows, V(wide * 1.2, h * 0.8, high * 0.3), CF(x + wide * 0.35, h * 0.38, -high * 0.16) * A(rad(-8), 0, rad((i % 3 - 1) * 7)), SEA, SEA:Lerp(FOAM, 0.35), Enum.Material.Glass)
+			leaf(rows, V(wide * 0.8, h * 0.5, high * 0.14), CF(x, h * 0.86, -high * 0.22) * A(rad(-72), 0, 0), FOAM, FOAM:Lerp(SEA, 0.25))
+			leaf(rows, V(wide * 0.5, h * 0.34, high * 0.12), CF(x + wide * 0.5, h * 0.62, -high * 0.3) * A(rad(-58), rad(14), 0), FOAM, FOAM:Lerp(SEA, 0.4))
+			cols[i] = thing(life, rows)
 		end
 		return function(cf: CFrame, t: number, tr: number?)
 			for i, put in cols do
@@ -703,12 +706,19 @@ return function(K: any): any
 				local a = i / 3 * pi * 2
 				trunk[i] = { solid("blade", V(3.4, high, 3), BARK, life, WOOD), solid("edge", V(3.4, high, 3), BARK:Lerp(rgb(170, 130, 92), 0.4), life, WOOD), a }
 			end
-			local n = if P.few then 6 else 13
+			local n = if P.few then 4 else 9
 			local crown = {}
 			for i = 1, n do
 				local a, r = i * 2.4, math.min(20, R * 0.5) * math.sqrt((i - 0.5) / n)
 				local s = 10 + (i * 3 % 5)
-				crown[i] = { solid("ball", V(1, 1, 1), if i % 3 == 0 then BLOSSOM else LEAF:Lerp(rgb(66, 140, 74), (i % 4) * 0.2), life, nil, 0.12), V(cos(a) * r, high + 3 - r * 0.25 + (i % 3), sin(a) * r), s }
+				-- (a bough: three great leaves, or petals, spread like a hand)
+				local rows = {}
+				local c1 = if i % 3 == 0 then BLOSSOM else LEAF:Lerp(rgb(58, 128, 70), (i % 4) * 0.22)
+				local c2 = if i % 3 == 0 then rgb(255, 224, 236) else c1:Lerp(rgb(206, 236, 140), 0.35)
+				for q = -1, 1 do
+					leaf(rows, V(s * 0.62, s * (if q == 0 then 1.5 else 1.2), s * 0.2), A(0, 0, rad(-q * 48)) * CF(0, s * 0.55, q * 0.6), c1, c2)
+				end
+				crown[i] = { thing(life, rows), CF(cos(a) * r, high - 2 - r * 0.2 + (i % 3) * 1.6, sin(a) * r) * A(0, -a + pi / 2, 0) * A(rad(-32 - r * 1.6), 0, 0) }
 			end
 			kept[key(d, "tree")] = true
 			local nextRing, nextFall = 0.5, 0.6
@@ -726,10 +736,8 @@ return function(K: any): any
 				end
 				local open_ = ease((t - 0.35) / 0.5)
 				for i, c in crown do
-					local s = math.max(0.1, c[3] * open_ * (1 + sin(t * 1.4 + i) * 0.03))
-					c[1].Size = V(s, s, s)
-					c[1].CFrame = CF(at + c[2] * V(1, up, 1))
-					c[1].Transparency = math.max(thin, gone)
+					local cf = c[2]
+					c[1](CF(at) * CF(cf.X * open_, cf.Y * up, cf.Z * open_) * cf.Rotation * A(rad(sin(t * 1.4 + i) * 3), 0, 0), math.max(thin, gone, 1 - open_))
 				end
 				if gone == 0 and t >= nextRing then
 					nextRing = t + 1
