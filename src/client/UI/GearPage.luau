@@ -49,7 +49,7 @@ end
 local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 
 -- where you were: the page is drawn again after every change (and the next time you open it)
-local at = { part = "worn", slot = "weapon", item = nil :: string?, filter = "all" }
+local at = { part = "worn", slot = "weapon", item = nil :: string?, filter = "all", odds = false }
 local stats: any = nil -- (hwBuild's values, for what a weapon asks)
 
 local function can(ctx: any, name: string): boolean
@@ -769,10 +769,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local held = places.weapon and places.weapon.item
 		local skills = if held then WeaponCard.skillsOf(held.id) else {}
 		if #skills == 0 then
-			Kit.empty(page, "Hold a weapon and it teaches you its skills here.", 1, { "See the shops", function()
+			Kit.empty(page, "A weapon in your hand teaches you its skills.", 1, { "See the shops", function()
 				at.part, at.item = "shops", nil
 				draw()
-			end })
+			end }, "skills")
 			return
 		end
 		local lv = if type(held.level) == "table" then tonumber(held.level.level) or 1 else 1
@@ -814,7 +814,13 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			end)
 		end
 		if #(W.odds or {}) > 0 then
-			Kit.section(page, "Where pieces come from", 5)
+			-- (the numbers are there for whoever wants them; nobody meets them first)
+			Kit.button({ name = "DropChances", text = if at.odds then "Hide the drop chances" else "Drop chances", plain = true, style = "ghost", textSize = 13, size = UDim2.new(1, 0, 0, 40), parent = page, order = 5, zIndex = 3, onClick = function()
+				at.odds = not at.odds
+				draw()
+			end })
+		end
+		if at.odds and #(W.odds or {}) > 0 then
 			Kit.text({ Name = "WearOdds", Text = Format.escape(table.concat(W.odds, "\n")), FontFace = F.ui, TextSize = 13, LineHeight = 1.25, TextColor3 = C.sub, LayoutOrder = 6, ZIndex = 3, Parent = page })
 		end
 	end

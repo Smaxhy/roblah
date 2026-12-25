@@ -890,6 +890,27 @@ function Plays.install(H: any): any
 	function R.stance(c, ab, form)
 		local uses, n = ab.uses, 0
 		c.say("stance", { at = c.root.Position, left = ab.duration })
+		-- (its first comes at once, out of the cast itself, and is one of its uses: a cut that runs down
+		-- the street does so when the key goes down, and the blows after it carry the rest)
+		local first = c.root.Position
+		if form == "wave" then
+			c.all(H.along(first, c.look, ab.range, ab.width), 1 / uses, first)
+			c.say("wave", { at = first, to = first + c.look * ab.range, dir = c.look })
+			n = 1
+		elseif form == "blast" then
+			local m = H.nearestAhead(first, c.look, 12, 0.2)
+			local at = m and H.monsterPos(m) or first + c.look * 4
+			c.all(H.monstersIn(at, ab.radius), 3 / uses, at)
+			c.say("blast", { at = at, radius = ab.radius })
+			n = 3
+		else
+			local m = H.nearestAhead(first, c.look, 12, 0.2)
+			if m then
+				c.hit(m, 1 / uses, first)
+				c.say(form, { at = H.monsterPos(m) or first, to = first, dir = c.look })
+				n = 1
+			end
+		end
 		c.onBlow(ab.duration, function(m: any, _amount: number, basic: boolean)
 			if not basic then
 				return true
@@ -2061,11 +2082,17 @@ function Plays.install(H: any): any
 			return
 		end
 		c.msg.steer = ab.duration
-		-- (the ring starts where they aimed, and goes where they turn)
-		local far = (H.aimPoint(c.aim, pos, c.look, ab.range) - pos).Magnitude
-		local at = pos + c.look * far
+		-- (the ring starts where they aimed, and goes where they turn. With no aim at all, a phone with
+		-- nobody locked, it starts over the foe ahead)
+		local start = if c.aim then H.aimPoint(c.aim, pos, c.look, ab.range) else c.smartAim(ab.range, ab.radius)
+		local far = (start - pos).Magnitude
+		local way0, face0 = if far > 1 then flat(start - pos) else c.look, facing(c)
+		local turned = false
+		local at = pos + way0 * far
 		c.run(ab.duration, 0.1, function()
-			at = pos + facing(c) * far
+			local face = facing(c)
+			turned = turned or c.aim ~= nil or face:Dot(face0) < 0.985
+			at = pos + (if turned then face else way0) * far
 			c.say("ring", { at = V(at.X, c.floorY, at.Z), radius = ab.radius })
 			return true
 		end, function(ok: boolean)

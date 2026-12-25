@@ -1254,6 +1254,8 @@ function HunterLive.start(opts: any?)
 	end)
 	player.CharacterAdded:Connect(function(ch)
 		if ch:WaitForChild("Humanoid", 5) and ch:WaitForChild("HumanoidRootPart",5) and ch==player.Character then
+			-- (never tripped over: Hunter/Steady. The states are this computer's to set, it moves the body)
+			require(Hunter:WaitForChild("Steady")).states(ch:FindFirstChildOfClass("Humanoid"))
 			task.spawn(animateCharacter, ch)
 			if HunterLive.walking then
 				task.defer(function()
@@ -1893,7 +1895,26 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		if hum and hum.Health <= 0 then
-			Notices.answer("You've fallen. Wait a moment.", "warning")
+			-- (the press is kept: a fall that ends the walk takes you home anyway, and one you wake
+			-- from in the city, at the clinic, goes home as soon as you're up)
+			Notices.answer("You've fallen. You go home once you're up.", "warning")
+			goingLife = true
+			task.spawn(function()
+				local t = 0
+				while HunterLive.walking and t < 30 do
+					local now = player.Character
+					local up = now and now:FindFirstChildOfClass("Humanoid")
+					if up and up.Health > 0 then
+						break
+					end
+					t += task.wait(0.2)
+				end
+				goingLife = false
+				if HunterLive.walking and t < 30 then
+					task.wait(0.4)
+					HunterLive.goLife()
+				end
+			end)
 			return
 		end
 		local left = math.ceil((tonumber(ch and ch:GetAttribute("CombatUntil")) or 0) - Workspace:GetServerTimeNow())

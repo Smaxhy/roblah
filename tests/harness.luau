@@ -519,6 +519,13 @@ local function absRect(real, depth: number?)
 	local own = uiScaleOf(real)
 	local bw = size.X.Scale * pw + size.X.Offset * ps
 	local bh = size.Y.Scale * ph + size.Y.Offset * ps
+	-- (a window never grows past its own limit)
+	local limit = (size.X.Scale ~= 0 or size.Y.Scale ~= 0) and real:FindFirstChildOfClass("UISizeConstraint")
+	if limit then
+		local low, high = limit.MinSize, limit.MaxSize
+		bw = math.clamp(bw, low.X * ps, math.max(low.X, high.X) * ps)
+		bh = math.clamp(bh, low.Y * ps, math.max(low.Y, high.Y) * ps)
+	end
 	local pos, anchor = real.Position, real.AnchorPoint
 	local ax = px + pos.X.Scale * pw + pos.X.Offset * ps
 	local ay = py + pos.Y.Scale * ph + pos.Y.Offset * ps

@@ -176,7 +176,7 @@ function Scaling.ceiling(rank: number, up: number?): number
 	return Scaling.CEILING[math.clamp(math.floor(rank or 1), 1, 6)] * (Scaling.CEILING_UP[math.clamp(math.floor(up or 0), 0, 3)] or 1)
 end
 -- (an ultimate has all of it; a move and a plain blow less, so an ultimate stays the biggest)
-Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1, blow = 0.4 }
+Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1.7, blow = 0.4 } -- (G: with Abilities.ULT)
 Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct)
 function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
 	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)
@@ -408,7 +408,7 @@ Scaling.RED_FOREST = {
 Scaling.UNDERDOG = {
 	allies = { hp = { 1, 0.83, 0.6, 0.61, 0.56, 0.55 }, dmg = { 1, 0.79, 0.8, 0.78, 0.74, 0.69 } },
 	two = { hp = { 1, 0.92, 0.75, 0.75, 0.69, 0.69 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
-	three = { hp = { 1, 1, 0.86, 0.86, 0.78, 0.75 }, dmg = { 1, 0.95, 0.83, 0.83, 0.83, 0.83 } },
+	three = { hp = { 1, 1, 0.86, 0.82, 0.78, 0.75 }, dmg = { 1, 0.95, 0.96, 0.82, 0.92, 0.94 } },
 }
 function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
 	if gap ~= 1 or hunters + npcs < 2 then

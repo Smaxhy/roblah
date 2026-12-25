@@ -18,6 +18,7 @@
 ]]
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
+local Signs: any = require(script.Parent:WaitForChild("FxSigns"))
 local FxHands = {}
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local X: any = FxPieces
@@ -227,6 +228,7 @@ function FxHands.cast(I: any, t: number): boolean
 	local ok, err = pcall(function()
 		f(P, t)
 		Grade.wind(P, t)
+		Signs.wind(P, t)
 	end)
 	if not ok then
 		warn("[FxHands] " .. tostring(I.class) .. " wind-up: " .. tostring(err))
@@ -235,6 +237,22 @@ function FxHands.cast(I: any, t: number): boolean
 		X.readyFrame(P, bodies(P))
 	end
 	return ok
+end
+-- the key went down on a move with no cast of its own: it goes off as soon as the server answers, and
+-- the body draws back meanwhile (client/PlayerAnim). So does its light, for that long: a move's own
+-- sign (client/FxSigns), or a small gathering at the hand
+function FxHands.press(I: any, t: number)
+	local P = FxHands.look(I)
+	local from = I.caster()
+	P.shift = function(): Vector3
+		return I.caster() - from
+	end
+	if not Signs.wind(P, t) then
+		X.gather(P, hand(P), t, { n = 5, big = 0.45, R = 2.2 })
+	end
+	if P.weight >= 5 then
+		X.build(P, hand(P), t, { kind = FxMoves.CLASS[P.class].throw, n = 6 })
+	end
 end
 
 local camera_side: any = nil
@@ -526,7 +544,8 @@ local function ownWay(P: any, at: Vector3)
 	local touch, manner = FxHands.wayOf(P.I and P.I.def.id)
 	P.variant = (touch + manner) % 4 + 1
 	Grade.land(P, at)
-	if P.low then
+	-- (the moves pressed most have their own: client/FxSigns)
+	if Signs.blow(P, at) or P.low then
 		return
 	end
 	MANNER[manner](P, at)
@@ -555,6 +574,7 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local P = FxHands.look(I)
 	local _, _, side = FxHands.wayOf(I.def.id)
 	P.turn = side
+	own = Signs.shape(P) or own
 	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	if ok and wait >= 0.9 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
@@ -626,6 +646,10 @@ function FxHands.kit(K: any): any
 		local I = K.info(d)
 		P = of(I)
 		return I
+	end
+	-- (a beat a move draws for itself: client/FxSigns. true: that was the whole of it)
+	T.sign = function(d: any, I: any): boolean
+		return Signs.beat(of(I), d, I, T)
 	end
 	T.land = FxHands.land
 	T.impactBeat = function(I: any, at: Vector3, k: number?)

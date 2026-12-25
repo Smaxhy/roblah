@@ -582,7 +582,7 @@ end
 function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: any?): any
 	opts = opts or {}
 	local g = math.clamp(math.floor(grade or 1), 1, 6)
-	local color = ItemPreview.gradeColor(g)
+	local color = opts.tint or ItemPreview.gradeColor(g) -- (a kind of crystal has its own colour)
 	local f, vp = holder(parent, opts, color, Theme.rankLetters[g] .. (if kind == "core" then " CORE" elseif kind == "crystal" then " CRYSTAL" else ""))
 	vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(color, 0.2)
 	vp.Ambient = Color3.fromRGB(130, 136, 160):Lerp(color, 0.3)

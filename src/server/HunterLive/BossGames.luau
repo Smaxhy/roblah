@@ -57,10 +57,10 @@ BossGames.TUNE = {
 	struggle = { time = 6, need = 20, perHunter = 12, hard = 4, rate = 12 },
 	weakpoint = { rounds = 3, window = 4.5, minWindow = 3.2, reach = 9 },
 	runes = { pads = 4, each = 0.9, time = 16, padRadius = 4.5, ring = 26 },
-	crystals = { count = 3, hits = 3, time = 14, perCrystal = 2, reach = 8, ring = 24, mend = 0.0003 },
+	crystals = { count = 3, hits = 3, time = 14, perCrystal = 2, reach = 8, ring = 24, mend = 0 }, -- (they never mend it: the owner, "they keep healing")
 	quick = { window = 5, stagger = 1.6, expose = 1.35, exposeFor = 4 },
 	win = { stagger = 3, struggleStagger = 4, expose = 1.5, exposeFor = 8, burst = 0.05 },
-	fail = { hurt = 0.15, weakHurt = 0.08, buff = 1.1, heal = 0.02, crystalHeal = 0.005, crystalBuff = 1.08 }, -- (a lost moment never mends it more than `heal` in all)
+	fail = { hurt = 0.15, weakHurt = 0.08, buff = 1.1, heal = 0, crystalHeal = 0, crystalBuff = 1.12 }, -- (a lost moment makes it angrier; it gives nothing back)
 }
 local T = BossGames.TUNE
 
@@ -628,11 +628,11 @@ function BossGames.effects(g: any, result: any): any
 		e.hurt, e.buff = F.weakHurt, F.buff
 		e.line = "It roars. It's angrier now!"
 	elseif g.kind == "runes" then
-		e.heal = F.heal
-		e.line = "The circle fades. It mended behind its shield."
+		e.buff = F.buff
+		e.line = "The circle fades. It comes out angrier!"
 	else
 		local standing = math.max(0, (g.count or 0) - (g.broken or 0))
-		e.heal = math.clamp(F.crystalHeal * standing, 0, math.max(0, F.heal - (g.mended or 0)))
+		e.heal = if F.crystalHeal > 0 then math.clamp(F.crystalHeal * standing, 0, math.max(0, F.heal - (g.mended or 0))) else nil
 		e.buff = F.crystalBuff
 		e.line = "The crystals pour their power into it!"
 	end
