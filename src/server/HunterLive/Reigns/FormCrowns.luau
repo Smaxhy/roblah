@@ -112,13 +112,20 @@ return function(T: any, kinds: { [string]: any }, forms: () -> any)
 			local a = (i - 1) * 3 / n * math.pi * 2
 			pts[i] = at + V(math.cos(a), 0, math.sin(a)) * ab.radius
 		end
+		local cut: { [any]: number } = {}
 		c.say("write", { at = at, radius = ab.radius, time = n * ab.tick + 0.5, k = n })
 		local k = 0
 		c.run(n * ab.tick + 0.3, ab.tick, function()
 			k += 1
 			local a, b = pts[k], pts[k % n + 1]
 			local off = b - a
-			c.all(H.along(a, off.Unit, off.Magnitude, 7), 0.5 / n * 1.7, at, k > 1)
+			-- (who stands where the lines cross is cut twice, not by all seven)
+			for _, m in H.along(a, off.Unit, off.Magnitude, 7) do
+				cut[m] = (cut[m] or 0) + 1
+				if cut[m] <= 2 then
+					c.hit(m, 0.12, at, k > 1)
+				end
+			end
 			c.say("line", { at = a, to = b, k = k })
 			return k < n
 		end, function(ok: boolean)
@@ -200,7 +207,7 @@ return function(T: any, kinds: { [string]: any }, forms: () -> any)
 			for m, n in marks do
 				if m.hum.Health > 0 then
 					table.insert(list, m)
-					c.hit(m, 0.4 + 0.13 * n, c.root.Position)
+					c.hit(m, 0.35 + 0.11 * n, c.root.Position)
 				end
 			end
 			c.say("cutall", { at = c.root.Position, radius = ab.radius, spots = T.spots(list, 8), n = #list })
