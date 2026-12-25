@@ -28,6 +28,7 @@ local Shell = Loader.require(shared.Hunter.RoomShell)
 local Things = Loader.require(shared.Hunter.HomeThings)
 local Homes = Loader.require(server.HunterLive.Homes)
 local PlaceInside = Loader.require(shared.Hunter.PlaceInside)
+local Kit = Loader.require(shared.Hunter.MonsterKit)
 
 local failures = 0
 local function check(ok: any, msg: string, detail: any?)
@@ -263,8 +264,9 @@ for tier = 0, 6 do
 		if ok then
 			local parts, tipped = {}, {}
 			for _, d in model:GetDescendants() do
-				-- (the forge and the circle are other modules', drawn whole by each client)
-				if d:IsA("BasePart") and d.Name ~= "Anvil" and d.Parent.Name ~= "EnchantSet" then
+				-- (the forge and the circle are other modules', drawn whole by each client; the ride's plain
+				-- blocks hide under its meshes, which are looked at below)
+				if d:IsA("BasePart") and d.Name ~= "Anvil" and d.Parent.Name ~= "EnchantSet" and d.Parent.Name ~= "ParkedRide" then
 					local r, h = d.CFrame - d.CFrame.Position, d.Size / 2
 					local e = V.new(math.abs(r.XVector.X) * h.X + math.abs(r.YVector.X) * h.Y + math.abs(r.ZVector.X) * h.Z, math.abs(r.XVector.Y) * h.X + math.abs(r.YVector.Y) * h.Y + math.abs(r.ZVector.Y) * h.Z, math.abs(r.XVector.Z) * h.X + math.abs(r.YVector.Z) * h.Y + math.abs(r.ZVector.Z) * h.Z)
 					local c = d.CFrame.Position
@@ -306,6 +308,25 @@ for tier = 0, 6 do
 			end
 			check(#floating == 0, "nothing floats: every part rests on the floor, a wall or another part", table.concat(floating, "; "))
 			check(#tipped == 0, "nothing is tipped over", table.concat(tipped, ", "))
+			-- (the ride in the garage: what you see of it is its meshes, and they stand on the floor)
+			local ride = model:FindFirstChild("ParkedRide", true)
+			if ride then
+				local design = ride:GetAttribute("MonsterDesign")
+				local d = Kit.design(design)
+				local root = ride:FindFirstChild("HumanoidRootPart")
+				local s = root.Size.Y / d.root.Y
+				local lo = math.huge
+				for _, g in Kit.groups(design) do
+					lo = math.min(lo, root.CFrame.Position.Y - d.rootY * s + (g.at.Y - g.size.Y / 2) * s)
+				end
+				local under = math.huge
+				for _, a in parts do
+					if a.n == "Floor" and root.CFrame.Position.X >= a.lo.X and root.CFrame.Position.X <= a.hi.X and root.CFrame.Position.Z >= a.lo.Z and root.CFrame.Position.Z <= a.hi.Z then
+						under = math.min(under, math.abs(lo - a.hi.Y))
+					end
+				end
+				check(under < 0.06, "the ride in the garage stands on its wheels", string.format("%.2f off the floor", under))
+			end
 			local tris = PlaceInside.triangles(model)
 			print(string.format("        %d parts, %d triangles, %d spots", #parts, tris, #p.spots))
 			check(tris <= 34000, "under 34,000 triangles", tris)
