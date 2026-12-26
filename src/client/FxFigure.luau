@@ -767,7 +767,7 @@ FxFigure.PICK = {
 	sc_iron_breaker_earthsplitter = "spike steps", sc_iron_breaker_forge_rush = "star bars", sc_iron_breaker_ram_charge = "pincer heavy", sc_iron_breaker_shoulder_check = "shock rails",
 	sc_wildheart_alpha_leap = "palm steep", sc_wildheart_low_dash = "pincer drill", sc_wildheart_pounce = "drop heavy", sc_wildheart_stampede = "wings heads", shoulder_charge = "diamond heads", storm_charge = "branch drill",
 	-- the Mage
-	arcanum_ray = "sun rails", crystal_magic_shard = "diamond beads", flame_lance = "spike drill", glacier_spear = "thorns blades", glass_comet = "comet beads", line_magic_thread = "net rails", line_magic_twin_thread = "knot ribbon",
+	arcanum_ray = "halo rails", crystal_magic_shard = "diamond beads", flame_lance = "spike drill", glacier_spear = "thorns blades", glass_comet = "comet beads", line_magic_thread = "net rails", line_magic_twin_thread = "knot ribbon",
 	mana_bolt = "star heads", mo_codex_annulment_line = "eye rails", mo_codex_falling_script = "rune steps", mo_furnace_crimson_needle = "spike rails", mo_storm_ninefold_spark = "branch forks", prism_bolts = "delta heads",
 	relay_flare = "sun forks", sc_arcanist_archsage_bolt = "halo rails", sc_arcanist_seeker_lines = "eye beads", sc_arcanist_thread_bolt = "hook ribbon", sc_arcanist_twin_threads = "glass ribbon",
 	sc_emberwright_ember_dart = "drop heads", sc_emberwright_furnace_bolt = "shock drill", sc_emberwright_hot_coals = "steps beads", sc_emberwright_spark_shower = "fan beads", sc_tempest_weaver_forked_sky = "branch rails",

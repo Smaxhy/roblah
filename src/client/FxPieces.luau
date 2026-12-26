@@ -758,7 +758,7 @@ function FxPieces.split(P: any, a: Vector3, b: Vector3, o: any?)
 			local t0 = L * u / speed
 			local tone = stone:Lerp(BLACK, 0.2 + rnd() * 0.25)
 			local whole = t0 + life + 0.4
-			part(P, if gems then nil else Enum.PartType.Wedge, { Name = "Slab", Gem = if gems then (if i % 3 == 0 then "slabB" else "slabA") else nil, Size = V(w * (0.7 + rnd() * 0.5), h, w * 0.32), CFrame = base * F(0, -h - 1, 0), Color = tone, Material = mat, Transparency = 0 }, whole, function(p, k)
+			part(P, if gems then nil else Enum.PartType.CornerWedge, { Name = "Slab", Gem = if gems then (if i % 3 == 0 then "slabB" else "slabA") else nil, Size = V(w * (0.7 + rnd() * 0.5), h, w * (if gems then 0.32 else 0.62)), CFrame = base * F(0, -h - 1, 0), Color = tone, Material = mat, Transparency = 0 }, whole, function(p, k)
 				local t = k * whole - t0
 				if t < 0 or (t > 0.3 and t < life) then
 					return
@@ -1236,8 +1236,10 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 							props.Gem = if i % 2 == 0 then "slabA" else "slabB"
 							props.Size = V(wide * 1.15, tall, thick)
 						elseif shape and (kind == "stone" or kind == "street") then
-							-- (a wedge standing on its thick end)
-							props.Size = V(wide, tall, thick * (if shape == Enum.PartType.CornerWedge then 2.4 else 1.6))
+							-- (a splinter with one high corner, each turned its own way: a wedge shows you a flat board)
+							shape = Enum.PartType.CornerWedge
+							roll += (i % 4) * pi / 2
+							props.Size = V(wide * 0.9, tall * 1.1, max(thick * 2.4, wide * 0.6))
 						end
 						part(P, shape, props, whole, function(p, k)
 							local t = k * whole - t0
@@ -1763,7 +1765,7 @@ function FxPieces.wave(P: any, from: Vector3, dir: Vector3, len: number, w: numb
 				local h2 = h * (if j == 0 then 1.15 else 0.75 + rnd() * 0.2)
 				local seat = base * F(j * w * 0.27, 0, math.abs(j) * w * 0.12) * A(0, j * -0.4 + (rnd() - 0.5) * 0.4, j * -0.24)
 				local tone = o.color or stone:Lerp(BLACK, 0.12 + rnd() * 0.2)
-				part(P, if gems then nil else Enum.PartType.Wedge, { Name = "Ridge", Gem = if gems then (if (i + j) % 2 == 0 then "slabA" else "slabB") else nil, Size = V(w * 0.36, h2, 0.55 + w * 0.06), CFrame = seat * F(0, -h2, 0), Color = tone, Material = o.mat or mat, Transparency = o.tr or 0 }, life, function(p, k)
+				part(P, if gems then nil else Enum.PartType.CornerWedge, { Name = "Ridge", Gem = if gems then (if (i + j) % 2 == 0 then "slabA" else "slabB") else nil, Size = V(w * 0.36, h2, 0.55 + w * 0.06), CFrame = seat * F(0, -h2, 0), Color = tone, Material = o.mat or mat, Transparency = o.tr or 0 }, life, function(p, k)
 					local t = k * life
 					local up = out(clamp((t - math.abs(j) * 0.02) / 0.08, 0, 1))
 					local sink = clamp((t - 0.3) / 0.32, 0, 1)
