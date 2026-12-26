@@ -594,27 +594,8 @@ function Hunts.install(L: any): any
 		h.pendingSquads = {}
 		local signed = signedList(h)
 		local want = h.sitesWanted or W.huntGates(#signed)
-		local free = E.shuffle(E.freeSites())
-		local picks = {}
-		for _, s in free do
-			local ok = true
-			for _, o in picks do
-				if Kit.flat(o.pos, s.pos) < 90 then
-					ok = false
-				end
-			end
-			for _, inc in L.incidents do
-				if Kit.flat(inc.pos, s.pos) < 60 then
-					ok = false
-				end
-			end
-			if ok then
-				table.insert(picks, s)
-			end
-			if #picks >= want then
-				break
-			end
-		end
+		-- (its Gates stand well apart, from each other and from the city's own: Pacing.spread)
+		local picks = E.spread(E.shuffle(E.freeSites()), want)
 		h.state = "running"
 		h.stage = "gates"
 		for k, site in picks do

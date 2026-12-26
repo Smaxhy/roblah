@@ -51,7 +51,8 @@ Pacing.DEFAULTS = {
 	nearRadius = 520,
 	spots = 0.35, -- the share that open on open ground the map finds, not a fixed site
 	spotKinds = { street = 5, park = 2, rooftop = 2 },
-	apart = 90, -- studs: never this close to a Gate already open
+	apart = 560, -- studs from one Gate to the next (the city is 2,550 across)...
+	give = { 1, 0.8, 0.6, 0.4, 0.2 }, -- ...and when no place is that far from every open one: this much of it
 	-- (hold: how long one waits for a Hunter; near / from: how far off it opens; walk: a Gate this
 	-- close counts as "one to walk into"; every walkers of them, at most `most` open at once;
 	-- far, lonely: nobody this near for this long, and the Association clears it itself;
@@ -266,20 +267,56 @@ local function kindOfSpot(P: any): string
 	return weighted(P.rand, kinds, w)
 end
 
--- where the next Gate opens (a fixed site, or open ground Map.findSpot finds)
+-- how far a place is from the nearest of these
+local function nearest(pos: Vector3, from: { Vector3 }): number
+	local d = math.huge
+	for _, a in from do
+		d = math.min(d, flat(a, pos))
+	end
+	return d
+end
+-- up to `want` of these places (tables with a pos, in the order they're liked), every one far from the
+-- Gates already open and from the others picked: as far as Pacing asks, or as near to it as they allow
+function Pacing.spread(places: { any }, open: { Vector3 }, want: number, cfg: any?): { any }
+	local c = cfgOf(cfg)
+	local out, taken = {}, table.clone(open)
+	for _, k in c.give do
+		for _, s in places do
+			if #out >= want then
+				return out
+			end
+			if not table.find(out, s) and nearest(s.pos, taken) >= c.apart * k then
+				table.insert(out, s)
+				table.insert(taken, s.pos)
+			end
+		end
+	end
+	return out
+end
+
+local pickAt: (P: any, Map: any, x: any, gap: number, last: boolean, wantNear: boolean, wantSpot: boolean) -> any
+-- where the next Gate opens (a fixed site, or open ground Map.findSpot finds), well away from the ones
+-- that are open already
 function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 	local c = P.cfg
 	local x = ctx or {}
+	local wantNear = x.by ~= nil or #(x.players or {}) > 0 and P.rand() < c.near
+	local wantSpot = P.rand() < c.spots
+	for i, k in c.give do
+		local s = pickAt(P, Map, x, c.apart * k, i == #c.give, wantNear, wantSpot)
+		if s then
+			return s
+		end
+	end
+	return nil
+end
+pickAt = function(P: any, Map: any, x: any, gap: number, last: boolean, wantNear: boolean, wantSpot: boolean): any
+	local c = P.cfg
 	local players: { Vector3 } = x.players or {}
 	local avoid: { Vector3 } = x.avoid or {}
 	local phase = Pacing.phase(x.hour)
 	local function clear(pos: Vector3): boolean
-		for _, a in avoid do
-			if flat(a, pos) < c.apart then
-				return false
-			end
-		end
-		return true
+		return nearest(pos, avoid) >= gap
 	end
 	local function nearAnyone(pos: Vector3): boolean
 		for _, p in players do
@@ -289,8 +326,6 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 		end
 		return false
 	end
-	local wantNear = x.by ~= nil or #players > 0 and P.rand() < c.near
-	local wantSpot = P.rand() < c.spots 
 	local radius = if x.by then c.posted.near else c.nearRadius
 	local at = if x.by then x.by elseif wantNear then players[math.clamp(math.floor(P.rand() * #players) + 1, 1, #players)] else nil
 	local picked = nil
@@ -313,7 +348,7 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 			kind = "street"
 		end
 		for _ = 1, 4 do
-			local s = Map.findSpot(kind, { near = at, radius = radius, district = district, rand = P.rand, avoid = avoid })
+			local s = Map.findSpot(kind, { near = at, radius = radius, district = district, rand = P.rand, avoid = avoid, apart = gap })
 			if s and clear(s.pos) and not (x.by and flat(s.pos, x.by) < c.posted.from) and (wantNear or not nearAnyone(s.pos) or #players == 0) then
 				picked = s
 				break
@@ -344,7 +379,7 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 			-- (no fixed site close by: a street the map finds, or nothing)
 			local s = nil
 			for _ = 1, 8 do
-				s = if type(Map.findSpot) == "function" then Map.findSpot("street", { near = at, radius = radius, rand = P.rand, avoid = avoid }) else nil
+				s = if type(Map.findSpot) == "function" then Map.findSpot("street", { near = at, radius = radius, rand = P.rand, avoid = avoid, apart = gap }) else nil
 				if s and clear(s.pos) and flat(s.pos, x.by) >= c.posted.from then
 					break
 				end
@@ -355,8 +390,9 @@ function Pacing.pickSite(P: any, Map: any, ctx: any?): any
 				table.insert(w, 1)
 			end
 		end
-		if #list == 0 then
-			-- (everything is near someone, or nothing near them: anywhere that's clear)
+		if #list == 0 and (last or not x.by) then
+			-- (everything is near someone, or nothing near them: anywhere that's clear. A posted one is for
+			-- somebody, so it would sooner stand a little closer to another Gate than far from them)
 			for _, s in Map.sites or {} do
 				if clear(s.pos) then
 					table.insert(list, s)
