@@ -520,6 +520,11 @@ Scaling.RED_FOREST = {
 		crisis = { warn = 9, gap = 1.15, mend = 0.015, spark = 0.2 },
 	},
 }
+-- (how much longer it is between two hunts: a number, or one for each rank read, E to S)
+function Scaling.redGap(ease: any, read: number): number
+	local g = ease.gap
+	return if type(g) == "table" then g[read] or 1 else g or 1
+end
 -- (how many more come in a hunt for a crew: so many for each Hunter after the first, or a list for two, three, four)
 function Scaling.redMore(head: any, crew: number): number
 	if crew <= 1 then

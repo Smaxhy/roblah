@@ -132,6 +132,7 @@ function Red.install(C: any): any
 		-- (a Red Gate is a rank worse inside than it read, HunterLive/Hunts; one that read as what it is,
 		-- an S-rank, has the difference written in Scaling.RED_FOREST.above)
 		local over = inst.readRank == nil or inst.readRank >= rank
+		local reads = if over then 6 else rank - 1 -- (what it read on the Gate: Scaling.RED_FOREST.ease)
 		local land: any = nil
 		local function floorAt(x: number, z: number): number
 			return land.floor(math.clamp(x, -800, 800), math.clamp(z, -800, 800)) + o.Y
@@ -242,7 +243,7 @@ function Red.install(C: any): any
 			if boss then
 				hpK *= ease.boss or 1
 			else
-				dmgK *= (ease.even or {})[if over then 6 else rank - 1] or 1
+				dmgK *= (ease.even or {})[reads] or 1
 			end
 			-- (High-Danger, and the hardest difficulty anyone in here plays)
 			local foe = inst.foe or {}
@@ -1496,7 +1497,7 @@ function Red.install(C: any): any
 			F.light = if F.stage == "last" then "last" elseif F.storm then "blizzard" else "wood"
 			if now >= F.waveAt then
 				hunt(now, F.stage == "last")
-				F.waveAt = now + (if F.stage == "last" then 15 else math.max(44, 82 - F.wave * 3.4) * (F.ease().gap or 1))
+				F.waveAt = now + (if F.stage == "last" then 15 else math.max(44, 82 - F.wave * 3.4) * Scaling.redGap(F.ease(), reads))
 			end
 			if left <= 0 then
 				over(false)

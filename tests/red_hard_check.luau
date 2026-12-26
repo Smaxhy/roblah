@@ -194,7 +194,7 @@ local function night(read: number, count: number, skill: string, way: string, se
 			else
 				add(ELF, n, met)
 			end
-			waveAt = t + (if last then 15 else math.max(44, 82 - wave * 3.4) * (EASE.gap or 1))
+			waveAt = t + (if last then 15 else math.max(44, 82 - wave * 3.4) * Scaling.redGap(EASE, read))
 		end
 		if t >= meet then
 			-- (a round met: a careful crew sees some of them first and lets them pass)
@@ -477,7 +477,7 @@ if TABLE then
 		N = table.clone(Scaling.RED_FOREST)
 		local ease: any = { warn = e[2], gap = e[3], mend = e[4], spark = e[5], boss = e[6], head = e[7], even = e[8] }
 		N.ease = { [e[1]] = ease }
-		print(string.format("        warn %g, gap %g, mend %g, spark %g, boss %g, head %s", e[2], e[3], e[4], e[5], e[6] or 1, if type(e[7]) == "table" then table.concat(e[7], "/") else tostring(e[7] or N.crowd.head)))
+		print(string.format("        warn %g, gap %s, mend %g, spark %g, boss %g, head %s", e[2], if type(e[3]) == "table" then table.concat(e[3], "/") else tostring(e[3]), e[4], e[5], e[6] or 1, if type(e[7]) == "table" then table.concat(e[7], "/") else tostring(e[7] or N.crowd.head)))
 		if only == "fit" then
 			level(e[1])
 			local even = {}

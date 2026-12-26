@@ -10,6 +10,8 @@
 		lune run tests/play_pace_check mash 3      the same, by somebody who only presses the one button
 		lune run tests/play_pace_check tour 2 1 6  a D-rank Hunter's first to sixth Gate as the city opens them: every hall,
 		                                           what it was, and its longest time without a blow, and why
+		lune run tests/play_pace_check layouts 1 13  one Gate of every layout: never stuck, every chest pays and shows it, and
+		                                           the light in the last hall lets you out
 		lune run tests/play_pace_check dream       the Gate a child dreams at six (BitLeveling/Dream), each class
 		lune run tests/play_pace_check year        presses a year on the life side (the engine alone, quick)
 	It stands beside pacing_check (when and where the city's Gates open), next_gate_check (from one
@@ -125,6 +127,7 @@ end
 
 local dreamXp = 0
 local TOUR: any = nil -- (a tour's own dice)
+local PLACE: string? = nil
 local function dreamIn(class: string): any
 	local life = rig.dress({ class = class, rank = 1, kind = "typical" })
 	life.flags["class_" .. class], life.flags.licensed, life.flags.classKitIssued = nil, nil, nil
@@ -167,7 +170,7 @@ local function goIn(rank: number, class: string): any
 	inc.rank, inc.readRank, inc.kind = rank, rank, "gate"
 	if TOUR then
 		-- (a place as the city gives them out: the next one of a row that is the same every time)
-		inc.dungeon = env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes).pick(inc, TOUR)
+		inc.dungeon = PLACE or env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes).pick(inc, TOUR)
 	end
 	life.pending, life.queue, life.scheduled = nil, {}, {}
 	local id = "hw_raid_" .. string.lower(LETTER[rank])
@@ -472,10 +475,83 @@ local function run(rank: number, class: string): any
 	if what == "dream" then
 		return out
 	end
+	if what == "layouts" then
+		out.bad = {}
+		if inst.done then
+			-- every chest it left: opened, paid, and shown
+			local life = env.S.HunterLive.lifeOf and env.S.HunterLive.lifeOf(session) or session.profile.Data.life
+			for i, chest in inst.chests or {} do
+				local gold, shown, push = life.money, false, S.pushTo
+				S.pushTo = function(who: any, data: any, ...: any)
+					shown = shown or (type(data) == "table" and type(data.opened) == "table" and #(data.opened.list or {}) > 0)
+					return push(who, data, ...)
+				end
+				local ok = D.openChest(chest, player)
+				S.pushTo = push
+				if not ok or life.money <= gold then
+					table.insert(out.bad, string.format("chest %d of %d gave nothing (%s)", i, #inst.chests, tostring(ok)))
+				elseif not shown then
+					table.insert(out.bad, string.format("chest %d of %d didn't show what it gave", i, #inst.chests))
+				end
+			end
+			-- out through the light in the last hall, on foot
+			local gate = inst.exitGate
+			local root = player.Character:FindFirstChild("HumanoidRootPart")
+			if not gate then
+				table.insert(out.bad, "no way out stands in the last hall")
+			else
+				for _, off in { 14, 0 } do
+					root.CFrame = CF.new(gate.CFrame.Position + V3.new(0, -3, off))
+					for _ = 1, 8 do
+						env.tick(0.1)
+					end
+				end
+				if D.of(player) ~= nil then
+					table.insert(out.bad, "the light in the last hall doesn't let you out")
+				end
+			end
+		end
+	end
 	D.leave(player)
 	return out
 end
 
+if what == "layouts" then
+	-- one Gate of every layout, from the way in to the way out
+	local Types = env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes)
+	local kinds = { "linear", "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "rush", "hub", "loop", "field", "shaft" }
+	local from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or #kinds
+	for k = from, math.min(to, #kinds) do
+		local pick = nil
+		for n = 0, #Types.list - 1 do
+			local t = Types.list[(n + k * 11 + (tonumber(process.args[4]) or 0) * 7) % #Types.list + 1]
+			if not t.breakOnly and table.find(t.layouts or {}, kinds[k]) and (kinds[k] == "rush" or t.ranks[1] <= 4) then
+				pick = t
+				break
+			end
+		end
+		local rank = if kinds[k] == "rush" then math.max(5, pick.ranks[1]) else math.max(if kinds[k] == "loop" or kinds[k] == "islands" then 2 else 1, pick.ranks[1])
+		TOUR = function(): number
+			return 0.5
+		end
+		PLACE = pick.id
+		D.forceLayout, D.salt = kinds[k], 700 + k * 31 + (tonumber(process.args[4]) or 0) * 13
+		local ok, o = pcall(run, rank, CLASS[rank])
+		if not ok then
+			check(false, string.format("%s, %s %s: %s", kinds[k], LETTER[rank], pick.id, tostring(o)))
+			continue
+		end
+		local T, lost = o.tour, ""
+		for i = 1, o.rooms do
+			local r = T.rooms[i]
+			lost ..= if r and r.lost then string.format("; hall %d (%s): %s", i, tostring(r.what), r.lost) elseif r and r.told then string.format("; hall %d (%s): %s", i, tostring(r.what), r.told) else ""
+		end
+		check(not o.stuck and o.won and T.kind == kinds[k] and #o.bad == 0, string.format("%s, %s %s: %d halls in %d s, %d chests%s%s%s", tostring(T.kind), LETTER[rank], pick.id, o.rooms, o.total, o.chests,
+			if o.stuck then ", STUCK in hall " .. o.stuck .. lost elseif not o.won then ", not won" else "", if #o.bad > 0 then ": " else "", table.concat(o.bad or {}, "; ")))
+	end
+	print(if fails == 0 then "\nplay_pace_check layouts: all ok" else string.format("\nplay_pace_check layouts: %d FAILED", fails))
+	process.exit(if fails == 0 then 0 else 1)
+end
 if what == "tour" then
 	local rank, from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 1, tonumber(process.args[4]) or 6
 	-- (a walk through the halls: what a Gate asks besides, tests/gate_goals_check does)

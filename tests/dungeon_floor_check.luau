@@ -9,7 +9,8 @@
 	of ground it can step onto must have something solid under it: a stud with nothing (or only the
 	unseen catch under a chasm) is a HOLE, unless a chasm is meant to be there and says so
 	(room.chasms / a part with the Chasm attribute: its rim is then checked for being plain to see).
-	Also: a room nobody could walk to is a fail (the walker found no way in), and so is a floor that
+	Also: a room nobody could walk to is a fail (the walker found no way in), so is a foe, a chest or the
+	way out standing where nobody gets to, and so is a floor that
 	isn't anchored or can't be stood on.
 	Exit code 1 on any failure.
 ]]
@@ -359,6 +360,55 @@ local function walk(layout: any, plan: any, open: boolean, tag: string): { strin
 			if not ok and (open or not layout.kind or layout.kind ~= "shaft" or i == 1) then
 				table.insert(out, "nobody can walk into room " .. i)
 				break
+			end
+		end
+	end
+	-- (what you go there for: every foe where it is born, every chest, whoever is caged, the way out)
+	if open or layout.kind ~= "shaft" then
+		local function near(p: any, floorY: number, r: number): boolean
+			for dx = -r, r do
+				for dz = -r, r do
+					for _, v in seen[(math.floor(p.X) + dx) * KEY + math.floor(p.Z) + dz] or {} do
+						if math.abs(v - floorY) < 4.5 then
+							return true
+						end
+					end
+				end
+			end
+			return false
+		end
+		for i, room in layout.rooms do
+			for _, L in { room, room.alt or room } do
+				local spots: { any } = {}
+				for _, p in L.spawns or {} do
+					table.insert(spots, { p, "a foe is born", 1 })
+				end
+				if L.bossSpot then
+					local n = L.near or (L.center + Vector3.new(0, 0, L.size.Y / 2))
+					table.insert(spots, { L.bossSpot, "the boss's hoard", 5 })
+					table.insert(spots, { L.bossSpot + Vector3.new(0, 0, 12), "a rare hoard", 5 })
+					table.insert(spots, { L.center:Lerp(Vector3.new(n.X, L.center.Y, n.Z), 0.45), "the way out", 2 })
+				elseif L.midSpot then
+					table.insert(spots, { L.midSpot + Vector3.new(0, 0, 8), "the mid-boss's chest", 5 })
+				elseif L.chestSpots then
+					for _, p in L.chestSpots do
+						table.insert(spots, { p, "a hoard's chest", 5 })
+					end
+				else
+					table.insert(spots, { L.center + Vector3.new(0, 0, 6), "a hall's chest", 5 })
+				end
+				for _, a in L.annexes or {} do
+					if a.chestSpot then
+						table.insert(spots, { a.chestSpot, "a dead end's chest", 5, a.floorY })
+					end
+				end
+				local said = {}
+				for _, q in spots do
+					if not said[q[2]] and not near(q[1], q[4] or L.floorY, q[3]) then
+						said[q[2]] = true
+						table.insert(out, string.format("nobody gets to where %s is in room %d (%s%s, %.0f x %.0f): %.0f across, %.0f in", q[2], i, tostring(L.shape or L.kind), if L.ground then ", " .. L.ground else "", L.size.X, L.size.Y, q[1].X - L.center.X, L.center.Z + L.size.Y / 2 - q[1].Z))
+					end
+				end
 			end
 		end
 	end
