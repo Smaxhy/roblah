@@ -72,6 +72,26 @@ E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
 E.islands = { saltwind = "chrysalis", jeju = "crater" }
 E.ISLAND = 5.4
+-- A WORLD BOSS COMES UP THROUGH THE STREET (server/HunterLive/WorldBoss lifts it, client/BossStagingsOwn
+-- films it, both by this): how much of it is out, 0 to 1, at `k` of the way. The road heaves; its head and
+-- shoulders burst through and stop there, looking round; then it climbs out.
+E.STREET = { burst = 0.22, out = 0.33, climb = 0.52 }
+E.FAR = 260 -- (from further off than this there is nothing to film: its name alone)
+function E.rise(k: number): number
+	k = math.clamp(k, 0, 1)
+	local s = E.STREET
+	if k < s.burst then
+		local q = k / s.burst
+		return 0.04 * q * q
+	elseif k < s.out then
+		local q = 1 - (k - s.burst) / (s.out - s.burst)
+		return 0.04 + 0.36 * (1 - q * q * q)
+	elseif k < s.climb then
+		return 0.4 + 0.03 * (k - s.out) / (s.climb - s.out)
+	end
+	local q = (k - s.climb) / (1 - s.climb)
+	return 0.43 + 0.57 * q * q * (3 - 2 * q)
+end
 -- a kind's ways in (which: by the boss's own name, so it is always the same one)
 E.kinds = {
 	ant_royal_guard = { "ranks" }, winged_ant = { "bloom", "swoop" }, basilisk = { "burrow", "statue", "feast" }, blade_mantis = { "hunter", "ceiling" },

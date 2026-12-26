@@ -115,6 +115,7 @@ local function cast(from, dir)
 	end
 	return best and best * dir.Magnitude or nil
 end
+local whereNow = "dungeon"
 local hidden, controls, busyMenu, walking, votes = false, true, false, true, {}
 Cine.configure({
 	root = env.workspace, cast = cast,
@@ -125,7 +126,7 @@ Cine.configure({
 		return walking
 	end,
 	where = function()
-		return "dungeon"
+		return whereNow
 	end,
 	settings = function()
 		return { cutscenes = "full" }
@@ -345,6 +346,85 @@ end
 
 for _, way in ways do
 	if (next(only) and not only[way]) or only.beats then
+		continue
+	end
+	if way == "street" then
+		-- A WORLD BOSS: up through the street of the city, by the server's clock
+		print("street (a world boss)")
+		local last, steps = 0, true
+		for i = 0, 100 do
+			local v = Ent.rise(i / 100)
+			steps, last = steps and v >= last - 1e-6 and v - last < 0.12, v
+		end
+		check(steps and Ent.rise(0) == 0 and math.abs(last - 1) < 1e-6, "it only ever goes up, all the way, and never jumps")
+		whereNow = "city"
+		pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+			return env.now
+		end)
+		local function rise(over: any?): (any, number)
+			setUp("golem_lord")
+			local B = Cine.bounds(boss.model)
+			local tall, up = B.top - B.bottom, boss.root.CFrame.Position.Y - B.bottom
+			boss.root.CFrame += V(0, -(tall + 1), 0)
+			env.settle({ boss })
+			local d: any = { kind = "worldBoss", id = "wb_test", body = boss.model, at = V(0, 0, -20), title = "Boss test", sub = "somewhere", rank = 5, hold = 4.6, rise = { t0 = env.now - 0.2, tall = tall, up = up } }
+			for k, v in over or {} do
+				d[k] = v
+			end
+			return d, up
+		end
+		local w0 = #env.warnings
+		local d, up = rise()
+		local ok, why = Cine.play(d)
+		local cur = Cine.current()
+		if check(ok and cur and not cur.screenOnly and cur.length >= 5.5 and cur.length <= 7.2, "it plays", why or (cur and cur.length)) then
+			local t, name, under = 0, false, 0
+			while Cine.showing() and t < 12 do
+				step(1 / 30)
+				t += 1 / 30
+				if Cine.showing() then
+					local p = cam.CFrame.Position
+					under += if p ~= p or p.Y < 0.1 or p.Y > 400 then 1 else 0
+					local u = Cine.ui()
+					name = name or (u.card ~= nil and u.card.title == d.title)
+				end
+			end
+			check(name, "its name is up")
+			check(under == 0, "the camera is never under the street", under)
+			check(math.abs(boss.root.CFrame.Position.Y - up) < 0.3, "it stands on the street at the end of it", boss.root.CFrame.Position.Y - up)
+			check(cam.CameraType == Enum.CameraType.Custom, "the camera is yours again")
+			for _ = 1, 120 do
+				step(1 / 30)
+			end
+			check(left() == 0, "nothing of the set is left in the street", left())
+		end
+		-- (cleared away in the middle of it)
+		d = rise()
+		Cine.play(d)
+		for _ = 1, 40 do
+			step(1 / 30)
+		end
+		boss.model:Destroy()
+		for _ = 1, 40 do
+			step(1 / 30)
+		end
+		check(cam.CameraType == Enum.CameraType.Custom, "cleared away in the middle: the camera is yours again")
+		-- (streets away: its name, and your camera stays yours)
+		d = rise({ at = V(0, 0, -20 - Ent.FAR - 60) })
+		Cine.play(d)
+		step(1 / 30)
+		check(cam.CameraType == Enum.CameraType.Custom, "from streets away your camera stays yours")
+		-- (one that walked in, the Big Hunt's: three looks at it)
+		d = rise({ rise = false, kind2 = "bigHunt", hold = 3 })
+		boss.root.CFrame += V(0, up + 200, 0)
+		boss:place(CF.new(0, 0, -20) * CF.Angles(0, math.pi, 0))
+		env.settle({ boss })
+		ok, why = Cine.play(d)
+		cur = Cine.current()
+		check(ok and cur and cur.length >= 3 and cur.length <= 3.4, "one that walked in gets three looks", why or (cur and cur.length))
+		check(#env.warnings == w0, "nothing failed in it", env.warnings[#env.warnings])
+		clear()
+		whereNow = "dungeon"
 		continue
 	end
 	local who = bossOf[way]

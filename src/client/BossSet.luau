@@ -96,6 +96,8 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 			floor = here.Y - tall * 0.5 -- (over a pit: not the bottom of it)
 		end
 	end
+	-- (one still under the street says where the street is)
+	floor = info.floor or floor
 	self.floor = floor
 	self.H = math.clamp(info.tall or (B.top - B.bottom), 5, 60)
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)
@@ -219,10 +221,12 @@ function Stage:between(eye: Vector3, at: Vector3, near: number): number
 	local free = self.api.probe(at, d, len, self.P.ignore)
 	local score = if free < len - 0.6 then 3 * (1 - free / len) + 1 else 0
 	local least = self.H * 0.05
+	-- (one still under the street: where its parts are going to be)
+	local down = at - (self.lifted or Vector3.zero)
 	for _, q in self:skin() do
 		local size = q.Size
-		if size.Magnitude > least and (q.CFrame.Position - at).Magnitude > near then
-			local a = q.CFrame:PointToObjectSpace(at)
+		if size.Magnitude > least and (q.CFrame.Position - down).Magnitude > near then
+			local a = q.CFrame:PointToObjectSpace(down)
 			local v = q.CFrame:VectorToObjectSpace(d)
 			local lo, hi = near / len, 1
 			for _, ax in { "X", "Y", "Z" } do
@@ -272,7 +276,7 @@ end
 -- a.off to push it to one side of the picture (-1 to 1). It goes from a to b
 -- (its head sits down behind its own chest or shield, which are one piece: seen from over them. Or it
 -- wears a beast's head over its face: from under that)
-local HIGH: { [string]: number } = { hc_warden = 0.85, trial_boss_2 = 0.45, ice_elf_warchief = -0.32 }
+local HIGH: { [string]: number } = { hc_warden = 0.85, trial_boss_2 = 0.45, ice_elf_warchief = -0.32, wb_bastion = 0.3, wb_tessera = 0.25, wb_stormcrown = 0.5 }
 function Stage:frame(dur: number, a: any, b: any?, o: any?)
 	o = o or {}
 	local fov = o.fov or { 46, 42 }
@@ -796,6 +800,12 @@ end
 function Stage:sound(name: string, at: Vector3?, o: any?)
 	self.api.sound(name, at or self.foot, o or { rank = self.info.rank })
 end
+-- the floor cracks: light in the seams, its own stone broken up
+function Stage:cracks(at: Vector3, color: Color3, reach: number, n: number)
+	if self.api.cracks then
+		pcall(self.api.cracks, self.S.folder, at, color, math.clamp(reach, 8, 110), if self.low then math.ceil(n * 0.4) else n)
+	end
+end
 function Stage:shake(k: number)
 	self.api.call("CombatFx", "shake", k)
 end
@@ -874,7 +884,7 @@ function Stage:where(name: string): Vector3
 	local ok, at = pcall(function()
 		local j = self:joint(name) or self:joint("Head") or self:joint("Body") or self:joint("Torso")
 		local p = j and j.Part1
-		return if p then p.CFrame.Position else self:p(0, 0, 0.85)
+		return if p then p.CFrame.Position + (self.lifted or Vector3.zero) else self:p(0, 0, 0.85)
 	end)
 	if ok then
 		self.seenAt[name] = at

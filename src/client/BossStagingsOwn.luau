@@ -922,4 +922,103 @@ return function(S: any, help: any)
 		end)
 		show(C, 4.5, { ground = false })
 	end
+
+	-- ══ A WORLD BOSS: UP THROUGH THE STREET ═════════════════════════════════════════════
+	-- The road heaves. Its head and shoulders come through all at once, and it stops there and looks at the
+	-- city. Then it climbs out, and out, over the roofs. (The server lifts it by Entrances.rise; here it is
+	-- lifted by the same rule every frame, so it never comes up in steps.)
+	S.street = function(C)
+		local H, f, model = C.H, C.foot, C.model
+		local up = C.info.rise
+		local hold, late, share = up.hold, up.late, up.share
+		local when = up.marks
+		local T1 = math.max(0.45, hold * when.burst - late)
+		local T2 = math.max(T1 + 0.8, hold * when.climb - late)
+		local T3 = math.max(T2 + 0.9, hold - late)
+		local stone, tint = rgb(74, 72, 76), C.hue
+		local W = math.max(C.R, H * 0.3)
+		local full = f.Y + up.root
+		local turn = C.root.CFrame.Rotation
+		-- (built while it is still down there: everything is framed for where it is going to stand)
+		C.lifted = UP * (full - C.root.CFrame.Position.Y)
+		local glow = C:round(V(1, 0.3, 1), F(f + UP * 0.05), tint, M.Neon, 1)
+		C:shot(T1, C:out(1.0, 0.52, 0.06), C:out(0.86, 0.46, 0.05), C:p(0, 0, 0.03), C:p(0, 0, 0.08), { ease = "smooth", fov = { 56, 46 }, roll = { -3, 0 } })
+		C:shot(T2 - T1, C:out(0.82, -0.36, 0.05), C:out(1.12, -0.4, 0.1), C:p(0, 0, 0.2), C:p(0, 0, 0.34), { ease = "out", fov = { 74, 58 } })
+		-- (over your shoulder, if you can see it from there: it is as big as it is because you're that small)
+		local me = C.S.me
+		local to = (f - me) * V(1, 0, 1)
+		local far = to.Magnitude
+		local eye, seen = nil, false
+		if far > H * 0.8 and far < H * 4 + 60 then
+			local w = to.Unit
+			eye = me - w * 8 + w:Cross(UP) * 3.2 + UP * 1.4
+			local aim = f + UP * (H * 0.6) - eye
+			seen = C:room(eye, aim.Unit, aim.Magnitude) > aim.Magnitude * 0.8
+		end
+		if seen and eye then
+			C:shot(T3 - T2, eye, eye + UP * 0.8, C:p(0, 0, 0.42), C:p(0, 0, 0.62), { ease = "inOut", fov = { 60, 66 } })
+		else
+			C:shot(T3 - T2, C:out(1.55, 0.6, 0.05), C:out(1.7, 0.5, 0.06), C:p(0, 0, 0.36), C:p(0, 0, 0.56), { ease = "inOut", fov = { 62, 66 }, roll = { 4, 0 } })
+		end
+		C:finish(T3, { face = 0.6, name = 1.0, back = 0.6 })
+		C.lifted = nil
+		C.each = function(t: number)
+			local k = (t + late) / hold
+			if k < 1 then
+				pcall(function()
+					(model :: any):PivotTo(F(f.X, full - (up.tall + 1) * (1 - share(k)), f.Z) * turn)
+				end)
+			end
+			if glow then
+				local w = W * 2.1 * (0.2 + 0.8 * clamp01(t / T1))
+				glow.Size = V(w, 0.3, w)
+				glow.Transparency = if t < T1 then 1 - 0.75 * ease(t / T1) * (0.8 + 0.2 * sin(t * 23)) else 0.25 + 0.75 * clamp01((t - T1) / 0.7)
+			end
+			if C.key then
+				C.key.Brightness = if t < T1 then 5 * ease(t / T1) else 5 * (1 - 0.6 * clamp01((t - T1) / 1.5))
+			end
+			C:lights(if t < T1 then 0.35 else 0.35 + 0.65 * clamp01((t - T2) / 0.8))
+		end
+		grade(C, { { 0, -0.03, -0.15, 0.12, rgb(226, 226, 240), 0.4 }, { T1, -0.02, -0.05, 0.2, rgb(255, 232, 216), 0.35 }, { T3, 0, 0, 0.14, WHITE, 0.2 } })
+		C:at(0, function()
+			C.key = C:lamp(f + UP * (H * 0.12), tint, H * 1.6, 0)
+			C:cracks(f, tint, W * 1.5, 12)
+		end)
+		for i = 0, 3 do
+			C:at(T1 * i / 4, function()
+				local a = i * 2.2
+				C:sound("heavy.hit", f)
+				C:shake(0.12 + i * 0.1)
+				C:fx("dust", f + V(cos(a), 0, sin(a)) * (W * 0.6), H * 0.14)
+				C:shards(f + V(cos(a), 0, sin(a)) * (W * 0.5) + UP, 4, H * 0.03, stone, M.Asphalt, UP * 26, W * 0.3)
+			end)
+		end
+		-- its head and shoulders are through
+		C:at(T1, function()
+			C:sound("gate.break", f)
+			C:sound("fire.explode", f)
+			C:shake(1.1)
+			C:fx("impactFrame", C:p(0, 0, 0.25), { model })
+			C:fx("ring", f, H * 1.3)
+			C:fx("ground", f, H * 0.8)
+			C:fx("dust", f + UP * 2, H * 0.5)
+			C:shards(f + UP * 2, 26, H * 0.06, stone, M.Asphalt, UP * (30 + H * 0.7), W * 0.8)
+			C:cracks(f, tint, W * 2.6, 18)
+		end)
+		C:at(T1 + 0.45, function()
+			C:sound("boss.growl", C:p(0, 0, 0.4))
+		end)
+		-- a hand on the road, the other, and the rest of it
+		for i = 0, 1 do
+			C:at(T2 + i * (T3 - T2) * 0.36, function()
+				local at = C:p(0.16, if i == 0 then 0.34 else -0.34, 0)
+				C:sound("heavy.hit", at)
+				C:shake(0.5)
+				C:fx("ground", at, H * 0.26)
+				C:fx("dust", at, H * 0.3)
+				C:shards(at + UP, 6, H * 0.035, stone, M.Asphalt, UP * 30, H * 0.1)
+			end)
+		end
+		show(C, T3, { loud = 1.8, shake = 0.9 })
+	end
 end
