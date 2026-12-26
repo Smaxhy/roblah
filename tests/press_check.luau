@@ -290,7 +290,7 @@ local function differ(a: any, b: any, learn: boolean?): number
 	return n
 end
 -- the windows, by their ScreenGui: what must be the same again once a screen has closed
-local HUDS = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true }
+local HUDS = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
 local function frames(): string
 	local out = {}
 	for _, g in h.realPlayerGui:GetChildren() do
