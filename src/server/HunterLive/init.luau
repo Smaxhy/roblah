@@ -686,7 +686,7 @@ function HunterLive.install(S)
   set["@age"..age]=true
   set["@grow"]=grown<99 and came>1
   if life and life.battle and life.battle.dream then set["@levelGate"],set["@grow"]=nil,false end -- (in a dream every slot is open)
-  for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n and (grown>=n or n>came) end
+  for _,n in {1,3,5,8,12,16} do set["@level"..n],set["@reached"..n]=level>=n and (grown>=n or n>came),level>=n end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
   local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
@@ -776,7 +776,11 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		return { class = class, rank = rank, slots = bar, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
+		local opens = {}
+		for _, slot in Abilities.SLOTS do
+			opens[slot] = Abilities.slotOpens(slot, set)
+		end
+		return { class = class, rank = rank, slots = bar, opens = opens, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
 	end
 	-- the bar on the character too (attributes: Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot>)
 	local function setBarAttributes(model: Instance?, session: any, life: any, class: string?)
@@ -3525,7 +3529,8 @@ function HunterLive.install(S)
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
 			Held.back(player, slot)
-			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			local opens = Abilities.slotOpens(slot, set)
+			deny(player, "empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
