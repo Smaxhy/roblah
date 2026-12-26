@@ -170,7 +170,7 @@ end
 
 local MAKE: { [string]: (any, any) -> boolean } = {}
 function MAKE.worn(p: any, _k: any): boolean
-	return Shipped.wear(p, true)
+	return Shipped.wear(p, true, nil, true)
 end
 function MAKE.fire(p: any, _k: any): boolean
 	-- (from its foot, up the way of its own up axis: a crooked torch burns crooked)
@@ -191,7 +191,7 @@ function MAKE.curtain(p: any, k: any): boolean
 	local s = p.Size
 	local wide, high = s[across[1]], s[up[1]]
 	if wide < 1.4 or high < 2 or math.min(s.X, s.Y, s.Z) > 1.7 then
-		return Shipped.wear(p, true) -- (a strip of light round a door)
+		return Shipped.wear(p, true, nil, true) -- (a strip of light round a door)
 	end
 	local n = math.clamp(math.ceil(wide / (if low() then 7 else 4.4)), 1, if low() then 4 else 7)
 	local sign = if p.CFrame:VectorToWorldSpace(up[2]).Y < 0 then -1 else 1

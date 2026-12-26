@@ -11,15 +11,18 @@
 		m.fade(a)            a 0 (all there) .. 1 (gone)
 		m.land(hit)          the last moment: it flashes
 		m.destroy()
-	NOTHING HERE IS A BLOCK AND NOTHING NEEDS A PICTURE: every edge is a line of light (a Beam with no
-	texture, which Roblox always draws), and the ground inside is dark see-through discs and flat darts
-	pointing where the blow goes, that light up as it comes. It is never thinned: a player needs it.
+	NOTHING HERE IS A BLOCK AND NOTHING NEEDS A PICTURE: all of it is strokes of light (Beams with no
+	texture, which Roblox always draws). Its edge is a bright line with a dark one along its inside, exactly where
+	the blow reaches; the ground inside is strokes that lie there dark and light up, one after another,
+	as the front of the blow passes over them: hoops in a circle, arrowheads down a lane, arcs out along
+	a cone, teeth out of the safe middle of a ring. They cover rather than add, so they read on a pale
+	floor as on a dark one.
+	It is never thinned: a player needs it, on every device.
 ]]
 local FloorMarks = {}
 local V, F = Vector3.new, CFrame.new
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local pi, sin, cos, tan, max, min, clamp, ceil, rad = math.pi, math.sin, math.cos, math.tan, math.max, math.min, math.clamp, math.ceil, math.rad
-local THIN = 0.08 -- (how thick a flat piece is)
 
 local function piece(props: any, parent: Instance): any
 	local p = Instance.new("Part")
@@ -43,32 +46,40 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 	local seat = F(spec.at) * CFrame.Angles(0, math.atan2(-dir.X, -dir.Z), 0) -- (its -Z is the way it goes)
 	local anchor = piece({ Name = "Mark", Size = V(0.2, 0.2, 0.2), CFrame = seat, Transparency = 1 }, folder)
 
-	-- ── lines of light ──
+	-- ── strokes ──
+	-- Rim: the edge. Shade: the dark line inside it. Front: how far it has come. Fill: the ground inside, dark
+	-- until the front has passed
+	local deep = color:Lerp(BLACK, 0.72)
 	local lines: { any } = {}
+	local BASE = { Rim = 0, Front = 0.1, Shade = 0.15, Fill = 0.45 }
 	local function strand(role: string, w: number, bent: boolean): any
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		a.Parent, b.Parent = anchor, anchor
+		local dark = role == "Shade" or role == "Fill"
 		beam.Name = role
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.FaceCamera = true
-		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2
-		beam.Segments = if bent then 12 else 1
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, if dark then 0 else 0.35, if dark then 1 else 2
+		beam.Segments = if not bent then 1 elseif role == "Fill" then 9 else 12
 		beam.Width0, beam.Width1 = w, w
-		beam.Color = ColorSequence.new(color:Lerp(WHITE, 0.25))
+		-- (it turns to face you, so its lower half would be in the floor: it is drawn that much nearer to you)
+		beam.ZOffset = w * 0.65 + (if role == "Rim" then 0.32 elseif role == "Front" then 0.2 else 0)
+		beam.Color = ColorSequence.new(if dark then deep else color:Lerp(WHITE, 0.1))
 		beam.Parent = anchor
-		local l = { beam = beam, a = a, b = b, role = role, base = if role == "Rim" then 0.05 else 0.25, t = -1 }
+		local l = { beam = beam, a = a, b = b, role = role, base = BASE[role], t = -1, lit = false }
 		table.insert(lines, l)
 		return l
 	end
-	local function rod(role: string, w: number): (Vector3, Vector3) -> ()
+	local function rod(role: string, w: number): ((Vector3, Vector3) -> (), any)
 		local l = strand(role, w, false)
 		return function(p0: Vector3, p1: Vector3)
 			l.a.Position, l.b.Position = p0, p1
-		end
+		end, l
 	end
 	-- part of a circle round the middle, from angle t0 to t1 (0 is the way it goes)
-	local function bow(role: string, w: number, t0: number, t1: number): (number) -> ()
-		local n = max(1, ceil((t1 - t0) / (pi / 2) - 0.01))
+	local function bow(role: string, w: number, t0: number, t1: number): ((number) -> (), { any })
+		-- (the edge in quarters, which is a true circle; what lies inside it in thirds)
+		local n = max(1, ceil((t1 - t0) / (if role == "Fill" then pi * 2 / 3 else pi / 2) - 0.01))
 		local step = (t1 - t0) / n
 		local list = {}
 		for i = 1, n do
@@ -82,131 +93,127 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 				l.b.CFrame = CFrame.fromMatrix(V(sin(b), 0, -cos(b)) * r, V(cos(b), 0, sin(b)), V(0, 1, 0))
 				l.beam.CurveSize0, l.beam.CurveSize1 = r * bend, r * bend
 			end
-		end
+		end, list
+	end
+	-- (the edge, and a dark line close along its inner side: a pale floor needs it)
+	local wide = if heavy then 0.6 else 0.42
+	local under = wide * 0.85
+	local step = (wide + under) / 2
+	local function edgeRod(p0: Vector3, p1: Vector3, inward: Vector3)
+		rod("Shade", under)(p0 + inward * step, p1 + inward * step)
+		rod("Rim", wide)(p0, p1)
+	end
+	local function edgeBow(t0: number, t1: number, r: number, inward: number)
+		bow("Shade", under, t0, t1)(max(0.1, r + inward * step))
+		bow("Rim", wide, t0, t1)(r)
+	end
+	-- the strokes inside: { at = how far the blow has come when it passes, list }
+	local fills: { any } = {}
+	local function within(at: number, list: { any })
+		table.insert(fills, { at = at, list = list })
+	end
+	local function tone(l: any, lit: boolean, white: number?, base: number?)
+		l.lit = lit
+		l.base = base or (if lit then 0.1 else BASE.Fill)
+		l.beam.LightEmission, l.beam.Brightness = if lit then 0.25 else 0, if lit then 1.8 else 1
+		l.beam.Color = ColorSequence.new(if lit then color:Lerp(WHITE, white or 0.1) else deep)
 	end
 
-	-- ── flat pieces on the floor ──
-	local flats: { any } = {}
-	local function flat(role: string, shape: Enum.PartType, lift: number): any
-		local dark = role == "Outline"
-		local base = if dark then (if heavy then 0.38 else 0.5) else (if heavy then 0.34 else 0.42)
-		local p = piece({ Name = role, Shape = shape, Size = V(THIN, 0.1, 0.1), CFrame = seat, Color = if dark then color:Lerp(BLACK, 0.72) else color, Transparency = base }, folder)
-		local f = { part = p, role = role, base = base, lift = lift, lit = nil }
-		table.insert(flats, f)
-		return f
-	end
-	local function disc(role: string, lift: number): (number) -> ()
-		local f = flat(role, Enum.PartType.Cylinder, lift)
-		f.part.CFrame = seat * F(0, lift, 0) * CFrame.Angles(0, 0, pi / 2)
-		return function(r: number)
-			f.part.Size = V(THIN, max(0.1, r * 2), max(0.1, r * 2))
-		end
-	end
-	-- a flat dart: its point at `tip`, its foot `half` wide each way at `foot` (both on the floor, in the
-	-- mark's own frame). Two flat wedges, back to back
-	local function dart(role: string, lift: number): (Vector3, Vector3, number) -> { any }
-		local l, r = flat(role, Enum.PartType.Wedge, lift), flat(role, Enum.PartType.Wedge, lift)
-		return function(foot: Vector3, tip: Vector3, half: number)
-			local way = tip - foot
-			local len = max(0.1, way.Magnitude)
-			local back = -way.Unit
-			local mid = (foot + tip) / 2 + V(0, lift, 0)
-			for i, f in { l, r } do
-				local side = V(0, 1, 0):Cross(back) * (if i == 1 then 1 else -1)
-				-- (a wedge thins toward its front, along its bottom edge: that edge is the dart's middle line)
-				f.part.Size = V(THIN, max(0.05, half), len)
-				f.part.CFrame = seat * CFrame.fromMatrix(mid + side * half / 2, side:Cross(back), side, back)
-			end
-			return { l, r }
-		end
-	end
-
-	local wide = if heavy then 0.5 else 0.32
 	local m: any = { folder = folder, anchor = anchor, kind = kind }
 	local grow: (number) -> ()
 	if kind == "lane" then
 		local len, half = max(1, spec.length or 20), max(0.25, (spec.width or 4) / 2)
 		for _, side in { -1, 1 } do
-			rod("Rim", wide)(V(side * half, 0, 0), V(side * half, 0, -len))
+			edgeRod(V(side * half, 0, 0), V(side * half, 0, -len), V(-side, 0, 0))
 		end
-		rod("Rim", wide)(V(-half, 0, -len), V(half, 0, -len))
-		local front = rod("Front", wide * 1.6)
-		local n = clamp(math.floor(len / max(1.5, half * 1.5) + 0.5), 2, 8)
-		local step = len / n
-		local lit = {}
+		edgeRod(V(-half, 0, -len), V(half, 0, -len), V(0, 0, 1))
+		local front = rod("Front", min(1, wide * 1.6))
+		-- (arrowheads down the middle of it, their points the way it goes)
+		local deepness = min(half * 0.8, len * 0.4)
+		local n = clamp(math.floor(len / 2.1), 2, 11)
+		local w = clamp(len / n * 0.42, 0.4, 0.95)
 		for i = 1, n do
-			local foot, tip = V(0, 0, -(i - 1) * step - step * 0.08), V(0, 0, -i * step + step * 0.08)
-			dart("Outline", 0)(foot, tip, half * 0.92)
-			lit[i] = { set = dart("Fill", 0.05), foot = foot, tip = tip }
+			local tip = deepness + (len - deepness) * (i - 0.4) / n
+			local pair = {}
+			for j, side in { -1, 1 } do
+				local set, l = rod("Fill", w)
+				set(V(side * half * 0.9, 0, -(tip - deepness)), V(0, 0, -tip))
+				pair[j] = l
+			end
+			within(tip / len, pair)
 		end
 		grow = function(p: number)
-			front(V(-half, 0.06, -len * p), V(half, 0.06, -len * p))
-			for i, d in lit do
-				local k = clamp(p * n - (i - 1), 0.02, 1)
-				d.set(d.foot, d.foot:Lerp(d.tip, k), half * 0.92 * k)
-			end
+			front(V(-half, 0.04, -len * p), V(half, 0.04, -len * p))
 		end
 	elseif kind == "cone" then
 		local len = max(1, spec.length or 12)
 		local all = rad(clamp(spec.angle or 60, 10, 340))
 		for _, side in { -1, 1 } do
-			rod("Rim", wide)(V(0, 0, 0), V(sin(side * all / 2), 0, -cos(all / 2)) * len)
+			edgeRod(V(0, 0, 0), V(sin(side * all / 2), 0, -cos(all / 2)) * len, V(-side * cos(all / 2), 0, -sin(all / 2)))
 		end
-		bow("Rim", wide, -all / 2, all / 2)(len)
-		local front = bow("Front", wide * 1.6, -all / 2, all / 2)
-		-- (the ground inside: slices with their points at whoever strikes)
-		local n = max(2, ceil(math.deg(all) / 34))
-		local step = all / n
-		local lit = {}
+		edgeBow(-all / 2, all / 2, len, -1)
+		local front = bow("Front", min(1, wide * 1.6), -all / 2, all / 2)
+		-- (arcs that go out from whoever strikes)
+		local n = clamp(math.floor(len / 2.1), 2, 9)
+		local w = clamp(len / n * 0.42, 0.4, 0.95)
 		for i = 1, n do
-			local a = -all / 2 + step * (i - 0.5)
-			local out = V(sin(a), 0, -cos(a))
-			dart("Outline", 0)(out * len * cos(step / 2), V(0, 0, 0), len * sin(step / 2))
-			lit[i] = { set = dart("Fill", 0.05), out = out }
+			local at = i / (n + 0.6)
+			local r = len * at
+			local set, list = bow("Fill", w, -all / 2 * 0.95, all / 2 * 0.95)
+			set(r)
+			within(at, list)
 		end
 		grow = function(p: number)
-			local l = max(0.2, len * p)
-			front(l)
-			for _, d in lit do
-				d.set(d.out * l * cos(step / 2), V(0, 0, 0), l * sin(step / 2) * 0.92)
-			end
+			front(max(0.2, len * p))
 		end
 	elseif kind == "ring" then
 		local outer = max(2, spec.radius or 14)
 		local inner = clamp(spec.inner or outer * 0.6, 0.3, outer - 0.5)
-		bow("Rim", wide, 0, 2 * pi)(outer)
-		bow("Rim", wide * 0.7, 0, 2 * pi)(inner)
-		local front = bow("Front", wide * 1.6, 0, 2 * pi)
+		local band = outer - inner
+		edgeBow(0, 2 * pi, outer, -1)
+		edgeBow(0, 2 * pi, inner, 1)
+		local front = bow("Front", min(1, wide * 1.6), 0, 2 * pi)
+		local hoops = clamp(math.floor(band / 1.9), 0, 6)
+		for i = 1, hoops do
+			local at = i / (hoops + 0.7)
+			local set, list = bow("Fill", clamp(band * 0.12, 0.35, 0.8), 0, 2 * pi)
+			set(inner + band * at)
+			within(at, list)
+		end
 		-- (teeth from the safe middle outward)
-		local n = clamp(ceil(outer * 1.1), 12, 22)
-		local half = inner * tan(pi / n) * 0.94
-		local broad = max(half, (inner + outer) / 2 * tan(pi / n) * 0.8)
-		local lit = {}
+		local teeth = {}
+		local n = clamp(ceil(outer * 0.9), 10, 18)
 		for i = 1, n do
 			local a = i / n * 2 * pi
-			local out = V(sin(a), 0, -cos(a))
-			dart("Outline", 0)(out * inner, out * outer, broad)
-			lit[i] = { set = dart("Fill", 0.05), out = out }
+			local set, l = rod("Fill", clamp(band * 0.24, 0.5, 0.98))
+			l.beam.Width1 = 0.3
+			tone(l, true)
+			teeth[i] = { set = set, out = V(sin(a), 0, -cos(a)) }
 		end
 		grow = function(p: number)
-			local r = inner + (outer - inner) * p
+			local r = inner + band * p
 			front(r)
-			for _, d in lit do
-				d.set(d.out * inner, d.out * max(inner + 0.2, r), broad * (0.4 + 0.6 * p))
+			for _, d in teeth do
+				d.set(d.out * inner, d.out * max(inner + 0.1, r))
 			end
 		end
 	else
 		local r = max(0.5, spec.radius or 6)
-		disc("Outline", 0)(r)
-		bow("Rim", wide, 0, 2 * pi)(r)
-		local fill, front = disc("Fill", 0.05), bow("Front", wide * 1.6, 0, 2 * pi)
+		edgeBow(0, 2 * pi, r, -1)
+		local front = bow("Front", min(1, wide * 1.6), 0, 2 * pi)
+		local n = clamp(math.floor(r / 1.9), 1, 8)
+		local w = clamp(r / n * 0.44, 0.35, 0.95)
+		for i = 1, n do
+			local at = i / (n + 0.7)
+			local set, list = bow("Fill", w, 0, 2 * pi)
+			set(r * at)
+			within(at, list)
+		end
 		grow = function(p: number)
-			local s = max(0.15, r * p)
-			fill(s)
-			front(s)
+			front(max(0.15, r * p))
 		end
 	end
-	local gone, bright, hot = 0, 1, 0
+	local gone, bright, hot, over = 0, 1, 0, false
 	local function light()
 		for _, l in lines do
 			local t = 1 - (1 - l.base) * (1 - gone) * (if l.role == "Rim" then bright else 1)
@@ -217,35 +224,49 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		end
 	end
 	m.grow = function(p: number)
-		grow(clamp(p, 0, 1))
+		p = clamp(p, 0, 1)
+		grow(p)
+		local new = false
+		for _, f in fills do
+			local lit = p >= f.at
+			if (f.lit == true) ~= lit and not over then
+				f.lit, new = lit, true
+				for _, l in f.list do
+					tone(l, lit)
+				end
+			end
+		end
+		if new then
+			light()
+		end
 	end
 	m.beat = function(k: number, white: number)
 		bright = clamp(k, 0, 1)
 		light()
 		if math.abs(white - hot) > 0.06 then
 			hot = white
-			local c = ColorSequence.new(color:Lerp(WHITE, clamp(white, 0, 1)))
+			-- (never quite white: on a pale floor it would be gone)
+			local c = ColorSequence.new(color:Lerp(WHITE, clamp(white, 0, 1) * 0.8))
 			for _, l in lines do
-				l.beam.Color = c
+				if l.role == "Rim" or l.role == "Front" then
+					l.beam.Color = c
+				end
 			end
 		end
 	end
 	m.fade = function(a: number)
 		gone = clamp(a, 0, 1)
 		light()
-		for _, f in flats do
-			f.part.Transparency = f.base + (1 - f.base) * gone
-		end
 	end
 	m.land = function(hit: boolean?)
-		grow(1)
-		for _, f in flats do
-			if f.role == "Fill" then
-				f.part.Color = color:Lerp(WHITE, if hit then 0.55 else 0.3)
-				f.base = if hit then 0.25 else 0.45
-				f.part.Transparency = f.base
+		m.grow(1)
+		over = true
+		for _, l in lines do
+			if l.role == "Fill" then
+				tone(l, true, if hit then 0.6 else 0.3, if hit then 0 else 0.3)
 			end
 		end
+		light()
 	end
 	m.destroy = function()
 		folder:Destroy()

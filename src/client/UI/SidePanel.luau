@@ -468,7 +468,7 @@ function SidePanel:makeDrawer(width: number, height: number)
 		-- the tab bar leaves room for the close button
 		panel.bar.Size = UDim2.new(1, -60, 0, panel.barH)
 	end
-	scrim.Activated:Connect(function()
+	Kit.tapOut(scrim, function()
 		self:closeDrawer()
 	end)
 	panel.scrim = scrim

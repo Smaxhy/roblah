@@ -501,7 +501,9 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local h = view.house or {}
 		local bk = view.book or {}
-		sub.Text = string.format('The %s house  ·  <font color="%s"><b>%s</b></font>, %d renown  ·  collection %d%%', h.name or "unnamed", hex(GOLD), h.tier or "Unknown", h.renown or 0, bk.pct or 0)
+		-- (a phone's line is short: the house is named right under it)
+		local wide = Kit.measure(sub, "AbsoluteSize").X
+		sub.Text = if wide > 1 and wide < 420 then string.format('<font color="%s"><b>%s</b></font>, %d renown  ·  collection %d%%', hex(GOLD), h.tier or "Unknown", h.renown or 0, bk.pct or 0) else string.format('The %s house  ·  <font color="%s"><b>%s</b></font>, %d renown  ·  collection %d%%', h.name or "unnamed", hex(GOLD), h.tier or "Unknown", h.renown or 0, bk.pct or 0)
 		if tab == "collection" then
 			collectionPage()
 		elseif tab == "records" then

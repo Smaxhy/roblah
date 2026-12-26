@@ -341,7 +341,7 @@ do
 		end
 	end
 	check(#missing == 0, "every weapon at ★★★, and every Shiny one, carries a buff; a plain ★ or ★★ one only if it's named", table.concat(missing, ", ", 1, math.min(#missing, 8)))
-	check(nUnique == #Weapons.UNIQUES and nUnique == 20 and uniquesOwn == 20, string.format("all %d of the Journal's legendary arms carry a buff of their own (%d)", nUnique, uniquesOwn))
+	check(nUnique >= #Weapons.UNIQUES and nUnique >= 26 and uniquesOwn == nUnique, string.format("all %d of the Journal's legendary arms carry a buff of their own (%d)", nUnique, uniquesOwn))
 	local bare = {}
 	for f in Weapons.FAMILIES do
 		if (perFamily[f] or 0) < 1 or not masterworks[f] then
@@ -616,11 +616,18 @@ local services = {
 	TextService = {},
 	Workspace = serviceProxy(wsReal, { Raycast = function()
 		return nil
+	end, GetServerTimeNow = function()
+		return os.clock()
+	end, GetPartBoundsInRadius = function()
+		return {}
+	end, GetPartBoundsInBox = function()
+		return {}
 	end }),
 }
 Loader.globals.game = { GetService = function(_, name)
 	return services[name] or {}
 end }
+Loader.globals.workspace = services.Workspace
 Loader.globals.RaycastParams = { new = function()
 	return {}
 end }
@@ -703,8 +710,13 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 	end
 	local function walk(gear: string?)
 		life.gear = { weapon = gear }
-		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+		life.flags = life.flags or {}
+		life.flags.licensed = true -- (nobody walks out as a Hunter without one)
+		local okWalk, res = pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		local ch = serverPlayer.Character
+		if not ch then
+			print("  (rig) nobody walks: " .. tostring(okWalk) .. " " .. tostring(if type(res) == "table" then res.error or res.toast else res))
+		end
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if hum then
 			hum.HipHeight = 0
