@@ -1220,6 +1220,10 @@ function CombatHud:paintBoss()
 	self:placeTarget()
 end
 
+function CombatHud:guardBoss(secs: number)
+	self.bossGuard = secs
+end
+
 -- ── a boss moment (server/HunterLive/BossGames): under the boss's bar [2, 17] ───────
 -- What it is, what to do (and the bind that does it), how far along (a meter for WEAPONS
 -- LOCKED, a pip a step for the rest) and how long is left. On a touch screen WEAPONS LOCKED's
@@ -2543,6 +2547,13 @@ function CombatHud:step(dt: number)
 	stepMeter(self.hp, dt)
 	stepMeter(self.mp, dt)
 	stepMeter(self.bossBar, dt)
+	if self.bossGuard then -- (out of reach: its bar is dimmed for exactly as long)
+		self.bossGuard -= dt
+		self.bossBar.fill.BackgroundTransparency = if self.bossGuard > 0 then 0.65 else 0
+		if self.bossGuard <= 0 then
+			self.bossGuard = nil
+		end
+	end
 	stepMeter(self.targetBar, dt)
 	if self.gameMeter then
 		stepMeter(self.gameMeter, dt)

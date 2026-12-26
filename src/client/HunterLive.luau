@@ -2500,8 +2500,19 @@ function HunterLive.start(opts: any?)
         end
     end
     function COMBAT_FX.bossOpen(d)
-        if d.at and near(d.at,160) and hud then
+        if d.at and near(d.at,160) and hud and not d.quiet then
             Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+        end
+    end
+    -- it changes phase: nothing reaches it while its scene runs (a light round its body, its bar dimmed)
+    function COMBAT_FX.bossGuard(d)
+        local secs = math.clamp(tonumber(d.time) or 0, 0, 6)
+        if hud then
+            hud:guardBoss(secs)
+        end
+        local boss = CombatFx.findModel("Boss")
+        if boss and secs > 0 then
+            CombatFx.safe("bossGuard", boss, secs)
         end
     end
     function COMBAT_FX.bossSummon(d)
