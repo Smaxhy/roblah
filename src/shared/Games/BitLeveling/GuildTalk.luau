@@ -3,6 +3,8 @@
 
 		Talk.lines(def, m, ctx) -> { string }
 			ctx = { mine, friends = { def }, rivals = { def }, record = Record.of(...), theme names... }
+		Talk.heard(m, news) -> string?   news = { what, place?, rank?, vs?, n } (Guilds.hear): what they
+			say to you about the last thing you did for the guild
 
 	Everybody has their own handful: what their guild hunts, how they fight, who the guild likes and
 	who it can't stand, how its last Gate went, and a few things anybody would say. Pressing them again
@@ -53,12 +55,35 @@ Talk.GUESTS = {
 	"The banner is older than I am.", "Quiet day. I like quiet days.",
 }
 
+-- what they heard of you, last ({place} {rank} {vs})
+local HEARD = {
+	cleared = { "{place}. That was you? Good. Very good.", "The {rank}-rank at {place} is shut. I owe you a drink.", "I read the report on {place}. You can stand next to me any day.", "You did {place}! The recruits won't stop talking about it." },
+	tried = { "{place} was a bad one. You came back. That's what counts.", "Everybody has one like {place}. Mine was worse.", "Sit down. We'll get the next one." },
+	won = { "We beat {vs}! I've told everyone twice.", "{vs} took the long way home today. I waved.", "That was a fight. {vs} will want another one.", "My arm hurts. Worth it. We beat {vs}!" },
+	beaten = { "{vs} got us today. We'll get them back.", "Forget {vs}. Eat something.", "You stood your ground. I saw it." },
+	stayed = { "{vs} called us out and nobody went. I'd have gone.", "{vs} is telling everyone we stayed home.", "Next time {vs} asks, I'm coming with you." },
+}
+-- who the guild likes, and who it can't stand ({who})
+local FRIENDS = { "If you're ever stuck, ask {who}. They're friends of ours.", "{who} lent us a healer once. We don't forget that.", "The people at {who} are all right. Loud, but all right.", "If you see {who} at a Gate, wave. They wave back." }
+local RIVALS = { "{who}? Don't say that name so loud in here.", "{who} still owes us a Gate. They know which one.", "I'd sooner share a tent with a troll than with {who}.", "{who} will come for us one day. I sleep in my boots." }
+
 local function hashOf(text: string): number
 	local h = 5381
 	for i = 1, #text do
 		h = (h * 33 + string.byte(text, i)) % 2147483647
 	end
 	return h
+end
+
+function Talk.heard(m: any, news: any): string?
+	local list = HEARD[news.what]
+	if not list then
+		return nil
+	end
+	-- (the next of them says the next one: nobody repeats the one before)
+	local text = list[(hashOf(tostring(news.place or news.vs)) + (news.n or 0)) % #list + 1]
+	local fill = { place = news.place or "that Gate", rank = ({ "E", "D", "C", "B", "A", "S" })[news.rank or 1], vs = news.vs or "they" }
+	return (string.gsub((string.gsub(text, "{(%w+)}", fill)), "^%l", string.upper))
 end
 
 function Talk.lines(def: any, m: any, ctx: any): { string }
@@ -85,9 +110,9 @@ function Talk.lines(def: any, m: any, ctx: any): { string }
 	end
 	local rival, friend = ctx.rivals and ctx.rivals[1], ctx.friends and ctx.friends[seed % math.max(1, #(ctx.friends or {})) + 1]
 	if rival and seed % 2 == 0 then
-		table.insert(own, string.format("%s? Don't say that name so loud in here.", rival.short))
+		table.insert(own, (string.gsub(RIVALS[(seed // 5) % #RIVALS + 1], "{who}", rival.short)))
 	elseif friend then
-		table.insert(own, string.format("If you're ever stuck, ask %s. They're friends of ours.", friend.short))
+		table.insert(own, (string.gsub(FRIENDS[(seed // 5) % #FRIENDS + 1], "{who}", friend.short)))
 	end
 	if def.master and m.part ~= "master" and seed % 3 == 0 then
 		table.insert(own, string.format("%s knows everybody's name here. Everybody's.", def.master.name))

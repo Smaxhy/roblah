@@ -1076,7 +1076,14 @@ function G.join(sim: any, life: any, id: string, extra: any, how: string?)
 		life.career = nil
 	end
 	gd.guild = id
-	sim:setCareer(life, career, extra)
+	-- (its own line below says what you are; the career's would call you something else)
+	local lines = {}
+	sim:setCareer(life, career, lines)
+	for _, e in lines do
+		if not string.find(e.text or "", "^You joined ") then
+			table.insert(extra, e)
+		end
+	end
 	-- a Hunter well above a small guild's ranks starts on its strike team
 	if life.career and career == "guild_hunter" and prank >= 4 then
 		life.career.rank = math.max(life.career.rank, 3)
@@ -1092,6 +1099,7 @@ function G.join(sim: any, life: any, id: string, extra: any, how: string?)
 	G.ensure(sim, life)
 	count(gd, "joined")
 	table.insert(extra, { kind = "system", tone = "good", text = string.format("You joined %s as %s. %s", def.name, aOrAn(G.rankName(G.rankOf(life))), def.motto) })
+	table.insert(extra, { kind = "system", text = string.format("What you get: %s.%s", table.concat(G.GIVES[math.max(1, G.rankOf(life))], ". "), if G.people.turf(def) then " Talk to the people in its hall: one of them shows you the way to its Gates." else "") })
 	sim:news(life, string.format("%s signed with %s.", life.first, def.name))
 	G.meet(sim, life, def, def.officers[1] or def.master, extra, 32)
 	G.refreshTokens(sim, life)
@@ -1109,7 +1117,7 @@ function G.leave(sim: any, life: any, extra: any, why: string?)
 	gd.former = gd.former or {}
 	gd.former[def.id] = life.year
 	gd.guild = nil
-	gd.vice = nil
+	gd.vice, gd.heard = nil, nil
 	gd.favour = 0
 	gd.loyalty = 0
 	G.ensure(sim, life)
@@ -1194,6 +1202,11 @@ function G.askRise(sim: any, life: any): (any?, string?)
 		table.insert(extra, { kind = "system", tone = "good", text = string.format("You're %s's vice master now.", (G.guildOf(life) :: any).name) })
 	else
 		sim:promote(life, extra)
+		for _, e in extra do
+			if string.find(e.text or "", "^Promoted to ") then
+				e.text = string.format("You're %s of %s now.", aOrAn(next_.title), (G.guildOf(life) :: any).short)
+			end
+		end
 	end
 	G.ensure(sim, life)
 	G.refreshTokens(sim, life)
@@ -1204,6 +1217,32 @@ function G.askRise(sim: any, life: any): (any?, string?)
 	return report, nil
 end
 
+-- WHAT YOUR GUILD HEARD OF YOU, last: a Gate of theirs you went into, a war, a challenge nobody took up.
+-- The next few of its people you talk to in the hall say something about it, then it's old news.
+--   what = "cleared" | "tried" | "won" | "beaten" | "stayed"; o = { place?, rank?, vs? }
+G.HEARD_BY = 3
+function G.hear(life: any, what: string, o: any)
+	local gd = G.state(life)
+	if gd.guild then
+		gd.heard = { what = what, place = o.place, rank = o.rank, vs = o.vs, n = 0, by = {} }
+	end
+end
+
+-- favour in your guild, and what it's good for, in a line: "+6 favour with Skyforge. 9 more and you can be Member."
+function G.favourLine(sim: any, life: any, n: number): string
+	local def = G.guildOf(life)
+	if not def then
+		return ""
+	end
+	local up, line = G.rise(sim, life), string.format("%+d favour with %s.", n, def.short)
+	if up and up.ok then
+		line ..= string.format(" Ask its master: you can be %s.", up.title)
+	elseif up and up.favour < up.need then
+		line ..= string.format(" %d more and you can be %s.", up.need - up.favour, up.title)
+	end
+	return line
+end
+
 -- somebody of a guild, in their own hall, says something (GuildTalk); and in YOUR guild you come to know
 -- one of them a year (a bond like any other: LifePeople, the Gate's BRING list). Its master takes you in
 -- or moves you up: told what you'd need first, done when you talk to them again.
@@ -1211,6 +1250,7 @@ end
 --         they hold now { label, rank } and this is who shows you the way }
 --   -> what they say, a report?, what it was: "ask" (say it again to do it) "done" "way"
 local Talk = require(script.Parent:WaitForChild("GuildTalk")) :: any
+local NOW = { nil, "Two of our people come when you ask.", "Every Gate we hold is yours to take.", "Our officers come when you ask.", "I'll walk into a Gate with you." } :: { any }
 local function masterSays(sim: any, life: any, def: any, mine: boolean, again: boolean): (string, any?, string?)
 	if mine then
 		local up = G.rise(sim, life)
@@ -1221,12 +1261,13 @@ local function masterSays(sim: any, life: any, def: any, mine: boolean, again: b
 		elseif not again then
 			return string.format("You've earned it: %s. Talk to me again and it's yours.", up.title), nil, "ask"
 		end
+		local at = G.rankOf(life)
 		local report, err = G.askRise(sim, life)
-		return if report then string.format("Then it's settled. %s.", up.title) else (err or "Not today."), report, if report then "done" else nil
+		return if report then string.format("Then it's settled. %s.%s", up.title, if G.rankOf(life) > at then " " .. (NOW[G.rankOf(life)] or "") else "") else (err or "Not today."), report, if report then "done" else nil
 	end
 	local ok, why = G.canApply(sim, life, def.id)
 	if not ok then
-		return string.format("Welcome to %s. %s", def.short, why or "Look around."), nil, nil
+		return "Welcome. " .. (why or "Look around."), nil, nil
 	elseif not again then
 		return "Want to join us? Talk to me again and I'll see what you can do.", nil, "ask"
 	end
@@ -1253,9 +1294,26 @@ function G.greet(sim: any, life: any, def: any, m: any, o: any?): (string, any?,
 	if m.part == "master" then
 		return masterSays(sim, life, def, mine, o ~= nil and o.again == true)
 	end
+	-- (each of them once, and only the next few: then it's old news)
+	local heard = mine and gd.heard
+	if heard and not heard.by[m.name] then
+		local line = Talk.heard(m, heard)
+		heard.by[m.name] = true
+		heard.n += 1
+		if heard.n >= G.HEARD_BY then
+			gd.heard = nil
+		end
+		if line then
+			return line, nil, nil
+		end
+	end
 	local gate = o and o.gate
 	if gate and n % 2 == 1 then
-		return string.format("We hold the %s-rank Gate at %s. I've marked the way for you.", LETTERS[math.clamp(gate.rank or 1, 1, 6)], tostring(gate.label)), nil, "way"
+		local which = string.format("We hold the %s-rank Gate at %s.", LETTERS[math.clamp(gate.rank or 1, 1, 6)], tostring(gate.label))
+		if gate.shut then
+			return which .. " Not for you yet.", nil, nil
+		end
+		return which .. " I've marked the way for you.", nil, "way"
 	end
 	local function defs(ids: any): { any }
 		local out = {}
@@ -2255,13 +2313,18 @@ function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: b
 	local gd = G.state(life)
 	local id = event.id
 	local role = choice and choice.hw
+	-- (the Gate, by the name its card gave it)
+	local at = slot and slot.inc and { rank = slot.inc.rank, readRank = slot.inc.readRank, placeName = slot.inc.placeName or slot.inc.label or (slot.tokens and slot.tokens.gPlace) }
 	if string.match(id, "^hw_raid_%a_guild$") then
-		if role == "declined" then
-			gd.favour = math.max(0, (gd.favour or 0) - 6)
-		elseif won then
-			gd.favour = math.min(100, (gd.favour or 0) + 6)
-		else
-			gd.favour = math.min(100, (gd.favour or 0) + 2)
+		local n = if role == "declined" then -6 elseif won then 6 else 2
+		gd.favour = math.clamp((gd.favour or 0) + n, 0, 100)
+		if gd.guild and life.alive ~= false then
+			if role ~= "declined" and at then
+				G.hear(life, if won then "cleared" else "tried", { place = at.placeName, rank = at.readRank })
+			end
+			if report and report.entries and sim.push then
+				sim:push(life, report, { kind = "system", tone = if n > 0 then "good" else nil, text = G.favourLine(sim, life, n), thread = "you" })
+			end
 		end
 	elseif string.match(id, "^hw_raid_%a_contract$") then
 		-- (a contract with someone else's guild: your own notices)
@@ -2282,11 +2345,11 @@ function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: b
 					sim:push(life, report, { kind = "system", text = string.format("%s took its fee for the Gate: %s.", HW.capital(holder.name), cash(fee)), deltas = { money = -fee }, thread = "you" })
 				end
 			end
-			G.record.note(life, holder, "helped", inc)
+			G.record.note(life, holder, "helped", at)
 			gd.helped = gd.helped or {}
 			gd.helped[holder.id] = (gd.helped[holder.id] or 0) + 1
 		elseif slot.route == "guild" then
-			G.record.note(life, holder, "cleared", inc)
+			G.record.note(life, holder, "cleared", at)
 		end
 	end
 	if slot and slot.key then

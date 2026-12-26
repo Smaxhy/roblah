@@ -74,6 +74,9 @@ GW.RULES = {
 	guardExtra = 2, -- at most this many more guards, one for each recruit the defender has
 	guardBack = 25, -- seconds before a fallen guard is replaced
 	guardSpare = 3, -- how many replacements a defending guild has in one war
+	onField = 60, -- studs from the middle of the field that count as being at the war
+	wentFor = 5, -- and for how many seconds, to have been in it
+	awayShare = 0.25, -- the part of the prize for who knew of it and stayed away
 }
 local R = GW.RULES
 
@@ -333,8 +336,27 @@ function GW.against(life: any, id: string): any?
 	return if type(v) == "table" then v else nil
 end
 
+-- a challenge nobody answered: the other guild has the win. Onto the life's war record (life.gw)
+function GW.forfeit(life: any, id: string): any?
+	if type(life) ~= "table" then
+		return nil
+	end
+	life.gw = life.gw or { wins = 0, losses = 0, draws = 0, seasons = {}, territory = {}, rights = {}, recruits = 0, wars = 0 }
+	local gw = life.gw
+	gw.losses = (gw.losses or 0) + 1
+	gw.vs = if type(gw.vs) == "table" then gw.vs else {}
+	local v = if type(gw.vs[id]) == "table" then gw.vs[id] else { w = 0, l = 0, d = 0 }
+	v.l = (v.l or 0) + 1
+	v.last, v.a, v.b = "l", 0, 0
+	gw.vs[id] = v
+	return v
+end
+
 -- what one member of a side gets: { won, draw, season, money, rep, territory, gateRights,
--- gained, lost, line }
+-- gained, lost, line, share }
+-- member = { went, told } (nil: they went). Who fought has it in full. Somebody of the guild who knew
+-- of the war and stayed away has a quarter of a win (share = "away"); somebody nobody told has no
+-- money and no blame (share = "untold").
 function GW.outcome(war: any, side: string, member: any?): any
 	local won = war.winner == side
 	local draw = war.winner == "draw"
@@ -343,6 +365,9 @@ function GW.outcome(war: any, side: string, member: any?): any
 	local rival = if side == "a" then war.b else war.a
 	local tier = rival.guild and rival.guild.tier or "mid"
 	local pay = GW.prize(tier)
+	-- (lost, but fought to the end: up to a quarter of the prize by how close it was, and from half
+	-- their score on nobody in the guild holds it against you)
+	local stood = if won or draw or war.why == "peace" or war.why == "left" or war.why == "refused" then 0 else math.clamp(mine / math.max(1, theirs), 0, 1)
 	local o: any = {
 		won = won,
 		draw = draw,
@@ -351,8 +376,8 @@ function GW.outcome(war: any, side: string, member: any?): any
 		mine = math.floor(mine),
 		theirs = math.floor(theirs),
 		season = math.floor(mine + (if won then 100 else 0)),
-		money = if won then pay elseif draw then math.floor(pay / 4) else 0,
-		rep = if won then 6 elseif draw then 1 else -3,
+		money = if won then pay elseif draw then math.floor(pay / 4) else math.floor(pay / 4 * stood),
+		rep = if won then 6 elseif draw or stood >= 0.5 then 1 else -3,
 		territory = nil,
 		gateRights = nil,
 		gained = nil,
@@ -380,7 +405,14 @@ function GW.outcome(war: any, side: string, member: any?): any
 	o.line = if won then string.format("Your guild won the war against %s (%d to %d).", rival.name, math.floor(mine), math.floor(theirs))
 		elseif draw then string.format("The war with %s ended even.", rival.name)
 		else string.format("Your guild lost the war against %s (%d to %d).", rival.name, math.floor(mine), math.floor(theirs))
-	local _ = member
+	if member and not member.went then
+		o.share = if member.told then "away" else "untold"
+		o.recruit, o.gained, o.lost = nil, nil, nil
+		if o.money > 0 then
+			o.money = if won and member.told then math.floor(pay * R.awayShare) else 0
+		end
+		o.rep = if not member.told or draw then 0 elseif won then 1 else -3
+	end
 	return o
 end
 
@@ -440,7 +472,7 @@ function GW.applyOutcome(life: any, o: any, season: any?): any
 	end
 	-- (the guild's standing: the life's guild favour, where it has one)
 	if type(life.gd) == "table" and o.rep then
-		life.gd.favour = (life.gd.favour or 0) + o.rep
+		life.gd.favour = math.clamp((life.gd.favour or 0) + o.rep, 0, 100)
 	end
 	life.log = life.log or {}
 	table.insert(life.log, { age = life.age, text = o.line, kind = "guild_war" })

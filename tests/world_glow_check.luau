@@ -142,6 +142,21 @@ do
 	look(parent, "forest")
 	parent:Destroy()
 end
+-- a guild's hall and its lodge: the fire bowls, the hearth, the candles
+do
+	local parent = I.new("Folder")
+	parent.Parent = workspace
+	local Place = Loader.require(shared.Hunter.GuildPlace)
+	local had = table.clone(kinds)
+	for _, kind in { "hall", "lodge" } do
+		local plan = Place.build(nil, Vector3.new(0, 0, 0), kind, 3, { crest = roblox.Color3.fromRGB(204, 52, 64), hunts = { "beasts", "fire" } })
+		plan.model.Parent = parent
+		look(parent, "guild " .. kind)
+		plan.model:Destroy()
+	end
+	check((kinds.fire or 0) - (had.fire or 0) >= 4 and (kinds.bulb or 0) - (had.bulb or 0) >= 9, "a guild's fires burn and its candles glow")
+	parent:Destroy()
+end
 -- the pieces that only come up in play, as the server makes them
 local function piece(name: string, size: any, mat: string, clear: number, shape: string?, cf: any?): any
 	local p = I.new("Part")

@@ -105,7 +105,7 @@ local function circle(P: any, h: any, at: () -> Vector3, n: number, o: any)
 	local life = o.life
 	for i = 1, n do
 		local gone: number? = nil
-		local a0 = i / n * 2 * pi
+		local a0 = i / n * 2 * pi + (o.off or 0)
 		local function where(t: number): (Vector3, number, number)
 			local come = out(clamp((t - (i - 1) * 0.05) / 0.24, 0, 1))
 			local leave = if gone then clamp((t - (gone :: number)) / 0.22, 0, 1) else clamp((t - life + 0.25) / 0.25, 0, 1)
@@ -124,7 +124,8 @@ local function circle(P: any, h: any, at: () -> Vector3, n: number, o: any)
 			p.CFrame = CFrame.lookAt(spot, spot + d) * (o.lay or F())
 			p.Transparency = tr + (1 - tr) * (1 - clamp(seen, 0, 1))
 		end
-		gem(P, o.gem or "double", o.plain, { Name = "Kept", Size = o.size, CFrame = F(at()), Color = o.color or P.hot, Material = o.mat or M_.Neon, Transparency = 1 }, life, function(p, k)
+		-- (one you see through starts just in sight, or nobody asks whether it is a board: client/FxFigure.wide)
+		gem(P, o.gem or "double", o.plain, { Name = "Kept", Size = o.size, CFrame = F(at()), Color = o.color or P.hot, Material = o.mat or M_.Neon, Transparency = if o.tr then 0.9 else 1 }, life, function(p, k)
 			step(p, k, o.tr or 0)
 		end)
 		if o.edge then
@@ -883,7 +884,9 @@ S.thick_skin = {
 		plates = function(P, d)
 			local left = tonumber(d.left) or 9
 			local h = hold(d, left)
-			circle(P, h, me(P), tonumber(d.k) or 3, { life = left, R = 2.9, h = 0, turns = 0.12, gem = "slabB", plain = nil, size = V(2.5, 3.8, 0.75), color = STONE:Lerp(P.hue, 0.18), mat = M_.Slate, rise = true, edge = V(1.5, 0.12, 0.8), edgeAt = F(0, 0.5, 0) })
+			circle(P, h, me(P), tonumber(d.k) or 3, { life = left, R = 2.9, h = 0, turns = 0.12, gem = "slabB", plain = Enum.PartType.CornerWedge, size = V(1.7, 3.8, 1.3), color = STONE:Lerp(P.hue, 0.18), mat = M_.Slate, rise = true, lay = A(0, 0.4, 0.06) })
+			-- (and a lower piece leaning on each: broken stone, not a board)
+			circle(P, h, me(P), tonumber(d.k) or 3, { life = left, R = 2.8, h = -0.7, turns = 0.12, off = 0.42, gem = "slabA", plain = Enum.PartType.CornerWedge, size = V(1.4, 2.5, 1.1), color = STONE:Lerp(P.hue, 0.1):Lerp(BLACK, 0.12), mat = M_.Slate, rise = true, lay = A(0, 2, -0.16) })
 			X.ground(P, P.at, 3.8, { n = 0.7, life = 0.8 })
 			X.ring(P, P.at, 4)
 			kick(P, 0.2, UP)

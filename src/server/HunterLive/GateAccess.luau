@@ -169,6 +169,9 @@ function GateAccess.install(S: any): any
 		if not report then
 			return { ok = false, error = err }
 		end
+		if GA.showTest then
+			GA.showTest(player, session, true)
+		end
 		return respond(player, session, report)
 	end
 
@@ -687,16 +690,47 @@ function GateAccess.live(GA: any, L: any)
 		end)
 		return team, if ok and #team > 0 then text else nil
 	end
-	-- a Gate this guild holds right now (whoever stands by its hall's door tells you: Residences), and
-	-- the way to it on a player's screen (client/HunterLive's Directions)
-	function GA.held(id: string): any?
-		local best = nil
+	-- a Gate this guild holds right now (whoever stands by its hall's door tells you: Residences): the
+	-- hardest one that life could go into, or else the hardest and `true`: not for them yet. And the
+	-- way to it on a player's screen (client/HunterLive's Directions)
+	function GA.held(id: string, life: any?): (any?, boolean?)
+		local best, shut = nil, nil
 		for _, inc in L.incidents do
-			if inc.owner == id and inc.pos and not (inc.unseen or inc.broken or inc.closing or inc.resolved or inc.inside) and (best == nil or (inc.readRank or 1) > (best.readRank or 1)) then
-				best = inc
+			if inc.owner == id and inc.pos and not (inc.unseen or inc.broken or inc.closing or inc.resolved or inc.inside) then
+				local rank, okA, acc = inc.readRank or 1, true, nil
+				if life then
+					okA, acc = pcall(G.access, sim, life, lifeInc(life, inc))
+				end
+				if okA and acc and not acc.ok then
+					shut = if shut == nil or rank > (shut.readRank or 1) then inc else shut
+				else
+					best = if best == nil or rank > (best.readRank or 1) then inc else best
+				end
 			end
 		end
-		return best
+		return best or shut, if best then nil else shut ~= nil
+	end
+	-- your test for a guild, NOW: a life's cards wait at home while you walk the city, so the walk ends
+	-- and the card comes up (asked in the hall, you stand at its door when you walk again)
+	function GA.showTest(player: Player, session: any, told: boolean?): boolean
+		local life = GA.lifeOf(session)
+		if not L.walking[player] or not life or not life.alive or life.pending or not (life.gd and life.gd.app) then
+			return false
+		end
+		if S.leaveResidence then
+			S.leaveResidence(player)
+		end
+		local ok, res = pcall(S.handlers.hwWalk, player, session, { on = false })
+		if not ok or not res or not res.ok then
+			pcall(S.pushTo, player, { toast = "Your test is waiting for you at home." })
+			return false
+		end
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		sim:advance(life, report, true)
+		if S.lifeResponse and not told then
+			S.pushTo(player, S.lifeResponse(session, report))
+		end
+		return life.pending ~= nil
 	end
 	function GA.point(player: Player, inc: any)
 		local at = inc.ground or inc.pos
