@@ -385,11 +385,22 @@ function Rig.new(opts: any?): any
 				end
 			end
 		end
+		-- (the smallest that a second step bears out: one that only ever showed what was burning, or an
+		-- enchant beside a blow that missed, is a fifth of the truth and made this red by chance)
+		local units = {}
 		for k = 1, 4 do
 			if per[k] then
-				unit = math.min(unit, per[k] / ({ 1, 1.1, 1.3, 1.8 })[k])
+				table.insert(units, per[k] / ({ 1, 1.1, 1.3, 1.8 })[k])
 			end
 		end
+		table.sort(units)
+		for k, u in units do
+			if units[k + 1] and units[k + 1] < u * 1.25 then
+				unit = u
+				break
+			end
+		end
+		unit = if unit < math.huge then unit else units[1] or unit
 		out.blow = if unit < math.huge then unit * 1.3 else 0
 		out.per = per
 		out.crit = critTop
