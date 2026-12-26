@@ -17,6 +17,11 @@
 		                                            plain body) until it's whole, opts.max seconds at
 		                                            most (3), then they change places in one frame. A
 		                                            newer one takes over from one still on its way
+		FigureReady.refused(what) -> boolean        this device can't make them ("arms": weapons, "garb":
+		                                            clothes): nothing more will come
+		FigureReady.whole(item) -> boolean          an item on its own (a weapon, a boot, an armour):
+		                                            every mesh it is made of is there. Without them it's a
+		                                            few plain blocks, or nothing at all
 	It only reads: how a body is dressed is the outfits' business.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -101,6 +106,41 @@ function FigureReady.wait(model: Instance, max: number): boolean
 		task.wait(0.1)
 	end
 	return FigureReady.ready(model)
+end
+
+function FigureReady.refused(what: string): boolean
+	if what == "garb" then
+		local Garb = hunter("GarbClient")
+		return Garb ~= nil and Garb.failed == true
+	end
+	local Kit = hunter("KitFromData")
+	if not (Kit and Kit.arms) then
+		return false
+	end
+	return Kit.state("kit") == "failed" or (Kit.state("kit") ~= "none" and not Kit.arms())
+end
+
+function FigureReady.whole(item: Instance): boolean
+	local Garb, Kit = hunter("GarbClient"), hunter("KitFromData")
+	local garb = Garb ~= nil and (Garb.ready == true or Garb.failed == true)
+	local arms = Kit ~= nil and Kit.arms ~= nil and Kit.state("kit") ~= "none" and Kit.state("kit") ~= "idle"
+	-- (small, or on a small device, clothes are one simple mesh a limb)
+	for _, d in item:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("GarbLaid") then
+			garb = false
+			break
+		end
+	end
+	for _, d in item:GetDescendants() do
+		if not d:IsA("BasePart") or d:GetAttribute("GarbLaid") or d:GetAttribute("KitRole") ~= nil then
+			continue
+		elseif garb and d:GetAttribute("GarbMesh") ~= nil and not d:GetAttribute("GarbDressed") then
+			return false
+		elseif arms and d:GetAttribute("KitWeapon") and not d:GetAttribute("MeshFine") and not d:GetAttribute("Dressed") then
+			return false
+		end
+	end
+	return true
 end
 
 function FigureReady.plain(model: Instance): Model?

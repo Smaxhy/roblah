@@ -184,8 +184,8 @@ local function moved(a: any, b: any, btn: any): string?
 			end
 			p = p.Parent
 		end
-		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" then
-			continue -- (the light and the ripple; a bar that fills)
+		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" then
+			continue -- (the light and the ripple; a bar that fills; a name's reel coming to rest by itself)
 		elseif a[o] == nil then
 			if inRow(o) then
 				return shortPath(o) .. " came into a row"
@@ -847,15 +847,6 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			local w = h.wrap(b)
 			-- pointed at, then held down: nothing else moves
 			local l0 = laidOut()
-			-- (something still on its way by itself, a family name's reel coming to rest: let it)
-			for _ = 1, 12 do
-				h.wait(0.25)
-				local now = laidOut()
-				if not moved(l0, now, w) then
-					break
-				end
-				l0 = now
-			end
 			if not TOUCH then
 				pcall(h.fire, w, "MouseEnter")
 				h.wait(0.3)

@@ -3155,7 +3155,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		quiver(ctx, of, 3)
 	end
 	-- the weapon's own Blender design (Hunter/WeaponKit), or its family's part builder
-	local design = WeaponKit.of(w)
+	local design = if model:GetAttribute("PlainWeapon") then nil else WeaponKit.of(w)
 	if design then
 		WeaponKit.build(ctx, w, design)
 	else
