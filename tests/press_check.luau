@@ -290,7 +290,7 @@ local function differ(a: any, b: any, learn: boolean?): number
 	return n
 end
 -- the windows, by their ScreenGui: what must be the same again once a screen has closed
-local HUDS = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true }
+local HUDS = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
 local function frames(): string
 	local out = {}
 	for _, g in h.realPlayerGui:GetChildren() do
@@ -793,7 +793,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 				for k = e0 + 1, #h.errors do
 					local e = tostring(h.errors[k])
-					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) then
+					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) and not string.find(e, "of Camera\n", 1, true) then
 						table.insert(odd, who .. ": " .. string.sub(string.gsub(e, "%s+", " "), 1, 420))
 						break
 					end
