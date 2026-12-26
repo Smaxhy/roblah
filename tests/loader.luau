@@ -236,12 +236,12 @@ local told: { [string]: boolean } = {}
 local function overheard(key: string): (any, any)
 	local function heard(ok: boolean, ...: any): ...any
 		if not ok then
-			local why = tostring((...))
+			local why = (string.gsub(tostring((...)), "\n.*", "")) -- (its first line: the rest is where it was)
 			local plain = key .. string.gsub(why, "[%d%.]+", "#")
 			if not told[plain] then
 				told[plain] = true
 				local _, _, line = string.find(debug.traceback("", 3), string.gsub(key, "%p", "%%%0") .. '[^\n]-(%d+)')
-				print("[swallowed] " .. key .. ":" .. tostring(line or "?") .. ": " .. string.sub(string.gsub(why, "\n.*", ""), 1, 260))
+				print("[swallowed] " .. key .. ":" .. tostring(line or "?") .. ": " .. string.sub(why, 1, 260))
 			end
 		end
 		return ok, ...
