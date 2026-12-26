@@ -361,6 +361,24 @@ function H.new(opts: any?)
 		end }
 	end
 	local wrap
+	local function set(real: any, k: any, v: any)
+		if k == "Position" and real:IsA("BasePart") then
+			real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
+			return
+		end
+		if real:IsA("Attachment") then
+			if k == "Position" then
+				real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
+			elseif k == "CFrame" then
+				real.Position = unwrap(v).Position
+			end
+		end
+		real[k] = unwrap(v)
+		changed(real, k)
+		if h.onSet then
+			h.onSet(real, k)
+		end
+	end
 	local function wrapOut(v)
 		if typeof(v) == "Instance" then
 			return wrap(v)
@@ -422,21 +440,10 @@ function H.new(opts: any?)
 			end,
 			__newindex = function(_, k, v)
 				WRITES.n += 1
-				if k == "Position" and real:IsA("BasePart") then
-					real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
-					return
-				end
-				if real:IsA("Attachment") then
-					if k == "Position" then
-						real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
-					elseif k == "CFrame" then
-						real.Position = unwrap(v).Position
-					end
-				end
-				real[k] = unwrap(v)
-				changed(real, k)
-				if h.onSet then
-					h.onSet(real, k)
+				local ok, err = pcall(set, real, k, v)
+				-- (Roblox lets you write to what has been destroyed, all but its Parent: nothing happens)
+				if not ok and (k == "Parent" or not string.find(tostring(err), "has been destroyed", 1, true)) then
+					error(err, 2)
 				end
 			end,
 		})
