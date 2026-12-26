@@ -1042,6 +1042,52 @@ do
 	end
 	check(not Cinematics.showing() and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == myHum, "entered from the menus' camera as the walk began: the walking player gets Roblox's camera, not a stuck one", cam.CameraType)
 
+	print("7a. what a Gate does to you: you act in it (client/GateScenes)")
+	do
+		local function seen(m: any): number
+			local n = 0
+			for _, q in m:GetDescendants() do
+				if q:IsA("BasePart") then
+					local ok, x = pcall(function()
+						return q.LocalTransparencyModifier
+					end)
+					n += if ok and x == 1 then 0 else 1
+				end
+			end
+			return n
+		end
+		local function doubles(): number
+			local n = 0
+			for _, q in workspace:GetDescendants() do
+				n += if q:IsA("Model") and q.Name == "Double" then 1 else 0
+			end
+			return n
+		end
+		for _, q in {
+			{ "gateCleared", { kind = "gateCleared", title = "The Sunken Hall", rank = 3 } },
+			{ "gateFailed", { kind = "gateFailed", title = "The Sunken Hall", rank = 3 } },
+			{ "doorCloses", { kind = "doorCloses", at = { 0, 8.5, 8 }, look = { 0, 6, -40 }, title = "THE DOOR CLOSES", rank = 3, hold = 3 } },
+		} do
+			resetCamera()
+			Cinematics.forget()
+			local before = seen(player.Character)
+			local at = player.Character.PrimaryPart.CFrame.Position
+			local ok = Cinematics.play(q[2])
+			run(0.4)
+			local n, drawn = doubles(), seen(player.Character)
+			check(ok and n == 1 and drawn == 0, "  " .. q[1] .. ": one double of you acts, and you aren't drawn beside it", string.format("%d doubles, %d parts of you", n, drawn))
+			run(4)
+			check(doubles() == 0 and seen(player.Character) == before and (player.Character.PrimaryPart.CFrame.Position - at).Magnitude < 0.01 and (restored()),
+				"  " .. q[1] .. ": it's gone after, and you are as you were, where you were", select(2, restored()))
+			resetCamera()
+			Cinematics.play(q[2])
+			run(0.5)
+			Cinematics.abort()
+			frame(DT)
+			check(doubles() == 0 and seen(player.Character) == before, "  " .. q[1] .. ": also when it is cut short")
+		end
+	end
+
 	print("7b. the watchdog")
 	local function stuckFree(label: string)
 		for _ = 1, 30 do

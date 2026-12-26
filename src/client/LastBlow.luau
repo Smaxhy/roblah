@@ -889,7 +889,7 @@ function LastBlow.film(C: any, d: any)
 		local ok, r = pcall(Actors.double, C.S.folder, body)
 		a = ok and r or nil
 	end
-	local still = { walk = true, pose = true, blow = true, stance = true, place = true, look = true, face = true, hide = true, show = true, step = true, destroy = true }
+	local still = { walk = true, pose = true, blow = true, stance = true, place = true, look = true, face = true, hide = true, show = true, step = true, destroy = true, mood = true }
 	-- (their body isn't here to copy: the blow is seen without them)
 	a = a or setmetatable({ none = true, model = nil }, { __index = function(_, k)
 		return if still[k] then function(q)
@@ -937,6 +937,7 @@ function LastBlow.film(C: any, d: any)
 
 	a:place(CFrame.lookAt(start, start + way))
 	a:look(heart)
+	a:mood("fierce")
 	-- it is beaten and knows it: held up by nothing much
 	C:pose(0, 0.12, { Torso = rx(-22), Head = rx(-16), Body = rx(-6), ArmR = rx(14) * rz(10), ArmL = rx(14) * rz(-10), Jaw = rx(14) }, "out")
 	C:pose(0.12, HIT, { Torso = rx(-12), Head = rx(4), Body = rx(-3), ArmR = rx(18) * rz(16), ArmL = rx(18) * rz(-16), Jaw = rx(20) }, "smooth")

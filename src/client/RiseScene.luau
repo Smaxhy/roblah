@@ -675,6 +675,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 	a:place(CFrame.lookAt(feet, feet + V(0, 0, 1)))
 	a:sheathe(true)
 	a:snap("land")
+	a:mood("resolute")
 	K.keyFrom = V(3, 4.4, 5)
 	local quick = S.short or d.quick == true
 	local A1 = if quick then 0 else 0.7 + tier * 0.15
@@ -732,6 +733,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 		a:sheathe(false)
 		a:snap("recoil")
 		a:stance(8)
+		a:mood("fierce")
 		if arm then
 			for _, q in arm.parts do
 				q.part.Color, q.part.Material = q.color, q.material
