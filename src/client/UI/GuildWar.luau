@@ -258,7 +258,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 					local name = tostring(r.short or r.name)
 					local art = crestOf(r.id, 44)
 					local past, tone = pastOf(r.past)
-					local lines = { string.format("%s-rank Hunters, led by %s%s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master"), if r.masterRank then " (" .. (LETTER[r.masterRank] or "S") .. ")" else "") }
+					local lines = { string.format("%s-rank Hunters, led by %s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master")) }
 					if r.money then
 						table.insert(lines, "Win: " .. Money.say(r.money) .. " and their Gates")
 					end
