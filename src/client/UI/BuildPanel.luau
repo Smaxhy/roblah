@@ -70,6 +70,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 		Kit.list(6),
 		Kit.padding(2, 12, 16, 2),
 	})
+	Kit.foot(list)
 
 	local order = 0
 	local function nextOrder(): number

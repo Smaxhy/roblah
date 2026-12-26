@@ -747,6 +747,14 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 			end
 			list = some
+			-- (a page with dozens is built anew for each: enough of them, spread over the whole page)
+			if #list > 24 then
+				local some = {}
+				for k = 1, 24 do
+					table.insert(some, list[1 + math.floor((k - 1) * (#list - 1) / 23)])
+				end
+				list = some
+			end
 			for i, x in list do
 				ready()
 				open()
