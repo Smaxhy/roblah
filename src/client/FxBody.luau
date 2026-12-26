@@ -108,6 +108,23 @@ end
 -- alight within a third of a second, what is still to come of that cast is drawn thinner (never gone).
 -- What a stroke takes: its length and its width as your camera sees them. 0.4..1
 FxBody.SHARE = 0.32
+-- (what one cast has had so far, over all its beats: every beat of a move comes with an `I` of its own)
+local casts: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local NOBODY = {}
+local function castOf(P: any): any
+	local I = P.I
+	if not I then
+		return P
+	end
+	local who, id, now = I.model or NOBODY, I.def and I.def.id, os.clock()
+	local c = casts[who]
+	if not c or c.id ~= id or now - c.used > 1.2 then
+		c = { id = id }
+		casts[who] = c
+	end
+	c.used = now
+	return c
+end
 local function ordinary(P: any): boolean
 	local I = P.I
 	return not P.low and P.me and I ~= nil and not P.ult and I.slot ~= "G" and not (I.def and I.def.monarch)
@@ -116,7 +133,7 @@ local function share(P: any, a: Vector3, b: Vector3, w: number): number
 	if not ordinary(P) then
 		return 1
 	end
-	local I = P.I
+	local I = castOf(P)
 	local eye = eyeAt()
 	if not eye then
 		return 1
@@ -310,7 +327,7 @@ AFTER.mage = function(P, at, R, k)
 	local tier = P.tier or 1
 	local r, u = view()
 	local mid = at + UP * 2
-	local seen = P.I or P
+	local seen = castOf(P)
 	local size = clamp(R * 0.95, 4.6, 8.5) * (0.85 + 0.05 * tier)
 	if not seen.signed then
 		seen.signed = true
@@ -437,7 +454,7 @@ AFTER.tanker = function(P, at, R, k)
 end
 function FxBody.after(P: any, at: Vector3, R: number, k: number)
 	local f = AFTER[P.class or ""]
-	local seen = P.I or P
+	local seen = castOf(P)
 	local now = os.clock()
 	if not f or now - (seen.aftered or -9) < 0.3 then
 		return
@@ -686,8 +703,8 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	local H = WALL[hand(P)]
 	local g = X.onFloor(P, at, 0.1)
 	-- (a ring and a landing on one spot are one wall, not two inside each other)
-	local I = P.I
-	if I and not P.low then
+	local I = castOf(P)
+	if P.I and not P.low then
 		local was, now = I.walled, os.clock()
 		if was and now - was.t < 0.12 and (was.at - g).Magnitude < 2 and R <= was.R * 1.25 then
 			return
