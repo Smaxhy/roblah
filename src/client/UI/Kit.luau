@@ -1717,6 +1717,13 @@ function Kit.meter(o: any): any
 	return { frame = holder, bar = bar, set = set }
 end
 
+-- WHAT A THING DOES, a line each: "+10% hit chance; +37 Attack. Needs Strength 250." is three things,
+-- and ran on as one block of ten lines
+function Kit.lines(text: string?): string
+	local s = string.gsub(string.gsub(string.gsub(text or "", "; ", "\n"), "%. (%u)", "\n%1"), "%.%s*$", "")
+	return s
+end
+
 -- A STRIP OF TABS: words on a line, the one you are on bright with the accent under it. On a
 -- phone it scrolls, and says so at its end. Returns { frame, set(id) }.
 function Kit.tabs(o: any): any
@@ -1973,7 +1980,7 @@ Kit.PLACE = {
 	-- (the life's own pages, by the word over them: UI/Sheets)
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
-	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", ["Family name"] = "home",
+	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", Guide = "hunter_training", Guidebook = "hunter_training", ["Family name"] = "home",
 	Settings = "office", Controls = "office",
 }
 local SIGN: { [string]: any } = {

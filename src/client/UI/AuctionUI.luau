@@ -1561,7 +1561,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		elseif v.desc or v.effect then
 			local buff = buffOf(v)
-			label(info, "Effect", WeaponCard.withoutBuff(v.effect, buff) .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, o())
+			label(info, "Effect", Kit.lines(WeaponCard.withoutBuff(v.effect, buff)) .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, o())
 			WeaponCard.buffLine(info, buff, { order = o(), textSize = 13, zIndex = Z })
 		end
 		-- the price, the clock, the seller, the buttons
