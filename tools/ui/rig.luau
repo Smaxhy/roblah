@@ -225,7 +225,7 @@ local function loadHarness()
 	return Harness
 end
 
-local REFUSED = process.env.MESHES == "refused"
+local REFUSED = require("@lune/process").env.MESHES == "refused"
 
 -- ── boot ────────────────────────────────────────────────────────────────────
 function Rig.boot(device: any, opts: any?)
@@ -581,17 +581,16 @@ end
 local function partsOf(h, vp)
 	local parts = {}
 	if REFUSED then
-		-- (as GarbClient does then: a boxy piece shows its part, the face and the hair their plain ones)
-		local Garb, R6Rig = h.require(h.sharedRoot.Hunter.Garb), h.require(h.sharedRoot.Hunter.R6Rig)
+		-- (as GarbClient does then: what a box can stand in for is one, the face and the hair are their plain ones)
+		local GarbC, R6Rig = h.require(h.sharedRoot.Hunter.GarbClient), h.require(h.sharedRoot.Hunter.R6Rig)
 		for _, m in vp:GetDescendants() do
 			if m:IsA("Model") and m:GetAttribute("R6Look") ~= nil then
 				pcall(R6Rig.plainFace, m)
 				pcall(R6Rig.plainHair, m)
 				for _, p in m:GetDescendants() do
-					local e = p:IsA("BasePart") and p:GetAttribute("GarbMesh") and Garb.row(p:GetAttribute("GarbMesh"))
-					if e and Garb.boxy(e) and not p:GetAttribute("GarbBody") then
-						p.Transparency = 0
-						p:SetAttribute("StandIn", true)
+					if p:IsA("BasePart") and p:GetAttribute("GarbMesh") then
+						GarbC.plain(p)
+						p:SetAttribute("StandIn", if p.Transparency < 1 then true else nil)
 					end
 				end
 			end
