@@ -114,9 +114,17 @@ if process.args[1] ~= "alike" then
 	-- (those that need a blow landed or taken to do their work are played in section 2)
 	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
 	local n = 0
-	local only = process.env.PLAY_ONLY -- (a pattern: just these plays, for the beats)
+	local only = process.env.PLAY_ONLY -- (a pattern, or a few with commas: just these plays, for the beats)
+	local function wanted(play: string): boolean
+		for _, x in string.split(only or "", ",") do
+			if string.find(play, x) then
+				return true
+			end
+		end
+		return false
+	end
 	for play, p in MP.PLAYS do
-		if only and not string.find(play, only) then
+		if not wanted(play) then
 			continue
 		end
 		for form in p.forms do
@@ -262,7 +270,7 @@ local Sub = L.require(shared.Hunter.Subclasses)
 local function always(what: string): boolean
 	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_" or string.sub(what, 1, 8) == "@taught_" or string.sub(what, 1, 6) == "@form_")
 end
-local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true }
+local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true, ["bond step"] = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}
@@ -300,7 +308,7 @@ do
 						if b == "dash" then
 							dash += 1
 						end
-						if MOVES[b] then
+						if MOVES[b] or MOVES[b .. " " .. tostring(MP.sigOf(ab).form)] then
 							moving += 1
 						end
 						for j = i + 1, #l do
