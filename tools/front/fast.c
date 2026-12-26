@@ -96,12 +96,13 @@ void cards(int n, const float *Q, const float *c, const int *mode, int W, int H,
 		float X[4], Y[4], z = 0, lo = 1e9, hi = -1e9, l2 = 1e9, h2 = -1e9;
 		for (int k = 0; k < 4; k++) { X[k] = W * .5f + s[k][0] / s[k][2] * f; Y[k] = H * .5f - s[k][1] / s[k][2] * f; z += s[k][2] / 4; lo = fminf(lo, X[k]); hi = fmaxf(hi, X[k]); l2 = fminf(l2, Y[k]); h2 = fmaxf(h2, Y[k]); }
 		for (int y = fmaxf(0, l2); y <= fminf(H - 1, h2); y++) for (int x = fmaxf(0, lo); x <= fminf(W - 1, hi); x++) {
-			float u = -1, v = 0;
+			float u = -1, v = 0; /* (z: this point's own depth: a wide card seen from the side cuts what it stands in where it does) */
 			for (int t = 0; t < 2 && u < 0; t++) {
 				int a = 0, b = t ? 2 : 1, d = t ? 3 : 2; float A = (X[b] - X[a]) * (Y[d] - Y[a]) - (X[d] - X[a]) * (Y[b] - Y[a]); if (fabsf(A) < 1e-6f) continue;
 				float w1 = ((x + .5f - X[a]) * (Y[d] - Y[a]) - (X[d] - X[a]) * (y + .5f - Y[a])) / A, w2 = ((X[b] - X[a]) * (y + .5f - Y[a]) - (x + .5f - X[a]) * (Y[b] - Y[a])) / A;
 				if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue;
 				if (!t) { u = w1 + w2; v = w2; } else { u = w1; v = w1 + w2; }
+				z = 1 / ((1 - w1 - w2) / s[a][2] + w1 / s[b][2] + w2 / s[d][2]);
 			}
 			if (u < 0) continue;
 			int o = y * W + x; float soft = fminf(1, fmaxf(0, (zb[o] - z) / 1.2f + .2f)); if (soft <= 0) continue;

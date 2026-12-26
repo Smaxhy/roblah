@@ -50,6 +50,7 @@ local CONCRETE = rgb(122, 124, 130)
 local ROAD = rgb(42, 44, 50)
 local STEEL = rgb(70, 74, 84)
 local WARM = rgb(255, 208, 140)
+local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- (a soft round light: client/GateVfx's)
 local BLUE = rgb(120, 190, 255)
 
 local function optional(name: string): any
@@ -368,17 +369,17 @@ function OpeningSet:river(f: Instance)
 	-- (it runs on into the haze: two sheets, for the longest a part can be)
 	for _, x in { -1000, 1000 } do
 		for _, z in { -1000, 1000 } do
-			local p = self:part(f, V(2000, 4, 2000), F(x, -2, z), rgb(9, 15, 24), M.SmoothPlastic, { Name = "Water", Reflectance = 0.18 })
+			local p = self:part(f, V(2000, 4, 2000), F(x, -2, z), rgb(13, 24, 40), M.SmoothPlastic, { Name = "Water", Reflectance = 0.18 })
 			table.insert(self.water, p)
 		end
 	end
 	-- the swell: long round backs just out of it, always on their way
 	local n = if self.lite then 34 else 78
 	for i = 1, n do
-		local z = 26 + (i / n) ^ 1.5 * 380
+		local z = 26 + (i / n) ^ 1.2 * 300
 		local x = self.rng:NextNumber(-230, 230)
 		local d = self.rng:NextNumber(3, 6)
-		local p = self:part(f, V(self.rng:NextNumber(30, 96), d, self.rng:NextNumber(12, 30)), F(x, -d, z), rgb(26, 44, 68), M.SmoothPlastic, { Name = "Swell", Reflectance = 0.22 })
+		local p = self:part(f, V(self.rng:NextNumber(30, 96), d, self.rng:NextNumber(12, 30)), F(x, -d, z), rgb(30, 54, 84), M.SmoothPlastic, { Name = "Swell", Reflectance = 0.22 })
 		local round = Instance.new("SpecialMesh") -- (a long low back, not a plank)
 		round.MeshType = Enum.MeshType.Sphere
 		round.Parent = p
@@ -393,17 +394,18 @@ function OpeningSet:shine(f: Instance, x: number, z0: number, z1: number, wide: 
 		local k = ((i - 0.5) / n) ^ 1.7
 		local z = z0 + (z1 - z0) * k
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
-		local half = wide * self.rng:NextNumber(0.03, 0.11) * (1 - k * 0.45)
+		local half = math.min(wide * 0.4, self.rng:NextNumber(5, 15) * (1.3 - k * 0.6))
 		local dx = self.rng:NextNumber(-0.5, 0.5) * wide * (1 - k * 0.35)
 		a.CFrame, b.CFrame = F(dx - half, 0.7, z - z0), F(dx + half, 0.7, z - z0)
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.FaceCamera = true
 		beam.Segments = 1
-		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 1.6
+		beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2
 		beam.Color = ColorSequence.new(color)
 		local alpha = math.clamp((bright or 0.5) * self.rng:NextNumber(0.6, 1.25), 0, 0.95)
-		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 1 - alpha), NumberSequenceKeypoint.new(0.7, 1 - alpha), NumberSequenceKeypoint.new(1, 1) })
-		local w = self.rng:NextNumber(0.3, 0.8) * (0.6 + k * 1.1)
+		beam.Transparency = NumberSequence.new(1 - alpha)
+		local w = self.rng:NextNumber(1, 2.4) * (0.7 + k * 0.7)
 		beam.Width0, beam.Width1 = w, w
 		a.Parent, b.Parent, beam.Parent = host, host, host
 		table.insert(self.shines, { b = beam, w = w, o = self.rng:NextNumber() * 6, s = self.rng:NextNumber(1.2, 3) })
@@ -653,7 +655,7 @@ function OpeningSet:nightFolder()
 	-- the Gate, standing in the river, taller than the bridge
 	local GV = optional("GateVfx")
 	if GV then
-		local ok, gate = pcall(GV.new, f, self.base * F(G.x, G.y, G.z), G.r, { rank = 6, quality = if self.lite then "lite" else "full", thick = 12 })
+		local ok, gate = pcall(GV.new, f, self.base * F(G.x, G.y, G.z), G.r, { rank = 6, quality = if self.lite then "lite" else "full", fine = true, thick = 12 })
 		if ok and gate then
 			self.gate = gate
 			gate:open(0.1)
@@ -1081,8 +1083,8 @@ OpeningSet.SKIES = {
 		rays = 0,
 	},
 	dawn = {
-		light = { ClockTime = 6.32, Brightness = 2.4, Ambient = rgb(92, 82, 104), OutdoorAmbient = rgb(150, 128, 140), ExposureCompensation = 0.1, EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 0.7, FogEnd = 100000 },
-		air = { Density = 0.3, Offset = 0.26, Color = rgb(246, 188, 160), Decay = rgb(136, 126, 176), Glare = 0.5, Haze = 1.9 },
+		light = { ClockTime = 6.32, Brightness = 2.4, Ambient = rgb(92, 82, 104), OutdoorAmbient = rgb(146, 134, 156), ExposureCompensation = 0.12, EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 0.7, FogEnd = 100000 },
+		air = { Density = 0.27, Offset = 0.26, Color = rgb(240, 200, 182), Decay = rgb(140, 138, 190), Glare = 0.5, Haze = 1.7 },
 		grade = { TintColor = rgb(255, 242, 232), Brightness = 0.01, Contrast = 0.1, Saturation = 0.12 },
 		clouds = { Cover = 0.46, Density = 0.4, Color = rgb(255, 208, 190) },
 		rays = 0.12,
@@ -1145,11 +1147,11 @@ function OpeningSet:look(name: string)
 	self.dawn.Parent = if name == "dawn" then self.folder else nil
 	local dawn = name == "dawn"
 	for _, p in self.water do
-		p.Color = if dawn then rgb(92, 104, 132) else rgb(9, 15, 24)
+		p.Color = if dawn then rgb(92, 104, 132) else rgb(13, 24, 40)
 		p.Reflectance = if dawn then 0.32 else 0.18
 	end
 	for _, s in self.swells do
-		s.p.Color = if dawn then rgb(100, 112, 140) else rgb(26, 44, 68)
+		s.p.Color = if dawn then rgb(100, 112, 140) else rgb(30, 54, 84)
 	end
 	for _, p in self.hillParts do
 		p.Color = if dawn then rgb(150, 126, 150) else rgb(30, 40, 66)
