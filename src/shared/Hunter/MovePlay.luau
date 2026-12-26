@@ -639,7 +639,7 @@ function MovePlay.apply(row: any, spec: string, grow: number, old: number?)
 	-- (what is held, pressed again or read off a foe goes at once: a wait before it would spoil it)
 	local timing = f.timing or p.timing
 	row.string = if row.slot ~= "G" and (row.slot == "E" or MovePlay.CARRY[play]) then "carry" else "end"
-	row.instant = timing == "hold" or timing == "again" or play == "riposte" or play == "facing" or play == "height" or nil
+	row.instant = timing == "hold" or timing == "again" or p.instant == true or f.instant == true or play == "riposte" or play == "facing" or play == "height" or nil
 end
 
 -- the short line of a form, for a slot, a list and the tree: twelve words at most. A form not here has
@@ -744,6 +744,7 @@ local SHORT: { [string]: string } = {
 	["vow.blood"] = "Give an eighth of your Health to hit much harder.",
 	["vow.stand"] = "Plant your feet: hard to hurt, but slow. Running ends it.",
 }
+MovePlay.SHORT = SHORT
 function MovePlay.short(ab: any): string
 	return SHORT[ab.play .. "." .. ab.form] or PLAYS[ab.play].forms[ab.form].words
 end

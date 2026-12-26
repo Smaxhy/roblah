@@ -137,6 +137,29 @@ local function weapons(): any?
 	return if weaponsModule then weaponsModule else nil
 end
 
+-- every part the weapon is drawn with (Hunter/WeaponModels.pieces)
+local modelsModule: any = nil
+local function weaponPieces(model: Model): { BasePart }
+	if modelsModule == nil then
+		local ok, mod = pcall(function()
+			local shared = ReplicatedStorage:FindFirstChild("LifeSim")
+			return require((shared :: any).Hunter.WeaponModels)
+		end)
+		modelsModule = if ok and type(mod) == "table" then mod else false
+	end
+	local out = {}
+	if modelsModule then
+		out = modelsModule.pieces(model)
+	else
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" then
+				table.insert(out, d)
+			end
+		end
+	end
+	return out
+end
+
 local function rgb(t: { number }): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
@@ -1380,8 +1403,8 @@ function WeaponFx.equip(model: Model, opts: any?)
 	local shiny = model:GetAttribute("WeaponShiny") == true
 	local color = if shiny then GOLD else pal.color
 	local pieces = {}
-	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Weapon" and d.Transparency < 0.9 and not d:GetAttribute("KitHidden") then
+	for _, d in weaponPieces(model) do
+		if d.Transparency < 0.9 and not d:GetAttribute("KitHidden") then
 			-- (a block its mesh stands in for is not flashed: client/KitDresser)
 			local mesh = d:FindFirstChildOfClass("SpecialMesh")
 			if not (mesh and mesh.Scale.X < 0.01) then
@@ -1396,10 +1419,13 @@ function WeaponFx.equip(model: Model, opts: any?)
 	for i = 1, math.min(#pieces, 14) do
 		local src = pieces[i]
 		local g: BasePart
-		if src:IsA("MeshPart") then
+		local shaped = src:IsA("MeshPart") or src:GetAttribute("WorldPiece") == "solid"
+		if shaped then
 			g = src:Clone()
 			for _, ch in g:GetChildren() do
-				ch:Destroy()
+				if not ch:IsA("SpecialMesh") then
+					ch:Destroy()
+				end
 			end
 		else
 			-- (a plain piece of a weapon: a glowing copy of it would be a block, so it is a soft light
@@ -1429,7 +1455,7 @@ function WeaponFx.equip(model: Model, opts: any?)
 		weld.Part0 = src
 		weld.Part1 = g
 		weld.Parent = g
-		if not g:IsA("MeshPart") then
+		if not shaped then
 			Shipped.wear(g)
 		end
 		g.Parent = parent

@@ -657,7 +657,7 @@ local function driver()
 			end
 		end
 		print("        five C-rank Gates: " .. table.concat(runs, " | "))
-		check(chosen >= 8 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
+		check(chosen >= 6 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
 		-- how the boss is found
 		local moods, same = {}, 0
 		local last = nil

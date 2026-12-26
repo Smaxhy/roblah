@@ -887,7 +887,7 @@ local function scaleModel(model: Model, k: number)
 			j.C0 = j.C0 - j.C0.Position + j.C0.Position * k
 			j.C1 = j.C1 - j.C1.Position + j.C1.Position * k
 		elseif d:IsA("Attachment") then
-			d.Position *= k
+			d.CFrame = d.CFrame - d.CFrame.Position + d.CFrame.Position * k
 		elseif d:IsA("SpecialMesh") then
 			d.Scale *= k
 		elseif d:IsA("Humanoid") then

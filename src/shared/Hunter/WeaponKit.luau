@@ -284,7 +284,7 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 		local glow: BasePart? = nil
 		local whole: BasePart? = nil
 		local lead: string? = nil
-		for _, m in d.meshes do
+		for n, m in d.meshes do
 			if m.arm ~= tag then
 				continue
 			end
@@ -317,6 +317,7 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 			local id = "Kit" .. i .. "_" .. m.mesh
 			p:SetAttribute("MeshId", id)
 			p:SetAttribute("KitWeapon", true)
+			p:SetAttribute("KitPiece", d.id .. ":" .. tag .. ":" .. n) -- (Hunter/SolidKit: where no mesh may be built)
 			if m.fine then
 				p:SetAttribute("MeshFine", true) -- (a rivet, a wrap: the weapon is whole without it)
 			end

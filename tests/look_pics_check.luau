@@ -248,5 +248,96 @@ do
 	check(#twins == 0, "no two armors look the same", twins)
 	check(#nopic == 0, "and each has its picture in the shop and the bag", nopic)
 end
+print("6. an item is whole or a mark: while its meshes are made, when they're late, and where they can't be made")
+do
+	local ItemPreview = Loader.require(client.UI.ItemPreview)
+	local FigureReady = Loader.require(client.FigureReady)
+	local GarbC, KitD = Loader.require(shared.Hunter.GarbClient), Loader.require(shared.Hunter.KitFromData)
+	local Weapons = Loader.require(shared.Hunter.Weapons)
+	local wasState, wasArms, wasReady, wasFailed = KitD.state, KitD.arms, GarbC.ready, GarbC.failed
+	local function shows(h)
+		local vp, mark = h.viewport, h.frame:FindFirstChild("SlotMark")
+		local model = vp:FindFirstChildOfClass("Model")
+		if vp.ImageTransparency >= 1 or not vp.Visible then
+			return if mark then "mark" else "NOTHING"
+		end
+		if mark then return "BOTH" end
+		local seen, blocks = 0, 0
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") then
+				if p:GetAttribute("KitWeapon") and not p:GetAttribute("Dressed") and not p:GetAttribute("MeshFine") then blocks += 1 end
+				if p.Transparency < 0.99 and p.Name ~= "Stand" then seen += 1 end
+			end
+		end
+		return if blocks > 0 then "BLOCKS" elseif seen == 0 then "EMPTY" else "model"
+	end
+	local function meshes(state, ready, failed)
+		KitD.state = function() return state end
+		KitD.arms = function() return state ~= "failed" end
+		GarbC.ready, GarbC.failed = ready, failed
+	end
+	local screen = I.new("ScreenGui")
+	local arms, byFamily = {}, {}
+	for id, w in Weapons.byId do
+		if not byFamily[w.family] then
+			byFamily[w.family] = true
+			table.insert(arms, "w_" .. id .. "_3")
+		end
+	end
+	local wears, slots = {}, {}
+	for _, w in Loader.require(shared.Hunter.Wearables).byId do
+		slots[w.slot] = (slots[w.slot] or 0) + 1
+		if slots[w.slot] <= 4 then table.insert(wears, w.id) end
+	end
+	for id, g in Loader.pack(shared).gear do
+		if type(g) == "table" and g.slot == "armor" and not g.wearable then table.insert(wears, id) end
+	end
+	local function all(list, want, doing)
+		local bad = {}
+		for _, id in list do
+			if ItemPreview.has(id) then
+				local h = ItemPreview.item(screen, id, {})
+				if doing then doing(h) end
+				local got = shows(h)
+				if not want[got] then table.insert(bad, id .. ": " .. got) end
+				h.destroy()
+			end
+		end
+		ItemPreview.look()
+		return bad
+	end
+	meshes("building", true, false)
+	local bad = all(arms, { mark = true, model = true })
+	check(#bad == 0, #arms .. " kinds of weapon: a mark until its meshes are laid, never its plain blocks", bad)
+	bad = all(wears, { mark = true, model = true })
+	check(#bad == 0, #wears .. " armours, boots and other things you wear: the same", bad)
+	local function lay(h)
+		for _, p in h.viewport:GetDescendants() do
+			if p:IsA("BasePart") then
+				if p:GetAttribute("KitWeapon") then p:SetAttribute("Dressed", true) p.Transparency = 0 end
+				if p:GetAttribute("GarbMesh") then p:SetAttribute("GarbDressed", true) p.Transparency = 0 end
+			end
+		end
+		ItemPreview.look()
+	end
+	bad = all(arms, { model = true }, lay)
+	for _, b in all(wears, { model = true }, lay) do table.insert(bad, b) end
+	check(#bad == 0, "laid: the model takes the mark's place", bad)
+	local patience = ItemPreview.PATIENCE
+	ItemPreview.PATIENCE = -1
+	bad = all(arms, { model = true }, function() ItemPreview.look() end)
+	check(#bad == 0, "they don't come: the weapon is built from its family's parts", bad)
+	bad = all(wears, { mark = true, model = true }, function() ItemPreview.look() end)
+	check(#bad == 0, "and clothes keep their mark", bad)
+	ItemPreview.PATIENCE = patience
+	meshes("failed", false, true)
+	bad = all(arms, { model = true })
+	check(#bad == 0, "a device that makes no meshes: weapons from their family's parts at once", bad)
+	bad = all(wears, { mark = true, model = true })
+	check(#bad == 0, "and a mark for clothes, never an empty frame", bad)
+	check(ItemPreview.look() == 0, "nothing waits for a window that is gone")
+	KitD.state, KitD.arms, GarbC.ready, GarbC.failed = wasState, wasArms, wasReady, wasFailed
+	screen:Destroy()
+end
 print(if fails == 0 then "ALL OK" else fails .. " FAILED")
 if fails > 0 then process.exit(1) end

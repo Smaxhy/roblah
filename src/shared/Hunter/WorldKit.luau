@@ -255,8 +255,20 @@ function WorldKit.setKit(kit: Instance?)
 	index = nil
 end
 
+-- (Hunter/SolidKit, a client's) where the place may not build meshes at all: `list[name]` is a mesh as
+-- Roblox's own shapes, laid by `kit.layProp` where its mesh would be
+local solidKit: any, solidList: any = nil, nil
+function WorldKit.useSolids(kit: any, list: any)
+	solidKit, solidList = kit, list
+	index = nil
+end
+-- (that kit, while there are no meshes; client/KitDresser asks it how many shapes a place that far off gets)
+function WorldKit.solids(): any
+	return if solidList and WorldKit.kit() == nil then solidKit else nil
+end
+
 function WorldKit.ready(): boolean
-	return WorldKit.kit() ~= nil
+	return WorldKit.kit() ~= nil or solidList ~= nil
 end
 
 -- the kit's MeshParts by name (the importer may nest them: every descendant counts)
@@ -266,6 +278,9 @@ local function meshes(): { [string]: MeshPart }
 	end
 	local out = {}
 	local kit = WorldKit.kit()
+	if not kit and solidList then
+		return solidList
+	end
 	if kit then
 		for _, d in kit:GetDescendants() do
 			if d:IsA("MeshPart") and out[d.Name] == nil then
@@ -354,9 +369,18 @@ function WorldKit.coversOf(p: BasePart): boolean
 end
 
 -- ── dressing ────────────────────────────────────────────────────────────────
-local function lay(p: BasePart, template: MeshPart, piece: any, frame: CFrame, size: Vector3)
+local function lay(p: BasePart, template: any, piece: any, frame: CFrame, size: Vector3): number
 	local look = WorldKit.LOOKS[piece[2]] or WorldKit.LOOKS.self
 	local color, material, transparency = look(p)
+	if type(template) == "table" then
+		return solidKit.layProp(template, {
+			name = piece[1], parent = p, weldTo = if p.Anchored then nil else p, color = color, material = material, transparency = transparency,
+			frame = frame * CFrame.new(size.X * piece[3], size.Y * piece[4], size.Z * piece[5]),
+			size = Vector3.new(math.max(0.01, size.X * piece[6]), math.max(0.01, size.Y * piece[7]), math.max(0.01, size.Z * piece[8])),
+			reflect = if material == M.Glass then 0.12 else 0,
+			shadow = p.CastShadow and material ~= M.Neon and material ~= M.Glass and transparency < 0.3,
+		})
+	end
 	local m = template:Clone()
 	m.Name = piece[1]
 	m:SetAttribute("WorldPiece", true)
@@ -382,6 +406,7 @@ local function lay(p: BasePart, template: MeshPart, piece: any, frame: CFrame, s
 		w.Parent = m
 	end
 	m.Parent = p
+	return 1
 end
 
 -- the meshes on one part (only those it hasn't got yet); -> how many laid, and its box when the
@@ -410,14 +435,13 @@ local function dressPart(p: BasePart, kit: { [string]: MeshPart }, hide: ((BaseP
 	local main = false
 	for i, piece in entry.p do
 		local have = p:FindFirstChild(piece[1])
-		if have and have:IsA("MeshPart") then
+		if have and (have:IsA("MeshPart") or have:GetAttribute("WorldPiece")) then
 			main = main or i == 1
 			continue
 		end
 		local t = kit[piece[1]]
 		if t then
-			lay(p, t, piece, frame, size)
-			laid += 1
+			laid += lay(p, t, piece, frame, size)
 			main = main or i == 1
 		end
 	end
@@ -458,7 +482,7 @@ function WorldKit.dress(root: Instance, hide: ((BasePart) -> ())?): number
 		return 0
 	end
 	local kit = meshes()
-	if next(kit) == nil then
+	if kit ~= solidList and next(kit) == nil then
 		return 0
 	end
 	local done = 0
@@ -519,7 +543,7 @@ function WorldKit.dressOne(p: BasePart, hide: ((BasePart) -> ())?): (number, { B
 		return 0, hid
 	end
 	local kit = meshes()
-	if next(kit) == nil then
+	if kit ~= solidList and next(kit) == nil then
 		return 0, hid
 	end
 	local ok, n, box = pcall(dressPart, p, kit, hide)
@@ -551,7 +575,7 @@ end
 function WorldKit.undressOne(p: BasePart, show: ((BasePart) -> ())?): number
 	local n = 0
 	for _, c in p:GetChildren() do
-		if c:IsA("MeshPart") and c:GetAttribute("WorldPiece") then
+		if c:IsA("BasePart") and c:GetAttribute("WorldPiece") then
 			c:Destroy()
 			n += 1
 		end

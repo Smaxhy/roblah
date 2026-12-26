@@ -382,6 +382,19 @@ function WorldMoods.bossRoom(m: any): any
 	return out
 end
 
+-- a filmed set in the dark (client/RiseScene): next to no light of its own, so its few lamps draw it.
+-- Nobody walks here: WorldMoods.FLOOR is for floors you fight on
+function WorldMoods.set(color: Color3): any
+	local m = WorldMoods.dungeon("throne", color)
+	local shade = rgb(58, 58, 80):Lerp(color, 0.12)
+	m.ambient, m.outdoor = shade, shade
+	m.brightness, m.diffuse, m.exposure = 0, 0.05, 0.2
+	m.air = { density = 0.02, haze = 0, glare = 0, offset = 0, color = rgb(10, 10, 16), decay = rgb(6, 6, 10) }
+	m.grade = { tint = WHITE:Lerp(color, 0.06), brightness = 0, contrast = 0.14, saturation = 0.08 }
+	m.bloom = { intensity = 0.16, size = 22, threshold = 1.5 }
+	return m
+end
+
 -- the raid on Saltwind's outer terraces: a dungeon under the open sky
 function WorldMoods.coast(): any
 	local m = WorldMoods.outdoor("saltwind", 17.2, "clear")
