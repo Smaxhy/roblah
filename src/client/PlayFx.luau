@@ -446,6 +446,14 @@ ON.lob = {
 		if d.k == 1 then
 			drop(d.n, "shell", 0.05)
 		end
+		-- (a handful of small ones comes down in half a second: the first and the last are whole blows, those
+		-- between them a touch each, or six walls stand inside one another)
+		local k = tonumber(d.k) or 1
+		if d.form == "cluster" and k > 1 and k < 6 then
+			K.land(I, I.at, I.radius, 0.7)
+			K.landSound(I, I.at, 0.4)
+			return
+		end
 		K.debrisAt(I, I.at, 6)
 		land(I, I.at, I.radius, 0.9)
 	end,
@@ -1138,7 +1146,7 @@ ON.ride = {
 		local w = d.width or 5
 		local parts = {}
 		for i = -1, 1 do
-			table.insert(parts, made(I, V(w * 0.75, 3.6 - math.abs(i), 1.8), CFrame.new(I.at), (d.left or 2), if d.form == "bull" then (if i == 0 then "slabA" else "slabB") else "petal"))
+			table.insert(parts, made(I, V(w * 0.75, 3.6 - math.abs(i), 1.8), CFrame.new(I.at), (d.left or 2), "petal"))
 		end
 		stand(d, "crest", parts, (d.left or 2) + 0.1, function(h, dt, t)
 			local ch = model(d)

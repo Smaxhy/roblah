@@ -227,6 +227,35 @@ function Loader.askFor(PackParts, hunter)
 	end
 end
 
+-- WHAT THE GAME SWALLOWS. A pcall whose answer nobody looks at hides a fault here as it does in Roblox:
+-- the effect, the pose or the page just isn't there. With SWALLOWED=1 in the environment every error a
+-- pcall in src/ catches is printed once, as "[swallowed] file asking: the error" (any test, any tool).
+-- Some are this rig's own (no EditableMesh, no Raycast): read by eye
+local SWALLOWED = (require("@lune/process") :: any).env.SWALLOWED == "1"
+local told: { [string]: boolean } = {}
+local function overheard(key: string): (any, any)
+	local function heard(ok: boolean, ...: any): ...any
+		if not ok then
+			local why = (string.gsub(tostring((...)), "\n.*", "")) -- (its first line: the rest is where it was)
+			local plain = key .. string.gsub(why, "[%d%.]+", "#")
+			if not told[plain] then
+				told[plain] = true
+				local _, _, line = string.find(debug.traceback("", 3), string.gsub(key, "%p", "%%%0") .. '[^\n]-(%d+)')
+				print("[swallowed] " .. key .. ":" .. tostring(line or "?") .. ": " .. string.sub(why, 1, 260))
+			end
+		end
+		return ok, ...
+	end
+	return function(f, ...)
+		return heard(pcall(f, ...))
+	end, function(f, h, ...)
+		return xpcall(f, function(e)
+			heard(false, e)
+			return h(e)
+		end, ...)
+	end
+end
+
 function Loader.require(node)
 	if type(node) ~= "table" or getmetatable(node) ~= nodeMeta then
 		error("require expects a ModuleScript", 2)
@@ -249,6 +278,9 @@ function Loader.require(node)
 	local env = { script = node, require = Loader.require }
 	for k, v in Loader.globals do
 		env[k] = v
+	end
+	if SWALLOWED and string.sub(key, 1, 4) == "src/" and env.pcall == nil then
+		env.pcall, env.xpcall = overheard(key)
 	end
 	local fn = luau.load(source, {
 		debugName = key,
