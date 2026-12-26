@@ -739,6 +739,7 @@ local tries: { [string]: number } = {}
 local busy, off = false, false
 MonsterKit.stats = { kinds = 0, meshes = 0, tris = 0, seconds = 0, worst = 0 }
 
+MonsterKit.why = nil :: string? -- (why a kind's meshes couldn't be made, the last one: Hunter/ModelHealth)
 function MonsterKit.off(): boolean
 	return off
 end
@@ -856,6 +857,9 @@ function MonsterKit.arm(id: string?)
 			end
 			local one = table.remove(queue, at) :: string
 			local ok, made, why, final = pcall(build, one)
+			if not (ok and made) then
+				MonsterKit.why = tostring(if ok then why else made)
+			end
 			if ok and made then
 				ready[one] = made
 				table.insert(order, one)
