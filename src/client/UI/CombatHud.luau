@@ -2083,6 +2083,10 @@ function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boo
 	if u and u.again then
 		u.again.Text = word or "AGAIN"
 		u.again.Visible = left > 0
+		local under = u.again:FindFirstChild("Under")
+		if under then
+			under:Destroy()
+		end
 		if left > 0 then
 			local mine = self.again[slot]
 			task.delay(left, function()
@@ -2093,6 +2097,48 @@ function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boo
 					end
 				end
 			end)
+		end
+	end
+end
+-- what has gathered in a move that waits: d.fill (0 to 1) a gauge under its word, d.pips of d.of dots,
+-- d.word another word (server/HunterLive/Plays, c.show)
+function CombatHud:showAgain(slot: string, d: any)
+	local u = self.slotUi and self.slotUi[slot]
+	local a = u and u.again
+	if not a or not a.Visible then
+		return
+	end
+	if type(d.word) == "string" then
+		a.Text = d.word
+	end
+	local under = a:FindFirstChild("Under")
+	if not under then
+		under = new("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.new(1, -4, 0, 5), BackgroundColor3 = C.shade, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 9, Parent = a })
+		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = under })
+	end
+	local of = math.clamp(math.floor(tonumber(d.of) or 1), 1, 8)
+	if #under:GetChildren() - 1 ~= of then
+		for _, c in under:GetChildren() do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
+		end
+		for i = 1, of do
+			local p = new("Frame", { Name = "P" .. i, Position = UDim2.new((i - 1) / of, if of > 1 then 1 else 0, 0, 0), Size = UDim2.new(1 / of, if of > 1 then -2 else 0, 1, 0), BackgroundColor3 = K.gold, BorderSizePixel = 0, ZIndex = 10, Parent = under })
+			new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = p })
+		end
+	end
+	if of > 1 then
+		for i = 1, of do
+			local p = under:FindFirstChild("P" .. i)
+			if p then
+				p.BackgroundTransparency = if i <= (tonumber(d.pips) or 0) then 0 else 0.8
+			end
+		end
+	else
+		local p = under:FindFirstChild("P1")
+		if p then
+			p.Size = UDim2.new(math.clamp(tonumber(d.fill) or 0, 0, 1), 0, 1, 0)
 		end
 	end
 end
