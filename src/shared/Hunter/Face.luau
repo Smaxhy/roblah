@@ -13,6 +13,7 @@
 		Face.draw(ctx, look, Looks)      -- from R6Rig.build: the pieces, welded to the head
 		Face.parts(look, Looks) -> { { piece, paints, o } }    -- the same as data
 		Face.MOODS                       -- the moods
+		Face.mood(model, mood)           -- another mood on a face that is drawn already (a scene's)
 	Client/FaceMoves blinks them, and swaps them for a wince or a shout.
 	Where no mesh can be made (Hunter/GarbClient), R6Rig.drawPlainFace draws a simple one in parts.
 ]]
@@ -46,6 +47,10 @@ Face.MOODS = {
 	tired = { eye = "low", tilt = -9, mouth = "line", bags = true },
 	sad = { eye = "low", lift = 0.01, tilt = -16, mouth = "frown" },
 	bored = { eye = "low", tilt = 2, mouth = "line" },
+	-- (only a scene's: Face.mood)
+	afraid = { eye = "open", lift = 0.022, tilt = -14, mouth = "gasp" },
+	gone = { eye = "shut", lift = -0.006, tilt = -6, mouth = "line" },
+	shout = { eye = "keen", lift = -0.020, tilt = 18, mouth = "shout" },
 }
 -- the shapes with one set of lids
 local FIXED = { happy = "fe_happy", dot = "fe_dot", dotlash = "fe_dotlash", closed = "fe_shut", squeezed = "fe_wince" }
@@ -128,6 +133,90 @@ function Face.parts(look: any, Looks: any): { any }
 		elseif mark == "plasters" or mark == "nose_plaster" then main, lit = rgb(238, 200, 154), rgb(252, 238, 220)
 		elseif mark == "crack" then main = skin:Lerp(BLACK, 0.6) end
 		add("fk_" .. mark, { main = { color = main }, light = { color = lit }, glow = { color = c3(glow, { 90, 180, 255 }), glow = true } })
+	end
+	return out
+end
+
+--[[ ANOTHER MOOD ON A FACE THAT IS DRAWN ALREADY: somebody copied for a scene (client/Actors). The eyes
+	keep their cut and colour, the brows theirs; the lids, how the brows sit and the mouth are the mood's.
+	Returns what is to be taken off once its new pieces have their meshes: { { gone = { parts }, by = part } }. ]]
+function Face.mood(model: Instance, name: string): { any }
+	local out: { any } = {}
+	local to, head = Face.MOODS[name], model:FindFirstChild("Head") :: BasePart?
+	local text = model:GetAttribute("FaceLook")
+	if not to or not head or type(text) ~= "string" then
+		return out
+	end
+	local v = string.split(text, "|")
+	local before = Face.MOODS[v[1]] or Face.MOODS.calm
+	v[1] = name
+	model:SetAttribute("FaceLook", table.concat(v, "|"))
+	model:SetAttribute("FaceDrawn", name)
+	local eyes, brows, mouth = {}, {}, {}
+	local cut: string? = nil
+	for _, p in model:GetChildren() do
+		local key = if p:GetAttribute("Face") == true and not p:GetAttribute("FaceGone") then p:GetAttribute("GarbMesh") else nil
+		local piece, slot = string.match(if type(key) == "string" then key else "", "^(.-)%.([^~]+)")
+		local kind = if piece then string.sub(piece, 1, 3) else nil
+		if kind == "fe_" then
+			cut = string.match(piece :: string, "^fe_(.+)_%a+$") or cut or p:GetAttribute("EyeCut")
+			eyes[slot] = p
+		elseif kind == "fm_" then
+			mouth[slot] = p
+		elseif kind == "fb_" then
+			table.insert(brows, p)
+		end
+	end
+	local ctx = { model = model, parts = { Head = head } }
+	local function swap(old: { [string]: BasePart }, piece: string, fallback: { [string]: Color3 }): boolean
+		if next(old) == nil or not Garb.info(piece) then
+			return false
+		end
+		local paints: any, gone = {}, {}
+		for slot, p in old do
+			paints[slot] = { color = p.Color, material = p.Material }
+			p:SetAttribute("FaceGone", true)
+			table.insert(gone, p)
+		end
+		for slot, c in fallback do
+			paints[slot] = paints[slot] or { color = c }
+		end
+		local new = Garb.put(ctx, head, piece, paints)
+		for _, p in new do
+			p:SetAttribute("Face", true)
+			p:SetAttribute("EyeCut", cut)
+		end
+		table.insert(out, { gone = gone, by = new[1] })
+		return true
+	end
+	-- (a cut with one set of lids, dots and the like, stays as it is)
+	if cut then
+		local ink = rgb(30, 24, 30)
+		if to.eye == "shut" then
+			swap(eyes, "fe_shut", { dark = ink })
+		else
+			swap(eyes, "fe_" .. cut .. "_" .. to.eye, { white = rgb(252, 251, 253), iris = rgb(126, 78, 46), dark = ink, line = ink })
+		end
+	end
+	swap(mouth, "fm_" .. to.mouth, { line = rgb(92, 40, 44), ["in"] = rgb(204, 78, 92), teeth = rgb(252, 250, 246) })
+	for _, p in brows do
+		local side = if string.find(p:GetAttribute("GarbMesh") :: string, "~m", 1, true) then -1 else 1
+		local at = head.CFrame:PointToObjectSpace(p.CFrame.Position)
+		local was = p:GetAttribute("BrowAt")
+		if typeof(was) ~= "Vector3" then
+			-- (where it sits with no mood on it)
+			was = at - Vector3.new(0, (before.lift or 0) + (if before.raise and side == 1 then 0.022 else 0), 0)
+			p:SetAttribute("BrowAt", was)
+		end
+		local w = p:FindFirstChild("Fit")
+		if w then
+			w:Destroy()
+		end
+		local lift = (to.lift or 0) + (if to.raise and side == 1 then 0.022 else 0)
+		p.CFrame = head.CFrame * CFrame.new((was :: Vector3) + Vector3.new(0, lift, 0)) * CFrame.Angles(0, 0, math.rad(to.tilt or 0) * side)
+		local n = Instance.new("WeldConstraint")
+		n.Name, n.Part0, n.Part1 = "Fit", head, p
+		n.Parent = p
 	end
 	return out
 end

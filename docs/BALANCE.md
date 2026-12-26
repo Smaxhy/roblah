@@ -97,7 +97,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | Heavy blows woven in | worth it with every weapon | +13% (axes) to +19% (odachi) damage a second |
 | A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.0 to 5.3 minutes |
 | The same boss, alone | nearly impossible | won 0% |
-| A class trial, an earned build in skilled hands | about half | 42 to 60%, in 4 to 6.5 minutes |
+| A class trial, an earned build in skilled hands | about half | 37 to 61%, in 4 to 5.7 minutes |
 | An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
 | An island: twelve typical S-ranks | almost never | won 0% |
 

@@ -1933,7 +1933,7 @@ local FIGURE: { [string]: any } = {
 function FxPieces.seal(P: any, at: Vector3, R: number, life: number, o: any?)
 	o = o or {}
 	local fig = FIGURE[o.figure or P.class] or FIGURE.mage
-	local g = onFloor(P, at, 0.07)
+	local g = if o.air then at else onFloor(P, at, 0.07) -- (air: it hangs where it is said)
 	local t0 = o.t0 or 0
 	local draw = o.draw or min(0.3, life * 0.4)
 	local turn0 = o.turn or 0

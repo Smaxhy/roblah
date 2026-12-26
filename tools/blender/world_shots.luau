@@ -4,6 +4,7 @@
 	sets: Hunter/WorldMoods), and the cameras to look from.
 
 		lune run tools/blender/world_shots.luau -- <out.json> city|dungeons|<theme,theme>  [rank]
+		lune run tools/blender/world_shots.luau -- <out.json> shows [weights,stone,...|all] [rank]
 	then
 		<venv>/bin/python tools/blender/world_shots.py <out.json> <folder> [shot,shot|all] [mood,mood]
 
@@ -628,6 +629,213 @@ elseif what == "homesout" then
 			table.insert(n, HL.triangles(HL.outside(nil, CF.new(), id, 4, { detail = d, name = "x", owner = "Mina" }).model))
 		end
 		print(id, table.concat(n, " / "))
+	end
+elseif what == "shows" then
+	-- what each of the six layouts met most is remembered by (HunterLive/DungeonShow and client/DungeonShow),
+	-- caught in the middle of it. args[3]: which ones; args[4]: a rank
+	local function nothing() end
+	Loader.overrides["src/client/CombatFx.luau"] = setmetatable({}, { __index = function()
+		return nothing
+	end })
+	Loader.overrides["src/client/WorldSfx.luau"] = setmetatable({}, { __index = function()
+		return nothing
+	end })
+	roblox.implementMethod("Model", "PivotTo", function(m: any, to: any)
+		local pivot = m.PrimaryPart.CFrame
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame = to * pivot:ToObjectSpace(d.CFrame)
+			end
+		end
+	end)
+	local frame = nil
+	local eye = { CFrame = CF.new() } -- (the camera of the picture)
+	local services: any = {
+		Workspace = { CurrentCamera = eye },
+		RunService = { RenderStepped = { Connect = function(_, f: any)
+			frame = f
+			return { Disconnect = function()
+				frame = nil
+			end }
+		end } },
+		TweenService = { Create = function(_, p: any, _i: any, props: any)
+			return { Play = function()
+				for k, v in props do
+					p[k] = v
+				end
+			end }
+		end },
+	}
+	local get = Loader.globals.game.GetService
+	Loader.globals.game = { GetService = function(self: any, name: string)
+		return services[name] or get(self, name)
+	end }
+	Loader.globals.TweenInfo = { new = function()
+		return {}
+	end }
+	local DB = Loader.require(server.HunterLive.DungeonBuilder)
+	local Show = Loader.require(server.HunterLive.DungeonShow)
+	local View = Loader.require(client.DungeonShow)
+	local R6 = Loader.require(shared.Hunter.R6Rig)
+	local PL = Loader.require(shared.Hunter.PersonLooks)
+	local SIX = {
+		{ "weights", "branch", "manor" }, { "stone", "maze", "tomb" }, { "keeper", "hub", "crypt" }, { "star", "field", "cavern" }, { "lift", "descent", "mine" }, { "flood", "linear", "cavern" },
+	}
+	for k, row in SIX do
+		local id, kind, theme = row[1], row[2], row[3]
+		if args[3] and args[3] ~= "all" and not string.find("," .. args[3] .. ",", "," .. id .. ",", 1, true) then
+			continue
+		end
+		local rank = tonumber(args[4]) or 2
+		local world = I.new("Model")
+		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7 + k, layout = kind, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
+		local layout = DB.build({ theme = theme, rank = rank, seed = 7 + k, origin = V3.new(0, 0, 0), parent = world, stages = stages })
+		local inst: any = { id = 1, theme = theme, layout = layout, rooms = {}, rank = rank }
+		for i, e in layout.rooms do
+			local st = stages[i]
+			table.insert(inst.rooms, { index = i, kind = if st.kind == "boss" then "boss" else "halls", layout = e, event = st.event, mid = st.mid, group = e.group, alt = e.alt, state = "wait" })
+		end
+		local folk, cues = {}, {}
+		local X = {
+			standing = function()
+				return folk
+			end,
+			at = function(p: any)
+				return p.at
+			end,
+			hp = function()
+				return 0
+			end,
+			send = function(_i: any, _fx: string, d: any)
+				table.insert(cues, d)
+			end,
+			say = nothing, mark = nothing, hurt = nothing, dmg = function()
+				return 1
+			end,
+			outdoors = function()
+				return DB.describe(theme).outdoors == true
+			end,
+			knock = nothing,
+		}
+		local S = Show.install(X)
+		local why = S.place(inst, id)
+		local s = inst.show
+		if not s then
+			print(id, theme, "nothing:", why)
+			continue
+		end
+		local function hunter(at: any, look: any, n: number)
+			local ok, err = pcall(function()
+				local rig = R6.build(PL.of and PL.of({ id = "show" .. n }) or {}, { npc = true, weapon = n % 2 == 1, rank = 2 + n })
+				local to = CF.lookAt(at + V3.new(0, 3, 0), V3.new(look.X, at.Y + 3, look.Z))
+				for _, d in rig:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.CFrame = to * d.CFrame
+					end
+				end
+				rig.Parent = world
+			end)
+			if not ok then
+				print("no hunter:", string.sub(tostring(err), 1, 120))
+			end
+		end
+		local clock = 100
+		local function tick(n: number)
+			for _ = 1, n do
+				clock += 0.25
+				S.tick(inst, clock, 0.25)
+			end
+		end
+		-- (the client's half: every cue so far, played for that many seconds)
+		local function play(secs: number)
+			for _, d in cues do
+				View.play(d, { root = world })
+			end
+			cues = {}
+			for _ = 1, math.floor(secs * 30) do
+				if frame then
+					frame(1 / 30)
+				end
+			end
+		end
+		local shots = {}
+		local L = (s.room or inst.rooms[2]).layout
+		if id == "weights" then
+			s.room.state = "cleared"
+			folk = { { at = s.spots[1] + V3.new(0, 3, 0) } }
+			tick(9)
+			hunter(s.spots[1] + V3.new(0, 0.8, 0), s.frame.Position, 1)
+			hunter((s.frame * CF.new(5, 0, 15)).Position, s.frame.Position, 2)
+			table.insert(shots, shot("weights", (s.frame * CF.new(12, 11, 50)).Position, (s.frame * CF.new(-2, 8, 0)).Position, 74))
+		elseif id == "stone" then
+			s.room.state = "active"
+			tick(10)
+			play(1.6 + (s.first + 2) / 36)
+			local at = s.way + s.dir * 24
+			hunter(at, at + s.dir * 20, 1)
+			table.insert(shots, shot("stone", s.way + s.dir * 44 + V3.new(-s.dir.Z, 0, s.dir.X) * 7 + V3.new(0, 7, 0), s.way + V3.new(0, 6, 0), 74))
+		elseif id == "keeper" then
+			local kp = s.keepers[1]
+			kp.group.done = args[5] == "open" and kp.group.need or math.max(1, kp.group.need - 1)
+			tick(1)
+			if args[5] == "open" then
+				for _, d in kp.group.doors do
+					d:Destroy()
+				end
+			end
+			hunter((kp.frame * CF.new(-5, 0, 26)).Position, kp.frame.Position, 1)
+			table.insert(shots, shot("keeper", (kp.frame * CF.new(9, 9, 56)).Position, (kp.frame * CF.new(0, 18, 0)).Position, 74))
+		elseif id == "star" then
+			local r = inst.rooms[2]
+			s.room, s.spot, s.lands = r, r.layout.center, 0
+			r.state = "active"
+			s.at = 0
+			tick(1)
+			play(0.1)
+			local c = r.layout.center
+			hunter(c + V3.new(12, 0, 14), c, 1)
+			hunter(c + V3.new(-15, 0, 10), c, 2)
+			table.insert(shots, shot("star", c + V3.new(8, 11, 48), c + V3.new(0, 8, 0), 74))
+		else
+			s.room.state = "active"
+			local c = V3.new(L.center.X, L.floorY, L.center.Z)
+			-- (from where the most of the hall is in view)
+			local best, room_ = nil, -1
+			for k = 0, 23 do
+				local a = k * math.pi / 12
+				local d = V3.new(math.sin(a) * L.size.X * 0.36, 0, math.cos(a) * L.size.Y * 0.38)
+				local least = 99
+				for t = 0, 1.2, 0.05 do
+					local q = c + d * (1 - t)
+					for _, o in L.obstacles or {} do
+						least = math.min(least, math.sqrt((o.x - q.X) ^ 2 + (o.z - q.Z) ^ 2) - o.r)
+					end
+				end
+				if least > room_ then
+					best, room_ = d, least
+				end
+			end
+			local from = c + best + V3.new(0, 12, 0)
+			eye.CFrame = CF.new(from)
+			for _ = 1, if id == "flood" then 5 else 2 do
+				tick(18)
+				play(4.5)
+			end
+			if id == "flood" then
+				View.play({ what = "wave", at = { c.X, c.Y, c.Z }, size = { L.size.X, 40, L.size.Y }, way = 1, id = 1 }, { root = world })
+				play(1.7)
+			end
+			hunter(c + best * 0.3 + V3.new(best.Z, 0, -best.X).Unit * 7, c - best, 1)
+			hunter(c + best * 0.1 - V3.new(best.Z, 0, -best.X).Unit * 9, c - best, 2)
+			table.insert(shots, shot(id, from, c - best * 0.4 + V3.new(0, 6, 0), 78))
+		end
+		local parts, lights, signs = dump(world)
+		local tint = layout.model:GetAttribute("RoomTint")
+		table.insert(places, { id = "show_" .. id, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, rank = rank,
+			moods = if Moods then { inside = plain(Moods.dungeon(theme, tint)) } else {} })
+		print(id, theme, #parts .. " parts", "running: " .. table.concat(View.running(), ","))
+		View.stop()
+		world:Destroy()
 	end
 else
 	local DB = Loader.require(server.HunterLive.DungeonBuilder)
