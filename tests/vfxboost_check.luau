@@ -63,6 +63,13 @@ function wrap(real)
 			if k == "Position" and real:IsA("BasePart") then
 				return real.CFrame.Position
 			end
+			-- (a Humanoid's Health has no default value off Roblox; there it is 100)
+			if (k == "Health" or k == "MaxHealth") and real:IsA("Humanoid") then
+				local okH, h = pcall(function()
+					return real[k]
+				end)
+				return if okH and h ~= nil then h else 100
+			end
 			local ok, v = pcall(function()
 				return real[k]
 			end)
