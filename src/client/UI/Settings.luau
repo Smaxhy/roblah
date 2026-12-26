@@ -448,7 +448,7 @@ end
 
 function Settings.open(ctx, layer: Instance)
 	-- four short parts instead of one long list: how you play, the screen, the sound, and the rest
-	local sheet = Sheets.open(layer, "Settings", nil, { tall = true, center = true, tabs = true })
+	local sheet = Sheets.open(layer, "Settings", nil, { tall = true, center = true, tabs = true, maxWidth = 680 })
 	local list = sheet.content
 	local settings = (ctx.state.meta and ctx.state.meta.settings) or {}
 	local order = 0

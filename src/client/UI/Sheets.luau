@@ -80,6 +80,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 	local low = false
 	local rest = UDim2.fromScale(0.5, 1)
 	local frame = if page then Kit.FRAME.page else Kit.FRAME.card
+	if opts and opts.maxWidth then
+		frame = Vector2.new(math.min(frame.X, opts.maxWidth), frame.Y) -- (a page of short lines: they don't run apart)
+	end
 	local inner: number? = nil -- (hug: what the page holds, in its own pixels)
 	local full = 600 -- (how tall it could be, in its own pixels)
 	local function fit(soft: boolean?)
