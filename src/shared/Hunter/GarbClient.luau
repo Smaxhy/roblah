@@ -541,12 +541,23 @@ local function hideSmall(fig: any, off: boolean)
 	end
 end
 
+-- (a box stands in for cloth that lies on its limb the way a box does. Not over the head: a haircut's or
+-- a hood's box hid the whole face; and not a skirt or a coat's tails: theirs hid both legs)
 local function plain(p: BasePart)
 	local e = Garb.row(p:GetAttribute("GarbMesh") or "")
-	if e and Garb.boxy(e) and not p:GetAttribute("GarbBody") then
-		p.Transparency = 0
+	if not e or not Garb.boxy(e) or p:GetAttribute("GarbBody") then
+		return
 	end
+	local limb = GarbFar.limbOf(p)
+	if limb then
+		local s, l = p.Size, limb.Size
+		if (limb.Name == "Head" and s.Y > 0.3) or s.X > l.X * 1.35 or s.Y > l.Y * 1.3 or s.Z > l.Z * 1.5 then
+			return
+		end
+	end
+	p.Transparency = 0
 end
+C.plain = plain
 -- (the face has shapes no block stands in for: drawn in thin parts instead)
 local function plainFace(model: Instance)
 	pcall(function()

@@ -466,7 +466,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if board then
 			local yearText = if board.beforeGates then string.format("%d years before the Gates", -board.gateYear) else string.format("Gate Year %d", board.gateYear)
 			local rankText = if board.rank then string.format('<font color="#%s"><b>%s-rank Hunter</b></font>', Theme.rankColor(board.rank):ToHex(), board.rank) else "unawakened"
-			sub.Text = string.format("%s%s · %s, %s · %s%s", if (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700 then "" else (board.modeName or "") .. " · ", yearText, board.city or "?", board.country or "", rankText, if board.rewritten then " · the world was rewritten" else "")
+			sub.Text = string.format("%s%s · %s, %s · %s%s", if Kit.measure(gui, "AbsoluteSize").X > 1 and Kit.measure(gui, "AbsoluteSize").X < 700 then "" else (board.modeName or "") .. " · ", yearText, board.city or "?", board.country or "", rankText, if board.rewritten then " · the world was rewritten" else "")
 		else
 			-- (a life in its very first year: nothing has been written about it, and each page says so)
 			board = { news = {}, recent = {}, history = {}, counts = {} }
