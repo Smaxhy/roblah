@@ -59,7 +59,7 @@ local function view(): (Vector3, Vector3)
 end
 -- how many of n: all for you, fewer for others and on Low (never fewer than 2)
 local function some(P: any, n: number): number
-	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) * (if P.half then 0.5 else 1) + 0.5))
+	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) * (if P.half then (if P.low then 0.75 else 0.55) else 1) + 0.5))
 end
 -- under client/UltFx's own figure (an R or a T it draws) the wall, the ward and the beacon stand at half,
 -- and none of it crosses the caster's own back
@@ -417,8 +417,8 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	local g = X.onFloor(P, at, 0.1)
 	R = clamp(R, 2.5, 30)
 	P.wide = R > 9 -- (one this wide is seen anyway: client/FxLift is for the small ones)
-	local n = some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15))
-	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.4) * H[2] * (if P.fig then 1.4 elseif P.half then 0.5 else 1)
+	local n = max(5, some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15)))
+	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.4) * H[2] * (if P.fig then 1.4 elseif P.half then (if P.low then 0.85 else 0.6) else 1)
 	P.wide = nil
 	local life = 0.36 + R * 0.006
 	-- (a bowl open toward your camera: the side between you and the fight stands half as high)
@@ -501,7 +501,7 @@ function FxBody.ward(P: any, at: () -> Vector3, R: number, life: number, k: numb
 	R = clamp(R, 2.8, 12)
 	local base = at()
 	local g = X.onFloor(P, base, 0.1)
-	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P) * (if P.half then 0.5 else 1), life * 1.15)
+	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P) * (if P.half then (if P.low then 0.75 else 0.5) else 1), life * 1.15)
 	if P.fig and k >= 0.45 and X.room(P) > 0.55 then
 		-- (and the move's own figure under it, laid on the floor like a seal)
 		local r, u = view()
@@ -693,12 +693,12 @@ SHAPE.wall = function(P, list, _wait, k)
 	if (at - P.at).Magnitude < 4 then
 		at = P.at + d * 6
 	end
-	local side, W = across(d), clamp(P.R, 6, 12)
+	local side, W = across(d), clamp(P.R * 1.15, 8, 15)
 	local g = at - UP * (at.Y - P.at.Y + 2.4)
 	local n = if P.low or not P.me then 2 else 3
 	for i = -n, n do
 		local u = i / n
-		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (7.6 - math.abs(u) * 2.4) + d * 0.4, (2.9 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
+		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (9.4 - math.abs(u) * 2.6) + d * 0.4, (3.4 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
 	end
 	FxBody.sweep(P, CFrame.lookAt(g + UP * 1.2, g + UP * 1.2 + d), W * 0.9, 0.3, k * 0.8)
 end
