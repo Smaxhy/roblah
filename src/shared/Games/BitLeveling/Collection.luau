@@ -4,7 +4,7 @@
 	lives: no single life can hold every legendary arm, relic, Gate kind, boss and fate.
 
 	SECTIONS (Collection.sections):
-		arms       the legendary arms (Hunter/Weapons.UNIQUES)
+		arms       the legendary arms (Hunter/Weapons: every one-of-a-kind weapon)
 		families   weapon families held (Hunter/Weapons.FAMILIES: ninety)
 		wearables  the Journal's wearables (JourneyQuests.WEARABLES; a pending one counts, and
 		           says it's pending until the wearables catalog has it)
@@ -62,7 +62,11 @@ function Collection.sections(pack: any): { any }
 	local out = {}
 	local arms = {}
 	if Weapons and Weapons.UNIQUES then
-		for _, w in Weapons.UNIQUES do
+		-- (the Journal's, then the six the islands keep: Hunter/WeaponsMore)
+		for _, w in Weapons.list do
+			if not w.unique then
+				continue
+			end
 			table.insert(arms, { id = w.id, name = w.name, sub = Weapons.GRADES[w.grade] .. " " .. ((Weapons.FAMILIES[w.family] and Weapons.FAMILIES[w.family].name) or w.family) })
 		end
 	end

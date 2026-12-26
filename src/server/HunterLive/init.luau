@@ -4647,7 +4647,7 @@ function HunterLive.install(S)
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
-						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune > 0 then 1 else 0) + (if (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
 						-- (builds) and maybe a wearable
 						wearFound(player, session, clife, "chest", inst, report)
 					end
@@ -5746,8 +5746,8 @@ function HunterLive.install(S)
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
-		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		-- (a shard of it is kept for the Forge; the Fortune enchant finds one more, and so does a build that has it)
+		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if enchantsOf(life).fortune > 0 then 1 else 0) + (if (buildLive(life).fortune or 0) > 0 then 1 else 0)
 		Forge.gain(life, shards)
 		local found=nil
 		if inGate and math.random()<.035 then
