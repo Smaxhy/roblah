@@ -4121,13 +4121,14 @@ function HunterLive.start(opts: any?)
     } elseif res.city=="Saltwind Island" then {
         {"Camp","The camp","The town square above the pier. The doctor and the squads are here."},
         {"Glass Gate","The Glass Gate","The mouth of the nest, under the mountain. Shut until enough tasks are done."},
-        {"Jungle brood","The jungle brood","East, in the clearing under the giants."},
-        {"Ravine","The ravine brood","North from the beach along the ravine floor. A back way into the nest."},
-        {"Cliff hive","The cliff hive","The high west ridge, past the salt pans."},
-        {"Salt pans","Eggs in the salt pans","Over either rope bridge, on the mesa."},
-        {"Gull Hill","The radio mast","The hill at the south end of the mesa."},
-        {"Drowned cove","The Marigold","The north shore. Cover her crew."},
-        {"Peak","The rim","All the way round and up. The old watch left something there."}
+        {"Glasswood","The Glasswood","East: the forest the swarm turned to glass. A brood sits in the middle of it."},
+        {"Lighthouse","The lighthouse cape","South-east, along the chalk cliffs. The keeper's house is by the light."},
+        {"Salt flats","The salt flats","West, over the rope bridge: eggs between the pans."},
+        {"Gull Hill","The radio mast","The hill at the west end of the flats."},
+        {"The Marigold","The Marigold","Aground on the sand bar south of the drowned town. Cover her crew."},
+        {"Gorge","The gorge","North from the drowned town, along the stream, to the foot of the cliffs."},
+        {"Hive cliffs","The hive cliffs","North-west. One ledge goes up the face, over a rope bridge."},
+        {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -4180,7 +4181,7 @@ function HunterLive.start(opts: any?)
         return if r and r.places then r else nil
     end,function(res)
     places=res.places
-    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Salt pans","Gull Hill","Jungle brood","Ravine","Cliff hive","Drowned cove","Fallen crown","Lighthouse","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
