@@ -774,7 +774,8 @@ do
 	end
 	local cur = Cinematics.current()
 	check(cur and cur.kind == "rankUp" and cur.data.rank == 4, "a rise plays the rank up as soon as you're in the city")
-	local card, t, pillar = nil, 0, false
+	-- (or, in the place made for it, your rank's own stone wakes: client/RiseScene)
+	local card, t, pillar, stone = nil, 0, false, false
 	while Cinematics.active() and t < 7 do
 		frame(DT)
 		t += DT
@@ -784,11 +785,15 @@ do
 			if d.Name == "Pillar" and d.Size.X > 20 then
 				pillar = true
 			end
+			if d.Name == "Letter" and d.Material == Enum.Material.Neon then
+				stone = true
+			end
 		end
 	end
 	check(card and card.title == "B-RANK HUNTER" and card.kicker == "RE-AWAKENING", "  light rises round you (a pillar) and the B-rank badge forms", card and (tostring(card.kicker) .. " " .. tostring(card.title)))
 	Beats.rise = rise
-	check(pillar or rose > 0, "  light rises round you, one way or the other", rose)
+	check(stone or pillar or rose > 0, "  your rank's stone wakes, or light rises round you where there is no stone", rose)
+	print("    (" .. (if stone then "in the place made for it" else "where you stand") .. ")")
 	check(t >= 2 and t <= 6, string.format("  %.2f s long", t))
 	run(1)
 	Cinematics.seeRank(4)

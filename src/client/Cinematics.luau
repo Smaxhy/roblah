@@ -28,16 +28,18 @@
 	  crownRise    a colossus rises in the city: 3.2 s, once.
 	  eventStart   never the camera, and no words of its own: client/LiveEvents says it.
 	  crowning     your class goes up a step at the class trials ({ tier = 1..3, title, sub?, class?,
-	               subclass?, element?, color?, face?, seconds? }): filmed where you stand, 3, 4 or 5 s
-	               by the step. Scenes off: its title card alone.
+	               subclass?, element?, color?, face?, seconds? }): in a place of its own
+	               (client/RiseScene): your weapon forty studs tall behind you. 3, 4 or 5 s by the
+	               step. Scenes off: its title card alone.
 	  (anything else) a generic shot: fly to `at`, a title card from title and sub.
 	And three this client plays on its own:
-	  rankUp       the life's Hunter rank went up (or it awakened, or re-awakened): light rises
-	               round your character and the new rank's badge forms. Cinematics.seeRank hears
+	  rankUp       the life's Hunter rank went up (or it awakened, or re-awakened): you climb to
+	               your rank's stone and it wakes under your hand (client/RiseScene; where there is
+	               no body to copy, light rises round you where you stand). Cinematics.seeRank hears
 	               every rank the client learns (client/App's life, the character's Rank); it
 	               plays the next time your character stands in the city, away from any fight.
-	  classUp      your class went up a step (client/Movement, the server's "classUp"): low in front of
-	               you as it gathers and goes, in the class's element, and its new name. 2.6 s.
+	  classUp      your class went up a step (client/Movement, the server's "classUp"): the crowning's
+	               place, short, in the class's element, and its new name. 2.6 s.
 	  duel         the arena's count-in: the camera between the two Hunters, on them, a whip to
 	               you, out to both. client/HunterLive starts it on the first "duelCount" and the
 	               "duelGo" cuts it.
@@ -3034,10 +3036,44 @@ DIRECT.eventStart = function(d, S, P)
 	P.cardSpec = P.bannerOnly
 end
 
--- YOUR RANK ROSE: light round you, the badge forms
+-- YOUR RANK ROSE: up the stair of ranks to your own stone (client/RiseScene); with no body of yours to
+-- copy, light round you where you stand, and the badge forms
+local function risen(name: string, d: any, S: any, P: any): boolean
+	local Rise = mod("RiseScene")
+	if not Rise or not S.char then
+		return false
+	end
+	P.ignore = S.ignore
+	local api = { MOVES = MOVES, flash = flash, fadeTo = fadeTo, call = call, sound = sound, rankColor = rankColor, card = function(c)
+		card(table.clone(c))
+	end }
+	local ok, done = pcall(Rise[name], P, S, d, api)
+	if ok and done and #P.shots > 0 then
+		return true
+	end
+	if not ok then
+		warn("[Cinematics] " .. name .. ": " .. tostring(done))
+	end
+	-- (nothing half made stays)
+	for _, f in P.cleanup or {} do
+		pcall(f)
+	end
+	if S.folder then
+		S.folder:ClearAllChildren()
+	end
+	P.shots, P.cues, P.length, P.tick, P.cleanup, P.noBlend, P.scaled = {}, {}, 0, nil, nil, nil, nil
+	return false
+end
 DIRECT.rankUp = function(d, S, P)
 	local rank = rankOf(d.rank)
 	local color = rankColor(rank)
+	do
+		local from = tonumber(d.from) or 0
+		local words = if from <= 0 then "The world just got bigger." elseif d.reawaken or from >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were."
+		if risen("rank", { rank = rank, from = from, kicker = if from <= 0 then "AWAKENED" elseif d.reawaken or from >= 1 then "RE-AWAKENING" else "RANK UP", words = words }, S, P) then
+			return
+		end
+	end
 	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
 	local from = flat(S.cam.Position - S.me) or -S.facing
 	local a0 = math.atan2(from.Z, from.X)
@@ -3086,6 +3122,11 @@ end
 DIRECT.classUp = function(d, S, P)
 	local tier = math.clamp(tonumber(d.tier) or 1, 1, 3)
 	local color = if typeof(d.color) == "Color3" then d.color else rankColor(3 + tier)
+	local spec = { style = "slam", rank = 3 + tier, color = color, kicker = "CLASS UPGRADE " .. ("I"):rep(tier), title = d.title or "A NEW FORM", sub = d.sub, hold = 1.3 }
+	P.cardSpec = spec
+	if risen("class", { tier = tier, hue = color, element = d.element, card = spec, quick = true }, S, P) then
+		return
+	end
 	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
 	local from = flat(S.cam.Position - S.me) or -S.facing
 	local a0 = math.atan2(from.Z, from.X)
@@ -3095,8 +3136,6 @@ DIRECT.classUp = function(d, S, P)
 	P.ignore = S.ignore
 	P:shot(1, MOVES.orbit(feet, a0, a0 + turn * 0.75, 10, 8.4, 2.6, 0.9, feet + UP * 2.6, feet + UP * 3), { ease = "inOut", fov = { S.camFov, 58 } })
 	P:shot(1.6, MOVES.orbit(feet, a0 + turn * 0.75, a0 + turn * 0.95, 8.4, 11, 0.9, 2.2, feet + UP * 3, feet + UP * 3.4), { ease = "out", fov = { 58, 64 }, roll = { 2, 0 } })
-	local spec = { style = "slam", rank = 3 + tier, color = color, kicker = "CLASS UPGRADE " .. ("I"):rep(tier), title = d.title or "A NEW FORM", sub = d.sub, hold = 1.3 }
-	P.cardSpec = spec
 	P:at(0, function()
 		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = 3 + tier, wait = 0.95 })
 		call("UiSounds", "play", "shimmer")
@@ -3135,6 +3174,13 @@ DIRECT.crowning = function(d, S, P)
 	local kicker = if type(d.subclass) == "string" and d.subclass ~= "" and d.subclass ~= d.title then STEPS[tier] .. "  ·  " .. d.subclass else STEPS[tier]
 	local spec = { style = "slam", rank = rank, color = color, kicker = kicker, title = d.title or STEPS[tier], sub = d.sub, hold = if S.short then 0.9 else 1.1 + tier * 0.2 }
 	P.cardSpec = spec
+	if risen("class", { tier = tier, hue = color, element = d.element, card = spec }, S, P) then
+		local seconds = tonumber(d.seconds)
+		if seconds and seconds >= 1.5 then
+			P:fit(seconds)
+		end
+		return
+	end
 	P.ignore = S.ignore
 	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
 	local toward = v3(d.face)
