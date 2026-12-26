@@ -270,8 +270,9 @@ end
 -- a shot by what is in it: a.what "face", "chest" or "whole"; a.fill how much of the picture's height it
 -- takes; a.yaw off its front; a.up how high the lens is over what it looks at (heights of the boss);
 -- a.off to push it to one side of the picture (-1 to 1). It goes from a to b
--- (its head sits down behind its own chest or shield, which are one piece: seen from over them)
-local HIGH: { [string]: number } = { hc_warden = 0.85, trial_boss_2 = 0.45 }
+-- (its head sits down behind its own chest or shield, which are one piece: seen from over them. Or it
+-- wears a beast's head over its face: from under that)
+local HIGH: { [string]: number } = { hc_warden = 0.85, trial_boss_2 = 0.45, ice_elf_warchief = -0.32 }
 function Stage:frame(dur: number, a: any, b: any?, o: any?)
 	o = o or {}
 	local fov = o.fov or { 46, 42 }
@@ -489,7 +490,14 @@ function Stage:tick(t: number, dt: number)
 	if self.done then
 		return
 	end
-	self:clearLens()
+	-- (it can be taken away in the middle of its own scene: the round ended, the last one left)
+	local _, here = pcall(function()
+		return self.model.Parent ~= nil
+	end)
+	here = here == true
+	if here then
+		self:clearLens()
+	end
 	local st = self.state
 	local ease = self.api.ease
 	st.body = if #self.moves > 0 then value(self.moves, t, mix, IDENT, ease) else nil
@@ -514,7 +522,9 @@ function Stage:tick(t: number, dt: number)
 	if self.each then
 		self.each(t, dt)
 	end
-	self:shine(t, dt)
+	if here then
+		self:shine(t, dt)
+	end
 	for _, a in self.cast do
 		pcall(a.step, a, dt)
 	end
@@ -859,9 +869,17 @@ function Stage:joint(name: string): any
 end
 -- where its head (or a hand) is right now
 function Stage:where(name: string): Vector3
-	local j = self:joint(name) or self:joint("Head") or self:joint("Body") or self:joint("Torso")
-	local p = j and j.Part1
-	return if p then p.CFrame.Position else self:p(0, 0, 0.85)
+	self.seenAt = self.seenAt or {}
+	-- (gone in the middle of it: where it was)
+	local ok, at = pcall(function()
+		local j = self:joint(name) or self:joint("Head") or self:joint("Body") or self:joint("Torso")
+		local p = j and j.Part1
+		return if p then p.CFrame.Position else self:p(0, 0, 0.85)
+	end)
+	if ok then
+		self.seenAt[name] = at
+	end
+	return self.seenAt[name] or self.foot + UP * (self.H * 0.85)
 end
 local function eyesOf(self: any): { any }
 	if self.eyeParts then
