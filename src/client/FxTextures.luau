@@ -178,6 +178,9 @@ function FxTextures.start(opts: any?)
 			end
 			return out
 		end
+		if Pack.want then
+			Pack.want(Pack.names())
+		end
 		for _, name in Pack.names() do
 			if gen ~= myGen then
 				return

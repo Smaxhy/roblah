@@ -1657,7 +1657,7 @@ function QuickStart.new(ctx, parent: Instance)
 		local lobby = if ctx.state.together then (ctx.state.crew and ctx.state.crew.lobby) else nil
 		Kit.button({
 			name = "Back",
-			text = if lobby then "‹ Lobby" else "‹ Modes",
+			text = if lobby then "‹ Lobby" else "‹ Back",
 			style = "ghost",
 			size = UDim2.new(0, 88, 0, 30),
 			textSize = 12,

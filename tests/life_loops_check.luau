@@ -571,9 +571,11 @@ do
 			local life = { relations = { { kind = "mother", alive = true, bond = 60 } }, career = { id = id, rank = 1 }, loops = { bar = { home = home, work = 60, body = 50, name = 0, trouble = 0 } } }
 			local e = api.edge(life)
 			local n = 0
-			for _, x in e or {} do
+			for k, x in e or {} do
 				n += 1
-				if type(x) ~= "number" or x > 0.06 then
+				-- (a builder's or an officer's trade gives what home gives, steadier under a blow: both
+				-- count, so there it's the two small things together)
+				if type(x) ~= "number" or x > (if home == 90 and k == "guardPts" then 0.05 + 0.04 + 1e-6 else 0.06) then
 					bad = id
 				end
 			end

@@ -557,6 +557,18 @@ function Events.install(L: any): any
 		return out
 	end
 	E.freeSites = freeSites
+	-- (the open Gates' places: a new one stands well away from every one of them, Pacing.spread)
+	local function openGates(): { Vector3 }
+		local out = {}
+		for _, inc in L.incidents do
+			table.insert(out, inc.pos)
+		end
+		return out
+	end
+	local Pacing = require(script.Parent:WaitForChild("Pacing"))
+	function E.spread(places: { any }, want: number): { any }
+		return Pacing.spread(places, openGates(), want)
+	end
 	local function shuffle(list: { any }): { any }
 		for i = #list, 2, -1 do
 			local j = rng:NextInteger(1, i)
@@ -1434,7 +1446,7 @@ function Events.install(L: any): any
 				end
 				return a.id < b.id
 			end)
-			site = free[math.min(#free, rng:NextInteger(1, 3))]
+			site = E.spread(free, 1)[1]
 		end
 		if not site then
 			return nil
@@ -1460,31 +1472,8 @@ function Events.install(L: any): any
 			local now = os.clock()
 			local city = #cityPlayers()
 			local n = opts.count or math.clamp(ST.gates[1] + math.floor(city / 3), ST.gates[1], ST.gates[2])
-			-- spread out: no two Gates of the storm a block apart if it can be helped
-			local free = shuffle(freeSites())
-			local picks = {}
-			for _, s in free do
-				local ok = true
-				for _, o in picks do
-					if flatDist(o.pos, s.pos) < 120 then
-						ok = false
-					end
-				end
-				if ok then
-					table.insert(picks, s)
-				end
-				if #picks >= n then
-					break
-				end
-			end
-			for _, s in free do
-				if #picks >= n then
-					break
-				end
-				if not table.find(picks, s) then
-					table.insert(picks, s)
-				end
-			end
+			-- spread out: the storm's Gates stand as far from each other as the city's own do
+			local picks = E.spread(shuffle(freeSites()), n)
 			if #picks < 2 then
 				error("not enough free sites for a storm")
 			end
@@ -1764,8 +1753,7 @@ function Events.install(L: any): any
 		local rank = math.clamp(opts.rank or math.max(1, crowdRank() - 1), 1, 5)
 		local site = opts.site
 		if not site then
-			local free = freeSites()
-			site = free[rng:NextInteger(1, math.max(1, #free))]
+			site = E.spread(shuffle(freeSites()), 1)[1]
 		end
 		if not site then
 			return nil

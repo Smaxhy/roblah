@@ -182,6 +182,16 @@ if inc then
 	inc.auction, inc.unseen = nil, nil
 	Guilds.setOwner(inc, Guilds.byId.crimson_kite)
 	inc.readRank = 3
+	-- (who waits in there, and the boss, are named to your screen while you still walk to the door)
+	do
+		local ch = P[1].Character
+		ch:PivotTo(require("@lune/roblox").CFrame.new(inc.pos.X + 60, inc.pos.Y + 3, inc.pos.Z))
+		gates.ahead()
+		local list = string.split(P[1]:GetAttribute("GateKinds") or "", ",")
+		local DT = env.sim.pack.dungeonTypes or Loader.require(env.shared.Games.BitLeveling.DungeonTypes)
+		local boss = inc.dungeon and DT.bossFor(inc.dungeon, inc.rank)
+		check(#list >= 3 and (boss == nil or table.find(list, boss) ~= nil), "sixty studs from its door, the models of who's inside and of its boss are asked for", table.concat(list, ",") .. " boss " .. tostring(boss))
+	end
 	local card, bring = gates.gateCard(life, inc)
 	check(card.holder and card.holder.short == "Crimson Kite" and card.holder.logo ~= nil and card.fee and card.keep, "its card says who holds it, the fee and what you keep", card.fee)
 	check(bring and #bring.list >= 2 and #bring.now == 0, "and who of your own guild could come: nobody picked")

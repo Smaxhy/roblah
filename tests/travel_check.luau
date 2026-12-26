@@ -146,7 +146,7 @@ if lot then
 	end
 	street = HomeLook.street(lot.at, "home_rooftop")
 	local withHome = Travel.list(Map, street)
-	check(withHome[1] and withHome[1].id == "home", "with a home, it is the first stop")
+	check(withHome[1] and withHome[1].id == "gate" and withHome[2] and withHome[2].id == "home", "the nearest Gate first, then your home")
 end
 
 print("3. hwTravel")

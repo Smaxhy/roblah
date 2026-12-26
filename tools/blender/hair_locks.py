@@ -52,11 +52,47 @@ def _even(P, n=None):
     return [tuple(np.interp(t, d, P[:, k]) for k in range(3)) for t in ts]
 
 
+# WHERE A BROW SHOWS (tests/hair_fit_check: a face's mood is in its brows). The hair of these cuts lay
+# over both: over one of them, or both, it is lifted this much, whatever it's made of; the rest of the
+# cut stays where it was. { cut: (side: 1 the head's +X, -1 its -X, 0 both; how far up) }
+CLEAR = {
+    "bantu": (0, 0.07), "bowl": (0, 0.09), "braid_loops": (0, 0.07), "curly_bob": (0, 0.11), "curly_short": (0, 0.13), "front_braids": (0, 0.13),
+    "layered_bob": (0, 0.09), "long_braids": (0, 0.05), "low_twins_front": (0, 0.13), "pigtails": (0, 0.13), "pony_side": (-1, 0.19),
+    "pony_simple": (0, 0.07), "rope_braid": (0, 0.11), "side_braid": (1, 0.15), "side_bun": (1, 0.11), "tousled": (0, 0.09), "very_long": (0, 0.07),
+    "atomic": (0, 0.07), "curly_pony": (0, 0.09), "drills": (0, 0.07), "flip_bob": (0, 0.07), "folded_tail": (0, 0.09), "half_pony_long": (0, 0.09),
+    "hime": (0, 0.07), "hime_tail": (0, 0.05), "jellyfish": (0, 0.07), "locs_short": (0, 0.09), "manga": (0, 0.15), "mash": (0, 0.11),
+    "messy": (1, 0.05), "pal": (0, 0.11), "pigtails_short": (0, 0.07), "pony_action": (0, 0.11), "ponytail_high": (0, 0.07), "spiky": (0, 0.07),
+    "steps": (0, 0.07), "wild_mane": (0, 0.09),
+}
+CLEAR = {"hair_" + k: v for k, v in CLEAR.items()}
+_role = None  # (the cut being made)
+
+
+def ease(t):
+    t = min(1.0, max(0.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def cleared(p, side, up):
+    """a place of the hair, lifted off the brow: all of it from the lashes to the brow, less toward the
+    hairline and the temple, none behind, above, or down past the chin (a long lock stays as long)"""
+    x, y, z = p
+    X = abs(x) if side == 0 else x * side
+    k = ease((-0.28 - z) / 0.22) * ease((0.62 - X) / 0.16) * ease((0.62 - y) / 0.36) * ease((y + 0.60) / 0.45)
+    if side != 0:
+        k *= ease((X + 0.10) / 0.16)
+    return V(x, y + up * k, z)
+
+
 class Hair:
     def __init__(self, seed=1):
+        self.clear = CLEAR.get(_role)
         self.m = Mesh()
         self.rng = np.random.RandomState(seed)
         self.count = 0
+
+    def off(self, p):
+        return cleared(p, *self.clear) if self.clear else p
 
     def cap(self, line="std", top=0.05, edge=0.025, k=0.84):
         c = old.Cut()
@@ -71,7 +107,7 @@ class Hair:
     def strand(self, pts, w, h, root=0.75, peak=0.4, point=0.9, tip=0.0, out=None, steps=3, light=1.0, twist=0.0, k0=0.70, n=None, dye=(0.5, 0.95), streak=None):
         """one lock through points in the head's space. dye: where along it dyed tips begin and are
         full; streak: it's one of the locks dyed when the hair has streaks (about one in five)"""
-        P = _even(curve([tuple(p) for p in pts], 5), n)
+        P = [tuple(self.off(p)) for p in _even(curve([tuple(p) for p in pts], 5), n)]
         o = out or (lambda p: unit(V(p[0], max(p[1] - 0.05, -0.15) * 0.9, p[2])))
         m = lock(P, w, h, out=o, root=root, peak=peak, point=point, tip=tip, twist=twist)
         N = len(P)
@@ -662,7 +698,7 @@ def _paint(m, k0, k1, at, dye=None, streak=0.0):
 
 def curl(self, c, r, sq=0.8, n=None, turn=None, nu=7):
     """a curl: a fat little coil lying on the hair round it (a ball a little pressed, off its middle)"""
-    c = V(*c)
+    c = self.off(V(*c))
     n = unit(c * V(1, 1, 1)) if n is None else unit(V(*n))
     a = np.cross(n, V(0.3, 1, 0.2))
     a = unit(a)
@@ -715,7 +751,7 @@ def puff(self, c, r, k=0.42, sq=0.8):
 
 def loc(self, pts, r=0.075, knots=None, tip=0.6, n=5, dye=(0.6, 0.75), bead=None):
     """a rope of hair: a loc, a twist, a thin plait (its lobes) down through points"""
-    P = [V(*p) for p in curve([tuple(p) for p in pts], 5)]
+    P = [self.off(V(*p)) for p in curve([tuple(p) for p in pts], 5)]
     d = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(P, P[1:])])
     knots = max(4, round(knots * 0.75)) if knots else max(4, int(d[-1] / (r * 3.0)))
     N = knots * 2 + 1
@@ -745,7 +781,7 @@ def row(self, phis, ths, r=0.07, off=0.035, end=None, **kw):
 
 def ringlet(self, pts, r=0.12, turns=4, w=0.62, taper=0.7, n=5):
     """a corkscrew curl hanging through points"""
-    P = [V(*p) for p in curve([tuple(p) for p in pts], 6)]
+    P = [self.off(V(*p)) for p in curve([tuple(p) for p in pts], 6)]
     d = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(P, P[1:])])
     N = int(turns * 7)
     Q = []
@@ -772,13 +808,23 @@ import hair_cuts  # noqa: E402,F401  (the rest of the cuts: they add themselves 
 CACHE = os.path.join(HERE, "out", "hair.pickle")
 
 
+def shape(role):
+    """a cut, modelled: its locks, before they're shaded"""
+    global _role
+    _role = role
+    try:
+        return STYLES[role]()
+    finally:
+        _role = None
+
+
 def model(role):
     """-> a cut's places (n x 3, in the head's space), its paint (u8 x 3: how light; how much of a dyed
     tip it is; whether it's one of the dyed streaks), its triangles, and how far out it stands over the
     ears. No normals: Hunter/Garb works them out from the shape (creases stay sharp)."""
     import piece as pc
 
-    h = STYLES[role]()
+    h = shape(role)
     p = pc.Piece(role, "head", role, None, None, True)
     for i, (idx, kind, tint) in enumerate(h.m.f):
         if not isinstance(tint, list):  # (a cap, a tie: never dyed)

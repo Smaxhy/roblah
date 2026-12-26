@@ -2250,8 +2250,8 @@ function HunterLive.install(S)
 					m.exposedUntil, m.exposeMult = now + 2.2, math.max(m.exposeMult or 1, 1.5)
 					m.hum.WalkSpeed = 0
 					task.delay(1.6, function()
-						if m.hum.Parent and m.hum.Health > 0 then
-							m.hum.WalkSpeed = m.def.speed
+						if m.hum.Parent and m.hum.Health > 0 and now + 1.6 >= (m.slowUntil or 0) then
+							m.hum.WalkSpeed = m.baseSpeed or m.def.speed
 						end
 					end)
 					fx("parry", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
@@ -2834,7 +2834,7 @@ function HunterLive.install(S)
 		m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, m.def.speed * factor)
 		task.delay(seconds, function()
 			if m.hum.Parent and os.clock() >= (m.slowUntil or 0) - 0.05 then
-				m.hum.WalkSpeed = m.def.speed
+				m.hum.WalkSpeed = m.baseSpeed or m.def.speed -- (an angered one is as fast as it was)
 			end
 		end)
 	end
@@ -4296,9 +4296,15 @@ function HunterLive.install(S)
 					if ab.cleanse then
 						for _, p in list do
 							addGuard(p.player, 0.8, 2)
-							local base2 = RANK_SPEED[rankOf(S.sessions[p.player])] or 16
-							if p.hum.WalkSpeed < base2 then
-								p.hum.WalkSpeed = base2
+							local pw = walking[p.player]
+							if pw and pw.status then
+								for bad in pw.status do
+									pw.status[bad] = nil
+								end
+								pw.stunUntil = 0
+								weakened[p.player] = nil
+								refreshSpeed(p.player)
+								showStatus(p.player)
 							end
 						end
 						calmCivilians(pos, ab.radius * 1.5)
@@ -5099,6 +5105,18 @@ function HunterLive.install(S)
 			local on = type(data) == "table" and data.on == true
 			local ch0 = player.Character
 			local h0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
+			-- (the key is down but the guard can't come up yet, stunned or raised again at once: it comes
+			-- up the moment it can, if the key is still down)
+			local want = if on then {} else nil
+			w.wantBlock = want
+			local wait = math.max(w.blockReady or 0, w.stunUntil or 0) - now
+			if on and not w.blocking and wait > 0 then
+				task.delay(wait + 0.02, function()
+					if walking[player] == w and w.wantBlock == want then
+						Str.act(player, "block", { on = true })
+					end
+				end)
+			end
 			if on and not w.blocking and now >= (w.blockReady or 0) and canMove(player) then
 				Str.feint(w, now)
 				w.blocking = true
@@ -5996,7 +6014,7 @@ function HunterLive.install(S)
 			end
 			local data = session.profile.Data
 			data.hlBar = if type(data.hlBar) == "table" then data.hlBar else {}
-			local current=(Up and Up.crowns and Up.crowns.bar(session,life)) or data.hlBar
+			local current=(Up and Up.crowns and Up.crowns.ownBar(session,life)) or data.hlBar
             current[slot] = if ab then ab.id else nil
 			local cool = cools[player] or {}
 			cools[player] = cool

@@ -1613,7 +1613,7 @@ def _():
                 p, t = p, 54
             else:
                 t = th
-            q = scalp(p, t, 0.02)
+            q = h.off(V(*scalp(p, t, 0.02)))
             d = head_n(surf(unit(q)))
             from geo import tube
             for r, u in ((0.155, 0.02), (0.115, 0.10), (0.070, 0.17)):

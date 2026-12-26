@@ -849,7 +849,15 @@ do
 	check(ch ~= nil and hum ~= nil and root ~= nil, "a Hunter walks out into the city")
 	local joined = progMsgs(n0)
 	check(#joined >= 1 and type(joined[1].view) == "table" and joined[1].view.level == 1, "and the client is sent the record")
-	check(hum.MaxHealth >= 420 and hum.MaxHealth < 420 * 1.4, "with nothing charted a C-rank's body is a C-rank's, and what its Vitality adds (" .. hum.MaxHealth .. ")")
+	do
+		-- (a stat counts both ways: behind what a C-rank usually has is less health, ahead is more;
+		-- Scaling.health says how much; what is worn may add a fifth at most)
+		local Sc = Loader.require(shared.Hunter.Scaling)
+		local life = session.profile.Data.life
+		local vit = sim:maxHealthOf(life) * 0.22 + ((life.trained or {}).vitality or 0) -- (server/HunterLive/Power: VITAL_SHARE)
+		local own, usual = Sc.health(3, vit, 0, "fighter"), Sc.health(3, Sc.usual("fighter", 3, "vitality"), 0, "fighter")
+		check(hum.MaxHealth >= own - 1 and hum.MaxHealth <= own * 1.2 and own > usual * 0.6 and own < usual * 1.6, string.format("with nothing charted a C-rank's body is a C-rank's, and what its Vitality adds or lacks (%d; by its %d Vitality %d, the usual one %d)", hum.MaxHealth, vit, own, usual))
+	end
 
 	-- a kill
 	for _, m in table.clone(Npcs.monsters) do

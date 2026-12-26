@@ -1412,6 +1412,33 @@ function GateAccess.live(GA: any, L: any)
 		end
 	end
 
+	-- the models of who waits behind the nearest Gate are asked for while you still walk to it
+	-- (client/KitDresser reads GateKinds; going in names them exactly: Dungeon's place)
+	GA.AHEAD = 450 -- studs
+	local function ahead()
+		local D = S.HunterLive and S.HunterLive.dungeons
+		if not (D and D.kindsFor) then
+			return
+		end
+		for player, w in L.walking do
+			local root = not w.dungeon and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local near, far = nil, GA.AHEAD
+			for _, inc in if root then L.incidents else {} do
+				local away = if inc.pos and not inc.unseen then (Vector3.new(inc.pos.X, root.Position.Y, inc.pos.Z) - root.Position).Magnitude else math.huge
+				if away < far then
+					near, far = inc, away
+				end
+			end
+			if near then
+				near.kindsAhead = near.kindsAhead or table.concat(D.kindsFor(near.dungeon, near.rank or near.readRank or 1, if near.red then "red" else "raid"), ",")
+				if near.kindsAhead ~= "" and player:GetAttribute("GateKinds") ~= near.kindsAhead then
+					player:SetAttribute("GateKinds", near.kindsAhead)
+				end
+			end
+		end
+	end
+
+	GA.ahead = ahead
 	GA.step = step -- (once a second; the tests' city keeps one heartbeat, its own)
 
 	-- the Association HQ's auction board: a prompt at its door opens the live board
@@ -1517,6 +1544,7 @@ function GateAccess.live(GA: any, L: any)
 		end
 		acc = 0
 		local ok, err = pcall(step)
+		pcall(ahead)
 		if not ok then
 			warn("[GateAccess] " .. tostring(err))
 		end

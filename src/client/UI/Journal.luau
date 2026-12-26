@@ -876,7 +876,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		orderN = 0
 		local counts = journal and journal.counts
 		if counts then
-			sub.Text = string.format('%d of %d quests done%s%s', counts.done or 0, counts.total or 0, if (counts.ready or 0) > 0 then string.format('  ·  <font color="%s"><b>%d ready to claim</b></font>', hex(GOLD), counts.ready) else "", if journal.title then "  ·  " .. journal.title else "")
+			sub.Text = string.format('%d of %d quests done%s%s', counts.done or 0, counts.total or 0, if (counts.ready or 0) > 0 then string.format('  ·  <font color="%s"><b>%d ready to claim</b></font>', hex(GOLD), counts.ready) else "", if journal.title and not narrow then "  ·  " .. journal.title else "")
 		else
 			sub.Text = "No life in progress. Your house's legacy carries on."
 		end

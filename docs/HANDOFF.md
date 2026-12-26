@@ -1880,6 +1880,11 @@ What a player waits for, walks through or presses for nothing, and the tests tha
 All of them are drawn in headless Blender by `tools/blender/mk_*.py` and travel inside the place as data
 (`Hunter/MonsterPack`, generated: never edit or merge it by hand, run the packer again).
 
+The clothes in full, the monsters and the effects' pictures (17.6 MB) aren't sent before the game starts: in a
+running game `server/ModelParts` keeps them and each client asks for what it meets (`Hunter/PackParts`). The files
+stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MODELS=lost` lets nothing come.
+`tests/model_parts_check`.
+
 - **A kind's design** is one function in a family's file (`mk_fam_*.py`, `@design("grey_wolf")`), put together from
   bodies (`mk_bodies`), heads (`mk_heads`), clothes and armour (`mk_wear`) and gear (`mk_gear`). Bosses are in
   `mk_fam_boss1` to `boss6` (`tb_` a place's own, `mid_` the ones halfway, `wb_` the world bosses, `ws_` and `hc_` the

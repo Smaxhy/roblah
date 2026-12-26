@@ -506,7 +506,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			end, title = true })
 		end
 	elseif WHERE == "creator" then
-		for _, x in { "where", "family", "look", "clothes", "gear", "when", "sins", "talent" } do
+		for _, x in { "where", "family", "body", "clothes", "extras", "when", "sins", "talent" } do
 			table.insert(SCREENS, { "step " .. x, function()
 				assert(h.press("Tab_" .. x), "no step " .. x)
 			end, page = true })
@@ -567,7 +567,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		}
 	end
 	-- (these end the life, the visit or the test itself; each has its own check)
-	local LEAVES = { BeBorn = "start_safe_check", Tile_CONTINUE = "title_check", Corner_life = "my_life_check", WalkCity = "my_life_check", Menu_life = "my_life_check", Menu_title = "title_check", AgeUp = "buttons_check", QuickMod = "admin_ui_check", QuickStore = "store" }
+	local LEAVES = { BeBorn = "start_safe_check", Tile_CONTINUE = "title_check", Tile_CITY = "my_life_check", Corner_life = "my_life_check", WalkCity = "my_life_check", Menu_life = "my_life_check", Menu_title = "title_check", AgeUp = "buttons_check", QuickMod = "admin_ui_check", QuickStore = "store" }
 	local function leaves(b: any): boolean
 		local t = string.lower(textOf(b))
 		return LEAVES[b.Name] ~= nil or string.find(t, "end this life", 1, true) ~= nil or string.find(t, "abandon", 1, true) ~= nil or string.find(t, "main menu", 1, true) ~= nil or string.find(t, "delete", 1, true) ~= nil or string.find(t, "new life", 1, true) ~= nil or string.find(b.Name, "^Adm") ~= nil
@@ -640,6 +640,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		print(WHERE .. " / " .. s[1])
 		ready()
 		local before = frames()
+		local words0 = if WHERE == "title" then table.concat(wordsIn(nil), "|") else ""
 		if args.net then
 			h.net.delay = if args.net == "slow" then 1.5 else 0.2
 			h.net.none = args.net == "none"
@@ -686,7 +687,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			continue
 		end
 		local top = Layers.top()
-		if not s.page and not top and frames() == before and WHERE ~= "life" then
+		if not s.page and not top and frames() == before and WHERE ~= "life" and (WHERE ~= "title" or table.concat(wordsIn(nil), "|") == words0) then
+			-- (what the title opens as a whole screen of its own, a new life or who comes back, is no window)
 			check(false, "it opens", "nothing came up")
 			continue
 		end
@@ -732,7 +734,17 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end
 		local list = buttons(root)
 		if args.fast then
-			local odd, e00 = {}, #h.errors
+			local odd = {}
+			-- (three of a kind are enough: a wardrobe's two hundred tiles are one button)
+			local kinds, some = {}, {}
+			for _, x in list do
+				local kind = string.gsub(string.gsub(x.name, "_.*$", ""), "%d+", "")
+				kinds[kind] = (kinds[kind] or 0) + 1
+				if kinds[kind] <= 3 then
+					table.insert(some, x)
+				end
+			end
+			list = some
 			for i, x in list do
 				ready()
 				open()
@@ -789,6 +801,10 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				ready()
 				h.wait(0.4)
 				local now = frames()
+				if WHERE == "title" and not h.has("Tile_LIVES") then
+					table.insert(odd, who .. ": and the main menu doesn't come back")
+					break
+				end
 				if now ~= before then
 					table.insert(odd, who .. ": left on the screen: [" .. now .. "] was [" .. before .. "]")
 					before = now

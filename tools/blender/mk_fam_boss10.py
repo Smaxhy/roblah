@@ -217,8 +217,8 @@ def _(k):
     hold(m, S, tilt=48, out=10)
     # (hurt: the crowns light, and the kings come back for them)
     y = 0.42
-    m.add(J, join([X.fire(c + A((sn(a) * 0.55, 0.55 + 0.42 * i, -cs(a) * 0.55)), 0.95, 0.30, 3, slot="glow", core="white") for i, a in enumerate(range(0, 360, 52))]), phase=2, gear=True)
-    orbit(m, 6, 2.3, lambda p, i, a: crownring(("trim", "silver", "rust")[i % 3], p, 0.36, 0.42, 6, None) + blob("glow", p + A((0, -0.32, 0)), (0.24, 0.30, 0.24), seg=(4, 6), box=0.1), y=3.6, phase=2)
+    m.add(J, join([X.fire(c + A((sn(a) * 0.55, 0.55 + 0.42 * i, -cs(a) * 0.55)), 1.05, 0.38, 2, slot="glow", core="white") for i, a in enumerate(range(30, 360, 90))]), phase=2, gear=True)
+    orbit(m, 4, 2.3, lambda p, i, a: crownring(("trim", "silver", "rust")[i % 3], p, 0.36, 0.42, 6, None) + blob("glow", p + A((0, -0.32, 0)), (0.24, 0.30, 0.24), seg=(4, 6), box=0.1), y=3.6, phase=2)
     rage(m, "glow", back="fire")
     return m
 
@@ -236,9 +236,9 @@ def _(k):
     shedslots(m, J, {"flame", "flame2"})
     for s in (1, -1):
         P = [c + A((s * 0.42, 0.45, 0.10)), c + A((s * 1.15, 0.80, 0.20)), c + A((s * 1.65, 1.55, 0.10)), c + A((s * 1.55, 2.55, -0.15)), c + A((s * 1.15, 3.15, -0.30))]
-        m.add(J, horn("horn", P, 0.27, 0.04, n=8, mid=2, box=0.9), gear=True)
+        m.add(J, horn("horn", P, 0.27, 0.04, n=6, mid=1, box=0.9), gear=True)
         C = resample([A(p) for p in P], 9)
-        for i, (q, sl) in enumerate(((2, "trim"), (4, "silver"), (6, "trim"), (7, "silver"))):
+        for i, (q, sl) in enumerate(((2, "trim"), (4, "silver"), (6, "trim"))):
             d = unit(C[min(8, q + 1)] - C[q - 1])
             m.add(J, crownring(sl, C[q], 0.42 - 0.04 * i, 0.48, 5, "gemr" if i % 2 else "gemb", R=basis(d)), gear=True)
     # ermine to the ground, a chain of office made of small crowns
@@ -256,10 +256,11 @@ def _(k):
     H = limb("wood", [(0, -0.6, 0), (0, 1.5, 0)], 0.09, n=6, box=0.6) + block("metal", (0, 1.65, 0), (0.62, 0.55, 1.05), 0.10, box=0.9) + ring("trim", (0, 1.65, 0), 0.40, 0.06, n=8, axis=(0, 0, 1), box=0)
     hold(m, H.scale(1.1), tilt=42, side="L", out=8)
     # (hurt: every crown on him is as hot as the last)
-    for i in range(5):
-        a = -90 + 45 * i
-        m.add(J, X.fire(c + A((sn(a) * 1.35, 1.05 + 0.9 * abs(sn(a)), 0.05)), 1.25, 0.36, 4, slot="glow", core="hot"), phase=2, gear=True)
+    for i in range(3):
+        a = -90 + 90 * i
+        m.add(J, X.fire(c + A((sn(a) * 1.35, 1.05 + 0.9 * abs(sn(a)), 0.05)), 1.45, 0.46, 2, slot="glow", core="hot"), phase=2, gear=True)
     m.add(J, crownring("hot", c + A((0, 1.15, 0)), 0.80, 1.2, 9, None), phase=2, gear=True)
+    m.pieces = [p for p in m.pieces if not (p[0] == "Torso" and p[3] == 2)]
     rage(m, "glow", back="fire")
     return m
 
@@ -365,9 +366,9 @@ def _(k):
     lo, hi = box(m, "Torso")
     b = A((hi[0] * 0.55, lo[1] + 0.55, lo[2] - 0.05))
     m.joint("Sway1", "Torso", b)
-    m.add("Sway1", ring("key", b - A((0, 0.30, 0)), 0.30, 0.045, n=10, axis=(0, 0, 1), box=0.1) + join([key(0.75, "key" if i % 2 else "edge", 0.09).turn(rotm("z", 180 + a)).move(b[0] + sn(a) * 0.30, b[1] - 0.30 - cs(a) * 0.30, b[2]) for i, a in enumerate((-42, -14, 14, 42))]), gear=True)
+    m.add("Sway1", ring("key", b - A((0, 0.30, 0)), 0.30, 0.045, n=10, axis=(0, 0, 1), box=0.1) + join([key(0.75, "key" if i % 2 else "edge", 0.09).turn(rotm("z", 180 + a)).move(b[0] + sn(a) * 0.30, b[1] - 0.30 - cs(a) * 0.30, b[2]) for i, a in enumerate((-36, 0, 36))]), gear=True)
     # (hurt: the door has opened on his arm)
     m.add("ForeL", blob("glow", p + A((0, -0.1, -0.16)), (0.80, 1.65, 0.12), seg=(5, 12), box=0.2) + blob("edge", p + A((0, -0.1, -0.24)), (0.42, 1.10, 0.10), seg=(5, 10), box=0) + join([limb("glow", [p + A((sn(a) * 0.5, cs(a) * 1.1, -0.2)), p + A((sn(a) * 1.1, cs(a) * 1.7, -0.75)), p + A((sn(a) * 0.8, cs(a) * 2.1, -1.25))], [0.11, 0.06, 0.015], n=4, box=0.1) for a in range(20, 380, 60)]), phase=2, gear=True)
-    orbit(m, 5, 2.1, lambda q, i, a: key(0.95, "key", 0.12).move(*(q - A((0, 0.4, 0)))), y=4.2, phase=2)
+    orbit(m, 4, 2.1, lambda q, i, a: key(0.95, "key", 0.12).move(*(q - A((0, 0.4, 0)))), y=4.2, phase=2)
     rage(m, "glow")
     return m

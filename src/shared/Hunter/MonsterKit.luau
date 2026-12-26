@@ -36,6 +36,7 @@ function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
 	return math.max(fullUnits * 2, 12), math.max(liteFrom, 90)
 end
 MonsterKit.SLICE = 0.003 -- seconds of unpacking a frame
+MonsterKit.NO_DATA = 61 -- seconds before a kind whose data didn't come is asked for again
 MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
 
 local V3 = Vector3.new
@@ -525,13 +526,23 @@ end
 -- 4096, three corner numbers a triangle, (slot, tone) of each. Kept a while: a family shares them.
 local shapes: { [number]: any } = {}
 local shapeCount = 0
+-- (in a running game the server keeps the packed text: Hunter/PackParts asks it)
+local NO_DATA = "its data hasn't come"
+local function away(): any
+	local P = sibling("PackParts")
+	return if P and P.away(packFolder()) then P else nil
+end
 local function shapeOf(n: number): any
 	local got = shapes[n]
 	if got then
 		return got
 	end
 	local row = rows[n]
-	local text = require(moduleOf(row[1]))["m" .. n]
+	local P = away()
+	local text = if P then P.text("MonsterPack", row[1], "m" .. n, row[2]) else require(moduleOf(row[1]))["m" .. n]
+	if type(text) ~= "string" then
+		error(NO_DATA, 0)
+	end
 	local Codec = sibling("KitCodec")
 	local buf = Codec.inflate(Codec.fromText(text), row[2], row[3])
 	local pairs_, nv, nt = readu16(buf, 2), readu16(buf, 4), readu16(buf, 6)
@@ -728,6 +739,7 @@ local tries: { [string]: number } = {}
 local busy, off = false, false
 MonsterKit.stats = { kinds = 0, meshes = 0, tris = 0, seconds = 0, worst = 0 }
 
+MonsterKit.why = nil :: string? -- (why a kind's meshes couldn't be made, the last one: Hunter/ModelHealth)
 function MonsterKit.off(): boolean
 	return off
 end
@@ -741,6 +753,13 @@ end
 
 local function build(id: string)
 	local d = MonsterKit.design(id)
+	local P = away()
+	for _, m in if P then d.meshes else {} do
+		local row = rows[m.mesh]
+		if not shapes[m.mesh] and P.text("MonsterPack", row[1], "m" .. m.mesh, row[2]) == nil then
+			error(NO_DATA, 0)
+		end
+	end
 	local From = sibling("KitFromData")
 	local gs = MonsterKit.groups(id)
 	-- (unpacked a piece at a time, a little a frame: a weak phone never stops for it)
@@ -809,6 +828,18 @@ function MonsterKit.arm(id: string?)
 	end
 	asked[id] = true
 	table.insert(queue, id)
+	do
+		local P = away()
+		local okD, d = pcall(MonsterKit.design, id)
+		if P and okD and d then
+			for _, m in d.meshes do
+				local row = rows[m.mesh]
+				if row and not shapes[m.mesh] then
+					P.want("MonsterPack", { { row[1], "m" .. m.mesh, row[2] } }, 2)
+				end
+			end
+		end
+	end
 	if busy then
 		return
 	end
@@ -826,6 +857,9 @@ function MonsterKit.arm(id: string?)
 			end
 			local one = table.remove(queue, at) :: string
 			local ok, made, why, final = pcall(build, one)
+			if not (ok and made) then
+				MonsterKit.why = tostring(if ok then why else made)
+			end
 			if ok and made then
 				ready[one] = made
 				table.insert(order, one)
@@ -847,6 +881,12 @@ function MonsterKit.arm(id: string?)
 				if #queue == 1 then
 					task.wait(tries[one])
 				end
+			elseif not ok and made == NO_DATA then
+				-- (it stays a shadow, and is asked for again in a while if one is there)
+				asked[one] = nil
+				if waiting[one] then
+					task.delay(MonsterKit.NO_DATA, MonsterKit.arm, one)
+				end
 			else
 				waiting[one] = nil
 				if MonsterKit.stats.meshes == 0 then
@@ -858,6 +898,13 @@ function MonsterKit.arm(id: string?)
 		end
 		busy = false
 	end)
+end
+
+-- the kinds a player is about to meet, bosses too (a Gate's, while its loading screen shows)
+function MonsterKit.expect(ids: { string })
+	for _, id in ids do
+		MonsterKit.arm(MonsterKit.forBoss(id))
+	end
 end
 
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -908,6 +955,65 @@ local function phaseMeshes(model: Model, w: any)
 	end
 end
 
+-- A kind met before its model is here: a shadow in a dark mist, there to be seen and hit (never its
+-- plain blocks), until the model is made. MonsterKit.SHADOWS: the engine draws only so many of these
+-- at once, so in a bigger crowd the others' bodies are painted as dark instead.
+MonsterKit.SHADOWS = 20
+MonsterKit.SHADOW = Color3.fromRGB(20, 15, 32)
+local veiled: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local shadows = 0
+function MonsterKit.veil(model: Model)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if veiled[model] or not root or not model:IsDescendantOf(workspace) then
+		return -- (a picture on a screen has no mist)
+	end
+	veiled[model] = true
+	local dark: any = nil
+	local painted: { [BasePart]: Color3 } = {}
+	if shadows < MonsterKit.SHADOWS then
+		shadows += 1
+		dark = Instance.new("Highlight")
+		dark.Name = "Shadow"
+		dark.FillColor, dark.FillTransparency = MonsterKit.SHADOW, 0
+		dark.OutlineColor, dark.OutlineTransparency = Color3.fromRGB(112, 84, 176), 0.3
+		dark.DepthMode = Enum.HighlightDepthMode.Occluded
+		dark.Adornee = model
+		dark.Parent = model
+	else
+		for _, p in model:GetChildren() do
+			if p:IsA("BasePart") and p ~= root then
+				painted[p] = p.Color
+				p.Color = MonsterKit.SHADOW
+			end
+		end
+	end
+	local mist = Instance.new("ParticleEmitter")
+	mist.Name = "Veil"
+	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	mist.Color = ColorSequence.new(Color3.fromRGB(34, 26, 52))
+	mist.Size = NumberSequence.new(root.Size.Y * 0.9, root.Size.Y * 2)
+	mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	mist.Lifetime, mist.Rate, mist.Speed = NumberRange.new(0.6, 1), 14, NumberRange.new(1, 3)
+	mist.SpreadAngle, mist.Rotation, mist.LightInfluence = Vector2.new(180, 180), NumberRange.new(0, 360), 1
+	mist.Parent = root
+	task.spawn(function()
+		while model.Parent and not worn[model] and not off do
+			task.wait(0.05)
+		end
+		if dark then
+			shadows -= 1
+			dark:Destroy()
+		end
+		for p, color in painted do
+			p.Color = color
+		end
+		veiled[model] = nil -- (its model may be let go and asked for again: MonsterKit.KEEP)
+		mist.Enabled = false
+		task.wait(1)
+		mist:Destroy()
+	end)
+end
+
 function MonsterKit.dress(model: Model): number
 	local id = MonsterKit.keyOf(model)
 	if off or type(id) ~= "string" or worn[model] or model:GetAttribute("MonsterDressed") or not client() then
@@ -922,6 +1028,9 @@ function MonsterKit.dress(model: Model): number
 		waiting[id] = waiting[id] or setmetatable({}, { __mode = "k" }) :: any
 		waiting[id][model] = true
 		MonsterKit.arm(id)
+		if away() and not ready[id] then
+			MonsterKit.veil(model)
+		end
 		return 0
 	end
 	local hosts = {}
@@ -1008,10 +1117,9 @@ function MonsterKit.strip(model: Model)
 			hide(p, false)
 		end
 	end
-	if model.Parent then
-		model:SetAttribute("MonsterDressed", nil)
-		phaseBlocks(model)
-	end
+	-- (also one not in the world yet: a scene's boss, stood up from its kind, dresses once it's there)
+	model:SetAttribute("MonsterDressed", nil)
+	phaseBlocks(model)
 end
 
 -- how near a unit wears its meshes (client/KitDresser)

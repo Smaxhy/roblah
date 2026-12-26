@@ -104,6 +104,7 @@ function Upgrades.install(L: any): any
 	end
 	-- (the bar while the form is on: another ultimate on G. Hunter/Forms)
 	local barOf = U.crowns.bar
+	U.crowns.ownBar = barOf -- (the one a pick is written to: never the form's own copy)
 	function U.crowns.bar(session: any, life: any): any
 		local own = barOf(session, life)
 		local on = U.forms and U.forms.of(session)

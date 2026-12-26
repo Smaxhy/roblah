@@ -420,9 +420,9 @@ local RUNS = 100
 local AIM: any = {
 	easy = { middling = { 0.4, 0.65, 0.9 } },
 	normal = { middling = { 0.25, 0.4, 0.6 }, well = { 0.5, 0.7, 0.9 } },
-	-- (four well-built ones: .7 was the wish. With a third of the middling fours getting out as well it can't be had:
-	-- what holds the one back holds back the other, and nobody's blow is made softer or harder for their build)
-	crisis = { middling = { 0.1, 0.2, 0.35 }, well = { 0.3, 0.5, 0.88 } },
+	-- (well-built: .5 for two and .7 for four was the wish. With a third of the middling fours getting out as well it
+	-- can't be had: what holds the one back holds back the other, and no blow is made harder for a good build)
+	crisis = { middling = { 0.1, 0.2, 0.35 }, well = { 0.3, 0.57, 0.88 } },
 }
 local function sheet(id: string, skills: { string }, ways: { string }): any
 	local spec = level(id)
@@ -543,7 +543,8 @@ if process.args[1] ~= "feel" then
 		if id == "normal" then
 			check(out.bothwell2.all >= 0.15 and out.bothwell2.all <= 0.35, string.format("a good pair kills both about one time in four: %.0f%%", out.bothwell2.all * 100))
 			check(out.bothwell1.all <= 0.12, "both of them alone: almost nobody")
-			check(out.bothwell4.all < out.holdwell4.all * 0.8, "killing both is much harder than holding out")
+			-- (one time in four for a pair means nearly always for four of them: it's the pair and the middling four it is hard for)
+			check(out.bothwell2.all < out.holdwell2.all * 0.5 and out.bothmiddling4.all < out.holdmiddling4.all * 0.4 and out.bothwell4.all < out.holdwell4.all, "killing both is much harder than holding out")
 		elseif id == "extreme" then
 			-- (the owner: the hardest difficulty is "REALLY hard". It is given nothing: Scaling.RED_FOREST.ease)
 			check(N.ease.extreme == nil and out.holdmiddling4.all <= 0.06 and out.holdwell1.all <= 0.15 and out.holdwell4.all <= 0.6, string.format("on Extreme most crews don't come out: %.0f%% of four who play well", out.holdwell4.all * 100))
