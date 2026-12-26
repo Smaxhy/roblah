@@ -1088,7 +1088,7 @@ function MonsterAI.steer(m: any, from: Vector3, goal: Vector3): Vector3
 		local len = d.Magnitude
 		if len > 1 then
 			local dir = d / len
-			local pad = 1.5 + (m.def.size or 1) * 1.6
+			local pad = if m.footing then m.footing.r + 1.5 else 1.5 + (m.def.size or 1) * 1.6
 			local best, bt = nil, math.huge
 			for _, o in obs do
 				local rel = Vector3.new(o.x - from.X, 0, o.z - from.Z)
@@ -1174,6 +1174,13 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	end
 	if now < (m.busyUntil or 0) then
 		return -- mid-special: let it play out
+	end
+	if m.footing and pos then
+		-- (its middle hangs high over the floor: how far off you are is measured along it)
+		local off = pos - root.CFrame.Position
+		if math.abs(off.Y) < root.Size.Y / 2 + (m.hum.HipHeight or 0) + 5 then
+			dist = flat(off).Magnitude
+		end
 	end
 	-- a mimic lies in wait until something comes close
 	if m.disguised then
@@ -1401,6 +1408,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         end
         if (m.escapeUntil or 0)>now then goal=here+Vector3.new(-away.Z,0,away.X)*10*m.escapeSign-away*2 end
     end
+    if m.footing and dist < root.Size.Z / 2 + 1.5 then goal = root.CFrame.Position end -- (you stand at its body already: it doesn't walk onto you)
     go(goal)
     if dist < def.reach and now > m.cool then
         if group then

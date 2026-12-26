@@ -522,7 +522,42 @@ Scaling.RED_FOREST = {
 	soft = 0.64, -- (how much of a difficulty's own Health and blows counts in here, as a power: the forest is hard enough on Medium)
 	pay = 0.45, -- (holding out: this much of what both bosses pay)
 	cold = { empty = 150, fill = 8, hurt = 0.012, least = 0.2 }, -- (seconds from warm to frozen; to warm up again; Health a second then, and never under this much)
+	-- what a difficulty gives a crew to work with, with one life and no way out (Extreme gives nothing). warn:
+	-- seconds between the woods going quiet and a hunt setting out. gap: how much longer between hunts. mend: Health a
+	-- second by a burning fire, once nothing has hit you for four. spark: Health back to everyone round a dead
+	-- campfire the first time it is lit. head: how many more come in a hunt for two, three and four Hunters. boss: x
+	-- the bosses' Health. gap and even can be one number or six, by what the Gate read (E to S): even is x an elf's own
+	-- blow, so that no rank stands out, and a harder difficulty never gets the softer blow (tests/red_hard_check).
+	ease = {
+		easy = {
+			warn = 14, mend = 0.02, spark = 0.25, head = { 4.2, 6.9, 9.4 },
+			gap = { 1.2, 1.2, 1.35, 1.17, 1.2, 1.18 }, even = { 0.95, 1.2, 1, 1.31, 1.1, 1.07 },
+		},
+		normal = {
+			warn = 12, mend = 0.02, spark = 0.25, boss = 1.15, head = { 4.9, 7.4, 9.9 },
+			gap = { 1.3, 1.3, 1.3, 1.17, 1.28, 1.27 }, even = { 1, 1.15, 1, 1.27, 1.1, 1.07 },
+		},
+		crisis = {
+			warn = 9, mend = 0.015, spark = 0.2, boss = 1.1, head = { 4.7, 7.2, 9.7 },
+			gap = { 1.11, 1.09, 1.04, 1.09, 1.28, 1.272 }, even = { 1.17, 1.15, 1.11, 1.19, 1.1, 1.13 },
+		},
+	},
 }
+-- (how much longer it is between two hunts: a number, or one for each rank read, E to S)
+function Scaling.redGap(ease: any, read: number): number
+	local g = ease.gap
+	return if type(g) == "table" then g[read] or 1 else g or 1
+end
+-- (how many more come in a hunt for a crew: so many for each Hunter after the first, or a list for two, three, four)
+function Scaling.redMore(head: any, crew: number): number
+	if crew <= 1 then
+		return 0
+	elseif type(head) ~= "table" then
+		return head * (crew - 1)
+	end
+	local n = #head
+	return if crew - 1 <= n then head[crew - 1] else head[n] + (crew - 1 - n) * (head[n] - (head[n - 1] or 0))
+end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {

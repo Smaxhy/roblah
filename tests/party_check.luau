@@ -23,6 +23,7 @@
 	  9. the PARTY screen and an NPC profile build on Roblox instance types, with an R6
 	     portrait for everyone, and their buttons call the server
 	 10. the pack still validates clean
+	A part of it, to run beside others: lune run tests/party_check 60 only=1,2
 	Exit code 1 on any failure.
 ]]
 
@@ -44,6 +45,20 @@ local function check(ok: any, msg: string)
 end
 local N = tonumber(process.args[1]) or 60
 local SHOTS = table.find(process.args, "shot") ~= nil
+-- (only some of it: `only=1,2,4`. The whole of it is more than 50 minutes on a busy machine)
+local ONLY: { [number]: boolean }? = nil
+for _, w in process.args do
+	local list = string.match(w, "^only=([%d,]+)$")
+	if list then
+		ONLY = {}
+		for n in string.gmatch(list, "%d+") do
+			(ONLY :: any)[tonumber(n)] = true
+		end
+	end
+end
+local function want(section: number): boolean
+	return ONLY == nil or (ONLY :: any)[section] == true
+end
 -- (a screen size for the shots: 1600x900 unless an argument says WxH)
 local SHOT_W, SHOT_H = 1600, 900
 for _, a in process.args do
@@ -248,7 +263,7 @@ end
 
 -- ══ 1. the odds ══════════════════════════════════════════════════════════════
 print("== 1. the odds of a yes")
-do
+if want(1) then
 	local life = adultLife(11, 3)
 	local rel = person(life, 3, "tanker", { "honest" }, 50)
 	rel.bond = 30
@@ -333,7 +348,7 @@ end
 
 -- ══ 2. asking ═══════════════════════════════════════════════════════════════
 print("== 2. asking: yes and no")
-do
+if want(2) then
 	local yes, no, lines, buckets = 0, 0, 0, { lo = { 0, 0 }, hi = { 0, 0 } }
 	local spoken = {}
 	for i = 1, 240 do
@@ -393,7 +408,7 @@ end
 
 -- ══ 3. help ═════════════════════════════════════════════════════════════════
 print("== 3. they help: clashes and boss battles")
-do
+if want(3) then
 	local life = partyLife(4040, 3)
 	local raid = sim.eventsById.hw_raid_C
 	-- (a raid is gone into, in stages; what the party adds to a fight is measured on the same
@@ -632,7 +647,7 @@ local function runYears(seedBase: number, gateRankOffset: number, kind: string):
 	Party.removeMember = origRemove
 	return st
 end
-do
+if want(4) then
 	local even = runYears(9000, 0, "raid")
 	local red = runYears(9000, 1, "red")
 	local deadEven = even.dead / math.max(1, even.memberFights)
@@ -664,7 +679,7 @@ end
 
 -- ══ 5. save and load ════════════════════════════════════════════════════════
 print("== 5. save and load")
-do
+if want(5) then
 	local life = partyLife(7070, 3)
 	local m1 = Party.members(life)[1]
 	local rel1 = sim:relationById(life, m1.rel)
@@ -685,7 +700,7 @@ end
 
 -- ══ 6. the roster contract ═══════════════════════════════════════════════════
 print("== 6. Roster.luau NPCs (a stand-in roster)")
-do
+if want(6) then
 	local pack2 = table.clone(pack)
 	local standIns = {
 		{
@@ -806,7 +821,7 @@ end
 
 -- ══ 7. the saga's own people ═════════════════════════════════════════════════
 print("== 7. the saga cast")
-do
+if want(7) then
 	local life = adultLife(8080, 3)
 	sim:forceEvent(life, "sg_guild_01")
 	if life.pending == "sg_guild_01" then
@@ -896,7 +911,7 @@ local function call(action: string, payload: any?): any
 	end
 	return h(nil, session, payload)
 end
-do
+if want(8) then
 	local v = call("partyView")
 	check(v.ok and v.party and v.party.count == 3 and #v.party.candidates >= 4, "partyView: the members and the people you could ask")
 	check(not call("partyAsk", "nope").ok, "a payload that isn't a table is refused")
@@ -1076,7 +1091,7 @@ local function shot(screen: any, name: string)
 	fs.writeFile("tools/ui/shots/" .. name .. ".json", serde.encode("json", doc, false))
 	print("     wrote tools/ui/shots/" .. name .. ".json")
 end
-do
+if want(9) then
 	local screen = I.new("ScreenGui")
 	screen.Name = "Party"
 	local responses = 0
@@ -1195,7 +1210,7 @@ end
 
 -- ══ 10. the pack ════════════════════════════════════════════════════════════
 print("== 10. the pack")
-do
+if want(10) then
 	local v = Engine.Validate.run(pack)
 	check(#v.errors == 0, "BitLeveling validates with the party in it (" .. #v.errors .. " errors" .. (if #v.errors > 0 then ": " .. v.errors[1] else "") .. ")")
 	local packNo = table.clone(pack)

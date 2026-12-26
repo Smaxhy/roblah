@@ -817,6 +817,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 		new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingLeft = UDim.new(0, 8), PaddingBottom = UDim.new(0, 16) }),
 	})
+	Kit.foot(body)
 	-- it settles in
 	local scale = new("UIScale", { Scale = 0.98, Parent = frame })
 	Kit.tween(scale, Theme.motion.panel, { Scale = 1 })

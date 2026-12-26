@@ -10,7 +10,9 @@
 
 		GuildPlace.LEVELS                        how many deeds each level takes
 		GuildPlace.levelOf(deeds) -> level, next?
-		GuildPlace.build(parent, at, kind, level, { crest, lodge?, tower? }) -> plan
+		GuildPlace.build(parent, at, kind, level, { crest, lodge?, tower?, hunts? }) -> plan
+			(hunts: what a guild of the world is known for, Guilds.THEMES ids: up on the hall's walls,
+			and its people have somewhere to train and to walk: plan.train = CFrame, plan.lanes)
 			plan = { model, at, kind, level, spawn, door = Part, side = { { host = Part, to = kind } },
 			         refinery?, core?, board? = Part,           what the prompts hang on
 			         tinted = { { part, dark } }, flags = { { part, faces } }, plate = { part, face },
@@ -25,6 +27,7 @@ local Hunter = script.Parent
 local RoomShell = require(Hunter:WaitForChild("RoomShell")) :: any
 local HomeThings = require(Hunter:WaitForChild("HomeThings")) :: any
 local PlaceInside = require(Hunter:WaitForChild("PlaceInside")) :: any
+local GuildTrophies = require(Hunter:WaitForChild("GuildTrophies")) :: any
 
 local GuildPlace = {}
 GuildPlace.KINDS = { "hall", "lodge", "tower" }
@@ -332,6 +335,25 @@ function BUILD.hall(parent, at, level, o)
 		end
 		local lamp = b("RoomLamp", (mess.x0 + mess.x1) / 2, 10.7, -hd + 12, 2.6, 0.4, 2.6, C(250, 240, 222), M.Neon)
 		s.light(lamp, 24, 0.7)
+	end
+	if o.hunts then
+		-- (what they hunt, on both long walls before the step; and room for the people of the house)
+		for i, side in { "E", "W" } do
+			if o.hunts[i] then
+				local cf = RoomShell.place(main, side, (frame(0) + frame(1)) / 2)
+				GuildTrophies.hang(PlaceInside.pen(s.model, s.base * cf), o.hunts[i], P.dark, P.metal)
+			end
+		end
+		local room, along = kit or main, if kit then -3 else 11
+		if not kit then
+			s.put("dummy", main, "S", along)
+		end
+		s.out.train = s.base * RoomShell.place(room, "S", along) * CFrame.new(0, 0, -4.4) * A(0, rad(180), 0)
+		s.out.lanes = {}
+		for _, q in { -1, 1 } do
+			table.insert(s.out.lanes, { s.base * CFrame.new(q * 11.6, 0, -hd + 9), s.base * CFrame.new(q * 11.6, 0, (frame(3) + frame(4)) / 2), s.base * CFrame.new(q * 11.6, 0, hd - 8) })
+		end
+		s.out.post = s.base * CFrame.new(6.6, 0, hd - 6.5) * A(0, rad(100), 0)
 	end
 	if seat then
 		for _, q in { -1, 1 } do

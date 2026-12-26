@@ -90,8 +90,10 @@ function Folk.hired(o: any): any
 	}
 end
 
--- who is out in the city now: their body, or (inside a Gate) the clock until they are back
+-- who is out in the city now: their body, or (inside a Gate) the clock until they are back; and who
+-- only walks their own street (GuildStreet), and leaves it as soon as they are wanted somewhere
 local out: { [string]: { model: any, till: number } } = {}
+local street: { [string]: { model: any, called: () -> () } } = {}
 local function busy(key: string): boolean
 	local had = out[key]
 	if had == nil then
@@ -104,12 +106,17 @@ local function busy(key: string): boolean
 	return false
 end
 Folk.busy = busy
+function Folk.strolls(key: string): boolean
+	local had = street[key]
+	return had ~= nil and had.model.Parent ~= nil
+end
 
 function Folk.team(def: any, rank: number, n: number): { any }
-	local free, taken = {}, {}
+	local free, out_, taken = {}, {}, {}
 	for _, m in People.team(def, rank, 99) do
-		table.insert(if busy(m.key) then taken else free, m)
+		table.insert(if busy(m.key) then taken elseif Folk.strolls(m.key) then out_ else free, m)
 	end
+	table.move(out_, 1, #out_, #free + 1, free)
 	table.move(taken, 1, #taken, #free + 1, free)
 	local team = {}
 	for i = 1, math.min(n, #free) do
@@ -125,7 +132,17 @@ function Folk.sign(r: any, who: any, o: any?)
 		return
 	end
 	r.folk = who.key
-	out[who.key] = { model = model, till = os.clock() + Folk.AWAY }
+	if o and o.street then
+		street[who.key] = { model = model, called = o.street }
+	else
+		local was = street[who.key]
+		if was then
+			-- (off their street: they are here now)
+			street[who.key] = nil
+			was.called()
+		end
+		out[who.key] = { model = model, till = os.clock() + Folk.AWAY }
+	end
 	model.Name = who.name
 	if who.def then
 		model:SetAttribute("Guild", who.def.id)
