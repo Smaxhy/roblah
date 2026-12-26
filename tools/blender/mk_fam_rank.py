@@ -91,7 +91,7 @@ def _(m):
             lo, hi = box(m, j)
             m.add(j, both(gem("rim", (hi[0] * 0.6, hi[1] + 0.35, (lo[2] + hi[2]) / 2), 0.32, 1.7, n=5, low=0.3, R=euler(z=-34, x=20), box=0.3)), gear=True)
     with at_rank(m, A_):
-        horns(m, [(0.55, 0.75, 0.2), (1.55, 1.35, 0.5), (2.5, 2.5, 0.2), (2.55, 3.7, -0.9), (2.0, 4.1, -2.0)], 0.36, "metal", rings=4)
+        horns(m, [(0.55, 0.75, 0.2), (1.55, 1.35, 0.5), (2.5, 2.5, 0.2), (2.55, 3.7, -0.9), (2.0, 4.1, -2.0)], 0.36, "metal", rings=0.12)
         onhead(m, both(join([ring("chain", (1.45 + 0.05 * i, 1.0 - 0.36 * i, 0.3), 0.2, 0.065, n=7, axis=(1, 0, 0) if i % 2 else (0, 0, 1), box=0.1) for i in range(5)])))
     with at_rank(m, S):
         crown_(m, "rim", None, 9, 2.5, 0.85, style="ice", w=0.3, lean=0.6, k=1.0)
@@ -119,8 +119,8 @@ def _(m):
     with at_rank(m, B):
         yoke(Q_[5], 2.2, 0.6, 0.85)
     with at_rank(m, A_):
-        onhead(m, both(horn("bone", [(0.75, -0.2, -0.6), (1.9, -0.6, -1.3), (2.6, 0.5, -2.2), (2.3, 1.9, -2.6)], 0.34, 0.03, n=7, mid=2, rings=3) + ring("trim", (1.55, -0.45, -1.05), 0.36, 0.08, n=9, axis=(1, -0.3, -0.6), box=0.1)))
-        neckruff(m, ("band_", "cloth", "cloth2"), 11, 1.7, 0.75, r=1.15, back=1.7)
+        onhead(m, both(horn("bone", [(0.75, -0.2, -0.6), (1.9, -0.6, -1.3), (2.6, 0.5, -2.2), (2.3, 1.9, -2.6)], 0.34, 0.03, n=7, mid=2, rings=0.1) + ring("trim", (1.55, -0.45, -1.05), 0.36, 0.08, n=9, axis=(1, -0.3, -0.6), box=0.1)))
+        neckruff(m, ("band_", "cloth", "cloth2"), 9, 1.8, 0.8, r=1.2, back=1.6, a0=72)
     with at_rank(m, S):
         crown_(m, "trim", "glow", 10, 1.5, 1.05, w=0.24, lean=0.45, k=1.15)
         j = Q_[3]
@@ -167,12 +167,12 @@ def _(m):
             g = G()
             for i in range(3):
                 b = A((0.1 + 0.3 * i, 0.62 - 0.1 * i, 0.12 * (i - 1)))
-                g = g + horn("metal", [b, b + A((0.35 + 0.15 * i, 0.75, 0.05)), b + A((0.45 + 0.42 * i, 1.75 - 0.3 * i, -0.1))], 0.22, 0.02, n=6, mid=1, rings=2, tip="trim", box=0.3)
+                g = g + horn("metal", [b, b + A((0.35 + 0.15 * i, 0.75, 0.05)), b + A((0.45 + 0.42 * i, 1.75 - 0.3 * i, -0.1))], 0.22, 0.02, n=6, mid=1, rings=0.1, tip="trim", box=0.3)
             return g
 
         shoulders(m, fn)
     with at_rank(m, B):
-        neckruff(m, ("cloth", "cloth2"), 9, 1.4, 0.7, back=1.6, r=1.0)
+        neckruff(m, ("cloth", "cloth2"), 9, 1.5, 0.75, back=1.6, r=1.05, a0=82)
     with at_rank(m, A_):  # (four banners now)
         for s in (1, -1):
             back(m, X.banner(6.2, 1.7, 3.4, "cloth2" if s > 0 else "cloth", "wood", "trim", "glow", "trim").turn(euler(z=-s * 34)).move(s * 0.95, -0.6, 0.35), 0.6, 0.1)
@@ -181,7 +181,7 @@ def _(m):
         disc(m, "trim", 2.0, 0.6, 0.9, 14, 0.9, 0.08)
         g = plate("metal", [(0.3, 2.3), (0.42, 3.3), (0, 4.9), (-0.42, 3.3), (-0.3, 2.3)], (0, 0, 0), (0, 0, 1), (0, 1, 0), 0.07, 0.05, edge="trim", edge_w=0.09, box=0.6)
         for e in (1, -1):
-            g = g + plate("trim", [(e * 0.15, 0.3), (e * 0.95, 0.75), (e * 1.35, 1.75), (e * 0.75, 1.35), (e * 0.55, 2.2), (e * 0.2, 1.3)], (0, 0, 0), (0, 0, 1), (0, 1, 0), 0.06, 0.05, box=0.3)
+            g = g + plate("trim", [(e * 0.15, 0.45), (e * 0.62, 0.8), (e * 0.95, 1.7), (e * 0.55, 1.4), (e * 0.42, 2.3), (e * 0.2, 1.3)], (0, 0, 0), (0, 0, 1), (0, 1, 0), 0.06, 0.05, box=0.3)
         hold(m, g + gem("glow", (0, 0.75, 0), 0.32, 0.8, n=5, box=0), 30)
 
 
@@ -279,7 +279,7 @@ def _(m):
         g = G()
         for i in range(7):
             a = -75 + 25 * i
-            L = 4.9 - 0.35 * abs(i - 3)
+            L = 6.2 - 0.45 * abs(i - 3)
             P = [o, o + A((sn(a) * L * 0.38, cs(a) * L * 0.30, 0.45)), o + A((sn(a) * L * 0.78, cs(a) * L * 0.68, 0.35)), o + A((sn(a) * L * 0.86, cs(a) * L, -0.15))]
             g = g + limb("bark", P, [0.24, 0.19, 0.13, 0.03], n=5, mid=1, box=0.3)
             for u in range(1, 3):
@@ -288,7 +288,7 @@ def _(m):
             g = g + tuft("leaf", P[2], (sn(a + 60), cs(a + 60), 0), 1.0, 0.5, 0.2, thick=0.14)
         m.add(t, g, gear=True)
     with at_rank(m, S):
-        disc(m, "thorn", 2.3, 1.1, 0.9, 13, 1.35, 0.10, style="petal", raysl="rosec")
+        disc(m, "thorn", 3.3, 2.4, 1.9, 14, 2.2, 0.12, style="petal", raysl="rosec")
         c, r, J = hr_(m)
         m.add(J, rose("rosec2", c + A((0, 1.55 * r, -0.15)), 1.15 * r, (0, 0.8, -0.8)), gear=True)
 
@@ -305,7 +305,7 @@ def _(m):
         g = G()
         for i in range(4):
             a = 8 + 26 * i
-            g = g + gem("glassw2" if i % 2 else "trim", s + A((0.15 + sn(a) * 0.75, 0.2 + cs(a) * 0.75, 0.02 * i)), 0.17, 1.7 - 0.2 * i, 0.12, n=4, low=0.3, R=rotm("z", -a), box=0.25)
+            g = g + gem("glassw2" if i % 2 else "trim", s + A((0.15 + sn(a) * 0.95, 0.2 + cs(a) * 0.95, 0.02 * i)), 0.25, 2.3 - 0.25 * i, 0.15, n=4, low=0.3, R=rotm("z", -a), box=0.25)
         m.pair("Arm", g, gear=True)
     with at_rank(m, B):
         out(m, "Seg2", "trim", 4, 0.9, 0.2, "crystal", BACK, 7, apart=0.25)
@@ -317,7 +317,7 @@ def _(m):
             v = unit(np.cross(d, A((0, 0, 1))))
             m.pair("Wing", plate("glassw", [(0, -w * 0.2), (L * 0.4, -w * 0.85), (L * 0.85, -w), (L, -w * 0.1), (L * 0.8, w * 0.8), (L * 0.35, w * 0.6), (0, w * 0.2)], at, d, v, 0.025, 0.02, edge="trim", edge_w=0.08, box=0.8) + limb("trim", [at, at + d * L * 0.95], [0.08, 0.02], n=4, box=0), gear=True)
     with at_rank(m, S):
-        crown_(m, "trim", None, 9, 2.6, 0.8, style="ice", w=0.2, lean=0.55, k=1.05)
+        crown_(m, "trim", None, 9, 3.6, 0.8, style="ice", w=0.28, lean=0.62, k=1.05)
         g = G()
         for i in range(4):
             a = 90 * i + 45
@@ -341,10 +341,14 @@ def _(m):
             m.add("Abdomen", both(plate("v2", [(0, -0.35), (1.0, -0.1), (1.55, 0.55), (0.9, 0.5), (0.1, 0.4)], (a1[0] * 0.75, (a0[1] + a1[1]) / 2 + 0.15, z), unit(A((1, 0.35, 0.2))), (0, 0.15, 1), 0.04, 0.03, edge="trim", box=0.4)), gear=True)
     with at_rank(m, A_):  # (a sting as long as a lance, and a mantle of glass)
         e = A((0, (a0[1] + a1[1]) / 2, a1[2] - 0.2))
-        g = horn("silver", [e, e + A((0, -0.1, 0.9)), e + A((0, 0.35, 1.9)), e + A((0, 1.2, 2.7))], 0.34, 0.02, n=6, mid=1, rings=3, box=0.4)
+        g = horn("silver", [e, e + A((0, -0.1, 0.9)), e + A((0, 0.35, 1.9)), e + A((0, 1.2, 2.7))], 0.34, 0.02, n=6, mid=1, rings=0.1, box=0.4)
         g = g + join([gem("glow", e + A((sn(a) * 0.45, cs(a) * 0.45, 0.35)), 0.16, 1.1, n=5, low=0.3, R=basis(unit(A((sn(a), cs(a), 1.1)))), box=0.1) for a in range(0, 360, 60)])
         m.add("Abdomen", g, gear=True)
-        neckruff(m, ("glassw", "silver"), 11, 1.7, 0.6, r=0.75, back=1.6, lean=0.9)
+        for i in range(5):  # (and her tail stands up like a peacock's)
+            a = -56 + 28 * i
+            d, u = unit(A((sn(a), cs(a), 0.28))), unit(A((cs(a), -sn(a), 0)))
+            L = 4.4 - 0.45 * abs(i - 2)
+            m.add("Abdomen", plate("glassw", [(-0.1, 0), (0.1, 0), (0.72, L * 0.66), (0.4, L * 0.9), (0, L), (-0.4, L * 0.9), (-0.72, L * 0.66)], e + A((0, 0.2, -0.5)), u, d, 0.04, 0.03, edge="silver", edge_w=0.09, box=0.7) + blob("egg", e + A((0, 0.2, -0.5)) + d * L * 0.76, (0.3, 0.34, 0.12), seg=(4, 8), box=0.05), gear=True)
     with at_rank(m, S):
         crown_(m, "silver", None, 11, 3.6, 0.6, w=0.17, lean=0.7, k=1.1)
         disc(m, "silver", 2.6, 1.4, 0.9, 16, 1.3, 0.09, style="shard", raysl="glow")
@@ -358,7 +362,7 @@ def _(m):
     with at_rank(m, D):
         spikes(m, ("ForeR", "ForeL"), "gold", 0.5, 0.13, 2)
     with at_rank(m, C):
-        horns(m, [(0.5, 0.55, 0.1), (1.35, 1.0, 0.45), (2.05, 2.0, 0.2), (1.95, 3.2, -0.7)], 0.30, "gold", rings=4)
+        horns(m, [(0.5, 0.55, 0.1), (1.35, 1.0, 0.45), (2.05, 2.0, 0.2), (1.95, 3.2, -0.7)], 0.30, "gold", rings=0.12)
     with at_rank(m, B):
         out(m, t, "salt", 6, 1.6, 0.4, "crystal", OUTW, 5)
     with at_rank(m, A_):  # (two suns carried on poles, their cloths behind)
@@ -391,7 +395,7 @@ def _(m):
         out(m, t, "snow", 7, 1.5, 0.28, "crystal", BACK, 12)
     with at_rank(m, A_):  # (the night stands behind it: a greater moon, bells without tongues hung from it)
         p = c + A((0, 0.55, 0.95))
-        g = arc("metal", p, 3.0, -128, 128, 0.42, n=17, t=0.05)
+        g = arc("metal", p, 3.0, -128, 128, 0.62, n=17, t=0.05)
         for i in range(7):
             a = -96 + 32 * i
             q = p + A((sn(a) * 3.05, cs(a) * 3.05, 0))
