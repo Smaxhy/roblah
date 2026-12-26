@@ -341,8 +341,12 @@ end
 -- quick at its root, thinning away at its tip)
 function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, life: number, o: any?)
 	o = o or {}
-	if P.lift then -- (one of client/FxLift's: bolder, and longer in sight)
-		w0, w1, life = min(9.5, w0 * P.lift), min(9.5, w1 * P.lift), life * P.stay
+	if P.lift then
+		-- (one of client/FxLift's: bolder, and longer in sight. A straight line never past a stud, that would be a
+		-- strip; one that bows and runs out to a point may be broad at its root)
+		local broad = if o.bend and o.bend.Magnitude > 0.05 and min(w0, w1) < 0.6 then 5.5 else 0.95
+		w0, w1 = max(w0, min(if w0 > w1 then broad else 0.95, w0 * P.lift)), max(w1, min(if w1 > w0 then broad else 0.95, w1 * P.lift))
+		life *= P.stay
 	end
 	later(o.t0, function()
 		local l = takeLine(P)
