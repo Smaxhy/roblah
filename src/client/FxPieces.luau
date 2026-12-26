@@ -1675,6 +1675,8 @@ function FxPieces.beam(P: any, a: Vector3, b: Vector3, w: number, o: any?)
 		tube(w * 0.34, WHITE:Lerp(P.hot, 0.2), 0, nil, 0.8)
 		tube(w * 0.62, P.hot, 0.45, nil, 1)
 		tube(w, P.hue, 0.62, nil, 1)
+		-- (where it went stays a moment: a beam gone in a quarter of a second was missed by the eye)
+		line(P, a, b, clamp(w * 0.5, 0.35, 0.95), clamp(w * 0.3, 0.25, 0.7), hold + 0.55, { color = P.hue, color1 = P.hue:Lerp(P.deep, 0.4), tr = 0.15, linger = true, bright = 2.2 })
 		if not P.low then
 			for i = 1, count(P, o.wind or 5, 2) do
 				local a0 = i * 2.1
@@ -1693,6 +1695,11 @@ function FxPieces.wave(P: any, from: Vector3, dir: Vector3, len: number, w: numb
 	local stone, mat = Bl.surface(from)
 	local n = count(P, o.n or clamp(floor(len / 2.6), 4, 14), 4)
 	local speed = o.speed or 70
+	-- (the way it runs, lit along the floor: both its edges)
+	for _, k in { -1, 1 } do
+		local g = onFloor(P, from + d * 1.5 + side * k * w * 0.42, 0.12)
+		line(P, g, g + d * (len - 1.5), 0.5, 0.18, len / speed + 0.5, { t0 = o.t0, grow = true, linger = true, color = P.hue, color1 = P.hot, tr = 0.1, bright = 2.4 })
+	end
 	for i = 1, n do
 		local at = onFloor(P, from + d * len * i / n + side * ((i % 2) * 2 - 1) * w * 0.12, 0)
 		local h = (o.h or 2.2) * (0.6 + 0.6 * i / n)
@@ -1744,6 +1751,8 @@ function FxPieces.airBlade(P: any, from: Vector3, to: Vector3, w: number, o: any
 			p.Transparency = 0.1 + 0.9 * shut
 		end)
 	end
+	-- (and the air it cut, closing behind it)
+	line(P, from, to, min(0.5, w * 0.1), min(0.95, w * 0.22), time + 0.42, { grow = true, linger = true, color = P.hue, color1 = P.hot, tr = 0.2, bright = 2.2 })
 	local s = spr("streak")
 	if s and not P.low then
 		s.burst("streak", from + d * way.Magnitude * 0.5, count(P, 5), { dir = d, spread = 0.12, speed = { 30, 60 }, drag = 4, align = true, aspect = 0.1, size = w * 0.5, lifeRange = { 0.12, 0.24 }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = P.core, bright = lit(1.5) })
