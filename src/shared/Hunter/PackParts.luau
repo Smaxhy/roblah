@@ -26,7 +26,8 @@
 
 	EACH PART IS ASKED FOR ONCE AND KEPT. A request that fails is tried twice more; then the part is
 	`settled` without its text, whoever wanted it stays as it was seen, and it may be asked for
-	again a minute later. ON A SLOW LINE the requests get smaller (about half a second each), so what
+	again a minute later (YOU: 15 s; and as soon as the server has answered anything since: one that has
+	only just started may keep everybody waiting). ON A SLOW LINE the requests get smaller (about half a second each), so what
 	happens in the game isn't held up behind a model.
 ]]
 local PackParts = {}
@@ -36,12 +37,13 @@ PackParts.TRIES = 3
 PackParts.PAUSE = { 1, 4 } -- seconds before the second and the third try
 PackParts.TIMEOUT = 10 -- seconds a request may take
 PackParts.AGAIN = 60 -- seconds before what couldn't come may be asked for again
+PackParts.AGAIN_YOU = 15 -- (your own body and clothes)
 PackParts.FLIGHTS = 2 -- requests on their way at once
 PackParts.ROWS = 64 -- parts in one request (server/ModelParts takes no more)
 PackParts.LEAST, PackParts.START, PackParts.MOST = 16_000, 64_000, 200_000 -- bytes asked for at once
 PackParts.stats = { asked = 0, got = 0, bytes = 0, failed = 0, gone = 0, seconds = 0, target = PackParts.START }
 
-type Part = { pack: string, mod: string, key: string, size: number, level: number, state: string, tries: number, text: string?, at: number }
+type Part = { pack: string, mod: string, key: string, size: number, level: number, state: string, tries: number, text: string?, at: number, none: boolean? }
 local parts: { [string]: Part } = {} -- state: "queued", "sent", "here", "gone"
 local queues: { { list: { Part }, at: number } } = {}
 for level = 1, 3 do
@@ -49,6 +51,7 @@ for level = 1, 3 do
 end
 local flights = 0
 local holdUntil = 0
+local answeredAt = -math.huge -- (when the server last answered)
 local pumping = false
 
 local function id(pack: string, mod: string, key: string): string
@@ -65,9 +68,8 @@ end
 -- the way to the server (the tests put their own in)
 local remote: any = nil
 function PackParts.invoke(rows: { { string } }): any
-	if remote == nil then
-		remote = (script.Parent :: any):WaitForChild(PackParts.REMOTE, 10) or false
-	end
+	-- (not there yet: looked for again the next time, never given up for good)
+	remote = remote or (script.Parent :: any):WaitForChild(PackParts.REMOTE, PackParts.TIMEOUT)
 	if not remote then
 		error("no " .. PackParts.REMOTE, 0)
 	end
@@ -160,7 +162,7 @@ local function send(batch: { Part })
 				if text == true or later then
 					enqueue(p) -- (more than one answer holds)
 				elseif text == false then
-					p.state, p.at = "gone", os.clock() -- (there's no such part)
+					p.state, p.at, p.none = "gone", os.clock(), true -- (there's no such part)
 					PackParts.stats.gone += 1
 				end
 			end
@@ -174,6 +176,9 @@ local function send(batch: { Part })
 			local ok, reply = pcall(PackParts.invoke, rows)
 			local good = ok and (type(reply) == "table" or reply == "later")
 			local bytes = if good then answered(reply) else 0
+			if good then
+				answeredAt = os.clock()
+			end
 			if over then
 				return
 			end
@@ -231,7 +236,7 @@ local function ask(pack: string, mod: string, key: string, size: number?, level:
 		p = { pack = pack, mod = mod, key = key, size = (size or 8000) * 1.25, level = level, state = "queued", tries = 0, text = nil, at = 0 }
 		parts[k] = p
 		enqueue(p)
-	elseif p.state == "gone" and os.clock() - p.at >= PackParts.AGAIN then
+	elseif p.state == "gone" and (os.clock() - p.at >= (if level == PackParts.YOU then PackParts.AGAIN_YOU else PackParts.AGAIN) or (answeredAt > p.at and not p.none)) then
 		p.tries, p.level = 0, level
 		enqueue(p)
 	elseif level < p.level then

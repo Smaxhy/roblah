@@ -9,6 +9,10 @@
 	4. a request that fails: twice more, then it's over for a while, and nothing breaks
 	5. the readers (Garb, MonsterKit, the pictures) get the same meshes this way
 	6. a monster met before its model is here is a shadow in a mist: never plain blocks, never unseen
+	7. a server that has only just started (src/Install.server run for real): whoever joins finds the
+	   way to ask, with every pack's answers, in the same moment as the game itself; and a client that
+	   starts before it, or whose first asks came to nothing, asks again (your own figure standing there
+	   meanwhile, and dressed after: tests/whole_body_check, "a server that has only just started")
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -42,6 +46,10 @@ local function inst(class: string, name: string): any
 				rawset(self, "up", v)
 				if v then
 					table.insert(v.kids, self)
+					local added = rawget(v, "added")
+					if added then
+						added(self)
+					end
 				end
 			else
 				rawset(self, k, v)
@@ -70,25 +78,56 @@ function Inst.GetAttribute(self: any, k: string): any
 	return self.attrs[k]
 end
 
-print("1. what goes with the game")
-local before, after = 0, 0
-local shared, hunter = inst("Folder", "LifeSim"), inst("Folder", "Hunter")
-hunter.Parent = shared
-local sizes: { [any]: number } = {}
-for _, name in PACKS do
-	local index = inst("ModuleScript", name)
-	index.Parent = hunter
-	index.path = H .. name .. "/init"
-	sizes[index] = #fs.readFile(H .. name .. "/init.luau")
-	for _, f in fs.readDir(H .. name) do
-		if f ~= "init.luau" and string.sub(f, -5) == ".luau" then
-			local m = inst("ModuleScript", string.sub(f, 1, -6))
-			m.path = H .. name .. "/" .. m.Name
-			m.Parent = index
-			sizes[m] = #fs.readFile(H .. name .. "/" .. f)
+function Inst.GetDescendants(self: any): { any }
+	local out = {}
+	for _, k in self.kids do
+		table.insert(out, k)
+		for _, d in k:GetDescendants() do
+			table.insert(out, d)
 		end
 	end
+	return out
 end
+function Inst.WaitForChild(self: any, name: string): any
+	return self:FindFirstChild(name) or error("Infinite yield: " .. name, 2)
+end
+function Inst.IsDescendantOf(self: any, o: any): boolean
+	local a = self.Parent
+	while a and a ~= o do
+		a = a.Parent
+	end
+	return a ~= nil
+end
+function Inst.GetFullName(self: any): string
+	return self.Name
+end
+function Inst.Clone(self: any): any
+	return inst(self.ClassName, self.Name)
+end
+
+print("1. what goes with the game")
+local before, after = 0, 0
+local sizes: { [any]: number } = {}
+local function fresh(called: string): (any, any)
+	local shared, hunter = inst("Folder", called), inst("Folder", "Hunter")
+	hunter.Parent = shared
+	for _, name in PACKS do
+		local index = inst("ModuleScript", name)
+		index.Parent = hunter
+		index.path = H .. name .. "/init"
+		sizes[index] = #fs.readFile(H .. name .. "/init.luau")
+		for _, f in fs.readDir(H .. name) do
+			if f ~= "init.luau" and string.sub(f, -5) == ".luau" then
+				local m = inst("ModuleScript", string.sub(f, 1, -6))
+				m.path = H .. name .. "/" .. m.Name
+				m.Parent = index
+				sizes[m] = #fs.readFile(H .. name .. "/" .. f)
+			end
+		end
+	end
+	return shared, hunter
+end
+local shared, hunter = fresh("LifeSim")
 for _, n in sizes do
 	before += n
 end
@@ -285,6 +324,112 @@ do
 	model.Parent = nil
 	task.wait(0.2)
 	check(arm.Color == own, "and has its own colours back after")
+end
+
+print("7. a server that has only just started")
+do
+	local luau = require("@lune/luau")
+	local function run(path: string, env: any): any
+		return (luau.load(fs.readFile(path), { debugName = path, environment = setmetatable(env, { __index = getfenv() }) } :: any) :: any)()
+	end
+	-- (one part of each pack the server keeps)
+	local one: { any } = { { "GarbPack", rows[1][2], rows[1][3] } }
+	for _, name in ModelParts.PACKS do
+		if name ~= "GarbPack" then
+			for _, m in (sharedNode.Hunter :: any)[name]:GetChildren() do
+				if ModelParts.isData(m.Name) then
+					table.insert(one, { name, m.Name, (next(realRequire(m))) })
+					break
+				end
+			end
+		end
+	end
+	local kit, scripts, rs = inst("Folder", "LifeSimKit"), inst("ServerScriptService", "ServerScriptService"), inst("ReplicatedStorage", "ReplicatedStorage")
+	kit.Parent = scripts
+	local its = fresh("Shared")
+	its.Parent = kit
+	inst("ModuleScript", "Config").Parent = its
+	local server = inst("ModuleScript", "Server")
+	server.Parent = kit
+	inst("ModuleScript", "ModelParts").Parent = server
+	inst("LocalScript", "Client").Parent = kit
+	local gui = inst("PlayerGui", "PlayerGui")
+	local joined = inst("Player", "Joined") -- (there before the server's first script ran)
+	gui.Parent = joined
+	local way, all, pieces, begun, given = false, 0, false, false, nil
+	rs.added = function(child: any)
+		-- the moment the game's shared half can be seen by anybody: nothing else of the server has run
+		local remote = child:FindFirstChild("Hunter"):FindFirstChild("ModelParts")
+		way = remote ~= nil and type(rawget(remote, "OnServerInvoke")) == "function" and not begun
+		local got = if way then remote.OnServerInvoke(joined, one) else {}
+		for _, t in got do
+			all += if type(t) == "string" and #t > 0 then 1 else 0
+		end
+		pieces = child:GetAttribute("Pieces") == #child:GetDescendants()
+	end
+	gui.added = function(child: any)
+		given = rs:FindFirstChild("LifeSim") ~= nil and not begun
+	end
+	local services = { ReplicatedStorage = rs, ServerScriptService = scripts, ServerStorage = storage, Players = { GetPlayers = function()
+		return { joined }
+	end, PlayerAdded = { Connect = function() end } } }
+	run("src/Install.server.luau", {
+		script = { Parent = kit }, task = task, warn = print, Instance = { new = function(c: string)
+			return inst(c, c)
+		end },
+		game = { GetService = function(_, s: string)
+			return services[s]
+		end },
+		require = function(m: any)
+			if m.Name == "ModelParts" then
+				return ModelParts
+			elseif m.Name == "Config" then
+				return {}
+			end
+			return { start = function()
+				begun = true
+			end }
+		end,
+	})
+	check(way, "the way to ask comes with the game itself, before anything else of the server has started")
+	check(all == #ModelParts.PACKS, "and its first answer has the text, of every pack", all)
+	check(pieces, "it is counted among the pieces a player's game waits for before it starts (client/init.client)")
+	check(given == true and begun, "whoever was there first gets their screens after that")
+
+	-- a client that begins all the same before the way to ask has arrived
+	local late: any = nil
+	local looks = 0
+	local home = { WaitForChild = function(_, name: string)
+		looks += 1
+		return if late and name == "ModelParts" then late else nil
+	end }
+	local Q = { Name = "Q" }
+	local function answers(): any
+		return { InvokeServer = function(_, list: any)
+			leaving(Q)
+			return ModelParts.answer(Q, list)
+		end }
+	end
+	local function client(): any
+		local P2 = run("src/shared/Hunter/PackParts.luau", { script = { Parent = home }, task = task, os = os })
+		P2.PAUSE = { 0.05, 0.05 }
+		return P2
+	end
+	local a = client()
+	task.delay(0.07, function()
+		late = answers()
+	end)
+	check(type(a.text("GarbPack", rows[1][2], rows[1][3], want[1], a.YOU)) == "string" and looks >= 2, "not there yet: it's looked for again, and the text comes", looks)
+	-- three tries came to nothing: over for now, but not for good
+	late = nil
+	local b = client()
+	b.AGAIN_YOU = 0.3
+	check(b.text("GarbPack", rows[1][2], rows[1][3], want[1], b.YOU) == nil and b.text("GarbPack", rows[2][2], rows[2][3], want[2], b.LATER) == nil, "no server at all: over for now")
+	late = answers()
+	check(b.text("GarbPack", rows[1][2], rows[1][3], want[1], b.YOU) == nil, "not asked again at once")
+	task.wait(0.35)
+	check(type(b.text("GarbPack", rows[1][2], rows[1][3], want[1], b.YOU)) == "string", "yours is asked for again soon (15 s in the game), and comes")
+	check(type(b.text("GarbPack", rows[2][2], rows[2][3], want[2], b.LATER)) == "string", "and the server has answered since: everybody else's too, without the minute's wait")
 end
 
 print(if failures == 0 then "\nThe models' data comes when it's needed." else string.format("\n%d failure(s)", failures))

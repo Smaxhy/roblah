@@ -6,7 +6,8 @@
 	and the face must show in some form (a mesh, a joined mesh or a stand-in); a gap may last 0.4 s for
 	a limb, 1.2 s for the hair and the face. And with nothing failing, no stand-in ever shows.
 	With the clothes' data at the server (MODELS=asked, MODELS=lost: tests/loader): whoever is near
-	enough for the clothes in full waits for them in the finer simple shape, not the street's.
+	enough for the clothes in full waits for them in the finer simple shape, not the street's. And in
+	every mode: a server that has only just started, and what your own figure wears until it answers.
 ]]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -191,6 +192,15 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 	})
 	Loader.clear()
 	local shared2 = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+	if o.server then
+		-- (o.server(second): does the server answer an ask made now? It may wait first)
+		local Parts = Loader.require(shared2.Hunter.PackParts)
+		local answer = Parts.invoke
+		Parts.invoke = function(list)
+			if not o.server(clock, wait1, function() return clock end) then error("no answer", 0) end
+			return answer(list)
+		end
+	end
 	local Garb = Loader.require(shared2.Hunter.Garb)
 	local C = Loader.require(shared2.Hunter.GarbClient)
 	Garb.startClient()
@@ -329,6 +339,35 @@ for seed = 1, 6 do
 end
 for _, n in { 3, 12, 40, 90 } do
 	run("the memory is used up after " .. n .. " meshes", function(k) return k <= n end)
+end
+-- a server that has only just started: whoever joins asks for their clothes at once, and it is still busy.
+-- Your own figure (person 1) is in the finer simple shape until it answers, and then in full
+do
+	local was = Loader.asked
+	Loader.asked = "asked"
+	local function late(name: string, server: any, from: number, by: number)
+		local plain, rough, full, bare = 0, 0, nil, false
+		run("a server that has only just started, " .. name, function() return true end, { frames = (by + 5) * 60, server = server, each = function(f, people, C)
+			local fig = C.figs[people[1]]
+			bare = bare or C.failed == true
+			rough = if fig and fig.shown == 2 then rough + 1 / 60 else 0
+			plain = math.max(plain, rough)
+			if fig and fig.shown == 0 and not full then full = f / 60 end
+		end })
+		check(not bare and plain < 1 and full ~= nil and full >= from and full <= by, string.format("your own figure: %s (%d s at most), never plain, in the street's rough shape for %.2f s at most", if full then string.format("in full after %.1f s", full) else "never in full", by, plain))
+	end
+	late("8 s until its first answer", function(_, wait1, now)
+		while now() < 8 do wait1() end
+		return true
+	end, 8, 12)
+	late("nothing at all for 45 s", function(at, wait1, now)
+		if at < 45 then
+			while now() < at + 60 do wait1() end -- (an ask that is never answered)
+			return false
+		end
+		return true
+	end, 45, 75)
+	Loader.asked = was
 end
 -- (drawn, then taken away: the engine lets content go when it's short)
 do

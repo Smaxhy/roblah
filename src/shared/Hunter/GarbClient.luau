@@ -51,6 +51,7 @@ C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
 C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
 C.AGAIN = { 2, 4, 8, 15, 30, 60 } -- (seconds before a mesh that failed is tried again)
 C.NO_DATA = 30 -- (seconds before a mesh whose data didn't come is asked for again)
+C.NO_DATA_YOU = 5 -- (your own figure's, and whoever is in a picture on the screen)
 C.CASUAL = 160 -- meshes kept made that only small pictures have shown (UI/LookPics: a list of haircuts)
 C.KEEP = 48 -- far figures kept made after nobody wears them
 C.FULL_SHARE, C.MID_SHARE, C.MID = 1 / 7, 1 / 4, 2.4
@@ -241,7 +242,7 @@ local function template(mesh: string, tint: string?, base: Color3?, level: numbe
 	local okData, here = pcall(Garb.fetch, mesh, level)
 	if not okData or not here then
 		templates[key] = false
-		missed[key] = { n = 0, at = os.clock() + C.NO_DATA, data = true }
+		missed[key] = { n = 0, at = os.clock() + (if level == 1 then C.NO_DATA_YOU else C.NO_DATA), data = true }
 		return nil
 	end
 	local ok, part = pcall(make, function(em)
@@ -695,7 +696,7 @@ local function showFull(fig: any): boolean
 				break
 			end
 		end
-		fig.hold = os.clock() + C.NO_DATA
+		fig.hold = os.clock() + (if fig.always then C.NO_DATA_YOU else C.NO_DATA)
 		return false
 	end
 	dropFar(fig)
