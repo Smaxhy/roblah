@@ -844,8 +844,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 				together = id == "together"
 				draw()
 			end })
-			Kit.section(list, "HOW HARD", 2)
 			local diffs = env.difficulties or {}
+			if #diffs > 0 then
+				Kit.section(list, "HOW HARD", 2) -- (never a heading over nothing)
+			end
 			chosenDiff = chosenDiff or (diffs[1] and diffs[1].id)
 			for i, d in diffs do
 				local line = string.match(d.desc or "", "^(.-[%.!?])%s") or d.desc
