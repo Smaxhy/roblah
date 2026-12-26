@@ -376,6 +376,107 @@ if want(5) then
 	check(att("UpForm") == nil and F.of(session) == nil, "another class ends it")
 end
 
+-- ONE FIGHT against a boss of an S Gate, `LONG` seconds, by a Hunter who never stops: what it lost, and when
+-- it fell (nil: it stood). `form`: with a full gauge at the start of it, taken two seconds in
+local V3 = env.roblox.Vector3.new
+local function fight(class: string, sub: string?, up: number, LONG: number, form: boolean): (number, number?)
+	be(sub, class, up)
+	local m = foe()
+	m.boss = true
+	full()
+	F.gauge(session, if form then 100 else 0)
+	local seen, done = #env.serverLog.all, 0
+	local first = seen + 1
+	local t, cools = 0, PW.playHelpers.cools[player] or {}
+	table.clear(cools) -- (nothing rests from the fight before)
+	local log, logT = "", 10
+	-- (two moves, the form, the ultimate, then the dear R. An ultimate asks half a bar: a Hunter who
+	-- starts with all three others doesn't see that much again, and never casts it)
+	local next = { Q = 0.4, E = 1.2, G = 2.4, R = 3.4 }
+	local tried = false
+	-- (TRACE=1: how much of it was plain blows, and how much each move did, by the last one cast)
+	local by: { [string]: number }, casts: { [string]: number } = {}, {}
+	local onHurt = PW.plays.onHurt
+	if process.env.TRACE then
+		function PW.plays.onHurt(who: any, it: any, amount: number, basic: boolean)
+			local key = "blows"
+			if not basic then
+				for k = #env.serverLog.all, first, -1 do
+					local e = env.serverLog.all[k]
+					if e.fx == "ability" then
+						key = e.ability
+						break
+					end
+				end
+			end
+			by[key] = (by[key] or 0) + amount
+			return onHurt(who, it, amount, basic)
+		end
+	end
+	local fell: number? = nil
+	while t < LONG do
+		hum.Health = hum.MaxHealth
+		-- (it walks back to its foe and looks at it, as anybody would: a move that throws one of
+		-- the two across the street would else end the fight)
+		local aim = AIM
+		local it = m.model and m.model.PrimaryPart
+		if it then
+			local off = V3(it.Position.X - root.Position.X, 0, it.Position.Z - root.Position.Z)
+			local far = off.Magnitude
+			if far > 0.5 then
+				-- (a Ranger keeps the distance their class's own way asks for, Hunter/ClassWays:
+				-- anywhere from 20 studs to well inside a bow's 86; walking costs a marksman their aim)
+				local least, most = if class == "ranger" then 20 else 0, if class == "ranger" then 60 else 7
+				local step = if far > most then math.min(far - most + 1, 7) elseif far < least then -math.min(least + 2 - far, 7) else 0
+				local at = root.Position + off.Unit * step
+				at = V3(at.X, 4, at.Z)
+				root.CFrame = env.roblox.CFrame.lookAt(at, at + off.Unit)
+			end
+			aim = { it.Position.X, 4, it.Position.Z }
+		end
+		if form and not tried and t >= 1.8 then
+			tried = z().ok
+		end
+		-- (blows, and a move when it's likely to be ready: a press that can't be paid for lets go
+		-- of the blow being drawn, init's Str.feint, so nobody hammers an empty key here)
+		send(player, "attack", { aim = aim })
+		for slot, at in next do
+			if t >= at and not string.find(process.env.SKIP or "", slot, 1, true) then -- (SKIP=E: without that key, to see what it is worth)
+				local was = cools[slot]
+				send(player, "skill", { slot = slot, aim = aim })
+				cools = PW.playHelpers.cools[player] or {}
+				next[slot] = t + (if cools[slot] ~= was then 1.1 else 2.5)
+			end
+		end
+		tick(0.3)
+		t += 0.3
+		done += dealt(seen + 1)
+		seen = #env.serverLog.all
+		if t >= logT then
+			logT += 10
+			local mp = PW.playHelpers.mana(player)
+			log ..= string.format(" %.0fk/%.0f%%", done / 1000, 100 * mp.cur / mp.max)
+		end
+		if done >= HEALTH and not fell then
+			fell = t
+		end
+	end
+	PW.plays.onHurt = onHurt
+	if process.env.TRACE then
+		for i = first, #env.serverLog.all do
+			local e = env.serverLog.all[i]
+			if e.fx == "ability" then
+				casts[e.ability] = (casts[e.ability] or 0) + 1
+			end
+		end
+		print((if form then "with   " else "without") .. log)
+		for id, amount in by do
+			print(string.format("        %-34s x%-3d %4.0f%%  (%.0fk)", id, casts[id] or 0, amount / HEALTH * 100, amount / 1000))
+		end
+	end
+	return done, fell
+end
+
 print("6. a boss of their own rank, with a form and without")
 if want(6) then
 	local ONLY, TIER, TIMES = process.args[2], tonumber(process.args[3]), tonumber(process.args[4]) or 3
@@ -388,81 +489,6 @@ if want(6) then
 			-- so long is fought each time, whatever has fallen by then. The measure is when the boss falls;
 			-- one that still stands at the end falls when the same pace would have done it
 			local LONG = if up == 3 then 45 else 60
-			local V3 = env.roblox.Vector3.new
-			local function fight(form: boolean): (number, number?)
-				be(sub, class, up)
-				local m = foe()
-				m.boss = true
-				full()
-				F.gauge(session, if form then 100 else 0)
-				local seen, done = #env.serverLog.all, 0
-				local first = seen + 1
-				local t, cools = 0, PW.playHelpers.cools[player] or {}
-				table.clear(cools) -- (nothing rests from the fight before)
-				local log, logT = "", 10
-				local next = { Q = 0.4, E = 1.2, R = 2, G = 3.2 }
-				local tried = false
-				local fell: number? = nil
-				while t < LONG do
-					hum.Health = hum.MaxHealth
-					-- (it walks back to its foe and looks at it, as anybody would: a move that throws one of
-					-- the two across the street would else end the fight)
-					local aim = AIM
-					local it = m.model and m.model.PrimaryPart
-					if it then
-						local off = V3(it.Position.X - root.Position.X, 0, it.Position.Z - root.Position.Z)
-						local far = off.Magnitude
-						if far > 0.5 then
-							local at = root.Position + (if far > 7 then off.Unit * math.min(far - 6, 7) else V3(0, 0, 0))
-							at = V3(at.X, 4, at.Z)
-							root.CFrame = env.roblox.CFrame.lookAt(at, at + off.Unit)
-						end
-						aim = { it.Position.X, 4, it.Position.Z }
-					end
-					if form and not tried and t >= 2 then
-						tried = z().ok
-					end
-					-- (blows, and a move when it's likely to be ready: a press that can't be paid for lets go
-					-- of the blow being drawn, init's Str.feint, so nobody hammers an empty key here)
-					send(player, "attack", { aim = aim })
-					for slot, at in next do
-						if t >= at then
-							local was = cools[slot]
-							send(player, "skill", { slot = slot, aim = aim })
-							cools = PW.playHelpers.cools[player] or {}
-							next[slot] = t + (if cools[slot] ~= was then 1.1 else 2.5)
-						end
-					end
-					tick(0.3)
-					t += 0.3
-					done += dealt(seen + 1)
-					seen = #env.serverLog.all
-					if t >= logT then
-						logT += 10
-						local mp = PW.playHelpers.mana(player)
-						log ..= string.format(" %.0fk/%.0f%%", done / 1000, 100 * mp.cur / mp.max)
-					end
-					if done >= HEALTH and not fell then
-						fell = t
-					end
-				end
-				if process.env.TRACE then
-					print((if form then "with   " else "without") .. log)
-					local casts: { [string]: number } = {}
-					for i = first, #env.serverLog.all do
-						local e = env.serverLog.all[i]
-						if e.fx == "ability" then
-							casts[e.ability] = (casts[e.ability] or 0) + 1
-						elseif e.fx == "attack" or e.fx == "swing" then
-							casts[e.fx] = (casts[e.fx] or 0) + 1
-						end
-					end
-					for id, n in casts do
-						print("        with " .. id .. " x" .. n)
-					end
-				end
-				return done, fell
-			end
 			-- (the middle one of each, so that one unlucky fight, out of MP or out of reach, says nothing)
 			local xs, ys, each = {}, {}, ""
 			-- (and where the fights of one kind are far apart, four more of each before it is judged)
@@ -474,8 +500,8 @@ if want(6) then
 				i += 1
 				local fx, fy
 				local dx, dy
-				dx, fx = fight(false)
-				dy, fy = fight(true)
+				dx, fx = fight(class, sub, up, LONG, false)
+				dy, fy = fight(class, sub, up, LONG, true)
 				xs[i], ys[i] = fx or LONG * HEALTH / math.max(1, dx), fy or LONG * HEALTH / math.max(1, dy)
 				each ..= string.format(" %.0f/%.0f (%.0f/%.0f%%)", xs[i], ys[i], dx / HEALTH * 100, dy / HEALTH * 100)
 				if i == TIMES and TIMES >= 3 and (apart(xs) or apart(ys)) then
@@ -721,6 +747,46 @@ if want(10) then
 			print(string.format("          %-9s %-3s %.0f%% of %d s in the form, %d times, %.0f s each", class, Forms.TIERS[up].mark, share[up] * 100, LONG, takes, longest))
 			check(longest == 0 or math.abs(longest - time - Forms.COMING.burst) < 1, class .. " " .. Forms.TIERS[up].mark .. ": it lasts all of its " .. time .. " s", longest)
 			check(takes >= 1 and share[up] < 0.45, class .. " " .. Forms.TIERS[up].mark .. ": less than half of the fight is in it", share[up])
+		end
+	end
+end
+
+print("11. no rung of the ladder is slower than the one under it (no form)")
+if want(11) then
+	-- the same boss, the same hands, no form: an upgrade that makes them slower is none
+	local ONLY, FROM, TIMES = process.args[2], tonumber(process.args[3]) or 0, tonumber(process.args[4]) or 3
+	-- ("subs": all eighteen paths, not one a class, from S+, since an S-rank has none; or one path's name)
+	local paths: { { string } } = {}
+	for _, class in CLASSES do
+		if ONLY == "subs" then
+			FROM = math.max(FROM, 1)
+			for _, s in Subs.byClass[class] do
+				table.insert(paths, { class, s.id })
+			end
+		elseif ONLY and Subs.byId[ONLY] then
+			if Subs.byId[ONLY].class == class then
+				table.insert(paths, { class, ONLY })
+			end
+		elseif not ONLY or ONLY == "all" or string.find("," .. ONLY .. ",", "," .. class .. ",", 1, true) then
+			table.insert(paths, { class, SUBOF[class] })
+		end
+	end
+	for _, path in paths do
+		local class, sub = path[1], path[2]
+		local took = {}
+		for up = FROM, 3 do
+			local LONG = if up == 0 then 80 else 65
+			local l = {}
+			for i = 1, TIMES do
+				local done, fell = fight(class, if up == 0 then nil else sub, up, LONG, false)
+				l[i] = fell or LONG * HEALTH / math.max(1, done)
+			end
+			table.sort(l)
+			took[up] = l[math.ceil(TIMES / 2)]
+			print(string.format("          %-9s %-13s %-4s %3.0f s  (%s)", class, sub, Forms.TIERS[up].mark, took[up], (string.gsub(table.concat(l, " "), "(%d+)%.%d+", "%1"))))
+			if up > FROM then
+				check(took[up] <= took[up - 1], class .. (if sub ~= SUBOF[class] then ", " .. sub else "") .. ": " .. Forms.TIERS[up].mark .. " is no slower than " .. Forms.TIERS[up - 1].mark, took[up] / took[up - 1])
+			end
 		end
 	end
 end

@@ -7,6 +7,7 @@ return function(T: any): any
 	local V = Vector3.new
 	local K: any = { moves = {}, crown = {} }
 	local STEADY, CLOSE, LOSES = 50, 11, 14
+	local LEAP, FAR = 14, 54 -- (studs: the least a leap back is, and how far from the foe it ends)
 
 	function K.new(st: any)
 		st.aim, st.keepUntil, st.pinned = 0, 0, nil
@@ -97,7 +98,11 @@ return function(T: any): any
 	function K.moves.leap(c: any, ab: any, st: any)
 		local aimed, pos, look = st.aim, c.root.Position, T.toward(c, 60)
 		local back = -look
-		local dest = pos + back * H.clearDistance(pos, back, ab.range)
+		-- (back to where a bow still reaches: a high rank's leap is 120 studs long, and from there nobody shoots)
+		local m = T.pick(c, 60)
+		local mp = m and H.monsterPos(m)
+		local gap = if mp then V(mp.X - pos.X, 0, mp.Z - pos.Z).Magnitude else 0
+		local dest = pos + back * H.clearDistance(pos, back, math.min(ab.range, math.max(LEAP, FAR - gap)))
 		c.ch:PivotTo(CFrame.lookAt(dest, dest + look))
 		T.safe(c, 0.4)
 		c.say("leap", { at = pos, to = dest, dir = look })
@@ -120,7 +125,7 @@ return function(T: any): any
 		local f = full(st)
 		local r = ab.radius * (1 - 0.3 * f)
 		c.say("up", { at = c.root.Position, to = at, radius = r, time = ab.delay })
-		take(st, 40)
+		take(st, 20)
 		for k = 0, 2 do
 			c.after(ab.delay + k * 0.22, function()
 				c.all(H.monstersIn(at, r), (0.75 + 0.35 * f) / 3, at, k > 0)

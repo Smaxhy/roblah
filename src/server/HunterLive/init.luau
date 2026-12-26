@@ -851,9 +851,9 @@ function HunterLive.install(S)
 				faster += b - 1
 			end
 			more += if PW.perk(session, "mana") then 0.1 else 0 -- (Deep Breath: Hunter/Milestones)
-			more += if Up then Up.body(session).pool - 1 else 0 -- (a class upgrade's deeper pool)
 			faster += WeaponBuffs.passive(buffOf(life)).manaRegen - 1 -- (a weapon whose buff brings MP back)
-			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) + 0.5))
+			-- (a class upgrade's deeper pool is on top of all of that: it pays for its dearer moves, Hunter/Ladder)
+			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) * (if Up then Up.body(session).pool else 1) + 0.5))
 			faster = if faster > 0 then Scaling.soft(faster, 0.3, 0.35) else faster
 		end
 		-- (slower while casting: server/HunterLive/Ways)

@@ -22,9 +22,9 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, mp = 0.35, by = { fighter = 1.78, mage = 1.3, tanker = 1.7, ranger = 1.4, healer = 1.5 } },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.3, ranger = 1.5, healer = 1.2, assassin = 1.3 } },
-	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.08, mage = 1.1, ranger = 1.3 } },
+	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, mp = 0.35, by = { fighter = 1.78, mage = 1.25, tanker = 1.75, ranger = 1.2, healer = 1.55, assassin = 1.62 } },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.15, ranger = 1.4, healer = 1.23, assassin = 1.28, tanker = 1.38 } },
+	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.2, assassin = 1.08, mage = 1.2, ranger = 1.35 } },
 	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.4, mage = 1.15, assassin = 1.2 } },
 }
 -- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
@@ -42,11 +42,11 @@ Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knoc
 Forms.WOKE = 5 -- (seconds after they grow into one: the rank's own moment first, then this)
 -- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
 -- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
-Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
+Forms.RULE_BY = { [0] = 1, 1, 1.2, 1.5 }
 Forms.RULE = {
 	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
 	mage = { line = "Every move strikes again and leaps on", worth = 0.55, second = 0.55, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
-	assassin = { line = "A dash cuts. A kill gives it back", worth = 0.9, width = 5, wait = 0.16 },
+	assassin = { line = "A dash cuts. A kill gives it back", worth = 0.7, width = 5, wait = 0.16 },
 	tanker = { line = "Your guard covers everyone near you", worth = 0.8, range = 13, wait = 0.24, shield = 26, guard = 0.7 },
 	ranger = { line = "Every hit goes on into two more", worth = 0.45, alone = 0.7, n = 2, leap = 26, wait = 0.14, gap = 0.3 },
 	healer = { line = "Every hit on a foe mends everyone near", heal = 0.012, range = 32, gap = 0.4 },
