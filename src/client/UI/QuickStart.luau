@@ -37,6 +37,7 @@ local Tip = require(script.Parent.Tip)
 local RigView = require(script.Parent.RigView)
 local BirthSteps = require(script.Parent.BirthSteps)
 local Alerts = require(script.Parent.Alerts)
+local ClassGlance = require(script.Parent.ClassGlance)
 local LookPics = require(script.Parent.LookPics) :: any -- (a picture for every option of the look)
 
 local Avatar = AvatarView.Avatar
@@ -1110,8 +1111,18 @@ function QuickStart.new(ctx, parent: Instance)
 			local hunter = Theme.isHunter()
 			local cell = if hunter then UDim2.new(if wide then 1 / 2 else 1, if wide then -4 else 0, 0, 70) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
 			local g = grid(order, cell)
+			-- (under them, once one is picked: what it lives by, its first moves, who it can become)
+			local glance: any, glanceAt, shownClass = nil, order + 1, nil
+			order += 1
 			local cards = {}
 			local function paint()
+				if hunter and picked[1] ~= shownClass then
+					shownClass = picked[1]
+					if glance then
+						glance:Destroy()
+					end
+					glance = ClassGlance.draw(options, shownClass, { order = glanceAt, narrow = not wide, zIndex = 2 })
+				end
 				for id, c in cards do
 					local on = table.find(picked, id) ~= nil
 					c.stroke.Color = if on then c.color else (if hunter then c.color:Lerp(C.stroke, 0.6) else C.stroke)
