@@ -2023,6 +2023,13 @@ function Dungeon.install(L: any)
 		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
 			return
 		end
+		-- (a line or a cone somebody marked without saying which way: the way they face. It would hit nobody, and break)
+		if (shape == "line" or shape == "cone") and typeof(opts.dir) ~= "Vector3" then
+			local root = m and m.model and m.model.PrimaryPart
+			local look = if root then root.CFrame.LookVector else Vector3.new(0, 0, -1)
+			opts.dir = if Vector3.new(look.X, 0, look.Z).Magnitude > 0.1 then Vector3.new(look.X, 0, look.Z).Unit else Vector3.new(0, 0, -1)
+			warn(string.format("[Dungeon] a %s marked with no way to go: %s, %s", shape, tostring(opts.motion or opts.source or "a blow"), tostring(m and m.kind)))
+		end
 		teleId += 1
 		local id = teleId
 		inst.teles = inst.teles or {}

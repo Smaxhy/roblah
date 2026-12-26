@@ -162,6 +162,25 @@ function TrialHalls.install(H: any): any
 					end
 				end
 			end
+			-- (kinds that shoot from afar never come near it by themselves: with a Hunter standing in the ring,
+			-- whatever has hung back for a few seconds is drawn into it)
+			local stands = false
+			for _, p in H.playersAt(inst) do
+				stands = stands or flat(p.at, T.spot) <= T.radius
+			end
+			for _, m in room.monsters do
+				local r = H.hpOf(m) > 0 and rootOf(m)
+				if r then
+					if not stands or flat(r.Position, T.spot) <= T.radius - 1.5 then
+						m.trialFar = nil
+					else
+						m.trialFar = m.trialFar or now
+						if now - m.trialFar > 4 then
+							m.lureAt, m.lureUntil = T.spot, now + 0.6
+						end
+					end
+				end
+			end
 			return T.kills >= stage.count, true
 		end,
 		line = function(stage, T)

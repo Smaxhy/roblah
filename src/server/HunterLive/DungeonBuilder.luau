@@ -3877,7 +3877,28 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 			end
 		end
 		if #opts == 0 then
-			return "linear"
+			-- (every hall has a special one beside it: the fork takes the place of the one that matters
+			-- least, a trap corridor before a hoard before a quiet room. A Gate said to fork forks)
+			local COST = { corridor = 1, vault = 2, rest = 4 }
+			local best = math.huge
+			for p = 2, n - 1 do
+				local a, b, me = halls[p - 1], halls[p + 1], halls[p]
+				if not (a.mid or b.mid or me.mid) then
+					local cost = (COST[a.event or ""] or 0) + (COST[b.event or ""] or 0) + (if me.event == "corridor" then 1 else 0)
+					if cost < best then
+						best, opts = cost, { p }
+					end
+				end
+			end
+			if #opts == 0 then
+				return "linear"
+			end
+			local p = opts[1]
+			for q = p - 1, p + 1 do
+				if halls[q].event == "corridor" or (q ~= p and not plain(halls[q])) then
+					halls[q].event = nil
+				end
+			end
 		end
 		local p = opts[math.floor(rand(1, #opts + 0.999))]
 		local room = halls[p]

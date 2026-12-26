@@ -149,11 +149,16 @@ local function designOf(model: Model): any?
 	end
 	if Kit == nil then
 		local ok, mod = pcall(function()
-			return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Hunter.MonsterKit) :: any
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MonsterKit")) :: any
 		end)
 		Kit = if ok and mod then mod else false
 	end
-	return if Kit then Kit.design(id) else nil
+	if not Kit then
+		return nil
+	end
+	-- (one that won't unpack is a monster that moves the plain way, not an error every frame)
+	local ok, d = pcall(Kit.design, id)
+	return if ok then d else nil
 end
 -- ── ITS FEET STAY ON THE FLOOR. A stride that straightens a bent knee, or a crouch of the body its legs
 -- hang from, puts a foot through the ground: a stud or three on a boss. Each leg is followed down to
@@ -262,6 +267,21 @@ function MonsterAnim.rig(model: Model): any?
 		end
 	end
 	if not next(joints) then return nil end
+	-- (some of its joints are still on their way to this player: looked at again in half a second)
+	local short = false
+	if model:GetAttribute("MonsterDesign") then
+		local d = designOf(model)
+		if d then
+			for _, j in d.joints do
+				if not joints[j.name] then
+					short = true
+					break
+				end
+			end
+		else
+			short = true
+		end
+	end
     local legsR, legsL = {}, {}
 	local out: { [number]: number } = {}
 	for k = 1, 8 do
@@ -314,7 +334,26 @@ function MonsterAnim.rig(model: Model): any?
 		specialT = -99,
 		light = root:FindFirstChildOfClass("PointLight"),
 		look = model:GetAttribute("BossLook"),
+		tall = root.Size.Y,
+		short = if short then os.clock() + 0.5 else nil,
+		rigT = os.clock(),
 	}
+end
+-- set up anew (its look came, it was made bigger, its last joints came): what it was doing goes on
+local KEEP = { "phase", "seed", "atkVal", "outVal", "hp", "seen" }
+local function anew(r: any): any
+	local ok, again = pcall(MonsterAnim.rig, r.model)
+	if not ok or not again then
+		return false
+	end
+	for _, k in KEEP do
+		again[k] = r[k]
+	end
+	again.tries = (r.tries or 0) + 1
+	if again.tries >= 5 then
+		again.short = nil
+	end
+	return again
 end
 
 -- what the server says the monster is doing, read each frame (no connections to leak)
@@ -1315,7 +1354,7 @@ local function animate(r: any, dt: number, t: number)
 		jt.Transform = own
 	end
 	-- (one a scene has tipped over isn't standing on its feet)
-	if r.soles[1] and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) then
+	if r.soles[1] and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
 		plant(r)
 	end
 	if stBody then
@@ -2251,6 +2290,23 @@ function MonsterAnim.start(folderName: string?)
 			end)
 		end
 	end)
+	-- (one that goes wrong is left alone for half a second and set up anew: it never stops the others)
+	local said: { [string]: boolean } = {}
+	local function failed(model: Model, why: any)
+		local text = tostring(why)
+		if not said[text] then
+			said[text] = true
+			warn(string.format("[MonsterAnim] %s: %s", model.Name, text))
+		end
+		tracked[model] = false
+		retry[model] = os.clock() + 0.5
+	end
+	local function move(model: Model, r: any, dt: number, t: number)
+		local ok, why = pcall(animate, r, dt, t)
+		if not ok then
+			failed(model, why)
+		end
+	end
 	local human=require(script.Parent.StreetMotion)
     RunService.RenderStepped:Connect(MonsterAnim.stepFx)
     RunService.PreSimulation:Connect(function(dt)
@@ -2270,23 +2326,31 @@ function MonsterAnim.start(folderName: string?)
 					pcall(CA.drive, model, dt, t, eye)
 				end
 			elseif model:IsA("Model") and model:GetAttribute("StreetRig") then
-                human(model,eye,dt,t)
+				local ok, why = pcall(human, model, eye, dt, t)
+				if not ok and not said[tostring(why)] then
+					said[tostring(why)] = true
+					warn(string.format("[MonsterAnim] %s: %s", model.Name, tostring(why)))
+				end
             elseif model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
                 if r==false and t>=(retry[model] or 0) then r=nil end
                 if r and (not r.root.Parent or model.PrimaryPart and model.PrimaryPart~=r.root or r.top[1] and not r.top[1].Parent) then r=nil end -- (or its body was changed under it)
-				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints)
-				if r and r.look ~= model:GetAttribute("BossLook") then
-					local again = MonsterAnim.rig(model)
-					if again then
-						again.phase, again.seed = r.phase, r.seed
-					end
-					r = again or false
+				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints; and
+				-- one that was made bigger since, or whose last joints have come)
+				if r and (r.look ~= model:GetAttribute("BossLook") or (r.short and t >= r.short) or (t - r.rigT > 0.25 and math.abs(r.root.Size.Y - r.tall) > 0.01)) then
+					r = anew(r)
 					tracked[model] = r
+					if not r then
+						retry[model] = t + 0.5
+					end
 				end
 				if r == nil then
-                    if not r then retry[model]=t+.5 end
-					r = MonsterAnim.rig(model) or false
+					retry[model] = t + 0.5
+					local ok, first = pcall(MonsterAnim.rig, model)
+					if not ok then
+						failed(model, first)
+					end
+					r = ok and first or false
 					tracked[model] = r
 					-- a monster that comes into view: most of them let you know
 					if r and math.random() < 0.6 then
@@ -2296,13 +2360,13 @@ function MonsterAnim.start(folderName: string?)
 				if r then
 					local dist = (r.root.CFrame.Position - eye).Magnitude
 					if dist < NEAR or (dist<FAR and model:GetAttribute("Boss")) then
-                        animate(r,dt+(r.skipped or 0),t)
-                        r.skipped=0
+						move(model, r, dt + (r.skipped or 0), t)
+						r.skipped = 0
 					elseif dist < FAR then
 						-- (further off: every other frame, with the time that passed)
 						r.skipped = (r.skipped or 0) + dt
 						if r.skipped>=1/30-.0001 then
-							animate(r, math.min(.14,r.skipped), t)
+							move(model, r, math.min(0.14, r.skipped), t)
 							r.skipped = 0
 						end
 					end
