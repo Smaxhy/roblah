@@ -555,8 +555,21 @@ local function run(rank: number, class: string): any
 			if not gate then
 				table.insert(out.bad, "no way out stands in the last hall")
 			else
-				for _, off in { 14, 0 } do
-					root.CFrame = CF.new(gate.CFrame.Position + V3.new(0, -3, off))
+				-- (a step aside first, away from the light into the next Gate, which can stand 18 studs from this one)
+				local aside, room_ = V3.new(0, 0, 14), -1
+				for _, d in { V3.new(0, 0, 14), V3.new(0, 0, -14), V3.new(14, 0, 0), V3.new(-14, 0, 0) } do
+					local least = 99
+					for _, l in inst.lights or {} do
+						if flat(l.at - gate.CFrame.Position).Magnitude > 3 then
+							least = math.min(least, flat(l.at - gate.CFrame.Position - d).Magnitude)
+						end
+					end
+					if least > room_ then
+						aside, room_ = d, least
+					end
+				end
+				for _, off in { 1, 0 } do
+					root.CFrame = CF.new(gate.CFrame.Position + V3.new(0, -3, 0) + aside * off)
 					for _ = 1, 8 do
 						env.tick(0.1)
 					end
@@ -804,7 +817,7 @@ if what == "layouts" then
 		if S6 then
 			for n = 0, #Types.list - 1 do
 				local t = Types.list[(n + k * 11 + (tonumber(process.args[4]) or 0) * 7) % #Types.list + 1]
-				if not t.breakOnly and table.find(t.layouts or {}, kinds[k]) and t.ranks[2] >= S6 and t.ranks[1] <= S6 then
+				if not t.breakOnly and table.find(t.layouts or {}, kinds[k]) and t.ranks[#t.ranks] >= S6 and t.ranks[1] <= S6 then
 					pick = t
 					break
 				end

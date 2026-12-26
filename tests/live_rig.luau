@@ -352,7 +352,10 @@ function LiveRig.boot(opts: any?): any
 				break
 			end
 			local job = table.remove(queue, 1)
-			local ok, err = pcall(job.f, table.unpack(job.args, 1, job.args.n))
+			-- (and where: which line of whose code)
+			local ok, err = xpcall(job.f, function(e: any): string
+				return tostring(e) .. " <- " .. string.gsub(string.sub(debug.traceback("", 2), 1, 420), "%s+", " ")
+			end, table.unpack(job.args, 1, job.args.n))
 			if not ok then
 				heard("delayed job failed: " .. tostring(err))
 			end
