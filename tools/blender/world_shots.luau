@@ -649,7 +649,9 @@ elseif what == "shows" then
 		end
 	end)
 	local frame = nil
-	local services = {
+	local eye = { CFrame = CF.new() } -- (the camera of the picture)
+	local services: any = {
+		Workspace = { CurrentCamera = eye },
 		RunService = { RenderStepped = { Connect = function(_, f: any)
 			frame = f
 			return { Disconnect = function()
@@ -713,6 +715,7 @@ elseif what == "shows" then
 			outdoors = function()
 				return DB.describe(theme).outdoors == true
 			end,
+			knock = nothing,
 		}
 		local S = Show.install(X)
 		local why = S.place(inst, id)
@@ -800,6 +803,7 @@ elseif what == "shows" then
 				s.next = clock + 9
 			end
 			local c = V3.new(L.center.X, L.floorY, L.center.Z)
+			eye.CFrame = CF.new(c + V3.new(L.size.X * 0.2, 13, L.size.Y * 0.4))
 			play(if id == "flood" then 24 else 7)
 			if id == "flood" then
 				View.play({ what = "wave", at = { c.X, c.Y, c.Z }, size = { L.size.X, 40, L.size.Y }, way = 1, id = 1 }, { root = world })

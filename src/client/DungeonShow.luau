@@ -180,6 +180,20 @@ function CUE.press(d: any)
 		pcall(CombatFx.sparks, at, GOLD, 8)
 	end
 end
+-- (a shoulder against the stone: it groans, and dust runs out of its top)
+function CUE.heave(d: any)
+	local at = v3(d.at)
+	sound("earth.scrape", at, 0.9, 0.55)
+	sound("chain.rattle", at, 0.6, 0.6)
+	pcall(CombatFx.dust, at + V3(0, 9, 0), 2, 10)
+	shake(at, 0.25, 60)
+end
+-- (a crate off along its groove)
+function CUE.push(d: any)
+	local at = v3(d.at)
+	sound("earth.scrape", at, 0.7, 1.15)
+	pcall(CombatFx.dust, at - V3(0, 2, 0), 1.6, 8)
+end
 function CUE.grind(d: any)
 	local at = v3(d.at)
 	sound("earth.scrape", at, if d.up then 1 else 0.8, if d.up then 0.8 else 0.62)
@@ -615,16 +629,17 @@ function CUE.wave(d: any, H: any)
 	sound("water.boom", at, 1.2, 0.9)
 	sound("water.splash", at, 1, 0.7)
 	shake(at, 0.6, 180)
-	local secs, spray = 1.5, 0
+	-- (it swells against the wall first, then comes across: jump it, or be somewhere high)
+	local wait, secs, spray = d.wait or 0.7, d.secs or 2.2, 0
 	run("wave" .. tagOf(d), f, function(t: number, dt: number): boolean?
-		local k = t / secs
+		local k = math.max(0, t - wait) / secs
 		if k >= 1 then
 			local foot = at - V3(0, 0, way * (D / 2 - 3))
 			sound("water.burst", foot, 1, 0.9)
 			pcall(CombatFx.dust, foot, 5, 20, rgb(214, 238, 240))
 			return true
 		end
-		local swell = math.sin(math.min(1, k * 1.15) * math.pi) ^ 0.5
+		local swell = math.min(1, t / wait) * (if k > 0.86 then (1 - k) / 0.14 else 1)
 		for _, c in crest do
 			local z = at.Z + way * (D / 2 - 4 - (D - 8) * k) + c.lag
 			local base = CFrame.new(at.X + c.x, at.Y - c.h * (1 - swell) + c.h / 2, z) * CFrame.Angles(0, if way > 0 then 0 else math.pi, 0)

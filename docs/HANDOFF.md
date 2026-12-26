@@ -1847,6 +1847,16 @@ Five ways to stand one up, in turn through a Gate, each Gate starting somewhere 
 ones a caged Hunter and a wellspring. A floor trap shows from the start: an iron grate with a glow in its slits
 (`TrapGrate`, `D.trapSpots`).
 
+**The one thing you remember** (`HunterLive/DungeonShow.luau` says when, `client/DungeonShow.luau` draws and sounds it).
+The six layouts met most have one each, from E-rank up: a branch a stone door on two weights, a maze a stone that rolls
+through, a hub a stone face that lets go of its door, a field a falling star, a descent a floor that sinks as you fight, a
+line of halls a flood. Where it doesn't suit the place it is another of them (`Show.DRY`: no water in a forge). One Hunter
+alone can do each: a crate in a groove, or whatever falls there, is a weight too; the door can be lifted by hand after a
+while (12% of your Health) and gives way by itself at last. Whatever catches you takes a capped share of your Health and never
+the last of it (`most`). Not in a story's Gate, a trial, a Red Gate, a Double Dungeon or the first Gate. Tests:
+`D.forceShow`, `tests/dungeon_show_check` (`alone`: one Hunter, five ways through every such door), and the walk in
+`play_pace_check layouts`. `inst.show` is the one a Gate has.
+
 **Wide bosses** (`HunterLive/Footing.luau`): a boss's root is as big as its body (where it is hit), so it no longer bumps
 into walls with it: a round post under its middle does, never wider than 11 studs, made for whatever is measured too wide,
 no list of names. It keeps off the walls, lets a Hunter it has held up for a moment past, and its own blow is measured from

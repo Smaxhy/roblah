@@ -2020,6 +2020,10 @@ function Dungeon.install(L: any)
 		local L = room and room.layout and room.layout.ledge
 		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
 	end
+	function D.atMost(player: Player, blow: number, most: number): number
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		return if h then math.min(blow, h.MaxHealth * most, h.Health * 0.9) else blow
+	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		-- (the rest of a string its change or its fall broke off: nothing is marked while a scene runs)
 		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
@@ -2079,7 +2083,12 @@ function Dungeon.install(L: any)
 						if m and opts.bite then
 							m.bite = opts.bite
 						end
-						local okStrike, took = pcall(L.strikePlayer, m, player, dmg * (opts.share or 1))
+						-- (most: a set piece takes no more than that share of anybody's Health, and never the last of it)
+						local blow = dmg * (opts.share or 1)
+						if opts.most then
+							blow = D.atMost(player, blow, opts.most)
+						end
+						local okStrike, took = pcall(L.strikePlayer, m, player, blow)
 						if m then
 							m.bite = nil
 						end
@@ -7871,6 +7880,10 @@ function Dungeon.install(L: any)
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
+			end,
+			-- (a share of a Hunter's Health, as a blow: it can be slipped or blocked, and never takes the last of it)
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
 			end,
 		}, { __index = hands }))
 	end
