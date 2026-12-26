@@ -446,6 +446,14 @@ ON.lob = {
 		if d.k == 1 then
 			drop(d.n, "shell", 0.05)
 		end
+		-- (a handful of small ones comes down in half a second: the first and the last are whole blows, those
+		-- between them a touch each, or six walls stand inside one another)
+		local k = tonumber(d.k) or 1
+		if d.form == "cluster" and k > 1 and k < 6 then
+			K.land(I, I.at, I.radius, 0.7)
+			K.landSound(I, I.at, 0.4)
+			return
+		end
 		K.debrisAt(I, I.at, 6)
 		land(I, I.at, I.radius, 0.9)
 	end,

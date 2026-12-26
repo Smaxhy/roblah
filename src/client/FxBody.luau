@@ -104,6 +104,38 @@ local function acrossBack(P: any, p: Vector3): boolean
 	local along = (p - eye):Dot(way.Unit)
 	return along < L + 0.5 and (eye + way.Unit * along - p).Magnitude < 2.4
 end
+-- AN ORDINARY MOVE HAS A SHARE OF YOUR SCREEN, and an ultimate or a Monarch's move the rest: past SHARE of it
+-- alight within a third of a second, what is still to come of that cast is drawn thinner (never gone).
+-- What a stroke takes: its length and its width as your camera sees them. 0.4..1
+FxBody.SHARE = 0.32
+local function ordinary(P: any): boolean
+	local I = P.I
+	return not P.low and P.me and I ~= nil and not P.ult and I.slot ~= "G" and not (I.def and I.def.monarch)
+end
+local function share(P: any, a: Vector3, b: Vector3, w: number): number
+	if not ordinary(P) then
+		return 1
+	end
+	local I = P.I
+	local eye = eyeAt()
+	if not eye then
+		return 1
+	end
+	local now = os.clock()
+	local s = I.shared
+	if not s or now - s.t > 0.35 then
+		s = { t = now, had = 0 }
+		I.shared = s
+	end
+	local D = max(5, ((a + b) / 2 - eye).Magnitude)
+	-- (and none is broader to you than one at the fight itself: what stands beside your camera stays slim)
+	local slim = min(1, D * 0.095 / max(w, 0.1))
+	-- (0.7: half the height of the picture at one stud away; it is 1.78 times as wide)
+	local k = clamp(1.5 - s.had / FxBody.SHARE, 0.4, 1)
+	k = min(k, slim)
+	s.had += min((b - a).Magnitude, D * 1.6) * w * k * 0.8 / (D * D * 0.7 * 0.7 * 4 * 1.78)
+	return k
+end
 FxBody.HAND = { fighter = "flame", tanker = "bell", mage = "hoop", assassin = "hook", ranger = "wind", healer = "petal" }
 local function hand(P: any): string
 	return FxBody.HAND[P.class] or "flame"
@@ -122,7 +154,7 @@ function FxBody.blade(P: any, a: Vector3, b: Vector3, w: number, life: number, o
 	if n < 0.12 then
 		return
 	end
-	w *= n
+	w *= n * share(P, a, b, w)
 	if P.fig then
 		-- (in the move's matter: client/FxFigure)
 		local q = table.clone(o)
@@ -467,8 +499,15 @@ function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 	-- (your own bolt that lands thirty studs off is a quarter of the size on your screen: it is given some back.
 	-- This is the mark of a hit, never its reach)
 	local eye = if P.me then eyeAt() else nil
+	local most = math.huge
 	if eye then
-		R *= clamp((at - eye).Magnitude / 17, 1, 1.55)
+		local D = (at - eye).Magnitude
+		R *= clamp(D / 17, 1, 1.55)
+		if ordinary(P) then
+			-- (and one that lands at your feet, right under the camera, is no more than two thirds of its height)
+			most = max(5, D * 0.47)
+			R = min(R, most)
+		end
 	end
 	local life = 0.34 + 0.06 * min(2, k)
 	at += UP * 0.6
@@ -487,9 +526,9 @@ function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 		end
 		if first then
 			-- (raised, so your own back doesn't hide it, and no smaller than you can read)
-			Figure.land(P, P.fig.fig, at, r, u, max(7.4 + 0.5 * (P.tier or 1), R * 1.15), life * 1.3, { flip = seen.turned == true, turn = P.fig.turn })
+			Figure.land(P, P.fig.fig, at, r, u, min(most, max(7.4 + 0.5 * (P.tier or 1), R * 1.15)), life * 1.3, { flip = seen.turned == true, turn = P.fig.turn })
 		else
-			Figure.draw(P, P.fig.fig, at + u * 0.4, r, u, max(4, R * 0.72), life * 0.9, { light = true, flip = seen.turned == true })
+			Figure.draw(P, P.fig.fig, at + u * 0.4, r, u, max(4, min(R * 0.72, most * 0.6)), life * 0.9, { light = true, flip = seen.turned == true })
 		end
 		seen.turned = not seen.turned
 		return
@@ -625,6 +664,15 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	P = under(P)
 	local H = WALL[hand(P)]
 	local g = X.onFloor(P, at, 0.1)
+	-- (a ring and a landing on one spot are one wall, not two inside each other)
+	local I = P.I
+	if I and not P.low then
+		local was, now = I.walled, os.clock()
+		if was and now - was.t < 0.12 and (was.at - g).Magnitude < 2 and R <= was.R * 1.25 then
+			return
+		end
+		I.walled = { t = now, at = g, R = R }
+	end
 	R = clamp(R, 2.5, 30)
 	P.wide = R > 9 -- (one this wide is seen anyway: client/FxLift is for the small ones)
 	-- (fewer of them for a low rank: a wide first-rank move must not fill what an ultimate fills)
