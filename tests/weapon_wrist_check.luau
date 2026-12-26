@@ -125,11 +125,8 @@ local function placed(model: any, d: any): any
 	local base = root.CFrame * CF.new(0, -d.rootY * s, -d.rootZ * s)
 	for _, j in d.joints do
 		local p = model:FindFirstChild(j.name)
-		local m = base:Inverse() * p.CFrame * j.rest:Inverse()
-		local x = (p.CFrame.Position - base.Position) / s
 		local R = p.CFrame.Rotation * j.rest.Rotation:Inverse()
 		local t = base:PointToObjectSpace(p.CFrame.Position) / s - R * j.rest.Position
-		local _ = m, x
 		all[j.name] = { t.X, t.Y, t.Z, { R:GetComponents() } }
 	end
 	return all
@@ -214,7 +211,11 @@ for _, row in rows do
 				if m then m.Transform = CF.identity end
 			end
 			Stand.settle(model, true)
-			out[row.id] = { with = with, without = placed(model, row.d) }
+			local s = root.Size.Y / row.d.root.Y
+			local base = root.CFrame * CF.new(0, -row.d.rootY * s, -row.d.rootZ * s)
+			local far = math.max(row.reach * 0.8, 0.7 * row.d.root.Y * s)
+			local at = base:PointToObjectSpace(V3.new(root.CFrame.Position.X, floor, root.CFrame.Position.Z - far)) / s
+			out[row.id] = { with = with, without = placed(model, row.d), who = { at.X, at.Y, at.Z }, s = s }
 		end
 		step(60)
 		still("after")
