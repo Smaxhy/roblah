@@ -130,6 +130,15 @@ def light_cards(f, eye, right, up):
     for b in f["beams"]:
         Ra, pa = WS.matrix(b["a"])
         Rb, pb = WS.matrix(b["b"])
+        if b.get("soft") and not b["c0"] and not b["c1"]:  # (a round light's picture stretched over it)
+            s = b["w0"] / 2
+            m4, along = (pa + pb) / 2, (pb - pa) / 2
+            side = np.cross(pb - pa, eye - m4)
+            side = side / max(1e-6, np.linalg.norm(side)) * s
+            Q.append([m4 - along - side, m4 + along - side, m4 + along + side, m4 - along + side])
+            c.append([*WS.lin(np.array(b["color"]) / 255), b["alpha"]])
+            m.append(0)
+            continue
         p = [pa, pa + Ra[:, 0] * b["c0"], pb - Rb[:, 0] * b["c1"], pb]
         pts = [(1 - t) ** 3 * p[0] + 3 * (1 - t) ** 2 * t * p[1] + 3 * (1 - t) * t * t * p[2] + t ** 3 * p[3] for t in np.linspace(0, 1, 9)]
         for k in range(8):

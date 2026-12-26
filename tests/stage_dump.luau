@@ -265,7 +265,7 @@ function Dump.frame(env: any): any
 			local a, b = d.Attachment0, d.Attachment1
 			local ca, cb = a and at(a), b and at(b)
 			if ca and cb and d.Enabled then
-				table.insert(out.beams, { a = cf12(ca), b = cf12(cb), w0 = d.Width0, w1 = d.Width1, c0 = d.CurveSize0, c1 = d.CurveSize1, color = c255(d.Color.Keypoints[1].Value), alpha = 1 - mid(d.Transparency) })
+				table.insert(out.beams, { a = cf12(ca), b = cf12(cb), w0 = d.Width0, w1 = d.Width1, c0 = d.CurveSize0, c1 = d.CurveSize1, soft = d.Texture ~= "" or nil, color = c255(d.Color.Keypoints[1].Value), alpha = 1 - mid(d.Transparency) })
 			end
 		elseif d:IsA("SurfaceGui") and d.Name == "GuildLogoSign" and d.Parent and d.Parent:IsA("BasePart") then
 			-- (a guild's crest: Hunter/GuildLogo's coloured pieces, flat on the part it is on)
