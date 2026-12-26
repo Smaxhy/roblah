@@ -406,6 +406,28 @@ function OpeningSet:river(f: Instance)
 		round.Parent = p
 		table.insert(self.swells, { p = p, x = x, z = z, d = d, yaw = rad(self.rng:NextNumber(-13, 13)), o = self.rng:NextNumber() * 6, w = self.rng:NextNumber(0.5, 1), up = self.rng:NextNumber(0.35, 1.1) })
 	end
+	-- and long thin lines on it, three rafts of them, each going its own slow way
+	for i = 1, 3 do
+		local host = self:part(f, V(0.2, 0.2, 0.2), F(0, 0.5, 0), BLUE, M.SmoothPlastic, { Name = "Lines", Transparency = 1 })
+		local raft: any = { host = host, beams = {}, o = i * 2.1, way = if i == 2 then -1 else 1 }
+		local many = if self.lite then 6 else 13
+		for k = 1, many do
+			local z = 24 + ((k + i / 3 - 1) / many) ^ 1.3 * 320
+			local half, x, lean = self.rng:NextNumber(34, 84), self.rng:NextNumber(-170, 170), self.rng:NextNumber(-7, 7)
+			local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+			a.CFrame, b.CFrame = F(x - half, 0, z - lean), F(x + half, 0, z + lean)
+			beam.Attachment0, beam.Attachment1 = a, b
+			beam.FaceCamera, beam.Segments = true, 1
+			beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
+			beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 1.4
+			beam.Transparency = NumberSequence.new(self.rng:NextNumber(0.5, 0.72))
+			local w = self.rng:NextNumber(0.9, 2)
+			beam.Width0, beam.Width1 = w, w
+			a.Parent, b.Parent, beam.Parent = host, host, host
+			table.insert(raft.beams, beam)
+		end
+		table.insert(self.rafts, raft)
+	end
 end
 
 -- a light lies on the water as short broken strokes, nearer the lens each longer and further apart
@@ -483,6 +505,7 @@ function OpeningSet:searchlight(f: Instance, from: Vector3, long: number, color:
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	a.CFrame, b.CFrame = F(0, 0, long * 0.12), F(0, 0, -long * 1.1)
 	a.Parent, b.Parent = host, host
+	local beams = {}
 	for _, q in { { 3, 0.34, 0.5 }, { 2, 0.13, 0.15 } } do
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = a, b
@@ -490,15 +513,24 @@ function OpeningSet:searchlight(f: Instance, from: Vector3, long: number, color:
 		beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
 		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 1.6
 		beam.Color = ColorSequence.new(color)
-		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, q[3]), NumberSequenceKeypoint.new(0.5, 0.5 + q[3] * 0.5), NumberSequenceKeypoint.new(1, 1) })
 		beam.Width0, beam.Width1 = q[1], long * q[2]
 		beam.Parent = host
+		table.insert(beams, { beam, 1 - q[3] })
 	end
-	return {
+	local light: any = {
 		aim = function(to: Vector3)
 			host.CFrame = self.base * CFrame.lookAt(from, to)
 		end,
+		-- (how strong: 1 is all of it)
+		dim = function(k: number)
+			for _, e in beams do
+				local b = e[2] * k
+				e[1].Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 1 - b), NumberSequenceKeypoint.new(0.5, 1 - b * 0.5), NumberSequenceKeypoint.new(1, 1) })
+			end
+		end,
 	}
+	light.dim(1)
+	return light
 end
 
 -- something for the lens to go past: a channel buoy, its lamp turning over
@@ -1018,7 +1050,7 @@ function OpeningSet.build(parent: Instance, o: any?): any
 		base = F(OpeningSet.ORIGIN),
 		lite = q.lite == true, stop = q.stop, chunk = if q.lite then 60 else 110, made = 0,
 		rng = Random.new(1206), t = 0,
-		beacons = {}, swings = {}, flickers = {}, hazards = {}, water = {}, swells = {}, shines = {}, floats = {}, flags = {}, gateLights = {}, hillParts = {},
+		beacons = {}, swings = {}, flickers = {}, hazards = {}, water = {}, swells = {}, rafts = {}, shines = {}, floats = {}, flags = {}, gateLights = {}, hillParts = {},
 		angle = 0, slid = 0,
 	}, OpeningSet)
 	local f = Instance.new("Folder")
@@ -1110,6 +1142,12 @@ function OpeningSet:busPivot(): CFrame
 end
 -- (taken hold of once, when the film begins: the models are on by then)
 function OpeningSet:grip()
+	-- (the kit's hubs are bright chrome, white under these lights: here they are dark steel)
+	for _, p in self.folder:GetDescendants() do
+		if p.Name == "wheel__rim" and p:IsA("BasePart") then
+			p.Color = rgb(58, 62, 72)
+		end
+	end
 	if self.leaf then
 		self.leafHeld = held(self.leaf, self.base * self:hang(self.angle))
 		self.busHeld = held(self.bus, self:busPivot())
@@ -1211,11 +1249,16 @@ function OpeningSet:look(name: string)
 	self.dawn.Parent = if name == "dawn" then self.folder else nil
 	local dawn = name == "dawn"
 	for _, p in self.water do
-		p.Color = if dawn then rgb(92, 104, 132) else rgb(13, 24, 40)
+		p.Color = if dawn then rgb(92, 104, 132) else rgb(34, 62, 106)
 		p.Reflectance = if dawn then 0.32 else 0.18
 	end
 	for _, s in self.swells do
-		s.p.Color = if dawn then rgb(100, 112, 140) else rgb(30, 54, 84)
+		s.p.Color = if dawn then rgb(100, 112, 140) else rgb(46, 82, 132)
+	end
+	for _, r in self.rafts do
+		for _, b in r.beams do
+			b.Color = ColorSequence.new(if dawn then rgb(255, 216, 180) else rgb(66, 118, 206))
+		end
 	end
 	for _, p in self.hillParts do
 		p.Color = if dawn then rgb(150, 126, 150) else rgb(30, 40, 66)
@@ -1289,6 +1332,9 @@ function OpeningSet:step(dt: number, eye: Vector3?)
 		local k = (t * 0.11 * w.w + w.o / 6) % 1
 		local rise = math.sin(k * math.pi)
 		put(w.p, F(w.x, -w.d / 2 - 0.4 + w.up * rise * 1.9, w.z + (k - 0.5) * 22) * A(0, w.yaw, 0))
+	end
+	for _, r in self.rafts do
+		put(r.host, F(math.sin(t * 0.21 + r.o) * 14 * r.way, 0.55 + math.sin(t * 0.9 + r.o) * 0.12, math.sin(t * 0.13 * r.way + r.o) * 26))
 	end
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)

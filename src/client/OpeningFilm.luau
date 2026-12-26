@@ -80,7 +80,26 @@ function OpeningFilm.people(pref: string?, who: any?): { any }
 	end)
 	if pref == "full" then
 		add("child", function(room)
-			return Actors.person(room, { name = "Child", look = OpeningFilm.CHILD.look, civilian = true, scale = OpeningFilm.CHILD.scale })
+			local a = Actors.person(room, { name = "Child", look = OpeningFilm.CHILD.look, civilian = true, scale = OpeningFilm.CHILD.scale })
+			if not a then
+				return nil
+			end
+			-- (its scarf hangs loose, under the chin: you see its mouth)
+			local torso = a.model:FindFirstChild("Torso")
+			for _, p in a.model:GetChildren() do
+				local piece = p:GetAttribute("GarbMesh")
+				if torso and type(piece) == "string" and string.sub(piece, 1, 8) == "b_scarf." then
+					local fit = p:FindFirstChild("Fit")
+					if fit then
+						fit:Destroy()
+					end
+					p.CFrame = p.CFrame * F(0, -0.24 * a.scale, 0.02 * a.scale)
+					fit = Instance.new("WeldConstraint")
+					fit.Name, fit.Part0, fit.Part1 = "Fit", torso, p
+					fit.Parent = p
+				end
+			end
+			return a:mood("afraid") -- (that face is made before it is needed)
 		end)
 		add("giant", function(room)
 			local g = OpeningFilm.GIANT
@@ -178,6 +197,7 @@ SHOTS.river = {
 		X:stage(Set.HANG, 0)
 		X:only({})
 		X.set.aimed = true
+		X.set.search.dim(0.66)
 	end,
 	cam = rail({
 		{ 0, V(-63, 5, 272), V(2, 40, -40), 64, -5 },
@@ -218,7 +238,7 @@ SHOTS.river = {
 				return W.play("chain.rattle", X.w(-34, 8, 214), { volume = 0.8, pitch = 0.7 })
 			end)
 		end },
-		{ 2.4, function(X)
+		{ 1.6, function(X)
 			-- (the beam finds the bus)
 			X.pool.set(X.w(-24, 47, 14), 3.4, PALE, 40)
 			X.snd(function(W)
@@ -249,21 +269,23 @@ SHOTS.bus = {
 		-- (its feet go; it hangs by its hands, and pulls itself in)
 		c:go(0.86, 1.24, on(X, -48.7, -15.3, -96, 0.55), "in")
 		c:key(0.86, 1.2, POSE.slip, "in"):key(1.26, 1.5, POSE.kick):key(1.5, 1.72, POSE.slip)
-		c:reach("R", 0.92, 1.14, bar(X, -49.6, 3.5))
+		c:reach("R", 0.92, 1.14, bar(X, -49.6, 3.5), 1.86, 2.2)
 		c:look(1.4, 1.65, X.w(-28, 32, -10))
 		c:key(1.84, 2.3, POSE.cling, "over")
 		c:go(1.84, 2.26, on(X, -49.3, -15.4, -104, 0.55), "over")
 		-- (and then something else: the head comes round, to the gap)
-		c:look(2.42, 2.7, X.w(-14, 26, -20))
-		c:key(2.42, 2.9, { root = { 4, 18, -6 }, neck = { -2, 0, 3 } })
+		c:look(2.42, 2.7, X.w(-14, 45, -11.5))
+		c:key(2.42, 2.9, { root = { -2, 16, -4 }, neck = { -2, 0, 3 }, ra = { 62, -58, 0 } })
+		c:feel(0, "afraid")
 		X.key.set(X.w(-41, 42.5, -6), 2.4, WARM, 22)
 		X.rim.set(X.w(-52, 41, -21), 5, BLUE, 17)
 	end,
 	cam = rail({
 		{ 0, V(-30.4, 36.6, -3), V(-46, 38.2, -6), 62, 4 },
 		{ 1.15, V(-32.2, 36.8, -3.8), V(-46.5, 38, -7.4), 60, 3 },
-		{ 2.3, V(-42.9, 39.2, -11), V(-49.4, 39.3, -15.3), 44, 0 },
-		{ 3.2, V(-43.7, 39.4, -11.5), V(-49.4, 39.7, -15.5), 40, -0.5 },
+		{ 2.2, V(-43.2, 39.1, -12), V(-49.3, 38.9, -15.2), 45, 0.5 },
+		{ 3.05, V(-46.1, 39.3, -14.2), V(-49.2, 38.86, -15.3), 40, -1 },
+		{ 3.2, V(-46.2, 39.3, -14.3), V(-49.2, 38.86, -15.3), 40, -1 },
 	}),
 	each = function(X, s, dt)
 		-- the bus: a jerk, a stop, and then the long one
@@ -273,6 +295,10 @@ SHOTS.bus = {
 		if (s > 0.14 and s < 0.36) or (s > 0.76 and s < 1.4) then
 			X:grind(dt)
 		end
+		-- (on its face: the Gate's blue from one side, a little of the bus's windows from the other)
+		local near = ease("io", (s - 1.7) / 0.7)
+		X.key.set(X.w(-41, 42.5, -6), mix(2.4, 0.9, near), WARM, 22)
+		X.rim.set(X.w(-52, 41, -21):Lerp(X.w(-47.3, 40, -19.4), near), mix(5, 3.6, near), BLUE, 17)
 	end,
 	cues = {
 		{ 0.14, function(X)
@@ -1139,7 +1165,12 @@ function Film:cut()
 	self.pool.off()
 	self:auras(1)
 	self.set.aimed = false
-	self.set.heli.inside = nil
+	if self.set.search then
+		self.set.search.dim(1)
+	end
+	if self.set.heli then
+		self.set.heli.inside = nil
+	end
 	self.shot.set(self)
 end
 

@@ -67,6 +67,8 @@ def world(f, eye):
 
     def put(name, material, v, t, color, tr):
         k = 1 if material == "Neon" else 2
+        if tuple(color) == (196, 198, 204) and not name:  # (the kit's chrome on a wheel: dark steel in the film, OpeningSet:grip)
+            color = (58, 62, 72)
         tv = np.asarray(v)[np.asarray(t)]
         col = np.tile(WS.lin(np.array(color) / 255), (len(tv), 3, 1))
         (solid if tr < .5 else clear).append((tv, flat_normals(tv), col, np.full(len(tv), k), tr))

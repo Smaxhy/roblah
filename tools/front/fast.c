@@ -61,7 +61,7 @@ void shade(int W, int H, const float *cam, float f, const float *zb, const float
 		float vx = (x + .5f - W * .5f) / f * z, vy = -(y + .5f - H * .5f) / f * z, p[3];
 		for (int k = 0; k < 3; k++) p[k] = cam[9 + k] + cam[k] * vx + cam[3 + k] * vy - cam[6 + k] * z;
 		const float *C = cb + o * 3;
-		if (kb[o] == 1) { for (int k = 0; k < 3; k++) q[k] = C[k] * 1.9f + .05f; continue; }
+		if (kb[o] == 1) { float hi = fmaxf(C[0], fmaxf(C[1], C[2])); for (int k = 0; k < 3; k++) q[k] = C[k] * 1.9f + .05f * fminf(1, hi * 8); continue; } /* (a dark neon stays dark) */
 		float N[3] = { nb[o * 3], nb[o * 3 + 1], nb[o * 3 + 2] }, l = sqrtf(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]) + 1e-6f;
 		float e[3] = { cam[9] - p[0], cam[10] - p[1], cam[11] - p[2] }, el = sqrtf(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) + 1e-6f, fd = 0;
 		for (int k = 0; k < 3; k++) { N[k] /= l; e[k] /= el; fd += N[k] * e[k]; }

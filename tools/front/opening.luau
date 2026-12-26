@@ -137,6 +137,20 @@ for _, s in plan.shots do
 		n += 1
 		local f = Dump.write(env, string.format("%s/%02d_%s_%.2f.json", OUT, n, s.id, m), { w = 640, h = if DEVICE == "phone" then 296 else 360 })
 		print(s.id, string.format("%.2f", m), #f.parts, #f.rigs, #f.lights)
+		if process.env.WHO then
+			-- (where each of them is, in the set's studs; and in the picture: across, down, and how much of its height the head takes)
+			local base = made.set.base
+			local e = base:PointToObjectSpace(cf.Position)
+			print(string.format("   lens %.1f %.1f %.1f  fov %.0f", e.X, e.Y, e.Z, fov))
+			for id, a in made.cast do
+				if not a.hidden and a.person then
+					local head = a.model:FindFirstChild("Head").CFrame.Position
+					local h, g, v = base:PointToObjectSpace(head), base:PointToObjectSpace(a.ground.Position), cf:PointToObjectSpace(head)
+					local k = 2 * math.tan(math.rad(fov / 2)) * -v.Z
+					print(string.format("   %-8s head %.1f %.1f %.1f  feet %.1f %.1f %.1f  at %.2f %.2f  size %.2f", id, h.X, h.Y, h.Z, g.X, g.Y, g.Z, 0.5 + v.X / k / (16 / 9), 0.5 - v.Y / k, 1.55 * a.scale / k))
+				end
+			end
+		end
 	end
 end
 for i, e in env.errors or {} do

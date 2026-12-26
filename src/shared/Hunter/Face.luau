@@ -168,6 +168,14 @@ function Face.mood(model: Instance, name: string): { any }
 		end
 	end
 	local ctx = { model = model, parts = { Head = head } }
+	-- (a body of another size, a child's: its face is as much smaller)
+	local size = model:GetAttribute("ActorScale")
+	if type(size) ~= "number" then
+		local ok, k = pcall(function()
+			return (model :: any):GetScale()
+		end)
+		size = if ok and type(k) == "number" and k > 0 then k else 1
+	end
 	local function swap(old: { [string]: BasePart }, piece: string, fallback: { [string]: Color3 }): boolean
 		if next(old) == nil or not Garb.info(piece) then
 			return false
@@ -181,7 +189,7 @@ function Face.mood(model: Instance, name: string): { any }
 		for slot, c in fallback do
 			paints[slot] = paints[slot] or { color = c }
 		end
-		local new = Garb.put(ctx, head, piece, paints)
+		local new = Garb.put(ctx, head, piece, paints, if size ~= 1 then { scale = size } else nil)
 		for _, p in new do
 			p:SetAttribute("Face", true)
 			p:SetAttribute("EyeCut", cut)
@@ -205,7 +213,7 @@ function Face.mood(model: Instance, name: string): { any }
 		local was = p:GetAttribute("BrowAt")
 		if typeof(was) ~= "Vector3" then
 			-- (where it sits with no mood on it)
-			was = at - Vector3.new(0, (before.lift or 0) + (if before.raise and side == 1 then 0.022 else 0), 0)
+			was = at - Vector3.new(0, ((before.lift or 0) + (if before.raise and side == 1 then 0.022 else 0)) * size, 0)
 			p:SetAttribute("BrowAt", was)
 		end
 		local w = p:FindFirstChild("Fit")
@@ -213,7 +221,7 @@ function Face.mood(model: Instance, name: string): { any }
 			w:Destroy()
 		end
 		local lift = (to.lift or 0) + (if to.raise and side == 1 then 0.022 else 0)
-		p.CFrame = head.CFrame * CFrame.new((was :: Vector3) + Vector3.new(0, lift, 0)) * CFrame.Angles(0, 0, math.rad(to.tilt or 0) * side)
+		p.CFrame = head.CFrame * CFrame.new((was :: Vector3) + Vector3.new(0, lift * size, 0)) * CFrame.Angles(0, 0, math.rad(to.tilt or 0) * side)
 		local n = Instance.new("WeldConstraint")
 		n.Name, n.Part0, n.Part1 = "Fit", head, p
 		n.Parent = p

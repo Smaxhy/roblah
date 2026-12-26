@@ -20,6 +20,7 @@
 		p:along(t0, t1, fn(u, s) -> CFrame)             or wherever fn says (a fall, a swing)
 		p:look(t0, t1, at?, much?)                      the head finds a point (a Vector3 or a function), then the chest
 		p:reach("R" | "L", t0, t1, at, t2?, t3?)        that hand is on a point from t1 to t2, whatever the body does
+		p:feel(t, mood)                                 from t on, its face says so (Hunter/Face.MOODS)
 		p:step(s, dt)
 
 		local g = Acting.giant(actor, base)             a monster of Hunter/Colossi's giants and golems
@@ -103,7 +104,7 @@ Acting.REST = REST
 
 function Acting.person(actor: any, base: CFrame, wind: ((number) -> Vector3)?): any
 	ready()
-	local self: any = setmetatable({ a = actor, base = base, wind = wind, keys = {}, moves = {}, looks = {}, holds = {}, alive = 1, lift = 1, seed = actor.t or 0, t = actor.t or 0, start = nil, at = IDENT }, Person)
+	local self: any = setmetatable({ a = actor, base = base, wind = wind, keys = {}, moves = {}, looks = {}, holds = {}, feels = {}, alive = 1, lift = 1, seed = actor.t or 0, t = actor.t or 0, start = nil, at = IDENT }, Person)
 	self:cut({ at = IDENT, pose = REST })
 	return self
 end
@@ -129,6 +130,7 @@ function Person:cut(o: any): any
 	table.clear(self.moves)
 	table.clear(self.looks)
 	table.clear(self.holds)
+	table.clear(self.feels)
 	self.start = whole(o.pose or REST)
 	self.home = o.at or IDENT
 	self.alive = o.alive or 1
@@ -156,6 +158,11 @@ function Person:look(t0: number, t1: number, at: any, much: number?): any
 end
 function Person:reach(side: string, t0: number, t1: number, at: any, t2: number?, t3: number?, o: any?): any
 	table.insert(self.holds, { side = side, t0 = t0, t1 = math.max(t1, t0 + 1e-3), at = at, t2 = t2 or math.huge, t3 = t3 or (t2 and t2 + 0.2) or math.huge, much = (o and o.much) or 1 })
+	return self
+end
+
+function Person:feel(t: number, mood: string): any
+	table.insert(self.feels, { t = t, mood = mood })
 	return self
 end
 
@@ -243,6 +250,16 @@ function Person:step(s: number, dt: number)
 		return
 	end
 	self.t += dt
+	local mood = nil
+	for _, f in self.feels do
+		mood = if s >= f.t then f.mood else mood
+	end
+	if mood then
+		a:mood(mood)
+	end
+	if a.faceSwaps and #a.faceSwaps > 0 then
+		a:_face(dt)
+	end
 	local t, seed = self.t, self.seed
 	-- the hips now, the arms a moment later, the head a moment sooner
 	local now = self:posed(s)
