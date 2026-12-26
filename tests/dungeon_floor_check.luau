@@ -51,6 +51,7 @@ local function check(ok: any, msg: string, detail: string?)
 	end
 end
 
+local HOP = 13 -- (the first stud past a gap of twelve: DungeonBuilder's islands are eight to twelve apart)
 local JUMP, HEAD = 7, 4.6 -- (what a body can get onto; the room it needs to stand)
 local KEY = 8192
 local Wedge = "WedgePart"
@@ -264,6 +265,20 @@ local function walk(layout: any, plan: any, open: boolean, tag: string): { strin
 			end
 			if s == nil or (on and on:GetAttribute("Catch")) then
 				local k = nx * KEY + nz
+				-- (over a drop that is meant, a jump: as far as an E-rank clears at a run, and level with it)
+				for h = 3, HOP do
+					local jx, jz = x + (nx - x) * h, z + (nz - z) * h
+					local t, onto = stand(cols(jx, jz), y)
+					if t == "wall" then
+						break
+					elseif t and not onto:GetAttribute("Catch") then
+						if t < y + 3 and t > y - 5 and mark(jx, jz, t) then
+							tail += 1
+							queue[tail] = { jx, jz, t }
+						end
+						break
+					end
+				end
 				if not holeSeen[k] then
 					holeSeen[k] = true
 					local meant = false
@@ -395,7 +410,7 @@ local function walk(layout: any, plan: any, open: boolean, tag: string): { strin
 						table.insert(spots, { p, "a hoard's chest", 5 })
 					end
 				else
-					table.insert(spots, { L.center + Vector3.new(0, 0, 6), "a hall's chest", 5 })
+					table.insert(spots, { L.center + Vector3.new(0, 0, 6), "a hall's chest", if L.islands then 2 else 5 })
 				end
 				for _, a in L.annexes or {} do
 					if a.chestSpot then
