@@ -359,6 +359,29 @@ Rig.run(h, function()
 			m.model:PivotTo(CF.new(gate.at + V3.new(0, 0, 300)))
 		end
 	end
+	-- (a Monarch's own thing over the moves: there when the server says so, gone when it says so)
+	scene("reign", function()
+		local ids = {}
+		local Reign = h.require(h.sharedRoot.Hunter.Reign)
+		h.require(h.clientRoot.UI.ReignHud).use(Reign) -- (this tool has no shared folder to find it in)
+		for _, r in Reign.byId do
+			table.insert(ids, r)
+		end
+		local dark = {}
+		for _, r in ids do
+			local most = r.max[2]
+			S.HunterLive.admin.fire(me, { reign = { id = r.id, tier = 2, n = 1, max = most, word = "" } })
+			h.wait(0.2)
+			local w = HL.hud and HL.hud.gui and HL.hud.gui:FindFirstChild("Reign", true) or (HL.hud and HL.hud.root:FindFirstChild("Reign", true))
+			if not (w and w:FindFirstChild("Label") and w.Label.Text == r.hud.label) then
+				table.insert(dark, r.id)
+			end
+		end
+		check(#ids >= 18 and #dark == 0, "every Monarch's own widget shows in the fight", #ids .. " Monarchs, not: " .. table.concat(dark, ", "))
+		S.HunterLive.admin.fire(me, { reign = false })
+		h.wait(0.2)
+		check(HL.hud.root:FindFirstChild("Reign", true) == nil, "and goes with the reign")
+	end)
 	scene("mash", function()
 		mash(FIGHT, 12, 16, crowd)
 		settled("every key at once", gate)

@@ -825,8 +825,8 @@ function HunterLive.start(opts: any?)
     end
 	-- (each step on its own: one that breaks on a message never stops the steps after it)
 	local eventErrors: { [string]: boolean } = {}
-	local function step(name: string, fn: any, arg: any)
-		local ok, err = pcall(fn, arg)
+	local function step(name: string, fn: any, ...: any)
+		local ok, err = pcall(fn, ...)
 		if not ok and not eventErrors[name] then
 			eventErrors[name] = true
 			warn("[BitLeveling] the live city's " .. name .. " failed: " .. tostring(err))
