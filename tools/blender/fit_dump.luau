@@ -35,7 +35,7 @@ for _, e in rows do
 	local v, t = {}, {}
 	for i, p in a.positions do v[i] = { p[1] * s[1], p[2] * s[2], p[3] * s[3] } end
 	for i, q in a.triangles do t[i] = { q[1] - 1, q[2] - 1, q[3] - 1 } end
-	local row: any = { v = v, t = t }
+	local row: any = { v = v, t = t, hard = if which == "kit" then 0.1 else 0.3 } -- (blades and buildings: blocks before balls)
 	local inks, on = KitCodec.paint(m)
 	local grey = inks ~= nil
 	for _, c in inks or {} do grey = grey and c[1] == c[2] and c[2] == c[3] end

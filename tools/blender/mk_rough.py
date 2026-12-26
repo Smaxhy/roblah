@@ -8,6 +8,9 @@ import fit_solids as FS
 
 # (a monster is met from the front, now and then from the side, seldom from behind)
 LOOKS = (((0.45, 0.18, -1), 1.6), ((-0.45, 0.18, -1), 1.6), ((1, 0.1, -0.1), 1.0), ((-1, 0.1, -0.1), 1.0), ((0.3, 0.5, 1), 0.7))
+LOOK = dict.fromkeys(("stone", "rock", "ice", "crystal", "brick", "gem", "slab", "bark"), "stone")
+LOOK |= dict.fromkeys(("metal", "iron", "brass", "steel", "plate", "gold", "armor", "wood"), "metal")
+LOOK |= dict.fromkeys(("cloth", "robe", "cape", "cloak", "rag", "leather", "banner", "wing", "sash", "scarf", "belt", "shirt", "coat", "dress"), "cloth")
 FACE = ("eye", "eyes", "glow", "tooth", "teeth", "tusk", "fang")
 
 
@@ -36,7 +39,7 @@ def mesh(m, on=lambda r, p: True):
 
 def rough(m, most, on=lambda r, p: p in (0, 10)):
     V, T, paint, tone, group, slots, gs = mesh(m, on)
-    pal = [FS.ink(m.slots[s], "glow" if s in m.glow else "clear" if s in m.clear else "", 0.45 if s in m.clear else 0.0) for s in slots]
+    pal = [FS.ink(m.slots[s], "glow" if s in m.glow else "clear" if s in m.clear else next((k for w, k in LOOK.items() if s.startswith(w)), ""), 0.45 if s in m.clear else 0.0) for s in slots]
     heads = np.array([m.order[gs[k][0]].startswith(("Head", "Neck", "Body")) for k in range(len(gs))])
     face = np.array([s.startswith(FACE) for s in slots])
     return FS.fit(V, T, paint, pal, group, tone, most=most, views=LOOKS, keep=heads[group] & face[paint]), slots, gs
