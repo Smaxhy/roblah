@@ -18,7 +18,7 @@
 		Thrown.go(m, dir, knock, env, most?) -> boolean   false: it isn't one to throw (push it as before)
 		    most: no further than this (a shot's range: the next one still reaches it)
 		    env = { clear(from, dir, studs) -> studs free of walls, near(at, r) -> { m }, stun(m, s), fx(kind, data),
-		            floor(at) -> boolean }
+		            floor(at, deep) -> boolean      solid ground within `deep` studs under it }
 		Thrown.stumble(m, past, env) -> seconds      a perfect dodge: its blow met nothing, and it lurches on
 		    after it, past where you stood, open to the counter string (an elite for less long; a boss
 		    and another Hunter keep their feet). Once in STUMBLE_AGAIN seconds for each
@@ -77,9 +77,15 @@ function Thrown.way(m: any, from: Vector3, dir: Vector3, want: number, env: any)
 	local far = math.min(want, free)
 	local at = 1.5
 	local good = 0
+	-- (how high it stands: a big one's middle is eight studs up, and was taken for one over a hole)
+	local deep = 5
+	while deep < 40 and not env.floor(from, deep) do
+		deep += 3
+	end
+	deep += 4
 	while at <= far + 1e-3 do
 		local p = from + dir * at
-		if not inside(m, p) or not env.floor(p) then
+		if not inside(m, p) or not env.floor(p, deep) then
 			return good, false -- (it stops short of it: an edge is not a wall)
 		end
 		good = at
@@ -140,7 +146,7 @@ function Thrown.settle(t: any): boolean
 	if not mr or not m.model.Parent or m.hum.Health <= 0 then
 		return true
 	end
-	if t.env.floor(mr.Position) and inside(m, mr.Position) then
+	if t.env.floor(mr.Position, 14 + (m.def and m.def.size or 1) * 3) and inside(m, mr.Position) and mr.Position.Y > t.from.Y - 9 then
 		return true
 	end
 	pcall(function()

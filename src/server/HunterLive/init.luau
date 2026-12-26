@@ -2872,9 +2872,8 @@ function HunterLive.install(S)
 				return clearDistance(from, way, studs)
 			end,
 			near = monstersIn, stun = stunMonster, fx = fx,
-			-- (solid ground within a jump of its feet)
-			floor = function(at: Vector3): boolean
-				local down = 9
+			floor = function(at: Vector3, deep: number?): boolean
+				local down = (deep or 9) + 1
 				return clearDistance(at + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), down) < down
 			end,
 		}
