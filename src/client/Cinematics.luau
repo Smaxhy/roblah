@@ -239,7 +239,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 5, midBoss = 4.2, bossPhase = 2.6, lastBlow = 3.1, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -2668,7 +2668,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	-- its own way in (client/BossStagings), chosen by the server with the time it holds the fight
 	if model and model.Parent and tonumber(d.hold or max) >= 3 then
 		local Ways, Ent = mod("BossStagings"), shared_("BossEntrances")
-		local way = d.staging or (Ent and d.trial and Ent.trials[tonumber(d.trial) or 1]) or (Ent and Ent.pick(d.boss, d.monster, d.theme))
+		local way = d.staging or (Ent and d.trial and Ent.trials[tonumber(d.trial) or 1]) or (Ent and Ent.pick(d.boss, d.monster, d.theme, nil, mid))
 		local film = Ways and way and Ways[way]
 		if film then
 			local info = bossInfo(d, rank, tint, spec)

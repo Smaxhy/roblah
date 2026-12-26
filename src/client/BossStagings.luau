@@ -471,7 +471,7 @@ end
 
 -- ══ what most of them share ══════════════════════════════════════════════════════════════
 -- its roar: whatever body it has (a chief's arms, a beast's jaws, wings), thrown open
-local ROAR = { Torso = rx(13), Body = rx(9), Head = rx(16), Jaw = rx(38), ArmR = rx(-14) * rz(46), ArmL = rx(-14) * rz(-46), WingR = rz(46), WingL = rz(-46) }
+local ROAR = require((script.Parent :: any).BossSet).ROAR
 -- bent down over something, or made small
 local BENT = { Torso = rx(-46), Body = rx(-14), Head = rx(-26), ArmR = rx(62) * rz(8), ArmL = rx(54) * rz(-8), WingR = rz(-34), WingL = rz(34) }
 -- a glance over the shoulder: s = 1 to its right
@@ -484,7 +484,6 @@ local function show(C: any, t: number, o: any?)
 	C:at(t, function()
 		C:roar(o.loud or 1.4)
 		C:fx("ring", C.foot, C.H * 1.1)
-		C:fx("shafts", C:p(0, 0, 0.6), C.H * 0.85)
 		if o.ground ~= false then
 			C:fx("ground", C.foot, C.H * 0.5)
 		end
@@ -570,6 +569,51 @@ S.feast = function(C)
 	show(C, 3.85)
 end
 
+-- ══ A GUARDIAN ════════════════════════════════════════════════════════════════════════════════════
+-- Halfway in, whatever holds the room. No show of its own: one look at what is about to come at you (one
+-- of three: its foot coming down; you, from over its shoulder; down on it from the roof), its face, its
+-- name. Three seconds, at their own speed.
+S.guardian = function(C)
+	local H, f = C.H, C.foot
+	local T = 1.0
+	local look = C.rng:NextInteger(1, 3)
+	if look == 1 then
+		C:pose(0, 0.3, { LegR = rx(44), Torso = rx(6), ArmR = rx(-14), ArmL = rx(20) }, "out")
+		C:pose(0.42, 0.54, { Torso = rx(-12), Head = rx(-6), ArmR = rx(16) * rz(14), ArmL = rx(16) * rz(-14) }, "in")
+		C:shot(T, C:out(0.5, 0.42, 0.06), C:out(0.66, 0.36, 0.08), C:p(0.06, 0.02, 0.08), C:p(0, 0, 0.56), { ease = "inOut", fov = { 52, 46 }, roll = { -4, 0 } })
+		C:at(0.52, function()
+			C:sound("heavy.hit", f)
+			C:shake(0.45)
+			C:fx("dust", C:p(0.1, 0.1, 0), H * 0.4)
+			C:fx("ground", C:p(0.1, 0.1, 0), H * 0.3)
+		end)
+	elseif look == 2 then
+		C:pose(0, 0.01, turn(-26))
+		C:pose(0.35, 0.8, turn(8), "inOut")
+		local you = C.S.me + UP * 1
+		local to = (you - f) * V(1, 0, 1)
+		local back = if to.Magnitude > 1 then to.Unit else C.front
+		local eye = f - back * (C.R * 0.7 + H * 0.45) + back:Cross(UP) * (C.R * 0.55 + H * 0.12) + UP * (H * 1.02 + (C.info.hover or 0))
+		C:shot(T, eye, eye + back * (H * 0.12), you, you, { ease = "inOut", fov = { 54, 44 }, roll = { 3, 0 } })
+		C:at(0.35, function()
+			C:sound("boss.growl", C:p(0, 0, 0.9))
+		end)
+	else
+		C:pose(0, 0.01, { Torso = rx(-14), Head = rx(-30) })
+		C:pose(0.45, 0.8, { Torso = rx(4), Head = rx(26) }, "out")
+		C:shot(T, C:out(0.34, 0.3, 2.0), C:out(0.6, 0.3, 1.3), C:p(0, 0, 0.7), C:p(0.05, 0, 0.8), { ease = "inOut", fov = { 50, 42 }, roll = { 10, 2 } })
+		C:at(0.4, function()
+			C:sound("boss.growl", C:p(0, 0, 0.9))
+		end)
+	end
+	C:finish(T, { face = 0.45, name = 1.05, back = 0.7 })
+	C.each = function(t: number)
+		C:lights(if t < T then 0.4 else 0.4 + 0.6 * clamp01((t - T) / 0.4))
+	end
+	cold(C, T)
+	show(C, T, { ground = false })
+end
+
 -- ══ THROUGH THE WALL ═════════════════════════════════════════════════════════════════════
 -- Dust off the far wall. Again, and a crack. Whatever is behind it isn't looking for the door.
 S.wall = function(C)
@@ -590,45 +634,72 @@ S.wall = function(C)
 			table.insert(blocks, { b = b, cf = b and b.CFrame, x = x / H, y = (r + 0.5) * h / H })
 		end
 	end
-	local behind = C:stand(f + way * (far + H * 0.45), C.front)
+	local behind = C:stand(f + way * (far + H * 0.95), C.front)
 	C:move(0, 0.01, behind)
 	C:pose(0, 0.01, { Torso = rx(-30), Body = rx(-6), Head = rx(-22), ArmR = rx(40) * rz(20), ArmL = rx(40) * rz(-20) })
-	C:move(2.55, 2.95, C:stand(f + way * (far * 0.62), C.front), "out")
-	C:pose(2.55, 2.75, { Torso = rx(-34), Head = rx(-30), ArmR = rx(20) * rz(40), ArmL = rx(20) * rz(-40) }, "in")
-	walk(C, 2.95, 3.85, 3, 26, { Torso = rx(-14), Head = rx(-4) })
-	C:move(2.95, 3.85, CFrame.identity, "smooth")
-	C:pose(4.05, 4.3, ROAR, "out")
-	C:shot(1.5, C:p(0.4, 0.3, 0.2), C:p(0.2, 0.24, 0.24), at + UP * (H * 0.5), at + UP * (H * 0.52), { ease = "linear", fov = { 48, 44 } })
-	C:shot(1.0, C:out(1.0, 0.1, 0.09), C:out(0.9, 0.06, 0.09), at + UP * (H * 0.55), at + UP * (H * 0.55), { ease = "smooth", fov = { 50, 44 } })
-	C:shot(1.35, C:out(1.0, 0.56, 0.07), C:out(1.05, 0.5, 0.1), at + UP * (H * 0.5), C:p(0, 0, 0.6), { ease = "inOut", fov = { 66, 60 }, roll = { 3, 0 } })
-	C:shot(0.95, C:out(1.06, -0.3, 0.12), C:out(0.95, -0.24, 0.14), C:p(0, 0, 0.62), C:p(0, 0, 0.64), { ease = "out", fov = { 56, 52 } })
-	C:finish(4.1)
+	C:move(2.0, 2.4, C:stand(f + way * (far * 0.62), C.front), "out")
+	C:pose(2.0, 2.2, { Torso = rx(-34), Head = rx(-10), ArmR = rx(20) * rz(40), ArmL = rx(20) * rz(-40) }, "in")
+	walk(C, 2.4, 3.3, 3, 26, { Torso = rx(-14), Head = rx(-4) })
+	C:move(2.4, 3.3, CFrame.identity, "smooth")
+	-- along the wall, close enough to touch it, while something hits the other side
+	local up = at + UP * (H * 0.5)
+	C:shot(1.05, up + C.side * (H * 0.66) + C.front * (H * 0.2) - UP * (H * 0.2), up + C.side * (H * 0.58) + C.front * (H * 0.3) - UP * (H * 0.16), up - C.side * (H * 0.1), up - C.side * (H * 0.06), { ease = "linear", fov = { 56, 50 }, roll = { -6, -3 } })
+	-- the hole it has made, and what looks out of it
+	local peep = at + UP * (H * 0.72)
+	C:shot(0.95, peep + C.front * (H * 0.72) - UP * (H * 0.2), peep + C.front * (H * 0.56) - UP * (H * 0.14), peep, peep, { ease = "smooth", fov = { 44, 36 }, roll = { 4, 0 } })
+	-- and through it, at you
+	C:shot(1.55, at + C.front * (H * 1.35) + C.side * (H * 0.34) + UP * 1.3, C:out(1.0, 0.4, 0.07), at + UP * (H * 0.5), C:p(0, 0, 0.6), { ease = "inOut", fov = { 66, 56 }, roll = { 4, 0 } })
+	C:finish(3.55)
 	local hit = 0
+	local eyes: { any } = {}
 	C.each = function(t: number)
-		C:lights(if t < 2.5 then 0.5 else 0.5 + 0.5 * clamp01((t - 2.6) / 0.6))
+		C:lights(if t < 2.0 then 0.5 else 0.5 + 0.5 * clamp01((t - 2.05) / 0.6))
 		if not C.broke then
 			for _, q in blocks do
-				if q.b then
-					local d = math.max(0, 1 - math.abs(q.x) * 1.4 - math.abs(q.y - 0.55) * 0.9)
-					q.b.CFrame = q.cf * F(0, 0, -hit * d * H * 0.05)
+				if q.b and not q.out then
+					local d = math.max(0, 1 - math.abs(q.x) * 1.4 - math.abs(q.y - 0.6) * 0.9)
+					q.b.CFrame = q.cf * F(0, 0, hit * d * H * 0.05) * A(0, hit * d * q.x * 0.5, 0)
 				end
 			end
 		end
+		-- (they open)
+		for i, e in eyes do
+			local k = clamp01((t - 1.42) / 0.12) * (if t < 2.02 then 1 else 0)
+			e.Size = V(H * 0.085, math.max(0.02, H * 0.034 * k), 0.1)
+			e.Transparency = if k < 0.05 then 1 else 0
+		end
 	end
-	cold(C, 2.5, rgb(222, 222, 236))
-	for i, t in { 0.55, 1.3, 2.05 } do
+	cold(C, 2.0, rgb(222, 222, 236))
+	for i, t in { 0.3, 0.72, 1.12 } do
 		C:at(t, function()
 			hit = i
-			C:shake(0.14 * i)
+			C:shake(0.16 * i)
 			C:sound(if i < 3 then "heavy.hit" else "earth.crack", at)
-			C:shards(at + UP * (H * 0.6) + C.front * 1.5, 4 + i * 3, H * 0.035, stone, M.Slate, C.front * (4 + i * 4), H * 0.3)
+			C:shards(at + UP * (H * 0.6) + C.front * 1.5, 5 + i * 3, H * 0.035, stone, M.Slate, C.front * (4 + i * 4), H * 0.3)
 			C:fx("dust", at + C.front * 2, H * 0.3)
+			if i < 3 then
+				return
+			end
+			-- (the stones over its eyes are gone)
+			for _, q in blocks do
+				if q.b and math.abs(q.x) < 0.24 and math.abs(q.y - 0.72) < 0.13 then
+					q.out = true
+					C:throw(q.b, C.front * C.rng:NextNumber(10, 20) + C.side * (q.x * H * 2.6) + UP * C.rng:NextNumber(-4, 8), 7, 3.5)
+				end
+			end
+			for s = -1, 1, 2 do
+				local e = C:block(V(H * 0.085, 0.02, 0.1), cf * F(s * H * 0.085, H * 0.72, 0.15) * A(0, 0, s * 0.3), C.info.glow or C.hue, M.Neon)
+				if e then
+					table.insert(eyes, e)
+				end
+			end
+			C:sound("boss.growl", at)
 		end)
 	end
-	C:at(2.55, function()
+	C:at(2.0, function()
 		C.broke = true
 		for _, q in blocks do
-			if q.b then
+			if q.b and not q.out then
 				C:throw(q.b, C.front * C.rng:NextNumber(24, 58) + V(0, C.rng:NextNumber(2, 26), 0) + C.side * (q.x * H * 2.4), 7, 3.5)
 			end
 		end
@@ -640,7 +711,7 @@ S.wall = function(C)
 		C:fx("sparks", at + UP * (H * 0.4) + C.front * 2, H * 0.6)
 	end)
 	for i = 1, 3 do
-		C:at(2.95 + i * 0.3, function()
+		C:at(2.4 + i * 0.3, function()
 			C:shake(0.16)
 			C:sound("heavy.hit", f)
 		end)
@@ -1101,42 +1172,42 @@ S.ranks = function(C)
 	C:pose(3.05, 3.3, { ArmR = rx(150) * rz(12), Torso = rx(10), Head = rx(8) }, "out")
 	C:pose(3.3, 3.45, { ArmR = rx(56) * rz(8), Torso = rx(-20), Head = rx(-2) }, "in")
 	C:pose(3.75, 4.0, ROAR, "out")
-	-- the rows: plain dark figures, spears up (no more than eight; four on Low)
+	-- the rows: its own people, as they are in the rooms before this one, turned in to the way between them
 	local rows = {}
-	local h = math.clamp(H * 0.36, 4.6, 8)
-	local cloth, skin = C.hue:Lerp(rgb(20, 20, 26), 0.72), rgb(56, 54, 62)
-	for i = 1, if C.low then 2 else 4 do
+	local h = math.clamp(H * 0.4, 5, 9)
+	local per = if C.low then 2 else 4
+	for i = 1, per do
 		for s = -1, 1, 2 do
-			local at = C:p(0.62 - i * 0.36, s * (C.R / H + 0.3), 0)
-			local cf = CFrame.fromMatrix(at, C.side * -s, UP, C.front * 1) * ry(if s > 0 then 0 else 0)
-			local base = CFrame.lookAt(at, at - C.side * s + C.front * 0.15)
-			local b = {
-				{ C:block(V(h * 0.34, h * 0.38, h * 0.2), base, cloth, M.Fabric), F(0, h * 0.6, 0) },
-				{ C:block(V(h * 0.2, h * 0.2, h * 0.2), base, skin, M.SmoothPlastic), F(0, h * 0.9, 0) },
-				{ C:block(V(h * 0.26, h * 0.12, h * 0.26), base, rgb(92, 92, 104), M.Metal), F(0, h * 1.02, 0) },
-				{ C:block(V(h * 0.14, h * 0.42, h * 0.16), base, skin, M.SmoothPlastic), F(-h * 0.09, h * 0.21, 0) },
-				{ C:block(V(h * 0.14, h * 0.42, h * 0.16), base, skin, M.SmoothPlastic), F(h * 0.09, h * 0.21, 0) },
-				{ C:block(V(h * 0.05, h * 1.7, h * 0.05), base, rgb(70, 54, 42), M.Wood), F(h * 0.28, h * 0.85, -h * 0.12) },
-				{ C:block(V(h * 0.09, h * 0.24, h * 0.04), base, rgb(160, 166, 180), M.Metal), F(h * 0.28, h * 1.78, -h * 0.12) },
-			}
-			table.insert(rows, { base = base, b = b, t = 1.0 + (4 - i) * 0.42 })
-			local _ = cf
+			local at = C:p(0.7 - i * 0.42, s * (C.R / H + 0.26), 0)
+			local a = C:extra(C.info.minion or C.info.kind, at, -C.side * s + C.front * 0.35, h)
+			if a then
+				table.insert(rows, { a = a, t = 1.05 + (per - i) * 0.4, s = s })
+			end
 		end
 	end
-	C:shot(1.4, C:p(1.7, 0.1, 0.16), C:p(1.5, 0.08, 0.17), f + way * far + UP * (H * 0.6), f + way * (far * 0.9) + UP * (H * 0.6), { ease = "linear", fov = { 46, 44 } })
-	C:shot(1.5, C:out(0.95, 0.62, 0.1), C:out(1.0, 0.52, 0.12), f + way * (far * 0.7) + UP * (H * 0.55), C:p(0, 0, 0.58), { ease = "smooth", fov = { 58, 54 } })
-	C:shot(1.95, C:out(1.12, -0.16, 0.08), C:out(0.94, -0.12, 0.14), C:p(0, 0, 0.6), C:p(0, 0, 0.64), { ease = "out", fov = { 60, 52 } })
+	-- 1. between them, at the height of their knees; he is a shape at the far end
+	C:shot(1.3, C:p(1.75, 0.16, 0.12), C:p(1.25, 0.1, 0.13), f + way * far + UP * (H * 0.5), f + way * (far * 0.92) + UP * (H * 0.55), { ease = "smooth", fov = { 44, 40 } })
+	-- 2. past them as he comes: each goes down on a knee when he is level with it
+	C:shot(1.45, C:p(0.95, C.R / H + 0.56, 0.12), C:p(1.12, C.R / H + 0.16, 0.13), f + way * (far * 0.75) + UP * (H * 0.55), C:p(0.05, 0, 0.6), { ease = "inOut", fov = { 54, 50 }, roll = { 2, 0 } })
+	-- 3. the axe goes into the floor
+	C:shot(1.1, C:out(1.0, -0.5, 0.08), C:out(0.94, -0.42, 0.1), C:p(0.1, 0, 0.62), C:p(0.1, 0, 0.52), { ease = "out", fov = { 56, 50 }, roll = { -3, 0 } })
 	C:finish(3.85)
+	local STAND = { ArmR = rx(10) * rz(6), ArmL = rx(4) * rz(-6), Head = rx(4) }
+	local KNEEL = { LegR = rx(82), LegL = rx(-14), Torso = rx(-16), Head = rx(-26), ArmR = rx(44) * rz(6), ArmL = rx(20) * rz(-8), Body = rx(-12) }
+	for _, r in rows do
+		r.a:hold(STAND, 30)
+	end
 	C.each = function(t: number)
-		C:lights(if t < 2.8 then 0.55 else 0.55 + 0.45 * clamp01((t - 3) / 0.5))
+		C:lights(if t < 1.2 then 0.25 elseif t < 2.8 then 0.25 + 0.4 * clamp01((t - 1.2) / 0.6) else 0.65 + 0.35 * clamp01((t - 3) / 0.5))
 		for _, r in rows do
-			local k = clamp01((t - r.t) / 0.25)
-			k = k * k * (3 - 2 * k)
-			for j, q in r.b do
-				if q[1] then
-					local low = if j <= 3 then F(0, -h * 0.3 * k, -h * 0.08 * k) * rx(-14 * k) elseif j == 4 or j == 5 then F(0, -h * 0.1 * k, 0) * rx((if j == 4 then 74 else -74) * k) else IDENT
-					q[1].CFrame = r.base * low * q[2]
-				end
+			if t >= r.t and not r.down then
+				r.down = true
+				r.a:hold(KNEEL, 11)
+			end
+			if r.down then
+				local k = clamp01((t - r.t) / 0.28)
+				r.a.lift = -r.a.tall * 0.17 * k * k * (3 - 2 * k)
+				r.a:_put()
 			end
 		end
 	end
@@ -1148,8 +1219,8 @@ S.ranks = function(C)
 		end)
 	end
 	for i = 1, 4 do
-		C:at(1.0 + (4 - i) * 0.42 + 0.2, function()
-			C:sound("metal.clang", C:p(0.62 - i * 0.36, 0, 0), { rank = 1, volume = 0.35 })
+		C:at(1.05 + (4 - i) * 0.4 + 0.2, function()
+			C:sound("metal.clang", C:p(0.7 - i * 0.42, 0, 0), { rank = 1, volume = 0.35 })
 		end)
 	end
 	C:at(3.43, function()
@@ -1529,13 +1600,11 @@ S.mirror = function(C)
 		C:block(V(H * 0.58, H * 0.05, 0.5), cf * F(0, h, 0), rgb(150, 124, 76), M.Metal)
 		C:block(V(H * 0.05, h, 0.5), cf * F(H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal)
 		C:block(V(H * 0.05, h, 0.5), cf * F(-H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal)
-		-- (a shape in each: its height, its hands, two lit eyes)
-		local dark = C.hue:Lerp(rgb(10, 10, 16), 0.78)
-		C:round(V(H * 0.2, H * 0.52, 0.12), cf * F(0, H * 0.45, -0.18), dark, M.SmoothPlastic)
-		C:round(V(H * 0.13, H * 0.15, 0.14), cf * F(0, H * 0.8, -0.2), dark, M.SmoothPlastic)
+		-- (dark in each, and two lit eyes, at its height)
+		C:block(V(H * 0.5, h * 0.98, 0.1), cf * F(0, h / 2, 0.2), C.hue:Lerp(rgb(8, 8, 14), 0.88), M.SmoothPlastic)
 		local eyes = {}
 		for s = -1, 1, 2 do
-			table.insert(eyes, C:block(V(H * 0.022, H * 0.012, 0.1), cf * F(s * H * 0.028, H * 0.81, -0.32), C.info.glow or C.hue, M.Neon))
+			table.insert(eyes, C:block(V(H * 0.052, H * 0.02, 0.1), cf * F(s * H * 0.052, H * 0.8, -0.22) * A(0, 0, s * -0.3), C.info.glow or C.hue, M.Neon))
 		end
 		panes[i] = { g = g, cf = cf, eyes = eyes, real = i == math.ceil(n / 2) }
 	end

@@ -52,7 +52,7 @@ local function hunter(name: string): any
 end
 
 -- the times every one keeps: the blow lands at HIT, it is over at FALL's end, the camera is home at LEN
-LastBlow.HIT, LastBlow.LEN = 0.95, 3.1
+LastBlow.HIT, LastBlow.LEN = 0.95, 3.75
 local HIT = LastBlow.HIT
 -- (the reach of a crown's own piece on the floor)
 local function C_R(K: any): number
@@ -498,28 +498,9 @@ end
 local D: { [string]: (any, any, number) -> () } = {}
 LastBlow.FALLS = D
 
-local function rise(C: any, t0: number, t1: number, up: boolean?)
-	-- (it goes: from its feet to its head, or from the top down; motes off the edge of it)
-	local prev = C.each
-	C.each = function(t: number, dt: number)
-		if prev then
-			prev(t, dt)
-		end
-		if t < t0 then
-			return
-		end
-		local k = clamp01((t - t0) / (t1 - t0))
-		local line = if up then C.floor + C.H * 1.25 * k else C.floor + C.H * 1.25 * (1 - k)
-		C:hide(function(p)
-			local y = p.CFrame.Position.Y
-			return if up then clamp01((y - line) / (C.H * 0.12) + 1) else clamp01((line - y) / (C.H * 0.12) + 1)
-		end)
-		C.mote = (C.mote or 0) + dt
-		if k < 1 and C.mote > (if C.low then 0.2 else 0.06) then
-			C.mote = 0
-			C:shards(V(C.foot.X, line, C.foot.Z), 2, C.H * 0.03, C.hue, M.Neon, UP * 12, C.R * 0.7, { g = -8, wild = 5 })
-		end
-	end
+-- (it goes out as light, all of it at once, from wherever it has come to lie: client/BossSet burn)
+local function rise(C: any, t0: number, t1: number, _up: boolean?)
+	C:burn(t0 + 0.15, t1 + 0.5)
 end
 
 -- to its knees, then down past them
@@ -527,7 +508,7 @@ D.kneel = function(C, K, t)
 	C:pose(t, t + 0.12, { Torso = rx(16), Head = rx(22), ArmR = rx(-20) * rz(40), ArmL = rx(-20) * rz(-40) }, "out")
 	C:pose(t + 0.3, t + 0.72, { Torso = rx(-20), Head = rx(-30), LegR = rx(76), LegL = rx(76), ArmR = rx(20), ArmL = rx(20) }, "in")
 	C:move(t + 0.3, t + 0.72, C:feet(V(0, -C.H * 0.24, 0)), "in")
-	C:pose(t + 0.85, t + 1.25, { Torso = rx(-70), Head = rx(-20), LegR = rx(76), LegL = rx(76), ArmR = rx(80), ArmL = rx(80) }, "in")
+	C:pose(t + 0.85, t + 1.3, { Torso = rx(-46), Head = rx(-34), LegR = rx(76), LegL = rx(76), ArmR = rx(58) * rz(8), ArmL = rx(58) * rz(-8) }, "in")
 	C:at(t + 0.72, function()
 		C:sound("heavy.hit", C.foot)
 		C:shake(0.3)
@@ -538,7 +519,7 @@ end
 -- backwards, all of it at once, like a tree
 D.topple = function(C, K, t)
 	C:pose(t, t + 0.4, { Torso = rx(10), Head = rx(20), ArmR = rx(30) * rz(70), ArmL = rx(30) * rz(-70) }, "out")
-	C:move(t + 0.2, t + 0.95, C:feet(V(0, 0, 0), rx(86)), "in")
+	C:move(t + 0.2, t + 0.95, C:feet(V(0, C.R * 0.6, 0), rx(88)), "in")
 	C:at(t + 0.95, function()
 		C:sound("boss.quake", C.foot)
 		C:shake(0.9)
@@ -556,22 +537,35 @@ D.shatter = function(C, K, t)
 	C:at(t + 0.12, function()
 		C:sound("earth.crack", C.foot)
 	end)
-	C:at(t + 0.42, function()
-		C:hide(function()
-			return 0
+	-- (in its own pieces: its arms, its legs, its head, each where it lands)
+	local heap = C:apart(-K.way)
+	if ice then
+		C:at(t + 0.02, function()
+			C:stone(color, mat)
 		end)
-		local n = if C.low then 14 else 34
-		for i = 1, n do
-			local u = i / n
-			local p = C.foot + UP * (C.H * u * 0.95) + (C.side * sin(i * 2.4) + C.front * cos(i * 2.4)) * (C.R * 0.45)
-			local s = C.H * C.rng:NextNumber(0.07, 0.17)
-			local b = C:block(V(s, s * 0.8, s * 1.1), F(p) * A(i, i * 2, i * 3), color:Lerp(rgb(40, 40, 46), C.rng:NextNumber(0, 0.4)), mat, if i % 3 == 0 then "Part" else "WedgePart")
-			C:throw(b, (p - C.foot) * V(1, 0.1, 1) * 2 + UP * C.rng:NextNumber(0, 14) + K.way * 8, 6, 3)
+	end
+	if heap then
+		C:pose(t + 0.44, t + 0.92, heap, "in")
+	end
+	C:at(t + 0.42, function()
+		if not heap then
+			C:hide(function()
+				return 0
+			end)
 		end
 		C:sound(if ice then "frost.shatter" else "boss.debris", C.foot)
-		C:shake(0.5)
-		C:fx("dust", C.foot, C.H * 0.6)
+		C:shards(C:p(0, 0, 0.5), if heap then 16 else 40, C.H * (if heap then 0.06 else 0.12), color, mat, UP * (C.H * 0.5), C.R * 0.5, { wild = C.H * 0.7 })
 	end)
+	C:at(t + 0.9, function()
+		C:sound("boss.boom", C.foot)
+		C:shake(0.6)
+		C:fx("ground", C.foot, C.H * 0.45)
+		C:fx("dust", C.foot, C.H * 0.6)
+		C:eyes(0)
+	end)
+	if heap then
+		rise(C, t + 1.0, t + 1.5)
+	end
 end
 -- it burns down to where it started: one ember
 D.burnout = function(C, K, t)
@@ -617,8 +611,8 @@ D.sink = function(C, K, t)
 end
 -- on its back, its legs folding in over it one by one
 D.curl = function(C, K, t)
-	C:move(t, t + 0.35, C:feet(V(0, C.H * 0.25, 0), rx(90)), "out")
-	C:move(t + 0.35, t + 0.62, C:feet(V(0, C.H * 0.1, 0), rx(180)), "in")
+	C:move(t, t + 0.35, C:feet(V(0, C.H * 0.75, 0), rx(90)), "out")
+	C:move(t + 0.35, t + 0.62, C:feet(V(0, C.H * 1.02, 0), rx(180)), "in")
 	C:at(t + 0.62, function()
 		C:sound("heavy.hit", C.foot)
 		C:shake(0.3)
@@ -626,10 +620,10 @@ D.curl = function(C, K, t)
 	end)
 	local a, b = {}, {}
 	for i = 1, 4 do
-		a["LegR" .. i], a["LegL" .. i] = rz(-30), rz(30)
-		b["LegR" .. i], b["LegL" .. i] = rz(74), rz(-74)
+		a["LegR" .. i], a["LegL" .. i] = rz(24), rz(-24)
+		b["LegR" .. i], b["LegL" .. i] = rz(-68), rz(68)
 	end
-	a.Abdomen, b.Abdomen = rx(14), rx(-30)
+	a.Abdomen, b.Abdomen = rx(14), rx(8)
 	b.ArmR, b.ArmL, b.LegR, b.LegL = rx(110) * rz(-30), rx(110) * rz(30), rx(90), rx(90)
 	C:pose(t, t + 0.3, a, "out")
 	C:pose(t + 0.7, t + 1.05, b, "inOut")
@@ -807,7 +801,7 @@ function LastBlow.film(C: any, d: any)
 	K.fall = fall
 	local inner = C.each
 	C.each = function(t: number, dt: number)
-		if not a.none then
+		if not a.none and not a.dead then
 			a:step(dt)
 		end
 		for _, f in ticks do
@@ -818,7 +812,7 @@ function LastBlow.film(C: any, d: any)
 		end
 		C:lights(if t >= night[1] and t < night[2] then 0.02 elseif t < HIT then 0.55 else 0.55 + 0.45 * clamp01((t - HIT) / 0.5))
 	end
-	-- the real one isn't drawn while the double is
+	-- the real one isn't drawn while the double is; at the cut to behind them it's them again
 	if not a.none and body then
 		local hidden = {}
 		for _, q in body:GetDescendants() do
@@ -830,25 +824,89 @@ function LastBlow.film(C: any, d: any)
 				q.LocalTransparencyModifier = 1
 			end
 		end
-		table.insert(C.P.cleanup, function()
+		local shown = false
+		local function back()
+			if shown then
+				return
+			end
+			shown = true
 			for q, was in hidden do
 				pcall(function()
 					q.LocalTransparencyModifier = was
 				end)
 			end
 			pcall(a.destroy, a)
-		end)
+		end
+		C:at(LastBlow.LEN - 0.73, back)
+		table.insert(C.P.cleanup, back)
 	end
 
-	-- 1. them, and what is in front of them
-	local eye = start - way * 5.5 + side * 3.4 + UP * 3.6
-	C:shot(0.62, eye, eye + way * 1.2, start:Lerp(heart, 0.35) + UP * 2.4, start:Lerp(heart, 0.4) + UP * 2.4, { ease = "linear", fov = { 52, 48 } })
-	-- 2. the blow, from the side, both of them in it
-	local mid = near:Lerp(foot, 0.4)
-	local wide = math.max(H * 0.95, C.R + 9)
-	C:shot(0.75, mid + side * wide + UP * (H * 0.24) - way * 2, mid + side * (wide * 0.92) + UP * (H * 0.22) - way * 2, mid + UP * (H * 0.45), mid + UP * (H * 0.42), { ease = "out", fov = { 60, 56 } })
-	-- 3. it goes, over the shoulder of whoever sent it
-	C:shot(1.03, start - way * 1 + side * (H * 0.42 + 3) + UP * (H * 0.2 + 1), start - way * 3 + side * (H * 0.36 + 3) + UP * (H * 0.24 + 2), foot + UP * (H * 0.5), foot + UP * (H * 0.34), { ease = "out", fov = { 58, 60 } })
+	-- 1. them, small, from low behind; and what is in front of them
+	local eye = start - way * 7.5 + side * 3.4 + UP * 2.2
+	C:shot(0.62, eye, eye + way * 0.9 + UP * 0.2, start:Lerp(heart, 0.5) + UP * (H * 0.12), start:Lerp(heart, 0.5) + UP * (H * 0.1), { ease = "out", fov = { 58, 54 }, roll = { -3, 0 } })
+	-- 2. the blow: from their side of it, far enough round that its whole front and all of them are in it
+	local best, least = side, math.huge
+	for _, s in { side, -side } do
+		local at = foot + dir * (C.R + H * 0.62) + s * (H * 0.78) + UP * (H * 0.2)
+		local n = C:between(at, near + UP * 3, 3) + C:between(at, heart, H * 0.3)
+		if n < least then
+			best, least = s, n
+		end
+	end
+	-- (one that hangs in the air is that much taller to the lens)
+	local T = H + (C.info.hover or 0)
+	local wide = foot + dir * (C.R + T * 0.66) + best * (T * 0.8) + UP * math.max(1.4, T * 0.14)
+	local mid = near:Lerp(foot, 0.55) * V(1, 0, 1) + UP * (foot.Y + T * 0.5)
+	if class == "ranger" or class == "mage" or class == "healer" then
+		-- (from where they stand: past their shoulder, them on one side and it on the other)
+		local eye = start + dir * 6.5 + best * 4.6 + UP * 2.4
+		local aim = eye + (way * 0.95 - best * 0.31) * 20
+		aim = V(aim.X, foot.Y + math.max(4, T * 0.4), aim.Z)
+		C:shot(0.8, eye, eye + way * 0.8, aim, aim, { ease = "out", fov = { 64, 58 }, roll = { 3, 0 } })
+	else
+		C:shot(0.8, wide, wide - dir * (T * 0.08) - best * (T * 0.1), mid + UP * (T * 0.03), mid - UP * (T * 0.02), { ease = "out", fov = { 62, 56 }, roll = { 4, 1 } })
+	end
+	-- 3. and they turn round, and walk; it comes down behind them, wherever it falls
+	local out = near + dir * 2.4
+	local lens = out + dir * 8.5 - best * 3 + UP * 2.1
+	C:shot(1.6, lens, lens + dir * 1.4, out + UP * 3.2, out + UP * 3.6, { ease = "out", fov = { 50, 47 } })
+	do
+		local shot = C.P.shots[#C.P.shots]
+		local t0 = shot.t0
+		local seen: Vector3?, high = nil, 6
+		shot.move = function(k: number)
+			local body = C:where("Torso") * V(1, 0, 1)
+			local was = seen or body
+			local at = was:Lerp(body, 0.06)
+			seen = at
+			local walked = clamp01((k * 1.6 - (1.8 - t0)) / 1.3)
+			local them = V(near.X, foot.Y, near.Z) + dir * (4.2 * (1 - (1 - walked) ^ 2))
+			local back = them * V(1, 0, 1) - at
+			local line = if back.Magnitude > 2 then back.Unit else dir
+			line = (line + dir * 0.35).Unit
+			local over = line:Cross(UP)
+			-- (one that is still standing there: from farther off, looking up, so its head is in it too)
+			local tall = math.clamp(C:where("Head").Y - foot.Y - 6, 0, 22)
+			high += (tall - high) * 0.12
+			local eye = them + line * (8.6 - 0.9 * k + high * 0.3) + over * (5.2 + high * 0.22) + UP * 1.9
+			return eye, them - line * 6 - over * 0.4 + UP * (3.5 + 0.5 * k + high * 0.24)
+		end
+	end
+	C:at(1.42, function()
+		if not a.none then
+			-- (up, their back to it)
+			a:show()
+			a:look(nil)
+			a:place(CFrame.lookAt(near, near + dir))
+			a:snap("land")
+			a:pose("proud", 5)
+		end
+	end)
+	C:at(1.8, function()
+		if not a.none then
+			a:walk(near + dir * 4.2, 1.3, { ease = "out" })
+		end
+	end)
 	local grade = { { 0, -0.05, -0.35, 0.16 }, { HIT - 0.05, -0.08, -0.45, 0.22 }, { HIT + 0.35, 0.02, 0.05, 0.12 }, { LastBlow.LEN, 0, 0, 0.05 } }
 	C.P.grade = function(t: number)
 		t /= (C.P.scaled or 1)
@@ -868,7 +926,7 @@ function LastBlow.film(C: any, d: any)
 			C.model:SetAttribute("Fallen", true)
 		end)
 	end)
-	C:finish(HIT + 0.55, { back = 0.7 })
+	C:finish(HIT + 0.75, { plain = true, cut = true, back = 0.73 })
 	return K, mine
 end
 

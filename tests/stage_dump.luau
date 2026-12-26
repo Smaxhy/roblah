@@ -100,12 +100,98 @@ local function rigOf(d: any, top: any): any?
 	return nil
 end
 
+-- A MONSTER WITH A MODEL OF ITS OWN (Hunter/MonsterKit): what a client puts over its blocks. Each of
+-- its meshes is written once, beside the frames (Dump.meshes: a folder), for the drawer to read.
+Dump.meshes = nil :: string?
+local meshOf: { [string]: string } = {}
+local function modelled(env: any, rig: any, out: any): boolean
+	local id = rig:GetAttribute("MonsterDesign")
+	local root = rig:FindFirstChild("HumanoidRootPart")
+	if not Dump.meshes or type(id) ~= "string" or not root then
+		return false
+	end
+	local Kit = env.hunter("MonsterKit")
+	id = Kit.keyOf(rig) or id
+	local d = Kit.design(id)
+	if not d then
+		return false
+	end
+	local s = root.Size.Y / d.root.Y
+	local rank = rig:GetAttribute("MonsterRank") or 9
+	-- (a Highlight over all of it: how much of its colour, over the model's own)
+	local fill = nil
+	for _, h in env.workspace:GetDescendants() do
+		if h:IsA("Highlight") and h.Enabled and h.Adornee == rig and h.FillTransparency < 0.99 then
+			fill = { r4(h.FillColor.R), r4(h.FillColor.G), r4(h.FillColor.B), r4(1 - h.FillTransparency) }
+		end
+	end
+	local hurt = rig:GetAttribute("Enraged") == true or (tonumber(rig:GetAttribute("Phase")) or 1) >= 2
+	for i, g in Kit.groups(id) do
+		local host = rig:FindFirstChild(d.joints[g.joint].name)
+		if not host or g.rank > rank or not Kit.shows(g.phase, hurt) then
+			continue
+		end
+		local clear = 0
+		pcall(function()
+			clear = host.LocalTransparencyModifier or 0
+		end)
+		if clear > 0.97 then
+			continue
+		end
+		local key = string.gsub(g.name, "[^%w_%-]", ".")
+		if not meshOf[key] then
+			local m = Kit.mesh(d, g)
+			local v, c, t = table.create(m.nv * 3), table.create(m.nt * 3), table.create(m.nt * 3)
+			for k = 0, m.nv - 1 do
+				table.insert(v, r4(buffer.readu16(m.buf, m.offX + k * 2) / 65535 - 0.5))
+				table.insert(v, r4(buffer.readu16(m.buf, m.offY + k * 2) / 65535 - 0.5))
+				table.insert(v, r4(buffer.readu16(m.buf, m.offZ + k * 2) / 65535 - 0.5))
+			end
+			for k = 0, m.nt - 1 do
+				local col = m.colours[buffer.readu8(m.which, k) + 1] or { 200, 200, 200 }
+				for q = 1, 3 do
+					table.insert(c, col[q])
+					table.insert(t, buffer.readu32(m.tri, k * 12 + (q - 1) * 4))
+				end
+			end
+			fs.writeDir(Dump.meshes)
+			meshOf[key] = Dump.meshes .. "/" .. key .. ".json"
+			fs.writeFile(meshOf[key], serde.encode("json", { v = v, t = t, c = c }))
+		end
+		local rest = d.joints[g.joint].rest
+		local to = rest:ToObjectSpace(roblox.CFrame.new(g.at))
+		to = roblox.CFrame.new(to.Position * s) * to.Rotation
+		local slot = d.colours[g.slot]
+		local lit = g.what ~= 0 and slot
+		table.insert(out.rigs, {
+			n = "Mesh" .. i, mesh = meshOf[key], cf = cf12(host.CFrame * to), s = { r4(g.size.X * s), r4(g.size.Y * s), r4(g.size.Z * s) },
+			c = if lit then { r4(slot[1] / 255), r4(slot[2] / 255), r4(slot[3] / 255) } else { 1, 1, 1 }, own = if lit then 1 else 0, fill = fill,
+			m = if g.what == 1 then "Neon" else "SmoothPlastic", r = 0, t = r4(1 - (1 - (if g.what == 2 then g.clear else 0)) * (1 - clear)),
+		})
+	end
+	return true
+end
+
 function Dump.frame(env: any): any
 	local ws = env.workspace
 	local cam = env.camera
 	local out: any = { cam = cf12(cam.CFrame), fov = cam.FieldOfView, parts = {}, rigs = {}, lights = {}, beams = {}, emitters = {}, signs = {} }
 	local parents, nextId = {}, 0
-	local hides: { [any]: any } = {}
+	-- (an instance is a new value each time it is asked for here: found again by ==, not as a key)
+	local rigsSeen: { any } = {}
+	local hides: any = setmetatable({}, {
+		__index = function(_, rig: any)
+			for _, e in rigsSeen do
+				if e[1] == rig then
+					return e[2]
+				end
+			end
+			return nil
+		end,
+		__newindex = function(_, rig: any, v: any)
+			table.insert(rigsSeen, { rig, v })
+		end,
+	})
 	for _, d in ws:GetDescendants() do
 		if d:IsA("BasePart") then
 			local rig = rigOf(d, ws)
@@ -121,6 +207,10 @@ function Dump.frame(env: any): any
 						end
 					end
 					hides[rig] = hide
+					hide["\0own"] = modelled(env, rig, out)
+				end
+				if hides[rig]["\0own"] and d.Parent == rig and d:GetAttribute("KitRole") == nil and not d:GetAttribute("BossPiece") and d.Name ~= "PhaseMark" then
+					continue -- (its model stands over it)
 				end
 				if d.Name == "HumanoidRootPart" or (hides[rig][d.Name] and d.Parent == rig) then
 					continue
