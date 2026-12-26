@@ -4059,6 +4059,12 @@ function HunterLive.start(opts: any?)
            storyRoute=data.offDuty
            openStories()
        end
+       -- (somebody told you where to go: a guild's own Gate, server/HunterLive/GateAccess)
+       if type(data)=="table" and type(data.way)=="table" and HunterLive.walking then
+           target=data.way.name
+           places={[target]=Vector3.new(data.way.at[1],data.way.at[2],data.way.at[3])}
+           itinerary=nil
+       end
    end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
    make("UICorner",{CornerRadius=Theme.round(8)},nav)
@@ -4264,7 +4270,7 @@ function HunterLive.start(opts: any?)
      if not HunterLive.walking or dungeon then target=nil index=0 continue end
      local cam=Workspace.CurrentCamera
      local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-     if target and places and places[target] and root and cam then
+     if target and places and places[target] and root and cam and not player.Character:GetAttribute("AtHome") then
       if not itinerary or itinerary.goal~=target or itinerary.places~=places then itinerary=journal.route(places,target,root.Position) end
       local pt,via=places[target],false
       if itinerary then pt,via=journal.nextPoint(itinerary,root.Position) end

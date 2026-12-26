@@ -91,6 +91,12 @@ the window's name or the word over a life's page; `Kit.placeLook` has the colour
 are at a glance. The picture is drawn on a phone too, standing still; a device set to Low, or one that
 can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 
+**Nothing is cut through the middle at the foot of a page** (`Kit.foot(page)`, in every frame above
+and on the lobby): while a page goes on below, its last 34 px sink into the window's ground.
+
+**A press beside a window closes it** (`Kit.tapOut`), but not in the window's first third of a second:
+the second press of a quick double press would shut what the first one opened.
+
 ## The parts
 
 | Part | Kit | Rule |
@@ -409,3 +415,10 @@ then lays each one out for real and fails when less than half of its height has 
   the list: an icon and a name, and one bar of light that goes to the word you are on.
 - Each card is as high as what is in it. A place with nothing in it yet is a line, not an empty box.
 - `Kit.cut(parent, { color, tint?, accent?, cut?, line? })` is the plate.
+
+## The lobby (lives together)
+
+Left: who is in, a row for every open seat (a press asks a friend in; a phone has one line for all of
+them), then asking and inviting. Right: what the host decides, two by two or in whole rows, never one
+choice alone on the last row. WHERE is ANYWHERE and the countries with their flags; only the picked
+country's cities stand under them. Drawing it anew after a choice keeps the place you had scrolled to.

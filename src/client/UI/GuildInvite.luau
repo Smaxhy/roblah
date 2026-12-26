@@ -37,11 +37,6 @@ local TIER_COLORS = {
 	major = Theme.tint.violet,
 	top = Theme.tint.gold,
 }
-local CITY = {
-	seoul_gangnam = "Seoul · Gangnam", seoul_mapo = "Seoul · Mapo", seoul_guro = "Seoul · Guro", incheon = "Incheon", busan = "Busan",
-	gwangju = "Gwangju", daegu = "Daegu", jeju = "Jeju", tokyo = "Tokyo", us_west = "Los Angeles", new_york = "New York",
-	beijing = "Beijing", mumbai = "Mumbai",
-}
 
 local function rgb(t: any, fallback: Color3): Color3
 	if typeof(t) == "Color3" then
@@ -215,7 +210,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	end
 	tag(tostring(g.tierName or g.tier or "guild"), TIER_COLORS[g.tier or ""] or WHITE, 2)
 	if not narrow then
-		tag(CITY[g.home or ""] or tostring(g.home or ""), WHITE, 3)
+		tag((require(script.Parent:WaitForChild("GuildPage")) :: any).city(g), WHITE, 3)
 	end
 	if (g.sRanks or 0) > 0 then
 		tag(if g.sRanks == 1 then "1 S-rank" else tostring(g.sRanks) .. " S-ranks", GOLD, 4)

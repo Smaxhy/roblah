@@ -11,7 +11,7 @@ return function(S,Map,world,walking,canVisit)
  local Shared=game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
  local GuildLogo=require(Shared:WaitForChild("GuildLogo"))
  local GuildPlace=require(Shared:WaitForChild("GuildPlace"))
- local Looks=require(Shared:WaitForChild("Looks"))
+ local Folk=require(script.Parent:WaitForChild("GuildFolk"))
  local GuildDoors=require(script.Parent:WaitForChild("GuildDoors"))
  local Guilds=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds"))
  local PlaceLook=require(Shared:WaitForChild("PlaceLook"))
@@ -252,7 +252,7 @@ return function(S,Map,world,walking,canVisit)
   local slot=1 while slots[slot] do slot+=1 end
   slots[slot]=true
   local level=GuildPlace.levelOf(g.book.deeds)
-  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.color(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower")})
+  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.color(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower"),hunts=if g.npc then g.npc.specialty else nil})
   local room={guild=g,kind=kind,slot=slot,level=level,plan=plan,model=plan.model,coming=0}
   -- (in that room, on their feet, as near as the prompt says)
   local function here(who,host,far)
@@ -308,17 +308,23 @@ return function(S,Map,world,walking,canVisit)
   tally(g,room)
   local api=homes()
   if g.npc then
-   -- (its own people, by name: press one to talk. Yours come to know you, one a year)
-   GuildDoors.people(plan,level,g.npc,Guilds.people.members(g.npc),function(def,m)
-    local o=Guilds.people.look(def,m)
-    return Looks.forPerson(o.person,nil,o)
-   end,{greet=function(who,m)
+   -- (its own people, by name: press one to talk. Yours come to know you, one a year. Whoever is out at a
+   -- Gate or in a war isn't at the table; the master always is)
+   local here_={}
+   for _,m in Guilds.people.members(g.npc) do
+    if m.part=="master" or not Folk.busy(m.key) then table.insert(here_,m) end
+   end
+   GuildDoors.people(plan,level,g.npc,here_,function(def,m) return Folk.who(def,m).look end,{folder=S.HunterLive and S.HunterLive.npcs and S.HunterLive.npcs.folder,greet=function(who,m,o)
     local s=S.sessions[who]
     local life=s and s.profile.Data.life
     if not life or not life.alive or not visits[who] or visits[who].room~=room then return nil end
-    local said,report=Guilds.greet(S.sim,life,g.npc,m)
+    local gates=S.HunterLive and S.HunterLive.gates
+    local inc=if o.guide and gates and gates.held then gates.held(g.npc.id) else nil
+    o.gate=if inc then {label=inc.label,rank=inc.readRank} else nil
+    local said,report,kind=Guilds.greet(S.sim,life,g.npc,m,o)
     if report then S.pushTo(who,S.lifeResponse(s,report)) end
-    return said
+    if kind=="way" and inc then gates.point(who,inc) end
+    return said,kind
    end})
   elseif api and api.stand then
    for _,who in plan.staff do api.stand(plan.model,"guild_"..kind,who.name,who.cf) end

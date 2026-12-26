@@ -137,6 +137,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	}, frame)
 	Kit.list(body, 12)
 	Kit.padding(body, 2, 10, 16, 2)
+	Shared.foot(body)
 	Shared.hug(frame, body)
 
 	-- ── a member's card: their face, who they are, how they feel about you, what you can do ──

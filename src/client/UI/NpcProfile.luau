@@ -508,6 +508,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	}, frame)
 	Kit.list(body, 10)
 	Kit.padding(body, 0, 10, 12, 0)
+	Shared.foot(body)
 
 	local function clear(f: Instance)
 		for _, c in f:GetChildren() do

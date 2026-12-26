@@ -293,6 +293,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Kit.padding(8, 16, 24, 16),
 		Kit.list(10),
 	})
+	Kit.foot(content)
 
 	if low then
 		Kit.tween(panel, 0.26, { Position = rest }, Enum.EasingStyle.Quint)

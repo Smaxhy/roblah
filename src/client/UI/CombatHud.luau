@@ -2331,8 +2331,8 @@ function CombatHud:summary(d: any)
 		end
 		cell(1, "KILLS", tostring(sum.kills or 0), C.text)
 		cell(2, "TIME", seconds(tonumber(sum.seconds) or 0), C.text)
-		cell(3, "DEALT", tostring(math.floor(tonumber(sum.dealt) or 0)), K.gold)
-		cell(4, "TAKEN", tostring(math.floor(tonumber(sum.taken) or 0)), K.hp)
+		cell(3, "DEALT", Format.number(math.floor(tonumber(sum.dealt) or 0)), K.gold)
+		cell(4, "TAKEN", Format.number(math.floor(tonumber(sum.taken) or 0)), K.hp)
 	end
 	-- (cleared: the grade, the pay counting up, what you found, your level: client/UI/HaulCard)
 	self.haul = nil
