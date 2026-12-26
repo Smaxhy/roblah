@@ -235,7 +235,11 @@ function Dump.frame(env: any): any
 				local rec: any = { n = d.Name, cf = cf12(d.CFrame), s = { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, c = { r4(d.Color.R), r4(d.Color.G), r4(d.Color.B) }, m = d.Material.Name, t = r4(tr(d)), r = d.Reflectance }
 				local g, role = d:GetAttribute("GarbMesh"), d:GetAttribute("KitRole")
 				if type(g) == "string" then
-					if d:GetAttribute("GarbClear") then
+					local unseen = false
+					pcall(function()
+						unseen = d.LocalTransparencyModifier > 0.97
+					end)
+					if unseen or d:GetAttribute("GarbClear") or d:GetAttribute("FaceGone") then
 						continue
 					end
 					rec.garb, rec.t = g, 0

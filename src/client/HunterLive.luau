@@ -648,6 +648,13 @@ function HunterLive.start(opts: any?)
 				h:setAgain(d.slot, d.left or 0, d.word, d.hold == true)
 			end
 			return
+		elseif kind == "againShow" then
+			-- (what has gathered in it meanwhile: a gauge, dots, another word)
+			local h = HunterLive.hud
+			if h and h.showAgain then
+				h:showAgain(d.slot, d)
+			end
+			return
 		elseif kind == "playMove" then
 			(require(script.Parent.PlayFx) :: any).move(d)
 			return
@@ -2701,6 +2708,15 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	-- (what else goes on in a hall: server/HunterLive/DungeonTurns) { what, at, radius, color }
+	-- (the one thing a layout is remembered by: client/DungeonShow)
+	function COMBAT_FX.show(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, DungeonShow = pcall(require, script.Parent:WaitForChild("DungeonShow"))
+			if ok then
+				DungeonShow.play(d, { root = fxRoot })
+			end
+		end
+	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then
 			return

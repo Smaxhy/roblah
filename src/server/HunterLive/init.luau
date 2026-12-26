@@ -5170,6 +5170,9 @@ function HunterLive.install(S)
 			end
 			w.dodges = charges - 1
 			w.lastDodge = now
+			if PW.plays then
+				PW.plays.heard(player, "dodge")
+			end
 			-- (strings) out of a blow being drawn back it never comes; a roll keeps the string, a dash
 			-- sets up the dash attack
 			do
@@ -5470,6 +5473,9 @@ function HunterLive.install(S)
                 gatherTo = endpoint
             end
 			local lineTo = gatherTo
+			if beat == 1 and PW.plays then
+				PW.plays.heard(player, "swing", look, if ranged and not close then math.max(20, (gatherTo - root.Position).Magnitude) else hbReach, heavy)
+			end
 			for _, m in hittable() do
 				local mr = m.model.PrimaryPart
 				if mr and m.hum.Health > 0 and not (m.rival and m.player == player) then
