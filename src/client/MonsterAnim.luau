@@ -1314,7 +1314,8 @@ local function animate(r: any, dt: number, t: number)
 		end
 		jt.Transform = own
 	end
-	if r.soles[1] and not r.deathT and not flung and gait ~= "flyer" then
+	-- (one a scene has tipped over isn't standing on its feet)
+	if r.soles[1] and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) then
 		plant(r)
 	end
 	if stBody then

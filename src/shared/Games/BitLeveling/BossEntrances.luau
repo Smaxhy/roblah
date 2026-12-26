@@ -10,45 +10,46 @@ local E = {}
 
 -- a staging: its length, and which bodies can play it (nil: any)
 E.list = {
-	throne = { len = 6.10 },
-	snow = { len = 5.95 },
-	hoard = { len = 5.90 },
-	book = { len = 6.00 },
-	bow = { len = 5.50 },
-	maze = { len = 5.85 },
-	pane = { len = 5.80 },
-	count = { len = 5.70 },
-	ember = { len = 5.75 },
-	runes = { len = 6.10 },
-	shards = { len = 5.75 },
-	fall = { len = 6.20 },
-	chrysalis = { len = 6 },
-	crater = { len = 6 },
-	snowdrift = { len = 5.57 },
-	ceiling = { len = 5.25 },
-	feast = { len = 5.70 },
-	wall = { len = 5.75 },
-	statue = { len = 5.60 },
-	dark = { len = 5.50 },
-	swoop = { len = 5.20 },
-	chains = { len = 5.55 },
-	molten = { len = 5.45 },
-	deep = { len = 5.65 },
-	souls = { len = 5.50 },
-	ranks = { len = 5.80 },
-	hunter = { len = 5.60 },
-	bloom = { len = 5.65 },
-	burrow = { len = 5.30 },
-	storm = { len = 5.15 },
-	anvil = { len = 5.75 },
-	thread = { len = 5.45 },
-	mirror = { len = 5.70 },
-	titan = { len = 5.80 },
-	pour = { len = 5.40 },
+	guardian = { len = 3.20 },
+	throne = { len = 6.80 },
+	snow = { len = 6.60 },
+	hoard = { len = 6.35 },
+	book = { len = 6.50 },
+	bow = { len = 6.20 },
+	maze = { len = 6.45 },
+	pane = { len = 6.35 },
+	count = { len = 6.35 },
+	ember = { len = 6.35 },
+	runes = { len = 6.65 },
+	shards = { len = 6.55 },
+	fall = { len = 6.70 },
+	chrysalis = { len = 6.95 },
+	crater = { len = 7.00 },
+	snowdrift = { len = 6.20 },
+	ceiling = { len = 6.10 },
+	feast = { len = 6.35 },
+	wall = { len = 6.05 },
+	statue = { len = 6.35 },
+	dark = { len = 6.30 },
+	swoop = { len = 5.90 },
+	chains = { len = 6.15 },
+	molten = { len = 6.15 },
+	deep = { len = 6.30 },
+	souls = { len = 6.25 },
+	ranks = { len = 6.35 },
+	hunter = { len = 6.20 },
+	bloom = { len = 6.25 },
+	burrow = { len = 6.05 },
+	storm = { len = 6.10 },
+	anvil = { len = 6.40 },
+	thread = { len = 6.00 },
+	mirror = { len = 6.25 },
+	titan = { len = 6.35 },
+	pour = { len = 6.05 },
 }
-E.MOST = 5 -- (none is longer than this on screen: a longer one is played that much quicker)
+E.MOST = 7 -- (none is longer than this on screen. They are played at their own speed: hurried, they looked it)
 E.SEEN = 1.5 -- (met before: its name and its voice; you keep the camera)
-E.MID = 3.6 -- (a mid-boss's is cut to this)
+E.MID = 3.2 -- (a mid-boss's is cut to this)
 E.TAIL = 0.45 -- (the hold lasts a little past the scene, so the first blow is never blind)
 
 -- one boss, one way in
@@ -91,7 +92,11 @@ E.kinds = {
 -- a kind nobody listed: by its room
 E.themes = { throne = "dark", snowfield = "snowdrift", ice = "snowdrift", nest = "thread", crypt = "statue", forge = "molten", drowned = "deep", hive = "bloom" }
 
-function E.pick(id: string?, kind: string?, theme: string?, seed: number?): string
+function E.pick(id: string?, kind: string?, theme: string?, seed: number?, mid: boolean?): string
+	-- (a room's own boss halfway in: three looks and its name, never a boss's own way in hurried through)
+	if mid then
+		return "guardian"
+	end
 	local own = id and E.own[id]
 	if own then
 		return own
@@ -118,8 +123,8 @@ end
 -- ── it changes (client/BossPhases), it falls (client/LastBlow) ──
 -- (whole the first time a life sees this boss's phase, or brings this boss down; after that the
 -- change is only its roar and its words, and the fall is one short look)
-E.PHASE, E.PHASE_SEEN = 2.6, 1.1
-E.FALL, E.FALL_SEEN = 3.1, 0
+E.PHASE, E.PHASE_SEEN = 3, 1.1
+E.FALL, E.FALL_SEEN = 3.75, 0
 local GROWS = { cave_bear = true, sabre_cat = true, wyvern = true, storm_wyvern = true, thunderbird = true, basilisk = true, ice_bear_alpha = true, kraken_spawn = true, elder_treant = true, treant = true, phase_spider = true, weaver_spider = true, ironback_centipede = true, bog_toad = true, dragonkin = true }
 local ARMS = { warlord = true, demon_knight = true, hollow_king = true, demon_noble = true, grave_knight = true, orc_warchief = true, minotaur_champion = true, frost_giant_jarl = true, ice_elf_warchief = true, hobgoblin = true, blade_mantis = true, dwarf_forgelord = true }
 -- which way it changes at this phase, of so many: its last is always the lights
