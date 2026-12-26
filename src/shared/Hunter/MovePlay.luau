@@ -635,6 +635,7 @@ function MovePlay.apply(row: any, spec: string, grow: number, old: number?)
 	if row.monarch and row.slot == "G" then
 		row.hit *= 1.25 -- (a crown's ultimate never lands softer than an ordinary one: tests/monarch_check)
 	end
+	row.hit *= row.keyHit or 1 -- (a form's own key: Hunter/Forms.KEYS)
 	-- (what is held, pressed again or read off a foe goes at once: a wait before it would spoil it)
 	local timing = f.timing or p.timing
 	row.string = if row.slot ~= "G" and (row.slot == "E" or MovePlay.CARRY[play]) then "carry" else "end"

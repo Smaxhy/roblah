@@ -376,6 +376,11 @@ if want(5) then
 	check(att("UpForm") == nil and F.of(session) == nil, "another class ends it")
 end
 
+-- (Lune's own CFrame.lookAt faces backwards: whoever holds a shot would loose it the wrong way)
+local function facingTo(at: any, dir: any): any
+	return env.roblox.CFrame.new(at) * env.roblox.CFrame.Angles(0, math.atan2(-dir.X, -dir.Z), 0)
+end
+
 -- ONE FIGHT against a boss of an S Gate, `LONG` seconds, by a Hunter who never stops: what it lost, and when
 -- it fell (nil: it stood). `form`: with a full gauge at the start of it, taken two seconds in
 local V3 = env.roblox.Vector3.new
@@ -430,7 +435,7 @@ local function fight(class: string, sub: string?, up: number, LONG: number, form
 				local step = if far > most then math.min(far - most + 1, 7) elseif far < least then -math.min(least + 2 - far, 7) else 0
 				local at = root.Position + off.Unit * step
 				at = V3(at.X, 4, at.Z)
-				root.CFrame = env.roblox.CFrame.lookAt(at, at + off.Unit)
+				root.CFrame = facingTo(at, off.Unit)
 			end
 			aim = { it.Position.X, 4, it.Position.Z }
 		end
@@ -610,8 +615,8 @@ if want(8) then
 			return table.concat(l, ", ")
 		end)())
 		check(#Forms.RULE[class].line <= 42, class .. ": its line is short", #Forms.RULE[class].line)
-		tick(12)
-		check(att("UpForm") == nil, class .. ": over after its ten seconds")
+		tick(Forms.TIERS[3].time + 2)
+		check(att("UpForm") == nil, class .. ": over when its time is up")
 	end
 end
 
@@ -649,7 +654,7 @@ if want(9) then
 		w.lastAttack = -1e9
 		stand(root.Position + V3.new(2, 0, -8))
 	end
-	quiet(SUBOF.assassin, "assassin")
+	quiet("rimeblade", "assassin")
 	check(att("CrownTitle") == "Monarch of the Pale Winter", "their title is on them", att("CrownTitle"))
 	local before = PW.playHelpers.walking[player].baseSpeed
 	local looked, spoke = false, false
@@ -715,7 +720,7 @@ if want(10) then
 					local off = V3(it.Position.X - root.Position.X, 0, it.Position.Z - root.Position.Z)
 					if off.Magnitude > 0.5 then
 						local at = root.Position + (if off.Magnitude > 7 then off.Unit * math.min(off.Magnitude - 6, 7) else V3(0, 0, 0))
-						root.CFrame = env.roblox.CFrame.lookAt(V3(at.X, 4, at.Z), V3(at.X, 4, at.Z) + off.Unit)
+						root.CFrame = facingTo(V3(at.X, 4, at.Z), off.Unit)
 					end
 					aim = { it.Position.X, 4, it.Position.Z }
 				end
