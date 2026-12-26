@@ -49,6 +49,10 @@ local function some(list: { string }): string
 end
 -- (every trait held, but no subclass named: the lists below say which subclass, if any)
 local function always(id: string): boolean
+	-- (a move somebody close to you taught you is the one move of another class you may hold: Bonds)
+	if string.sub(id, 1, 8) == "@taught_" then
+		return false
+	end
 	-- (a Hunter who holds everything but another path's crown: Monarch paths are switched, not shared)
 	if id == "@selectedCrown" or string.sub(id, 1, 7) == "@crown_" then
 		return false
@@ -178,6 +182,17 @@ do
 		end
 	end
 	check(#bad == 0, string.format("no move of another class, subclass, weapon or school in any of %d lists (%d moves shown in all)", combos, listed), some(bad))
+	do
+	local before = Filter.list(Filter.context({ class = "fighter", has = always }), Abilities)
+	local after = Filter.list(Filter.context({ class = "fighter", has = function(id: string): boolean
+		return id == "@taught_undertow_bell" or always(id)
+	end }), Abilities)
+	local got = false
+	for _, ab in after do
+		got = got or ab.id == "undertow_bell"
+	end
+	check(got and #after == #before + 1, "a move a friend taught you shows, that one and no other")
+end
 
 	-- the server's own gate agrees: nothing the list leaves out is usable
 	local leaks, usable = {}, 0
