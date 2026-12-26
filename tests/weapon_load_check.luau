@@ -454,55 +454,83 @@ do
 		end
 		return out
 	end
-	local function corners(cf: CFrame, size: Vector3, from: Vector3): number
-		local far = 0
-		for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
-			far = math.max(far, ((cf * Vector3.new(size.X / 2 * x, size.Y / 2 * y, size.Z / 2 * z)) - from).Magnitude)
-		end end end
-		return far
-	end
-	-- the longest mesh on that arm that isn't the other arm's mirrored; and how far from the shoulder the
-	-- arm's meshes reach, and its plain blocks (what shows from far off)
-	local function held(d: any, side: string): (number, number, number)
+	-- the longest mesh on that arm that isn't the other arm's mirrored, nor lies on the arm itself (a painted
+	-- line, a bracer): what it holds; and how much of its length plain blocks lie along that aren't
+	-- the arm itself and touch it (the plain version: all a weak device draws, and what shows far off)
+	local function held(d: any, side: string): (number, number)
 		local mine, theirs = arm(d, side), arm(d, if side == "R" then "L" else "R")
-		local both, shoulder = {}, nil
+		local both, best, long = {}, nil, 0
 		for _, m in d.meshes do
 			if theirs[m.joint] then both[theirs[m.joint] .. m.mesh] = true end
 		end
-		for k, what in mine do
-			if what == "Arm" then shoulder = d.joints[k].at end
+		local function worn(m: any): boolean
+			for _, p in d.meshes do
+				if p.joint == m.joint and both[mine[p.joint] .. p.mesh] then
+					local off, room = (m.at - p.at) :: any, (p.size - m.size) / 2 :: any
+					if math.abs(off.X) < room.X + 0.15 and math.abs(off.Y) < room.Y + 0.15 and math.abs(off.Z) < room.Z + 0.15 then return true end
+				end
+			end
+			return false
 		end
-		if not shoulder then return 0, 0, 0 end
-		local long, far, plain = 0, 0, 0
 		for _, m in d.meshes do
-			if mine[m.joint] then
-				far = math.max(far, corners(CFrame.new(m.at), m.size, shoulder))
-				if not both[mine[m.joint] .. m.mesh] then long = math.max(long, m.size.X, m.size.Y, m.size.Z) end
+			if mine[m.joint] and not both[mine[m.joint] .. m.mesh] and math.max(m.size.X, m.size.Y, m.size.Z) > long and not worn(m) then
+				best, long = m, math.max(m.size.X, m.size.Y, m.size.Z)
 			end
 		end
-		for _, b in d.blocks do
-			if mine[b.joint] then plain = math.max(plain, corners(b.cf, b.size, shoulder)) end
+		if not best then return 0, 0 end
+		local way = if best.size.X == long then "X" elseif best.size.Y == long then "Y" else "Z"
+		local n, over = 40, {}
+		local function twin(b: any): boolean -- (the other arm's own part is as big: it's the arm)
+			for _, o in d.blocks do
+				if o.own and theirs[o.joint] == mine[b.joint] and (o.size - b.size).Magnitude < 0.15 * b.size.Magnitude then return true end
+			end
+			return false
 		end
-		return long, far, plain
+		for _, b in d.blocks do
+			if mine[b.joint] and (b.phase == 0 or b.phase >= 8) then
+				local r, u, l, off = b.cf.RightVector :: any, b.cf.UpVector :: any, b.cf.LookVector :: any, (b.cf.Position - best.at) :: any
+				local touches, inside, half = true, true, 0
+				for _, a in { "X", "Y", "Z" } do
+					local h = (math.abs(r[a]) * b.size.X + math.abs(u[a]) * b.size.Y + math.abs(l[a]) * b.size.Z) / 2
+					local room = (best.size :: any)[a] / 2
+					touches = touches and math.abs(off[a]) < room + 0.3
+					inside = inside and math.abs(off[a]) + h < room + 0.4
+					if a == way then half = h end
+				end
+				-- (a club bigger than the arm is that joint's own block: that one counts too)
+				if if b.own then half > long / 4 and (inside or (touches and not twin(b))) else touches then
+					for k = 1, n do
+						if math.abs(long * ((k - 0.5) / n - 0.5) - off[way]) <= half then over[k] = true end
+					end
+				end
+			end
+		end
+		local on = 0
+		for k = 1, n do
+			if over[k] then on += 1 end
+		end
+		return long, on / n
 	end
-	local none, short = {}, {}
+	local none, short, looked = {}, {}, 0
 	local function look(id: string, d: any, sides: { string }): boolean
 		if not d then
 			table.insert(none, id .. ": no model of its own")
 			return false
 		end
-		local best, plainest = 0, 0
+		local best, plain = 0, 0
 		for _, side in sides do
-			local long, far, plain = held(d, side)
+			local long, on = held(d, side)
 			if long > best then
-				best, plainest = long, plain / math.max(far, 0.01)
+				best, plain = long, on
 			end
 		end
 		if best < HELD then
 			table.insert(none, string.format("%s: %.2f", id, best))
 			return false
-		elseif plainest < 0.7 then
-			table.insert(short, string.format("%s: %.0f%% of it", id, plainest * 100))
+		end
+		looked += 1
+		if plain < 0.6 then
+			table.insert(short, string.format("%s: %.0f%% of it", id, plain * 100))
 		end
 		return true
 	end
@@ -548,6 +576,7 @@ do
 			end
 		end
 	end
+	check(#short == 0, string.format("in the plain version, far off or on Low, at least 60%% of it is still in the hand (%d of %d hands and bosses: less)", #short, looked), short)
 	check(bosses >= 89 and armless <= 7 and #none == 0, string.format("%d bosses hold what is theirs, modelled (%d more have no arms)", bosses, armless), none)
 end
 print("8. the pictures in the shop, the bag and the forge")
