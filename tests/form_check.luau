@@ -380,7 +380,7 @@ print("6. a boss of their own rank, with a form and without")
 if want(6) then
 	local ONLY, TIER, TIMES = process.args[2], tonumber(process.args[3]), tonumber(process.args[4]) or 3
 	for _, class in CLASSES do
-		if ONLY and ONLY ~= "all" and ONLY ~= class then
+		if ONLY and ONLY ~= "all" and not string.find("," .. ONLY .. ",", "," .. class .. ",", 1, true) then -- (one class, or several: "fighter,mage")
 			continue
 		end
 		for up = TIER or 0, TIER or 3 do
@@ -659,6 +659,70 @@ if want(9) then
 		tick(1)
 	end
 	check(life.money > money, "hands: somebody gave them something", life.money - money)
+end
+
+print("10. how much of a long fight is in the form, taken every time it is full")
+if want(10) then
+	-- (from an empty gauge, at a good player's pace: a string that never stops, a move whenever one is back,
+	-- a dodge at the last moment every twelve seconds. Between two forms the fight has to be felt again)
+	local LONG = 200
+	for _, class in CLASSES do
+		if process.args[2] and process.args[2] ~= "all" and process.args[2] ~= class then
+			continue
+		end
+		local share = {}
+		for up = 0, 1 do
+			be(if up == 0 then nil else SUBOF[class], class, up)
+			local m = foe()
+			m.boss = true
+			full()
+			F.gauge(session, 0)
+			local w = PW.playHelpers.walking[player]
+			local V3 = env.roblox.Vector3.new
+			local t, inside, takes, longest, since = 0, 0, 0, 0, nil
+			local next, slip = { Q = 0.4, E = 1.2, R = 2, G = 3.2 }, 6
+			while t < LONG do
+				hum.Health = hum.MaxHealth
+				local it = m.model and m.model.PrimaryPart
+				local aim = AIM
+				if it then
+					local off = V3(it.Position.X - root.Position.X, 0, it.Position.Z - root.Position.Z)
+					if off.Magnitude > 0.5 then
+						local at = root.Position + (if off.Magnitude > 7 then off.Unit * math.min(off.Magnitude - 6, 7) else V3(0, 0, 0))
+						root.CFrame = env.roblox.CFrame.lookAt(V3(at.X, 4, at.Z), V3(at.X, 4, at.Z) + off.Unit)
+					end
+					aim = { it.Position.X, 4, it.Position.Z }
+				end
+				if F.gauge(session) >= 100 and z().ok then
+					takes += 1
+					since = t
+				end
+				if att("UpForm") ~= nil then
+					inside += 0.3
+				elseif since then
+					longest, since = math.max(longest, t - since), nil
+				end
+				if t >= slip then
+					slip += 12
+					w.counterStr = os.clock() + 0.01
+				end
+				send(player, "attack", { aim = aim })
+				for slot, at in next do
+					if t >= at then
+						send(player, "skill", { slot = slot, aim = aim })
+						next[slot] = t + 1.7
+					end
+				end
+				tick(0.3)
+				t += 0.3
+			end
+			share[up] = inside / LONG
+			local time = Forms.TIERS[up].time
+			print(string.format("          %-9s %-3s %.0f%% of %d s in the form, %d times, %.0f s each", class, Forms.TIERS[up].mark, share[up] * 100, LONG, takes, longest))
+			check(longest == 0 or math.abs(longest - time - Forms.COMING.burst) < 1, class .. " " .. Forms.TIERS[up].mark .. ": it lasts all of its " .. time .. " s", longest)
+			check(takes >= 1 and share[up] < 0.45, class .. " " .. Forms.TIERS[up].mark .. ": less than half of the fight is in it", share[up])
+		end
+	end
 end
 
 print(if failed == 0 then "all ok" else failed .. " FAILED")

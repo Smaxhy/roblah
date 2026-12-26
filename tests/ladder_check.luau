@@ -108,8 +108,19 @@ do
 	local fly1 = Ladder.canFly(Ladder.FLY_LEVEL, 0)
 	local fly2 = Ladder.canFly(10, Ladder.FLY_TIER)
 	check(not fly0 and fly1 and fly2, "flight comes with a high Hunter Level or the SS+ upgrade")
-	local F = (Loader.require(root.Hunter.Forms) :: any).TIERS
-	check(F[0].power > 1 and F[1].power > F[0].power and F[2].power > F[1].power and F[3].power > F[2].power and F[3].time >= F[1].time, string.format("the form: harder every tier (%.2f .. %.2f)", F[0].power, F[3].power))
+	-- the form, with the upgrade under it: what a move does while it is on, over an S-rank's without either.
+	-- (from SS+ two more keys and a rule carry a good part of a form, so its own number may be lower than
+	-- the tier's before; the two together may not)
+	local Forms = Loader.require(root.Hunter.Forms) :: any
+	for _, class in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+		local at, grows = {}, true
+		for t = 0, 3 do
+			at[t] = (if t == 0 then 1 else Ladder.POWER.move[t]) * Forms.powerOf(t, class)
+			grows = grows and (t == 0 or at[t] > at[t - 1] * 1.02)
+		end
+		check(at[0] > 1 and grows, string.format("%s: in the form a move hits harder every tier (x%.2f, x%.2f, x%.2f, x%.2f)", class, at[0], at[1], at[2], at[3]))
+	end
+	check(Forms.TIERS[3].time >= Forms.TIERS[1].time, "and a Monarch's lasts longest", Forms.TIERS[3].time)
 	check(Ladder.DASH[4] > Ladder.DASH[1] and Ladder.MOUNT_SPEED[4] > Ladder.MOUNT_SPEED[1] and Ladder.FLY_SPEED[4] > Ladder.FLY_SPEED[1], "dashes, mounts and flight go further with each upgrade")
 end
 

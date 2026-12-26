@@ -9,7 +9,7 @@
 	        Monarch has only here (SSS+)
 	  Z     again ends it early in one big blow: the sooner, the bigger
 
-		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: short, and G stays what it was
+		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: G stays what it was
 		Forms.CLASS[class]     { name, ult = move id }
 		Forms.RULE[class]      what that class can do only in it, and the one line that says so
 		Forms.REIGN[id]        the same, for each Monarch (Hunter/Reign ids)
@@ -22,9 +22,9 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 12, power = 1.3, cool = 0.3, mp = 0.35 },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35, by = { ranger = 1.6, healer = 1.2, assassin = 1.35 } },
-	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.2, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.05, mage = 1.15 } },
+	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, mp = 0.35, by = { fighter = 1.78, mage = 1.3, tanker = 1.7, ranger = 1.4, healer = 1.5 } },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.3, ranger = 1.5, healer = 1.2, assassin = 1.3 } },
+	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.08, mage = 1.1, ranger = 1.3 } },
 	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.4, mage = 1.15, assassin = 1.2 } },
 }
 -- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
