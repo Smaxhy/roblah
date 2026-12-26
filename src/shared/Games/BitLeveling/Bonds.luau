@@ -28,6 +28,7 @@
 	stays). life.bn = { at, now = rel.id?, moves = { [ability id] = first name }, old = { g, who }? }.
 	Plain data. tests/bonds_check.luau.
 ]]
+local Money = require(script.Parent.Parent.Parent:WaitForChild("Engine"):WaitForChild("Money"))
 
 local B = {}
 B.STEPS = {
@@ -562,7 +563,7 @@ function B.install(pack: any): any
 				rel.bnPaid = life.age
 				local n = math.max(3, math.floor(life.age / 4))
 				life.money = (life.money or 0) + n
-				push(sim, life, report, string.format("You had nothing left. %s put %d million won on the table, and talked about the weather.", rel.first, n))
+				push(sim, life, report, string.format("You had nothing left. %s put %s on the table, and talked about the weather.", rel.first, Money.say(n)))
 			elseif kind == "mend" and (life.stats[sim.vital] or 100) < sim:maxHealthOf(life) * 0.6 then
 				did[kind] = true
 				life.stats[sim.vital] = math.min(sim:maxHealthOf(life), (life.stats[sim.vital] or 0) + 15)

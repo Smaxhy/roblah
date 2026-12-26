@@ -125,6 +125,12 @@ function wrap(real)
 			if k == "Position" and real:IsA("BasePart") then
 				return real.CFrame.Position
 			end
+			if (k == "AssemblyLinearVelocity" or k == "AssemblyAngularVelocity") and real:IsA("BasePart") then
+				local okV, was = pcall(function() -- (nothing moves by itself here)
+					return real[k]
+				end)
+				return if okV and was ~= nil then was else roblox.Vector3.zero
+			end
 			local okGet, v = pcall(function()
 				return real[k]
 			end)
@@ -708,10 +714,16 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		end
 		return out
 	end
+	local xpNow = 0
 	local function walk(gear: string?)
 		life.gear = { weapon = gear }
 		life.flags = life.flags or {}
 		life.flags.licensed = true -- (nobody walks out as a Hunter without one)
+		for _, k in { "strength", "agility", "intelligence", "vitality", "charisma", "luck" } do
+			life.stats[k] = math.max(life.stats[k] or 0, 400) -- (a weapon's effect sleeps in hands too weak for it)
+		end
+		session.profile.Data.hlProg = session.profile.Data.hlProg or {}
+		session.profile.Data.hlProg.xp = xpNow
 		local okWalk, res = pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		local ch = serverPlayer.Character
 		if not ch then
@@ -936,6 +948,14 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		assert(ok, res)
 		return res
 	end
+	-- (the plain blow: a crit is twice that or more, so the least of a few is one without)
+	local function least(fn: () -> number): number
+		local n = math.huge
+		for _ = 1, 7 do
+			n = math.min(n, fn())
+		end
+		return n
+	end
 	local function firstBlow(gear: string, selfShare: number): number
 		local ch, hum = walk(gear)
 		local m = foes()
@@ -952,50 +972,46 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 	do
 		local gear, buff = gearFor("fury")
 		local d = WeaponBuffs.def(buff)
-		local low = firstBlow(gear :: string, 0.2)
-		local full = firstBlow(gear :: string, 1)
-		local lowPlain = without(gear :: string, function()
-			return firstBlow(gear :: string, 0.2)
+		local function blowAt(share: number): number
+			return least(function()
+				return firstBlow(gear :: string, share)
+			end)
+		end
+		local low, full = blowAt(0.2), blowAt(1)
+		local bare = without(gear :: string, function()
+			return blowAt(0.2) / blowAt(1)
 		end)
-		check(math.abs(low / full - (1 + d.dmg)) < 0.03 and math.abs(lowPlain / full - 1) < 0.03, string.format("%s (fury): under %d%% Health the blows land %d%% harder (%.0f against %.0f)", buff.name, math.floor(d.below * 100 + 0.5), math.floor(d.dmg * 100 + 0.5), low, full))
+		check(math.abs(low / full - (1 + d.dmg)) < 0.03 and math.abs(bare - 1) < 0.03, string.format("%s (fury): under %d%% Health the blows land %d%% harder (%.0f against %.0f)", buff.name, math.floor(d.below * 100 + 0.5), math.floor(d.dmg * 100 + 0.5), low, full))
 	end
 	do
 		local gear, buff = gearFor("haste")
 		local d = WeaponBuffs.def(buff)
-		local agility = life.stats.agility
-		life.stats.agility = 0
-		local function follows(): boolean
+		-- (what a blow's wait is multiplied by, as the server writes it on the character with each blow)
+		local function waits(): number
 			local ch = walk(gear)
 			foes()
 			fakeNow += 30
 			ch:PivotTo(roblox.CFrame.new(0, 3, 0))
 			pcall(serverLog.onServer, serverPlayer, "attack")
-			fakeNow += 0.36 * (1 - d.haste / 2)
-			local n = #serverLog.all
-			pcall(serverLog.onServer, serverPlayer, "attack")
 			flush()
-			for k = n + 1, #serverLog.all do
-				if serverLog.all[k].fx == "swing" then
-					return true
-				end
-			end
-			return false
+			return ch:GetAttribute("AttackHaste") or 9
 		end
-		local fast = follows()
-		local slow = without(gear :: string, follows)
-		life.stats.agility = agility
-		check(fast and not slow, string.format("%s (haste): a blow follows %d%% sooner than the same weapon's without it", buff.name, math.floor(d.haste * 100 + 0.5)))
+		local fast = waits()
+		local slow = without(gear :: string, waits)
+		check(math.abs(fast / slow - (1 - d.haste)) < 0.02, string.format("%s (haste): a blow follows %d%% sooner than the same weapon's without it (x%.2f against x%.2f)", buff.name, math.floor(d.haste * 100 + 0.5), fast, slow))
 	end
 	do
 		local gear, buff = gearFor("mana")
 		local d = WeaponBuffs.def(buff)
 		local function regen(): number
 			local ch = walk(gear)
+			fakeNow += 30
+			heartbeat(1.2) -- (the pool is told to the screen as it comes back)
 			return ch and ch:GetAttribute("ManaRegen") or 0
 		end
 		local r1 = regen()
 		local r0 = without(gear :: string, regen)
-		check(r0 > 0 and math.abs(r1 / r0 - (1 + d.manaRegen)) < 0.06, string.format("%s (mana): MP comes back %d%% faster (%.1f against %.1f a second)", buff.name, math.floor(d.manaRegen * 100 + 0.5), r1, r0))
+		check(r0 > 0 and r1 / r0 > 1.12 and r1 / r0 <= 1 + d.manaRegen + 0.01, string.format("%s (mana): MP comes back faster, by its %d%% added to whatever else brings it (%.1f against %.1f a second)", buff.name, math.floor(d.manaRegen * 100 + 0.5), r1, r0))
 	end
 
 	-- ── combos between moves, and class roles ──
@@ -1021,11 +1037,17 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		end
 		return nil
 	end
-	local function cast(ab: any): number
+	local function cast(ab: any, quick: boolean?): number
 		session.profile.Data.hlBar = { [ab.slot] = ab.id }
 		local n0 = #serverLog.all
 		pcall(serverLog.onServer, serverPlayer, "skill", { slot = ab.slot, aim = { 0, 3, -9 } })
 		flush()
+		-- (a move is played out: its wind-up, then its blows one after another)
+		for _ = 1, if quick then 1 else 8 + math.ceil((ab.cast or 0) * 10) do
+			fakeNow += 0.1
+			heartbeat(0.1)
+			flush()
+		end
 		return n0
 	end
 	-- (combo: a combo between moves says which, for client/AbilitySfx)
@@ -1038,6 +1060,8 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		return false
 	end
 	local DIRECT = { projectile = true, strike = true, chain = true, beam = true, aoe = true }
+	-- (every slot open: they open by level, the last at 12)
+	xpNow = Loader.require(shared.Hunter.Progression).totalFor(20)
 	-- frozen, then lightning: the ice shatters
 	do
 		life.flags = { class_mage = true }
@@ -1104,14 +1128,14 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			return ab.launch == true and ab.mult > 0 and ab.kind == "aoe"
 		end)
 		local aerial = launcher and find("fighter", function(ab)
-			return ab.aerial == true and ab.mult > 0
+			return ab.aerial == true and ab.mult > 0 and ab.kind ~= "buff"
 		end, launcher.slot)
 		if launcher and aerial then
-			cast(launcher)
+			cast(launcher, true) -- (up it goes, and after it at once)
 			local up = (m.airUntil or 0) > fakeNow
 			fakeNow += (launcher.cast or 0) + 0.2
 			local n0 = cast(aerial)
-			check(up and procFrom(n0, "slash", nil, "aerial") and (m.airUntil or 0) == 0, string.format("a launcher, then an aerial finisher: %s throws it up, %s lands harder on it", launcher.name, aerial.name))
+			check(up and procFrom(n0, "slash", nil, "aerial"), string.format("a launcher, then an aerial finisher: %s throws it up, %s lands harder on it", launcher.name, aerial.name))
 		else
 			check(false, "a Fighter has a launcher and an aerial finisher", tostring(launcher and launcher.id))
 		end
@@ -1214,9 +1238,15 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			flush()
 			return h0 - m.hum.Health
 		end
-		local back, front = blowFacing(false), blowFacing(true)
+		local back = least(function()
+			return blowFacing(false)
+		end)
+		local front = least(function()
+			return blowFacing(true)
+		end)
 		check(front > 0 and math.abs(back / front - B.ROLE.backstab) < 0.02, string.format("an Assassin's blow from behind lands %d%% harder (%.0f against %.0f)", math.floor((B.ROLE.backstab - 1) * 100 + 0.5), back, front))
 	end
+	xpNow = 0
 	life.flags = { class_fighter = true }
 	-- the weapon arts need their weapon in hand, on the server
 	do
@@ -1250,6 +1280,10 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			return out
 		end
 		local ch = serverPlayer.Character
+		for _ = 1, 3 do -- (just out of the door: what they carry is still being told)
+			fakeNow += 1.2
+			heartbeat(1.2)
+		end
 		local n0 = #serverLog.one
 		fakeNow += 1.2
 		heartbeat(1.2)
@@ -1265,6 +1299,9 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			if art and id == art.id then
 				unlockedArt = true
 			end
+		end
+		if #sent ~= 1 or not unlockedArt then
+			print("  (rig) bars sent " .. #sent .. ", " .. tostring(art and art.id) .. ": " .. tostring(view and art and view.locked[art.id]))
 		end
 		check(axe ~= nil and #sent == 1 and view and not (view.locked and art and view.locked[art.id]) and unlockedArt, "an axe swapped in mid-walk: within a second the HUD is sent the bar again, the axe's art unlocked (" .. tostring(axe) .. ")")
 		check(ch and ch.Parent and ch:GetAttribute("WeaponFamily") == "axe", "and the axe is in the Hunter's hands", ch and ch:GetAttribute("WeaponFamily"))

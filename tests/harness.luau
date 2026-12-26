@@ -609,6 +609,7 @@ end
 
 -- ── methods on proxies ──────────────────────────────────────────────────────
 local Methods = {}
+local locked = setmetatable({}, { __mode = "k" }) -- (RIG_REAL: what was destroyed)
 function Methods.Destroy(p)
 	local real = realOf[p]
 	local list = { p }
@@ -636,6 +637,25 @@ function Methods.Destroy(p)
 		real.Parent = nil -- (it can still be read then; Lune's can't be once it is destroyed)
 		left.now = true
 		left:Fire(p)
+	end
+	-- (RIG_REAL: a thing that is gone can still be read and written in Roblox, it only has no parent,
+	-- can't be given one, and nothing of it is listened to any more. Lune raises for all of it, so
+	-- there it is taken apart by hand)
+	if Harness.net.real then
+		for _, item in list do
+			for _, sig in signalsOf[item] or {} do
+				for _, conn in sig.conns or {} do
+					conn.Connected = false
+				end
+				sig.conns = {}
+			end
+			locked[item] = true
+		end
+		for _, d in real:GetDescendants() do
+			d.Parent = nil
+		end
+		real.Parent = nil
+		return
 	end
 	real:Destroy()
 end
@@ -1092,6 +1112,9 @@ meta.__newindex = function(p, key, value)
 		if ok and c then
 			c[key] = nil
 		end
+	end
+	if key == "Parent" and locked[p] then
+		error("The Parent property of " .. real.Name .. " is locked, it was destroyed", 2)
 	end
 	real[key] = value
 	fireChanged(p, key)

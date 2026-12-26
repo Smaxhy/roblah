@@ -109,6 +109,10 @@ local function mix32(n: number): number
 	return bit32.bxor(h, bit32.rshift(h, 16))
 end
 
+-- cards that always come, and so are kept out of a life's record, but for these: the deal leaves
+-- them out of the lives right after one that had them (atBirth)
+local OPENINGS = { kid_dream = true, tide_tin = true }
+
 local codes: { [string]: string } = {}
 local function codeOf(id: string): string
 	local c = codes[id]
@@ -610,6 +614,15 @@ function Variety.install(pack: any): any
 			life.flags.vx_nogran = true
 		end
 
+		-- what every life used to open with: the dream of being a Hunter at six and the boat in the biscuit
+		-- tin at three. A player who has just had them starts another way, and gets them back later
+		do
+			local before = seenOf(life).cards
+			local dream, tin = before[codeOf("kid_dream")], before[codeOf("tide_tin")]
+			life.flags.vx_nodream = if dream and dream <= 2 then true else nil
+			life.flags.vx_notin = if tin then true else nil
+		end
+
 		-- the first notebook: one of VarietyData's, or none (then jr_notebook comes at 9)
 		local jAge = ageIn(6, 8)
 		local jOptions = { "jr" }
@@ -1082,7 +1095,7 @@ function Variety.install(pack: any): any
 		local x = index()
 		local met = {}
 		for id, age in life.history or {} do
-			if (not x.exempt[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id])) and sim.eventsById[id] then
+			if (not x.exempt[id] or OPENINGS[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id])) and sim.eventsById[id] then
 				table.insert(met, { id = id, age = tonumber(age) or 0 })
 			end
 			-- (a long story of a life's own, by its first card, and before everything else: the next

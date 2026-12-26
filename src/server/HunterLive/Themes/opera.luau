@@ -94,7 +94,7 @@ return function(K)
 			local h = math.min(H - 4, 34)
 			-- the stage: a painted night behind it, a moon on a wire, footlights, and the great curtain drawn back
 			b:solid(V3(66, 3.4, 16), room:cf(0, 1.7, D - 8.5), rgb(150, 108, 72), M.WoodPlanks, { name = "Stage", role = false })
-			b:deco(V3(56, h - 4, 1), room:cf(0, h / 2 + 2, D - 1.2), NIGHT, M.Fabric, { name = "Backdrop", role = false })
+			b:deco(V3(56, h - 4, 1), room:cf(0, h / 2 + 2, D - 1.2), NIGHT, M.Fabric, { name = "PaintedCloth", role = false })
 			b:deco(V3(1, 11, 11), room:cf(13, h * 0.66, D - 2.2) * CFrame.Angles(0, math.rad(90), 0), LAMP, M.Neon, { shape = CYL, name = "PaperMoon", role = false, transparency = 0.05 })
 			for k = 1, 9 do
 				b:deco(V3(1, 1, 0.4), room:cf(-26 + k * 5.4, h * (0.42 + ((k * 7) % 5) * 0.1), D - 1.9) * CFrame.Angles(0, 0, 0.78), LAMP, M.Neon, { name = "PaperStar", role = false })

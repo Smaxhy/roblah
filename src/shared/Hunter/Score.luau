@@ -227,14 +227,14 @@ Score.ALIAS = {
 -- a Gate's theme -> the family its walk belongs to
 Score.FAMILY = {}
 for family, themes in {
-	walkRuins = "fort ruin colosseum throne citadel sanctum library mirror upturned kingsroad giant orchard pantry papergarden toybox market firstgate quarry worldspine",
+	walkRuins = "fort ruin colosseum throne citadel sanctum library mirror upturned kingsroad giant orchard pantry papergarden toybox market firstgate quarry worldspine opera hourglass",
 	walkIce = "ice snowfield crevasse glasssea glasswood",
 	walkFire = "forge lavatube obsidian caldera bastion warcamp lair dyingstar eclipse",
 	walkForest = "grove jungle bamboo thornmaze roots mushroom bog lilypond nest hive burrows den",
-	walkDeep = "cavern mine coral drowned slime leviathan rift",
-	walkSky = "skyisle stormpeak ridge roost starfall celestial saltflat choir coast",
-	walkMachine = "clockwork subway street luggage",
-	walkDead = "crypt tomb graveyard lichtower manor cathedral",
+	walkDeep = "cavern mine coral drowned slime leviathan rift wreck",
+	walkSky = "skyisle stormpeak ridge roost starfall celestial saltflat choir coast observatory",
+	walkMachine = "clockwork subway street luggage funfair",
+	walkDead = "crypt tomb graveyard lichtower manor cathedral nightschool",
 } do
 	for theme in string.gmatch(themes, "%S+") do
 		Score.FAMILY[theme] = family

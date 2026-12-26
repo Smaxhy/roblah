@@ -172,19 +172,22 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		for _, e in d do
 			if type(e) == "table" then outer = math.max(outer, math.abs(e[7]) + e[10] / 2) end
 		end
-		-- (an earring hangs beside the face; a radio over the ear, or, where long hair or a tail
-		-- hides the ear, on the hair in front of it, where it's seen)
+		-- (an earring hangs beside the face, a little further out where long locks fall there; a radio
+		-- over the ear, or, where long hair or a tail hides the ear, on the hair in front of it, where
+		-- it's seen)
 		local fore = (name == "h_comm" or name == "w_earpiece") and ctx.earOut > 0.95
 		local out = if name == "h_ear_feather" or fore then ctx.sideOut or ctx.earOut
 			elseif string.sub(name, 1, 6) == "h_ear_" then ctx.jawOut or ctx.earOut
 			else ctx.earOut
-		extra = V(extra.X * (out + (if name == "h_comm" or name == "w_earpiece" then 0.09 elseif name == "h_ear_feather" then 0.14 else 0.07)) / outer, extra.Y, extra.Z)
+		extra = V(extra.X * (out + (if name == "h_comm" or name == "w_earpiece" then 0.09 elseif name == "h_ear_feather" then 0.14 elseif (ctx.jawOut or 0) > ctx.earOut + 0.05 then 0.12 else 0.07)) / outer, extra.Y, extra.Z)
 		if fore then o = table.clone(o); o.shift = (o.shift or Vector3.zero) + V(0, 0, -0.42) end
 	end
 	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
 		extra *= 0.84 -- (in onto a short cut)
 	elseif ctx.shaved and SNUG[name] then
 		extra = V(extra.X * 0.88, extra.Y, extra.Z * 0.88)
+	elseif name == "h_headband" and ctx.brow and ctx.brow < 0.72 and ctx.earOut < 0.72 then
+		extra = V(extra.X * 0.94, extra.Y, extra.Z * 0.94) -- (tied close over rows and other flat cuts)
 	end
 	if name == "h_headphones" and ctx.earOut and ctx.earOut > 0.92 then
 		extra = V(extra.X * math.min(1.3, ctx.earOut / 0.92), extra.Y, extra.Z) -- (over big hair)

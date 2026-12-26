@@ -69,7 +69,7 @@ end)
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
 local buttonHandlers = {}
 for _, cls in { "TextButton", "ImageButton" } do
-	for _, ev in { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Click" } do
+	for _, ev in { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" } do
 		roblox.implementProperty(cls, ev, function(self)
 			return { Connect = function(_, fn)
 				local tag = self:GetAttribute("_h")

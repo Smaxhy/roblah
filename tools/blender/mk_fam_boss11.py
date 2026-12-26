@@ -560,8 +560,8 @@ def _(k):
         m.add("Sway%d" % (i + 1), limb("trim", [q, q - A((0, 0.25, 0))], 0.03, n=4, box=0) + glass(0.36, i == 0).move(*(q - A((0, 0.65, 0)))), gear=True)
     mantle(m, "cloth", w=1.25, rag=0.35, trim="flame")
     # (hurt: it runs out)
-    m.add(J, join([X.fire(p + A((sn(a) * 1.45, cs(a) * 1.45, 0)), 1.1, 0.34, 3, slot="flame", core="flame2", lean=(sn(a) * 0.6, 0, 0)) for a in range(0, 360, 45)]), phase=2, gear=True)
-    orbit(m, 5, 2.0, lambda q, i, a: glass(0.40).move(*q), y=3.6, phase=2)
+    m.add(J, join([X.fire(p + A((sn(a) * 1.45, cs(a) * 1.45, 0)), 1.2, 0.42, 2, slot="flame", core="flame2", lean=(sn(a) * 0.6, 0, 0)) for a in range(0, 360, 72)]), phase=2, gear=True)
+    orbit(m, 4, 2.0, lambda q, i, a: glass(0.40, False).move(*q), y=3.6, phase=2)
     rage(m, "glow", back="fire")
     return m
 

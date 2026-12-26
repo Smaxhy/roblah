@@ -762,7 +762,12 @@ do
 	for _ in D.WEARABLES do
 		wearN += 1
 	end
-	check(by.arms and by.arms.total == #Weapons.UNIQUES, string.format("legendary arms: %d", by.arms and by.arms.total or 0))
+	-- (the Journal's, then the ones the islands keep)
+	local armN = 0
+	for _, w in Weapons.list do
+		armN += if w.unique then 1 else 0
+	end
+	check(by.arms and by.arms.total == armN and armN >= #Weapons.UNIQUES, string.format("legendary arms: %d", by.arms and by.arms.total or 0))
 	check(by.relics and by.relics.total == relicN, string.format("relics: %d", relicN))
 	check(by.wearables and by.wearables.total == wearN, string.format("wearables: %d", wearN))
 	check(by.gates and by.gates.total == #D.THEMES + 4, string.format("kinds of Gate: %d (the %d themes, and Red, Double, Break, City)", by.gates and by.gates.total or 0, #D.THEMES))
@@ -850,9 +855,6 @@ local function answer(life: any, t: any, bold: number)
 			break
 		end
 		local pick = open[Rng.int(life, 1, #open)]
-		if ev.id == "cn_rewrite" then
-			pick = 2
-		end
 		for _, i in open do
 			if ev.choices[i].go and life.age >= (t.goAge or 0) and Rng.chance(life, bold) then
 				pick = i
