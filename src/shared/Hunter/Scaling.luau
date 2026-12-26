@@ -517,9 +517,18 @@ Scaling.RED_FOREST = {
 	-- the bosses' Health. gap and even can be one number or six, by what the Gate read (E to S): even is x an elf's own
 	-- blow, so that no rank stands out, and a harder difficulty never gets the softer blow (tests/red_hard_check).
 	ease = {
-		easy = { warn = 14, gap = 1.3, mend = 0.02, spark = 0.25 },
-		normal = { warn = 12, gap = 1.3, mend = 0.02, spark = 0.25 },
-		crisis = { warn = 9, gap = 1.15, mend = 0.015, spark = 0.2 },
+		easy = {
+			warn = 14, mend = 0.02, spark = 0.25, head = { 4.2, 6.9, 9.4 },
+			gap = { 1.2, 1.2, 1.35, 1.15, 1.2, 1.18 }, even = { 0.95, 1.2, 1, 1.31, 1.1, 1.07 },
+		},
+		normal = {
+			warn = 12, mend = 0.02, spark = 0.25, boss = 1.1, head = { 5.1, 7.8, 10.8 },
+			gap = { 1.3, 1.3, 1.3, 1.16, 1.27, 1.27 }, even = { 1, 1.15, 1, 1.34, 1.1, 1.07 },
+		},
+		crisis = {
+			warn = 9, mend = 0.015, spark = 0.2, boss = 1.1, head = { 4.7, 7.2, 9.7 },
+			gap = { 1.1, 1.08, 1.04, 1.1, 1.28, 1.27 }, even = { 1.17, 1.15, 1.11, 1.26, 1.1, 1.13 },
+		},
 	},
 }
 -- (how much longer it is between two hunts: a number, or one for each rank read, E to S)

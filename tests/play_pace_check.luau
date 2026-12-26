@@ -225,6 +225,7 @@ local function run(rank: number, class: string): any
 	local send = env.serverLog.onServer
 	local swingAt, castAt, pick, firstBlow = 0, 0, 1, nil
 	local tour: any, dry, lastRoom = { rooms = {} }, {}, nil
+	local lostFor = 0
 	out.tour = tour
 	local clearedAt, inRoom, wokeAt = nil, nil, nil
 	local beat = 0
@@ -332,6 +333,7 @@ local function run(rank: number, class: string): any
 		end
 		local goal = nil
 		if foe then
+			lostFor = 0
 			local reach = (if class == "ranger" or class == "mage" then 20 else 5.5) + foe.def.size
 			local fp = foe.model.PrimaryPart.CFrame.Position
 			if gap > reach then
@@ -385,6 +387,24 @@ local function run(rank: number, class: string): any
 			goal = if inside then L.center else near
 			if not inside and flat(near - at).Magnitude < 8 then
 				goal = L.center
+			elseif not inside and inst.at > 1 then
+				-- (straight through the doorway, not slantwise past the stairs behind it: to the way out of the hall it
+				-- is in first, on the line of the next one's way in)
+				local off, last = near - L.center, inst.rooms[inst.at - 1].layout
+				local n = if math.abs(off.X) > math.abs(off.Z) then V3.new(math.sign(off.X), 0, 0) else V3.new(0, 0, math.sign(off.Z))
+				local far = (last.center - near):Dot(n) - (if n.X ~= 0 then last.size.X else last.size.Y) / 2 + 7
+				local along = (at - near):Dot(n)
+				local side = flat(at - near) - n * along
+				if D.insideRoom(last, at) and far > 0 and (along > far + 1.5 or side.Magnitude > 3) then
+					goal = near + n * far
+				end
+			end
+			lostFor = if inside then 0 else lostFor + dt
+			if lostFor > 45 then
+				-- (this walker lost its way: said, and the rest of the Gate is still looked at)
+				lostFor = 0
+				root.CFrame = CF.new(near.X, L.floorY + 3, near.Z)
+				at = root.CFrame.Position
 			end
 			if inside and flat(L.center - at).Magnitude < 6 then
 				goal = nil
@@ -493,7 +513,7 @@ local function run(rank: number, class: string): any
 			for i, chest in inst.chests or {} do
 				local gold, shown, push = life.money, false, S.pushTo
 				S.pushTo = function(who: any, data: any, ...: any)
-					shown = shown or (type(data) == "table" and type(data.opened) == "table" and #(data.opened.list or {}) > 0)
+					shown = shown or (type(data) == "table" and type(data.opened) == "table" and (#(data.opened.list or {}) > 0 or (tonumber(data.opened.money) or 0) > 0))
 					return push(who, data, ...)
 				end
 				local ok = D.openChest(chest, player)
