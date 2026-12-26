@@ -1666,7 +1666,7 @@ function Harness.boot(dev, opts)
 				return roblox.NumberSequence.new({ roblox.NumberSequenceKeypoint.new(0, a), roblox.NumberSequenceKeypoint.new(1, b) })
 			end,
 		}, { __index = roblox.NumberSequence }),
-		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, PhysicalProperties = roblox.PhysicalProperties,
 		NumberRange = roblox.NumberRange,
 		Rect = roblox.Rect,
 		-- (physics queries: the city's server code builds these; nothing here is solid)
