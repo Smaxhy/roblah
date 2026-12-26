@@ -129,9 +129,23 @@ local function look(room: any, model: any, B: any, spot: any): any
 			end
 		end
 	end
+	-- (by the sixteen studs they stand in, so that a spot is only held against what is near it)
+	local grid: { [number]: { any } } = {}
+	for _, q in solids do
+		local rx, ry, rz = q.cf.RightVector, q.cf.UpVector, q.cf.LookVector
+		local ex = math.abs(rx.X) * q.h.X + math.abs(ry.X) * q.h.Y + math.abs(rz.X) * q.h.Z + 7
+		local ez = math.abs(rx.Z) * q.h.X + math.abs(ry.Z) * q.h.Y + math.abs(rz.Z) * q.h.Z + 7
+		for i = math.floor((q.cf.X - ex) / 16), math.floor((q.cf.X + ex) / 16) do
+			for k = math.floor((q.cf.Z - ez) / 16), math.floor((q.cf.Z + ez) / 16) do
+				local id = i * 4096 + k
+				grid[id] = grid[id] or {}
+				table.insert(grid[id], q)
+			end
+		end
+	end
 	-- (how far a spot is from a solid that stands between two heights)
 	local function near(x: number, z: number, lo: number, hi: number, r: number): boolean
-		for _, q in solids do
+		for _, q in grid[math.floor(x / 16) * 4096 + math.floor(z / 16)] or {} do
 			if q.y1 > lo and q.y0 < hi then
 				local dx, dz = x - q.cf.X, z - q.cf.Z
 				if dx * dx + dz * dz < (q.far + r) ^ 2 then
@@ -200,14 +214,27 @@ local function look(room: any, model: any, B: any, spot: any): any
 	local reach = flood(start, function(id)
 		return mine[id] == true
 	end)
-	local stands = {}
+	local stands, standAt = {}, {}
 	for id in reach do
 		local x, z = at(id // 1000, id % 1000)
 		local k = Footing.keep(fake, V3.new(x, 0, z))
 		if math.abs(k.X - x) < STEP * 0.7 and math.abs(k.Z - z) < STEP * 0.7 then
 			table.insert(stands, { x, z })
+			standAt[id] = true
 		end
 	end
+	-- (the places to stand round a spot, no further than its blow goes and a bit)
+	local least = math.max(B.r + 1.3, B.reach * 0.6)
+	local span = math.ceil((math.max(B.reach + 2.5, least) + STEP * 2) / STEP)
+	local round = {}
+	for i = -span, span do
+		for k = -span, span do
+			table.insert(round, { i * 1000 + k, math.sqrt(i * i + k * k) * STEP, i * STEP, k * STEP })
+		end
+	end
+	table.sort(round, function(a, b)
+		return a[2] < b[2]
+	end)
 	-- where a Hunter can get to at all
 	local walk = flood(cell(c.X, c.Z + D / 2 - 14), function(id)
 		return yours[id] == true
@@ -218,28 +245,29 @@ local function look(room: any, model: any, B: any, spot: any): any
 	for id in walk do
 		all += 1
 		local x, z = at(id // 1000, id % 1000)
-		local best, bx, bz = math.huge, 0, 0
+		local best = math.huge
 		local close, cx, cz = math.huge, 0, 0
-		for _, q in stands do
-			local d = math.sqrt((q[1] - x) ^ 2 + (q[2] - z) ^ 2)
-			if d < best then
-				best, bx, bz = d, q[1], q[2]
-			end
-			-- (it stops coming at six tenths of its reach: HunterLive/MonsterAI)
-			if d >= math.max(B.r + 1.3, B.reach * 0.6) and d < close then
-				close, cx, cz = d, q[1], q[2]
+		for _, q in round do
+			if standAt[id + q[1]] then
+				best = math.min(best, q[2])
+				-- (it stops coming at six tenths of its reach: HunterLive/MonsterAI)
+				if q[2] >= least then
+					close, cx, cz = q[2], x + q[3], z + q[4]
+					break
+				end
 			end
 		end
 		if B.post and close < math.huge and (id // 1000 + id % 1000) % 2 == 0 then
 			turned += 1
 			-- (it comes at you from where it was: of the places as near as that, the one nearest its own spot)
 			local cx, cz, home = cx, cz, math.huge
-			for _, q in stands do
-				local d = math.sqrt((q[1] - x) ^ 2 + (q[2] - z) ^ 2)
-				if d >= close and d < close + STEP * 1.5 then
-					local far = (q[1] - spot.X) ^ 2 + (q[2] - spot.Z) ^ 2
+			for _, q in round do
+				if q[2] >= close + STEP * 1.5 then
+					break
+				elseif q[2] >= close and standAt[id + q[1]] then
+					local far = (x + q[3] - spot.X) ^ 2 + (z + q[4] - spot.Z) ^ 2
 					if far < home then
-						home, cx, cz = far, q[1], q[2]
+						home, cx, cz = far, x + q[3], z + q[4]
 					end
 				end
 			end

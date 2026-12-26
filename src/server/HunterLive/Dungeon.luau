@@ -6226,10 +6226,23 @@ function Dungeon.install(L: any)
 		end
 		local waveLeft = 0
 		for _, m in table.clone(room.monsters) do
+			-- (its body is gone, into the void or by a mishap, and it still has Health: it would keep the hall, or the
+			-- whole Gate if it's the boss, shut for ever)
+			if hpOf(m) > 0 and not (m.model and m.model.Parent and m.model.PrimaryPart) then
+				m.noBody = m.noBody or now
+				if now - m.noBody > 3 then
+					pcall(function()
+						m.hum.Health = 0
+					end)
+					m.gone = hpOf(m) > 0 or nil
+				end
+			else
+				m.noBody = nil
+			end
 			if not m.fallen and hpOf(m) <= 0 then
 				-- it comes apart where it fell; sometimes it leaves a crystal
 				m.fallen = true
-				local root = m.model.PrimaryPart
+				local root = m.model and m.model.PrimaryPart
 				if root and m.elite and table.find(m.affixes or { m.elite }, "volatile") then
 					-- (a volatile elite bursts: the ring shows how far)
 					telegraph(inst, "circle", root.Position, { radius = 10, source = "elite" }, 1.1, m.def.dmg * 2, nil)
@@ -6261,7 +6274,7 @@ function Dungeon.install(L: any)
 					waveLeft += 1
 				end
 				-- (a monster stays in its room: it doesn't follow you out through a door)
-				local root = m.model.PrimaryPart
+				local root = m.model and m.model.PrimaryPart
 				if root and m.leash then
 					local off = root.Position - m.leash.center
 					if math.abs(off.X) > m.leash.size.X / 2 + 6 or math.abs(off.Z) > m.leash.size.Y / 2 + 6 or off.Y < -14 then
