@@ -855,17 +855,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 		Kit.tween(sc, 0.3, { Scale = 1 }, Enum.EasingStyle.Quart)
 	end
 	-- (nothing is cut hard at the foot: what goes on below sinks into the dark, till you're at its end)
-	local fade = new("Frame", { Name = "Fade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -FOOT - 6), Size = UDim2.new(1, -6, 0, 54), Visible = false, ZIndex = 5, Parent = root }, {
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.12), NumberSequenceKeypoint.new(1, 0) }) }),
-	})
-	local function more()
-		local left = Kit.measure(body, "AbsoluteCanvasSize").Y - Kit.measure(body, "AbsoluteWindowSize").Y - body.CanvasPosition.Y
-		fade.Visible = left > 12
-	end
-	for _, prop in { "AbsoluteCanvasSize", "AbsoluteWindowSize", "CanvasPosition" } do
-		Kit.onChange(body, prop, more)
-	end
-	task.defer(more)
+	Kit.foot(body, C.shade, 54)
 	-- (it is drawn anew with every choice: it stays where you were, it doesn't jump back to its top)
 	if not opts.animate and Lobby.kept then
 		local kept = Lobby.kept

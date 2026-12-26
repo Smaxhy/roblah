@@ -2426,6 +2426,7 @@ function Kit.window(o: any): any
 		body.ScrollBarThickness = 3
 		body.ScrollBarImageColor3 = C.strokeHi
 		body.ScrollingDirection = Enum.ScrollingDirection.Y
+		Kit.foot(body)
 	end
 	w.body = body
 	local footH = 0
@@ -2464,6 +2465,43 @@ function Kit.window(o: any): any
 		Kit.hug(frame, body)
 	end
 	return w
+end
+
+-- NOTHING IS CUT THROUGH THE MIDDLE at the foot of a page that goes on below: its last lines sink
+-- into the window's ground, till you're at its end. `page` is a ScrollingFrame that its parent
+-- doesn't list (no UIListLayout beside it); the fade keeps to wherever the page is put.
+function Kit.foot(page: any, color: Color3?, tall: number?): Frame?
+	local holder = page.Parent
+	if not holder or holder:FindFirstChildOfClass("UIListLayout") then
+		return nil
+	end
+	local h = tall or 34
+	local fade = new("Frame", { Name = "PageFoot", BackgroundColor3 = color or C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Active = false, Visible = false, ZIndex = page.ZIndex + 20, Parent = holder }, {
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.15), NumberSequenceKeypoint.new(1, 0.02) }) }),
+	})
+	local function put()
+		local p, z, a = page.Position, page.Size, page.AnchorPoint
+		fade.Position = UDim2.new(p.X.Scale - z.X.Scale * a.X, p.X.Offset - z.X.Offset * a.X, p.Y.Scale + z.Y.Scale * (1 - a.Y), p.Y.Offset + z.Y.Offset * (1 - a.Y))
+		fade.Size = UDim2.new(z.X.Scale, z.X.Offset - 7, 0, h) -- (beside the bar)
+	end
+	local function more()
+		local left = Kit.measure(page, "AbsoluteCanvasSize").Y - Kit.measure(page, "AbsoluteWindowSize").Y - page.CanvasPosition.Y
+		fade.Visible = page.Visible and left > 12
+	end
+	put()
+	for _, prop in { "Position", "Size", "AnchorPoint" } do
+		Kit.onChange(page, prop, put)
+	end
+	for _, prop in { "AbsoluteCanvasSize", "AbsoluteWindowSize", "CanvasPosition", "Visible" } do
+		Kit.onChange(page, prop, more)
+	end
+	pcall(function()
+		page.Destroying:Connect(function()
+			fade:Destroy()
+		end)
+	end)
+	task.defer(more)
+	return fade
 end
 
 -- NO WINDOW IS EVER BLANK. (The owner: "alot of guis are empty".) A window that has nothing in it
