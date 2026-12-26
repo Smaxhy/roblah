@@ -2044,22 +2044,25 @@ end
 function FxPieces.shockwall(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}
 	local g = onFloor(P, at, 0)
-	local n = if P.low then 8 else count(P, o.n or 14, 9)
 	local dur = o.dur or clamp(R / 42, 0.16, 0.5)
 	local h = o.h or (0.6 + P.s * 0.5)
+	-- (single stones, however far it goes: a long wall gets more of them, never wider ones)
+	local wide, thick = h * 3.2, max(0.5, h * 0.45)
+	local n = if P.low then clamp(floor(2 * pi * R / (wide * 2.2)), 8, 14) else max(count(P, o.n or 14, 9), clamp(floor(2 * pi * R / (wide * 1.5)), 8, 26))
 	local stone, mat = Bl.surface(at)
 	for i = 1, n do
 		local d = round(i / n * 2 * pi)
 		later(o.t0, function()
 			local life = dur + 0.18
-			part(P, nil, { Name = "Wall", Size = V(1, h, 0.5), CFrame = F(g), Color = stone:Lerp(P.core, o.tint or 0.22), Material = mat, Transparency = 0 }, life, function(p, k)
+			part(P, nil, { Name = "Wall", Size = V(1, h, thick), CFrame = F(g), Color = stone:Lerp(P.core, o.tint or 0.22), Material = mat, Transparency = 0 }, life, function(p, k)
 				local t = k * life
 				local g1 = clamp(t / dur, 0, 1)
 				local r = R * (0.2 + 0.8 * (1 - (1 - g1) ^ 1.8))
 				local sink = clamp((t - dur) / 0.18, 0, 1)
 				local tall = h * (0.55 + 0.45 * sin(min(1, g1 * 1.15) * pi * 0.5)) * (1 - sink)
-				p.Size = V(2 * pi * r / n * 0.86, max(0.05, tall), 0.5)
-				p.CFrame = CFrame.lookAt(g + d * r, g + d * (r + 1)) * A(rad(-22), 0, 0) * F(0, tall / 2, 0)
+				tall *= 0.8 + 0.2 * sin(i * 2.4)
+				p.Size = V(min(2 * pi * r / n * 0.86, wide * (0.85 + 0.15 * sin(i * 1.7))), max(0.05, tall), min(thick, max(0.05, tall)))
+				p.CFrame = CFrame.lookAt(g + d * r, g + d * (r + 1)) * A(rad(-22), sin(i * 3.1) * 0.25, 0) * F(0, tall / 2, 0)
 			end)
 		end)
 	end
