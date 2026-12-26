@@ -30,6 +30,9 @@ FACE_PIECE = re.compile(r"slit|visor|goggle|lens|shades|glasses|eyepatch|_mask|f
 # what's thin but wide, a halo's ring or a strap across the chest: whole, in fewer corners
 WHOLE = [(0.0, 0.0, 0.30, 12), (0.0, 0.0, 0.12, 8)]
 WHOLE_PIECE = re.compile(r"^b_aura_|^b_rig_(bandolier|knives)")
+# leaves apart from each other over a wide place: each too small to keep far off, all of them seen
+LEAVES = [LEVELS[0], WHOLE[1]]
+LEAVES_PIECE = re.compile(r"^(h_mon|s_front)_bloom\.main$")
 HAIR = [(0.0, 0.0, 0.17, 12), (0.0, 0.0, 0.06, 12), (0.0, 0.0, 0.03, 36)]  # (the third: a crowd on a weak device)
 
 
@@ -213,7 +216,7 @@ def add(data, box_of):
 
     for name, d in data.items():
         for slot, (P, N, C, T) in d["slots"].items():
-            do(name + "." + slot, P, C, T, EYES if re.match(r"f[ebmk]_", name) else FACE if d["limb"] == "head" and FACE_PIECE.search(name + "." + slot) else WHOLE if WHOLE_PIECE.search(name) else LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
+            do(name + "." + slot, P, C, T, EYES if re.match(r"f[ebmk]_", name) else FACE if d["limb"] == "head" and FACE_PIECE.search(name + "." + slot) else WHOLE if WHOLE_PIECE.search(name) else LEAVES if LEAVES_PIECE.search(name + "." + slot) else LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
     for name, (v, c, t) in hairs().items():
         do(name, v, c, t, HAIR, np.zeros(3), np.ones(3))
     pickle.dump(keep, open(CACHE, "wb"))

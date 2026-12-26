@@ -263,6 +263,104 @@ def bare(m, rows, rest, want=0.74, more=14):
     return out
 
 
+def holding(m):
+    """which of its pieces its hands hold: gear on an arm's last joint that is much longer than the forearm,
+    stands well out from it or reaches past its end (mk_fam_folk1.hold and off add a weapon or a shield whole,
+    as one piece). A sling is a cord"""
+    out = []
+    sling = (m.kind.get("b") or {}).get("weapon") == "sling"
+    for J in m.order:
+        if not J.startswith(("Arm", "Fore", "Hand")) or any(m.joints[c]["parent"] == J and c.startswith(("Fore", "Hand")) for c in m.order):
+            continue
+        at = np.asarray(m.joints[J]["at"], float)
+        flesh = [np.asarray(g.v, float) - at for j, g, r, p, e in m.pieces if j == J and not e and not r and p in (0, 10) and g.v]
+        if not flesh:
+            continue
+        flesh = np.concatenate(flesh)
+        long = np.linalg.norm(flesh, axis=1).max()
+        way = flesh[np.linalg.norm(flesh, axis=1) > 0.75 * long].mean(0)
+        way = way / np.linalg.norm(way)
+        out_ = lambda V: float(np.linalg.norm(V - np.outer(V @ way, way), axis=1).max())  # noqa: E731,B023
+        for i, (j, g, r, p, e) in enumerate(m.pieces):
+            if j == J and e and not r and p in (0, 10) and g.v:
+                V = np.asarray(g.v, float) - at
+                past = float((V @ way).max() - (flesh @ way).max()) > max(0.4, 0.2 * long)
+                if past or float(np.linalg.norm(np.ptp(V, 0))) > (0.8 if sling and J.endswith("R") else 1.6) * long or out_(V) > max(0.7, 1.6 * out_(flesh)):
+                    out.append(i)
+    return out
+
+
+def carried(m, rows, head=True, want=0.75, more=4):
+    """what a hand holds shows in plain blocks too (they are all a weak device draws, and all one sees far off):
+    a straight blade as one block from its pommel to its tip, anything else in the pieces of it that cover the
+    most of what is still missing. head: and its head, if that is the biggest of it (a hammer's, a staff's)"""
+    out = []
+    size = lambda z: float(np.prod(np.sort(np.asarray(z, float))[1:]))  # (its broadest side)  # noqa: E731
+    for i in holding(m):
+        j, g, _, p, _ = m.pieces[i]
+        if not g.boxes:
+            continue
+        ji = m.order.index(j)
+        V = np.asarray(g.v, float)
+        mid = V.mean(0)
+        ax = np.linalg.svd(V - mid, full_matrices=False)[2][0]
+        t = (V - mid) @ ax
+        grid = np.linspace(t.min(), t.max(), 60)
+
+        def along(c, R, z):
+            at, h = float((np.asarray(c, float) - mid) @ ax), float(np.abs(ax @ np.asarray(R, float)) @ np.asarray(z, float)) / 2
+            return (grid >= at - h) & (grid <= at + h)
+
+        over, left, mine = np.zeros(60, bool), [], []
+        for c, R, z, s, w, sh in g.boxes:
+            if any(q[1] is c or np.allclose(np.asarray(q[1], float), np.asarray(c, float), atol=1e-6) for _, q, _ in rows):
+                over |= along(c, R, z)
+                mine.append(size(z))
+            else:
+                left.append((c, R, z, s, sh))
+        if not mine and len(left) > 1:
+            c, R, z, s, sh = max(left, key=lambda b: size(b[2]))
+            R, z, k = np.asarray(R, float), np.maximum(np.asarray(z, float), 0.03), int(np.argmax(z))
+            off = lambda b: np.linalg.norm(np.cross(np.asarray(b[0], float) - np.asarray(c, float), ax))  # noqa: E731,B023
+            if abs(R[:, k] @ ax) > 0.96 and along(c, R, z).mean() > 0.5 and max(map(off, left)) < 0.06 * np.ptp(t) + 0.05:
+                d = (V - np.asarray(c, float)) @ R[:, k]
+                c, z = np.asarray(c, float) + R[:, k] * (d.max() + d.min()) / 2, z.copy()
+                z[k] = np.ptp(d)
+                out.append((ji, (0, c, R, z, s, sh, 0, p)))
+                continue
+        n = 0
+        while left and n < more:
+            big = max(range(len(left)), key=lambda i: size(left[i][2]))
+            if over.mean() < want:
+                k = max(range(len(left)), key=lambda i: (along(*left[i][:3]) & ~over).sum())
+                if not (along(*left[k][:3]) & ~over).any():
+                    break
+            elif head and size(left[big][2]) > 1.1 * max(mine, default=0):
+                k = big
+            else:
+                break
+            c, R, z, s, sh = left.pop(k)
+            over |= along(c, R, z)
+            mine.append(size(z))
+            n += 1
+            out.append((ji, (0, c, R, np.maximum(np.asarray(z, float), 0.03), s, sh, 0, p)))
+        if over.mean() < 0.6:
+            # (no box of its own there, a lantern's ring or a whip: one round the points of the longest bare stretch)
+            runs = np.split(np.arange(60), np.flatnonzero(np.diff(over.astype(int))) + 1)
+            gap = max((r for r in runs if not over[r[0]]), key=len)
+            on = (t >= grid[gap[0]] - 1e-6) & (t <= grid[gap[-1]] + 1e-6)
+            faces = [s for f, s in zip(g.f, g.s) if on[list(f)].any()]
+            if on.sum() >= 3 and faces:
+                side = np.linalg.svd(V[on] - V[on].mean(0) - np.outer((V[on] - V[on].mean(0)) @ ax, ax), full_matrices=False)[2][0]
+                R = np.stack([side, ax, np.cross(side, ax)], 1)
+                q = V[on] @ R
+                q[:, 1] = np.clip(q[:, 1], mid @ ax + grid[gap[0]], mid @ ax + grid[gap[-1]])
+                lo, hi = q.min(0), q.max(0)
+                lo[1], hi[1] = mid @ ax + grid[gap[0]], mid @ ax + grid[gap[-1]]
+                out.append((ji, (0, R @ (lo + hi) / 2, R, np.maximum(hi - lo, 0.05), max(set(faces), key=faces.count), "Block", 0, p)))
+    return out
+
+
 def offbox(q, at):
     """how far a point is from a plain block"""
     d = np.abs((np.asarray(at, float) - np.asarray(q[1], float)) @ np.asarray(q[2], float)) - np.asarray(q[3], float) / 2
@@ -300,8 +398,8 @@ def joined(m, rows, rest, near=0.4):
     return out
 
 
-def blocks(m):
-    """a design's plain blocks: (joint, block, is it the joint's own part)"""
+def blocks(m, hands=True):
+    """a design's plain blocks: (joint, block, is it the joint's own part). hands: what they hold first"""
     # the plain blocks: the biggest of each joint is the joint's own part
     bx = {}
     for j, g, r, p, e in m.pieces:
@@ -322,10 +420,24 @@ def blocks(m):
     extra.sort(key=lambda q: -q[0])
     most = (BOSSBLOCKS if m.kind.get("boss") else MAXBLOCKS) + len(m.order) // 3
     n = max(0, most - len(rows))
-    rows += [(ji, q, 0) for _, ji, q in extra[:n]]
-    rows += [(ji, q, 0) for ji, q in joined(m, rows, extra[n:])]
-    rows += [(ji, q, 0) for ji, q in bare(m, rows, [x for x in extra[n:] if not any(x[2] is q for _, q, _ in rows)])]
-    return rows
+    if not (hands and holding(m)):
+        L = rows + [(ji, q, 0) for _, ji, q in extra[:n]]
+        L += [(ji, q, 0) for ji, q in joined(m, L, extra[n:])]
+        return L + [(ji, q, 0) for ji, q in bare(m, L, [x for x in extra[n:] if not any(x[2] is q for _, q, _ in L)])]
+    # what it holds first, and never more blocks than without it: the least of the body's make room. Where
+    # that asks too much of the body (four hands, small feet to keep), no heads and a little less of each
+    cap = len(blocks(m, False))
+    kept_ = [(ji, q, 0) for v, ji, q in extra[:n] if v >= 9]
+    for head, want in (True, 0.75), (False, 0.65):
+        held = [(ji, q, 0) for ji, q in carried(m, rows + kept_, head, want)]
+        rest = [x for x in extra if not any(x[2][1] is q[1] for _, q, _ in held)]
+        for k in range(max(0, n - len(held)), len(kept_) - 1, -1):
+            L = rows + [(ji, q, 0) for _, ji, q in rest[:k]] + held
+            L += [(ji, q, 0) for ji, q in joined(m, L, rest[k:])]
+            if len(L) <= cap:
+                L += [(ji, q, 0) for ji, q in bare(m, L, [x for x in rest[k:] if not any(x[2] is q for _, q, _ in L)])[: cap - len(L)]]
+                return L + [(ji, q, 0) for _, ji, q in [x for x in rest[k:] if not any(x[2] is q for _, q, _ in L)][: cap - len(L)]]
+    return L
 
 
 def bits(g):

@@ -49,6 +49,18 @@ local function build(hud: any, r: any, v: any)
 		Size = UDim2.fromOffset(260, 18),
 		Parent = if touch then hud.vitals else hud.root,
 	}, { Kit.list(6, Enum.FillDirection.Horizontal, if touch then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+	-- (over the key hints while they are there, over the moves once they are gone)
+	local strip = if touch then nil else hud.strip
+	if strip then
+		local mine = frame
+		local function place()
+			if mine.Parent and strip.Parent then
+				mine.Position = UDim2.new(0.5, 0, 1, -(hud.m or 12) - (if strip.Visible then 138 else 108))
+			end
+		end
+		place()
+		strip:GetPropertyChangedSignal("Visible"):Connect(place)
+	end
 	local function word(name: string, text: string, order: number, tint: Color3): TextLabel
 		return new("TextLabel", { Name = name, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18), FontFace = F.title, TextSize = 13, TextColor3 = tint, TextStrokeTransparency = 0.55, Text = text, LayoutOrder = order, Parent = frame })
 	end

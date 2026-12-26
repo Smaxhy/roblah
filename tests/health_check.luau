@@ -167,14 +167,16 @@ Rig.run(h, function()
 	check(alerts ~= nil and alerts.ok == true, "alerts: the alerts load", alerts and alerts.note)
 	check(rec.list.animations ~= nil and rec.list["kit/mesh"] ~= nil, "animations and the Mesh API are checked (here they can't load: no ContentProvider)")
 	-- (v-models) each group of 3D models has its line: here no models are in the place and the
-	-- Mesh API can't build them, so each says blocks and why (and what to press)
+	-- Mesh API can't build them, so each says blocks and why, and what to press: the plugin's button for
+	-- what a kit in the place gives, Roblox's setting for what each device makes for itself
+	local MADE_HERE = { characters = true, monsters = true, bosses = true }
 	local GROUPS = { "characters", "weapons", "monsters", "bosses", "city" }
 	local lines, notBlocks = {}, {}
 	for _, g in GROUPS do
 		local e = rec.list["models: " .. g]
 		if e then
 			table.insert(lines, g)
-			if e.ok ~= false or not string.find(tostring(e.note), "blocks", 1, true) or not string.find(tostring(e.note), "PUT THE 3D MODELS IN", 1, true) then
+			if e.ok ~= false or not string.find(tostring(e.note), "blocks", 1, true) or not string.find(tostring(e.note), if MADE_HERE[g] then "Allow Mesh / Image APIs" else "PUT THE 3D MODELS IN", 1, true) or (MADE_HERE[g] and string.find(tostring(e.note), "PUT THE 3D", 1, true)) then
 				table.insert(notBlocks, g .. ": " .. tostring(e.ok) .. " " .. tostring(e.note))
 			end
 		end
@@ -201,7 +203,8 @@ Rig.run(h, function()
 		end
 	end
 	check(#sbad == 0, "on the server, no models in the place is fine: the clients dress them", table.concat(sbad, "; "))
-	-- with a kit: the character, the mace (turning at its wrist), the goblin and the boss's look are models
+	-- with a kit in the place: the mace is a model (turning at its wrist). People, monsters and bosses
+	-- aren't the kit's: part 3 makes those
 	local MeshLibrary = h.require(h.sharedRoot.Hunter.MeshLibrary)
 	local Instance = h.Loader.globals.Instance
 	local kit = Instance.new("Model")
@@ -224,13 +227,13 @@ Rig.run(h, function()
 	ModelHealth.run(krecorder, h.sharedRoot.Hunter, "client")
 	MeshLibrary.setKit(nil)
 	local kbad = {}
-	for _, g in { "characters", "weapons", "monsters", "bosses" } do
+	for _, g in { "weapons" } do
 		local e = krec.list["models: " .. g]
 		if not (e and e.ok == true and string.find(tostring(e.note), "models: ", 1, true)) then
 			table.insert(kbad, g .. ": " .. tostring(e and e.note))
 		end
 	end
-	check(#kbad == 0, "with a kit the characters, weapons, monsters and bosses are models", table.concat(kbad, "; "))
+	check(#kbad == 0, "with a kit in the place the weapons are models", table.concat(kbad, "; "))
 	local wl = krec.list["models: weapons"]
 	check(wl ~= nil and string.find(tostring(wl.note), "turns at the wrist", 1, true) ~= nil, "and the mace has its wrist", wl and wl.note)
 	local server = 0
@@ -242,6 +245,93 @@ Rig.run(h, function()
 	check(server == 1, "the block is printed with the server's half in it")
 	Health.studio = studio0
 end, nil, 600)
+
+-- 3. people, monsters and bosses as a device that can make meshes shows them, and as one that can't: the
+-- block's lines come from the makers the game draws them with (GarbClient, MonsterKit), each asked for one
+do
+	local roblox = require("@lune/roblox")
+	local I = roblox.Instance
+	-- (these instances have no signals: nothing changes on a sample while it's looked at)
+	pcall(roblox.implementMethod, "Instance", "GetAttributeChangedSignal", function()
+		return { Connect = function() return { Disconnect = function() end } end }
+	end)
+	local function lines(allowed: boolean, sends: boolean): { [string]: any }
+		local function nothing()
+			return { Connect = function() return { Disconnect = function() end } end }
+		end
+		local n = 0
+		local em = setmetatable({}, { __index = function(_, k)
+			return function()
+				n += 1
+				return n
+			end
+		end })
+		local services: any = {
+			RunService = { IsClient = function() return true end, IsStudio = function() return true end, RenderStepped = nothing(), Heartbeat = nothing() },
+			CollectionService = { GetTagged = function() return {} end, GetInstanceAddedSignal = nothing, GetInstanceRemovedSignal = nothing, AddTag = function() end },
+			Players = { GetPlayers = function() return {} end },
+			ReplicatedStorage = { FindFirstChild = function() return nil end, WaitForChild = function() return nil end },
+			AssetService = {
+				CreateEditableMesh = function()
+					if not allowed then
+						error("EditableMesh is not enabled for this experience", 0)
+					end
+					return em
+				end,
+				CreateDataModelContentAsync = function() error("not here", 0) end, -- (the mesh itself, then)
+				CreateMeshPartAsync = function() return I.new("MeshPart") end,
+			},
+		}
+		local g: any = { Instance = I, task = require("@lune/task"), warn = function() end, game = { GetService = function(_, name) return services[name] or {} end },
+			Content = { fromObject = function(o) return o end } }
+		for _, name in { "Vector3", "Vector2", "CFrame", "Color3", "Enum", "UDim", "UDim2", "Font", "ColorSequence", "ColorSequenceKeypoint", "NumberSequence", "NumberSequenceKeypoint", "NumberRange" } do
+			g[name] = (roblox :: any)[name]
+		end
+		Loader.globals = g
+		Loader.asked = if sends then nil else "lost" -- (tests/loader: the server keeps the data, and nothing comes)
+		Loader.clear()
+		local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+		g.workspace = I.new("Folder")
+		local ModelHealth = Loader.require(shared.Hunter.ModelHealth)
+		ModelHealth.WAIT = if allowed and sends then 60 else 3 -- (a busy machine is slow to build; what never comes needn't be waited for)
+		local list = {}
+		ModelHealth.run({
+			ok = function(name, note) list[name] = { ok = true, note = note } end,
+			fail = function(name, err) list[name] = { ok = false, note = tostring(err) } end,
+		}, shared.Hunter, "client")
+		return list
+	end
+	local function each(list: any, good: boolean, word: string): string
+		local bad = {}
+		for _, g in { "characters", "monsters", "bosses" } do
+			local e = list["models: " .. g]
+			if not (e and e.ok == good and string.find(tostring(e.note), word, 1, true)) then
+				table.insert(bad, g .. ": " .. tostring(e and e.note))
+			end
+		end
+		return table.concat(bad, "; ")
+	end
+	local yes = lines(true, true)
+	local why = each(yes, true, "made here by the Mesh API")
+	-- (the boss is stood up from the goblin made just before it, as a fight scene does: its kind's mark that
+	-- it's dressed must not keep it from its own model)
+	check(why == "", "where meshes can be made, people, monsters and bosses are models", why)
+	print("        " .. tostring(yes["models: characters"] and yes["models: characters"].note) .. " | " .. tostring(yes["models: bosses"] and yes["models: bosses"].note))
+	why = each(lines(false, true), false, "Allow Mesh / Image APIs")
+	check(why == "", "where they can't, each says blocks and names the setting", why)
+	if Loader.askFor then
+		local lost = lines(true, false)
+		why = each(lost, false, "data")
+		local named = {}
+		for _, g in { "characters", "monsters", "bosses" } do
+			local e = lost["models: " .. g]
+			if e and string.find(tostring(e.note), "Allow Mesh", 1, true) then
+				table.insert(named, g)
+			end
+		end
+		check(why == "" and #named == 0, "when the server doesn't send a model's data, each says that, and names no setting", why .. " " .. table.concat(named, ", "))
+	end
+end
 
 for _, e in h.errors do
 	print("  (error) " .. tostring(e))
