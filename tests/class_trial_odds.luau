@@ -54,7 +54,24 @@ local function measure(class: string, kind: string, up: number): any
 	else
 		rig.dress({ class = class, rank = 6, kind = kind, up = up })
 	end
+	-- (a crit or a second beat more or less moves what a cast is worth, and the odds are steep: an earned
+	-- build's is the middle of three casts of each move)
 	local m = rig.measure()
+	if kind == "earned" then
+		local b, c = rig.measure(), rig.measure()
+		local function middle(x: any, y: any, z: any)
+			for k, v in x do
+				if type(v) == "number" and type(y[k]) == "number" and type(z[k]) == "number" then
+					local l = { v, y[k], z[k] }
+					table.sort(l)
+					x[k] = l[2]
+				elseif type(v) == "table" and type(y[k]) == "table" and type(z[k]) == "table" then
+					middle(v, y[k], z[k])
+				end
+			end
+		end
+		middle(m, b, c)
+	end
 	local cs = env.S.HunterLive.combatOf(rig.life)
 	m.class = class
 	m.taken = PW.taken(rig.life, { cs.tough, env.S.HunterLive.progress.taken(rig.player, rig.session) })

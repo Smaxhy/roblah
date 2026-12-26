@@ -78,7 +78,7 @@ out.fighter = {
 		bossTitle = "It has never once fought alone",
 		bossKind = "crystal_golem",
 		bossScale = 2.7,
-		trial = { tier = 2, hp = 1.91, dmg = 4.44, lead = 4.75, line = "A house built for one kind of guest: somebody who doesn't step back." },
+		trial = { tier = 2, hp = 1.91, dmg = 4.36, lead = 4.75, line = "A house built for one kind of guest: somebody who doesn't step back." },
 		stages = {
 			{ name = "The Doorway", goal = "hold", time = 34, radius = 13, alive = 4, dmg = 2.4, say = "Hold the doorway. Step out of the ring and it runs back.", tip = "Stay in the ring. Dodge along its edge, not out of it, and hit whoever steps in first." },
 			{ name = "The Anvil Room", goal = "duel", foes = { 1, 1 }, hp = 5.4, dmg = 2.8, kind = "minotaur_champion", rule = "heavy", say = "Light blows ring off it. Hit it like you mean it.", tip = "Heavy blows, or a string that ends on one. They're slow, so start them right after it has swung." },
