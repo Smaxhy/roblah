@@ -22,6 +22,8 @@
 		FigureReady.whole(item) -> boolean          an item on its own (a weapon, a boot, an armour):
 		                                            every mesh it is made of is there. Without them it's a
 		                                            few plain blocks, or nothing at all
+		FigureReady.late(model, max, there?)        a figure already standing in a scene: nobody sees it until
+		                                            it's whole (`max` seconds at most), then there()
 	It only reads: how a body is dressed is the outfits' business.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -214,6 +216,28 @@ function FigureReady.present(world: Instance, model: Model, opts: any?)
 		at.shown = model
 		if o.onShown then
 			pcall(o.onShown)
+		end
+	end)
+end
+
+function FigureReady.late(model: Model, max: number, there: (() -> ())?)
+	if FigureReady.ready(model) then
+		if there then
+			there()
+		end
+		return
+	end
+	local home = model:GetPivot()
+	model:PivotTo(home + AWAY)
+	task.spawn(function()
+		task.wait() -- (whoever dresses it hears of it first)
+		FigureReady.wait(model, max)
+		if model.Parent == nil then
+			return
+		end
+		model:PivotTo(home)
+		if there then
+			pcall(there)
 		end
 	end)
 end
