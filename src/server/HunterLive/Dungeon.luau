@@ -225,6 +225,8 @@ Dungeon.twistsFor = twistsFor
 Dungeon.Turns = require(script.Parent:WaitForChild("DungeonTurns")) :: any
 Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
+-- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
+Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
 	for _, t in inst.twists or {} do
@@ -2018,6 +2020,10 @@ function Dungeon.install(L: any)
 		local L = room and room.layout and room.layout.ledge
 		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
 	end
+	function D.atMost(player: Player, blow: number, most: number): number
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		return if h then math.min(blow, h.MaxHealth * most, h.Health * 0.9) else blow
+	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		-- (the rest of a string its change or its fall broke off: nothing is marked while a scene runs)
 		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
@@ -2077,7 +2083,12 @@ function Dungeon.install(L: any)
 						if m and opts.bite then
 							m.bite = opts.bite
 						end
-						local okStrike, took = pcall(L.strikePlayer, m, player, dmg * (opts.share or 1))
+						-- (most: a set piece takes no more than that share of anybody's Health, and never the last of it)
+						local blow = dmg * (opts.share or 1)
+						if opts.most then
+							blow = D.atMost(player, blow, opts.most)
+						end
+						local okStrike, took = pcall(L.strikePlayer, m, player, blow)
 						if m then
 							m.bite = nil
 						end
@@ -4975,6 +4986,12 @@ function Dungeon.install(L: any)
 			if not ok then
 				warn("[Dungeon] no turns for this Gate: " .. tostring(err))
 			end
+			if not story and D.show then
+				local fine, why = pcall(D.show.place, inst, D.forceShow)
+				if not fine then
+					warn("[Dungeon] nothing to remember this Gate by: " .. tostring(why))
+				end
+			end
 		end
 		-- THE HAUL stays about what it was: a longer Gate has more monsters, each a little less likely
 		-- to leave a crystal (a third more crystals than a short Gate's, and an elite's or a boss's
@@ -7860,6 +7877,15 @@ function Dungeon.install(L: any)
 		}
 		D.goals = DungeonGoals.install(hands)
 		D.turns = Dungeon.Turns.install(hands)
+		D.show = Dungeon.Show.install(setmetatable({
+			outdoors = function(inst: any, room: any?): boolean
+				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
+			end,
+			-- (a share of a Hunter's Health, as a blow: it can be slipped or blocked, and never takes the last of it)
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
+		}, { __index = hands }))
 	end
 
 	-- (whoever has fallen out of the Gate is put back where they last stood)
@@ -7927,6 +7953,9 @@ function Dungeon.install(L: any)
 			end
 			if inst.goal and D.goals then
 				D.goals.tick(inst, now, dt)
+			end
+			if inst.show then
+				D.show.tick(inst, now, dt)
 			end
 			if inst.secret then
 				local ok, err = pcall(D.secrets.step, inst, now, dt)
