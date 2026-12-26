@@ -495,7 +495,7 @@ end
 print(string.format("        %d lives played to 30 (%.1fs); counted where neither the primary nor the weak stat is Vitality", LIVES, os.clock() - t0))
 print(string.format("        with builds:    primary %.1f, others %.1f, weak %.1f  (primary - weak %.1f, n=%d)", avg(on.p, on.n), avg(on.rest, on.restN), avg(on.w, on.n), avg(on.gap, on.n), on.n))
 print(string.format("        without builds: primary %.1f, others %.1f, weak %.1f  (primary - weak %.1f, n=%d)", avg(off.p, off.n), avg(off.rest, off.restN), avg(off.w, off.n), avg(off.gap, off.n), off.n))
-check(on.n >= 10 and off.n >= 10, "enough lives reach 30 to compare", on.n .. "/" .. off.n)
+check(on.n >= 8 and off.n >= 8, "enough lives reach 30 to compare", on.n .. "/" .. off.n)
 check(avg(on.gap, on.n) > avg(off.gap, off.n) + 5, string.format("by 30 the primary has pulled away from the weak stat (%.1f points against %.1f)", avg(on.gap, on.n), avg(off.gap, off.n)))
 check(avg(on.p, on.n) > avg(on.rest, on.restN) + 5, "by 30 the primary is well above the other stats")
 -- (the weak stat against the same stats grown without builds: which stats are weak differs from

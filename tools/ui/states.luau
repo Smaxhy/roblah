@@ -1397,6 +1397,27 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-new",
+		note = "A new Hunter's first fight: two moves on the bar, the closed places say what opens them.",
+		pack = "BitLeveling",
+		run = function(h)
+			local hud = combat(h, "city")
+			local A = h.require(h.sharedRoot.Hunter.Abilities)
+			local has = { ["@levelGate"] = true, ["@level1"] = true, ["@reached1"] = true, ["@level3"] = true, ["@reached3"] = true, ["@reached5"] = true }
+			local opens = {}
+			for _, slot in A.SLOTS or { "Q", "E", "R", "T", "G" } do
+				opens[slot] = A.slotOpens(slot, has)
+			end
+			local q = nil
+			for _, ab in A.list do
+				if ab.slot == "Q" and ab.class == "mage" then
+					q = q or ab.id
+				end
+			end
+			hud:setBar({ slots = { Q = q }, opens = opens })
+		end,
+	},
+	{
 		name = "combat-city",
 		note = "Walking the city (the combat HUD): Health and MP, the five moves, the other controls and their binds, a Dungeon Break near you.",
 		pack = "BitLeveling",
@@ -1426,6 +1447,50 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "boss")
+		end,
+	},
+	{
+		name = "combat-blades",
+		note = "A Monarch's own thing over the bar: seven of ten blades stand.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local R = h.require(h.sharedRoot.Hunter.Reign)
+			local W = h.ui("ReignHud")
+			W.use(R)
+			W.taught = {}
+			local r = nil
+			for _, x in R.byId do
+				if x.hud.kind == "pips" then
+					r = x
+				end
+			end
+			W.set(hud, { id = r.id, tier = 3, n = 7, max = 10, word = "7 of 10" })
+			stepHud(hud, 20)
+			h.assert(h.visible(h.find("Reign") or h.gui) and h.findText(r.hud.label) ~= nil, "the Monarch's own widget isn't there")
+		end,
+	},
+	{
+		name = "combat-roots",
+		note = "The other one: how thick the bark is.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local R = h.require(h.sharedRoot.Hunter.Reign)
+			local W = h.ui("ReignHud")
+			W.use(R)
+			W.taught = {}
+			local r = nil
+			for _, x in R.byId do
+				if x.hud.kind == "bar" then
+					r = x
+				end
+			end
+			W.set(hud, { id = r.id, tier = 3, n = 4, max = 6, word = "ROOTED" })
+			stepHud(hud, 20)
+			h.assert(h.visible(h.find("Reign") or h.gui) and h.findText(r.hud.label) ~= nil, "the Monarch's own widget isn't there")
 		end,
 	},
 	{
@@ -4893,6 +4958,7 @@ local STATES = {
 			h.wait(0.3)
 			h.closeSheets()
 			local Alerts = h.ui("Alerts")
+			h.ui("Layers").clear() -- (a window a state before this one left open: notices wait for it)
 			Alerts.clear()
 			h.wait(0.3)
 			for _ = 1, 3 do

@@ -164,7 +164,18 @@ local function driver()
 	-- (once the opening is over or skipped, as client/App says it)
 	p("hello", { openingFinished = true })
 	local wrong, firstBad, n = {}, {}, 0
+	-- (three places for lives: the ones nobody is living in are cleared as MY LIVES clears them)
+	local function makeRoom()
+		local r = p("characterSlots")
+		for id, lifeId in r.ids or {} do
+			local i = tonumber(id) :: number
+			if i ~= r.active then
+				p("characterSlots", { slot = i, wipe = r.rows[i], lifeId = lifeId })
+			end
+		end
+	end
 	for ci, c in countries do
+		makeRoom()
 		-- (each country's last city, so the first one isn't the only one ever tried)
 		local list = cities[c.id]
 		local district = list[#list]
@@ -188,6 +199,7 @@ local function driver()
 	check(#wrong == 0, string.format("born where picked, in all %d countries (the view says born.picked)", n) .. (if #wrong > 0 then ": " .. table.concat(wrong, "; ", 1, math.min(4, #wrong)) else ""))
 	check(#firstBad == 0, "with no name typed, the first name is the country's" .. (if #firstBad > 0 then ": " .. table.concat(firstBad, "; ") else ""))
 	-- a city in another country than the spin's: refused until that country's spin
+	makeRoom()
 	local fs = p("familySpin", { country = "germany" })
 	p("talentSpin")
 	local b = p("newLife", { district = "toronto", spins = true, confirm = true })

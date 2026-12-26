@@ -111,7 +111,7 @@ do
 	for i = 1, 24 do
 		local life = sim:newLife({ seed = 6100 + i * 7, birthEra = if i % 2 == 0 then "first_gen" else "gate_year", district = "daegu" })
 		local guard = 0
-		while life.alive and life.age < 14 and guard < 40 do
+		while life.alive and life.age < 14 and guard < 80 do
 			guard += 1
 			local g = 0
 			while life.pending and g < 20 do
@@ -129,7 +129,8 @@ do
 				end
 				sim:choose(life, open[1], nil)
 			end
-			if not Loader.ageUp(sim, life) then
+			-- (a dream is fought first, and the card that waited behind it comes up: answer that one too)
+			if not Loader.ageUp(sim, life) and not life.pending then
 				break
 			end
 		end

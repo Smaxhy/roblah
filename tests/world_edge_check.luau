@@ -167,7 +167,8 @@ do
 		-- (an unseen stop is fine where something you can see stands with it)
 		local far = math.max(math.abs(e.cf.Position.X), math.abs(e.cf.Position.Z))
 		if e.half.Y > 3 and far < 2300 then
-			local seen = false
+			-- (a place's lot: what stands on it is drawn by each player's own screen, client/PlaceSets)
+			local seen = e.p.Parent ~= nil and string.sub(e.p.Parent.Name, 1, 4) == "Lot_"
 			for _, o in all do
 				if o.p.Transparency < 0.95 and o.half.Y > 1.4 and o ~= e and o.lo.X <= e.hi.X + 3 and o.hi.X >= e.lo.X - 3 and o.lo.Z <= e.hi.Z + 3 and o.hi.Z >= e.lo.Z - 3 then
 					seen = true

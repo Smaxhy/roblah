@@ -39,7 +39,7 @@ local line, flat, round = X.line, X.flat, X.round
 -- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
 -- small arts filled less of the screen than the grass)
 local function grow(P: any): number
-	return 1.12 + 0.076 * ((P.tier or 1) - 1)
+	return (1.12 + 0.076 * ((P.tier or 1) - 1)) * (1 + ((P.lift or 1) - 1) * 0.6)
 end
 local function across(d: Vector3): Vector3
 	return V(-d.Z, 0, d.X)
@@ -600,7 +600,40 @@ SHAPE.nova = function(P, list, wait, k)
 		middle(P, list[1] or P.at, k)
 	end)
 end
-SHAPE.shockwave, SHAPE.spikes, SHAPE.eruption = SHAPE.nova, SHAPE.nova, SHAPE.nova
+SHAPE.shockwave = SHAPE.nova
+-- (what comes up out of the floor stands there: a stand of points, tallest in the middle, one after another
+-- from the caster's side to the far one; an eruption goes straight up and opens at its top)
+local function stand(P: any, at: Vector3, R: number, k: number, up: boolean)
+	P = under(P)
+	local g = X.onFloor(P, at, 0.05)
+	R = clamp(R, 4, 11)
+	local n, G = some(P, if up then 7 else 11), grow(P)
+	local d = P.dir
+	for i = 1, n do
+		local out = math.sqrt((i - 0.5) / n)
+		local a = round(i * 2.39996)
+		local base = g + a * R * out * (if up then 0.22 else 0.8)
+		local h = (if up then 7.4 - out * 2.2 else 6.2 - out * 2.8) * G * (0.85 + (i % 3) * 0.14) * (0.8 + 0.2 * k)
+		local lean = a * h * (if up then 0.5 * out else 0.24)
+		blade(P, base, base + UP * h + lean, (if up then 1.9 else 1.6) * G, 0.62 + (i % 3) * 0.1, {
+			t0 = if up then i * 0.012 else clamp((a:Dot(d) * out + 1) * 0.06, 0, 0.14), bend = if up then a * h * -0.12 else nil, grow = true, thin = P.low and i % 3 == 0,
+		})
+	end
+	haze(P, g + UP * 1.5, clamp(R * 1.3, 4, 10), 0.6, { a = 0.5 })
+	dashes(P, g, UP, R * 0.9, 0.5, { thick = clamp(0.5 / R + 0.03, 0.04, 0.1) })
+end
+SHAPE.spikes = function(P, list, wait, k)
+	later(wait, function()
+		stand(P, list[1] or P.at, P.R, k, false)
+		middle(P, list[1] or P.at, k)
+	end)
+end
+SHAPE.eruption = function(P, list, wait, k)
+	lands(P, list, wait, k, function(at, s)
+		stand(P, at, P.R * 0.8, s, true)
+		middle(P, at, s)
+	end)
+end
 SHAPE.cataclysm = function(P, list, wait, k)
 	later(wait, function()
 		local at = list[1] or P.at

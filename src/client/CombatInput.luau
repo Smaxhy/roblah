@@ -319,6 +319,32 @@ local function ended(input: any)
 	end
 end
 
+-- every hand off every key: the window lost its focus (Alt+Tab with the guard up), or Roblox's own menu
+-- opened. The keys' own "let go" never comes then, and the guard or the run stayed on
+function CombatInput.letGo()
+	leftHeld, rightDown, padLayer = nil, nil, false
+	if guardUp then
+		guardUp = false
+		act("block", { on = false })
+	end
+	if sprintHeld then
+		sprintHeld = false
+		act("sprint", { on = false })
+	end
+	for slot in SKILL_ID do
+		act("skillUp", { slot = slot })
+	end
+end
+-- a new body with the keys still down (up again, or through a Gate's door): it runs and guards as they do
+function CombatInput.again()
+	if sprintHeld then
+		act("sprint", { on = true })
+	end
+	if guardUp then
+		act("block", { on = true })
+	end
+end
+
 function CombatInput.step(dt: number)
 	if rightDown and rightDown.moved < DRAG and os.clock() - rightDown.t >= BEAT and opts and opts.active() and opts.stringOpen and opts.stringOpen() == true then
 		rightDown = nil
@@ -358,6 +384,10 @@ function CombatInput.start(o: any)
 		end)
 	end)
 	on("InputEnded", ended)
+	on("WindowFocusReleased", CombatInput.letGo)
+	pcall(function()
+		game:GetService("GuiService").MenuOpened:Connect(CombatInput.letGo)
+	end)
 	on("InputChanged", movedBy)
 	-- (connected last: the fight's own key handler)
 	on("InputBegan", began)

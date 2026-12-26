@@ -686,7 +686,7 @@ function HunterLive.install(S)
   set["@age"..age]=true
   set["@grow"]=grown<99 and came>1
   if life and life.battle and life.battle.dream then set["@levelGate"],set["@grow"]=nil,false end -- (in a dream every slot is open)
-  for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n and (grown>=n or n>came) end
+  for _,n in {1,3,5,8,12,16} do set["@level"..n],set["@reached"..n]=level>=n and (grown>=n or n>came),level>=n end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
   local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
@@ -776,7 +776,11 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		return { class = class, rank = rank, slots = bar, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
+		local opens = {}
+		for _, slot in Abilities.SLOTS do
+			opens[slot] = Abilities.slotOpens(slot, set)
+		end
+		return { class = class, rank = rank, slots = bar, opens = opens, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
 	end
 	-- the bar on the character too (attributes: Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot>)
 	local function setBarAttributes(model: Instance?, session: any, life: any, class: string?)
@@ -2246,8 +2250,8 @@ function HunterLive.install(S)
 					m.exposedUntil, m.exposeMult = now + 2.2, math.max(m.exposeMult or 1, 1.5)
 					m.hum.WalkSpeed = 0
 					task.delay(1.6, function()
-						if m.hum.Parent and m.hum.Health > 0 then
-							m.hum.WalkSpeed = m.def.speed
+						if m.hum.Parent and m.hum.Health > 0 and now + 1.6 >= (m.slowUntil or 0) then
+							m.hum.WalkSpeed = m.baseSpeed or m.def.speed
 						end
 					end)
 					fx("parry", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
@@ -2830,7 +2834,7 @@ function HunterLive.install(S)
 		m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, m.def.speed * factor)
 		task.delay(seconds, function()
 			if m.hum.Parent and os.clock() >= (m.slowUntil or 0) - 0.05 then
-				m.hum.WalkSpeed = m.def.speed
+				m.hum.WalkSpeed = m.baseSpeed or m.def.speed -- (an angered one is as fast as it was)
 			end
 		end)
 	end
@@ -2872,9 +2876,8 @@ function HunterLive.install(S)
 				return clearDistance(from, way, studs)
 			end,
 			near = monstersIn, stun = stunMonster, fx = fx,
-			-- (solid ground within a jump of its feet)
-			floor = function(at: Vector3): boolean
-				local down = 9
+			floor = function(at: Vector3, deep: number?): boolean
+				local down = (deep or 9) + 1
 				return clearDistance(at + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), down) < down
 			end,
 		}
@@ -3526,7 +3529,8 @@ function HunterLive.install(S)
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
 			Held.back(player, slot)
-			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			local opens = Abilities.slotOpens(slot, set)
+			deny(player, "empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
@@ -4292,9 +4296,15 @@ function HunterLive.install(S)
 					if ab.cleanse then
 						for _, p in list do
 							addGuard(p.player, 0.8, 2)
-							local base2 = RANK_SPEED[rankOf(S.sessions[p.player])] or 16
-							if p.hum.WalkSpeed < base2 then
-								p.hum.WalkSpeed = base2
+							local pw = walking[p.player]
+							if pw and pw.status then
+								for bad in pw.status do
+									pw.status[bad] = nil
+								end
+								pw.stunUntil = 0
+								weakened[p.player] = nil
+								refreshSpeed(p.player)
+								showStatus(p.player)
 							end
 						end
 						calmCivilians(pos, ab.radius * 1.5)
@@ -4648,7 +4658,7 @@ function HunterLive.install(S)
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
-						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune > 0 then 1 else 0) + (if (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
 						-- (builds) and maybe a wearable
 						wearFound(player, session, clife, "chest", inst, report)
 					end
@@ -5095,6 +5105,18 @@ function HunterLive.install(S)
 			local on = type(data) == "table" and data.on == true
 			local ch0 = player.Character
 			local h0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
+			-- (the key is down but the guard can't come up yet, stunned or raised again at once: it comes
+			-- up the moment it can, if the key is still down)
+			local want = if on then {} else nil
+			w.wantBlock = want
+			local wait = math.max(w.blockReady or 0, w.stunUntil or 0) - now
+			if on and not w.blocking and wait > 0 then
+				task.delay(wait + 0.02, function()
+					if walking[player] == w and w.wantBlock == want then
+						Str.act(player, "block", { on = true })
+					end
+				end)
+			end
 			if on and not w.blocking and now >= (w.blockReady or 0) and canMove(player) then
 				Str.feint(w, now)
 				w.blocking = true
@@ -5747,8 +5769,8 @@ function HunterLive.install(S)
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
-		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		-- (a shard of it is kept for the Forge; the Fortune enchant finds one more, and so does a build that has it)
+		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if enchantsOf(life).fortune > 0 then 1 else 0) + (if (buildLive(life).fortune or 0) > 0 then 1 else 0)
 		Forge.gain(life, shards)
 		local found=nil
 		if inGate and math.random()<.035 then

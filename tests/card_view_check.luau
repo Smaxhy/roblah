@@ -34,7 +34,8 @@ local function live(whole: boolean): (string, { string }, number, number)
 			local ks = {}
 			for k in x do
 				-- (a person's build is worked out from who they are whenever a screen first asks)
-				if not (k == "build" and x.prof) then
+				-- (and so is a friend's gift, always the same one: Bonds.giftOf)
+				if not ((k == "build" and x.prof) or (k == "bnG" and x.first)) then
 					table.insert(ks, k)
 				end
 			end

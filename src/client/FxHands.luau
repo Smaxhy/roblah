@@ -21,6 +21,7 @@ local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local Body: any = require(script.Parent:WaitForChild("FxBody"))
 local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
 local Signs: any = require(script.Parent:WaitForChild("FxSigns"))
+local Lift = require(script.Parent:WaitForChild("FxLift"))
 local FxHands = {}
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local X: any = FxPieces
@@ -75,6 +76,11 @@ function FxHands.look(I: any): any
 		P.core = P.hue
 	end
 	P.I = I
+	-- (the ones measured too thin or too short to see: client/FxLift)
+	local lift = I.def.id and Lift[I.def.id]
+	if lift then
+		P.lift, P.stay = lift[1], lift[2]
+	end
 	if not ult then
 		-- (its R and T are client/UltFx's where it has taken a class on: a plain body under it, no figure)
 		local slot, big = I.slot or I.def.slot, false
@@ -578,6 +584,37 @@ end
 function FxHands.draws(shape: string?): boolean
 	return shape ~= nil and FxMoves.SHAPE[shape] ~= nil
 end
+-- (what hangs over the spot while it waits: thin lines falling into it faster and faster, and a beat on
+-- the floor every half second or so, each wider than the last)
+local function brew(P: any, at: Vector3, R: number, wait: number)
+	local n = X.count(P, math.floor(8 + wait * 8), 6)
+	for i = 1, n do
+		local u = math.sqrt((i - 1) / n) -- (more of them toward the end)
+		local a = i * 2.39996
+		local d = V(math.cos(a), 0, math.sin(a)) * R * (0.25 + 0.7 * ((i * 0.618) % 1))
+		X.line(P, at + d + UP * (17 + (i % 3) * 3), at + d * 0.86 + UP * 0.3, 0.1, 0.5, 0.42 - 0.14 * u, { t0 = wait * u * 0.92, grow = true, color = P.hue, color1 = P.hot, tr = 0.12, bright = 2.6 })
+	end
+	-- (the thing itself, small and far up at first, then big, bright and coming down)
+	local sky, big = at + UP * 11, math.clamp(R * 0.62, 5, 8)
+	local glow = X.sprites("glow")
+	if glow then
+		glow.emit("glow", { own = P.me, at = sky, life = wait, size = { { 0, big * 0.3 }, { 0.75, big }, { 1, big * 1.25 } }, alpha = { { 0, 0 }, { 0.12, 0.6 }, { 0.8, 0.8 }, { 1, 1 } }, color = P.hue, bright = 2.2 })
+		glow.emit("dot", { own = P.me, at = sky, life = wait, size = { { 0, big * 0.12 }, { 0.75, big * 0.4 }, { 1, big * 0.6 } }, alpha = { { 0, 0 }, { 0.12, 1 }, { 1, 1 } }, color = P.hot, bright = 3.4 })
+	end
+	local thorns = X.sprites("needles")
+	if thorns then
+		for i = 1, 2 do
+			thorns.emit("needles", { own = P.me, at = sky, life = wait, size = { { 0, big * 0.4 }, { 0.8, big * 1.15 }, { 1, big * 1.25 } }, alpha = { { 0, 0 }, { 0.3, 0.6 }, { 1, 1 } }, color = P.hot, bright = 2.6, rot = i * 47, spin = if i == 1 then 34 else -26 })
+		end
+	end
+	X.line(P, sky, at, big * 0.2, big * 0.62, 0.26, { t0 = math.max(0, wait - 0.14), grow = true, color = P.hot, color1 = P.hue, tr = 0.05, bright = 3.4 })
+	local beats = math.max(1, math.floor(wait / 0.55))
+	for i = 1, beats do
+		X.later(wait * (i - 0.6) / beats, function()
+			X.ring(P, at, R * (0.45 + 0.55 * i / beats))
+		end)
+	end
+end
 function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	local class, shape = FxHands.classOf(I), I.def.shape or ""
 	-- (a class's own way with a shape, else the shape in the class's hand: client/FxMoves)
@@ -600,16 +637,23 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	if not (P.fig or P.big) then
 		ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	end
-	if ok and wait >= 0.9 and own ~= skybeam then
+	if ok and wait >= 0.5 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
 		local over = table.clone(P)
 		over.at = X.onFloor(P, list[1] or P.at, 0)
 		over.shift = nil
 		ok, err = pcall(function()
-			X.seal(over, over.at, P.R * 0.9, wait + 0.15, { draw = wait * 0.7 })
+			-- (its true edge, and inside it a circle and a gathering small enough to be in sight whole: one
+			-- fifty studs across had all of its lines past the edges of the screen, and three seconds of nothing)
+			local near = math.min(P.R * 0.9, 13)
+			if P.R * 0.9 > near + 2 then
+				X.seal(over, over.at, P.R * 0.9, wait + 0.15, { draw = wait * 0.7 })
+			end
+			X.seal(over, over.at, near, wait + 0.15, { draw = math.min(wait * 0.4, 0.8), thick = 1.8 })
 			X.build(over, function()
-				return over.at + UP * 7
-			end, wait, { R = P.R * 0.6, high = 8 })
+				return over.at + UP * 9
+			end, wait, { R = near * 0.62, high = 9 })
+			brew(over, over.at, near, wait)
 		end)
 	end
 	if ok and list[1] then

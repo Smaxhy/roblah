@@ -41,7 +41,7 @@ local function entryCard(parent: Instance, order: number, e)
 	if e.tag then
 		titleText ..= "   " .. Format.color(string.upper(Format.escape(e.tag)), if e.color then color else C.faint)
 	end
-	Kit.text({ Text = titleText, FontFace = F.title, TextSize = 16, LayoutOrder = 1, ZIndex = 2, Parent = card })
+	Kit.text({ Text = titleText, FontFace = F.title, TextSize = Theme.type.head, LayoutOrder = 1, ZIndex = 2, Parent = card })
 	if e.sub then
 		Kit.text({ Text = Format.escape(e.sub), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = card })
 	end

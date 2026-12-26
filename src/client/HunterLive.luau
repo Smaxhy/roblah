@@ -825,8 +825,8 @@ function HunterLive.start(opts: any?)
     end
 	-- (each step on its own: one that breaks on a message never stops the steps after it)
 	local eventErrors: { [string]: boolean } = {}
-	local function step(name: string, fn: any, arg: any)
-		local ok, err = pcall(fn, arg)
+	local function step(name: string, fn: any, ...: any)
+		local ok, err = pcall(fn, ...)
 		if not ok and not eventErrors[name] then
 			eventErrors[name] = true
 			warn("[BitLeveling] the live city's " .. name .. " failed: " .. tostring(err))
@@ -1457,8 +1457,9 @@ function HunterLive.start(opts: any?)
 	local KEEP = 0.4 -- (seconds a move or a dodge pressed too soon is kept)
 	useAbility = function(slot: string)
 		local ch = player.Character
-		if not ch then
-			return
+		local alive = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not ch or not alive or alive.Health <= 0 then
+			return -- (down: nothing is drawn in, and no button goes dark)
 		end
 		if not ch:GetAttribute("Class") then
 			if (ch:GetAttribute("Rank") or 0) <= 0 then
@@ -1470,7 +1471,8 @@ function HunterLive.start(opts: any?)
 		end
 		local ab = slotMove(slot)
 		if not ab then
-			nudge("empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			local opens = barState.opens and barState.opens[slot]
+			nudge("empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -1584,6 +1586,12 @@ function HunterLive.start(opts: any?)
 		-- (strings) a blow still drawn back is let go of; one that is coming lands first (a tenth of a
 		-- second at most), then you are away
 		local anim = require(script.Parent.PlayerAnim) :: any
+		-- (stunned: the server would not count it, so it isn't shown, and no charge goes)
+		if string.find(tostring(ch:GetAttribute("Status") or ""), "stun", 1, true) then
+			hud:refuse("dodge")
+			abilitySfx("notReady", "dodge")
+			return
+		end
 		local where, left = anim.phase(ch)
 		-- (none left, or the last one hardly over: kept if it is nearly back, else its button says no)
 		local wait = if where == "strike" then 0 else Dash.wait()
@@ -2192,7 +2200,7 @@ function HunterLive.start(opts: any?)
 		if type(d.bar) == "table" then
 			barState = d.bar
 			barState.slots = barState.slots or {}
-			hud:setBar({ slots = barSlots() })
+			hud:setBar({ slots = barSlots(), opens = barState.opens })
 			if panel.Visible then
 				refreshChips()
 				rebuild()
@@ -2235,7 +2243,7 @@ function HunterLive.start(opts: any?)
 		if type(v) == "table" then
 			prog = v
 			progChanged()
-			hud:setBar({ slots = barSlots() })
+			hud:setBar({ slots = barSlots(), opens = barState.opens })
 			paintProgDock()
 		end
 	end
@@ -2292,7 +2300,7 @@ function HunterLive.start(opts: any?)
 			end
 			if (type(msg.mastery) == "table" and msg.mastery.up) or msg.titles then
 				progChanged()
-				hud:setBar({ slots = barSlots() })
+				hud:setBar({ slots = barSlots(), opens = barState.opens })
 			end
 			paintProgDock()
 		end
@@ -3625,8 +3633,14 @@ function HunterLive.start(opts: any?)
 			end)
 		end)
 		hud:settle() -- (a new body: nothing of the last one's fight is on the screen)
+		require(script.Parent.AttackBuffer).clear()
+		task.delay(0.8, function()
+			if player.Character == ch and HunterLive.walking then
+				CombatInput.again() -- (the run and the guard, if their keys are still down)
+			end
+		end)
 		local function carried()
-			hud:setBar({ slots = barSlots() })
+			hud:setBar({ slots = barSlots(), opens = barState.opens })
 		end
 		task.defer(function()
 			if ch:GetAttribute("HunterLive") then
@@ -3693,7 +3707,7 @@ function HunterLive.start(opts: any?)
 							end)
 						end
 						hud:setIdentity({ rank = rank, class = cls, name = player.DisplayName, weapon = weapon })
-						hud:setBar({ slots = barSlots() })
+						hud:setBar({ slots = barSlots(), opens = barState.opens })
 					end
 					-- mana: what the server last said, refilling at its rate
 					local mv, mm = ch:GetAttribute("Mana"), ch:GetAttribute("ManaMax")

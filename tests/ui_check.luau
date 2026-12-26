@@ -123,10 +123,11 @@ local function withAttr(h, key: string, value: any?): { Instance }
 	end
 	return out
 end
+-- (a button on a cut plate says its words once more on top of it, "Say": counted once)
 local function texts(h, pattern: string): { Instance }
 	local out = {}
 	for _, d in all(h) do
-		if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.find(string.upper(d.Text), pattern) then
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and not d:FindFirstChild("Say") and string.find(string.upper(d.Text), pattern) then
 			table.insert(out, d)
 		end
 	end
@@ -135,7 +136,7 @@ end
 local function textsIn(root: Instance, pattern: string): { Instance }
 	local out = {}
 	for _, d in root:GetDescendants() do
-		if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.find(string.upper(d.Text), pattern) then
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and not d:FindFirstChild("Say") and string.find(string.upper(d.Text), pattern) then
 			table.insert(out, d)
 		end
 	end

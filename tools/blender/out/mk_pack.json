@@ -2616,10 +2616,10 @@
 "joints": 15
 },
 "mid_dyingstar": {
-"tris": 8638,
-"meshes": 57,
-"blocks": 32,
-"joints": 18
+"tris": 7063,
+"meshes": 45,
+"blocks": 31,
+"joints": 17
 },
 "mid_eclipse": {
 "tris": 4441,
@@ -2628,10 +2628,10 @@
 "joints": 8
 },
 "mid_firstgate": {
-"tris": 7909,
-"meshes": 33,
+"tris": 7472,
+"meshes": 32,
 "blocks": 32,
-"joints": 17
+"joints": 16
 },
 "mid_forge": {
 "tris": 6120,
@@ -2706,8 +2706,8 @@
 "joints": 14
 },
 "mid_kingsroad": {
-"tris": 9974,
-"meshes": 32,
+"tris": 7695,
+"meshes": 31,
 "blocks": 30,
 "joints": 12
 },
@@ -3234,10 +3234,10 @@
 "joints": 12
 },
 "tb_kingsroad": {
-"tris": 9177,
-"meshes": 34,
-"blocks": 30,
-"joints": 13
+"tris": 8277,
+"meshes": 30,
+"blocks": 29,
+"joints": 11
 },
 "tb_lair": {
 "tris": 7151,
@@ -3509,6 +3509,12 @@
 "blocks": 31,
 "joints": 16
 },
+"wb_arcflash": {
+"tris": 6117,
+"meshes": 32,
+"blocks": 32,
+"joints": 15
+},
 "wb_ashmaw": {
 "tris": 8094,
 "meshes": 42,
@@ -3520,6 +3526,12 @@
 "meshes": 31,
 "blocks": 32,
 "joints": 14
+},
+"wb_cathedral": {
+"tris": 6526,
+"meshes": 21,
+"blocks": 30,
+"joints": 13
 },
 "wb_cinderjaw": {
 "tris": 5194,
@@ -3537,6 +3549,18 @@
 "tris": 5733,
 "meshes": 27,
 "blocks": 31,
+"joints": 13
+},
+"wb_kiln": {
+"tris": 8297,
+"meshes": 50,
+"blocks": 34,
+"joints": 14
+},
+"wb_lastwinter": {
+"tris": 6872,
+"meshes": 29,
+"blocks": 30,
 "joints": 13
 },
 "wb_oldcairn": {
@@ -3562,6 +3586,24 @@
 "meshes": 32,
 "blocks": 34,
 "joints": 19
+},
+"wb_tessera": {
+"tris": 5738,
+"meshes": 57,
+"blocks": 39,
+"joints": 18
+},
+"wb_vesper": {
+"tris": 8170,
+"meshes": 46,
+"blocks": 32,
+"joints": 17
+},
+"wb_vigil": {
+"tris": 7201,
+"meshes": 19,
+"blocks": 30,
+"joints": 13
 },
 "wb_winterjarl": {
 "tris": 8198,

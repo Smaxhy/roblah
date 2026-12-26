@@ -300,23 +300,28 @@ function WS.install(pack: any): any
 		local k = pack.relationKinds and pack.relationKinds[rel.kind]
 		return string.lower((k and k.name) or rel.kind or "friend")
 	end
-	local function pickInviter(sim: any, life: any, ws: any): (any, string)
+	-- (free(group): whether that kind of person still has something to ask: without it a year's
+	-- asking was lost whenever the dice named somebody who had already asked)
+	local function pickInviter(sim: any, life: any, ws: any, free: (string) -> boolean): (any, string?)
 		local pool, weights = {}, {}
 		for _, rel in life.relations or {} do
 			local group = INVITE_KINDS[rel.kind]
 			if rel.alive and group and rel.userId == nil and (rel.age or 0) >= 16 and (rel.age or 0) <= 70 then
 				Party.ensure(sim, life, rel)
-				if (rel.rank or 0) > 0 then
+				if (rel.rank or 0) > 0 and free(group) then
 					table.insert(pool, { rel = rel, group = group })
 					table.insert(weights, KIND_WEIGHT[group] or 1)
 				end
 			end
 		end
-		if life.flags.gd_member and Rng.chance(ws, 0.35) then
+		if life.flags.gd_member and free("guild") and Rng.chance(ws, 0.35) then
 			return nil, "guild"
 		end
-		if #pool == 0 or Rng.chance(ws, 0.2) then
+		if (#pool == 0 or Rng.chance(ws, 0.2)) and free("stranger") then
 			return nil, "stranger"
+		end
+		if #pool == 0 then
+			return nil, nil
 		end
 		local pick = pool[Rng.weighted(ws, weights) or 1]
 		return pick.rel, pick.group
@@ -658,10 +663,12 @@ function WS.install(pack: any): any
 		end
 		-- someone asks you along on a raid
 		if hunter and life.age >= 16 and life.age <= 66 and y - (ws.invAt or -99) >= 4 and Rng.chance(ws, 0.23) then
-			local rel, group = pickInviter(sim, life, ws)
-			if group==ws.lastInvite then return end
+			local rel, group = pickInviter(sim, life, ws, function(g: string): boolean
+				local cid = "ws_inv_" .. g .. "_" .. l
+				return g ~= ws.lastInvite and not (life.history and life.history[cid]) and fits(life, cid)
+			end)
+			if not group then return end
             local id = "ws_inv_" .. group .. "_" .. l
-            if life.history and life.history[id] then return end
 			if rel then
 				ws.inviter = rel.id
 			else

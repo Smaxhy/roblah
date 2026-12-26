@@ -193,7 +193,7 @@ for _, mode in MODES do
 	HF.wire(PA)
 	PA.PREDICT = false
 	h.optional("FxTextures")
-	local Tex = h.optional("FxTextures")
+	local Tex, Stock = h.optional("FxTextures"), h.optional("FxShipped")
 	-- every picture asked for: is it there
 	local missing, asked, dupes = {}, {}, {}
 	local S = h.FxSprites
@@ -202,7 +202,8 @@ for _, mode in MODES do
 	local born = {}
 	local function note(tex: string, o: any, kind: string)
 		asked[tex] = true
-		if not Tex.has(tex) then
+		-- (what Roblox's own pictures draw needs none of ours: client/FxShipped)
+		if not (Tex.has(tex) or Stock.can(tex)) then
 			missing[tex] = who
 		end
 		local p = o and o.at
@@ -344,7 +345,7 @@ for _, mode in MODES do
 				if c.Magnitude < 1 and d.Size.Magnitude > 0.2 then
 					far[who .. ": a part at the world's middle (" .. d.Name .. ")"] = true
 				end
-			elseif d:IsA("Beam") and d.Attachment0 and d.Attachment0.Parent then
+			elseif d:IsA("Beam") and d.Enabled and d.Attachment0 and d.Attachment0.Parent then -- (one that is off is a spare: client/FxShipped keeps them)
 				local vis = false
 				for _, k in d.Transparency.Keypoints do
 					vis = vis or k.Value < 0.9

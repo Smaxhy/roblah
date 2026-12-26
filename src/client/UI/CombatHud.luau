@@ -1970,6 +1970,7 @@ end
 
 function CombatHud:setBar(bar: any)
 	self.s.slots = (type(bar) == "table" and bar.slots) or {}
+	self.s.opens = (type(bar) == "table" and bar.opens) or self.s.opens
 	self:paintBar()
 end
 function CombatHud:paintBar()
@@ -2008,6 +2009,7 @@ function CombatHud:paintBar()
 			u.button:SetAttribute("Letters", if first and second then string.upper(first .. second) else string.upper(ab.name:sub(1, 2)))
 			u.glyph.Text = ""
 			u.tier.Text = RANKS[ab.tier] or ""
+			u.tier.Visible = true
 			u.tier.TextColor3 = Theme.rankColors[ab.tier] or WHITE
 			u.cost.Text = string.format("%d MP", mpOf(ab))
 			if u.name then
@@ -2024,10 +2026,14 @@ function CombatHud:paintBar()
 			end
 			u.glyph.Text = ""
 			u.tier.Text = ""
-			u.cost.Text = ""
+			u.tier.Visible = false -- (its disc too: an empty box has no rank)
+			-- (an empty box says why: what opens it, or that it waits for a move)
+			local opens = self.s.opens and self.s.opens[slot]
+			u.cost.Text = if opens then opens else "PICK"
+			u.cost.TextColor3 = if opens then C.faint else C.sub
 			if u.name then
 				u.name.Visible = false
-				u.name.Text = "Lv "..tostring(({Q=1,E=3,R=5,T=8,G=12})[slot] or 1)
+				u.name.Text = ""
 				u.name.TextColor3 = C.faint
 			end
 		end

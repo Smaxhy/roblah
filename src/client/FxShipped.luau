@@ -1130,8 +1130,9 @@ local function face(a: any, at: Vector3, way: Vector3)
 	a.CFrame = CFrame.fromMatrix(at, way, z:Cross(way), z)
 end
 -- (as: it is a rod whatever its size says now. "rod" for a disc about to be drawn out into a column,
--- "Z" for a line that will be drawn out along its Z)
-function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
+-- "Z" for a line that will be drawn out along its Z. world: a lamp or a sign that is always there, not
+-- an effect: a round one keeps its faint fill)
+function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): boolean
 	local ok, done = pcall(function()
 		local wedge = p.ClassName == "WedgePart" or p.ClassName == "CornerWedgePart"
 		if (p.ClassName ~= "Part" and not wedge) or p:GetAttribute("Worn") or (p.Material ~= Enum.Material.Neon and not all) then
@@ -1147,7 +1148,7 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 			grown = p:GetPropertyChangedSignal("Size"):Connect(function()
 				if max(p.Size.X, p.Size.Y, p.Size.Z) > 0.45 then
 					grown:Disconnect()
-					FxShipped.wear(p, all, as)
+					FxShipped.wear(p, all, as, world)
 				end
 			end)
 			return false
@@ -1187,17 +1188,32 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 				beams[i].Segments = if tier == "low" then 6 else 10
 			end
 			soft = false
+			-- (inside a pale one, where a see-through round was: half a hoop each way, a little smaller)
+			local pale = not world and max(p.Color.R, p.Color.G, p.Color.B) > 0.3
+			local inner = {}
+			if pale and tier ~= "low" then
+				inner = { spot(p), spot(p) }
+				for i = 1, 2 do
+					beams[4 + i] = strand(p, inner[i], inner[3 - i], false)
+					beams[4 + i].Segments = 10
+				end
+			end
 			fit = function()
 				local size = p.Size
 				local r = max(size.Y, size.Z) / 2
+				for i, a in inner do
+					local t = (i - 1) * pi + 0.6
+					face(a, V(0, cos(t), sin(t)) * r * 0.58, V(0, -sin(t), cos(t)))
+				end
 				for i, a in spots do
 					local t = (i - 1) * pi / 2
 					face(a, V(0, cos(t), sin(t)) * r, V(0, -sin(t), cos(t)))
 				end
 				local w = clamp(r * 0.05, 0.06, 0.45)
-				for _, b in beams do
-					b.CurveSize0, b.CurveSize1 = r * 0.5523, r * 0.5523
-					b.Width0, b.Width1 = w, w
+				for i, b in beams do
+					local bend = r * (if i > 4 then 0.58 * 4 / 3 else 0.5523)
+					b.CurveSize0, b.CurveSize1 = bend, bend
+					b.Width0, b.Width1 = w, if i > 4 then w * 0.2 else w
 				end
 			end
 		else
@@ -1258,11 +1274,17 @@ function FxShipped.wear(p: any, all: boolean?, as: string?): boolean
 			b.Parent = p
 		end
 		if kind == "disc" then
-			-- (the fill stays: see-through, plain, as faint as the caller fades it and fainter)
+			-- (a dark one's fill stays, see-through and plain, as faint as the caller fades it and fainter: a
+			-- hole. A pale one would be a sheet lying there: only its hoops are seen)
 			p.Material = Enum.Material.SmoothPlastic
-			pcall(function()
-				p.LocalTransparencyModifier = 0.62
-			end)
+			local dark = max(p.Color.R, p.Color.G, p.Color.B) <= 0.3
+			if dark or world then
+				pcall(function()
+					p.LocalTransparencyModifier = 0.62
+				end)
+			else
+				ghost(p)
+			end
 			p:SetAttribute("Worn", "rim")
 		else
 			ghost(p)
