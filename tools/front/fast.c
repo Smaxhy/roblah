@@ -87,7 +87,7 @@ void shade(int W, int H, const float *cam, float f, const float *zb, const float
 		for (int k = 0; k < 3; k++) { float a = C[k] * s[k] * sh + (kb[o] == 3 ? rim * s[k] : 0); q[k] = a + (fog[k] - a) * hz; }
 	}
 }
-/* light and smoke, over the picture: four corners each, colour, alpha, mode (0 glow, round; 1 smoke; 2 a strip) */
+/* light and smoke, over the picture: four corners each, colour, alpha, mode (0 glow, round; 1 smoke; 2 a strip; 16..23 an eighth of a round glow drawn out along a beam) */
 void cards(int n, const float *Q, const float *c, const int *mode, int W, int H, const float *cam, float f, const float *zb, float *out) {
 	for (int i = 0; i < n; i++) {
 		float s[4][3]; int ok = 1;
@@ -106,7 +106,7 @@ void cards(int n, const float *Q, const float *c, const int *mode, int W, int H,
 			}
 			if (u < 0) continue;
 			int o = y * W + x; float soft = fminf(1, fmaxf(0, (zb[o] - z) / 1.2f + .2f)); if (soft <= 0) continue;
-			float k; if (mode[i] == 2) { float e = 1 - fabsf(u * 2 - 1); k = e * e * (3 - 2 * e); } else { float r = sqrtf((u - .5f) * (u - .5f) + (v - .5f) * (v - .5f)) * 2; k = r > 1 ? 0 : (1 - r) * (1 - r) * (1 + 2 * r); }
+			float k; if (mode[i] == 2) { float e = 1 - fabsf(u * 2 - 1); k = e * e * (3 - 2 * e); } else if (mode[i] >= 16) { float a = (mode[i] - 16 + v) / 4 - 1, r = sqrtf(a * a + (u * 2 - 1) * (u * 2 - 1)); k = r > 1 ? 0 : (1 - r) * (1 - r) * (1 + 2 * r); } else { float r = sqrtf((u - .5f) * (u - .5f) + (v - .5f) * (v - .5f)) * 2; k = r > 1 ? 0 : (1 - r) * (1 - r) * (1 + 2 * r); }
 			k *= c[i * 4 + 3] * soft;
 			for (int q = 0; q < 3; q++) out[o * 3 + q] = mode[i] == 1 ? out[o * 3 + q] * (1 - k) + c[i * 4 + q] * .5f * k : out[o * 3 + q] + c[i * 4 + q] * k * 1.5f;
 		}
