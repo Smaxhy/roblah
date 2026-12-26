@@ -180,7 +180,7 @@ end
 local function emitter(parent: Instance, o: any): ParticleEmitter
 	local pe = Instance.new("ParticleEmitter")
 	local tex, flip = texOf(o.tex)
-	pe.Texture = tex
+	pe.Texture = CombatFx.shown(tex)
 	if flip then
 		pcall(function()
 			pe.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
@@ -575,7 +575,7 @@ local function rune(at: Vector3, radius: number, color: Color3, stay: number, n:
 		local pe = emitter(mid, { tex = SPARKLE, color = color, light = 1, bright = 3, speed = { 0.01, 0.01 }, spread = 0, life = { stay + 0.4, stay + 0.4 }, dirn = Enum.NormalId.Right, locked = true,
 			orient = Enum.ParticleOrientation.VelocityPerpendicular, z = 0.1,
 			size = ns2({ { 0, spec[1] * 0.6 }, { 0.08, spec[1] }, { 1, spec[1] } }), transp = ns2({ { 0, 1 }, { 0.06, spec[3] }, { 0.85, spec[3] }, { 1, 1 } }) })
-		pe.Texture = tex or GLOW
+		pe.Texture = CombatFx.shown(tex or GLOW)
 		pe.RotSpeed = NumberRange.new(spec[2])
 		pe.Rotation = NumberRange.new(0, 360)
 		Watch.emit(pe, 1)

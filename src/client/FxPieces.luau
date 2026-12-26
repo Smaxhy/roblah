@@ -2102,6 +2102,33 @@ function FxPieces.smoke(P: any, at: Vector3, R: number, life: number, o: any?)
 	end
 end
 
+-- A CLOUD, A BANK OF MIST: smoke that hangs about a thing that moves or stands (it is hidden, only its place
+-- counts). size: how broad the puffs get (Roblox stops at 10). o: thick (0..1), rate, rise
+function FxPieces.fog(P: any, host: BasePart, color: Color3, size: number, o: any?)
+	o = o or {}
+	host.Transparency = 1
+	pcall(function()
+		local thick = o.thick or 0.7
+		local s = clamp(size, 2, 10)
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "Fog"
+		pe.Texture = (require((script.Parent :: any).FxShipped) :: any).shown("rbxasset://textures/particles/smoke_main.dds")
+		pe.Color = ColorSequence.new(color:Lerp(WHITE, 0.12), color)
+		pe.LightInfluence, pe.LightEmission = 0.35, 0
+		pe.Shape, pe.ShapeStyle = Enum.ParticleEmitterShape.Sphere, Enum.ParticleEmitterShapeStyle.Volume
+		pe.Lifetime = NumberRange.new(1.7, 2.7)
+		pe.Rate = (o.rate or 7) * (if P.low then 0.5 else 1)
+		pe.Speed = NumberRange.new(0.2, 1.2)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Acceleration = V(0, o.rise or 0, 0)
+		pe.Rotation, pe.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-14, 14)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, s * 0.6), NumberSequenceKeypoint.new(1, s) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 1 - thick), NumberSequenceKeypoint.new(0.7, 1 - thick * 0.7), NumberSequenceKeypoint.new(1, 1) })
+		pe.Parent = host
+		Watch.emit(pe, if P.low then 2 else 5)
+	end)
+end
+
 -- a low wall walking outward from r0 to R: solid, so the reach of a blow is a thing you see coming
 function FxPieces.shockwall(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}

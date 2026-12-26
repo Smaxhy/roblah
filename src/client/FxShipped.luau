@@ -63,6 +63,15 @@ local INSTEAD = {
 	star = { "sparks", "glow" }, fire = { "smoke", "core", "star" }, sparks = { "star", "glow" }, vortex = { "ring", "star" },
 }
 local swap: { [string]: string } = {}
+local function dressed(d: Instance)
+	if d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+		local other = swap[(d :: any).Texture]
+		if other then
+			(d :: any).Texture = other
+		end
+	end
+end
+local watching = false
 -- (gone: addresses. More than half of them can't be: then it's the asking that failed, and nothing changes)
 function FxShipped.refused(gone: { [string]: boolean })
 	table.clear(swap)
@@ -83,6 +92,21 @@ function FxShipped.refused(gone: { [string]: boolean })
 				break
 			end
 		end
+	end
+	if next(swap) == nil then
+		return
+	end
+	-- (what is out already, a torch or a Gate as well as a blow, and whatever is put out from now on)
+	for _, d in Workspace:GetDescendants() do
+		pcall(dressed, d)
+	end
+	if not watching then
+		watching = true
+		pcall(function()
+			Workspace.DescendantAdded:Connect(function(d: Instance)
+				pcall(dressed, d)
+			end)
+		end)
 	end
 end
 -- the address that is drawn when this one is asked for

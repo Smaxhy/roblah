@@ -659,6 +659,83 @@ section("scenes", function()
 	end)
 end)
 
+-- A PICTURE THAT DOESN'T COME, one after another (client/FxShipped.refused), and our own pictures asked for
+-- and not made (no memory for them, or still on their way): the same blows and moves draw as much
+-- light as ever, and nothing asks for the one that is gone
+section("refused", function()
+	h.casterModel = stand()
+	local seen: { [string]: number } = {}
+	local was = h.onEmit
+	local function look()
+		for _, d in h.workspace:GetDescendants() do
+			if d.ClassName == "Beam" and d.Texture ~= "" and d.Enabled then
+				seen[d.Texture] = (seen[d.Texture] or 0) + 1
+			end
+		end
+	end
+	h.onEmit = function(pe, n)
+		seen[pe.Texture] = (seen[pe.Texture] or 0) + 1
+		return was(pe, n)
+	end
+	local list = {}
+	for _, id in { "fireball", "ice_spikes", "wind_slash" } do
+		if A.byId and A.byId[id] then
+			table.insert(list, A.byId[id])
+		end
+	end
+	for _, ab in A.list do
+		if #list >= 8 then
+			break
+		elseif not ab.play and ab.shape and ab.slot ~= "T" and #ab.id % 3 == 0 then
+			table.insert(list, ab)
+		end
+	end
+	local function round(what: string): number
+		table.clear(seen)
+		local before = drawn()
+		for _, ab in list do
+			local d = {
+				fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = if ab.class == "any" then "fighter" else ab.class,
+				player = 1, rank = 4, at = P(at), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = math.min(ab.duration or 1, 1), to = P(to), targets = { P(to) }, healed = { P(at) }, cast = 0.3, grade = 0,
+			}
+			pcall(h.SkillFx.play, d)
+			for _ = 1, 9 do
+				run(0.1, what)
+				look()
+			end
+			h.reset()
+			h.casterModel = stand()
+		end
+		return drawn() - before
+	end
+	local whole = round("every picture there")
+	local poor, still = {}, {}
+	for name, address in Shipped.TEX do
+		Shipped.refused({ [address] = true })
+		local n = round("without the picture " .. name)
+		if n < whole * 0.7 then
+			poor[name] = n .. " of " .. whole
+		end
+		if Shipped.shown(address) == address or seen[address] then
+			still[name] = tostring(seen[address] or "no other for it")
+		end
+	end
+	local all = {}
+	for _, address in Shipped.TEX do
+		all[address] = true
+	end
+	Shipped.refused(all)
+	check(Shipped.shown(Shipped.TEX.glow) == Shipped.TEX.glow, "when none seem to come, it is the asking that failed: nothing changes")
+	Shipped.refused({})
+	check(next(poor) == nil, "a picture that doesn't come: another is drawn in its place", say(poor))
+	check(next(still) == nil, "and the one that is gone is never asked for in a fight", say(still))
+	Sprites.ours = true
+	local n = round("our own pictures, none of them made")
+	Sprites.ours = false
+	check(n >= whole * 0.7, "our own pictures asked for and not made: Roblox's are drawn", n .. " of " .. whole)
+	h.onEmit = was
+end)
+
 -- WHAT HAPPENS TO THE CITY AND THE FOREST: the Old Crowns' siege (client/CrownFront), the red Gate's trees
 -- and tracks (client/RedForestView)
 section("world", function()

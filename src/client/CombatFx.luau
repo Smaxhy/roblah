@@ -429,14 +429,18 @@ function CombatFx.has(name: string): boolean
 	return id ~= nil and id > 0
 end
 local tex, has = CombatFx.tex, CombatFx.has
+-- (one of Roblox's own pictures by its address, or what stands in for it if this device won't give it)
+function CombatFx.shown(address: string): string
+	local Sh = sibling("FxShipped")
+	return if Sh then Sh.shown(address) else address
+end
 -- a trail that a thing leaves: one wider than a stud with no picture on it is a flat sheet, so it gets the
 -- soft light every glow is made of, drawn out along it (its sides and its end fade out)
 function CombatFx.softTrail(t: Trail)
 	pcall(function()
 		local a, b = t.Attachment0 :: Attachment, t.Attachment1 :: Attachment
 		if t.Texture == "" and (b.Position - a.Position).Magnitude > 0.95 then
-			local Sh = sibling("FxShipped")
-			t.Texture = if Sh then Sh.shown(BUILTIN.glow) else BUILTIN.glow
+			t.Texture = CombatFx.shown(BUILTIN.glow)
 			t.TextureMode = Enum.TextureMode.Stretch
 		end
 	end)
@@ -632,8 +636,7 @@ local function makeEmitter(parent: Instance, o: any): ParticleEmitter
 	pe.Enabled = o.rate ~= nil and o.rate > 0
 	pe.Rate = o.rate or 0
 	local texture, generated = tex(o.tex or "glow")
-	local Sh = sibling("FxShipped")
-	pe.Texture = if Sh and not generated then Sh.shown(texture or BUILTIN.sparkle) else texture or BUILTIN.sparkle
+	pe.Texture = CombatFx.shown(texture or BUILTIN.sparkle)
 	local t = TEX[o.tex or ""]
 	if generated and t and t.flip then
 		pcall(function()
@@ -1339,7 +1342,7 @@ function CombatFx.bolt(a: Vector3, b: Vector3, o: any?)
 	local lt = tex("lightning")
 	-- (its glow is soft at its sides: a bare Beam this wide is a flat band)
 	local Sh = if lt then nil else sibling("FxShipped")
-	local soft = if Sh then Sh.TEX.glow else nil
+	local soft = if Sh then Sh.shown(Sh.TEX.glow) else nil
 	local wide = w * (if soft then 4 else 2.4)
 	for i = 1, BOLT_POINTS - 1 do
 		local g, c = r.glows[i], r.cores[i]
@@ -1428,9 +1431,12 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 			shape = GEM_SHAPE[props.Gem] or Enum.PartType.Wedge
 		end
 	elseif not props.Keep and (shape == nil or shape == Enum.PartType.Block) then
-		-- (a chip, a splinter, a stone: broken things are never cubes)
+		-- (a chip, a splinter, a stone: broken things are never cubes; and a big one always comes to a
+		-- point: a wedge that size is a ramp, or a plank)
 		chip += 1
-		shape = if chip % 2 == 0 then Enum.PartType.Wedge else Enum.PartType.CornerWedge
+		local s = props.Size
+		local big = typeof(s) == "Vector3" and math.max(s.X, s.Y, s.Z) >= 2.4
+		shape = if chip % 2 == 0 and not big then Enum.PartType.Wedge else Enum.PartType.CornerWedge
 	end
 	local pf = pool()
 	if not pf then

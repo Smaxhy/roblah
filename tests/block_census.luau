@@ -26,7 +26,7 @@ local SKIP = { livePart = true, takePart = true, part = true, solid = true, fxPa
 
 local BUILT = {
 	["FormCrownFx.thing"] = "an anvil, a gate, riders, bells", ["FormCrownFx.tree"] = "a tree's trunk", ["FormCrownFx.fruit"] = "its fruit", ["FormUltFx.ball"] = "a sun under its petals",
-	["CrownFront.effects"] = "a tower breaking up", ["FormCrownFx.pour"] = "bubbles of venom",
+	["CrownFront.effects"] = "a tower breaking up", ["Mountain"] = "a mountain, a hand of stone", ["Dawn.noon"] = "the noon sun's rays", ["Furnace.open"] = "a furnace's doors", ["FormCrownFx.pour"] = "bubbles of venom",
 }
 local function built(by: string): boolean
 	for name in BUILT do
