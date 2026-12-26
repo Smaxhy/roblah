@@ -530,6 +530,7 @@ function Dungeon.install(L: any)
 			if alive and not r.knocked then
 				-- (their lead: the host, or whoever is still on their feet once the host isn't)
 				local host = (G.lead and G.lead(inst)) or inst.host
+				inst.leadNow = host -- (AllyMind: whose trail they follow)
 				local hroot = host and host.Character and host.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local root = r.model.PrimaryPart
 				if hroot and root then
