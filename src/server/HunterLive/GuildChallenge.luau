@@ -83,6 +83,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			if a and not a.done then
 				a.action = "none"
 				a[if taken then "done" else "expired"] = true
+				a.text = if taken then "Your guild took them on." else "Nobody answered. They stopped waiting."
 			end
 		end
 		self.open = nil
@@ -130,7 +131,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			local a = Guilds.addAlert(life, {
 				kind = "challenge", live = true, war = c.id, guild = g.id, action = "war", tone = "danger",
 				title = string.upper(g.short) .. (if past and past.last == "w" then " WANTS A REMATCH" else " CHALLENGES YOUR GUILD"),
-				text = string.format("A guild war in front of their tower. Win: %s and their Gates this season. They wait %d minutes.", Money.say(GW.prize(g.tier)), GuildChallenge.WAITS // 60),
+				text = string.format("War at their tower. Win: %s and their Gates this season. Answer within %d minutes.", Money.say(GW.prize(g.tier)), GuildChallenge.WAITS // 60),
 			})
 			c.told[p] = a.id
 			local gates = S.HunterLive and S.HunterLive.gates
@@ -150,6 +151,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 		for _, a in (life.gd and life.gd.alerts) or {} do
 			if a.kind == "challenge" and a.action == "war" and not (self.open and a.war == self.open.id) then
 				a.action, a.expired = "none", true
+				a.text = "Nobody answered. They stopped waiting."
 			end
 		end
 	end
@@ -167,6 +169,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			-- (in a guild of the world the others can still say yes)
 			local mine = alertOf(p)
 			mine.read, mine.done, mine.action = true, true, "none"
+			mine.text = "You told them no."
 			local left = false
 			for q in c.told do
 				left = left or self.of(q) ~= nil

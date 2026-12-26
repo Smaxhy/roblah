@@ -272,6 +272,7 @@ local function guildLife(h)
 	local cacc = G.access(sim, life, c)
 	G.addAlert(life, { kind = "contract", title = "CONTRACT · Azure Tide · B-rank", text = "The Azure Tide Guild needs a B-rank Hunter for the Gate at " .. tostring(c.placeName) .. ", Seoul: 22 million won to go in, and a share of the crystals.", tone = "good", action = "raid", access = cacc, inc = G.compact(c), rank = 4, owner = "the Azure Tide Guild" })
 	G.addAlert(life, { kind = "guild", live = true, title = "GATE ALERT · C-rank · LIVE", text = "C-rank Gate at Market Street: licensed to Skyforge. Your guild holds the licence, and you're on the strike list.", tone = "good", action = "go", access = { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }, rank = 3 })
+	G.addAlert(life, { kind = "challenge", live = true, war = "shot", guild = "ironvale", action = "war", tone = "danger", title = "IRONVALE WANTS A REMATCH", text = "War at their tower. Win: 40 million won and their Gates this season. Answer within 10 minutes." })
 	dropQueue()
 	-- the auction: a generous bid on the odd one (held), a fair one on the A-rank (the guilds answer)
 	for _, lot in gd.lots do
@@ -328,6 +329,16 @@ local function overlay(h)
 end
 States.overlay = overlay
 
+-- (the Guild Quarter's six guilds, as the war screen gets them)
+local function warRivals(h): { any }
+	local rivals = {}
+	local GW = h.require(h.sharedRoot.Games.BitLeveling.GuildWars)
+	local past = { ironvale = { w = 1, l = 0, d = 0, last = "w" }, morning_star = { w = 2, l = 1, d = 0, last = "w" }, crimson_kite = { w = 0, l = 1, d = 0, last = "l" } }
+	for _, g in GW.rivalsFor() do
+		table.insert(rivals, { id = g.id, short = g.short, name = g.name, tier = g.tier, master = g.master.name, rank = GW.waveRank(g.tier, 4), masterRank = GW.masterRank(g.tier, 4), money = GW.prize(g.tier), home = g.home, past = past[g.id], busy = g.id == "ironvale" })
+	end
+	return rivals
+end
 -- a guild's view without a life behind it: your guild (Strike Team in it) and every other one
 local function guildView(h, id: string): (any, any)
 	local G = h.require(h.sharedRoot.Games.BitLeveling.Guilds)
@@ -343,6 +354,7 @@ local function guildView(h, id: string): (any, any)
 	local dir = {}
 	for _, g in G.LIST or h.require(h.sharedRoot.Games.BitLeveling.GuildList) do
 		local c = G.brief(g)
+		c.place, c.tie = G.record.place(life, g), G.people.tie(def, g)
 		c.canApply, c.why, c.local_, c.here, c.mine, c.trend = false, "You're in a guild already.", g.country == def.country, g.home == def.home, g.id == id, G.repTrend(g, life.year, 6)
 		table.insert(dir, c)
 	end
@@ -4413,12 +4425,7 @@ local STATES = {
 			local gui = overlay(h)
 			local function call(name: string)
 				if name == "gwState" then
-					local rivals = {}
-					local GW = h.require(h.sharedRoot.Games.BitLeveling.GuildWars)
-					local past = { ironvale = { w = 1, l = 0, d = 0, last = "w" }, morning_star = { w = 2, l = 1, d = 0, last = "w" }, crimson_kite = { w = 0, l = 1, d = 0, last = "l" } }
-					for _, g in GW.rivalsFor() do
-						table.insert(rivals, { id = g.id, short = g.short, name = g.name, tier = g.tier, master = g.master.name, rank = GW.waveRank(g.tier, 4), masterRank = GW.masterRank(g.tier, 4), money = GW.prize(g.tier), home = g.home, past = past[g.id], busy = g.id == "ironvale" })
-					end
+					local rivals = warRivals(h)
 					return { ok = true, guild = "Amber Falcons", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(5), leader = true, season = { id = 12, name = "Season 12" }, record = { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }, rivals = rivals, guilds = { { id = 2, name = "Winter Bells", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(9) } }, terms = {} }
 				end
 				return { ok = true }
@@ -4429,6 +4436,24 @@ local STATES = {
 			h.assert(h.press("Rival_morning_star"), "no Morning Star on the list")
 			h.wait(0.3)
 			h.assert(h.findText("Declare war on Morning Star") ~= nil, "picking a rival doesn't give the button")
+		end,
+	},
+	{
+		name = "guild-challenge",
+		note = "The war screen of a member of Skyforge, when a rival picked a fight: who it is, what a win gives, Fight them or No.",
+		pack = "BitLeveling",
+		run = function(h)
+			local gui = overlay(h)
+			local GW = h.require(h.sharedRoot.Games.BitLeveling.GuildWars)
+			local function call(name: string)
+				if name ~= "gwState" then
+					return { ok = true }
+				end
+				return { ok = true, guild = "Skyforge", house = "Skyforge", leader = false, season = { id = 12, name = "Season 12" }, record = { wins = 3, losses = 1, draws = 0, season = 40, recruits = 0 }, rivals = warRivals(h), guilds = {}, terms = {}, challenge = { id = "ironvale", name = "Ironvale", money = GW.prize("top"), left = 540 } }
+			end
+			h.ui("GuildWar").open(gui, call, function() end)
+			h.wait(0.5)
+			h.assert(h.findText("Ironvale wants a war") ~= nil and h.findText("Fight them") ~= nil, "the challenge isn't on the war screen")
 		end,
 	},
 	{
@@ -4468,6 +4493,59 @@ local STATES = {
 			Sheet._page("crimson_kite")
 			h.wait(1.2)
 			h.assert(h.has("PageHead"), "the page didn't open")
+		end,
+	},
+	{
+		name = "gpage-cards",
+		note = "The cards of all the guilds for a member of Ironvale: place in the world, streets or city, yours, friend, rival.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			local view, call = guildView(h, "ironvale")
+			h.ui("GuildSheet").open(overlay(h), call, { view = view, tab = "directory" })
+			h.wait(0.8)
+			h.assert(h.has("Wall_top"), "no wall of crests")
+		end,
+	},
+	{
+		name = "gpage-apply",
+		note = "The page of a guild that would take you: Apply over the whole width.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			local view, call = guildView(h, "ironvale")
+			view.guild = nil
+			for _, c in view.directory do
+				c.mine, c.tie, c.canApply, c.why = false, nil, c.tier ~= "top", if c.tier == "top" then "B-rank or higher." else nil
+			end
+			local Sheet = h.ui("GuildSheet")
+			Sheet.open(overlay(h), call, { view = view, tab = "directory" })
+			h.wait(0.6)
+			Sheet._page("crimson_kite")
+			h.wait(1.2)
+			h.assert(h.findText("Apply to Crimson Kite") ~= nil, "no Apply on the page")
+		end,
+	},
+	{
+		name = "gpage-alert",
+		note = "Alerts: a rival picked a fight with your guild (Fight them, No), one answered, one that is over.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			local view, call = guildView(h, "skyforge")
+			local text = "War at their tower. Win: 40 million won and their Gates this season. Answer within 10 minutes."
+			view.unread = 1
+			view.alerts = {
+				{ id = 3, kind = "challenge", live = true, guild = "ironvale", action = "war", tone = "danger", title = "IRONVALE WANTS A REMATCH", text = text },
+				{ id = 2, kind = "challenge", guild = "crimson_kite", action = "none", done = true, read = true, tone = "danger", title = "CRIMSON KITE CHALLENGES YOUR GUILD", text = "You told them no." },
+				{ id = 1, kind = "challenge", guild = "azure_tide", action = "none", expired = true, read = true, tone = "danger", title = "AZURE TIDE CHALLENGES YOUR GUILD", text = "Nobody answered. They stopped waiting." },
+			}
+			h.ui("GuildUi").openAlerts(overlay(h), call, { view = view })
+			h.wait(0.6)
+			h.assert(h.findText("Fight them") ~= nil, "no answer to the challenge")
+			h.ui("GuildUi").close()
+			h.ui("GuildUi").openAlerts(overlay(h), call, { view = view })
+			h.wait(0.6)
 		end,
 	},
 	{

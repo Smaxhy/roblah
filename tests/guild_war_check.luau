@@ -495,12 +495,26 @@ end
 local h1 = P[1].Character and P[1].Character:FindFirstChildOfClass("Humanoid")
 local h2 = P[2].Character and P[2].Character:FindFirstChildOfClass("Humanoid")
 local hp1, hp2 = h1 and h1.Health, h2 and h2.Health
-for _ = 1, 40 do
+-- (whoever of this war hurts them: a wolf out of a Gate that broke down the road is nobody's guard)
+local ours, wrong = {}, {}
+for i = 1, 40 do
 	standOn(2, 3, w3)
 	env.tick(0.25)
+	for _, m in w3.foes do
+		if m.model then
+			ours[m.model.Name] = true
+		end
+	end
+	local hit = S.HunterLive.lastHurt[P[2]]
+	if hit and hit.t ~= wrong.t and h2 and h2.Health < (hp2 or 0) then
+		wrong.t = hit.t
+		if hit.name == nil or ours[hit.name] then
+			table.insert(wrong, tostring(hit.name))
+		end
+	end
 end
 check(w3.points[3].owner == "b", "the defenders' side takes a point too")
-check(h2 and h2.Health >= (hp2 or 0), "the defenders aren't hurt by their own guards or by the attackers", string.format("%s Health before, %s after, by %s", tostring(hp2), tostring(h2 and h2.Health), tostring((S.HunterLive.lastHurt[P[2]] or {}).name)))
+check(h2 and h2.Health > 0 and #wrong == 0, "the defenders aren't hurt by their own guards or by the attackers", string.format("%s Health before, %s after, by %s", tostring(hp2), tostring(h2 and h2.Health), tostring((S.HunterLive.lastHurt[P[2]] or {}).name)))
 local _ = hp1
 local sur = S.handlers.gwPeace(P[1], env.sessions[1], { term = "surrender" })
 check(sur.ok and w3.state == "over" and w3.winner == "b", "player 1 surrenders: player 2's guild wins", sur.error)
@@ -732,7 +746,7 @@ do
 	check(C.open == c and #gd.alerts == alerts0 + 1, "one at a time")
 	-- no answer: closed, and none for a while
 	C.step(now + 301 + 601)
-	check(C.open == nil and gd.alerts[1].expired and gd.alerts[1].action == "none", "no answer in ten minutes: it is closed")
+	check(C.open == nil and gd.alerts[1].expired and gd.alerts[1].action == "none" and string.find(gd.alerts[1].text, "Answer within", 1, true) == nil, "no answer in ten minutes: it is closed, and says so")
 	local late = S.handlers.gdAct(P[3], env.sessions[3], { id = gd.alerts[1].id })
 	check(not late.ok and #GuildWars.wars == 0 or GuildWars.warOf("ironvale") == nil, "too late: no war from an old line")
 	C.step(now + 301 + 700)
