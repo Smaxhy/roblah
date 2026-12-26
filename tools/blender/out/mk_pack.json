@@ -3660,88 +3660,88 @@
 "joints": 5
 },
 "ws_break": {
-"tris": 7499,
-"meshes": 54,
-"blocks": 39,
+"tris": 9569,
+"meshes": 73,
+"blocks": 44,
 "joints": 14
 },
 "ws_breaker": {
-"tris": 8122,
-"meshes": 35,
-"blocks": 36,
+"tris": 11849,
+"meshes": 46,
+"blocks": 40,
 "joints": 14
 },
 "ws_echo": {
-"tris": 5437,
-"meshes": 14,
-"blocks": 29,
+"tris": 8511,
+"meshes": 22,
+"blocks": 31,
 "joints": 7
 },
 "ws_far_ash": {
-"tris": 3426,
-"meshes": 29,
+"tris": 5395,
+"meshes": 45,
 "blocks": 29,
 "joints": 11
 },
 "ws_far_flood": {
-"tris": 5686,
-"meshes": 26,
-"blocks": 41,
+"tris": 8290,
+"meshes": 36,
+"blocks": 46,
 "joints": 15
 },
 "ws_far_frost": {
-"tris": 4462,
-"meshes": 21,
+"tris": 5595,
+"meshes": 31,
 "blocks": 30,
 "joints": 13
 },
 "ws_far_sand": {
-"tris": 4516,
-"meshes": 26,
-"blocks": 33,
+"tris": 7188,
+"meshes": 38,
+"blocks": 35,
 "joints": 19
 },
 "ws_far_silent": {
-"tris": 3889,
-"meshes": 14,
+"tris": 5555,
+"meshes": 24,
 "blocks": 27,
 "joints": 4
 },
 "ws_herald": {
-"tris": 7928,
-"meshes": 28,
-"blocks": 31,
+"tris": 9466,
+"meshes": 38,
+"blocks": 32,
 "joints": 13
 },
 "ws_isle_knight": {
-"tris": 4923,
-"meshes": 29,
+"tris": 6047,
+"meshes": 43,
 "blocks": 31,
 "joints": 14
 },
 "ws_isle_queen": {
-"tris": 4157,
-"meshes": 23,
+"tris": 6054,
+"meshes": 35,
 "blocks": 31,
 "joints": 15
 },
 "ws_stone": {
-"tris": 5272,
-"meshes": 26,
-"blocks": 29,
+"tris": 8249,
+"meshes": 38,
+"blocks": 31,
 "joints": 11
 },
 "ws_thorn": {
-"tris": 5310,
-"meshes": 20,
-"blocks": 29,
+"tris": 7750,
+"meshes": 27,
+"blocks": 31,
 "joints": 11
 },
 "ws_tide": {
-"tris": 6233,
-"meshes": 43,
-"blocks": 34,
-"joints": 26
+"tris": 9223,
+"meshes": 53,
+"blocks": 35,
+"joints": 27
 },
 "wyvern_queen": {
 "tris": 3636,
