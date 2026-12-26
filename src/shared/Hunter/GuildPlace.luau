@@ -262,7 +262,7 @@ function BUILD.hall(parent, at, level, o)
 		for _, q in { -1, 1 } do
 			s.chair(q * 4.3, z, q * 90)
 			if (k + q) % 3 == 0 then
-				b("Mug", q * 1.8, 3.5, z, 0.5, 0.7, 0.5, STEEL, M.Metal)
+				b("Mug", q * 1.8, 3.5, z, 0.7, 0.5, 0.5, STEEL, M.Metal, false, UP, ROD)
 			elseif (k + q) % 3 == 1 then
 				b("Orders", q * 1.8, 3.2, z, 1.2, 0.08, 1.6, PEARL)
 			end
