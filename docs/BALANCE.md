@@ -79,21 +79,27 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 
 | | Wanted | Now |
 |---|---|---|
-| The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked |
-| A perfect S-rank Monarch | well past it | 415,000 |
-| Trash at an even rank | 3 to 6 blows | 2.9 to 4.9 |
-| An elite | 10 to 20 blows | 10.2 to 19.0 |
-| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 45 to 79 seconds, won 100% |
-| Medium | 60 to 100 seconds, 85% | 61 to 95 seconds, 95 to 100% |
-| Hard | 80 to 130 seconds, 70% | 81 to 125 seconds, 68 to 95% |
+| The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked; 95,000 in an ordinary fight |
+| A perfect S-rank Monarch | well past it | 400,000 |
+| Trash at an even rank | 3 to 6 blows | 2.8 to 4.9 (a Healer 5.3) |
+| An elite | 10 to 20 blows | 10.0 to 19.3 |
+| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 44 to 83 seconds, won 100% |
+| Medium | 60 to 100 seconds, 85% | 68 to 102 seconds, 98 to 100%; an E boss 108 |
+| Hard | 80 to 130 seconds, 70% | 87 to 131 seconds, 72 to 90%; an E boss 134 |
+| Extreme | ordinary play about 5%, very good hands half | 3 to 8%, 46 to 61% |
+| A perfect build, Medium | felt | 13 to 22 seconds |
 | One rank over, alone, on Hard, in good hands | a struggle | won 44% |
 | Two ranks over | lost | won 0% |
-| A rank over the Gate, alone | won | 100%, in 50 seconds at the longest |
-| Two typical Hunters, one rank over, on Hard | won | 86 to 100% |
+| A rank over the Gate, alone | won | 100%, in 48 seconds at the longest |
+| Two typical Hunters, one rank over, on Hard | won | 95% |
+| Three together on Extreme, one a Healer | a real chance | won 57% |
 | A new Hunter's first three Gates | almost always | the worst class and Gate 98% |
 | Heavy blows woven in | worth it with every weapon | +13% (axes) to +19% (odachi) damage a second |
-| A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.3 to 5.8 minutes |
+| A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.0 to 5.3 minutes |
 | The same boss, alone | nearly impossible | won 0% |
+| A class trial, an earned build in skilled hands | about half | 42 to 60%, in 4 to 6.5 minutes |
+| An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
+| An island: twelve typical S-ranks | almost never | won 0% |
 
 ## A Gate is as strong as it is
 
@@ -132,40 +138,43 @@ The table is `tests/scaling_check normal` with three sets of stats and the same 
 
 | Easy | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
 |---|---|---|---|---|---|---|
-| E | 211 s, 52 | **70 s, 100** | 179 s, 74 | **61 s, 100** | 160 s, 82 | **46 s, 100** |
-| D | 162 s, 33 | **75 s, 100** | 132 s, 55 | **59 s, 100** | 117 s, 57 | **46 s, 100** |
-| C | 151 s, 34 | **78 s, 100** | 118 s, 50 | **60 s, 100** | 109 s, 55 | **47 s, 100** |
-| B | 181 s, 22 | **83 s, 100** | 167 s, 56 | **60 s, 100** | 156 s, 58 | **48 s, 100** |
-| A | 233 s, 5 | **97 s, 100** | 168 s, 50 | **61 s, 100** | 153 s, 53 | **48 s, 100** |
-| S | 208 s, 17 | **105 s, 100** | 122 s, 72 | **62 s, 100** | 119 s, 71 | **50 s, 100** |
+| E | 211 s, 52 | **73 s, 100** | 179 s, 74 | **65 s, 100** | 160 s, 82 | **41 s, 100** |
+| D | 162 s, 33 | **77 s, 100** | 132 s, 55 | **61 s, 100** | 117 s, 57 | **37 s, 100** |
+| C | 151 s, 34 | **93 s, 100** | 118 s, 50 | **62 s, 100** | 109 s, 55 | **36 s, 100** |
+| B | 181 s, 22 | **102 s, 100** | 167 s, 56 | **61 s, 100** | 156 s, 58 | **37 s, 100** |
+| A | 233 s, 5 | **150 s, 100** | 168 s, 50 | **62 s, 100** | 153 s, 53 | **33 s, 100** |
+| S | 208 s, 17 | **201 s, 90** | 122 s, 72 | **63 s, 100** | 119 s, 71 | **35 s, 100** |
 
 | Medium | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
 |---|---|---|---|---|---|---|
-| E | 247 s, 1 | **91 s, 100** | 196 s, 13 | **78 s, 100** | 172 s, 18 | **59 s, 100** |
-| D | 175 s, 1 | **98 s, 81** | 147 s, 7 | **77 s, 96** | 142 s, 5 | **60 s, 100** |
-| C | 177 s, 5 | **99 s, 84** | 142 s, 14 | **79 s, 98** | 132 s, 14 | **64 s, 100** |
-| B | 207 s, 12 | **107 s, 90** | 185 s, 15 | **79 s, 100** | 192 s, 11 | **66 s, 100** |
-| A | lost every time | **130 s, 70** | 218 s, 1 | **80 s, 100** | 189 s, 6 | **65 s, 100** |
-| S | lost every time | **133 s, 67** | 145 s, 22 | **79 s, 100** | 153 s, 16 | **67 s, 100** |
+| E | 247 s, 1 | **120 s, 99** | 196 s, 13 | **108 s, 100** | 172 s, 18 | **70 s, 100** |
+| D | 175 s, 1 | **107 s, 86** | 147 s, 7 | **88 s, 98** | 142 s, 5 | **55 s, 100** |
+| C | 177 s, 5 | **128 s, 68** | 142 s, 14 | **88 s, 98** | 132 s, 14 | **55 s, 100** |
+| B | 207 s, 12 | **141 s, 86** | 185 s, 15 | **87 s, 100** | 192 s, 11 | **55 s, 100** |
+| A | lost every time | **206 s, 27** | 218 s, 1 | **90 s, 99** | 189 s, 6 | **50 s, 100** |
+| S | lost every time | **243 s, 9** | 145 s, 22 | **86 s, 100** | 153 s, 16 | **51 s, 100** |
 
 | Hard | Stats let lie: before | now | Usual stats: before | now | Trained: before | now |
 |---|---|---|---|---|---|---|
-| E | lost every time | **118 s, 91** | lost every time | **102 s, 95** | lost every time | **79 s, 100** |
-| D | lost every time | **122 s, 45** | lost every time | **100 s, 70** | lost every time | **79 s, 90** |
-| C | lost every time | **134 s, 43** | lost every time | **105 s, 74** | lost every time | **84 s, 91** |
-| B | lost every time | **138 s, 36** | lost every time | **102 s, 76** | lost every time | **83 s, 95** |
-| A | lost every time | **163 s, 25** | lost every time | **105 s, 79** | lost every time | **84 s, 95** |
-| S | lost every time | **172 s, 11** | lost every time | **101 s, 67** | lost every time | **86 s, 90** |
+| E | lost every time | **149 s, 74** | lost every time | **134 s, 87** | lost every time | **86 s, 100** |
+| D | lost every time | **130 s, 48** | lost every time | **111 s, 72** | lost every time | **69 s, 100** |
+| C | lost every time | **159 s, 24** | lost every time | **112 s, 84** | lost every time | **69 s, 100** |
+| B | lost every time | **171 s, 24** | lost every time | **111 s, 90** | lost every time | **69 s, 100** |
+| A | lost every time | **235 s, 2** | lost every time | **113 s, 86** | lost every time | **64 s, 100** |
+| S | lost every time | **lost every time** | lost every time | **114 s, 82** | lost every time | **66 s, 100** |
+
+Half of a usual life's stats is a third to a half of the usual blow at A and S, so those two rows are long and mostly lost from Medium up. The Gate card says it beforehand ("Strength 45, most here have 411"); a rank lower, or Easy, is where that Hunter is at home.
 
 **Extreme**, usual stats and gear unless it says otherwise:
 
 | Boss of your rank | Won |
 |---|---|
 | Ordinary play | 3 to 8% |
-| Reading nearly every mark | 47 to 56% |
-| The same with the best gear | 93 to 100% |
-| A rank over the Gate, ordinary play | 73 to 97% |
-| Two, one a Healer, ordinary play | 10 to 62% |
+| Reading nearly every mark | 46 to 61% |
+| The same with the best gear | 96 to 100% |
+| A rank over the Gate, ordinary play | 72 to 97% |
+| Two, one a Healer, ordinary play | 10 (E) to 71% (S) |
+| Three, one a Healer, ordinary play | 57% |
 
 A group plays on the hardest difficulty of anyone inside (`Dungeon.luau` `G.harden`), with that difficulty's loot; it never goes down again in that Gate.
 
@@ -210,7 +219,7 @@ Before, a weapon counted up to a cap a perfect one had long passed, so levels di
 
 A world boss, the lord of an island, an invasion's generals and the voice behind them, and the Hunt's quarry share one rule (`Scaling.OPEN`, `WorkKit.fit`). Their Health is a time: about six and a half minutes for five typical Hunters of the boss's rank, four for ten or more. It counts who starts the fight: everyone standing there when it comes and everyone who strikes it in its first 40 seconds (an NPC squad is half a Hunter; a Hunter under the boss's rank counts for what the rank is worth). Then it is fixed. It is never set for fewer than four, or two for one of an invasion's three generals. **A quarter less** of the Health and of the blows (`EASE_CROWD`), raid bosses in Gates too, unless somebody who plays on Extreme started it. Time limits: 13 minutes for a world boss and the last fight of the invasion, 20 for the Hunt, 25 for an invasion, 50 for an island.
 
-**An island** is written for a prepared crew (forged S weapons, a class upgrade: about three times a typical S-rank). Twelve like that take it a little more than every other time, about one in three with somebody on Extreme there; twelve typical S-ranks almost never (`tests/island_hard_check`).
+**An island** is written for a prepared crew (forged S weapons, a class upgrade: about three times a typical S-rank). Twelve like that take it about two times in five (three in ten with somebody on Extreme there), eight one in four, seven or fewer never; twelve typical S-ranks never (`tests/island_hard_check`).
 
 **No boss takes its own Health back.** An island's lord used to drink a tenth of it when a crew failed to hold three places at once; now it goes wild for 14 seconds (`Scaling.ISLAND.frenzy`): its blows and marks hit 1.3 times as hard, and the next one comes after 0.7 of the time.
 
@@ -311,96 +320,96 @@ An S-rank boss had about 160,000 Health. A best-in-slot A-rank did twenty times 
 
 | Class | Rank | Build | A blow | A crit | Quick (Q) | Power (R) | Ultimate | Health | Gets through | Trash: blows |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Fighter | E | typical | 15 | 24 | 28 | 21 | 43 | 186 | 77% | 4.4 |
-| Fighter | E | best | 97 | 212 | 381 | 291 | 373 | 300 | 53% | 2.6 |
-| Fighter | D | typical | 37 | 61 | 97 | 110 | 195 | 310 | 77% | 4.9 |
-| Fighter | D | best | 257 | 566 | 660 | 1,188 | 2,497 | 467 | 50% | 3.0 |
-| Fighter | C | typical | 116 | 190 | 363 | 531 | 102 | 553 | 73% | 4.5 |
-| Fighter | C | best | 709 | 1,650 | 3,535 | 5,462 | 1,462 | 852 | 47% | 3.5 |
-| Fighter | B | typical | 382 | 624 | 943 | 1,898 | 2,755 | 1,116 | 59% | 4.1 |
-| Fighter | B | best | 1,799 | 4,348 | 5,903 | 15,733 | 17,891 | 1,557 | 45% | 3.9 |
-| Fighter | B | best, S+ | 2,369 | 5,727 | 6,649 | 18,494 | 4,820 | 1,595 | 42% | 3.6 |
-| Fighter | A | typical | 1,146 | 1,936 | 7,689 | 8,100 | 10,917 | 1,903 | 53% | 4.2 |
-| Fighter | A | best | 4,591 | 11,225 | 28,310 | 36,246 | 61,029 | 2,536 | 41% | 4.5 |
-| Fighter | A | best, SS+ | 7,491 | 18,316 | 46,225 | 0 | 82,415 | 2,632 | 33% | 3.9 |
-| Fighter | S | typical | 3,539 | 5,981 | 10,956 | 32,668 | 45,075 | 3,653 | 46% | 4.2 |
-| Fighter | S | best | 13,213 | 32,303 | 50,957 | 132,039 | 231,964 | 4,773 | 37% | 4.5 |
-| Fighter | S | best, SSS+ | 27,206 | 66,513 | 156,935 | 186,755 | 19,937 | 5,008 | 30% | 3.5 |
-| Mage | E | typical | 11 | 18 | 24 | 40 | 51 | 169 | 82% | 5.6 |
-| Mage | E | best | 101 | 211 | 352 | 325 | 838 | 190 | 62% | 2.5 |
-| Mage | D | typical | 36 | 58 | 131 | 94 | 245 | 279 | 82% | 5.1 |
-| Mage | D | best | 267 | 589 | 1,511 | 500 | 926 | 319 | 57% | 2.8 |
-| Mage | C | typical | 137 | 220 | 379 | 683 | 1,006 | 399 | 79% | 3.8 |
-| Mage | C | best | 783 | 1,823 | 4,865 | 4,015 | 8,639 | 531 | 53% | 3.2 |
-| Mage | B | typical | 413 | 661 | 1,858 | 2,104 | 3,507 | 815 | 70% | 3.8 |
-| Mage | B | best | 1,805 | 4,389 | 10,370 | 14,371 | 6,463 | 931 | 51% | 3.7 |
-| Mage | B | best, S+ | 3,318 | 8,066 | 14,397 | 18,379 | 30,952 | 1,065 | 50% | 2.5 |
-| Mage | A | typical | 1,339 | 2,182 | 7,249 | 14,291 | 15,593 | 1,404 | 64% | 3.8 |
-| Mage | A | best | 5,158 | 12,773 | 16,981 | 42,860 | 65,860 | 1,641 | 47% | 4.1 |
-| Mage | A | best, SS+ | 8,039 | 19,907 | 20,396 | 56,571 | 179,618 | 2,065 | 43% | 3.7 |
-| Mage | S | typical | 4,106 | 6,693 | 22,324 | 43,513 | 44,237 | 2,783 | 56% | 3.7 |
-| Mage | S | best | 14,121 | 34,969 | 93,335 | 147,728 | 190,810 | 3,328 | 46% | 4.3 |
-| Mage | S | best, SSS+ | 28,869 | 71,487 | 27,004 | 35,395 | 329,984 | 4,331 | 37% | 3.3 |
-| Assassin | E | typical | 15 | 24 | 19 | 32 | 56 | 169 | 82% | 4.3 |
-| Assassin | E | best | 101 | 226 | 204 | 258 | 658 | 203 | 63% | 2.6 |
-| Assassin | D | typical | 39 | 62 | 146 | 140 | 141 | 279 | 82% | 4.8 |
-| Assassin | D | best | 278 | 655 | 1,416 | 2,099 | 2,115 | 330 | 59% | 3.1 |
-| Assassin | C | typical | 117 | 191 | 374 | 564 | 0 | 412 | 78% | 4.5 |
-| Assassin | C | best | 743 | 1,814 | 3,513 | 5,843 | 0 | 567 | 55% | 3.5 |
-| Assassin | B | typical | 387 | 631 | 1,072 | 2,367 | 2,842 | 873 | 67% | 4.0 |
-| Assassin | B | best | 1,862 | 4,554 | 2,010 | 15,737 | 4,514 | 985 | 53% | 3.9 |
-| Assassin | B | best, S+ | 2,627 | 6,423 | 2,408 | 19,732 | 26,275 | 1,127 | 51% | 3.4 |
-| Assassin | A | typical | 1,186 | 1,933 | 6,645 | 13,618 | 10,855 | 1,507 | 62% | 4.3 |
-| Assassin | A | best | 5,062 | 12,395 | 37,032 | 45,139 | 62,854 | 1,729 | 49% | 4.2 |
-| Assassin | A | best, SS+ | 7,835 | 19,185 | 50,550 | 62,822 | 162,832 | 2,129 | 43% | 3.9 |
-| Assassin | S | typical | 3,750 | 6,338 | 10,065 | 32,597 | 57,881 | 2,961 | 53% | 4.3 |
-| Assassin | S | best | 15,949 | 39,176 | 54,390 | 140,764 | 212,703 | 3,488 | 47% | 3.9 |
-| Assassin | S | best, SSS+ | 28,737 | 70,586 | 180,063 | 221,055 | 205,152 | 4,396 | 36% | 3.3 |
-| Tanker | E | typical | 16 | 25 | 23 | 0 | 0 | 222 | 71% | 4.1 |
-| Tanker | E | best | 124 | 260 | 207 | 190 | 0 | 310 | 40% | 1.6 |
-| Tanker | D | typical | 46 | 73 | 74 | 51 | 71 | 401 | 57% | 4.0 |
-| Tanker | D | best | 326 | 681 | 602 | 1,030 | 972 | 535 | 36% | 1.9 |
-| Tanker | C | typical | 137 | 220 | 250 | 353 | 672 | 718 | 51% | 3.8 |
-| Tanker | C | best | 920 | 2,096 | 3,037 | 1,031 | 6,900 | 917 | 31% | 2.2 |
-| Tanker | B | typical | 423 | 676 | 936 | 1,938 | 587 | 1,383 | 38% | 3.7 |
-| Tanker | B | best | 2,320 | 5,531 | 4,820 | 11,497 | 4,967 | 1,633 | 32% | 2.5 |
-| Tanker | B | best, S+ | 3,073 | 7,326 | 10,938 | 17,479 | 4,208 | 1,663 | 29% | 2.3 |
-| Tanker | A | typical | 1,419 | 2,270 | 2,720 | 10,189 | 8,283 | 2,279 | 39% | 3.4 |
-| Tanker | A | best | 5,813 | 14,140 | 19,704 | 39,764 | 18,828 | 2,616 | 28% | 3.1 |
-| Tanker | A | best, SS+ | 9,622 | 23,404 | 37,962 | 51,722 | 93,046 | 2,700 | 25% | 2.6 |
-| Tanker | S | typical | 4,508 | 7,213 | 8,770 | 20,213 | 30,098 | 4,351 | 32% | 3.3 |
-| Tanker | S | best | 16,604 | 40,387 | 89,289 | 25,875 | 121,137 | 4,894 | 24% | 3.1 |
-| Tanker | S | best, SSS+ | 34,932 | 84,963 | 0 | 19,016 | 273,940 | 5,094 | 24% | 2.5 |
-| Ranger | E | typical | 14 | 22 | 24 | 36 | 40 | 169 | 82% | 4.6 |
-| Ranger | E | best | 96 | 200 | 328 | 180 | 400 | 224 | 71% | 2.6 |
-| Ranger | D | typical | 36 | 59 | 62 | 179 | 219 | 279 | 82% | 5.1 |
-| Ranger | D | best | 254 | 537 | 573 | 2,366 | 1,070 | 391 | 66% | 3.0 |
-| Ranger | C | typical | 111 | 182 | 556 | 640 | 1,165 | 462 | 84% | 4.7 |
-| Ranger | C | best | 681 | 1,590 | 4,189 | 1,861 | 7,488 | 646 | 63% | 3.5 |
-| Ranger | B | typical | 375 | 612 | 816 | 2,049 | 2,904 | 906 | 74% | 4.3 |
-| Ranger | B | best | 1,775 | 4,264 | 5,742 | 2,964 | 21,828 | 1,076 | 61% | 3.9 |
-| Ranger | B | best, S+ | 2,342 | 5,625 | 5,379 | 15,116 | 20,364 | 1,223 | 60% | 3.6 |
-| Ranger | A | typical | 1,084 | 1,767 | 5,924 | 11,475 | 7,316 | 1,635 | 68% | 4.7 |
-| Ranger | A | best | 4,443 | 10,826 | 27,209 | 41,453 | 52,009 | 1,977 | 58% | 4.6 |
-| Ranger | A | best, SS+ | 7,309 | 17,811 | 42,730 | 42,736 | 71,580 | 2,254 | 54% | 3.9 |
-| Ranger | S | typical | 3,447 | 5,826 | 24,173 | 30,071 | 36,190 | 3,203 | 59% | 4.6 |
-| Ranger | S | best | 12,961 | 31,737 | 80,000 | 123,191 | 148,473 | 3,905 | 56% | 4.6 |
-| Ranger | S | best, SSS+ | 26,851 | 65,751 | 146,150 | 108,528 | 352,563 | 4,524 | 46% | 3.5 |
-| Healer | E | typical | 15 | 24 | 10 | 0 | 0 | 169 | 82% | 4.3 |
-| Healer | E | best | 105 | 219 | 85 | 0 | 0 | 218 | 66% | 2.1 |
-| Healer | D | typical | 37 | 59 | 91 | 139 | 69 | 279 | 82% | 5.0 |
-| Healer | D | best | 283 | 597 | 624 | 971 | 482 | 388 | 60% | 2.3 |
-| Healer | C | typical | 102 | 164 | 446 | 454 | 528 | 479 | 70% | 5.2 |
-| Healer | C | best | 768 | 1,749 | 3,185 | 5,067 | 4,910 | 675 | 51% | 2.8 |
-| Healer | B | typical | 312 | 499 | 681 | 0 | 1,142 | 976 | 65% | 5.0 |
-| Healer | B | best | 1,934 | 4,611 | 5,748 | 0 | 12,143 | 1,179 | 50% | 3.1 |
-| Healer | B | best, S+ | 2,566 | 6,117 | 8,054 | 15,666 | 4,721 | 1,298 | 49% | 2.9 |
-| Healer | A | typical | 1,118 | 1,788 | 4,006 | 4,118 | 0 | 1,579 | 60% | 4.4 |
-| Healer | A | best | 5,092 | 12,385 | 17,394 | 31,454 | 0 | 2,027 | 48% | 3.7 |
-| Healer | A | best, SS+ | 8,447 | 20,546 | 41,670 | 51,207 | 7,409 | 2,288 | 43% | 3.1 |
-| Healer | S | typical | 3,411 | 5,458 | 12,479 | 39,343 | 32,780 | 3,253 | 52% | 4.4 |
-| Healer | S | best | 14,657 | 35,650 | 86,406 | 135,204 | 39,619 | 3,963 | 46% | 3.7 |
-| Healer | S | best, SSS+ | 31,080 | 75,595 | 154,869 | 201,117 | 0 | 4,555 | 36% | 2.9 |
+| Fighter | E | typical | 17 | 27 | 63 | 47 | 181 | 187 | 78% | 3.8 |
+| Fighter | E | best | 114 | 239 | 660 | 625 | 1,669 | 473 | 51% | 0.6 |
+| Fighter | D | typical | 43 | 70 | 150 | 210 | 709 | 311 | 77% | 4.3 |
+| Fighter | D | best | 306 | 640 | 1,585 | 2,213 | 5,372 | 711 | 48% | 0.6 |
+| Fighter | C | typical | 132 | 215 | 554 | 1,489 | 391 | 555 | 72% | 4.0 |
+| Fighter | C | best | 900 | 1,897 | 4,204 | 7,327 | 2,744 | 1,314 | 45% | 0.6 |
+| Fighter | B | typical | 441 | 718 | 1,310 | 3,616 | 8,913 | 1,119 | 59% | 3.5 |
+| Fighter | B | best | 2,296 | 4,865 | 6,541 | 19,059 | 40,498 | 2,451 | 44% | 0.7 |
+| Fighter | B | best, S+ | 2,996 | 6,350 | 18,253 | 19,404 | 8,920 | 2,512 | 41% | 0.5 |
+| Fighter | A | typical | 1,275 | 2,155 | 6,780 | 17,550 | 32,081 | 1,905 | 53% | 3.8 |
+| Fighter | A | best | 6,231 | 13,227 | 29,101 | 43,990 | 82,421 | 3,975 | 40% | 0.8 |
+| Fighter | A | best, SS+ | 10,019 | 21,269 | 51,147 | 0 | 101,519 | 4,128 | 33% | 0.5 |
+| Fighter | S | typical | 3,941 | 6,897 | 12,917 | 51,415 | 133,248 | 3,721 | 46% | 3.8 |
+| Fighter | S | best | 17,832 | 37,873 | 49,514 | 142,829 | 400,184 | 7,494 | 36% | 0.8 |
+| Fighter | S | best, SSS+ | 35,922 | 76,292 | 194,171 | 198,531 | 0 | 7,854 | 29% | 0.4 |
+| Mage | E | typical | 9 | 15 | 48 | 115 | 254 | 170 | 83% | 6.8 |
+| Mage | E | best | 95 | 197 | 426 | 771 | 2,364 | 214 | 62% | 0.7 |
+| Mage | D | typical | 30 | 48 | 193 | 170 | 850 | 280 | 83% | 6.1 |
+| Mage | D | best | 231 | 485 | 1,418 | 520 | 1,600 | 336 | 57% | 0.8 |
+| Mage | C | typical | 113 | 180 | 381 | 1,005 | 2,759 | 400 | 78% | 4.6 |
+| Mage | C | best | 812 | 1,714 | 4,550 | 5,628 | 17,846 | 562 | 52% | 0.6 |
+| Mage | B | typical | 339 | 542 | 1,839 | 2,704 | 6,600 | 817 | 69% | 4.5 |
+| Mage | B | best | 2,148 | 4,554 | 11,970 | 14,212 | 7,118 | 999 | 51% | 0.7 |
+| Mage | B | best, S+ | 2,838 | 6,018 | 14,122 | 20,420 | 57,356 | 1,130 | 50% | 0.5 |
+| Mage | A | typical | 1,086 | 1,770 | 5,988 | 11,147 | 31,812 | 1,406 | 64% | 4.5 |
+| Mage | A | best | 6,084 | 12,933 | 16,125 | 40,347 | 74,572 | 1,807 | 47% | 0.8 |
+| Mage | A | best, SS+ | 10,004 | 21,264 | 40,126 | 55,432 | 299,080 | 2,282 | 43% | 0.5 |
+| Mage | S | typical | 3,347 | 5,656 | 25,060 | 43,232 | 83,560 | 2,796 | 56% | 4.4 |
+| Mage | S | best | 18,339 | 38,998 | 109,108 | 154,982 | 289,856 | 4,049 | 45% | 0.8 |
+| Mage | S | best, SSS+ | 38,299 | 81,444 | 26,860 | 377,479 | 573,097 | 5,001 | 37% | 0.4 |
+| Assassin | E | typical | 13 | 21 | 35 | 106 | 345 | 170 | 83% | 5.0 |
+| Assassin | E | best | 96 | 202 | 418 | 480 | 2,580 | 226 | 63% | 0.7 |
+| Assassin | D | typical | 34 | 54 | 170 | 230 | 489 | 280 | 83% | 5.4 |
+| Assassin | D | best | 273 | 576 | 1,854 | 2,516 | 5,997 | 341 | 59% | 0.7 |
+| Assassin | C | typical | 112 | 182 | 544 | 1,085 | 0 | 412 | 77% | 4.7 |
+| Assassin | C | best | 810 | 1,717 | 5,683 | 8,367 | 0 | 608 | 54% | 0.6 |
+| Assassin | B | typical | 377 | 615 | 1,454 | 3,700 | 6,374 | 876 | 66% | 4.1 |
+| Assassin | B | best | 2,224 | 4,720 | 2,106 | 16,850 | 7,942 | 1,034 | 53% | 0.7 |
+| Assassin | B | best, S+ | 2,933 | 6,223 | 13,963 | 22,758 | 55,725 | 1,166 | 51% | 0.5 |
+| Assassin | A | typical | 1,159 | 1,889 | 7,037 | 12,915 | 30,876 | 1,507 | 61% | 4.2 |
+| Assassin | A | best | 5,542 | 11,772 | 37,409 | 49,542 | 75,102 | 1,808 | 49% | 0.9 |
+| Assassin | A | best, SS+ | 9,625 | 20,446 | 40,493 | 64,148 | 274,875 | 2,229 | 43% | 0.5 |
+| Assassin | S | typical | 3,684 | 6,447 | 12,703 | 66,416 | 203,195 | 2,962 | 53% | 4.0 |
+| Assassin | S | best | 17,264 | 36,683 | 53,571 | 151,686 | 431,997 | 4,010 | 47% | 0.9 |
+| Assassin | S | best, SSS+ | 35,837 | 76,147 | 196,930 | 28,524 | 698,984 | 4,793 | 36% | 0.4 |
+| Tanker | E | typical | 17 | 26 | 56 | 0 | 0 | 236 | 71% | 3.9 |
+| Tanker | E | best | 131 | 273 | 483 | 631 | 0 | 481 | 39% | 0.5 |
+| Tanker | D | typical | 52 | 83 | 183 | 169 | 444 | 403 | 57% | 3.5 |
+| Tanker | D | best | 348 | 727 | 1,474 | 2,899 | 5,825 | 826 | 36% | 0.5 |
+| Tanker | C | typical | 139 | 222 | 605 | 840 | 3,930 | 721 | 51% | 3.8 |
+| Tanker | C | best | 1,015 | 2,137 | 4,940 | 1,155 | 17,088 | 1,428 | 31% | 0.5 |
+| Tanker | B | typical | 429 | 686 | 2,086 | 5,698 | 3,235 | 1,435 | 38% | 3.6 |
+| Tanker | B | best | 2,842 | 6,014 | 13,435 | 19,353 | 20,815 | 2,521 | 32% | 0.5 |
+| Tanker | B | best, S+ | 3,721 | 7,873 | 12,056 | 21,159 | 8,828 | 2,567 | 29% | 0.4 |
+| Tanker | A | typical | 1,455 | 2,328 | 8,201 | 23,718 | 19,810 | 2,298 | 39% | 3.4 |
+| Tanker | A | best | 7,531 | 15,987 | 32,238 | 46,510 | 22,383 | 3,835 | 28% | 0.7 |
+| Tanker | A | best, SS+ | 10,886 | 23,109 | 32,520 | 60,624 | 307,963 | 3,959 | 25% | 0.5 |
+| Tanker | S | typical | 4,680 | 7,769 | 16,803 | 24,296 | 136,178 | 4,502 | 33% | 3.2 |
+| Tanker | S | best | 22,692 | 48,170 | 82,970 | 26,688 | 311,813 | 7,053 | 24% | 0.7 |
+| Tanker | S | best, SSS+ | 46,023 | 97,698 | 122,998 | 19,417 | 588,010 | 7,301 | 24% | 0.3 |
+| Ranger | E | typical | 14 | 22 | 37 | 72 | 155 | 183 | 83% | 4.7 |
+| Ranger | E | best | 92 | 192 | 583 | 371 | 1,640 | 247 | 71% | 0.7 |
+| Ranger | D | typical | 41 | 67 | 127 | 630 | 1,291 | 280 | 83% | 4.5 |
+| Ranger | D | best | 270 | 564 | 959 | 2,640 | 2,238 | 424 | 66% | 0.7 |
+| Ranger | C | typical | 112 | 182 | 521 | 1,022 | 2,711 | 464 | 83% | 4.7 |
+| Ranger | C | best | 780 | 1,646 | 5,476 | 2,007 | 16,835 | 697 | 63% | 0.7 |
+| Ranger | B | typical | 366 | 597 | 1,218 | 2,595 | 10,434 | 991 | 73% | 4.2 |
+| Ranger | B | best | 2,038 | 4,318 | 6,401 | 3,087 | 46,219 | 1,219 | 60% | 0.8 |
+| Ranger | B | best, S+ | 2,666 | 5,648 | 7,989 | 16,410 | 75,684 | 1,344 | 59% | 0.6 |
+| Ranger | A | typical | 1,094 | 1,784 | 6,748 | 17,411 | 19,376 | 1,637 | 67% | 4.5 |
+| Ranger | A | best | 5,338 | 11,333 | 28,812 | 45,964 | 66,956 | 2,268 | 58% | 0.9 |
+| Ranger | A | best, SS+ | 8,612 | 18,286 | 20,032 | 42,039 | 95,197 | 2,592 | 53% | 0.6 |
+| Ranger | S | typical | 3,444 | 6,026 | 21,117 | 49,537 | 93,500 | 3,459 | 59% | 4.3 |
+| Ranger | S | best | 15,586 | 33,107 | 117,997 | 141,833 | 471,548 | 4,761 | 55% | 0.9 |
+| Ranger | S | best, SSS+ | 31,463 | 66,832 | 74,095 | 114,318 | 775,530 | 5,362 | 46% | 0.5 |
+| Healer | E | typical | 13 | 21 | 32 | 80 | 77 | 183 | 83% | 5.0 |
+| Healer | E | best | 94 | 195 | 319 | 1,183 | 1,160 | 251 | 66% | 0.7 |
+| Healer | D | typical | 35 | 55 | 179 | 365 | 516 | 280 | 83% | 5.3 |
+| Healer | D | best | 257 | 537 | 1,215 | 2,753 | 2,519 | 486 | 58% | 0.7 |
+| Healer | C | typical | 94 | 150 | 857 | 1,282 | 2,221 | 481 | 70% | 5.6 |
+| Healer | C | best | 812 | 1,710 | 4,644 | 6,220 | 15,223 | 902 | 50% | 0.6 |
+| Healer | B | typical | 286 | 458 | 1,498 | 4,221 | 5,366 | 1,062 | 64% | 5.4 |
+| Healer | B | best | 2,112 | 4,470 | 10,911 | 42,570 | 31,376 | 1,532 | 49% | 0.7 |
+| Healer | B | best, S+ | 2,776 | 5,873 | 25,048 | 19,901 | 8,308 | 1,640 | 48% | 0.6 |
+| Healer | A | typical | 1,095 | 1,751 | 7,919 | 12,982 | 6,308 | 1,587 | 60% | 4.5 |
+| Healer | A | best | 5,660 | 12,010 | 25,074 | 51,303 | 24,053 | 2,675 | 47% | 0.9 |
+| Healer | A | best, SS+ | 9,165 | 19,446 | 114,143 | 63,951 | 8,428 | 3,033 | 43% | 0.5 |
+| Healer | S | typical | 3,365 | 5,586 | 21,022 | 72,465 | 62,015 | 3,503 | 52% | 4.4 |
+| Healer | S | best | 16,689 | 35,429 | 84,618 | 218,130 | 69,141 | 5,407 | 45% | 0.9 |
+| Healer | S | best, SSS+ | 33,955 | 72,080 | 164,231 | 287,246 | 0 | 6,022 | 36% | 0.4 |
 
 Q, R and the ultimate are everything that one cast did to one foe, burns and every tick of a field included; 0 is a heal, a guard or a mark. A single hit is what the ceiling holds.
 
@@ -410,13 +419,15 @@ Q, R and the ultimate are everything that one cast did to one foe, burns and eve
 
 | Level | A blow | Ultimate | Health |
 |---|---|---|---|
-| 1 | 1,829 | 0 | 2,669 |
-| 50 | 2,446 | 49,166 | 2,725 |
-| 100 | 2,849 | 36,742 | 3,063 |
-| 200 | 3,412 | 62,399 | 3,608 |
-| 400 | 3,541 | 45,100 | 3,666 |
-| 700 | 3,541 | 45,100 | 3,788 |
-| 1,000 | 3,541 | 45,100 | 3,888 |
+| 1 | 1,509 | - | 2,181 |
+| 50 | 2,174 | 110,797 | 2,439 |
+| 100 | 2,741 | 91,274 | 2,972 |
+| 200 | 3,352 | 115,347 | 3,594 |
+| 400 | 3,983 | 137,942 | 4,064 |
+| 700 | 3,983 | 200,015 | 5,398 |
+| 1,000 | 3,983 | 137,942 | 5,504 |
+
+The ultimate opens after level 1. It is one cast's sum on one foe, so how many of its hits crit moves it from row to row.
 
 ## Monsters
 
