@@ -242,7 +242,7 @@
 "ice_elf_frostmage": {
 "tris": 3706,
 "meshes": 16,
-"blocks": 20,
+"blocks": 19,
 "joints": 10
 },
 "ice_elf_priestess": {
@@ -1100,7 +1100,7 @@
 "ice_elf_rimesinger": {
 "tris": 3917,
 "meshes": 17,
-"blocks": 20,
+"blocks": 19,
 "joints": 11
 },
 "forest_elf_lookout": {
@@ -1856,13 +1856,13 @@
 "string_witch": {
 "tris": 2153,
 "meshes": 14,
-"blocks": 17,
+"blocks": 30,
 "joints": 8
 },
 "puppet_keeper": {
 "tris": 2315,
 "meshes": 11,
-"blocks": 17,
+"blocks": 18,
 "joints": 8
 },
 "giant_marionette": {
@@ -2350,6 +2350,24 @@
 "meshes": 25,
 "blocks": 29,
 "joints": 10
+},
+"boss_demon_noble": {
+"tris": 7231,
+"meshes": 27,
+"blocks": 30,
+"joints": 13
+},
+"boss_hollow_king": {
+"tris": 7637,
+"meshes": 18,
+"blocks": 33,
+"joints": 12
+},
+"boss_ice_elf_warchief": {
+"tris": 5747,
+"meshes": 34,
+"blocks": 30,
+"joints": 12
 },
 "brood_mother": {
 "tris": 4836,

@@ -26,6 +26,7 @@ local MonsterKit = {}
 
 MonsterKit.REACH = 125 -- studs: an ordinary monster wears its meshes within this, its blocks beyond
 MonsterKit.REACH_PHONE = 80
+MonsterKit.REACH_MONARCH = 3000 -- the invasion's four, forty studs tall and one at a time: never as plain blocks
 -- how many ordinary monsters wear their meshes at once, the nearest first, and within how many studs,
 -- on a graphics level (client/KitDresser's LITE_FROM and FULL_UNITS); a boss always does
 MonsterKit.LOW = { 5, 55 }
@@ -1020,7 +1021,11 @@ end
 
 -- how near a unit wears its meshes (client/KitDresser)
 function MonsterKit.reach(model: Instance, base: number, phone: boolean?): number
-	if model:GetAttribute("MonsterDesign") == nil or model:GetAttribute("Boss") then
+	local design = model:GetAttribute("MonsterDesign")
+	if type(design) == "string" and string.sub(design, 1, 4) == "inv_" then
+		return MonsterKit.REACH_MONARCH
+	end
+	if design == nil or model:GetAttribute("Boss") then
 		return base
 	end
 	return math.min(base, if phone then MonsterKit.REACH_PHONE else MonsterKit.REACH)

@@ -461,20 +461,7 @@ local WORLD = {
 	oldmarrow = { kind = "bone_drake", name = "Old Marrow", pal = { c = rgb(220, 214, 200), a = rgb(120, 120, 130), e = rgb(200, 255, 220) }, aura = "ash",
 		"crown.void", "chains", "orbit.void*3" },
 }
--- the four Monarchs of the hourly invasion ("inv_" .. its id): each a person in two forms, with a model
--- of its own (tools/blender/mk_fam_invade.py). All four are made to the Demon Noble's size: 16 to 17
--- studs tall at scale 1. The second form is what the model shows once its Phase is 2 (or Enraged is on).
-local INVADER = {
-	corrow = { kind = "demon_noble", name = "Corrow", pal = { c = rgb(40, 40, 52), a = rgb(230, 182, 88), e = rgb(255, 220, 130) }, aura = "embers",
-		"crown.iron", "cape.royal", "pauldrons.great" },
-	isaura = { kind = "demon_noble", name = "Isaura", pal = { c = rgb(214, 224, 238), a = rgb(112, 194, 242), e = rgb(196, 242, 255) }, aura = "frost",
-		"crown.ice", "wings.crystal", "shards.ice@back" },
-	marrowen = { kind = "demon_noble", name = "Marrowen", pal = { c = rgb(74, 48, 48), a = rgb(172, 30, 46), e = rgb(255, 84, 96) }, aura = "embers",
-		"crown.thorn", "cape.briar", "spines.thorn" },
-	saverne = { kind = "demon_noble", name = "Saverne", pal = { c = rgb(84, 152, 138), a = rgb(206, 164, 88), e = rgb(150, 244, 232) }, aura = "bubbles",
-		"crown.coral", "chains", "barnacles" },
-}
-BossLooks.PLACE, BossLooks.MID, BossLooks.BOSS, BossLooks.WORLD, BossLooks.INVADER = PLACE, MID, BOSS, WORLD, INVADER
+BossLooks.PLACE, BossLooks.MID, BossLooks.BOSS, BossLooks.WORLD = PLACE, MID, BOSS, WORLD
 
 -- ══ THE PIECE LIBRARY ══════════════════════════════════════════════════════════════════
 -- Each builder: (L, piece) -> nothing. L: the model and its anchors, the palette (L.c, L.a, L.e),
@@ -2225,10 +2212,6 @@ local function lookup(id: string): (any, string, string?)
 	if wb and WORLD[wb] then
 		return WORLD[wb], "world"
 	end
-	local inv = string.match(id, "^inv_(.+)$")
-	if inv and INVADER[inv] then
-		return INVADER[inv], "world"
-	end
 	if BOSS[id] then
 		return BOSS[id], if string.sub(id, 1, 3) == "hc_" or string.sub(id, 1, 3) == "ws_" then "story" else "classic"
 	end
@@ -2301,9 +2284,6 @@ function BossLooks.ids(): { string }
 	local out = {}
 	for wb in WORLD do
 		table.insert(out, "wb_" .. wb)
-	end
-	for inv in INVADER do
-		table.insert(out, "inv_" .. inv)
 	end
 	local D = bitLeveling()
 	if D then
