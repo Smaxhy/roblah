@@ -38,7 +38,7 @@ local function tierName(state, tierId: string?): string
 end
 
 function SurnameRoll.open(ctx, layer: Instance, initial)
-	local sheet = Sheets.open(layer, "Family name", nil, { tall = true, center = true })
+	local sheet = Sheets.open(layer, "Family name", nil, { tall = true, center = true, maxWidth = 720 })
 	local content = sheet.content
 	local state = initial
 	local spinning = false

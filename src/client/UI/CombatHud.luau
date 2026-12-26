@@ -1064,7 +1064,7 @@ function CombatHud:paintTracker()
 		end
 		-- (a phone with a boss up: the boss's bar says what to do, so the Gate keeps one line)
 		-- (nor does it lie half under the results)
-		local thin = not self.wide and inside and (d.boss ~= nil or d.opponent ~= nil or self.summaryFrame ~= nil)
+		local thin = not self.wide and (self.summaryFrame ~= nil or (inside and (d.boss ~= nil or d.opponent ~= nil)))
 		self.trackTitle.Visible = not thin
 		self.trackWords.Position = UDim2.fromOffset(self.trackWords.Position.X.Offset, if thin then 6 else 0)
 		if thin then

@@ -723,6 +723,9 @@ function Kit.button(opts)
 			btn:GetPropertyChangedSignal(prop):Connect(same)
 		end
 		local function paint()
+			if not btn.Parent then
+				return -- (its page went with the press, its last colour is still on the way)
+			end
 			-- (dimmed: sunk toward the graphite, not see-through)
 			local c = if btn:GetAttribute("Off") then btn.BackgroundColor3:Lerp(C.panel, 0.62) else btn.BackgroundColor3
 			for _, f in face:GetChildren() do
@@ -2276,6 +2279,7 @@ end
 -- street (Kit.inCity, client/HunterLive sets it).
 Kit.FRAME = { page = Vector2.new(980, 720), card = Vector2.new(480, 620), board = Vector2.new(1320, 860) }
 Kit.inCity = false
+Kit.tapOut = Layers.tapOut
 -- (six pixels under the middle: MY LIFE stays free over it, an answer's line under it)
 Kit.MIDDLE = UDim2.new(0.5, 0, 0.5, 6)
 function Kit.back(card: boolean?): number
@@ -2389,7 +2393,7 @@ function Kit.window(o: any): any
 	w.x = x
 	-- (the scrim closes it: the way out a phone's thumb looks for)
 	if w.scrim and o.tapOut ~= false then
-		w.scrim.Activated:Connect(function()
+		Layers.tapOut(w.scrim, function()
 			w.close()
 		end)
 	end

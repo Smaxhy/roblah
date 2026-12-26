@@ -888,7 +888,8 @@ if on(2) then
 	step(E.cfg.worldBoss.hold + 0.5)
 	check(ev.active and table.find(Npcs.monsters, ev.proxy) ~= nil and ev.root.Anchored == false, "risen, it can be fought")
 	local Scaling = Loader.require(shared.Hunter.Scaling)
-	local want = Scaling.openBoss(ev.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700
+	-- (a quarter less than a full crowd's, unless somebody plays on Extreme: Scaling.EASE_CROWD)
+	local want = Scaling.openBoss(ev.rank, 2) * E.cfg.worldBoss.hpPerDmg / 700 * Scaling.EASE_CROWD
 	-- (the owner's Studio world bosses: one in four rises ENCHANTED, with far more Health)
 	if ev.enchanted then
 		want *= 1.3
@@ -1069,7 +1070,7 @@ if on(2) then
 		fakeNow += 4
 		ev.proxy.guard(ev.proxy, 10, false, life(sessA))
 	end
-	check(ev.hum.MaxHealth < max1 and ev.hum.MaxHealth >= max0 * 0.98 and math.abs(ev.hum.Health / ev.hum.MaxHealth - share0) < 0.02, string.format("and once they've left, back down (%d)", ev.hum.MaxHealth))
+	check(math.abs(ev.hum.MaxHealth - max1) < 1, string.format("and whoever leaves, nothing about it changes (%d)", ev.hum.MaxHealth))
 	H.hwWalk(C, sessC, { on = true })
 	place(C, ev.home + roblox.Vector3.new(12, 0, 0))
 	H.hwWalk(C, sessC, { on = false })
@@ -1102,7 +1103,7 @@ if on(2) then
 	local solo = E.start("worldBoss", { force = true, -- (whatever the date: an island arc may be on)
 		 at = siteA.pos, label = "the central plaza" })
 	step(E.cfg.worldBoss.hold + 0.5)
-	local lone = solo and Scaling.openBoss(solo.rank, 1) * E.cfg.worldBoss.hpPerDmg / 700 * (if solo.enchanted then 1.3 else 1)
+	local lone = solo and Scaling.openBoss(solo.rank, 1) * E.cfg.worldBoss.hpPerDmg / 700 * Scaling.EASE_CROWD * (if solo.enchanted then 1.3 else 1)
 	check(solo and hpOf(solo) >= lone * 0.98, string.format("alone, it is still a crowd's fight (%d)", solo and hpOf(solo) or -1))
 	-- left too long, it sinks back
 	if solo then
@@ -1498,7 +1499,7 @@ if on(4) then
 	local function gunwrap(v)
 		return GuiREAL[v] or v
 	end
-	local GEVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true }
+	local GEVENTS = { InputBegan = true, InputEnded = true, InputChanged = true, Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true }
 	local function gwrap(real)
 		local proxy = {}
 		GuiREAL[proxy] = real

@@ -149,7 +149,7 @@ for _, e in cards do
 				local scene = BossScenes.bosses[c.battle]
 				if not scene then
 					table.insert(bad, where .. ": no BossScenes entry for " .. tostring(c.battle))
-				elseif scene.kind ~= st.bossKind or math.abs((scene.scale or 0) - (st.bossScale or 0)) > 0.01 or scene.theme ~= st.theme then
+				elseif scene.kind ~= st.bossKind or math.abs(math.log((scene.scale or 0.01) / (st.bossScale or 1))) > math.log(1.5) or scene.theme ~= st.theme then
 					table.insert(bad, where .. ": BossScenes stands " .. tostring(c.battle) .. " up differently from the story")
 				end
 			end

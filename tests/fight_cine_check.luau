@@ -75,7 +75,14 @@ local function driver()
 		return { type = cam.CameraType, cf = cam.CFrame, fov = cam.FieldOfView }
 	end
 	local function lightState()
-		return { lighting.ClockTime, lighting.Brightness, lighting.Ambient, lighting.ExposureCompensation }
+		local out = {}
+		for _, k in { "ClockTime", "Brightness", "Ambient", "ExposureCompensation" } do
+			local ok, v = pcall(function() -- (offline, one nobody has set yet can't be read)
+				return (lighting :: any)[k]
+			end)
+			table.insert(out, if ok then v else "unset")
+		end
+		return out
 	end
 	local function same(a: any, b: any): boolean
 		for k, v in a do
