@@ -105,6 +105,15 @@ function NpcRig.new(o: any?): any
 			return r
 		end
 	end
+	-- (who each one is really after: a boss keeps no `target` of its own)
+	do
+		local AI = Npcs.MonsterAI
+		local real = AI.step
+		AI.step = function(m: any, target: any, ...)
+			m._after = target
+			return real(m, target, ...)
+		end
+	end
 	timed(Npcs, "stepCivilians", "civilians")
 	timed(Allies, "step", "allies")
 	function R.cost(): any

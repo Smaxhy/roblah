@@ -41,7 +41,7 @@ function Watch.gate(R: any, o: any): any
 	local inst = R.enter(o)
 	local dt = 0.125
 	local n: any = {}
-	local A = { t = 0, still = 0, between = 0, behind = 0, behindN = 0, far = 0, farMost = 0, wall = 0, stack = 0, way = 0, fight = 0, turned = 0, nearFoe = 0, nearFoeT = 0, frozen = 0, shootT = 0, oneFoe = 0, foesT = 0, inMark = 0, marks = 0, marksLeft = 0, tankT = 0, tankHas = 0, casts = 0, hits = 0, ults = 0, ultClash = 0, idleActs = 0, rolls = 0, noRoom = 0 }
+	local A = { t = 0, still = 0, between = 0, behind = 0, behindN = 0, far = 0, farMost = 0, wall = 0, stack = 0, way = 0, fight = 0, turned = 0, nearFoe = 0, nearFoeT = 0, frozen = 0, shootT = 0, oneFoe = 0, foesT = 0, inMark = 0, marks = 0, marksLeft = 0, tankT = 0, tankBig = 0, tankHas = 0, dealt = 0, dealtAll = 0, bossT = 0, bossNear = 0, casts = 0, hits = 0, ults = 0, ultClash = 0, idleActs = 0, rolls = 0, noRoom = 0 }
 	local M = { t = 0, wakeN = 0, wakeAware = 0, stare = 0, stuck = 0, stack = 0, close = 0, ranged = 0, rangedNear = 0, ring = 0, ringT = 0, idle = 0, idleT = 0, unaware = 0, blows = 0, burst = 0, burstMost = 0, behindN = 0, flee = 0, leaders = 0, ranAfter = 0, acts = {} }
 	local seenM: { [any]: any } = {}
 	local allyS: { [any]: any } = {}
@@ -130,6 +130,16 @@ function Watch.gate(R: any, o: any): any
 				end
 			end
 
+			-- (who takes the monsters down: all of it, and what those beside you do of it)
+			for _, m in Npcs.monsters do
+				if m.dungeon == inst.id then
+					local h = math.max(0, D.hpOf(m))
+					if m._hp and h < m._hp then
+						A.dealtAll += m._hp - h
+					end
+					m._hp = h
+				end
+			end
 			-- ── those who came with you ──
 			local allies = {}
 			for _, r in inst.allies or {} do
@@ -198,6 +208,12 @@ function Watch.gate(R: any, o: any): any
 					end
 				end
 				A.farMost = math.max(A.farMost, gap)
+				if room.kind == "boss" and room.state == "active" then
+					A.bossT += dt
+					if gap <= 45 then
+						A.bossNear += dt
+					end
+				end
 				if gap > 45 then
 					A.far += dt
 				end
@@ -278,7 +294,7 @@ function Watch.gate(R: any, o: any): any
 					A.shootT += dt
 					if (r._moved or 0) < 0.02 then
 						s.froze += dt
-						if s.froze > 4 then
+						if s.froze > 3 then
 							A.frozen += dt
 						end
 					else
@@ -292,13 +308,22 @@ function Watch.gate(R: any, o: any): any
 								big, bh = m, m.hum.MaxHealth
 							end
 						end
-						if big and big.target == r then
-							A.tankHas += dt
+						if big then
+							A.tankBig += dt
+							if (big.target or big._after) == r or (big.mind and big.mind.target == r) then
+								A.tankHas += dt
+							end
 						end
 					end
 				end
 			end
-			if #allies >= 2 and #foes >= 3 then
+			local up3 = 0
+			for _, m in foes do
+				if (m.target or m._after) and flat(R.at(m) - host).Magnitude < 60 then
+					up3 += 1
+				end
+			end
+			if #allies >= 2 and up3 >= 3 then
 				local f, same, any = nil, true, 0
 				for _, r in allies do
 					if r.focus and not r.knocked and r.focus.hum.Health > 0 then
@@ -532,12 +557,20 @@ function Watch.gate(R: any, o: any): any
 		n.a_09_rooted_in_fight_pct = pct(A.frozen, A.shootT)
 		n.a_10_shooters_in_melee_pct = pct(A.nearFoe, A.nearFoeT)
 		n.a_11_all_on_one_pct = pct(A.oneFoe, A.foesT)
-		n.a_12_tank_has_big_one_pct = pct(A.tankHas, A.tankT)
+		n.a_12_tank_has_big_one_pct = pct(A.tankHas, A.tankBig)
 		n.a_13_marks_met = A.marks
 		n.a_14_marks_left_pct = pct(A.marksLeft, A.marks)
 		n.a_15_hurt_in_marks = hurtMarks
 		n.a_16_hurt_all = hurtAll
 		n.a_17_rolls = A.rolls
+		n.a_29_share_of_damage_pct = (function()
+			local k = 0
+			for _, r in inst.allies or {} do
+				k += r.dealt or 0
+			end
+			return pct(math.min(k, A.dealtAll), A.dealtAll)
+		end)()
+		n.a_30_there_for_boss_pct = if A.bossT > 0 then pct(A.bossNear, A.bossT) else "no boss met"
 		n.a_18_lines = lines
 		n.a_19_lines_twice = linesTwice
 		n.a_20_lines_too_soon = tooSoon
