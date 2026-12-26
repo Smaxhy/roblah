@@ -355,12 +355,33 @@ function OpeningSet:makeBus(f: Instance, cf: CFrame): Model
 		(h :: any).Shape = CYL
 		table.insert(self.hazards, self:part(m, V(1, 0.7, 0.2), cf * F(s * 2.7, 2.6, 15.1), rgb(255, 60, 36), M.Neon, { Name = "Tail" }))
 	end
-	-- (its lights are still on inside)
-	for i = -2, 2 do
-		covered(self:part(m, V(7.26, 1.6, 0.9), cf * F(0, 5.8, i * 5.2 + 0.6), rgb(255, 226, 170), M.Neon, { Name = "Lit", Transparency = 0.25 }))
-	end
+	-- its lights are still on inside, all but two; and there are people at the windows
 	local glow = self:part(m, V(1, 1, 1), cf * F(0, 6, 4), WARM, M.SmoothPlastic, { Name = "Glow", Transparency = 1 })
-	lamp(glow, rgb(255, 214, 160), 18, 1.4)
+	local light = lamp(glow, rgb(255, 214, 160), 18, 1.4)
+	local shade = rgb(44, 30, 26)
+	for i = 0, 5 do
+		local z = -10.6 + i * 4.2
+		for _, s in { -1, 1 } do
+			if i ~= 1 and i ~= 4 then
+				local p = self:part(m, V(0.06, 2.3, 3.4), cf * F(s * 3.64, 6.2, z), rgb(255, 208, 140), M.Neon, { Name = "Lit", Transparency = 0.22 })
+				if i == 3 then
+					table.insert(self.flickers, { p = p, l = if s < 0 then light else nil, clear = 0.22, o = 4 })
+				end
+			end
+			-- (each a shape against the light: head and shoulders, one with a hand on the glass, one small)
+			for _, q in { { 0, -0.8, 1 }, { 0, 0.9, 0.9 }, { 2, 0.2, 1, true }, { 3, -0.7, 0.66 }, { 5, 0.5, 0.95 } } do
+				if q[1] == i and (s < 0 or not self.lite) then
+					local k = q[3]
+					self:part(m, V(0.05, 0.75 * k, 1.5 * k), cf * F(s * 3.69, 5.05 + 0.375 * k, z + q[2]), shade, M.SmoothPlastic, { Name = "Rider" })
+					self:part(m, V(0.05, 0.95 * k, 0.95 * k), cf * F(s * 3.69, 5.05 + 1.2 * k, z + q[2]), shade, M.SmoothPlastic, { Name = "Rider", Shape = CYL })
+					if q[4] then
+						self:part(m, V(0.05, 1.1, 0.4), cf * F(s * 3.69, 6.3, z + q[2] + s * 1) * A(rad(-s * 18), 0, 0), shade, M.SmoothPlastic, { Name = "Rider" })
+						self:part(m, V(0.05, 0.5, 0.5), cf * F(s * 3.69, 6.95, z + q[2] + s * 1.2), shade, M.SmoothPlastic, { Name = "Rider", Shape = CYL })
+					end
+				end
+			end
+		end
+	end
 	return m
 end
 
@@ -379,7 +400,7 @@ function OpeningSet:river(f: Instance)
 		local z = 26 + (i / n) ^ 1.2 * 300
 		local x = self.rng:NextNumber(-230, 230)
 		local d = self.rng:NextNumber(3, 6)
-		local p = self:part(f, V(self.rng:NextNumber(30, 96), d, self.rng:NextNumber(12, 30)), F(x, -d, z), rgb(30, 54, 84), M.SmoothPlastic, { Name = "Swell", Reflectance = 0.22 })
+		local p = self:part(f, V(self.rng:NextNumber(30, 96), d, self.rng:NextNumber(12, 30)), F(x, -d, z), rgb(17, 32, 52), M.SmoothPlastic, { Name = "Swell", Reflectance = 0.2 })
 		local round = Instance.new("SpecialMesh") -- (a long low back, not a plank)
 		round.MeshType = Enum.MeshType.Sphere
 		round.Parent = p
@@ -455,22 +476,28 @@ function OpeningSet:ship(f: Instance)
 	self.search = self:searchlight(f, at(0, 21.6, -4), 210, rgb(200, 220, 255))
 end
 
+-- (a soft light drawn out along a beam: the picture is a round glow, so it has no edge anywhere. A wide
+-- pale one with a bright one in it, both starting a little behind the lamp, where the glow is still thin)
 function OpeningSet:searchlight(f: Instance, from: Vector3, long: number, color: Color3): any
 	local host = self:part(f, V(0.2, 0.2, 0.2), F(from), color, M.SmoothPlastic, { Name = "Beam", Transparency = 1 })
-	local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
-	b.CFrame = F(0, 0, -long)
-	beam.Attachment0, beam.Attachment1 = a, b
-	beam.FaceCamera, beam.Segments = true, 1
-	beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 1
-	beam.Color = ColorSequence.new(color)
-	beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.4, 0.8), NumberSequenceKeypoint.new(1, 1) })
-	beam.Width0, beam.Width1 = 2, long * 0.16
-	a.Parent, b.Parent, beam.Parent = host, host, host
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.CFrame, b.CFrame = F(0, 0, long * 0.12), F(0, 0, -long * 1.1)
+	a.Parent, b.Parent = host, host
+	for _, q in { { 3, 0.34, 0.5 }, { 2, 0.13, 0.15 } } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera, beam.Segments = true, 1
+		beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 1.6
+		beam.Color = ColorSequence.new(color)
+		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, q[3]), NumberSequenceKeypoint.new(0.5, 0.5 + q[3] * 0.5), NumberSequenceKeypoint.new(1, 1) })
+		beam.Width0, beam.Width1 = q[1], long * q[2]
+		beam.Parent = host
+	end
 	return {
 		aim = function(to: Vector3)
 			host.CFrame = self.base * CFrame.lookAt(from, to)
 		end,
-		beam = beam,
 	}
 end
 
@@ -605,7 +632,7 @@ function OpeningSet:nightFolder()
 	for i = 0, 5 do
 		self:wedge(leaf, V(5.4, 0.5, 1.6), H * F(0.6, 0.1, -13 + i * 5.2) * A(0, rad(90 + (i % 2) * 14), 0), rgb(16, 17, 20), M.Slate, { Name = "Crack" })
 	end
-	self:lampPost(leaf, on(-52, -15.5) * A(0, 0, rad(-9)), -1, { light = true, flicker = true })
+	self:lampPost(leaf, on(-61, -15.5) * A(0, 0, rad(-9)), -1, { light = true, flicker = true })
 	self:lampPost(leaf, on(-66, 15.5) * A(rad(24), 0, rad(16)), 1, { dark = true })
 	self:car(leaf, on(-67, -7) * A(0, rad(-90 + 24), 0), rgb(196, 52, 46), "car_hatch", { hazard = true })
 	-- (on its side, against the rail)
@@ -633,15 +660,23 @@ function OpeningSet:nightFolder()
 	-- the cable on the near side has parted; both ends swing. The far one still holds
 	self:cables(f, -TX, -52, 17.4, true)
 	self:cables(f, TX, 74, 17.4, true)
-	self:cables(f, -TX, TX, -17.4, false)
+	local mid = folder("FarMiddle", f)
+	self.farMiddle = mid
+	self:cables(f, -TX, -72, -17.4, false)
+	self:cables(mid, -72, 40, -17.4, false)
+	self:cables(f, 40, TX, -17.4, false)
+	self.farEnds = { self:torn(f, V(-72, cable(-72), -17.4), 38, 1.5, -14, 9), self:torn(f, V(40, cable(40), -17.4), 44, 1.5, 12, 9) }
+	self.snapped = true
+	self:snap(false)
 	for x = -117, 117, 13 do
-		if x < WEST - 4 or x > EAST + 4 then
+		-- (the last two of the hanging end have gone as well: that is why it hangs)
+		if x < WEST - 30 or x > EAST + 4 then
 			if not self.lite or x % 2 == 0 then
 				local y = if x > HINGE and x < WEST then self:deckAt(x, -17.4).Position.Y else D
-				self:rod(f, V(x, cable(x), -17.4), V(x, y + 0.4, -17.4), 0.36, STEEL, M.Metal, { Name = "Hanger" })
+				self:rod(if x > -72 and x < 40 then mid else f, V(x, cable(x), -17.4), V(x, y + 0.4, -17.4), 0.36, STEEL, M.Metal, { Name = "Hanger" })
 			end
 		else
-			self:torn(f, V(x, cable(x), -17.4), self.rng:NextNumber(7, 26), 0.36, 0, 9, STEEL)
+			self:torn(if x < 40 then mid else f, V(x, cable(x), -17.4), self.rng:NextNumber(7, 26), 0.36, 0, 9, STEEL)
 		end
 	end
 	self:torn(f, V(-52, cable(-52), 17.4), 58, 1.5, -9, 8)
@@ -720,6 +755,21 @@ function OpeningSet:nightFolder()
 	self:helicopter(f)
 end
 
+-- the far cable, whole, or parted where the giant's head came up through it: two ends swinging
+function OpeningSet:snap(on: boolean)
+	if self.snapped == on or not self.farMiddle then
+		return
+	end
+	self.snapped = on
+	self.farMiddle.Parent = if on then nil else self.night
+	for _, s in self.farEnds do
+		s.off = not on
+		for _, p in s.parts do
+			p.CFrame = F(0, -500, 0)
+		end
+	end
+end
+
 -- the helicopter they jump from (its own model, moved by the film)
 function OpeningSet:helicopter(f: Instance)
 	local m = Instance.new("Model")
@@ -741,7 +791,7 @@ function OpeningSet:helicopter(f: Instance)
 		rod(V(s * 4.6, -6.4, -9), V(s * 4.6, -6.4, 8), 0.5, edge, "Skid")
 		rod(V(s * 4.6, -6.4, -9), V(s * 4.2, -5.4, -11.4), 0.5, edge, "Skid")
 		for _, z in { -4.5, 4.5 } do
-			rod(V(s * 4.6, -6.4, z), V(s * 2.6, -3, z), 0.4, edge, "Skid")
+			rod(V(s * 4.6, -6.4, z), V(s * 2.6, -3, z), 0.4, edge, "Strut")
 		end
 	end
 	-- (the door's sill and its light)
@@ -755,6 +805,18 @@ function OpeningSet:helicopter(f: Instance)
 	local disc = self:part(m, V(0.1, 46, 46), F(0, 6.6, 0) * A(0, 0, rad(90)), rgb(150, 170, 200), M.SmoothPlastic, { Name = "Disc", Transparency = 0.9 });
 	(disc :: any).Shape = CYL
 	table.insert(self.beacons, self:ball(m, V(0, -4.4, 2), 1, rgb(255, 60, 50), M.Neon, { Name = "Beacon" }))
+	-- from inside (heli.inside): no cabin, only what the lens would have of it: the door's two posts with
+	-- their grips, the beam over it and the red light under that
+	local black = rgb(20, 23, 30)
+	for _, s in { -1, 1 } do
+		self:part(m, V(1.1, 12, 1.5), F(-1, -2.4, s * 5.5), black, M.Metal, { Name = "Inside" })
+		rod(V(-1.7, -1.4, s * 4.6), V(-1.7, -3.8, s * 4.6), 0.24, rgb(120, 104, 40), "Inside")
+		for _, y in { -1.4, -3.8 } do
+			rod(V(-1.7, y, s * 4.6), V(-1.2, y, s * 5.1), 0.2, rgb(120, 104, 40), "Inside")
+		end
+	end
+	self:part(m, V(1.1, 1.6, 12), F(-1, 0.75, 0), black, M.Metal, { Name = "Inside" })
+	rod(V(-1.6, 0.2, -3.6), V(-1.6, 0.2, 3.6), 0.26, rgb(255, 84, 60), "InsideLight").Material = M.Neon
 	local parts, off = {}, {}
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -762,6 +824,7 @@ function OpeningSet:helicopter(f: Instance)
 			table.insert(off, self.base:ToObjectSpace(p.CFrame))
 		end
 	end
+	local HULL = { Cabin = true, Nose = true, Tail = true, Sill = true, DoorLight = true, Beacon = true, Strut = true }
 	local spin = 0
 	self.heli = {
 		model = m,
@@ -775,7 +838,8 @@ function OpeningSet:helicopter(f: Instance)
 				if p.Name == "Blade" then
 					o = F(0, 6.6, 0) * A(0, spin, 0) * F(0, -6.6, 0) * o
 				end
-				cfs[i] = self.base * to * o
+				local inner = string.sub(p.Name, 1, 6) == "Inside"
+				cfs[i] = if inner ~= (h.inside == true) and (inner or HULL[p.Name]) then F(0, -500, 0) else self.base * to * o
 			end
 			Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 		end,
@@ -1187,6 +1251,9 @@ function OpeningSet:step(dt: number, eye: Vector3?)
 	end
 	if self.now == "night" then
 		for _, s in self.swings do
+			if s.off then
+				continue
+			end
 			local at = s.from
 			local lean = s.lean + math.sin(t * s.w + s.o) * s.swing
 			for i, p in s.parts do
@@ -1245,8 +1312,10 @@ function OpeningSet:step(dt: number, eye: Vector3?)
 		local lit = math.noise(t * 7 + f.o, f.o) > -0.12
 		if lit ~= f.on then
 			f.on = lit
-			f.l.Enabled = lit
-			f.p.Transparency = if lit then 0 else 0.6
+			if f.l then
+				f.l.Enabled = lit
+			end
+			f.p.Transparency = if lit then (f.clear or 0) else 0.6
 		end
 	end
 	local n = #self.shines
