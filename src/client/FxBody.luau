@@ -35,7 +35,7 @@ local V = Vector3.new
 local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi, max, min, clamp, floor = math.cos, math.sin, math.pi, math.max, math.min, math.clamp, math.floor
-local line, flat, round = X.line, X.flat, X.round
+local line, flat, round, later = X.line, X.flat, X.round, X.later
 
 -- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
 -- small arts filled less of the screen than the grass)
@@ -193,6 +193,84 @@ local function sparkle(P: any, at: Vector3, R: number, life: number)
 	end
 end
 
+-- WHAT HANGS IN THE AIR AFTER IT, each element's own way: embers climb, ice turns and sinks, chips and
+-- dust drop, motes of light rise. It is what an ultimate has over a flat blow: something is still moving when
+-- the light is gone. { which (client/FxPieces.AIR), how many }
+local AIR: { [string]: { { any } } } = {
+	fire = { { "ember", 22 }, { "spark", 10 } },
+	frost = { { "flake", 18 }, { "splinter", 8 } },
+	venom = { { "bubble", 14 }, { "mote", 8 } },
+	water = { { "drop", 18 }, { "bubble", 7 } },
+	wind = { { "leaf", 12 }, { "mote", 8 } },
+	lightning = { { "spark", 24 }, { "mote", 6 } },
+	void = { { "mote", 20 }, { "ember", 6 } },
+	holy = { { "mote", 24 }, { "spark", 5 } },
+	life = { { "leaf", 11 }, { "mote", 12 } },
+	mana = { { "mote", 20 }, { "spark", 6 } },
+	sound = { { "mote", 14 }, { "spark", 8 } },
+	earth = { { "chip", 14 }, { "dust", 5 }, { "ember", 6 } },
+	physical = { { "spark", 18 }, { "chip", 6 }, { "dust", 3 } },
+}
+local FLOORS = { chip = true, dust = true } -- (these are the floor's own colour, the rest the move's)
+function FxBody.air(P: any, at: Vector3, R: number, k: number)
+	-- (one patch at a time for each cast, however many strokes it has: they share their emitters with all)
+	local seen = P.I or P
+	local now = os.clock()
+	if now - (seen.aired or -9) < 0.1 then
+		return
+	end
+	seen.aired = now
+	R = clamp(R, 2, 14)
+	local much = (0.62 + 0.12 * (P.tier or 1)) * k * clamp(R / 5, 1, 2) * (if P.low then 0.35 else 1) * (if P.me then 1 else 0.4)
+	for i, a in AIR[P.element or "physical"] or AIR.physical do
+		if i > 1 and P.low then
+			break
+		end
+		X.air(a[1], at, R, max(1, floor(a[2] * much + 0.5)), if FLOORS[a[1]] then X.floorColor(at) else P.hue:Lerp(P.hot, 0.2))
+	end
+end
+
+-- THE SECOND BEAT, a tenth of a second behind the blow: what an ordinary move had none of and an ultimate
+-- lives on. A class has its own, so you know whose move it was from what comes after it.
+local AFTER: { [string]: (any, Vector3, number, number) -> () } = {}
+-- (the cuts you didn't see: one after another through the same place, each at its own angle, then its shade)
+AFTER.assassin = function(P, at, R, k)
+	local tier = P.tier or 1
+	local n = if P.low then 2 elseif P.me then 3 + (if tier >= 4 then 1 else 0) + (if tier >= 6 then 1 else 0) else 2
+	local r, u = view()
+	local mid = at + UP * 1.4
+	local long = clamp(R * 1.35, 6.5, 12) * (0.85 + 0.05 * tier)
+	for i = 1, n do
+		local a = 0.5 + i * 2.05 + (P.turn or 0)
+		local L = long * (if i == n then 1.25 else 0.8 + (i % 2) * 0.15) -- (the last is the longest)
+		local way = (r * cos(a) + u * sin(a) * 0.75).Unit
+		local off = r * sin(i * 1.9) * L * 0.22 + u * cos(i * 2.7) * L * 0.16
+		later(0.08 + i * 0.055, function()
+			local c = mid + off
+			local side, w = (way:Cross(r:Cross(u))).Unit * L * 0.09, if i == n then 1.9 else 1.3
+			line(P, c - way * L, c + way * L * 0.15, 0.05, w, 0.24, { grow = true, linger = true, bend = side, color = P.hue, color1 = P.hue:Lerp(P.hot, 0.5), bright = 3 })
+			line(P, c + way * L, c + way * L * 0.15, 0.05, w, 0.24, { linger = true, bend = side * 0.6, color = P.hue, color1 = P.hue:Lerp(P.hot, 0.5), bright = 3 })
+			line(P, c - way * L * 0.9, c + way * L * 0.9, 0.3, 0.05, 0.3, { grow = true, linger = true, bend = side, color = WHITE, color1 = P.hot, bright = 6 })
+			if i == n and not P.low then
+				X.sparks(P, c, L * 0.4, { dir = way, spread = 26, n = 10 * k })
+			end
+		end)
+	end
+	if P.me or not P.low then
+		X.air("mist", at, clamp(R * 0.7, 2.5, 8), if P.low then 3 elseif P.me then 8 else 4, P.deep:Lerp(P.hue, 0.25))
+	end
+end
+function FxBody.after(P: any, at: Vector3, R: number, k: number)
+	local f = AFTER[P.class or ""]
+	local seen = P.I or P
+	local now = os.clock()
+	if not f or now - (seen.aftered or -9) < 0.3 then
+		return
+	end
+	seen.aftered = now
+	f(P, at, R, k)
+end
+
 -- ══ where it lands: across your view, a shape for each hand ══
 local TOUCH: { [string]: (any, Vector3, Vector3, Vector3, number, number) -> () } = {}
 -- a star of long uneven blades
@@ -268,6 +346,10 @@ function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 	at += UP * 0.6
 	haze(P, at, min(10, R * 1.5), life + 0.1, { a = 0.42 + 0.2 * min(1.4, k), plain = P.fig ~= nil })
 	local r, u = view()
+	if k >= 0.6 then
+		FxBody.air(P, at, R * 0.6, k)
+		FxBody.after(P, at, R * 0.7, k)
+	end
 	if P.fig then
 		-- (the move's own figure, client/FxFigure: whole when it lands, its lines only for what follows)
 		local seen = P.I or P
@@ -435,6 +517,8 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 		local tall = h * (0.8 + (i % 3) * 0.2) * low
 		blade(P, from, from + UP * tall + (d * H[4] + s * H[5]) * h * low * low, max(1.5, h * H[3]) * (0.4 + 0.6 * low) * (if R > 10 then 0.85 else 1), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h * low * low, thin = P.low and i % 2 == 0 })
 	end
+	FxBody.air(P, g + UP * 0.4, R, max(0.8, k))
+	FxBody.after(P, g, R * 0.7, k)
 	local puffs = if P.low then 0 elseif P.me then 5 else 3
 	for i = 1, puffs do
 		haze(P, g + round(i / puffs * 2 * pi) * R * 0.62 + UP * 0.8, clamp(R * 0.8, 3.5, 7), life, { a = 0.36, plain = true })
@@ -510,6 +594,7 @@ function FxBody.ward(P: any, at: () -> Vector3, R: number, life: number, k: numb
 		local ahead = flat(u + V(0, 0, -1e-3))
 		Figure.draw(P, P.fig.fig, g + UP * 0.12, across(ahead), ahead, max(6, R * 1.8), life * 1.3, { calm = true })
 	end
+	FxBody.air(P, g + UP * 0.6, R, 0.7 * k)
 	haze(P, base + UP * 0.4, min(10, R * 2.4), life, { a = 0.4, follow = function()
 		local ok, now = pcall(at)
 		return if ok then now - base else Vector3.zero
@@ -539,6 +624,7 @@ function FxBody.beacon(P: any, at: Vector3, R: number, life: number, k: number)
 		local out = clamp(R * 0.7, 2, 6)
 		blade(P, g + d * 0.4, g + d * out + UP * (1.6 + 1 * k) * G * (if how == "petal" then 0.6 elseif how == "bell" then 1.3 else 1), 1.7, life * 0.8, { grow = true, bend = -UP * 0.7, thin = i % 2 == 0 })
 	end
+	FxBody.air(P, g + UP * 0.6, clamp(R * 0.6, 2, 7), max(0.6, k))
 	haze(P, g + UP * 1.4, clamp(R * 1.5, 5, 10), life, { a = 0.5 })
 	dashes(P, g, UP, clamp(R, 2.5, 9), life, { thick = 0.07 })
 end
@@ -546,7 +632,6 @@ end
 -- ══ the moves without a play of their own: a body for each shape ══
 -- FxBody.shape(P, shape, list, wait): it lands on `list` `wait` seconds from now (client/FxHands.play)
 local SHAPE: { [string]: (any, { Vector3 }, number, number) -> () } = {}
-local later = X.later
 local function high(p: Vector3): Vector3
 	return p + UP * 1.2
 end
@@ -676,9 +761,19 @@ SHAPE.cataclysm = function(P, list, wait, k)
 	end)
 end
 SHAPE.meteor, SHAPE.leap = SHAPE.cataclysm, SHAPE.cataclysm
+local MISTY = { venom = true, void = true, frost = true, water = true, wind = true }
 SHAPE.field = function(P, list, wait, k)
 	later(wait, function()
 		local at = list[1] or P.at
+		if MISTY[P.element or ""] then
+			-- (it lies on the ground it covers, thin enough to see feet through)
+			local far = clamp(max(P.R, (tonumber(P.I and P.I.radius) or 0) * 0.9), 3, 14)
+			for i = 0, if P.low then 1 else 3 do
+				later(i * 0.45, function()
+					X.air("mist", at, far, max(3, floor(far * (if P.low then 0.5 else 1.1) * (if P.me then 1 else 0.5))), P.hue:Lerp(P.deep, 0.12))
+				end)
+			end
+		end
 		FxBody.wall(P, at, P.R * 0.85, k)
 		if P.fig then
 			middle(P, at, k)

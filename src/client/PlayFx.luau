@@ -1138,7 +1138,7 @@ ON.ride = {
 		local w = d.width or 5
 		local parts = {}
 		for i = -1, 1 do
-			table.insert(parts, made(I, V(w * 0.75, 3.6 - math.abs(i), 1.8), CFrame.new(I.at), (d.left or 2), if d.form == "bull" then (if i == 0 then "slabA" else "slabB") else "petal"))
+			table.insert(parts, made(I, V(w * 0.75, 3.6 - math.abs(i), 1.8), CFrame.new(I.at), (d.left or 2), "petal"))
 		end
 		stand(d, "crest", parts, (d.left or 2) + 0.1, function(h, dt, t)
 			local ch = model(d)
