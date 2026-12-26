@@ -417,7 +417,9 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	local g = X.onFloor(P, at, 0.1)
 	R = clamp(R, 2.5, 30)
 	P.wide = R > 9 -- (one this wide is seen anyway: client/FxLift is for the small ones)
-	local n = max(5, some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15)))
+	-- (fewer of them for a low rank: a wide first-rank move must not fill what an ultimate fills)
+	local rank = if P.low then 1 else 0.62 + 0.076 * ((P.tier or 1) - 1)
+	local n = max(5, some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15) * rank))
 	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.4) * H[2] * (if P.fig then 1.4 elseif P.half then (if P.low then 0.85 else 0.6) else 1)
 	P.wide = nil
 	local life = 0.36 + R * 0.006
@@ -431,13 +433,13 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 		local from = g + d * R * 0.32
 		local low = if seen then 1 - 0.55 * clamp(d:Dot(seen) * 1.4 + 0.2, 0, 1) else 1
 		local tall = h * (0.8 + (i % 3) * 0.2) * low
-		blade(P, from, from + UP * tall + (d * H[4] + s * H[5]) * h * low * low, max(1.5, h * H[3]) * (0.4 + 0.6 * low), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h * low * low, thin = P.low and i % 2 == 0 })
+		blade(P, from, from + UP * tall + (d * H[4] + s * H[5]) * h * low * low, max(1.5, h * H[3]) * (0.4 + 0.6 * low) * (if R > 10 then 0.85 else 1), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h * low * low, thin = P.low and i % 2 == 0 })
 	end
 	local puffs = if P.low then 0 elseif P.me then 5 else 3
 	for i = 1, puffs do
-		haze(P, g + round(i / puffs * 2 * pi) * R * 0.62 + UP * 0.8, clamp(R * 0.8, 3.5, 9), life, { a = 0.42, plain = true })
+		haze(P, g + round(i / puffs * 2 * pi) * R * 0.62 + UP * 0.8, clamp(R * 0.8, 3.5, 7), life, { a = 0.36, plain = true })
 	end
-	haze(P, g + UP, clamp(R * 1.3, 4, 10), life * 0.8, { a = 0.5 })
+	haze(P, g + UP, clamp(R * 1.3, 4, 8), life * 0.8, { a = 0.45 })
 	dashes(P, g, UP, R * 0.8, life, { thick = clamp(0.5 / R + 0.03, 0.04, 0.1) })
 end
 
@@ -681,7 +683,7 @@ SHAPE.field = function(P, list, wait, k)
 		if P.fig then
 			middle(P, at, k)
 		else
-			FxBody.beacon(P, at, P.R * 0.7, 0.6, k)
+			FxBody.beacon(P, at, P.R * (if P.low then 0.9 else 0.7), 0.6, k)
 		end
 	end)
 end
@@ -695,7 +697,7 @@ SHAPE.wall = function(P, list, _wait, k)
 	end
 	local side, W = across(d), clamp(P.R * 1.15, 8, 15)
 	local g = at - UP * (at.Y - P.at.Y + 2.4)
-	local n = if P.low or not P.me then 2 else 3
+	local n = if P.me then 3 else 2
 	for i = -n, n do
 		local u = i / n
 		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (9.4 - math.abs(u) * 2.6) + d * 0.4, (3.4 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })

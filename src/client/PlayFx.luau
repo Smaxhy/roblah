@@ -1633,7 +1633,13 @@ do
 	end }
 	BODY.loose = { circle = self_(4, 0.8) }
 	BODY.hook = { line = out(0.7) }
-	BODY.seize = { hold = go(1), miss = go(0.5) }
+	-- (the grip closes ON them: whoever has been caught is ringed the moment it happens)
+	local function caught(_d: any, I: any, P: any, B: any)
+		B.muzzle(P, I.at, I.dir, 1)
+		B.touch(P, up(I.to), 4.2, 0.9)
+		B.beacon(P, I.to, 4.5, 0.6, 0.8)
+	end
+	BODY.seize = { hold = caught, lift = caught, throw = go(1.2), miss = go(0.5) }
 	BODY.tether = { peg = ground(0.7), tie = function(_d, I, P, B)
 		-- (tied to nobody else yet: from you to them)
 		local from = if (I.to - I.at).Magnitude < 3 then I.caster() else I.at
