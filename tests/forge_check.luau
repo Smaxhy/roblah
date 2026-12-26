@@ -36,6 +36,7 @@ for seed = 1, 80 do
 	local n = 0
 	while l.alive and not (l.flags.licensed or (l.flags.awakened and l.age >= 12)) and n < 400 do
 		n += 1
+		l.battle, l.battleWith, l.duel, l.run = nil, nil, nil, nil -- (a fight or a trip holds the year up; this isn't about those)
 		if l.pending then
 			local card = l.pending
 			local ch = card.choices and card.choices[1]
@@ -337,6 +338,8 @@ do
 			local fresh = target()
 			ch:PivotTo(roblox.CFrame.new(0, 3, 0))
 			local h0 = fresh.hum.Health
+			local me = ch:FindFirstChildOfClass("Humanoid")
+			me.Health = me.MaxHealth -- (they strike back)
 			env.advance(3)
 			math.randomseed(seed * 7 + 1)
 			pcall(env.serverLog.onServer, player, "attack")
@@ -360,6 +363,10 @@ do
 	life.weaponXp[id] = WL.need(1) - 1
 	local toastAt = #env.pushed
 	local lastHit = target()
+	do
+		local me = ch:FindFirstChildOfClass("Humanoid")
+		me.Health = me.MaxHealth
+	end
 	blow(lastHit)
 	local said = false
 	for i = toastAt + 1, #env.pushed do

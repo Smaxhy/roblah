@@ -380,10 +380,10 @@ Scaling.ALLY = 0.2
 -- companion is a clear help and never the main damage, about 20 to 35% of what you do yourself,
 -- whatever their rank. `help` evens the ranks out (at some, your own moves are far more of what you do)
 -- and `class` the classes; measured by tests/ally_share_check. One over your rank does a tenth more,
--- each rank under it a quarter less.
+-- each rank under it a quarter less; a class upgrade it has of its own counts a tenth too, not double.
 Scaling.BESIDE = {
 	help = { 2, 1.9, 3.2, 4, 1.8, 1.95 }, over = 1.1, under = 0.75,
-	class = { assassin = 0.72, mage = 1.2, ranger = 1.15, tanker = 1.2 },
+	class = { assassin = 0.6, mage = 1.2, ranger = 1.15, tanker = 1.2 },
 }
 function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
 	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
