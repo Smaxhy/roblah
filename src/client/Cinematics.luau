@@ -21,7 +21,10 @@
 	  gateFailed   the colour drains, a slow draw back, black. 2.6 s.
 	  gateOpen     (the city) the first Gate you see open in the street: the rift, people running. After
 	               that a line on the news page.
-	  worldBoss    the street cracks, it stands up over it, its name. 3.6 s; a line on the news page after.
+	  worldBoss    up through the street (client/BossStagingsOwn S.street, by Entrances.rise): the road
+	               heaves, its head and shoulders burst through, it climbs out over your own shoulder,
+	               its face and its name. 6.5 s, on the server's clock. One that walked in (the Big
+	               Hunt's, the siege's): three looks at it, 3.2 s. From streets away its name alone.
 	  crownRise    a colossus rises in the city: 3.2 s, once.
 	  eventStart   never the camera, and no words of its own: client/LiveEvents says it.
 	  crowning     your class goes up a step at the class trials ({ tier = 1..3, title, sub?, class?,
