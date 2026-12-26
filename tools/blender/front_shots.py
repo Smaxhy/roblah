@@ -62,11 +62,16 @@ def head_mesh():
 def geo(rec):
     """vertices (a unit box), triangles, normals, colours per vertex"""
     global garb, kitm, arms
-    key = rec.get("garb") or ("kit:" + rec["kit"] if "kit" in rec else "sh:" + rec["sh"])
+    key = rec.get("garb") or rec.get("mesh") or ("kit:" + rec["kit"] if "kit" in rec else "sh:" + rec["sh"])
     if key in GEO:
         return GEO[key]
     g = None
-    if "garb" in rec:
+    if "mesh" in rec:
+        e = json.load(open(rec["mesh"]))
+        v, t = np.array(e["v"], float).reshape(-1, 3), np.array(e["t"]).reshape(-1, 3)
+        # (what glows, or is glass, takes the part's colour alone)
+        g = (v[t.ravel()], np.arange(len(t) * 3).reshape(-1, 3), None, None if rec.get("own") else np.repeat(np.array(e["c"], float).reshape(-1, 3) / 255, 3, 0))
+    elif "garb" in rec:
         if garb is None:
             garb = pickle.load(open(os.environ.get("GARB_PKL", os.path.join(OUT, "garb.pkl")), "rb"))
         base, *flags = key.split("~")
@@ -356,11 +361,12 @@ def draw(path, out):
     print(f"FRAME {out} ({time.time() - t0:.0f}s) rigs {len(f['rigs'])} parts {len(parts)}", flush=True)
 
 
-dest = argv[0]
-frames = argv[1:]
-if len(frames) == 1 and dest.endswith(".png"):
-    draw(frames[0], dest)
-else:
-    os.makedirs(dest, exist_ok=True)
-    for p in frames:
-        draw(p, os.path.join(dest, os.path.basename(p).rsplit(".", 1)[0] + ".png"))
+if __name__ == "__main__":
+    dest = argv[0]
+    frames = argv[1:]
+    if len(frames) == 1 and dest.endswith(".png"):
+        draw(frames[0], dest)
+    else:
+        os.makedirs(dest, exist_ok=True)
+        for p in frames:
+            draw(p, os.path.join(dest, os.path.basename(p).rsplit(".", 1)[0] + ".png"))

@@ -30,6 +30,7 @@ if string.find(SCENE, "@") then
 end
 local LABEL = SCENE .. (if BEAT then "-" .. (CROWN or WAY or BEAT) else "")
 fs.writeDir(OUT)
+Dump.meshes = OUT .. "/mesh"
 local env = Stage.new({ device = "laptop", loud = true })
 Dump.kit(env)
 pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
@@ -115,6 +116,11 @@ if bossy then
 		end
 	end
 	pcall(BossLooks.apply, boss.model, id, { rank = scene.rank })
+	-- (its own body took its kind's place: the skeleton is that one's)
+	do
+		local okR, r = pcall(env.load("MonsterAnim").rig, boss.model)
+		boss.rig = if okR then r else boss.rig
+	end
 	table.insert(actors, boss)
 	away = 14 + scene.tall * 1.1
 end
@@ -123,6 +129,18 @@ local stand = V(spot.X, floor, spot.Z) + way * away
 me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
 table.insert(actors, me)
 env.settle(actors)
+-- (whoever a scene builds for itself, a double or a soldier, is settled with the rest: it steps them)
+local extras = {}
+for _, make in { "double", "monster", "person" } do
+	local f = Actors[make]
+	Actors[make] = function(...)
+		local a = f(...)
+		if a then
+			table.insert(extras, a)
+		end
+		return a
+	end
+end
 local hum = me.model:FindFirstChildOfClass("Humanoid")
 if not hum then
 	hum = roblox.Instance.new("Humanoid")
@@ -173,7 +191,7 @@ if bossy then
 	end)
 	data = { kind = "bossIntro", boss = id, theme = scene.theme, at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(Loader.require(env.shared.Games.BitLeveling.BossEntrances).pick(id, scene.kind, scene.theme)), score = if okS then score else nil }
 	if BEAT == "phase" then
-		data.kind, data.way, data.phase, data.of, data.hold, data.line = "bossPhase", WAY, 2, 3, 2.6, "It stops holding back."
+		data.kind, data.way, data.phase, data.of, data.hold, data.line = "bossPhase", WAY, 2, 3, 3, "It stops holding back."
 	elseif BEAT == "in" then
 		data.staging = WAY
 		data.hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
@@ -182,7 +200,7 @@ if bossy then
 		me.model:SetAttribute("Subclass", CROWN)
 		me.model:SetAttribute("CrownPath", CROWN)
 		me:stance(99)
-		data.kind, data.killer, data.who, data.hold = "lastBlow", player.UserId, "Tester", 3.1
+		data.kind, data.killer, data.who, data.hold = "lastBlow", player.UserId, "Tester", 3.8
 		boss.model:SetAttribute("FilmedEnd", true)
 	end
 	print("score", okS, if okS and score then score.script .. " form " .. tostring(score.form) else score)
@@ -225,9 +243,19 @@ for _, m in moments do
 		for _, a in actors do
 			a:step(1 / 30)
 		end
+		-- (its parts go where its joints say in every step, as in the game: a lens may be following its head)
+		if boss then
+			env.settle({ boss })
+		end
 		t += 1 / 30
 	end
 	env.settle(actors)
+	for i = #extras, 1, -1 do
+		if extras[i].dead or not extras[i].model.Parent then
+			table.remove(extras, i)
+		end
+	end
+	env.settle(extras)
 	if not Cine.showing() then
 		print("over at", t, Cine.guard().last, hum.Health)
 		break
