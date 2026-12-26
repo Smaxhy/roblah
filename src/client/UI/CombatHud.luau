@@ -766,7 +766,7 @@ function CombatHud:buildTracker()
 		return n, t
 	end
 	self.forestClock, self.forestWord = way("Clock", 0, "stay alive")
-	self.forestBosses = way("Bosses", 0.5, "bosses dead")
+	self.forestBosses = way("Bosses", 0.5, if wide then "bosses dead" else "bosses")
 	label({ Name = "Or", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.fromOffset(24, 16), Text = "or", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Parent = two })
 	self.forest = two
 	-- what you can do from here: the way out of a Gate; in the city, answer the Gate near you,
@@ -2304,7 +2304,7 @@ function CombatHud:summary(d: any)
 	local w = math.min(if group and self.wide then 640 else 420, self.w - 2 * self.m)
 	-- (a phone's group results are tall: from the top, clear of the thumb controls)
 	local top = group and not self.wide
-	local f = plate({ Name = "Summary", AnchorPoint = Vector2.new(0.5, if top then 0 else 0.5), Position = if top then UDim2.new(0.5, 0, 0, 56) else UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 20, Parent = self.root }, color, 0.06)
+	local f = plate({ Name = "Summary", AnchorPoint = Vector2.new(0.5, if top then 0 else 0.5), Position = if top then UDim2.new(0.5, 0, 0, 72) else UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 20, Parent = self.root }, color, 0.06)
 	Kit.padding(16, 18, 16, 18).Parent = f
 	Kit.list(8).Parent = f
 	local rank = Theme.rankIndex(d.rank)

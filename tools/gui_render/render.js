@@ -441,7 +441,7 @@
   }
   // UI/Kit.hug and UI/Sheets: a window is as tall as what it holds, between its least height (a share
   // of the screen) and the height it asked for; one with a second part of its own keeps that
-  const HUG_FURNITURE = new Set(["Title", "Sub", "Close", "Rule", "HeadRule", "Hero", "Guard", "Tabs", "Header", "Wash", "Key", "Foot"]);
+  const HUG_FURNITURE = new Set(["Title", "Sub", "Close", "Rule", "HeadRule", "Hero", "Guard", "Tabs", "Header", "Wash", "Key", "Foot", "Plate"]);
   function hugged(n, w, h, ph) {
     const body = n.kids.find((k) => k.p.HugBody);
     if (!body || body.p.Visible === false || !body.mods.list) return h;
