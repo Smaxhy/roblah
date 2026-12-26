@@ -233,7 +233,7 @@ function Moments.build(layer: Instance, o: any): any
 		if reduced then
 			t = if t < 0.2 then Moments.SETTLE else math.max(t, Moments.SETTLE)
 		end
-		root.BackgroundTransparency = 1 - (0.9 * span(t, 0, 0.3)) * (1 - g)
+		root.BackgroundTransparency = 1 - (0.95 * span(t, 0, 0.3)) * (1 - g)
 		-- cue
 		local c = span(t, 0, 0.42)
 		ringScale.Scale = 0.3 + 0.75 * out(c)

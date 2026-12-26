@@ -202,7 +202,7 @@ local function statBar(parent, def, order, key: string?)
 	})
 	local bar = Kit.bar({ parent = frame, name = "Track", position = UDim2.new(0, 0, 0, 19), color = color, height = 4 })
 	-- (a phone's narrow cell: "VIT +2 71". The bar under it says how much of it is left)
-	local tight = false
+	local tight, moved = false, 0
 	local last: any = nil
 	local function say()
 		if last then
@@ -225,12 +225,14 @@ local function statBar(parent, def, order, key: string?)
 		end,
 		-- how much this year has changed it
 		changed = function(d: number)
-			change.Visible = d ~= 0
+			moved = d
+			change.Visible = d ~= 0 and not (tight and math.abs(d) >= 100) -- (no room beside a phone's three)
 			change.Text = Format.signed(d)
 			change.TextColor3 = if d > 0 then C.good else C.bad
 		end,
 		tight = function(on: boolean)
 			tight = on
+			change.Visible = moved ~= 0 and not (on and math.abs(moved) >= 100)
 			say()
 		end,
 	}
