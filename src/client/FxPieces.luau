@@ -758,7 +758,7 @@ function FxPieces.split(P: any, a: Vector3, b: Vector3, o: any?)
 			local t0 = L * u / speed
 			local tone = stone:Lerp(BLACK, 0.2 + rnd() * 0.25)
 			local whole = t0 + life + 0.4
-			part(P, if gems then nil else Enum.PartType.Wedge, { Name = "Slab", Gem = if gems then (if i % 3 == 0 then "slabB" else "slabA") else nil, Size = V(w * (0.7 + rnd() * 0.5), h, w * 0.32), CFrame = base * F(0, -h - 1, 0), Color = tone, Material = mat, Transparency = 0 }, whole, function(p, k)
+			part(P, if gems then nil else Enum.PartType.CornerWedge, { Name = "Slab", Gem = if gems then (if i % 3 == 0 then "slabB" else "slabA") else nil, Size = V(w * (0.7 + rnd() * 0.5), h, w * (if gems then 0.32 else 0.62)), CFrame = base * F(0, -h - 1, 0), Color = tone, Material = mat, Transparency = 0 }, whole, function(p, k)
 				local t = k * whole - t0
 				if t < 0 or (t > 0.3 and t < life) then
 					return
@@ -1236,8 +1236,10 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 							props.Gem = if i % 2 == 0 then "slabA" else "slabB"
 							props.Size = V(wide * 1.15, tall, thick)
 						elseif shape and (kind == "stone" or kind == "street") then
-							-- (a wedge standing on its thick end)
-							props.Size = V(wide, tall, thick * (if shape == Enum.PartType.CornerWedge then 2.4 else 1.6))
+							-- (a splinter with one high corner, each turned its own way: a wedge shows you a flat board)
+							shape = Enum.PartType.CornerWedge
+							roll += (i % 4) * pi / 2
+							props.Size = V(wide * 0.9, tall * 1.1, max(thick * 2.4, wide * 0.6))
 						end
 						part(P, shape, props, whole, function(p, k)
 							local t = k * whole - t0
@@ -1467,6 +1469,53 @@ function FxPieces.sparks(P: any, at: Vector3, R: number, o: any?)
 			end
 		end
 	end)
+end
+
+-- LOOSE STUFF IN THE AIR over a patch of floor, `R` across: one burst fills the whole patch, so it costs one
+-- Emit however wide the blow was. (The floor's colour is for dust and chips.)
+local AIR: { [string]: any } = {
+	-- climbs, glowing out
+	ember = { tex = "ember", white = 0.2, life = { 0.7, 1.7 }, speed = { 2, 10 }, spread = 50, drag = 1, accel = V(0, 6, 0), bright = 3.4, size = { { 0, 0.25 }, { 0.12, 0.62 }, { 0.7, 0.42 }, { 1, 0 } } },
+	-- thrown out, and down again
+	spark = { tex = "spark", white = 0.35, life = { 0.45, 1.1 }, speed = { 10, 34 }, spread = 62, drag = 2.6, accel = V(0, -30, 0), bright = 4, orient = "vpar", squash = { { 0, 2.6 }, { 1, 1.4 } }, size = { { 0, 0.6 }, { 0.6, 0.42 }, { 1, 0 } } },
+	chip = { tex = "shard", white = 0.12, light = 0, lit = 1, life = { 0.6, 1.1 }, speed = { 12, 27 }, spread = 40, drag = 0.8, accel = V(0, -44, 0), bright = 1, spin = { -360, 360 }, size = { { 0, 0.9 }, { 0.8, 0.8 }, { 1, 0 } } },
+	-- turns and sinks
+	flake = { tex = "flake", white = 0.3, life = { 0.9, 1.8 }, speed = { 1, 6 }, spread = 180, drag = 1.6, accel = V(0, -2.4, 0), bright = 3, spin = { -90, 90 }, high = 5, size = { { 0, 0.2 }, { 0.15, 0.7 }, { 0.7, 0.55 }, { 1, 0 } } },
+	splinter = { tex = "shard", white = 0.3, life = { 0.45, 0.9 }, speed = { 14, 30 }, spread = 48, drag = 1.4, accel = V(0, -38, 0), bright = 3, spin = { -300, 300 }, size = { { 0, 0.95 }, { 1, 0.2 } } },
+	-- rises, softly
+	mote = { tex = "dot", white = 0.2, life = { 0.8, 1.7 }, speed = { 1, 6 }, spread = 40, drag = 0.8, accel = V(0, 3.6, 0), bright = 3, size = { { 0, 0 }, { 0.2, 0.62 }, { 0.6, 0.4 }, { 1, 0 } } },
+	-- (the sign everybody reads as Health given back)
+	plus = { tex = "plus", white = 0.35, life = { 0.8, 1.4 }, speed = { 2, 5 }, spread = 24, drag = 0.6, accel = V(0, 2, 0), bright = 3, orient = "up", rot = { 0, 0 }, size = { { 0, 0.1 }, { 0.2, 0.95 }, { 0.7, 0.8 }, { 1, 0 } } },
+	bubble = { tex = "bubble", white = 0, life = { 0.6, 1.4 }, speed = { 1, 6 }, spread = 50, drag = 1.2, accel = V(0, 5, 0), bright = 2, light = 0.7, size = { { 0, 0.2 }, { 0.3, 0.7 }, { 0.92, 0.9 }, { 1, 1.3 } }, transp = { { 0, 0.1 }, { 0.9, 0.2 }, { 1, 1 } } },
+	drop = { tex = "drip", white = 0.3, life = { 0.5, 1 }, speed = { 14, 30 }, spread = 34, drag = 0.4, accel = V(0, -52, 0), bright = 2.4, light = 0.7, orient = "vpar", size = { { 0, 0.7 }, { 1, 0.35 } }, transp = { { 0, 0 }, { 0.8, 0.15 }, { 1, 1 } } },
+	-- carried round
+	leaf = { tex = "leaf", white = 0.1, life = { 1, 2 }, speed = { 4, 13 }, spread = 70, drag = 1.6, accel = V(1.5, -1.6, 0), bright = 1.6, light = 0.5, spin = { -220, 220 }, high = 3, size = { { 0, 0.3 }, { 0.15, 0.85 }, { 0.8, 0.75 }, { 1, 0 } } },
+	-- a low bank of its colour that rolls out and thins (never thick: whoever stands in it stays in sight)
+	mist = { tex = "smoke", white = 0.12, light = 0.35, lit = 0.35, life = { 0.8, 1.5 }, speed = { 1, 4 }, spread = 86, drag = 2, accel = V(0, 0.3, 0), spin = { -24, 24 }, size = { { 0, 3 }, { 0.25, 6 }, { 1, 8.5 } }, transp = { { 0, 0.7 }, { 0.2, 0.34 }, { 0.6, 0.56 }, { 1, 1 } } },
+	dust = { tex = "dust", white = 0.1, light = 0, lit = 1, life = { 0.7, 1.4 }, speed = { 3, 9 }, spread = 75, drag = 3, accel = V(0, 0.6, 0), spin = { -20, 20 }, size = { { 0, 1.2 }, { 1, 3.6 } }, transp = { { 0, 0.5 }, { 0.4, 0.62 }, { 1, 1 } } },
+}
+FxPieces.AIR = AIR
+function FxPieces.air(name: string, at: Vector3, R: number, n: number, color: Color3)
+	load()
+	local a = AIR[name]
+	if not a then
+		return
+	end
+	local id = "air_" .. name
+	if not Fx.PRESET[id] then
+		Fx.PRESET[id] = function(c: Color3, s: number): any
+			local o = table.clone(a)
+			o.color = ColorSequence.new(c:Lerp(WHITE, a.white), c)
+			o.shape, o.box = Enum.ParticleEmitterShape.Box, V(1.4 * s, a.high or 0.8, 1.4 * s)
+			return o
+		end
+	end
+	Fx.emitAt(id, at + UP * ((a.high or 0.8) / 2), n, color, R)
+end
+function FxPieces.floorColor(at: Vector3): Color3
+	load()
+	local ok, c = pcall(Bl.surface, at)
+	return (if ok and c then c else Color3.fromRGB(150, 140, 128)):Lerp(WHITE, 0.2)
 end
 
 -- DIM BEAMS OF THE COLOUR behind it all, the last light to go
@@ -1716,7 +1765,7 @@ function FxPieces.wave(P: any, from: Vector3, dir: Vector3, len: number, w: numb
 				local h2 = h * (if j == 0 then 1.15 else 0.75 + rnd() * 0.2)
 				local seat = base * F(j * w * 0.27, 0, math.abs(j) * w * 0.12) * A(0, j * -0.4 + (rnd() - 0.5) * 0.4, j * -0.24)
 				local tone = o.color or stone:Lerp(BLACK, 0.12 + rnd() * 0.2)
-				part(P, if gems then nil else Enum.PartType.Wedge, { Name = "Ridge", Gem = if gems then (if (i + j) % 2 == 0 then "slabA" else "slabB") else nil, Size = V(w * 0.36, h2, 0.55 + w * 0.06), CFrame = seat * F(0, -h2, 0), Color = tone, Material = o.mat or mat, Transparency = o.tr or 0 }, life, function(p, k)
+				part(P, if gems then nil else Enum.PartType.CornerWedge, { Name = "Ridge", Gem = if gems then (if (i + j) % 2 == 0 then "slabA" else "slabB") else nil, Size = V(w * 0.36, h2, 0.55 + w * 0.06), CFrame = seat * F(0, -h2, 0), Color = tone, Material = o.mat or mat, Transparency = o.tr or 0 }, life, function(p, k)
 					local t = k * life
 					local up = out(clamp((t - math.abs(j) * 0.02) / 0.08, 0, 1))
 					local sink = clamp((t - 0.3) / 0.32, 0, 1)

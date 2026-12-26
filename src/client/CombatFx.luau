@@ -900,7 +900,7 @@ local function bankFor(name: string, color: Color3, s: number): any?
 	local ok, built = Watch.try("the preset " .. name, function()
 		local o = make(color, qs)
 		-- (a preset that emits from a volume says how big: the bank's part is that size)
-		local part = newPart({ Name = "Bank_" .. name, Transparency = 1, Size = Vector3.one * (o.box or 0.4) }, pf)
+		local part = newPart({ Name = "Bank_" .. name, Transparency = 1, Size = if typeof(o.box) == "Vector3" then o.box else Vector3.one * (o.box or 0.4) }, pf)
 		local att = Instance.new("Attachment")
 		att.Parent = part
 		local pe = makeEmitter(if o.shape then part else att, o)
@@ -1403,7 +1403,7 @@ function CombatFx.gems(): boolean
 end
 local chip = 0
 local unboxed: { [BasePart]: () -> () } = setmetatable({}, { __mode = "k" }) :: any -- (drawn as light for now)
-local GEM_SHAPE = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, crystal = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, petal = Enum.PartType.Wedge }
+local GEM_SHAPE = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, crystal = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, slabA = Enum.PartType.CornerWedge, slabB = Enum.PartType.CornerWedge, petal = Enum.PartType.Wedge }
 local gemOf: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
 local function takePart(shape: Enum.PartType?, props: any, reserve: number?): BasePart?
 	local gem: BasePart? = nil

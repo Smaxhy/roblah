@@ -274,6 +274,9 @@ def holding(m):
             continue
         at = np.asarray(m.joints[J]["at"], float)
         flesh = [np.asarray(g.v, float) - at for j, g, r, p, e in m.pieces if j == J and not e and not r and p in (0, 10) and g.v]
+        if J.startswith("Hand") and not flesh:
+            out += [i for i, (j, g, r, p, e) in enumerate(m.pieces) if j == J and not r and p in (0, 10) and g.v]
+            continue
         if not flesh:
             continue
         flesh = np.concatenate(flesh)
@@ -575,6 +578,10 @@ def main(designs, make, only=None):
 
     for i, m in ms.items():
         mk_stand.stand(m, i not in mk.KINDS)
+    import mk_wrist
+
+    held = [x for i, m in ms.items() for x in mk_wrist.wrists(m, i not in mk.KINDS)]
+    print("  given a wrist: %d hands of %d designs: " % (len(held), len({x[0] for x in held})) + ", ".join("%s%s %s%d" % (i, "" if S == "R" else " (left)", "thrusts " if how == "thrusts" else "hook " if how == "Hook" else "", up) for i, S, _, up, _, how in held))
     print("  held things swung up off the floor: " + ", ".join(i for i, m in ms.items() if getattr(m, "swung", None)))
     print("  rods to a joint off its piece: " + "; ".join("%s %s" % (i, ", ".join(m.rodded)) for i, m in ms.items() if getattr(m, "rodded", None)))
     private(ms)

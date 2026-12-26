@@ -276,7 +276,19 @@ Scaling.RANKED_MOST = 99000
 function Scaling.weightOf(slot: string, rank: number?): number
 	return if slot == "G" and rank == 5 then Scaling.WEIGHT_ULT_A else Scaling.WEIGHT[slot] or Scaling.WEIGHT.blow
 end
-Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct)
+Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct that says nothing of its share)
+-- the ceiling one hit of a move has. share: how much of the whole move it is (server/HunterLive/Plays).
+-- A field or a construct with a play goes by that alone: one great throw has all of the ceiling, 25 bites
+-- a 25th each, so all its hits together have it once. (It used to be cut by WEIGHT_TICK as well:
+-- "Heaven of Edges" landed 66,000 of 181,000. tests/scaling_check holds every such move to the sum)
+function Scaling.hitWeight(ab: any, slot: string, rank: number?, share: number?): number
+	local w = Scaling.weightOf(slot, rank)
+	local many = ab.kind == "zone" or ab.kind == "construct"
+	if many and ab.play then
+		return w * math.clamp(share or 1, 0.001, 1)
+	end
+	return w * (if many then Scaling.WEIGHT_TICK else 1) * math.clamp(share or 1, 0.05, 1)
+end
 function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
 	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)
 	local most = soft(amount, knee, knee)
@@ -503,7 +515,7 @@ end
 -- boss: x what a boss of the Gate's rank has. angry: the one left, once the other is down.
 Scaling.RED_FOREST = {
 	above = { hp = 2.6, dmg = 2.77, boss = 2.83 },
-	crowd = { hp = 0.7, dmg = 0.08, head = 2 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
+	crowd = { hp = 0.7, dmg = 0.08, head = 2.15 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
 	hp = { 1.5, 1.5, 1.37, 1.37, 1.38, 1.38 }, dmg = { 1.43, 1.43, 1.92, 1.7, 2.73, 3.54 },
 	minutes = { 12, 12.5, 13, 13.5, 14, 15 },
 	boss = { hp = { 0.19, 0.199, 0.257, 0.319, 0.395, 0.58 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
@@ -522,12 +534,12 @@ Scaling.RED_FOREST = {
 			gap = { 1.2, 1.2, 1.35, 1.17, 1.2, 1.18 }, even = { 0.95, 1.2, 1, 1.31, 1.1, 1.07 },
 		},
 		normal = {
-			warn = 12, mend = 0.02, spark = 0.25, boss = 1.15, head = { 4.9, 7.4, 9.9 },
-			gap = { 1.3, 1.3, 1.3, 1.17, 1.28, 1.27 }, even = { 1, 1.15, 1, 1.27, 1.1, 1.07 },
+			warn = 12, mend = 0.02, spark = 0.25, boss = 1.15, head = { 4.9, 7.4, 10.1 },
+			gap = { 1.32, 1.28, 1.31, 1.16, 1.275, 1.26 }, even = { 1, 1.15, 1, 1.27, 1.1, 1.07 },
 		},
 		crisis = {
 			warn = 9, mend = 0.015, spark = 0.2, boss = 1.1, head = { 4.7, 7.2, 9.7 },
-			gap = { 1.11, 1.09, 1.04, 1.09, 1.28, 1.272 }, even = { 1.17, 1.15, 1.11, 1.19, 1.1, 1.13 },
+			gap = { 1.11, 1.08, 1.04, 1.09, 1.28, 1.265 }, even = { 1.17, 1.15, 1.11, 1.19, 1.1, 1.13 },
 		},
 	},
 }

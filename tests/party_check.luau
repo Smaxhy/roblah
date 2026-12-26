@@ -137,6 +137,18 @@ local services = {
 }
 process.env.LIFESIM_PACK = "BitLeveling"
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+-- (what was spawned sleeps for good at its first wait: a loop that runs as long as its screen is open
+-- would never end here, where a wait takes no time)
+local own: { [thread]: boolean } = {}
+local function run(f: any, ...: any)
+	local co = if type(f) == "thread" then f else coroutine.create(f)
+	own[co] = true
+	local ok, err = coroutine.resume(co, ...)
+	if not ok then
+		error(err, 0)
+	end
+	return co
+end
 Loader.globals = {
 	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame,
 	Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence,
@@ -144,13 +156,13 @@ Loader.globals = {
 	TweenInfo = { new = function(t)
 		return { Time = t }
 	end },
-	task = { spawn = function(f, ...)
-		f(...)
-	end, defer = function(f, ...)
-		f(...)
-	end, delay = function(_, f, ...)
-		f(...)
-	end, wait = function() end },
+	task = { spawn = run, defer = run, delay = function(_, f, ...)
+		run(f, ...)
+	end, wait = function()
+		if own[coroutine.running()] then
+			coroutine.yield()
+		end
+	end },
 	game = { GetService = function(_, name)
 		return services[name] or { WaitForChild = function()
 			return shared

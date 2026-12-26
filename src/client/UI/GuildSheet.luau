@@ -333,7 +333,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		new("TextLabel", { Name = "Short", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 14), Size = UDim2.new(1, -8, 0, 16), Text = tostring(g.short or g.name), TextScaled = true, FontFace = F.uiBold, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45), Parent = t }, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
 		-- (its place in the world and where it is: the streets it looks after, or its city)
 		local at = GuildPage.streets(g) or GuildPage.city(g)
-		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 31), Size = UDim2.new(1, -8, 0, 28), Text = (if g.place then "No. " .. g.place .. " · " else "") .. string.gsub(at, "^%l", string.upper), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Parent = t })
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 31), Size = UDim2.new(1, -8, 0, 28), Text = (if g.place then "No. " .. g.place .. " · " else "") .. string.gsub(string.gsub(at, "^[Tt]he ", ""), "^%l", string.upper), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Parent = t })
 		-- (what it is to you, in a word: only when there is one)
 		local word, tone = nil, C.faint
 		if g.mine then
@@ -510,7 +510,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local mottoLine = string.format("Since Gate Year %s", tostring(g.founded or "?"))
 		if st.motto then
-			mottoLine = string.format('<i>"%s"</i> · since Gate Year %s', st.motto, tostring(g.founded or "?"))
+			mottoLine = string.format('<i>"%s"</i>', st.motto) .. (if narrow then "" else " · since Gate Year " .. tostring(g.founded or "?"))
 		end
 		new("TextLabel", { Name = "Motto", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), RichText = true, Text = mottoLine, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.serif or F.uiMedium, TextSize = 13, TextColor3 = Theme.tint.text, LayoutOrder = 3, Parent = hw })
 		if (g.sRanks or 0) > 0 then

@@ -319,10 +319,10 @@ elseif what == "logos" then
 	local root = I.new("Folder")
 	for i, q in { { "guild_tower", 3, "shield.bend.crown.gold.wine" }, { "training_hall", 2, "hex.ring.wolf.ice.indigo" }, { "cafe", 2, "round.plain.paw.wine.cream" } } do
 		local logo = GL.read(q[3]) or GL.default(i * 7)
-		local set = PL.outside(root, CF.new((i - 2) * PL.W, 0, 0), q[1], q[2], { detail = "full", name = q[1], owner = "Mina", works = false, crest = GL.color(logo) })
+		local set = PL.outside(root, CF.new((i - 2) * PL.W, 0, 0), q[1], q[2], { detail = "full", name = q[1], owner = "Mina", works = false, crest = GL.cloth(logo) })
 		for _, d in set.model:GetDescendants() do
 			if d:IsA("BasePart") and d.Name == "Banner" then
-				d.Color = GL.color(logo):Lerp(roblox.Color3.new(0, 0, 0), 0.35)
+				d.Color = GL.cloth(logo):Lerp(roblox.Color3.new(0, 0, 0), 0.35)
 				GL.on(d, roblox.Enum.NormalId.Back, logo, 110)
 			end
 		end
@@ -374,9 +374,9 @@ elseif what == "guildplaces" then
 		for _, level in string.split(args[3] or "1,4", ",") do
 			local root = I.new("Folder")
 			local lv = tonumber(level) or 1
-			local p = GP.build(root, V3.new(0, 0, 0), kind, lv, { crest = GL.color(logo), lodge = lv > 1 or kind ~= "hall", tower = lv > 1 })
+			local p = GP.build(root, V3.new(0, 0, 0), kind, lv, { crest = GL.cloth(logo), lodge = lv > 1 or kind ~= "hall", tower = lv > 1 })
 			for _, t in p.tinted do
-				t.part.Color = GL.color(logo):Lerp(roblox.Color3.fromRGB(44, 48, 58), t.dark)
+				t.part.Color = GL.cloth(logo):Lerp(roblox.Color3.fromRGB(44, 48, 58), t.dark)
 			end
 			for _, f in p.flags do
 				for _, face in f.faces do
