@@ -319,11 +319,16 @@ return function(S,Map,world,walking,canVisit)
     local life=s and s.profile.Data.life
     if not life or not life.alive or not visits[who] or visits[who].room~=room then return nil end
     local gates=S.HunterLive and S.HunterLive.gates
-    local inc=if o.guide and gates and gates.held then gates.held(g.npc.id) else nil
-    o.gate=if inc then {label=inc.label,rank=inc.readRank} else nil
+    local inc,shut=nil,nil
+    if o.guide and gates and gates.held then inc,shut=gates.held(g.npc.id,life) end
+    o.gate=if inc then {label=inc.label,rank=inc.readRank,shut=shut} else nil
     local said,report,kind=Guilds.greet(S.sim,life,g.npc,m,o)
     if report then S.pushTo(who,S.lifeResponse(s,report)) end
     if kind=="way" and inc then gates.point(who,inc) end
+    -- ("Then show me": the test is the next thing you see, not a card that waits at home)
+    if kind=="done" and life.gd.app and gates and gates.showTest then
+     task.delay(2,function() if S.sessions[who]==s and visits[who] and visits[who].room==room then gates.showTest(who,s) end end)
+    end
     return said,kind
    end})
   elseif api and api.stand then

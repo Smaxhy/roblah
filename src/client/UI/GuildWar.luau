@@ -350,6 +350,9 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 			if o.money and o.money ~= 0 then
 				table.insert(bits, (if o.money > 0 then "+" else "-") .. Money.say(math.abs(o.money)))
 			end
+			if o.favour and o.favour ~= 0 then
+				table.insert(bits, string.format("%+d favour", o.favour))
+			end
 			if o.gateRights then
 				table.insert(bits, "Gate rights in their district this season")
 			end

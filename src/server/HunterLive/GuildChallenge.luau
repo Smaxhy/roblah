@@ -79,6 +79,11 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			return
 		end
 		for p in c.told do
+			-- (nobody went: they say so in its hall)
+			local life = not taken and p.Parent and lifeOf(p)
+			if life and type(c.key) == "string" and L.keyOf(p) == c.key and not GuildWars.warOf(c.key) then
+				Guilds.hear(life, "stayed", { vs = c.from.short })
+			end
 			local a = p.Parent and alertOf(p)
 			if a and not a.done then
 				a.action = "none"

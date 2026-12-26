@@ -343,6 +343,9 @@ function GW.outcome(war: any, side: string, member: any?): any
 	local rival = if side == "a" then war.b else war.a
 	local tier = rival.guild and rival.guild.tier or "mid"
 	local pay = GW.prize(tier)
+	-- (lost, but fought to the end: up to a quarter of the prize by how close it was, and from half
+	-- their score on nobody in the guild holds it against you)
+	local stood = if won or draw or war.why == "peace" or war.why == "left" or war.why == "refused" then 0 else math.clamp(mine / math.max(1, theirs), 0, 1)
 	local o: any = {
 		won = won,
 		draw = draw,
@@ -351,8 +354,8 @@ function GW.outcome(war: any, side: string, member: any?): any
 		mine = math.floor(mine),
 		theirs = math.floor(theirs),
 		season = math.floor(mine + (if won then 100 else 0)),
-		money = if won then pay elseif draw then math.floor(pay / 4) else 0,
-		rep = if won then 6 elseif draw then 1 else -3,
+		money = if won then pay elseif draw then math.floor(pay / 4) else math.floor(pay / 4 * stood),
+		rep = if won then 6 elseif draw or stood >= 0.5 then 1 else -3,
 		territory = nil,
 		gateRights = nil,
 		gained = nil,
@@ -440,7 +443,7 @@ function GW.applyOutcome(life: any, o: any, season: any?): any
 	end
 	-- (the guild's standing: the life's guild favour, where it has one)
 	if type(life.gd) == "table" and o.rep then
-		life.gd.favour = (life.gd.favour or 0) + o.rep
+		life.gd.favour = math.clamp((life.gd.favour or 0) + o.rep, 0, 100)
 	end
 	life.log = life.log or {}
 	table.insert(life.log, { age = life.age, text = o.line, kind = "guild_war" })

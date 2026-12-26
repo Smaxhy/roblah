@@ -567,6 +567,18 @@ local function endWar(war: any, winner: string?, why: string?)
 			local o = GW.outcome(war, s, p)
 			if ok and life then
 				pcall(GW.applyOutcome, life, o, season)
+				-- (who walked out, by name; nobody, if you had nobody)
+				if o.lost then
+					o.lost = if o.lostName then o.lostName .. " left your guild over it" else nil
+				end
+				-- (a guild of the world: what it thinks of you now, and its people talk about it)
+				local rival = war[GW.other(s)]
+				if war[s].house then
+					o.favour = o.rep
+					if not o.draw then
+						pcall(Guilds.hear, life, if o.won then "won" else "beaten", { vs = rival.guild and rival.guild.short or rival.name })
+					end
+				end
 				-- (a war won: the title "War Banner", on the player's record)
 				if o.won and L.progress and L.progress.count then
 					pcall(L.progress.count, p, session, "warWins", 1)
