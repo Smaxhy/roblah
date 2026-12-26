@@ -746,7 +746,7 @@ do
 	check(C.open == c and #gd.alerts == alerts0 + 1, "one at a time")
 	-- no answer: closed, and none for a while
 	C.step(now + 301 + 601)
-	check(C.open == nil and gd.alerts[1].expired and gd.alerts[1].action == "none" and string.find(gd.alerts[1].text, "Answer within", 1, true) == nil, "no answer in ten minutes: it is closed, and says so")
+	check(C.open == nil and gd.alerts[1].expired and gd.alerts[1].action == "none" and string.find(gd.alerts[1].text, "win is theirs", 1, true) ~= nil, "no answer in ten minutes: it is closed, and says so")
 	local late = S.handlers.gdAct(P[3], env.sessions[3], { id = gd.alerts[1].id })
 	check(not late.ok and #GuildWars.wars == 0 or GuildWars.warOf("ironvale") == nil, "too late: no war from an old line")
 	C.step(now + 301 + 700)

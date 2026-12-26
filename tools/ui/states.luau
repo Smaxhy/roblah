@@ -272,7 +272,7 @@ local function guildLife(h)
 	local cacc = G.access(sim, life, c)
 	G.addAlert(life, { kind = "contract", title = "CONTRACT · Azure Tide · B-rank", text = "The Azure Tide Guild needs a B-rank Hunter for the Gate at " .. tostring(c.placeName) .. ", Seoul: 22 million won to go in, and a share of the crystals.", tone = "good", action = "raid", access = cacc, inc = G.compact(c), rank = 4, owner = "the Azure Tide Guild" })
 	G.addAlert(life, { kind = "guild", live = true, title = "GATE ALERT · C-rank · LIVE", text = "C-rank Gate at Market Street: licensed to Skyforge. Your guild holds the licence, and you're on the strike list.", tone = "good", action = "go", access = { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }, rank = 3 })
-	G.addAlert(life, { kind = "challenge", live = true, war = "shot", guild = "ironvale", action = "war", tone = "danger", title = "IRONVALE WANTS A REMATCH", text = "War at their tower. Win: 40 million won and their Gates this season. Answer within 10 minutes." })
+	G.addAlert(life, { kind = "challenge", live = true, war = "shot", guild = "ironvale", action = "war", tone = "danger", title = "IRONVALE WANTS A REMATCH", text = "War at their tower. Win: 40 million won and their Gates this season. No answer in 10 minutes, and the win is theirs." })
 	dropQueue()
 	-- the auction: a generous bid on the odd one (held), a fair one on the A-rank (the guilds answer)
 	for _, lot in gd.lots do
@@ -4533,12 +4533,12 @@ local STATES = {
 		run = function(h)
 			h.ui("GuildSheet").close()
 			local view, call = guildView(h, "skyforge")
-			local text = "War at their tower. Win: 40 million won and their Gates this season. Answer within 10 minutes."
+			local text = "War at their tower. Win: 40 million won and their Gates this season. No answer in 10 minutes, and the win is theirs."
 			view.unread = 1
 			view.alerts = {
 				{ id = 3, kind = "challenge", live = true, guild = "ironvale", action = "war", tone = "danger", title = "IRONVALE WANTS A REMATCH", text = text },
 				{ id = 2, kind = "challenge", guild = "crimson_kite", action = "none", done = true, read = true, tone = "danger", title = "CRIMSON KITE CHALLENGES YOUR GUILD", text = "You told them no." },
-				{ id = 1, kind = "challenge", guild = "azure_tide", action = "none", expired = true, read = true, tone = "danger", title = "AZURE TIDE CHALLENGES YOUR GUILD", text = "Nobody answered. They stopped waiting." },
+				{ id = 1, kind = "challenge", guild = "azure_tide", action = "none", expired = true, read = true, tone = "danger", title = "AZURE TIDE CHALLENGES YOUR GUILD", text = "Nobody answered. The win is theirs." },
 			}
 			h.ui("GuildUi").openAlerts(overlay(h), call, { view = view })
 			h.wait(0.6)

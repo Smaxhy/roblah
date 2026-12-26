@@ -56,6 +56,7 @@ local Folk = require(script.Parent:WaitForChild("GuildFolk")) :: any -- (a guild
 local L: any = {}
 local serial = 0
 local lastWar: { [string]: number } = {} -- [key of a pair] = when its last war ended
+GuildWars.STANDING = 8 -- what a war is worth to a guild's place among the guilds of the world
 local POINT_R = 11 -- how close to a point counts as standing on it
 
 local function pairKey(a: any, b: any): string
@@ -123,6 +124,10 @@ local function push(war: any, extra: any?)
 	for _, s in { "a", "b" } do
 		for _, p in membersOf(war[s]) do
 			mark(p, if war.state == "live" then war.id else nil, if war.state == "live" then s else nil)
+			-- (out in the city with the war's line on their screen: they know of it)
+			if war.told and war.state == "live" and L.walking[p] then
+				war.told[p] = true
+			end
 			local msg: any = { guildWar = GW.view(war, s, now) }
 			-- Relay flag is part of the live HUD only.
 			if war.beacon and msg.guildWar.points[war.beacon] then msg.guildWar.points[war.beacon].relay=true end
@@ -564,7 +569,7 @@ local function endWar(war: any, winner: string?, why: string?)
 		for _, p in membersOf(war[s]) do
 			local session = L.S.sessions[p]
 			local ok, life = pcall(L.lifeOf, session)
-			local o = GW.outcome(war, s, p)
+			local o = GW.outcome(war, s, { went = (war.there[p] or 0) >= GW.RULES.wentFor, told = war.told[p] == true })
 			if ok and life then
 				pcall(GW.applyOutcome, life, o, season)
 				-- (who walked out, by name; nobody, if you had nobody)
@@ -575,12 +580,22 @@ local function endWar(war: any, winner: string?, why: string?)
 				local rival = war[GW.other(s)]
 				if war[s].house then
 					o.favour = o.rep
+					-- (and its name among the guilds of the world)
+					pcall(function()
+						local d = if o.won then GuildWars.STANDING else -GuildWars.STANDING
+						if not o.draw and Guilds.byId[war[s].key] then
+							Guilds.record.shift(life, Guilds.byId[war[s].key], d)
+							if rival.guild then
+								Guilds.record.shift(life, rival.guild, -d)
+							end
+						end
+					end)
 					if not o.draw then
 						pcall(Guilds.hear, life, if o.won then "won" else "beaten", { vs = rival.guild and rival.guild.short or rival.name })
 					end
 				end
 				-- (a war won: the title "War Banner", on the player's record)
-				if o.won and L.progress and L.progress.count then
+				if o.won and not o.share and L.progress and L.progress.count then
 					pcall(L.progress.count, p, session, "warWins", 1)
 				end
 				-- (and fifteen deeds for the guild, once: server/HunterLive/Residences)
@@ -598,7 +613,8 @@ local function endWar(war: any, winner: string?, why: string?)
 				end)
 			end
 			mark(p, nil, nil)
-			pcall(L.S.pushTo, p, { guildWar = GW.view(war, s, os.clock()), over = o })
+			-- (somebody who never heard of it isn't shown a result: it's in the News)
+			pcall(L.S.pushTo, p, { guildWar = GW.view(war, s, os.clock()), over = if o.share == "untold" then nil else o })
 		end
 	end
 	news(GW.news("over", war), war)
@@ -692,6 +708,14 @@ function GuildWars.step(now: number)
 				end
 				local dt = math.clamp(now - (war.lastStep or now), 0, 1)
 				war.lastStep = now
+				for _, list in teams do
+					for _, pl in list do
+						local r = rootOf(pl)
+						if r and war.field and (r.Position - war.field).Magnitude <= GW.RULES.onField then
+							war.there[pl] = (war.there[pl] or 0) + dt
+						end
+					end
+				end
 				local evs = GW.step(war, presence, dt)
 				local active=1+math.floor((now-war.relayStart)/25)%#war.points
 				if war.beacon~=active then
@@ -787,6 +811,8 @@ function GuildWars.start(a: any, b: any, now: number): any
 	serial += 1
 	local war = GW.new({ id = serial, a = a, b = b, now = now })
 	war.foes, war.friends = {}, {}
+	-- (who has been told of it, and how long each of them was on the field)
+	war.told, war.there = setmetatable({}, { __mode = "k" }) :: any, setmetatable({}, { __mode = "k" }) :: any
 	table.insert(GuildWars.wars, war)
 	news(GW.news("declared", war))
 	if war.state == "live" then

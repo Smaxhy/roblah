@@ -11,6 +11,9 @@
 	It is a line on the ALERTS page and the News, never a card on the screen; one is open at a time on a
 	server, and it waits TEN MINUTES. In a guild of the world any member can take it up (the guild's own
 	people fight beside them); in a player's guild only its leader is asked.
+	NO ends it, and costs nothing. NO ANSWER gives them the win: a loss on the record of whoever was
+	asked, a little of their guild's standing gone (a loss on the season's board for a player's guild),
+	and one notice that says so.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -73,22 +76,44 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 		local id = self.open and self.open.told[p]
 		return if life and id then Guilds.alertById(life, id) else nil
 	end
-	local function close(now: number, taken: boolean?)
+	-- nobody answered in time: the win is theirs, and whoever left it lying hears so, once
+	local function late(p: Player, c: any)
+		local life = lifeOf(p)
+		if not life then
+			return
+		end
+		GW.forfeit(life, c.from.id)
+		local what = string.format("Nobody answered %s: the win is theirs.", c.from.short)
+		if type(c.key) == "string" then
+			local def, Rec = Guilds.byId[c.key], Guilds.record
+			local was = Rec.place(life, def)
+			Rec.shift(life, def, -GuildWars.STANDING)
+			Rec.shift(life, c.from, GuildWars.STANDING)
+			local place = Rec.place(life, def)
+			what ..= string.format(" %s loses standing%s.", def.short, if place > was then string.format(", down to No. %d in the world", place) else "")
+			Guilds.hear(life, "stayed", { vs = c.from.short })
+		else
+			what ..= " It counts as a loss this season."
+			if S.World and S.World.war and life.tested ~= true then
+				pcall(S.World.war, c.key, 0, "lost", c.id)
+			end
+		end
+		pcall(S.pushTo, p, { toast = what, toastTitle = "NO ANSWER", toastLevel = "warning" })
+	end
+	local function close(now: number, how: string?)
 		local c = self.open
 		if not c then
 			return
 		end
 		for p in c.told do
-			-- (nobody went: they say so in its hall)
-			local life = not taken and p.Parent and lifeOf(p)
-			if life and type(c.key) == "string" and L.keyOf(p) == c.key and not GuildWars.warOf(c.key) then
-				Guilds.hear(life, "stayed", { vs = c.from.short })
-			end
 			local a = p.Parent and alertOf(p)
 			if a and not a.done then
 				a.action = "none"
-				a[if taken then "done" else "expired"] = true
-				a.text = if taken then "Your guild took them on." else "Nobody answered. They stopped waiting."
+				a[if how == "taken" then "done" else "expired"] = true
+				a.text = if how == "taken" then "Your guild took them on." elseif how == "late" then "Nobody answered. The win is theirs." else "They stopped waiting."
+				if how == "late" and L.keyOf(p) == c.key then
+					late(p, c)
+				end
 			end
 		end
 		self.open = nil
@@ -103,8 +128,10 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			for p in c.told do
 				left = left or (p.Parent ~= nil and L.keyOf(p) == c.key)
 			end
-			if now >= c.till or not left or GuildWars.warOf(c.key) or GuildWars.warOf(c.from.id) then
+			if not left or GuildWars.warOf(c.key) or GuildWars.warOf(c.from.id) then
 				close(now)
+			elseif now >= c.till then
+				close(now, "late")
 			end
 			return
 		end
@@ -136,7 +163,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			local a = Guilds.addAlert(life, {
 				kind = "challenge", live = true, war = c.id, guild = g.id, action = "war", tone = "danger",
 				title = string.upper(g.short) .. (if past and past.last == "w" then " WANTS A REMATCH" else " CHALLENGES YOUR GUILD"),
-				text = string.format("War at their tower. Win: %s and their Gates this season. Answer within %d minutes.", Money.say(GW.prize(g.tier)), GuildChallenge.WAITS // 60),
+				text = string.format("War at their tower. Win: %s and their Gates this season. No answer in %d minutes, and the win is theirs.", Money.say(GW.prize(g.tier)), GuildChallenge.WAITS // 60),
 			})
 			c.told[p] = a.id
 			local gates = S.HunterLive and S.HunterLive.gates
@@ -156,7 +183,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 		for _, a in (life.gd and life.gd.alerts) or {} do
 			if a.kind == "challenge" and a.action == "war" and not (self.open and a.war == self.open.id) then
 				a.action, a.expired = "none", true
-				a.text = "Nobody answered. They stopped waiting."
+				a.text = "They stopped waiting."
 			end
 		end
 	end
@@ -193,7 +220,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			close(now)
 			return { ok = false, error = "One of you is already at war." }
 		end
-		close(now, true)
+		close(now, "taken")
 		GuildWars.start(L.sideFor(key), { kind = "npc", key = from_.id, name = from_.name, guild = from_ }, now)
 		-- (and you are there: the fight is on)
 		local r = S.handlers.gwGo(p, S.sessions[p])

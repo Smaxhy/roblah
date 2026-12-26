@@ -259,7 +259,7 @@ local function fight(every: number): (any, any)
 end
 fav, money = gd.favour, life.money
 local w1, o1 = fight(16)
-check(o1 and o1.won and o1.money > 0 and life.money == money + o1.money, "a war won pays what the challenge said", o1 and o1.line)
+check(o1 and o1.won and o1.share == nil and o1.money > 0 and life.money == money + o1.money, "a war won pays what the challenge said", o1 and o1.line)
 check(o1 and o1.favour == 6 and gd.favour == fav + 6, "with favour, and the screen says so", gd.favour - fav)
 hall()
 first = talk(who[2].name)
@@ -277,6 +277,19 @@ do
 	local o = GW.outcome(close, "a")
 	check(not o.won and o.money > 0 and o.money < GW.prize(w1.b.guild.tier) / 4 and o.rep == 1, "lost, but you stood your ground: part of the prize, and nobody holds it against you", o.money .. " " .. o.rep)
 end
+do
+	-- who gets what: in it, knew of it and stayed away, never told
+	local won = GW.new({ id = 901, a = w1.a, b = w1.b, now = 0 })
+	won.score.a, won.score.b, won.kills.a = 300, 120, 9
+	GW.finish(won, "a", "target")
+	local all = GW.prize(w1.b.guild.tier)
+	local there, away, untold = GW.outcome(won, "a", { went = true, told = true }), GW.outcome(won, "a", { told = true }), GW.outcome(won, "a", {})
+	check(there.money == all and there.rep == 6 and there.recruit ~= nil and there.share == nil, "who fought has all of it", there.money)
+	check(away.money == math.floor(all / 4) and away.rep == 1 and away.recruit == nil and away.share == "away", "who knew and stayed away has a quarter", away.money)
+	check(untold.money == 0 and untold.rep == 0 and untold.share == "untold", "nobody is paid, or blamed, for a war they weren't told of", untold.money)
+	GW.finish(won, "b", "target")
+	check(GW.outcome(won, "a", { told = true }).money == 0 and GW.outcome(won, "a", {}).rep == 0, "lost: nothing for who stayed away, no blame for who never knew")
+end
 hall()
 first = talk(who[2].name)
 check(first ~= "" and (string.find(first, w2.b.guild.short, 1, true) ~= nil or string.find(first, "ground", 1, true) ~= nil), "they take it with you", first)
@@ -285,15 +298,34 @@ print("4. challenges left alone")
 S.leaveResidence(player)
 local c3 = challenge()
 fav = gd.favour
+local alert3 = Guilds.alertById(life, c3.told[player])
+check(string.find(alert3.text, "the win is theirs", 1, true) ~= nil, "it says what no answer means", alert3.text)
+local function points(g: any): number
+	return Guilds.record.points(life, g, life.year)
+end
+local mine0, theirs0, past0, pushed0 = points(def), points(c3.from), (GW.against(life, c3.from.id) or { l = 0 }).l, #env.pushed
 C.step(c3.till + 1)
-check(gd.favour == fav and string.find(Guilds.alertById(life, c3.told[player] or 0) and Guilds.alertById(life, c3.told[player]).text or "", "stopped waiting", 1, true) ~= nil, "nobody answers: it closes and says so, and costs nothing")
+check(alert3.expired and alert3.text == "Nobody answered. The win is theirs.", "nobody answers: the line is closed", alert3.text)
+local past = GW.against(life, c3.from.id)
+check(past and past.l == past0 + 1 and past.last == "l", "they have the win: a loss on your record against them", past and past.l)
+check(points(def) == mine0 - GWs.STANDING and points(c3.from) == theirs0 + GWs.STANDING and gd.favour == fav, "your guild's standing drops a little, theirs rises; nobody blames you alone", points(def) - mine0)
+local notices = {}
+for i = pushed0 + 1, #env.pushed do
+	local e = env.pushed[i].payload
+	if type(e) == "table" and e.toast then
+		table.insert(notices, e.toast)
+	end
+end
+check(#notices == 1 and string.find(notices[1], c3.from.short, 1, true) ~= nil and string.find(notices[1], "loses standing", 1, true) ~= nil, "said once, out loud", table.concat(notices, " / "))
+C.step(c3.till + 5)
+check(points(def) == mine0 - GWs.STANDING, "and once only")
 hall()
 first = talk(who[3].name)
 check(string.find(first, c3.from.short, 1, true) ~= nil, "but the hall noticed", first)
 S.leaveResidence(player)
 local c4 = challenge()
 local no = S.handlers.gdAct(player, session, { id = Guilds.alertById(life, c4.told[player]).id, no = true })
-check(no.ok and C.open == nil and gd.favour == fav, "NO: that's all it takes", no.error)
+check(no.ok and C.open == nil and gd.favour == fav and points(def) == mine0 - GWs.STANDING, "NO: that's all it takes, and it costs nothing", no.error)
 
 print("5. rising, and leaving")
 gd.favour = 40

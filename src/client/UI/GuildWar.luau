@@ -188,7 +188,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		-- (somebody picked a fight with you: yes or no)
 		local ch = d.challenge
 		if ch and not d.war then
-			head(tostring(ch.name) .. " wants a war", string.format("Waits %d min", math.max(1, math.ceil((ch.left or 60) / 60))))
+			head(tostring(ch.name) .. " wants a war", string.format("%d min to answer", math.max(1, math.ceil((ch.left or 60) / 60))))
 			Kit.row({ parent = list, order = nextOrder(), icon = crestOf(ch.id, 44), title = tostring(ch.name), sub = "Win: " .. Money.say(ch.money or 0) .. " and their Gates" })
 			row("Fight them", function()
 				act("gwAnswer", { accept = true }, true)
@@ -349,6 +349,9 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 			local bits = { o.line or "The war is over." }
 			if o.money and o.money ~= 0 then
 				table.insert(bits, (if o.money > 0 then "+" else "-") .. Money.say(math.abs(o.money)))
+			end
+			if o.share == "away" and o.won then
+				table.insert(bits, "a quarter of the prize: you weren't at the war")
 			end
 			if o.favour and o.favour ~= 0 then
 				table.insert(bits, string.format("%+d favour", o.favour))
