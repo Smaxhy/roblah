@@ -209,7 +209,7 @@ return function(S,Map,world,walking,canVisit)
  end
  -- its colours, its logo and its name; done again when the leader changes them
  local function dress(g,room)
-  local plan,color=room.plan,GuildLogo.color(g.logo)
+  local plan,color=room.plan,GuildLogo.cloth(g.logo)
   for _,t in plan.tinted do t.part.Color=color:Lerp(Color3.fromRGB(44,48,58),t.dark) end
   for _,v in room.model:GetDescendants() do if v.Name=="GuildLogoSign" then v:Destroy() end end
   for _,f in plan.flags do for _,face in f.faces do GuildLogo.on(f.part,face,g.logo,60) end end
@@ -252,7 +252,7 @@ return function(S,Map,world,walking,canVisit)
   local slot=1 while slots[slot] do slot+=1 end
   slots[slot]=true
   local level=GuildPlace.levelOf(g.book.deeds)
-  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.color(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower"),hunts=if g.npc then g.npc.specialty else nil})
+  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.cloth(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower"),hunts=if g.npc then g.npc.specialty else nil})
   local room={guild=g,kind=kind,slot=slot,level=level,plan=plan,model=plan.model,coming=0}
   -- (in that room, on their feet, as near as the prompt says)
   local function here(who,host,far)
