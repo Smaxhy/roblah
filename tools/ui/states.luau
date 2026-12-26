@@ -4477,6 +4477,11 @@ local STATES = {
 			h.wait(0.3)
 			h.assert(h.has("FriendTrip"), "the cover didn't come up")
 		end,
+		after = function(h)
+			pcall(function()
+				h.ui("FriendsPlay").trip(false) -- (or it lies over every state after this one)
+			end)
+		end,
 	},
 	{
 		name = "together-trade",

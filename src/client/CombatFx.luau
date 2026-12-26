@@ -3476,6 +3476,19 @@ function CombatFx.bossSummon(pos: Vector3, count: number?)
 	CombatFx.shakeAt(pos, 0.4, 90)
 end
 -- the boss is open to blows for a moment: its armour's cracks glow, a ring pulses at its feet
+-- a boss nothing reaches for `time` seconds: a pale light all round it, there from the first moment to
+-- the last and gone at once (client/HunterLive's bossGuard)
+function CombatFx.bossGuard(model: Instance, time: number)
+	local h = Instance.new("Highlight")
+	h.Name = "CombatFxGuard"
+	h.FillColor = Color3.fromRGB(196, 220, 255)
+	h.OutlineColor = WHITE
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.FillTransparency = 0.45
+	h.OutlineTransparency = 0
+	h.Parent = model
+	Debris:AddItem(h, time)
+end
 function CombatFx.bossOpen(pos: Vector3, time: number?, model: Instance?)
 	local gold = Color3.fromRGB(255, 214, 110)
 	local t = math.clamp(tonumber(time) or 2, 0.5, 5)

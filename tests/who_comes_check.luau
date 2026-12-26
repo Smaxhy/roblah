@@ -141,16 +141,28 @@ end
 People.setBring(life, 3, {})
 check(life.gd.bring == nil and names((enter())) == "", "Nobody, chosen again: nobody")
 
--- someone you are close to (the bonds' part fills this list)
-People.bonded = function()
-	return { { key = "bond:7", name = "Sora Yeo", rank = 3, class = "healer", role = "your closest friend", rel = 7 } }
+-- someone you are close to (Games/BitLeveling/Bonds fills this list)
+life.relations = life.relations or {}
+local was = table.clone(life.relations)
+table.insert(life.relations, { id = 9007, first = "Sora", last = "Yeo", kind = "friend", gender = "female", alive = true, age = 26, bond = 85, rank = 3, class = "healer" })
+table.insert(life.relations, { id = 9008, first = "Minho", last = "Gil", kind = "friend", gender = "male", alive = true, age = 26, bond = 5, rank = 3, class = "tank" })
+local bl = People.bringable(life, 3)
+local close, first, guildFirst = env.sim.pack.bonds.canBring(life, 3), nil, nil
+for i, m in bl.list do
+	first = first or (if m.key == "bond:9007" and m.name == "Sora Yeo" then i else nil)
+	guildFirst = guildFirst or (if m.part ~= "bond" then i else nil)
 end
-check(People.bringable(life, 3).list[1].key == "bond:7", "a person you are close to is first on the list")
-People.setBring(life, 3, { "bond:7" })
+check(first and guildFirst and first < guildFirst and bl.list[1].key == close[1].key, "a person you are close to comes before the guild's, the closest first", tostring(first) .. " " .. tostring(guildFirst))
+local stranger = false
+for _, m in bl.list do
+	stranger = stranger or m.key == "bond:9008"
+end
+check(not stranger, "somebody you hardly know isn't on it")
+People.setBring(life, 3, { "bond:9007" })
 local ib, bb2 = enter()
-check(names(ib) == "Sora Yeo" and bb2.allies[1].rel == 7, "and comes in when asked", names(ib))
-People.bonded = nil
+check(names(ib) == "Sora Yeo" and bb2.allies[1].rel == 9007 and ib.allies[1].ally and ib.allies[1].ally.rel == 9007, "and comes in when asked, still known as the one you're close to", names(ib))
 People.setBring(life, 3, {})
+life.relations = was
 
 print("4. a Gate another guild holds")
 life.gd.guild, life.gd.vice, life.career = "ironvale", nil, life.career

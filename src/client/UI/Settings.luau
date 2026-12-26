@@ -130,11 +130,15 @@ end
 -- A setting on one line: its name at the left, its choices at the right as one control with the
 -- picked part filled. Two choices called On and Off are a switch. Where the name and the choices
 -- don't fit side by side (a phone, four choices), the choices go under it.
-function Settings.choice(parent: Instance, order: number, label: string, options, current: string, onPick)
+-- `about`: what it does, in one line under its name.
+function Settings.choice(parent: Instance, order: number, label: string, options, current: string, onPick, about: string?)
 	local switch = #options == 2 and options[1].id == "on" and options[2].id == "off"
 	local width = 0
 	pcall(function()
 		width = (parent :: any).AbsoluteSize.X
+		if width <= 0 then
+			width = (parent :: any).Parent.AbsoluteSize.X -- (a part only just made)
+		end
 	end)
 	local room = if width > 0 then width else 360
 	local letters = 0
@@ -143,16 +147,25 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 	end
 	local controlW = if switch then 48 else math.max(#options * 56, letters * 9 + #options * 24)
 	local under = not switch and controlW + #label * 8 + 24 > room
-	local holder = new("Frame", { Name = "Setting", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if under then 66 else 40), LayoutOrder = order, ZIndex = 2, Parent = parent })
+	local holder = new("Frame", { Name = "Setting", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, (if under then 66 else 44) + (if about then 14 else 0)), LayoutOrder = order, ZIndex = 2, Parent = parent })
+	-- (one thin line under each, as under every row of the game)
+	new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 3), Size = UDim2.new(1, 0, 0, 1), ZIndex = 2, Parent = holder })
 	new("TextLabel", {
 		Name = "Label", BackgroundTransparency = 1, Text = label, TextWrapped = true, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(2, 0), Size = if under then UDim2.new(1, -4, 0, 26) else UDim2.new(1, -controlW - 16, 1, 0), ZIndex = 2, Parent = holder,
+		TextYAlignment = if about and not under then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center,
+		Position = UDim2.fromOffset(2, 0), Size = if under then UDim2.new(1, -4, 0, 24) elseif about then UDim2.new(1, -controlW - 16, 0.5, 0) else UDim2.new(1, -controlW - 16, 1, 0), ZIndex = 2, Parent = holder,
 	})
+	if about then
+		new("TextLabel", {
+			Name = "About", BackgroundTransparency = 1, Text = about, TextWrapped = true, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+			Position = if under then UDim2.fromOffset(2, 23) else UDim2.new(0, 2, 0.5, 1), Size = if under then UDim2.new(1, -4, 0, 15) else UDim2.new(1, -controlW - 16, 0.5, 0), ZIndex = 2, Parent = holder,
+		})
+	end
 	local picked = current
 	if switch then
 		-- (a press anywhere on the line turns it; the pad's focus lands on the line too)
-		local b = new("TextButton", { Name = "Choice_switch", AutoButtonColor = false, BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = holder })
-		local track = new("Frame", { Name = "Track", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0), Size = UDim2.fromOffset(46, 26), BorderSizePixel = 0, ZIndex = 3, Parent = b }, { Kit.round() })
+		local b = new("TextButton", { Name = "Choice_switch", AutoButtonColor = false, BackgroundTransparency = 1, Text = "", Size = UDim2.new(1, 12, 1, 0), Position = UDim2.fromOffset(-6, 0), ZIndex = 1, Parent = holder }, { Kit.corner(8) })
+		local track = new("Frame", { Name = "Track", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(46, 26), BorderSizePixel = 0, ZIndex = 3, Parent = b }, { Kit.round() })
 		local knob = new("Frame", { Name = "Knob", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(20, 20), BorderSizePixel = 0, ZIndex = 4, Parent = track }, { Kit.round() })
 		local function paint()
 			local on = picked == "on"
@@ -161,6 +174,7 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 			knob.BackgroundColor3 = if on then C.onAccent else C.text
 			knob.Position = if on then UDim2.new(1, -23, 0.5, 0) else UDim2.new(0, 3, 0.5, 0)
 		end
+		Kit.lit(b)
 		b.Activated:Connect(function()
 			picked = if picked == "on" then "off" else "on"
 			paint()
@@ -178,17 +192,25 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 	local function paint()
 		for id, b in buttons do
 			local on = id == picked
-			b.BackgroundColor3 = C.accent
+			-- (the same pick as in every row of parts: a raised face and your colour under the word)
+			b.BackgroundColor3 = C.panelHi:Lerp(C.strokeHi, 0.14)
 			b.BackgroundTransparency = if on then 0 else 1
-			b.TextColor3 = if on then C.onAccent else C.sub
+			b.TextColor3 = if on then C.text else C.sub
+			b.Mark.Visible = on
 		end
 	end
 	for i, opt in options do
 		local b = new("TextButton", {
 			Name = "Choice_" .. opt.id, AutoButtonColor = false, BorderSizePixel = 0, Text = opt.name, FontFace = F.uiBold, TextSize = 13,
 			Size = UDim2.new(1 / #options, 0, 1, 0), LayoutOrder = i, ZIndex = 3, Parent = row,
-		}, { Kit.corner(5) })
+		}, { Kit.corner(5), new("Frame", { Name = "Mark", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(18, 2), ZIndex = 4 }) })
 		buttons[opt.id] = b
+		b.MouseEnter:Connect(function()
+			b.TextColor3 = C.text
+		end)
+		b.MouseLeave:Connect(function()
+			b.TextColor3 = if opt.id == picked then C.text else C.sub
+		end)
 		b.Activated:Connect(function()
 			picked = opt.id
 			paint()
@@ -423,99 +445,32 @@ function Settings.nowPlaying(parent: Instance, order: number)
 end
 
 function Settings.open(ctx, layer: Instance)
-    local sheet=Sheets.open(layer,"Settings",nil,{tall=true,center=true})
-	local content = sheet.content
+	-- four short parts instead of one long list: how you play, the screen, the sound, and the rest
+	local sheet = Sheets.open(layer, "Settings", nil, { tall = true, center = true, tabs = true })
+	local list = sheet.content
 	local settings = (ctx.state.meta and ctx.state.meta.settings) or {}
 	local order = 0
 	local function nextOrder()
 		order += 1
 		return order
 	end
-
-	-- back to the title and the main menu (the life waits: Continue picks it up again)
-	if ctx.actions.toMainMenu then
-		Sheets.row(content, nextOrder(), { title = "Main menu", desc = "Back to the title screen. Your life waits for you.", accent = C.accent, onClick = function()
-			sheet.close()
-			task.delay(0.25, ctx.actions.toMainMenu)
-		end })
+	local pages: { [string]: any } = {}
+	local fill: { [string]: () -> () } = {}
+	local content: any = list
+	-- (a part is made the first time it is opened; all of them are as tall, so the window stays)
+	local function show(id: string)
+		for pid, page in pages do
+			page.Visible = pid == id
+		end
+		if not pages[id] then
+			local page = new("Frame", { Name = "Part_" .. id, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = 2, Parent = list }, { Kit.list(8), new("UISizeConstraint", { MinSize = Vector2.new(0, 330) }) })
+			pages[id] = page
+			content = page
+			fill[id]()
+		end
+		list.CanvasPosition = Vector2.zero
 	end
 
-	-- the keys and the camera (their own sheet)
-	Sheets.row(content, nextOrder(), { title = "Controls", desc = "Change your keys, shift lock, sprint and the camera.", accent = C.accentHi, onClick = function()
-		sheet.close()
-		task.delay(0.25, function()
-			Settings.openControls(ctx, layer)
-		end)
-	end })
-
-	Sheets.sectionTitle(content, "Sound", nextOrder())
-	Settings.choice(content, nextOrder(), "Music", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.music == false then "off" else "on", function(id)
-		ctx.actions.setSetting("music", id == "on")
-	end)
-	Settings.slider(content, nextOrder(), "Music volume", settings.musicVolume or 0.6, function(v)
-		ctx.actions.setSetting("musicVolume", v)
-	end)
-	Settings.nowPlaying(content, nextOrder())
-	Settings.slider(content, nextOrder(), "Effects volume", settings.sfxVolume or 0.8, function(v)
-		ctx.actions.setSetting("sfxVolume", v)
-	end)
-	Settings.slider(content, nextOrder(), "Button and menu sounds", settings.uiVolume or 0.7, function(v)
-		ctx.actions.setSetting("uiVolume", v)
-	end)
-
-	Sheets.sectionTitle(content, "Display", nextOrder())
-	Settings.choice(content, nextOrder(), "Interface size", {
-		{ id = "small", name = "Small" },
-		{ id = "auto", name = "Auto" },
-		{ id = "big", name = "Big" },
-		{ id = "huge", name = "Huge" },
-	}, settings.uiScale or "auto", function(id)
-		ctx.actions.setSetting("uiScale", id)
-	end)
-	-- (client/Graphics) Low cuts particles, lights, shadows, cloth, the far crowd and the camera's
-	-- shake and zoom, for laptops and phones; Auto measures the frame rate and picks
-	Settings.choice(content, nextOrder(), "Graphics", {
-		{ id = "auto", name = "Auto" },
-		{ id = "low", name = "Low" },
-		{ id = "medium", name = "Medium" },
-		{ id = "high", name = "High" },
-	}, settings.graphics or "auto", function(id)
-		ctx.actions.setSetting("graphics", id)
-	end)
-	Settings.choice(content, nextOrder(), "Screen shake and flashes", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.effects == false then "off" else "on", function(id)
-		ctx.actions.setSetting("effects", id == "on")
-	end)
-	-- (client/CrownAura) what S+ Hunters and Monarchs carry all the time: lit eyes, a low aura
-	Settings.choice(content, nextOrder(), "Auras", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.auras == false then "off" else "on", function(id)
-		ctx.actions.setSetting("auras", id == "on")
-	end)
-	-- (client/Notices) what comes up by itself: everything, what matters, or only danger. The rest
-	-- is on the News page
-	Settings.choice(content, nextOrder(), "Notices", { { id = "all", name = "All" }, { id = "important", name = "Important" }, { id = "quiet", name = "Quiet" } }, settings.notices or "important", function(id)
-		ctx.actions.setSetting("notices", id)
-	end)
-	-- (UI/FirstTips) one line, the first time you do something
-	Settings.choice(content, nextOrder(), "Tips the first time", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.tips == false then "off" else "on", function(id)
-		ctx.actions.setSetting("tips", id == "on")
-	end)
-	-- (UI/Motion) Reduced: no idle glows or pulses, no rolling numbers, ripples or sweeps, no
-	-- screen shake; things change at once. (Lite fight effects also shorten the menus' motion.)
-	Settings.choice(content, nextOrder(), "Motion", { { id = "full", name = "Full" }, { id = "reduced", name = "Reduced" } }, if settings.motion == "reduced" then "reduced" else "full", function(id)
-		ctx.actions.setSetting("motion", id)
-	end)
-	Settings.choice(content, nextOrder(), "3D fight effects", { { id = "full", name = "Full" }, { id = "lite", name = "Lite" }, { id = "flat", name = "Off" } }, settings.vfx or "full", function(id)
-		-- (v0.18) Lite: fewer particles and no flashing lights; Off: the flat fight screens
-		ctx.actions.setSetting("vfx", id)
-	end)
-	Settings.choice(content, nextOrder(), "Intro when you join", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, settings.intro or "short", function(id)
-		ctx.actions.setSetting("intro", id)
-	end)
-	-- Full: a Gate's fade and title, a short look at a boss. Short: name cards only (the camera is
-	-- never taken for a Gate or a boss) and fights only on the life screens. Off: none.
-	Settings.choice(content, nextOrder(), "Cutscenes", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, if settings.cutscenes == "fights" then "short" else (settings.cutscenes or "full"), function(id)
-		ctx.actions.setSetting("cutscenes", id)
-		Kit.cineLength = if id == "short" then "short" else "full"
-	end)
 	-- (BitLeveling) the live city's cutscenes and camera (client/Cinematics, client/PlayerCamera):
 	-- kept on Kit for the session, and offered to the server quietly (kept if it keeps them)
 	local function quietSave(key: string, value: any)
@@ -526,65 +481,160 @@ function Settings.open(ctx, layer: Instance)
 			end)
 		end)
 	end
-	Settings.choice(content, nextOrder(), "Camera shake", { { id = "full", name = "Full" }, { id = "gentle", name = "Gentle" }, { id = "off", name = "Off" } }, Kit.cameraShake or settings.camShake or "full", function(id)
-		Kit.cameraShake = id
-		Kit.shakeScale = ({ full = 1, gentle = 0.45, off = 0 })[id] or 1
-		quietSave("camShake", id)
-	end)
-	Kit.text({
-		Text = "Playing on " .. Layout.kind() .. ".",
-		FontFace = F.ui,
-		TextSize = 12,
-		TextColor3 = C.faint,
-		LayoutOrder = nextOrder(),
-		ZIndex = 2,
-		Parent = content,
-	})
-
-	Sheets.sectionTitle(content, "More", nextOrder())
-	local function link(name: string, text: string, desc: string, fn, accent: Color3?)
-		Sheets.row(content, nextOrder(), { title = text, desc = desc, accent = accent, onClick = function()
+	function fill.play()
+		-- the keys and the camera (their own sheet)
+		Sheets.row(content, nextOrder(), { title = "Controls", desc = "Change your keys, shift lock, sprint and the camera.", accent = C.accentHi, onClick = function()
 			sheet.close()
-			task.delay(0.25, fn)
+			task.delay(0.25, function()
+				Settings.openControls(ctx, layer)
+			end)
 		end })
-	end
-	link("Surnames", "Family name", "Roll for a family name. Rarer names carry a small trait.", function()
-		ctx.actions.openSurnames()
-	end)
-	if Theme.isHunter() then
-		link("HowTo", "How to play", "Six short cards.", function()
-			ctx.actions.openHowTo()
-		end, C.accent)
-	end
-	link("Guide", Theme.word("guide", "Guidebook"), if Theme.isHunter() then "What everything does: stats, fights, talents, gear, guilds." else "How to play, and what everything does: stats, fights, talents, gear, factions.", function()
-		ctx.actions.openGuide()
-	end, C.accent)
-	link("Tutorial", "Quick tour", "The tour of the screen again.", function()
-		ctx.actions.startTutorial()
-	end)
-	link("Intro", "Watch the intro", "The full opening again.", function()
-		ctx.actions.playIntro(true)
-	end)
-	if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
-		link("Store", "Store", if Theme.isHunter() then string.format("%s, boosts and looks.", (ctx.info and ctx.info.lunacy) or "Crystals") else "Lunacy, family-name rolls, boosts, passes and looks.", function()
-			ctx.actions.openStore()
+
+		-- (client/Notices) what comes up by itself: everything, what matters, or only danger. The rest
+		-- is on the News page
+		Settings.choice(content, nextOrder(), "Notices", { { id = "all", name = "All" }, { id = "important", name = "Important" }, { id = "quiet", name = "Quiet" } }, settings.notices or "important", function(id)
+			ctx.actions.setSetting("notices", id)
+		end, "What may pop up by itself.")
+		-- (UI/FirstTips) one line, the first time you do something
+		Settings.choice(content, nextOrder(), "Tips the first time", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.tips == false then "off" else "on", function(id)
+			ctx.actions.setSetting("tips", id == "on")
+		end, "One line the first time you do something.")
+		-- Full: a Gate's fade and title, a short look at a boss. Short: name cards only (the camera is
+		-- never taken for a Gate or a boss) and fights only on the life screens. Off: none.
+		Settings.choice(content, nextOrder(), "Cutscenes", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, if settings.cutscenes == "fights" then "short" else (settings.cutscenes or "full"), function(id)
+			ctx.actions.setSetting("cutscenes", id)
+			Kit.cineLength = if id == "short" then "short" else "full"
+		end, "Short: names only, the camera stays yours.")
+		Settings.choice(content, nextOrder(), "Intro when you join", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, settings.intro or "short", function(id)
+			ctx.actions.setSetting("intro", id)
 		end)
+		-- back to the title and the main menu (the life waits: Continue picks it up again)
+		if ctx.actions.toMainMenu then
+			Sheets.row(content, nextOrder(), { title = "Main menu", desc = "Back to the title screen. Your life waits for you.", accent = C.accent, onClick = function()
+				sheet.close()
+				task.delay(0.25, ctx.actions.toMainMenu)
+			end })
+		end
 	end
-	if ctx.state.isAdmin then
-		link("Admin", "Mod menu", "Start events, change today's event, edit any player's life, announce.", function()
-			ctx.actions.openAdmin()
-		end, C.crimson)
-	end
-	if ctx.info and ctx.info.fanWork then
+	function fill.screen()
+		Settings.choice(content, nextOrder(), "Interface size", {
+			{ id = "small", name = "Small" },
+			{ id = "auto", name = "Auto" },
+			{ id = "big", name = "Big" },
+			{ id = "huge", name = "Huge" },
+		}, settings.uiScale or "auto", function(id)
+			ctx.actions.setSetting("uiScale", id)
+		end)
+		-- (client/Graphics) Low cuts particles, lights, shadows, cloth, the far crowd and the camera's
+		-- shake and zoom, for laptops and phones; Auto measures the frame rate and picks
+		Settings.choice(content, nextOrder(), "Graphics", {
+			{ id = "auto", name = "Auto" },
+			{ id = "low", name = "Low" },
+			{ id = "medium", name = "Medium" },
+			{ id = "high", name = "High" },
+		}, settings.graphics or "auto", function(id)
+			ctx.actions.setSetting("graphics", id)
+		end, "Auto looks at how smooth it runs.")
+		Settings.choice(content, nextOrder(), "3D fight effects", { { id = "full", name = "Full" }, { id = "lite", name = "Lite" }, { id = "flat", name = "Off" } }, settings.vfx or "full", function(id)
+			-- (v0.18) Lite: fewer particles and no flashing lights; Off: the flat fight screens
+			ctx.actions.setSetting("vfx", id)
+		end, "Lite and Off are easier on an old phone.")
+		-- (client/CrownAura) what S+ Hunters and Monarchs carry all the time: lit eyes, a low aura
+		Settings.choice(content, nextOrder(), "Auras", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.auras == false then "off" else "on", function(id)
+			ctx.actions.setSetting("auras", id == "on")
+		end, "The light S+ Hunters and Monarchs carry.")
+		-- (UI/Motion) Reduced: no idle glows or pulses, no rolling numbers, ripples or sweeps, no
+		-- screen shake; things change at once. (Lite fight effects also shorten the menus' motion.)
+		Settings.choice(content, nextOrder(), "Motion", { { id = "full", name = "Full" }, { id = "reduced", name = "Reduced" } }, if settings.motion == "reduced" then "reduced" else "full", function(id)
+			ctx.actions.setSetting("motion", id)
+		end, "Reduced: no pulses, sweeps or shaking.")
+		Settings.choice(content, nextOrder(), "Screen shake and flashes", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.effects == false then "off" else "on", function(id)
+			ctx.actions.setSetting("effects", id == "on")
+		end)
+		Settings.choice(content, nextOrder(), "Camera shake", { { id = "full", name = "Full" }, { id = "gentle", name = "Gentle" }, { id = "off", name = "Off" } }, Kit.cameraShake or settings.camShake or "full", function(id)
+			Kit.cameraShake = id
+			Kit.shakeScale = ({ full = 1, gentle = 0.45, off = 0 })[id] or 1
+			quietSave("camShake", id)
+		end)
 		Kit.text({
-			Text = (ctx.info.meta and ctx.info.meta.fanNote) or "A fan game set in Project Moon's City. Not affiliated with or endorsed by Project Moon.",
-			FontFace = F.serifItalic,
+			Text = "Playing on " .. Layout.kind() .. ".",
+			FontFace = F.ui,
 			TextSize = 12,
 			TextColor3 = C.faint,
 			LayoutOrder = nextOrder(),
 			ZIndex = 2,
 			Parent = content,
 		})
+	end
+	function fill.sound()
+		Settings.choice(content, nextOrder(), "Music", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.music == false then "off" else "on", function(id)
+			ctx.actions.setSetting("music", id == "on")
+		end)
+		Settings.slider(content, nextOrder(), "Music volume", settings.musicVolume or 0.6, function(v)
+			ctx.actions.setSetting("musicVolume", v)
+		end)
+		Settings.nowPlaying(content, nextOrder())
+		Settings.slider(content, nextOrder(), "Effects volume", settings.sfxVolume or 0.8, function(v)
+			ctx.actions.setSetting("sfxVolume", v)
+		end)
+		Settings.slider(content, nextOrder(), "Button and menu sounds", settings.uiVolume or 0.7, function(v)
+			ctx.actions.setSetting("uiVolume", v)
+		end)
+	end
+	function fill.more()
+
+
+
+		local function link(name: string, text: string, desc: string, fn, accent: Color3?)
+			Sheets.row(content, nextOrder(), { title = text, desc = desc, accent = accent, onClick = function()
+				sheet.close()
+				task.delay(0.25, fn)
+			end })
+		end
+		link("Surnames", "Family name", "Roll for a family name. Rarer names carry a small trait.", function()
+			ctx.actions.openSurnames()
+		end)
+		if Theme.isHunter() then
+			link("HowTo", "How to play", "Six short cards.", function()
+				ctx.actions.openHowTo()
+			end, C.accent)
+		end
+		link("Guide", Theme.word("guide", "Guidebook"), if Theme.isHunter() then "What everything does: stats, fights, talents, gear, guilds." else "How to play, and what everything does: stats, fights, talents, gear, factions.", function()
+			ctx.actions.openGuide()
+		end, C.accent)
+		link("Tutorial", "Quick tour", "The tour of the screen again.", function()
+			ctx.actions.startTutorial()
+		end)
+		link("Intro", "Watch the intro", "The full opening again.", function()
+			ctx.actions.playIntro(true)
+		end)
+		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
+			link("Store", "Store", if Theme.isHunter() then string.format("%s, boosts and looks.", (ctx.info and ctx.info.lunacy) or "Crystals") else "Lunacy, family-name rolls, boosts, passes and looks.", function()
+				ctx.actions.openStore()
+			end)
+		end
+		if ctx.state.isAdmin then
+			link("Admin", "Mod menu", "Start events, change today's event, edit any player's life, announce.", function()
+				ctx.actions.openAdmin()
+			end, C.crimson)
+		end
+		if ctx.info and ctx.info.fanWork then
+			Kit.text({
+				Text = (ctx.info.meta and ctx.info.meta.fanNote) or "A fan game set in Project Moon's City. Not affiliated with or endorsed by Project Moon.",
+				FontFace = F.serifItalic,
+				TextSize = 12,
+				TextColor3 = C.faint,
+				LayoutOrder = nextOrder(),
+				ZIndex = 2,
+				Parent = content,
+			})
+		end
+	end
+	local tabs = Kit.tabs({ name = "SettingsTabs", parent = sheet.tabRow or list, size = UDim2.fromScale(1, 1), at = "play", items = { { "play", "PLAY" }, { "screen", "SCREEN" }, { "sound", "SOUND" }, { "more", "MORE" } }, onPick = show })
+	show("play")
+	sheet.setTab = function(id: string)
+		tabs.set(id)
+		show(id)
 	end
 	return sheet
 end
