@@ -29,27 +29,24 @@ local function entryCard(parent: Instance, order: number, e)
 	local color = if e.color then Theme.rgb(e.color) else C.stroke
 	local card = new("Frame", {
 		Name = "Entry",
-		BackgroundColor3 = C.panelLo,
+		BackgroundColor3 = C.panelHi,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.corner(3), Kit.padding(9, 12, 10, 16), Kit.list(3) })
-	Kit.stroke(C.stroke, 1, 0.5).Parent = card
-	local edgeLayer = new("Folder", { Parent = card })
-	new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(-9, 1), Size = UDim2.fromOffset(3, 16), ZIndex = 2, Parent = edgeLayer })
-	local titleText = string.upper(Format.escape(e.title or ""))
+	}, { Kit.corner(8), Kit.padding(11, 14, 12, 14), Kit.list(4) })
+	local titleText = Format.escape(e.title or "")
 	if e.tag then
 		titleText ..= "   " .. Format.color(string.upper(Format.escape(e.tag)), if e.color then color else C.faint)
 	end
-	Kit.text({ Text = titleText, FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = card })
+	Kit.text({ Text = titleText, FontFace = F.title, TextSize = 16, LayoutOrder = 1, ZIndex = 2, Parent = card })
 	if e.sub then
 		Kit.text({ Text = Format.escape(e.sub), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = card })
 	end
 	if e.text and e.text ~= "" then
-		Kit.text({ Text = Format.escape(e.text), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 2, Parent = card })
+		Kit.text({ Text = Format.escape(e.text), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 2, Parent = card })
 	end
 	return card
 end
@@ -57,26 +54,15 @@ end
 function Guide.open(ctx, layer: Instance, startSection: string?)
 	-- (what the pack calls it: the Hunter style's is the Guide)
 	local book = Theme.word("guide", "Guidebook")
-	local sheet = Sheets.open(layer, book)
+	local sheet = Sheets.open(layer, book, nil, { tall = true, center = true, tabs = true, maxWidth = 720 })
 	local content = sheet.content
-	local tabs = new("ScrollingFrame", {
-		Name = "Tabs",
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 34),
-		CanvasSize = UDim2.new(0, 0, 0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.X,
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 0,
-		LayoutOrder = 1,
-		ZIndex = 2,
-		Parent = content,
-	}, { Kit.list(6, Enum.FillDirection.Horizontal) })
+	-- (its parts stand in the head, under its line, as in every other window)
+	local tabs = Kit.tabs({ parent = sheet.tabRow or content, name = "GuideTabs", order = 1, zIndex = 3, size = if sheet.tabRow then UDim2.fromScale(1, 1) else nil })
 	local search: any = new("TextBox", {
 		Name = "Search",
 		BackgroundColor3 = C.panelLo,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 40),
 		Text = "",
 		PlaceholderText = "Search the " .. string.lower(book),
 		PlaceholderColor3 = C.faint,
@@ -88,7 +74,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 		LayoutOrder = 2,
 		ZIndex = 2,
 		Parent = content,
-	}, { Kit.corner(3), Kit.padding(0, 10, 0, 10), Kit.stroke(C.stroke, 1, 0.3) })
+	}, { Kit.corner(8), Kit.padding(0, 12, 0, 12), Kit.stroke(C.strokeHi, 1, 0.8) })
 	local body = new("Frame", {
 		Name = "Page",
 		BackgroundTransparency = 1,
@@ -101,12 +87,11 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 
 	local guide = nil
 	local current = startSection
-	local buttons = {}
 
 	local function showSection(id: string?)
 		clear(body)
 		if not guide then
-			Kit.text({ Text = "Opening the " .. string.lower(book) .. "...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = body })
+			Kit.text({ Text = "Opening the " .. string.lower(book) .. "...", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = body })
 			return
 		end
 		local sec = guide.sections[1]
@@ -116,12 +101,9 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 			end
 		end
 		current = sec.id
-		for key, b in buttons do
-			b.BackgroundColor3 = if key == current then C.accent else C.panelHi
-			b.TextColor3 = if key == current then C.onAccent else C.sub
-		end
+		tabs.set(sec.id)
 		if sec.intro then
-			Kit.text({ Text = Format.escape(sec.intro), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
+			Kit.text({ Text = Format.escape(sec.intro), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		end
 		for i, e in sec.entries do
 			entryCard(body, i, e)
@@ -170,15 +152,11 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 			return
 		end
 		guide = g
-		for i, s in g.sections do
-			local b = Kit.button({ text = s.name, style = "secondary", size = UDim2.new(0, 0, 1, 0), order = i, textSize = 13, zIndex = 2, onClick = function()
+		for _, s in g.sections do
+			tabs.add(s.id, string.upper(s.name), function(id)
 				search.Text = ""
-				showSection(s.id)
-			end })
-			b.AutomaticSize = Enum.AutomaticSize.X
-			Kit.padding(0, 12, 0, 12).Parent = b
-			b.Parent = tabs
-			buttons[s.id] = b
+				showSection(id)
+			end)
 		end
 		showSection(current)
 	end)
