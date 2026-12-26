@@ -1389,7 +1389,7 @@ function Dungeon.install(L: any)
 		return seen
 	end
 	local function entrance(inst: any, id: string?, kind: string?, mid: boolean): (string, number, boolean)
-		local way = Entrances.pick(id, kind, inst.theme, inst.id)
+		local way = Entrances.pick(id, kind, inst.theme, inst.id, mid)
 		local seen = knows(inst, id or kind or "boss")
 		return way, Entrances.seconds(way, seen, mid), seen
 	end

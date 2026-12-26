@@ -1215,7 +1215,7 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 						local far = R * ring[1] * (0.88 + rnd() * 0.24)
 						local size = (0.5 + R * 0.17) * ring[3] * (0.6 + rnd() * 0.8)
 						local wide = clamp(size * (B.narrow or 1) * (0.6 + rnd() * 0.45), 0.35, 1.9)
-						local tall = clamp(size * 1.2 * B.tall * (0.6 + rnd() * 0.75), 0.5, 4.4)
+						local tall = clamp(size * 1.2 * B.tall * (0.6 + rnd() * 0.75), 0.5, 4.4) * (o.tall or 1)
 						local thick = clamp(size * B.thick, 0.22, 2.2)
 						local lean = rad(90 - 62 * B.stand + (rnd() - 0.5) * 24) -- (from upright, outward)
 						local t0 = far / R * 0.16 + rnd() * 0.03

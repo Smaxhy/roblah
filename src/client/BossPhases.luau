@@ -37,8 +37,9 @@ local function with(a: any, b: any): any
 	return o
 end
 
-local ROAR = { Torso = rx(13), Body = rx(9), Head = rx(16), Jaw = rx(38), ArmR = rx(-14) * rz(46), ArmL = rx(-14) * rz(-46), WingR = rz(46), WingL = rz(-46) }
-local SHUT = { Torso = rx(-34), Body = rx(-10), Head = rx(-28), ArmR = rx(56) * rz(-24), ArmL = rx(56) * rz(24), WingR = rz(-40), WingL = rz(40) }
+local ROAR = require((script.Parent :: any).BossSet).ROAR
+-- (shut in on itself, and its face still at you, from under its brow)
+local SHUT = { Torso = rx(-30), Body = rx(-10), Head = rx(20), Jaw = rx(10), ArmR = rx(56) * rz(-24), ArmL = rx(56) * rz(24), WingR = rz(-40), WingL = rz(40) }
 
 -- a piece that stays on its body till it falls
 local function keep(C: any, joint: string, size: Vector3, off: CFrame, color: Color3, mat: any, class: string?): any
@@ -82,19 +83,40 @@ local function burst(C: any, t: number, f: (() -> ())?)
 		end
 	end)
 end
--- two shots and home: near and shut in on itself; then the whole of it as it opens
+-- its face, shut in on itself, close, and the room going out round it; then the whole of it, thrown open,
+-- with what it has become written beside it; and home
+local LEN, HOME = 3.0, 0.7
 local function film(C: any, turnAt: number, s: number?)
 	local k = s or 1
-	C:shot(turnAt, C:out(0.9, 0.36 * k, 0.3), C:out(0.72, 0.28 * k, 0.36), C:p(0, 0, 0.6), C:p(0, 0, 0.66), { ease = "smooth", fov = { 48, 42 } })
-	C:shot(2.6 - 0.7 - turnAt, C:out(1.12, -0.26 * k, 0.07), C:out(1.25, -0.2 * k, 0.12), C:p(0, 0, 0.56), C:p(0, 0, 0.6), { ease = "outExpo", fov = { 58, 64 }, roll = { 2 * k, 0 } })
-	C:finish(turnAt + 0.1, { back = 0.7 })
+	C:frame(turnAt, { what = "face", yaw = 20 * k, up = -0.2, fill = 0.5 }, { what = "face", up = -0.14, fill = 0.8 }, { ease = "smooth", fov = { 44, 36 }, roll = { -4 * k, 2 * k } })
+	C:frame(LEN - HOME - turnAt, { what = "whole", yaw = -34 * k, up = -0.36, fill = 1.05, off = 0.3 }, { what = "whole", up = -0.3, fill = 0.8, off = 0.42 }, { ease = "outExpo", fov = { 46, 54 }, roll = { 5 * k, 0 } })
+	C:finish(turnAt + 0.12, { plain = true, back = HOME })
+	C:pose(LEN - HOME - 0.55, LEN - HOME - 0.2, require((script.Parent :: any).BossSet).GLARE, "inOut")
+	C:pose(LEN - 0.55, LEN - 0.05, {}, "inOut")
+	C:still(turnAt - 0.05, LEN - 0.4)
+	C:at(turnAt, function()
+		C.alive01, C.flare = true, 1
+	end)
+	C:at(LEN - 0.45, function()
+		C.alive01 = nil
+	end)
+end
+-- (its own light goes down with it, and comes up with it)
+local function hush(C: any, turnAt: number)
+	local prev = C.each
+	C.each = function(t: number, dt: number)
+		C:lights(if t < turnAt then math.max(0.12, 1 - t / 0.35) else 0.12 + 0.88 * clamp01((t - turnAt) / 0.25))
+		if prev then
+			prev(t, dt)
+		end
+	end
 end
 local function heat(C: any, t0: number, tint: Color3)
 	C.P.grade = function(t: number)
 		t /= (C.P.scaled or 1)
 		local a = clamp01(t / 0.3)
 		local b = clamp01((t - t0) / 0.6)
-		return { bri = -0.05 * a * (1 - b), sat = -0.3 * a * (1 - b), con = 0.05 + 0.12 * a * (1 - b * 0.5), tint = WHITE:Lerp(tint, 0.25 * b * (1 - clamp01((t - 1.9) / 0.6))) }
+		return { bri = -0.05 * a * (1 - b), sat = -0.3 * a * (1 - b), con = 0.05 + 0.12 * a * (1 - b * 0.5), tint = WHITE:Lerp(tint, 0.25 * b * (1 - clamp01((t - LEN + HOME) / 0.6))) }
 	end
 end
 
@@ -107,10 +129,10 @@ W.shed = function(C)
 		color, mat = host.Color, host.Material
 	end)
 	C:pose(0, 0.3, SHUT, "out")
-	C:pose(0.3, T - 0.06, { Torso = rx(-40), Body = rx(-12), Head = rx(-32), ArmR = rx(66) * rz(-30), ArmL = rx(66) * rz(30), WingR = rz(-46), WingL = rz(46) }, "in")
+	C:pose(0.3, T - 0.06, { Torso = rx(-38), Body = rx(-12), Head = rx(28), Jaw = rx(16), ArmR = rx(66) * rz(-30), ArmL = rx(66) * rz(30), WingR = rz(-46), WingL = rz(46) }, "in")
 	C:pose(T - 0.06, T + 0.1, ROAR, "out")
-	C:pose(2.0, 2.4, {}, "smooth")
 	film(C, T)
+	hush(C, T)
 	heat(C, T, C.hue)
 	C:at(0.35, function()
 		C:sound("earth.crack", C.foot)
@@ -137,14 +159,14 @@ end
 -- IT GROWS. Horns out of its back, one after another, as long as you are
 W.horns = function(C)
 	local H, T = C.H, 1.0
-	C:pose(0, 0.35, with(SHUT, { Torso = rx(-52), Head = rx(-10) }), "out")
+	C:pose(0, 0.35, with(SHUT, { Torso = rx(-46), Head = rx(30) }), "out")
 	for i = 0, 2 do
-		C:pose(0.35 + i * 0.2, 0.45 + i * 0.2, with(SHUT, { Torso = rx(-46) * ry(if i % 2 == 0 then 12 else -12), Head = rx(-4) }), "out")
-		C:pose(0.45 + i * 0.2, 0.55 + i * 0.2, with(SHUT, { Torso = rx(-52), Head = rx(-10) }), "in")
+		C:pose(0.35 + i * 0.2, 0.45 + i * 0.2, with(SHUT, { Torso = rx(-38) * ry(if i % 2 == 0 then 12 else -12), Head = rx(34) }), "out")
+		C:pose(0.45 + i * 0.2, 0.55 + i * 0.2, with(SHUT, { Torso = rx(-46), Head = rx(30) }), "in")
 	end
 	C:pose(T - 0.06, T + 0.12, ROAR, "out")
-	C:pose(2.0, 2.4, {}, "smooth")
 	film(C, T, -1)
+	hush(C, T)
 	heat(C, T, C.hue)
 	local host = (C:joint("Torso") or C:joint("Body") or C:joint("Head"))
 	local size = host and host.Part1.Size or V(H * 0.3, H * 0.3, H * 0.2)
@@ -171,8 +193,8 @@ W.blaze = function(C)
 	C:pose(0, 0.4, { Torso = rx(8), Head = rx(10), ArmR = rx(172) * rz(8), ArmL = rx(150) * rz(-14), WingR = rz(40), WingL = rz(-40), Body = rx(14) }, "out")
 	C:pose(T - 0.14, T, { Torso = rx(-46), Head = rx(-4), ArmR = rx(62), ArmL = rx(62), WingR = rz(-30), WingL = rz(30), Body = rx(-16) }, "in")
 	C:pose(T + 0.35, T + 0.75, ROAR, "out")
-	C:pose(2.0, 2.4, {}, "smooth")
 	film(C, T)
+	hush(C, T)
 	heat(C, T, C.hue)
 	C:at(0.05, function()
 		C:fx("gather", C:p(0.15, 0, 1), 0.7, { R = H * 0.35 })
@@ -202,11 +224,11 @@ end
 -- ANOTHER WEAPON. It puts its hand into the floor, and there was a blade down there
 W.blade = function(C)
 	local H, T = C.H, 1.15
-	C:pose(0, 0.3, { Torso = rx(-50), Head = rx(-12), ArmR = rx(66) * rz(4), ArmL = rx(-10) * rz(-30), LegR = rx(10), LegL = rx(-10) }, "out")
-	C:pose(0.35, T - 0.12, { Torso = rx(-34), Head = rx(-2), ArmR = rx(84) * rz(4), ArmL = rx(-20) * rz(-40) }, "in")
+	C:pose(0, 0.3, { Torso = rx(-46), Head = rx(28), ArmR = rx(66) * rz(4), ArmL = rx(-10) * rz(-30), LegR = rx(10), LegL = rx(-10) }, "out")
+	C:pose(0.35, T - 0.12, { Torso = rx(-34), Head = rx(24), ArmR = rx(84) * rz(4), ArmL = rx(-20) * rz(-40) }, "in")
 	C:pose(T - 0.12, T + 0.1, { Torso = rx(10) * ry(-14), Head = rx(8), ArmR = rx(176) * rz(16), ArmL = rx(-16) * rz(-44) }, "out")
-	C:pose(1.9, 2.4, {}, "smooth")
 	film(C, T)
+	hush(C, T)
 	heat(C, T, C.hue)
 	local arm = C:joint("ArmR")
 	local size = arm and arm.Part1.Size or V(H * 0.12, H * 0.4, H * 0.12)
@@ -252,10 +274,7 @@ W.dark = function(C)
 	C:still(0.4, T)
 	C:pose(T - 0.3, T - 0.1, { Torso = rx(-8), Head = rx(4) }, "out")
 	C:pose(T, T + 0.14, ROAR, "out")
-	C:pose(2.0, 2.4, {}, "smooth")
-	C:shot(T, C:out(0.85, 0.12, 0.62), C:out(0.58, 0.06, 0.7), C:p(0, 0, 0.78), C:p(0, 0, 0.82), { ease = "linear", fov = { 44, 38 } })
-	C:shot(1.9 - T, C:out(1.15, -0.2, 0.08), C:out(1.3, -0.16, 0.12), C:p(0, 0, 0.56), C:p(0, 0, 0.6), { ease = "outExpo", fov = { 60, 66 }, roll = { 3, 0 } })
-	C:finish(T + 0.1, { back = 0.7 })
+	film(C, T)
 	C.each = function(t: number)
 		C:lights(if t < T then math.max(0, 1 - t / 0.25) else 1)
 		C:eyes(if t < T - 0.35 and t > 0.3 then 0 else 1)

@@ -1843,6 +1843,7 @@ function Harness.boot(dev, opts)
 		errors = errors,
 		pushes = pushes,
 		kicked = kicked,
+		saved = savedProfiles, -- (every save by its key, as the store holds it)
 		callbacks = callbacks,
 		service = service,
 		userIds = userIds,
