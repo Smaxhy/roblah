@@ -194,7 +194,8 @@ local function play(s: any): any
 		env.tick(0.05)
 		for i = stamped, #env.serverLog.all do
 			local e = env.serverLog.all[i]
-			if e.fx == "play" or e.fx == "ability" then
+			-- (a friend who fights beside you says things too)
+			if (e.fx == "play" or e.fx == "ability") and (e.id or e.ability) == row.id then
 				table.insert(beats, { t = t, d = e })
 			end
 		end

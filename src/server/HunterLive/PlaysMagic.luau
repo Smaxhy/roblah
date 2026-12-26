@@ -346,7 +346,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 					own = own or k.friend ~= nil
 				end
 				if not own then
-					lay({ friend = self(c) }) -- (nobody chosen: it is yours)
+					-- (nobody chosen: whoever needs it most)
+					local f, me = chosen(c, ab.range), self(c)
+					lay({ friend = if f and need(f) >= need(me) then f else me })
 				end
 			end
 			-- (all of them go to one place: where the most of them stand, or to you if you aim at yourself)

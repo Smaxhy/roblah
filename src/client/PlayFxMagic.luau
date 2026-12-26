@@ -107,6 +107,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			p.CFrame = F(at - V(0, k * 0.6, 0)) * spin
 		end)
 	end
+	-- a bite: what works several times a second leaves two short cuts and a few sparks. (A whole blow drawn
+	-- as often hid the thing that did it)
+	local function nip(I: any, at: Vector3, k: number?)
+		local P = K.lookOf(I)
+		local size = k or 1
+		X.sparks(P, at + V(0, 0.8, 0), 2.4 * size, { n = 5 })
+		for i = 1, 2 do
+			local way = round(rnd() * 6) * 1.7 * size
+			local up = V(0, (rnd() - 0.2) * 1.6 * size, 0)
+			X.line(P, at + V(0, 0.8, 0) + way + up, at + V(0, 0.6, 0) - way - up, 0.5 * size, 0.1, 0.2, { fold = true, t0 = (i - 1) * 0.05, color = I.pal.glow, color1 = I.pal.core })
+		end
+	end
 	-- round whoever does it
 	local function self_(r: number, k: number)
 		return function(_d: any, I: any, P: any, B: any)
@@ -278,11 +290,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		eat = function(d, I)
 			local P = K.lookOf(I)
 			for i, at in I.targets do
-				-- (bites: many and small. A whole blow drawn three times a second hid what does it)
 				if i <= 3 then
-					local from = at + V(0, 1.2, 0) + round(rnd() * 6) * 1.6
-					X.sparks(P, at + V(0, 0.8, 0), 2.4, { n = 6 })
-					X.line(P, from, at + V(0, 0.2, 0) - (from - at) * 0.4, 0.5, 0.1, 0.2, { fold = true, color = I.pal.glow, color1 = I.pal.core })
+					nip(I, at)
 				end
 			end
 			for i, at in I.healed do
@@ -654,14 +663,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local parts = {}
 			local pts = I.targets
 			if d.form == "wall" then
-				local B = K.body(I, 1)
-				local _ = B
 				for i, p in pts do
 					local q = pts[i + 1] or pts[i - 1] or p + I.dir
 					local along = K.flat(q - p)
 					local side = V(-along.Z, 0, along.X)
 					local g = floorOf(I, p)
-					for j, x in { { 0, 6.6, 2.1 }, { 0.8, 4.6, 1.6 }, { -0.8, 3.6, 1.5 } } do
+					for j, x in { { 0, 8.4, 2.7 }, { 0.9, 6, 2.1 }, { -0.9, 4.6, 1.9 } } do
 						local h = x[2] * (0.88 + rnd() * 0.24)
 						local cf = stood(g + side * x[1] + along * (j - 2) * 0.5, h, side * x[1] * 0.35 + along * (rnd() - 0.5) * 0.3, rnd() * 6)
 						local s = T.made(I, V(x[3], h, x[3] * 0.8), cf * F(0, -h, 0), left, if j == 1 then "spire" else "slabA")
@@ -698,21 +705,33 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end,
 		bite = function(_d, I)
 			for i, at in I.targets do
-				if i <= 3 then
-					T.small(I, at)
+				if i <= 4 then
+					nip(I, at, 1.2)
 				end
 			end
 		end,
 		fall = function(d, I)
-			T.drop(d.n, nil, 0.25)
+			-- (the wall tips over, stone by stone, away from you)
+			local h = T.held(d, "lie")
 			local P = K.lookOf(I)
-			for i, p in I.targets do
-				if i % 3 == 1 then
-					X.dust(P, p, 4, { n = 6 })
-					T.small(I, p)
+			local mid = I.targets[math.ceil(#I.targets / 2)] or I.at
+			local over = K.flat(mid - I.caster())
+			if h then
+				for i, p in h.parts do
+					local foot = p.CFrame * F(0, -p.Size.Y / 2, 0)
+					local lean = CFrame.fromAxisAngle(V(over.Z, 0, -over.X), 1.35)
+					K.tween(p, 0.3, { CFrame = F(foot.Position) * lean * (foot - foot.Position) * F(0, p.Size.Y / 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (i % 5) * 0.02)
 				end
 			end
-			T.land(I, I.targets[math.ceil(#I.targets / 2)] or I.at, I.radius + 2, 0.8)
+			T.drop(d.n, "lie", 0.9)
+			X.later(0.3, function()
+				for i, p in I.targets do
+					if i % 3 == 1 then
+						X.dust(P, p + over * 3, 4, { n = 6 })
+					end
+				end
+				T.land(I, mid + over * 3, I.radius + 2, 0.7)
+			end)
 		end,
 	}
 	BODY.paint = {
@@ -808,7 +827,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			X.later(0.26, function()
 				X.petals(P, I.to, 1.8, 3, { rise = 3, life = 0.7 })
 			end)
-			T.small(I, I.at)
+			nip(I, I.at, 1.4)
 		end,
 		split = function(_d, I)
 			local P = K.lookOf(I)
@@ -879,7 +898,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			K.landSound(I, I.to, 0.5)
 		end,
 	}
-	BODY.bond = { tie = self_(3, 0.7), step = hand(1), pull = hand(1.1) }
+	BODY.bond = { tie = hand(1), step = hand(1), pull = hand(1.1) }
 
 	-- ══ garden: rings of it, one more each time it grows ══════════════════════
 	-- what grows: { gem, its size, how far it leans out, how many in the first ring }
