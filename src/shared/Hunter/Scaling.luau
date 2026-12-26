@@ -515,7 +515,7 @@ end
 -- boss: x what a boss of the Gate's rank has. angry: the one left, once the other is down.
 Scaling.RED_FOREST = {
 	above = { hp = 2.6, dmg = 2.77, boss = 2.83 },
-	crowd = { hp = 0.7, dmg = 0.08, head = 2 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
+	crowd = { hp = 0.7, dmg = 0.08, head = 2.15 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
 	hp = { 1.5, 1.5, 1.37, 1.37, 1.38, 1.38 }, dmg = { 1.43, 1.43, 1.92, 1.7, 2.73, 3.54 },
 	minutes = { 12, 12.5, 13, 13.5, 14, 15 },
 	boss = { hp = { 0.19, 0.199, 0.257, 0.319, 0.395, 0.58 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
@@ -534,12 +534,12 @@ Scaling.RED_FOREST = {
 			gap = { 1.2, 1.2, 1.35, 1.17, 1.2, 1.18 }, even = { 0.95, 1.2, 1, 1.31, 1.1, 1.07 },
 		},
 		normal = {
-			warn = 12, mend = 0.02, spark = 0.25, boss = 1.15, head = { 4.9, 7.4, 9.9 },
-			gap = { 1.3, 1.3, 1.3, 1.17, 1.28, 1.27 }, even = { 1, 1.15, 1, 1.27, 1.1, 1.07 },
+			warn = 12, mend = 0.02, spark = 0.25, boss = 1.15, head = { 4.9, 7.4, 10.1 },
+			gap = { 1.32, 1.28, 1.31, 1.16, 1.275, 1.26 }, even = { 1, 1.15, 1, 1.27, 1.1, 1.07 },
 		},
 		crisis = {
 			warn = 9, mend = 0.015, spark = 0.2, boss = 1.1, head = { 4.7, 7.2, 9.7 },
-			gap = { 1.11, 1.09, 1.04, 1.09, 1.28, 1.272 }, even = { 1.17, 1.15, 1.11, 1.19, 1.1, 1.13 },
+			gap = { 1.11, 1.08, 1.04, 1.09, 1.28, 1.265 }, even = { 1.17, 1.15, 1.11, 1.19, 1.1, 1.13 },
 		},
 	},
 }
