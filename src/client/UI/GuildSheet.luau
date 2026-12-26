@@ -42,11 +42,6 @@ local TIER_COLORS = {
 	major = Theme.tint.violet,
 	top = Theme.tint.gold,
 }
-local CITY = {
-	seoul_gangnam = "Seoul · Gangnam", seoul_mapo = "Seoul · Mapo", seoul_guro = "Seoul · Guro", incheon = "Incheon", busan = "Busan",
-	gwangju = "Gwangju", daegu = "Daegu", jeju = "Jeju", tokyo = "Tokyo", us_west = "Los Angeles", new_york = "New York",
-	beijing = "Beijing", mumbai = "Mumbai",
-}
 local TIERS = { { "top", "TOP GUILDS" }, { "major", "MAJOR GUILDS" }, { "mid", "MID-SIZE GUILDS" }, { "small", "SMALL GUILDS" } }
 local WHERE = { { "all", "EVERYWHERE" }, { "here", "YOUR CITY" }, { "country", "THE COUNTRY" }, { "abroad", "ABROAD" } }
 local OUTCOMES = {
@@ -178,7 +173,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.text({ Text = capital(g.name), FontFace = F.title, TextSize = 22, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.25), LayoutOrder = 1, Parent = words })
 		local tags = GuildUi.buttonRow(words, 2)
 		GuildUi.pill(tags, g.tierName, TIER_COLORS[g.tier] or C.accent, 1)
-		GuildUi.pill(tags, CITY[g.home] or g.home, C.sub, 2)
+		GuildUi.pill(tags, GuildPage.city(g), C.sub, 2)
 		GuildUi.pill(tags, string.format("%d members", g.members or 0), C.sub, 3)
 		Kit.text({ Text = '"' .. tostring(g.motto) .. '"', FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, Parent = words })
 		-- your place in it
@@ -252,8 +247,15 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				opts.openAuction("city")
 			end)
 		end
+		if opts.route then
+			-- (its wars are fought in the city)
+			GuildUi.button(row, "Guild war", "secondary", 3, function()
+				GuildSheet.close();
+				(require(script.Parent:WaitForChild("GuildWar")) :: any).open(gui, call, opts.toast or function() end)
+			end)
+		end
 		local leave
-		leave = GuildUi.button(row, "Leave the guild", "ghost", 3, function()
+		leave = GuildUi.button(row, "Leave the guild", "ghost", 4, function()
 			if not leaveArmed then
 				leaveArmed = true
 				leave.Text = "PRESS AGAIN TO LEAVE"
@@ -329,15 +331,25 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		badge.Position = UDim2.new(1, -4, 0, 4)
 		badge.Parent = t
 		new("TextLabel", { Name = "Short", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 14), Size = UDim2.new(1, -8, 0, 16), Text = tostring(g.short or g.name), TextScaled = true, FontFace = F.uiBold, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45), Parent = t }, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
-		local line = CITY[g.home] or tostring(g.home or "")
+		-- (its place in the world and where it is: the streets it looks after, or its city)
+		local at = GuildPage.streets(g) or GuildPage.city(g)
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 31), Size = UDim2.new(1, -8, 0, 28), Text = (if g.place then "No. " .. g.place .. " · " else "") .. string.gsub(at, "^%l", string.upper), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Parent = t })
+		-- (what it is to you, in a word: only when there is one)
+		local word, tone = nil, C.faint
 		if g.mine then
-			line = "YOURS"
-		elseif g.canApply then line = "CAN APPLY"
+			word, tone = "Yours", color
+		elseif g.tie == "rival" then
+			word, tone = "Rival", Theme.tint.red
+		elseif g.tie == "friend" then
+			word, tone = "Friend", GuildUi.GREEN
+		elseif g.canApply then
+			word, tone = "Can apply", C.accentHi
 		elseif g.known and #g.known > 0 then
-			line = string.format("%d you know", #g.known)
+			word, tone = string.format("%d you know", #g.known), GuildUi.GREEN
 		end
-		-- (its city at a size you can read, on two lines when it needs them)
-		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 31), Size = UDim2.new(1, -8, 0, 24), Text = string.upper(line), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.display, TextSize = 12, TextColor3 = if g.mine then color elseif g.known and #g.known > 0 then GuildUi.GREEN else C.faint, Parent = t })
+		if word then
+			new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -6), Size = UDim2.new(1, -8, 0, 16), Text = string.upper(word), FontFace = F.display, TextSize = 12, TextColor3 = tone, Parent = t })
+		end
 		if (g.sRanks or 0) > 0 then
 			new("TextLabel", { Name = "SRank", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.rankColors[6], Text = if g.sRanks == 1 then "S" else tostring(g.sRanks) .. "×S", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 12, Parent = t }, { Kit.corner(5), Kit.padding(0, 4, 0, 4) })
 		end
@@ -408,7 +420,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end)
 		local W = math.min(guiW * 0.94, 980) - 48
 		local cellW = math.floor((W - (cols - 1) * 8) / cols)
-		local cellH = if narrow then 124 else 134
+		local cellH = if narrow then 134 else 146
 		local order = 10
 		local shown = 0
 		for _, t in TIERS do
@@ -491,7 +503,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		badge.Parent = tags
 		GuildUi.pill(tags, tostring(g.tierName), TIER_COLORS[g.tier] or C.accent, 1)
 		-- (a phone's head has room for the city, not its district: SEOUL, not SEOUL · GANGNAM)
-		local city = CITY[g.home] or tostring(g.home)
+		local city = GuildPage.city(g)
 		GuildUi.pill(tags, if narrow then (string.match(city, "^(.-)%s*·") or city) else city, Color3.new(1, 1, 1), 2)
 		if not narrow then
 			GuildUi.pill(tags, string.format("%s members", tostring(g.members or 0)), Color3.new(1, 1, 1), 3)
@@ -513,7 +525,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			GuildUi.pill(buttons, "Your guild", color, 1)
 		elseif g.canApply then
 			local sending=false
-			GuildUi.button(buttons, "Apply", "primary", 1, function()
+			Kit.button({ name = "Btn_apply", text = "Apply to " .. tostring(g.short), style = "primary", size = UDim2.new(1, 0, 0, 44), textSize = 15, order = 1, parent = buttons, onClick = function()
 				task.spawn(function()
 					if sending then return end
                     sending=true
@@ -533,7 +545,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 						if open==frame and paged==id then showPage(id) end
 					end
 				end)
-			end)
+			end })
 		elseif g.why then
 			Kit.text({ Name = "Why", Text = g.why, FontFace = F.uiMedium, TextSize = 12, TextColor3 = GuildUi.AMBER, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 1, Parent = buttons })
 		end

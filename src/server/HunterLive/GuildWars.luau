@@ -19,12 +19,15 @@
 	            the attackers.
 	  RECRUITS  a rival Hunter won in a war joins every member's roster (life.gw.roster) and
 	            walks into their Gates beside them (server/HunterLive/Dungeon: GW.raidAllies).
+	  MEMBERS   somebody in a guild of the world (life.gd.guild) and in no player's guild fights in
+	            that guild's wars: beside its own people when a rival's challenge is taken up
+	            (server/HunterLive/GuildChallenge), and on its points when a player guild attacks it.
 	  PEACE     either leader can offer terms (a truce, tribute, a surrender) from the screen.
 	  AFTER     every member's life gets the outcome (Games/BitLeveling/GuildWars.applyOutcome:
 	            the season's score, money, standing, territory and Gate rights, a recruit or a
 	            loss), the city gets the news, and the field clears.
 
-	Handlers: gwState, gwDeclare, gwRespond, gwPeace, gwGo. Pushes { guildWar = view } to both
+	Handlers: gwState, gwDeclare, gwRespond, gwAnswer, gwPeace, gwGo. Pushes { guildWar = view } to both
 	sides about once a second, and { guildWar = view, over = outcome } at the end.
 
 		GuildWars.install(L) -> GuildWars
@@ -59,11 +62,24 @@ local function pairKey(a: any, b: any): string
 	return tostring(a) .. "|" .. tostring(b)
 end
 
+-- whose wars a player fights in: their player guild's on this server, or else the guild of the world
+-- they are in (its id)
+local function guildOf(player: Player): any
+	local g = L.S.cityGuild and L.S.cityGuild(player)
+	if g then
+		return g
+	end
+	local ok, life = pcall(L.lifeOf, L.S.sessions[player])
+	local id = ok and life and life.gd and life.gd.guild
+	return if id and Guilds and Guilds.byId[id] then id else nil
+end
 local function sideOf(war: any, player: Player): string?
-	for _, s in { "a", "b" } do
-		local side = war[s]
-		if side.kind == "player" and L.S.cityGuild and L.S.cityGuild(player) == side.key then
-			return s
+	local key = guildOf(player)
+	if key ~= nil then
+		for _, s in { "a", "b" } do
+			if war[s].key == key then
+				return s
+			end
 		end
 	end
 	return nil
@@ -80,8 +96,15 @@ function GuildWars.warOf(key: any): any?
 end
 
 local function membersOf(side: any): { Player }
-	if side.kind ~= "player" then
-		return {}
+	if type(side.key) == "string" then
+		-- (a guild of the world: its members who are on this server)
+		local out = {}
+		for p in L.S.sessions do
+			if guildOf(p) == side.key then
+				table.insert(out, p)
+			end
+		end
+		return out
 	end
 	local ok, list = pcall(L.S.cityGuildMembers, side.key)
 	return if ok and list then list else {}
@@ -162,7 +185,7 @@ end
 local function sideSpot(war: any, side: string): Vector3
 	local npc = war.b.kind == "npc"
 	local angle = if npc then -math.pi / 2 elseif side == "a" then math.pi else 0
-	local radius = if npc then 34 else 44
+	local radius = if npc then (if side == "b" then 12 else 34) else 44
 	angle += (math.random() - 0.5) * 0.3
 	local Map = L.Map
 	if Map and Map.standSpot then
@@ -230,7 +253,7 @@ local function hurtersOf(war: any)
 		if life == nil then
 			return true -- (an NPC ally of the war: its blows have no life behind them)
 		end
-		for _, s in { "a", "b" } do
+		for _, s in if war.b.kind == "npc" then { "a" } else { "a", "b" } do
 			for _, p in membersOf(war[s]) do
 				local session = L.S.sessions[p]
 				local ok, l = pcall(L.lifeOf, session)
@@ -455,6 +478,12 @@ local function allies(war: any)
 			table.insert(team, Folk.hired({ id = r.id, name = r.name, class = r.class, rank = r.rank, logo = war.a.logo, short = war.a.name }))
 		end
 	end
+	-- (a guild of the world sends its own)
+	if war.a.house then
+		for _, who in Folk.team(war.a.house, rank, want - #team) do
+			table.insert(team, who)
+		end
+	end
 	if #team < want then
 		local own = nil
 		for _, p in membersOf(war.a) do
@@ -531,7 +560,7 @@ local function endWar(war: any, winner: string?, why: string?)
 					pcall(L.progress.count, p, session, "warWins", 1)
 				end
 				-- (and fifteen deeds for the guild, once: server/HunterLive/Residences)
-				if o.won and not told and L.S.guildDeed then
+				if o.won and not told and L.S.guildDeed and type(war[s].key) ~= "string" then
 					told = true
 					pcall(L.S.guildDeed, p, 15)
 				end
@@ -558,7 +587,9 @@ local function endWar(war: any, winner: string?, why: string?)
 				local life = session and session.profile.Data.life
 				tested = tested or (life and life.tested == true)
 			end
-			if war[s].kind == "player" and not tested then
+			if war[s].house and not tested then
+				real = true
+			elseif war[s].kind == "player" and not tested then
 				real = true
 				pcall(L.S.World.war, war[s].key, (war.score[s] or 0) + (if winner == s then 100 else 0), if winner == s then "won" elseif winner == "draw" then "draw" else "lost", war.id .. s)
 			end
@@ -574,6 +605,9 @@ GuildWars.endWar = endWar
 
 -- ── each step ──
 function GuildWars.step(now: number)
+	if GuildWars.challenge then
+		GuildWars.challenge.step(now)
+	end
 	for i = #GuildWars.wars, 1, -1 do
 		local war = GuildWars.wars[i]
 		if war.state == "declared" then
@@ -723,22 +757,49 @@ function GuildWars.step(now: number)
 end
 
 -- ── handlers ──
-local function guildOf(player: Player): any
-	return L.S.cityGuild and L.S.cityGuild(player)
+-- a war begins (at once against a guild of the world; a player guild's leader is asked first)
+function GuildWars.start(a: any, b: any, now: number): any
+	serial += 1
+	local war = GW.new({ id = serial, a = a, b = b, now = now })
+	war.foes, war.friends = {}, {}
+	table.insert(GuildWars.wars, war)
+	news(GW.news("declared", war))
+	if war.state == "live" then
+		goLive(war, now)
+	end
+	return war
 end
 local function sideFor(g: any): any
+	if type(g) == "string" then
+		local def = Guilds.byId[g]
+		return { kind = "player", house = def, key = g, name = def.name, logo = Guilds.people.logo(def) }
+	end
 	return { kind = "player", key = g, name = (L.S.cityGuildName and L.S.cityGuildName(g)) or "A guild", logo = g.logo }
 end
 
 function GuildWars.install(l: any)
 	L = l
+	L.keyOf, L.sideFor = guildOf, sideFor
 	local S = L.S
+	GuildWars.challenge = (require(script.Parent:WaitForChild("GuildChallenge")) :: any).new(GuildWars, L)
 	local handlers = S.handlers
 
 	function handlers.gwState(player: Player, session: any)
 		local g = guildOf(player)
 		local life = L.lifeOf(session)
-		local out: any = { ok = true, season = GW.seasonOf(), guild = g and S.cityGuildName(g), logo = g and g.logo, leader = g ~= nil and g.owner == player }
+		local house = type(g) == "string"
+		local out: any = { ok = true, season = GW.seasonOf(), leader = g ~= nil and not house and g.owner == player }
+		if house then
+			-- (a guild of the world: its master decides its wars; a challenge is any member's to take)
+			local def = Guilds.byId[g]
+			out.guild, out.logo, out.house = def.name, Guilds.people.logo(def), def.short
+		elseif g then
+			out.guild, out.logo = S.cityGuildName(g), g.logo
+		end
+		local c = GuildWars.challenge and GuildWars.challenge.of(player)
+		if c then
+			out.challenge = { id = c.from.id, name = c.from.short, money = GW.prize(c.from.tier), left = math.max(0, math.ceil(c.till - os.clock())) }
+		end
 		local war = g and GuildWars.warOf(g)
 		if war then
 			out.war = GW.view(war, sideOf(war, player), os.clock())
@@ -748,8 +809,14 @@ function GuildWars.install(l: any)
 		local board = S.World and S.World.board()
 		out.board = board and { rows = board.rows, here = board.here } or nil
 		out.rivals = {}
+		-- (what they'd come at you with, what a win gives, and how it went the last times)
+		local yours = if g then topRank({ a = sideFor(g) }, "a") else L.rankOf(session)
 		for _, rg in GW.rivalsFor() do
-			table.insert(out.rivals, { id = rg.id, name = rg.name, short = rg.short, tier = rg.tier, master = rg.master and rg.master.name, rank = GW.waveRank(rg.tier, L.rankOf(session)), busy = GuildWars.warOf(rg.id) ~= nil })
+			table.insert(out.rivals, {
+				id = rg.id, name = rg.name, short = rg.short, tier = rg.tier, master = rg.master and rg.master.name,
+				rank = GW.waveRank(rg.tier, yours), masterRank = GW.masterRank(rg.tier, yours),
+				money = GW.prize(rg.tier), home = rg.home, past = GW.against(life, rg.id), busy = GuildWars.warOf(rg.id) ~= nil,
+			})
 		end
 		out.guilds = {}
 		for _, og in (S.cityGuilds and S.cityGuilds()) or {} do
@@ -779,6 +846,8 @@ function GuildWars.install(l: any)
 		local g = guildOf(player)
 		if not g then
 			return { ok = false, error = "Join or make a guild first (Home / Guild)." }
+		elseif type(g) == "string" then
+			return { ok = false, error = "Your guild's master decides its wars." }
 		end
 		local rival: any = nil
 		if type(payload) == "table" and type(payload.rival) == "string" and Guilds and Guilds.byId[payload.rival] and table.find(GW.QUARTER, payload.rival) then
@@ -811,14 +880,8 @@ function GuildWars.install(l: any)
 		if not life then
 			return { ok = false, error = "Start a life first." }
 		end
-		serial += 1
-		local war = GW.new({ id = serial, a = sideFor(g), b = rival, now = now })
-		war.foes, war.friends = {}, {}
-		table.insert(GuildWars.wars, war)
-		news(GW.news("declared", war))
-		if war.state == "live" then
-			goLive(war, now)
-		else
+		local war = GuildWars.start(sideFor(g), rival, now)
+		if war.state ~= "live" then
 			-- (the other leader is asked)
 			local other = rival.key.owner
 			if other then
@@ -850,13 +913,19 @@ function GuildWars.install(l: any)
 		return { ok = true, war = GW.view(war, "b", os.clock()) }
 	end
 
+	-- a rival's challenge, from the war screen (the ALERTS page answers through gdAct)
+	function handlers.gwAnswer(player: Player, _session: any, payload: any)
+		local C = GuildWars.challenge
+		return if C then C.answer(player, nil, type(payload) == "table" and payload.accept == true) else { ok = false, error = "Nobody is waiting." }
+	end
+
 	function handlers.gwPeace(player: Player, _session: any, payload: any)
 		local g = guildOf(player)
 		local war = g and GuildWars.warOf(g)
 		if not war or war.state ~= "live" then
 			return { ok = false, error = "Your guild isn't at war." }
 		end
-		if g.owner ~= player then
+		if type(g) == "string" or g.owner ~= player then
 			return { ok = false, error = "Only your guild leader can offer peace." }
 		end
 		local term = type(payload) == "table" and payload.term or "truce"
@@ -895,7 +964,7 @@ function GuildWars.install(l: any)
 	Players.PlayerRemoving:Connect(function(p)
 		local g = guildOf(p)
 		local war = g and GuildWars.warOf(g)
-		if war and g.owner == p and war.state == "live" then
+		if war and type(g) ~= "string" and g.owner == p and war.state == "live" then
 			endWar(war, if war.a.key == g then "b" else "a", "left")
 		end
 	end)

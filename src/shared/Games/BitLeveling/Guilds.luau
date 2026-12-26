@@ -670,8 +670,9 @@ G.SETTINGS = {
 	{ id = "auction", name = "Licence auctions" },
 	{ id = "warn", name = "Red Gates and breaks" },
 	{ id = "other", name = "Other guilds' Gates" },
+	{ id = "war", name = "Rivals who want a war" },
 }
-local SETTING_OF = { guild = "guild", roster = "roster", contract = "contract", auction = "auction", outbid = "auction", won = "auction", lost = "auction", red = "warn", ["break"] = "warn", near = "warn", owned = "other", licence = nil, invite = nil, live = nil }
+local SETTING_OF = { guild = "guild", roster = "roster", contract = "contract", auction = "auction", outbid = "auction", won = "auction", lost = "auction", red = "warn", ["break"] = "warn", near = "warn", owned = "other", challenge = "war", licence = nil, invite = nil, live = nil }
 local PRIORITY = { licence = 100, invite = 95, guild = 90, red = 86, ["break"] = 84, contract = 70, roster = 60, auction = 50, owned = 30, near = 20 }
 
 local function compact(inc: any): any
@@ -2449,6 +2450,8 @@ function G.view(sim: any, life: any): any
 		c.known = known[g.id]
 		c.gates = seen[g.id]
 		c.trend = G.repTrend(g, life.year, 6)
+		c.place = G.record.place(life, g)
+		c.tie = G.people.tie(def, g)
 		table.insert(dir, c)
 	end
 	table.sort(dir, function(a, b)
@@ -2470,7 +2473,7 @@ function G.view(sim: any, life: any): any
 			id = a.id, kind = a.kind, title = a.title, text = a.text, tone = a.tone, action = a.action, done = a.done == true, read = a.read == true,
 			year = a.year, rank = a.rank, gateKind = a.gateKind, owner = a.owner, odd = a.odd, expired = a.expired,
 			access = a.access and { ok = a.access.ok, route = a.access.route, label = a.access.label, how = a.access.how } or nil,
-			live = a.live,
+			live = a.live, guild = a.guild,
 		})
 	end
 	local lots = {}

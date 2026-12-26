@@ -37,13 +37,40 @@ local function make(class: string, props: any, par: Instance?): any
 	return v
 end
 
+local LETTER = { "E", "D", "C", "B", "A", "S" }
+local function guildDef(id: any): any
+	local ok, Guilds = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
+	end)
+	return if ok then Guilds.byId[id] else nil
+end
+-- how your wars with them went, in a word or two (GuildWars.against)
+local function pastOf(p: any): (string, Color3)
+	if type(p) ~= "table" then
+		return "First war", C.sub
+	end
+	local bits = {}
+	for _, k in { { "w", "won" }, { "l", "lost" }, { "d", "even" } } do
+		if (p[k[1]] or 0) > 0 then
+			table.insert(bits, string.format("%d %s", p[k[1]], k[2]))
+		end
+	end
+	return table.concat(bits, ", "), if p.last == "w" then Theme.tint.green elseif p.last == "l" then red else C.sub
+end
+
+local function crestOf(id: any, size: number): any
+	local ok, art = pcall(function()
+		return (require(script.Parent:WaitForChild("GuildUi")) :: any).crest(guildDef(id), size)
+	end)
+	return if ok then art else nil
+end
+
 -- a side's logo: a player guild's own, or the crest of one of the city's guilds
 local function crest(side: any, size: number, parent: Instance, at: UDim2)
 	local art: any = nil
 	if side.npc then
 		pcall(function()
-			local Guilds = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
-			art = (require(script.Parent:WaitForChild("GuildUi")) :: any).crest(Guilds.byId[side.npc], size)
+			art = (require(script.Parent:WaitForChild("GuildUi")) :: any).crest(guildDef(side.npc), size)
 		end)
 	end
 	art = art or GuildLogo.draw(nil, side.logo, { size = size })
@@ -79,6 +106,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		w0.close()
 	end
 	local busy = false
+	local picked: string? = nil -- (the rival you're looking at: its button is under it)
 	local paint
 	local function act(name: string, payload: any?, closeAfter: boolean?)
 		if busy then
@@ -112,8 +140,8 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		end, style)
 		return b
 	end
-	paint = function()
-		local d = call("gwState", {})
+	paint = function(had: any?)
+		local d = had or call("gwState", {})
 		if not panel.Parent then
 			return
 		end
@@ -152,6 +180,18 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		if not d.guild then
 			row("You need a guild to go to war. Make or join one: Map, then Home and guild.")
 			return
+		end
+		-- (somebody picked a fight with you: yes or no)
+		local ch = d.challenge
+		if ch and not d.war then
+			head(tostring(ch.name) .. " wants a war", string.format("Waits %d min", math.max(1, math.ceil((ch.left or 60) / 60))))
+			Kit.row({ parent = list, order = nextOrder(), icon = crestOf(ch.id, 44), title = tostring(ch.name), sub = "Win: " .. Money.say(ch.money or 0) .. " and their streets' Gates" })
+			row("Fight them", function()
+				act("gwAnswer", { accept = true }, true)
+			end, "danger")
+			row("No", function()
+				act("gwAnswer", { accept = false })
+			end)
 		end
 		local w = d.war
 		if w and w.state == "declared" then
@@ -194,17 +234,49 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				end
 			end
 		else
-			if not d.leader then
+			if d.house then
+				if not ch then
+					row(string.format("%s's master decides its wars. When a rival wants one, it's in your Alerts, and here. You fight beside your guild's own people.", tostring(d.house)))
+				end
+				head("The Guild Quarter")
+				for _, r in d.rivals or {} do
+					local past, tone = pastOf(r.past)
+					local own = r.short == d.house
+					local line = Kit.row({ parent = list, order = nextOrder(), icon = crestOf(r.id, 44), title = tostring(r.short), sub = string.format("%s-rank Hunters, led by %s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master")), value = if own or r.busy then nil else past, valueColor = tone, valueWidth = 96 })
+					if own then
+						Kit.status(line, "Your guild", "good")
+					elseif r.busy then
+						Kit.status(line, "At war", "sub")
+					end
+				end
+			elseif not d.leader then
 				row("Only your guild leader can declare a war. When your guild fights, it shows here.")
 			else
 				head("Declare war", "Guild Quarter")
 				for _, r in d.rivals or {} do
+					-- (who they are, what they'd send, what beating them gives, how it went before)
+					local name = tostring(r.short or r.name)
+					local art = crestOf(r.id, 44)
+					local past, tone = pastOf(r.past)
+					local lines = { string.format("%s-rank Hunters, led by %s%s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master"), if r.masterRank then " (" .. (LETTER[r.masterRank] or "S") .. ")" else "") }
+					if r.money then
+						table.insert(lines, "Win: " .. Money.say(r.money) .. " and their streets' Gates")
+					end
+					local open_ = picked == r.id and not r.busy
+					local line = Kit.row({
+						parent = list, name = "Rival_" .. tostring(r.id), order = nextOrder(), icon = art, title = name, sub = table.concat(lines, "\n"), height = 74, selected = open_,
+						value = if r.busy then nil else past, valueColor = tone, valueWidth = 96,
+						onClick = if r.busy then nil else function()
+							picked = if open_ then nil else r.id
+							paint(d)
+						end,
+					})
 					if r.busy then
-						Kit.status(Kit.row({ parent = list, order = nextOrder(), title = r.short }), "At war", "sub")
-					else
-						confirm(string.format("%s (%s), %s", r.short or r.name, string.upper(string.sub(r.tier or "", 1, 1)) .. string.sub(r.tier or "", 2), if r.master then "led by " .. tostring(r.master) else "no master yet"), function()
+						Kit.status(line, "At war", "sub")
+					elseif open_ then
+						row("Declare war on " .. name, function()
 							act("gwDeclare", { rival = r.id }, true)
-						end)
+						end, "danger")
 					end
 				end
 				if #(d.guilds or {}) > 0 then

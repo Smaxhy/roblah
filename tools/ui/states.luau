@@ -4407,15 +4407,17 @@ local STATES = {
 	},
 	{
 		name = "guild-war-declare",
-		note = "The leader picks a rival: the Guild Quarter's six NPC guilds (tier, master), and the server's other player guilds.",
+		note = "The leader picks a rival: the Guild Quarter's six guilds (crest, its Hunters and master, what a win gives, how it went before), and the server's other player guilds.",
 		pack = "BitLeveling",
 		run = function(h)
 			local gui = overlay(h)
 			local function call(name: string)
 				if name == "gwState" then
 					local rivals = {}
-					for _, r in { { "skyforge", "Skyforge", "top", "Taegyun Seok" }, { "azure_tide", "Azure Tide", "major", "?" }, { "ironvale", "Ironvale", "top", "Seungwoo Baek" }, { "silver_lynx", "Silver Lynx", "major", "?" }, { "morning_star", "Morning Star", "mid", "?" }, { "crimson_kite", "Crimson Kite", "mid", "?" } } do
-						table.insert(rivals, { id = r[1], short = r[2], name = "the " .. r[2] .. " Guild", tier = r[3], master = r[4], busy = r[1] == "ironvale" })
+					local GW = h.require(h.sharedRoot.Games.BitLeveling.GuildWars)
+					local past = { ironvale = { w = 1, l = 0, d = 0, last = "w" }, morning_star = { w = 2, l = 1, d = 0, last = "w" }, crimson_kite = { w = 0, l = 1, d = 0, last = "l" } }
+					for _, g in GW.rivalsFor() do
+						table.insert(rivals, { id = g.id, short = g.short, name = g.name, tier = g.tier, master = g.master.name, rank = GW.waveRank(g.tier, 4), masterRank = GW.masterRank(g.tier, 4), money = GW.prize(g.tier), home = g.home, past = past[g.id], busy = g.id == "ironvale" })
 					end
 					return { ok = true, guild = "Amber Falcons", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(5), leader = true, season = { id = 12, name = "Season 12" }, record = { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }, rivals = rivals, guilds = { { id = 2, name = "Winter Bells", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(9) } }, terms = {} }
 				end
@@ -4424,6 +4426,9 @@ local STATES = {
 			h.ui("GuildWar").open(gui, call, function() end)
 			h.wait(0.5)
 			h.assert(h.has("GuildWar"), "the guild war screen didn't open")
+			h.assert(h.press("Rival_morning_star"), "no Morning Star on the list")
+			h.wait(0.3)
+			h.assert(h.findText("Declare war on Morning Star") ~= nil, "picking a rival doesn't give the button")
 		end,
 	},
 	{

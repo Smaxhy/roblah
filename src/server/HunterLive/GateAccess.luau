@@ -106,7 +106,14 @@ function GateAccess.install(S: any): any
 		return list
 	end
 
+	local function wars(): any
+		local W = S.HunterLive and S.HunterLive.guildWars
+		return W and W.challenge
+	end
 	local function view(player: Player?, life: any): any
+		if wars() then
+			wars().tidy(life)
+		end
 		local v = G.view(sim, life)
 		local live = {}
 		for _, lot in liveView() do
@@ -233,6 +240,17 @@ function GateAccess.install(S: any): any
 			return { ok = false, error = "Bad request." }
 		end
 		local a = G.alertById(life, id)
+		-- a rival's challenge: yes or no (server/HunterLive/GuildChallenge)
+		if a and a.kind == "challenge" then
+			local W = wars()
+			local r = if W then W.answer(player, a, payload.no ~= true) else { ok = false, error = "They stopped waiting." }
+			if not r.ok then
+				return { ok = false, error = r.error, guilds = view(player, life) }
+			end
+			local res = respond(player, session, nil)
+			res.toast = r.toast
+			return res
+		end
 		-- a live Gate's alert: go to it (the live city's part)
 		if a and a.live and GA.goLive then
 			return GA.goLive(player, session, a, payload.bring == true)
