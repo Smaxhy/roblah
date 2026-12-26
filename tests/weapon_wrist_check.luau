@@ -118,6 +118,7 @@ local DT = 1 / 60
 local MELEE = { swing = true, slam = true, claw = true, bite = true, horn = true, lunge = true, peck = true, sting = true }
 local bad, moved, worst, out = {}, {}, {}, {}
 local blows = 0
+local jumps: { any } = {}
 local function placed(model: any, d: any): any
 	local all = {}
 	local root = model.PrimaryPart
@@ -145,11 +146,62 @@ for _, row in rows do
 		r.phase, r.seed = 1, 7
 		local root = model.PrimaryPart
 		local t = 100
+		-- (how far each blade turns from one frame to the next, as it is seen: against the body, not the arm
+		-- that swings it. One that takes the other way round, or is dropped back in one frame, is a jump)
+		local chain: { [string]: { any } } = {}
+		for _, side in { "R", "L" } do
+			local list, m = {}, r.joints["Hand" .. side]
+			while m do
+				table.insert(list, 1, m)
+				local up = nil
+				for _, x in r.joints do
+					if x.Part1 == m.Part0 then
+						up = x
+					end
+				end
+				m = up
+			end
+			chain[side] = list
+		end
+		local last: { [string]: any } = {}
+		local phase = ""
 		local function step(n: number)
-			for _ = 1, n do
+			for i = 1, n do
 				t += DT
 				NOW = t
 				MonsterAnim.animate(r, DT, t)
+				for _, side in { "R", "L" } do
+					local m = row.d.points["Tip" .. side] and r.joints["Hand" .. side]
+					if m then
+						local now = CF.identity
+						for _, x in chain[side] do
+							now = now * x.C0 * x.Transform * x.C1:Inverse()
+						end
+						now = now.Rotation
+						if last[side] then
+							-- (the blade's own line, and for one with an edge the side that cuts)
+							local hand = m.Part1
+							local dir = (hand["Tip" .. side].CFrame.Position - m.C1.Position).Unit
+							local e = nil
+							for _, q in { "Edge", "Edges", "Hook" } do
+								local a = hand:FindFirstChild(q .. side)
+								if a then
+									e = a.CFrame.Position - m.C1.Position
+									e = (e - dir * e:Dot(dir)).Unit
+								end
+							end
+							local a1, a2 = last[side] * dir, now * dir
+							local line = math.acos(math.clamp(a1:Dot(a2), -1, 1))
+							local roll = 0
+							if e then
+								roll = math.acos(math.clamp((last[side] * e):Dot(now * e), -1, 1))
+							end
+							local turn = math.max(line, roll)
+							table.insert(jumps, { turn = turn, phase = phase, what = string.format("%s %s Hand%s, %s frame %d: line %.2f edge %.2f", row.id, style, side, phase, i, line, roll) })
+						end
+						last[side] = now
+					end
+				end
 			end
 		end
 		local function still(when: string)
@@ -163,8 +215,10 @@ for _, row in rows do
 				end
 			end
 		end
+		phase = "rest"
 		step(10)
 		still("before")
+		phase = "wind"
 		if style == "great" then
 			-- (a boss's own, told by the moment it lands)
 			model:SetAttribute("BossWind", 0.9)
@@ -173,7 +227,9 @@ for _, row in rows do
 			-- (and here the one who plays stands before it)
 			local reach = row.reach * 0.8
 			ME.PrimaryPart = { Position = V3.new(root.CFrame.Position.X + reach * 0.2, root.CFrame.Position.Y - root.Size.Y / 2 - r.hip + 2.6, root.CFrame.Position.Z - reach) }
-			step(54)
+			step(44)
+			phase = "blow"
+			step(10)
 			ME.PrimaryPart = nil
 		else
 			model:SetAttribute("BlowTime", 0.45)
@@ -181,6 +237,7 @@ for _, row in rows do
 			step(27)
 			model:SetAttribute("Charging", nil)
 			model:SetAttribute("BlowOut", (model:GetAttribute("BlowOut") or 0) + 1)
+			phase = "blow"
 			local heavy = r.gait == "stomp" or r.gait == "golem"
 			step(math.max(1, math.floor(0.15 * (if heavy then 0.75 else 0.55) / DT + 0.5)))
 		end
@@ -217,6 +274,7 @@ for _, row in rows do
 			local at = base:PointToObjectSpace(V3.new(root.CFrame.Position.X, floor, root.CFrame.Position.Z - far)) / s
 			out[row.id] = { with = with, without = placed(model, row.d), who = { at.X, at.Y, at.Z }, s = s }
 		end
+		phase = "after"
 		step(60)
 		still("after")
 	end
@@ -224,6 +282,25 @@ end
 check(#rows > 0, "some designs have a wrist")
 check(#bad == 0, string.format("in %d blows the blade points at whoever is struck, and gets there before the fist", blows), bad)
 check(#moved == 0, "at rest, before a blow and after it, the weapon lies as it was modelled", moved)
+-- (a frame is a sixtieth. Raised: a third of a radian at most. The blow itself takes a tenth of a second for half a
+-- circle, and the arm lies back in about as long as that again, the blade with it)
+local MOST = { rest = 0.05, wind = 0.4, after = 0.7, blow = 1 }
+local jumped, seen = {}, {}
+table.sort(jumps, function(a, b)
+	return a.turn > b.turn
+end)
+for _, j in jumps do
+	if j.turn > MOST[j.phase] then
+		table.insert(jumped, j.what)
+	end
+end
+check(#jumped == 0, string.format("no blade jumps from one frame to the next (%d times)", #jumped), jumped)
+for _, j in jumps do
+	seen[j.phase] = (seen[j.phase] or 0) + 1
+	if seen[j.phase] <= 4 then
+		print("          " .. j.what)
+	end
+end
 table.sort(worst, function(a, b)
 	return a.deg > b.deg
 end)
