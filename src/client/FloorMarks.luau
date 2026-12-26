@@ -51,7 +51,7 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 	-- until the front has passed
 	local deep = color:Lerp(BLACK, 0.72)
 	local lines: { any } = {}
-	local BASE = { Rim = 0, Front = 0.1, Shade = 0.3, Fill = 0.45 }
+	local BASE = { Rim = 0, Front = 0.1, Shade = 0.15, Fill = 0.45 }
 	local function strand(role: string, w: number, bent: boolean): any
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		a.Parent, b.Parent = anchor, anchor
@@ -59,7 +59,7 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		beam.Name = role
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.FaceCamera = true
-		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, if dark then 0 else 0.2, if dark then 1 else 2
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, if dark then 0 else 0.35, if dark then 1 else 2
 		beam.Segments = if not bent then 1 elseif role == "Fill" then 9 else 12
 		beam.Width0, beam.Width1 = w, w
 		-- (it turns to face you, so its lower half would be in the floor: it is drawn that much nearer to you)
@@ -173,8 +173,9 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		edgeBow(0, 2 * pi, outer, -1)
 		edgeBow(0, 2 * pi, inner, 1)
 		local front = bow("Front", min(1, wide * 1.6), 0, 2 * pi)
-		for i = 1, clamp(math.floor(band / 2.6), 0, 4) do
-			local at = i / (clamp(math.floor(band / 2.6), 0, 4) + 1)
+		local hoops = clamp(math.floor(band / 1.9), 0, 6)
+		for i = 1, hoops do
+			local at = i / (hoops + 0.7)
 			local set, list = bow("Fill", clamp(band * 0.12, 0.35, 0.8), 0, 2 * pi)
 			set(inner + band * at)
 			within(at, list)
@@ -184,8 +185,8 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		local n = clamp(ceil(outer * 0.9), 10, 18)
 		for i = 1, n do
 			local a = i / n * 2 * pi
-			local set, l = rod("Fill", clamp(band * 0.16, 0.5, 0.95))
-			l.beam.Width1 = 0.12
+			local set, l = rod("Fill", clamp(band * 0.24, 0.5, 0.98))
+			l.beam.Width1 = 0.3
 			tone(l, true)
 			teeth[i] = { set = set, out = V(sin(a), 0, -cos(a)) }
 		end
@@ -244,8 +245,8 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		light()
 		if math.abs(white - hot) > 0.06 then
 			hot = white
-			-- (never near white: on a pale floor it would be gone)
-			local c = ColorSequence.new(color:Lerp(WHITE, clamp(white, 0, 1) * 0.5))
+			-- (never quite white: on a pale floor it would be gone)
+			local c = ColorSequence.new(color:Lerp(WHITE, clamp(white, 0, 1) * 0.8))
 			for _, l in lines do
 				if l.role == "Rim" or l.role == "Front" then
 					l.beam.Color = c
