@@ -361,9 +361,9 @@
 },
 "lizardman": {
 "tris": 4631,
-"meshes": 23,
-"blocks": 22,
-"joints": 16
+"meshes": 22,
+"blocks": 21,
+"joints": 15
 },
 "lizardman_shaman": {
 "tris": 3782,
@@ -955,9 +955,9 @@
 },
 "living_armor": {
 "tris": 3857,
-"meshes": 22,
-"blocks": 19,
-"joints": 11
+"meshes": 21,
+"blocks": 18,
+"joints": 10
 },
 "mimic": {
 "tris": 1709,
@@ -1040,8 +1040,8 @@
 "kobold_cartrusher": {
 "tris": 3435,
 "meshes": 18,
-"blocks": 23,
-"joints": 15
+"blocks": 21,
+"joints": 14
 },
 "orc_raider": {
 "tris": 4104,
@@ -1135,9 +1135,9 @@
 },
 "forest_elf_glade_lord": {
 "tris": 5191,
-"meshes": 21,
-"blocks": 21,
-"joints": 13
+"meshes": 20,
+"blocks": 20,
+"joints": 12
 },
 "dark_elf_poisoner": {
 "tris": 4129,
@@ -1159,9 +1159,9 @@
 },
 "dark_elf_inquisitor": {
 "tris": 4773,
-"meshes": 21,
-"blocks": 20,
-"joints": 12
+"meshes": 20,
+"blocks": 18,
+"joints": 11
 },
 "dwarf_shieldbearer": {
 "tris": 4198,
@@ -2445,7 +2445,7 @@
 "tris": 5583,
 "meshes": 23,
 "blocks": 29,
-"joints": 11
+"joints": 10
 },
 "hc_hrodmar": {
 "tris": 7840,
@@ -2671,9 +2671,9 @@
 },
 "mid_firstgate": {
 "tris": 7472,
-"meshes": 34,
-"blocks": 35,
-"joints": 18
+"meshes": 33,
+"blocks": 33,
+"joints": 17
 },
 "mid_forge": {
 "tris": 6120,
@@ -2845,9 +2845,9 @@
 },
 "mid_obsidian": {
 "tris": 5439,
-"meshes": 27,
+"meshes": 26,
 "blocks": 31,
-"joints": 13
+"joints": 12
 },
 "mid_opera": {
 "tris": 5251,
