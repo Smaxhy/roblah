@@ -39,7 +39,7 @@ local line, flat, round = X.line, X.flat, X.round
 -- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
 -- small arts filled less of the screen than the grass)
 local function grow(P: any): number
-	return (1.12 + 0.076 * ((P.tier or 1) - 1)) * (1 + ((P.lift or 1) - 1) * 0.6)
+	return (1.12 + 0.076 * ((P.tier or 1) - 1)) * (1 + ((if P.wide then 1 else P.lift or 1) - 1) * 0.6)
 end
 local function across(d: Vector3): Vector3
 	return V(-d.Z, 0, d.X)
@@ -392,8 +392,10 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	local H = WALL[hand(P)]
 	local g = X.onFloor(P, at, 0.1)
 	R = clamp(R, 2.5, 30)
+	P.wide = R > 9 -- (one this wide is seen anyway: client/FxLift is for the small ones)
 	local n = some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15))
 	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.8) * H[2] * (if P.fig then 1.4 elseif P.half then 0.5 else 1)
+	P.wide = nil
 	local life = 0.36 + R * 0.006
 	for i = 1, n do
 		local d = round(i / n * 2 * pi + 0.2)
