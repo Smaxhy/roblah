@@ -97,6 +97,7 @@ local player, session = rig.player, rig.session
 local D = S.HunterLive.dungeons
 local Feel = env.Loader.require(env.shared.Hunter.WeaponFeel)
 local Npcs = rig.Npcs
+local Fall = env.Loader.require(env.server.HunterLive.DungeonFall)
 D.forceGoal, D.salt = "clear", 11
 session.openingFinished = true
 -- (monsters walk where they are told, at their own speed)
@@ -396,7 +397,16 @@ local function run(rank: number, class: string): any
 			local d = flat(goal - at)
 			if d.Magnitude > 0.5 then
 				local step = math.min(d.Magnitude, speed * dt)
-				root.CFrame = CF.new(at.X + d.Unit.X * step, (room.layout.floorY or at.Y - 3) + 3, at.Z + d.Unit.Z * step) * CF.Angles(0, math.atan2(-d.X, -d.Z), 0)
+				local x, z = at.X + d.Unit.X * step, at.Z + d.Unit.Z * step
+				-- (over the floors that are there, down the stairs: the next hall's own height while still in this one is
+				-- under the ground, and it was put back up for ever. Where it stands at its goal and the hall is a storey
+				-- away, it takes the ramp in one step: whether that can be walked, dungeon_floor_check says)
+				local y = Fall.under(Fall.ground(inst), V3.new(x, at.Y + 4, z))
+				local floor = room.layout.floorY or at.Y - 3
+				if not y or (d.Magnitude < 3 and math.abs(y - floor) > 3.5) then
+					y = floor
+				end
+				root.CFrame = CF.new(x, y + 3, z) * CF.Angles(0, math.atan2(-d.X, -d.Z), 0)
 			end
 		end
 		local was = inst.at

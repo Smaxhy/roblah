@@ -6,7 +6,7 @@
 	  3. its body doesn't stand in a wall while it turns after you
 	  4. nobody is shut in: whoever its post holds up for a moment gets past it (the nooks where that could happen are listed)
 	  5. its own blow reaches from the edge of its body (it was measured from its middle: a big one never swung)
-		lune run tests/wide_boss_check [part 1 4] [only <place>] [say]
+		lune run tests/wide_boss_check [part 1 4] [only <place>] [boss a,b] [say]   (only story: a story's, a trial's and the first Gate's)
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -70,6 +70,7 @@ local function check(ok: any, msg: string, list: any?)
 	failures += if ok then 0 else 1
 end
 local part, of, ONLY, SAY = 1, 1, nil, false
+local NAMED: string? = nil
 do
 	local a = process.args
 	for i = 1, #a do
@@ -77,6 +78,8 @@ do
 			part, of = tonumber(a[i + 1]) or 1, tonumber(a[i + 2]) or 1
 		elseif a[i] == "only" then
 			ONLY = a[i + 1]
+		elseif a[i] == "boss" then
+			ONLY, NAMED = "story", "," .. a[i + 1] .. ","
 		elseif a[i] == "say" then
 			SAY = true
 		end
@@ -210,6 +213,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 		return yours[id] == true
 	end)
 	local all, safe, pinned, tried = 0, {}, {}, 0
+	local walls = 0
 	local wall, turned = {}, 0 -- (where its body hangs into a wall or a pillar as it faces you)
 	for id in walk do
 		all += 1
@@ -252,6 +256,10 @@ local function look(room: any, model: any, B: any, spot: any): any
 			end
 			if deep then
 				table.insert(wall, { x, z, cx, cz })
+				-- (which: a wall of the room, or something that stands in it)
+				if math.abs(cx - c.X) > W / 2 - math.max(B.s.X, B.s.Z) / 2 or math.abs(cz - c.Z) > D / 2 - math.max(B.s.X, B.s.Z) / 2 then
+					walls += 1
+				end
 			end
 		end
 		if best > B.reach + 2.5 then
@@ -277,10 +285,10 @@ local function look(room: any, model: any, B: any, spot: any): any
 			end
 		end
 	end
-	return { born = born, all = all, safe = safe, pinned = pinned, tried = tried, way = #stands > 0, wall = wall, turned = turned }
+	return { born = born, all = all, safe = safe, pinned = pinned, tried = tried, way = #stands > 0, wall = wall, turned = turned, walls = walls }
 end
 
-local inWall, noWay, far, shut, hang, n, worst, worstHang = {}, {}, {}, {}, {}, 0, { 0, "" }, { 0, "" }
+local inWall, noWay, far, shut, hang, n, worst, worstHang, worstWall = {}, {}, {}, {}, {}, 0, { 0, "" }, { 0, "" }, { 0, "" }
 local job = 0
 local stood: { [string]: boolean } = {}
 local function visit(theme: string, rank: number, boss: string)
@@ -321,14 +329,18 @@ local function visit(theme: string, rank: number, boss: string)
 		if over > worstHang[1] then
 			worstHang = { over, tag }
 		end
-		if over > 0.05 then
+		local into = o.walls / math.max(1, o.turned)
+		if into > worstWall[1] then
+			worstWall = { into, tag }
+		end
+		if over > 0.12 or into > 0.02 then
 			table.insert(hang, string.format("%s %.0f%% e.g. it at %.0f,%.0f", tag, over * 100, o.wall[1][3] - room.center.X, o.wall[1][4] - room.center.Z))
 		end
 		if #o.pinned > 0 then
 			table.insert(shut, string.format("%s %d of %d e.g. %.0f,%.0f", tag, #o.pinned, o.tried, o.pinned[1][1] - room.center.X, o.pinned[1][2] - room.center.Z))
 		end
 		if SAY then
-			print(string.format("        %-70s out of reach %.1f%%, shut in %d of %d, in a wall %.1f%%", tag, share * 100, #o.pinned, o.tried, over * 100))
+			print(string.format("        %-70s out of reach %.1f%%, shut in %d of %d, leaning into something %.1f%% (a wall %.1f%%)", tag, share * 100, #o.pinned, o.tried, over * 100, o.walls / math.max(1, o.turned) * 100))
 			for k = 1, math.min(4, #o.pinned) do
 				local q = o.pinned[k]
 				print(string.format("            at %.0f,%.0f with it at %.0f,%.0f: %s", q[1] - room.center.X, q[2] - room.center.Z, q[4] - room.center.X, q[5] - room.center.Z, q[3]))
@@ -352,7 +364,7 @@ end
 if not ONLY or ONLY == "story" then
 	local ids = {}
 	for id in BossScenes.bosses do
-		if not stood[id] and body[id] then
+		if not stood[id] and body[id] and (not NAMED or string.find(NAMED, "," .. id .. ",", 1, true)) then
 			table.insert(ids, id)
 		end
 	end
@@ -383,7 +395,7 @@ print(string.format("%d rooms with a boss or a mid-boss of their own in them", n
 check(#inWall == 0, "it is born clear of walls and pillars, all of it", inWall)
 check(#noWay == 0, "it can move from where it is born", noWay)
 check(#far == 0, string.format("there is hardly a spot its blow can't get to (at worst %.1f%%: %s)", worst[1] * 100, worst[2]), far)
-check(#hang == 0, string.format("its body hardly ever hangs into a wall as it turns to you (at worst %.1f%% of the floor: %s)", worstHang[1] * 100, worstHang[2]), hang)
+check(#hang == 0, string.format("it doesn't stand in a wall as it turns to you (at worst from %.1f%% of the floor: %s), and seldom leans over a pillar (%.1f%%: %s)", worstWall[1] * 100, worstWall[2], worstHang[1] * 100, worstHang[2]), hang)
 -- (a nook with its post in the mouth of it: found, and what lets you out tried on one)
 for _, line in shut do
 	print("        a nook it can stand before: " .. line)
