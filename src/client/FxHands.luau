@@ -637,7 +637,7 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	if not (P.fig or P.big) then
 		ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	end
-	if ok and wait >= 0.9 and own ~= skybeam then
+	if ok and wait >= 0.5 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
 		local over = table.clone(P)
 		over.at = X.onFloor(P, list[1] or P.at, 0)
