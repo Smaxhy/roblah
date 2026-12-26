@@ -101,6 +101,8 @@ local function dps(m: any, hands: any): (number, number)
 	return plain, moves
 end
 
+-- (the lord: a quarter less of it unless somebody who plays on Extreme started the fight: Scaling.EASE_CROWD)
+local SOFT = Scaling.EASE_CROWD
 local function operation(kind: string, count: number, arc: string, seed: number): (boolean, any)
 	local s = seed * 7919 + 17
 	local function R(): number
@@ -117,15 +119,11 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	hands.hold = math.clamp(hands.hold * (1.6 - 0.6 * form), 0, 0.95)
 	hands.gather = math.clamp(hands.gather * (1.2 - 0.2 * form), 0, 0.98)
 	local crew: any = {}
-	local leads = {}
 	for i = 1, count do
 		local m = kinds[kind][TEAM[(i - 1) % 6 + 1]]
 		local plain, moves = dps(m, hands)
 		table.insert(crew, { m = m, hp = 1, full = m.health * SELF[m.class], plain = plain, moves = moves, falls = 0, potions = 0, sick = -9, backAt = 0, class = m.class })
-		table.insert(leads, m.lead)
 	end
-	table.sort(leads)
-	local php, pdmg = Scaling.pressure(leads[math.ceil(#leads / 2)])
 	local log: any = { falls = 0, lost = 0, done = 0, stage = "landing" }
 	local doctor, supplied = 0, if count >= 8 then 1 else 0
 	local t = 0
@@ -186,7 +184,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	end
 	-- n monsters (and an elite) against a team; true if it's cleared
 	local function pack(team: any, n: number, elite: boolean): boolean
-		local each = mob.hp * php * N.pack
+		local each = mob.hp * N.pack
 		local warden = if n >= 5 then each * 1.6 else 0
 		local pool = each * n
 		local big = if elite then each * N.elite * (3.4 + 0.8 * (#up(team) - 1)) else 0
@@ -216,7 +214,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 					if R() < 0.5 / mob.cd then
 						local u = here[1 + math.floor(R() * #here)]
 						if u and not u.out and R() < hands.trash * NEAR[u.class] * 1.6 then
-							hurt(u, mob.dmg * pdmg * N.bite * u.m.taken)
+							hurt(u, mob.dmg * N.bite * u.m.taken)
 						end
 					end
 				end
@@ -321,9 +319,9 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	local toll = log.lost
 	local dmgUp = 1 + N.toll[2] * toll
 	local f, phase, fight = 1, 1, t
-	local swing = mob.dmg * 1.3 * def.boss.dmg * Scaling.OPEN.dmg * N.dmg * pdmg * dmgUp
+	local swing = mob.dmg * 1.3 * def.boss.dmg * Scaling.OPEN.dmg * N.dmg * SOFT * dmgUp
 	local nextDance, nextMark, nextSwing, marks = t + 9, t + 16, t + 3, 0
-	local adds, addHp = 0, mob.hp * php * N.pack
+	local adds, addHp = 0, mob.hp * N.pack
 	local split, exposed, frenzy = nil, 0, 0
 	local stop = math.min(56 * 60, t + 16 * 60)
 	while f > 0 do
@@ -334,7 +332,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 			return false, log
 		end
 		local n = #here
-		local most = Scaling.openBoss(6, n, nil, N.floor) * php * N.hp * (1 + N.toll[1] * toll) * (1 - eff)
+		local most = Scaling.openBoss(6, n, nil, N.floor) * N.hp * SOFT * (1 + N.toll[1] * toll) * (1 - eff)
 		local take = Scaling.islandTake(n)
 		local hit = 0
 		for _, u in here do
@@ -346,7 +344,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 			if R() < 0.1 * math.ceil(adds) / mob.cd and n > 0 then
 				local u = here[1 + math.floor(R() * n)]
 				if R() < hands.trash * NEAR[u.class] * 1.6 then
-					hurt(u, mob.dmg * pdmg * N.bite * u.m.taken)
+					hurt(u, mob.dmg * N.bite * u.m.taken)
 				end
 			end
 		end
@@ -472,10 +470,17 @@ for _, kind in { "typical", "prepared" } do
 		print("        " .. line)
 	end
 end
-check(out.typical[12] >= 0.08 and out.typical[12] <= 0.22, string.format("a full crew of typical S-ranks loses most of the time (%.0f%% won)", out.typical[12] * 100))
-check(out.prepared[12] >= 0.32 and out.prepared[12] <= 0.5, string.format("a prepared one wins about two in five (%.0f%%)", out.prepared[12] * 100))
+check(out.typical[12] <= 0.08, string.format("a full crew of typical S-ranks almost never takes an island (%.0f%% won)", out.typical[12] * 100))
+check(out.prepared[12] >= 0.42 and out.prepared[12] <= 0.65, string.format("a prepared one about every other time (%.0f%%)", out.prepared[12] * 100))
 check(out.typical[7] <= 0.01 and out.prepared[7] <= 0.06, string.format("seven almost never (%.0f%%, prepared %.0f%%)", out.typical[7] * 100, out.prepared[7] * 100))
 check(out.typical[4] == 0 and out.prepared[4] == 0, "four never")
+do
+	SOFT = 1
+	local w, line = rate("prepared", 12)
+	SOFT = Scaling.EASE_CROWD
+	print("        with somebody on Extreme: " .. line)
+	check(w >= 0.25 and w <= 0.45, string.format("and with somebody on Extreme there, about one in three (%.0f%%)", w * 100))
+end
 check(out.typical[16] <= 0.35, string.format("and a crowd doesn't walk over it (sixteen: %.0f%%)", out.typical[16] * 100))
 if env.fails() > 0 then
 	print("island_hard_check: " .. env.fails() .. " FAILED")

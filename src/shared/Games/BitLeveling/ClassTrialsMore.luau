@@ -27,7 +27,7 @@ out.mage = {
 		bossTitle = "It has carried one storm for four hundred years",
 		bossKind = "storm_elemental",
 		bossScale = 2.6,
-		trial = { tier = 1, hp = 2.24, dmg = 2.3, lead = 1.55, most = 3.3, line = "Hitting hard is easy up here. Hitting the right place is not." },
+		trial = { tier = 1, hp = 5.91, dmg = 3.45, lead = 1.55, most = 3.3, line = "Hitting hard is easy up here. Hitting the right place is not." },
 		stages = {
 			{ name = "The Lit Ring", goal = "seals", count = 9, radius = 9, alive = 5, hp = 1.4, dmg = 2.4, say = "Only what falls inside the lit ring counts. It moves every time.", tip = "Hurt them outside the ring, then stand on its far side so they walk in. Finish them there." },
 			{ name = "Bare Hands Won't Do", goal = "duel", foes = { 1, 1 }, hp = 4.2, dmg = 2.8, kind = "dragonkin_flamecaller", rule = "cast", say = "Your bolts slide off it. Only a real move gets through.", tip = "A move opens it for three seconds, and then your bolts bite too. Don't spend two moves at once." },
@@ -48,7 +48,7 @@ out.mage = {
 		bossTitle = "It is reading as fast as the shelves burn",
 		bossKind = "ash_regent",
 		bossScale = 2.2,
-		trial = { tier = 2, hp = 2.2, dmg = 2.47, lead = 1.85, most = 4.2, line = "Every spell in there is on fire. Take what you can carry." },
+		trial = { tier = 2, hp = 4.57, dmg = 2.80, lead = 1.85, most = 4.2, line = "Every spell in there is on fire. Take what you can carry." },
 		stages = {
 			{ name = "The Shelf by the Door", goal = "guard", thing = "shelves", what = "The shelves", time = 36, alive = 5, bite = 4, dmg = 2.3, say = "Keep them off the shelves. They want the paper, not you.", tip = "Hit one and it turns on you for a few seconds. Moves that reach everybody are worth the most here." },
 			{ name = "Read Aloud", goal = "duel", foes = { 1, 1 }, hp = 5, dmg = 2.8, kind = "dragonkin_flamecaller", rule = "cast", say = "It only listens to whole words. Moves, not bolts.", tip = "Open it with your cheapest move, then use the three seconds." },
@@ -71,7 +71,7 @@ out.mage = {
 		bossTitle = "Somebody wrote the stars. This is what is left of them",
 		bossKind = "grand_orrery",
 		bossScale = 2,
-		trial = { tier = 3, hp = 1.85, dmg = 2.01, lead = 2.55, most = 5.3, line = "Everything above you in there was put there by hand. Find the hand." },
+		trial = { tier = 3, hp = 3.48, dmg = 2.14, lead = 2.55, most = 5.3, line = "Everything above you in there was put there by hand. Find the hand." },
 		stages = {
 			{ name = "The First Line", goal = "duel", foes = { 1, 1, 1 }, hp = 4.3, dmg = 2.8, kind = "dragonkin_flamecaller", rule = "mix", rules = { "cast", "far", "heavy" }, each = true, say = "Three of them, and all you learned behind the first two doors.", tip = "Read the line at the top before you cast anything." },
 			{ name = "Falling Stars", goal = "seals", count = 15, radius = 8, alive = 6, hp = 1.6, dmg = 2.4, say = "Fifteen, each inside the lit ring.", tip = "Stand on the far side of the ring from them. Let the ring do the aiming." },
@@ -100,7 +100,7 @@ out.assassin = {
 		bossTitle = "It has never once let the dark in",
 		bossKind = "masque_of_the_court",
 		bossScale = 2.2,
-		trial = { tier = 1, hp = 1.28, dmg = 2.01, lead = 2.2, most = 4.7, line = "Somebody in there hates the dark. You're going to put out the lights." },
+		trial = { tier = 1, hp = 3.19, dmg = 2.34, lead = 2.20, most = 4.7, line = "Somebody in there hates the dark. You're going to put out the lights." },
 		stages = {
 			{ name = "Five Lamps", goal = "lamps", count = 5, sweeps = 2, alive = 3, hp = 1.2, dmg = 2.3, say = "Put out five lamps. Stay out of the moving light.", tip = "A dash goes through the light unseen. Watch both circles before you walk to the next lamp." },
 			{ name = "Eyes in Front", goal = "duel", foes = { 1, 1 }, hp = 4, dmg = 2.8, kind = "dark_elf_inquisitor", rule = "back", say = "Its shield covers all of its front. Go round.", tip = "Dodge past it as it swings. It is slow to turn round afterwards." },
@@ -121,7 +121,7 @@ out.assassin = {
 		bossTitle = "It knows where every guest is, always",
 		bossKind = "curtain_king",
 		bossScale = 2,
-		trial = { tier = 2, hp = 1.2, dmg = 1.95, lead = 3.3, most = 6.1, line = "Nobody has ever found a way in. Nobody is going to ask how you did." },
+		trial = { tier = 2, hp = 2.40, dmg = 1.81, lead = 3.30, most = 6.1, line = "Nobody has ever found a way in. Nobody is going to ask how you did." },
 		stages = {
 			{ name = "The Guest List", goal = "marks", count = 9, gap = 9, alive = 6, hp = 1.5, dmg = 2.4, say = "Nine names, and only those nine.", tip = "Don't use wide moves. One wrong one costs you a right one." },
 			{ name = "Behind the Curtain", goal = "duel", foes = { 1, 1 }, hp = 4.8, dmg = 2.8, kind = "dark_elf_inquisitor", rule = "quiet", say = "It guards for as long as you keep hitting it. Let it forget you.", tip = "Leave it alone for two seconds, then strike: it stays open for three. Then leave it alone again." },
@@ -144,7 +144,7 @@ out.assassin = {
 		bossTitle = "Nine hundred years awake, waiting for one visitor",
 		bossKind = "demon_noble",
 		bossScale = 2.6,
-		trial = { tier = 3, hp = 1.26, dmg = 2.14, lead = 3.6, most = 7.6, line = "It hasn't closed its eyes since it was crowned, because of somebody like you." },
+		trial = { tier = 3, hp = 2.63, dmg = 1.68, lead = 3.60, most = 7.6, line = "It hasn't closed its eyes since it was crowned, because of somebody like you." },
 		stages = {
 			{ name = "The Long Corridor", goal = "lamps", count = 7, sweeps = 3, alive = 4, hp = 1.3, dmg = 2.3, say = "Seven lamps. It is watching all of them.", tip = "Keep one dodge for the light. Being seen costs you more than waiting does." },
 			{ name = "The Food Taster", goal = "duel", foes = { 1, 1 }, hp = 5, dmg = 2.8, kind = "dark_elf_inquisitor", rule = "quiet", say = "It expects a blow every second of its life. Don't give it one.", tip = "Two seconds of nothing, then everything you have for three." },
@@ -173,7 +173,7 @@ out.tanker = {
 		bossTitle = "It takes one passenger in every ten",
 		bossKind = "mountainback",
 		bossScale = 1.7,
-		trial = { tier = 1, hp = 0.96, dmg = 2.8, lead = 1.65, most = 4.3, line = "There are people on that boat. You're the reason they get across." },
+		trial = { tier = 1, hp = 3.47, dmg = 4.44, lead = 1.65, most = 4.3, line = "There are people on that boat. You're the reason they get across." },
 		stages = {
 			{ name = "Loading", goal = "guard", thing = "ferry", what = "The ferry", time = 34, alive = 4, bite = 3.5, dmg = 2.8, say = "They go for the ferry. Make them go for you.", tip = "Provoke them. A foe you've hit or taunted leaves the ferry alone for a few seconds." },
 			{ name = "The Man at the Rope", goal = "duel", foes = { 1, 1 }, hp = 3.4, dmg = 3.4, kind = "minotaur_champion", rule = "block", say = "It's only open right after it hits your guard.", tip = "Raise your guard and face it. The moment it lands, let go and strike: you have three seconds." },
@@ -194,7 +194,7 @@ out.tanker = {
 		bossTitle = "It has brought down every wall but this one",
 		bossKind = "glacier_ram",
 		bossScale = 2,
-		trial = { tier = 2, hp = 0.89, dmg = 3.26, lead = 2.2, most = 5.6, line = "Four miles of wall, and one Tanker. They sent the right number." },
+		trial = { tier = 2, hp = 2.30, dmg = 4.83, lead = 2.20, most = 5.6, line = "Four miles of wall, and one Tanker. They sent the right number." },
 		stages = {
 			{ name = "The Gap", goal = "hold", time = 36, radius = 11, alive = 5, dmg = 2.8, say = "There's a gap in the wall. Be the wall.", tip = "Stay in the ring. Your guard costs you nothing while you wait for the next swing." },
 			{ name = "The Gatehouse", goal = "guard", thing = "door", what = "The gate", time = 38, alive = 5, bite = 3.5, dmg = 2.8, say = "The gate is all that's left of the gatehouse. Keep it up.", tip = "Taunt them all as soon as they arrive, then keep hitting whoever lets go." },
@@ -217,7 +217,7 @@ out.tanker = {
 		bossTitle = "It has knocked on every door in the city, and one didn't open",
 		bossKind = "colossus",
 		bossScale = 2.1,
-		trial = { tier = 3, hp = 0.87, dmg = 2.85, lead = 3.95, most = 7, line = "It happened once, in one night, on this street. Somebody has to stand where they stood." },
+		trial = { tier = 3, hp = 1.85, dmg = 3.91, lead = 3.95, most = 7, line = "It happened once, in one night, on this street. Somebody has to stand where they stood." },
 		stages = {
 			{ name = "The First Knock", goal = "guard", thing = "shelter", what = "The shelter", time = 38, alive = 5, bite = 3.5, dmg = 2.8, say = "There are children in that shelter. Nothing gets to it.", tip = "Taunt early. A foe that is looking at you isn't looking at the shelter." },
 			{ name = "The Big Ones", goal = "duel", foes = { 1, 1 }, hp = 3.9, dmg = 3.4, kind = "minotaur_champion", rule = "block", say = "Let them hit you. They open when they do.", tip = "Guard up, face it, and strike the moment it lands." },
@@ -246,7 +246,7 @@ out.ranger = {
 		bossTitle = "Four hundred hunts, and nobody has seen it twice",
 		bossKind = "duskcrown_stag",
 		bossScale = 2.4,
-		trial = { tier = 1, hp = 1.38, dmg = 2.12, lead = 1.8, most = 4.1, line = "There's a whole herd in there. You only want one of them." },
+		trial = { tier = 1, hp = 3.96, dmg = 1.55, lead = 1.80, most = 4.1, line = "There's a whole herd in there. You only want one of them." },
 		stages = {
 			{ name = "The Herd", goal = "marks", count = 8, gap = 11, alive = 6, hp = 1.4, dmg = 2.3, say = "Only the marked one. Fell another, and you lose one.", tip = "Move until nothing stands between you and the mark. Then shoot." },
 			{ name = "Downwind", goal = "duel", foes = { 1, 1 }, hp = 4.4, dmg = 2.8, kind = "dragonkin", rule = "far", say = "From twenty paces, or not at all.", tip = "Back away round the edge, never into a corner. Use your dodges to make room, not to flee." },
@@ -267,7 +267,7 @@ out.ranger = {
 		bossTitle = "Where it walks, the whole valley follows",
 		bossKind = "storm_bell",
 		bossScale = 2.2,
-		trial = { tier = 2, hp = 1.16, dmg = 2.08, lead = 2.55, most = 5.3, line = "A bell for every Ranger who missed. It's a loud valley." },
+		trial = { tier = 2, hp = 2.45, dmg = 2.27, lead = 2.55, most = 5.3, line = "A bell for every Ranger who missed. It's a loud valley." },
 		stages = {
 			{ name = "The Small Bells", goal = "marks", count = 11, gap = 9, alive = 6, hp = 1.5, dmg = 2.3, say = "Eleven marks, nine seconds each.", tip = "Look for the next mark while the last arrow is still in the air." },
 			{ name = "Across the Ice", goal = "duel", foes = { 1, 1 }, hp = 5, dmg = 2.8, kind = "ice_elf_rimesinger", rule = "far", say = "It shoots back. From twenty paces, so must you.", tip = "Step sideways between shots. Closing in only makes it safe." },
@@ -290,7 +290,7 @@ out.ranger = {
 		bossTitle = "Its shadow has been on the maps longer than the city",
 		bossKind = "sky_mantle",
 		bossScale = 2,
-		trial = { tier = 3, hp = 1.27, dmg = 2.14, lead = 2.9, most = 6.7, line = "Nobody has ever seen the top of it. Bring a long bow." },
+		trial = { tier = 3, hp = 2.90, dmg = 1.42, lead = 2.90, most = 6.7, line = "Nobody has ever seen the top of it. Bring a long bow." },
 		stages = {
 			{ name = "The Last Trees", goal = "marks", count = 12, gap = 8, alive = 7, hp = 1.6, dmg = 2.3, say = "Twelve marks, eight seconds each.", tip = "Don't shoot through a crowd. Take two steps, and the line is clear." },
 			{ name = "Thin Air", goal = "duel", foes = { 1, 1 }, hp = 4.8, dmg = 2.8, kind = "duskcrown_stag", rule = "still", say = "There's hardly any air up here. Stand still, or you'll miss.", tip = "Dodge, plant your feet, breathe out, loose." },
@@ -319,7 +319,7 @@ out.healer = {
 		bossTitle = "It goes from bed to bed",
 		bossKind = "aurora_moth",
 		bossScale = 2.4,
-		trial = { tier = 1, hp = 1.02, dmg = 4.31, lead = 2.9, most = 3, line = "Three beds, one Healer, and no way out until morning." },
+		trial = { tier = 1, hp = 1.40, dmg = 6.74, lead = 2.90, most = 3, line = "Three beds, one Healer, and no way out until morning." },
 		stages = {
 			{ name = "Three Beds", goal = "tend", count = 3, time = 38, drain = 2.2, bite = 6, alive = 3, dmg = 2.2, say = "Keep all three alive. Your heals reach the beds.", tip = "Heal when the worst one is at half, not at a tenth. Hit whatever gets close: it leaves the bed and comes for you." },
 			{ name = "The Orderly", goal = "duel", foes = { 1, 1 }, hp = 3.2, dmg = 2.7, kind = "ice_elf_rimesinger", rule = "gift", say = "It only opens when you give something away. Heal, then strike.", tip = "Any heal will do, on yourself too. Then you have three seconds." },
@@ -340,7 +340,7 @@ out.healer = {
 		bossTitle = "It owns every sickbed on the street",
 		bossKind = "fungal_elder",
 		bossScale = 2.4,
-		trial = { tier = 2, hp = 1.09, dmg = 5.2, lead = 3.2, most = 4, line = "They shut both ends of the street. You're on the right side of it." },
+		trial = { tier = 2, hp = 1.60, dmg = 6.34, lead = 3.20, most = 4, line = "They shut both ends of the street. You're on the right side of it." },
 		stages = {
 			{ name = "Number Four", goal = "tend", count = 4, time = 40, drain = 2.3, bite = 6, alive = 4, dmg = 2.2, say = "Four beds in one room. All four of them.", tip = "Stand between the beds, so that one heal reaches them all." },
 			{ name = "The Pump", goal = "guard", thing = "cart", what = "The water", time = 35, alive = 5, bite = 3.2, dmg = 2.2, say = "It's the only clean water on the street. Keep them off it.", tip = "Hit each one once. They'll come for you instead, and you can take it." },
@@ -363,7 +363,7 @@ out.healer = {
 		bossTitle = "The one nobody could mend",
 		bossKind = "elder_treant",
 		bossScale = 2.5,
-		trial = { tier = 3, hp = 0.95, dmg = 4.95, lead = 3.95, most = 5, line = "Every Healer who ever came this far lost one. This is the one." },
+		trial = { tier = 3, hp = 1.35, dmg = 6.67, lead = 3.95, most = 5, line = "Every Healer who ever came this far lost one. This is the one." },
 		stages = {
 			{ name = "The Morning Round", goal = "tend", count = 4, time = 36, drain = 2.5, bite = 6, alive = 4, dmg = 2.2, say = "Four beds before breakfast.", tip = "Stand in the middle. One good heal is worth four small ones." },
 			{ name = "The Ones Who Refuse", goal = "duel", foes = { 1, 1 }, hp = 4.2, dmg = 2.7, kind = "dragonkin_flamecaller", rule = "gift", say = "They only open to somebody who gives first.", tip = "Heal, then strike. Don't heal and then wait." },

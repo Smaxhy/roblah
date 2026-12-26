@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Sheets = require(script.Parent.Sheets)
@@ -301,14 +302,19 @@ function Hud.build(ctx, parent)
 	}, nil, C.accent)
 	Kit.padding(12, 14, 12, 14).Parent = header
 	-- mugshot: the character as they look right now (gear, injuries, age)
-	self.portrait = AvatarView.new(ctx, { size = UDim2.fromOffset(60, 60), framing = "portrait", chart = not Theme.flags.graphite })
+	-- (graphite) you stand in the card itself, from its top edge down to the line under your name
+	local bust = hunterHead and Theme.flags.graphite
+	if bust then
+		Kit.plate(header, { cut = 14, tint = C.accent })
+	end
+	self.portrait = AvatarView.new(ctx, { size = if bust then UDim2.fromOffset(84, 76) else UDim2.fromOffset(60, 60), position = if bust then UDim2.fromOffset(-12, -12) else nil, framing = "portrait", chart = not Theme.flags.graphite, background = if bust then false else nil })
 	self.portrait.frame.Parent = header
 	Kit.corner(8).Parent = self.portrait.frame
 	if Theme.isHunter() then
 		-- the licence's rank sits on the mugshot's corner
-		self.portraitRank = new("Frame", { Name = "PortraitRank", BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 42), Size = UDim2.fromOffset(24, 24), ZIndex = 4, Parent = header })
+		self.portraitRank = new("Frame", { Name = "PortraitRank", BackgroundTransparency = 1, Position = if bust then UDim2.fromOffset(52, 38) else UDim2.fromOffset(42, 42), Size = UDim2.fromOffset(24, 24), ZIndex = 4, Parent = header })
 	end
-	local TEXT_X = 72
+	local TEXT_X = if bust then 80 else 72
 	self.fileLabel = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, TEXT_X, 0, 0),
@@ -536,14 +542,19 @@ function Hud.build(ctx, parent)
 		Parent = root,
 	})
 	self.logPanel = logPanel
+	if Theme.isHunter() and Theme.flags.graphite then
+		Kit.plate(logPanel, { cut = 14, tl = false })
+	end
 	-- the light of the life over the report and the figure (Theme.lifeLight)
 	self.lights = {}
 	if Theme.flags.graphite then
-		table.insert(self.lights, Kit.wash(logPanel, { height = 220 }))
-		local top = Kit.wash(header, { height = 84, zIndex = 0 })
-		-- (out to the panel's own edges, past its padding)
-		top.Position, top.Size = UDim2.fromOffset(-14, -12), UDim2.new(1, 28, 0, 84)
-		table.insert(self.lights, top)
+		-- (what you read stands on plain graphite; the light of the years is on your own card)
+		if not bust then
+			local top = Kit.wash(header, { height = 84, zIndex = 0 })
+			-- (out to the panel's own edges, past its padding)
+			top.Position, top.Size = UDim2.fromOffset(-14, -12), UDim2.new(1, 28, 0, 84)
+			table.insert(self.lights, top)
+		end
 	end
 	-- the world-event strip sits over the top of the log while one is on
 	local setWorldStrip = Celebrate.world(ctx, root)
@@ -740,6 +751,7 @@ function Hud.build(ctx, parent)
 		name = if walkStyle then "WalkCity" else "LifeMenu",
 		text = if walkStyle then "Walk" else "Life",
 		style = "secondary",
+		cut = 12,
 		size = UDim2.new(0.3, -6, 0, 56),
 		position = UDim2.new(1, 0, 0.5, 0),
 		anchor = Vector2.new(1, 0.5),
@@ -888,6 +900,7 @@ function Hud:buildAgeButton(bar: any)
 		name = "AgeUp",
 		text = "",
 		style = "primary",
+		cut = 14,
 		size = UDim2.fromScale(1, 1),
 		position = UDim2.fromScale(0.5, 0.5),
 		anchor = Vector2.new(0.5, 0.5),
@@ -1654,6 +1667,22 @@ function Hud:buildLeft()
 	}, nil, C.accent)
 	Kit.padding(12, 14, 12, 14).Parent = left
 	self.left = left
+	-- (graphite) YOU, IN THE CITY: no box round you. You stand on the edge of your own card, as on the
+	-- title, before a plain dark ground (UI/Ground), and the card says who you are
+	local open = Theme.isHunter() and Theme.flags.graphite
+	if open then
+		left.BackgroundTransparency = 1
+		for _, c in left:GetChildren() do
+			if c:IsA("UIStroke") then
+				c.Enabled = false
+			end
+		end
+		self.leftCard = new("Frame", { Name = "Card", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -14, 1, 12), Size = UDim2.new(1, 28, 0, 200), ZIndex = 0, Parent = left })
+		Kit.cut(self.leftCard, { tl = false, cut = 14 })
+		self.leftEdge = new("Frame", { Name = "Edge", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 2), ZIndex = 2, Parent = self.leftCard }, {
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0.7) }) }),
+		})
+	end
 	-- the figure, head to foot, against the height chart
 	local stage = new("Frame", {
 		Name = "Stage",
@@ -1664,7 +1693,8 @@ function Hud:buildLeft()
 		Parent = left,
 	})
 	Kit.corner(8).Parent = stage
-	Kit.stroke(C.strokeHi, 1, 0.86).Parent = stage
+	Kit.stroke(C.strokeHi, 1, if open then 1 else 0.86).Parent = stage
+	stage.BackgroundTransparency = if open then 1 else 0
 	self.stage = stage
 	-- light rising from the floor behind them, in the color of their nature
 	self.stageGlow = new("Frame", {
@@ -1678,7 +1708,12 @@ function Hud:buildLeft()
 	}, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 0.6) }) }),
 	})
-	if Theme.flags.graphite then
+	if open then
+		-- (the light at their feet)
+		self.stageGlow.Size = UDim2.new(1, 0, 0, 12)
+		local g = self.stageGlow:FindFirstChildOfClass("UIGradient")
+		g.Rotation, g.Transparency = 0, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	elseif Theme.flags.graphite then
 		-- (a sky behind them, down to the floor)
 		local sky = Kit.wash(stage, { height = 248, radius = 8 })
 		local fade = sky:FindFirstChildOfClass("UIGradient") :: any
@@ -1687,7 +1722,7 @@ function Hud:buildLeft()
 		end
 		table.insert(self.lights, sky)
 	end
-	self.figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", chart = not Theme.flags.graphite, background = false })
+	self.figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", feet = open, chart = not Theme.flags.graphite, background = false, zIndex = 2 })
 	self.figure.frame.Parent = stage
 	self.leftFile = new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -1731,10 +1766,10 @@ function Hud:buildLeft()
 		local edge = stage:FindFirstChildOfClass("UIStroke")
 		if edge then
 			stageTap.MouseEnter:Connect(function()
-				Kit.tween(edge, 0.12, { Color = C.accentHi })
+				Kit.tween(if open then self.stageGlow else edge, 0.12, if open then { BackgroundTransparency = 0 } else { Color = C.accentHi })
 			end)
 			stageTap.MouseLeave:Connect(function()
-				Kit.tween(edge, 0.16, { Color = C.stroke })
+				Kit.tween(if open then self.stageGlow else edge, 0.16, if open then { BackgroundTransparency = 0.4 } else { Color = C.stroke })
 			end)
 		end
 	end
@@ -1979,6 +2014,9 @@ function Hud:layoutLeft(hasChips: boolean)
 	local LEFT_CHIPS_H = if self.lifeStrip and self.lifeStrip.wide then self.lifeStrip:height() else LifeStrip.WIDE_H
 	local below = LEFT_ROWS.chips + (if hasChips then LEFT_CHIPS_H else 0) + Theme.space.s + statsH
 	self.leftStage.Size = UDim2.new(1, 0, 1, -below)
+	if self.leftCard then
+		self.leftCard.Size = UDim2.new(1, 28, 0, below + 12)
+	end
 	local function at(d: number): UDim2
 		return UDim2.new(0, 0, 1, d - below)
 	end
@@ -1997,6 +2035,17 @@ end
 
 function Hud:show(visible: boolean)
 	self.root.Visible = visible
+end
+
+-- WHAT YOUR LIFE STANDS BEFORE (UI/Ground): plain, with one soft light behind your Hunter. `under` is
+-- the layer under every page (App: LifeSimBack)
+function Hud:setPlace(under: Instance)
+	self.ground = Ground.page(under)
+	local function follow()
+		self.ground.frame.Visible = self.root.Visible
+	end
+	self.root:GetPropertyChangedSignal("Visible"):Connect(follow)
+	follow()
 end
 
 -- the crew's age-up ready check (crew.age from the server), or nil
@@ -2098,6 +2147,9 @@ function Hud:setLife(life)
 	local hunter = Theme.isHunter()
 	local rank = if hunter then Hud.rankOf(life) else nil
 	local class = if hunter and rank then Hud.classOf(life) else nil
+	if self.ground then
+		self.ground.set({ color = if rank then Theme.rankColor(rank) else nil, dead = not life.alive })
+	end
 	if hunter then
 		-- (docs/GUI.md) the whole interface takes your class's colour
 		Theme.setClass(class)
@@ -2163,6 +2215,9 @@ function Hud:setLife(life)
 				Tip.attach(pill, life.form.name, life.form.desc)
 				-- the light on the stage is the rank's
 				self.stageGlow.BackgroundColor3 = Theme.rankColor(rank)
+				if self.leftEdge then
+					self.leftEdge.BackgroundColor3 = Theme.rankColor(rank)
+				end
 			else
 				local pill = Kit.chip("Unawakened", C.faint, 1)
 				pill.Size = UDim2.new(0, 0, 0, 22)
@@ -2172,7 +2227,7 @@ function Hud:setLife(life)
 		end
 		self.figure:set(life.appearance)
 		-- (behind you, the place your days are spent: home, then school, then your work or the street)
-		if hunter and self.stage and self.wide then
+		if hunter and self.stage and self.wide and not self.leftCard then
 			local place = if (life.age or 0) < 6 then "home" elseif (life.age or 0) < 18 then "school" elseif life.hw and life.hw.licensed then "hunter_plaza" elseif life.job then "office" else "street"
 			if self.stagePlace ~= place then
 				self.stagePlace = place
@@ -2429,6 +2484,19 @@ end
 -- Stacks the optional strips (companions, world event) above the log.
 -- On a wide screen the side panels carry the tabs (and the hub has the activities), so the
 -- nav row goes and the year button grows.
+-- the stats have a box of their own on a phone; on a wide page they are part of your card
+function Hud:boxStats(boxed: boolean)
+	local stats = self.statsPanel
+	stats.BackgroundTransparency = if boxed then 0 else 1
+	local edge, pad = stats:FindFirstChildOfClass("UIStroke"), stats:FindFirstChildOfClass("UIPadding")
+	if edge then
+		edge.Enabled = boxed
+	end
+	if pad then
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, if boxed then 14 else 0), UDim.new(0, if boxed then 14 else 0)
+	end
+end
+
 function Hud:setWide(wide: boolean, leftW: number?)
 	self.wide = wide
 	-- three panels: the left one takes the figure, the stats and the chips
@@ -2444,6 +2512,7 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			stats.Parent = self.left
 			stats.Position = UDim2.new(0, 0, 1, 0)
 			stats.Size = UDim2.new(1, 0, 0, self:leftStatsH())
+			self:boxStats(self.leftCard == nil)
 			grid.CellSize = UDim2.new(1, 0, 0, 26)
 			grid.CellPadding = UDim2.new(0, 0, 0, 6)
 			self.statGrid.Size = UDim2.new(1, 0, 0, self.statCount * 32 - 6)
@@ -2470,6 +2539,7 @@ function Hud:setWide(wide: boolean, leftW: number?)
 		else
 			local rows = self.statRows
 			stats.Parent = self.root
+			self:boxStats(true)
 			stats.Position = UDim2.new(0, 0, 1, -114 - self.tabsH)
 			stats.Size = UDim2.new(1, 0, 0, self.statsH)
 			if self.statCols == 4 then

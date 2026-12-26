@@ -259,6 +259,22 @@ check(#bad == 0, "every shape in every class's hand draws without a fault", said
 check(#noWind == 0, "each winds up first", said(noWind))
 check(#noBody == 0, "each has its body where it lands", said(noBody))
 check(#left == 0, "and nothing is left of any of them", said(left))
+-- (a move's own figure, client/FxFigure, comes in place of the class's thin lines: so what two classes make of
+-- one shape is told by the moves each has of its own, by figure, how it is carried, and element)
+local Figure = h.optional("FxFigure")
+local own: { [string]: { [string]: string } } = {}
+for _, ab in h.Abilities.list do
+	if ab.shape and table.find(CLASSES, ab.class) then
+		own[ab.class] = own[ab.class] or {}
+		local f = Figure.of(ab)
+		own[ab.class][ab.shape] = own[ab.class][ab.shape] or (f.fig .. " " .. tostring(f.carry) .. " " .. tostring(ab.element))
+	end
+end
+for _, class in CLASSES do
+	for _, s in shapes do
+		kits[class][s] = (own[class] or {})[s] or (class .. "'s: none of this shape")
+	end
+end
 local same = {}
 for _, s in shapes do
 	for i = 1, #CLASSES do
@@ -293,15 +309,20 @@ do
 		local caps = Sh.caps()
 		local most = caps.emitters + caps.beams
 		local c, mine = out(), 0
-		for _ = 1, 400 do
-			FS.emit("glow", { at = V(0, 3, 0), life = 3, size = 1 })
-		end
 		for _ = 1, 40 do
 			if FS.emit("glow", { own = true, at = V(0, 3, 0), life = 3, size = 1 }) then
 				mine += 1
 			end
 		end
-		check(c > 20 and c <= most * 0.65 + 1 and mine == 40 and out() <= most, string.format("full: others' pictures stop at %d of %d, and all 40 of your own still come (%d out)", c, most, out()))
+		-- (what isn't said to be somebody else's is yours: a room full of your own gives up what has nearly gone)
+		h.advance(h.now() + 2.2)
+		local more = 0
+		for _ = 1, 40 do
+			if FS.emit("glow", { own = true, at = V(0, 3, 0), life = 3, size = 1 }) then
+				more += 1
+			end
+		end
+		check(c > 20 and c <= most * 0.65 + 1 and mine == 40 and more == 40 and out() <= most, string.format("full: others' pictures stop at %d of %d, and all 40 of your own still come (%d out)", c, most, out()))
 		h.advance(h.now() + 12)
 	end
 	-- the class upgrades (client/FxGrade): each one draws more than the last, in a second colour, by class

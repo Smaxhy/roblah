@@ -34,8 +34,9 @@
 		Health = RANK_HP[rank] x (1 + Vitality + HEALTH group)
 
 	THE MONSTERS  a Gate's trash, elites and bosses have Health measured in blows of a TYPICAL
-	Hunter of that rank (Scaling.TYPICAL). PRESSURE makes them answer a party that is stronger
-	than typical: they grow by a root of its lead, never by all of it.
+	Hunter of that rank (Scaling.TYPICAL), and that is all they are measured by: the Gate's rank,
+	its kind, its difficulty, and how many real players opened the door. Never by how strong the
+	Hunter in front of them is.
 ]]
 
 local Scaling = {}
@@ -55,7 +56,7 @@ Scaling.BASE = { 5.7, 10.3, 18.4, 32.5, 57, 120 }
 -- the groups: where each starts to give less, and the most it can still add past that
 Scaling.GROUPS = {
 	gear = { knee = 1.0, power = 0.75 }, -- (a weapon is never "enough": it bends, it doesn't stop)
-	training = { knee = 0.6, room = 0.7 },
+	training = { knee = 0.7, room = 0.3 },
 	rise = { knee = 1.4, room = 0.6 },
 	moment = { knee = 0.4, room = 0.4 },
 	target = { knee = 0.5, room = 0.7 },
@@ -73,7 +74,90 @@ end
 Scaling.group = group
 
 -- ── STAT ──
--- a stat's worth before its letter: quick to 150, slower to 300, slow after
+-- WHAT STATS ARE WORTH is measured from the USUAL Hunter of a class and rank: at their stats a
+-- number is what the curve below says, and every point more or less MULTIPLIES it (worth, times).
+-- So ten points are felt wherever you stand: 7 to 9% of what the stat is for up to 120, 6% to 200,
+-- 4% to 600; and somebody who let a stat lie is clearly behind somebody who trained it.
+-- (measured on typical Hunters in the live rules: tests/scaling_rig; what is worn and the points
+-- of a fair Hunter Level are in these)
+Scaling.USUAL = {
+	fighter = {
+		strength = { 77, 106, 153, 205, 293, 411 },
+		agility = { 28, 35, 44, 58, 75, 113 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 35, 51, 78, 121, 159, 244 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 27, 34, 46, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	tanker = {
+		strength = { 48, 66, 91, 129, 169, 246 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 43, 65, 104, 167, 218, 323 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	assassin = {
+		strength = { 48, 66, 91, 129, 162, 239 },
+		agility = { 78, 107, 151, 202, 264, 382 },
+		intelligence = { 27, 34, 42, 55, 72, 110 },
+		vitality = { 28, 36, 50, 83, 110, 177 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	ranger = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 78, 107, 151, 213, 275, 393 },
+		intelligence = { 48, 66, 91, 127, 166, 243 },
+		vitality = { 28, 36, 49, 72, 103, 168 },
+		willpower = { 27, 34, 42, 55, 72, 110 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	mage = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 71, 100, 144, 199, 277, 395 },
+		vitality = { 28, 36, 49, 82, 103, 168 },
+		willpower = { 48, 66, 91, 123, 162, 239 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+	healer = {
+		strength = { 27, 34, 42, 61, 72, 110 },
+		agility = { 34, 41, 49, 58, 75, 113 },
+		intelligence = { 48, 66, 91, 123, 162, 239 },
+		vitality = { 28, 36, 49, 82, 107, 173 },
+		willpower = { 71, 100, 144, 199, 261, 379 },
+		luck = { 30, 37, 48, 59, 76, 114 },
+		charisma = { 27, 34, 42, 55, 72, 110 },
+	},
+}
+local USUAL_ANY = { 27, 34, 42, 55, 72, 110 }
+function Scaling.usual(class: string?, rank: number?, stat: string): number
+	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+	local row = class and Scaling.USUAL[class]
+	return if row and row[stat] then row[stat][r] else USUAL_ANY[r]
+end
+function Scaling.worth(stat: number?): number
+	local s = math.max(0, tonumber(stat) or 0)
+	return math.min(s, 120) * 0.008 + math.clamp(s - 120, 0, 80) * 0.006 + math.clamp(s - 200, 0, 400) * 0.0043 + math.max(0, s - 600) * 0.001
+end
+-- past somewhat over twice the usual (and under six tenths of it) a point gives less and less
+Scaling.SPREAD = { over = 0.4, overRoom = 0.2, under = 0.5, underRoom = 0.45 }
+-- x: a sum of (share of the stat x how much more it is worth than the usual one)
+function Scaling.times(x: number): number
+	local S = Scaling.SPREAD
+	return math.exp(if x >= 0 then soft(x, S.over, S.overRoom) else -soft(-x, S.under, S.underRoom))
+end
+-- how much more (or less) this Hunter's stat is worth than the usual one's
+function Scaling.ahead(stat: string, have: number?, rank: number?, class: string?): number
+	return Scaling.worth(have) - Scaling.worth(Scaling.usual(class, rank, stat))
+end
+-- the usual Hunter's own number, before that: quick to 150, slower to 300, slow after
 function Scaling.curve(stat: number?): number
 	local s = math.max(0, tonumber(stat) or 0)
 	local a = math.min(s, 150) * 0.008
@@ -83,13 +167,17 @@ function Scaling.curve(stat: number?): number
 end
 Scaling.LETTER = { S = 1.0, A = 0.82, B = 0.62, C = 0.42, D = 0.25, E = 0.12 }
 Scaling.LETTERS = { "S", "A", "B", "C", "D", "E" }
--- letters: { strength = "A", agility = "C" }; stats: { [stat] = number }
-function Scaling.statGroup(letters: any, stats: any): number
-	local n = 0
+-- (and how much of a point more each letter passes on)
+Scaling.LETTER_MORE = { S = 1.05, A = 0.95, B = 0.6, C = 0.3, D = 0.2, E = 0.1 }
+-- letters: { strength = "A", agility = "C" }; stats: { [stat] = number } -> the group, and the sum
+-- behind the points' part of it (a move takes a share of that: Attributes.moveStat)
+function Scaling.statGroup(letters: any, stats: any, rank: number?, class: string?): (number, number)
+	local n, x = 0, 0
 	for stat, letter in letters or {} do
-		n += (Scaling.LETTER[letter] or 0) * Scaling.curve(stats and stats[stat])
+		n += (Scaling.LETTER[letter] or 0) * Scaling.curve(Scaling.usual(class, rank, stat))
+		x += (Scaling.LETTER_MORE[letter] or 0) * Scaling.ahead(stat, stats and stats[stat], rank, class)
 	end
-	return n
+	return (1 + n) * Scaling.times(x) - 1, x
 end
 
 -- ── GEAR ──
@@ -104,7 +192,7 @@ Scaling.LEAST_GROWTH = 0.3
 -- 0.25: a quarter short). Never all of it: an old save's weapon still works.
 function Scaling.lost(short: number?): number
 	local s = math.clamp(tonumber(short) or 0, 0, 1)
-	return if s <= 0 then 0 else math.min(0.7, 0.1 + 1.2 * s)
+	return if s <= 0 then 0 else math.min(0.7, 0.05 + s)
 end
 -- and how much of a weapon a body of each rank can put to use: an S-rank blade in an E-rank's
 -- hands is still held by an E-rank
@@ -151,7 +239,12 @@ function Scaling.unit(h: any): (number, any)
 end
 
 -- ── CRITS ──
-Scaling.CRIT = { chanceKnee = 0.35, chanceRoom = 0.3, base = 0.6, knee = 0.4, room = 0.7 }
+Scaling.CRIT = { chanceKnee = 0.3, chanceRoom = 0.1, base = 0.6, knee = 0.3, room = 0.25 }
+-- how much sooner blows can follow each other (a share off the wait), whatever Agility and gear say
+Scaling.HASTE = { knee = 0.2, room = 0.1 }
+function Scaling.haste(share: number): number
+	return 1 - soft(share, Scaling.HASTE.knee, Scaling.HASTE.room)
+end
 function Scaling.critChance(x: number): number
 	local C = Scaling.CRIT
 	return soft(math.max(0, x), C.chanceKnee, C.chanceRoom)
@@ -232,11 +325,13 @@ end
 
 -- ── HEALTH ──
 Scaling.RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 }
-Scaling.VIT_HEALTH = 0.25 -- (x the stat's curve: Vitality 150 is +30%, 500 is +57%)
+Scaling.VIT_HEALTH = 0.25 -- (x the curve of the usual Vitality)
+Scaling.VIT_MORE = 1.1 -- (and of a point more: ten are 9% of all of it at E, 4.8% at S)
 -- more: the sum of the shares that add to it (stars, Vigor, worn, the class upgrade)
-function Scaling.health(rank: number, vitality: number?, more: number?): number
+function Scaling.health(rank: number, vitality: number?, more: number?, class: string?): number
 	local base = Scaling.RANK_HP[math.clamp(math.floor(rank or 0), 0, 6)] or 100
-	return math.max(1, math.floor(base * math.max(0.4, 1 + Scaling.VIT_HEALTH * Scaling.curve(vitality) + group("health", more or 0)) + 0.5))
+	local own = 1 + Scaling.VIT_HEALTH * Scaling.curve(Scaling.usual(class, rank, "vitality")) + group("health", more or 0)
+	return math.max(1, math.floor(base * math.max(0.4, own) * Scaling.times(Scaling.VIT_MORE * Scaling.ahead("vitality", vitality, rank, class)) + 0.5))
 end
 
 -- ══ THE MONSTERS ═══════════════════════════════════════════════════════════════════════════
@@ -281,6 +376,19 @@ end
 -- an NPC Hunter's blow before their class's own factor (server/HunterLive/Allies): a party of
 -- three beside you is worth about as much as you are
 Scaling.ALLY = 0.2
+-- AT A PLAYER'S SIDE (asked along, a guild's own, one you freed) it goes by that player instead: a
+-- companion is a clear help and never the main damage, about 20 to 35% of what you do yourself,
+-- whatever their rank. `help` evens the ranks out (at some, your own moves are far more of what you do)
+-- and `class` the classes; measured by tests/ally_share_check. One over your rank does a tenth more,
+-- each rank under it a quarter less.
+Scaling.BESIDE = {
+	help = { 2, 1.9, 3.2, 4, 1.8, 1.95 }, over = 1.1, under = 0.75,
+	class = { assassin = 0.72, mage = 1.2, ranger = 1.15, tanker = 1.2 },
+}
+function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
+	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
+	return unit * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
+end
 function Scaling.allyDamage(): { number }
 	local out = {}
 	for r = 1, 6 do
@@ -294,13 +402,14 @@ end
 Scaling.SOFT_HP = { 1, 1.05, 1.1, 1.4, 1.9, 2.6 }
 Scaling.SOFT_DMG = { 1, 1, 1.05, 1.1, 1.15, 1.25 }
 -- a walked raid's, on top (server/HunterLive/Dungeon CURVE_HP, CURVE_DMG): about five
-Scaling.RAID_HP = { 1.45, 1.4, 1.5, 1.6, 1.75, 1.75 }
-Scaling.RAID_DMG = { 1.1, 1.1, 1.1, 1.25, 1.35, 1.5 }
+Scaling.RAID_HP = { 1.45, 1.4, 1.65, 1.75, 1.9, 1.9 }
+Scaling.RAID_DMG = { 1.1, 1.1, 1.15, 1.3, 1.4, 1.55 }
 
 -- GATES ABOVE S (Games/BitLeveling/DungeonTypes.PLUS; S+, SS+, SSS+): an S-rank raid's numbers times
 -- these. They open only for a Hunter who holds that class upgrade (Hunter/Ladder), whose own hits
 -- are that much heavier; the haul grows a little faster than the fight does.
-Scaling.PLUS = { { hp = 1.45, dmg = 1.16, haul = 1.5 }, { hp = 1.9, dmg = 1.3, haul = 2.2 }, { hp = 2.5, dmg = 1.45, haul = 3.2 } }
+-- set: and written for a Hunter so many times a typical S-rank (Scaling.setFor)
+Scaling.PLUS = { { hp = 1.45, dmg = 1.16, haul = 1.5, set = 2.4 }, { hp = 1.9, dmg = 1.3, haul = 2.2, set = 3.1 }, { hp = 2.5, dmg = 1.45, haul = 3.2, set = 3.9 } }
 -- WHAT A GATE'S GOAL PAYS at its end (server/HunterLive/DungeonGoals): crystals and a chest by how much it
 -- asks on top of the fighting. Half the crystals and the small chest when some of it went wrong.
 Scaling.GOAL = {
@@ -311,38 +420,31 @@ Scaling.GOAL = {
 	},
 }
 
--- ── PRESSURE: monsters answer a strong party ──
--- lead: the party's unit over a typical one's (the median Hunter's). A fifth stronger than
--- typical is normal and changes nothing; past that their Health follows a root of the lead, and
--- their blows a smaller one. A pack answers least, so a great weapon is seen in how it falls; an
--- elite more; a boss nearly all of it, so the big fights stay long. A weaker party gets no help, and
--- a lead past MOST counts no further (a Hunter far over a Gate's rank walks through it, as they
--- should).
-Scaling.PRESSURE = { from = 1.2, hp = 0.7, elite = 0.77, boss = 0.86, dmg = 0.28, most = 14 }
--- kind: nil (a pack) | "elite" (a mid-boss too) | "boss"
-function Scaling.pressure(lead: number, kind: string?): (number, number)
-	local P = Scaling.PRESSURE
-	local x = math.clamp((tonumber(lead) or 1) / P.from, 1, P.most)
+-- ── NOTHING ANSWERS THE HUNTER ──
+-- A monster's Health and blows come from its Gate: the rank, the kind of Gate, the difficulty, and how
+-- many real players walked in. Never from how strong they are: better stats, gear or a higher level are
+-- kept whole. A few fights are written for somebody well over a typical Hunter of the rank (a class
+-- trial, a Gate above S): `times` as strong, once, whoever comes. A fight set for them has this much more
+-- Health (a pack, an elite, a boss) and heavier blows
+Scaling.SET = { from = 1.2, hp = 0.7, elite = 0.77, boss = 0.86, dmg = 0.28, trial = { 2.4, 3.1, 3.9 } }
+-- (trial: the Sealed Gates of the class upgrades, by tier. foe: the most of a difficulty's own boss
+-- Health one of these takes on top: it is written for somebody strong already)
+Scaling.SET.foe = 1.25
+function Scaling.setFor(times: number?, kind: string?): (number, number)
+	local P = Scaling.SET
+	local x = math.max(1, (tonumber(times) or 1) / P.from)
 	return x ^ (if kind == "boss" then P.boss elseif kind == "elite" then P.elite else P.hp), x ^ P.dmg
 end
--- one of the pack raised to an elite or a boss (it came in answering as the pack does): how much more
-function Scaling.promote(lead: number?, kind: string): number
-	if not lead then
-		return 1
-	end
-	return (Scaling.pressure(lead, kind)) / (Scaling.pressure(lead))
-end
 
--- ── going in alone, or together ──
--- alone from C up a Gate is a little harder; each rank it stands over you, more; every extra
--- Hunter inside adds Health. (Dungeon.raidScale)
-Scaling.PARTY = { soloFrom = 3, soloHp = 1.1, soloDmg = 1.05, gapHp = 0.05, gapDmg = 0.04, peer = 0.4, peerDmg = 0.12, most = 5 }
-function Scaling.party(rank: number, gap: number, peers: number, solo: boolean?): (number, number)
+-- ── going in together ──
+-- the same for everyone: each real player in a room of the Gate after the first, when its door opens,
+-- adds this much to everything in it (a boss's Health has its own row, BOSS.party). Counted once: who
+-- falls, leaves or comes in after that changes nothing. (Dungeon.raidScale)
+Scaling.PARTY = { peer = 0.4, peerDmg = 0.12, most = 5 }
+function Scaling.party(peers: number): (number, number)
 	local P = Scaling.PARTY
-	local g = math.clamp(gap, 0, 3)
 	local n = math.clamp(peers, 0, P.most)
-	local alone = solo and rank >= P.soloFrom
-	return (if alone then P.soloHp else 1) * (1 + P.gapHp * g) * (1 + P.peer * n), (if alone then P.soloDmg else 1) * (1 + P.gapDmg * g) * (1 + P.peerDmg * n)
+	return 1 + P.peer * n, 1 + P.peerDmg * n
 end
 
 -- A HEAVY BLOW, by how long it holds the Hunter (Hunter/WeaponFeel.heavy at no haste: recover, in
@@ -375,7 +477,8 @@ function Scaling.openBoss(rank: number, n: number, part: number?, floor: number?
 end
 
 -- AN ISLAND'S ARC, one every six hours or so: for a full crew of S-ranks with real builds, and most crews
--- lose it. On top of OPEN: hp and dmg times the lord's; floor: its Health is never set for fewer;
+-- lose it. Written for a prepared crew (forged S weapons, a class upgrade: about three times a typical
+-- S-rank), and the same whoever sails: typical ones almost never take it. On top of OPEN: hp and dmg times the lord's; floor: its Health is never set for fewer;
 -- take: how much of a blow lands on it with n Hunters near (fewer than `floor` barely scratch it);
 -- pack and elite: Health of what holds the island over an ordinary one of the rank, bite: its blows;
 -- warden: what gets through to a pack while its warden stands; dance: a mark's share of full Health,
@@ -384,8 +487,8 @@ end
 -- next dance comes); toll: what each task lost adds to it (Health, blows); returns: falls
 -- a Hunter comes back from. tests/island_hard_check plays it out.
 Scaling.ISLAND = {
-	rank = 6, floor = 8, hp = 1.09, dmg = 1.2,
-	pack = 6, elite = 1.2, bite = 3.5, warden = 0.4,
+	rank = 6, floor = 8, hp = 2.65, dmg = 1.56,
+	pack = 11.5, elite = 1.2, bite = 4.55, warden = 0.4,
 	dance = { 0.42, 0.52 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
 function Scaling.islandTake(n: number): number
@@ -401,7 +504,7 @@ end
 Scaling.RED_FOREST = {
 	above = { hp = 2.6, dmg = 2.77, boss = 2.83 },
 	crowd = { hp = 0.7, dmg = 0.08, head = 2 }, -- (for each Hunter after the first: Health, blows, and how many more come in a hunt)
-	hp = { 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }, dmg = { 1.43, 1.43, 2.01, 1.77, 2.83, 3.66 },
+	hp = { 1.5, 1.5, 1.37, 1.37, 1.38, 1.38 }, dmg = { 1.43, 1.43, 1.92, 1.7, 2.73, 3.54 },
 	minutes = { 12, 12.5, 13, 13.5, 14, 15 },
 	boss = { hp = { 0.19, 0.199, 0.257, 0.319, 0.395, 0.58 }, dmg = 1.15, mark = 1.35 }, angry = { dmg = 1.25, speed = 1.18, pace = 0.75 },
 	soft = 0.64, -- (how much of a difficulty's own Health and blows counts in here, as a power: the forest is hard enough on Medium)
@@ -409,47 +512,23 @@ Scaling.RED_FOREST = {
 	cold = { empty = 150, fill = 8, hurt = 0.012, least = 0.2 }, -- (seconds from warm to frozen; to warm up again; Health a second then, and never under this much)
 }
 
--- UNDERDOGS: a Gate one rank over everyone in it, gone into together. Alone it is a struggle to be
--- learned; two or three who watch each other's backs win more often than not. Health and blows of everything
--- inside, by the Gate's rank (D to S): for a Hunter with only NPC allies, for two, for three. More
--- than three get half of three's. Two ranks over is nobody's fair fight: no help.
-Scaling.UNDERDOG = {
-	allies = { hp = { 1, 0.83, 0.6, 0.61, 0.56, 0.55 }, dmg = { 1, 0.79, 0.8, 0.78, 0.74, 0.69 } },
-	two = { hp = { 1, 1, 0.82, 0.75, 0.79, 0.76 }, dmg = { 1, 0.8, 0.77, 0.74, 0.69, 0.69 } },
-	three = { hp = { 1, 1, 0.86, 0.82, 0.78, 0.75 }, dmg = { 1, 0.95, 0.96, 0.82, 0.92, 0.94 } },
-}
-function Scaling.underdog(rank: number, gap: number, hunters: number, npcs: number): (number, number)
-	if gap ~= 1 or hunters + npcs < 2 then
-		return 1, 1
-	end
-	local U = Scaling.UNDERDOG
-	local row = if hunters <= 1 then U.allies elseif hunters == 2 then U.two else U.three
-	local hp, dmg = row.hp[rank] or 1, row.dmg[rank] or 1
-	if hunters > 3 then
-		return (1 + hp) / 2, (1 + dmg) / 2
-	end
-	return hp, dmg
-end
-
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {
-	hp = { 66, 55, 65, 97, 112, 90 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
+	hp = { 66, 55, 59, 89, 103, 83 }, -- (a boss's kind is a leader or a brute: already 1.4 to 1.8 of a fighter)
 	story = 0.9, -- (a story Gate's boss: this much of it)
 	practice = 0.4, -- (the Association's sparring construct: a drill, not a siege)
 	practiceDmg = 0.55,
 	kind = { 1.5, 1.7 }, -- (whatever body it wears, a boss counts as this much of a fighter of the Gate's own rank)
-	party = { 1, 1.55, 2.05, 2.5, 2.95, 3.4 }, -- (its Health for one Hunter, two, three...)
-	dmg = { 1.24, 1.28, 1.24, 1.12, 1.05, 1.2 }, -- (on top of its kind's, which hits harder already)
+	party = 0.5, -- (its Health for each real player after the first; a mid-boss's too)
+	dmg = { 1.24, 1.28, 1.19, 1.08, 1.01, 1.16 }, -- (on top of its kind's, which hits harder already)
 	phases = 1.6, -- (its last phase hits this much harder than its first)
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
-	elite = 3.5, eliteDmg = 1.35,
+	elite = 3.55, eliteDmg = 1.35,
 }
 -- its Health for so many Hunters, over what one of them faces
 function Scaling.bossParty(players: number): number
-	local list = Scaling.BOSS.party
-	local n = math.max(1, math.floor(players))
-	return list[n] or list[#list] + 0.4 * (n - #list)
+	return 1 + Scaling.BOSS.party * math.max(0, math.floor(players) - 1)
 end
 -- THE FIRST GATES: a new Hunter's first seven (on the account's record), E and D only, are gentler,
 -- and less so each time: Health and blows of everything inside, by how many were cleared before
@@ -465,8 +544,53 @@ end
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow
 Scaling.ONE_BLOW = { 0.28, 0.34, 0.4, 0.46, 0.52, 0.58 }
-function Scaling.oneBlow(gateRank: number?): number
-	return Scaling.ONE_BLOW[math.clamp(math.floor(gateRank or 1), 1, 6)]
+-- (ease: the Gate's difficulty, below: it may hold one blow to less)
+function Scaling.oneBlow(gateRank: number?, ease: any?): number
+	return math.min(Scaling.ONE_BLOW[math.clamp(math.floor(gateRank or 1), 1, 6)], ease and ease.bite or 1)
+end
+
+-- A GATE'S BOSS ON EASY, MEDIUM AND HARD (the owner, after playing: "the boss overall is very strong").
+-- The numbers above are Extreme's own; everybody else's boss is this much of it. Set for a normal
+-- player, alone, in middling gear, who lands 60% of what they swing and gets out of half of what is
+-- marked: at their own rank 45 to 75 seconds on Easy, 60 to 100 on Medium, 80 to 130 on Hard, and still
+-- standing 95, 85 and 70 times in a hundred (tests/scaling_check normal).
+--   hp, dmg   of Extreme's base, by the Gate's rank; mid: the same for a mid-boss
+--   pace      how long it waits between its marks, times this; warn: how long a mark gives you
+--   open      seconds it stands still and open after a big one (Extreme's: 2, and it keeps swinging)
+--   phases    at most so many, by rank; adds: so much of the pack each new one calls
+--   rage      how much harder it hits once it is enraged
+--   bite      the most of a full bar one blow takes
+-- One thing at a time, too: while a mark is falling its own arm stays down.
+Scaling.EASE = {
+	easy = {
+		hp = { 0.37, 0.46, 0.51, 0.345, 0.35, 0.47 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.6, pace = 1.2, warn = 1.2, open = 3.5,
+		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
+	},
+	normal = {
+		hp = { 0.47, 0.5, 0.55, 0.38, 0.405, 0.525 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
+		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
+	},
+	crisis = {
+		hp = { 0.42, 0.46, 0.49, 0.33, 0.335, 0.44 }, dmg = { 1.05, 0.92, 0.84, 1.02, 0.98, 0.98 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
+		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
+	},
+}
+-- A CHANGE OF PHASE is a moment, not a number (Easy, Medium and Hard, a Gate's own boss): no blow, however
+-- hard, takes it past the next one. While its scene runs, and `after` seconds more, nothing reaches it at
+-- all, and it shows (a light round its body, its bar dimmed); then it stands open for `open` seconds: who
+-- waited is paid for it.
+Scaling.PHASE = { after = 1.5, open = 3 }
+-- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
+-- was where somebody on Extreme is fighting it)
+Scaling.EASE_CROWD = 0.75
+-- (nobody goes from full Health to nothing in less than this, whatever lands. Not on Extreme)
+Scaling.FULL_FOR = 4
+
+-- TOGETHER YOU HIT HARDER: each Hunter in a Gate, for every other real player in it. (What the monsters
+-- get for it is PARTY's)
+Scaling.TOGETHER = { each = 0.1, most = 0.3 }
+function Scaling.together(others: number): number
+	return 1 + math.min(Scaling.TOGETHER.most, Scaling.TOGETHER.each * math.max(0, others))
 end
 
 -- ── the sense of it (tests/scaling_check; an empty list is sound) ──

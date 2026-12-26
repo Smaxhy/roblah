@@ -38,6 +38,8 @@ local function licensed(seed0: number): any
 					l.pending = nil
 				end
 			else
+				-- (a dream's fight, a run: a card can start one, and no year passes until it is over)
+				l.battle, l.battleWith, l.run = nil, nil, nil
 				env.sim:ageUp(l)
 			end
 		end
@@ -207,6 +209,10 @@ if not stC then
 	stC = Together._spot[C]
 end
 stC.lastRival = env.now() - Together.TUNE.rivalEvery - 1
+-- (a Gate near them may just have been called out: the city speaks to one Hunter once in a while)
+if S.HunterLive and S.HunterLive.voice then
+	S.HunterLive.voice.last[C] = nil
+end
 Together.step(env.now())
 check(stC.asked ~= nil, "alone a while, your rival challenges you")
 local fight = S.handlers.spotAnswer(C, env.sessions[3], { accept = true })

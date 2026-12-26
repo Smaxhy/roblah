@@ -62,7 +62,9 @@ sections 24. Button heights 36 small, 44 normal, 56 big, 72 the year. A thing yo
 44 on a phone.
 
 Corners (`Theme.radius`, `Kit.corner`): 3 a thin bar, 5 a tag, 8 a row or a button, 10 a panel, 12 a
-window. `Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
+window. That says what a thing is; how round it is drawn is said once, in `Theme.sharp` (12 is drawn
+as 6), and `Kit.corner` and `Theme.round(n)` read it, so the whole game has the menu's hard lines.
+`Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
 drop shadows: what is above something is lighter than it, and what is behind steps back into the dark.
 
 ## The two frames
@@ -76,7 +78,8 @@ Every page is one of these, in the middle of the screen (`Kit.FRAME`); on a phon
 
 (`board`, 1320 by 860, is the skill tree's alone.) The title is top left, 22 px; the X is top right,
 40 px; tabs sit on the line under the title. On a computer Backspace closes the top one. A page is
-made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; all three read `Kit.FRAME`
+made with `Kit.window{ page = true }`, `HunterUi.modal` or `Sheets.open`; each stands on a plate whose
+lower right corner is cut (`Kit.pane`), as on the menu; all three read `Kit.FRAME`
 and `Kit.back`, so change it there.
 
 **A window is as tall as what is in it** (`Kit.hug`, in all three): never under four tenths of the
@@ -95,7 +98,9 @@ can't keep up, gets the place's sign in its colour (`Graphics.pictures`).
 | Window | `Kit.window{ parent, name, title, sub, page, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
 | Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
-| Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger }` | one fill, no edge. A chevron only when it opens something |
+| Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger, selected, boxed }` | no box: a hairline under it, lit when you point at it; the one you are on is filled with a bar at its left. `boxed = true` keeps a fill, for a row alone on a page. A chevron only when it opens something |
+| Plate | `Kit.plate(panel, { cut, tint?, accent?, tl? })` | puts a panel on a graphite plate with two corners cut (`Kit.cut`): the menu's cards, the life screen's panels. Always solid. `Kit.button{ cut = 12 }` is a button cut the same way; the main button always is |
+| Light | `Kit.lit(button, { rest?, clear? })` | what a row or a card says back: its ground comes up under the mouse or a pad, brighter while it is held, and its chevron with it. Never a change of size |
 | Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words. In a list only what is ready to give you something has it (HAND IN) |
 | Normal button | `Kit.button{}` | lighter graphite, white words |
 | Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
@@ -217,7 +222,14 @@ Health or more.
 
 The year's story is the page. Everything else is one line, or one tap away.
 
-- **Who you are**: face, name, class with its mark, rank, age, money. Then `UI/LifeStrip.luau`: **Mood**
+- **Behind it: nothing painted.** `UI/Ground`: a dark wall, a floor, one soft light behind your Hunter
+  (your rank's colour, faint). The title and the loading screen stand on the same. No drawn city, no
+  houses, no sky: the real city is outside, in 3D.
+- **Your Hunter stands on the card with your name**, large, its feet on the card's top edge. That edge is
+  the light of your rank. The panels are plates with cut corners, as on the menu; their rows have no
+  boxes, a thin line parts them.
+
+- **Who you are**: name, class with its mark, rank, age, money. Then `UI/LifeStrip.luau`: **Mood**
   (a tap reads all of it) and **Comes first**, or the one bar that is slipping (opens "Your life").
 - **Three stats**: Health and the two your class fights with; before a class, the two that are highest.
   ALL STATS under them shows the rest, FEWER puts them away.
@@ -291,6 +303,15 @@ draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for 
   again. All of it is what your life holds now less what it held going in (`server/HunterLive/ClearHaul`),
   so nothing can be missed and nothing is added up twice. A picture that fails leaves the same facts in
   words.
+- **Everything you open says what was in it**, in one and the same pop-up (`UI/ChestPop`, through
+  `Notices.opened`): hall chests, the boss's hoard, the rare caches, weapon boxes, a find in a crystal, an
+  island's chests and pay-out, first pick after a hunt, event prizes, gift codes, the day's three goals. The
+  server counts the bag before and after (`server/Opened`, `shared/Hunter/Opened`) and sends it as the lid
+  goes. Safe: near the middle, a bit above, the best of it big on its rank's colour, one line, EQUIP when it
+  beats what you wear, the rest and the numbers under it; a press closes it, or 5 to 9 seconds. In a fight, a
+  monster within 60 studs, a scene or a plate: one small line high up (`HudSlots.prize`), 2.5 seconds, only
+  EQUIP takes a press. The next chest joins the one that is up. The small lines at the side are for what you
+  pick off the floor; nothing is said in both. (`tests/chest_popup_check` opens each kind.)
 - The city's life (a Gate somewhere, a surge, the news) is never on the screen: it is on the News page
   (city menu, or MORE in a life), and a small dot says there is something new.
 - The middle of the screen is for four things: death, a rank-up, a class upgrade, a Gate cleared.
@@ -313,7 +334,7 @@ Middle of the screen empty. Bars are slim lines with nothing on them: the words 
 What a blow took stays pale behind the bar for a moment, then drains. No plate has a box round it unless
 you can press it or it is telling you to do something.
 
-- **Top left, you**: your class's mark with your rank on its corner, HP (13 px, 10 on a phone), MP (7 px, 5 on a phone), then dodges
+- **Top left, you**: your class's mark with your rank on its corner, HP (15 px, 11 on a phone, a notch at each quarter), MP (7 px, 5 on a phone), then dodges
   and potions (on touch those are on their buttons). A Tanker has a guard bar too. The last hit or heal
   shows beside the bar with its sign. Under 30% the bar beats and its number turns red.
 - **Under it, the party**, two thin rows and how many more. A Healer's current target has a bright edge and the word HEAL.
@@ -322,7 +343,8 @@ you can press it or it is telling you to do something.
   between them. On a phone with a boss up they move into the boss's line.
 - **Top right**: where you are and what to do, and in a Gate what you have from it so far, small. In the city, one line: the nearest Gate. The words and
   RESPOND come when you are near it.
-- **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, and a sweep
+- **Bottom middle (keys) or right thumb (touch)**: skills with their icon, key, cost, the light of
+  their element up from the foot of the tile, and a sweep
   that empties like a clock with the seconds on it. FOCUS is a row of small diamonds over them.
 - **The control hints** over the skills: each goes once you have used it three times. The help key (F1)
   or a changed key brings them back.
@@ -377,8 +399,8 @@ then lays each one out for real and fails when less than half of its height has 
 
 `UI/TitleMenu`, over the picture `UI/TitleArt` draws from frames, over the live place
 (`client/TitleStage`) once it stands.
-- The picture is there in the first frame: dusk, the city, the river, one great Gate, and your Hunter
-  on a ledge before it, at ease with the weapon in hand (`UI/FigurePose`, which puts the city's own
+- The picture is there in the first frame: a plain dark ground (`UI/Ground`), one great Gate, and your
+  Hunter on a ledge before it, at ease with the weapon in hand (`UI/FigurePose`, which puts the city's own
   poses on a still figure). It fades when the live place is up; if that never comes, it is the title.
 - Nobody has lived yet: one dark shape with the Gate's light down its edges, and "Your story starts
   here". A Monarch's Gate has their class's light in it.
@@ -386,5 +408,4 @@ then lays each one out for real and fails when less than half of its height has 
   with the one bright end on the screen: CONTINUE, or NEW LIFE. NEW LIFE and MY LIVES under it, then
   the list: an icon and a name, and one bar of light that goes to the word you are on.
 - Each card is as high as what is in it. A place with nothing in it yet is a line, not an empty box.
-- `Kit.cut(parent, { color, tint?, accent?, cut?, line? })` is the plate; the game's other cards keep
-  their round corners.
+- `Kit.cut(parent, { color, tint?, accent?, cut?, line? })` is the plate.

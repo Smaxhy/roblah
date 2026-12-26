@@ -796,12 +796,6 @@ function HunterLive.start(opts: any?)
             else GuiKit.note(list,title,order) end
         end
         local function close() w.close() end
-        local function choose(mode,target)
-            close()
-            local r=call("raidChoice",{mode=mode,target=target})
-            if not r or not r.ok then toast((r and r.error) or "Gate unavailable",C.crimsonHi) end
-            if r and r.waiting then toast("Waiting for a teammate, 35 seconds",C.accentHi) end
-        end
         row("Cancel",99,close)
         task.delay(if d.raidInvite then 40 else 35,close)
         if d.readyInvite then
@@ -827,28 +821,6 @@ function HunterLive.start(opts: any?)
                 end
             end
             row("Join raid",1,function() join(false) end)
-        else
-            row("Choose who goes in with you. Together you play on the hardest difficulty any of you has.",0)
-            -- (what your life outside lends you in here, in one line: life.loops)
-            local lends=HunterLive.lifeLends and HunterLive.lifeLends()
-            if lends then row(lends,90) end
-            row("Enter solo",1,function() choose("solo") end)
-            row("Wait for a guildmate",2,function() choose("guild") end)
-            row("Or take a friend from anywhere in the city:",3)
-            task.spawn(function()
-                local n=0
-                for _,p in game.Players:GetPlayers() do
-                    if p~=game.Players.LocalPlayer then
-                        local ok,yes=pcall(function() return game.Players.LocalPlayer:IsFriendsWithAsync(p.UserId) end)
-                        if not panel.Parent then return end
-                        if (ok and yes) or table.find(d.crew or {},p.UserId) then
-                            n+=1
-                            row(p.DisplayName,4+n,function() choose("friend",p.UserId) end)
-                        end
-                    end
-                end
-                if n==0 and panel.Parent then row("No friends or crew in this server",5) end
-            end)
         end
     end
 	-- (each step on its own: one that breaks on a message never stops the steps after it)
@@ -895,7 +867,11 @@ function HunterLive.start(opts: any?)
                 actions={{text="Answer",onClick=function() raidDialog(d) end},{text="Not now"}}})
             return
         end
-        if type(d)=="table" and d.raidChoice then raidDialog(d) return end
+        if type(d)=="table" and d.raidChoice then
+            -- (the Gate's card: who holds it, the fee, who comes along. UI/EnterGate)
+            require(script.Parent.UI.EnterGate).open(gui,d,call,function(t,bad) toast(t,if bad then C.crimsonHi else C.accentHi) end,HunterLive.lifeLends and HunterLive.lifeLends())
+            return
+        end
         -- (what your lives left on the city: server/HunterLive/LifeMarks)
         if type(d)=="table" and d.lifeMarks then
             require(script.Parent:WaitForChild("LifeMarks")).show(d.lifeMarks)
@@ -930,12 +906,6 @@ function HunterLive.start(opts: any?)
 		if type(d) ~= "table" then
 			return
 		end
-        if d.fx=="bagReward" then
-            -- (in a Gate, stones and crystals are the small lines at the side: UI/Pickups. A thing you found is still shown big)
-            local ch=player.Character
-            if d.item or d.gearId or not (ch and ch:GetAttribute("Dungeon")~=nil) then require(script.Parent.UI.CityBag).reward(gui,d) end
-            return
-        end
         if d.fx=="rangedShot" then
             local a,b=v3(d.at),v3(d.to)
             local cam=Workspace.CurrentCamera
@@ -1964,8 +1934,8 @@ function HunterLive.start(opts: any?)
 	-- every move with its mark in its element's colour)
 	local panel = make("Frame", { Name = "Loadout", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = GuiKit.MIDDLE, Size = UDim2.new(1, -16, 1, -116), BackgroundColor3 = C.panel, BorderSizePixel = 0, Active = true, ZIndex = 20 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(860, 700) }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
-	make("UIStroke", { Color = C.strokeHi, Transparency = 0.72 }, panel)
+	make("UICorner", { CornerRadius = Theme.round(12) }, panel)
+	GuiKit.pane(panel)
 	local movesHead: any = nil -- (its picture is built the first time you look)
 	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -80, 0, 32), BackgroundTransparency = 1, Text = "Your moves", TextColor3 = C.text, FontFace = F.title, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 25 }, panel)
 	local subtitle = make("TextLabel", { Name = "Sub", Position = UDim2.fromOffset(18, 45), Size = UDim2.new(1, -36, 0, 18), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 25 }, panel)
@@ -1977,7 +1947,7 @@ function HunterLive.start(opts: any?)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	-- a search box and the group chips
 	local search = make("TextBox", { Name = "Search", Position = UDim2.fromOffset(14, 156), Size = UDim2.new(0.34, -14, 0, 34), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 5) }, search)
+	make("UICorner", { CornerRadius = Theme.round(5) }, search)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, search)
 	local chips = make("ScrollingFrame", { Position = UDim2.new(0.34, 8, 0, 156), Size = UDim2.new(0.66, -22, 0, 34), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
@@ -1995,7 +1965,7 @@ function HunterLive.start(opts: any?)
 	local rebuild: () -> ()
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { Name = "Slot_" .. slot, LayoutOrder = i, Size = UDim2.new(0.2, -7, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Text = "", AutoButtonColor = false, ZIndex = 25 }, tabs)
-		make("UICorner", { CornerRadius = UDim.new(0, 8) }, t)
+		make("UICorner", { CornerRadius = Theme.round(8) }, t)
 		local light = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1 }, t)
 		local mark = make("Frame", { Name = "Mark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, ZIndex = 26 }, t)
@@ -2010,7 +1980,7 @@ function HunterLive.start(opts: any?)
 	end
 	local function chip(id: string, text: string, order: number)
 		local c = make("TextButton", { LayoutOrder = order, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Text = text, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 13, ZIndex = 22 }, chips)
-		make("UICorner", { CornerRadius = UDim.new(0, 8) }, c)
+		make("UICorner", { CornerRadius = Theme.round(8) }, c)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, c)
 		c.Activated:Connect(function()
 			pickGroup = id
@@ -2530,8 +2500,19 @@ function HunterLive.start(opts: any?)
         end
     end
     function COMBAT_FX.bossOpen(d)
-        if d.at and near(d.at,160) and hud then
+        if d.at and near(d.at,160) and hud and not d.quiet then
             Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+        end
+    end
+    -- it changes phase: nothing reaches it while its scene runs (a light round its body, its bar dimmed)
+    function COMBAT_FX.bossGuard(d)
+        local secs = math.clamp(tonumber(d.time) or 0, 0, 6)
+        if hud then
+            hud:guardBoss(secs)
+        end
+        local boss = CombatFx.findModel("Boss")
+        if boss and secs > 0 then
+            CombatFx.safe("bossGuard", boss, secs)
         end
     end
     function COMBAT_FX.bossSummon(d)
@@ -2805,6 +2786,11 @@ function HunterLive.start(opts: any?)
 			CombatWorld.word(at + Vector3.new(0, 8, 0), "THE ROOM IS COMING DOWN", K.danger)
 		end
 	end
+	function COMBAT_FX.thrown(d: any)
+		if d.at and near(d.at) then
+			CombatFx.safe((require(script.Parent.HitFeel) :: any).thrown, d)
+		end
+	end
 	function COMBAT_FX.stagger(d: any)
 		if d.at and near(d.at) then
 			-- (the word only for what is hard to stagger: on every small monster it was noise)
@@ -2990,7 +2976,9 @@ function HunterLive.start(opts: any?)
 		if s and s.id == d.id then
 			hud:closeSummary() -- (this says all of it)
 		end
-		(require(script.Parent.UI.GateCard) :: any).show(d)
+		local pop = require(script.Parent.UI.ChestPop) :: any
+		pop.close() -- (and so is a chest you opened on the way out)
+		;(require(script.Parent.UI.GateCard) :: any).show(d)
 	end
 	-- you pulled out and the others fight on: your own results
 	function COMBAT_FX.groupResults(d: any)
@@ -3166,6 +3154,18 @@ function HunterLive.start(opts: any?)
 			return hum, rootPart :: BasePart
 		end
 		return nil, nil
+	end
+	-- (what a chest held is one small line while something that bites is this close: UI/ChestPop)
+	;(require(script.Parent.UI.ChestPop) :: any).near = function(studs: number): boolean
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		for model in if hrp then monsters else {} do
+			local _, at = alive(model)
+			if at and model ~= ch and (at.Position - hrp.Position).Magnitude < studs then
+				return true
+			end
+		end
+		return false
 	end
 	-- the nearest thing in front of you (`skip`: not this one)
 	local function pickTarget(skip: any?): any
@@ -3654,7 +3654,9 @@ function HunterLive.start(opts: any?)
 				local ch = player.Character
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-				hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen())
+				if HunterLive.handsOff then
+					HunterLive.handsOff()
+				end
 				if hum and hum.Health <= 0 then
 					hud:settle() -- (you fell: the fight is over)
 				end
@@ -3896,6 +3898,17 @@ function HunterLive.start(opts: any?)
 	-- ── THE PLAYER'S OWN CONTROLS (Settings > Controls; Hunter/Controls, client/Binds) ──
 	-- a menu over the walk: the shift lock lets the mouse go while one is up
 	local menuAt, menuUp = -10, false
+	-- (the fight steps back under a window, and on touch its buttons go; not under the small fight menu)
+	function HunterLive.handsOff()
+		local top = Layers.top()
+		hud:setMenu(HunterLive.menuOpen ~= nil and HunterLive.menuOpen(), top ~= nil and top.name == "FightMenu")
+	end
+	Layers.onChange(function()
+		menuAt = -10 -- (asked anew: at once, not with the next tick)
+		if HunterLive.walking then
+			HunterLive.handsOff()
+		end
+	end)
 	local function menuOpen(): boolean
 		if os.clock() - menuAt < 0.2 then
 			return menuUp
@@ -4025,7 +4038,9 @@ function HunterLive.start(opts: any?)
        end
    end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
-   make("UICorner",{CornerRadius=UDim.new(0, 8)},nav)
+   make("UICorner",{CornerRadius=Theme.round(8)},nav)
+   -- (a guild's page shows the way to its hall, while you are in the city)
+   require(script.Parent.UI.GuildUi).route=function() return if HunterLive.walking then HunterLive.route else nil end
    function HunterLive.route(name)
     if not name then target=nil places=nil return end
     local res=call("hwPlaces",{})

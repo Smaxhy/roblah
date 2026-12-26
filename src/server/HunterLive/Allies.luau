@@ -100,8 +100,10 @@ function Allies.install(L: any): any
 	local D = L.D -- () -> the Dungeon module (or nil)
 
 	local Ladder: any, Sub: any, Moveset: any, NpcHunter: any, BossMind: any, MonsterAI: any = nil, nil, nil, nil, nil, nil
+	local Scaling: any = nil
 	pcall(function()
 		local hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+		Scaling = require(hunter:WaitForChild("Scaling"))
 		Ladder = require(hunter:WaitForChild("Ladder"))
 		Sub = require(hunter:WaitForChild("Subclasses"))
 		Moveset = require(hunter:WaitForChild("NpcMoveset"))
@@ -270,7 +272,15 @@ function Allies.install(L: any): any
 		local cls = Allies.CLASS[classOf(r)]
 		local arch = r.arch or {}
 		local buff = if (r.buffUntil or 0) > os.clock() then (r.buffMult or 1) else 1
-		return RANK_DMG[math.clamp(r.rank or 1, 1, 6)] * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * (bodyOf(r).attack or 1) * (r.blade or 1)
+		-- (at a player's side: a share of what that player does, Scaling.beside)
+		local unit = RANK_DMG[math.clamp(r.rank or 1, 1, 6)]
+		if r.hostLife and L.hostUnit and Scaling then
+			local ok, own, rank = pcall(L.hostUnit, r.hostLife)
+			if ok and own and own > 0 then
+				unit = Scaling.beside(own, rank, math.clamp(r.rank or 1, 1, 6), classOf(r))
+			end
+		end
+		return unit * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * (bodyOf(r).attack or 1) * (r.blade or 1)
 	end
 	local function hit(r: any, m: any, amount: number, element: string?)
 		local cls = Allies.CLASS[classOf(r)]
@@ -811,6 +821,45 @@ function Allies.install(L: any): any
 		end
 		r.hum:TakeDamage(took)
 		return took
+	end
+
+	-- the move an ally does together with the Hunter they're close to (Dungeon together): it's beside
+	-- them at once, and everything in front of the two of them takes it. -> how many
+	function Allies.joint(r: any, root: BasePart, more: number?): number
+		local p = rootOf(r)
+		if not p or not alive(r) or r.knocked then
+			return 0
+		end
+		pcall(function()
+			r.model:PivotTo(root.CFrame * CFrame.new(3.5, 0, 0))
+		end)
+		local from = root.Position
+		local target, near = nil, 40
+		for _, m in monstersNear(r, from, 40) do
+			local d = ((m.model.PrimaryPart :: BasePart).Position - from).Magnitude
+			if d < near then
+				target, near = m, d
+			end
+		end
+		local at = if target then (target.model.PrimaryPart :: BasePart).Position else from + flat(root.CFrame.LookVector) * 12
+		local upT, upSub = upOf(r)
+		local moves = upMovesFor(classOf(r), math.clamp(r.rank or 1, 1, 6), upSub, upT)
+		local spots, n = {}, 0
+		for _, m in monstersNear(r, at, 18) do
+			table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+			hit(r, m, base(r) * 7 * (more or 1), moves.G and moves.G.element)
+			n += 1
+		end
+		if classOf(r) == "healer" then
+			for _, f in friends(r, from, 34) do
+				if f.kind == "player" then
+					healPlayer({ hum = f.hum }, 0.3)
+				end
+			end
+		end
+		r.ultAt = os.clock() + Allies.ULT_EVERY
+		draw(r, moves.G, from, at, spots)
+		return n
 	end
 
 	-- knocked party members near a point get up (a healer's revive move, a healer ally's ultimate)

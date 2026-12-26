@@ -466,7 +466,7 @@ function Arcs.install(L: any): any
 								end
 								local m = spawn(ev, kinds[(k - 1) % #kinds + 1], ev.rank, Map.standSpot(f.pos, out, a, 3), f.pos)
 								if m then
-                                    L.tuneMob(m,E.near(f.pos,145),ev.rank)
+                                    L.tuneMob(m,ev.rank)
 									table.insert(f.monsters, m)
 								end
 							end
@@ -488,7 +488,7 @@ function Arcs.install(L: any): any
 							})
 							if g then
 								scaleTo(g, ev.rank)
-                                L.tuneMob(g,E.near(f.pos,145),ev.rank)
+                                L.tuneMob(g,ev.rank)
 								Kit.fit(L, g, { rank = ev.rank, near = E.near(f.pos, 145), part = IV.general.part, floor = IV.general.floor, extra = function()
 									return huntersAt(ev, f) - #E.near(f.pos, 120)
 								end })

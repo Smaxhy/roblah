@@ -282,9 +282,9 @@ function Sim.new(pack)
 			self.fatesById[f.id] = f
 		end
 		-- a boss fight in turns ends later than its card: the incident hears how it went then
-		self.battleHook = function(sim: any, life: any, event: any, choice: any, outcome: string)
+		self.battleHook = function(sim: any, life: any, event: any, choice: any, outcome: string, report: any?)
 			if life.gw then
-				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" } })
+				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" }, report = report })
 			end
 		end
 	end
@@ -590,7 +590,7 @@ function Sim:salaryFor(life, id: string, rank: number): number
 	local def = self.pack.careers[id]
 	local base = def.salary[rank] or 0
 	local d = self:districtDef(life)
-	local mult = self:wageMult(life) * ((d.careerPay and d.careerPay[id]) or 1) * (1 + self:perkSum(life, "wage"))
+	local mult = self:wageMult(life) * ((d.careerPay and d.careerPay[id]) or 1) * (1 + self:perkSum(life, "wage") + self:bondSum(life, "wage"))
 	-- (BitLeveling) a Hunter's pay follows their rank: careers with `hunter = true` pay
 	-- what the form says (pack.forms[form].wage)
 	if def.hunter then
@@ -1249,6 +1249,10 @@ function Sim:relationDied(life, rel, extra, how: string?, fate: string?)
 	end
 	-- (v0.19) out of the party, whatever it was
 	Party.onDeath(self, life, rel, extra)
+	-- (pack.bonds) somebody bound to you leaves you something
+	if (self.pack :: any).bonds then
+		(self.pack :: any).bonds.died(self, life, rel)
+	end
 end
 
 function Sim:killRelation(life, spec: any, extra)
@@ -1543,6 +1547,10 @@ function Sim:whyOf(life, event): string?
 		end
 	end
 	if when.flags then
+		-- (a long story's first card comes with the birth: nothing was done yet)
+		if (life.age or 0) < 1 then
+			return "This is how your life begins."
+		end
 		return "Because of something you did, or saw, earlier in this life."
 	end
 	if when.hasRelation then
@@ -2264,6 +2272,12 @@ function Sim:charmOf(life): number
 	return if key then math.max(0, (life.stats[key] or 0) + self:carried(life, "charm")) else 0
 end
 
+-- (pack.bonds) what the people close to this life give it, in the life: "price", "wage", "training"
+function Sim:bondSum(life: any, key: string): number
+	local bonds = (self.pack :: any).bonds
+	return if bonds then bonds.sum(life, key) else 0
+end
+
 -- what a price comes to for this life: Charisma talks it down, up to a fifth off
 function Sim:priceFor(life, price: number, what: string?): number
 	local charm = self:charmOf(life)
@@ -2271,9 +2285,9 @@ function Sim:priceFor(life, price: number, what: string?): number
 	-- (pack.ways) a shop, or a district, that knows you: a bit less, or a bit more
 	local known = if self.pack.ways then (self.pack.ways.off(life, what)) else 0
 	if known < 0 then
-		return if price <= 0 then price else math.max(1, math.floor(price * (1 - math.min(0.35, off)) * (1 - known) + 0.5))
+		return if price <= 0 then price else math.max(1, math.floor(price * (1 - math.min(0.35, off + self:bondSum(life, "price"))) * (1 - known) + 0.5))
 	end
-	off += known
+	off += known + self:bondSum(life, "price")
 	if off <= 0 or price <= 0 then
 		return price
 	end
@@ -4299,7 +4313,7 @@ end
 
 -- what an activity or a job is done under (Effects.apply is handed the same)
 function Sim:workCtx(life)
-	local training = self:perkSum(life, "training") + self:carried(life, "training")
+	local training = self:perkSum(life, "training") + self:carried(life, "training") + self:bondSum(life, "training")
 	return { activity = true, training = if training > 0 then training else nil }
 end
 
@@ -7112,6 +7126,10 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 	-- (v0.19) a party interaction runs its own way (ask, gift, the past, a spar, a raid...)
 	if not (def.party and Party.interact(self, life, rel, def, option, report, tokens, approachId, arg)) then
 		self:resolveOption(life, option, report, approachId, tokens)
+	end
+	-- (pack.bonds) a step closer is news, once
+	if (self.pack :: any).bonds then
+		(self.pack :: any).bonds.check(self, life, report)
 	end
 	life.focusLink = nil
 	self:advance(life, report)

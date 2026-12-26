@@ -336,6 +336,16 @@ local L: any = {
 	end,
 	onChest = function() end,
 }
+do
+	-- (what a chest held, counted and said: HunterLive's own install puts it there before the Gates)
+	local ok, why = pcall(function()
+		Loader.require(server.Opened).install(S)
+	end)
+	if not ok or not S.opened then
+		print("  (rig) no server/Opened: " .. tostring(why))
+		S.opened = { have = function() return {} end, tell = function() end }
+	end
+end
 local D = Dungeon.install(L)
 D.forceGoal = "clear" -- (an ordinary Gate, fought through; what a Gate can ask for: tests/gate_goals_check)
 
@@ -518,8 +528,14 @@ do
 		local inst, player = goIn(life, 3)
 		return inst, player, n0
 	end
+	-- (no hall of these two has a turn of its own: one of them, the twins, has twice the Health on purpose)
+	local assign = Dungeon.Turns.assign
+	Dungeon.Turns.assign = function(): any
+		return {}
+	end
 	local nInst, nPlayer = walk("normal")
 	local dInst, dPlayer, d0 = walk("crisis")
+	Dungeon.Turns.assign = assign
 	check(nInst and dInst and nInst.mode == "normal" and not nInst.danger and dInst.mode == "crisis" and dInst.danger == true, "the dungeon takes the host life's world (HW.modeOf): normal, and crisis for High-Danger")
 	if nInst and dInst then
 		local nw, dw = W.walking[nPlayer], W.walking[dPlayer]
@@ -540,15 +556,19 @@ do
 		step(14)
 		local nRoom, dRoom = nInst.rooms[1], dInst.rooms[1]
 		local okNum = true
-		local seen = 0
+		local seen, off = 0, {}
+		local function say(m, hp, dmg)
+			table.insert(off, string.format("%s %s: Health %.1f of %.1f, blow %.2f of %.2f", tostring(m.kind), tostring(m.affix or m.captain or m.arrived or ""), m.hum.MaxHealth, hp, m.def.dmg, dmg))
+		end
 		for _, m in alive(dRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
 				-- (and this run's twist on top: Dungeon.twist)
-				local dHp, dDmg = D.raidScale(dInst)
+				local dHp, dDmg = D.raidScale(dInst, dRoom)
 				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3] * Dungeon.twist(dInst, "hp", 1) * dHp
 				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1) * dDmg) > 0.01 then
 					okNum = false
+					say(m, want, def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1) * dDmg)
 				end
 				seen += 1
 			end
@@ -556,12 +576,13 @@ do
 		for _, m in alive(nRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
-				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst))) > 1 then
+				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst, nRoom))) > 1 then
 					okNum = false
+					say(m, def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst, nRoom)), 0)
 				end
 			end
 		end
-		check(seen > 0 and okNum, string.format("a High-Danger C-rank Gate's monsters: %.2fx Health and %.2fx damage on top of the curve; Normal's as before", Z.hp[3], Z.dmg[3]))
+		check(seen > 0 and okNum, string.format("a High-Danger C-rank Gate's monsters: %.2fx Health and %.2fx damage on top of the curve; Normal's as before", Z.hp[3], Z.dmg[3]), table.concat(off, " | "))
 		-- the breath: let a hall clear and see what comes back
 		local function breathOf(inst: any, player: any): number
 			local room = inst.rooms[inst.at]

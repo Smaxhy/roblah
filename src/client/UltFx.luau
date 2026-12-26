@@ -50,7 +50,7 @@ local M_ = Enum.Material
 -- (the big ordinary moves, slots R and T, of these classes: drawn the same way at half the size by
 -- client/BigFx. One move's pieces, and whose are ready)
 UltFx.BIG = { high = 48, base = 30, low = 16 }
-UltFx.READY = { fighter = true, mage = true }
+UltFx.READY = { fighter = true, mage = true, assassin = true, tanker = true, healer = true, ranger = true, any = true }
 
 local X: any, H: any, Fx: any, SOFT: string = nil, nil, nil, ""
 local Big: any = nil
@@ -178,30 +178,32 @@ local function eyes(S: any)
 	end)
 end
 -- (how close two sticks come: a to b, and c to d)
-local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number)
+local function apart(a: Vector3, b: Vector3, c: Vector3, d: Vector3): (number, number, number)
 	local u, v, w = b - a, d - c, a - c
 	local uu, uv, vv, uw, vw = u:Dot(u), u:Dot(v), v:Dot(v), u:Dot(w), v:Dot(w)
 	local D = uu * vv - uv * uv
 	local q = if D > 1e-4 then clamp((uv * vw - vv * uw) / D, 0, 1) else 0
 	local k = if vv > 1e-4 then clamp((uv * q + vw) / vv, 0, 1) else 0
 	q = if uu > 1e-4 then clamp((uv * k - uw) / uu, 0, 1) else 0
-	return ((a + u * q) - (c + v * k)).Magnitude, k
+	return ((a + u * q) - (c + v * k)).Magnitude, k, q
 end
 -- how much of a piece from p to q, r studs thick, has to go so you see yourself: 0 none, 1 all of it.
 -- (Right by the camera it goes sooner: a wide light there is a coloured screen)
-local function inWay(S: any, p: Vector3, q: Vector3, r: number): number
+-- (r1: its other end's, when that is not the same: a beam is as thick as it is where it passes you)
+local function inWay(S: any, p: Vector3, q: Vector3, r0: number, r1: number?): number
 	local e, h = S.eye, S.head
 	if not e then
 		return 0
 	end
 	local gone = 0
 	if h then
-		local off, k = apart(p, q, e, h)
+		local off, k, s = apart(p, q, e, h)
 		if k > 0.02 then
-			gone = clamp((3.4 - (off - r)) / 1.6, 0, 1)
+			gone = clamp((3.4 - (off - r0 - ((r1 or r0) - r0) * s)) / 1.6, 0, 1)
 		end
 	end
-	local close = apart(p, q, e, e + UP * 0.01) - r
+	local far, _, s = apart(p, q, e, e + UP * 0.01)
+	local close = far - r0 - ((r1 or r0) - r0) * s
 	return max(gone, clamp((9 - close) / 7, 0, 1))
 end
 local function along(p: Vector3, d: Vector3): CFrame
@@ -246,12 +248,12 @@ local function draw(S: any, o: any)
 	end
 	l.beam.Width0, l.beam.Width1 = max(0.02, w0), max(0.02, w1)
 	if S.veil > 0 then
-		local r = max(w0, w1) / 2
+		local r0, r1 = w0 / 2, w1 / 2
 		if bend > 0.1 then
 			local c = (p0 + p1) / 2 + (d0.Unit - d1.Unit) * bend * 0.375
-			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r), inWay(S, c, p1, r))
+			a *= 1 - 0.94 * S.veil * max(inWay(S, p0, c, r0, (r0 + r1) / 2), inWay(S, c, p1, (r0 + r1) / 2, r1))
 		else
-			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r)
+			a *= 1 - 0.94 * S.veil * inWay(S, p0, p1, r0, r1)
 		end
 	end
 	if abs(a - o.seen) > 0.015 then
@@ -459,24 +461,33 @@ local function stroke(S: any, a: Vector3, b: Vector3, w0: number, w1: number, o:
 	end
 	line(S, o)
 end
--- a stain of the element on the floor: one thin round of it, its rim blurred, and blots all over it
--- (never two rounds: where they'd overlap you'd see both)
+-- a stain of the element on the floor: broad soft strokes round it and blots all over it. Only a dark
+-- one has a round under it too, which reads as scorched ground; a coloured one would be a see-through
+-- slab lying there (tests/plain_fx_check, "wide")
 local function stain(S: any, at: Vector3, R: number, color: Color3, tr: number, t0: number, life: number)
 	local mid = if S.arc then at + S.dir * R * 0.5 else at
 	local r = R * (if S.arc then 0.4 else 0.74)
 	local seat = F(mid + UP * 0.03) * A(0, 0, pi / 2)
 	local thin = max(tr, 0.42)
-	solid(S, { name = "UltFloor", shape = CYL, size = V(0.05, r * 0.4, r * 0.4), cf = seat, color = color, tr = 1, t0 = t0, life = life, f = function(p, k, t)
-		local g = out3(t / 0.22) * r * 2
-		p.Size = V(0.05, g, g)
-		p.CFrame = seat
-		return 1 - (1 - thin) * clamp((1 - k) / 0.4, 0, 1)
-	end })
+	local dark = max(color.R, color.G, color.B) < 0.3
+	if dark then
+		solid(S, { name = "UltFloor", shape = CYL, size = V(0.05, r * 0.4, r * 0.4), cf = seat, color = color, tr = 1, t0 = t0, life = life, f = function(p, k, t)
+			local g = out3(t / 0.22) * r * 2
+			p.Size = V(0.05, g, g)
+			p.CFrame = seat
+			return 1 - (1 - thin) * clamp((1 - k) / 0.4, 0, 1)
+		end })
+	end
 	local arc = S.arc
 	S.arc = nil
 	hoop(S, { at = mid + UP * 0.1, r = function(_, t)
 		return out3(t / 0.22) * r
 	end, w = clamp(R * 0.16, 1.2, 5.5), n = 6, least = 3, soft = true, span = 1.12, t0 = t0, life = life, a = { { 0, 0 }, { 0.08, (1 - thin) * 1.25 }, { 0.6, 1 - thin }, { 1, 0 } }, c0 = color, le = 0, b = 1 })
+	if not dark then
+		hoop(S, { at = mid + UP * 0.08, r = function(_, t)
+			return out3(t / 0.22) * r * 0.5
+		end, w = clamp(R * 0.3, 1.6, 9), n = 4, least = 2, soft = true, span = 1.12, t0 = t0, life = life, a = { { 0, 0 }, { 0.08, 1 - thin }, { 0.6, (1 - thin) * 0.75 }, { 1, 0 } }, c0 = color, le = 0, b = 1 })
+	end
 	S.arc = arc
 	local pic = X.sprites and X.sprites("scorch", "plane")
 	if not pic then
@@ -2564,6 +2575,7 @@ function UltFx.play(I: any, spots: { Vector3 }?, wait: number?)
 end
 -- a move with a play of its own has landed, r wide and k strong: the first time it is the whole of
 -- it; the ones that follow close on it are its edge and a few of its shapes
+local stepped: { [any]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any
 function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
 	if not ult(I) or I.beaten then
 		return
@@ -2571,7 +2583,17 @@ function UltFx.hit(I: any, at: Vector3, r: number, k: number?)
 	load()
 	local p = feet(I, at)
 	r = max(r, tonumber(I.ultR) or 0)
-	if r >= 4 and due(I, nil, r) then
+	-- (one that walks along a line lands whole at every step of it, not only at the first)
+	local gap: number? = nil
+	if I.small then
+		local id = who(I)
+		local was = stepped[id]
+		if was and (p - was).Magnitude > r * 0.9 then
+			gap = 0.4
+		end
+		stepped[id] = p
+	end
+	if r >= 4 and due(I, gap, r) then
 		burst(I, p, if I.small then r else max(r, 7), { self = near(I, p) })
 	else
 		again(I, p, max(r, 4), k)
@@ -2603,7 +2625,11 @@ local function lent(I, _d, R, _W, left)
 	due(I)
 	sun(I, feet(I, I.at), max(R, 10), left)
 end
-BEAT["flow.dash"], BEAT["split.shot"], BEAT["boomerang.throw"], BEAT["stance.wave"], BEAT["hook.line"], BEAT["bounce.skip"] = rides, rides, rides, rides, rides, rides
+BEAT["flow.dash"], BEAT["boomerang.throw"], BEAT["stance.wave"], BEAT["hook.line"], BEAT["bounce.skip"] = rides, rides, rides, rides, rides
+-- (the one that breaks open where it lands keeps its pieces for that)
+BEAT["split.shot"] = function(I, d, _R, W)
+	road(I, I.at, I.to, W * 2, if I.small and d.form == "burst" then { share = 0.3 } else nil)
+end
 BEAT["turret.stand"], BEAT["banner.plant"], BEAT["loose.circle"], BEAT["drain.drink"], BEAT["hush.hush"] = standing, standing, standing, standing, standing
 BEAT["inout.draw"], BEAT["riposte.set"], BEAT["pulse.beats"], BEAT["skyfall.ring"], BEAT["called.mark"], BEAT["lob.mark"] = waits, waits, waits, waits, waits, waits
 BEAT["anchor.anchor"], BEAT["swap.double"] = waits, waits
@@ -2707,7 +2733,11 @@ BEAT["sweep.lit"] = function(I, d, R, W)
 		I.def = setmetatable({ arc = tonumber(d.arc) or 0.6, range = R, radius = false, play = false, kind = "aoe" }, { __index = I.def })
 		burst(I, feet(I, I.at), R, { fan = true })
 	else
-		lane(I, feet(I, I.at), flat(I.dir), R, W * 2, { hold = time, steer = true, wheel = d.form == "wheel", quick = true })
+		local ring = I.small and d.form == "wheel"
+		if ring then
+			burst(I, feet(I, I.at), R, { self = true })
+		end
+		lane(I, feet(I, I.at), flat(I.dir), R * (if ring then 0.9 else 1), W * 2, { hold = time, steer = true, wheel = d.form == "wheel", quick = true })
 	end
 end
 BEAT["trap.set"] = function(I, _d, R, _W, left)
@@ -2848,7 +2878,7 @@ local function holds(I, _d, R, _W, left)
 end
 local function onThem(I, d, R, _W, left)
 	due(I)
-	stand(I, feet(I, I.at), clamp(tonumber(d.radius) or R, 6, 22), min(left, 3), { self = true })
+	stand(I, feet(I, I.at), if tonumber(d.radius) then R else clamp(R, 6, 22), min(left, 3), { self = true })
 end
 local function lands(I, _d, R)
 	full(I, feet(I, I.at), R, {})
@@ -2864,6 +2894,10 @@ local function comes(I, _d, R, _W, left)
 	end)
 end
 local function rayed(I, d)
+	if (feet(I, I.to) - feet(I, I.at)).Magnitude < 3 then -- (straight down out of the sky)
+		full(I, feet(I, I.to), 6, { sky = true }, 0.7)
+		return
+	end
 	road(I, I.at, I.to, 3, { share = if (tonumber(d.k) or 1) == 1 then 0.6 else 0.2 })
 end
 local REIGNS: { [string]: any } = {
@@ -2871,7 +2905,7 @@ local REIGNS: { [string]: any } = {
 	dome = standing, halo = standing, maelstrom = standing, throne = standing, snow = standing, margin = standing, roof = standing, garden = standing, clouds = standing, hush = standing, spiral = standing,
 	eye = onThem, swallow = onThem, bow = onThem, beast = onThem, mantle = onThem, heroes = onThem, blood = onThem, coil = onThem, banner = onThem, line = onThem, unseen = onThem, unbending = onThem, tailwind = onThem, bark = onThem,
 	roar = lands, coffin = lands, seal = lands, coils = lands, quake = lands, breath = lands, reap = lands, down = lands, ring = lands, fall = lands,
-	burst = anew, clear = anew, again = anew, push = anew, open = anew, strike = anew, last = anew,
+	burst = anew, clear = anew, again = anew, push = lands, open = anew, strike = anew, last = anew,
 	mark = comes, up = waits, horn = waits, grove = waits, beam = rayed, range = rides,
 	prey = function(I)
 		full(I, feet(I, I.at), 5.5, {})

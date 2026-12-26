@@ -221,6 +221,7 @@ local function touchOnly(): boolean
 	end)
 	return ok and yes == true
 end
+Motion.touchOnly = touchOnly
 
 -- a layer over a button for its ripples, its shade and its spinner, kept on the button's real
 -- edges whatever padding it has (in a Folder, so the button's own list layout leaves it be)
@@ -344,7 +345,7 @@ local function focusRing(): Frame
 		Size = UDim2.new(1, 8, 1, 8),
 	})
 	make("UIStroke", { Color = color, Thickness = 2.5, Transparency = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = ringTemplate })
-	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = ringTemplate })
+	make("UICorner", { CornerRadius = Theme.round(8), Parent = ringTemplate })
 	return ringTemplate :: Frame
 end
 

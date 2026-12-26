@@ -214,7 +214,7 @@ local function card(v: any): any
 	end
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
 	local f = make("Frame", { Name = "Event" .. tostring(v.id), Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, LayoutOrder = v.id }, st.panel)
-	make("UICorner", { CornerRadius = UDim.new(0, 10) }, f)
+	make("UICorner", { CornerRadius = Theme.round(10) }, f)
 	make("UIStroke", { Color = C.strokeHi, Thickness = 1, Transparency = 0.8 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, f)
@@ -226,7 +226,7 @@ local function card(v: any): any
 	local _ = tag
 	-- (the way there and what to do: the first thing under the name, until you have a part in it)
 	local join = make("Frame", { Name = "Join", BackgroundColor3 = K.color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, f)
-	make("UICorner", { CornerRadius = UDim.new(0, 5) }, join)
+	make("UICorner", { CornerRadius = Theme.round(5) }, join)
 	make("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, join)
 	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, join)
 	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = if st.compact then 13 else 14, LayoutOrder = 1 }, join)
@@ -636,7 +636,7 @@ function LiveEvents.oneCard(here: Vector3?)
 			Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1e9,
 			FontFace = F.uiBold, TextSize = 12, TextColor3 = C.accentHi, Text = "",
 		}, st.panel)
-		make("UICorner", { CornerRadius = UDim.new(0, 12) }, badge)
+		make("UICorner", { CornerRadius = Theme.round(12) }, badge)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, badge)
 		pcall(function()
 			badge.Activated:Connect(function()

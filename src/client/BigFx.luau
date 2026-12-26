@@ -140,7 +140,7 @@ local MARKS: { [string]: { string } } = {
 	["reign_furnace.embers"] = { "bolts", "drops", "star" }, ["reign_furnace.cage"] = { "cage", "fence", "star" }, ["reign_furnace.heart"] = { "tower", "furrow", "thorns" },
 	["reign_horizon.rain"] = { "rain", "drops", "teeth" }, ["reign_horizon.pin"] = { "bolts", "thrusts", "teeth" }, ["reign_horizon.eye"] = { "eye", "beam", "twin" },
 	["reign_host.horn"] = { "horn", "crest", "teeth" }, ["reign_host.line"] = { "pack", "fence", "teeth" }, ["reign_host.banner"] = { "flag", "steps", "thorns" },
-	["reign_mountain.range"] = { "slabs", "steps", "broken" }, ["reign_mountain.shackles"] = { "cage", "chain", "broken" }, ["reign_mountain.throne"] = { "crown", "steps", "broken" },
+	["reign_mountain.range"] = { "slabs", "furrow", "broken" }, ["reign_mountain.shackles"] = { "cage", "chain", "broken" }, ["reign_mountain.throne"] = { "crown", "steps", "broken" },
 	["reign_sky.spiral"] = { "coil", "coil", "thorns" }, ["reign_sky.bonds"] = { "cage", "coil", "thorns" }, ["reign_sky.tailwind"] = { "swirl", "slashes", "thorns" },
 	["reign_storm.heads"] = { "rain", "drops", "thorns" }, ["reign_storm.pole"] = { "tower", "zig", "star" }, ["reign_storm.coil"] = { "coil", "coil", "star" },
 	["reign_tide.maelstrom"] = { "pull", "crest", "scallop" }, ["reign_tide.prison"] = { "coil", "crest", "scallop" }, ["reign_tide.dome"] = { "dome", "crest", "scallop" },
@@ -271,6 +271,36 @@ return function(K: any): any
 		return B.marks()[tostring(ab.id)] or { road = "beam", fig = "star", edge = "ring", v = 0, own = "star", el = tostring(ab.element) }
 	end
 
+	-- (what any class can learn: each class that casts it has a form of its own of the same figure)
+	local HANDS = { fighter = 0, mage = 1, assassin = 2, tanker = 3, healer = 4, ranger = 5 }
+	local theirs: { [string]: any } = {}
+	-- (only the cast itself says the class: what follows it is by the same hand)
+	local hands: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local function markOf(I: any): any
+		local ab, m = I.def, B.mark(I.def)
+		local hand: number? = HANDS[tostring(I.class)]
+		if I.model then
+			if hand then
+				hands[I.model] = hand
+			else
+				hand = hands[I.model]
+			end
+		end
+		if ab.class ~= "any" or not hand then
+			return m
+		end
+		local key = tostring(ab.id) .. hand
+		local t = theirs[key]
+		if not t then
+			t = table.clone(m)
+			t.v = (m.v + hand) % 4
+			t.edge = EDGES[((table.find(EDGES, m.edge) or 1) - 1 + hand) % #EDGES + 1]
+			theirs[key] = t
+		end
+		return t
+	end
+	B.markOf = markOf
+
 	-- ══ strokes ══
 	local FALL = { { 0, 0.7 }, { 0.1, 1 }, { 0.55, 0.9 }, { 1, 0 } }
 	local HOLD = { { 0, 0 }, { 0.12, 1 }, { 0.75, 0.9 }, { 1, 0 } }
@@ -346,7 +376,7 @@ return function(K: any): any
 		end
 	end
 	function EDGE.star(S, at, r, life, o)
-		local n = num(S, 14, 5)
+		local n = num(S, 14, 6)
 		n -= n % 2
 		n = max(4, n)
 		for i = 1, n do
@@ -1053,13 +1083,13 @@ return function(K: any): any
 		local dark = P.element == "void"
 		line(S, { life = life, soft = true, le = 0.16, b = 1.8, c0 = P.hue:Lerp(P.deep, 0.3), c1 = P.hue:Lerp(P.deep, 0.3), a = FALL, f = function(k, t)
 			local s = 1 - k * k * 0.8
-			return pt(-0.03, 0, y, t), pt(1.05 * e(t), 0, y, t), W * 1.15 * s, W * 1.3 * s
+			return pt(min(0.1, 5 / L), 0, y, t), pt(1.05 * e(t), 0, y, t), W * 0.16 * s, W * 1.6 * s
 		end })
 		line(S, { life = life * 0.75, soft = true, le = if dark then 0 else 0.7, b = if dark then 1 else 3, c0 = if dark then P.deep:Lerp(BLACK, 0.8) else P.hot, c1 = P.hot, z = 0.3, a = FALL, f = function(k, t)
-			return pt(-0.02, 0, y, t), pt(1.04 * e(t), 0, y, t), W * 0.42 * (1 - k * 0.8), W * 0.32 * (1 - k * 0.8)
+			return pt(min(0.1, 5 / L), 0, y, t), pt(1.04 * e(t), 0, y, t), W * 0.1 * (1 - k * 0.8), W * 0.4 * (1 - k * 0.8)
 		end })
 		for _, s in { -1, 1 } do
-			line(S, { life = life, segs = 1, le = 0.42, b = 2.7, c0 = P.hot, c1 = P.hue, a = FALL, f = function(k, t)
+			line(S, { life = life, segs = 1, le = 0.36, b = 2.5, c0 = P.hue, c1 = P.hot, a = FALL, f = function(k, t)
 				return pt(0, s * W * 0.3, y, t), pt(e(t), s * W * 0.48 * (1 - k * 0.5), y, t), 0.2, 0.65
 			end })
 		end
@@ -1117,6 +1147,15 @@ return function(K: any): any
 		local P, y = S.P, high(W)
 		local count = num(S, 4, 2)
 		local corners = if S.tier == "low" then 3 else ({ 4, 3, 6, 5 })[v + 1]
+		local far = clamp(L / 48, 1, 1.9) -- (a long one is seen from further off)
+		local thick = min(0.95, 0.6 * far)
+		-- (the beam they stand round: its colour, and its hot middle)
+		for j = 1, 2 do
+			line(S, { life = life * 0.85, soft = true, le = if j == 1 then 0.14 else 0.6, b = if j == 1 then 1.8 else 2.8, z = if j == 1 then 0 else 0.3, c0 = if j == 1 then P.hue:Lerp(P.deep, 0.35) else P.hot, c1 = if j == 1 then P.hue else P.hot, a = FALL, f = function(k, t)
+				local w = W * (if j == 1 then 1.1 else 0.3) * sqrt(far) * (1 - k * 0.6)
+				return pt(min(0.1, 5 / L), 0, y + 0.4, t), pt(1.03 * e(t), 0, y + 0.4, t), w * 0.12, w
+			end })
+		end
 		for i = 1, count do
 			local q = (i - 0.3) / count
 			for j = 1, corners do
@@ -1127,13 +1166,10 @@ return function(K: any): any
 					local r = W * (0.42 + 0.16 * q) * out3(t / 0.1) * (1 + k * 0.2)
 					local a0 = j / corners * TAU + t * (if i % 2 == 0 then 2 else -2) + v
 					local a1 = a0 + TAU / corners
-					return pt(q, cos(a0) * r, y + 0.4 + sin(a0) * r * 0.9, t), pt(q, cos(a1) * r, y + 0.4 + sin(a1) * r * 0.9, t), 0.55 * (1 - k * 0.4), 0.55 * (1 - k * 0.4)
+					return pt(q, cos(a0) * r, y + 0.4 + sin(a0) * r * 0.9, t), pt(q, cos(a1) * r, y + 0.4 + sin(a1) * r * 0.9, t), thick * (1 - k * 0.4), thick * (1 - k * 0.4)
 				end })
 			end
 		end
-		line(S, { life = life * 0.6, soft = true, le = 0.4, b = 2.2, c0 = P.hot, c1 = P.hue, a = FALL, f = function(k, t)
-			return pt(-0.02, 0, y + 0.4, t), pt(1.03 * e(t), 0, y + 0.4, t), W * 0.3 * (1 - k * 0.7), W * 0.22 * (1 - k * 0.7)
-		end })
 	end
 	function ROAD.zig(S, pt, L, W, life, v, e)
 		local P = S.P
@@ -1203,7 +1239,7 @@ return function(K: any): any
 			local q = (i - 0.3) / m
 			local s = if v % 2 == 0 then (if i % 2 == 0 then 1 else -1) * W * 0.16 else 0
 			local way = pt(q + 1 / L, s * 3, 0, 0) - pt(q, 0, 0, 0)
-			local h = clamp(W * (0.55 + 0.45 * q), 2, 8)
+			local h = clamp(W * (0.6 + 0.7 * q), 2.4, 12)
 			MOTIF[P.element](S, pt(q, s, 0, 0), flat(way), h, clamp(h * 0.26, 0.6, 2.2), life, 0.02 + q * 0.2, i)
 		end
 		for i = 1, if S.tier == "low" then 1 else 3 do
@@ -1474,7 +1510,7 @@ return function(K: any): any
 	function B.call(I: any, t: number)
 		local S = begin(I, t + 0.15, 0.36)
 		plain(S)
-		local P, m = S.P, B.mark(I.def)
+		local P, m = S.P, markOf(I)
 		local at = feet(I, I.at)
 		follow(S, I, at)
 		local kind, a, b = K.reach(I)
@@ -1497,7 +1533,7 @@ return function(K: any): any
 	end
 	function B.burst(I: any, at: Vector3, R: number, o: any?)
 		o = o or {}
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local life = whole(I) * (o.long or 1)
 		local lead = if o.sky then 0.2 else 0
 		local S = begin(I, lead + life + 0.05)
@@ -1549,7 +1585,7 @@ return function(K: any): any
 	function B.again(I: any, at: Vector3, R: number, k: number?)
 		local S = begin(I, 0.7, 0.62)
 		plain(S)
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local id = tostring(I.def.id)
 		turns[id] = ((turns[id] or 0) + 1) % 4
 		S.hollow = (at - feet(I, I.at)).Magnitude < 4 and I.def.center ~= "aim"
@@ -1562,7 +1598,7 @@ return function(K: any): any
 	-- (it works for a while: its rim stands as long as it does, and now and then something of it comes up)
 	function B.stand(I: any, at: Vector3, R: number, seconds: number, o: any?)
 		o = o or {}
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local T = clamp(seconds, 0.8, 14)
 		local life = min(whole(I), T)
 		local S = begin(I, T + 0.7)
@@ -1595,7 +1631,7 @@ return function(K: any): any
 	end
 	function B.lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: any?): any
 		o = o or {}
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		local stays = o.hold and (o.wall or o.steer)
 		local life = if stays then clamp(o.hold, 0.6, if o.wall then whole(I) else 3) else whole(I) * 0.8
 		local run = clamp(o.run or L * 0.002, 0.06, 3)
@@ -1676,7 +1712,7 @@ return function(K: any): any
 	function B.link(I: any, a: Vector3, b: Vector3, seconds: number, share: number?)
 		local S = begin(I, seconds + 0.55, (share or 0.3) * 1.3)
 		plain(S)
-		local P, m = S.P, B.mark(I.def)
+		local P, m = S.P, markOf(I)
 		local d = b - a
 		local L = max(1, d.Magnitude)
 		tell("land", I, feet(I, b), 5)
@@ -1712,7 +1748,7 @@ return function(K: any): any
 		local T = clamp(seconds, 0.3, 14)
 		local S = begin(I, T + 0.05, 0.24)
 		plain(S)
-		local m = B.mark(I.def)
+		local m = markOf(I)
 		edge(S, m.edge, at, R, T, { still = true, light = true, k = 0.75, run = min(0.35, T * 0.5), a = { { 0, 0 }, { min(0.4, 0.15 / T), 0.8 }, { 1 - min(0.3, 0.2 / T), 0.7 }, { 1, 0 } } })
 		stick(S, at + UP * clamp(R * 0.4, 2.6, 6), at + UP * 0.3, 0.05, 0.6, { life = T, a = HOLD, slim = 0, le = 0.4, b = 2.4, c0 = S.P.hue, c1 = S.P.hot })
 	end
@@ -1733,7 +1769,7 @@ return function(K: any): any
 		plain(S)
 		S.hollow = true
 		follow(S, I, at)
-		local m = B.mark(ab)
+		local m = markOf(I)
 		tell("land", I, at, R)
 		local r = if wide then R else 4.6
 		edge(S, m.edge, at, r, life, { run = 0.3 })
@@ -1763,7 +1799,7 @@ return function(K: any): any
 	end
 	function B.thrown(I: any, a: Vector3, b: Vector3, time: number)
 		local S = begin(I, time + 0.25, 0.2)
-		local P, m = S.P, B.mark(I.def)
+		local P, m = S.P, markOf(I)
 		local d = (b - a).Unit
 		local n = side(flat(d))
 		local function head(t: number): Vector3

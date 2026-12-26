@@ -78,11 +78,13 @@ Abilities.SLOT_BASE = {
 -- back when they aren't casting (a share of the pool a second; Hunter/ClassWays has the rest: what a
 -- fight earns). A move's `mana` in SLOT_BASE is a share of the pool of its own rank, in hundredths:
 -- an ultimate is half a bar for whoever put nothing into it, and no move is ever more (bar).
-Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, most = 95, bar = 0.5 }
-function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
+Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.014, int = 0.17, will = 0.16, more = 0.95, most = 95, bar = 0.5 }
+-- (the usual Hunter's pool by class and rank; then the Mana stat, point by point: Scaling.ahead)
+function Abilities.manaPool(rank: number, willpower: number?, class: string?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
 	local M = Abilities.MANA
-	local pool = math.floor(base * (1 + M.int * Scaling.curve(intelligence) + M.will * Scaling.curve(willpower)))
+	local usual = 1 + M.int * Scaling.curve(Scaling.usual(class, rank, "intelligence")) + M.will * Scaling.curve(Scaling.usual(class, rank, "willpower"))
+	local pool = math.floor(base * usual * Scaling.times(M.more * Scaling.ahead("willpower", willpower, rank, class)))
 	return pool, pool * Abilities.MANA.regen
 end
 
@@ -955,6 +957,9 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
         local check=hasOf(has)
         return check("@up3") and check("@crown_"..ab.subclass) and (not rank or rank>=requiredRank(ab)) and (not ab.unlock or check(ab.unlock))
     end
+	if ab.class ~= class and hasOf(has)("@taught_" .. ab.id) then
+		return rank == nil or requiredRank(ab) <= rank -- (taught by somebody close: Bonds)
+	end
     if ab.class ~= class and ab.class ~= "any" then
 		return false
 	end
@@ -1066,7 +1071,9 @@ function Abilities.resolveBar(class: string?, saved: any, has: any, rank: number
 		else
 			local best = nil
 			for _, cand in list do
-				if cand.slot == slot and Abilities.usable(cand, class, check, rank, family) and better(cand, best, class) then
+				-- (a move somebody taught you goes on the bar when you put it there)
+				local lent = cand.class ~= class and check("@taught_" .. cand.id)
+				if cand.slot == slot and not lent and Abilities.usable(cand, class, check, rank, family) and better(cand, best, class) then
 					best = cand
 				end
 			end

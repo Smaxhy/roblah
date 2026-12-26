@@ -123,7 +123,7 @@ function NextGate.install(X: any): any
 		return CFrame.new(spot) * CFrame.Angles(0, math.atan2(spot.X - inc.pos.X, spot.Z - inc.pos.Z), 0)
 	end
 	function Next.word(inc: any): string
-		return string.format("%s-RANK  ·  %s danger", LETTERS[math.clamp(inc.readRank or 1, 1, 6)], X.danger(inc))
+		return string.format("%s-RANK  ·  %s danger", LETTERS[math.clamp(inc.readRank or 1, 1, 6)], X.danger(inc)) .. (if inc.ownerShort then "  ·  held by " .. inc.ownerShort else "")
 	end
 
 	-- what going straight on is worth: Gates in a row without a fall pay more (Hunter/ClearGrade)
@@ -188,7 +188,8 @@ function NextGate.install(X: any): any
 		if not out(player, inc) then
 			return false, "Not from here."
 		end
-		X.enter(player, inc, "solo")
+		-- (a guild holds it and takes a fee: alone, its card says so first)
+		X.enter(player, inc, if #with == 0 and X.access(life, inc).route == "paid" then nil else "solo")
 		local battle = life.battle
 		for _, other in with do
 			local s = S.sessions[other]

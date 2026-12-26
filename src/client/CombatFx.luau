@@ -340,7 +340,7 @@ local function share(pos: Vector3?): number
 	local q = quality()
 	decay()
 	local cap = if q.mobile then 700 else 1800
-	local k = q.scale * (if q.mobile then 0.75 else 1)
+	local k = q.scale * (if q.mobile then (if Watch.theirs then 0.58 else 0.75) else 1)
 	local rate = spent.n * 2 -- (a half-second's worth, per second)
 	if rate > cap * 0.6 then
 		k *= math.clamp(1.6 - rate / cap, if Watch.theirs then 0.3 else 0.7, 1)
@@ -1402,6 +1402,7 @@ function CombatFx.gems(): boolean
 	return G ~= nil and G.ready()
 end
 local chip = 0
+local unboxed: { [BasePart]: () -> () } = setmetatable({}, { __mode = "k" }) :: any -- (drawn as light for now)
 local GEM_SHAPE = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, crystal = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, petal = Enum.PartType.Wedge }
 local gemOf: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
 local function takePart(shape: Enum.PartType?, props: any, reserve: number?): BasePart?
@@ -1472,6 +1473,14 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 		found.Transparency = props.Transparency or 0
 		found.Reflectance = 0
 	end)
+	-- (never a wide box you see through: strokes of light where it stands, client/FxFigure)
+	if not gem and not props.Keep and shape ~= Enum.PartType.Ball and shape ~= Enum.PartType.Cylinder and props.Size then
+		local F = sibling("FxFigure")
+		if F and F.wide(props.Size, props.Transparency, props.Material) then
+			local ok, undo = Watch.try("a box as light", F.unbox, found, quality().tier == "low")
+			unboxed[found] = if ok then undo else nil
+		end
+	end
 	return found
 end
 local function givePart(p: BasePart, gen: number)
@@ -1480,6 +1489,11 @@ local function givePart(p: BasePart, gen: number)
 	end
 	genOf[p] = gen + 1
 	lent[p] = nil
+	local undo = unboxed[p]
+	if undo then
+		unboxed[p] = nil
+		undo()
+	end
 	if formOf[p] then
 		formOf[p] = nil
 		formsOut -= 1
@@ -3462,6 +3476,19 @@ function CombatFx.bossSummon(pos: Vector3, count: number?)
 	CombatFx.shakeAt(pos, 0.4, 90)
 end
 -- the boss is open to blows for a moment: its armour's cracks glow, a ring pulses at its feet
+-- a boss nothing reaches for `time` seconds: a pale light all round it, there from the first moment to
+-- the last and gone at once (client/HunterLive's bossGuard)
+function CombatFx.bossGuard(model: Instance, time: number)
+	local h = Instance.new("Highlight")
+	h.Name = "CombatFxGuard"
+	h.FillColor = Color3.fromRGB(196, 220, 255)
+	h.OutlineColor = WHITE
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.FillTransparency = 0.45
+	h.OutlineTransparency = 0
+	h.Parent = model
+	Debris:AddItem(h, time)
+end
 function CombatFx.bossOpen(pos: Vector3, time: number?, model: Instance?)
 	local gold = Color3.fromRGB(255, 214, 110)
 	local t = math.clamp(tonumber(time) or 2, 0.5, 5)

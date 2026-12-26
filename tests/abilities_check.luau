@@ -478,19 +478,21 @@ for _, slot in Abilities.SLOTS do
 			hi = t
 		end
 	end
-	-- (by shape: the weakest of its highest tier beats the strongest of its lowest)
+	-- (by shape: the weakest of its highest tier beats the strongest of its lowest. Not the moves only a
+	-- form has: those come on top of its power and nearly free, so they are smaller on purpose, and
+	-- tests/form_check 3 and 4 measure them)
 	local outBad, outN = {}, 0
 	for shapeId in Abilities.SHAPES do
 		local low, high, tl, th = {}, {}, nil, nil
 		for _, ab in Abilities.list do
-			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+			if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 				tl = if tl == nil or ab.tier < tl then ab.tier else tl
 				th = if th == nil or ab.tier > th then ab.tier else th
 			end
 		end
 		if tl and th and th - tl >= 2 then
 			for _, ab in Abilities.list do
-				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 then
+				if ab.slot == slot and ab.shape == shapeId and ab.mult > 0 and not ab.inForm then
 					if ab.tier == tl then
 						table.insert(low, rating(ab) * (ab.power or 1))
 					elseif ab.tier == th then
@@ -541,9 +543,9 @@ for _, slot in Abilities.SLOTS do
 	end
 	check(n >= (if slot == "G" then 3 else 5), string.format("%s slot has moves at %d of the six tiers", slot, n))
 end
-local pool1, regen1 = Abilities.manaPool(1, 10, 10)
-local pool6, regen6 = Abilities.manaPool(6, 10, 10)
-check(pool6 > pool1 * 5 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
+local pool1, regen1 = Abilities.manaPool(1, 10)
+local pool6, regen6 = Abilities.manaPool(6, 10)
+check(pool6 > pool1 * 4 and regen6 > regen1, string.format("a mana pool grows with rank (E %d, S %d)", pool1, pool6))
 local ultS = Abilities.byId.inferno
 -- (its price is for a bar grown by the stats; nobody is ever asked for more than Abilities.MANA.bar of
 -- their own, and this is the move that asks for all of that)
@@ -1063,6 +1065,14 @@ do
 	local workspace = world()
 	local sampleBar = nil
 	local localPlayer = { UserId = 1, Name = "Tester", DisplayName = "Tester", Character = nil, CharacterAdded = capture("charAdded") }
+	-- (the player's own attributes: how many lives are left, and so on)
+	local ownAttributes: { [string]: any } = {}
+	function localPlayer.GetAttribute(_self: any, name: string): any
+		return ownAttributes[name]
+	end
+	function localPlayer.SetAttribute(_self: any, name: string, value: any)
+		ownAttributes[name] = value
+	end
 	function localPlayer:WaitForChild()
 		return playerGui
 	end
@@ -1215,7 +1225,7 @@ do
 					low = a
 				end
 			end
-			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
+			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text) or ("said: " .. (function() local t = {} for _, x in said do table.insert(t, tostring(type(x.opts) == "table" and x.opts.title or x.text)) end return table.concat(t, " | ") end)()))
 			hum.Health = 300
 			Alerts.push = push0
 			local okFell, errFell = pcall(function()
@@ -1930,8 +1940,11 @@ do
 		end
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
-		-- (no Intelligence, no Mana, and what the Hunter level adds: server/HunterLive/Progress)
-		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, 0) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD")
+		-- (no Mana stat, and what the Hunter level adds: server/HunterLive/Progress)
+		-- (and Deep Breath, a tenth more at Hunter level 50: Hunter/Milestones)
+		local moreMp = S.HunterLive.progress.mana(session, 10000, 1) / 10000 - 1 + (if S.HunterLive.power.perk(session, "mana") then 0.1 else 0)
+		local wantMp = math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (1 + Loader.require(shared.Hunter.Scaling).soft(moreMp, 0.2, 0.7)) + 0.5)
+		check(ch2 and math.abs((ch2:GetAttribute("ManaMax") or 0) - wantMp) <= 1, "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank, class and level it is %d", tostring(ch2 and ch2:GetAttribute("ManaMax")), wantMp))
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
@@ -2357,16 +2370,25 @@ do
 				step(1)
 				-- a weakening curse: a quarter off your blows
 				fakeNow += 3
-				vh0 = victim.hum.Health
-				serverLog.strike(serverPlayer, "attack")
-				local full = vh0 - victim.hum.Health
-				St.apply(serverPlayer, "weaken", 30)
-				fakeNow += 3
-				vh0 = victim.hum.Health
-				serverLog.strike(serverPlayer, "attack")
-				local weak = vh0 - victim.hum.Health
+				-- (the least of six first blows: a crit would muddy one of them, never all six)
+				local function plain(): number
+					local least = math.huge
+					for _ = 1, 6 do
+						local before = victim.hum.Health
+						serverLog.strike(serverPlayer, "attack")
+						local d = before - victim.hum.Health
+						if d > 0 then
+							least = math.min(least, d)
+						end
+						fakeNow += 3
+					end
+					return if least == math.huge then 0 else least
+				end
+				local full = plain()
+				St.apply(serverPlayer, "weaken", 60)
+				local weak = plain()
 				-- (a crit on either blow would muddy it: the weakening is read off the multiplier itself)
-				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and (weak < full or weak < full * 1.6 * 0.8), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
+				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and weak < full, string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
 				step(1)
 				victim.hum.MaxHealth = 100 -- (back to an ordinary monster: a retreat heals a share of its maximum)
@@ -2639,7 +2661,7 @@ do
 				check(boss ~= nil and not boss.mid and boss.enchanted and boss.raidBoss and string.sub(boss.name, 1, 10) == "Enchanted " and boss.m.model:GetAttribute("Enchanted") == true, "an ENCHANTED boss: it glows, and says so (" .. tostring(boss and boss.name) .. ")")
 				if boss and not boss.mid then
 					local m = boss.m
-					check(boss.phases >= T.BOSS_PHASES[3] + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
+					check(boss.phases >= math.min(T.BOSS_PHASES[3], Loader.require(shared.Hunter.Scaling).EASE.normal.phases[3]) + 1 and string.find(boss.title or "", "RAID BOSS", 1, true) ~= nil, string.format("a RAID BOSS: a phase more (%d), and it says it's too strong to face alone", boss.phases))
 					-- (alone: not even the partner a lone Hunter is given at the Gate)
 					for _, r in inst6.allies or {} do
 						r.hum.Health = 0

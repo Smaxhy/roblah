@@ -2,11 +2,10 @@
 	THE LOADING SCREEN (BitLeveling): the first thing a player sees, while the game loads and the
 	Blender meshes are built (Hunter/KitFromData), before the opening.
 
-	A night street drawn from frames (no images, nothing to download): a skyline, one Gate on
-	the street turning slowly, a Hunter standing in front of it, a few motes of mana. Under it
+	A dark street drawn from frames (no images, nothing to download; no painted houses): one Gate
+	on it turning slowly, a Hunter standing in front of it, a few motes of mana. Under it
 	BITLEVELING, a bar with what's loading and how far it's got, and a short tip that changes
-	every few seconds. No glow, no neon: the game's graphite, warm windows
-	and the Gate's blue. The logo is UI/Logo's, the one the opening ends on and the title keeps.
+	every few seconds. No glow, no neon: the game's graphite and the Gate's blue. The logo is UI/Logo's, the one the opening ends on and the title keeps.
 
 	If loading takes a while, START NOW (low on the right, where the opening's SKIP is) goes on
 	without waiting: what isn't built yet shows as parts until it is.
@@ -54,9 +53,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Logo = require(script.Parent:WaitForChild("Logo"))
 local T, F = Theme.colors, Theme.fonts
 local C = {
-	top = T.panel, bottom = T.shade, near = T.panelLo, street = T.shade, panel = T.panel,
-	far = T.panelLo:Lerp(T.panelHi, 0.55),
-	window = Color3.fromRGB(255, 210, 140), -- art: the picture's own light
+	top = T.panel, bottom = T.shade, street = T.shade, panel = T.panel,
 	deep = Color3.fromRGB(58, 92, 150), pale = Color3.fromRGB(200, 226, 255), rim = Color3.fromRGB(120, 176, 240), -- art: the picture's own light
 	eye = T.shade, silhouette = T.shade,
 	text = T.text, sub = T.sub, gold = T.faint, track = T.panelHi, fill = T.accent,
@@ -106,36 +103,12 @@ local function playerGui(): Instance?
 	return player and player:WaitForChild("PlayerGui", 10)
 end
 
--- ── the art: a skyline, the street, one Gate on it, a Hunter in front ────────
+-- ── the art: a dark ground, one Gate on it, a Hunter in front ────────
 local function art(root: Frame, narrow: boolean): any
 	local horizon = if narrow then 0.5 else 0.6
 	local sky = make("Frame", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.top, BorderSizePixel = 0, ZIndex = 1 }, root)
 	make("UIGradient", { Color = ColorSequence.new(C.top, C.bottom), Rotation = 90 }, sky)
 
-	-- the city far off, then nearer (the same seed every time: the same skyline)
-	local rng = Random.new(11)
-	local windows = 0
-	local function skyline(color: Color3, lo: number, hi: number, z: number, lit: boolean)
-		local x = -0.02
-		while x < 1.02 do
-			local w = rng:NextNumber(0.03, 0.075)
-			local h = rng:NextNumber(lo, hi)
-			-- (lower in the middle, where the Gate stands)
-			if math.abs(x + w / 2 - 0.5) < 0.12 then
-				h *= 0.55
-			end
-			local b = make("Frame", { Name = "Building", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(x, horizon), Size = UDim2.fromScale(w, h), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z }, root)
-			if lit and windows < 46 and math.abs(x + w / 2 - 0.5) > 0.14 then
-				for _ = 1, rng:NextInteger(1, 3) do
-					windows += 1
-					make("Frame", { Name = "Window", Position = UDim2.fromScale(rng:NextNumber(0.15, 0.75), rng:NextNumber(0.1, 0.8)), Size = UDim2.fromOffset(3, 4), BackgroundColor3 = C.window, BackgroundTransparency = rng:NextNumber(0.45, 0.75), BorderSizePixel = 0, ZIndex = z }, b)
-				end
-			end
-			x += w + rng:NextNumber(0, 0.01)
-		end
-	end
-	skyline(C.far, 0.1, 0.26, 2, false)
-	skyline(C.near, 0.04, 0.14, 4, true)
 	local street = make("Frame", { Name = "Street", Position = UDim2.fromScale(0, horizon), Size = UDim2.fromScale(1, 1 - horizon), BackgroundColor3 = C.street, BorderSizePixel = 0, ZIndex = 5 }, root)
 	make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(14, 16, 30), C.bottom), Rotation = 90 }, street) -- art: the picture's own light
 	make("Frame", { Name = "Kerb", Position = UDim2.fromScale(0, horizon), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(44, 56, 96), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 6 }, root) -- art: the picture's own light
@@ -143,7 +116,7 @@ local function art(root: Frame, narrow: boolean): any
 	-- the Gate: a ring, a whirlpool of strokes turning into a dark eye, a soft light round it
 	local size = if narrow then 0.26 else 0.4 -- (of the screen's height)
 	local gate = make("Frame", { Name = "Gate", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, horizon - 0.008), Size = UDim2.fromScale(size, size), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 6 }, root)
-	-- (its light behind the near skyline, under the street: the Gate stands in front of both)
+	-- (its light on the air behind it, under the street)
 	for i, s in { 1.7, 1.38 } do
 		local glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, horizon - 0.008 - size / 2), Size = UDim2.fromScale(size * s, size * s), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = C.deep, BackgroundTransparency = 0.9 + i * 0.02, BorderSizePixel = 0, ZIndex = 3 }, root)
 		round(glow)

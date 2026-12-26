@@ -19,6 +19,7 @@
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local FxMoves = require(script.Parent:WaitForChild("FxMoves"))
 local Body: any = require(script.Parent:WaitForChild("FxBody"))
+local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
 local Signs: any = require(script.Parent:WaitForChild("FxSigns"))
 local FxHands = {}
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
@@ -74,6 +75,18 @@ function FxHands.look(I: any): any
 		P.core = P.hue
 	end
 	P.I = I
+	if not ult then
+		-- (its R and T are client/UltFx's where it has taken a class on: a plain body under it, no figure)
+		local slot, big = I.slot or I.def.slot, false
+		if slot == "R" or slot == "T" then
+			pcall(function()
+				local at = (require(script.Parent:WaitForChild("UltFx")) :: any).READY
+				big = at ~= nil and at[class] == true
+			end)
+		end
+		P.big = big
+		P.fig = if big then nil else Figure.of(I.def)
+	end
 	if I.grade == nil then
 		I.grade, I.second = Grade.of(I)
 	end
@@ -581,7 +594,12 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	if I.slot ~= "G" then
 		Watch.try("the body of " .. shape, Body.shape, P, shape, list, wait)
 	end
-	local ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
+	-- (a move with a figure of its own, client/FxFigure, is that and nothing over it: the class's older
+	-- lines on top of it made every move the same bright tangle)
+	local ok, err = true, nil
+	if not (P.fig or P.big) then
+		ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
+	end
 	if ok and wait >= 0.9 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
 		local over = table.clone(P)
@@ -597,7 +615,14 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	if ok and list[1] then
 		X.later(wait, function()
 			darkBeat(P, list[1])
-			ownWay(P, list[1])
+			if P.fig or P.big then
+				Grade.land(P, list[1])
+				if P.me then
+					fx().shake(0.045 * P.weight)
+				end
+			else
+				ownWay(P, list[1])
+			end
 		end)
 	end
 	if not ok then
@@ -626,7 +651,9 @@ function FxHands.land(I: any, at: Vector3, r: number, k: number)
 	P.R = clamp(r, 1.5, X.REACH[min(6, P.weight + 1)])
 	local _, _, side = FxHands.wayOf(I.def.id)
 	P.turn = side
-	FxMoves.CLASS[P.class].hit(P, at, { dir = P.dir })
+	if not (P.fig or P.big) then
+		FxMoves.CLASS[P.class].hit(P, at, { dir = P.dir })
+	end
 	Body.touch(P, at, max(3.5, P.R), clamp(k, 0.5, 1.5))
 	if k >= 0.8 and P.R > 4 then
 		Body.wall(P, at, P.R, clamp(k * 0.7, 0.5, 1.1))
@@ -635,7 +662,11 @@ function FxHands.land(I: any, at: Vector3, r: number, k: number)
 		if k >= 1 then
 			darkBeat(P, at)
 		end
-		ownWay(P, at)
+		if P.fig or P.big then
+			Grade.land(P, at)
+		else
+			ownWay(P, at)
+		end
 	end
 	if P.me then
 		fx().shake(0.05 * P.weight * min(1.3, k))

@@ -131,7 +131,7 @@ function Kit.corner(radius: number?)
 	local r = radius or Theme.sizes.corner
 	-- (graphite) one family of corners: a tag 5, a row or a button 8, a window 12
 	if Theme.flags.graphite then
-		r = Theme.snapRadius(if r == 4 then 5 else r)
+		return new("UICorner", { CornerRadius = Theme.round(if r == 4 then 5 else r) })
 	end
 	-- (Theme.flags.glow) the rounded style: the kit's hard 2-4 px corners all come out soft
 	if Theme.flags.glow and not Theme.flags.system and r < 6 then
@@ -679,6 +679,9 @@ function Kit.button(opts)
 	end
 	local enabled = opts.enabled ~= false
 	local glow = Theme.flags.glow
+	-- (a face with two cut corners, the menu's: a plate that follows the button's colour. The one main
+	-- button of a screen always has it; opts.cut gives it to another, opts.cut = false to none)
+	local cut = Theme.flags.graphite and (opts.cut or (opts.cut == nil and (opts.style or "secondary") == "primary" and not opts.corner and (if opts.size and opts.size.Y.Scale == 0 and opts.size.Y.Offset < 36 then 7 else 10)))
 	local btn = new("TextButton", {
 		Name = opts.name or "Button",
 		AutoButtonColor = false,
@@ -703,7 +706,37 @@ function Kit.button(opts)
 	local restStroke = if Theme.flags.graphite then (if opts.strokeColor then 0.55 else style.rest or 0.86) elseif Theme.flags.system then 0.2 elseif glow then 0.45 else 0.2
 	local stroke = Kit.stroke(style.stroke, if glow then 1.4 else 1, restStroke)
 	stroke.Parent = btn
-	if Theme.flags.system and (opts.style or "secondary") == "primary" then
+	local face = nil
+	if cut then
+		stroke.Enabled = false
+		face = Kit.cut(btn, { color = style.bg, cut = cut, line = style.stroke, lineAlpha = 0.6, zIndex = 0 })
+		if opts.padding then
+			face.Position, face.Size = UDim2.fromOffset(-opts.padding, -opts.padding), UDim2.new(1, opts.padding * 2, 1, opts.padding * 2)
+		end
+		-- (the plate lies over the button's own words, so they stand on it once more)
+		local word = new("TextLabel", { Name = "Say", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), RichText = true, TextWrapped = true, FontFace = btn.FontFace, ZIndex = 1, Parent = btn })
+		for _, prop in { "Text", "TextSize", "TextColor3", "TextTransparency", "TextXAlignment", "TextTruncate", "FontFace" } do
+			local function same()
+				(word :: any)[prop] = (btn :: any)[prop]
+			end
+			same()
+			btn:GetPropertyChangedSignal(prop):Connect(same)
+		end
+		local function paint()
+			-- (dimmed: sunk toward the graphite, not see-through)
+			local c = if btn:GetAttribute("Off") then btn.BackgroundColor3:Lerp(C.panel, 0.62) else btn.BackgroundColor3
+			for _, f in face:GetChildren() do
+				if f:GetAttribute("Face") then
+					f.BackgroundColor3 = c
+				end
+			end
+		end
+		btn:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
+		btn:GetAttributeChangedSignal("Off"):Connect(paint)
+	end
+	if cut then
+		-- (the plate is the whole of it)
+	elseif Theme.flags.system and (opts.style or "secondary") == "primary" then
 		-- (lit from inside: brighter blue at the top, deep at the bottom; a glow line on top)
 		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 170, 210)), Parent = btn }) -- art: shading, or the look of a game with no style
 		Kit.headline(btn)
@@ -725,7 +758,10 @@ function Kit.button(opts)
 	})
 	local loading = false
 	local function apply()
-		btn.BackgroundTransparency = if enabled then 0 else 0.5
+		btn.BackgroundTransparency = if cut then 1 elseif enabled then 0 else 0.5
+		if cut then
+			btn:SetAttribute("Off", not enabled or nil)
+		end
 		btn.TextTransparency = if enabled and not loading then 0 elseif loading then 0.55 else 0.5
 		stroke.Transparency = if enabled then restStroke else 0.7
 	end
@@ -892,8 +928,12 @@ function Kit.scrim(parent: Instance, zIndex: number)
 		target = parent.Parent
 		z = 1
 	end
-	return new("Frame", {
+	-- (a button, not a frame: whatever Roblox makes of an Active frame, nothing under it can be pressed)
+	return new("TextButton", {
 		Name = "Scrim",
+		Text = "",
+		AutoButtonColor = false,
+		Selectable = false,
 		BackgroundColor3 = C.shade,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -1366,7 +1406,7 @@ function Kit.itemTile(o: any): (TextButton, Frame)
 		ZIndex = z,
 		Parent = o.parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		new("UICorner", { CornerRadius = Theme.round(8) }),
 		Kit.stroke(if o.selected then C.accent else color, if o.selected then 2 else 1, if o.selected then 0 elseif o.empty then 0.85 else 0.55),
 	})
 	if not o.empty then
@@ -1382,7 +1422,7 @@ function Kit.itemTile(o: any): (TextButton, Frame)
 		Kit.raise(mark, z + 1)
 	end
 	if o.letter then
-		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 1 then 24 else 17, 17), Text = o.letter, FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = UDim.new(0, 5) }) })
+		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 1 then 24 else 17, 17), Text = o.letter, FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = Theme.round(5) }) })
 	end
 	if o.note and px >= 48 then
 		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, if o.empty or px < 56 then 0 else -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })
@@ -1412,12 +1452,12 @@ end
 function Kit.segments(o: any): Frame
 	local z = o.zIndex or 3
 	local strip = new("Frame", { Name = o.name or "Parts", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = o.size or UDim2.new(1, 0, 0, 40), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		new("UICorner", { CornerRadius = Theme.round(8) }),
 		Kit.padding(3, 3, 3, 3),
 	})
 	for i, it in o.items do
 		local on = it[1] == o.at
-		local b = new("TextButton", { Name = "Part_" .. it[1], AutoButtonColor = false, BackgroundColor3 = C.panelHi:Lerp(C.strokeHi, 0.14), BackgroundTransparency = if on then 0 else 1, BorderSizePixel = 0, Position = UDim2.fromScale((i - 1) / #o.items, 0), Size = UDim2.fromScale(1 / #o.items, 1), Text = it[2], FontFace = F.uiBold, TextSize = 13, TextColor3 = if on then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = strip }, { new("UICorner", { CornerRadius = UDim.new(0, 5) }) })
+		local b = new("TextButton", { Name = "Part_" .. it[1], AutoButtonColor = false, BackgroundColor3 = C.panelHi:Lerp(C.strokeHi, 0.14), BackgroundTransparency = if on then 0 else 1, BorderSizePixel = 0, Position = UDim2.fromScale((i - 1) / #o.items, 0), Size = UDim2.fromScale(1 / #o.items, 1), Text = it[2], FontFace = F.uiBold, TextSize = 13, TextColor3 = if on then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = strip }, { new("UICorner", { CornerRadius = Theme.round(5) }) })
 		if on then
 			new("Frame", { Name = "Mark", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(18, 2), ZIndex = z + 2, Parent = b })
 		end
@@ -1460,6 +1500,55 @@ function Kit.cityLine(o: any): any
 	return line
 end
 
+-- WHAT A ROW WITHOUT A BOX SAYS BACK: under the mouse or a pad's focus its ground comes up and its
+-- chevron is bright; held down, both at once and brighter. Light only: it keeps its size and place.
+function Kit.lit(b: any, o: any?)
+	local opts = o or {}
+	local rest, clear = opts.rest or C.panelHi, opts.clear or 1
+	local white = Color3.new(1, 1, 1)
+	local over, down = false, false
+	local function show(t: number)
+		Kit.tween(b, t, {
+			BackgroundColor3 = if down then rest:Lerp(white, 0.16) elseif over and clear < 1 then rest:Lerp(white, 0.06) else rest,
+			BackgroundTransparency = if down or over then 0 else clear,
+		})
+		local ch = b:FindFirstChild("Chevron")
+		if ch then
+			for _, bar in ch:GetDescendants() do
+				if bar:IsA("Frame") then
+					bar.BackgroundColor3 = if down or over then C.text else C.faint
+				end
+			end
+		end
+	end
+	local function set(o2: boolean?, d: boolean?, t: number)
+		return function()
+			if o2 ~= nil then
+				over = o2
+			end
+			down = d == true
+			show(t)
+		end
+	end
+	b.MouseEnter:Connect(function()
+		-- (a phone's tap sends it too: no light that stays behind)
+		if not Motion.touchOnly() then
+			set(true, false, 0.08)()
+		end
+	end)
+	b.MouseLeave:Connect(set(false, false, 0.14))
+	b.SelectionGained:Connect(set(true, false, 0.08))
+	b.SelectionLost:Connect(set(false, false, 0.14))
+	b.MouseButton1Down:Connect(set(nil, true, 0.04))
+	b.MouseButton1Up:Connect(set(nil, false, 0.14))
+	-- (a finger that slides away to scroll lets go too)
+	b.InputEnded:Connect(function(input: any)
+		if down and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			set(nil, false, 0.14)()
+		end
+	end)
+end
+
 -- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
@@ -1467,10 +1556,13 @@ function Kit.row(o: any): GuiObject
 	local click = o.onClick ~= nil
 	local enabled = o.enabled ~= false
 	local tall = o.height or (if o.sub and o.sub ~= "" then 58 else 48)
+	local flat = Theme.flags.graphite == true and not o.boxed
 	local row = new(if click then "TextButton" else "Frame", {
 		Name = o.name or "Row",
 		BackgroundColor3 = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi,
-		BackgroundTransparency = if o.plain then 1 else 0,
+		-- (graphite: a row lies on its panel, with one line under it: no box in a box. The one you are
+		-- on, or the one you picked, is lit)
+		BackgroundTransparency = if o.plain or (flat and not o.selected) then 1 else 0,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, tall),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -1478,10 +1570,14 @@ function Kit.row(o: any): GuiObject
 		ZIndex = z,
 		Parent = o.parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		new("UICorner", { CornerRadius = Theme.round(8) }),
 	})
-	if o.selected then
+	if o.selected and flat then
+		new("Frame", { Name = "Here", BackgroundColor3 = C.accent, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(0, 3, 1, -16), ZIndex = z + 1, Parent = row }, { Kit.round() })
+	elseif o.selected then
 		Kit.stroke(C.accent, 1.2, 0.25).Parent = row
+	elseif flat and not o.plain then
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, 3), Size = UDim2.new(1, -24, 0, 1), ZIndex = z, Parent = row })
 	end
 	local left = 14
 	if o.icon then
@@ -1541,12 +1637,7 @@ function Kit.row(o: any): GuiObject
 		b.AutoButtonColor = false
 		Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.98, sound = o.sound })
 		if enabled then
-			b.MouseEnter:Connect(function()
-				Kit.tween(b, 0.1, { BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.06) })
-			end)
-			b.MouseLeave:Connect(function()
-				Kit.tween(b, 0.14, { BackgroundColor3 = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi })
-			end)
+			Kit.lit(b, { rest = if o.selected then C.panelHi:Lerp(C.accent, 0.12) else C.panelHi, clear = if flat and not o.selected then 1 else 0 })
 			b.Activated:Connect(function()
 				Motion.run(b, o.onClick, { cooldown = o.cooldown })
 			end)
@@ -1709,7 +1800,7 @@ end
 function Kit.wash(parent: Instance, o: any?): Frame
 	local p = o or {}
 	return new("Frame", { Name = "Wash", BackgroundColor3 = p.color or C.accent, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, p.height or 96), ZIndex = p.zIndex or 1, Parent = parent }, {
-		new("UICorner", { CornerRadius = UDim.new(0, p.radius or 12) }),
+		new("UICorner", { CornerRadius = Theme.round(p.radius or 12) }),
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.87), NumberSequenceKeypoint.new(0.5, 0.96), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 end
@@ -1731,19 +1822,25 @@ function Kit.cut(parent: Instance, o: any): Frame
 	end
 	local side = c * math.sqrt(2)
 	local middle = { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45 }
-	fill(UDim2.fromOffset(a, 0), UDim2.new(1, -a, 1, -b), color)
-	fill(UDim2.fromOffset(0, a), UDim2.new(1, -b, 1, -a), color)
+	-- (the corner pieces first: the two plates lie over all of them but the corner itself)
+	local faces = {}
 	if a > 0 then
-		fill(UDim2.fromOffset(a, a), UDim2.fromOffset(side, side), color, middle)
+		table.insert(faces, fill(UDim2.fromOffset(a, a), UDim2.fromOffset(side, side), color, middle))
 	end
 	if b > 0 then
-		fill(UDim2.new(1, -b, 1, -b), UDim2.fromOffset(side, side), if o.tint then color:Lerp(o.tint, 0.3) else color, middle)
+		table.insert(faces, fill(UDim2.new(1, -b, 1, -b), UDim2.fromOffset(side, side), if o.tint then color:Lerp(o.tint, 0.3) else color, middle))
+	end
+	table.insert(faces, fill(UDim2.fromOffset(a, 0), UDim2.new(1, -a, 1, -b), color))
+	table.insert(faces, fill(UDim2.fromOffset(0, a), UDim2.new(1, -b, 1, -a), color))
+	for _, f in faces do
+		f:SetAttribute("Face", true)
 	end
 	if o.tint then
-		local light = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.7) })
-		new("UIGradient", { Transparency = light, Parent = fill(UDim2.fromScale(0.2, 0), UDim2.new(0.8, 0, 1, -b), o.tint) })
-		if b > 0 then
-			new("UIGradient", { Transparency = light, Parent = fill(UDim2.new(0.2, 0, 1, -b), UDim2.new(0.8, -b, 0, b), o.tint) })
+		-- (the light is in the plates themselves: a piece laid over them would show its own edge)
+		for i = #faces - 1, #faces do
+			local f = faces[i]
+			f.BackgroundColor3 = Color3.new(1, 1, 1)
+			new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color), ColorSequenceKeypoint.new(0.2, color), ColorSequenceKeypoint.new(1, color:Lerp(o.tint, 0.3)) }), Parent = f })
 		end
 	end
 	local line = { BackgroundTransparency = o.lineAlpha or 0.78 }
@@ -1765,6 +1862,39 @@ function Kit.cut(parent: Instance, o: any): Frame
 	return holder
 end
 
+-- A WINDOW'S GROUND (every page and card of the game): one plate, its lower right corner cut as on the
+-- menu; the upper left stays square, a page's picture is in it
+function Kit.pane(frame: any)
+	if frame.AutomaticSize ~= Enum.AutomaticSize.None then
+		-- (a card that grows with its words keeps its own face: a plate as big as the card would hold
+		-- on to the size it has to follow)
+		Kit.stroke(C.strokeHi, 1, 0.6).Parent = frame
+		return
+	end
+	Kit.plate(frame, { cut = 18, tl = false, lineAlpha = 0.6 })
+end
+
+-- PUT A PANEL ON SUCH A PLATE: its own face and keyline go, the plate takes the whole of it (past its
+-- padding) and lies under everything in it. Not for a panel that lists its children itself.
+function Kit.plate(panel: any, o: any?): Frame
+	local opts = table.clone(o or {})
+	opts.zIndex = opts.zIndex or 0
+	panel.BackgroundTransparency = 1
+	for _, c in panel:GetChildren() do
+		if c:IsA("UIStroke") then
+			c.Enabled = false
+		end
+	end
+	local plate = Kit.cut(panel, opts)
+	local pad = panel:FindFirstChildOfClass("UIPadding")
+	if pad then
+		local l, t = pad.PaddingLeft.Offset, pad.PaddingTop.Offset
+		plate.Position = UDim2.fromOffset(-l, -t)
+		plate.Size = UDim2.new(1, l + pad.PaddingRight.Offset, 1, t + pad.PaddingBottom.Offset)
+	end
+	return plate
+end
+
 -- THE HEAD OF A MAIN WINDOW: its own place, built from parts (client/SceneArt: the street at night
 -- for the city, the training hall for your skills), sinking into the panel under the words. The
 -- picture comes in a moment after the window, so opening is never slower for it, and on the lowest
@@ -1784,13 +1914,13 @@ function Kit.hero(o: any): Frame
 		ZIndex = z,
 		Parent = o.parent,
 	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, r) }),
+		new("UICorner", { CornerRadius = Theme.round(r) }),
 		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(C.panelHi, C.panelHi:Lerp(tint, 0.3)) }),
 	})
 	local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = hero })
 	-- (dark on the side the words are on, then down into the panel)
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = hero }, {
-		new("UICorner", { CornerRadius = UDim.new(0, r) }),
+		new("UICorner", { CornerRadius = Theme.round(r) }),
 		new("UIGradient", { Transparency = if o.even then NumberSequence.new(o.even) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.42, 0.24), NumberSequenceKeypoint.new(1, o.clear or 0.72) }) }),
 	})
 	new("Frame", { Name = "Sink", BackgroundColor3 = C.panel, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.4, 0), Size = UDim2.new(1, 0, 0.6, 1), ZIndex = z + 1, Parent = hero }, {
@@ -1820,7 +1950,7 @@ function Kit.hero(o: any): Frame
 				-- (a phone's stands still)
 				require(client:WaitForChild("SceneArt") :: any).draw(art, o.scene, o.seed or 7, { empty = true, env = o.env, still = Graphics.applied == "low" })
 				for _, c in art:GetChildren() do
-					new("UICorner", { CornerRadius = UDim.new(0, r), Parent = c })
+					new("UICorner", { CornerRadius = Theme.round(r), Parent = c })
 				end
 			end)
 		end)
@@ -2187,9 +2317,9 @@ function Kit.window(o: any): any
 		Parent = o.parent,
 	}, {
 		new("UISizeConstraint", { MaxSize = max }),
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Kit.corner(12),
 	})
-	Kit.stroke(C.strokeHi, 1, 0.72).Parent = frame
+	Kit.pane(frame)
 	if not o.fit and not Kit.headScene(frame, o.name, if o.sub and o.sub ~= "" then 69 else 53, z) then
 		Kit.wash(frame, { zIndex = z })
 	end
@@ -2377,7 +2507,7 @@ local function waitingWords(root: Instance, depth: number): any
 	return nil
 end
 -- (what isn't the page itself)
-local FURNITURE = { Title = true, Sub = true, Close = true, Rule = true, Hero = true, Guard = true, Tabs = true, Header = true, Wash = true, Key = true }
+local FURNITURE = { Title = true, Sub = true, Close = true, Rule = true, Hero = true, Guard = true, Tabs = true, Header = true, Wash = true, Key = true, Plate = true }
 -- A WINDOW IS AS TALL AS WHAT IT HOLDS (the owner: "dont have empty uis"): up to its frame's most,
 -- never under `least` (four tenths of the screen). It keeps its top edge while you go through its pages, and its whole height
 -- while nothing has come yet. A window with a second part of its own (a picture beside the list, a
@@ -2392,6 +2522,7 @@ function Kit.hug(frame: any, body: any, least: number?): any
 	end
 	local most, at, born = cap.MaxSize, cap.MaxSize.Y, os.clock()
 	frame:SetAttribute("Hug", low)
+	frame:SetAttribute("HugMost", most.Y) -- (UI/PageTabs: how tall it may still grow)
 	body:SetAttribute("HugBody", true)
 	local function floor(k: number): number
 		local screen = frame:FindFirstAncestorWhichIsA("LayerCollector")
@@ -2657,7 +2788,7 @@ function Kit.topPill(o: any): TextButton
 		LayoutOrder = o.order or 0,
 		Visible = o.visible ~= false,
 		Parent = o.parent,
-	}, { new("UICorner", { CornerRadius = UDim.new(0, 8) }), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE), Kit.padding(0, 12, 0, 12) })
+	}, { new("UICorner", { CornerRadius = Theme.round(8) }), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE), Kit.padding(0, 12, 0, 12) })
 end
 function Kit.count(n: number): string
 	return string.format('<font color="#%s">%d</font>', C.text:ToHex(), n)
