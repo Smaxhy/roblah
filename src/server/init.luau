@@ -1027,10 +1027,13 @@ function Server.start()
         local slots = data.characterSlots or {}
         slots[tostring(active)] = data.life
         data.hunterSlots = data.hunterSlots or {}
-        data.hunterSlots[tostring(active)] = {prog=data.hlProg,bounty=data.hlBounty}
+        data.hunterSlots[tostring(active)] = {prog=data.hlProg,bounty=data.hlBounty,bar=if type(data.hlBar)=="table" then table.clone(data.hlBar) else false}
         local record = data.hunterSlots[tostring(target)] or {}
         data.hunterSlots[tostring(target)] = nil
         data.hlProg, data.hlBounty = record.prog, record.bounty
+        -- (the moves each of them put on their keys: one life's picks never replace another's. A
+        -- place left before that was kept has no `bar`: it goes on with the one you have)
+        if record.bar~=nil then data.hlBar=record.bar or nil elseif not slots[tostring(target)] then data.hlBar=nil end
         data.life = slots[tostring(target)]
         slots[tostring(target)] = nil
         data.characterSlots, data.activeSlot = slots, target
