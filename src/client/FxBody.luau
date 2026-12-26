@@ -260,6 +260,128 @@ AFTER.assassin = function(P, at, R, k)
 		X.air("mist", at, clamp(R * 0.7, 2.5, 8), if P.low then 3 elseif P.me then 8 else 4, P.deep:Lerp(P.hue, 0.25))
 	end
 end
+-- (the spell written out behind it: a figure drawn stroke by stroke across your view, closing in, and the
+-- motes it breaks into. A higher rank's has more sides and a second one turning against it)
+AFTER.mage = function(P, at, R, k)
+	local tier = P.tier or 1
+	local r, u = view()
+	local mid = at + UP * 2
+	local size = clamp(R * 1.05, 5, 9.5) * (0.85 + 0.05 * tier)
+	local sets = if P.low or not P.me then 1 elseif tier >= 3 then 2 else 1
+	for q = 1, sets do
+		local sides = if q == 1 then (if tier >= 5 then 5 elseif tier >= 3 then 4 else 3) else 3
+		local rr = size * (if q == 1 then 1 else 0.6)
+		local a0 = (P.turn or 0) + 0.52 * q
+		local function point(i: number): Vector3
+			local a = a0 + i / sides * 2 * pi
+			return mid + (r * cos(a) + u * sin(a)) * rr
+		end
+		for i = 1, sides do
+			local a, b = point(i), point(if sides == 5 then i + 2 else i + 1)
+			local over = (b - a) * 0.12
+			local t0 = 0.07 + (q - 1) * 0.06 + i * 0.03
+			line(P, a - over, b + over, 0.55, 0.16, 0.42, { t0 = t0, grow = true, linger = true, color = P.hue, color1 = P.hot, bright = 3.4, move = (mid - (a + b) / 2) * 0.16 })
+			if P.me then
+				line(P, a, b, 0.16, 0.05, 0.36, { t0 = t0, grow = true, linger = true, color = WHITE, color1 = P.hot, bright = 6, move = (mid - (a + b) / 2) * 0.16 })
+			end
+		end
+	end
+	if P.me and not P.low then
+		later(0.26, function()
+			X.air("mote", mid - UP * 1.5, size * 0.6, floor((7 + tier * 2) * k), P.hot)
+		end)
+	end
+end
+-- (what a healer leaves behind stays warm: light winds up out of the floor, and the signs of Health rise in it)
+AFTER.healer = function(P, at, R, k)
+	local tier = P.tier or 1
+	local g = X.onFloor(P, at, 0.15)
+	local rr = clamp(R * 0.75, 3, 7)
+	local n = if P.low or not P.me then 3 else 5 + floor(tier / 3)
+	for i = 1, n do
+		local a = i / n * 2 * pi + (P.turn or 0)
+		local d, d2 = round(a), round(a + 1.25)
+		local h = 5.5 + (i % 3) * 1.6
+		blade(P, g + d * rr, g + d2 * rr * 0.55 + UP * h, 1.2, 0.62, { t0 = 0.08 + (i % 3) * 0.05, grow = true, fold = true, bend = (d + d2) * rr * 0.34, move = UP * 1.4, thin = i % 2 == 0 })
+	end
+	X.ring(P, g, rr * 1.25, { t0 = 0.12, life = 0.8 })
+	X.air("plus", g + UP * 1, rr, if P.low then 3 elseif P.me then floor((5 + tier) * k) else 3, P.hue:Lerp(P.hot, 0.4))
+	if P.me and tier >= 3 and not P.low then
+		later(0.14, function()
+			X.plumes(P, at, rr * 0.9, { life = 1.1 })
+		end)
+	end
+end
+-- (the rest of the quiver: slim shafts come down round the place, and the air they drew closes behind them)
+AFTER.ranger = function(P, at, R, k)
+	local tier = P.tier or 1
+	local g = X.onFloor(P, at, 0.12)
+	local rr = clamp(R * 0.85, 3, 8)
+	local from = (flat(P.dir) * -5 + UP * 11)
+	local n = if P.low or not P.me then 3 else 4 + floor(tier / 2)
+	for i = 1, n do
+		local spot = g + round(i * 2.4 + (P.turn or 0)) * rr * math.sqrt((i - 0.4) / n)
+		local t0 = 0.07 + i * 0.035
+		line(P, spot + from, spot, 0.05, 0.6, 0.2, { t0 = t0, grow = true, fold = true, bend = UP * 0.4, color = P.hue, color1 = P.hot, bright = 4 })
+		line(P, spot + from * 0.28, spot, 0.1, 0.26, 0.6, { t0 = t0 + 0.05, linger = true, color = P.hot, color1 = P.hue, bright = 4.5 })
+		if P.me and not P.low then
+			later(t0 + 0.05, function()
+				X.sparks(P, spot + UP * 0.3, 2.4, { n = 4 * k })
+			end)
+		end
+	end
+	local r = (view())
+	for _, j in if P.low then { 1 } else { -1, 1 } do
+		blade(P, at + r * j * rr * 1.2 + UP * 0.4, at - r * j * rr * 0.5 + UP * (2.6 + j), 1.1, 0.4, { t0 = 0.1, grow = true, fold = true, bend = UP * 2.2 * j, color = P.hue:Lerp(P.hot, 0.3) })
+	end
+end
+-- (the blow goes on into the ground: it cracks away from it in crooked lines, still hot, and stone jumps)
+AFTER.fighter = function(P, at, R, k)
+	local tier = P.tier or 1
+	local g = X.onFloor(P, at, 0.12)
+	local far = clamp(R * 1.25, 4.5, 11)
+	local n = if P.low or not P.me then 3 else 5 + floor(tier / 2)
+	for i = 1, n do
+		local a = i / n * 2 * pi + (P.turn or 0) + (i % 3) * 0.2
+		local was = g + round(a) * 0.8
+		local long = far * (0.65 + (i * 37 % 10) * 0.045)
+		local steps = if P.low then 2 else 3
+		for j = 1, steps do
+			local to = g + round(a + (if (i + j) % 2 == 0 then 0.2 else -0.2)) * long * j / steps
+			local w = (0.95 - j / steps * 0.6) * (0.8 + 0.05 * tier)
+			line(P, was, to, min(0.9, w), min(0.9, w) * 0.55, 0.62 + 0.05 * tier, { t0 = 0.05 + j * 0.03, grow = true, linger = true, color = if j == 1 then P.hot else P.hue, color1 = if j == steps then P.deep else P.hue, bright = 3.6 })
+			was = to
+		end
+	end
+	if P.me or not P.low then
+		later(0.07, function()
+			X.air("chip", g, far * 0.7, if P.low then 3 else floor((7 + tier * 2) * k), X.floorColor(at))
+		end)
+	end
+	if P.me and not P.low then
+		X.dust(P, at, far * 0.6, { n = 5, t0 = 0.08, alpha = 0.35 })
+	end
+end
+-- (weight: the floor takes the blow a second time, and a palisade of light stands up out of it and drops)
+AFTER.tanker = function(P, at, R, k)
+	local tier = P.tier or 1
+	local g = X.onFloor(P, at, 0.1)
+	local rr = clamp(R * 0.95, 4, 9)
+	X.ring(P, g, rr * 0.9, { t0 = 0.09 })
+	X.ring(P, g, rr * 1.35, { t0 = 0.22 })
+	local n = if P.low or not P.me then 5 else 7 + floor(tier / 2)
+	for i = 1, n do
+		local d = round(i / n * 2 * pi + (P.turn or 0))
+		local h = (2.6 + 0.25 * tier) * (if i % 2 == 0 then 1 else 1.35)
+		blade(P, g + d * rr, g + d * rr * 0.9 + UP * h, 1.7, 0.46, { t0 = 0.1 + (i % 2) * 0.04, grow = true, fold = true, move = d * 0.8, bend = d * 0.3, thin = i % 2 == 0 })
+	end
+	if P.me and not P.low then
+		later(0.1, function()
+			X.air("chip", g, rr, floor((6 + tier * 2) * k), X.floorColor(at))
+		end)
+		X.dust(P, at, rr, { n = 7, t0 = 0.1, alpha = 0.4 })
+	end
+end
 function FxBody.after(P: any, at: Vector3, R: number, k: number)
 	local f = AFTER[P.class or ""]
 	local seen = P.I or P
@@ -342,6 +464,12 @@ end
 
 function FxBody.touch(P: any, at: Vector3, R: number, k: number)
 	R = clamp(R, 5.6, 11) * grow(P) * (0.9 + 0.2 * k)
+	-- (your own bolt that lands thirty studs off is a quarter of the size on your screen: it is given some back.
+	-- This is the mark of a hit, never its reach)
+	local eye = if P.me then eyeAt() else nil
+	if eye then
+		R *= clamp((at - eye).Magnitude / 17, 1, 1.55)
+	end
 	local life = 0.34 + 0.06 * min(2, k)
 	at += UP * 0.6
 	haze(P, at, min(10, R * 1.5), life + 0.1, { a = 0.42 + 0.2 * min(1.4, k), plain = P.fig ~= nil })

@@ -1482,6 +1482,8 @@ local AIR: { [string]: any } = {
 	splinter = { tex = "shard", white = 0.3, life = { 0.45, 0.9 }, speed = { 14, 30 }, spread = 48, drag = 1.4, accel = V(0, -38, 0), bright = 3, spin = { -300, 300 }, size = { { 0, 0.95 }, { 1, 0.2 } } },
 	-- rises, softly
 	mote = { tex = "dot", white = 0.2, life = { 0.8, 1.7 }, speed = { 1, 6 }, spread = 40, drag = 0.8, accel = V(0, 3.6, 0), bright = 3, size = { { 0, 0 }, { 0.2, 0.62 }, { 0.6, 0.4 }, { 1, 0 } } },
+	-- (the sign everybody reads as Health given back)
+	plus = { tex = "plus", white = 0.35, life = { 0.8, 1.4 }, speed = { 2, 5 }, spread = 24, drag = 0.6, accel = V(0, 2, 0), bright = 3, orient = "up", rot = { 0, 0 }, size = { { 0, 0.1 }, { 0.2, 0.95 }, { 0.7, 0.8 }, { 1, 0 } } },
 	bubble = { tex = "bubble", white = 0, life = { 0.6, 1.4 }, speed = { 1, 6 }, spread = 50, drag = 1.2, accel = V(0, 5, 0), bright = 2, light = 0.7, size = { { 0, 0.2 }, { 0.3, 0.7 }, { 0.92, 0.9 }, { 1, 1.3 } }, transp = { { 0, 0.1 }, { 0.9, 0.2 }, { 1, 1 } } },
 	drop = { tex = "drip", white = 0.3, life = { 0.5, 1 }, speed = { 14, 30 }, spread = 34, drag = 0.4, accel = V(0, -52, 0), bright = 2.4, light = 0.7, orient = "vpar", size = { { 0, 0.7 }, { 1, 0.35 } }, transp = { { 0, 0 }, { 0.8, 0.15 }, { 1, 1 } } },
 	-- carried round
