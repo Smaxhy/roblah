@@ -411,6 +411,10 @@ local function run(rank: number, class: string): any
 				dry = {}
 			else
 				dry[st] = (dry[st] or 0) + dt
+				if st == "walks on" and dry[st] > 40 and not r.lost then
+					r.lost = string.format("the hall is %s, Gate %s, it stands at %.0f, %.0f of it, going to %s", tostring(room.state), tostring(inst.state), root.CFrame.X - room.layout.center.X, root.CFrame.Z - room.layout.center.Z,
+						if goal then string.format("%.0f, %.0f", goal.X - room.layout.center.X, goal.Z - room.layout.center.Z) else "nowhere")
+				end
 				if st == "nobody" and dry[st] > 12 and not r.told then
 					-- (what the hall is waiting for)
 					local who = {}
@@ -505,6 +509,9 @@ if what == "tour" then
 				table.sort(list)
 				table.sort(why)
 				print(string.format("      %d %-34s %-9s %2d of them | %-52s | %4.1fs without a blow: %s", i, r.what, r.size, r.n, table.concat(list, ", "), r.dry, table.concat(why, ", ")))
+				if r.lost then
+					print("          lost its way: " .. r.lost)
+				end
 				if r.told then
 					print("          nobody came: " .. r.told)
 				end

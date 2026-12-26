@@ -985,7 +985,7 @@ function Red.install(C: any): any
 			local prey = list[rng:NextInteger(1, #list)]
 			local from = rootOf(prey).Position
 			local w = F.wave
-			local n = math.floor(3 + w * 0.45 + (F.ease().head or N.crowd.head) * (#list - 1) + (if last then 1 else 0))
+			local n = math.floor(3 + w * 0.45 + Scaling.redMore(F.ease().head or N.crowd.head, #list) + (if last then 1 else 0))
 			local who = if w % 4 == 3 then "bear" else "elf"
 			if who == "bear" then
 				n = math.max(1, math.floor(n / 2.4))

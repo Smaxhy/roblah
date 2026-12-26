@@ -520,6 +520,16 @@ Scaling.RED_FOREST = {
 		crisis = { warn = 9, gap = 1.15, mend = 0.015, spark = 0.2 },
 	},
 }
+-- (how many more come in a hunt for a crew: so many for each Hunter after the first, or a list for two, three, four)
+function Scaling.redMore(head: any, crew: number): number
+	if crew <= 1 then
+		return 0
+	elseif type(head) ~= "table" then
+		return head * (crew - 1)
+	end
+	local n = #head
+	return if crew - 1 <= n then head[crew - 1] else head[n] + (crew - 1 - n) * (head[n] - (head[n - 1] or 0))
+end
 
 -- a boss, a mid-boss and an elite, over a monster of their kind in the same Gate
 Scaling.BOSS = {

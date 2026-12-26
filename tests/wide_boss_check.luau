@@ -280,7 +280,7 @@ for _, t in Types.list do
 				continue
 			end
 			n += 1
-			local model = layout.model:FindFirstChild("Room" .. i)
+			local model = layout.model:FindFirstChild("Room" .. i) or layout.model -- (an arena: one room for every round)
 			local o = look(room, model, B, spot)
 			local tag = string.format("%s %s %s (%s, %dx%d, %.0fx%.0f)", t.id, LETTER[rank], id, tostring(stages[1].layout or "linear"), room.size.X, room.size.Y, B.s.X, B.s.Z)
 			if not o.born then

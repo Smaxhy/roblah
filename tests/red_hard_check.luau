@@ -187,7 +187,7 @@ local function night(read: number, count: number, skill: string, way: string, se
 		if t >= waveAt then
 			wave += 1
 			local last = stop - t <= 90
-			local n = math.floor(3 + wave * 0.45 + (EASE.head or N.crowd.head) * (#here - 1) + (if last then 1 else 0))
+			local n = math.floor(3 + wave * 0.45 + Scaling.redMore(EASE.head or N.crowd.head, #here) + (if last then 1 else 0))
 			local met = t + (if last then 0 else ready)
 			if wave % 4 == 3 then
 				add(BEAR, math.max(1, math.floor(n / 2.4)), met)
@@ -448,16 +448,36 @@ local function sheet(id: string, skills: { string }, ways: { string }): any
 	level(nil)
 	return out
 end
+-- one plain blow of an elf, as a share of a typical fighter's Health, by rank read (as RedForest lands it: no more
+-- than one blow may take)
+local function bites(id: string): { number }
+	level(id)
+	local out = {}
+	for read = 1, 6 do
+		local rank, k = math.min(6, read + 1), kinds[read].fighter
+		local dmg = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if read >= 6 then N.above.dmg else 1) * N.dmg[rank] * (FOE.dmg or 1) * ((EASE.even or {})[read] or 1) * ELF.dmg
+		out[read] = math.min(dmg * k.taken / k.health, if GATE then Scaling.oneBlow(rank, GATE) else 9)
+	end
+	level(nil)
+	return out
+end
+local function shares(id: string): string
+	local line = {}
+	for _, v in bites(id) do
+		table.insert(line, string.format("%.0f%%", v * 100))
+	end
+	return string.format("%-8s one blow of an elf takes %s of a fighter (reads E to S)", id, table.concat(line, " "))
+end
 if TABLE then
 	local only = process.args[3]
-	-- (RED_EASE: other numbers for one difficulty, a list of { id, warn, gap, mend, spark, boss, head }, tried one after
-	-- the other; "table kept fit": and the elves' blow for each rank read, so that none stands out)
+	-- (RED_EASE: other numbers for one difficulty, a list of { id, warn, gap, mend, spark, boss, head, even }, tried one
+	-- after the other; "table kept fit": and the elves' blow for each rank read, so that none stands out)
 	local try = process.env.RED_EASE and net.decode("json", process.env.RED_EASE)
 	for _, e in try or {} do
 		N = table.clone(Scaling.RED_FOREST)
-		local ease: any = { warn = e[2], gap = e[3], mend = e[4], spark = e[5], boss = e[6], head = e[7] }
+		local ease: any = { warn = e[2], gap = e[3], mend = e[4], spark = e[5], boss = e[6], head = e[7], even = e[8] }
 		N.ease = { [e[1]] = ease }
-		print(string.format("        warn %g, gap %g, mend %g, spark %g, boss %g, head %g", e[2], e[3], e[4], e[5], e[6] or 1, e[7] or N.crowd.head))
+		print(string.format("        warn %g, gap %g, mend %g, spark %g, boss %g, head %s", e[2], e[3], e[4], e[5], e[6] or 1, if type(e[7]) == "table" then table.concat(e[7], "/") else tostring(e[7] or N.crowd.head)))
 		if only == "fit" then
 			level(e[1])
 			local even = {}
@@ -469,7 +489,7 @@ if TABLE then
 						table.insert(cells, { skill, ({ 1, 2, 4 })[k] })
 					end
 				end
-				local lo, hi = 0.6, 1.8
+				local lo, hi = 0.5, 2.8
 				for _ = 1, 7 do
 					local mid = math.sqrt(lo * hi)
 					even[read] = mid
@@ -489,6 +509,11 @@ if TABLE then
 				even[read] = math.floor(math.sqrt(lo * hi) * 100 + 0.5) / 100
 			end
 			print("        even " .. table.concat(even, ", "))
+			print("        " .. shares(e[1]))
+		end
+		if only == "bites" then
+			print("        " .. shares(e[1]))
+			continue
 		end
 		sheet(e[1], { "middling", "well" }, { "hold", "both" })
 	end
@@ -523,6 +548,20 @@ if process.args[1] ~= "feel" then
 			check(out.holdbest4.all >= 0.3, string.format("but it can be done: %.0f%% of four of the best", out.holdbest4.all * 100))
 		end
 	end
+end
+do
+	local ids, bad = { "easy", "normal", "crisis", "extreme" }, {}
+	local of = {}
+	for i, id in ids do
+		of[i] = bites(id)
+		print("        " .. shares(id))
+		for read = 1, 6 do
+			if i > 1 and of[i][read] < of[i - 1][read] - 0.005 then
+				table.insert(bad, string.format("%s reads %s %.0f%% under %s's %.0f%%", id, LETTER[read], of[i][read] * 100, ids[i - 1], of[i - 1][read] * 100))
+			end
+		end
+	end
+	check(#bad == 0, "a harder difficulty never has the softer blow", bad)
 end
 print("how one of them feels, to a typical Hunter of the reading (a crew of four)")
 for read = 1, 6 do

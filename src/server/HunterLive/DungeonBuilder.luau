@@ -877,6 +877,11 @@ local function spawnsFor(room: any, rand: any): { Vector3 }
 			if clear and room.midSpot and (p - room.midSpot).Magnitude < 12 then
 				clear = false
 			end
+			for _, q in room.shades or {} do
+				if math.abs(lx - q.x) < q.hx and math.abs(lz - q.z) < q.hz then
+					clear = false
+				end
+			end
 			for _, box in room.blocks or {} do
 				if boxDist(box, p) < 7 then
 					clear = false
