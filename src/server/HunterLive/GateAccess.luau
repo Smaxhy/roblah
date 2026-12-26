@@ -106,7 +106,14 @@ function GateAccess.install(S: any): any
 		return list
 	end
 
+	local function wars(): any
+		local W = S.HunterLive and S.HunterLive.guildWars
+		return W and W.challenge
+	end
 	local function view(player: Player?, life: any): any
+		if wars() then
+			wars().tidy(life)
+		end
 		local v = G.view(sim, life)
 		local live = {}
 		for _, lot in liveView() do
@@ -233,6 +240,17 @@ function GateAccess.install(S: any): any
 			return { ok = false, error = "Bad request." }
 		end
 		local a = G.alertById(life, id)
+		-- a rival's challenge: yes or no (server/HunterLive/GuildChallenge)
+		if a and a.kind == "challenge" then
+			local W = wars()
+			local r = if W then W.answer(player, a, payload.no ~= true) else { ok = false, error = "They stopped waiting." }
+			if not r.ok then
+				return { ok = false, error = r.error, guilds = view(player, life) }
+			end
+			local res = respond(player, session, nil)
+			res.toast = r.toast
+			return res
+		end
 		-- a live Gate's alert: go to it (the live city's part)
 		if a and a.live and GA.goLive then
 			return GA.goLive(player, session, a, payload.bring == true)
@@ -668,6 +686,23 @@ function GateAccess.live(GA: any, L: any)
 			return (require(script.Parent:WaitForChild("Broadcasts")) :: any).line("relief_guild", { place = inc.label, rank = inc.rank, guild = def.short })
 		end)
 		return team, if ok and #team > 0 then text else nil
+	end
+	-- a Gate this guild holds right now (whoever stands by its hall's door tells you: Residences), and
+	-- the way to it on a player's screen (client/HunterLive's Directions)
+	function GA.held(id: string): any?
+		local best = nil
+		for _, inc in L.incidents do
+			if inc.owner == id and inc.pos and not (inc.unseen or inc.broken or inc.closing or inc.resolved or inc.inside) and (best == nil or (inc.readRank or 1) > (best.readRank or 1)) then
+				best = inc
+			end
+		end
+		return best
+	end
+	function GA.point(player: Player, inc: any)
+		local at = inc.ground or inc.pos
+		pcall(function()
+			L.event:FireClient(player, { way = { name = "Gate " .. tostring(inc.id), at = { at.X, at.Y, at.Z } } })
+		end)
 	end
 	local function post(inc: any)
 		local def = inc.owner and G.byId[inc.owner]
@@ -1315,7 +1350,19 @@ function GateAccess.live(GA: any, L: any)
 		end
 	end
 
+	-- (two or three of each guild near its own door, while somebody is about)
+	local street = (require(script.Parent:WaitForChild("GuildStreet")) :: any).new({ S = S, Npcs = Npcs, Map = Map, walking = L.walking })
+	GA.street = street
 	local function step()
+		pcall(street.step, os.clock())
+		-- (the guild of the world each player is in: its people's names are blue for them, client/GuildTags)
+		for player in L.walking do
+			local life = GA.lifeOf(S.sessions[player])
+			local own = life and life.gd and life.gd.guild or nil
+			if player:GetAttribute("HouseGuild") ~= own then
+				player:SetAttribute("HouseGuild", own)
+			end
+		end
 		for _, inc in L.incidents do
 			if not seen[inc.id] then
 				seen[inc.id] = true

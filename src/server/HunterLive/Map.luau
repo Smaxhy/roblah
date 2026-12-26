@@ -1255,11 +1255,29 @@ function BUILD.guild(m, center, c)
 	light.Range = 48
 	light.Parent = crown
 	night(light)
-	-- the crest: the guild's mark, high on the front and the back
+	-- the crest: the guild's own logo (the one its people and its page wear), high on the front and the back
+	local logo: any = nil
+	pcall(function()
+		local game_ = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+		local People = require(game_:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople")) :: any
+		local Logo = require(game_:WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
+		local own = People.byId[g.id] and People.logo(People.byId[g.id])
+		logo = if own then function(on: BasePart, face: Enum.NormalId)
+			Logo.on(on, face, own, 420)
+		end else nil
+	end)
 	local crest = role(deco({ Name = "Crest", Size = V(side * 0.5, side * 0.5, 0.4), Position = center + V(0, g.h - side * 0.45, -(side / 2 + 2.1)), Color = Color3.fromRGB(12, 14, 20) }, b), "sign_frame")
-	signText(crest, Enum.NormalId.Front, g.initial, g.color, nil, Vector2.new(200, 200))
+	if logo then
+		logo(crest, Enum.NormalId.Front)
+	else
+		signText(crest, Enum.NormalId.Front, g.initial, g.color, nil, Vector2.new(200, 200))
+	end
 	local back = role(deco({ Name = "Crest", Size = V(side * 0.5, side * 0.5, 0.4), Position = center + V(0, g.h - side * 0.45, side / 2 + 2.1), Color = Color3.fromRGB(12, 14, 20) }, b), "sign_frame", 180)
-	signText(back, Enum.NormalId.Back, g.initial, g.color, nil, Vector2.new(200, 200))
+	if logo then
+		logo(back, Enum.NormalId.Back)
+	else
+		signText(back, Enum.NormalId.Back, g.initial, g.color, nil, Vector2.new(200, 200))
+	end
 	local plate = role(deco({ Name = "GuildSign", Size = V(32, 5, 0.4), Position = center + V(0, 13, -(side / 2 + 2.1)), Color = Color3.fromRGB(16, 20, 30) }, b), "sign_frame")
 	signText(plate, Enum.NormalId.Front, g.name .. " GUILD", g.color)
 	for s = -1, 1, 2 do
@@ -1268,7 +1286,8 @@ function BUILD.guild(m, center, c)
 	deco({ Name = "SignBack", Size = V(29, 3.4, 2), Position = center + V(0, 13, -(side / 2 + 0.98)), Color = DARK, Material = METAL }, b)
 	local ground = center + V(0, 0.6, 0)
 	for s = -1, 1, 2 do
-		banner(ground + V(s * 14, 0, -(side / 2 + 6)), 24, g.color, "n", tm)
+		-- (clear of the name over the door)
+		banner(ground + V(s * 20.5, 0, -(side / 2 + 6)), 24, g.color, "n", tm)
 		banner(ground + V(s * (side / 2 + 6), 0, 0), 24, g.color, if s < 0 then "w" else "e", tm)
 		planter(ground + V(s * 26, 0, -(side / 2 + 10)), false, tm)
 	end
