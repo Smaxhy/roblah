@@ -111,12 +111,15 @@ local queue = {}
 local function flush()
 	local n = 0
 	while #queue > 0 and n < 50000 do
-		table.sort(queue, function(a, b)
+		local list = queue
+		queue = {}
+		table.sort(list, function(a, b)
 			return a.t < b.t
 		end)
-		local q = table.remove(queue, 1)
-		q.f(table.unpack(q.args, 1, q.args.n))
-		n += 1
+		for _, q in list do
+			q.f(table.unpack(q.args, 1, q.args.n))
+			n += 1
+		end
 	end
 end
 local workspace = roblox.Instance.new("Folder")
@@ -164,8 +167,12 @@ monster.Parent = workspace
 
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local touch = false
+local skew = 0 -- (time that has gone by: what is drawn at once is counted by the clock)
 local warnings = {}
 Loader.globals = {
+	os = setmetatable({ clock = function()
+		return os.clock() + skew
+	end }, { __index = os }),
 	warn = function(...)
 		table.insert(warnings, table.concat({ ... }, " "))
 	end,
@@ -204,6 +211,8 @@ Loader.globals = {
 		elseif name == "Players" then
 			return { LocalPlayer = player, GetPlayers = function()
 				return { player }
+			end, GetPlayerByUserId = function(_, id)
+				return if id == 1 then player else nil
 			end }
 		elseif name == "ReplicatedStorage" then
 			return { WaitForChild = function()
@@ -318,14 +327,62 @@ local function lit(): number
 	return n
 end
 
+-- what there is to see now: solids, planes, beams and lines that are lit, wherever they were taken from
+-- (the pool, client/FxSprites, a part of its own), and what was thrown out by the emitters since
+local thrown = 0
+local function standing(): number
+	local n = 0
+	local function away(p: any): boolean
+		return p ~= nil and p:IsA("BasePart") and p.CFrame.Position.Magnitude > 400 -- (put by, in the pool)
+	end
+	for _, d in fxRoot:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += if d.Transparency < 0.95 and not away(d) then 1 else 0
+		elseif d:IsA("Beam") or d:IsA("Trail") then
+			n += if d.Enabled and not away(d.Parent) and not (d.Attachment0 and away(d.Attachment0.Parent)) then 1 else 0
+		elseif d:IsA("Decal") or d:IsA("Texture") then
+			n += if d.Transparency < 0.95 then 1 else 0
+		elseif d:IsA("ImageLabel") then
+			n += if d.ImageTransparency < 0.95 then 1 else 0
+		end
+	end
+	return n + (emitted - thrown)
+end
+-- (a frame or two on: an emitter made this frame throws in the next one, client/FxWatch.emit)
+local function soon(within: number?)
+	for _ = 1, 3 do
+		local list = queue
+		queue = {}
+		for _, q in list do
+			if q.t <= (within or 0.07) then
+				q.f(table.unpack(q.args, 1, q.args.n))
+			else
+				table.insert(queue, q)
+			end
+		end
+	end
+end
+local function fresh()
+	settle()
+	for _ = 1, 4 do -- (the pictures' own clock: what they lent comes home)
+		skew += 1
+		Loader.require(client.FxSprites).step(1)
+	end
+	soon()
+	thrown = emitted
+end
+
 -- ── the procs ──
 local ELEMENTS = { "physical", "fire", "frost", "lightning", "wind", "earth", "water", "holy", "void", "venom", "life", "mana", "sound", "nonsense" }
 local procFails = {}
-local drawn = 0
+local drawn, bare = 0, {}
 local w0 = #warnings
 for _, kind in CombatFx.PROC_KINDS do
 	for _, el in ELEMENTS do
 		for rank = 1, 6 do
+			if rank % 2 == 1 then
+				fresh()
+			end
 			for _, shape in { "at", "fromTo", "mine" } do
 				local d: any = { fx = "proc", kind = kind, element = el, rank = rank }
 				if shape == "at" then
@@ -336,12 +393,15 @@ for _, kind in CombatFx.PROC_KINDS do
 					d.player, d.to = 1, { 5, 4, -9 }
 				end
 				local wb = #warnings
-				local before = outNow()
+				local before = standing()
 				local ok, res = pcall(CombatFx.proc, d)
+				soon(0.11) -- (an echo's first ghost comes a tenth of a second behind the blow)
 				if not ok or res ~= true or #warnings > wb then
 					table.insert(procFails, string.format("%s/%s/%d/%s: %s", kind, el, rank, shape, tostring(if ok then warnings[#warnings] or res else res)))
-				elseif outNow() > before then
+				elseif standing() - before >= 3 then
 					drawn += 1
+				else
+					table.insert(bare, string.format("%s/%s/%d/%s %d", kind, el, rank, shape, standing() - before))
 				end
 			end
 		end
@@ -350,7 +410,7 @@ for _, kind in CombatFx.PROC_KINDS do
 end
 local combos = #CombatFx.PROC_KINDS * #ELEMENTS * 6 * 3
 check(#procFails == 0, string.format("every proc kind draws in every element, at every rank, at a point, between two and on the wielder (%d)", combos), table.concat(procFails, "; ", 1, math.min(#procFails, 5)))
-check(drawn > combos * 0.6, string.format("and they draw something (%d of %d took parts from the pool)", drawn, combos))
+check(drawn == combos, string.format("and every one shows something within a tenth of a second, three things at least (%d of %d)", drawn, combos), table.concat(bare, "; ", 1, math.min(#bare, 12)))
 check(#animErrors == 0, "every proc's animation runs to its end", table.concat(animErrors, "; ", 1, math.min(#animErrors, 5)))
 check(CombatFx.proc(nil) == false and CombatFx.proc({ kind = "nope", at = { 0, 3, 0 } }) == false and CombatFx.proc({ kind = "burst" }) == false and #warnings == w0,
 	"a proc with no kind it knows, or nowhere to be, draws nothing and says so (no warning)")
@@ -659,24 +719,37 @@ else
 	end
 end
 check(#animFails == 0, "on a Hunter: the chain of four and each slot's cast play, and a hit-stop holds the pose", table.concat(animFails, "; "))
--- (the weapon's side of the same chain: each blow draws, the finisher and a heavy blow more)
-local swingParts = {}
+-- (the weapon's side of the same chain, asked the way the game asks it: the move's own word of itself
+-- and its force, client/HitFeel.strike. Each blow draws, the finisher and a heavy blow more)
+local Feel, Swings = Loader.require(shared.Hunter.WeaponFeel), {}
+PlayerAnim.useFeel(Feel)
+local wasStrike = PlayerAnim.events.strike
 local swingFails = {}
-for i, o in { { combo = 1 }, { combo = 2 }, { combo = 3 }, { combo = 4 }, { heavy = true } } do
-	local before = #fxRoot:GetDescendants() + outNow()
-	local ok, err = pcall(function()
-		o.power = 20
-		o.sound = false
-		WeaponFx.swing(hunter, o)
-	end)
-	swingParts[i] = #fxRoot:GetDescendants() + outNow() - before
-	if not ok then
-		table.insert(swingFails, tostring(i) .. ": " .. tostring(err))
-	end
+PlayerAnim.events.strike = function(model, info)
 	settle()
+	fresh()
+	local before = standing()
+	local ok, err = pcall(WeaponFx.swing, model, {
+		sound = false, direction = V(0, 0, -1), power = 20, me = true, heavy = info.heavy, combo = info.step or (if info.heavy then nil else 1),
+		info = info, force = Feel.force("sword", info.step, info.heavy), sweep = info.time,
+	})
+	soon()
+	table.insert(Swings, standing() - before)
+	if not ok then
+		table.insert(swingFails, tostring(#Swings) .. ": " .. tostring(err))
+	end
 end
-check(#swingFails == 0 and swingParts[4] > swingParts[1] and swingParts[5] > swingParts[1],
-	string.format("the weapon's chain draws each blow, the finisher and a heavy blow the most (%s)", table.concat(swingParts, ", ")), table.concat(swingFails, "; "))
+for _, o in { { combo = 1 }, { combo = 2 }, { combo = 3 }, { combo = 4 }, { heavy = true } } do
+	PlayerAnim.swing(hunter, o)
+	for _ = 1, 40 do
+		PlayerAnim.step(1 / 30)
+	end
+end
+PlayerAnim.events.strike = wasStrike
+settle()
+local small = math.max(Swings[1] or 0, Swings[2] or 0, Swings[3] or 0)
+check(#swingFails == 0 and #Swings == 5 and math.min(Swings[1], Swings[2], Swings[3]) > 0 and Swings[4] > small and Swings[5] > small,
+	string.format("the weapon's chain draws each blow, the finisher and a heavy blow the most (%s)", table.concat(Swings, ", ")), table.concat(swingFails, "; "))
 
 -- ── the numbers ──
 local function label(text: string): any

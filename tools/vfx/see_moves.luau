@@ -17,6 +17,7 @@ local H = require("./fx_harness")
 local V = roblox.Vector3.new
 local a = process.args
 local file, part, of, only, low, root, mesh = a[1], 1, 1, nil, false, nil, false
+local at: { string }? = nil
 for i = 2, #a do
 	local p, n = string.match(a[i], "^(%d+)/(%d+)$")
 	if p then
@@ -25,6 +26,8 @@ for i = 2, #a do
 		low = true
 	elseif a[i] == "--mesh" then
 		mesh = true -- (a device that may build our own shapes)
+	elseif string.sub(a[i], 1, 5) == "--at=" then
+		at = string.split(string.sub(a[i], 6), ",") -- (other moments to look at than the usual ones)
 	elseif string.sub(a[i], 1, 7) == "--root=" then
 		root = string.sub(a[i], 8)
 	else
@@ -48,6 +51,12 @@ local C = require("./cast_move").new(h, file)
 h.capture = true
 -- (the moments after the server's answer; -1 is the end of the wind-up)
 local AT = { 0.05, 0.12, 0.2, 0.3, 0.42, 0.6, 0.9 }
+if at then
+	table.clear(AT)
+	for _, t in at do
+		table.insert(AT, tonumber(t) :: number)
+	end
+end
 local EYE, LOOK = V(0, 10, 20), V(0, 4.5, 6)
 for i, ab in C.list do
 	if (i - 1) % of ~= part - 1 then
@@ -70,7 +79,17 @@ for i, ab in C.list do
 	end
 	h.advance(m.cast * 0.85)
 	shoot(-1)
-	for _, t in AT do
+	-- (one that lands later than that is looked at where it lands, too)
+	local when, late = AT, tonumber(ab.delay) or 0
+	if not at and late > 0.45 and m.beats == 0 then
+		when = table.clone(AT)
+		for _, t in { -0.3, 0.08, 0.2, 0.4, 0.7 } do
+			if late + t > 0.95 then
+				table.insert(when, late + t)
+			end
+		end
+	end
+	for _, t in when do
 		m.run(t)
 		shoot(t)
 	end
