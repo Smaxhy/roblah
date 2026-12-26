@@ -347,11 +347,11 @@ SHOTS.comes = {
 		X.rim.set(X.w(-46, 43, -23), 6, BLUE, 22)
 		local g = X.p.giant
 		-- (bent double under the road, one arm up; then it stands, and leans over it)
-		g:cut({ at = F(9, -66, -43) * ry(125), pose = { Torso = rx(-34), Head = rx(20) } })
+		g:cut({ at = F(12, -100, -46) * ry(125), pose = { Torso = rx(-30), Head = rx(20) } })
 		holdRoad(X, g, handAt :: any)
 		g:grip("R", 1.46, 1.76, X.w(-30, 44, -26), { pole = X.w(-30, 30, -90), ease = "out" })
 		g:grip("R", 1.76, 1.88, SIDE(X), { pole = X.w(-30, 60, -90), ease = "in" })
-		g:go(1.56, 3.02, F(-3, -20, -35) * ry(125), "io")
+		g:go(1.36, 3.02, F(-3, -20, -35) * ry(125), "io")
 		g:key(1.56, 3.08, { Torso = rx(-14), Head = rx(-4) }, "over")
 		-- (drawn up; then at the child, the furnace in its chest wide open)
 		g:key(3.18, 3.48, { Torso = rx(4) * ry(6), Head = rx(16), Jaw = rx(6) }, "io")
