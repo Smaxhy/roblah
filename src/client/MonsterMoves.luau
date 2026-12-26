@@ -557,11 +557,13 @@ local function wrists(r: any): { any }
 	end
 	out = {}
 	r.wrists = out
-	local of = {}
-	for name, m in r.joints do
-		if m.Part1 then
-			of[m.Part1] = name
+	local function of(part: any): string?
+		for name, m in r.joints do
+			if part and m.Part1 == part then
+				return name
+			end
 		end
+		return nil
 	end
 	for _, side in { "R", "L" } do
 		local name = "Hand" .. side
@@ -577,10 +579,10 @@ local function wrists(r: any): { any }
 				end
 			end
 			-- (the joints from the root out to the hand)
-			local chain, at = {}, of[m.Part0]
+			local chain, at = {}, of(m.Part0)
 			while at do
 				table.insert(chain, 1, at)
-				at = of[r.joints[at].Part0]
+				at = of(r.joints[at].Part0)
 			end
 			table.insert(out, { name = name, joint = m, tip = tip, edge = edge, how = how, chain = chain, out = if side == "R" then 1 else -1 })
 		end
@@ -609,7 +611,7 @@ local function aim(r: any, fist: Vector3, long: number): Vector3
 		end
 	end
 	local drop = fist.Y - low
-	local ahead = math.max(0.6 * long, math.sqrt(math.max(0, long * long - drop * drop)))
+	local ahead = math.max(long, math.sqrt(math.max(0, long * long - drop * drop)))
 	return Vector3.new(0, low, math.min(fist.Z, 0) - ahead)
 end
 
@@ -618,21 +620,45 @@ local function frame(b: Vector3, e: Vector3): CFrame
 	return CFrame.fromMatrix(Vector3.zero, b, y, b:Cross(y))
 end
 
+-- a boss's own great blows are timed by the moment they land, not by a wind-up (BossImpact: MonsterAnim
+-- draws the arms so): the same two numbers out of that
+local SPELLS = { prism = true, light = true, eclipse = true, summon = true, overture = true }
+local function great(m: Model): (number, number)
+	local lands = m:GetAttribute("BossImpact")
+	if type(lands) ~= "number" or SPELLS[m:GetAttribute("BossMotion")] then
+		return 0, 0
+	end
+	local age = game:GetService("Workspace"):GetServerTimeNow() - lands
+	local long = math.max(0.1, (m:GetAttribute("BossWind") or 1) :: number)
+	if age < -long or age > 0.68 then
+		return 0, 0
+	end
+	local w = math.sin(clamp((age + long) / (long * 0.84), 0, 1) * math.pi / 2) * (1 - clamp((age + 0.16) / 0.16, 0, 1))
+	return w, if age < 0 then clamp((age + 0.16) / 0.16, 0, 1) else 1 - clamp(age / 0.68, 0, 1)
+end
+
 -- (w wound up, k struck; the rest of the body is posed already). False: no such hand
 function Moves.wrist(r: any, pose: any, w: number, k: number): boolean
 	local list = wrists(r)
 	if not list[1] then
 		return false
 	end
+	local melee = MELEE[r.atk]
+	if r.model:GetAttribute("Boss") then
+		local w2, k2 = great(r.model)
+		if w2 + k2 > w + k then
+			w, k, melee = w2, k2, true
+		end
+	end
 	local on = clamp(w + k, 0, 1)
 	for _, h in list do
 		local m = h.joint
-		if on < 1e-3 or not MELEE[r.atk] or r.deathT then
+		if on < 1e-3 or not melee or r.deathT then
 			pose[h.name] = nil
 			continue
 		end
 		local rest = m.C1:Inverse()
-		local tip = rest * h.tip.Position
+		local tip = rest * h.tip.CFrame.Position
 		local long = tip.Magnitude
 		local b = tip / long
 		local at = CFrame.identity
@@ -663,7 +689,7 @@ function Moves.wrist(r: any, pose: any, w: number, k: number): boolean
 		local fist = at.Rotation:Inverse()
 		local full: CFrame
 		if h.edge then
-			local e = (rest * h.edge.Position)
+			local e = (rest * h.edge.CFrame.Position)
 			e = (e - b * e:Dot(b)).Unit
 			local first = Vector3.new(-h.out * across, across * 0.75 - 1, 0) -- (the way it goes)
 			if h.how == "Edges" then

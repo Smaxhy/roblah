@@ -108,6 +108,8 @@ local function cfx(): any
 	return CFx or nil
 end
 
+local WRIST: any = nil
+
 -- (its root is fitted to the body it is drawn with now, Hunter/MonsterKit: how tall it was says the stud)
 local function studOf(model: Model, root: BasePart, form: string): number
 	local h = ROOT_H[form] or 2
@@ -153,6 +155,7 @@ function ColossusAnim.rig(model: Model): any?
 		-- a stud length of the body's own units (it was scaled up on the server)
 		U = math.max(0.5, studOf(model, root, form)),
 		hip = if hum then hum.HipHeight else root.Size.Y,
+		atk = "swing",
 		light = light,
 		glow = if light then light.Brightness else 1.4,
 		seed = math.random() * 100,
@@ -855,6 +858,18 @@ function ColossusAnim.step(r: any, dt: number, t: number)
 					p.LocalTransparencyModifier = fade
 				end)
 			end
+		end
+	end
+	-- (what it holds points at whoever is struck: client/MonsterMoves' wrist)
+	if (r.joints.HandR or r.joints.HandL) and not dying and (A.move == "sweep" or A.move == "quake" or A.move == "cataclysm") then
+		if WRIST == nil then
+			local ok, mod = pcall(function()
+				return require((script.Parent :: Instance):FindFirstChild("MonsterMoves") :: any)
+			end)
+			WRIST = if ok and mod then mod.wrist else false
+		end
+		if WRIST then
+			WRIST(r, P, math.clamp(A.W or 0, 0, 1), A.H or 0)
 		end
 	end
 	for name, m in r.joints do

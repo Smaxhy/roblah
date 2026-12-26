@@ -15,7 +15,7 @@ THRUST = {"inv_isaura"}
 HOOKS = {"scythe", "sickle"}  # (the blade stands off the shaft: its own end is the tip)
 HOOK = {"inv_marrowen"}
 NOT = {"bow", "crossbow", "sling", "whip", "none"}
-LEAVE = set()  # (id, side): looks like a weapon and isn't
+LEAVE = {("tb_opera", "L")}  # looks like a weapon and isn't (a mask on a stick)
 
 
 def unit(v):
@@ -60,16 +60,26 @@ def weapon(m, J):
     if -t.min() > t.max():
         a, t = -a, -t
     size = np.sort(np.ptp((V - mid) @ W.T, 0))[::-1]
-    if size[1] > 0.66 * size[0] and t.max() < 1.6 * long:
-        return None  # (a shield, a great glove)
-    L = float(t.max())
-    near = V[np.abs(t) < max(0.2, 0.06 * L)]
-    line = near - hand
-    line = line - np.outer(line @ a, a)
-    near = near[np.linalg.norm(line, axis=1) < max(0.45, 0.8 * wide)] if len(near) else near
-    if not len(near):
+    L, down = float(t.max()), float(-t.min())
+    if size[1] > 0.4 * size[0] and down > 0.55 * L or size[1] > 0.66 * size[0] and L < 1.6 * long:
+        return None  # (a shield, a great glove: as much of it below the hand as above)
+    # (where the fist is round it: its cut across there, every edge that goes through)
+    cut = []
+    for i in main:
+        g = m.pieces[i][1]
+        P = np.asarray(g.v, float)
+        q = (P - hand) @ a
+        for f in g.f:
+            for x, y in zip(f, list(f[1:]) + [f[0]]):
+                if q[x] * q[y] <= 0 and q[x] != q[y]:
+                    cut.append(P[x] + (P[y] - P[x]) * q[x] / (q[x] - q[y]))
+    if not cut:
         return None  # (it isn't in the hand)
-    at = (near.min(0) + near.max(0)) / 2
+    cut = np.array(cut)
+    cut = cut[np.linalg.norm(cut - hand, axis=1) < max(0.6, 1.1 * wide)]
+    if not len(cut):
+        return None
+    at = (cut.min(0) + cut.max(0)) / 2
     at = at + a * float((hand - at) @ a)
     return dict(ix=ix, main=main, V=V, a=a, at=at, L=L, long=long, wide=wide, size=size)
 
@@ -113,20 +123,21 @@ def wrists(m, boss):
     """gives m its wrists; what was done, for the packer's report"""
     done = []
     b = m.kind.get("b") or {} if isinstance(getattr(m, "kind", None), dict) else {}
-    if m.kind.get("atk") in ("shoot", "cast") and not boss:
+    far = m.kind.get("atk") in ("shoot", "cast")
+    if far and not boss:
         return done
     for S in "RL":
         J = next((j + S for j in ("Hand", "Fore", "Arm") if j + S in m.joints), None)
         if not J or (m.id, S) in LEAVE:
             continue
         name = b.get("weapon") if S == "R" or b.get("twin") else None
-        if name in NOT:
-            continue
+        if name in NOT or far and S == "L":
+            continue  # (a bow is held up as it is)
         w = weapon(m, J)
         if not w:
             continue
         tip, edge, both = aim(w, m.id in THRUST or name in THRUSTS, m.id in HOOK or name in HOOKS)
-        up = pitch(tip)
+        up = pitch(w["a"] if m.id in HOOK or name in HOOKS else tip)
         if not -80 < up < UNDER:
             continue
         H = "Hand" + S
@@ -137,10 +148,10 @@ def wrists(m, boss):
                 if j == J and e and g.v and not on:
                     # (a flame on the blade, a tassel, a ring of the shaft's: with it. A bracer stays)
                     q = np.asarray(g.v, float)
-                    far = float((q.mean(0) - w["at"]) @ w["a"])
+                    way = float((q.mean(0) - w["at"]) @ w["a"])
                     gap = float(np.linalg.norm(V[None, :, :] - q[:: max(1, len(q) // 40), None, :], axis=2).min(1).max())
-                    line = q.mean(0) - w["at"] - w["a"] * far
-                    on = abs(far) > 0.75 * w["wide"] and gap < 0.5 * w["wide"] + 0.25 and float(np.linalg.norm(line)) < max(w["wide"], 0.25 * w["L"])
+                    line = q.mean(0) - w["at"] - w["a"] * way
+                    on = abs(way) > 0.75 * w["wide"] and gap < 0.5 * w["wide"] + 0.25 and float(np.linalg.norm(line)) < max(w["wide"], 0.25 * w["L"])
                 if on:
                     m.pieces[i] = (H, g, r, p, e)
             m.joint(H, J, w["at"])
