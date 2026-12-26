@@ -48,8 +48,8 @@ local env = {
 		end
 		return out
 	end,
-	floor = function(p: any): boolean
-		return not hole(p) and math.abs(p.X) <= 20 and math.abs(p.Z) <= 20
+	floor = function(p: any, deep: number?): boolean
+		return p.Y <= (deep or 9) and not hole(p) and math.abs(p.X) <= 20 and math.abs(p.Z) <= 20
 	end,
 	stun = function(m: any, s: number)
 		m.held = math.max(m.held or 0, clock + s)
@@ -131,6 +131,16 @@ do
 	fresh()
 	local m = foe(0, 0)
 	check(T.begin(m, V(1, 0, 0), 6, env) == nil, "a small push is not a throw")
+end
+do
+	fresh()
+	local m = foe(-12, -10, { def = { size = 2.8 } })
+	m.model.PrimaryPart.Position = V(-12, 11, -10)
+	local t = T.begin(m, V(1, 0, 0), 30, env)
+	check(t ~= nil and t.far > 4, "a big one, whose middle is high over the floor, goes too")
+	if t then
+		T.over(t)
+	end
 end
 print("2. walls and others")
 do

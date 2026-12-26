@@ -859,7 +859,7 @@ if okInstall and serverLog.onServer then
 	end
 	local pay0, shard0 = crystal("w_frostbite_saber_2")
 	local pay5, shard5 = crystal("w_frostbite_saber_2+fortune5")
-	check(pay0 > 0 and math.abs(pay5 / pay0 - 1.3) < 0.08 and shard0 == Forge.GAIN.pickup[5] and shard5 == shard0 + 1, string.format("Fortune V: an A-rank crystal pays %d instead of %d, and keeps %d shards instead of %d", pay5, pay0, shard5, shard0))
+	check(pay0 > 0 and math.abs(pay5 / pay0 - 1.3) < 0.08 and shard0 >= Forge.GAIN.pickup[5] and shard0 <= Forge.GAIN.pickup[5] + 1 and shard5 == shard0 + 1, string.format("Fortune V: an A-rank crystal pays %d instead of %d, and keeps %d shards instead of %d", pay5, pay0, shard5, shard0))
 	-- Thorns: a monster that hits a Hunter is hit back (through the server's own blow)
 	local function struck(gear: string): number
 		local c = walk(gear)

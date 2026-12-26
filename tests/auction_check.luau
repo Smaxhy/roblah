@@ -1740,6 +1740,16 @@ do
 	end
 	local live = roblox.Instance.new("Folder")
 	live.Name = "BitLevelingLive"
+	-- (the court's corner shop is drawn from the shared folder)
+	local plainGame = Loader.globals.game
+	Loader.globals.game = { GetService = function(self, name)
+		if name == "ReplicatedStorage" then
+			return { WaitForChild = function()
+				return shared
+			end }
+		end
+		return plainGame.GetService(self, name)
+	end }
 	local Map = Loader.require(serverRoot.HunterLive.Map)
 	local okMap, errMap = pcall(Map.build, live)
 	Loader.globals.Instance = { new = function(className: string)

@@ -1003,7 +1003,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if old then
 			old:Destroy()
 		end
-		local box = make("ScrollingFrame", { Name = "SubclassChooser", BackgroundColor3 = C.bg, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = sky.vp.Position, Size = sky.vp.Size, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, Active = true, ZIndex = Z + 14 }, page)
+		local box = make("ScrollingFrame", { Name = "SubclassChooser", BackgroundColor3 = C.bg, BackgroundTransparency = 0.04, BorderSizePixel = 0, Position = sky.vp.Position, Size = sky.vp.Size, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, Active = true, ZIndex = Z + 14 }, page)
 		Kit.corner(box, 8)
 		Kit.stroke(box, C.strokeHi, 1, 0.5)
 		Kit.padding(box, 12, 14, 12, 14)
@@ -1083,7 +1083,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	end
 
 	local function buildCard(parent: Instance)
-		local box = make("ScrollingFrame", { Name = "Card", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		local box = make("ScrollingFrame", { Name = "Card", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 3 }, parent)
 		Kit.corner(box, 8)
 		Kit.stroke(box, C.stroke, 1, 0.2)
 		Kit.padding(box, 10, 12, 10, 12)
@@ -1526,7 +1526,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.corner(search, 6)
 		Kit.stroke(search, C.stroke, 1, 0.3)
 		Kit.padding(search, 0, 8, 0, 8)
-		local list = make("ScrollingFrame", { Name = "MasteryList", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, topH + 4), Size = UDim2.new(1, 0, 1, -(topH + 4)), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		local list = make("ScrollingFrame", { Name = "MasteryList", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, topH + 4), Size = UDim2.new(1, 0, 1, -(topH + 4)), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 3 }, parent)
 		Kit.list(list, 6)
 		Kit.padding(list, 2, 8, 6, 2)
 		-- (a move this Hunter has used still shows if it fits them: what was earned counts as held)
@@ -1706,7 +1706,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		return { icon = "act.medal" }
 	end
 	local function buildTitles(parent: Instance)
-		local list = make("ScrollingFrame", { Name = "TitleList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		local list = make("ScrollingFrame", { Name = "TitleList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 3 }, parent)
 		Kit.padding(list, 2, 8, 6, 2)
 		-- (two beside each other only where both have room for their words)
 		local one = narrow or (require(script.Parent:WaitForChild("Kit")) :: any).sizeOf(parent).X < 900
@@ -1785,7 +1785,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 
 	-- ── ASCEND: the level ceiling, the moves the next rank opens, the ascendant stars ──
 	local function buildAscend(parent: Instance)
-		local list = make("ScrollingFrame", { Name = "AscendList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		local list = make("ScrollingFrame", { Name = "AscendList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 3 }, parent)
 		Kit.padding(list, 4, 8, 6, 2)
 		Kit.list(list, 8)
 		local r = rec()
@@ -1878,7 +1878,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 
 	-- ── THE BOUNTY BOARD: today's three (server/HunterLive/Progress: they pay when done) ──
 	local function buildBounties(parent: Instance)
-		local list = make("ScrollingFrame", { Name = "BountyList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		local list = make("ScrollingFrame", { Name = "BountyList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 3 }, parent)
 		Kit.padding(list, 4, 8, 6, 2)
 		Kit.list(list, 10)
 		Kit.label(list, { Name = "Head", LayoutOrder = 0, Text = "THE ASSOCIATION'S BOARD  ·  THREE BOUNTIES A DAY, NEW EACH MORNING (UTC). EACH PAYS THE MOMENT IT'S DONE.", FontFace = F.display, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
