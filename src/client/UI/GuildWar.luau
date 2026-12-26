@@ -185,7 +185,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		local ch = d.challenge
 		if ch and not d.war then
 			head(tostring(ch.name) .. " wants a war", string.format("Waits %d min", math.max(1, math.ceil((ch.left or 60) / 60))))
-			Kit.row({ parent = list, order = nextOrder(), icon = crestOf(ch.id, 44), title = tostring(ch.name), sub = "Win: " .. Money.say(ch.money or 0) .. " and their Gates this season" })
+			Kit.row({ parent = list, order = nextOrder(), icon = crestOf(ch.id, 44), title = tostring(ch.name), sub = "Win: " .. Money.say(ch.money or 0) .. " and their Gates" })
 			row("Fight them", function()
 				act("gwAnswer", { accept = true }, true)
 			end, "danger")
@@ -260,7 +260,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 					local past, tone = pastOf(r.past)
 					local lines = { string.format("%s-rank Hunters, led by %s%s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master"), if r.masterRank then " (" .. (LETTER[r.masterRank] or "S") .. ")" else "") }
 					if r.money then
-						table.insert(lines, "Win: " .. Money.say(r.money) .. " and their Gates this season")
+						table.insert(lines, "Win: " .. Money.say(r.money) .. " and their Gates")
 					end
 					local open_ = picked == r.id and not r.busy
 					local line = Kit.row({
@@ -274,9 +274,18 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 					if r.busy then
 						Kit.status(line, "At war", "sub")
 					elseif open_ then
-						row("Declare war on " .. name, function()
+						local b = row("Declare war on " .. name, function()
 							act("gwDeclare", { rival = r.id }, true)
 						end, "danger")
+						-- (the last one on the screen: its button comes into view)
+						task.defer(function()
+							if b.Parent then
+								local over = b.AbsolutePosition.Y + b.AbsoluteSize.Y + 12 - (list.AbsolutePosition.Y + list.AbsoluteSize.Y)
+								if over > 0 then
+									list.CanvasPosition += Vector2.new(0, over)
+								end
+							end
+						end)
 					end
 				end
 				if #(d.guilds or {}) > 0 then
