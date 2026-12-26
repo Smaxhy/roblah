@@ -494,7 +494,7 @@ function Settings.open(ctx, layer: Instance)
 		-- is on the News page
 		Settings.choice(content, nextOrder(), "Notices", { { id = "all", name = "All" }, { id = "important", name = "Important" }, { id = "quiet", name = "Quiet" } }, settings.notices or "important", function(id)
 			ctx.actions.setSetting("notices", id)
-		end, "What may come up by itself. All of it is on the News page.")
+		end, "What may pop up by itself.")
 		-- (UI/FirstTips) one line, the first time you do something
 		Settings.choice(content, nextOrder(), "Tips the first time", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.tips == false then "off" else "on", function(id)
 			ctx.actions.setSetting("tips", id == "on")

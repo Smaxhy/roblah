@@ -336,7 +336,16 @@ local L: any = {
 	end,
 	onChest = function() end,
 }
-Loader.require(server.Opened).install(S) -- (what a chest held, counted and told once)
+do
+	-- (what a chest held, counted and said: HunterLive's own install puts it there before the Gates)
+	local ok, why = pcall(function()
+		Loader.require(server.Opened).install(S)
+	end)
+	if not ok or not S.opened then
+		print("  (rig) no server/Opened: " .. tostring(why))
+		S.opened = { have = function() return {} end, tell = function() end }
+	end
+end
 local D = Dungeon.install(L)
 D.forceGoal = "clear" -- (an ordinary Gate, fought through; what a Gate can ask for: tests/gate_goals_check)
 

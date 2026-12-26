@@ -468,7 +468,7 @@ function CombatHud:setMenu(open: boolean, inHand: boolean?)
 	if self.handsAway ~= away then
 		self.handsAway = away
 		if away and self.touch and self.guardHeld then
-			self:guard(false) -- (a finger on BLOCK: its button is gone before it lets go)
+			self:holdBlock(false) -- (a finger on BLOCK: its button is gone before it lets go)
 		end
 		self:paintTouch()
 	end
@@ -521,7 +521,7 @@ function CombatHud:paintTouch()
 		self.touchLayer.Visible = self.visible and self.s.summary == nil and not self.handsAway
 	end
 end
-function CombatHud:guard(on: boolean)
+function CombatHud:holdBlock(on: boolean)
 	self.guardHeld = on
 	self:act("block", { on = on })
 end
@@ -1941,10 +1941,10 @@ function CombatHud:buildTouch()
 	self.chips.dodge = { button = dodge, stroke = dodge:FindFirstChildOfClass("UIStroke"), extra = charges, color = C.accentHi }
 	local block = round("Do_block", CombatHud.TOUCH.block, K.guard, "BLOCK")
 	on(block, "MouseButton1Down", function()
-		self:guard(true)
+		self:holdBlock(true)
 	end)
 	on(block, "MouseButton1Up", function()
-		self:guard(false)
+		self:holdBlock(false)
 	end)
 	self.chips.block = { button = block, stroke = block:FindFirstChildOfClass("UIStroke"), color = K.guard }
 	local potion = round("Do_potion", CombatHud.TOUCH.potion, K.heal, "", 14)
