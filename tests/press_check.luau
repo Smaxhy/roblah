@@ -793,7 +793,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 				for k = e0 + 1, #h.errors do
 					local e = tostring(h.errors[k])
-					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) then
+					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) and not string.find(e, "of Camera\n", 1, true) then
 						table.insert(odd, who .. ": " .. string.sub(string.gsub(e, "%s+", " "), 1, 420))
 						break
 					end

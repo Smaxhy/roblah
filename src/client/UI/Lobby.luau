@@ -20,6 +20,7 @@ local Format = require(script.Parent.Format)
 local AvatarView = require(script.Parent.AvatarView)
 local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
+local BirthSteps = require(script.Parent.BirthSteps) :: any -- (a country's flag)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -31,14 +32,29 @@ local FOOT = 76
 local SEAT_H = 66
 local ROW_BG = C.panel
 
-local function heading(parent: Instance, text: string, order: number, color: Color3?, right: string?)
-	local row = new("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = order, ZIndex = 3, Parent = parent })
-	new("Frame", { BackgroundColor3 = color or C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(3, 14), ZIndex = 3, Parent = row })
-	Kit.caps({ Text = text, FontFace = F.display, TextSize = 14, TextColor3 = color or C.accentHi, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -10, 1, 0), ZIndex = 3, Parent = row })
-	if right then
-		Kit.caps({ Text = right, FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 1, 0), ZIndex = 3, Parent = row })
+-- (the headings of every other window: UI/Kit)
+local function heading(parent: Instance, text: string, order: number, right: string?)
+	local h = Kit.section(parent, text, order, right)
+	h.Name = "Heading"
+	return h
+end
+
+-- SO MANY IN A ROW, up to `most`, that none is left alone on the last one beside a hole
+local function inRow(n: number, most: number): number
+	if n <= most then
+		return math.max(2, n)
 	end
-	return row
+	for p = most, 2, -1 do
+		if n % p == 0 then
+			return p
+		end
+	end
+	for p = most, 2, -1 do
+		if n % p ~= 1 then
+			return p
+		end
+	end
+	return most
 end
 
 -- a small tag: HOST, YOU, READY
@@ -144,7 +160,7 @@ local function seat(ctx, parent: Instance, order: number, m, crew, opts)
 	else
 		what = "Still choosing"
 	end
-	Kit.text({ Name = "What", Text = what, FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(70, 35), Size = UDim2.new(1, textW, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = card })
+	Kit.text({ Name = "What", Text = what, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(70, 35), Size = UDim2.new(1, textW, 0, 18), AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = card })
 
 	-- ready, or not
 	local state = new("TextLabel", {
@@ -186,18 +202,38 @@ local function seat(ctx, parent: Instance, order: number, m, crew, opts)
 end
 
 -- the seats nobody has taken yet, as one row
-local function openSeat(parent: Instance, order: number, count: number)
-	local card = new("Frame", {
+-- (a wide screen has the room: a row for each place still open, and a press on one asks your friends
+-- in; a phone says how many there are)
+local function openSeat(ctx, parent: Instance, order: number, count: number, each: boolean)
+	local card: any = new(if each then "TextButton" else "Frame", {
 		Name = "OpenSeat",
 		BackgroundColor3 = C.panelLo,
 		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 44),
+		Size = UDim2.new(1, 0, 0, if each then 34 else 44),
 		LayoutOrder = order,
 		ZIndex = 3,
 		Parent = parent,
 	}, { Kit.corner(5), Kit.stroke(C.stroke, 1, 0.45) })
-	Kit.caps({ Text = if count == 1 then "1 open seat" else tostring(count) .. " open seats", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = card })
+	if not each then
+		Kit.caps({ Text = if count == 1 then "1 open seat" else tostring(count) .. " open seats", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = card })
+		return card
+	end
+	card.Text, card.AutoButtonColor = "", false
+	Kit.lit(card, { rest = C.panelLo, clear = 0.35 })
+	local mark = Emblem.make("tab.you", 16, C.faint)
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Position = UDim2.new(0, 24, 0.5, 0)
+	mark.ZIndex = 4
+	mark.Parent = card
+	Kit.text({ Name = "Say", Text = "Open seat", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -120, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 4, Parent = card })
+	Kit.caps({ Name = "Do", Text = "Invite", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 60, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = card })
+	card.Activated:Connect(function()
+		if ctx.sfx then
+			ctx.sfx("click")
+		end
+		ctx.actions.inviteFriends()
+	end)
 	return card
 end
 
@@ -205,7 +241,7 @@ end
 -- options = { { id, title, sub, tip, color, locked } }; `current` is the id that's on (nil = the
 -- first option, when that one's id is nil)
 local function picker(ctx, parent: Instance, order: number, spec)
-	local perRow = math.max(1, spec.perRow or 3)
+	local perRow = inRow(#spec.options, math.max(2, spec.perRow or 3))
 	local cellH = spec.cellH or 46
 	-- (rows of cells rather than a fixed grid: a long name wraps onto a second line and its row
 	-- grows to fit, every cell in the row kept the same height)
@@ -265,11 +301,16 @@ local function picker(ctx, parent: Instance, order: number, spec)
 		})
 		-- (the words in a box of their own, so the tick can sit in the corner; room on the right
 		-- for it on the one that's on, and a lone title set down to the middle of the cell)
-		local top = if o.sub then 6 else math.max(6, math.floor((cellH - (spec.titleSize or 14) * 1.2) / 2))
+		local top = if o.art then 8 elseif o.sub then 6 else math.max(6, math.floor((cellH - (spec.titleSize or 14) * 1.2) / 2))
 		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 4, Parent = b }, {
-			Kit.padding(top, if on then 22 else 9, 6, 9),
-			Kit.list(1),
+			Kit.padding(top, if on and not o.art then 22 else 9, 6, 9),
+			Kit.list(if o.art then 4 else 1, nil, if o.art then Enum.HorizontalAlignment.Center else nil),
 		})
+		if o.art then
+			o.art.LayoutOrder = 0
+			o.art.Parent = words
+			Kit.raise(o.art, 5)
+		end
 		b:SetAttribute("Key", spec.key)
 		b:SetAttribute("Value", if o.id == nil then "any" else o.id)
 		b:SetAttribute("On", on)
@@ -284,7 +325,7 @@ local function picker(ctx, parent: Instance, order: number, spec)
 			TextSize = spec.titleSize or 14,
 			TextColor3 = if on then tint:Lerp(Color3.new(1, 1, 1), 0.55) else C.text,
 			TextTransparency = dim,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			TextXAlignment = if o.art then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 			TextWrapped = true,
 			LayoutOrder = 1,
 			ZIndex = 4,
@@ -308,7 +349,7 @@ local function picker(ctx, parent: Instance, order: number, spec)
 				Parent = words,
 			})
 		end
-		if on then
+		if on and not o.art then
 			local mark = Emblem.make("misc.check", 12, tint:Lerp(Color3.new(1, 1, 1), 0.4))
 			mark.AnchorPoint = Vector2.new(1, 0)
 			mark.Position = UDim2.new(1, -6, 0, 6)
@@ -417,11 +458,11 @@ function Lobby.show(ctx, parent: Instance, opts)
 
 	-- ── the head ──
 	local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextA(), ZIndex = 3, Parent = colA }, { Kit.list(2) })
-	Kit.text({ Text = "WITH FRIENDS", FontFace = F.type, TextSize = if wide then 14 else 13, TextColor3 = C.crimsonHi, LayoutOrder = 1, ZIndex = 3, Parent = head })
+	Kit.text({ Text = "WITH FRIENDS", FontFace = F.type, TextSize = if wide then 14 else 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 3, Parent = head })
 	Kit.text({ Name = "Title", Text = "LOBBY", FontFace = F.display, TextSize = if wide then 48 else 34, LayoutOrder = 2, ZIndex = 3, Parent = head })
 	Kit.text({
 		Text = if Theme.isHunter() then "The host sets the world. Everyone makes a character. Then you all begin in the same place, the same year, already friends." else "The host sets the City. Everyone makes a character. Then you all begin in the same place, the same year, already friends.",
-		FontFace = F.serifItalic,
+		FontFace = F.uiMedium,
 		TextSize = if wide then 14 else 13,
 		TextColor3 = C.sub,
 		LayoutOrder = 3,
@@ -430,7 +471,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 	})
 
 	if not crew then
-		Kit.text({ Text = "Opening the lobby...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, LayoutOrder = nextA(), ZIndex = 3, Parent = colA })
+		Kit.text({ Text = "Opening the lobby...", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, LayoutOrder = nextA(), ZIndex = 3, Parent = colA })
 	end
 
 	-- ── who's in ──
@@ -447,19 +488,23 @@ function Lobby.show(ctx, parent: Instance, opts)
 	end
 	local seatOpts = { userId = userId, host = host, refresh = opts.refresh }
 	if crew then
-		heading(colA, "Who's in", nextA(), nil, string.format("%d of %d", #members, crew.max or 4))
+		heading(colA, "Who's in", nextA(), string.format("%d of %d", #members, crew.max or 4))
 		for _, m in members do
 			seat(ctx, colA, nextA(), m, crew, seatOpts)
 		end
 		local free = (crew.max or 4) - #members
-		if free > 0 then
-			openSeat(colA, nextA(), free)
+		if wide then
+			for _ = 1, free do
+				openSeat(ctx, colA, nextA(), 1, true)
+			end
+		elseif free > 0 then
+			openSeat(ctx, colA, nextA(), free, false)
 		end
 
 		-- ── ask someone in ──
 		local full = #members >= (crew.max or 4)
 		if not full then
-			heading(colA, "Ask someone in", nextA(), C.strange)
+			heading(colA, "Ask someone in", nextA())
 			local any = false
 			for _, p in opts.players or {} do
 				any = true
@@ -493,7 +538,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				}).Parent = row
 			end
 			if not any then
-				Kit.text({ Text = "Nobody else is on this server yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextA(), ZIndex = 3, Parent = colA })
+				Kit.text({ Text = "Nobody else is on this server yet.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextA(), ZIndex = 3, Parent = colA })
 			end
 			Kit.button({
 				name = "InviteFriends",
@@ -520,7 +565,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			o += 1
 			return o
 		end
-		heading(panel, if host then "You decide" else Format.escape(hostName) .. " decides", nextO(), nil, if host then "You're the host" else "Locked")
+		heading(panel, if host then "You decide" else Format.escape(hostName) .. " decides", nextO(), if host then "You're the host" else "Locked")
 		local mode = byId(info.modes, lobby.mode)
 		local function set(key: string)
 			return function(value)
@@ -530,7 +575,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 		if host then
 			-- WHEN
 			if info.eras and #info.eras > 1 then
-				heading(panel, "When", nextO(), C.sub)
+				heading(panel, "When", nextO())
 				local list = {}
 				if info.rollEra then
 					table.insert(list, { id = nil, title = if Theme.isHunter() then "Any time" else "The City decides", sub = if Theme.isHunter() then "Left to chance" else "Any age", tip = if Theme.isHunter() then "Everyone is born into the same age, picked at random." else "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
@@ -540,31 +585,60 @@ function Lobby.show(ctx, parent: Instance, opts)
 				end
 				picker(ctx, panel, nextO(), { key = "era", options = list, current = lobby.era, perRow = if wide then 3 else 2, onPick = set("era") })
 				if mode and mode.era then
-					Kit.text({ Text = Format.escape(mode.name) .. " has its own age.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextO(), ZIndex = 3, Parent = panel })
+					Kit.text({ Text = Format.escape(mode.name) .. " has its own age.", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextO(), ZIndex = 3, Parent = panel })
 				end
 			end
 			-- WHERE
 			local districts = (info.city and info.city.districts) or {}
 			if #districts > 1 then
-				heading(panel, "Where", nextO(), C.sub)
+				heading(panel, "Where", nextO())
 				local hunter = Theme.isHunter()
-				local list = { { id = nil, title = if hunter then "Anywhere" else "The City decides", sub = if hunter then "Any city" else "Any " .. word } }
+				local lands = (hunter and info.city.countries) or {}
+				-- (sixty cities on one wall: a country first, then only its own. A press on a country
+				-- takes its first city, as in the character creator)
+				local at, first = nil, {}
 				for _, d in districts do
-					-- (Hunter style: real cities, "Seoul · Gangnam" as SEOUL over Gangnam)
-					local city, part = string.match(tostring(d.name or ""), "^(.-)%s*·%s*(.+)$")
-					table.insert(list, {
-						id = d.id,
-						title = if hunter then (city or d.city or d.name) elseif d.number then "D" .. tostring(d.number) else d.name,
-						sub = if hunter then (part or d.country or "") else d.corp or (if d.number then d.name else d.trade) or "",
-						tip = d.desc,
-						color = if d.color then Theme.rgb(d.color) else nil,
-					})
+					if d.country and not first[d.country] then
+						first[d.country] = d.id
+					end
+					if d.id == lobby.district then
+						at = d.country
+					end
 				end
-				picker(ctx, panel, nextO(), { key = "district", options = list, current = lobby.district, perRow = if wide then (if hunter then 4 else 5) else (if hunter then 2 else 3), onPick = set("district") })
+				if #lands > 1 then
+					local globe = Emblem.make("tab.city", 20, C.sub)
+					local list = { { id = nil, title = "Anywhere", art = globe } }
+					for _, c in lands do
+						if first[c.id] then
+							table.insert(list, { id = c.id, title = c.short or c.name, tip = c.line, art = BirthSteps.flag(c, 30, 20) })
+						end
+					end
+					picker(ctx, panel, nextO(), { key = "country", options = list, current = at, perRow = if wide then 6 else 4, titleSize = if wide then 13 else 12, cellH = 56, onPick = function(id)
+						set("district")(if id == nil then nil else first[id])
+					end })
+				end
+				if at or #lands <= 1 then
+					local list = if #lands > 1 then {} else { { id = nil, title = if hunter then "Anywhere" else "The City decides", sub = if hunter then "Any city" else "Any " .. word } }
+					for _, d in districts do
+						if #lands > 1 and d.country ~= at then
+							continue
+						end
+						-- (Hunter style: real cities, "Seoul · Gangnam" as SEOUL over Gangnam)
+						local city, part = string.match(tostring(d.name or ""), "^(.-)%s*·%s*(.+)$")
+						table.insert(list, {
+							id = d.id,
+							title = if hunter then (city or d.city or d.name) elseif d.number then "D" .. tostring(d.number) else d.name,
+							sub = if hunter then (part or (if #lands > 1 then nil else d.country or "")) else d.corp or (if d.number then d.name else d.trade) or "",
+							tip = d.desc,
+							color = if d.color then Theme.rgb(d.color) else nil,
+						})
+					end
+					picker(ctx, panel, nextO(), { key = "district", options = list, current = lobby.district, perRow = if wide then (if hunter then 4 else 5) else (if hunter then 2 else 3), onPick = set("district") })
+				end
 			end
 			local sides = (info.city and info.city.sides) or {}
 			if #sides > 1 then
-				heading(panel, if Theme.isHunter() then "Part of the city" else "Side of the wall", nextO(), C.sub)
+				heading(panel, if Theme.isHunter() then "Part of the city" else "Side of the wall", nextO())
 				local list = { { id = nil, title = "Either", sub = "Where each family lives" } }
 				for _, s in sides do
 					table.insert(list, { id = s.id, title = s.short or s.name, sub = nil, tip = s.desc, color = if s.color then Theme.rgb(s.color) else nil })
@@ -577,7 +651,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			-- HOW HARD
 			local diffs = (info.difficulties and info.difficulties.list) or {}
 			if #diffs > 1 then
-				heading(panel, "How hard", nextO(), C.sub)
+				heading(panel, "How hard", nextO())
 				local list = {}
 				for _, d in diffs do
 					table.insert(list, { id = d.id, title = d.name, tip = d.desc, color = if d.color then Theme.rgb(d.color) else nil })
@@ -586,7 +660,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			end
 			-- HOW YOU BEGIN
 			if info.modes and #info.modes > 1 then
-				heading(panel, "How you begin", nextO(), C.sub)
+				heading(panel, "How you begin", nextO())
 				local unlocked = (ctx.state.meta and ctx.state.meta.modes) or {}
 				local list = {}
 				for _, m in info.modes do
@@ -605,7 +679,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				picker(ctx, panel, nextO(), { key = "mode", options = list, current = lobby.mode, perRow = 2, onPick = set("mode") })
 			end
 			-- AGING
-			heading(panel, "Years", nextO(), C.sub)
+			heading(panel, "Years", nextO())
 			picker(ctx, panel, nextO(), {
 				key = "syncAge",
 				options = {
@@ -651,7 +725,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 					Parent = row,
 				})
 			end
-			Kit.text({ Text = "Only the host can change these.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextO(), ZIndex = 3, Parent = panel })
+			Kit.text({ Text = "Only the host can change these.", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextO(), ZIndex = 3, Parent = panel })
 		end
 	end
 
@@ -780,9 +854,32 @@ function Lobby.show(ctx, parent: Instance, opts)
 		local sc = new("UIScale", { Scale = 0.96, Parent = body })
 		Kit.tween(sc, 0.3, { Scale = 1 }, Enum.EasingStyle.Quart)
 	end
+	-- (nothing is cut hard at the foot: what goes on below sinks into the dark, till you're at its end)
+	local fade = new("Frame", { Name = "Fade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -FOOT - 6), Size = UDim2.new(1, -6, 0, 54), Visible = false, ZIndex = 5, Parent = root }, {
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.12), NumberSequenceKeypoint.new(1, 0) }) }),
+	})
+	local function more()
+		local left = Kit.measure(body, "AbsoluteCanvasSize").Y - Kit.measure(body, "AbsoluteWindowSize").Y - body.CanvasPosition.Y
+		fade.Visible = left > 12
+	end
+	for _, prop in { "AbsoluteCanvasSize", "AbsoluteWindowSize", "CanvasPosition" } do
+		Kit.onChange(body, prop, more)
+	end
+	task.defer(more)
+	-- (it is drawn anew with every choice: it stays where you were, it doesn't jump back to its top)
+	if not opts.animate and Lobby.kept then
+		local kept = Lobby.kept
+		body.CanvasPosition = kept
+		task.defer(function()
+			if body.Parent then
+				body.CanvasPosition = kept
+			end
+		end)
+	end
 	return {
 		frame = root,
 		destroy = function()
+			Lobby.kept = body.CanvasPosition
 			root:Destroy()
 		end,
 	}

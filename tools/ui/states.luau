@@ -5115,6 +5115,18 @@ local STATES = {
 			h.assert(h.has("Lobby") or h.findText("TOGETHER") ~= nil or h.findText("LOBBY") ~= nil, "the lobby didn't open")
 		end,
 	},
+	{
+		name = "lobby-city",
+		note = "The lobby with a country picked: only its own cities under it.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.has("Lobby"), "the lobby isn't open")
+			h.assert(not h.has("Picker_district"), "ANYWHERE has no cities under it")
+			h.actions.lobbySet("district", "tokyo")
+			h.wait(1)
+			h.assert(h.has("Picker_district"), "a country shows its cities")
+		end,
+	},
 	-- (the main menu as others meet it: last, so whatever walks this list to a life never meets them)
 	{
 		name = "menu-life",
