@@ -477,6 +477,13 @@ function FxPieces.bolt(P: any, a: Vector3, b: Vector3, o: any?)
 	local n = clamp(floor(L / 3 + 1.5), 2, if P.low then 4 else 7)
 	local cf = CFrame.lookAt(a, b, if math.abs((b - a).Unit.Y) > 0.98 then V(1, 0, 0) else UP)
 	local from, w = a, o.w or 0.3
+	if w > 0.85 then
+		-- (a thick one is strands round a thick one, each broken its own way: one line this wide is a band)
+		for _ = 1, if P.low then 1 else 2 do
+			FxPieces.bolt(P, a, b, { w = w * 0.35, life = (o.life or 0.24) * 1.2, t0 = o.t0, color = P.hue, bright = 5 })
+		end
+		w = 0.85
+	end
 	for i = 1, n do
 		local u = i / n
 		local off = if i == n then 0 else L * 0.075

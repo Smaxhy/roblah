@@ -108,11 +108,29 @@ return function(h: any, own: ((any) -> boolean)?): any
 		return false
 	end
 	C.frame, C.dt, C.label = 0, 1 / 30, "?"
+	-- (labels under which anything at all was in sight: what never is on it drew nothing)
+	C.seen = {} :: { [string]: boolean }
+	local function clear(t: any): boolean
+		local best = 1
+		for _, k in t.Keypoints do
+			best = math.min(best, k.Value)
+		end
+		return best >= 0.95
+	end
 	function C.look(label: string, dt: number?)
 		C.frame += 1
 		C.label, C.dt = label, dt or 1 / 30
 		for _, d in h.workspace:GetDescendants() do
 			local cls = d.ClassName
+			if not C.seen[label] then
+				if (cls == "Beam" or cls == "Trail") and d.Enabled and not clear(d.Transparency) then
+					C.seen[label] = true
+				elseif cls == "ParticleEmitter" and d.Enabled and d.Rate > 0 and not (own and own(d)) then
+					C.seen[label] = true
+				elseif (cls == "Part" or cls == "MeshPart") and d.Transparency < 0.95 and not (own and own(d)) then
+					C.seen[label] = true
+				end
+			end
 			if cls == "Part" or cls == "MeshPart" then
 				if d.Transparency >= 0.95 or d:GetAttribute("OfLight") or hidden(d) or (own and own(d)) then
 					continue
@@ -173,6 +191,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 		end
 	end
 	function C.emitted(pe: any)
+		C.seen[C.label] = true
 		if pe.Texture == "" or string.find(pe.Texture, "SquareParticle", 1, true) then
 			add("square", pe, "?", 1, { shape = "Emitter", material = "-", color = "-" })
 		end

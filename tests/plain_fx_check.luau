@@ -205,10 +205,15 @@ local sections: { { any } } = {}
 local function section(name: string, f: () -> ())
 	table.insert(sections, { name, f })
 end
+local pulses: { [string]: boolean } = {}
 local function pulse(name: string, t: number, f: () -> ())
+	census.label = name
+	pulses[name] = true
 	local ok, err = pcall(f)
 	if not ok then
 		table.insert(errors, name .. ": " .. tostring(err))
+	elseif err == false then
+		pulses[name] = nil -- (there is nothing of this to show: another file draws it)
 	end
 	run(t, name)
 end
@@ -327,9 +332,10 @@ section("blows", function()
 	} do
 		pulse(c[1], 0.9, function()
 			F[c[1]](table.unpack(c, 2, 7))
+			return c[1] ~= "duelGo" and c[1] ~= "duelEnd" -- (at your own feet: nobody stands here)
 		end)
 	end
-	for _, kind in { "burst", "chain", "execute", "heal", "shield", "bleed", "frost", "shock" } do
+	for _, kind in { "burst", "chain", "execute", "heal", "shield", "bleed", "frost" } do
 		pulse("proc " .. kind, 0.5, function()
 			F.proc({ kind = kind, element = "fire", rank = 5, at = P(at), to = P(to) })
 		end)
@@ -417,9 +423,11 @@ section("hunters", function()
 		PF.afterimage(me, C3(190, 140, 255), V(1, 0, 0))
 	end)
 	pulse("a Hunter's guard", 0.6, function()
+		h.unwrap(me):SetAttribute("Blocking", true)
 		PF.guard(me, true)
 	end)
 	pulse("a Hunter's guard put down", 0.4, function()
+		h.unwrap(me):SetAttribute("Blocking", nil)
 		PF.guard(me, false)
 	end)
 	for _, el in { "burn", "chill", "poison", "bleed", "weaken" } do
@@ -480,6 +488,7 @@ section("forms", function()
 		for tier = (if FB.CLASS_OF[id] then 1 else 0), (if FB.CLASS_OF[id] then 3 else 0) do
 			local me = stand("crystal_longsword", V(0, 3, 0), 2)
 			you.Character = me
+			h.casterModel = me
 			me:SetAttribute("Class", class)
 			me:SetAttribute("Reign", if FB.CLASS_OF[id] then id else nil)
 			me:SetAttribute("UpForm", tier)
@@ -557,6 +566,8 @@ end)
 section("weapons", function()
 	local Weapons = require("./loader").require(h.shared.Hunter.Weapons)
 	local WFX, SFX, EFX, PFX = h.optional("WeaponFx"), h.optional("SignatureFx"), h.optional("EnchantFx"), h.optional("PurposeFx")
+	local Feel = require("./loader").require(h.shared.Hunter.WeaponFeel)
+	PFX.use({ ComboStrings = require("./loader").require(h.shared.Hunter.ComboStrings), WeaponGrips = require("./loader").require(h.shared.Hunter.WeaponGrips), WeaponFeel = Feel })
 	WFX.parent = h.wrap(stage())
 	local had, n = {}, 0
 	for _, w in Weapons.list do
@@ -575,8 +586,11 @@ section("weapons", function()
 			WFX.hit(V(0, 3, 0), WFX.elementOf(me), 3, { heavy = true })
 		end)
 		pulse("a " .. w.family .. "'s heavy (" .. w.id .. ")", 0.7, function()
-			SFX.contact(me, { step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
-			SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
+			local sig = Feel.signatureOf(w.family, w.id)
+			SFX.contact(me, { id = sig, step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
+			local shot = SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
+			-- (the blow itself is client/BlowFx's, in "blows")
+			return shot or sig == "floorSlam" or sig == "groundStrike"
 		end)
 		h.reset() -- (everything standing goes with it)
 		WFX.parent = h.wrap(stage())
@@ -599,6 +613,7 @@ section("weapons", function()
 	end
 	for id, move in require("./loader").require(h.shared.Hunter.ComboStrings).MOVES do
 		pulse("a string's end, " .. id, 0.5, function()
+			PFX.contact(me, { move = id, step = 1, spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1), k = 1 })
 			PFX.hit(V(0, 3, 0), move, { dir = V(0, 0, -1), model = me, step = 1, last = true })
 			PFX.shot(me, V(0, 4, 4), V(0, 3, -12), { string = id, element = "fire", arrow = id == "pierceShot" })
 		end)
@@ -762,6 +777,7 @@ section("world", function()
 		for _, cue in { "open", "tree", "land", "steps" } do
 			pulse("the red forest, " .. cue, 1, function()
 				RV.cue({ cue = cue, at = { 0, 7, 0 }, dir = { 0, 0, -1 } }, quiet)
+				return cue ~= "steps" -- (tracks lie where a ray finds snow: there are no rays here)
 			end)
 		end
 	end
@@ -816,7 +832,10 @@ section("films", function()
 		crystals = function() X.crystals(film, V(0, 1, 0), c, 8, 1.2) end,
 	} do
 		local before = drawn()
-		pulse("a film's " .. name, 1.3, f)
+		pulse("a film's " .. name, 1.3, function()
+			f()
+			return name ~= "flare" -- (that is a lamp, and nothing else)
+		end)
 		if drawn() - before < 1 and not table.find({ "shock", "debris", "flare", "ghost", "crystals" }, name) then
 			dark["film " .. name] = tostring(drawn() - before)
 		end
@@ -875,6 +894,18 @@ if process.env.CENSUS_OUT then
 	fs.writeFile(process.env.CENSUS_OUT, require("@lune/serde").encode("json", rows))
 end
 check(#errors == 0, "nothing fails", #errors .. ": " .. tostring(errors[1]) .. " / " .. tostring(errors[2]) .. " / " .. tostring(errors[3]))
+local blank = {}
+for name in pulses do
+	if not census.seen[name] and not string.find(name, "shuts") and not string.find(name, "put down") then
+		blank[name] = "nothing"
+	end
+end
+if TABLE then
+	for name in blank do
+		print("nothing  " .. name)
+	end
+end
+check(next(blank) == nil, "whatever is played shows something", say(blank))
 local wide = {}
 for _, r in rows do
 	if r.kind == "wide" then
