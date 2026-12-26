@@ -173,7 +173,8 @@ end
 check(castA < 100000, string.format("even one whole cast of a storm or a host on one foe, every hit of it added, comes to %d", castA), castA)
 check(castRisen < 330000, string.format("with SS+ on top, a storm's many hits on one foe come to %d (none over %d)", castRisen, topA), castRisen)
 check(topBlowA < 40000, string.format("and its biggest plain blow, a crit, is %d", topBlowA), topBlowA)
-check(topS >= 250000 and topS < 430000, string.format("a perfect S-rank, risen all the way, lands %d", topS), topS)
+-- (Dec 26: the awakened forms were made stronger on purpose, SSS+ most of all; an A-rank stays under 100,000)
+check(topS >= 250000 and topS < 520000, string.format("a perfect S-rank, risen all the way, lands %d", topS), topS)
 check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
 do
 	local order, gap = true, true
@@ -1266,8 +1267,9 @@ do
 	end
 	table.sort(five)
 	table.sort(ten)
-	check(five[1] >= 290 and five[#five] <= 490, string.format("a boss out in the world takes five Hunters of its rank %.1f to %.1f minutes", five[1] / 60, five[#five] / 60))
-	check(ten[1] >= 175 and ten[#ten] <= 310, string.format("ten or more, %.1f to %.1f", ten[1] / 60, ten[#ten] / 60))
+	-- (Dec 26: a few seconds sooner than before, with the bigger pools of MP the class upgrades give)
+	check(five[1] >= 275 and five[#five] <= 490, string.format("a boss out in the world takes five Hunters of its rank %.1f to %.1f minutes", five[1] / 60, five[#five] / 60))
+	check(ten[1] >= 155 and ten[#ten] <= 310, string.format("ten or more, %.1f to %.1f", ten[1] / 60, ten[#ten] / 60))
 	check(fiveW >= 0.6, string.format("five usually win it (%.0f%% at the hardest)", fiveW * 100))
 	check(softW >= 0.9 and softT <= 0.8, string.format("and with nobody there on Extreme, in %.0f%% of the time and nearly always (%.0f%%)", softT * 100, softW * 100))
 	check(soloW <= 0.02, string.format("nobody typical does it alone (%.0f%%)", soloW * 100))
