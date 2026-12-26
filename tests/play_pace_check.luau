@@ -274,7 +274,7 @@ local function run(rank: number, class: string): any
 	-- (a thing that happens: a new phase, a moment to play, more of them, its guard broken. Marks on the
 	-- floor and blows are the fight itself and don't count)
 	local BIG = { bossPhase = true, bossGame = true, bossOpen = true, bossSummon = true, breakGuard = true, stagger = true }
-	while not inst.done and spent < 2400 and not (boss.from and env.now() - boss.from > 700) do
+	while not inst.done and spent < (if asks then 1000 else 2400) and not (boss.from and env.now() - boss.from > 700) do
 		if boss.from and inst.boss then
 			local m = inst.boss.m
 			local hp = D.hpOf(m)
@@ -762,7 +762,8 @@ if what == "story" or what == "trials" or what == "double" then
 				inc.n = (HW.state(life).serial or 0) + 1
 				inc.rank, inc.readRank, inc.kind = rank, rank, "double"
 				cleared(life)
-				local id = "hw_double_" .. string.lower(LETTER[rank])
+				local id = "hw_double_" .. LETTER[rank]
+				id = if sim.eventsById[id] then id else string.lower(id)
 				assert(sim.eventsById[id], "no card " .. id)
 				HW.queueCard(sim, life, id, inc, "raider")
 				sim:advance(life, sim.newReport(), true)
