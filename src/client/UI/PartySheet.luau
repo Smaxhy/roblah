@@ -132,7 +132,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 5,
-		ScrollBarImageColor3 = C.mana,
+		ScrollBarImageColor3 = C.strokeHi,
 		ZIndex = Z,
 	}, frame)
 	Kit.list(body, 12)
@@ -370,7 +370,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.button(panel, "CANCEL", C.mana, function()
 			finish(nil)
 		end, { name = "Cancel", anchor = Vector2.new(1, 0), position = UDim2.new(1, -14, 0, 12), size = UDim2.fromOffset(100, 30), zIndex = Z + 22 })
-		local grid = make("ScrollingFrame", { Name = "Gifts", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(if narrow then 12 else 18, if narrow then 112 else 84), Size = UDim2.new(1, if narrow then -24 else -36, 1, if narrow then -124 else -98), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.gold, ZIndex = Z + 22 }, panel)
+		local grid = make("ScrollingFrame", { Name = "Gifts", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(if narrow then 12 else 18, if narrow then 112 else 84), Size = UDim2.new(1, if narrow then -24 else -36, 1, if narrow then -124 else -98), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 22 }, panel)
 		make("UIGridLayout", { CellSize = if narrow then UDim2.new(1, -6, 0, 58) else UDim2.new(0.5, -6, 0, 58), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		for i, g in (view and view.gifts) or {} do
 			local pick = g.id == person.giftPick

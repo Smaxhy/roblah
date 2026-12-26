@@ -388,6 +388,16 @@ function H.new(opts: any?)
 				elseif k == "WorldPosition" and real:IsA("Attachment") and real.Parent then
 					return (real.Parent.CFrame * real.CFrame).Position
 				end
+				-- (a thing that is gone can still be read in Roblox, it only has no parent any more;
+				-- Lune raises for all of it, so it is taken apart by hand)
+				if k == "Destroy" then
+					return function()
+						for _, d in real:GetDescendants() do
+							d.Parent = nil
+						end
+						real.Parent = nil
+					end
+				end
 				local ok, v = pcall(function()
 					return real[k]
 				end)
@@ -836,9 +846,13 @@ function H.new(opts: any?)
 				c:Destroy()
 			end
 		end
+		-- (by hand, like the wrapped Destroy: an animator may still look at a body that is gone)
 		for _, c in workspace:GetChildren() do
 			if c ~= fxRoot and c ~= camera then
-				c:Destroy()
+				for _, d in c:GetDescendants() do
+					d.Parent = nil
+				end
+				c.Parent = nil
 			end
 		end
 		debris = {}

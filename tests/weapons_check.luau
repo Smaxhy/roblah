@@ -60,8 +60,8 @@ for _, w in Weapons.list do
 		end
 	end
 end
-print(string.format("        %d weapons, %d gear variants", #Weapons.list, #Weapons.list * 6))
-check(#Weapons.gearList() == #Weapons.list * 6, "gearList has every weapon at ★, ★★, ★★★, each shiny or not")
+print(string.format("        %d weapons, %d gear variants", #Weapons.list, #Weapons.list * #Weapons.STARS * 2))
+check(#Weapons.gearList() == #Weapons.list * #Weapons.STARS * 2, "gearList has every weapon at every star, each shiny or not")
 
 -- ── the list ──
 local problems = {}
@@ -227,7 +227,9 @@ for _ = 1, N do
 	end
 end
 print(string.format("        %d drops: ★ %.1f%%  ★★ %.1f%%  ★★★ %.1f%%  Shiny 1 in %.0f", N, counts[1] / N * 100, counts[2] / N * 100, counts[3] / N * 100, N / math.max(1, shinies)))
-check(math.abs(counts[1] / N - 0.70) < 0.02 and math.abs(counts[2] / N - 0.24) < 0.02 and math.abs(counts[3] / N - 0.06) < 0.01, "star odds match the ones shown (70 / 24 / 6)")
+local ODD = Weapons.ODDS.stars
+local whole = ODD[1] + ODD[2] + ODD[3]
+check(math.abs(counts[1] / N - ODD[1] / whole) < 0.02 and math.abs(counts[2] / N - ODD[2] / whole) < 0.02 and math.abs(counts[3] / N - ODD[3] / whole) < 0.01 and ODD[3] <= 6, "star odds match the ones written down, ★★★ rare")
 check(math.abs(shinies / N - 1 / 60) < 0.006, "Shiny odds match the ones shown (about 1 in 60)")
 local nearOk = true
 for rank = 1, 6 do
@@ -252,9 +254,7 @@ local extra = {}
 for _ = 1, 40 do
 	sim.lootHook(sim, life, { rank = 4, chance = 1 }, extra)
 end
-local b = Weapons.parse(life.gear and life.gear.weapon)
-check(b ~= nil, "loot puts a weapon in the hand")
-check(#(life.stash or {}) > 0, "loot that isn't better goes in the stash")
+check(#(life.stash or {}) > 0 and Weapons.parse(life.stash[1]) ~= nil, "loot goes in the bag, to be put on by choice")
 check(pcall(function()
 	serde.decode("json", serde.encode("json", life))
 end), "a life full of loot still saves")

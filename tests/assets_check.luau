@@ -423,9 +423,12 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 	print("6. balance")
 	do
 		local worst, name = math.huge, ""
+		-- (the corner shop is the first thing a twelve-year-old can own: small money, back in six to eight years)
 		for _, a in A.LIST do
 			for _, tr in a.tiers do
-				if tr.income > 0 then
+				if a.id == "corner_shop" then
+					check(tr.price / (tr.income - tr.upkeep) >= 6, tr.name .. ": the first shop is no money press either")
+				elseif tr.income > 0 then
 					local years = tr.price / (tr.income - tr.upkeep)
 					if years < worst then
 						worst, name = years, tr.name
@@ -437,10 +440,12 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 		local hourC, hourA, hourS = Forge.incomePerHour(3), Forge.incomePerHour(5), Forge.incomePerHour(6)
 		local cheapest, dearest = math.huge, 0
 		for _, a in A.LIST do
-			cheapest = math.min(cheapest, a.tiers[1].price)
+			if a.id ~= "corner_shop" then
+				cheapest = math.min(cheapest, a.tiers[1].price)
+			end
 			dearest = math.max(dearest, a.tiers[#a.tiers].price)
 		end
-		check(cheapest / hourC >= 1, string.format("the cheapest asset is over an hour of C-rank play (%.1f h)", cheapest / hourC))
+		check(cheapest / hourC >= 1, string.format("past the first shop, the cheapest asset is over an hour of C-rank play (%.1f h)", cheapest / hourC))
 		check(dearest / hourS >= 20, string.format("the dearest is over twenty hours of S-rank play (%.0f h)", dearest / hourS))
 		local billions = 0
 		for _, a in A.LIST do

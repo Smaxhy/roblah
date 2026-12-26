@@ -487,7 +487,23 @@ do
 	check(#TWICE == 0, "none comes twice", first(TWICE))
 	check(reviews >= N, reviews .. " promotions were asked for")
 	check((count.work or 0) > 0 and (count.money or 0) > 0, string.format("work %d, money %d, home %d", count.work or 0, count.money or 0, count.home or 0))
-	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0 and (N < 3 or ((count.trouble or 0) > 0 and (count.name or 0) > 0)), string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
+	-- (a name is a Hunter's who is out there a lot, and nobody here goes into Gates: asked by itself)
+	do
+		local life = V.startLife(ctx, V.newProfile("Yoon"), 977, {})
+		V.playLife(ctx, life, 44, { maxAge = 34, people = true })
+		life.loops.bar.name, life.loops.last.name = 45, life.age - 12
+		local wanted, fits = false, 0
+		for _, x in api.wants(sim, life) do
+			wanted = wanted or x.loop == "name"
+		end
+		for id, m in META do
+			if m.loop == "name" and api.fits(sim, life, id) then
+				fits += 1
+			end
+		end
+		check(wanted and fits >= 3, string.format("somebody the city knows gets its cards about that (%d fit at %d)", fits, life.age))
+	end
+	check((count.home or 0) > N and (count.body or 0) + (count.friends or 0) > 0 and (count.old or 0) > 0 and (N < 3 or ((count.trouble or 0) > 0)), string.format("body %d, friends %d, name %d, trouble %d, old age %d", count.body or 0, count.friends or 0, count.name or 0, count.trouble or 0, count.old or 0))
 	check(turned > 0 and turns == turned, string.format("%d of %d lives past 44 had had their turn at 35", turns, turned))
 	check(ends == olds, string.format("%d of %d old lives are told by what they chose", ends, olds))
 	ctx.pick = nil
@@ -555,18 +571,21 @@ do
 			local life = { relations = { { kind = "mother", alive = true, bond = 60 } }, career = { id = id, rank = 1 }, loops = { bar = { home = home, work = 60, body = 50, name = 0, trouble = 0 } } }
 			local e = api.edge(life)
 			local n = 0
-			for _, x in e or {} do
+			for k, x in e or {} do
 				n += 1
-				if type(x) ~= "number" or x > 0.06 then
+				-- (a builder's or an officer's trade gives what home gives, steadier under a blow: both
+				-- count, so there it's the two small things together)
+				if type(x) ~= "number" or x > (if home == 90 and k == "guardPts" then 0.05 + 0.04 + 1e-6 else 0.06) then
 					bad = id
 				end
 			end
-			if n > 1 or (home == 90 and n ~= 1) then
+			-- (home and the trade both count: one each, never more)
+			if n > 2 or (home == 40 and n > 1) or (home == 90 and n < 1) then
 				bad = id .. " " .. n
 			end
 		end
 	end
-	check(bad == nil, "one small thing at a time", bad)
+	check(bad == nil, "one small thing from home, one from the trade, never more", bad)
 	local life = sim:newLife({ seed = 6161 })
 	life.age = 27
 	local L = api.join(sim, life)

@@ -273,14 +273,15 @@ function Allies.install(L: any): any
 		local arch = r.arch or {}
 		local buff = if (r.buffUntil or 0) > os.clock() then (r.buffMult or 1) else 1
 		-- (at a player's side: a share of what that player does, Scaling.beside)
-		local unit = RANK_DMG[math.clamp(r.rank or 1, 1, 6)]
+		local unit, risen = RANK_DMG[math.clamp(r.rank or 1, 1, 6)], bodyOf(r).attack or 1
 		if r.hostLife and L.hostUnit and Scaling then
 			local ok, own, rank = pcall(L.hostUnit, r.hostLife)
 			if ok and own and own > 0 then
 				unit = Scaling.beside(own, rank, math.clamp(r.rank or 1, 1, 6), classOf(r))
+				risen = math.min(risen, Scaling.BESIDE.over) -- (a class upgrade of its own is no more than a rank over is)
 			end
 		end
-		return unit * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * (bodyOf(r).attack or 1) * (r.blade or 1)
+		return unit * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * risen * (r.blade or 1)
 	end
 	local function hit(r: any, m: any, amount: number, element: string?)
 		local cls = Allies.CLASS[classOf(r)]

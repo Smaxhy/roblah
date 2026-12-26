@@ -1471,7 +1471,8 @@ function HunterLive.start(opts: any?)
 		end
 		local ab = slotMove(slot)
 		if not ab then
-			nudge("empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			local opens = barState.opens and barState.opens[slot]
+			nudge("empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -2199,7 +2200,7 @@ function HunterLive.start(opts: any?)
 		if type(d.bar) == "table" then
 			barState = d.bar
 			barState.slots = barState.slots or {}
-			hud:setBar({ slots = barSlots() })
+			hud:setBar({ slots = barSlots(), opens = barState.opens })
 			if panel.Visible then
 				refreshChips()
 				rebuild()
@@ -2242,7 +2243,7 @@ function HunterLive.start(opts: any?)
 		if type(v) == "table" then
 			prog = v
 			progChanged()
-			hud:setBar({ slots = barSlots() })
+			hud:setBar({ slots = barSlots(), opens = barState.opens })
 			paintProgDock()
 		end
 	end
@@ -2299,7 +2300,7 @@ function HunterLive.start(opts: any?)
 			end
 			if (type(msg.mastery) == "table" and msg.mastery.up) or msg.titles then
 				progChanged()
-				hud:setBar({ slots = barSlots() })
+				hud:setBar({ slots = barSlots(), opens = barState.opens })
 			end
 			paintProgDock()
 		end
@@ -3639,7 +3640,7 @@ function HunterLive.start(opts: any?)
 			end
 		end)
 		local function carried()
-			hud:setBar({ slots = barSlots() })
+			hud:setBar({ slots = barSlots(), opens = barState.opens })
 		end
 		task.defer(function()
 			if ch:GetAttribute("HunterLive") then
@@ -3706,7 +3707,7 @@ function HunterLive.start(opts: any?)
 							end)
 						end
 						hud:setIdentity({ rank = rank, class = cls, name = player.DisplayName, weapon = weapon })
-						hud:setBar({ slots = barSlots() })
+						hud:setBar({ slots = barSlots(), opens = barState.opens })
 					end
 					-- mana: what the server last said, refilling at its rate
 					local mv, mm = ch:GetAttribute("Mana"), ch:GetAttribute("ManaMax")

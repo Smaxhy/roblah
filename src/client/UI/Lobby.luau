@@ -392,7 +392,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = C.accentLo,
+		ScrollBarImageColor3 = C.strokeHi,
 		ZIndex = 3,
 		Parent = root,
 	}, { Kit.padding(if wide then 26 else 12, 8, 16, 8), Kit.list(14) })

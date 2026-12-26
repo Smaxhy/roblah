@@ -914,6 +914,16 @@ Abilities.slotLevel = {Q=1,E=3,R=5,T=8,G=12}
 function Abilities.levelNeeded(ab)
  return math.max(Abilities.slotLevel[ab.slot] or 1, ({1,3,5,8,12,16})[ab.tier] or 1)
 end
+-- a slot that isn't open yet: what opens it ("LEVEL 5", "AGE 14"), nil once it is. (A life grows into its
+-- slots: server/HunterLive traitSet has "@level<n>" for a slot that is open, "@reached<n>" for a level had)
+local SLOT_AGE = {E=13,R=14,T=15,G=16}
+function Abilities.slotOpens(slot, has)
+ local check, n = hasOf(has), Abilities.slotLevel[slot] or 1
+ if not check("@levelGate") or check("@level"..n) then
+  return nil
+ end
+ return if check("@reached"..n) and SLOT_AGE[slot] then "AGE "..SLOT_AGE[slot] else "LEVEL "..n
+end
 local function trained(ab,has)
  local check=hasOf(has)
  return not check("@levelGate") or check("@level"..Abilities.levelNeeded(ab))

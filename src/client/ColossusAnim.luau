@@ -664,11 +664,15 @@ local function coiled(r: any, P: any, A: any, t: number, mvg: number)
 		add(P, "Jaw", rx(-0.25 * W - 0.75 * H))
 		petal += 0.4 * W + 0.9 * H
 	elseif mvName == "sweep" then
-		-- (its body swings out to one side, then across to the other)
+		-- (its body swings out to one side, head turned right back over it and its mouth opening, so the
+		-- side it comes from is plain; then across to the other)
 		for i = 1, n do
-			add(P, "Seg" .. i, rz((0.14 * W - 0.16 * H) * (i / n + 0.3)))
+			add(P, "Seg" .. i, rz((0.15 * W - 0.16 * H) * (i / n + 0.3)) * rx(0.03 * W))
 		end
-		add(P, "Head", ry(-0.5 * W + 0.5 * H))
+		add(P, "Head", ry(-0.95 * W + 0.5 * H) * rx(0.3 * W))
+		add(P, "Jaw", rx(-0.45 * W))
+		petal += 0.6 * W
+		fins += 0.6 * W
 		spin += 2.5 * math.max(W, H)
 	elseif mvName == "quake" or mvName == "cataclysm" then
 		-- (it rears to its full height, then slams itself across the street)

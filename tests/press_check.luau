@@ -4,6 +4,8 @@
 		lune run tests/press_check -- --device phone --where city    one of them (life | city | gate)
 		                              [--net slow | none]             opens them only, on a slow line or a dead one
 		                              [--only bag]                    one screen of it
+		                              [--fast 1]                      hasty hands: see below
+		... --where title | creator                                 the main menu with its pages, the creator's steps
 	On the real server and client. Each screen of that place is opened, and every button on it that can
 	be seen and pressed is pressed once, from a fresh opening. Each must give something to SEE: the
 	screen changes, or an answer comes. What moves by itself (a clock, a glow) is found first and
@@ -17,6 +19,9 @@
 	--net slow: every call takes 1.5 s; --net none: every call brings nothing. No window is ever
 	blank: words at once, words after, and nothing that Roblox would fold up to no height.
 	(a tab or a choice that is already the one chosen may stay as it is: it is dimmed or marked)
+	--fast 1: every button is pressed twice in one frame and once more a moment later, and at every
+	second one another screen is opened over what it opens. Never two windows at once, never a blank
+	one, no error, and when all is closed nothing is left on the screen.
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -326,19 +331,21 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		if s.after then
 			pcall(s.after, h)
 		end
-		if s.name == "hud" then
+		if s.name == "hud" or (WHERE == "creator" and s.name == "creator") then
 			break
 		end
 	end
-	h.waitFor(function()
-		return h.state.life ~= nil and h.state.life.alive
-	end, 30, "no life after the birth")
-	h.wait(2)
-	pcall(h.dismissDaily)
-	h.admin({ op = "stat", stat = "age", value = 24 })
-	h.admin({ op = "rank", rank = 2 })
-	h.admin({ op = "money", amount = 50000 })
-	h.clearPending()
+	if WHERE ~= "creator" then
+		h.waitFor(function()
+			return h.state.life ~= nil and h.state.life.alive
+		end, 30, "no life after the birth")
+		h.wait(2)
+		pcall(h.dismissDaily)
+		h.admin({ op = "stat", stat = "age", value = 24 })
+		h.admin({ op = "rank", rank = 2 })
+		h.admin({ op = "money", amount = 50000 })
+		h.clearPending()
+	end
 	h.closeSheets()
 	local S = h.S
 	local me = nil
@@ -358,10 +365,12 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	local Notices = h.require(h.clientRoot.Notices)
 	local Binds = h.require(h.clientRoot.Binds)
 	h.ui("FirstTips").stop()
-	h.vtask.spawn(function()
-		local ok, err = pcall(HL.start)
-		check(ok, "client/HunterLive starts", err)
-	end)
+	if WHERE ~= "creator" then
+		h.vtask.spawn(function()
+			local ok, err = pcall(HL.start)
+			check(ok, "client/HunterLive starts", err)
+		end)
+	end
 	h.vtask.spawn(function()
 		pcall(h.require(h.clientRoot.Movement).start)
 	end)
@@ -412,12 +421,31 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	end
 	-- back to where the screens of this place are opened from
 	local function ready()
+		if WHERE == "creator" then
+			clean()
+			for _ = 1, 3 do
+				if h.has("QuickStart") then
+					break
+				end
+				if not h.pressText("CREATE MY CHARACTER") then
+					local _ = h.press("Play") or h.press("Tile_NEWLIFE") or h.press("Back")
+				end
+				h.wait(1)
+			end
+			if not h.has("QuickStart") then
+				error("the creator can't be reached any more")
+			end
+			return
+		end
 		if not (h.state.life and h.state.life.alive) then
 			error("the life ended")
 		end
 		clean()
 		h.clearPending()
-		if WHERE == "life" then
+		if WHERE == "title" then
+			A.showTitleMenu(true)
+			h.wait(1.2)
+		elseif WHERE == "life" then
 			if HL.walking then
 				h.press("Corner_life")
 				h.wait(1.5)
@@ -470,7 +498,20 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end
 	end
 	local SCREENS: { any } = {}
-	if WHERE == "life" then
+	if WHERE == "title" then
+		SCREENS = { { "the main menu", function() end, page = true } }
+		for _, x in { { "with friends", "Tile_FRIENDS" }, { "new life", "Tile_NEWLIFE", "Play" }, { "my lives", "Tile_LIVES", "More_MY LIVES" }, { "character", "More_CHARACTER" }, { "spins", "More_SPINS" }, { "legacy", "More_LEGACY" }, { "settings", "More_SETTINGS" } } do
+			table.insert(SCREENS, { x[1], function()
+				assert(h.press(x[2]) or (x[3] and h.press(x[3])), "no " .. x[2])
+			end, title = true })
+		end
+	elseif WHERE == "creator" then
+		for _, x in { "where", "family", "look", "clothes", "gear", "when", "sins", "talent" } do
+			table.insert(SCREENS, { "step " .. x, function()
+				assert(h.press("Tab_" .. x), "no step " .. x)
+			end, page = true })
+		end
+	elseif WHERE == "life" then
 		SCREENS = {
 			{ "the life screen", function() end, page = true },
 			{ "activities", function() A.openActivities() end, part = not TOUCH },
@@ -526,7 +567,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		}
 	end
 	-- (these end the life, the visit or the test itself; each has its own check)
-	local LEAVES = { Corner_life = "my_life_check", WalkCity = "my_life_check", Menu_life = "my_life_check", Menu_title = "title_check", AgeUp = "buttons_check", QuickMod = "admin_ui_check", QuickStore = "store" }
+	local LEAVES = { BeBorn = "start_safe_check", Tile_CONTINUE = "title_check", Tile_CITY = "my_life_check", Corner_life = "my_life_check", WalkCity = "my_life_check", Menu_life = "my_life_check", Menu_title = "title_check", AgeUp = "buttons_check", QuickMod = "admin_ui_check", QuickStore = "store" }
 	local function leaves(b: any): boolean
 		local t = string.lower(textOf(b))
 		return LEAVES[b.Name] ~= nil or string.find(t, "end this life", 1, true) ~= nil or string.find(t, "abandon", 1, true) ~= nil or string.find(t, "main menu", 1, true) ~= nil or string.find(t, "delete", 1, true) ~= nil or string.find(t, "new life", 1, true) ~= nil or string.find(b.Name, "^Adm") ~= nil
@@ -599,6 +640,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		print(WHERE .. " / " .. s[1])
 		ready()
 		local before = frames()
+		local words0 = if WHERE == "title" then table.concat(wordsIn(nil), "|") else ""
 		if args.net then
 			h.net.delay = if args.net == "slow" then 1.5 else 0.2
 			h.net.none = args.net == "none"
@@ -645,7 +687,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			continue
 		end
 		local top = Layers.top()
-		if not s.page and not top and frames() == before and WHERE ~= "life" then
+		if not s.page and not top and frames() == before and WHERE ~= "life" and (WHERE ~= "title" or table.concat(wordsIn(nil), "|") == words0) then
+			-- (what the title opens as a whole screen of its own, a new life or who comes back, is no window)
 			check(false, "it opens", "nothing came up")
 			continue
 		end
@@ -690,6 +733,80 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			la = lb
 		end
 		local list = buttons(root)
+		if args.fast then
+			local odd, e00 = {}, #h.errors
+			for i, x in list do
+				ready()
+				open()
+				local b = find(x)
+				if not b then
+					continue
+				end
+				local w = h.wrap(b)
+				local e0 = #h.errors
+				local function hit()
+					pcall(h.fire, w, "MouseButton1Down")
+					pcall(h.fire, w, "MouseButton1Up")
+					pcall(h.fire, w, "Activated")
+					pcall(h.fire, w, "MouseButton1Click")
+				end
+				hit()
+				hit()
+				h.wait(0.06)
+				if pcall(function()
+					return b.Parent.Name
+				end) and h.visible(w) then
+					hit()
+				end
+				local other = if i % 2 == 0 and #SCREENS > 1 then SCREENS[2 + (i // 2) % (#SCREENS - 1)] else nil
+				if other then
+					pcall(other[2])
+				end
+				h.wait(1.6)
+				local who = x.name .. " '" .. x.text .. "'" .. (if other then " and then " .. other[1] else "")
+				local shown = {}
+				for _, e in Layers.list() do
+					if e.kind ~= "scene" and e.kind ~= "mod" and not e.hidden and (not e.toggle or e.on) and h.visible(e.frame) then
+						table.insert(shown, e.name)
+					end
+				end
+				if #shown > 1 then
+					table.insert(odd, who .. ": two at once: " .. table.concat(shown, " "))
+				end
+				local up = Layers.top()
+				if up and up.kind ~= "scene" and h.visible(up.frame) then
+					local r = h.realOf[up.frame] or up.frame
+					h.wait(0.8)
+					if #wordsIn(r) == 0 then
+						table.insert(odd, who .. ": a blank window, " .. up.name)
+					end
+				end
+				for k = e0 + 1, #h.errors do
+					local e = tostring(h.errors[k])
+					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) then
+						table.insert(odd, who .. ": " .. string.sub(string.gsub(e, "%s+", " "), 1, 420))
+						break
+					end
+				end
+				ready()
+				h.wait(0.4)
+				local now = frames()
+				if WHERE == "title" and not h.has("Tile_LIVES") then
+					table.insert(odd, who .. ": and the main menu doesn't come back")
+					break
+				end
+				if now ~= before then
+					table.insert(odd, who .. ": left on the screen: [" .. now .. "] was [" .. before .. "]")
+					before = now
+				end
+			end
+			check(#odd == 0, string.format("%d buttons in hasty hands", #list), #odd)
+			for _, d in odd do
+				print("          hasty  " .. d)
+			end
+			table.remove(pages)
+			continue
+		end
 		local dead, gone, stuck, broke, shifts = {}, 0, {}, {}, {}
 		check(#wordsIn(root) > 0, "there are words in it")
 		local fold = folded(root)
@@ -791,7 +908,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			-- (its own first, then what stands beside it in the same layer)
 			for _, own in { true, false } do
 				eachSeen(function(o)
-					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or o.Name == "CloseDrawer" or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
+					if not x and o:IsA("GuiButton") and (r == nil or o:IsDescendantOf(r) or (not own and o:IsDescendantOf(r.Parent))) and (string.find(o.Name, "Close$") or o.Name == "CloseDrawer" or o.Name == "Back" or textOf(o) == "X" or textOf(o) == "CLOSE" or o.Name == "X") then
 						x = o
 					end
 				end)

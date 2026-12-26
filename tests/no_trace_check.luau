@@ -94,7 +94,7 @@ local ALLOW = {
 	"collection crew", -- a career (Careers.luau)
 	"party captain", "crew chief", -- career ranks (Careers.luau)
 	"ferry crew", "railyard crew", "salvage crew", -- guild names (GuildList.luau)
-	"strike captains", "strike captain", "raid captain", -- guild officer titles, a Hunter title
+	"strike captains", "strike captain", "assault captain", "raid captain", -- guild officer titles, a Hunter title
 	"cleaning crews", -- a goal's line (JourneyQuests.luau)
 	"bicycle workshop", -- a family's seat (Houses_Known.luau: a bike repair shop, not a City Workshop)
 	"hobgoblin captain", "bone captain", "captain tinplate", -- monsters

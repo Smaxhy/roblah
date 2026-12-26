@@ -70,12 +70,25 @@ local function driver()
 	local foe = { id = "gate_c", name = "Orc Raider", kind = "creature" }
 	local person = { id = "rogue_hunter", name = "Rogue Hunter", kind = "person" }
 
+	-- (a day outside, so what a film changes can be told from what nobody had set)
+	pcall(function()
+		(lighting :: any).ClockTime = 14
+		;(lighting :: any).Brightness = 2
+		;(lighting :: any).ExposureCompensation = 0
+	end)
 	local function camState()
 		local cam = ws.CurrentCamera
 		return { type = cam.CameraType, cf = cam.CFrame, fov = cam.FieldOfView }
 	end
 	local function lightState()
-		return { lighting.ClockTime, lighting.Brightness, lighting.Ambient, lighting.ExposureCompensation }
+		local out = {}
+		for _, k in { "ClockTime", "Brightness", "Ambient", "ExposureCompensation" } do
+			local ok, v = pcall(function() -- (offline, one nobody has set yet can't be read)
+				return (lighting :: any)[k]
+			end)
+			table.insert(out, if ok then v else "unset")
+		end
+		return out
 	end
 	local function same(a: any, b: any): boolean
 		for k, v in a do
@@ -124,7 +137,8 @@ local function driver()
 					if p:IsA("BasePart") and p.Material == Enum.Material.Neon and p.Transparency < 0.5 then
 						local s = { p.Size.X, p.Size.Y, p.Size.Z }
 						table.sort(s)
-						if s[2] > 6 then
+						-- (a Gate's dark water is Neon so no lamp lies across it: it gives no light)
+						if s[2] > 6 and math.max(p.Color.R, p.Color.G, p.Color.B) > 0.4 then
 							seen.bigNeon[p.Name] = true
 						end
 					end

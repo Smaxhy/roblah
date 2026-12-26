@@ -4062,13 +4062,14 @@ end
 					if thin then
 						city.box.AnchorPoint = Vector2.zero
 						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
-						city.box.Visible = not Layers.up()
 					else
 						-- (326: the corner's four buttons, UI/CityMenu)
 						city.box.AnchorPoint = bar.AnchorPoint
 						city.box.Position = bar.Position - UDim2.fromOffset(326 + 14, 0)
 						city.box.Size = UDim2.new(0, 160, bar.Size.Y.Scale, bar.Size.Y.Offset)
 					end
+					-- (it lay over a window's tabs on a tablet: under a window it steps back, as the corner does)
+					city.box.Visible = not Layers.up()
 				end
 				task.wait(0.2)
 			end

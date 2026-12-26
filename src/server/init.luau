@@ -2081,8 +2081,29 @@ startHunterRecord(data)
 	info.storeOpen = Store.enabled == true
 	install("surnames", function() Surnames.install(S) end)
 	install("admin", function() Admin.install(S) end)
+	-- (what the first answer, a birth and a year ask of the systems above. One that didn't start has none of
+	-- these, and each was an error in everybody's first screen: a quiet one stands in, and its part is missing)
+	for _, part in {
+		{ WorldEvents, "currentFor" },
+		{ Crews, "crewOf", "viewFor", "ageUp", "leave" },
+		{ City, "news", "afterReport", "chronicleView", "holdsView", "dailyInfo", "record" },
+		{ Surnames, "state", "forLife", "forBirth", "migrate" },
+		{ Admin, "isAdmin" },
+		{ Store, "applyPending", "owns", "grant", "checkPasses" },
+	} do
+		for k = 2, #part do
+			if part[1][part[k]] == nil then
+				part[1][part[k]] = function() return nil end
+			end
+		end
+	end
+	if Surnames.spunFor == nil then
+		Surnames.spunFor = function() return true end -- (nobody is held up by a reel that can't be spun)
+	end
 	-- (BitLeveling) the live city: Gates on a clock, R6 characters, NPCs (server/HunterLive)
-	HunterLive.install(S)
+	-- (like every other system: were it to fail, the lives and every screen still answer. What answers the
+	-- players is set up further down, and an error here kept everybody on the loading screen)
+	install("live city", function() HunterLive.install(S) end)
 	if game:GetService("RunService"):IsStudio() then
  local b=Instance.new("BindableFunction",script)
  b.Name="Probe"

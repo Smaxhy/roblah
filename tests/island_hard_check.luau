@@ -471,7 +471,7 @@ for _, kind in { "typical", "prepared" } do
 	end
 end
 check(out.typical[12] <= 0.08, string.format("a full crew of typical S-ranks almost never takes an island (%.0f%% won)", out.typical[12] * 100))
-check(out.prepared[12] >= 0.42 and out.prepared[12] <= 0.65, string.format("a prepared one about every other time (%.0f%%)", out.prepared[12] * 100))
+check(out.prepared[12] >= 0.32 and out.prepared[12] <= 0.48, string.format("a prepared one about two times in five (%.0f%%)", out.prepared[12] * 100))
 check(out.typical[7] <= 0.01 and out.prepared[7] <= 0.06, string.format("seven almost never (%.0f%%, prepared %.0f%%)", out.typical[7] * 100, out.prepared[7] * 100))
 check(out.typical[4] == 0 and out.prepared[4] == 0, "four never")
 do
@@ -479,7 +479,7 @@ do
 	local w, line = rate("prepared", 12)
 	SOFT = Scaling.EASE_CROWD
 	print("        with somebody on Extreme: " .. line)
-	check(w >= 0.25 and w <= 0.45, string.format("and with somebody on Extreme there, about one in three (%.0f%%)", w * 100))
+	check(w >= 0.18 and w <= 0.38, string.format("and with somebody on Extreme there, about three in ten (%.0f%%)", w * 100))
 end
 check(out.typical[16] <= 0.35, string.format("and a crowd doesn't walk over it (sixteen: %.0f%%)", out.typical[16] * 100))
 if env.fails() > 0 then

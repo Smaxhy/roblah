@@ -686,7 +686,7 @@ function HunterLive.install(S)
   set["@age"..age]=true
   set["@grow"]=grown<99 and came>1
   if life and life.battle and life.battle.dream then set["@levelGate"],set["@grow"]=nil,false end -- (in a dream every slot is open)
-  for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n and (grown>=n or n>came) end
+  for _,n in {1,3,5,8,12,16} do set["@level"..n],set["@reached"..n]=level>=n and (grown>=n or n>came),level>=n end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
   local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
@@ -776,7 +776,11 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		return { class = class, rank = rank, slots = bar, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
+		local opens = {}
+		for _, slot in Abilities.SLOTS do
+			opens[slot] = Abilities.slotOpens(slot, set)
+		end
+		return { class = class, rank = rank, slots = bar, opens = opens, unlocked = unlocked, locked = locked, learned = skillCount(life, class), sub = SkillFilter.subOf(set, class), family = family }
 	end
 	-- the bar on the character too (attributes: Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot>)
 	local function setBarAttributes(model: Instance?, session: any, life: any, class: string?)
@@ -3525,7 +3529,8 @@ function HunterLive.install(S)
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
 			Held.back(player, slot)
-			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			local opens = Abilities.slotOpens(slot, set)
+			deny(player, "empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
@@ -4653,7 +4658,7 @@ function HunterLive.install(S)
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
-						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune > 0 then 1 else 0) + (if (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
 						-- (builds) and maybe a wearable
 						wearFound(player, session, clife, "chest", inst, report)
 					end
@@ -5764,8 +5769,8 @@ function HunterLive.install(S)
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
-		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		-- (a shard of it is kept for the Forge; the Fortune enchant finds one more, and so does a build that has it)
+		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if enchantsOf(life).fortune > 0 then 1 else 0) + (if (buildLive(life).fortune or 0) > 0 then 1 else 0)
 		Forge.gain(life, shards)
 		local found=nil
 		if inGate and math.random()<.035 then

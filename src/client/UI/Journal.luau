@@ -454,7 +454,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
-		scrim.Activated:Connect(dismiss)
+		Kit.tapOut(scrim, dismiss)
 		-- (pressed on the card's top corner, clear of the words under it on a narrow card)
 		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -76, 0, -22) })
 		stamp.ZIndex = Z + 4
@@ -876,7 +876,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		orderN = 0
 		local counts = journal and journal.counts
 		if counts then
-			sub.Text = string.format('%d of %d quests done%s%s', counts.done or 0, counts.total or 0, if (counts.ready or 0) > 0 then string.format('  ·  <font color="%s"><b>%d ready to claim</b></font>', hex(GOLD), counts.ready) else "", if journal.title then "  ·  " .. journal.title else "")
+			sub.Text = string.format('%d of %d quests done%s%s', counts.done or 0, counts.total or 0, if (counts.ready or 0) > 0 then string.format('  ·  <font color="%s"><b>%d ready to claim</b></font>', hex(GOLD), counts.ready) else "", if journal.title and not narrow then "  ·  " .. journal.title else "")
 		else
 			sub.Text = "No life in progress. Your house's legacy carries on."
 		end

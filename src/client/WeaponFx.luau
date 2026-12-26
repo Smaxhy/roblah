@@ -1189,6 +1189,7 @@ end
 HIT.frost = function(parent, at, pal, k)
 	-- a crust of ice where it struck
 	local crust = part(parent, Vector3.new(0.4, 1.4 * k, 1.4 * k), CFrame.new(at - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), pal.light, 0.3, Enum.PartType.Cylinder, Enum.Material.Ice)
+	Shipped.cut(crust) -- (strokes of frost, not a round of glass)
 	tween(crust, 0.15, { Size = Vector3.new(0.3, 4.2 * k, 4.2 * k) })
 	fade(crust, 0.6, nil, 0.45)
 end
