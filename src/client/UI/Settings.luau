@@ -146,7 +146,9 @@ function Settings.choice(parent: Instance, order: number, label: string, options
 		letters += #opt.name
 	end
 	local controlW = if switch then 48 else math.max(#options * 56, letters * 9 + #options * 24)
-	local under = not switch and controlW + #label * 8 + 24 > room
+	-- (its line about it needs room for two short rows beside the choices, or it goes over them: on
+	-- a phone it ran four lines and lay on the next setting)
+	local under = not switch and (controlW + #label * 8 + 24 > room or (about ~= nil and (room - controlW - 16) * 2 < #about * 6.6))
 	local holder = new("Frame", { Name = "Setting", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, (if under then 66 else 44) + (if about then 14 else 0)), LayoutOrder = order, ZIndex = 2, Parent = parent })
 	-- (one thin line under each, as under every row of the game)
 	new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 3), Size = UDim2.new(1, 0, 0, 1), ZIndex = 2, Parent = holder })
@@ -446,7 +448,7 @@ end
 
 function Settings.open(ctx, layer: Instance)
 	-- four short parts instead of one long list: how you play, the screen, the sound, and the rest
-	local sheet = Sheets.open(layer, "Settings", nil, { tall = true, center = true, tabs = true })
+	local sheet = Sheets.open(layer, "Settings", nil, { tall = true, center = true, tabs = true, maxWidth = 680 })
 	local list = sheet.content
 	local settings = (ctx.state.meta and ctx.state.meta.settings) or {}
 	local order = 0
