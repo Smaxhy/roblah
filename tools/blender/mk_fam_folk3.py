@@ -646,7 +646,9 @@ def _(m, k, b):
 
 @extra("dwarf_stonebreaker")
 def _(m, k, b):
-    pass
+    # a block of the quarry's own stone, strapped to the end of his club
+    y = 1.98
+    W.hold(m, block("stone", (0, y, 0), (0.92, 0.86, 1.86), 0.12, box=0.9) + join([block("metal", (0, y, z), (1.00, 0.94, 0.17), 0.04, box=0) for z in (-0.52, 0.52)]) + block("stone", (0.05, y + 0.47, 0.18), (0.44, 0.24, 0.52), 0.07, box=0), tilt=50)
 
 
 @extra("dwarf_rockcaller")
