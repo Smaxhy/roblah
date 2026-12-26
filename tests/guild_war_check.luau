@@ -201,6 +201,27 @@ check(not again.ok, "one war at a time", again.error)
 -- go there
 local go = S.handlers.gwGo(P[1], env.sessions[1])
 check(go.ok, "the leader goes to the battle", go.error)
+-- (on open ground: every guild's tower stands on one side of its own forecourt, and both the Hunters
+-- who came to fight it and their allies were once put down inside its walls)
+do
+	local Map = Loader.require(server.HunterLive.Map)
+	local inside = {}
+	for i = 1, 8 do
+		if i > 1 then
+			S.handlers.gwGo(P[1], env.sessions[1])
+		end
+		local at = P[1].Character.PrimaryPart.Position
+		if not Map.openAt(at, 1.5) or (at - war.field).Magnitude > 60 then
+			table.insert(inside, tostring(at))
+		end
+	end
+	for _, r in war.friends do
+		if not Map.openAt(r.model.PrimaryPart.Position, 0.5) then
+			table.insert(inside, r.model.Name)
+		end
+	end
+	check(#inside == 0, "you and your allies stand on open ground there, never in a wall", table.concat(inside, " | "))
+end
 -- the first wave
 env.advance(5)
 check(#war.foes >= 2, string.format("the rival's first wave comes (%d Hunters)", #war.foes))
@@ -210,6 +231,65 @@ if foe then
 	check(foe.only("player", P[1]) and not foe.only("player", P[3]), "they fight only the guild at war, nobody else in the street")
 	local life3 = env.lives[3]
 	check(foe.hurtBy(env.lives[1]) and not foe.hurtBy(life3), "and only the guild at war can hurt them")
+end
+-- they are its own people: the ones on its page, dressed and named, its crest over them
+local People = Loader.require(shared.Games.BitLeveling.GuildPeople)
+local star = People.byId.morning_star
+local byName = {}
+for _, m in People.members(star) do
+	byName[m.name] = m
+end
+local function strangers(list: { any }, from: any): { string }
+	local bad = {}
+	for _, m in list do
+		local model = m.model
+		local who = from[model.Name]
+		if not who or model:GetAttribute("GuildPerson") ~= model.Name or model:GetAttribute("GuildLogo") == nil or model:GetAttribute("Class") ~= who.class then
+			table.insert(bad, model.Name)
+		end
+	end
+	return bad
+end
+check(#strangers(war.foes, byName) == 0, "each of them is one of the guild's own named people, of their own class, with its crest", table.concat(strangers(war.foes, byName), ", "))
+local twice, met = 0, {}
+for _, m in war.foes do
+	twice += if met[m.model.Name] then 1 else 0
+	met[m.model.Name] = true
+end
+check(twice == 0 and not met[star.master.name], "nobody twice at once, and its master isn't among them yet", twice)
+do
+	local all = {}
+	for _, def in People.byId do
+		for _, m in People.members(def) do
+			all[m.name] = m
+		end
+	end
+	local bad = strangers(war.friends, all)
+	local from = war.friends[1] and war.friends[1].model:GetAttribute("Guild")
+	check(#bad == 0 and war.helper ~= nil and from ~= star.id and People.turf(People.byId[from]) ~= nil, "who comes to help you is of another guild of this city", (war.helper or "nobody") .. " " .. table.concat(bad, ", "))
+	-- (who: your own, else one that can't stand your rival, else one from the city; never the rival)
+	local Folk = Loader.require(server.HunterLive.GuildFolk)
+	local function helper(rival: string, own: string?): string
+		local def = Folk.helpers("Amber Falcons", People.byId[rival], own, 3, 3)
+		return def and def.id or "nobody"
+	end
+	check(helper("ironvale") == "skyforge" and helper("ironvale", "silver_lynx") == "silver_lynx" and helper("ironvale", "ironvale") == "skyforge", "your own guild if you are in one, else your rival's rival", helper("ironvale") .. " " .. helper("ironvale", "silver_lynx") .. " " .. helper("ironvale", "ironvale"))
+	-- (carried off the field: back after a rest, and nobody new is made up)
+	local book, seen, most = {}, {}, 0
+	for t = 0, 300, 10 do
+		local came = Folk.wave(book, star, 4, t)
+		most = math.max(most, #came)
+		for _, who in came do
+			seen[who.name] = byName[who.name] ~= nil
+			Folk.down(book, who, t)
+		end
+	end
+	local n, odd = 0, 0
+	for _, ok in seen do
+		n += 1
+		odd += if ok then 0 else 1
+	end
+	check(n == #People.members(star) - 1 and odd == 0 and most == 4 and not seen[star.master.name], "a whole war: everybody of the guild comes out, some of them again after a rest, the master never in a wave", n)
 end
 local pushed = 0
 for _, e in env.pushed do
@@ -258,6 +338,7 @@ for _, m in war.foes do
 	end
 end
 check(war.master == "out" and masterM ~= nil and masterM.boss and masterM.model:GetAttribute("Boss") == true, "its guild master comes out as a boss", masterM and masterM.name)
+check(masterM and masterM.model.Name == star.master.name and masterM.model:GetAttribute("GuildLogo") ~= nil, "the master on its page, in person", masterM and masterM.model.Name)
 if masterM then
 	check(masterM.hum.MaxHealth >= 3 * (war.foes[1] and war.foes[1] ~= masterM and war.foes[1].hum.MaxHealth or 0), "much tougher than its Hunters")
 	masterM.hum.Health = 0
@@ -494,6 +575,104 @@ do
 			check(Killers.active[player] == nil and life.duel == nil, "running off counts as a loss")
 		end
 	end
+end
+
+print("5. a guild's own Gate breaks")
+do
+	local H = S.HunterLive
+	local Weapons = Loader.require(shared.Hunter.Weapons)
+	local GuildPeople = Loader.require(shared.Games.BitLeveling.GuildPeople)
+	local folk = {}
+	local def = GuildPeople.byId.skyforge
+	for _, m in GuildPeople.members(def) do
+		folk[m.name] = m
+	end
+	local opened, inc
+	for _ = 1, 12 do -- (one that somebody saw: nobody guards a Gate nobody has read)
+		opened = H.admin.open({ rank = 3, breaks = true }, nil, "a test")
+		inc = H.incidents[#H.incidents]
+		if opened.ok and not inc.unseen and inc.at.assoc and inc.at.assoc <= 19 then
+			break
+		end
+	end
+	check(opened.ok and inc ~= nil, "a C-rank Gate that is going to break", opened.error)
+	local function here(test: (any) -> boolean): { any }
+		local out = {}
+		for _, r in inc.responders do
+			if r.model and r.model.Parent and test(r) then
+				table.insert(out, r)
+			end
+		end
+		return out
+	end
+	-- (the live city's Gates keep their own second, which this rig doesn't beat: H.gates.step)
+	local function wait(seconds: number)
+		for _ = 1, seconds do
+			env.advance(1)
+			H.gates.step()
+		end
+	end
+	wait(1) -- (its first second gives it an owner: Skyforge, for this)
+	inc.owner, inc.ownerName, inc.ownerShort, inc.guild = def.id, def.name, def.short, def.name
+	inc.readRank = 3
+	wait(19)
+	local guards = here(function(r)
+		return r.guard == true
+	end)
+	check(#guards == 2 and folk[guards[1].model.Name] ~= nil and folk[guards[2].model.Name] ~= nil and guards[1].model.Name ~= guards[2].model.Name, "Skyforge holds it: two of its own people stand at the door", #guards)
+	for _ = 1, 20 do
+		if inc.broken then
+			break
+		end
+		wait(1)
+	end
+	wait(2)
+	check(inc.broken == true, "it breaks")
+	local up = 0
+	for _, r in guards do
+		up += if r.fighter and not r.planted and r.model.PrimaryPart and not r.model.PrimaryPart.Anchored and r.rank == inc.rank then 1 else 0
+	end
+	check(up == 2, "the two of them fight at once, before anybody is sent", up)
+	wait(30)
+	local own, other, names, dup, wrong = 0, 0, {}, 0, {}
+	for _, r in here(function(r)
+		return r.fighter == true
+	end) do
+		local n = r.model.Name
+		if folk[n] and r.model:GetAttribute("Guild") == def.id then
+			own += 1
+			dup += if names[n] then 1 else 0
+			names[n] = true
+			if r.model:GetAttribute("Class") ~= folk[n].class then
+				table.insert(wrong, n)
+			end
+		else
+			other += 1
+		end
+	end
+	check(inc.relief == true and own >= 4 and dup == 0, string.format("its own people come to help (%d of the guild, %d of the Association), each of them once", own, other), dup)
+	check(#wrong == 0, "every one of them in their own class", table.concat(wrong, ", "))
+	-- the weapon: the one they are known with, the same each time
+	local Folk = Loader.require(server.HunterLive.GuildFolk)
+	local bad = {}
+	for _, g in GuildPeople.byId do
+		for _, m in GuildPeople.members(g) do
+			local a, b = Folk.who(g, m).look, Folk.who(g, m).look
+			local base = a and a.weapon and (if type(a.weapon) == "table" then a.weapon.base else a.weapon)
+			local cls = base and Weapons.classOf(base)
+			if not a or cls ~= m.class or tostring(a.weapon) ~= tostring(b.weapon) then
+				table.insert(bad, m.name .. " (" .. tostring(m.class) .. ": " .. tostring(base) .. ")")
+			end
+		end
+	end
+	check(#bad == 0, "everybody of every guild has a weapon of their own class, the same one every time", table.concat(bad, ", "))
+	-- a squad with a guild's name on it is that guild's people
+	local squad = H.npcHunters.squad(4, 3, inc.pos + V3.new(0, 2, 40), { tag = "SKYFORGE strike team", name = "SKYFORGE strike team" })
+	local known = 0
+	for _, r in squad do
+		known += if folk[r.model.Name] and r.model:GetAttribute("GuildLogo") then 1 else 0
+	end
+	check(#squad == 3 and known == 3, "\"SKYFORGE strike team\" in the city's big fights: three of its own named people", known)
 end
 
 local fails = env.fails()

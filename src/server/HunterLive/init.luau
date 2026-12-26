@@ -1443,19 +1443,29 @@ function HunterLive.install(S)
 		if inc.reliefAt and t >= inc.reliefAt and not inc.relief then
 			inc.relief = true
 			local n = math.clamp(2 + inc.rank, 3, 7)
+			-- (a guild's own Gate: its people come first, the Association fills up: GateAccess.relief)
+			local team, said = {}, nil
+			if GA and GA.relief then
+				team, said = GA.relief(inc, n)
+			end
 			for k = 1, n do
-				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos)
+				local who, class = team[k], NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1]
+				class = if who then who.class else class
+				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos, who and who.look, class)
+				if who then
+					pcall(GA.sign, r, who.m, who.def)
+				end
 				r.fighter = true
 				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
 				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
 				r.rank = inc.rank
-				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1])
+				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, class)
 				r.hum.MaxHealth = math.floor(NpcHuntersLib.ALLY_HP[math.clamp(inc.rank, 1, 6)] * ((cls and cls.hp) or 1))
 				r.hum.Health = r.hum.MaxHealth
 				r.model:SetAttribute("Rank", inc.rank)
 				table.insert(inc.responders, r)
 			end
-			stage(inc, "escalated", says(inc, "relief"))
+			stage(inc, "escalated", said or says(inc, "relief"))
 		end
 		if inc.broken then
 			local alive = 0

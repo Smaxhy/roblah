@@ -745,8 +745,34 @@ end
 local POLICE_LOOK = { skin = "light", face = "stern", top = "uniform", topColor = "navy", trim = "white", bottom = "slacks", bottomColor = "navy", shoes = "boots", extra = "cap", hair = 0, hairDye = "jet", armor = "vest", armorColor = "navy", weapon = "none" }
 local STAFF_LOOK = { skin = "fair", face = "focused", top = "suit", topColor = "white", trim = "royal", bottom = "slacks", bottomColor = "charcoal", shoes = "dress", extra = "earpiece", hair = 0, hairDye = "dark_brown", armor = "none", weapon = "none" }
 
-function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): any
+-- a weapon somebody of that class would carry, at any rarity (the Journal's legendary arms are one of
+-- a kind: a passing Hunter never carries one)
+local arms: { [string]: { any } } = {}
+local function armFor(class: string?): any
+	local key = class or "any"
+	if arms[key] == nil then
+		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
+		local list = {}
+		for _, w in Weapons.list do
+			if not w.unique and (class == nil or w.class == class) then
+				table.insert(list, w)
+			end
+		end
+		arms[key] = if #list > 0 or class == nil then list else (armFor(nil) and arms.any)
+	end
+	local list = arms[key]
+	return { base = list[rng:NextInteger(1, #list)].id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
+end
+
+-- `look`: who this is (else somebody of the crowd). They carry the weapon they are known with; anybody
+-- else one of their class's. `class`: what a Hunter with no look of their own is.
+function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?, class: string?): any
 	local l, sig = look, nil
+	local item = nil
+	if kind == "hunter" and not (l and l.weapon and l.weapon ~= "none") then
+		class = class or Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id
+		item = armFor(class)
+	end
 	if not l then
 		if kind == "police" then
 			l, sig = crowdLook("police", POLICE_LOOK, { civilian = true, uniform = true })
@@ -755,19 +781,8 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 		elseif kind == "civilian" then
 			l, sig = crowdLook("civ", nil, { civilian = true, crowd = true, mixed = true }) -- (people an island arc brings home)
 		else
-			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true, mixed = true })
+			l, sig = crowdLook("hunter", nil, { class = class, crowd = true, mixed = true })
 		end
-	end
-	-- a Hunter carries a real weapon, of any rarity
-	local item = nil
-	if kind == "hunter" then
-		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons"))
-		local w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
-		-- the Journal's legendary arms are one of a kind: a passing Hunter never carries one
-		while w.unique do
-			w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
-		end
-		item = { base = w.id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
 	end
 	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" elseif kind == "civilian" then "Citizen" else "Association Staff", kind ~= "hunter", item)
 	local root = model.PrimaryPart :: BasePart
