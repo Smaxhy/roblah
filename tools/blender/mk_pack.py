@@ -431,7 +431,8 @@ def blocks(m, hands=True):
     for head, want in (True, 0.75), (False, 0.65):
         held = [(ji, q, 0) for ji, q in carried(m, rows + kept_, head, want)]
         rest = [x for x in extra if not any(x[2][1] is q[1] for _, q, _ in held)]
-        for k in range(max(0, n - len(held)), len(kept_) - 1, -1):
+        # (one with hardly room for more than its joints and feet: those, and what it holds)
+        for k in range(max(len(kept_), n - len(held)), len(kept_) - 1, -1):
             L = rows + [(ji, q, 0) for _, ji, q in rest[:k]] + held
             L += [(ji, q, 0) for ji, q in joined(m, L, rest[k:])]
             if len(L) <= cap:
