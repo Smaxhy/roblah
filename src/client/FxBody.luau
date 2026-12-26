@@ -25,6 +25,7 @@
 	THE HANDS (HAND): fighter flames, tanker the ribs of a bell, mage hoops, assassin hooked cuts low
 	round the feet, ranger winds, healer petals.
 ]]
+local Workspace = game:GetService("Workspace")
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local Shipped: any = require(script.Parent:WaitForChild("FxShipped"))
 local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
@@ -49,7 +50,7 @@ local function pic(name: string, kind: string?): any
 end
 local function view(): (Vector3, Vector3)
 	local ok, cf = pcall(function()
-		return (workspace.CurrentCamera :: any).CFrame
+		return (Workspace.CurrentCamera :: any).CFrame
 	end)
 	if ok and cf then
 		return cf.RightVector, cf.UpVector
@@ -70,11 +71,29 @@ local function under(P: any): any
 	q.half = true
 	return q
 end
-local function acrossBack(P: any, p: Vector3): boolean
+local function eyeAt(): Vector3?
 	local ok, eye = pcall(function()
-		return (workspace.CurrentCamera :: any).CFrame.Position
+		return (Workspace.CurrentCamera :: any).CFrame.Position
 	end)
-	if not ok or not eye then
+	return if ok then eye else nil
+end
+-- (a stroke between your camera and you would be the whole screen: the nearer it comes the thinner it is,
+-- so it never looks broader than one at your own place, and right at the lens there is none. 0..1)
+local function near(P: any, a: Vector3, b: Vector3, move: Vector3?): number
+	local eye = eyeAt()
+	if not eye then
+		return 1
+	end
+	local ref = clamp((P.at - eye).Magnitude, 8, 18) * 0.9
+	local best = math.huge
+	for _, p in { a, (a + b) / 2, b } do
+		best = min(best, (p - eye).Magnitude, if move then (p + move - eye).Magnitude else math.huge)
+	end
+	return clamp((best - ref * 0.3) / (ref * 0.7), 0, 1)
+end
+local function acrossBack(P: any, p: Vector3): boolean
+	local eye = eyeAt()
+	if not eye then
 		return false
 	end
 	local way = P.at - eye
@@ -99,6 +118,11 @@ function FxBody.blade(P: any, a: Vector3, b: Vector3, w: number, life: number, o
 	if P.half and acrossBack(P, (a + b) / 2 + (o.bend or Vector3.zero)) then
 		return
 	end
+	local n = near(P, a, b, o.move)
+	if n < 0.12 then
+		return
+	end
+	w *= n
 	if P.fig then
 		-- (in the move's matter: client/FxFigure)
 		local q = table.clone(o)
@@ -394,15 +418,20 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	R = clamp(R, 2.5, 30)
 	P.wide = R > 9 -- (one this wide is seen anyway: client/FxLift is for the small ones)
 	local n = some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15))
-	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.8) * H[2] * (if P.fig then 1.4 elseif P.half then 0.5 else 1)
+	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.4) * H[2] * (if P.fig then 1.4 elseif P.half then 0.5 else 1)
 	P.wide = nil
 	local life = 0.36 + R * 0.006
+	-- (a bowl open toward your camera: the side between you and the fight stands half as high)
+	local eye = eyeAt()
+	local seen = eye and V(eye.X - g.X, 0, eye.Z - g.Z)
+	seen = if seen and seen.Magnitude > 1 then seen.Unit else nil
 	for i = 1, n do
 		local d = round(i / n * 2 * pi + 0.2)
 		local s = V(-d.Z, 0, d.X)
 		local from = g + d * R * 0.32
-		local tall = h * (0.8 + (i % 3) * 0.2)
-		blade(P, from, from + UP * tall + d * h * H[4] + s * h * H[5], max(1.5, h * H[3]), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h, thin = P.low and i % 2 == 0 })
+		local low = if seen then 1 - 0.55 * clamp(d:Dot(seen) * 1.4 + 0.2, 0, 1) else 1
+		local tall = h * (0.8 + (i % 3) * 0.2) * low
+		blade(P, from, from + UP * tall + (d * H[4] + s * H[5]) * h * low * low, max(1.5, h * H[3]) * (0.4 + 0.6 * low), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h * low * low, thin = P.low and i % 2 == 0 })
 	end
 	local puffs = if P.low then 0 elseif P.me then 5 else 3
 	for i = 1, puffs do
