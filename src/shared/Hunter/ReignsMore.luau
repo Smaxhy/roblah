@@ -211,7 +211,7 @@ all.sentinel = {
 		def = {},
 		forms = {
 			fist = { ask = "aim", def = { range = 38, radius = 8, launch = true }, words = "A stone comes up hard under them and throws them. It stays standing." },
-			cliff = { like = "wall", timing = "wait", ask = "place", def = { range = 24, radius = 12 }, words = "Two stones rise in front of you, side by side. Blows from behind them have to break them first." },
+			cliff = { like = "smite", timing = "wait", ask = "place", def = { range = 24, radius = 12 }, words = "A cliff comes up under them, and two stones stay in front of you, side by side. Blows from behind them have to break them first." },
 			range = { like = "spikes", ask = "turn", def = { range = 60, width = 7, stun = 1 }, words = "The street tears open ahead. Every stone in its way bursts and hits whoever is near it too." },
 			shackles = { like = "bind", timing = "lasts", ask = "aim", def = { range = 40, radius = 7, duration = 4, stun = 2.4 }, words = "Stone climbs one foe's legs. While it holds, your standing stones roll in and hit it one by one." },
 			throne = { like = "ward", timing = "lasts", ask = "near", def = { duration = 9, radius = 9 }, words = "Three stones stand up round you and take what comes. When it's over, those still standing are thrown outward." },

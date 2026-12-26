@@ -105,7 +105,14 @@ function Cast.new(h: any, file: string)
 		else
 			table.insert(todo, { cast, msg })
 		end
-		local m: any = { cast = cast, own = own, errors = {}, beats = if take then #take.beats else 0 }
+		local m: any = { cast = cast, own = own, errors = {}, beats = if take then #take.beats else 0, later = {} }
+		-- (when its later beats come, after its first: what it lets go, what it does as it ends)
+		for i, q in todo do
+			local ev = q[2].ev
+			if i > 1 and ev and ev ~= "gone" and q[1] - cast > 0.5 then
+				table.insert(m.later, { t = q[1] - cast, ev = ev })
+			end
+		end
 		local ok, why = pcall(function()
 			if own > 0 then
 				local c = table.clone(msg)

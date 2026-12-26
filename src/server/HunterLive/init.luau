@@ -851,9 +851,9 @@ function HunterLive.install(S)
 				faster += b - 1
 			end
 			more += if PW.perk(session, "mana") then 0.1 else 0 -- (Deep Breath: Hunter/Milestones)
-			more += if Up then Up.body(session).pool - 1 else 0 -- (a class upgrade's deeper pool)
 			faster += WeaponBuffs.passive(buffOf(life)).manaRegen - 1 -- (a weapon whose buff brings MP back)
-			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) + 0.5))
+			-- (a class upgrade's deeper pool is on top of all of that: it pays for its dearer moves, Hunter/Ladder)
+			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) * (if Up then Up.body(session).pool else 1) + 0.5))
 			faster = if faster > 0 then Scaling.soft(faster, 0.3, 0.35) else faster
 		end
 		-- (slower while casting: server/HunterLive/Ways)
@@ -1443,19 +1443,29 @@ function HunterLive.install(S)
 		if inc.reliefAt and t >= inc.reliefAt and not inc.relief then
 			inc.relief = true
 			local n = math.clamp(2 + inc.rank, 3, 7)
+			-- (a guild's own Gate: its people come first, the Association fills up: GateAccess.relief)
+			local team, said = {}, nil
+			if GA and GA.relief then
+				team, said = GA.relief(inc, n)
+			end
 			for k = 1, n do
-				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos)
+				local who, class = team[k], NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1]
+				class = if who then who.class else class
+				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos, who and who.look, class)
+				if who then
+					pcall(GA.sign, r, who.m, who.def)
+				end
 				r.fighter = true
 				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
 				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
 				r.rank = inc.rank
-				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1])
+				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, class)
 				r.hum.MaxHealth = math.floor(NpcHuntersLib.ALLY_HP[math.clamp(inc.rank, 1, 6)] * ((cls and cls.hp) or 1))
 				r.hum.Health = r.hum.MaxHealth
 				r.model:SetAttribute("Rank", inc.rank)
 				table.insert(inc.responders, r)
 			end
-			stage(inc, "escalated", says(inc, "relief"))
+			stage(inc, "escalated", said or says(inc, "relief"))
 		end
 		if inc.broken then
 			local alive = 0
@@ -2250,8 +2260,8 @@ function HunterLive.install(S)
 					m.exposedUntil, m.exposeMult = now + 2.2, math.max(m.exposeMult or 1, 1.5)
 					m.hum.WalkSpeed = 0
 					task.delay(1.6, function()
-						if m.hum.Parent and m.hum.Health > 0 then
-							m.hum.WalkSpeed = m.def.speed
+						if m.hum.Parent and m.hum.Health > 0 and now + 1.6 >= (m.slowUntil or 0) then
+							m.hum.WalkSpeed = m.baseSpeed or m.def.speed
 						end
 					end)
 					fx("parry", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
@@ -2834,7 +2844,7 @@ function HunterLive.install(S)
 		m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, m.def.speed * factor)
 		task.delay(seconds, function()
 			if m.hum.Parent and os.clock() >= (m.slowUntil or 0) - 0.05 then
-				m.hum.WalkSpeed = m.def.speed
+				m.hum.WalkSpeed = m.baseSpeed or m.def.speed -- (an angered one is as fast as it was)
 			end
 		end)
 	end
@@ -4296,9 +4306,15 @@ function HunterLive.install(S)
 					if ab.cleanse then
 						for _, p in list do
 							addGuard(p.player, 0.8, 2)
-							local base2 = RANK_SPEED[rankOf(S.sessions[p.player])] or 16
-							if p.hum.WalkSpeed < base2 then
-								p.hum.WalkSpeed = base2
+							local pw = walking[p.player]
+							if pw and pw.status then
+								for bad in pw.status do
+									pw.status[bad] = nil
+								end
+								pw.stunUntil = 0
+								weakened[p.player] = nil
+								refreshSpeed(p.player)
+								showStatus(p.player)
 							end
 						end
 						calmCivilians(pos, ab.radius * 1.5)
@@ -5099,6 +5115,18 @@ function HunterLive.install(S)
 			local on = type(data) == "table" and data.on == true
 			local ch0 = player.Character
 			local h0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
+			-- (the key is down but the guard can't come up yet, stunned or raised again at once: it comes
+			-- up the moment it can, if the key is still down)
+			local want = if on then {} else nil
+			w.wantBlock = want
+			local wait = math.max(w.blockReady or 0, w.stunUntil or 0) - now
+			if on and not w.blocking and wait > 0 then
+				task.delay(wait + 0.02, function()
+					if walking[player] == w and w.wantBlock == want then
+						Str.act(player, "block", { on = true })
+					end
+				end)
+			end
 			if on and not w.blocking and now >= (w.blockReady or 0) and canMove(player) then
 				Str.feint(w, now)
 				w.blocking = true
@@ -5996,7 +6024,7 @@ function HunterLive.install(S)
 			end
 			local data = session.profile.Data
 			data.hlBar = if type(data.hlBar) == "table" then data.hlBar else {}
-			local current=(Up and Up.crowns and Up.crowns.bar(session,life)) or data.hlBar
+			local current=(Up and Up.crowns and Up.crowns.ownBar(session,life)) or data.hlBar
             current[slot] = if ab then ab.id else nil
 			local cool = cools[player] or {}
 			cools[player] = cool

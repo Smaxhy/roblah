@@ -533,7 +533,9 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 			local edge = if not a.read then C.accent elseif a.tone == "danger" then RED else nil
 			local _, words = GuildUi.entry(body, i, edge, 38, function(slot)
 				local kind = if a.gateKind == "red" or a.gateKind == "double" then a.gateKind else nil
-				if a.rank then
+				if a.kind == "challenge" then
+					GuildUi.crest(GuildUi.static(a.guild), 38).Parent = slot
+				elseif a.rank then
 					HunterUi.gateBadge(a.rank, kind, 38).Parent = slot
 				else
 					local b = HunterUi.gateBadge(1, nil, 38)
@@ -546,16 +548,16 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 				GuildUi.accessLine(words, a.access, 3)
 			end
 			local buttons = GuildUi.buttonRow(words, 6)
-			local function act(bring: boolean?)
+			local function act(bring: boolean?, no: boolean?)
 				task.spawn(function()
-					local res = call("gdAct", { id = a.id, bring = bring == true })
+					local res = call("gdAct", { id = a.id, bring = bring == true, no = no })
 					if res then
 						apply(res)
 						if res.toast and opts.toast then
 							opts.toast(res.toast)
 						end
-						-- the raid card is up: the app steps aside for it
-						if res.life and res.life.pending then
+						-- the raid card is up, or the war is on: the app steps aside for it
+						if (res.life and res.life.pending) or (a.action == "war" and res.ok ~= false and not no) then
 							GuildUi.close()
 							return
 						end
@@ -567,6 +569,13 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 				GuildUi.pill(buttons, "Answered", C.faint, 1)
 			elseif a.expired then
 				GuildUi.pill(buttons, "Closed", C.faint, 1)
+			elseif a.action == "war" then
+				GuildUi.button(buttons, "Fight them", "danger", 1, function()
+					act()
+				end)
+				GuildUi.button(buttons, "No", "secondary", 2, function()
+					act(nil, true)
+				end)
 			elseif a.action == "raid" then
 				GuildUi.button(buttons, "Go in", "danger", 1, function()
 					act(false)

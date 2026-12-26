@@ -18,12 +18,18 @@
 	C:lights(k)                                   the room's own lights, 0 out to 1 as they were
 	C:eyes(k)                                     its eyes, 0 shut to 1 open
 	C:stone(color, material) / C:unstone(k)       it is made of stone; and is itself again up to there (0 to 1)
-	C:finish(t, o)                                its name; then the camera goes back to you, without a cut
+	C:actor(actor)                                somebody who is in the scene too (client/Actors): stepped here
+	C:lens(at, dist, up, yaws)                    where a lens stands so nothing is between it and `at`
+	C:frame(seconds, a, b, o)                     a shot that fills the picture, whatever its size (what, yaw, up, fill)
+	C:burn(t0, t1)                                it goes out as light, all of it at once
+	C:finish(t, o)                                its face as it roars, its name over the whole of it, and
+	                                              the camera goes back to you, without a cut
 
 	The boss's root is the server's and never moves here: only its joints do, on this client, and they
 	are let go of the moment the scene ends or is skipped. Whatever is changed is put back in one place
 	(P.cleanup). Low devices get a third of the pieces (C.few) and none of the haze.
 ]]
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local BossSet = {}
@@ -44,6 +50,19 @@ end
 local Dance: any = nil
 local Pieces: any = nil
 local Shipped: any = nil
+
+local function rx(d: number): CFrame
+	return A(math.rad(d), 0, 0)
+end
+local function rz(d: number): CFrame
+	return A(0, 0, math.rad(d))
+end
+-- ITS ROAR: chest out, arms thrown down and wide, its face at you (never at the ceiling: a low lens saw
+-- a chin). Then what it does with its body while its name is up: bent at you, ready
+BossSet.ROAR = { Torso = rx(-7), Body = rx(8), Head = rx(-2), Jaw = rx(36), ArmR = rx(-26) * rz(30), ArmL = rx(-26) * rz(-30), WingR = rz(40), WingL = rz(-40) }
+BossSet.GLARE = { Torso = rx(-15), Body = rx(2), Head = rx(3), Jaw = rx(8), ArmR = rx(12) * rz(17), ArmL = rx(22) * rz(-17), WingR = rz(18), WingL = rz(-18) }
+-- (the end's own times: the roar, the name, the way home)
+BossSet.FACE, BossSet.NAME, BossSet.HOME = 0.5, 1.2, 0.8
 
 local function flat(v: Vector3): Vector3?
 	local f = V(v.X, 0, v.Z)
@@ -77,6 +96,8 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 			floor = here.Y - tall * 0.5 -- (over a pit: not the bottom of it)
 		end
 	end
+	-- (one still under the street says where the street is)
+	floor = info.floor or floor
 	self.floor = floor
 	self.H = math.clamp(info.tall or (B.top - B.bottom), 5, 60)
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)
@@ -101,6 +122,8 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	self.t = 0
 	self.moves, self.poses, self.stills = {}, {}, {}
 	self.flying = {}
+	self.cast = {}
+	self.dim, self.lit01 = 1, 1
 	self.rng = Random.new(math.floor(math.abs(here.X * 7 + here.Z * 13)) % 100000 + 1)
 	if Pieces then
 		pcall(function()
@@ -188,6 +211,156 @@ function Stage:at(t: number, f: () -> ())
 	self.P:at(t, f)
 	return self
 end
+-- how much of its own body (a raised axe, a wing, a shoulder) and of the room is between a lens and `at`
+function Stage:between(eye: Vector3, at: Vector3, near: number): number
+	local d = eye - at
+	local len = d.Magnitude
+	if len < 0.1 then
+		return 9
+	end
+	local free = self.api.probe(at, d, len, self.P.ignore)
+	local score = if free < len - 0.6 then 3 * (1 - free / len) + 1 else 0
+	local least = self.H * 0.05
+	-- (one still under the street: where its parts are going to be)
+	local down = at - (self.lifted or Vector3.zero)
+	for _, q in self:skin() do
+		local size = q.Size
+		if size.Magnitude > least and (q.CFrame.Position - down).Magnitude > near then
+			local a = q.CFrame:PointToObjectSpace(down)
+			local v = q.CFrame:VectorToObjectSpace(d)
+			local lo, hi = near / len, 1
+			for _, ax in { "X", "Y", "Z" } do
+				local o, w, h = (a :: any)[ax], (v :: any)[ax], (size :: any)[ax] * 0.5
+				if math.abs(w) < 1e-5 then
+					if math.abs(o) > h then
+						hi = -1
+					end
+				else
+					local t1, t2 = (-h - o) / w, (h - o) / w
+					lo, hi = math.max(lo, math.min(t1, t2)), math.min(hi, math.max(t1, t2))
+				end
+			end
+			if hi > lo then
+				score += 0.35 + math.min(1, size.Magnitude / self.H)
+			end
+		end
+	end
+	return score
+end
+-- where to stand to see `at` from `dist` away and `up` over it: of these angles off its front (degrees,
+-- + to its side), the first with nothing in the way, or the one with the least
+function Stage:lens(at: Vector3, dist: number, up: number, yaws: { number }?): (Vector3, number, number)
+	local best, bestYaw, least = nil, 0, math.huge
+	for i, yaw in yaws or { 24, -24, 38, -38, 10, -10, 52, -52 } do
+		local a = math.rad(yaw)
+		local eye = at + (self.front * math.cos(a) + self.side * math.sin(a)) * dist + UP * up
+		if eye.Y < self.floor + 0.7 then
+			eye = V(eye.X, self.floor + 0.7, eye.Z)
+		end
+		local score = self:between(eye, at, self.H * 0.17) + i * 0.02
+		if score < least then
+			best, bestYaw, least = eye, yaw, score
+		end
+	end
+	return best or at + self.front * dist, bestYaw, least
+end
+-- (its head's own size: a bear's is as long as it is wide, a bat's is mostly ears)
+function Stage:skull(): Vector3
+	local j = self:joint("Head")
+	local p = j and j.Part1
+	local s = if p then p.Size else V(1, 1, 1) * (self.H * 0.2)
+	return V(math.min(s.X, self.H * 0.6), math.min(s.Y, self.H * 0.6), math.min(s.Z, self.H * 0.6))
+end
+-- a shot by what is in it: a.what "face", "chest" or "whole"; a.fill how much of the picture's height it
+-- takes; a.yaw off its front; a.up how high the lens is over what it looks at (heights of the boss);
+-- a.off to push it to one side of the picture (-1 to 1). It goes from a to b
+-- (its head sits down behind its own chest or shield, which are one piece: seen from over them. Or it
+-- wears a beast's head over its face: from under that)
+local HIGH: { [string]: number } = { hc_warden = 0.85, trial_boss_2 = 0.45, ice_elf_warchief = -0.32, wb_bastion = 0.3, wb_tessera = 0.25, wb_stormcrown = 0.5 }
+function Stage:frame(dur: number, a: any, b: any?, o: any?)
+	o = o or {}
+	local fov = o.fov or { 46, 42 }
+	local over = HIGH[self.info.id or ""] or 0
+	local function stand(q: any, deg: number, yaws: any): (Vector3, Vector3, number)
+		local what = q.what or "whole"
+		local lift = (self.info.hover or 0)
+		local head = self:where("Head")
+		local skull = self:skull()
+		local tall = if what == "face" then math.max(self.H * 0.34, skull.Y * 1.35, skull.Z * 1.15) elseif what == "chest" then self.H * 0.55 else self.H * 1.06
+		local at = if what == "face" then V(self.foot.X, head.Y, self.foot.Z) + self.front * math.clamp((head - self.foot):Dot(self.front), -self.R, self.R)
+			elseif what == "chest" then self.foot + UP * (self.H * 0.66 + lift)
+			else self.foot + UP * (self.H * 0.5 + lift)
+		-- (one that is wider than it is tall is framed by its width: the picture is 16 by 9)
+		local wide = if what == "whole" then math.min(self.R, self.H) * 2 / 1.7 else 0
+		local dist = math.max(tall, wide) / (q.fill or 0.8) * 0.5 / math.tan(math.rad(deg) * 0.5)
+		if what ~= "face" then
+			dist += math.min(self.R, self.H * 0.6) * 0.5
+		end
+		local eye, yaw, inWay = self:lens(at, dist, (q.up or 0) * self.H + (if what == "face" then dist * over else 0), yaws)
+		-- (a door for a chest, a shield, a crown as wide as a well: its face is seen from over it)
+		if what == "face" and over == 0 and inWay > 0.5 then
+			for _, more in { 0.3, 0.55 } do
+				local e, y, w = self:lens(at, dist, (q.up or 0) * self.H + dist * more, yaws)
+				if w < inWay - 0.3 then
+					eye, yaw, inWay, over = e, y, w, more
+				end
+			end
+		end
+		local right = (at - eye).Unit:Cross(UP)
+		local aim = at - right * ((q.off or 0) * dist * math.tan(math.rad(deg) * 0.5) * 0.9)
+		return eye, aim, yaw
+	end
+	local first = a.yaw
+	local e0, t0, yaw = stand(a, fov[1], first and { first, -first, first * 0.5, -first * 0.5, first * 1.6, -first * 1.6 })
+	local e1, t1 = e0, t0
+	if b then
+		-- (the same side of it: a lens never crosses over between the ends of one shot)
+		local own = b.yaw or a.yaw
+		e1, t1 = stand(b, fov[2] or fov[1], { if own then math.abs(own) * (if yaw < 0 then -1 else 1) else yaw * 0.8 })
+	end
+	self:shot(dur, e0, e1, t0, t1, { ease = o.ease or "out", fov = fov, roll = o.roll, blur = o.blur, dof = o.dof })
+	if a.what == "face" then
+		-- (wherever its head goes, bent down or thrown back, the lens goes with it, a little behind)
+		local shot = self.P.shots[#self.P.shots]
+		local was, home = shot.move, self:where("Head")
+		local lag: Vector3? = nil
+		shot.move = function(k: number)
+			local eye, aim = was(k)
+			local head = self:where("Head")
+			local go = head - home
+			lag = if lag then (lag :: Vector3):Lerp(go, 0.35) else go
+			local off = lag :: Vector3
+			local at = eye + off
+			if at.Y < self.floor + 0.8 then
+				at = V(at.X, self.floor + 0.8, at.Z)
+			end
+			return at, aim + off
+		end
+	elseif a.what ~= "chest" then
+		-- (it may rear up in it: its head is never cut off by the top of the picture)
+		local shot = self.P.shots[#self.P.shots]
+		local was = shot.move
+		local half = math.rad(math.min(fov[1], fov[2] or fov[1])) * 0.5
+		local over = math.max(self:skull().Y * 0.75, self.H * 0.1)
+		shot.move = function(k: number)
+			local eye, aim = was(k)
+			local top = self:where("Head") + UP * over
+			local function pitch(p: Vector3): number
+				local d = p - eye
+				return math.atan2(d.Y, (d * V(1, 0, 1)).Magnitude)
+			end
+			local need = pitch(top) - half * 0.74 - pitch(aim)
+			if need > 0 then
+				local d = aim - eye
+				local along = d * V(1, 0, 1)
+				local up = math.min(math.rad(50), pitch(aim) + need)
+				aim = eye + along + UP * (along.Magnitude * math.tan(up))
+			end
+			return eye, aim
+		end
+	end
+	return self
+end
 
 -- ── the body ────────────────────────────────────────────────────────────────────────────
 -- (keys in time: each goes from the one before it to its own by t1)
@@ -246,9 +419,56 @@ local function mixAll(a: any, b: any, k: number): any
 	return out
 end
 
+-- a small thing of the room's own (a crate, a bedroll, a candle) right in front of the lens isn't drawn
+-- while it is there: at that distance it would be all there is to see
+local NEAR = 3.2
+function Stage:clearRoom()
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local eye = cam.CFrame.Position
+	local by = self.inWay or {}
+	self.inWay = by
+	pcall(function()
+		if not self.nearBy then
+			local o = OverlapParams.new()
+			o.FilterType = Enum.RaycastFilterType.Exclude
+			local not_ = { self.model, self.S.folder }
+			for _, p in Players:GetPlayers() do
+				if p.Character then
+					table.insert(not_, p.Character)
+				end
+			end
+			o.FilterDescendantsInstances = not_
+			o.MaxParts = 16
+			self.nearBy = o
+		end
+		for _, q in Workspace:GetPartBoundsInRadius(eye, NEAR, self.nearBy) do
+			if q.Size.Magnitude < 12 and math.min(q.Size.X, q.Size.Z) < 7 then
+				local had = false
+				for _, w in by do
+					had = had or w[1] == q
+				end
+				if not had then
+					table.insert(by, { q, q.LocalTransparencyModifier })
+					q.LocalTransparencyModifier = 1
+				end
+			end
+		end
+	end)
+	for i = #by, 1, -1 do
+		local w = by[i]
+		if (w[1].CFrame.Position - eye).Magnitude > NEAR + w[1].Size.Magnitude * 0.5 + 0.6 then
+			w[1].LocalTransparencyModifier = w[2]
+			table.remove(by, i)
+		end
+	end
+end
 -- what circles a boss (Hunter/BossLooks: orbs, books, candles) is not drawn while it is between the
 -- lens and the boss: a shot is never of the back of an orb
 function Stage:clearLens()
+	self:clearRoom()
 	if self.hidden then
 		return
 	end
@@ -274,7 +494,14 @@ function Stage:tick(t: number, dt: number)
 	if self.done then
 		return
 	end
-	self:clearLens()
+	-- (it can be taken away in the middle of its own scene: the round ended, the last one left)
+	local _, here = pcall(function()
+		return self.model.Parent ~= nil
+	end)
+	here = here == true
+	if here then
+		self:clearLens()
+	end
 	local st = self.state
 	local ease = self.api.ease
 	st.body = if #self.moves > 0 then value(self.moves, t, mix, IDENT, ease) else nil
@@ -288,8 +515,22 @@ function Stage:tick(t: number, dt: number)
 		end
 	end
 	st.still = still
+	if self.alive01 then
+		-- (its own idling is off while its name is up; it breathes)
+		local b = math.sin(t * 4.2) * 1.6
+		st.joints = table.clone(st.joints)
+		st.joints.Torso = (st.joints.Torso or IDENT) * rx(b)
+		st.joints.Head = (st.joints.Head or IDENT) * rx(-b * 0.7)
+	end
+	self.said = false
 	if self.each then
 		self.each(t, dt)
+	end
+	if here then
+		self:shine(t, dt)
+	end
+	for _, a in self.cast do
+		pcall(a.step, a, dt)
 	end
 	-- the pieces in the air (one that comes at the lens is gone before it fills the picture)
 	local eye = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position
@@ -312,13 +553,142 @@ function Stage:tick(t: number, dt: number)
 			end
 		end
 		q.part.CFrame = F(q.at) * q.turn
-		if eye and (q.at - eye).Magnitude < q.part.Size.Magnitude * 1.1 + 2 then
-			q.part.Transparency = 1
+		if eye then
+			-- (one that comes at the lens, or between it and the boss's face, isn't drawn)
+			local size = q.part.Size.Magnitude
+			local head = self:where("Head")
+			local d = head - eye
+			local along = math.clamp((q.at - eye):Dot(d) / math.max(1, d:Dot(d)), 0, 1)
+			local off = (q.at - (eye + d * along)).Magnitude
+			local hit = (q.at - eye).Magnitude < size * 1.1 + self.H * 0.2 or (along > 0.02 and along < 0.8 and off < size * 0.7 + self.H * 0.1 * along)
+			q.part.LocalTransparencyModifier = if hit then 1 else 0
 		end
 		if down or q.t > q.life then
 			table.remove(self.flying, i)
 		end
 	end
+end
+
+-- who else is in it (client/Actors): stepped with the scene, gone with it
+function Stage:actor(a: any): any
+	if a then
+		table.insert(self.cast, a)
+	end
+	return a
+end
+-- one of its own people (a real monster of the game, `tall` studs), standing at `at`, facing `way`; nil
+-- when it can't be built (then nobody stands there: never a stand-in made of blocks)
+function Stage:extra(kind: string?, at: Vector3, way: Vector3, tall: number): any
+	local Actors = optional("Actors")
+	if not Actors or not kind then
+		return nil
+	end
+	local ok, a = pcall(Actors.monster, self.S.folder, kind)
+	if not ok or not a then
+		return nil
+	end
+	local B = self.api.bounds(a.model)
+	local k = math.clamp(tall / math.max(1, if B then B.top - B.bottom else 6), 0.5, 2.4)
+	pcall(function()
+		a.model:ScaleTo(k)
+		a.rise *= k
+	end)
+	a.tall = tall
+	a:place(CFrame.lookAt(at, at + way))
+	return self:actor(a)
+end
+-- THE FILM'S OWN LIGHT. The room goes down; one lamp stands where the lens is, off to a side, and one in
+-- the boss's colour behind it, high: an edge of light all round it, and a dark room behind. They follow the
+-- lens from shot to shot. In the last second the room comes back
+-- (whose head is all white hair, bone, ice or ivory. A model's colours are painted into its mesh, so
+-- nothing on the part says so: how much of the light it can do without in close)
+local WHITE: { [string]: number } = {
+	labyrinth_lord = 0.85, frost_jarl = 0.95, bat_matriarch = 0.6, frost_bear = 0.45, lich_archivist = 0.6, bone_captain = 0.5,
+	ice_elf_warchief = 0.6, hc_white_sow = 0.7, hc_hrodmar = 0.7, hc_sivhra = 0.5, hc_hrimgar = 0.7, hollow_king = 0.2, trial_boss_2 = 0.7,
+}
+function Stage:shine(t: number, dt: number)
+	if self.plain then
+		return
+	end
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local H = self.H
+	local left = (self.homeAt or math.huge) - t / (self.P.scaled or 1)
+	local want = if left <= 0 then math.clamp(1 + left / 0.6, 0, 1) else 1
+	-- (lower still from its roar on: what the room does by then is done)
+	-- (in close on a pale head the room's lamps and the ones it carries go down with ours)
+	local close = 1 - math.clamp(((cam.CFrame.Position - self:where("Head")).Magnitude / H - 0.45) / 0.6, 0, 1)
+	local glare = close * (WHITE[self.info.id or ""] or 0) * want
+	-- (what it carries in light, rings of sound, a fire in its hands, isn't between the lens and its face)
+	if not self.brands then
+		self.brands = {}
+		for _, q in self:skin() do
+			if q.Material == Enum.Material.Neon and math.min(q.Size.X, q.Size.Y, q.Size.Z) > H * 0.08 then
+				table.insert(self.brands, q)
+			end
+		end
+	end
+	if not self.hidden and (close > 0.02 or self.thin) then
+		self.thin = close > 0.02
+		local eye, head = cam.CFrame.Position, self:where("Head")
+		for _, q in self.brands do
+			q.LocalTransparencyModifier = if (q.CFrame.Position - eye).Magnitude < (head - eye).Magnitude then 0.92 * close else 0
+		end
+	end
+	self.dim = (1 - (if self.alive01 then 0.66 else 0.5) * want) * (1 - 0.7 * glare)
+	if not self.own then
+		self.own = {}
+		for _, l in self.model:GetDescendants() do
+			if l:IsA("Light") then
+				table.insert(self.own, { l = l, b = l.Brightness })
+			end
+		end
+	end
+	for _, e in self.own do
+		if glare > 0.01 or e.low then
+			e.low = glare > 0.01
+			pcall(function()
+				e.l.Brightness = e.b * (1 - 0.85 * glare)
+			end)
+		end
+	end
+	if not self.said then
+		self:lights(self.lit01 or 1)
+	end
+	if not self.rim then
+		local tone = (self.info.glow or self.hue) :: Color3
+		self.rim = self:lamp(self:p(-0.5, 0.5, 1.2), tone:Lerp(Color3.new(1, 1, 1), 0.15), H * 2.2, 0)
+		self.fill = self:lamp(self:p(1, 0.6, 0.9), Color3.new(1, 1, 1):Lerp(tone, 0.12), H * 2.4, 0)
+		if self.fill then
+			self.fill.Shadows = false
+		end
+		-- (a pale one, bone or snow, takes far less light before there is nothing left of it but white)
+		local sum, all = 0, 0
+		for _, q in self:skin() do
+			local w = q.Size.X * q.Size.Y + q.Size.Y * q.Size.Z + q.Size.Z * q.Size.X
+			sum += (q.Color.R * 0.3 + q.Color.G * 0.55 + q.Color.B * 0.15) * w
+			all += w
+		end
+		self.pale = 1 - 0.62 * math.clamp((if all > 0 then sum / all else 0.4) * 1.5 - 0.35, 0, 1)
+	end
+	if not (self.rim and self.fill) then
+		return
+	end
+	local mid = self:where("Torso")
+	local d = cam.CFrame.Position - mid
+	local out = flat(d) or self.front
+	local right = UP:Cross(out).Unit * (if (self.rimSide or 0) == 0 then 1 else self.rimSide)
+	local up = math.max(self.floor + H * 0.3, mid.Y)
+	local base = V(mid.X, up, mid.Z);
+	(self.rim.Parent :: any).CFrame = F(base - out * (self.R * 0.8 + H * 0.5) - right * (H * 0.4) + UP * (H * 0.6));
+	(self.fill.Parent :: any).CFrame = F(base + out * (self.R * 0.5 + H * 0.65) + right * (H * 0.62) + UP * (H * 0.35))
+	self.flare = math.max(0, (self.flare or 0) - dt * 2.2)
+	local room = if self.lit01 < 0.12 then 0.12 else 1
+	local pale = self.pale * (1 - 0.85 * glare)
+	self.rim.Brightness = (2.3 + 1.3 * self.flare) * pale * want * math.clamp(d.Magnitude / (H * 0.9), 0.45, 1) * (if self.dark01 then 0.4 else 1)
+	self.fill.Brightness = 0.42 * pale * want * room * math.clamp(d.Magnitude / (H * 1.3), 0.25, 1)
 end
 
 -- ── the set ─────────────────────────────────────────────────────────────────────────────
@@ -365,7 +735,10 @@ function Stage:shards(at: Vector3, n: number, size: number, color: Color3, mater
 	for _ = 1, math.max(1, math.floor(n * self.few + 0.5)) do
 		local s = size * r:NextNumber(0.35, 1.1)
 		local off = V(r:NextNumber(-1, 1), r:NextNumber(-0.6, 1), r:NextNumber(-1, 1)) * (spread or 1)
-		local p = self:block(V(s * r:NextNumber(0.4, 1), s * r:NextNumber(0.25, 0.6), s * r:NextNumber(0.8, 1.6)), F(at + off) * A(r:NextNumber(0, 6), r:NextNumber(0, 6), r:NextNumber(0, 6)), color:Lerp(BLACK, r:NextNumber(0, 0.28)), material, if r:NextNumber() < 0.8 then "WedgePart" else "Part")
+		-- (broken off something: a wedge, a corner, seldom a whole block)
+		local cut = r:NextNumber()
+		local class = if material == Enum.Material.Neon then nil elseif cut < 0.5 then "WedgePart" elseif cut < 0.85 then "CornerWedgePart" else nil
+		local p = self:block(V(s * r:NextNumber(0.4, 1), s * r:NextNumber(0.25, 0.6), s * r:NextNumber(0.8, 1.6)), F(at + off) * A(r:NextNumber(0, 6), r:NextNumber(0, 6), r:NextNumber(0, 6)), color:Lerp(BLACK, r:NextNumber(0, 0.28)), material, class)
 		local v = way * r:NextNumber(0.5, 1.15) + (if off.Magnitude > 0.05 then off.Unit else UP) * (o.wild or way.Magnitude * 0.45)
 		self:throw(p, v, 9, 3.5, o.g)
 	end
@@ -397,7 +770,7 @@ function Stage:fx(name: string, ...: any): any
 			local ok, why = pcall(function()
 				Pieces.blow(self.look, at, weight, own)
 				if breaks then
-					Pieces.ground(self.look, at, math.min(R * 0.8, self.H * 0.36), { t0 = t0 })
+					Pieces.ground(self.look, at, math.min(R * 0.8, self.H * 0.36), { t0 = t0, tall = 0.5, n = 0.6 })
 				end
 				if spikes then
 					Pieces.spikes(self.look, at, math.min(R, self.H * 0.42), spikes, { t0 = t0 + 0.05 })
@@ -406,6 +779,14 @@ function Stage:fx(name: string, ...: any): any
 			if not ok then
 				warn("[BossSet] blow: " .. tostring(why))
 			end
+			return nil
+		end
+		if name == "ground" then
+			-- (the same for a floor broken on its own: low, and fewer)
+			local at, R, o = ...
+			local own = table.clone(o or {})
+			own.tall, own.n = own.tall or 0.5, own.n or 0.6
+			pcall(Pieces.ground, self.look, at, R, own)
 			return nil
 		end
 		local ok, r = pcall(Pieces[name], self.look, ...)
@@ -418,6 +799,12 @@ function Stage:fx(name: string, ...: any): any
 end
 function Stage:sound(name: string, at: Vector3?, o: any?)
 	self.api.sound(name, at or self.foot, o or { rank = self.info.rank })
+end
+-- the floor cracks: light in the seams, its own stone broken up
+function Stage:cracks(at: Vector3, color: Color3, reach: number, n: number)
+	if self.api.cracks then
+		pcall(self.api.cracks, self.S.folder, at, color, math.clamp(reach, 8, 110), if self.low then math.ceil(n * 0.4) else n)
+	end
 end
 function Stage:shake(k: number)
 	self.api.call("CombatFx", "shake", k)
@@ -471,8 +858,10 @@ end
 -- k for all of them; or f(light: { at, far }, i, n) -> k for each
 function Stage:lights(k: any)
 	local list = theirs(self)
+	self.said = true
+	self.lit01 = if type(k) == "number" then k else 1
 	for i, e in list do
-		local x = if type(k) == "function" then k(e, i, #list) else k
+		local x = (if type(k) == "function" then k(e, i, #list) else k) * (self.dim or 1)
 		pcall(function()
 			e.l.Brightness = e.b * x
 		end)
@@ -490,9 +879,17 @@ function Stage:joint(name: string): any
 end
 -- where its head (or a hand) is right now
 function Stage:where(name: string): Vector3
-	local j = self:joint(name) or self:joint("Head") or self:joint("Body") or self:joint("Torso")
-	local p = j and j.Part1
-	return if p then p.CFrame.Position else self:p(0, 0, 0.85)
+	self.seenAt = self.seenAt or {}
+	-- (gone in the middle of it: where it was)
+	local ok, at = pcall(function()
+		local j = self:joint(name) or self:joint("Head") or self:joint("Body") or self:joint("Torso")
+		local p = j and j.Part1
+		return if p then p.CFrame.Position + (self.lifted or Vector3.zero) else self:p(0, 0, 0.85)
+	end)
+	if ok then
+		self.seenAt[name] = at
+	end
+	return self.seenAt[name] or self.foot + UP * (self.H * 0.85)
 end
 local function eyesOf(self: any): { any }
 	if self.eyeParts then
@@ -581,6 +978,136 @@ function Stage:unstone(k: number, each: ((Vector3, number) -> ())?)
 	self.was = left
 end
 
+-- IT COMES APART: a pose that is all of it in a heap on the floor, in its own pieces (its own arms, legs
+-- and head, not stones thrown in for them), head to the front. nil: a body with nothing to come apart.
+function Stage:apart(front: Vector3?): { [string]: CFrame }?
+	local ahead = flat(front or self.front) or self.front
+	local list: { any }, set: { [string]: CFrame } = {}, {}
+	for _, j in self.model:GetDescendants() do
+		if j:IsA("Motor6D") and string.sub(j.Name, -5) == "Joint" and j.Part0 and j.Part1 then
+			table.insert(list, { j = j, name = string.sub(j.Name, 1, -6), done = false })
+		end
+	end
+	if #list < 4 then
+		return nil
+	end
+	local goals: { any } = { { self.root, self.root.CFrame } }
+	local function goalOf(part: any): CFrame?
+		for _, g in goals do
+			if g[1] == part then
+				return g[2]
+			end
+		end
+		return nil
+	end
+	local r, H = self.rng, self.H
+	for _ = 1, 8 do
+		local moved = false
+		for _, e in list do
+			local base = if e.done then nil else goalOf(e.j.Part0)
+			if base then
+				e.done, moved = true, true
+				local part = e.j.Part1
+				local size = part.Size
+				local head = string.find(e.name, "^Head") ~= nil
+				local core = e.name == "Torso" or e.name == "Body" or e.name == "Abdomen"
+				local limb = false
+				for _, w in { "^Arm", "^Leg", "^Wing", "^Fore", "^Shin" } do
+					limb = limb or string.find(e.name, w) ~= nil
+				end
+				local goal: CFrame
+				if (head or core or limb) and size.Magnitude > H * 0.1 then
+					local off = (part.CFrame.Position - self.foot) * V(1, 0, 1)
+					local face = self.root.CFrame.Rotation * A(0, r:NextNumber(-0.7, 0.7), 0)
+					if core then
+						goal = F(self.foot + off * 0.6 + UP * (size.Y * 0.42)) * face * A(math.rad(16), 0, math.rad(r:NextNumber(-14, 14)))
+					elseif head then
+						goal = F(self.foot + ahead * (self.R * 0.75 + size.Z * 0.6) + ahead:Cross(UP) * (self.R * 0.3) + UP * (size.X * 0.45)) * face * A(0, 0, math.rad(38))
+					else
+						local far = if off.Magnitude > 0.2 then off.Unit else self.side
+						local at = self.foot + off * 1.2 + far * (self.R * r:NextNumber(0.15, 0.4)) + ahead * (self.R * r:NextNumber(-0.2, 0.45))
+						goal = F(at + UP * math.max(math.min(size.X, size.Y, size.Z) * 0.5, 0.2)) * face * A(math.rad(if size.Y >= size.Z then r:NextNumber(78, 100) else r:NextNumber(-12, 12)), 0, 0)
+					end
+				else
+					goal = base * e.j.C0 * e.j.C1:Inverse()
+				end
+				table.insert(goals, { part, goal })
+				set[e.name] = e.j.C0:Inverse() * base:Inverse() * goal * e.j.C1
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	return set
+end
+
+-- IT GOES OUT AS LIGHT: its own colour comes up through it (a Highlight), white at the last, and then all
+-- of it goes at once, in a burst. (It used to go piece by piece, and its boots stood there without it)
+function Stage:burn(t0: number, t1: number)
+	local H = self.H
+	local tone = (self.info.glow or self.hue) :: Color3
+	local white = Color3.new(1, 1, 1)
+	local gone = t1 - 0.12
+	local prev = self.each
+	local mote, burst = 0, false
+	self.each = function(t: number, dt: number)
+		if prev then
+			prev(t, dt)
+		end
+		if t < t0 then
+			return
+		end
+		if not self.glowing then
+			pcall(function()
+				local h = Instance.new("Highlight")
+				h.Name = "Burn"
+				h.FillColor, h.OutlineColor = tone, tone:Lerp(white, 0.5)
+				h.FillTransparency, h.OutlineTransparency = 1, 1
+				h.DepthMode = Enum.HighlightDepthMode.Occluded
+				h.Adornee = self.model
+				h.Parent = self.S.folder or self.model
+				self.glowing = h
+			end)
+		end
+		local k = math.clamp((t - t0) / math.max(0.05, gone - t0), 0, 1)
+		local h = self.glowing
+		if h then
+			h.FillTransparency = 1 - k * k
+			h.OutlineTransparency = 1 - math.min(1, k * 2)
+			h.FillColor = tone:Lerp(white, k * k * 0.85)
+			if t >= t1 then
+				h.Enabled = false
+			end
+		end
+		mote += dt
+		if k < 1 and mote > (if self.low then 0.16 else 0.05) then
+			mote = 0
+			self:shards(self:p(0, 0, 0.1 + 0.8 * self.rng:NextNumber()), 2, H * 0.022, tone, Enum.Material.Neon, UP * (H * 0.9), self.R * 0.7, { g = -H * 0.8, wild = 4 })
+		end
+		if t >= gone then
+			local out = 1 - math.clamp((t - gone) / (t1 - gone), 0, 1)
+			self:hide(function()
+				return out
+			end)
+			if not burst then
+				burst = true
+				self.flare = 1
+				local at = self:where("Torso")
+				at = V(at.X, math.max(at.Y, self.floor + H * 0.12), at.Z)
+				self:fx("ring", self.foot, H * 1.1)
+				self:fx("sparks", at, H * 0.7)
+				self:fx("shafts", V(at.X, self.floor, at.Z), H * 0.8)
+				self:shards(at, 22, H * 0.035, tone:Lerp(white, 0.4), Enum.Material.Neon, UP * (H * 1.1), self.R * 0.8, { g = -H * 0.4, wild = H * 0.7 })
+				self:sound("boss.debris", self.foot)
+				self:sound("holy.chime", self.foot, { rank = 1, volume = 0.5 })
+				self:shake(0.35)
+			end
+		end
+	end
+	return self
+end
+
 -- ── the end ─────────────────────────────────────────────────────────────────────────────
 -- everything put back, at once (also when it is skipped, or you fell, or the boss is gone)
 function Stage:over()
@@ -596,6 +1123,23 @@ function Stage:over()
 			self:hide(nil)
 		end
 	end)
+	for _, q in self.brands or {} do
+		pcall(function()
+			q.LocalTransparencyModifier = 0
+		end)
+	end
+	for _, e in self.own or {} do
+		if e.low then
+			pcall(function()
+				e.l.Brightness = e.b
+			end)
+		end
+	end
+	for _, w in self.inWay or {} do
+		pcall(function()
+			w[1].LocalTransparencyModifier = w[2]
+		end)
+	end
 	for _, q in self.orbits or {} do
 		pcall(function()
 			q.LocalTransparencyModifier = 0
@@ -607,7 +1151,15 @@ function Stage:over()
 		end)
 	end
 	if self.lit then
+		self.dim = 1
 		self:lights(1)
+	end
+	for _, a in self.cast do
+		pcall(a.destroy, a)
+	end
+	self.cast = {}
+	if self.glowing then
+		pcall(self.glowing.Destroy, self.glowing)
 	end
 	self:hush()
 	-- (what was still in the air when it was skipped goes with it)
@@ -624,12 +1176,66 @@ function Stage:over()
 		Dance.unstage(self.model, self.state)
 	end
 end
--- ITS NAME, AND THE CAMERA GOES HOME. The last look at it is up with its name from `t`; when the
--- shots are done the lens flies back over your shoulder to where your own camera stands, still on
--- the boss: when it's yours again nothing has jumped (client/Cinematics handBack).
+-- HOW EVERY ONE ENDS. At `t` it roars, and the lens is at its face, from the side where nothing of its own
+-- is in the way; then all of it, off to one side of the picture, and its name beside it; then the lens flies
+-- back over your shoulder to where your own camera stands, still on the boss: when it's yours again nothing
+-- has jumped (client/Cinematics handBack). Whatever shot was running at `t` is cut there. o.plain: only the
+-- name and the way home (client/LastBlow); o.face, o.name, o.back: the seconds each takes (0: without it)
 function Stage:finish(t: number, o: any?)
-	local S, api = self.S, self.api
-	self.P:at(t, function()
+	local S, api, P = self.S, self.api, self.P
+	o = o or {}
+	local named = t
+	if not o.plain then
+		-- (the shot that was running is cut at the roar)
+		while #P.shots > 0 and P.shots[#P.shots].t0 >= t - 0.05 do
+			P.length -= P.shots[#P.shots].dur
+			table.remove(P.shots)
+		end
+		local last = P.shots[#P.shots]
+		if last then
+			local cut = math.max(0.05, t - last.t0)
+			if cut < last.dur then
+				local move, share = last.move, cut / last.dur
+				last.move = function(k: number)
+					return move(k * share)
+				end
+				if last.fov and last.fov[2] then
+					last.fov = { last.fov[1], last.fov[1] + (last.fov[2] - last.fov[1]) * share }
+				end
+			end
+			P.length += cut - last.dur
+			last.dur = cut
+		end
+		self.t = P.length
+		t = P.length
+		local face, name = o.face or BossSet.FACE, o.name or BossSet.NAME
+		local home = o.back or BossSet.HOME
+		named = t + face
+		local stop = named + name + home
+		local lift = self.info.hover or 0
+		self:pose(t, t + 0.12, BossSet.ROAR, "out")
+		self:pose(named + name * 0.45, named + name * 0.8, BossSet.GLARE, "inOut")
+		self:pose(stop - 0.5, stop - 0.05, {}, "inOut")
+		self:still(t - 0.05, stop - 0.4)
+		self:at(t, function()
+			self.alive01 = true
+			self.flare = 1
+		end)
+		self:at(stop - 0.45, function()
+			self.alive01 = nil
+		end)
+		if face > 0 then
+			self:frame(face, { what = "face", yaw = 26, up = -0.1, fill = 0.7 }, { what = "face", up = -0.07, fill = 0.92 }, { ease = "outExpo", fov = { 40, 36 }, roll = { -5, -2 } })
+		end
+		self:at(named, function()
+			self.flare = 1
+			self:shake(0.45)
+			self:fx("impactFrame", self:p(0, 0, 0.6), { self.model })
+			self:fx("ring", self.foot, self.H * 1.15)
+		end)
+		self:frame(name, { what = "whole", yaw = 32, up = -0.34 - lift / self.H * 0.5, fill = 0.8, off = 0.42 }, { what = "whole", up = -0.3 - lift / self.H * 0.5, fill = 0.88, off = 0.4 }, { ease = "outExpo", fov = { 52, 48 }, roll = { 3, 0 } })
+	end
+	P:at(named, function()
 		api.card(self.info.card)
 		api.call("UiSounds", "play", "bossStart")
 	end)
@@ -638,7 +1244,13 @@ function Stage:finish(t: number, o: any?)
 	local dist = math.clamp((S.cam.Position - focus).Magnitude, 6, 40)
 	local yours = focus - dir * dist + UP * (dist * 0.32)
 	local from, at0, fov0 = self.lastEye, self.lastAt, self.lastFov
-	local back = (o and o.back) or 0.95
+	local back = o.back or BossSet.HOME
+	if o.cut then
+		-- (not flown home: cut to low behind you, and it settles where your camera is)
+		local side = dir:Cross(UP)
+		from, at0, fov0 = focus - dir * (dist * 0.72) + side * (dist * 0.1) + UP * (dist * 0.06), focus + UP * 0.6, S.camFov - 6
+	end
+	self.homeAt = P.length + back * 0.35
 	local way = yours - from
 	local free = api.probe(from, way, way.Magnitude, self.P.ignore) >= way.Magnitude - 0.5
 	if free then
@@ -652,6 +1264,7 @@ function Stage:finish(t: number, o: any?)
 		self.P:shot(back, api.MOVES.dolly(shoulder, yours, at0, focus), { ease = "inOut", fov = { 58, S.camFov }, focus = focus })
 	end
 	self.t += back
+	self.homeAt = P.length - back * 0.65 + 0.6
 	self.P.handBack = { face = self.foot }
 	self.P.linger = 3
 end

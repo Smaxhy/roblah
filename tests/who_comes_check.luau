@@ -8,7 +8,10 @@
 	  3. your own party still comes, and theirs is the first place
 	  4. a held Gate: its card says who, the fee and what you keep; two of its people stand outside,
 	     its team waits while you are in there and nobody of it follows you in; cleared, it closes
-	  5. a story's Gate brings only whom the story brings
+	  5. a guild's own hall and its streets: its people with their weapons, one training, some walking,
+	     what it hunts on the walls; the way to a Gate it holds; its master takes your application or
+	     says your next step; two or three of them near its door, inside the street's limit of 120
+	  6. rising in it; friends and rivals
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -182,6 +185,16 @@ if inc then
 	inc.auction, inc.unseen = nil, nil
 	Guilds.setOwner(inc, Guilds.byId.crimson_kite)
 	inc.readRank = 3
+	-- (who waits in there, and the boss, are named to your screen while you still walk to the door)
+	do
+		local ch = P[1].Character
+		ch:PivotTo(require("@lune/roblox").CFrame.new(inc.pos.X + 60, inc.pos.Y + 3, inc.pos.Z))
+		gates.ahead()
+		local list = string.split(P[1]:GetAttribute("GateKinds") or "", ",")
+		local DT = env.sim.pack.dungeonTypes or Loader.require(env.shared.Games.BitLeveling.DungeonTypes)
+		local boss = inc.dungeon and DT.bossFor(inc.dungeon, inc.rank)
+		check(#list >= 3 and (boss == nil or table.find(list, boss) ~= nil), "sixty studs from its door, the models of who's inside and of its boss are asked for", table.concat(list, ",") .. " boss " .. tostring(boss))
+	end
 	local card, bring = gates.gateCard(life, inc)
 	check(card.holder and card.holder.short == "Crimson Kite" and card.holder.logo ~= nil and card.fee and card.keep, "its card says who holds it, the fee and what you keep", card.fee)
 	check(bring and #bring.list >= 2 and #bring.now == 0, "and who of your own guild could come: nobody picked")
@@ -263,6 +276,46 @@ do
 		end
 	end
 	check(close == 0, "nobody stands in anybody", close)
+	-- (each with their own weapon, and something to do)
+	local bare, struck, walks = {}, false, 0
+	for _, a in inside do
+		local rig = a.Parent.Parent
+		if rig:GetAttribute("WeaponFamily") == nil and rig:GetAttribute("WeaponBase") == nil then
+			table.insert(bare, rig.Name)
+		end
+		walks += if a.Parent.Anchored then 0 else 1
+	end
+	check(#bare == 0, "each of them has a weapon of their own", table.concat(bare, ", "))
+	for _ = 1, 6 do
+		env.advance(1)
+		for _, a in inside do
+			struck = struck or a.Parent.Parent:GetAttribute("ActionPose") ~= nil
+		end
+	end
+	check(struck and walks >= 1, "one of them trains, and somebody is always walking about", walks)
+	local plates = {}
+	for _, d in env.workspace:GetDescendants() do
+		if d.Name == "TrophyPlate" then
+			for _, t in d:GetDescendants() do
+				if t:IsA("TextLabel") then
+					plates[t.Text] = true
+				end
+			end
+		end
+	end
+	local Trophies = Loader.require(shared.Hunter.GuildTrophies)
+	local missing = {}
+	for _, theme in Guilds.byId.ironvale.specialty do
+		if not plates[Trophies.NAMES[theme]] then
+			table.insert(missing, theme)
+		end
+	end
+	for theme in Guilds.THEMES do
+		if not Trophies.NAMES[theme] then
+			table.insert(missing, theme)
+		end
+	end
+	check(#missing == 0, "what the guild hunts is on its walls (and there is a piece for every kind)", table.concat(missing, ", "))
 	life.gd.hallYear = nil
 	life.gd.met = life.gd.met or {}
 	life.gd.met[list[5].name] = nil
@@ -272,6 +325,158 @@ do
 	local _, rep2 = Guilds.greet(env.sim, life, Guilds.byId.ironvale, list[6])
 	check(rep2 == nil and #life.relations == rels + 1, "one new face a year")
 	check(select(2, Guilds.greet(env.sim, life, Guilds.byId.skyforge, People.members(Guilds.byId.skyforge)[2])) == nil, "another guild's people only talk")
+end
+print("5b. what they tell you, and what their master does for you")
+do
+	local iron = Guilds.byId.ironvale
+	local list = People.members(iron)
+	-- (more than a line each: everybody of every guild says several things, none of them the same for all)
+	local lines, short = {}, {}
+	for _, m in list do
+		local own = {}
+		for n = 1, 6 do
+			local said = Guilds.greet(env.sim, life, Guilds.byId.skyforge, m, { n = n })
+			own[said] = true
+			lines[said] = true
+		end
+		local k = 0
+		for _ in own do
+			k += 1
+		end
+		if m.part ~= "master" and k < 4 then
+			table.insert(short, m.name .. " " .. k)
+		end
+	end
+	local total = 0
+	for _ in lines do
+		total += 1
+	end
+	check(#short == 0 and total >= #list * 2, string.format("each of them has their own few things to say (%d lines from %d people)", total, #list), table.concat(short, ", "))
+	-- the way to a Gate they hold
+	local gates = S.HunterLive.gates
+	local inc = nil
+	for _ = 1, 12 do
+		if S.HunterLive.admin.open({ rank = 3 }, nil, "a test").ok then
+			inc = S.HunterLive.incidents[#S.HunterLive.incidents]
+			if not inc.unseen then
+				break
+			end
+		end
+	end
+	gates.step()
+	inc.owner, inc.ownerName, inc.ownerShort, inc.auction = "ironvale", iron.name, iron.short, nil
+	inc.readRank = 6
+	check(gates.held("ironvale") == inc, "the hall knows which Gate the guild holds now")
+	local post = nil
+	for _, d in env.workspace:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d.Name == "GuildTalk" and d.Parent.Parent:GetAttribute("Guild") == "ironvale" then
+			local m = People.members(iron)
+			for _, who in m do
+				if who.name == d.ObjectText and who.part == "officer" then
+					post = post or d
+				end
+			end
+		end
+	end
+	local before = #env.serverLog.one
+	life.gd.met[post.ObjectText] = true
+	life.gd.hallYear = life.year
+	P[1].Character:PivotTo(roblox.CFrame.new(post.Parent.Position + V3.new(0, 0, 4)))
+	post.Triggered:Fire(P[1])
+	local way = nil
+	for i = before + 1, #env.serverLog.one do
+		local e = env.serverLog.one[i]
+		way = way or (e.player == P[1] and type(e.data) == "table" and e.data.way)
+	end
+	local said = post.Parent:FindFirstChild("Said")
+	check(said ~= nil and string.find(said:FindFirstChildOfClass("TextLabel").Text, "We hold the S-rank Gate at", 1, true) ~= nil, "whoever stands by the door tells you about it", said and said:FindFirstChildOfClass("TextLabel").Text)
+	check(way and way.name == "Gate " .. inc.id and math.abs(way.at[1] - (inc.ground or inc.pos).X) < 1, "and the way there is on your screen", way and way.name)
+	-- the master: told first, done when you ask again
+	life.gd.guild, life.gd.app, life.career = nil, nil, nil
+	life.gd.applied = {}
+	life.actionsLeft, life.age = 3, 24
+	local boss = People.members(iron)[1]
+	local open = nil
+	for _, g in Guilds.list do
+		if not open and People.turf(g) and Guilds.canApply(env.sim, life, g.id) then
+			open = g
+		end
+	end
+	check(open ~= nil, "a guild that would take them")
+	if open then
+		local head = People.members(open)[1]
+		local s1, r1, k1 = Guilds.greet(env.sim, life, open, head, { n = 1 })
+		check(r1 == nil and k1 == "ask" and life.actionsLeft == 3 and string.find(s1, "again", 1, true) ~= nil, "its master says you may ask, and nothing is spent yet", s1)
+		local s2, r2, k2 = Guilds.greet(env.sim, life, open, head, { n = 2, again = true })
+		check(r2 ~= nil and k2 == "done" and life.actionsLeft == 2 and life.gd.app and life.gd.app.id == open.id, "ask again: your application is in, the same as from its page", s2)
+		life.pending, life.queue, life.gd.app = nil, {}, nil
+	end
+	life.age = 15
+	local s3, r3, k3 = Guilds.greet(env.sim, life, iron, boss, { n = 1, again = true })
+	check(r3 == nil and k3 == nil and string.find(s3, "17", 1, true) ~= nil, "too young: the master says what it takes", s3)
+	life.age = 24
+	life.gd.guild = "ironvale"
+	life.career = { id = "guild_hunter", rank = 1, years = 1, rankYears = 1 }
+	life.gd.favour, life.gd.rose = 5, nil
+	local s4, r4 = Guilds.greet(env.sim, life, iron, boss, { n = 1 })
+	check(r4 == nil and string.find(s4, "Next for you", 1, true) ~= nil and string.find(s4, "favour", 1, true) ~= nil, "in your own guild: your next step, and what it needs", s4)
+	life.gd.favour = 40
+	local s5, _, k5 = Guilds.greet(env.sim, life, iron, boss, { n = 2 })
+	local s6, r6 = Guilds.greet(env.sim, life, iron, boss, { n = 3, again = true })
+	check(k5 == "ask" and r6 ~= nil and life.career.rank == 2, "earned it: yours when you ask again", s5 .. " / " .. s6)
+	inc.outcome, inc.resolved, inc.closing = "cleared", true, true
+end
+print("5c. on their own streets")
+do
+	local Npcs = S.HunterLive.npcs
+	local gates = S.HunterLive.gates
+	S.leaveResidence(P[1])
+	local at = S.guildDoors.spots.ironvale
+	P[1].Character:PivotTo(roblox.CFrame.new(at + V3.new(0, 3, 200)))
+	for i = 2, 3 do
+		P[i].Character:PivotTo(roblox.CFrame.new(at + V3.new(0, 3, 205)))
+	end
+	for _ = 1, 24 do
+		env.advance(0.5)
+		gates.step()
+	end
+	local list = gates.street.here.ironvale
+	local names, wrong = {}, 0
+	for _, m in People.members(Guilds.byId.ironvale) do
+		names[m.name] = m
+	end
+	for _, c in list do
+		local m = names[c.model.Name]
+		wrong += if m and m.part ~= "master" and c.model:GetAttribute("GuildLogo") and (c.model.PrimaryPart.Position - at).Magnitude < 130 then 0 else 1
+	end
+	check(#list == gates.street.want(Guilds.byId.ironvale) and wrong == 0, string.format("%d of its people are near its door", #list), wrong)
+	check(#Npcs.civilians <= Npcs.MAX_CIVILIANS, "all of them inside the street's own limit", #Npcs.civilians)
+	local crowd = 0
+	for _, c in list do
+		crowd += if c.model:GetAttribute("Rank") == nil and c.model:FindFirstChildWhichIsA("ProximityPrompt", true) == nil and c.model:GetAttribute("Kind") == nil then 1 else 0
+	end
+	check(crowd == #list, "nothing on them that would keep them drawn far off (what client/Graphics.isCrowd asks)", crowd)
+	-- one of them is wanted at a Gate: off the street
+	local Folk = Loader.require(env.server.HunterLive.GuildFolk)
+	local c = list[1]
+	local who = Folk.who(Guilds.byId.ironvale, names[c.model.Name])
+	local r = Npcs.responder("hunter", at + V3.new(60, 1, 0), at, who.look, who.class)
+	Folk.sign(r, who)
+	gates.street.step(env.now())
+	check(c.model.Parent == nil and table.find(Npcs.civilians, c) == nil and Folk.busy(who.key), "called to a Gate, they leave the street: nobody is in two places")
+	-- a full street makes room, and is never over its limit
+	Npcs.spawnCivilians(200, S.HunterLive.map and S.HunterLive.map.waypoints or Loader.require(env.server.HunterLive.Map).waypoints)
+	for _ = 1, 10 do
+		gates.street.step(env.now())
+	end
+	check(#Npcs.civilians <= Npcs.MAX_CIVILIANS and #list == gates.street.want(Guilds.byId.ironvale), "a full street makes room for them", #Npcs.civilians .. " " .. #list)
+	-- everybody leaves: they go in
+	for i = 1, 3 do
+		P[i].Character:PivotTo(roblox.CFrame.new(at + V3.new(900, 3, 900)))
+	end
+	gates.street.step(env.now())
+	gates.street.step(env.now())
+	check(#list == 0, "nobody about: they go in", #list)
 end
 print("6. rising in it")
 do

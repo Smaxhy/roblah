@@ -39,6 +39,8 @@
 		GW.peace(war, term, bySide) -> ok, why          a side asks for peace on these terms
 		GW.outcome(war, side, member) -> outcome        what one member of a side gets
 		GW.applyOutcome(life, outcome, season)           onto a life (its record, money, news)
+		GW.prize(tier) -> n                              the money of a won war with a guild of that size
+		GW.against(life, id) -> { w, l, d, last, a, b }?  how this life's wars with that guild went
 		GW.recruitFrom(war, side) -> recruit            the rival Hunter who asks to join the winner
 		GW.roster(life) -> { recruit }                  the NPC Hunters this life's guild has won
 		GW.raidAllies(life, yourRank, hpByRank, room) -> { ally }   the ones who come into a Gate
@@ -320,6 +322,17 @@ function GW.peace(war: any, term: string, bySide: string): (boolean, string?)
 	return true, nil
 end
 
+local PRIZE = { top = 40, major = 24, mid = 12, small = 6 }
+function GW.prize(tier: string?): number
+	return PRIZE[tier or "mid"] or 10
+end
+-- (life.gw.vs[guild id]: kept from the first war after this was written; older wars are only in the totals)
+function GW.against(life: any, id: string): any?
+	local gw = type(life) == "table" and life.gw
+	local v = type(gw) == "table" and type(gw.vs) == "table" and gw.vs[id]
+	return if type(v) == "table" then v else nil
+end
+
 -- what one member of a side gets: { won, draw, season, money, rep, territory, gateRights,
 -- gained, lost, line }
 function GW.outcome(war: any, side: string, member: any?): any
@@ -329,11 +342,14 @@ function GW.outcome(war: any, side: string, member: any?): any
 	local theirs = war.score[other(side)] or 0
 	local rival = if side == "a" then war.b else war.a
 	local tier = rival.guild and rival.guild.tier or "mid"
-	local pay = ({ top = 40, major = 24, mid = 12, small = 6 })[tier] or 10
+	local pay = GW.prize(tier)
 	local o: any = {
 		won = won,
 		draw = draw,
 		rival = rival.name,
+		vs = if rival.kind == "npc" and rival.guild then rival.guild.id else nil,
+		mine = math.floor(mine),
+		theirs = math.floor(theirs),
 		season = math.floor(mine + (if won then 100 else 0)),
 		money = if won then pay elseif draw then math.floor(pay / 4) else 0,
 		rep = if won then 6 elseif draw then 1 else -3,
@@ -384,6 +400,14 @@ function GW.applyOutcome(life: any, o: any, season: any?): any
 		gw.draws = (gw.draws or 0) + 1
 	else
 		gw.losses = (gw.losses or 0) + 1
+	end
+	if o.vs then
+		gw.vs = if type(gw.vs) == "table" then gw.vs else {}
+		local v = if type(gw.vs[o.vs]) == "table" then gw.vs[o.vs] else { w = 0, l = 0, d = 0 }
+		local k = if o.won then "w" elseif o.draw then "d" else "l"
+		v[k] = (v[k] or 0) + 1
+		v.last, v.a, v.b = k, o.mine, o.theirs
+		gw.vs[o.vs] = v
 	end
 	gw.seasons = gw.seasons or {}
 	local key = tostring(s.id)
@@ -562,6 +586,7 @@ function GW.guardPlan(o: any): { any }
 			class = (rec and rec.class) or order[(k - 1) % #order + 1],
 			name = (rec and rec.name) or string.format("%s Guard", tostring(o.name or "Guild")),
 			seed = string.format("guard:%s:%d", tostring(o.name), k),
+			id = rec and rec.id, -- (the same face as in your Gates)
 			recruit = rec ~= nil or nil,
 		})
 	end

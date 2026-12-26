@@ -825,8 +825,8 @@ function HunterLive.start(opts: any?)
     end
 	-- (each step on its own: one that breaks on a message never stops the steps after it)
 	local eventErrors: { [string]: boolean } = {}
-	local function step(name: string, fn: any, arg: any)
-		local ok, err = pcall(fn, arg)
+	local function step(name: string, fn: any, ...: any)
+		local ok, err = pcall(fn, ...)
 		if not ok and not eventErrors[name] then
 			eventErrors[name] = true
 			warn("[BitLeveling] the live city's " .. name .. " failed: " .. tostring(err))
@@ -1457,8 +1457,9 @@ function HunterLive.start(opts: any?)
 	local KEEP = 0.4 -- (seconds a move or a dodge pressed too soon is kept)
 	useAbility = function(slot: string)
 		local ch = player.Character
-		if not ch then
-			return
+		local alive = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not ch or not alive or alive.Health <= 0 then
+			return -- (down: nothing is drawn in, and no button goes dark)
 		end
 		if not ch:GetAttribute("Class") then
 			if (ch:GetAttribute("Rank") or 0) <= 0 then
@@ -1585,6 +1586,12 @@ function HunterLive.start(opts: any?)
 		-- (strings) a blow still drawn back is let go of; one that is coming lands first (a tenth of a
 		-- second at most), then you are away
 		local anim = require(script.Parent.PlayerAnim) :: any
+		-- (stunned: the server would not count it, so it isn't shown, and no charge goes)
+		if string.find(tostring(ch:GetAttribute("Status") or ""), "stun", 1, true) then
+			hud:refuse("dodge")
+			abilitySfx("notReady", "dodge")
+			return
+		end
 		local where, left = anim.phase(ch)
 		-- (none left, or the last one hardly over: kept if it is nearly back, else its button says no)
 		local wait = if where == "strike" then 0 else Dash.wait()
@@ -3626,6 +3633,12 @@ function HunterLive.start(opts: any?)
 			end)
 		end)
 		hud:settle() -- (a new body: nothing of the last one's fight is on the screen)
+		require(script.Parent.AttackBuffer).clear()
+		task.delay(0.8, function()
+			if player.Character == ch and HunterLive.walking then
+				CombatInput.again() -- (the run and the guard, if their keys are still down)
+			end
+		end)
 		local function carried()
 			hud:setBar({ slots = barSlots(), opens = barState.opens })
 		end
@@ -4037,6 +4050,12 @@ function HunterLive.start(opts: any?)
            storyRoute=data.offDuty
            openStories()
        end
+       -- (somebody told you where to go: a guild's own Gate, server/HunterLive/GateAccess)
+       if type(data)=="table" and type(data.way)=="table" and HunterLive.walking then
+           target=data.way.name
+           places={[target]=Vector3.new(data.way.at[1],data.way.at[2],data.way.at[3])}
+           itinerary=nil
+       end
    end)
    local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=14,FontFace = F.display},gui)
    make("UICorner",{CornerRadius=Theme.round(8)},nav)
@@ -4242,7 +4261,7 @@ function HunterLive.start(opts: any?)
      if not HunterLive.walking or dungeon then target=nil index=0 continue end
      local cam=Workspace.CurrentCamera
      local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-     if target and places and places[target] and root and cam then
+     if target and places and places[target] and root and cam and not player.Character:GetAttribute("AtHome") then
       if not itinerary or itinerary.goal~=target or itinerary.places~=places then itinerary=journal.route(places,target,root.Position) end
       local pt,via=places[target],false
       if itinerary then pt,via=journal.nextPoint(itinerary,root.Position) end

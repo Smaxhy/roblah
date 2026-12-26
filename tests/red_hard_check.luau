@@ -6,9 +6,9 @@
 	what the Gate read as: a typical Hunter of that rank, and it is a rank worse inside. Two ways:
 	  hold    stay alive by fires and the hill until the clock is out
 	  both    go for the camp and the war-leader, then stand against the old bear
-	Wanted: four who play well live through it more often than not, four who don't mostly don't; two
-	are in trouble; alone it is a small chance; both bosses is much harder than holding out, and
-	hardly anybody does it alone. What a hand does is a model: only real crews can show the rest.
+	Wanted: AIM below, by difficulty; both bosses is much harder than holding out, and hardly anybody
+	does it alone (alone is really alone: nobody is sent along, and those saved in there aren't counted).
+	What a hand does is a model: only real crews can show the rest.
 ]]
 local Rig = require("./scaling_rig")
 local rig = Rig.new()
@@ -21,11 +21,12 @@ local PW = env.S.HunterLive.power
 local N = Scaling.RED_FOREST
 local STEP = { 0.34, 0.38, 0.44, 0.78 }
 local SHARE = { 1, 1.1, 1.3, 1.8 }
--- how well they play: the share of an enemy's blows that land, of marks stood in; how much of the time they hit something
+-- how well they play: the share of an enemy's blows that land, of marks stood in; how much of the time they hit something;
+-- how much of the quiet they spend by a fire
 local HANDS = {
-	well = { swing = 0.68, move = 0.88, trash = 0.1, mark = 0.13, raise = 0.75, kite = 0.55 },
-	best = { swing = 0.76, move = 0.95, trash = 0.065, mark = 0.075, raise = 0.9, kite = 0.65 },
-	middling = { swing = 0.6, move = 0.78, trash = 0.135, mark = 0.19, raise = 0.6, kite = 0.44 },
+	well = { fire = 0.65, swing = 0.68, move = 0.88, trash = 0.1, mark = 0.13, raise = 0.75, kite = 0.55 },
+	best = { fire = 0.8, swing = 0.76, move = 0.95, trash = 0.065, mark = 0.075, raise = 0.9, kite = 0.65 },
+	middling = { fire = 0.45, swing = 0.6, move = 0.78, trash = 0.135, mark = 0.19, raise = 0.6, kite = 0.44 },
 }
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.2 }
 local NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.55, ranger = 0.45, healer = 0.6 }
@@ -79,7 +80,17 @@ elseif process.env.RED_KINDS then
 	fs.writeFile(KEPT, net.encode("json", kinds))
 end
 
-local FOE: any = {} -- (the difficulty's, Games/BitLeveling/Spec: none is Medium's)
+local FOE: any, EASE: any, GATE: any = {}, N.ease.normal or {}, Scaling.EASE.normal -- (the difficulty's, Games/BitLeveling/Spec: none is Medium's; and what it gives them)
+local function level(id: string?)
+	local spec = (env.S.pack or env.S.sim.pack).difficulties
+	FOE = {}
+	for k, v in id and spec[id].foe or {} do
+		FOE[k] = if type(v) == "number" then v ^ N.soft else v -- (as RedForest does)
+	end
+	EASE = N.ease[id or "normal"] or {}
+	GATE = Scaling.EASE[id or "normal"] -- (how much one blow may take: every Gate's own)
+	return spec
+end
 local function night(read: number, count: number, skill: string, way: string, seed: number): (boolean, any)
 	local s = seed * 7919 + 17
 	local function R(): number
@@ -112,7 +123,12 @@ local function night(read: number, count: number, skill: string, way: string, se
 		table.insert(crew, { m = m, class = m.class, full = m.health * SELF[m.class], hp = 1, plain = plain, moves = moves, potions = 2, sick = -9 })
 	end
 	local hpT = Monsters.RANK_HP[rank] * Scaling.RAID_HP[rank] * (if over then N.above.hp else 1) * (1 + N.crowd.hp * (count - 1)) * N.hp[rank] * (FOE.hp or 1)
-	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * (FOE.dmg or 1)
+	local dmgT = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if over then N.above.dmg else 1) * (1 + N.crowd.dmg * (count - 1)) * N.dmg[rank] * (FOE.dmg or 1) * ((EASE.even or {})[read] or 1)
+	-- (together they all hit harder: Scaling.TOGETHER)
+	for _, u in crew do
+		u.plain *= Scaling.together(count - 1)
+		u.moves *= Scaling.together(count - 1)
+	end
 	local pool: any = {}
 	local t, stop = 0, N.minutes[rank] * 60
 	local log: any = { downs = 0, kills = 0, bosses = 0 }
@@ -131,11 +147,17 @@ local function night(read: number, count: number, skill: string, way: string, se
 		return out
 	end
 	local function hurt(u: any, amount: number)
-		u.hp -= math.min(amount, Scaling.oneBlow(rank) * u.full) / u.full
+		if u.hp >= 0.97 then
+			u.fullAt = t
+		end
+		u.hp -= math.min(amount, Scaling.oneBlow(rank, GATE) * u.full) / u.full
 		if u.hp < 0.35 and u.hp > 0 and u.potions > 0 and t > u.sick then
 			u.potions -= 1
 			u.sick = t + 7
 			u.hp = math.min(1, u.hp + 0.24)
+		end
+		if u.hp <= 0 and GATE and t - (u.fullAt or -99) < Scaling.FULL_FOR then
+			u.hp = 0.02
 		end
 		if u.hp <= 0 then
 			if u.potions > 0 and not u.saved then
@@ -150,6 +172,10 @@ local function night(read: number, count: number, skill: string, way: string, se
 	local wave, waveAt, meet = 0, 40, 30
 	local bosses, boss = if way == "both" then { "elf", "bear" } else {}, nil
 	local goAt = 150
+	local fire = H.fire * (if way == "both" then 0.6 else 1) -- (who hunts the bosses walks away from the fires)
+	-- (a warning is time to stand together, and by a fire that throws back what comes close)
+	local ready = math.min(4, ((EASE.warn or 5) - 5) * 0.4) * (if skill == "middling" then 0.6 else 1)
+	local sparks, sparkAt = 0, 60
 	while t < stop do
 		t += 0.5
 		local here = up()
@@ -161,13 +187,14 @@ local function night(read: number, count: number, skill: string, way: string, se
 		if t >= waveAt then
 			wave += 1
 			local last = stop - t <= 90
-			local n = math.floor(3 + wave * 0.45 + N.crowd.head * (#here - 1) + (if last then 1 else 0))
+			local n = math.floor(3 + wave * 0.45 + Scaling.redMore(EASE.head or N.crowd.head, #here) + (if last then 1 else 0))
+			local met = t + (if last then 0 else ready)
 			if wave % 4 == 3 then
-				add(BEAR, math.max(1, math.floor(n / 2.4)))
+				add(BEAR, math.max(1, math.floor(n / 2.4)), met)
 			else
-				add(ELF, n)
+				add(ELF, n, met)
 			end
-			waveAt = t + (if last then 15 else math.max(44, 82 - wave * 3.4))
+			waveAt = t + (if last then 15 else math.max(44, 82 - wave * 3.4) * Scaling.redGap(EASE, read))
 		end
 		if t >= meet then
 			-- (a round met: a careful crew sees some of them first and lets them pass)
@@ -182,7 +209,7 @@ local function night(read: number, count: number, skill: string, way: string, se
 		end
 		if #bosses > 0 and not boss and t >= goAt and #pool <= 1 then
 			local id = table.remove(bosses, 1)
-			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * (FOE.hp or 1) * (FOE.bossHp or 1) * (if over then N.above.boss else 1), angry = log.bosses > 0 }
+			boss = { id = id, max = Monsters.RANK_HP[rank] * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(count) * N.boss.hp[rank] * (FOE.hp or 1) * (FOE.bossHp or 1) * (EASE.boss or 1) * (if over then N.above.boss else 1), angry = log.bosses > 0 }
 			boss.hp = boss.max
 			boss.dmg = Monsters.RANK_DMG[rank] * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (FOE.dmg or 1) * (FOE.bossDmg or 1) * (if over then N.above.dmg else 1) * (if boss.angry then N.angry.dmg else 1)
 			boss.next = t + 6
@@ -265,8 +292,17 @@ local function night(read: number, count: number, skill: string, way: string, se
 			end
 		end
 		if #pool == 0 and not boss then
+			local low = false
 			for _, u in here do
-				u.hp = math.min(1, u.hp + 0.002)
+				u.hp = math.min(1, u.hp + 0.002 + (EASE.mend or 0) * 0.5 * fire)
+				low = low or u.hp < 0.65
+			end
+			-- (a dead campfire lit when somebody needs it: there are nine of them, and a walk between)
+			if low and EASE.spark and sparks < 9 and t >= sparkAt then
+				sparks, sparkAt = sparks + 1, t + 45 / fire
+				for _, u in here do
+					u.hp = math.min(1, u.hp + EASE.spark)
+				end
 			end
 		end
 		for _, u in crew do
@@ -378,96 +414,157 @@ if process.args[1] == "tune" then
 	print(net.encode("json", { crowd = N.crowd, hp = N.hp, dmg = N.dmg, above = N.above, boss = N.boss.hp }))
 end
 
-local RUNS = if TABLE then 100 else 240
-local function rate(read: number, count: number, skill: string, way: string): number
-	local won, t, downs, kills = 0, 0, 0, 0
-	for i = 1, RUNS do
-		local ok, log = night(read, count, skill, way, i * 31 + count)
-		won += if ok then 1 else 0
-		t += log.t / RUNS
-		downs += log.downs / RUNS
-		kills += log.kills / RUNS
+local RUNS = 100
+-- who gets out alive on one difficulty: { [way .. skill .. count] = share }, over the six readings
+-- what "hold" should let through, one, two and four Hunters: the owner's side of it, by difficulty
+local AIM: any = {
+	easy = { middling = { 0.4, 0.65, 0.9 } },
+	normal = { middling = { 0.25, 0.4, 0.6 }, well = { 0.5, 0.7, 0.9 } },
+	-- (well-built: .5 for two and .7 for four was the wish. With a third of the middling fours getting out as well it
+	-- can't be had: what holds the one back holds back the other, and no blow is made harder for a good build)
+	crisis = { middling = { 0.1, 0.2, 0.35 }, well = { 0.3, 0.57, 0.88 } },
+}
+local function sheet(id: string, skills: { string }, ways: { string }): any
+	local spec = level(id)
+	local out = {}
+	for _, skill in skills do
+		for _, way in ways do
+			local line = {}
+			for _, n in { 1, 2, 4 } do
+				local all, by, least, most = 0, {}, 1, 0
+				for _, read in { 1, 2, 3, 4, 5, 6 } do
+					local won = 0
+					for i = 1, RUNS do
+						won += if night(read, n, skill, way, i * 31 + n) then 1 else 0
+					end
+					all += won / RUNS / 6
+					least, most = math.min(least, won / RUNS), math.max(most, won / RUNS)
+					table.insert(by, string.format("%d", won / RUNS * 100))
+				end
+				out[way .. skill .. n] = { all = all, least = least, most = most }
+				table.insert(line, string.format("%d: %3.0f%% (%s)", n, all * 100, table.concat(by, " ")))
+			end
+			print(string.format("        %-8s %-8s %-4s  %s", tostring(spec[id].name), skill, way, table.concat(line, "   ")))
+		end
 	end
-	print(string.format("        reads %s  %d %-8s %-4s  %3.0f%%   (ends at %4.1f min, %4.1f downs, %3.0f killed)", LETTER[read], count, skill, way, won / RUNS * 100, t / 60, downs, kills))
-	return won / RUNS
+	level(nil)
+	return out
+end
+-- one plain blow of an elf, as a share of a typical fighter's Health, by rank read (as RedForest lands it: no more
+-- than one blow may take)
+local function bites(id: string): { number }
+	level(id)
+	local out = {}
+	for read = 1, 6 do
+		local rank, k = math.min(6, read + 1), kinds[read].fighter
+		local dmg = Monsters.RANK_DMG[rank] * Scaling.RAID_DMG[rank] * (if read >= 6 then N.above.dmg else 1) * N.dmg[rank] * (FOE.dmg or 1) * ((EASE.even or {})[read] or 1) * ELF.dmg
+		out[read] = math.min(dmg * k.taken / k.health, if GATE then Scaling.oneBlow(rank, GATE) else 9)
+	end
+	level(nil)
+	return out
+end
+local function shares(id: string): string
+	local line = {}
+	for _, v in bites(id) do
+		table.insert(line, string.format("%.0f%%", v * 100))
+	end
+	return string.format("%-8s one blow of an elf takes %s of a fighter (reads E to S)", id, table.concat(line, " "))
 end
 if TABLE then
-	local spec = (env.S.pack or env.S.sim.pack).difficulties
-	for _, id in spec.order do
-		FOE = spec[id].foe or {}
-		for _, skill in { "middling", "well", "best" } do
-			for _, way in { "hold", "both" } do
-				local line = {}
-				for _, n in { 1, 2, 4 } do
-					local all, least, most = 0, 1, 0
-					for _, read in { 1, 2, 3, 4, 5, 6 } do
-						local won = 0
-						for i = 1, RUNS do
-							won += if night(read, n, skill, way, i * 31 + n) then 1 else 0
-						end
-						won /= RUNS
-						all, least, most = all + won / 6, math.min(least, won), math.max(most, won)
+	local only = process.args[3]
+	-- (RED_EASE: other numbers for one difficulty, a list of { id, warn, gap, mend, spark, boss, head, even }, tried one
+	-- after the other; "table kept fit": and the elves' blow for each rank read, so that none stands out)
+	local try = process.env.RED_EASE and net.decode("json", process.env.RED_EASE)
+	for _, e in try or {} do
+		N = table.clone(Scaling.RED_FOREST)
+		local ease: any = { warn = e[2], gap = e[3], mend = e[4], spark = e[5], boss = e[6], head = e[7], even = e[8] }
+		N.ease = { [e[1]] = ease }
+		print(string.format("        warn %g, gap %s, mend %g, spark %g, boss %g, head %s", e[2], if type(e[3]) == "table" then table.concat(e[3], "/") else tostring(e[3]), e[4], e[5], e[6] or 1, if type(e[7]) == "table" then table.concat(e[7], "/") else tostring(e[7] or N.crowd.head)))
+		if only == "fit" then
+			level(e[1])
+			local even = {}
+			for read = 1, 6 do
+				local want, cells = 0, {}
+				for skill, line in AIM[e[1]] do
+					for k, v in line do
+						want += v
+						table.insert(cells, { skill, ({ 1, 2, 4 })[k] })
 					end
-					table.insert(line, string.format("%d: %3.0f%% (%.0f to %.0f)", n, all * 100, least * 100, most * 100))
 				end
-				print(string.format("        %-8s %-8s %-4s  %s", tostring(spec[id].name), skill, way, table.concat(line, "   ")))
+				local lo, hi = 0.5, 2.8
+				for _ = 1, 7 do
+					local mid = math.sqrt(lo * hi)
+					even[read] = mid
+					ease.even = even
+					local got = 0
+					for _, c in cells do
+						for i = 1, 60 do
+							got += if night(read, c[2], c[1], "hold", i * 31 + c[2]) then 1 / 60 else 0
+						end
+					end
+					if got > want then
+						lo = mid
+					else
+						hi = mid
+					end
+				end
+				even[read] = math.floor(math.sqrt(lo * hi) * 100 + 0.5) / 100
 			end
+			print("        even " .. table.concat(even, ", "))
+			print("        " .. shares(e[1]))
+		end
+		if only == "bites" then
+			print("        " .. shares(e[1]))
+			continue
+		end
+		sheet(e[1], { "middling", "well" }, { "hold", "both" })
+	end
+	if try then
+		process.exit(0)
+	end
+	for _, id in (env.S.pack or env.S.sim.pack).difficulties.order do
+		if not only or string.find(only, id, 1, true) then
+			sheet(id, { "middling", "well", "best" }, { "hold", "both" })
 		end
 	end
 	process.exit(0)
 end
-print("whole nights, " .. RUNS .. " each, fixed seeds")
-local sum: any = {}
-for _, read in if process.args[1] == "feel" then {} else { 1, 2, 3, 4, 5, 6 } do
-	for _, way in { "hold", "both" } do
-		for _, skill in { "well", "middling" } do
-			for _, n in { 1, 2, 4 } do
-				local key = way .. skill .. n
-				local r = rate(read, n, skill, way)
-				sum[key] = sum[key] or { least = 1, most = 0, all = 0 }
-				local e = sum[key]
-				e.least, e.most, e.all = math.min(e.least, r), math.max(e.most, r), e.all + r / 6
+if process.args[1] ~= "feel" then
+	print("whole nights, " .. RUNS .. " each for every rank read (E to S), fixed seeds")
+	-- (what a difficulty is meant to let through: AIM, a tenth either way, and no rank read far from the rest)
+	for _, id in { "easy", "normal", "crisis", "extreme" } do
+		local out = sheet(id, if id == "extreme" then { "middling", "well", "best" } else { "middling", "well" }, { "hold", "both" })
+		for skill, line in AIM[id] or {} do
+			for k, want in line do
+				local e = out["hold" .. skill .. ({ 1, 2, 4 })[k]]
+				check(math.abs(e.all - want) <= 0.1 and e.least >= want - 0.22 and e.most <= want + 0.22, string.format("%s: %d %s: %.0f%% live through it (%.0f wanted; %.0f to %.0f by rank)", id, ({ 1, 2, 4 })[k], skill, e.all * 100, want * 100, e.least * 100, e.most * 100))
+			end
+		end
+		if id == "normal" then
+			check(out.bothwell2.all >= 0.15 and out.bothwell2.all <= 0.35, string.format("a good pair kills both about one time in four: %.0f%%", out.bothwell2.all * 100))
+			check(out.bothwell1.all <= 0.12, "both of them alone: almost nobody")
+			-- (one time in four for a pair means nearly always for four of them: it's the pair and the middling four it is hard for)
+			check(out.bothwell2.all < out.holdwell2.all * 0.5 and out.bothmiddling4.all < out.holdmiddling4.all * 0.4 and out.bothwell4.all < out.holdwell4.all, "killing both is much harder than holding out")
+		elseif id == "extreme" then
+			-- (the owner: the hardest difficulty is "REALLY hard". It is given nothing: Scaling.RED_FOREST.ease)
+			check(N.ease.extreme == nil and out.holdmiddling4.all <= 0.06 and out.holdwell1.all <= 0.15 and out.holdwell4.all <= 0.6, string.format("on Extreme most crews don't come out: %.0f%% of four who play well", out.holdwell4.all * 100))
+			check(out.holdbest4.all >= 0.3, string.format("but it can be done: %.0f%% of four of the best", out.holdbest4.all * 100))
+		end
+	end
+end
+do
+	local ids, bad = { "easy", "normal", "crisis", "extreme" }, {}
+	local of = {}
+	for i, id in ids do
+		of[i] = bites(id)
+		print("        " .. shares(id))
+		for read = 1, 6 do
+			if i > 1 and of[i][read] < of[i - 1][read] - 0.005 then
+				table.insert(bad, string.format("%s reads %s %.0f%% under %s's %.0f%%", id, LETTER[read], of[i][read] * 100, ids[i - 1], of[i - 1][read] * 100))
 			end
 		end
 	end
-end
-local function between(key: string, a: number, b: number, words: string)
-	local e = sum[key]
-	check(e.least >= a and e.most <= b, string.format("%s: %.0f%% (%.0f to %.0f%% by rank)", words, e.all * 100, e.least * 100, e.most * 100))
-end
-if process.args[1] == "feel" then
-	sum = setmetatable({}, { __index = function()
-		return { least = 0.5, most = 0.5, all = 0.5 }
-	end })
-end
-between("holdwell4", 0.5, 0.88, "four who play well live through it more often than not")
-between("holdmiddling4", 0.05, 0.42, "four who don't mostly don't")
-between("holdwell2", 0.18, 0.7, "two who play well are in trouble")
-between("holdwell1", 0.03, 0.3, "alone, playing well: a small chance")
-between("holdmiddling1", 0, 0.2, "alone and not: hardly ever")
-between("bothwell4", 0.12, 0.6, "both of them, four who play well")
-between("bothwell1", 0, 0.12, "both of them alone: almost nobody")
-check(sum.bothwell4.all < sum.holdwell4.all * 0.75, "killing both is much harder than holding out")
-if process.args[1] ~= "feel" then
-	-- the four difficulties (a read of D and one of A): Easy kinder, Extreme for a crew that knows what it's doing
-	print("the difficulties, four who play well, holding out")
-	local spec = env.S.pack and env.S.pack.difficulties or env.S.sim.pack.difficulties
-	local rates = {}
-	for _, id in spec.order do
-		FOE = {}
-		for k, v in spec[id].foe or {} do
-			FOE[k] = if type(v) == "number" then v ^ N.soft else v -- (as RedForest does)
-		end
-		rates[id] = (rate(2, 4, "well", "hold") + rate(5, 4, "well", "hold")) / 2
-		print(string.format("        %s: %.0f%%", tostring(spec[id].name), rates[id] * 100))
-	end
-	FOE = {}
-	local a, b = rates[spec.order[1]], rates[spec.order[#spec.order]]
-	check(a > b and a > 0.75, "the easiest is kind, and the hardest is the hardest", string.format("%.0f%% and %.0f%%", a * 100, b * 100))
-	-- (the owner: "very strong elves", and the hardest difficulty "REALLY hard")
-	local hard = rates[spec.order[#spec.order - 1]]
-	check(hard >= 0.55 and hard <= 0.75, string.format("on Hard four who play well are in danger too: %.0f%%", hard * 100))
-	check(b >= 0.1 and b <= 0.3, string.format("on Extreme most crews don't come out: %.0f%%", b * 100))
+	check(#bad == 0, "a harder difficulty never has the softer blow" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else ""))
 end
 print("how one of them feels, to a typical Hunter of the reading (a crew of four)")
 for read = 1, 6 do

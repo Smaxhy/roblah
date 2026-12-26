@@ -341,6 +341,13 @@ end
 -- quick at its root, thinning away at its tip)
 function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, life: number, o: any?)
 	o = o or {}
+	if P.lift then
+		-- (one of client/FxLift's: bolder, and longer in sight. A straight line never past a stud, that would be a
+		-- strip; one that bows and runs out to a point may be broad at its root)
+		local broad = if o.bend and o.bend.Magnitude > 0.05 and min(w0, w1) < 0.6 then 5.5 else 0.95
+		w0, w1 = max(w0, min(if w0 > w1 then broad else 0.95, w0 * P.lift)), max(w1, min(if w1 > w0 then broad else 0.95, w1 * P.lift))
+		life *= P.stay
+	end
 	later(o.t0, function()
 		local l = takeLine(P)
 		if not l then
@@ -1208,7 +1215,7 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 						local far = R * ring[1] * (0.88 + rnd() * 0.24)
 						local size = (0.5 + R * 0.17) * ring[3] * (0.6 + rnd() * 0.8)
 						local wide = clamp(size * (B.narrow or 1) * (0.6 + rnd() * 0.45), 0.35, 1.9)
-						local tall = clamp(size * 1.2 * B.tall * (0.6 + rnd() * 0.75), 0.5, 4.4)
+						local tall = clamp(size * 1.2 * B.tall * (0.6 + rnd() * 0.75), 0.5, 4.4) * (o.tall or 1)
 						local thick = clamp(size * B.thick, 0.22, 2.2)
 						local lean = rad(90 - 62 * B.stand + (rnd() - 0.5) * 24) -- (from upright, outward)
 						local t0 = far / R * 0.16 + rnd() * 0.03
@@ -1672,6 +1679,8 @@ function FxPieces.beam(P: any, a: Vector3, b: Vector3, w: number, o: any?)
 		tube(w * 0.34, WHITE:Lerp(P.hot, 0.2), 0, nil, 0.8)
 		tube(w * 0.62, P.hot, 0.45, nil, 1)
 		tube(w, P.hue, 0.62, nil, 1)
+		-- (where it went stays a moment: a beam gone in a quarter of a second was missed by the eye)
+		line(P, a, b, clamp(w * 0.5, 0.35, 0.95), clamp(w * 0.3, 0.25, 0.7), hold + 0.55, { color = P.hue, color1 = P.hue:Lerp(P.deep, 0.4), tr = 0.15, linger = true, bright = 2.2 })
 		if not P.low then
 			for i = 1, count(P, o.wind or 5, 2) do
 				local a0 = i * 2.1
@@ -1690,6 +1699,11 @@ function FxPieces.wave(P: any, from: Vector3, dir: Vector3, len: number, w: numb
 	local stone, mat = Bl.surface(from)
 	local n = count(P, o.n or clamp(floor(len / 2.6), 4, 14), 4)
 	local speed = o.speed or 70
+	-- (the way it runs, lit along the floor: both its edges)
+	for _, k in { -1, 1 } do
+		local g = onFloor(P, from + d * 1.5 + side * k * w * 0.42, 0.12)
+		line(P, g, g + d * (len - 1.5), 0.5, 0.18, len / speed + 0.5, { t0 = o.t0, grow = true, linger = true, color = P.hue, color1 = P.hot, tr = 0.1, bright = 2.4 })
+	end
 	for i = 1, n do
 		local at = onFloor(P, from + d * len * i / n + side * ((i % 2) * 2 - 1) * w * 0.12, 0)
 		local h = (o.h or 2.2) * (0.6 + 0.6 * i / n)
@@ -1741,6 +1755,8 @@ function FxPieces.airBlade(P: any, from: Vector3, to: Vector3, w: number, o: any
 			p.Transparency = 0.1 + 0.9 * shut
 		end)
 	end
+	-- (and the air it cut, closing behind it)
+	line(P, from, to, min(0.5, w * 0.1), min(0.95, w * 0.22), time + 0.42, { grow = true, linger = true, color = P.hue, color1 = P.hot, tr = 0.2, bright = 2.2 })
 	local s = spr("streak")
 	if s and not P.low then
 		s.burst("streak", from + d * way.Magnitude * 0.5, count(P, 5), { dir = d, spread = 0.12, speed = { 30, 60 }, drag = 4, align = true, aspect = 0.1, size = w * 0.5, lifeRange = { 0.12, 0.24 }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = P.core, bright = lit(1.5) })
@@ -2041,22 +2057,26 @@ end
 function FxPieces.shockwall(P: any, at: Vector3, R: number, o: any?)
 	o = o or {}
 	local g = onFloor(P, at, 0)
-	local n = if P.low then 8 else count(P, o.n or 14, 9)
 	local dur = o.dur or clamp(R / 42, 0.16, 0.5)
 	local h = o.h or (0.6 + P.s * 0.5)
+	-- (single stones, however far it goes: a long wall gets more of them, never wider ones)
+	local wide, thick = clamp(h * 1.5, 1.1, 3.4), clamp(h * 0.6, 0.5, 1.5)
+	local n = if P.low then clamp(floor(2 * pi * R / (wide * 3)), 8, 16) else max(count(P, o.n or 14, 9), clamp(floor(2 * pi * R / (wide * 1.7)), 8, 34))
 	local stone, mat = Bl.surface(at)
 	for i = 1, n do
 		local d = round(i / n * 2 * pi)
 		later(o.t0, function()
 			local life = dur + 0.18
-			part(P, nil, { Name = "Wall", Size = V(1, h, 0.5), CFrame = F(g), Color = stone:Lerp(P.core, o.tint or 0.22), Material = mat, Transparency = 0 }, life, function(p, k)
+			part(P, nil, { Name = "Wall", Size = V(1, h, thick), CFrame = F(g), Color = stone:Lerp(P.core, o.tint or 0.22), Material = mat, Transparency = 0 }, life, function(p, k)
 				local t = k * life
 				local g1 = clamp(t / dur, 0, 1)
 				local r = R * (0.2 + 0.8 * (1 - (1 - g1) ^ 1.8))
 				local sink = clamp((t - dur) / 0.18, 0, 1)
 				local tall = h * (0.55 + 0.45 * sin(min(1, g1 * 1.15) * pi * 0.5)) * (1 - sink)
-				p.Size = V(2 * pi * r / n * 0.86, max(0.05, tall), 0.5)
-				p.CFrame = CFrame.lookAt(g + d * r, g + d * (r + 1)) * A(rad(-22), 0, 0) * F(0, tall / 2, 0)
+				-- (broken ground, no two alike: one leans out, one stands, one is a stump)
+				tall *= 0.72 + 0.28 * sin(i * 2.4)
+				p.Size = V(min(2 * pi * r / n * 0.86, wide * (0.75 + 0.25 * sin(i * 1.7))), max(0.05, tall), min(thick, max(0.05, tall)))
+				p.CFrame = CFrame.lookAt(g + d * (r + sin(i * 4.3) * h * 0.4), g + d * (r + 90)) * A(rad(-26 + 16 * sin(i * 5.1)), sin(i * 3.1) * 0.6, sin(i * 2.9) * 0.3) * F(0, tall * 0.42, 0)
 			end)
 		end)
 	end

@@ -286,11 +286,50 @@ function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
 	end
 end
 
+-- somebody with a name who walks near one place (a guild's people round their hall's door:
+-- server/HunterLive/GuildStreet). One of the street's people in everything else, and of its number
+function Npcs.resident(look: any, at: Vector3, name: string, near: Vector3, reach: number): any?
+	if #Npcs.civilians >= Npcs.MAX_CIVILIANS then
+		return nil
+	end
+	local model = spawnRig(look, at, name, false, false)
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	hum.WalkSpeed = rng:NextNumber(6, 8)
+	hum.MaxHealth, hum.Health = 100, 100
+	-- (they are Hunters: when a Gate breaks they wave the others to a shelter, and nobody leads them out)
+	local c = { model = model, hum = hum, temper = "guide", state = "walk", target = nil, until_ = 0, home = at, wp = nil, near = near, reach = reach, evac = "hunter" }
+	table.insert(Npcs.civilians, c)
+	animate(model, "walk")
+	return c
+end
+-- one of the street's people goes (never while anybody is near enough to see it: the caller's part)
+function Npcs.dismiss(c: any)
+	local i = table.find(Npcs.civilians, c)
+	if i then
+		table.remove(Npcs.civilians, i)
+	end
+	c.model:Destroy()
+end
+
 -- the next point a walking civilian heads for: a neighbour on the walking graph (not straight
 -- back where it came from, unless that's the only way), or anywhere when there's no graph
 local function nextWaypoint(c: any, waypoints: { Vector3 }, links: { { number } }?): number
 	if links and c.wp and links[c.wp] and #links[c.wp] > 0 then
 		local around = links[c.wp]
+		-- (somebody who keeps to one place turns back at the end of it)
+		if c.near then
+			local close, best, gap = {}, nil, math.huge
+			for _, i in around do
+				local d = if waypoints[i] then flatDist(waypoints[i], c.near) else math.huge
+				if d <= c.reach then
+					table.insert(close, i)
+				end
+				if d < gap then
+					best, gap = i, d
+				end
+			end
+			around = if #close > 0 then close else { best or around[1] }
+		end
 		-- (a street that leads into a Gate, or past one too close, isn't taken while it stands)
 		if next(Npcs.dangers) ~= nil then
 			local from = waypoints[c.wp]
@@ -561,7 +600,7 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				c.hum.Health = c.hum.MaxHealth
 				c.state = "walk"
 				-- (no PivotTo offline: the tests' models are moved part by part)
-				c.wp = startPoint(waypoints)
+				c.wp = if c.near then nearestWaypoint(waypoints, c.near) else startPoint(waypoints)
 				c.target = nil
 				local to = CFrame.new(waypoints[c.wp] + Vector3.new(0, 3, 0))
 				if not pcall(function()
@@ -745,8 +784,34 @@ end
 local POLICE_LOOK = { skin = "light", face = "stern", top = "uniform", topColor = "navy", trim = "white", bottom = "slacks", bottomColor = "navy", shoes = "boots", extra = "cap", hair = 0, hairDye = "jet", armor = "vest", armorColor = "navy", weapon = "none" }
 local STAFF_LOOK = { skin = "fair", face = "focused", top = "suit", topColor = "white", trim = "royal", bottom = "slacks", bottomColor = "charcoal", shoes = "dress", extra = "earpiece", hair = 0, hairDye = "dark_brown", armor = "none", weapon = "none" }
 
-function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): any
+-- a weapon somebody of that class would carry, at any rarity (the Journal's legendary arms are one of
+-- a kind: a passing Hunter never carries one)
+local arms: { [string]: { any } } = {}
+local function armFor(class: string?): any
+	local key = class or "any"
+	if arms[key] == nil then
+		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
+		local list = {}
+		for _, w in Weapons.list do
+			if not w.unique and (class == nil or w.class == class) then
+				table.insert(list, w)
+			end
+		end
+		arms[key] = if #list > 0 or class == nil then list else (armFor(nil) and arms.any)
+	end
+	local list = arms[key]
+	return { base = list[rng:NextInteger(1, #list)].id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
+end
+
+-- `look`: who this is (else somebody of the crowd). They carry the weapon they are known with; anybody
+-- else one of their class's. `class`: what a Hunter with no look of their own is.
+function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?, class: string?): any
 	local l, sig = look, nil
+	local item = nil
+	if kind == "hunter" and not (l and l.weapon and l.weapon ~= "none") then
+		class = class or Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id
+		item = armFor(class)
+	end
 	if not l then
 		if kind == "police" then
 			l, sig = crowdLook("police", POLICE_LOOK, { civilian = true, uniform = true })
@@ -755,19 +820,8 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 		elseif kind == "civilian" then
 			l, sig = crowdLook("civ", nil, { civilian = true, crowd = true, mixed = true }) -- (people an island arc brings home)
 		else
-			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true, mixed = true })
+			l, sig = crowdLook("hunter", nil, { class = class, crowd = true, mixed = true })
 		end
-	end
-	-- a Hunter carries a real weapon, of any rarity
-	local item = nil
-	if kind == "hunter" then
-		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons"))
-		local w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
-		-- the Journal's legendary arms are one of a kind: a passing Hunter never carries one
-		while w.unique do
-			w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
-		end
-		item = { base = w.id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
 	end
 	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" elseif kind == "civilian" then "Citizen" else "Association Staff", kind ~= "hunter", item)
 	local root = model.PrimaryPart :: BasePart
@@ -941,6 +995,7 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	-- (its own copy of the numbers: a special scales its blow through def.dmg for a moment)
 	local m = { model = model, hum = hum, rank = def.rank, kind = kind, def = table.clone(def), incident = incidentId, cool = 0, target = nil, home = at }
 	MonsterAI.prepare(m, os.clock())
+	Npcs.footing.fit(m) -- (a wide or a long one: what it bumps into walls with, HunterLive/Footing)
 	table.insert(Npcs.monsters, m)
 	return m
 end
@@ -1058,6 +1113,8 @@ end
 
 -- the one context MonsterAI works with (one object: what's in flight reads its clock)
 local Nav=require(script.Parent.Pursuit)
+local Footing = require(script.Parent:WaitForChild("Footing"))
+Npcs.footing = Footing
 Npcs.nav=Nav
 local aiCtx: any = {
     navigation=Nav,
@@ -1083,7 +1140,7 @@ local aiCtx: any = {
 	end,
 	fx = fireFx,
 	move = function(m: any, pos: Vector3)
-		m.hum:MoveTo(pos)
+		m.hum:MoveTo(if m.footing then Footing.keep(m, pos) else pos)
 	end,
 	whereIs = function(kind: string?, victim: any): Vector3?
 		local r = rootOf(kind, victim)
@@ -1102,6 +1159,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 	aiCtx.now = now
 	aiCtx.onHit = onHit
 	pcall(MonsterAI.update, Npcs.monsters, aiCtx)
+	pcall(Footing.slip, Npcs.monsters)
     local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
 		local root = m.model.PrimaryPart

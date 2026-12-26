@@ -441,7 +441,7 @@
   }
   // UI/Kit.hug and UI/Sheets: a window is as tall as what it holds, between its least height (a share
   // of the screen) and the height it asked for; one with a second part of its own keeps that
-  const HUG_FURNITURE = new Set(["Title", "Sub", "Close", "Rule", "HeadRule", "Hero", "Guard", "Tabs", "Header", "Wash", "Key", "Foot"]);
+  const HUG_FURNITURE = new Set(["Title", "Sub", "Close", "Rule", "HeadRule", "Hero", "Guard", "Tabs", "Header", "Wash", "Key", "Foot", "Plate"]);
   function hugged(n, w, h, ph) {
     const body = n.kids.find((k) => k.p.HugBody);
     if (!body || body.p.Visible === false || !body.mods.list) return h;
@@ -648,6 +648,8 @@
       k.w = kw; k.h = kh;
       k.x = (useOuter ? 0 : ox) + pos[0] * fw + pos[1] - an[0] * kw;
       k.y = (useOuter ? 0 : oy) + pos[2] * fh + pos[3] - an[1] * kh;
+      // (UI/Sheets: a page shorter than it asked for stands in the middle all the same)
+      if (k.p.Hug && k.w < fw && an[1] === 1 && pos[2] === 0.5) k.y -= Math.max(0, ((k.p.Size || [0, 0, 0, 0])[2] * fh + (k.p.Size || [0, 0, 0, 0])[3] - kh) / 2);
       k.placed = true;
     }
     for (const k of n.kids) {

@@ -40,6 +40,14 @@ if shared then
 		existing:Destroy()
 	end
 	shared.Name = "LifeSim"
+	-- (the models' data stays with the server, 17 MB that nobody has to wait for: each player is sent
+	-- what they meet, when they meet it. If it can't be put away, it goes with the rest, as before)
+	local okParts, whyParts = pcall(function()
+		(require(kit:WaitForChild("Server"):WaitForChild("ModelParts")) :: any).start(shared)
+	end)
+	if not okParts then
+		warn("[LifeSim] the models' data goes to everybody at once: " .. tostring(whyParts))
+	end
 	-- (how many pieces there are to wait for: a player's game starts once they're all there)
 	shared:SetAttribute("Pieces", #shared:GetDescendants())
 	shared.Parent = ReplicatedStorage

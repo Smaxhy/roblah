@@ -1346,6 +1346,9 @@ function Dungeon.install(L: any)
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
 			pcall(function()
+				if not (m.model and m.model.Parent) then
+					return -- (its body is gone already)
+				end
 				local ff = Instance.new("ForceField")
 				ff.Name = "Intro"
 				ff.Visible = false
@@ -1389,7 +1392,7 @@ function Dungeon.install(L: any)
 		return seen
 	end
 	local function entrance(inst: any, id: string?, kind: string?, mid: boolean): (string, number, boolean)
-		local way = Entrances.pick(id, kind, inst.theme, inst.id)
+		local way = Entrances.pick(id, kind, inst.theme, inst.id, mid)
 		local seen = knows(inst, id or kind or "boss")
 		return way, Entrances.seconds(way, seen, mid), seen
 	end
@@ -1549,6 +1552,7 @@ function Dungeon.install(L: any)
 		m.model:SetAttribute("Size", m.bulk)
 		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
 		m.baseHip = m.hum.HipHeight -- (a dive climbs back to where THIS body stands)
+		require(script.Parent.Footing).arm(m)
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
 		-- (the camera finds a boss by these: Boss, and its monster Kind)
@@ -1635,6 +1639,7 @@ function Dungeon.install(L: any)
 		m.model:SetAttribute("Size", m.bulk)
 		if not (inst.storyDef and inst.storyDef.hunter) then dressBoss(m.model, room.bossId, inst.rank, false) end -- [BossLooks hook] (a rival wears their own)
 		m.baseHip = m.hum.HipHeight
+		require(script.Parent.Footing).arm(m)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
@@ -2990,6 +2995,7 @@ function Dungeon.install(L: any)
 			m.model:ScaleTo(1.25)
 		end)
 		m.baseHip = m.hum.HipHeight
+		require(script.Parent.Footing).fit(m)
 		if m.affixes[1] == "shielded" or m.affixes[2] == "shielded" then
 			m.shielded = true
 			raiseShield(inst, m, 1)
@@ -3094,21 +3100,52 @@ function Dungeon.install(L: any)
 		return TRAP_DMG[math.clamp(inst.rank, 1, 6)] * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
 	end
 	D.trapDmg = trapDmg
-	setTraps = function(inst: any, room: any)
+	-- THE FLOOR TRAPS of a hall: where they are is settled as the Gate opens, and each is an iron grate you can
+	-- see from the door (its mark a second before it goes off is the second warning, not the only one)
+	local TRAP_LIT = Color3.fromRGB(255, 150, 60)
+	local function trapSpots(inst: any, room: any): { Vector3 }
+		if room.trapAt then
+			return room.trapAt
+		end
+		room.trapAt = {}
 		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "quiet" or room.event == "rules" then
-			return
+			return room.trapAt
 		end
 		local spawns = room.layout.spawns or {}
 		local n = if inst.rank >= 3 then 2 else 1
 		if inst.raid and inst.rank >= 5 then
 			n = 3
 		end
-		room.traps = {}
 		for i = 1, n do
 			local at = spawns[((inst.id * 7 + room.index * 5 + i * 3) % math.max(1, #spawns)) + 1]
-			if at then
-				table.insert(room.traps, { at = at, radius = 6, every = 6.5 + i * 1.3, nextT = os.clock() + 3 + i * 1.7 })
+			if at and not table.find(room.trapAt, at) then
+				table.insert(room.trapAt, at)
 			end
+		end
+		for _, at in room.trapAt do
+			local floor = CFrame.new(at.X, room.layout.floorY or at.Y, at.Z)
+			local function part(size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, round: boolean?)
+				local p = Instance.new("Part")
+				p.Name = "TrapGrate"
+				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+				p.Shape = if round then Enum.PartType.Cylinder else Enum.PartType.Block
+				p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material
+				p.Parent = inst.layout.model
+			end
+			local flat = CFrame.Angles(0, 0, math.rad(90))
+			part(Vector3.new(0.14, 12.6, 12.6), floor * CFrame.new(0, 0.12, 0) * flat, Color3.fromRGB(92, 58, 34), Enum.Material.CorrodedMetal, true)
+			part(Vector3.new(0.14, 11, 11), floor * CFrame.new(0, 0.17, 0) * flat, Color3.fromRGB(26, 24, 28), Enum.Material.Metal, true)
+			for k = -1, 1 do
+				part(Vector3.new(if k == 0 then 9 else 7, 0.1, 0.55), floor * CFrame.new(0, 0.26, k * 2.8), TRAP_LIT, Enum.Material.Neon)
+			end
+		end
+		return room.trapAt
+	end
+	D.trapSpots = trapSpots
+	setTraps = function(inst: any, room: any)
+		room.traps = {}
+		for i, at in trapSpots(inst, room) do
+			table.insert(room.traps, { at = at, radius = 6, every = 6.5 + i * 1.3, nextT = os.clock() + 3 + i * 1.7 })
 		end
 	end
 	local function stepTraps(inst: any, room: any, now: number)
@@ -4883,6 +4920,9 @@ function Dungeon.install(L: any)
 				inst.rooms[i].name = sr.name
 			end
 		end
+		for _, room in inst.rooms do
+			pcall(D.trapSpots, inst, room) -- (its grates are in the floor before anybody walks in)
+		end
 		-- WHAT IT ASKS OF YOU (server/HunterLive/DungeonGoals): one goal, not one of the last few this
 		-- Hunter had; a story's, a trial's, a Red Gate's and a Double Dungeon's are their own
 		if raid and D.goals and kind ~= "red" and kind ~= "double" and not (b.practice or inst.practice) then
@@ -5082,6 +5122,42 @@ function Dungeon.install(L: any)
             inst.scanners[step]={part=beacon,read=recover,stage=index,prompt=q}
         end
     end
+	-- who waits behind a Gate nobody has gone into yet, and its boss: what its place and rank say
+	function D.kindsFor(typeId: string?, rank: number, kind: string?): { string }
+		local out: { string } = {}
+		pcall(function()
+			local theme = if kind == "red" then "redforest" else Builder.themeFor({ kind = kind or "raid", rank = rank, dungeon = typeId })
+			for _, k in Builder.monstersFor(theme, rank) or {} do
+				table.insert(out, k)
+			end
+			local boss = typeId and Builder.Types and Builder.Types.bossFor(typeId, rank, kind == "red")
+			if boss then
+				table.insert(out, boss)
+			end
+		end)
+		return out
+	end
+	-- who waits in it, bosses too, each once
+	function D.kindsIn(inst: any): { string }
+		local out: { string } = {}
+		local function add(kind: any)
+			if type(kind) == "string" and not table.find(out, kind) then
+				table.insert(out, kind)
+			end
+		end
+		for _, k in inst.kinds or {} do add(k) end
+		for _, room in inst.rooms or {} do
+			for _, k in room.kinds or {} do add(k) end
+			add(room.bossId)
+			-- (whoever it brings into its scene, and the body it stands in if it has none of its own)
+			local scene = room.bossId and BossScenes and BossScenes[room.bossId]
+			if type(scene) == "table" then
+				add(scene.minion)
+				add(scene.kind)
+			end
+		end
+		return out
+	end
 	local function place(player: Player, session: any, inst: any)
 		local life = L.lifeOf(session)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
@@ -5115,6 +5191,7 @@ function Dungeon.install(L: any)
 		inst.lifeRefs[player] = life
 		inst.players[player] = "in"
 		byPlayer[player] = inst
+		pcall(function() player:SetAttribute("GateKinds", table.concat(D.kindsIn(inst), ",")) end) -- (client/KitDresser: their models, ahead)
 		L.event:FireClient(player, { walk = true })
         layRecords(inst)
 		-- the way in, as the camera sees it: from the entry, toward the first room
@@ -5850,7 +5927,7 @@ function Dungeon.install(L: any)
 					end
 				end
 				for _, w in room.task or {} do
-					if typeof(w) == "table" and typeof(w.model) == "Instance" and w.hum then
+					if typeof(w) == "table" and rawget(w, "hum") and typeof(w.model) == "Instance" then
 						table.insert(out, { model = w.model })
 					end
 				end
@@ -6189,10 +6266,23 @@ function Dungeon.install(L: any)
 		end
 		local waveLeft = 0
 		for _, m in table.clone(room.monsters) do
+			-- (its body is gone, into the void or by a mishap, and it still has Health: it would keep the hall, or the
+			-- whole Gate if it's the boss, shut for ever)
+			if hpOf(m) > 0 and not (m.model and m.model.Parent and m.model.PrimaryPart) then
+				m.noBody = m.noBody or now
+				if now - m.noBody > 3 then
+					pcall(function()
+						m.hum.Health = 0
+					end)
+					m.gone = hpOf(m) > 0 or nil
+				end
+			else
+				m.noBody = nil
+			end
 			if not m.fallen and hpOf(m) <= 0 then
 				-- it comes apart where it fell; sometimes it leaves a crystal
 				m.fallen = true
-				local root = m.model.PrimaryPart
+				local root = m.model and m.model.PrimaryPart
 				if root and m.elite and table.find(m.affixes or { m.elite }, "volatile") then
 					-- (a volatile elite bursts: the ring shows how far)
 					telegraph(inst, "circle", root.Position, { radius = 10, source = "elite" }, 1.1, m.def.dmg * 2, nil)
@@ -6224,7 +6314,7 @@ function Dungeon.install(L: any)
 					waveLeft += 1
 				end
 				-- (a monster stays in its room: it doesn't follow you out through a door)
-				local root = m.model.PrimaryPart
+				local root = m.model and m.model.PrimaryPart
 				if root and m.leash then
 					local off = root.Position - m.leash.center
 					if math.abs(off.X) > m.leash.size.X / 2 + 6 or math.abs(off.Z) > m.leash.size.Y / 2 + 6 or off.Y < -14 then

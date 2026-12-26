@@ -45,7 +45,7 @@ local ABOUT: { [string]: string } = {
 	Friends = "Players who share your life.", Records = "What all your lives have done.", Team = "Go into Gates with other players.",
 	["Do this year"] = "Each one costs an action.", Goals = "What to aim for, and what it gives.", Rankings = "The best lives and Hunters.",
 	Shop = "Weapons, armor and more.", Jeweller = "Rings, necklaces and earrings.", Duels = "Fight another player.",
-	Ambitions = "What you want from this life.", ["Your life"] = "Who you are, and what you have done.", ["How to play"] = "Six pictures.",
+	Ambitions = "What you want from this life.", ["Your life"] = "Who you are, and what you have done.", ["How to play"] = "Six pictures.", Guide = "What everything does.", Guidebook = "What everything does.",
 }
 
 -- Generic sheet. Returns { content = ScrollingFrame, close = fn, header = Frame, panel = Frame }
@@ -293,6 +293,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		Kit.padding(8, 16, 24, 16),
 		Kit.list(10),
 	})
+	Kit.foot(content)
 
 	if low then
 		Kit.tween(panel, 0.26, { Position = rest }, Enum.EasingStyle.Quint)
@@ -1117,7 +1118,7 @@ local function careerTab(ctx, content, sheet)
 	for _, job in open do
 		row(content, nextOrder(), {
 			title = Format.escape(job.name),
-			desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
+			desc = Format.escape(EventCard.shorten(job.desc or "", 200)),
 			meta = string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)),
 			metaColor = C.money,
 			onClick = function()

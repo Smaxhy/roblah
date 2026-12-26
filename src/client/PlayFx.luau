@@ -204,8 +204,17 @@ ON.charge = {
 				table.insert(parts, solid({ Size = V(0.18, 0.18, 1.1), Color = if s == 3 then I.pal.glow else I.pal.core, Material = Enum.Material.Neon, Transparency = 1 }, time + 0.6))
 			end
 		end
+		local reached = 1
 		stand(d, "hold", parts, time + 0.5, function(h, _dt, t)
 			local at = I.ground(I.caster())
+			-- (each stage it reaches is felt: light runs up round you, more of it every time)
+			if reached < 3 and t >= time * reached / 2.2 then
+				reached += 1
+				if I.slot ~= "G" then
+					Watch.try("a stage of a charge", K.Body.ward, K.lookOf(I), I.caster, 2.9 + reached * 0.4, 0.5, 0.45 + reached * 0.3)
+				end
+				K.sound("cast", I.at, 0.3 + reached * 0.08, 0.8 + reached * 0.16)
+			end
 			for j, p in h.parts do
 				local s = math.floor((j - 1) / 6) + 1
 				local on = t >= time * (s - 1) / 2.2
@@ -811,6 +820,8 @@ ON.roller = {
 			for i = 1, 6 do
 				table.insert(parts, made(I, V(0.5, w * 1.5, 0.7), CFrame.new(I.at), time + (d.left or 2) + 1))
 			end
+			-- (it stays there and grinds, and from behind it is a line: the ring is how far it reaches)
+			stand(d, "edge", edge(I, I.to, math.max(3.5, w), time + (d.left or 2), I.pal.glow), time + (d.left or 2))
 		else
 			table.insert(parts, made(I, V(w * 1.6, w * 1.4, w * 1.6), CFrame.new(I.at), time + 1, "boulder"))
 		end
@@ -835,6 +846,7 @@ ON.roller = {
 	end,
 	gone = function(d, I)
 		drop(d.n, "roll", 0.1)
+		drop(d.n, "edge", 0.1)
 		land(I, I.at, math.max(4, I.radius), 0.9)
 	end,
 }
@@ -1035,7 +1047,11 @@ ON.swap = {
 function PlayFx.double(d: any, I: any, key: string, at: Vector3, left: number)
 	local parts = {}
 	local cf = CFrame.lookAt(at, at + I.dir)
-	for _, g in { { V(2, 2, 1), V(0, 0, 0) }, { V(1.2, 1.2, 1.2), V(0, 1.6, 0) }, { V(1, 2, 1), V(-1.5, 0, 0) }, { V(1, 2, 1), V(1.5, 0, 0) }, { V(1, 2, 1), V(-0.5, -2, 0) }, { V(1, 2, 1), V(0.5, -2, 0) } } do
+	local body = { { V(2, 2, 1), V(0, 0, 0) }, { V(1.2, 1.2, 1.2), V(0, 1.6, 0) }, { V(1, 2, 1), V(-1.5, 0, 0) }, { V(1, 2, 1), V(1.5, 0, 0) }, { V(1, 2, 1), V(-0.5, -2, 0) }, { V(1, 2, 1), V(0.5, -2, 0) } }
+	if onLow() then -- (a phone in a full room has no lines left for six: a body, a head and legs)
+		body = { { V(3, 2, 1), V(0, 0, 0) }, body[2], { V(2, 2, 1), V(0, -2, 0) } }
+	end
+	for _, g in body do
 		table.insert(parts, solid({ Name = "Figure", Size = g[1], CFrame = cf * CFrame.new(g[2]), Color = I.pal.core, Material = Enum.Material.ForceField, Transparency = 0.1 }, left))
 	end
 	stand(d, key, parts, left)
@@ -1569,7 +1585,14 @@ do
 			B.spear(P, up(I.at), up(I.to), k)
 		end
 	end
-	BODY.charge = { hold = self_(3.2, 0.6) }
+	-- (a shot that was held back is a line all the way to where it lands; a cut and a quake have theirs)
+	BODY.charge = { hold = self_(3.2, 0.9), loose = function(d, I, P, B)
+		if d.form == "shot" then
+			local s = 0.7 + 0.25 * (tonumber(d.stage) or 1)
+			B.muzzle(P, I.at, I.dir, s)
+			B.spear(P, up(I.at), up(I.to), s)
+		end
+	end }
 	BODY.called = { mark = put(0.4) }
 	BODY.plant = { stick = put(0.7, "targets") }
 	-- (out of the hand and round: the way it goes, laid out before you)
@@ -1600,10 +1623,23 @@ do
 	BODY.trap = { set = put(0.6, "targets"), leave = go(0.6) }
 	BODY.fence = { stand = put(0.7, "targets"), cut = hit(0.5) }
 	BODY.shatter = { rise = ground(0.9) }
-	BODY.roller = { roll = go(1.2) }
+	-- (the way it will roll, both edges of it, lit along the floor while it is on its way)
+	BODY.roller = { roll = function(d, I, P, B)
+		B.muzzle(P, I.at, I.dir, 1.2)
+		local side, w = V(-I.dir.Z, 0, I.dir.X), (tonumber(d.width) or 4) * 0.5
+		for _, k in { -1, 1 } do
+			B.blade(P, I.ground(I.at) + I.dir * 2 + side * k * w + V(0, 0.15, 0), I.ground(I.to) + side * k * w + V(0, 0.15, 0), 0.9, (tonumber(d.time) or 1) + 0.35, { grow = true, calm = true, bend = V(0, 0, 0) })
+		end
+	end }
 	BODY.loose = { circle = self_(4, 0.8) }
 	BODY.hook = { line = out(0.7) }
-	BODY.seize = { hold = go(1), miss = go(0.5) }
+	-- (the grip closes ON them: whoever has been caught is ringed the moment it happens)
+	local function caught(_d: any, I: any, P: any, B: any)
+		B.muzzle(P, I.at, I.dir, 1)
+		B.touch(P, up(I.to), 4.2, 0.9)
+		B.beacon(P, I.to, 4.5, 0.6, 0.8)
+	end
+	BODY.seize = { hold = caught, lift = caught, throw = go(1.2), miss = go(0.5) }
 	BODY.tether = { peg = ground(0.7), tie = function(_d, I, P, B)
 		-- (tied to nobody else yet: from you to them)
 		local from = if (I.to - I.at).Magnitude < 3 then I.caster() else I.at

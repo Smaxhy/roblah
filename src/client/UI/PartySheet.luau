@@ -137,6 +137,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	}, frame)
 	Kit.list(body, 12)
 	Kit.padding(body, 2, 10, 16, 2)
+	Shared.foot(body)
 	Shared.hug(frame, body)
 
 	-- ── a member's card: their face, who they are, how they feel about you, what you can do ──
@@ -285,7 +286,8 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local y = v.you or {}
 		title.Text = string.format("Your party · <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
 		local rankText = if (y.rank or 0) > 0 then string.format("<font color=\"#%s\"><b>%s-rank %s</b></font>", Kit.hex(if y.rank == 6 then C.gold else Kit.rankColor(y.rank)), LETTERS[y.rank], y.className or "Hunter") else "<b>Unawakened</b>"
-		you.Text = string.format("%s  ·  %s  ·  Charisma %d  ·  Reputation %d  ·  %s  ·  Time for people: %d left", y.name or "You", rankText, y.charisma or 0, y.fame or 0, Format.money(y.money or 0, { meta = { currency = currency } }), y.socialLeft or 0)
+		-- (a phone: one line, what asking somebody takes; the rest is on the life screen)
+		you.Text = if narrow then string.format("Charisma %d  ·  Time for people: %d left", y.charisma or 0, y.socialLeft or 0) else string.format("%s  ·  %s  ·  Charisma %d  ·  Reputation %d  ·  %s  ·  Time for people: %d left", y.name or "You", rankText, y.charisma or 0, y.fame or 0, Format.money(y.money or 0, { meta = { currency = currency } }), y.socialLeft or 0)
 
 		local order = 0
 		local function nextOrder(): number

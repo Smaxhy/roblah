@@ -5,6 +5,9 @@
 	is used up, or taken away again after they were drawn. In every frame each of the six R6 parts, the hair
 	and the face must show in some form (a mesh, a joined mesh or a stand-in); a gap may last 0.4 s for
 	a limb, 1.2 s for the hair and the face. And with nothing failing, no stand-in ever shows.
+	With the clothes' data at the server (MODELS=asked, MODELS=lost: tests/loader): whoever is near
+	enough for the clothes in full waits for them in the finer simple shape, not the street's. And in
+	every mode: a server that has only just started, and what your own figure wears until it answers.
 ]]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -189,6 +192,15 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 	})
 	Loader.clear()
 	local shared2 = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+	if o.server then
+		-- (o.server(second): does the server answer an ask made now? It may wait first)
+		local Parts = Loader.require(shared2.Hunter.PackParts)
+		local answer = Parts.invoke
+		Parts.invoke = function(list)
+			if not o.server(clock, wait1, function() return clock end) then error("no answer", 0) end
+			return answer(list)
+		end
+	end
 	local Garb = Loader.require(shared2.Hunter.Garb)
 	local C = Loader.require(shared2.Hunter.GarbClient)
 	Garb.startClient()
@@ -255,6 +267,7 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 	end
 	local WHAT = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "hair", "face" }
 	local gap, worst, who, stood = {}, {}, {}, 0
+	local torn, tornMost, nearby = {}, 0, 0
 	local wants = {}
 	for i, m in people do
 		wants[i] = { hair = m:FindFirstChild("HairShell") ~= nil, face = false }
@@ -277,6 +290,10 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 		if o.each then o.each(f, people, C) end
 		stood = math.max(stood, Whole.standing)
 		for i, m in people do
+			local fig = C.figs[m]
+			torn[i] = if fig and fig.want == 0 and fig.shown == 2 then (torn[i] or 0) + 1 / 60 else 0
+			tornMost = math.max(tornMost, torn[i])
+			nearby += if fig and fig.want == 0 then 1 else 0
 			local s = sight(m)
 			for _, w in WHAT do
 				if (w == "hair" or w == "face") and not wants[i][w] then continue end
@@ -293,7 +310,7 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 	end
 	check((worst.limb or 0) <= 0.4 and (worst.head or 0) <= 1.2 and #errors == 0, string.format("%s: a limb was gone %.2f s at most, hair or face %.2f s (%d of %d meshes made, %d stand-ins at once)", name, worst.limb or 0, worst.head or 0, C.stats().built, asked, stood)
 		.. (if (worst.limb or 0) > 0.4 then "; " .. who.limb else "") .. (if (worst.head or 0) > 1.2 then "; " .. who.head else "") .. (if #errors > 0 then "; " .. errors[1] else ""))
-	return stood, Whole.standing, C
+	return stood, Whole.standing, C, tornMost, nearby
 end
 local function dice(seed: number)
 	local s = seed
@@ -303,7 +320,12 @@ local function dice(seed: number)
 	end
 end
 
-local stood = run("every mesh comes", function() return true end)
+local stood, _, _, torn, nearby = run("every mesh comes", function() return true end)
+if Loader.asked == "asked" or Loader.asked == "lost" then
+	-- (with the data beside its index, as it was before, this is 1.58 s: they wait for their full
+	-- clothes in it. Here it's about 0.8: they get the finer shape between)
+	check(nearby > 0 and torn < 1, string.format("near you, nobody waits in the street's rough shape (%.2f s at most)", torn))
+end
 check(stood == 0, "and no stand-in is ever needed (" .. stood .. ")")
 run("no mesh can be made at all", function() return false end)
 run("the device refuses each one at the last step", function(_, step) return step ~= "part" end)
@@ -317,6 +339,35 @@ for seed = 1, 6 do
 end
 for _, n in { 3, 12, 40, 90 } do
 	run("the memory is used up after " .. n .. " meshes", function(k) return k <= n end)
+end
+-- a server that has only just started: whoever joins asks for their clothes at once, and it is still busy.
+-- Your own figure (person 1) is in the finer simple shape until it answers, and then in full
+do
+	local was = Loader.asked
+	Loader.asked = "asked"
+	local function late(name: string, server: any, from: number, by: number)
+		local plain, rough, full, bare = 0, 0, nil, false
+		run("a server that has only just started, " .. name, function() return true end, { frames = (by + 5) * 60, server = server, each = function(f, people, C)
+			local fig = C.figs[people[1]]
+			bare = bare or C.failed == true
+			rough = if fig and fig.shown == 2 then rough + 1 / 60 else 0
+			plain = math.max(plain, rough)
+			if fig and fig.shown == 0 and not full then full = f / 60 end
+		end })
+		check(not bare and plain < 1 and full ~= nil and full >= from and full <= by, string.format("your own figure: %s (%d s at most), never plain, in the street's rough shape for %.2f s at most", if full then string.format("in full after %.1f s", full) else "never in full", by, plain))
+	end
+	late("8 s until its first answer", function(_, wait1, now)
+		while now() < 8 do wait1() end
+		return true
+	end, 8, 12)
+	late("nothing at all for 45 s", function(at, wait1, now)
+		if at < 45 then
+			while now() < at + 60 do wait1() end -- (an ask that is never answered)
+			return false
+		end
+		return true
+	end, 45, 75)
+	Loader.asked = was
 end
 -- (drawn, then taken away: the engine lets content go when it's short)
 do

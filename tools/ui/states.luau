@@ -1450,6 +1450,50 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-blades",
+		note = "A Monarch's own thing over the bar: seven of ten blades stand.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local R = h.require(h.sharedRoot.Hunter.Reign)
+			local W = h.ui("ReignHud")
+			W.use(R)
+			W.taught = {}
+			local r = nil
+			for _, x in R.byId do
+				if x.hud.kind == "pips" then
+					r = x
+				end
+			end
+			W.set(hud, { id = r.id, tier = 3, n = 7, max = 10, word = "7 of 10" })
+			stepHud(hud, 20)
+			h.assert(h.visible(h.find("Reign") or h.gui) and h.findText(r.hud.label) ~= nil, "the Monarch's own widget isn't there")
+		end,
+	},
+	{
+		name = "combat-roots",
+		note = "The other one: how thick the bark is.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local R = h.require(h.sharedRoot.Hunter.Reign)
+			local W = h.ui("ReignHud")
+			W.use(R)
+			W.taught = {}
+			local r = nil
+			for _, x in R.byId do
+				if x.hud.kind == "bar" then
+					r = x
+				end
+			end
+			W.set(hud, { id = r.id, tier = 3, n = 4, max = 6, word = "ROOTED" })
+			stepHud(hud, 20)
+			h.assert(h.visible(h.find("Reign") or h.gui) and h.findText(r.hud.label) ~= nil, "the Monarch's own widget isn't there")
+		end,
+	},
+	{
 		name = "city-idle",
 		note = "Walking the city with nothing going on: your plate, the nearest Gate in a line, three buttons in the corner.",
 		pack = "BitLeveling",
@@ -4363,15 +4407,17 @@ local STATES = {
 	},
 	{
 		name = "guild-war-declare",
-		note = "The leader picks a rival: the Guild Quarter's six NPC guilds (tier, master), and the server's other player guilds.",
+		note = "The leader picks a rival: the Guild Quarter's six guilds (crest, its Hunters and master, what a win gives, how it went before), and the server's other player guilds.",
 		pack = "BitLeveling",
 		run = function(h)
 			local gui = overlay(h)
 			local function call(name: string)
 				if name == "gwState" then
 					local rivals = {}
-					for _, r in { { "skyforge", "Skyforge", "top", "Taegyun Seok" }, { "azure_tide", "Azure Tide", "major", "?" }, { "ironvale", "Ironvale", "top", "Seungwoo Baek" }, { "silver_lynx", "Silver Lynx", "major", "?" }, { "morning_star", "Morning Star", "mid", "?" }, { "crimson_kite", "Crimson Kite", "mid", "?" } } do
-						table.insert(rivals, { id = r[1], short = r[2], name = "the " .. r[2] .. " Guild", tier = r[3], master = r[4], busy = r[1] == "ironvale" })
+					local GW = h.require(h.sharedRoot.Games.BitLeveling.GuildWars)
+					local past = { ironvale = { w = 1, l = 0, d = 0, last = "w" }, morning_star = { w = 2, l = 1, d = 0, last = "w" }, crimson_kite = { w = 0, l = 1, d = 0, last = "l" } }
+					for _, g in GW.rivalsFor() do
+						table.insert(rivals, { id = g.id, short = g.short, name = g.name, tier = g.tier, master = g.master.name, rank = GW.waveRank(g.tier, 4), masterRank = GW.masterRank(g.tier, 4), money = GW.prize(g.tier), home = g.home, past = past[g.id], busy = g.id == "ironvale" })
 					end
 					return { ok = true, guild = "Amber Falcons", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(5), leader = true, season = { id = 12, name = "Season 12" }, record = { wins = 0, losses = 0, draws = 0, season = 0, recruits = 0 }, rivals = rivals, guilds = { { id = 2, name = "Winter Bells", logo = h.require(h.sharedRoot.Hunter.GuildLogo).default(9) } }, terms = {} }
 				end
@@ -4380,6 +4426,9 @@ local STATES = {
 			h.ui("GuildWar").open(gui, call, function() end)
 			h.wait(0.5)
 			h.assert(h.has("GuildWar"), "the guild war screen didn't open")
+			h.assert(h.press("Rival_morning_star"), "no Morning Star on the list")
+			h.wait(0.3)
+			h.assert(h.findText("Declare war on Morning Star") ~= nil, "picking a rival doesn't give the button")
 		end,
 	},
 	{
@@ -4914,6 +4963,7 @@ local STATES = {
 			h.wait(0.3)
 			h.closeSheets()
 			local Alerts = h.ui("Alerts")
+			h.ui("Layers").clear() -- (a window a state before this one left open: notices wait for it)
 			Alerts.clear()
 			h.wait(0.3)
 			for _ = 1, 3 do
@@ -5068,6 +5118,18 @@ local STATES = {
 			h.actions.openLobby()
 			h.wait(1)
 			h.assert(h.has("Lobby") or h.findText("TOGETHER") ~= nil or h.findText("LOBBY") ~= nil, "the lobby didn't open")
+		end,
+	},
+	{
+		name = "lobby-city",
+		note = "The lobby with a country picked: only its own cities under it.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.has("Lobby"), "the lobby isn't open")
+			h.assert(not h.has("Picker_district"), "ANYWHERE has no cities under it")
+			h.actions.lobbySet("district", "tokyo")
+			h.wait(1)
+			h.assert(h.has("Picker_district"), "a country shows its cities")
 		end,
 	},
 	-- (the main menu as others meet it: last, so whatever walks this list to a life never meets them)

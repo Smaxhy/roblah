@@ -303,7 +303,8 @@ local function drive()
 	if TOUCH then
 		check(not Motion.stateOf(btn).hover and near(scale.Scale, 1), "no hover lift under a finger")
 	else
-		check(Motion.stateOf(btn).hover and scale.Scale > 1.01, string.format("hover lifts it (%.3f)", scale.Scale))
+		-- (nothing moves or grows under the mouse: it lights up)
+		check(Motion.stateOf(btn).hover and Motion.stateOf(btn).lit ~= nil and near(scale.Scale, 1), string.format("hover lights it, and it keeps its size (%.3f, %s)", scale.Scale, tostring(Motion.stateOf(btn).lit)))
 	end
 	pointerDown(btn, 0.2, 0.7)
 	h.wait(0.1)
@@ -344,10 +345,10 @@ local function drive()
 	-- focus (a pad's or a key's selection)
 	h.fire(btn, "SelectionGained")
 	h.wait(0.3)
-	check(Motion.stateOf(btn).focused and scale.Scale > 1.01, "focus lifts it like a hover")
+	check(Motion.stateOf(btn).focused and near(scale.Scale, 1), "focus lights it like a hover, and it keeps its size")
 	h.fire(btn, "SelectionLost")
 	h.wait(0.3)
-	check(not Motion.stateOf(btn).focused and near(scale.Scale, 1), "and lets it down")
+	check(not Motion.stateOf(btn).focused and near(scale.Scale, 1), "and lets it go")
 	-- a key or a pad's press (Activated, no pointer): the same squash, from the middle
 	h.wait(0.5)
 	h.fire(btn, "Activated")

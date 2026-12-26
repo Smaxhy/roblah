@@ -132,6 +132,7 @@ function F.on(gui,root,call,toast,sound,d)
         resize()
         gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
         header=Kit.new("TextLabel",{Name="Title",BackgroundTransparency=1,Position=UDim2.fromOffset(16,12),Size=UDim2.fromOffset(280,30),Text="The Old Crowns",FontFace=Theme.fonts.title,TextSize=22,TextColor3=UC.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=57,Parent=panel})
+        ;(require(script.Parent.UI.Layers) :: any).toggle(panel,{shade=UC.shade,see=.34}) -- (one window at a time: it stayed over the next one)
         Kit.closeButton(panel,function() panel.Visible=false end,58).Position=UDim2.new(1,-6,0,6)
         brief=Kit.new("TextLabel",{Name="Brief",BackgroundTransparency=1,Position=UDim2.fromOffset(16,46),Size=UDim2.fromOffset(328,70),Text="",FontFace=Theme.fonts.ui,TextSize=13,TextColor3=UC.sub,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=57,Parent=panel})
         for i=1,3 do

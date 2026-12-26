@@ -8,6 +8,7 @@
 
 		Broadcasts.line(stage, ctx, rand?) -> string
 		    stage  "appeared" "discovered" "police" "reading" "raid" "red" "break" "relief"
+		           "relief_guild" (ctx.guild: whose Gate it was)
 		    ctx    { place = label, rank = 1..6, kind = a place kind (street, plaza, station,
 		             park, riverside, residential, industrial, construction, parking, rooftop),
 		             mode = "normal" | "crisis", red = bool (it has turned red),
@@ -141,6 +142,13 @@ Broadcasts.POOLS = {
 		crisis = { "Hunters finally reach the break at {place}. They're tired, but they're there." },
 		broke = { "Hunters reach {place} at last, but the break has spread. They split up to chase it down." },
 	},
+	-- (the Gate was a guild's: its own people come. server/HunterLive/GuildFolk)
+	relief_guild = {
+		any = {
+			"{guild} is here. Its own Hunters are fighting at {place}.",
+			"The Gate at {place} was {guild}'s. {guild}'s Hunters have come to fight for it.",
+		},
+	},
 }
 
 local last: { [string]: string } = {}
@@ -187,6 +195,9 @@ local function fill(t: string, c: any): string
 	local word = RANKS[rank] .. "-rank"
 	local s = string.gsub(t, "{place}", function()
 		return tostring(c.place or "the city")
+	end)
+	s = string.gsub(s, "{guild}", function()
+		return tostring(c.guild or "A guild")
 	end)
 	-- ("an E-rank", "an A-rank", "an S-rank": said the way it sounds)
 	local an = rank == 1 or rank == 5 or rank == 6

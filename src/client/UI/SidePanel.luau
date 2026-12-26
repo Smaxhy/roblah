@@ -330,6 +330,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 	hub = false
 	local hubH = if hub then 132 else 0
 	local body = scroller(panel, UDim2.fromOffset(0, barH + 20), UDim2.new(1, 0, 1, -(barH + 22) - hubH))
+	Kit.foot(body)
 	if hub then
 		local row = new("Frame", {
 			Name = "Hub",

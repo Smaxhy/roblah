@@ -165,6 +165,11 @@ local function places(life: any): any
 	return cache
 end
 
+-- its place in the world alone (the directory asks for every guild)
+function R.place(life: any, def: any): number
+	return places(life).now[def.id]
+end
+
 function R.standing(life: any, def: any): any
 	local p = places(life)
 	local home, homeOf = 1, 0

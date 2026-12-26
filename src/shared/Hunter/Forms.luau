@@ -9,7 +9,7 @@
 	        Monarch has only here (SSS+)
 	  Z     again ends it early in one big blow: the sooner, the bigger
 
-		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: short, and G stays what it was
+		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: G stays what it was
 		Forms.CLASS[class]     { name, ult = move id }
 		Forms.RULE[class]      what that class can do only in it, and the one line that says so
 		Forms.REIGN[id]        the same, for each Monarch (Hunter/Reign ids)
@@ -22,14 +22,15 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 12, power = 1.3, cool = 0.3, mp = 0.35 },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.4, cool = 0.2, mp = 0.35, by = { ranger = 1.6, healer = 1.2, assassin = 1.35 } },
-	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.2, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.25, assassin = 1.05, mage = 1.15 } },
-	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.4, mage = 1.15, assassin = 1.2 } },
+	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, cost = 0.75, mp = 0.5, by = { fighter = 1.78, mage = 1.25, tanker = 1.75, ranger = 1.2, healer = 1.46, assassin = 1.65 } },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.25, ranger = 1.15, healer = 1.15, assassin = 1.3, tanker = 1.38 } },
+	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.2, assassin = 1.08, mage = 1.25, ranger = 1.35 } },
+	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.5, mage = 1.4, assassin = 1.3 } },
 }
 -- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
 -- carry most of it, so the number itself is lower. `by`: a class whose own rule gives it more or less
--- than the others. All of it is measured: one form, one boss of their own rank, 25 to 40 of a hundred
+-- than the others. `cost`: what a move asks of its MP while it lasts, so that an S-rank, who has the
+-- smallest pool, isn't left dry by moves that come back sooner. All of it is measured: one form, one boss of their own rank, 25 to 40 of a hundred
 -- sooner, tests/form_check 6)
 function Forms.powerOf(tier: number, class: string?): number
 	local t = Forms.TIERS[tier]
@@ -42,11 +43,11 @@ Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knoc
 Forms.WOKE = 5 -- (seconds after they grow into one: the rank's own moment first, then this)
 -- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
 -- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
-Forms.RULE_BY = { [0] = 0.7, 1, 1.2, 1.5 }
+Forms.RULE_BY = { [0] = 1, 1, 1.2, 1.5 }
 Forms.RULE = {
 	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
 	mage = { line = "Every move strikes again and leaps on", worth = 0.55, second = 0.55, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
-	assassin = { line = "A dash cuts. A kill gives it back", worth = 0.9, width = 5, wait = 0.16 },
+	assassin = { line = "A dash cuts. A kill gives it back", worth = 0.7, width = 5, wait = 0.16 },
 	tanker = { line = "Your guard covers everyone near you", worth = 0.8, range = 13, wait = 0.24, shield = 26, guard = 0.7 },
 	ranger = { line = "Every hit goes on into two more", worth = 0.45, alone = 0.7, n = 2, leap = 26, wait = 0.14, gap = 0.3 },
 	healer = { line = "Every hit on a foe mends everyone near", heal = 0.012, range = 32, gap = 0.4 },
@@ -96,12 +97,14 @@ function Forms.ultOf(class: string?, reign: string?, tier: number): string?
 end
 -- TWO MORE KEYS CHANGE from SS+ on, each to a move the class has nothing like (their plays are
 -- Hunter/MovePlay's own). A Monarch keeps their crown's R, which its own rule feeds on, and takes E
+-- (the number, where there is one: x what it hits for, so that no form's key does less to one foe than
+-- the key it takes the place of; measured cast against cast)
 Forms.KEYS = {
-	fighter = { E = { "form_three_strides", "Three Strides", "flow three" }, R = { "form_loose_wheel", "The Loose Wheel", "roller wheel held" } },
+	fighter = { E = { "form_three_strides", "Three Strides", "flow three", 1.6 }, R = { "form_loose_wheel", "The Loose Wheel", "roller wheel held", 1.4 } },
 	mage = { E = { "form_three_stars", "Three Stars, Marked", "called stones" }, R = { "form_long_ray", "The Long Ray", "sweep beam eaten" } },
-	assassin = { E = { "form_already_there", "Already There", "flow behind" }, R = { "form_held_breath", "Between Two Breaths", "hush still" } },
+	assassin = { E = { "form_already_there", "Already There", "flow behind", 1.5 }, R = { "form_held_breath", "Between Two Breaths", "hush still", 1.2 } },
 	tanker = { E = { "form_come_here", "Come Here", "hook from called" }, R = { "form_give_back", "All of It Back", "riposte store" } },
-	ranger = { E = { "form_from_above", "From Above", "skyfall volley" }, R = { "form_five_ready", "Five on the String", "loose rain" } },
+	ranger = { E = { "form_from_above", "From Above", "skyfall volley" }, R = { "form_five_ready", "Five on the String", "loose rain", 2 } },
 	healer = { E = { "form_stand_here", "A Light to Stand By", "turret lantern" }, R = { "form_breathe_in", "Breathe In", "inout self held" } },
 }
 -- the keys that change, at that tier: { G = id, E = id?, R = id? }
@@ -199,17 +202,17 @@ end
 -- ══ their rows (Hunter/Abilities finishes them like any other move) ══════════
 -- `unlock` is there only while the form is on, so no list shows them and no bar keeps one
 Forms.sets = {}
-local function row(id: string, name: string, classes: { string }?, up: number, element: string, slot: string?)
+local function row(id: string, name: string, classes: { string }?, up: number, element: string, slot: string?, power: number?)
 	table.insert(Forms.sets, {
 		base = { class = "any", classes = classes, group = "form", element = element, unlock = Forms.unlock(id), monarch = "form", inForm = true },
-		rows = { { id, name, slot or "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, manaMul = 1 } } },
+		rows = { { id, name, slot or "G", 6, "cataclysm", "Only while the form is on.", { upTier = up, manaMul = 1, keyHit = power } } },
 	})
 end
 for class, c in Forms.CLASS do
 	local element = if class == "healer" then "holy" elseif class == "mage" then "mana" else "physical"
 	row(c.ult, c.name, { class }, 1, element)
 	for slot, k in Forms.KEYS[class] do
-		row(k[1], k[2], { class }, 2, element, slot)
+		row(k[1], k[2], { class }, 2, element, slot, k[4])
 	end
 end
 local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy",

@@ -290,7 +290,9 @@ local function differ(a: any, b: any, learn: boolean?): number
 	return n
 end
 -- the windows, by their ScreenGui: what must be the same again once a screen has closed
-local HUDS = { LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true }
+-- (ChestPop: what an action brought; GateCard: how a Gate fought by dice went. Both come after a year or an action;
+-- EventCard, Scrim: a Gate gone into from the DO list plays on its card; OpeningCutsceneGui: the intro seen again)
+local HUDS = { ChestPop = true, GateCard = true, EventCard = true, Scrim = true, OpeningCutsceneGui = true, LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
 local function frames(): string
 	local out = {}
 	for _, g in h.realPlayerGui:GetChildren() do
@@ -506,7 +508,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			end, title = true })
 		end
 	elseif WHERE == "creator" then
-		for _, x in { "where", "family", "look", "clothes", "gear", "when", "sins", "talent" } do
+		for _, x in { "where", "family", "body", "clothes", "extras", "when", "sins", "talent" } do
 			table.insert(SCREENS, { "step " .. x, function()
 				assert(h.press("Tab_" .. x), "no step " .. x)
 			end, page = true })
@@ -734,7 +736,25 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end
 		local list = buttons(root)
 		if args.fast then
-			local odd, e00 = {}, #h.errors
+			local odd = {}
+			-- (three of a kind are enough: a wardrobe's two hundred tiles are one button)
+			local kinds, some = {}, {}
+			for _, x in list do
+				local kind = string.gsub(string.gsub(x.name, "_.*$", ""), "%d+", "")
+				kinds[kind] = (kinds[kind] or 0) + 1
+				if kinds[kind] <= 3 then
+					table.insert(some, x)
+				end
+			end
+			list = some
+			-- (a page with dozens is built anew for each: enough of them, spread over the whole page)
+			if #list > 24 then
+				local some = {}
+				for k = 1, 24 do
+					table.insert(some, list[1 + math.floor((k - 1) * (#list - 1) / 23)])
+				end
+				list = some
+			end
 			for i, x in list do
 				ready()
 				open()
@@ -783,7 +803,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 				for k = e0 + 1, #h.errors do
 					local e = tostring(h.errors[k])
-					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) then
+					if not string.find(e, "missing default value", 1, true) and not string.find(e, "of CollectionService", 1, true) and not string.find(e, "malformed property info", 1, true) and not string.find(e, "of Camera ", 1, true) and not string.find(e, "of Camera\n", 1, true) then
 						table.insert(odd, who .. ": " .. string.sub(string.gsub(e, "%s+", " "), 1, 420))
 						break
 					end

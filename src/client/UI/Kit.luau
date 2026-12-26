@@ -972,7 +972,7 @@ function Kit.sizeOf(inst: Instance?): Vector2
 	end
 	local parent = inst and inst.Parent
 	if not inst or not parent or inst:IsA("LayerCollector") then
-		local cam = workspace.CurrentCamera
+		local cam = (game:GetService("Workspace") :: any).CurrentCamera
 		local v = cam and cam.ViewportSize
 		return if typeof(v) == "Vector2" and v.X > 1 then v else Vector2.new(1280, 720)
 	end
@@ -1717,6 +1717,13 @@ function Kit.meter(o: any): any
 	return { frame = holder, bar = bar, set = set }
 end
 
+-- WHAT A THING DOES, a line each: "+10% hit chance; +37 Attack. Needs Strength 250." is three things,
+-- and ran on as one block of ten lines
+function Kit.lines(text: string?): string
+	local s = string.gsub(string.gsub(string.gsub(text or "", "; ", "\n"), "%. (%u)", "\n%1"), "%.%s*$", "")
+	return s
+end
+
 -- A STRIP OF TABS: words on a line, the one you are on bright with the accent under it. On a
 -- phone it scrolls, and says so at its end. Returns { frame, set(id) }.
 function Kit.tabs(o: any): any
@@ -1973,7 +1980,7 @@ Kit.PLACE = {
 	-- (the life's own pages, by the word over them: UI/Sheets)
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
-	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", ["Family name"] = "home",
+	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", Guide = "hunter_training", Guidebook = "hunter_training", ["Family name"] = "home",
 	Settings = "office", Controls = "office",
 }
 local SIGN: { [string]: any } = {
@@ -2419,6 +2426,7 @@ function Kit.window(o: any): any
 		body.ScrollBarThickness = 3
 		body.ScrollBarImageColor3 = C.strokeHi
 		body.ScrollingDirection = Enum.ScrollingDirection.Y
+		Kit.foot(body)
 	end
 	w.body = body
 	local footH = 0
@@ -2457,6 +2465,43 @@ function Kit.window(o: any): any
 		Kit.hug(frame, body)
 	end
 	return w
+end
+
+-- NOTHING IS CUT THROUGH THE MIDDLE at the foot of a page that goes on below: its last lines sink
+-- into the window's ground, till you're at its end. `page` is a ScrollingFrame that its parent
+-- doesn't list (no UIListLayout beside it); the fade keeps to wherever the page is put.
+function Kit.foot(page: any, color: Color3?, tall: number?): Frame?
+	local holder = page.Parent
+	if not holder or holder:FindFirstChildOfClass("UIListLayout") then
+		return nil
+	end
+	local h = tall or 34
+	local fade = new("Frame", { Name = "PageFoot", BackgroundColor3 = color or C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Active = false, Visible = false, ZIndex = page.ZIndex + 20, Parent = holder }, {
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.15), NumberSequenceKeypoint.new(1, 0.02) }) }),
+	})
+	local function put()
+		local p, z, a = page.Position, page.Size, page.AnchorPoint
+		fade.Position = UDim2.new(p.X.Scale - z.X.Scale * a.X, p.X.Offset - z.X.Offset * a.X, p.Y.Scale + z.Y.Scale * (1 - a.Y), p.Y.Offset + z.Y.Offset * (1 - a.Y))
+		fade.Size = UDim2.new(z.X.Scale, z.X.Offset - 7, 0, h) -- (beside the bar)
+	end
+	local function more()
+		local left = Kit.measure(page, "AbsoluteCanvasSize").Y - Kit.measure(page, "AbsoluteWindowSize").Y - page.CanvasPosition.Y
+		fade.Visible = page.Visible and left > 12
+	end
+	put()
+	for _, prop in { "Position", "Size", "AnchorPoint" } do
+		Kit.onChange(page, prop, put)
+	end
+	for _, prop in { "AbsoluteCanvasSize", "AbsoluteWindowSize", "CanvasPosition", "Visible" } do
+		Kit.onChange(page, prop, more)
+	end
+	pcall(function()
+		page.Destroying:Connect(function()
+			fade:Destroy()
+		end)
+	end)
+	task.defer(more)
+	return fade
 end
 
 -- NO WINDOW IS EVER BLANK. (The owner: "alot of guis are empty".) A window that has nothing in it

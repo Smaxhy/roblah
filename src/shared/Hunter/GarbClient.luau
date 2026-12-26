@@ -50,6 +50,8 @@ C.AT_ONCE = 3 -- figures being worked on at once
 C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
 C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
 C.AGAIN = { 2, 4, 8, 15, 30, 60 } -- (seconds before a mesh that failed is tried again)
+C.NO_DATA = 30 -- (seconds before a mesh whose data didn't come is asked for again)
+C.NO_DATA_YOU = 5 -- (your own figure's, and whoever is in a picture on the screen)
 C.CASUAL = 160 -- meshes kept made that only small pictures have shown (UI/LookPics: a list of haircuts)
 C.KEEP = 48 -- far figures kept made after nobody wears them
 C.FULL_SHARE, C.MID_SHARE, C.MID = 1 / 7, 1 / 4, 2.4
@@ -225,7 +227,7 @@ local tinted: { string } = {}
 local function keyFor(mesh: string, tint: string?, base: Color3?): string
 	return if tint then mesh .. "|" .. tint .. "|" .. (base :: Color3):ToHex() else mesh
 end
-local function template(mesh: string, tint: string?, base: Color3?): any
+local function template(mesh: string, tint: string?, base: Color3?, level: number?): any
 	local key = keyFor(mesh, tint, base)
 	while templates[key] == "wait" do
 		task.wait()
@@ -235,6 +237,14 @@ local function template(mesh: string, tint: string?, base: Color3?): any
 		return t or nil
 	end
 	templates[key] = "wait"
+	-- (its data first. One that doesn't come isn't a mesh that can't be made: its plain part shows,
+	-- and it's tried again in a while)
+	local okData, here = pcall(Garb.fetch, mesh, level)
+	if not okData or not here then
+		templates[key] = false
+		missed[key] = { n = 0, at = os.clock() + (if level == 1 then C.NO_DATA_YOU else C.NO_DATA), data = true }
+		return nil
+	end
 	local ok, part = pcall(make, function(em)
 		local s = Garb.shape(mesh, breathe, tint, base)
 		breathe()
@@ -282,7 +292,7 @@ end
 local casual: { [string]: number } = {}
 local worn: { [string]: boolean } = {}
 local casualN = 0
-local function templateFor(p: Instance, small: boolean?): any
+local function templateFor(p: Instance, small: boolean?, level: number?): any
 	local key = keyOf(p)
 	if not small then
 		worn[key] = true
@@ -307,7 +317,7 @@ local function templateFor(p: Instance, small: boolean?): any
 		end
 		casual[key] = os.clock()
 	end
-	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color)
+	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color, level)
 end
 C.template = template
 
@@ -626,6 +636,15 @@ local function showFull(fig: any): boolean
 		if ba ~= bb then return ba end
 		return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z
 	end)
+	-- (what's missing is asked for in one go: yours, and whoever is in a picture, before the street's)
+	local level = if fig.always then 1 else 3
+	do
+		local keys = {}
+		for _, p in list do
+			if not templates[keyOf(p)] then table.insert(keys, p:GetAttribute("GarbMesh")) end
+		end
+		pcall(Garb.want, keys, level)
+	end
 	-- (two more hands making the meshes that are missing, in the same slices)
 	local at = 0
 	for _ = 1, 2 do
@@ -633,7 +652,7 @@ local function showFull(fig: any): boolean
 			while at < #list and alive(fig) and fig.want == 0 and not C.failed do
 				at += 1
 				local key = keyOf(list[at])
-				if templates[key] == nil then pcall(templateFor, list[at], fig.casual) end
+				if templates[key] == nil then pcall(templateFor, list[at], fig.casual, level) end
 				breathe()
 			end
 		end)
@@ -643,7 +662,7 @@ local function showFull(fig: any): boolean
 		if not alive(fig) or fig.want ~= 0 then
 			return false
 		end
-		local t = templateFor(p, fig.casual)
+		local t = templateFor(p, fig.casual, level)
 		if t and p.Parent and not fig.laid[p] then
 			fig.laid[p] = lay(fig, p, t, covered)
 			if p:GetAttribute("GarbBody") and not covered then hideLimbs(fig) end
@@ -657,13 +676,28 @@ local function showFull(fig: any): boolean
 	-- (what couldn't be made is tried again: the figure is looked at once more then. While a body
 	-- mesh is missing, its limb is seen)
 	fig.again = nil
+	local short = false
 	for p in fig.parts do
 		if p.Parent and not fig.laid[p] then
 			local m = missed[keyOf(p)]
 			if m and m.at < math.huge then
 				fig.again = math.min(fig.again or math.huge, m.at)
 			end
+			short = short or (m ~= nil and m.data == true)
 		end
+	end
+	if short and fig.far then
+		-- (its data didn't come: it stays in its simpler shape, whole, until it does. What was laid
+		-- under it goes, so Hunter/WholeBody doesn't take an unseen piece for one that's there)
+		dropFull(fig)
+		for _, m in fig.far do
+			if m.Parent == nil then
+				showFar(fig, 1) -- (a piece of that shape was taken away: made again)
+				break
+			end
+		end
+		fig.hold = os.clock() + (if fig.always then C.NO_DATA_YOU else C.NO_DATA)
+		return false
 	end
 	dropFar(fig)
 	hideLimbs(fig)
@@ -676,12 +710,12 @@ local function showFull(fig: any): boolean
 end
 
 -- a newcomer whose clothes aren't made yet: the far shape first, it takes a moment
-local function fresh(fig: any): boolean
+local function fresh(fig: any, most: number?): boolean
 	local missing = 0
 	for p in fig.parts do
 		if not templates[keyOf(p)] then missing += (if p.Name == "HairShell" then 8 else 1) end
 	end
-	return missing > 12
+	return missing > (most or 12)
 end
 
 -- one figure's work, start to end (its own thread); again if it changed meanwhile
@@ -701,8 +735,17 @@ local function work(fig: any)
 			if fig.shown == nil and fig.live and want < 2 and fresh(fig) and showFar(fig, 2) then
 				return -- (it's dressed; the rest after everyone else is too)
 			end
+			if fig.shown == nil and not fig.live and want == 0 and Garb.asks() and fresh(fig) then
+				showFar(fig, 1) -- (a picture's, while its pieces are on their way from the server)
+			elseif fig.live and want == 0 and fig.far and fig.shown == 2 and Garb.asks() and fresh(fig, 0) then
+				showFar(fig, 1) -- (near you: the shape for across the street is torn from here)
+			end
 			if want == 0 then
+				fig.hold = nil
 				showFull(fig)
+				if fig.hold then
+					return
+				end
 			elseif not showFar(fig, want) and not C.failed then
 				fig.want = 0 -- (its far shape can't be made: the pieces)
 				fig.stuck = true
@@ -842,7 +885,7 @@ function C.assign()
 			busy += 1
 			if fig.casual then small += 1 end
 		end
-		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 then C.hurry = true end
+		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 and not (fig.hold and not fig.dirty and os.clock() < fig.hold) then C.hurry = true end
 	end
 	-- (small pictures: two at most at a time, so whoever is on the stage always has a hand free)
 	-- (yours, then whoever isn't dressed at all, then the rest)
@@ -852,7 +895,7 @@ function C.assign()
 				return
 			end
 			if fig.casual and small >= 2 then continue end
-			if pass == (if fig.casual then 3 elseif fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) then
+			if pass == (if fig.casual then 3 elseif fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) and not (fig.hold and not fig.dirty and os.clock() < fig.hold) then
 				busy += 1
 				if fig.casual then small += 1 end
 				task.spawn(work, fig)

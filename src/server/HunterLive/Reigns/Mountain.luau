@@ -182,7 +182,7 @@ return function(T: any): any
 		local pos, look = c.root.Position, c.look
 		local at = pos + look * 9
 		local side = V(-look.Z, 0, look.X)
-		c.all(H.monstersIn(at + look * 3, ab.radius), 0.7, pos)
+		c.all(H.monstersIn(at + look * 3, ab.radius), 0.85, pos)
 		c.say("cliff", { at = at, dir = look, radius = ab.radius })
 		for _, s in { -1, 1 } do
 			raise(st, at + side * s * 3.2, { fuel = c.dmg * 0.25, c = c })

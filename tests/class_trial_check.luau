@@ -209,7 +209,7 @@ Rig.run("class_trial_check", { maxSeconds = 30000, hunters = { { "Kai", 611, 6, 
 		if m then
 			S.HunterLive.buffs.strikePlayer(m, kai.p, h.MaxHealth)
 		end
-		check(foes > 0 and h.Health == before and kai.life.alive, "one free fight, and nothing in it hurts", foes .. " foes")
+		check(foes > 0 and h.Health >= before and kai.life.alive, "one free fight, and nothing in it hurts", string.format("%d foes, Health %.1f then %.1f of %.1f, alive %s", foes, before, h.Health, h.MaxHealth, tostring(kai.life.alive)))
 		t.wait(50)
 		check(#alive(last) == 0 or D.of(kai.p) == nil, "and it ends by itself")
 		D.leave(kai.p)

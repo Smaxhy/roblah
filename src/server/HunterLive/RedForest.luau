@@ -12,6 +12,9 @@
 	  the forest    five rounds of elves and three of bears, the camp, the dens, archers up in the tall
 	                pines. What nobody is near is a point on the map (Group.pos) and has no body; it goes
 	                on walking its round, and it still hears. Seen, they call: the next group comes too.
+	  what helps    (never on Extreme: Scaling.RED_FOREST.ease) the woods go quiet, and a horn tells you which side,
+	                well before a hunt sets out; a burning fire mends whoever nothing has hit for a while; a dead
+	                campfire lit for the first time gives everyone round it Health back at once.
 	  the cold      warm by a fire (17 studs; the beacon 58), colder away from it, twice as fast in a
 	                blizzard. Frozen through, your Health runs down to a fifth, never to nothing: the
 	                cold is what makes you move, the forest is what kills you. A fire takes a second to
@@ -61,6 +64,7 @@ Red.LOST = {
 }
 -- (said once in a life, on its first night in here)
 Red.RULES = { "The door is shut. There are two ways out.", "1: stay alive until the clock at the top runs out.", "2: kill both bosses, the war-leader and the old bear. This pays the Red Hoard.", "The cold hurts away from a fire. Dead campfires can be lit." }
+Red.MENDS = "The cold hurts away from a fire. A fire mends you, and a dead campfire gives Health back when it is lit."
 local ELVES = { "ice_elf_scout", "ice_elf_hunter", "ice_elf_archer", "ice_elf_scout", "ice_elf_sentinel", "ice_elf_frostmage" }
 local BEARS = { "ice_bear", "hoarfrost_bear", "ice_bear" }
 
@@ -128,6 +132,7 @@ function Red.install(C: any): any
 		-- (a Red Gate is a rank worse inside than it read, HunterLive/Hunts; one that read as what it is,
 		-- an S-rank, has the difference written in Scaling.RED_FOREST.above)
 		local over = inst.readRank == nil or inst.readRank >= rank
+		local reads = if over then 6 else rank - 1 -- (what it read on the Gate: Scaling.RED_FOREST.ease)
 		local land: any = nil
 		local function floorAt(x: number, z: number): number
 			return land.floor(math.clamp(x, -800, 800), math.clamp(z, -800, 800)) + o.Y
@@ -183,6 +188,16 @@ function Red.install(C: any): any
 				end
 			end
 		end
+		-- (what the hardest difficulty anyone in here plays gives them to work with; Extreme gives nothing)
+		function F.ease(): any
+			local list = (sim.pack or {}).difficulties or {}
+			for id, e in N.ease do
+				if list[id] == inst.level then
+					return e
+				end
+			end
+			return if inst.level == nil then N.ease.normal else {}
+		end
 		local function say(line: string, tone: string?, who: string?)
 			C.fxTo(inst, "story", { who = who or "", line = line, tone = tone or "info" })
 		end
@@ -223,6 +238,13 @@ function Red.install(C: any): any
 				hpK = Monsters.RANK_HP[rank] / def0.hp * Scaling.BOSS.kind[2] * Scaling.RAID_HP[rank] * Scaling.BOSS.hp[rank] * Scaling.bossParty(F.party) * N.boss.hp[rank] * (if over then N.above.boss else 1)
 				dmgK = Monsters.RANK_DMG[rank] / def0.dmg * 1.35 * Scaling.RAID_DMG[rank] * Scaling.BOSS.dmg[rank] * N.boss.dmg * (if over then N.above.dmg else 1)
 			end
+			-- (Scaling.RED_FOREST.ease: what their difficulty gives them, and no rank read stands out)
+			local ease = F.ease()
+			if boss then
+				hpK *= ease.boss or 1
+			else
+				dmgK *= (ease.even or {})[reads] or 1
+			end
 			-- (High-Danger, and the hardest difficulty anyone in here plays)
 			local foe = inst.foe or {}
 			local soft = N.soft - 1 -- (Scaling.RED_FOREST.soft: dangerHp and dangerDmg hold the whole of it already)
@@ -233,6 +255,7 @@ function Red.install(C: any): any
 			m.def.dmg *= dmgK
 			m.rank = rank
 			m.dungeon = inst.id
+			m.ease = D.easeOf(inst) -- (Scaling.EASE: how much one blow may take, as in every Gate)
 			m.home = pos
 			m.guard = D.guardHit
 			m.group = g
@@ -406,6 +429,17 @@ function Red.install(C: any): any
 				f.prompt.Enabled = false
 			end
 			cue("light", f.at)
+			-- (the first time it is lit, it gives something back to everyone round it)
+			local spark = F.ease().spark
+			if spark and by and not f.given then
+				f.given = true
+				for _, p in crew() do
+					local r, h = rootOf(p), p.Character:FindFirstChildOfClass("Humanoid")
+					if r and h and flat(r.Position, f.at) < 22 then
+						h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * spark)
+					end
+				end
+			end
 			-- (fire is the one thing they hate: whatever stands close reels)
 			for _, m in room.monsters do
 				local root = m.model.PrimaryPart
@@ -582,6 +616,7 @@ function Red.install(C: any): any
 			end)
 			m.def.aggro = 300
 			m.def.reach = (m.def.reach or 6) * 1.5
+			require(script.Parent.Footing).arm(m)
 			m.inertUntil = now + 3.4
 			m.busyUntil = now + 3.6
 			m.cool = now + 4
@@ -934,7 +969,7 @@ function Red.install(C: any): any
 			task.delay(2.5, function()
 				for player, life in inst.lifeRefs or {} do
 					if not inst.done and inst.players[player] == "in" and life.flags and not life.flags.redforest then
-						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = Red.RULES } })
+						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = if F.ease().mend then { Red.RULES[1], Red.RULES[2], Red.RULES[3], Red.MENDS } else Red.RULES } })
 					end
 				end
 			end)
@@ -951,7 +986,7 @@ function Red.install(C: any): any
 			local prey = list[rng:NextInteger(1, #list)]
 			local from = rootOf(prey).Position
 			local w = F.wave
-			local n = math.floor(3 + w * 0.45 + N.crowd.head * (#list - 1) + (if last then 1 else 0))
+			local n = math.floor(3 + w * 0.45 + Scaling.redMore(F.ease().head or N.crowd.head, #list) + (if last then 1 else 0))
 			local who = if w % 4 == 3 then "bear" else "elf"
 			if who == "bear" then
 				n = math.max(1, math.floor(n / 2.4))
@@ -962,11 +997,21 @@ function Red.install(C: any): any
 				local x, z = p.X - o.X, p.Z - o.Z
 				if math.abs(x) < 660 and math.abs(z) < 660 and (land.isLand(x, z) and land.top(x, z) < 60 or try == 10) then
 					local g = group("hunt" .. w, who, onGround(p), n, { hunt = true, t = w })
-					g.alertUntil, g.prey = now + 100, prey
+					local warn = if last then 0 else F.ease().warn or 5
+					g.alertUntil, g.prey = now + 95 + warn, prey
 					if not last then
 						cue("hush", from)
 					end
-					g.hold = now + (if last then 0 else 5) -- (the birds stop. Then they come)
+					g.hold = now + warn -- (the birds stop. Then they come)
+					if warn > 6 then
+						-- (and first one of them is heard: that is the side they come from)
+						local dir = V(p.X - from.X, 0, p.Z - from.Z).Unit
+						task.delay(3, function()
+							if not inst.done then
+								cue(if who == "bear" then "howl" else "horn", onGround(from + dir * 70, 3), { dir = C.v3t(dir), quiet = true })
+							end
+						end)
+					end
 					break
 				end
 			end
@@ -1146,8 +1191,17 @@ function Red.install(C: any): any
 			F.was[p] = pos
 			local warm = F.warm[p] or 100
 			local w = L.walking[p]
+			-- (when they were last hit: a fire mends only who is out of the fight)
+			F.lastHp, F.hitAt = F.lastHp or {}, F.hitAt or {}
+			if h.Health < (F.lastHp[p] or 0) - 0.5 then
+				F.hitAt[p] = now
+			end
 			if by then
 				warm = math.min(100, warm + 100 / N.cold.fill * dt)
+				local mend = F.ease().mend
+				if mend and h.Health > 0 and h.Health < h.MaxHealth and now - (F.hitAt[p] or 0) >= 4 then
+					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * mend * dt)
+				end
 			else
 				local rec = inst.recs and inst.recs[p]
 				local fought = rec and rec.dealt or inst.dealt
@@ -1167,6 +1221,7 @@ function Red.install(C: any): any
 			if warm <= 0 and h.Health > h.MaxHealth * N.cold.least and not (w and (w.invulnUntil or 0) > now) then
 				h.Health = math.max(h.MaxHealth * N.cold.least, h.Health - h.MaxHealth * N.cold.hurt * dt)
 			end
+			F.lastHp[p] = h.Health
 			-- where nothing can walk
 			local high = (pos.Y - ground > 9 or ground > o.Y + 70) and not onBridge(pos)
 			if high then
@@ -1442,7 +1497,7 @@ function Red.install(C: any): any
 			F.light = if F.stage == "last" then "last" elseif F.storm then "blizzard" else "wood"
 			if now >= F.waveAt then
 				hunt(now, F.stage == "last")
-				F.waveAt = now + (if F.stage == "last" then 15 else math.max(44, 82 - F.wave * 3.4))
+				F.waveAt = now + (if F.stage == "last" then 15 else math.max(44, 82 - F.wave * 3.4) * Scaling.redGap(F.ease(), reads))
 			end
 			if left <= 0 then
 				over(false)

@@ -48,6 +48,21 @@ local function People(): any?
 end
 GuildPage.People = People
 
+-- where a guild is from, in a word or two: its part of Seoul, or its city
+local PART_OF = { seoul_gangnam = "Seoul · Gangnam", seoul_mapo = "Seoul · Mapo", seoul_guro = "Seoul · Guro" }
+function GuildPage.city(g: any): string
+	local P = People()
+	local d = P and g and P.byId[g.id]
+	return PART_OF[g and g.home or ""] or (d and d.city) or tostring(g and g.home or "")
+end
+-- the streets of the walked city it looks after ("Market Street"), or nil: a guild from elsewhere
+function GuildPage.streets(g: any): string?
+	local P = People()
+	local d = P and g and P.byId[g.id]
+	local turf = d and P.turf(d)
+	return if turf then P.STREET_NAMES[turf] else nil
+end
+
 function GuildPage.logo(def: any, size: number): Frame?
 	local P, Logo = People(), shared("Hunter", "GuildLogo")
 	local mine = P and def and P.byId[def.id]

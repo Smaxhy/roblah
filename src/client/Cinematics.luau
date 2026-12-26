@@ -21,7 +21,10 @@
 	  gateFailed   the colour drains, a slow draw back, black. 2.6 s.
 	  gateOpen     (the city) the first Gate you see open in the street: the rift, people running. After
 	               that a line on the news page.
-	  worldBoss    the street cracks, it stands up over it, its name. 3.6 s; a line on the news page after.
+	  worldBoss    up through the street (client/BossStagingsOwn S.street, by Entrances.rise): the road
+	               heaves, its head and shoulders burst through, it climbs out over your own shoulder,
+	               its face and its name. 6.5 s, on the server's clock. One that walked in (the Big
+	               Hunt's, the siege's): three looks at it, 3.2 s. From streets away its name alone.
 	  crownRise    a colossus rises in the city: 3.2 s, once.
 	  eventStart   never the camera, and no words of its own: client/LiveEvents says it.
 	  crowning     your class goes up a step at the class trials ({ tier = 1..3, title, sub?, class?,
@@ -239,7 +242,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 5, midBoss = 4.2, bossPhase = 2.6, lastBlow = 3.1, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -1410,7 +1413,7 @@ local function start(item: any): boolean
 		plan:fit(item.budget)
 	end
 	-- (never longer than its kind may be)
-	plan:fit(if plan.staging and kind == "worldBoss" then 5.2 else Cinematics.MAX[kind] or Cinematics.MAX.other)
+	plan:fit(if plan.staging and kind == "worldBoss" then 7.2 else Cinematics.MAX[kind] or Cinematics.MAX.other)
 	table.sort(plan.cues, function(a, b)
 		return a.t < b.t
 	end)
@@ -2540,7 +2543,7 @@ local function filmed(d: any, S: any, P: any, model: Model, info: any, max: numb
 	local api = {
 		MOVES = MOVES, ease = ease, probe = probe, clearEye = clearEye, groundY = groundY, bounds = bounds, card = function(c)
 			card(table.clone(c))
-		end, sound = sound, call = call, flash = flash, anim = anim,
+		end, sound = sound, call = call, flash = flash, anim = anim, cracks = cracks,
 	}
 	local ok, C = pcall(Set.new, d, S, P, api, model, info)
 	if not (ok and C) then
@@ -2668,7 +2671,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	-- its own way in (client/BossStagings), chosen by the server with the time it holds the fight
 	if model and model.Parent and tonumber(d.hold or max) >= 3 then
 		local Ways, Ent = mod("BossStagings"), shared_("BossEntrances")
-		local way = d.staging or (Ent and d.trial and Ent.trials[tonumber(d.trial) or 1]) or (Ent and Ent.pick(d.boss, d.monster, d.theme))
+		local way = d.staging or (Ent and d.trial and Ent.trials[tonumber(d.trial) or 1]) or (Ent and Ent.pick(d.boss, d.monster, d.theme, nil, mid))
 		local film = Ways and way and Ways[way]
 		if film then
 			local info = bossInfo(d, rank, tint, spec)
@@ -2927,14 +2930,43 @@ end
 DIRECT.worldBoss = function(d, S, P)
 	local at = v3(d.at) or (S.me + S.facing * 80)
 	local rank = rankOf(d.rank or 6)
-	-- (the two island bosses come in their own way: client/BossStagingsOwn; the server holds them for it)
+	local color = if d.score then Color3.fromHSV(d.score.hue, 0.7, 1) else RED
+	-- (its own light: frost isn't lit red)
+	local TONE = { chill = Color3.fromRGB(120, 190, 255), burn = Color3.fromRGB(255, 116, 48), poison = Color3.fromRGB(116, 226, 120), stun = Color3.fromRGB(255, 212, 104), weaken = Color3.fromRGB(176, 160, 255) }
+	color = TONE[d.tone or ""] or color
+	local kicker = if d.war then "ROGUE HUNTER" elseif d.siegeBoss then "THE OLD CROWNS" elseif d.island then "ISLAND BOSS" elseif d.kind2 == "bigHunt" then "THE BIG HUNT" else "WORLD BOSS"
+	local words = { style = "slam", rank = rank, color = color, kicker = kicker, title = d.title, sub = d.sub, hold = 1.4 }
 	local Ent, Ways = shared_("BossEntrances"), mod("BossStagings")
+	-- (streets away there is nothing to film: its name, and the news page)
+	if Ent and not d.island and (flat(at - S.me) and ((at - S.me) * Vector3.new(1, 0, 1)).Magnitude or 0) > Ent.FAR then
+		P.bannerOnly = { style = "soft", top = true, danger = true, rank = rank, color = color, kicker = kicker, title = d.title, sub = d.sub }
+		P.cardSpec = P.bannerOnly
+		return
+	end
+	-- (the two island bosses come in their own way: client/BossStagingsOwn; the server holds them for it)
 	local way = d.island and Ent and Ent.islands and Ent.islands[d.island]
-	if way and Ways and Ways[way] and d.body and d.body.Parent and (tonumber(d.hold) or 0) >= 5 and S.root and S.alive and not S.short then
-		local color = if d.score then Color3.fromHSV(d.score.hue, 0.7, 1) else RED
-		local words = { style = "slam", rank = rank, color = color, kicker = "ISLAND BOSS", title = d.title, sub = d.sub, hold = 1.4 }
+	if Ent and Ways and d.body and d.body.Parent and S.root and S.alive and not S.short then
 		P.cardSpec, P.subject, P.ignore = words, d.body, ignoreList({ S.folder, d.body })
-		if filmed(d, S, P, d.body, bossInfo(d, rank, color, words), Ent.ISLAND - 0.2, way, Ways[way]) then
+		local info = bossInfo(d, rank, color, words)
+		if d.island then
+			if way and Ways[way] and (tonumber(d.hold) or 0) >= 5 and filmed(d, S, P, d.body, info, Ent.ISLAND - 0.2, way, Ways[way]) then
+				return
+			end
+		elseif type(d.rise) == "table" and Ways.street then
+			-- up through the street, by the server's own clock
+			local hold = math.clamp(tonumber(d.hold) or 4.6, 3, 6)
+			local _, now = pcall(function()
+				return Workspace:GetServerTimeNow()
+			end)
+			local late = math.clamp((tonumber(now) or 0) - (tonumber(d.rise.t0) or 0), 0, 1.2)
+			local tall = math.max(4, tonumber(d.rise.tall) or 30)
+			info.id, info.floor, info.tall = d.id, at.Y, tall
+			info.rise = { hold = hold, late = late, tall = tall, root = tonumber(d.rise.up) or tall * 0.5, share = Ent.rise, marks = Ent.STREET }
+			if filmed(d, S, P, d.body, info, hold + 2.3, "street", Ways.street) then
+				return
+			end
+		elseif Ways.guardian and filmed(d, S, P, d.body, info, Ent.MID + 0.05, "guardian", Ways.guardian) then
+			-- (one that walked in: three looks at it and its name)
 			return
 		end
 	end

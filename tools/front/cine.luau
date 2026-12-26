@@ -30,8 +30,12 @@ if string.find(SCENE, "@") then
 end
 local LABEL = SCENE .. (if BEAT then "-" .. (CROWN or WAY or BEAT) else "")
 fs.writeDir(OUT)
+Dump.meshes = OUT .. "/mesh"
 local env = Stage.new({ device = "laptop", loud = true })
 Dump.kit(env)
+Loader.globals.OverlapParams = Loader.globals.OverlapParams or { new = function()
+	return {}
+end }
 pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
 	return env.now
 end)
@@ -45,6 +49,24 @@ local EncounterScore = Loader.require(server.HunterLive.EncounterScore)
 local Actors = env.load("Actors")
 local Cine = env.load("Cinematics")
 
+-- ("wb_<id>": a world boss, server/HunterLive/WorldBoss.ROSTER, up through a street)
+local WORLD = nil
+if SCENE:sub(1, 3) == "wb_" then
+	local Monsters = env.hunter("Monsters")
+	for _, w in Loader.require(server.HunterLive.WorldBoss).ROSTER do
+		if w.id == SCENE:sub(4) then
+			WORLD = w
+		end
+	end
+	assert(WORLD, "no such world boss")
+	local own = Monsters.COLOSSI ~= nil and Monsters.COLOSSI.BODY[WORLD.id] ~= nil
+	local build = Monsters.build
+	Monsters.build = function(kind, look)
+		return build(kind, if own and kind == WORLD.kind then WORLD.id else look)
+	end
+	BossScenes.bosses[SCENE] = { kind = WORLD.kind, scale = WORLD.scale, tall = 30, hover = 0, theme = "throne", rank = 5 }
+	BEAT, WAY = BEAT or "in", WAY or "street"
+end
 local id = if BossScenes.bosses[SCENE] then SCENE else "orc_warlord"
 if not BossScenes.bosses[id] then
 	id = next(BossScenes.bosses)
@@ -54,7 +76,29 @@ local place = roblox.Instance.new("Folder")
 place.Name = "Gate"
 place:SetAttribute("ClientScene", true)
 place.Parent = env.workspace
-local layout = DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+local function street(): any
+	local C3 = roblox.Color3.fromRGB
+	local function slab(size, at, color, mat)
+		local p = roblox.Instance.new("Part")
+		p.Anchored, p.CanCollide, p.Transparency = true, true, 0
+		p.Size, p.CFrame, p.Color, p.Material = size, CF.new(at), color, roblox.Enum.Material[mat or "Concrete"]
+		p.Parent = place
+	end
+	slab(V(420, 1, 420), V(0, -0.5, 0), C3(66, 68, 74), "Asphalt")
+	local r = env.rng and env.rng(5) or Loader.globals.Random.new(5)
+	for side = -1, 1, 2 do
+		slab(V(16, 0.6, 420), V(side * 44, 0.3, 0), C3(128, 128, 132))
+		for i = -4, 4 do
+			local h = r:NextInteger(26, 70)
+			slab(V(38, h, 40), V(side * 72, h / 2, i * 45), C3(96 + r:NextInteger(0, 40), 98 + r:NextInteger(0, 30), 112 + r:NextInteger(0, 24)))
+			for f = 1, math.floor(h / 9) do
+				slab(V(0.6, 3, 30), V(side * 52.8, f * 9 - 2, i * 45), C3(255, 214, 150), "Neon")
+			end
+		end
+	end
+	return { rooms = { {}, { center = V(0, 0, 0), bossSpot = CF.new(0, 0, 0), entry = V(0, 0, 100), size = V(400, 1, 400), height = 300 } } }
+end
+local layout = if WORLD then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
 local room = layout.rooms[2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
@@ -115,7 +159,29 @@ if bossy then
 		end
 	end
 	pcall(BossLooks.apply, boss.model, id, { rank = scene.rank })
+	-- (its own body took its kind's place: the skeleton is that one's)
+	do
+		local okR, r = pcall(env.load("MonsterAnim").rig, boss.model)
+		boss.rig = if okR then r else boss.rig
+	end
 	table.insert(actors, boss)
+	if WORLD then
+		local B = Cine.bounds(boss.model)
+		scene.tall = B.top - B.bottom
+		boss.tall, boss.up = scene.tall, boss.root.CFrame.Position.Y - B.bottom
+		if boss.model:GetAttribute("Colossus") then
+			local CA = env.load("ColossusAnim")
+			local r = CA.rig(boss.model)
+			boss.model:SetAttribute("Rising", true)
+			-- (its root is the server's to lift; its joints are ColossusAnim's)
+			boss.step = function(_, dt)
+				CA.step(r, dt, env.now)
+			end
+		end
+		boss.sink = function(k)
+			boss.root.CFrame = CF.new(spot.X, floor + boss.up - (boss.tall + 1) * (1 - k), spot.Z) * boss.root.CFrame.Rotation
+		end
+	end
 	away = 14 + scene.tall * 1.1
 end
 local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "staff", healer = "staff", tanker = "shield", ranger = "longbow", fighter = "greatsword" })[WAY or ""] or "katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
@@ -123,6 +189,18 @@ local stand = V(spot.X, floor, spot.Z) + way * away
 me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
 table.insert(actors, me)
 env.settle(actors)
+-- (whoever a scene builds for itself, a double or a soldier, is settled with the rest: it steps them)
+local extras = {}
+for _, make in { "double", "monster", "person" } do
+	local f = Actors[make]
+	Actors[make] = function(...)
+		local a = f(...)
+		if a then
+			table.insert(extras, a)
+		end
+		return a
+	end
+end
 local hum = me.model:FindFirstChildOfClass("Humanoid")
 if not hum then
 	hum = roblox.Instance.new("Humanoid")
@@ -147,7 +225,7 @@ Cine.configure({
 		return true
 	end,
 	where = function()
-		return if bossy or SCENE:find("^gate") or SCENE == "doorCloses" then "dungeon" else "city"
+		return if WORLD then "city" elseif bossy or SCENE:find("^gate") or SCENE == "doorCloses" then "dungeon" else "city"
 	end,
 	settings = function()
 		return { cutscenes = "full" }
@@ -173,7 +251,13 @@ if bossy then
 	end)
 	data = { kind = "bossIntro", boss = id, theme = scene.theme, at = rootAt, body = boss.model, title = def.name or string.gsub(id, "_", " "), sub = def.title, rank = scene.rank, monster = scene.kind, hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(Loader.require(env.shared.Games.BitLeveling.BossEntrances).pick(id, scene.kind, scene.theme)), score = if okS then score else nil }
 	if BEAT == "phase" then
-		data.kind, data.way, data.phase, data.of, data.hold, data.line = "bossPhase", WAY, 2, 3, 2.6, "It stops holding back."
+		data.kind, data.way, data.phase, data.of, data.hold, data.line = "bossPhase", WAY, 2, 3, 3, "It stops holding back."
+	elseif WORLD then
+		local at = V(spot.X, floor, spot.Z)
+		boss.sink(0)
+		env.settle({ boss })
+		data = { kind = "worldBoss", kind2 = "worldBoss", id = SCENE, tone = WORLD.status, body = boss.model, score = data.score, at = at, title = WORLD.name, sub = WORLD.title .. ", at the Plaza", rank = 5, hold = 4.6,
+			rise = { t0 = env.now - 0.25, tall = boss.tall, up = boss.up } }
 	elseif BEAT == "in" then
 		data.staging = WAY
 		data.hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
@@ -182,7 +266,7 @@ if bossy then
 		me.model:SetAttribute("Subclass", CROWN)
 		me.model:SetAttribute("CrownPath", CROWN)
 		me:stance(99)
-		data.kind, data.killer, data.who, data.hold = "lastBlow", player.UserId, "Tester", 3.1
+		data.kind, data.killer, data.who, data.hold = "lastBlow", player.UserId, "Tester", 3.8
 		boss.model:SetAttribute("FilmedEnd", true)
 	end
 	print("score", okS, if okS and score then score.script .. " form " .. tostring(score.form) else score)
@@ -205,6 +289,33 @@ end
 local cur = Cine.current()
 assert(cur, "nothing plays")
 print("length", cur.length, "hp", hum.Health)
+-- (what is around the lens, from the room as it was built)
+do
+	local all = {}
+	for _, d in env.workspace:GetDescendants() do
+		if d:IsA("BasePart") and d.Size.Magnitude < 12 and not (boss and boss.model and d:IsDescendantOf(boss.model)) then
+			-- (0 in Roblox; not there at all until it is set, here)
+			pcall(function()
+				d.LocalTransparencyModifier = 0
+			end)
+			table.insert(all, d)
+		end
+	end
+	pcall(roblox.implementMethod, "Workspace", "GetPartBoundsInRadius", function(_, at: any, r: number)
+		local out = {}
+		for _, q in all do
+			if q.Parent then
+				local l = q.CFrame:PointToObjectSpace(at)
+				local s = q.Size * 0.5
+				local x, y, z = math.max(0, math.abs(l.X) - s.X), math.max(0, math.abs(l.Y) - s.Y), math.max(0, math.abs(l.Z) - s.Z)
+				if x * x + y * y + z * z < r * r then
+					table.insert(out, q)
+				end
+			end
+		end
+		return out
+	end)
+end
 local moments = {}
 for i = 3, #args do
 	table.insert(moments, tonumber(args[i]))
@@ -225,9 +336,19 @@ for _, m in moments do
 		for _, a in actors do
 			a:step(1 / 30)
 		end
+		-- (its parts go where its joints say in every step, as in the game: a lens may be following its head)
+		if boss then
+			env.settle({ boss })
+		end
 		t += 1 / 30
 	end
 	env.settle(actors)
+	for i = #extras, 1, -1 do
+		if extras[i].dead or not extras[i].model.Parent then
+			table.remove(extras, i)
+		end
+	end
+	env.settle(extras)
 	if not Cine.showing() then
 		print("over at", t, Cine.guard().last, hum.Health)
 		break

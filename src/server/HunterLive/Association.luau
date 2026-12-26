@@ -227,19 +227,20 @@ function Mod.install(L: any): any
 		if #L.incidents >= 8 then
 			return nil, "Too many Gates are open in the city right now. Try again soon."
 		end
-		local best, bd = nil, math.huge
+		-- (the nearest place to them that is well away from every open Gate: Pacing.spread)
+		local free, open = {}, {}
 		for _, s in Map.sites or {} do
-			local taken = false
-			for _, inc in L.incidents do
-				if inc.site == s or Kit.flat(inc.pos, s.pos) < 50 then
-					taken = true
-				end
-			end
-			local d = Kit.flat(s.pos, root.Position)
-			if not taken and d > 30 and d < bd then
-				best, bd = s, d
+			if Kit.flat(s.pos, root.Position) > 30 then
+				table.insert(free, s)
 			end
 		end
+		table.sort(free, function(a, b)
+			return Kit.flat(a.pos, root.Position) < Kit.flat(b.pos, root.Position)
+		end)
+		for _, inc in L.incidents do
+			table.insert(open, inc.pos)
+		end
+		local best = require(script.Parent:WaitForChild("Pacing")).spread(free, open, 1)[1]
 		if not best then
 			return nil, "No free place for a Gate right now."
 		end

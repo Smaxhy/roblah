@@ -25,6 +25,7 @@
 	THE HANDS (HAND): fighter flames, tanker the ribs of a bell, mage hoops, assassin hooked cuts low
 	round the feet, ranger winds, healer petals.
 ]]
+local Workspace = game:GetService("Workspace")
 local FxPieces = require(script.Parent:WaitForChild("FxPieces"))
 local Shipped: any = require(script.Parent:WaitForChild("FxShipped"))
 local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
@@ -39,7 +40,7 @@ local line, flat, round = X.line, X.flat, X.round
 -- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
 -- small arts filled less of the screen than the grass)
 local function grow(P: any): number
-	return 1.12 + 0.076 * ((P.tier or 1) - 1)
+	return (1.12 + 0.076 * ((P.tier or 1) - 1)) * (1 + ((if P.wide then 1 else P.lift or 1) - 1) * 0.6)
 end
 local function across(d: Vector3): Vector3
 	return V(-d.Z, 0, d.X)
@@ -49,7 +50,7 @@ local function pic(name: string, kind: string?): any
 end
 local function view(): (Vector3, Vector3)
 	local ok, cf = pcall(function()
-		return (workspace.CurrentCamera :: any).CFrame
+		return (Workspace.CurrentCamera :: any).CFrame
 	end)
 	if ok and cf then
 		return cf.RightVector, cf.UpVector
@@ -58,7 +59,7 @@ local function view(): (Vector3, Vector3)
 end
 -- how many of n: all for you, fewer for others and on Low (never fewer than 2)
 local function some(P: any, n: number): number
-	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) * (if P.half then 0.5 else 1) + 0.5))
+	return max(2, floor(n * (if P.low then 0.5 else 1) * (if P.me then 1 else 0.6) * (if P.half then (if P.low then 0.75 else 0.55) else 1) + 0.5))
 end
 -- under client/UltFx's own figure (an R or a T it draws) the wall, the ward and the beacon stand at half,
 -- and none of it crosses the caster's own back
@@ -70,11 +71,29 @@ local function under(P: any): any
 	q.half = true
 	return q
 end
-local function acrossBack(P: any, p: Vector3): boolean
+local function eyeAt(): Vector3?
 	local ok, eye = pcall(function()
-		return (workspace.CurrentCamera :: any).CFrame.Position
+		return (Workspace.CurrentCamera :: any).CFrame.Position
 	end)
-	if not ok or not eye then
+	return if ok then eye else nil
+end
+-- (a stroke between your camera and you would be the whole screen: the nearer it comes the thinner it is,
+-- so it never looks broader than one at your own place, and right at the lens there is none. 0..1)
+local function near(P: any, a: Vector3, b: Vector3, move: Vector3?): number
+	local eye = eyeAt()
+	if not eye then
+		return 1
+	end
+	local ref = clamp((P.at - eye).Magnitude, 8, 18) * 0.9
+	local best = math.huge
+	for _, p in { a, (a + b) / 2, b } do
+		best = min(best, (p - eye).Magnitude, if move then (p + move - eye).Magnitude else math.huge)
+	end
+	return clamp((best - ref * 0.3) / (ref * 0.7), 0, 1)
+end
+local function acrossBack(P: any, p: Vector3): boolean
+	local eye = eyeAt()
+	if not eye then
 		return false
 	end
 	local way = P.at - eye
@@ -99,6 +118,11 @@ function FxBody.blade(P: any, a: Vector3, b: Vector3, w: number, life: number, o
 	if P.half and acrossBack(P, (a + b) / 2 + (o.bend or Vector3.zero)) then
 		return
 	end
+	local n = near(P, a, b, o.move)
+	if n < 0.12 then
+		return
+	end
+	w *= n
 	if P.fig then
 		-- (in the move's matter: client/FxFigure)
 		local q = table.clone(o)
@@ -392,21 +416,30 @@ function FxBody.wall(P: any, at: Vector3, R: number, k: number)
 	local H = WALL[hand(P)]
 	local g = X.onFloor(P, at, 0.1)
 	R = clamp(R, 2.5, 30)
-	local n = some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15))
-	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.8) * H[2] * (if P.fig then 1.4 elseif P.half then 0.5 else 1)
+	P.wide = R > 9 -- (one this wide is seen anyway: client/FxLift is for the small ones)
+	-- (fewer of them for a low rank: a wide first-rank move must not fill what an ultimate fills)
+	local rank = if P.low then 1 else 0.62 + 0.076 * ((P.tier or 1) - 1)
+	local n = max(5, some(P, clamp(floor((7 + R * 0.5) * H[1]), 6, 15) * rank))
+	local h = (2.7 + 1.7 * k) * grow(P) * clamp(R / 8, 0.75, 1.4) * H[2] * (if P.fig then 1.4 elseif P.half then (if P.low then 0.85 else 0.6) else 1)
+	P.wide = nil
 	local life = 0.36 + R * 0.006
+	-- (a bowl open toward your camera: the side between you and the fight stands half as high)
+	local eye = eyeAt()
+	local seen = eye and V(eye.X - g.X, 0, eye.Z - g.Z)
+	seen = if seen and seen.Magnitude > 1 then seen.Unit else nil
 	for i = 1, n do
 		local d = round(i / n * 2 * pi + 0.2)
 		local s = V(-d.Z, 0, d.X)
 		local from = g + d * R * 0.32
-		local tall = h * (0.8 + (i % 3) * 0.2)
-		blade(P, from, from + UP * tall + d * h * H[4] + s * h * H[5], max(1.5, h * H[3]), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h, thin = P.low and i % 2 == 0 })
+		local low = if seen then 1 - 0.55 * clamp(d:Dot(seen) * 1.4 + 0.2, 0, 1) else 1
+		local tall = h * (0.8 + (i % 3) * 0.2) * low
+		blade(P, from, from + UP * tall + (d * H[4] + s * H[5]) * h * low * low, max(1.5, h * H[3]) * (0.4 + 0.6 * low) * (if R > 10 then 0.85 else 1), life, { move = d * R * 0.62, bend = (d * -0.14 + s * H[5] * 0.3) * h * low * low, thin = P.low and i % 2 == 0 })
 	end
 	local puffs = if P.low then 0 elseif P.me then 5 else 3
 	for i = 1, puffs do
-		haze(P, g + round(i / puffs * 2 * pi) * R * 0.62 + UP * 0.8, clamp(R * 0.8, 3.5, 9), life, { a = 0.42, plain = true })
+		haze(P, g + round(i / puffs * 2 * pi) * R * 0.62 + UP * 0.8, clamp(R * 0.8, 3.5, 7), life, { a = 0.36, plain = true })
 	end
-	haze(P, g + UP, clamp(R * 1.3, 4, 10), life * 0.8, { a = 0.5 })
+	haze(P, g + UP, clamp(R * 1.3, 4, 8), life * 0.8, { a = 0.45 })
 	dashes(P, g, UP, R * 0.8, life, { thick = clamp(0.5 / R + 0.03, 0.04, 0.1) })
 end
 
@@ -470,7 +503,7 @@ function FxBody.ward(P: any, at: () -> Vector3, R: number, life: number, k: numb
 	R = clamp(R, 2.8, 12)
 	local base = at()
 	local g = X.onFloor(P, base, 0.1)
-	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P) * (if P.half then 0.5 else 1), life * 1.15)
+	WARD[hand(P)](P, g, R, (6.4 + 1.6 * k) * grow(P) * (if P.half then (if P.low then 0.75 else 0.5) else 1), life * 1.15)
 	if P.fig and k >= 0.45 and X.room(P) > 0.55 then
 		-- (and the move's own figure under it, laid on the floor like a seal)
 		local r, u = view()
@@ -600,7 +633,40 @@ SHAPE.nova = function(P, list, wait, k)
 		middle(P, list[1] or P.at, k)
 	end)
 end
-SHAPE.shockwave, SHAPE.spikes, SHAPE.eruption = SHAPE.nova, SHAPE.nova, SHAPE.nova
+SHAPE.shockwave = SHAPE.nova
+-- (what comes up out of the floor stands there: a stand of points, tallest in the middle, one after another
+-- from the caster's side to the far one; an eruption goes straight up and opens at its top)
+local function stand(P: any, at: Vector3, R: number, k: number, up: boolean)
+	P = under(P)
+	local g = X.onFloor(P, at, 0.05)
+	R = clamp(R, 4, 11)
+	local n, G = some(P, if up then 7 else 11), grow(P)
+	local d = P.dir
+	for i = 1, n do
+		local out = math.sqrt((i - 0.5) / n)
+		local a = round(i * 2.39996)
+		local base = g + a * R * out * (if up then 0.22 else 0.8)
+		local h = (if up then 7.4 - out * 2.2 else 6.2 - out * 2.8) * G * (0.85 + (i % 3) * 0.14) * (0.8 + 0.2 * k)
+		local lean = a * h * (if up then 0.5 * out else 0.24)
+		blade(P, base, base + UP * h + lean, (if up then 1.9 else 1.6) * G, 0.62 + (i % 3) * 0.1, {
+			t0 = if up then i * 0.012 else clamp((a:Dot(d) * out + 1) * 0.06, 0, 0.14), bend = if up then a * h * -0.12 else nil, grow = true, thin = P.low and i % 3 == 0,
+		})
+	end
+	haze(P, g + UP * 1.5, clamp(R * 1.3, 4, 10), 0.6, { a = 0.5 })
+	dashes(P, g, UP, R * 0.9, 0.5, { thick = clamp(0.5 / R + 0.03, 0.04, 0.1) })
+end
+SHAPE.spikes = function(P, list, wait, k)
+	later(wait, function()
+		stand(P, list[1] or P.at, P.R, k, false)
+		middle(P, list[1] or P.at, k)
+	end)
+end
+SHAPE.eruption = function(P, list, wait, k)
+	lands(P, list, wait, k, function(at, s)
+		stand(P, at, P.R * 0.8, s, true)
+		middle(P, at, s)
+	end)
+end
 SHAPE.cataclysm = function(P, list, wait, k)
 	later(wait, function()
 		local at = list[1] or P.at
@@ -617,7 +683,7 @@ SHAPE.field = function(P, list, wait, k)
 		if P.fig then
 			middle(P, at, k)
 		else
-			FxBody.beacon(P, at, P.R * 0.7, 0.6, k)
+			FxBody.beacon(P, at, P.R * (if P.low then 0.9 else 0.7), 0.6, k)
 		end
 	end)
 end
@@ -629,12 +695,12 @@ SHAPE.wall = function(P, list, _wait, k)
 	if (at - P.at).Magnitude < 4 then
 		at = P.at + d * 6
 	end
-	local side, W = across(d), clamp(P.R, 6, 12)
+	local side, W = across(d), clamp(P.R * 1.15, 8, 15)
 	local g = at - UP * (at.Y - P.at.Y + 2.4)
-	local n = if P.low or not P.me then 2 else 3
+	local n = if P.me then 3 else 2
 	for i = -n, n do
 		local u = i / n
-		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (7.6 - math.abs(u) * 2.4) + d * 0.4, (2.9 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
+		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (9.4 - math.abs(u) * 2.6) + d * 0.4, (3.4 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
 	end
 	FxBody.sweep(P, CFrame.lookAt(g + UP * 1.2, g + UP * 1.2 + d), W * 0.9, 0.3, k * 0.8)
 end

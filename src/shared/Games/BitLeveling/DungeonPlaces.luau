@@ -76,7 +76,7 @@ return function(mv: (string, string, string, string?) -> any): { any }
 			layouts = { "hub", "branch", "linear" }, hazard = "Paper cuts",
 			mid = { name = "The First Fold", title = "Everything here was made from it", monster = "fold_crane" },
 			boss = {
-				name = "The Thousandth Crane", title = "It was the last one, and the wish came true", kind = "fold_dragon", tall = 12, hover = 3, cause = "Folded into a paper garden",
+				name = "The Thousandth Crane", title = "It was the last one, and the wish came true", kind = "fold_dragon", tall = 11.9, hover = 3, cause = "Folded into a paper garden",
 				moves = { mv("crease", "Sharp Crease", "folds itself into an edge and comes past you", "bleed"), mv("unfold", "Unfold", "opens out flat across the whole garden, and shuts") },
 				phase = "It unfolds. It was folded out of something much larger.", start = "*a rustle, all around you*", hurt = "*a small tear*",
 			},
