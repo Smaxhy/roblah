@@ -317,10 +317,32 @@ function Pack.info(name: string): any
 	return Index.textures[name]
 end
 local chunks: { [string]: any } = {}
+local function away(): any
+	local ok, P = pcall(function()
+		local p = require((script.Parent :: any):FindFirstChild("PackParts")) :: any
+		return if p.away(script) then p else nil
+	end)
+	return if ok then P else nil
+end
+-- ask ahead for these (client/FxTextures: the ones this device shows, the most used first)
+function Pack.want(names: { string })
+	local P = away()
+	for _, name in if P then names else {} do
+		local e = Index.textures[name]
+		if e then
+			P.want("FxTexturePack", { { e.chunk, name, e.raw // 4 } }, 2)
+		end
+	end
+end
 local function textOf(name: string): string?
 	local e = Index.textures[name]
 	if not e then
 		return nil
+	end
+	-- (in a running game the server keeps the pictures' data: Hunter/PackParts asks it)
+	local P = away()
+	if P then
+		return P.text("FxTexturePack", e.chunk, name, e.raw // 4, 2)
 	end
 	local c = chunks[e.chunk]
 	if c == nil then

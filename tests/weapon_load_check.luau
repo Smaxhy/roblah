@@ -437,13 +437,119 @@ do
 end
 print("7. what the monsters hold")
 do
+	-- (a monster's or a boss's weapon is part of its own model since those came, Hunter/MonsterKit: modelled
+	-- in its hand by tools/blender/mk_wear.weapon and mk_fam_*, on the joint of the arm that holds it)
 	local Monsters = Loader.require(shared.Hunter.Monsters)
 	local BossLooks = Loader.require(shared.Hunter.BossLooks)
-	local bare, off, left, heavy, holders, kinds, seen = {}, {}, {}, 0, 0, 0, {}
-	local all = {}
-	for id, def in Monsters.DEFS do table.insert(all, { id = id, b = def.b or {} }) end
-	-- (and the bosses, each with what BossLooks puts in its hands)
-	local bossArms = 0
+	local MonsterKit = Loader.require(shared.Hunter.MonsterKit)
+	local HELD = 1.2 -- studs: the least a held thing measures (a kobold's sling); a bare hand's gear is under 1
+	-- one arm's joints, by what they are without their side
+	local function arm(d: any, side: string): { [number]: string }
+		local out = {}
+		for k, x in d.joints do
+			local what = string.match(x.name, "^(%a+)" .. side .. "$")
+			if what == "Arm" or what == "Fore" or what == "Hand" then
+				out[k] = what
+			end
+		end
+		return out
+	end
+	-- the longest mesh on that arm that isn't the other arm's mirrored, nor lies on the arm itself (a painted
+	-- line, a bracer): what it holds; and how much of its length plain blocks lie along that aren't
+	-- the arm itself and touch it (the plain version: all a weak device draws, and what shows far off)
+	local function held(d: any, side: string): (number, number)
+		local mine, theirs = arm(d, side), arm(d, if side == "R" then "L" else "R")
+		local both, best, long = {}, nil, 0
+		for _, m in d.meshes do
+			if theirs[m.joint] then both[theirs[m.joint] .. m.mesh] = true end
+		end
+		local function worn(m: any): boolean
+			for _, p in d.meshes do
+				if p.joint == m.joint and both[mine[p.joint] .. p.mesh] then
+					local off, room = (m.at - p.at) :: any, (p.size - m.size) / 2 :: any
+					if math.abs(off.X) < room.X + 0.15 and math.abs(off.Y) < room.Y + 0.15 and math.abs(off.Z) < room.Z + 0.15 then return true end
+				end
+			end
+			return false
+		end
+		for _, m in d.meshes do
+			if mine[m.joint] and not both[mine[m.joint] .. m.mesh] and math.max(m.size.X, m.size.Y, m.size.Z) > long and not worn(m) then
+				best, long = m, math.max(m.size.X, m.size.Y, m.size.Z)
+			end
+		end
+		if not best then return 0, 0 end
+		local way = if best.size.X == long then "X" elseif best.size.Y == long then "Y" else "Z"
+		local n, over = 40, {}
+		local function twin(b: any): boolean -- (the other arm's own part is as big: it's the arm)
+			for _, o in d.blocks do
+				if o.own and theirs[o.joint] == mine[b.joint] and (o.size - b.size).Magnitude < 0.15 * b.size.Magnitude then return true end
+			end
+			return false
+		end
+		for _, b in d.blocks do
+			if mine[b.joint] and (b.phase == 0 or b.phase >= 8) then
+				local r, u, l, off = b.cf.RightVector :: any, b.cf.UpVector :: any, b.cf.LookVector :: any, (b.cf.Position - best.at) :: any
+				local touches, inside, half = true, true, 0
+				for _, a in { "X", "Y", "Z" } do
+					local h = (math.abs(r[a]) * b.size.X + math.abs(u[a]) * b.size.Y + math.abs(l[a]) * b.size.Z) / 2
+					local room = (best.size :: any)[a] / 2
+					touches = touches and math.abs(off[a]) < room + 0.3
+					inside = inside and math.abs(off[a]) + h < room + 0.4
+					if a == way then half = h end
+				end
+				-- (a club bigger than the arm is that joint's own block: that one counts too)
+				if if b.own then half > long / 4 and (inside or (touches and not twin(b))) else touches then
+					for k = 1, n do
+						if math.abs(long * ((k - 0.5) / n - 0.5) - off[way]) <= half then over[k] = true end
+					end
+				end
+			end
+		end
+		local on = 0
+		for k = 1, n do
+			if over[k] then on += 1 end
+		end
+		return long, on / n
+	end
+	local none, short, looked = {}, {}, 0
+	local function look(id: string, d: any, sides: { string }): boolean
+		if not d then
+			table.insert(none, id .. ": no model of its own")
+			return false
+		end
+		local best, plain = 0, 0
+		for _, side in sides do
+			local long, on = held(d, side)
+			if long > best then
+				best, plain = long, on
+			end
+		end
+		if best < HELD then
+			table.insert(none, string.format("%s: %.2f", id, best))
+			return false
+		end
+		looked += 1
+		if plain < 0.6 then
+			table.insert(short, string.format("%s: %.0f%% of it", id, plain * 100))
+		end
+		return true
+	end
+	local kinds = 0
+	for id, def in Monsters.DEFS do
+		local b = def.b or {}
+		local right, left = b.weapon and b.weapon ~= "none", b.off
+		if right or left then
+			for _, side in { if right then "R" else nil, if left or (b.twin and b.weapon ~= "staff") then "L" else nil } :: any do
+				look(id, MonsterKit.design(id), { side })
+			end
+			kinds += 1
+		end
+	end
+	check(kinds >= 120 and #none == 0, string.format("%d kinds of monster hold a modelled weapon, each hand that should", kinds), none)
+	none = {}
+	-- the bosses BossLooks gives something to hold: each has a model of its own, made with it. One whose
+	-- body has no arms carries nothing
+	local bosses, armless = 0, 0
 	for _, id in BossLooks.ids() do
 		local arms = false
 		local function walk(x: any)
@@ -460,78 +566,18 @@ do
 		end
 		local info = BossLooks.info(id)
 		walk(BossLooks.recipe(id, info and info.rank or 4))
-		if arms then table.insert(all, { id = id, boss = info, b = {} }) end
+		if arms then
+			local own = MonsterKit.forBoss(id)
+			local d = own and MonsterKit.design(own)
+			if d and next(arm(d, "R")) == nil and next(arm(d, "L")) == nil then
+				armless += 1
+			elseif look(id, d, { "R", "L" }) then
+				bosses += 1
+			end
+		end
 	end
-	for _, one in all do
-		local id, b = one.id, one.b
-		MeshLibrary.setKit(nil)
-		local rig = Monsters.build(if one.boss then one.boss.kind else id)
-		if one.boss then
-			BossLooks.apply(rig, id, { rank = one.boss.rank or 4 })
-		end
-		MeshLibrary.setKit(I.new("Model"))
-		-- (each hand: the box its blocks fill and the box its meshes will, in the arm's space)
-		local hands: { [string]: any } = {}
-		for _, p in rig:GetDescendants() do
-			local cover, mid = p:GetAttribute("MeshCover"), p:GetAttribute("KitWeapon") and p:GetAttribute("MeshId")
-			local h = string.match((if p:GetAttribute("KitBlock") then cover else mid) or "", "^Kit%d+_")
-			if h and one.boss and tonumber(string.match(h, "%d+")) < 90 then h = nil end -- (its kind's own, put away)
-			if h then
-				local e = hands[h] or { {}, {}, tris = 0 }
-				hands[h] = e
-				if mid then
-					e.tris += rows[p:GetAttribute("MeshRole")][6]
-					seen[p:GetAttribute("MeshRole")] = true
-				end
-				local list = e[if mid then 2 else 1]
-				local s = p.Size / 2
-				for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
-					table.insert(list, (p.CFrame * CFrame.new(s.X * x, s.Y * y, s.Z * z)).Position)
-				end end end
-			end
-		end
-		local n, tris = 0, 0
-		for h, e in hands do
-			n += 1
-			tris += e.tris
-			local box = {}
-			for k = 1, 2 do
-				local lo, hi = Vector3.one * 1e9, Vector3.one * -1e9
-				for _, q in e[k] do lo, hi = lo:Min(q), hi:Max(q) end
-				box[k] = { lo, hi }
-			end
-			if #e[1] == 0 or #e[2] == 0 then
-				table.insert(off, id .. " " .. h .. ": no blocks or no meshes")
-				continue
-			end
-			local size = (box[1][2] - box[1][1]).Magnitude
-			local a, z = (box[1][1] - box[2][1]).Magnitude / size, (box[1][2] - box[2][2]).Magnitude / size
-			if math.max(a, z) > (if one.boss then 0.6 else 0.35) then table.insert(off, string.format("%s %s: %.2f of its length away", id, h, math.max(a, z))) end
-		end
-		heavy = math.max(heavy, tris)
-		if n > 0 then
-			if one.boss then bossArms += 1 else holders += 1 end
-			MeshLibrary.dress(rig)
-			MeshLibrary.dress(rig)
-			local worn, blocks = 0, 0
-			for _, p in rig:GetDescendants() do
-				if p:IsA("BasePart") then
-					if string.match(tostring(p:GetAttribute("KitRole")), "^w%d+$") then worn += 1 end
-					if p:GetAttribute("KitBlock") and p.Transparency < 1 and not p:GetAttribute("LookHidden") then blocks += 1 end
-				end
-			end
-			if worn == 0 or blocks > 0 then table.insert(left, string.format("%s: %d meshes, %d blocks", id, worn, blocks)) end
-		elseif (b.weapon and b.weapon ~= "none") or b.off then
-			table.insert(bare, id .. " (" .. tostring(b.weapon) .. " " .. tostring(b.off) .. ")")
-		end
-		rig:Destroy()
-	end
-	for _ in seen do kinds += 1 end
-	check(#bare == 0, string.format("%d kinds of monster hold a modelled weapon (%d meshes)", holders, kinds), bare)
-	check(#off == 0, "each where its plain blocks are", off)
-	check(#left == 0, "and the blocks go when it comes", left)
-	check(bossArms > 60, string.format("%d bosses hold what is theirs, modelled", bossArms))
-	check(heavy <= 1700, string.format("the heaviest armed one's weapons: %d triangles", heavy))
+	check(#short == 0, string.format("in the plain version, far off or on Low, at least 60%% of it is still in the hand (%d of %d hands and bosses: less)", #short, looked), short)
+	check(bosses >= 89 and armless <= 7 and #none == 0, string.format("%d bosses hold what is theirs, modelled (%d more have no arms)", bosses, armless), none)
 end
 print("8. the pictures in the shop, the bag and the forge")
 do

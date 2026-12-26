@@ -3,22 +3,26 @@
 	models, on the side that draws them, so a play-test's Output says which show as models, which
 	fell back to blocks, and why:
 
-	  models: characters   a Hunter built here (Hunter/R6Rig): its hair, clothes, face pieces
+	  models: characters   a Hunter built here (Hunter/R6Rig): their clothes, hair and face (Hunter/Garb)
 	  models: weapons      a Hunter holding a mace: the weapon's pieces
-	  models: monsters     a goblin (Hunter/Monsters.build)
-	  models: bosses       a boss's own look over it (Hunter/BossLooks.apply: helmets, crowns...)
+	  models: monsters     a goblin (Hunter/Monsters.build), in its own model (Hunter/MonsterKit)
+	  models: bosses       a boss (Hunter/BossLooks.apply), in its own model
 	  models: city         the city and dungeon kit (Hunter/WorldKit)
 
 	Each is OK ("models: 31 pieces", with where the models came from) or FAILED: "blocks: ..."
 	(no models here, and why: none in the place and the Mesh API can't build them, a kit that
 	hasn't the pieces...) or the error a builder threw. Each sample is built off-screen (never
 	parented) and destroyed.
+	People, monsters and bosses are made on each player's own device from the game's own data, never from
+	the kit in the place: here the client makes one of each and says what came of it (at most WAIT s).
 		ModelHealth.run(Health, hunter, side)   side: "client" or "server"
 ]]
 
 local ModelHealth = {}
 
 ModelHealth.ADVICE = "press PUT THE 3D MODELS IN in the BitLeveling plugin, save, Play again (HOW_TO)"
+ModelHealth.ALLOW = "in Studio turn on Game Settings > Security > Allow Mesh / Image APIs, save, publish, Play again (HOW_TO)"
+ModelHealth.WAIT = 12 -- seconds one of them may take to be made
 
 -- the kit's meshes laid on a model (MeshLibrary.dress: a MeshPart with KitRole, welded to the part
 -- it draws), those over the parts `only` picks
@@ -94,15 +98,62 @@ function ModelHealth.run(Health: any, hunter: Instance, side: string)
 		Health.fail("models", "Hunter/MeshLibrary didn't load: " .. tostring(MeshLibrary))
 		return
 	end
-	-- (on the client, a kit still building counts as none yet)
+	-- what each device makes for itself. pieces: how many the sample is made of; make() -> true, or
+	-- why not, and whether this device or game can't make meshes at all (then there's a setting to turn on)
+	local function own(name: string, pieces: number, make: () -> (boolean, string?, boolean?), note: string?)
+		if side == "server" then
+			Health.ok("models: " .. name, string.format("%d pieces: the clients dress them", pieces))
+			return
+		end
+		local good, why, refused = make()
+		if good then
+			Health.ok("models: " .. name, string.format("models: %d pieces, made here by the Mesh API%s", pieces, if note then "; " .. note else ""))
+		else
+			local text = "blocks: " .. tostring(why)
+			Health.fail("models: " .. name, if refused then text .. ": " .. ModelHealth.ALLOW else text)
+		end
+	end
+	local function sample(name: string, fn: () -> ())
+		local ok, err = pcall(fn)
+		if not ok then
+			Health.fail("models: " .. name, "failed: " .. tostring(err))
+		end
+	end
+	-- (asked again until it's there: it's made over a few frames, its data may still be on its way)
+	local function waitFor(try: () -> (boolean, boolean?)): boolean
+		local by = os.clock() + ModelHealth.WAIT
+		while true do
+			local good, over = try()
+			if good or over or os.clock() >= by then
+				return good
+			end
+			task.wait(0.1)
+		end
+	end
 	local R6Rig = need("R6Rig")
-	group("characters", function()
+	sample("characters", function()
 		local m = R6Rig.build({ hair = 1, top = "jacket", bottom = "cargo", shoes = "boots" }, { npc = true, name = "HealthModels" })
-		local n = dressed(m, function(p)
-			return p:GetAttribute("WeaponPiece") == nil
+		local worn: { BasePart } = {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p:GetAttribute("GarbMesh") then
+				table.insert(worn, p)
+			end
+		end
+		if #worn == 0 then
+			error("a Hunter was built with no clothes on")
+		end
+		own("characters", #worn, function()
+			local Client = need("GarbClient")
+			-- (one after another until one is made: it says "can't" after a few, not after one)
+			local at = 0
+			local good = waitFor(function()
+				at = at % #worn + 1
+				local p = worn[at]
+				return Client.template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), p.Color, 1) ~= nil, Client.failed
+			end)
+			return good, Client.why or string.format("its data hadn't come from the server after %d s", ModelHealth.WAIT), Client.failed
 		end)
 		m:Destroy()
-		return n
 	end)
 	group("weapons", function()
 		local m = R6Rig.build({}, { npc = true, name = "HealthWeapons", weapon = { base = "iron_mace", stars = 1 } })
@@ -124,29 +175,38 @@ function ModelHealth.run(Health: any, hunter: Instance, side: string)
 		m:Destroy()
 		return n, if wrist then "the mace turns at the wrist" else "no wrist on the mace"
 	end)
-	local Monsters = need("Monsters")
-	group("monsters", function()
-		local m = Monsters.build("goblin")
-		local n = dressed(m)
-		m:Destroy()
-		return n
-	end)
-	group("bosses", function()
-		local BossLooks = need("BossLooks")
-		local ids = BossLooks.ids()
-		local id = ids[1]
-		if not id then
-			error("BossLooks knows no boss")
+	local Monsters, MonsterKit = need("Monsters"), need("MonsterKit")
+	local function modelled(name: string, m: Model, note: string?)
+		local id = MonsterKit.keyOf(m)
+		local d = id and MonsterKit.design(id)
+		if not d then
+			error("it has no model of its own")
 		end
+		own(name, #d.meshes, function()
+			local good = waitFor(function()
+				return MonsterKit.dress(m) > 0, MonsterKit.off()
+			end)
+			return good, MonsterKit.why or string.format("it wasn't made after %d s", ModelHealth.WAIT), MonsterKit.off()
+		end, note)
+	end
+	sample("monsters", function()
 		local m = Monsters.build("goblin")
-		local added = BossLooks.apply(m, id, { rank = 3 })
-		MeshLibrary.dress(m)
-		-- (the look's own pieces: a helmet, a crown, a weapon in hand)
-		local n = dressed(m, function(p)
-			return p:GetAttribute("BossPiece") ~= nil
-		end)
+		modelled("monsters", m)
 		m:Destroy()
-		return n, string.format("%s: %d look pieces", tostring(id), tonumber(added) or 0)
+	end)
+	sample("bosses", function()
+		local BossLooks = need("BossLooks")
+		-- (the first that has a model of its own: all but a few world bosses)
+		for _, id in BossLooks.ids() do
+			if MonsterKit.forBoss(id) then
+				local m = Monsters.build("goblin")
+				BossLooks.apply(m, id, { rank = 3 })
+				modelled("bosses", m, tostring(id))
+				m:Destroy()
+				return
+			end
+		end
+		error("no boss has a model of its own")
 	end)
 	local haveWorld, fromWorld = source(hunter, "world")
 	group("city", function()
