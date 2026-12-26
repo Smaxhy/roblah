@@ -656,7 +656,7 @@ function Show.install(X: any): any
 				for k = 0, 4 do
 					local a = k * math.pi * 2 / 4
 					local tilt = if k == 0 then CFrame.Angles(0.08, 0, 0.1) else CFrame.Angles(0, a, 0) * CFrame.Angles(0.5, 0, 0)
-					local h = if k == 0 then 11 else 6.6 - k * 0.5
+					local h = if k == 0 then 18 else 11 - k * 0.8
 					local shard = part(inst, "StarShard", V3(h * 0.3, h, h * 0.3), CFrame.new(s.spot) * tilt * CFrame.new(0, h / 2 - 1, 0), if k % 2 == 0 then pale else deep, M.Neon, { role = "crystal_shard", clear = 0.05 })
 					if k == 0 then
 						lamp(shard, rgb(150, 205, 255), 54, 3)
@@ -665,8 +665,8 @@ function Show.install(X: any): any
 				end
 				for k = 1, 9 do
 					local a = k * math.pi * 2 / 9
-					local size = 2.2 + (k * 7 % 5) * 0.5
-					part(inst, "StarRim", V3(size * 1.3, size, size), CFrame.new(s.spot + V3(math.cos(a) * 7.4, size * 0.22, math.sin(a) * 7.4)) * CFrame.Angles(0.4, -a, 0.3), rgb(88, 84, 92), M.Slate, { role = "rock_mass" })
+					local size = 2.8 + (k * 7 % 5) * 0.6
+					part(inst, "StarRim", V3(size * 1.3, size, size), CFrame.new(s.spot + V3(math.cos(a) * 9.6, size * 0.22, math.sin(a) * 9.6)) * CFrame.Angles(0.4, -a, 0.3), rgb(88, 84, 92), M.Slate, { role = "rock_mass" })
 				end
 				cue(inst, "land", { at = v3t(s.spot), r = K.radius })
 				if X.crystals then
@@ -878,6 +878,11 @@ function Show.install(X: any): any
 			return "not one of the six"
 		end
 		local s, why = G[id].place(inst)
+		if not s and not force then
+			-- (its halls have no room for its own: a floor that sinks, or a star under an open sky)
+			id = Show.idFor("descent", inst.theme, X.outdoors(inst, nil)) :: string
+			s = G[id].place(inst)
+		end
 		if not s then
 			return why or "no hall for it"
 		end

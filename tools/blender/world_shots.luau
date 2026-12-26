@@ -679,7 +679,7 @@ elseif what == "shows" then
 	local R6 = Loader.require(shared.Hunter.R6Rig)
 	local PL = Loader.require(shared.Hunter.PersonLooks)
 	local SIX = {
-		{ "weights", "branch", "manor" }, { "stone", "maze", "tomb" }, { "keeper", "hub", "crypt" }, { "star", "field", "mushroom" }, { "lift", "descent", "mine" }, { "flood", "linear", "cavern" },
+		{ "weights", "branch", "manor" }, { "stone", "maze", "tomb" }, { "keeper", "hub", "crypt" }, { "star", "field", "cavern" }, { "lift", "descent", "mine" }, { "flood", "linear", "cavern" },
 	}
 	for k, row in SIX do
 		local id, kind, theme = row[1], row[2], row[3]
@@ -798,20 +798,36 @@ elseif what == "shows" then
 			table.insert(shots, shot("star", c + V3.new(8, 11, 48), c + V3.new(0, 8, 0), 74))
 		else
 			s.room.state = "active"
-			tick(10)
-			if id == "flood" then
-				s.next = clock + 9
-			end
 			local c = V3.new(L.center.X, L.floorY, L.center.Z)
-			eye.CFrame = CF.new(c + V3.new(L.size.X * 0.2, 13, L.size.Y * 0.4))
-			play(if id == "flood" then 24 else 7)
+			-- (from where the most of the hall is in view)
+			local best, room_ = nil, -1
+			for k = 0, 23 do
+				local a = k * math.pi / 12
+				local d = V3.new(math.sin(a) * L.size.X * 0.36, 0, math.cos(a) * L.size.Y * 0.38)
+				local least = 99
+				for t = 0, 1.2, 0.05 do
+					local q = c + d * (1 - t)
+					for _, o in L.obstacles or {} do
+						least = math.min(least, math.sqrt((o.x - q.X) ^ 2 + (o.z - q.Z) ^ 2) - o.r)
+					end
+				end
+				if least > room_ then
+					best, room_ = d, least
+				end
+			end
+			local from = c + best + V3.new(0, 12, 0)
+			eye.CFrame = CF.new(from)
+			for _ = 1, if id == "flood" then 5 else 2 do
+				tick(18)
+				play(4.5)
+			end
 			if id == "flood" then
 				View.play({ what = "wave", at = { c.X, c.Y, c.Z }, size = { L.size.X, 40, L.size.Y }, way = 1, id = 1 }, { root = world })
-				play(0.62)
+				play(1.7)
 			end
-			hunter(c + V3.new(4, 0, 12), c + V3.new(0, 0, -30), 1)
-			hunter(c + V3.new(-12, 0, -2), c + V3.new(0, 0, -30), 2)
-			table.insert(shots, shot(id, c + V3.new(L.size.X * 0.2, 13, L.size.Y * 0.4), c + V3.new(-L.size.X * 0.06, 7, -L.size.Y * 0.2), 78))
+			hunter(c + best * 0.3 + V3.new(best.Z, 0, -best.X).Unit * 7, c - best, 1)
+			hunter(c + best * 0.1 - V3.new(best.Z, 0, -best.X).Unit * 9, c - best, 2)
+			table.insert(shots, shot(id, from, c - best * 0.4 + V3.new(0, 6, 0), 78))
 		end
 		local parts, lights, signs = dump(world)
 		local tint = layout.model:GetAttribute("RoomTint")

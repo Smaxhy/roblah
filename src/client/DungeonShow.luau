@@ -438,6 +438,23 @@ function CUE.lift(d: any, H: any)
 		end
 		sides[k] = side
 	end
+	-- (the four great chains it hangs on, either side of the way through, and the light that comes up round its edge)
+	local chains, LINK = {}, 7
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local foot = at + V3(sx * math.min(19, W / 2 - 8), 0, sz * D * 0.22)
+			part(f, "LiftShoe", V3(4.4, 1.6, 4.4), CFrame.new(foot + V3(0, 0.8, 0)), course, M.Metal)
+			local c: any = { foot = foot, links = {} }
+			for i = 0, math.ceil(high / LINK) do
+				local l = part(f, "LiftLink", V3(if i % 2 == 0 then 2.6 else 1, LINK * 0.86, if i % 2 == 0 then 1 else 2.6), CFrame.new(foot), rgb(150, 142, 134), M.Metal)
+				table.insert(c.links, { part = l, i = i })
+			end
+			table.insert(chains, c)
+		end
+	end
+	for k, e in { { V3(0, 0, D / 2 - 1.4), V3(W - 3, 0.3, 0.9) }, { V3(0, 0, 1.4 - D / 2), V3(W - 3, 0.3, 0.9) }, { V3(W / 2 - 1.4, 0, 0), V3(0.9, 0.3, D - 3) }, { V3(1.4 - W / 2, 0, 0), V3(0.9, 0.3, D - 3) } } do
+		part(f, "LiftEdge", e[2], CFrame.new(at + e[1] + V3(0, 0.2 + k * 0.01, 0)), lampC, M.Neon)
+	end
 	local hum, wind = loop("amb.gears", at + V3(0, 6, 0), 1.2, 0.8), loop("amb.wind", at + V3(0, 20, 0), 0.8, 1.1)
 	sound("gate.down", at, 1, 0.7)
 	sound("chain.rattle", at, 1, 0.6)
@@ -467,6 +484,14 @@ function CUE.lift(d: any, H: any)
 			return true
 		end
 		local cam = cameraAt()
+		for _, c in chains do
+			for _, l in c.links do
+				local n = #c.links * LINK
+				local y = (l.i * LINK + moved) % n
+				l.part.CFrame = CFrame.new(c.foot + V3(0, 1.4 + LINK / 2 + y, 0))
+				l.part.Transparency = if y + LINK > high - 1 or y < low - LINK then 1 else 0
+			end
+		end
 		for _, s in sides do
 			-- (never between you and the fight: a wall your camera is behind isn't drawn)
 			local shown = (cam - at):Dot(s.out) < s.off - 0.6
