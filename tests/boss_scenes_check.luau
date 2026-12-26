@@ -355,6 +355,11 @@ for _, way in ways do
 		end
 	end
 	force = way
+	if way == "guardian" then
+		-- (a room's own guardian, whoever it is)
+		check(Ent.pick("orc_warlord", nil, nil, 1, true) == way, "guardian: every guardian of a room comes in this way")
+		who = "orc_warlord"
+	end
 	if not check(who ~= nil, way .. ": somebody comes in this way") then
 		continue
 	end
@@ -384,7 +389,8 @@ for _, way in ways do
 	if not check(ok and cur and not cur.screenOnly and plan.staging == way, "it plays, its own way", why) then
 		continue
 	end
-	check(cur.length >= 3.8 and cur.length <= 5.05 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
+	-- (three or four looks, its face and its name: about six seconds of a boss, three of a room's own guardian)
+	check(cur.length >= (if way == "guardian" then 3 else 5.5) and cur.length <= Ent.MOST + 0.05 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
 	check(math.abs((Ent.list[way] or { len = 0 }).len - cur.length / (plan.scaled or 1)) < 0.06, "the table has its true length", string.format("table %.2f, scene %.2f", (Ent.list[way] or { len = 0 }).len, cur.length / (plan.scaled or 1)))
 	local still, inside, wild, name, eye, moved = true, 0, 0, false, nil, 0
 	local where = nil
@@ -830,7 +836,7 @@ do
 	check(not Cine.showing() and #votes == 1, "alone: over at once, and the fight is told")
 	clear()
 end
-if not next(only) then
+if not next(only) or only.rest then
 	local used, none, count = {}, {}, 0
 	for bossId, s in Scenes.bosses do
 		local w = Ent.pick(bossId, s.kind, s.theme)

@@ -49,7 +49,7 @@ E.list = {
 }
 E.MOST = 7 -- (none is longer than this on screen. They are played at their own speed: hurried, they looked it)
 E.SEEN = 1.5 -- (met before: its name and its voice; you keep the camera)
-E.MID = 3.2 -- (a mid-boss's is cut to this)
+E.MID = 3.2 -- (a mid-boss's own, S.guardian)
 E.TAIL = 0.45 -- (the hold lasts a little past the scene, so the first blow is never blind)
 
 -- one boss, one way in

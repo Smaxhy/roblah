@@ -33,6 +33,9 @@ fs.writeDir(OUT)
 Dump.meshes = OUT .. "/mesh"
 local env = Stage.new({ device = "laptop", loud = true })
 Dump.kit(env)
+Loader.globals.OverlapParams = Loader.globals.OverlapParams or { new = function()
+	return {}
+end }
 pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
 	return env.now
 end)
@@ -223,6 +226,33 @@ end
 local cur = Cine.current()
 assert(cur, "nothing plays")
 print("length", cur.length, "hp", hum.Health)
+-- (what is around the lens, from the room as it was built)
+do
+	local all = {}
+	for _, d in env.workspace:GetDescendants() do
+		if d:IsA("BasePart") and d.Size.Magnitude < 12 and not (boss and boss.model and d:IsDescendantOf(boss.model)) then
+			-- (0 in Roblox; not there at all until it is set, here)
+			pcall(function()
+				d.LocalTransparencyModifier = 0
+			end)
+			table.insert(all, d)
+		end
+	end
+	pcall(roblox.implementMethod, "Workspace", "GetPartBoundsInRadius", function(_, at: any, r: number)
+		local out = {}
+		for _, q in all do
+			if q.Parent then
+				local l = q.CFrame:PointToObjectSpace(at)
+				local s = q.Size * 0.5
+				local x, y, z = math.max(0, math.abs(l.X) - s.X), math.max(0, math.abs(l.Y) - s.Y), math.max(0, math.abs(l.Z) - s.Z)
+				if x * x + y * y + z * z < r * r then
+					table.insert(out, q)
+				end
+			end
+		end
+		return out
+	end)
+end
 local moments = {}
 for i = 3, #args do
 	table.insert(moments, tonumber(args[i]))
