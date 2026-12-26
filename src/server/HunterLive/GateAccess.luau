@@ -669,6 +669,23 @@ function GateAccess.live(GA: any, L: any)
 		end)
 		return team, if ok and #team > 0 then text else nil
 	end
+	-- a Gate this guild holds right now (whoever stands by its hall's door tells you: Residences), and
+	-- the way to it on a player's screen (client/HunterLive's Directions)
+	function GA.held(id: string): any?
+		local best = nil
+		for _, inc in L.incidents do
+			if inc.owner == id and inc.pos and not (inc.unseen or inc.broken or inc.closing or inc.resolved or inc.inside) and (best == nil or (inc.readRank or 1) > (best.readRank or 1)) then
+				best = inc
+			end
+		end
+		return best
+	end
+	function GA.point(player: Player, inc: any)
+		local at = inc.ground or inc.pos
+		pcall(function()
+			L.event:FireClient(player, { way = { name = "Gate " .. tostring(inc.id), at = { at.X, at.Y, at.Z } } })
+		end)
+	end
 	local function post(inc: any)
 		local def = inc.owner and G.byId[inc.owner]
 		if inc._gaPosted == inc.owner or not def or not Npcs or not Npcs.responder or inc.raidSent or inc.broken or inc.closing then
@@ -1315,7 +1332,11 @@ function GateAccess.live(GA: any, L: any)
 		end
 	end
 
+	-- (two or three of each guild near its own door, while somebody is about)
+	local street = (require(script.Parent:WaitForChild("GuildStreet")) :: any).new({ S = S, Npcs = Npcs, Map = Map, walking = L.walking })
+	GA.street = street
 	local function step()
+		pcall(street.step, os.clock())
 		for _, inc in L.incidents do
 			if not seen[inc.id] then
 				seen[inc.id] = true

@@ -286,11 +286,50 @@ function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
 	end
 end
 
+-- somebody with a name who walks near one place (a guild's people round their hall's door:
+-- server/HunterLive/GuildStreet). One of the street's people in everything else, and of its number
+function Npcs.resident(look: any, at: Vector3, name: string, near: Vector3, reach: number): any?
+	if #Npcs.civilians >= Npcs.MAX_CIVILIANS then
+		return nil
+	end
+	local model = spawnRig(look, at, name, false, false)
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	hum.WalkSpeed = rng:NextNumber(6, 8)
+	hum.MaxHealth, hum.Health = 100, 100
+	-- (they are Hunters: when a Gate breaks they wave the others to a shelter, and nobody leads them out)
+	local c = { model = model, hum = hum, temper = "guide", state = "walk", target = nil, until_ = 0, home = at, wp = nil, near = near, reach = reach, evac = "hunter" }
+	table.insert(Npcs.civilians, c)
+	animate(model, "walk")
+	return c
+end
+-- one of the street's people goes (never while anybody is near enough to see it: the caller's part)
+function Npcs.dismiss(c: any)
+	local i = table.find(Npcs.civilians, c)
+	if i then
+		table.remove(Npcs.civilians, i)
+	end
+	c.model:Destroy()
+end
+
 -- the next point a walking civilian heads for: a neighbour on the walking graph (not straight
 -- back where it came from, unless that's the only way), or anywhere when there's no graph
 local function nextWaypoint(c: any, waypoints: { Vector3 }, links: { { number } }?): number
 	if links and c.wp and links[c.wp] and #links[c.wp] > 0 then
 		local around = links[c.wp]
+		-- (somebody who keeps to one place turns back at the end of it)
+		if c.near then
+			local close, best, gap = {}, nil, math.huge
+			for _, i in around do
+				local d = if waypoints[i] then flatDist(waypoints[i], c.near) else math.huge
+				if d <= c.reach then
+					table.insert(close, i)
+				end
+				if d < gap then
+					best, gap = i, d
+				end
+			end
+			around = if #close > 0 then close else { best or around[1] }
+		end
 		-- (a street that leads into a Gate, or past one too close, isn't taken while it stands)
 		if next(Npcs.dangers) ~= nil then
 			local from = waypoints[c.wp]
@@ -561,7 +600,7 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				c.hum.Health = c.hum.MaxHealth
 				c.state = "walk"
 				-- (no PivotTo offline: the tests' models are moved part by part)
-				c.wp = startPoint(waypoints)
+				c.wp = if c.near then nearestWaypoint(waypoints, c.near) else startPoint(waypoints)
 				c.target = nil
 				local to = CFrame.new(waypoints[c.wp] + Vector3.new(0, 3, 0))
 				if not pcall(function()
