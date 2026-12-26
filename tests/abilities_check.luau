@@ -3162,6 +3162,7 @@ do
 			check(yielded and yielded.done and yielded.winner == serverPlayer and yielded.how == "yield" and lb.alive and Ar.of(rival) == nil, "walking out of the hall is yielding")
 			step(40)
 
+			do -- (its names are let go again: Luau holds 200 at once)
 			-- 3. skills land on the other Hunter (and never on the one who cast them)
 			local mage = grown(5003, "hunter_s")
 			mage.flags = { awakened = true, licensed = true, class_mage = true }
@@ -3189,6 +3190,7 @@ do
 			serverLog.onServer(rival, "leaveDuel")
 			step(40)
 
+			end
 			-- 4. a blood duel goes to the end
 			local la2 = grown(5004, "hunter_c")
 			session.profile.Data.life = la2
