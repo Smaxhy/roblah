@@ -24,6 +24,31 @@ local function check(ok: any, msg: string, detail: any?)
 end
 local only = process.args[1]
 
+-- (each half has a Roblox of its own to stand in: together, one's parts end up in the other's)
+if only == nil then
+	local task = require("@lune/task")
+	local codes, waiting = {}, 2
+	for i, half in { "presets", "server" } do
+		task.spawn(function()
+			local r = process.exec("lune", { "run", "tests/mod_tools_check", half })
+			codes[i] = r
+			waiting -= 1
+		end)
+	end
+	while waiting > 0 do
+		task.wait(0.2)
+	end
+	local bad = false
+	for _, r in codes do
+		print(r.stdout)
+		if not r.ok then
+			print(r.stderr)
+			bad = true
+		end
+	end
+	process.exit(if bad then 1 else 0)
+end
+
 if only ~= "server" then
 	print("1. presets")
 	local ScalingRig = require("./scaling_rig")

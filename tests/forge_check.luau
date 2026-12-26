@@ -338,6 +338,8 @@ do
 			local fresh = target()
 			ch:PivotTo(roblox.CFrame.new(0, 3, 0))
 			local h0 = fresh.hum.Health
+			local me = ch:FindFirstChildOfClass("Humanoid")
+			me.Health = me.MaxHealth -- (they strike back)
 			env.advance(3)
 			math.randomseed(seed * 7 + 1)
 			pcall(env.serverLog.onServer, player, "attack")
@@ -361,6 +363,10 @@ do
 	life.weaponXp[id] = WL.need(1) - 1
 	local toastAt = #env.pushed
 	local lastHit = target()
+	do
+		local me = ch:FindFirstChildOfClass("Humanoid")
+		me.Health = me.MaxHealth
+	end
 	blow(lastHit)
 	local said = false
 	for i = toastAt + 1, #env.pushed do
