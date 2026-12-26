@@ -161,6 +161,9 @@ local function sit()
 	local s = shown
 	local g = layer()
 	local screen, base = g.AbsoluteSize, g.AbsolutePosition
+	if screen.X < 120 or screen.Y < 120 then
+		return -- (the layer has no size yet, in its first frame)
+	end
 	local p, z = s.target.AbsolutePosition - base, s.target.AbsoluteSize
 	local w = math.min(420, screen.X - 24)
 	local h = if w < 400 then 54 else 38

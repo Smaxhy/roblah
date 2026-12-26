@@ -654,7 +654,7 @@ function Moves.wrist(r: any, pose: any, w: number, k: number): boolean
 	for _, h in list do
 		local m = h.joint
 		if on < 1e-3 or not melee or r.deathT then
-			pose[h.name] = nil
+			pose[h.name], h.way = nil, nil
 			continue
 		end
 		local rest = m.C1:Inverse()
@@ -680,8 +680,10 @@ function Moves.wrist(r: any, pose: any, w: number, k: number): boolean
 		end
 		-- (from where it is drawn back to, over the shoulder or out to the side, to where it lands)
 		local over = Vector3.new(h.out * across, 1 - across * 0.75, 0)
-		local axis = d:Cross(over)
-		axis = if axis.Magnitude > 0.05 then axis.Unit else Vector3.new(h.out, 0, 0)
+		-- (with a little of a plain chop in it: who stands right under the raised fist gives no side to turn about)
+		local axis = d:Cross(over) + Vector3.new(0.3, 0, 0)
+		axis -= d * axis:Dot(d)
+		axis = if axis.Magnitude > 0.02 then axis.Unit else Vector3.new(0, 0, 1)
 		local turn = back * (1 - k / math.max(1e-3, w + k)) - 0.7 * math.max(0, k - 1)
 		if h.how == "thrust" then
 			turn = 0
@@ -691,18 +693,34 @@ function Moves.wrist(r: any, pose: any, w: number, k: number): boolean
 		if h.edge then
 			local e = (rest * h.edge.CFrame.Position)
 			e = (e - b * e:Dot(b)).Unit
-			local first = Vector3.new(-h.out * across, across * 0.75 - 1, 0) -- (the way it goes)
+			local first = d:Cross(axis) -- (the way it goes)
 			if h.how == "Edges" then
 				h.sign = h.sign or (if e:Dot(first - b * 0.01) < 0 then -1 else 1)
 				e *= h.sign
 			end
 			full = fist * CFrame.fromAxisAngle(axis, turn) * frame(d, first) * frame(b, e):Inverse()
 		else
-			local now = at.Rotation * b
-			local n = now:Cross(d)
-			full = if n.Magnitude < 1e-3 then CFrame.identity else fist * CFrame.fromAxisAngle(n.Unit, math.acos(clamp(now:Dot(d), -1, 1))) * at.Rotation
+			-- (levelled as it would be from upright, its front side down: no other way round can come of it)
+			local front = Vector3.new(0, 0, -1)
+			front = if math.abs(b.Z) > 0.95 then Vector3.new(0, -1, 0) else front
+			local under = Vector3.new(0, -1, 0)
+			under = if math.abs(d.Y) > 0.98 then Vector3.new(0, 0, if d.Y > 0 then -1 else 1) else under
+			full = fist * frame(d, under) * frame(b, front):Inverse()
 		end
-		pose[h.name] = CFrame.identity:Lerp(full, on)
+		-- (there are two ways round to it, and near half a circle the shorter one is now this, now the
+		-- other: whichever it set out on, it keeps, or the blade is on the other side from one frame to the next)
+		local ax, by = full:ToAxisAngle()
+		if ax.Magnitude < 0.5 or by ~= by then
+			ax, by = Vector3.new(0, 1, 0), 0
+		end
+		if by > math.pi then
+			ax, by = -ax, 2 * math.pi - by
+		end
+		local turns = if h.way then math.floor((h.way:Dot(ax) - by) / (2 * math.pi) + 0.5) else 0
+		local way = ax * (by + turns * 2 * math.pi)
+		h.way = way
+		local round = way.Magnitude
+		pose[h.name] = if round > 1e-4 then CFrame.fromAxisAngle(way / round, round * on) else nil
 	end
 	return true
 end
