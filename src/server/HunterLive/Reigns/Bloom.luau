@@ -203,12 +203,8 @@ return function(T: any): any
 		local pos, look = c.root.Position, c.look
 		local len = H.clearDistance(pos, look, ab.range)
 		local dest = pos + look * len
-		c.ch:PivotTo(CFrame.lookAt(dest, dest + look))
-		local w = H.walking[c.player]
-		if w then
-			w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + 0.3)
-		end
 		c.all(H.along(pos, look, len, ab.width), 0.3, pos, true)
+		T.dash(c, ab.range, 0.3) -- (the road goes on; you stop past the last foe on it)
 		plant(st, pos, { r = ab.width, left = ab.duration, c = c, share = 0.7, to = dest, mends = true })
 		c.say("road", { at = pos, to = dest, dir = look })
 	end

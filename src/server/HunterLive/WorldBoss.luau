@@ -72,6 +72,14 @@ WorldBoss.MOVES = {
 }
 WorldBoss.PHASES = { 0.75, 0.5, 0.25 } -- the next phase starts below these shares of its Health
 
+local Entrances = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
+local function serverNow(): number
+	local ok, t = pcall(function()
+		return workspace:GetServerTimeNow()
+	end)
+	return if ok then t else os.clock()
+end
+
 local function v3t(v: Vector3): { number }
 	return { math.floor(v.X * 10 + 0.5) / 10, math.floor(v.Y * 10 + 0.5) / 10, math.floor(v.Z * 10 + 0.5) / 10 }
 end
@@ -606,7 +614,7 @@ function WorldBoss.kind(E: any, L: any): any
 		-- the cutscene: everyone in the city
 		local look = ev.home + Vector3.new(0, math.max(10, ev.height * 0.75), 0)
 		-- (the model carries Boss and the kit's Kind, so the camera frames it; scale for when it can't)
-		E.cine(E.near(ev.home, 420), { kind = "worldBoss", kind2 = "worldBoss", body=ev.model, score=ev.score, at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
+		E.cine(E.near(ev.home, 420), { kind = "worldBoss", kind2 = "worldBoss", id = "wb_" .. pick.id, tone = pick.status, body=ev.model, score=ev.score, at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale, rise = { t0 = serverNow(), tall = ev.height, up = ev.rootUp } })
 		Npcs.react(ev.home, 260, Map.shelters, Map.waypoints)
 		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
 		if pick.raid then
@@ -832,8 +840,7 @@ function WorldBoss.kind(E: any, L: any): any
 		if not ev.active then
 			-- climbing out of the street
 			local f = math.clamp((now - ev.t0) / math.max(0.1, cfg.hold), 0, 1)
-			local ease = 1 - (1 - f) * (1 - f)
-			placeAt(ev, ev.floorY - (ev.height + 1) * (1 - ease))
+			placeAt(ev, ev.floorY - (ev.height + 1) * (1 - Entrances.rise(f)))
 			if now >= ev.holdUntil then
 				activate(ev, now)
 			end

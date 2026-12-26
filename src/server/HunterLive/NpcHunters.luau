@@ -21,6 +21,8 @@
 	              boss      true: a guild master or a Hunter-killer (much tougher, leads)
 	              onDeath   fn(m): called once when it falls
 	              title     the name over its head
+	              who       somebody of a guild (server/HunterLive/GuildFolk): their face, their
+	                        uniform, their weapon, the crest over their head
 	  FRIENDLY  NpcHunters.friendly(rank, class?, at, opts) -> r
 	            An NPC Hunter on your side (a responder: server/HunterLive/Allies fights it), with
 	            its rank's body and the same real moveset. NpcHunters.squad(rank, n, at, opts)
@@ -51,6 +53,10 @@ local SUMMON = { "grey_wolf", "grey_wolf", "dire_wolf", "frost_wolf", "wolf_alph
 
 local L: any = {}
 local serial = 0
+-- (a guild's own people: server/HunterLive/GuildFolk)
+local function folk(): any
+	return require(script.Parent:WaitForChild("GuildFolk"))
+end
 
 function NpcHunters.install(l: any)
 	L = l
@@ -107,7 +113,7 @@ function NpcHunters.spawn(spec: any, at: Vector3, opts: any?): any?
 		return nil
 	end
 	local profile = NpcHunter.make(spec)
-	local ok, r = pcall(Npcs.responder, "hunter", at, o.face or (at + Vector3.new(0, 0, -10)), o.look)
+	local ok, r = pcall(Npcs.responder, "hunter", at, o.face or (at + Vector3.new(0, 0, -10)), o.look or (o.who and o.who.look), profile.class)
 	if not ok or not r then
 		return nil
 	end
@@ -156,9 +162,13 @@ function NpcHunters.spawn(spec: any, at: Vector3, opts: any?): any?
 		model:SetAttribute("Boss", true)
 		model:SetAttribute("BossName", name)
 	end
+	if o.who then
+		folk().sign(r, o.who, { rank = false }) -- (somebody of a guild: its crest over them)
+	end
 	local m = {
 		model = model,
 		hum = hum,
+		who = o.who,
 		rank = profile.rank,
 		kind = "npc_hunter",
 		def = def,
@@ -237,7 +247,9 @@ NpcHunters.ROTATION = { "tanker", "healer", "fighter", "mage", "assassin", "rang
 function NpcHunters.friendly(rank: number, class: string?, at: Vector3, opts: any?): any?
 	local o = opts or {}
 	local Npcs = L.Npcs
-	local ok, r = pcall(Npcs.responder, "hunter", at, o.face or (at + Vector3.new(0, 0, -10)), o.look)
+	local who = o.who
+	class = if who then who.class else class
+	local ok, r = pcall(Npcs.responder, "hunter", at, o.face or (at + Vector3.new(0, 0, -10)), o.look or (who and who.look), class)
 	if not ok or not r then
 		return nil
 	end
@@ -251,6 +263,9 @@ function NpcHunters.friendly(rank: number, class: string?, at: Vector3, opts: an
 	r.hum.MaxHealth = hp
 	r.hum.Health = hp
 	r.model.Name = tostring(o.name or "Hunter")
+	if who then
+		folk().sign(r, who, { rank = false })
+	end
 	r.model:SetAttribute("Rank", rk)
 	r.model:SetAttribute("Class", r.class or class)
 	r.model:SetAttribute("NpcHunter", true)
@@ -263,12 +278,23 @@ function NpcHunters.friendly(rank: number, class: string?, at: Vector3, opts: an
 	return r
 end
 
+-- (a squad with a guild's name on it is that guild's own people: "SKYFORGE strike team")
 function NpcHunters.squad(rank: number, n: number, at: Vector3, opts: any?): { any }
 	local out = {}
+	local team = opts and opts.team
+	if not team and opts and opts.tag then
+		local def = folk().of(opts.tag)
+		team = def and folk().team(def, rank, n)
+	end
 	for k = 1, n do
 		local a = k / math.max(1, n) * math.pi * 2
 		local spot = at + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8)
-		local r = NpcHunters.friendly(rank, NpcHunters.ROTATION[(k - 1) % #NpcHunters.ROTATION + 1], spot, opts)
+		local o = opts
+		if team and team[k] then
+			o = table.clone(opts)
+			o.who = team[k]
+		end
+		local r = NpcHunters.friendly(rank, NpcHunters.ROTATION[(k - 1) % #NpcHunters.ROTATION + 1], spot, o)
 		if r then
 			table.insert(out, r)
 		end

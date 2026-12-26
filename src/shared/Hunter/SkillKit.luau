@@ -85,6 +85,10 @@ function SkillKit.fit(ab: any, class: string?): number
 		-- (calling them all to you is a Tanker's job, and nobody else's first choice)
 		n = if class == "tanker" then 3 else -2
 	end
+	if ab.slot == "R" and ab.kind == "shield" and class ~= "tanker" and class ~= "healer" then
+		-- (the dear key is where the big hit lives: a ward there is a Tanker's first choice, and nobody else's)
+		n = math.min(n, 1)
+	end
 	-- an ultimate should hurt or save: never only a buff, when there is a choice
 	if ab.slot == "G" and (ab.mult or 0) <= 0 and not ab.heal and not ab.guard then
 		n -= 2

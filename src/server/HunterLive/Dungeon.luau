@@ -1346,6 +1346,9 @@ function Dungeon.install(L: any)
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
 			pcall(function()
+				if not (m.model and m.model.Parent) then
+					return -- (its body is gone already)
+				end
 				local ff = Instance.new("ForceField")
 				ff.Name = "Intro"
 				ff.Visible = false
@@ -5109,6 +5112,12 @@ function Dungeon.install(L: any)
 		for _, room in inst.rooms or {} do
 			for _, k in room.kinds or {} do add(k) end
 			add(room.bossId)
+			-- (whoever it brings into its scene, and the body it stands in if it has none of its own)
+			local scene = room.bossId and BossScenes and BossScenes[room.bossId]
+			if type(scene) == "table" then
+				add(scene.minion)
+				add(scene.kind)
+			end
 		end
 		return out
 	end

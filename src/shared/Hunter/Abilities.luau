@@ -1048,6 +1048,9 @@ end
 
 -- which is better for a slot by default: the one that does the slot's job (Hunter/SkillKit.WANT)
 -- when it is within a tier of the best, then the class's own, then the later one
+local function crownOwn(ab: any): boolean
+	return type(ab.play) == "string" and string.sub(ab.play, 1, 6) == "reign_"
+end
 local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
@@ -1060,6 +1063,11 @@ local function better(a: any, b: any?, class: string): boolean
 	local aOwn, bOwn = a.class == class, b.class == class
 	if aOwn ~= bOwn then
 		return aOwn
+	end
+	-- (a crown's: first what only that crown can do, which is also what its upgrades already gave)
+	local aCrown, bCrown = crownOwn(a), crownOwn(b)
+	if aCrown ~= bCrown then
+		return aCrown
 	end
 	return a.order > b.order
 end

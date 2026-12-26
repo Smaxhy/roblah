@@ -25,8 +25,9 @@ function M.new(env: any)
 	local dungeon = fs.readFile("src/server/HunterLive/Dungeon.luau")
 	S.MID = tonumber(string.match(dungeon, "local MID_SCALE = ([%d%.]+)")) :: number
 	S.BOSS = tonumber(string.match(dungeon, "local BOSS_SCALE = ([%d%.]+)")) :: number
+	S.MONARCH = 2.4 -- (the invasion's four: HunterLive/Invasion/Lords' COMMON.scale)
 	local world: { [string]: number } = {}
-	for id, k in string.gmatch(fs.readFile("src/server/HunterLive/WorldBoss.luau"), '{ id = "(%w+)", kind = "[%w_]+", scale = ([%d%.]+)') do
+	for id, k in string.gmatch(fs.readFile("src/server/HunterLive/WorldBoss.luau"), '{%s*id%s*=%s*"(%w+)",%s*kind%s*=%s*"[%w_]+",%s*scale%s*=%s*([%d%.]+)') do
 		world[id] = tonumber(k) :: number
 	end
 
@@ -36,6 +37,7 @@ function M.new(env: any)
 			local i = BossLooks.info(id)
 			local scene = BossScenes.bosses[id]
 			local k = if i.group == "mid" then tonumber(Bosses[id].scale) or S.MID
+				elseif string.sub(id, 1, 4) == "inv_" then S.MONARCH
 				elseif i.group == "world" then world[string.sub(id, 4)] or 1
 				else scene and tonumber(scene.scale) or S.BOSS
 			table.insert(out, { id = id, kind = i.kind, scale = k, rank = i.rank, group = i.group, own = MonsterKit.forBoss(id) })

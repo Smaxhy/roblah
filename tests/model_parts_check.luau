@@ -324,6 +324,36 @@ do
 	model.Parent = nil
 	task.wait(0.2)
 	check(arm.Color == own, "and has its own colours back after")
+	-- (its data never comes: asked for again while one is there, and no more once they are gone)
+	local before, service = Loader.asked, Loader.globals.game
+	Loader.asked = "lost"
+	Loader.globals.game = setmetatable({ GetService = function(g: any, name: string)
+		if name == "RunService" then
+			return { IsClient = function() return true end, IsServer = function() return false end, IsStudio = function() return false end }
+		end
+		return service.GetService(service, name)
+	end }, { __index = service })
+	Loader.clear()
+	local Mk3 = Loader.require(Hunter.MonsterKit)
+	Mk3.NO_DATA = 0.1
+	local arm3, asks = Mk3.arm, 0
+	Mk3.arm = function(which: string?)
+		asks += 1
+		return arm3(which)
+	end
+	model:SetAttribute("MonsterDesign", id)
+	model.Parent = ws
+	Mk3.dress(model)
+	task.wait(1.5)
+	local while_, mid = asks, 0
+	check(while_ >= 2, "one whose model doesn't come: asked for again while it is there", while_)
+	model.Parent = nil
+	task.wait(0.5)
+	mid = asks
+	task.wait(1)
+	check(asks == mid, "and not once it is gone", asks - mid)
+	Loader.asked, Loader.globals.game = before, service
+	Loader.clear()
 end
 
 print("7. a server that has only just started")
