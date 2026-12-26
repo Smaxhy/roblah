@@ -11,11 +11,12 @@ import numpy as np
 
 UNDER = 62  # degrees from upright, forward: held lower than that a weapon points well enough as it is
 THRUSTS = {"spear", "trident", "lance", "javelin", "pike"}
-THRUST = {"inv_isaura"}
+THRUST = {"inv_isaura", "skeleton_pikeman"}
 HOOKS = {"scythe", "sickle"}  # (the blade stands off the shaft: its own end is the tip)
 HOOK = {"inv_marrowen"}
 NOT = {"bow", "crossbow", "sling", "whip", "none"}
-LEAVE = {("tb_opera", "L")}  # looks like a weapon and isn't (a mask on a stick)
+# looks like a weapon and isn't: a mask on a stick, half a gate, a sheet of glass, a door
+LEAVE = {("tb_opera", "L"), ("mid_firstgate", "L"), ("mid_obsidian", "L"), ("hc_hrimgar", "L")}
 
 
 def unit(v):
@@ -134,8 +135,8 @@ def wrists(m, boss):
         if name in NOT or far and S == "L":
             continue  # (a bow is held up as it is)
         w = weapon(m, J)
-        if not w:
-            continue
+        if not w or any(x.startswith(("shield", "door")) for i in w["ix"] for x in m.pieces[i][1].s):
+            continue  # (nor is a shield)
         tip, edge, both = aim(w, m.id in THRUST or name in THRUSTS, m.id in HOOK or name in HOOKS)
         up = pitch(w["a"] if m.id in HOOK or name in HOOKS else tip)
         if not -80 < up < UNDER:
