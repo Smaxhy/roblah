@@ -225,7 +225,17 @@ return function(T: any): any
 					best, bd = b, d
 				end
 			end
-			local dest = if best then best.pos else pos + look * 20
+			local far = 20
+			if not best then
+				-- (no blade that way: a few steps past the last foe in it, not a street past the fight)
+				local last = nil
+				for _, m in H.along(pos, look, far, 6) do
+					local mp = H.monsterPos(m)
+					last = math.max(last or 0, if mp then (mp - pos):Dot(look) else 0)
+				end
+				far = math.min(far, (last or far) + T.PAST)
+			end
+			local dest = if best then best.pos else pos + look * far
 			local off = V(dest.X - pos.X, 0, dest.Z - pos.Z)
 			local dir = if off.Magnitude > 0.5 then off.Unit else look
 			local len = H.clearDistance(pos, dir, off.Magnitude)

@@ -122,6 +122,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 		end
 	end
 	-- along a clear line the way they aim (`to`: only as far as the aim). From, to, which way
+	T.PAST, T.BESIDE = 8, 5 -- (studs)
 	function T.dash(c: any, range: number, safe: number, to: boolean?): (Vector3, Vector3, Vector3)
 		local pos, look = c.root.Position, c.look
 		local far = range
@@ -131,6 +132,24 @@ function Reigns.install(PW: any, H: any, L: any): any
 			if off.Magnitude > 3 then
 				far, look = math.min(range, off.Magnitude), off.Unit
 			end
+		end
+		-- (it leaves you by them, not a street away from the fight and not inside one: through everyone in
+		-- the way and a few steps past the last, or where you point and a step short of who stands there)
+		local last, near = nil, nil
+		for _, m in H.along(pos, look, far + (if to then T.BESIDE else 0), 8) do
+			local mp = H.monsterPos(m)
+			local d = mp and (mp - pos):Dot(look)
+			if d and d > 0 then
+				last = math.max(last or 0, d)
+				if math.abs(d - far) < T.BESIDE then
+					near = math.min(near or math.huge, d)
+				end
+			end
+		end
+		if to then
+			far = if near then math.max(0, near - T.BESIDE) else far
+		elseif last then
+			far = math.min(far, last + T.PAST)
 		end
 		local dest = pos + look * H.clearDistance(pos, look, far)
 		c.ch:PivotTo(CFrame.lookAt(dest, dest + look))
