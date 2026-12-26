@@ -4914,6 +4914,7 @@ local STATES = {
 			h.wait(0.3)
 			h.closeSheets()
 			local Alerts = h.ui("Alerts")
+			h.ui("Layers").clear() -- (a window a state before this one left open: notices wait for it)
 			Alerts.clear()
 			h.wait(0.3)
 			for _ = 1, 3 do

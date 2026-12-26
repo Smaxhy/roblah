@@ -1457,8 +1457,9 @@ function HunterLive.start(opts: any?)
 	local KEEP = 0.4 -- (seconds a move or a dodge pressed too soon is kept)
 	useAbility = function(slot: string)
 		local ch = player.Character
-		if not ch then
-			return
+		local alive = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not ch or not alive or alive.Health <= 0 then
+			return -- (down: nothing is drawn in, and no button goes dark)
 		end
 		if not ch:GetAttribute("Class") then
 			if (ch:GetAttribute("Rank") or 0) <= 0 then
@@ -1585,6 +1586,12 @@ function HunterLive.start(opts: any?)
 		-- (strings) a blow still drawn back is let go of; one that is coming lands first (a tenth of a
 		-- second at most), then you are away
 		local anim = require(script.Parent.PlayerAnim) :: any
+		-- (stunned: the server would not count it, so it isn't shown, and no charge goes)
+		if string.find(tostring(ch:GetAttribute("Status") or ""), "stun", 1, true) then
+			hud:refuse("dodge")
+			abilitySfx("notReady", "dodge")
+			return
+		end
 		local where, left = anim.phase(ch)
 		-- (none left, or the last one hardly over: kept if it is nearly back, else its button says no)
 		local wait = if where == "strike" then 0 else Dash.wait()
@@ -3626,6 +3633,12 @@ function HunterLive.start(opts: any?)
 			end)
 		end)
 		hud:settle() -- (a new body: nothing of the last one's fight is on the screen)
+		require(script.Parent.AttackBuffer).clear()
+		task.delay(0.8, function()
+			if player.Character == ch and HunterLive.walking then
+				CombatInput.again() -- (the run and the guard, if their keys are still down)
+			end
+		end)
 		local function carried()
 			hud:setBar({ slots = barSlots(), opens = barState.opens })
 		end

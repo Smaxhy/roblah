@@ -177,6 +177,8 @@ local function scanAssets(where: string)
 						strangers[id] = where .. ": " .. d:GetFullName() .. "." .. p
 					end
 				end
+				-- (a player's own face, asked of Roblox by their user id, is no asset of anybody's)
+				text = string.gsub(text, "rbxthumb://type=Avatar%a+&id=%d+", "")
 				for id in string.gmatch(text, "[?&]id=(%d+)") do
 					seenIds[id] = d.ClassName .. "." .. p
 					if not allowedIds[id] then

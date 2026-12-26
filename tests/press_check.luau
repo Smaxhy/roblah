@@ -506,7 +506,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			end, title = true })
 		end
 	elseif WHERE == "creator" then
-		for _, x in { "where", "family", "look", "clothes", "gear", "when", "sins", "talent" } do
+		for _, x in { "where", "family", "body", "clothes", "extras", "when", "sins", "talent" } do
 			table.insert(SCREENS, { "step " .. x, function()
 				assert(h.press("Tab_" .. x), "no step " .. x)
 			end, page = true })
@@ -734,7 +734,17 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end
 		local list = buttons(root)
 		if args.fast then
-			local odd, e00 = {}, #h.errors
+			local odd = {}
+			-- (three of a kind are enough: a wardrobe's two hundred tiles are one button)
+			local kinds, some = {}, {}
+			for _, x in list do
+				local kind = string.gsub(string.gsub(x.name, "_.*$", ""), "%d+", "")
+				kinds[kind] = (kinds[kind] or 0) + 1
+				if kinds[kind] <= 3 then
+					table.insert(some, x)
+				end
+			end
+			list = some
 			for i, x in list do
 				ready()
 				open()
