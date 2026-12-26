@@ -313,7 +313,7 @@ function FILL.clinic(b, t, hw, hd, tone)
 end
 function FILL.studio(b, t, hw, hd, tone)
 	b("Stage", 0, 0.4, -hd + 8, 22 + t * 3, 0.8, 12, INK, M.Wood, true)
-	b("Backdrop", 0, 5.4, -hd + 1.6, 22 + t * 3, 9, 0.4, tone:Lerp(INK, 0.35))
+	b("BackCloth", 0, 5.4, -hd + 1.6, 22 + t * 3, 9, 0.4, tone:Lerp(INK, 0.35))
 	b("Skyline", 0, 3.6, -hd + 1.9, 20, 3, 0.2, C(60, 66, 96))
 	b("Sofa", -4.5, 1.8, -hd + 7, 6, 1.6, 2.6, tone, M.Fabric, true)
 	b("SofaBack", -4.5, 3.1, -hd + 5.9, 6, 2, 0.7, tone, M.Fabric)

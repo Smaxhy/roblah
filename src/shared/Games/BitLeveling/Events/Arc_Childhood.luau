@@ -196,7 +196,7 @@ do
 		local opening=key=="tin"
 		table.insert(out,{id="tide_"..key,title=title,text=text,choices=choices,
 			weight=if opening then 1 else 0,once=true,takesSlot=true,always=opening,
-			when=if opening then {minAge=3,maxAge=3} else {},tags={"tide"}})
+			when=if opening then {minAge=3,maxAge=3,notFlags={"vx_notin"}} else {},tags={"tide"}})
 	end
 	card("tin","The ocean in a lunchbox",
 		"Your lunchbox rings. Inside, a tiny boat sails across your soup. A girl on deck waves both arms. 'Quick! I can only hear you while the soup is hot!'",

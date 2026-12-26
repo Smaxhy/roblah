@@ -1397,6 +1397,27 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-new",
+		note = "A new Hunter's first fight: two moves on the bar, the closed places say what opens them.",
+		pack = "BitLeveling",
+		run = function(h)
+			local hud = combat(h, "city")
+			local A = h.require(h.sharedRoot.Hunter.Abilities)
+			local has = { ["@levelGate"] = true, ["@level1"] = true, ["@reached1"] = true, ["@level3"] = true, ["@reached3"] = true, ["@reached5"] = true }
+			local opens = {}
+			for _, slot in A.SLOTS or { "Q", "E", "R", "T", "G" } do
+				opens[slot] = A.slotOpens(slot, has)
+			end
+			local q = nil
+			for _, ab in A.list do
+				if ab.slot == "Q" and ab.class == "mage" then
+					q = q or ab.id
+				end
+			end
+			hud:setBar({ slots = { Q = q }, opens = opens })
+		end,
+	},
+	{
 		name = "combat-city",
 		note = "Walking the city (the combat HUD): Health and MP, the five moves, the other controls and their binds, a Dungeon Break near you.",
 		pack = "BitLeveling",

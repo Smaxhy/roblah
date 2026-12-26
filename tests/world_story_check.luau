@@ -165,8 +165,14 @@ end
 -- ══ 2. THE ARCS ═══════════════════════════════════════════════════════════════
 print("== 2. the arcs: Saltwind Island and the Old Crowns")
 -- a year passes for the director (and nothing else): the stage it queues, if any
+-- (an arc's next card is asked at once, right after the one before: it is `pending`, or first in line)
 local function tick(life: any): { string }
 	life.scheduled = {}
+	local now = life.pending or (life.queue and life.queue[1])
+	life.pending, life.queue = nil, {}
+	if type(now) == "string" and (string.sub(now, 1, 8) == "ws_isle_" or string.sub(now, 1, 9) == "ws_crown_") then
+		return { now }
+	end
 	ws.year(sim, life, sim.newReport())
 	local out = {}
 	for _, s in life.scheduled do
@@ -278,7 +284,13 @@ do
 	local _ = before
 	nextYear(life)
 	q = tick(life)
-	check(table.find(q, "ws_isle_after_won") ~= nil, "a year on, the island opens again, and your name is on the plaque", list(q))
+	check(table.find(q, "ws_isle_signal2") ~= nil, "the island isn't done: a signal from the old pier", list(q))
+	nextYear(life)
+	q = tick(life)
+	check(table.find(q, "ws_isle_risk_c") ~= nil or table.find(q, "ws_isle_hunt_c") ~= nil, "and somebody has to go in for it, at your rank", list(q))
+	nextYear(life)
+	q = tick(life)
+	check(table.find(q, "ws_isle_aftermath") ~= nil or table.find(q, "ws_isle_reward") ~= nil, "then what came of it", list(q))
 	local said = false
 	for _, n in HW.state(life).news do
 		if string.find(n.text, "Glasswing Queen is down", 1, true) then
@@ -342,7 +354,15 @@ do
 	check(k.flags.ws_crown_slayer and table.find(k.traits, "relic_ws_crown_shard") ~= nil, "bringing a Crown down gives a Shard of an Old Crown")
 	nextYear(k)
 	q = tick(k)
-	check(table.find(q, "ws_crown_after_won") ~= nil, "and the end of the war remembers you", list(q))
+	local last = list(q)
+	for _ = 1, 3 do
+		if string.find(last, "ws_crown_aftermath", 1, true) or string.find(last, "ws_crown_reward", 1, true) then
+			break
+		end
+		nextYear(k)
+		last = list(tick(k))
+	end
+	check(string.find(last, "ws_crown_aftermath", 1, true) ~= nil or string.find(last, "ws_crown_reward", 1, true) ~= nil, "and the end of the war remembers you", last)
 
 	-- none of it in the rewritten world, and none in the war year
 	local rw = hunter(4520, 3, 30, 14)

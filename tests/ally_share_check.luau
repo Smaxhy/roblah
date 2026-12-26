@@ -2,7 +2,7 @@
 --[[
 	A COMPANION'S SHARE (BitLeveling). Someone asked along may be a rank over you and still isn't the main
 	damage: about 20 to 35% of what you do yourself, whatever their rank (Scaling.beside). A typical
-	Hunter fights a foe that never falls for half a minute, then stands by while the companion does.
+	Hunter fights a foe that never falls for a minute, then stands by while the companion does for two.
 	  lune run tests/ally_share_check
 ]]
 local process = require("@lune/process")
@@ -12,7 +12,9 @@ local env = rig.env
 local S, check, V3 = env.S, env.check, env.roblox.Vector3
 local NH = S.HunterLive.npcs.hunters
 local RANKS = { "E", "D", "C", "B", "A", "S" }
-local SECONDS = 30
+-- (long enough for four or five of its ultimates: in half a minute it had one or none, and the same companion
+-- read 19% one time and 39% the next)
+local SECONDS, WITH = 60, 120
 local player = rig.player
 local send = env.serverLog.onServer
 
@@ -38,11 +40,11 @@ local function theirs(class: string, r: number): number
 	local ally = NH.friendly(r, class, V3.new(3004, 0, 2998), { hostLife = rig.life })
 	assert(ally, "no companion")
 	local from = #env.serverLog.all + 1
-	for _ = 1, SECONDS * 4 do
+	for _ = 1, WITH * 4 do
 		player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 		env.tick(0.25)
 	end
-	local out = (rig.sumDmg(from)) / SECONDS
+	local out = (rig.sumDmg(from)) / WITH
 	pcall(S.HunterLive.npcs.removeResponder, ally)
 	if ally.model and ally.model.Parent then
 		ally.model:Destroy()
