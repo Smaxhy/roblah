@@ -1113,10 +1113,9 @@ function MonsterKit.strip(model: Model)
 			hide(p, false)
 		end
 	end
-	if model.Parent then
-		model:SetAttribute("MonsterDressed", nil)
-		phaseBlocks(model)
-	end
+	-- (also one not in the world yet: a scene's boss, stood up from its kind, dresses once it's there)
+	model:SetAttribute("MonsterDressed", nil)
+	phaseBlocks(model)
 end
 
 -- how near a unit wears its meshes (client/KitDresser)
