@@ -633,11 +633,19 @@ function H.new(opts: any?)
 	local client = Loader.preload(Loader.node(ROOT .. "src/client", "Client", nil))
 	h.client, h.shared = client, shared
 	local function optional(name: string): any
-		local node = client:FindFirstChild(name)
+		-- (name: a module of src/client, or "UI/Name")
+		local node = client
+		for step in string.gmatch(name, "[^/]+") do
+			node = node and node:FindFirstChild(step)
+		end
 		if not node then
 			return nil
 		end
 		local ok, m = pcall(Loader.require, node)
+		if not ok then
+			h.unloaded = h.unloaded or {}
+			h.unloaded[name] = tostring(m)
+		end
 		return if ok then m else nil
 	end
 	h.optional = optional

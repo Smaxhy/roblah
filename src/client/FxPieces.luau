@@ -1235,7 +1235,7 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 						elseif kind ~= "ice" and kind ~= "plank" and Fx.gems() then
 							props.Gem = if i % 2 == 0 then "slabA" else "slabB"
 							props.Size = V(wide * 1.15, tall, thick)
-						elseif shape and (kind == "stone" or kind == "street") then
+						elseif kind == "stone" or kind == "street" then
 							-- (a splinter with one high corner, each turned its own way: a wedge shows you a flat board)
 							shape = Enum.PartType.CornerWedge
 							roll += (i % 4) * pi / 2

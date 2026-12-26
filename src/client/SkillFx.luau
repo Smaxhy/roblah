@@ -398,6 +398,8 @@ local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, s
 	local ttex = CombatFx.tex("trail")
 	if ttex and CombatFx.has("trail") then
 		trail.Texture = ttex
+	else
+		CombatFx.softTrail(trail)
 	end
 	trail.Parent = p
 	-- a glow carried round it, and its element's particles shed behind
@@ -605,6 +607,7 @@ local function orbit(centerOf: () -> Vector3, n: number, radius: number, height:
 			tr.Color = ColorSequence.new(color)
 			tr.Transparency = ns2({ { 0, 0.4 }, { 1, 1 } })
 			tr.WidthScale = ns2({ { 0, 1 }, { 1, 0.2 } })
+			CombatFx.softTrail(tr)
 			tr.Parent = p
 		end
 		parts[k] = p

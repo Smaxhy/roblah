@@ -429,6 +429,18 @@ function CombatFx.has(name: string): boolean
 	return id ~= nil and id > 0
 end
 local tex, has = CombatFx.tex, CombatFx.has
+-- a trail that a thing leaves: one wider than a stud with no picture on it is a flat sheet, so it gets the
+-- soft light every glow is made of, drawn out along it (its sides and its end fade out)
+function CombatFx.softTrail(t: Trail)
+	pcall(function()
+		local a, b = t.Attachment0 :: Attachment, t.Attachment1 :: Attachment
+		if t.Texture == "" and (b.Position - a.Position).Magnitude > 0.95 then
+			local Sh = sibling("FxShipped")
+			t.Texture = if Sh then Sh.shown(BUILTIN.glow) else BUILTIN.glow
+			t.TextureMode = Enum.TextureMode.Stretch
+		end
+	end)
+end
 
 -- ── element colours (Hunter/Abilities' elements, and the weapons' "none") ─────────────
 local PAL: { [string]: any } = {
@@ -620,7 +632,8 @@ local function makeEmitter(parent: Instance, o: any): ParticleEmitter
 	pe.Enabled = o.rate ~= nil and o.rate > 0
 	pe.Rate = o.rate or 0
 	local texture, generated = tex(o.tex or "glow")
-	pe.Texture = texture or BUILTIN.sparkle
+	local Sh = sibling("FxShipped")
+	pe.Texture = if Sh and not generated then Sh.shown(texture or BUILTIN.sparkle) else texture or BUILTIN.sparkle
 	local t = TEX[o.tex or ""]
 	if generated and t and t.flip then
 		pcall(function()
@@ -3157,20 +3170,21 @@ local function eliteRig(model: Instance, affix: string): any?
 		em(shell, boxed({ tex = "flare", color = cs(WHITE, c), life = { 0.25, 0.4 }, bright = 5, spin = { -60, 60 }, size = { { 0, 0 }, { 0.4, 0.9 }, { 1, 0 } } }), 5)
 		em(shell, boxed({ tex = "spark", color = cs(WHITE, c), life = { 0.3, 0.6 }, speed = { 1, 3 }, spread = 180, accel = Vector3.new(0, -12, 0), bright = 3, size = { { 0, 0.2 }, { 1, 0 } } }), 3)
 	elseif affix == "swift" then
-		local top = att(Vector3.new(0, size.Y * 0.35, 0))
-		local bottom = att(Vector3.new(0, -size.Y * 0.35, 0))
-		local tr = Instance.new("Trail")
-		tr.Attachment0, tr.Attachment1 = top, bottom
-		tr.Lifetime = 0.28
-		tr.MinLength = 0.2
-		tr.LightEmission = 1
-		tr.Brightness = 2
-		tr.FaceCamera = false
-		tr.Color = cs(WHITE, c)
-		tr.Transparency = ns({ { 0, 0.45 }, { 1, 1 } })
-		tr.WidthScale = ns({ { 0, 1 }, { 1, 0.3 } })
-		tr.Parent = root
-		table.insert(made, tr)
+		-- (three lines of wind off the body: one trail as tall as the monster was a sheet behind it)
+		for i, y in { 0.33, 0.02, -0.3 } do
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = att(Vector3.new(0, size.Y * y + 0.28, 0)), att(Vector3.new(0, size.Y * y - 0.28, 0))
+			tr.Lifetime = 0.3 - i * 0.04
+			tr.MinLength = 0.2
+			tr.LightEmission = 1
+			tr.Brightness = 2
+			tr.FaceCamera = true
+			tr.Color = cs(WHITE, c)
+			tr.Transparency = ns({ { 0, 0.3 }, { 1, 1 } })
+			tr.WidthScale = ns({ { 0, 1 }, { 1, 0 } })
+			tr.Parent = root
+			table.insert(made, tr)
+		end
 		em(shell, boxed({ tex = "streak", color = cs(WHITE, c), life = { 0.15, 0.25 }, speed = { 0.5, 1 }, orient = "up", bright = 3, size = { { 0, size.Y * 0.35 }, { 1, 0 } }, transp = { { 0, 0.3 }, { 1, 1 } } }), 10)
 	elseif affix == "vampiric" then
 		em(shell, boxed({ tex = "smoke", color = c:Lerp(BLACK, 0.35), light = 0.3, lit = 0.4, life = { 1, 1.6 }, speed = { 0.5, 1.5 }, spread = 180, spin = { -30, 30 }, size = { { 0, 1.5 }, { 1, 3.5 } }, transp = { { 0, 0.7 }, { 1, 1 } } }), 6)

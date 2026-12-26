@@ -659,6 +659,116 @@ section("scenes", function()
 	end)
 end)
 
+-- WHAT HAPPENS TO THE CITY AND THE FOREST: the Old Crowns' siege (client/CrownFront), the red Gate's trees
+-- and tracks (client/RedForestView)
+section("world", function()
+	local CF_, RV = h.optional("CrownFront"), h.optional("RedForestView")
+	check(CF_ ~= nil and RV ~= nil, "client/CrownFront and client/RedForestView load", h.unloaded and (h.unloaded.CrownFront or h.unloaded.RedForestView))
+	local root = h.wrap(stage())
+	local quiet = function() end
+	if CF_ then
+		for _, key in { "tide", "stone", "thorn", "echo" } do
+			for _, shape in { "circle", "line", "ring" } do
+				pulse("a Crown's blow, " .. key .. " " .. shape, 0.7, function()
+					CF_.on(nil, root, quiet, quiet, quiet, { key = key, impact = { at = { 0, 0, 0 }, shape = shape, dir = { 0, 0, -1 }, length = 40, radius = 16, inner = if shape == "ring" then 8 else nil } })
+				end)
+			end
+		end
+		pulse("a Crown rings", 0.6, function()
+			CF_.on(nil, root, quiet, quiet, quiet, { key = "tide", star = V(0, 4, 0), impact = { at = { 0, 0, 0 } } })
+		end)
+		pulse("a tower falls", 1.6, function()
+			CF_.on(nil, root, quiet, quiet, quiet, { key = "stone", fall = { 0, 0, -20 }, size = { 18, 60, 18 } })
+		end)
+	end
+	if RV then
+		for _, cue in { "open", "tree", "land", "steps" } do
+			pulse("the red forest, " .. cue, 1, function()
+				RV.cue({ cue = cue, at = { 0, 7, 0 }, dir = { 0, 0, -1 } }, quiet)
+			end)
+		end
+	end
+end)
+
+-- THE FILMED FIGHTS (client/UI/FightCine: a card's fight, a boss's entrance, its fall) and the 3D stage's own
+-- effects (client/UI/Fx3D): the pieces they are put together from, each on its own
+section("films", function()
+	local FC = h.optional("UI/FightCine")
+	check(FC ~= nil and FC.Fx ~= nil, "client/UI/FightCine loads", h.unloaded and h.unloaded["UI/FightCine"])
+	if not FC then
+		return
+	end
+	local anims: { any } = {}
+	local film: any = { folder = h.wrap(stage()), t = 0 }
+	function film:anim(parts: any, dur: number, fn: any)
+		table.insert(anims, { parts = parts, t = 0, dur = dur, fn = fn })
+		fn(0, 0)
+	end
+	table.insert(steppers, function()
+		for i = #anims, 1, -1 do
+			local a = anims[i]
+			a.t += DT
+			local ok, err = pcall(a.fn, math.min(1, a.t / a.dur), DT)
+			if not ok then
+				table.insert(errors, "a film's frame: " .. tostring(err))
+			end
+			if a.t >= a.dur then
+				table.remove(anims, i)
+				for _, p in a.parts do
+					p:Destroy()
+				end
+			end
+		end
+	end)
+	local X, c, CFr = FC.Fx, C3(120, 190, 255), roblox.CFrame
+	local who = { model = h.wrap(stand("plain_katana", V(0, 3, 0))) }
+	for name, f in {
+		ring = function() X.ring(film, V(0, 0.1, 0), c, 2, 12, 0.6) end,
+		shock = function() X.shock(film, V(0, 3, 0), c, 1, 4, 0.4) end,
+		slash = function() X.slash(film, CFr.lookAt(V(0, 3, 0), V(0, 3, 8)), c, 3, 140, 0.4) end,
+		streaks = function() X.streaks(film, V(0, 3, 0), c, 14, 2.2, 0.55, true) end,
+		debris = function() X.debris(film, V(0, 0, 0), C3(110, 104, 100), 8, 6) end,
+		dust = function() X.dust(film, V(0, 0, 0), 8, 2) end,
+		motes = function() X.motes(film, V(0, 1, 0), c, 18, 2.4, 6, 1.2) end,
+		pillar = function() X.pillar(film, V(0, 0, 0), c, 30, 7, 1.4) end,
+		flare = function() X.flare(film, V(0, 3, 0), c, 3, 14, 0.4) end,
+		gather = function() X.gather(film, function() return V(0, 4, 0) end, c, 0.6) end,
+		ghost = function() X.ghost(film, who, c, 0.4) end,
+		bolt = function() X.bolt(film, V(0, 14, 0), V(0, 1, 0), c, 0.3) end,
+		shot = function() X.shot(film, V(0, 4, 5), V(0, 3, -7), c, 0.3, 0.5, function() end) end,
+		crystals = function() X.crystals(film, V(0, 1, 0), c, 8, 1.2) end,
+	} do
+		local before = drawn()
+		pulse("a film's " .. name, 1.3, f)
+		if drawn() - before < 1 and not table.find({ "shock", "debris", "flare", "ghost", "crystals" }, name) then
+			dark["film " .. name] = tostring(drawn() - before)
+		end
+	end
+	check(next(dark) == nil, "every effect of a film draws light", say(dark))
+	local F3 = h.optional("UI/Fx3D")
+	if F3 then
+		local w = { folder = film.folder, focus = function() end, shake = function() end, punch = function() end, impactFrame = function() end, tint = function() end }
+		for name, f in {
+			impact = function() F3.impact(w, V(0, 3, 0), { color = c, heavy = true, crit = true }) end,
+			slash = function() F3.slash(w, V(-3, 3, 0), V(3, 4, 0), { color = c }) end,
+			lightning = function() F3.lightning(w, V(0, 14, 0), V(0, 1, 0), c) end,
+			heal = function() F3.heal(w, V(0, 3, 0), {}) end,
+			guard = function() F3.guard(w, V(0, 3, 0), c) end,
+			phase = function() F3.phase(w, V(0, 3, 0), c, {}) end,
+			ko = function() F3.ko(w, V(0, 3, 0), c) end,
+			victory = function() F3.victory(w, V(0, 3, 0), c) end,
+			aura = function() F3.aura(w, c) end,
+		} do
+			pulse("the 3D stage's " .. name, 1, f)
+		end
+		for _, id in { "burn", "freeze", "poison", "bleed", "charge", "stun", "shield" } do
+			pulse("the 3D stage's status, " .. id, 0.8, function()
+				F3.status(w, V(0, 3, 0), id, { floor = 0 })
+			end)
+		end
+	end
+end)
+
 for _, s in sections do
 	if not only or only[s[1]] then
 		h.reset()

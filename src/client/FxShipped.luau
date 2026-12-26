@@ -55,6 +55,40 @@ FxShipped.TEX = {
 	vortex = DIR .. "forcefield_vortex_main.dds", -- a thin ring of dots
 }
 local TEX = FxShipped.TEX
+-- A PICTURE THIS DEVICE WON'T GIVE. They come with Roblox itself, so this should never be needed; but one
+-- that failed would leave every glow in the game empty. Each has others that can stand in for it, the
+-- nearest first; warm() asks for all of them and says which didn't come.
+local INSTEAD = {
+	glow = { "smoke", "star" }, smoke = { "glow", "star" }, ring = { "vortex", "glow", "star" }, core = { "fire", "smoke", "star" },
+	star = { "sparks", "glow" }, fire = { "smoke", "core", "star" }, sparks = { "star", "glow" }, vortex = { "ring", "star" },
+}
+local swap: { [string]: string } = {}
+-- (gone: addresses. More than half of them can't be: then it's the asking that failed, and nothing changes)
+function FxShipped.refused(gone: { [string]: boolean })
+	table.clear(swap)
+	local lost, all = {}, 0
+	for name, t in TEX do
+		all += 1
+		if gone[t] then
+			table.insert(lost, name)
+		end
+	end
+	if #lost * 2 > all then
+		return
+	end
+	for _, name in lost do
+		for _, other in INSTEAD[name] do
+			if not gone[TEX[other]] then
+				swap[TEX[name]] = TEX[other]
+				break
+			end
+		end
+	end
+end
+-- the address that is drawn when this one is asked for
+function FxShipped.shown(t: string): string
+	return swap[t] or t
+end
 
 -- ── a colour stays a colour on any floor ──
 -- Light that is only added (LightEmission 1) burns out to white over a cream hall or a street at noon, and
@@ -232,7 +266,24 @@ function FxShipped.warm()
 				e.Texture, e.Enabled = t, false
 				table.insert(list, e)
 			end
-			game:GetService("ContentProvider"):PreloadAsync(list)
+			local gone, came = {}, {}
+			game:GetService("ContentProvider"):PreloadAsync(list, function(address: string, status: Enum.AssetFetchStatus)
+				if status == Enum.AssetFetchStatus.Success then
+					came[address] = true
+				elseif status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+					gone[address] = true
+				end
+			end)
+			-- (it is asked for twice, by address and by a thing that wears it: once is enough)
+			for t in came do
+				gone[t] = nil
+			end
+			if next(gone) then
+				FxShipped.refused(gone)
+				for t in gone do
+					Watch.fail("a picture Roblox carries", t)
+				end
+			end
 		end)
 	end)
 end
@@ -264,6 +315,7 @@ local function takeEmitter(own: boolean?, texture: string): any?
 		Watch.lost((if own then "your own" else "somebody else's") .. " particles")
 		return nil
 	end
+	texture = swap[texture] or texture
 	local r = table.remove(free(emitters, texture)) or newEmitter(h, texture)
 	if r then
 		nE += 1
@@ -281,6 +333,7 @@ local function takeBeam(own: boolean?, texture: string?): any?
 		Watch.lost((if own then "your own" else "somebody else's") .. " beam")
 		return nil
 	end
+	texture = swap[texture or ""] or texture
 	local r = table.remove(free(beams, texture or "")) or newBeam(h, texture or "")
 	if r then
 		nB += 1
@@ -1109,7 +1162,7 @@ local function strand(p: any, a: any, b: any, soft: boolean): any
 	beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 2.4
 	beam.Segments = 6
 	if soft then
-		beam.Texture = TEX.glow
+		beam.Texture = swap[TEX.glow] or TEX.glow
 		beam.TextureMode = Enum.TextureMode.Stretch
 		beam.TextureSpeed = 0
 	end
@@ -1341,7 +1394,9 @@ function FxShipped.cut(p: any): any
 		if p.ClassName == "Part" and p.Shape == Enum.PartType.Block then
 			local s = p.Size
 			cuts += 1
-			p.Shape = if s.Y < 0.4 * max(s.X, s.Z) or (s.Y <= 1.4 * max(s.X, s.Z) and cuts % 2 == 0) then Enum.PartType.Wedge else Enum.PartType.CornerWedge
+			-- (a big one always comes to a point: a wedge that size is a ramp, or a plank)
+			local big = max(s.X, s.Y, s.Z) >= 2.4
+			p.Shape = if not big and (s.Y < 0.4 * max(s.X, s.Z) or (s.Y <= 1.4 * max(s.X, s.Z) and cuts % 2 == 0)) then Enum.PartType.Wedge else Enum.PartType.CornerWedge
 		end
 	end)
 	return p
