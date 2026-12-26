@@ -956,6 +956,7 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	-- (its own copy of the numbers: a special scales its blow through def.dmg for a moment)
 	local m = { model = model, hum = hum, rank = def.rank, kind = kind, def = table.clone(def), incident = incidentId, cool = 0, target = nil, home = at }
 	MonsterAI.prepare(m, os.clock())
+	Npcs.footing.fit(m) -- (a wide or a long one: what it bumps into walls with, HunterLive/Footing)
 	table.insert(Npcs.monsters, m)
 	return m
 end
@@ -1073,6 +1074,8 @@ end
 
 -- the one context MonsterAI works with (one object: what's in flight reads its clock)
 local Nav=require(script.Parent.Pursuit)
+local Footing = require(script.Parent:WaitForChild("Footing"))
+Npcs.footing = Footing
 Npcs.nav=Nav
 local aiCtx: any = {
     navigation=Nav,
@@ -1098,7 +1101,7 @@ local aiCtx: any = {
 	end,
 	fx = fireFx,
 	move = function(m: any, pos: Vector3)
-		m.hum:MoveTo(pos)
+		m.hum:MoveTo(if m.footing then Footing.keep(m, pos) else pos)
 	end,
 	whereIs = function(kind: string?, victim: any): Vector3?
 		local r = rootOf(kind, victim)
@@ -1117,6 +1120,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 	aiCtx.now = now
 	aiCtx.onHit = onHit
 	pcall(MonsterAI.update, Npcs.monsters, aiCtx)
+	pcall(Footing.slip, Npcs.monsters)
     local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
 		local root = m.model.PrimaryPart

@@ -8,6 +8,10 @@
 		                                           mended it, and all it did, ten seconds at a time
 		                                           (a gate run prints that too)
 		lune run tests/play_pace_check mash 3      the same, by somebody who only presses the one button
+		lune run tests/play_pace_check tour 2 1 6  a D-rank Hunter's first to sixth Gate as the city opens them: every hall,
+		                                           what it was, and its longest time without a blow, and why
+		lune run tests/play_pace_check layouts 1 13  one Gate of every layout: never stuck, every chest pays and shows it, and
+		                                           the light in the last hall lets you out
 		lune run tests/play_pace_check dream       the Gate a child dreams at six (BitLeveling/Dream), each class
 		lune run tests/play_pace_check year        presses a year on the life side (the engine alone, quick)
 	It stands beside pacing_check (when and where the city's Gates open), next_gate_check (from one
@@ -93,6 +97,7 @@ local player, session = rig.player, rig.session
 local D = S.HunterLive.dungeons
 local Feel = env.Loader.require(env.shared.Hunter.WeaponFeel)
 local Npcs = rig.Npcs
+local Fall = env.Loader.require(env.server.HunterLive.DungeonFall)
 D.forceGoal, D.salt = "clear", 11
 session.openingFinished = true
 -- (monsters walk where they are told, at their own speed)
@@ -122,6 +127,8 @@ local function march(dt: number)
 end
 
 local dreamXp = 0
+local TOUR: any = nil -- (a tour's own dice)
+local PLACE: string? = nil
 local function dreamIn(class: string): any
 	local life = rig.dress({ class = class, rank = 1, kind = "typical" })
 	life.flags["class_" .. class], life.flags.licensed, life.flags.classKitIssued = nil, nil, nil
@@ -162,6 +169,10 @@ local function goIn(rank: number, class: string): any
 	local inc = HW.spawn(life, { cfg = HW.config(env.pack), mode = mode, year = life.year, district = sim:districtDef(life), districtId = life.district, minRank = rank })
 	inc.n = (HW.state(life).serial or 0) + 1
 	inc.rank, inc.readRank, inc.kind = rank, rank, "gate"
+	if TOUR then
+		-- (a place as the city gives them out: the next one of a row that is the same every time)
+		inc.dungeon = PLACE or env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes).pick(inc, TOUR)
+	end
 	life.pending, life.queue, life.scheduled = nil, {}, {}
 	local id = "hw_raid_" .. string.lower(LETTER[rank])
 	if not sim.eventsById[id] then
@@ -213,6 +224,9 @@ local function run(rank: number, class: string): any
 	local out: any = { rank = rank, class = class, rooms = #inst.rooms, fight = 0, walk = 0, wait = 0, blows = 0, kills = 0, between = {}, halls = {}, crystals = 0 }
 	local send = env.serverLog.onServer
 	local swingAt, castAt, pick, firstBlow = 0, 0, 1, nil
+	local tour: any, dry, lastRoom = { rooms = {} }, {}, nil
+	local lostFor = 0
+	out.tour = tour
 	local clearedAt, inRoom, wokeAt = nil, nil, nil
 	local beat = 0
 	send(player, "sprint", { on = true })
@@ -319,6 +333,7 @@ local function run(rank: number, class: string): any
 		end
 		local goal = nil
 		if foe then
+			lostFor = 0
 			local reach = (if class == "ranger" or class == "mage" then 20 else 5.5) + foe.def.size
 			local fp = foe.model.PrimaryPart.CFrame.Position
 			if gap > reach then
@@ -370,8 +385,26 @@ local function run(rank: number, class: string): any
 			local near = L.near or L.center
 			local inside = D.insideRoom(L, at)
 			goal = if inside then L.center else near
-			if not inside and flat(near - at).Magnitude < 8 then
+			if not inside and flat(near - at).Magnitude < 8 and math.abs(at.Y - 3 - (L.floorY or at.Y - 3)) < 3.5 then
 				goal = L.center
+			elseif not inside and inst.at > 1 then
+				-- (straight through the doorway, not slantwise past the stairs behind it: to the way out of the hall it
+				-- is in first, on the line of the next one's way in)
+				local off, last = near - L.center, inst.rooms[inst.at - 1].layout
+				local n = if math.abs(off.X) > math.abs(off.Z) then V3.new(math.sign(off.X), 0, 0) else V3.new(0, 0, math.sign(off.Z))
+				local far = (last.center - near):Dot(n) - (if n.X ~= 0 then last.size.X else last.size.Y) / 2 + 7
+				local along = (at - near):Dot(n)
+				local side = flat(at - near) - n * along
+				if D.insideRoom(last, at) and far > 0 and flat(last.center - L.center).Magnitude > 40 and (along > far + 1.5 or side.Magnitude > 3) then
+					goal = near + n * far
+				end
+			end
+			lostFor = if inside then 0 else lostFor + dt
+			if lostFor > 45 then
+				-- (this walker lost its way: said, and the rest of the Gate is still looked at)
+				lostFor = 0
+				root.CFrame = CF.new(near.X, L.floorY + 3, near.Z)
+				at = root.CFrame.Position
 			end
 			if inside and flat(L.center - at).Magnitude < 6 then
 				goal = nil
@@ -382,13 +415,59 @@ local function run(rank: number, class: string): any
 		end
 		if goal then
 			local d = flat(goal - at)
-			if d.Magnitude > 0.5 then
+			local up = d.Magnitude < 3 and math.abs(at.Y - 3 - (room.layout.floorY or at.Y - 3)) > 3.5
+			if d.Magnitude > 0.5 or up then
 				local step = math.min(d.Magnitude, speed * dt)
-				root.CFrame = CF.new(at.X + d.Unit.X * step, (room.layout.floorY or at.Y - 3) + 3, at.Z + d.Unit.Z * step) * CF.Angles(0, math.atan2(-d.X, -d.Z), 0)
+				local x, z = at.X + (if step > 0.01 then d.Unit.X * step else 0), at.Z + (if step > 0.01 then d.Unit.Z * step else 0)
+				-- (over the floors that are there, down the stairs: the next hall's own height while still in this one is
+				-- under the ground, and it was put back up for ever. Where it stands at its goal and the hall is a storey
+				-- away, it takes the ramp in one step: whether that can be walked, dungeon_floor_check says)
+				local y = Fall.under(Fall.ground(inst), V3.new(x, at.Y + 4, z))
+				local floor = room.layout.floorY or at.Y - 3
+				if not y or (d.Magnitude < 3 and math.abs(y - floor) > 3.5) then
+					y = floor
+				end
+				root.CFrame = CF.new(x, y + 3, z) * CF.Angles(0, math.atan2(-d.X, -d.Z), 0)
 			end
 		end
 		local was = inst.at
 		local wasState = room.state
+		-- (the tour: what this second was spent on)
+		do
+			local r = tour.rooms[inst.at] or { n = 0, spent = {}, dry = 0 }
+			tour.rooms[inst.at] = r
+			if lastRoom ~= inst.at then
+				lastRoom = inst.at
+			end
+			local st = if foe and gap <= (if class == "ranger" or class == "mage" then 20 else 5.5) + foe.def.size then "fight" elseif foe then "to them" elseif room.state == "active" and room.holdUntil then "scene" elseif room.state == "active" then "nobody" elseif goal == nil then "stands" else "walks on"
+			r.spent[st] = (r.spent[st] or 0) + dt
+			if st == "fight" then
+				dry = {}
+			else
+				dry[st] = (dry[st] or 0) + dt
+				if st == "walks on" and dry[st] > 40 and not r.lost then
+					r.lost = string.format("the hall is %s, Gate %s, it stands at %.0f, %.0f of it, going to %s", tostring(room.state), tostring(inst.state), root.CFrame.X - room.layout.center.X, root.CFrame.Z - room.layout.center.Z,
+						if goal then string.format("%.0f, %.0f", goal.X - room.layout.center.X, goal.Z - room.layout.center.Z) else "nowhere")
+				end
+				if st == "nobody" and dry[st] > 12 and not r.told then
+					-- (what the hall is waiting for)
+					local who = {}
+					for _, m in room.monsters or {} do
+						if D.hpOf(m) > 0 then
+							table.insert(who, string.format("%s%s", tostring(m.def and m.def.name), if m.model.PrimaryPart then "" else " (no body)"))
+						end
+					end
+					r.told = string.format("%d of %d here [%s], task %s, waves %s, game %s", #who, room.total or 0, table.concat(who, ", "), tostring(room.turn and room.turn.id or room.task ~= nil), tostring(room.waves and #room.waves), tostring(inst.game ~= nil))
+				end
+				local sum = 0
+				for _, v in dry do
+					sum += v
+				end
+				if sum > r.dry then
+					r.dry, r.why = sum, table.clone(dry)
+				end
+			end
+		end
 		march(dt)
 		env.tick(dt)
 		for _, c in S.HunterLive.crystals.folder:GetChildren() do
@@ -416,13 +495,138 @@ local function run(rank: number, class: string): any
 	D.dealt = dealt
 	S.HunterLive.progress.used = used
 	out.stuck = if inst.done then nil else inst.at
+	tour.kind, tour.theme, tour.mood = inst.layout.kind, inst.theme, inst.mood and inst.mood.id
+	for i, r in tour.rooms do
+		local room = inst.rooms[i]
+		r.what = string.format("%s%s%s%s", tostring(inst.layout.rooms[i].shape or room.kind), if room.event then ", " .. tostring(room.event) else "", if room.turn then ", turn " .. tostring(room.turn.id) else "", if room.own then ", own" else "")
+		r.size = string.format("%dx%d", room.layout.size.X, room.layout.size.Y)
+		r.what ..= if inst.layout.rooms[i].ground then ", " .. inst.layout.rooms[i].ground else ""
+		r.n = #(room.monsters or {})
+	end
 	if what == "dream" then
 		return out
+	end
+	if what == "layouts" then
+		out.bad = {}
+		if inst.done then
+			-- every chest it left: opened, paid, and shown
+			local life = env.S.HunterLive.lifeOf and env.S.HunterLive.lifeOf(session) or session.profile.Data.life
+			for i, chest in inst.chests or {} do
+				local gold, shown, push = life.money, false, S.pushTo
+				S.pushTo = function(who: any, data: any, ...: any)
+					shown = shown or (type(data) == "table" and type(data.opened) == "table" and (#(data.opened.list or {}) > 0 or (tonumber(data.opened.money) or 0) > 0))
+					return push(who, data, ...)
+				end
+				local ok = D.openChest(chest, player)
+				S.pushTo = push
+				if not ok or life.money <= gold then
+					table.insert(out.bad, string.format("chest %d of %d gave nothing (%s)", i, #inst.chests, tostring(ok)))
+				elseif not shown then
+					table.insert(out.bad, string.format("chest %d of %d didn't show what it gave", i, #inst.chests))
+				end
+			end
+			-- out through the light in the last hall, on foot
+			local gate = inst.exitGate
+			local root = player.Character:FindFirstChild("HumanoidRootPart")
+			if not gate then
+				table.insert(out.bad, "no way out stands in the last hall")
+			else
+				for _, off in { 14, 0 } do
+					root.CFrame = CF.new(gate.CFrame.Position + V3.new(0, -3, off))
+					for _ = 1, 8 do
+						env.tick(0.1)
+					end
+				end
+				if D.of(player) ~= nil then
+					table.insert(out.bad, "the light in the last hall doesn't let you out")
+				end
+			end
+		end
 	end
 	D.leave(player)
 	return out
 end
 
+if what == "layouts" then
+	-- one Gate of every layout, from the way in to the way out
+	local Types = env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes)
+	local kinds = { "linear", "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "rush", "hub", "loop", "field", "shaft" }
+	local from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or #kinds
+	for k = from, math.min(to, #kinds) do
+		local pick = nil
+		for n = 0, #Types.list - 1 do
+			local t = Types.list[(n + k * 11 + (tonumber(process.args[4]) or 0) * 7) % #Types.list + 1]
+			if not t.breakOnly and table.find(t.layouts or {}, kinds[k]) and (kinds[k] == "rush" or t.ranks[1] <= 4) then
+				pick = t
+				break
+			end
+		end
+		local rank = if kinds[k] == "rush" then math.max(5, pick.ranks[1]) else math.max(if kinds[k] == "loop" or kinds[k] == "islands" then 2 else 1, pick.ranks[1])
+		TOUR = function(): number
+			return 0.5
+		end
+		PLACE = pick.id
+		D.forceLayout, D.salt = kinds[k], 700 + k * 31 + (tonumber(process.args[4]) or 0) * 13
+		local ok, o = pcall(run, rank, CLASS[rank])
+		if not ok then
+			check(false, string.format("%s, %s %s: %s", kinds[k], LETTER[rank], pick.id, tostring(o)))
+			continue
+		end
+		local T, lost = o.tour, ""
+		for i = 1, o.rooms do
+			local r = T.rooms[i]
+			lost ..= if r and r.lost then string.format("; hall %d (%s): %s", i, tostring(r.what), r.lost) elseif r and r.told then string.format("; hall %d (%s): %s", i, tostring(r.what), r.told) else ""
+		end
+		check(not o.stuck and o.won and T.kind == kinds[k] and #o.bad == 0, string.format("%s, %s %s: %d halls in %d s, %d chests%s%s%s", tostring(T.kind), LETTER[rank], pick.id, o.rooms, o.total, o.chests,
+			(if o.stuck then ", STUCK in hall " .. o.stuck elseif not o.won then ", not won" else "") .. lost, if #o.bad > 0 then ": " else "", table.concat(o.bad or {}, "; ")))
+	end
+	print(if fails == 0 then "\nplay_pace_check layouts: all ok" else string.format("\nplay_pace_check layouts: %d FAILED", fails))
+	process.exit(if fails == 0 then 0 else 1)
+end
+if what == "tour" then
+	local rank, from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 1, tonumber(process.args[4]) or 6
+	-- (a walk through the halls: what a Gate asks besides, tests/gate_goals_check does)
+	local x = 90 + rank * 7
+	for _ = 1, 40 + from * 3 do
+		x = (x * 48271) % 2147483647
+	end
+	TOUR = function(): number
+		x = (x * 48271) % 2147483647
+		return x / 2147483647
+	end
+	for k = from, to do
+		D.salt = 400 + k * 37
+		local ok, o = pcall(run, rank, CLASS[rank])
+		if not ok then
+			check(false, "the walk ran: " .. tostring(o))
+			continue
+		end
+		local T = o.tour
+		print(string.format("%s %d  %s, %s, boss %s%s: %ds (%d fighting, %d walking, %d waiting), %d chests%s", LETTER[rank], k, tostring(T.theme), tostring(T.kind), tostring(o.boss.name), if T.mood then " (" .. T.mood .. ")" else "", o.total, o.fight, o.walk, o.wait, o.chests, if o.stuck then "  STUCK in " .. o.stuck else ""))
+		for i = 1, o.rooms do
+			local r = T.rooms[i]
+			if r then
+				local list, why = {}, {}
+				for st, v in r.spent do
+					table.insert(list, string.format("%s %d", st, v))
+				end
+				for st, v in r.why or {} do
+					table.insert(why, string.format("%s %.1f", st, v))
+				end
+				table.sort(list)
+				table.sort(why)
+				print(string.format("      %d %-34s %-9s %2d of them | %-52s | %4.1fs without a blow: %s", i, r.what, r.size, r.n, table.concat(list, ", "), r.dry, table.concat(why, ", ")))
+				if r.lost then
+					print("          lost its way: " .. r.lost)
+				end
+				if r.told then
+					print("          nobody came: " .. r.told)
+				end
+			end
+		end
+	end
+	process.exit(0)
+end
 if what == "gate" or BOSS_ONLY then
 	local ranks = {}
 	for i = 2, #process.args do

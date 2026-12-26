@@ -13,6 +13,8 @@ return function(K)
 		trim = { rgb(46, 84, 58), M.Slate },
 		light = rgb(150, 255, 160),
 		door = "light",
+		-- (its boss is as wide as a house: the great pillars of its room are no thicker than the halls')
+		greatPillar = 1,
 		arch = "arch_organic",
 		hazard = { id = "acid", name = "Acid puddles", shape = "circle", status = "poison", color = rgb(190, 255, 90) },
 		pieces = { pillar = "rock", cover = function(b: any, room: any, cf: CFrame): BasePart
