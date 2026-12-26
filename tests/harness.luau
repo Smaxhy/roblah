@@ -1046,6 +1046,15 @@ meta.__index = function(p, key)
 			return if key == "Name" then "" else nil
 		end
 	end
+	if key == "Position" or key == "CFrame" or key == "PrimaryPart" then
+		-- (and a part that is gone still says where it was, a model that it has none; Lune raises)
+		local okP, at = pcall(function()
+			return real[key]
+		end)
+		if not okP and string.find(tostring(at), "destroyed", 1, true) then
+			return if key == "Position" then roblox.Vector3.zero elseif key == "CFrame" then roblox.CFrame.new() else nil
+		end
+	end
 	local v = real[key]
 	if type(v) == "function" then
 		-- a method this harness doesn't special-case: call it on the real instance
