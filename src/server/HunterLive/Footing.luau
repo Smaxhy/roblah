@@ -165,6 +165,10 @@ function Footing.keep(m: any, pos: Vector3): Vector3
 	end
 	local s = m.model.PrimaryPart and m.model.PrimaryPart.Size
 	local off = math.max(F.r + Footing.TUNE.free, if s then math.min(s.X, s.Z) / 2 + 1 else 0)
+	if s then
+		-- (a long one's tail stays out of the wall too, as far as its own blow still gets into the corners)
+		off = math.max(off, math.min(math.max(s.X, s.Z) / 2 - 3, ((m.def and m.def.reach or 0) + 1) / 1.42))
+	end
 	local hx, hz = math.max(4, L.size.X / 2 - off), math.max(4, L.size.Y / 2 - off)
 	return Vector3.new(math.clamp(pos.X, L.center.X - hx, L.center.X + hx), pos.Y, math.clamp(pos.Z, L.center.Z - hz, L.center.Z + hz))
 end

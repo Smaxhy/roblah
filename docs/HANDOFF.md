@@ -1825,7 +1825,9 @@ place's own stand in the open (a carousel, rows of desks, a fallen mast in its r
 broken hourglass) as cover you can walk round on every side that isn't a wall. The middle stays clear from door to
 door, a boss's room keeps more, and their parts come out of the room's budget. Another kind of place gets some by a
 list of pieces in `KIND`; `tests/dungeon_build_check <theme>` says when one is in the way.
-`tests/dungeon_types_check places a,b` checks only the kinds you name.
+`tests/dungeon_types_check places a,b` checks only the kinds you name. `tests/play_pace_check layouts` walks one Gate of
+each of the 13 layouts from the way in to the way out, opens every chest, and leaves through the light;
+`tests/dungeon_floor_check` says when a foe, a chest or the way out stands where nobody can walk.
 The twelve commonest kinds have theirs in `HunterLive/DungeonStandsCommon.luau` (crystals as tall as a house, a great
 toadstool, a ribcage, a chief's tent...).
 
@@ -1843,7 +1845,9 @@ one in its own room.
 
 **What helps in the Red Gate** (`Scaling.RED_FOREST.ease`, by difficulty, nothing on Extreme): a longer hush and a horn
 from the side a hunt comes from, more time between hunts, a fire that mends whoever nothing has hit for four seconds,
-and Health back for everyone round a dead campfire the first time it is lit. `tests/red_hard_check` holds what a
+and Health back for everyone round a dead campfire the first time it is lit. More Hunters means more in a hunt (`head`), and
+what stands out by rank is evened with the time between hunts and an elf's own blow (`gap`, `even`: a harder difficulty never
+has the softer blow). `tests/red_hard_check` holds what a
 difficulty should let through (`table kept`: only that); `RED_EASE` tries other numbers.
 
 ## 23. The pace: from one fight to the next

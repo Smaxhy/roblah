@@ -157,7 +157,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 	end
 	local mine, yours = {}, {}
 	local L = { center = c, size = room.size }
-	local fake = { footing = if B.post then { r = B.r } else nil, leash = L, model = { PrimaryPart = { Size = B.s } } }
+	local fake = { footing = if B.post then { r = B.r } else nil, leash = L, def = { reach = B.reach }, model = { PrimaryPart = { Size = B.s } } }
 	for i = 1, nx do
 		for k = 1, nz do
 			local x, z = at(i, k)
@@ -228,6 +228,17 @@ local function look(room: any, model: any, B: any, spot: any): any
 		end
 		if B.post and close < math.huge and (id // 1000 + id % 1000) % 2 == 0 then
 			turned += 1
+			-- (it comes at you from where it was: of the places as near as that, the one nearest its own spot)
+			local cx, cz, home = cx, cz, math.huge
+			for _, q in stands do
+				local d = math.sqrt((q[1] - x) ^ 2 + (q[2] - z) ^ 2)
+				if d >= close and d < close + STEP * 1.5 then
+					local far = (q[1] - spot.X) ^ 2 + (q[2] - spot.Z) ^ 2
+					if far < home then
+						home, cx, cz = far, q[1], q[2]
+					end
+				end
+			end
 			local d = V3.new(x - cx, 0, z - cz)
 			d = if d.Magnitude > 0.1 then d.Unit else V3.new(0, 0, 1)
 			local deep = false
@@ -346,6 +357,23 @@ if not ONLY or ONLY == "story" then
 		end
 	end
 	table.sort(ids)
+	-- (one body for every rank, ws_break_e to _s: once, in its smallest room)
+	local seen = {}
+	for i = #ids, 1, -1 do
+		local id = ids[i]
+		local base = string.match(id, "^(ws_.+)_[abcdes]$")
+		local rank = BossScenes.bosses[id].rank or 1
+		if base then
+			if seen[base] and seen[base][2] <= rank then
+				table.remove(ids, i)
+			else
+				if seen[base] then
+					table.remove(ids, table.find(ids, seen[base][1]) :: number)
+				end
+				seen[base] = { id, rank }
+			end
+		end
+	end
 	for _, id in ids do
 		visit(DB.themeFor({ boss = id }), math.clamp(BossScenes.bosses[id].rank or 1, 1, 6), id)
 	end

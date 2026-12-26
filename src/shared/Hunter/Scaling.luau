@@ -513,7 +513,9 @@ Scaling.RED_FOREST = {
 	-- what a difficulty gives a crew to work with, with one life and no way out (Extreme gives nothing). warn:
 	-- seconds between the woods going quiet and a hunt setting out. gap: how much longer between hunts. mend: Health a
 	-- second by a burning fire, once nothing has hit you for four. spark: Health back to everyone round a dead
-	-- campfire the first time it is lit.
+	-- campfire the first time it is lit. head: how many more come in a hunt for two, three and four Hunters. boss: x
+	-- the bosses' Health. gap and even can be one number or six, by what the Gate read (E to S): even is x an elf's own
+	-- blow, so that no rank stands out, and a harder difficulty never gets the softer blow (tests/red_hard_check).
 	ease = {
 		easy = { warn = 14, gap = 1.3, mend = 0.02, spark = 0.25 },
 		normal = { warn = 12, gap = 1.3, mend = 0.02, spark = 0.25 },

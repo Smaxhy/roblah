@@ -77,7 +77,7 @@ for _, kind in { "hub", "loop", "field", "shaft" } do
 		for _, theme in PLACES[rank] do
 			for _, gate in { "raid", "red" } do
 				local plan = DB.plan({ rank = rank, kind = gate, seed = rank * 7 + #theme, theme = theme, layout = kind, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = "goblin_chief" } } })
-				if kind == "loop" and #plan < 5 then
+				if kind == "loop" and (#plan < 5 or rank < 2) then -- (at E a loop is asked for and a hub comes: DungeonBuilder.layoutFor)
 					continue
 				end
 				local tag = string.format("%s %s %s", theme, LETTER[rank], gate)
