@@ -610,8 +610,15 @@ end
 -- ── methods on proxies ──────────────────────────────────────────────────────
 local Methods = {}
 local locked = setmetatable({}, { __mode = "k" }) -- (RIG_REAL: what was destroyed)
+local gone = setmetatable({}, { __mode = "k" }) -- (destroyed already: once more does nothing, as in Roblox)
 function Methods.Destroy(p)
 	local real = realOf[p]
+	-- (or gone with whatever it stood in: Lune raises for anything asked of it then)
+	if gone[p] or not pcall(function()
+		return real.Name
+	end) then
+		return
+	end
 	local list = { p }
 	for _, d in real:GetDescendants() do
 		local dp = proxyOf[d]
@@ -620,6 +627,7 @@ function Methods.Destroy(p)
 		end
 	end
 	for _, item in list do
+		gone[item] = true
 		local sig = signalsOf[item] and signalsOf[item].Destroying
 		if sig then
 			sig.now = true -- (Lune can't read a thing once it is gone; Roblox can)
