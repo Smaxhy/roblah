@@ -62,7 +62,7 @@ end
 local signal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end }
-local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, SelectionGained = true, InputBegan = true }
+local EVENTS = { InputBegan = true, InputEnded = true, InputChanged = true, MouseButton1Down = true, MouseButton1Up = true, SelectionGained = true, SelectionLost = true, Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, SelectionGained = true, InputBegan = true }
 local log = { all = {}, to = {}, onServer = nil }
 local REMOTE = {
 	FireAllClients = function(_, data)
@@ -1499,7 +1499,7 @@ if on(4) then
 	local function gunwrap(v)
 		return GuiREAL[v] or v
 	end
-	local GEVENTS = { InputBegan = true, InputEnded = true, InputChanged = true, Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true }
+	local GEVENTS = { MouseButton1Down = true, MouseButton1Up = true, SelectionGained = true, SelectionLost = true, InputBegan = true, InputEnded = true, InputChanged = true, Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true }
 	local function gwrap(real)
 		local proxy = {}
 		GuiREAL[proxy] = real
