@@ -149,7 +149,7 @@ local function designOf(model: Model): any?
 	end
 	if Kit == nil then
 		local ok, mod = pcall(function()
-			return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Hunter.MonsterKit) :: any
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MonsterKit")) :: any
 		end)
 		Kit = if ok and mod then mod else false
 	end
