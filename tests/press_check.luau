@@ -290,8 +290,9 @@ local function differ(a: any, b: any, learn: boolean?): number
 	return n
 end
 -- the windows, by their ScreenGui: what must be the same again once a screen has closed
--- (ChestPop: what an action brought; GateCard: how a Gate fought by dice went. Both come after a year or an action)
-local HUDS = { ChestPop = true, GateCard = true, LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
+-- (ChestPop: what an action brought; GateCard: how a Gate fought by dice went. Both come after a year or an action;
+-- EventCard, Scrim: a Gate gone into from the DO list plays on its card; OpeningCutsceneGui: the intro seen again)
+local HUDS = { ChestPop = true, GateCard = true, EventCard = true, Scrim = true, OpeningCutsceneGui = true, LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
 local function frames(): string
 	local out = {}
 	for _, g in h.realPlayerGui:GetChildren() do
