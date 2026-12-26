@@ -229,7 +229,7 @@ local HEIGHT = {
 	ironback_centipede = 2.105, kraken_spawn = 9.173, lich = 9.521, magma_golem = 14.442, merfolk_tidecaller = 8.774,
 	minotaur = 12.812, minotaur_champion = 16.307, mud_golem = 5.241, naga_siren = 6.651, phase_spider = 4.321,
 	rune_sentinel = 15.264, sabre_cat = 4.279, spore_shambler = 3.903, stone_golem = 13.956, storm_wyvern = 14.723,
-	thunderbird = 6.996, treant = 18.664, troll = 9.089, warlord = 16.195, winged_ant = 3.043, wraith = 7.621,
+	thunderbird = 6.996, treant = 18.664, troll = 9.089, warlord = 11.894, winged_ant = 3.043, wraith = 7.621,
 	wyvern = 9.254,
 	giant_rat = 1.001, wild_boar = 1.885, fold_dragon = 3.293, mimic = 2.643, abyss_serpent = 19.735, masque_of_the_court = 9.126,
 	grand_orrery = 12.708, duskcrown_stag = 16.715, bone_drake = 11.938, deep_lantern = 7.958, curtain_king = 9.789, hollow_king = 13.359,
