@@ -980,7 +980,7 @@ those: nothing moves and nobody can be hurt. The first hit you take ends any of 
 | gateCleared | 2.4 s | its words, 1.9 s | A beat of slow motion, then the camera part of the way round you as gold rises. |
 | gateFailed | 2.6 s | 2 s | The colour drains, a slow draw back, "RAID FAILED", black. |
 | gateOpen | 2.75 s | a line on the news page | The first rift you see tear open in the street, people running from it. |
-| worldBoss | about 6.5 s | its name alone from more than 260 studs away | It comes up through the street by the same rule on the server and on every screen (`BossEntrances.rise`): the road heaves, its head and shoulders burst through and stop there, it climbs out. A boss that walked in (Big Hunt, siege) gets a guardian's three looks |
+| worldBoss | about 6.5 s | its name alone from more than 260 studs away | It comes up through the street by the same rule on the server and on every screen (`BossEntrances.rise`): the road heaves, its head and shoulders burst through and stop there, it climbs out. A boss that walked in (Big Hunt, siege) gets a guardian's three looks. The two island bosses have their own, 5 s: out of glass overhead, and up through the crater lake |
 | crownRise | 3.2 s | a line on the news page | A colossus rises in the city. |
 | eventStart | none | none | A city event never takes the camera; `client/LiveEvents` announces it. |
 | rankUp | 3.4 s | whole | A low orbit as a pillar of light in the rank's colour rises round you, and the new rank's badge forms on the right. It waits until no fight is near. |
