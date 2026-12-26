@@ -1841,14 +1841,14 @@ ones a caged Hunter and a wellspring. A floor trap shows from the start: an iron
 into walls with it: a round post under its middle does, never wider than 11 studs, made for whatever is measured too wide,
 no list of names. It keeps off the walls, lets a Hunter it has held up for a moment past, and its own blow is measured from
 the front of its body (65 of 355 stood against you and could never swing). `tests/wide_boss_check` stands every
-one in its own room.
+one in its own room (`boss a,b say`: only those, and what they lean into). A place whose boss is as wide as a house can ask
+for slimmer great pillars in its room (`greatPillar`, Themes/slime).
 
 **What helps in the Red Gate** (`Scaling.RED_FOREST.ease`, by difficulty, nothing on Extreme): a longer hush and a horn
 from the side a hunt comes from, more time between hunts, a fire that mends whoever nothing has hit for four seconds,
 and Health back for everyone round a dead campfire the first time it is lit. More Hunters means more in a hunt (`head`), and
 what stands out by rank is evened with the time between hunts and an elf's own blow (`gap`, `even`: a harder difficulty never
-has the softer blow). `tests/red_hard_check` holds what a
-difficulty should let through (`table kept`: only that); `RED_EASE` tries other numbers.
+has the softer blow). `tests/red_hard_check` holds what a difficulty should let through (`table kept`: only that); `RED_EASE` tries other numbers.
 
 ## 23. The pace: from one fight to the next
 
