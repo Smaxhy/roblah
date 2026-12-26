@@ -14,6 +14,7 @@
 		P.members(def)            -> { { key, name, rank, class, role, part, person, line } }
 		P.look(def, m)            -> { person, rank, class, overrides } for Looks.forPerson(look.person, nil, look)
 		P.uniform(def, class, part) -> the uniform's fields alone (a look's overrides)
+		P.hired(o)                -> the same, for a Hunter of a player's guild { name, class, rank, logo? }
 		P.logo(def)               -> its crest (Hunter/GuildLogo): the same kit player guilds use
 		P.turf(def)               -> the district of the walked city it looks after, or nil
 		P.team(def, rank, n)      -> the n Hunters it sends to a Gate of that rank
@@ -169,14 +170,63 @@ function P.uniform(def: any, class: string?, part: string?): { [string]: any }
 	return table.clone(had)
 end
 
+-- (what they fight with: their own look's weapon if it is one of their class's, else one of the
+-- workshop's for it, the better ones from C-rank up; by who they are, so the same one everywhere)
+local arms: { [string]: string } = {}
+local function weaponOf(person: string, rank: number?, class: string?): string?
+	local key = person .. "|" .. tostring(class)
+	if arms[key] == nil then
+		local ok, got = pcall(function(): string?
+			local kit = script.Parent.Parent.Parent:WaitForChild("Hunter")
+			local Looks = require(kit:WaitForChild("Looks")) :: any
+			local Weapons = require(kit:WaitForChild("Weapons")) :: any
+			local own = Looks.forPerson(person, nil, { rank = rank, class = class }).weapon
+			if own and Weapons.classOf(own) == class then
+				return own
+			end
+			local good, any = {}, {}
+			for _, w in Weapons.list do
+				if w.price and w.class == class then
+					table.insert(any, w.id)
+					if (w.grade >= 2) == ((rank or 1) >= 3) then
+						table.insert(good, w.id)
+					end
+				end
+			end
+			local list = if #good > 0 then good else any
+			return list[hashOf(person .. ":arm") % math.max(1, #list) + 1]
+		end)
+		arms[key] = if ok and got then got else ""
+	end
+	return if arms[key] ~= "" then arms[key] else nil
+end
+
 function P.look(def: any, m: any): any
-	return {
-		person = m.person,
-		rank = m.rank,
-		class = m.class,
-		-- (someone on the city's own roster keeps the clothes they are known in: the colours only)
-		overrides = if m.roster then { trim = P.uniform(def, m.class, m.part).trim } else P.uniform(def, m.class, m.part),
-	}
+	-- (someone on the city's own roster keeps the clothes they are known in: the colours only)
+	local wear = if m.roster then { trim = P.uniform(def, m.class, m.part).trim } else P.uniform(def, m.class, m.part)
+	wear.weapon = weaponOf(m.person, m.rank, m.class)
+	return { person = m.person, rank = m.rank, class = m.class, overrides = wear }
+end
+
+-- a Hunter of a PLAYER's guild (won in a war, or one of its guards): a face of their own from their id;
+-- with the guild's logo, its colours too. o = { id | seed | name, class, rank, logo? }
+function P.hired(o: any): any
+	local wear: any = nil
+	local ok, Logo = pcall(function()
+		return require(script.Parent.Parent.Parent:WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
+	end)
+	local logo = ok and type(Logo) == "table" and o.logo and Logo.read(o.logo)
+	if logo then
+		local c: { [string]: any } = {}
+		for _, x in Logo.COLORS do
+			c[x.id] = { x.c.R * 255, x.c.G * 255, x.c.B * 255 }
+		end
+		wear = P.uniform({ id = "logo:" .. logo.c1 .. ":" .. logo.c2, color = c[logo.c2], color2 = c[logo.c1] }, o.class, "member")
+	end
+	local person = "hired:" .. tostring(o.id or o.seed or o.name)
+	wear = wear or {}
+	wear.weapon = weaponOf(person, o.rank, o.class)
+	return { person = person, rank = o.rank, class = o.class, overrides = wear }
 end
 
 -- ── its crest, from the players' own logo kit (Hunter/GuildLogo): what it is good at in the
@@ -466,7 +516,7 @@ function P.allies(life: any, prank: number?, hpByRank: { number }?, room: number
 		end
 		local hp = (hpByRank and hpByRank[m.rank]) or 100 * m.rank
 		local who = if m.part == "won" or m.part == "bond" then nil else P.byKey(m.key)
-		local look = if m.part == "bond" then m.src.look else nil
+		local look = if m.part == "bond" then m.src.look elseif m.part == "won" then P.hired({ id = m.src.id, class = m.class, rank = m.rank }) else nil
 		if who then
 			look = P.look(P.byId[who.guild], who)
 		end

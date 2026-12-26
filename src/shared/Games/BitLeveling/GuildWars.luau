@@ -562,6 +562,7 @@ function GW.guardPlan(o: any): { any }
 			class = (rec and rec.class) or order[(k - 1) % #order + 1],
 			name = (rec and rec.name) or string.format("%s Guard", tostring(o.name or "Guild")),
 			seed = string.format("guard:%s:%d", tostring(o.name), k),
+			id = rec and rec.id, -- (the same face as in your Gates)
 			recruit = rec ~= nil or nil,
 		})
 	end
