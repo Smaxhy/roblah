@@ -5112,6 +5112,12 @@ function Dungeon.install(L: any)
 		for _, room in inst.rooms or {} do
 			for _, k in room.kinds or {} do add(k) end
 			add(room.bossId)
+			-- (whoever it brings into its scene, and the body it stands in if it has none of its own)
+			local scene = room.bossId and BossScenes and BossScenes[room.bossId]
+			if type(scene) == "table" then
+				add(scene.minion)
+				add(scene.kind)
+			end
 		end
 		return out
 	end
