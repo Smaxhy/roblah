@@ -17,13 +17,14 @@ IN PYTHON
         tone     a brightness (1 = as painted) for every triangle; with it a solid keeps its paint's number
         most     no more solids than this; the list is in order, what counts most first
         views    [(direction, weight)] it is looked at from (left out: from all round)
+        hard     0 for a body, 0.3 for a blade or a building: how much rather blocks and wedges than balls
     FS.write(path, {name: L, ...}, palette=None)     a Luau module for shared/Hunter/Solids
     FS.encode(L, palette=None) -> bytes              one list, to put in a pack of your own
     FS.draw(L, palette) -> [(corners, faces, colours, _, material)]     for mk_paint (pictures)
 
 FROM A SHELL
     python fit_solids.py in.json out.luau [most]
-        in.json  { name: { "v": [[x,y,z],..], "t": [[a,b,c],..], "paint": [..], "palette": [[r,g,b,look,clear,keep],..], "group": [..], "most": n }, .. }
+        in.json  { name: { "v": [[x,y,z],..], "t": [[a,b,c],..], "paint": [..], "palette": [[r,g,b,look,clear,keep],..], "group": [..], "most": n, "hard": 0.3 }, .. }
     lune run tools/blender/fit_dump.luau WeaponPack in.json     writes such a file from a pack's meshes
 """
 import ctypes
@@ -99,9 +100,13 @@ def _unit_shapes():
 
 
 UNIT = _unit_shapes()
-MASKS = np.array([u[1] for u in UNIT], np.float32)
+U = np.ascontiguousarray(U, np.float64)
+MASKS = np.ascontiguousarray([u[1] for u in UNIT], np.uint8)
 PRIOR = np.array([u[4] for u in UNIT])
-RAD = np.stack([np.hypot(U[:, (a + 1) % 3], U[:, (a + 2) % 3]) for a in range(3)])
+KINDS = [(min(i), max(i) + 1) for i in ([k for k, u in enumerate(UNIT) if u[0] == n] for n in ("Block", "Ball", "Wedge", "CornerWedge"))]
+
+
+TURN = [np.stack([E3[a], E3[(a + 1) % 3], E3[(a + 2) % 3]], 1) for a in range(3)]
 
 
 def unit(v):
@@ -202,16 +207,11 @@ class Lump:
             # (turned this way and that: a cell is inside if there is something on both sides of it, each way)
             occ = np.cumsum(np.abs(diff), 2)
             self.solid = (occ[:, :, :G] > 0) & (occ[:, :, :G] < occ[:, :, G:])
+        self.solid = np.ascontiguousarray(self.solid, np.uint8)
+        self.ax, self.lo, self.cell = (np.ascontiguousarray(x, np.float64) for x in (self.ax, self.lo, self.cell))
         self.volume = float(self.solid.sum() * np.prod(self.cell))
         # (a sheet, rolled or draped: its inside is nothing to fill)
         self.open = self.solid.sum() < 12 or self.volume < 0.02 * self.all / 2 * float(np.sort(d)[1])
-
-    def inside(self, W):
-        i = np.floor((W @ self.ax.T - self.lo) / self.cell).astype(int)
-        ok = ((i >= 0) & (i < G)).all(1)
-        out = np.zeros(len(W), bool)
-        out[ok] = self.solid[i[ok, 0], i[ok, 1], i[ok, 2]]
-        return out
 
 
 class Cell:
@@ -239,11 +239,20 @@ class Cell:
         self.on = on
         self.pts = E.reshape(-1, 3)
         self.area = float(lump.sw[on].sum())
-        self.best = None
+        self.best, self.tries = None, []
         if len(self.pts) < 3 or self.area <= 0:
             return
         self.fit(hint)
         self.E = (1 - min(1, self.best[0])) * self.area
+
+    def few(self, n=11):
+        """the likeliest shapes, some of every kind"""
+        out, had = [], {}
+        for q in sorted(self.tries, key=lambda q: -q[0]):
+            had[q[1]] = had.get(q[1], 0) + 1
+            if had[q[1]] <= {"Block": 2, "Ball": 2, "Cylinder": 2, "Wedge": 3, "CornerWedge": 4}[q[1]] and q[0] > 0.4 * self.best[0]:
+                out.append(q)
+        return out[:n]
 
     def frames(self, hint):
         L, out = self.lump, []
@@ -271,8 +280,8 @@ class Cell:
             u0 = unit(np.cross(n, (0, 1, 0) if abs(n[1]) < 0.9 else (1, 0, 0)))
             v0 = np.cross(n, u0)
             x, y = self.pts @ u0, self.pts @ v0
-            A = [np.arctan2(float(q @ v0), float(q @ u0)) for q in d if np.linalg.norm(q - n * (q @ n)) > 0.3 * np.linalg.norm(q)]
-            A = np.array(A + [0.0]) % (np.pi / 2)
+            du, dv = d @ u0, d @ v0
+            A = np.append(np.arctan2(dv, du)[du * du + dv * dv > 0.09 * (d * d).sum(1)], 0.0) % (np.pi / 2)
             cs, sn = np.cos(A)[:, None], np.sin(A)[:, None]
             a, b = x * cs + y * sn, -x * sn + y * cs
             s = np.ptp(a, 1) * np.ptp(b, 1)
@@ -291,56 +300,50 @@ class Cell:
         L = self.lump
         if L.open:
             return self.sheet(hint)
-        for R in self.frames(hint):
-            q = self.pts @ R
-            lo, hi = q.min(0), q.max(0)
-            half = np.maximum((hi - lo) / 2, 1e-4)
-            c = R @ ((lo + hi) / 2)
-            W = (U * half) @ R.T + c
-            ins = L.inside(W)
-            mine = ins.copy()
-            for n, d in self.cuts:
-                mine &= W @ n <= d
-            m = float(mine.sum())
-            if m < 6:
-                if self.best is None:
-                    self.best = (0.4, "Block", c, R, 2 * half)
-                continue
-            free = ins & ~mine  # (the other side of a cut: another shape's, filling it does no harm)
-            m1, f1 = mine.astype(np.float32), (~free).astype(np.float32)
-            both = MASKS @ m1
-            s = both / (MASKS @ f1 + m - both) * PRIOR
-            k = int(np.argmax(s))
-            self.take(s[k], UNIT[k][0], c, R @ UNIT[k][2], 2 * half * UNIT[k][3] if UNIT[k][0] in ("Block", "Ball") else 2 * np.abs(UNIT[k][2]).T @ half)
-            for a in range(3):
-                b, d = half[(a + 1) % 3], half[(a + 2) % 3]
-                if min(b, d) < 0.62 * max(b, d):
-                    continue
-                X = U * half
-                r2 = X[:, (a + 1) % 3] ** 2 + X[:, (a + 2) % 3] ** 2
-                on = np.abs(U[:, a]) <= 1
-                for f in (0.94, 1.0, 1.06):
-                    r = np.sqrt(b * d) * f
-                    k = (on & (r2 <= r * r)).astype(np.float32)
-                    x = float(k @ m1)
-                    T = np.stack([E3[a], E3[(a + 1) % 3], E3[(a + 2) % 3]], 1)
-                    self.take(x / (float(k @ f1) + m - x) * 1.01, "Cylinder", c, R @ T, 2 * np.array([half[a], r, r]))
-                # a claw, a thorn, a tooth: a corner wedge leaned so that its tip is over its foot's middle
-                for sa in (1, -1):
-                    end = mine & (U[:, a] * sa > 0.45)
-                    foot = mine & (U[:, a] * sa < -0.45)
-                    if foot.sum() < 4 or end.sum() > 0.42 * foot.sum() or half[a] < 1.1 * max(b, d):
-                        continue
-                    h = 2 * half[a]
-                    w = min(np.sqrt(b * d) * 1.7, h * 0.6)
-                    y = np.sqrt(h * h - w * w / 2)
-                    e = np.array([w / 2, y, -w / 2])
-                    Q = turned(e, R @ E3[a] * sa)
-                    at = c - R @ E3[a] * sa * half[a] + Q @ np.array([0, y / 2, 0])
-                    X = (W - at) @ Q / np.array([w / 2, y / 2, w / 2])
-                    k = ((np.abs(X) <= 1).all(1) & (X[:, 0] >= X[:, 1]) & (X[:, 2] <= -X[:, 1])).astype(np.float32)
-                    x = float(k @ m1)
-                    self.take(x / (float(k @ f1) + m - x) * 1.3, "CornerWedge", at, Q, np.array([w, y, w]))
+        FR = self.frames(hint)
+        R = np.array(FR)
+        q = np.einsum("pi,fik->fpk", self.pts, R)
+        lo, hi = q.min(1), q.max(1)
+        cuts = np.array([(*n, d) for n, d in self.cuts], np.float64).reshape(-1, 4)
+        nm = len(UNIT)
+        S, n = np.empty((len(FR), nm + 15)), np.empty(len(FR), np.int32)
+        R, lo, hi, cuts = (np.ascontiguousarray(x, np.float64) for x in (R, lo, hi, cuts))
+        U8 = ctypes.POINTER(ctypes.c_ubyte)
+        side = (L.solid.ctypes.data_as(U8), G, L.ax.ctypes.data_as(_D), L.lo.ctypes.data_as(_D), L.cell.ctypes.data_as(_D), len(cuts), cuts.ctypes.data_as(_D))
+        lib().tries(len(U), U.ctypes.data_as(_D), len(FR), R.ctypes.data_as(_D), lo.ctypes.data_as(_D), hi.ctypes.data_as(_D), *side, nm, MASKS.ctypes.data_as(U8), S.ctypes.data_as(_D), n.ctypes.data_as(_I))
+        half = np.maximum((hi - lo) / 2, 1e-4)
+        mid = np.einsum("fik,fk->fi", R, (hi + lo) / 2)
+        if n.max() < 6:
+            return self.take(0.4, "Block", mid[0], R[0], 2 * half[0])
+        S[:, :nm] *= PRIOR
+        S[:, nm : nm + 9] *= 1.01
+        for (a, b), most in [*zip(KINDS, (2, 2, 3, 3)), ((nm, nm + 9), 2)]:
+            x = S[:, a:b].ravel()
+            for i in np.argsort(-x)[:most]:
+                if x[i] <= 0:
+                    break
+                f, k = divmod(int(i), b - a)
+                if a == nm:
+                    k, r = divmod(k, 3)
+                    d = np.sqrt(half[f][(k + 1) % 3] * half[f][(k + 2) % 3]) * (0.94, 1.0, 1.06)[r]
+                    self.take(x[i], "Cylinder", mid[f], R[f] @ TURN[k], 2 * np.array([half[f][k], d, d]))
+                else:
+                    name, _, T, z, _ = UNIT[a + k]
+                    self.take(x[i], name, mid[f], R[f] @ T, 2 * half[f] * z if name in ("Block", "Ball") else 2 * np.abs(T).T @ half[f])
+        # a claw, a thorn, a tooth: a corner wedge leaned so that its tip is over its foot's middle
+        if S[:, nm + 9 :].any():
+            lib().fills.restype = ctypes.c_double
+            for f, i in np.argwhere(S[:, nm + 9 :] > 0)[:6]:
+                a, e = divmod(int(i), 2)
+                way = R[f][:, a] * (-1 if e else 1)
+                h = 2 * half[f][a]
+                w = min(np.sqrt(half[f][(a + 1) % 3] * half[f][(a + 2) % 3]) * 1.7, h * 0.6)
+                y = np.sqrt(h * h - w * w / 2)
+                Q = np.ascontiguousarray(turned((w / 2, y, -w / 2), way))
+                at = np.ascontiguousarray(mid[f] - way * half[f][a] + Q[:, 1] * y / 2)
+                h2 = np.array([w / 2, y / 2, w / 2])
+                x = lib().fills(len(U), U.ctypes.data_as(_D), R[f : f + 1].ctypes.data_as(_D), lo[f : f + 1].ctypes.data_as(_D), hi[f : f + 1].ctypes.data_as(_D), *side, 4, at.ctypes.data_as(_D), Q.ctypes.data_as(_D), h2.ctypes.data_as(_D))
+                self.take(x * 1.3, "CornerWedge", at, Q, 2 * h2)
 
     def sheet(self, hint):
         """cloth, a wing, paper: a thin plate, or half of one cut across its corners"""
@@ -368,7 +371,11 @@ class Cell:
             X, Y = np.meshgrid(x, x, indexing="ij")
             flat = max(0.25, 1 - 0.8 * half[2] / max(half[1], 1e-6))
             m = occ.sum()
-            thick = max(2 * half[2] * 0.6, 0.03 * half[0], 0.02)
+            thick = max(2 * half[2] * 0.6, 0.06 * half[1], 0.02)
+            if half[1] > 0.7 * half[0]:
+                r = (half[0] * half[1]) ** 0.5
+                t = (X * half[0]) ** 2 + (Y * half[1]) ** 2 <= r * r
+                self.take((occ & t).sum() / max(1, (occ | t).sum()) * flat * 1.02, "Cylinder", c, R @ np.stack([E3[2], E3[0], E3[1]], 1), np.array([thick, 2 * r, 2 * r]))
             self.take(m / occ.size * flat, "Block", c, R, np.array([2 * half[0], 2 * half[1], thick]))
             for sx in (1, -1):
                 for sy in (1, -1):
@@ -377,16 +384,16 @@ class Cell:
                     self.take((occ & t).sum() / max(1, (occ | t).sum()) * flat, "Wedge", c, R @ np.stack([np.cross(y, z), y, z], 1), np.array([thick, 2 * half[1], 2 * half[0]]))
 
     def take(self, s, shape, c, R, z):
+        q = (float(s), shape, np.asarray(c, float), np.asarray(R, float), np.maximum(np.asarray(z, float), 1e-4))
+        self.tries.append(q)
         if self.best is None or s > self.best[0]:
-            self.best = (float(s), shape, np.asarray(c, float), np.asarray(R, float), np.asarray(z, float))
+            self.best = q
 
-    def split(self):
-        """(how much better, the two halves) of the best cut, or None"""
+    def splits(self, most=3):
+        """the likeliest cuts in two: [(what is still wrong then, one side, the other)]"""
         if self.best is None:
-            return None
-        R = self.best[3]
-        if self.best[1] == "CornerWedge":
-            R = self.frames(None)[0]
+            return []
+        R = self.frames(None)[0] if self.best[1] == "CornerWedge" else self.best[3]
         q = self.pts @ R
         lo, hi = q.min(0), q.max(0)
         d = hi - lo
@@ -394,43 +401,334 @@ class Cell:
         tries = [(o[0], f) for f in (0.2, 0.35, 0.5, 0.65, 0.8)] + [(o[1], f) for f in (0.33, 0.5, 0.67)]
         if d[o[2]] > 0.4 * d[o[0]]:
             tries += [(o[2], 0.5)]
-        best = None
+        out = []
         for a, f in tries:
             n = R[:, a]
             at = lo[a] + d[a] * f
             A = Cell(self.lump, self.cuts + ((n, at),), R)
             B = Cell(self.lump, self.cuts + ((-n, -at),), R)
-            if A.best is None or B.best is None:
-                continue
-            e = A.E + B.E
-            if best is None or e < best[0]:
-                best = (e, A, B)
-        if best is None or best[0] > 0.82 * self.E:
-            return None
-        return self.E - best[0], best[1], best[2]
+            if A.best is not None and B.best is not None:
+                out.append((A.E + B.E, A, B))
+        out.sort(key=lambda x: x[0])
+        return out[:most]
 
 
 # ── the whole mesh ───────────────────────────────────────────────────────────
 ROUND = [((x, y, z), 1.0) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if abs(x) + abs(y) + abs(z) in (1, 3)]
 
 
-def seen(P, views, N=150):
-    """how much of each triangle is to be seen, all views together (1: a whole picture)"""
-    lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
-    mid, far = (lo + hi) / 2, max(1e-9, float(np.linalg.norm(hi - lo)))
-    out = np.zeros(len(P))
-    for way, w in views:
-        f = -unit(np.asarray(way, float))
-        r = unit(np.cross(f, (0, 1, 0) if abs(f[1]) < 0.95 else (1, 0, 0)))
-        u = np.cross(r, f)
-        q = (P - mid) @ np.stack([r, u, f], 1)
-        x, y, z = q[..., 0] / far * N + N / 2, q[..., 1] / far * N + N / 2, q[..., 2]
-        depth, who = np.full((N, N), np.inf), np.full((N, N), -1, np.int32)
-        t = np.ascontiguousarray(np.stack([x, y, z], -1).reshape(-1, 9), np.float64)
-        lib().zbuf(len(t), t.ctypes.data_as(_D), N, depth.ctypes.data_as(_D), who.ctypes.data_as(_I))
-        ids, c = np.unique(who[who >= 0], return_counts=True)
-        out[ids] += c * w / max(1, int((who >= 0).sum()))
-    return out / max(1e-9, sum(w for _, w in views))
+class Eyes:
+    """the sides it is looked at from"""
+
+    def __init__(self, views):
+        self.w = np.ascontiguousarray([w for _, w in views], np.float64)
+        self.w /= self.w.sum()
+        M = []
+        for way, _ in views:
+            f = -unit(np.asarray(way, float))
+            r = unit(np.cross(f, (0, 1, 0) if abs(f[1]) < 0.95 else (1, 0, 0)))
+            M.append([r, np.cross(r, f), f])
+        self.M = np.array(M)
+
+    def mesh(self, P, n, mid, k, N):
+        """(which triangle is at each pixel of each picture, -1: none; its skin's way there)"""
+        V = len(self.M)
+        who = np.full((V, N, N), -1, np.int32)
+        for v, M in enumerate(self.M):
+            q = (P - mid) @ M.T * k
+            q[..., :2] += N / 2
+            t = np.ascontiguousarray(q.reshape(-1, 9), np.float64)
+            depth = np.full((N, N), np.inf)
+            w = np.full((N, N), -1, np.int32)
+            lib().zbuf(len(t), t.ctypes.data_as(_D), N, depth.ctypes.data_as(_D), w.ctypes.data_as(_I))
+            who[v] = w
+        nv = np.einsum("vij,tj->vti", self.M, n)
+        nv *= np.where(nv[..., 2:] > 0, -1.0, 1.0)
+        nrm = np.zeros((V, N, N, 3), np.float32)
+        for v in range(V):
+            on = who[v] >= 0
+            nrm[v][on] = nv[v][who[v][on]]
+        return who, nrm
+
+    def aim(self, L, mid, k, N):
+        """solids [(_, shape, middle, turn, size)] as fit_solids.c wants them: (pictures, solids, 16)"""
+        V, n = len(self.M), len(L)
+        out = np.empty((V, n, 16))
+        out[:, :, 0] = [SHAPES.index(q[1]) for q in L]
+        p = np.einsum("vij,nj->vni", self.M, np.array([q[2] for q in L]) - mid) * k
+        p[..., :2] += N / 2
+        out[:, :, 1:4] = p
+        out[:, :, 4:7] = np.array([q[4] for q in L]) / 2 * k
+        out[:, :, 7:] = np.einsum("vij,njl->vnli", self.M, np.array([q[3] for q in L])).reshape(V, n, 9)
+        return np.ascontiguousarray(out)
+
+
+def tents(cell):
+    """what grows wider toward one end (a robe, a roof, a spire), as several solids at once: a core with slopes
+    leaned on it, or four corner wedges to one point: [[solid, ...], ...]"""
+    L, out = cell.lump, []
+    S = L.S[cell.on]
+    if len(S) < 30:
+        return out
+    R = cell.frames(None)[0]
+    q = S @ R
+    p = cell.pts @ R
+    lo, hi = p.min(0), p.max(0)
+    d = hi - lo
+    for a in range(3):
+        b, c = (a + 1) % 3, (a + 2) % 3
+        u = (q[:, a] - lo[a]) / max(d[a], 1e-9)
+        A, B = q[u < 0.25], q[u > 0.75]
+        if len(A) < 6 or len(B) < 6 or d[a] < 0.3 * min(d[b], d[c]):
+            continue
+        ends = []
+        for X in (A, B):
+            ends.append([np.quantile(X[:, i], (0.03, 0.97)) for i in (b, c)])
+        w = [[x[1] - x[0] for x in e] for e in ends]
+        flip = w[1][0] * w[1][1] > w[0][0] * w[0][1]
+        wide, thin = (ends[1], ends[0]) if flip else (ends[0], ends[1])
+        # (on to its very ends)
+        wide, thin = [w_ + (w_ - t_) * 0.16 for w_, t_ in zip(wide, thin)], [t_ + (t_ - w_) * 0.16 for w_, t_ in zip(wide, thin)]
+        W, N = [x[1] - x[0] for x in wide], [max(0.0, x[1] - x[0]) for x in thin]
+        if W[0] * W[1] < 1.3 * max(1e-9, N[0] * N[1]) or min(W) < 0.15 * max(W):
+            continue
+        up = E3[a] * (-1 if flip else 1)  # (toward the thin end)
+        mid = (lo[a] + hi[a]) / 2
+        at = lambda x, y: R @ (E3[a] * mid + E3[b] * x + E3[c] * y)  # noqa: E731,B023
+        if min(W) > 0.45 * max(W):
+            # (all round: a core, and a wedge for every side of it, like the pleats of a skirt)
+            cw, cn = [np.array([sum(x) / 2 for x in e]) for e in (wide, thin)]
+            hw, hn = np.array(W) / 2, np.maximum(np.array(N) / 2, 0.05 * np.array(W))
+            for sides in (6, 8):
+                z = np.array([d[a], 2 * hn[0], 2 * hn[1]])
+                cm = (cw + cn) / 2
+                T = np.stack([E3[a], E3[b], E3[c]], 1)
+                if min(hn) > 0.62 * max(hn):
+                    set_ = [(1.0, "Cylinder", at(*cn), R @ T, z)]
+                else:
+                    set_ = [(1.0, "Block", at(*cn), R @ T, z * (1, 0.8, 0.8))]
+                turn = np.pi / sides if sides == 8 else 0.0
+                grow = 1 / np.cos(np.pi / sides) ** 0.5
+                for i in range(sides):
+                    A1, A2 = turn + 2 * np.pi * i / sides, turn + 2 * np.pi * (i + 1) / sides
+                    c1, c2 = np.array([np.cos(A1), np.sin(A1)]), np.array([np.cos(A2), np.sin(A2)])
+                    p1, p2 = cw + hw * c1 * grow, cw + hw * c2 * grow
+                    q1, q2 = cn + hn * c1 * grow, cn + hn * c2 * grow
+                    t_ = (p2 - p1) / np.linalg.norm(p2 - p1)
+                    o = np.array([t_[1], -t_[0]])
+                    if o @ ((p1 + p2) / 2 - cw) < 0:
+                        o = -o
+                    far_, near_ = o @ (p1 + p2) / 2, o @ (q1 + q2) / 2
+                    if far_ - near_ < 0.02 * max(W):
+                        continue
+                    m = o * (far_ + near_) / 2 + t_ * (t_ @ (p1 + p2) / 2)
+                    back = -(E3[b] * o[0] + E3[c] * o[1])  # (toward the core, where it is full height)
+                    T = np.stack([np.cross(up, back), up, back], 1)
+                    set_.append((1.0, "Wedge", at(*m), R @ T, np.array([np.linalg.norm(p2 - p1), d[a], far_ - near_])))
+                if len(set_) > 4:
+                    out.append(set_)
+        if N[0] < 0.25 * W[0] and N[1] < 0.25 * W[1]:
+            tip = [(t[0] + t[1]) / 2 for t in thin]
+            set_ = []
+            for sx in (1, -1):
+                for sy in (1, -1):
+                    # (its tip over its corner at the middle: +X and -Z point inward)
+                    x, y = wide[0][0 if sx < 0 else 1], wide[1][0 if sy < 0 else 1]
+                    X, Z = -E3[b] * sx, E3[c] * sy
+                    T = np.stack([X, up, Z], 1)
+                    h = [abs(x - tip[0]), d[a], abs(y - tip[1])]
+                    if np.linalg.det(T) < 0:
+                        T = np.stack([-E3[c] * sy, up, E3[b] * sx], 1)
+                        h = [h[2], h[1], h[0]]
+                    set_.append((1.0, "CornerWedge", at((x + tip[0]) / 2, (y + tip[1]) / 2), R @ T, np.maximum(h, 1e-3)))
+            out.append(set_)
+            continue
+        core = [(max(x[0], y[0]), min(x[1], y[1])) for x, y in zip(wide, thin)]
+        if min(k[1] - k[0] for k in core) <= 0:
+            continue
+        z = np.empty(3)
+        z[a], z[b], z[c] = d[a], core[0][1] - core[0][0], core[1][1] - core[1][0]
+        set_ = [(1.0, "Block", at(sum(core[0]) / 2, sum(core[1]) / 2), R, z)]
+        for i, (ax, o) in enumerate(((b, c), (c, b))):
+            j = 1 - i
+            across = [(wide[j][k] + core[j][k]) / 2 for k in (0, 1)]
+            for side in (0, 1):
+                grow = (core[i][0] - wide[i][0]) if side == 0 else (wide[i][1] - core[i][1])
+                if grow < 0.1 * W[i]:
+                    continue
+                m = (core[i][side] + wide[i][side]) / 2
+                back = E3[ax] * (1 if side == 0 else -1)  # (toward the core, where it is full height)
+                xy = (m, sum(across) / 2) if i == 0 else (sum(across) / 2, m)
+                T = np.stack([np.cross(up, back), up, back], 1)
+                set_.append((1.0, "Wedge", at(*xy), R @ T, np.array([across[1] - across[0], d[a], grow])))
+        if len(set_) > 1:
+            out.append(set_)
+    return out
+
+
+def spread(on, n, far):
+    """how many steps (far at most) each empty pixel is from a full one"""
+    d = np.where(on, 0, far).astype(np.float32)
+    x = on
+    for i in range(1, n + 1):
+        y = x.copy()
+        y[:, 1:] |= x[:, :-1]
+        y[:, :-1] |= x[:, 1:]
+        y[:, :, 1:] |= x[:, :, :-1]
+        y[:, :, :-1] |= x[:, :, 1:]
+        d[y & ~x] = i
+        x = y
+    return d
+
+
+class Portrait:
+    """one lump by itself, looked at close by: how like it are some solids?"""
+
+    N = 40
+
+    def __init__(self, lump, eyes):
+        self.eyes = eyes
+        lo, hi = lump.P.min(0), lump.P.max(0)
+        self.mid, far = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) * 1.12
+        self.k = self.N / max(far, 1e-9)
+        who, nrm = eyes.mesh(lump.P[lump.T], lump.n, self.mid, self.k, self.N)
+        on = who >= 0
+        # (sticking out far is worse than a little; and a thin thing missed, the tip of an ear, worse than an edge)
+        deep = spread(~on, 6, 7)
+        wide = deep.copy()
+        for _ in range(4):
+            y = wide.copy()
+            for ax in (1, 2):
+                y = np.maximum(y, np.maximum(np.roll(wide, 1, ax), np.roll(wide, -1, ax)))
+            wide = y
+        out = spread(on, 4, 5)
+        self.on = np.ascontiguousarray(np.where(on, np.clip(1.9 - 0.22 * wide, 0.7, 1.7), -(0.35 + 0.3 * out)), np.float32)
+        self.nrm = np.ascontiguousarray(nrm, np.float32)
+        self.depth, self.way = np.empty(self.N**2), np.empty(3 * self.N**2, np.float32)
+        lib().unlike.restype = ctypes.c_double
+
+    def unlike(self, L):
+        s = self.eyes.aim(L, self.mid, self.k, self.N)
+        return lib().unlike(
+            len(self.on), self.N, self.on.ctypes.data_as(_F), self.nrm.ctypes.data_as(_F), self.eyes.w.ctypes.data_as(_D),
+            len(L), s.ctypes.data_as(_D), self.depth.ctypes.data_as(_D), self.way.ctypes.data_as(_F),
+        )
+
+
+HARD = {"stone": 0.1, "metal": 0.22, "cloth": 0.22}
+
+
+def taste(q, hard):
+    """a balloon is seldom what a plate, a limb or a rock looks like, however well it fills it"""
+    if q[1] != "Ball":
+        return 1.0
+    a, b, c = np.sort(q[4])
+    return (1.14 if a < 0.3 * b else 1.0) * (1.06 if c > 1.7 * b else 1.0) * (1 + hard)
+
+
+class Likeness:
+    """a lump as solids, by its looks: one, and where that shows most, cut in two again and again"""
+
+    def __init__(self, lump, eyes, share, count, hard=0):
+        self.lump, self.share, self.count, self.hard = lump, share, count, hard
+        root = Cell(lump)
+        self.L, self.wrong, self.pic, self.shut = [], 1.0, None, set()
+        if root.best is None:
+            return
+        if share < 0.0005:
+            self.L, self.wrong = [(root, root.best)], 1 - root.best[0]
+            return
+        self.pic = Portrait(lump, eyes)
+        self.wrong, _, q = min((self.of([q]), i, q) for i, q in enumerate(root.few()))
+        self.L = [(root, q)]
+        self.tents = None
+
+    def of(self, L):
+        return self.pic.unlike(L) * sum(taste(q, self.hard) for q in L) / len(L)
+
+    def cut(self):
+        """(what the best cut is worth to the whole picture for each solid more, what it leaves wrong, the solids then)"""
+        if self.pic is None or self.wrong < 0.13 or len(self.L) > 11:
+            return None
+        got = None
+        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls)
+        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and (x[1][0] < 0.7 or self.wrong > 0.3)), key=lambda x: -x[0].E)[:2]:
+            rest = [q for x, q in self.L if x is not c]
+            mine = None
+            for _, A, B in c.splits():
+                fa, fb = A.few(6), B.few(6)
+                a = min((self.of(rest + [q, B.best]), i) for i, q in enumerate(fa))
+                b = min((self.of(rest + [fa[a[1]], q]), i) for i, q in enumerate(fb))
+                if mine is None or b[0] < mine[0]:
+                    mine = (b[0], c, (A, fa[a[1]]), (B, fb[b[1]]))
+            if mine is None or mine[0] > 0.97 * self.wrong and dict((id(x), q) for x, q in self.L)[id(c)][0] > 0.45:
+                self.shut.add(id(c))
+            if mine and (got is None or mine[0] < got[0]):
+                got = mine
+        best = None
+        if got and got[0] < 0.8 * self.wrong:
+            best = ((self.wrong - got[0]) * self.share, got[0], [x for x in self.L if x[0] is not got[1]] + [got[2], got[3]])
+        elif self.wrong > 0.3:
+            # (a ring, a hook, a bow: no two shapes are like it, but four or six are)
+            c, q = max(self.L, key=lambda x: x[0].E if not isinstance(x[0], Whole) else 0)
+            two = c.splits()[:1] if q[0] < 0.45 and c.lump.S is not None else []
+            if two and two[0][0] < (0.93 if q[0] > 0.25 else 0.985) * c.E:
+                L = [x for x in self.L if x[0] is not c]
+                for x in two[0][1:]:
+                    f = x.few(6)
+                    L.append((x, min(((self.of([z for _, z in L] + [y]), i) for i, y in enumerate(f)))[1]))
+                    L[-1] = (x, f[L[-1][1]])
+                w = self.of([z for _, z in L])
+                best = (max(self.wrong - w, 0.12 * self.wrong) * self.share, w, L)
+        if self.tents is None:
+            self.tents = [(self.of(t), t) for t in tents(self.L[0][0])] if len(self.L) == 1 else []
+            self.root = self.L[0][0]
+        for wrong, t in self.tents:
+            more = len(t) - len(self.L)
+            worth = (self.wrong - wrong) * self.share / max(1, more)
+            # (one straight slope looks more like cloth or a roof than drums and balls on each other do)
+            if wrong < 0.8 * self.wrong and (best is None or 0.65 * wrong < best[1]) and worth > 0.0009:
+                best = (worth, 0.65 * wrong, [(Whole(self.root), q) for q in t])
+        return best
+
+
+class Whole:
+    """a cell that is not to be cut: one solid of several laid at once"""
+
+    def __init__(self, cell):
+        self.lump, self.on, self.E = cell.lump, cell.on, 0.0
+
+    def splits(self):
+        return []
+
+
+def likest(LS, most, least=0.00025):
+    """cuts lumps (Likeness) where it shows most, as long as a cut is worth more than the smallest solid there is room for"""
+    import heapq
+
+    worth = []
+    for x in LS:
+        worth += [x.share * (1 - x.wrong)] * (x.count * len(x.L))
+    heap = [(-x.share * x.wrong, i, None) for i, x in enumerate(LS) if x.pic]
+    heapq.heapify(heap)
+    for _ in range(most * 3):
+        if not heap:
+            break
+        g, i, new = heapq.heappop(heap)
+        worth.sort(reverse=True)
+        bar = max(least, worth[most - 1] if len(worth) >= most else 0)
+        if -g < bar:
+            break
+        x = LS[i]
+        if new is None:
+            new = x.cut()
+            if new:
+                heapq.heappush(heap, (-new[0], i, new))
+            continue
+        more = len(new[2]) - len(x.L)
+        x.wrong, x.L = new[1], new[2]
+        worth += [new[0]] * x.count * max(1, more)
+        heapq.heappush(heap, (-x.share * x.wrong, i, None))
 
 
 def lumps(P, T, group):
@@ -454,9 +752,20 @@ def lumps(P, T, group):
     return [np.array(x) for x in out.values()]
 
 
-def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=None, keep=None, mirror=True, detail=1.0):
+def shaded(rgb, t):
+    """a brightness on a colour, as Solids.shade does it (0-255)"""
+    c, t = np.asarray(rgb, float) / 255, np.asarray(t, float)[..., None]
+    k = 1 - t
+    dark = c * (1 - k * np.array([1.08, 1.04, 0.90]))
+    j = np.minimum(1, (t - 1) * 1.15)
+    return np.clip(np.where(t <= 1, dark, c + (np.array([1, 0.98, 0.92]) - c) * j), 0, 1) * 255
+
+
+def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=None, keep=None, mirror=True, detail=1.0, hard=None):
     """see the top of this file. keep: a yes or no for every triangle, beside the palette's. mirror: lumps that
-    are each other's mirror image across X are fitted once, and packed once"""
+    are each other's mirror image across X are fitted once, and packed once. detail: over 1, more solids go into
+    what is big and crooked and fewer into what is small. hard: 0 is a body (balls are welcome), 0.3 is a blade or a building (blocks and wedges
+    first); left out: by the palette's looks"""
     v, t = np.asarray(v, float).reshape(-1, 3), np.asarray(t, int).reshape(-1, 3)
     if not len(t):
         return []
@@ -469,119 +778,184 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
     _, first, to = np.unique(key, axis=0, return_index=True, return_inverse=True)
     P, T = v[first], to.reshape(-1)[t]
     ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
+    if not ok.any():
+        return []
     T, paint, group = T[ok], paint[ok], group[ok]
     tone_ = None if tone is None else np.asarray(tone, float)[ok]
     flag = np.array([palette[p][3] for p in paint], bool)
     if keep is not None:
         flag |= np.asarray(keep, bool)[ok]
-    if not len(T):
-        return []
-    vis = seen(P[T], views or ROUND)
-    LS = lumps(P, T, group)
+    rgb = np.array([p[0] for p in palette], float)
+    glows = np.array([p[1] == "glow" for p in palette])
+    clears = np.array([p[2] > 0.05 or p[1] == "clear" for p in palette])
+    col = shaded(rgb[paint], np.ones(len(T)) if tone_ is None else tone_)
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    eyes = Eyes(views or ROUND)
+    N = 150
+    used = P[np.unique(T)]
+    mid = (used.min(0) + used.max(0)) / 2
+    k_ = N / (float(np.linalg.norm(used.max(0) - used.min(0))) * 1.04)
+    # the pictures: what is solid, and what is seen through, each by itself
+    pics, vis = [], np.zeros(len(T))
+    full = None
+    for part in (~clears[paint], clears[paint]):
+        ix = np.nonzero(part)[0]
+        if not len(ix):
+            continue
+        who, nrm = eyes.mesh(P[T[ix]], n[ix], mid, k_, N)
+        who = np.where(who >= 0, ix[np.maximum(who, 0)], -1)
+        on = who >= 0
+        want = np.zeros((*who.shape, 3), np.float32)
+        want[on] = col[who[on]]
+        weight = np.ones(who.shape, np.float32)
+        weight[on] = np.where(flag[who[on]], 4.0, np.where(glows[paint[who[on]]], 2.2, 1.0))
+        pics.append(dict(ix=set(ix.tolist()), who=who, on=np.ascontiguousarray(on, np.uint8), want=np.ascontiguousarray(want), nrm=np.ascontiguousarray(nrm), weight=np.ascontiguousarray(weight)))
+        for w, x in zip(eyes.w, who):
+            np.add.at(vis, x[x >= 0], w)
+        full = on if full is None else full | on
+    all_ = max(1.0, float((full.reshape(len(eyes.w), -1).sum(1) * eyes.w).sum()))
+    vis /= all_
+    if vis.sum() <= 0:
+        vis = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
+        vis /= vis.sum()  # (thinner than a pixel from every side)
+    # one lump for each colour it has much of
+    like = np.arange(len(palette))
+    for i in range(len(palette)):
+        for j in range(i):
+            if palette[i][1:] == palette[j][1:] and np.linalg.norm(rgb[i] - rgb[j]) < 40:
+                like[i] = like[j]
+                break
+    LS = []
+    ar = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
+    for ks in lumps(P, T, group):
+        g = like[paint[ks]]
+        us = np.unique(g)
+        if len(us) > 1:
+            a = {u: float(ar[ks[g == u]].sum()) for u in us}
+            big = [u for u in us if a[u] > 0.08 * sum(a.values()) and vis[ks[g == u]].sum() > 0.0004 or flag[ks[g == u]].any()]
+            top = max(a, key=a.get)
+            if len(big) > 1:
+                rest = np.ones(len(ks), bool)
+                for u in big:
+                    if u != top:
+                        own = ks[g == u]
+                        LS += [own[x] for x in lumps(P, T[own], group[own])]
+                        rest &= g != u
+                LS.append(ks[rest])
+                continue
+        LS.append(ks)
     # pairs that mirror each other: fitted once
     twin, sig = {}, {}
     if mirror:
         for i, ks in enumerate(LS):
             q = P[np.unique(T[ks])]
-            s = lambda q: (len(ks), len(q), *np.round(q.mean(0) / far * 400).astype(int), *np.round(q.std(0) / far * 400).astype(int))  # noqa: E731,B023
+            s = lambda q: (int(paint[ks[0]]), len(ks), len(q), *np.round(q.mean(0) / far * 400).astype(int), *np.round(q.std(0) / far * 400).astype(int))  # noqa: E731,B023
             a, b = s(q), s(q * (-1, 1, 1))
             j = sig.get(b)
             if j is not None and j not in twin.values() and a != b:
                 twin[i] = j
                 continue
             sig[a] = i
-    # every lump one shape
-    cells, one = [], {}
+    of = {b: a for a, b in twin.items()}
+    out, LK, KS = [], [], []
     for i, ks in enumerate(LS):
         if i in twin:
+            continue
+        two = i in of
+        share = float(vis[ks].sum() + (vis[LS[of[i]]].sum() if two else 0)) / (2 if two else 1)
+        if share <= 0 and not flag[ks].any():
             continue
         tv = np.unique(T[ks])
         back = np.full(len(P), -1)
         back[tv] = np.arange(len(tv))
-        L = Lump(P[tv], back[T[ks]], ks)
-        c = Cell(L)
-        if c.best is None:
-            continue
-        L.vis = vis[ks] / np.maximum(L.area, 1e-12)
-        L.share = 1.0
-        if i in twin.values():
-            j = next(a for a, b in twin.items() if b == i)
-            L.twin = int(group[LS[j][0]])
-            L.vis = (L.vis + (vis[LS[j]].sum() / max(L.all, 1e-12))) / 2
-        else:
-            L.twin = None
-        L.group = int(group[ks[0]])
-        cells.append(c)
-    see = lambda c: float((c.lump.sw * c.lump.vis[c.lump.sown])[c.on].sum())  # noqa: E731
-    count = lambda c: 1 if c.lump.twin is None else 2  # noqa: E731
-    for c in cells:
-        c.see = see(c)
-    # cut in two where that shows most, as long as it is worth more than the least shape that still has room
-    todo = sorted((c for c in cells if c.see > 0.004), key=lambda c: -(c.see * (1 - c.best[0])))
-    n = sum(count(c) for c in cells)
-    guard = 0
-    while todo and guard < most * 2:
-        guard += 1
-        c = todo.pop(0)
-        order = sorted((x.see for x in cells), reverse=True)
-        k = 0
-        for x in sorted(cells, key=lambda x: -x.see):
-            k += count(x)
-            if k >= most:
-                break
-        least = x.see if k >= most else 0.0
-        if c.see * (1 - c.best[0]) < max(0.0016 / detail, least * 0.9):
-            break
-        if c.best[0] > 0.6:
-            continue
-        s = c.split()
-        if s is None:
-            continue
-        gain = s[0] / c.area * c.see
-        if gain < max(0.0011 / detail, least * 0.8):
-            continue
-        cells.remove(c)
-        for h in s[1:]:
-            h.see = see(h)
-            cells.append(h)
-            if h.see > 0.004:
-                todo.append(h)
-        todo.sort(key=lambda c: -(c.see * (1 - c.best[0])))
-        n += count(c)
-    # what colour each is, and in what order they count
-    out = []
-    rgb = np.array([p[0] for p in palette], float)
-    for c in cells:
-        L = c.lump
-        on = c.on
-        tri = L.tid[L.sown[on]]
-        w = L.sw[on] * (0.15 + L.vis[L.sown[on]] / max(1e-12, L.vis.max()))
-        a = np.bincount(paint[tri], w, len(palette))
-        top = int(np.argmax(a))
-        if tone_ is None:
-            # (paints much like it are one with it)
-            like = np.array([palette[k][1] == palette[top][1] and np.linalg.norm(rgb[k] - rgb[top]) < 60 for k in range(len(palette))])
-            a2 = a * like
-            colour = tuple(np.round((rgb * a2[:, None]).sum(0) / a2.sum()).astype(int).tolist())
-            tn = 1.0
-        else:
-            colour = palette[top][0]
-            tn = float(np.average(tone_[tri], weights=w))
-        s, shape, at, R, z = c.best
-        q = dict(shape=shape, c=at, R=R, z=np.maximum(z, 0.02), paint=top, rgb=colour, look=palette[top][1], clear=palette[top][2], tone=tn, group=L.group, keep=bool(np.average(flag[tri], weights=L.sw[on]) > 0.5), see=c.see, fit=s, twin=None)
-        q["worth"] = q["see"] ** 0.85 * (3.0 if q["keep"] else 1.4 if q["look"] == "glow" else 1.0)
-        if L.twin is not None:
-            q["twin"] = L.twin
-        out.append(q)
-    out.sort(key=lambda q: -q["worth"])
+        LK.append(Likeness(Lump(P[tv], back[T[ks]], ks), eyes, share, 2 if two else 1, HARD.get(palette[paint[ks[0]]][1], 0) if hard is None else hard))
+        KS.append(i)
+    likest(LK, int(most * detail))
+    for i, X in zip(KS, LK):
+        ks, L, two = LS[i], X.lump, i in of
+        w = vis[ks] + 1e-9 * L.area
+        nv = (L.n * w[:, None]).sum(0)
+        for c, (s, shape, at, R, z) in X.L:
+            tri = L.tid[L.sown[c.on]]
+            w = L.sw[c.on] * (0.15 * vis.max() + vis[tri] / np.maximum(L.area[L.sown[c.on]], 1e-9))
+            a = np.bincount(paint[tri], w, len(palette))
+            top = int(np.argmax(a))
+            if tone_ is None:
+                # (paints much like it are one with it)
+                near = np.array([palette[k][1] == palette[top][1] and np.linalg.norm(rgb[k] - rgb[top]) < 60 for k in range(len(palette))])
+                colour = tuple(np.round((rgb * (a * near)[:, None]).sum(0) / (a * near).sum()).astype(int).tolist())
+                tn = 1.0
+            else:
+                colour = palette[top][0]
+                tn = float(np.average(tone_[tri], weights=w))
+            out.append(dict(shape=shape, c=at, R=R, z=np.maximum(z, 0.02), paint=top, rgb=colour, look=palette[top][1], clear=palette[top][2], tone=tn, group=int(group[ks[0]]), keep=bool(np.average(flag[tri], weights=L.sw[c.on]) > 0.5), fit=s, twin=int(group[LS[of[i]][0]]) if two else None, out=unit(nv) if np.linalg.norm(nv) > 1e-12 else None, pic=0 if ks[0] in pics[0]["ix"] else 1))
+    return cut(ordered(out, pics, eyes, mid, k_, N, all_, most), most)
+
+
+def ordered(L, pics, eyes, mid, k, N, all_, most):
+    """in the order they make the whole picture better, one after another; what makes it no better stays away"""
+    import heapq
+
+    V = len(eyes.w)
+    lib().better.restype = ctypes.c_double
+    done = []
+    for pi, pic in enumerate(pics):
+        now = np.ascontiguousarray(np.where(pic["on"] > 0, pic["weight"], 0.0), np.float32)
+        depth = np.full(now.shape, 1e17)
+        U8 = ctypes.POINTER(ctypes.c_ubyte)
+
+        def better(q, put=0, pic=pic, now=now, depth=depth):
+            g = 0.0
+            for p in [q] if q["twin"] is None else [q, mirrored(q)]:
+                s = eyes.aim([(0, p["shape"], p["c"], p["R"], p["z"])], mid, k, N)
+                c = np.ascontiguousarray(shaded(np.array(p["rgb"], float), np.array(p["tone"])), np.float64)
+                g += lib().better(V, N, pic["on"].ctypes.data_as(U8), pic["want"].ctypes.data_as(_F), pic["nrm"].ctypes.data_as(_F), pic["weight"].ctypes.data_as(_F), eyes.w.ctypes.data_as(_D), s.ctypes.data_as(_D), c.ctypes.data_as(_D), now.ctypes.data_as(_F), depth.ctypes.data_as(_D), put)
+            return g / all_ / (1 if q["twin"] is None else 2)
+
+        heap = [(-better(q), i, 0) for i, q in enumerate(L) if q["pic"] == pi]
+        heapq.heapify(heap)
+        own = {i: -g for g, i, _ in heap}
+        turn = 0
+        n = 0
+        while heap and n < most:
+            g, i, at = heapq.heappop(heap)
+            q = L[i]
+            if at != turn:
+                g2 = better(q)
+                # (something small that has sunk into the shape under it: out of its skin again)
+                if q["out"] is not None and own[i] > 0 and g2 < 0.7 * own[i]:
+                    r = float(np.sort(q["z"])[1])
+                    c0, best = q["c"], (g2, q["c"])
+                    for f in (0.15, 0.3, 0.5, 0.8):
+                        q["c"] = c0 + q["out"] * min(r * f, 0.12 * float(np.linalg.norm(1 / k * N)))
+                        x = better(q) * (1 - 0.1 * f)
+                        if x > best[0] * 1.05 + 1e-7:
+                            best = (x, q["c"])
+                    g2, q["c"] = best
+                heapq.heappush(heap, (-g2, i, turn))
+                continue
+            if -g < 0.00012 and not (q["keep"] and own[i] > 0):
+                if -g <= 0 or not q["keep"]:
+                    break
+            better(q, 1)
+            q["worth"] = -g
+            turn += 1
+            n += 1 if q["twin"] is None else 2
+            done.append(q)
+    if not done and L:
+        # (thinner than a pixel from every side: still there)
+        L = sorted(L, key=lambda q: -float(np.sort(q["z"])[1:].prod()) * q["fit"])[: max(1, most // 3)]
+        done = [dict(q, worth=1e-6 / (i + 1)) for i, q in enumerate(L)]
+    done.sort(key=lambda q: -q["worth"])
     # (never more than a quarter of them is there to be kept at all cost)
     room = max(2, most // 4)
-    for q in out:
+    for q in done:
         if q["keep"]:
-            k = 1 if q["twin"] is None else 2
-            q["keep"] = room >= k
-            room -= k
-    return cut(out, most)
+            j = 1 if q["twin"] is None else 2
+            q["keep"] = room >= j
+            room -= j
+    return done
 
 
 def cut(L, most):
@@ -738,7 +1112,7 @@ def draw(L, palette=None, FLIP=(1, 1, 1)):
 def _one(x):
     name, m, most = x
     pal = [ink(p[:3], *(p[3:4] or [""]), *(p[4:5] or [0.0]), *(p[5:6] or [False])) for p in m.get("palette") or [[163, 162, 165]]]
-    return name, fit(m["v"], m["t"], m.get("paint"), pal, m.get("group"), m.get("tone"), most=int(m.get("most", most)))
+    return name, fit(m["v"], m["t"], m.get("paint"), pal, m.get("group"), m.get("tone"), most=int(m.get("most", most)), hard=m.get("hard"))
 
 
 def main(src, dst, most=60):
