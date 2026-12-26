@@ -608,7 +608,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		pcall(function()
 			scrim.Modal = true
 		end)
-		scrim.Activated:Connect(menu.close)
+		Layers.tapOut(scrim, menu.close)
 		local frame = new("Frame", {
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),

@@ -167,6 +167,25 @@ function Layers.open(frame: any, o: any?): any
 	return e
 end
 
+-- A PRESS BESIDE A WINDOW CLOSES IT, but not in the window's first moment: the second press of a
+-- quick double one landed there, and the window was gone before it was seen (a button "does nothing")
+Layers.FRESH = 0.35
+function Layers.tapOut(b: any, fn: () -> ())
+	local born = os.clock()
+	pcall(function()
+		b:GetPropertyChangedSignal("Visible"):Connect(function()
+			if b.Visible then
+				born = os.clock()
+			end
+		end)
+	end)
+	b.Activated:Connect(function()
+		if os.clock() - born > Layers.FRESH then
+			fn()
+		end
+	end)
+end
+
 function Layers.toggle(frame: any, o: any?): any
 	local opts = o or {}
 	local kind = opts.kind or "panel"
@@ -192,7 +211,7 @@ function Layers.toggle(frame: any, o: any?): any
 			shade.Size = UDim2.new(1, 0, 1, 160)
 			shade.ZIndex = frame.ZIndex - 1
 			shade.Parent = frame.Parent
-			shade.Activated:Connect(function()
+			Layers.tapOut(shade, function()
 				e.close()
 			end)
 		elseif not e.on and shade then

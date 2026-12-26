@@ -274,7 +274,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			title.Size = UDim2.new(1, -118, 1, 0)
 		end
 	end
-	tapOut.Activated:Connect(close)
+	Kit.tapOut(tapOut, close)
 	held = Layers.open(panel, { scrim = scrim, close = close, name = title })
 
 	local content = new("ScrollingFrame", {

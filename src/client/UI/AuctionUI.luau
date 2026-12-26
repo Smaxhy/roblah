@@ -787,7 +787,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				scrim:Destroy()
 			end
 		end
-		scrim.Activated:Connect(finish)
+		Kit.tapOut(scrim, finish)
 		task.delay(1.3, function()
 			if done or not scrim.Parent then
 				return

@@ -454,7 +454,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
-		scrim.Activated:Connect(dismiss)
+		Kit.tapOut(scrim, dismiss)
 		-- (pressed on the card's top corner, clear of the words under it on a narrow card)
 		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -76, 0, -22) })
 		stamp.ZIndex = Z + 4

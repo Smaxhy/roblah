@@ -722,7 +722,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		ZIndex = Z - 1,
 		Parent = gui,
 	})
-	scrim.Activated:Connect(function()
+	Kit.tapOut(scrim, function()
 		if opts.onClose then
 			opts.onClose()
 		end
