@@ -89,6 +89,27 @@ for i, ab in C.list do
 			end
 		end
 	end
+	-- (and one that goes on: the last time it does something, and the last thing before that which is another)
+	local final = if at then nil else m.later[#m.later]
+	if final then
+		when = table.clone(AT)
+		local before = nil
+		for k = #m.later - 1, 1, -1 do
+			if m.later[k].ev ~= final.ev and final.t - m.later[k].t > 0.3 then
+				before = m.later[k]
+				break
+			end
+		end
+		for _, b in { before or final, final } do
+			for _, t in { 0.05, 0.13, 0.3 } do
+				local w = math.round((b.t + t) * 100) / 100
+				if w > 0.92 and not table.find(when, w) then
+					table.insert(when, w)
+				end
+			end
+		end
+		table.sort(when)
+	end
 	for _, t in when do
 		m.run(t)
 		shoot(t)

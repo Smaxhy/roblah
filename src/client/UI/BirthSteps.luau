@@ -82,7 +82,7 @@ local function rgb(c: any, fallback: Color3): Color3
 	return if ok and col then col else fallback
 end
 
--- a flag: three stripes in the country's colours
+-- a flag: three stripes in the country's colours (UI/Lobby shows them too)
 local function flag(c: any, w: number, h: number): Frame
 	local f = new("Frame", { Name = "Flag", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.fromOffset(w, h), ClipsDescendants = true }, { Kit.corner(3) })
 	local vert = c.flagDir == "v"
@@ -120,6 +120,7 @@ local function flag(c: any, w: number, h: number): Frame
 	Kit.stroke(Color3.new(1, 1, 1), 1, 0.7).Parent = f
 	return f
 end
+BirthSteps.flag = flag
 
 -- a city's guilds by name, without "the" ("the Kurogane Guild" -> "Kurogane Guild")
 local function guildNames(list: { string }): { string }

@@ -629,59 +629,45 @@ function GateAccess.live(GA: any, L: any)
 	-- ── THE GUILD THAT HOLDS A GATE is there for it: two of its people at the door from the
 	-- reading on, its own team when the raid is due (names, faces and uniforms: GuildPeople). They
 	-- stay outside: while a Hunter is in there the team waits, and nobody follows you in.
-	local function sign(r: any, m: any, def: any)
-		local model = r and r.model
-		if not model then
-			return
-		end
-		model.Name = m.name
-		model:SetAttribute("Guild", def.id)
-		model:SetAttribute("Rank", m.rank)
-		model:SetAttribute("Class", m.class)
-		local head = model:FindFirstChild("Head") or model.PrimaryPart
-		if not head then
-			return
-		end
-		local bb = Instance.new("BillboardGui")
-		bb.Name = "GuildTag"
-		bb.Adornee = head :: any
-		bb.Size = UDim2.fromOffset(150, 34)
-		bb.StudsOffset = Vector3.new(0, 2.8, 0)
-		bb.MaxDistance = 90
-		bb.Parent = model
-		for i, line in { m.name, def.short .. " · " .. LETTERS[math.clamp(m.rank, 1, 6)] } do
-			local t = Instance.new("TextLabel")
-			t.BackgroundTransparency = 1
-			t.Position = UDim2.fromScale(0, (i - 1) * 0.5)
-			t.Size = UDim2.fromScale(1, 0.5)
-			t.Font = if i == 1 then Enum.Font.GothamBold else Enum.Font.GothamMedium
-			t.TextScaled = true
-			t.Text = line
-			t.TextColor3 = if i == 1 then Color3.fromRGB(240, 242, 248) else colorOf(def.id):Lerp(Color3.new(1, 1, 1), 0.25)
-			t.TextStrokeTransparency = 0.5
-			t.Parent = bb
-		end
+	-- (how they are made, dressed and named: server/HunterLive/GuildFolk)
+	local Folk = require(script.Parent:WaitForChild("GuildFolk")) :: any
+	function GA.sign(r: any, m: any, def: any)
+		Folk.sign(r, Folk.who(def, m))
 	end
-	GA.sign = sign
 	-- (the raid team of a held Gate, for the city's clock: server/HunterLive's tick)
 	function GA.team(inc: any, n: number): { any }?
 		local def = inc.owner and G.byId[inc.owner]
-		if not def then
-			return nil
-		end
-		local out = {}
-		for i, m in People.team(def, inc.readRank or 1, n) do
-			out[i] = { m = m, def = def, look = GA.dress(def, m) }
-		end
-		return out
+		return if def then Folk.team(def, inc.readRank or 1, n) else nil
 	end
-	function GA.dress(def: any, m: any): any
-		local ok, look = pcall(function()
-			local Looks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
-			local o = People.look(def, m)
-			return (Looks.forPerson(o.person, nil, o))
+	-- ITS GATE BROKE: the two at the door fight from the first second, and whoever of the guild is free
+	-- comes to help before anybody else is sent. Returns them and what the city's news says.
+	local function wake(inc: any)
+		if not inc.broken or inc._gaWoke then
+			return
+		end
+		inc._gaWoke = true
+		for _, r in inc.responders or {} do
+			if r.guard then
+				pcall(Folk.wake, r, inc.rank or inc.readRank or 1, { Npcs = Npcs, ALLY_HP = Npcs.hunters and Npcs.hunters.ALLY_HP })
+			end
+		end
+	end
+	function GA.relief(inc: any, n: number): ({ any }, string?)
+		local def = inc.owner and G.byId[inc.owner]
+		if not def then
+			return {}, nil
+		end
+		wake(inc)
+		local team = {}
+		for _, who in Folk.team(def, inc.rank or inc.readRank or 1, 99) do
+			if #team < n and not Folk.busy(who.key) then
+				table.insert(team, who)
+			end
+		end
+		local ok, text = pcall(function()
+			return (require(script.Parent:WaitForChild("Broadcasts")) :: any).line("relief_guild", { place = inc.label, rank = inc.rank, guild = def.short })
 		end)
-		return if ok then look else nil
+		return team, if ok and #team > 0 then text else nil
 	end
 	local function post(inc: any)
 		local def = inc.owner and G.byId[inc.owner]
@@ -691,11 +677,11 @@ function GateAccess.live(GA: any, L: any)
 		inc._gaPosted = inc.owner
 		inc.responders = inc.responders or {}
 		-- (the last two of a six-strong team: its best go in, these two keep the door)
-		local list = People.team(def, inc.readRank or 1, 6)
+		local list = Folk.team(def, inc.readRank or 1, 6)
 		local base = inc.ground or inc.pos
 		for i = 1, 2 do
-			local m = list[#list - i + 1]
-			if m then
+			local who = list[#list - i + 1]
+			if who then
 				local at = base + Vector3.new(13 + i * 1.5, 0.7, (if i == 1 then 5 else 15))
 				pcall(function()
 					local spot = Map.standSpot(base, 17, if i == 1 then 0.28 else 0.86)
@@ -703,10 +689,10 @@ function GateAccess.live(GA: any, L: any)
 						at = spot + Vector3.new(0, 0.7, 0)
 					end
 				end)
-				local ok, r = pcall(Npcs.responder, "hunter", at, at + (at - base), GA.dress(def, m))
+				local ok, r = pcall(Npcs.responder, "hunter", at, at + (at - base), who.look, who.class)
 				if ok and r then
 					r.guard = true
-					sign(r, m, def)
+					Folk.sign(r, who)
 					table.insert(inc.responders, r)
 					pcall(Npcs.plant, r, at + (at - base), base.Y)
 				end
@@ -756,31 +742,18 @@ function GateAccess.live(GA: any, L: any)
 			return
 		end
 		inc._gaTagged = true
-		local name = inc.ownerShort or (if inc.owner == "player" then nil else "ASSOCIATION")
+		local name = inc.ownerShort or (if inc.owner == "player" then nil else "Association")
 		if not name then
 			return
 		end
 		for _, r in inc.raiders do
 			local model = r.model
-			local head = model and (model:FindFirstChild("Head") or model.PrimaryPart)
-			if head and not model:FindFirstChild("GuildTag") then
-				local bb = Instance.new("BillboardGui")
-				bb.Name = "GuildTag"
-				bb.Adornee = head :: any
-				bb.Size = UDim2.fromOffset(120, 18)
-				bb.StudsOffset = Vector3.new(0, 2.6, 0)
-				bb.MaxDistance = 120
-				bb.Parent = model
-				local t = Instance.new("TextLabel")
-				t.BackgroundTransparency = 1
-				t.Size = UDim2.fromScale(1, 1)
-				t.Font = Enum.Font.GothamBold
-				t.TextScaled = true
-				t.Text = string.upper(name)
-				t.TextColor3 = colorOf(inc.owner)
-				t.TextStrokeTransparency = 0.4
-				t.Parent = bb
+			if model and not r.folk then
+				model:SetAttribute("GuildLine", name)
 				model:SetAttribute("Guild", inc.owner)
+				pcall(function()
+					game:GetService("CollectionService"):AddTag(model, Folk.TAG)
+				end)
 			end
 		end
 	end
@@ -1374,6 +1347,7 @@ function GateAccess.live(GA: any, L: any)
 				post(inc)
 			end
 			hold(inc)
+			wake(inc)
 			record(inc)
 		end
 		-- banners of Gates that are gone

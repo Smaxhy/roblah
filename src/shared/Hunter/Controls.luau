@@ -31,7 +31,7 @@ Controls.ACTIONS = {
 	{ id = "shiftlock", name = "Shift lock", key = "LeftAlt", group = "Moving", hint = "Lock the mouse. You face where the camera looks." },
 	{ id = "block", name = "Block", key = "F", group = "Fighting", hint = "Hold to guard." },
 	{ id = "lock", name = "Lock on", key = "Tab", group = "Fighting", hint = "Keep the camera on one enemy." },
-	{ id = "potion", name = "Potion", key = "X", group = "Fighting" },
+	{ id = "potion", name = "Potion", key = "X", group = "Fighting", hint = "Drink one: some Health back, at once." },
 	-- (no key of its own: a string was read as "L L R" and L opened this in the middle of a fight. It
 	-- is in the city and fight menu; a player may still give it a key)
 	{ id = "strings", name = "Weapon strings", key = "", group = "Menus", hint = "What your weapon's left and right clicks can do. Also in the city and fight menu." },
@@ -52,7 +52,7 @@ Controls.ACTIONS = {
 	-- (the owner: "make it easier to equip bikes etc like a keybind H": Hunter/Rides)
 	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },
 	{ id = "fly", name = "Fly", key = "V", group = "Moving", hint = "Take off and land, once you can fly." },
-	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting" },
+	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting", hint = "Turn into it when its bar is full. S rank and up." },
 	-- (admins only: server/Admin decides who. Nobody else sees them, and they clash with nothing)
 	{ id = "mod", name = "Mod menu", key = "Backquote", group = "Menus", admin = true, hint = "Opens and closes it. F2 does too." },
 	{ id = "modAgain", name = "Mod menu: do it again", key = "Equals", group = "Menus", admin = true, hint = "The last thing you did there, once more." },

@@ -54,6 +54,7 @@ def design(*ids):
 
 def bossids(id):
     """the bosses a design is for: itself, or the same one at each Gate rank (tb_place_a, _b...)"""
+    id = id[5:] if id.startswith("boss_") else id  # (a boss whose id is a kind's too: Hunter/MonsterKit.forBoss)
     return [b for b in BOSSES if b == id or (b.startswith(id + "_") and len(b) == len(id) + 2)]
 
 

@@ -851,9 +851,9 @@ function HunterLive.install(S)
 				faster += b - 1
 			end
 			more += if PW.perk(session, "mana") then 0.1 else 0 -- (Deep Breath: Hunter/Milestones)
-			more += if Up then Up.body(session).pool - 1 else 0 -- (a class upgrade's deeper pool)
 			faster += WeaponBuffs.passive(buffOf(life)).manaRegen - 1 -- (a weapon whose buff brings MP back)
-			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) + 0.5))
+			-- (a class upgrade's deeper pool is on top of all of that: it pays for its dearer moves, Hunter/Ladder)
+			max = math.max(20, math.floor(max * (1 + Scaling.soft(more, 0.2, 0.7)) * (if Up then Up.body(session).pool else 1) + 0.5))
 			faster = if faster > 0 then Scaling.soft(faster, 0.3, 0.35) else faster
 		end
 		-- (slower while casting: server/HunterLive/Ways)
@@ -1443,19 +1443,29 @@ function HunterLive.install(S)
 		if inc.reliefAt and t >= inc.reliefAt and not inc.relief then
 			inc.relief = true
 			local n = math.clamp(2 + inc.rank, 3, 7)
+			-- (a guild's own Gate: its people come first, the Association fills up: GateAccess.relief)
+			local team, said = {}, nil
+			if GA and GA.relief then
+				team, said = GA.relief(inc, n)
+			end
 			for k = 1, n do
-				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos)
+				local who, class = team[k], NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1]
+				class = if who then who.class else class
+				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos, who and who.look, class)
+				if who then
+					pcall(GA.sign, r, who.m, who.def)
+				end
 				r.fighter = true
 				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
 				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
 				r.rank = inc.rank
-				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1])
+				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, class)
 				r.hum.MaxHealth = math.floor(NpcHuntersLib.ALLY_HP[math.clamp(inc.rank, 1, 6)] * ((cls and cls.hp) or 1))
 				r.hum.Health = r.hum.MaxHealth
 				r.model:SetAttribute("Rank", inc.rank)
 				table.insert(inc.responders, r)
 			end
-			stage(inc, "escalated", says(inc, "relief"))
+			stage(inc, "escalated", said or says(inc, "relief"))
 		end
 		if inc.broken then
 			local alive = 0

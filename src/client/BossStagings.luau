@@ -619,7 +619,8 @@ end
 S.wall = function(C)
 	local H, f, way = C.H, C.foot, -C.front
 	local far = math.clamp(C:room(f + UP * (H * 0.5), way, H * 3) - 0.4, H * 0.5, H * 3)
-	local at = f + way * far
+	-- (a little in front of the real one: whatever runs along that, a beam, a rail, is behind it)
+	local at = f + way * math.max(far - 1.5, H * 0.5)
 	local cf = CFrame.fromMatrix(at, way:Cross(UP), UP, -way)
 	local stone = rgb(74, 74, 84)
 	-- a skin of blocks over the wall, a dark hole behind them
@@ -665,7 +666,7 @@ S.wall = function(C)
 		-- (they open)
 		for i, e in eyes do
 			local k = clamp01((t - 1.42) / 0.12) * (if t < 2.02 then 1 else 0)
-			e.Size = V(H * 0.085, math.max(0.02, H * 0.034 * k), 0.1)
+			e.Size = V(H * 0.085, math.max(0.02, H * 0.034 * k), 0.2)
 			e.Transparency = if k < 0.05 then 1 else 0
 		end
 	end
@@ -688,7 +689,7 @@ S.wall = function(C)
 				end
 			end
 			for s = -1, 1, 2 do
-				local e = C:block(V(H * 0.085, 0.02, 0.1), cf * F(s * H * 0.085, H * 0.72, 0.15) * A(0, 0, s * 0.3), C.info.glow or C.hue, M.Neon)
+				local e = C:round(V(H * 0.085, 0.02, 0.2), cf * F(s * H * 0.085, H * 0.72, 0.15) * A(0, 0, s * 0.3), C.info.glow or C.hue, M.Neon)
 				if e then
 					table.insert(eyes, e)
 				end
@@ -1596,7 +1597,7 @@ S.mirror = function(C)
 		local a = ((i - 1) / (n - 1) - 0.5) * pi * 0.95
 		local p = f + (C.front * (1 - cos(a)) * 0.9 + C.side * sin(a)) * (H * 1.05) - C.front * (H * 0.1)
 		local cf = CFrame.lookAt(p, C:p(1.1, 0, 0))
-		local g = C:block(V(H * 0.52, h, 0.2), cf * F(0, h / 2, 0), rgb(120, 140, 172), M.Glass, nil, 0.3)
+		local g = C:block(V(H * 0.52, h, 0.2), cf * F(0, h / 2, 0), rgb(52, 58, 84), M.Glass, nil, 0.62)
 		C:block(V(H * 0.58, H * 0.05, 0.5), cf * F(0, h, 0), rgb(150, 124, 76), M.Metal)
 		C:block(V(H * 0.05, h, 0.5), cf * F(H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal)
 		C:block(V(H * 0.05, h, 0.5), cf * F(-H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal)
@@ -1604,7 +1605,7 @@ S.mirror = function(C)
 		C:block(V(H * 0.5, h * 0.98, 0.1), cf * F(0, h / 2, 0.2), C.hue:Lerp(rgb(8, 8, 14), 0.88), M.SmoothPlastic)
 		local eyes = {}
 		for s = -1, 1, 2 do
-			table.insert(eyes, C:block(V(H * 0.052, H * 0.02, 0.1), cf * F(s * H * 0.052, H * 0.8, -0.22) * A(0, 0, s * -0.3), C.info.glow or C.hue, M.Neon))
+			table.insert(eyes, C:round(V(H * 0.052, H * 0.022, 0.16), cf * F(s * H * 0.052, H * 0.8, -0.22) * A(0, 0, s * -0.3), C.info.glow or C.hue, M.Neon))
 		end
 		panes[i] = { g = g, cf = cf, eyes = eyes, real = i == math.ceil(n / 2) }
 	end
