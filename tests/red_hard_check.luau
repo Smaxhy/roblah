@@ -563,7 +563,7 @@ do
 			end
 		end
 	end
-	check(#bad == 0, "a harder difficulty never has the softer blow", bad)
+	check(#bad == 0, "a harder difficulty never has the softer blow" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else ""))
 end
 print("how one of them feels, to a typical Hunter of the reading (a crew of four)")
 for read = 1, 6 do

@@ -385,7 +385,7 @@ local function run(rank: number, class: string): any
 			local near = L.near or L.center
 			local inside = D.insideRoom(L, at)
 			goal = if inside then L.center else near
-			if not inside and flat(near - at).Magnitude < 8 then
+			if not inside and flat(near - at).Magnitude < 8 and math.abs(at.Y - 3 - (L.floorY or at.Y - 3)) < 3.5 then
 				goal = L.center
 			elseif not inside and inst.at > 1 then
 				-- (straight through the doorway, not slantwise past the stairs behind it: to the way out of the hall it
@@ -395,7 +395,7 @@ local function run(rank: number, class: string): any
 				local far = (last.center - near):Dot(n) - (if n.X ~= 0 then last.size.X else last.size.Y) / 2 + 7
 				local along = (at - near):Dot(n)
 				local side = flat(at - near) - n * along
-				if D.insideRoom(last, at) and far > 0 and (along > far + 1.5 or side.Magnitude > 3) then
+				if D.insideRoom(last, at) and far > 0 and flat(last.center - L.center).Magnitude > 40 and (along > far + 1.5 or side.Magnitude > 3) then
 					goal = near + n * far
 				end
 			end
@@ -415,9 +415,10 @@ local function run(rank: number, class: string): any
 		end
 		if goal then
 			local d = flat(goal - at)
-			if d.Magnitude > 0.5 then
+			local up = d.Magnitude < 3 and math.abs(at.Y - 3 - (room.layout.floorY or at.Y - 3)) > 3.5
+			if d.Magnitude > 0.5 or up then
 				local step = math.min(d.Magnitude, speed * dt)
-				local x, z = at.X + d.Unit.X * step, at.Z + d.Unit.Z * step
+				local x, z = at.X + (if step > 0.01 then d.Unit.X * step else 0), at.Z + (if step > 0.01 then d.Unit.Z * step else 0)
 				-- (over the floors that are there, down the stairs: the next hall's own height while still in this one is
 				-- under the ground, and it was put back up for ever. Where it stands at its goal and the hall is a storey
 				-- away, it takes the ramp in one step: whether that can be walked, dungeon_floor_check says)
@@ -577,7 +578,7 @@ if what == "layouts" then
 			lost ..= if r and r.lost then string.format("; hall %d (%s): %s", i, tostring(r.what), r.lost) elseif r and r.told then string.format("; hall %d (%s): %s", i, tostring(r.what), r.told) else ""
 		end
 		check(not o.stuck and o.won and T.kind == kinds[k] and #o.bad == 0, string.format("%s, %s %s: %d halls in %d s, %d chests%s%s%s", tostring(T.kind), LETTER[rank], pick.id, o.rooms, o.total, o.chests,
-			if o.stuck then ", STUCK in hall " .. o.stuck .. lost elseif not o.won then ", not won" else "", if #o.bad > 0 then ": " else "", table.concat(o.bad or {}, "; ")))
+			(if o.stuck then ", STUCK in hall " .. o.stuck elseif not o.won then ", not won" else "") .. lost, if #o.bad > 0 then ": " else "", table.concat(o.bad or {}, "; ")))
 	end
 	print(if fails == 0 then "\nplay_pace_check layouts: all ok" else string.format("\nplay_pace_check layouts: %d FAILED", fails))
 	process.exit(if fails == 0 then 0 else 1)
