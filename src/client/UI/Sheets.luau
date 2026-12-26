@@ -283,7 +283,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.accentLo,
+		ScrollBarImageColor3 = C.strokeHi,
 		ZIndex = 2,
 		Parent = panel,
 	}, {

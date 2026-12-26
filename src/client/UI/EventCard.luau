@@ -1716,7 +1716,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			ScrollBarThickness = 3,
-			ScrollBarImageColor3 = C.accent,
+			ScrollBarImageColor3 = C.strokeHi,
 			ZIndex = card.ZIndex,
 			Parent = host,
 		}, {

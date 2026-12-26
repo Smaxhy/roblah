@@ -484,18 +484,18 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	Kit.close(header, NpcProfile.close, Z)
 
 	-- left: them
-	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 68 else 76), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
+	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 82 else 76), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
 	-- right: what you know
 	local body = make("ScrollingFrame", {
 		Name = "Body",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = if narrow then UDim2.fromOffset(M, 206) else UDim2.fromOffset(310, 76),
-		Size = if narrow then UDim2.new(1, -M * 2, 1, -216) else UDim2.new(1, -330, 1, -96),
+		Position = if narrow then UDim2.fromOffset(M, 220) else UDim2.fromOffset(310, 76),
+		Size = if narrow then UDim2.new(1, -M * 2, 1, -230) else UDim2.new(1, -330, 1, -96),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 5,
-		ScrollBarImageColor3 = C.mana,
+		ScrollBarImageColor3 = C.strokeHi,
 		ZIndex = Z,
 	}, frame)
 	Kit.list(body, 10)
