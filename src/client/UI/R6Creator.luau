@@ -50,14 +50,15 @@ end)
 local Creator: any = {}
 Creator.onSaved = nil :: ((any) -> ())?
 local open: Frame? = nil
+local ground: any = nil -- (the dark behind it; a press on it does nothing: a look not saved would be gone)
 local conns: { any } = {}
 
 -- (the interface's own colours, docs/GUI.md: graphite, silver, and the class's one accent, which
 -- can change between two openings, so they are read again each time: skin)
-local ACCENT, ACCENT_DEEP, CARD_HI = C.accent, C.accentLo, C.panelHi
+local ACCENT, CARD_HI = C.accent, C.panelHi
 local INK, CARD, GOLDISH = C.shade, C.panelHi, C.money or C.gold
 local function skin()
-	ACCENT, ACCENT_DEEP = C.accent, C.accentLo
+	ACCENT = C.accent
 	INK, CARD, CARD_HI = C.shade, C.panelHi, C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08)
 end
 
@@ -72,7 +73,7 @@ local function make(className: string, props: any, parent: Instance?): any
 	return inst
 end
 local function corner(inst: Instance, r: number?)
-	make("UICorner", { CornerRadius = if r and r >= 100 then UDim.new(1, 0) else UDim.new(0, r or 6) }, inst)
+	make("UICorner", { CornerRadius = if r and r >= 100 then UDim.new(1, 0) else Theme.round(Theme.snapRadius(r or 8)) }, inst)
 end
 local function stroke(inst: Instance, color: Color3, t: number?, thick: number?)
 	make("UIStroke", { Color = color, Transparency = t or 0, Thickness = thick or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
@@ -111,6 +112,10 @@ function Creator.close()
 	-- (whoever held it may have gone already)
 	local was = open
 	open = nil
+	if ground then
+		pcall(ground.Destroy, ground)
+		ground = nil
+	end
 	if was then
 		pcall(was.Destroy, was)
 	end
@@ -214,20 +219,26 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		narrow = w > 1 and w < 700
 	end)
 	local M = if narrow then 10 else 18
+	ground = Kit.scrim(gui, 29)
+	Kit.tween(ground, 0.18, { BackgroundTransparency = Kit.back() })
 	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else Kit.MIDDLE, Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.88), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(1240, 800) }, frame)
-	corner(frame, 10)
-	stroke(frame, C.strokeHi, 0.72, 1)
+	-- (the plate, the place at its head and the X of every other window)
+	Kit.pane(frame)
+	Kit.headScene(frame, "Wardrobe", if narrow then 40 else 66, 0)
+	Kit.closeButton(frame, function()
+		Creator.close()
+	end, 6).Position = if narrow then UDim2.new(1, -2, 0, 0) else UDim2.new(1, -10, 0, 10)
 	open = frame
 	-- (one window at a time, and Backspace knows it: it used to stay up over whatever came next)
-	;(require(script.Parent:WaitForChild("Layers")) :: any).open(frame, { kind = "full", close = Creator.close })
-	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "Wardrobe", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.title, TextSize = if narrow then 22 else 28 }, frame)
+	;(require(script.Parent:WaitForChild("Layers")) :: any).open(frame, { kind = "full", scrim = ground, close = Creator.close })
+	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 12), Size = UDim2.new(0.5, 0, 0, 26), BackgroundTransparency = 1, Text = "Wardrobe", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.title, TextSize = 22 }, frame)
 	if not narrow then
-		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
+		make("TextLabel", { Position = UDim2.fromOffset(18, 39), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
 	end
-	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 8 else 16), Size = UDim2.fromOffset(0, if narrow then 24 else 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = if narrow then 12 else 14 }, frame)
+	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if narrow then -44 else -62, 0, if narrow then 8 else 12), Size = UDim2.fromOffset(0, if narrow then 24 else 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = if narrow then 12 else 14 }, frame)
 	-- your Mana (what BUY pays with)
-	local manaChip = make("TextLabel", { Name = "Mana", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 36 else 50), Size = UDim2.fromOffset(0, if narrow then 18 else 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 12 else 13 }, frame)
+	local manaChip = make("TextLabel", { Name = "Mana", AnchorPoint = Vector2.new(1, 0), ZIndex = 4, Position = UDim2.new(1, if narrow then -M - 10 else -62, 0, if narrow then 78 else 38), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 12 else 13 }, frame)
 
 	-- ── the stage ──
 	local LEFT = 0.5
@@ -270,11 +281,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		table.insert(motes, make("Part", { Name = "AuraMote", Anchored = true, Shape = Enum.PartType.Ball, Size = Vector3.one * 0.22, CFrame = CFrame.new(0, -5, 0), Color = ACCENT, Material = Enum.Material.Neon, Transparency = 1 }, worldModel))
 	end
 	local auraRank, auraColor = 0, ACCENT
-	local hint = make("TextLabel", { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16), BackgroundTransparency = 1, Text = "Drag to turn. Scroll or pinch to zoom", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, TextTransparency = 0.2, FontFace = F.displayMed, TextSize = 12 }, stage)
+	local hint = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.new(0.38, 0, 0, 16), BackgroundTransparency = 1, Text = "Drag to turn, scroll to zoom", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.sub, TextTransparency = 0.2, FontFace = F.displayMed, TextSize = 12 }, stage)
 	local _ = hint
-	-- (its name under the ranks, in the corner: at the foot it stood across the dais)
-	local outfitName = make("TextLabel", { Name = "OutfitName", Position = UDim2.fromOffset(12, 56), Size = UDim2.new(0.6, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 22, TextStrokeTransparency = 0.6 }, stage)
-	local outfitSub = make("TextLabel", { Name = "OutfitSub", Position = UDim2.fromOffset(12, 77), Size = UDim2.new(0.5, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, stage)
+	-- (its name in the corner, the ranks under it: at the foot it stood across the dais)
+	local outfitName = make("TextLabel", { Name = "OutfitName", Position = UDim2.fromOffset(12, 9), Size = UDim2.new(0.58, 0, 0, 22), TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 22, TextStrokeTransparency = 0.6 }, stage)
+	local outfitSub = make("TextLabel", { Name = "OutfitSub", Position = UDim2.fromOffset(12, 31), Size = UDim2.new(0.5, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, stage)
 	-- the camera's controls
 	local camBar = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(0, if narrow then 28 else 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, stage)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center }, camBar)
@@ -284,7 +295,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local focus = "body"
 	local dragging, lastX, lastTouch, pinchBase = false, 0, 0, 1
 	local function camButton(text: string, onClick: () -> ())
-		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 2 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
+		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 3 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
 		corner(b, 12)
 		stroke(b, C.stroke, 0.3)
 		b.Activated:Connect(function()
@@ -313,7 +324,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		angleGoal = math.rad(20) + math.floor(angleGoal / (2 * math.pi)) * 2 * math.pi
 	end)
 	-- (along the top of the stage: preview a rank's presence, hold the stance)
-	local rankBar = make("Frame", { Name = "RankBar", Position = UDim2.fromOffset(10, 28), Size = UDim2.new(1, -20, 0, 26), BackgroundTransparency = 1 }, stage)
+	local rankBar = make("Frame", { Name = "RankBar", Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 26), BackgroundTransparency = 1 }, stage)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, rankBar)
 	local rankButtons: { [number]: TextButton } = {}
 	local toggles: { [string]: TextButton } = {}
@@ -330,13 +341,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 		for key, b in toggles do
 			local on = key == "pose" and posing
-			b.BackgroundColor3 = if on then ACCENT_DEEP else CARD
+			b.BackgroundColor3 = if on then ACCENT:Lerp(C.panel, 0.6) else CARD
 		end
 	end
 	make("TextLabel", { LayoutOrder = 0, Size = UDim2.fromOffset(if narrow then 36 else 44, 22), BackgroundTransparency = 1, Text = "RANK", TextColor3 = C.sub, FontFace = F.displayMed, TextSize = 12 }, rankBar)
 	for i, letter in { "E", "D", "C", "B", "A", "S" } do
 		local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(if narrow then 24 else 26, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = letter, TextColor3 = C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, rankBar)
-		corner(b, 100)
+		corner(b, 5)
 		rankButtons[i] = b
 		b.Activated:Connect(function()
 			previewRank = if previewRank == i then nil else i
@@ -346,7 +357,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	for k, t in { { "pose", "STANCE" } } do
 		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 12, AutoButtonColor = true }, rankBar)
-		corner(b, 100)
+		corner(b, 5)
 		stroke(b, C.stroke, 0.3)
 		toggles[t[1]] = b
 		b.Activated:Connect(function()
@@ -361,6 +372,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		outfitName.Visible = roomy
 		outfitSub.Visible = roomy
 		hint.Visible = roomy
+		rankBar.Position = UDim2.fromOffset(10, if roomy then 54 else 8)
 		angle += (angleGoal - angle) * (1-math.exp(-dt*10))
 		zoom += (zoomGoal - zoom) * (1-math.exp(-dt*8))
 		local target = if focus == "face" then Vector3.new(0, 4.6, 0) else Vector3.new(0, 2.55, 0)
@@ -529,13 +541,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- (six tabs are wider than the room: the end with more past it fades, with an arrow; the
 	-- panel's own shading at the strip's height is what it fades into)
 	if okKit and Kit.rowHint then
-		Kit.rowHint(tabs, C.panel:Lerp(Color3.new(0, 0, 0), if narrow then 0.12 else 0.03))
+		Kit.rowHint(tabs, C.panel)
 	end
-	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - (BAR_H + 34)) else UDim2.new(1 - LEFT, -18, 1, -174), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
-	corner(panel, 10)
-	stroke(panel, C.stroke, 0.2)
+	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - (BAR_H + 34)) else UDim2.new(1 - LEFT, -18, 1, -174), BackgroundTransparency = 1 }, frame)
 	local body = make("ScrollingFrame", { Name = "Options", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.strokeHi, BorderSizePixel = 0 }, panel)
-	pad(body, 12, 10, 14, 14)
+	pad(body, 4, 10, 14, 18)
+	Kit.foot(body)
 	make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, body)
 
 	local status: TextLabel
@@ -629,7 +640,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local function chip(parent: Instance, text: string, on: boolean, color: Color3?, onClick: () -> (), order: number?)
 		-- (a label longer than its cell, HAIR JEWELS 0/1 or ASSOCIATION on a phone, gives a point or
 		-- two of size instead of running past the pill's ends)
-		local b = make("TextButton", { LayoutOrder = order or 0, BackgroundColor3 = if on then (color or ACCENT_DEEP):Lerp(Color3.new(0, 0, 0), 0.15) else CARD, Text = string.upper(text), TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = F.display, TextSize = 13, TextScaled = true, AutoButtonColor = true }, parent)
+		local b = make("TextButton", { LayoutOrder = order or 0, BackgroundColor3 = if on then (color or ACCENT):Lerp(C.panel, 0.68) else CARD, Text = string.upper(text), TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = F.display, TextSize = 13, TextScaled = true, AutoButtonColor = true }, parent)
 		make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, b)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, b)
 		corner(b, 8)
@@ -637,14 +648,17 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		b.Activated:Connect(onClick)
 		return b
 	end
-	local function grid(parent: Instance, order: number, cell: UDim2, gap: number?): Frame
+	-- (`count`: how many there will be, so none is left alone on the last row)
+	local function grid(parent: Instance, order: number, cell: UDim2, gap: number?, count: number?): Frame
 		if narrow and cell.X.Scale == 0 and cell.X.Offset >= 100 then
 			-- (a narrow screen: chips three across, cards and options two across)
 			local n = if cell.X.Offset < 150 then 3 else 2
+			n = if count then Kit.inRow(count, n) else n
 			cell = UDim2.new(1 / n, -(gap or 6), 0, cell.Y.Offset)
 		elseif cell.X.Scale == 0 and cell.X.Offset >= 100 then
 			-- (a wide one: as many as fit, and together they fill the column)
 			local n = math.max(1, math.floor(580 / (cell.X.Offset + (gap or 6))))
+			n = if count then Kit.inRow(count, n) else n
 			cell = UDim2.new(1 / n, -(gap or 6), 0, cell.Y.Offset)
 		end
 		local g = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, parent)
@@ -666,7 +680,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local function option(parent: Instance, i: number, o: any, field: string)
 		local on = Looks.wearing(look, field, o.id)
 		local shut = locked(field, o.id)
-		local b = make("TextButton", { Name = "Option", LayoutOrder = i, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = "", AutoButtonColor = true }, parent)
+		local b = make("TextButton", { Name = "Option", LayoutOrder = i, BackgroundColor3 = if on then ACCENT:Lerp(C.panel, 0.68) else CARD, Text = "", AutoButtonColor = true }, parent)
 		b:SetAttribute("Field", field)
 		b:SetAttribute("Option", tostring(o.id))
 		b:SetAttribute("Locked", shut)
@@ -786,7 +800,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 		-- the slots: what each holds, how many are on
 		header(body, "Slot", 2, "where it's worn")
-		local slots = grid(body, 3, UDim2.fromOffset(if narrow then 104 else 112, 30), 6)
+		local slots = grid(body, 3, UDim2.fromOffset(104, 30), 6, #Accessories.SLOTS + 1)
 		chip(slots, "All", accSlot == nil, nil, function()
 			accSlot = nil
 			renderTab()
@@ -802,7 +816,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 		-- whose: a class's pieces, or every class's
 		header(body, "Made for", 4, nil)
-		local shelves = grid(body, 5, UDim2.fromOffset(104, 28), 6)
+		local shelves = grid(body, 5, UDim2.fromOffset(104, 30), 6, #Accessories.CLASSES + 1)
 		chip(shelves, "Every class", accClass == "all", nil, function()
 			accClass = "all"
 			renderTab()
@@ -845,7 +859,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -5), Size = UDim2.new(1, -PIC - 18, 0, 13), BackgroundTransparency = 1, Text = "LOCKED · " .. Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 2 }, b)
 			end
 			local badge = make("TextLabel", { Name = "Grade", ZIndex = 4, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = rankColor(a.grade):Lerp(Color3.new(0, 0, 0), 0.45), Text = a.grade, TextColor3 = rankColor(a.grade):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 14 }, b)
-			corner(badge, 100)
+			corner(badge, 5)
 			-- (the piece itself, its grade in the corner)
 			local box = make("Frame", { Name = "PictureBox", Active = false, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(0, PIC, 1, -8), BackgroundColor3 = C.panelHi:Lerp(Color3.new(1, 1, 1), 0.3), BorderSizePixel = 0, ClipsDescendants = true }, b)
 			corner(box, 6)
@@ -909,7 +923,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 						corner(b, 8)
 						stroke(b, C.stroke, if mine then 0.2 else 0.75, 1)
 						local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), Text = letter, TextColor3 = rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 14 }, b)
-						corner(badge, 100)
+						corner(badge, 5)
 						-- (a long name gives a point or two of size on a phone)
 						local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
 						make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, setName)
@@ -955,7 +969,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				corner(b, 8)
 				stroke(b, if held and crownOn then hue else C.stroke, if mine then 0.2 else 0.75, if held and crownOn then 2 else 1)
 				local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = hue:Lerp(Color3.new(0, 0, 0), 0.6), Text = "M", TextColor3 = hue, FontFace = F.uiBold, TextSize = 13 }, b)
-				corner(badge, 100)
+				corner(badge, 5)
 				local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if mine then C.text else C.sub, FontFace = F.uiBold, TextSize = 13, TextScaled = true }, b)
 				make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, setName)
 				local say = if held and crownOn then "You wear it. Tap for your own clothes." elseif held then "Yours. Tap to wear your crown." elseif mine then "Yours. Tap to wear it as clothes." else "Become the " .. set.name .. " to get it."
@@ -1035,36 +1049,28 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	-- ── the buttons along the bottom ──
 	local bar = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, if narrow then -8 else -12), Size = if narrow then UDim2.new(1, -M * 2, 0, BAR_H) else UDim2.new(1, -36, 0, BAR_H), BackgroundTransparency = 1 }, frame)
 	if narrow then
-		-- (one row of four, and what just happened in a line above it)
-		make("UIGridLayout", { CellSize = UDim2.new(1 / 4, -6, 0, BAR_H), CellPadding = UDim2.fromOffset(8, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
+		-- (one row of three, and what just happened in a line above it)
+		make("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, BAR_H), CellPadding = UDim2.fromOffset(8, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
 		status = make("TextLabel", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -(BAR_H + 14)), Size = UDim2.new(1, -M * 2, 0, 16), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, frame)
 	else
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
-		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -500, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
+		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -390, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
 	end
-	local function button(order: number, text: string, color: Color3, w: number, onClick: () -> ())
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, BAR_H), BackgroundColor3 = color, Text = text, TextColor3 = if color == ACCENT then C.onAccent else C.text, FontFace = F.display, TextSize = if narrow then 13 else 14, TextScaled = narrow, AutoButtonColor = true }, bar)
-		if narrow then
-			-- (a quarter of a phone: a long word steps down a size rather than touch the edges)
-			make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, b)
-			make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, b)
-		end
-		corner(b, 8)
-		b.Activated:Connect(onClick)
-		return b
+	local function button(order: number, text: string, style: string, w: number, onClick: () -> ())
+		return (Kit.button({ name = text, text = text, style = style, plain = true, font = F.display, size = UDim2.fromOffset(w, BAR_H), textSize = 14, order = order, zIndex = 2, parent = bar, onClick = onClick }))
 	end
-	button(2, "UNDO", C.panelHi, 80, function()
+	button(2, "UNDO", "secondary", 90, function()
 		local prev = table.remove(history)
 		if prev then
 			setLook(prev)
 			status.Text = "Undone."
 		end
 	end)
-	button(3, "RANDOM", C.panelHi, 110, function()
+	button(3, "RANDOM", "secondary", 110, function()
 		surprise()
 		status.Text = "A whole new Hunter, face and all."
 	end)
-	button(4, "SAVE", ACCENT, 110, function()
+	button(4, "SAVE", "primary", 150, function()
 		if not loaded then
 			-- (saving now would put a stranger's look over yours)
 			status.Text = "Still getting your look. One moment."
@@ -1090,7 +1096,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			status.Text = "Couldn't save. Try again."
 		end
 	end)
-	button(5, "CLOSE", C.panelHi, 90, Creator.close)
 	local _ = savedLook
 
 	-- ── BUY: the locked piece just tried on, with its price (Mana, or this life's won) ──

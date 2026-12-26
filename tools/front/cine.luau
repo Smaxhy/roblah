@@ -23,6 +23,7 @@ for _, a in process.args do
 end
 local OUT, SCENE = args[1], args[2] or "gateCleared"
 local BEAT, WAY, CROWN = nil, nil, nil
+local ARM = process.env.ARM -- (a class: what you hold in the scenes about you)
 if string.find(SCENE, "@") then
 	local a, b = string.match(SCENE, "^(.-)@(.+)$")
 	local q = string.split(b, ":")
@@ -98,7 +99,13 @@ local function street(): any
 	end
 	return { rooms = { {}, { center = V(0, 0, 0), bossSpot = CF.new(0, 0, 0), entry = V(0, 0, 100), size = V(400, 1, 400), height = 300 } } }
 end
-local layout = if WORLD then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+-- (the door that shuts: the room it really shuts on, under a Double Dungeon's first hall)
+local double = nil
+if SCENE == "doorCloses" then
+	local theme = DB.themeFor({ boss = id })
+	double = DB.build({ kind = "double", theme = theme, rank = 3, seed = 5, origin = V(0, 0, 0), parent = place, stages = DB.plan({ kind = "double", rank = 3, seed = 5, stages = { { kind = "halls" }, { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = id } } }) })
+end
+local layout = if double then double elseif WORLD then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
 local room = layout.rooms[2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
@@ -106,6 +113,9 @@ local spot = room.bossSpot or CF.new(room.center)
 spot = if typeof(spot) == "CFrame" then spot.Position else spot
 local toDoor = room.entry or room.center
 toDoor = if typeof(toDoor) == "CFrame" then toDoor.Position else toDoor
+if double and room.near then
+	toDoor = room.near
+end
 local way = V(toDoor.X - spot.X, 0, toDoor.Z - spot.Z)
 way = if way.Magnitude > 1 then way.Unit else V(0, 0, 1)
 local actors = {}
@@ -184,7 +194,7 @@ if bossy then
 	end
 	away = 14 + scene.tall * 1.1
 end
-local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "staff", healer = "staff", tanker = "shield", ranger = "longbow", fighter = "greatsword" })[WAY or ""] or "katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
+local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "deep_gate_staff", healer = "sage_staff", tanker = "tower_shield", ranger = "sunfire_longbow", fighter = "dragonkin_fang" })[WAY or ARM or ""] or "moonlit_katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
 local stand = V(spot.X, floor, spot.Z) + way * away
 me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
 table.insert(actors, me)
@@ -206,7 +216,7 @@ if not hum then
 	hum = roblox.Instance.new("Humanoid")
 	hum.Parent = me.model
 end
-hum.Health = 100
+hum.Health = if process.env.DOWN then 0 else 100 -- (DOWN=1: you are down)
 local player = env.services.Players.LocalPlayer
 player.Character = me.model
 env.services.Players.GetPlayers = function()
@@ -354,6 +364,19 @@ for _, m in moments do
 		break
 	end
 	n += 1
+	-- (a set with a light of its own: client/WorldLight writes it while you walk; nobody walks here)
+	local set = env.load("WorldLight").sceneMood()
+	if set then
+		mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient, mood.ExposureCompensation = set.clock, set.brightness, set.ambient, set.outdoor, set.exposure
+		if not mood:FindFirstChildOfClass("Atmosphere") then
+			roblox.Instance.new("Atmosphere").Parent = mood
+		end
+		for _, c in mood:GetChildren() do
+			if c:IsA("Atmosphere") then
+				c.Density, c.Haze, c.Color = set.air.density, set.air.haze, set.air.color
+			end
+		end
+	end
 	local name = string.format("%s_%d", LABEL, n)
 	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = 640, h = 360 })
 	Dump.gui(env, string.format("%s/%s.gui.json", OUT, name), name)

@@ -50,7 +50,7 @@ if table.find(process.args, "creator") then
 	local function unwrap(v)
 		return REAL[v] or v
 	end
-	local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, MouseButton1Down = true, InputBegan = true, InputChanged = true, InputEnded = true, MouseWheelForward = true, MouseWheelBackward = true, Changed = true }
+	local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, SelectionGained = true, SelectionLost = true, InputEnded = true, Destroying = true, InputBegan = true, InputChanged = true, InputEnded = true, MouseWheelForward = true, MouseWheelBackward = true, Changed = true }
 	local function wrap(real)
 		local proxy = {}
 		REAL[proxy] = real

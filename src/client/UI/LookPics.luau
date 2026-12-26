@@ -427,8 +427,8 @@ function LookPics.tile(b: GuiObject, field: string, id: any, look: () -> any, sa
 	Kit.new("TextLabel", {
 		Name = "OptionName",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 3, 1, -2),
-		Size = UDim2.new(1, -6, 0, LookPics.NAME_H - 1),
+		Position = UDim2.new(0, 8, 1, -2), -- (clear of the class's stripe down its left side)
+		Size = UDim2.new(1, -13, 0, LookPics.NAME_H - 1),
 		BackgroundTransparency = 1,
 		Text = say.name,
 		TextWrapped = true,

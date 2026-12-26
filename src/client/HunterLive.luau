@@ -648,6 +648,13 @@ function HunterLive.start(opts: any?)
 				h:setAgain(d.slot, d.left or 0, d.word, d.hold == true)
 			end
 			return
+		elseif kind == "againShow" then
+			-- (what has gathered in it meanwhile: a gauge, dots, another word)
+			local h = HunterLive.hud
+			if h and h.showAgain then
+				h:showAgain(d.slot, d)
+			end
+			return
 		elseif kind == "playMove" then
 			(require(script.Parent.PlayFx) :: any).move(d)
 			return

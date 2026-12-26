@@ -1008,6 +1008,21 @@ local STATES = {
 		end,
 	},
 	{
+		name = "creator-class-picked",
+		note = "A class picked: what it lives by, its first moves, the Monarchs it can become.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Sin_mage"), "no Mage card")
+			h.wait(0.6)
+			h.assert(h.has("ClassGlance") and h.has("Crowns"), "the picked class doesn't say what it is")
+			h.quiet()
+		end,
+		after = function(h)
+			h.press("Sin_mage")
+			h.wait(0.3)
+		end,
+	},
+	{
 		name = "creator-clothes",
 		note = "The creator's clothes step: a top, bottoms and shoes, each with its colour row (BitLeveling).",
 		pack = "BitLeveling",

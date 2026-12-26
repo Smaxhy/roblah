@@ -9,6 +9,8 @@
 	tools/blender/dump_layout.luau's own: before and after pictures line up).
 		lune run tools/blender/world_layout.luau                 -> tools/blender/out/world_layout.json
 		lune run tools/blender/world_layout.luau -- sizes         the sizes each role is built at, printed
+		lune run tools/blender/world_layout.luau -- pieces OUT    every mesh of the world kit, and the size it is
+		                                                          most often laid at (tools/blender/fit_props.py)
 	Also: per role, how many parts play it and the sizes they come in (the meshes are modelled
 	at those sizes: tools/blender/world.py REF).
 ]]
@@ -99,10 +101,21 @@ end
 
 -- every role's sizes (as its mesh sees them: a quarter WorldTurn swaps X and Z)
 local census: { [string]: any } = {}
+local WorldKit = Loader.require(shared.Hunter.WorldKit)
+local piecesTo = table.find(process.args, "pieces")
+local pieces: any = if piecesTo then {} else nil
 local function note(p)
 	local role = p:GetAttribute("WorldRole")
 	if type(role) ~= "string" then
 		return
+	end
+	for _, piece in pieces and WorldKit.pieces(p) or {} do
+		local _, size = WorldKit.frameOf(p)
+		local z = V3.new(size.X * piece.s.X, size.Y * piece.s.Y, size.Z * piece.s.Z)
+		local have = pieces[piece.mesh] or { count = 0, sizes = {} }
+		pieces[piece.mesh] = have
+		have.count += 1
+		table.insert(have.sizes, { z.X, z.Y, z.Z })
 	end
 	local s = p.Size
 	local turn = p:GetAttribute("WorldTurn")
@@ -367,6 +380,19 @@ for role, c in census do
 	end
 	table.sort(shapes)
 	roles[role] = { count = c.count, sizes = { table.unpack(list, 1, math.min(#list, 24)) }, kinds = #list, shapes = shapes }
+end
+
+if piecesTo then
+	-- (the middle one by how big it is)
+	local out = {}
+	for name, c in pieces do
+		table.sort(c.sizes, function(a, b)
+			return a[1] * a[2] * a[3] < b[1] * b[2] * b[3]
+		end)
+		out[name] = { count = c.count, size = c.sizes[(#c.sizes + 1) // 2] }
+	end
+	fs.writeFile(process.args[piecesTo + 1], serde.encode("json", out))
+	return
 end
 
 if table.find(process.args, "sizes") then

@@ -39,24 +39,6 @@ local function heading(parent: Instance, text: string, order: number, right: str
 	return h
 end
 
--- SO MANY IN A ROW, up to `most`, that none is left alone on the last one beside a hole
-local function inRow(n: number, most: number): number
-	if n <= most then
-		return math.max(2, n)
-	end
-	for p = most, 2, -1 do
-		if n % p == 0 then
-			return p
-		end
-	end
-	for p = most, 2, -1 do
-		if n % p ~= 1 then
-			return p
-		end
-	end
-	return most
-end
-
 -- a small tag: HOST, YOU, READY
 local function tag(parent: Instance, text: string, color: Color3, order: number)
 	return new("TextLabel", {
@@ -241,7 +223,7 @@ end
 -- options = { { id, title, sub, tip, color, locked } }; `current` is the id that's on (nil = the
 -- first option, when that one's id is nil)
 local function picker(ctx, parent: Instance, order: number, spec)
-	local perRow = inRow(#spec.options, math.max(2, spec.perRow or 3))
+	local perRow = math.max(2, Kit.inRow(#spec.options, math.max(2, spec.perRow or 3)))
 	local cellH = spec.cellH or 46
 	-- (rows of cells rather than a fixed grid: a long name wraps onto a second line and its row
 	-- grows to fit, every cell in the row kept the same height)
