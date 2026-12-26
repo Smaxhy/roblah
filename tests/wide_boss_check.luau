@@ -144,6 +144,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 		end
 	end
 	-- (how far a spot is from a solid that stands between two heights)
+	local hit = nil
 	local function near(x: number, z: number, lo: number, hi: number, r: number): boolean
 		for _, q in grid[math.floor(x / 16) * 4096 + math.floor(z / 16)] or {} do
 			if q.y1 > lo and q.y0 < hi then
@@ -152,6 +153,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 					local l = q.cf:PointToObjectSpace(V3.new(x, floor + math.clamp((lo + hi) / 2, q.y0, q.y1), z))
 					local ax, ay, az = math.max(0, math.abs(l.X) - q.h.X), math.max(0, math.abs(l.Y) - q.h.Y), math.max(0, math.abs(l.Z) - q.h.Z)
 					if ax * ax + ay * ay + az * az < r * r then
+						hit = q
 						return true
 					end
 				end
@@ -240,7 +242,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 		return yours[id] == true
 	end)
 	local all, safe, pinned, tried = 0, {}, {}, 0
-	local walls = 0
+	local walls, into = 0, {}
 	local wall, turned = {}, 0 -- (where its body hangs into a wall or a pillar as it faces you)
 	for id in walk do
 		all += 1
@@ -277,13 +279,17 @@ local function look(room: any, model: any, B: any, spot: any): any
 			for _, side in { -1, 1 } do
 				for _, f in { 0.55, 1 } do
 					for _, b in { -1, 0 } do
-						local hx, hz = math.max(0, B.s.X / 2 - 2.5) * side * f, math.max(0, B.s.Z / 2 - 2.5) * b
+						-- (its back corners are rounded off: a body is no box, and a slime is a ball)
+						local o = if b ~= 0 and f == 1 then 0.75 else 1
+						local hx, hz = math.max(0, B.s.X / 2 - 2.5) * side * f * o, math.max(0, B.s.Z / 2 - 2.5) * b * o
 						deep = deep or near(cx - d.Z * hx + d.X * hz, cz + d.X * hx + d.Z * hz, B.hip + 2, B.hip + math.min(B.s.Y, 22), 0.05)
 					end
 				end
 			end
 			if deep then
 				table.insert(wall, { x, z, cx, cz })
+				local n = string.format("%s %dx%dx%d", hit.name, hit.h.X * 2, hit.h.Y * 2, hit.h.Z * 2)
+				into[n] = (into[n] or 0) + 1
 				-- (which: a wall of the room, or something that stands in it)
 				if math.abs(cx - c.X) > W / 2 - math.max(B.s.X, B.s.Z) / 2 or math.abs(cz - c.Z) > D / 2 - math.max(B.s.X, B.s.Z) / 2 then
 					walls += 1
@@ -313,7 +319,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 			end
 		end
 	end
-	return { born = born, all = all, safe = safe, pinned = pinned, tried = tried, way = #stands > 0, wall = wall, turned = turned, walls = walls }
+	return { born = born, all = all, safe = safe, pinned = pinned, tried = tried, way = #stands > 0, wall = wall, turned = turned, walls = walls, into = into }
 end
 
 local inWall, noWay, far, shut, hang, n, worst, worstHang, worstWall = {}, {}, {}, {}, {}, 0, { 0, "" }, { 0, "" }, { 0, "" }
@@ -361,7 +367,7 @@ local function visit(theme: string, rank: number, boss: string)
 		if into > worstWall[1] then
 			worstWall = { into, tag }
 		end
-		if over > 0.12 or into > 0.02 then
+		if over > 0.15 or into > 0.02 then
 			table.insert(hang, string.format("%s %.0f%% e.g. it at %.0f,%.0f", tag, over * 100, o.wall[1][3] - room.center.X, o.wall[1][4] - room.center.Z))
 		end
 		if #o.pinned > 0 then
@@ -369,6 +375,11 @@ local function visit(theme: string, rank: number, boss: string)
 		end
 		if SAY then
 			print(string.format("        %-70s out of reach %.1f%%, shut in %d of %d, leaning into something %.1f%% (a wall %.1f%%)", tag, share * 100, #o.pinned, o.tried, over * 100, o.walls / math.max(1, o.turned) * 100))
+			for n, k in o.into do
+				if k > 2 then
+					print("            leans into: " .. n .. " (" .. k .. " times)")
+				end
+			end
 			for k = 1, math.min(4, #o.pinned) do
 				local q = o.pinned[k]
 				print(string.format("            at %.0f,%.0f with it at %.0f,%.0f: %s", q[1] - room.center.X, q[2] - room.center.Z, q[4] - room.center.X, q[5] - room.center.Z, q[3]))
