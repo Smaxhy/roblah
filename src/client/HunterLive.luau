@@ -2701,6 +2701,15 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	-- (what else goes on in a hall: server/HunterLive/DungeonTurns) { what, at, radius, color }
+	-- (the one thing a layout is remembered by: client/DungeonShow)
+	function COMBAT_FX.show(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, DungeonShow = pcall(require, script.Parent:WaitForChild("DungeonShow"))
+			if ok then
+				DungeonShow.play(d, { root = fxRoot })
+			end
+		end
+	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then
 			return

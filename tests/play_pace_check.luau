@@ -13,6 +13,7 @@
 		lune run tests/play_pace_check layouts 1 13  one Gate of every layout: never stuck, every chest pays and shows it, and
 		                                           the light in the last hall lets you out
 		lune run tests/play_pace_check layouts 1 13 0 6   the same at S rank
+		lune run tests/play_pace_check layouts 1,2,3,6,10,12 1 0 1   the six met most, at E: what each is remembered by
 		lune run tests/play_pace_check double 4    Double Dungeons: the door pushed, the lamps lit, the bell kept
 		lune run tests/play_pace_check story [part 1 2] [id,id]   every Gate of a story, a practice or the Crown
 		lune run tests/play_pace_check trials [class]             each class's own three trials
@@ -104,6 +105,7 @@ local D = S.HunterLive.dungeons
 local Feel = env.Loader.require(env.shared.Hunter.WeaponFeel)
 local Npcs = rig.Npcs
 local Fall = env.Loader.require(env.server.HunterLive.DungeonFall)
+local DS = env.Loader.require(env.server.HunterLive.DungeonShow)
 D.forceGoal, D.salt = "clear", 11
 session.openingFinished = true
 -- (monsters walk where they are told, at their own speed)
@@ -437,6 +439,34 @@ local function run(rank: number, class: string): any
 				out.walk += dt
 			end
 		end
+		-- (a door hung on two weights: it is solid. Onto the nearer weight, and when the door is up, run)
+		local W = inst.show
+		if W and W.id == "weights" and not W.done and not W.lock and (W.room.state == "cleared" or W.room.state == "skipped") and not still then
+			local q = W.frame:PointToObjectSpace(at)
+			if q.Z > -2 and D.insideRoom(W.room.layout, at) or math.abs(q.X) < 11 and math.abs(q.Z) < 9 then
+				lostFor = 0
+				W.tries = W.tries or 0
+				if not W.runs then
+					local near = if flat(W.spots[1] - at).Magnitude < flat(W.spots[2] - at).Magnitude then W.spots[1] else W.spots[2]
+					goal = near
+					if flat(near - at).Magnitude < 1 then
+						goal = nil
+						W.runs = W.h >= DS.TUNE.weights.one - 0.1
+					end
+				else
+					goal = (W.frame * CF.new(0, 0, if math.abs(q.X) > 6 and q.Z > 9 then 8 else -9)).Position
+					local after = at + flat(goal - at).Unit * math.min(flat(goal - at).Magnitude, speed * dt)
+					local z = W.frame:PointToObjectSpace(after).Z
+					if z < 4.5 and q.Z >= 4.5 and W.h < 5.4 then
+						W.tries += 1
+						W.runs, goal = false, nil
+						if W.tries >= 4 then
+							table.insert(out.bad or {}, "the weighted door shut before a runner reached it, " .. W.tries .. " times")
+						end
+					end
+				end
+			end
+		end
 		if goal then
 			local d = flat(goal - at)
 			local up = d.Magnitude < 3 and math.abs(at.Y - 3 - (room.layout.floorY or at.Y - 3)) > 3.5
@@ -512,6 +542,14 @@ local function run(rank: number, class: string): any
 		end
 	end
 	out.total, out.won = env.now() - t0, inst.state == "won"
+	do
+		local W = inst.show
+		if W then
+			out.show = string.format("%s%s%s", W.id, if W.done then " done" else " NOT DONE",
+				(if W.tries then string.format(", %d tries, %d s at it", W.tries + 1, (W.openAt or 0)) else "") .. (if W.crushed then ", " .. W.crushed .. " crushed" else "") .. (if W.jolts then ", " .. W.jolts .. " jolts" else "")
+					.. (if W.group and not W.lands then ", never came" else ""))
+		end
+	end
 	-- (what it gave: every level, chest and crystal is a good moment of its own)
 	local Prog, P = S.HunterLive.progress, rig.P
 	out.levels = P.levelOf(Prog.xpOf(session)) - P.levelOf(xp0)
@@ -804,7 +842,14 @@ if what == "layouts" then
 	local Types = env.Loader.require(env.shared.Games.BitLeveling.DungeonTypes)
 	local kinds = { "linear", "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "rush", "hub", "loop", "field", "shaft" }
 	local from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or #kinds
+	local SOME = process.args[2] and string.find(process.args[2], ",", 1, true) and "," .. process.args[2] .. "," -- ("1,2,6": these)
+	if SOME then
+		from, to = 1, #kinds
+	end
 	for k = from, math.min(to, #kinds) do
+		if SOME and not string.find(SOME, "," .. k .. ",", 1, true) then
+			continue
+		end
 		local pick = nil
 		for n = 0, #Types.list - 1 do
 			local t = Types.list[(n + k * 11 + (tonumber(process.args[4]) or 0) * 7) % #Types.list + 1]
@@ -839,7 +884,7 @@ if what == "layouts" then
 			local r = T.rooms[i]
 			lost ..= if r and r.lost then string.format("; hall %d (%s): %s", i, tostring(r.what), r.lost) elseif r and r.told then string.format("; hall %d (%s): %s", i, tostring(r.what), r.told) else ""
 		end
-		check(not o.stuck and o.won and T.kind == kinds[k] and #o.bad == 0, string.format("%s, %s %s: %d halls in %d s, %d chests%s%s%s", tostring(T.kind), LETTER[rank], pick.id, o.rooms, o.total, o.chests,
+		check(not o.stuck and o.won and T.kind == kinds[k] and #o.bad == 0 and not string.find(o.show or "", "NOT DONE", 1, true), string.format("%s, %s %s: %d halls in %d s, %d chests, %s%s%s%s", tostring(T.kind), LETTER[rank], pick.id, o.rooms, o.total, o.chests, "[" .. (o.show or "nothing of its own") .. "]",
 			(if o.stuck then ", STUCK in hall " .. o.stuck elseif not o.won then ", not won" else "") .. lost, if #o.bad > 0 then ": " else "", table.concat(o.bad or {}, "; ")))
 	end
 	print(if fails == 0 then "\nplay_pace_check layouts: all ok" else string.format("\nplay_pace_check layouts: %d FAILED", fails))
