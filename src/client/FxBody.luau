@@ -39,7 +39,7 @@ local line, flat, round = X.line, X.flat, X.round
 -- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
 -- small arts filled less of the screen than the grass)
 local function grow(P: any): number
-	return 1.12 + 0.076 * ((P.tier or 1) - 1)
+	return (1.12 + 0.076 * ((P.tier or 1) - 1)) * (1 + ((P.lift or 1) - 1) * 0.6)
 end
 local function across(d: Vector3): Vector3
 	return V(-d.Z, 0, d.X)

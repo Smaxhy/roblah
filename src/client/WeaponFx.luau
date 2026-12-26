@@ -959,6 +959,21 @@ local function bladeOf(model: Instance, side: string): (() -> Vector3?)?
 		return w.CFrame:VectorToWorldSpace(axis)
 	end
 end
+-- the last blow of a string, or a heavy one, is the biggest of it whatever is in the hand
+local function isLast(info: any): boolean
+	return (info.fin == true or info.heavy == true) and info.last ~= false
+end
+-- ...what a weapon with no edge lets go of then (a staff, a bell, a bow): light at its tip, a ring
+-- driven out ahead of it, and for a healer's a ring round their feet
+local function letGo(s: any, force: number)
+	local at = s.tip or (s.origin + s.dir * 2 + s.up * 0.5)
+	CombatFx.coreFlash(at, s.pal.color, 0.7 + force * 0.25, 0.2)
+	CombatFx.shockRing(at + s.dir * 0.8, s.pal.color, 2.6 + force * 0.8, { dur = 0.32, width = 0.32, normal = s.dir })
+	CombatFx.needles(at, s.pal.light, 6, { dir = s.dir, spread = 0.45, len = 1.2 + force * 0.3, speed = 4 })
+	if s.style == "heal" then
+		CombatFx.shockRing(s.root.Position - Vector3.new(0, 2.8, 0), s.pal.color, 4 + force * 0.8, { dur = 0.45, width = 0.4 })
+	end
+end
 local function drawBlow(model: Model, s: any, info: any, force: number): Vector3?
 	local B = blowFx()
 	if not B then
@@ -969,6 +984,7 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 	local look = s.root.Rotation
 	local chest = s.root.Position + Vector3.new(0, 0.7, 0)
 	local line: Vector3? = nil
+	local last = isLast(info)
 	for _, side in { "right", "left" } do
 		local arc = info.arc and info.arc[side]
 		if not arc then
@@ -982,7 +998,7 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 		if FIST[info.style] or s.style == "punch" then
 			-- (a fist: the air it drives ahead of it, no blade's line)
 			local at = shoulder + s.dir * 2.1
-			B.lance(at, at + s.dir * (1.5 + force * 0.4), { color = color, force = force * 0.75, width = 0.42 })
+			B.lance(at, at + s.dir * (1.5 + force * 0.4 + (if last then 1.2 else 0)), { color = color, force = force * (if last then 1 else 0.75), width = if last then 0.62 else 0.42 })
 			line = line or s.dir
 		elseif turned > 42 then
 			local axis = a:Cross(m) + m:Cross(b) + b:Cross(c) * 0.5
@@ -992,14 +1008,31 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 			ahead = if ahead.Magnitude > 0.1 then ahead.Unit else s.dir
 			local cf = CFrame.fromMatrix(shoulder + s.dir * 1.1, ahead:Cross(axis), axis, -ahead)
 			local span = math.clamp(turned * 1.15, 110, 200)
-			B.crescent(cf, { radius = 1.55 + len, span = span, path = turned / span, blade = bladeOf(model, if side == "right" then "Right" else "Left"), width = 0.34 + 0.07 * s.stars, color = color, light = light, force = force, sweep = info.time, follow = s.follow })
+			local blow = { radius = if last then math.max(4.3, (1.55 + len) * 1.25) else 1.55 + len, span = span, path = turned / span, blade = bladeOf(model, if side == "right" then "Right" else "Left"), width = (0.34 + 0.07 * s.stars) * (if last then 1.4 else 1), color = color, light = light, force = force, sweep = info.time, follow = s.follow }
+			B.crescent(cf, blow)
+			if last and info.weight == "light" then
+				-- (a small blade ends on a second cut across the first)
+				local over = table.clone(blow)
+				over.blade, over.path, over.force = nil, nil, force * 0.8
+				Watch.after(0.045, function()
+					B.crescent(cf * CFrame.Angles(0, 0, math.rad(68)), over)
+				end)
+			end
 			line = line or axis:Cross(ahead)
 		else
 			-- (straight at it)
 			local from = shoulder + b * 1.2
-			B.lance(from, from + b * (1 + len + (if s.style == "thrust" then 1.6 else 0.6)), { color = color, force = force, width = 0.2 + force * 0.1 })
+			B.lance(from, from + b * (1 + len + (if s.style == "thrust" then 1.6 else 0.6) + (if last then 1.6 else 0)), { color = color, force = force, width = (0.2 + force * 0.1) * (if last then 1.5 else 1) })
 			line = line or b
 		end
+	end
+	if last and not info.move then
+		-- (the last of a plain string: one broad cut across the front, wide enough to be seen past your own
+		-- back, whatever way the weapon itself went)
+		local tilt = if info.mirror then -14 else 14
+		B.crescent(CFrame.lookAt(chest - Vector3.new(0, 0.5, 0) + s.dir * 1.4, chest - Vector3.new(0, 0.5, 0) + s.dir * 9) * CFrame.Angles(0, 0, math.rad(tilt)), {
+			radius = 5 + force * 0.7, span = 172, width = 0.46 + force * 0.1, color = color, light = light, force = force, sweep = info.time, follow = s.follow, mirror = info.mirror == true,
+		})
 	end
 	return line
 end
@@ -1099,6 +1132,9 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 		end
 		if style == "spell" or style == "heal" or style == "shot" or style == "throw" or style == "gust" then
 			-- (what leaves the weapon is its own thing: fx "rangedShot"; here only its tip lights)
+			if isLast(info) and info.second ~= true then
+				letGo(s, force)
+			end
 			if not info.id and s.tip then
 				CombatFx.glowAt(s.tip, pal.color, 1.4 + force * 0.5, 0.18, { bright = 2.2 })
 				if style == "gust" or style == "heal" then

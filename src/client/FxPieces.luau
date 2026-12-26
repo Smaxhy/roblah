@@ -341,6 +341,9 @@ end
 -- quick at its root, thinning away at its tip)
 function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, life: number, o: any?)
 	o = o or {}
+	if P.lift then -- (one of client/FxLift's: bolder, and longer in sight)
+		w0, w1, life = min(9.5, w0 * P.lift), min(9.5, w1 * P.lift), life * P.stay
+	end
 	later(o.t0, function()
 		local l = takeLine(P)
 		if not l then
