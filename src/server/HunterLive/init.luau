@@ -3745,7 +3745,8 @@ function HunterLive.install(S)
 				end
 			end
 			local moveCrit = combatOf(life)
-			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
+			-- (a move with a play says itself what share of it a hit is; without one, each is a small hit of many)
+			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if not ab.play and (ab.kind == "zone" or ab.kind == "construct") then Scaling.WEIGHT_TICK else 1)
 			local lasts, reels, throw = PW.statusOf(life), PW.staggerOf(life), PW.sheet(life).effects.knock or 0
             local function apply(m: any, amount: number, from: Vector3, share: number?, light: boolean?)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now
