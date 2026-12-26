@@ -292,34 +292,55 @@ AFTER.assassin = function(P, at, R, k)
 		X.air("mist", at, clamp(R * 0.7, 2.5, 8), if P.low then 3 elseif P.me then 8 else 4, P.deep:Lerp(P.hue, 0.25))
 	end
 end
--- (the spell written out behind it: a figure drawn stroke by stroke across your view, closing in, and the
--- motes it breaks into. A higher rank's has more sides and a second one turning against it)
+-- (the spell written out behind it, once a cast: a circle, and in it the sign of its element, stroke by stroke
+-- the way a hand draws it; then it breaks into motes. No two strokes of it cross: a figure, not scratches)
+-- the sign's corners, by the turn (0 = right, a quarter = up) and how far out; `round`: its strokes bow outward
+local SIGN: { [string]: { any } } = {
+	flame = { { 0.25, 1 }, { 0.583, 1 }, { 0.917, 1 } }, -- a triangle, point up
+	water = { { 0.75, 1 }, { 0.083, 1 }, { 0.417, 1 } }, -- and point down
+	frost = { { 0.25, 1 }, { 0.417, 1 }, { 0.583, 1 }, { 0.75, 1 }, { 0.917, 1 }, { 0.083, 1 } }, -- six sides
+	earth = { { 0.125, 1 }, { 0.375, 1 }, { 0.625, 1 }, { 0.875, 1 } }, -- a square on its side
+	mana = { { 0.25, 1 }, { 0.5, 1 }, { 0.75, 1 }, { 0, 1 } }, -- a square on its point
+	storm = { { 0.25, 1 }, { 0.5, 0.42 }, { 0.75, 1 }, { 0, 0.42 } }, -- a long spindle
+	holy = { { 0.25, 1 }, { 0.375, 0.4 }, { 0.5, 1 }, { 0.625, 0.4 }, { 0.75, 1 }, { 0.875, 0.4 }, { 0, 1 }, { 0.125, 0.4 } }, -- a star of four points
+	void = { round = true, { 0.25, 1 }, { 0.75, 1 }, { 0.25, 1 } }, -- a moon
+}
+local SIGN_OF = { fire = "flame", ice = "frost", physical = "earth", lightning = "storm", light = "holy", life = "holy", shadow = "void", blood = "void", venom = "void", wind = "storm", arcane = "mana", poison = "void" }
 AFTER.mage = function(P, at, R, k)
 	local tier = P.tier or 1
 	local r, u = view()
 	local mid = at + UP * 2
-	local size = clamp(R * 1.05, 5, 9.5) * (0.85 + 0.05 * tier)
-	local sets = if P.low or not P.me then 1 elseif tier >= 3 then 2 else 1
-	for q = 1, sets do
-		local sides = if q == 1 then (if tier >= 5 then 5 elseif tier >= 3 then 4 else 3) else 3
-		local rr = size * (if q == 1 then 1 else 0.6)
-		local a0 = (P.turn or 0) + 0.52 * q
-		local function point(i: number): Vector3
-			local a = a0 + i / sides * 2 * pi
-			return mid + (r * cos(a) + u * sin(a)) * rr
+	local seen = P.I or P
+	local size = clamp(R * 0.95, 4.6, 8.5) * (0.85 + 0.05 * tier)
+	if not seen.signed then
+		seen.signed = true
+		local el = P.element or "mana"
+		local sign = SIGN[el] or SIGN[SIGN_OF[el] or "mana"] or SIGN.mana
+		local w = if P.low then 0.6 else 0.46
+		local far = 0.14 + #sign * 0.035 + 0.42 -- (it goes all at once, however long it took to write)
+		-- the circle, in four bows one after another
+		for i = 1, 4 do
+			local a, b = (0.25 - (i - 1) / 4) * 2 * pi, (0.25 - i / 4) * 2 * pi
+			local da, db = r * cos(a) + u * sin(a), r * cos(b) + u * sin(b)
+			local t0 = 0.05 + i * 0.025
+			line(P, mid + da * size, mid + db * size, w, w, far - t0, { t0 = t0, grow = true, linger = true, bend = (da + db).Unit * size * 0.293, color = P.hue, color1 = P.hot, bright = 3 })
 		end
-		for i = 1, sides do
-			local a, b = point(i), point(if sides == 5 then i + 2 else i + 1)
-			local over = (b - a) * 0.12
-			local t0 = 0.07 + (q - 1) * 0.06 + i * 0.03
-			line(P, a - over, b + over, 0.55, 0.16, 0.42, { t0 = t0, grow = true, linger = true, color = P.hue, color1 = P.hot, bright = 3.4, move = (mid - (a + b) / 2) * 0.16 })
-			if P.me then
-				line(P, a, b, 0.16, 0.05, 0.36, { t0 = t0, grow = true, linger = true, color = WHITE, color1 = P.hot, bright = 6, move = (mid - (a + b) / 2) * 0.16 })
-			end
+		local n = #sign
+		local inner = size * 0.94
+		local function point(i: number): Vector3
+			local c = sign[(i - 1) % n + 1]
+			local a = c[1] * 2 * pi
+			return mid + (r * cos(a) + u * sin(a)) * inner * c[2]
+		end
+		for i = 1, if sign.round then n - 1 else n do
+			local a, b = point(i), point(i + 1)
+			local t0 = 0.14 + i * 0.035
+			local bend = if sign.round then r * inner * (if i == 1 then -0.98 else -0.45) else nil
+			line(P, a, b, w * 1.15, w * 1.15, far - t0, { t0 = t0, grow = true, linger = true, bend = bend, color = P.hot, color1 = P.hot, bright = 5 })
 		end
 	end
 	if P.me and not P.low then
-		later(0.26, function()
+		later(0.3, function()
 			X.air("mote", mid - UP * 1.5, size * 0.6, floor((7 + tier * 2) * k), P.hot)
 		end)
 	end

@@ -765,6 +765,23 @@ ON.fence = {
 		land(I, I.at, I.radius * 0.6, 1)
 	end,
 }
+-- one piece of a wall that has stood up out of the floor: a tall shard and two lower ones leaning on it, each
+-- turned its own way (a row of single slabs was a row of plates). cf: its foot, looking out; w, h: what it fills
+local function shards(I: any, out: { BasePart }, cf: CFrame, w: number, h: number, life: number, i: number)
+	local n = if onLow() or not I.me then 2 else 3
+	for q = 1, n do
+		local tall = h * (if q == 1 then 1 elseif q == 2 then 0.72 else 0.52) * (0.9 + (i * 3 + q * 5) % 7 * 0.035)
+		local off = if q == 1 then 0 elseif q == 2 then 0.34 else -0.34
+		local turnBy = (i * 2 + q * 3) % 4 * math.pi / 2 -- (which corner is the high one)
+		local wide = w * (if n == 2 then 0.72 else 0.62)
+		local p = made(I, V(wide, tall, wide * 0.8), cf * CFrame.new(off * w, tall * 0.5 - 0.6, (q - 1) * 0.3) * CFrame.Angles(0, 0, -off * 0.5) * CFrame.Angles(0, turnBy + 0.3, 0), life, if (i + q) % 2 == 0 then "slabA" else "slabB")
+		if q == 1 and I.pal and not p:GetAttribute("OfLight") then
+			-- (what holds it up shines through the tall ones)
+			Watch.try("a lit stone", Figure.dress, p, "cracks", { I.pal.core, I.pal.glow, I.pal.dark }, true)
+		end
+		table.insert(out, p)
+	end
+end
 ON.shatter = {
 	rise = function(d, I)
 		local left = d.left or 6
@@ -773,7 +790,7 @@ ON.shatter = {
 		if d.form == "ring" then
 			for i = 1, 10 do
 				local a = i * math.pi / 5
-				table.insert(parts, made(I, V(4, 5.4 + i % 3, 1.5), CFrame.lookAt(g + V(math.cos(a), 0, math.sin(a)) * I.radius + V(0, 2.4, 0), g + V(0, 2.4, 0)), left, if i % 2 == 0 then "slabA" else "slabB"))
+				shards(I, parts, CFrame.lookAt(g + V(math.cos(a), 0, math.sin(a)) * I.radius, g), 4, 5.4 + i % 3, left, i)
 			end
 		else
 			local side = V(-I.dir.Z, 0, I.dir.X)
@@ -781,7 +798,7 @@ ON.shatter = {
 			local n = math.max(3, math.floor(w * 2 / 3))
 			for i = 1, n do
 				local off = side * ((i - (n + 1) / 2) * (w * 2 / n))
-				table.insert(parts, made(I, V(w * 2 / n + 0.9, 6.4 + (i * 7 % 3), 1.6), CFrame.lookAt(g + off + V(0, 3, 0), g + off + V(0, 3, 0) + I.dir), left, if i % 2 == 0 then "slabA" else "slabB"))
+				shards(I, parts, CFrame.lookAt(g + off, g + off + I.dir), w * 2 / n + 0.9, 6.4 + (i * 7 % 3), left, i)
 			end
 		end
 		local base = {}
