@@ -4321,8 +4321,14 @@ local function seams(at: Vector3, radius: number, count: number, dark: Color3, g
 	end
 end
 local function disc(at: Vector3, radius: number, color: Color3, material: Enum.Material, t0: number, life: number)
-	tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(0.05, radius * 0.4, radius * 0.4), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, Transparency = t0 }, 0.14,
+	local p = tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(0.05, radius * 0.4, radius * 0.4), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, Transparency = t0 }, 0.14,
 		{ Size = Vector3.new(0.05, radius * 2, radius * 2) }, { style = Enum.EasingStyle.Quart, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	-- (scorched ground is dark, and may be a round; a pale one, water or ice or venom, is strokes)
+	local F = sibling("FxFigure")
+	if p and F and F.sheet(Vector3.new(0.05, radius * 2, radius * 2), t0, color) then
+		local ok, undo = Watch.try("a round as light", F.unbox, p, quality().tier == "low")
+		unboxed[p] = if ok then undo else nil
+	end
 end
 local DECAL: { [string]: (Vector3, any, number, number) -> () } = {}
 DECAL.fire = function(at, pal, r, life)
