@@ -821,6 +821,19 @@ local function build(id: string)
 	return if #out == #gs then out else nil, "some of its meshes couldn't be made"
 end
 
+-- (a kind whose data didn't come: once more, while one of them is still there)
+local function again(id: string)
+	local there = false
+	for model in waiting[id] or {} do
+		there = there or model.Parent ~= nil
+	end
+	if there then
+		MonsterKit.arm(id)
+	else
+		waiting[id] = nil
+	end
+end
+
 -- build a kind's meshes now (a Gate's, before its monsters come out: nothing pops in)
 function MonsterKit.arm(id: string?)
 	if off or not id or asked[id] or not MonsterKit.has(id) or not client() then
@@ -885,7 +898,7 @@ function MonsterKit.arm(id: string?)
 				-- (it stays a shadow, and is asked for again in a while if one is there)
 				asked[one] = nil
 				if waiting[one] then
-					task.delay(MonsterKit.NO_DATA, MonsterKit.arm, one)
+					task.delay(MonsterKit.NO_DATA, again, one)
 				end
 			else
 				waiting[one] = nil
