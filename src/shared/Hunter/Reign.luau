@@ -35,7 +35,7 @@ byId.blade_master = {
 	name = "Standing Blades",
 	steps = {
 		"The end of a light string leaves a blade standing behind your foe (3 at most). The end of a heavy string calls them all back to your hand, through whatever is in the way.",
-		"Up to 6 blades. Dodge beside one and it throws itself at the nearest foe, and the dodge comes back.",
+		"Up to 6 blades, and those your strings leave cut half as deep again. Dodge beside one and it throws itself at the nearest foe, and the dodge comes back.",
 		"Up to 10 blades, and six moves that place them, jump to them, cut along them and hide behind them.",
 	},
 	cost = "Your steel is out there, not on you: each blade standing makes blows hurt you 2% more.",

@@ -395,7 +395,7 @@ function Rig.new(opts: any?): any
 		end
 		table.sort(units)
 		for k, u in units do
-			if units[k + 1] and units[k + 1] < u * 1.25 then
+			if units[k + 1] and units[k + 1] < u * 1.35 then
 				unit = u
 				break
 			end
