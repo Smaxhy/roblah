@@ -28,7 +28,7 @@ A short map of what exists now. The sections below go deeper.
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
 | With friends | WITH FRIENDS on the title, or Friends in the city: ask, they say yes, PLAY TOGETHER moves everyone to a server of their own (`server/FriendServers`, a reserved server; the save is let go first and opened again if it fails, `server/SaveMoves`). Alone you are on a public server. Rankings, guild wars' week, island records, the auction and big news are the same on every server (`server/Worldwide`, failed writes in `server/Outbox`). Teleports only work in the published game: what to turn on and a five-step test are in [`FRIENDS.md`](FRIENDS.md). `tests/friends_server_check`, `tests/friends_live_check` |
 | Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
-| Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`) | `Games/BitLeveling/GuildWars.luau`, `server/HunterLive/GuildWars.luau`, `client/UI/GuildWar.luau` | `guild_war_check` |
+| Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`). An NPC guild fights with its real people, in uniform and by name, its master last | `Games/BitLeveling/GuildWars.luau`, `GuildPeople.luau`, `server/HunterLive/GuildWars.luau`, `GuildFolk.luau`, `client/UI/GuildWar.luau` | `guild_war_check`, `who_comes_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
 | Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and fixed by the Gate's rank, kind, difficulty and how many opened the room, never by how strong they are. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
 | Stats and builds | seven stats that each do something in a Gate and in life; weapon letters (S to E) and requirements; armour weight and load; build points by Hunter Level, taken back for a fee; 18 named builds. The STATS tab of the skills screen (`client/UI/BuildPanel.luau`) | `Hunter/Attributes.luau`, `server/HunterLive/Power.luau` (`hwBuild`, `hwBuildSpend`, `hwBuildReset`, `hwBuildPick`, `hwBuildWeapon`) | `build_check` |
@@ -1750,9 +1750,19 @@ Hold times (`BossEntrances`):
 
 - An entrance: `Entrances.seconds(way, seen, mid)`, 4 to 7 s; 1.5 s when everyone there has met it.
 - A class trial's keeper: `Entrances.trials[tier]` is its way in, held for `Entrances.seconds` of it.
-- A phase change: `PHASE` 2.6 s, `PHASE_SEEN` 1.1 s. Held for less than 1.8 s it is words alone.
-- The last blow: `FALL` 3.1 s, nothing when seen.
-- An island's boss: `ISLAND` 6.2 s (`islands` says which way).
+- A phase change: `PHASE` 3 s, `PHASE_SEEN` 1.1 s. Held for less than 1.8 s it is words alone.
+- The last blow: `FALL` 3.75 s, nothing when seen.
+- An island's boss: `ISLAND` 5.4 s (`islands` says which way).
+- A world boss: about 6.5 s, up through the street. `Entrances.rise(k)` says how much of it is out of the
+  ground, and the server (`WorldBoss.luau`) and every screen (`BossStagingsOwn` `S.street`) read the same
+  sum on the server's clock. From more than `E.FAR` studs away it is a name and nothing else.
+
+How a scene is made (the owner, 26 December: "make the boss cutscenes a lot better"): the camera moves
+once per shot and never drifts; the boss's face, its size next to you and its name each get a shot; its
+own people stand in it where it has any (`minion` in `BossScenes`; their models are asked for with the
+Gate's, `D.kindsIn`); the last shot is over your own shoulder. To see one without Studio:
+`tools/front/cine.luau` (its header has the names: a boss's id, `<boss>@phase:horns`,
+`<boss>@last:mage`, `wb_<id>` for a world boss).
 
 Rules every scene keeps, each with a test in `tests/boss_scenes_check` or section 9 of
 `tests/boss_games_check`: nobody is hurt or moved while it runs; it ends where your camera is; a
