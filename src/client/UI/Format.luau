@@ -81,7 +81,12 @@ end
 -- everywhere.
 
 -- how much: "+2", "-4", "+2~4", "-1~3", "+0~1" (it may give nothing), "-2~+3" (either way)
+-- (whole numbers: a perk's tenth on top made "+1.100000000000014" of it)
+local function whole(n: number): number
+	return if n > 0 and n < 0.5 then 1 elseif n < 0 and n > -0.5 then -1 else math.round(n)
+end
 function Format.stake(min: number, max: number): string
+	min, max = whole(min), whole(max)
 	if min == max then
 		return if min > 0 then "+" .. min elseif min < 0 then "-" .. -min else ""
 	elseif min >= 0 then

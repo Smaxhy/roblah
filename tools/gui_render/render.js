@@ -648,6 +648,8 @@
       k.w = kw; k.h = kh;
       k.x = (useOuter ? 0 : ox) + pos[0] * fw + pos[1] - an[0] * kw;
       k.y = (useOuter ? 0 : oy) + pos[2] * fh + pos[3] - an[1] * kh;
+      // (UI/Sheets: a page shorter than it asked for stands in the middle all the same)
+      if (k.p.Hug && k.w < fw && an[1] === 1 && pos[2] === 0.5) k.y -= Math.max(0, ((k.p.Size || [0, 0, 0, 0])[2] * fh + (k.p.Size || [0, 0, 0, 0])[3] - kh) / 2);
       k.placed = true;
     }
     for (const k of n.kids) {
