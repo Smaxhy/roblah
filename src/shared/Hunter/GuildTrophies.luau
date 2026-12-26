@@ -67,13 +67,13 @@ function MAKE.undead(b)
 	for _, s in { -1, 1 } do
 		b("Bone", 0, Y - 1.1, -0.6, 4.6, 0.34, 0.34, BONE, nil, false, roll(s * 30), ROD)
 		for _, k in { -1, 1 } do
-			b("BoneEnd", k * 2, Y - 1.1 + k * s * 1.15, -0.6, 0.62, 0.62, 0.5, BONE, nil, false, nil, BALL)
+			b("BoneEnd", k * 2, Y - 1.1 + k * s * 1.15, -0.6, 0.56, 0.56, 0.5, BONE, nil, false, roll(s * 30 + 45))
 		end
 	end
 	b("Skull", 0, Y + 0.4, -1.1, 2.2, 2.2, 2.2, BONE, nil, false, nil, BALL)
 	b("SkullJaw", 0, Y - 0.72, -1.4, 1.2, 0.7, 0.9, C(214, 204, 182))
 	for _, s in { -1, 1 } do
-		b("Socket", s * 0.46, Y + 0.3, -2, 0.56, 0.6, 0.4, INK, nil, false, nil, BALL)
+		b("Socket", s * 0.46, Y + 0.3, -2, 0.5, 0.5, 0.4, INK, nil, false, roll(45 - s * 12))
 		b("SocketGlow", s * 0.46, Y + 0.3, -2.2, 0.18, 0.18, 0.1, C(120, 230, 190), M.Neon)
 	end
 	b("SkullNose", 0, Y - 0.12, -2.16, 0.24, 0.36, 0.14, INK, nil, false, roll(45))
@@ -113,8 +113,7 @@ function MAKE.frost(b)
 end
 function MAKE.fire(b)
 	local ember = C(255, 140, 62)
-	b("Core", 0, Y, -1.3, 2.7, 2.7, 2.4, C(58, 44, 44), M.CrackedLava, false, nil, BALL)
-	b("CoreHeart", 0, Y, -1.3, 2.2, 2.2, 2.2, ember, M.Neon, false, nil, BALL)
+	b("CoreHeart", 0, Y, -1.3, 2.5, 2.5, 2.4, ember, M.Neon, false, nil, BALL)
 	for _, q in { { 0, 30 }, { 0.5, -36 }, { -0.55, 80 } } do
 		b("CoreCrust", q[1], Y - q[1] * 0.6, -1.4, 2.4, 0.7, 2.3, C(62, 46, 44), M.Slate, false, roll(q[2]))
 	end
@@ -137,7 +136,8 @@ function MAKE.fliers(b)
 		b("Talon", s * 0.42, Y - 1.95, -1.1, 0.2, 1, 0.24, INK, nil, false, roll(s * 14))
 		b("BirdEye", s * 0.36, Y + 0.45, -1.86, 0.24, 0.24, 0.1, C(255, 210, 92), M.Neon)
 	end
-	b("BirdHead", 0, Y + 0.35, -1.25, 1.25, 1.25, 1.25, C(214, 220, 230), M.Fabric, false, nil, BALL)
+	b("BirdHead", 0, Y + 0.35, -1.25, 1.15, 1.05, 1.2, C(214, 220, 230), M.Fabric)
+	b("BirdCrest", 0, Y + 0.95, -1.05, 0.7, 0.5, 0.9, C(186, 194, 208), M.Fabric)
 	b("Beak", 0, Y + 0.1, -2.1, 0.5, 0.45, 1, C(226, 172, 70))
 	b("BeakTip", 0, Y - 0.2, -2.5, 0.34, 0.5, 0.3, C(196, 140, 50))
 	b("BirdBody", 0, Y - 0.85, -0.95, 1.3, 1.7, 0.9, C(112, 130, 158), M.Fabric)
@@ -180,7 +180,7 @@ end
 function MAKE.mines(b)
 	local rock = C(118, 116, 122)
 	for _, s in { -1, 1 } do
-		b("PickShaft", 0, Y, -0.4, 5.4, 0.3, 0.3, C(116, 82, 54), M.Wood, false, up(s * 44), ROD)
+		b("PickShaft", 0, Y, -0.4, 5.4, 0.3, 0.3, C(116, 82, 54), M.Wood, false, up(s * 44))
 		b("PickHead", s * 1.85, Y + 1.9, -0.45, 2.3, 0.4, 0.34, STEEL, M.Metal, false, roll(s * -44))
 	end
 	b("GolemFace", 0, Y - 0.1, -1, 2.3, 2.5, 0.9, rock, M.Slate)
@@ -221,7 +221,7 @@ function MAKE.elves(b)
 		b("Leaf", math.cos(a) * 1.9, Y + math.sin(a) * 1.9, -0.6 - (k % 2) * 0.14, 1.05, 0.5, 0.12, if k % 3 == 0 then C(126, 166, 84) else C(74, 122, 74), M.Fabric, false, CFrame.Angles(0, 0, a + rad(70)))
 	end
 	for _, q in { { -1.3, 1.35 }, { 1.5, -1.2 }, { -1.5, -1.1 } } do
-		b("Bloom", q[1], Y + q[2], -0.85, 0.42, 0.42, 0.3, C(244, 226, 150), M.Fabric, false, nil, BALL)
+		b("Bloom", q[1], Y + q[2], -0.85, 0.36, 0.36, 0.3, C(244, 226, 150), M.Fabric, false, roll(45 + q[1] * 12))
 	end
 end
 function MAKE.strange(b)

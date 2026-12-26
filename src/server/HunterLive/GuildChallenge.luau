@@ -130,7 +130,7 @@ function GuildChallenge.new(GuildWars: any, L: any): any
 			local a = Guilds.addAlert(life, {
 				kind = "challenge", live = true, war = c.id, guild = g.id, action = "war", tone = "danger",
 				title = string.upper(g.short) .. (if past and past.last == "w" then " WANTS A REMATCH" else " CHALLENGES YOUR GUILD"),
-				text = string.format("A guild war in front of their tower. Win: %s and the Gates of their streets. They wait %d minutes.", Money.say(GW.prize(g.tier)), GuildChallenge.WAITS // 60),
+				text = string.format("A guild war in front of their tower. Win: %s and their Gates this season. They wait %d minutes.", Money.say(GW.prize(g.tier)), GuildChallenge.WAITS // 60),
 			})
 			c.told[p] = a.id
 			local gates = S.HunterLive and S.HunterLive.gates

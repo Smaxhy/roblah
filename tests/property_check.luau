@@ -597,6 +597,63 @@ do
 	print("        most triangles: " .. worst)
 	check(worst <= 7000, "every one of them is in its triangles", worst)
 end
+print("8b. the halls of the guilds of the world: what they hunt on the walls, and room for their people")
+do
+	local GP = Loader.require(shared.Hunter.GuildPlace)
+	local G = Loader.require(shared.Games.BitLeveling.Guilds)
+	local Doors = Loader.require(server.HunterLive.GuildDoors)
+	local most, bad, n = 0, {}, 0
+	for _, g in G.list do
+		if G.people.turf(g) then
+			n += 1
+			local level = Doors.TIER_LEVEL[g.tier]
+			local plan = GP.build(nil, V3.new(0, 0, 0), "hall", level, { crest = roblox.Color3.fromRGB(180, 60, 70), hunts = g.specialty })
+			local t = GP.triangles(plan.model)
+			most = math.max(most, t)
+			local plates, solid = 0, {}
+			for _, p in plan.model:GetDescendants() do
+				if p:IsA("BasePart") then
+					plates += if p.Name == "TrophyPlate" then 1 else 0
+					if p.CanCollide then
+						table.insert(solid, p)
+					end
+				end
+			end
+			-- (is there room for a body on this spot: nothing solid between the knee and the head)
+			local function room(at: Vector3): boolean
+				for _, p in solid do
+					for _, y in { 1.4, 3, 5 } do
+						local l = p.CFrame:PointToObjectSpace(at + V3.new(0, y, 0))
+						if math.abs(l.X) < p.Size.X / 2 + 0.7 and math.abs(l.Y) < p.Size.Y / 2 and math.abs(l.Z) < p.Size.Z / 2 + 0.7 then
+							return false
+						end
+					end
+				end
+				return true
+			end
+			local shut = {}
+			for _, lane in plan.lanes or {} do
+				for k = 1, #lane - 1 do
+					for f = 0, 1, 0.05 do
+						local at = lane[k].Position:Lerp(lane[k + 1].Position, f)
+						if not room(at) then
+							shut[#shut + 1] = string.format("lane at %.0f %.0f", at.X, at.Z)
+						end
+					end
+				end
+			end
+			for what, cf in { train = plan.train or false, post = plan.post or false } do
+				if not cf or not room(cf.Position) then
+					table.insert(shut, what)
+				end
+			end
+			if plates ~= 2 or t > 7000 or #shut > 0 or #(plan.lanes or {}) ~= 2 then
+				table.insert(bad, string.format("%s: %d pieces, %d triangles, %s", g.id, plates, t, table.concat(shut, " ")))
+			end
+		end
+	end
+	check(n == 31 and #bad == 0, string.format("%d halls: both pieces up, at most %d triangles, and nothing in the way of who trains, walks or waits by the door", n, most), table.concat(bad, " | "))
+end
 
 if fails > 0 then
 	print(string.format("\nproperty_check: %d FAILED", fails))

@@ -525,7 +525,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			GuildUi.pill(buttons, "Your guild", color, 1)
 		elseif g.canApply then
 			local sending=false
-			Kit.button({ name = "Btn_apply", text = "Apply to " .. tostring(g.short), style = "primary", size = UDim2.new(1, 0, 0, 44), textSize = 15, order = 1, parent = buttons, onClick = function()
+			Kit.button({ name = "Btn_apply", text = "Apply to " .. tostring(g.short), style = "primary", size = UDim2.new(1, 0, 0, 44), order = 1, parent = buttons, onClick = function()
 				task.spawn(function()
 					if sending then return end
                     sending=true

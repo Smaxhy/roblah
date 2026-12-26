@@ -694,6 +694,12 @@ do
 		Guilds.state(env.lives[i]).guild = nil
 	end
 	local life = env.lives[3]
+	check(life.age < 17 and (function()
+		C.step(env.now())
+		return C.nextAt == nil
+	end)(), "nobody challenges a child's guild")
+	life.age = 24
+	life.career = { id = "guild_hunter", rank = 2, years = 2, rankYears = 1 }
 	local gd = Guilds.state(life)
 	gd.guild, gd.favour = "ironvale", 10
 	life.gw.vs = { silver_lynx = { w = 1, l = 0, d = 0, last = "w", a = 300, b = 120 } }
