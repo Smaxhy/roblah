@@ -375,9 +375,9 @@ def _(k):
     F.update(grip=w + A((0, -0.3, -0.5)), hand=w + A((0, -0.3, -0.5)), handJ="Fore", sh=sh)
     # the moon it holds court under: a great thin crescent, on a joint of its own
     o = A((0, 4.7, 1.95))
-    m.joint("Tumble1", "Torso", o)
+    m.joint("Sway1", "Torso", o)
     P = [o + A((sn(a) * 2.75, cs(a) * 2.75, 0)) for a in range(-145, 146, 14)]
-    m.add("Tumble1", limb("moon", P, [(0.03 + 0.34 * math.cos(math.radians(a * 0.61)), 0.10) for a in range(-145, 146, 14)], n=6, box=0.6) + join([gem("gem_", o + A((sn(a) * 3.35, cs(a) * 3.35, 0)), 0.17, 0.52, n=4, R=rotm("z", -a), box=0) for a in (-90, -60, -30, 0, 30, 60, 90)]), gear=True)
+    m.add("Sway1", limb("moon", P, [(0.03 + 0.34 * math.cos(math.radians(a * 0.61)), 0.10) for a in range(-145, 146, 14)], n=6, box=0.6) + join([gem("gem_", o + A((sn(a) * 3.35, cs(a) * 3.35, 0)), 0.17, 0.52, n=4, R=rotm("z", -a), box=0) for a in (-90, -60, -30, 0, 30, 60, 90)]), gear=True)
     # chains from the posts to the dais
     for s in (1, -1):
         T(limb("silver2", [(s * 1.52, 4.6, 1.35), (s * 2.05, 2.4, 0.8), (s * 1.75, 0.5, 0.2)], 0.05, n=4, sq=0.3, box=0.1), gear=True)

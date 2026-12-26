@@ -26,7 +26,7 @@ function M.new(env: any)
 	S.MID = tonumber(string.match(dungeon, "local MID_SCALE = ([%d%.]+)")) :: number
 	S.BOSS = tonumber(string.match(dungeon, "local BOSS_SCALE = ([%d%.]+)")) :: number
 	local world: { [string]: number } = {}
-	for id, k in string.gmatch(fs.readFile("src/server/HunterLive/WorldBoss.luau"), '{ id = "(%w+)", kind = "[%w_]+", scale = ([%d%.]+)') do
+	for id, k in string.gmatch(fs.readFile("src/server/HunterLive/WorldBoss.luau"), '{%s*id%s*=%s*"(%w+)",%s*kind%s*=%s*"[%w_]+",%s*scale%s*=%s*([%d%.]+)') do
 		world[id] = tonumber(k) :: number
 	end
 

@@ -141,6 +141,10 @@ function MonsterKit.forBoss(bossId: string?): string?
 	if not bossId then
 		return nil
 	end
+	-- (a boss whose id is a kind's as well, "hollow_king": its own is "boss_hollow_king")
+	if MonsterKit.has("boss_" .. bossId) then
+		return "boss_" .. bossId
+	end
 	if MonsterKit.has(bossId) then
 		return bossId
 	end
