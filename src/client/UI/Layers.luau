@@ -18,7 +18,8 @@
 	not lost, and comes back when it goes. Kit.window, HunterUi.modal, NpcProfile's modal, Sheets,
 	Prompt, EventCard and the rest register themselves; a window made by hand calls one of:
 
-		Layers.open(frame, { kind?, close?, scrim? })     a frame that is destroyed when it closes
+		Layers.open(frame, { kind?, close?, scrim?, bar? })   a frame that is destroyed when it closes
+		                             (bar: a full page that leaves the top strip free, for the way home)
 		Layers.toggle(frame, { kind?, close?, shade? })   a frame that is kept and shown or hidden
 
 		Layers.top() -> entry?       Layers.up() -> boolean     is a window in the way of the city?
@@ -146,7 +147,7 @@ function Layers.open(frame: any, o: any?): any
 	local opts = o or {}
 	seq += 1
 	local kind = opts.kind or "panel"
-	local e: any = { frame = frame, kind = kind, rank = Layers.RANK[kind] or 1, close = opts.close, scrim = opts.scrim, seq = seq, name = opts.name or frame.Name }
+	local e: any = { frame = frame, kind = kind, rank = Layers.RANK[kind] or 1, close = opts.close, scrim = opts.scrim, seq = seq, name = opts.name or frame.Name, bar = opts.bar }
 	function e.drop()
 		drop(e)
 	end

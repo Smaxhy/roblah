@@ -85,7 +85,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local Z = 30
 	local screen: any = gui
 	local root = new("Frame", { Name = "Forge", Active = true, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = gui })
-	Layers.open(root, { kind = "full", close = function()
+	Layers.open(root, { kind = "full", bar = true, close = function()
 		ForgeUI.close()
 	end }) -- (UI/Layers: the only screen while it's up)
 	-- (under the top bar's inset too: no strip of the city over a full screen)

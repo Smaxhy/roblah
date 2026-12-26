@@ -723,6 +723,9 @@ function Kit.button(opts)
 			btn:GetPropertyChangedSignal(prop):Connect(same)
 		end
 		local function paint()
+			if not btn.Parent then
+				return -- (its page went with the press, its last colour is still on the way)
+			end
 			-- (dimmed: sunk toward the graphite, not see-through)
 			local c = if btn:GetAttribute("Off") then btn.BackgroundColor3:Lerp(C.panel, 0.62) else btn.BackgroundColor3
 			for _, f in face:GetChildren() do

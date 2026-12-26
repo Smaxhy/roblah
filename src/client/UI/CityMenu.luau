@@ -284,7 +284,7 @@ function CityMenu.new(gui: Instance, o: any): any
 				on = false
 			end
 			-- (a window is open: your life stays in reach over it, the others are under it)
-			if menu.under and id ~= "life" then
+			if (menu.under and id ~= "life") or menu.behind then
 				on = false
 			end
 			if menu.under and item and item.hintLabel then
@@ -310,7 +310,10 @@ function CityMenu.new(gui: Instance, o: any): any
 		local top = Layers.top()
 		local kind = top and top.kind
 		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
-		local under = kind == "full" or kind == "scene" or kind == "mod"
+		-- (a page that leaves the top strip free, the forge, has the way home over it; under any other
+		-- full page the button is gone, not half behind it)
+		local under = (kind == "full" and not top.bar) or kind == "scene" or kind == "mod"
+		menu.behind = under and kind ~= "mod"
 		bar.ZIndex = if under then 1 elseif kind and kind ~= "results" then 200 else 6
 		if home ~= gui then
 			-- (over every window but a full page, a scene and the mod menu; the alerts are at 46)
