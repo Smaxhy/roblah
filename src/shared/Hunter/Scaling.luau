@@ -487,9 +487,9 @@ end
 -- next dance comes); toll: what each task lost adds to it (Health, blows); returns: falls
 -- a Hunter comes back from. tests/island_hard_check plays it out.
 Scaling.ISLAND = {
-	rank = 6, floor = 8, hp = 2.65, dmg = 1.56,
+	rank = 6, floor = 8, hp = 3.5, dmg = 1.56,
 	pack = 11.5, elite = 1.2, bite = 4.55, warden = 0.4,
-	dance = { 0.42, 0.52 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
+	dance = { 0.5, 0.6 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
 function Scaling.islandTake(n: number): number
 	local I = Scaling.ISLAND
