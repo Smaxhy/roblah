@@ -116,7 +116,7 @@ A class trial and a Gate above S are written once and are the same for everyone 
 
 **A class trial** is won about every other time by an earned build (three quarters of everything: a good S weapon forged halfway, a full kit) in skilled hands, at the difficulty it opens on: the S+ trial on Medium, the two after it on Hard. The S+ trial on Hard is harder again. A usual Hunter's build almost never gets through, and somebody who only mashes never. `tests/class_trial_odds` plays them; its `fit` finds a trial's Health and blows.
 
-**A companion** at a player's side goes by that player's own blow, not by its rank (`Scaling.beside`): 18 to 36% of what they do beside a typical Fighter, one a rank over included (`tests/ally_share_check`).
+**A companion** at a player's side goes by that player's own blow, not by its rank (`Scaling.beside`): 18 to 37% of what they do beside a typical Fighter, one a rank over or with a class upgrade of its own included (`tests/ally_share_check`).
 
 ## Difficulty
 
