@@ -261,7 +261,8 @@ function BUILD.hall(parent, at, level, o)
 		local z = t0 + long * (k - 0.5) / seats
 		for _, q in { -1, 1 } do
 			s.chair(q * 4.3, z, q * 90)
-			if (k + q) % 3 == 0 then
+			-- (round, so only two of them: at the end where the master sits)
+			if (k + q) % 3 == 0 and k <= 3 then
 				b("Mug", q * 1.8, 3.5, z, 0.7, 0.5, 0.5, STEEL, M.Metal, false, UP, ROD)
 			elseif (k + q) % 3 == 1 then
 				b("Orders", q * 1.8, 3.2, z, 1.2, 0.08, 1.6, PEARL)
@@ -328,7 +329,7 @@ function BUILD.hall(parent, at, level, o)
 	if mess then
 		s.put("kitchen", mess, "N", 0)
 		s.put("table", mess, "C", -2.6, 3.4)
-		for k = 0, 2 do
+		for k = 0, 1 do
 			b("Barrel", -hw - 14.4 + (k % 2) * 2.8, 1.5 + (k // 2) * 2.8, -hd + 19.8, 2.6, 2.6, 2.6, P.wood, M.Wood, true, A(0, rad(90), 0), ROD)
 			b("BarrelHoop", -hw - 14.4 + (k % 2) * 2.8, 1.5 + (k // 2) * 2.8, -hd + 18.9, 2.7, 2.7, 0.3, IRON, M.Metal, false, A(0, rad(90), 0) * A(0, rad(90), 0))
 		end
