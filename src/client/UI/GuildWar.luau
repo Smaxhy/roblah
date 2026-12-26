@@ -44,6 +44,10 @@ local function guildDef(id: any): any
 	end)
 	return if ok then Guilds.byId[id] else nil
 end
+-- who they are, in one line that fits a phone
+local function who(r: any): string
+	return string.format("%s-rank · %s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master"))
+end
 -- how your wars with them went, in a word or two (GuildWars.against)
 local function pastOf(p: any): (string, Color3)
 	if type(p) ~= "table" then
@@ -184,7 +188,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		-- (somebody picked a fight with you: yes or no)
 		local ch = d.challenge
 		if ch and not d.war then
-			head(tostring(ch.name) .. " wants a war", string.format("Waits %d min", math.max(1, math.ceil((ch.left or 60) / 60))))
+			head(tostring(ch.name) .. " wants a war", string.format("%d min to answer", math.max(1, math.ceil((ch.left or 60) / 60))))
 			Kit.row({ parent = list, order = nextOrder(), icon = crestOf(ch.id, 44), title = tostring(ch.name), sub = "Win: " .. Money.say(ch.money or 0) .. " and their Gates" })
 			row("Fight them", function()
 				act("gwAnswer", { accept = true }, true)
@@ -241,44 +245,43 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 				head("The Guild Quarter")
 				for _, r in d.rivals or {} do
 					local past, tone = pastOf(r.past)
-					local own = r.short == d.house
-					local line = Kit.row({ parent = list, order = nextOrder(), icon = crestOf(r.id, 44), title = tostring(r.short), sub = string.format("%s-rank Hunters, led by %s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master")), value = if own or r.busy then nil else past, valueColor = tone, valueWidth = 96 })
-					if own then
-						Kit.status(line, "Your guild", "good")
+					if r.short == d.house then
+						past, tone = "Your guild", Theme.tint.blue
 					elseif r.busy then
-						Kit.status(line, "At war", "sub")
+						past, tone = "At war", red
 					end
+					Kit.row({ parent = list, order = nextOrder(), icon = crestOf(r.id, 44), title = tostring(r.short), sub = who(r), value = past, valueColor = tone, valueWidth = 88 })
 				end
 			elseif not d.leader then
 				row("Only your guild leader can declare a war. When your guild fights, it shows here.")
 			else
-				head("Declare war", "Guild Quarter")
+				head("Declare war", "Win: money and their Gates")
 				for _, r in d.rivals or {} do
 					-- (who they are, what they'd send, what beating them gives, how it went before)
 					local name = tostring(r.short or r.name)
 					local art = crestOf(r.id, 44)
 					local past, tone = pastOf(r.past)
-					local lines = { string.format("%s-rank Hunters, led by %s", LETTER[r.rank or 1] or "E", tostring(r.master or "their master")) }
-					if r.money then
-						table.insert(lines, "Win: " .. Money.say(r.money) .. " and their Gates")
+					if r.busy then
+						past, tone = "At war", red
 					end
 					local open_ = picked == r.id and not r.busy
-					local line = Kit.row({
-						parent = list, name = "Rival_" .. tostring(r.id), order = nextOrder(), icon = art, title = name, sub = table.concat(lines, "\n"), height = 74, selected = open_,
-						value = if r.busy then nil else past, valueColor = tone, valueWidth = 96,
+					Kit.row({
+						parent = list, name = "Rival_" .. tostring(r.id), order = nextOrder(), icon = art, title = name, height = 72, selected = open_,
+						sub = who(r) .. (if r.money then "\nWin: " .. Money.say(r.money) else ""),
+						value = past, valueColor = tone, valueWidth = 88,
 						onClick = if r.busy then nil else function()
+							local at = list.CanvasPosition
 							picked = if open_ then nil else r.id
 							paint(d)
+							list.CanvasPosition = at -- (the page stays where it was)
 						end,
 					})
-					if r.busy then
-						Kit.status(line, "At war", "sub")
-					elseif open_ then
+					if open_ then
 						local b = row("Declare war on " .. name, function()
 							act("gwDeclare", { rival = r.id }, true)
 						end, "danger")
-						-- (the last one on the screen: its button comes into view)
-						task.defer(function()
+						-- (one at the foot of the screen: its button comes into view, once the page is laid out)
+						task.delay(0.06, function()
 							if b.Parent then
 								local over = b.AbsolutePosition.Y + b.AbsoluteSize.Y + 12 - (list.AbsolutePosition.Y + list.AbsoluteSize.Y)
 								if over > 0 then
@@ -346,6 +349,12 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 			local bits = { o.line or "The war is over." }
 			if o.money and o.money ~= 0 then
 				table.insert(bits, (if o.money > 0 then "+" else "-") .. Money.say(math.abs(o.money)))
+			end
+			if o.share == "away" and o.won then
+				table.insert(bits, "a quarter of the prize: you weren't at the war")
+			end
+			if o.favour and o.favour ~= 0 then
+				table.insert(bits, string.format("%+d favour", o.favour))
 			end
 			if o.gateRights then
 				table.insert(bits, "Gate rights in their district this season")

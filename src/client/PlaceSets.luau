@@ -108,7 +108,7 @@ local function draw(id: string, s: any, kind: string?, row: any?, own: any?)
 		if row and own and not own.rent and row.logo and kind ~= "far" then
 			for _, p in s.set.model:GetDescendants() do
 				if p:IsA("BasePart") and p.Name == "Banner" then
-					p.Color = GuildLogo.color(row.logo):Lerp(Color3.new(0, 0, 0), 0.35) -- art: cloth in shade under its own logo
+					p.Color = GuildLogo.cloth(row.logo):Lerp(Color3.new(0, 0, 0), 0.35) -- art: cloth in shade under its own logo
 					GuildLogo.on(p, Enum.NormalId.Back, row.logo, 110)
 				end
 			end
