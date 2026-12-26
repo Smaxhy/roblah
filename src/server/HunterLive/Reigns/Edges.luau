@@ -9,7 +9,7 @@ return function(T: any): any
 	local K: any = { moves = {}, crown = {} }
 	local LIFE, FAR = 25, 130
 	local OPEN = 0.02 -- (how much more each one standing lets through)
-	local FROM_STRING = 0.45 -- (of the blow that left it)
+	local FROM_STRING = { 0.45, 0.7, 0.7 } -- (of the blow that left it; from SS+ they are longer and cut deeper)
 	local WIDTH = 3.5
 
 	local function most(st: any): number
@@ -84,10 +84,10 @@ return function(T: any): any
 		local side = V(-dir.Z, 0, dir.X)
 		local behind = mp + dir * (4 + m.def.size)
 		if st.form then
-			leave(st, behind + side * 3, { amount = amount * FROM_STRING / 2 })
-			leave(st, behind - side * 3, { amount = amount * FROM_STRING / 2 })
+			leave(st, behind + side * 3, { amount = amount * FROM_STRING[st.tier] / 2 })
+			leave(st, behind - side * 3, { amount = amount * FROM_STRING[st.tier] / 2 })
 		else
-			leave(st, behind, { amount = amount * FROM_STRING })
+			leave(st, behind, { amount = amount * FROM_STRING[st.tier] })
 		end
 	end
 	function K.dodge(st: any)

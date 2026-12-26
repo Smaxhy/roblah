@@ -276,7 +276,19 @@ Scaling.RANKED_MOST = 99000
 function Scaling.weightOf(slot: string, rank: number?): number
 	return if slot == "G" and rank == 5 then Scaling.WEIGHT_ULT_A else Scaling.WEIGHT[slot] or Scaling.WEIGHT.blow
 end
-Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct)
+Scaling.WEIGHT_TICK = 0.16 -- (x that, for one hit of a field or a construct that says nothing of its share)
+-- the ceiling one hit of a move has. share: how much of the whole move it is (server/HunterLive/Plays).
+-- A field or a construct with a play goes by that alone: one great throw has all of the ceiling, 25 bites
+-- a 25th each, so all its hits together have it once. (It used to be cut by WEIGHT_TICK as well:
+-- "Heaven of Edges" landed 66,000 of 181,000. tests/scaling_check holds every such move to the sum)
+function Scaling.hitWeight(ab: any, slot: string, rank: number?, share: number?): number
+	local w = Scaling.weightOf(slot, rank)
+	local many = ab.kind == "zone" or ab.kind == "construct"
+	if many and ab.play then
+		return w * math.clamp(share or 1, 0.001, 1)
+	end
+	return w * (if many then Scaling.WEIGHT_TICK else 1) * math.clamp(share or 1, 0.05, 1)
+end
 function Scaling.landed(amount: number, rank: number, up: number?, weight: number?): number
 	local knee = Scaling.ceiling(rank, up) * (weight or Scaling.WEIGHT.blow)
 	local most = soft(amount, knee, knee)
