@@ -675,6 +675,113 @@ do
 	check(#squad == 3 and known == 3, "\"SKYFORGE strike team\" in the city's big fights: three of its own named people", known)
 end
 
+print("6. in a guild of the world: its wars are yours too")
+do
+	local C = GuildWars.challenge
+	-- (nobody at war; player 3 is in Ironvale and in no player's guild, player 2 in nothing)
+	for _, w in GuildWars.wars do
+		if w.state ~= "over" then
+			GuildWars.endWar(w, "draw", "time")
+		end
+	end
+	C.open, C.nextAt = nil, nil
+	local Guilds = Loader.require(shared.Games.BitLeveling.Guilds)
+	for i = 1, 3 do
+		pcall(function()
+			guild(i, "leave")
+			guild(i, "disband")
+		end)
+		Guilds.state(env.lives[i]).guild = nil
+	end
+	local life = env.lives[3]
+	local gd = Guilds.state(life)
+	gd.guild, gd.favour = "ironvale", 10
+	life.gw.vs = { silver_lynx = { w = 1, l = 0, d = 0, last = "w", a = 300, b = 120 } }
+	local st = S.handlers.gwState(P[3], env.sessions[3])
+	check(st.ok and st.house == "Ironvale" and not st.leader and st.challenge == nil, "the war screen is your guild's, and its master decides its wars", st.error or st.house)
+	check(not S.handlers.gwDeclare(P[3], env.sessions[3], { rival = "skyforge" }).ok, "a member can't declare one")
+	local lynx = nil
+	for _, r in st.rivals do
+		lynx = if r.id == "silver_lynx" then r else lynx
+	end
+	check(lynx and lynx.past and lynx.past.w == 1 and lynx.money > 0 and lynx.rank >= 1 and lynx.masterRank >= lynx.rank, "each rival: what it would send, what a win gives, how it went before")
+	-- a challenge: not at once, and only a line in ALERTS
+	local before, alerts0 = #env.pushed, #gd.alerts
+	local now = env.now()
+	C.step(now)
+	check(C.open == nil and C.nextAt ~= nil, "nobody picks a fight in your first minutes")
+	C.step(now + 301)
+	local c = C.open
+	check(c ~= nil and c.key == "ironvale" and #gd.alerts == alerts0 + 1 and gd.alerts[1].kind == "challenge", "then a rival of the Guild Quarter does", c and c.from.id)
+	local loud = 0
+	for k = before + 1, #env.pushed do
+		local e = env.pushed[k].payload
+		if type(e) == "table" and (e.toast or (e.gateAlert and not e.gateAlert.quiet) or e.guildWarOffer) then
+			loud += 1
+		end
+	end
+	check(loud == 0, "in Alerts and the News only: nothing on the screen", loud)
+	C.step(now + 302)
+	C.step(now + 550)
+	check(C.open == c and #gd.alerts == alerts0 + 1, "one at a time")
+	-- no answer: closed, and none for a while
+	C.step(now + 301 + 601)
+	check(C.open == nil and gd.alerts[1].expired and gd.alerts[1].action == "none", "no answer in ten minutes: it is closed")
+	local late = S.handlers.gdAct(P[3], env.sessions[3], { id = gd.alerts[1].id })
+	check(not late.ok and #GuildWars.wars == 0 or GuildWars.warOf("ironvale") == nil, "too late: no war from an old line")
+	C.step(now + 301 + 700)
+	check(C.open == nil, "and nobody asks again for a while")
+	-- the next one: no, then yes
+	C.step(now + 301 + 602 + 1201)
+	c = C.open
+	check(c ~= nil, "the next comes later")
+	local no = S.handlers.gdAct(P[3], env.sessions[3], { id = gd.alerts[1].id, no = true })
+	check(no.ok and C.open == nil and GuildWars.warOf("ironvale") == nil and gd.alerts[1].done, "NO: that is the end of it", no.error)
+	C.nextAt = 0
+	C.step(env.now())
+	c = C.open
+	check(st.challenge == nil and S.handlers.gwState(P[3], env.sessions[3]).challenge ~= nil, "it is on the war screen too")
+	local yes = S.handlers.gdAct(P[3], env.sessions[3], { id = gd.alerts[1].id })
+	local w = GuildWars.warOf("ironvale")
+	check(yes.ok and w ~= nil and w.a.key == "ironvale" and w.b.key == c.from.id and w.state == "live", "FIGHT THEM: Ironvale is at war", yes.error)
+	if w then
+		check((P[3].Character.PrimaryPart.Position - w.field).Magnitude < 60, "and you are there")
+		local own = {}
+		for _, m in People.members(People.byId.ironvale) do
+			own[m.name] = m
+		end
+		check(#w.friends == 3 and #strangers(w.friends, own) == 0, "your guild's own people fight beside you", #w.friends .. " " .. table.concat(strangers(w.friends, own), ", "))
+		env.advance(5)
+		local foe2 = w.foes[1]
+		check(foe2 and foe2.only("player", P[3]) and not foe2.only("player", P[2]) and foe2.hurtBy(life) and not foe2.hurtBy(env.lives[2]), "against you and yours, and nobody else in the street")
+		local peace = S.handlers.gwPeace(P[3], env.sessions[3], { term = "surrender" })
+		check(not peace.ok, "a member can't give the war up for the guild")
+		-- won: on your record, against them; your guild likes you more
+		local fav = gd.favour
+		w.score.a = GuildWars.GW.RULES.target
+		env.advance(1)
+		local past = GuildWars.GW.against(life, w.b.key)
+		check(w.state == "over" and past and past.last == "w" and gd.favour == fav + 6, "won: kept as your result against them, and favour in your guild", past and past.last)
+		check(GuildWars.warOf("ironvale") == nil and w.folder == nil, "and the field is clear again")
+	end
+	-- a player's guild attacks the guild you are in: you stand on its points
+	guild(1, "create", { name = "Amber Falcons", logo = Logo.default(1) })
+	local at = S.handlers.gwDeclare(P[1], env.sessions[1], { rival = "ironvale" })
+	local w2 = GuildWars.warOf("ironvale")
+	check(at.ok and w2 ~= nil and GuildWars.sideOf(w2, P[3]) == "b" and GuildWars.sideOf(w2, P[1]) == "a", "a player guild attacks your guild: you are on its side", at.error)
+	if w2 then
+		local gone = S.handlers.gwGo(P[3], env.sessions[3])
+		local Map = Loader.require(server.HunterLive.Map)
+		check(gone.ok and Map.openAt(P[3].Character.PrimaryPart.Position, 1), "and you can go and stand with them, on open ground", gone.error)
+		env.advance(5)
+		local f = w2.foes[1]
+		check(f and not f.only("player", P[3]) and not f.hurtBy(life) and f.hurtBy(env.lives[1]), "its people never turn on you, nor you on them")
+		w2.score.b = GuildWars.GW.RULES.target
+		env.advance(1)
+		check(w2.state == "over" and w2.winner == "b", "held: the war is over")
+	end
+end
+
 local fails = env.fails()
 print(if fails == 0 then "guild_war_check: guild wars are declared, fought, scored and ended." else string.format("guild_war_check: %d failed", fails))
 process.exit(if fails == 0 then 0 else 1)

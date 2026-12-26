@@ -110,10 +110,19 @@ local function membersOf(side: any): { Player }
 	return if ok and list then list else {}
 end
 
+-- (whose side everybody is on, for the names over their heads: client/GuildTags)
+local function mark(who: any, id: number?, side: string?)
+	if who:GetAttribute("War") ~= id or who:GetAttribute("WarSide") ~= side then
+		who:SetAttribute("War", id)
+		who:SetAttribute("WarSide", side)
+	end
+end
+
 local function push(war: any, extra: any?)
 	local now = os.clock()
 	for _, s in { "a", "b" } do
 		for _, p in membersOf(war[s]) do
+			mark(p, if war.state == "live" then war.id else nil, if war.state == "live" then s else nil)
 			local msg: any = { guildWar = GW.view(war, s, now) }
 			-- Relay flag is part of the live HUD only.
 			if war.beacon and msg.guildWar.points[war.beacon] then msg.guildWar.points[war.beacon].relay=true end
@@ -295,6 +304,7 @@ local function spawnFoe(war: any, spec: any, at: Vector3, boss: boolean?, who: a
 	})
 	if m then
 		m.warId = war.id
+		mark(m.model, war.id, "b")
 		-- (a war's blow doesn't end a life: a Hunter it would kill is carried off the field, back
 		-- to the edge on a third of their Health, and the rival scores)
 		m.onLethal = function(_m: any, victim: Player, h: Humanoid): boolean
@@ -424,6 +434,7 @@ local function spawnGuard(war: any, g: any): any?
 	})
 	if m then
 		m.warId = war.id
+		mark(m.model, war.id, "b")
 		m.warGuard = true
 		m.home = p.at or war.field
 		-- (as the rival's Hunters: a blow that would kill carries the attacker off the field)
@@ -499,6 +510,7 @@ local function allies(war: any)
 	local list = NH.squad(rank, math.min(want, #team), sideSpot(war, "a") + Vector3.new(0, 2, 0), { team = team, tag = "war" .. war.id })
 	for _, r in list do
 		r.warId = war.id
+		mark(r.model, war.id, "a")
 		table.insert(war.friends, r)
 	end
 end
@@ -573,6 +585,7 @@ local function endWar(war: any, winner: string?, why: string?)
 					end
 				end)
 			end
+			mark(p, nil, nil)
 			pcall(L.S.pushTo, p, { guildWar = GW.view(war, s, os.clock()), over = o })
 		end
 	end

@@ -1355,6 +1355,14 @@ function GateAccess.live(GA: any, L: any)
 	GA.street = street
 	local function step()
 		pcall(street.step, os.clock())
+		-- (the guild of the world each player is in: its people's names are blue for them, client/GuildTags)
+		for player in L.walking do
+			local life = GA.lifeOf(S.sessions[player])
+			local own = life and life.gd and life.gd.guild or nil
+			if player:GetAttribute("HouseGuild") ~= own then
+				player:SetAttribute("HouseGuild", own)
+			end
+		end
 		for _, inc in L.incidents do
 			if not seen[inc.id] then
 				seen[inc.id] = true
