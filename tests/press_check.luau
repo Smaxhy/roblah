@@ -847,6 +847,15 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			local w = h.wrap(b)
 			-- pointed at, then held down: nothing else moves
 			local l0 = laidOut()
+			-- (something still on its way by itself, a family name's reel coming to rest: let it)
+			for _ = 1, 12 do
+				h.wait(0.25)
+				local now = laidOut()
+				if not moved(l0, now, w) then
+					break
+				end
+				l0 = now
+			end
 			if not TOUCH then
 				pcall(h.fire, w, "MouseEnter")
 				h.wait(0.3)
