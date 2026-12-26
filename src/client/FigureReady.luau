@@ -116,7 +116,8 @@ function FigureReady.refused(what: string): boolean
 		return Garb ~= nil and Garb.failed == true
 	end
 	local Kit = hunter("KitFromData")
-	if not (Kit and Kit.arms) then
+	-- (no meshes, but fitted shapes in their place: Hunter/SolidKit)
+	if not (Kit and Kit.arms) or Kit.solid then
 		return false
 	end
 	return Kit.state("kit") == "failed" or (Kit.state("kit") ~= "none" and not Kit.arms())
