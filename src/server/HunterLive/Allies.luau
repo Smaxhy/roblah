@@ -119,8 +119,25 @@ function Allies.install(L: any): any
 	end)
 	-- (how they keep up, where they stand, what they do between fights)
 	local Mind: any = require(script.Parent:WaitForChild("AllyMind"))
-	local mind: any = Mind.install({ Npcs = Npcs, D = D, provoked = provoked })
-	Allies.mind = mind
+	-- (a few words, seldom: NpcTalk has the manners, NpcLines the words)
+	local Talk: any = require(script.Parent:WaitForChild("NpcTalk"))
+	local talk: any = nil
+	local WeaponModels: any = nil
+	pcall(function()
+		WeaponModels = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponModels"))
+	end)
+	local mind: any = Mind.install({
+		Npcs = Npcs, D = D, provoked = provoked, sheathe = WeaponModels and WeaponModels.sheathe,
+		say = function(st: any, r: any, when: string, now: number)
+			return talk ~= nil and talk.gate(st, r, when, now)
+		end,
+		turn = function(st: any, now: number)
+			if talk then
+				talk.turn(st, now)
+			end
+		end,
+	})
+	Allies.mind, Allies.Talk = mind, Talk
 	-- the moves an ally's class draws at its rank (its own: Hunter/Abilities)
 	local MOVES: { [string]: { [number]: any } } = {}
 	local function movesFor(class: string, rank: number, sub: string?): any
@@ -442,6 +459,9 @@ function Allies.install(L: any): any
 		return if ok then away else nil
 	end
 
+	talk = Talk.install({ dangerAt = dangerAt, heldBy = mind.heldBy, pose = mind.pose })
+	Allies.talk = talk
+
 	-- ── revives: a Hunter down in this Gate, or a party member knocked down ──
 	local function downedNear(r: any, pos: Vector3): any
 		local best, bd = nil, 90
@@ -542,6 +562,7 @@ function Allies.install(L: any): any
 		local upT, upSub = upOf(r)
 		local moves = upMovesFor(class, math.clamp(r.rank or 1, 1, 6), upSub, upT)
 		local st = mind.of(r, now)
+		talk.natureOf(r)
 		r.beside = if st then st.n else 1
 		mind.feel(r, pos, now)
 		-- 1. out of marked ground first
@@ -675,6 +696,7 @@ function Allies.install(L: any): any
 			if r.winded and now - r.winded > 20 then
 				r.winded = nil
 			end
+			mind.eyes(r, nil)
 			-- nothing to fight: with whoever leads, and what people do when they wait
 			if st then
 				local room = st.inst.rooms and st.inst.rooms[st.inst.at]
@@ -696,6 +718,9 @@ function Allies.install(L: any): any
 		r.rest = nil
 		mind.stop(r)
 		local tp = (target.model.PrimaryPart :: BasePart).Position
+		r.used = true
+		mind.arms(r, true, now)
+		mind.eyes(r, tp)
 		if Npcs.nav then
             local hidden,point=Npcs.nav.pursue(r,target,pos,tp,now)
             r.blocked=if hidden then target else nil

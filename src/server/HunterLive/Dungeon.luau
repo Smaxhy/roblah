@@ -848,6 +848,7 @@ function Dungeon.install(L: any)
 	end
 	local function fxTo(inst: any, kind: string, data: any)
 		data.fx = kind
+		inst.wordsUntil = if kind == "story" then os.clock() + 4 else inst.wordsUntil -- (NpcTalk: nobody talks over it)
 		for player in inst.players do
 			if player.Parent and byPlayer[player] == inst then
 				L.event:FireClient(player, data)

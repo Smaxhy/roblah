@@ -28,12 +28,33 @@ function Watch.show(title: string, n: any)
 			print(string.format("  %-34s %s", k, if v == math.floor(v) then tostring(v) else string.format("%.2f", v)))
 		elseif type(v) == "string" then
 			print(string.format("  %-34s %s", k, v))
+		elseif k == "words" then
+			for _, w in v do
+				print("    said  " .. w)
+			end
 		end
 	end
 end
 
 local KEEP_AWAY = { ranged = true, caster = true, healer = true, summoner = true }
 local FAR_CLASS = { ranger = true, mage = true, healer = true }
+
+-- (what has been said over somebody's head since it was last asked: server/HunterLive/NpcTalk)
+local function ear(R: any): () -> { any }
+	local Talk = R.Allies.Talk
+	local at = Talk and Talk.count or 0
+	return function()
+		local out = {}
+		if Talk then
+			local new = Talk.count - at
+			at = Talk.count
+			for i = math.max(1, #Talk.log - new + 1), #Talk.log do
+				table.insert(out, Talk.log[i])
+			end
+		end
+		return out
+	end
+end
 
 function Watch.gate(R: any, o: any): any
 	local env, D, Npcs, flat = R.env, R.D, R.Npcs, R.flat
@@ -46,8 +67,12 @@ function Watch.gate(R: any, o: any): any
 	local seenM: { [any]: any } = {}
 	local allyS: { [any]: any } = {}
 	local kindsCast: { [string]: boolean } = {}
+	local acts: { [string]: number } = {}
 	local logAt = #env.serverLog.all
 	local oneAt = #env.serverLog.one
+	local heard = ear(R)
+	local words: { string } = {}
+	local t0 = env.now()
 	local said: { [string]: number } = {}
 	local lines, linesTwice, lineAt, tooSoon = 0, 0, {}, 0
 	local ultTimes: { number } = {}
@@ -74,8 +99,18 @@ function Watch.gate(R: any, o: any): any
 	local mostMonsters = 0
 	local roomSeconds = {}
 	local wakes: { [number]: any } = {}
+	-- (o.stops: the Hunter stands this long after every hall, as people do: loot, a look round, a breath)
+	local stood: any = { till = 0 }
 	local spent = R.walk(inst, {
-		seconds = o.seconds or 300, dt = dt, boss = o.boss, hold = o.hold, keep = o.keep, keepTo = o.keepTo,
+		seconds = o.seconds or 300, dt = dt, boss = o.boss, keep = o.keep, keepTo = o.keepTo,
+		hold = o.hold or (o.stops and function(_inst: any, room: any, now: number)
+			if room.state == "active" then
+				stood.fought = true
+			elseif stood.fought then
+				stood.fought, stood.till = false, now + o.stops
+			end
+			return if now < stood.till then "still" else nil
+		end),
 		onStep = function(now: number, _dt: number, room: any)
 			local me = R.me
 			local ch = R.player.Character
@@ -105,23 +140,23 @@ function Watch.gate(R: any, o: any): any
 						kindsCast[tostring(id)] = true
 					end
 				end
-				if e.fx == "npcSay" or e.fx == "bubble" then
-					lines += 1
-					local key = tostring(e.line)
-					if said[key] then
-						linesTwice += 1
-					end
-					said[key] = now
-					for _, t in lineAt do
-						if now - t < 9.9 then
-							tooSoon += 1
-							break
-						end
-					end
-					table.insert(lineAt, now)
-				end
 			end
 			logAt = #env.serverLog.all
+			for _, e in heard() do
+				lines += 1
+				if said[e.line] then
+					linesTwice += 1
+				end
+				said[e.line] = now
+				for _, t in lineAt do
+					if now - t < 11.9 then
+						tooSoon += 1
+						break
+					end
+				end
+				table.insert(lineAt, now)
+				table.insert(words, string.format("%.0f s %s (%s): %s", now - t0, tostring(e.who and e.who.class), tostring(e.when), e.line))
+			end
 
 			-- ── marked ground ──
 			for _, z in MonsterAI.zones do
@@ -266,8 +301,10 @@ function Watch.gate(R: any, o: any): any
 					A.between += dt
 					if me.moved == 0 then
 						if (r._moved or 0) < 0.02 then
-							if r.model:GetAttribute("Doing") then
+							local act = r.model:GetAttribute("Doing")
+							if act then
 								A.idleActs += dt
+								acts[act] = (acts[act] or 0) + dt
 							else
 								A.still += dt
 							end
@@ -548,6 +585,14 @@ function Watch.gate(R: any, o: any): any
 	if A.t > 0 then
 		n.a_01_still_between_pct = pct(A.still, A.still + A.idleActs)
 		n.a_02_seconds_between = A.between
+		n.a_31_acts = (function()
+			local list = {}
+			for id, t in acts do
+				table.insert(list, string.format("%s %.0f s", id, t))
+			end
+			table.sort(list)
+			return table.concat(list, ", ")
+		end)()
 		n.a_03_gap_walking = if A.behindN > 0 then A.behind / A.behindN else 0
 		n.a_04_gap_most = A.farMost
 		n.a_05_far_pct = pct(A.far, A.t)
@@ -574,6 +619,7 @@ function Watch.gate(R: any, o: any): any
 		n.a_18_lines = lines
 		n.a_19_lines_twice = linesTwice
 		n.a_20_lines_too_soon = tooSoon
+		n.words = words
 		n.a_21_moves_seen = (function()
 			local k = 0
 			for _ in kindsCast do
@@ -707,7 +753,9 @@ function Watch.city(R: any, o: any): any
 	local spent = 0
 	R.resetCost()
 	local gate: any = nil
-	local logAt, oneAt = #env.serverLog.all, #env.serverLog.one
+	local oneAt = #env.serverLog.one
+	local heard = ear(R)
+	local words: { string } = {}
 	local at = stops[1]
 	local seconds = o.seconds or 600
 	local real0 = os.clock()
@@ -763,18 +811,14 @@ function Watch.city(R: any, o: any): any
 				end
 			end
 		end
-		for i = logAt + 1, #env.serverLog.all do
-			local e = env.serverLog.all[i]
-			if e.fx == "npcSay" or e.fx == "bubble" then
-				T.lines += 1
-				local k = tostring(e.line)
-				if T.said[k] and now - T.said[k] < 600 then
-					T.twice += 1
-				end
-				T.said[k] = now
+		for _, e in heard() do
+			T.lines += 1
+			if T.said[e.line] and now - T.said[e.line] < 600 then
+				T.twice += 1
 			end
+			T.said[e.line] = now
+			table.insert(words, string.format("%.0f s (%s): %s", now, tostring(e.when), e.line))
 		end
-		logAt = #env.serverLog.all
 		local nearN = 0
 		for i, c in Npcs.civilians do
 			local p = R.at(c)
@@ -900,6 +944,7 @@ function Watch.city(R: any, o: any): any
 	n.c_11_near_you_by_day = T.day / math.max(1, T.dayN)
 	n.c_12_near_you_by_night = T.night / math.max(1, T.nightN)
 	n.c_13_lines = T.lines
+	n.words = words
 	n.c_14_lines_twice_in_10min = T.twice
 	if gate then
 		local sum = 0

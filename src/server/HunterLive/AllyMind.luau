@@ -15,14 +15,16 @@
 	               its back, cuts three times and is gone for a moment. A Ranger and a Mage pick a place
 	               with a clear line that isn't in yours, and another one every few seconds. A Healer
 	               keeps behind you, and close when you are hurt. Nobody stands still for long.
-	  MARKED       out of marked ground with a roll: four times out of five (DODGE), like anybody.
-	  STANDING     you stop, and they do: a look round, a drink, a blade wiped, two of them talking,
-	               somebody sitting down when it takes a while. The model's Doing says what
-	               (client/NpcPoses draws it).
+	  MARKED       out of marked ground with a roll: about four times out of five in all (DODGE; the
+	               steps of a fight do the rest). A Tanker who doesn't get out plants the shield.
+	  STANDING     you stop, and they do: a blade wiped and put away, a look round, a drink, two of
+	               them talking, somebody sitting down when it takes a while. The model's Doing says
+	               what (client/NpcPoses draws it).
 	  THE WAY ON   nothing left to fight and you are still there a minute later: one of them goes a few
 	               steps toward the way on and points.
 
-		Mind.install(C) -> M        C = { Npcs, D, provoked, say?(st, r, when, now) }
+		Mind.install(C) -> M        C = { Npcs, D, provoked, sheathe?(model, on), say?(st, r, when, now) }
+		M.arms(r, out, now)         the weapon in hand, or on the back while nothing happens
 		M.of(r, now) -> st?         its Gate: the lead, the trail, what is near (nil in the street)
 		M.follow / M.rest / M.evade / M.stand / M.tooFar / M.face / M.go / M.pose
 		M.near(r, pos, radius) -> { m }     what it may fight round there, off one list a turn
@@ -37,7 +39,7 @@ local Mind = {
 	LEASH = 46, -- in a fight: further than this from the lead, and they come back first
 	STILL = 0.6, -- the lead stands this long: they settle down
 	SIT = 9, -- and this long: somebody sits
-	DODGE = 0.82, -- how often marked ground is left in time
+	DODGE = { tanker = 0.5, fighter = 0.68, healer = 0.68, mage = 0.6, ranger = 0.72, assassin = 0.8 }, -- how often a mark is seen in time
 	WAY_ON = 50, -- seconds with nothing to do before somebody shows the way
 }
 local V3 = Vector3.new
@@ -55,7 +57,7 @@ Mind.BAND = { ranger = 29, mage = 23, healer = 24 }
 -- what they do while nothing happens: { seconds from, to }
 Mind.ACTS = {
 	look = { 2.6, 4.4 }, drink = { 3, 3 }, wipe = { 3.4, 3.4 }, stretch = { 2.6, 2.6 }, kneel = { 3.4, 4.6 },
-	talk = { 5, 7 }, sit = { 12, 30 }, lean = { 6, 10 }, check = { 3.2, 3.2 }, warm = { 4, 6 },
+	talk = { 5.4, 8 }, sit = { 12, 30 }, lean = { 6, 10 }, check = { 3.2, 3.2 }, warm = { 4, 6 }, cheer = { 2.4, 3 },
 }
 
 local function flat(v: Vector3): Vector3
@@ -262,6 +264,29 @@ function Mind.install(C: any): any
 			r.model:SetAttribute("ActionPose", id)
 			r.model:SetAttribute("ActionAt", workspace:GetServerTimeNow())
 		end
+	end
+	-- the weapon away while it's quiet, and out again when it isn't (WeaponModels.sheathe: on the back,
+	-- at the hip): free hands are what they drink, talk and warm themselves with
+	function M.arms(r: any, out: boolean, now: number)
+		if (r.armsOut ~= false) == out or now < (r.armsAt or 0) or not C.sheathe then
+			return
+		end
+		r.armsOut, r.armsAt = out, now + 0.7
+		M.pose(r, if out then "draw" else "stow")
+		task.delay(if out then 0.12 else 0.3, function()
+			if r.model and r.model.Parent then
+				pcall(C.sheathe, r.model, not out)
+			end
+		end)
+	end
+	-- what they have their eyes on (their head turns to it: client/NpcPoses)
+	function M.eyes(r: any, at: Vector3?)
+		local was = r.eyesOn
+		if at == nil and was == nil or (at and was and (at - was).Magnitude < 2.5) then
+			return
+		end
+		r.eyesOn = at
+		r.model:SetAttribute("LookAt", at)
 	end
 	-- how far it came since its last turn, against how far it meant to
 	function M.feel(r: any, pos: Vector3, now: number)
@@ -608,6 +633,8 @@ function Mind.install(C: any): any
 		mage = { "warm", "look", "drink", "lean", "warm", "kneel" },
 		healer = { "check", "drink", "look", "kneel", "warm", "look" },
 	}
+	local BLADED = { tanker = true, fighter = true, assassin = true }
+	local GLAD = { brave = "cheer", cheerful = "cheer", careful = "sit", proud = "lean", dry = "stretch", quiet = "drink" }
 	local rnd = math.random
 	function M.rest(st: any, r: any, pos: Vector3, now: number, busy: boolean?)
 		-- a spot of its own near them, not in a doorway, and not in somebody's face
@@ -660,7 +687,25 @@ function Mind.install(C: any): any
 		if now < (r.nextAct or 0) then
 			return
 		end
+		-- (a blade is wiped before it goes away; then their hands are free)
+		if not busy and r.armsOut ~= false then
+			if r.used and BLADED[r.class or "fighter"] then
+				r.used = nil
+				doing(r, "wipe", now, 0)
+				r.doingUntil = now + 2.3
+			else
+				M.arms(r, false, now)
+				r.nextAct = now + 0.8 + rnd() * 0.5
+			end
+			return
+		end
 		r.rest.acts += 1
+		-- it is over, and they all stand
+		if st.inst.done and not r.cheered then
+			r.cheered = true
+			doing(r, GLAD[r.temper or "quiet"] or "stretch", now, 0.5)
+			return
+		end
 		if busy then
 			-- (something in here is still alive: eyes open)
 			M.face(r, pos, pos + turned(unit(pos - st.at), (rnd() - 0.5) * 2.4) * 10, now)
@@ -672,11 +717,12 @@ function Mind.install(C: any): any
 		if rnd() < 0.35 then
 			for _, o in st.inst.allies or {} do
 				local orr = o ~= r and up(o) and rootOf(o)
-				if orr and o.rest and o.doing ~= "sit" and not o.with and flat(orr.Position - pos).Magnitude < 13 and now - ((r.did or {}).talk or -99) > 14 then
-					r.with, o.with = o, r
+				if orr and o.rest and o.doing ~= "sit" and not o.with and o.armsOut == false and flat(orr.Position - pos).Magnitude < 13 and now - ((r.did or {}).talk or -99) > 14 then
 					doing(r, "talk", now, rnd())
 					doing(o, "talk", now, 0.5)
 					r.with, o.with = o, r
+					r.model:SetAttribute("DoingK", 1)
+					o.model:SetAttribute("DoingK", 2)
 					if C.say then
 						C.say(st, r, "still", now)
 					end
@@ -763,8 +809,13 @@ function Mind.install(C: any): any
 			return false
 		end
 		if not d or now - d.at > 2.4 then
-			d = { at = now, goes = rnd() < Mind.DODGE }
+			d = { at = now, goes = rnd() < (Mind.DODGE[r.class or "fighter"] or 0.68) * (if r.temper == "careful" then 1.12 else 1) }
 			r.dodge = d
+			if not d.goes and r.class == "tanker" then
+				-- (behind the shield, and what comes is worth half)
+				r.guardMult, r.guardUntil = math.min(0.55, if (r.guardUntil or 0) > now then r.guardMult or 1 else 1), math.max(r.guardUntil or 0, now + 1.6)
+				M.pose(r, "brace")
+			end
 		end
 		if not d.goes then
 			return false
