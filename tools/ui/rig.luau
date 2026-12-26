@@ -199,8 +199,8 @@ local function loadHarness()
 		'sharedRoot = Loader.preload(Loader.node("src/shared", "LifeSim", nil)) __rig.shared = sharedRoot'
 	)
 	patch(
-		"function Methods.WaitForChild(p, name)\n",
-		"function Methods.WaitForChild(p, name)\n\tif name == \"LifeSim\" and realOf[p].ClassName == \"ReplicatedStorage\" then return __rig.shared end\n"
+		"function Methods.WaitForChild(p, name, limit)\n",
+		"function Methods.WaitForChild(p, name, limit)\n\tif name == \"LifeSim\" and realOf[p].ClassName == \"ReplicatedStorage\" then return __rig.shared end\n"
 	)
 	patch(
 		"	return wrap(realOf[p]:FindFirstChild(name, recursive == true))",

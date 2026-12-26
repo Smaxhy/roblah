@@ -371,6 +371,22 @@ def make_object(name, b, mat):
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
+def crest_image(im, pieces):
+    """a guild's crest (Hunter/GuildLogo): its coloured pieces, square in the middle of the sign"""
+    q = 3
+    w, h = im.size[0] * q, im.size[1] * q
+    big, side = im.resize((w, h)).convert("RGBA"), min(w, h)
+    for p in sorted(pieces, key=lambda p: p["z"]):
+        x, y, pw, ph, turn = p["at"]
+        a, b = max(1, pw * side), max(1, ph * side)
+        one = Image.new("RGBA", (int(a), int(b)), (0, 0, 0, 0))
+        fill = tuple(int(255 * v) for v in p["c"]) + (255,)
+        ImageDraw.Draw(one).rounded_rectangle((0, 0, one.size[0] - 1, one.size[1] - 1), min(a, b) * min(.5, p["round"]), fill=fill)
+        one = one.rotate(-turn, expand=True, resample=Image.BICUBIC)
+        big.alpha_composite(one, (max(0, int(w / 2 + (x - .5) * side - one.size[0] / 2)), max(0, int(h / 2 + (y - .5) * side - one.size[1] / 2))))
+    return big.convert("RGB").resize(im.size, Image.LANCZOS)
+
+
 def sign_object(s, look, i):
     cw, ch = [max(8, int(x)) for x in s["canvas"]]
     k = min(1, 420 / cw)
@@ -381,7 +397,10 @@ def sign_object(s, look, i):
     while size > 6 and d.textlength(s["text"].split("\n")[0], font=f) > im.size[0] * .87:
         size -= 2
         f = ImageFont.truetype(FONT, size)
-    d.text((im.size[0] / 2, im.size[1] / 2), s["text"], font=f, fill=tuple(int(255 * x) for x in s["color"]), anchor="mm")
+    if s.get("pieces"):
+        im = crest_image(im, s["pieces"])
+    else:
+        d.text((im.size[0] / 2, im.size[1] / 2), s["text"], font=f, fill=tuple(int(255 * x) for x in s["color"]), anchor="mm")
     img = bpy.data.images.new(f"sign{i}", im.size[0], im.size[1])
     a = np.asarray(im.transpose(Image.FLIP_TOP_BOTTOM)).astype(np.float32) / 255
     img.pixels.foreach_set(np.concatenate([a, np.ones((*a.shape[:2], 1), np.float32)], 2).ravel())

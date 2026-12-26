@@ -621,7 +621,7 @@ function MOTIF.lightning(S, at, d, h, w, life, t0, i)
 		return at - UP * h * 0.1, joint(parts, t), w * 2.2, w * 1.2
 	end })
 end
--- a slab of the floor itself, torn up on end
+-- the floor itself, broken upward: a clump of shards of three heights, never one flat plate
 function MOTIF.earth(S, at, d, h, w, life, t0, i)
 	local P = S.P
 	local stone, mat = X.blows().surface(at)
@@ -629,13 +629,20 @@ function MOTIF.earth(S, at, d, h, w, life, t0, i)
 	local seat = CFrame.lookAt(at, at + d) * A(-lean, 0, 0) * A(0, (S.r() - 0.5) * 0.9, (S.r() - 0.5) * 0.3)
 	local tone = stone:Lerp(BLACK, 0.12 + S.r() * 0.28)
 	local wide = max(w * 1.7, h * 0.42)
-	solid(S, { gem = if i % 2 == 0 then "slabA" else "slabB", shape = if i % 3 == 0 then CORNER else WEDGE, size = V(wide, h, w * 1.1), cf = seat * F(0, -h * 1.2, 0), color = tone, mat = mat, t0 = t0, life = life, f = function(p, k, t)
-		local up = out3(t / 0.13) + sin(clamp((t - 0.09) / 0.2, 0, 1) * pi) * 0.07
-		local sink = clamp((k - 0.78) / 0.22, 0, 1)
-		p.CFrame = seat * F(0, h * (-0.62 + up * 0.98) - sink * sink * h * 1.1, 0)
-		p.Color = tone:Lerp(P.hue, 0.35 * max(0, 1 - t * 1.6))
-		return 0
-	end })
+	local shards = if S.tier == "low" or not P.me then 1 elseif S.tier == "high" then 3 else 2
+	for q = 1, shards do
+		local tall = h * (if q == 1 then 1 elseif q == 2 then 0.68 else 0.5) * (0.92 + S.r() * 0.16)
+		local across = if q == 1 then 0 elseif q == 2 then 1 else -1
+		local own = seat * F(across * wide * 0.4, 0, (S.r() - 0.5) * w * 0.5) * A(0, S.r() * 3, rad(-across * (14 + S.r() * 10)))
+		local dark = tone:Lerp(BLACK, S.r() * 0.18)
+		solid(S, { gem = if (i + q) % 2 == 0 then "slabA" else "slabB", shape = CORNER, size = V(wide * (if shards == 1 then 0.72 else 0.56), tall, w * (0.9 + S.r() * 0.3)), cf = own * F(0, -h * 1.2, 0), color = dark, mat = mat, t0 = t0 + (q - 1) * 0.03, life = life, f = function(p, k, t)
+			local up = out3(t / 0.13) + sin(clamp((t - 0.09) / 0.2, 0, 1) * pi) * 0.07
+			local sink = clamp((k - 0.78) / 0.22, 0, 1)
+			p.CFrame = own * F(0, tall * (-0.62 + up * 0.98) - sink * sink * tall * 1.1, 0)
+			p.Color = dark:Lerp(P.hue, 0.35 * max(0, 1 - t * 1.6))
+			return 0
+		end })
+	end
 	if i % 2 == 1 then
 		local n = seat.RightVector * wide * 0.5
 		line(S, { t0 = t0 + 0.05, life = min(life, 1.2), le = 0.45, b = 2.6, heat = function(k)

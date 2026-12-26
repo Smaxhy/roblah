@@ -54,6 +54,32 @@ do
 	check(Scaling.through(Scaling.points(0.5)) > 0.55 and Scaling.through(Scaling.points(0.05)) >= Scaling.ARMOUR_FLOOR, "armor adds up as points and never lets nothing through")
 end
 
+-- (a move with a play tells the server what share of itself each hit is, and that alone is what its ceiling
+-- goes by. A field with a play was once cut a second time, as if each hit were one tick of many: every
+-- move, at every rank, by the sum. And the server weighs a move's hit nowhere else)
+do
+	local Abilities = L.require(shared.Hunter.Abilities)
+	local fields, plays, off = 0, 0, {}
+	for _, ab in Abilities.list do
+		if ab.play then
+			local field = ab.kind == "zone" or ab.kind == "construct"
+			local n = if field then 25 else 10
+			plays += 1
+			fields += if field then 1 else 0
+			for r = 1, 6 do
+				local whole = Scaling.weightOf(ab.slot, r)
+				local one, all = Scaling.hitWeight(ab, ab.slot, r, 1) / whole, Scaling.hitWeight(ab, ab.slot, r, 1 / n) * n / whole
+				if math.abs(one - 1) > 1e-6 or math.abs(all - 1) > 1e-6 then
+					table.insert(off, string.format("%s at rank %d: %.2f in one blow, %.2f in %d", ab.id, r, one, all, n))
+				end
+			end
+		end
+	end
+	check(fields > 200 and #off == 0, string.format("a move's hits together have one move's ceiling, in one blow or in many (%d with a play, %d of them fields)", plays, fields), off[1])
+	local text = require("@lune/fs").readFile("src/server/HunterLive/init.luau")
+	check(string.find(text, "Scaling.hitWeight(ab, slot, moveRank, share)", 1, true) and not string.find(text, "WEIGHT_TICK", 1, true) and not string.find(text, "Scaling.weightOf", 1, true), "and the server goes by that and nothing else")
+end
+
 -- ── the Gate's own numbers ──
 local function packOf(rank: number): (number, number, number)
 	local hp, dmg, cd, n = 0, 0, 0, 0

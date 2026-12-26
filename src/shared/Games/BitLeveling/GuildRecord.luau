@@ -11,6 +11,7 @@
 
 		R.note(life, def, what, inc)  what = "cleared" | "helped" (a Hunter who paid its fee
 		                              cleared it) | "lost"
+		R.shift(life, def, points)    a war won, lost or never answered: points up or down, no Gate
 		R.outcome(inc)                "cleared" | "lost" | nil, from how a Gate ended
 		R.of(life, def)               { cleared, lost, helped, log = { { what, rank, place, year } } }
 		R.standing(life, def)         { place, was, of, home, homeOf }: 1 is the best; was = last
@@ -106,6 +107,25 @@ function R.note(life: any, def: any, what: string, inc: any): boolean
 	return true
 end
 
+function R.shift(life: any, def: any, points: number)
+	local gd = type(life) == "table" and life.gd
+	if not gd or not def then
+		return
+	end
+	gd.rec = if type(gd.rec) == "table" then gd.rec else {}
+	local year = math.floor(tonumber(life.year) or 0)
+	local r = gd.rec[def.id]
+	if type(r) ~= "table" then
+		r = { c = 0, l = 0, h = 0, p = 0, y = year, yp = 0, log = {} }
+		gd.rec[def.id] = r
+	end
+	if r.y ~= year then
+		r.y, r.yp = year, 0
+	end
+	r.p = math.clamp(r.p + points, -400, 400)
+	r.yp += points
+end
+
 function R.of(life: any, def: any): any
 	local year = math.floor(tonumber(type(life) == "table" and life.year) or 0)
 	local cleared, lost = 0, 0
@@ -132,9 +152,9 @@ end
 local cache: any = nil
 local function stamp(life: any): string
 	local n, p = 0, 0
-	for _, r in (type(life) == "table" and life.gd and life.gd.rec) or {} do
+	for id, r in (type(life) == "table" and life.gd and life.gd.rec) or {} do
 		n += r.c + r.l
-		p += r.p
+		p += r.p * (hashOf(id) % 997 + 1) -- (whose points: one guild's eight up and another's eight down is a change)
 	end
 	return string.format("%s|%d|%d|%d", tostring(type(life) == "table" and life.id), math.floor(tonumber(type(life) == "table" and life.year) or 0), n, p)
 end

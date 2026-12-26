@@ -66,6 +66,36 @@ local function walk(list: { any }, a: any, b: any): string?
 	return nil
 end
 
+-- 0. A GATE SAID TO BE A KIND OF PLACE IS ONE: how often each is what was asked, over many seeds (a fork
+-- that found no room for itself became a plain line of halls)
+if not only or only == "plans" then
+	print("what is asked for is what is built")
+	for _, kind in { "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "hub", "field", "shaft", "loop", "rush" } do
+		local n, plain, at = 0, 0, {}
+		for rank = 1, 6 do
+			if (kind == "loop" and rank < 2) or (kind == "rush" and rank < 5) then
+				continue
+			end
+			local lost = 0
+			for seed = 1, 80 do
+				local plan = DB.plan({ rank = rank, kind = "raid", seed = seed * 131 + rank, theme = PLACES[rank][1 + seed % 2], layout = kind, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = "goblin_champion" } } })
+				n += 1
+				if plan[1].layout ~= kind then
+					plain += 1
+					lost += 1
+				end
+			end
+			if lost > 0 then
+				table.insert(at, string.format("%s %d of 80", LETTER[rank], lost))
+			end
+		end
+		check(plain / n <= 0.03, string.format("%-8s %d of %d plans", kind, n - plain, n), table.concat(at, ", "))
+	end
+	if only then -- (lune run tests/dungeon_layouts_check plans: this row alone, a few seconds)
+		process.exit(if failures == 0 then 0 else 1)
+	end
+end
+
 for _, kind in { "hub", "loop", "field", "shaft" } do
 	if only and only ~= kind then
 		continue

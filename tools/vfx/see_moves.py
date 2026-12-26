@@ -194,7 +194,9 @@ def burst_items(b, t, rng):
     else:
         d = np.repeat(ax[None], n, axis=0)
     start = np.repeat(pos[None], n, axis=0)
-    if b["shape"] in ("Sphere", "Box") and max(b["box"]) > 0.5:
+    if b["shape"] == "Box" and max(b["box"]) > 0.5 and b["inout"] != "Inward":
+        start = pos + (rng.uniform(-0.5, 0.5, (n, 3)) * np.array(b["box"], float)) @ rot.T
+    elif b["shape"] in ("Sphere", "Box") and max(b["box"]) > 0.5:
         rv = rng.normal(size=(n, 3))
         rv /= np.linalg.norm(rv, axis=1)[:, None]
         start = pos + rv * max(b["box"]) / 2

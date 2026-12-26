@@ -71,6 +71,10 @@ do
 		fine = fine and Logo.ok(Logo.default(i * 7919)) and Logo.ok(Logo.random())
 	end
 	check(fine, "RANDOM and the given ones are always allowed ones")
+	local shade = function(c1: string, c2: string): any
+		return Logo.cloth({ shape = "shield", pattern = "plain", emblem = "star", c1 = c1, c2 = c2 })
+	end
+	check(shade("night", "crimson") == Logo.color({ shape = "shield", pattern = "plain", emblem = "star", c1 = "crimson", c2 = "night" }) and shade("gold", "crimson") ~= shade("night", "crimson"), "a guild on Night has its cloth in its second colour, everybody else in the first")
 	check(Logo.draw(nil, { shape = "evil" }):FindFirstChild("Shield") ~= nil, "something that isn't a logo draws a plain shield, never an error")
 end
 

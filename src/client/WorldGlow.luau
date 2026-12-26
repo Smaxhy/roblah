@@ -46,6 +46,8 @@ local WORN, GEM, CUT, BULB = { kind = "worn" }, { kind = "gem" }, { kind = "cut"
 WorldGlow.KIND = {
 	-- (the red forest, the halls, the goals inside a Gate)
 	Flame = { kind = "fire" }, TorchFlame = { kind = "fire" }, ColdFlame = { kind = "fire" }, GoalFlame = { kind = "fire" }, FireBasket = { kind = "fire" },
+	-- (a guild's hall and lodge, the inside of a place: the fire bowls, the hearth, the candles)
+	BowlFire = { kind = "fire" }, HearthFire = { kind = "fire" }, BrazierFire = { kind = "fire" }, FireGlow = { kind = "fire", broad = true }, HouseCandle = BULB,
 	Door = { kind = "curtain", run = 0.35, sheet = true }, Seal = { kind = "curtain", run = 0.35, sheet = true }, Tear = { kind = "curtain", run = 0.6 }, Shimmer = { kind = "curtain", run = 0.25 },
 	Gate = { kind = "curtain", run = 0.7, fire = true }, Fire = { kind = "curtain", run = 0.9, fire = true }, Furnace = { kind = "curtain", run = 0.9, fire = true },
 	FireFall = { kind = "curtain", run = -0.7, fire = true }, LavaFall = { kind = "curtain", run = -0.3, fire = true }, Lavafall = { kind = "curtain", run = -0.3 }, MoltenFall = { kind = "curtain", run = -0.3 },
@@ -172,10 +174,11 @@ local MAKE: { [string]: (any, any) -> boolean } = {}
 function MAKE.worn(p: any, _k: any): boolean
 	return Shipped.wear(p, true, nil, true)
 end
-function MAKE.fire(p: any, _k: any): boolean
+function MAKE.fire(p: any, k: any): boolean
 	-- (from its foot, up the way of its own up axis: a crooked torch burns crooked)
 	local s = p.Size
-	local wide, high = math.max(0.3, math.min(s.X, s.Z)), math.max(0.3, s.Y)
+	-- (broad: a fire in a hearth, a flat part with the fire over most of its length)
+	local wide, high = math.max(0.3, if k.broad then math.max(s.X, s.Z) * 0.6 else math.min(s.X, s.Z)), math.max(0.3, s.Y)
 	local foot = Instance.new("Attachment")
 	foot.Name = "WorldFoot"
 	foot.Position = V(0, -s.Y * 0.42, 0)

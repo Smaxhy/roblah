@@ -35,7 +35,7 @@ byId.blade_master = {
 	name = "Standing Blades",
 	steps = {
 		"The end of a light string leaves a blade standing behind your foe (3 at most). The end of a heavy string calls them all back to your hand, through whatever is in the way.",
-		"Up to 6 blades. Dodge beside one and it throws itself at the nearest foe, and the dodge comes back.",
+		"Up to 6 blades, and those your strings leave cut half as deep again. Dodge beside one and it throws itself at the nearest foe, and the dodge comes back.",
 		"Up to 10 blades, and six moves that place them, jump to them, cut along them and hide behind them.",
 	},
 	cost = "Your steel is out there, not on you: each blade standing makes blows hurt you 2% more.",
@@ -55,7 +55,7 @@ byId.blade_master = {
 		def = {},
 		forms = {
 			cuts = { def = { range = 13, arc = 0 }, words = "Three cuts, and two blades left standing behind them. The heavy end of a string calls them back through your foes." },
-			steps = { like = "dash", timing = "again", ask = "move", def = { range = 46, width = 5, presses = 3, window = 2.2, power = 1.6 }, words = "Step to the standing blade nearest your aim, cutting everything on the way, and take it back. Press again for the next one. With none standing: a short dash that leaves one where you were." },
+			steps = { like = "dash", timing = "again", ask = "move", def = { range = 46, width = 5, presses = 3, window = 2.2 }, words = "Step to the standing blade nearest your aim, cutting everything on the way, and take it back. Press again for the next one. With none standing: a short dash that leaves one where you were." },
 			prison = { like = "bind", timing = "wait", ask = "aim", def = { range = 42, radius = 8, stun = 2.2 }, words = "Five blades land round the foe you aim at and hold it. They stay standing." },
 			bow = { like = "ward", timing = "lasts", ask = "read", def = { duration = 7, radius = 20 }, words = "Two blades drop beside you, and every blade standing turns to guard you: each takes one blow and breaks, and cuts whoever struck." },
 			line = { like = "lance", ask = "aim", def = { range = 80, width = 3 }, words = "One long cut to where you aim, then another that runs from blade to blade, through all of them. Where you left them is where it goes." },

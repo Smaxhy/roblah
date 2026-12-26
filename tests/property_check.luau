@@ -613,7 +613,7 @@ do
 			local plates, solid = 0, {}
 			for _, p in plan.model:GetDescendants() do
 				if p:IsA("BasePart") then
-					plates += if p.Name == "TrophyPlate" then 1 else 0
+					plates += if p.Name == "TrophyPlate" and p.CFrame.Position.Z < 3 - (18 + level * 2) then 1 else 0 -- (on the end wall)
 					if p.CanCollide then
 						table.insert(solid, p)
 					end

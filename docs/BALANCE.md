@@ -31,7 +31,7 @@ Inside a group everything **adds**. Past a group's knee each further point is wo
 | MOMENT | auras, the upgraded form, rage, a full MP bar | 0.4 | +0.4 |
 | TARGET | marked, broken, combos, backstab, finisher, Executioner, Bane, Gatebreaker | 0.5 | +0.7 |
 
-One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there and can never reach twice it. How much of the ceiling a blow has goes by its kind (`Scaling.WEIGHT`): a plain one 0.4, Q and E 0.5, R and T 0.65, an ultimate 1.7.
+One blow also has a **ceiling** by rank (`Scaling.CEILING`): it bends from there and can never reach twice it. How much of the ceiling a blow has goes by its kind (`Scaling.WEIGHT`): a plain one 0.4, Q and E 0.5, R and T 0.65, an ultimate 1.7. **A move's hits together have that ceiling once**, however many there are: each has as much of it as it is of the move (`Scaling.hitWeight`), so one great throw or fall lands whole and 25 bites have a 25th each. (Until Dec 26 a field or a construct was cut twice, and its great ones landed a sixth to a third of what they were worth.)
 
 **No single hit of an A-rank passes 100,000.** An A-rank's ultimate has 1.1 of the ceiling, and whatever is stacked (SSS+, a form lent, buffs, a broken boss) it stops at 99,000 (`Scaling.RANKED_MOST`). `scaling_check` casts every move an A-rank can put on the bar, on the live server, with all of that on, and fails if one goes over. Without those two numbers the hardest was 181,000.
 
@@ -81,12 +81,12 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 |---|---|---|
 | The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked; 95,000 in an ordinary fight |
 | A perfect S-rank Monarch | well past it | 400,000 |
-| Trash at an even rank | 3 to 6 blows | 2.8 to 4.9 (a Healer 5.3) |
+| Trash at an even rank | 3 to 6 blows | 2.8 to 4.7 (a Healer 5.3) |
 | An elite | 10 to 20 blows | 10.0 to 19.3 |
-| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 44 to 83 seconds, won 100% |
-| Medium | 60 to 100 seconds, 85% | 68 to 102 seconds, 98 to 100%; an E boss 108 |
-| Hard | 80 to 130 seconds, 70% | 87 to 131 seconds, 72 to 90%; an E boss 134 |
-| Extreme | ordinary play about 5%, very good hands half | 3 to 8%, 46 to 61% |
+| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 44 to 79 seconds, won 100% |
+| Medium | 60 to 100 seconds, 85% | 68 to 102 seconds, 98 to 100%; an E boss 106 |
+| Hard | 80 to 130 seconds, 70% | 83 to 129 seconds, 81 to 96% by rank; an E boss 132 |
+| Extreme | ordinary play about 5%, very good hands half | 5 to 8%, 43 to 62% |
 | A perfect build, Medium | felt | 13 to 22 seconds |
 | One rank over, alone, on Hard, in good hands | a struggle | won 44% |
 | Two ranks over | lost | won 0% |

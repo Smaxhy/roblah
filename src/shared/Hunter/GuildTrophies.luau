@@ -108,7 +108,6 @@ function MAKE.frost(b)
 		local p = b("IceShard", q[1], Y + q[2], -0.95 - (k % 2) * 0.25, q[4], q[5], q[4] * 0.7, if k == 1 then C(206, 236, 252) else ice, M.Glass, false, roll(q[3]) * CFrame.Angles(0, rad(45), 0))
 		p.Transparency = 0.12
 	end
-	b("IceHeart", 0, Y - 0.5, -1.45, 0.4, 0.9, 0.3, C(214, 244, 255), M.Neon, false, roll(45))
 	b("IceFoot", 0, Y - 1.7, -1, 2.6, 0.7, 1.1, C(214, 230, 240), M.Ice)
 end
 function MAKE.fire(b)
@@ -158,7 +157,7 @@ function MAKE.water(b)
 	end
 	b("Pearl", 0, Y - 0.35, -1.7, 0.8, 0.8, 0.8, C(236, 240, 244), nil, false, nil, BALL)
 	for _, q in { { -1.7, -1.7, 22 }, { -1.3, -1.45, -18 }, { 1.75, -1.6, -20 } } do
-		b("Coral", q[1], Y + q[2], -0.8, 0.32, 1.3, 0.32, C(232, 116, 110), M.Slate, false, roll(q[3]))
+		b("SeaCoral", q[1], Y + q[2], -0.8, 0.32, 1.3, 0.32, C(232, 116, 110), M.Slate, false, roll(q[3]))
 	end
 end
 function MAKE.insects(b)
@@ -227,8 +226,12 @@ end
 function MAKE.strange(b)
 	b("GlassRim", 0, Y, -0.5, 0.4, 4.4, 4.4, BRASS, M.Metal, false, CFrame.Angles(0, rad(90), 0), ROD)
 	b("BlackGlass", 0, Y, -0.62, 0.4, 3.8, 3.8, C(18, 16, 30), M.Glass, false, CFrame.Angles(0, rad(90), 0), ROD)
-	b("Watcher", 0, Y, -0.95, 1.5, 0.8, 0.2, C(206, 190, 246), M.Neon, false, nil, BALL)
-	b("WatcherEye", 0, Y, -1.08, 0.26, 0.76, 0.1, C(22, 14, 40))
+	-- (an eye: three diamonds side by side, a slit in the middle)
+	b("Watcher", 0, Y, -0.95, 0.8, 0.8, 0.16, C(206, 190, 246), M.Neon, false, roll(45))
+	for _, s in { -1, 1 } do
+		b("Watcher", s * 0.62, Y, -0.93, 0.5, 0.5, 0.14, C(178, 156, 236), M.Neon, false, roll(45))
+	end
+	b("WatcherEye", 0, Y, -1.08, 0.24, 0.8, 0.1, C(22, 14, 40))
 	for k = 0, 11 do
 		local a = rad(k * 30)
 		b("Hour", math.cos(a) * 1.6, Y + math.sin(a) * 1.6, -0.86, if k % 3 == 0 then 0.42 else 0.24, 0.1, 0.06, BRASS, M.Metal, false, CFrame.Angles(0, 0, a))

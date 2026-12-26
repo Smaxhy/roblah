@@ -3745,7 +3745,7 @@ function HunterLive.install(S)
 				end
 			end
 			local moveCrit = combatOf(life)
-			local moveWeight = Scaling.weightOf(slot, PW.ceiling(life)) * (if ab.kind == "zone" or ab.kind == "construct" then Scaling.WEIGHT_TICK else 1)
+			local moveRank = PW.ceiling(life)
 			local lasts, reels, throw = PW.statusOf(life), PW.staggerOf(life), PW.sheet(life).effects.knock or 0
             local function apply(m: any, amount: number, from: Vector3, share: number?, light: boolean?)
                 local airborne=ab.id=="anvil_run" and (m.airUntil or 0)>now
@@ -3782,7 +3782,7 @@ function HunterLive.install(S)
 				-- (a move can land true, as a blow can: by the same chance, for a little less. The hits of a
 				-- field that keeps working don't: there are too many of them)
 				local crit = ab.kind ~= "zone" and amount > 0 and not m.rival and math.random() < moveCrit.crit
-				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, moveWeight * math.clamp(share or 1, 0.05, 1))
+				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, Scaling.hitWeight(ab, slot, moveRank, share))
 				if hit and not m.rival and amount>0 then
 					PW.traits.moved(player, life, m, { ab = ab, pos = pos, amount = amount })
 					if kitHit.job == "build" and not built then
@@ -4435,7 +4435,7 @@ function HunterLive.install(S)
 							end
 							if td <= reach + 1 and t >= self.swingT and (td<.1 or clearDistance(self.pos,(mp-self.pos).Unit,td,target.model)>=td-.1) then
 								self.swingT = t + 0.9
-								hurt(target, dmg * share, life, nil, true, ab.element, nil, nil, moveWeight)
+								hurt(target, dmg * share, life, nil, true, ab.element, nil, nil, Scaling.hitWeight(ab, slot, moveRank))
 								hit = v3t(mp)
 								if ab.slow then
 									slowMonster(target, ab.slow, ab.slowFor or 2)

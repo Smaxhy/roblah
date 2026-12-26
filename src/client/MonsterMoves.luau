@@ -11,6 +11,7 @@
 		Moves.attack(r, pose, layer, st, w, k)     -- the family's blow; w wound up, k struck
 		Moves.hurt(r, pose, layer, h)              -- how it takes one; h 0 to about 2.5
 		Moves.finish(r, pose, layer, s)            -- elbows, knees, jaws, a hurt boss's stance
+		Moves.wrist(r, pose, w, k)                 -- the hand that holds a weapon (finish calls it)
 
 	A limb turns about its own joint: +X swings an arm or leg forward, +Z lifts a right one outward;
 	the trunk leans back with +X and turns its right shoulder forward with +Y. s is the body's size.
@@ -535,6 +536,195 @@ HURT.stoop = function(add: any, h: number, s: number, r: any)
 	add("Tail", R(0.55 * h, 0, 0.35 * d * h))
 end
 
+-- ── THE WRIST ────────────────────────────────────────────────────────────────
+-- A weapon held nearly upright turned with the arm, and as the blow fell it pointed back over the
+-- shoulder: the fist did the hitting. A hand that holds one has a joint of its own now (HandR, HandL:
+-- tools/blender/mk_wrist.py), and here it turns through every blow, whoever's: the weapon goes up and
+-- back with the wind-up, comes round, points at whoever is struck as it lands, its edge first, goes a
+-- little past, and lies back in the hand as it stood. A spear is levelled at them and thrust along
+-- its own length; a scythe comes round from the side with its inside edge.
+--   TipR   (an attachment on the hand's part) where the blade points
+--   EdgeR  the side that cuts;  EdgesR either side does;  HookR a scythe's;  none: it thrusts
+-- how much a family's blow goes across rather than down, and how far back it is drawn
+local ACROSS: { [string]: number } = { bull = 0.9, slide = 0.6, maul = 0.5, chop = 0.35, lurch = 0.3 }
+local BACK, BACK_THRUST = 2.35, 0.9 -- radians
+local PLAYERS: any = nil
+
+local function wrists(r: any): { any }
+	local out = r.wrists
+	if out then
+		return out
+	end
+	out = {}
+	r.wrists = out
+	local function of(part: any): string?
+		for name, m in r.joints do
+			if part and m.Part1 == part then
+				return name
+			end
+		end
+		return nil
+	end
+	for _, side in { "R", "L" } do
+		local name = "Hand" .. side
+		local m = r.joints[name]
+		local part = m and m.Part1
+		local tip = part and part:FindFirstChild("Tip" .. side)
+		if tip then
+			local edge, how = nil, "thrust"
+			for _, q in { "Edge", "Edges", "Hook" } do
+				local e = part:FindFirstChild(q .. side)
+				if e then
+					edge, how = e, q
+				end
+			end
+			-- (the joints from the root out to the hand)
+			local chain, at = {}, of(m.Part0)
+			while at do
+				table.insert(chain, 1, at)
+				at = of(r.joints[at].Part0)
+			end
+			table.insert(out, { name = name, joint = m, tip = tip, edge = edge, how = how, chain = chain, out = if side == "R" then 1 else -1 })
+		end
+	end
+	return out
+end
+
+-- where the blow is meant, in the root's own space: the one who plays, if they stand before it and in
+-- reach of the weapon, else as far off as it reaches, at a Hunter's height
+local function aim(r: any, fist: Vector3, long: number): Vector3
+	local root = r.root
+	local low = 2.6 - r.hip - root.Size.Y / 2
+	if PLAYERS == nil then
+		local ok, P_ = pcall(function()
+			return game:GetService("Players")
+		end)
+		PLAYERS = if ok and P_ then P_ else false
+	end
+	local me = PLAYERS and PLAYERS.LocalPlayer
+	local body = me and me.Character and me.Character.PrimaryPart
+	if body then
+		local at = root.CFrame:PointToObjectSpace(body.Position)
+		local flat = math.sqrt(at.X * at.X + at.Z * at.Z)
+		if at.Z < 0 and math.abs(at.X) < -at.Z and flat < 1.5 * (long + math.abs(fist.Z)) + 4 and flat > 0.3 * long then
+			return at
+		end
+	end
+	local drop = fist.Y - low
+	local ahead = math.max(long, math.sqrt(math.max(0, long * long - drop * drop)))
+	return Vector3.new(0, low, math.min(fist.Z, 0) - ahead)
+end
+
+local function frame(b: Vector3, e: Vector3): CFrame
+	local y = (e - b * e:Dot(b)).Unit
+	return CFrame.fromMatrix(Vector3.zero, b, y, b:Cross(y))
+end
+
+-- a boss's own great blows are timed by the moment they land, not by a wind-up (BossImpact: MonsterAnim
+-- draws the arms so): the same two numbers out of that
+local SPELLS = { prism = true, light = true, eclipse = true, summon = true, overture = true }
+local function great(m: Model): (number, number)
+	local lands = m:GetAttribute("BossImpact")
+	if type(lands) ~= "number" or SPELLS[m:GetAttribute("BossMotion")] then
+		return 0, 0
+	end
+	local age = game:GetService("Workspace"):GetServerTimeNow() - lands
+	local long = math.max(0.1, (m:GetAttribute("BossWind") or 1) :: number)
+	if age < -long or age > 0.68 then
+		return 0, 0
+	end
+	local w = math.sin(clamp((age + long) / (long * 0.84), 0, 1) * math.pi / 2) * (1 - clamp((age + 0.16) / 0.16, 0, 1))
+	return w, if age < 0 then clamp((age + 0.16) / 0.16, 0, 1) else 1 - clamp(age / 0.68, 0, 1)
+end
+
+-- (w wound up, k struck; the rest of the body is posed already). False: no such hand
+function Moves.wrist(r: any, pose: any, w: number, k: number): boolean
+	local list = wrists(r)
+	if not list[1] then
+		return false
+	end
+	local melee = MELEE[r.atk]
+	if r.model:GetAttribute("Boss") then
+		local w2, k2 = great(r.model)
+		if w2 + k2 > w + k then
+			w, k, melee = w2, k2, true
+		end
+	end
+	local on = clamp(w + k, 0, 1)
+	for _, h in list do
+		local m = h.joint
+		if on < 1e-3 or not melee or r.deathT then
+			pose[h.name], h.way = nil, nil
+			continue
+		end
+		local rest = m.C1:Inverse()
+		local tip = rest * h.tip.CFrame.Position
+		local long = tip.Magnitude
+		local b = tip / long
+		local at = CFrame.identity
+		for _, name in h.chain do
+			local x = r.joints[name]
+			at = at * x.C0 * (pose[name] or CFrame.identity) * x.C1:Inverse()
+		end
+		at = at * m.C0
+		local to = aim(r, at.Position, long) - at.Position
+		local d = to.Unit
+		local across = ACROSS[Moves.own(r) or ""] or 0.2
+		local back = BACK
+		if h.how == "Hook" then
+			across = 0.9
+		elseif h.how == "thrust" then
+			back = 0
+		elseif Moves.own(r) == "fence" then
+			back = BACK_THRUST
+		end
+		-- (from where it is drawn back to, over the shoulder or out to the side, to where it lands)
+		local over = Vector3.new(h.out * across, 1 - across * 0.75, 0)
+		-- (with a little of a plain chop in it: who stands right under the raised fist gives no side to turn about)
+		local axis = d:Cross(over) + Vector3.new(0.3, 0, 0)
+		axis -= d * axis:Dot(d)
+		axis = if axis.Magnitude > 0.02 then axis.Unit else Vector3.new(0, 0, 1)
+		local turn = back * (1 - k / math.max(1e-3, w + k)) - 0.7 * math.max(0, k - 1)
+		if h.how == "thrust" then
+			turn = 0
+		end
+		local fist = at.Rotation:Inverse()
+		local full: CFrame
+		if h.edge then
+			local e = (rest * h.edge.CFrame.Position)
+			e = (e - b * e:Dot(b)).Unit
+			local first = d:Cross(axis) -- (the way it goes)
+			if h.how == "Edges" then
+				h.sign = h.sign or (if e:Dot(first - b * 0.01) < 0 then -1 else 1)
+				e *= h.sign
+			end
+			full = fist * CFrame.fromAxisAngle(axis, turn) * frame(d, first) * frame(b, e):Inverse()
+		else
+			-- (levelled as it would be from upright, its front side down: no other way round can come of it)
+			local front = Vector3.new(0, 0, -1)
+			front = if math.abs(b.Z) > 0.95 then Vector3.new(0, -1, 0) else front
+			local under = Vector3.new(0, -1, 0)
+			under = if math.abs(d.Y) > 0.98 then Vector3.new(0, 0, if d.Y > 0 then -1 else 1) else under
+			full = fist * frame(d, under) * frame(b, front):Inverse()
+		end
+		-- (there are two ways round to it, and near half a circle the shorter one is now this, now the
+		-- other: whichever it set out on, it keeps, or the blade is on the other side from one frame to the next)
+		local ax, by = full:ToAxisAngle()
+		if ax.Magnitude < 0.5 or by ~= by then
+			ax, by = Vector3.new(0, 1, 0), 0
+		end
+		if by > math.pi then
+			ax, by = -ax, 2 * math.pi - by
+		end
+		local turns = if h.way then math.floor((h.way:Dot(ax) - by) / (2 * math.pi) + 0.5) else 0
+		local way = ax * (by + turns * 2 * math.pi)
+		h.way = way
+		local round = way.Magnitude
+		pose[h.name] = if round > 1e-4 then CFrame.fromAxisAngle(way / round, round * on) else nil
+	end
+	return true
+end
+
 -- ── what MonsterAnim calls ───────────────────────────────────────────────────
 function Moves.attack(r: any, pose: any, layer: any, st: string, w: number, k: number): boolean
 	local m = Moves.own(r)
@@ -613,7 +803,7 @@ function Moves.finish(r: any, pose: any, layer: any, s: any)
 	if r.deathT then
 		Moves.limp(r, pose, layer, clamp((t - r.deathT) / 0.55, 0, 1))
 	end
-	if j.HandR then
+	if j.HandR and not wrists(r)[1] then
 		layer(pose, "HandR", R(0.08 * sin(t * 1.1 + r.seed) + (if s.own then 0 else 0.30 * w - 0.35 * k), 0, 0))
 	end
 	-- badly hurt (a boss's second phase): lower, wider, breathing hard, never quite still
@@ -640,6 +830,9 @@ function Moves.finish(r: any, pose: any, layer: any, s: any)
 			layer(pose, "Neck", R(-0.10 * g))
 		end
 		layer(pose, "Jaw", R((0.22 + 0.10 * heave) * g))
+	end
+	if j.HandR or j.HandL then
+		Moves.wrist(r, pose, w, k) -- (last: it answers to all the rest)
 	end
 end
 

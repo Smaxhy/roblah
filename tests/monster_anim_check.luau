@@ -272,8 +272,10 @@ for _, id in Monsters.ORDER do
 				if j.Part0 ~= root then
 					maxSlide = math.max(maxSlide, p.Magnitude / s)
 				end
-				-- (an orb goes round its body and a slime's heart turns over: those may)
-				if angleOf(tf) > maxTurn and string.sub(name, 1, 3) ~= "Orb" and not string.find(name, "^Whirl") and not string.find(name, "^Tumble") and name ~= "Nucleus" and name ~= "Halo" then
+				-- (an orb goes round its body and a slime's heart turns over: those may. And a weapon goes from over the
+				-- shoulder to whoever is struck: tests/weapon_wrist_check follows it frame by frame)
+				local held = (name == "HandR" or name == "HandL") and j.Part1 ~= nil and j.Part1:FindFirstChild("Tip" .. string.sub(name, 5)) ~= nil
+				if angleOf(tf) > maxTurn and not held and string.sub(name, 1, 3) ~= "Orb" and not string.find(name, "^Whirl") and not string.find(name, "^Tumble") and name ~= "Nucleus" and name ~= "Halo" then
 					maxTurn, maxName = angleOf(tf), name
 				end
 			end

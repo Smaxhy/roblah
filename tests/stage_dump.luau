@@ -267,6 +267,18 @@ function Dump.frame(env: any): any
 			if ca and cb and d.Enabled then
 				table.insert(out.beams, { a = cf12(ca), b = cf12(cb), w0 = d.Width0, w1 = d.Width1, c0 = d.CurveSize0, c1 = d.CurveSize1, color = c255(d.Color.Keypoints[1].Value), alpha = 1 - mid(d.Transparency) })
 			end
+		elseif d:IsA("SurfaceGui") and d.Name == "GuildLogoSign" and d.Parent and d.Parent:IsA("BasePart") then
+			-- (a guild's crest: Hunter/GuildLogo's coloured pieces, flat on the part it is on)
+			local host, holder = d.Parent, d:FindFirstChild("GuildLogo")
+			local pieces = {}
+			for _, f in if holder then holder:GetChildren() else {} do
+				if f:IsA("Frame") then
+					local c, r = f.BackgroundColor3, f:FindFirstChildOfClass("UICorner")
+					table.insert(pieces, { z = f.ZIndex, c = { c.R, c.G, c.B }, at = { f.Position.X.Scale, f.Position.Y.Scale, f.Size.X.Scale, f.Size.Y.Scale, f.Rotation }, round = if r then r.CornerRadius.Scale else 0 })
+				end
+			end
+			local c = host.Color
+			table.insert(out.signs, { text = "crest", pieces = pieces, color = { 1, 1, 1 }, bg = { c.R, c.G, c.B }, clear = 1, face = d.Face.Name, size = { host.Size.X, host.Size.Y, host.Size.Z }, cf = cf12(host.CFrame), canvas = { d.CanvasSize.X, d.CanvasSize.Y } })
 		elseif d:IsA("SurfaceGui") and d.Parent and d.Parent:IsA("BasePart") then
 			for _, label in d:GetDescendants() do
 				if label:IsA("TextLabel") and label.Text ~= "" then

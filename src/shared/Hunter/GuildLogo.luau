@@ -21,7 +21,9 @@
 		                              always square, at any size (no size: it fills its parent).
 		                              Anything that isn't sound draws a plain grey shield.
 		L.on(part, face, logo, reach?) -> SurfaceGui    on a part of the world
-		L.color(logo)     -> Color3   its first colour (banners, glass)
+		L.color(logo)     -> Color3   its first colour
+		L.cloth(logo)     -> Color3   the colour of its cloth (flags, runners, cushions): the first, or the
+		                              second for a logo on Night, so nobody's hall is hung in black
 ]]
 
 local L = {}
@@ -210,6 +212,10 @@ local PLAIN = { shape = "shield", pattern = "plain", emblem = "star", c1 = "silv
 function L.color(logo: any): Color3
 	local g = L.read(logo) or PLAIN
 	return L.COLORS[FIND.c1[g.c1]].c
+end
+function L.cloth(logo: any): Color3
+	local g = L.read(logo) or PLAIN
+	return L.COLORS[FIND.c1[if g.c1 == "night" then g.c2 else g.c1]].c
 end
 
 -- how far a pattern's bars may reach from the middle, so none sticks out of its shield

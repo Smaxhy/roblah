@@ -164,7 +164,7 @@ local function chandelier(s: any, x: number, y: number, z: number, top: number, 
 	b("LampBar", x, y, z, r * 2, 0.35, 0.5, s.P.dark, M.Wood)
 	b("LampBar", x, y, z, 0.5, 0.35, r * 2, s.P.dark, M.Wood)
 	for _, q in { { r - 0.3, 0 }, { 0.3 - r, 0 }, { 0, r - 0.3 }, { 0, 0.3 - r } } do
-		b("Candle", x + q[1], y + 0.7, z + q[2], 0.5, 1, 0.5, WARM, M.Neon)
+		b("HouseCandle", x + q[1], y + 0.7, z + q[2], 0.5, 1, 0.5, WARM, M.Neon)
 	end
 	local cup = b("LampCup", x, y - 0.35, z, 0.9, 0.4, 0.9, s.P.metal, M.Metal)
 	if light then
@@ -177,8 +177,7 @@ local function brazier(s: any, x: number, y: number, z: number, light: boolean)
 	b("BowlFoot", x, y + 1.2, z, 0.9, 2.4, 0.9, IRON, M.Metal, true)
 	b("Bowl", x, y + 2.8, z, 2.4, 0.9, 2.4, IRON, M.Metal, true)
 	b("BowlCoals", x, y + 3.3, z, 1.9, 0.3, 1.9, C(98, 52, 40), M.Slate)
-	local f = b("BowlFire", x, y + 3.8, z, 1, 1, 1, FIRE, M.Neon, false, A(0, rad(45), 0))
-	b("BowlFire", x + 0.2, y + 4.5, z, 0.5, 0.8, 0.5, WARM, M.Neon, false, A(0, rad(20), 0))
+	local f = b("BowlFire", x, y + 4.2, z, 1.3, 1.8, 1.3, FIRE, M.Neon, false, A(0, rad(45), 0)) -- (a flame: client/WorldGlow)
 	if light then
 		s.light(f, 22, 0.9)
 	end
@@ -254,7 +253,7 @@ function BUILD.hall(parent, at, level, o)
 	s.tint(b("TableRunner", 0, 3.18, (t0 + t1) / 2, 2, 0.08, long + 0.1, INK, M.Fabric), 0.25)
 	for k = 0, 2 do
 		b("Trestle", 0, 1.35, t0 + 1.6 + (long - 3.2) * k / 2, 4, 2.7, 0.9, P.dark, M.Wood, true)
-		b("TableCandle", 0, 3.7, t0 + 2.4 + (long - 4.8) * k / 2, 0.4, 1, 0.4, WARM, M.Neon)
+		b("HouseCandle", 0, 3.65, t0 + 2.4 + (long - 4.8) * k / 2, 0.45, 0.85, 0.45, WARM, M.Neon)
 		b("CandleDish", 0, 3.27, t0 + 2.4 + (long - 4.8) * k / 2, 1.1, 0.12, 1.1, P.metal, M.Metal)
 	end
 	local seats = math.floor(long / 4.6)
@@ -262,8 +261,9 @@ function BUILD.hall(parent, at, level, o)
 		local z = t0 + long * (k - 0.5) / seats
 		for _, q in { -1, 1 } do
 			s.chair(q * 4.3, z, q * 90)
-			if (k + q) % 3 == 0 then
-				b("Mug", q * 1.8, 3.5, z, 0.5, 0.7, 0.5, STEEL, M.Metal)
+			-- (round, so only two of them: at the end where the master sits)
+			if (k + q) % 3 == 0 and k <= 3 then
+				b("Mug", q * 1.8, 3.5, z, 0.7, 0.5, 0.5, STEEL, M.Metal, false, UP, ROD)
 			elseif (k + q) % 3 == 1 then
 				b("Orders", q * 1.8, 3.2, z, 1.2, 0.08, 1.6, PEARL)
 			end
@@ -305,7 +305,7 @@ function BUILD.hall(parent, at, level, o)
 	if level >= 3 then
 		s.put("art", main, "W", (frame(3) + frame(4)) / 2)
 	end
-	for k = 1, math.min(3, 1 + level // 2) do
+	for k = 2, math.min(4, 2 + level // 2) do -- (from the third beam on: the end wall stays in sight from the door)
 		for _, q in { -1, 1 } do
 			b("BannerRod", q * 11.2, eave - 0.6, frame(k), 4.2, 0.25, 0.25, P.metal, M.Metal)
 			s.flag("Banner", q * 11.2, eave - 3.3, frame(k), 3.4, 5.2, { Enum.NormalId.Back })
@@ -329,7 +329,7 @@ function BUILD.hall(parent, at, level, o)
 	if mess then
 		s.put("kitchen", mess, "N", 0)
 		s.put("table", mess, "C", -2.6, 3.4)
-		for k = 0, 2 do
+		for k = 0, 1 do
 			b("Barrel", -hw - 14.4 + (k % 2) * 2.8, 1.5 + (k // 2) * 2.8, -hd + 19.8, 2.6, 2.6, 2.6, P.wood, M.Wood, true, A(0, rad(90), 0), ROD)
 			b("BarrelHoop", -hw - 14.4 + (k % 2) * 2.8, 1.5 + (k // 2) * 2.8, -hd + 18.9, 2.7, 2.7, 0.3, IRON, M.Metal, false, A(0, rad(90), 0) * A(0, rad(90), 0))
 		end
@@ -337,11 +337,11 @@ function BUILD.hall(parent, at, level, o)
 		s.light(lamp, 24, 0.7)
 	end
 	if o.hunts then
-		-- (what they hunt, on both long walls before the step; and room for the people of the house)
-		for i, side in { "E", "W" } do
+		-- (what they hunt, on the end wall either side of the crest: the first thing you see from the door;
+		-- and room for the people of the house)
+		for i, q in { 1, -1 } do
 			if o.hunts[i] then
-				local cf = RoomShell.place(main, side, (frame(0) + frame(1)) / 2)
-				GuildTrophies.hang(PlaceInside.pen(s.model, s.base * cf), o.hunts[i], P.dark, P.metal)
+				GuildTrophies.hang(PlaceInside.pen(s.model, s.base * RoomShell.place(main, "N", q * 12.8)), o.hunts[i], P.dark, P.metal)
 			end
 		end
 		local room, along = kit or main, if kit then -3 else 11
@@ -420,7 +420,7 @@ function BUILD.lodge(parent, at, level, o)
 	for k = -1, 1 do
 		b("Log", -hw + 3.7, 0.8 + (k + 1) % 2 * 0.5, 12 + k * 0.9, 0.7, 0.7, 2.6, P.dark, M.Wood, false, A(0, rad(k * 22), 0))
 	end
-	s.light(b("HearthFire", -hw + 3.6, 1.8, 12, 0.8, 1.6, 1.4, FIRE, M.Neon, false, A(rad(45), 0, 0)), 26, 1.1)
+	s.light(b("HearthFire", -hw + 3.6, 1.8, 12, 1.4, 2.2, 1.4, FIRE, M.Neon), 26, 1.1)
 	b("Mantel", -hw + 3.5, 6.2, 12, 1.8, 0.5, 9.4, P.dark, M.Wood)
 	b("CrestFrame", -hw + 3.15, 11, 12, 0.4, 6.2, 7.8, P.dark, M.Wood)
 	s.out.plate = { part = b("Crest", -hw + 3.42, 11, 12, 0.2, 5.4, 7, C(38, 44, 56)), face = Enum.NormalId.Right }

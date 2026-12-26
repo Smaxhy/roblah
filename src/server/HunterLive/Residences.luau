@@ -209,7 +209,7 @@ return function(S,Map,world,walking,canVisit)
  end
  -- its colours, its logo and its name; done again when the leader changes them
  local function dress(g,room)
-  local plan,color=room.plan,GuildLogo.color(g.logo)
+  local plan,color=room.plan,GuildLogo.cloth(g.logo)
   for _,t in plan.tinted do t.part.Color=color:Lerp(Color3.fromRGB(44,48,58),t.dark) end
   for _,v in room.model:GetDescendants() do if v.Name=="GuildLogoSign" then v:Destroy() end end
   for _,f in plan.flags do for _,face in f.faces do GuildLogo.on(f.part,face,g.logo,60) end end
@@ -252,7 +252,7 @@ return function(S,Map,world,walking,canVisit)
   local slot=1 while slots[slot] do slot+=1 end
   slots[slot]=true
   local level=GuildPlace.levelOf(g.book.deeds)
-  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.color(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower"),hunts=if g.npc then g.npc.specialty else nil})
+  local plan=GuildPlace.build(nil,HomeSlots.slotAt(UNDER+slot),kind,level,{crest=GuildLogo.cloth(g.logo),lodge=has(g,"lodge"),tower=has(g,"tower"),hunts=if g.npc then g.npc.specialty else nil})
   local room={guild=g,kind=kind,slot=slot,level=level,plan=plan,model=plan.model,coming=0}
   -- (in that room, on their feet, as near as the prompt says)
   local function here(who,host,far)
@@ -319,11 +319,16 @@ return function(S,Map,world,walking,canVisit)
     local life=s and s.profile.Data.life
     if not life or not life.alive or not visits[who] or visits[who].room~=room then return nil end
     local gates=S.HunterLive and S.HunterLive.gates
-    local inc=if o.guide and gates and gates.held then gates.held(g.npc.id) else nil
-    o.gate=if inc then {label=inc.label,rank=inc.readRank} else nil
+    local inc,shut=nil,nil
+    if o.guide and gates and gates.held then inc,shut=gates.held(g.npc.id,life) end
+    o.gate=if inc then {label=inc.label,rank=inc.readRank,shut=shut} else nil
     local said,report,kind=Guilds.greet(S.sim,life,g.npc,m,o)
     if report then S.pushTo(who,S.lifeResponse(s,report)) end
     if kind=="way" and inc then gates.point(who,inc) end
+    -- ("Then show me": the test is the next thing you see, not a card that waits at home)
+    if kind=="done" and life.gd.app and gates and gates.showTest then
+     task.delay(2,function() if S.sessions[who]==s and visits[who] and visits[who].room==room then gates.showTest(who,s) end end)
+    end
     return said,kind
    end})
   elseif api and api.stand then

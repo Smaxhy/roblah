@@ -722,10 +722,14 @@ function Methods.IsDescendantOf(p, other)
 	end
 	return false
 end
-function Methods.WaitForChild(p, name)
+function Methods.WaitForChild(p, name, limit)
 	local c = realOf[p]:FindFirstChild(name)
-	assert(c, "WaitForChild would hang forever: " .. tostring(name))
-	return wrap(c)
+	if not c and limit == nil then
+		-- (said out loud as well: a pcall round it catches the error here, but not the wait in Roblox)
+		table.insert(errors, "WaitForChild would hang forever: " .. tostring(name) .. " in " .. realOf[p]:GetFullName() .. "\n" .. debug.traceback())
+	end
+	assert(c or limit, "WaitForChild would hang forever: " .. tostring(name))
+	return c and wrap(c) or nil
 end
 function Methods.IsA(p, cls)
 	return realOf[p]:IsA(cls)
@@ -1311,8 +1315,14 @@ local function step()
 				table.insert(errors, "RenderStep: " .. tostring(err))
 			end
 		end
+		-- (every step of a frame, in Roblox's order. The three round the physics once never ran here, and
+		-- the monsters' animation, which lives in PreSimulation, was broken for a day without a test red)
+		runService.PreRender:Fire(FRAME)
 		runService.RenderStepped:Fire(FRAME)
+		runService.PreAnimation:Fire(FRAME)
 		runService.Stepped:Fire(now, FRAME)
+		runService.PreSimulation:Fire(FRAME)
+		runService.PostSimulation:Fire(FRAME)
 		runService.Heartbeat:Fire(FRAME)
 	end
 	local due, keep = {}, {}
@@ -1430,9 +1440,10 @@ function Harness.boot(dev, opts)
 				Heartbeat = frameSignal(),
 				RenderStepped = frameSignal(),
 				Stepped = frameSignal(),
-				PreRender = Signal.new(),
-				PreSimulation = Signal.new(),
-				PostSimulation = Signal.new(),
+				PreRender = frameSignal(),
+				PreAnimation = frameSignal(),
+				PreSimulation = frameSignal(),
+				PostSimulation = frameSignal(),
 				bound = {},
 				IsStudio = function()
 					return true

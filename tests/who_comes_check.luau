@@ -367,6 +367,12 @@ do
 	inc.owner, inc.ownerName, inc.ownerShort, inc.auction = "ironvale", iron.name, iron.short, nil
 	inc.readRank = 6
 	check(gates.held("ironvale") == inc, "the hall knows which Gate the guild holds now")
+	-- (they send you to one you can go into: over your rank, they say so and mark nothing)
+	local _, shut = gates.held("ironvale", life)
+	check(shut == true, "an S-rank Gate isn't for this Hunter", shut)
+	inc.readRank = 1
+	local one, shut1 = gates.held("ironvale", life)
+	check(one == inc and not shut1, "an E-rank one is", shut1)
 	local post = nil
 	for _, d in env.workspace:GetDescendants() do
 		if d:IsA("ProximityPrompt") and d.Name == "GuildTalk" and d.Parent.Parent:GetAttribute("Guild") == "ironvale" then
@@ -389,7 +395,7 @@ do
 		way = way or (e.player == P[1] and type(e.data) == "table" and e.data.way)
 	end
 	local said = post.Parent:FindFirstChild("Said")
-	check(said ~= nil and string.find(said:FindFirstChildOfClass("TextLabel").Text, "We hold the S-rank Gate at", 1, true) ~= nil, "whoever stands by the door tells you about it", said and said:FindFirstChildOfClass("TextLabel").Text)
+	check(said ~= nil and string.find(said:FindFirstChildOfClass("TextLabel").Text, "We hold the E-rank Gate at", 1, true) ~= nil, "whoever stands by the door tells you about it", said and said:FindFirstChildOfClass("TextLabel").Text)
 	check(way and way.name == "Gate " .. inc.id and math.abs(way.at[1] - (inc.ground or inc.pos).X) < 1, "and the way there is on your screen", way and way.name)
 	-- the master: told first, done when you ask again
 	life.gd.guild, life.gd.app, life.career = nil, nil, nil
