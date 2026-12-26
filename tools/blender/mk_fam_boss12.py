@@ -72,11 +72,11 @@ def _(k):
         x = 0.98
         m.add("Body", block("iron", (s * x, 2.55, 0.05), (0.22, 1.35, 2.1), 0.08, rotm("z", s * 6), box=0.8) + block("flame", (s * (x + 0.10), 2.52, 0.05), (0.08, 0.95, 1.65), 0.02, rotm("z", s * 6), box=0) + join([limb("iron2", [(s * (x + 0.22), 1.98, -0.66 + 0.34 * i), (s * (x + 0.12), 3.08, -0.66 + 0.34 * i)], 0.065, n=4, sq=0, box=0) for i in range(5)]) + both_(lambda q: limb("brass", [(s * (x + 0.22), 1.98 if q > 0 else 3.10, -0.92), (s * (x + 0.22), 1.98 if q > 0 else 3.10, 1.02)], 0.07, n=5, box=0)), gear=True)
         # stacks
-        for i, (z, h_) in enumerate(((-0.85, 1.9), (-0.10, 1.55), (0.65, 1.2))):
+        for i, (z, h_) in enumerate(((-0.75, 2.05), (0.35, 1.55))):
             p = A((s * 0.58, 3.45 - 0.12 * i, z))
             d = unit(A((s * 0.30, 1, 0.45)))
             R = basis(d)
-            m.add("Body", lathe("iron2", [(-0.25, 0.30), (0.15, 0.30), (0.20, 0.24), (h_ - 0.25, 0.22), (h_ - 0.18, 0.34), (h_, 0.36), (h_ + 0.02, 0.22)], n=7, R=R, at=p, box=0.9) + ring("brass", p + d * 0.45, 0.25, 0.05, n=7, axis=tuple(d), box=0) + X.fire(p + d * (h_ - 0.05), 0.85 - 0.12 * i, 0.30, 2, slot="flame", core="flame2", lean=(s * 0.1, 0, 0.35), seed=i), gear=True)
+            m.add("Body", lathe("iron2", [(-0.25, 0.38), (0.15, 0.38), (0.20, 0.30), (h_ - 0.25, 0.28), (h_ - 0.18, 0.42), (h_, 0.44), (h_ + 0.02, 0.28)], n=7, R=R, at=p, box=0.9) + ring("brass", p + d * 0.45, 0.31, 0.06, n=7, axis=tuple(d), box=0) + X.fire(p + d * (h_ - 0.05), 1.0 - 0.15 * i, 0.38, 2, slot="flame", core="flame2", lean=(s * 0.1, 0, 0.35), seed=i), gear=True)
     m.add("Body", join([band("brass", (0, 2.72, z), 1.06, 0.06, 0.20, 0.10, n=12, R=rotm("x", 90), box=0) for z in ()]) + join([hull("iron", [A((s * 0.42, 3.62 - 0.10 * i, z)) for s in (1, -1) for z in (-0.95 + 0.52 * i, -0.55 + 0.52 * i)] + [A((s * 0.16, 3.92 - 0.10 * i, -0.62 + 0.52 * i)) for s in (1, -1)], box=0.3) for i in range(5)]), gear=True)
     # three heads: iron muzzles hinged like doors, a collar of links on each, horns of slag
     for J, Jw in (("Head", "Jaw"), ("Head2", "Jaw2"), ("Head3", "Jaw3")):
@@ -96,13 +96,13 @@ def _(k):
     for j in ("ShinR1", "ShinL1", "ShinR2", "ShinL2"):
         l2, h2 = box(m, j)
         c = A(((l2[0] + h2[0]) / 2, l2[1] + 0.62, (l2[2] + h2[2]) / 2 + 0.10))
-        m.add(j, band("iron", c, 0.30, 0.34, 0.50, 0.07, n=8, box=0.3) + band("brass", c + A((0, 0.27, 0)), 0.33, 0.37, 0.10, 0.07, n=8, box=0), gear=True)
+        m.add(j, band("iron", c, 0.30, 0.34, 0.50, 0.07, n=8, box=0.3) + block("brass", c + A((0, 0.20, -0.36)), (0.30, 0.16, 0.10), 0.03, box=0), gear=True)
     l2, h2 = box(m, "Tail2")
     p = A((0, h2[1] - 0.15, h2[2] - 0.1))
     m.add("Tail2", join([ring("iron", p + A((0, 0.05 * i, 0.26 * i)), 0.17, 0.05, n=6, axis=(1, 0, 0) if i % 2 else (0, 1, 0), box=0) for i in range(4)]) + rock("soot", p + A((0, 0.25, 1.35)), 0.46, 4, box=0.5) + X.fire(p + A((0, 0.45, 1.35)), 1.1, 0.42, 3, slot="flame", core="flame2"), gear=True)
     # (hurt: the doors are off)
     for s in (1, -1):
-        m.add("Body", join([X.fire((s * 1.22, 2.35 + 0.1 * (i % 2), -0.55 + 0.60 * i), 1.6, 0.46, 2, slot="flame", core="flame2", lean=(s * 0.7, 0, 0.3), seed=i) for i in range(3)]), phase=2, gear=True)
+        m.add("Body", join([X.fire((s * 1.22, 2.35 + 0.1 * (i % 2), -0.45 + 0.90 * i), 1.8, 0.58, 2, slot="flame", core="flame2", lean=(s * 0.7, 0, 0.3), seed=i) for i in range(2)]), phase=2, gear=True)
     erupt(m, "Body", ("flame", "flame2"), 6, 1.8, 0.45, "spike", BACK, 4, phase=2)
     cracks(m, "Body", "flame2", 4, 1.3, 0.10, FRONT, 3)
     return m
@@ -132,7 +132,7 @@ def _(k):
     for s in (1, -1):
         x = s * 0.92
         H = 3.1 if s > 0 else 2.7
-        B(block("stone", (x, y + H / 2, z), (0.78, H, 0.78), 0.05, box=1.1) + block("stone2", (x, y + H * 0.52, z), (0.88, 0.12, 0.88), 0.03, box=0) + block("stone2", (x, y + H, z), (0.92, 0.16, 0.92), 0.03, box=0.2) + spike("roof", (x, y + H + 0.06, z), (x, y + H + 1.75, z), 0.56, n=4, box=0.7) + join([spike("stone2", (x + a * 0.38, y + H + 0.05, z + b * 0.38), (x + a * 0.38, y + H + 0.62, z + b * 0.38), 0.10, n=4, box=0) for a in (-1, 1) for b in (-1, 1)]) + limb("brass", [(x, y + H + 1.65, z), (x, y + H + 2.15, z)], 0.035, n=4, box=0) + limb("brass", [(x - 0.14, y + H + 1.98, z), (x + 0.14, y + H + 1.98, z)], 0.03, n=4, box=0))
+        B(block("stone", (x, y + H / 2, z), (0.78, H, 0.78), 0.05, box=1.1) + block("stone2", (x, y + H * 0.52, z), (0.88, 0.12, 0.88), 0.03, box=0) + block("stone2", (x, y + H, z), (0.92, 0.16, 0.92), 0.03, box=0.2) + spike("roof", (x, y + H + 0.06, z), (x, y + H + 1.75, z), 0.56, n=4, box=0.7) + join([spike("stone2", (x + a * 0.38, y + H + 0.05, z + b * 0.38), (x + a * 0.38, y + H + 0.62, z + b * 0.38), 0.10, n=4, box=0) for a in (-1, 1) for b in (-1, 1)]) + limb("brass", [(x, y + H + 1.65, z), (x, y + H + 1.95, z)], 0.035, n=4, box=0) + gem("brass", (x, y + H + 2.08, z), 0.17, 0.42, n=4, box=0.1))
         for a in (0, s * 90):
             R = rotm("y", -a)
             B((plate("dark", [(-0.17, 0), (0.17, 0), (0.17, 0.55), (0, 0.82), (-0.17, 0.55)], (0, 0, -0.41), (1, 0, 0), UP, 0.03, 0.0, box=0) + lathe("brass", [(0.10, 0.17), (0.22, 0.13), (0.42, 0.09), (0.48, 0.02)], n=8, at=(0, 0.05, -0.44), box=0)).turn(R).move(x, y + H * 0.62, z))
@@ -197,7 +197,7 @@ def _(k):
             kn = A((lerp(a, out, 0.52)[0], h2[1] + 0.45, lerp(a, out, 0.50)[2]))
             an = lerp(kn, out, 0.72) - A((0, 0.10, 0))
             u = unit(kn - a)
-            m.add(j, limb("lead", [a, kn], [0.17, 0.13], n=6, box=0.6) + gem(C[(i + (s > 0)) % 5], lerp(a, kn, 0.55), 0.26, 1.05, n=4, R=basis(u), box=0.3) + blob("gold", kn, 0.22, seg=(4, 7), box=0.2) + spike("ice", kn, kn + A((s * 0.10, 0.75, 0)), 0.15, n=4, box=0.2) + limb("lead", [kn, an], [0.12, 0.09], n=5, box=0.4) + gem(C[(i * 2 + (s > 0)) % 5], lerp(kn, an, 0.50), 0.24, 1.35, n=4, R=basis(unit(an - kn)), box=0.3) + spike("ice", an, out, 0.14, n=5, box=0.5))
+            m.add(j, limb("lead", [a, kn], [0.17, 0.13], n=6, box=0.6) + gem(C[(i + (s > 0)) % 5], lerp(a, kn, 0.55), 0.36, 1.35, n=4, R=basis(u), box=0.3) + blob("gold", kn, 0.22, seg=(4, 7), box=0.2) + spike("ice", kn, kn + A((s * 0.10, 0.75, 0)), 0.15, n=4, box=0.2) + limb("lead", [kn, an], [0.12, 0.09], n=5, box=0.4) + gem(C[(i * 2 + (s > 0)) % 5], lerp(kn, an, 0.45), 0.34, 1.75, n=4, R=basis(unit(an - kn)), box=0.3) + spike("ice", an, out, 0.14, n=5, box=0.5))
     # a face like a jeweller's tray, and a veil of pendants under it
     lo, hi = box(m, "Body")
     f = A((0, (lo[1] + hi[1]) / 2 + 0.10, lo[2] + 0.25))
@@ -223,9 +223,7 @@ def _(k):
     m = body(k, metal=(66, 68, 82), iron=(48, 50, 62), brass=(214, 160, 76), red=(172, 52, 46), glow=(255, 150, 60), flame=(255, 128, 44), flame2=(255, 220, 116), skin2=(110, 92, 84), claw=(150, 152, 166), lamp=(255, 240, 190), coal=(40, 36, 42), eye=(255, 206, 96), trim=(214, 160, 76), dark=(20, 18, 22), wood=(118, 76, 52), ember=(255, 96, 40))
     m.glow |= {"flame", "flame2", "lamp", "ember"}
     segs = ["Seg%d" % i for i in range(1, 12)]
-    m.pieces = [p for p in m.pieces if p[0] in ("MandR", "MandL") or (p[0] in segs and "claw" in p[1].s and p[1].bounds()[1][1] < 1.0)]
-    legs_ = [p for p in m.pieces if p[0] in segs]
-    m.pieces = [p for p in m.pieces if p[0] not in segs] + legs_
+    m.pieces = [p for p in m.pieces if p[0] in ("MandR", "MandL")]
     z = {j: float(m.joints[j]["at"][2]) for j in segs}
     Y = 1.55
     # the head: smokebox, door, lamp, funnel; a cow-catcher under it
@@ -241,9 +239,10 @@ def _(k):
     m.add("Head", join([limb("metal", [(x_ * 1.05, 0.55, -2.05), (x_ * 0.55, 0.06, -3.0 + 0.35 * abs(x_))], [0.08, 0.05], n=5, box=0.3) for x_ in (-1.0, -0.66, -0.33, 0, 0.33, 0.66, 1.0)]) + limb("red", [(-1.05, 0.08, -2.60), (-0.5, 0.06, -2.85), (0, 0.06, -3.02), (0.5, 0.06, -2.85), (1.05, 0.08, -2.60)], 0.09, n=5, box=0.3), gear=True)
 
     def wheel(x_, y_, z_, r_, sp=8):
+        sp = 4 if r_ < 0.5 else sp
         s = 1 if x_ > 0 else -1
         c = A((x_, y_, z_))
-        return ring("red", c, r_, 0.10, n=14 if r_ > 0.7 else 10, axis=(1, 0, 0), box=0.4, w=0.16) + join([block("red", c, (0.07, 2 * r_, 0.10), 0, rotm("x", a), box=0) for a in range(0, 180, 360 // sp)]) + (lathe("brass", [(-0.10, 0.16), (0.14, 0.14)], n=7, R=rotm("z", -90 * s), at=c, box=0) if r_ > 0.5 else G())
+        return ring("red", c, r_, 0.10, n=12 if r_ > 0.7 else 8, axis=(1, 0, 0), box=0.4, w=0.16) + join([block("red", c, (0.07, 2 * r_, 0.10), 0, rotm("x", a), box=0) for a in range(0, 180, 360 // sp)]) + (lathe("brass", [(-0.10, 0.16), (0.14, 0.14)], n=7, R=rotm("z", -90 * s), at=c, box=0) if r_ > 0.5 else G())
 
     # its body: boiler, boiler with a dome, cab; then the tender and its wagons
     for i, j in enumerate(segs):
@@ -259,30 +258,30 @@ def _(k):
         elif i == 3:
             g = block("red", (0, 1.65, c), (2.35, 2.1, L_ - 0.04), 0.06, box=1.2) + hull("iron", [A((s * 1.35, 2.72, q)) for s in (1, -1) for q in (a - 0.1, b + 0.1)] + [A((s * 0.7, 3.10, q)) for s in (1, -1) for q in (a - 0.1, b + 0.1)], box=0.6) + both_(lambda s: block("flame2", (s * 1.18, 2.05, c), (0.06, 0.60, L_ * 0.55), 0.02, box=0) + block("brass", (s * 1.19, 1.55, c), (0.06, 0.10, L_ * 0.95), 0, box=0)) + wheel(1.24, 0.60, c, 0.55, 6) + wheel(-1.24, 0.60, c, 0.55, 6)
         elif i in (4, 7):
-            g = block("iron", (0, 1.05, c), (2.2, 0.95, L_ - 0.08), 0.06, box=1.0) + both_(lambda s: block("brass", (s * 1.12, 1.50, c), (0.08, 0.10, L_ - 0.05), 0, box=0)) + join([rock("coal" if (q + i) % 3 else "ember", (-0.70 + 0.35 * q, 1.65 + 0.18 * ((q * 2 + i) % 3), c + 0.18 * (q % 2 * 2 - 1)), 0.34, q + i, box=0.2) for q in range(5)]) + X.fire((0.2, 1.85, c), 0.9, 0.38, 2, slot="flame", core="flame2", seed=i) + wheel(1.15, 0.46, c, 0.40, 6) + wheel(-1.15, 0.46, c, 0.40, 6)
+            g = block("iron", (0, 1.05, c), (2.2, 0.95, L_ - 0.08), 0.06, box=1.0) + both_(lambda s: block("brass", (s * 1.12, 1.50, c), (0.08, 0.10, L_ - 0.05), 0, box=0)) + join([rock("coal" if (q + i) % 3 else "ember", (-0.62 + 0.62 * q, 1.65 + 0.18 * ((q * 2 + i) % 3), c + 0.12 * (q % 2 * 2 - 1)), 0.46, q + i, box=0.2) for q in range(3)]) + X.fire((0.2, 1.85, c), 0.9, 0.38, 2, slot="flame", core="flame2", seed=i) + wheel(1.15, 0.46, c, 0.40, 6) + wheel(-1.15, 0.46, c, 0.40, 6)
         elif i in (5, 8):
-            g = lathe("metal", [(-L_ / 2 + 0.05, 0.72), (-L_ / 2 + 0.12, 0.88), (L_ / 2 - 0.12, 0.88), (L_ / 2 - 0.05, 0.72)], n=12, R=rotm("x", 90), at=(0, 1.42, c), box=1.0) + ring("glow", (0, 1.42, c), 0.91, 0.06, n=12, axis=(0, 0, 1), box=0) + lathe("iron", [(0, 0.30), (0.18, 0.28), (0.24, 0.1)], n=9, at=(0, 2.26, c), box=0.1) + block("iron", (0, 0.55, c), (1.6, 0.30, L_), 0.03, box=0.3) + wheel(1.10, 0.44, c, 0.38, 6) + wheel(-1.10, 0.44, c, 0.38, 6)
+            g = lathe("metal", [(-L_ / 2 + 0.05, 0.72), (-L_ / 2 + 0.12, 0.88), (L_ / 2 - 0.12, 0.88), (L_ / 2 - 0.05, 0.72)], n=12, R=rotm("x", 90), at=(0, 1.42, c), box=1.0) + ring("glow", (0, 1.42, c), 0.91, 0.07, n=9, axis=(0, 0, 1), box=0) + block("iron", (0, 2.34, c), (0.50, 0.20, 0.50), 0.04, box=0.1) + block("iron", (0, 0.55, c), (1.6, 0.30, L_), 0.03, box=0.3) + wheel(1.10, 0.44, c, 0.38, 6) + wheel(-1.10, 0.44, c, 0.38, 6)
         elif i in (6, 9):
             g = block("wood", (0, 1.30, c), (2.0, 1.45, L_ - 0.10), 0.05, box=1.0) + hull("iron", [A((s * 1.12, 2.02, q)) for s in (1, -1) for q in (a, b)] + [A((0, 2.42, q)) for q in (a, b)], box=0.4) + both_(lambda s: join([block("flame", (s * 1.01, 1.20 + 0.34 * q, c), (0.05, 0.14, L_ * 0.6), 0, box=0) for q in (0, 1)]) + block("iron", (s * 1.0, 0.78, c), (0.08, 0.14, L_), 0, box=0)) + wheel(1.10, 0.44, c, 0.38, 6) + wheel(-1.10, 0.44, c, 0.38, 6)
         else:
             g = block("red", (0, 1.25, c - 0.1), (1.9, 1.35, 0.85), 0.05, box=1.0) + hull("iron", [A((s * 1.08, 1.95, c + q)) for s in (1, -1) for q in (-0.55, 0.40)] + [A((0, 2.40, c + q)) for q in (-0.55, 0.40)], box=0.3) + block("iron", (0, 0.62, c + 0.55), (1.9, 0.14, 0.60), 0.03, box=0.2) + both_(lambda s: limb("brass", [(s * 0.85, 0.65, c + 0.80), (s * 0.85, 1.35, c + 0.80)], 0.05, n=4, box=0)) + limb("brass", [(-0.85, 1.35, c + 0.80), (0.85, 1.35, c + 0.80)], 0.05, n=4, box=0) + both_(lambda s: blob("ember", (s * 0.70, 1.75, c + 0.42), 0.16, seg=(4, 6), box=0)) + wheel(1.10, 0.44, c, 0.38, 6) + wheel(-1.10, 0.44, c, 0.38, 6)
         m.add(j, g)
         if i < 10:
-            m.add(j, limb("iron", [(0, 0.55, b - 0.12), (0, 0.55, b + 0.14)], 0.13, n=5, box=0.1), gear=True)
+            m.add(j, block("iron", (0, 0.55, b), (0.26, 0.26, 0.28), 0, box=0.1), gear=True)
         if i < 3:  # (the rods that turn its wheels)
             m.add(j, both_(lambda s: block("brass", (s * 1.40, 0.62, c), (0.07, 0.13, L_ + 0.04), 0, box=0)), gear=True)
     # (hurt: the firebox is open from end to end)
-    m.add("Head", join([X.fire((sn(a) * 1.15, Y + cs(a) * 1.15, -1.95), 1.45, 0.50, 2, slot="flame", core="flame2", lean=(sn(a) * 0.7, 0, 0.4)) for a in range(-100, 101, 50)]), phase=2, gear=True)
+    m.add("Head", join([X.fire((sn(a) * 1.15, Y + cs(a) * 1.15, -1.95), 1.45, 0.50, 2, slot="flame", core="flame2", lean=(sn(a) * 0.7, 0, 0.4)) for a in (-84, -28, 28, 84)]), phase=2, gear=True)
     for i, j in enumerate(segs):
         c = z[j] + 0.4
-        m.add(j, (join([bolt("flame2", [(s * 1.06, Y + 0.55, c - 0.35), (s * 1.10, Y + 0.10, c - 0.05), (s * 1.10, Y + 0.30, c + 0.05), (s * 1.06, Y - 0.35, c + 0.35)], 0.07, 0.05) for s in (1, -1)]) if i < 3 else X.fire((0, 2.2, c), 1.5, 0.55, 2, slot="flame", core="flame2", seed=i)), phase=2, gear=True)
+        m.add(j, (join([bolt("flame2", [(s * 1.06, Y + 0.55, c - 0.35), (s * 1.10, Y + 0.05, c - 0.02), (s * 1.06, Y - 0.35, c + 0.35)], 0.07, 0.05) for s in (1, -1)]) if i < 3 else X.fire((0, 2.2, c), 1.5, 0.55, 2, slot="flame", core="flame2", seed=i)), phase=2, gear=True)
     return m
 
 
 @design("wb_lastwinter")
 def _(k):
     """Last Winter: a white wolf, and the avalanche behind it that has not landed"""
-    m = body(k, skin=(226, 234, 244), skin2=(188, 206, 226), hair=(240, 246, 252), ice=(150, 206, 242), ice2=(198, 232, 250), deep=(84, 138, 196), claw=(96, 128, 168), glow=(170, 226, 255), eye=(120, 214, 255), bone=(244, 250, 255), dark=(48, 62, 88), gum=(110, 146, 196), aur1=(120, 240, 196), aur2=(150, 170, 255))
+    m = body(k, skin=(206, 218, 234), skin2=(160, 184, 212), hair=(240, 246, 252), ice=(150, 206, 242), ice2=(198, 232, 250), deep=(84, 138, 196), claw=(96, 128, 168), glow=(170, 226, 255), eye=(120, 214, 255), bone=(244, 250, 255), dark=(48, 62, 88), gum=(110, 146, 196), aur1=(120, 240, 196), aur2=(150, 170, 255))
     m.glow |= {"aur1", "aur2"}
     m.clear["ice"] = 0.08
     bare(m)
@@ -313,7 +312,7 @@ def _(k):
         for i in range(n):
             a = -140 + 280 * i / (n - 1)
             p = c + A((sn(a) * rr * 0.95, -cs(a) * rr * 0.95 + 0.05, 0.55 - 0.25 * w))
-            m.add(J, tuft("ice2" if (i + w) % 3 == 0 else "hair", p, (sn(a) * 0.8, -cs(a) * 0.9 - 0.25, 0.55), L * (0.8 + 0.4 * ((i * 7) % 3) / 2), 0.42, 0.18, thick=0.4), gear=True)
+            m.add(J, tuft("ice2" if (i + w) % 3 == 0 else "hair", p, (sn(a) * 0.8, -cs(a) * 0.9 - 0.25, 0.55), L * (0.8 + 0.4 * ((i * 7) % 3) / 2), 0.62, 0.18, thick=0.4), gear=True)
     l2, h2 = box(m, "Head")
     for s in (1, -1):
         m.add(J, horn("bone", [A((s * 0.26, c[1] - 0.18, l2[2] + 0.42)), A((s * 0.32, c[1] - 0.75, l2[2] + 0.22)), A((s * 0.28, c[1] - 1.35, l2[2] + 0.40))], 0.11, 0.015, n=6, mid=1, box=0.3) + crystals("ice", c + A((s * 0.42, 0.55, 0.05)), (s * 0.5, 1, 0.45), 4, 1.25, 0.24, 0.45, 2, k=5) + tuft("hair", c + A((s * 0.30, 0.28, -0.60)), (s * 1.0, 0.35, 0.4), 0.75, 0.24, 0.0, thick=0.4), gear=True)
@@ -338,7 +337,7 @@ def _(k):
 @design("wb_vigil")
 def _(k):
     """Vigil: nobody is on the throne, and the throne is what fights you"""
-    m = mk.new(dict(k, id=k["boss"]["kind"]), stone=(62, 58, 84), stone2=(44, 42, 62), stone3=(92, 88, 118), silver=(206, 200, 232), silver2=(150, 146, 182), cloth=(54, 36, 84), cloth2=(38, 26, 62), glow=(178, 208, 255), eye=(200, 224, 255), void=(12, 10, 22), moon=(232, 234, 255), gem_=(146, 120, 236), metal=(110, 108, 138), trim=(206, 200, 232), dark=(16, 14, 26))
+    m = mk.new(dict(k, id=k["boss"]["kind"]), stone=(62, 58, 84), stone2=(44, 42, 62), stone3=(92, 88, 118), silver=(206, 200, 232), silver2=(150, 146, 182), cloth=(54, 36, 84), cloth2=(38, 26, 62), glow=(178, 208, 255), eye=(200, 224, 255), void=(12, 10, 22), moon=(204, 206, 255), gem_=(146, 120, 236), metal=(110, 108, 138), trim=(206, 200, 232), dark=(16, 14, 26))
     m.id, m.kind = k["id"], k
     m.glow |= {"moon"}
     F = m.F

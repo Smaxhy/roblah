@@ -260,6 +260,7 @@ def _(k):
         a = -90 + 90 * i
         m.add(J, X.fire(c + A((sn(a) * 1.35, 1.05 + 0.9 * abs(sn(a)), 0.05)), 1.45, 0.46, 2, slot="glow", core="hot"), phase=2, gear=True)
     m.add(J, crownring("hot", c + A((0, 1.15, 0)), 0.80, 1.2, 9, None), phase=2, gear=True)
+    m.pieces = [p for p in m.pieces if not (p[0] == "Torso" and p[3] == 2)]
     rage(m, "glow", back="fire")
     return m
 
