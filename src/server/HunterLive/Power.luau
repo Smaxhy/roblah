@@ -503,7 +503,9 @@ function Power.install(L: any): any
 			local gives = {}
 			local function turn(label: string, was: number, now: number)
 				if now > was + 0.4 and now > was * 1.0005 then
-					table.insert(gives, string.format("%s %s -> %s", label, PW.comma(was), PW.comma(now)))
+					local w, n = PW.comma(was), PW.comma(now)
+					-- (never "41 -> 41": less than one whole point is told in percent)
+					table.insert(gives, if w ~= n then string.format("%s %s -> %s", label, w, n) else string.format("%s +%.1f%%", label, (now / math.max(1, was) - 1) * 100))
 				end
 			end
 			local effects = Attributes.effects(more.stats, sh.rank, sh.class)
