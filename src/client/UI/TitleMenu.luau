@@ -811,6 +811,16 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local lines = list:FindFirstChildOfClass("UIListLayout") :: any
 		local function fit()
 			local h = Kit.measure(lines, "AbsoluteContentSize").Y / math.max(0.01, g.k or 1)
+			if h <= 1 then
+				-- (not laid out yet: from its rows, a long line under a name takes a second)
+				h = 0
+				for _, r in list:GetChildren() do
+					if r:IsA("GuiObject") then
+						local sub = r:FindFirstChild("Sub", true)
+						h += r.Size.Y.Offset + 8 + (if sub and #(sub :: any).Text * 6.2 > pW - 110 then 12 else 0)
+					end
+				end
+			end
 			if h > 1 then
 				card.Size = UDim2.fromOffset(pW, math.min(most, math.ceil(h + around)))
 			end

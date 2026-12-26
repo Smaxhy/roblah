@@ -232,7 +232,7 @@ local function run(seconds: number)
 			z -= step
 			zv -= step
 		end
-		MA.animate(r, dt, h.now())
+		MA.animate(r, dt, h.past + h.now()) -- (the clock its modules read)
 		placeFoe()
 	end
 end

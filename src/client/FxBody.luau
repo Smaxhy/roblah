@@ -36,9 +36,10 @@ local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi, max, min, clamp, floor = math.cos, math.sin, math.pi, math.max, math.min, math.clamp, math.floor
 local line, flat, round = X.line, X.flat, X.round
 
--- how much bigger a move of a higher rank stands (its tier 1..6)
+-- how much bigger a move of a higher rank stands (its tier 1..6: 1.12 to 1.5; under that a weapon's own
+-- small arts filled less of the screen than the grass)
 local function grow(P: any): number
-	return 1 + 0.1 * ((P.tier or 1) - 1)
+	return 1.12 + 0.076 * ((P.tier or 1) - 1)
 end
 local function across(d: Vector3): Vector3
 	return V(-d.Z, 0, d.X)
@@ -633,7 +634,7 @@ SHAPE.wall = function(P, list, _wait, k)
 	local n = if P.low or not P.me then 2 else 3
 	for i = -n, n do
 		local u = i / n
-		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (6.4 - math.abs(u) * 2.2) + d * 0.4, (2.1 - math.abs(u) * 0.5) * grow(P), 0.75, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
+		blade(P, g + side * W * u, g + side * W * u * 1.08 + UP * (7.6 - math.abs(u) * 2.4) + d * 0.4, (2.9 - math.abs(u) * 0.6) * grow(P), 0.8, { t0 = math.abs(i) * 0.05, grow = true, bend = side * u * 1.2, thin = i % 2 ~= 0 })
 	end
 	FxBody.sweep(P, CFrame.lookAt(g + UP * 1.2, g + UP * 1.2 + d), W * 0.9, 0.3, k * 0.8)
 end

@@ -158,7 +158,7 @@ CLASS.skyline = {
 		local at = under(I, I.at)
 		X.ring(P, at, I.radius * 1.1)
 		X.ring(P, at + V(0, 3, 0), I.radius * 0.9, { t0 = 0.05 })
-		X.shockwall(P, at, I.radius, { h = 1.6 })
+		X.shockwall(P, at, I.radius, { h = 1.4, n = 22 })
 		X.dust(P, at, I.radius * 0.8)
 		X.sparks(P, at, I.radius * 0.6, { n = 20 * P.q })
 		G.sound("blade.hit", I.at, 0.8, 0.7)
@@ -572,8 +572,8 @@ local function sunOf(P: any, life: number, hue: Color3, dark: Color3, n: number)
 			local h = size * (0.5 + 0.22 * sin(t * 7 + i * 1.7))
 			local cf = CFrame.lookAt(at + out * (size * 0.5 + h * 0.42), at + out * size * 4, if math.abs(out.Y) > 0.95 then V(1, 0, 0) else V(0, 1, 0)) * A(rad(-90), 0, 0)
 			for j, p in s do
-				G.size(p, V(size * 0.16, h, size * 0.08))
-				G.put(p, cf * CF(if j == 1 then -size * 0.08 else size * 0.08, 0, 0))
+				G.size(p, V(size * 0.11, h, size * 0.07))
+				G.put(p, cf * CF(if j == 1 then -size * 0.055 else size * 0.055, 0, 0))
 				p.Transparency = tr
 			end
 		end
@@ -583,7 +583,7 @@ REIGN.furnace = {
 	sunup = function(d, I)
 		local P = look(I, EMBER, rgb(255, 226, 150))
 		local life = (d.time or 6) + 1.4
-		local put = sunOf(P, life, EMBER, COAL, if P.few then 8 else 18)
+		local put = sunOf(P, life, EMBER, COAL, if P.few then 9 else 24)
 		local h: any = { thrown = nil }
 		suns[tostring(d.player)] = h
 		local R = I.radius
