@@ -224,6 +224,7 @@ function QuickStart.new(ctx, parent: Instance)
 		ScrollBarImageColor3 = C.stroke,
 		Parent = chooser,
 	}, { Kit.padding(2, 4, 12, 2), Kit.list(10) })
+	Kit.foot(options)
 
 	local modeId = nil
 	local typed = ""
@@ -1107,9 +1108,10 @@ function QuickStart.new(ctx, parent: Instance)
 			heading(if Theme.isHunter() then "Pick your class" else string.format("Lean toward two %s · their talents %dx as likely", (ctx.info and ctx.info.affinityWord) or "sins", (st and st.affinityWeight) or 3), order)
 			order += 1
 			-- (Hunter style) the classes as cards: their mark, their role, their main stat, a line
-			-- about them; one to a row on a phone so the words have room
+			-- about them
 			local hunter = Theme.isHunter()
-			local cell = if hunter then UDim2.new(if wide then 1 / 2 else 1, if wide then -4 else 0, 0, 70) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
+			-- (two by two on a phone too: what the picked one is stands under them, in sight)
+			local cell = if hunter then UDim2.new(1 / 2, -4, 0, 70) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
 			local g = grid(order, cell)
 			-- (under them, once one is picked: what it lives by, its first moves, who it can become)
 			local glance: any, glanceAt, shownClass = nil, order + 1, nil
@@ -1157,15 +1159,17 @@ function QuickStart.new(ctx, parent: Instance)
 						BorderSizePixel = 0,
 						Size = UDim2.new(0.6, 0, 1, 0),
 					}, { new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) }) }).Parent = b
-					local badge = HunterUi.classBadge(a.id, 46)
-					badge.Position = UDim2.fromOffset(12, 12)
+					local big = if wide then 46 else 34
+					local at = if wide then 70 else 50
+					local badge = HunterUi.classBadge(a.id, big)
+					badge.Position = UDim2.new(0, if wide then 12 else 8, 0.5, -big / 2)
 					badge.Parent = b
 					Kit.raise(badge, 2)
 					new("TextLabel", {
 						Name = "ClassName",
 						BackgroundTransparency = 1,
-						Position = UDim2.fromOffset(70, 12),
-						Size = UDim2.new(1, -110, 0, 22),
+						Position = UDim2.fromOffset(at, if wide then 12 else 7),
+						Size = UDim2.new(1, -at - (if wide then 40 else 4), 0, 22),
 						Text = Format.escape(string.upper(a.name)),
 						FontFace = F.title,
 						TextSize = 17,
@@ -1179,8 +1183,9 @@ function QuickStart.new(ctx, parent: Instance)
 					Kit.caps({
 						Name = "Role",
 						Text = a.role or (if sdef then sdef.name else ""),
-						Position = UDim2.fromOffset(70, 36),
-						Size = UDim2.new(1, -80, 0, 16),
+						Position = UDim2.fromOffset(at, if wide then 36 else 30),
+						Size = UDim2.new(1, -at - (if wide then 10 else 4), 0, if wide then 16 else 32),
+						TextYAlignment = Enum.TextYAlignment.Top,
 						TextSize = 12,
 						TextColor3 = C.sub,
 						TextWrapped = true,
@@ -1213,7 +1218,9 @@ function QuickStart.new(ctx, parent: Instance)
 						Size = UDim2.fromOffset(0, 20),
 						AutomaticSize = Enum.AutomaticSize.X,
 						BackgroundColor3 = color,
-						Text = if Theme.isHunter() then "PICKED" else "LEANING",
+						Text = if not wide then "" elseif Theme.isHunter() then "PICKED" else "LEANING",
+						TextTransparency = if wide then 0 else 1,
+						BackgroundTransparency = if wide then 0 else 1, -- (a phone's card has no room beside its name: it lights up)
 						FontFace = F.display,
 						TextSize = 12,
 						TextColor3 = C.onAccent,
@@ -1383,9 +1390,9 @@ function QuickStart.new(ctx, parent: Instance)
 			if plain then
 				-- (the years on a line of their own; what the age is like only once it's picked)
 				Kit.text({ Text = Format.escape(string.upper(e.years or "")), FontFace = F.displayMed, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 2, Parent = b })
-				if on and e.desc and e.desc ~= "" then
-					-- (one sentence of it: the rest is the story's to tell)
-					local first = string.match(e.desc, "^(.-[%.!?])%s") or e.desc
+				if (on or wide) and e.desc and e.desc ~= "" then
+					-- (one sentence of it, all of it for the one you picked where there's room)
+					local first = if on and wide then e.desc else string.match(e.desc, "^(.-[%.!?])%s") or e.desc
 					Kit.text({ Text = Format.escape(first), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 3, Parent = b })
 				end
 			else

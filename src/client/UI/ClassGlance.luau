@@ -24,8 +24,7 @@ local SLOTS = { "Q", "E", "R", "T" }
 function ClassGlance.moves(class: string): { any }
 	local out = {}
 	pcall(function()
-		local hunter = (ReplicatedStorage :: any).LifeSim.Hunter
-		local Abilities = require(hunter.Abilities) :: any
+		local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
 		local bar = Abilities.resolveBar(class, nil, {}, 1)
 		for _, slot in SLOTS do
 			local ab = bar[slot] and Abilities.byId[bar[slot]]
