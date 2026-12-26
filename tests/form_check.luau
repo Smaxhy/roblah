@@ -447,10 +447,19 @@ local function fight(class: string, sub: string?, up: number, LONG: number, form
 		send(player, "attack", { aim = aim })
 		for slot, at in next do
 			if t >= at and not string.find(process.env.SKIP or "", slot, 1, true) then -- (SKIP=E: without that key, to see what it is worth)
-				local was = cools[slot]
+				local was, told = cools[slot], #env.serverLog.one
 				send(player, "skill", { slot = slot, aim = aim })
 				cools = PW.playHelpers.cools[player] or {}
-				next[slot] = t + (if cools[slot] ~= was then 1.1 else 2.5)
+				-- (a move that waits for its key again gets it: the server tells the player so)
+				local again = false
+				for k = #env.serverLog.one, told + 1, -1 do
+					local e = env.serverLog.one[k].data
+					if e.fx == "again" and e.slot == slot then
+						again = (e.left or 0) > 0
+						break
+					end
+				end
+				next[slot] = t + (if again then 0.6 elseif cools[slot] ~= was then 1.1 else 2.5)
 			end
 		end
 		tick(0.3)

@@ -22,14 +22,15 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, mp = 0.5, by = { fighter = 1.78, mage = 1.25, tanker = 1.75, ranger = 1.2, healer = 1.52, assassin = 1.65 } },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.25, ranger = 1.15, healer = 1.2, assassin = 1.3, tanker = 1.38 } },
+	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, cost = 0.75, mp = 0.5, by = { fighter = 1.78, mage = 1.25, tanker = 1.75, ranger = 1.2, healer = 1.46, assassin = 1.65 } },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.25, ranger = 1.15, healer = 1.15, assassin = 1.3, tanker = 1.38 } },
 	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1.35, healer = 1.2, assassin = 1.08, mage = 1.25, ranger = 1.35 } },
 	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.5, mage = 1.4, assassin = 1.3 } },
 }
 -- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
 -- carry most of it, so the number itself is lower. `by`: a class whose own rule gives it more or less
--- than the others. All of it is measured: one form, one boss of their own rank, 25 to 40 of a hundred
+-- than the others. `cost`: what a move asks of its MP while it lasts, so that an S-rank, who has the
+-- smallest pool, isn't left dry by moves that come back sooner. All of it is measured: one form, one boss of their own rank, 25 to 40 of a hundred
 -- sooner, tests/form_check 6)
 function Forms.powerOf(tier: number, class: string?): number
 	local t = Forms.TIERS[tier]

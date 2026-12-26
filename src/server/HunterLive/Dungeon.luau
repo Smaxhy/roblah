@@ -1346,6 +1346,9 @@ function Dungeon.install(L: any)
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
 			pcall(function()
+				if not (m.model and m.model.Parent) then
+					return -- (its body is gone already)
+				end
 				local ff = Instance.new("ForceField")
 				ff.Name = "Intro"
 				ff.Visible = false
