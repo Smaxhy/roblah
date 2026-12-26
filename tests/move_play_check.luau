@@ -262,7 +262,9 @@ local Sub = L.require(shared.Hunter.Subclasses)
 local function always(what: string): boolean
 	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_" or string.sub(what, 1, 8) == "@taught_" or string.sub(what, 1, 6) == "@form_")
 end
-local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true }
+local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true,
+	-- (the pack of blades: server/HunterLive/PlaysBlades)
+	carry = true, stowaway = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}

@@ -499,7 +499,7 @@ function LiveRig.boot(opts: any?): any
 	end, ReplicatedStorage = services.ReplicatedStorage }
 	Loader.globals.workspace = services.Workspace
 	Loader.globals.RaycastParams = { new = function()
-		return {}
+		return { AddToFilter = function() end }
 	end }
 	Loader.globals.OverlapParams = { new = function()
 		return {}
