@@ -370,6 +370,50 @@ do
 	check(picked ~= nil and typeof(picked.pos) == "Vector3" and type(picked.label) == "string", "Map.pickSite still picks somewhere (through Pacing)")
 end
 
+print("3b. the Gates stand far from each other")
+do
+	-- hours of the city: up to eight open at once, each picked beside the ones that are open
+	local function hours(apart: number?): (number, number, number)
+		local P = Pacing.new(if apart then { apart = apart, give = { 1 } } else {}, rand)
+		local open, all, worst, near = {}, {}, math.huge, 0
+		for k = 1, 600 do
+			if #open >= 3 + k % 6 then
+				table.remove(open, 1)
+			end
+			local who = { Map.waypoints[1 + (k * 37) % #Map.waypoints] }
+			local s = Pacing.pickSite(P, Map, { players = who, hour = k % 24, avoid = open })
+			if s then
+				local d = math.huge
+				for _, o in open do
+					d = math.min(d, flat(o, s.pos))
+				end
+				if d < math.huge then
+					table.insert(all, d)
+					worst = math.min(worst, d)
+					near += if d < 300 then 1 else 0
+				end
+				table.insert(open, s.pos)
+			end
+		end
+		table.sort(all)
+		return worst, all[#all // 2], near / #all
+	end
+	local w0, m0, n0 = hours(90)
+	local w1, m1, n1 = hours(nil)
+	print(string.format("    from a new Gate to the nearest open one: before %d at least, %d in the middle, %d%% within 300; now %d at least, %d in the middle, %d%% within 300", w0, m0, n0 * 100, w1, m1, n1 * 100))
+	check(w1 >= 330 and m1 >= 560 and n1 == 0, "never within 330 studs of an open Gate, and usually 560 or more", string.format("%d, %d", w1, m1))
+	-- a storm's, a hunt's: several at once
+	local list = Pacing.spread(Map.sites, {}, 6)
+	local close = math.huge
+	for i, a in list do
+		for j, b in list do
+			close = if i < j then math.min(close, flat(a.pos, b.pos)) else close
+		end
+	end
+	check(#list == 6 and close >= 440, "six that open together stand well apart too", string.format("%d, %d", #list, close))
+	check(#Pacing.spread(Map.sites, {}, 40) == 40, "and when more are asked than there is room for, they still all open")
+end
+
 print("4. a posted Gate for whoever has none")
 do
 	local P = Pacing.new(nil, function()
