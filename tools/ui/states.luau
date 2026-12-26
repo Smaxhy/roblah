@@ -1450,6 +1450,50 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-blades",
+		note = "A Monarch's own thing over the bar: seven of ten blades stand.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local R = h.require(h.sharedRoot.Hunter.Reign)
+			local W = h.ui("ReignHud")
+			W.use(R)
+			W.taught = {}
+			local r = nil
+			for _, x in R.byId do
+				if x.hud.kind == "pips" then
+					r = x
+				end
+			end
+			W.set(hud, { id = r.id, tier = 3, n = 7, max = 10, word = "7 of 10" })
+			stepHud(hud, 20)
+			h.assert(h.visible(h.find("Reign") or h.gui) and h.findText(r.hud.label) ~= nil, "the Monarch's own widget isn't there")
+		end,
+	},
+	{
+		name = "combat-roots",
+		note = "The other one: how thick the bark is.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local R = h.require(h.sharedRoot.Hunter.Reign)
+			local W = h.ui("ReignHud")
+			W.use(R)
+			W.taught = {}
+			local r = nil
+			for _, x in R.byId do
+				if x.hud.kind == "bar" then
+					r = x
+				end
+			end
+			W.set(hud, { id = r.id, tier = 3, n = 4, max = 6, word = "ROOTED" })
+			stepHud(hud, 20)
+			h.assert(h.visible(h.find("Reign") or h.gui) and h.findText(r.hud.label) ~= nil, "the Monarch's own widget isn't there")
+		end,
+	},
+	{
 		name = "city-idle",
 		note = "Walking the city with nothing going on: your plate, the nearest Gate in a line, three buttons in the corner.",
 		pack = "BitLeveling",

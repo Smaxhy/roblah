@@ -3015,14 +3015,19 @@ end
 
 -- take a weapon off a rig: its parts, the kit's meshes over them, its attributes
 function WeaponModels.detach(model: Model)
+	-- (all of it found first, then taken: a mesh is known by the piece it lies on, so the piece must still be there)
+	local gone = {}
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") then
 			local weld = d:FindFirstChildOfClass("WeldConstraint")
 			local over = weld and weld.Part0
 			if d:GetAttribute("WeaponPiece") or d:GetAttribute("WeaponWrist") or d:GetAttribute("WeaponPivot") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
-				d:Destroy()
+				table.insert(gone, d)
 			end
 		end
+	end
+	for _, d in gone do
+		d:Destroy()
 	end
 	for _, key in { "WeaponAim", "Sheathed", "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
 		model:SetAttribute(key, nil)

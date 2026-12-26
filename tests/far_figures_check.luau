@@ -362,7 +362,19 @@ do
 	end
 	print(string.format("        before        %9d  %5d", before, beforeN))
 	local got = {}
-	for _, lv in { { "High", 60, { 14, 22 } }, { "Medium", 40, { 5, 10, 16 } }, { "Low", 22, { 0, 3, 6 } } } do
+	-- (each level's own numbers, out of client/Graphics: what players get is what's counted)
+	local profile = require("@lune/fs").readFile("src/client/Graphics.luau")
+	local levels = {}
+	for _, name in { "High", "Medium", "Low" } do
+		local row = string.match(profile, "\n\t" .. string.lower(name) .. " = (%b{})")
+		local most, near = {}, tonumber(string.match(row or "", "figures = (%d+)"))
+		for n in string.gmatch(string.match(row or "", "people = (%b{})") or "", "%d+") do
+			table.insert(most, tonumber(n))
+		end
+		assert(near and #most >= 2, "no people or figures for " .. name .. " in client/Graphics")
+		table.insert(levels, { name, near, most })
+	end
+	for _, lv in levels do
 		local list = {}
 		for i, r in rigs do
 			list[i] = { r = r, dist = if i == 1 then 12 else 8 + (i * 61 % 46) / 45 * 142, always = i == 1, mine = i == 1 }

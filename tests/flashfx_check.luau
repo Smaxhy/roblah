@@ -95,7 +95,13 @@ function wrap(real)
 				real.Position = if p and p:IsA("BasePart") then p.CFrame:PointToObjectSpace(unwrap(v)) else unwrap(v)
 				return
 			end
-			real[k] = unwrap(v)
+			-- (Roblox lets you write to what has been destroyed, all but its Parent: nothing happens)
+			local ok, err = pcall(function()
+				real[k] = unwrap(v)
+			end)
+			if not ok and (k == "Parent" or not string.find(tostring(err), "has been destroyed", 1, true)) then
+				error(err, 2)
+			end
 		end,
 	})
 end

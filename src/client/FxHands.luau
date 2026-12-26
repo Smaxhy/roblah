@@ -607,7 +607,8 @@ local function brew(P: any, at: Vector3, R: number, wait: number)
 			thorns.emit("needles", { own = P.me, at = sky, life = wait, size = { { 0, big * 0.4 }, { 0.8, big * 1.15 }, { 1, big * 1.25 } }, alpha = { { 0, 0 }, { 0.3, 0.6 }, { 1, 1 } }, color = P.hot, bright = 2.6, rot = i * 47, spin = if i == 1 then 34 else -26 })
 		end
 	end
-	X.line(P, sky, at, big * 0.2, big * 0.62, 0.26, { t0 = math.max(0, wait - 0.14), grow = true, color = P.hot, color1 = P.hue, tr = 0.05, bright = 3.4 })
+	-- (it comes down: a round shaft with a white heart. One wide line was a bare strip where there are no pictures)
+	X.beam(P, sky, at, big * 0.42, { t0 = math.max(0, wait - 0.14), hold = 0.08, wind = 3 })
 	local beats = math.max(1, math.floor(wait / 0.55))
 	for i = 1, beats do
 		X.later(wait * (i - 0.6) / beats, function()
@@ -637,7 +638,7 @@ function FxHands.play(I: any, list: { Vector3 }, wait: number): boolean
 	if not (P.fig or P.big) then
 		ok, err = pcall(own or all, P, list, wait, FxMoves.CLASS[class])
 	end
-	if ok and wait >= 0.9 and own ~= skybeam then
+	if ok and wait >= 0.5 and own ~= skybeam then
 		-- (a long wait is seen all the way: the ground it will land on is drawn, and what falls gathers over it)
 		local over = table.clone(P)
 		over.at = X.onFloor(P, list[1] or P.at, 0)

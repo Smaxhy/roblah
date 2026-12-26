@@ -11,8 +11,8 @@ Settings has Auto, Low, Medium and High (`src/client/Graphics.luau`; its table `
 |---|---|---|---|
 | Triangles in view, at most | 800,000 | 350,000 | 150,000 |
 | World models laid near you (PC, phone) | 3,380, 1,300 | 1,560, 600 | 572, 220 |
-| Others drawn in full, then in the middle version | 9, then 15 | 5, then 10 | none, then 3 |
-| Monsters drawn in full | the 24 nearest | the 6 nearest | none, all in the far version |
+| Others drawn in full, then in the middle version | 13, then 22 | 5, then 10 | none, then 3 |
+| Monsters drawn in full | the 32 nearest | the 6 nearest | none, all in the far version |
 | World lamps burning | 90 nearest | 36 nearest | 16 nearest |
 | Shadows | all | big things | none |
 | Soft light round the sun | yes | no | no |

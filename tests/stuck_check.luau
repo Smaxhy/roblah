@@ -166,8 +166,8 @@ Rig.run(h, function()
 		end
 		for _, place in places do
 			for _, d in place:GetDescendants() do
-				if string.find(d:GetFullName(), "Cordon") or string.find(d:GetFullName(), "Van") or d.Parent.Name == "Lens" then
-					continue -- (the street's own: a police line, a van's lamps)
+				if string.find(d:GetFullName(), "Cordon") or string.find(d:GetFullName(), "Van") or d.Parent.Name == "Lens" or d.Parent.Name == "Gate" or d.Parent.Name == "Wheel" then
+					continue -- (the street's own: a police line, a van's lamps, a Gate still open)
 				end
 				if d:IsA("Beam") then
 					-- (one that is there and can't be seen: a part's own light goes out with the part)
@@ -259,6 +259,7 @@ Rig.run(h, function()
 	local function settled(where: string, was: any)
 		letGo()
 		local bad, t = nil, 0
+		local slow = nil -- (what took longer than a moment, to be read)
 		repeat
 			if calm then
 				calm()
@@ -266,8 +267,11 @@ Rig.run(h, function()
 			h.wait(1)
 			t += 1
 			bad = if t >= 5 then look(was) else { "" }
+			if t == 6 and #bad > 0 then
+				slow = table.concat(bad, "; ")
+			end
 		until #bad == 0 or t >= 24
-		check(#bad == 0, string.format("%s: nothing sticks (all as it was after %d s)", where, t), table.concat(bad, "; "))
+		check(#bad == 0, string.format("%s: nothing sticks (all as it was after %d s%s)", where, t, if slow then "; at 6 s: " .. slow else ""), table.concat(bad, "; "))
 	end
 	local function scene(name: string, fn: () -> ())
 		if only and only ~= name then
@@ -328,9 +332,12 @@ Rig.run(h, function()
 		local room = inst and inst.rooms[inst.at]
 		local out = {}
 		for _, m in room and room.monsters or {} do
-			if m.model.PrimaryPart and m.hum.Health > 0 then
-				table.insert(out, m)
-			end
+			-- (one that has been cleared away: Roblox lets you ask it, the rig doesn't)
+			pcall(function()
+				if m.model.Parent and m.model.PrimaryPart and m.hum.Health > 0 then
+					table.insert(out, m)
+				end
+			end)
 		end
 		return out
 	end
@@ -352,6 +359,29 @@ Rig.run(h, function()
 			m.model:PivotTo(CF.new(gate.at + V3.new(0, 0, 300)))
 		end
 	end
+	-- (a Monarch's own thing over the moves: there when the server says so, gone when it says so)
+	scene("reign", function()
+		local ids = {}
+		local Reign = h.require(h.sharedRoot.Hunter.Reign)
+		h.require(h.clientRoot.UI.ReignHud).use(Reign) -- (this tool has no shared folder to find it in)
+		for _, r in Reign.byId do
+			table.insert(ids, r)
+		end
+		local dark = {}
+		for _, r in ids do
+			local most = r.max[2]
+			S.HunterLive.admin.fire(me, { reign = { id = r.id, tier = 2, n = 1, max = most, word = "" } })
+			h.wait(0.2)
+			local w = HL.hud and HL.hud.gui and HL.hud.gui:FindFirstChild("Reign", true) or (HL.hud and HL.hud.root:FindFirstChild("Reign", true))
+			if not (w and w:FindFirstChild("Label") and w.Label.Text == r.hud.label) then
+				table.insert(dark, r.id)
+			end
+		end
+		check(#ids >= 18 and #dark == 0, "every Monarch's own widget shows in the fight", #ids .. " Monarchs, not: " .. table.concat(dark, ", "))
+		S.HunterLive.admin.fire(me, { reign = false })
+		h.wait(0.2)
+		check(HL.hud.root:FindFirstChild("Reign", true) == nil, "and goes with the reign")
+	end)
 	scene("mash", function()
 		mash(FIGHT, 12, 16, crowd)
 		settled("every key at once", gate)
@@ -449,6 +479,7 @@ Rig.run(h, function()
 		key("E", true)
 		h.wait(0.1)
 		S.HunterLive.dungeons.leave(me)
+		calm = nil -- (they stay behind in there)
 		mash(FIGHT, 2, 16)
 		h.wait(3)
 		pcall(h.closeSheets)
@@ -457,6 +488,12 @@ Rig.run(h, function()
 	end)
 	-- (a fall no blow dealt: they black out and wake at the clinic. In a Gate it would be a life's end)
 	scene("dying", function()
+		if me.Character:GetAttribute("Dungeon") then
+			S.HunterLive.dungeons.leave(me)
+			calm = nil
+			h.wait(14) -- (no blow of the Gate's to blame any more)
+			pcall(h.closeSheets)
+		end
 		mash(FIGHT, 2, 16)
 		key("F", true)
 		key("Q", true)
@@ -464,7 +501,7 @@ Rig.run(h, function()
 		h.wait(0.2)
 		local ch, hum = body()
 		hum.Health = 0
-		h.wrap(hum).Died:Fire()
+		hum.Died:Fire()
 		mash(FIGHT, 2, 16)
 		letGo()
 		local t = 0
@@ -477,7 +514,9 @@ Rig.run(h, function()
 			t += 0.5
 		end
 		local _, up = body()
-		check(up and up.Health > 0, "on their feet again", t)
+		local life = S.sessions[me].profile.Data.life
+		check(up and up.Health > 0, "on their feet again", string.format("%.0f s; the life %s; a new body %s; walking %s; at %s", t, if life and life.alive then "goes on" else "is over", tostring(body() ~= ch),
+			tostring(HL.walking), tostring(up and up.Health)))
 		h.wait(3)
 		pcall(h.closeSheets)
 		settled("a fall with the guard up and a move held", city)
