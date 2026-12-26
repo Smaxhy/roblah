@@ -50,6 +50,7 @@ end)
 local Creator: any = {}
 Creator.onSaved = nil :: ((any) -> ())?
 local open: Frame? = nil
+local ground: any = nil -- (the dark behind it; a press on it does nothing: a look not saved would be gone)
 local conns: { any } = {}
 
 -- (the interface's own colours, docs/GUI.md: graphite, silver, and the class's one accent, which
@@ -111,6 +112,10 @@ function Creator.close()
 	-- (whoever held it may have gone already)
 	local was = open
 	open = nil
+	if ground then
+		pcall(ground.Destroy, ground)
+		ground = nil
+	end
 	if was then
 		pcall(was.Destroy, was)
 	end
@@ -214,6 +219,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		narrow = w > 1 and w < 700
 	end)
 	local M = if narrow then 10 else 18
+	ground = Kit.scrim(gui, 29)
+	Kit.tween(ground, 0.18, { BackgroundTransparency = Kit.back() })
 	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else Kit.MIDDLE, Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.88), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(1240, 800) }, frame)
 	-- (the plate, the place at its head and the X of every other window)
@@ -224,7 +231,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end, 6).Position = if narrow then UDim2.new(1, -2, 0, 0) else UDim2.new(1, -10, 0, 10)
 	open = frame
 	-- (one window at a time, and Backspace knows it: it used to stay up over whatever came next)
-	;(require(script.Parent:WaitForChild("Layers")) :: any).open(frame, { kind = "full", close = Creator.close })
+	;(require(script.Parent:WaitForChild("Layers")) :: any).open(frame, { kind = "full", scrim = ground, close = Creator.close })
 	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 12), Size = UDim2.new(0.5, 0, 0, 26), BackgroundTransparency = 1, Text = "Wardrobe", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.title, TextSize = 22 }, frame)
 	if not narrow then
 		make("TextLabel", { Position = UDim2.fromOffset(18, 39), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
@@ -288,7 +295,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local focus = "body"
 	local dragging, lastX, lastTouch, pinchBase = false, 0, 0, 1
 	local function camButton(text: string, onClick: () -> ())
-		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 2 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
+		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 3 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
 		corner(b, 12)
 		stroke(b, C.stroke, 0.3)
 		b.Activated:Connect(function()
