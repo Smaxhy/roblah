@@ -135,7 +135,7 @@ function Movement.start(opts: any?)
 			TextSize = 14,
 			ZIndex = 5,
 		}, gui)
-		make("UICorner", { CornerRadius = UDim.new(0, 5) }, l)
+		make("UICorner", { CornerRadius = Theme.round(5) }, l)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, l)
 		make("UISizeConstraint", { MaxSize = Vector2.new(560, 120) }, l)
 		task.delay(4, function()
@@ -162,7 +162,7 @@ function Movement.start(opts: any?)
 		Visible = false,
 		ZIndex = 4,
 	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, pill)
+	make("UICorner", { CornerRadius = Theme.round(8) }, pill)
 	make("UIStroke", { Color = Theme.colors.accent, Thickness = 1.2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, pill)
 	-- (inside a Gate, a trial's too, it is put away: it sat over the boss's and the target's bar)
@@ -260,7 +260,7 @@ function Movement.start(opts: any?)
 		Visible = false,
 		ZIndex = 4,
 	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, flyButton)
+	make("UICorner", { CornerRadius = Theme.round(8) }, flyButton)
 	local touchLift,held={},{}
     UserInputService.InputEnded:Connect(function(input) held[input]=nil end)
     UserInputService.WindowFocusReleased:Connect(function()

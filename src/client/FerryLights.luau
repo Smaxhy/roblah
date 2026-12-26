@@ -26,7 +26,7 @@ local function begin(gui,folder,O,sea)
     local ui=make(gui,"Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.095),
         Size=UDim2.new(.83,0,0,91),BackgroundColor3=ink,BackgroundTransparency=.07,ZIndex=70})
     make(ui,"UISizeConstraint",{MaxSize=Vector2.new(418,91)})
-    make(ui,"UICorner",{CornerRadius=UDim.new(0, 12)})
+    make(ui,"UICorner",{CornerRadius=Theme.round(12)})
     local function label(y,h,size)
         return make(ui,"TextLabel",{Position=UDim2.fromOffset(6,y),Size=UDim2.new(1,-12,0,h),Text="",
             Font=Enum.Font.GothamBold,TextSize=size,TextColor3=white,TextWrapped=true,BackgroundTransparency=1,ZIndex=71})
@@ -41,7 +41,7 @@ local function begin(gui,folder,O,sea)
         k.Position=UDim2.new((i-1)/3,4,0,60)
         k.TextColor3=colors[i] k.Text=names[i]
         k.BackgroundColor3=colors[i]
-        make(k,"UICorner",{CornerRadius=UDim.new(0, 5)})
+        make(k,"UICorner",{CornerRadius=Theme.round(5)})
         s.keys[i]=k
         local peg=make(model,"Part",{Size=V(.1,.1,.1),Position=O+point+V(0,4,0),Anchored=true,
             CanTouch=false,CanCollide=false,CanQuery=false,Transparency=1})

@@ -48,7 +48,7 @@ out.fighter = {
 		bossTitle = "Every Fighter who failed here is cut into its arm",
 		bossKind = "rune_sentinel",
 		bossScale = 2.6,
-		trial = { tier = 1, hp = 0.96, dmg = 2.72, lead = 3.6, line = "No crowds in here. One foe at a time, and each one knows how to fight." },
+		trial = { tier = 1, hp = 1.56, dmg = 4.37, lead = 3.60, line = "No crowds in here. One foe at a time, and each one knows how to fight." },
 		stages = {
 			{ name = "The First Rung", goal = "duel", foes = { 1, 1 }, hp = 4.4, dmg = 2.8, kind = "dragonkin_knight", rule = "answer", say = "It only opens after it swings. Slip the blow, then answer.", tip = "Don't trade. Wait for its swing, dodge or parry it, then strike: for three seconds everything lands in full." },
 			{ name = "The Second Rung", goal = "duel", foes = { 1, 1 }, hp = 4.4, dmg = 2.8, kind = "minotaur_champion", rule = "string", say = "Loose blows slide off. Only the end of a string gets through.", tip = "Three blows or more, then the last one counts. Don't stop halfway, and don't start one while it's swinging." },
@@ -78,7 +78,7 @@ out.fighter = {
 		bossTitle = "It has never once fought alone",
 		bossKind = "crystal_golem",
 		bossScale = 2.7,
-		trial = { tier = 2, hp = 1.46, dmg = 3.31, lead = 4.75, line = "A house built for one kind of guest: somebody who doesn't step back." },
+		trial = { tier = 2, hp = 1.91, dmg = 4.44, lead = 4.75, line = "A house built for one kind of guest: somebody who doesn't step back." },
 		stages = {
 			{ name = "The Doorway", goal = "hold", time = 34, radius = 13, alive = 4, dmg = 2.4, say = "Hold the doorway. Step out of the ring and it runs back.", tip = "Stay in the ring. Dodge along its edge, not out of it, and hit whoever steps in first." },
 			{ name = "The Anvil Room", goal = "duel", foes = { 1, 1 }, hp = 5.4, dmg = 2.8, kind = "minotaur_champion", rule = "heavy", say = "Light blows ring off it. Hit it like you mean it.", tip = "Heavy blows, or a string that ends on one. They're slow, so start them right after it has swung." },
@@ -107,7 +107,7 @@ out.fighter = {
 		bossTitle = "The best Fighter who ever failed here",
 		bossKind = "colossus",
 		bossScale = 2,
-		trial = { tier = 3, hp = 1.19, dmg = 3.18, lead = 5.9, line = "Somebody nearly wore this crown once. It has had a long time to think about what went wrong." },
+		trial = { tier = 3, hp = 1.50, dmg = 4.44, lead = 5.90, line = "Somebody nearly wore this crown once. It has had a long time to think about what went wrong." },
 		stages = {
 			{ name = "Names You Know", goal = "duel", foes = { 1, 1, 1 }, hp = 4.4, dmg = 2.8, kind = "dragonkin_knight", rule = "mix", rules = { "answer", "string", "heavy" }, each = true, say = "Three duels. Everything the first two doors taught you.", tip = "Read the line at the top before you move: it says what opens this one." },
 			{ name = "The Long Swing", goal = "duel", foes = { 1, 1 }, hp = 4.8, dmg = 2.8, kind = "minotaur_champion", rule = "dash", say = "It won't let you walk up to it. Come in out of a dash.", tip = "Dash, and strike as you arrive. That blow opens it for three seconds; spend them well." },
