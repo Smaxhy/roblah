@@ -6014,7 +6014,7 @@ function HunterLive.install(S)
 			end
 			local data = session.profile.Data
 			data.hlBar = if type(data.hlBar) == "table" then data.hlBar else {}
-			local current=(Up and Up.crowns and Up.crowns.bar(session,life)) or data.hlBar
+			local current=(Up and Up.crowns and Up.crowns.ownBar(session,life)) or data.hlBar
             current[slot] = if ab then ab.id else nil
 			local cool = cools[player] or {}
 			cools[player] = cool
