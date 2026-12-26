@@ -691,7 +691,7 @@ local function showFull(fig: any): boolean
 		dropFull(fig)
 		for _, m in fig.far do
 			if m.Parent == nil then
-				showFar(fig, if fig.live then 2 else 1) -- (a piece of that shape was taken away: made again)
+				showFar(fig, 1) -- (a piece of that shape was taken away: made again)
 				break
 			end
 		end
@@ -709,12 +709,12 @@ local function showFull(fig: any): boolean
 end
 
 -- a newcomer whose clothes aren't made yet: the far shape first, it takes a moment
-local function fresh(fig: any): boolean
+local function fresh(fig: any, most: number?): boolean
 	local missing = 0
 	for p in fig.parts do
 		if not templates[keyOf(p)] then missing += (if p.Name == "HairShell" then 8 else 1) end
 	end
-	return missing > 12
+	return missing > (most or 12)
 end
 
 -- one figure's work, start to end (its own thread); again if it changed meanwhile
@@ -736,6 +736,8 @@ local function work(fig: any)
 			end
 			if fig.shown == nil and not fig.live and want == 0 and Garb.asks() and fresh(fig) then
 				showFar(fig, 1) -- (a picture's, while its pieces are on their way from the server)
+			elseif fig.live and want == 0 and fig.far and fig.shown == 2 and Garb.asks() and fresh(fig, 0) then
+				showFar(fig, 1) -- (near you: the shape for across the street is torn from here)
 			end
 			if want == 0 then
 				fig.hold = nil
