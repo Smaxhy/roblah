@@ -972,7 +972,7 @@ function Kit.sizeOf(inst: Instance?): Vector2
 	end
 	local parent = inst and inst.Parent
 	if not inst or not parent or inst:IsA("LayerCollector") then
-		local cam = workspace.CurrentCamera
+		local cam = (game:GetService("Workspace") :: any).CurrentCamera
 		local v = cam and cam.ViewportSize
 		return if typeof(v) == "Vector2" and v.X > 1 then v else Vector2.new(1280, 720)
 	end
