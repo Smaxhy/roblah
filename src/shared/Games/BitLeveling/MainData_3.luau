@@ -33,7 +33,7 @@ return {
 				text = "'You were on my lap,' says {lsElder}. 'They were coming up the road behind. I could see hands. The driver said, can we fit them? And I said it's full. I said it quite loud.' {lsElderWhoC} is holding both gloves. 'There were four seats. I've counted them every day.'",
 				ghost = "{lsElder}'s gloves are together at last, in the drawer, and there's a bus ticket in one. On the back, very small: 'He said can we fit them and I said it's full. You were on my lap. There were four seats.' Under that there are lines, in fours, hundreds of them. A count.",
 				choices = {
-					{ "Take {lsElder}'s hand. Then go and tell {lsRival}.", "'I know that voice,' said {lsRival}. 'I've been listening for it on buses for twenty years.' {lsRival} thought. 'Was it warm? On the lap?' You said it was. {lsRival} nodded for a long time.", { way = "h1 w2", person = { role = "rival", bond = 12 }, f = "told" }, "{lsRival} may never speak to you again." },
+					{ "Take {lsElder}'s hand. Then tell {lsRival}.", "'I know that voice,' said {lsRival}. 'I've been listening for it on buses for twenty years.' {lsRival} thought. 'Was it warm? On the lap?' You said it was. {lsRival} nodded for a long time.", { way = "h1 w2", person = { role = "rival", bond = 12 }, f = "told" }, "{lsRival} may never speak to you again." },
 					{ "'Anybody would have said it'", "'No,' says {lsElder}. 'The driver wouldn't. He asked.' You've thought about that driver a good deal since. Nobody knows his name.", { way = "w1 h-1", f = "driver" } },
 					{ "Burn the ticket", "It went up in one small flame. {lsRival} asked you, that same week, whether you'd ever heard anything about that night. You said no. You can count too.", { way = "w-2", f = "burned" }, "{lsRival} is still asking." },
 				} },
@@ -93,7 +93,7 @@ return {
 				choices = {
 					{ "'Come and work for Old Gwak'", "'He'd never,' says Yul. He did. He looked at Yul's hands, and then at one of the joins, for a very long time. 'Who taught you that?' he said. Nobody had. He put the kettle on.", { way = "h2", f = "gwak" }, "If one breaks, it's on you too." },
 					{ "'Two people are in hospital, Yul'", "Yul knew their names. Yul knew all their names. There was a list, inside the cupboard door, and what each one had cost. Yul went to the police on the Monday, in a clean shirt.", { way = "w1 h-1", f = "police" } },
-					{ "Take the child to a real doctor. Say nothing yet.", "It was only the damp. A warm room, and it stopped. Yul sat in the corridor with both hands hanging down, like tools somebody had finished with.", { way = "h1 w-1", f = "doctor" } },
+					{ "Take the child to a doctor. Say nothing yet.", "It was only the damp. A warm room, and it stopped. Yul sat in the corridor with both hands hanging down, like tools somebody had finished with.", { way = "h1 w-1", f = "doctor" } },
 				} },
 			{ id = "5", at = "plaza", who = "foe", open = "You've cost me my best pair of hands.", art = "diner", title = "The Sum",
 				text = "Miss Song has two soups on the table, and one's for you. 'I'd a brother,' she says. 'He went in with a kitchen knife.' She pushes the salt over. 'So don't tell me about one in forty. Tell me what they're meant to carry. Go on. I've been asking for twenty years.'",

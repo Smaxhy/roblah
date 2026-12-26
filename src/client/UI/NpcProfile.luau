@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Format = require(script.Parent:WaitForChild("Format"))
+local Motion = require(script.Parent:WaitForChild("Motion"))
 local F = Theme.fonts
 local Shared = require(script.Parent:WaitForChild("Kit")) -- (the game's one kit: frames, shades)
 
@@ -75,7 +76,7 @@ end
 local make = Kit.make
 
 function Kit.corner(parent: Instance, r: number?): any
-	return make("UICorner", { CornerRadius = UDim.new(0, r or 6) }, parent)
+	return make("UICorner", { CornerRadius = Theme.round(r or 5) }, parent)
 end
 function Kit.stroke(parent: Instance, color: Color3, thickness: number?, transparency: number?): any
 	-- (a keyline: thin, and quiet unless a screen turns it up for what is picked)
@@ -174,8 +175,8 @@ function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -
 		Position = opts.position or UDim2.new(),
 		AnchorPoint = opts.anchor or Vector2.new(),
 		LayoutOrder = opts.order or 0,
-		BackgroundColor3 = if primary then color else (if enabled then C.panelHi else C.panelLo),
-		AutoButtonColor = enabled,
+		BackgroundColor3 = if primary then color elseif enabled then C.panelHi:Lerp(C.strokeHi, 0.2) else C.panelLo,
+		AutoButtonColor = false,
 		Text = text,
 		TextColor3 = if primary then C.ink elseif enabled then (if color == C.bad then color else C.text) else C.faint,
 		FontFace = F.display,
@@ -183,6 +184,13 @@ function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -
 		ZIndex = opts.zIndex or 3,
 	}, parent)
 	Kit.corner(b, 8)
+	-- (a face and a keyline of its own: on a row's plate the words stood alone, and nothing said "press")
+	local rest = b.BackgroundColor3
+	Kit.stroke(b, if primary then color else C.strokeHi, 1, 0.72)
+	if enabled then
+		Motion.attach(b, { press = 0.95 })
+		Shared.lit(b, { rest = rest, clear = 0 })
+	end
 	b:SetAttribute("Enabled", enabled)
 	b.Activated:Connect(function()
 		if enabled then
@@ -369,6 +377,8 @@ end
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
 function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number, onClose: (() -> ())?): (any, any)
 	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = Shared.back(), Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
+	-- (a button takes every press beside the window: the thumb buttons and the street are under it)
+	make("TextButton", { Name = "Scrim", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z }, scrim)
 	-- (it starts under Roblox's own buttons and the corner's, at every size: a centred one ran
 	-- under them; on a phone it sits on the bottom edge)
 	local narrow = Kit.narrow(gui)
@@ -382,9 +392,9 @@ function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: n
 	}, scrim)
 	make("UISizeConstraint", { MaxSize = Vector2.new(maxW, maxH) }, frame)
 	Kit.corner(frame, 12)
-	local rim = Kit.stroke(frame, C.strokeHi, 1, 0.72)
+	Shared.pane(frame)
 	Layers.open(scrim, { close = onClose })
-	return frame, scrim, rim
+	return frame, scrim
 end
 
 -- ── the profile ─────────────────────────────────────────────────────────────
@@ -482,18 +492,18 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	Kit.close(header, NpcProfile.close, Z)
 
 	-- left: them
-	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 68 else 76), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
+	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 82 else 86), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -106), ZIndex = Z }, frame)
 	-- right: what you know
 	local body = make("ScrollingFrame", {
 		Name = "Body",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = if narrow then UDim2.fromOffset(M, 206) else UDim2.fromOffset(310, 76),
-		Size = if narrow then UDim2.new(1, -M * 2, 1, -216) else UDim2.new(1, -330, 1, -96),
+		Position = if narrow then UDim2.fromOffset(M, 220) else UDim2.fromOffset(310, 86),
+		Size = if narrow then UDim2.new(1, -M * 2, 1, -230) else UDim2.new(1, -330, 1, -106),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 5,
-		ScrollBarImageColor3 = C.mana,
+		ScrollBarImageColor3 = C.strokeHi,
 		ZIndex = Z,
 	}, frame)
 	Kit.list(body, 10)

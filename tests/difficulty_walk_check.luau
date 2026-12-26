@@ -91,6 +91,8 @@ Rig.run(h, function()
 		if not hum then
 			return check(false, "a body to fall with")
 		end
+		-- (a fall no blow caused is a knockout, and costs no life: a foe's blow comes first)
+		pcall(S.HunterLive.buffs.strikePlayer, { def = { dmg = 1, name = "a goblin" }, rank = 1 }, me, 4)
 		hum.Health = 0
 		hum.Died:Fire()
 		h.wait(1)

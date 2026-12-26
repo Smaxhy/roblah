@@ -107,8 +107,9 @@ def share(v, w, q):
     return float(v[o][min(len(o) - 1, int(np.searchsorted(c, q * c[-1])))])
 
 
-def skin(m, want):
-    """(middles, areas) of the faces `want(joint, gear)` picks, whole and unhurt"""
+def skin(m, want, even=False):
+    """(middles, areas) of the faces `want(joint, gear)` picks, whole and unhurt (even: strewn over
+    each face to its corners, as tests/boss_stand strews them)"""
     P, A_ = [], []
     for j, g, r, p, e in m.pieces:
         if p not in (0, 10) or r > 3 or not g.f or not want(j, e):
@@ -119,6 +120,15 @@ def skin(m, want):
             n = sum((np.cross(q[k] - q[0], q[k + 1] - q[0]) for k in range(1, len(f) - 1)), np.zeros(3))
             a = np.linalg.norm(n) / 2
             c = q.mean(0)
+            if even:
+                for k in range(1, len(q) - 1):
+                    T = q[[0, k, k + 1]]
+                    c, w = T.mean(0), np.linalg.norm(np.cross(T[1] - T[0], T[2] - T[0])) / 24
+                    for t in (0.27, 0.42, 0.58, 0.73):
+                        for v in T:
+                            P.append(c + (v - c) * t)
+                            A_.append(w)
+                continue
             # (a big face counts at its corners too)
             for x, w in [(c, 0.5)] + [((v + c) / 2, 0.5 / len(q)) for v in q]:
                 P.append(x)
@@ -233,9 +243,12 @@ def stand(m, boss):
         z0, z1 = min(z0, share(O[:, 2], wo, 0.12)), max(z1, share(O[:, 2], wo, 0.88))
         top = max(top, share(O[:, 1], wo, 0.9))
     # (four fifths of the trunk and head at the least, whatever its shape)
-    for _ in range(8):
-        inn = (np.abs(P[:, 0]) <= half * 1.1) & (P[:, 1] <= top + 0.05 * top) & (P[:, 2] >= z0 - 0.06 * (z1 - z0)) & (P[:, 2] <= z1 + 0.06 * (z1 - z0))
-        if W[inn].sum() >= 0.86 * W.sum():
+    E, WE = skin(m, lambda j, e: not thin(j) and not j.startswith(LIMB), True)
+    for _ in range(12):
+        if not len(E):
+            break
+        inn = (np.abs(E[:, 0]) <= half * 1.1) & (E[:, 1] <= top + 0.05 * top) & (E[:, 2] >= z0 - 0.06 * (z1 - z0)) & (E[:, 2] <= z1 + 0.06 * (z1 - z0))
+        if WE[inn].sum() >= 0.84 * WE.sum():
             break
         half, top = half * 1.03, min(top * 1.03, m.bounds()[1][1])
         z0, z1 = z0 - 0.02 * (z1 - z0), z1 + 0.02 * (z1 - z0)

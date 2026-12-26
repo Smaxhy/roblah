@@ -151,14 +151,15 @@ function CityMenu.new(gui: Instance, o: any): any
 			Name = "Corner_" .. item.id,
 			Text = "",
 			AutoButtonColor = false,
-			BackgroundColor3 = C.panel,
-			BackgroundTransparency = 0.14,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(CityMenu.CORNER_SIZE, CityMenu.CORNER_SIZE),
 			LayoutOrder = order,
 			ZIndex = 6,
 			Parent = bar,
-		}, { Kit.corner(10), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE) })
+		})
+		-- (the menu's plate, small: every button of the bar is one)
+		Kit.cut(b, { cut = 8, lineAlpha = 0.6, zIndex = 6 })
 		local icon = Emblem.make(item.icon, 22)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
@@ -183,15 +184,15 @@ function CityMenu.new(gui: Instance, o: any): any
 			Name = "Corner_life",
 			Text = "",
 			AutoButtonColor = false,
-			BackgroundColor3 = C.accentHi,
-			BackgroundTransparency = 0,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(100, CityMenu.CORNER_SIZE),
 			LayoutOrder = order,
 			ZIndex = 6,
 			Parent = bar,
-		}, { Kit.corner(10), Kit.stroke(C.panelLo, 1.4, 0.35) })
-		item.face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ClipsDescendants = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromOffset(32, 32), ZIndex = 7, Parent = b }, { Kit.corner(8) })
+		})
+		Kit.cut(b, { color = C.accentHi, cut = 8, line = C.panelLo, lineAlpha = 0.35, zIndex = 6 })
+		item.face = new("Frame", { Name = "Face", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ClipsDescendants = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.fromOffset(32, 32), ZIndex = 7, Parent = b }, { Kit.corner(8) })
 		item.word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 14, TextColor3 = C.panelLo, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
 		item.age = new("TextLabel", { Name = "Age", BackgroundTransparency = 1, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.panelLo, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b })
 		item.hintLabel = new("TextLabel", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(40, 13), BackgroundTransparency = 1, Text = "", FontFace = F.display, TextSize = 12, TextColor3 = C.text, TextStrokeTransparency = 0.5, ZIndex = 7, Parent = b })
@@ -283,7 +284,7 @@ function CityMenu.new(gui: Instance, o: any): any
 				on = false
 			end
 			-- (a window is open: your life stays in reach over it, the others are under it)
-			if menu.under and id ~= "life" then
+			if (menu.under and id ~= "life") or menu.behind then
 				on = false
 			end
 			if menu.under and item and item.hintLabel then
@@ -309,7 +310,10 @@ function CityMenu.new(gui: Instance, o: any): any
 		local top = Layers.top()
 		local kind = top and top.kind
 		menu.under = kind ~= nil and kind ~= "menu" and kind ~= "results"
-		local under = kind == "full" or kind == "scene" or kind == "mod"
+		-- (a page that leaves the top strip free, the forge, has the way home over it; under any other
+		-- full page the button is gone, not half behind it)
+		local under = (kind == "full" and not top.bar) or kind == "scene" or kind == "mod"
+		menu.behind = under and kind ~= "mod"
 		bar.ZIndex = if under then 1 elseif kind and kind ~= "results" then 200 else 6
 		if home ~= gui then
 			-- (over every window but a full page, a scene and the mod menu; the alerts are at 46)
@@ -604,7 +608,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		pcall(function()
 			scrim.Modal = true
 		end)
-		scrim.Activated:Connect(menu.close)
+		Layers.tapOut(scrim, menu.close)
 		local frame = new("Frame", {
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
@@ -615,7 +619,8 @@ function CityMenu.new(gui: Instance, o: any): any
 			Active = true,
 			ZIndex = Z,
 			Parent = gui,
-		}, { Kit.corner(12), Kit.stroke(C.strokeHi, 1, 0.72) })
+		}, { Kit.corner(12) })
+		Kit.pane(frame)
 		if not wide then
 			new("UISizeConstraint", { MaxSize = Vector2.new(560, 460), Parent = frame })
 		end

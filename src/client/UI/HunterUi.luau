@@ -31,6 +31,7 @@
 local Theme = require(script.Parent.Theme)
 local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Emblem = require(script.Parent.Emblem)
 
 local C = Theme.colors
@@ -448,6 +449,8 @@ function HunterUi.entry(o: any): any
 	if o.onClick then
 		b.Text = ""
 		b.AutoButtonColor = false
+		Motion.attach(b)
+		Kit.lit(b, { rest = b.BackgroundColor3, clear = b.BackgroundTransparency })
 		b.Activated:Connect(o.onClick)
 	end
 	local seal = table.clone(o.seal or {})
@@ -719,7 +722,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		ZIndex = Z - 1,
 		Parent = gui,
 	})
-	scrim.Activated:Connect(function()
+	Kit.tapOut(scrim, function()
 		if opts.onClose then
 			opts.onClose()
 		end
@@ -737,8 +740,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 	}, {
 		new("UISizeConstraint", { MaxSize = Kit.FRAME.page }),
 		Kit.corner(12),
-		new("UIStroke", { Color = C.strokeHi, Transparency = 0.72, Thickness = 1 }),
 	})
+	Kit.pane(frame)
 	pcall(function()
 		frame.Destroying:Connect(function()
 			scrim:Destroy()

@@ -1065,6 +1065,14 @@ do
 	local workspace = world()
 	local sampleBar = nil
 	local localPlayer = { UserId = 1, Name = "Tester", DisplayName = "Tester", Character = nil, CharacterAdded = capture("charAdded") }
+	-- (the player's own attributes: how many lives are left, and so on)
+	local ownAttributes: { [string]: any } = {}
+	function localPlayer.GetAttribute(_self: any, name: string): any
+		return ownAttributes[name]
+	end
+	function localPlayer.SetAttribute(_self: any, name: string, value: any)
+		ownAttributes[name] = value
+	end
 	function localPlayer:WaitForChild()
 		return playerGui
 	end
@@ -1933,7 +1941,10 @@ do
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
 		-- (no Mana stat, and what the Hunter level adds: server/HunterLive/Progress)
-		check(ch2 and ch2:GetAttribute("ManaMax") == math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5), "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank and level alone it is %s", tostring(ch2 and ch2:GetAttribute("ManaMax")), tostring(math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (S.HunterLive.progress.mana(session, 10000, 1) / 10000) + 0.5))))
+		-- (and Deep Breath, a tenth more at Hunter level 50: Hunter/Milestones)
+		local moreMp = S.HunterLive.progress.mana(session, 10000, 1) / 10000 - 1 + (if S.HunterLive.power.perk(session, "mana") then 0.1 else 0)
+		local wantMp = math.floor(Abilities.manaPool(1, 0, S.HunterLive.power.sheet(life).class) * (1 + Loader.require(shared.Hunter.Scaling).soft(moreMp, 0.2, 0.7)) + 0.5)
+		check(ch2 and math.abs((ch2:GetAttribute("ManaMax") or 0) - wantMp) <= 1, "the character carries its mana pool for the HUD", string.format("the bar says %s; by rank, class and level it is %d", tostring(ch2 and ch2:GetAttribute("ManaMax")), wantMp))
 		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
@@ -2359,16 +2370,25 @@ do
 				step(1)
 				-- a weakening curse: a quarter off your blows
 				fakeNow += 3
-				vh0 = victim.hum.Health
-				serverLog.strike(serverPlayer, "attack")
-				local full = vh0 - victim.hum.Health
-				St.apply(serverPlayer, "weaken", 30)
-				fakeNow += 3
-				vh0 = victim.hum.Health
-				serverLog.strike(serverPlayer, "attack")
-				local weak = vh0 - victim.hum.Health
+				-- (the least of six first blows: a crit would muddy one of them, never all six)
+				local function plain(): number
+					local least = math.huge
+					for _ = 1, 6 do
+						local before = victim.hum.Health
+						serverLog.strike(serverPlayer, "attack")
+						local d = before - victim.hum.Health
+						if d > 0 then
+							least = math.min(least, d)
+						end
+						fakeNow += 3
+					end
+					return if least == math.huge then 0 else least
+				end
+				local full = plain()
+				St.apply(serverPlayer, "weaken", 60)
+				local weak = plain()
 				-- (a crit on either blow would muddy it: the weakening is read off the multiplier itself)
-				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and (weak < full or weak < full * 1.6 * 0.8), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
+				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and weak < full, string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
 				step(1)
 				victim.hum.MaxHealth = 100 -- (back to an ordinary monster: a retreat heals a share of its maximum)
@@ -3142,6 +3162,7 @@ do
 			check(yielded and yielded.done and yielded.winner == serverPlayer and yielded.how == "yield" and lb.alive and Ar.of(rival) == nil, "walking out of the hall is yielding")
 			step(40)
 
+			do -- (its names are let go again: Luau holds 200 at once)
 			-- 3. skills land on the other Hunter (and never on the one who cast them)
 			local mage = grown(5003, "hunter_s")
 			mage.flags = { awakened = true, licensed = true, class_mage = true }
@@ -3169,6 +3190,7 @@ do
 			serverLog.onServer(rival, "leaveDuel")
 			step(40)
 
+			end
 			-- 4. a blood duel goes to the end
 			local la2 = grown(5004, "hunter_c")
 			session.profile.Data.life = la2

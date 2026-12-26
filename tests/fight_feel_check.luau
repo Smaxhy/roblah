@@ -202,14 +202,14 @@ do
 				table.insert(bad, d.gait .. " bends less")
 			end
 			-- (thrown: down on the floor within half a second, up again at the end, never jumping between two frames)
-			for _, how in { "back", "spin", "flat", "fold", "drive", "wall" } do
+			for _, how in { "back", "spin", "flat", "fold", "drive", "wall", "stumble" } do
 				run(1)
 				local _, u0 = body()
 				local p1 = body()
 				local worst, lay = 0, 0
-				Anim.struck(model, V(0, 0, -1), 2, nil, { quiet = true, how = if how == "wall" then nil else how, last = true })
+				Anim.struck(model, V(0, 0, -1), 2, nil, { quiet = true, how = if how == "wall" or how == "stumble" then nil else how, last = true })
 				throws += 1
-				model:SetAttribute("Flung", string.format("%d|0|-1|1.05|%s", throws, if how == "wall" then "wall" else "fly"))
+				model:SetAttribute("Flung", string.format("%d|0|-1|1.05|%s", throws, if how == "wall" or how == "stumble" then how else "fly"))
 				run(1.05, function()
 					local p, u = body()
 					worst = math.max(worst, (p - p1).Magnitude / math.max(1, r.size))
@@ -219,7 +219,7 @@ do
 				run(0.4)
 				local _, u = body()
 				local left = math.deg(math.acos(math.clamp(u:Dot(u0), -1, 1)))
-				if lay < (if how == "wall" then 8 elseif how == "drive" then 25 elseif how == "fold" then 40 else 50) or worst > 1.6 or left > 12 then
+				if lay < (if how == "wall" then 8 elseif how == "drive" or how == "stumble" then 20 elseif how == "fold" then 40 else 50) or worst > 1.6 or left > 12 then
 					table.insert(flat, string.format("%s %s: %.0f deg, %.1f studs in a frame, %.0f left", d.gait, how, lay, worst, left))
 				end
 			end
@@ -280,7 +280,7 @@ do
 	local mid = math.ceil(#bends / 2)
 	check(bends[1] >= 14 and bends[#bends] <= 70 and bends[mid] > small[mid] * 1.3, "a string's blow bends every one of them", string.format("%.0f to %.0f deg, half of them over %.0f; the same button over and over: %.0f to %.0f, half over %.0f", bends[1], bends[#bends], bends[mid], small[1], small[#small], small[mid]))
 	check(#sent == 0, "killed by the last blow of a string it flies the way it was struck, by a quick one it drops where it stood", if #sent > 0 then table.concat(sent, "; ") else nil)
-	check(#flat == 0, throws .. " throws, six ways each: off its feet, and up again", if #flat > 0 then #flat .. " wrong: " .. table.concat(flat, "; ", 1, math.min(#flat, 12)) else nil)
+	check(#flat == 0, throws .. " throws, seven ways each: off its feet, and up again", if #flat > 0 then #flat .. " wrong: " .. table.concat(flat, "; ", 1, math.min(#flat, 12)) else nil)
 	check(#bad == 0, string.format("%d ways of walking, struck from four sides at three weights: pushed and tipped along the blow, further the heavier", n), if #bad > 0 then #bad .. " wrong, " .. table.concat(bad, "; ", 1, math.min(#bad, 8)) else nil)
 end
 

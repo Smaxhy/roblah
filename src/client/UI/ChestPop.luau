@@ -158,7 +158,7 @@ local function picture(parent: any, it: any, card: any, px: number, z: number): 
 			-- (a coin: a rim, a face, the sign)
 			local coin = new("Frame", { Name = "Coin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.68, 0.68), BackgroundColor3 = T.gold, BorderSizePixel = 0, ZIndex = z + 1, Parent = f }, { Kit.round() })
 			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), BackgroundColor3 = T.gold:Lerp(C.panelLo, 0.3), BorderSizePixel = 0, ZIndex = z + 2, Parent = coin }, { Kit.round() })
-			text({ Text = "₩", Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = if px > 60 then 34 else 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 3, Parent = coin })
+			text({ Text = "W", Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = if px > 60 then 34 else 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 3, Parent = coin })
 		else
 			pcall(function()
 				local mark = (require(UI.Emblem) :: any).make(if it.kind == "potions" then "act.heal" else "misc.star", math.floor(px * 0.5), color:Lerp(T.white, 0.3))

@@ -513,7 +513,8 @@ function B.install(pack: any): any
 				end
 				local first = how(life, rel)
 				if first then
-					push(sim, life, report, first)
+					-- (on a line of its own it says who)
+					push(sim, life, report, (string.gsub(first, "^You two", "You and " .. rel.first)))
 				end
 			end
 		end
@@ -603,6 +604,10 @@ function B.install(pack: any): any
 					end
 				end
 				rel.bnSeen = rel.bond
+				-- (what they'd give is settled by the year, not by the first look at their page)
+				if (rel.age or 0) >= ADULT then
+					api.giftOf(life, rel)
+				end
 			end
 		end
 	end

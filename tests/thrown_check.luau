@@ -48,8 +48,8 @@ local env = {
 		end
 		return out
 	end,
-	floor = function(p: any): boolean
-		return not hole(p) and math.abs(p.X) <= 20 and math.abs(p.Z) <= 20
+	floor = function(p: any, deep: number?): boolean
+		return p.Y <= (deep or 9) and not hole(p) and math.abs(p.X) <= 20 and math.abs(p.Z) <= 20
 	end,
 	stun = function(m: any, s: number)
 		m.held = math.max(m.held or 0, clock + s)
@@ -130,7 +130,17 @@ do
 	check(ok, "studs by how hard the blow knocks, and still down when the next string can reach it", table.concat(out, ", "))
 	fresh()
 	local m = foe(0, 0)
-	check(T.begin(m, V(1, 0, 0), 8, env) == nil, "a small push is not a throw")
+	check(T.begin(m, V(1, 0, 0), 6, env) == nil, "a small push is not a throw")
+end
+do
+	fresh()
+	local m = foe(-12, -10, { def = { size = 2.8 } })
+	m.model.PrimaryPart.Position = V(-12, 11, -10)
+	local t = T.begin(m, V(1, 0, 0), 30, env)
+	check(t ~= nil and t.far > 4, "a big one, whose middle is high over the floor, goes too")
+	if t then
+		T.over(t)
+	end
 end
 print("2. walls and others")
 do
@@ -213,7 +223,27 @@ do
 			table.insert(moved, k)
 		end
 	end
+	local fixed = foe(0, 0)
+	fixed.model.PrimaryPart.Anchored = true
+	if T.begin(fixed, V(1, 0, 0), 40, env) then
+		table.insert(moved, "anchored")
+	end
 	check(#moved == 0, "a boss, a mid-boss, an elite and another Hunter are not thrown", table.concat(moved, ", "))
+end
+print("6. a perfect dodge")
+do
+	fresh()
+	local m, e, b = foe(0, 0), foe(4, 0, { elite = true }), foe(-4, 0, { boss = true })
+	local at = clock
+	local s1, s2, s3 = T.stumble(m, V(0, 3, 4), env), T.stumble(e, V(4, 3, 4), env), T.stumble(b, V(-4, 3, 4), env)
+	check(s1 == T.STUMBLE and s2 == T.STUMBLE_ELITE and s3 == 0 and m.held - at >= 0.7, "whoever swung stumbles past you, an elite for less long, a boss not", string.format("%.1f, %.1f, %.1f s", s1, s2, s3))
+	check(T.stumble(m, V(0, 3, 4), env) == 0 and T.stumble(foe(8, 0), V(8, 3, 30), env) == 0, "not again at once, and not after an arrow from across the room")
+	local edge = foe(9, 3)
+	T.stumble(edge, V(9, 3, 8), env)
+	for _ = 1, 20 do
+		world(0.05)
+	end
+	check(not hole(edge.model.PrimaryPart.Position), "and never over an edge", string.format("z %.1f, the hole from 5", edge.model.PrimaryPart.Position.Z))
 end
 print(if fails == 0 then "\nthrown_check: ALL OK" else "\nthrown_check: " .. fails .. " failed")
 process.exit(if fails == 0 then 0 else 1)

@@ -1,9 +1,9 @@
 --[[
 	THE LEGACY BOOK (BitLeveling): what a player's houses carry from one life to the next
 	(Games/BitLeveling/Legacy.luau and Collection.luau hold the rules; this only shows them).
-		HOUSE        your house: renown, its tier and the next, the tier ladder, and the next
-		             life's start (starting perks, an heirloom from the vault, a birthplace),
-		             each opened by the house's tier
+		HOUSE        your house: renown and the six standings on one line (press one for what it
+		             gives), and what the next life starts with: a perk, an heirloom from the
+		             vault, a birthplace. One of the three is open at a time
 		COLLECTION   the collection book across every life: legendary arms, weapon families,
 		             wearables, relics, Gate kinds, dungeon types, bosses, fates, titles, the
 		             national crises. Each section pays at 25, 50, 75 and 100 percent.
@@ -27,7 +27,6 @@ local LegacyBook = {}
 local open: Frame? = nil
 
 local GOLD = Theme.tint.gold
-local GOOD = Theme.tint.green
 local PERK = Theme.tint.violet
 
 -- what is on each record's seal: the number it asks for, the rank it proves, or what it is about
@@ -74,6 +73,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local tab = o.tab or "house"
 	local section: string? = nil
 	local all = false -- (every entry, not only the first few still to find)
+	local gift = "perks" -- (which of the next life's three gifts is open: "perks" | "arm" | "place")
 	local render: () -> ()
 
 	local function load(res: any)
@@ -88,8 +88,8 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		orderN += 1
 		return orderN
 	end
-	local function heading(text: string, color: Color3?)
-		Kit.text({ Name = "Heading", Text = text, FontFace = F.display, TextSize = 14, TextColor3 = C.text, LayoutOrder = nextOrder(), Parent = body })
+	local function heading(text: string)
+		Kit.section(body, text, nextOrder())
 	end
 	local function note(text: string, color: Color3?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = body })
@@ -110,146 +110,226 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 
 	-- ── HOUSE ──
+	-- how well the house is known: its name, its renown, and the six standings on one line. A press
+	-- on a standing says what it gives; to begin with, the next one
+	local function standing(h: any)
+		local plate = new("Frame", { Name = "Standing", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 178 else 172), LayoutOrder = nextOrder(), Parent = body })
+		Kit.cut(plate, { color = C.panelHi, tint = GOLD, cut = 14, lineAlpha = 0.7, zIndex = 0 })
+		local function words(props: any): any
+			local d: any = { BackgroundTransparency = 1, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 3, Parent = plate }
+			for k, v in props do
+				d[k] = v
+			end
+			return new("TextLabel", d)
+		end
+		words({ Name = "House", Text = string.format("The %s house", h.name or "unnamed"), FontFace = F.title, TextSize = if narrow then 22 else 28, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -140, 0, 32) })
+		words({ Name = "Lives", Text = string.format("%d %s  ·  %d lives in all, %d quests", h.lives or 0, if h.lives == 1 then "life" else "lives", view.lives or 0, view.quests or 0), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -140, 0, 16) })
+		words({ Name = "Renown", Text = tostring(h.renown or 0), FontFace = F.title, TextSize = 34, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 6), Size = UDim2.fromOffset(120, 36) })
+		words({ Name = "RenownWord", Text = "renown", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 42), Size = UDim2.fromOffset(120, 16) })
+
+		local tiers = view.tiers or {}
+		local n = math.max(2, #tiers)
+		local at, nextI = 1, nil
+		for i, t in tiers do
+			if t.reached then
+				at = i
+			elseif not nextI then
+				nextI = i
+			end
+		end
+		local line = new("Frame", { Name = "Ladder", BackgroundTransparency = 1, Position = UDim2.fromOffset(if narrow then 30 else 48, 76), Size = UDim2.new(1, if narrow then -60 else -96, 0, 44), ZIndex = 3, Parent = plate })
+		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.shade, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 7), Size = UDim2.new(1, 0, 0, 4), ZIndex = 3, Parent = line })
+		local from = if tiers[at] then tiers[at].at else 0
+		local to = if nextI then tiers[nextI].at else from
+		local part = if to > from then math.clamp(((h.renown or 0) - from) / (to - from), 0, 1) else 0
+		new("Frame", { Name = "Fill", BackgroundColor3 = GOLD, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp((at - 1 + part) / (n - 1), 0, 1), 1), ZIndex = 4, Parent = track })
+		local says = words({ Name = "Gives", Text = "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 130), Size = UDim2.new(1, -32, 0, if narrow then 42 else 34) })
+		local nodes = {}
+		local function pick(i: number)
+			local t = tiers[i]
+			if not t then
+				return
+			end
+			for k, node in nodes do
+				node.ring.Transparency = if k == i then 0.1 else 1
+				-- (on a phone only the one it speaks of has its name: six don't fit side by side)
+				node.word.Visible = not narrow or k == i
+			end
+			local short = t.at - (h.renown or 0)
+			says.Text = string.format("<b>%s</b>, %s. %s", t.name, if t.reached then (if t.name == h.tier then "where your house stands" else "reached") else string.format('<font color="%s">%d more renown</font>', hex(GOLD), short), t.unlock or "")
+		end
+		for i, t in tiers do
+			local b = new("TextButton", { Name = "Tier_" .. i, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new((i - 1) / (n - 1), 0, 0, -13), Size = UDim2.fromOffset(if narrow then 44 else 92, 58), ZIndex = 5, Parent = line })
+			local here = t.name == h.tier
+			local size = if here then 18 else 12
+			local dot = new("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(size, size), Rotation = 45, BackgroundColor3 = if t.reached then GOLD else C.panelLo, BorderSizePixel = 0, ZIndex = 6, Parent = b }, { Kit.corner(3) })
+			if not t.reached then
+				Kit.stroke(C.faint, 1, 0.3).Parent = dot
+			end
+			local ring = new("UIStroke", { Color = C.text, Thickness = 1.5, Transparency = 1, Parent = new("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(size + 8, size + 8), Rotation = 45, BackgroundTransparency = 1, ZIndex = 6, Parent = b }, { Kit.corner(3) }) })
+			local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 39), Size = UDim2.fromOffset(92, 16), Text = t.name, FontFace = if here then F.uiBold else F.uiMedium, TextSize = 12, TextColor3 = if here then GOLD elseif t.reached then C.text else C.sub, ZIndex = 6, Parent = b })
+			nodes[i] = { ring = ring, word = word }
+			b.MouseEnter:Connect(function()
+				word.TextColor3 = C.text
+			end)
+			b.MouseLeave:Connect(function()
+				word.TextColor3 = if here then GOLD elseif t.reached then C.text else C.sub
+			end)
+			b.Activated:Connect(function()
+				pick(i)
+			end)
+		end
+		pick(nextI or at)
+	end
+
+	-- what the house hands to its next life: three things side by side, and under them the choices of
+	-- the one that is open
+	local function tierAt(field: string): string
+		-- (where a thing begins, said the same way on all three)
+		for _, t in view.tiers or {} do
+			if string.find(string.lower(t.unlock or ""), field, 1, true) then
+				return string.format("Opens at %s, %d renown", t.name, t.at)
+			end
+		end
+		return "Opens later"
+	end
+	local function perkRows(slots: number, chosen: { any })
+		note(if slots > 0 then string.format("Your next life starts with %d of these. Press one to take it or put it back.", slots) else tierAt("starting perk") .. ". Perks are found by playing: quests, records and the collection.")
+		local grid = new("Frame", { Name = "Perks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
+			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -4, 0, 68), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		local left, hidden = 4, 0
+		for i, p in view.perks or {} do
+			if not p.unlocked then
+				if left <= 0 and not all then
+					hidden += 1
+					continue
+				end
+				left -= 1
+			end
+			HunterUi.entry({
+				parent = grid, name = "Perk_" .. p.id, order = (if p.chosen then 0 elseif p.unlocked then 100 else 200) + i, on = p.unlocked == true, size = UDim2.fromScale(1, 1), picked = p.chosen,
+				seal = { icon = if p.chosen then "act.medal" elseif p.unlocked then "act.star" else "misc.lock", color = if p.chosen then GOLD else PERK, size = 44 },
+				title = p.name .. (if p.chosen then '  <font color="' .. hex(GOLD) .. '">chosen</font>' else ""), sub = (if p.unlocked then "" else "Not found yet. ") .. (p.desc or ""), tall = true,
+				onClick = if p.unlocked and slots > 0
+					then function()
+						local list = {}
+						for _, id in chosen do
+							if id ~= p.id then
+								table.insert(list, id)
+							end
+						end
+						if not p.chosen then
+							if #list >= slots then
+								table.remove(list, 1)
+							end
+							table.insert(list, p.id)
+						end
+						choose({ perks = list })
+					end
+					else nil,
+			})
+		end
+		if hidden > 0 then
+			HunterUi.more(body, nextOrder(), hidden, "to find", function()
+				all = true
+				render()
+			end)
+		end
+	end
+	local function armRows(h: any, vault: { any })
+		if not h.heirloom then
+			note(tierAt("heirloom") .. string.format(". Then one legendary arm from the house's vault is handed to the next life on licence day. In the vault now: %d.", #vault))
+		elseif #vault == 0 then
+			note("The vault is empty. The legendary arms a life holds when it ends are kept here, and one of them can go to the next life.")
+		else
+			note("One arm from the vault arrives on the next life's licence day.")
+		end
+		for i, item in vault do
+			HunterUi.entry({
+				parent = body, name = "Heirloom_" .. item.index, order = nextOrder(), size = UDim2.new(1, 0, 0, 68), picked = item.chosen,
+				seal = { item = string.format("%s_%d", item.base, item.stars or 1), color = GOLD, size = 48 },
+				title = string.format('%s  <font color="%s">%s</font>', item.name or item.base, hex(GOLD), string.rep("★", item.stars or 1)),
+				sub = (if item.from then "Carried by " .. tostring(item.from) .. ". " else "") .. (if item.chosen then "Goes to your next life." elseif h.heirloom then "Press to hand it down." else ""),
+				onClick = if h.heirloom
+					then function()
+						choose({ heirloom = if item.chosen then 0 else item.index })
+					end
+					else nil,
+			})
+		end
+	end
+	local function placeRow(h: any)
+		if not h.birthplace then
+			note(tierAt("next life is born") .. ". Until then a life is born anywhere, as fate has it.")
+			return
+		end
+		note("Where the next life is born: anywhere, as fate has it, or here.")
+		local row = Journal.chipRow(body, nextOrder(), "Birthplaces")
+		local function place(id: string?, name: string, on: boolean, order: number)
+			local b = Kit.button({
+				name = "Born_" .. (id or "any"), text = name, style = if on then "primary" else "secondary", cut = false, textSize = 13,
+				size = UDim2.fromOffset(#name * 8 + 28, 40), order = order, zIndex = 4, parent = row,
+				onClick = function()
+					choose({ birthplace = id or "" })
+				end,
+			})
+			b.LayoutOrder = order
+		end
+		place(nil, "Anywhere", view.birthplace == nil, 0)
+		for i, d in view.districts or {} do
+			place(d.id, d.name, d.chosen, i)
+		end
+	end
+
 	local function housePage()
 		local h = view.house or {}
-		local top = card(GOLD)
-		Kit.text({ Name = "House", Text = string.format("The %s house", h.name or "unnamed"), FontFace = F.title, TextSize = 22, TextColor3 = GOLD, LayoutOrder = 1, Parent = top })
-		local chips = Journal.chipRow(top, 2)
-		Journal.chip(chips, string.upper(h.tier or "Unknown"), GOLD, 1, true)
-		Journal.chip(chips, string.format("%d renown", h.renown or 0), GOLD, 2)
-		Journal.chip(chips, string.format("%d %s", h.lives or 0, if h.lives == 1 then "life" else "lives"), C.sub, 3)
-		Journal.chip(chips, string.format("%d lives in all, %d quests", view.lives or 0, view.quests or 0), C.sub, 4)
-		if h.next then
-			local prev = 0
-			for _, t in view.tiers or {} do
-				if t.reached then
-					prev = t.at
-				end
-			end
-			Kit.text({ Name = "NextTier", Text = string.format("%d more renown to <b>%s</b>. Renown comes from quests, records, the collection, and how far a life got.", math.max(0, (h.nextAt or 0) - (h.renown or 0)), h.next), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, Parent = top })
-			HunterUi.bar(top, { value = ((h.renown or 0) - prev) / math.max(1, (h.nextAt or 1) - prev), color = GOLD, height = 8, order = 4 })
-		end
-		-- the ladder
-		heading("STANDING")
-		local ladder = new("Frame", { Name = "Tiers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 0.5 else 1 / 3, -6, 0, if narrow then 98 else 84), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-		})
-		for i, t in view.tiers or {} do
-			local here = t.name == h.tier
-			local cell = new("Frame", { Name = "Tier_" .. i, BackgroundColor3 = C.panelHi, BackgroundTransparency = if t.reached then 0 else 0.4, LayoutOrder = i, Parent = ladder }, {
-				Kit.corner(8),
-				Kit.padding(6, 8, 6, 8),
-				Kit.stroke(C.accent, 1, if here then 0.2 else 1),
-				new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
-			})
-			Kit.text({ Name = "Name", Text = string.format('<b>%s</b> · <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then " (reached)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then C.text else C.sub, LayoutOrder = 1, Parent = cell })
-			Kit.text({ Name = "Unlock", Text = t.unlock or "", FontFace = F.ui, TextSize = 12, TextColor3 = if t.reached then C.text else C.faint, LayoutOrder = 2, Parent = cell })
-		end
-
-		-- the next life
-		heading("THE NEXT LIFE OF THE HOUSE")
+		standing(h)
+		heading("WHAT YOUR NEXT LIFE STARTS WITH")
 		local slots = h.perkSlots or 0
-		local chosen = {}
+		local chosen, names = {}, {}
 		for _, p in view.perks or {} do
 			if p.chosen then
 				table.insert(chosen, p.id)
+				table.insert(names, p.name)
 			end
 		end
-		note(if slots > 0 then string.format("Starting perks: %d of %d chosen. Tap an unlocked perk to take it or put it back.", #chosen, slots) else "At Noted standing (30 renown) a new life of the house takes a starting perk. Perks are unlocked by quests, records and the collection, in any house.", if slots > 0 then C.text else C.sub)
-		local grid = new("Frame", { Name = "Perks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, if narrow then 72 else 76), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-		})
-		for i, p in view.perks or {} do
-			local color = if p.chosen then GOLD elseif p.unlocked then PERK else C.faint
-			local b = new("TextButton", {
-				Name = "Perk_" .. p.id,
-				AutoButtonColor = false,
-				Text = "",
-				BackgroundColor3 = C.panelHi,
-				BackgroundTransparency = if p.unlocked then 0 else 0.45,
-				LayoutOrder = i,
-				Parent = grid,
-			}, { Kit.corner(8), Kit.stroke(C.accent, 1, if p.chosen then 0.2 else 1), Kit.padding(6, 10, 6, 10), new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
-			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", p.name, if p.chosen then "  ·  chosen" elseif not p.unlocked then "  ·  not yet found" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = color, LayoutOrder = 1, Parent = b })
-			Kit.text({ Name = "Desc", Text = p.desc or "", FontFace = F.ui, TextSize = 12, TextColor3 = if p.unlocked then C.sub else C.faint, LayoutOrder = 2, Parent = b })
-			Journal.motion(b)
-			b.Activated:Connect(function()
-				if not p.unlocked or slots <= 0 then
-					return
-				end
-				local list = {}
-				for _, id in chosen do
-					if id ~= p.id then
-						table.insert(list, id)
-					end
-				end
-				if not p.chosen then
-					if #list >= slots then
-						table.remove(list, 1)
-					end
-					table.insert(list, p.id)
-				end
-				choose({ perks = list })
-			end)
-		end
-
-		-- the heirloom
-		heading("HEIRLOOM")
 		local vault = view.vault or {}
-		if not h.heirloom then
-			note(string.format("At Renowned standing (200 renown) the next life takes one legendary arm from the house's vault, on licence day. The vault holds %d.", #vault))
-		elseif #vault == 0 then
-			note("The house's legendary arms go here: what a life holds when it ends.")
-		else
-			note("One arm from the vault arrives on the next life's licence day.", C.text)
-		end
+		local arm, born = nil, nil
 		for _, item in vault do
-			local r = card(if item.chosen then GOLD else C.stroke)
-			r.Name = "Vault_" .. item.index
-			Kit.text({ Name = "ArmName", Text = string.format('<b>%s</b>  <font color="%s">%s</font>', item.name or item.base, hex(GOLD), string.rep("★", item.stars or 1)), FontFace = F.uiMedium, TextSize = 14, TextColor3 = if item.chosen then GOLD else C.text, LayoutOrder = 1, Parent = r })
-			if item.from then
-				Kit.text({ Name = "From", Text = "Carried by " .. tostring(item.from), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = r })
-			end
-			if h.heirloom then
-				local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 3, Parent = r }, {
-					new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if narrow then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
-				})
-				Journal.button(act, "Heirloom_" .. item.index, if item.chosen then "HANDED DOWN" else "HAND THIS DOWN", GOLD, true, function()
-					choose({ heirloom = if item.chosen then 0 else item.index })
-				end)
+			if item.chosen then
+				arm = item.name or item.base
 			end
 		end
-
-		-- the birthplace
-		heading("BIRTHPLACE")
-		if not h.birthplace then
-			note("At Respected standing (90 renown) the house chooses where its next life is born.")
+		for _, d in view.districts or {} do
+			if d.chosen then
+				born = d.name
+			end
+		end
+		local three = new("Frame", { Name = "Gifts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
+			new("UIGridLayout", { CellSize = if narrow then UDim2.new(1, 0, 0, 60) else UDim2.new(1 / 3, -6, 0, 68), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		for i, g in {
+			{ id = "perks", icon = "act.star", name = "Starting perk", now = if slots <= 0 then tierAt("starting perk") elseif #names > 0 then table.concat(names, ", ") else string.format("Choose %d", slots), open = slots > 0, set = #names > 0 },
+			{ id = "arm", icon = "faction.blade", name = "Heirloom", now = if not h.heirloom then tierAt("heirloom") elseif arm then arm elseif #vault == 0 then "The vault is empty" else string.format("Choose from %d", #vault), open = h.heirloom == true, set = arm ~= nil },
+			{ id = "place", icon = "act.map", name = "Birthplace", now = if not h.birthplace then tierAt("next life is born") else born or "Anywhere", open = h.birthplace == true, set = born ~= nil },
+		} do
+			HunterUi.entry({
+				parent = three, name = "Gift_" .. g.id, order = i, on = g.open, size = UDim2.fromScale(1, 1), picked = gift == g.id,
+				seal = { icon = if g.open then g.icon else "misc.lock", color = if g.set then GOLD else C.sub, size = 40 }, title = g.name, sub = g.now,
+				onClick = function()
+					gift = g.id
+					all = false
+					render()
+				end,
+			})
+		end
+		if gift == "arm" then
+			armRows(h, vault)
+		elseif gift == "place" then
+			placeRow(h)
 		else
-			note(if view.birthplace then "The next life of the house is born where you chose." else "Where the next life is born: anywhere, as fate has it. Or choose.", C.text)
-			local row = Journal.chipRow(body, nextOrder(), "Birthplaces")
-			local function place(id: string?, name: string, on: boolean, order: number)
-				local b = new("TextButton", {
-					Name = "Born_" .. (id or "any"),
-					AutoButtonColor = false,
-					Size = UDim2.fromOffset(0, 28),
-					AutomaticSize = Enum.AutomaticSize.X,
-					BackgroundColor3 = (Kit.pickFace(on)),
-					Text = name,
-					TextColor3 = if on then C.onAccent else C.text,
-					FontFace = F.uiMedium,
-					TextSize = 12,
-					LayoutOrder = order,
-					Parent = row,
-				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
-				Journal.motion(b)
-				b.Activated:Connect(function()
-					choose({ birthplace = id or "" })
-				end)
-			end
-			place(nil, "Anywhere", view.birthplace == nil, 0)
-			for i, d in view.districts or {} do
-				place(d.id, d.name, d.chosen, i)
-			end
+			perkRows(slots, chosen)
 		end
 	end
 
@@ -421,7 +501,9 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local h = view.house or {}
 		local bk = view.book or {}
-		sub.Text = string.format('The %s house  ·  <font color="%s"><b>%s</b></font>, %d renown  ·  collection %d%%', h.name or "unnamed", hex(GOLD), h.tier or "Unknown", h.renown or 0, bk.pct or 0)
+		-- (a phone's line is short: the house is named right under it)
+		local wide = Kit.measure(sub, "AbsoluteSize").X
+		sub.Text = if wide > 1 and wide < 420 then string.format('<font color="%s"><b>%s</b></font>, %d renown  ·  collection %d%%', hex(GOLD), h.tier or "Unknown", h.renown or 0, bk.pct or 0) else string.format('The %s house  ·  <font color="%s"><b>%s</b></font>, %d renown  ·  collection %d%%', h.name or "unnamed", hex(GOLD), h.tier or "Unknown", h.renown or 0, bk.pct or 0)
 		if tab == "collection" then
 			collectionPage()
 		elseif tab == "records" then
@@ -434,7 +516,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		m.setTab(tab)
 	end
 
-	for _, t in { { "house", "HOUSE" }, { "collection", "COLLECTION" }, { "records", "RECORDS" }, { "houses", "HOUSES" } } do
+	for _, t in { { "house", "HOUSE" }, { "collection", "COLLECTION" }, { "records", "RECORDS" }, { "houses", "ALL HOUSES" } } do
 		m.tab(t[1], t[2], function()
 			tab = t[1]
 			section = nil

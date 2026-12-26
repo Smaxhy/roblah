@@ -2219,6 +2219,8 @@ function HunterLive.install(S)
             if m and (w.dodgeUntil or 0)>now and Str.openCounter then
                 Str.openCounter(victim)
                 counter=true
+                -- (it goes stumbling past you, open for as long as the answer takes: HunterLive/Thrown)
+                if PW.stumble then PW.stumble(m,hp) end
             end
             fx("dodged", { player = victim.UserId, counter=counter==true, at = { hp.X, hp.Y, hp.Z } })
 			-- (a blow slipped in a dodge's own window, not a grace period after a respawn)
@@ -2858,7 +2860,7 @@ function HunterLive.install(S)
 			then -dir * 34 + Vector3.new(0, 6, 0)
 			else dir * (ab.knock or 0) * (1 + (far or 0)) + Vector3.new(0, if ab.launch then 48 elseif ab.knock then 14 else 0, 0)
 		-- (an ordinary foe goes off its feet, farther the stronger you are: server/HunterLive/Thrown)
-		if not ab.pull and not ab.launch and ab.knock and PW.throw and PW.throw(m, dir, ab.knock * (1 + (far or 0))) then
+		if not ab.pull and not ab.launch and ab.knock and PW.throw and PW.throw(m, dir, ab.knock * (1 + (far or 0)), ab.keep) then
 			return
 		end
 		mr.AssemblyLinearVelocity = v
@@ -2870,15 +2872,18 @@ function HunterLive.install(S)
 				return clearDistance(from, way, studs)
 			end,
 			near = monstersIn, stun = stunMonster, fx = fx,
-			-- (solid ground within a jump of its feet)
-			floor = function(at: Vector3): boolean
-				local down = 9
+			floor = function(at: Vector3, deep: number?): boolean
+				local down = (deep or 9) + 1
 				return clearDistance(at + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), down) < down
 			end,
 		}
-		function PW.throw(m: any, way: Vector3, knock: number): boolean
-			local ok, went = pcall(Thrown.go, m, way, knock, env)
+		-- keep: what is left of a shot's own range: it is never thrown out of the next one's reach
+		function PW.throw(m: any, way: Vector3, knock: number, keep: number?): boolean
+			local ok, went = pcall(Thrown.go, m, way, knock, env, keep)
 			return ok and went == true
+		end
+		function PW.stumble(m: any, past: Vector3)
+			pcall(Thrown.stumble, m, past, env)
 		end
 	end
 
@@ -4642,7 +4647,7 @@ function HunterLive.install(S)
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
 						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
-						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						Forge.gain(clife, sim:lootCount(clife, Forge.GAIN.chest[r]) + (if enchantsOf(clife).fortune > 0 then 1 else 0) + (if (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
 						-- (builds) and maybe a wearable
 						wearFound(player, session, clife, "chest", inst, report)
 					end
@@ -5569,7 +5574,7 @@ function HunterLive.install(S)
 								if stun > 0.12 then
 									stunMonster(m, stun)
 								end
-								push(m, if move.all or move.splash then gatherTo - look * 5 else root.Position, { knock = if plunge then 26 else (move.knock or WeaponFeel.pick(feel.knock, 4, move.heavy)) * (0.4 + 0.6 * fresh) }, throw)
+								push(m, if move.all or move.splash then gatherTo - look * 5 else root.Position, { knock = if plunge then 26 else (move.knock or WeaponFeel.pick(feel.knock, 4, move.heavy)) * (0.4 + 0.6 * fresh), keep = if ranged and not close then (grip.range or 86) - 4 - (mr.Position - root.Position).Magnitude else nil }, throw)
 							end
 							if fresh > 0.5 then
 								fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })
@@ -5741,8 +5746,8 @@ function HunterLive.install(S)
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
-		-- (a shard of it is kept for the Forge; Fortune finds one more)
-		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0)
+		-- (a shard of it is kept for the Forge; the Fortune enchant finds one more, and so does a build that has it)
+		local shards = sim:lootCount(life, Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if enchantsOf(life).fortune > 0 then 1 else 0) + (if (buildLive(life).fortune or 0) > 0 then 1 else 0)
 		Forge.gain(life, shards)
 		local found=nil
 		if inGate and math.random()<.035 then

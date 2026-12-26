@@ -151,7 +151,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	local movesTop = stageTop + 6 + (if wide then 74 else 60) + 8
 	local moves = new("ScrollingFrame", { Name = "Moves", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0, pad, stageH, movesTop), Size = UDim2.new(1, -pad * 2, 1 - stageH, -movesTop - pad - 32), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = Z + 1, Parent = root })
 	if Theme.isHunter() then
-		moves.ScrollBarImageColor3 = C.accent
+		moves.ScrollBarImageColor3 = C.strokeHi
 		moves.ScrollBarThickness = 3
 	end
 	new("UIGridLayout", { CellSize = UDim2.new(if wide then 0.24 else 0.48, -4, 0, if Theme.isHunter() then (if wide then 66 else 54) elseif wide then 62 else 70), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = moves })

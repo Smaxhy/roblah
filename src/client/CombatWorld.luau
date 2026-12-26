@@ -115,8 +115,8 @@ local function lookFrom(from: Vector3, to: Vector3): CFrame
 end
 
 -- ── telegraphs ──────────────────────────────────────────────────────────────
--- (drawn by client/FloorMarks: an edge of light, the ground inside dark, and darts or a disc that
--- light up as the blow comes)
+-- (drawn by client/FloorMarks: an edge of light exactly where it lands, and strokes on the ground
+-- inside that light up as the blow comes)
 local LIFT = 0.14 -- (just above the floor, never under it)
 local function spec(d: any): (string, any)
 	local at, dir = v3(d.at) + Vector3.new(0, LIFT, 0), flat(v3(d.dir))

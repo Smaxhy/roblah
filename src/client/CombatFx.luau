@@ -3476,6 +3476,19 @@ function CombatFx.bossSummon(pos: Vector3, count: number?)
 	CombatFx.shakeAt(pos, 0.4, 90)
 end
 -- the boss is open to blows for a moment: its armour's cracks glow, a ring pulses at its feet
+-- a boss nothing reaches for `time` seconds: a pale light all round it, there from the first moment to
+-- the last and gone at once (client/HunterLive's bossGuard)
+function CombatFx.bossGuard(model: Instance, time: number)
+	local h = Instance.new("Highlight")
+	h.Name = "CombatFxGuard"
+	h.FillColor = Color3.fromRGB(196, 220, 255)
+	h.OutlineColor = WHITE
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.FillTransparency = 0.45
+	h.OutlineTransparency = 0
+	h.Parent = model
+	Debris:AddItem(h, time)
+end
 function CombatFx.bossOpen(pos: Vector3, time: number?, model: Instance?)
 	local gold = Color3.fromRGB(255, 214, 110)
 	local t = math.clamp(tonumber(time) or 2, 0.5, 5)
@@ -4308,8 +4321,14 @@ local function seams(at: Vector3, radius: number, count: number, dark: Color3, g
 	end
 end
 local function disc(at: Vector3, radius: number, color: Color3, material: Enum.Material, t0: number, life: number)
-	tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(0.05, radius * 0.4, radius * 0.4), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, Transparency = t0 }, 0.14,
+	local p = tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(0.05, radius * 0.4, radius * 0.4), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, Transparency = t0 }, 0.14,
 		{ Size = Vector3.new(0.05, radius * 2, radius * 2) }, { style = Enum.EasingStyle.Quart, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	-- (scorched ground is dark, and may be a round; a pale one, water or ice or venom, is strokes)
+	local F = sibling("FxFigure")
+	if p and F and F.sheet(Vector3.new(0.05, radius * 2, radius * 2), t0, color) then
+		local ok, undo = Watch.try("a round as light", F.unbox, p, quality().tier == "low")
+		unboxed[p] = if ok then undo else nil
+	end
 end
 local DECAL: { [string]: (Vector3, any, number, number) -> () } = {}
 DECAL.fire = function(at, pal, r, life)
