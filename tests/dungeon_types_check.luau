@@ -361,6 +361,7 @@ print("2. every kind built at every rank it opens at, laid out every way it is l
 if not (process.args[1] == "only") then
 	local over, broke, worst, used = {}, {}, {}, {}
 	local count = 0
+	local same, pairsN = {}, 0 -- (two halls of one shape in a row, and what stands in each)
 	-- (a quarter of the kinds at a time, on a busy machine: ... dungeon_types_check part 1 4)
 	local PART, OF = if process.args[1] == "part" then tonumber(process.args[2]) or 1 else 1, if process.args[1] == "part" then tonumber(process.args[3]) or 4 else 1
 	-- (or only the places named: ... dungeon_types_check places funfair,opera)
@@ -394,6 +395,18 @@ if not (process.args[1] == "only") then
 						if #layout.rooms ~= #plan then
 							table.insert(broke, string.format("%s %s: %d rooms for %d stages", t.id, kind, #layout.rooms, #plan))
 						end
+						local last = nil
+						for _, room in layout.rooms do
+							if room.ground then
+								if last then
+									pairsN += 1
+									if last == room.ground then
+										table.insert(same, string.format("%s %s %s: %s twice", t.id, kind, RANKS[rank], last))
+									end
+								end
+								last = room.ground
+							end
+						end
 						local share = layout.parts / budget
 						if not worst[got] or share > worst[got].share then
 							worst[got] = { share = share, text = string.format("%s %s-rank%s: %d parts of %d, %d lights", t.id, RANKS[rank], if gateKind == "red" then " Red Gate" else "", layout.parts, budget, layout.lights) }
@@ -406,6 +419,7 @@ if not (process.args[1] == "only") then
 	end
 	check(#broke == 0, string.format("%d builds: every kind, every rank, every layout it has, as a raid and a Red Gate", count), list(broke))
 	check(#over == 0, "every one within its part budget (DungeonBuilder.budget)", list(over))
+	check(#same == 0, string.format("courts, a maze's rooms and a tower's floors: the next one is never stood up like the last (%d in a row)", pairsN), list(same))
 	for _, k in DB.LAYOUT_KINDS do
 		check(used[k], "some kind of place is laid out as " .. k)
 		if worst[k] then

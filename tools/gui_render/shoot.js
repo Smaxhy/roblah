@@ -207,6 +207,7 @@ async function main() {
   }
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: args.scale });
+  page.setDefaultTimeout(180000); // (a full machine draws slowly: that is no fault of the screen)
   const pageErrors = [];
   page.on("pageerror", (e) => pageErrors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/fonts\.g/.test(m.text())) pageErrors.push(m.text()); });

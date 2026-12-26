@@ -670,8 +670,9 @@ G.SETTINGS = {
 	{ id = "auction", name = "Licence auctions" },
 	{ id = "warn", name = "Red Gates and breaks" },
 	{ id = "other", name = "Other guilds' Gates" },
+	{ id = "war", name = "Rivals who want a war" },
 }
-local SETTING_OF = { guild = "guild", roster = "roster", contract = "contract", auction = "auction", outbid = "auction", won = "auction", lost = "auction", red = "warn", ["break"] = "warn", near = "warn", owned = "other", licence = nil, invite = nil, live = nil }
+local SETTING_OF = { guild = "guild", roster = "roster", contract = "contract", auction = "auction", outbid = "auction", won = "auction", lost = "auction", red = "warn", ["break"] = "warn", near = "warn", owned = "other", challenge = "war", licence = nil, invite = nil, live = nil }
 local PRIORITY = { licence = 100, invite = 95, guild = 90, red = 86, ["break"] = 84, contract = 70, roster = 60, auction = 50, owned = 30, near = 20 }
 
 local function compact(inc: any): any
@@ -1203,22 +1204,40 @@ function G.askRise(sim: any, life: any): (any?, string?)
 	return report, nil
 end
 
--- somebody of a guild, in their own hall, says something; and in YOUR guild you come to know one of
--- them a year (a bond like any other: LifePeople, the Gate's BRING list)
-local OURS = {
-	"Need a hand in a Gate? Pick me on its card.", "There's soup. Take a bowl before somebody else does.", "I sharpened everything on the rack. Don't touch the rack.",
-	"We go in at six. Bring dry socks.", "You did well last time. I told them so.", "If the master asks, I was here all morning.",
-	"Count the doors on the way in. It helps on the way out.", "My sister says I should get a desk job. What would I do at a desk?", "Sit down a minute. You look like I feel.",
-	"New Gate by the river last night. Small one. Gone before breakfast.",
-}
-local GUESTS = {
-	"You're not one of ours. Yet.", "Look around. The table is for members, the soup is for everybody.", "We take people who come back when they say they will.",
-	"You hold a licence? Then talk to the master.", "Mind the step. Everybody trips on it once.", "If you go into one of our Gates, pay the fee and come out alive. Both, please.",
-	"The banner is older than I am.", "Quiet day. I like quiet days.",
-}
-function G.greet(sim: any, life: any, def: any, m: any): (string, any?)
+-- somebody of a guild, in their own hall, says something (GuildTalk); and in YOUR guild you come to know
+-- one of them a year (a bond like any other: LifePeople, the Gate's BRING list). Its master takes you in
+-- or moves you up: told what you'd need first, done when you talk to them again.
+--   o = { n = how many times you've talked to them this visit, again = you were just told, gate = a Gate
+--         they hold now { label, rank } and this is who shows you the way }
+--   -> what they say, a report?, what it was: "ask" (say it again to do it) "done" "way"
+local Talk = require(script.Parent:WaitForChild("GuildTalk")) :: any
+local function masterSays(sim: any, life: any, def: any, mine: boolean, again: boolean): (string, any?, string?)
+	if mine then
+		local up = G.rise(sim, life)
+		if not up then
+			return "There's nobody above you here but me. Look after them.", nil, nil
+		elseif not up.ok then
+			return string.format("Next for you: %s. %s", up.title, up.why), nil, nil
+		elseif not again then
+			return string.format("You've earned it: %s. Talk to me again and it's yours.", up.title), nil, "ask"
+		end
+		local report, err = G.askRise(sim, life)
+		return if report then string.format("Then it's settled. %s.", up.title) else (err or "Not today."), report, if report then "done" else nil
+	end
+	local ok, why = G.canApply(sim, life, def.id)
+	if not ok then
+		return string.format("Welcome to %s. %s", def.short, why or "Look around."), nil, nil
+	elseif not again then
+		return "Want to join us? Talk to me again and I'll see what you can do.", nil, "ask"
+	end
+	local report, err = G.apply(sim, life, def.id)
+	return if report then "Good. Then show me." else (err or "Not today."), report, if report then "done" else nil
+end
+
+function G.greet(sim: any, life: any, def: any, m: any, o: any?): (string, any?, string?)
 	local gd = G.state(life)
 	local mine = gd.guild == def.id
+	local n = o and o.n or 1
 	if mine and not gd.met[m.name] and gd.hallYear ~= life.year then
 		gd.hallYear = life.year
 		local report = sim.newReport and sim.newReport() or { entries = {} }
@@ -1228,18 +1247,25 @@ function G.greet(sim: any, life: any, def: any, m: any): (string, any?)
 				sim:push(life, report, e)
 			end
 			G.ensure(sim, life)
-			return string.format("%s, right? I'm %s. Good to have you with us.", life.first or "Hunter", m.name), report
+			return string.format("%s, right? I'm %s. Good to have you with us.", life.first or "Hunter", m.name), report, nil
 		end
 	end
 	if m.part == "master" then
-		return if mine then "Good, you're here. Look at the board before you go." else string.format("Welcome to %s. Look around.", def.short), nil
+		return masterSays(sim, life, def, mine, o ~= nil and o.again == true)
 	end
-	local list = if mine then OURS else GUESTS
-	local n = 0
-	for i = 1, #m.name do
-		n = (n * 31 + string.byte(m.name, i)) % 9973
+	local gate = o and o.gate
+	if gate and n % 2 == 1 then
+		return string.format("We hold the %s-rank Gate at %s. I've marked the way for you.", LETTERS[math.clamp(gate.rank or 1, 1, 6)], tostring(gate.label)), nil, "way"
 	end
-	return list[(n + (life.year or 0)) % #list + 1], nil
+	local function defs(ids: any): { any }
+		local out = {}
+		for _, id in ids or {} do
+			table.insert(out, G.byId[id])
+		end
+		return out
+	end
+	local lines = Talk.lines(def, m, { mine = mine, record = G.record.of(life, def), friends = defs(G.people.friends(def)), rivals = defs(def.rivals) })
+	return lines[(n - 1) % #lines + 1], nil, nil
 end
 
 -- a guild's page: what its short entry leaves out (the server's part; who its people are and what
@@ -2424,6 +2450,8 @@ function G.view(sim: any, life: any): any
 		c.known = known[g.id]
 		c.gates = seen[g.id]
 		c.trend = G.repTrend(g, life.year, 6)
+		c.place = G.record.place(life, g)
+		c.tie = G.people.tie(def, g)
 		table.insert(dir, c)
 	end
 	table.sort(dir, function(a, b)
@@ -2445,7 +2473,7 @@ function G.view(sim: any, life: any): any
 			id = a.id, kind = a.kind, title = a.title, text = a.text, tone = a.tone, action = a.action, done = a.done == true, read = a.read == true,
 			year = a.year, rank = a.rank, gateKind = a.gateKind, owner = a.owner, odd = a.odd, expired = a.expired,
 			access = a.access and { ok = a.access.ok, route = a.access.route, label = a.access.label, how = a.access.how } or nil,
-			live = a.live,
+			live = a.live, guild = a.guild,
 		})
 	end
 	local lots = {}

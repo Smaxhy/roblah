@@ -464,8 +464,8 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 		t(leaks == 0, string.format("%s: %d rays from its middle get out", tag, leaks))
 		for _, s in room.spawns do
-			local up = cast(roomBoxes, s + Vector3.new(0, 3, 0), Vector3.new(0, 1, 0))
-			t(up ~= nil and up >= 31, tag .. ": a roof over every spawn, 34 up or more")
+			local up, under = cast(roomBoxes, s + Vector3.new(0, 3, 0), Vector3.new(0, 1, 0))
+			t(up ~= nil and up >= 31, string.format("%s: a roof over every spawn, 34 up or more (%s, %.0f up)", tag, if under then under.part.Name else "nothing", up or 0))
 			if not up then
 				break
 			end

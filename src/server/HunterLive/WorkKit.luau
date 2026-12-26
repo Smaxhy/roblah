@@ -360,6 +360,9 @@ function Kit.boss(L: any, E: any, ev: any, kind: string?, at: Vector3, o: any): 
 	m.baseHip = m.hum.HipHeight
 	m.def.size = (m.def.size or 1) * scale
 	m.def.reach = (m.def.reach or 6) * scale
+	pcall(function()
+		require(script.Parent:WaitForChild("Footing")).arm(m)
+	end)
 	m.noCrystal = nil
 	pcall(function()
 		m.model:SetAttribute("Boss", true)

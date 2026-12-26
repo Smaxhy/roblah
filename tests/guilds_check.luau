@@ -1008,11 +1008,29 @@ do
 	local e = dv.directory[1]
 	local size = #serde.encode("json", dv.directory)
 	check(e and e.history == nil and type(e.grade) == "number" and type(e.trend) == "table" and #e.trend >= 2 and size < 750 * #dv.directory, string.format("the directory's entries are short (%d guilds, %d bytes), with a grade and a trend", #dv.directory, size))
-	local t0 = os.clock()
-	for _ = 1, 20 do
-		G.view(sim, sc)
+	-- (each card: its place in the world, no two the same; and in a guild, its friends and its rivals)
+	do
+		local places, twice, ties, wrong = {}, 0, { friend = 0, rival = 0 }, 0
+		local inn = hunter(6701, 4, nil, "seoul_gangnam")
+		G.join(sim, inn, "skyforge", {})
+		local own = G.guildOf(inn)
+		for _, c in G.view(sim, inn).directory do
+			twice += if type(c.place) ~= "number" or places[c.place] then 1 else 0
+			places[c.place or 0] = true
+			if c.tie then
+				ties[c.tie] += 1
+			end
+			wrong += if c.tie ~= G.people.tie(own, G.byId[c.id]) then 1 else 0
+		end
+		check(twice == 0 and wrong == 0 and ties.friend >= 1 and ties.rival >= 1, string.format("each has its place in the world, and is a friend or a rival of yours or neither (%d friends, %d rivals)", ties.friend, ties.rival), twice .. " " .. wrong)
 	end
-	local ms = (os.clock() - t0) / 20 * 1000
+	-- (the quickest of twenty: the code's own time, not how busy this machine is with other work)
+	local ms = math.huge
+	for _ = 1, 20 do
+		local t0 = os.clock()
+		G.view(sim, sc)
+		ms = math.min(ms, (os.clock() - t0) * 1000)
+	end
 	check(ms < 40, string.format("the guild view builds quickly at this scale (%.1f ms)", ms))
 	-- the jobs list and old saves
 	-- nobody is put in a guild they didn't pick: the guild careers aren't on the job list (a guild

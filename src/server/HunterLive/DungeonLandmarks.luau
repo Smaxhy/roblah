@@ -586,7 +586,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 					local b0 = #room.blocks
 					stand(p)
 					local parts = {}
-					local wider = if room.W >= 150 then 1.6 else 1.35
+					local wider = S.greatPillar or (if room.W >= 150 then 1.6 else 1.35)
 					for k, q in b.into:GetChildren() do
 						if k > n0 then
 							table.insert(parts, q)

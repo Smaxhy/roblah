@@ -1126,6 +1126,7 @@ for _, g in LIST do
 	local high = math.max(low, (g.master.rank or 1) - 1)
 	local strike = if g.tier == "small" then 1 elseif g.tier == "mid" then 2 else 3
 	local turn = hash(g.id .. ":classes")
+	g.city = CITY_OF[g.home]
 	g.people = {}
 	for i = 1, n do
 		local part = if i <= strike then "strike" elseif i == n then "recruit" else "member"

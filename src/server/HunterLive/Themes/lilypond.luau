@@ -58,7 +58,7 @@ return function(K)
 					b:mass(base, r(10, 13), r(4, 8), 5, MUD, M.Mud)
 					lily(b, (base * CFrame.new(0, r(4, 8), -4.6)).Position, r(4, 5.5), i % 2 == 0)
 				end
-				b:stalks((base * CFrame.new(r(-3, 3), 0, -4.5)).Position, 4, if tall then r(14, 20) else r(12, 15), 0.9, REED, M.Grass, nil)
+				b:stalks((base * CFrame.new(r(-3, 3), 0, -4.5)).Position, if room.kind == "break" then 3 else 4, if tall then r(14, 20) else r(12, 15), 0.9, REED, M.Grass, nil)
 			end)
 			if not room.islands then
 				-- shallow pools with pads in them, a lily on every other one

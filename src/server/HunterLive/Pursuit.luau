@@ -33,8 +33,9 @@ local function request(m,state,from,goal,now)
     task.spawn(function()
         local path
         local bodySize=if m.def then m.def.size or 1 else 1
+        local post=m.footing and m.footing.r -- (a wide one's: HunterLive/Footing)
         local ok,points=pcall(function()
-            path=Paths:CreatePath({AgentRadius=math.clamp(math.ceil(bodySize*1.5),2,5),
+            path=Paths:CreatePath({AgentRadius=if post then math.clamp(math.ceil(post+.4),2,6) else math.clamp(math.ceil(bodySize*1.5),2,5),
                 AgentHeight=math.clamp(math.ceil(bodySize*4),5,11),AgentCanJump=true,WaypointSpacing=6})
             path:ComputeAsync(from,goal)
             if path.Status~=Enum.PathStatus.Success then return nil end

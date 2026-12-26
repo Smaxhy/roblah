@@ -308,6 +308,9 @@ do
 		end },
 	}
 end
+pcall(function() -- (the commonest places, E to B: a file of their own)
+	(require(script.Parent:WaitForChild("DungeonStandsCommon")) :: any)(KIND)
+end)
 Stands.KIND = KIND
 
 -- ── where they stand ────────────────────────────────────────────────────────
@@ -486,6 +489,10 @@ function Stands.build(b: any, room: any, mark: any): number
 		local x, z, turn, k = place(kind)
 		if x and z and turn and k then
 			table.insert(own, { x = x, z = z })
+			-- (what it hangs over: nobody drops in under it, DungeonBuilder's spawnsFor)
+			local co, si = math.abs(math.cos(turn)), math.abs(math.sin(turn))
+			room.shades = room.shades or {}
+			table.insert(room.shades, { x = x, z = z, hx = (co * kind[1] + si * kind[2]) * k + 1.5, hz = (si * kind[1] + co * kind[2]) * k + 1.5 })
 			local sx = if x < 0 then -1 else 1
 			c.k = k
 			c.base = room:cf(x, 0, z) * A(0, turn * sx + (if math.abs(turn) < 1 then 0 else r(-0.08, 0.08)), 0)

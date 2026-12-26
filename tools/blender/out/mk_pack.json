@@ -2507,6 +2507,30 @@
 "blocks": 30,
 "joints": 12
 },
+"inv_corrow": {
+"tris": 8545,
+"meshes": 37,
+"blocks": 31,
+"joints": 15
+},
+"inv_isaura": {
+"tris": 7366,
+"meshes": 62,
+"blocks": 32,
+"joints": 17
+},
+"inv_marrowen": {
+"tris": 9123,
+"meshes": 32,
+"blocks": 32,
+"joints": 14
+},
+"inv_saverne": {
+"tris": 9986,
+"meshes": 39,
+"blocks": 31,
+"joints": 14
+},
 "kobold_tunnel_boss": {
 "tris": 5429,
 "meshes": 29,
