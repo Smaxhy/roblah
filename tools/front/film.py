@@ -200,10 +200,21 @@ def draw(path, w, h):
     d = np.array(mood["sun"], float) * (-1 if night else 1)
     d[1] = max(.16, abs(d[1]))
     d /= np.linalg.norm(d)
-    suncol = np.array((.72, .82, 1) if night else (1, .96, .9)) * (.13 if night else .4) * mood["brightness"]
+    low = 0 if night else max(0, 1 - mood["sun"][1] / .3)  # (a low sun is gold, and there is more of it on what stands up)
+    suncol = np.array((.72, .82, 1) if night else (1, .96 - .24 * low, .9 - .46 * low)) * (.13 if night else .4 + .2 * low) * mood["brightness"]
     fog = np.array(WS.lin(np.array(mood["air"]["color"]))) * (.34 if night else 1)
     out = np.zeros(W * H * 3, np.float32)
     C.shade(W, H, fp(cam), fl(foc), fp(zb), fp(nb), fp(cb), kb.ctypes.data_as(UB), len(L), fp(L), fp(arr(np.maximum(WS.lin(np.array(mood["ambient"])), WS.lin(np.array(mood["outdoor"])) * .6))), fp(arr(d)), fp(arr(suncol)), fp(arr(fog)), fl(.0078 * mood["air"]["density"] ** 2 * (1 + .12 * mood["air"].get("haze", 0))), fp(top), S, fl(mid[0] - S * cell / 2), fl(mid[2] - S * cell / 2), fl(cell), fp(out))
+    if low:  # (the sky of a morning: gold round the sun and along the water, blue above)
+        Y, X = np.mgrid[0:H, 0:W]
+        ray = R[:, 0] * ((X + .5 - W / 2) / foc)[..., None] - R[:, 1] * ((Y + .5 - H / 2) / foc)[..., None] - R[:, 2]
+        ray /= np.linalg.norm(ray, axis=2, keepdims=True)
+        by = np.clip((ray * (np.array(mood["sun"]) / np.linalg.norm(mood["sun"]))).sum(2), 0, 1)
+        up = np.clip(ray[..., 1], 0, 1)[..., None]
+        edge, top_ = np.array(WS.lin(np.array(mood["air"]["color"]))), np.array(WS.lin(np.array((.42, .56, .84))))
+        sky = edge * np.exp(-up * 7) + top_ * (1 - np.exp(-up * 7)) * .8 + np.array((1, .5, .2)) * (by ** 30 * .5)[..., None] + np.array((1, .7, .4)) * (by ** 400 * .7)[..., None]
+        void = (zb.reshape(H, W) > 1e8)[..., None]
+        out = arr(np.where(void, sky, out.reshape(H, W, 3)).ravel())
     # glass: over the picture, the far ones first
     for tv, nn, cc, kk, tr in sorted(clear, key=lambda s: -np.linalg.norm(s[0].mean((0, 1)) - eye)):
         if tr > .96:

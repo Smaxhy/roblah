@@ -16,6 +16,7 @@
 		set:deck(x, z) -> CFrame            the road there, as it hangs now (somebody stands on this)
 		set:tilt(degrees)                   the west end's hang (OpeningSet.HANG at rest)
 		set:slide(studs)                    the bus, further out
+		set:tip(degrees)                    and its nose down over the edge
 		set:step(dt, eye)                   every frame: cables, water, flags, rain round the lens
 		set:sky(name)                       "night" | "dawn" light only
 		set.gate, set.skyGate               the two Gates (client/GateVfx)
@@ -52,6 +53,12 @@ local STEEL = rgb(70, 74, 84)
 local WARM = rgb(255, 208, 140)
 local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- (a soft round light: client/GateVfx's)
 local BLUE = rgb(120, 190, 255)
+local DARK_GLASS = rgb(44, 50, 64)
+-- the morning's sun: low, a little to the right of the far tower as you walk out (from the bridge's
+-- line, and up from the water). Lighting.ClockTime and GeographicLatitude in SKIES.dawn put it there
+local SUN_ASIDE, SUN_UP = 12.5, 6.5
+local SUN = V(math.cos(rad(SUN_UP)) * math.cos(rad(SUN_ASIDE)), math.sin(rad(SUN_UP)), math.cos(rad(SUN_UP)) * math.sin(rad(SUN_ASIDE)))
+OpeningSet.SUN = SUN
 
 local function optional(name: string): any
 	local ok, m = pcall(function()
@@ -111,6 +118,27 @@ function OpeningSet:ball(parent: Instance, at: Vector3, d: number, color: Color3
 	(p :: any).Shape = BALL
 	return p
 end
+-- (a long low round thing: whatever the size, no corner on it)
+function OpeningSet:egg(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, props: any?): BasePart
+	local p = self:part(parent, size, cf, color, material, props)
+	local round = Instance.new("SpecialMesh")
+	round.MeshType = Enum.MeshType.Sphere
+	round.Parent = p
+	return p
+end
+-- a soft round light, drawn out from a to b (FaceCamera: it has no edge from anywhere)
+function OpeningSet:soft(host: BasePart, a: CFrame, b: CFrame, w0: number, w1: number, color: Color3, alpha: number, bright: number?): Beam
+	local p, q, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+	p.CFrame, q.CFrame = a, b
+	beam.Attachment0, beam.Attachment1 = p, q
+	beam.FaceCamera, beam.Segments = true, 1
+	beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
+	beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, bright or 1.5
+	beam.Color, beam.Transparency = ColorSequence.new(color), NumberSequence.new(1 - alpha)
+	beam.Width0, beam.Width1 = w0, w1
+	p.Parent, q.Parent, beam.Parent = host, host, host
+	return beam
+end
 -- (what the world kit has a model for, and what is only there without it)
 local function role(p: BasePart, name: string, turn: number?): BasePart
 	p:SetAttribute("WorldRole", name)
@@ -143,7 +171,7 @@ function OpeningSet:stretch(f: Instance, cf: CFrame, x0: number, x1: number, det
 	local function at(dx: number, y: number, z: number): CFrame
 		return cf * F(x + dx, y, z)
 	end
-	self:part(f, V(L, 1.6, 26.4), at(0, -0.8, 0), ROAD, M.Asphalt, { Name = "Road", Reflectance = 0.06 })
+	table.insert(self.roads, self:part(f, V(L, 1.6, 26.4), at(0, -0.8, 0), ROAD, M.Asphalt, { Name = "Road", Reflectance = 0.06 }))
 	for _, s in { -1, 1 } do
 		-- the walkway, its kerb, and the red edge of the deck
 		self:part(f, V(L, 1.8, 4), at(0, -0.35, s * 15), CONCRETE, M.Concrete, { Name = "Walk" })
@@ -288,15 +316,19 @@ function OpeningSet:lampPost(f: Instance, cf: CFrame, side: number, o: any?): Ba
 	self:rod(f, p(0, 1.6, 0), p(0, 15, 0), 0.5, STEEL, M.Metal, { Name = "Lamp" })
 	self:rod(f, p(0, 14.8, 0), p(0, 17, -side * 1.8), 0.4, STEEL, M.Metal, { Name = "Lamp" })
 	self:rod(f, p(0, 17, -side * 1.6), p(0, 17.2, -side * 5), 0.4, STEEL, M.Metal, { Name = "Lamp" })
-	local head = self:part(f, V(0.5, 1.3, 3), cf * F(0, 17, -side * 5.4) * A(0, 0, rad(90)), if q.dark then rgb(60, 62, 70) else WARM, if q.dark then M.SmoothPlastic else M.Neon, { Name = "LampHead" });
-	(head :: any).Shape = CYL
-	head.CFrame = self.base * cf * F(0, 17, -side * 5.4) * A(0, rad(90), 0)
-	head.Size = V(3, 0.9, 0.9)
+	-- (a steel hood, and the glass under it)
+	local at = cf * F(0, 17.1, -side * 5.6)
+	self:egg(f, V(1.8, 1.1, 4.6), at, STEEL, M.Metal, { Name = "LampHood" })
+	local head = self:egg(f, V(1.2, 0.7, 3.2), at * F(0, -0.36, 0), if q.dark then DARK_GLASS else WARM, if q.dark then M.Glass else M.Neon, { Name = "LampHead" })
+	local l = nil
 	if q.light then
-		local l = lamp(head, WARM, 34, 1.5)
+		l = lamp(head, WARM, 34, 1.5)
 		if q.flicker then
 			table.insert(self.flickers, { p = head, l = l, o = self.rng:NextNumber() * 9 })
 		end
+	end
+	if q.both then
+		table.insert(self.lampHeads, { p = head, l = l }) -- (out by day)
 	end
 	return head
 end
@@ -911,7 +943,7 @@ end
 local NAMES = { "HAN DOYUN", "SEO MIRAE", "OH JISEOK", "BAEK HANA", "MIN TAEHO", "RYU SORA", "CHO INHO", "KANG YURI", "NOH GEON", "LIM ARA", "PYO SEJIN", "WOO DAMI", "JANG WOOK", "EUN BYEOL", "GIL SANGHO", "MA NARI", "SONG IAN", "TAK MINJU", "YANG HEO", "DO RINA" }
 function OpeningSet:wall(f: Instance, x: number, z: number)
 	local L = 34
-	local stone = rgb(48, 52, 62)
+	local stone = rgb(66, 72, 92)
 	self:part(f, V(L + 3, 0.9, 5), F(x, D + 0.75, z), rgb(150, 152, 158), M.Concrete, { Name = "Step" })
 	local w = self:part(f, V(L, 8.4, 1.2), F(x, D + 5.2, z) * A(rad(4), 0, 0), stone, M.Marble, { Name = "NameWall", Reflectance = 0.12 })
 	self:part(f, V(L + 1, 0.6, 1.9), F(x, D + 9.5, z - 0.3), rgb(150, 152, 158), M.Concrete, { Name = "Cap" })
@@ -979,16 +1011,22 @@ function OpeningSet:dawnFolder()
 	for _, q in { { -122, 1 }, { -92, -1 }, { -62, 1 } } do
 		for _, s in { -1, 1 } do
 			local cf = F(q[1], D, s * 15.5)
-			self:lampPost(f, cf, s, { light = q[1] == -92 and s == 1 })
+			-- (out by now, all but the last two)
+			self:lampPost(f, cf, s, { light = q[1] == -62, dark = q[1] ~= -62 })
+			self:shade(f, q[1], s * 15.5, 66, 0.9)
 			if s * q[2] > 0 or not self.lite then
 				self:rod(f, V(q[1], D + 12.6, s * 15.4), V(q[1], D + 12.6, s * 11), 0.24, STEEL, M.Metal, { Name = "Arm" })
 				self:flag(f, F(q[1], D + 12.5, s * 13.1), 3.8, 8, if s * q[2] > 0 then rgb(176, 34, 40) else rgb(34, 58, 118), rgb(240, 236, 226))
 			end
 		end
 	end
-	-- two great ones down the tower
-	for _, s in { -1, 1 } do
-		self:flag(f, F(-TX + 4.2, 106, s * 9.4), 11, 42, if s > 0 then rgb(176, 34, 40) else rgb(34, 58, 118), rgb(240, 236, 226))
+	-- the great ones hang from the cables, pair behind pair: between them you see where the Gate opens
+	for i, q in if self.lite then { { -80, 8, 32 } } else { { -97, 9.5, 40 }, { -77, 7.5, 30 } } do
+		for _, s in { -1, 1 } do
+			local y = cable(q[1]) - 2
+			self:rod(f, V(q[1], y, s * 17.4 - q[2] / 2 - 0.6), V(q[1], y, s * 17.4 + q[2] / 2 + 0.6), 0.4, rgb(214, 180, 96), M.Metal, { Name = "Arm" })
+			self:flag(f, F(q[1] - 0.3, y, s * 17.4), q[2], q[3], if (s > 0) == (i == 1) then rgb(176, 34, 40) else rgb(34, 58, 118), rgb(240, 236, 226))
+		end
 	end
 	self:wall(f, -98, -13.6)
 	-- the rope the people stand behind
@@ -1015,7 +1053,9 @@ function OpeningSet:dawnFolder()
 		self:wedge(f, V(5, 2.6, 5), cf * F(0, 0.8, -9.5) * A(rad(180), rad(180), 0) * A(0, rad(180), 0), rgb(226, 228, 230), M.SmoothPlastic, { Name = "Boat" })
 		self:part(f, V(3.4, 2.4, 5), cf * F(0, 3, 1.5), rgb(60, 84, 110), M.Glass, { Name = "Boat" })
 	end
-	self:shine(f, 60, -300, 300, 520, if self.lite then 24 else 60, rgb(255, 206, 150), 0.42)
+	self:shine(f, 60, -300, 300, 520, if self.lite then 16 else 40, rgb(255, 206, 150), 0.3)
+	self:sunrise(f)
+	self:skyline(folder("City", f))
 	-- petals on the wind, past the lens
 	local host = self:part(f, V(50, 26, 40), F(-104, D + 16, 0), WARM, M.SmoothPlastic, { Name = "Petals", Transparency = 1 })
 	local pe = Instance.new("ParticleEmitter")
@@ -1043,6 +1083,144 @@ function OpeningSet:dawnFolder()
 	self.dawnLight = lamp(self:part(f, V(0.2, 0.2, 0.2), F(G.x - 30, G.y - 8, 0), BLUE, M.SmoothPlastic, { Name = "GateLight", Transparency = 1 }), rgb(110, 180, 255), 60, 0)
 end
 
+-- THE SUN, low over the water: its own round light, its road on the river, its beams through the
+-- cables, and on the deck long warm lanes with the blue shade between them
+function OpeningSet:sunrise(f: Instance)
+	local r = self.rng
+	local host = self:part(f, V(0.2, 0.2, 0.2), F(V(-40, 48, 0) + SUN * 900), WARM, M.SmoothPlastic, { Name = "Sun", Transparency = 1 })
+	for _, q in { { 700, 0.3, rgb(255, 150, 92), 1 }, { 270, 0.5, rgb(255, 188, 116), 1.4 }, { 96, 1, rgb(255, 236, 196), 3 }, { 74, 1, rgb(255, 250, 232), 3 } } do
+		self:soft(host, F(0, -q[1] / 2, 0), F(0, q[1] / 2, 0), q[1], q[1], q[3], q[2], q[4])
+	end
+	-- (its road on the water, from under it to us, on the right of the bridge)
+	local road = self:part(f, V(0.2, 0.2, 0.2), F(0, 0.8, 0), WARM, M.SmoothPlastic, { Name = "SunRoad", Transparency = 1 })
+	for i = 1, if self.lite then 16 else 38 do
+		local k = (i / (if self.lite then 16 else 38)) ^ 1.5
+		local x = 20 + k * 780
+		local z = 34 + (x + 40) * 0.2 + r:NextNumber(-1, 1) * (12 + k * 26)
+		local half = r:NextNumber(5, 13) * (0.6 + k * 1.6)
+		local b = self:soft(road, F(x, 0, z - half), F(x, 0, z + half), 1.4 + k * 5, 1.4 + k * 5, rgb(255, 206, 140), r:NextNumber(0.5, 0.95), 2)
+		table.insert(self.shines, { b = b, w = 1.4 + k * 5, o = r:NextNumber() * 6, s = r:NextNumber(1.2, 3) })
+	end
+	-- (beams of it between the cables)
+	for i = 1, if self.lite then 3 else 8 do
+		local n = if self.lite then 3 else 8
+		local at = V(-116 + 74 * i / n + r:NextNumber(-3, 3), D + r:NextNumber(1, 9), r:NextNumber(-13, 15))
+		local h = self:part(f, V(0.2, 0.2, 0.2), F(at), WARM, M.SmoothPlastic, { Name = "SunBeam", Transparency = 1 })
+		self:soft(h, F(SUN * 170), F(SUN * -26), 15, 5, rgb(255, 206, 142), r:NextNumber(0.09, 0.17), 1)
+	end
+	-- (on the deck: soft long lanes of it, one beside the other)
+	local lanes = self:part(f, V(0.2, 0.2, 0.2), F(0, D + 0.3, 0), WARM, M.SmoothPlastic, { Name = "SunLanes", Transparency = 1 })
+	local n = if self.lite then 8 else 18
+	local way = V(math.cos(rad(SUN_ASIDE)), 0, math.sin(rad(SUN_ASIDE)))
+	for i = 1, n do
+		local mid = V(-132 + 104 * (i / n) + r:NextNumber(-6, 6), 0, -13 + (i * 0.618 % 1) * 27)
+		local half = way * r:NextNumber(18, 38)
+		local w = r:NextNumber(2.2, 6)
+		self:soft(lanes, F(mid - half), F(mid + half), w, w, rgb(255, 184, 104), r:NextNumber(0.3, 0.55), 1)
+	end
+end
+-- a long shadow away from the sun, from the foot of what stands at x, z
+function OpeningSet:shade(f: Instance, x: number, z: number, long: number, wide: number, y: number?): BasePart
+	local a = rad(SUN_ASIDE)
+	return self:egg(f, V(long, 0.06, wide), F(x - math.cos(a) * long * 0.47, (y or D) + 0.065, z - math.sin(a) * long * 0.47) * A(0, -a, 0), rgb(24, 28, 58), M.SmoothPlastic, { Name = "Shade", Transparency = 0.42 })
+end
+
+-- THE CITY ACROSS THE WATER, by day: towers blue in their own shade against the sun, one edge of each
+-- lit, the furthest the palest; and behind you, across from it, some with the sun full on them
+function OpeningSet:skyline(f: Instance)
+	local r = self.rng
+	local function tower(x: number, z: number, w: number, h: number, kind: number, far: number, lit: boolean)
+		local face = if lit then rgb(226, 176, 150):Lerp(rgb(206, 176, 178), far) else rgb(74, 82, 128):Lerp(rgb(146, 142, 184), far)
+		local rib = face:Lerp(if lit then rgb(120, 96, 120) else rgb(44, 50, 92), 0.34)
+		local gold = rgb(255, 206, 148)
+		local d = w * r:NextNumber(0.7, 1)
+		local near = if lit then 1 else -1 -- (the side of it that looks at the bridge)
+		local function box(q: CFrame, size: Vector3, c: Color3?)
+			return self:part(f, size, F(x, 0, z) * q, c or face, M.SmoothPlastic, { Name = "Tower" })
+		end
+		local function edge(y: number, high: number, wide: number, deep: number)
+			if not lit then
+				self:part(f, V(1, high, math.max(1.2, wide * 0.06)), F(x + near * (deep / 2 + 0.4), y, z + wide * 0.47), gold, M.SmoothPlastic, { Name = "Tower" })
+			end
+		end
+		local ribs = if self.lite then 0 elseif far < 0.55 then 2 else 0
+		local function front(y: number, high: number, wide: number, deep: number)
+			for i = 1, ribs do
+				self:part(f, V(0.8, high * 0.94, wide * 0.09), F(x + near * (deep / 2 + 0.2), y, z + wide * (i / (ribs + 1) - 0.5) * 1.1), rib, M.SmoothPlastic, { Name = "Tower" })
+			end
+			edge(y, high, wide, deep)
+		end
+		if kind == 1 then
+			-- in steps, a mast on top
+			box(F(0, h * 0.34, 0), V(d, h * 0.68, w))
+			front(h * 0.34, h * 0.68, w, d)
+			box(F(0, h * 0.79, 0), V(d * 0.72, h * 0.22, w * 0.7))
+			edge(h * 0.79, h * 0.22, w * 0.7, d * 0.72)
+			box(F(0, h * 0.95, 0), V(d * 0.42, h * 0.1, w * 0.4))
+			self:rod(f, V(x, h, z), V(x, h * 1.22, z), math.max(0.8, w * 0.045), rib, M.SmoothPlastic, { Name = "Tower" })
+		elseif kind == 2 then
+			-- round, under a dome
+			self:drum(f, V(x, h * 0.46, z), w, h * 0.92, face, M.SmoothPlastic, { Name = "Tower" })
+			self:drum(f, V(x, h * 0.93, z), w * 1.08, h * 0.03, rib, M.SmoothPlastic, { Name = "Tower" })
+			self:ball(f, V(x, h * 0.93, z), w * 0.82, face, M.SmoothPlastic, { Name = "Tower" })
+			self:rod(f, V(x, h, z), V(x, h * 1.14, z), math.max(0.7, w * 0.04), rib, M.SmoothPlastic, { Name = "Tower" })
+		elseif kind == 3 then
+			-- its roof one slope, down to the water
+			box(F(0, h * 0.41, 0), V(d, h * 0.82, w))
+			front(h * 0.41, h * 0.82, w, d)
+			self:wedge(f, V(d, h * 0.18, w), F(x, h * 0.91, z) * A(0, if r:NextInteger(0, 1) == 1 then 0 else math.pi, 0), face, M.SmoothPlastic, { Name = "Tower" })
+		elseif kind == 4 then
+			-- drawn up to a point
+			box(F(0, h * 0.36, 0), V(d, h * 0.72, w))
+			front(h * 0.36, h * 0.72, w, d)
+			for _, k in { 0, math.pi } do
+				self:wedge(f, V(d * 0.94, h * 0.28, w * 0.47), F(x, h * 0.86, z) * A(0, k, 0) * F(0, 0, w * 0.235) * A(0, math.pi, 0), face, M.SmoothPlastic, { Name = "Tower" })
+			end
+			self:rod(f, V(x, h * 0.98, z), V(x, h * 1.2, z), math.max(0.8, w * 0.05), rib, M.SmoothPlastic, { Name = "Tower" })
+		else
+			-- two thin ones and the bridge between them
+			for _, k in { -1, 1 } do
+				local q = if k > 0 then 1 else 0.86
+				self:part(f, V(d * 0.7, h * q, w * 0.36), F(x, h * q / 2, z + k * w * 0.36), face, M.SmoothPlastic, { Name = "Tower" })
+				self:wedge(f, V(d * 0.7, h * 0.06, w * 0.36), F(x, h * q + h * 0.03, z + k * w * 0.36) * A(0, if k > 0 then 0 else math.pi, 0), face, M.SmoothPlastic, { Name = "Tower" })
+				if k > 0 then
+					edge(h / 2, h, w * 1.06, d * 0.7)
+				end
+			end
+			self:part(f, V(d * 0.4, h * 0.05, w * 0.5), F(x, h * 0.62, z), rib, M.SmoothPlastic, { Name = "Tower" })
+		end
+	end
+	-- the far bank: high round its middle, left of the bridge; lower to the right, a gap where the sun is
+	local n = if self.lite then 15 else 32
+	for i = 1, n do
+		local far = (i * 0.618) % 1
+		local x = 430 + far * 420
+		local z = (-0.62 + 1.24 * (i - 0.5) / n) * (x + 110) + r:NextNumber(-12, 12)
+		local w = r:NextNumber(22, 44) * (1 + far * 0.3)
+		local a = z / (x + 110) -- (which way it lies from the walk)
+		local h = (34 + 210 * math.exp(-((a + 0.27) / 0.15) ^ 2) + 100 * math.exp(-((a - 0.46) / 0.12) ^ 2)) * r:NextNumber(0.7, 1.12) * (1 + far * 0.35)
+		if math.abs(a - 0.2) < 0.075 then
+			h = r:NextNumber(18, 30)
+		end
+		tower(x, z, w, h, 1 + (i * 3 + r:NextInteger(0, 1)) % 5, far, false)
+	end
+	for i = 1, if self.lite then 5 else 11 do
+		local m = if self.lite then 5 else 11
+		local far = (i * 0.618) % 1
+		tower(-470 - far * 330, (-0.7 + 1.4 * (i - 0.5) / m) * 460, r:NextNumber(24, 46), r:NextNumber(50, 170), 1 + (i * 2) % 5, far, true)
+	end
+	-- the quay under them, and its trees
+	for _, q in { { 408, -1 }, { -440, 1 } } do
+		self:part(f, V(16, 9, 1300), F(q[1], 2, 0), if q[2] < 0 then rgb(66, 70, 108) else rgb(170, 138, 128), M.SmoothPlastic, { Name = "Quay" })
+		for i = 1, if self.lite then 8 else 20 do
+			local m = if self.lite then 8 else 20
+			local z = -560 + 1120 * (i - 0.5) / m + r:NextNumber(-12, 12)
+			local w = r:NextNumber(30, 62)
+			self:egg(f, V(22, r:NextNumber(16, 30), w), F(q[1] + q[2] * -6, 9, z), if q[2] < 0 then rgb(60, 72, 104) else rgb(158, 128, 96), M.SmoothPlastic, { Name = "Trees" })
+		end
+	end
+end
+
 -- ── putting it up ───────────────────────────────────────────────────────────
 function OpeningSet.build(parent: Instance, o: any?): any
 	local q = o or {}
@@ -1050,8 +1228,8 @@ function OpeningSet.build(parent: Instance, o: any?): any
 		base = F(OpeningSet.ORIGIN),
 		lite = q.lite == true, stop = q.stop, chunk = if q.lite then 60 else 110, made = 0,
 		rng = Random.new(1206), t = 0,
-		beacons = {}, swings = {}, flickers = {}, hazards = {}, water = {}, swells = {}, rafts = {}, shines = {}, floats = {}, flags = {}, gateLights = {}, hillParts = {},
-		angle = 0, slid = 0,
+		beacons = {}, swings = {}, flickers = {}, hazards = {}, water = {}, swells = {}, rafts = {}, shines = {}, floats = {}, flags = {}, gateLights = {}, hillParts = {}, lampHeads = {}, roads = {},
+		angle = 0, slid = 0, tipped = 0,
 	}, OpeningSet)
 	local f = Instance.new("Folder")
 	f.Name = "OpeningSet"
@@ -1081,7 +1259,7 @@ function OpeningSet.build(parent: Instance, o: any?): any
 			self:cables(b, TX, FAR, z, true)
 		end
 		for _, p in { { -150, 1 }, { -186, -1 }, { 100, 1 }, { 136, -1 }, { -230, 1 } } do
-			self:lampPost(b, F(p[1], D, p[2] * 15.5), p[2], { light = math.abs(p[1]) < 160 })
+			self:lampPost(b, F(p[1], D, p[2] * 15.5), p[2], { light = math.abs(p[1]) < 160, both = true })
 		end
 		self:river(b)
 		self:hills(b)
@@ -1137,8 +1315,10 @@ local function carry(h: any, pivot: CFrame)
 	end
 	Workspace:BulkMoveTo(h.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 end
+-- (it tips over the road's broken edge)
+local LIP = F(WEST - HINGE, 0, 0)
 function OpeningSet:busPivot(): CFrame
-	return self.base * self:hang(self.angle) * self.busAt * F(0, 0, -self.slid)
+	return self.base * self:hang(self.angle) * LIP * A(0, 0, rad(-self.tipped)) * LIP:Inverse() * self.busAt * F(0, 0, -self.slid)
 end
 -- (taken hold of once, when the film begins: the models are on by then)
 function OpeningSet:grip()
@@ -1175,6 +1355,17 @@ function OpeningSet:slide(studs: number)
 	carry(self.busHeld, self:busPivot())
 end
 
+function OpeningSet:tip(deg: number)
+	if not self.bus or deg == self.tipped then
+		return
+	end
+	if not self.busHeld then
+		self:grip()
+	end
+	self.tipped = deg
+	carry(self.busHeld, self:busPivot())
+end
+
 -- ── its light ───────────────────────────────────────────────────────────────
 OpeningSet.SKIES = {
 	night = {
@@ -1185,10 +1376,11 @@ OpeningSet.SKIES = {
 		rays = 0,
 	},
 	dawn = {
-		light = { ClockTime = 6.32, Brightness = 2.4, Ambient = rgb(92, 82, 104), OutdoorAmbient = rgb(146, 134, 156), ExposureCompensation = 0.12, EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 0.7, FogEnd = 100000 },
-		air = { Density = 0.27, Offset = 0.26, Color = rgb(240, 200, 182), Decay = rgb(140, 138, 190), Glare = 0.5, Haze = 1.7 },
-		grade = { TintColor = rgb(255, 242, 232), Brightness = 0.01, Contrast = 0.1, Saturation = 0.12 },
-		clouds = { Cover = 0.46, Density = 0.4, Color = rgb(255, 208, 190) },
+		-- (blue in the shade, gold where the sun is)
+		light = { ClockTime = 6.938, GeographicLatitude = 62.2, Brightness = 3.2, Ambient = rgb(72, 80, 118), OutdoorAmbient = rgb(108, 118, 164), ColorShift_Top = rgb(70, 34, 0), ExposureCompensation = 0.1, EnvironmentDiffuseScale = 0.6, EnvironmentSpecularScale = 0.8, FogEnd = 100000 },
+		air = { Density = 0.2, Offset = 0.1, Color = rgb(226, 188, 176), Decay = rgb(112, 130, 196), Glare = 0.7, Haze = 0.7 },
+		grade = { TintColor = rgb(255, 246, 238), Brightness = 0.01, Contrast = 0.12, Saturation = 0.14 },
+		clouds = { Cover = 0.5, Density = 0.36, Color = rgb(255, 208, 184) },
 		rays = 0.12,
 	},
 }
@@ -1249,11 +1441,11 @@ function OpeningSet:look(name: string)
 	self.dawn.Parent = if name == "dawn" then self.folder else nil
 	local dawn = name == "dawn"
 	for _, p in self.water do
-		p.Color = if dawn then rgb(92, 104, 132) else rgb(34, 62, 106)
+		p.Color = if dawn then rgb(82, 104, 146) else rgb(34, 62, 106)
 		p.Reflectance = if dawn then 0.32 else 0.18
 	end
 	for _, s in self.swells do
-		s.p.Color = if dawn then rgb(100, 112, 140) else rgb(46, 82, 132)
+		s.p.Color = if dawn then rgb(92, 116, 158) else rgb(46, 82, 132)
 	end
 	for _, r in self.rafts do
 		for _, b in r.beams do
@@ -1261,7 +1453,17 @@ function OpeningSet:look(name: string)
 		end
 	end
 	for _, p in self.hillParts do
-		p.Color = if dawn then rgb(150, 126, 150) else rgb(30, 40, 66)
+		p.Color = if dawn then rgb(138, 132, 176) else rgb(30, 40, 66)
+	end
+	for _, p in self.roads do
+		-- (black with rain; dry and pale in the morning)
+		p.Color, p.Reflectance = if dawn then rgb(98, 98, 112) else ROAD, if dawn then 0 else 0.06
+	end
+	for _, e in self.lampHeads do
+		e.p.Color, e.p.Material = if dawn then DARK_GLASS else WARM, if dawn then M.Glass else M.Neon
+		if e.l then
+			e.l.Enabled = not dawn
+		end
 	end
 end
 function OpeningSet:restore()
