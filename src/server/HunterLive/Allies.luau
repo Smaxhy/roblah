@@ -766,9 +766,10 @@ function Allies.install(L: any): any
 		local reach = cls.reach + (target.def.size or 1) * 2
 		-- a Tanker takes the biggest one, and takes it back when it looks away
 		if class == "tanker" and r.holdOf ~= target then
-			r.holdOf, r.holdAt = target, math.min(r.holdAt or 0, now + 0.8) -- (the last one fell: the next is taken soon)
+			r.holdOf, r.holdAt = target, math.min(r.holdAt or 0, now + 0.4) -- (the last one fell: the next is taken soon)
 		end
-		if class == "tanker" and dist < 26 and now >= (r.holdAt or 0) and mind.heldBy(target, now) ~= r then
+		-- (it shouts across half a hall: the big one comes to it, instead of having you first)
+		if class == "tanker" and dist < 36 and now >= (r.holdAt or 0) and mind.heldBy(target, now) ~= r then
 			local pv = provoked[target]
 			if not (pv and pv.player and pv.untilT > now) then
 				r.holdAt = now + 4

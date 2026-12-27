@@ -193,6 +193,8 @@ for round = 1, 2 do
 	local told0, heard0 = said("leader is down"), shown(function(d)
 		return d.what == "packfell"
 	end)
+	-- (once in a life, whenever it happens: on the way to this hall the walker may have struck one asleep already)
+	local caught0 = said("counts double")
 	local inst, room = hallOf(2, 300 + round * 17, 60)
 	check(room ~= nil, "a hall with a leader " .. round)
 	if room then
@@ -274,7 +276,6 @@ for round = 1, 2 do
 			-- (at any moment of the monsters' own beat, four a second: a blow drawn back at one that sleeps counts
 			-- double, also when it stirs just before it lands)
 			local hrp = R.player.Character.HumanoidRootPart
-			local was2 = said("counts double")
 			local double, landed = 0, 0
 			one.hum.MaxHealth, one.hum.Health = 1e6, 1e6
 			for k, late in { 0, 0.07, 0.14, 0.21 } do
@@ -302,7 +303,7 @@ for round = 1, 2 do
 			end
 			check(landed == 4, "(the blows land) " .. round, landed)
 			check(double == landed and double > 0, "a blow on one that sleeps says that it counted double " .. round, double .. " of " .. landed)
-			check(said("counts double") == was2 + 1, "and that is told " .. round, said("counts double") - was2)
+			check(said("counts double") == caught0 + 1, "and that is told, once in this life " .. round, said("counts double") - caught0)
 		end
 	end
 	D.leave(R.player)
