@@ -72,6 +72,10 @@ function KeepPower.install(S: any): any
 		local st, key = record(S.sessions[player])
 		return if st and key and st.keep[key] then table.clone(st.keep[key]) else {}
 	end
+	-- (the mod menu: they are asked at the next look, not once it has been quiet for a while)
+	function K.hurry(player: any)
+		calm[player], shown[player] = os.clock() - KeepPower.CALM, nil
+	end
 	function K.asking(player: any): boolean
 		return shown[player] ~= nil
 	end

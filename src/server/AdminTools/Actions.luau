@@ -26,6 +26,7 @@ local Actions = {}
 
 Actions.GROUPS = {
 	{ id = "start", name = "Start" },
+	{ id = "new", name = "New" },
 	{ id = "me", name = "Me" },
 	{ id = "build", name = "Build" },
 	{ id = "fight", name = "Fight" },
@@ -108,6 +109,18 @@ function Actions.build(cat: any, env: any): any
 		strong = { id = "strong", name = "Health", items = { { 0.3, "x0.3" }, { 1, "x1" }, { 3, "x3" }, { 10, "x10" } }, at = 1 },
 		element = { id = "element", name = "Element", list = "elements", none = "Its own" },
 	}
+
+	-- ── New: what came lately and shows itself only now and then ──
+	if hunter then
+		add({ id = "newPlay", g = "new", n = "Stories you play", s = "You talk, look around, hold on, choose in time.", w = "interactive story tale card new", list = "tales", each = "Played story: %s", me = true, p = { op = "event", force = true }, shut = true })
+		add({ id = "newStreet", g = "new", n = "Somebody in the street has a story", s = "Walk the city. A blue \"!\" is over them.", w = "interactive story tale street new", me = true, p = { op = "street" }, shut = true, city = true })
+		add({ id = "newGlow", g = "new", n = "Cards that glow", s = "The moments that matter: family, loss, a turning point.", w = "special story card glow family new", list = "glowing", each = "Glowing card: %s", me = true, p = { op = "event", force = true }, shut = true })
+		add({ id = "newStreets", g = "new", n = "The streets around you", s = "What Gates nobody answered do to a district.", w = "chaos skipped gate smoke patrol consequences new", me = true, p = { op = "streets" }, shut = true, city = true, chips = {
+			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
+		} })
+		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })
+		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
+	end
 
 	-- ── Me ──
 	add({ id = "heal", g = "me", n = "Heal", s = "Full Health, and back on your feet if you're down.", w = "revive health hp cure", me = true, p = { op = "heal" } })

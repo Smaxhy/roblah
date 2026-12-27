@@ -24,6 +24,7 @@ Tools.Fight = require(script:WaitForChild("Fight")) :: any
 Tools.Gates = require(script:WaitForChild("Gates")) :: any
 Tools.World = require(script:WaitForChild("World")) :: any
 Tools.Checks = require(script:WaitForChild("Checks")) :: any
+Tools.Latest = require(script:WaitForChild("Latest")) :: any
 
 function Tools.install(env: any): any
 	local S = env.S
@@ -97,6 +98,11 @@ function Tools.install(env: any): any
 		for op, fn in T.world.ops do
 			ops[op] = fn
 			T.tests[op] = T.world.tests[op]
+		end
+		T.latest = Tools.Latest.new(env)
+		for op, fn in T.latest.ops do
+			ops[op] = fn
+			T.tests[op] = T.latest.tests[op]
 		end
 		T.tests.switchOff, T.tests.foesClear, T.tests.bounty, T.tests.gateNext = nil, nil, nil, true
 		local function mine(who: any): any
@@ -198,6 +204,7 @@ function Tools.install(env: any): any
 		T.world.catalog(cat)
 		T.climb.catalog(cat)
 		T.gates.catalog(cat)
+		T.latest.catalog(cat)
 	end
 
 	-- what the menu shows that changes: their saved presets, the switches that are on

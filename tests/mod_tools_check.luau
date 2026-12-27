@@ -356,6 +356,35 @@ if only ~= "presets" then
 			check(low == 100, "all at 100", low)
 			yes({ op = "job", id = "police" }, "a job")
 			check(L.career and L.career.id == "police" and call({ op = "job", id = "order" }).ok == false, "they have it; a wrong one is refused")
+
+			print("   the page New")
+			local People = HL.people
+			yes({ op = "street", id = "tl_open_1" }, "somebody in the street has a story")
+			local one = People and People.live[player]
+			check(one ~= nil and one.want.card ~= nil and one.r.model:GetAttribute("StoryFor") == player.UserId, "they stand there now, with a mark for this Hunter alone", one and one.want.key)
+			yes({ op = "street" }, "and again: the next one")
+			local two = People and People.live[player]
+			check(two ~= nil and two ~= one and two.want.card ~= nil, "somebody else is there, and the first has gone", two and two.want.key)
+			People.drop(player)
+			local Order = HL.order
+			yes({ op = "streets", how = "chaos" }, "the streets here fall into chaos")
+			local worst, where = 0, nil
+			for id, ar in Order.areas do
+				if ar.level > worst then
+					worst, where = ar.level, id
+				end
+			end
+			check(worst == 2 and L.fo ~= nil and (L.fo.streets[L.district] or {}).u == 100, "in the city and in the life", where)
+			yes({ op = "streets", how = "calm" }, "and calm down")
+			check(where ~= nil and Order.areas[where].level == 0 and L.fo.streets[L.district] == nil, "both of them", where)
+			check(call({ op = "streets", how = "on fire" }).ok == false, "a word it doesn't know is refused")
+			local Keep, Prog = HL.power.keep, h.require(h.sharedRoot.Hunter.Progression)
+			yes({ op = "power" }, "a power to keep")
+			check(Prog.levelOf(data.hlProg.xp) >= 15 and Keep.view(player) ~= nil and #Keep.view(player).open == 3, "three to pick from", Prog.levelOf(data.hlProg.xp))
+			yes({ op = "dailySeven" }, "day seven of the daily reward")
+			check(data.daily.streak == 6 and data.daily.lastDay == math.floor(os.time() / 86400) - 1, "it's due the next time they join")
+			yes({ op = "event", id = "tl_open_1", force = true }, "a story you play, from its list")
+			h.clearPending()
 			yes({ op = "event", id = "sg_guild_01", force = true }, "a saga's first card")
 			check(L.pending ~= nil and L.pending.id == "sg_guild_01" or L.pending ~= nil, "it asks now")
 			h.clearPending()
