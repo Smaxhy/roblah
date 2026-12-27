@@ -614,6 +614,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	q.hum.Health = 0
 	t.wait(2.5)
 	check(run.over == "won" and ev.state == "won", "the queen falls: the arc is won")
+	check(#t.fxTo(hana.p, "arcEnd", m4) == 0, "the ranking waits for the film of the pier")
+	t.wait(12.5) -- (she falls, the film: tests/island_last_check)
 	local ends = t.fxTo(hana.p, "arcEnd", m4)
 	check(#ends == 1 and ends[1].arcEnd.ranking[1] and #ends[1].arcEnd.ranking >= 2, "the ranking of who did what")
 	local glass1 = Craft.part(hana.life, "sea_glass")
