@@ -185,12 +185,12 @@ local function island(id: string, name: string): any
 end
 
 -- water that goes by: low round crests, and white water where something cuts through it
-local function sea(K: any, at: CFrame, y: number, wide: number, long: number, speed: number)
+local function sea(K: any, at: CFrame, y: number, wide: number, long: number, speed: number, tone: Color3?)
 	local n = K.many(84, 30)
 	for i = 1, n do
 		local x, z0 = (hash(i, 1) - 0.5) * wide, hash(i, 2) * long
 		local len = 7 + hash(i, 3) * 15
-		local c = K.egg(V(len, 0.7, 1.4 + hash(i, 4) * 1.6), F(0, y, 0), SEA:Lerp(FOAM, 0.12 + hash(i, 5) * 0.3))
+		local c = K.egg(V(len, 0.7, 1.4 + hash(i, 4) * 1.6), F(0, y, 0), (tone or SEA):Lerp(FOAM, 0.12 + hash(i, 5) * (if tone then 0.18 else 0.3)))
 		local turn = A(0, (hash(i, 6) - 0.5) * 0.5, 0)
 		local pace = speed * (0.9 + hash(i, 7) * 0.2)
 		K.every(function(t: number)
@@ -304,30 +304,16 @@ local function swarm(K: any, C: Vector3, n: number, open: (number) -> number, aw
 	end
 end
 
--- ── ACT ONE: THE CROSSING ─────────────────────────────────────────────────────────────
-Film.CROSSING = 7.3
-function Film.crossing(P: any, S: any, d: any, api: any): boolean
-	local K = stage(P, S, api, GLASS)
-	local Story = shared("Games", "BitLeveling", "IslandStory")
-	local T = Story and Story.ARC[d.story or "saltwind"]
-	local keel, origin = v3(d.boat), v3(d.origin)
-	local real = island("saltwind", "RideBoat")
-	if not (K and T and keel and origin and real) then
-		return false
-	end
-	K.look(keel, origin.Y - 0.5)
-	local SPEED, WATER = 27, origin.Y - 0.5
-	local DECK = T.ride.deck
-	local H = F(keel)
-	-- her copy: it pitches and rolls, and everybody on it with it
+-- the boat they sail on, as one that can pitch and roll (the server's lies still)
+local function copyOf(K: any, S: any, real: any, H: CFrame): any
 	real.Archivable = true
 	local ok, hero = pcall(function()
 		return real:Clone()
 	end)
 	if not ok or not hero then
-		return false
+		return nil
 	end
-	-- (what doesn't sail in the film: the signs, the anchor, whoever is still in the water)
+	-- (what doesn't sail in the film: the signs, the anchor, whoever is still in the water, a fire on her deck)
 	for _, q in hero:GetChildren() do
 		if q.Name == "LandBoard" or q.Name == "BoardLeg" or q.Name == "Adrift" or q.Name == "Anchor" then
 			q:Destroy()
@@ -351,6 +337,29 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 	pin.Parent = hero
 	hero.PrimaryPart = pin
 	hero.Parent = S.folder
+	return hero
+end
+
+-- ── ACT ONE: THE CROSSING ─────────────────────────────────────────────────────────────
+Film.CROSSING = 7.3
+function Film.crossing(P: any, S: any, d: any, api: any): boolean
+	local K = stage(P, S, api, GLASS)
+	local Story = shared("Games", "BitLeveling", "IslandStory")
+	local T = Story and Story.ARC[d.story or "saltwind"]
+	local keel, origin = v3(d.boat), v3(d.origin)
+	local real = island("saltwind", "RideBoat")
+	if not (K and T and keel and origin and real) then
+		return false
+	end
+	K.look(keel, origin.Y - 0.5)
+	local SPEED, WATER = 27, origin.Y - 0.5
+	local DECK = T.ride.deck
+	local H = F(keel)
+	-- her copy: it pitches and rolls, and everybody on it with it
+	local hero = copyOf(K, S, real, H)
+	if not hero then
+		return false
+	end
 	local others = hideReal(K, S, keel + UP * DECK, 60, { real })
 	local now = 0
 	local function roll(t: number, seed: number, k: number): CFrame
@@ -1291,7 +1300,8 @@ local function tern(K: any, S: any, T: any, H: CFrame): any
 		Theme = require((script.Parent :: any).UI.Theme)
 	end)
 	Boat.build(B, H, {
-		hull = rgb(58, 104, 150), trim = rgb(240, 238, 230), name = T.ride.boat, deck = T.ride.deck, -- art: the Tern's own paint
+		hull = if T.ride.hull then rgb(T.ride.hull[1], T.ride.hull[2], T.ride.hull[3]) else rgb(58, 104, 150), -- art: the Tern's own paint
+		trim = if T.ride.trim then rgb(T.ride.trim[1], T.ride.trim[2], T.ride.trim[3]) else rgb(240, 238, 230), name = T.ride.boat, deck = T.ride.deck, -- art: and her stripe
 		sign = function(board: BasePart, face: Enum.NormalId, text: string, ink: Color3)
 			local g = Instance.new("SurfaceGui")
 			g.Face, g.CanvasSize, g.LightInfluence = face, Vector2.new(600, 104), 1
@@ -2000,5 +2010,11 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 	P.handBack = { face = PIER + V(0, 4, 0) }
 	return true
 end
+
+-- (what the other island's films are made with too: client/JejuFilm)
+Film.tools = {
+	client = client, shared = shared, v3 = v3, clamp01 = clamp01, smooth = smooth, lerp = lerp, hash = hash, stage = stage, hideReal = hideReal, island = island,
+	sea = sea, wake = wake, spray = spray, gull = gull, lit = lit, streaks = streaks, swell = swell, copyOf = copyOf, these = these, stranger = stranger, lampFor = lampFor, tern = tern, palm = palm,
+}
 
 return Film

@@ -297,6 +297,10 @@ function I.light(Moods: any)
 	-- Jeju: the ash (a brown noon you can still read), then the drake over a red crater
 	Moods.stage("jeju", "ash", { like = "siege", hour = 15.5, air = { density = 0.35, haze = 2.4, glare = 0, color = rgb(158, 128, 114) }, grade = { tint = rgb(255, 238, 226), saturation = -0.02 }, exposure = 0.08 })
 	Moods.stage("jeju", "finale", { like = "siege", hour = 18.2, air = { density = 0.27, haze = 1.6, color = rgb(226, 112, 70) }, exposure = 0.1 })
+	-- Jeju by its acts (IslandStory): before the sun, brown and still, the mountain brighter than the sky; then the
+	-- first light on the burning village, thin and yellow through what hangs in the air
+	Moods.stage("jeju", "crossing", { hour = 5.9, weather = "clear", brightness = 1.9, ambient = rgb(112, 100, 108), outdoor = rgb(140, 124, 128), air = { density = 0.3, haze = 1.9, glare = 0.05, color = rgb(172, 134, 118), decay = rgb(92, 74, 90) }, grade = { tint = rgb(255, 242, 232), saturation = 0, contrast = 0.06 }, exposure = 0.12, cover = 0.86, cloud = rgb(112, 96, 98) })
+	Moods.stage("jeju", "landing", { hour = 7.1, weather = "clear", brightness = 2.3, ambient = rgb(120, 108, 106), outdoor = rgb(158, 140, 130), air = { density = 0.27, haze = 1.5, glare = 0.15, color = rgb(222, 178, 138), decay = rgb(140, 112, 104) }, grade = { tint = rgb(255, 244, 230), saturation = 0.05, contrast = 0.05 }, exposure = 0.08, cover = 0.7, cloud = rgb(178, 150, 132) })
 	-- Saltwind by its acts (IslandStory): a warm afternoon for the crossing, still gold when the landing holds
 	Moods.stage("saltwind", "crossing", { hour = 16.6, weather = "clear", air = { density = 0.3, haze = 1.5, glare = 0.22, color = rgb(255, 226, 184) }, grade = { tint = rgb(255, 246, 228), saturation = 0.08 } })
 	Moods.stage("saltwind", "landing", { hour = 17.2, weather = "clear", air = { density = 0.22, haze = 1, color = rgb(250, 218, 178) } })

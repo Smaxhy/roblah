@@ -261,8 +261,8 @@ Story.ARC = {
 		-- ── ACT ONE ── ASH ON THE WATER: the ferry before sunrise. The mountain throws glowing stones after her, and
 		-- somebody is in one of the crates
 		ride = {
-			boat = "MANDARIN", hull = { 214, 122, 44 }, trim = { 246, 240, 226 }, at = { 0, -5, 1290 }, deck = 11.2, seconds = 80, film = 50, least = 48,
-			berths = { { -2.5, 1 }, { 2.5, 1 }, { -5, -3 }, { 5, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3.6, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -4, -13.5 }, { 4, -13.5 }, { 5.2, -10.5 }, { 0, 1.5 }, { -6.5, -6.5 }, { 5.6, -7 }, { 0, -14.5 } },
+			boat = "MANDARIN", hull = { 214, 122, 44 }, trim = { 246, 240, 226 }, at = { 0, -5, 1290 }, deck = 11.2, seconds = 80, film = 24.4, least = 48,
+			berths = { { -2.5, 1 }, { 2.5, 1 }, { -4, -3 }, { 4.4, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -3, -13.5 }, { 2.4, -13.5 }, { 4.4, -9.5 }, { 0, 1.5 }, { -5, -6.5 }, { 5, -6 }, { 0, -14.5 } },
 			people = {
 				{ "baek", { 4.4, 8.4 }, { 0, -20 } },
 				{ "ko", { 2.4, -28.5 }, { 2.4, -90 } },
@@ -270,8 +270,8 @@ Story.ARC = {
 			},
 			-- (seconds in, who, where, where they look: out of the crate; over the rail, wet)
 			later = {
-				{ 45, "boram", { -5.6, -3.4 }, { 4, -8 } },
-				{ 59, "oh", { -6.9, -10.4 }, { 4, -8 } },
+				{ 46, "boram", { -4.8, 0.2 }, { 4, -8 } },
+				{ 59, "oh", { -7, -9 }, { 4, -8 } },
 			},
 			crew = { { "hunter", { -4.2, -27 }, { -14, -90 } }, { "hunter", { 7.2, 4.6 }, { -4, -6 } } },
 			radio = { -4.9, 10.8 },
@@ -281,17 +281,20 @@ Story.ARC = {
 				{ 7, "yuna", "The mountain woke four days ago. When it breathes, nobody can stay outside." },
 				{ 13, "ko", "The stone grandfathers keep the ash off. They used to. My family mends them." },
 				{ 19, "ko", "They're asleep. Each one needs his heart back: a stone, this big, still warm." },
-				{ 24.5, "baek", "It's throwing stones at us! Put the fires out! Mind the medicine!" },
-				{ 45.5, "boram", "Um. Hello. I was in the crate. Don't turn round, please. My pony's over there." },
+				{ 24.6, "baek", "It's throwing stones at us! Put the fires out! Mind the medicine!" },
+				{ 46.5, "boram", "Um. Hello. I was in the crate. Don't turn round, please. My pony's over there." },
 				{ 60, "oh", "You're late, so I swam. The quay's on fire. My cave's quiet, and there's a heart in it." },
 				{ 66.5, "baek", "Mother! You're seventy-four! ...You heard her. The quay, or the cave?" },
 			},
 			-- THE STONES: when, and where on deck each comes down. Whoever is quick saves the nurse's boxes
 			-- (fly: seconds it is seen coming; last: how long it burns before it has eaten what stood there)
 			fires = {
-				fly = 1.1, last = 15, hold = 0.9, reach = 9, verb = "Put it out", object = "Fire on deck", keep = "medicine",
-				{ 25.5, -5.2, -10.6 }, { 27.5, 4.4, -15.6 }, { 29.5, 6.6, -4.6 }, { 32, -1.6, -20.6 }, { 35, -6.4, 3.4 },
+				fly = 1.1, last = 14, hold = 0.9, reach = 9, verb = "Put it out", object = "Fire on deck", keep = "medicine",
+				{ 25.6, -5.6, -10.6 }, { 27.4, 4.8, -14.8 }, { 29.2, 5.8, -4.2 }, { 31, -1.6, -21 }, { 33, -5.4, 4.6 },
+				said = { kept = { "yuna", "All six boxes. I'd hug you, but you're covered in soot. ...Oh, come here." }, lost = { "yuna", "That one was the bandages. It's fine. It isn't fine. Thank you for trying." } },
 			},
+			-- (the nurse's boxes, by where the stones come down: x, z, how wide, how turned. In one of them is a girl)
+			boxes = { { -7.6, -12.8, 2.8, 0.15 }, { 7, -13.6, 2.6, -0.2 }, { 7.6, -2.2, 2.8, 0.1 }, { -3.8, -22.6, 2.4, 0.3 }, { -7.2, 2.4, 3.6, -0.08, who = "boram" }, { 7.8, -5.8, 2.4, 0.3 } },
 			talk = {
 				baek = { "My mother's dived off this island for fifty years. She tells the sea what to do. It listens.", "She's called the Mandarin. Because she's orange. No, I didn't pick it." },
 				ko = { "My grandfather put their noses back on, after the last time. You can still see the join.", "There's a sixth one. I never finished him. I don't talk about it." },
