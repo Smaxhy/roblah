@@ -475,7 +475,7 @@ function Actors:mood(name: string): any
 		local ok, swaps = pcall(Face.mood, self.model, name)
 		self.faceSwaps = self.faceSwaps or {}
 		for _, s in if ok then swaps else {} do
-			table.insert(self.faceSwaps, { gone = s.gone, by = s.by, t = 0 })
+			table.insert(self.faceSwaps, { gone = s.gone, by = s.by, new = s.new or { s.by }, t = 0 })
 		end
 		-- (where no mesh may be made: the plain face, drawn again)
 		local bits = self.model:FindFirstChild("Head")
@@ -496,16 +496,25 @@ function Actors:mood(name: string): any
 	end
 	return self
 end
--- (what an old mood wore goes once the new one's own meshes are on, or after a second)
+-- (what an old mood wore goes once ALL of the new one's own meshes are on: a face with its mouth and no
+-- eyes was on the screen for a moment, and none at all where they took more than a second. If they never
+-- come, the old face stays for as long as anybody looks)
 function Actors:_face(dt: number)
 	local list = self.faceSwaps
 	for i = #list, 1, -1 do
 		local s = list[i]
 		s.t += dt
-		local on = s.t > 1
-		for _, m in if s.by and s.by.Parent then s.by:GetChildren() else {} do
-			on = on or m:GetAttribute("GarbLaid") == true
+		local on = true
+		for _, p in s.new do
+			if p.Parent then
+				local laid = p:GetAttribute("GarbDressed") == true
+				for _, m in p:GetChildren() do
+					laid = laid or m:GetAttribute("GarbLaid") == true
+				end
+				on = on and laid
+			end
 		end
+		on = on or s.t > 8
 		if on then
 			for _, p in s.gone do
 				p:Destroy()

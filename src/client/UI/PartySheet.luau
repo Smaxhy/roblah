@@ -295,7 +295,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			return order
 		end
 		if v.why then
-			local note = Kit.label(body, { Name = "CantAct", Text = v.why, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.warn, BackgroundTransparency = 0.1, BackgroundColor3 = C.warn:Lerp(C.ink, 0.82), Size = UDim2.new(1, 0, 0, 30), LayoutOrder = nextOrder(), ZIndex = Z })
+			local note = Kit.label(body, { Name = "CantAct", Text = v.why, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.warn, BackgroundTransparency = 0.1, BackgroundColor3 = C.warn:Lerp(C.shade, 0.82), Size = UDim2.new(1, 0, 0, 30), LayoutOrder = nextOrder(), ZIndex = Z })
 			Kit.corner(note, 6)
 			Kit.padding(note, 0, 12, 0, 12)
 		end
@@ -387,7 +387,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		make("UIGridLayout", { CellSize = if narrow then UDim2.new(1, -6, 0, 58) else UDim2.new(0.5, -6, 0, 58), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		for i, g in (view and view.gifts) or {} do
 			local pick = g.id == person.giftPick
-			local b = make("TextButton", { Name = "Gift_" .. g.id, Text = "", AutoButtonColor = g.enabled, BackgroundColor3 = if pick then C.gold:Lerp(C.ink, 0.78) else C.panelHi, BackgroundTransparency = if g.enabled then 0 else 0.5, LayoutOrder = if pick then 0 else i, ZIndex = Z + 23 }, grid)
+			local b = make("TextButton", { Name = "Gift_" .. g.id, Text = "", AutoButtonColor = g.enabled, BackgroundColor3 = if pick then C.gold:Lerp(C.shade, 0.78) else C.panelHi, BackgroundTransparency = if g.enabled then 0 else 0.5, LayoutOrder = if pick then 0 else i, ZIndex = Z + 23 }, grid)
 			Kit.corner(b, 6)
 			Kit.stroke(b, if pick then C.gold else C.stroke, if pick then 1.5 else 1, 0.1)
 			Kit.label(b, { Text = g.name, FontFace = F.uiBold, TextSize = 13, TextColor3 = if g.enabled then C.text else C.faint, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -124, 0, 18), ZIndex = Z + 24 })

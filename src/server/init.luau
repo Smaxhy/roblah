@@ -952,8 +952,11 @@ function Server.start()
 
 	local handlers = {}
 
-	-- once per calendar day (UTC): a login streak reward
-	local function dailyCheck(data)
+	-- once per calendar day (UTC): a login streak reward. A pack can say what every seventh day in a
+	-- row gives (S.dailyPrize.give(session) -> { name, ... }, already given; server/HunterLive)
+	local dailyPrize: { give: ((any) -> any)? } = {}
+	local function dailyCheck(session)
+		local data = session.profile.Data
 		local today = math.floor(os.time() / 86400)
 		data.daily = data.daily or { lastDay = 0, streak = 0 }
 		if data.daily.lastDay == today then
@@ -964,8 +967,16 @@ function Server.start()
 		local day = (data.daily.streak - 1) % #DAILY_GLOW + 1
 		local glow = DAILY_GLOW[day]
 		data.glow = (data.glow or 0) + glow
-		local unlocked = nil
-		if data.daily.streak >= 7 and not data.cosmetics["hairColor:lamplit"] then
+		local unlocked, prize = nil, nil
+		if dailyPrize.give then
+			if day == #DAILY_GLOW then
+				local ok, got = pcall(dailyPrize.give, session)
+				prize = if ok then got else nil
+				if not ok then
+					warn("[LifeSim] the seventh day's prize failed: " .. tostring(got))
+				end
+			end
+		elseif data.daily.streak >= 7 and not data.cosmetics["hairColor:lamplit"] then
 			data.cosmetics["hairColor:lamplit"] = true
 			unlocked = "Lamplit hair color"
 		end
@@ -973,7 +984,10 @@ function Server.start()
 		local dailyRolls = if data.perks and data.perks.vip then 2 else 1
 		data.rolls = (data.rolls or 0) + dailyRolls
 		local lunacy = Progress.dailyLunacy(data)
-		return { streak = data.daily.streak, day = day, glow = glow, rewards = DAILY_GLOW, unlocked = unlocked, rolls = dailyRolls, lunacy = lunacy }
+		return {
+			streak = data.daily.streak, day = day, glow = glow, rewards = DAILY_GLOW, unlocked = unlocked, rolls = dailyRolls, lunacy = lunacy,
+			prize = prize, prizeDay = if dailyPrize.give then #DAILY_GLOW else nil,
+		}
 	end
 
 	-- what a pack adds to a life as it begins (server/HunterLive: the R6 look the player made),
@@ -1121,7 +1135,9 @@ function Server.start()
 		syncLinks(session)
 		local res = lifeResponse(session, nil)
 		res.info = info
-		res.daily = dailyCheck(data)
+		-- (kept for the whole visit: a slow line can ask twice, and the first answer may be the one that's lost)
+		session.daily = dailyCheck(session) or session.daily
+		res.daily = session.daily
 		res.meta = metaView(data)
 		res.log = if data.life then tail(data.life.log, LOG_TAIL) else {}
 		res.world = WorldEvents.currentFor(data.life)
@@ -2019,6 +2035,7 @@ startHunterRecord(data)
 		noRoom = noRoom,
 		lifeStartHooks = lifeStartHooks,
 		helloHooks = helloHooks,
+		dailyPrize = dailyPrize,
 		responseHooks = responseHooks,
 		filterName = filterName,
 		filterText = throughFilter,

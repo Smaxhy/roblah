@@ -22,6 +22,8 @@
 		played.button(parent, choice, order) -> TextButton?     a button of its own look, or nil
 		played.skips(choice) -> bool   drawn here, not as a button in the list
 		played.said(choice)            it was pressed: shown before the server has answered
+		played.again()                 no answer came: the same things can be pressed again (or nil)
+		played.keys() -> { { btn, press } }   more things a number key presses (or nil)
 		played.stop()                  the card goes, or a choice was made
 ]]
 
@@ -69,7 +71,14 @@ function PlayedCard.face(ctx: any, o: any): any
 	local out = { frame = holder }
 	local who = o.who or {}
 	local view = nil
-	if who.appearance then
+	if o.mark then
+		-- (a thing, not a person)
+		local m = Emblem.make(o.mark, 28, o.color or C.accent, C.text)
+		m.AnchorPoint = Vector2.new(0.5, 0.5)
+		m.Position = UDim2.fromScale(0.5, 0.5)
+		m.Parent = holder
+		Kit.raise(m, (o.zIndex or 3) + 1)
+	elseif who.appearance then
 		view = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", zIndex = o.zIndex or 3, background = C.panel })
 		view.frame.Parent = holder
 	else
@@ -420,11 +429,13 @@ local function mountFirst(ctx: any, o: any, pending: any, out: any)
 		end
 		local b = rowButton(o, parent, choice, order, 70, 8)
 		b:SetAttribute("Place", choice.index)
-		local face = PlayedCard.face(ctx, { parent = b, who = place.who, mood = place.mood, size = UDim2.fromOffset(48, 54), zIndex = z })
+		local face = PlayedCard.face(ctx, { parent = b, who = place.who, mark = place.mark, color = o.color, mood = place.mood, size = UDim2.fromOffset(48, 54), zIndex = z })
 		if Keys.shown() then
-			Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Visible = false, ZIndex = 8, Parent = face.frame })
+			-- (beside the words, not over the face)
+			local badge = new("Frame", { Name = "Badge", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(26, 26), ZIndex = z, Parent = b })
+			Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, ZIndex = z + 1, Parent = badge })
 		end
-		local side = new("Frame", { Name = "Mid", BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = b }, { Kit.list(3) })
+		local side = new("Frame", { Name = "Mid", BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 4), Size = UDim2.new(1, -92, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = b }, { Kit.list(3) })
 		Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = z, Parent = side })
 		if place.line then
 			Kit.text({ Name = "Need", Text = Format.escape(place.line), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = z, Parent = side })
@@ -466,6 +477,12 @@ function PlayedCard.mount(ctx: any, o: any, pending: any): any
 			return nil
 		end,
 	}
+	-- (for the kinds that are files of their own: words that write themselves, and the card as it is now)
+	local at = pending
+	o.write = write
+	o.now = function(): any
+		return at
+	end
 	local mount: any = MOUNT[kind]
 	if not mount then
 		local m = part(if kind == "look" then "PlayedLook" else "PlayedHands")
@@ -477,6 +494,11 @@ function PlayedCard.mount(ctx: any, o: any, pending: any): any
 			-- (it still can be answered: the choices are there as buttons)
 			warn("[PlayedCard] " .. kind .. ": " .. tostring(err))
 		end
+	end
+	local update = out.update
+	out.update = function(p: any)
+		at = p
+		update(p)
 	end
 	return out
 end

@@ -718,6 +718,25 @@ if part(9, "the page, the prices and the end") then
 	local price2 = pack.ways.off(l, "gear")
 	check(#v.last == 1 and has(v.last[1].did, "You let ") and has(v.last[1].came, "It broke.") and v.last[1].tone == "bad" and v.empty == nil, "after one: " .. v.last[1].did .. " " .. v.last[1].came)
 	check(v.lost == F.state(l).lost and v.lost > 0 and v.streets[1].level == 1 and type(v.streets[1].why) == "string", "the numbers are the life's own: " .. v.alive .. " alive, " .. v.lost .. " lost; " .. v.streets[1].name .. " is " .. v.streets[1].word .. " since " .. tostring(v.streets[1].why) .. " broke")
+	-- the News: how the city is, since which Gate; and under its headline, what you did about it
+	local board = HW.view(sim, l)
+	local item = nil
+	for _, x in board.news do
+		item = if x.you then x else item
+	end
+	check(board.streets and board.streets.level >= 1 and board.streets.why == F.gateName(F.state(l).list[1].place), "the News says how the city is: since " .. tostring(board.streets and board.streets.why) .. " broke")
+	check(item and has(item.you, "You let this one go. One of them was ") and has(item.you, F.state(l).list[1].who.f), "and under the headline: " .. tostring(item and item.text) .. " / " .. tostring(item and item.you))
+	do
+		local w = grown(305, 30)
+		gate(w, "hw_raid_C", { outcome = "cleared" })
+		press(w, "Sign the roster")
+		local st, said = F.state(w), nil
+		for _, x in HW.view(sim, w).news do
+			said = x.you or said
+		end
+		local deed = st.list[1]
+		check(deed == nil or (said ~= nil and has(said, "alive because of it") and has(said, deed.who.f)), "and what you stopped: " .. tostring(said))
+	end
 	check(price1 < price0 and price2 < price1 and has(why1, "Prices are up since"), string.format("an uneasy city is dearer (%.2f, was %.2f), chaos more (%.2f): %s", price1, price0, price2, tostring(why1)))
 	local shown = sim:view(l).loops
 	check(shown0 and shown0.choices and shown0.choices.empty and shown and shown.choices and shown.choices.lost == v.lost, "and the life sends it to the page")

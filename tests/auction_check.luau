@@ -764,7 +764,9 @@ local function newServer(opts: any?): any
 	spawnOn(server, function()
 		server.ah = AuctionHouse.new(S, {
 			store = store,
-			city = false, -- (this is the players' ledger: the city's own people are tests/city_market_check)
+			-- (this is the players' ledger: the city's own people are tests/city_market_check. One part
+			-- below has them, where they ask about what a player listed)
+			city = if opts and opts.city then nil else false,
 			now = osTime,
 			clock = osClock,
 			jobId = server.name,
@@ -774,7 +776,7 @@ local function newServer(opts: any?): any
 			end,
 		})
 		local ah = server.ah
-		for name, fn in { mkOpen = ah.open, mkSearch = ah.search, mkSell = ah.sell, mkQuick = ah.quickSell, mkCancel = ah.cancel, mkBuy = ah.buy, mkBid = ah.bid, mkClaim = ah.claimNow } do
+		for name, fn in { mkOpen = ah.open, mkSearch = ah.search, mkSell = ah.sell, mkQuick = ah.quickSell, mkCancel = ah.cancel, mkBuy = ah.buy, mkBid = ah.bid, mkClaim = ah.claimNow, mkAnswer = ah.answer, mkCity = ah.citySale } do
 			S.handlers[name] = fn
 		end
 	end)
@@ -1700,6 +1702,175 @@ Sched.advance(CFG.browseFresh + 1)
 local back = ask(502, "mkSearch", {})
 check(findListing(back, GEARS[311]) ~= nil, "once it's back, the seller's next join puts the listing back in the index")
 
+end
+
+print("\n── somebody of the city asks about what you listed ──")
+do
+	-- (what they pay never touches the ledger: the listing is taken down as by TAKE BACK, and when it
+	-- comes back the sale is one step in the seller's own profile)
+	resetWorld()
+	local H = newServer({ city = true })
+	local ANA, BEN = 701, 702
+	addPlayer(ANA, "Ana", newLifeData(9000, { GEARS[5] }))
+	addPlayer(BEN, "Ben", newLifeData(900000))
+	join(H, ANA)
+	join(H, BEN)
+	Sched.run()
+	local function put(gear: string, mode: string, share: number): (string, number, number)
+		table.insert(lifeOf(ANA).stash, gear)
+		Sched.advance(3)
+		local before = lifeOf(ANA).money
+		local price = math.max(1, math.floor(Forge.worth(gear) * share))
+		local r = ask(ANA, "mkSell", { item = { kind = "weapon", gear = gear }, mode = mode, price = price, hours = 24 })
+		check(r.ok, "(listed: " .. gear .. ")", r.error)
+		return r.listing, before - lifeOf(ANA).money, price
+	end
+	-- the offer on a listing, once somebody asks
+	local function offerOn(id: string, most: number): (any, number, any)
+		local waited = 0
+		while true do
+			Sched.advance(2)
+			local res = ask(ANA, "mkOpen", {})
+			for _, r in (res.market and res.market.myListings) or {} do
+				if r.id == id and r.ask then
+					return r.ask, waited, res
+				end
+			end
+			if waited >= most then
+				return nil, waited, res
+			end
+			passTime(30)
+			waited += 30
+		end
+	end
+	local g1 = GEARS[121]
+	local id1, dep1, price1 = put(g1, "fixed", 1)
+	local m1 = lifeOf(ANA).money
+	pushes[ANA] = {}
+	local o1, w1, r1 = offerOn(id1, 900)
+	local ceil1 = H.ah.city.ceil({ k = "w", g = g1 })
+	check(o1 ~= nil, "within a quarter of an hour somebody asks about it (" .. w1 .. " s)")
+	if o1 then
+		local _, net = Forge.marketCut(o1.a)
+		check(o1.a >= 1 and o1.a <= ceil1 and o1.a <= price1 and o1.gets == net + dep1 and type(o1.look) == "table" and #o1.name > 2 and #o1.line > 5 and r1.market.asks == 1, "with a face, a reason and a price: never over the most they pay; what you'd get is said, the deposit too", string.format("%d of %d, gets %s", o1.a, ceil1, tostring(o1.gets)))
+		local told = 0
+		for _, p in pushes[ANA] do
+			told += if type(p.toast) == "string" and string.find(p.toast, " offers ", 1, true) then 1 else 0
+		end
+		check(told == 1, "one notice for it", told)
+		-- somebody else can't answer for you
+		Sched.advance(3)
+		check(ask(BEN, "mkAnswer", { id = id1, yes = true }).ok == false and listingRecord(id1).st == "listed", "nobody else can answer for you")
+		-- no thanks: it stays up, and nothing moved
+		Sched.advance(3)
+		local no = ask(ANA, "mkAnswer", { id = id1, yes = false })
+		check(no.ok and listingRecord(id1).st == "listed" and lifeOf(ANA).money == m1 and offerOn(id1, 0) == nil, "NO THANKS: they go, the listing stays", no.error)
+		-- and later somebody else asks: SELL
+		local o2, w2 = offerOn(id1, 4000)
+		check(o2 ~= nil, "somebody else asks later (" .. w2 .. " s)")
+		Sched.advance(3)
+		local yes = ask(ANA, "mkAnswer", { id = id1, yes = true })
+		check(yes.ok and yes.sold == id1 and not owns(ANA, g1) and lifeOf(ANA).money == m1 + o2.gets, "SELL: it's theirs, and the price less the fee, and your deposit, is yours at once", string.format("%s %d + %d = %d", tostring(yes.error), m1, o2.gets, lifeOf(ANA).money))
+		check(next(dataOf(ANA).auction.out) == nil and listingRecord(id1).st == "settled" and listingRecord(id1).price == nil, "the listing is off every server, and the ledger never saw a sale")
+		local h = yes.market.history[1]
+		check(h.why == "sold" and h.by and h.by.name == o2.name and type(h.by.look) == "table", "the history says who has it")
+		Sched.advance(3)
+		check(ask(ANA, "mkAnswer", { id = id1, yes = true }).ok == false and lifeOf(ANA).money == m1 + o2.gets, "pressed twice: paid once")
+	end
+	-- taken back by hand while somebody asks: it comes back to you, not to them
+	local g2 = GEARS[123]
+	local id2 = put(g2, "fixed", 1.2)
+	offerOn(id2, 4000)
+	local m2 = lifeOf(ANA).money
+	Sched.advance(3)
+	check(ask(ANA, "mkCancel", { id = id2 }).ok and owns(ANA, g2) and lifeOf(ANA).money == m2, "TAKE BACK is still TAKE BACK, whoever asked")
+	-- an auction, and a player on another server bids while you say SELL
+	local g3 = GEARS[126]
+	local id3 = put(g3, "auction", 0.3)
+	local o3 = offerOn(id3, 4000)
+	local H2 = newServer({ city = true })
+	leave(BEN)
+	Sched.run()
+	join(H2, BEN)
+	Sched.run()
+	Sched.advance(3)
+	local m3 = lifeOf(ANA).money
+	local bid = ask(BEN, "mkBid", { id = id3, amount = Ledger.minBid(listingRecord(id3)) })
+	Sched.advance(3)
+	local late = ask(ANA, "mkAnswer", { id = id3, yes = true })
+	check(o3 ~= nil and bid.ok and not late.ok and listingRecord(id3).st == "listed" and lifeOf(ANA).money == m3 and not owns(ANA, g3), "a player's bid comes first: it stays up", tostring(late.error))
+	passTime(25 * 3600)
+	stepAll(3)
+	check(owns(BEN, g3) and listingRecord(id3).st == "settled", "and goes to that player at the end")
+	-- its time runs out while somebody stands there with the price you asked
+	local g4 = GEARS[129]
+	local id4, dep4, price4 = put(g4, "fixed", 0.7)
+	local m4 = lifeOf(ANA).money
+	passTime(23.9 * 3600)
+	dataOf(ANA).auction.city.asks[id4] = { n = 1, nx = osTime() + 9e5, w = "f:mansu", a = price4, ask = price4, s = 1, e = osTime() + 3000 }
+	passTime(1200)
+	stepAll(3)
+	local _, net4 = Forge.marketCut(price4)
+	check(not owns(ANA, g4) and lifeOf(ANA).money == m4 + net4 + dep4 and next(dataOf(ANA).auction.out) == nil, "unsold at the end, and somebody stands there with your price: sold to them", string.format("%d + %d + %d = %d", m4, net4, dep4, lifeOf(ANA).money))
+	-- the server dies in the middle, at every step of it: the weapon is sold or it is back, never both
+	-- and never neither
+	local lost, n = nil, 0
+	local home = H
+	local function dieAt(server: any, keyPrefix: string, phase: string, nth: number?)
+		local count = 0
+		World.hook = function(srv: any, key: string, ph: string): string?
+			if srv == server and ph == phase and string.sub(key, 1, #keyPrefix) == keyPrefix then
+				count += 1
+				if count >= (nth or 1) then
+					World.hook = nil
+					return "crash"
+				end
+			end
+			return nil
+		end
+	end
+	for i, at in { { "L_", "before" }, { "L_", "after" }, { "U_", "before" }, { "U_", "after" }, { "L_", "after", 2 }, { "U_", "after", 2 } } :: { any } do
+		local g = GEARS[140 + i * 2]
+		local id = put(g, "fixed", 1)
+		local offer = offerOn(id, 5000)
+		if not offer then
+			continue
+		end
+		n += 1
+		-- (what's been done so far is saved, as it is every few minutes)
+		players[ANA].session.profile:Save()
+		Sched.run()
+		Sched.advance(3)
+		local before = lifeOf(ANA).money
+		dieAt(home, at[1], at[2], at[3])
+		request(ANA, "mkAnswer", { id = id, yes = true })
+		Sched.run()
+		World.hook = nil
+		if home.alive then
+			crashServer(home) -- (it was past that step already)
+		end
+		home = newServer({ city = true })
+		passTime(10)
+		join(home, ANA)
+		Sched.run()
+		passTime(60)
+		stepAll(3)
+		-- (a listing whose taking down never went in is still up: then it comes back by hand)
+		if dataOf(ANA).auction.out[id] then
+			Sched.advance(3)
+			ask(ANA, "mkCancel", { id = id })
+			stepAll(2)
+		end
+		local has = owns(ANA, g)
+		local paid = lifeOf(ANA).money - before
+		if has and paid ~= 0 then
+			lost = lost or string.format("%s %s: it's back and %d was paid", at[1], at[2], paid)
+		elseif not has and paid ~= offer.gets then
+			lost = lost or string.format("%s %s: it's gone and %d was paid, not %d", at[1], at[2], paid, offer.gets)
+		end
+	end
+	check(n >= 5 and lost == nil, "the server dies at any step of it (" .. n .. " ways): sold and paid, or back with you", lost)
+	check(#errors == 0, "no handler failed", errors[1])
 end
 
 print("\n── the stand on Market Street ──")

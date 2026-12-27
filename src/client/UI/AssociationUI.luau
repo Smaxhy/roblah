@@ -72,7 +72,6 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 	end
 	local view: any = first
 	local board: any = nil
-	local boardFailed = false
 	local tab = firstTab or "standing"
 	local part = "jobs" -- (the JOBS tab: jobs, exams, sponsors)
 	local grade: any = nil -- (the EXCHANGE: one grade at a time, or "mine")
@@ -94,6 +93,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		local res = call("hqDo", payload)
 		if res and res.assoc then
 			view = res.assoc
+			Kit.keep("association", view)
 		end
 		say(res)
 		if not (refresh and refresh()) then
@@ -105,7 +105,6 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		if res and res.workBoard then
 			board = res.workBoard
 		end
-		boardFailed = board == nil
 		say(res)
 		render()
 	end
@@ -387,15 +386,18 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 	}
 	local function jobs()
 		if not board then
-			if boardFailed then
-				Kit.again(body, "The missions board didn't load.", 90, function()
-					boardFailed = false
-					render()
-					task.spawn(work, { op = "view" })
-				end)
-			else
-				note("Loading the missions board...")
-			end
+			Kit.ask({ parent = body, order = nextOrder(), key = "association/jobs", shape = "cards", count = 4, closed = function()
+				return tab ~= "jobs" or board ~= nil
+			end, ask = function(): (any, any)
+				local res, why = Kit.good(call("hwWork", { op = "view" }))
+				return res and res.workBoard, why
+			end, show = function(b, old)
+				board = b
+				render()
+				if old then
+					board = nil -- (from before: the newest is on its way)
+				end
+			end })
 			return
 		end
 		if board.ok == false or not view.licensed then
@@ -502,40 +504,27 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		m.sub.Text = string.format('%s  ·  %s%s<font color="#%s"><b>%s</b></font>', view.branch and view.branch.name or "", view.tier or "", if wide then "  ·  " else "\n", C.money:ToHex(), cash(view.money))
 	end
 
-	-- the first look: words at once, then the desk, or a button to ask once more
-	local failed = false
-	local function firstLook()
-		failed = false
+	-- (UI/Kit ask: soft shapes while it comes, a line when it is slow, TRY AGAIN when it doesn't)
+	local asking = Kit.ask({ parent = body, key = "association", shape = "cards", count = 6, go = false, closed = function()
+		return not body.Parent
+	end, ask = function(): (any, any)
+		local res, why = Kit.good(call("hqView", nil))
+		return res and res.assoc, why
+	end, show = function(v)
+		view = v
 		render()
-		task.spawn(function()
-			local ok, res = pcall(call, "hqView", nil)
-			res = if ok and type(res) == "table" then res else nil
-			if res and res.assoc then
-				view = res.assoc
-			end
-			failed = view == nil
-			say(if res and not res.ok then res else nil)
-			if body.Parent then
-				render()
-			end
-		end)
-	end
+	end })
 	render = function()
 		refresh = nil
+		if not view then
+			return -- (what is coming stands there)
+		end
 		for _, ch in body:GetChildren() do
 			if ch:IsA("GuiObject") then
 				ch:Destroy()
 			end
 		end
 		orderN = 0
-		if not view then
-			if failed then
-				Kit.again(body, "The Association didn't answer.", 1, firstLook)
-			else
-				note("Asking the Association...")
-			end
-			return
-		end
 		m.say()
 		if message then
 			note(message.text, if message.good then C.good else C.crimsonHi)
@@ -558,20 +547,14 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 	for _, t in { { "standing", "STANDING" }, { "desk", "DESK" }, { "exchange", "EXCHANGE" }, { "quests", "QUESTS" }, { "jobs", "JOBS" } } do
 		m.tab(t[1], t[2], function()
 			tab = t[1]
-			if tab == "jobs" and not board then
-				task.spawn(work, { op = "view" })
-			end
 			render()
 		end)
 	end
 	m.setTab(tab)
 	if first then
-		render()
+		asking.set(first)
 	else
-		firstLook()
-	end
-	if tab == "jobs" then
-		task.spawn(work, { op = "view" })
+		asking.go()
 	end
 	return {
 		tab = function(id: string)

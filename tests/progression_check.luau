@@ -224,9 +224,16 @@ do
 	end
 	local vv = volley and P.evolved(volley)
 	check(vv ~= nil and vv.count >= volley.count + 2, "an awakened volley looses more", volley and volley.id)
-	local stunner = Abilities.byId.slam
-	local sv = P.evolved(stunner)
-	check(sv.stun > stunner.stun and (sv.radius or 0) > (stunner.radius or 0), "an awakened stun holds longer and reaches further")
+	-- (the first move that stuns all round it: which one that is changes as moves are remade)
+	local stunner = nil
+	for _, ab in Abilities.list do
+		if ab.stun and ab.radius then
+			stunner = ab
+			break
+		end
+	end
+	local sv = stunner and P.evolved(stunner)
+	check(sv ~= nil and (sv.stun or 0) > stunner.stun and (sv.radius or 0) > stunner.radius, "an awakened stun holds longer and reaches further", stunner and stunner.id)
 	check(#Abilities.AWAKENED.fire.core == 3 and Abilities.colorOf("fire", "core", true)[1] ~= Abilities.colorOf("fire", "core")[1], "its colours are its awakened palette's")
 	local named, unique = 0, {}
 	local dupes = 0

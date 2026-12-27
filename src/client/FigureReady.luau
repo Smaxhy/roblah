@@ -9,6 +9,9 @@
 		                                            whose model is still to come is whole as parts)
 		FigureReady.ready(model) -> boolean         all of them (or this device can't: then it's as
 		                                            whole as it will ever be)
+		FigureReady.standing(model) -> boolean      ready, or whole in Roblox's own parts while its meshes are
+		                                            on their way: nothing of it is missing, it is only
+		                                            simpler (they change places in one go when they're there)
 		FigureReady.wait(model, max) -> boolean     yields until it's ready, at most `max` seconds
 		FigureReady.plain(model) -> Model?          the same figure standing still, in Roblox's own parts
 		                                            (Hunter/GarbWedges; or six plain limbs in its
@@ -57,11 +60,13 @@ function FigureReady.count(model: Instance, dressed: boolean?): (number, number)
 	local coming = Lib and Lib.coming
 	-- (nobody is building any: a weapon stays the parts it is)
 	local arms = Kit and Kit.arms and Kit.arms() and state ~= "idle" and state ~= "failed" and state ~= "none"
-	-- (no mesh is ever made here: it's whole once its clothes stand there in Roblox's own parts,
-	-- Hunter/GarbWedges)
+	-- (no mesh is ever made here, or there's no room for all of its: it's whole once its clothes stand
+	-- there in Roblox's own parts, Hunter/GarbWedges)
+	local fig = Garb and Garb.figs and Garb.figs[model]
 	if Garb and Garb.failed == true then
-		local fig = Garb.figs and Garb.figs[model]
 		garbOff = model:FindFirstChild("GarbWedges") ~= nil or fig ~= nil and fig.shown ~= nil
+	elseif fig and fig.spent then
+		garbOff = model:FindFirstChild("GarbWedges") ~= nil
 	end
 	local done, total = 0, 0
 	-- (further off, or on a small device, the clothes are one simple mesh a limb: that's whole too)
@@ -105,6 +110,12 @@ end
 function FigureReady.ready(model: Instance): boolean
 	local ok, done, total = pcall(FigureReady.count, model)
 	return not ok or done >= total
+end
+
+function FigureReady.standing(model: Instance): boolean
+	-- (Hunter/GarbWedges: all it wears, its hair and its face, in a few dozen parts)
+	local box = model:FindFirstChild("GarbWedges")
+	return (box ~= nil and #box:GetChildren() > 0) or FigureReady.ready(model)
 end
 
 function FigureReady.wait(model: Instance, max: number): boolean

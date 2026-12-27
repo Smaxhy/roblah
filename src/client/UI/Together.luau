@@ -56,7 +56,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 	end
 
 	local busy = false
-	local paint
+	local paint, asking
 	local picked: { [string]: boolean } = {}
 	local money = 0
 	local function act(name: string, payload: any?)
@@ -64,17 +64,17 @@ function Together.open(parent: Instance, call: any, toast: any)
 			return nil
 		end
 		busy = true
-		local d = call(name, payload or {})
+		local d, why = Kit.good(call(name, payload or {}))
 		busy = false
 		if not panel.Parent then
 			return nil
 		end
-		if not d or d.ok == false then
-			toast(d and d.error or "Try again.")
+		if not d then
+			toast(why or "That didn't go through. Try again.")
 		elseif d.toast then
 			toast(d.toast)
 		end
-		paint()
+		asking.go()
 		return d
 	end
 
@@ -88,18 +88,17 @@ function Together.open(parent: Instance, call: any, toast: any)
 		return tile
 	end
 
-	paint = function()
-		local spot, tr, party = call("spotState", {}), call("tradeState", {}), call("partyList", {})
-		if not panel.Parent then
-			return
-		end
+	-- (what the page shows now: a weapon picked for a trade draws it again without asking)
+	paint = function(d: any)
+		local spot, tr, party = d.spot, d.tr, d.party
+		local at0 = list.CanvasPosition
 		w.clear()
-		if not spot and not tr and not party then
-			w.guard.fail()
-			return
-		end
-		spot, tr, party = spot or {}, tr or {}, party or {}
 		order = 0
+		task.defer(function()
+			if panel.Parent and asking.data == d then
+				list.CanvasPosition = at0 -- (the page stays where it was)
+			end
+		end)
 
 		-- WHOEVER WAITS FOR YOU
 		local rival = spot.rival
@@ -160,7 +159,7 @@ function Together.open(parent: Instance, call: any, toast: any)
 					local on = picked[weapon.gear] == true
 					thing(shelf, weapon.gear, 60, { on = on, order = i, name = "Pick_" .. i, press = function()
 						picked[weapon.gear] = not on
-						paint()
+						paint(asking.data)
 					end })
 				end
 			end
@@ -242,8 +241,28 @@ function Together.open(parent: Instance, call: any, toast: any)
 			Kit.empty(list, "The players on this server go here: trade, or fill your party.", at(), "invite")
 		end
 	end
-	current = { panel = panel, paint = paint }
-	paint()
+	-- (three questions, one after the other: the server takes one at a time. A "no" to one of them is
+	-- told, with TRY AGAIN: it used to read as "nobody is here")
+	asking = Kit.ask({
+		parent = list, shape = "rows", count = 6, go = false,
+		closed = function()
+			return not panel.Parent
+		end,
+		ask = function()
+			local out = {}
+			for key, name in { spot = "spotState", tr = "tradeState", party = "partyList" } do
+				local res, why = Kit.good(call(name, {}))
+				if not res then
+					return nil, why
+				end
+				out[key] = res
+			end
+			return out
+		end,
+		show = paint,
+	})
+	current = { panel = panel, paint = asking.go }
+	asking.go()
 end
 
 function Together.onPush(_parent: Instance, _call: any, payload: any, _toast: any)

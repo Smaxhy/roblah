@@ -2139,7 +2139,7 @@ function App.start()
 
 	-- the News page: what you missed first, then the country's news (UI/HunterBoard)
 	function actions.openNews()
-		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })
+		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil, choices = if state.life then actions.openChoices else nil })
 	end
 	-- HOW TO PLAY: six short cards (UI/HowTo); another pack has only its guidebook
 	function actions.openHowTo()
@@ -3843,7 +3843,8 @@ function App.start()
 				f.window = top and top.name
 				local l = state.life
 				f.life = if l and l.alive then { age = l.age, licensed = l.hw ~= nil and l.hw.licensed == true and l.hw.rank ~= nil } else nil
-				f.busy = f.busy or (not city and (currentScreen ~= "hud" or not hud.root.Visible or state.cinema or state.applying or state.busy or closeEvent ~= nil or (side.drawer and side.drawer.isOpen) == true))
+				-- (the tour points at one thing at a time: no tip beside it)
+				f.busy = f.busy or tutorialGui:FindFirstChild("Tutorial") ~= nil or (not city and (currentScreen ~= "hud" or not hud.root.Visible or state.cinema or state.applying or state.busy or closeEvent ~= nil or (side.drawer and side.drawer.isOpen) == true))
 				return f
 			end,
 		})
@@ -4661,6 +4662,20 @@ end
 	if hello.daily and not useTitle then
 		task.delay(1.5, function()
 			Celebrate.daily(ctx, modalColumn, hello.daily)
+		end)
+	elseif hello.daily and state.meta and state.meta.flags and state.meta.flags.seenIntro then
+		-- (a title first, BitLeveling: after PLAY, when the life screen has been clear for a moment. A
+		-- first visit has enough to take in: theirs starts tomorrow)
+		task.spawn(function()
+			local clear = 0
+			for _ = 1, 3600 do
+				task.wait(0.5)
+				clear = if screenClear() and state.life ~= nil and state.life.alive and hud.root.Visible and Layers.top() == nil then clear + 1 else 0
+				if clear == 3 then
+					Celebrate.daily(ctx, modalColumn, hello.daily)
+					return
+				end
+			end
 		end)
 	end
 

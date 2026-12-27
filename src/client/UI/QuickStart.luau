@@ -461,7 +461,7 @@ function QuickStart.new(ctx, parent: Instance)
 	local function buildStage()
 		clear(stage)
 		local mode = modeOf(ctx, modeId)
-		local glowColor = if mode and mode.color then Theme.rgb(mode.color) else C.accent
+		local glowColor = if Theme.flags.graphite then C.accent elseif mode and mode.color then Theme.rgb(mode.color) else C.accent
 		-- a pool of light under the figure, and a soft beam from above
 		new("Frame", {
 			BackgroundColor3 = glowColor,
@@ -474,17 +474,21 @@ function QuickStart.new(ctx, parent: Instance)
 		}, {
 			new("UIGradient", { Rotation = 270, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
-		new("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.93,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.new(0.5, 0, 1, 0),
-			Parent = stage,
-		}, {
-			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.8, 1), NumberSequenceKeypoint.new(1, 1) }) }),
-		})
+		-- (the beam in seven widths, one over the other: one alone has two hard edges)
+		for i = 1, 7 do
+			new("Frame", {
+				Name = "Beam",
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0.988,
+				BorderSizePixel = 0,
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0),
+				Size = UDim2.fromScale(0.16 + i * 0.09, 1),
+				Parent = stage,
+			}, {
+				new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 1), NumberSequenceKeypoint.new(1, 1) }) }),
+			})
+		end
 		local holder = new("Frame", { Name = "Figure", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -44), Parent = stage })
 		figureScale = new("UIScale", { Parent = holder })
 		figure = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", spin = true, chart = true, background = C.panelLo })

@@ -32,6 +32,7 @@ local CASES: { any } = {
 	{ "slow_pc", device = "pc1366", frame = 1 / 12, work = 0.0006, what = "somebody new, on a slow computer" },
 	{ "slow_phone", device = "phone", frame = 1 / 12, work = 0.0012, life = true, what = "somebody with a life, on a slow phone" },
 	{ "no_meshes", device = "phone", env = { MESHES = "refused" }, what = "no mesh may be made here" },
+	{ "few_meshes", device = "phone", env = { MESH_ROOM = "40" }, what = "a phone with room for forty meshes" },
 	{ "late_models", device = "pc1366", env = { MODELS = "asked" }, what = "the models' data comes when it is asked for" },
 	{ "lost_models", device = "pc1366", env = { MODELS = "lost" }, what = "the models' data never comes" },
 	{ "skip_new", device = "pc1366", skips = { 0, 0.3, 1, 2.5, 5, 9, 14, 20, 26, 31, 35.5 }, what = "SKIP at every moment of the whole film" },
@@ -42,7 +43,8 @@ if not args.case then
 	local bad = {}
 	for _, c in CASES do
 		print("\n── " .. c[1] .. ": " .. c.what)
-		local env = { RIG_REAL = "1" }
+		-- (a device makes meshes, unless the case says otherwise)
+		local env = { RIG_REAL = "1", MESHES = "made" }
 		for k, v in c.env or {} do
 			env[k] = v
 		end
@@ -63,7 +65,7 @@ for _, c in CASES do
 	case = if c[1] == args.case then c else case
 end
 assert(case, "no such case: " .. tostring(args.case))
-process.env.RIG_REAL = "1"
+process.env.RIG_REAL, process.env.MESHES = "1", "made"
 for k, v in case.env or {} do
 	process.env[k] = v
 end
@@ -143,9 +145,11 @@ local function look(): Look
 			end
 		end
 	end
+	-- (the film is what is behind its screen, while its people and places are in the world: after them the
+	-- same screen shows its closing words, or nothing)
 	local g = h.realPlayerGui:FindFirstChild("OpeningCutsceneGui")
 	local fade = g and g:FindFirstChild("Fade")
-	out.film = fade ~= nil and fade.BackgroundTransparency > 0.3 and coverAt == nil
+	out.film = fade ~= nil and fade.BackgroundTransparency > 0.3 and coverAt == nil and h.service("Workspace"):FindFirstChild("OpeningCutscene") ~= nil
 	return out
 end
 -- (something to look at: words, a picture, a drawing of many shapes, or the film)
@@ -158,7 +162,8 @@ local LIMBS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg
 local function people(root: any): { any }
 	local out = {}
 	for _, m in root:GetDescendants() do
-		if m:IsA("Model") and m:GetAttribute("Actor") and m:FindFirstChild("Torso") and m:FindFirstChild("Head") then
+		-- (a monster has limbs of its own kind)
+		if m:IsA("Model") and m:GetAttribute("Actor") and m:GetAttribute("Gait") == nil and m:FindFirstChild("Torso") and m:FindFirstChild("Head") then
 			table.insert(out, m)
 		end
 	end
@@ -173,6 +178,23 @@ local function lacks(m: any): string?
 	return nil
 end
 
+-- (which pieces of somebody aren't there yet: said when the test fails)
+local function undressed(m: any): string
+	local out = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and not d:GetAttribute("GarbLaid") and d:GetAttribute("KitRole") == nil then
+			if d:GetAttribute("GarbMesh") ~= nil then
+				if not d:GetAttribute("GarbDressed") then
+					table.insert(out, "garb " .. d.Name)
+				end
+			elseif not d:GetAttribute("Dressed") and not d:GetAttribute("KitWeapon") and d.Transparency < 0.95 then
+				table.insert(out, d.Name)
+			end
+		end
+	end
+	return table.concat(out, " ", 1, math.min(#out, 12))
+end
+
 local App: any, Boot: any, Ready: any, Sky: any
 local held: any = nil
 local function menuUp(): boolean
@@ -184,6 +206,15 @@ end
 local ws: any = nil
 local function filmFolder(): any
 	return ws:FindFirstChild("OpeningCutscene") or ws:FindFirstChild("OpeningWings")
+end
+
+local function list(t: { [string]: any }): string
+	local out = {}
+	for k in t do
+		table.insert(out, k)
+	end
+	table.sort(out)
+	return table.concat(out, "; ", 1, math.min(#out, 6))
 end
 
 -- one start, watched: skipAt = seconds into the film. -> what was seen
@@ -240,8 +271,9 @@ local function run(name: string, pref: string, skipAt: number?): any
 				if not known[m] then
 					known[m] = true
 					local ok, d, t = pcall(Ready.count, m)
-					if ok and d < t then
-						r.halves[string.format("%s %d of %d", m.Name, d, t)] = true
+					-- (in Roblox's own parts it is whole too, only simpler)
+					if ok and d < t and not Ready.standing(m) then
+						r.halves[string.format("%s %d of %d (%s)", m.Name, d, t, undressed(m))] = true
 					end
 				end
 			end
@@ -276,6 +308,11 @@ local function run(name: string, pref: string, skipAt: number?): any
 		if r.pressed and not r.gone and not filmFolder() then
 			r.gone = h.now() - r.pressed
 		end
+		if args["until"] and r.filmAt and h.now() - r.filmAt > (tonumber(args["until"]) :: number) then
+			print("    stopped: " .. list(r.halves) .. " | " .. list(r.limbs))
+			r.stopped = true
+			break
+		end
 		if menuUp() and not up("BitLevelingLoading") and not up("OpeningCutsceneGui") and not up("BitLevelingRescue") then
 			r.menu = h.now() - r.t0
 			break
@@ -283,19 +320,15 @@ local function run(name: string, pref: string, skipAt: number?): any
 		h.wait(0.1)
 	end
 	h.wait(1)
+	-- (what the game says on purpose where no mesh may be made, or not all of them, isn't an error)
 	r.after = {}
 	for i = warned0 + 1, #h.errors do
-		table.insert(r.after, h.errors[i])
+		local e = tostring(h.errors[i])
+		if not string.find(e, "kit: ", 1, true) and not string.find(e, "isn't allowed here", 1, true) then
+			table.insert(r.after, e)
+		end
 	end
 	return r
-end
-local function list(t: { [string]: any }): string
-	local out = {}
-	for k in t do
-		table.insert(out, k)
-	end
-	table.sort(out)
-	return table.concat(out, "; ", 1, math.min(#out, 6))
 end
 local function leftOver(): { string }
 	local out = {}
@@ -369,6 +402,7 @@ local function driver()
 	h.require(h.clientRoot.HunterLive).start = function() end
 	if case.life then
 		h.call("hello")
+		h.call("openingDone", { openingFinished = true })
 		local made = h.call("newLife", { difficulty = "normal" })
 		check(made and made.ok ~= false and h.serverLife() ~= nil, "a life was lived here before", made and made.error)
 	end
@@ -389,6 +423,10 @@ local function driver()
 	end
 
 	local r = run(case[1], if case.life then "short" else "full")
+	if r.stopped then
+		finished = true
+		return
+	end
 	judge(r, "")
 	-- the title: its own figure, whole, and every button that should be there
 	h.ctx = App.ctx
@@ -438,14 +476,26 @@ local function driver()
 	end, 6)
 	check(made ~= nil and made < 2.5, string.format("the creator %.1f s after the press", made or -1))
 	h.wait(1.5)
-	local figures, whole = 0, true
+	local figures, whole = 0, nil :: string?
 	for _, m in h.realPlayerGui:GetDescendants() do
-		if m:IsA("Model") and m:FindFirstChild("Head") and m:FindFirstChild("Torso") and m.Torso.CFrame.Y > -100 then
+		if m:IsA("Model") and m.Name == "PlainBody" and not m:FindFirstChild("Torso") then
+			-- (the same figure in Roblox's own parts, client/FigureReady: something of it on every limb)
 			figures += 1
-			whole = whole and lacks(m) == nil
+			local on: { [string]: boolean } = {}
+			for _, d in m:GetChildren() do
+				if d:IsA("BasePart") and d.Transparency < 0.9 then
+					on[d:GetAttribute("Limb") or d.Name] = true
+				end
+			end
+			for _, l in LIMBS do
+				whole = whole or if on[l] then nil else "the plain one has nothing on its " .. l
+			end
+		elseif m:IsA("Model") and m:FindFirstChild("Head") and m:FindFirstChild("Torso") and m.Torso.CFrame.Y > -100 then
+			figures += 1
+			whole = whole or lacks(m)
 		end
 	end
-	check(figures > 0 and whole, string.format("your figure stands in it with six limbs (%d)", figures))
+	check(figures > 0 and whole == nil, string.format("your figure stands in it with six limbs (%d)", figures), whole or "nobody stands there")
 	for _, w in { { "family", "FamilySpin", 9 }, { "talent", "TalentSpin", 11 } } do
 		h.press("Tab_" .. w[1])
 		h.wait(0.5)
