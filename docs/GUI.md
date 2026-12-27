@@ -245,6 +245,12 @@ The year's story is the page. Everything else is one line, or one tap away.
 - **The next goal** is one line over the year, with its reward.
 - **Two buttons**: the year (the big one, in the accent) and the way into the city, with what waits
   there under it.
+- **A card that matters** (`special` on its event, `client/UI/SpecialCard.luau`) is another kind of card:
+  a small roof on its top edge with a crest and one word (YOUR STORY, TURNING POINT, FAMILY, FAREWELL,
+  ONCE IN A LIFE, THE CROWN), a second line round it with a light that goes round on it and a glow that
+  breathes slowly, its own way in (the light opens first, then the card) and its own sound. A colour a
+  kind, from `Theme.tint`: blue, orange, green, silver, gold, violet. All of it stands outside the card,
+  so it never lies on a word or a choice; a farewell is pale and slow. `tests/special_card_check`.
 - **A card to decide** covers the year until you answer: the picture, the title, what happened, then
   up to four rows with what each may give and its odds.
 

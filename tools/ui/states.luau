@@ -101,6 +101,76 @@ function States.together(h, trading: boolean)
 	h.wait(0.5)
 end
 
+-- A CARD THAT MATTERS (UI/SpecialCard), one of each kind, in the column the app's own cards stand in.
+-- The words are real cards' words; the answers go nowhere.
+local function plain(index: number, label: string, gains: any?): any
+	return { index = index, label = label, enabled = true, gains = gains }
+end
+local function risk(index: number, label: string, stat: string, name: string, odds: number, win: any, lose: any): any
+	return { index = index, label = label, enabled = true, stakes = { win = win, lose = lose }, clash = { stat = stat, statName = name, odds = odds, foe = { name = "", coins = 2, base = 4, coinPower = 3 }, player = { coins = 2, base = 4, coinPower = 3 } } }
+end
+local function up(key: string, n: number): any
+	return { key = key, value = n, min = n, max = n }
+end
+States.SPECIAL = {
+	story = {
+		id = "shot_story", special = "story", art = "rooftop", thread = "life",
+		title = "The Light Over the River", text = "Every Gate in the city hums the same note tonight. You are the only one on the bridge who looks up, and something behind the light looks back.",
+		choices = { plain(1, "Keep looking", { up("willpower", 2) }), plain(2, "Get the people off the bridge", { up("charisma", 2) }), plain(3, "Write down the note") },
+	},
+	turn = {
+		id = "shot_turn", special = "turn", art = "street", thread = "work",
+		title = "Two Letters", text = "The guild wants you by Monday. The school your brother goes to wants somebody to teach the Gate drill, for a quarter of the pay. You can only answer one.",
+		choices = { plain(1, "Join the guild", { up("strength", 2) }), plain(2, "Teach the drill", { up("charisma", 2) }), risk(3, "Ask both to wait", "charisma", "Charisma", 0.46, { up("charisma", 1) }, { up("willpower", -1) }) },
+	},
+	family = {
+		id = "shot_family", special = "family", art = "home", thread = "people",
+		title = "The Long Table", text = "For the first time in nine years everybody is home at once. Your grandmother counts the plates twice, because she can't believe it.",
+		choices = { plain(1, "Tell the old story", { up("charisma", 1) }), plain(2, "Wash up with your father", { up("willpower", 1) }) },
+	},
+	loss = {
+		id = "shot_loss", special = "loss", art = "apartment", thread = "people",
+		title = "The Empty Chair", text = "The kettle still stands where he left it. The street comes by all afternoon with food nobody eats, and every one of them has a story about him that you never heard.",
+		choices = { plain(1, "Listen to every story", { up("willpower", 2) }), plain(2, "Go for a long walk") },
+	},
+	wonder = {
+		id = "shot_wonder", special = "wonder", rare = true, art = "gate", thread = "life",
+		title = "The Door That Opened Outward", text = "This Gate has no monsters in it. There is a garden, a table laid for two, and an old Hunter who has been waiting forty years for somebody to win at chess.",
+		choices = { plain(1, "Sit down and play", { up("intelligence", 3) }), plain(2, "Ask how to get out", { up("agility", 1) }), plain(3, "Bow, and leave the garden alone") },
+	},
+	crown = {
+		id = "aw_wake_B", special = "crown", art = "assoc_plaza", thread = "self",
+		title = "The Orb Turns Violet", text = "The hall goes quiet. The woman at the desk puts down her pen and looks at you for the first time. B-rank.",
+		choices = { plain(1, "Hold your head up", { up("charisma", 1) }), plain(2, "Look for your family in the crowd", { up("willpower", 2) }) },
+	},
+	gate = {
+		id = "hw_break_C_h", special = "turn", tone = "danger", art = "gate_street",
+		title = "The school is on the other side", text = "The break has cut the street in two. The school bell is ringing, and it isn't time for the bell.",
+		choices = { { index = 1, label = "Go through the break", enabled = true, go = true, stages = { "halls", "boss" }, stakes = { win = { up("strength", 3) }, lose = { up("vitality", -20) } }, clash = { fight = true, stat = "strength", statName = "Strength", odds = 0.5, threat = { level = 4, word = "Deadly" }, foe = { name = "Hollow Wolves", coins = 2, base = 4, coinPower = 3 }, player = { coins = 2, base = 4, coinPower = 3 } } }, plain(2, "Go round, over the roofs", { up("agility", 1) }), plain(3, "Wait for the guild") },
+	},
+}
+function States.special(h, kind: string)
+	if not h.ctx then
+		h.startApp()
+	end
+	h.clearPending()
+	local column = h.realPlayerGui:FindFirstChild("LifeSimModal"):FindFirstChildWhichIsA("Frame")
+	States.specialClose = h.ui("EventCard").show(h.ctx, h.wrap(column), States.SPECIAL[kind], function() end)
+	h.waitFor(function()
+		return not h.has("SpecialLight")
+	end, 4, "the card's light never ended")
+	h.wait(0.6)
+	h.assert(h.has("EventCard") and h.has("Roof") and h.has("Crest") and h.has("Kind"), "the card isn't a card that matters")
+	h.assert(h.find("EventCard").Position.X.Offset == 0, "the card never came to the middle of the screen")
+end
+function States.specialOff(h)
+	if States.specialClose then
+		States.specialClose()
+		States.specialClose = nil
+		h.wait(0.4)
+	end
+end
+
 -- the fight goes on: both sides whole again, so no picture of it ends it
 -- (why there is no fight any more: said in the assert)
 function States.why(h): string
@@ -1333,6 +1403,69 @@ local STATES = {
 			end
 			h.wait(0.8)
 			h.quiet()
+		end,
+	},
+	{
+		name = "card-story",
+		note = "A card that matters (UI/SpecialCard): a beat of the main story. A roof with a crest and one word, a second line round the card, a light that goes round on it.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "story")
+		end,
+	},
+	{
+		name = "card-turn",
+		note = "The same for a TURNING POINT: a choice that stays made.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "turn")
+		end,
+	},
+	{
+		name = "card-family",
+		note = "The same for FAMILY: a day your family will talk of.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "family")
+		end,
+	},
+	{
+		name = "card-loss",
+		note = "The same for a FAREWELL: pale and quiet.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "loss")
+		end,
+	},
+	{
+		name = "card-wonder",
+		note = "The same for ONCE IN A LIFE: rare and good.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "wonder")
+		end,
+	},
+	{
+		name = "card-crown",
+		note = "The same for THE CROWN, on an awakening: the rank's own badge is the crest.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "crown")
+		end,
+	},
+	{
+		name = "card-gate",
+		note = "A Gate's card that is a turning point too: the Gate's own band stays, the roof stands over it.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "gate")
 		end,
 	},
 	{
