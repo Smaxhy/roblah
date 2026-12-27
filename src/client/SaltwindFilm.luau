@@ -1331,6 +1331,16 @@ local function lampFor(K: any, at: Vector3)
 		glass.Transparency = 0.06 + 0.06 * sin(t * 11 + at.X)
 	end)
 end
+-- where their right hand is, as they hold that arm now (Actors.hand is only somewhere in front of them)
+local function palm(a: any): Vector3
+	local arm = a.now and a.now.ra
+	local s = a.scale or 1
+	if not arm then
+		return a:hand()
+	end
+	local up, out = rad(arm[1] or 0), rad(arm[2] or 0)
+	return (a.ground * F(V(1.5 + 1.5 * sin(out), 3.6 - 1.5 * cos(up) * cos(out), -1.5 * sin(up)) * s)).Position
+end
 -- somebody nobody asked the name of: what they look like is theirs (the same one every time)
 local function stranger(K: any, S: any, key: string, at: CFrame, small: number?): any
 	local Looks = shared("Hunter", "Looks")
@@ -1363,7 +1373,22 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 	end
 	local DECK, WATER, ROW = 5, origin.Y - 0.5, 850
 	K.look(on(60, DECK, ROW), origin.Y + DECK)
-	local others = hideReal(K, S, on(60, DECK, 836), 60)
+	-- (what stands about on the planks where they stand: crates, crab pots)
+	local clutter = {}
+	for _, q in harbour:GetDescendants() do
+		if q:IsA("BasePart") then
+			local p = q.CFrame.Position - origin
+			if p.X > 47 and p.X < 73 and p.Z > 838 and p.Z < 872 and p.Y > DECK + 0.4 and not string.find(q.Name, "La", 1, true) and not string.find(q.Name, "Post", 1, true) then
+				table.insert(clutter, q)
+			end
+		end
+	end
+	local function these(list: { any }): any
+		return { GetDescendants = function()
+			return list
+		end }
+	end
+	local others = hideReal(K, S, on(60, DECK, 836), 60, { these(clutter) })
 	local here: { [string]: boolean } = {}
 	for _, id in d.who or {} do
 		here[id] = true
@@ -1391,28 +1416,28 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 		lampFor(K, on(x, DECK, z + 0.6))
 		return nil
 	end
-	local hollis = one("hollis", 69.2, ROW, "ease", "smile")
-	local tilda = one("tilda", 66.7, ROW - 0.4, if hollis then HOLD else CLASP, if hollis then "joy" else "sad")
-	one("corin", 63.4, ROW - 1.6, "relax", "calm")
-	local kid = one("min", 60.4, ROW + 1, "wave", "joy")
+	local hollis = one("hollis", 69.8, ROW, "ease", "smile")
+	local tilda = one("tilda", 67.3, ROW - 0.4, if hollis then HOLD else CLASP, if hollis then "joy" else "sad")
+	one("corin", 64.4, ROW - 1.4, "relax", "calm")
+	local kid = one("min", 61.6, ROW + 0.8, "wave", "joy")
 	if kid then
 		-- (thirty of them. These are the ones who fit in)
-		for i, q in { { 58.6, -2.4, 0.72 }, { 62.2, -3.4, 0.76 }, { 60.2, -4.6, 0.82 }, { 57.4, -4.8, 0.7 } } do
+		for i, q in { { 60.4, -2.6, 0.72 }, { 63, -3.6, 0.76 }, { 57.2, -3, 0.82 }, { 65.8, -3.8, 0.7 } } do
 			if i > K.many(4, 1) then
 				break
 			end
 			put(stranger(K, S, "class" .. i, F(on(q[1], DECK, ROW + q[2])), q[3]), q[1], ROW + q[2], if i % 2 == 0 then "wave" else "wonder", "joy")
 		end
 	end
-	local maud = one("maud", 56.6, ROW - 0.2, if kid then CLASP else CLASP, if kid then "smile" else "sad")
-	local birk = one("birk", 51.6, ROW + 0.4, HOLD, "smile")
-	local ros = one("ros", if birk then 53.7 else 53.2, ROW + 0.4, if birk then HOLD else CLASP, if birk then "gone" else "sad")
-	-- you and whoever is with you, behind them
-	local me = put(K.double(S.char, F(on(64.8, DECK, ROW - 5))), 64.8, ROW - 5, "ease", "calm")
+	one("maud", 55.8, ROW - 0.2, CLASP, if kid then "smile" else "sad")
+	local birk = one("birk", 50.8, ROW + 0.4, HOLD, "smile")
+	local ros = one("ros", if birk then 52.9 else 52.6, ROW + 0.4, if birk then HOLD else CLASP, if birk then "gone" else "sad")
+	-- you, in the middle of them, and whoever is with you behind you
+	local me = put(K.double(S.char, F(on(58.7, DECK, ROW + 0.4))), 58.7, ROW + 0.4, "ease", "calm")
 	if not me or not ros then
 		return false
 	end
-	for i, q in { { 55, -5.6 }, { 67.8, -6.2 }, { 51.6, -6.4 } } do
+	for i, q in { { 54.4, -4.6 }, { 68.4, -4.8 }, { 51, -5.4 } } do
 		if others[i] and i <= K.many(3, 1) then
 			put(K.double(others[i], F(on(q[1], DECK, ROW + q[2]))), q[1], ROW + q[2], if i % 2 == 0 then "proud" else "wave", "smile")
 		end
@@ -1423,13 +1448,16 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 			put(stranger(K, S, "more" .. i, F(on(x, DECK, ROW - 8.6))), x, ROW - 8.6, if i == 2 then "wave" else "ease", "smile")
 		end
 	end
-	-- Min's lamp, in the hand that waves
+	-- Min's lamp, on its string
 	if kid then
-		local lamp = lit(K, V(0.9, 1.15, 0.9), F(on(60, 0, ROW)), rgb(255, 196, 116), 0.05) -- art: a paper lamp
-		local top = K.egg(V(0.6, 0.16, 0.6), F(on(60, 0, ROW)), rgb(74, 52, 40), M.Wood) -- art: its lid
+		local paper = K.egg(V(0.66, 0.8, 0.66), F(on(60, 0, ROW)), rgb(238, 150, 84), M.Fabric, 0.12) -- art: a paper lamp
+		local wick = lit(K, V(0.34, 0.46, 0.34), F(on(60, 0, ROW)), rgb(255, 224, 160), 0) -- art: its candle
+		local top = K.egg(V(0.44, 0.12, 0.44), F(on(60, 0, ROW)), rgb(74, 52, 40), M.Wood) -- art: its lid
+		local cord = K.part(V(0.04, 0.6, 0.04), F(on(60, 0, ROW)), rgb(74, 52, 40), M.Fabric) -- art: its string
 		K.every(function(t: number)
-			local h = kid:hand() - UP * 1.1 + V(0.1 * sin(t * 5), 0, 0.1 * cos(t * 4))
-			lamp.CFrame, top.CFrame = F(h), F(h + UP * 0.6)
+			local h = palm(kid)
+			local p = h - UP * 1 + V(0.1 * sin(t * 5), 0, 0.1 * cos(t * 4))
+			paper.CFrame, wick.CFrame, top.CFrame, cord.CFrame = F(p), F(p), F(p + UP * 0.4), F(p + UP * 0.7)
 		end)
 	end
 
@@ -1444,52 +1472,67 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 	local CRACK = 0.55
 	local glass = {}
 	for _, q in peak:GetDescendants() do
-		if q:IsA("BasePart") and string.sub(q.Name, 1, 5) == "Glass" and q.CFrame.Position.Y - origin.Y > T.last.glass then
+		if q:IsA("BasePart") and (string.find(q.Name, "Glass", 1, true) or q.Name == "CrownLight") and q.CFrame.Position.Y - origin.Y > T.last.glass then
 			table.insert(glass, q)
 		end
 	end
-	local was = {}
-	for _, q: any in glass do
-		pcall(function()
-			was[q] = q.LocalTransparencyModifier
-			q.LocalTransparencyModifier = 1
-		end)
-	end
-	table.insert(P.cleanup, function()
-		for q, n in was do
-			pcall(function()
-				(q :: any).LocalTransparencyModifier = n
-			end)
-		end
+	table.sort(glass, function(a, b)
+		return a.CFrame.Position.Y < b.CFrame.Position.Y
 	end)
+	K.unseen({ these(glass) })
 	local MID = on(160, 0, -560)
-	for i, q in glass do
-		if K.low and i % 3 == 0 then
-			continue
-		end
+	-- (shaft by shaft: every piece of one goes with it. The lowest piece comes first, and says where its foot is)
+	local shafts = {}
+	for _, q in glass do
 		local size, cf = q.Size, q.CFrame
 		local flat = V(cf.Position.X - MID.X, 0, cf.Position.Z - MID.Z)
 		local out = if flat.Magnitude > 1 then flat.Unit else V(0, 0, 1)
-		local side = V(-out.Z, 0, out.X)
-		local late = CRACK + 1.15 * hash(i, 301)
-		local p = K.part(size * 1.04, cf, GLASS:Lerp(rgb(255, 226, 170), 0.55), M.Glass, 0.02) -- art: her glass with the sun in it
-		local foot = cf.Position - UP * size.Y * 0.5
+		local mine = nil
+		for _, s in shafts do
+			mine = if s.out:Dot(out) > 0.94 then s else mine
+		end
+		if not mine then
+			mine = { out = out, foot = cf.Position - UP * size.Y * 0.5, pieces = {} }
+			table.insert(shafts, mine)
+		end
+		local tip = q.Name == "CrownLight"
+		local p = K.part(size * 1.03, cf, GLASS, M.Glass, 0.02)
+		table.insert(mine.pieces, { p = p, cf = cf })
 		K.over(0, 0.5, function(k)
-			p.Color = rgb(110, 176, 168):Lerp(rgb(255, 232, 184), smooth(k)) -- art: from green to gold as the sun reaches it
+			p.Color = rgb(110, 176, 168):Lerp(if tip then rgb(255, 250, 226) else rgb(255, 226, 176), smooth(k)) -- art: from green to gold as the sun reaches it
 		end)
-		local turn = (hash(i, 302) - 0.5) * 0.7
-		K.over(late, late + 2.1, function(k)
+	end
+	for i, s in shafts do
+		local foot, out = s.foot, s.out
+		local side = V(-out.Z, 0, out.X)
+		local late = CRACK + 0.8 * hash(i, 301)
+		local turn = (hash(i, 302) - 0.5) * 0.5
+		K.over(late, late + 1.9, function(k)
 			-- (it leans out over its foot, breaks off, and goes down the slope)
-			local tip = smooth(clamp01(k * 1.7)) * 1.35
-			local fall = clamp01((k - 0.22) / 0.78)
-			local at = foot + out * (150 * fall * fall + 16 * tip) - UP * (190 * fall * fall)
-			p.CFrame = F(at) * CFrame.fromAxisAngle(side, -tip) * A(0, turn * k * 3, 0) * F(foot):Inverse() * cf
-			p.Transparency = clamp01((k - 0.86) / 0.14)
+			local tip = smooth(clamp01(k * 1.5)) * 1.4
+			local fall = clamp01((k - 0.26) / 0.74)
+			local go = F(foot + out * (170 * fall * fall + 12 * tip) - UP * (210 * fall * fall)) * CFrame.fromAxisAngle(side, -tip) * A(0, turn * k * 2, 0) * F(foot):Inverse()
+			for _, q in s.pieces do
+				q.p.CFrame = go * q.cf
+				q.p.Transparency = clamp01((k - 0.84) / 0.16)
+			end
 		end)
+		-- (splinters off it as it goes, each with the sun in it)
+		for j = 1, K.many(5, 1) do
+			local size = 4 + 7 * hash(i * 9 + j, 304)
+			local q = K.part(V(size * 0.4, size * 1.5, size), F(foot - UP * 500), rgb(255, 236, 198), M.Glass, 0, if j % 2 == 0 then "WedgePart" else "CornerWedgePart") -- art: broken glass in the sun
+			local t0 = late + 0.35 + 0.16 * j
+			local v = out * (40 + 50 * hash(i * 9 + j, 305)) + side * (hash(i * 9 + j, 306) - 0.5) * 80 + UP * (26 + 30 * hash(i * 9 + j, 307))
+			K.over(t0, t0 + 1.9, function(k)
+				local g = k * 1.9
+				q.CFrame = F(foot + UP * 60 + out * 24 + v * g - UP * 48 * g * g) * A(g * 5 + j, g * 3, g * 4)
+				q.Transparency = clamp01((k - 0.8) / 0.2)
+			end)
+		end
 		-- (what it knocks up on its way)
 		for j = 1, K.many(3, 0) do
 			local puff = K.egg(V(20, 14, 20), F(foot), rgb(238, 214, 186), M.SmoothPlastic, 1) -- art: dust in the sun
-			local t0 = late + 0.4 + j * 0.33
+			local t0 = late + 0.3 + j * 0.28
 			K.over(t0, t0 + 1.5, function(k)
 				local f = (0.1 + j * 0.24) ^ 2
 				puff.CFrame = F(foot + out * (150 * f + 20) - UP * (180 * f - 14 * k) + side * (hash(i * 7 + j, 303) - 0.5) * 50)
@@ -1513,7 +1556,7 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 	end
 
 	-- ── the boats ──
-	local H0, SPEED = on(112, -5, 1046), 15
+	local H0, SPEED = on(84.6, -5, 944), 13
 	local boat = CFrame.identity
 	local hero = tern(K, S, T, F(H0))
 	if hero then
@@ -1525,7 +1568,7 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 			return boat
 		end, WATER, 9.6, -38, 33, SPEED)
 	end
-	for i, q in { { -34, 1110, rgb(196, 92, 60), 1.15 }, { 190, 1092, rgb(74, 138, 122), 1.2 } } do -- art: the other two boats' paint
+	for i, q in { { 150, 1000, rgb(196, 92, 60), 1.15 }, { -6, 992, rgb(74, 138, 122), 1.2 } } do -- art: the other two boats' paint
 		if K.low and i == 2 then
 			break
 		end
@@ -1605,9 +1648,8 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 	end)
 	P:shot(3.05, function(k: number)
 		local e = k * k * (3 - 2 * k)
-		local x = lerp(71.2, 50.6, e)
-		local eye = on(x, 8.7 + 0.5 * sin(k * pi), ROW + 10.4 - 1.6 * e)
-		return eye, on(lerp(67, 54.4, e), 9.1, ROW)
+		local eye = on(lerp(71.4, 50.4, e), 8.7 + 0.5 * sin(k * pi), ROW + 10.6 - 1.8 * e)
+		return eye, on(lerp(67.4, 53.6, e), 9.1, ROW)
 	end, { ease = "linear", fov = { 44, 40 }, roll = { 1.5, -1 }, collide = false })
 	-- (a warm bounce off the planks into the faces)
 	local bounce = K.light(on(68, 7, ROW + 7), rgb(255, 206, 150), 0.8, 20) -- art: the sun off wet wood
@@ -1618,8 +1660,12 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 		end
 	end)
 
-	-- 3. from the water: the boats coming in, all of them waving, the island in the first light
-	P:shot(2.4, api.MOVES.dolly(on(58, 5.4, 984), on(34, 24, 1030), on(66, 11, 860), on(92, 30, 700)), { ease = "inOut", fov = { 44, 58 }, roll = { -1, 0.5 }, collide = false })
+	-- 3. back and up over the water: all of them waving, the Tern coming alongside, the island in the first light
+	P:shot(2.4, function(k: number)
+		local a, b, c = on(60, 8.6, 876), on(52, 10, 922), on(37, 30, 990)
+		local q = 1 - k
+		return a * (q * q) + b * (2 * q * k) + c * (k * k), on(lerp(60, 80, k), lerp(9, 17, k), lerp(840, 800, k))
+	end, { ease = "inOut", fov = { 46, 56 }, roll = { -1, 0.5 }, collide = false })
 	P:at(5.52, function()
 		for i, s in stands do
 			if s.a ~= ros and s.a ~= birk then
@@ -1792,7 +1838,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 	local cap = K.egg(V(0.7, 0.2, 0.7), F(PIER), rgb(60, 54, 50), M.Metal) -- art: its lid
 	local glow = K.light(PIER + UP * 8, rgb(255, 200, 120), 2.2, 24) -- art: and its light
 	K.every(function(t: number)
-		local h = ros:hand() - UP * 1.05 + V(0.12 * sin(t * 2.2), 0, 0)
+		local h = palm(ros) - UP * 0.95 + V(0.12 * sin(t * 2.2), 0, 0)
 		held.CFrame, cap.CFrame = F(h), F(h + UP * 0.7)
 		if glow then
 			glow.Parent.CFrame = F(h)

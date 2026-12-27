@@ -288,7 +288,7 @@ function Last.install(c: any, A: any, h: any): any
 	local function bare()
 		local peak = run.root and run.root:FindFirstChild("Peak")
 		for _, d in peak and peak:GetDescendants() or {} do
-			if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Glass" and d.Position.Y - run.origin.Y > T.glass then
+			if d:IsA("BasePart") and (string.find(d.Name, "Glass", 1, true) or d.Name == "CrownLight") and d.Position.Y - run.origin.Y > T.glass then
 				d:Destroy()
 			end
 		end

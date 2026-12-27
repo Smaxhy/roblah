@@ -4,7 +4,7 @@
 	  1. everybody saved: each of them does their one thing in the queen's fight, in her four parts; she falls: the
 	     film of the pier at dawn, everyone in it together, then the result, the people on the pier, the news, the
 	     ferry harbour, what each life keeps of it
-	  2. nobody saved: nobody comes; time runs out: the last boat, and who is missing
+	  2. nobody saved: nobody comes; time runs out: the last boat, who is missing, and the captain who waits
 	  3. called off in the middle of it; everybody gone when it ends: nothing is left, no film for nobody
 ]]
 local Rig = require("./work_rig")
@@ -240,6 +240,15 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(w and (w.at - run.at(60, 836, 0, 5)).Magnitude < 26 and w.thing and w.thing.keep, T.cast[id].name .. " stands on the pier, and has a word for you")
 	end
 	check(X.who.ros and X.who.ros.lines[1] == L4.pier.ros[2], "the captain has her boy back", X.who.ros and X.who.ros.lines[1])
+	for _, w in { hana, jun, ari } do
+		local d = (t.rootPos(w.p) - run.at(60, 812, 3, 5)).Magnitude
+		check(d < 14, w.name .. " stands on the pier with them", math.floor(d))
+	end
+	local glass = 0
+	for _, d in run.root.Peak:GetDescendants() do
+		glass += if (string.find(d.Name, "Glass", 1, true) or d.Name == "CrownLight") and d.CFrame.Position.Y - run.origin.Y > L4.glass then 1 else 0
+	end
+	check(glass == 0, "and her glass is off the mountain", glass)
 	go(hana, X.who.min.at + Vector3.new(3, 0, 0))
 	check(ops.use(hana.p, X.who.min.thing), "you can talk to them now that it is over")
 	local fl = hana.life.flags
@@ -255,7 +264,7 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(H.home == nil or #H.home == 7, "the ferry harbour fills with them", H.home and #H.home)
 	R.stop()
 	t.wait(5)
-	check(left() == "" and R.run == nil and run.root:GetAttribute("Lanterns") == nil, "nothing is left", left())
+	check(left() == "" and R.run == nil and X.last.set == nil and #t.named("Island_saltwind") == 0, "nothing is left", left())
 
 	print("2. nobody saved")
 	local m2 = t.mark()
@@ -280,6 +289,7 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(#t.fxTo(hana.p, "arcEnd", m3) == 1, "then the result")
 	check(t.said(hana.p, m3, "Still missing: Min's class, Miss Maud, the Marigold's crew and Old Hollis."), "the news says who isn't home")
 	check(X.who.ros and X.who.ros.lines[1] == L4.pier.ros[3], "the captain waits for one more boat", X.who.ros and X.who.ros.lines[1])
+	check(X.who.tilda == nil and X.who.corin == nil and (t.rootPos(hana.p) - run.at(60, 812, 3, 5)).Magnitude < 14, "the others are on it, and the crew stays on the pier with her")
 	n = 0
 	for _, q in hana.life.scheduled do
 		n += if q.event == "tl_salt_1" then 1 else 0
