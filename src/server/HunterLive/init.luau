@@ -5229,6 +5229,13 @@ function HunterLive.install(S)
 			end
 			return
 		end
+		if action == "nextGate" then
+			-- (NEXT GATE on the results plate; stay: not after all; join: it said JOIN MINA)
+			if D and D.goOn then
+				D.goOn(player, type(data) == "table" and data.stay == true, type(data) == "table" and data.join == true)
+			end
+			return
+		end
 		if action == "leaveDuel" then
 			-- (walking out of the hall before it's done is yielding)
 			if Ar then

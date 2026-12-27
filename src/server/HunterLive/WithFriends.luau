@@ -22,6 +22,8 @@
 		F.mates(player) -> { player }
 		F.late(inst) -> why?               nil: somebody can still join this Gate
 		F.backTo(player, session) -> { id, name, line, gate? }?      what their title's first button says
+		F.way(player, other) -> words, go?     where that friend is, and whether one press (frGo) takes you there
+		F.near(player) -> { name }             the friends a press takes you to: the title's WITH FRIENDS says so
 		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }
 ]]
 
@@ -80,6 +82,22 @@ function WithFriends.install(L: any): any
 	end
 	local function instOf(p: any): any
 		return L.dungeons and L.dungeons.of(p)
+	end
+	-- (a Gate that is over holds nobody: they can be asked along, and a press takes them out of it on the way)
+	local function inGate(p: any): boolean
+		local inst = instOf(p)
+		return inst ~= nil and not inst.done
+	end
+	local function stepOut(p: any)
+		local inst = instOf(p)
+		if inst and inst.done then
+			local N = L.gates and L.gates.next
+			if N and N.out then
+				N.out(p)
+			else
+				L.dungeons.leave(p)
+			end
+		end
 	end
 	local function dueling(p: any): boolean
 		return (L.arena and L.arena.of and L.arena.of(p)) ~= nil and L.arena.of(p) ~= false
@@ -291,7 +309,7 @@ function WithFriends.install(L: any): any
 		if why then
 			return no(why)
 		end
-		if instOf(p) then
+		if inGate(p) then
 			return no("You're in a Gate yourself.")
 		end
 		local host = inst.host
@@ -299,6 +317,7 @@ function WithFriends.install(L: any): any
 		if not host or not battle or not S.raidOffers or not S.handlers.battleJoin then
 			return no("Nobody can follow them in there.")
 		end
+		stepOut(p)
 		S.raidOffers[p] = { host = host.UserId, battle = battle, untilTime = os.clock() + 20 }
 		local ok, res = pcall(S.handlers.battleJoin, p, session, { host = host.UserId, carried = true })
 		S.raidOffers[p] = nil
@@ -325,6 +344,7 @@ function WithFriends.install(L: any): any
 		elseif atHome(q) then
 			return no(nameOf(q) .. " is at home. Meet them outside.")
 		end
+		stepOut(p)
 		if L.walking[p] then
 			why = L.busy and L.busy(p)
 			if why then
@@ -414,7 +434,7 @@ function WithFriends.install(L: any): any
 		if bad then
 			return bad
 		end
-		if instOf(p) then
+		if inGate(p) then
 			return no("You're in a Gate.")
 		end
 		return go(p, session, q)
@@ -426,7 +446,7 @@ function WithFriends.install(L: any): any
 	local toldOf: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- [a Gate gone into] = who has had their line
 	local function free(p: any): boolean
 		local session = S.sessions[p]
-		return session ~= nil and tied(p, session) == nil and not instOf(p) and not dueling(p)
+		return session ~= nil and tied(p, session) == nil and not inGate(p) and not dueling(p)
 	end
 	local function line(to: any, by: any, rank: any, inside: boolean)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
@@ -612,6 +632,55 @@ function WithFriends.install(L: any): any
 		local q = lastMate(p, session)
 		return if q then { id = q.UserId, name = nameOf(q), line = (placeOf(q)) .. ". You go straight to them." } else away(p, session)
 	end
+	-- A FRIEND ON THIS VERY SERVER is one press away (client/UI/FriendsPlay): where they are, and whether frGo
+	-- would take you there now
+	function F.way(p: any, q: any): (string, boolean?)
+		local session, words, join = S.sessions[p], placeOf(q)
+		if not session or tied(p, session) or inGate(p) or dueling(p) then
+			return words, nil
+		elseif instOf(q) then
+			return words, join or holds(p, instOf(q)) or nil
+		elseif not L.walking[q] or dueling(q) or atHome(q) then
+			return words, nil
+		end
+		local a, b = rootOf(p), rootOf(q)
+		if L.walking[p] and not atHome(p) and a and b and (a.Position - b.Position).Magnitude < T.near then
+			return "Right by you", nil
+		end
+		return words, true
+	end
+	function F.near(p: any): { string }
+		local out = {}
+		for _, q in F.mates(p) do
+			local _, go_ = F.way(p, q)
+			if go_ then
+				table.insert(out, nameOf(q))
+			end
+		end
+		table.sort(out)
+		return out
+	end
+	-- (whoever isn't out in the city: what their title says of their friends, sent when it has changed)
+	local shown: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
+	local function tellTitle()
+		for _, p in Players:GetPlayers() do
+			local session = S.sessions[p]
+			if L.walking[p] or not session then
+				shown[p] = nil
+				continue
+			end
+			local ok, v = pcall(F.backTo, p, session)
+			local back, near = if ok then v else nil, F.near(p)
+			local sig = (if back then tostring(back.id) .. tostring(back.gate) else "") .. "|" .. table.concat(near, "|")
+			if shown[p] ~= sig then
+				local first = shown[p] == nil
+				shown[p] = sig
+				if not first or sig ~= "|" then
+					S.pushTo(p, { backTo = back or false, near = near })
+				end
+			end
+		end
+	end
 	-- (it comes with the first answer the app gets, so the button is there with the title)
 	do
 		local hello = S.handlers.hello
@@ -620,12 +689,14 @@ function WithFriends.install(L: any): any
 			if type(res) == "table" and res.ok then
 				local ok, v = pcall(F.backTo, p, session)
 				res.backTo = if ok then v else nil
+				local okN, near = pcall(F.near, p)
+				res.near = if okN then near else nil
 			end
 			return res
 		end
 	end
 	function S.handlers.frBackTo(p, session)
-		return { ok = true, backTo = F.backTo(p, session) or false }
+		return { ok = true, backTo = F.backTo(p, session) or false, near = F.near(p) }
 	end
 	function S.handlers.frBack(p, session)
 		local X = seats()
@@ -664,6 +735,7 @@ function WithFriends.install(L: any): any
 			lastParty = now
 			gather()
 			withWhom()
+			tellTitle()
 		end
 	end
 	F.gather, F.tellWhere, F.doorstep = gather, tellWhere, doorstep

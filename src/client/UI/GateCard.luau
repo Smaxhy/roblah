@@ -8,6 +8,7 @@
 		GateCard.show(d)          d = { id, how, title, rank, seconds, kills, clear?, haul? }
 		GateCard.read(id, haul)   the plate inside the Gate was read and closed with this on it: with
 		                          nothing new since, there is nothing to say again outside
+		GateCard.wasRead(id)      was it?
 	If it can't be drawn, a plain card says the same in words.
 ]]
 local Players = game:GetService("Players")
@@ -32,6 +33,9 @@ function GateCard.read(id: any, haul: any)
 	if id ~= nil and haul then
 		readKey[id] = Gains.key(haul)
 	end
+end
+function GateCard.wasRead(id: any): boolean
+	return id ~= nil and readKey[id] ~= nil
 end
 
 local function level(xp: number): number
