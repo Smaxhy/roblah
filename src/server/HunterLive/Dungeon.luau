@@ -5380,6 +5380,16 @@ function Dungeon.install(L: any)
 		return byPlayer[player]
 	end
 
+	-- somebody is still standing in it (its books also keep whoever left early)
+	function D.anyoneIn(inst: any): boolean
+		for p in inst.players do
+			if byPlayer[p] == inst then
+				return true
+			end
+		end
+		return false
+	end
+
 	-- a Gate whose fight is no longer the life's fight (the mod menu started another, a card
 	-- cleared it): nothing in it may pay out or end the life's new fight
 	function D.stale(inst: any): boolean
@@ -5450,7 +5460,7 @@ function Dungeon.install(L: any)
 			end
 			old.players[player] = nil
 			byPlayer[player] = nil
-			if next(old.players) == nil then
+			if not D.anyoneIn(old) then
 				destroy(old)
 			end
 		end
@@ -5489,11 +5499,7 @@ function Dungeon.install(L: any)
 			-- (the Gate is cleared, or lost: just going home)
 			inst.players[player] = nil
 			putOutside(player)
-			local anyone = false
-			for _ in inst.players do
-				anyone = true
-			end
-			if not anyone then
+			if not D.anyoneIn(inst) then
 				destroy(inst)
 			end
 			return
