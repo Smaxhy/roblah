@@ -70,6 +70,8 @@ do
 	-- (what a bond gives, in five steps: Bonds.luau, Events/Bond_Cards)
 	require(script:WaitForChild("Bonds")).install(pack)
 end
+-- (the cards that matter) which cards are another kind of card, lit from their edges (Matters.luau)
+require(script:WaitForChild("Matters")).install(pack)
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)
