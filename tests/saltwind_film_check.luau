@@ -74,7 +74,7 @@ local function launch()
 end
 launch()
 
-local where = { crossing = keel * CF.new(0, ride.deck, -4) }
+local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0) }
 local me: any, hum: any = nil, nil
 local hidden, controls = false, true
 local function person(name: string, at: any): any
@@ -176,6 +176,22 @@ local function film(name: string, more: any?): any
 end
 
 local only = process.args[1]
+-- (the later films stand in the island itself: the pieces of it a client has where it watches from)
+local NEAR = { tide = { Tide = true, Drowned = true, Town = true, Banks = true } }
+if not only or NEAR[only] then
+	local B = Land.builder(root, V(0, 0, 0))
+	Loader.require(server.HunterLive.SaltwindIsland).build(B, function() end)
+	for _, m in root:GetChildren() do
+		local keep = m == boat
+		for name, list in NEAR do
+			keep = keep or ((not only or only == name) and list[m.Name] == true)
+		end
+		if not keep then
+			m:Destroy()
+		end
+	end
+	root:SetAttribute("Origin", V(0, 0, 0))
+end
 for name, F in T.films do
 	if only and only ~= name then
 		continue
@@ -279,6 +295,86 @@ if not only or only == "crossing" then
 	check(ok ~= false or true, "its name comes")
 	check(held == 0 and given() == nil, "and the camera stays yours", given() or held)
 	launch()
+end
+
+print("the island as its story leaves it")
+if not only or only == "tide" then
+	local World = env.load("SaltwindWorld")
+	Cine.forget()
+	stand(where.tide)
+	local before = parts(env.workspace)
+	Ride.fx({ fx = "isle", state = true })
+	env.run(1)
+	local sky = env.workspace:FindFirstChild("SaltwindSky")
+	check(sky and World.running(), "whoever comes ashore is told how things stand")
+	local function star(): boolean
+		local s = sky:FindFirstChild("LampStar", true)
+		return s ~= nil and s.Enabled
+	end
+	local on, off = 0, 0
+	for _ = 1, 30 * 16 do
+		env.step(1 / 30)
+		if star() then
+			on += 1
+		else
+			off += 1
+		end
+	end
+	check(on > 20 and on < 70 and off > 350, "the cape light: three flashes, then nothing", string.format("%d on, %d off", on, off))
+	root:SetAttribute("Lamp", "lit")
+	env.run(1)
+	local host = sky:FindFirstChild("CapeLight")
+	local was = host.CFrame.LookVector
+	env.run(1)
+	check(star() and host:FindFirstChild("LampBeam").Enabled and (host.CFrame.LookVector - was).Magnitude > 0.2, "lit: its beams go round")
+	root:SetAttribute("Lamp", "dark")
+	env.run(1)
+	check(not star() and not host:FindFirstChild("LampBeam").Enabled, "dark: nothing")
+	-- the bell
+	local bell = root:FindFirstChild("Town"):FindFirstChild("Bell", true)
+	local rest = bell.CFrame
+	root:SetAttribute("Bell", "rings")
+	env.run(1.3)
+	check((bell.CFrame.Position - rest.Position).Magnitude > 0.3, "the school's bell swings")
+	env.run(7)
+	check((bell.CFrame.Position - rest.Position).Magnitude < 0.01, "and hangs still again")
+	-- the storm
+	root:SetAttribute("Storm", true)
+	env.run(2)
+	local rain = sky:FindFirstChild("IsleRain")
+	check(rain and rain:FindFirstChildOfClass("ParticleEmitter"), "the storm: it rains")
+	check(rain and (rain.CFrame.Position - cam.CFrame.Position).Magnitude < 70, "round your own eye")
+	env.run(12)
+	root:SetAttribute("Storm", nil)
+	env.run(1)
+	check(not sky:FindFirstChild("IsleRain"), "and stops when the sea is back")
+	-- somebody on a back
+	local soul = Actors.person(world, { name = "Somebody", civilian = true })
+	soul:place(CF.new(-300, -11, 640))
+	soul.model.PrimaryPart = soul.model.PrimaryPart or soul.root
+	Ride.fx({ fx = "isle", carry = { model = soul.model, by = player.UserId } })
+	env.run(0.3)
+	local at = me.root.CFrame:PointToObjectSpace(soul.model.PrimaryPart.CFrame.Position)
+	check(at.Magnitude < 3 and at.Z > 0.5, "somebody is on your back", at)
+	Ride.fx({ fx = "isle", carry = { model = soul.model } })
+	env.run(0.2)
+	soul:place(CF.new(-140, 6, 628))
+	env.run(0.4)
+	check((soul.root.CFrame.Position - me.root.CFrame.Position).Magnitude > 5, "and set down again")
+	for _, d in { { crack = { -290, -14, 640 } }, { gate = { x = -134, y = 6, z = 596 } }, { surge = { left = 1, rise = 3 } } } do
+		d.fx = "isle"
+		Ride.fx(d)
+		env.run(1.2)
+	end
+	check(World.running() ~= nil, "glass, chain and the sea coming back: nothing breaks")
+	-- the island is gone
+	soul.model:Destroy()
+	local kept = root.Parent
+	root.Parent = nil
+	env.run(12)
+	check(not World.running() and not env.workspace:FindFirstChild("SaltwindSky"), "the island is gone: so is all of it")
+	root.Parent = kept
+	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
 end
 
 print("the ride")

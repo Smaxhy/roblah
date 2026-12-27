@@ -33,7 +33,7 @@ local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 local I = Loader.require(server.HunterLive.SaltwindIsland)
 local Story = Loader.require(env.shared.Games.BitLeveling.IslandStory)
-Loader.require(env.shared.Games.BitLeveling.IslandArcs)
+Loader.require(env.shared.Games.BitLeveling.IslandArcs).light(Loader.require(env.shared.Hunter.WorldMoods)) -- (each act's own light)
 local T, F = Story.ARC.saltwind, Story.ARC.saltwind.films[FILM]
 assert(F, "no such film")
 
@@ -168,6 +168,11 @@ for _, m in moments do
 		local air = mood:FindFirstChildOfClass("Atmosphere") or roblox.Instance.new("Atmosphere")
 		air.Parent = mood
 		air.Density, air.Haze, air.Color = set.air.density, set.air.haze, set.air.color
+		-- (as client/WorldLight closes the sky)
+		local ground = env.workspace:FindFirstChildOfClass("Terrain")
+		local cloud = ground:FindFirstChildOfClass("Clouds") or roblox.Instance.new("Clouds")
+		cloud.Parent = ground
+		cloud.Cover, cloud.Color = set.cover or 0.44, set.cloud or roblox.Color3.fromRGB(255, 248, 238)
 	end
 	for _, c in env.workspace:GetChildren() do
 		if string.sub(c.Name, 1, 9) == "Cinematic" then

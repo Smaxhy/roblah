@@ -196,10 +196,10 @@ I.ARC = {
 			{ id = "brood2", kind = "nest", spot = { "broods", 2 }, name = "The gorge brood", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
 			{ id = "brood3", kind = "nest", spot = { "broods", 3 }, name = "The hive on the cliffs", task = "Kill its guards, then burn the heart.", effect = "Her glass is thinner: 7% less Health.", hp = 0.07 },
 			{ id = "eggs", kind = "many", spot = { "eggs" }, name = "Eggs on the salt flats", task = "Burn all six clusters.", verb = "Burn", object = "Egg cluster", hold = 1.6, wake = 3, effect = "She has nobody to call: half as many drones in her fight.", adds = 0.5 },
-			{ id = "relay", kind = "hold", spot = { "relay" }, name = "The mast on Gull Hill", task = "Mend the radio, then hold the hill for a minute.", verb = "Mend", object = "Relay hut", hold = 3, seconds = 60, radius = 34, effect = "A Hunter team answers and comes down into the hall with you.", squad = true },
-			{ id = "wreck", kind = "hold", spot = { "wreck" }, name = "The Marigold", task = "Cover the crew while they float her: 75 seconds.", verb = "Start the pumps", object = "The Marigold", hold = 2, seconds = 75, radius = 40, effect = "Her charges open the sea cave under the nest, and scatter the queen's own guard.", guards = 0 , opens = "SeaSeal" },
-			{ id = "people", kind = "people", spot = { "people" }, name = "The people left behind", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: each of you comes back from one more fall.", doctor = true },
-			{ id = "knights", kind = "elites", spot = { "packs" }, name = "The Glass Knights", task = "Break three of the four packs that hunt the roads.", need = 3, effect = "Nobody left to teach her: she hits 10% softer.", dmg = 0.1 },
+			{ id = "relay", kind = "hold", spot = { "relay" }, name = "The mast on Gull Hill", task = "Mend the radio, then hold the hill for a minute.", verb = "Mend", object = "Relay hut", hold = 3, seconds = 60, radius = 34, effect = "The cape light is on again. A Hunter team follows it in, and comes down into the hall with you.", gone = "The cape light goes out.", squad = true },
+			{ id = "wreck", kind = "hold", spot = { "wreck" }, name = "The Marigold", task = "Cover the crew while they float her: 75 seconds.", verb = "Start the pumps", object = "The Marigold", hold = 2, seconds = 75, radius = 40, effect = "Birk's crew is off the reef. Their charges open the sea cave, and scatter the queen's own guard.", gone = "The radio calls the Marigold. Nobody answers.", guards = 0 , opens = "SeaSeal" },
+			{ id = "people", kind = "people", spot = { "people" }, name = "The people left behind", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "Min's class is safe. The doctor stays: each of you comes back from one more fall.", gone = "The school roof is empty. The swarm took them down into the mountain.", doctor = true },
+			{ id = "knights", kind = "elites", spot = { "packs" }, name = "The Glass Knights", task = "Break three of the four packs that hunt the roads.", need = 3, effect = "The school's bell still hangs. Nobody left to teach her: she hits 10% softer.", gone = "They went through the school. The bell is down.", dmg = 0.1 },
 		},
 		material = "sea_glass", weapons = { "queens_lattice_bow", "glasswing_lancets", "last_ferry_bell" }, wear = "wr_glasswing_mantle", title1 = "queensbane",
 		news = {
@@ -300,6 +300,8 @@ function I.light(Moods: any)
 	-- Saltwind by its acts (IslandStory): a warm afternoon for the crossing, still gold when the landing holds
 	Moods.stage("saltwind", "crossing", { hour = 16.6, weather = "clear", air = { density = 0.3, haze = 1.5, glare = 0.22, color = rgb(255, 226, 184) }, grade = { tint = rgb(255, 246, 228), saturation = 0.08 } })
 	Moods.stage("saltwind", "landing", { hour = 17.2, weather = "clear", air = { density = 0.22, haze = 1, color = rgb(250, 218, 178) } })
+	-- the tide: the storm stands over the bay, slate and silver, and a low yellow line under it in the west
+	Moods.stage("saltwind", "tide", { like = "storm", hour = 17.9, air = { density = 0.31, haze = 1.5, glare = 0.1, color = rgb(134, 148, 158) }, grade = { tint = rgb(240, 246, 250), saturation = 0.02, contrast = 0.06 }, exposure = 0.06, cover = 0.96, cloud = rgb(104, 114, 128) })
 	-- Saltwind: the queen awake: a green storm light over the mountain, amber in the hall
 	Moods.stage("saltwind", "finale", { like = "dread", hour = 19.1, air = { density = 0.27, haze = 1.2, color = rgb(96, 150, 142) }, grade = { tint = rgb(240, 255, 246) }, exposure = 0.12 })
 end
