@@ -100,7 +100,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local cloth = WHITE:Lerp(I.pal.core, 0.16)
 			local parts = {}
 			for _ = 1, #BANDS * PIECES do
-				table.insert(parts, T.solid({ Name = "Band", Size = V(0.12, 0.62, 1.7), CFrame = F(I.at), Color = cloth, Material = Enum.Material.Fabric, Transparency = 1 }, left + 0.6))
+				-- (a ribbon of light: a flat piece of cloth would be a plank)
+				table.insert(parts, T.bar(V(0, -80, 0), V(0, -80, 1), 0.5, cloth, left + 0.6, NEON, 0.05))
 			end
 			local roll = T.solid({ Name = "Roll", Shape = Enum.PartType.Cylinder, Size = V(0.75, 1.3, 1.3), CFrame = F(I.at), Color = cloth, Material = Enum.Material.Fabric }, left + 0.6)
 			table.insert(parts, roll)
@@ -115,10 +116,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					local done = clamp(t / turn - (b - 1), 0, 1)
 					for j = 1, PIECES do
 						local p = s.parts[(b - 1) * PIECES + j]
-						local a = (j - 0.5) / PIECES * 2 * pi
-						p.Transparency = if done * PIECES >= j - 0.5 then 0.04 else 1
-						local way = round(a)
-						p.CFrame = look(mid + way * 2.25 + V(0, band[1] + sin(a) * band[2] * 2.25, 0), V(-way.Z, cos(a) * band[2], way.X))
+						local a, b_ = (j - 1) / PIECES * 2 * pi, (j + 0.12) / PIECES * 2 * pi
+						if done * PIECES >= j - 0.5 then
+							T.layBar(p, mid + round(a) * 2.25 + V(0, band[1] + sin(a) * band[2] * 2.25, 0), mid + round(b_) * 2.25 + V(0, band[1] + sin(b_) * band[2] * 2.25, 0))
+						end
 					end
 				end
 				local at = hand_(t)
@@ -167,13 +168,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local mid = if h then h.where() else I.at
 			T.drop(d.n, "wrap", 0.1)
 			-- (what was on it comes loose and floats down)
+			local strips = {}
 			for i = 1, 3 + (d.k or 0) * 2 do
-				local way = round(i * 2.4)
-				X.part(K.lookOf(I), nil, { Name = "Strip", Size = V(0.1, 0.5, 1.5), CFrame = F(mid), Color = WHITE:Lerp(I.pal.core, 0.2), Material = Enum.Material.Fabric, Transparency = 0.1 }, 0.9, function(p, k)
-					p.CFrame = F(mid + way * (1.8 + 2.4 * out(k)) + V(0, 1.2 - k * k * 4 + (i % 3) * 0.5, 0)) * A(k * 4 + i, k * 5, i)
-					p.Transparency = 0.1 + 0.9 * k * k
-				end)
+				strips[i] = T.bar(mid, mid + UP, 0.42, WHITE:Lerp(I.pal.core, 0.3), 1, NEON, 0.1)
 			end
+			T.stand(d, "torn", strips, 0.85, function(_s, _dt, t)
+				local k = min(1, t / 0.85)
+				for i, p in strips do
+					local at = mid + round(i * 2.4) * (1.8 + 2.4 * out(k)) + V(0, 1.2 - k * k * 4 + (i % 3) * 0.5, 0)
+					local lean = A(k * 4 + i, k * 5, i):VectorToWorldSpace(V(0, 0, 0.7))
+					T.layBar(p, at - lean, at + lean)
+					p.Transparency = 0.1 + 0.9 * k * k
+				end
+			end)
 			X.dust(K.lookOf(I), I.ground(mid), 2.4, { n = 4 })
 		end,
 	}
@@ -898,4 +905,6 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	;(require(script.Parent:WaitForChild("PlayFxBloom")) :: any)(ON, BODY, K, T, M)
 	;(require(script.Parent:WaitForChild("PlayFxSongs")) :: any)(ON, BODY, K, T, M)
 	;(require(script.Parent:WaitForChild("PlayFxHosts")) :: any)(ON, BODY, K, T, M)
+	;(require(script.Parent:WaitForChild("PlayFxHoly")) :: any)(ON, BODY, K, T, M)
+	;(require(script.Parent:WaitForChild("PlayFxCraft")) :: any)(ON, BODY, K, T, M)
 end

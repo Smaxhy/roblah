@@ -2674,7 +2674,11 @@ function Plays.install(H: any): any
 			c.dmg *= x.dmg
 		end
 		if not c.encore then
-			last[c.player] = { ab = c.ab, slot = c.slot, c = c, t = os.clock() }
+			local was = last[c.player]
+			if was and was.was then
+				was.was.was = nil -- (three are enough: PlaysWard.signature)
+			end
+			last[c.player] = { ab = c.ab, slot = c.slot, c = c, t = os.clock(), was = was }
 		end
 		-- (it ended a string of blows: Hunter/MovePlay.STRUNG)
 		local link = c.link
