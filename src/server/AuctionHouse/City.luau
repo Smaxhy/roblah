@@ -25,9 +25,10 @@
 		city.entries(data, a, t)     -> { entry }  as the browse list wants them (rowExtra on each)
 		city.buy / bid / haggle(data, a, uid, id, amount, t) -> result
 		city.floor(item), city.ceil(item), city.source(item)
+	They buy from the player too: Buyers.luau, in this same book.
 
 	data.auction.city = { v, life, rank, class, s (random), n (last id), at, shelf = { [id] = L },
-	                      know = { [who] = { n = times you bought, m = mood } } }
+	                      know = { [who] = { n = times you bought, m = mood } }, sales, asks (Buyers) }
 	L = { id, w = who, ln = which line, i = item, m = "f" | "a", p (price; an auction's high bid or
 	      start), st, b?, c, e, k = bids, h = { n, a, me? }, bh = { last bids }, rv = { { w, l } },
 	      nb = when somebody answers, mine = your held bid, hg = { r, a } (a haggle: one a listing),
@@ -73,7 +74,7 @@ function City.bind(ctx: any): any
 	local pack = sim and sim.pack or {}
 	local folk = ctx.folk
 	local gearDefs = ctx.gear or pack.gear or {}
-	local now, cut, payTo, giveTo = ctx.now, ctx.cut, ctx.payTo, ctx.giveTo
+	local cut, payTo, giveTo = ctx.cut, ctx.payTo, ctx.giveTo
 	local city: any = {}
 
 	-- ── the two prices that hold everything ─────────────────────────────────
@@ -464,12 +465,12 @@ function City.bind(ctx: any): any
 		return L.st
 	end
 	city.least = least
-	local function putBid(L: any, name: string, amount: number, t: number, me: boolean?, key: string?)
+	local function putBid(L: any, name: string, amount: number, t: number, me: boolean?, key: string?, say: string?)
 		L.h = { n = name, a = amount, me = me, w = key }
 		L.p = amount
 		L.k = (L.k or 0) + 1
 		L.bh = L.bh or {}
-		table.insert(L.bh, { n = name, a = amount, t = t, me = me })
+		table.insert(L.bh, { n = name, a = amount, t = t, me = me, w = key, say = say })
 		while #L.bh > CFG.keep do
 			table.remove(L.bh, 1)
 		end
@@ -495,7 +496,10 @@ function City.bind(ctx: any): any
 		-- (mostly the next step; somebody keen jumps a bit)
 		local a = math.min(r.l, if roll(k) < 0.25 then math.ceil(need * between(k, 1.02, 1.1)) else need)
 		local who = person(life, r.w)
-		putBid(L, who.name, a, t, nil, r.w)
+		-- (beating you, they say something; among themselves, now and then)
+		local temper = folk.TEMPERS[who.temper] or folk.TEMPERS.fair
+		local say = if (L.h and L.h.me) or roll(k) < 0.3 then pick(k, temper.bid) else nil
+		putBid(L, who.name, a, t, nil, r.w, say)
 		return true
 	end
 
@@ -597,6 +601,9 @@ function City.bind(ctx: any): any
 			end
 		end
 		k.shelf = shelf
+		if city.cleanMine then
+			city.cleanMine(k, data, a, t) -- (Buyers: what is up with the city, and who asked)
+		end
 		return k
 	end
 	-- (once a session's table: the check is for what a save brought, not for what this file wrote)
@@ -840,7 +847,12 @@ function City.bind(ctx: any): any
 			end
 		end
 		if not soon then
-			newListing(k, life, pick(k, { "own", "wear", "own" }), busy, t, { auction = true, len = between(k, 110, CFG.soon - 30) })
+			-- (a try can come to nothing: everybody who'd have such a thing has something up already)
+			for i = 1, 10 do
+				if newListing(k, life, ({ "own", "wear", "own", "other", "wear" })[(i - 1) % 5 + 1], busy, t, { auction = true, len = between(k, 110, CFG.soon - 30) }) then
+					break
+				end
+			end
 		end
 		k.at = t
 		return events
@@ -868,7 +880,7 @@ function City.bind(ctx: any): any
 		if L.bh then
 			bh = {}
 			for _, b in L.bh do
-				table.insert(bh, { n = b.n, a = b.a, t = b.t, me = b.me })
+				table.insert(bh, { n = b.n, a = b.a, t = b.t, me = b.me, w = b.w, say = b.say })
 			end
 		end
 		local hg = L.hg
@@ -879,7 +891,7 @@ function City.bind(ctx: any): any
 				e = L.e, c = L.c, k = L.k or 0, s = 0, st = L.st, bh = bh,
 			},
 			city = {
-				who = whoView(life, L), leading = L.h ~= nil and L.h.me == true, mine = L.mine, was = L.was, by = L.h and L.h.n,
+				who = whoView(life, L), people = if L.m == HIGH and city.faces then city.faces(life, L.bh) else nil, leading = L.h ~= nil and L.h.me == true, mine = L.mine, was = L.was, by = L.h and L.h.n,
 				full = if L.m == LOW and L.hg and L.hg.r ~= "no" then L.st else nil, -- (what it cost before you haggled)
 				haggle = if L.m == LOW then (if hg then { r = hg.r, line = hg.line } else { can = L.kn ~= "cold" and L.p > floorOf(L.i) }) else nil,
 			},
@@ -905,6 +917,12 @@ function City.bind(ctx: any): any
 		local n = (k.n or 0) * 7919
 		for _, L in k.shelf do
 			n += 1 + (L.k or 0) * 31
+		end
+		for _, S in k.sales or {} do
+			n += 3 + #S.log * 53 + (if S.last then 17 else 0)
+		end
+		for _, r in k.asks or {} do
+			n += if r.w then 101 else 0
 		end
 		return n
 	end
@@ -1062,6 +1080,8 @@ function City.bind(ctx: any): any
 		return { ok = true, r = r, line = said, price = L.p, who = who.name }
 	end
 
+	-- (for Buyers.luau: the same dice, the same people, the same book)
+	city.core = { roll = roll, between = between, whole = whole, pick = pick, num = num, lifeOf = lifeOf, canSell = canSell, standing = standing }
 	return city
 end
 

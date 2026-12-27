@@ -8,6 +8,10 @@
 		P.sellerBox(parent, v, o)             the same, large, with why they sell it
 		P.pick(parent, v, o)                  the best thing for you today, big, with one button
 		P.offer(frame, v, o)                  talking about the price: three offers, their answer
+		P.bidders(parent, v, o)               who is bidding: faces, what they say, how much
+		P.ask(parent, ask, o)                 somebody wants what you listed: SELL or no thanks
+		P.way(parent, o)                      one of the ways to sell a thing, as a card you press
+		P.sold(frame, h, o)                   the moment it's sold: who has it, what you got
 	`v` is a listing as server/AuctionHouse sends it (rowOf): v.who is somebody of the city.
 ]]
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -388,6 +392,168 @@ function P.offer(frame: Instance, v: any, o: any): Frame
 	end
 	Kit.button({ name = "OfferLater", text = "Not now", plain = true, style = "ghost", textSize = 14, size = UDim2.new(1, 0, 0, 40), order = 3, zIndex = z + 3, parent = body, onClick = o.onClose })
 	Kit.tapOut(scrim, o.onClose)
+	return scrim
+end
+
+-- ── WHO IS BIDDING ──────────────────────────────────────────────────────────
+-- the last few, newest first: their face, what they say, how much (v.history, v.people)
+function P.bidders(parent: Instance, v: any, o: any): Frame
+	local z = o.z or (if parent:IsA("GuiObject") then parent.ZIndex else 1)
+	local list = column(parent, "Bidders", 6, o.order)
+	local h = v.history or {}
+	local top = 0
+	for i, e in h do
+		if type(e) == "table" and e.a and not e.out then
+			top = i
+		end
+	end
+	local me: number? = nil
+	pcall(function()
+		me = ((game:GetService("Players") :: any).LocalPlayer :: any).UserId
+	end)
+	local n = 0
+	for i = #h, math.max(1, #h - (o.most or 5) + 1), -1 do
+		local e = h[i]
+		if type(e) == "table" then
+			n += 1
+			local lead = i == top
+			local row = new("Frame", { Name = "Bidder", BackgroundColor3 = if lead then C.panelHi else C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 46), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = n, ZIndex = z, Parent = list }, {
+				Kit.corner(8),
+				if lead then Kit.stroke(C.accent, 1, 0.4) else nil,
+			})
+			local who = type(v.people) == "table" and v.people[e.w]
+			P.face(row, if who then { who = who } else { seller = if e.me then "You" else e.n, sellerId = if e.me then me else nil }, 34, z + 1, 0, UDim2.fromOffset(7, 6))
+			local col = column(row, "Words", 1, 1, UDim2.new(1, -(50 + 124), 0, 0), UDim2.fromOffset(50, 6))
+			new("UIPadding", { PaddingBottom = UDim.new(0, 7), Parent = col })
+			words(col, "Name", if e.me then "You" else tostring(e.n or "Somebody"), 13, if e.me then GOOD elseif e.out then C.sub else C.text, F.uiBold, 1)
+			if type(e.say) == "string" then
+				words(col, "Say", "“" .. e.say .. "”", 12, C.sub, F.uiMedium, 2)
+			elseif who and who.job then
+				words(col, "Say", who.job, 12, C.faint, F.ui, 2)
+			end
+			local side = column(row, "Side", 1, 2, UDim2.fromOffset(118, 0), UDim2.new(1, -126, 0, 6))
+			local right = { TextXAlignment = Enum.TextXAlignment.Right }
+			if e.out then
+				words(side, "Amount", "gives up", 12, C.faint, F.uiMedium, 1, right)
+			else
+				words(side, "Amount", Money.say(e.a or 0), 13, if lead then GOLD else C.sub, F.uiBold, 1, right)
+				if lead then
+					words(side, "Lead", "HIGHEST", 12, C.accent:Lerp(WHITE, 0.2), F.display, 2, right)
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- ── SOMEBODY WANTS WHAT YOU LISTED ──────────────────────────────────────────
+-- a: { name, job, look, age, a = what they pay, gets = what is left for you, line, full, yes };
+-- o: { order, z, canSell, onYes, onNo }
+function P.ask(parent: Instance, a: any, o: any): Frame
+	local z = o.z or (if parent:IsA("GuiObject") then parent.ZIndex else 1)
+	local box = new("Frame", { Name = "Ask", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z, Parent = parent }, {
+		Kit.corner(8),
+		Kit.stroke(C.accent, 1.2, 0.3),
+		Kit.padding(10, 10, 10, 10),
+		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local px = 52
+	local top = new("Frame", { Name = "Who", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, px), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = z, Parent = box })
+	P.face(top, { who = a }, px, z + 1, 0)
+	local col = column(top, "Words", 2, 1, UDim2.new(1, -(px + 10), 0, 0), UDim2.fromOffset(px + 10, 0))
+	words(col, "Offers", string.format('%s offers <font color="#%s"><b>%s</b></font>%s', a.name or "Somebody", hex(GOLD), Money.say(a.a), if a.full then ": your price" else ""), 14, C.text, F.uiBold, 1)
+	if a.line then
+		words(col, "Says", "“" .. a.line .. "”", 13, C.text, F.uiMedium, 2)
+	end
+	words(col, "Gets", string.format("You get %s. That is after the house's fee, with your deposit back.", Money.say(a.gets or a.a)), 12, C.sub, F.uiMedium, 3)
+	local row = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2, ZIndex = z, Parent = box }, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	Kit.button({ name = "AskSell", text = if a.yes then "SELLING..." else "SELL", style = "primary", textSize = 17, size = UDim2.new(0.6, -4, 1, 0), order = 1, enabled = o.canSell ~= false and not a.yes, zIndex = z + 1, parent = row, onClick = o.onYes })
+	Kit.button({ name = "AskNo", text = "No thanks", plain = true, style = "ghost", textSize = 14, size = UDim2.new(0.4, -4, 1, 0), order = 2, enabled = not a.yes, zIndex = z + 1, parent = row, onClick = o.onNo })
+	return box
+end
+
+-- ── ONE OF THE WAYS TO SELL IT ──────────────────────────────────────────────
+-- o: { name, title, big, line, on, enabled, order, size, onPick }
+function P.way(parent: Instance, o: any): TextButton
+	local z = if parent:IsA("GuiObject") then parent.ZIndex else 1
+	local b = new("TextButton", {
+		Name = o.name,
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = (Kit.pickFace(o.on)),
+		BorderSizePixel = 0,
+		Size = o.size or UDim2.new(1, 0, 0, 84),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = o.order or 0,
+		ZIndex = z,
+		Parent = parent,
+	}, {
+		Kit.corner(8),
+		Kit.stroke(if o.on then C.accent else C.strokeHi, if o.on then 1.6 else 1, if o.on then 0.15 else 0.7),
+		Kit.padding(10, 12, 11, 12),
+		new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local dim = o.enabled == false
+	words(b, "Title", o.title, 14, if dim then C.faint else C.text, F.display, 1)
+	words(b, "Big", o.big, 17, if dim then C.faint else GOLD, F.uiBold, 2)
+	words(b, "Line", o.line, 12, if dim then C.faint else C.sub, F.uiMedium, 3)
+	Motion.attach(b, { sound = "confirm" })
+	Motion.setEnabled(b, not dim)
+	b.Activated:Connect(function()
+		if not dim then
+			Motion.run(b, o.onPick)
+		end
+	end)
+	return b
+end
+
+-- ── SOLD ────────────────────────────────────────────────────────────────────
+-- h: a line of the history ({ item, money, dep?, by = { name, say, look, age, job } });
+-- o: { z, item (for ItemPreview), name, color, narrow, onClose }
+function P.sold(frame: Instance, h: any, o: any): Frame
+	local z = o.z
+	local scrim = new("TextButton", { Name = "Sold", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.2, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = frame }, { Kit.corner(12) })
+	local panel = new("Frame", {
+		Name = "SoldPanel",
+		Active = true,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0.92, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = C.panel,
+		ZIndex = z + 1,
+		Parent = scrim,
+	}, {
+		new("UISizeConstraint", { MaxSize = Vector2.new(460, 640) }),
+		Kit.corner(12),
+		Kit.stroke(GOLD, 1.5, 0.25),
+		Kit.padding(18, 18, 16, 18),
+		new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	})
+	Motion.enter(panel)
+	local mid = { TextXAlignment = Enum.TextXAlignment.Center }
+	words(panel, "SoldWord", "SOLD", 34, GOLD, F.display, 1, mid).ZIndex = z + 2
+	local stage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromOffset(if o.narrow then 110 else 140, if o.narrow then 110 else 140), LayoutOrder = 2, ZIndex = z + 2, Parent = panel })
+	ItemPreview.item(stage, o.item, { size = UDim2.fromScale(1, 1), zIndex = z + 3, corner = 10, speed = 1.2 })
+	words(panel, "ItemName", o.name, 14, o.color:Lerp(WHITE, 0.25), F.uiBold, 3, mid).ZIndex = z + 2
+	words(panel, "Money", "+" .. Money.say(h.money or 0), 28, GOOD, F.display, 4, mid).ZIndex = z + 2
+	local by = h.by
+	if type(by) == "table" and by.name then
+		local box = new("Frame", { Name = "By", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 68), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = z + 2, Parent = panel }, { Kit.corner(8) })
+		P.face(box, { who = by, seller = by.name }, 52, z + 3, 0, UDim2.fromOffset(8, 8))
+		local col = column(box, "Words", 3, 1, UDim2.new(1, -78, 0, 0), UDim2.fromOffset(70, 10))
+		new("UIPadding", { PaddingBottom = UDim.new(0, 10), Parent = col })
+		words(col, "Name", by.name .. " has it now", 14, C.text, F.uiBold, 1).ZIndex = z + 3
+		if by.say then
+			words(col, "Says", "“" .. by.say .. "”", 13, C.sub, F.uiMedium, 2).ZIndex = z + 3
+		end
+	end
+	Kit.button({ name = "SoldOk", text = "GOOD", style = "primary", textSize = 17, size = UDim2.new(1, 0, 0, 46), order = 6, zIndex = z + 3, parent = panel, onClick = o.onClose })
+	Kit.tapOut(scrim, o.onClose)
+	Motion.sound("confirm")
+	Motion.haptic("success")
 	return scrim
 end
 
