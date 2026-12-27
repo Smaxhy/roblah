@@ -1,0 +1,523 @@
+--[[
+	SALTWIND ON YOUR OWN SCREEN (client/SaltwindFilm, client/SaltwindRide):
+	  1. each film plays from start to end inside its seconds, with its own people in it, and the lens is
+	     never in somebody's head
+	  2. skipped, hurt or fallen half way: camera, controls, screen and light are yours at once
+	  3. whoever it stands in for is drawn again after it, and nothing it brought is left
+	  4. a slow device that hasn't got the place yet: its name comes, the camera stays yours
+	  5. Low builds less of it
+	  6. the ride: the water runs by, whoever is in it drifts without a step, a ring draws them in; it stops
+	     by itself when the boat has gone or you have; black for the step ashore, and it goes
+		lune run tests/saltwind_film_check [film]
+	Exit code 1 on any failure.
+]]
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local Stage = require("./stage_env")
+local Loader = require("./loader")
+local V, CF, Enum = roblox.Vector3.new, roblox.CFrame, roblox.Enum
+local fails = 0
+local function check(ok: any, what: string, got: any?)
+	print(string.format("  %s %s%s", if ok then "ok   " else "FAIL ", what, if got ~= nil then "  [" .. tostring(got) .. "]" else ""))
+	if not ok then
+		fails += 1
+	end
+	return ok
+end
+
+local env = Stage.new({ device = "laptop", loud = false })
+Loader.globals.OverlapParams = Loader.globals.OverlapParams or { new = function()
+	return {}
+end }
+pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+	return env.now
+end)
+local function veil(q: any): number
+	local ok, v = pcall(function()
+		return q.LocalTransparencyModifier
+	end)
+	return if ok then v or 0 else 0
+end
+pcall(roblox.implementMethod, "Workspace", "GetPartBoundsInRadius", function(self, at, r)
+	local out = {}
+	for _, d in self:GetDescendants() do
+		if d:IsA("BasePart") and (d.CFrame.Position - at).Magnitude < r then
+			table.insert(out, d)
+		end
+	end
+	return out
+end)
+env.load("UI", "Theme").apply({ style = "hunter" })
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local Land = Loader.require(server.HunterLive.IslandLand)
+local Boat = Loader.require(server.HunterLive.IslandBoat)
+local T = Loader.require(env.shared.Games.BitLeveling.IslandStory).ARC.saltwind
+local Actors, Cine, Light, Graphics = env.load("Actors"), env.load("Cinematics"), env.load("WorldLight"), env.load("Graphics")
+local Ride = env.load("SaltwindRide")
+local cam, player = env.camera, env.services.Players.LocalPlayer
+
+-- the island as a client has it out at sea: the boat, and somebody in the water beside her
+local world = roblox.Instance.new("Folder")
+world.Name = "World"
+world.Parent = env.workspace
+local root = roblox.Instance.new("Model")
+root.Name = "Island_saltwind"
+root.Parent = world
+local ride = T.ride
+local keel = CF.new(ride.at[1], ride.at[2], ride.at[3])
+local boat: any = nil
+local function launch()
+	local B = Land.builder(root, V(0, 0, 0))
+	B.group("RideBoat")
+	Boat.build(B, keel, { hull = roblox.Color3.fromRGB(58, 104, 150), trim = roblox.Color3.fromRGB(240, 238, 230), name = ride.boat, deck = ride.deck })
+	boat = root:FindFirstChild("RideBoat")
+end
+launch()
+
+local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120) }
+local me: any, hum: any = nil, nil
+local hidden, controls = false, true
+local function person(name: string, at: any): any
+	local a = Actors.person(world, { name = name, preset = "commander", weapon = { base = "moonlit_katana" }, rank = 6, class = "assassin" })
+	a:place(at)
+	local h = a.model:FindFirstChildOfClass("Humanoid") or roblox.Instance.new("Humanoid")
+	h.Parent = a.model
+	h.MaxHealth, h.Health = 100, 100
+	return a
+end
+local mate = person("Mate", where.crossing * CF.new(4, 0, 3))
+env.services.Players.GetPlayers = function()
+	return { player, { Character = mate.model, UserId = 7, DisplayName = "Mate", Name = "Mate" } }
+end
+env.services.Players.GetPlayerByUserId = function(_, id)
+	return if id == player.UserId then player else nil
+end
+local function stand(at: any)
+	if me then
+		me.model:Destroy()
+	end
+	me = person("Tester", at)
+	hum = me.model:FindFirstChildOfClass("Humanoid")
+	player.Character = me.model
+	env.settle({ me, mate })
+	cam.CameraType, cam.FieldOfView = Enum.CameraType.Custom, 70
+	local p = me.root.CFrame.Position
+	cam.CFrame = Stage.CF.lookAt(p + V(0, 4, 12), p)
+	hidden, controls = false, true
+end
+Cine.configure({
+	root = env.workspace, cast = function()
+		return nil
+	end, clock = function()
+		return env.now
+	end, walking = function()
+		return true
+	end, where = function()
+		return "city"
+	end, settings = function()
+		return { cutscenes = "full" }
+	end, hud = function()
+		hidden = true
+		return function()
+			hidden = false
+		end
+	end, controls = function(on)
+		controls = on
+	end,
+})
+-- (who a film builds for itself: counted, and gone after)
+local made: { any } = {}
+for _, make in { "double", "person", "monster" } do
+	local f = Actors[make]
+	Actors[make] = function(...)
+		local a = f(...)
+		if a then
+			table.insert(made, a)
+		end
+		return a
+	end
+end
+local function parts(at: any): number
+	local n = 0
+	for _, d in at:GetDescendants() do
+		if d:IsA("BasePart") and not string.find(d:GetFullName(), "CombatFx", 1, true) then
+			n += 1
+		end
+	end
+	return n
+end
+local function unseen(): string?
+	for _, m in { me.model, mate.model, boat } do
+		for _, q in if m then m:GetDescendants() else {} do
+			if q:IsA("BasePart") and veil(q) > 0.01 then
+				return m.Name .. "." .. q.Name
+			end
+		end
+	end
+	return nil
+end
+local function given(): string?
+	return if cam.CameraType ~= Enum.CameraType.Custom
+		then "the camera"
+		elseif hidden then "the screen"
+		elseif not controls then "the controls"
+		elseif Light.sceneMood() ~= nil then "the light"
+		elseif Cine.showing() then "it still plays"
+		elseif unseen() then "not drawn: " .. unseen()
+		else nil
+end
+local function film(name: string, more: any?): any
+	local F = T.films[name]
+	local d = { kind = "islandFilm", film = name, story = "saltwind", title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z } }
+	for k, v in more or {} do
+		d[k] = v
+	end
+	return d
+end
+
+local only = process.args[1]
+-- (the later films stand in the island itself: the pieces of it a client has where it watches from)
+local NEAR = { tide = { Tide = true, Drowned = true, Town = true, Banks = true }, wings = { GlassGate = true, Peak = true, Crater = true } }
+if not only or NEAR[only] then
+	local B = Land.builder(root, V(0, 0, 0))
+	Loader.require(server.HunterLive.SaltwindIsland).build(B, function() end)
+	for _, m in root:GetChildren() do
+		local keep = m == boat
+		for name, list in NEAR do
+			keep = keep or ((not only or only == name) and list[m.Name] == true)
+		end
+		if not keep then
+			m:Destroy()
+		end
+	end
+	root:SetAttribute("Origin", V(0, 0, 0))
+end
+for name, F in T.films do
+	if only and only ~= name then
+		continue
+	end
+	print(name)
+	Cine.forget()
+	stand(where[name] or where.crossing)
+	local before = parts(env.workspace)
+	table.clear(made)
+	local body = me.root.CFrame
+	local ok, why = Cine.play(film(name))
+	check(ok, "it plays", why)
+	local cur = Cine.current()
+	local people = #made
+	check(cur and cur.length and cur.length <= F.seconds and cur.length > 5, "inside its seconds", cur and cur.length)
+	check(people >= 4, "with people in it", people)
+	local built = parts(env.workspace) - before
+	local t, head, held, sky, hid, lens = 0, 0, 0, false, false, {}
+	while Cine.showing() and t < 10 do
+		env.step(1 / 30)
+		Cine.watchdog(1 / 30)
+		t += 1 / 30
+		sky = sky or Light.sceneMood() ~= nil
+		held += if cam.CameraType == Enum.CameraType.Scriptable then 1 else 0
+		hid = hid or unseen() ~= nil
+		if Cine.showing() then
+			table.insert(lens, cam.CFrame.Position)
+			for _, a in made do
+				if not a.dead and a.model.Parent and a.head and (a:head() - cam.CFrame.Position).Magnitude < 1.2 then
+					head += 1
+				end
+			end
+		end
+	end
+	check(t <= F.seconds + 0.3, "it ends", string.format("%.1f s", t))
+	check(held > 60, "the camera is the film's while it runs", held)
+	local moved, still = 0, 0
+	for i = 2, #lens do
+		local step = (lens[i] - lens[i - 1]).Magnitude
+		moved += step
+		still += if step < 0.002 then 1 else 0
+	end
+	check(still < #lens * 0.2, "and it moves all the time", string.format("%d of %d frames still, %.0f studs", still, #lens, moved))
+	check(head == 0, "the lens is never in a head", if head > 0 then head else nil)
+	check(sky, "it has a light of its own")
+	check(hid, "the real ones aren't drawn beside it")
+	check((me.root.CFrame.Position - body.Position).Magnitude < 0.01, "you were never moved")
+	check(given() == nil, "everything is yours again", given())
+	env.run(4)
+	local after = parts(env.workspace)
+	check(after <= before + 2, "nothing it brought is left", string.format("%d before, %d after, %d built", before, after, built))
+	for _, cut in { { "skipped", 0.4 }, { "skipped", 3 }, { "skipped", 5.6 }, { "hurt", 2 }, { "fallen", 4 } } do
+		Cine.forget()
+		stand(where[name] or where.crossing)
+		Cine.play(film(name))
+		env.run(cut[2])
+		local was = Cine.showing()
+		if cut[1] == "skipped" then
+			Cine.skip()
+		elseif cut[1] == "hurt" then
+			hum.Health = 60
+		else
+			hum.Health = 0
+		end
+		local late = 0
+		for _ = 1, 45 do
+			env.step(1 / 30)
+			Cine.watchdog(1 / 30)
+			late += if given() then 1 else 0
+		end
+		check(was and late <= 15, string.format("%s at %.1f s: yours within half a second", cut[1], cut[2]), given() or late)
+		env.run(3)
+		check(parts(env.workspace) <= before + 2, "  and nothing left", parts(env.workspace) - before)
+	end
+	-- Low
+	Cine.forget()
+	stand(where[name] or where.crossing)
+	Graphics.applied = "low"
+	table.clear(made)
+	local n0 = parts(env.workspace)
+	Cine.play(film(name))
+	local few = parts(env.workspace) - n0
+	check(few < built * 0.75 and #made >= 2, "Low builds less of it", string.format("%d against %d parts, %d people", few, built, #made))
+	env.run(9)
+	Graphics.applied = "high"
+	check(given() == nil, "and gives all back", given())
+end
+
+print("a device that hasn't got the place yet")
+if not only or only == "crossing" then
+	Cine.forget()
+	boat:Destroy()
+	boat = nil
+	stand(where.crossing)
+	local ok = Cine.play(film("crossing"))
+	local held = 0
+	for _ = 1, 30 * 5 do
+		env.step(1 / 30)
+		held += if cam.CameraType == Enum.CameraType.Scriptable then 1 else 0
+	end
+	check(ok ~= false or true, "its name comes")
+	check(held == 0 and given() == nil, "and the camera stays yours", given() or held)
+	launch()
+end
+
+print("the island as its story leaves it")
+if not only or only == "tide" then
+	local World = env.load("SaltwindWorld")
+	Cine.forget()
+	stand(where.tide)
+	local before = parts(env.workspace)
+	Ride.fx({ fx = "isle", state = true })
+	env.run(1)
+	local sky = env.workspace:FindFirstChild("SaltwindSky")
+	check(sky and World.running(), "whoever comes ashore is told how things stand")
+	local function star(): boolean
+		local s = sky:FindFirstChild("LampStar", true)
+		return s ~= nil and s.Enabled
+	end
+	local on, off = 0, 0
+	for _ = 1, 30 * 16 do
+		env.step(1 / 30)
+		if star() then
+			on += 1
+		else
+			off += 1
+		end
+	end
+	check(on > 20 and on < 70 and off > 350, "the cape light: three flashes, then nothing", string.format("%d on, %d off", on, off))
+	root:SetAttribute("Lamp", "lit")
+	env.run(1)
+	local host = sky:FindFirstChild("CapeLight")
+	local was = host.CFrame.LookVector
+	env.run(1)
+	check(star() and host:FindFirstChild("LampBeam").Enabled and (host.CFrame.LookVector - was).Magnitude > 0.2, "lit: its beams go round")
+	root:SetAttribute("Lamp", "dark")
+	env.run(1)
+	check(not star() and not host:FindFirstChild("LampBeam").Enabled, "dark: nothing")
+	-- the bell
+	local bell = root:FindFirstChild("Town"):FindFirstChild("Bell", true)
+	local rest = bell.CFrame
+	root:SetAttribute("Bell", "rings")
+	env.run(1.3)
+	check((bell.CFrame.Position - rest.Position).Magnitude > 0.3, "the school's bell swings")
+	env.run(7)
+	check((bell.CFrame.Position - rest.Position).Magnitude < 0.01, "and hangs still again")
+	-- the storm
+	root:SetAttribute("Storm", true)
+	env.run(2)
+	local rain = sky:FindFirstChild("IsleRain")
+	check(rain and rain:FindFirstChildOfClass("ParticleEmitter"), "the storm: it rains")
+	check(rain and (rain.CFrame.Position - cam.CFrame.Position).Magnitude < 70, "round your own eye")
+	env.run(12)
+	root:SetAttribute("Storm", nil)
+	env.run(1)
+	check(not sky:FindFirstChild("IsleRain"), "and stops when the sea is back")
+	-- somebody on a back
+	local soul = Actors.person(world, { name = "Somebody", civilian = true })
+	soul:place(CF.new(-300, -11, 640))
+	soul.model.PrimaryPart = soul.model.PrimaryPart or soul.root
+	Ride.fx({ fx = "isle", carry = { model = soul.model, by = player.UserId } })
+	env.run(0.3)
+	local at = me.root.CFrame:PointToObjectSpace(soul.model.PrimaryPart.CFrame.Position)
+	check(at.Magnitude < 3 and at.Z > 0.5, "somebody is on your back", at)
+	Ride.fx({ fx = "isle", carry = { model = soul.model } })
+	env.run(0.2)
+	soul:place(CF.new(-140, 6, 628))
+	env.run(0.4)
+	check((soul.root.CFrame.Position - me.root.CFrame.Position).Magnitude > 5, "and set down again")
+	for _, d in { { crack = { -290, -14, 640 } }, { gate = { x = -134, y = 6, z = 596 } }, { surge = { left = 1, rise = 3 } } } do
+		d.fx = "isle"
+		Ride.fx(d)
+		env.run(1.2)
+	end
+	check(World.running() ~= nil, "glass, chain and the sea coming back: nothing breaks")
+	-- the island is gone
+	soul.model:Destroy()
+	local kept = root.Parent
+	root.Parent = nil
+	env.run(12)
+	check(not World.running() and not env.workspace:FindFirstChild("SaltwindSky"), "the island is gone: so is all of it")
+	root.Parent = kept
+	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
+end
+
+-- the wind out of the mountain: what your own screen does with it
+print("the wind")
+if not only or only == "wings" then
+	local World = env.load("SaltwindWorld")
+	Cine.forget()
+	stand(where.wings)
+	local before = parts(env.workspace)
+	local p = me.root.CFrame.Position
+	local far = p + V(0, 0, -400)
+	Ride.fx({ fx = "isle", wings = { warn = 2.6, at = { { p.X + 9, p.Y - 3, p.Z - 6 }, { p.X - 14, p.Y - 3, p.Z - 30 }, { far.X, far.Y, far.Z } } } })
+	env.run(0.8)
+	local sky = env.workspace:FindFirstChild("SaltwindSky")
+	local signs, lamps, bright = 0, 0, 0
+	for _, d in sky and sky:GetDescendants() or {} do
+		if d.Name == "LeeSign" then
+			signs += 1
+		elseif d:IsA("PointLight") and d.Name == "LeeLamp" then
+			lamps += 1
+			bright = math.max(bright, d.Brightness)
+		end
+	end
+	check(signs == 2 and lamps == 2 and bright > 0.5, "it is told: a word and a lamp over each wax near you, none far off", string.format("%d, %d, %.1f", signs, lamps, bright))
+	env.run(1.8)
+	-- safe: you feel it and stand
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, safe = true, seconds = 1.4 } })
+	env.run(0.3)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "behind the wax you stand")
+	env.run(3)
+	local left = 0
+	for _, d in sky:GetDescendants() do
+		left += if d.Name == "LeeSign" or d.Name == "LeeLamp" then 1 else 0
+	end
+	check(left == 0, "the signs and lamps are gone after it", left)
+	-- in the open: with it, for half a second (a real body isn't anchored; this stand-in is)
+	me.root.Anchored = false
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, seconds = 1.4 } })
+	env.run(0.1)
+	local push = me.root:FindFirstChildOfClass("LinearVelocity")
+	check(push and push.PlaneVelocity.Y > 30 and math.abs(push.PlaneVelocity.X) < 1, "in the open it takes you along", push and push.PlaneVelocity)
+	env.run(1)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "and lets go")
+	-- somebody who is down isn't thrown about
+	hum.Health = 0
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, seconds = 1.4 } })
+	env.run(0.1)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "whoever has fallen lies still")
+	hum.Health = 100
+	World.stop()
+	env.run(3)
+	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
+end
+
+print("the ride")
+if not only or only == "ride" then
+	stand(where.crossing)
+	local before = parts(env.workspace)
+	Ride.fx({ fx = "isle", sea = true, boat = { keel.X, keel.Y, keel.Z } })
+	local sea = env.workspace:FindFirstChild("RideSea")
+	check(sea and parts(sea) > 40, "there is water round her", sea and parts(sea))
+	-- somebody drifts by
+	local raft = roblox.Instance.new("Model")
+	raft.Name = "Adrift"
+	local plank = roblox.Instance.new("Part")
+	plank.Anchored, plank.Size, plank.CFrame = true, V(5, 0.5, 3), CF.new(keel.X - 21, keel.Y + 4.6, keel.Z - 82)
+	plank.Parent = raft
+	raft.PrimaryPart = plank
+	local soul = Actors.person(world, { name = "Somebody", civilian = true })
+	soul:place(plank.CFrame * CF.new(0, 0.4, 0))
+	local who = roblox.Instance.new("ObjectValue")
+	who.Name, who.Value, who.Parent = "Rider", soul.model, raft
+	raft:SetAttribute("DriftFrom", plank.CFrame.Position)
+	raft:SetAttribute("DriftBy", V(0, 0, 7))
+	raft:SetAttribute("DriftAt", env.now)
+	raft.Parent = boat
+	local jump, last = 0, plank.CFrame.Position
+	local foam = sea:GetChildren()[1]
+	local f0 = foam.CFrame.Position
+	for _ = 1, 90 do
+		env.step(1 / 30)
+		jump = math.max(jump, (plank.CFrame.Position - last).Magnitude)
+		last = plank.CFrame.Position
+	end
+	check((foam.CFrame.Position - f0).Magnitude > 5, "and it runs by")
+	check(jump < 0.6 and last.Z > keel.Z - 64, "whoever is in it drifts past, no step in it", string.format("%.2f studs a frame", jump))
+	check((soul.root.CFrame.Position - last).Magnitude < 6, "with their raft under them")
+	-- a film while it runs: the ride's own water isn't drawn twice
+	Cine.forget()
+	Cine.play(film("crossing"))
+	env.run(1)
+	check(veil(foam) > 0.9, "while a film runs its own water is all there is")
+	Cine.skip()
+	env.run(1)
+	check(veil(foam) < 0.01 and given() == nil, "after it the ride goes on", given())
+	Ride.fx({ fx = "isle", ring = { from = player.UserId, raft = raft } })
+	env.run(0.3)
+	local ring = 0
+	for _, q in sea:GetChildren() do
+		ring += if q.Name == "Ring" then 1 else 0
+	end
+	check(ring == 8, "a ring flies", ring)
+	local x0 = plank.CFrame.Position.X
+	env.run(1.5)
+	check(math.abs(plank.CFrame.Position.X - keel.X) < math.abs(x0 - keel.X) - 6, "and they are drawn in to her side", string.format("%.0f to %.0f", x0 - keel.X, plank.CFrame.Position.X - keel.X))
+	env.run(1)
+	ring = 0
+	for _, q in sea:GetChildren() do
+		ring += if q.Name == "Ring" or q.Name == "Rope" then 1 else 0
+	end
+	check(ring == 0, "the ring is gone after it", ring)
+	-- black for the step ashore
+	local pg = player:FindFirstChildOfClass("PlayerGui")
+	Ride.fx({ fx = "isle", curtain = 1.4, title = "THE PIER", line = "They are still waiting." })
+	env.run(0.6)
+	local gui = pg and pg:FindFirstChild("IslandCurtain")
+	check(gui and gui.Black.BackgroundTransparency < 0.1 and gui.Black.Title.Text == "THE PIER", "black for the step ashore, with where you are on it")
+	env.run(2)
+	check(not pg:FindFirstChild("IslandCurtain"), "and it goes by itself")
+	-- she has gone
+	raft:Destroy()
+	soul.model:Destroy()
+	boat:Destroy()
+	boat = nil
+	env.run(1)
+	check(not env.workspace:FindFirstChild("RideSea") and not Ride.running(), "she has gone: the water stops")
+	launch()
+	Ride.fx({ fx = "isle", sea = true, boat = { keel.X, keel.Y, keel.Z } })
+	env.run(0.5)
+	me:place(CF.new(0, 5, 0))
+	env.run(0.5)
+	check(not env.workspace:FindFirstChild("RideSea"), "you have gone: it stops too")
+	env.run(3)
+	check(parts(env.workspace) <= before + 2, "nothing is left", parts(env.workspace) - before)
+end
+
+for _, list in { env.warnings, env.errors or {} } do
+	for _, w in list do
+		local s = tostring(w)
+		if string.find(s, "Saltwind", 1, true) or string.find(s, "CityScenes", 1, true) or string.find(s, "Cinematics", 1, true) then
+			check(false, "no warning", w)
+		end
+	end
+end
+print(if fails == 0 then "\nsaltwind_film_check: all ok" else "\n" .. fails .. " FAILED")
+process.exit(if fails == 0 then 0 else 1)

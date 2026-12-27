@@ -617,7 +617,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			if ram then
 				local stone = X.floorColor(I.at)
 				for i = 1, clods * 2 do
-					table.insert(all, K.part({ Name = "Clod", Shape = Enum.PartType.Wedge, Size = V(0.1, 0.1, 0.1), CFrame = F(I.at - UP * 60), Color = stone:Lerp(Color3.new(0, 0, 0), 0.08 * (i % 3)), Material = Enum.Material.Slate }, life))
+					table.insert(all, K.part({ Name = "Clod", Shape = Enum.PartType.CornerWedge, Size = V(0.1, 0.1, 0.1), CFrame = F(I.at - UP * 60), Color = stone:Lerp(Color3.new(0, 0, 0), 0.08 * (i % 3)), Material = Enum.Material.Slate }, life))
 				end
 			end
 			local half = (d.width or 5) * 0.8
@@ -637,8 +637,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 							local tall = (3.7 - 2.6 * u + roll) * up
 							local g = at + look * (1 - u * 8) + side(look) * s_ * (half + 0.9 + u * 2.8)
 							p.Size = V(1.9 - u * 0.5, max(0.1, tall), 1.5 + (1 - u) * 0.7)
-							-- (steep on the plough's side, curling over outwards)
-							p.CFrame = CFrame.lookAt(g + UP * (tall * 0.5 - 0.1), g + UP * (tall * 0.5 - 0.1) + side(look) * s_) * A(0, (j % 3 - 1) * 0.2, 0) * A(-0.18 - roll * 0.6, 0, 0)
+							-- (broken stone: each comes to a point, steep on the plough's side, falling away outwards)
+							p.CFrame = CFrame.lookAt(g + UP * (tall * 0.5 - 0.1), g + UP * (tall * 0.5 - 0.1) - side(look) * s_) * A(0, (j % 3 - 1) * 0.35, 0) * A(0.18 + roll * 0.6, 0, 0)
 						end
 					end
 				end

@@ -4,6 +4,8 @@
 
 	  the mark     a gold name over a friend, through walls, with how far off they are; close by only the
 	               name. It takes the place of the name Roblox writes (and has their Health while hurt)
+	  down         in a Gate their mark is red where they fell, with the seconds left to help them up. That one
+	               is for everybody who is in there with you, friend or not (downs)
 	  the map      a gold dot for each, and a row: GO THERE, CALL HERE, or JOIN while they are in a Gate
 	               whose boss's door is still shut (client/HunterLive's map; UI/Together's "Players here")
 	  the lines    a friend calls you over; a friend stands at a Gate, or has gone in. One small card
@@ -14,6 +16,7 @@
 		FriendMarks.at(id) -> Vector3?                                      where one is now
 		FriendMarks.row(list, order, f, done?)                              their row, with its buttons
 		FriendMarks.follow(id) -> name, FriendMarks.track(name, places)     the map's arrow, to one of them
+		FriendMarks.downs(team)                                             the Gate's list of who is in it
 ]]
 
 local Players = game:GetService("Players")
@@ -27,8 +30,11 @@ local Notices = require(script.Parent:WaitForChild("Notices")) :: any
 local FriendMarks = {}
 FriendMarks.CLOSE = 16 -- studs: nearer than this, how far they are isn't said
 FriendMarks.DIAMOND = 60 -- further than this a small gold diamond stands under the name
+FriendMarks.HURT = 0.35 -- with less of their Health than this the bar under the name is red
+FriendMarks.HELP = 40 -- (seconds to help somebody up: server/HunterLive/Dungeon BLEED_OUT)
 
 local told: { [number]: any } = {} -- [user id] = { name, at?, words?, join? }
+local downs: { [number]: any } = {} -- [user id] = { name, at, untilT }: down in the Gate you're in
 local marks: { [number]: any } = {}
 local ctx: any = {}
 
@@ -192,22 +198,28 @@ local function paint()
 	local root = mine()
 	local out = ctx.walking == nil or ctx.walking() == true
 	local hidden = not out or not root or (ctx.busy ~= nil and ctx.busy() == true)
+	local all: { [number]: any } = {}
+	for id, e in told do
+		all[id] = if e.at then e else nil
+	end
+	for id, d in downs do
+		all[id] = all[id] or d
+	end
 	for id in marks do
-		if not told[id] or not told[id].at then
+		if not all[id] then
 			drop(id)
 		end
 	end
-	for id, e in told do
-		if not e.at then
-			continue
-		end
+	for id, e in all do
+		local down = downs[id]
 		local m = marks[id]
 		if not m or not m.gui.Parent then
 			drop(id)
 			m = build(e.name)
 			marks[id] = m
 		end
-		local head = headOf(id)
+		-- (down: the mark stays over the place where they lie)
+		local head = if down then nil else headOf(id)
 		local ch = characterOf(id)
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if head then
@@ -215,7 +227,7 @@ local function paint()
 			m.at = head.CFrame.Position
 		else
 			m.anchor = m.anchor or anchor()
-			m.at = m.at or e.at
+			m.at = if down then down.at else m.at or e.at
 			move(m.anchor, m.at + Vector3.new(0, 2, 0))
 			m.gui.Adornee = m.anchor
 		end
@@ -224,13 +236,31 @@ local function paint()
 		m.gui.Enabled = not hidden
 		if not hidden and root then
 			local d = (m.at - root.CFrame.Position).Magnitude
+			local gold, red = Theme.tint.gold, Theme.tint.red
+			local tone = if down then red else gold
+			m.who.TextColor3, m.diamond.BackgroundColor3 = tone, tone
+			m.back.Size = UDim2.fromOffset(if down then 104 else 64, if down then 5 else 4)
+			local far = string.format("%d m", math.floor(d + 0.5))
+			if down then
+				local left = math.max(0, down.untilT - os.clock())
+				m.who.Text = "HELP " .. string.upper(e.name)
+				m.far.Visible = true
+				m.far.Text = string.format("%d s", math.ceil(left)) .. (if d >= FriendMarks.CLOSE then "  ·  " .. far else "")
+				m.diamond.Visible, m.back.Visible = false, true
+				m.fill.Size = UDim2.fromScale(math.clamp(left / FriendMarks.HELP, 0, 1), 1)
+				m.fill.BackgroundColor3 = red
+				continue
+			end
 			m.who.Text = e.name
 			m.far.Visible = d >= FriendMarks.CLOSE
-			m.far.Text = string.format("%d m", math.floor(d + 0.5))
+			m.far.Text = far
 			m.diamond.Visible = d >= FriendMarks.DIAMOND
 			local hp = if hum and hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
-			m.back.Visible = hp < 0.99 and not m.diamond.Visible
+			-- (hurt badly: the bar is there from across the hall too)
+			m.back.Visible = hp < 0.99 and (not m.diamond.Visible or hp < FriendMarks.HURT)
+			m.diamond.Visible = m.diamond.Visible and not m.back.Visible
 			m.fill.Size = UDim2.fromScale(math.clamp(hp, 0, 1), 1)
+			m.fill.BackgroundColor3 = if hp < FriendMarks.HURT then red else gold
 		end
 	end
 end
@@ -238,11 +268,29 @@ end
 local function glide(dt: number)
 	for id, m in marks do
 		local e = told[id]
-		if m.anchor and not m.head and e and e.at then
+		if m.anchor and not m.head and e and e.at and not downs[id] then
 			m.at = if (e.at - m.at).Magnitude > 120 then e.at else m.at:Lerp(e.at, 1 - math.exp(-dt * 3))
 			move(m.anchor, m.at + Vector3.new(0, 2, 0))
 		end
 	end
+end
+
+-- WHO IS DOWN in the Gate you are in, as the Gate's own list has it (server/HunterLive/Dungeon view: team)
+function FriendMarks.downs(team: any)
+	local still = {}
+	for _, t in (type(team) == "table" and team) or {} do
+		local id = type(t) == "table" and tonumber(t.userId) or nil
+		if id and t.state == "down" and not t.me and type(t.at) == "table" then
+			still[id] = true
+			downs[id] = { name = tostring(t.name or "A Hunter"), at = Vector3.new(tonumber(t.at[1]) or 0, tonumber(t.at[2]) or 0, tonumber(t.at[3]) or 0), untilT = os.clock() + (tonumber(t.left) or FriendMarks.HELP) }
+		end
+	end
+	for id in downs do
+		if not still[id] then
+			downs[id] = nil
+		end
+	end
+	paint()
 end
 
 -- ── what the map and the lists show ──
@@ -343,7 +391,7 @@ end
 -- ── what a friend sends ──
 local function card(key: string, title: string, text: string, yes: string, onYes: () -> (), onNo: (() -> ())?)
 	Notices.send({
-		level = "important", key = key, title = string.upper(title), text = text, icon = "tab.crew", hold = 20, group = "friends",
+		level = "important", key = key, title = string.upper(title), text = text, icon = "tab.crew", hold = 20, asks = true,
 		actions = { { text = yes, onClick = onYes }, { text = "Not now", onClick = onNo } },
 	})
 end
@@ -379,6 +427,9 @@ function FriendMarks.told(d: any)
 		end)
 	elseif type(d.gateMate) == "table" then
 		local g = d.gateMate
+		if g.inside and ctx.plate and ctx.plate() then
+			return
+		end
 		local text = tostring(g.r) .. "-rank. Go in together?"
 		if g.over then
 			text = tostring(g.r) .. "-rank, over yours: they carry you, for less pay."

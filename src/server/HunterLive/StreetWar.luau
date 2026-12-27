@@ -135,6 +135,7 @@ return function(L,Kit,spawn,street)
         ev.ownInc=E.ownIncident()
         ev.endsAt=ev.t0+285 ev.wake=ev.t0+16 ev.lost=0 ev.marks={ev.at}
         ev.friends={} ev.joined={} ev.rally={} ev.couriers={} ev.formation={}
+        ev.formation.plain=true -- (the street's own rules: no pack mind)
         ev.serial=0 ev.progress=0 ev.stage=1 ev.nextWave=ev.wake ev.nextFall=ev.wake+28
         ev.nextTell=0 ev.point=if s.mode=="relay" then spot(ev,1,27) else ev.at
         ev.objective=objective(ev)

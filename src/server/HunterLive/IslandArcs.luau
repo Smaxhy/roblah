@@ -257,8 +257,9 @@ function IslandArcs.install(L: any, tools: any): any
 				m:AddPersistentPlayer(player)
 			end
 		end)
-		local spot = run.entry + Vector3.new((player.UserId % 5 - 2) * 3, 0, (player.UserId % 3) * 3)
-		if not place(player, spot, run.camp) then
+		-- (on the deck of the relief boat while the crossing is played, else on the pier: IslandActs)
+		local spot, look = run.ops.acts.berth(player, run.entry + Vector3.new((player.UserId % 5 - 2) * 3, 0, (player.UserId % 3) * 3), run.camp)
+		if not place(player, spot, look) then
 			return { ok = false, error = "The boat couldn't take you. Try again." }
 		end
 		if R.run ~= run or run.over then
@@ -818,15 +819,15 @@ function IslandArcs.install(L: any, tools: any): any
 				if not run or run.arc ~= on or not run.built or not (run.ev or run.over) then
 					R.home(p, "The coastguard turned you back at the line. " .. (Data.ARC[on].name) .. " is closed. " .. R.whenLine(on))
 				elseif pos.Y < -40 then
-					place(p, run.entry, run.camp)
+					place(p, run.deck or run.entry, run.camp)
 				end
 			elseif run and run.ashore[p] then
 				run.ashore[p] = nil
 				if pos and pos.X < -2700 and run.built then
 					-- (out past the reef and off the island's own ground)
-					place(p, run.entry, run.camp)
+					place(p, run.deck or run.entry, run.camp)
 					run.ashore[p] = true
-					pcall(S.pushTo, p, { toast = "The current had you. A patrol boat put you back on the pier." })
+					pcall(S.pushTo, p, { toast = if run.deck then "The current had you. They pulled you back aboard." else "The current had you. A patrol boat put you back on the pier." })
 				end
 			end
 		end

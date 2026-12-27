@@ -297,6 +297,29 @@ BUILD.clock = function(b, x, y, z)
 	b:ball(x + 0.4, t + 1.24, z, 0.36, BRASS, M.Metal)
 	return t + 0.62 - y
 end
+BUILD.bell = function(b, x, y, z)
+	-- (a bus's: a brass dome on its board, and the red button that rings it)
+	local t = stand(b, x, y, z)
+	b:box(x, t + 0.64, z - 0.1, 1.3, 1.28, 0.2, Props.light(WOOD, 0.2), M.Wood)
+	b:disc(x, t + 0.82, z + 0.06, 0.92, 0.16, BRASS, M.Metal)
+	b:disc(x, t + 0.82, z + 0.18, 0.66, 0.14, Props.light(BRASS, 0.2), M.Metal)
+	b:ball(x, t + 0.82, z + 0.28, 0.24, STEEL, M.Metal)
+	b:disc(x, t + 0.24, z + 0.06, 0.32, 0.16, RED, M.SmoothPlastic)
+	return t + 0.7 - y
+end
+BUILD.sign = function(b, x, y, z)
+	-- (off the front of a bus: a dark box, a lit 14, and the handle that turns it)
+	local t = stand(b, x, y, z, 1.6)
+	b:box(x, t + 0.6, z, 2.3, 1.16, 0.5, INK, M.SmoothPlastic)
+	b:box(x, t + 0.6, z + 0.26, 2.04, 0.9, 0.04, rgb(24, 26, 34), M.SmoothPlastic)
+	b:box(x - 0.46, t + 0.6, z + 0.3, 0.13, 0.6, 0.04, YELLOW, M.Neon)
+	b:box(x + 0.02, t + 0.75, z + 0.3, 0.13, 0.3, 0.04, YELLOW, M.Neon)
+	b:box(x + 0.22, t + 0.56, z + 0.3, 0.52, 0.12, 0.04, YELLOW, M.Neon)
+	b:box(x + 0.34, t + 0.6, z + 0.3, 0.13, 0.6, 0.04, YELLOW, M.Neon)
+	b:cylX(x + 1.3, t + 0.6, z, 0.14, 0.4, STEEL, M.Metal)
+	b:box(x + 1.5, t + 0.42, z, 0.13, 0.48, 0.13, STEEL, M.Metal)
+	return t + 0.6 - y
+end
 BUILD.radio = function(b, x, y, z)
 	local t = stand(b, x, y, z)
 	b:box(x, t + 0.46, z, 1.7, 0.9, 0.6, rgb(160, 110, 70), M.Wood)

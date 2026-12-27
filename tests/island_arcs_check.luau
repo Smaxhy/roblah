@@ -258,7 +258,9 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	check(not moved and #ev.monsters == 0, "nobody is moved, and nothing starts, until somebody says yes")
 	local r1 = hana.call("hwArcJoin", { arc = "saltwind" })
-	check(r1.ok and A.onIsland(t.rootPos(hana.p)) and (t.rootPos(hana.p) - run.entry).Magnitude < 20, "Hana says yes: she lands on the pier", r1.error)
+	-- (the crossing is played now, act one of the story: IslandActs. She used to be put straight on the pier;
+	-- she is still taken on her own yes only, into the island's own water, and stands on the pier when the boat lands)
+	check(r1.ok and A.onIsland(t.rootPos(hana.p)) and run.deck and (t.rootPos(hana.p) - run.deck).Magnitude < 20, "Hana says yes: she stands on the relief boat's deck", r1.error)
 	local r2 = jun.call("hwTravel", { to = "saltwind" })
 	check(r2.ok and T.where(jun.p) == "Saltwind Island", "Jun takes the same boat from the taxi", r2.error)
 
@@ -320,8 +322,16 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 
 	print("4. Saltwind, played")
-	t.wait(45)
-	check(ev.phase == "raid" and ops.stage == 1 and #ev.monsters > 0, "the landing: the first wave comes")
+	for _ = 1, 100 do
+		if ev.phase == "raid" then
+			break
+		end
+		t.wait(1)
+	end
+	t.wait(4)
+	check(ev.phase == "raid" and run.deck == nil and (t.rootPos(hana.p) - run.entry).Magnitude < 20, "the boat lands: she stands on the pier")
+	t.wait(20) -- (the first wave leaves them the time to get off the pier)
+	check(ops.stage == 1 and #ev.monsters > 0, "the landing: the first wave comes")
 	local onPier = false
 	for _, m in ev.monsters do
 		onPier = onPier or (m.home - run.entry).Magnitude < 80
