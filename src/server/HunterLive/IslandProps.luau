@@ -55,7 +55,7 @@ end
 -- ── green ─────────────────────────────────────────────────────────────────────
 function Props.pine(B: any, at: Vector3, h: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
-	local near = B.close(at)
+	local near = B.close(at, 28)
 	trunk(B, near, at + V(0, h * 0.17, 0), h * 0.09, h * 0.4, C(96, 72, 52))
 	for k = 1, 3 do
 		local w = h * (0.54 - k * 0.125)
@@ -66,7 +66,7 @@ end
 function Props.leafy(B: any, at: Vector3, h: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
 	local lean = (hash(at.Z, at.X) - 0.5) * 0.22
-	local near = B.close(at)
+	local near = B.close(at, 28)
 	trunk(B, near, at + V(-lean * h * 0.22, h * 0.26, 0), h * 0.1, h * 0.6, C(104, 78, 58), A(0, t, lean))
 	local top = at + V(-lean * h * 0.5, h * 0.7, 0)
 	if near and hash(at.X, at.Z, 5) < 0.45 then
@@ -167,7 +167,7 @@ end
 Props.palm = palm
 function Props.bush(B: any, at: Vector3, w: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
-	if B.close(at) then
+	if B.close(at, 24) then
 		-- (one clump of leaves, of two kinds)
 		local wide = hash(at.X, at.Z, 5) < 0.5
 		B.put("Bush", at + V(0, w * 0.27, 0), V(w, w * (if wide then 0.62 else 0.72), w * 0.92), tint:Lerp(C(170, 206, 110), hash(at.Z, at.X, 5) * 0.2), M.LeafyGrass, false, A(0, t, 0), { role = if wide then "foliage_mass" else "shrub" })
