@@ -158,7 +158,6 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local armed: string? = nil -- (selling asks twice)
 	local peek: number? = nil -- (the step whose words are read)
 	local working = false
-	local failed = false -- (the first look came back with nothing)
 	local render: () -> ()
 
 	-- (pictures that were drawn once wait here: a page you come back to has them at once)
@@ -221,7 +220,9 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		if res.assets then
 			view = res.assets
 		end
-		failed = not (view and view.my)
+		if view and view.my then
+			Kit.keep("places", view)
+		end
 		if (res.toast or res.error) and toast then
 			toast(res.toast or res.error, if res.ok then C.good else C.crimsonHi)
 		end
@@ -820,20 +821,10 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	end
 
 	render = function()
-		clear()
 		if not view or not view.my then
-			m.sub.Text = ""
-			if failed then
-				Kit.again(body, "Your places didn't load.", order(), function()
-					failed = false
-					render()
-					task.spawn(act, "asView", nil)
-				end)
-			else
-				Kit.empty(body, "Loading your places...", order())
-			end
-			return
+			return -- (what is coming stands there)
 		end
+		clear()
 		m.sub.Text = string.format("You have %s. Your places cost %s a year and earn about %s.", cash(view.money), cash(view.upkeep), cash(view.income))
 		if tab == "auction" then
 			auction()
@@ -865,9 +856,22 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 	end
 	go(at)
-	render()
-	if not (first and first.my) then
-		task.spawn(act, "asView", nil)
+	-- (UI/Kit ask: soft shapes while it comes, a line when it is slow, TRY AGAIN when it doesn't)
+	local asking = Kit.ask({ parent = body, key = "places", shape = "cards", count = 6, go = false, closed = function()
+		return open ~= m.frame
+	end, ask = function(): (any, any)
+		local res, why = Kit.good(call("asView", nil))
+		local v = res and res.assets
+		return if v and v.my then v else nil, why
+	end, show = function(v)
+		view = v
+		render()
+	end })
+	if first and first.my then
+		asking.set(first)
+	else
+		view = nil
+		asking.go()
 	end
 	return {
 		tab = function(id: string)

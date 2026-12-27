@@ -133,6 +133,11 @@ function OpeningCutscene.prepare(pref: string?, who: any?): any
 			if ok then
 				d, t = x, y
 			end
+			-- (the wait is over: whoever stands there whole in Roblox's own parts can be shown. A slow phone
+			-- never got to see its film for the last few meshes of a sleeve)
+			if inside and d < t and Ready.standing(a.model) then
+				d = t
+			end
 		end
 		if not fine or d < t then
 			prep.why = id .. ": " .. tostring(why or (tostring(d) .. " of " .. tostring(t) .. " pieces"))

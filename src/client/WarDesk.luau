@@ -24,12 +24,15 @@ function Desk.open(gui,call,toast)
     local feed=w.body
     local order=0
     local function nextOrder() order+=1 return order end
-    local status=Kit.note(feed,"Checking the radio.",nextOrder())
-    local data=call("hwStreetWar",{mode="view"})
-    if panel~=w or not w.frame.Parent then return end
-    if not data or not data.ok then status.Text=data and data.error or "Radio unavailable." return end
-    status.Text=if data.id then "The city is under attack. Join your friends at the marked district." else "Pick a chapter to start a public battle. Your friends can join here."
     local locked=false
+    local asking
+    -- (UI/Kit ask: shapes while it comes, a line when it is slow, TRY AGAIN when it doesn't)
+    asking=Kit.ask({parent=feed,shape="rows",count=4,go=false,closed=function() return panel~=w or not w.frame.Parent end,ask=function()
+        return Kit.good(call("hwStreetWar",{mode="view"}))
+    end,show=function(data)
+    w.clear()
+    order=0
+    local status=Kit.note(feed,if data.id then "The city is under attack. Join your friends at the marked district." else "Pick a chapter to start a public battle. Your friends can join here.",nextOrder())
     if data.offer and not data.choice then
         status.Text="Who gets the train recording? Pick once for this life."
         for i,path in {"engineer","hunter"} do
@@ -38,7 +41,7 @@ function Desk.open(gui,call,toast)
                 locked=true
                 local result=call("hwStreetWar",{mode="choose",path=path})
                 locked=false
-                if result and result.ok and panel==w then close() Desk.open(gui,call,toast)
+                if result and result.ok then asking.go()
                 else toast(result and result.error or "Try again.") end
             end})
         end
@@ -58,6 +61,8 @@ function Desk.open(gui,call,toast)
             end})
         end
     end
+    end})
+    asking.go()
 end
 local function shard(parent,cf,size,tint,shape,material)
     local o=Instance.new("Part")

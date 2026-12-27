@@ -12,9 +12,10 @@
 		{ arcCall = { title, line, how } }, { arcEnd = { title, outcome, ranking, loot? } }
 		{ cityMark = { text, district, wrecks, won } }
 
-	ONE PANEL, five tabs: JOBS (missions, exams, sponsors, hire a Hunter), HUNT (the Big Hunt:
-	sign up, squads, Gates, the ranking), TRAVEL (cities by country: GO, or "not open yet"),
-	FRIENDS (where they are: JOIN), CRYSTALS (what mana crystals are and where to use them).
+	ONE WINDOW (UI/Kit), five tabs: JOBS (missions, exams, sponsors, hire a Hunter), HUNT (the Big
+	Hunt: sign up, squads, Gates, the ranking), TRAVEL (cities by country: Go, or "Not open yet"),
+	FRIENDS (where they are: Join), CRYSTALS (what mana crystals are and where to use them). Each
+	asks the server itself (Kit.ask): shapes while it comes, a line when it is slow, TRY AGAIN.
 	And a CRYSTAL CHIP at the top of the screen with the Forge-crystal count (the character's
 	"Crystals" attribute); tapping it opens the CRYSTALS tab.
 
@@ -27,18 +28,21 @@ local Players = game:GetService("Players")
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Kit = require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
-local Motion = require(script.Parent:WaitForChild("UI"):WaitForChild("Motion")) :: any
 local C, F = Theme.colors, Theme.fonts
 
 -- (money in words: "12 million won", "1.25 billion won")
 local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
 local WorkBoards = {}
 
-local TABS = { "JOBS", "HUNT", "TRAVEL", "FRIENDS", "CRYSTALS" }
-local GREEN, BLUE, RED, GOLD = C.good, Theme.tint.blue, C.crimsonHi, Theme.tint.gold
+local Emblem = require(script.Parent:WaitForChild("UI"):WaitForChild("Emblem")) :: any
+local TABS = { { id = "JOBS", text = "JOBS" }, { id = "HUNT", text = "BIG HUNT" }, { id = "TRAVEL", text = "TRAVEL" }, { id = "FRIENDS", text = "FRIENDS" }, { id = "CRYSTALS", text = "CRYSTALS" } }
+local RED, GOLD = C.crimsonHi, Theme.tint.gold
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
+-- (a job's sign, by what it is)
+local JOB = { bounty = "misc.skull", inspection = "act.gate", collection = "cur.lunacy", escort = "act.shield", mining = "tab.work", contract = "act.pen" }
 
-local st: any = { call = nil, gui = nil, tab = "JOBS", data = {}, tracker = nil }
+-- (w: the open window, asking: its page's question to the server)
+local st: any = { call = nil, gui = nil, w = nil, asking = nil, tab = "JOBS", tracker = nil }
 
 local function make(className: string, props: any, parent: Instance?): any
 	local inst = Instance.new(className)
@@ -54,51 +58,10 @@ local function say(text: any, level: string?)
 	pcall(Alerts.push, tostring(text), { level = level or "info" })
 end
 local function label(parent: Instance, text: string, size: number, color: Color3?, order: number?, bold: boolean?): TextLabel
-	-- (a word where a button would be stands in the middle of its place)
-	local mid = parent.Name == "Side"
 	return make("TextLabel", {
-		AnchorPoint = if mid then Vector2.new(0, 0.5) else Vector2.zero, Position = if mid then UDim2.fromScale(0, 0.5) else UDim2.new(),
-		BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = text, TextWrapped = true,
-		TextXAlignment = if mid then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = color or C.text, TextSize = size, FontFace = if bold then (if size >= 15 then F.title else F.uiBold) else F.uiMedium, LayoutOrder = order or 0,
+		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = text, TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or C.text, TextSize = size, FontFace = if bold then (if size >= 15 then F.title else F.uiBold) else F.uiMedium, LayoutOrder = order or 0,
 	}, parent)
-end
-local function button(parent: Instance, text: string, color: Color3, onClick: () -> ()): TextButton
-	local b = make("TextButton", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, AutoButtonColor = false, Text = text, TextSize = 14, FontFace = F.uiBold }, parent)
-	make("UICorner", { CornerRadius = Theme.round(8) }, b)
-	-- (what gets you going in your own colour, the rest plain; a way out says so in its words)
-	local main = color == GREEN or color == BLUE
-	b.TextColor3 = if main then C.onAccent elseif color == RED then C.crimsonHi else C.text
-	b.BackgroundColor3 = if main then C.accent else C.panelHi:Lerp(C.strokeHi, 0.12)
-	Motion.attach(b)
-	local busy = false
-	b.Activated:Connect(function()
-		if busy then
-			return
-		end
-		busy = true
-		local ok, err = pcall(onClick)
-		busy = false
-		if not ok then
-			warn("[WorkBoards] " .. text .. ": " .. tostring(err))
-		end
-	end)
-	return b
-end
--- a row: words on the left, a button (or a note) on the right
-local function row(parent: Instance, order: number, title: string, line: string?, titleColor: Color3?): (Frame, Frame)
-	local f = make("Frame", { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, LayoutOrder = order }, parent)
-	make("UICorner", { CornerRadius = Theme.round(8) }, f)
-	make("UIStroke", { Color = C.strokeHi, Transparency = 0.88 }, f)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi:Lerp(titleColor or C.panelHi, 0.06), C.panelHi:Lerp(C.panel, 0.35)) }, f)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, f)
-	local words = make("Frame", { Size = UDim2.new(1, -118, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, f)
-	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, words)
-	label(words, title, 17, titleColor or C.text, 1, true)
-	if line and line ~= "" then
-		label(words, line, 13, C.sub, 2)
-	end
-	local side = make("Frame", { Name = "Side", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(108, 38), BackgroundTransparency = 1 }, f)
-	return words, side
 end
 
 local function ensure(): any
@@ -108,38 +71,6 @@ local function ensure(): any
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui = make("ScreenGui", { Name = "WorkBoardsGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 39, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
 	st.gui = gui
-	-- the panel
-	local panel = make("Frame", { Name = "Panel", Visible = false, Active = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = Kit.MIDDLE, Size = UDim2.new(1, -16, 1, -116), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = 20 }, gui)
-	make("UISizeConstraint", { MaxSize = Vector2.new(680, 700) }, panel)
-	make("UICorner", { CornerRadius = Theme.round(12) }, panel)
-	Kit.pane(panel)
-	st.panel = panel
-	make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -78, 0, 32), Text = "Hunter work", FontFace = F.title, TextSize = 28, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22 }, panel)
-	Kit.closeButton(panel, function()
-		panel.Visible = false
-	end, 23).Position = UDim2.new(1, -10, 0, 12)
-	local tabs = make("Frame", { Name = "Tabs", Position = UDim2.fromOffset(12, 54), Size = UDim2.new(1, -24, 0, 40), BackgroundTransparency = 1, ZIndex = 22 }, panel)
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
-	st.tabButtons = {}
-	for i, name in TABS do
-		local b = make("TextButton", { Name = name, LayoutOrder = i, Size = UDim2.new(1 / #TABS, -4, 1, 0), BackgroundTransparency = 1, AutoButtonColor = false, Text = name, TextColor3 = C.sub, TextSize = 13, FontFace = F.display, ZIndex = 22 }, tabs)
-		make("Frame", { Name = "Line", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(0.6, 0, 0, 2), BackgroundColor3 = C.accent, BorderSizePixel = 0, Visible = false, ZIndex = 23 }, b)
-		Motion.attach(b)
-		st.tabButtons[name] = b
-		b.Activated:Connect(function()
-			WorkBoards.show(name, true)
-		end)
-	end
-	st.list = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(16, 104), Size = UDim2.new(1, -24, 1, -114), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.strokeHi, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 22 }, panel)
-	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, st.list)
-	make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 1) }, st.list)
-	panel:GetPropertyChangedSignal("Visible"):Connect(function()
-		if panel.Visible and not st.head then
-			st.head = Kit.headScene(panel, "WorkBoards", 96, 21)
-		end
-	end)
-	-- (UI/Layers: the only window while it is open; its pills lie under every other window)
-	;(require(script.Parent:WaitForChild("UI"):WaitForChild("Layers")) :: any).toggle(panel, { name = "WorkBoards", shade = C.shade, see = 0.34 })
 	-- the crystal chip (top middle, under Roblox's bar)
 	local chip = make("TextButton", { Name = "CrystalChip", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(132, 26), BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, Text = "CRYSTALS  0", TextColor3 = C.text, TextSize = 12, FontFace = F.display }, gui)
 	make("UICorner", { CornerRadius = Theme.round(8) }, chip)
@@ -208,24 +139,19 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 	if buttons then
 		local row = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 99 }, card)
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, row)
-		local function button(name: string, text: string, back: Color3, order: number, fn: (() -> ())?)
-			local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.new(0.5, -4, 0, 44), BorderSizePixel = 0, BackgroundColor3 = back, Text = text, TextColor3 = if name == "Yes" then C.onAccent else C.text, TextSize = 14, FontFace = F.uiBold, AutoButtonColor = false }, row)
-			make("UICorner", { CornerRadius = Theme.round(8) }, b)
-			Motion.attach(b)
-			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, b)
-			b.Activated:Connect(function()
+		local function button(name: string, text: string, style: string, order: number, fn: (() -> ())?)
+			Kit.button({ name = name, text = text, style = style, size = UDim2.new(0.5, -4, 0, 44), textSize = 14, order = order, zIndex = card.ZIndex + 1, parent = row, onClick = function()
 				if st.cardSerial == mine then
 					card.Visible = false
 				end
 				if fn then
 					task.spawn(fn)
 				end
-			end)
-			return b
+			end })
 		end
-		button("No", tostring(buttons.no or "NOT NOW"), C.panelHi, 1, buttons.onNo)
+		button("No", tostring(buttons.no or "NOT NOW"), "ghost", 1, buttons.onNo)
 		if buttons.yes then
-			button("Yes", tostring(buttons.yes), C.accent, 2, buttons.onYes)
+			button("Yes", tostring(buttons.yes), "primary", 2, buttons.onYes)
 		end
 	end
 	card.Visible = true
@@ -236,297 +162,354 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 	end)
 end
 
-local function clear()
-	for _, c in st.list:GetChildren() do
-		if c:IsA("GuiObject") then
-			c:Destroy()
-		end
-	end
-end
+-- ── the pages ──
+-- (what a page shows is kept, UI/Kit's `kept`: the last good answer is there at once the next time)
+local PAGE: { [string]: any } = {}
+
+-- a press that asks the server for something: its words, and the page's newest view with it
 local function act(action: string, payload: any, key: string?): any
 	if not st.call then
 		return nil
 	end
-	local res = st.call(action, payload)
-	if type(res) == "table" then
-		if res.ok == false and res.error then
-			say(res.error, "warning")
-		elseif res.toast then
-			say(res.toast, "good")
-		end
-		if key and res[key] ~= nil then
-			st.data[key] = res[key]
-		end
+	local res, why = Kit.good(st.call(action, payload))
+	if not res then
+		say(why or "That didn't go through. Try again.", "warning")
+		return nil
+	end
+	if res.toast then
+		say(res.toast, "good")
+	end
+	local p = PAGE[st.tab]
+	if key and res[key] ~= nil and p and p.field == key and st.asking and st.w and st.w.frame.Parent then
+		st.asking.set(res[key])
 	end
 	return res
 end
-
-local FILL: { [string]: () -> () } = {}
-
-function FILL.JOBS()
-	local v = st.data.workBoard
-	if type(v) ~= "table" or v.ok == false then
-		label(st.list, "The missions board is at the Association. Walk the city to use it.", 13, C.text, 1)
-		return
-	end
-	label(st.list, string.format("%s  ·  %s  ·  %d reputation%s", tostring(v.licence), tostring(v.tier), v.rep or 0, if v.nextAt then string.format(" (%s at %d)", tostring(v.nextName), v.nextAt) else ""), 13, GOLD, 1, true)
-	if type(v.active) == "table" then
-		local _, side = row(st.list, 2, "YOUR JOB: " .. tostring(v.active.title), tostring(v.active.line), GREEN)
-		button(side, "DROP", RED, function()
-			act("hwWork", { op = "drop" }, "workBoard")
-			WorkBoards.show("JOBS")
-		end)
-	end
-	label(st.list, string.format("JOBS  (new ones in %d min)", math.ceil((v.refresh or 0) / 60)), 12, C.sub or C.text, 3, true)
-	for i, m in v.missions or {} do
-		local words, side = row(st.list, 3 + i, string.format("%s  ·  %s-rank", tostring(m.name), LETTERS[m.rank] or "?"), string.format("%s\nPays %s, +%d reputation.%s", tostring(m.line), Money.say(m.pay or 0), m.rep or 0, if m.locked then ("  " .. tostring(m.why)) else ""))
-		local _ = words
-		if m.done then
-			label(side, "DONE", 12, C.sub or C.text)
-		elseif m.locked then
-			label(side, "LOCKED", 12, C.sub)
-		else
-			button(side, "TAKE", GREEN, function()
-				act("hwWork", { op = "take", id = m.id }, "workBoard")
-				WorkBoards.show("JOBS")
-			end)
+-- (after a "no" the page may be out of date: it asks again)
+local function press(action: string, payload: any, key: string?, after: ((any) -> ())?)
+	return function()
+		local res = act(action, payload, key)
+		if res and after then
+			after(res)
+		elseif not res and st.asking and st.w and st.w.frame.Parent then
+			st.asking.go()
 		end
 	end
-	label(st.list, "LICENCE EXAMS", 12, C.sub or C.text, 20, true)
-	for i, e in v.exams or {} do
-		local _, side = row(st.list, 20 + i, tostring(e.name), string.format("%s\nFee %s. Needs %d reputation.%s", tostring(e.line), Money.say(e.fee or 0), e.rep or 0, if e.why and not e.held then ("  " .. tostring(e.why)) else ""))
-		if e.held then
-			label(side, "HELD", 12, GREEN)
-		elseif e.ok then
-			button(side, "TAKE EXAM", GOLD, function()
-				local r = act("hwWork", { op = "exam", id = e.id }, "workBoard")
-				if r and r.ok then
-					st.panel.Visible = false
-				else
-					WorkBoards.show("JOBS")
-				end
-			end)
-		end
+end
+local function shut()
+	if st.w then
+		st.w.close()
 	end
-	label(st.list, "SPONSORS  (one at a time)", 12, C.sub or C.text, 30, true)
-	for i, sp in v.sponsors or {} do
-		local _, side = row(st.list, 30 + i, tostring(sp.name) .. string.format("  ·  +%d%% on every job", sp.stipend or 0), tostring(sp.line) .. (if sp.why then ("  " .. tostring(sp.why)) else ""))
-		if sp.mine then
-			label(side, "YOURS", 12, GREEN)
-		elseif sp.ok then
-			button(side, "SIGN", GOLD, function()
-				act("hwWork", { op = "sponsor", id = sp.id }, "workBoard")
-				WorkBoards.show("JOBS")
-			end)
-		end
+end
+local function plain(text: any): string
+	local s = tostring(text or "")
+	return if s == string.upper(s) then string.upper(string.sub(s, 1, 1)) .. string.lower(string.sub(s, 2)) else s
+end
+local function counter(): () -> number
+	local n = 0
+	return function()
+		n += 1
+		return n
 	end
-	local h = v.hire or {}
-	local _, side = row(st.list, 40, "HIRE A HUNTER", string.format("An NPC Hunter of your rank fights beside you for a while. %s.%s", Money.say(h.cost or 0), if h.why then ("  " .. tostring(h.why)) else ""))
-	if h.on then
-		label(side, "WITH YOU", 12, GREEN)
-	elseif h.ok then
-		button(side, "HIRE", BLUE, function()
-			act("hwWork", { op = "hire" }, "workBoard")
-			WorkBoards.show("JOBS")
-		end)
+end
+local function points(e: any): string
+	return string.format("%s %s", tostring(e.pts or 0), if e.pts == 1 then "point" else "points")
+end
+local function ranking(list: any, at: () -> number, rows: any)
+	for i, e in rows or {} do
+		Kit.row({ parent = list, name = "Place_" .. i, order = at(), title = string.format("%d.  %s", e.place or i, tostring(e.name)), sub = if e.squad then "A squad" else nil, value = points(e), valueWidth = 100, valueColor = if e.me then C.accentHi else nil, selected = e.me })
 	end
 end
 
-function FILL.HUNT()
-	local v = st.data.bigHunt
-	if type(v) ~= "table" or not v.posted then
-		label(st.list, "THE BIG HUNT", 18, RED, 1, true)
-		label(st.list, "No Big Hunt is posted right now. The Association posts one every so often: watch the news, or the board at the Association." .. (if type(v) == "table" and v.nextIn then string.format("\nThe next one is about %d minutes away.", math.ceil(v.nextIn / 60)) else ""), 13, C.text, 2)
-		local last = type(v) == "table" and v.last
-		if type(last) == "table" then
-			label(st.list, "THE LAST HUNT  (" .. (if last.outcome == "won" then "won" else "called off") .. ")", 12, C.sub or C.text, 3, true)
-			for i, e in last.ranking or {} do
-				label(st.list, string.format("#%d  %s  ·  %s points%s", e.place or i, tostring(e.name), tostring(e.pts), if e.squad then "  (squad)" else ""), 13, C.text, 3 + i)
-			end
+PAGE.JOBS = { field = "workBoard", shape = "cards", ask = function()
+	local res, why = Kit.good(st.call("hwWork", { op = "view" }))
+	return res and res.workBoard, why
+end, draw = function(list: any, v: any)
+	local at = counter()
+	local mine = type(v.active) == "table" and v.active or nil
+	-- who you are to the Association, and how far the next name is
+	Kit.deals(list, at(), { {
+		id = "Standing", icon = "act.medal", tint = C.money, title = tostring(v.licence),
+		line = if v.nextAt then string.format("%s. %d more reputation makes you %s.", tostring(v.tier), math.max(1, v.nextAt - (v.rep or 0)), tostring(v.nextName)) else string.format("%s. There is no higher name.", tostring(v.tier)),
+		bar = { if v.nextAt then math.clamp((v.rep or 0) / math.max(1, v.nextAt), 0, 1) else 1, if v.nextAt then string.format("%d of %d", v.rep or 0, v.nextAt) else tostring(v.rep or 0), C.money },
+	} }, { cols = 1 })
+	if mine then
+		Kit.section(list, "Your job", at())
+		Kit.deals(list, at(), { {
+			id = "Mine", icon = JOB[mine.kind] or "tab.work", tint = Theme.rankColor(mine.rank), ring = C.accent, title = plain(mine.title), line = tostring(mine.note or mine.line),
+			bar = { (mine.progress or 0) / math.max(1, mine.of or 1), string.format("%d of %d", mine.progress or 0, mine.of or 1) },
+			buttons = { { "Drop it", press("hwWork", { op = "drop" }, "workBoard"), "ghost", nil, "Drop" } },
+		} }, { cols = 1 })
+	end
+	Kit.section(list, "Jobs", at(), string.format("New ones in %d min", math.max(1, math.ceil((v.refresh or 0) / 60))))
+	local jobs, first = {}, mine == nil
+	for i, m in v.missions or {} do
+		local able = not m.done and not m.locked
+		table.insert(jobs, {
+			id = "Job" .. i, icon = JOB[m.kind] or "tab.work", tint = Theme.rankColor(m.rank), title = tostring(m.name), line = tostring(m.line), dim = m.done or m.locked,
+			tag = { (LETTERS[m.rank] or "?") .. "-rank", Theme.rankColor(m.rank) },
+			facts = { { Money.say(m.pay or 0), C.money }, { string.format("+%d reputation", m.rep or 0) } },
+			buttons = if able then { { "Take it", press("hwWork", { op = "take", id = m.id }, "workBoard"), if first then "primary" else "secondary", nil, "Take" } } else nil,
+			state = if m.done then "Done" elseif m.locked then tostring(m.why or "Locked") else nil,
+		})
+		if able then
+			first = false
+		end
+	end
+	if #jobs > 0 then
+		Kit.deals(list, at(), jobs)
+	else
+		Kit.empty(list, "New jobs are put up here every hour: monsters to beat, crystals to carry, people to guard. Until then, a Gate pays too.", at(), "gate")
+	end
+	Kit.section(list, "Licence exams", at())
+	local exams = {}
+	for i, e in v.exams or {} do
+		table.insert(exams, {
+			id = "Exam" .. i, icon = "act.book", title = tostring(e.name), line = tostring(e.line), tag = if e.held then { "Yours", C.good } else nil,
+			facts = if e.held then nil else { { Money.say(e.fee or 0), C.money }, { string.format("%d reputation", e.rep or 0) } },
+			buttons = if e.ok and not e.held then { { "Take the exam", press("hwWork", { op = "exam", id = e.id }, "workBoard", shut), "secondary", nil, "Exam" } } else nil,
+			state = if e.held or e.ok then nil else tostring(e.why or "Not yet"), dim = not e.held and not e.ok,
+		})
+	end
+	Kit.deals(list, at(), exams)
+	Kit.section(list, "Sponsors", at(), "One at a time")
+	local brands = {}
+	for i, sp in v.sponsors or {} do
+		table.insert(brands, {
+			id = "Sponsor" .. i, icon = "tab.store", title = tostring(sp.name), line = tostring(sp.line), tag = if sp.mine then { "Yours", C.good } else nil,
+			facts = { { string.format("+%d%% on every job", sp.stipend or 0), C.money } },
+			buttons = if sp.ok and not sp.mine then { { "Sign", press("hwWork", { op = "sponsor", id = sp.id }, "workBoard"), "secondary", nil, "Sign" } } else nil,
+			state = if sp.mine or sp.ok then nil else tostring(sp.why or "Not yet"), dim = not sp.mine and not sp.ok,
+		})
+	end
+	Kit.deals(list, at(), brands)
+	local h = v.hire or {}
+	Kit.section(list, "Help", at())
+	Kit.deals(list, at(), { {
+		id = "Hire", icon = "tab.crew", title = "Hire a Hunter", line = "A Hunter of your rank fights beside you for 8 minutes.", tag = if h.on then { "With you", C.good } else nil,
+		facts = if h.on then nil else { { Money.say(h.cost or 0), C.money } },
+		buttons = if h.ok and not h.on then { { "Hire", press("hwWork", { op = "hire" }, "workBoard"), "secondary", nil, "Hire" } } else nil,
+		state = if h.on or h.ok then nil else tostring(h.why or "Not yet"), dim = not h.on and not h.ok,
+	} }, { cols = 1 })
+end }
+
+PAGE.HUNT = { field = "hunt", shape = "rows", ask = function()
+	local res, why = Kit.good(st.call("hwHunt", { op = "view" }))
+	return res and res.hunt, why
+end, draw = function(list: any, v: any)
+	local at = counter()
+	if not v.posted then
+		local left = if v.nextIn then string.format(" The next one is about %d min away.", math.max(1, math.ceil(v.nextIn / 60))) else ""
+		Kit.empty(list, "In a Big Hunt many Gates open at once and everyone in the city fights together. The Association calls one every so often." .. left, at(), "gate")
+		if type(v.last) == "table" then
+			Kit.section(list, "The last hunt", at(), if v.last.outcome == "won" then "Won" else "Called off")
+			ranking(list, at, v.last.ranking)
 		end
 		return
 	end
-	label(st.list, string.format("THE BIG HUNT  ·  %s-RANK", LETTERS[v.rank] or "?"), 18, RED, 1, true)
-	label(st.list, tostring(v.line), 13, C.text, 2)
-	if v.state == "posted" then
-		local _, side = row(st.list, 3, string.format("Starts in %d seconds", v.startsIn or 0), string.format("%d Hunters and %d squads signed up. %s", v.signed or 0, #(v.squads or {}), tostring(v.loot)))
-		if v.mine then
-			button(side, "LEAVE", RED, function()
-				act("hwHunt", { op = "leave" }, "hunt")
-				st.data.bigHunt = st.data.hunt or st.data.bigHunt
-				WorkBoards.show("HUNT")
-			end)
-		else
-			button(side, "SIGN UP", GREEN, function()
-				act("hwHunt", { op = "join" }, "hunt")
-				st.data.bigHunt = st.data.hunt or st.data.bigHunt
-				WorkBoards.show("HUNT")
-			end)
-		end
-	else
-		label(st.list, tostring(v.goal or ""), 13, GOLD, 3, true)
-		if not v.mine then
-			local _, side = row(st.list, 4, "You aren't signed up", "Sign up now and you're on the list at every hunt Gate.")
-			button(side, "SIGN UP", GREEN, function()
-				act("hwHunt", { op = "join" }, "hunt")
-				st.data.bigHunt = st.data.hunt or st.data.bigHunt
-				WorkBoards.show("HUNT")
-			end)
+	local waits = v.state == "posted"
+	local facts = { { string.format("%d %s", v.signed or 0, if v.signed == 1 then "Hunter" else "Hunters") }, { string.format("%d %s", #(v.squads or {}), if #(v.squads or {}) == 1 then "squad" else "squads") } }
+	if waits then
+		table.insert(facts, 1, { string.format("Starts in %d s", v.startsIn or 0), C.money })
+	end
+	local _, hand = Kit.deals(list, at(), { {
+		id = "Hunt", icon = "misc.skull", tint = Theme.rankColor(v.rank), ring = if v.mine then C.accent else nil, title = "The Big Hunt", tag = { (LETTERS[v.rank] or "?") .. "-rank", Theme.rankColor(v.rank) },
+		line = tostring(if waits then v.line else v.goal or v.line), facts = facts,
+		buttons = { if v.mine then { "Leave", press("hwHunt", { op = "leave" }, "hunt"), "ghost", nil, "Leave" } else { "Sign up", press("hwHunt", { op = "join" }, "hunt"), "primary", nil, "SignUp" } },
+	} }, { cols = 1 })
+	-- (the seconds till it starts run down)
+	local card = hand.Hunt and hand.Hunt.frame
+	local strip = waits and card and card:FindFirstChild("Facts")
+	local clock = strip and strip:FindFirstChild("Fact1")
+	if clock then
+		local by = os.clock() + (v.startsIn or 0)
+		task.spawn(function()
+			while clock.Parent do
+				clock.Text = string.upper(string.format("Starts in %d s", math.max(0, math.ceil(by - os.clock()))))
+				task.wait(0.5)
+			end
+		end)
+	end
+	Kit.note(list, if v.mine then "You are signed up. Be in the city when it starts. " .. tostring(v.loot or "") else "Sign up and you are on the list at every hunt Gate. " .. tostring(v.loot or ""), at())
+	if #(v.gates or {}) > 0 then
+		Kit.section(list, "Its Gates", at())
+		for i, g in v.gates do
+			Kit.row({ parent = list, name = "Gate_" .. i, order = at(), title = tostring(g.label), sub = if g.cleared then "Cleared by " .. tostring(g.by) else nil, value = if g.cleared then "Cleared" else "Open", valueColor = if g.cleared then C.good else C.accentHi })
 		end
 	end
-	for i, sq in v.squads or {} do
-		label(st.list, string.format("%s  ·  %d Hunters  ·  %s-rank", tostring(sq.name), sq.n or 0, LETTERS[sq.rank] or "?"), 12, BLUE, 10 + i)
-	end
-	for i, g in v.gates or {} do
-		label(st.list, string.format("Gate at %s: %s", tostring(g.label), if g.cleared then ("cleared by " .. tostring(g.by)) else "open"), 13, if g.cleared then GREEN else C.text, 20 + i)
+	if #(v.squads or {}) > 0 then
+		Kit.section(list, "Squads", at())
+		for i, sq in v.squads do
+			Kit.row({ parent = list, name = "Squad_" .. i, order = at(), title = tostring(sq.name), sub = string.format("%d Hunters", sq.n or 0), value = (LETTERS[sq.rank] or "?") .. "-rank", valueColor = Theme.rankColor(sq.rank) })
+		end
 	end
 	if #(v.ranking or {}) > 0 then
-		label(st.list, "RANKING", 12, C.sub or C.text, 30, true)
-		for i, e in v.ranking do
-			label(st.list, string.format("#%d  %s  ·  %s points%s", e.place or i, tostring(e.name), tostring(e.pts), if e.squad then "  (squad)" else ""), 13, if e.me then GOLD else C.text, 30 + i)
-		end
+		Kit.section(list, "Ranking", at())
+		ranking(list, at, v.ranking)
 	end
-end
+end }
 
-function FILL.TRAVEL()
-	local v = st.data.travel
-	if type(v) ~= "table" then
-		label(st.list, "Loading the departures...", 13, C.text, 1)
-		return
+PAGE.TRAVEL = { field = "travel", shape = "cards", ask = function()
+	local res, why = Kit.good(st.call("hwWorldTravel", { list = true }))
+	return res and res.travel, why
+end, draw = function(list: any, v: any)
+	local at = counter()
+	Kit.note(list, string.format("You are in %s.%s", tostring(v.where), if (v.wait or 0) > 0 then string.format(" The next departure is in %d seconds.", v.wait) else ""), at())
+	local country, cities = nil, {}
+	local function flush()
+		if #cities > 0 then
+			Kit.section(list, tostring(country), at())
+			Kit.deals(list, at(), cities)
+		end
+		cities = {}
 	end
-	label(st.list, "YOU ARE IN " .. string.upper(tostring(v.where)), 16, BLUE, 1, true)
-	if (v.wait or 0) > 0 then
-		label(st.list, string.format("The next departure is in %d seconds.", v.wait), 12, GOLD, 2)
-	end
-	local lastCountry = nil
 	for i, c in v.cities or {} do
-		if c.countryName ~= lastCountry then
-			lastCountry = c.countryName
-			label(st.list, string.upper(tostring(c.countryName)), 12, C.sub or C.text, i * 2 + 1, true)
+		if c.countryName ~= country then
+			flush()
+			country = c.countryName
 		end
-		local how = if c.mode == "here" then "You are here." elseif c.mode == "closed" then "Not open yet." elseif (c.fare or 0) > 0 then string.format("Fare: %s.", Money.say(c.fare)) else "Free."
-		local _, side = row(st.list, i * 2 + 2, tostring(c.name), (if c.line and c.line ~= "" then (tostring(c.line) .. "\n") else "") .. how, if c.special then RED else nil)
-		if c.mode == "local" or c.mode == "place" then
-			button(side, "GO", BLUE, function()
-				local r = act("hwWorldTravel", { to = c.id }, "travel")
-				if r and r.ok then
-					st.panel.Visible = false
-				else
-					WorkBoards.show("TRAVEL")
-				end
-			end)
-		elseif c.mode == "here" then
-			label(side, "HERE", 12, GREEN)
-		else
-			label(side, "SOON", 12, C.sub or C.text)
-		end
+		local open = c.mode == "local" or c.mode == "place"
+		table.insert(cities, {
+			id = "City" .. i, icon = if c.special then "act.flag" else "act.map", tint = if c.special then RED elseif open or c.mode == "here" then C.accent else nil, title = tostring(c.name), line = if c.line and c.line ~= "" then tostring(c.line) else nil,
+			tag = if c.mode == "here" then { "You are here", C.good } else nil, dim = not open and c.mode ~= "here",
+			facts = if open then { { if (c.fare or 0) > 0 then Money.say(c.fare) else "Free", C.money } } else nil,
+			buttons = if open then { { "Go", press("hwWorldTravel", { to = c.id }, nil, shut), "secondary", nil, "Go" } } else nil,
+			state = if open or c.mode == "here" then nil else "Not open yet",
+		})
 	end
-end
+	flush()
+end }
 
-function FILL.FRIENDS()
-	local list = st.data.friends
-	label(st.list, "WHERE ARE MY FRIENDS", 16, BLUE, 1, true)
-	if type(list) ~= "table" then
-		label(st.list, "Looking for your friends and teammates...", 13, C.text, 2)
-		return
-	end
-	if #list == 0 then
-		Kit.empty(st.list, "Friends and teammates who are playing show here, with a way to them.", 2, "invite")
-		return
-	end
-	for i, f in list do
-		local _, side = row(st.list, 2 + i, tostring(f.name or ("Friend " .. tostring(f.userId))), tostring(f.note or ""), if f.here then GREEN else C.text)
-		if f.canJoin then
-			button(side, "JOIN", BLUE, function()
-				local r = act("hwJoinFriend", { userId = f.userId })
-				if r and r.ok then
-					st.panel.Visible = false
-				end
-			end)
-		end
-	end
-end
-
-function FILL.CRYSTALS()
-	local v = st.data.workBoard
-	local ch = Players.LocalPlayer.Character
-	local n = (ch and ch:GetAttribute("Crystals")) or (type(v) == "table" and v.crystals) or 0
-	label(st.list, "MANA CRYSTALS", 18, BLUE, 1, true)
-	label(st.list, string.format("You have %s Forge crystals.", tostring(n)), 14, GOLD, 2, true)
-	local lines = (type(v) == "table" and v.crystalHelp) or {
-		"Monsters drop them. Walk over one to pick it up.",
-		"Each one is sold for you at once (won), and you keep a Forge crystal.",
-		"Forge crystals make weapons stronger at any Forge (city or home).",
-		"A dark box next to one is a weapon cache: hold to open it.",
-	}
-	for i, l in lines do
-		label(st.list, "•  " .. tostring(l), 13, C.text, 2 + i)
-	end
-	label(st.list, "WHERE TO USE THEM", 12, C.sub or C.text, 20, true)
-	label(st.list, "The weaponsmith's Forge on Market Street (the TAXI goes there), or the forge bench in your home. Mining runs on the JOBS tab give the most.", 13, C.text, 21)
-end
-
-function WorkBoards.show(tab: string, fetch: boolean?)
-	ensure()
-	st.tab = tab
-	for name, b in st.tabButtons do
-		b.Line.Visible = name == tab
-		b.TextColor3 = if name == tab then C.text else C.sub
-	end
-	clear()
-	local fn = FILL[tab]
-	if fn then
-		local ok, err = pcall(fn)
-		if not ok then
-			warn("[WorkBoards] " .. tab .. ": " .. tostring(err))
-		end
-	end
-	if not fetch or not st.call then
-		return
-	end
-	-- fresh from the server (the tab is drawn again when it answers)
-	task.spawn(function()
-		if tab == "JOBS" or tab == "CRYSTALS" then
-			local r = st.call("hwWork", { op = "view" })
-			st.data.workBoard = type(r) == "table" and r.workBoard or st.data.workBoard
-		elseif tab == "HUNT" then
-			local r = st.call("hwHunt", { op = "view" })
-			st.data.bigHunt = type(r) == "table" and r.hunt or st.data.bigHunt
-		elseif tab == "TRAVEL" then
-			local r = st.call("hwWorldTravel", { list = true })
-			st.data.travel = type(r) == "table" and r.travel or st.data.travel
-		elseif tab == "FRIENDS" then
-			local ids = {}
-			pcall(function()
-				for _, f in Players.LocalPlayer:GetFriendsOnline(50) do
-					table.insert(ids, f.VisitorId)
-				end
-			end)
-			local r = st.call("hwFriends", { ids = ids })
-			st.data.friends = type(r) == "table" and r.friends or {}
-		end
-		if st.tab == tab and st.panel.Visible then
-			WorkBoards.show(tab, false)
+PAGE.FRIENDS = { field = "friends", shape = "rows", ask = function()
+	local ids, names = {}, {}
+	pcall(function()
+		for _, f in Players.LocalPlayer:GetFriendsOnline(50) do
+			table.insert(ids, f.VisitorId)
+			names[f.VisitorId] = f.DisplayName or f.UserName
 		end
 	end)
+	local res, why = Kit.good(st.call("hwFriends", { ids = ids }))
+	if not res then
+		return nil, why
+	end
+	for _, f in res.friends or {} do
+		f.name = f.name or names[f.userId]
+	end
+	return res.friends or {}
+end, draw = function(list: any, v: any)
+	local at = counter()
+	for i, f in v do
+		local name = tostring(f.name or "A friend")
+		Kit.row({ parent = list, name = "Friend_" .. i, order = at(), height = 60, icon = Kit.who({ id = f.userId, name = name, size = 40, ring = if f.here then C.good else nil }), title = name, sub = tostring(f.note or ""), value = if f.canJoin then "Join" else nil, valueColor = C.accentHi, onClick = if f.canJoin then press("hwJoinFriend", { userId = f.userId }, nil, shut) else nil })
+	end
+	if #v == 0 then
+		Kit.empty(list, "Friends and teammates who are playing show here, with a way to them.", at(), "invite")
+	end
+end }
+
+PAGE.CRYSTALS = { field = "workBoard", shape = "tiles", ask = PAGE.JOBS.ask, draw = function(list: any, v: any)
+	local at = counter()
+	local ch = Players.LocalPlayer.Character
+	local n = tonumber(ch and ch:GetAttribute("Crystals")) or tonumber(v.crystals) or 0
+	Kit.tiles(list, at(), { { "cur.lunacy", tostring(n), if n == 1 then "Forge crystal in your bag" else "Forge crystals in your bag", Theme.tint.blue } }, 1)
+	Kit.section(list, "What they are", at())
+	for i, l in v.crystalHelp or {} do
+		Kit.row({ parent = list, name = "Help_" .. i, order = at(), plain = true, icon = Emblem.make(({ "misc.skull", "cur.ahn", "slot.weapon", "act.key" })[i] or "misc.star", 20, C.sub), title = tostring(l) })
+	end
+	Kit.section(list, "Where to use them", at())
+	Kit.note(list, "At the weaponsmith's Forge on Market Street, or at the forge bench in your home. Mining runs give the most.", at())
+	Kit.button({ name = "ToForge", text = "Show me the Forge", plain = true, style = "primary", size = UDim2.new(1, 0, 0, 44), textSize = 14, order = at(), zIndex = list.ZIndex + 1, parent = list, onClick = function()
+		local ok, way = pcall(function()
+			return (require(script.Parent:WaitForChild("HunterLive")) :: any).route
+		end)
+		if ok and way then
+			shut()
+			way("Forge")
+		end
+	end })
+end }
+
+local function window(): any
+	ensure()
+	if st.w and st.w.frame.Parent then
+		return st.w
+	end
+	local w: any
+	w = Kit.window({ parent = st.gui, name = "WorkBoards", title = "Hunter work", page = true, zIndex = 40, onClose = function()
+		if st.w == w then
+			st.w, st.asking = nil, nil
+		end
+	end })
+	st.w = w
+	st.setTab = w.tabs(TABS, function(id)
+		WorkBoards.show(id, true)
+	end, st.tab)
+	return w
+end
+
+-- a tab: what is known at once, the newest right after it. fetch = false: only what is known
+-- (nothing is: it asks)
+function WorkBoards.show(tab: string, fetch: boolean?)
+	local p = PAGE[tab]
+	if not p then
+		return
+	end
+	local w = window()
+	st.tab = tab
+	st.setTab(tab)
+	w.clear()
+	local asking: any
+	asking = Kit.ask({
+		parent = w.body, shape = p.shape, key = "work/" .. p.field, go = false,
+		closed = function()
+			return st.asking ~= asking or not w.frame.Parent
+		end,
+		ask = p.ask,
+		show = function(data)
+			local was = w.body.CanvasPosition
+			w.clear()
+			p.draw(w.body, data)
+			w.body.CanvasPosition = was -- (the page stays where it was when its newest comes)
+		end,
+	})
+	st.asking = asking
+	local known = if fetch == false then Kit.recall("work/" .. p.field) else nil
+	if known ~= nil then
+		asking.set(known)
+	else
+		asking.go()
+	end
 end
 
 function WorkBoards.open(call: any, tab: string?)
 	st.call = call or st.call
-	ensure()
-	if st.panel.Visible and (tab == nil or tab == st.tab) then
-		st.panel.Visible = false
+	if st.w and st.w.frame.Parent and (tab == nil or tab == st.tab) then
+		st.w.close()
 		return
 	end
-	st.panel.Visible = true
 	WorkBoards.show(tab or st.tab or "JOBS", true)
+end
+
+-- (the server sent a page's newest: it is kept, and shown if that page is the open one or it says so)
+local function came(tab: string, view: any, open: boolean?)
+	local data = Kit.good(view)
+	if not data then
+		return
+	end
+	Kit.keep("work/" .. PAGE[tab].field, data)
+	local up = st.w ~= nil and st.w.frame.Parent ~= nil
+	if open and not (up and st.tab == tab) then
+		WorkBoards.show(tab, false)
+	elseif up and st.asking and PAGE[st.tab].field == PAGE[tab].field then
+		st.asking.set(data)
+	end
 end
 
 local function rankingLines(rows: any): { string }
 	local out = {}
 	for i, e in rows or {} do
 		if i <= 5 then
-			table.insert(out, string.format("#%d  %s  ·  %s points%s", e.place or i, tostring(e.name), tostring(e.pts), if e.squad then "  (squad)" else ""))
+			table.insert(out, string.format("%d.  %s, %s", e.place or i, tostring(e.name), points(e)))
 		end
 	end
 	return out
@@ -538,14 +521,7 @@ function WorkBoards.on(d: any, call: any)
 	end
 	st.call = call or st.call
 	if d.workBoard ~= nil then
-		st.data.workBoard = d.workBoard
-		if d.open then
-			ensure()
-			st.panel.Visible = true
-			WorkBoards.show("JOBS", false)
-		elseif st.panel and st.panel.Visible and st.tab == "JOBS" then
-			WorkBoards.show("JOBS", false)
-		end
+		came("JOBS", d.workBoard, d.open)
 	end
 	if d.work ~= nil then
 		ensure()
@@ -559,16 +535,13 @@ function WorkBoards.on(d: any, call: any)
 		end
 	end
 	if d.bigHunt ~= nil then
-		local was = st.data.bigHunt
-		st.data.bigHunt = d.bigHunt
-		ensure()
-		if d.open then
-			st.panel.Visible = true
-			WorkBoards.show("HUNT", false)
-		elseif st.panel.Visible and st.tab == "HUNT" then
-			WorkBoards.show("HUNT", false)
-		elseif type(d.bigHunt) == "table" and d.bigHunt.posted and d.bigHunt.state == "posted" and not (type(was) == "table" and was.id == d.bigHunt.id) then
-			showCard("BIG HUNT POSTED", { tostring(d.bigHunt.line), "Sign up: the WORK / TRAVEL button, HUNT tab, or the board at the Association." }, RED, 9)
+		local was, h = st.hunt, d.bigHunt
+		st.hunt = h
+		came("HUNT", h, d.open)
+		if not d.open and not (st.w and st.w.frame.Parent and st.tab == "HUNT") and type(h) == "table" and h.posted and h.state == "posted" and not (type(was) == "table" and was.id == h.id) then
+			showCard("A Big Hunt is called", { tostring(h.line), "Everyone can come." }, RED, 14, { yes = "SEE IT", no = "NOT NOW", onYes = function()
+				WorkBoards.show("HUNT", true)
+			end })
 		end
 	end
 	if type(d.bigHuntEnd) == "table" then
@@ -576,17 +549,12 @@ function WorkBoards.on(d: any, call: any)
 		local lines = rankingLines(e.ranking)
 		table.insert(lines, 1, if e.outcome == "won" then "The Hunt boss fell. The ranking:" else "The hunt was called off. The ranking:")
 		if e.loot then
-			table.insert(lines, (if e.outcome == "won" then "YOUR TOP LOOT: " else "YOU BROUGHT HOME: ") .. tostring(e.loot))
+			table.insert(lines, (if e.outcome == "won" then "Your top loot: " else "You brought home: ") .. tostring(e.loot))
 		end
-		showCard("THE BIG HUNT IS OVER", lines, if e.outcome == "won" then GOLD else RED, 12)
+		showCard("The Big Hunt is over", lines, if e.outcome == "won" then GOLD else RED, 12)
 	end
 	if d.worldTravel ~= nil then
-		st.data.travel = d.worldTravel
-		if d.open then
-			ensure()
-			st.panel.Visible = true
-			WorkBoards.show("TRAVEL", false)
-		end
+		came("TRAVEL", d.worldTravel, d.open)
 	end
 	if type(d.redGate) == "table" then
 		local lines = {}
@@ -638,7 +606,7 @@ function WorkBoards.on(d: any, call: any)
 		end
 		table.insert(lines, 1, head)
 		if e.loot then
-			table.insert(lines, "YOUR TOP LOOT: " .. tostring(e.loot))
+			table.insert(lines, "Your top loot: " .. tostring(e.loot))
 		end
 		showCard(tostring(e.title) .. ": OVER", lines, if e.outcome == "won" then GOLD else RED, 12)
 	end

@@ -55,10 +55,41 @@ Residences = function(parent, call, route, toast, first: string?)
 		end)
 		return b
 	end
-	local busy = false
-	local shown = false -- (a page has been drawn once)
 	local setTab: (string) -> ()
-	local paint: (string?, any?, any?, string?) -> ()
+	local asking: any = nil
+	local draw: (any) -> ()
+	-- what you do here: the server's answer is the page as it is now (a "no" is one line at the edge)
+	local LEAVES = { flat = true, hall = true, ["return"] = true, shop = true } -- (you walk off: the window goes)
+	local going = false
+	local function act(op: string, id: any?, uid: any?, part: any?)
+		if going then
+			return
+		end
+		going = true
+		local ok, d, why = pcall(function(): (any, any)
+			return Kit.good(call("hwGuildHome", { op = op, id = id, uid = uid, part = part }))
+		end)
+		going = false
+		if not w.frame.Parent then
+			return
+		end
+		if not ok or not d then
+			toast(if ok and type(why) == "string" then why else "No answer. Try again.")
+			return
+		end
+		if LEAVES[op] then
+			w.close()
+			return
+		end
+		if d.said then
+			toast(d.said)
+		end
+		if op == "leave" then
+			page = "Roster"
+			setTab(page)
+		end
+		asking.set(d)
+	end
 	-- the maker is a window of its own; this one is back on the guild's page after it
 	local function maker(d: any?)
 		w.close()
@@ -69,56 +100,18 @@ Residences = function(parent, call, route, toast, first: string?)
 			end,
 		})
 	end
-	paint = function(op, id, uid, part)
-		if busy then
-			return
-		end
-		busy = true
-		if not op and not shown then
-			w.clear()
-			Kit.empty(list, "Loading...", 1)
-		end
-		local ok, d = pcall(call, "hwGuildHome", { op = op, id = id, uid = uid, part = part })
-		if not ok then
-			d = nil
-		end
-		busy = false
-		if not w.frame.Parent then
-			return
-		end
-		if not d or not d.ok then
-			toast(d and d.error or "Try again.")
-			if not shown then
-				w.clear()
-				Kit.again(list, d and d.error or "No answer from the server.", 1, function()
-					paint()
-				end)
-			end
-			return
-		end
-		shown = true
-		if op == "flat" or op == "hall" or op == "return" or op == "shop" then
-			w.close()
-			return
-		end
+	draw = function(d: any)
 		w.clear()
 		order = 0
-		if d.said then
-			toast(d.said)
-		end
-		if op == "leave" then
-			page = "Roster"
-		end
-		setTab(page)
 		if page == "Home" then
 			if d.inside then
 				note(if d.inHall == "tower" then "You are up in the watchtower. The war table is in the middle, the stairs lead to the open deck." elseif d.inHall == "lodge" then "You are in the guild lodge. The still is under the gallery, the garden behind the glass." elseif d.inHall then "You are in the guild hall. The board by the door says how far your guild is." else "You are in a place of your own. The day book on the desk has what waits there.")
 				button("Return to street", "primary", function()
-					paint("return")
+					act("return")
 				end)
 			else
 				button("Go home", "primary", function()
-					paint("flat")
+					act("flat")
 				end)
 			end
 			if not d.inside and d.near then
@@ -127,7 +120,7 @@ Residences = function(parent, call, route, toast, first: string?)
 					for _, v in { { "hall", "Visit the guild hall", true }, { "lodge", "Enter the guild lodge", d.refinery }, { "tower", "Climb the watchtower", d.refinery and d.tower } } do
 						if v[3] then
 							button(v[2] :: string, "secondary", function()
-								paint("hall", nil, nil, v[1] :: string)
+								act("hall", nil, nil, v[1] :: string)
 							end)
 						end
 					end
@@ -135,19 +128,19 @@ Residences = function(parent, call, route, toast, first: string?)
 				section("Property", "You have " .. tostring(d.balance) .. " million won")
 				-- (a place with a door of its own, over there in the court: its page in My places)
 				row({ title = "Corner shop", sub = if d.shop then "Yours. Its door is across the court" else "15 million. The first place you can own, from 12", value = if d.shop then "Open" else "For sale", valueColor = if d.shop then C.good else nil, open = true, onClick = function()
-					paint("shop")
+					act("shop")
 				end })
 				if d.lodge then
 					Kit.status(row({ title = "Guild lodge", sub = "Earns 5 million each year" }), "Yours", "good")
 				elseif d.leader then
 					sure("Guild lodge, 45 million", "Buy the lodge for 45 million?", "secondary", function()
-						paint("base")
+						act("base")
 					end)
 					note("It earns the guild 5 million every year.")
 				end
 				if d.leader and d.lodge and not d.tower then
 					sure("Watchtower, 120 million", "Build the tower for 120 million?", "secondary", function()
-						paint("tower")
+						act("tower")
 					end)
 					note("A lookout over the city for your guild.")
 				end
@@ -199,17 +192,17 @@ Residences = function(parent, call, route, toast, first: string?)
 					section("Meeting at " .. d.rally, d.seconds .. " s left")
 					row({ title = count .. " of " .. total .. " ready" })
 					button(if d.ready then "Not ready" else "I'm ready", if d.ready then "secondary" else "primary", function()
-						paint("ready")
+						act("ready")
 					end)
 					if not d.leader then
 						button("Ride to " .. d.rally, "secondary", function()
-							paint("travel")
+							act("travel")
 						end)
 					end
 				end
 				if d.leader then
 					button("Call everyone to my station", "secondary", function()
-						paint("rally")
+						act("rally")
 					end)
 				end
 			end
@@ -238,43 +231,59 @@ Residences = function(parent, call, route, toast, first: string?)
 					row({ icon = art, title = v.name, sub = people, value = "Asked", valueColor = C.sub })
 				else
 					row({ icon = art, title = v.name, sub = people .. ". Tap to ask to join", open = true, onClick = function()
-						paint("join", v.id)
+						act("join", v.id)
 					end })
 				end
 			elseif v.pending then
-				row({ title = v.name, sub = "Asks to join. Tap to let them in", color = C.accentHi, open = true, onClick = function()
-					paint("accept", nil, v.uid)
-				end })
-				row({ title = "Turn " .. v.name .. " away", danger = true, onClick = function()
-					paint("deny", nil, v.uid)
-				end })
+				Kit.question({ parent = list, name = "Asks_" .. tostring(v.uid), order = nextOrder(), who = { id = v.uid, name = v.name }, title = v.name .. " asks to join", sub = "They fight beside you, and share the guild's houses", yes = { "Let them in", function()
+					act("accept", nil, v.uid)
+				end }, no = { "Not now", function()
+					act("deny", nil, v.uid)
+				end } })
 			elseif d.leader and not v.owner then
-				row({ title = v.name, sub = (if v.ready then "Ready. " else "") .. "Tap to remove", onClick = function()
-					paint("remove", nil, v.uid)
+				-- (the first press asks, the second does it)
+				local armed, r = false, nil :: any
+				r = row({ icon = Kit.who({ name = v.name, id = v.uid, size = 36 }), title = v.name, sub = if v.ready then "Ready" else "Member", value = "Remove", valueColor = C.sub, onClick = function()
+					if armed then
+						act("remove", nil, v.uid)
+						return
+					end
+					armed = true
+					local value = r:FindFirstChild("Value")
+					if value then
+						value.Text, value.TextColor3 = "Sure?", C.crimsonHi
+					end
 				end })
 			else
-				Kit.status(row({ title = v.name }), if v.owner then "Leader" elseif v.ready then "Ready" else "Member", if v.owner then "accent" elseif v.ready then "good" else "sub")
+				Kit.status(row({ icon = Kit.who({ name = v.name, id = v.uid, size = 36 }), title = v.name }), if v.owner then "Leader" elseif v.ready then "Ready" else "Member", if v.owner then "accent" elseif v.ready then "good" else "sub")
 			end
 		end
 		if shown == 0 then
 			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end
 		button("Look again", "ghost", function()
-			paint()
+			asking.go()
 		end)
 		if d.name then
 			sure(if d.leader then "Close the guild for good" else "Leave the guild", if d.leader then "Tap again: its name is free again" else "Tap again to leave", "danger", function()
-				paint("leave")
+				act("leave")
 			end)
 		end
 	end
+	-- (UI/Kit ask: soft shapes while it comes, a line when it is slow, TRY AGAIN when it doesn't. A tab shows
+	-- what is known at once, and asks for the newest behind it)
+	asking = Kit.ask({ parent = list, shape = "rows", count = 5, go = false, closed = function()
+		return not w.frame.Parent
+	end, ask = function()
+		return Kit.good(call("hwGuildHome", {}))
+	end, show = draw })
 	setTab = w.tabs({ { id = "Home", text = "HOME" }, { id = "Guild", text = "GUILD" }, { id = "Roster", text = "MEMBERS" } }, function(id)
-		if busy then
-			return
-		end
 		page = id
-		paint()
+		if asking.shown then
+			draw(asking.data)
+		end
+		asking.go()
 	end, page)
-	paint()
+	asking.go()
 end
 return Residences

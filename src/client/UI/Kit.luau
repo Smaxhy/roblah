@@ -2335,6 +2335,7 @@ end
 -- street (Kit.inCity, client/HunterLive sets it).
 Kit.FRAME = { page = Vector2.new(980, 720), card = Vector2.new(480, 620), board = Vector2.new(1320, 860) }
 Kit.inCity = false
+Kit.still = false -- (a window being made takes another's place: no second entrance)
 Kit.tapOut = Layers.tapOut
 -- (six pixels under the middle: MY LIFE stays free over it, an answer's line under it)
 Kit.MIDDLE = UDim2.new(0.5, 0, 0.5, 6)
@@ -2344,9 +2345,14 @@ end
 
 -- THE WINDOW: the one frame with a title. It dims what is behind it, opens fast and closes
 -- faster. The X is top right, always.
+--	max    a size of its own, where the page that comes after it has one (Kit.fetch)
+--	sheet  a phone held upright: it stands on the bottom edge, as UI/NpcProfile's pages do
 function Kit.window(o: any): any
 	local z = o.zIndex or PARTS_Z
-	local max = if o.page then Kit.FRAME.page else Vector2.new(Kit.FRAME.card.X, if o.size then o.size.Y else Kit.FRAME.card.Y)
+	local max = o.max or if o.page then Kit.FRAME.page else Vector2.new(Kit.FRAME.card.X, if o.size then o.size.Y else Kit.FRAME.card.Y)
+	-- (one that takes another's place, Kit.fetch: the dark behind it is there already, and it doesn't come in twice)
+	local still = Kit.still == true
+	local low = o.sheet == true and Kit.sizeOf(o.parent).X < 700
 	local w: any = {}
 	if o.scrim ~= false then
 		w.scrim = new("TextButton", {
@@ -2355,20 +2361,22 @@ function Kit.window(o: any): any
 			AutoButtonColor = false,
 			Active = true,
 			BackgroundColor3 = C.shade,
-			BackgroundTransparency = 1,
+			BackgroundTransparency = if still then Kit.back(not o.page) else 1,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 1, 160),
 			Position = UDim2.fromOffset(0, -80),
 			ZIndex = z - 1,
 			Parent = o.parent,
 		})
-		Kit.tween(w.scrim, Theme.motion.panel, { BackgroundTransparency = Kit.back(not o.page) })
+		if not still then
+			Kit.tween(w.scrim, Theme.motion.panel, { BackgroundTransparency = Kit.back(not o.page) })
+		end
 	end
 	local frame = new("Frame", {
 		Name = o.name or "Window",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = Kit.MIDDLE,
-		Size = o.fit and UDim2.new(0.94, 0, 0, 0) or UDim2.fromScale(0.94, 0.88),
+		AnchorPoint = if low then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
+		Position = if low then UDim2.new(0.5, 0, 1, -44) else Kit.MIDDLE,
+		Size = if low then UDim2.new(1, -12, 1, -102) elseif o.fit then UDim2.new(0.94, 0, 0, 0) else UDim2.fromScale(0.94, 0.88),
 		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
@@ -2443,6 +2451,18 @@ function Kit.window(o: any): any
 			o.onClose()
 		end
 	end
+	-- (gone in this very frame, and nobody is told: the page it waited for takes its place)
+	function w.swap()
+		if gone then
+			return
+		end
+		gone = true
+		w.leaving = true
+		if w.scrim then
+			w.scrim:Destroy()
+		end
+		frame:Destroy()
+	end
 	local x = Kit.closeButton(frame, function()
 		w.close()
 	end, z + 2)
@@ -2509,7 +2529,9 @@ function Kit.window(o: any): any
 			body.CanvasPosition = Vector2.new(0, 0)
 		end
 	end
-	Motion.enter(frame, 0.98)
+	if not still then
+		Motion.enter(frame, 0.98)
+	end
 	w.guard = Kit.guard(body, { frame = frame, close = w.close })
 	if not o.fit and o.hug ~= false and o.kind ~= "mod" then
 		Kit.hug(frame, body)
@@ -2998,6 +3020,16 @@ end
 -- a "no": what the server said, with TRY AGAIN. An answer that comes after that is still shown.
 Kit.kept = {} :: { [string]: any } -- the last good answer of each page
 Kit.whose = nil :: any -- () -> string: whose life they are about (client/App). Another life starts with none
+local function keptAs(key: string): string
+	return (if Kit.whose then tostring(Kit.whose()) else "") .. "/" .. key
+end
+-- (an answer that came by itself, from the server or with something you did: kept for its page)
+function Kit.keep(key: string, data: any)
+	Kit.kept[keptAs(key)] = data
+end
+function Kit.recall(key: string): any
+	return Kit.kept[keptAs(key)]
+end
 -- (an answer of the server: itself when it's a yes; nil and what it said when it isn't)
 function Kit.good(res: any): (any, string?)
 	if type(res) ~= "table" then
@@ -3009,7 +3041,7 @@ function Kit.good(res: any): (any, string?)
 end
 function Kit.ask(o: any): any
 	local a: any = { shown = false, turn = 0 }
-	local key: string? = if o.key then (if Kit.whose then tostring(Kit.whose()) else "") .. "/" .. o.key else nil
+	local key: string? = if o.key then keptAs(o.key) else nil
 	local Net: any = nil
 	pcall(function()
 		Net = require(script.Parent.Parent:WaitForChild("Net") :: any)
@@ -3117,27 +3149,34 @@ function Kit.ask(o: any): any
 end
 
 -- a window whose whole page comes from the server: up at once, "Loading...", then show(data) in its
--- place; nothing came: said (h.words, if `ask` left any), with TRY AGAIN. -> h { frame, window, close,
--- closed: it is over, one way or the other }
+-- place, in the same frame and without a second entrance; nothing came: said (what `ask` gave as its
+-- second word), with TRY AGAIN. -> h { frame, window, close, closed: it is over, one way or the other }
 function Kit.fetch(o: any, ask: (any) -> any, show: (any) -> ()): any
 	local w: any
 	local h: any = {}
 	local function go()
 		w.guard.loading()
 		h.words = nil
-		local ok, data = pcall(ask, h)
-		if h.closed or not w.frame.Parent then
+		h.turn = (h.turn or 0) + 1
+		local mine = h.turn
+		local ok, data, why = pcall(ask, h)
+		if h.closed or mine ~= h.turn or not w.frame.Parent then
 			return
 		end
 		if ok and data ~= nil then
 			h.closed = true
-			w.close(true)
-			show(data)
+			w.swap()
+			Kit.still = true
+			task.spawn(show, data)
+			Kit.still = false
 		else
-			w.guard.fail(h.words)
+			if not ok then
+				warn("[LifeSim] " .. tostring(o.name) .. ": its question broke: " .. tostring(data))
+			end
+			w.guard.fail(h.words or if ok and type(why) == "string" then why else nil)
 		end
 	end
-	w = Kit.window({ parent = o.parent, name = o.name, title = o.title, page = o.page, size = o.size, zIndex = o.zIndex, onClose = function()
+	w = Kit.window({ parent = o.parent, name = o.name, title = o.title, page = o.page, size = o.size, max = o.max, sheet = o.sheet, zIndex = o.zIndex, onClose = function()
 		h.closed = true
 		if o.onClose then
 			o.onClose()
