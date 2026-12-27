@@ -2263,6 +2263,13 @@ function App.start()
 			require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
 		end
 	end
+	-- the FAMILY page: who they are, what home does for you, what they need (UI/FamilyPage)
+	function actions.openFamilyPage()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("FamilyPage")).open(ctx, sheetColumn)
+		end
+	end
 	function actions.openLife(tab: string?)
 		if state.life and not state.busy then
 			sound("click")

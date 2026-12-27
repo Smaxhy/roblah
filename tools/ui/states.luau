@@ -2788,6 +2788,45 @@ local STATES = {
 		end,
 	},
 	{
+		name = "family-page",
+		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
+		run = function(h)
+			h.closeSheets()
+			local life = h.ctx.state.life
+			local v = life and life.family
+			h.assert(v ~= nil, "the life has a family view")
+			h.actions.openFamilyPage()
+			h.wait(0.8)
+			h.quiet()
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "family-page-alone",
+		note = "The same page for somebody with nobody: who stands in, and what can grow.",
+		run = function(h)
+			h.closeSheets()
+			local life = h.ctx.state.life
+			local was = life.family
+			life.family = {
+				name = life.last, mood = "alone", word = "On your own", line = "Nobody here yet. That can change, at any age.", home = 50, people = {}, 
+				helps = { { k = "free", text = "Nobody's Sunday to keep: one more thing to do each year." }, { k = "hard", text = "Nobody waiting up: you hit 6% harder in Gates." } },
+				misses = { "No light on in the hall. Health and Mana come back at their own speed.", "No voice in your head in the Gate. Down is down." },
+				keep = { { name = "The Dented Flask", who = "Gran", at = 24, does = "Mana comes back 4% faster", story = "It has been at the tape of every Gate you went into. It still smells of tea.", on = true } },
+				standIn = { who = "The caretaker, and the night crew", text = "The caretaker has your spare key. The night crew at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." },
+			}
+			h.actions.openFamilyPage()
+			h.wait(0.8)
+			h.quiet()
+			life.family = was
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
 		name = "hub-story",
 		note = "The side panel: the story.",
 		run = function(h)

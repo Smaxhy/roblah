@@ -31,8 +31,10 @@ local Money = require(Engine:WaitForChild("Money"))
 local Rng = require(Engine:WaitForChild("Rng"))
 local K = require(script.Parent:WaitForChild("FamilyKit"))
 local D = require(script.Parent:WaitForChild("FamilyData"))
+local Acts = require(script.Parent:WaitForChild("FamilyActs"))
 
 local F = {}
+local CLASS = { fighter = "Fighter", tanker = "Tanker", mage = "Mage", healer = "Healer", assassin = "Assassin", ranger = "Ranger" }
 F.KIN = { mother = 1, father = 1, parent = 1, guardian = 1, grandparent = 1, sibling = 1, partner = 1, child = 1 }
 F.PARENT = { mother = 1, father = 1, parent = 1, guardian = 1 }
 F.OLD = { mother = 1, father = 1, parent = 1, guardian = 1, grandparent = 1 }
@@ -377,7 +379,32 @@ function F.install(pack: any): any
 		return out
 	end
 
+	-- and what comes next, when they're closer: one line each, with the number in it
+	function api.nexts(life: any): { string }
+		local out = {}
+		if life.age < 12 or api.mood(life) == "alone" then
+			return out
+		end
+		local rest = api.rest(life)
+		if rest == 0 then
+			table.insert(out, "Home at 60: Health and Mana come back faster in the city.")
+		elseif rest < F.REST then
+			table.insert(out, string.format("When you're close: Health and Mana come back %d%% faster.", math.floor(F.REST * 100 + 0.5)))
+		end
+		if not api.voice(life) then
+			local r = near(life)
+			if r and (r.bond or 0) >= 40 then
+				table.insert(out, string.format("Bound to %s, with home at %d: once a Gate, their voice gets you up again.", call(life, r), F.VOICE.home))
+			end
+		end
+		return out
+	end
+
 	-- ── what's wrong ── the first thing that is, in words, and what would help
+	local VISIT = {
+		mother = "The last time you came round, you were %d.", father = "Keeps your chair free. Since you were %d.", grandparent = "Still sets your place on Sundays. Since you were %d.",
+		sibling = "Says you owe one visit. Since you were %d.", child = "Asks when you're coming. Since you were %d.", guardian = "Your cup is still on the hook. Since you were %d.",
+	}
 	function api.worry(life: any, r: any): (string?, string?, string?)
 		local fy = r.fy or {}
 		local c = call(life, r)
@@ -390,7 +417,7 @@ function F.install(pack: any): any
 		elseif (r.bond or 0) < 35 then
 			return "You two don't really talk.", "A first word. Any word.", "cold"
 		elseif (life.age or 0) >= 20 and grown and not (fy.live or r.kind == "partner") and life.age - (fy.at or life.age) >= 3 then
-			return string.format("Hasn't had a visit since you were %d.", fy.at), "You, on the doorstep.", "visit"
+			return string.format(VISIT[r.kind] or "Hasn't had a visit since you were %d.", fy.at), "You, on the doorstep.", "visit"
 		elseif home(life) < 30 then
 			return "There's a row in the air. Doors are being shut quietly.", "Somebody to say sorry first.", "row"
 		elseif (life.fam and life.fam.lost or 0) > 0 then
@@ -875,11 +902,11 @@ function F.install(pack: any): any
 	end
 
 	-- ── what an answer does to them ──
-	function api.chips(life: any, fx: any): { any }
+	function api.chips(life: any, fx: any, about: any?): { any }
 		local out = {}
 		local f = type(life) == "table" and life.fam
 		local meta = f and life.pending and K.META[life.pending]
-		local r = meta and byId(life, f.cards[meta.id])
+		local r = if about and isKin(about) then about else meta and byId(life, f.cards[meta.id])
 		local who = if r then call(life, r) else "them"
 		local function add(text: string, tone: string?, arrow: number?)
 			table.insert(out, { key = "loop", bar = "home", min = 0, max = 0, text = text, arrow = arrow or 0, tone = tone })
@@ -942,9 +969,9 @@ function F.install(pack: any): any
 		local meta = event and K.META[event.id]
 		return meta and byId(life, state(life).cards[event.id]) or nil
 	end
-	function api.apply(sim: any, life: any, event: any, fx: any, report: any)
+	function api.apply(sim: any, life: any, event: any, fx: any, report: any, about: any?)
 		local f = state(life)
-		local r = cardOf(life, event)
+		local r = about or cardOf(life, event)
 		local o = other(life, r)
 		local function closer(p: any?, n: number)
 			if p and p.alive then
@@ -1096,8 +1123,72 @@ function F.install(pack: any): any
 		end
 	end
 
+	-- ── things to do with one of them, any year ── (FamilyActs; Engine/Sim interactionState, interact)
+	api.push = push
+	api.cash = Money.say
+	function api.sum_(life: any, n: number): number
+		return math.max(1, if pack.lifeLoops then pack.lifeLoops.sum(life, n) else 3 * n)
+	end
+	-- is it there (nil: not at all), and open, and why not
+	function api.can(life: any, r: any, id: string): (boolean?, boolean, string?)
+		local def = Acts.LIST[id]
+		if not def or not isKin(r) then
+			return nil, false, nil
+		end
+		api.join(life)
+		local open, why = true, nil
+		if def.can then
+			open, why = def.can(life, r, api)
+			if open == nil then
+				return nil, false, nil
+			end
+		end
+		local cost = api.costOf(life, r, id)
+		if open and cost > 0 and (life.money or 0) < cost then
+			open, why = false, "Needs " .. Money.say(cost)
+		end
+		return true, open == true, if open then nil else why
+	end
+	function api.costOf(life: any, r: any, id: string): number
+		local def = Acts.LIST[id]
+		return if def and def.cost then def.cost(life, r, api) else 0
+	end
+	-- done: what it costs, and what it does to the two of you
+	function api.did(sim: any, life: any, r: any, id: string, report: any)
+		api.sim = sim
+		local def = Acts.LIST[id]
+		if not def then
+			return
+		end
+		local cost = api.costOf(life, r, id)
+		if cost > 0 then
+			life.money = math.max(0, (life.money or 0) - cost)
+			push(sim, life, report, "That was " .. Money.say(cost) .. ".", nil, { money = -cost })
+		end
+		if type(def.result.fam) == "table" then
+			api.apply(sim, life, nil, def.result.fam, report, r)
+		end
+		if def.did then
+			def.did(sim, life, r, api, report)
+		end
+	end
+	function api.see(r: any): string
+		local s = type(r.fy) == "table" and r.fy.s
+		return if s then D.SIGNS[s.k].see else "They look tired"
+	end
+	if pack.interactions then
+		for _, id in Acts.ORDER do
+			local def = Acts.LIST[id]
+			pack.interactions[id] = {
+				name = def.name, short = def.short, desc = def.desc, kinds = def.kinds, sort = def.sort, minAge = def.minAge, relMinAge = def.relMinAge, cooldown = def.cooldown,
+				minBond = def.minBond, maxBond = def.maxBond, result = def.result, logs = def.logs, linked = false, fam = true,
+			}
+			table.insert(pack.interactions.order, id)
+		end
+	end
+
 	-- ── words on a card ──
-	F.TOKENS = { fy = 1, fyName = 1, fyHe = 1, fyHim = 1, fyHis = 1, fyHabit = 1, fyJob = 1, fy2 = 1, fyKind = 1, fyThing = 1, fyDoes = 1, fyTheir = 1, fyYears = 1, fySign = 1, fySays = 1, fyGave = 1 }
+	F.TOKENS = { fySee = 1, fy = 1, fyName = 1, fyHe = 1, fyHim = 1, fyHis = 1, fyHabit = 1, fyJob = 1, fy2 = 1, fyKind = 1, fyThing = 1, fyDoes = 1, fyTheir = 1, fyYears = 1, fySign = 1, fySays = 1, fyGave = 1 }
 	function api.fillTokens(_sim: any, life: any, ctx: any)
 		local f = state(life)
 		local meta = K.META[life.pending or ""] or (f.now and K.META[f.now])
@@ -1131,8 +1222,56 @@ function F.install(pack: any): any
 		cold = { "Cold", "You know their birthdays. You don't ring." },
 		alone = { "On your own", "Nobody here yet. That can change, at any age." },
 	}
-	function api.view(sim: any, life: any): any
+	-- the one or two things to do with somebody now, by how things are between you. list: what's open
+	-- with them at all (Engine/Sim interactionsFor)
+	local FOR = {
+		sign = { "fy_doctor", "fy_sunday" }, job = { "fy_send", "spend_time" }, cold = { "bl_apologise", "bl_call", "bl_kind_word", "spend_time" }, visit = { "spend_time", "bl_meal" },
+		row = { "bl_apologise", "spend_time" }, loss = { "fy_tell", "fy_eat" }, raids = { "fy_tell", "fy_promise", "fy_eat" }, hunter = { "bl_ask", "bl_train" },
+	}
+	local REST = { "fy_live", "fy_shop_help", "fy_eat", "fy_tell", "spend_time", "bl_meal" }
+	function api.todo(life: any, r: any, list: { any }?, why: string?): { any }
+		local at = {}
+		for _, it in list or {} do
+			at[it.id] = it
+		end
+		local out, had = {}, {}
+		local function add(id: string?, always: boolean?)
+			local it = id and at[id]
+			if it and not had[id] and #out < 2 and (it.enabled or always) then
+				had[id] = true
+				table.insert(out, { id = it.id, name = it.short or it.name, cost = if (it.cost or 0) > 0 then it.cost else nil, enabled = it.enabled, why = it.reason, desc = it.desc })
+			end
+		end
+		for _, id in (why and FOR[why]) or {} do
+			add(id)
+		end
+		local best = pack.bonds and pack.bonds.best(r, list)
+		if best and not (type(best.name) == "string" and #best.name > 18) then
+			add(best.id)
+		end
+		for _, id in REST do
+			add(id)
+		end
+		-- (nothing's open just now: the first of them, and why not)
+		if #out == 0 then
+			for _, id in (why and FOR[why]) or REST do
+				add(id, true)
+				if #out > 0 then
+					break
+				end
+			end
+			if #out == 0 then
+				add("spend_time", true)
+			end
+		end
+		return out
+	end
+	function api.view(sim: any, life: any, rows: { any }?): any
 		local f = api.join(life)
+		local open = {}
+		for _, row in rows or {} do
+			open[row.id] = row.interactions
+		end
 		local mood = api.mood(life)
 		local people = {}
 		local helps = api.helps(life)
@@ -1143,7 +1282,7 @@ function F.install(pack: any): any
 				local grown = (r.age or 0) >= F.ADULT
 				local job
 				if (r.rank or 0) > 0 and grown then
-					job = string.format("%s-rank %s", ({ "E", "D", "C", "B", "A", "S" })[r.rank] or "E", pack.bonds and pack.bonds.NAME and pack.bonds.NAME[r.class or "fighter"] or "Hunter")
+					job = string.format("%s-rank %s", ({ "E", "D", "C", "B", "A", "S" })[r.rank] or "E", CLASS[r.class or "fighter"] or "Hunter")
 				elseif fy.job == "lost" then
 					job = "Between jobs"
 				elseif fy.stand and not grown then
@@ -1151,7 +1290,9 @@ function F.install(pack: any): any
 				elseif not grown then
 					job = if (r.age or 0) < 6 then "Too small for a job" else "At school"
 				elseif (r.age or 0) >= 66 and fy.job ~= "shop" then
-					job = "Retired, officially"
+					-- (what they did still helps you, so it's said first)
+					local t = pack.bonds and pack.bonds.tradeOf(life, r)
+					job = if t and t.does then t.does .. ". Retired, officially" else "Retired, officially"
 				else
 					local t = pack.bonds and pack.bonds.tradeOf(life, r)
 					job = if fy.job == "shop" then "Has a shop, all their own" else t and t.does
@@ -1179,8 +1320,10 @@ function F.install(pack: any): any
 					step = pack.bonds and pack.bonds.STEPS[pack.bonds.stepOf(r.bond)].word or nil,
 					habit = h and (string.upper(string.sub(h.does, 1, 1)) .. string.sub(h.does, 2)) or nil,
 					wish = if r.alive then (if r.kind == "partner" and r.wantWords then r.wantWords else w and w.text) else nil,
+					after = if r.alive then nil else h and h.after,
 					mem = fy.m, memAt = fy.mAt, worry = worry, need = need, why = why, does = does,
 					away = fy.away, live = fy.live, stand = fy.stand, gone = fy.gone,
+					todo = if r.alive then api.todo(life, r, open[r.id] or (if rows then nil else sim:interactionsFor(life, r)), why) else {},
 				})
 			end
 		end
@@ -1204,7 +1347,7 @@ function F.install(pack: any): any
 		end
 		return {
 			name = life.last, mood = mood, word = MOOD[mood][1], line = MOOD[mood][2], home = home(life),
-			people = people, helps = all, misses = api.misses(life), keep = keepers,
+			people = people, helps = all, misses = api.misses(life), nexts = api.nexts(life), keep = keepers,
 			standIn = if mood == "alone" then api.standIn(life) else nil,
 		}
 	end
