@@ -217,15 +217,21 @@ function Together.open(parent: Instance, call: any, toast: any)
 		if rival and not spot.asked then
 			row({ name = "Rival", icon = Kit.who({ id = rival.userId, name = rival.name, size = 40, ring = C.crimson }), title = rival.name .. ", your rival", sub = string.format("%s. You won %d, they won %d.", string.upper(string.sub(tostring(rival.class), 1, 1)) .. string.sub(tostring(rival.class), 2), rival.losses or 0, rival.wins or 0) })
 		end
+		-- (your friends first: how far, and GO THERE, CALL HERE or JOIN. client/FriendMarks)
 		local friend = {}
+		local Marks = require(script.Parent.Parent:WaitForChild("FriendMarks")) :: any
+		local mates = Marks.list()
+		for _, f in mates do
+			friend[f.id] = true
+		end
 		for _, f in party.friends or {} do
-			friend[f.userId] = true
-			row({ name = "Go_" .. f.userId, icon = Kit.who({ id = f.userId, name = f.name, size = 40 }), title = f.name, sub = "Your friend. Walk together, and go into Gates together", value = "Go there", valueWidth = 80, valueColor = C.accentHi, onClick = function()
-				local d = act("meetFriend", { uid = f.userId })
-				if d and d.ok ~= false then
-					close()
-				end
-			end })
+			if not friend[f.userId] then
+				friend[f.userId] = true
+				table.insert(mates, { id = f.userId, name = f.name, here = true })
+			end
+		end
+		for _, f in mates do
+			Marks.row(list, at(), f, close)
 		end
 		for _, p in tr.people or {} do
 			row({ name = "Trade_" .. p.userId, icon = Kit.who({ id = p.userId, name = p.name, size = 40 }), title = p.name, sub = if friend[p.userId] then "Swap weapons or money" else "Here on this server", value = "Trade", valueColor = C.accentHi, onClick = function()

@@ -259,10 +259,18 @@ function Crews.install(S)
 		pushCrew(crew, { toast = (if p then p.DisplayName else "Someone") .. (why or S.say(" left the crew.")) })
 	end
 	Crews.leave = leave
+	-- [user id] = they left the party themselves, or were let go: until they ask or say yes again
+	Crews.apart = {} :: { [number]: boolean }
 	-- friends who came to a server together (server/FriendServers): one team at once, nobody asked
 	-- again. They didn't agree to grow up together, so each still ages up alone (the captain can
-	-- turn that on)
-	function Crews.gather(leader: number, ids: { number })
+	-- turn that on). Whoever left (or was let go) isn't put back: Crews.apart
+	function Crews.gather(leader: number, all: { number })
+		local ids = {}
+		for _, id in all do
+			if crewOf[id] or not Crews.apart[id] then
+				table.insert(ids, id)
+			end
+		end
 		if #ids < 2 then
 			return
 		end
@@ -334,6 +342,7 @@ function Crews.install(S)
 	end
 
 	function handlers.crewCreate(player, _session)
+		Crews.apart[player.UserId] = nil
 		if not Crews.crewOf(player.UserId) then
 			create(player.UserId)
 		end
@@ -348,6 +357,7 @@ function Crews.install(S)
 		if not target or target == player or not S.sessions[target] then
 			return { ok = false, error = "That player isn't here." }
 		end
+		Crews.apart[player.UserId] = nil
 		local crew = Crews.crewOf(player.UserId) or create(player.UserId)
 		if #crew.members >= MAX_CREW then
 			return { ok = false, error = S.say("Your crew is full.") }
@@ -393,6 +403,7 @@ function Crews.install(S)
 		if Crews.crewOf(player.UserId) then
 			leave(player.UserId, S.say(" left to join another crew."))
 		end
+		Crews.apart[player.UserId] = nil
 		table.insert(crew.members, player.UserId)
 		crewOf[player.UserId] = crew.id
 		pushCrew(crew, { toast = player.DisplayName .. S.say(" joined the crew.") })
@@ -401,6 +412,7 @@ function Crews.install(S)
 
 	function handlers.crewLeave(player, _session)
 		leave(player.UserId)
+		Crews.apart[player.UserId] = true
 		return stateResponse(player)
 	end
 
@@ -413,6 +425,7 @@ function Crews.install(S)
 			return { ok = false, error = S.say("They're not in your crew.") }
 		end
 		leave(payload.userId, S.say(" was let go from the crew."))
+		Crews.apart[payload.userId] = true
 		S.pushTo(playerOf(payload.userId), { toast = S.say("You were let go from the crew."), crew = false })
 		return stateResponse(player)
 	end
@@ -1101,6 +1114,7 @@ function Crews.install(S)
 
 	-- a player leaving the server leaves their crew
 	Players.PlayerRemoving:Connect(function(player)
+		Crews.apart[player.UserId] = nil
 		invites[player.UserId] = nil
 		leave(player.UserId, " left the server.")
 	end)

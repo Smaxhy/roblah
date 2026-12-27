@@ -4,6 +4,8 @@
 
 		EnterGate.open(gui, d, call, say, lends?)      d = { gate, bring, crew, alone }
 		EnterGate.build(list, gate, bring, onBring)    its lines alone
+		EnterGate.with(names)                          who goes in with you: one line on the open card
+		                                               (they pressed JOIN: server/HunterLive/WithFriends)
 
 	GO IN and WAIT FOR A FRIEND stay at the foot; the rest scrolls on a small screen.
 
@@ -166,6 +168,25 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 	return api
 end
 
+local shown: Instance? = nil -- (the open card's list)
+function EnterGate.with(names: { string })
+	local list = shown
+	if not list or not list.Parent then
+		return
+	end
+	local old = list:FindFirstChild("WithYou")
+	if old then
+		old:Destroy()
+	end
+	local n = #names
+	if n == 0 then
+		return
+	end
+	local who = if n == 1 then names[1] elseif n == 2 then names[1] .. " and " .. names[2] else string.format("%s and %d others", names[1], n - 1)
+	local line = Kit.note(list, who .. (if n == 1 then " goes in with you." else " go in with you."), -1, Theme.colors.good)
+	line.Name = "WithYou"
+end
+
 -- the window: closes itself after 35 seconds, when the server stops waiting for the answer
 function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (string, boolean?) -> (), lends: string?): any
 	local old = gui:FindFirstChild("RaidOptions")
@@ -175,6 +196,7 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 	local C = Theme.colors
 	local w = Kit.window({ parent = gui, name = "RaidOptions", title = "Enter the Gate", size = Vector2.new(480, if d.bring then 560 elseif d.alone then 380 else 480), zIndex = 90 })
 	local list = w.body
+	shown = list
 	local bring: { string }? = nil
 	local function choose(mode: string, target: any)
 		w.close()

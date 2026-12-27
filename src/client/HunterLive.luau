@@ -274,6 +274,17 @@ function HunterLive.start(opts: any?)
 		return Cinematics.active() == true
 	end)
 	Notices.money = Format.money
+	-- YOUR FRIENDS: a gold name over each, their dot on the map, and the one line each of them sends
+	-- you ("Kai calls you", "Kai is at a Gate"). client/FriendMarks
+	pcall(function()
+		HunterLive.friendMarks = require(script.Parent:WaitForChild("FriendMarks"))
+		HunterLive.friendMarks.start({
+			event = Event, call = call, toast = toast,
+			walking = function() return HunterLive.walking == true end,
+			busy = function() return Cinematics.active() == true end,
+			gate = function() local ch = player.Character return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil end,
+		})
+	end)
 
 	-- ── gates ──
 	local gates: { [number]: any } = {}
@@ -4280,6 +4291,19 @@ function HunterLive.start(opts: any?)
             end)
         end
     end
+    -- (your friends: gold, with their first letter; pressed, the way to them)
+    local mates=if HunterLive.friendMarks then HunterLive.friendMarks.list() else {}
+    for _,f in mates do
+        if not f.at then continue end
+        local dot=pin(f.at,string.upper(utf8.char(utf8.codepoint(f.name,1))),Theme.dim.gold)
+        dot.Name,dot.TextColor3,dot.ZIndex="Friend",Theme.tint.gold,Z+3
+        make("UIStroke",{Color=Theme.tint.gold,Thickness=1.5},dot)
+        dot.Activated:Connect(function()
+            target=HunterLive.friendMarks.follow(f.id)
+            places[target]=f.at
+            w.close()
+        end)
+    end
     -- (you, in the middle: always over the rest)
     local me=pin(here,"",C.accent)
     me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3 me.Active=false me.Interactable=false
@@ -4297,8 +4321,9 @@ function HunterLive.start(opts: any?)
      if not point then continue end
      local function route() target=name w.close() end
      pin(point,tostring(i)).Activated:Connect(route)
-     GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." m",height=44,selected=target==name,onClick=route})
+     GuiKit.row({parent=list,order=20+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." m",height=44,selected=target==name,onClick=route})
     end
+    for i,f in mates do HunterLive.friendMarks.row(list,2+i,f,w.close) end
     end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -4316,6 +4341,11 @@ function HunterLive.start(opts: any?)
      if not HunterLive.walking or dungeon then target=nil index=0 continue end
      local cam=Workspace.CurrentCamera
      local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+     -- (a friend walks about: the way there goes with them, and ends once you're there)
+     if target and places and HunterLive.friendMarks then
+      local on,moved=HunterLive.friendMarks.track(target,places)
+      if not on then target=nil elseif moved then itinerary=nil end
+     end
      if target and places and places[target] and root and cam and not player.Character:GetAttribute("AtHome") then
       if not itinerary or itinerary.goal~=target or itinerary.places~=places then itinerary=journal.route(places,target,root.Position) end
       local pt,via=places[target],false

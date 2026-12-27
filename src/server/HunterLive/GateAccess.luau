@@ -1046,6 +1046,7 @@ function GateAccess.live(GA: any, L: any)
         end
         return best
     end
+    GA.harder=harder
 
     S.handlers.raidReady=function(p,s,data)
         local t=type(data)=="table" and ready[data.host]
@@ -1209,6 +1210,8 @@ function GateAccess.live(GA: any, L: any)
             local crew=S.Crews and S.Crews.crewOf(player.UserId)
             local okC,card,bring=pcall(gateCard,life,inc)
             L.event:FireClient(player,{raidChoice=true,crew=crew and crew.members or {},gate=if okC then card else nil,bring=if okC then bring else nil,alone=not company(player)})
+            -- (your friends on this server get one line, with JOIN on it)
+            if S.HunterLive.friends then pcall(S.HunterLive.friends.atGate,player,inc) end
             return
         end
         local ch=player.Character
