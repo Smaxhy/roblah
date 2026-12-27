@@ -1956,7 +1956,8 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   whose models a kind wears, how tall it is, how it comes, strikes and leaves; `MOVES` which move calls which. The bodies
   are the same shapes on the same joints in the move's colours, moved by `client/MonsterAnim`; `client/SkillFx` (the old
   constructs and hosts) and `client/PlayFx` (`called`: packs, hawks, the bear that slams, wolves that draw foes off)
-  stand them up, tell them where to go and when to bite. Test: `called_bodies_check` (`-- --table`: every body).
+  stand them up, tell them where to go and when to bite. Twelve of them as the game shows them:
+  `docs/images/called_creatures.jpg`. Test: `called_bodies_check` (`-- --table`: every body).
 - **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
   is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
   Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
