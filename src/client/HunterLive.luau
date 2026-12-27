@@ -1055,6 +1055,9 @@ function HunterLive.start(opts: any?)
 		-- the powers of this Gate: what you have, and the three to pick from
 		if type(d.power) == "table" and HunterLive.powers then
 			step("powers", HunterLive.powers.set, HunterLive.powers, d.power)
+			if HunterLive.hud then
+				step("powersKept", HunterLive.hud.powers, HunterLive.hud, d.power) -- (the results plate names them)
+			end
 		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
 		if HunterLive.onBar then

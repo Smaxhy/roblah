@@ -1145,7 +1145,7 @@ local function careerTab(ctx, content, sheet)
 		row(content, nextOrder(), {
 			title = Format.escape(job.name),
 			desc = Format.escape(EventCard.shorten(job.desc or "", 200)),
-			meta = string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)),
+			meta = string.format("Start as %s  ·  %s a year", job.firstRank, Format.money(job.salary, ctx.info)),
 			metaColor = C.money,
 			icon = JOB_SIGN[job.id] or "tab.work",
 			onClick = function()

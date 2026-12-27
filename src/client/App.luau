@@ -1339,7 +1339,7 @@ function App.start()
 			end
 		end
 		if #titles > 0 then
-			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, notice = "small" })
+			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "New pages: " .. table.concat(titles, ", "), color = C.strange, notice = "small" })
 			side:markNew("more", #titles) -- (the Archive lives under MORE: its tab gets a badge)
 		end
 	end
