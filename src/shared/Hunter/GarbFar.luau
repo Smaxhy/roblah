@@ -280,6 +280,21 @@ local function wraps(b: Bit): boolean
 		and math.abs(p.X) < 0.3 and math.abs(p.Z) < 0.2 and cover(b.shape) > 2.2 -- (of a box's 6: not a strap or a trim)
 end
 
+-- where a shape's points (its unit box) go on the limb: bent to the figure, mirrored, at its part's size and place. GarbFar.join does the same sum by itself (Hunter/GarbWedges asks)
+function GarbFar.placer(b: Bit): (number, number, number) -> Vector3
+	local e = if b.fem and rowOf then rowOf(b.shape) else nil
+	local other = e ~= nil and e[13] ~= nil
+	local flip, sx, sy, sz, cf = if b.flip then -1 else 1, b.size.X, b.size.Y, b.size.Z, b.cf
+	return function(x: number, y: number, z: number): Vector3
+		if other then
+			x, y, z = e[7] + x * e[10], e[8] + y * e[11], e[9] + z * e[12]
+			local kx, kz = bend(y)
+			x, y, z = (x * kx - e[13]) / e[16], (y - e[14]) / e[17], (z * kz - e[15]) / e[18]
+		end
+		return cf * V3(x * flip * sx, y * sy, z * sz)
+	end
+end
+
 local BARE: { [string]: boolean } = {}
 for _, n in { "undercut", "mohawk", "topknot", "liberty", "curly_fade", "high_top", "frohawk", "locs_hawk", "viking", "swept_undercut", "undercut_tail", "undercut_long", "comb_over", "flat_top", "crew", "french_crop", "curly_undercut", "locs_side", "cornrows", "cornrow_tail" } do BARE["hair_" .. n .. ".main"] = true end
 local FAR_EYES = { ["fk_war_mask.main"] = true, ["fk_war_hand.main"] = true }

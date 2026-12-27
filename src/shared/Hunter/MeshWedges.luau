@@ -17,6 +17,9 @@
 	        core    { at = Vector3, half = Vector3 }: with skin, what fills it from inside (the head)
 	        breathe called now and then, so a client can stop for the frame
 
+		MeshWedges.simplify(pos, tri, opts) -> { pos, tri, faces?, shade? }: the simplified mesh those
+			pieces are cut from, to keep and cut later
+
 	Two triangles that make a rectangle are one Block, a right triangle is one Wedge, any other two. The
 	outer faces meet edge to edge, so an outline has no gaps.
 
@@ -550,8 +553,7 @@ local function cut(P: { Vector3 }, S: { number }?, T: { any }, thick: number, to
 	return out
 end
 
-function MeshWedges.pieces(pos: { Vector3 }, tri: { number }, opts: any?): { Piece }
-	local o = opts or {}
+local function fit(pos: { Vector3 }, tri: { number }, o: any): ({ Piece }, { Vector3 }, { number }?, { any })
 	local most = o.most or 200
 	local breathe = o.breathe or nothing
 	local T: { any } = table.create(#tri // 3)
@@ -568,7 +570,7 @@ function MeshWedges.pieces(pos: { Vector3 }, tri: { number }, opts: any?): { Pie
 		lo, hi = lo:Min(pos[a]):Min(pos[b]):Min(pos[c]), hi:Max(pos[a]):Max(pos[b]):Max(pos[c])
 	end
 	if #T == 0 or most < 1 then
-		return {}
+		return {}, {}, nil, {}
 	end
 	local far = (hi - lo).Magnitude
 	local thick = o.thick or math.clamp(far * 0.02, 0.02, 0.25)
@@ -618,7 +620,31 @@ function MeshWedges.pieces(pos: { Vector3 }, tri: { number }, opts: any?): { Pie
 		table.sort(got, function(a, b) return a.size.Y * a.size.Z * (if a.shape == "Block" then 2 else 1) > b.size.Y * b.size.Z * (if b.shape == "Block" then 2 else 1) end)
 		for i = #got, most + 1, -1 do got[i] = nil end
 	end
-	return got
+	return got, P, S, T
+end
+
+function MeshWedges.pieces(pos: { Vector3 }, tri: { number }, opts: any?): { Piece }
+	return (fit(pos, tri, opts or {}))
+end
+
+-- the simplified mesh itself, the one whose pieces would fit: to be kept, and cut (pieces) later at
+-- whatever size it's worn -> { pos, tri, faces?, shade? }, as pieces takes them
+function MeshWedges.simplify(pos: { Vector3 }, tri: { number }, opts: any?): any
+	local _, P, S, T = fit(pos, tri, opts or {})
+	local to, out = {}, { pos = {}, tri = {}, faces = {}, shade = S and {} or nil }
+	for i, t in T do
+		for k = 1, 3 do
+			local v = t[k]
+			if not to[v] then
+				table.insert(out.pos, P[v])
+				to[v] = #out.pos
+				if S then (out.shade :: any)[to[v]] = S[v] end
+			end
+			table.insert(out.tri, to[v])
+		end
+		out.faces[i] = t[4]
+	end
+	return out
 end
 
 return MeshWedges
