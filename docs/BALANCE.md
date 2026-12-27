@@ -438,6 +438,37 @@ The ultimate opens after level 1. It is one cast's sum on one foe, so how many o
 - **One blow** can take at most 28% (E) to 58% (S) of a full Health bar (`ONE_BLOW`), and less on Easy, Medium and Hard. The one mark that may take more is Extreme's killing string.
 - A boss **enrages** after 4.2 (E) to 5.3 (S) minutes, later than a fair fight usually takes.
 
+## What a family is worth
+
+How things are at home (`pack.family.mood` in `Games/BitLeveling/Family.luau`) changes a life and a Gate. It goes by how close you are to the people there: **close** when somebody is at 75 or more and all of them at 55 on average, **cold** when nobody reaches 45 or they average under 35, **alone** when there is nobody, and fine in between. Every line of this table is said in the game, on the FAMILY page and where it counts.
+
+| | A close home | A cold one, or nobody |
+|---|---|---|
+| School and training till 18 | a parent at 55 or more pays | you pay |
+| First gear | a vest under the bed: 15% less damage | none |
+| Health and Mana between Gates | back half as fast again (home at 60) | at their own speed |
+| Down, once a Gate | their voice: up again with 45% Health and 25% Mana (one bond at 90, home at 60) | down is down |
+| A meal before a Gate | blows hurt 4% less, healing does 5% more, for one Gate | none |
+| Things to do in a year | as ever | one more, after two years of it |
+| Your blows | as ever | 6% harder, after two years of it |
+| What they leave you | 3 to 5% each, for good; the newest four count | the same, from whoever you sat with |
+
+The numbers are `F.PAYS`, `F.VOICE`, `F.REST`, `F.MEAL` and `F.ALONE` in that file and `D.KEEPS` in `FamilyData.luau`; `lune run tests/family_check` holds each of them. A sum in a Gate goes through the same groups and caps as everything else (`Carry`, `Bonds.gate`).
+
+Counted over headless lives to the end, three kinds of player: close (visits all the time) / now and then / cold (never):
+
+| | Before (100 lives each) | Now (40 lives each) |
+|---|---|---|
+| Family cards a life | 14 / 14 / 15 | 26 / 25 / 22 |
+| Years with a family card | 25 / 25 / 26% | 39 / 38 / 39% |
+| At 30: Health and Mana back between Gates | the same for everybody | +50% / +5% / as ever |
+| At 30: a voice that gets you up | nobody | 96 / 7 / 0% of lives |
+| At 45: on their own (6% harder, one more thing to do) | nobody | 0 / 4 / 16% |
+| At 45: things to do in a year | the same for everybody | 5.9 / 5.8 / 6.1 |
+| At 60: on their own | nobody | 4 / 21 / 65% |
+
+Before, a close family and a cold one were nearly the same life. What keeps it from drowning a life: one ordinary family card in three to five years (`F.GAP`), the year's budget of three cards (`LifeStory.direct`), and glowing cards at about one in eight at most (`tests/special_lives_check`).
+
 ## Old saves
 
 Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers on screen are smaller, and monsters were set against the smaller numbers. A weapon that asks for more than its owner has keeps at least 30% of its own power; the Build page says what is missing. Build points are there to spend from the first login, from the Hunter Level already earned.

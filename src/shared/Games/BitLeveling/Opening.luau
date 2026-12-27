@@ -251,7 +251,8 @@ function Opening.install(pack: any): any
 			for _, id in D.THREAD_ORDER do
 				if threadFits(life, id) then
 					table.insert(list, id)
-					table.insert(ws, if stale[Opening.cardId(id, 0)] then 0.15 else 1)
+					-- (one you've had comes back when you've had them all)
+					table.insert(ws, if stale[Opening.cardId(id, 0)] then 0.02 else 1)
 				end
 			end
 			-- (a missing Hunter's licence suits a family that lost someone to a Gate)

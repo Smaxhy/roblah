@@ -152,8 +152,14 @@ function LS.install(pack: any): any
 		end
 		return e.when == nil or Conditions.check(e.when, life, pack, { noChance = true }) == true
 	end
+	-- (a story an earlier life of yours had: a new one comes first while there is one, and of the old
+	-- ones the one that's longest ago)
 	local function stale(life: any, id: string): number
-		return if life.stale and life.stale[id] then 0.12 else 1
+		if not (life.stale and life.stale[id]) then
+			return 1
+		end
+		local ago = pack.variety and pack.variety.metIn and pack.variety.metIn(life, id)
+		return 0.02 * math.min(ago or 4, 4)
 	end
 
 	-- ── the cast ──

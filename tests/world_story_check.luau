@@ -679,7 +679,9 @@ do
 	nextYear(fl)
 	local due = tick(fl)
 	check(table.find(due, "ws_fam_mourn") or table.find(due, "ws_fam_mourn_hunter"), "a death in the family is felt the next year (its own card)", list(due))
-	check(fl.ws.lost == mum.id and string.find(sim:render(fl, "{lost}"), mum.first, 1, true) ~= nil, "and it says who", sim:render(fl, "{lost}"))
+	-- (the whole card, as it's read: {lost} is what you called her, {lostWho} is her name with it)
+	local said = sim:render(fl, sim.eventsById.ws_fam_mourn.text)
+	check(fl.ws.lost == mum.id and string.find(said, "since your mum " .. mum.first .. " died", 1, true) ~= nil and sim:render(fl, "{lost}") == "Mum", "and it says who", said)
 	local again = tick(fl)
 	check(not table.find(again, "ws_fam_mourn") and not table.find(again, "ws_fam_mourn_hunter"), "once for each of them")
 	local hunterMourn = byId.ws_fam_mourn_hunter
