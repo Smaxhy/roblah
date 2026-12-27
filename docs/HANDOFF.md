@@ -1743,6 +1743,10 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
 - **Tests**: `mod_menu_check` (door, search, screen; also with `phone`), `mod_tools_check` (the tools on the real server),
   `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
 - A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.
+- **The page "New"** (`server/AdminTools/Latest.luau`): what came last, each one press away, because each of
+  these otherwise waits for its own age, year or luck: a story you play, somebody in the street with a "!",
+  a card that glows, a district in chaos (uneasy, calm), a power to keep, day seven of the daily reward.
+  What comes next goes there first; what has been in the game for a while moves to its own page.
 
 ## 20. A boss comes in, changes and falls (filmed scenes in a fight)
 
