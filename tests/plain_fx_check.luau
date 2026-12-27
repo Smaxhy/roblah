@@ -126,7 +126,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["OpeningSet"] = "the opening film's bridge: its street lamps, lit windows, headlights and beacons", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
