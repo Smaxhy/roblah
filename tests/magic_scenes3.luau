@@ -462,4 +462,54 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		shots = { 0.9, 1.3, 1.9 }, words = { "The ring circles the foe it hits.", "Press: it goes on to the next.", "Round and round, cutting." },
 		eye = { 15, 11, 3 }, look = { 1, 2, -13 },
 	})
+
+	-- ══ taps ══
+	add({
+		play = "taps", form = "rod", name = "Rod Tap", class = "healer", el = "holy", tier = 1, foes = { { 0, -12 }, { 8, -15 }, { -7, -17 } }, aim = { 0, -12 }, press = { 0.9, 1.8 }, seconds = 5, still = 9,
+		what = "three taps, three foes",
+		want = function(r)
+			return { { r.share[1] > 1.2 and r.share[1] < 1.5, "the first is lit, and again by the third tap" }, { r.share[2] > 1.2 and r.share[3] > 1.2, "and so is each of the others" } }
+		end,
+		shots = { 0.3, 1.6, 2.42 }, words = { "Tap: light falls on one foe.", "Tap again: on the next. The light stays.", "The third tap lights all of them." },
+		eye = { 15, 11, 5 }, look = { 0, 3, -12 },
+	})
+	add({
+		play = "taps", form = "rod", name = "Rod Tap", class = "healer", el = "holy", tier = 1, foes = { { 0, -12 } }, aim = { 0, -12 }, press = { 0.9, 1.8 }, seconds = 5, still = 9,
+		what = "three taps, one foe",
+		want = function(r)
+			return { { r.share[1] > 2.5 and r.share[1] < 3.6, "one foe takes each of them" } }
+		end,
+	})
+
+	-- ══ kneel ══
+	add({
+		play = "kneel", form = "decree", name = "Royal Decree", class = "healer", el = "holy", tier = 2, slot = "E", foes = { { 0, -14 }, { 7, -17 }, { -6, -18 } }, press = { 0.6, 1.1 }, seconds = 5, still = 9,
+		aim = function(t)
+			return if t < 0.5 then { 0, -14 } elseif t < 1 then { 7, -17 } else { -6, -18 }
+		end,
+		what = "three of them",
+		want = function(r)
+			return { { r.low[1] < -0.8, "they go down on their knees", r.low[1] }, { r.share[1] > 0.9 and r.share[1] < 1.35, "all of it for each" }, { r.share[3] > 0.9, "for the last one too" }, { math.abs(r.up[1]) < 0.5, "and up again after", r.up[1] } }
+		end,
+		shots = { 0.3, 1.35, 2 }, words = { "Point at a foe: it kneels.", "Then the next, and one more.", "The great sceptre comes down on them." },
+		eye = { 17, 11, 4 }, look = { 0, 4, -13 },
+	})
+
+	-- ══ turnover ══
+	add({
+		play = "turnover", form = "glass", name = "Falling Sand", class = "mage", el = "earth", tier = 3, foes = { { 0, -18 }, { 3, -20 }, { -3, -16 } }, aim = { 0, -18 }, press = { 2.35 }, seconds = 6, still = 9,
+		what = "turned late",
+		want = function(r)
+			return { { r.low[1] < -1, "it buries their legs", r.low[1] }, { r.share[1] > 1 and r.share[1] < 1.35, "turned late it is worth all of it" }, { math.abs(r.up[1]) < 0.5, "and they stand again after", r.up[1] } }
+		end,
+		shots = { 0.6, 2.1, 2.82 }, words = { "A great glass stands over them.", "The sand buries their legs.", "Turned: all of it falls at once." },
+		eye = { 21, 12, 3 }, look = { 0, 6, -17 },
+	})
+	add({
+		play = "turnover", form = "glass", name = "Falling Sand", class = "mage", el = "earth", tier = 3, foes = { { 0, -18 } }, aim = { 0, -18 }, press = { 0.3 }, seconds = 5, still = 9,
+		what = "turned at once",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.8, "too soon there is little in it" } }
+		end,
+	})
 end

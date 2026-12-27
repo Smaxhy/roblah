@@ -901,5 +901,378 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end,
 	}
 	BODY.circler = { go = hand(1) }
+
+	-- ══ taps: a light over each, and all of them at once ═════════════════════
+	-- (what stays over them belongs to earlier casts: the third one takes them all down)
+	local stars: { [string]: { any } } = {}
+	local function shaft(I: any, at: Vector3, w: number, high: number)
+		local P = K.lookOf(I)
+		local g = I.ground(at)
+		X.line(P, g + UP * high, g, w * 0.5, w, 0.42, { grow = true, fold = true, color = P.hot, color1 = P.hue, bright = 2 })
+		X.line(P, g + UP * high * 0.9, g, w * 0.16, w * 0.3, 0.5, { t0 = 0.03, grow = true, color = WHITE, color1 = P.hot, bright = 3 })
+		for k = 1, 3 do
+			M.hoop(P, g + UP * (k * 2.6 - 1.4), UP, w * (1.7 - k * 0.3), 0.36, k * 0.03, 0.22)
+		end
+		X.ring(P, g, w * 2.6)
+	end
+	ON.taps = {
+		tap = function(d, I)
+			local P = K.lookOf(I)
+			local g = I.ground(I.at) + I.dir * 1.8
+			X.ring(P, g, 3)
+			X.ring(P, g, 5, { t0 = 0.08 })
+			X.sparks(P, g, 3, { n = 6 })
+			if d.to then
+				-- (it runs to them through the floor)
+				local b = I.ground(I.to)
+				local was, n = g, 6
+				local side = K.flat(b - g):Cross(UP)
+				for i = 1, n do
+					local p = g:Lerp(b, i / n) + side * (if i == n then 0 elseif i % 2 == 0 then 0.8 else -0.8) + UP * 0.12
+					X.line(P, was, p, 0.42, 0.42, 0.34, { t0 = i * 0.018, color = P.hot, color1 = P.hue, bright = 2 })
+					was = p
+				end
+			end
+			K.sound("cast", I.at, 0.5, 0.9 + (d.k or 1) * 0.12)
+		end,
+		light = function(d, I)
+			local P = K.lookOf(I)
+			local k = d.k or 1
+			shaft(I, I.at, 1.7, 22)
+			nip(I, up_(I, I.at, 0.7), 1.3)
+			K.landSound(I, I.at, 0.5)
+			-- (and a small star of it stays over its head)
+			local id = tostring(d.player)
+			stars[id] = stars[id] or {}
+			table.insert(stars[id], d.n)
+			local own = onFoe(I.at)
+			local left = d.left or 5
+			local parts = {}
+			for i = 1, 4 do
+				parts[i] = T.made(I, V(0.5, 1.7, 0.5), F(I.at), left + 0.3, "double")
+			end
+			local heart = orb(I, 0.7, left + 0.3, P.hot)
+			parts[5] = heart
+			local bars, put = hoopOf(8, 0.14, P.hue, left + 0.3, 0)
+			join(parts, bars)
+			T.stand(d, "star", parts, left, function(s, _dt, t)
+				local at = own() + UP * (2.6 + sin(t * 2.4 + k) * 0.25)
+				local cf = look(at, K.flat(I.caster() - at)) * A(0, 0, t * 0.8)
+				for i = 1, 4 do
+					local a = i / 4 * 2 * pi
+					local off = V(cos(a), sin(a), 0) * 1.1 * out(min(1, t / 0.2))
+					s.parts[i].CFrame = cf * F(off) * A(0, 0, a - pi / 2)
+				end
+				heart.CFrame = cf
+				put(cf, 1.7, -t)
+			end)
+		end,
+		chord = function(d, I)
+			local P = K.lookOf(I)
+			local id = tostring(d.player)
+			for _, n in stars[id] or {} do
+				T.drop(n, "star", 0.12)
+			end
+			stars[id] = nil
+			for i, at in I.targets do
+				if i > 4 then
+					break
+				end
+				shaft(I, at, 3.2, 34)
+				X.blow(P, up_(I, at, 0.7), 3, { R = I.radius, quiet = true })
+				X.dust(P, I.ground(at), 4, { n = 5 })
+				local b = I.targets[i % #I.targets + 1]
+				if b and #I.targets > 1 then
+					local a_, b_ = I.ground(at) + UP * 0.14, I.ground(b) + UP * 0.14
+					X.line(P, a_, b_, 0.6, 0.6, 0.6, { grow = true, color = P.hot, color1 = P.hue, bright = 2 })
+				end
+			end
+			K.landSound(I, I.at, 0.8)
+		end,
+	}
+	BODY.taps = { tap = self_(2.4, 0.7) }
+
+	-- ══ kneel: a crown that weighs, and the sceptre ══════════════════════════
+	-- put(foot, tall): it stands there, its head up
+	local function sceptreOf(I: any, tall: number, life: number): ({ BasePart }, (CFrame) -> ())
+		local P = K.lookOf(I)
+		local gold = Color3.fromRGB(232, 178, 74) -- art: a king's gold
+		local s = tall / 12
+		local parts = {}
+		local far = F(I.at - UP * 60)
+		parts[1] = T.solid({ Name = "Shaft", Gem = "double", Size = V(1.1 * s, tall * 0.86, 1.1 * s), CFrame = far, Color = gold, Material = METAL }, life)
+		for i = 1, 6 do
+			parts[1 + i] = T.solid({ Name = "Prong", Gem = "fang", Size = V(1 * s, 3 * s, 0.6 * s), CFrame = far, Color = gold, Material = METAL }, life)
+		end
+		parts[8] = T.solid({ Name = "Foot", Gem = "boulder", Size = V(1.5, 1.2, 1.5) * s, CFrame = far, Color = gold, Material = METAL }, life)
+		local heart = orb(I, 1.9 * s, life, P.hot)
+		K.light(heart, P.hue, 16, 2)
+		parts[9] = heart
+		local bars, put = hoopOf(10, 0.22 * s, P.hot, life, 0)
+		join(parts, bars)
+		return parts, function(cf: CFrame)
+			parts[1].CFrame = cf * F(0, tall * 0.43, 0)
+			parts[8].CFrame = cf * F(0, 0.3 * s, 0)
+			local top = cf * F(0, tall * 0.86, 0)
+			for i = 1, 6 do
+				local a = i / 6 * 2 * pi
+				parts[1 + i].CFrame = top * A(0, a, 0) * F(0, 0.8 * s, 1.35 * s) * A(-0.35, 0, 0)
+			end
+			heart.CFrame = top * F(0, 1.5 * s, 0)
+			put(top * F(0, -0.6 * s, 0) * A(pi / 2, 0, 0), 1.5 * s, 0)
+		end
+	end
+	M.sceptreOf = sceptreOf
+	ON.kneel = {
+		-- the great sceptre hangs in the air beside you, and leans where you point
+		raise = function(d, I)
+			local P = K.lookOf(I)
+			local left = d.left or 3
+			local parts, put = sceptreOf(I, 9, left)
+			local h
+			h = T.stand(d, "sceptre", parts, left, function(s, dt, t)
+				local cf = stance(I)
+				s.lean += (s.goal - s.lean) * min(1, dt * 9)
+				s.goal = max(0.25, s.goal - dt * 1.6)
+				local come = out(min(1, t / 0.25))
+				put(cf * F(2.8, -2.4 + (1 - come) * -4 + sin(t * 2.6) * 0.15, 0.6) * A(-s.lean, 0, 0))
+			end)
+			h.lean, h.goal = 0, 0.25
+			X.ring(P, I.ground(I.at), 4)
+			K.sound("cast", I.at, 0.5, 0.8)
+		end,
+		kneel = function(d, I)
+			local P = K.lookOf(I)
+			local k, left = d.k or 1, d.left or 3
+			local h = T.held(d, "sceptre")
+			if h then
+				h.goal = 1.1
+			end
+			local own = onFoe(I.to)
+			-- (what it points with)
+			X.line(P, (stance(I) * F(2.8, 5.4, -3)).Position, I.to + UP, 0.7, 0.1, 0.26, { grow = true, fold = true, color = P.hot, color1 = P.hue, bright = 2.4 })
+			-- (a crown comes down on it, and weighs; it goes down under it)
+			local parts = {}
+			for i = 1, 6 do
+				parts[i] = T.made(I, V(0.7, 1.7, 0.5), F(I.to), left + 0.4, "fang")
+			end
+			local bars, put = hoopOf(10, 0.26, P.hot, left + 0.4, 0)
+			join(parts, bars)
+			local low, putLow = rim(12, 0.22, P.hue, left + 0.4, 0.05)
+			join(parts, low)
+			T.stand(d, "crown" .. k, parts, left + 0.2, function(s, _dt, t)
+				local at = own()
+				local press = out(min(1, t / 0.2))
+				local top = at + UP * (6 - 4.2 * press + sin(t * 3 + k) * 0.08)
+				for i = 1, 6 do
+					local a = i / 6 * 2 * pi + t * 0.5
+					s.parts[i].CFrame = look(top + round(a) * 1.7 + UP * 0.7, UP + round(a) * 0.25) * LAY
+				end
+				put(F(top) * A(pi / 2, 0, 0), 1.7, t * 0.5)
+				putLow(I.ground(at) + UP * 0.12, 3.2 - press * 0.6, -t * 0.7)
+			end)
+			for i = 1, 4 do
+				local w = round(i * 1.57 + 0.6) * 1.5
+				X.line(P, I.to + w + UP * 11, I.ground(I.to) + w, 0.5, 0.16, 0.36, { t0 = i * 0.02, grow = true, fold = true, color = P.hot, color1 = P.hue, bright = 1.8 })
+			end
+			X.ring(P, I.ground(I.to), 4)
+			X.dust(P, I.ground(I.to), 3, { n = 5 })
+			K.landSound(I, I.to, 0.45)
+		end,
+		fall = function(d, I)
+			local P = K.lookOf(I)
+			local time = d.time or 0.36
+			local g = I.ground(I.at)
+			T.drop(d.n, "sceptre", 0.1)
+			local parts, put = sceptreOf(I, 24, time + 1.3)
+			T.stand(d, "great", parts, time + 1.2, function(s, _dt, t)
+				local u = min(1, t / time)
+				put(F(g + UP * (34 * (1 - u * u * u) - 0.6 * u)) * A(0, 0.4, 0))
+				local gone = clamp((t - time - 0.75) / 0.4, 0, 1)
+				if gone > 0 then
+					for _, p in s.parts do
+						p.Transparency = gone
+					end
+				end
+			end)
+			X.mark(P, g, I.radius, time + 0.05)
+			K.sound("cast", I.at, 0.6, 0.6)
+		end,
+		crash = function(d, I)
+			local P = K.lookOf(I)
+			local g, r, k = floorOf(I, I.at), I.radius, d.k or 1
+			for j = 1, 3 do
+				T.drop(d.n, "crown" .. j, 0.12)
+			end
+			T.land(I, I.at, r, 0.7 + k * 0.1)
+			X.shockwall(P, g, r, { h = 1.6 })
+			X.ring(P, g, r * 1.15)
+			X.dust(P, g, r, { n = 8 })
+			K.debrisAt(I, g, 4 + k)
+			for i, at in I.targets do
+				if i <= 3 then
+					nip(I, up_(I, at, 0.6), 1.4)
+				end
+			end
+		end,
+	}
+	BODY.kneel = { raise = self_(2.6, 0.7) }
+
+	-- ══ turnover: a glass of sand ════════════════════════════════════════════
+	local SAND, DUNE = Color3.fromRGB(246, 206, 120), Color3.fromRGB(196, 150, 84) -- art: sand, lit and lying
+	ON.turnover = {
+		stand = function(d, I)
+			local P = K.lookOf(I)
+			local g = I.ground(I.at)
+			local left, time = d.left or 3, d.time or 2.6
+			local R, tall = min(I.radius * 0.78, 8), 17
+			local parts = {}
+			local glass = Color3.fromRGB(226, 240, 255) -- art: glass
+			-- (its two ends and its waist, and six ribs that bend in from end to end)
+			local ends = {}
+			for j = 1, 2 do
+				local bars, put = hoopOf(14, 0.5, P.hue, left + 0.8, 0)
+				ends[j] = put
+				join(parts, bars)
+			end
+			local waist, putWaist = hoopOf(6, 0.34, P.hot, left + 0.8, 0)
+			join(parts, waist)
+			local ribs = {}
+			for i = 1, 6 do
+				ribs[i] = {}
+				for j = 1, 6 do
+					local b = T.bar(g, g + UP, 0.24, glass, left + 0.8, NEON, 0.12)
+					ribs[i][j] = b
+					table.insert(parts, b)
+				end
+			end
+			-- (what is still up there, and what lies on them down here)
+			local up = {}
+			for i = 1, 5 do
+				up[i] = T.solid({ Name = "Sand", Gem = "boulder", Size = V(3, 3, 3), CFrame = F(g - UP * 40), Color = SAND, Material = Enum.Material.Slate }, left + 0.8)
+				table.insert(parts, up[i])
+			end
+			local heap = {}
+			for i = 1, 9 do
+				heap[i] = T.solid({ Name = "Dune", Gem = "boulder", Size = V(3.4, 1.6, 3.4), CFrame = F(g - UP * 40), Color = if i % 2 == 0 then SAND else DUNE, Material = Enum.Material.Slate }, left + 0.8)
+				table.insert(parts, heap[i])
+			end
+			local mid = g + UP * tall / 2
+			local base = look(mid, K.flat(I.dir))
+			local h
+			h = T.stand(d, "glass", parts, left + 0.6, function(s, dt, t)
+				local come = out(min(1, t / 0.3))
+				if s.turning then
+					s.spin = min(1, s.spin + dt / 0.3)
+				end
+				local a = s.spin * s.spin * (3 - 2 * s.spin) * pi
+				local cf = base * A(0, 0, a)
+				local function at(q: number, y: number, r: number): Vector3
+					return (cf * F(cos(q) * r, y, sin(q) * r)).Position
+				end
+				local H2 = tall / 2 * come
+				ends[1](cf * F(0, H2, 0) * A(pi / 2, 0, 0), R * come, 0)
+				ends[2](cf * F(0, -H2, 0) * A(pi / 2, 0, 0), R * come, 0)
+				putWaist(cf * A(pi / 2, 0, 0), 0.9, t)
+				for i = 1, 6 do
+					local q = i / 6 * 2 * pi + 0.3
+					for j = 1, 6 do
+						-- (from its lower end up: wide, narrow, wide)
+						local y0, y1 = -1 + (j - 1) / 3, -1 + j / 3
+						local function wide(y: number): number
+							local w = math.abs(y)
+							return 0.9 + (R - 0.9) * (1 - (1 - w) ^ 2.2)
+						end
+						T.layBar(ribs[i][j], at(q, y0 * H2, wide(y0) * come), at(q, y1 * H2, wide(y1) * come))
+					end
+				end
+				-- (sand: it sinks above as it rises below)
+				s.ran += (s.goal - s.ran) * min(1, dt * 6)
+				local full = 1 - s.ran
+				for i, p in up do
+					local q = i * 2.51
+					local r = R * 0.42 * (0.3 + 0.7 * full) * (if i == 1 then 0 else 1)
+					local size = (1.5 + 2.6 * full) * come * (if s.turning then 1.25 else 1)
+					p.Size = V(size, size * 0.9, size)
+					p.CFrame = F((base * F(cos(q) * r, 1.6 + 3 * full, sin(q) * r)).Position) * A(q, i, 0)
+					p.Transparency = if full < 0.06 or s.empty then 1 else 0
+				end
+				for i, p in heap do
+					local q = i * 2.4
+					local r = R * 0.72 * math.sqrt((i - 0.5) / 9)
+					local high = (0.5 + 2.4 * s.ran) * (1 - r / R * 0.6)
+					p.Size = V(R * 0.55, max(0.6, high * 1.5), R * 0.55)
+					p.CFrame = F(g + round(q) * r + UP * (high * 0.45 - 0.6)) * A(0, q, 0)
+				end
+				-- (the thread of it, down on their heads)
+				s.next -= dt
+				if s.next <= 0 and s.ran < 0.97 and not s.turning and t > 0.2 then
+					s.next = 0.07
+					local o = round(rnd() * 6.3) * rnd() * 0.5
+					X.line(P, mid + o, g + o * 5 + UP, 0.7, 1, 0.24, { grow = true, fold = true, color = SAND, color1 = DUNE, bright = 1.3 })
+				end
+			end)
+			h.ran, h.goal, h.spin, h.next, h.turning = 0, 0.05, 0, 0, false
+			X.ring(P, g, R)
+			X.dust(P, g, R, { n = 6 })
+			K.landSound(I, I.at, 0.4)
+			local _ = time
+		end,
+		sand = function(d, I)
+			local h = T.held(d, "glass")
+			if h then
+				h.goal = d.k or h.goal
+			end
+			for i, at in I.targets do
+				if i <= 3 then
+					X.dust(K.lookOf(I), I.ground(at) + UP * 1.5, 2.2, { n = 3 })
+				end
+			end
+		end,
+		turn = function(d, I)
+			local P = K.lookOf(I)
+			local h = T.held(d, "glass")
+			if h then
+				h.turning = true
+			end
+			local mid = I.ground(I.at) + UP * 8.5
+			local across = K.flat(I.dir)
+			for i = 1, 3 do
+				M.hoop(P, mid, across, 5 + i * 1.6, 0.34, i * 0.05, 0.4)
+			end
+			K.sound("cast", I.at, 0.6, 0.7)
+		end,
+		-- all of it at once: a pillar of sand, and a dune thrown up round it
+		burst = function(d, I)
+			local P = K.lookOf(I)
+			local g, r, k = floorOf(I, I.at), I.radius, d.k or 0.5
+			local h = T.held(d, "glass")
+			if h then
+				h.empty = true
+			end
+			T.drop(d.n, "glass", 0.3)
+			T.land(I, I.at, r, 0.5 + 0.5 * k)
+			for i = 1, K.Q(12) do
+				local o = round(i * 2.4) * (i % 4) * 1.2
+				X.line(P, g + o * 0.4 + UP * (15 + i % 2 * 3), g + o, 1.4 + k, 3 + k * 1.6, 0.55, { t0 = i * 0.012, grow = true, fold = true, linger = 0.1, color = SAND, color1 = DUNE, bright = 1.4 })
+			end
+			crown(I, g, r * 0.75, 3 + 3 * k, K.Q(11))
+			X.ring(P, g, r)
+			X.shockwall(P, g, r, { h = 1.4 + k })
+			X.dust(P, g, r, { n = 14 })
+			K.debrisAt(I, g, 5 + math.floor(4 * k))
+			for i, at in I.targets do
+				if i <= 4 then
+					nip(I, up_(I, at, 0.6), 1.4)
+				end
+			end
+			K.landSound(I, I.at, 0.6 + 0.4 * k)
+		end,
+		gone = function(d, I)
+			T.drop(d.n, "glass", 0.5)
+			X.dust(K.lookOf(I), I.ground(I.at), 5, { n = 6 })
+		end,
+	}
+	BODY.turnover = { stand = hand(1) }
 	local _ = BLACK
 end

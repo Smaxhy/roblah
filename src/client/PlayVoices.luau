@@ -213,6 +213,15 @@ Voices.VOICES = {
 	circler = {
 		go = { { "thrown.whoosh", 0.6, 1.1 }, { "metal.clang", LIGHT, 1.5 } }, round = { { "blade.hit", 0.6 } }, cut = { { "blade.swish", 0.32, 1.3 } }, back = { { "thrown.whoosh", 0.45, 1.3 }, { "chain.clink", LIGHT, 1.2, 0.25 } },
 	},
+	taps = {
+		tap = { { "wood.smack", 0.55, 0.8 }, { "holy.ding", LIGHT } }, light = { { "holy.chime", 0.6 }, { "@impact", 0.4 } }, chord = { { "holy.chime", 0.9, 0.8 }, { "@nova", 0.7 } },
+	},
+	kneel = {
+		raise = { { "ab.charge", 0.4 } }, kneel = { { "holy.ding", 0.5, 0.8 }, { "ab.slam", 0.4, 1.2 } }, fall = { { "ab.whoosh.big", 0.6, 0.7 } }, crash = { { "ab.slam", 1 }, { "bell.chime", 0.5, 0.6, 0.02 }, { "ab.debris", LIGHT, 1, 0.06 } },
+	},
+	turnover = {
+		stand = { { "earth.rumble", 0.45 }, { "chain.clink", LIGHT, 1.4 } }, sand = { { "earth.scrape", 0.25, 1.4 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, burst = { { "@impact", 0.9, 0.8 }, { "ab.debris", 0.6, 1, 0.03 } }, gone = { { "earth.scrape", LIGHT, 0.8 } },
+	},
 } :: { [string]: { [string]: { any } } }
 
 -- the beats where it lands: heard there, and as heavy as the move is
