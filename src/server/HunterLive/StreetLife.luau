@@ -20,6 +20,7 @@
 		X.drop(c)                         what they were doing is over: they run, they were hit, they go
 		X.opened(pos, radius)             a Gate opened: those further off stop to look (Npcs.react)
 		X.gateEnd(inst, outcome)          a walked Gate ended: "won", "fled", "lost"
+		X.spare("seat" | "shop", from, near, far, look?)   a place kept for somebody with a story
 	A person: c.plan = { kind, at, face, doing, hands?, phase "go" | "do", till }, c.act = what the plan is
 	(tests read it). On the body: Doing, Hands, SeatY, LookAt (client/NpcPoses draws them).
 	No window, no sound, no alert, and nothing to press.
@@ -299,7 +300,7 @@ function StreetLife.install(L: any): any
 		local best, bw = nil, 0
 		around(places, at, 42, function(p)
 			local d = flat(p.at, at)
-			if d > 42 or d < 3 then
+			if d > 42 or d < 3 or p.kept then
 				return
 			end
 			local w, how = 0, nil
@@ -414,6 +415,42 @@ function StreetLife.install(L: any): any
 		end
 		plan(c, o, now)
 		return true
+	end
+
+	-- A PLACE KEPT for somebody with a story to tell (server/HunterLive/LifePeople): a whole bench, or the
+	-- spot by a shop's door, `near` to `far` from here, one the player is already looking at if there is
+	-- one. Nobody of the street's own takes it till it's let go.
+	--   -> { at (their feet), face, y?, back? (SeatY, SeatBack), let() } | nil
+	function X.spare(what: string, from: Vector3, near: number, far: number, look: Vector3?): any
+		if not places then
+			survey()
+		end
+		local best, score = nil, math.huge
+		around(places, from, far, function(p)
+			local d = flat(p.at, from)
+			if p.type ~= what or p.bus or p.kept or next(p.used) ~= nil or d < near or d > far then
+				return
+			end
+			local to = p.at - from
+			local s = d + (if look and to.X * look.X + to.Z * look.Z < 0 then 60 else 0)
+			if s < score and Npcs.spotClear(p.at, 12) then
+				best, score = p, s
+			end
+		end)
+		if not best then
+			return nil
+		end
+		local p = best
+		p.kept = true
+		local spot: any = { let = function()
+			p.kept = nil
+		end }
+		if what == "seat" then
+			spot.at, spot.face, spot.y, spot.back = p.at + p.dir * (p.deep + 0.7), p.dir, p.y, p.deep + 0.35
+		else
+			spot.at, spot.face = p.door + p.dir * 2.6 + p.side * 1.6, -p.dir
+		end
+		return spot
 	end
 
 	-- one of them, a quarter second on. true: this module has them, not the walking graph

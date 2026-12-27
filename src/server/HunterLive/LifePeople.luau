@@ -8,6 +8,9 @@
 	  Gate breaking near by; after a word they stay a few seconds and go, and the next comes after GAP
 	  the words over their head are for anybody; what they answer goes to their own Hunter only
 	  somebody with a place (want.place: a mark of the map) waits there, and stays till they're met
+	  somebody with a story of their own (want.card, Games/BitLeveling/StreetTales) stays where they are:
+	  on a bench, by a door. Their own Hunter sees a "!" over them (client/StreetMark), walks up, and
+	  their card comes up right there, over the city (client/App). Nobody can hurt you while you read it
 	  everybody else comes up to you: they see you, wave, and walk over (LifePeople.COME); if you're off
 	  again they stop where they are and wait
 
@@ -21,6 +24,8 @@ LifePeople.MOST = 10
 LifePeople.NEAR, LifePeople.FAR, LifePeople.GONE = 26, 80, 260
 LifePeople.COME = { seconds = 20, speed = 13, near = 8 }
 LifePeople.FIRST, LifePeople.GAP, LifePeople.STAY, LifePeople.EVERY = 12, 75, 200, 3
+LifePeople.PLACE = 150 -- how far off that may be: a free bench to sit on, a shop's door to stand by
+LifePeople.READ = 120 -- seconds that nobody can hurt you while their card is up
 
 -- where a story's person waits: open ground by the place it names (Map.sites, or its mark)
 LifePeople.SITE = { school = "school_gates", harbor_cranes = "yard_quay", pond = "park_pond", tv_tower = "park_tower", plaza = "plaza" }
@@ -38,7 +43,7 @@ end
 function LifePeople.install(L: any): any
 	local S, Npcs, Map = L.S, L.Npcs, L.Map
 	local rng = Random.new()
-	local X: any = { live = {}, nextFor = setmetatable({}, { __mode = "k" }), skip = setmetatable({}, { __mode = "k" }) }
+	local X: any = { walking = L.walking, live = {}, nextFor = setmetatable({}, { __mode = "k" }), skip = setmetatable({}, { __mode = "k" }) }
 	local pack = L.sim.pack
 
 	local function lifeOf(p: any): (any, any)
@@ -71,6 +76,9 @@ function LifePeople.install(L: any): any
 		X.live[p] = nil
 		if one then
 			pcall(Npcs.removeResponder, one.r)
+			if one.spot then
+				one.spot.let()
+			end
 		end
 	end
 	X.drop = clear
@@ -150,6 +158,55 @@ function LifePeople.install(L: any): any
 		return { ok = true, text = text }
 	end
 
+	-- SOMEBODY WITH A STORY: their card is the one in front of you now, and it comes up right there
+	local function begin(p: any, one: any)
+		local root = Kit.rootOf(p)
+		local life, session = lifeOf(p)
+		if X.live[p] ~= one or one.done or one.told or not root or Kit.flat(root.Position, one.at) > 18 or not life or life ~= one.life then
+			return
+		end
+		local ok, on = pcall(pack.streetTales.begin, L.sim, life, one.want.card)
+		if not ok then
+			warn("[LifePeople] " .. tostring(on))
+		end
+		if not ok or not on then
+			pcall(S.pushTo, p, { toast = "Finish what's in front of you first: MY LIFE." })
+			return
+		end
+		one.told, one.untilT = os.clock(), math.huge
+		one.r.model:SetAttribute("StoryFor", nil)
+		one.r.model:SetAttribute("LookAt", p.UserId)
+		for _, pp in one.prompts do
+			pp.Enabled = false
+		end
+		if one.says then
+			one.says:Destroy()
+			one.says = nil
+		end
+		local okR, res = pcall(S.lifeResponse, session, nil)
+		if okR and type(res) == "table" then
+			pcall(S.pushTo, p, res)
+		end
+	end
+	-- their card is up: till it's answered (or taken home) nobody hurts whoever is reading it, unless
+	-- they're the one who hits. Then the story has been told, and they go like everybody else
+	local function telling(p: any, one: any, now: number)
+		local life = lifeOf(p)
+		if life ~= one.life then
+			return
+		end
+		if not pack.streetTales.here(L.sim, life) then
+			one.r.model:SetAttribute("ActionPose", "nod")
+			one.r.model:SetAttribute("ActionAt", workspace:GetServerTimeNow())
+			X.finish(p, one)
+			return
+		end
+		local w, root = L.walking[p], Kit.rootOf(p)
+		if w and root and now - one.told < LifePeople.READ and now - (w.lastAttack or 0) > 3 and Kit.flat(root.Position, one.at) < 24 then
+			w.invulnUntil = math.max(w.invulnUntil or 0, now + 1)
+		end
+	end
+
 	-- said and done: no more prompts, a few seconds more, and they go
 	function X.finish(p: any, one: any)
 		one.done = true
@@ -165,7 +222,10 @@ function LifePeople.install(L: any): any
 		X.nextFor[p] = os.clock() + LifePeople.GAP
 	end
 	local function answer(p: any, one: any, n: number)
-		if one.want.choices then
+		if one.want.card then
+			begin(p, one)
+			return
+		elseif one.want.choices then
 			talk(p, one)
 			return
 		end
@@ -218,6 +278,21 @@ function LifePeople.install(L: any): any
 		return nil
 	end
 
+	-- where somebody with a story is: on a bench of their own, by a shop's door (StreetLife keeps it free
+	-- for them), or just there; nil: he's a man on a bench, and there's no bench near here
+	local function spotFor(want: any, root: any): (Vector3?, any)
+		if not (want.seat or want.wall) then
+			return spotNear(root.Position), nil
+		end
+		local Street = L.streetLife
+		local spot = Street and Street.spare and Street.spare(if want.seat then "seat" else "shop", root.Position, LifePeople.NEAR, LifePeople.PLACE, root.CFrame.LookVector)
+		if not spot then
+			return nil, nil
+		end
+		-- (the body is built a little over the point it's given)
+		return Vector3.new(spot.at.X, spot.at.Y - 0.2, spot.at.Z), spot
+	end
+
 	function X.start(p: any): any?
 		local root = Kit.rootOf(p)
 		local life = lifeOf(p)
@@ -237,7 +312,20 @@ function LifePeople.install(L: any): any
 		if not want or (n >= LifePeople.MOST and not want.place) then
 			return nil
 		end
-		local at = if want.place then LifePeople.placeAt(Map, want.place) else spotNear(root.Position)
+		local at, spot = nil, nil
+		while want and want.card do
+			at, spot = spotFor(want, root)
+			if at then
+				break
+			end
+			-- (no bench about, or no shop: somebody else has the street, and they're asked again later on)
+			skip.keys[want.key], skip.bench = true, os.clock() + 60
+			want = pack.lifeStreet.next(L.sim, life, skip.keys)
+		end
+		if not want then
+			return nil
+		end
+		at = at or (if want.place then LifePeople.placeAt(Map, want.place) else spotNear(root.Position))
 		if not at then
 			return nil
 		end
@@ -250,18 +338,40 @@ function LifePeople.install(L: any): any
 				look = m.look
 				return
 			end
-			local Looks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.Looks) :: any
+			local Shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+			local Looks = require(Shared.Hunter.Looks) :: any
+			if want.who then
+				-- (the same clothes as on their card: Engine/Scenes.dressed, client/UI/RigView)
+				local d = (require(Shared.Engine.Scenes) :: any).dressed(want.who.name, want.who.look, want.who.age)
+				look = Looks.clean((Looks.forPerson(d.person, d.preset, d)))
+				return
+			end
 			look = Looks.forPerson(string.format("street:%s:%s", tostring(life.id), tostring(want.seed)), nil, if want.kind == "hunter" then { mixed = true } else { civilian = true, mixed = true })
 		end)
 		local ok, r = pcall(Npcs.responder, want.kind, at, root.Position, look)
 		if not ok or not r or not r.model.PrimaryPart then
+			if spot then
+				spot.let()
+			end
 			return nil
 		end
 		local body = r.model.PrimaryPart :: BasePart
 		body.Anchored = true
 		r.scene = true
-		local one: any = { want = want, r = r, at = at, life = life, prompts = {}, untilT = if want.place then math.huge else os.clock() + LifePeople.STAY }
-		if not want.place then
+		local one: any = { want = want, r = r, at = at, look = look, life = life, spot = spot, prompts = {}, untilT = if want.place then math.huge else os.clock() + LifePeople.STAY }
+		if want.card then
+			if spot then
+				local here = body.CFrame.Position
+				body.CFrame = CFrame.lookAt(here, here + spot.face)
+				r.model:SetAttribute("SeatY", spot.y)
+				r.model:SetAttribute("SeatBack", spot.back)
+			end
+			r.model:SetAttribute("Doing", want.doing)
+			r.model:SetAttribute("DoingAt", workspace:GetServerTimeNow())
+			-- (their "!" is for this Hunter alone: client/StreetMark)
+			r.model:SetAttribute("StoryFor", p.UserId)
+			r.model:AddTag("StoryMark")
+		elseif not want.place then
 			one.comes = os.clock() + 1.6 -- (they have seen you: a wave first)
 			one.comeTill = one.comes + LifePeople.COME.seconds
 			r.model:SetAttribute("LookAt", p.UserId)
@@ -344,6 +454,8 @@ function LifePeople.install(L: any): any
 		for p, one in X.live do
 			if one.comes and now >= one.comes then
 				comes(p, one, now)
+			elseif one.told and not one.done then
+				telling(p, one, now)
 			end
 		end
 		if now < nextAt then
@@ -354,7 +466,7 @@ function LifePeople.install(L: any): any
 			local root = Kit.rootOf(p)
 			local danger = false
 			for _, inc in L.incidents do
-				danger = danger or (inc.broken and Kit.flat(inc.pos, one.at) < 160)
+				danger = danger or (inc.broken and not (one.told and not one.done) and Kit.flat(inc.pos, one.at) < 160)
 			end
 			local life = lifeOf(p)
 			local away = not L.walking[p] or not root or (one.want.place == nil and Kit.flat(root.Position, one.at) > LifePeople.GONE)
@@ -362,6 +474,9 @@ function LifePeople.install(L: any): any
 				-- (somebody you walked past doesn't run after you: they've gone home for today)
 				if now > one.untilT and not one.done and X.skip[p] then
 					X.skip[p].keys[one.want.key] = true
+					if one.want.card then
+						X.skip[p].bench = now + 240 -- (a story can wait: they're back in a while)
+					end
 				end
 				clear(p)
 				X.nextFor[p] = math.max(X.nextFor[p] or 0, now + 20)
@@ -370,6 +485,16 @@ function LifePeople.install(L: any): any
 		for p in L.walking do
 			if not X.nextFor[p] then
 				X.nextFor[p] = now + LifePeople.FIRST
+			end
+			local skip = X.skip[p]
+			if skip and skip.bench and now > skip.bench then
+				-- (they've walked on: there may be a bench here)
+				skip.bench = nil
+				for key in skip.keys do
+					if string.sub(key, 1, 5) == "tale:" then
+						skip.keys[key] = nil
+					end
+				end
 			end
 			if not X.live[p] and now >= X.nextFor[p] and p.Parent and not (L.busy and L.busy(p)) then
 				if not X.start(p) then

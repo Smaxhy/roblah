@@ -1149,9 +1149,16 @@ function App.start()
 		if closeEvent or not life or not life.pending then
 			return
 		end
-		-- (out in the city these screens are away: it comes up when you are back, HL.onHome)
+		-- (out in the city these screens are away: it comes up when you are back, HL.onHome. But for a
+		-- card that somebody in the street has for you, StreetTales: that one comes up right there)
 		if inLiveCity() then
-			return
+			if not life.pending.street then
+				return
+			end
+			state.streetCard = life.pending.title
+			pcall(function()
+				(require(script.Parent:WaitForChild("HunterLive")) :: any).cardLayer(true)
+			end)
 		end
 		-- (BitLeveling) Rank Day, the Leveler and a re-assessment: the orb's cutscene first
 		-- (UI/RankDay), once per card
@@ -1753,6 +1760,24 @@ function App.start()
 		state.applying = false
 		if not ok then
 			warn("[LifeSim] UI update failed: " .. tostring(err))
+		end
+		-- (a card in the street has been answered: the city has its screen back, and says what came of it)
+		local waits = state.life and state.life.pending
+		if state.streetCard and not closeEvent and not (waits and waits.street) then
+			local title, words = state.streetCard, nil
+			state.streetCard = nil
+			for _, e in res.entries or {} do
+				words = words or (e.kind == "log" and not e.hands and type(e.text) == "string" and e.text ~= "" and e.text or nil)
+			end
+			if inLiveCity() then
+				pcall(function()
+					local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
+					HL.cardLayer(false)
+					if words then
+						HL.told(title, words)
+					end
+				end)
+			end
 		end
 		task.defer(ensureDecision)
 		askOfficeName()

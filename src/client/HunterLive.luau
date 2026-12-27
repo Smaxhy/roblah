@@ -165,6 +165,7 @@ function HunterLive.start(opts: any?)
 	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
 	-- (a guild's logo and name over its members' heads)
 	task.defer(function() require(script.Parent:WaitForChild("GuildTags")).start() end)
+	task.defer(function() require(script.Parent:WaitForChild("StreetMark")).start() end) -- (the "!" over somebody with a story)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
@@ -3535,6 +3536,24 @@ function HunterLive.start(opts: any?)
 			end)
 		end
 		table.clear(keptOrder)
+	end
+	-- A STORY THAT STARTED IN THE STREET (server/HunterLive/LifePeople): its card comes up over the walk
+	-- (client/App), on the layer cards have at home, lit again for as long as it's there; and what came of
+	-- it is said in the same window as everybody else's words out here
+	function HunterLive.cardLayer(on: boolean)
+		local g = playerGui:FindFirstChild("LifeSimModal")
+		if not HunterLive.walking or not g or not g:IsA("ScreenGui") then
+			return
+		end
+		if on then
+			keptOrder[g] = keptOrder[g] or g.DisplayOrder
+			g.DisplayOrder = 43
+		end
+		g.Enabled = on
+		Layers.refresh()
+	end
+	function HunterLive.told(title: string, text: string)
+		(require(script.Parent.UI:WaitForChild("TalkBox")) :: any).tell(gui, title, text)
 	end
 	function HunterLive.setWalking(on: boolean)
 		local was = HunterLive.walking

@@ -14,6 +14,8 @@
 	  hands      a thumb that plays it: held in the band, on the beat, along the line; the server
 	             says the same as the screen; "Let it play out" does it without you
 	  who first  faces and needs, the first stays on the card, the third is the one you didn't get to
+	  street     somebody in the walked city: their card over the walk, what came of it said there, and
+	             no other card out there
 	  all        nothing lies over a choice, every choice is on the screen and can be pressed, with
 	             reduced motion too, and nothing is left running when the card has gone
 ]]
@@ -416,6 +418,37 @@ local function play()
 	check(string.find(said(), "washing", 1, true) ~= nil, "reduced motion: and she answers", said())
 	Motion.configure({ motion = "full" })
 	States.playOff(h)
+
+	-- ── in the street ── somebody you walked up to in the city (StreetTales): their card over the walk
+	States.street(h, "tl_open_1", 34)
+	check(h.street.layer[1] == true and card() ~= nil, "street: the card comes up over the walk")
+	check(#h.findAll("Spot") == 4, "street: and it can be played there", #h.findAll("Spot"))
+	fits("street: ")
+	over("street: ")
+	States.spot(h, "stairs")
+	check(press("Go in, and call up", 1), "street: it can be answered there")
+	check(not card() and h.street.layer[#h.street.layer] == false, "street: then the city has its screen back")
+	check(h.street.told ~= nil and h.street.told.title == "Open Since Tuesday" and string.find(h.street.told.text, "There you are", 1, true) ~= nil, "street: and what came of it is said there", h.street.told and h.street.told.text)
+	check(h.ui("TalkBox").isOpen(), "street: in a window of the city's own")
+	h.press("Answer1")
+	h.wait(0.4)
+	check(not h.ui("TalkBox").isOpen(), "street: that goes with one press")
+	local later = nil
+	for _, q in h.serverLife().scheduled do
+		later = later or (string.sub(q.event, 1, 8) == "tl_open_" and q.age > 37 and q or nil)
+	end
+	check(later ~= nil, "street: what you did comes back years from now")
+	-- (an everyday card doesn't come out here: it's there when you're home)
+	local lit = #h.street.layer
+	h.serverLife().pending = "tl_ring_1"
+	h.pushLife()
+	h.wait(3)
+	check(not card() and #h.street.layer == lit, "street: an everyday card waits till you're home")
+	h.require(h.clientRoot.HunterLive).walking = false
+	h.actions.showDecision(true)
+	h.wait(1.2)
+	check(card() ~= nil, "street: and there it is")
+	States.streetOff(h)
 
 	local bad = {}
 	for i, e in h.errors do

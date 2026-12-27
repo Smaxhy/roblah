@@ -1183,6 +1183,11 @@ do
 		lifeParty.Name = "LifeSimParty"
 		lifeParty.DisplayOrder = 8
 		lifeParty.Parent = playerGui
+		-- (the layer a life's cards are on)
+		local lifeCard = I.new("ScreenGui")
+		lifeCard.Name = "LifeSimModal"
+		lifeCard.DisplayOrder = 8
+		lifeCard.Parent = playerGui
 		local okRun, errRun = pcall(function()
 			if captured.charAdded then
 				captured.charAdded(rig)
@@ -1208,6 +1213,15 @@ do
 		check(okRun, "walking: the HUD takes the bar, a cooldown and mana, and refreshes", errRun)
 		check(not lifeMain.Enabled and lifeToast.Enabled and lifeToast.DisplayOrder > 40, "walking hides the life's menus but keeps the alerts on, over the walk HUD (every toast in the city shows)")
 		check(lifeParty.Enabled and lifeParty.DisplayOrder > 40 and lifeParty.DisplayOrder < lifeToast.DisplayOrder, "walking keeps the stations' layer on over the walk HUD: the Forge at the anvil, the Auction House's stand and the HQ's board open where you can see them", lifeParty.DisplayOrder)
+		-- somebody in the street with a story: their card comes up over the walk, and goes when it's answered
+		do
+			local HL = Loader.require(client.HunterLive)
+			local before = lifeCard.Enabled
+			HL.cardLayer(true)
+			local up, order = lifeCard.Enabled, lifeCard.DisplayOrder
+			HL.cardLayer(false)
+			check(not before and up and order > 41 and order < lifeParty.DisplayOrder and not lifeCard.Enabled, "a card from the street comes up over the walk HUD, under the stations and the alerts, and goes with the answer", tostring(before) .. " " .. tostring(up) .. " " .. tostring(order) .. " " .. tostring(lifeCard.Enabled))
+		end
 		-- low Health says plainly that you can die out here; a fall shows YOU DIED over the city
 		do
 			local Alerts = Loader.require(client.UI.Alerts)
@@ -1499,6 +1513,10 @@ do
 		local loan = summary and summary:FindFirstChild("Loan", true)
 		check(loan and string.find(loan.Text, "240", 1, true) and string.find(loan.Text, "960", 1, true), "the bank's tenth is a line of its own on the results, with what's left")
 		check(okEnd and summary ~= nil, "the end of a dungeon shows how it went, and leaving clears the HUD back to the city", errEnd)
+		-- home with a card from the street still open: it's on the screen there, on the layer cards have
+		HunterLive.cardLayer(true)
+		HunterLive.showLife()
+		check(lifeCard.Enabled and lifeCard.DisplayOrder == 8, "a card from the street that's still open is an ordinary card at home", lifeCard.DisplayOrder)
 	end
 end
 

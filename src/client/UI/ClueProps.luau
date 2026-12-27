@@ -1,8 +1,8 @@
 --[[
 	THINGS TO LOOK AT (client/UI/PlayedLook): the small things that lie about in a card's picture when
-	you look round it. A spot of such a card names one (`prop = "kettle"`, Engine/Scenes.PROPS has the
-	names); it stands on the floor at its place, on a stand of its own where it needs one, a little
-	bigger than life so it reads on a phone.
+	you look round it. A spot of such a card names one (`prop = "kettle"`, one of ClueProps.ids()); it
+	stands on the floor at its place, on a stand of its own where it needs one, a little bigger than life
+	so it reads on a phone.
 
 		ClueProps.build(b, name, x, y, z) -> height     b = HunterProps.new(world, seed, env)
 		                                                y = the floor there; height of where to look
