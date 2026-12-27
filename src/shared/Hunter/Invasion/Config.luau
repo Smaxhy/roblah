@@ -7,7 +7,9 @@
 local Config = {}
 
 -- ── WHEN IT COMES ──
-Config.auto = true -- it comes by itself; the mod menu can always start one
+-- it comes by itself, once an hour. OFF until all of it is built (docs/MONARCH_INVASION.md, "How far it is"):
+-- until then only the mod menu starts one
+Config.auto = false
 Config.minute = 30 -- at this minute of every hour, on the world's clock (UTC): the same moment on every server
 Config.late = 240 -- something else big is still going on? It waits this long for it, then skips the hour
 Config.hush = 540 -- and nothing else that is big starts by itself this long before it

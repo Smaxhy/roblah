@@ -148,8 +148,20 @@ function Body.new(env: any): any
 		if how.hold then
 			strikes = { a.strikes[#a.strikes] or a.long }
 		end
-		act = { t0 = a.t0, how = how, strikes = strikes, long = a.long, great = a.great, i = 1 }
+		act = { t0 = a.t0, key = a.key, how = how, strikes = strikes, long = a.long, great = a.great }
 		held = nil
+	end
+	-- one more blow of the attack that is going on
+	function it.on_strike(_self: any, when: number, d: any)
+		if not act or act.key ~= d.move then
+			return
+		end
+		local s = act.strikes
+		if act.how.hold then
+			s[1] = math.max(s[1], when)
+		elseif when - s[#s] > 0.34 then
+			table.insert(s, when)
+		end
 	end
 	local function attack()
 		local t = env.now() - act.t0

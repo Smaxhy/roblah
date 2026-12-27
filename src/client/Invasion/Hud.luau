@@ -314,7 +314,7 @@ function Hud.new(env: any): any
 		end
 		local lord = G.lord
 		local great = a.great == true
-		cue = { t0 = a.t0, strike = a.t0 + (a.strikes[#a.strikes] or a.long), first = a.t0 + (a.strikes[1] or a.long), born = os.clock() }
+		cue = { t0 = a.t0, strike = a.t0 + (a.strikes[#a.strikes] or a.long), born = os.clock() }
 		G.cueName.Text, G.cueTip.Text = a.name, a.tip or ""
 		G.cueName.TextColor3 = if great then T.blood:Lerp(WHITE, 0.2) else lord.glow
 		G.cueLine.BackgroundColor3 = if great then T.blood else lord.color
@@ -322,12 +322,17 @@ function Hud.new(env: any): any
 			kit.sound(nil, "ab.charge.big", nil, 0.9, 0.8)
 		end
 	end
+	function it.on_strike(_self: any, when: number)
+		if cue and not cue.good then
+			cue.strike = math.max(cue.strike, cue.t0 + when)
+		end
+	end
 	function it.on_tired(_self: any, seconds: number)
 		if not G then
 			return
 		end
 		local t = env.now()
-		cue = { t0 = t, strike = t + seconds, first = t, born = os.clock(), good = true }
+		cue = { t0 = t, strike = t + seconds, born = os.clock(), good = true }
 		G.cueName.Text, G.cueTip.Text = "OUT OF BREATH", "Your turn: everything you do hits a third harder."
 		G.cueName.TextColor3, G.cueLine.BackgroundColor3 = T.blue, T.blue
 		kit.sound(nil, "ab.ui.ready", nil, 0.7, 1)

@@ -501,6 +501,9 @@ local function ended(e: any)
 	end
 	local K = LiveEvents.KINDS[e.kind] or { word = "EVENT", color = C.accent }
 	Notices.finish("live:" .. tostring(id))
+	if e.kind == "monarch" then
+		return -- (its own plate says it all: client/Invasion/Plate)
+	end
 	-- what it brought you, on the one queue; one you had no part in is only news
 	local r = e.reward
 	if type(r) == "table" then

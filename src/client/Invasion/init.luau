@@ -97,7 +97,7 @@ function Invasion.on(gui: any, fxRoot: any, call: any, toast: any, sound: any, d
 		return
 	end
 	if d.off then
-		Invasion.clear()
+		Invasion.clear("over")
 		return
 	end
 	start(gui, fxRoot, call, toast, sound)
@@ -138,7 +138,8 @@ function Invasion.state(): any
 	return now
 end
 
-function Invasion.clear()
+-- why: "over", when the server said so (the plate with what you got stays until you have read it)
+function Invasion.clear(why: string?)
 	now = nil
 	if loop then
 		loop:Disconnect()
@@ -148,7 +149,7 @@ function Invasion.clear()
 		local p = parts[i]
 		parts[i] = nil
 		if p.it.clear then
-			safely(p.name, p.it.clear, p.it)
+			safely(p.name, p.it.clear, p.it, why)
 		end
 	end
 	if env and env.kit then

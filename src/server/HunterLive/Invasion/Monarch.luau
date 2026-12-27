@@ -624,9 +624,16 @@ function Monarch.install(I: any): any
 		-- (what falls out of the sky, or stands up out of the street, has to be on its way before it lands:
 		-- a mark with a `look` is told to the screens as it is made)
 		local coming: any = {}
+		local lastStrike = 0
 		function C.mark(shape: string, at: Vector3, o: any, after: number, share: number, group: string?)
-			table.insert(strikes, math.floor((at0 + after * quick) * 100) / 100)
+			local when = math.floor((at0 + after * quick) * 100) / 100
+			table.insert(strikes, when)
 			mark(ev, A, shape, at, o, after * quick, share, group)
+			-- (a blow of an attack that is already going on: its body has to know it too)
+			if not coming and when > lastStrike + 0.01 then
+				lastStrike = when
+				I.tell({ strike = when, move = key }, I.near(ev))
+			end
 			if o.look then
 				local row = { look = o.look, shape = shape, at = { at.X, ev.floorY, at.Z }, dir = if o.dir then { o.dir.X, 0, o.dir.Z } else nil, radius = o.radius, length = o.length, width = o.width, lands = I.serverNow() + after * quick, move = key }
 				if coming then

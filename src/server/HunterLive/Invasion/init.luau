@@ -127,6 +127,18 @@ function Invasion.install(L: any): any
 			E.send(p, { monarch = data })
 		end
 	end
+	-- THE LIGHT over the whole city while it is here (client/WorldLight eases to it; the lights themselves are
+	-- in client/Invasion/SkyTear, one for each form of each Monarch). nil: back to the everyday
+	function I.light(name: string?)
+		pcall(function()
+			local f = ReplicatedStorage:FindFirstChild("BitLevelingCity")
+			local is = f and f:GetAttribute("LightStage_city")
+			-- (a light somebody else put on is theirs to put out)
+			if f and (name or (type(is) == "string" and string.sub(is, 1, 7) == "monarch")) then
+				f:SetAttribute("LightStage_city", name)
+			end
+		end)
+	end
 	-- whoever is close enough to see the fight
 	function I.near(ev: any, reach: number?): { any }
 		return E.near(ev.home, reach or Config.reach)
@@ -259,6 +271,8 @@ function Invasion.install(L: any): any
 		ev.sub = string.format("%s, at %s", ev.lord.title, ev.label)
 		ev.objective = "Something is coming out of the sky. Get there before it opens."
 		Waves.plan(ev)
+		I.light("monarch_" .. ev.lord.id)
+		ev.bag:add(I.light)
 		Npcs.addDanger("monarch", ev.home, 60)
 		ev.bag:add(function()
 			Npcs.removeDanger("monarch")
@@ -346,6 +360,7 @@ function Invasion.install(L: any): any
 	ENTER.stage2 = function(ev: any, now: number)
 		ev.objective = "Finish it."
 		ev.stage = 2
+		I.light("monarch2_" .. ev.lord.id)
 		Monarch.second(ev)
 		Monarch.wake(ev, now)
 	end
@@ -366,6 +381,7 @@ function Invasion.install(L: any): any
 	ENTER.ending = function(ev: any, now: number)
 		ev.objective = ev.lord.says[if ev.outcome == "won" then "won" else "lost"]
 		Waves.close(ev)
+		I.light(nil)
 		Monarch.over(ev, ev.outcome == "won", now)
 		Spoils.pay(ev, ev.outcome or "over")
 	end
