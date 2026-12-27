@@ -268,7 +268,7 @@ local function takeLine(P: any): any?
 			return l
 		elseif P.me and not l.own and (not spare or l.gen < spare.gen) then
 			spare = l
-		elseif P.me and l.own and (l.k or 0) > 0.5 and (not fading or l.k > fading.k) then
+		elseif P.me and l.own and (l.k or 0) > 0.35 and (not fading or l.k > fading.k) then
 			fading = l
 		end
 	end
