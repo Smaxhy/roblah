@@ -1297,6 +1297,23 @@ local function approach(m,target,away,now,ranged)
     return away*math.cos(turn)+side*math.sin(turn),lanes,reserve,math.abs(delta)
 end
 
+-- (held by something on its way, a chest or a corner: round it, on one side and then on the other)
+local function unheld(m: any, here: Vector3, to: Vector3, now: number): Vector3?
+	local on = flat(to - here)
+	if now >= (m.probeAt or 0) then
+		if m.probe and on.Magnitude > 3 and flat(here - m.probe).Magnitude < 1.1 and now - (m.probeAt or 0) < 1 then
+			m.escapeUntil = now + 0.8
+			m.escapeSign = -(m.escapeSign or (if (m.flank or 0) > 0 then 1 else -1))
+		end
+		m.probe, m.probeAt = here, now + 0.85
+	end
+	if (m.escapeUntil or 0) > now and on.Magnitude > 0.1 then
+		on = on.Unit
+		return here + Vector3.new(-on.Z, 0, on.X) * 10 * m.escapeSign - on * 2
+	end
+	return nil
+end
+
 function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist: number, ctx: any)
 	local now = ctx.now
 	local def = m.def
@@ -1449,20 +1466,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         if blocked then
             m.lane=nil
             local to=waypoint or ctx.navigation.rally(m,root.CFrame.Position,now)
-            -- (held by something on the way: round it, on one side and then on the other)
-            local here=root.CFrame.Position
-            local on=flat(to-here)
-            if now>=(m.probeAt or 0) then
-                if m.probe and on.Magnitude>5 and flat(here-m.probe).Magnitude<1.1 and now-(m.probeAt or 0)<1 then
-                    m.escapeUntil=now+.8
-                    m.escapeSign=-(m.escapeSign or (if m.flank>0 then 1 else -1))
-                end
-                m.probe,m.probeAt=here,now+.85
-            end
-            if (m.escapeUntil or 0)>now and on.Magnitude>.1 then
-                on=on.Unit
-                ctx.move(m,here+Vector3.new(-on.Z,0,on.X)*10*m.escapeSign-on*2)
-            elseif routed then ctx.move(m,to)
+            local round=unheld(m,root.CFrame.Position,to,now)
+            if round or routed then ctx.move(m,round or to)
             else go(to) end
             return
         end
@@ -1548,16 +1553,29 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		local basic = def.basic and S[def.basic]
 		-- (a Gate's, at A and S, keep running: they back off sooner, and further)
 		local kite = tac and tac.kite
+		local here, to = root.CFrame.Position, nil
 		if lane and angle>.28 then
-            go(pos+lane*band*.84)
+            to = pos+lane*band*.84
         elseif dist < band * (if kite then 0.6 else 0.45) then
-			go(root.CFrame.Position + away * (if kite then 20 else 14))
+			to = here + away * (if kite then 20 else 14)
 		elseif dist > band then
-			go(pos + lead + away * band * 0.8)
+			to = pos + lead + away * band * 0.8
 		else
 			-- (drifting sideways around you while it holds the range)
 			local side = Vector3.new(-away.Z, 0, away.X) * (if m.flank > 0 then 1 else -1)
-			go(root.CFrame.Position + side * 4)
+			to = here + side * 4
+		end
+		if pack then
+			-- (never at a wall of the hall, and round whatever holds it)
+			to = MonsterAI.ask(pack, "inside", m, to) or to
+			local round = unheld(m, here, to, now)
+			if round then
+				ctx.move(m, round)
+			else
+				go(to)
+			end
+		else
+			go(to)
 		end
 		if basic and dist <= basic.range and now > m.cool and (not group or now>=group.nextShot) then
             if group then group.nextShot=now+.32 end
