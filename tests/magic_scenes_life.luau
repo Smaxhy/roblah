@@ -661,7 +661,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		want = function(r)
 			return { { (r.lost or 1) < 0.5, "a blow from the front comes softly", r.lost }, { (r.friendGuard or 1) < 0.8, "and whoever is behind is covered", r.friendGuard }, { r.share[1] > 0.4 and r.share[1] < 1.35, "it runs them down", r.share[1] } }
 		end,
-		shots = { 0.6, 1.1, 2.56 }, words = { "A wall that turns with you.", "What comes from the front rings on it.", "Press: the wall runs forward." },
+		shots = { 0.6, 1.1, 2.42 }, words = { "A wall that turns with you.", "What comes from the front rings on it.", "Press: the wall runs forward." },
 		eye = { 15, 9, 7 }, look = { 0, 3, -6 },
 	})
 	add({
@@ -692,7 +692,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		want = function(r)
 			return { { r.share[1] > 0.55 and r.share[1] < 1.2, "three strike, then all of it", r.share[1] } }
 		end,
-		shots = { 0.36, 0.66, 3.5 }, words = { "Three rings of light: one for each skill.", "Each steps out of you and strikes.", "Then all of it goes outward." },
+		shots = { 0.52, 1.1, 3.1 }, words = { "Three rings of light: one for each skill.", "Each steps out of you and strikes.", "Then all of it goes outward." },
 		eye = { 24, 16, 16 }, look = { 0, 4, -5 },
 	})
 	add({

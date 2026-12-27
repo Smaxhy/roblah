@@ -466,8 +466,23 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	BODY.dome.round, BODY.dome.shut, BODY.dome.pop = hand(0.4), hand(0.7), hand(0.3)
 
 	-- ══ pace ══════════════════════════════════════════════════════════════════
-	local G: any = (require(script.Parent:WaitForChild("PlayFxBladesKit")) :: any).join(K, T)
-	local IRON = Color3.fromRGB(92, 92, 104) -- art: iron
+	local Kit: any = require(script.Parent:WaitForChild("PlayFxBladesKit"))
+	local G: any = Kit.join(K, T)
+	-- (long along X, its foot on the origin, its horn to +X: low, for somebody stands on it)
+	function Kit.SHAPES.anvil()
+		return {
+			{ "block", V(2.7, 0.16, 1.9), F(0, 0.08, 0), 2 },
+			{ "block", V(1.9, 0.18, 1.3), F(0, 0.24, 0), 3 },
+			{ "block", V(3.3, 0.3, 1.5), F(0, 0.46, 0), 1 },
+			{ "wedge", V(1.2, 0.3, 1.5), CFrame.lookAt(V(2.38, 0.46, 0), V(3.38, 0.46, 0), V(0, -1, 0)), 1 },
+			{ "block", V(0.7, 0.2, 1.1), F(-1.95, 0.48, 0), 2 },
+			{ "glow", V(-1.65, 0.62, 0.72), V(1.65, 0.62, 0.72), 0.07 },
+			{ "glow", V(-1.65, 0.62, -0.72), V(1.65, 0.62, -0.72), 0.07 },
+		}
+	end
+	local function out(k: number): number
+		return 1 - (1 - clamp(k, 0, 1)) ^ 3
+	end
 	local pace = ON.pace
 	pace.anvil = function(d, I)
 		local P = K.lookOf(I)
@@ -476,29 +491,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local ham = G.make(I, "hammer", left)
 		local parts = table.clone(ham.parts)
 		-- (the anvil comes up out of the floor under them: a foot, a long face with a horn at one end, light on its edges)
-		local wide = V(-I.dir.Z, 0, I.dir.X)
-		local seat = CFrame.fromMatrix(g, wide, UP)
-		local iron = IRON:Lerp(P.deep, 0.3)
-		local function lay(size: Vector3, cf: CFrame, tone: number, gem: string?)
-			local p = T.solid({ Name = "Anvil", Gem = gem, Shape = if gem then nil else Enum.PartType.Wedge, Size = size, CFrame = seat * F(0, -4, 0) * cf, Color = iron:Lerp(P.hue, tone), Material = Enum.Material.Metal }, left)
-			if not gem then
-				pcall(function()
-					p.Shape = Enum.PartType.Block
-				end)
-			end
+		local anvil = G.make(I, "anvil", left)
+		for _, p in anvil.parts do
 			table.insert(parts, p)
-			K.tween(p, 0.35, { CFrame = seat * cf }, Enum.EasingStyle.Back)
 		end
-		lay(V(11, 0.9, 8), F(0, 0.45, 0), 0)
-		lay(V(14, 1.4, 6.2), F(0, 1.6, 0), 0.1)
-		lay(V(3.4, 0.8, 5), F(-8.4, 1.3, 0), 0.05)
-		lay(V(5.4, 7, 1.3), F(10.2, 1.7, 0) * A(0, 0, -pi / 2), 0.14, "fang")
-		for i = -1, 1, 2 do
-			local a, b_ = seat * V(-7, 2.35, 3.1 * i), seat * V(7, 2.35, 3.1 * i)
-			local p = T.bar(a - UP * 4, b_ - UP * 4, 0.28, P.hue, left, NEON, 0)
-			table.insert(parts, p)
-			K.tween(p, 0.35, { CFrame = p.CFrame + UP * 4 }, Enum.EasingStyle.Back)
-		end
+		local seat = CFrame.fromMatrix(g, V(-I.dir.Z, 0, I.dir.X), UP)
 		local back = -K.flat(I.dir)
 		local h = T.stand(d, "forge", parts, left, function(s, dt, t)
 			s.size += ((if s.lift then 1.55 else 1) - s.size) * min(1, dt * 4)
@@ -518,6 +515,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local ahead = -back
 			local tip = ahead * cos(a) + UP * sin(a)
 			local cut = ahead * sin(a) - UP * cos(a)
+			G.set(anvil, seat * F(0, -3 * (1 - out(t / 0.3)), 0), 17)
 			G.set(ham, CFrame.fromMatrix(g + back * long * 0.84 + UP * (long * 0.27 + 2), tip:Cross(cut), tip, cut), long)
 		end)
 		h.size = 1

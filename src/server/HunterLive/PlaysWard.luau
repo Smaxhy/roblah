@@ -108,12 +108,20 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local pos = c.root.Position
 		local marks: { any } = {}
 		local met: { [any]: number } = {}
+		-- (round and round the same one: less each time)
+		local AGAIN = { 1, 0.6, 0.4, 0.25 }
+		local times: { [any]: number } = {}
+		local function share(key: any): number
+			times[key] = (times[key] or 0) + 1
+			return AGAIN[math.min(times[key], #AGAIN)]
+		end
 		local t, over, was, walked = 0, false, pos, 0
 		c.say("round", { at = pos, dir = c.look, left = ab.duration + 0.5, radius = ab.radius })
 		mend(c, self(c), ab.heal * 0.15)
 		-- the second time it reaches them
 		local function glow(x: any, k: number)
 			x.done = true
+			k *= x.k
 			if x.f then
 				if M.well(x.f) then
 					mend(c, x.f, ab.heal * 0.22 * k)
@@ -139,8 +147,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				local key = f.key or f.root
 				if (met[key] or 0) <= t then
 					met[key] = t + 3.4
-					mend(c, f, ab.heal * 0.42)
-					table.insert(marks, { f = f, at = t + 1.8 })
+					local k = share(key)
+					mend(c, f, ab.heal * 0.42 * k)
+					table.insert(marks, { f = f, at = t + 1.8, k = k })
 					c.say("pass", { at = at, to = f.root.Position, of = 1, healed = { T.v3t(f.root.Position) } })
 				end
 			end
@@ -148,8 +157,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				if (met[m] or 0) <= t then
 					met[m] = t + 3.4
 					local mp = H.monsterPos(m) or at
-					c.hit(m, 0.26, at)
-					table.insert(marks, { m = m, at = t + 1.8 })
+					local k = share(m)
+					c.hit(m, 0.26 * k, at)
+					table.insert(marks, { m = m, at = t + 1.8, k = k })
 					c.say("pass", { at = at, to = mp, of = 2, targets = { T.v3t(mp) } })
 				end
 			end
@@ -173,7 +183,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			over = true
 			local at = c.root.Position
 			local near = H.monstersIn(at, ab.radius * 1.4)
-			c.all(near, 0.28, at)
+			c.all(near, 0.24, at)
 			mend(c, self(c), ab.heal * 0.2)
 			c.say("ring", { at = at, radius = ab.radius * 1.4, targets = T.spotsOf(near), healed = { T.v3t(at) } })
 			for i, x in marks do
@@ -218,10 +228,11 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			local m = T.nearest(from + way * 8, 22) or T.nearest(at, r)
 			local mp = m and H.monsterPos(m) or from + way * 8
 			local foes = H.monstersIn(mp, 8)
-			c.all(foes, if x then 0.16 else 0.12, from)
+			c.all(foes, if x then 0.1 else 0.13, from)
 			c.say("shape", { at = from, to = mp, dir = way, k = i, of = if x then 2 else 1, targets = T.spotsOf(foes) })
 			if x then
-				M.repeated(c, x, 0.22)
+				-- (never more than a tenth of this one, however heavy it was)
+				M.repeated(c, x, math.min(0.22, 0.1 * c.dmg / math.max(1e-6, x.c.dmg)))
 			end
 		end
 		local function out(k: number)
@@ -238,7 +249,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.after(0.4, function()
 				local here = c.root.Position
 				local all = H.monstersIn(here, r)
-				c.all(all, (0.38 + 0.05 * #list) * k, here)
+				c.all(all, (0.38 + 0.03 * #list) * k, here)
 				for _, m in all do
 					if small(m) and m.hum.Health > 0 then
 						H.push(m, here, { knock = 60, launch = true })

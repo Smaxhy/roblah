@@ -350,10 +350,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local P = K.lookOf(I)
 		local left, R = d.left or 10.8, I.radius
 		local g = I.ground(I.at)
-		local n, m = if X.low then 12 else 26, if X.low then 5 else 12
+		local n, m = if X.low then 14 else 34, if X.low then 5 else 12
 		local parts, runs, falls = {}, {}, {}
 		for i = 1, n do
-			runs[i] = T.bar(V(0, -60, 0), V(0, -60, 1), 0.55, if i % 3 == 0 then P.hot else P.hue, left, NEON, 0.12)
+			runs[i] = T.bar(V(0, -60, 0), V(0, -60, 1), 0.5 + R * 0.008, if i % 3 == 0 then P.hot else P.hue, left, NEON, 0.12)
 			table.insert(parts, runs[i])
 		end
 		for i = 1, m do
@@ -377,7 +377,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local a = i / n * 2 * pi * 2.618 + s.spin
 				local k = (t * 0.5 + i * 0.382) % 1
 				k = k * k * 0.6 + k * 0.4
-				local a0, a1 = onDome(a, k * open), onDome(a + (if s.turn then 0.2 else 0.02), min(1, k + 0.16) * open)
+				local a0, a1 = onDome(a, k * open), onDome(a + (if s.turn then 0.2 else 0.02), min(1, k + 0.2) * open)
 				if shut > 0 then
 					a0, a1 = a0:Lerp(g + round(a) * 4 + UP * 3, shut), a1:Lerp(g + round(a + 0.6) * 4 + UP * 3, shut)
 				end
@@ -553,7 +553,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local parts, leaves, ribs, lights = {}, {}, {}, {}
 		local long = wide * 1.06
 		for i = 1, n do
-			leaves[i] = deep(I, V(wide * 5.6 / n, long, 0.5), F(I.at), left, "petal", if i % 2 == 0 then 0.15 else 0.5)
+			-- (cloth, one leaf in the colour and one pale: a sheet of light would be one white blur)
+			leaves[i] = T.solid({ Name = "Leaf", Gem = "petal", Size = V(wide * 5.6 / n, long, 0.5), CFrame = GONE, Color = if i % 2 == 0 then P.hue:Lerp(P.deep, 0.25) else P.hot:Lerp(P.hue, 0.15), Material = Enum.Material.Fabric }, left)
 			ribs[i] = T.bar(V(0, -60, 0), V(0, -60, 1), 0.3, I.pal.glow, left, NEON, 0)
 			table.insert(parts, leaves[i])
 			table.insert(parts, ribs[i])
@@ -572,7 +573,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			s.jolt = max(0, s.jolt - dt * 4)
 			local at = I.caster()
 			s.at = if s.at then s.at:Lerp(at, min(1, dt * 7)) else at
-			local g = I.ground(s.at)
+			-- (held in one hand: the pole is at their side)
+			local g = I.ground(s.at) + side(K.flat(M.stance(I).LookVector)) * 1.7
 			local up = out(t / 0.3)
 			local open = pop(t - 0.22, 0.4)
 			local top = g + UP * (high * up + 0.6 * s.jolt * -1)
@@ -581,19 +583,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			s.top = top
 			for i = 1, n do
 				local a = i / n * 2 * pi + s.turned
-				-- (shut it hangs along the pole; open it runs out and a little down)
-				local th = 0.12 + 1.22 * min(1.05, open) - 0.12 * s.jolt
-				local way = (round(a) * sin(th) + UP * (cos(pi - th) * 0.62 + 0.18 * open)).Unit
+				-- (shut it hangs along the pole; open it runs out and down, like a roof)
+				local flat_, down = 0.12 + 0.88 * min(1.05, open), -1 + 0.6 * min(1.05, open) - 0.1 * s.jolt
+				local way = (round(a) * flat_ + UP * down).Unit
 				leaves[i].CFrame = look(top + way * long * 0.5 + UP * 0.1, way) * LAY
 				local b = a + pi / n
-				local way2 = (round(b) * sin(th) + UP * (cos(pi - th) * 0.62 + 0.18 * open)).Unit
+				local way2 = (round(b) * flat_ + UP * down).Unit
 				T.layBar(ribs[i], top, top + way2 * long * 0.97)
 			end
 			for i, p in lights do
 				if i <= s.k then
 					local a = i / 6 * 2 * pi + s.turned
-					local way = (round(a) * sin(1.3) + UP * (cos(pi - 1.3) * 0.62 + 0.18)).Unit
-					p.CFrame = F(top + way * long * 0.68 + UP * 0.9)
+					p.CFrame = F(top + (round(a) - UP * 0.4).Unit * long * 0.62 + UP * 1)
 				end
 			end
 		end)
@@ -674,12 +675,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- (a drop: round below, pointed above)
 	local function drop(I: any, life: number): ({ BasePart }, (Vector3, number) -> ())
 		local ball = T.solid({ Name = "Light", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = GONE, Color = I.pal.core, Material = NEON, Pal = I.pal, Transparency = 0.1 }, life)
-		local tail = T.made(I, V(0.8, 1.3, 0.8), GONE, life, "fang")
+		local tail = T.made(I, V(0.6, 1, 0.6), GONE, life, "fang")
 		return { ball, tail }, function(at: Vector3, s: number)
 			ball.Size = V(1, 1, 1) * max(0.05, s)
 			ball.CFrame = F(at)
-			tail.Size = V(0.86, 1.4, 0.86) * max(0.05, s)
-			tail.CFrame = F(at + UP * 0.85 * s)
+			tail.Size = V(0.62, 1.1, 0.62) * max(0.05, s)
+			tail.CFrame = F(at + UP * 0.52 * s)
 		end
 	end
 	chalice.dew = function(d, I)
@@ -761,20 +762,25 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			X.wave(P, g + way * 2, way, R * 0.85, 3, { speed = 46, h = 1.8, n = 5 })
 		end
 		hits(I, 2.4, 4)
-		allMended(I, 0.45 + 0.08 * k)
+		allMended(I, 0.3 + 0.05 * k)
 		K.landSound(I, I.at, 0.4 + 0.06 * k)
 	end
 	-- a goblet of light: six leaves, a stem, a foot, and what is in it. put(cf, size, how full)
 	local function goblet(I: any, life: number): ({ BasePart }, (CFrame, number, number) -> ())
 		local list = {}
+		local P = K.lookOf(I)
+		-- (of metal: a cup of light would be a flame)
+		local function piece(size: Vector3, cf: CFrame, gem: string, tone: number)
+			table.insert(list, { T.solid({ Name = "Cup", Gem = gem, Size = size, CFrame = GONE, Color = P.hue:Lerp(P.deep, tone), Material = Enum.Material.Metal }, life), cf })
+		end
 		for i = 1, 6 do
 			local cf = petal(UP * 0.2, i / 6 * 2 * pi, 0.35, 0.4, 2)
-			table.insert(list, { deep(I, V(1.35, 2, 0.3), cf, life, "petal", 0.2 + 0.3 * (i % 2)), cf })
+			piece(V(1.35, 2, 0.3), cf, "petal", 0.1 + 0.25 * (i % 2))
 		end
-		table.insert(list, { T.made(I, V(0.42, 1.5, 0.42), F(0, -0.5, 0), life, "double"), F(0, -0.5, 0) })
+		piece(V(0.42, 1.5, 0.42), F(0, -0.5, 0), "double", 0.3)
 		for i = 1, 4 do
 			local cf = petal(UP * -1.2, i / 4 * 2 * pi, 0.1, 1.35, 0.8)
-			table.insert(list, { T.made(I, V(0.6, 0.8, 0.2), cf, life, "petal"), cf })
+			piece(V(0.6, 0.8, 0.2), cf, "petal", 0.2)
 		end
 		local parts, put = thing(list)
 		local wine = T.solid({ Name = "Light", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = GONE, Color = I.pal.glow, Material = NEON, Pal = I.pal, Transparency = 0.05 }, life)
