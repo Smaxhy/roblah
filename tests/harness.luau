@@ -889,7 +889,9 @@ local function bury(list)
 	for _, item in list do
 		local real = realOf[item]
 		signalsOf[item], propSignals[item], attrSignals[item], watched[item] = nil, nil, nil, nil
-		if real then
+		-- (one of them may have been destroyed on the way, by who heard that it goes: Lune can't be asked
+		-- for its name any more then, and there is nothing left to let go of)
+		if real and pcall(keyOf, real) then
 			proxyOf[real], vpCamera[real], avatarOf[real], born[real] = nil, nil, nil, nil
 			if Harness.net.real then
 				graveN += 1
