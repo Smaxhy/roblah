@@ -3516,6 +3516,7 @@ local STATES = {
 	},
 	{
 		name = "family-page",
+		pack = "BitLeveling",
 		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
 		run = function(h)
 			h.closeSheets()
