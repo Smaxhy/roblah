@@ -55,7 +55,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local over = false
 		local at = c.root.Position + c.look * 6
 		local first = H.monstersIn(at, ab.radius)
-		c.all(first, 0.14, at)
+		c.all(first, 0.13, at)
 		c.say("come", { at = at, dir = c.look, left = ab.duration, radius = ab.radius, targets = T.spotsOf(first) })
 		local function strike(m: any?, share: number)
 			local mp = m and alive(m) and H.monsterPos(m)
@@ -72,7 +72,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		c.onCast(ab.duration, function(_move: any, slot: string)
 			if slot ~= c.slot and casts < 5 then
 				casts += 1
-				strike(prey(c, 34), 0.07)
+				strike(prey(c, 34), 0.062)
 			end
 			return not over
 		end)
@@ -80,7 +80,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if basic and not c.mine then
 				blows += 1
 				if blows % 3 == 0 and t > busy then
-					strike(m, 0.04)
+					strike(m, 0.034)
 				end
 			end
 			return not over
@@ -89,7 +89,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			t += 0.25
 			e.k = (e.k or 0) + 1
 			if e.k % 10 == 0 and t > busy then
-				strike(T.nearest(c.root.Position, 30), 0.07)
+				strike(T.nearest(c.root.Position, 30), 0.062)
 			end
 			return true
 		end, function()
@@ -109,7 +109,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.say("leap", { at = to, radius = ab.radius, k = k, time = 0.34 })
 			c.after(0.34, function()
 				local list = H.monstersIn(to, ab.radius)
-				quiet(c, c.all, list, 0.19, to)
+				quiet(c, c.all, list, 0.175, to)
 				toss(list, to)
 				c.say("land", { at = to, radius = ab.radius, k = k, targets = T.spotsOf(list) })
 			end)
