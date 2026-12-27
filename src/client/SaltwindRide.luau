@@ -317,6 +317,11 @@ function Ride.fx(d: any)
 	if d.curtain then
 		curtain(d)
 	end
+	-- (the storm, the cape light, the bell, somebody on somebody's back: client/SaltwindWorld)
+	local W = client("SaltwindWorld")
+	if W and not d.sea then
+		W.fx(d)
+	end
 end
 
 return Ride

@@ -44,7 +44,7 @@ function Acts.install(c: any): any
 	local near, ashore, alive = c.near, c.ashore, c.alive
 	local Story = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
 	local T = Story.ARC[run.arc]
-	local A: any = { story = T, act = 0, who = {}, saved = {}, gone = {}, filmed = {}, chose = {}, count = {}, things = {}, folk = {} }
+	local A: any = { story = T, act = 0, who = {}, saved = {}, gone = {}, filmed = {}, chose = {}, count = {}, things = {}, folk = {}, crowd = {} }
 	if not T then
 		-- (no story written for this island: nothing here has anything to say)
 		return setmetatable({
@@ -127,6 +127,10 @@ function Acts.install(c: any): any
 		local w = A.who[id]
 		if w then
 			A.who[id] = nil
+			if w.thing then
+				w.thing.used = true
+				kill(w.thing.part)
+			end
 			pcall(Npcs.removeResponder, w.r)
 		end
 	end
@@ -238,7 +242,16 @@ function Acts.install(c: any): any
 	end
 	function A.hush(now: number, dt: number): boolean
 		if not A.filming(now) then
+			A.tide.step(now)
+			if ops.camp and ops.camp.lost and not A.fled then
+				-- (the camp is overrun: whoever stood there is down at the boats now)
+				A.fled = true
+				A.disperse()
+			end
 			return false
+		end
+		if A.tide.hold then
+			A.tide.hold(dt)
 		end
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
@@ -369,6 +382,14 @@ function Acts.install(c: any): any
 	-- where a boat puts somebody down: on deck while she sails; afterwards where the others are
 	function A.berth(player: any, spot: Vector3, look: Vector3): (Vector3, Vector3)
 		local u = player.UserId
+		pcall(function()
+			run.root:SetAttribute("Origin", run.origin)
+		end)
+		task.delay(3, function()
+			if player.Parent and R.run == run then
+				tell(player, { fx = "isle", state = true })
+			end
+		end)
 		local spread = V((u % 5 - 2) * 3, 0, (u % 3) * 3)
 		if A.riding() then
 			boat.n += 1
@@ -743,7 +764,74 @@ function Acts.install(c: any): any
 		return n
 	end
 
+	-- ── ACT TWO: the bay runs dry (IslandTide) ──
+	A.tide = (require(script.Parent:WaitForChild("IslandTide")) :: any).install(c, A, {
+		tell = tell, kill = kill, builder = builder,
+		note = function(text: string)
+			for _, p in ashore() do
+				pcall(S.pushTo, p, { toast = text })
+			end
+		end,
+	})
+
 	-- ── a task done, a task lost ──
+	-- the island shows it: the cape light turns or stays dark, the school's bell rings or lies in the grass
+	-- (client/SaltwindWorld reads the island's own Lamp and Bell), and who is safe stands in the camp
+	local function shows(id: string, safe: boolean)
+		pcall(function()
+			if id == "light" then
+				run.root:SetAttribute("Lamp", if safe then "lit" else "dark")
+			elseif id == "bell" then
+				run.root:SetAttribute("Bell", if safe then "rings" else "fallen")
+				local town = run.root:FindFirstChild("Town")
+				local bell = town and town:FindFirstChild("Bell", true)
+				if bell and not safe then
+					local at = bell.CFrame.Position
+					local x, z = at.X - run.origin.X + 11, at.Z - run.origin.Z + 6
+					bell.CFrame = CFrame.new(run.origin + V(x, run.land.floor(x, z) + bell.Size.Y * 0.34, z)) * CFrame.Angles(1.9, 0.6, 0)
+				end
+			end
+		end)
+		local camp = safe and T.camp and T.camp[id]
+		if not camp or ops.camp and ops.camp.lost then
+			return
+		end
+		for _, q in camp.who do
+			stand(q[1], run.at(q[2][1], q[2][2], 0), run.at(q[3][1], q[3][2], 0))
+			talkTo(q[1], { q[4] })
+		end
+		for _, q in camp.more or {} do
+			local at = run.at(q[1], q[2], 0)
+			local ok, r = pcall(Npcs.responder, "civilian", at, run.camp)
+			if ok and r then
+				pcall(function()
+					if camp.small then
+						r.model:ScaleTo(0.78)
+					end
+					r.model:SetAttribute("Doing", if camp.small then "sit" else "warm")
+				end)
+				Npcs.plant(r, run.camp, at.Y)
+				table.insert(A.crowd, r)
+			end
+		end
+	end
+	A.shows = shows
+	function A.disperse()
+		for id in T.camp or {} do
+			for _, q in T.camp[id].who do
+				leave(q[1])
+			end
+		end
+		for id, q in T.places or {} do
+			if not q.at.y then -- (the captain stays by her boat)
+				leave(id)
+			end
+		end
+		for _, r in A.crowd do
+			pcall(Npcs.removeResponder, r)
+		end
+		A.crowd = {}
+	end
 	local function keepOf(goal: string): any
 		for _, k in T.keep do
 			if k.goal == goal then
@@ -754,14 +842,16 @@ function Acts.install(c: any): any
 	end
 	function A.done(g: any)
 		local k = keepOf(g.def.id)
-		if k then
+		if k and not A.saved[k.id] then
 			A.saved[k.id] = true
+			shows(k.id, true)
 		end
 	end
 	function A.lost(g: any)
 		local k = keepOf(g.def.id)
-		if k then
+		if k and not A.gone[k.id] and not A.saved[k.id] then
 			A.gone[k.id] = true
+			shows(k.id, false)
 		end
 	end
 
@@ -816,8 +906,15 @@ function Acts.install(c: any): any
 			A.pay(1)
 		elseif id == "nest" then
 			A.act = 3
+			A.pay(2)
 		elseif id == "queen" then
+			-- down in the hall: whatever nobody went to is gone
 			A.act = 4
+			for _, g in ops.goals do
+				if g.state ~= "done" then
+					A.lost(g)
+				end
+			end
 		end
 	end
 
@@ -863,7 +960,7 @@ function Acts.install(c: any): any
 			v.marks, v.markNames = marks, names
 			return true
 		end
-		return false
+		return A.tide.view(player, v)
 	end
 	-- (in the end's own order: "Min's class", "3 of 4 from the pier")
 	local function names(set: any): { string }
@@ -910,9 +1007,14 @@ function Acts.install(c: any): any
 			boat.landed = true
 		end
 		A.set = nil
+		A.tide.clear()
 		for id in table.clone(A.who) do
 			leave(id)
 		end
+		for _, r in A.crowd do
+			pcall(Npcs.removeResponder, r)
+		end
+		A.crowd = {}
 		for _, one in A.folk do
 			pcall(Npcs.removeResponder, one.r)
 		end

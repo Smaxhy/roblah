@@ -100,9 +100,45 @@ Story.ARC = {
 			ros = { at = { 72, 850, y = 5 }, look = { 60, 790 }, say = { "The engine's running. I'm not leaving without Birk.", "The Marigold's on the reef, over on the west side. You can see her from the flats." } },
 		},
 
+		-- ── ACT TWO: THE TIDE ── at the height of the tasks the storm comes and the sea leaves the bay (film). The
+		-- old town under it lies dry for two and a half minutes: six people stand in the glass in its street. Break
+		-- it, and they are on your back; the steps at the top of the street are safe. Nothing else waits for it
+		tide = {
+			tasks = 2, after = 7 * 60, -- (when two tasks are done, or after seven minutes)
+			seconds = 150, warn = 25, rise = 12,
+			bay = { -796, 414, -148, 904 }, view = { -400, 648 }, near = 340,
+			steps = { -146, 628 }, wide = 24, up = { -96, 604 },
+			verb = "Break the glass", object = "Someone in the glass", hold = 1.1, wake = 2,
+			lift = "Take them on your back", freed = "Someone from the glass",
+			ask = "Break the glass, and carry them up the old street", carry = "Carry them up the old street, to the steps.",
+			open = "The sea has left the bay. People stand in the glass down there. It comes back in two and a half minutes.",
+			cells = {
+				{ -290, 640, "I heard you walking. I kept thinking: don't walk past. Please don't walk past." },
+				{ -352, 652, "The tram still had its lights on. Down there, under the water. I liked that." },
+				{ -408, 634, "I counted fish. Forty-one. I think one of them was the same one twice.", small = true },
+				{ -470, 664, "Is it still Tuesday?" },
+				{ -536, 642, "You're all wet. No, wait. That's me." },
+				{ -462, 746, "The clock down there stopped at ten past four. That's when they came for us." },
+			},
+			-- the winch by the steps: more time, and what hears it
+			gate = { at = { -134, 596 }, turn = 1.2, verb = "Wind the sea gate shut", object = "The sea gate", hold = 2.5, more = 45, pack = 6, per = 1.2,
+				say = "The sea gate is shut: 45 seconds more down there. But the swarm heard it." },
+			shut = {
+				all = "The sea is back over the old street. Nobody is left down there. Nobody.",
+				some = "The sea is back over the old street. %d of %d came up with you.",
+				none = "The sea is back over the old street. Nobody came for them.",
+			},
+		},
+		-- what the camp and the island show of it: who stands there now, what burns, what rings
+		camp = {
+			min = { who = { { "min", { 40, 566 }, { 60, 600 }, "Thirty. I counted. Then I counted again." } }, more = { { 35, 561 }, { 37, 571 }, { 44, 574 } }, small = true },
+			birk = { who = { { "birk", { 78, 574 }, { 60, 600 }, "I wasn't sick once. ...Twice. Don't tell my mum." } }, more = { { 83, 570 } } },
+		},
+
 		-- ── THE FILMS ── one an act. seconds: how long it holds everybody (FILM_MOST at most)
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "SALTWIND ISLAND", sub = "The crossing" },
+			tide = { seconds = 8, kicker = "ACT TWO", title = "THE TIDE", sub = "The sea has left the bay" },
 		},
 
 		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (the fourth is
@@ -123,6 +159,7 @@ Story.ARC = {
 			{ id = "bell", goal = "knights", name = "the school's bell" },
 			{ id = "water", name = "from the water", of = 4 },
 			{ id = "pier", name = "from the pier", of = 4 },
+			{ id = "street", name = "from the old street", of = 6 },
 		},
 	},
 }
