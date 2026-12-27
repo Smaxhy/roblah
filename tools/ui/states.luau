@@ -517,7 +517,7 @@ function States.cityMenu(h, sceneName: string, open: string?)
 		end,
 		keyOf = function(a)
 			local def = Controls.byId[a]
-			return def and Controls.label(def.key)
+			return if def and def.key ~= "" then Controls.label(def.key) else nil -- (like the client: no key, no hint)
 		end,
 		life = function()
 			return { age = 24, key = "24", weapon = (function()

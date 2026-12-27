@@ -348,32 +348,40 @@ function StringsHud.toggle(family: string?)
 		return
 	end
 	if st.list then
-		st.list:Destroy()
-		st.list = nil
+		StringsHud.close()
 		return
 	end
 	local SM = rules()
 	if not SM then
 		return
 	end
-	local rows = SM.list(family)
-	local f = new("Frame", { Name = "StringList", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -24, 0, 62 + #rows * 40), BackgroundColor3 = C.panel, BackgroundTransparency = 0.06, BorderSizePixel = 0, ZIndex = 30, Parent = st.opts.gui }, {
-		Kit.corner(10),
-		new("UISizeConstraint", { MaxSize = Vector2.new(520, 420) }),
-		new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingTop = UDim.new(0, 12) }),
+	-- (a window like the others: the place's head, the X, a page as tall as its rows. On a wide screen it
+	-- stands at the right and takes nothing but its own ground, so you can try them while you read)
+	local me = st
+	local side = not (st.tall or st.small)
+	local w = Kit.window({
+		name = "WeaponStrings",
+		title = "Weapon strings",
+		sub = "Press them in this order.",
+		parent = st.opts.gui,
+		zIndex = 30,
+		scrim = not side,
+		onClose = function()
+			me.list = nil
+		end,
 	})
-	new("UIStroke", { Color = C.accent, Transparency = 0.45, Thickness = 1, Parent = f })
-	st.list = f
-	;(require(script.Parent:WaitForChild("Layers")) :: any).open(f, { close = StringsHud.close })
-	label({ Text = "WEAPON STRINGS", TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(0, 24), ZIndex = 31, Parent = f })
-	local x = new("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -4), Size = UDim2.fromOffset(40, 32), BackgroundTransparency = 1, Text = "X", FontFace = F.display, TextSize = 17, TextColor3 = C.sub, ZIndex = 32, Parent = f })
-	x.Activated:Connect(function()
-		StringsHud.toggle(family)
-	end)
-	for i, r in rows do
-		local line = new("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 32 + (i - 1) * 40), Size = UDim2.new(1, 0, 0, 36), ZIndex = 31, Parent = f })
-		local caps = new("Frame", { Name = "Caps", BackgroundTransparency = 1, Size = UDim2.new(0, 132, 1, 0), ZIndex = 31, Parent = line })
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = caps })
+	st.list = w
+	if side then
+		w.frame.Position = UDim2.new(1, -12 - Kit.FRAME.card.X / 2, 0.5, 6)
+	end
+	w.body.UIListLayout.Padding = UDim.new(0, 2)
+	for i, r in SM.list(family) do
+		local line = new("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = 31, Parent = w.body }, { Kit.list(1), Kit.padding(6, 0, 8, 0) })
+		local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 1, ZIndex = 31, Parent = line })
+		-- (the name keeps clear of the buttons: five of them are the most a string has)
+		label({ Name = "Name", Text = r.name, FontFace = F.uiBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 32, Parent = top })
+		local caps = row({ Name = "Caps", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 31, Parent = top }, 4)
+		caps.UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 		local head, list = parts(r.path)
 		if head then
 			label({ Text = head, TextColor3 = C.sub, TextSize = 12, LayoutOrder = 0, ZIndex = 32, Parent = caps })
@@ -381,14 +389,15 @@ function StringsHud.toggle(family: string?)
 		for k, input in list do
 			cap(caps, input, k, 32)
 		end
-		label({ Text = string.upper(r.name), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(138, 0), Size = UDim2.new(1, -138, 0, 18), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 32, Parent = line })
-		label({ Text = r.line, TextSize = 12, FontFace = F.uiMedium, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(138, 17), Size = UDim2.new(1, -138, 0, 16), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 32, Parent = line })
+		Kit.text({ Name = "Does", Text = r.line, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 32, Parent = line })
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.9, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), LayoutOrder = 3, ZIndex = 31, Parent = line })
 	end
 end
 function StringsHud.close()
-	if st and st.list then
-		st.list:Destroy()
+	local w = st and st.list
+	if w then
 		st.list = nil
+		w.close()
 	end
 end
 

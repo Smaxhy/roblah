@@ -615,7 +615,11 @@ function LiveEvents.oneCard(here: Vector3?)
 		local at = v3(v.at)
 		local way = if here and at then wayTo(here, at) else nil
 		local left = if type(v.left) == "number" then clock(v.left - (os.clock() - (c.got or os.clock()))) else ""
-		local text = c.title.Text .. (if more > 0 and not st.open then string.format(' <font color="#%s">+%d</font>', C.sub:ToHex(), more) else "")
+		local words = c.title.Text
+		if st.compact and #words > 18 and type(v.boss) == "table" and v.boss.name then
+			words = tostring(v.boss.name) -- (a phone's line has room for a colossus's name, not for its title too)
+		end
+		local text = words .. (if more > 0 and not st.open then string.format(' <font color="#%s">+%d</font>', C.sub:ToHex(), more) else "")
 		st.line.set(text, (if way and not st.compact then way .. "  " else "") .. left, c.color)
 	else
 		st.open = false

@@ -4061,7 +4061,8 @@ end
 					city.box.UIListLayout.HorizontalAlignment = if thin then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
 					if thin then
 						city.box.AnchorPoint = Vector2.zero
-						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 0), UDim2.fromOffset(120, 34)
+						-- (under the line a Gate or a boss speaks, UI/CombatHud "Spoken": it lay over its first word)
+						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 46), UDim2.fromOffset(120, 34)
 					else
 						-- (326: the corner's four buttons, UI/CityMenu)
 						city.box.AnchorPoint = bar.AnchorPoint

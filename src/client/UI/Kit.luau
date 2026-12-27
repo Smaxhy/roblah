@@ -1981,7 +1981,7 @@ Kit.PLACE = {
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
 	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", Guide = "hunter_training", Guidebook = "hunter_training", ["Family name"] = "home",
-	Settings = "office", Controls = "office",
+	Settings = "office", Controls = "office", WeaponStrings = "hunter_training",
 }
 local SIGN: { [string]: any } = {
 	street = { 132, 150, 176, "tab.city" }, cafe = { 204, 156, 110, "act.coffee" }, hunter_plaza = { 118, 150, 202, "tab.crew" },
