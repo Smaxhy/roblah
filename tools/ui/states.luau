@@ -1401,7 +1401,7 @@ local STATES = {
 				h.wait(0.4)
 			end
 			h.closeSheets()
-			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 } })
+			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 }, rolls = 1, lunacy = 10, prizeDay = 7 })
 			h.wait(0.6)
 			h.assert(h.has("Daily"), "no daily reward")
 		end,

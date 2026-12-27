@@ -94,7 +94,7 @@ local function run()
 	end
 	check(named ~= nil, "it is a piece they own now, called by its name", named)
 	if LOOK then
-		dump = h.dump({ state = "daily" })
+		dump = (Rig.dump(h, "daily", "daily_reward_check"))
 	end
 	h.press("Collect")
 	h.wait(0.8)
