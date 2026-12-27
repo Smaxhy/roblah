@@ -109,6 +109,10 @@ function People.meet(self: any, life: any, extra: { any }?, role: any): any
 		rel.age = ageRoll()
 	end
 	rel.role = self:render(life, role or "someone from the neighborhood")
+	-- ("You met Mei, a porter": a sentence starts with a capital, and this isn't the start of one)
+	if string.match(role or "s", "^%l") then
+		rel.role = string.lower(string.sub(rel.role, 1, 1)) .. string.sub(rel.role, 2)
+	end
 	rel.metAt = life.age
 	if extra then
 		local who = rel.first

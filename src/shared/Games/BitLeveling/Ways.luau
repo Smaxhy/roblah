@@ -199,7 +199,8 @@ function Ways.install(pack: any): any
 	-- ── doors ──
 	local function words(sim: any, life: any, text: string): string
 		local ok, out = pcall(function()
-			return sim:render(life, text)
+			-- (it's told years after its card, on its own: Mum is Mum here, not Chaewon)
+			return sim:render(life, (string.gsub(text, "{lsKin}", "{lsKinC}")))
 		end)
 		return if ok then out else text
 	end
@@ -428,7 +429,9 @@ function Ways.install(pack: any): any
 				end
 			elseif not d.felt and life.age > d.age then
 				d.felt = life.age
-				say(string.format("%s: %s %s", d.name, d.line, api.because(d)))
+				-- ("Dad comes when you ask", not "Dad: Dad comes when you ask")
+				local own = string.sub(d.line, 1, #d.name) == d.name
+				say(string.format("%s%s %s", if own then "" else d.name .. ": ", d.line, api.because(d)))
 				return
 			end
 		end

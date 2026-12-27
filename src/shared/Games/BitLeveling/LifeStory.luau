@@ -50,7 +50,7 @@ local OpeningData = require(script.Parent:WaitForChild("OpeningData"))
 local LS = {}
 
 LS.TOKENS = {
-	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsKinA = 1, lsKinB = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
+	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsKinA = 1, lsKinB = 1, lsKinC = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
 	lsCrew = 1, lsCrewShort = 1, lsDid = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsHeirC = 1, lsRivalThing = 1,
 }
 
@@ -1008,7 +1008,8 @@ function LS.install(pack: any): any
 	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_" } -- (the last six: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_" }
-	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
+	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)
+	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_", "ot_locket_1", "ot_letter_1", "ot_licence_1", "ot_mark_1", "ot_compass_1" }
 	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost", "fo_" }
 	-- (a card about somebody close, Bonds: it takes the room that's left once everything that was due has
 	-- had its turn, and none at all in a year with a card in line that can open or shut a door. A door is
@@ -1634,6 +1635,8 @@ function LS.install(pack: any): any
 		-- (the first time a later card says it: "your mum Chaewon", "your sister Yejun". Years have gone by)
 		ctx.lsKinA = if kin and pack.family then pack.family.whose(life, kin) else ctx.lsKin
 		ctx.lsKinB = cap(ctx.lsKinA)
+		-- (and what you call them: Mum, Gran, Yejun)
+		ctx.lsKinC = if kin and pack.fallout then pack.fallout.callName(life, kin) else ctx.lsKin
 		ctx.lsPromise = if f.ls_p_together then "stick together" elseif f.ls_p_out then "get out of here" elseif f.ls_p_street then "look after the street" else "do something that mattered"
 		local day = life.gw and life.gw.rankDay
 		local r = (day and day.rank) or tonumber(table.find({ "e", "d", "c", "b", "a", "s" }, letterOf(life) or "")) or 1

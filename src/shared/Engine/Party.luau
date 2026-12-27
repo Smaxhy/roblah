@@ -1975,7 +1975,7 @@ function Party.rosterMeet(sim: any, life: any, report: any)
 	end
 	local d = pool[Rng.weighted(life, weights) or 1]
 	local role = if type(d.role) == "string" and d.role ~= "" then d.role else "someone from around the city"
-	if type(d.guild) == "string" and d.guild ~= "" then
+	if type(d.guild) == "string" and d.guild ~= "" and not string.find(role, (string.gsub(d.guild, "^[Tt]he ", "")), 1, true) then
 		role ..= ", " .. d.guild
 	end
 	if d.home ~= nil and d.home == life.district then

@@ -232,7 +232,11 @@ function Story.install(pack: any): any
 			end
 			if flags.sp_ask and not flags.sp_test and not s.testQueued then
 				local id = nil
-				if hunter and age >= math.max(14, (s.wokeAt or age) + 1) then
+				-- ("Long ago you ...", it says. So it's a few years since)
+				local asked = tonumber(life.history and life.history[info.stages.ask]) or 0
+				if age < asked + 4 then
+					id = nil
+				elseif hunter and age >= math.max(14, (s.wokeAt or age) + 1) then
 					id = info.stages.test_h
 				elseif not hunter and age >= s.testAge then
 					id = info.stages.test_c

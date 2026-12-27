@@ -45,7 +45,7 @@ local WS = {}
 
 WS.ISLE_CHANCE = 0.25 -- how many lives Saltwind's own arc comes to
 WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
-WS.TOKENS = { missingPerson=1, firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostKind = 1, isleYear = 1 }
+WS.TOKENS = { missingPerson=1, firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostWho = 1, lostKind = 1, isleYear = 1 }
 
 -- the far places (Events/WS_Disasters.luau writes their cards; WorldStoryDungeons their Gates)
 WS.FAR = { "ash", "flood", "frost", "sand", "silent" }
@@ -382,9 +382,20 @@ function WS.install(pack: any): any
 		end
 		local lost = ws and ws.lost and sim and sim.relationById and sim:relationById(life, ws.lost)
 		local missing=ws and ws.missing and sim and sim.relationById and sim:relationById(life,ws.missing)
+		-- (the card can come years after it was dealt. Whoever's been taken is somebody who's still alive)
+		if missing and not missing.alive and not (life.history and life.history.ws_case_empty) then
+			for _, r in life.relations or {} do
+				if r.alive and r.first and pack.family and pack.family.isKin(r) then
+					missing = r
+					break
+				end
+			end
+		end
         ctx.missingPerson=if missing then whoIs(life, missing) else (ws and ws.missingName) or "someone from your family"
-        ctx.lost = if lost then lost.first else "them"
-		ctx.lostKind = if lost then kindWord(lost) else "family"
+		-- ("Dad", "your dad Daisuke", "your dad")
+		ctx.lostWho = if lost then whoIs(life, lost) else "them"
+        ctx.lost = if lost then (if pack.fallout then pack.fallout.callName(life, lost) else lost.first) else "them"
+		ctx.lostKind = if lost then string.match(ctx.lostWho, "^your (%l+) ") or kindWord(lost) else "family"
 		-- Each life recognises a different trace of the original rescue network.
         local f=life.flags or {}
         ctx.lastBell=if f.ws_rollcall then "The herald leaves a pair of small footprints in the dust beside its banner. The lost families are free. The fourth Crown still commands their armies through the city bells."

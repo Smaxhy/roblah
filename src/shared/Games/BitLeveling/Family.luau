@@ -825,14 +825,19 @@ function F.install(pack: any): any
 	end
 
 	-- ── the year ──
-	local function gatesOf(life: any, f: any)
+	-- (were you at that Gate, and were you in it? Whoever kept the street moving was only at it)
+	local function wentTo(h: any): boolean
+		return h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "entered" or h.role == "helped"
+	end
+	local function gatesOf(life: any, f: any): boolean
 		local raids, lost, near_, how = 0, 0, false, nil :: string?
+		local inside = false
 		for _, h in (life.gw and life.gw.history) or {} do
 			if (h.hn or 0) > (f.hn or 0) then
 				f.hn = h.hn
-				local went = h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "helped"
-				if went then
+				if wentTo(h) then
 					raids += 1
+					inside = inside or h.role ~= "helped" or h.kind == "raid"
 					if h.won == false then
 						lost += 1
 						how = "in"
@@ -854,8 +859,9 @@ function F.install(pack: any): any
 			end
 		end
 		f.raids, f.lost, f.broke, f.how = raids, lost, near_, how
+		return inside
 	end
-	local function bigDay(sim: any, life: any, f: any): string?
+	local function bigDay(sim: any, life: any, f: any, inside: boolean): string?
 		local s = f.seen
 		local rank = pack.hunterWorld and D.rankOf(life) or 0
 		local now: string? = nil
@@ -868,7 +874,7 @@ function F.install(pack: any): any
 			s.licence = life.age
 			now = "licence"
 		end
-		if f.raids > 0 and not s.gate and life.flags.licensed then
+		if inside and not s.gate and life.flags.licensed then
 			s.gate = life.age
 			now = "gate"
 		end
@@ -920,7 +926,7 @@ function F.install(pack: any): any
 		local f = api.join(life)
 		f.home = f.home or life.district
 		sweep(life)
-		gatesOf(life, f)
+		local inside = gatesOf(life, f)
 		local mood = api.mood(life)
 		-- (years on your own: it takes two before it's a way to live, and one good one ends it)
 		f.alone = if life.age >= F.ADULT - 2 and (mood == "alone" or mood == "cold") then math.min(9, (f.alone or 0) + 1) else 0
@@ -1009,7 +1015,7 @@ function F.install(pack: any): any
 		if wait == "must" then
 			return
 		end
-		local day = bigDay(sim, life, f)
+		local day = bigDay(sim, life, f, inside)
 		-- (somebody went without a last card: what was theirs comes to you, a year on)
 		local t = f.things
 		if type(t) == "table" and life.age > t.at then
@@ -1614,8 +1620,7 @@ function F.install(pack: any): any
 			if (h.hn or 0) <= told then
 				break
 			end
-			local went = h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "helped"
-			if went then
+			if wentTo(h) then
 				return if h.won == false then "lost" else "won"
 			elseif type(h.outcome) == "string" and starts(h.outcome, "break") then
 				return "left"

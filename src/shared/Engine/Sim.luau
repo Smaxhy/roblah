@@ -971,10 +971,12 @@ function Sim:promote(life, extra)
 	life.career.rankYears = 0
 	life.peakRank = math.max(life.peakRank or 0, life.career.rank)
 	self:trackRanking(life)
-	local text = "Promoted to " .. def.ranks[life.career.rank] .. " at " .. self:careerName(life) .. "."
+	-- (a company is a place; "Freelance Hunter" is a trade, and nobody is promoted at one)
+	local where = if def.company then " at " .. self:careerName(life) else ""
+	local text = "Promoted to " .. def.ranks[life.career.rank] .. where .. "."
 	table.insert(extra, { kind = "system", text = text, tone = "good" })
 	self:highlight(life, text)
-	self:news(life, life.first .. " was promoted to " .. def.ranks[life.career.rank] .. " at " .. self:careerName(life) .. ".")
+	self:news(life, life.first .. " was promoted to " .. def.ranks[life.career.rank] .. where .. ".")
 	-- some ranks leave a mark for good (a record, a story): rankFlags = { [rank] = "flag" }
 	local flag = def.rankFlags and def.rankFlags[life.career.rank]
 	if flag then

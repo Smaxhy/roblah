@@ -169,7 +169,8 @@ function Memory.install(pack: any): any
 	function api.add(sim: any, life: any, spec: any): any
 		local m = Memory.state(life)
 		local rel = spec.rel and relOf(sim, life, spec.rel) or castOf(sim, life, spec.who)
-		local who = if rel then rel.first elseif spec.k == "deed" and spec.who == nil then nil else (spec.who or newName(sim, life))
+		-- (one of the family is what you call them: Dad, not Daisuke)
+		local who = if rel then (if pack.fallout then pack.fallout.callName(life, rel) else rel.first) elseif spec.k == "deed" and spec.who == nil then nil else (spec.who or newName(sim, life))
 		m.n += 1
 		local x = {
 			n = m.n, k = spec.k, who = who, rel = if rel then rel.id else nil, what = spec.what, where = spec.where,
