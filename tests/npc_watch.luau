@@ -988,7 +988,7 @@ function Watch.city(R: any, o: any): any
 				root.CFrame = CF.lookAt(root.CFrame.Position, V3.new(filmSite.pos.X, root.CFrame.Position.Y, filmSite.pos.Z))
 			end
 			if site then
-				gate = { n = (gate and gate.n or 0) + 1, at = now, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd, close = gate and gate.close or 0, ran = gate and gate.ran or {} }
+				gate = { n = (gate and gate.n or 0) + 1, runT = gate and gate.runT or 0, runWall = gate and gate.runWall or 0, at = now, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd, close = gate and gate.close or 0, ran = gate and gate.ran or {} }
 				for _, c in Npcs.civilians do
 					local p = R.at(c)
 					if p and flat(p - site.pos).Magnitude < 110 then
@@ -1040,6 +1040,17 @@ function Watch.city(R: any, o: any): any
 					q.done = true
 					gate.reacted += 1
 					table.insert(gate.took, now - gate.at)
+				end
+			end
+		end
+		-- (whoever runs from it: how long they push against a wall, of the time they run)
+		if gate and now - gate.at < 14 then
+			for c in gate.who do
+				if (c.state == "flee" or c.state == "help" or c.state == "shelter" or c.state == "calm" or c.state == "guide") and not c.startT and c.target and R.at(c) and flat(c.target - R.at(c)).Magnitude > 5 then
+					gate.runT = (gate.runT or 0) + dt
+					if c._wall then
+						gate.runWall = (gate.runWall or 0) + dt
+					end
 				end
 			end
 		end
@@ -1203,6 +1214,8 @@ function Watch.city(R: any, o: any): any
 			far += v
 		end
 		n.c_17b_right_by_it = gate.close
+		n.c_17d_ran_against_a_wall_pct = pct(gate.runWall or 0, gate.runT or 0)
+		n.c_17e_ran_for_s = gate.runT or 0
 		n.c_17c_further_off_after_8s_studs = if #gate.ran > 0 then far / #gate.ran else 0
 	end
 	local st = {}

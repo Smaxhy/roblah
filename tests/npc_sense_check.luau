@@ -79,6 +79,8 @@ if only ~= "gate" then
 	under(n, "c_10_rain_in_the_open_pct", 50, "in the open in the rain, with no umbrella, %")
 	over(n, "c_16_gate_reacted_pct", 75, "a Gate opens: those near it who did something, %")
 	over(n, "c_17c_further_off_after_8s_studs", 20, "and how much further off they are 8 s later")
+	over(n, "c_17e_ran_for_s", 20, "who ran, all together, seconds")
+	under(n, "c_17d_ran_against_a_wall_pct", 6, "of that against a wall of some house, %")
 	under(n, "c_14_lines_twice_in_10min", 0, "a line said twice in ten minutes")
 	under(n, "cost_ms_civilians", 20, "what they cost, ms a second")
 end

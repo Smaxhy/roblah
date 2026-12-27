@@ -470,11 +470,147 @@ function Npcs.regard(c: any, at: Vector3, aside: Vector3?, seconds: number, film
 	end
 end
 
+-- THE WAY DOWN THE STREETS for whoever runs: corner to corner along the walking graph (Map.links), so never
+-- against a house and never through a Gate's ring. One search from a corner serves everybody who sets
+-- off from it (`shared`: one table an incident).
+--   to: a shelter to make for; nil: as far from `danger` as a run of FAR studs gets them
+--   gives the points in order, or nil (no graph here, or no corner they can get to)
+local FAR = 330
+local function clearOf(a: Vector3, b: Vector3, danger: Vector3): boolean
+	if not pathClear(a, b) then
+		return false
+	elseif flatDist(a, danger) < Npcs.CLEAR then
+		return (a.X - danger.X) * (b.X - a.X) + (a.Z - danger.Z) * (b.Z - a.Z) >= 0 -- (in it: only outward)
+	end
+	return segDist(a, b, danger) >= Npcs.CLEAR
+end
+local function reach(waypoints: { Vector3 }, links: { { number } }, start: number, danger: Vector3): any
+	local dist, prev, done = { [start] = 0 } :: any, {} :: any, {} :: any
+	while true do
+		local i, d = nil :: number?, FAR
+		for k, v in dist do
+			if not done[k] and v < d then
+				i, d = k, v
+			end
+		end
+		if not i then
+			return { dist = dist, prev = prev, done = done }
+		end
+		done[i] = true
+		for _, j in links[i] or {} do
+			if waypoints[j] and not done[j] then
+				local to = d + flatDist(waypoints[i], waypoints[j])
+				if to < (dist[j] or FAR) and clearOf(waypoints[i], waypoints[j], danger) then
+					dist[j], prev[j] = to, i
+				end
+			end
+		end
+	end
+end
+local function streetWay(waypoints: { Vector3 }, links: { { number } }, from: Vector3, danger: Vector3, to: Vector3?, shared: any): { Vector3 }?
+	local Map = cityMap()
+	local function open(a: Vector3, b: Vector3, margin: number): boolean
+		if not (Map and type(Map.lineOpen) == "function") then
+			return true
+		end
+		local ok, is = pcall(Map.lineOpen, a, b, margin)
+		return not ok or is == true
+	end
+	local now = flatDist(from, danger)
+	local near = {}
+	for i, p in waypoints do
+		local d = flatDist(from, p)
+		if d < 100 then
+			table.insert(near, { i = i, s = d - (flatDist(p, danger) - now) * 0.7 })
+		end
+	end
+	table.sort(near, function(a, b)
+		return a.s < b.s
+	end)
+	for k = 1, math.min(#near, 8) do
+		local start = near[k].i
+		if clearOf(from, waypoints[start], danger) and open(from, waypoints[start], 0.8) then
+			local r = shared.from[start]
+			if not r then
+				r = reach(waypoints, links, start, danger)
+				shared.from[start] = r
+			end
+			local best, score = nil :: number?, -math.huge
+			for j in r.done do
+				local v = -math.huge
+				if to then
+					local g = flatDist(waypoints[j], to)
+					if g < 70 and -(r.dist[j] + g) > score and clearOf(waypoints[j], to, danger) and open(waypoints[j], to, 0.8) then
+						v = -(r.dist[j] + g)
+					end
+				else
+					local d = flatDist(waypoints[j], danger)
+					if d > 110 and d > now + 20 then
+						v = math.min(d, 240) - r.dist[j] * 0.3 - 24 * (shared.reserved[j] or 0)
+					end
+				end
+				if v > score then
+					best, score = j, v
+				end
+			end
+			if best then
+				if not to then
+					shared.reserved[best] = (shared.reserved[best] or 0) + 1
+				end
+				local way, j = {}, best :: number?
+				while j do
+					-- (each a step to one side of the next, so that nobody runs in single file)
+					table.insert(way, 1, waypoints[j] + Vector3.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5)))
+					j = r.prev[j]
+				end
+				if to then
+					table.insert(way, to)
+				end
+				-- (a corner they can see past isn't run to first)
+				while #way > 1 and flatDist(from, way[2]) < 120 and clearOf(from, way[2], danger) and open(from, way[2], 1) do
+					table.remove(way, 1)
+				end
+				return way
+			end
+		end
+	end
+	return nil
+end
+Npcs.streetWay = streetWay
+
 -- a civilian reacts to an incident at `pos` (radius r)
 -- (each one stops and looks up at it first, the nearest soonest, and only then runs: startT)
 function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoints: { Vector3 })
     local reserved={}
 	local life = Npcs.life
+	local links = linksFor(waypoints)
+	local shared = { reserved = {}, from = {} }
+	-- (off they go: down the streets, to a shelter or just away. false: no way there)
+	local function off(c: any, at: Vector3, to: Vector3?): boolean
+		c.way = if links then streetWay(waypoints, links, at, pos, to, shared) else nil
+		if c.way then
+			c.target = table.remove(c.way, 1)
+		end
+		return c.way ~= nil
+	end
+	-- (the nearest shelters that aren't at the Gate, one after the other)
+	local function toShelter(c: any, at: Vector3, apart: number): boolean
+		local list = {}
+		for _, s in shelters do
+			if (s - pos).Magnitude > apart and flatDist(s, at) < 260 then
+				table.insert(list, s)
+			end
+		end
+		table.sort(list, function(a, b)
+			return flatDist(a, at) < flatDist(b, at)
+		end)
+		for k = 1, math.min(3, #list) do
+			if off(c, at, list[k]) then
+				return true
+			end
+		end
+		return off(c, at)
+	end
 	for _, c in Npcs.civilians do
 		local root = c.model.PrimaryPart
 		if root and c.hum.Health > 0 and (root.Position - pos).Magnitude < radius and c.state == "walk" then
@@ -507,8 +643,10 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				c.state = if first then "flee" else c.temper
 				-- (down the streets: a point of the city's walking graph well away from it, or
 				-- straight away where there's no graph)
-				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil
-				c.target = refuge or root.Position + away.Unit * rng:NextNumber(120, 200)
+				if not off(c, root.Position) then
+					local refuge = if links then refugeFrom(waypoints, root.Position, pos, reserved) else nil
+					c.target = refuge or root.Position + away.Unit * rng:NextNumber(120, 200)
+				end
 				c.hum.WalkSpeed = rng:NextNumber(16, 21)
 				animate(c.model, "run")
 			elseif c.temper == "freeze" then
@@ -528,7 +666,9 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				end
 				c.state = "shelter"
 				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
-				c.target = best or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)) * 140
+				if not toShelter(c, root.Position, 30) then
+					c.target = best or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)) * 140
+				end
 				c.hum.WalkSpeed = rng:NextNumber(14, 18)
 				animate(c.model, "run")
 			elseif c.temper == "calm" then
@@ -536,7 +676,9 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				c.state = "calm"
 				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil
 				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
-				c.target = refuge or root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 140
+				if not off(c, root.Position) then
+					c.target = refuge or root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 140
+				end
 				c.hum.WalkSpeed = rng:NextNumber(9, 11)
 				animate(c.model, "walk")
 			elseif c.temper == "guide" then
@@ -550,7 +692,9 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				end
 				c.state = "guide"
 				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
-				c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil) or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)) * 120
+				if not toShelter(c, root.Position, 40) then
+					c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil) or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)) * 120
+				end
 				c.hum.WalkSpeed = rng:NextNumber(11, 13)
 				c.led = 0
 				c.waved = true
@@ -588,7 +732,7 @@ end
 -- far enough, and out of breath: they stop and turn round to it, and some get a phone out
 local function halt(c: any, root: any)
 	local as = c.thenAs
-	c.thenAs, c.ranTill = nil, nil
+	c.thenAs, c.ranTill, c.way = nil, nil, nil
 	c.target = root.Position
 	c.hum:MoveTo(root.Position)
 	animate(c.model, "idle")
@@ -618,7 +762,9 @@ function Npcs.unfreeze(c: any)
 	away = Vector3.new(away.X, 0, away.Z)
 	c.state = "flee"
 	local Map = cityMap()
-	local refuge = if Map and #Map.waypoints > 0 then refugeFrom(Map.waypoints, root.Position, c.danger) else nil
+	local links = if Map then linksFor(Map.waypoints) else nil
+	c.way = if links then streetWay(Map.waypoints, links, root.Position, c.danger, nil, { reserved = {}, from = {} }) else nil
+	local refuge = if c.way then table.remove(c.way, 1) elseif Map and #Map.waypoints > 0 then refugeFrom(Map.waypoints, root.Position, c.danger) else nil
 	c.target = refuge or root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 160
 	c.hum.WalkSpeed = 18
 	animate(c.model, "run")
@@ -659,7 +805,7 @@ end
 -- whatever it was is over: they put the phone away and walk on
 function Npcs.settleDown(c: any)
 	c.state = "walk"
-	c.thenAs, c.ranTill = nil, nil
+	c.thenAs, c.ranTill, c.way = nil, nil, nil
 	if c.act == "puff" then
 		c.act = nil
 		c.model:SetAttribute("Doing", nil)
@@ -847,8 +993,26 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				halt(c, root)
 			end
 			if c.target then
-				c.hum:MoveTo(c.target)
-				if (root.Position - c.target).Magnitude < 4 then
+				-- (round the next corner before they've stopped at this one, as soon as the way is open)
+				local ahead = c.way and c.way[1]
+				if ahead then
+					local left = flatDist(root.Position, c.target)
+					local Map = cityMap()
+					if left < 3 or (left < c.hum.WalkSpeed * 0.6 and (not (Map and Map.lineOpen) or Map.lineOpen(root.Position, ahead, 0.8))) then
+						c.target = table.remove(c.way, 1)
+					end
+				end
+				-- (a second on the spot: something's in the way. Round it)
+				if now - (c.pacedT or 0) > 1 then
+					if c.paced and now - (c.pacedT or 0) < 2 and flatDist(root.Position, c.paced) < 1 and flatDist(root.Position, c.target) > 5 then
+						c.stuck = (c.stuck or 0) + 1
+						local side = root.CFrame.RightVector * (if c.stuck % 2 == 0 then 8 else -8) - root.CFrame.LookVector * 2
+						c.round, c.roundT = root.Position + Vector3.new(side.X, 0, side.Z), now + 0.7
+					end
+					c.paced, c.pacedT = root.Position, now
+				end
+				c.hum:MoveTo(if c.round and now < (c.roundT or 0) then c.round else c.target)
+				if (root.Position - c.target).Magnitude < 4 and not (c.way and c.way[1]) then
 					if c.state == "film" and c.danger then
 						root.CFrame = CFrame.lookAt(root.Position, Vector3.new(c.danger.X, root.Position.Y, c.danger.Z))
 						animate(c.model, "idle")
@@ -866,7 +1030,8 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 					if o ~= c and orr and (o.state == "walk" or o.state == "freeze" or o.state == "film") and (orr.Position - root.Position).Magnitude < 16 then
 						o.state = "shelter"
 						o.danger = c.danger
-						o.target = c.target + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
+						o.target = c.target + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
+						o.way = if c.way then table.clone(c.way) else nil
 						o.until_ = c.until_
 						o.hum.WalkSpeed = rng:NextNumber(10, 13)
 						animate(o.model, "walk")
