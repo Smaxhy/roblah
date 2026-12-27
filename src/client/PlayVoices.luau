@@ -153,6 +153,17 @@ Voices.VOICES = {
 		drop = { { "ab.whoosh.big", 0.4, 0.8 } }, land = { { "metal.clang", 0.5, 0.8 }, { "#boom", 0.3, 1, 0.02 } }, crash = { { "ab.slam", 0.85 }, { "@explosion", 0.4, 1, 0.03 } },
 		raise = { { "earth.rumble", 0.55 } }, took = { { "shield.hit", 0.5, 0.8 } }, fire = { { "ab.launch", 0.6, 0.8 }, { "earth.scrape", LIGHT } }, burst = { { "@explosion", 0.9 }, { "ab.debris", 0.5, 1, 0.04 } },
 		up = { { "bow.release", 0.6 }, { "@projectile", LIGHT } }, fall = { { "ab.whoosh.big", 0.55, 0.7 } },
+		hang = { { "ab.charge", 0.6, 0.7 }, { "earth.rumble", LIGHT, 0.7 } }, ["fall rock"] = { { "ab.whoosh.big", 0.75, 0.6 }, { "ab.launch", 0.4, 0.7 } }, ["crash rock"] = { { "@explosion", 1 }, { "ab.boom", 0.7, 0.7, 0.03 }, { "ab.debris", 0.6, 0.9, 0.1 } },
+	},
+	cell = {
+		walls = { { "earth.scrape", 0.5, 1.2 }, { "@cast", LIGHT } }, snap = { { "frost.shatter", 0.9 }, { "@explosion", 0.5, 1.1, 0.03 } },
+		ball = { { "@cast", 0.5 }, { "ab.whoosh", LIGHT, 0.7 } }, ["burst water"] = { { "@nova", 0.8 }, { "ab.boom", 0.4, 1.2, 0.03 } },
+		grow = { { "arcane.shimmer", 0.5 }, { "@charge", LIGHT } }, feed = { { "arcane.shimmer", 0.45, 1.3 } }, burst = { { "frost.shatter", 0.6, 1.2 }, { "@explosion", 0.8, 1, 0.03 } },
+	},
+	stormeye = {
+		rise = { { "holy.chime", 0.5 }, { "@buff", LIGHT } }, shine = { { "holy.ding", LIGHT, 1.1 } }, gone = { { "arcane.shimmer", LIGHT, 0.8 } },
+		ring = { { "ab.launch", 0.6, 0.8 }, { "@charge", 0.4 } }, blast = { { "@explosion", 1 }, { "ab.boom", 0.6, 0.8, 0.03 } },
+		storm = { { "bow.draw", 0.6 }, { "wind.burst", LIGHT, 0.9 } }, rain = { { "arrow.hit", LIGHT } }, volley = { { "bow.release", 0.7, 0.9 }, { "arrow.hit", 0.6, 0.8, 0.08 } },
 	},
 } :: { [string]: { [string]: { any } } }
 
