@@ -560,5 +560,82 @@ do
 	check(inn[mum.id] and not inn[bro.id], "who lives with you is at home, who moved away isn't")
 end
 
+-- ── 9. the next life ──
+print("9. the next life")
+do
+	-- an heir: a Hunter's daughter, twelve, with an uncle and a gran
+	local life = grown(9700, 44)
+	life.last = "Doe"
+	hunter(life, 5)
+	life.gw = { counts = { raids = 40 }, history = {} }
+	life.loops.bar.name = 60
+	local gran = person(life, "mother", 80, 70)
+	local bro = person(life, "sibling", 75, 41)
+	local kid = person(life, "child", 70, 12)
+	local small = person(life, "child", 60, 9)
+	fam.join(life)
+	small.fy.h = "eyes"
+	life.fam.keep = { { k = "flask", who = "Gran", at = 30 } }
+	life.alive = false
+	local heir, rep = sim:newLifeFromHeir(life, kid.id, 77)
+	local kinds = {}
+	for _, r in heir.relations do
+		kinds[r.kind] = r
+	end
+	check(kinds.sibling and kinds.sibling.fy.h == "eyes", "your brothers and sisters are who they were")
+	check(kinds.grandparent and kinds.grandparent.first == gran.first and kinds.grandparent.fy.h == gran.fy.h, "your parent's mother is your gran")
+	check(kinds.guardian and kinds.guardian.first == bro.first and kinds.guardian.fy.live == true and string.find(lines(rep), "one suitcase", 1, true) ~= nil, "too young to be alone: an uncle comes with one suitcase", lines(rep))
+	local g = pack.bonds.gate(heir)
+	check(#heir.fam.keep == 2 and (g.mana or 0) >= 0.04 and fam.sum(heir, "training") >= 0.04 and string.find(lines(rep), "The Dented Flask", 1, true) ~= nil, "what was left goes on, and so does the old licence", lines(rep))
+	check(heir.loops.bar.name > pack.lifeLoops.join(sim, grown(9799, 12)).bar.name + 5, "people know the name", heir.loops.bar.name)
+	local v = fam.view(sim, heir)
+	check(v.before and v.before.name == "Hana Doe" and #v.before.text > 20 and #v.keep == 2, "the page knows who came before you", v.before and v.before.text)
+	-- the story comes round, a little wrong
+	local told = nil
+	for _ = 1, 8 do
+		heir.age += 1
+		heir.pending, heir.queue, heir.scheduled = nil, {}, {}
+		fam.year(sim, heir, report())
+		for _, x in heir.scheduled do
+			if x.event == "fy_told_wrong" then
+				told = heir.age
+				heir.pending = x.event
+				local ev = sim.eventsById[x.event]
+				local text = sim:render(heir, ev.text)
+				check(string.find(text, "Hana", 1, true) and string.find(text, "an A on the licence", 1, true) and not string.find(text, "{", 1, true), "it's told about you, and it's about you", text)
+			end
+		end
+		if told then
+			break
+		end
+	end
+	check(told ~= nil, "within a few years", told)
+	-- another life: one thing of the last one turns up
+	local function after(last: string): (any, string?)
+		local data = V.newProfile(last)
+		pack.legacy.onLifeEnd(sim, life, data)
+		local nxt = V.startLife(ctx, data, 9701)
+		nxt.last = last
+		nxt.fam = nil
+		pack.legacy.onLifeStart(sim, nxt, data, report())
+		return nxt, data.famLeft and data.famLeft.first
+	end
+	local same, first = after("Doe")
+	check(first == "Hana" and same.fam.left and same.fam.left.k == "flask", "a new life gets one of the last one's things", first)
+	same.age = 9
+	same.relations = {}
+	local pa = person(same, "father", 70, 40)
+	fam.join(same)
+	check(fam.fits(same, META.fy_attic, pa) and not fam.fits(same, META.fy_market_box, nil), "the same name: in the attic")
+	local other = after("Moon")
+	other.age = 20
+	check(not fam.fits(other, META.fy_attic, pa) and fam.fits(other, META.fy_market_box, nil), "another name: on a market stall")
+	other.pending, other.queue, other.scheduled, other.money = "fy_market_box", {}, {}, 500
+	other.fam.now = "fy_market_box"
+	local text = sim:render(other, sim.eventsById.fy_market_box.text)
+	local r3 = sim:choose(other, 1)
+	check(string.find(text, "Hana Doe", 1, true) and r3 and #other.fam.keep == 1 and (pack.bonds.gate(other).mana or 0) >= 0.04, "and it's yours if you pay the man", text)
+end
+
 print(if fails == 0 then "\nFAMILY: all good" else string.format("\nFAMILY: %d failed", fails))
 process.exit(if fails == 0 then 0 else 1)
