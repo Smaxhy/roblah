@@ -66,7 +66,7 @@ return {
 			},
 		},
 		choices = {
-			{ label = "Signed, properly, by both of you", result = { sanity = 3, charisma = 1, relationBond = { kind = "any", amount = 5 }, log = "The real name went on the letter, right under yours. 'There,' {lsKin} said. 'Now they've got two of us to deal with.' You were late again on Monday. There was a note for it.", page = "You forged a name on a school letter. The real one went on right under it.", setFlags = { "tl_sign_both" }, schedule = { event = "tl_sign_4", inYears = 22 } } },
+			{ label = "Signed, properly, by both of you", result = { sanity = 3, charisma = 1, person = { role = "kin", bond = 6 }, log = "The real name went on the letter, right under yours. 'There,' {lsKin} said. 'Now they've got two of us to deal with.' You were late again on Monday. There was a note for it.", page = "You forged a name on a school letter. The real one went on right under it.", setFlags = { "tl_sign_both" }, schedule = { event = "tl_sign_4", inYears = 22 } } },
 			{ label = "Signed, and not another word", result = { willpower = 1, sanity = -2, log = "The letter got signed. You heard the pen. The one you'd made went into a drawer, with the batteries and the string. It stayed there for years. You both knew where it was.", page = "You forged a name on a school letter. It's still in a drawer somewhere.", schedule = { event = "tl_sign_4", inYears = 22 } } },
 		},
 	}),

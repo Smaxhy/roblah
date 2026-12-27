@@ -58,7 +58,11 @@ local function pressesOn(list: { any }, o: any): { any }
 		end))
 	end
 	table.insert(conns, UserInputService.InputBegan:Connect(function(input: any, _used: boolean)
-		if UserInputService:GetFocusedTextBox() then
+		-- (somebody writing in the chat isn't holding a door)
+		local ok, writing = pcall(function()
+			return UserInputService:GetFocusedTextBox()
+		end)
+		if ok and writing ~= nil then
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -230,7 +234,7 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 		local bar = new("TextButton", { Name = "Board", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 46), ClipsDescendants = true, LayoutOrder = 3, ZIndex = z, Parent = box }, { Kit.corner(8), Kit.stroke(C.stroke, 1, 0.2) })
 		bar:SetAttribute("UiSound", "none")
 		local st = Hands.holdStart()
-		local band = new("Frame", { Name = "Band", AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = color, BackgroundTransparency = 0.55, BorderSizePixel = 0, Position = UDim2.fromScale(Hands.band(plan, 0), 0), Size = UDim2.fromScale(plan.half * 2, 1), ZIndex = z + 1, Parent = bar }, { Kit.corner(5) })
+		local band = new("Frame", { Name = "Zone", AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = color, BackgroundTransparency = 0.55, BorderSizePixel = 0, Position = UDim2.fromScale(Hands.band(plan, 0), 0), Size = UDim2.fromScale(plan.half * 2, 1), ZIndex = z + 1, Parent = bar }, { Kit.corner(5) })
 		local pin = new("Frame", { Name = "Pin", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.tint.white, BorderSizePixel = 0, Position = UDim2.fromScale(st.at, 0.5), Size = UDim2.new(0, 8, 1, -8), ZIndex = z + 2, Parent = bar }, { Kit.round() })
 		local b = bigButton(play.button or "Hold")
 		local held, was, before = false, false, { at = st.at, band = Hands.band(plan, 0) }

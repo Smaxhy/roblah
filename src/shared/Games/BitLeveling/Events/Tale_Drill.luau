@@ -63,7 +63,7 @@ return {
 	}),
 	-- ── the one you didn't get to ──
 	T.card({
-		id = "tl_drill_ona", art = "apartment", special = "turn",
+		id = "tl_drill_ona", art = "street", special = "turn",
 		title = "Locked Out",
 		text = "You've locked yourself out, in your socks. The locksmith's van says ONA OPENS IT. She looks at you for rather a long time. 'I was in the toilets,' she says. 'I could hear them all running. I could hear your voice.'",
 		play = {
