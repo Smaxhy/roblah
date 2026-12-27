@@ -17,8 +17,11 @@
 	  8. THEY BUY FROM YOU: a thing put up with the city is bid on by people with a face and a reason,
 	     never under your lowest price nor over the most they pay, never less than SELL NOW at the price
 	     the house suggests; nobody wants it: it's back; it is never in two places
-	  9. A FUZZ: hundreds of random days of buying, selling, bidding and haggling: every won and every
-	     item is accounted for
+	  9. THEY BRING A STORY (Tales, MarketTales): every one with every answer: it can't be bought before
+	     you've answered, the price stays between the least anybody takes and what they asked, a promise
+	     broken is found out once, they come again a year later, one at a time and each once a life
+	 10. A FUZZ: hundreds of random days of buying, selling, bidding, haggling and answering: every won
+	     and every item is accounted for
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -1013,11 +1016,457 @@ do
 	check(why[top] == "nil", "a better one than yours isn't something to sell", why[top])
 end
 
--- ── 9. a fuzz ───────────────────────────────────────────────────────────────
+-- ── 9. they bring a story ───────────────────────────────────────────────────
+print("they bring a story")
+do
+	local TALES = Folk.TALES
+	local Tales = AuctionHouse.Tales
+	-- a life each of them can come to: somebody lost, somebody saved, a Gate they said no to, a parent
+	local function lived(rank: number, class: string, opts: any?): any
+		local w = world(rank, class, opts)
+		local life = w.life
+		life.ls = { ch = 1, pages = {} }
+		life.stash = {}
+		table.insert(life.relations, { id = 9001, first = "Mirae", last = "Song", kind = "friend", bond = 91, alive = false, age = 27, rank = 3, class = class, traits = {} })
+		life.age -= 4
+		pack.memory.add(sim, life, { k = "saved", who = "Junho", what = "a bus driver who wouldn't leave the bus", where = "the Mapo Gate" })
+		life.age += 4
+		life.fo = { n = 1, list = { { n = 1, k = "let", place = "Mapo", age = life.age - 2, dead = 1, hurt = 2, who = { f = "Dongsu", l = "Baek", w = "sold umbrellas by the station" } } } }
+		for _, r in life.relations do
+			if r.kind == "mother" or r.kind == "father" then
+				r.alive, r.bond = true, 60
+			end
+		end
+		return w
+	end
+	local function has(w: any, item: any): number
+		local n = 0
+		for _, g in w.life.stash do
+			n += if g == item.g then 1 else 0
+		end
+		for _, g in w.life.wardrobe do
+			n += if g == item.g then 1 else 0
+		end
+		for _, g in w.life.gear do
+			n += if g == item.g then 1 else 0
+		end
+		return n
+	end
+	local function bring(w: any, id: string, back: string?): any
+		return city.bringTale(w.data, w.data.auction, w.player.UserId, id, NOW, back)
+	end
+	local function clean(text: any): boolean
+		return type(text) == "string" and #text >= 3 and not string.find(text, "[{}]") and not string.find(text, "  ")
+	end
+	local function shelfOf(w: any): any
+		return w.data.auction.city.shelf
+	end
+
+	-- the words: short, whole, and the special kinds the glowing cards know
+	local kindsOk, longest, words = true, "", 0
+	for _, T in TALES.LIST do
+		kindsOk = kindsOk and table.find({ "story", "turn", "family", "loss", "wonder" }, T.special) ~= nil and #T.choices == 3
+		local n = select(2, string.gsub(T.text, "%S+", ""))
+		if n > words then
+			words, longest = n, T.id
+		end
+	end
+	check(kindsOk and words <= 48, "nine stories, three answers each, none longer than a few breaths", longest .. ": " .. words .. " words")
+
+	-- what they wear exists: nobody stands there bald, or in a helmet they were never given
+	local Looks = Loader.require(shared.Hunter.Looks)
+	local odd = nil
+	local function dressed(who: any)
+		local over = who and who.look and who.look.overrides
+		if type(over) ~= "table" or over.headwear ~= "none" or over.hair == nil or over.top == nil then
+			odd = odd or tostring(who and who.name) .. " isn't dressed"
+			return
+		end
+		for field, id in over do
+			local list = Looks.listOf(field)
+			if field ~= "accessories" and (not list or not Looks.find(list, id)) then
+				odd = odd or who.name .. ": " .. field .. " = " .. tostring(id)
+			end
+		end
+		-- (and it's what is drawn: UI/RigView asks for them just so)
+		local drawn = Looks.forPerson(who.look.person, nil, who.look)
+		for _, field in { "hair", "hairDye", "face", "figure", "beard", "headwear", "extra", "top", "weapon" } do
+			if over[field] ~= nil and tostring(drawn[field]) ~= tostring(over[field]) then
+				odd = odd or string.format("%s is drawn with %s %s, not %s", who.name, field, tostring(drawn[field]), tostring(over[field]))
+			end
+		end
+		if drawn.figure == "feminine" and drawn.beard ~= "none" then
+			odd = odd or who.name .. " is drawn with somebody else's beard"
+		end
+	end
+	for _, p2 in TALES.PEOPLE do
+		dressed(city.person(nil, "f:" .. p2.id))
+	end
+	for _, p2 in pack.marketFolk.FOLK do
+		-- (whoever is always there: their face by hand, their clothes as they come)
+		local who = city.person(nil, "f:" .. p2.id)
+		who.look.overrides = table.clone(who.look.overrides)
+		who.look.overrides.top = who.look.overrides.top or Looks.forPerson(who.look.person, nil, who.look).top
+		dressed(who)
+	end
+	for i = 1, 60 do
+		local w = lived(1 + i % 6, "fighter")
+		dressed(city.person(w.life, "l:9001"))
+		dressed(city.person(w.life, "m:1"))
+		dressed(city.person(w.life, "h:1"))
+	end
+	check(odd == nil, "each of them has a face and clothes that exist", odd)
+	-- somebody you got out says who they were the way a person says it
+	local asMe = Loader.require(server.AuctionHouse.Tales).asMe
+	check(asMe("an old man who went back for his radio") == "the old man who went back for his radio" and asMe("a nurse on her day off") == "the nurse on her day off"
+		and asMe("who was under the last wall") == "the one who was under the last wall" and asMe("one of forty") == "one of forty" and asMe("the ninth one out") == "the ninth one out",
+		"\"I was the old man who went back for his radio\", never \"I was who was\"")
+
+	-- every one of them, with every answer, at every rank
+	local wrong, done, given, waits, cheaper = nil, 0, 0, 0, 0
+	local function bad(text: string)
+		wrong = wrong or text
+	end
+	for rank = 1, 6 do
+		for ti, T in TALES.LIST do
+			for ci, c in T.choices do
+				local at = T.id .. "/" .. c.id .. " at rank " .. rank
+				local w = lived(rank, Weapons.CLASSES[1 + (rank + ti + ci) % 6], { money = 5e6 })
+				w.open()
+				local L = bring(w, T.id)
+				if not L then
+					bad(at .. ": nobody came")
+					continue
+				end
+				local m = w.open()
+				local r = m.browse.tale
+				if not r or r.id ~= L.id or not r.who or type(r.who.look) ~= "table" or not clean(r.who.name) or not clean(r.who.job) or not clean(r.who.line) then
+					bad(at .. ": the page hasn't got them: " .. serde.encode("json", r and r.who or {}))
+					continue
+				end
+				if m.browse.pick and m.browse.pick.id == L.id then
+					bad(at .. ": a story is offered as the best buy of the day")
+				end
+				local V = r.tale
+				if not (clean(V.title) and clean(V.text) and clean(V.ask) and V.choices and #V.choices == 3 and clean(V.choices[ci].text)) then
+					bad(at .. ": words are missing: " .. serde.encode("json", V))
+				end
+				local least, money, price0 = city.floor(L.i), w.life.money, r.price
+				if price0 < least or r.haggle ~= nil then
+					bad(at .. ": asks under the least, or can be haggled with")
+				end
+				-- not before the answer; no strange answers
+				if w.call("buy", { id = L.id, price = price0 }).ok or w.call("haggle", { id = L.id, amount = price0 - 1 }).ok then
+					bad(at .. ": bought before the answer")
+				end
+				for _, odd in { 5, "nothing", {} } :: { any } do
+					if w.call("tell", { id = L.id, choice = odd }).ok or w.call("tell", { id = odd, choice = c.id }).ok then
+						bad(at .. ": a strange answer went in")
+					end
+				end
+				if w.life.money ~= money or #w.life.ls.pages > 0 then
+					bad(at .. ": something happened before the answer")
+				end
+				local res = w.call("tell", { id = L.id, choice = c.id })
+				local t = res.tale
+				if not (res.ok and t and clean(t.say)) then
+					bad(at .. ": no answer: " .. tostring(res.error))
+					continue
+				end
+				if w.call("tell", { id = L.id, choice = T.choices[1 + ci % 3].id }).ok then
+					bad(at .. ": answered twice")
+				end
+				done += 1
+				if c.wait then
+					waits += 1
+					local d = w.data.auction.city.tales.done[T.id]
+					if shelfOf(w)[L.id] or not d.wait or d.wait - NOW > Tales.CONFIG.wait[2] or w.life.money ~= money then
+						bad(at .. ": not today, but it's still there")
+					end
+				elseif c.gift then
+					given += 1
+					local h = w.data.auction.hist[#w.data.auction.hist]
+					if w.life.money ~= money - price0 or shelfOf(w)[L.id] or has(w, L.i) ~= 0 or #w.life.ls.pages ~= 1 or h.why ~= "gift" or h.price ~= price0 then
+						bad(at .. ": the gift went wrong")
+					end
+				else
+					local now = shelfOf(w)[L.id].p
+					if now < least or now > price0 or t.price ~= now or (c.at == 0 and now ~= least) or (c.at == 1 and now ~= price0) then
+						bad(string.format("%s: the price: %d (least %d, asked %d)", at, now, least, price0))
+					end
+					cheaper += if now < price0 then 1 else 0
+					local r2 = w.open().browse.tale
+					if not (r2 and r2.tale.said == t.say and r2.tale.mine and not r2.tale.choices and r2.price == now) then
+						bad(at .. ": the page doesn't show the answer")
+					end
+					local b = w.call("buy", { id = L.id, price = now })
+					if not b.ok or w.life.money ~= money - now or has(w, L.i) ~= 1 or shelfOf(w)[L.id] then
+						bad(at .. ": bought wrong: " .. tostring(b.error))
+					end
+					if #w.life.ls.pages ~= 1 then
+						bad(at .. ": " .. #w.life.ls.pages .. " lines in the story of this life")
+					end
+				end
+				for _, pg in w.life.ls.pages do
+					if not clean(pg.text) then
+						bad(at .. ": a line in the life's story: " .. tostring(pg.text))
+					end
+				end
+				-- plain data: it goes through a save
+				local ok = pcall(function()
+					w.data.auction = serde.decode("json", serde.encode("json", w.data.auction))
+				end)
+				if not ok or not w.open().browse then
+					bad(at .. ": it can't be saved")
+				end
+			end
+		end
+	end
+	check(wrong == nil, string.format("%d talks, every story with every answer at every rank: not bought before it, a fair price after it, one line in your life's story", done), wrong)
+	check(given == 6 and waits == 6 and cheaper >= 100, "one answer gives and takes nothing home, one waits, most make it cheaper", given .. ", " .. waits .. ", " .. cheaper)
+
+	-- A PROMISE. Sold all the same: the sell page says it before, they find out once, and hold it
+	-- against you; kept: they come again
+	local function promiseMade(id: string): (any, any)
+		local w = lived(4, "fighter", { money = 1e6 })
+		w.life.gear.weapon = Weapons.gearId("frostbite_saber", 1, false)
+		w.open()
+		local L = bring(w, id)
+		w.call("tell", { id = L.id, choice = "keep" })
+		assert(w.call("buy", { id = L.id, price = shelfOf(w)[L.id].p }).ok, "it can't be bought")
+		return w, L.i
+	end
+	for _, id in { "okja", "lost" } do
+		local w, item = promiseMade(id)
+		local kind = if item.k == "a" then "accessory" else "weapon"
+		local said = nil
+		local sell = w.open().sellables
+		for _, v in if item.k == "a" then sell.accessories else sell.weapons do
+			if v.gear == item.g then
+				said = v.promise
+			end
+		end
+		check(type(said) == "string" and #said > 1, "(" .. id .. ") the sell page says whom you promised", said)
+		-- sold, and got back before anybody knew: nothing happened
+		assert(w.call("quickSell", { item = { kind = kind, gear = item.g } }).ok, "it can't be sold")
+		local rec = w.data.auction.city.tales.done[id]
+		check(rec.broke ~= nil, "(" .. id .. ") sold: the promise is broken")
+		if item.k == "a" then
+			table.insert(w.life.wardrobe, item.g)
+		else
+			table.insert(w.life.stash, item.g)
+		end
+		w.pass(Tales.CONFIG.broke + 5)
+		table.clear(w.pushes)
+		w.ah.step()
+		check(rec.broke == nil and not rec.told, "(" .. id .. ") back with you before anybody knew: nothing is said")
+		-- sold for good
+		w.call("quickSell", { item = { kind = kind, gear = item.g } })
+		local pages, grudges = #w.life.ls.pages, #pack.memory.find(w.life, { k = "grudge" })
+		w.pass(Tales.CONFIG.broke - 60)
+		w.ah.step()
+		local early = #w.life.ls.pages
+		w.pass(120)
+		w.ah.step()
+		w.pass(4000)
+		w.ah.step()
+		w.open()
+		local toasts = 0
+		for _, p2 in w.pushes do
+			if p2.toast and string.find(p2.toast, "had promised", 1, true) then
+				toasts += 1
+			end
+		end
+		check(early == pages and #w.life.ls.pages == pages + 1 and #pack.memory.find(w.life, { k = "grudge" }) == grudges + 1 and toasts == 1, "(" .. id .. ") sold for good: found out after a while, said once, held against you", string.format("%d, %d pages, %d notices", early - pages, #w.life.ls.pages - pages, toasts))
+		w.life.age += 3
+		w.data.auction.city.tales.at = NOW
+		for _ = 1, 40 do
+			w.pass(1000)
+			w.ah.step()
+			for _, L in shelfOf(w) do
+				if L.tl and L.tl.id == id then
+					check(false, "(" .. id .. ") somebody you broke your word to comes again")
+				end
+			end
+		end
+	end
+
+	-- THEY COME AGAIN: a year later, with something at the least they'd take; no question this time
+	local again, wrongBack = 0, nil
+	for _, T in TALES.LIST do
+		for _, c in T.choices do
+			local comes = T.back and (T.back[c.id] or T.back.any) and not c.wait and not c.gift
+			local w = lived(3, "fighter", { money = 1e6 })
+			w.open()
+			local L = bring(w, T.id)
+			if not L then
+				continue
+			end
+			local res = w.call("tell", { id = L.id, choice = c.id })
+			if res.ok and not c.wait and not c.gift then
+				w.call("buy", { id = L.id, price = shelfOf(w)[L.id].p })
+			end
+			-- (every other story of this life is over: only they can come)
+			local k = w.data.auction.city
+			for _, T2 in TALES.LIST do
+				k.tales.done[T2.id] = k.tales.done[T2.id] or { t = NOW, y = w.life.age, i = "w", x = {} }
+			end
+			k.tales.at = NOW
+			w.pass(Tales.CONFIG.back[2] + 60)
+			w.ah.step()
+			local tooSoon = false
+			for _, X in shelfOf(w) do
+				tooSoon = tooSoon or (X.tl ~= nil and X.tl.id == T.id and X.tl.back == true)
+			end
+			w.life.age += 1
+			k.tales.at = NOW
+			table.clear(w.pushes)
+			w.pass(200) -- (the house isn't open: you're told)
+			w.ah.step()
+			local B = nil
+			for _, X in shelfOf(w) do
+				if X.tl and X.tl.id == T.id and X.tl.back then
+					B = X
+				end
+			end
+			if tooSoon then
+				wrongBack = wrongBack or T.id .. "/" .. c.id .. ": the same year"
+			end
+			if (B ~= nil) ~= (comes ~= nil and comes ~= false) and not c.wait then
+				wrongBack = wrongBack or T.id .. "/" .. c.id .. ": " .. (if B then "came, and had nothing to say" else "never came")
+			end
+			if B and not c.wait then
+				again += 1
+				local told = 0
+				for _, p2 in w.pushes do
+					told += if p2.toast then 1 else 0
+				end
+				local r = w.open().browse.tale
+				if B.p ~= city.floor(B.i) or not r or not clean(r.tale.text) or r.tale.choices or r.tale.ask or told ~= 1 then
+					wrongBack = wrongBack or string.format("%s/%s: the visit is wrong (%d notices): %s", T.id, c.id, told, serde.encode("json", r and r.tale or {}))
+				end
+				if not w.call("buy", { id = B.id, price = B.p }).ok then
+					wrongBack = wrongBack or T.id .. "/" .. c.id .. ": it can't be bought"
+				end
+				-- and that was that
+				w.life.age += 2
+				k.tales.at = NOW
+				w.pass(9000)
+				w.ah.step()
+				for _, X in shelfOf(w) do
+					if X.tl and X.tl.id == T.id then
+						wrongBack = wrongBack or T.id .. "/" .. c.id .. ": a third time"
+					end
+				end
+			end
+		end
+	end
+	check(wrongBack == nil and again >= 20, again .. " of them came again a year later, once, because of what you said", wrongBack)
+
+	-- A DAY WITH THE HOUSE: one at a time, an hour or so apart, each once; a stranger just waits there,
+	-- somebody out of your own life asks for you
+	local most, came, notices, twice, ownFirst = 0, 0, 0, nil, 0
+	for run = 1, 12 do
+		local w = lived(1 + run % 6, Weapons.CLASSES[1 + run % 6], { money = 5e5 })
+		local toldOf: { [string]: boolean } = {}
+		local seen: { [string]: { string } } = {}
+		w.open()
+		local first = nil
+		for _ = 1, 8 * 60 do
+			w.pass(60)
+			w.ah.step()
+			local up = 0
+			for id, L in shelfOf(w) do
+				if L.tl then
+					up += 1
+					if not first then
+						first = L.tl.id
+					end
+					-- (never talked to: they try once more, and that's all)
+					local list = seen[L.tl.id] or {}
+					seen[L.tl.id] = list
+					if not table.find(list, id) then
+						table.insert(list, id)
+						came += 1
+						if #list > 2 then
+							twice = twice or L.tl.id
+						end
+					end
+				end
+			end
+			most = math.max(most, up)
+		end
+		ownFirst += if first and table.find({ "lost", "saved", "left", "kin" }, first) then 1 else 0
+		for _, p2 in w.pushes do
+			if p2.toast and string.find(p2.toast, "asked for you", 1, true) then
+				notices += 1
+				check(not toldOf[p2.toast], "the same notice twice", p2.toast)
+				toldOf[p2.toast] = true
+			elseif p2.toast and string.find(p2.toast, "at the Auction House", 1, true) then
+				check(false, "a notice for a stranger", p2.toast)
+			end
+		end
+	end
+	check(most == 1 and came >= 12 * 2 and came <= 12 * 8 and twice == nil, string.format("eight hours: %.1f stories a player, never two at once, nobody more than twice", came / 12), twice or most .. ", " .. came)
+	check(ownFirst >= 6 and notices <= 12 * 4, "somebody out of your own life comes first, mostly, and is the only one you get a notice for", ownFirst .. " of 12, " .. notices .. " notices")
+
+	-- nobody comes to a child, nor with a story to a life that has none of it
+	local kid = world(0, nil, { money = 100 })
+	kid.life.age = 12
+	kid.open()
+	for _ = 1, 200 do
+		kid.pass(120)
+		kid.ah.step()
+	end
+	local any = false
+	for _, L in shelfOf(kid) do
+		any = any or L.tl ~= nil
+	end
+	check(not any, "nobody tells it to a child")
+	local plain = world(3, "mage", { money = 1000 })
+	plain.life.relations = {}
+	plain.open()
+	check(not bring(plain, "lost") and not bring(plain, "saved") and not bring(plain, "left") and not bring(plain, "kin") and bring(plain, "okja") ~= false, "nobody lost, nobody saved: only the strangers come")
+	-- a rank up or another class while they're here: they came for you, and stay
+	local L0 = bring(plain, "okja")
+	plain.open()
+	plain.life.form = "hunter_b"
+	plain.life.flags.class_mage, plain.life.flags.class_tanker = nil, true
+	plain.open()
+	check(shelfOf(plain)[L0.id] ~= nil, "a rank or a class later, they still wait for you")
+	-- another life: their own stories, from the start
+	local data = plain.data
+	local nextLife = sim:newLife({ seed = 4242, difficulty = "normal" })
+	nextLife.age, nextLife.form, nextLife.pending, nextLife.queue = 30, "hunter_c", nil, {}
+	nextLife.flags.class_mage = true
+	data.auction.city.tales.done.okja = { c = "keep", t = NOW, y = 24, i = "w", keep = true, g = "x", x = {} }
+	data.life = nextLife
+	plain.life = nextLife
+	plain.open()
+	check(next(data.auction.city.tales.done) == nil and shelfOf(plain)[L0.id] == nil, "another life hears them from the start")
+	-- a save somebody broke
+	for i, odd in { "x", { done = 5 }, { done = { okja = 5, nobody = {}, dalho = { c = 7, back = "soon", x = 9, keep = 4 } }, at = "now", life = 5 }, { life = tostring(nextLife.id), at = 0 / 0, done = { okja = { broke = "x", back = {} } } } } :: { any } do
+		data.auction.city.tales = odd
+		data.auction.city.shelf["N" .. (90000 + i)] = { i = { k = "c", q = 5 }, w = "f:okja", ln = 1, m = "f", p = 5, st = 5, e = NOW + 5000, c = NOW, k = 0, q = "tale", tl = ({ "x", { id = "nobody" }, {}, 5 })[i] }
+		data.auction.city = table.clone(data.auction.city)
+		local ok, err = pcall(function()
+			plain.open()
+			plain.pass(30000)
+			plain.ah.step()
+			plain.open()
+		end)
+		if not ok or shelfOf(plain)["N" .. (90000 + i)] then
+			check(false, "a broken save (" .. i .. ")", err)
+		end
+	end
+	check(true, "a broken save: the story is dropped, and the shelf lives")
+end
+
+-- ── 10. a fuzz ───────────────────────────────────────────────────────────────
 print("hundreds of random days")
 do
 	local broken = nil
-	local deals, sales = 0, 0
+	local deals, sales, tells = 0, 0, 0
 	for run = 1, 24 do
 		local w = world(1 + run % 6, Weapons.CLASSES[1 + run % 6], { money = rint(50, 40000) })
 		local gained = {} -- (what must be owned: codes)
@@ -1054,7 +1503,10 @@ do
 			local rows = w.open({ page = rint(1, 2) }).browse.rows
 			local r = rows[rint(1, math.max(1, #rows))]
 			local x = rnd()
-			if r and x < 0.35 and r.mode == "fixed" then
+			if r and r.tale and r.tale.choices and rnd() < 0.7 then
+				w.call("tell", { id = r.id, choice = r.tale.choices[rint(1, 3)].id })
+				tells += 1
+			elseif r and x < 0.35 and r.mode == "fixed" then
 				local res = w.call("buy", { id = r.id, price = r.price })
 				deals += if res.ok then 1 else 0
 			elseif r and x < 0.7 and r.mode == "auction" and not r.mine then
@@ -1103,6 +1555,8 @@ do
 			elseif h.why == "sold" then
 				paid -= h.money
 				came -= 1
+			elseif h.why == "gift" then
+				paid += h.price
 			end
 		end
 		if #w.data.auction.hist < AuctionHouse.CONFIG.historyKeep then
@@ -1115,7 +1569,83 @@ do
 		end
 		local _ = gained
 	end
-	check(broken == nil, deals .. " deals and " .. sales .. " sales over 24 players: every won and every thing is accounted for", broken)
+	check(broken == nil, deals .. " deals, " .. sales .. " sales and " .. tells .. " talks over 24 players: every won and every thing is accounted for", broken)
+	-- a life that ends in the middle of it: what it had on bids and what was up with the city goes on,
+	-- and comes to the next life
+	local lost, onBids, upThen, wonThen, soldThen = nil, 0, 0, 0, 0
+	for run = 1, 24 do
+		local w = world(2 + run % 5, Weapons.CLASSES[1 + run % 6], { money = rint(6000, 60000) })
+		for _, r in w.all() do
+			if r.mode == "auction" and not r.mine and rnd() < 0.6 then
+				-- (some just the least, some more than anybody else would give)
+				w.call("bid", { id = r.id, amount = if rnd() < 0.5 then math.max(r.minBid, math.floor(math.min(w.life.money / 3, r.minBid * 4))) else r.minBid })
+			elseif r.mode == "fixed" and r.kind == "weapon" and r.price < w.life.money / 4 and rnd() < 0.5 then
+				w.call("buy", { id = r.id, price = r.price })
+			end
+		end
+		for _ = 1, 2 do
+			if #w.life.stash > 0 then
+				w.call("citySale", { item = { kind = "weapon", gear = w.life.stash[1] } })
+			end
+		end
+		local function have(): (number, number)
+			local life = w.data.life
+			local m, n = w.data.marketWallet or 0, 0
+			if life.alive then
+				m += life.money
+				n += #life.stash + #(life.wardrobe or {}) + (if life.gear and life.gear.weapon then 1 else 0)
+			end
+			for _, e in w.data.auction.locker do
+				n += if e.item.k == "w" or e.item.k == "a" then 1 else 0
+			end
+			for _, L in w.data.auction.city.shelf do
+				m += L.mine or 0
+			end
+			for _ in w.data.auction.city.sales do
+				n += 1
+			end
+			return m, n
+		end
+		w.data.life.alive = false -- (what was in its pocket and its bag goes with it, as everywhere)
+		local m0, n0 = have()
+		onBids += if m0 > 0 then 1 else 0
+		upThen += if n0 > 0 then 1 else 0
+		local before = #w.data.auction.hist
+		w.pass(rint(20, 5000))
+		w.ah.step()
+		w.open()
+		if run % 2 == 0 then
+			w.data.auction = serde.decode("json", serde.encode("json", w.data.auction))
+		end
+		local nextLife = sim:newLife({ seed = 5000 + run, difficulty = "normal" })
+		nextLife.pending, nextLife.queue = nil, {}
+		nextLife.money, nextLife.stash, nextLife.gear, nextLife.wardrobe = 250, {}, {}, {}
+		w.data.life = nextLife
+		w.ah.step()
+		w.open()
+		w.pass(86400 * 2)
+		w.ah.step()
+		w.open()
+		local want, things = m0 + 250, n0
+		for i, h in w.data.auction.hist do
+			if i > before then
+				if h.why == "won" or h.why == "bought" then
+					want -= h.price
+					things += if h.item.k == "w" or h.item.k == "a" then 1 else 0
+					wonThen += 1
+				elseif h.why == "sold" then
+					want += h.money
+					things -= 1
+					soldThen += 1
+				end
+			end
+		end
+		local m1, n1 = have()
+		if m1 ~= want or n1 ~= things or next(w.data.auction.city.sales) ~= nil then
+			lost = lost or string.format("run %d: %d million won and %d things, it should be %d and %d", run, m1, n1, want, things)
+		end
+	end
+	check(lost == nil and onBids >= 12 and upThen >= 8 and wonThen >= 3 and soldThen >= 3, string.format("a life ends with money on bids (%d times) and things up (%d): %d won and %d sold after it, and all of it comes to the next life", onBids, upThen, wonThen, soldThen), lost)
 	-- a save somebody broke
 	local w = world(2, "mage")
 	w.open()
