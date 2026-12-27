@@ -900,25 +900,27 @@ function Watch.city(R: any, o: any): any
 	-- (for a film: somebody who stands about where the next Gate opens, in the busiest place there is)
 	local filmSite = nil
 	if o.film then
-		local bd = math.huge
-		for _, id in { "market", "downtown" } do
-			local list = Map.waypointsIn(id)
-			for _, q in Map.sites do
-				for _, w in list do
-					local d = flat(q.pos - w).Magnitude
-					if d < bd then
-						filmSite, bd = q, d
-					end
+		local most = -1
+		for _, q in Map.sites do
+			local n = 0
+			for _, w in Map.waypoints do
+				local d = flat(q.pos - w).Magnitude
+				if d < 75 and Map.lineOpen(w, q.pos, 1) then
+					n += if d > 18 and d < 50 then 3 else 1
 				end
+			end
+			if n > most then
+				filmSite, most = q, n
 			end
 		end
 		local best, bw = filmSite.pos, math.huge
 		for _, w in Map.waypoints do
-			local d = math.abs(flat(w - filmSite.pos).Magnitude - 40)
+			local d = math.abs(flat(w - filmSite.pos).Magnitude - 38)
 			if d < bw and Map.lineOpen(w, filmSite.pos, 1) then
 				best, bw = w, d
 			end
 		end
+		print(string.format("film at %.0f, %.0f: %d points of the streets about it", filmSite.pos.X, filmSite.pos.Z, most))
 		stops = { best }
 	end
 	local people = {}
@@ -931,6 +933,7 @@ function Watch.city(R: any, o: any): any
 	local heard = ear(R)
 	local words: { string } = {}
 	local at, at2 = stops[1], nil
+	root.CFrame = CF.new(at + V3.new(0, 3, 0))
 	local seconds = o.seconds or 600
 	local real0 = os.clock()
 	while spent < seconds do

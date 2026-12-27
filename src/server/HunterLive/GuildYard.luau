@@ -117,9 +117,22 @@ function GuildYard.new(L: any): any
 		end
 		local g = ground(id, at)
 		local a, b = can[1], can[2]
+		if not b then
+			-- (alone: it goes up to the one who only keeps the door, or stands there with a cup)
+			for _, c in list do
+				local p, root = c.plan, c.model.PrimaryPart
+				if c ~= a and p and p.kind == "yard" and p.phase == "do" and not c.called and root and now - (p.till - p.for_) > 6 and flat(root.CFrame.Position, at) < 40 then
+					b = c
+					break
+				end
+			end
+		end
 		if a and b and chance(0.62) then
 			local q = pick(g.two, list, 6)
 			if q then
+				if b.plan then
+					X.drop(b)
+				end
 				-- (by day they spar more than they talk)
 				local spar = chance(if hour >= 6 and hour < 20 then 0.7 else 0.25)
 				local secs = if spar then rng:NextNumber(24, 40) else rng:NextNumber(20, 40)
