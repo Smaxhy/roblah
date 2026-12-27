@@ -2546,7 +2546,7 @@ function SidePanel:drawYou(body: Instance)
 		end
 		if #sins > 0 or talent.resonance then
 			Kit.text({
-				Text = (if #sins > 0 then Format.color("SINS ", C.faint) .. table.concat(sins, " ") else "") .. (if talent.resonance then " · " .. Format.color("RESONANCE", tcolor) else ""),
+				Text = (if #sins > 0 then Format.color(if Theme.isHunter() then "CLASS " else "SINS ", C.faint) .. table.concat(sins, " ") else "") .. (if talent.resonance then " · " .. Format.color("RESONANCE", tcolor) else ""),
 				FontFace = F.displayMed,
 				TextSize = 12,
 				LayoutOrder = 3,

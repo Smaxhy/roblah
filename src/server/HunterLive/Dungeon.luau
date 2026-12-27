@@ -589,7 +589,6 @@ function Dungeon.install(L: any)
 	-- first of the party who came in), "{ally2}", "{boss}" (the boss's name) or "{you}" (the
 	-- Hunter's first name). The lines go to everyone inside (fx "story"), one after another.
 	-- (the game's story Gates and its practice Gates, in one table)
-	local Dream = (S.Content and S.Content.dream) or {} -- (Games/BitLeveling/Dream: the Gate a child dreams)
 	local storyDefs = {}
 	for _, src in { (S.Content and S.Content.storyDungeons) or {}, (S.Content and S.Content.practiceGates) or {} } do
 		for id, def in src do
@@ -903,7 +902,7 @@ function Dungeon.install(L: any)
 	D.alliesUp = alliesUp
 	-- (the long game counts it for everyone still in the raid: Progress.count)
 	local function countAll(inst: any, key: string, n: number?)
-		if not L.progCount or inst.dream then
+		if not L.progCount then
 			return
 		end
 		for player, st in inst.players do
@@ -999,7 +998,7 @@ function Dungeon.install(L: any)
 	-- what this Gate's difficulty makes of a boss (Scaling.EASE): nothing on Extreme, and a class trial,
 	-- a drill and a life's first Gate keep numbers of their own
 	function D.easeOf(inst: any): any
-		if inst.storyDef or inst.maiden or inst.practice or inst.dream or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
+		if inst.storyDef or inst.maiden or inst.practice or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
 			return nil
 		end
 		local list = S.pack and S.pack.difficulties or sim.pack.difficulties
@@ -1108,7 +1107,6 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth
 		end
         m.dungeon = inst.id
-        m.dream = inst.dream -- (nothing for it, even if it falls as the Hunter wakes)
         room.formation=room.formation or setmetatable({},{__mode="k"})
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
@@ -1629,7 +1627,7 @@ function Dungeon.install(L: any)
 			m.def.dmg*=math.clamp(own.dmg/Monsters.RANK_DMG[own.rank],1.1,1.4)*Monsters.RANK_DMG[inst.rank]/own.dmg
 		end
 		local drill=type(inst.story)=="string" and string.sub(inst.story,1,9)=="practice_"
-		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice*(if inst.dream then Dream.BOSS else 1) else Scaling.BOSS.story)*hpScale
+		local hp=m.hum.MaxHealth*BOSS_HP[inst.rank]*(if inst.raid then 1 elseif drill then Scaling.BOSS.practice else Scaling.BOSS.story)*hpScale
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		if D.cunningOf(inst) then -- (Extreme: it kills by what it does, server/HunterLive/BossCunning)
@@ -2333,7 +2331,7 @@ function Dungeon.install(L: any)
 	D.Cunning = require(script.Parent:WaitForChild("BossCunning"))
 	function D.cunningOf(inst: any): boolean
 		return inst.foe ~= nil and inst.foe.cunning == true and inst.raid ~= nil and inst.raid ~= false
-			and not (inst.maiden or inst.practice or inst.dream or inst.storyDef)
+			and not (inst.maiden or inst.practice or inst.storyDef)
 	end
 	function D.playerRoot(p: any): BasePart?
 		local ch = p and p.Character
@@ -2903,7 +2901,7 @@ function Dungeon.install(L: any)
 	end
 
 	local function rewardCrystals(inst: any, at: Vector3, n: number, floorY: number)
-		if L.dropCrystal and not inst.dream then
+		if L.dropCrystal then
 			n=if n>=4 then 2 else 1
             for i = 1, n do
 				local ang = i / n * math.pi * 2
@@ -4021,9 +4019,6 @@ function Dungeon.install(L: any)
 	end
 	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
-		if inst.dream then
-			return
-		end
 		local model = Instance.new("Model")
 		model.Name = if big then "BossChest" else "Chest"
 		local s = if big then 1.6 else 1
@@ -4475,14 +4470,11 @@ function Dungeon.install(L: any)
 			countAll(inst, "redClears", 1)
 		end
 		-- (the live city's long game: XP for a Gate cleared, pulled out of or lost)
-		if L.onFinish and not inst.dream then
+		if L.onFinish then
 			pcall(L.onFinish, inst, outcome)
 		end
 		local hostLife = inst.hostLife
 		local b = hostLife and hostLife.battle
-		if inst.dream and hostLife.gear and b then
-			hostLife.gear.weapon = b.dreamWas -- (awake: what was in their hands is gone)
-		end
 		if b then
 			local lives = {}
 			local alone = true
@@ -4525,7 +4517,7 @@ function Dungeon.install(L: any)
 							f.shareWord = string.format("You held out. Living through it pays %d%% of what both of them dead would have.", math.floor(inst.forest.share * 100 + 0.5))
 						end
 					end
-                    if st ~= "down" and life.alive and not inst.dream then
+                    if st ~= "down" and life.alive then
 						life.stats[sim.vital] = math.max(1, math.floor(max * math.max(ratio, if st == "down" then 0.05 else 0.02)))
 					end
 				end
@@ -4584,8 +4576,8 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		inst.closeAt = os.clock() + (if inst.dream then Dream.wake elseif outcome == "won" then EXIT_AFTER else 6)
-		if outcome == "won" and not inst.dream then
+		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER else 6)
+		if outcome == "won" then
 			pcall(exitGate, inst)
 		end
 		if inst.storyDef then
@@ -4608,7 +4600,7 @@ function Dungeon.install(L: any)
 	-- counted before they are moved, and said once they stand outside. how: only where the Gate's own
 	-- state doesn't say it (carried out while the others fight on)
 	local function gotCard(inst: any, player: Player, how: string?): any
-		if not inst or not L.haul or inst.dream then
+		if not inst or not L.haul then
 			return nil
 		end
 		local life = lifeOfPlayer(player)
@@ -5075,18 +5067,9 @@ function Dungeon.install(L: any)
 		end
 		b.physical = true
 		b.checkpoint = nil
-		-- (a power each, for whoever comes in: server/HunterLive/GatePowers. A Red Gate, a trial, a
-		-- drill and a dream are their own)
-		inst.powers = L.powers ~= nil and raid and kind ~= "red" and not (b.practice or b.dream or inst.practice) and not (story and story.trial)
-		-- (a child's dream of being a Hunter: that class's first weapon in hand; nothing in it is kept)
-		if b.dream then
-			inst.dream = true
-			local id = HW.weapons().gearId(Dream.WEAPONS[b.dream], 1, false)
-			life.gear = life.gear or {}
-			if life.gear.weapon ~= id then
-				b.dreamWas, life.gear.weapon = life.gear.weapon, id
-			end
-		end
+		-- (a power each, for whoever comes in: server/HunterLive/GatePowers. A Red Gate, a trial and a
+		-- drill are their own)
+		inst.powers = L.powers ~= nil and raid and kind ~= "red" and not (b.practice or inst.practice) and not (story and story.trial)
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
 		if spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
@@ -5418,6 +5401,10 @@ function Dungeon.install(L: any)
 		if not session.openingFinished then return false end
 		local life = L.lifeOf(session)
 		if not life or not life.alive then
+			return false
+		end
+		-- (no child walks into a Gate, whatever card or friend asks: everything of a Hunter's starts at 12)
+		if (tonumber(life.age) or 0) < 12 then
 			return false
 		end
 		-- (a life with a seat in a Red Gate: back into that forest, or nowhere yet)
@@ -6340,7 +6327,7 @@ function Dungeon.install(L: any)
 					local p = root.Position
 					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
                     local chance = if m.boss then 1 elseif m.mid then .55 elseif m.elite then .28 else .075
-                    if L.dropCrystal and not inst.dream and not m.summoned and math.random()<chance then
+                    if L.dropCrystal and not m.summoned and math.random()<chance then
                         L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil)
                     end
 				end

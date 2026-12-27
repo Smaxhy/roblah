@@ -527,9 +527,6 @@ function HunterLive.install(S)
 	-- class's (and the school's) skills the life has learned. The server decides every hit.
 	local Abilities = require(hunter:WaitForChild("Abilities"))
 	local function classOf(life: any): string?
-		if life and life.battle and life.battle.dream then
-			return life.battle.dream -- (a child dreaming of being a Hunter: BitLeveling/Dream)
-		end
 		for _, id in Abilities.CLASSES do
 			if life and life.flags["class_" .. id] then
 				return id
@@ -698,7 +695,6 @@ function HunterLive.install(S)
   end
   set["@age"..age]=true
   set["@grow"]=grown<99 and came>1
-  if life and life.battle and life.battle.dream then set["@levelGate"],set["@grow"]=nil,false end -- (in a dream every slot is open)
   for _,n in {1,3,5,8,12,16} do set["@level"..n],set["@reached"..n]=level>=n and (grown>=n or n>came),level>=n end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
@@ -2831,7 +2827,7 @@ function HunterLive.install(S)
 			end
 			-- (inside a Gate the Gate itself goes on the record, once: only its boss and its elites
 			-- each get a line of their own, or a long raid would push out everything else the life did)
-			if not (life.battle and life.battle.dream) and (not m.dungeon or m.boss or m.mid or m.elite) then
+			if not m.dungeon or m.boss or m.mid or m.elite then
 				HW.addHistory(life, { kind = "break", rank = m.rank, role = "fought", won = true, live = true, alive = true })
 			end
 			if Prog then
@@ -3633,10 +3629,6 @@ function HunterLive.install(S)
 			ab = table.clone(ab)
 			ab.mana, ab.mult = 0, (ab.mult or 0) * taste.more
 			ab.raw = ab.raw and ab.raw * taste.more -- (what a hit is reckoned from, where the move has it)
-		end
-		if life.battle and life.battle.dream then
-			ab = table.clone(ab)
-			ab.mana, ab.cd = 0, ab.cd * Content.dream.COOL
 		end
 		-- (a full bar always casts it, however dear: nothing asks more than most of a bar)
 		if ab.mana > mana.max * Abilities.MANA.bar then

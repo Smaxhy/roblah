@@ -9,4 +9,5 @@ of the game file. Run them from the repository's root with `lune run tools/bench
 - `exam_sheet.luau OUTDIR kind rank [t,t,...]`: Rank Day's hall at chosen moments; `exam_reach.luau`: where the palm lands.
 - `hold_sheet`, `hold_show`, `actor_sheet`, `npc_sheet`: weapons in the hand, for players, actors and city people.
 - `plain_moves.luau`: which moves still have no behaviour of their own.
+- `who_gives_a_rank.luau`: every card that can give a rank, a licence or a fight, and the youngest age it comes at.
 - `hits`, `rank_d`, `best_a`, `worth`, `ab`: what a move or a class does on the live server's rules, one line each.

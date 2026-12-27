@@ -20,7 +20,6 @@ local Matters = {}
 
 Matters.list = {
 	story = {
-		"kid_dream", -- what you dream of being, at six
 		"^ls_promise_%d$", -- the promise that the whole life hangs off
 		"^ls_night_%l+_%l+$", -- the long night
 		"ls_last",

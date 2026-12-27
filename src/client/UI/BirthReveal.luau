@@ -320,7 +320,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	end
 	-- the sins this life was dealt
 	if life.affinities and #life.affinities > 0 then
-		local row = reelRow(6, if hunter then "CLASS LEANINGS" else "SINS")
+		local row = reelRow(6, if hunter then "YOUR CLASS" else "SINS")
 		local parts, pool = {}, {}
 		for _, a in life.affinities do
 			table.insert(parts, Format.color(string.upper(Format.escape(a.name)), Theme.rgb(a.color)))
@@ -328,7 +328,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		for _, a in (ctx.info and ctx.info.affinities) or {} do
 			table.insert(pool, string.upper(a.name))
 		end
-		spin(row, pool, table.concat(parts, if hunter then " · " else "  ·  "), C.text, "resonance", if talent and talent.resonance and not hunter then "Your talent answers to one of them." else nil)
+		spin(row, pool, table.concat(parts, if hunter then " · " else "  ·  "), C.text, "resonance", if hunter then "On Rank Day, at 12." elseif talent and talent.resonance then "Your talent answers to one of them." else nil)
 	end
 
 	-- (a life of its own: life.reveal, Games/BitLeveling/Variety.luau) how this life begins,

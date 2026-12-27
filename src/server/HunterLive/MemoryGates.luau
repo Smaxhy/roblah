@@ -65,7 +65,7 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 		end
 	end
 	local function plain(inst: any): boolean
-		return inst.raid and not inst.practice and not inst.storyDef and not inst.dream and not inst.forest and not inst.maiden and not inst.story
+		return inst.raid and not inst.practice and not inst.storyDef and not inst.forest and not inst.maiden and not inst.story
 	end
 	local function has(inst: any, id: string): (any, any)
 		for player, st in inst.players do
@@ -257,7 +257,7 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 	function X.enters(inst: any, player: any)
 		local R = rules()
 		local id, life = trade(player)
-		if not R or not life or inst.dream then
+		if not R or not life then
 			return
 		end
 		if id == "assoc_staff" then
@@ -303,7 +303,7 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 	local down = D.onDown
 	D.onDown = function(player: any): boolean
 		local inst = D.of(player)
-		if inst and not inst.done and not inst.memUp and not inst.storyDef and not inst.dream and inst.players[player] == "in" and rules() then
+		if inst and not inst.done and not inst.memUp and not inst.storyDef and inst.players[player] == "in" and rules() then
 			local mine, life = trade(player)
 			local by = if mine == "paramedic" then player else nil
 			if not by then
@@ -547,7 +547,7 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 
 	function X.waits(inst: any, at: Vector3, floorY: number)
 		local R = rules()
-		if not R or inst.dream or inst.memOver then
+		if not R or inst.memOver then
 			return
 		end
 		inst.memOver = true

@@ -1329,10 +1329,11 @@ function Server.start()
 			lifeOpts.last, lifeOpts.bonusTraits = Surnames.forLife(data)
 		end
 		local life, report = sim:newLife(lifeOpts)
-		if type(payload.hunterClass) == "string" then
-			for _, class in ((Content.hunterWorld and Content.hunterWorld.awakening and Content.hunterWorld.awakening.classes) or {}) do
-				if class.id == payload.hunterClass then life.chosenClass = class.id break end
-			end
+		-- (BitLeveling) the class picked in the creator, by name: Rank Day gives this one (HunterWorld.pickedClass)
+		if Content.hunterWorld then
+			life.chosenClass = if type(payload.hunterClass) == "string" then payload.hunterClass else nil
+			life.chosenClass = Engine.HunterWorld.pickedClass(sim, life)
+			life.affinities = if life.chosenClass then { life.chosenClass } else {}
 		end
         if payload.raidPath=="Vanguard" or payload.raidPath=="Scout" or payload.raidPath=="Arcanist" then
             life.flags.raidPath=payload.raidPath
@@ -2250,6 +2251,16 @@ end
 
 	-- a save opened, let go before a move to another server, and opened again if the move fails
 	-- (server/SaveMoves)
+	-- (a save left inside the dream Gate six-year-olds used to walk: awake, with their own things)
+	function S.wakeDream(data: any)
+		local life = data.life
+		if life and life.battle and life.battle.dream then
+			if life.gear then
+				life.gear.weapon = life.battle.dreamWas
+			end
+			life.battle = nil
+		end
+	end
 	local openProfile = require(script.SaveMoves).install(S, {
 		store = store,
 		opened = function(player: Player, data: any)
@@ -2257,6 +2268,7 @@ end
 			if data.life and data.life.v ~= Engine.Sim.LIFE_VERSION then
 				data.life = nil
 			end
+			S.wakeDream(data)
 			-- a crew run doesn't survive the server it was on
 			if data.life and data.life.run and data.life.run.crew then
 				data.life.run = nil

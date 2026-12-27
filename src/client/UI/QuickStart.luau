@@ -1084,6 +1084,10 @@ function QuickStart.new(ctx, parent: Instance)
 		return order
 	end
 
+	-- (BitLeveling) the class picked on the Class step; false: a pick taken back; nil: that step wasn't opened,
+	-- and the last pick stands
+	local classPick: any = nil
+
 	local function fillSins()
 		local affinities = (ctx.info and ctx.info.affinities) or {}
 		local st = ctx.state.talent
@@ -1115,6 +1119,19 @@ function QuickStart.new(ctx, parent: Instance)
 			-- (Hunter style) the classes as cards: their mark, their role, their main stat, a line
 			-- about them
 			local hunter = Theme.isHunter()
+			if hunter then
+				-- (what a pick is worth: this class, for sure)
+				Kit.text({
+					Name = "PickWords",
+					Text = "You wake up as this class on Rank Day, at 12. Pick none and Rank Day decides.",
+					FontFace = F.serif,
+					TextSize = 13,
+					TextColor3 = C.sub,
+					LayoutOrder = order,
+					Parent = options,
+				})
+				order += 1
+			end
 			-- (two by two on a phone too: what the picked one is stands under them, in sight)
 			local cell = if hunter then UDim2.new(1 / 2, -4, 0, 70) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
 			local g = grid(order, cell)
@@ -1255,6 +1272,7 @@ function QuickStart.new(ctx, parent: Instance)
 							table.insert(picked, a.id)
 							sfx("resonance")
 						end
+						classPick = picked[1] or false
 						pulse(scale)
 						paint()
 						ctx.actions.setAffinities(table.clone(picked), function()
@@ -1539,7 +1557,12 @@ function QuickStart.new(ctx, parent: Instance)
 			openStep(missing)
 			return
 		end
-		local choices = { traits = {}, style = nil, alloc = nil, era = eraPick }
+		local choices: any = { traits = {}, style = nil, alloc = nil, era = eraPick }
+		-- (BitLeveling) the class picked: the one Rank Day gives
+		if Theme.isHunter() then
+			local last = ctx.state.talent and ctx.state.talent.affinities
+			choices.hunterClass = if classPick ~= nil then (classPick or nil) else (last and last[1])
+		end
 		if not (ctx.info and ctx.info.rollEra) and eraPick == nil then
 			for _, e in (ctx.info and ctx.info.eras) or {} do
 				if e.default then
