@@ -924,6 +924,20 @@ function MonsterKit.expect(ids: { string })
 		MonsterKit.arm(MonsterKit.forBoss(id))
 	end
 end
+-- how many of them would be seen whole now, of how many (all of them where no mesh can be made)
+function MonsterKit.ready(ids: { string }): (number, number)
+	local done, all = 0, 0
+	for _, one in ids do
+		local id = MonsterKit.forBoss(one)
+		if id then
+			all += 1
+			if off or ready[id] then
+				done += 1
+			end
+		end
+	end
+	return done, all
+end
 
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
 -- what can't be dressed yet (the pack, or some of its own parts, still coming down) is tried again,

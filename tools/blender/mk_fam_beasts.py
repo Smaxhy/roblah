@@ -134,9 +134,15 @@ def _(k):
 @design("frost_wolf")
 def _(k):
     m = new(k, hair=(236, 244, 252), skin2=(240, 246, 252), ice=(150, 212, 248), claw=(150, 190, 220))
-    wolf(m, 1.25, hs=0.64, L=3.0, leg=1.75, neck=(0.85, 0.60), back=None, head=dict(muzzle=1.15, ears="wolf", eark=0.85))
-    crystals_(m, "ice", 6, 0.95, 0.22)
-    beard_ice(m, 0.45)
+    wolf(m, 1.25, hs=0.70, L=2.9, W_=1.25, H=1.5, leg=1.45, legw=0.44, neck=(0.45, 0.80), hump=0.30, back=None, head=dict(muzzle=1.15, ears="back", eark=0.8))
+    # it carries its own winter: a crest of ice from neck to hip, a goat's horns, fangs that reach its chest
+    crystals_(m, "ice", 8, 1.55, 0.30, x=16, z0=-0.95, z1=1.05)
+    c, r = m.F["headc"], m.F["headr"]
+    g = horn("ice", [c + A((0.34, 0.55, -0.05)) * r, c + A((0.62, 1.35, 0.35)) * r, c + A((0.95, 1.75, 1.25)) * r, c + A((1.15, 1.35, 2.05)) * r], 0.24 * r, 0.03, n=6, mid=2, rings=0.1)
+    m.add("Head", g + g.mirror())
+    p = m.F["muzzle"] if "muzzle" in m.F else m.F["face"]
+    f = horn("ice", [p + A((0.17, -0.02, 0.22)), p + A((0.20, -0.48, 0.10)), p + A((0.17, -0.92, 0.24))], 0.10, 0.01, n=5, mid=1)
+    m.add("Head", f + f.mirror())
     frostlegs(m)
     return m
 
