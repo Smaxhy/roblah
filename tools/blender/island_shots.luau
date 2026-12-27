@@ -91,13 +91,16 @@ end
 local function r2(x)
 	return math.floor(x * 1000 + 0.5) / 1000
 end
+local GHOSTS = process.env.GHOSTS ~= nil
 local function dump(root)
 	local parts, lights, signs = {}, {}, {}
 	local parents, nextId = {}, 0
 	for _, p in root:GetDescendants() do
 		if p:IsA("BasePart") then
 			local role = p:GetAttribute("WorldRole")
-			if p.Transparency < 0.97 then
+			-- (GHOSTS=1: a prop's unseen stand-in too, marked -1: whoever draws the kit's meshes shows it near by)
+			local ghost = GHOSTS and role ~= nil and p.Transparency >= 0.97 and p:GetAttribute("WorldAlpha") ~= nil
+			if p.Transparency < 0.97 or ghost then
 				if parents[p.Parent] == nil then
 					nextId += 1
 					parents[p.Parent] = nextId
@@ -109,7 +112,7 @@ local function dump(root)
 				table.insert(parts, {
 					p.Name, { r2(p.Size.X), r2(p.Size.Y), r2(p.Size.Z) }, c,
 					{ math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5) },
-					p.Material.Name, shapeOf(p), r2(p.Transparency), parents[p.Parent], role or 0, p:GetAttribute("WorldTurn") or 0,
+					p.Material.Name, shapeOf(p), if ghost then -1 else r2(p.Transparency), parents[p.Parent], role or 0, p:GetAttribute("WorldTurn") or 0,
 					if p:GetAttribute("WorldCover") then 1 else 0, if p:GetAttribute("WorldHost") then 1 else 0,
 				})
 			end

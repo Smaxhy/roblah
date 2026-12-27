@@ -136,6 +136,13 @@ function Props.giant(B: any, at: Vector3, h: number, tint: Color3)
 end
 local function palm(B: any, at: Vector3, h: number)
 	local t = hash(at.X, at.Z) * 6
+	if B.close(at, 46) and Land.has("palm_trunk") then
+		-- (the kit's own, leaning a little; its crown where the trunk ends)
+		local up = A(0, t, 0) * A(0, 0, -0.08 - hash(at.Z, at.X) * 0.06)
+		B.put("PalmFoot", at + up:PointToWorldSpace(V(0, h * 0.5 - 0.5, 0)), V(h * 0.105, h + 1, h * 0.105), C(150, 120, 86), M.Wood, true, up, { role = "palm_trunk" })
+		B.put("PalmCrown", at + up:PointToWorldSpace(V(0, h * 1.02, 0)), V(h * 0.84, h * 0.34, h * 0.84), C(100, 158, 80), M.LeafyGrass, false, up, { role = "palm_crown", shadow = true })
+		return
+	end
 	local lean = 0.1 + hash(at.Z, at.X) * 0.1
 	local dir = V(math.cos(t), 0, math.sin(t))
 	local prev = at
@@ -144,25 +151,20 @@ local function palm(B: any, at: Vector3, h: number)
 		B.put(if k == 1 then "PalmFoot" else "Palm", (prev + q) / 2, V((q - prev).Magnitude + 1.2, 2.3 - k * 0.3, 2.3 - k * 0.3), C(158, 128, 92):Lerp(C(120, 92, 66), (k % 2) * 0.3), M.Wood, k == 1, CFrame.lookAt(Vector3.zero, q - prev) * A(0, pi / 2, 0), { shape = CYL })
 		prev = q
 	end
-	-- (each leaf goes up and out, then bends and hangs, to a point; the kit's crown where it has one)
-	B.put("CrownMesh", prev - V(0, h * 0.05, 0), V(h * 0.8, h * 0.33, h * 0.8), C(100, 158, 80), M.LeafyGrass, false, A(0, t, 0), { ghost = true, role = "palm_crown" })
+	-- (each leaf goes up and out, then bends and hangs, to a point)
 	for k = 0, 6 do
 		local a = t + k * pi * 2 / 7
 		local tint = if k % 2 == 0 then C(92, 150, 78) else C(116, 172, 86)
 		local out = V(math.cos(a), 0, math.sin(a))
 		local bend = prev + out * h * 0.2 + V(0, h * (0.05 + (k % 3) * 0.025), 0)
 		local tip = bend + out * h * 0.17 - V(0, h * (0.13 + (k % 2) * 0.05), 0)
-		B.put("Frond", (prev + bend) / 2, V(h * 0.075, 0.35, (bend - prev).Magnitude + 0.5), tint, M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, bend - prev), { shadow = k % 3 == 0, cover = true })
-		B.put("Frond", (bend + tip) / 2, V(0.35, h * 0.085, (tip - bend).Magnitude + 0.6), tint:Lerp(C(150, 190, 100), 0.2), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, tip - bend) * A(0, 0, pi / 2), { wedge = true, cover = true })
+		B.put("Frond", (prev + bend) / 2, V(h * 0.075, 0.35, (bend - prev).Magnitude + 0.5), tint, M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, bend - prev), { shadow = k % 3 == 0 })
+		B.put("Frond", (bend + tip) / 2, V(0.35, h * 0.085, (tip - bend).Magnitude + 0.6), tint:Lerp(C(150, 190, 100), 0.2), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, tip - bend) * A(0, 0, pi / 2), { wedge = true })
 	end
-	B.put("Nut", prev - V(0, h * 0.035, 0) + dir * h * 0.03, V(h * 0.07, h * 0.07, h * 0.07), C(112, 82, 56), M.Wood, false, nil, { shape = Enum.PartType.Ball, cover = true })
-	B.put("Nut", prev - V(0, h * 0.045, 0) - dir * h * 0.03, V(h * 0.06, h * 0.06, h * 0.06), C(126, 94, 62), M.Wood, false, nil, { shape = Enum.PartType.Ball, cover = true })
+	B.put("Nut", prev - V(0, h * 0.035, 0) + dir * h * 0.03, V(h * 0.07, h * 0.07, h * 0.07), C(112, 82, 56), M.Wood, false, nil, { shape = Enum.PartType.Ball })
+	B.put("Nut", prev - V(0, h * 0.045, 0) - dir * h * 0.03, V(h * 0.06, h * 0.06, h * 0.06), C(126, 94, 62), M.Wood, false, nil, { shape = Enum.PartType.Ball })
 end
-function Props.palm(B: any, at: Vector3, h: number)
-	B.within("PalmTree", function()
-		palm(B, at, h)
-	end)
-end
+Props.palm = palm
 function Props.bush(B: any, at: Vector3, w: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
 	if B.close(at) then
@@ -192,6 +194,13 @@ end
 -- a tuft of grass: blades that run to a point, each leaning its own way (n of them), and a flower on it
 function Props.tuft(B: any, at: Vector3, w: number, tint: Color3, bloom: Color3?, n: number?)
 	local t = hash(at.X, at.Z) * 6
+	if B.close(at, 3) and hash(at.X, at.Z, 7) < 0.4 and Land.has("grass_tuft") then
+		B.put("Tuft", at + V(0, w * 0.6, 0), V(w * 1.3, w * 1.3, w * 1.3), tint, M.Grass, false, A(0, t, 0), { wedge = true, role = "grass_tuft" })
+		if bloom then
+			B.put("Bloom", at + V(0, w * 1.05, 0), V(w * 0.36, w * 0.22, w * 0.36), bloom, M.SmoothPlastic, false, A(0.1, t + 0.6, 0.1))
+		end
+		return
+	end
 	for k = 0, (n or 2) - 1 do
 		local a = t + k * pi * 2 / (n or 2) + (hash(k, at.X) - 0.5) * 0.7
 		local tall = w * (0.86 + hash(k, at.Z) * 0.5)
@@ -205,6 +214,10 @@ end
 -- a fern: long leaves arching out of one place (n of them)
 function Props.fern(B: any, at: Vector3, w: number, tint: Color3, n: number?)
 	local t = hash(at.X, at.Z) * 6
+	if B.close(at, 16) and Land.has("fern") then
+		B.put("Fern", at + V(0, w * 0.24, 0), V(w, w * 0.5, w), tint, M.LeafyGrass, false, A(0, t, 0), { wedge = true, role = "fern" })
+		return
+	end
 	for k = 0, (n or 3) - 1 do
 		local a = t + k * pi * 2 / (n or 3)
 		local d = V(math.cos(a), 0.42 + (k % 2) * 0.3, math.sin(a)).Unit
@@ -227,7 +240,7 @@ end
 -- ── rock ──────────────────────────────────────────────────────────────────────
 function Props.rocks(B: any, at: Vector3, w: number, rock: Color3, top: Color3?, solid: boolean?)
 	local t = hash(at.X, at.Z) * 6
-	local near = B.close(at)
+	local near = B.close(at, 22)
 	B.put("Boulder", at + V(0, w * 0.26, 0), V(w, w * 0.8, w * 0.82), rock, M.Slate, solid ~= false, A(0.08, t, 0.1), kit(near, if hash(at.X, at.Z, 5) < 0.2 and w > 6 then "horn_rock" else "rock_mass", { shadow = w > 9 }))
 	B.put("Boulder", at + V(math.cos(t) * w * 0.58, w * 0.1, math.sin(t) * w * 0.5), V(w * 0.6, w * 0.5, w * 0.56), rock:Lerp(BLACK, 0.12), M.Slate, solid ~= false, A(-0.12, t + 0.9, 0.06), kit(near and w > 8, "rock_mass"))
 	if top and not near then
@@ -470,6 +483,22 @@ function Props.boat(B: any, at: Vector3, turn: number, hull: Color3, tilt: numbe
 	end)
 	return lamp
 end
+-- the small things of a quay: a rowing boat, a crab pot, a handcart (the kit's; nothing where it has none)
+function Props.rowboat(B: any, at: Vector3, turn: number, hull: Color3, tilt: number?)
+	if Land.has("boat_row") then
+		B.put("RowBoat", at + V(0, 1.2, 0), V(5, 2.6, 13), hull, M.Wood, true, A(0, turn, tilt or 0), { role = "boat_row", shadow = true })
+	end
+end
+function Props.crabpot(B: any, at: Vector3, turn: number, tint: Color3)
+	if Land.has("crab_pot") then
+		B.put("CrabPot", at + V(0, 1.2, 0), V(4, 2.4, 4), tint, M.Fabric, false, A(0, turn, 0), { role = "crab_pot", clear = 0 })
+	end
+end
+function Props.handcart(B: any, at: Vector3, turn: number)
+	if Land.has("handcart") then
+		B.put("Handcart", at + V(0, 2.3, 0), V(5, 4.6, 10), C(140, 104, 70), M.WoodPlanks, false, A(0, turn, 0), { role = "handcart", shadow = true })
+	end
+end
 -- a windmill: a round tower, a thatched cap, a hub and four sails of cloth on their lattice, turned to `face`
 -- (radians). o = { h, w, wall, cap, cloth, roll }
 function Props.mill(B: any, at: Vector3, face: number, o: any)
@@ -531,6 +560,20 @@ function Props.nets(B: any, a: Vector3, b: Vector3, tints: { Color3 })
 	local turn = math.atan2(-dir.Z, dir.X)
 	local len = (b - a).Magnitude
 	local n = #tints
+	if Land.has("net_rack") then
+		-- (the kit's racks, end to end; from afar a rail with nets on it)
+		for k, c in tints do
+			B.within("NetRack", function()
+				local mid, R = a:Lerp(b, (k - 0.5) / n), A(0, turn, 0)
+				B.put("RackMesh", mid + V(0, 4.5, 0), V(len / n * 0.94, 9, 3), c, M.Fabric, false, R, { ghost = true, role = "net_rack" })
+				for s = -1, 1, 2 do
+					B.put("RackPost", mid + R:PointToWorldSpace(V(s * len / n * 0.44, 4.4, 0)), V(0.8, 9, 0.8), DARKWOOD, M.Wood, false, R, { cover = true })
+				end
+				B.put("DryingNet", mid + V(0, 5.6, 0), V(len / n * 0.84, 5.6, 0.3), c, M.Fabric, false, R * A(0.12, 0, 0), { cover = true, clear = 0.25 })
+			end)
+		end
+		return
+	end
 	for k = 0, n do
 		B.put("RackPost", a:Lerp(b, k / n) + V(0, 4.6, 0), V(0.8, 9.6, 0.8), DARKWOOD, M.Wood)
 	end

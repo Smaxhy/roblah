@@ -254,6 +254,8 @@ local function shells(B: any, at: Vector3, h: number)
 		for k = 0, 2 do
 			B.put("Starfish", at + V(0, 0.12, 0), V(0.42, 0.26 + k * 0.03, 2.1), C(236, 122, 82):Lerp(C(240, 178, 96), h * 2), M.Sand, false, A(0, t + k * pi / 3, 0))
 		end
+	elseif Land.has("shells") then
+		B.put("Shell", at + V(0, 0.3, 0), V(3, 0.6, 3) * (0.9 + h * 0.5), C(248, 226, 206):Lerp(C(236, 172, 160), h), M.SmoothPlastic, false, A(0, t, 0), { wedge = true, role = "shells" })
 	else
 		B.put("Shell", at + V(0, 0.3, 0), V(0.3, 1.5, 1.5), C(248, 226, 206):Lerp(C(236, 172, 160), h), M.SmoothPlastic, false, A(0, t, pi / 2 - 0.4), { shape = CYL })
 		B.put("Shell", at + V(math.cos(t) * 1.5, 0.24, math.sin(t) * 1.5), V(0.7, 0.6, 1.5), C(226, 158, 104), M.SmoothPlastic, false, A(0, t * 2, 0.2), { wedge = true })

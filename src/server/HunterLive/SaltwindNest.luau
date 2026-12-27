@@ -33,7 +33,7 @@ local function comb(B: any, at: Vector3, turn: number, n: number, lit: boolean?)
 	if B.close(at, 22) then
 		-- (walked past: real cells, six sides, a rim and a mouth, big enough to crawl into; fewer of them,
 		-- the same wall. The lit ones glow from inside)
-		for k = 0, math.ceil(n * 0.62) - 1 do
+		for k = 0, math.ceil(n * 0.5) - 1 do
 			local row, col = math.floor(k / 3), k % 3
 			local glow = lit and k % 4 == 1
 			B.put("Comb", cf:PointToWorldSpace(V((col - 1) * 8 + (row % 2) * 4, 4.2 + row * 7, 0)), V(6 + hash(k, at.X) * 3.6, 9, 7.9), if glow then RESIN else WAX:Lerp(Color3.new(0, 0, 0), hash(k, at.Z) * 0.22), if glow then M.Neon else M.SmoothPlastic, k < 6, A(0, turn + pi / 2, 0), { role = "hive_cell" })
@@ -58,7 +58,7 @@ local function spire(B: any, at: Vector3, h: number, lean: number)
 	if B.close(at) then
 		-- (walked past: two clusters of real crystals, the great one leaning over the small)
 		B.put("GlassSpire", at + V(0, h * 0.42, 0), V(w * 1.5, h * 0.92, w * 1.4), GLASS:Lerp(C(40, 90, 96), 0.2), M.Glass, true, A(lean * 0.6, t, lean * 0.4), { clear = 0.1, shadow = true, role = "crystal_shard" })
-		if h > 20 then
+		if h > 27 then
 			B.put("GlassFoot", at + V(w * 0.9, h * 0.14, w * 0.4), V(w, h * 0.4, w), GLASS, M.Glass, false, A(-0.24, t + 1, 0.3), { clear = 0.15, role = "crystal_shard" })
 		end
 		return

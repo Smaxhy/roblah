@@ -152,6 +152,14 @@ function Regions.build(B: any, ctx: any)
 	for k, p in { { 116, 726 }, { 120, 722 }, { 36, 716 }, { 32, 744 }, { 90, 758 } } do
 		Props.barrel(B, on(p[1], p[2]), ({ C(142, 96, 62), C(92, 116, 136) })[k % 2 + 1])
 	end
+	-- rowing boats drawn up on the sand, crab pots where the boats tie up, and a cart nobody pushed home
+	Props.rowboat(B, on(-22, 772), 0.5, C(190, 78, 62), 0.1)
+	Props.rowboat(B, on(-40, 764), 0.9, C(66, 122, 150), -0.08)
+	Props.rowboat(B, V(78, -1, 868), 0.08, C(226, 168, 72))
+	for k, p in { { 69, 858, 0.2 }, { 69.2, 853, 0.5 }, { 50.6, 812, 0.1 }, { 122, 831.4, 0.3 }, { 7, 883, 0.4 } } do
+		Props.crabpot(B, V(p[1], 5, p[2]), p[3], ({ C(74, 128, 120), C(196, 108, 72), C(92, 116, 136) })[k % 3 + 1])
+	end
+	Props.handcart(B, on(92, 700), 0.7)
 	for _, s in { -1, 1 } do
 		B.put("Buoy", V(60 + s * 66, 2, 1000), V(5, 8, 5), if s == 1 then C(222, 74, 60) else C(66, 170, 110), M.Metal, false, A(0.1, 0.4, 0.08))
 		B.put("BuoyLamp", V(60 + s * 66, 7.4, 1000), V(2, 3, 2), C(255, 230, 150), M.Neon)
@@ -327,11 +335,14 @@ function Regions.build(B: any, ctx: any)
 	-- (an anchor as tall as a man's house, and kelp on every slope down)
 	do
 		local cf = CFrame.new(-556, -7, 706) * A(0.2, 0.7, 0.5)
-		B.put("Anchor", cf.Position, V(2.2, 17, 2.2), C(92, 74, 64), M.CorrodedMetal, true, cf.Rotation)
-		B.put("Anchor", cf:PointToWorldSpace(V(0, 5.6, 0)), V(10, 1.8, 1.8), C(92, 74, 64), M.CorrodedMetal, false, cf.Rotation)
-		for s = -1, 1, 2 do
-			B.put("Anchor", cf:PointToWorldSpace(V(s * 4.4, -6.4, 0)), V(9.4, 2.4, 2.4), C(92, 74, 64), M.CorrodedMetal, false, cf.Rotation * A(0, 0, s * 0.62))
-		end
+		B.within("GreatAnchor", function()
+			B.put("AnchorMesh", cf.Position, V(12.4, 17.4, 3.4), C(92, 74, 64), M.CorrodedMetal, false, cf.Rotation, { ghost = true, role = "anchor" })
+			B.put("Anchor", cf.Position, V(2.2, 17, 2.2), C(92, 74, 64), M.CorrodedMetal, true, cf.Rotation, { cover = true })
+			B.put("Anchor", cf:PointToWorldSpace(V(0, 5.6, 0)), V(10, 1.8, 1.8), C(92, 74, 64), M.CorrodedMetal, false, cf.Rotation, { cover = true })
+			for s = -1, 1, 2 do
+				B.put("Anchor", cf:PointToWorldSpace(V(s * 4.4, -6.4, 0)), V(9.4, 2.4, 2.4), C(92, 74, 64), M.CorrodedMetal, false, cf.Rotation * A(0, 0, s * 0.62), { cover = true })
+			end
+		end)
 	end
 	local CORAL = { C(238, 128, 118), C(244, 178, 96), C(196, 122, 196), C(120, 206, 196) }
 	for k = 1, 84 do
