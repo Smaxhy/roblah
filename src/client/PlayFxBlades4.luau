@@ -698,13 +698,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 						local gone = if j <= (h_.gone or 0) then clamp((t - (h_.t1 or 0)) / 0.35, 0, 1) else 0
 						local lean = (UP + round(a) * 0.42).Unit
 						local base = g + round(a) * 2.1 - lean * 1.3 + lean * 9 * (1 - u)
-						if j == h_.gone and gone < 1 then
+						if (j == h_.gone or h_.all) and gone < 1 then
 							-- (driven out: up and over)
 							base += (UP * 9 + round(a) * 7) * out(gone)
 							lean = T.turn(round(a), gone * 9) * 0.8 + UP * (1 - gone)
 							lean = lean.Unit
 						end
-						G.set(s, lie(base, lean, side(round(a))), 4.4 * (if j < (h_.gone or 0) or gone >= 1 then 0.02 else 1))
+						G.set(s, lie(base, lean, side(round(a))), 4.4 * (if (j < (h_.gone or 0) and not h_.all) or gone >= 1 then 0.02 else 1))
 					end
 				end)
 				h.at = g
@@ -721,10 +721,17 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				if h and (h.at - home).Magnitude < 1.5 then
 					h.gone = min(#h.set, d.k or 1)
 					h.t1 = h.t
+					h.all = d.died ~= nil
 					if (d.k or 1) >= (d.of or 4) then
 						h.untilT = os.clock() + 0.4
 					end
 				end
+			end
+			if d.died then
+				-- (it is gone: its nails jump out of the floor)
+				X.dust(P(I), home, 4, { n = 5 })
+				G.sound("ab.combo.shatter", I.at, 0.45, 1.2)
+				return
 			end
 			local last = (d.k or 1) >= (d.of or 4)
 			blow(I, I.at, if last then 3 else 2, { throw = UP })

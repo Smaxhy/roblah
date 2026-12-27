@@ -751,6 +751,10 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 						else
 							H.slow(m, 0.3, 0.7)
 						end
+					elseif (held[m] or 0) > 0 then
+						-- (it died on its nails: they fly out with it)
+						held[m] = 0
+						c.say("out", { at = home[m], k = NAILS, of = NAILS, to = home[m], died = 1 })
 					end
 				end
 				return left > 0
