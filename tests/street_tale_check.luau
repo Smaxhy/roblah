@@ -172,6 +172,23 @@ Rig.run("street_tale_check", { hunters = { { "Mina", 611, 2, "fighter" }, { "Sol
 		check(tales.want(sim, mina.life) == nil and tales.begin(sim, mina.life, tales.LIST[k % #tales.LIST + 1].id) == false, tag .. "nor can one be asked for")
 	end
 
+	-- whoever a choice of hers brought round comes first (they were promised), then the story, then her own
+	clean(mina)
+	mina.life.playedAt, mina.life.tales = nil, nil
+	for _, row in tales.LIST do
+		mina.life.history[row.first] = nil
+	end
+	local street = sim.pack.lifeStreet
+	local before = street.next(sim, mina.life, {})
+	check(before ~= nil and before.card ~= nil, "a story comes before her own people's word for her", before and before.key)
+	sim.pack.ways.open(sim, mina.life, { k = "shop", name = "The market", line = "You pay a tenth less in shops.", why = "you kept the shop open" })
+	local first1 = street.next(sim, mina.life, {})
+	check(first1 ~= nil and string.sub(first1.key, 1, 5) == "door:", "somebody a choice brought comes before a story", first1 and first1.key)
+	mina.life.wy.doors[#mina.life.wy.doors].city = mina.life.age
+	for _, row in tales.LIST do
+		mina.life.history[row.first] = 1
+	end
+
 	-- once in a life: all three told, and the street has no more of them
 	clean(mina)
 	mina.life.age = 80

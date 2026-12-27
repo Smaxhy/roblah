@@ -9,8 +9,8 @@
 	moment like any other, so it never comes near another one, and no tale comes near it (Tales.APART);
 	each once in a life, and what this player met in the last lives comes last.
 
-		street.want(sim, life, skip?) -> want | nil    who stands there now: put before LifeStreet's own
-		                                           people (skip: the keys there's no place for just here)
+		street.want(sim, life, skip?) -> want | nil    who stands there now, one of LifeStreet's sources
+		                                           (skip: the keys there's no place for just here)
 		street.begin(sim, life, id) -> boolean     their card is the one in front of you now
 		street.here(sim, life) -> boolean          is the card in front of you one of these?
 	server/HunterLive/LifePeople stands them up and says when; client/App shows the card over the city.
@@ -123,8 +123,11 @@ function StreetTales.install(pack: any): any
 		return false
 	end
 
+	-- (after the main story's people and whoever a choice of yours brought round: they were promised.
+	-- Before your own people, the last in line, who only have a word for you and are there every year)
 	if pack.lifeStreet then
-		table.insert(pack.lifeStreet.sources, 1, api.want)
+		local sources = pack.lifeStreet.sources
+		table.insert(sources, math.max(1, #sources), api.want)
 	end
 	return api
 end
