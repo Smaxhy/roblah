@@ -74,6 +74,8 @@ end
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)
 require(script:WaitForChild("Estate")).install(pack)
+-- (who sells at the Auction House beside the players: MarketFolk.luau, server/AuctionHouse/City)
+pack.marketFolk = require(script:WaitForChild("MarketFolk"))
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
 -- (the life creator's WHERE step) the countries a life can be born in, the names people have
