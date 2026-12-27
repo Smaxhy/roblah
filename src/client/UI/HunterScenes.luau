@@ -1244,8 +1244,9 @@ SCENES.workshop = {
 		-- the forge: a brick hood, the fire in its mouth
 		b:push("Forge")
 		b:box(10, 2.6, -5.8, 8, 5.2, 4, rgb(120, 70, 56), M.Brick, { role = "facade_brick" })
-		b:box(10, 2.6, -3.75, 3.6, 2.2, 0.1, rgb(255, 130, 50), M.Neon, { name = "Fire" })
-		b:box(10, 2.0, -3.7, 3, 0.8, 0.1, rgb(255, 220, 120), M.Neon)
+		b:box(10, 2.6, -3.75, 3.6, 2.2, 0.1, rgb(44, 20, 14), M.SmoothPlastic, { name = "Mouth" })
+		b:fire(10, 1.56, -3.62, 3.3, 2.1, rgb(255, 122, 44), rgb(255, 220, 120))
+		b:cylX(10, 1.66, -3.5, 0.34, 3.1, rgb(64, 40, 30), M.Wood, { roll = 3, name = "Log" })
 		b:wedge(CF(10, 7.6, -6) * ANG(0, rad(180), 0), 8, 4.8, 4, rgb(80, 60, 52), M.Brick)
 		b:box(10, 11.5, -6.6, 3, 7, 2.6, rgb(80, 60, 52), M.Brick)
 		b:pop()

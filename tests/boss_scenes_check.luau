@@ -2,6 +2,9 @@
 	HOW A BOSS COMES IN (client/BossStagings on client/BossSet, played by client/Cinematics; which boss
 	comes in which way and how long the fight waits: shared BossEntrances).
 		lune run tests/boss_scenes_check [quick] [staging...] [phase] [last]
+		lune run tests/boss_scenes_check plain [low] [1/3]    no scene shows a plain block, ball or board, and each
+		                                                      shows something (tests/block_census.luau): the ways in,
+		                                                      the changes, the last blows
 	The rules the owner asked for, one test each, for every staging on a real boss's body:
 	  1. it runs its own seconds (4 to 7), inside the time the server holds the fight, and its name is up
 	  2. THE CAMERA IS NEVER STUCK: at its end it is yours, and the last frame of the scene is where
@@ -25,11 +28,17 @@ local only = {}
 -- (quick: each one once from end to end; the skips and the falls only for the ones named)
 -- (light: only how much lighter each is on Low)
 local quick, light = false, false
+local plain, part, of = false, 1, 1
 for _, a in process.args do
 	if a == "quick" then
 		quick = true
 	elseif a == "light" then
 		light = true
+	elseif a == "plain" then
+		plain = true
+	elseif string.match(a, "^%d+/%d+$") then
+		local x, y = string.match(a, "^(%d+)/(%d+)$")
+		part, of = tonumber(x) :: number, tonumber(y) :: number
 	else
 		only[a] = true
 	end
@@ -43,6 +52,18 @@ local function check(ok, msg, more)
 	return ok
 end
 local env = Stage.new({ device = "laptop" })
+-- (plain: who made each part, for the census)
+local hook: any = { workspace = env.workspace }
+if plain then
+	local I = roblox.Instance
+	require("./loader").globals.Instance = setmetatable({ new = function(cls, parent)
+		local p = if parent then I.new(cls, parent) else I.new(cls)
+		if hook.onSet then
+			hook.onSet(p, "new")
+		end
+		return p
+	end }, { __index = I })
+end
 env.load("UI", "Theme").apply({ style = "hunter" })
 pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
 	return env.now
@@ -292,6 +313,98 @@ do
 		local w = Ent.pick(bossId, s.kind, s.theme)
 		bossOf[w] = bossOf[w] or bossId
 	end
+end
+
+-- NOTHING IN ONE IS A PLAIN BLOCK
+if plain then
+	local bodies = setmetatable({}, { __mode = "k" })
+	local census = require("./block_census")(hook, function(d)
+		local p = d
+		while p and p ~= env.workspace do
+			if p == place or p == (boss and boss.model) or p == (me and me.model) or p.Name == "Double" or (p.ClassName == "Model" and p:FindFirstChildOfClass("Humanoid")) then
+				return true
+			end
+			p = p.Parent
+		end
+		return false
+	end)
+	if only.low then
+		env.load("CombatFx").QUALITY = 0
+		pcall(function()
+			env.load("SkillFx").QUALITY = 0
+		end)
+		player:SetAttribute("Graphics", "Low")
+	end
+	local list = {}
+	for _, w in ways do
+		table.insert(list, { "in " .. w, bossOf[w] or "orc_warlord", { staging = w } })
+	end
+	for w in env.load("BossPhases").ways do
+		table.insert(list, { "change " .. w, "orc_warlord", { kind = "bossPhase", way = w, phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." } })
+	end
+	do
+		local Last, Sub = env.load("LastBlow"), env.hunter("Subclasses")
+		local falls = {}
+		for f in Last.FALLS do
+			table.insert(falls, f)
+		end
+		table.sort(falls)
+		local by = {}
+		for bossId, s in Scenes.bosses do
+			local f = Last.fallOf(s.kind)
+			by[f] = if by[f] and by[f] < bossId then by[f] else bossId
+		end
+		local who = {}
+		for _, cls in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+			table.insert(who, { cls })
+		end
+		for _, s in Sub.list do
+			table.insert(who, { s.class, s.id, s.monarch.id })
+		end
+		for i, q in who do
+			local f = falls[(i - 1) % #falls + 1]
+			table.insert(list, { "last " .. (q[3] or q[1]) .. "/" .. f, by[f] or "hollow_king", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL }, q })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a[1] < b[1]
+	end)
+	local ran = 0
+	for i, q in list do
+		if (i - 1) % of + 1 ~= part then
+			continue
+		end
+		setUp(q[2])
+		if q[4] then
+			me.model:SetAttribute("Class", q[4][1])
+			me.model:SetAttribute("Subclass", q[4][2])
+			me.model:SetAttribute("CrownPath", q[4][2])
+			boss.model:SetAttribute("FilmedEnd", true)
+		end
+		if not check(Cine.play(data(q[3])), q[1] .. ": it plays") then
+			continue
+		end
+		ran += 1
+		local t = 0
+		while Cine.showing() and t < 9 do
+			step(1 / 15)
+			t += 1 / 15
+			census.look(q[1], 1 / 15)
+		end
+		for _ = 1, 30 do
+			step(1 / 15)
+			census.look(q[1], 1 / 15)
+		end
+		if not census.seen[q[1]] then
+			check(false, q[1] .. " shows nothing of its own")
+		end
+	end
+	local rows = census.rows()
+	for _, r in rows do
+		check(false, string.format("%-7s %-16s %s %s %s x%d, %.1f s   %s   [%s]", r.kind, r.name, r.size, r.material, r.color, r.n, r.seconds, r.who, table.concat(r.at, ", ")))
+	end
+	print(string.format("%d scenes looked at, %d kinds of plain block", ran, #rows))
+	process.exit(if failures > 0 then 1 else 0)
 end
 
 -- LOW IS LIGHTER, by what costs a phone something: lamps (and their shadows) first, then the pieces and
