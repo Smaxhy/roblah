@@ -11,6 +11,7 @@ local Keys = require(script.Parent.Keys)
 local Format = require(script.Parent.Format)
 local EventCard = require(script.Parent.EventCard)
 local DoTab = require(script.Parent.DoTab)
+local Emblem = require(script.Parent.Emblem)
 local AvatarView = require(script.Parent.AvatarView)
 
 local C = Theme.colors
@@ -398,9 +399,34 @@ local function row(parent, order: number, opts)
 		Parent = parent,
 	}, {
 		Kit.corner(8),
-		Kit.padding(12, 14, 12, 14),
+	})
+	-- (its sign at the left, its words, and the arrow at the right that says it can be pressed:
+	-- the arrow and the sign stand beside the words, so they are not in the words' list)
+	local press = enabled and opts.onClick ~= nil
+	local left = 14
+	if opts.icon then
+		local sign = Emblem.make(opts.icon, 20, if enabled then C.text else C.faint)
+		sign.Position = UDim2.fromOffset(14, 13)
+		sign.Parent = btn
+		Kit.raise(sign, 3)
+		left = 46
+	end
+	local words = new("Frame", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 2,
+		Parent = btn,
+	}, {
+		Kit.padding(12, if press then 38 else 14, 12, left),
 		Kit.list(4),
 	})
+	if press then
+		local more = Kit.chevron(btn, 14, C.sub, "right", 3)
+		more.AnchorPoint = Vector2.new(1, 0.5)
+		more.Position = UDim2.new(1, -12, 0.5, 0)
+	end
 	-- (a row stands on its own tone; an edge only for the one that matters or the way out)
 	local rowStroke = Kit.stroke(if opts.highlight then C.accent else C.strokeHi, 1, if opts.highlight then 0.35 else 1)
 	rowStroke.Parent = btn
@@ -424,7 +450,7 @@ local function row(parent, order: number, opts)
 		TextTransparency = dim,
 		LayoutOrder = 1,
 		ZIndex = 2,
-		Parent = btn,
+		Parent = words,
 	})
 	if opts.desc and opts.desc ~= "" then
 		Kit.text({
@@ -436,7 +462,7 @@ local function row(parent, order: number, opts)
 			TextTransparency = dim,
 			LayoutOrder = 2,
 			ZIndex = 2,
-			Parent = btn,
+			Parent = words,
 		})
 	end
 	if opts.meta and opts.meta ~= "" then
@@ -448,11 +474,11 @@ local function row(parent, order: number, opts)
 			TextTransparency = dim * 0.6,
 			LayoutOrder = 3,
 			ZIndex = 2,
-			Parent = btn,
+			Parent = words,
 		})
 	end
 	if opts.extra then
-		opts.extra(btn)
+		opts.extra(words)
 	end
 	-- (UI/Motion) a row you can press lifts a touch, gives under a press with a ripple, and runs
 	-- once per press (no double submit)
@@ -1121,6 +1147,7 @@ local function careerTab(ctx, content, sheet)
 			desc = Format.escape(EventCard.shorten(job.desc or "", 200)),
 			meta = string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info)),
 			metaColor = C.money,
+			icon = JOB_SIGN[job.id] or "tab.work",
 			onClick = function()
 				sheet.close()
 				ctx.actions.joinCareer(job.id)
