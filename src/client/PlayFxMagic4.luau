@@ -896,4 +896,5 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 
 	-- ══ and the others of this kind, with the same tools ═════════════════════
 	;(require(script.Parent:WaitForChild("PlayFxBloom")) :: any)(ON, BODY, K, T, M)
+	;(require(script.Parent:WaitForChild("PlayFxSongs")) :: any)(ON, BODY, K, T, M)
 end

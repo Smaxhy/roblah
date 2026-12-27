@@ -99,6 +99,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end
 		return math.min(n, need(f))
 	end
+	M.lostBy = lostBy
 	local function rootsOf(list: { any }): { any }
 		local at = {}
 		for _, f in list do
@@ -757,4 +758,5 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 
 	-- ══ and the others of this kind, with the same tools ═════════════════════
 	;(require(script.Parent:WaitForChild("PlaysBloom")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysSongs")) :: any)(R, T, M)
 end

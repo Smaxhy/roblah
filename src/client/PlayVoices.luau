@@ -135,6 +135,7 @@ Voices.VOICES = {
 	},
 	lifeline = { line = { { "@beam", 0.4, 1.2 } }, run = { { "heal.sparkle", 0.12, 1.2 } }, snap = { { "ab.heal", 0.5 }, { "@impact", 0.35 } } },
 	pace = {
+		count = { { "bell.chime", 0.3, 0.8 } }, note = { { "bell.hit", 0.4, 1.1 } }, voice = { { "heal.sparkle", LIGHT, 1.2 } },
 		rings = { { "bell.chime", 0.4, 0.9 } }, breath = { { "holy.ding", 0.4 } }, clear = { { "holy.choir", 0.5 }, { "ab.heal", 0.4, 1.1, 0.05 } },
 	},
 	dome = { rise = { { "ab.shield", 0.6 }, { "plant.rustle", LIGHT, 0.8 } }, bump = { { "shield.hit", 0.5 } }, burst = { { "@nova", 0.65 }, { "holy.chime", 0.4 } } },
@@ -147,6 +148,22 @@ Voices.VOICES = {
 	},
 	harvest = {
 		burst = { { "@nova", 0.6 }, { "holy.ding", 0.35, 1.1, 0.1 } }, pick = { { "heal.sparkle", 0.5, 1.2 } }, call = { { "ab.whoosh", 0.5, 1.2 } }, home = { { "ab.heal", 0.55 } },
+	},
+	-- songs (Hunter/PlaysSongs)
+	lull = {
+		sing = { { "holy.choir", 0.55, 1.1 } }, hush = { { "heal.sparkle", LIGHT, 0.8 } }, sleep = { { "bell.chime", 0.4, 0.7 } },
+		wake = { { "#hit", 0.6 }, { "bell.hit", 0.4, 1.3 } }, last = { { "holy.chime", 0.4, 1.3 } },
+	},
+	note = {
+		hop = { { "bell.chime", 0.5, 1.1 } }, over = { { "ab.heal", 0.35 } }, ring = { { "bell.ring", 0.7 }, { "@nova", 0.5 } },
+		tone = { { "ab.charge", 0.5, 1.2 } }, grow = { { "arcane.shimmer", LIGHT, 1.4 } }, shatter = { { "frost.shatter", 0.8, 1.2 }, { "bell.hit", 0.4, 1.4 } },
+		call = { { "@cast", 0.7 }, { "bell.ring", 0.4, 1.2 } }, reply = { { "bell.chime", 0.45, 0.9 }, { "heal.sparkle", LIGHT } },
+		leap = { { "ab.whoosh", 0.45, 1.2 }, { "bell.chime", 0.4 } }, land = { { "bell.hit", 0.6 }, { "ab.slam", 0.3, 1.2 } }, echo = { { "bell.ring", 0.35, 1.3 } },
+	},
+	street = { key = { { "bell.hit", 0.45, 1.2 } }, chord = { { "bell.ring", 0.7 }, { "@nova", 0.4 } } },
+	peal = {
+		hang = { { "chain.clink", 0.6, 0.7 }, { "holy.choir", 0.35, 0.8 } }, load = { { "bell.chime", 0.3, 1.3 } },
+		stroke = { { "bell.ring", 1, 0.6 }, { "#boom", 0.5 } }, hum = { { "bell.chime", LIGHT, 0.8 } },
 	},
 	-- what grows (Hunter/PlaysBloom)
 	bed = { sow = { { "plant.rustle", 0.45 } }, bloom = { { "@nova", 0.5, 1.15 }, { "plant.creak", LIGHT, 1.3 } } },

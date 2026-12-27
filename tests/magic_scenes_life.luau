@@ -259,4 +259,123 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		shots = { 1.2, 4, 5.05 }, words = { "A cup of light hangs over you.", "Every blow you land fills it.", "Press: it pours out over all of you." },
 		eye = { 36, 24, 40 }, look = { 0, 12, -4 },
 	})
+	-- ══ lull ══
+	add({
+		play = "lull", form = "song", name = "Lullaby", class = "healer", el = "sound", tier = 4, slot = "R", foes = { { 0, -11 }, { 7, -15 }, { -6, -17 } }, friend = { -4, -7 }, aim = { 0, -14 }, up = 2.6, hit = 3.05, seconds = 8,
+		what = "sung to sleep, one of them struck",
+		want = function(r)
+			return { { r.share[1] > 0.75 and r.share[1] < 1.3, "a blow on a sleeper lands far harder", r.share[1] }, { r.share[2] > 0.4 and r.share[2] < 0.9 and r.share[2] < r.share[1], "the others sleep on, and wake by themselves", r.share[2] }, { r.friend > 3, "who listens mends", r.friend } }
+		end,
+		shots = { 0.9, 2.3, 3.2 }, words = { "Hold it, and sing to all ahead of you.", "They grow drowsy, and sleep.", "Your blow lands far harder, and wakes only that one." },
+		eye = { 15, 11, 9 }, look = { 0, 3, -9 },
+	})
+	-- ══ pace, round ══
+	add({
+		play = "pace", form = "round", name = "Keeper's Canon", class = "healer", el = "sound", tier = 4, foes = { { 0, -16 }, { 3, -19 } }, friend = { -5, -3 }, aim = { 1, -17 }, press = { 0.5, 1, 1.5, 2, 2.5, 3 }, seconds = 5,
+		what = "every beat",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "two voices on every beat", r.share[1] }, { r.friend + r.me > 6, "and each mends whoever is hurt most", r.friend + r.me } }
+		end,
+		shots = { 0.3, 1.18, 2.7 }, words = { "Six notes, one to each beat.", "Press as the ring shuts: a second voice joins.", "Each voice strikes, and mends a friend." },
+		eye = { 14, 10, 9 }, look = { 0, 2, -8 },
+	})
+	add({
+		play = "pace", form = "round", name = "Keeper's Canon", class = "healer", el = "sound", tier = 4, foes = { { 0, -16 } }, aim = { 0, -16 }, seconds = 5,
+		what = "listening to it",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 0.75, "six notes in one voice", r.share[1] } }
+		end,
+	})
+	-- ══ note ══
+	add({
+		play = "note", form = "carry", name = "Resonance", class = "healer", el = "sound", tier = 4, slot = "R", foes = { { 0, -14 }, { 9, -18 }, { -4, -24 } }, friend = { -5, -2 }, aim = { 0, -14 }, press = { 2.2 }, seconds = 5,
+		what = "from foe to foe, then all",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[2] > 0.4 and r.share[3] > 0.4, "it goes to each of them" }, { r.share[1] + r.share[2] + r.share[3] > 1.9 and r.share[1] + r.share[2] + r.share[3] < 3.4, "and all of them ring", r.share[1] + r.share[2] + r.share[3] } }
+		end,
+		shots = { 0.28, 1.6, 2.35 }, words = { "A note jumps from foe to foe, louder each time.", "Whoever it touched keeps humming.", "Press: all of them ring at once." },
+		eye = { 16, 12, 8 }, look = { 1, 2, -13 },
+	})
+	add({
+		play = "note", form = "carry", name = "Resonance", class = "healer", el = "sound", tier = 4, slot = "R", foes = { { 0, -14 } }, aim = { 0, -14 }, seconds = 7,
+		what = "one alone, and nobody presses",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.2, "it goes to and fro", r.share[1] }, { r.me > 3, "and mends you as it comes back", r.me } }
+		end,
+	})
+	add({
+		play = "note", form = "glass", name = "Shatter Note", class = "healer", el = "sound", tier = 5, slot = "R", foes = { { 0, -10 }, { 6, -14 }, { -6, -13 } }, aim = { 0, -12 }, up = 1.05, seconds = 3,
+		what = "let go as the rings meet",
+		want = function(r)
+			return { { r.share[1] > 1.1 and r.share[1] < 1.35, "it all shatters", r.share[1] } }
+		end,
+		shots = { 0.5, 1.02, 1.2 }, words = { "Hold it: glass grows round every foe ahead.", "Wait until the two rings meet.", "Let go: it shatters." },
+		eye = { 13, 9, 8 }, look = { 0, 2.5, -9 },
+	})
+	add({
+		play = "note", form = "glass", name = "Shatter Note", class = "healer", el = "sound", tier = 5, slot = "R", foes = { { 0, -10 } }, aim = { 0, -12 }, up = 0.4, seconds = 3,
+		what = "let go too soon",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.6, "it only cracks", r.share[1] } }
+		end,
+	})
+	add({
+		play = "note", form = "answer", name = "Chorus Call", class = "healer", el = "sound", tier = 5, foes = { { 0, -9 }, { 2, -17 }, { -1, -25 } }, friend = { -4, 2 }, seconds = 3,
+		what = "three in a row",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stands between takes the answers too", r.share[1] }, { r.share[3] > 0.7 and r.share[3] < 1, "the last one only its own", r.share[3] }, { r.friend > 5, "each answer mends you and yours", r.friend } }
+		end,
+		shots = { 0.2, 0.72, 0.95 }, words = { "You call out.", "Each foe it reached answers.", "Its line runs to you, through all between." },
+		eye = { 17, 12, 6 }, look = { 0, 2, -11 },
+	})
+	add({
+		play = "note", form = "ride", name = "Echoing Round", class = "healer", el = "sound", tier = 6, slot = "E", foes = { { 0, -16 }, { -15, -26 }, { -3, -21 } }, friend = { -17, -6 }, press = { 0.9, 1.8 }, seconds = 7,
+		aim = function(t)
+			return if t < 0.5 then { 0, -14 } elseif t < 1.4 then { -14, -24 } else { -14, -6 }
+		end,
+		what = "three leaps",
+		want = function(r)
+			return { { r.share[1] > 0.45 and r.share[1] < 1.35, "you land on them, and it rings again behind you", r.share[1] }, { r.here[1] < -8, "and you are far off", r.here[1] }, { r.friend > 2, "a friend where you land mends", r.friend } }
+		end,
+		shots = { 0.12, 1.3, 2.15 }, words = { "You leap on a note.", "It stays where you landed.", "With each leap, all of them ring again." },
+		eye = { 16, 18, 10 }, look = { -7, 1, -15 },
+	})
+	-- ══ street ══
+	add({
+		play = "street", form = "ring", name = "The Ringing Street", class = "healer", el = "sound", tier = 6, slot = "R", foes = { { 0, -12 }, { 5, -15 } }, friend = { -8, -4 }, seconds = 10,
+		walk = function(t)
+			local a = t * 1.25
+			return if t < 8 then { math.sin(a) * 9, -10 + math.cos(a) * 9 } else nil
+		end,
+		what = "round and round them",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "every step rings, every fourth all of them", r.share[1] }, { r.me > 5, "and mends", r.me } }
+		end,
+		shots = { 1.2, 1.75, 2.05 }, words = { "Each step leaves a key, and it rings.", "Three of them wait behind you.", "The fourth rings them all." },
+		eye = { 22, 17, 14 }, look = { 2, 1, -7 },
+	})
+	add({
+		play = "street", form = "ring", name = "The Ringing Street", class = "healer", el = "sound", tier = 6, slot = "R", foes = { { 0, -6 } }, seconds = 10,
+		what = "standing still",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.7, "less, but it rings", r.share[1] } }
+		end,
+	})
+	-- ══ peal ══
+	add({
+		play = "peal", form = "hymn", name = "Hymn of Return", class = "healer", el = "sound", tier = 6, slot = "G", foes = { { 0, -13 }, { 14, -20 }, { -20, -14 } }, friend = { -7, -2 }, hit = 0.4, seconds = 9,
+		what = "struck full",
+		want = function(r)
+			return { { r.share[2] > 1 and r.share[2] < 1.35, "your blows ring again in the last stroke", r.share[2] }, { r.friend > 25, "and all you lost comes back", r.friend } }
+		end,
+		shots = { 1.0, 2.35, 3.65 }, words = { "A bell as big as a house swings over you.", "Each stroke brings back more of what you lost.", "The last one brings it all, and rings your blows again." },
+		eye = { 40, 24, 44 }, look = { 0, 14, -6 },
+	})
+	add({
+		play = "peal", form = "hymn", name = "Hymn of Return", class = "healer", el = "sound", tier = 6, slot = "G", foes = { { 0, -13 } }, seconds = 9,
+		what = "left alone",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1, "three strokes", r.share[1] }, { r.me > 20, "and it mends you", r.me } }
+		end,
+	})
 end
