@@ -69,7 +69,7 @@ function ChoicesPage.fill(ctx: any, content: Instance, life: any)
 		if s.why and (s.level or 0) > 0 then
 			sub ..= " Since " .. Format.escape(s.why) .. " broke."
 		end
-		Kit.row({ name = "Street", parent = content, order = at(), icon = Emblem.make("tab.city", 20, LEVEL[s.level or 0], LEVEL[s.level or 0]), title = Format.escape(s.name or ""), sub = sub, value = WORD[s.level or 0], valueColor = LEVEL[s.level or 0] })
+		Kit.row({ name = "Street", parent = content, order = at(), icon = Emblem.make("tab.city", 20, LEVEL[s.level or 0], LEVEL[s.level or 0]), title = Format.escape(s.name or ""), sub = sub, value = if s.given then "Given up" else WORD[s.level or 0], valueColor = LEVEL[s.level or 0] })
 	end
 
 	Kit.section(content, "Your last choices", at())

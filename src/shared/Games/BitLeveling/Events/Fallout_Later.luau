@@ -1,7 +1,7 @@
 --[[
 	IT COMES BACK (BitLeveling, ORIGINAL GAME CONTENT): the cards of Fallout.luau that come years
 	after a Gate you let go (fo_l_...), one you went into (fo_c_...), or one that somebody else went
-	into for you (fo_o_...). FalloutData.LATER says which fits what happened, FalloutData.AFTER what an
+	into for you (fo_o_...); and the streets that were given up, and opened again (fo_g_...). FalloutData.LATER says which fits what happened, FalloutData.AFTER what an
 	answer does. Each comes once in a life, two years apart at least, and says why it came: {foWhy}.
 
 	{foWho} is who died there (fo_l_), who's alive because of you (fo_c_), or who went (fo_o_);
@@ -71,6 +71,28 @@ card("fo_l_coat", "loss", "home", "Eggs, Stamps", "It's been {foYears} years, an
 	{ "Put it back, just as it was", { sanity = -1, page = "{foNearF}'s coat is on its hook, with the list in the pocket.", log = "You folded the list the way it had been folded. You bought an umbrella. You've got three now. The coat's still dry." } },
 })
 
+-- ── streets that were given up (FalloutData.GIVEN) ──
+card("fo_g_up", "turn", "street", "The Last Bus", "They're putting a fence round the streets at {foPlace}. Too many Gates broke there. The last bus out is full, and it won't leave: an old man has gone back upstairs to water his plants. The driver looks at you.", {
+	{ "Go up and help him water", { sanity = 3, way = { heart = 2 }, page = "You watered forty plants at {foPlace}, on the last day anybody lived there.", log = "There were forty pots, and you did them all. Then he locked the door, and held the key out to you. 'Thursdays and Sundays,' he said. You've still got it." } },
+	{ "Carry bags to the bus", { charisma = 1, sanity = 1, way = { heart = 1 }, page = "You carried bags to the last bus out of {foPlace}.", log = "The last thing you carried was a door. It was a front door, a blue one, with the number on. 'It's MINE,' said the woman. 'I'm not leaving it for them.' It went on the roof." } },
+	{ "Watch from across the road", { sanity = -3, way = { heart = -1 }, page = "You watched the fence go up at {foPlace}.", log = "A man on a ladder was putting up the sign. 'Is it straight?' he called over to you. It was straight. It said NOBODY LIVES HERE." } },
+})
+card("fo_g_key", "turn", "home", "Thursdays And Sundays", "The phone rings. It's the old man from {foPlace}. He's at his daughter's now. 'Did you do the tall one, by the window?' he asks. You've still got his key. It's a Thursday. You've never been.", {
+	{ "Climb the fence with a watering can", { vitality = 1, sanity = 6, way = { nerve = 2, heart = 1 }, page = "You climbed the fence at {foPlace} with a watering can.", log = "Thirty-nine of them were dead. The tall one wasn't. It had pushed one leaf out through the broken window. You rang him from the balcony, and he asked you to hold the phone up to it." } },
+	{ "'The tall one's doing well.'", { sanity = -3, way = { word = -2 }, page = "You tell an old man how his plants are. You've never been.", log = "'I KNEW it,' he said. 'It likes you.' He rings every Thursday now. You've got very good at describing a plant." } },
+	{ "'I haven't been. I'm sorry.'", { willpower = 1, sanity = 2, way = { word = 2 }, page = "You told an old man you'd never been to water his plants.", log = "He was quiet for a bit. 'No,' he said. 'I wouldn't, either.' Then he told you about every one of them, all forty, so that somebody would know." } },
+})
+card("fo_g_upstairs", nil, "home", "Nine Of Them", "A family from {foPlace} has moved in upstairs. There are nine of them, in two rooms. You never hear a thing. They're so quiet that you lie awake and listen. Then, at three in the morning, somebody drops a pan.", {
+	{ "Go up there with a pan of your own", { sanity = 5, way = { heart = 2 }, page = "The nine from {foPlace} live upstairs. You know all their names.", log = "'We're so SORRY,' they said, all nine of them. You held up your pan. You'd brought eggs. Nobody up there has whispered since, and it's the best noise in the house." } },
+	{ "Bang on the ceiling", { sanity = -4, way = { heart = -2 }, page = "There are nine people upstairs. You never hear them.", log = "It went quiet. It stayed quiet. They walk about in their socks now, even the baby. You'd give a lot to hear that pan again." } },
+	{ "Tell them the desk rang you", { sanity = 1, way = { word = 2 }, page = "You told nine people from {foPlace} that the desk had rung you, and you'd said no.", log = "Nobody spoke. The grandmother looked at you for a long time. 'Can you mend a tap?' she said in the end. By Thursday you could." } },
+})
+card("fo_g_back", "wonder", "street", "Somebody's Found The Switch", "They took the fence down at {foPlace} this morning. Now it's evening, and the whole street is dark, from one end to the other. You're the only one there. Then a light goes on, on the second floor.", {
+	{ "Count the lights", { sanity = 9, page = "You stood at {foPlace} the night the lights came back on.", log = "You'd got to forty when the street lamps came on as well, and spoiled it. 'SOUP!' somebody shouted out of a window. They meant everybody." } },
+	{ "Take the sign down", { charisma = 1, sanity = 7, way = { heart = 1 }, page = "You took the sign down at {foPlace}. A boy's got it on his bedroom door.", log = "NOBODY LIVES HERE, it said. It only took one screwdriver. A boy with a suitcase asked if he could have it. He wants it for his bedroom door." } },
+	{ "Go home before anybody sees you", { willpower = 1, sanity = 8, page = "You left {foPlace} just as everybody was coming back to it.", log = "You got as far as the corner. A whole bus was coming the other way, with a blue front door tied to the roof. The driver opened his window. 'You're going the wrong way,' he said." } },
+})
+
 -- ── one you went into ──
 card("fo_c_noodles", "wonder", "market", "Nearly Your Name", "There's a noodle shop at {foPlace} with your name over the door. Nearly your name. There's a letter wrong, in red, a metre high. {foWho} runs it, who {foWhat}. You push the door open, and eleven people stop eating.", {
 	{ "Don't mention the letter", { charisma = 2, sanity = 5, door = { k = "shop", name = "{foF}'s noodle shop", line = "There's always a bowl for you at {foF}'s.", why = "you went in, at {foPlace}" }, page = "{foWho} named a noodle shop after you, with a letter wrong.", log = "{foF} tells everyone that's how it's really spelled, and that everybody else has it wrong. You get letters addressed to it now. You've started to answer them." } },
@@ -114,6 +136,16 @@ card("fo_c_drawing", nil, "home", "Three Arms", "There's an envelope with eleven
 	{ "Put it up on the wall", { sanity = 5, page = "{foWho}, who's seven, drew you with three arms.", log = "Visitors always ask about the third arm. You tell them it was a very long day." } },
 	{ "Draw one back", { charisma = 1, sanity = 5, page = "You drew {foWho}. {foF} does not have a beard.", log = "You drew {foF}, and took a lot of trouble over it. The answer came by the next post. 'I do NOT have a beard,' it said." } },
 	{ "Keep it in your coat", { willpower = 2, sanity = 2, way = { nerve = 1 }, page = "{foWho}'s drawing goes into every Gate with you.", log = "It's been into Gates with you since. There's a hole burned right through one of the arms. 'That's what the third one's for,' wrote {foF}." } },
+})
+card("fo_c_hook", nil, "clinic", "The Clean One", "There are ten jackets on hooks at the ambulance station. Nine have coffee on them. The tenth is clean, and it's got your name in the collar. {foWho} runs the place now. 'It's been there since {foPlace},' says {foF}. 'In case you ever want a job with a siren.'", {
+	{ "Try it on", { charisma = 1, sanity = 3, door = { k = "job", id = "paramedic", name = "the ambulance station", line = "There's a jacket for you on the tenth hook. They'd have you tomorrow.", why = "you went in, at {foPlace}" }, page = "There's a jacket with your name in it at the ambulance station.", log = "It fits. It fits so well that you ask how. 'You were asleep on the stretcher next to mine,' says {foF}. 'I measured you with a bandage.'" } },
+	{ "'Give it to whoever asks next.'", { charisma = 1, sanity = 4, way = { heart = 2 }, page = "You gave your jacket at the ambulance station to whoever asked next.", log = "The next one who asked was nineteen, and had run all the way there. {foF} turned the collar out, and wrote a second name under yours. There are six in it now." } },
+	{ "Spill some coffee on it", { sanity = 5, page = "Your jacket at the ambulance station has coffee on it, like all the others.", log = "Now you can't tell which one's yours. {foF} laughed so hard that two of the crew came running with a bag. You look in when you're passing. It's always been washed. You always bring coffee." } },
+})
+card("fo_c_name", "wonder", "park", "Two Of You", "Somebody shouts your name across the park, the way you shout at someone who's up a tree. You stop. So does a very small person with one shoe on. {foWho} comes running with the other one, sees you, and goes red. 'It seemed like a good name,' says {foF}.", {
+	{ "'Which tree was it?'", { luck = 1, sanity = 5, page = "{foWho} gave a child your name. It climbs.", log = "It was that one. It's very tall. The three of you stood under it with your heads back. 'It's the name that does it,' said {foF}. 'We should have gone for something calm.'" } },
+	{ "Do the shoe up", { charisma = 1, sanity = 6, way = { heart = 1 }, page = "You did up the shoe of somebody small with your name.", log = "'Are you the big one?' said the small one. You said you thought so. 'I'm going to be bigger,' said the small one, and was off again before you'd finished the bow." } },
+	{ "Give them your old badge", { sanity = 6, way = { nerve = 1 }, page = "A very small person has your old badge, and your name to go with it.", log = "It's got the right name on it, so nobody can say it isn't theirs. It's been to school every day since. A Gate was reported there in May. It was a cupboard, but it was reported very well." } },
 })
 card("fo_c_count", "wonder", "hall", "Thirty-One", "{foWho} is very old now, and has asked you to dinner. There are thirty-one people at the table, down to a baby with a spoon. {foF} taps a glass. 'You'd none of you be here,' says {foF}, 'if somebody hadn't gone into {foGate}, one wet Tuesday.'", {
 	{ "Count them", { sanity = 10, page = "There were thirty-one people at {foWho}'s table, because of one Tuesday.", log = "You'd got to thirty when somebody at the far end said, 'It'll be thirty-two in May.' Then everybody was shouting and standing up, and you had to start again." } },

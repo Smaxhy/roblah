@@ -14,7 +14,8 @@
 	is found out: they say so, once, and hold it against you (pack.memory "grudge": a letter under
 	your door one day, somebody on a cordon who looks away).
 
-	One of them on the shelf at a time, an hour or two apart, each once a life.
+	One of them on the shelf at a time, an hour or two apart, each once a life (you never talked to
+	them: once more, and nobody tells you a second time).
 
 		city.tendTales(k, a, life, t, events)     from city.tend: who comes, who comes again
 		    events { k = "tale", who, own, back } | { k = "broke", text }
@@ -24,10 +25,12 @@
 		city.tell(data, a, uid, id, choice, t)    your answer -> { ok, say, price, gift? }
 		city.taleBought(k, life, L, t)            it's yours: the page in your story, the promise
 		city.gone(data, a, uid, item, t)          something of yours was sold: was it promised?
+		city.promised(k, life, item)              who you promised never to sell it to (the sell page)
+		city.bringTale(data, a, uid, id, t)       this one, now (tests and screen states)
 		city.talesDue(data, a, uid, t)            is it time to look for the next one?
 		city.others(life, kind, rest, key)        the people only this file knows (for city.person)
 
-	k.tales = { life, at = when the next may come, last = who came last,
+	k.tales = { life, at = when the next may come, last = who came last, came = { [tale id] = how often },
 	            done = { [tale id] = { c = your answer, t, y = your age then, b = bought, g = its code,
 	                     keep, broke = when it was sold, told, back = when they come again | true,
 	                     wait = ask again after, x = the names in it } } }
@@ -43,6 +46,7 @@ Tales.CONFIG = {
 	back = { 2400, 4800 }, -- they come again after this, and after a year of your life at least
 	wait = { 2400, 4200 }, -- "not yet": they ask again after this
 	broke = 600, -- a promise broken is found out after this
+	visits = 2, -- (you never talked to them: they try this often)
 	age = 16,
 	own = 0.7, -- how often it's somebody out of your own life, when there is somebody
 	ask = { 1.06, 1.15 }, -- what they ask, over what it's worth
@@ -62,6 +66,14 @@ local function fill(line: string?, x: any): string?
 	end)) else nil
 end
 
+-- (your memory calls them "an old man who went back for his radio"; they say "the old man who ...")
+function Tales.asMe(what: string): string
+	if string.sub(what, 1, 4) == "who " then
+		return "the one " .. what
+	end
+	return (string.gsub(what, "^[Aa]n? ", "the "))
+end
+
 function Tales.bind(city: any, ctx: any)
 	local CFG = Tales.CONFIG
 	local K = city.core
@@ -78,6 +90,13 @@ function Tales.bind(city: any, ctx: any)
 	end
 
 	-- ── who only comes with a story ─────────────────────────────────────────
+	local DRESS = {
+		hair = { "k_messy", "k_side_swept", "k_bob", "k_lob", "k_curtain", "k_french_crop", "k_layered_bob", "k_ivy", "k_ponytail_low", "k_shoulder_layers" },
+		his = { "k_messy", "k_side_swept", "k_curtain", "k_french_crop", "k_ivy", "k_crew" },
+		hers = { "k_bob", "k_lob", "k_layered_bob", "k_ponytail_low", "k_shoulder_layers" },
+		top = { "cardigan", "jacket", "turtleneck", "coat", "longsleeve", "windbreaker", "waistcoat", "puffer" },
+		color = { "navy", "charcoal", "olive", "brown", "plum", "slate", "teal", "garnet" },
+	}
 	local CLOSE = { friend = true, mentor = true, rival = true, acquaintance = true }
 	local function relById(life: any, id: any): any
 		for _, r in (life and life.relations) or {} do
@@ -126,10 +145,17 @@ function Tales.bind(city: any, ctx: any)
 			return nil
 		end
 		local h = hash(key .. tostring(life.id))
-		local function made(first: string, last: string?, age: number, job: string): any
+		-- (everyday clothes and hair of their own, always the same for the same person)
+		local function of(list: { string }, by: number): string
+			return list[math.floor(h / by) % #list + 1]
+		end
+		local function made(first: string, last: string?, age: number, job: string, hair: { string }?): any
 			return {
 				key = key, first = first, name = first .. (if last and last ~= "" then " " .. last else ""), age = age, rank = 0, job = job, temper = "soft",
-				look = { person = "market:" .. tostring(life.id) .. ":" .. key, rank = 0, civilian = true, mixed = true },
+				look = { person = "market:" .. tostring(life.id) .. ":" .. key, rank = 0, civilian = true, mixed = true, overrides = {
+					hair = of(hair or DRESS.hair, 1), hairDye = if age >= 58 then of({ "silver", "white", "smoke" }, 3) else of({ "jet", "dark_brown", "chestnut", "auburn" }, 3), top = of(DRESS.top, 7), topColor = of(DRESS.color, 13), trim = of({ "cream", "white", "sand", "navy" }, 5),
+					bottom = of({ "jeans", "slacks" }, 11), bottomColor = of({ "denim", "charcoal", "slate", "brown" }, 17), shoes = of({ "sneakers", "loafers", "boots" }, 19), headwear = "none", extra = of({ "none", "none", "glasses", "scarf" }, 23), armor = "none", back = "none", gloves = "none",
+				} },
 				line = function(): string
 					return ""
 				end,
@@ -147,7 +173,15 @@ function Tales.bind(city: any, ctx: any)
 				return nil
 			end
 			local since = math.max(0, (life.age or 0) - (x.age or 0))
-			return made(x.who, nil, if x.kid then math.max(16, since + 9) else math.clamp((life.age or 30) + h % 21 - 10, 18, 80), "You got them out once")
+			-- (as old as you remember them, and the years since)
+			local what = " " .. tostring(x.what) .. " "
+			local age = if x.kid
+				then math.max(16, since + 9)
+				elseif string.find(what, " old ") then math.min(86, 66 + since)
+				elseif string.find(what, "student") then 19 + since
+				else math.clamp((life.age or 30) + h % 21 - 10, 18, 80)
+			local hair = if string.find(what, " his ") or string.find(what, " man ") then DRESS.his elseif string.find(what, " her ") or string.find(what, " woman ") then DRESS.hers else nil
+			return made(x.who, nil, age, "You got them out once", hair)
 		elseif kind == "h" then
 			local th = threadBy(life, tonumber(rest))
 			if not th or type(th.who) ~= "table" or type(th.who.f) ~= "string" then
@@ -192,7 +226,7 @@ function Tales.bind(city: any, ctx: any)
 			for _, x in pack.memory.find(life, { k = "saved", unused = true, minAgo = 1 }) do
 				local since = life.age - x.age
 				if x.rel == nil and type(x.who) == "string" and type(x.what) == "string" and type(x.where) == "string" and (not x.kid or since >= 8) then
-					return "m:" .. tostring(x.n), { who = x.who, what = x.what, where = x.where, ago = pack.memory.ago(since) }
+					return "m:" .. tostring(x.n), { who = x.who, what = Tales.asMe(x.what), where = x.where, ago = pack.memory.ago(since) }
 				end
 			end
 			return nil, nil
@@ -246,7 +280,13 @@ function Tales.bind(city: any, ctx: any)
 				}
 			end
 		end
-		k.tales = { life = if type(s.life) == "string" then s.life else nil, at = num(s.at), last = if type(s.last) == "string" then s.last else nil, done = done }
+		local came = {}
+		for id, n in (if type(s.came) == "table" then s.came else {}) do
+			if tales.byId[id] and num(n) then
+				came[id] = math.clamp(math.floor(n), 0, 9)
+			end
+		end
+		k.tales = { life = if type(s.life) == "string" then s.life else nil, at = num(s.at), last = if type(s.last) == "string" then s.last else nil, done = done, came = came }
 		for id, L in k.shelf do
 			if L.tl ~= nil or L.q == "tale" then
 				local tl = L.tl
@@ -262,15 +302,16 @@ function Tales.bind(city: any, ctx: any)
 		local s = k.tales
 		local id = tostring(life.id)
 		if type(s) ~= "table" or s.life ~= id then
-			s = { life = id, done = {}, at = t + math.floor(between(k, CFG.first[1], CFG.first[2])) }
+			s = { life = id, done = {}, came = {}, at = t + math.floor(between(k, CFG.first[1], CFG.first[2])) }
 			k.tales = s
 		end
 		s.at = s.at or t
+		s.came = s.came or {}
 		return s
 	end
-	local function upNow(k: any): any
+	local function upNow(k: any, t: number): any
 		for _, L in k.shelf do
-			if L.tl then
+			if L.tl and L.e > t then
 				return L
 			end
 		end
@@ -351,7 +392,7 @@ function Tales.bind(city: any, ctx: any)
 				end
 			end
 		end
-		if t < s.at or upNow(k) then
+		if t < s.at or upNow(k, t) then
 			return
 		end
 		s.at = t + math.floor(between(k, CFG.gap[1], CFG.gap[2]))
@@ -379,7 +420,7 @@ function Tales.bind(city: any, ctx: any)
 		local own, others = {}, {}
 		for _, T in tales.LIST do
 			local r = s.done[T.id]
-			if (r == nil or (r.wait and t >= r.wait)) and (T.kind ~= "w" or k.class ~= nil or T.from == "lost") then
+			if (if r then r.wait ~= nil and t >= r.wait else (s.came[T.id] or 0) < CFG.visits) and (T.kind ~= "w" or k.class ~= nil or T.from == "lost") then
 				if OWN[T.from] then
 					local key, x = OWN[T.from](life)
 					if key then
@@ -396,7 +437,8 @@ function Tales.bind(city: any, ctx: any)
 			local L, who = putUp(k, life, c.T, c.key, words(c.x), t, nil)
 			if L then
 				s.last = c.T.id
-				table.insert(events, { k = "tale", who = who.name, own = OWN[c.T.from] ~= nil })
+				s.came[c.T.id] = (s.came[c.T.id] or 0) + 1
+				table.insert(events, { k = "tale", who = who.name, own = OWN[c.T.from] ~= nil and s.came[c.T.id] == 1 })
 			end
 		end
 	end
@@ -412,7 +454,36 @@ function Tales.bind(city: any, ctx: any)
 				return true
 			end
 		end
-		return t >= s.at and upNow(k) == nil
+		return t >= s.at and upNow(k, t) == nil
+	end
+
+	-- this one, now, whoever's turn it is (tests and the screens' states; false when nobody of your
+	-- life fits it)
+	function city.bringTale(data: any, a: any, uid: number, id: string, t: number, back: string?): any
+		local life = lifeOf(data)
+		local T = tales.byId[id]
+		if not life or not T then
+			return false
+		end
+		local k = city.book(data, a, uid, t)
+		local s = stateT(k, life, t)
+		local key, x = "f:" .. T.from, {}
+		if OWN[T.from] then
+			key, x = OWN[T.from](life)
+			if not key then
+				return false
+			end
+		end
+		for lid, L in k.shelf do
+			if L.tl then
+				k.shelf[lid] = nil
+			end
+		end
+		if not back then
+			s.done[id] = nil
+		end
+		s.at = t + 3600
+		return putUp(k, life, T, key, words(x), t, back) or false
 	end
 
 	-- ── the talk ────────────────────────────────────────────────────────────
@@ -434,7 +505,8 @@ function Tales.bind(city: any, ctx: any)
 			return nil
 		end
 		local x = L.tl.x or {}
-		local out: any = { id = T.id, special = T.special, title = fill(T.title, x), back = L.tl.back }
+		-- (word: a stranger's isn't your story, it's a story)
+		local out: any = { id = T.id, special = T.special, word = if OWN[T.from] then nil else "A STORY", title = fill(T.title, x), back = L.tl.back }
 		if L.tl.back then
 			out.text = fill(T.back and (T.back[L.tl.c] or T.back.any), x)
 			return out
@@ -550,6 +622,18 @@ function Tales.bind(city: any, ctx: any)
 		closer(life, L.w, c.bond)
 		page(life, fill(c.page, L.tl.x))
 		comesBack(k, T, r, c, t)
+	end
+	function city.promised(k: any, life: any, item: any): string?
+		if type(k) ~= "table" or type(k.tales) ~= "table" or not life or k.tales.life ~= tostring(life.id) then
+			return nil
+		end
+		for _, r in k.tales.done do
+			if r.keep and not r.broke and r.g == item.g then
+				local who = r.w and city.person(life, r.w)
+				return who and who.name or "them"
+			end
+		end
+		return nil
 	end
 	-- something of yours was sold (to the house, to the city, to a player): if you had promised never
 	-- to, somebody will hear of it

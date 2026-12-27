@@ -15,6 +15,10 @@
 	8. IT SAVES, and a broken save doesn't break a life
 	9. THE PAGE (what your choices did) is never empty, prices rise in an uneasy city and say why, and
 	   the end of a life has one line about it
+	11. GIVEN UP: the third Gate you let break in one district closes its streets. It's said before, it
+	   shows everywhere, and Gates cleared there open them again
+	10. THEY COME BACK: who's alive because of you says so in the street, once each; has a job for you;
+	   and one who became a Hunter is at the tape of your next Gate
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -61,6 +65,9 @@ if part(1, "the words") then
 		for _, m in list do
 			dealt[m.id] = true
 		end
+	end
+	for _, id in D.GIVE_CARDS do
+		dealt[id] = true
 	end
 	local labels: { [string]: string } = {}
 	for _, e in pack.events do
@@ -753,6 +760,174 @@ if part(9, "the page, the prices and the end") then
 	check(has(line, "alive because of this life") and has(line, "died") and has(F.ending(only), "Twelve people are alive") and has(F.ending(none), "One person died"), "the last line: " .. line .. " / " .. F.ending(only) .. " / " .. F.ending(none))
 	local lines = pack.story.epilogue(sim, l)
 	check(table.find(lines, line) ~= nil and why0 ~= why1, "and it's in the summary of the whole life")
+	odds(nil)
+end
+
+if part(10, "they come back") then
+	local life = grown(401, 30)
+	for i = 1, 4 do
+		F.add(life, { k = "came", place = "Dadar", district = life.district, urban = true, rank = 3, day = 4, live = 5, who = F.stranger(life, { rng = i * 3137 }, nil, i == 4) })
+	end
+	local kid = life.fo.list[4]
+	life.age = 33
+	local street, seen, bad, said = pack.lifeStreet, {}, {}, {}
+	for year = 1, 6 do
+		local want = nil
+		for _, f in street.sources do
+			local w = f(sim, life)
+			if w and string.sub(w.key, 1, 6) == "saved:" then
+				want = w
+			end
+		end
+		if want then
+			local before = life.sanity
+			life.sanity = math.min(life.sanity, 60)
+			local text = street.answer(sim, life, want.key, 1)
+			if not text or not has(text, "Because you went into the Dadar Gate") or not has(text, want.name) or string.find(text, "{", 1, true) or life.sanity <= 60 and before > 60 then
+				table.insert(bad, tostring(text))
+			end
+			if seen[want.key] or said[text or ""] then
+				table.insert(bad, "twice: " .. want.key)
+			end
+			seen[want.key], said[text or ""] = year, true
+			-- (once each, and nobody else that year)
+			for i = 1, 4 do
+				if street.answer(sim, life, "saved:" .. i, 1) then
+					table.insert(bad, "a second one in one year")
+				end
+			end
+			if year == 1 then
+				print("        " .. want.name .. ": \"" .. want.open .. "\" " .. text)
+			end
+		end
+		life.age += 1
+	end
+	local n = 0
+	for _ in seen do
+		n += 1
+	end
+	check(#bad == 0 and n == 3, "in the street: " .. n .. " people come up to you, one a year, each once, and say why", bad[1])
+	life.age = 42
+	check(street.answer(sim, life, "saved:" .. kid.n, 1) ~= nil, "and the kid does too, once grown up")
+	-- the clean jacket: a job whatever your numbers
+	local th = life.fo.list[1]
+	life.stats.intelligence = 5
+	local before = pack.ways.job(sim, life, "paramedic", pack.careers.paramedic)
+	life.fo.by.fo_c_hook = th.n
+	life.queue, life.pending = { "fo_c_hook" }, nil
+	sim:advance(life)
+	local v = view(life)
+	press(life, "Try it on")
+	local after, why = pack.ways.job(sim, life, "paramedic", pack.careers.paramedic)
+	check(before ~= true and after == true and has(why, "Because you went in") and has(v.text, th.who.f), "the tenth jacket is a job, whatever your numbers: " .. tostring(why))
+	-- the one who became a Hunter is there, at your next Gate
+	life.fo.by.fo_c_first = kid.n
+	life.queue, life.pending = { "fo_c_first" }, nil
+	sim:advance(life)
+	press(life, "Stand up")
+	life.age += 1
+	life.queue, life.pending = {}, nil
+	gate(life, "hw_raid_C", {})
+	-- (LifeStory asks who's at the tape when it deals a Gate its year)
+	local line = pack.memory.atGate(sim, life, life.gw.byEvent.hw_raid_C)
+	check(has(line, kid.who.f) and has(line, "Because you came"), "at your next Gate: " .. tostring(line))
+end
+
+if part(11, "streets given up, and won back") then
+	odds(0)
+	-- (what's said after a fight is in the fight's report, not in the answer's: everything said is kept here)
+	local push, told = sim.push, {}
+	sim.push = function(self: any, life: any, report: any, e: any, ...)
+		if report and type(e) == "table" and e.text then
+			table.insert(told, e.text)
+		end
+		return push(self, life, report, e, ...)
+	end
+	for _, row in { { "easy", 4, 1 }, { "normal", 3, 2 }, { "extreme", 2, 3 } } do
+		local life = grown(500 + row[2], 30, row[1])
+		life.scheduled = {}
+		local warned, before = nil, nil
+		for i = 1, row[2] do
+			local inc = gate(life, "hw_raid_C", { district = life.district })
+			local text = view(life).text
+			if has(text, "gives these streets up") then
+				before = i
+			end
+			local said = logs(press(life, "Leave"))
+			if has(said, "The Mayor was on the News") then
+				warned = i
+			end
+			assert(inc.district == life.district)
+			life.age += 4
+		end
+		local g = F.given(life)
+		check(g and g.left == row[3] and before == row[2] and (warned == row[2] - 1), string.format("%s: %d let go in one district, and the streets round %s are given up; the News said so after number %s, and the card of number %s", row[1], row[2], tostring(g and g.place), tostring(warned), tostring(before)))
+		if not g then
+			continue
+		end
+		-- it shows: the order, the prices, the page, the News
+		F.state(life).streets = {}
+		local n = F.order(life)
+		local _, why = pack.ways.off(life, "potion")
+		local v = F.view(life)
+		local news = nil
+		for _, x in HW.view(sim, life).news do
+			news = if has(x.text, "given up") then x else news
+		end
+		check(n == 1 and has(why, "given up") and v.streets[2] and v.streets[2].given and has(v.streets[2].line, "would open them again") and news and has(news.you, "You let "), "never calm till then: " .. tostring(why) .. " / " .. tostring(v.streets[2] and v.streets[2].line) .. " / " .. tostring(news and news.text) .. " " .. tostring(news and news.you))
+		check(has(F.ending(life), "still behind a fence"), "and in the last line of a life: " .. tostring(F.ending(life)))
+		-- the fence goes up a year later, and what came of it comes back
+		local up = nil
+		for _, x in life.scheduled do
+			up = if x.event == "fo_g_up" then x else up
+		end
+		check(up ~= nil, "the last bus is on its way")
+		life.scheduled = {}
+		life.queue, life.pending = { "fo_g_up" }, nil
+		sim:advance(life)
+		press(life, "Go up and help")
+		life.queue, life.pending = {}, nil
+		local th = F.byN(life, g.n)
+		local fits = {}
+		for _, m in D.LATER do
+			life.age = th.age + 6
+			if m.given and F.fits(life, th, m) then
+				table.insert(fits, m.id)
+			end
+		end
+		check(#fits == 2, "and later the old man rings, and nine people move in upstairs: " .. table.concat(fits, ", "))
+		-- and back: every one cleared there counts
+		table.insert(life.scheduled, { event = "fo_g_upstairs", age = life.age + 1 })
+		for i = 1, row[3] do
+			gate(life, "hw_raid_D", { district = life.district })
+			local text = view(life).text
+			check(has(text, "open again") and has(text, g.place), i .. ": " .. tostring(string.match(text, "(Clear it[^.]*%.)")))
+			told = {}
+			press(life, "Sign the roster")
+			if i < row[3] then
+				local said = table.concat(told, " | ")
+				check(F.given(life) ~= nil and has(said, "comes down"), "cleared: " .. tostring(string.match(said, "([^|]*comes down%.)")))
+			end
+			if i < row[3] then
+				life.age += 1
+			end
+		end
+		check(F.given(life) == nil and life.pending == "fo_g_back" and has(view(life).text, g.place) and #life.scheduled == 0, "and the fence is gone: " .. tostring(view(life) and view(life).text), life.pending)
+		sim:choose(life, 1)
+		check(F.order(life) == 0 and has(F.ending(life), "People live there again") and not has(F.ending(life), "fence"), "calm again, and the last line knows: " .. tostring(F.ending(life)))
+	end
+	-- somebody who does go now and then never loses a street to it
+	local fair = grown(540, 30)
+	for i = 1, 9 do
+		gate(fair, if i % 3 == 0 then "hw_raid_D" else "hw_raid_C", { district = fair.district })
+		press(fair, if i % 3 == 0 then "Sign the roster" else "Leave")
+		if fair.pending and string.sub(fair.pending, 1, 3) ~= "hw_" then
+			sim:choose(fair, 1)
+		end
+		fair.age += 2
+	end
+	check(F.given(fair) == nil, "two let go for each one cleared, nine in all, and no street is given up")
+	sim.push = push
 	odds(nil)
 end
 

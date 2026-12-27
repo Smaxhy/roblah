@@ -15,7 +15,7 @@
 		WorldSfx.monsterOf(model, event, opts?)          -- the same, from a live monster's model
 		WorldSfx.gate(event, at?, opts?)                 -- hum (loop), open, surge, break, close,
 		                                                    red (sting), redDrone (loop), enter, measure
-		WorldSfx.city(event, at?, opts?)                 -- siren (loop), sirenBlip, panic, crowd,
+		WorldSfx.city(event, at?, opts?)                 -- siren (loop), sirenBlip, panic, crowd, cheer,
 		                                                    radio, beep, brake, door, crystal
 		WorldSfx.loop(name, at, opts?) -> handle?        -- handle:stop(fade?), :Destroy(), :setVolume(v)
 		WorldSfx.voice(name, at?, opts?) -> voice?       -- one bank sound, for a caller that mixes for
@@ -2059,6 +2059,7 @@ C("city.siren", { { "city.siren" } })
 C("city.sirenBlip", { { "city.blat" } })
 C("city.panic", { { "city.panic" } })
 C("city.crowd", { { "city.crowd" }, { "city.panic", 0.5, 1, 0.4, 0.6 } })
+C("city.cheer", { { "city.crowd", 1, 1.06 } })
 C("city.radio", { { "city.radio" } })
 C("city.beep", { { "city.beep" } })
 C("city.brake", { { "city.brake" } })
@@ -2080,7 +2081,7 @@ C("tunnel", { { "cine.tunnel" } })
 C("taunt", { { "air.pound" }, { "shield.hit", 0.6, 0.95 }, { "orc.growl", 0.25, 1.3, 0.05 } })
 C("titleSlam", { { "cine.boom" }, { "cine.gong", 0.6, 1, 0.05 } })
 WorldSfx.GATE_EVENTS = { "hum", "open", "surge", "break", "close", "red", "redDrone", "enter", "measure" }
-WorldSfx.CITY_EVENTS = { "siren", "sirenBlip", "panic", "crowd", "radio", "beep", "brake", "door", "crystal" }
+WorldSfx.CITY_EVENTS = { "siren", "sirenBlip", "panic", "crowd", "cheer", "radio", "beep", "brake", "door", "crystal" }
 local LOOPING = {
 	["gate.hum"] = true, ["gate.redDrone"] = true, ["city.siren"] = true, ["gate.red"] = true, ["cine.tunnel"] = true,
 	nightWind = true, march = true, tunnel = true, ["wind.night"] = true, ["steps.march"] = true,

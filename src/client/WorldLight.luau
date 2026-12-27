@@ -8,7 +8,8 @@
 	  under the ground homes, the guild halls, the sparring hall: the warm indoor light
 	  the city         the server's clock and weather (ReplicatedStorage.BitLevelingCity), leaning the
 	                   way of the island or the rail city you are standing in; an event there can hold
-	                   a stage of its own light (the folder's LightStage_<place>: Hunter/WorldMoods.stage)
+	                   a stage of its own light (the folder's LightStage_<place>: Hunter/WorldMoods.stage);
+	                   near a street in chaos there is smoke in the air (server/HunterLive/CityOrder)
 
 	Walking out of the world (the life screens) puts back everything as it was. A cutscene, the title
 	and the 3D windows on the screens still set their own light, but only when you aren't walking.
@@ -222,6 +223,21 @@ function WorldLight.placeAt(pos: Vector3?, list: { any }?, extent: number?): str
 	return "home" -- (the private rooms stand by themselves, far out)
 end
 
+-- how much smoke is in the air here: all of it within SMOKE[1] studs of the place, none past SMOKE[2]
+WorldLight.SMOKE = { 170, 460 }
+function WorldLight.smokeAt(folder: Instance?, pos: Vector3?): number
+	local ds = folder and folder:FindFirstChild("Districts")
+	local most = 0
+	for _, c in (ds and pos and ds:GetChildren()) or {} do
+		local at = c:GetAttribute("StreetsAt")
+		if (c:GetAttribute("Streets") or 0) >= 2 and typeof(at) == "Vector3" then
+			local d = math.sqrt((at.X - pos.X) ^ 2 + (at.Z - pos.Z) ^ 2)
+			most = math.max(most, math.clamp((WorldLight.SMOKE[2] - d) / (WorldLight.SMOKE[2] - WorldLight.SMOKE[1]), 0, 1))
+		end
+	end
+	return most
+end
+
 local function wanted(): any
 	if setHue or setSky then
 		where = "dungeon:set"
@@ -252,7 +268,9 @@ local function wanted(): any
 	local hour = folder and tonumber(folder:GetAttribute("Clock")) or 16.2
 	-- (an event there can hold a light of its own: Hunter/WorldMoods.stage)
 	local stage = folder and folder:GetAttribute("LightStage_" .. string.gsub(where, "%W", "_"))
-	return Moods.outdoor(where, hour, folder and tostring(folder:GetAttribute("Weather")) or "clear", if type(stage) == "string" and stage ~= "" then stage else nil)
+	local held = type(stage) == "string" and stage ~= ""
+	local m = Moods.outdoor(where, hour, folder and tostring(folder:GetAttribute("Weather")) or "clear", if held then stage else nil)
+	return if where == "city" and not held then Moods.smoke(m, WorldLight.smokeAt(folder, pos)) else m
 end
 
 function WorldLight.place(): string

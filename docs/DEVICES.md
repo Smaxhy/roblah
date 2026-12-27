@@ -21,7 +21,7 @@ Settings has Auto, Low, Medium and High (`src/client/Graphics.luau`; its table `
 
 You always see yourself in full.
 
-One place is a little over its budget today: a full island arc on Low on a PC, 16 players and 20 monsters in view, 151,400 triangles. The test holds it to that number, which may only go down; the player's own figure (27,500 triangles) is the next thing to get lighter. Streets, rooms, bosses and a phone everywhere are under 150,000.
+One place is a little over its budget today: a full island arc on Low on a PC, 16 players and 20 monsters in view, 151,400 triangles. The test holds it to that number, which may only go down; the player's own figure (27,500 triangles) is the next thing to get lighter. Streets, rooms, bosses and a phone everywhere are under 150,000. A corner of Market Street has more houses in view than the street that was measured first: 160,000 on Low on a PC with 16 players and its usual crowd, 147,000 on a phone. The same corner in chaos (wreckage, barriers, smoke, a guild's patrol, hardly anybody else out) draws no more than that: 160,000 and 142,000, and 345,000 on Medium.
 
 What never changes, on any level: the marks on the floor before a blow, a monster's wind-up, a boss's outline and weak spot, loot, names and Health of your party, and the weapon in a hand. A boss's own light and the light of a way out always burn. Where lamps go out on Medium and Low, the shade is lifted to make up for it.
 
