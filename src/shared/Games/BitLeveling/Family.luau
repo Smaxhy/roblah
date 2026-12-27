@@ -537,7 +537,7 @@ function F.install(pack: any): any
 			local meta = K.META[life.scheduled[i].event]
 			if meta then
 				local r = byId(life, f.cards[meta.id])
-				if meta.kinds and (not r or not r.alive) then
+				if meta.kinds and (not r or not (r.alive or meta.act == "things")) then
 					table.remove(life.scheduled, i)
 				end
 			end
@@ -546,7 +546,7 @@ function F.install(pack: any): any
 			local meta = K.META[life.queue[i]]
 			if meta and meta.kinds then
 				local r = byId(life, f.cards[meta.id])
-				if not r or not r.alive then
+				if not r or not (r.alive or meta.act == "things") then
 					table.remove(life.queue, i)
 				end
 			end
@@ -698,6 +698,15 @@ function F.install(pack: any): any
 		api.join(life)
 		r.fy = if type(r.fy) == "table" then r.fy else {}
 		r.fy.gone = life.age
+		local f = state(life)
+		-- (WorldStory's own card about a loss, a year on, isn't needed: this module has one)
+		local ws = life.ws
+		if type(ws) == "table" and type(ws.mourned) == "table" then
+			ws.mourned[tostring(r.id)] = true
+		end
+		if not f.said_ then
+			f.things = { id = r.id, at = life.age }
+		end
 		sweep(life)
 		-- (whatever they gave you, half of it stays: Bonds)
 		if pack.bonds and (r.bond or 0) >= 90 and (r.age or 0) >= F.ADULT and life.age >= 13 then
@@ -844,6 +853,19 @@ function F.install(pack: any): any
 			return
 		end
 		local day = bigDay(sim, life, f)
+		-- (somebody went without a last card: what was theirs comes to you, a year on)
+		local t = f.things
+		if type(t) == "table" and life.age > t.at then
+			f.things = nil
+			local r = byId(life, t.id)
+			local gate = type(life.fo) == "table" and life.fo.close == t.at
+			local id = if gate then "fyl_bag" else "fyl_drawer"
+			id = if life.history and life.history[id] then (if gate then "fyl_drawer" else "fyl_bag") else id
+			if r and not r.alive and life.age >= 8 and not (life.history and life.history[id]) then
+				deal(life, id, r)
+				return
+			end
+		end
 		if age(sim, life, report) then
 			return
 		end
@@ -946,6 +968,12 @@ function F.install(pack: any): any
 		end
 		if fx.join then
 			add(who .. " joins your party", "good", 1)
+		end
+		if fx.up then
+			add("One letter better for " .. who, "good", 1)
+		end
+		if fx.away then
+			add(who .. " lives far away now", nil)
 		end
 		if fx.job == "shop" then
 			add("Everything costs you less there", "good", 1)
@@ -1071,9 +1099,12 @@ function F.install(pack: any): any
 			local Party = require(Engine:WaitForChild("Party")) :: any
 			Party.ensure(sim, life, r)
 			local roll = dice(life, "wakes" .. tostring(r.id))
-			r.rank = math.max(r.rank or 0, if Rng.chance(roll, 0.12) then 3 elseif Rng.chance(roll, 0.35) then 2 else 1)
+			r.rank = math.max(r.rank or 0, if type(fx.wakes) == "number" then fx.wakes elseif Rng.chance(roll, 0.12) then 3 elseif Rng.chance(roll, 0.35) then 2 else 1)
 			r.class = r.class or ({ "fighter", "mage", "assassin", "tanker", "ranger", "healer" })[Rng.int(roll, 1, 6)]
 			Party.note(life, r, "Awakened.")
+		end
+		if fx.up and (r.rank or 0) > 0 then
+			r.rank = math.min(5, r.rank + 1)
 		end
 		if fx.join then
 			local Party = require(Engine:WaitForChild("Party")) :: any
@@ -1101,7 +1132,9 @@ function F.install(pack: any): any
 		if fx.dies and r.alive then
 			fy.s = nil
 			local extra = {}
+			f.said_ = true -- (this one had a last card: api.died)
 			sim:relationDied(life, r, extra)
+			f.said_ = nil
 			for _, e in extra do
 				sim:push(life, report, e)
 			end
@@ -1204,7 +1237,7 @@ function F.install(pack: any): any
 	end
 
 	-- ── words on a card ──
-	F.TOKENS = { famWas = 1, famLast = 1, famDid = 1, famThing = 1, fySee = 1, fy = 1, fyName = 1, fyHe = 1, fyHim = 1, fyHis = 1, fyHabit = 1, fyJob = 1, fy2 = 1, fyKind = 1, fyThing = 1, fyDoes = 1, fyTheir = 1, fyYears = 1, fySign = 1, fySays = 1, fyGave = 1 }
+	F.TOKENS = { fyLost = 1, famKept = 1, famFrom = 1, famWas = 1, famLast = 1, famDid = 1, famThing = 1, fySee = 1, fy = 1, fyName = 1, fyHe = 1, fyHim = 1, fyHis = 1, fyHabit = 1, fyJob = 1, fy2 = 1, fyKind = 1, fyThing = 1, fyDoes = 1, fyTheir = 1, fyYears = 1, fySign = 1, fySays = 1, fyGave = 1 }
 	function api.fillTokens(_sim: any, life: any, ctx: any)
 		local f = state(life)
 		local meta = K.META[life.pending or ""] or (f.now and K.META[f.now])
@@ -1229,6 +1262,17 @@ function F.install(pack: any): any
 		local s = r and r.fy and r.fy.s and D.SIGNS[r.fy.s.k]
 		ctx.fySign = if s then string.lower(string.sub(s.see, 1, 1)) .. string.sub(s.see, 2) else "is tired"
 		ctx.fySays = if s then (string.gsub(s.says, "%.$", "")) else "I'm fine"
+		local lost = nil
+		for _, x in life.relations or {} do
+			if not x.alive and type(x.fy) == "table" and x.fy.gone and (lost == nil or x.fy.gone > lost.fy.gone) then
+				lost = x
+			end
+		end
+		ctx.fyLost = if lost then call(life, lost) else "them"
+		local newest = f.keep[#f.keep]
+		local kept = newest and D.KEEPS[newest.k]
+		ctx.famKept = if kept then (string.gsub(kept.name, "^The ", "the ")) else "a dented flask"
+		ctx.famFrom = if newest then (string.match(tostring(newest.who), "^[^,]+") or "somebody") else "somebody"
 		-- (whoever you were before: api.told)
 		local b = f.before or f.left
 		local old = b and D.KEEPS[b.k or ""]
