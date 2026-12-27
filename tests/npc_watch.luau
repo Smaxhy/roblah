@@ -731,6 +731,13 @@ function Watch.city(R: any, o: any): any
 	local City = env.Loader.require(env.server.HunterLive.CityLife)
 	R.rig.dress({ class = "fighter", rank = 3 })
 	local player = R.rig.player
+	-- (out in the city as a player is: walking it, and not in their rooms)
+	local out = S.handlers.hwWalk(player, R.rig.session, { on = true })
+	assert(out and out.ok, "never got out into the city: " .. tostring(out and out.error))
+	if S.leaveResidence then
+		pcall(S.leaveResidence, player)
+	end
+	player.Character:SetAttribute("AtHome", nil)
 	local root = player.Character:FindFirstChild("HumanoidRootPart")
 	R.clearSolids()
 	for _, d in env.workspace:FindFirstChild("BitLevelingLive"):GetChildren() do

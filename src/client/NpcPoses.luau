@@ -258,6 +258,13 @@ L.press = { f = function(P, t) -- (a finger on the machine, then down to take wh
 	P.T = body(-0.15 * k, 0.05 + 0.5 * k)
 	P.H = head(-0.05 - 0.2 * k, 0)
 end }
+L.puff = { legs = true, f = function(P, t, s) -- (out of breath: bent over, hands on their knees)
+	local b = sin(t * 5.2 + s)
+	P.T = body(-0.12 + 0.02 * b, 0.6 + 0.05 * b)
+	P.R, P.L = arm(1, 0.98, 0.04, 0.12), arm(-1, 0.98, 0.04, 0.12)
+	P.RL, P.LL = leg(1, 0.6 + 0.05 * b, 0.12), leg(-1, 0.6 + 0.05 * b, 0.12)
+	P.H = head(0.3 + 0.08 * b, 0.35 * rests(t * 0.5 + s * 5))
+end }
 L.guard = { f = function(P, t, s) -- (somebody at a post: hands together in front, eyes about)
 	P.R, P.L = arm(1, 0.52, 0.62), arm(-1, 0.5, 0.6)
 	P.RL, P.LL = leg(1, 0, 0.12), leg(-1, 0, 0.12)
