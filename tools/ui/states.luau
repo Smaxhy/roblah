@@ -1810,6 +1810,31 @@ local STATES = {
 		end,
 	},
 	{
+		name = "power-keep",
+		note = "At levels 15, 25, 35 and 45, in the quiet of the street: one of three to keep in every Gate (server/HunterLive/KeepPower).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "city")
+			States.powers(h, hud, { life = true, have = {}, n = 2, most = 4, open = { { id = "wide", level = 0.5 }, { id = "orbs", level = 1, pair = true }, { id = "ember", level = 0.5 } } }, false)
+		end,
+	},
+	{
+		name = "power-kept",
+		note = "In a Gate with two you keep: half a step each, and one of them offered again.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:setTarget(nil)
+			hud.s.combo = nil
+			States.powers(h, hud, {
+				have = { { id = "wide", level = 0.5, kept = true }, { id = "bolt", level = 0.5, kept = true } }, n = 1, most = 4,
+				open = { { id = "bolt", level = 2, kept = true }, { id = "thorn", level = 2, pair = true }, { id = "mend", level = 1 } },
+			}, false)
+		end,
+	},
+	{
 		name = "power-row",
 		note = "The same with a fight on: small, over the bar (a phone: one button), and what you have with its counts.",
 		pack = "BitLeveling",

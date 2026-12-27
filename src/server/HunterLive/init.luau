@@ -3140,13 +3140,28 @@ function HunterLive.install(S)
 			return type(inst) == "table" and inst.foe or nil
 		end
 		PW.ways = require(script.Ways).install(H, PW.traits)
-		-- (the powers each Hunter picks for the Gate they're in: in front of both)
+		-- (the powers each Hunter picks for the Gate they're in: in front of both; and the ones they
+		-- keep in every Gate, one each at levels 15, 25, 35 and 45)
+		PW.keep = require(script.KeepPower).install({
+			sessions = S.sessions, lifeOf = lifeOf, classOf = classOf, tell = H.tell,
+			free = function(player: any): boolean
+				local ch = player.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				return hum ~= nil and hum.Health > 0 and H.inStreets(player)
+					and (tonumber(ch:GetAttribute("CombatUntil")) or 0) < workspace:GetServerTimeNow()
+			end,
+			-- (in a Gate the row belongs to that Gate's own powers)
+			clear = function(player: any): boolean
+				return PW.powers == nil or PW.powers.view(player) == nil
+			end,
+		})
 		PW.powers = require(script.GatePowers).install(H, PW.traits, {
 			slots = function(player: Player): any
 				local session = S.sessions[player]
 				local life = session and lifeOf(session)
 				return if life then barOf(session, life, classOf(life)) else nil
 			end,
+			kept = PW.keep.kept,
 		})
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
@@ -6236,7 +6251,8 @@ function HunterLive.install(S)
 	-- one of the three powers they were shown (client/UI/PowerPick)
 	function handlers.hwPower(player, _session, payload)
 		local i = type(payload) == "table" and tonumber(payload.pick) or 0
-		local ok, why = PW.powers.pick(player, math.floor(i :: number))
+		local from = if PW.powers.view(player) == nil and PW.keep.asking(player) then PW.keep else PW.powers
+		local ok, why = from.pick(player, math.floor(i :: number))
 		return { ok = ok, error = why }
 	end
 	function handlers.hwMount(player, session)
@@ -6937,6 +6953,9 @@ function HunterLive.install(S)
 		local now = os.clock()
 		if PW.plays then
 			guarded("plays", PW.plays.step, now)
+		end
+		if PW.keep then
+			guarded("kept powers", PW.keep.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0
