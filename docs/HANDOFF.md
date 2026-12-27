@@ -2189,7 +2189,8 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   shots have a play of their own (`PlaysMagic3`, `PlaysMagic5`, `PlaysMagic6`), and 83 more moves left the crowded
   forms for these: no form has more than twelve moves but `shell mend`, a healing one. Played scenes are in
   `tests/magic_scenes3`; `AS=id,id lune run tests/magic_play_check beats FILE` plays a form's scene as any other move
-  that has it, for `tools/vfx/play_sheet`. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its
+  that has it, for `tools/vfx/play_sheet`, and `PLAY_AS=id,id lune run tests/plain_fx_check base wide` looks for plain
+  blocks in it. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its
   element) is `flier` in `client/PlayFxMagic3`. A weapon's technique that plays in a way of its own is called what it
   does (`Abilities_Techniques.NAMED`). All plays in one table: docs/BALANCE.md, written by
   `tools/bench/plays_table.luau`.
