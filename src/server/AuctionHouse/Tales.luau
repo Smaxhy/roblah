@@ -66,6 +66,14 @@ local function fill(line: string?, x: any): string?
 	end)) else nil
 end
 
+-- (your memory calls them "an old man who went back for his radio"; they say "the old man who ...")
+function Tales.asMe(what: string): string
+	if string.sub(what, 1, 4) == "who " then
+		return "the one " .. what
+	end
+	return (string.gsub(what, "^[Aa]n? ", "the "))
+end
+
 function Tales.bind(city: any, ctx: any)
 	local CFG = Tales.CONFIG
 	local K = city.core
@@ -84,6 +92,8 @@ function Tales.bind(city: any, ctx: any)
 	-- ── who only comes with a story ─────────────────────────────────────────
 	local DRESS = {
 		hair = { "k_messy", "k_side_swept", "k_bob", "k_lob", "k_curtain", "k_french_crop", "k_layered_bob", "k_ivy", "k_ponytail_low", "k_shoulder_layers" },
+		his = { "k_messy", "k_side_swept", "k_curtain", "k_french_crop", "k_ivy", "k_crew" },
+		hers = { "k_bob", "k_lob", "k_layered_bob", "k_ponytail_low", "k_shoulder_layers" },
 		top = { "cardigan", "jacket", "turtleneck", "coat", "longsleeve", "windbreaker", "waistcoat", "puffer" },
 		color = { "navy", "charcoal", "olive", "brown", "plum", "slate", "teal", "garnet" },
 	}
@@ -139,11 +149,11 @@ function Tales.bind(city: any, ctx: any)
 		local function of(list: { string }, by: number): string
 			return list[math.floor(h / by) % #list + 1]
 		end
-		local function made(first: string, last: string?, age: number, job: string): any
+		local function made(first: string, last: string?, age: number, job: string, hair: { string }?): any
 			return {
 				key = key, first = first, name = first .. (if last and last ~= "" then " " .. last else ""), age = age, rank = 0, job = job, temper = "soft",
 				look = { person = "market:" .. tostring(life.id) .. ":" .. key, rank = 0, civilian = true, mixed = true, overrides = {
-					hair = of(DRESS.hair, 1), hairDye = if age >= 58 then of({ "silver", "white", "smoke" }, 3) else of({ "jet", "dark_brown", "chestnut", "auburn" }, 3), top = of(DRESS.top, 7), topColor = of(DRESS.color, 13), trim = of({ "cream", "white", "sand", "navy" }, 5),
+					hair = of(hair or DRESS.hair, 1), hairDye = if age >= 58 then of({ "silver", "white", "smoke" }, 3) else of({ "jet", "dark_brown", "chestnut", "auburn" }, 3), top = of(DRESS.top, 7), topColor = of(DRESS.color, 13), trim = of({ "cream", "white", "sand", "navy" }, 5),
 					bottom = of({ "jeans", "slacks" }, 11), bottomColor = of({ "denim", "charcoal", "slate", "brown" }, 17), shoes = of({ "sneakers", "loafers", "boots" }, 19), headwear = "none", extra = of({ "none", "none", "glasses", "scarf" }, 23), armor = "none", back = "none", gloves = "none",
 				} },
 				line = function(): string
@@ -163,7 +173,15 @@ function Tales.bind(city: any, ctx: any)
 				return nil
 			end
 			local since = math.max(0, (life.age or 0) - (x.age or 0))
-			return made(x.who, nil, if x.kid then math.max(16, since + 9) else math.clamp((life.age or 30) + h % 21 - 10, 18, 80), "You got them out once")
+			-- (as old as you remember them, and the years since)
+			local what = " " .. tostring(x.what) .. " "
+			local age = if x.kid
+				then math.max(16, since + 9)
+				elseif string.find(what, " old ") then math.min(86, 66 + since)
+				elseif string.find(what, "student") then 19 + since
+				else math.clamp((life.age or 30) + h % 21 - 10, 18, 80)
+			local hair = if string.find(what, " his ") or string.find(what, " man ") then DRESS.his elseif string.find(what, " her ") or string.find(what, " woman ") then DRESS.hers else nil
+			return made(x.who, nil, age, "You got them out once", hair)
 		elseif kind == "h" then
 			local th = threadBy(life, tonumber(rest))
 			if not th or type(th.who) ~= "table" or type(th.who.f) ~= "string" then
@@ -208,7 +226,7 @@ function Tales.bind(city: any, ctx: any)
 			for _, x in pack.memory.find(life, { k = "saved", unused = true, minAgo = 1 }) do
 				local since = life.age - x.age
 				if x.rel == nil and type(x.who) == "string" and type(x.what) == "string" and type(x.where) == "string" and (not x.kid or since >= 8) then
-					return "m:" .. tostring(x.n), { who = x.who, what = x.what, where = x.where, ago = pack.memory.ago(since) }
+					return "m:" .. tostring(x.n), { who = x.who, what = Tales.asMe(x.what), where = x.where, ago = pack.memory.ago(since) }
 				end
 			end
 			return nil, nil

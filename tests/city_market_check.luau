@@ -1099,6 +1099,11 @@ do
 		dressed(city.person(w.life, "h:1"))
 	end
 	check(odd == nil, "each of them has a face and clothes that exist", odd)
+	-- somebody you got out says who they were the way a person says it
+	local asMe = Loader.require(server.AuctionHouse.Tales).asMe
+	check(asMe("an old man who went back for his radio") == "the old man who went back for his radio" and asMe("a nurse on her day off") == "the nurse on her day off"
+		and asMe("who was under the last wall") == "the one who was under the last wall" and asMe("one of forty") == "one of forty" and asMe("the ninth one out") == "the ninth one out",
+		"\"I was the old man who went back for his radio\", never \"I was who was\"")
 
 	-- every one of them, with every answer, at every rank
 	local wrong, done, given, waits, cheaper = nil, 0, 0, 0, 0

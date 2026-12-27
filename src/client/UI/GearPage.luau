@@ -826,7 +826,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			end)
 		end
 		if can(ctx, "openAuctionHouse") then
-			door("OpenAuction", "act.shop", "Auction House", "Buy from and sell to players on every server", 3, function()
+			door("OpenAuction", "act.shop", "Auction House", "Buy and sell with the city and other players", 3, function()
 				ctx.actions.openAuctionHouse()
 			end)
 		end

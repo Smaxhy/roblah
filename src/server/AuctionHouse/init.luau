@@ -6,6 +6,11 @@
 	mkClaim). server/HunterMarket installs it. A plain auction and buyout for the life's own money
 	(million won): no chance in it anywhere, nothing for Robux.
 
+	THE CITY SELLS AND BUYS HERE TOO, so the house is never empty: City.luau (their shelf, bids and
+	offers), Buyers.luau (they buy from you), Tales.luau (the few who bring a story). All of that is
+	kept in the player's own profile and never meets the ledger below. What follows is the
+	players' own trade.
+
 	SELLING   a weapon (any stars, shine, enchants: they ride in its gear id) or materials (mana
 	          crystals; monster cores by grade). FIXED PRICE (buy it now), or an AUCTION: a
 	          starting bid, an optional buyout, 12 / 24 / 48 hours. Listing takes the item out of

@@ -369,7 +369,7 @@ fails to connect and nothing else changes. Its tools include `library_search` (f
 | Health and MP | MP replaces Willpower and Sanity everywhere | `tests/mana_check.luau` |
 | Weapons | 15 families per class (90), ★1-3 and Shiny, nine elements, enchants, the Forge (deterministic, no chance), a pricey economy | `Hunter/Weapons.luau`, `Enchants.luau`, `Forge.luau`, `server/HunterForge.luau`, `client/UI/ForgeUI.luau` |
 | Moves and weapon buffs | **820 moves** (was 712): every class has its own at every slot, and **three more at every rank E to S, an ULTIMATE among them** (`Abilities_Ranks`, opened by the rank alone; ultimates drawn in four acts up to 16 layers with a screen quake, and each class's with a voice of its own); schools 12-14, physical arts 10-12; **211 weapon arts** (2-3 per family, `wa_<family>_<slug>`, only with that family equipped; tier 5+ needs `sk_weapon_mastery`); 9 launchers and 9 aerial finishers. **284 weapon buffs** (`Hunter/WeaponBuffs.luau`): 194 named (top two per family plus the 20 Journal uniques) and 90 masterwork (any 3-star or Shiny without a named one); on-hit chain, nova, mark, echo, lifesteal, ward, execute, finisher and passive mana, precision, haste, crit, fury; capped (3 procs/s, 6 targets, no crit, no chains of procs; halved in duels). Element combos (frozen + lightning shatter, burning + wind spread, launch + aerial), class roles (fighter finisher, tanker parry, healer heals, ranger range, assassin backstab, mage areas), one cast at a time. The server sends `proc` fx, `dmg` with `element` and `targetId` (a `MonsterId` attribute), and `abilityCast` with `slot` | `Abilities*.luau`, `WeaponBuffs.luau`, `Weapons.luau`, `Forge.luau`, `Skills.luau`, `server/HunterLive/init.luau`, `Arena.luau`; `tests/buffs_check.luau` |
-| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history; a storefront of 3D item cards with categories and spotlights, a detail view with compare-with-equipped and a bid chart, a clear confirm with the fee, the "bought" moment. Wearables too: a WEARABLES chip, cards by rarity, a detail with the slot, set and archetype synergy and a compare against what you wear in that slot (rings and earrings against the weaker of your two), the set box, selling from the wardrobe or off your body (a worn piece comes off when listed) | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau`, `ItemPreview.luau` (a 3D item in a frame, used by the Forge, the Journal and the market too; `ItemPreview.wearable` puts a piece on a turning stand) |
+| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history; **the people of the city sell, bid, haggle and buy there too, so it is never empty (section 26)**; a storefront of 3D item cards with categories and spotlights, a detail view with compare-with-equipped and a bid chart, a clear confirm with the fee, the "bought" moment. Wearables too: a WEARABLES chip, cards by rarity, a detail with the slot, set and archetype synergy and a compare against what you wear in that slot (rings and earrings against the weaker of your two), the set box, selling from the wardrobe or off your body (a worn piece comes off when listed) | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau`, `ItemPreview.luau` (a 3D item in a frame, used by the Forge, the Journal and the market too; `ItemPreview.wearable` puts a piece on a turning stand) |
 | Guilds | about 120 original guilds as a pyramid (6 top, 14 major, 30 mid, 70 small; only the top hold S-ranks), six with towers; guilds pre-buy Gates; Gate alerts with access; scouts' letters to licensed Hunters (the letter with the crest and the guild master standing head to feet), poaching offers; a wall-of-crests directory with tier and place filters, guild pages (who runs it, a reputation trend, rivals, story); the Gate-rights auction as lot cards with a 3D diorama, risk pips, a bid bar and the bidders' crests | `GuildList.luau`, `Guilds.luau`, `server/HunterLive/GateAccess.luau`, `client/UI/GuildUi.luau`, `GuildInvite.luau`, `GuildSheet.luau`, `AuctionBoard.luau` |
 | Live city | multi-district city, streaming, day/night, crowds and traffic. Gates open in bursts and quiet spells, about 35% near a player, weighted by district and hour, a third on open streets, park paths and rooftops; shops shutter near a Gate; calm and guiding bystanders; a break leaves rubble, scorch, broken lamps, wrecked cars and tape that a repair crew clears; varied broadcasts by rank, place, mode, red and break | `server/HunterLive/Map.luau`, `CityLife.luau`, `Pacing.luau`, `Broadcasts.luau`, `Events.luau` (wreck), `Npcs.luau`; `tests/pacing_check.luau`, `broadcasts_check`, `events_check` |
 | Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 10 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush, and the Double Dungeon's two floors with its Room of Three Rules); High-Danger raids are harder (Health, damage, elites, fewer potions, less healing); 3-10 halls by rank; affixes and dungeon events; floor patterns, centrepieces, wall-foot scatter, ceiling beams and lanterns in every kind, laid last from what the Gate's part budget has left (to 83%); the pale kinds darker (two passes, 35 kinds), each with its own lantern colour | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
@@ -1986,3 +1986,46 @@ fights, and three kinds of people use the same tables.
 - **Tests:** `tests/weapon_hold_check` (players, in three parts), `tests/npc_hold_check` (NPCs and film
   people), all 90 families in each.
 
+## 26. The people of the city at the Auction House
+
+The owner: "Make npcs also be able to sell stuff at the auction house". It only traded between players, so on
+a quiet server it was an empty page. Now about two dozen things are up at any time, put there by people of the
+city, and those people bid, haggle and buy too. They stand in the same list as the players' things, with a teal
+**CITY** tag; EVERYONE / THE CITY / PLAYERS sorts them apart.
+
+| What the player sees | Where it is made |
+| --- | --- |
+| **The shelf.** Weapons of your class, some of other classes, wearables, materials, a few dreams above your rank. Two in three have a fixed price, the rest are auctions; one always ends within a few minutes. Things sell and new ones come all day. | `server/AuctionHouse/City.luau`, `CONFIG.shelf` |
+| **The sellers.** A name, a face, a rank, a job, one sentence why they sell. Guild gear keepers and up to three people out of your own life come too; who likes you asks 5 to 11% less and says so. | `Games/BitLeveling/MarketFolk.luau` |
+| **Bidding.** Each rival has a most they'd pay. They answer after 6 to 22 seconds and give up past it. | `City.luau` (`rival`, `answer`) |
+| **MAKE AN OFFER.** Once a listing: they take it, meet you in the middle or say no, in their own words. | `City.luau` (`haggle`), `MarketFolk.TEMPERS` |
+| **SELL.** What of yours sells well today, what you'd get, who would like it. THE CITY BIDS: people bid on it for a few minutes while you watch. SELL NOW: half its worth, at once. PLAYERS BUY: up for hours on every server, and now and then somebody of the city asks for it. | `Buyers.luau` |
+| **A story.** Now and then somebody brings a thing with a past and asks one question. Your answer sets the price and goes into your life's story; a year later they come again because of it. "I'll never sell it" is a promise: the sell page reminds you, and breaking it is found out. | `Tales.luau`, `Games/BitLeveling/MarketTales.luau` |
+
+**Money can't be made here.** `city.floor(item)` is the least anybody in the city takes: over what any shop pays
+for one. `city.ceil(item)` is the most anybody pays: after the 10% fee, less than the cheapest way to get one.
+A friend's price, a haggle, a won auction and a story's price all stop at the floor. Change a price anywhere (the
+shops, the Forge, `Items.worth`) and run `city_market_check`: part 5 walks every weapon, wearable and material.
+
+**Where it is kept.** Only in the player's profile: `data.auction.city` (the shelf, the bids, sales, asks,
+stories; its shape is at the head of `City.luau`). It has no DataStore of its own, no step of it waits, and it
+goes on when the players' ledger can't be reached. City ids start with N (theirs) or C (yours, up with them); a
+player's listing starts with L. Every field is made safe when a save is read (`clean` in `City.luau`,
+`cleanMine` in `Buyers.luau`, `cleanTales` in `Tales.luau`): a new one belongs there.
+
+**To add a person:** one entry in `MarketFolk.FOLK` (what they sell, how they talk money, one short sentence for
+each kind of thing). **To add a story:** one entry in `MarketTales.TALES` (who, the thing, what they tell, the
+question, two or three answers with `at` = where the price ends up, `told` for your story, `back` for a year
+later). From your own life: `from = "lost" | "saved" | "left" | "kin"`, found in `Tales.luau` (`OWN`). Keep them few:
+one at a time, an hour or two apart, each once a life.
+
+**The screen:** `client/UI/AuctionUI.luau` (the window and its pages) and `client/UI/MarketPieces.luau` (the
+city's own pieces: the seller, the story, the bids, the offer). It looks again every 30 seconds and whenever the
+server says something happened, and redraws only what changed (`rowSig`, `pageSig`: a new thing a row shows
+belongs in them).
+
+**Tests:** `tests/city_market_check` (the shelf at every rank, a day of it, buying, bidding, haggling, selling,
+the stories, no money machine, nothing twice, and a random player), `tests/auction_check` (the players' ledger).
+Screens: `lune run tools/ui/screens -- --pack BitLeveling --states market-quiet --device phone --png` (the city's
+shelf), `--states market-tale` (the stories), `--states market` (all of it); without `--only`, they need the
+states before them.
