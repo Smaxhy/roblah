@@ -10,6 +10,7 @@
 		Haul.view(inst, player) -> the plate's `clear` (nil if the Gate wasn't cleared)
 		Haul.now(inst, player) -> what they have more than they came in with, counted now:
 		    { money, crystals, xpFrom, xpTo, items = { gearId }, list = { { id?, kind, name, rank?, n } } }
+		    (on the plate and on the card outside each thing also says better, on and wear: Opened.mark)
 		Haul.tick(inst, player, potions) -> what came since the last tick, for one small line each
 		Haul.said(inst, player, potions) -> the same, but it was named already (a chest's pop-up): the sum only
 		Haul.out(inst, player, how) -> the card they get outside, however they left
@@ -104,6 +105,15 @@ return function(L: any)
 		end
 		return over(had, now), now
 	end
+	-- (the things that beat what you have on get an EQUIP on the plate: judged as you stand there)
+	local function marked(player: any, haul: any?): any
+		local session = L.S.sessions[player]
+		local life = session and L.lifeOf(session)
+		if haul and life and L.S.sim then
+			Opened.mark(L.S.sim, life, haul.list, nil, true)
+		end
+		return haul
+	end
 	function Haul.view(inst: any, player: any): any
 		local c = inst.clears and inst.clears[player]
 		if not c then
@@ -113,7 +123,7 @@ return function(L: any)
 		if not haul then
 			return nil
 		end
-		c.haul = haul
+		c.haul = marked(player, haul)
 		-- (the plate has said all of this: no line for it)
 		inst.told = inst.told or {}
 		now.potions = inst.told[player] and inst.told[player].potions
@@ -153,7 +163,7 @@ return function(L: any)
 	-- how: "cleared", "out" (walked out), "lost" (fell, and lived), "shut" (the Gate let everyone go)
 	function Haul.out(inst: any, player: any, how: string): any
 		local c = inst.clears and inst.clears[player]
-		local haul = Haul.now(inst, player)
+		local haul = marked(player, (Haul.now(inst, player)))
 		local st = inst.recs and inst.recs[player]
 		return {
 			id = inst.id, how = how, title = inst.title, rank = inst.rank, gate = inst.kind,

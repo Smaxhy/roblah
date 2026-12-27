@@ -1786,6 +1786,11 @@ frame fails, the lens is lost, the boss goes, you fall, leave or get a new body,
 the camera is yours within a second. A scene takes the room's size from rays and the named spots as
 it plays, never from a table.
 
+What stands and lies in a scene comes from `client/BossProps.luau`: a sword, a shield, a coat, a throne, a
+book, a wall's stone, each put together of rods, wedges and rounded pieces and moved as one thing
+(`C:sword(...)`, `C:put`, `C:throw`; `C:thing` for one of your own). Never a bare block or plate: the
+census in `tests/boss_scenes_check plain` counts them, on Low too.
+
 ## 21. The Red Gate is a forest
 
 A Red Gate (1 live Gate in 50, `HunterWork.RED`) looks like any other for three seconds. Then its light
@@ -1998,6 +2003,20 @@ fights, and three kinds of people use the same tables.
   scene needs no aim unless the weapon matters in it.
 - **Tests:** `tests/weapon_hold_check` (players, in three parts), `tests/npc_hold_check` (NPCs and film
   people), all 90 families in each.
+
+### Gear shows the moment it is put on
+
+The body that walks the city or a Gate changes at once, never "after a trip to the life". Every way of putting
+something on ends in `S.HunterLive.refreshGear` (server/init's gear and wear handlers call it; it also looks
+once a second, so a change from anywhere else shows too). The only no is in the middle of a swing.
+
+And you put it on where you got it: `client/UI/PutOn.luau` is the one EQUIP button, on the Auction House's "It's
+yours", the Forge's shop and anvil, the Jeweller and the shop (there as Wear / Equip on the tile), the plate
+after a Gate and the card outside, and on the pop-up of a chest or of a thing you made. Which of the things you
+got it stands on is the server's word (`Hunter/Opened.mark`): it beats what you have on, you can use it, and of
+two for the same place only the better one. A new screen that hands out gear takes `PutOn.button { it = { id } }`.
+Tests: `tests/gear_on_body_check` (street and Gate), `tests/put_on_check` (every screen, PC and phone),
+`tests/haul_check` (the plate).
 
 ## 26. The people of the city at the Auction House
 
