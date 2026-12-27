@@ -7,6 +7,8 @@
 	3. nothing stands in the way of a car or of somebody walking, and both go round the wreckage
 	4. Gates cleared bring it back, they calm the life's own city and count on its page
 	5. a break in the street does the same, and holding it takes most of that back at once
+	   A Gate you leave to others: its card says who lives there and whether somebody else would go; you
+	   hear who went, or that it broke, and what that cost. Coming back counts as coming
 	6. a Gate she walks into for real and clears counts once, though it ends in the city and on her card
 	7. streets given up in a life are fenced off here, shut and nearly empty, for as long as it takes;
 	   Gates cleared open them again
@@ -217,6 +219,110 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 	local u2 = m.u
 	t.wait(28)
 	check(m.u < u2 - 1.5 and m.u > u2 - 4, string.format("it gets better by itself, slowly (%.0f, and %.0f half a minute later)", u2, m.u))
+	-- 5b. (left to others. The dice of who goes are the test's own)
+	do
+		local L5, real, odds = F.D.LIVE, F.liveStake, 1
+		F.liveStake = function(...)
+			local s = real(...)
+			s.odds = odds
+			return s
+		end
+		local function lets()
+			local n = 0
+			for _, th in F.state(mina.life).list do
+				n += if th.k == "let" then 1 else 0
+			end
+			return n
+		end
+		local function walkUp(i, rank)
+			local g = S.HunterLive.spawn({ site = S.HunterLive.sites[i], rank = rank or 2, kind = "gate" })
+			mina.life.pending, mina.life.queue = nil, {}
+			t.put(mina.p, g.pos + V.new(22, 3, 0))
+			t.wait(1)
+			local m = t.mark()
+			local r = mina.call("hwRespond", { id = g.id })
+			local got = nil
+			for _ = 1, 10 do
+				got = t.fxTo(mina.p, "raidChoice", m)[1]
+				if got then
+					break
+				end
+				t.wait(0.2)
+			end
+			return g, got and got.gate, m, r
+		end
+		-- nobody else goes
+		odds = 0
+		local g, card, m, r = walkUp(3)
+		local s = card and card.stake
+		check(s and string.find(s.line, "people live", 1, true) ~= nil and type(s.skip) == "string" and s.leave == true, "a Gate's card says who lives there and who else would go: " .. tostring(s and s.line) .. " / " .. tostring(s and s.skip), r and (r.error or r.toast))
+		local raid = g.at.raid
+		local was = lets()
+		local l = mina.call("gateLeave", {})
+		check(l and l.ok and type(l.line) == "string" and g.broke == true and g.at.raid == nil and raid ~= nil, "she leaves it, and nobody else goes: " .. tostring(l and l.line), l and l.error)
+		check(mina.call("gateLeave", {}).ok == false, "and it's left once, not twice")
+		local held = 0
+		for _ = 1, 100 do
+			t.wait(1)
+			held += 1
+			if g.broken then
+				break
+			end
+		end
+		t.wait(1)
+		check(held >= CO.HOLDS[1] - 3 and held <= CO.HOLDS[2] + 3, string.format("it holds for a while yet (%d s)", held))
+		check(g.broken == true and t.said(mina.p, m, L5.titles.now), "it breaks, and she's told she can still go")
+		t.put(mina.p, Map.marks.plaza + V.new(0, 4, 0))
+		for _, x in E.list do
+			if x.kind == "break" and x.inc == g then
+				E.finish(x, "lost")
+				break
+			end
+		end
+		for _ = 1, 240 do
+			if g.left == nil then
+				break
+			end
+			t.wait(1)
+		end
+		local th = F.state(mina.life).list[#F.state(mina.life).list]
+		check(g.left == nil and t.said(mina.p, m, L5.titles.broke) and lets() == was + 1 and th.k == "let", "when it's over she hears what it cost")
+		check(th and (th.dead or 0) == (g.casualties or 0) and th.who ~= nil, string.format("the same number as in the news (%s), one of them by name: %s", tostring(th and th.dead), tostring(th and th.who and th.who.f)))
+		local st = F.state(mina.life).streets[mina.life.district]
+		check(st and st.u > 0, "her life's city is worse for it")
+		local later = false
+		for _, x in mina.life.scheduled do
+			later = later or (type(x.event) == "string" and string.sub(x.event, 1, 3) == "fo_")
+		end
+		check(later or t.said(mina.p, m, "broke"), "and the next thing her life tells her is about it")
+		-- somebody else goes
+		odds = 1
+		local g2, _, m2 = walkUp(9)
+		mina.call("gateLeave", {})
+		check(g2.at.raid ~= nil and g2.at.breakAt == nil, "somebody else goes: nothing about the Gate changes")
+		was = lets()
+		t.put(mina.p, Map.marks.plaza + V.new(0, 4, 0))
+		for _ = 1, 330 do
+			if g2.left == nil then
+				break
+			end
+			t.wait(1)
+		end
+		check(g2.left == nil and t.said(mina.p, m2, L5.titles.others) and lets() == was, "she hears who went instead of her, and nothing is held against her")
+		-- a change of mind
+		local g3 = walkUp(15)
+		mina.call("gateLeave", {})
+		O.went(mina.p, g3)
+		check(next(g3.left) == nil, "going in after all: it was never left")
+		-- (a Gate that comes with a story, and one far too strong, can't be left: nobody asked her)
+		local far = S.HunterLive.spawn({ site = S.HunterLive.sites[21], rank = 6, kind = "gate" })
+		far.readRank = 6
+		check(O.stake(mina.life, far).leave == nil and O.leave(mina.p, far) == false, "a Gate far too strong for her isn't hers to leave")
+		F.liveStake = real
+		t.wait(5) -- (a card that was just closed doesn't come back at once)
+		mina.life.scheduled, mina.life.queue, mina.life.pending = {}, {}, nil
+		F.state(mina.life).streets, F.state(mina.life).fell, F.state(mina.life).given = {}, {}, nil
+	end
 	-- 6. (a new year of her life: an evening's Gates are one deed)
 	local D = S.HunterLive.dungeons
 	mina.life.age += 1
@@ -231,13 +337,13 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 	for _, n in mina.life.gw.damage do
 		damage += n
 	end
+	D.forceGoal, D.forceLayout = "clear", "linear" -- (always the same Gate: the loop below only knows how to fight)
 	local r = mina.call("hwRespond", { id = open.id })
 	r = if D.of(mina.p) then r else mina.call("raidChoice", { mode = "solo" })
 	t.wait(0.5)
 	local inst = D.of(mina.p)
 	check(inst ~= nil, "she walks into a Gate", r and r.error)
 	if inst then
-		D.forceGoal = "clear"
 		for _ = 1, 900 do
 			if inst.done then
 				break

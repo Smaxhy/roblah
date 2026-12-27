@@ -1119,6 +1119,10 @@ function GateAccess.live(GA: any, L: any)
 				card.under = { stat = Stats.NAMES[stat], have = have, usual = usual }
 			end
 		end)
+		-- (who lives there, who of theirs is near it, and whether somebody else would go: CityOrder)
+		pcall(function()
+			card.stake = S.HunterLive.order and S.HunterLive.order.stake(life, inc) or nil
+		end)
 		local b = People.bringable(life, prankIn(life))
 		local bring = nil
 		if b.max > 0 then
@@ -1151,6 +1155,19 @@ function GateAccess.live(GA: any, L: any)
         enterLive(player,inc,true)
         return {ok=true}
     end
+	-- LEAVE IT, on the Gate's card: left to others, and what comes of it is in your life (CityOrder.leave)
+	S.handlers.gateLeave = function(player, _session, _data)
+		local ticket, order = pending[player], S.HunterLive.order
+		if not ticket or ticket.walk ~= L.walking[player] or not order then
+			return { ok = false, error = "Walk up to the Gate first." }
+		end
+		pending[player] = nil
+		if L.walking[player] then
+			L.walking[player].promptAfter = os.clock() + 4
+		end
+		local ok, line = order.leave(player, ticket.gate)
+		return { ok = ok, line = line, error = if ok then nil else "This one isn't yours to leave." }
+	end
     S.handlers.raidChoice=function(player,session,data)
         local ticket=pending[player]
         -- (alone in the server, the press itself took them in)
@@ -1275,6 +1292,9 @@ function GateAccess.live(GA: any, L: any)
 			res = if ok then out else nil
 		end
 		res = res or (if S.lifeResponse then S.lifeResponse(session, report) else { ok = true })
+		if S.HunterLive.order and L.walking[player] and L.walking[player].dungeon then
+			S.HunterLive.order.went(player, inc) -- (left it to others a minute ago, and went in after all)
+		end
 		if type(res) == "table" then
 			res.applyAll = true
 			if not res.dungeon and not life.battleWith then

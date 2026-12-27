@@ -244,7 +244,7 @@ function Nest.build(B: any, ctx: any, rooms: any)
 				local long = 9 + (k * 5) % 9
 				B.put("GlassFang", V(x, roof - long / 2, z), V(3.4, long, 3), GLASS:Lerp(C(40, 90, 96), 0.2), M.Glass, false, A(0.1 * math.cos(a * 3), a, 0.1 * math.sin(a * 5)), { clear = 0.12 })
 				if k % 3 == 0 then
-					B.put("FangLight", V(x, roof - long - 0.4, z), V(1.4, 2.2, 1.3), C(170, 255, 226), M.Neon, false, A(0.4, a, 0.4))
+					B.put("FangLight", V(x, roof - long - 0.4, z), V(1.7, 1.7, 1.7), C(170, 255, 226), M.Neon, false, nil, { shape = Enum.PartType.Ball })
 				end
 			end
 		end
@@ -313,7 +313,7 @@ function Nest.build(B: any, ctx: any, rooms: any)
 						B.put("HoneyLake", V(x, h0 + 0.24 + t * 0.03, z), V(17.4, 0.4, 10), C(240, 164, 58):Lerp(C(255, 204, 112), n * 0.6), M.Glass, false, A(0, t * pi / 3 + pi / 6, 0), { clear = 0.04 })
 					end
 					if n > 0.72 then
-						B.put("HoneyGlow", V(x, h0 + 0.42, z), V(7, 0.3, 7), C(255, 212, 124), M.Neon, false, A(0, n * 7, 0))
+						B.drum("HoneyGlow", V(x, h0 + 0.42, z), 7.6, 0.3, C(255, 212, 124), M.Neon, false)
 					elseif n < 0.24 then
 						B.drum("WaxIsle", V(x, h0 + 1.1, z), 9 + n * 14, 2.6, WAX:Lerp(C(236, 200, 130), 0.3), M.SmoothPlastic, true)
 						B.drum("WaxIsle", V(x, h0 + 2.8, z), 5 + n * 9, 1.6, WAX:Lerp(C(236, 200, 130), 0.5), M.SmoothPlastic, true)
@@ -322,7 +322,7 @@ function Nest.build(B: any, ctx: any, rooms: any)
 						local roof = (land.ceiling(x, z) or h0 + 30) + 1
 						local long = 6 + hash(i, k, 79) * 13
 						B.put("HoneyDrip", V(x, roof - long / 2, z), V(2.4, long, 2.2), C(222, 146, 50), M.Glass, false, A(0, n * 6, 0), { clear = 0.06 })
-						B.put("HoneyDrop", V(x, roof - long - 1, z), V(1.7, 2.6, 1.7), C(255, 214, 120), M.Neon, false, A(0.5, n * 6, 0.4))
+						B.put("HoneyDrop", V(x, roof - long - 0.8, z), V(2.2, 2.2, 2.2), C(255, 214, 120), M.Neon, false, nil, { shape = Enum.PartType.Ball })
 					end
 				end
 			end
@@ -356,7 +356,7 @@ function Nest.build(B: any, ctx: any, rooms: any)
 						B.put("HallCell", V(x, h.floor + 0.05 + q * 0.03, z), V(12.6, 0.3, 7.3), tint, M.SmoothPlastic, false, A(0, q * pi / 3 + pi / 6, 0))
 					end
 					if n > 0.86 then
-						B.put("HoneyCell", V(x, h.floor + 0.12, z), V(6, 0.34, 6), C(255, 190, 90), M.Neon, false, A(0, n * 9, 0))
+						B.drum("HoneyCell", V(x, h.floor + 0.12, z), 6.6, 0.34, C(255, 190, 90), M.Neon, false)
 					end
 				end
 			end
@@ -417,7 +417,7 @@ function Nest.build(B: any, ctx: any, rooms: any)
 				local q = a:Lerp(b, k / 5.4)
 				for s = -1, 1, 2 do
 					local side = V(b.Z - a.Z, 0, a.X - b.X).Unit * s * 10
-					B.put("SeatLight", V(q.X + side.X, land.floor(q.X + side.X, q.Z + side.Z) + 0.7, q.Z + side.Z), V(1.6, 1.8, 1.6), C(255, 190, 90), M.Neon, false, A(0.2, k, 0.1))
+					B.put("SeatLight", V(q.X + side.X, land.floor(q.X + side.X, q.Z + side.Z) + 0.7, q.Z + side.Z), V(1.9, 1.9, 1.9), C(255, 190, 90), M.Neon, false, nil, { shape = Enum.PartType.Ball })
 				end
 			end
 		end

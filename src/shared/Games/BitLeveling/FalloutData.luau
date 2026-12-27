@@ -66,6 +66,33 @@ D.NEAR = {
 	home = "{W} lives {w}.",
 	hunter = "{W} lives {w}, and won't wait for a team.",
 }
+-- ── a Gate in the walked city that you left to others ──
+-- its card says who lives there and how likely it is that somebody else goes (Fallout.liveStake); what
+-- you hear when it's over (Fallout.liveLeft). {Gate}, {toll} (who died), {who} and {Team} (who went instead)
+D.LIVE = {
+	titles = { others = "SOMEBODY ELSE WENT", broke = "THE GATE YOU LEFT", now = "THE GATE YOU LEFT BROKE", call = "{W} IS CALLING", back = "YOU CAME BACK" },
+	shut = {
+		"{Team} shut {Gate}. One of them was {who}, who had the night off.",
+		"{Gate} is shut. {who} saw your name crossed out on the list, and signed under it.",
+		"{Gate} is shut, and nobody in the street was hurt. {who} went in instead of you.",
+	},
+	hurt = "{Gate} is shut. {who} went instead of you, and is in hospital.",
+	died = "{Gate} is shut. {who} went instead of you, and didn't come out.",
+	never = "{Team} went into {Gate} instead of you. Nobody has come out.",
+	broke = "{Gate} broke. {toll}",
+	now = "It's out in the street. You can still go.",
+	call = "'It's humming,' says {f}. 'I can feel it in the floor. Is anybody coming?'",
+	back = "You left it, and then you came after all. {n} alive because of that.",
+	-- (what became of the one you know near it)
+	near = {
+		hurt = "{W} is in hospital, and says it's nothing.",
+		shaken = "{W} saw it, and is fine. Go home tonight.",
+		alone = "{W} stood at the tape with half a shield until it was over.",
+		missed = "{W} had missed the bus. That's the only reason.",
+	},
+	inside = "A team is already on its way in.",
+	press = { "You left it to others.", "You left it to others. The list is getting short." },
+}
 D.FARWORD = { "two streets away", "across the road", "round the corner", "one stop down the line", "behind the next block" }
 
 -- ── people ──

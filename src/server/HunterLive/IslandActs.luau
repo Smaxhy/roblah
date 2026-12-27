@@ -22,7 +22,9 @@
 		A.land(now)                   ashore, at the place the crew chose
 		A.begin(stage)                a stage of the operation begins
 		A.hush(now, dt) -> bool       a film runs: the operation's clocks stand still
-		A.film(id, more?) -> bool     show one of the four
+		A.film(id, more?) -> bool     show one of the films
+		A.fight(now, fight)           a step of the last fight: whoever was saved does their part (IslandLast)
+		A.finish(outcome) -> text?, seconds?   the end: the news's sentence, and how long its film takes
 		A.sofar() -> string           what happened until now, for whoever lands late
 		A.clear()                     everything of this module is gone
 ]]
@@ -326,7 +328,7 @@ function Acts.install(c: any): any
 		if not ride or (run.call and run.call < 20) then
 			return
 		end
-		local Boat = require(script.Parent:WaitForChild("IslandBoat")) :: any
+		local Boat = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("IslandBoat")) :: any
 		local B, model = builder("RideBoat")
 		local at = CFrame.new(ride.at[1], ride.at[2], ride.at[3])
 		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, boards = {}, n = 0, adrift = {}, said = 0 }
@@ -790,6 +792,9 @@ function Acts.install(c: any): any
 	A.tide = Tide.install(c, A, help)
 	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
 	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
+	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
+	A.last = (require(script.Parent:WaitForChild("IslandLast")) :: any).install(c, A, help)
+	A.fight, A.finish, A.home = A.last.fight, A.last.finish, A.last.home
 	-- (the stair is clear: is there still something to be decided down there?)
 	function A.below(now: number): boolean
 		return A.wings.below(now)
@@ -838,13 +843,17 @@ function Acts.install(c: any): any
 	end
 	A.shows = shows
 	function A.disperse()
+		-- (whoever is down in the hall by now isn't in the camp)
+		local below = A.act == 4 and T.last and T.last.hall or {}
 		for id in T.camp or {} do
 			for _, q in T.camp[id].who do
-				leave(q[1])
+				if not below[q[1]] then
+					leave(q[1])
+				end
 			end
 		end
 		for id, q in T.places or {} do
-			if not q.at.y then -- (the captain stays by her boat)
+			if not q.at.y and not below[id] then -- (the captain stays by her boat)
 				leave(id)
 			end
 		end
@@ -938,6 +947,7 @@ function Acts.install(c: any): any
 					A.lost(g)
 				end
 			end
+			A.last.begin()
 		end
 	end
 
@@ -983,7 +993,7 @@ function Acts.install(c: any): any
 			v.marks, v.markNames = marks, names
 			return true
 		end
-		if A.wings.view(player, v) then
+		if A.last.view(player, v) or A.wings.view(player, v) then
 			return true
 		end
 		return A.tide.view(player, v)
@@ -1035,6 +1045,7 @@ function Acts.install(c: any): any
 		A.set = nil
 		A.tide.clear()
 		A.wings.clear()
+		A.last.clear()
 		for id in table.clone(A.who) do
 			leave(id)
 		end

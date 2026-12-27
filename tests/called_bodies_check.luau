@@ -494,7 +494,7 @@ for _, x in { { "sc_beastcaller_call_bear", "lift", 1, "bear" }, { "sc_beastcall
 		if x[2] == "stand" or (x[5] or "") ~= "" then
 			PlayFx.on({ fx = "play", n = 9, play = ab.play, form = ab.form, ev = if x[5] then x[5] elseif ab.form == "spray" then "beat" else "shoot", targets = if x[5] then { { 0, 3, -9 } } else nil, ability = ab.id, element = ab.element, tier = ab.tier, player = 1, at = { 0, 3, 0 }, to = { 0, 3, -9 }, dir = { 0, 0, -1 }, floor = 0, radius = 8 })
 		end
-		wait_(if x[5] == "" then 0.6 else 0.5)
+		wait_(if x[5] == "" then 0.95 else 0.5)
 		local hits = 0
 		for _, b in Called.live do
 			hits += b.hits

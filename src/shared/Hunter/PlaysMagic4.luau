@@ -98,7 +98,7 @@ local PACK = {
 	} :: { [string]: string },
 }
 -- (the rest of what mends, sings, calls and guards, a file for every few plays)
-for _, name in { "PlaysBloom", "PlaysSongs", "PlaysHosts" } do
+for _, name in { "PlaysBloom", "PlaysSongs", "PlaysHosts", "PlaysHoly", "PlaysCraft", "PlaysWard" } do
 	local more = require(script.Parent:WaitForChild(name)) :: any
 	for _, part in { "plays", "short", "carry", "moves" } do
 		for key, v in more[part] or {} do
