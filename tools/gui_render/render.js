@@ -1688,6 +1688,21 @@
       n.kids.forEach(walk);
     };
     lastRender.guis.forEach((g) => g.kids.forEach(walk));
+    // (a window put half off the screen: its words run over the screen's own left or right edge)
+    const far = rect(-1e5, -1e5, 1e5, 1e5);
+    for (const n of textNodes) {
+      const info = n.textInfo;
+      if (!info || !n.el || !n.el.isConnected || info.t.base.alpha < 0.1) continue;
+      const clip = clipOf(info.block, far, sx, sy).clip;
+      for (const f of inkOf(info.block, sx, sy)) {
+        const m = meet(f.ink, clip);
+        if (area(m) <= 0 || m.b < 0 || m.t > H) continue;
+        if ((m.l < -4 && m.r > 4) || (m.l < W - 4 && m.r > W + 4)) {
+          issues.push({ kind: "off", path: pathOf(n), text: String(n.p.Text || "").slice(0, 40), box: boxOf(m), other: { path: "", text: "" } });
+          break;
+        }
+      }
+    }
     return issues;
   }
 

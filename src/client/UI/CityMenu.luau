@@ -734,7 +734,8 @@ function CityMenu.new(gui: Instance, o: any): any
 		mark.Parent = head
 		Kit.raise(mark, p.z + 3)
 		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60 - 48, 1, 0), ZIndex = p.z + 2, Parent = head }, { Kit.list(1, nil, nil, Enum.VerticalAlignment.Center) })
-		Kit.text({ Name = "Title", Text = tostring(v.title or "Now"), FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = p.z + 3, Parent = words })
+		local name = HunterUi.gateName(v.title or "Now")
+		Kit.text({ Name = "Title", Text = name, FontFace = F.title, TextSize = if #name > 30 then 14 else 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = p.z + 3, Parent = words })
 		Kit.text({ Name = "Objective", Text = (v.objective or "Fight on.") .. (if v.left then "  ·  " .. v.left else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = p.z + 3, Parent = words })
 		if #(v.party or {}) > 0 then
 			Kit.section(p.body, "With you", 3)

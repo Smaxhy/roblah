@@ -357,8 +357,13 @@ function StringsHud.toggle(family: string?)
 	end
 	-- (a window like the others: the place's head, the X, a page as tall as its rows. On a wide screen it
 	-- stands at the right and takes nothing but its own ground, so you can try them while you read)
+	-- (how wide it is, is asked now: at the start of the game a phone may not have been measured yet)
 	local me = st
-	local side = not (st.tall or st.small)
+	local size = Vector2.new(1280, 720)
+	pcall(function()
+		size = workspace.CurrentCamera.ViewportSize
+	end)
+	local side = size.X >= 900 and size.Y >= 480
 	local w = Kit.window({
 		name = "WeaponStrings",
 		title = "Weapon strings",
@@ -376,7 +381,7 @@ function StringsHud.toggle(family: string?)
 	end
 	w.body.UIListLayout.Padding = UDim.new(0, 2)
 	for i, r in SM.list(family) do
-		local line = new("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = 31, Parent = w.body }, { Kit.list(1), Kit.padding(6, 0, 8, 0) })
+		local line = new("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = 31, Parent = w.body }, { Kit.list(1), Kit.padding(5, 0, 0, 0) })
 		local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 1, ZIndex = 31, Parent = line })
 		-- (the name keeps clear of the buttons: five of them are the most a string has)
 		label({ Name = "Name", Text = r.name, FontFace = F.uiBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(0.5, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.None, ZIndex = 32, Parent = top })
@@ -390,7 +395,8 @@ function StringsHud.toggle(family: string?)
 			cap(caps, input, k, 32)
 		end
 		Kit.text({ Name = "Does", Text = r.line, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 32, Parent = line })
-		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.9, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), LayoutOrder = 3, ZIndex = 31, Parent = line })
+		local gap = new("Frame", { Name = "Gap", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 8), LayoutOrder = 3, ZIndex = 31, Parent = line })
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.9, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), ZIndex = 31, Parent = gap })
 	end
 end
 function StringsHud.close()

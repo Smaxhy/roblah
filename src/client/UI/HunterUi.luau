@@ -168,6 +168,13 @@ local KIND_COLOR = {
 	red = Theme.tint.red,
 	double = Theme.tint.violet,
 }
+-- a Gate's name where its rank and kind already stand beside it: "Association Raid: E-rank Gate at 6th
+-- Ave in South Bank" took three lines of a phone's card to say "Gate at 6th Ave in South Bank"
+function HunterUi.gateName(title: any): string
+	local s = string.gsub(tostring(title or ""), "^Association Raid: ", "")
+	s = string.gsub(s, "^%a+%-rank (Gate at )", "%1")
+	return s
+end
 function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 	local s = size or 44
 	local i = Theme.rankIndex(rank) or 1

@@ -976,7 +976,7 @@ function CombatHud:paintTracker()
 		local rank = Theme.rankIndex(d.rank) or 1
 		local badge = HunterUi.gateBadge(rank, if d.kind == "red" then "red" elseif d.kind == "double" then "double" else nil, headH)
 		badge.Parent = self.gateAt
-		self.trackTitle.Text = tostring(d.title or (RANKS[rank] .. "-rank Gate"))
+		self.trackTitle.Text = HunterUi.gateName(d.title or (RANKS[rank] .. "-rank Gate"))
 		local kindWord = KIND_WORD[d.kind or "raid"] or string.upper(tostring(d.kind))
 		-- (a phone's plate is narrow: the short word)
 		self.trackKind.Text = if self.wide then string.format("%s-RANK  ·  %s", RANKS[rank], kindWord) else string.format("%s-RANK · %s", RANKS[rank], if d.kind == "break" then "BREAK" else kindWord)
@@ -2390,7 +2390,7 @@ function CombatHud:summary(d: any)
 	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -14), Size = UDim2.new(1, -36, 0, 44), ZIndex = 21, Parent = whole })
 	local rank = Theme.rankIndex(d.rank)
 	label({ Name = "Title", Text = if d.kind == "duel" then (if d.state == "won" then "DUEL WON" elseif d.state == "lost" then "DUEL LOST" else "DUEL ENDED") else e[1], Position = UDim2.fromOffset(18, HEAD - 64), Size = UDim2.new(1, -36, 0, 32), FontFace = F.title, TextSize = if self.wide then 28 else 28, TextColor3 = if d.state == "won" then C.text else color:Lerp(WHITE, 0.2), LayoutOrder = 1, ZIndex = 23, Parent = whole })
-	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(tostring(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
+	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(HunterUi.gateName(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
 	local line = if d.kind == "duel" then "" else e[2]
 	local sum = d.summary
 	if group and d.early then
@@ -2546,6 +2546,9 @@ function CombatHud:paintDown()
 		self.s.note = nil
 		self:paintNote()
 		self.onUnseen(said.text, said.tone)
+	end
+	if on and not self.downPlate.Visible and self.picks then
+		self.picks:clear() -- (what you picked up stuck out from under the plate on a phone)
 	end
 	self.downPlate.Visible = on
 	if not on then
