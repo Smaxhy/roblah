@@ -367,8 +367,16 @@ return function(S: any, help: any)
 		for r = 0, rows - 1 do
 			for c = 0, cols - 1 do
 				local x, y = (c - (cols - 1) / 2) * w, (r + 0.5) * h
-				local b = C:block(V(w * 1.01, h * 1.01, H * 0.05), cf * F(x, y, C.rng:NextNumber(-0.2, 0.2)), frost, M.Ice, nil, 0.06)
-				table.insert(tiles, { b = b, x = x / H, y = y / H, clear = 0 })
+				-- (each square of it two splinters, back to back on their long side: whole it is one sheet of ice,
+				-- broken it is points, not tiles)
+				local at0 = cf * F(x, y, C.rng:NextNumber(-0.2, 0.2)) * ry(if (r + c) % 2 == 0 then 90 else -90)
+				for s = 0, 1 do
+					local b = C:block(V(H * 0.05, h * 1.01, w * 1.01), at0 * rx(180 * s), frost, M.Ice, "WedgePart", 0.06)
+					if b then
+						b.Name = "Pane"
+					end
+					table.insert(tiles, { b = b, x = x / H, y = y / H, clear = 0 })
+				end
 			end
 		end
 		C:pose(0, 0.01, { Torso = rx(-14), Head = rx(-14), ArmR = rx(120) * rz(-10) })
@@ -440,18 +448,19 @@ return function(S: any, help: any)
 		C:pose(0, 0.01, guard)
 		C:still(0, 2.7)
 		-- the six: the same stance, the same stone
-		-- (its own body copied once its pose is on it, each on a round stone foot)
+		-- (its own body copied once its pose is on it, each on a round stone foot; the nearest first, and fewer
+		-- of a body of very many pieces)
 		C:at(0.02, function()
-			for i = -3, 3 do
-				if i ~= 0 and not (C.low and math.abs(i) > 2) then
-					local p = f + C.side * (i * H * 0.52) - C.front * (H * 0.06)
-					local g = grey:Lerp(rgb(70, 70, 78), C.rng:NextNumber(0, 0.4))
-					if C:statue(p, g, M.Slate) then
-						local foot = C:round(V(H * 0.4, H * 0.07, H * 0.4), F(p), g:Lerp(rgb(40, 40, 46), 0.4), M.Slate)
-						if foot then
-							foot.Name = "Plinth"
-						end
-					end
+			local most = math.clamp(math.floor((if C.low then 170 else 430) / math.max(1, #C:skin())), 2, if C.low then 4 else 6)
+			for k, i in { 1, -1, 2, -2, 3, -3 } do
+				if k > most then
+					break
+				end
+				local p = f + C.side * (i * H * 0.52) - C.front * (H * 0.06)
+				local g = grey:Lerp(rgb(70, 70, 78), C.rng:NextNumber(0, 0.4))
+				local foot = C:statue(p, g, M.Slate) and C:round(V(H * 0.4, H * 0.07, H * 0.4), F(p), g:Lerp(rgb(40, 40, 46), 0.4), M.Slate)
+				if foot then
+					foot.Name = "Plinth"
 				end
 			end
 		end)

@@ -1009,8 +1009,13 @@ function Stage:statue(at: Vector3, color: Color3, material: any): any
 		end
 		c:SetAttribute("Statue", true)
 		local off = at - self.foot
-		for _, d in c:GetDescendants() do
+		local own, mine = self.model:GetDescendants(), c:GetDescendants()
+		local same = #own == #mine
+		for i, d in mine do
 			if d:IsA("BasePart") then
+				if same and own[i]:IsA("BasePart") and own[i].LocalTransparencyModifier > 0.9 then
+					d.Transparency = 1 -- (hidden on this screen under its mesh, client/KitDresser: here too)
+				end
 				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
 				d.CastShadow = not self.low
 				d.Color, d.Material = color:Lerp(BLACK, self.rng:NextNumber(0, 0.16)), material

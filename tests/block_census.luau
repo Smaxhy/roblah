@@ -29,6 +29,8 @@ local BUILT = {
 	["CrownFront.effects"] = "a tower breaking up", ["Mountain"] = "a mountain, a hand of stone", ["Dawn.noon"] = "the noon sun's rays", ["Furnace.open"] = "a furnace's doors", ["FormCrownFx.pour"] = "bubbles of venom",
 }
 local BUILT_NAME = {
+	Thread = "a thread it hangs by", Pane = "a sheet of ice, in splinters", Post = "an iron post", Link = "a chain's links", Leaf = "a leaf, a ticket, a page in the wind", Door = "a stone door", Dark = "the dark closing in, black smoke over its edges", Roof = "the ceiling of a place made for a scene", Water = "black water",
+	RingStone = "a great stone ring", Stone = "a standing stone", Step = "a stair of stone", Channel = "a groove cut in a stone", Letter = "a letter cut in a stone, not lit yet", Carved = "signs cut in a floor or a door, not lit yet",
 	Mirror = "a standing mirror: its glass, its dark, its frame", Hole = "the dark behind a broken wall (the stones round it stay)", Anvil = "an anvil: foot, waist, face and horn", Shaft = "an arrow's shaft, with its head and its feathers", Plinth = "what a statue stands on",
 	UltOrb = "a black sun: two hoops of light turn round it, and what it draws in runs to it",
 	Forged = "a great blade, shield, hammer, bell or plough put together of tubes, wedges and boards (client/PlayFxBladesKit)",
@@ -168,7 +170,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 					end
 				elseif shape == "Wedge" or shape == "CornerWedge" then
 					local see = d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice" or mat == "Glacier") -- (a stone may fade as it goes)
-					if mid >= 1.1 and (see or not FIRM[mat] or (low < mid * 0.35 and mid > 1.6)) then
+					if not BUILT_NAME[d.Name] and mid >= 1.1 and (see or not FIRM[mat] or (low < mid * 0.35 and mid > 1.6)) then
 						add("wide", d, size, L * mid, extra)
 					end
 				elseif shape == "Cylinder" then

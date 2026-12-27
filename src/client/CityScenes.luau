@@ -268,6 +268,7 @@ function CityScenes.opens(P: any, S: any, d: any, api: any): boolean
 		local q = i * 2.399
 		local from = at + V(cos(q), 0, sin(q)) * (3.5 + (i * 7 % 11)) + out * (r * 0.4) + UP * 0.06
 		local leaf = K.part(V(0.34 + i % 3 * 0.12, 0.03, 0.24 + i % 2 * 0.14), F(from) * A(0, q, 0), TINT[i % 4 + 1], M.SmoothPlastic)
+		leaf.Name = "Leaf"
 		local t0 = 0.35 + (i % 7) * 0.12
 		K.over(t0, t0 + 1.35, function(k)
 			local e = k * k
