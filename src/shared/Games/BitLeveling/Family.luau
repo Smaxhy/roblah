@@ -618,8 +618,11 @@ function F.install(pack: any): any
 		local ids, rels, weights = {}, {}, {}
 		for _, id in order() do
 			local meta = K.META[id]
-			if want(meta) then
-				local w = (meta.w or 3) * (if life.stale and life.stale[id] then 0.1 else 1)
+			-- (one the last lives had doesn't come in this one: a quiet year, or a day without a card, is
+			-- better than the same words again. Only a sign and a farewell may, when there's no other)
+			local old = life.stale ~= nil and life.stale[id] == true
+			if want(meta) and not (old and meta.act == nil) then
+				local w = (meta.w or 3) * (if old then 0.1 else 1)
 				if meta.kinds then
 					for _, r in if who then { who } else api.all(life) do
 						if api.fits(life, meta, r) then
@@ -750,6 +753,30 @@ function F.install(pack: any): any
 			table.remove(f.keep, 1)
 		end
 		push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
+	end
+	-- a thing of the life before comes to you (the cards about its box: Events/Family_Next)
+	local function handed(sim: any, life: any, report: any, f: any)
+		local l = f.left
+		local d = type(l) == "table" and D.KEEPS[l.k]
+		if d then
+			table.insert(f.keep, { k = l.k, who = l.first .. (if l.last ~= life.last then " " .. tostring(l.last) else ""), first = l.first, at = life.age })
+			push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
+		end
+	end
+	-- (the last lives had that card: the box turns up all the same, in a line)
+	local function box(sim: any, life: any, report: any, f: any)
+		local l = f.left
+		if type(l) ~= "table" or f.box or not life.stale or life.age ~= (if l.last == life.last then 9 else 19) then
+			return
+		end
+		f.box = true
+		if l.last == life.last and life.stale.fy_attic then
+			push(sim, life, report, string.format("There's a box behind the good suitcase again, with %s's name on it. You opened it on your own this time.", l.first))
+			handed(sim, life, report, f)
+		elseif l.last ~= life.last and life.stale.fy_market_box then
+			push(sim, life, report, string.format("You bought a box on the market because of the name on it: %s %s. You don't know any %s.", l.first, tostring(l.last), l.first))
+			handed(sim, life, report, f)
+		end
 	end
 	-- somebody of the family died, in any way (Bonds.died): hear it once
 	function api.died(sim: any, life: any, r: any)
@@ -900,6 +927,7 @@ function F.install(pack: any): any
 			end
 		end
 		gear(sim, life, report, f)
+		box(sim, life, report, f)
 		-- (their help comes and goes with how things are at home: said when it turns, and never on top of a loss.
 		-- What years without a visit do to a bond is Bonds.wear)
 		local loss = false
@@ -986,6 +1014,10 @@ function F.install(pack: any): any
 			return
 		end
 		local gap = if life.age < 12 then F.GAP.child elseif life.age < 18 then F.GAP.teen else F.GAP.grown
+		-- (the last one stood in line and never had its turn, LifeStory.LET_GO: the next comes sooner)
+		if f.now and not (life.history and life.history[f.now]) then
+			gap -= 2
+		end
 		if life.age < 4 or life.age - f.last < gap or not Rng.chance(dice(life, "year"), 0.7) then
 			return
 		end
@@ -1167,12 +1199,7 @@ function F.install(pack: any): any
 		end
 		-- (a thing from the life before: Events/Family_Next)
 		if fx.keep == "left" then
-			local l = f.left
-			local d = type(l) == "table" and D.KEEPS[l.k]
-			if d then
-				table.insert(f.keep, { k = l.k, who = l.first .. (if l.last ~= life.last then " " .. tostring(l.last) else ""), first = l.first, at = life.age })
-				push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
-			end
+			handed(sim, life, report, f)
 			fx = table.clone(fx)
 			fx.keep = nil
 		end
@@ -1900,6 +1927,7 @@ function F.install(pack: any): any
 		pack.bonds.died = function(sim: any, life: any, r: any)
 			-- (family: the last card and what they left are ours; everybody else's are Bonds')
 			if isKin(r) then
+				pack.bonds.unsay(life, r)
 				api.died(sim, life, r)
 			else
 				died(sim, life, r)

@@ -704,6 +704,47 @@ do
 	end
 end
 
+-- ── 5a. a year that is full ──
+print("5a. a full year")
+do
+	-- (LifeStory.direct: a year holds three cards. An everyday card about home waits three years at most, a
+	-- farewell not one, and what has begun is told however long it takes)
+	local life = V.startLife(ctx, V.newProfile("Doe"), 9341)
+	life.age, life.pending = 30, nil
+	local function year(id: string, waited: number, told: string?): string
+		life.history = if told then { [told] = 25 } else {}
+		life.queue, life.scheduled = { "aw_rankday_B", "aw_rankday_C", "aw_rankday_D", id }, {}
+		life.ls.wait = { [id] = waited }
+		pack.lifeStory.direct(sim, life)
+		if table.find(life.queue, id) then
+			return "now"
+		end
+		for _, x in life.scheduled do
+			if x.event == id then
+				return "later"
+			end
+		end
+		return "gone"
+	end
+	require("./loader").require(ctx.root.Engine.Focus).build(sim)
+	check(year("fy_boxes", 2) == "later" and year("fy_boxes", 3) == "gone", "an everyday card waits three years at most", year("fy_boxes", 2) .. " " .. year("fy_boxes", 3))
+	check(year("fyl_last_yard", 0) == "now" and year("fyb_crown", 0) == "now", "a farewell and a big day don't wait at all", year("fyl_last_yard", 0) .. " " .. year("fyb_crown", 0))
+	-- (a card of a long story that this life could have now, and another card of the same story)
+	local ix, Conditions = sim.focusIndex, require("./loader").require(ctx.root.Engine.Conditions)
+	local part, before = nil, nil
+	for _, e in pack.events do
+		local t = ix.threadOf[e.id]
+		if part == nil and t and string.sub(e.id, 1, 4) == "arc_" and e.weight == 0 and (e.when == nil or Conditions.check(e.when, life, pack, { noChance = true })) then
+			for id, o in ix.threadOf do
+				if o == t and id ~= e.id then
+					part, before = e.id, id
+				end
+			end
+		end
+	end
+	check(part and year(part, 5) == "gone" and year(part, 4) == "later" and year(part, 9, before) == "later", "what has begun is told however long it takes, what hasn't in five years goes", part and part .. ": " .. year(part, 5) .. " " .. year(part, 4) .. " " .. year(part, 9, before))
+end
+
 -- ── 5b. nobody stays close by itself ──
 print("5b. years without a visit")
 do
@@ -1103,6 +1144,21 @@ do
 	local pa = person(same, "father", 70, 40)
 	fam.join(same)
 	check(fam.fits(same, META.fy_attic, pa) and not fam.fits(same, META.fy_market_box, nil), "the same name: in the attic")
+	-- (the last lives had that card: it doesn't come again, and the thing does all the same)
+	same.stale = { fy_attic = true }
+	local kept = #same.fam.keep
+	local rep = report()
+	fam.year(sim, same, rep)
+	local said = ""
+	for _, e in rep.entries do
+		said ..= tostring(e.text) .. " | "
+	end
+	local waits = false
+	for _, x in same.scheduled do
+		waits = waits or x.event == "fy_attic"
+	end
+	check(not waits and #same.fam.keep == kept + 1 and string.find(said, "good suitcase again", 1, true) ~= nil, "a card the last lives had doesn't come again: the box is a line", said)
+	same.stale = nil
 	local other = after("Moon")
 	other.age = 20
 	check(not fam.fits(other, META.fy_attic, pa) and fam.fits(other, META.fy_market_box, nil), "another name: on a market stall")
