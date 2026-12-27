@@ -228,7 +228,8 @@ Nothing is a person screaming.
 | `siren` (loop) | siren wails |
 | `sirenBlip` | a blat |
 | `panic` | people running past, yelling |
-| `crowd` | a shouting crowd |
+| `crowd` | a shouting crowd, some of it frightened |
+| `cheer` | the same crowd, only glad (Rank Day at A and S) |
 | `radio` | walkie-talkie squelches, no voices |
 | `beep` | a short beep |
 | `brake` | tyres chirping to a stop |
