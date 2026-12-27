@@ -97,7 +97,7 @@ local function found(r: any): string
 	return if #bits > 0 then table.concat(bits, ", ") else "nothing yet"
 end
 
--- the tags after a name: YOU, CARRIED 25%, PULLED OUT, DOWN
+-- the tags after a name: YOU, CARRIED 25%, PULLED OUT, DOWN; and who isn't there any more, and why
 local function tags(r: any): { { string } | any }
 	local out = {}
 	if r.me then
@@ -110,8 +110,12 @@ local function tags(r: any): { { string } | any }
 		table.insert(out, { "PULLED OUT", WARN })
 	elseif r.state == "down" then
 		table.insert(out, { "DOWN", DANGER })
+	elseif r.state == "fell" then
+		table.insert(out, { "FELL", DANGER })
+	elseif r.state == "away" then
+		table.insert(out, { "LOST CONNECTION", C.sub })
 	elseif r.state == "gone" then
-		table.insert(out, { "LEFT", C.faint })
+		table.insert(out, { "LEFT", C.sub })
 	end
 	return out
 end

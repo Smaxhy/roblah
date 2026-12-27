@@ -11,6 +11,8 @@
 		HomeThings.ride(b, id)                                 the ride in the garage, by its gear id
 ]]
 
+local WeaponStand = require(script.Parent:WaitForChild("WeaponStand")) :: any
+
 local HomeThings = {}
 
 local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
@@ -255,11 +257,17 @@ piece("daybook", 3.8, 1.8, 5, function(b, P, o)
 	return host
 end)
 piece("gearrack", 5.6, 1.6, 7, function(b, P, o)
+	-- (real weapons, your own first (o.arms): each client near it draws them, Hunter/WeaponStand)
 	local host = b("GearRack", 0, 3.4, -0.2, 5.4, 6.8, 0.4, P.dark, M.Wood, true)
 	b("RackFoot", 0, 0.5, -0.8, 5.4, 1, 1.4, P.wood, M.Wood, true)
+	b("RackBar", 0, 6.4, -0.5, 5.2, 0.3, 0.24, P.wood, M.Wood)
+	local hooks = {}
 	for k = -1, 1 do
-		b("RackBlade", k * 1.6, 3.7, -0.55, 0.45, 4.4, 0.2, C(200, 206, 214), M.Metal)
-		b("RackGrip", k * 1.6, 1.4, -0.6, 0.3, 1, 0.3, P.accent, M.Fabric)
+		b("RackHook", k * 1.7, 6.25, -0.7, 0.34, 0.1, 0.3, P.metal, M.Metal)
+		hooks[k + 2] = CFrame.new(k * 1.7, 2.82, -0.56)
+	end
+	if host then
+		WeaponStand.fit(host, hooks, { ids = o.arms, set = "wall", grade = o.grade or 2, seed = o.k or 5 }, { room = 5.1 })
 	end
 	return host
 end)

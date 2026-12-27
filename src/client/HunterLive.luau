@@ -162,6 +162,7 @@ function HunterLive.start(opts: any?)
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
 	-- (the forges of the streets and of your home: their look is drawn here, near and far)
 	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
+	task.defer(function() require(script.Parent:WaitForChild("WeaponRacks")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
 	-- (a guild's logo and name over its members' heads)
 	task.defer(function() require(script.Parent:WaitForChild("GuildTags")).start() end)
@@ -284,6 +285,8 @@ function HunterLive.start(opts: any?)
 			walking = function() return HunterLive.walking == true end,
 			busy = function() return Cinematics.active() == true end,
 			gate = function() local ch = player.Character return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil end,
+			-- (the results are up, and their NEXT GATE says JOIN KAI already: no card over it)
+			plate = function() local h = HunterLive.hud return h ~= nil and h.nextGate ~= nil and h.s.summary ~= nil end,
 		})
 	end)
 
@@ -1443,7 +1446,8 @@ function HunterLive.start(opts: any?)
 	function HunterLive.stepPowers(dt: number)
 		local ch = player.Character
 		HunterLive.powers:step(dt, {
-			fight = ch ~= nil and (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow(),
+			-- (somebody is down: they matter more than the cards, which wait as one small row)
+			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true),
 			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
@@ -1451,6 +1455,53 @@ function HunterLive.start(opts: any?)
 		})
 		local PowerFx = require(script.Parent.PowerFx) :: any
 		PowerFx.step()
+		HunterLive.stepDown(dt)
+	end
+	-- a spoken line keeps clear of the cards (UI/CombatHud say)
+	hud.sayAt = function()
+		return HunterLive.powers:clear()
+	end
+	-- DOWN IN A GATE: who can get to you and how far they are, or that somebody is at it now, a few times
+	-- a second (the plate: UI/CombatHud setHelp). Where you lie is the Gate's word: your own body is no guide
+	local helping: any = nil -- { name, at, hold }: the prompt over you is being held
+	local downLook = 0
+	function HunterLive.stepDown(dt: number)
+		downLook += dt
+		if downLook < 0.12 then
+			return
+		end
+		downLook = 0
+		local team = dungeon and type(dungeon.team) == "table" and dungeon.team or {}
+		local me, best, far = nil, nil, math.huge
+		local need = false
+		for _, t in team do
+			me = if t.me then t else me
+			need = need or (t.state == "down" and not t.me and t.at ~= nil)
+		end
+		HunterLive.helpNeeded = need
+		if not dungeon or dungeon.down ~= true then
+			helping = nil
+			hud:setHelp(nil)
+			return
+		end
+		local at = me and type(me.at) == "table" and Vector3.new(me.at[1], me.at[2], me.at[3]) or nil
+		for _, t in team do
+			local p = if not t.me and t.state == "in" then Players:GetPlayerByUserId(tonumber(t.userId) or 0) else nil
+			if p then
+				local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local d = if root and at then (root.CFrame.Position - at).Magnitude else 1e6
+				if d < far then
+					best, far = tostring(t.name or p.DisplayName), d
+				end
+			end
+		end
+		local hold = if helping then math.clamp((os.clock() - helping.at) / helping.hold, 0, 1) else nil
+		hud:setHelp(if hold then { name = helping.name, hold = hold } elseif best then { name = best, far = if far < 1e5 then far else nil } elseif dungeon.npcHelp then { name = "Your party" } else nil)
+	end
+	-- (somebody holds the prompt over you, or has let go: server/HunterLive/Dungeon onDown)
+	function HunterLive.onHelping(d: any)
+		helping = if d.by then { name = tostring(d.by), at = os.clock(), hold = math.max(0.1, tonumber(d.hold) or 3) } else nil
+		downLook = 1
 	end
 	pcall(function()
 		combatGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
@@ -1844,6 +1895,9 @@ function HunterLive.start(opts: any?)
 			toggleLock()
 		elseif action == "leave" then
 			Event:FireServer("leaveDungeon")
+		elseif action == "next" then
+			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
+			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
 		elseif action == "respond" then
 			if nearest then
 				local res = call("hwRespond", { id = nearest.id })
@@ -2444,7 +2498,9 @@ function HunterLive.start(opts: any?)
 	local COMBAT_FX: { [string]: (any) -> () } = {}
 	-- a line spoken in a story Gate (server/HunterLive/Dungeon: fx "story" { who, line, tone })
 	function COMBAT_FX.story(d: any)
-		if hud and hud.say then
+		-- (plate: said by the HUD's own plate while it is up. UI/CombatHud paintDown)
+		-- (ends: the results plate says it itself, on NEXT GATE)
+		if hud and hud.say and not (d.plate and dungeon) and not (d.ends and hud.nextGate and hud.s.summary) then
 			hud:say(d)
 		end
 	end
@@ -2613,6 +2669,12 @@ function HunterLive.start(opts: any?)
             CombatFx.shockRing(v3(d.at),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
         end
     end
+	-- the moments with a sound of their own (client/HitSfx)
+	local function hitMoment(name: string, at: Vector3, own: boolean)
+		pcall(function()
+			(require(script.Parent.HitSfx) :: any).moment(name, at, own)
+		end)
+	end
 	-- how hard a blow landed: on a monster { at, amount, kind = "monster", crit }, on a player
 	-- { at, amount, kind = "player", player, saved }
 	function COMBAT_FX.dmg(d: any)
@@ -2633,13 +2695,13 @@ function HunterLive.start(opts: any?)
 			end
 		end
 		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind, status = d.status, element = d.element, mine = if d.by then d.by == player.UserId else nil })
+		-- (it slept, or had its nose in its food: server/HunterLive/PackMind. Once for a whole sweep of yours)
+		if d.caught and d.by == player.UserId and os.clock() - (HunterLive.surprised or -9) > 0.4 then
+			HunterLive.surprised = os.clock()
+			CombatWorld.word(v3(d.at) + Vector3.new(0, 1.2, 0), "SURPRISE x2", K.gold)
+			hitMoment("perfect", v3(d.at), true)
+		end
 		abilitySfx("dmg", d) -- (sfx) a move's blow on one more foe
-	end
-	-- the moments with a sound of their own (client/HitSfx)
-	local function hitMoment(name: string, at: Vector3, own: boolean)
-		pcall(function()
-			(require(script.Parent.HitSfx) :: any).moment(name, at, own)
-		end)
 	end
 	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
 	function COMBAT_FX.swing(d: any)
@@ -3061,9 +3123,13 @@ function HunterLive.start(opts: any?)
 		return if touch.TouchEnabled and not touch.KeyboardEnabled then "Potion" else "Potion (" .. Binds.label("potion") .. ")"
 	end
 	function COMBAT_FX.down(d: any)
-		if mine(d) then
-			Notices.fight({ rank = 3, title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, " .. (if dungeon and dungeon.safe then "you are pulled out, alive." else HunterLive.fallCosts() .. "."), color = K.danger, hold = 3 })
+		-- (your own: the plate has it. Somebody else's: a call you can't miss, their red mark, one line)
+		if not mine(d) then
+			sound("bell.hit", nil, 0.9, 0.8)
 		end
+	end
+	function COMBAT_FX.helping(d: any)
+		HunterLive.onHelping(d)
 	end
 	function COMBAT_FX.revived(d: any)
 		if mine(d) then
@@ -3083,12 +3149,21 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.gotOut(d: any)
 		hud.ending = nil
 		local s = hud.s.summary
+		local GateCard = require(script.Parent.UI.GateCard) :: any
+		if d.on and ((s and s.id == d.id) or GateCard.wasRead(d.id)) then
+			hud:closeSummary() -- (straight on: the plate had it all, a hoard opened on the way has its own pop-up)
+			return
+		end
 		if s and s.id == d.id then
 			hud:closeSummary() -- (this says all of it)
 		end
 		local pop = require(script.Parent.UI.ChestPop) :: any
 		pop.close() -- (and so is a chest you opened on the way out)
 		;(require(script.Parent.UI.GateCard) :: any).show(d)
+	end
+	-- NEXT GATE didn't take you: why
+	function COMBAT_FX.nextNo(d: any)
+		hud:nextNo(d.line)
 	end
 	-- you pulled out and the others fight on: your own results
 	function COMBAT_FX.groupResults(d: any)
@@ -3201,6 +3276,9 @@ function HunterLive.start(opts: any?)
 			dock.Visible = HunterLive.walking and dungeon == nil
             if (dungeon ~= nil) ~= (was ~= nil) then Layers.clear() end -- (in or out: no window comes along)
 			hud:setDungeon(dungeon or false, silent)
+			if HunterLive.friendMarks then
+				HunterLive.friendMarks.downs(dungeon and dungeon.team) -- (who is down in here: a red mark)
+			end
 			-- (in or out, and when it is over: the last fight's marks don't come along)
 			if (dungeon == nil) ~= (was == nil) or (dungeon and dungeon.down == true and not (was and was.down)) or (dungeon and was and dungeon.state ~= was.state and (dungeon.state == "won" or dungeon.state == "lost" or dungeon.state == "fled")) then
 				hud:settle()
@@ -3368,6 +3446,9 @@ function HunterLive.start(opts: any?)
 			local bossName = m:GetAttribute("BossName")
 			local eliteName = m:GetAttribute("EliteName")
 			local name = if isBoss and type(bossName) == "string" then bossName elseif type(eliteName) == "string" then eliteName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
+			if m:GetAttribute("PackLead") and not isBoss then
+				name = "Leader: " .. name -- (the one with the crown: client/PackMoves)
+			end
 			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
 		else
 			hud:setTarget(nil)
@@ -3408,7 +3489,7 @@ function HunterLive.start(opts: any?)
 			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
 			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
-			busy = Cinematics.active() == true or ch == nil,
+			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true),
 		}
 	end
 

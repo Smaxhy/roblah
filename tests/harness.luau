@@ -332,7 +332,7 @@ local EVENTS = {
 	Sound = { "Ended", "Loaded", "Played", "Stopped" },
 	Player = { "CharacterAdded", "CharacterRemoving", "Chatted" },
 	-- (the live city, opts.live: a prompt held, a body that falls; tests fire them by hand)
-	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden" },
+	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded" },
 	Humanoid = { "Died", "HealthChanged", "Running", "StateChanged" },
 	BasePart = { "Touched", "TouchEnded" },
 	Instance = { "Changed", "ChildAdded", "ChildRemoved", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "Destroying", "AttributeChanged" },

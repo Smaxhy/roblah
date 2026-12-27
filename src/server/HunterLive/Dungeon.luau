@@ -857,7 +857,10 @@ function Dungeon.install(L: any)
 			end
 		end
 	end
-	D.fxTo = fxTo
+	D.fxTo, D.tell = fxTo, tell
+	function D.tellOne(player: Player, data: any)
+		L.event:FireClient(player, data)
+	end
 
 	-- a player's life, whether or not it is still alive (the end of a raid can be its end)
 	local function lifeOfPlayer(player: Player): any
@@ -1107,7 +1110,18 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth
 		end
         m.dungeon = inst.id
-        room.formation=room.formation or setmetatable({},{__mode="k"})
+        if not room.formation then
+            room.formation=setmetatable({},{__mode="k"})
+            -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
+            -- pours into have rules of their own)
+            room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
+            room.formation.tell=function(id: string)
+                if D.PACK[id] and not room.packTold then
+                    room.packTold=id
+                    for player in inst.players do D.once(inst,player,"way_"..id,D.PACK[id]) end
+                end
+            end
+        end
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
         m.home = at
@@ -1891,13 +1905,8 @@ function Dungeon.install(L: any)
 		-- (a drop that is meant is said the first time a life meets one)
 		do
 			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
-			for player, life in if id then inst.lifeRefs or {} else {} do
-				local gw = HW.state(life)
-				gw.drops = if type(gw.drops) == "table" then gw.drops else {}
-				if not gw.drops[id] and inst.players[player] == "in" then
-					gw.drops[id] = true
-					L.event:FireClient(player, { fx = "story", who = "", line = Dungeon.Fall.LINES[id], tone = "info" })
-				end
+			for player in if id then inst.lifeRefs or {} else {} do
+				D.once(inst, player, id, Dungeon.Fall.LINES[id])
 			end
 		end
 		if inst.maiden then
@@ -2984,6 +2993,31 @@ function Dungeon.install(L: any)
 		local root = m.model.PrimaryPart
 		if inst and root then
 			fxTo(inst, "shield", { at = v3t(root.Position), broke = true })
+		end
+	end
+	-- what is said once in a life, the first time it happens (gw.drops: what this life has been told)
+	D.PACK = {
+		caught = "It never saw you coming. The first blow on one that sleeps or eats counts double.",
+		leader = "Their leader is down. The rest lose heart: they take more, and fewer come at once. Look for the crown.",
+		-- (the ways they fight, HunterLive/PackWays: one of these a hall at most, each once in a life)
+		ram = "It ran into the wall and is stuck. Hit it now!",
+		burrow = "It came up in the wrong place and is dizzy. Hit it now!",
+		heavy = "After a huge blow that misses, it has to catch its breath. That is your moment.",
+		wall = "A raised shield takes half of a light blow. Use a heavy one, or hit it from behind.",
+		feign = "Some only play dead: their eyes still glow. Hit them where they lie.",
+		swarm = "The swarm missed you and lies in a heap. Hit them all at once!",
+		horn = "One of them blows a horn for help. Hit it to stop it!",
+	}
+	function D.once(inst: any, player: Player, id: string, line: string)
+		local life = inst.lifeRefs and inst.lifeRefs[player]
+		if not life or inst.players[player] ~= "in" then
+			return
+		end
+		local gw = HW.state(life)
+		gw.drops = if type(gw.drops) == "table" then gw.drops else {}
+		if not gw.drops[id] then
+			gw.drops[id] = true
+			L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "info" })
 		end
 	end
 	makeElite = function(inst: any, m: any, affix: string, second: string?)
@@ -4357,17 +4391,18 @@ function Dungeon.install(L: any)
 		local spot = { at = Vector3.new(c.X, floorY, c.Z), off = {} }
 		table.insert(inst.lights, spot)
 		local going: { [Player]: boolean } = {}
-		local function on(player: Player?)
+		-- (plate: pressed on the results, where the answer is read too)
+		local function on(player: Player?, plate: any, join: boolean?)
 			if not player or byPlayer[player] ~= inst or not inst.done or going[player] then
 				return
 			end
 			going[player] = true
 			task.spawn(function()
-				local okG, went, why = pcall(Next.go, player, inst.nextGate)
+				local okG, went, why, waits = pcall(Next.go, player, inst.nextGate, join)
 				if not okG or not went then
 					going[player] = nil
-					if byPlayer[player] == inst then
-						L.event:FireClient(player, { fx = "story", who = "", line = if okG then why else "That Gate has just closed.", tone = "info" })
+					if byPlayer[player] == inst and not (plate == true and waits) then
+						L.event:FireClient(player, { fx = if plate == true then "nextNo" else "story", who = "", line = if okG then why else "That Gate has just closed.", tone = "info" })
 					end
 				end
 				if not okG then
@@ -4375,13 +4410,44 @@ function Dungeon.install(L: any)
 				end
 			end)
 		end
-		spot.go = on
+		spot.go, inst.goOn = on, on
 		if prompt then
-			prompt.Triggered:Connect(on)
+			prompt.Triggered:Connect(function(player: Player)
+				on(player)
+			end)
 		end
 		ring2.Parent, pad2.Parent = ring.Parent, pad.Parent
 		inst.nextPrompt = prompt
 		return true
+	end
+	-- NEXT GATE on the results plate (init's action "nextGate"). stay: they had said yes, and stay after all.
+	-- join: the button said JOIN, so nothing else will do
+	function D.goOn(player: Player, stay: boolean?, join: boolean?)
+		local inst = byPlayer[player]
+		local Next = S.HunterLive.gates and S.HunterLive.gates.next
+		if not inst or not inst.done or not Next then
+			return
+		elseif stay then
+			Next.stay(player)
+		elseif inst.goOn then
+			inst.goOn(player, true, join)
+		end
+	end
+	-- on to the next one: a boss's hoard they haven't opened is opened for them. Nobody loses theirs because
+	-- somebody else pressed first
+	function D.takeHoard(player: Player)
+		local inst = byPlayer[player]
+		if not inst or not inst.done or inst.state ~= "won" then
+			return
+		end
+		for _, chest in table.clone(inst.chests or {}) do
+			if chest.big and not chest.opened[player] then
+				local ok, err = pcall(D.openChest, chest, player)
+				if not ok then
+					warn("[Dungeon] a hoard on the way out: " .. tostring(err))
+				end
+			end
+		end
 	end
 	-- (a light takes whoever walks into it, once they have been off it)
 	local LIGHT_IN = 4
@@ -4441,6 +4507,9 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = outcome
+		if D.seats then
+			D.seats.over(inst, outcome) -- (whoever lost the connection in here: how it ended, and their halls)
+		end
 		if inst.maiden and L.taste then
 			for player in inst.players do
 				pcall(L.taste, player, nil)
@@ -4622,6 +4691,8 @@ function Dungeon.install(L: any)
 			card = { id = inst.id, how = way, title = inst.title, rank = inst.rank } -- (the card says that much, never nothing)
 		end
 		card.fx = "gotOut"
+		local session = S.sessions[player]
+		card.on = session and session.goesOn or nil -- (straight into the next one: nobody has to close a card first)
 		return card
 	end
 	local function putOutside(player: Player, how: string?)
@@ -5403,6 +5474,9 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = "abandoned"
+		if D.seats then
+			D.seats.over(inst, "shut")
+		end
 		inst.endedAt = os.clock()
 		inst.closeAt = os.clock()
 		for player in inst.players do
@@ -5428,6 +5502,10 @@ function Dungeon.install(L: any)
 		-- (no child walks into a Gate, whatever card or friend asks: everything of a Hunter's starts at 12)
 		if (tonumber(life.age) or 0) < 12 then
 			return false
+		end
+		-- (they had a place in a Gate they lost the connection in, and take this one instead)
+		if life.gateSeat and D.seats then
+			D.seats.gaveUp(player, session)
 		end
 		-- (a life with a seat in a Red Gate: back into that forest, or nowhere yet)
 		local seat = nil
@@ -5501,6 +5579,8 @@ function Dungeon.install(L: any)
 			putOutside(player)
 			if not D.anyoneIn(inst) then
 				destroy(inst)
+			else
+				tell(inst) -- (who leads on from here may be somebody else now)
 			end
 			return
 		end
@@ -5544,6 +5624,9 @@ function Dungeon.install(L: any)
 		if inst then
 			G.unmark(inst, player)
 			inst.players[player] = nil
+			if inst.recs and inst.recs[player] then
+				inst.recs[player].fell = true
+			end
 			if inst.downAt then
 				inst.downAt[player] = nil
 			end
@@ -5734,6 +5817,10 @@ function Dungeon.install(L: any)
 	-- what a player did to a monster, and what was done to them (for the summary)
 	function D.dealt(player: Player, amount: number, killed: boolean, m: any?)
 		local inst = byPlayer[player]
+		if inst and m and m.caught and not m.caughtTold then
+			m.caughtTold = true
+			D.once(inst, player, "caught", D.PACK.caught)
+		end
 		-- (the boss remembers who hurts it: BossMind's threat)
 		if m and m.mind and BossMind then
 			BossMind.noteDealt(m.mind, player, amount, os.clock())
@@ -6355,8 +6442,14 @@ function Dungeon.install(L: any)
 					local p = root.Position
 					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
                     local chance = if m.boss then 1 elseif m.mid then .55 elseif m.elite then .28 else .075
-                    if L.dropCrystal and not m.summoned and math.random()<chance then
-                        L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil)
+                    -- (the one with the crown, put down while most of its pack still stood: it leaves its crystal for
+                    -- certain, a good one. server/HunterLive/PackMind)
+                    local led = m.lead and Npcs.MonsterAI.ask(m.formation, "fellFirst", m) == true
+                    if L.dropCrystal and not m.summoned and (led or math.random()<chance) then
+                        L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite or led then "elite" else nil)
+                    end
+                    for player in if led then inst.lifeRefs or {} else {} do
+                        D.once(inst, player, "leader", D.PACK.leader)
                     end
 				end
 				local stays = 0.8
@@ -6737,7 +6830,7 @@ function Dungeon.install(L: any)
 				kills = r.kills, dealt = math.floor(r.dealt), taken = math.floor(r.taken),
 				money = r.money, chests = r.chests, crystals = r.crystals, weapons = r.weapons, potions = r.potions,
 				xp = r.xp, downs = r.downs, revives = r.revives,
-				state = inst.players[p] or "gone",
+				state = inst.players[p] or (if D.seats and D.seats.away(inst, p) then "away" elseif r.fell then "fell" else "gone"),
 				-- (carried: the share of the pay they keep, in %)
 				carried = if c then math.floor(c.share * 100 + 0.5) else nil,
 				bonus = r.bonus,
@@ -6802,6 +6895,13 @@ function Dungeon.install(L: any)
 			inst.everN = (inst.everN or 0) + 1
 		end
 		local rec = G.rec(inst, player)
+		if not rec.from then
+			-- (the halls that were behind them already: what is counted for them starts here)
+			rec.from = 0
+			for _, room in inst.rooms do
+				rec.from += if room.state == "cleared" then 1 else 0
+			end
+		end
 		local session = S.sessions[player]
 		if session and L.rankOf then
 			local ok, rk = pcall(L.rankOf, session)
@@ -6982,12 +7082,24 @@ function Dungeon.install(L: any)
 		pp.Triggered:Connect(function(helper: Player)
 			D.revive(helper, player)
 		end)
+		-- (whoever is down sees that somebody is at it: "Kai is helping you up")
+		pcall(function()
+			pp.PromptButtonHoldBegan:Connect(function(helper: Player)
+				if byPlayer[helper] == inst and inst.players[helper] == "in" then
+					L.event:FireClient(player, { fx = "helping", by = nameOf(helper), hold = REVIVE_HOLD })
+				end
+			end)
+			pp.PromptButtonHoldEnded:Connect(function()
+				L.event:FireClient(player, { fx = "helping" })
+			end)
+		end)
 		inst.marks = inst.marks or {}
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
 		local safe = safeGate(inst)
-		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else G.fallCosts(player, "their")), "danger")
-		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else G.fallCosts(player, "your")), tone = "danger" })
+		sayToOthers(inst, player, string.format("%s is down. Go and help them up: hold the prompt where they fell. %d seconds, or %s.", nameOf(player), BLEED_OUT, if safe then "they are pulled out" else G.fallCosts(player, "their")), "danger")
+		-- (plate: the HUD's own plate says it, with the time and who is on their way: UI/CombatHud paintDown)
+		L.event:FireClient(player, { fx = "story", plate = true, who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, %s.", BLEED_OUT, if safe then "you are pulled out, alive" else G.fallCosts(player, "your")), tone = "danger" })
 		-- (nobody came: the life ends where it fell; a practice Gate only pulls you out)
 		inst.downAt = inst.downAt or {}
 		local at0 = os.clock()
@@ -7148,7 +7260,12 @@ function Dungeon.install(L: any)
 			deed(helper, "helped")
 		end
 		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, at = v3t(at) })
-		fxTo(inst, "story", { who = "", line = string.format("%s helped %s back up.", byName, nameOf(downed)), tone = "party" })
+		-- (the two of them have it as "Kai helped you up" and "Kai is back on their feet")
+		for p in inst.players do
+			if p ~= downed and p ~= helper and p.Parent and byPlayer[p] == inst then
+				L.event:FireClient(p, { fx = "story", who = "", line = string.format("%s helped %s back up.", byName, nameOf(downed)), tone = "party" })
+			end
+		end
 		tell(inst)
 		return true
 	end
@@ -7202,12 +7319,13 @@ function Dungeon.install(L: any)
 			inst.players[player] = st
 			return false
 		end
-		G.pass.health(inst, player, life)
+		local share = G.pass.health(inst, player, life)
 		G.unmark(inst, player)
 		life.battleWith = nil
 		if S.fightOut then
 			S.fightOut(player.UserId)
 		end
+		D.seats.keep(inst, player, life, st, { share = share, walked = wasWalking[player] == true })
 		local lost = string.format("%s lost the connection.", nameOf(player))
 		if heir then
 			G.pass.leads(inst, heir, lost)
@@ -7466,8 +7584,13 @@ function Dungeon.install(L: any)
 		if down then
 			out.down = true
 			out.downLeft = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock())) -- (shown by the fight HUD)
+			out.npcHelp = alliesUp(inst) > 0 or nil
 		end
 		out.loan = inst.done and inst.loans and inst.loans[player] or nil
+		if inst.done and inst.nextGate then
+			local okN, nx = pcall(S.HunterLive.gates.next.view, player, inst) -- (NEXT GATE on the results)
+			out.next = if okN then nx else nil
+		end
 		if not G.isGroup(inst) then
 			return
 		end
@@ -7479,11 +7602,15 @@ function Dungeon.install(L: any)
 				local h = ch and ch:FindFirstChildOfClass("Humanoid")
 				local r = inst.recs[p]
 				local cc = inst.carried and inst.carried[p]
+				-- (down: where they lie and how long is left, for the red mark: client/FriendMarks downs)
+				local mk = if st == "down" and inst.marks then inst.marks[p] else nil
 				table.insert(team, {
 					name = r.name, userId = r.userId, rank = r.rank,
 					hp = if st == "in" and h then math.max(0, math.floor(h.Health)) else 0,
 					maxHp = if h then math.max(1, math.floor(h.MaxHealth)) else 1,
 					state = st, carried = if cc then cc.gap else nil, me = (p == player) or nil,
+					at = if mk then v3t(mk.CFrame.Position) else nil,
+					left = if mk and inst.downAt and inst.downAt[p] then math.max(0, math.ceil(inst.downAt[p] + BLEED_OUT - os.clock())) else nil,
 				})
 			end
 		end
@@ -8190,6 +8317,9 @@ function Dungeon.install(L: any)
 	G.pass = require(script.Parent:WaitForChild("GatePass")).install({
 		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, lifeOfPlayer = lifeOfPlayer, standing = standing, alliesUp = alliesUp,
 		nameOf = nameOf, tell = tell, unmark = G.unmark, putOutside = putOutside,
+	})
+	D.seats = require(script.Parent:WaitForChild("GateSeats")).install({
+		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, standing = standing, nameOf = nameOf, tell = tell, dress = G.dress, wasWalking = wasWalking, fall = D.fall,
 	})
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.folder = folder

@@ -46,6 +46,7 @@ return {
 				kept("tl_k_leaf", "leaf", "A paper leaf", "leaf", "You found it in the toaster. It's from a tree that saw it all. The tree's quite famous now. You taught him everything that he knows about falling on castles."),
 				kept("tl_k_knocks", "knocks", "A page of a handbook", "book", "'Before you shut it, knock.' It's in small print, right at the back. Nobody at the Association remembers who put that in. You do. So does somebody else."),
 				kept("tl_k_bell", "bell", "A bicycle bell", "clock", "It's off the bicycle. It fell on some tomatoes, and there was a war about it for six years. It was the wind."),
+				kept("tl_k_fourteen", "fourteen", "A bell off a bus", "bell", "DING. It's off the last number 14. When you ring it, everybody in the kitchen stands up, as if it were their stop."),
 				kept("tl_k_stones", "stones", "One black stone", "board", "Put it down. No, not like that. That's how you put down a cup of tea. Put it down as if it's going to be there tomorrow."),
 				kept("tl_k_needle", "needle", "A needle, with thread in", "tin", "It's been threaded for years. Yewon did it. You haven't the heart to use it up. SIT STILL, it says, on the bit of cloth that it's stuck through."),
 				{ id = "photo", name = "An old photo", prop = "photo", say = "There are nine people in it, all squinting, and you're the one who moved. She wants to know who the blurry one is. 'That's me,' you say. 'I was busy.'" },

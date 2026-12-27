@@ -113,7 +113,7 @@ local function foe(at: any, o: any?): any
 end
 local takes = {}
 local function play(s: any): any
-	wear(if (s.tier or 1) > 4 then 6 else 4)
+	wear(if math.max(s.tier or 1, s.after and s.after[5] or 1) > 4 then 6 else 4)
 	for _ = 1, 10 do
 		env.tick(1)
 	end
@@ -137,6 +137,8 @@ local function play(s: any): any
 	if s.friend then
 		friend = rig.Npcs.responder("hunter", V3.new(3000 + s.friend[1], 4, 3000 + s.friend[2]), V3.new(3000, 4, 2990))
 		friend.fighter = true
+		-- (a Hunter of some class or other, who has moves of their own: a heal of theirs would count as ours)
+		friend.moveAt = math.huge
 		friend.hum.MaxHealth, friend.hum.Health = 1000, 300
 	end
 	local slot = s.slot or "Q"
@@ -206,8 +208,28 @@ local function play(s: any): any
 			send(player, "skillUp", { slot = slot, aim = aimAt(t) })
 		end
 		if s.hit and t % s.hit < 0.049 then
-			-- (a plain blow of theirs lands on the first foe)
-			local m = foes[1]
+			-- (a plain blow of theirs lands on the first foe; `hitOn` says which: told the one a "lit" beat named last)
+			local which = 1
+			if s.hitOn then
+				local lit = nil
+				for i = #beats, 1, -1 do
+					local d = beats[i].d
+					if d.ev == "found" then
+						break
+					elseif d.ev == "lit" and d.to then
+						local bd = 4
+						for j in foes do
+							local far = math.abs(own[j].X - d.to[1]) + math.abs(own[j].Z - d.to[3])
+							if far < bd then
+								lit, bd = j, far
+							end
+						end
+						break
+					end
+				end
+				which = s.hitOn(t, lit) or 0
+			end
+			local m = foes[which]
 			if m and m.hum.Health > 0 then
 				plays.onHurt(player, m, 1, true)
 			end
@@ -315,6 +337,13 @@ for _, s in Scenes.list(MP) do
 				print(string.format("          %.2f %s %s", b.t, tostring(b.d.ev), if b.d.at then string.format("at %.0f %.0f", b.d.at[1] - 3000, b.d.at[3] - 3000) else ""))
 			end
 		end
+	end
+	local off = false
+	for _, c in r.casts do
+		off = off or c.ab.id == r.row.id
+	end
+	if not off then
+		check(false, name .. ": the move itself goes off", if r.c then r.c.ab.id else "nothing did")
 	end
 	if s.want then
 		for _, w in s.want(r) do

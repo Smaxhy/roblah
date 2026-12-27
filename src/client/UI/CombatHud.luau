@@ -905,6 +905,14 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 		local was, now = haulOf(self.s.summary), haulOf(d)
 		if was and now and Gains.key(was) ~= Gains.key(now) then
 			self:showEnd(d)
+		elseif self.nextGate then
+			-- (who is ready, who has gone on: the button says it)
+			local n, old = self.nextGate, self.s.summary.next
+			self.s.summary.next = d.next
+			if d.next and old and ((d.next.me and not old.me) or d.next.gone ~= old.gone) then
+				n.wait, n.why = nil, nil
+			end
+			self:paintNext()
 		end
 	end
 	if d.potions ~= nil then
@@ -2328,7 +2336,24 @@ function CombatHud:say(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint }
+	self:placeSaid()
+end
+-- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
+-- upright phone under the plate of somebody who is down, not across it)
+function CombatHud:placeSaid()
+	local sp = self.spoken
+	if not sp then
+		return
+	end
+	local ok, at, anchor = pcall(self.sayAt or function() end)
+	if self.downPlate and self.downPlate.Visible and not self.wide then
+		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, 116), Vector2.new(0.5, 0)
+	end
+	at, anchor = if ok and at then at else sp.at, if ok and at then anchor else sp.anchor
+	if sp.frame.Position ~= at then
+		sp.frame.Position, sp.frame.AnchorPoint = at, anchor
+	end
 end
 
 -- the end of a dungeon: what it was, how it went, the numbers; it stays until answered
@@ -2349,13 +2374,16 @@ function CombatHud:summary(d: any)
 	local color = K[e[3]]
 	-- (going in together: each Hunter's own results, client/UI/GroupResults)
 	local group = type(d.results) == "table" and #d.results >= 2
-	local w = math.min(if group and self.wide then 640 else 420, self.w - 2 * self.m)
+	local low = self.h < 520 -- (a phone on its side)
+	-- (NEXT GATE: straight on, with whoever comes along. server/HunterLive/NextGate view)
+	local nx = d.kind ~= "duel" and not d.early and type(d.next) == "table"
+	local w = math.min(if (group and self.wide) or (nx and low) then 640 else 420, self.w - 2 * self.m)
 	-- (a phone's group results are tall: from the top, clear of the thumb controls)
 	local top = group and not self.wide
-	local low = self.h < 520 -- (a phone on its side)
+	local rows = nx and w < 560 -- (narrow: it has a row of its own over the other two)
 	-- (never past the edge of the screen: six Hunters and what you found are taller than a phone. What
 	-- doesn't fit is scrolled, and the two ways on stay in sight under it)
-	local HEAD, FOOT = if low then 66 else 84, 68
+	local HEAD, FOOT = if low then 66 else 84, if rows then 122 elseif nx then 74 else 68
 	local most = math.floor(if top then self.h - 72 - 20 elseif low then self.h - 16 else self.h * 0.84 - 16)
 	local whole = plate({
 		Name = "Summary",
@@ -2389,7 +2417,7 @@ function CombatHud:summary(d: any)
 	})
 	Kit.foot(f, C.panel, 22)
 	Kit.hug(whole, f, 200)
-	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -14), Size = UDim2.new(1, -36, 0, 44), ZIndex = 21, Parent = whole })
+	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -14), Size = UDim2.new(1, -36, 0, FOOT - 24), ZIndex = 21, Parent = whole })
 	local rank = Theme.rankIndex(d.rank)
 	label({ Name = "Title", Text = if d.kind == "duel" then (if d.state == "won" then "DUEL WON" elseif d.state == "lost" then "DUEL LOST" else "DUEL ENDED") else e[1], Position = UDim2.fromOffset(18, HEAD - 64), Size = UDim2.new(1, -36, 0, 32), FontFace = F.title, TextSize = if self.wide then 28 else 28, TextColor3 = if d.state == "won" then C.text else color:Lerp(WHITE, 0.2), LayoutOrder = 1, ZIndex = 23, Parent = whole })
 	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(HunterUi.gateName(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
@@ -2398,7 +2426,11 @@ function CombatHud:summary(d: any)
 	if group and d.early then
 		line = "You walked out of it alive, with what you found. The others fight on."
 	elseif group and type(sum) == "table" then
-		line ..= string.format(" Together: %d down in %s.", tonumber(sum.kills) or 0, seconds(tonumber(sum.seconds) or 0))
+		local kills = 0
+		for _, r in d.results do
+			kills += tonumber(r.kills) or 0
+		end
+		line = string.format("Together: %d monster%s in %s.", kills, if kills == 1 then "" else "s", seconds(tonumber(sum.seconds) or 0)) .. (if d.state == "won" then "" else " " .. line)
 	end
 	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = 3, ZIndex = 21, Parent = f })
 	if group then
@@ -2440,32 +2472,110 @@ function CombatHud:summary(d: any)
 		self:powersLine(f, self.gatePowers, 7)
 	end
 	local two = d.kind ~= "duel" and not d.early
-	local go = Kit.button({ name = "Continue", style = "primary", text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
+	local go = Kit.button({ name = "Continue", style = if nx then "secondary" else "primary", cut = 10, text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
 		local now = self.s.dungeon
 		GateCard.read(d.id, haulOf(self.s.summary or d) or (now and now.id == d.id and haulOf(now)))
 		self:closeSummary()
 	end
-	go.Activated:Connect(function()
+	-- (STAY after a yes to the next one: they aren't taken along)
+	local function stay()
+		local now = self.s.summary
+		if now and now.next and now.next.me then
+			self:act("next", { stay = true })
+		end
 		read()
 		self:act("continue")
-	end)
+	end
+	go.Activated:Connect(stay)
 	-- (and the same way home as the corner's MY LIFE)
 	if two then
-		go.Size = UDim2.new(0.5, -4, 1, 0)
-		Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = foot, onClick = function()
+		local life = Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = foot, onClick = function()
 			read()
 			self:act("life")
 		end })
+		go.Size = UDim2.new(0.5, -4, 1, 0)
+		if rows then
+			go.AnchorPoint, go.Position, go.Size = Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.new(0.5, -4, 0, 40)
+			life.AnchorPoint, life.Position, life.Size = Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.new(0.5, -4, 0, 40)
+		elseif nx then
+			go.AnchorPoint, go.Position, go.Size = Vector2.new(1, 0), UDim2.new(0.73, -4, 0, 0), UDim2.new(0.27, -6, 1, 0)
+			life.Size = UDim2.new(0.27, -4, 1, 0)
+		end
+	end
+	local pressed = self.nextGate and self.nextGate.wait -- (drawn again while the press is on its way)
+	self.nextGate = nil
+	if nx then
+		self:nextButton(foot, if rows then UDim2.new(1, 0, 0, 50) else UDim2.new(0.46, -4, 1, 0))
+		self.nextGate.wait = pressed
 	end
 	self.summaryFrame, self.summaryPage = whole, f
+	self:paintNext()
 	pcall(self.paintTracker, self)
-	Layers.open(whole, { kind = "results", close = function()
-		read()
-		self:act("continue")
-	end })
+	Layers.open(whole, { kind = "results", close = stay })
 	self:paintFound()
+end
+-- NEXT GATE, the plate's first button: one press and you're in it, beside whoever said yes. Two lines: what a
+-- press does, and who comes along. It says GOING IN until the Gate opens (or why not).
+function CombatHud:nextButton(foot: any, size: UDim2)
+	local b, setEnabled = Kit.button({ name = "NextGate", style = "primary", text = "", size = size, zIndex = 21, parent = foot, onClick = function()
+		local n = self.nextGate
+		local d = self.s.summary
+		if not n or not d or not d.next or n.wait or (d.next.me and not d.next.gone) then
+			return
+		end
+		n.why = nil
+		n.wait = self.clock
+		self:paintNext()
+		self:act("next", { join = d.next.gone ~= nil })
+	end })
+	local lines = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 22, Parent = b }, { Kit.list(0, nil, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+	local what = label({ Name = "What", Size = UDim2.new(1, -16, 0, 21), FontFace = F.display, TextSize = 17, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 22, Parent = lines })
+	local who = label({ Name = "Who", Size = UDim2.new(1, -16, 0, 16), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 2, ZIndex = 22, Parent = lines })
+	self.nextGate = { button = b, what = what, who = who, enable = setEnabled }
+end
+local function names(list: { any }): string
+	local n = #list
+	return if n == 0 then "" elseif n == 1 then tostring(list[1]) elseif n == 2 then list[1] .. " and " .. list[2] else string.format("%s and %d more", tostring(list[1]), n - 1)
+end
+function CombatHud:paintNext()
+	local n = self.nextGate
+	local d = self.s.summary
+	local x = d and d.next
+	if not n or not n.button.Parent or type(x) ~= "table" then
+		return
+	end
+	local rank = tostring(x.rank or "E") .. "-rank"
+	local yes, others = x.yes or {}, x.others or {}
+	local what, who
+	if x.gone then
+		what, who = "JOIN " .. x.gone, x.gone .. " is in the next Gate"
+	elseif x.me then
+		what, who = "READY", string.format("You go in when %s does", tostring(x.lead or "the leader"))
+	elseif x.lead then
+		what, who = "NEXT GATE WITH " .. x.lead, rank .. "  ·  you go in together"
+	elseif #yes > 0 then
+		what, who = "NEXT GATE", string.format("%s  ·  %s come%s with you", rank, names(yes), if #yes == 1 then "s" else "")
+	elseif #others > 0 then
+		what, who = "NEXT GATE", string.format("%s  ·  %s can follow you", rank, names(others))
+	else
+		what, who = "NEXT GATE", string.format("%s  ·  %s danger", rank, tostring(x.word or "Low"))
+	end
+	if n.wait then
+		what, who = "GOING IN", rank
+	end
+	n.what.Text = string.upper(what)
+	n.who.Text = n.why or who
+	n.enable(not (x.me and not x.gone))
+end
+-- (it didn't take them: why, on the button itself)
+function CombatHud:nextNo(why: any)
+	local n = self.nextGate
+	if n then
+		n.wait, n.why, n.whyAt = nil, tostring(why or "Try again."), self.clock
+		self:paintNext()
+	end
 end
 -- THE POWERS OF THIS GATE (Hunter/GatePowers, UI/PowerPick): the last ones you had are kept for the
 -- results plate, because the server takes them back as the Gate ends. A new Gate asks first, with
@@ -2505,6 +2615,7 @@ function CombatHud:closeSummary()
 	self.s.summary = nil
 	self.s.found = nil
 	self.haul = nil
+	self.nextGate = nil
 	if self.summaryFrame then
 		self.summaryFrame:Destroy()
 		self.summaryFrame = nil
@@ -2529,9 +2640,11 @@ function CombatHud:buildDown()
 	Kit.padding(10, 14, 10, 14).Parent = f
 	Kit.list(4).Parent = f
 	label({ Name = "Title", Text = "You're down", Size = UDim2.new(1, 0, 0, 24), FontFace = F.title, TextSize = 22, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = 13, Parent = f })
-	self.downLine = label({ Name = "Line", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = 13, Parent = f })
+	-- (who is on their way to you: "Kai is 12 m away.")
+	self.downWho = label({ Name = "Who", Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, LayoutOrder = 2, ZIndex = 13, Parent = f })
 	-- (how long is left to help you up, when the Gate says)
-	local track = new("Frame", { Name = "Bleed", BackgroundColor3 = C.shade, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 4), LayoutOrder = 3, ZIndex = 13, Parent = f }, { Kit.round() })
+	local track = new("Frame", { Name = "Bleed", BackgroundColor3 = C.shade, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 6), LayoutOrder = 3, ZIndex = 13, Parent = f }, { Kit.round() })
+	self.downLine = label({ Name = "Line", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 4, ZIndex = 13, Parent = f })
 	self.downFill = new("Frame", { Name = "Fill", BackgroundColor3 = K.danger, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 14, Parent = track }, { Kit.round() })
 	self.downTrack = track
 	self.downPlate = f
@@ -2568,10 +2681,34 @@ function CombatHud:paintDown()
 				standing += 1
 			end
 		end
-		self.downLine.Text = if standing > 0
-			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, " .. (if d.safe then "you are pulled out, alive." elseif (tonumber(game.Players.LocalPlayer:GetAttribute("LivesLeft")) or 1) > 1 then "you lose one of your lives." else "this life ends.")
-			else "Nobody is left standing to help you up."
+		self.downHope = standing > 0 or d.npcHelp == true
+		self.downCost = if d.safe then "you are pulled out, alive" elseif (tonumber(game.Players.LocalPlayer:GetAttribute("LivesLeft")) or 1) > 1 then "you lose one of your lives" else "this life ends"
+		self:sayHelp()
 	end
+end
+-- WHO IS COMING: { name, far? (studs), hold? (0 to 1: they are helping you up now) }, a few times a second
+-- from client/HunterLive; nil: nobody it knows of
+function CombatHud:setHelp(h: any)
+	self.help = h
+	if self.downPlate and self.downPlate.Visible then
+		self:sayHelp()
+	end
+end
+function CombatHud:sayHelp()
+	local h = self.help
+	local who = if not h then nil
+		elseif h.hold then h.name .. " is helping you up"
+		elseif h.far and h.far <= 14 then h.name .. " is right by you"
+		elseif h.far then string.format("%s is %d m away", h.name, math.floor(h.far + 0.5))
+		else h.name .. " can still help you up"
+	self.downWho.Visible = who ~= nil
+	self.downWho.Text = who or ""
+	self.downWho.TextColor3 = if h and h.hold then K.heal else C.text
+	self.downFill.BackgroundColor3 = if h and h.hold then K.heal else K.danger
+	local left = if self.downAt then math.max(0, math.ceil(self.downAt.left - (self.clock - self.downAt.clock))) else nil
+	self.downLine.Text = if not self.downHope then "Nobody is left standing to help you up."
+		elseif left then string.format("Up again within %d seconds, or %s.", left, self.downCost or "this life ends")
+		else string.format("A teammate can help you up. If nobody does in time, %s.", self.downCost or "this life ends")
 end
 
 -- WHAT YOU FOUND, yours alone. Nothing pops up while you fight: client/Notices gathers it and
@@ -2673,6 +2810,11 @@ function CombatHud:step(dt: number)
 		self.haul:step(dt)
 	end
 	self.clock += dt
+	local n = self.nextGate
+	if n and ((n.wait and self.clock - n.wait > 8) or (n.why and self.clock - n.whyAt > 6)) then
+		n.wait, n.why = nil, nil -- (an answer that got lost, or one that has been read)
+		self:paintNext()
+	end
 	stepMeter(self.hp, dt)
 	stepMeter(self.mp, dt)
 	stepMeter(self.bossBar, dt)
@@ -2807,7 +2949,9 @@ function CombatHud:step(dt: number)
 			u.stroke.Transparency = math.clamp(0.4 - u.lit, 0, 0.4)
 		end
 	end
-	if self.downAt then
+	if self.downAt and self.help and self.help.hold then
+		self.downFill.Size = UDim2.fromScale(self.help.hold, 1)
+	elseif self.downAt then
 		self.downFill.Size = UDim2.fromScale(math.clamp((self.downAt.left - (self.clock - self.downAt.clock)) / self.downAt.total, 0, 1), 1)
 	end
 	-- the count of hits settles after each one and fades when the hitting stops [12]
@@ -2835,6 +2979,7 @@ function CombatHud:step(dt: number)
 	-- a spoken line fades in, holds as long as it takes to read, fades
 	local sp = self.spoken
 	if sp then
+		self:placeSaid()
 		sp.age += dt
 		local a = if sp.age < 0.15 then 1 - sp.age / 0.15 elseif sp.age > sp.hold then (sp.age - sp.hold) / 0.35 else 0
 		a = math.clamp(a, 0, 1)

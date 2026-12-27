@@ -2876,6 +2876,25 @@ BEAT["stance.blast"] = function(I, _d, R)
 	again(I, feet(I, I.at), R)
 end
 BEAT["turret.beat"] = BEAT["stance.blast"]
+-- (client/PlayFxMagic3's: a rock in the sky, fire all round you, arrows all round you. Each draws its own
+-- body there; what the whole place does while it lasts, and when it lands, is here)
+BEAT["overhead.crash"] = function(I, _d, R)
+	due(I)
+	I.beaten = true
+	burst(I, feet(I, I.at), R, {})
+	X.later(0.7, function()
+		patch(I, feet(I, I.at), R * 0.8, 3)
+	end)
+end
+BEAT["stormeye.ring"] = function(I, _d, R, _W, left)
+	due(I)
+	stand(I, feet(I, I.at), R, left, { self = true, follow = true })
+end
+BEAT["stormeye.storm"] = BEAT["stormeye.ring"]
+BEAT["stormeye.blast"] = function(I, _d, R)
+	I.beaten = true
+	burst(I, feet(I, I.at), R, { self = true })
+end
 -- (a line laid down waits as a line, not a ring)
 -- (a Monarch's own moves, client/ReignFx: which of their beats is the blow, which only keeps it going)
 local function holds(I, _d, R, _W, left)
@@ -3132,6 +3151,10 @@ function UltFx.beat(d: any, I: any)
 	end
 	overCity(d, I, clamp(wide, R, 800))
 end
+
+-- what a pack of plays draws its own ultimates' beats with (client/PlayFxBloom and the others put them in
+-- UltFx.BEAT): each takes the note of the move, a place, how wide, how long
+UltFx.HOW = { burst = burst, stand = stand, lane = lane, road = road, link = link, wait = wait_, patch = patch, sun = sun, dome = dome, roar = roar, thrown = thrown, gate = gate, full = full, again = again, due = due, near = near, feet = feet }
 
 -- what client/BigFx draws with
 function UltFx._kit(): any

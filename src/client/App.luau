@@ -3310,6 +3310,9 @@ function App.start()
 			hasLife = hasLife,
 			life = if hasLife then life else nil,
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
+			back = state.backTo,
+			over = state.gateOver,
+			near = state.near,
 			otherLives = state.meta and tonumber(state.meta.otherLives) or 0,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
@@ -3331,6 +3334,29 @@ function App.start()
 					showScreen("hud")
 					if state.life and state.life.pending then
 						openEvent()
+					end
+				end,
+				-- (GO BACK TO KAI: into the Gate they lost the connection in, or to that friend in the city.
+				-- The title stays until the server has them there: server/HunterLive/WithFriends frBack)
+				back = function()
+					local was = title
+					local res = call("frBack", {})
+					if not res then
+						-- (why not is on a toast; is it still there at all?)
+						local now = call("frBackTo", {})
+						state.backTo = now and now.backTo or nil
+						if title and title == was and title.setBack then
+							title.setBack(state.backTo)
+						end
+						return
+					end
+					if res.over or res.teleporting then
+						return -- (the line about it comes by itself; or the way to the other server is up)
+					end
+					state.backTo = nil
+					showScreen("hud")
+					if res.toast then
+						toast(res.toast, "good")
 					end
 				end,
 				newLife = function(diffId)
@@ -3440,6 +3466,17 @@ function App.start()
 					if Friends then
 						Friends.open(menuHolder, call, { toast = toast, together = function()
 							actions.openLobby()
+						end, meet = function(uid, close)
+							-- (a friend who is out in this very city: straight to them. The title stays until you're there)
+							local res = call("frGo", { uid = uid })
+							if res and res.ok then
+								close()
+								state.backTo = nil
+								showScreen("hud")
+								if res.toast then
+									toast(res.toast, "good")
+								end
+							end
 						end })
 					end
 				end,
@@ -3459,7 +3496,20 @@ function App.start()
 			made = TitleMenu.plain(menuHolder, env)
 		end
 		title = made
+		state.gateOver = nil
 		showScreen("menu")
+		if direct ~= false then
+			-- (back from the game: whoever they were with a moment ago may still be there)
+			local mine = title
+			task.spawn(function()
+				local now = call("frBackTo", {})
+				if now and title == mine and mine.setBack then
+					state.backTo, state.near = now.backTo or nil, now.near
+					mine.setNear(state.near)
+					mine.setBack(state.backTo)
+				end
+			end)
+		end
 		-- your Hunter on the podium (the server has the saved look; the next creator opens with it)
 		local up = title
 		task.spawn(function()
@@ -4414,6 +4464,20 @@ end
 				(require(UI:WaitForChild("Together", 2)) :: any).onPush(partyGui, call, payload, toast)
 			end)
 		end
+		-- (the friend they can go back to: the title's first button. It's over: one line, on the title where
+		-- the button stood, or as a notice when they are past it)
+		if payload.backTo ~= nil or payload.gateOver then
+			state.backTo = if type(payload.backTo) == "table" then payload.backTo else nil
+			state.near = if type(payload.near) == "table" then payload.near else state.near
+			if title and title.setBack then
+				title.setNear(state.near)
+				title.setBack(state.backTo, payload.gateOver)
+			elseif payload.gateOver and (currentScreen == nil or currentScreen == "loading") then
+				state.gateOver = payload.gateOver -- (the title is on its way)
+			elseif payload.gateOver then
+				Notices.send({ level = "important", tone = "good", key = "gateseat", text = payload.gateOver })
+			end
+		end
 		-- (a friend asks you to their own server; the way there and back: UI/FriendsPlay)
 		if payload.friendAsk or payload.friendTrip or payload.friendServer then
 			pcall(function()
@@ -4424,7 +4488,7 @@ end
 		-- nobody's screen is taken by somebody else.
 		local function ask(key: string, title: string, line: string, question: any)
 			Notices.send({
-				level = "important", key = key, title = title, text = line, icon = "tab.crew", hold = 20,
+				level = "important", key = key, title = title, text = line, icon = "tab.crew", hold = 20, asks = true,
 				actions = {
 					{ text = "Answer", onClick = function()
 						Prompt.show(modalColumn, question)
@@ -4724,6 +4788,8 @@ end
 	if useTitle and (hello.life == nil or hello.life.alive) then
 		-- (BitLeveling) the opening has played (client/OpeningCutscene): the title, then PLAY
 		state.life = hello.life
+		state.backTo = state.backTo or (if type(hello.backTo) == "table" then hello.backTo else nil)
+		state.near = state.near or (if type(hello.near) == "table" then hello.near else nil)
 		if hello.life then
 			hud:resetLog(hello.log or {})
 			hud:setLife(hello.life)
@@ -4737,12 +4803,20 @@ end
 		elseif player:GetAttribute("Arrived") and player:GetAttribute("Arrived") ~= "menu" and hello.life then
 			-- (from another server, with your friends or after them: straight back to where you were)
 			showScreen("hud")
-			if player:GetAttribute("Arrived") == "city" then
+			if player:GetAttribute("Arrived") == "city" or player:GetAttribute("Arrived") == "back" then
 				task.spawn(function()
 					pcall(function()
 						Request:InvokeServer("openingDone", { openingFinished = true })
 					end)
-					actions.walkCity()
+					if player:GetAttribute("Arrived") == "city" then
+						actions.walkCity()
+						return
+					end
+					-- (GO BACK TO KAI, pressed on the server they came from: the second half of that press)
+					local res = call("frBack", {})
+					if res and res.toast then
+						toast(res.toast, "good")
+					end
 				end)
 			elseif hello.life.pending then
 				openEvent()

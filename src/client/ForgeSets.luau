@@ -1,7 +1,7 @@
 --[[
 	THE FORGES YOU WALK UP TO, drawn by the client that is near one. The server puts down an anvil, its
 	prompt and what a body bumps into (Hunter/ForgePlace.solid, tag "ForgeSpot"); this draws the hearth,
-	the trough, the blades and the roof over it, and Bex Arroway at the market's:
+	the trough, the weapons on their hooks and the roof over it, and Bex Arroway at the market's:
 
 		near     the whole forge. Its coals breathe, the smith works, and you hear her
 		farther  the far version (under 200 triangles)
@@ -109,6 +109,16 @@ local function draw(part: BasePart, s: any, kind: string?)
 	-- (what this client built itself is dressed as such: client/KitDresser)
 	s.set.model:SetAttribute("ClientScene", true)
 	s.kind = kind
+	if s.set.hooks then
+		-- (real weapons on its hooks: the same ones every time you come by)
+		pcall(function()
+			local Racks = require(script.Parent:WaitForChild("WeaponRacks")) :: any
+			local W = Racks.stand()
+			local at = spot.Position
+			local ids = W.pick(#s.set.hooks, { set = "wall", grade = s.set.tier + 2, seed = math.floor(math.abs(at.X * 3 + at.Z)) })
+			Racks.fill(s.set.model, s.set.hooks, ids, { room = s.set.drop })
+		end)
+	end
 end
 
 -- one look at where everything is (four times a second), then the small motions of the near ones
