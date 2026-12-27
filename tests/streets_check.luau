@@ -1,0 +1,178 @@
+--[[
+	HOW THE STREETS ARE (server/HunterLive/CityOrder): a part of the city where a Gate broke is uneasy or
+	in chaos, looks it, and gets better with every Gate that's cleared there.
+		lune run tests/streets_check
+	1. a Gate somebody let go in their own life has its place in the walked city, and says which Gate
+	2. the street there is dressed: barriers, burnt ground, shut shops, a guild's patrol, fewer people
+	3. nothing stands in the way of a car or of somebody walking
+	4. Gates cleared bring it back, they calm the life's own city and count on its page
+	5. a break in the street does the same, and holding it takes most of that back at once
+	Exit code 1 on any failure.
+]]
+local Rig = require("./work_rig")
+
+Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 502, 2, "mage" } }, civilians = 40, maxSeconds = 4000 }, function(t)
+	local S, sim, check, V = t.S, t.sim, t.check, t.Vector3
+	local O = S.HunterLive.order
+	check(O ~= nil, "the streets are looked after")
+	if not O then
+		return
+	end
+	local CO = t.h.require(t.h.serverRoot.HunterLive.CityOrder)
+	local Map = t.h.require(t.h.serverRoot.HunterLive.Map)
+	local F = sim.pack.fallout
+	local mina = t.who[1]
+	local function flat(a, b)
+		return V.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	end
+	local function parts(name)
+		local out = {}
+		for _, p in t.named(name) do
+			if p:GetAttribute("Streets") == "harbor" then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	-- 1. (a warehouse in a life is the harbor here; any other name has one place, always the same)
+	check(CO.home("the old warehouse district") == "harbor" and CO.home("the fish market") == "market" and CO.home("Dadar") == CO.home("Dadar") and Map.district(CO.home("Dadar")) ~= nil, "a life's Gate has its place in this city")
+	t.walk(mina)
+	-- (a walk begins at home; the street is outside it)
+	S.HunterLive.homes.forget(mina.p)
+	mina.p.Character:SetAttribute("AtHome", nil)
+	t.put(mina.p, Map.marks.plaza + V.new(0, 4, 0))
+	t.wait(5)
+	check(O.level("harbor") == 0 and #parts("Barrier") == 0, "nothing happened yet: every street is calm and bare")
+	F.shake(sim, mina.life, mina.life.district, 72, "the old warehouse district", nil)
+	t.wait(5)
+	local n, a = O.level("harbor")
+	local pub = t.h.dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingCity")
+	local d = pub and pub.Districts:FindFirstChild("harbor")
+	check(n == 2 and d and d:GetAttribute("Streets") == 2 and string.find(d:GetAttribute("StreetsLine"), "the Gate at the old warehouse district", 1, true) ~= nil, "she let a Gate go, and Harbor Yards says so: " .. tostring(d and d:GetAttribute("StreetsLine")))
+	check(#parts("Barrier") == 0, "and nothing is put up while nobody is near")
+	-- 2.
+	local calm = O.people("downtown")
+	t.put(mina.p, a.at + V.new(12, 4, 0))
+	t.wait(25)
+	local bars, burnt, cones = parts("Barrier"), parts("Scorch"), parts("Cone")
+	check(#bars >= 8 and #burnt >= 2 and #cones >= 8, string.format("%d barriers, %d cones and %d burnt places round it", #bars, #cones, #burnt))
+	local roles = 0
+	for _, list in { bars, burnt, cones } do
+		for _, p in list do
+			roles += if p:GetAttribute("WorldRole") == nil then 1 else 0
+		end
+	end
+	check(roles == 0 and burnt[1] and burnt[1]:FindFirstChild("Column") ~= nil, "each has a model of its own, and the burnt ground still smokes")
+	check(Map.shutterCount() > 0, "the shops round it are shut: " .. Map.shutterCount())
+	check(#a.patrol >= 2 and #a.patrol <= 4, #a.patrol .. " of a guild's people walk there")
+	local one = a.patrol[1]
+	check(one and one.model:GetAttribute("Patrol") == "harbor" and flat(one.model.PrimaryPart.CFrame.Position, a.at) < 260, "near the place, with a name: " .. tostring(one and one.model.Name))
+	check(calm == 1 and O.people("harbor") <= 0.3, "and hardly anybody else is out")
+	local st = S.HunterLive.streetLife
+	local me = nil
+	for _, m in (st and st.here) or {} do
+		me = if m.player == mina.p then m else me
+	end
+	check(me and me.want <= 6, "the street wants only " .. tostring(me and me.want) .. " people near her")
+	-- 3. (cars keep to their lanes, 8 out from the middle of a road; people to the walking graph)
+	local bad = {}
+	local function toWalk(at)
+		local best = math.huge
+		for i, links in Map.links do
+			local p = Map.waypoints[i]
+			if flat(p, at) < 90 then
+				for _, j in links do
+					local q = Map.waypoints[j]
+					local pq, pa = V.new(q.X - p.X, 0, q.Z - p.Z), V.new(at.X - p.X, 0, at.Z - p.Z)
+					local k = math.clamp(pa:Dot(pq) / math.max(1e-6, pq:Dot(pq)), 0, 1)
+					best = math.min(best, (pa - pq * k).Magnitude)
+				end
+			end
+		end
+		return best
+	end
+	for _, p in bars do
+		local at = p.CFrame.Position
+		local near = math.min(toWalk((p.CFrame * t.CFrame.new(-2.7, 0, 0)).Position), toWalk((p.CFrame * t.CFrame.new(2.7, 0, 0)).Position))
+		local rel = at - Map.ORIGIN
+		local function off(v)
+			local k = math.clamp(math.floor((v - Map.line(0)) / Map.PITCH + 0.5), 0, Map.N)
+			return math.abs(v - Map.line(k))
+		end
+		local lane = math.min(off(rel.X), off(rel.Z))
+		if near < 3 or lane < Map.LANE + 5 then
+			table.insert(bad, string.format("%.1f from the walk, %.1f from the road's middle", near, lane))
+		end
+	end
+	check(#bad == 0, "no barrier stands where people walk or cars drive", bad[1])
+	-- 4.
+	local u0, alive0 = F.state(mina.life).streets[mina.life.district].u, F.state(mina.life).alive
+	local ids = 0
+	local function clear(who)
+		ids += 1
+		local inc = { id = 88000 + ids, key = "test" .. ids, pos = a.at, ground = a.at, label = "Pier 9 in Harbor Yards", rank = 3, monsters = {}, responders = {} }
+		-- (it only has to be there while it's cleared: the city's own clock isn't what's checked)
+		table.insert(S.HunterLive.incidents, inc)
+		O.gateEnd({ gateKey = inc.key, rank = 3, players = { [who or mina.p] = "in" } }, "won")
+		table.remove(S.HunterLive.incidents)
+	end
+	do
+		clear()
+		t.wait(4)
+		local u1 = F.state(mina.life).streets[mina.life.district]
+		check(u1 and u1.u < u0 - 10 and F.state(mina.life).alive > alive0, string.format("she clears one there: her own city calms (%d, was %d), and %d people are alive because of it", u1 and u1.u or 0, u0, F.state(mina.life).alive - alive0))
+		local deed = F.state(mina.life).list[#F.state(mina.life).list]
+		check(deed and deed.k == "came" and F.view(mina.life).last[1].did == "You went into the Harbor Yards Gate.", "and it's on her page: " .. tostring(F.view(mina.life).last[1] and F.view(mina.life).last[1].did))
+		local mid, wide = F.state(mina.life).streets[mina.life.district].u, F.state(mina.life).alive
+		clear(t.who[2].p)
+		local now = F.state(mina.life).streets[mina.life.district].u
+		check(now < mid and now > mid - 10 and F.state(mina.life).alive == wide, string.format("Sol clears the next one: that helps her city too, by less (%d, was %d), and nobody thanks her for it", now, mid))
+		for _ = 1, 3 do
+			clear()
+		end
+		t.wait(6)
+		check(O.level("harbor") == 0 and #parts("Barrier") == 0 and d:GetAttribute("Streets") == 0, "five cleared, and the barriers are gone")
+		local came = 0
+		for _, th in F.state(mina.life).list do
+			came += if th.k == "came" then 1 else 0
+		end
+		check(came == 1, "an evening of Gates is one thing to remember, not five")
+	end
+	-- 5. (a real one first: the city's own Gate breaks, and is held)
+	local E = S.HunterLive.events
+	local site = Map.sitesIn("newtown")[1] or Map.sitesIn("downtown")[1]
+	local there = Map.districtAt(site.pos).id
+	local _, real = E.start("break", { site = site, rank = 1 })
+	local ev = nil
+	for _ = 1, 40 do
+		t.wait(1)
+		for _, x in E.list do
+			ev = if x.kind == "break" and x.inc == real then x else ev
+		end
+		if ev then
+			break
+		end
+	end
+	t.wait(1)
+	local _, b = O.level(there)
+	check(real and b and b.level == 1 and b.why == F.gateName(F.short(real.label)), "a Gate breaks in the street, and that part of the city is uneasy since " .. tostring(b and b.why) .. " broke")
+	if ev and b then
+		local was = b.u
+		E.finish(ev, "won")
+		check(b.u < was * 0.6 and b.level == 0, string.format("it's held: calm again (%.0f, was %.0f)", b.u, was))
+	end
+	local at = Map.sitesIn("market")[1].pos
+	local inc = { id = 88100, pos = at, ground = at, label = "the arcade in Market Street", rank = 3 }
+	O.broke(inc)
+	local lvl, m = O.level("market")
+	check(lvl == 1 and m.why == "the Market Street Gate", "a Gate breaks in Market Street: it's uneasy since " .. tostring(m.why) .. " broke")
+	local before = m.u
+	O.over(inc, "won", { mina.p })
+	check(m.u < before * 0.5 and O.level("market") == 0, "the Hunters there held it: most of that is taken back at once")
+	O.broke(inc)
+	O.broke(inc)
+	check(O.hold(at) == true, "and in chaos the repair crew waits")
+	local u2 = m.u
+	t.wait(28)
+	check(m.u < u2 - 1.5 and m.u > u2 - 4, string.format("it gets better by itself, slowly (%.0f, and %.0f half a minute later)", u2, m.u))
+end)

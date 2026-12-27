@@ -722,6 +722,40 @@ function F.install(pack: any): any
 		end
 	end
 
+	-- IN THE WALKED CITY (server/HunterLive/CityOrder): a Gate you cleared there, or a broken street you
+	-- held. It counts as going in, it calms your own city, and the people of that street are alive
+	-- because of it. A whole evening of Gates is one deed a year, not fifty. -> how many people
+	F.LIVE = 3 -- (this many a year count in full; after that it's one each)
+	function api.live(sim: any, life: any, o: any): number
+		if not life.alive or life.flags.world_rewritten then
+			return 0
+		end
+		local st = state(life)
+		local L = if type(st.live) == "table" and st.live.age == life.age then st.live else { age = life.age, n = 0 }
+		L.n += 1
+		st.live = L
+		st.streak = 0
+		local r = math.clamp(math.floor(tonumber(o.rank) or 1), 1, 6)
+		local d = dice(life, "live" .. life.age .. ":" .. L.n)
+		local n = if L.n <= F.LIVE then math.max(1, count(d, D.SAVES[r], if o.broke then 1 else 0.6)) else 1
+		st.alive += n
+		api.shake(sim, life, life.district, -(8 + 3 * r), nil, nil)
+		if L.n == 1 then
+			table.insert(st.went, life.age)
+			while #st.went > 6 do
+				table.remove(st.went, 1)
+			end
+			local mine = 0
+			for _, x in st.list do
+				mine += if x.k == "came" then 1 else 0
+			end
+			if mine < 5 or Rng.chance(d, 0.3) then
+				add(life, { k = "came", place = F.short(o.place), district = life.district, urban = true, rank = r, day = 1, live = n, who = stranger(life, d, nil, Rng.chance(d, 0.35)) })
+			end
+		end
+		return n
+	end
+
 	-- (HunterWorld.afterChoice, before the record is written) what your answer does to the Gate
 	-- (true: it's remembered here, by its own names; Memory.luau leaves it alone)
 	function api.afterGate(sim: any, life: any, event: any, choice: any, slot: any, won: any, report: any): boolean?

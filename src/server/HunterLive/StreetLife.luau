@@ -533,6 +533,19 @@ function StreetLife.install(L: any): any
 			end
 			local d = Map.districtAt and Map.districtAt(m.at)
 			m.want = StreetLife.want(d and d.busy or 1, hour, rain)
+			-- (a street a Gate broke in: fewer people, or hardly any: server/HunterLive/CityOrder)
+			if L.order and d and L.order.level(d.id) > 0 then
+				m.want = math.max(1, math.floor(m.want * L.order.people(d.id) + 0.5))
+				-- (who is too many goes home, one by one: away from here at the next corner)
+				if n > m.want then
+					for _, q in folk do
+						if q.who == m and q.gap < StreetLife.NEAR and free(q.c) and not (q.c.away and now < (q.c.awayTill or 0)) then
+							q.c.away, q.c.awayTill = m.at, now + 40
+							break
+						end
+					end
+				end
+			end
 			m.have = n
 			-- (at once when you have just come: a street isn't empty for its first minute)
 			local need = math.min(m.want - n, if n < m.want * 0.5 then 5 else 2)
@@ -805,7 +818,12 @@ function StreetLife.install(L: any): any
 		end
 		add(2.2, if hour >= 22 or hour < 5 then Lines.night elseif hour < 9 then Lines.morning elseif hour >= 11.5 and hour < 13.5 then Lines.noon elseif hour >= 17.5 then Lines.evening else nil, "hour")
 		local d = Map.districtAt and Map.districtAt(m.at)
-		add(2.4, d and Lines.place[d.id], "place")
+		local how = if L.order and d then L.order.level(d.id) else 0
+		if how > 0 then
+			add(6, Lines.after[how], "after")
+		else
+			add(2.4, d and Lines.place[d.id], "place")
+		end
 		return out
 	end
 	local function fill(line: string, m: any): string
