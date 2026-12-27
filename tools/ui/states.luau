@@ -513,7 +513,7 @@ function States.cityMenu(h, sceneName: string, open: string?)
 		end,
 		fight = function()
 			local d = scene.dungeon or {}
-			return { inGate = true, title = d.title, objective = d.objective, left = "1 left", party = scene.party or d.party }
+			return { inGate = true, rank = d.rank, kind = d.kind, title = d.title, objective = d.objective, left = "1 left", party = scene.party or d.party }
 		end,
 		keyOf = function(a)
 			local def = Controls.byId[a]
@@ -637,6 +637,11 @@ local function stepHud(hud: any, frames: number)
 	end
 end
 -- the group view on the HUD: the tracker (carried, the fork), the team, the party list
+-- (what a party's clear pays you, over the list of its Hunters: the tallest the results plate gets)
+local GROUP_CLEAR = {
+	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2 },
+	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 } } },
+}
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
 local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
 local function groupDungeon(hud: any, over: any)
@@ -2097,7 +2102,7 @@ local STATES = {
 			table.insert(six, { name = "MoonlitWanderer_2026", userId = 9005, rank = 5, kills = 21, dealt = 30410, taken = 3120, money = 31, chests = 4, crystals = 3, weapons = 1, potions = 0, xp = 420, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } })
 			table.insert(six, { name = "Quietstep_Archivist", userId = 9006, rank = 2, kills = 2, dealt = 1180, taken = 960, money = 0, chests = 1, crystals = 0, weapons = 0, potions = 3, xp = 40, downs = 2, revives = 0, state = "down", carried = 25 })
 			hud:powers(GATE_POWERS)
-			groupDungeon(hud, { state = "won", results = six, summary = { kills = 67, seconds = 611, dealt = 87090, taken = 9990 }, objective = "The Gate is cleared. Take what's here, and leave by the way you came in.", room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
+			groupDungeon(hud, { state = "won", results = six, clear = GROUP_CLEAR, summary = { kills = 67, seconds = 611, dealt = 87090, taken = 9990 }, objective = "The Gate is cleared. Take what's here, and leave by the way you came in.", room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
 			stepHud(hud, 30)
 			h.assert(h.findText("MoonlitWanderer_2026") ~= nil and h.findText("Quietstep_Archivist") ~= nil, "the six's results didn't show")
 		end,

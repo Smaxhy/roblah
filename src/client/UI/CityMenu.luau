@@ -50,6 +50,7 @@ local CityMenu = {}
 
 CityMenu.CORNER_SIZE = 40
 CityMenu.HARD_HIT = 0.12 -- (this much of your Health in one blow closes the fight menu)
+CityMenu.FIGHT_HEAD = 74 -- (the fight menu's head: the Gate, and what to do now)
 
 -- WHAT IS IN IT: each entry's page, name, a few words, its icon, the action whose key it shows, and
 -- its place in the corner and in the fight menu. client/HunterLive gives each its doing.
@@ -718,11 +719,23 @@ function CityMenu.new(gui: Instance, o: any): any
 			end
 		end
 		local z = p.z + 1
-		if v.objective or v.title then
-			local head = Kit.section(p.body, v.title or "Now", 1, v.left)
-			head.Size = UDim2.new(1, -34, head.Size.Y.Scale, head.Size.Y.Offset) -- (clear of the X)
-			Kit.text({ Name = "Objective", Text = v.objective or "Fight on.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = z, Parent = p.body })
+		-- THE HEAD EVERY WINDOW HAS: the Gate's own mark, its name, what to do now. (Its light and no
+		-- picture: this one opens in the middle of a fight, so it must cost next to nothing.)
+		if p.head then
+			p.head:Destroy()
 		end
+		local rank = Theme.rankIndex(v.rank)
+		local light = if v.inGate and rank then Theme.rankColors[rank] else C.accent
+		local head = Kit.hero({ parent = p.frame, color = light, height = CityMenu.FIGHT_HEAD, zIndex = p.z })
+		p.head = head
+		local mark = if v.inGate and not v.duel then HunterUi.gateBadge(rank or 1, if v.kind == "red" or v.kind == "double" then v.kind else nil, 36) else Emblem.make("misc.fight", 30, C.text)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromOffset(32, 37)
+		mark.Parent = head
+		Kit.raise(mark, p.z + 3)
+		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60 - 48, 1, 0), ZIndex = p.z + 2, Parent = head }, { Kit.list(1, nil, nil, Enum.VerticalAlignment.Center) })
+		Kit.text({ Name = "Title", Text = tostring(v.title or "Now"), FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = p.z + 3, Parent = words })
+		Kit.text({ Name = "Objective", Text = (v.objective or "Fight on.") .. (if v.left then "  ·  " .. v.left else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = p.z + 3, Parent = words })
 		if #(v.party or {}) > 0 then
 			Kit.section(p.body, "With you", 3)
 			for i, m in v.party do
@@ -792,7 +805,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		pcall(function()
 			x.Modal = true
 		end)
-		local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 1, Parent = frame }, { Kit.list(4), Kit.padding(10, 14, 14, 14) })
+		local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, CityMenu.FIGHT_HEAD), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 1, Parent = frame }, { Kit.list(4), Kit.padding(6, 14, 14, 14) })
 		panel = { kind = "fight", frame = frame, body = body, scrim = shade, z = Z }
 		Layers.open(frame, { kind = "menu", scrim = shade, close = menu.close })
 		fillFight(panel, readFight())
