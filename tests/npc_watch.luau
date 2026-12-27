@@ -127,6 +127,26 @@ function Watch.gate(R: any, o: any): any
 					table.insert(foes, m)
 				end
 			end
+			-- (a film of a hall: PACK=<file>. tools/front/pack draws it)
+			if o.film and not o.film.done then
+				local F = o.film
+				if not F.at and inst.at >= (F.hall or 1) and room.state == "active" and #foes >= (F.least or 4) then
+					F.at, F.frames, F.ids, F.folk = now, {}, { n = 0, of = {}, what = {} }, { n = 0, of = {}, what = {} }
+				end
+				if F.at then
+					local spot = F.mid or host
+					local f = Watch.moment(R, spot, 90, now - F.at, F.folk, inst.allies or {})
+					f.me = { host.X, host.Y, host.Z, math.atan2(-hlook.X, -hlook.Z) }
+					f.pack = Watch.pack(R, spot, 90, F.ids, foes)
+					table.insert(F.frames, f)
+					if now - F.at > (F.seconds or 14) then
+						F.done = true
+						local fs, serde = require("@lune/fs"), require("@lune/serde")
+						fs.writeFile(F.path, serde.encode("json", { at = { host.X, host.Y, host.Z }, what = F.folk.what, kinds = F.ids.what, frames = F.frames, parts = Watch.street(R, host, 60, inst.layout and inst.layout.model) }))
+						print("film: " .. F.path)
+					end
+				end
+			end
 			mostMonsters = math.max(mostMonsters, #foes)
 			roomSeconds[inst.at] = (roomSeconds[inst.at] or 0) + dt
 
@@ -722,6 +742,111 @@ function Watch.load(R: any, o: any): any
 	return n
 end
 
+-- ══ WRITTEN DOWN, TO BE FILMED ══ (tools/front/npcs play <file>)
+-- a moment of the people round a spot: where each stands, which way it looks, what it is doing
+local function moment(R: any, at: any, far: number, t: number, ids: any, list: { any }): any
+	local who = {}
+	for _, c in list do
+		local root = c.model.PrimaryPart
+		local p = root and R.at(c)
+		if p and R.flat(p - at).Magnitude < far then
+			local id = ids.of[c]
+			if not id then
+				ids.n += 1
+				id = ids.n
+				ids.of[c] = id
+				ids.what[id] = { hunter = c.class or (c.kind == "hunter" and "fighter") or nil, name = c.model.Name, rank = c.rank }
+			end
+			local look = root.CFrame.LookVector
+			local g = function(k: string)
+				return c.model:GetAttribute(k)
+			end
+			local eye = g("LookAt")
+			who[tostring(id)] = {
+				at = { p.X, p.Y, p.Z },
+				yaw = math.atan2(-look.X, -look.Z),
+				doing = g("Doing"),
+				k = g("DoingK"),
+				seat = g("SeatY"),
+				since = g("DoingAt") and (R.env.now() - g("DoingAt")),
+				pose = g("ActionPose"),
+				ago = g("ActionAt") and (R.env.now() - g("ActionAt")),
+				hands = g("Hands"),
+				eye = if typeof(eye) == "Vector3" then { eye.X, eye.Y, eye.Z } else nil,
+				state = c.state,
+				says = g("Say"),
+			}
+		end
+	end
+	return { t = t, who = who }
+end
+-- (the street itself: every part near it, as it stands)
+local function street(R: any, at: any, far: number, whole: any?): { any }
+	local out = {}
+	local function take(d: any)
+		if d:IsA("BasePart") and d.Transparency < 0.95 then
+			local p, s = d.CFrame.Position, d.Size
+			local off = R.flat(p - at)
+			local half = math.max(s.X, s.Z) / 2
+			if off.Magnitude - half < far then
+				local cf = { d.CFrame:GetComponents() }
+				local shape = "Block"
+				pcall(function()
+					shape = d.Shape.Name
+				end)
+				table.insert(out, { s = { s.X, s.Y, s.Z }, cf = cf, c = { d.Color.R, d.Color.G, d.Color.B }, m = d.Material.Name, shape = shape, tr = d.Transparency })
+			end
+		end
+	end
+	if whole then
+		for _, d in whole:GetDescendants() do
+			take(d)
+		end
+		return out
+	end
+	for _, top in R.env.workspace:GetChildren() do
+		if top.Name == "BitLevelingLive" then
+			for _, f in top:GetChildren() do
+				if f.Name ~= "LiveNPCs" and f.Name ~= "Traffic" then
+					take(f)
+					for _, d in f:GetDescendants() do
+						take(d)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+Watch.moment, Watch.street = moment, street
+-- (the monsters of a hall at that moment: where, turned how, at what)
+local function pack(R: any, at: any, far: number, ids: any, list: { any }): any
+	local out = {}
+	for _, m in list do
+		local root = m.model and m.model.PrimaryPart
+		if root and R.flat(root.CFrame.Position - at).Magnitude < far then
+			local id = ids.of[m]
+			if not id then
+				ids.n += 1
+				id = ids.n
+				ids.of[m] = id
+				ids.what[id] = { kind = m.kind, size = m.model:GetAttribute("Size"), elite = m.elite == true, name = m.def.name }
+			end
+			local g = function(k: string)
+				return m.model:GetAttribute(k)
+			end
+			local p, look = root.CFrame.Position, root.CFrame.LookVector
+			out[tostring(id)] = {
+				at = { p.X, p.Y, p.Z }, yaw = math.atan2(-look.X, -look.Z), low = p.Y - (m.hum.HipHeight or 2) - root.Size.Y / 2,
+				act = g("PackAct"), since = g("PackAt") and (R.env.now() - g("PackAt")), feint = g("Feint"), eyes = g("Eyes") ~= nil,
+				charging = g("Charging"), time = g("BlowTime"), out = g("BlowOut"), casting = g("Casting"), special = g("Special"), hurt = m.hum.Health / math.max(1, m.hum.MaxHealth),
+			}
+		end
+	end
+	return out
+end
+Watch.pack = pack
+
 -- ══ THE CITY ══
 -- A day of it (24 minutes), somebody standing in it and walking now and then: morning, noon, an hour of
 -- rain, a Gate opening down the street, evening, night. o: { seconds, trace }
@@ -731,6 +856,13 @@ function Watch.city(R: any, o: any): any
 	local City = env.Loader.require(env.server.HunterLive.CityLife)
 	R.rig.dress({ class = "fighter", rank = 3 })
 	local player = R.rig.player
+	-- (out in the city as a player is: walking it, and not in their rooms)
+	local out = S.handlers.hwWalk(player, R.rig.session, { on = true })
+	assert(out and out.ok, "never got out into the city: " .. tostring(out and out.error))
+	if S.leaveResidence then
+		pcall(S.leaveResidence, player)
+	end
+	player.Character:SetAttribute("AtHome", nil)
 	local root = player.Character:FindFirstChild("HumanoidRootPart")
 	R.clearSolids()
 	for _, d in env.workspace:FindFirstChild("BitLevelingLive"):GetChildren() do
@@ -756,7 +888,7 @@ function Watch.city(R: any, o: any): any
 	local oneAt = #env.serverLog.one
 	local heard = ear(R)
 	local words: { string } = {}
-	local at = stops[1]
+	local at, at2 = stops[1], nil
 	local seconds = o.seconds or 600
 	local real0 = os.clock()
 	while spent < seconds do
@@ -774,40 +906,98 @@ function Watch.city(R: any, o: any): any
 		end
 		local stop = stops[math.floor(share * 11) % #stops + 1]
 		if stop ~= at then
-			at = stop
+			at, at2 = stop, nil
 			root.CFrame = CF.new(at + V3.new(0, 3, 0))
+		end
+		-- (they walk from corner to corner for twenty seconds, then stand for fifteen)
+		if spent % 35 < 20 then
+			local here = root.CFrame.Position
+			if not at2 or flat(at2 - here).Magnitude < 2 then
+				local near = {}
+				for _, w in Map.waypoints do
+					local d = flat(w - here).Magnitude
+					if d > 6 and d < 60 and flat(w - at).Magnitude < 90 then
+						table.insert(near, w)
+					end
+				end
+				at2 = near[math.floor(spent * 7.3) % math.max(1, #near) + 1] or at
+			end
+			local off = flat(at2 - here)
+			if off.Magnitude > 0.5 then
+				local step = off.Unit * math.min(off.Magnitude, 16 * dt)
+				local to = here + V3.new(step.X, 0, step.Z)
+				root.CFrame = CF.lookAt(to, to + V3.new(off.X, 0, off.Z))
+			end
 		end
 		-- a Gate in the street, at a fifth and at three quarters of it
 		if (not gate and share > 0.2) or (gate and gate.n == 1 and share > 0.72) then
 			local site, bd = nil, math.huge
 			for _, q in Map.sites do
-				local d = flat(q.pos - at).Magnitude
-				if d > 30 and d < bd then
+				local d = flat(q.pos - root.CFrame.Position).Magnitude
+				if d > 24 and d < bd then
 					site, bd = q, d
 				end
 			end
 			if site then
-				local inc = S.HunterLive.spawn({ site = site, rank = 2, kind = "gate" })
-				gate = { n = (gate and gate.n or 0) + 1, at = now, inc = inc, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd }
+				gate = { n = (gate and gate.n or 0) + 1, at = now, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd, close = gate and gate.close or 0, ran = gate and gate.ran or {} }
 				for _, c in Npcs.civilians do
 					local p = R.at(c)
 					if p and flat(p - site.pos).Magnitude < 110 then
-						gate.who[c] = { p = p, state = c.state }
+						gate.who[c] = { p = p, state = c.state, act = c.act, close = flat(p - site.pos).Magnitude < 44, far = flat(p - site.pos).Magnitude }
 						gate.all += 1
+						if gate.who[c].close then
+							gate.close += 1
+						end
 					end
 				end
+				gate.inc = S.HunterLive.spawn({ site = site, rank = 2, kind = "gate" })
 			end
 		end
 		R.tick(dt, true)
 		spent += dt
 		now = env.now()
 		local here = root.CFrame.Position
+		-- (a film of what the street does when a Gate opens in it)
+		if o.film and not o.film.done then
+			local F = o.film
+			F.ids = F.ids or { n = 0, of = {}, what = {} }
+			F.frames = F.frames or {}
+			local mid = if gate then gate.pos else here
+			local m = moment(R, mid, if gate then 58 else 1e4, now, F.ids, Npcs.civilians)
+			local look = root.CFrame.LookVector
+			m.me = { here.X, here.Y, here.Z, math.atan2(-look.X, -look.Z) }
+			table.insert(F.frames, m)
+			if not gate then
+				while #F.frames > 4 do
+					table.remove(F.frames, 1)
+				end
+			elseif now - gate.at > (F.seconds or 13) then
+				F.done = true
+				local fs, serde = require("@lune/fs"), require("@lune/serde")
+				for _, f in F.frames do
+					f.t -= gate.at
+				end
+				fs.writeFile(F.path, serde.encode("json", { at = { gate.pos.X, gate.pos.Y, gate.pos.Z }, what = F.ids.what, frames = F.frames, parts = street(R, gate.pos, 74) }))
+				print("film: " .. F.path)
+				break
+			end
+		end
 		if gate and now - gate.at < 6 then
 			for c, q in gate.who do
-				if not q.done and (c.state ~= q.state or c.act and c.act ~= q.act) then
+				if not q.done and (c.state ~= q.state or c.act and c.act ~= q.act) and now >= (c.startT or 0) then
 					q.done = true
 					gate.reacted += 1
 					table.insert(gate.took, now - gate.at)
+				end
+			end
+		end
+		-- (those who stood right by it: how far off they are eight seconds on)
+		if gate and not gate.told and now - gate.at >= 8.5 then
+			gate.told = true
+			for c, q in gate.who do
+				local p = q.close and R.at(c)
+				if p then
+					table.insert(gate.ran, flat(p - gate.pos).Magnitude - q.far)
 				end
 			end
 		end
@@ -841,9 +1031,11 @@ function Watch.city(R: any, o: any): any
 			if d < 130 then
 				nearN += 1
 				T.near += dt
-				if moved > 0.02 then
+				if (c.act and c.act ~= "gaze") or c.model:GetAttribute("Doing") then
+					T.doing += dt
+				elseif moved > 0.02 then
 					T.walking += dt
-				elseif c.act or c.model:GetAttribute("Doing") then
+				elseif false then
 					T.doing += dt
 				else
 					T.stood += dt
@@ -897,7 +1089,7 @@ function Watch.city(R: any, o: any): any
 			end
 			if wet and d < 200 then
 				T.rain += dt
-				if not (c.act == "roof" or c.model:FindFirstChild("Umbrella") or c.state == "shelter") then
+				if not (c.act == "roof" or c.hands == "umbrella" or (c.act == "sit" and c.plan and c.plan.place.bus) or c.state == "shelter") then
 					T.rainOut += dt
 				end
 			end
@@ -954,6 +1146,12 @@ function Watch.city(R: any, o: any): any
 		n.c_15_gate_people_near = gate.all
 		n.c_16_gate_reacted_pct = pct(gate.reacted, gate.all)
 		n.c_17_gate_react_after_s = if #gate.took > 0 then sum / #gate.took else 0
+		local far = 0
+		for _, v in gate.ran do
+			far += v
+		end
+		n.c_17b_right_by_it = gate.close
+		n.c_17c_further_off_after_8s_studs = if #gate.ran > 0 then far / #gate.ran else 0
 	end
 	local st = {}
 	for k, v in T.states do

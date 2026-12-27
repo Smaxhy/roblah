@@ -398,17 +398,31 @@ do
 		check(hasBeam or not beamMove, "a mage whose move is a beam burns a line through what's between", tostring(beamMove))
 	end
 end
--- a summoner's familiar
+-- what a summoner leads: the game's own pack move, and those it calls bite
 freshPack(777003)
 do
 	local caller = NH.friendly(5, "ranger", field + V3.new(4, 0, -6), {})
 	if caller then
 		caller.upTier, caller.sub, caller.summoner = 0, "beastcaller", nil
-		for _ = 1, 40 do
+		local own = env.Loader.require(env.server.HunterLive.Allies).own
+		local function packs(t: any): number
+			local n = 0
+			for what, k in t do
+				if string.sub(what, 1, 5) == "pack " then
+					n += k
+				end
+			end
+			return n
+		end
+		local calls0, bites0 = packs(own.used), packs(own.bit)
+		for _ = 1, 160 do
 			caller.model:PivotTo(roblox.CFrame.new(field + V3.new(4, 3, -6)))
 			env.tick(0.25)
+			if packs(own.used) > calls0 and packs(own.bit) >= bites0 + 3 then
+				break
+			end
 		end
-		check((caller.summons or 0) >= 1 and (caller.familiarBites or 0) >= 1, string.format("a Beastcaller calls its familiar and it bites (%d bites)", caller.familiarBites or 0))
+		check(packs(own.used) > calls0 and packs(own.bit) >= bites0 + 3, string.format("a Beastcaller calls those it leads and they bite (%d calls, %d bites)", packs(own.used) - calls0, packs(own.bit) - bites0))
 	end
 end
 -- marked ground: an ally standing in a monster's telegraph steps out

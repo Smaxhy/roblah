@@ -1,0 +1,416 @@
+--[[
+	WHAT A MONSTER DOES WHEN IT ISN'T STRIKING (BitLeveling, client). client/MonsterAnim asks it once a
+	frame, with everything else of the pose laid down, whatever body the monster has:
+
+		PackMoves.pose(r, t, pose, layer)        r: MonsterAnim's own record; adds to pose
+
+	The server says what (server/HunterLive/PackMind), on the model:
+	  PackAct, PackAt   "sleep" "heap" "sit" "eat" "scrap" "guard" "still"       before it has noticed anybody
+	                    "shout" "start"                                         it has: the first one calls
+	                    "beat" "jeer" "cower" "bolt"                            it comes, it mocks, it loses heart
+	  Feint             a counter: half a step at you, with the arm up, and back. Nothing falls
+	  Eyes              whom it watches while it goes round: the body turns to them, the legs walk on
+
+	A two-legged one, a four-legged one, a crawler, a flier, a snake, a blob and a thing that floats each do
+	it their own way; nothing here moves the real body.
+]]
+local PackMoves: any = {}
+local Players = game:GetService("Players")
+
+local sin, cos, clamp, max, min = math.sin, math.cos, math.clamp, math.max, math.min
+local function rx(a: number): CFrame
+	return CFrame.Angles(a, 0, 0)
+end
+local function ry(a: number): CFrame
+	return CFrame.Angles(0, a, 0)
+end
+local function rz(a: number): CFrame
+	return CFrame.Angles(0, 0, a)
+end
+local function at(x: number, y: number, z: number): CFrame
+	return CFrame.new(x, y, z)
+end
+local function ease(x: number): number
+	x = clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+-- up in a, held, down again by the end
+local function hold(u: number, a: number, dur: number, b: number): number
+	return ease(u / a) * (1 - ease((u - (dur - b)) / b))
+end
+
+local TWO = { biped = true, stomp = true, golem = true, centaur = true, hop = true }
+local MANY = { crawler = true, hexapod = true, spider = true }
+local AIR = { flyer = true, float = true, orbit = true, swim = true, tentacled = true }
+
+-- the whole body, off its root: laid under what hangs from the root
+local function whole(r: any, pose: any, X: CFrame)
+	local names = r.packTop
+	if not names then
+		names = {}
+		for _, jt in r.top do
+			for name, o in r.joints do
+				if o == jt then
+					table.insert(names, { name = name, jt = jt })
+				end
+			end
+		end
+		r.packTop = names
+	end
+	for _, q in names do
+		pose[q.name] = q.jt.C0:Inverse() * X * q.jt.C0 * (pose[q.name] or CFrame.identity)
+	end
+end
+-- every leg of it, front ones and hind ones (front: the first half of the numbers)
+local function legs(r: any, pose: any, layer: any, front: CFrame, hind: CFrame, both: boolean?)
+	local n = max(#r.legsR, #r.legsL)
+	for k = 1, n do
+		local f = if k <= n / 2 then front else hind
+		if r.legsR[k] then
+			layer(pose, "LegR" .. k, f)
+		end
+		if r.legsL[k] then
+			layer(pose, "LegL" .. k, if both then f:Inverse() else f)
+		end
+	end
+end
+
+-- ══ EACH THING IT DOES ══ f(r, pose, layer, u, t, k): u seconds in, k how far it has gone into it (0 to 1)
+local ACT: any = {}
+local function down(r: any): number
+	-- (from where its middle is to where it lies)
+	return r.hip + r.root.Size.Y * 0.5
+end
+ACT.sleep = { into = 0.9, f = function(r, pose, layer, _, t, k)
+	local s, g = r.size, r.gait
+	local b = sin(t * 1.15 + r.seed)
+	if TWO[g] then
+		if r.seed % 2 > 1 or g == "golem" or g == "stomp" then
+			-- (sat down where it stood, chin on its chest)
+			whole(r, pose, at(0, -(r.hip * 0.82) * k, 0) * rx(-0.12 * k))
+			layer(pose, "LegR", rx(1.42 * k) * rz(0.16 * k))
+			layer(pose, "LegL", rx(1.36 * k) * rz(-0.2 * k))
+			layer(pose, "Torso", rx((-0.3 + 0.04 * b) * k))
+			layer(pose, "Head", rx((-0.55 + 0.07 * b) * k) * rz(0.22 * k))
+			layer(pose, "ArmR", rx(0.62 * k))
+			layer(pose, "ArmL", rx(0.55 * k))
+		else
+			-- (flat on its back, one arm over its eyes)
+			whole(r, pose, at(0, -(down(r) - r.root.Size.Z * 0.62 - 0.03 * s * b) * k, 0) * rx(1.5 * k))
+			layer(pose, "ArmR", rx(2.7 * k) * rz(-0.5 * k))
+			layer(pose, "ArmL", rx(0.1 * k) * rz(-0.35 * k))
+			layer(pose, "LegR", rz(0.16 * k))
+			layer(pose, "LegL", rx(0.5 * k))
+			layer(pose, "Torso", rx(0.05 * b * k))
+		end
+	elseif g == "quad" then
+		whole(r, pose, at(0, (-r.hip * 0.66 + 0.03 * s * b) * k, 0) * rz(0.1 * k))
+		legs(r, pose, layer, rx(1.25 * k), rx(1.05 * k))
+		layer(pose, "Neck", rx(-0.42 * k) * ry(0.4 * k))
+		layer(pose, "Head", rx((-0.42 + 0.03 * b) * k) * ry(0.5 * k))
+		layer(pose, "Tail", ry(0.9 * k))
+		layer(pose, "Tail2", ry(0.7 * k))
+	elseif MANY[g] then
+		whole(r, pose, at(0, (-r.hip * 0.6 + 0.02 * s * b) * k, 0))
+		for i = 1, 8 do
+			if r.legsR[i] then
+				layer(pose, "LegR" .. i, rz(0.42 * k))
+			end
+			if r.legsL[i] then
+				layer(pose, "LegL" .. i, rz(-0.42 * k))
+			end
+		end
+		layer(pose, "Head", rx(-0.3 * k))
+		layer(pose, "Tail", rx(-0.5 * k))
+	elseif g == "flyer" then
+		-- (down on the ground, folded)
+		whole(r, pose, at(0, (-r.hip * 0.84 + 0.03 * s * b) * k, 0))
+		layer(pose, "WingR", rz(-1.05 * k) * ry(0.7 * k))
+		layer(pose, "WingL", rz(1.05 * k) * ry(-0.7 * k))
+		layer(pose, "Head", rx(-0.6 * k) * ry(0.7 * k))
+		layer(pose, "Neck", rx(-0.4 * k))
+	elseif g == "slither" or g == "serpent" then
+		layer(pose, "Neck", rx((-0.62 + 0.03 * b) * k))
+		layer(pose, "Head", rx(-0.42 * k) * ry(0.5 * k))
+		layer(pose, "Torso", rx(-0.7 * k))
+		for i = 1, 8 do
+			layer(pose, "Seg" .. i, ry(0.24 * k))
+		end
+	else
+		whole(r, pose, at(0, (-r.hip * 0.55 + 0.05 * s * b) * k, 0) * rz(0.12 * k))
+		layer(pose, "Head", rx(-0.5 * k))
+	end
+end }
+-- (bones in a heap, a thing let fall: it gets up when you come)
+ACT.heap = { into = 0.7, f = function(r, pose, layer, _, t, k)
+	if TWO[r.gait] and r.gait ~= "centaur" then
+		whole(r, pose, at(0, -(down(r) - r.root.Size.Z * 0.6) * k, 0) * ry(0.5 * k) * rx(-1.46 * k))
+		layer(pose, "LegR", rx(0.35 * k) * rz(0.5 * k))
+		layer(pose, "LegL", rx(-0.2 * k) * rz(-0.6 * k))
+		layer(pose, "ArmR", rx(2.3 * k) * rz(0.7 * k))
+		layer(pose, "ArmL", rx(-0.4 * k) * rz(-1.1 * k))
+		layer(pose, "Head", ry(1.1 * k))
+	else
+		ACT.sleep.f(r, pose, layer, 0, t, k)
+	end
+end }
+ACT.sit = { into = 0.6, f = function(r, pose, layer, _, t, k)
+	if TWO[r.gait] and r.gait ~= "centaur" then
+		whole(r, pose, at(0, -r.hip * 0.8 * k, 0))
+		layer(pose, "LegR", rx(1.45 * k) * rz(0.2 * k))
+		layer(pose, "LegL", rx(1.3 * k) * rz(-0.2 * k))
+		layer(pose, "ArmR", rx(0.8 * k))
+		layer(pose, "Head", ry(0.6 * sin(t * 0.55 + r.seed) * k))
+	else
+		ACT.sleep.f(r, pose, layer, 0, t, k)
+	end
+end }
+ACT.eat = { into = 0.5, f = function(r, pose, layer, _, t, k)
+	local g: string = r.gait
+	local tear = sin(t * 5.4 + r.seed)
+	local pull = max(0, sin(t * 1.3 + r.seed)) ^ 3
+	if TWO[g] and g ~= "centaur" then
+		-- (on its hunkers over it, both hands to the mouth and down again)
+		whole(r, pose, at(0, -r.hip * 0.5 * k, 0) * rx(-0.3 * k))
+		layer(pose, "LegR", rx(1.0 * k) * rz(0.3 * k))
+		layer(pose, "LegL", rx(1.0 * k) * rz(-0.3 * k))
+		layer(pose, "ArmR", rx((1.25 + 0.75 * pull + 0.08 * tear) * k) * rz(-0.3 * k))
+		layer(pose, "ArmL", rx((1.3 + 0.6 * pull - 0.08 * tear) * k) * rz(0.3 * k))
+		layer(pose, "Head", rx((-0.4 + 0.3 * pull + 0.07 * tear) * k))
+		layer(pose, "Jaw", rx(0.3 * max(0, tear) * k))
+	else
+		-- (nose down in it, and a wrench to one side)
+		layer(pose, "Body", rx(-0.16 * k))
+		layer(pose, "Neck", rx((-0.55 + 0.1 * tear) * k) * ry(0.3 * pull * k))
+		layer(pose, "Head", rx((-0.5 + 0.12 * tear) * k) * rz(0.35 * pull * k))
+		layer(pose, "Jaw", rx(0.45 * max(0, tear) * k))
+		layer(pose, "MandR", ry(0.4 * tear * k))
+		layer(pose, "MandL", ry(-0.4 * tear * k))
+		if g == "quad" then
+			local n = #r.legsR
+			for i = 1, math.floor(n / 2) do
+				layer(pose, "LegR" .. i, rx(0.3 * k))
+				layer(pose, "LegL" .. i, rx(-0.25 * k))
+			end
+		end
+	end
+end }
+-- (a quarrel: one shoves, the other gives way and shoves back; the clock is the server's, so they take turns)
+ACT.scrap = { into = 0.4, f = function(r, pose, layer, _, _, k)
+	local now = workspace:GetServerTimeNow()
+	local n = now * 0.9
+	local mine = (math.floor(n) + (if r.root.CFrame.LookVector.X + r.root.CFrame.LookVector.Z * 0.37 > 0 then 1 else 0)) % 2 == 0
+	local q = n - math.floor(n)
+	local hit = hold(q, 0.22, 0.7, 0.3) * k
+	local s = r.size
+	if mine then
+		whole(r, pose, at(0, 0.05 * s * hit, -0.42 * s * hit) * rx(-0.16 * hit))
+		layer(pose, "ArmR", rx(1.6 * hit))
+		layer(pose, "ArmL", rx(1.4 * hit))
+		layer(pose, "Head", rx(0.25 * hit))
+		layer(pose, "Jaw", rx(0.6 * hit))
+		layer(pose, "WingR", rz(0.7 * hit))
+		layer(pose, "WingL", rz(-0.7 * hit))
+	else
+		whole(r, pose, at(0, 0, 0.34 * s * hit) * rx(0.14 * hit))
+		layer(pose, "Head", ry(0.5 * hit) * rx(-0.2 * hit))
+		layer(pose, "ArmR", rx(0.5 * hit) * rz(0.5 * hit))
+		layer(pose, "ArmL", rx(0.5 * hit) * rz(-0.5 * hit))
+	end
+end }
+-- (a post kept: upright, the head going slowly from one side to the other)
+ACT.guard = { into = 0.6, f = function(r, pose, layer, _, t, k)
+	local q = clamp(sin(t * 0.55 + r.seed) * 1.8, -1, 1)
+	layer(pose, "Torso", rx(0.05 * k) * ry(0.18 * q * k))
+	layer(pose, "Head", ry(0.75 * q * k))
+	layer(pose, "Neck", ry(0.3 * q * k) * rx(0.12 * k))
+	if TWO[r.gait] and r.atk ~= "shoot" then
+		layer(pose, "ArmR", rx(0.42 * k) * rz(-0.2 * k))
+	end
+end }
+-- (not a breath: a tree, a statue, a chest. It undoes what the idle laid down, nearly all of it)
+ACT.still = { into = 0.4, f = function(r, pose, _, _, _, k)
+	for name, cf in pose do
+		pose[name] = cf:Lerp(CFrame.identity, 0.94 * k)
+	end
+	if r.gait == "golem" or r.gait == "stomp" then
+		whole(r, pose, at(0, -r.hip * 0.3 * k, 0) * rx(-0.2 * k))
+		pose.LegR = rx(0.7 * k) * (pose.LegR or CFrame.identity)
+		pose.LegL = rx(0.7 * k) * (pose.LegL or CFrame.identity)
+		pose.Head = rx(-0.4 * k) * (pose.Head or CFrame.identity)
+	end
+end }
+
+-- once, and over
+ACT.shout = { dur = 0.95, f = function(r, pose, layer, u, t)
+	local k = hold(u, 0.16, 0.95, 0.3)
+	local shake = sin(t * 44) * 0.05 * k
+	local s = r.size
+	whole(r, pose, at(0, 0.12 * s * k, 0) * rx(0.16 * k))
+	layer(pose, "Head", rx(0.62 * k + shake))
+	layer(pose, "Neck", rx(0.4 * k))
+	layer(pose, "Jaw", rx(1.0 * k))
+	layer(pose, "Jaw2", rx(0.9 * k))
+	layer(pose, "Jaw3", rx(0.9 * k))
+	layer(pose, "ArmR", rx(-0.5 * k) * rz(0.95 * k))
+	layer(pose, "ArmL", rx(-0.5 * k) * rz(-0.95 * k))
+	layer(pose, "WingR", rz(0.9 * k))
+	layer(pose, "WingL", rz(-0.9 * k))
+	layer(pose, "MandR", ry(0.8 * k))
+	layer(pose, "MandL", ry(-0.8 * k))
+	layer(pose, "Tail", rx(0.5 * k))
+	layer(pose, "Lid", rx(0.8 * k))
+end }
+ACT.start = { dur = 0.5, f = function(r, pose, layer, u, _)
+	local k = hold(u, 0.07, 0.5, 0.32)
+	whole(r, pose, at(0, 0.34 * r.size * sin(clamp(u / 0.26, 0, 1) * math.pi), 0.14 * r.size * k))
+	layer(pose, "Head", rx(0.35 * k))
+	layer(pose, "Neck", rx(0.35 * k))
+	layer(pose, "ArmR", rx(0.9 * k) * rz(0.4 * k))
+	layer(pose, "ArmL", rx(0.9 * k) * rz(-0.4 * k))
+	layer(pose, "WingR", rz(0.6 * k))
+	layer(pose, "WingL", rz(-0.6 * k))
+end }
+ACT.beat = { dur = 0.95, f = function(r, pose, layer, u, _)
+	local k = hold(u, 0.12, 0.95, 0.25)
+	local q = sin(u * 21)
+	layer(pose, "ArmR", rx((1.35 + 0.35 * max(0, q)) * k) * rz(-0.75 * k))
+	layer(pose, "ArmL", rx((1.35 + 0.35 * max(0, -q)) * k) * rz(0.75 * k))
+	layer(pose, "Torso", rx(0.12 * k) * ry(0.1 * q * k))
+	layer(pose, "Head", rx(0.3 * k))
+	layer(pose, "Jaw", rx(0.6 * k))
+	if not r.joints.ArmR then
+		-- (no arms to beat with: it stamps)
+		whole(r, pose, at(0, 0.14 * r.size * max(0, q) * k, 0) * rx(0.1 * k))
+	end
+end }
+ACT.jeer = { dur = 1.2, f = function(r, pose, layer, u, _)
+	local k = hold(u, 0.12, 1.2, 0.25)
+	local hop = math.abs(sin(u * 11))
+	local w = sin(u * 11)
+	whole(r, pose, at(0.14 * r.size * w * k, 0.3 * r.size * hop * k, 0) * rz(-0.1 * w * k))
+	layer(pose, "ArmR", rx((2.6 + 0.3 * w) * k) * rz(0.45 * k))
+	layer(pose, "ArmL", rx((2.6 - 0.3 * w) * k) * rz(-0.45 * k))
+	layer(pose, "Head", rz(0.34 * w * k) * rx(0.16 * k))
+	layer(pose, "Jaw", rx(0.7 * hop * k))
+	layer(pose, "LegR", rx(0.5 * hop * k))
+	layer(pose, "LegL", rx(-0.4 * hop * k))
+end }
+ACT.cower = { dur = 3.2, f = function(r, pose, layer, u, t)
+	local k = hold(u, 0.18, 3.2, 0.4)
+	local shiver = sin(t * 37) * 0.035 * k
+	whole(r, pose, at(shiver * r.size, -r.hip * 0.3 * k, 0.12 * r.size * k) * rx(-0.24 * k))
+	layer(pose, "ArmR", rx(2.35 * k + shiver) * rz(-0.45 * k))
+	layer(pose, "ArmL", rx(2.35 * k - shiver) * rz(0.45 * k))
+	layer(pose, "Head", rx(-0.55 * k) * ry(shiver * 2))
+	layer(pose, "Neck", rx(-0.5 * k))
+	layer(pose, "LegR", rx(0.55 * k))
+	layer(pose, "LegL", rx(0.45 * k))
+	layer(pose, "Tail", rx(-0.7 * k))
+	layer(pose, "WingR", rz(-0.8 * k))
+	layer(pose, "WingL", rz(0.8 * k))
+end }
+ACT.bolt = { dur = 5, f = function(r, pose, layer, u, t)
+	local k = hold(u, 0.2, 5, 0.6)
+	local w = sin(t * 15 + r.seed)
+	layer(pose, "Torso", rx(-0.3 * k))
+	layer(pose, "ArmR", rx((2.5 + 0.35 * w) * k) * rz(0.4 * k))
+	layer(pose, "ArmL", rx((2.5 - 0.35 * w) * k) * rz(-0.4 * k))
+	layer(pose, "Head", ry(0.45 * w * k))
+	layer(pose, "Tail", rx(-0.6 * k))
+	layer(pose, "Body", rx(-0.1 * k))
+end }
+PackMoves.ACT = ACT
+
+local function voice(model: Model, event: string, volume: number)
+	local MA = PackMoves.anim
+	if MA and MA.voice then
+		pcall(MA.voice, model, event, { volume = volume })
+	end
+end
+
+local FEINT = 0.42
+function PackMoves.pose(r: any, t: number, pose: any, layer: any)
+	if r.deathT or r.burrowed then
+		return
+	end
+	local m = r.model
+	local act = m:GetAttribute("PackAct")
+	if act ~= r.packAct then
+		local seen = r.packRead
+		r.packAct, r.packT = act, t
+		if act and not seen then
+			-- (it was at it before you came: no lying down before your eyes)
+			local since = workspace:GetServerTimeNow() - (tonumber(m:GetAttribute("PackAt")) or 0)
+			r.packT = t - clamp(since, 0, 60)
+		elseif act == "shout" then
+			voice(m, "aggro", 1.35)
+		elseif act == "start" and r.seed % 1 < 0.35 then
+			voice(m, "aggro", 0.7)
+		elseif act == "jeer" or act == "beat" then
+			voice(m, "attack", 0.9)
+		end
+	end
+	r.packRead = true
+	local moving = clamp((r.speed or 0) / 4, 0, 1)
+	if act then
+		local A = ACT[act]
+		local u = t - r.packT
+		if A and (not A.dur or u < A.dur) then
+			if A.dur then
+				A.f(r, pose, layer, u, t, 1)
+			else
+				A.f(r, pose, layer, u, t, ease(u / A.into) * (1 - moving))
+			end
+		end
+	end
+	-- half a step at you and back
+	local n = m:GetAttribute("Feint")
+	if n ~= r.packFeint then
+		if n and r.packFeint ~= nil or (n and r.packSeen) then
+			r.packFeintT = t
+		end
+		r.packFeint = n
+	end
+	r.packSeen = true
+	local f = t - (r.packFeintT or -99)
+	if f < FEINT and r.charge ~= "blow" then
+		local k = hold(f, 0.12, FEINT, 0.2)
+		local s = r.size
+		whole(r, pose, at(0, 0, -0.55 * s * k) * rx(-0.12 * k))
+		layer(pose, "ArmR", rx(1.5 * k))
+		layer(pose, "Head", rx(0.16 * k))
+		layer(pose, "Jaw", rx(0.7 * k))
+		layer(pose, "MandR", ry(0.6 * k))
+		layer(pose, "MandL", ry(-0.6 * k))
+	end
+	-- turned to whom it watches, while its legs take it round
+	local id = m:GetAttribute("Eyes")
+	local want = 0
+	if id and not (act and ACT[act] and not ACT[act].dur) then
+		local p = Players:GetPlayerByUserId(id)
+		local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local to = r.root.CFrame:PointToObjectSpace(hrp.CFrame.Position)
+			local far = math.sqrt(to.X * to.X + to.Z * to.Z)
+			if far > 1.5 and far < 46 then
+				want = clamp(math.atan2(-to.X, -to.Z), -1.35, 1.35)
+			end
+		end
+	end
+	local now = r.packYaw or 0
+	now += (want - now) * min(1, 0.14)
+	r.packYaw = now
+	if math.abs(now) > 0.04 then
+		whole(r, pose, ry(now))
+		-- (the legs keep to the way it goes)
+		local back, on = ry(-now), ry(now)
+		for name in r.joints do
+			if string.sub(name, 1, 3) == "Leg" and pose[name] then
+				pose[name] = back * pose[name] * on
+			end
+		end
+	end
+end
+
+return PackMoves

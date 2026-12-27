@@ -19,6 +19,7 @@
 		Folk.wave(book, def, n, now) -> { who }    who comes out next in a war (never the master)
 		Folk.down(book, who, now)           carried off: back after Folk.REST seconds
 		Folk.master(def) -> who
+		Folk.byKey(key) -> who?             "skyforge:4"
 		Folk.helpers(war guild's name, rival, own, rank, n) -> { who }   a guild that comes to help
 ]]
 
@@ -77,6 +78,12 @@ function Folk.who(def: any, m: any): any
 		looks[m.key] = look
 	end
 	return { def = def, m = m, key = m.key, name = m.name, rank = m.rank, class = m.class, look = look and table.clone(look), logo = People.logo(def), short = def.short }
+end
+
+-- "skyforge:4": the fourth of Skyforge (GuildPeople.byKey), with their face and coat
+function Folk.byKey(key: any): any
+	local m = People.byKey(key)
+	return m and Folk.who(People.byId[m.guild], m)
 end
 
 function Folk.master(def: any): any

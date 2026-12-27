@@ -343,6 +343,7 @@ Map.buildings = {} :: { any }
 Map.shops = {} :: { any } -- shop doors at street level ({ door, dir, ns, model }): their shutters come down in a Gate crisis
 Map.boardSpots = nil :: any -- { ranks, hunt, missions, desk, bench, auction }: where each board stands at the Association
 Map.obstacles = {} :: { any } -- round things the paths go round ({ pos, r }: the fountain, the pond)
+Map.seats, Map.stalls, Map.vendings = {} :: { any }, {} :: { any }, {} :: { any } -- (where people sit, queue and get a drink: server/HunterLive/StreetLife)
 
 local rng = Random.new(20261127)
 
@@ -832,6 +833,7 @@ local function busStop(at: Vector3, withBus: boolean, parent: Instance)
 	covered(deco({ Name = "SignPost", Size = V(0.3, 9, 0.3), Position = at + V(-2.0, 4.5, 7.4), Color = Color3.fromRGB(70, 76, 86), Material = METAL }, m))
 	covered(deco({ Name = "SignPlate", Size = V(0.15, 1.6, 1.6), Position = at + V(-2.0, 8.6, 7.4), Color = Color3.fromRGB(40, 120, 220) }, m))
 	table.insert(Map.shelters, at + V(0.5, 0.1, 0))
+	table.insert(Map.seats, { at = at + V(1.3, 0, 0), y = 1.78, bus = true })
 	if withBus then
 		local b = model(uid("Bus"), parent)
 		local c = at + V(-10.9, 0, 0)
@@ -861,6 +863,7 @@ end
 -- a vending machine with its back to a wall; `turn` faces it (0: its front looks down -Z)
 local function vending(at: Vector3, turn: number, tint: Color3, parent: Instance)
 	local m = model(uid("Vending"), parent)
+	table.insert(Map.vendings, { at = at, dir = CFrame.Angles(0, math.rad(turn), 0).LookVector })
 	role(part({ Name = "Body", Size = V(3.2, 6.2, 2.4), CFrame = CFrame.new(at + V(0, 3.1, 0)) * CFrame.Angles(0, math.rad(turn), 0), Color = tint, Material = Enum.Material.SmoothPlastic, CastShadow = true }, m), "vending_machine")
 	covered(deco({ Name = "Panel", Size = V(2.2, 3.8, 0.15), CFrame = CFrame.new(at + V(0, 3.9, 0)) * CFrame.Angles(0, math.rad(turn), 0) * CFrame.new(-0.3, 0, -1.2), Color = Color3.fromRGB(220, 240, 255), Material = Enum.Material.Neon }, m))
 end
@@ -876,6 +879,7 @@ local function cone(at: Vector3, parent: Instance)
 end
 
 local function bench(at: Vector3, alongX: boolean, parent: Instance)
+	table.insert(Map.seats, { at = at, alongX = alongX })
 	role(part({ Name = "Bench", Size = if alongX then V(10, 1.6, 3) else V(3, 1.6, 10), Position = at + V(0, 0.8, 0), Color = Color3.fromRGB(110, 80, 56), Material = Enum.Material.Wood }, parent), "bench_park", if alongX then 0 else 90)
 end
 
@@ -2202,7 +2206,7 @@ function Map.build(parent: Instance): Model
 	carCount = 0
 	folder = Instance.new("Model")
 	folder.Name = "BitLevelingCity"
-	for _, t in { Map.sites, Map.waypoints, Map.links, Map.wpDistrict, Map.shelters, Map.spawns, Map.districts, Map.highways, Map.signals, Map.lights, Map.buildings, Map.obstacles, Map.shops } do
+	for _, t in { Map.sites, Map.waypoints, Map.links, Map.wpDistrict, Map.shelters, Map.spawns, Map.districts, Map.highways, Map.signals, Map.lights, Map.buildings, Map.obstacles, Map.shops, Map.seats, Map.stalls, Map.vendings } do
 		table.clear(t)
 	end
 	table.clear(Map.marks)
@@ -2341,6 +2345,7 @@ function Map.build(parent: Instance): Model
 					n += 1
 					local zz = z + side * 13
 					local st = model(uid("Stall"), m)
+					table.insert(Map.stalls, { at = V(x, 0.6, zz), dir = V(0, 0, -side) })
 					role(part({ Name = "Counter", Size = V(10, 3.4, 5), Position = V(x, 2.3, zz), Color = Color3.fromRGB(130, 96, 64), Material = Enum.Material.Wood }, st), "stall_counter", if side < 0 then 180 else 0)
 					role(deco({ Name = "Canopy", Size = V(12, 0.4, 6), Position = V(x, 8.6, zz), Color = stalls[n % #stalls + 1], Material = Enum.Material.Fabric }, st), "stall_canopy")
 					role(deco({ Name = "Goods", Size = V(2.6, 2.4, 2.6), Position = V(x + 3.4, 5.2, zz + side), Color = Color3.fromRGB(150, 112, 70), Material = Enum.Material.Wood }, st), "crate")

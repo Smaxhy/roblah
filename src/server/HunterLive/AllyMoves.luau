@@ -104,7 +104,7 @@ local V3 = Vector3.new
 local rnd = math.random
 
 function Moves.install(L: any): any
-	local X: any = { runs = 0, landed = 0, used = {} } -- (used: [play form] = times; tests read it)
+	local X: any = { runs = 0, landed = 0, used = {}, bit = {} } -- (used, bit: [play form] = times it was cast, blows of it that landed; tests read them)
 	local P: any, H: any = nil, nil
 	local serial = 0
 	local now_: any = nil -- whose move this is, while it runs
@@ -705,11 +705,13 @@ function Moves.install(L: any): any
 				return if off.Magnitude > range then V3(here.X, pos.Y, here.Z) + off.Unit * range else V3(mp.X, pos.Y, mp.Z)
 			end,
 		}
+		local what = (ab.play or ab.shape or "?") .. " " .. (ab.form or "")
 		c.apply = function(m: any, amount: number, from: Vector3, _share: number?, light: boolean?)
 			if amount > 0 and not m.rival then
 				c.dealt += amount
 				r.owed = (r.owed or 0) - amount / math.max(1e-6, c.base)
 				X.landed += 1
+				X.bit[what] = (X.bit[what] or 0) + 1
 				L.hit(r, m, amount, ab.element)
 			end
 			if light or m.hum.Health <= 0 then
@@ -741,7 +743,6 @@ function Moves.install(L: any): any
 		msg.n = msg.n and -math.abs(msg.n)
 		L.fx("ability", msg)
 		X.runs += 1
-		local what = (ab.play or ab.shape or "?") .. " " .. (ab.form or "")
 		X.used[what] = (X.used[what] or 0) + 1
 		r.castN = (r.castN or 0) + 1
 		run()
