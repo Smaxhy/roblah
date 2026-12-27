@@ -550,8 +550,8 @@ local function undressUnit(u: any)
 		end)
 	end
 	u.recs = {}
-	if MonsterKit then
-		pcall(MonsterKit.strip, u.unit) -- (a monster's own meshes: Hunter/MonsterKit)
+	if MonsterKit and u.unit.Parent then
+		pcall(MonsterKit.far or MonsterKit.strip, u.unit) -- (a monster's own model: Hunter/MonsterKit)
 	end
 	if units[u.key] then
 		units[u.key] = nil
@@ -638,7 +638,8 @@ local function bodyLevel(unit: Instance, mode: string): string
 		return if KitDresser.LITE_BOSS and not design then "lite" else "full"
 	end
 	if design then
-		return "lite" -- (relevelAll gives the nearest ones their meshes)
+		-- (as it was met; relevelAll gives the nearest ones their meshes)
+		return if MonsterKit.metNear and MonsterKit.metNear(unit) then "full" else "lite"
 	end
 	local focus = focusAt()
 	local at = focus and posOf(unit)
@@ -652,8 +653,8 @@ local function relevel(u: any, level: string)
 	end
 	u.body = level
 	if MonsterKit and u.unit:GetAttribute("MonsterDesign") ~= nil then
-		-- (its own model: its meshes, or the blocks under them)
-		pcall(if level == "full" then MonsterKit.dress else MonsterKit.strip, u.unit)
+		-- (its own model: its meshes, or what makes it out from afar)
+		pcall(if level == "full" then MonsterKit.dress else MonsterKit.far or MonsterKit.strip, u.unit)
 		return
 	end
 	local recs = u.recs
@@ -696,8 +697,43 @@ local function relevel(u: any, level: string)
 	dressingUnit = nil
 end
 KitDresser.relevel = relevel
+-- A monster comes into view here: its plain blocks are never seen (Hunter/MonsterKit.meet). near: it is one
+-- of those that are shown in full, as far as one can tell before all of them are here
+local metNear = 0 -- (so many since the last pass)
+local function meet(p: BasePart)
+	local unit = p.Parent
+	if not (MonsterKit and MonsterKit.meet and unit and unit:GetAttribute("MonsterDesign") ~= nil) then
+		return
+	end
+	local near = false
+	if MonsterKit.metNear(unit) == nil then
+		MonsterKit.weak = KitDresser.LITE_FROM <= 0
+		local focus = focusAt()
+		if not focus or unit:GetAttribute("Boss") or MonsterKit.reach(unit, 0) > 1000 or not limited() or KitDresser.modeOf(unit) ~= "live" then
+			near = true
+		else
+			local most, reach = MonsterKit.full(KitDresser.LITE_FROM, KitDresser.FULL_UNITS)
+			if (p.CFrame.Position - focus).Magnitude < reach * 0.9 then
+				local n = metNear
+				for _, u in units do
+					n += if u.body == "full" and u.unit.Parent and u.unit:GetAttribute("MonsterDesign") ~= nil and not u.unit:GetAttribute("Boss") then 1 else 0
+				end
+				near = n < most
+			end
+			if near then
+				metNear += 1
+			end
+		end
+	end
+	MonsterKit.meet(unit, p, near)
+end
+KitDresser.meet = meet
 -- (four times a second) who wears which: the nearest in full, up to FULL_UNITS and LITE_FROM
 local function relevelAll(focus: Vector3)
+	metNear = 0
+	if MonsterKit then
+		MonsterKit.weak = KitDresser.LITE_FROM <= 0
+	end
 	local list = {}
 	local own = {} -- (those with a model of their own: Hunter/MonsterKit says how many)
 	for _, u in units do
@@ -863,6 +899,9 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 		-- (far off, or no room: it waits until it comes near)
 		if MonsterKit and unit:GetAttribute("MonsterDesign") ~= nil then
 			MonsterKit.arm(MonsterKit.keyOf(unit)) -- (its meshes are ready before it is)
+			if MonsterKit.far then
+				MonsterKit.far(unit)
+			end
 		end
 		waiting[keyOf(unit)] = { unit = unit, kind = kind }
 		return 0
@@ -1414,6 +1453,7 @@ function KitDresser.start(opts: any?)
 	local function add(d: Instance)
 		if d:IsA("BasePart") then
 			table.insert(pending, d)
+			meet(d)
 		end
 	end
 	local function watch(root: Instance)

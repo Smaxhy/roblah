@@ -26,7 +26,7 @@ RideModels.FAR = 260 -- studs: nobody's ride is drawn beyond
 RideModels.MOVES = 130 -- its joints turn within
 RideModels.AFTER = 1.4 -- seconds after a blow before it comes back
 -- how many wear their meshes at once on each graphics level, the nearest first (your own is one of
--- them); the others are their plain blocks
+-- them); the others are the few shapes that make them out from afar (Hunter/MonsterSolids)
 RideModels.WEAR = { low = 2, medium = 6, high = 14 }
 RideModels.started, RideModels.told = false, false
 
@@ -184,7 +184,7 @@ local function on(ch: Model, design: string, mine: boolean): Ride?
 	return r
 end
 
--- the nearest in their meshes, the rest in their blocks
+-- the nearest in their meshes, the rest as they are from afar
 function RideModels.wear(at: Vector3, level: string)
 	local all = {}
 	for _, r in live do
@@ -199,7 +199,7 @@ function RideModels.wear(at: Vector3, level: string)
 		local want = i <= (RideModels.WEAR[level] or RideModels.WEAR.high) and x.d < RideModels.MOVES
 		if want ~= (x.r.worn == true) then
 			x.r.worn = want
-			pcall(if want then Kit.dress else Kit.strip, x.r.model)
+			pcall(if want then Kit.dress else Kit.far or Kit.strip, x.r.model)
 		end
 	end
 end
