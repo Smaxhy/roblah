@@ -577,7 +577,8 @@ function Fight.add(Film: any, K: any)
 		-- (a long lens on her while she runs, thrown open as she comes off the shoulder at its face)
 		cam = function(X, s)
 			local eye, to, fov, lean = climbLens(X, s)
-			local on = 1 - ease("io", (s - OFF + 0.04) / 0.26)
+			-- (she comes past close: the lens lets her go by before it has her)
+			local on = (0.5 + 0.5 * ease("io", s / 0.24)) * (1 - ease("io", (s - OFF + 0.04) / 0.26))
 			local her = X.set.base:PointToObjectSpace(X.p.vesper:point("chest")) + V(-1.4, 0.6, 0)
 			return eye, to:Lerp(her, on), fov, lean
 		end,
@@ -653,9 +654,16 @@ function Fight.add(Film: any, K: any)
 
 	-- 5d ARROW: over his shoulder as he draws; it looks at us; and we go with the arrow, all the way in
 	local LET, IN = 0.4, 0.96
+	-- (the eye it goes for; where that was when the arrow got there, once it has)
+	local function target(X: any): Vector3
+		if X.s < IN or not X.eyeAt then
+			X.eyeAt = Fight.eye(X, 1)
+		end
+		return X.eyeAt
+	end
 	local function flight(X: any, s: number): (Vector3, Vector3)
 		local from = X.flightFrom or Vector3.zero
-		local to = Fight.eye(X, 1)
+		local to = target(X)
 		local u = clamp((s - LET) / (IN - LET), 0, 1)
 		return from:Lerp(to, u) + V(0, 0.3 * sin(u * math.pi), 0), (to - from).Unit
 	end
@@ -691,7 +699,7 @@ function Fight.add(Film: any, K: any)
 			g:key(IN, IN + 0.09, { Head = rx(26) * ry(16) * rz(-8), Torso = rx(4), Jaw = rx(46) }, "out")
 			X.key.set(X.w(-46, 48, 10), 2.6, PALE, 26)
 			X.rim.set(X.w(-37, 47, -6), 5, BLUE, 26)
-			X.flightFrom = nil
+			X.flightFrom, X.eyeAt = nil, nil
 		end,
 		each = function(X, s, _dt)
 			burn(X, s, 0.7)
@@ -721,7 +729,8 @@ function Fight.add(Film: any, K: any)
 		cam = function(X, s)
 			local b = X.set.base
 			local rl = X.p.redline
-			local eye = Fight.eye(X, 1)
+			-- (its head snaps back as the arrow goes in: not the lens with it)
+			local eye = target(X)
 			local chest = rl:point("chest")
 			local d = (eye - chest).Unit
 			local side = d:Cross(V(0, 1, 0)).Unit

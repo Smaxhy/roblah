@@ -161,7 +161,7 @@ function Morning.add(Film: any, K: any)
 	local KNEEL = { root = { 13, -24, 0 }, neck = { 6, 20, 0 }, ra = { 40, 10, 0 }, la = { 34, 16, 0 }, legs = { -64, 8, 84, 10 } }
 	SHOTS.promise = {
 		d = 4.4,
-		near = "the Tank's shoulder",
+		near = "the Tank, going out past us",
 		says = { 0.95, "One day, that's you." },
 		set = function(X)
 			X:stage(18.1, 4.4, true)
@@ -212,7 +212,7 @@ function Morning.add(Film: any, K: any)
 			t:feel(1.1, "smile")
 			t:feel(2.2, "resolute")
 			-- (the others, further back, are looking at the river)
-			for _, q in { { "lyra", -128.8, -7.6, -76, "focus" }, { "sable", -131.8, 0.6, -98, "twohand" }, { "ione", -134.6, -3.2, -84, "staff" } } do
+			for _, q in { { "lyra", -128.4, -8, -80, "focus" }, { "sable", -130.8, 3.6, -108, "twohand" }, { "ione", -134.6, -3.2, -84, "staff" } } do
 				local p = X.p[q[1]]
 				if p then
 					p:cut({ at = F(q[2], D, q[3]) * ry(q[4]), pose = X.stance(q[5]), alive = 1.1, lift = 0.8 })
@@ -221,13 +221,15 @@ function Morning.add(Film: any, K: any)
 					end else X.w(0, 70, -60))
 				end
 			end
-			X.key.set(X.w(-116.4, 50.6, -5.4), 1.5, WARM, 16)
+			X.key.set(X.w(-117.4, 51, 4.4), 1.5, WARM, 16)
 			X.rim.set(X.w(-125.6, 50.2, 0.4), 1.5, BLUE, 9)
 		end,
 		cam = rail({
-			{ 0, V(-113, 49.6, 3.4), V(-121.4, 47.1, -2.1), 47, 0 },
-			{ 1.1, V(-114.2, 49.2, 3), V(-122, 46.9, -2), 43, 0 },
-			{ 2.2, V(-115.6, 48.8, 2.4), V(-122.6, 46.8, -1.9), 41, 0 },
+			-- (from the side: his hand comes down on its head. Then round to its face as he goes)
+			{ 0, V(-116.4, 48.8, 6.6), V(-120.9, 46.9, -2.2), 44, 0 },
+			{ 1.1, V(-117.2, 48.2, 5.7), V(-121.3, 46.8, -2.1), 39, 0 },
+			{ 2.1, V(-118, 47.8, 4.6), V(-121.8, 46.8, -2), 39, 0 },
+			{ 2.75, V(-119.3, 47.3, 0.9), V(-122.6, 46.75, -1.9), 40, 0 },
 			{ 3.24, (face(0.62)), (select(2, face(0.62))), 40, 0 },
 			{ 4.4, (face(0.62, 0.95)), (select(2, face(0.62))), 40, 0 },
 		}),
@@ -242,7 +244,7 @@ function Morning.add(Film: any, K: any)
 			end
 			X.gust = V(5, 0, -3)
 			local near = ease("io", (s - 2.6) / 0.8)
-			X.key.set(X.w(-116.4, 50.6, -5.4):Lerp(X.w(-119, 48.4, 0.4), near), mix(1.5, 1.1, near), WARM, 16)
+			X.key.set(X.w(-117.4, 51, 4.4):Lerp(X.w(-119, 48.4, 0.4), near), mix(1.5, 1.1, near), WARM, 16)
 		end,
 		cues = {
 			{ 0, function(X)
@@ -402,7 +404,7 @@ function Morning.add(Film: any, K: any)
 	local OFF = 1.16
 	local FROM, INTO = V(Set.WEST - 0.6, D, 0), V(Set.DAWN_GATE.x - 1, Set.DAWN_GATE.y - 2, 0)
 	local function flight(s: number): Vector3
-		local u = clamp((s - OFF) / 1.36, 0, 1)
+		local u = clamp((s - OFF) / 1.46, 0, 1)
 		return FROM:Lerp(INTO, u) + V(0, 15 * sin(u * math.pi) ^ 0.9 * (1 - 0.35 * u), 0)
 	end
 	SHOTS.leap = {

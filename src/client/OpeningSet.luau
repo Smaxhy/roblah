@@ -180,7 +180,8 @@ function OpeningSet:stretch(f: Instance, cf: CFrame, x0: number, x1: number, det
 		-- the truss under it: two chords, posts, and the slanted bars between
 		local a, b = (cf * F(x0, -10, s * 15)).Position, (cf * F(x1, -10, s * 15)).Position
 		self:rod(f, a, b, 1.3, RED_DARK, M.Metal, { Name = "Chord" })
-		local n = if detail >= 2 then 2 else 1
+		-- (far off on a small device: only the chord's line)
+		local n = if detail >= 2 then 2 elseif detail < 1 and self.lite then 0 else 1
 		for i = 0, n - 1 do
 			local p0, p1 = x0 + L * i / n, x0 + L * (i + 1) / n
 			local mid = (p0 + p1) / 2
@@ -297,7 +298,7 @@ end
 
 -- a torn cable: hung from one end, swinging (set:step moves it)
 function OpeningSet:torn(f: Instance, from: Vector3, long: number, thick: number, lean: number, swing: number, color: Color3?): any
-	local n = if self.lite then 4 else 7
+	local n = if self.lite then (if thick < 0.5 then 2 else 4) else 7
 	local s: any = { from = from, seg = long / n, parts = {}, lean = lean, swing = swing, w = 0.55 + self.rng:NextNumber() * 0.5, o = self.rng:NextNumber() * 6 }
 	for i = 1, n do
 		local d = thick * (1 - 0.35 * (i - 1) / n)
@@ -719,7 +720,7 @@ function OpeningSet:nightFolder()
 		self:car(f, east(84, 7) * A(0, rad(90 - 20), 0), rgb(232, 180, 40), "car_sedan", { hazard = true })
 		self:car(f, east(108, -4) * A(0, rad(90 + 6), 0), rgb(226, 228, 232), "car_van", {})
 	end
-	self:car(f, F(-112, D, 6.4) * A(0, rad(-90 - 9), 0), rgb(60, 66, 78), "car_suv", {})
+	self:car(f, F(-102, D, 9.4) * A(0, rad(-90 - 9), 0), rgb(60, 66, 78), "car_suv", {})
 	self:car(f, F(-138, D, -6) * A(0, rad(-90 + 5), 0), rgb(236, 238, 242), "car_sedan", { hazard = true })
 	if not self.lite then
 		self:car(f, F(-170, D, 5) * A(0, rad(-90), 0), rgb(120, 34, 40), "car_hatch", {})
