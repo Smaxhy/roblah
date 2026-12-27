@@ -501,6 +501,10 @@ function Settings.open(ctx, layer: Instance)
 		Settings.choice(content, nextOrder(), "Tips the first time", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.tips == false then "off" else "on", function(id)
 			ctx.actions.setSetting("tips", id == "on")
 		end, "One line the first time you do something.")
+		-- (UI/PlayedCard) a card with a clock on it; without one, doing nothing is a button
+		Settings.choice(content, nextOrder(), "Story clock", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.storyClock == false then "off" else "on", function(id)
+			ctx.actions.setSetting("storyClock", id == "on")
+		end, "Some cards must be answered in time.")
 		-- Full: a Gate's fade and title, a short look at a boss. Short: name cards only (the camera is
 		-- never taken for a Gate or a boss) and fights only on the life screens. Off: none.
 		Settings.choice(content, nextOrder(), "Cutscenes", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, if settings.cutscenes == "fights" then "short" else (settings.cutscenes or "full"), function(id)

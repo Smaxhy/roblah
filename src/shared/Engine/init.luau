@@ -14,6 +14,9 @@ return {
 	Util = require(script.Util),
 	Conditions = require(script.Conditions),
 	Validate = require(script.Validate),
+	-- a card you play instead of read, and the rules of what you do with your hands
+	Scenes = require(script.Scenes),
+	Hands = require(script.Hands),
 	Avatar = require(script.Avatar),
 	Expedition = require(script.Expedition),
 	Effects = require(script.Effects),

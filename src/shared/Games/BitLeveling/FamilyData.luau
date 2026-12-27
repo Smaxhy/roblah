@@ -120,6 +120,8 @@ D.KEEPS = {
 	key = { name = "The Key To Nothing", gate = "fortune", n = 0.04, does = "You find 4% more in Gates", story = "Nobody knows what it opens. They tried it on everything, all their life." },
 	thimble = { name = "The Thimble", gate = "crit", n = 0.03, does = "3% more of your blows land where it hurts", story = "'It's not about pushing hard,' they said. 'It's about where.'" },
 	gloves = { name = "The Work Gloves", gate = "dmg", n = 0.03, does = "You hit 3% harder in Gates", story = "Worn through at both thumbs. They fit you. They never used to." },
+	-- (only ever from a life before this one: Family.inherit, life.fam.left)
+	licence = { name = "The Old Licence", life = "training", n = 0.04, does = "You learn 4% more from training", story = "The corner's been chewed. Somebody was very small, and very interested." },
 	song = { name = "The Music Box", gate = "skill", n = 0.03, does = "Your moves hit 3% harder", story = "It plays half of one song. You know the rest, and where to breathe." },
 }
 D.KEEP_ORDER = { "flask", "watch", "tin", "apron", "whistle", "notebook", "key", "thimble", "gloves", "song" }

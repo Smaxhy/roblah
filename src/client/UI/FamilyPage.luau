@@ -217,6 +217,12 @@ function FamilyPage.fill(ctx: any, content: Instance, life: any, act: any)
 			Kit.text({ Name = "Story", Text = Format.escape(k.story), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 4, Parent = f })
 		end
 	end
+	if v.before then
+		Kit.section(content, "Before you", at())
+		local g = panel(content, "Before", at())
+		Kit.text({ Name = "Name", Text = "<b>" .. Format.escape(v.before.name) .. "</b>  " .. Format.color(Format.escape(v.before.call), C.faint), FontFace = F.ui, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = g })
+		Kit.text({ Name = "Text", Text = Format.escape(v.before.text), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = g })
+	end
 	if #gone > 0 then
 		Kit.section(content, "Gone", at())
 		local g = panel(content, "Gone", at())

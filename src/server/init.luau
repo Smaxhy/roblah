@@ -163,6 +163,7 @@ function Server.start()
 	print(string.format("[LifeSim] %s loaded: %d events, %d errors, %d warnings", Content.meta.title, #Content.events, #issues.errors, #issues.warnings))
 
 	local sim = Engine.new(Content)
+	sim.playStrict = true -- (Engine/Scenes: a card that's played is played, step by step)
 	local Avatar = Engine.Avatar
 
 	-- the stories this player has lived: every storyline, named only once it's been lived
@@ -1478,8 +1479,22 @@ startHunterRecord(data)
 			return { ok = false, error = "Bad request." }
 		end
 		local approach = if type(payload.approach) == "string" then payload.approach else nil
+		local index = math.floor(payload.index)
+		local hands = if type(payload.hands) == "table" then payload.hands else nil
+		-- (a card that's played, Engine/Scenes: a step of it changes nothing but the card, so the card
+		-- is all that goes back)
+		local now = session.profile.Data.life
+		local card = now and now.alive and now.pending and sim.eventsById[now.pending]
+		if card and card.play and not hands and Engine.Scenes.step(now, card, index) then
+			local going, why = sim:choose(now, index)
+			if not going then
+				return { ok = false, error = why }
+			elseif going.step then
+				return { ok = true, step = sim:cardView(now).pending }
+			end
+		end
 		return lifeAction(player, session, function(life)
-			return sim:choose(life, math.floor(payload.index), approach)
+			return sim:choose(life, index, approach, hands)
 		end)
 	end
 
@@ -1580,6 +1595,9 @@ startHunterRecord(data)
 		elseif payload.key == "tips" and type(payload.value) == "boolean" then
 			-- (client/UI/FirstTips) the lines that say what to do the first time
 			data.settings.tips = payload.value
+		elseif payload.key == "storyClock" and type(payload.value) == "boolean" then
+			-- (client/UI/PlayedCard) the clock on a card that has to be answered in time
+			data.settings.storyClock = payload.value
 		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
 			-- (client/UI/Motion) the menus' animations: all of them, or reduced
 			data.settings.motion = payload.value
