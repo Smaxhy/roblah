@@ -976,4 +976,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 		end)
 	end
 
+	for _, name in { "PlaysBlades2" } do
+		(require(script.Parent:WaitForChild(name)) :: any)(R, T, S)
+	end
 end

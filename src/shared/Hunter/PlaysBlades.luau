@@ -70,6 +70,59 @@ PLAYS.stowaway = {
 	},
 }
 
+
+-- ══ slabs, posts, called blades, rings ══
+PLAYS.seesaw = {
+	name = "See-saw", like = "shockwave", dmg = 1.15, timing = "press", ask = "group", instant = true,
+	def = {},
+	forms = {
+		slab = { def = { range = 14, width = 9 }, words = "Stamp on a slab: all on it fly over you, into one heap." },
+		self = { like = "leap", timing = "again", ask = "place time", def = { radius = 9, duration = 0.95, speed = 42, width = 6 }, words = "A slab throws you over them. Press: you drop right there." },
+	},
+}
+PLAYS.maypole = {
+	name = "Whirled round", like = "orbit", dmg = 1.15, timing = "again", ask = "aim beat",
+	def = {},
+	forms = {
+		you = { def = { radius = 11, duration = 2.6 }, words = "They whirl round you on chains. Press: they fly where you aim." },
+		post = { like = "field", timing = "lasts", ask = "place blows", def = { range = 18, radius = 12, duration = 5 }, words = "A post whirls them round. Strike beside it: it turns faster." },
+	},
+}
+PLAYS.callback = {
+	name = "Called back", like = "volley", dmg = 1.2, timing = "again", ask = "move line",
+	def = { duration = 5 },
+	forms = {
+		fan = { def = { range = 24 }, words = "Three blades stay standing. Press: they fly home through all between." },
+		one = { like = "lance", ask = "move aim", def = { range = 32 }, words = "Your blade stays standing. Press: it drags them all home." },
+		ring = { like = "nova", ask = "move place", def = { range = 14 }, words = "A ring of blades. Step out, press: all fly to you." },
+	},
+}
+PLAYS.ringed = {
+	name = "Shut in", like = "taunt", dmg = 1.15, timing = "lasts", ask = "target blows",
+	def = {},
+	forms = {
+		duel = { def = { range = 20, radius = 11, duration = 6 }, words = "A ring shuts: you and one foe. Both of you hit harder." },
+		crowd = { timing = "again", ask = "group blows", def = { radius = 14, duration = 5 }, words = "All near are shut in with you. Press: the ring closes on them." },
+	},
+}
+PLAYS.kickable = {
+	name = "Struck by your own blows", like = "wall", dmg = 1.15, timing = "lasts", ask = "blows aim",
+	def = { duration = 8 },
+	forms = {
+		slab = { def = { range = 30, radius = 5 }, words = "A slab stands up. Strike it: it flies the way you strike." },
+		bell = { like = "nova", ask = "blows place", def = { radius = 14, uses = 4 }, words = "A great bell. Each blow you strike on it hurts all near." },
+		crystal = { like = "wall", ask = "blows target", def = { radius = 18, uses = 3 }, words = "A crystal grows. Strike it: splinters fly into the nearest." },
+	},
+}
+PLAYS.catch = {
+	name = "Thrown and caught", like = "strike", dmg = 1.15, timing = "press", ask = "place move", instant = true,
+	def = {},
+	forms = {
+		axe = { def = { range = 26, splash = 6 }, words = "It springs off high. Stand where it lands: throw it again." },
+		spear = { like = "lance", timing = "lasts", ask = "line move", def = { range = 30, radius = 9, duration = 5 }, words = "It sticks behind them. Pull it out: the floor bursts up." },
+	},
+}
+
 return {
 	plays = PLAYS,
 	short = {
@@ -88,8 +141,22 @@ return {
 		["opening.back"] = "It loses sight of you. Your first blow from behind cuts deep.",
 		["stowaway.shadow"] = "Ride along in its shadow. Press: step out cutting.",
 		["stowaway.smoke"] = "Ride along in it as smoke, choking all near. Press: out.",
+		["seesaw.slab"] = "Stamp: all on the slab fly over you into one heap.",
+		["seesaw.self"] = "A slab throws you over them. Press: drop right there.",
+		["maypole.you"] = "They whirl round you on chains. Press: they fly where you aim.",
+		["maypole.post"] = "A post whirls them round. Strike beside it: faster.",
+		["callback.fan"] = "Three blades stay standing. Press: they fly home through all.",
+		["callback.one"] = "Your blade stays standing. Press: it drags them home.",
+		["callback.ring"] = "A ring of blades. Step out, press: all fly to you.",
+		["ringed.duel"] = "A ring shuts: you and one foe. Both hit harder.",
+		["ringed.crowd"] = "All near are shut in with you. Press: the ring closes.",
+		["kickable.slab"] = "A slab stands up. Strike it: it flies the way you strike.",
+		["kickable.bell"] = "A great bell. Each blow on it hurts all near.",
+		["kickable.crystal"] = "A crystal grows. Strike it: splinters find the nearest.",
+		["catch.axe"] = "It springs off high. Stand where it lands: throw again.",
+		["catch.spear"] = "It sticks behind them. Pull it out: the floor bursts up.",
 	} :: { [string]: string },
-	carry = { opening = true, stowaway = true } :: { [string]: boolean },
+	carry = { opening = true, stowaway = true, catch = true } :: { [string]: boolean },
 	moves = {
 		-- the first hour: every plain move of tier 1 and 2
 		cleave = "grown blade",
@@ -99,5 +166,9 @@ return {
 		quick_nick = "opening sides",
 		shadow_step = "stowaway shadow",
 		shield_bash = "grown shield",
+		slam = "seesaw slab",
+		whirlwind = "maypole you",
+		poison_fan = "callback fan eaten",
+		provoke = "ringed crowd called",
 	} :: { [string]: string },
 }

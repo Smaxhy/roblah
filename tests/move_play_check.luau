@@ -112,7 +112,9 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
+	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true,
+		-- (the pack of blades: they need your own blows)
+		kickable = true, ringed = true }
 	local n = 0
 	local only = process.env.PLAY_ONLY -- (a pattern: just these plays, for the beats)
 	for play, p in MP.PLAYS do
@@ -264,7 +266,7 @@ local function always(what: string): boolean
 end
 local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true,
 	-- (the pack of blades: server/HunterLive/PlaysBlades)
-	carry = true, stowaway = true }
+	carry = true, stowaway = true, seesaw = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}

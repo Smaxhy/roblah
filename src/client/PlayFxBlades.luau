@@ -166,8 +166,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	ON.grown = {
 		grow = function(d, I)
 			local life = (d.left or 6) + 1
-			local kind = G.weaponOf(T.model(d), "sword")
-			local s = G.make(I, if kind == "shield" then "sword" else kind, life)
+			-- (the very thing they hold: a bow grows a bow, a book a book)
+			local s = G.make(I, G.ownOf(T.model(d), "sword"), life)
 			local full = I.radius + 1.5
 			local from: CFrame? = nil
 			local h = T.stand(d, "huge", s.parts, life, function(h, _dt, t)
@@ -540,7 +540,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			end
 		end,
 		land = function(_d, I)
-			blow(I, I.at, if I.radius > 7 then 4 else 3, { R = I.radius * 0.8, spikes = "rock" })
+			blow(I, I.at, if I.radius > 7 then 4 else 3, { R = I.radius * 0.8, spikes = "stone" })
 			K.debrisAt(I, I.at, 8)
 			X.dust(P(I), I.at, I.radius, { n = 9 })
 			G.sound("earth.burst", I.at, 0.9, 0.9)
@@ -713,7 +713,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			G.sound("chain.rattle", from, 1, 1)
 			G.sound("heavy.whoosh", from, 0.8, 0.7)
 			Watch.after(0.42, function()
-				blow(I, to, 4, { R = 7, spikes = "rock" })
+				blow(I, to, 4, { R = 7, spikes = "stone" })
 				K.debrisAt(I, to, 8)
 				G.sound("earth.burst", to, 1, 0.85)
 				G.shake(to, 0.45, I.me)
@@ -786,7 +786,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			crashed(d, I)
 			return
 		end
-		blow(I, I.at, 4, { R = I.radius * 0.8, spikes = "rock" })
+		blow(I, I.at, 4, { R = I.radius * 0.8, spikes = "stone" })
 		K.debrisAt(I, I.at, 10)
 		X.dust(P(I), I.at, I.radius, { n = 10 })
 		for i = 0, 7 do
@@ -806,15 +806,21 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		nick = function(d, I)
 			local L = P(I)
 			G.act(d, I, if d.form == "back" then "spin" else "stab", 0.4, 0.13)
+			local back = d.form == "back"
 			Watch.after(0.13, function()
-				K.slash(I.at + I.dir * 1.5, I.to + I.dir * 2, I.pal.core, 0.8, 0.22)
-				blow(I, I.to, 2, { dir = I.dir })
+				if back then
+					-- (one long thin cut, and hardly a spark: it hasn't noticed you yet)
+					X.cut(L, I.to + UP * 0.4, side(I.dir) * 0.9 + UP * 0.35, 5.5, 0.55, 0.36)
+					X.sparks(L, I.to, 1.6, { dir = I.dir, spread = 22, n = 5 })
+				else
+					K.slash(I.at + I.dir * 1.5, I.to + I.dir * 2, I.pal.core, 0.8, 0.22)
+					blow(I, I.to, 2, { dir = I.dir })
+				end
 				G.sound("knife.hit", I.to, 0.8, 1.2)
 			end)
-			if d.form == "back" then
-				-- (it loses you: smoke where you stood)
-				X.smoke(L, I.at, 5, 1.2)
-				X.dust(L, I.ground(I.at), 5, { n = 8 })
+			if back then
+				-- (it loses you: dust where you stood)
+				X.dust(L, I.ground(I.at), 4, { n = 6 })
 				G.sound("wind.suck", I.at, 0.6, 1.2)
 			end
 			G.sound("thrust.swish", I.at, 0.7, 1.2)
@@ -1065,4 +1071,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			G.sound("void.suck", I.at, 0.6, 1.3)
 		end,
 	}
+
+	-- (which way over the floor from one point to another)
+	local function flatWay(a: Vector3, b: Vector3): Vector3
+		local w = V(b.X - a.X, 0, b.Z - a.Z)
+		return if w.Magnitude > 0.05 then w.Unit else V(0, 0, -1)
+	end
+	local Z = { P = P, blow = blow, side = side, lie = lie, hoop = hoop, furrow = furrow, smack = smack, miss = miss, flatWay = flatWay }
+	for _, name in { "PlayFxBlades2" } do
+		(require(script.Parent:WaitForChild(name)) :: any)(ON, K, T, G, Z)
+	end
 end
