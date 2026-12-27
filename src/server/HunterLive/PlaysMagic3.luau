@@ -1254,13 +1254,10 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					-- (clean of whatever burns or slows them, the first time)
 					if not washed[f.key or f.root] then
 						washed[f.key or f.root] = true
-						M.cover(f, 0.8, 2)
-						local w = f.p and H.walking[f.p.player]
-						for _, st in w and w.status or {} do
-							st.untilT = 0
-						end
-						if w then
-							w.stunUntil = 0
+						if f.p then
+							H.steady(f.p)
+						else
+							M.cover(f, 0.8, 2)
 						end
 					end
 				end
