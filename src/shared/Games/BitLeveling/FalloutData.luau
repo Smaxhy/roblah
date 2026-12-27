@@ -131,7 +131,7 @@ D.NEWS = {
 	others = "You let it go. {who} went instead.", called = "You called it in.", stood = "You kept people back.",
 	one = "One of them was {who}.", late = "You got there on the last day.",
 	alive = "{n} alive because of it.", alone = "{n} alive because of it: {who}.", is = "One of them is {who}.",
-	shut = "{Gate} is shut. Nobody in the street was hurt.",
+	shut = "{Gate} is shut. Nobody in the street was hurt.", held = "{Gate} broke, and the street was held until the last one was down.",
 }
 -- ── the page, and the last line of a life ──
 D.EMPTY = {

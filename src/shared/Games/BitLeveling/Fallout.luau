@@ -516,7 +516,7 @@ function F.install(pack: any): any
 			end
 		end
 		if not found and (th and (th.live or 0) > 0) then
-			HW.addNews(life, "local", fill(D.NEWS.shut, { Gate = capital(F.gateName(F.short(s.placeName))) }), "good", { n = s.n })
+			HW.addNews(life, "local", fill(if s.held then D.NEWS.held else D.NEWS.shut, { Gate = capital(F.gateName(F.short(s.placeName))) }), "good", { n = s.n })
 			life.gw.news[#life.gw.news].you = line
 		end
 	end
@@ -709,6 +709,17 @@ function F.install(pack: any): any
 		return broke(sim, life, slot, { k = k, did = did, report = report })
 	end
 
+	-- somebody you know was near it, and nothing happened to them
+	local function kept(sim: any, life: any, th: any, near: any, report: any)
+		local rel = near and relOf(life, near.id)
+		if not near or not rel or not rel.alive or th.near then
+			return
+		end
+		th.near = { id = near.id, name = near.name, who = near.who, how = near.how, minor = near.minor, fate = "safe" }
+		rel.bond = math.clamp((rel.bond or 50) + 5, 0, 100)
+		say(sim, life, report, fill(D.CAME_NEAR[near.how] or D.CAME_NEAR.home, { W = capital(near.who), w = near.who, f = near.name }), "good")
+	end
+
 	-- you went in
 	local function came(sim: any, life: any, slot: any, won: any, report: any, sent: boolean?)
 		local s = slot.src
@@ -737,13 +748,7 @@ function F.install(pack: any): any
 		th.live = n
 		th.who = stranger(life, d, s.country, Rng.chance(d, 0.35))
 		byline(life, s, if slot.last then "late" else "came", th)
-		local near = s.near
-		local rel = near and relOf(life, near.id)
-		if near and rel and rel.alive then
-			th.near = { id = near.id, name = near.name, who = near.who, how = near.how, minor = near.minor, fate = "safe" }
-			rel.bond = math.clamp((rel.bond or 50) + 5, 0, 100)
-			say(sim, life, report, fill(D.CAME_NEAR[near.how] or D.CAME_NEAR.home, { W = capital(near.who), w = near.who, f = near.name }), "good")
-		end
+		kept(sim, life, th, s.near, report)
 		local mine = 0
 		for _, x in st.list do
 			mine += if x.k == "came" then 1 else 0
@@ -756,10 +761,25 @@ function F.install(pack: any): any
 	-- IN THE WALKED CITY (server/HunterLive/CityOrder): a Gate you cleared there, or a broken street you
 	-- held. It counts as going in, it calms your own city, and the people of that street are alive
 	-- because of it. A whole evening of Gates is one deed a year, not fifty. -> how many people
+	-- o = { place, rank, broke?, n?, near?, report? }. (n: which Gate. One you walked into ends twice, in
+	-- the city and on your life's own card: it counts once, and whoever says it last adds what it knows)
 	F.LIVE = 3 -- (this many a year count in full; after that it's one each)
+	local ended: { [any]: { any } } = setmetatable({}, { __mode = "k" }) :: any
 	function api.live(sim: any, life: any, o: any): number
 		if not life.alive or life.flags.world_rewritten then
 			return 0
+		end
+		local done = ended[life] or {}
+		ended[life] = done
+		for _, x in done do
+			if o.n ~= nil and x.n == o.n then
+				local had = x.th.near
+				kept(sim, life, x.th, o.near, o.report)
+				if x.th.near ~= had and x.th.n == nil then
+					add(life, x.th)
+				end
+				return 0
+			end
 		end
 		local st = state(life)
 		local L = if type(st.live) == "table" and st.live.age == life.age then st.live else { age = life.age, n = 0 }
@@ -770,18 +790,27 @@ function F.install(pack: any): any
 		local d = dice(life, "live" .. life.age .. ":" .. L.n)
 		local n = if L.n <= F.LIVE then math.max(1, count(d, D.SAVES[r], if o.broke then 1 else 0.6)) else 1
 		st.alive += n
-		api.shake(sim, life, life.district, -(8 + 3 * r), nil, nil)
+		api.shake(sim, life, life.district, -(8 + 3 * r), nil, o.report, true)
+		local th = { k = "came", place = F.short(o.place), district = life.district, urban = true, rank = r, day = 1, live = n, who = stranger(life, d, nil, Rng.chance(d, 0.35)) }
 		if L.n == 1 then
 			table.insert(st.went, life.age)
 			while #st.went > 6 do
 				table.remove(st.went, 1)
 			end
-			local mine = 0
-			for _, x in st.list do
-				mine += if x.k == "came" then 1 else 0
-			end
-			if mine < 5 or Rng.chance(d, 0.3) then
-				add(life, { k = "came", place = F.short(o.place), district = life.district, urban = true, rank = r, day = 1, live = n, who = stranger(life, d, nil, Rng.chance(d, 0.35)) })
+			byline(life, { n = o.n, placeName = o.place, held = o.broke }, if o.broke then "stood" else "came", th)
+		end
+		kept(sim, life, th, o.near, o.report)
+		local mine = 0
+		for _, x in st.list do
+			mine += if x.k == "came" then 1 else 0
+		end
+		if (th :: any).near or L.n == 1 and (mine < 5 or Rng.chance(d, 0.3)) then
+			add(life, th)
+		end
+		if o.n ~= nil then
+			table.insert(done, { n = o.n, th = th })
+			if #done > 8 then
+				table.remove(done, 1)
 			end
 		end
 		return n
@@ -796,6 +825,13 @@ function F.install(pack: any): any
 		end
 		local kind = string.match(event.id, "^hw_(%a+)_")
 		local did = choice.hw
+		if (tonumber(s.n) or 1) < 0 then
+			-- (a Gate of the walked city: what becomes of it is seen there)
+			if won == true and (kind == "raid" or did == "entered") then
+				api.live(sim, life, { n = s.n, place = s.placeName, rank = s.rank, near = s.near, report = report })
+			end
+			return true
+		end
 		slot.guild = slot.guild or string.match(event.id, "_guild$") ~= nil or nil
 		local fair = api.fair(sim, life, s)
 		if kind == "call" then

@@ -7,8 +7,9 @@
 	  calm     as always
 	  uneasy   fewer people out, crowd barriers along the pavement, the nearest shops shut, two of a
 	           guild's people walking the street
-	  chaos    hardly anybody out, more barriers, burnt ground that still smokes, shops shut all round,
-	           four of them; and after dark the street is nearly empty
+	  chaos    hardly anybody out, a street full of wreckage that cars go round (Events.wreck), more
+	           barriers, burnt ground that still smokes, shops shut all round, four of them; and after dark
+	           the street is nearly empty. When it's quieter the repair crew comes and clears it piece by piece
 
 	It gets better by itself, slowly, and at once with every Gate that's cleared there, by anybody. One
 	you cleared yourself calms your own life's city too, and the people there are alive because of you
@@ -34,7 +35,10 @@ local CityOrder = {
 	HEAL = 1 / 14, -- what goes by itself in a second (from chaos to calm in about twelve minutes)
 	PEOPLE = { [0] = 1, 0.6, 0.28 },
 	DARK = 0.4, -- (in chaos nobody stays out after nine)
-	LOOK = { [0] = { posts = 0, burnt = 0, shops = 0, patrol = 0 }, { posts = 2, burnt = 0, shops = 110, patrol = 2 }, { posts = 5, burnt = 3, shops = 220, patrol = 4 } },
+	LOOK = { [0] = { posts = 0, burnt = 0, shops = 0, patrol = 0 }, { posts = 4, burnt = 0, shops = 110, patrol = 2 }, { posts = 8, burnt = 2, shops = 220, patrol = 4, wreck = true } },
+	WRECKS = 2, -- streets with wreckage at once, a break's own among them
+	RING = 30, -- studs round the wreckage that nobody walks into
+	SHUT = 42, -- a road this near it is shut to cars (its pieces lie that far out, and a car is wide)
 	NEAR = 460, -- studs: somebody this near, and the street is dressed for them
 	FAR = 700, -- nobody this near, and it's put away again
 	UNSEEN = 240, -- somebody of a patrol, or a citizen who makes room for them, only comes and goes this far from everybody
@@ -157,10 +161,10 @@ function CityOrder.install(L: any): any
 		table.insert(a.parts, p)
 		return p
 	end
-	-- the gutter beside a pavement's walking line, half way along a block: { at, along } (nil at a
-	-- corner, where people cross, and on the side where cars are parked). Between the cars' lane and the
-	-- kerb, and a little to one side, so whoever crosses there can.
-	local function kerb(w: Vector3): any?
+	-- the gutter beside a pavement's walking line: { at, along, road } at four places along a block's
+	-- side (none at a corner, where people cross, nor half way, where they do on a paved street, nor on the
+	-- side where cars are parked). Between the cars' lane and the kerb.
+	local function kerbs(w: Vector3): { any }
 		local p = w - Map.ORIGIN
 		local function off(v: number): number
 			local k = math.floor((v - Map.line(0)) / Map.PITCH + 0.5)
@@ -168,14 +172,16 @@ function CityOrder.install(L: any): any
 		end
 		local dx, dz = off(p.X), off(p.Z)
 		local half = Map.ROAD / 2
-		local aside = if djb(string.format("%d %d", math.round(w.X), math.round(w.Z))) % 2 == 0 then 14 else -14
-		if dx > half and dx < half + 8 and math.abs(dz) > half + 30 then
-			return { at = Vector3.new(w.X - dx + half - 2, w.Y - 0.7, w.Z + aside), along = Vector3.zAxis, road = -Vector3.xAxis }
-		elseif math.abs(dz) > half and math.abs(dz) < half + 8 and math.abs(dx) > half + 30 then
-			local s = if dz > 0 then 1 else -1
-			return { at = Vector3.new(w.X + aside, w.Y - 0.7, w.Z - dz + s * (half - 2)), along = Vector3.xAxis, road = Vector3.new(0, 0, -s) }
+		local out = {}
+		for _, aside in { -30, -14, 14, 30 } do
+			if dx > half and dx < half + 8 and math.abs(dz) > half + 30 then
+				table.insert(out, { at = Vector3.new(w.X - dx + half - 2, w.Y - 0.7, w.Z + aside), along = Vector3.zAxis, road = -Vector3.xAxis })
+			elseif math.abs(dz) > half and math.abs(dz) < half + 8 and math.abs(dx) > half + 30 then
+				local s = if dz > 0 then 1 else -1
+				table.insert(out, { at = Vector3.new(w.X + aside, w.Y - 0.7, w.Z - dz + s * (half - 2)), along = Vector3.xAxis, road = Vector3.new(0, 0, -s) })
+			end
 		end
-		return nil
+		return out
 	end
 	local WHITE, ORANGE = Color3.fromRGB(238, 236, 228), Color3.fromRGB(236, 128, 44)
 	local function post(a: any, k: any)
@@ -275,51 +281,86 @@ function CityOrder.install(L: any): any
 	end
 
 	-- ── dressed, and put away ──
-	local function strip(a: any)
+	-- (quiet: somebody is here and it's better now: the wreckage goes by the repair crew's hands)
+	local function strip(a: any, quiet: boolean?)
 		for _, p in a.parts do
 			p:Destroy()
 		end
 		a.parts, a.made = {}, nil
 		pcall(Map.openShops, "streets:" .. a.id)
+		local w = a.wreck
+		if w then
+			a.wreck = nil
+			Npcs.removeDanger("streets:" .. a.id)
+			if not (quiet and L.events.repair(w.incident)) then
+				L.events.clearWreck(w)
+			end
+		end
+	end
+	local function wreck(a: any)
+		local E = L.events
+		if not E or not E.wreck or #E.wrecks >= CityOrder.WRECKS then
+			return
+		end
+		for _, w in E.wrecks do
+			if flat(w.at, a.at) < 90 then
+				return -- (the break left its own)
+			end
+		end
+		a.wreck = E.wreck({ id = "streets:" .. a.id, ground = a.at, pos = a.at })
+		if a.wreck then
+			Npcs.addDanger("streets:" .. a.id, a.at, CityOrder.RING)
+		end
 	end
 	local function dress(a: any)
-		strip(a)
+		strip(a, a.level < 2)
 		local look = CityOrder.LOOK[a.level]
 		a.made = a.level .. tostring(a.why)
 		if look.posts == 0 then
 			return
 		end
 		O.count.dressed += 1
+		if look.wreck then
+			wreck(a)
+		end
 		local taken: { Vector3 } = {}
 		local list = {}
 		for _, w in Map.waypointsIn(a.id) do
-			local d = flat(w, a.at)
-			if d > 22 and d < 240 then
-				table.insert(list, { w = w, d = d })
+			if flat(w, a.at) < 240 then
+				for _, k in kerbs(w) do
+					local d = flat(k.at, a.at)
+					if d > 9 then
+						table.insert(list, { k = k, d = d })
+					end
+				end
 			end
 		end
 		table.sort(list, function(x: any, y: any)
 			return x.d < y.d
 		end)
-		local function each(n: number, apart: number, put: (any, any) -> ())
+		local out = people()
+		local function each(n: number, from: number, apart: number, put: (any, any) -> ())
 			for _, x in list do
 				if n <= 0 then
 					break
 				end
-				local k = kerb(x.w)
-				local open = k ~= nil and Npcs.spotClear(x.w, 6)
+				-- (never where somebody stands, nor on the road out of another Gate's ring)
+				local open = x.d > from and gap(x.k.at, out) > 9
+				for id, ring in Npcs.dangers or {} do
+					open = open and (id == "streets:" .. a.id or flat(ring.pos, x.k.at) > ring.r + 4)
+				end
 				for _, t in taken do
-					open = open and flat(t, x.w) > apart
+					open = open and flat(t, x.k.at) > apart
 				end
 				if open then
-					table.insert(taken, x.w)
-					put(a, k)
+					table.insert(taken, x.k.at)
+					put(a, x.k)
 					n -= 1
 				end
 			end
 		end
-		each(look.burnt, 30, burnt)
-		each(look.posts, 34, post)
+		each(look.burnt, 40, 40, burnt)
+		each(look.posts, 0, 15.5, post)
 		pcall(Map.closeShops, "streets:" .. a.id, a.at, look.shops)
 	end
 
@@ -421,7 +462,7 @@ function CityOrder.install(L: any): any
 			local life = S.sessions[p] and L.lifeOf(S.sessions[p])
 			local st = inst.players and inst.players[p]
 			if life and st and st ~= "fled" then
-				Fallout.live(sim, life, { place = inc.label, rank = r })
+				Fallout.live(sim, life, { place = inc.label, rank = r, n = inc.id and -inc.id })
 			elseif life then
 				local n, s = Fallout.order(life)
 				if n > 0 and s.why and CityOrder.home(s.why) == id then
@@ -460,6 +501,7 @@ function CityOrder.install(L: any): any
 	end
 
 	local last, nextLives = nil, 0
+	local shut: { [any]: boolean } = {}
 	function O.step(now: number)
 		if last and now - last < 1 then
 			return
@@ -491,7 +533,15 @@ function CityOrder.install(L: any): any
 					came = patrol(a, list)
 				end
 			elseif a.made and (a.level == 0 or d > CityOrder.FAR) then
-				strip(a)
+				strip(a, a.level == 0 and d < CityOrder.FAR)
+			end
+			if a.wreck then
+				if a.wreck.state == "clear" then
+					a.wreck = nil -- (a break elsewhere needed the room)
+					Npcs.removeDanger("streets:" .. a.id)
+				else
+					a.wreck.made = os.clock() -- (it lies there as long as it's chaos)
+				end
 			end
 			if #a.patrol > CityOrder.LOOK[a.level].patrol or (d > CityOrder.FAR and #a.patrol > 0) then
 				-- (they walk on when nobody looks)
@@ -506,6 +556,21 @@ function CityOrder.install(L: any): any
 							end
 						end
 					end
+				end
+			end
+		end
+		-- (cars go round a street with wreckage on it, a break's own too)
+		if L.events then
+			for _, w in L.events.wrecks or {} do
+				if not shut[w] then
+					shut[w] = true
+					City.closeRoad(w, w.at, CityOrder.SHUT)
+				end
+			end
+			for w in shut do
+				if w.state == "clear" then
+					shut[w] = nil
+					City.openRoad(w)
 				end
 			end
 		end
