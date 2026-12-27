@@ -39,6 +39,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end
 		return H.aimPoint(aim, pos, T.toward(c, aim), range)
 	end
+	M.between, M.off, M.aimed = between, off, aimed
 
 	-- ══ prelude: your next skill is another ══════════════════════════════════
 	local echoing: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
