@@ -34,8 +34,10 @@ local luneTypeof = typeof
 local Harness = {}
 -- { delay = seconds, none = true }: a slow line, a dead one (tests/press_check). real (the
 -- environment's RIG_REAL=1): signals are deferred, and a new GuiObject has no AbsoluteSize until the
--- next frame, as on a real client
-Harness.net = { real = process.env.RIG_REAL == "1" } :: any
+-- next frame, as on a real client. frame, work: A SLOW COMPUTER. A frame lasts `frame` seconds at least,
+-- and every look at the clock costs `work` seconds of it: whoever builds "for a few milliseconds a
+-- frame" gets a few things done and not, as in a world where work takes no time, everything at once
+Harness.net = { real = process.env.RIG_REAL == "1", frame = 0, work = 0 } :: any
 
 -- ── signals ─────────────────────────────────────────────────────────────────
 local Signal = {}
@@ -71,6 +73,7 @@ Harness.Signal = Signal
 
 -- ── the clock and the task scheduler ────────────────────────────────────────
 local FRAME = 1 / 60
+local spent = 0 -- (Harness.net.work: how much of this frame has gone)
 local now = 0 -- virtual seconds since boot
 local frameNo = 0
 local seq = 0
@@ -735,8 +738,82 @@ local function absolute(real, key: string)
 	return roblox.Vector2.new(w, h)
 end
 
+-- ── tags ────────────────────────────────────────────────────────────────────
+-- (RIG_REAL: CollectionService, as in Roblox: whoever asks hears of everything with their tag that comes
+-- into the game or leaves it. Lune has none, so whatever finds its parts by a tag broke at its start
+-- here: no clothes were ever laid, no cloth swung, and no test knew)
+local tagAdded, tagGone, tagsOn = {}, {}, false
+local function inGame(real): boolean
+	local ok, there = pcall(function()
+		local a = real
+		while a.Parent do
+			a = a.Parent
+		end
+		return a.ClassName == "DataModel"
+	end)
+	return ok and there
+end
+local function tell(real, signals)
+	local function one(d)
+		for _, tag in d:GetTags() do
+			if signals[tag] then
+				signals[tag]:Fire(wrap(d))
+			end
+		end
+	end
+	one(real)
+	for _, d in real:GetDescendants() do
+		one(d)
+	end
+end
+local function tagService(dm)
+	tagsOn = true
+	local function signal(all)
+		return function(_, tag)
+			all[tag] = all[tag] or Signal.new()
+			return all[tag]
+		end
+	end
+	return {
+		GetTagged = function(_, tag)
+			local out = {}
+			for _, d in dm:GetDescendants() do
+				if d:HasTag(tag) then
+					table.insert(out, wrap(d))
+				end
+			end
+			return out
+		end,
+		GetInstanceAddedSignal = signal(tagAdded),
+		GetInstanceRemovedSignal = signal(tagGone),
+		HasTag = function(_, p, tag)
+			return unwrap(p):HasTag(tag)
+		end,
+		GetTags = function(_, p)
+			return unwrap(p):GetTags()
+		end,
+		AddTag = function(_, p, tag)
+			p:AddTag(tag)
+		end,
+		RemoveTag = function(_, p, tag)
+			unwrap(p):RemoveTag(tag)
+			if tagGone[tag] and inGame(unwrap(p)) then
+				tagGone[tag]:Fire(p)
+			end
+		end,
+	}
+end
+
 -- ── methods on proxies ──────────────────────────────────────────────────────
 local Methods = {}
+function Methods.AddTag(p, tag)
+	local real = realOf[p]
+	local had = real:HasTag(tag)
+	real:AddTag(tag)
+	if tagAdded[tag] and not had and inGame(real) then
+		tagAdded[tag]:Fire(p)
+	end
+end
 local locked = setmetatable({}, { __mode = "k" }) -- (RIG_REAL: what was destroyed)
 local gone = setmetatable({}, { __mode = "k" }) -- (destroyed already: once more does nothing, as in Roblox)
 function Methods.Destroy(p)
@@ -786,6 +863,9 @@ function Methods.Destroy(p)
 				sig.conns = {}
 			end
 			locked[item] = true
+		end
+		if next(tagGone) and inGame(real) then
+			tell(real, tagGone)
 		end
 		for _, d in real:GetDescendants() do
 			d.Parent = nil
@@ -1286,8 +1366,12 @@ meta.__newindex = function(p, key, value)
 	if key == "Parent" and locked[p] then
 		error("The Parent property of " .. real.Name .. " is locked, it was destroyed", 2)
 	end
+	local was = tagsOn and key == "Parent" and inGame(real)
 	real[key] = value
 	fireChanged(p, key)
+	if tagsOn and key == "Parent" and was ~= inGame(real) then
+		tell(real, if was then tagGone else tagAdded)
+	end
 	if key == "Parent" then
 		-- (as Roblox does: whoever watches the new parent hears of it)
 		local pp = proxyOf[value]
@@ -1460,6 +1544,9 @@ local function step()
 			end
 		end
 	end
+	-- (a frame is as long as the work that was done in it)
+	local FRAME = math.max(FRAME, spent, Harness.net.frame or 0)
+	spent = 0
 	now += FRAME
 	updateTweens()
 	if Harness.net.real and frameNo % 2 == 0 then
@@ -1727,6 +1814,8 @@ function Harness.boot(dev, opts)
 				end
 				return v
 			end })
+		elseif name == "CollectionService" and Harness.net.real then
+			s = tagService(dm)
 		else
 			s = wrap(dm:GetService(name))
 		end
@@ -1752,7 +1841,8 @@ function Harness.boot(dev, opts)
 	local BASE_TIME = opts.baseTime or 1795000000
 	local fakeOs = setmetatable({
 		clock = function()
-			return now
+			spent += Harness.net.work or 0
+			return now + spent
 		end,
 		time = function(t)
 			if t ~= nil then
