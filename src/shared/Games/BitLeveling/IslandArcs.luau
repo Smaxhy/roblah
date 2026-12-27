@@ -297,6 +297,9 @@ function I.light(Moods: any)
 	-- Jeju: the ash (a brown noon you can still read), then the drake over a red crater
 	Moods.stage("jeju", "ash", { like = "siege", hour = 15.5, air = { density = 0.35, haze = 2.4, glare = 0, color = rgb(158, 128, 114) }, grade = { tint = rgb(255, 238, 226), saturation = -0.02 }, exposure = 0.08 })
 	Moods.stage("jeju", "finale", { like = "siege", hour = 18.2, air = { density = 0.27, haze = 1.6, color = rgb(226, 112, 70) }, exposure = 0.1 })
+	-- Saltwind by its acts (IslandStory): a warm afternoon for the crossing, still gold when the landing holds
+	Moods.stage("saltwind", "crossing", { hour = 16.6, weather = "clear", air = { density = 0.3, haze = 1.5, glare = 0.22, color = rgb(255, 226, 184) }, grade = { tint = rgb(255, 246, 228), saturation = 0.08 } })
+	Moods.stage("saltwind", "landing", { hour = 17.2, weather = "clear", air = { density = 0.22, haze = 1, color = rgb(250, 218, 178) } })
 	-- Saltwind: the queen awake: a green storm light over the mountain, amber in the hall
 	Moods.stage("saltwind", "finale", { like = "dread", hour = 19.1, air = { density = 0.27, haze = 1.2, color = rgb(96, 150, 142) }, grade = { tint = rgb(240, 255, 246) }, exposure = 0.12 })
 end

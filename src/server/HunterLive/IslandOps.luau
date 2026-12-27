@@ -424,6 +424,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if g.def.opens then
 			ops.unseal(g.def.opens)
 		end
+		ops.acts.done(g)
 		say(string.format("DONE: %s. %s", g.def.name, g.def.effect), "good")
 		E.announce(string.format("%s: %s is done (%d of %d).", def.name, g.def.name, doneCount(), def.need), "good", false)
 		if g.ward then
@@ -1977,6 +1978,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if #names > 0 and #names == #marks then
 			v.markNames = names
 		end
+		A.view(player, v) -- (what the story asks of them right now)
 		if def.ash and ash.state ~= "clear" then
 			v.ash = { state = ash.state, left = math.max(0, math.floor(ash.untilT - os.clock())), safe = root ~= nil and sheltered(player, root.Position) or nil }
 		end
