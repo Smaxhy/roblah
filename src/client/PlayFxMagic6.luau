@@ -1310,8 +1310,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end,
 	}
 
-	-- ══ gale: a wall of wind ═════════════════════════════════════════════════
-	ON.gale = {
+	-- ══ windwall: a wall of wind ═════════════════════════════════════════════════
+	ON.windwall = {
 		wall = function(d, I)
 			local P = K.lookOf(I)
 			local dir = K.flat(I.dir)

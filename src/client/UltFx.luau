@@ -3029,7 +3029,7 @@ BEAT["flights.fall"] = function(I, d, R)
 end
 BEAT["overcast.dark"] = BEAT["arcway.arch"]
 BEAT["overcast.drop"] = BEAT["encore.slam"]
-BEAT["gale.break"] = BEAT["encore.slam"]
+BEAT["windwall.break"] = BEAT["encore.slam"]
 BEAT["orbits.stars"] = BEAT["stormeye.ring"]
 BEAT["orbits.line"] = function(I, d, _R, W)
 	due(I)

@@ -13,7 +13,7 @@
 		sunrise    the sun comes up, sets all alight, and at noon they burst
 		flights    as many flights of arrows as you can press
 		overcast   a black sky your blows load
-		gale       a wall of wind from behind you to the far end
+		windwall   a wall of wind from behind you to the far end
 
 	S is server/HunterLive/PlaysBlades' own set (fly, limp, move ...).
 ]]
@@ -841,8 +841,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end)
 	end
 
-	-- ══ gale: a wall from behind you ═════════════════════════════════════════
-	function R.gale(c, ab, _form)
+	-- ══ windwall: a wall from behind you ═════════════════════════════════════════
+	function R.windwall(c, ab, _form)
 		local pos, look = c.root.Position, c.look
 		local side = turn(look, 1.5708)
 		local start = pos - look * 9

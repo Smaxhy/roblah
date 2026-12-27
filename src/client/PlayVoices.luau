@@ -294,7 +294,7 @@ Voices.VOICES = {
 	overcast = {
 		dark = { { "ab.nova", 0.6, 0.6 }, { "earth.rumble", 0.5, 0.7 } }, bolt = { { "@impact", 0.55 } }, hush = { { "ab.charge", 0.6, 0.7 } }, drop = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.02 }, { "ab.debris", 0.5, 1, 0.08 } },
 	},
-	gale = {
+	windwall = {
 		wall = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.8, 0.7 } }, sweep = { { "ab.whoosh", 0.4 } }, ["break"] = { { "ab.boom", 1 }, { "wind.burst", 0.8, 0.8, 0.02 } },
 	},
 	turnover = {

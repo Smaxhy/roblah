@@ -86,11 +86,11 @@ PLAYS.overcast = {
 	},
 }
 -- ══ a wall of wind ══
-PLAYS.gale = {
+PLAYS.windwall = {
 	name = "A wall of wind", like = "wave", dmg = 1.05, timing = "again", ask = "run with it",
 	def = {},
 	forms = {
-		wall = { def = { range = 36, radius = 6, width = 12 }, words = "A wall of wind comes from behind you and sweeps all of them before it. Run with it: you are fast. Press, or let it run out: it breaks, and they fall." },
+		front = { def = { range = 36, radius = 6, width = 12 }, words = "A wall of wind comes from behind you and sweeps all of them before it. Run with it: you are fast. Press, or let it run out: it breaks, and they fall." },
 	},
 }
 
@@ -107,7 +107,7 @@ return {
 		["sunrise.dawn"] = "The sun sets them alight. Press late: all of them burst.",
 		["flights.arrows"] = "Press fast: every press is one more flight of arrows.",
 		["overcast.skies"] = "Your blows load the sky. Press: all its bolts fall.",
-		["gale.wall"] = "A wall of wind sweeps them off. Press: it breaks.",
+		["windwall.front"] = "A wall of wind sweeps them off. Press: it breaks.",
 	},
 	carry = {},
 	-- which moves are which
@@ -122,6 +122,6 @@ return {
 		sc_emberwright_red_dawn = "sunrise dawn",
 		sc_marksman_thousand_arrows = "flights arrows",
 		sc_tempest_weaver_sky_falls = "overcast skies",
-		sc_pathfinder_endless_gale = "gale wall",
+		sc_pathfinder_endless_gale = "windwall front",
 	},
 }

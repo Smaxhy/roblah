@@ -643,7 +643,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 4, 7, 15 }, look = { 0, 8, -24 },
 	})
 	add({
-		play = "gale", form = "wall", name = "Endless Gale", class = "ranger", el = "wind", tier = 5, slot = "G", foes = { { 0, -12 }, { 16, -20 }, { -18, -16 }, { 6, -30 } }, aim = { 0, -60 }, seconds = 7,
+		play = "windwall", form = "front", name = "Endless Gale", class = "ranger", el = "wind", tier = 5, slot = "G", foes = { { 0, -12 }, { 16, -20 }, { -18, -16 }, { 6, -30 } }, aim = { 0, -60 }, seconds = 7,
 		walk = function(t)
 			return { 0, -22 * math.clamp(t - 0.3, 0, 2) }
 		end,
