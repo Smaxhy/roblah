@@ -81,8 +81,8 @@ function DeathScene.place(ctx, root: GuiObject, appearance: any): any?
 		yours.Parent = frame
 		out.you = yours
 	end)
-	-- (its lower half goes over into the dark the words stand on)
-	new("Frame", { Name = "Edge", BackgroundColor3 = Theme.tint.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.68), ZIndex = 63, Parent = frame }, {
+	-- (its lower half goes over into the dark the words stand on: higher where the card stands higher)
+	new("Frame", { Name = "Edge", BackgroundColor3 = Theme.tint.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, if DeathScene.low(root) < 0.6 then 0.94 else 0.68), ZIndex = 63, Parent = frame }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.24, 0.35), NumberSequenceKeypoint.new(0.6, 0.12), NumberSequenceKeypoint.new(1, 0.06) }) }),
 	})
 	-- (seen once it is all there: a dark that lifts)
@@ -319,7 +319,7 @@ function DeathScene.playHunter(ctx, root: GuiObject, life: any, opts: any, pause
 	end
 	local cause = tostring(opts.cause or "Their story ended here.")
 	local first = line("Cause", cause, 1, 22, C.text, F.title)
-	local words = line("Words", DeathScene.words(life), 2, 15, C.sub, F.uiMedium)
+	local words = line("Words", DeathScene.words(life), 2, 15, C.text, F.uiMedium)
 	words.TextTransparency = 1
 	first.MaxVisibleGraphemes = 0
 	pause(if place then 1.2 else 0.3)
