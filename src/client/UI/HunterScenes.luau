@@ -349,7 +349,7 @@ local function gateSite(b: any, e: any, look: any, o: any?)
 	o = o or {}
 	local r = b.r
 	streetGround(b, e, { noCrossing = true })
-	shopRow(b, -21.5, -60, 60, { tall = 0.6 })
+	shopRow(b, -21.5, -40, 42, { tall = 0.6 })
 	-- the Gate, standing in the road
 	local gx, gy, gz = o.gx or 8, o.gy or 6.3, -9.4
 	b:gate(gx, gy, gz, o.radius or 5.6, look)

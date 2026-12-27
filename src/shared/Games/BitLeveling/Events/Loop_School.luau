@@ -33,10 +33,10 @@ return {
 		{ "Bring {llKin}", "You held hands at the front. Everybody wanted to know one thing: could {llKin} whistle? The answer was yes.", { home = 4, work = -1 } },
 		{ "Say you forgot, and look at the glove", "It was far too big for him. It had a burn on one finger. You thought about that finger for a week.", { willpower = 2, work = -2 } },
 	}),
-	c("lls_play", { 6, 9 }, "Third Tree From The Left", "school", "The parts for the play are up. The boy next to you is a king. You're a tree. It says THIRD TREE FROM THE LEFT, so that you'll know which one.", {
-		{ "Be a very good tree", "You swayed. Somebody's uncle said that he'd never seen so much wind indoors.", { work = 3, charisma = 1, time = -1 } },
-		{ "Learn the king's lines as well", "On the night, he forgot the second one. A tree told him. Nobody minded. It was a magic wood, they thought.", { intelligence = 2, work = 2, home = -2 } },
-		{ "Wave at everyone from home", "They'd come to see you, and they saw you. All the other trees waved too, after that.", { home = 4, work = -3 } },
+	c("lls_play", { 6, 9 }, "The Back Of The Horse", "school", "The parts for the play are up. The boy next to you is the king. You're in it too. You're the back half of his horse, and the front half isn't talking to you.", {
+		{ "Be a very good back half", "You kicked on just the right line. Somebody's uncle laughed so much that he had to be taken outside.", { work = 3, charisma = 1, time = -1 } },
+		{ "Learn the king's lines as well", "On the night he forgot the second one. The horse told him. Nobody minded. They thought it was that sort of a play.", { intelligence = 2, work = 2, home = -2 } },
+		{ "Wave the tail at everyone from home", "They'd come to see you, and they couldn't. Then the tail went round and round and round, and they knew.", { home = 4, work = -3 } },
 	}),
 	c("lls_read", { 6, 8 }, "The Yellow Books", "school", "The class reads by colour. Red is easy. Yellow is hard. Your friend is on red. The teacher says you can move up to yellow, at the other table, by the window.", {
 		{ "Move to the yellow table", "The books had whole chapters. The window looked straight at the red table, where they were laughing about something.", { work = 7, intelligence = 1, relationBond = { kind = "friend", amount = -6 } } },
