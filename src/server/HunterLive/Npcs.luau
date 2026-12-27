@@ -1483,6 +1483,14 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
     local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
 		local root = m.model.PrimaryPart
+		-- (nothing of the pack's stays on one that has fallen; one that gets up again can fall again)
+		if m.unaware ~= nil then
+			local down = m.hum.Health <= 0
+			if down and not m.unminded then
+				pcall(MonsterAI.unmind, m)
+			end
+			m.unminded = down
+		end
 		-- (what was called up goes when it's dead, when its time is up, or when its Gate is done;
 		-- `endless`: a class trial's foes, who have no master and stay till they're put down)
 		if m.summoned and not m.endless then
@@ -1510,13 +1518,8 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			end
 		end
 		if not root or m.hum.Health <= 0 then
-			if m.unaware ~= nil and not m.unminded then
-				m.unminded = true
-				pcall(MonsterAI.unmind, m) -- (nothing of the pack's stays on one that has fallen)
-			end
 			continue
 		end
-		m.unminded = nil -- (one that got up again can fall again)
 		-- (a decoy has it: it goes for that, and strikes at nothing. server/HunterLive/Plays)
 		if (m.lureUntil or 0) > now and m.lureAt then
 			m.hum:MoveTo(m.lureAt)

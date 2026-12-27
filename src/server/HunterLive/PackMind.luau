@@ -167,7 +167,7 @@ local function ordinary(m: any): boolean
 end
 function Pack.meet(m: any, now: number)
 	local g = m.formation
-	m.unaware, m.unminded = false, nil
+	m.unaware = false
 	g.born = g.born or now
 	g.list = g.list or {}
 	table.insert(g.list, m)
