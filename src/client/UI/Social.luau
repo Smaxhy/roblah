@@ -394,17 +394,18 @@ function Social.store(ctx, layer: Instance)
 
 		-- ── the aisles ──
 		local tiers = {}
-		local sellsLunacy = false
+		local featured = false
 		for _, item in store do
 			if item.tier and not table.find(tiers, item.tier) then
 				table.insert(tiers, item.tier)
 			end
-			if item.currency == "lunacy" or lunacyOf(item) then
-				sellsLunacy = true
+			-- (Featured holds the passes and the packs: a shop with neither had an empty page there)
+			if item.kind == "pass" or lunacyOf(item) then
+				featured = true
 			end
 		end
 		local names = {}
-		if sellsLunacy then
+		if featured then
 			table.insert(names, "Featured")
 		end
 		table.insert(names, "Everything")
@@ -413,7 +414,7 @@ function Social.store(ctx, layer: Instance)
 		end
 		aisle = aisle or "Everything"
 		-- (tabs only when they show different things)
-		local tabs = sellsLunacy or #tiers > 1
+		local tabs = featured or #tiers > 1
 		if not tabs then
 			aisle = "Everything"
 		end

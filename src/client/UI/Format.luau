@@ -92,7 +92,8 @@ function Format.stake(min: number, max: number): string
 	elseif min >= 0 then
 		return "+" .. min .. "~" .. max
 	elseif max <= 0 then
-		return "-" .. -max .. "~" .. -min
+		-- (math.abs: minus nothing is "-0", and "-0~151" was written "--0~151")
+		return "-" .. math.abs(max) .. "~" .. math.abs(min)
 	end
 	return "-" .. -min .. "~+" .. max
 end

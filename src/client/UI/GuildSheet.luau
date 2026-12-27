@@ -410,7 +410,6 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				end)
 			end
 		end
-		local cols = if narrow then 2 else 5
 		-- (the modal's width: 94% of the screen, at most 980, less its padding and scroll bar)
 		local guiW = 1280
 		pcall(function()
@@ -419,6 +418,8 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 		end)
 		local W = math.min(guiW * 0.94, 980) - 48
+		-- (six top guilds: five across left the sixth alone beside a hole)
+		local cols = if narrow then 2 elseif W >= 860 then 6 else 4
 		local cellW = math.floor((W - (cols - 1) * 8) / cols)
 		local cellH = if narrow then 134 else 146
 		local order = 10

@@ -475,7 +475,7 @@ function HunterUi.entry(o: any): any
 		end
 	end
 	-- (what it pays, on a second line before it is cut: a tall card has the room)
-	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, deep, wraps)
+	line("Pays", o.foot, Theme.fonts.uiMedium, 12, if on then C.accentHi else C.faint, 4, if o.footTall then 29 else deep, wraps or o.footTall == true)
 	return b
 end
 

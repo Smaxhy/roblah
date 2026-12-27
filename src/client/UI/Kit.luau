@@ -2059,6 +2059,15 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 	if not o.cols then
 		cols = math.min(cols, math.max(1, #items))
 	end
+	-- (never one alone beside a hole in the last row: one more across where they fit, or one fewer)
+	if cols > 1 and #items > cols and #items % cols == 1 then
+		for _, n in { cols + 1, cols - 1 } do
+			if n > 1 and #items % n ~= 1 and (width - gap * (n - 1)) / n >= 290 then
+				cols = n
+				break
+			end
+		end
+	end
 	local cw = (width - gap * (cols - 1)) / cols
 	local tx = pic + 20
 	local grid = new("Frame", { Name = o.name or "Deals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = order, ZIndex = z, Parent = parent })

@@ -13,6 +13,8 @@
 		HitSfx.blow(pos, o) -> how many    o = { weight 0..3, family, on = a surface, model, element,
 		                                   crit, last (ends a string), mine, fist, taken, delay }
 		HitSfx.moment(name, pos?, mine)    parry | perfect | guardBreak | kill | block
+		HitSfx.near(share, dt)             your own Health, ten times a second: under NEAR a heartbeat,
+		                                   and the world goes dull round it
 		HitSfx.surfaceOf(model) -> string  what a monster is made of
 		HitSfx.touch(name or weight)       the controller or the phone, by weight; the "Camera shake"
 		                                   choice turns it down and off
@@ -236,6 +238,33 @@ function HitSfx.moment(name: string, pos: Vector3?, mine: boolean?): number
 		HitSfx.touch(name)
 	end
 	return made
+end
+
+-- ── nearly down: under NEAR of your Health you hear your own heart, quicker the less there is, and
+-- the world goes dull round it. Both let go as soon as you are on your feet again ──
+HitSfx.NEAR = 0.3
+local beatAt, dull = 0, 0
+function HitSfx.near(share: number, dt: number): boolean
+	local W = mod("WorldSfx")
+	if not W then
+		return false
+	end
+	local k = if share > 0 and share < HitSfx.NEAR then 1 - share / HitSfx.NEAR else 0
+	local want = if k > 0 then 0.3 + 0.6 * k else 0
+	dull += (want - dull) * math.min(1, dt * 3)
+	if want == 0 and dull < 0.02 then
+		dull = 0
+	end
+	W.muffle(dull)
+	local t = HitSfx._now()
+	if k <= 0 or t < beatAt then
+		return false
+	end
+	beatAt = t + 1.02 - 0.44 * k
+	pcall(W.play, "heart", nil, { volume = 0.45 + 0.4 * k, pitch = 0.95 })
+	pcall(W.play, "heart", nil, { volume = 0.3 + 0.3 * k, pitch = 0.8, delay = 0.17 })
+	HitSfx.touch(0.2 + 0.7 * k)
+	return true
 end
 
 -- ── touch: a controller's motors or a phone's, short and sharp ──

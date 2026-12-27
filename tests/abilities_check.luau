@@ -580,6 +580,9 @@ REMOTE = {
 	end },
 }
 METHODS = {
+	GetServerTimeNow = function()
+		return os.clock()
+	end,
 	PivotTo = function(model, cf)
 		local pp = model.PrimaryPart
 		if pp then
@@ -1552,6 +1555,14 @@ do
 	Loader.attach(shared, "Remotes", remotes)
 	local wsReal = I.new("Workspace")
 	local serverPlayer: any = { UserId = 7, Name = "Hunter", DisplayName = "Hunter", Parent = wsReal, Character = nil }
+	-- (a player keeps attributes like anything else in the game)
+	local playerAttributes: { [string]: any } = {}
+	function serverPlayer.GetAttribute(_self: any, name: string): any
+		return playerAttributes[name]
+	end
+	function serverPlayer.SetAttribute(_self: any, name: string, value: any)
+		playerAttributes[name] = value
+	end
 	-- (more players, for the duels)
 	local otherPlayers: { any } = {}
 	local heartbeat = nil

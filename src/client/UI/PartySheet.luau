@@ -303,7 +303,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local blurb = "Up to " .. tostring(v.max or 4) .. " follow you into the Gates. They fight beside you, take a share, and can be hurt."
 		Kit.heading(body, "Members", nextOrder(), nil)
 		Kit.label(body, { Name = "Blurb", Text = blurb, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = Z })
-		local mine = #(v.members or {})
+		local mine, placed = #(v.members or {}), false
 		if mine > 0 then
 			-- (two beside each other on a computer, one under the other on a phone)
 			local tall, across = if narrow then 178 else 172, if narrow then 1 else 2
@@ -313,8 +313,19 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			for i, m in v.members do
 				memberCard(members, m, i)
 			end
+			-- (an odd one leaves half a row: the free places stand in it, not in a line of their own)
+			if across == 2 and mine % 2 == 1 and mine < (v.max or 4) then
+				local spot = make("Frame", { Name = "Spot", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = mine + 1, ZIndex = Z }, members)
+				Kit.corner(spot, 8)
+				Kit.stroke(spot, C.stroke, 1, 0.55)
+				local row = freeRow(spot, mine + 1, v.max or 4, 1)
+				row.AnchorPoint = Vector2.new(0, 0.5)
+				row.Position = UDim2.new(0, 20, 0.5, 0)
+				row.Size = UDim2.new(1, -36, 0, 48)
+				placed = true
+			end
 		end
-		if mine < (v.max or 4) then
+		if mine < (v.max or 4) and not placed then
 			freeRow(body, mine + 1, v.max or 4, nextOrder())
 		end
 		-- candidates

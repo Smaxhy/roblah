@@ -77,6 +77,10 @@ for _, cls in { "Workspace", "WorldModel" } do
 	end)
 end
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+-- (the clock server and clients share: client/HunterLive reads who is in a fight by it)
+roblox.implementMethod("Workspace", "GetServerTimeNow", function()
+	return os.clock()
+end)
 for _, cls in { "Part", "MeshPart", "WedgePart", "TrussPart", "CornerWedgePart" } do
 	pcall(function()
 		roblox.implementProperty(cls, "Position", function(self)

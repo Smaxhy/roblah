@@ -51,9 +51,17 @@ return function(L,inv,IV,Kit,scaleTo)
             E.send(p,{siege={fall=Kit.v3t(b.center),size={b.w,b.h,b.d},key=f.def.key}})
         end
     end
+    -- the whole city stands under their sky for as long as they are here (Hunter/WorldMoods.STAGES)
+    function B.sky(on)
+        pcall(function()
+            local f=game:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingCity")
+            if f then f:SetAttribute("LightStage_city",on and "siege" or nil) end
+        end)
+    end
     function B.open(ev)
         local now=os.clock()
         ready=now+600
+        B.sky(true)
         local gap=if #E.cityPlayers()>=6 then 30 else 70
         for i,f in ev.fronts do f.arrival=ev.warnUntil+(i-1)*gap end
         B.pulse(ev,now)

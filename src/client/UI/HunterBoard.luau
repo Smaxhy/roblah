@@ -118,6 +118,8 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local m = HunterUi.modal(gui, { name = "HunterBoard", title = "Hunter News", color = C.accent, zIndex = 20, onClose = Board.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
+	local across = Kit.sizeOf(gui).X
+	local narrow = across > 1 and across < 700
 	sub.Text = "Loading..."
 	local guard = m.guard
 
@@ -156,10 +158,15 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		end
 		for i, n in board.news do
 			local tagColor = TAG_COLORS[n.tag or ""] or C.accent
-			entry(body, i, if n.tag == "live" then C.crimson else nil, function(slot)
-				pill(slot, (TAG_WORDS[n.tag] or "NEWS") .. " · " .. tostring(n.year), tagColor, 1, 96).Position = UDim2.fromOffset(0, 1)
+			local tag = (TAG_WORDS[n.tag] or "NEWS") .. " · " .. tostring(n.year)
+			local item = entry(body, i, if n.tag == "live" then C.crimson else nil, if narrow then nil else function(slot)
+				pill(slot, tag, tagColor, 1, 96).Position = UDim2.fromOffset(0, 1)
 				return 96
 			end, n.text, TONES[n.tone or "plain"])
+			-- (a phone: the tag stands over the words; beside them it left half the width for eight short lines)
+			if narrow then
+				pill((item :: any).Words, tag, tagColor, 0)
+			end
 		end
 	end
 	local function showIncidents()
