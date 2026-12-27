@@ -97,6 +97,21 @@ function BlowFx.angle(dir: Vector3?): number
 	return a
 end
 
+-- the walking thing a part belongs to, if it is one's
+local function bodyOf(inst: any): any
+	local up = inst
+	for _ = 1, 8 do
+		if not up or up == Workspace then
+			return nil
+		end
+		if up:IsA("Model") and up:FindFirstChildOfClass("Humanoid") then
+			return up
+		end
+		up = up.Parent
+	end
+	return nil
+end
+BlowFx.bodyOf = bodyOf
 local params: RaycastParams? = nil
 function BlowFx.surface(at: Vector3): (Color3, Enum.Material, number)
 	local color, material, y = Color3.fromRGB(96, 92, 92), Enum.Material.Slate, at.Y
@@ -117,8 +132,19 @@ function BlowFx.surface(at: Vector3): (Color3, Enum.Material, number)
 		if me and me.Character then
 			table.insert(skip, me.Character)
 		end
-		(params :: any).FilterDescendantsInstances = skip
-		local hit = Workspace:Raycast(at + V(0, 3, 0), V(0, -14, 0), params)
+		-- (somebody's body is no floor: a blow lands ON a monster, and its head was taken for the ground, so
+		-- rings hung in the air and the stones came up in the monster's colour. Look past them)
+		local hit: any = nil
+		for _ = 1, 5 do
+			(params :: any).FilterDescendantsInstances = skip
+			hit = Workspace:Raycast(at + V(0, 3, 0), V(0, -14, 0), params)
+			local body = hit and bodyOf(hit.Instance)
+			if not body then
+				break
+			end
+			hit = nil
+			table.insert(skip, body)
+		end
 		if hit then
 			y = hit.Position.Y
 			material = hit.Material

@@ -29,7 +29,7 @@ the picture where it isn't, then a bloom pass. Good for judging layering, timing
 
 import json, math, os, random
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
@@ -937,6 +937,13 @@ def render(scene, i, bursts, texmap):
         cv.blur(2 + float(post["far"]) * 9)
     img = cv.image()
     d = ImageDraw.Draw(img)
+    if scene.get("words") is not None:
+        # (tools/vfx/play_sheet: the move's name over it, one line of plain words under it)
+        d.rectangle((0, 0, W, 17), fill=(10, 10, 14))
+        d.text((8, 2), scene["tag"], font=ImageFont.load_default(12), fill=(176, 184, 204))
+        d.rectangle((0, H - 30, W, H), fill=(10, 10, 14))
+        d.text((10, H - 25), scene["words"], font=ImageFont.load_default(16), fill=(244, 244, 250))
+        return img
     if scene.get("world"):
         d.text((8, H - 15), f"{scene['tag']}   {(scene.get('counts') or {}).get('parts', 0)} parts, {len(scene.get('sprites') or [])} sprites", fill=(210, 210, 220))
         return img

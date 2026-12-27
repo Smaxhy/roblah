@@ -769,15 +769,24 @@ ON.fence = {
 -- turned its own way (a row of single slabs was a row of plates). cf: its foot, looking out; w, h: what it fills
 local function shards(I: any, out: { BasePart }, cf: CFrame, w: number, h: number, life: number, i: number)
 	local n = if onLow() or not I.me then 2 else 3
+	-- (its own matter, and never the grey of the floor behind it: blue ice, dark steel; stone as it is)
+	local el = I.def.element
+	local tone: Color3? = if el == "frost" then I.pal.core:Lerp(WHITE, 0.4) elseif el == "physical" then Color3.fromRGB(92, 98, 114) else nil
 	for q = 1, n do
 		local tall = h * (if q == 1 then 1 elseif q == 2 then 0.72 else 0.52) * (0.9 + (i * 3 + q * 5) % 7 * 0.035)
 		local off = if q == 1 then 0 elseif q == 2 then 0.34 else -0.34
 		local turnBy = (i * 2 + q * 3) % 4 * math.pi / 2 -- (which corner is the high one)
 		local wide = w * (if n == 2 then 0.72 else 0.62)
 		local p = made(I, V(wide, tall, wide * 0.8), cf * CFrame.new(off * w, tall * 0.5 - 0.6, (q - 1) * 0.3) * CFrame.Angles(0, 0, -off * 0.5) * CFrame.Angles(0, turnBy + 0.3, 0), life, if (i + q) % 2 == 0 then "slabA" else "slabB")
-		if q == 1 and I.pal and not p:GetAttribute("OfLight") then
-			-- (what holds it up shines through the tall ones)
-			Watch.try("a lit stone", Figure.dress, p, "cracks", { I.pal.core, I.pal.glow, I.pal.dark }, true)
+		if not p:GetAttribute("OfLight") then
+			p.Transparency = 0
+			if tone then
+				p.Color = tone:Lerp(I.pal.dark, (q - 1) * 0.14) -- (the lower ones a shade deeper: broken off, not one sheet)
+			end
+			if I.pal and (q == 1 or (el == "frost" and I.me)) then
+				-- (what holds it up shines through the tall ones; ice has a lit edge all over)
+				Watch.try("a lit stone", Figure.dress, p, "cracks", if el == "frost" then { WHITE, WHITE, I.pal.core } else { I.pal.core, I.pal.glow, I.pal.dark }, el == "frost" or q > 1 or onLow() or not I.me)
+			end
 		end
 		table.insert(out, p)
 	end
@@ -1754,6 +1763,10 @@ local function start()
 	K = (require(script.Parent:WaitForChild("FxHands")) :: any).kit((require(script.Parent:WaitForChild("SkillFx")) :: any).kit)
 	-- (each Monarch's own moves: client/ReignFx)
 	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
+	-- (more plays, in packs: Hunter/PlaysMore)
+	local T = { stand = stand, held = held, drop = drop, solid = solid, bar = bar, layBar = layBar, edge = edge, up = up, land = land, small = small, points = pointsOf, made = made, turn = turn, model = model, lay = LONG }
+	;(require(script.Parent:WaitForChild("PlayFxBlades")) :: any)(ON, PlayFx.BODY, K, T)
+	;(require(script.Parent:WaitForChild("PlayFxMagic")) :: any)(ON, PlayFx.BODY, K, T)
 	RunService.RenderStepped:Connect(step)
 end
 function PlayFx.on(d: any): boolean

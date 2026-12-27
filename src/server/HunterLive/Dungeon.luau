@@ -225,6 +225,8 @@ Dungeon.twistsFor = twistsFor
 Dungeon.Turns = require(script.Parent:WaitForChild("DungeonTurns")) :: any
 Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
+-- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
+Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
 	for _, t in inst.twists or {} do
@@ -528,6 +530,7 @@ function Dungeon.install(L: any)
 			if alive and not r.knocked then
 				-- (their lead: the host, or whoever is still on their feet once the host isn't)
 				local host = (G.lead and G.lead(inst)) or inst.host
+				inst.leadNow = host -- (AllyMind: whose trail they follow)
 				local hroot = host and host.Character and host.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local root = r.model.PrimaryPart
 				if hroot and root then
@@ -764,7 +767,9 @@ function Dungeon.install(L: any)
 				objective = "Clear the room: " .. also -- (what else goes on in here: DungeonTurns)
 			end
 		end
-		if inst.state == "enter" then
+		if inst.state == "enter" and inst.powers and L.powers.waiting(inst) then
+			objective = "Pick a power for this Gate"
+		elseif inst.state == "enter" then
 			objective = "Get ready! Enemies arrive in "..math.max(0,math.ceil((inst.entryReadyAt or os.clock())-os.clock())).."s"
 		elseif inst.state == "cleared" then
 			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or "The way is open: go on") else "Cleared"
@@ -845,6 +850,7 @@ function Dungeon.install(L: any)
 	end
 	local function fxTo(inst: any, kind: string, data: any)
 		data.fx = kind
+		inst.wordsUntil = if kind == "story" then os.clock() + 4 else inst.wordsUntil -- (NpcTalk: nobody talks over it)
 		for player in inst.players do
 			if player.Parent and byPlayer[player] == inst then
 				L.event:FireClient(player, data)
@@ -1671,6 +1677,11 @@ function Dungeon.install(L: any)
 			m.hum.MaxHealth *= Dungeon.First.BOSS_HP
 			m.hum.Health = m.hum.MaxHealth
 		end
+		if inst.powers then
+			-- (Hard and Extreme answer the powers picked on the way; a deal may want it bigger)
+			m.hum.MaxHealth *= L.powers.bossHp(inst)
+			m.hum.Health = m.hum.MaxHealth
+		end
 		if inst.kind == "double" then
 			m.hum.MaxHealth *= DOUBLE_HARD.bossHp
 			m.hum.Health = m.hum.MaxHealth
@@ -1825,6 +1836,11 @@ function Dungeon.install(L: any)
 		end
 		if room.fewer and room.waves and room.waves[1] then
 			room.waves[1] = math.max(2, math.floor(room.waves[1] * room.fewer + 0.5)) -- (DungeonSecrets: the drawing)
+		end
+		if inst.powers and L.powers.foes(inst) > 1 then
+			for i, w in room.waves do
+				room.waves[i] = math.ceil(w * L.powers.foes(inst)) -- (Full House)
+			end
 		end
 		if room.task and D.goals then
 			D.goals.fill(inst, room, n)
@@ -2018,6 +2034,10 @@ function Dungeon.install(L: any)
 		local L = room and room.layout and room.layout.ledge
 		return L ~= nil and p.X >= L.x0 - 1 and p.X <= L.x1 + 1 and p.Z >= L.z0 - 1 and p.Z <= L.z1 + 1 and p.Y > L.y + 1.2
 	end
+	function D.atMost(player: Player, blow: number, most: number): number
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		return if h then math.min(blow, h.MaxHealth * most, h.Health * 0.9) else blow
+	end
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		-- (the rest of a string its change or its fall broke off: nothing is marked while a scene runs)
 		if (opts.source or "boss") == "boss" and inst.intro and os.clock() < inst.intro.untilT - 0.2 then
@@ -2077,7 +2097,12 @@ function Dungeon.install(L: any)
 						if m and opts.bite then
 							m.bite = opts.bite
 						end
-						local okStrike, took = pcall(L.strikePlayer, m, player, dmg * (opts.share or 1))
+						-- (most: a set piece takes no more than that share of anybody's Health, and never the last of it)
+						local blow = dmg * (opts.share or 1)
+						if opts.most then
+							blow = D.atMost(player, blow, opts.most)
+						end
+						local okStrike, took = pcall(L.strikePlayer, m, player, blow)
 						if m then
 							m.bite = nil
 						end
@@ -4601,6 +4626,9 @@ function Dungeon.install(L: any)
 		local from = byPlayer[player]
 		local card = gotCard(from, player, how)
 		byPlayer[player] = nil
+		if L.powers then
+			L.powers.stop(player)
+		end
 		local session = S.sessions[player]
 		local w = L.walking[player]
 		if w then
@@ -4975,6 +5003,12 @@ function Dungeon.install(L: any)
 			if not ok then
 				warn("[Dungeon] no turns for this Gate: " .. tostring(err))
 			end
+			if not story and D.show then
+				local fine, why = pcall(D.show.place, inst, D.forceShow)
+				if not fine then
+					warn("[Dungeon] nothing to remember this Gate by: " .. tostring(why))
+				end
+			end
 		end
 		-- THE HAUL stays about what it was: a longer Gate has more monsters, each a little less likely
 		-- to leave a crystal (a third more crystals than a short Gate's, and an elite's or a boss's
@@ -5039,6 +5073,9 @@ function Dungeon.install(L: any)
 		end
 		b.physical = true
 		b.checkpoint = nil
+		-- (a power each, for whoever comes in: server/HunterLive/GatePowers. A Red Gate, a trial, a
+		-- drill and a dream are their own)
+		inst.powers = L.powers ~= nil and raid and kind ~= "red" and not (b.practice or b.dream or inst.practice) and not (story and story.trial)
 		-- (a child's dream of being a Hunter: that class's first weapon in hand; nothing in it is kept)
 		if b.dream then
 			inst.dream = true
@@ -5340,6 +5377,9 @@ function Dungeon.install(L: any)
 		if L.entered then
 			L.entered(player, inst)
 		end
+		if inst.powers then
+			L.powers.start(inst, player)
+		end
 		tell(inst)
 	end
 
@@ -5554,7 +5594,7 @@ function Dungeon.install(L: any)
 		local w = L.walking[player]
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
-        if not inst or inst.done or inst.players[player]~="in" or not w or not h or h.Health<=0 or (w.potions or 0)<=0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id=="potions") then return false end
+        if not inst or inst.done or inst.players[player]~="in" or not w or not h or h.Health<=0 or (w.potions or 0)<=0 or (L.powers and L.powers.dry(player)) or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id=="potions") then return false end
         local allies={}
         for _,ally in standing(inst) do
             if ally~=player and (ally.Character:GetPivot().Position-ch:GetPivot().Position).Magnitude<=18 then
@@ -5662,7 +5702,7 @@ function Dungeon.install(L: any)
 		end
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
-		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "potions") then
+		if not inst or inst.done or not w or not h or (w.potions or 0) <= 0 or (L.powers and L.powers.dry(player)) or (inst.storyDef and inst.storyDef.oath and inst.storyDef.oath.id == "potions") then
 			return stepsIn(inst, player, w, h)
 		end
 		if w.savedOnce then return stepsIn(inst, player, w, h) end
@@ -7540,6 +7580,15 @@ function Dungeon.install(L: any)
 		end
 		local at = room.layout.center
 		local floorY = room.layout.floorY
+		if inst.powers then
+			local okP, errP = pcall(L.powers.cleared, inst, room, standing(inst))
+			if not okP then
+				warn("[Dungeon] the powers: " .. tostring(errP))
+			end
+			if L.powers.has(inst, "crowd") then
+				rewardCrystals(inst, at, 1, floorY) -- (the deal's own pay)
+			end
+		end
 		fxTo(inst, "roomClear", { room = room.index, at = v3t(at) })
 		local st = storyOf(inst)
 		if st and st.beats and st.beats.cleared then
@@ -7579,6 +7628,9 @@ function Dungeon.install(L: any)
 			end
 			finish(inst, "won")
 			pcall(spawnChest, inst, room.layout.bossSpot or at, floorY, true)
+			if inst.powers and L.powers.has(inst, "game") then
+				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(-12, 0, 0), floorY, true) -- (Bigger Game: its second)
+			end
 			-- (a Double Dungeon walked out of: the Hollow Cache, each Hunter's own to open)
 			if inst.kind == "double" then
 				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(0, 0, 12), floorY, true, "hollow")
@@ -7860,6 +7912,15 @@ function Dungeon.install(L: any)
 		}
 		D.goals = DungeonGoals.install(hands)
 		D.turns = Dungeon.Turns.install(hands)
+		D.show = Dungeon.Show.install(setmetatable({
+			outdoors = function(inst: any, room: any?): boolean
+				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
+			end,
+			-- (a share of a Hunter's Health, as a blow: it can be slipped or blocked, and never takes the last of it)
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
+		}, { __index = hands }))
 	end
 
 	-- (whoever has fallen out of the Gate is put back where they last stood)
@@ -7928,11 +7989,21 @@ function Dungeon.install(L: any)
 			if inst.goal and D.goals then
 				D.goals.tick(inst, now, dt)
 			end
+			if inst.show then
+				D.show.tick(inst, now, dt)
+			end
 			if inst.secret then
 				local ok, err = pcall(D.secrets.step, inst, now, dt)
 				if not ok then
 					warn("[Dungeon] the loose stone: " .. tostring(err))
 					inst.secret = nil
+				end
+			end
+			if inst.powers then
+				local okP, errP = pcall(L.powers.step, inst, now)
+				if not okP and not inst.powersSaid then
+					inst.powersSaid = true
+					warn("[Dungeon] the powers: " .. tostring(errP))
 				end
 			end
 			local room = chooseNext(inst, inst.rooms[inst.at])
@@ -7999,7 +8070,8 @@ function Dungeon.install(L: any)
 					end
 				end
 				if inst.at == 1 then
-     go = now >= (inst.entryReadyAt or math.huge) and #standing(inst)>0
+     -- (whoever is still picking their first power is waited for, GatePowers.TUNE.HOLD at most)
+     go = now >= (inst.entryReadyAt or math.huge) and #standing(inst)>0 and not (inst.powers and L.powers.waiting(inst))
     elseif go then
      -- (a boss's room: its entrance is the breath)
      room.approachAt = room.approachAt or now + (if room.kind == "boss" then 0 else Dungeon.TUNING.APPROACH_WAIT)

@@ -7,7 +7,10 @@
 		P.run(c)                               a move with a play goes off (c: the cast, see below)
 		P.again(player, slot, aim) -> bool     its key pressed again while it waits for one
 		P.letGo(player, slot, aim) -> bool     its key let go
-		P.onHurt(m, amount, life, basic)       a blow landed (stances, marks, webs)
+		P.onHurt(player, m, amount, basic)     a blow landed (stances, marks, webs)
+		P.heard(player, what, ...)             something else they did, for the plays that listen:
+		                                       "dodge" (dir), "swing" (look, reach), "fell" (m),
+		                                       "cast" (ab, slot, x: x.size, x.dmg, x.twice may be set)
 		P.struck(player, m, amount) -> amount  a blow is about to land on a Hunter (counters, shells)
 		P.clear(player)                        nothing left running
 
@@ -15,6 +18,14 @@
 	move's damage), base (one unit), fine() (still the same Hunter, alive, in the same place), msg
 	(what the client is told), apply(m, amount, from, share, light): one hit, through the same groups
 	and ceiling as every move; share: how much of the move this hit is; light: no stun or slow from it.
+
+	what a cast can do (c.*, made in dress below):
+		after(t, fn)  run(seconds, tick, step, done?)  again(seconds, word, fn)  stopWaiting()
+		show({ fill?, pips?, of?, word? })             what its key shows meanwhile (a gauge, dots)
+		onBlow(seconds, fn(m, amount, basic))          onStruck(seconds, fn(m, amount) -> amount)
+		onDodge, onSwing, onFell, onCast(seconds, fn)  each until fn returns false
+		hit(m, share, from?, light?)  all(list, share, from?, light?)  mend(share)  say(ev, d)
+	More plays come in packs: server/HunterLive/PlaysBlades and PlaysMagic (Hunter/PlaysMore).
 
 	Nothing here trusts the client: it only says "pressed again", "let go", and where it aims, which
 	aimPoint clamps to the move's reach. Every play ends by itself.
@@ -32,6 +43,10 @@ function Plays.install(H: any): any
 	-- [player] = { { untilT, fn } }: told of each blow landed, and each blow about to be taken
 	local blows: { [any]: { any } } = {}
 	local guards: { [any]: { any } } = {}
+	-- [player] = { [what] = { { untilT, fn } } }: told of what else they do (P.heard)
+	local ears: { [any]: { [string]: { any } } } = {}
+	-- [player] = { ab, slot, c, t }: the last move they used (a play that repeats it)
+	local last: { [any]: any } = {}
 	local serial = 0
 	local live: { any } = {} -- what is running now, stepped every frame
 
@@ -230,6 +245,36 @@ function Plays.install(H: any): any
 			end
 			table.insert(list, g)
 			return g
+		end
+		-- told of their dodges, swings, kills and other casts. fn(...) returning false: no more
+		local function listen(what: string, seconds: number, fn: any)
+			local mine = ears[c.player] or {}
+			ears[c.player] = mine
+			local list = mine[what] or {}
+			mine[what] = list
+			for i = #list, 1, -1 do
+				if list[i].id == c.ab.id then
+					table.remove(list, i)
+				end
+			end
+			table.insert(list, { id = c.ab.id, untilT = os.clock() + seconds, fn = fn, c = c })
+		end
+		function c.onDodge(seconds: number, fn: any)
+			listen("dodge", seconds, fn)
+		end
+		function c.onSwing(seconds: number, fn: any)
+			listen("swing", seconds, fn)
+		end
+		function c.onFell(seconds: number, fn: any)
+			listen("fell", seconds, fn)
+		end
+		function c.onCast(seconds: number, fn: any)
+			listen("cast", seconds, fn)
+		end
+		-- what its key shows while it waits: a gauge (fill 0 to 1), dots (pips of `of`), another word
+		function c.show(d: any)
+			d.fx, d.slot = "againShow", c.slot
+			H.tell(c.player, d)
 		end
 		-- one hit, `share` of the whole move
 		function c.hit(m: any, share: number, from: Vector3?, light: boolean?)
@@ -2554,11 +2599,82 @@ function Plays.install(H: any): any
 		end)
 	end
 
+	-- ══ more of them, in packs (Hunter/PlaysMore) ════════════════════════════
+	do
+		local T: any = {
+			H = H, P = P, MovePlay = MovePlay, flat = flat, v3t = v3t, turn = turn, small = small, put = put, go = go, toward = toward,
+			facing = facing, spotsOf = spotsOf, nearest = nearest, picked = picked, rng = rng,
+		}
+		-- what stands in front, `arc` the least dot of its way with yours (0.5: 60 degrees each side)
+		function T.cone(pos: Vector3, look: Vector3, range: number, arc: number): { any }
+			local out = {}
+			for _, m in H.monstersIn(pos, range) do
+				local mp = H.monsterPos(m)
+				if mp and ((mp - pos).Magnitude < 4 or look:Dot(flat(mp - pos)) > arc) then
+					table.insert(out, m)
+				end
+			end
+			return out
+		end
+		function T.last(player: any): any
+			return last[player]
+		end
+		;(require(script.Parent:WaitForChild("PlaysBlades")) :: any)(R, T)
+		;(require(script.Parent:WaitForChild("PlaysMagic")) :: any)(R, T)
+	end
+
 	-- ══ the way in ═══════════════════════════════════════════════════════════
+	-- something they did that a play may be listening for
+	function P.heard(player: any, what: string, ...)
+		local list = ears[player] and ears[player][what]
+		if not list then
+			return
+		end
+		local now = os.clock()
+		for i = #list, 1, -1 do
+			local e = list[i]
+			if not e then
+				continue
+			elseif now > e.untilT or not e.c.fine() then
+				table.remove(list, i)
+			else
+				local ok, keep = pcall(H.as, player, e.fn, ...)
+				if not ok then
+					warn("[Plays] " .. tostring(e.id) .. " (" .. what .. "): " .. tostring(keep))
+				end
+				if not ok or keep == false then
+					local at = table.find(list, e)
+					if at then
+						table.remove(list, at)
+					end
+				end
+			end
+		end
+	end
 	function P.run(c: any): boolean
 		local fn = R[c.ab.play]
 		if not fn then
 			return false
+		end
+		-- (what they did before may change this one: wider, harder, or once more after it)
+		local x: any = {}
+		P.heard(c.player, "cast", c.ab, c.slot, x)
+		if x.size and x.size ~= 1 then
+			c.ab = table.clone(c.ab)
+			for _, k in { "range", "radius", "width", "splash" } do
+				if type(c.ab[k]) == "number" then
+					c.ab[k] *= x.size
+				end
+				if type(c.msg[k]) == "number" then
+					c.msg[k] *= x.size
+				end
+			end
+		end
+		if x.dmg then
+			c.dmg *= x.dmg
+		end
+		if not c.encore then
+			last[c.player] = { ab = c.ab, slot = c.slot, c = c, t = os.clock() }
 		end
 		-- (it ended a string of blows: Hunter/MovePlay.STRUNG)
 		local link = c.link
@@ -2637,7 +2753,13 @@ function Plays.install(H: any): any
 	local telling = false
 	function P.onHurt(player: any, m: any, amount: number, basic: boolean)
 		local list = blows[player]
-		if not list or telling then
+		if telling then
+			return
+		end
+		if m.hum.Health <= 0 then
+			P.heard(player, "fell", m)
+		end
+		if not list then
 			return
 		end
 		local now = os.clock()
@@ -2709,6 +2831,7 @@ function Plays.install(H: any): any
 	end
 	function P.clear(player: any)
 		waiting[player], blows[player], guards[player], steers[player] = nil, nil, nil, nil
+		ears[player], last[player] = nil, nil
 		-- (what they left standing goes with them, on the next step)
 		for _, e in live do
 			if e.owner == player then

@@ -35,6 +35,8 @@
 			                                       (fly, form and upgrade: client/Movement)
 			onInput = function(kind),              "keys" | "pad" | "touch", when it changes
 			promptOpen = function() -> boolean,    E belongs to a ProximityPrompt while one shows
+			picking = function() -> boolean,       three cards are up (UI/PowerPick): 1, 2, 3 or the
+			onPick = function(i) -> boolean,       controller's cross take one, before anything else
 			stringOpen = function() -> boolean,    in the middle of a string: a right click strikes before it is
 			                                       let go, and no key opens a panel
 			onSwallowed = function(input),         a left click the GUI took (to find a layer eating clicks)
@@ -76,6 +78,14 @@ local SKILL_ID = { Q = "skillQ", E = "skillE", R = "skillR", T = "skillT", G = "
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 -- ...and what else a controller has no button left for
 local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings", DPadRight = "life" }
+
+-- which of three cards a key means (a Gate's powers: UI/PowerPick)
+local PICK = { One = 1, Two = 2, Three = 3, KeypadOne = 1, KeypadTwo = 2, KeypadThree = 3, DPadLeft = 1, DPadUp = 2, DPadRight = 3 }
+local pickedAt = -10
+-- (client/Movement asks: the controller's cross also flies)
+function CombatInput.picks(): boolean
+	return os.clock() - pickedAt < 0.15 or (opts ~= nil and opts.picking ~= nil and opts.picking() == true)
+end
 
 local function isPad(t: Enum.UserInputType): boolean
 	return string.sub(t.Name, 1, 7) == "Gamepad"
@@ -210,6 +220,10 @@ local function began(input: any, processed: boolean?)
 	local key, t = input.KeyCode, input.UserInputType
 	local midString = opts.stringOpen ~= nil and opts.stringOpen() == true
 	local name = if typeof(key) == "EnumItem" then key.Name else ""
+	if PICK[name] and not padLayer and opts.onPick and opts.onPick(PICK[name]) then
+		pickedAt = os.clock()
+		return
+	end
 	-- the controller
 	if key == Enum.KeyCode.ButtonL2 then
 		padLayer = true

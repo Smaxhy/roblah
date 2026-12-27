@@ -85,6 +85,10 @@ Allies.ULT_EVERY = 18
 Allies.SECOND_WIND = 0.35
 Allies.LOW = 0.3
 Allies.RESCUE_EVERY = 8
+-- (since they keep up with you they fight in every hall, not only in the first: three of them together
+-- did as much as you. One alone hits as it always did; with more beside you each does a smaller part,
+-- so the Gate stays yours. By how many of them stand)
+Allies.TOGETHER = { 1, 0.8, 0.62, 0.52 }
 
 local CLASSES = { "fighter", "tanker", "assassin", "ranger", "mage", "healer" }
 
@@ -113,6 +117,27 @@ function Allies.install(L: any): any
 		BossMind = require(script.Parent:WaitForChild("BossMind"))
 		MonsterAI = require(script.Parent:WaitForChild("MonsterAI"))
 	end)
+	-- (how they keep up, where they stand, what they do between fights)
+	local Mind: any = require(script.Parent:WaitForChild("AllyMind"))
+	-- (a few words, seldom: NpcTalk has the manners, NpcLines the words)
+	local Talk: any = require(script.Parent:WaitForChild("NpcTalk"))
+	local talk: any = nil
+	local WeaponModels: any = nil
+	pcall(function()
+		WeaponModels = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponModels"))
+	end)
+	local mind: any = Mind.install({
+		Npcs = Npcs, D = D, provoked = provoked, sheathe = WeaponModels and WeaponModels.sheathe,
+		say = function(st: any, r: any, when: string, now: number)
+			return talk ~= nil and talk.gate(st, r, when, now)
+		end,
+		turn = function(st: any, now: number)
+			if talk then
+				talk.turn(st, now)
+			end
+		end,
+	})
+	Allies.mind, Allies.Talk = mind, Talk
 	-- the moves an ally's class draws at its rank (its own: Hunter/Abilities)
 	local MOVES: { [string]: { [number]: any } } = {}
 	local function movesFor(class: string, rank: number, sub: string?): any
@@ -234,19 +259,9 @@ function Allies.install(L: any): any
 		end
 		return { health = 1, attack = 1, speed = 1 }
 	end
-	-- (a monster this ally may fight: its own Gate's, or any in the street)
-	local function fair(r: any, m: any): boolean
-		local mr = m.model and m.model.PrimaryPart
-		return mr ~= nil and m.hum.Health > 0 and not m.watcher and not m.rival and not m.leaveBe and (r.dungeon == nil or m.dungeon == r.dungeon)
-	end
+	-- (off one list a turn for everybody in there: AllyMind)
 	local function monstersNear(r: any, pos: Vector3, radius: number): { any }
-		local out = {}
-		for _, m in Npcs.monsters do
-			if fair(r, m) and ((m.model.PrimaryPart :: BasePart).Position - pos).Magnitude <= radius + (m.def.size or 1) * 2 then
-				table.insert(out, m)
-			end
-		end
-		return out
+		return mind.near(r, pos, radius)
 	end
 	-- the party around this ally: the players and the other NPC Hunters of its Gate (or street)
 	local function friends(r: any, pos: Vector3, radius: number): { any }
@@ -281,7 +296,8 @@ function Allies.install(L: any): any
 				risen = math.min(risen, Scaling.BESIDE.over) -- (a class upgrade of its own is no more than a rank over is)
 			end
 		end
-		return unit * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * risen * (r.blade or 1)
+		local many = Allies.TOGETHER[math.clamp(r.beside or 1, 1, #Allies.TOGETHER)]
+		return unit * cls.dmg * (arch.dmg or 1) * buff * Allies.POWER.dmg * risen * (r.blade or 1) * many
 	end
 	local function hit(r: any, m: any, amount: number, element: string?)
 		local cls = Allies.CLASS[classOf(r)]
@@ -307,12 +323,14 @@ function Allies.install(L: any): any
 				end
 			end
 		end
+		local had = math.max(0, m.hum.Health)
 		pcall(hurt, m, amount, r.hostLife, crit, nil, element, nil, r.rank or 1)
+		had -= math.max(0, m.hum.Health)
 		-- (a boss remembers who hurts it: an NPC that hits hard draws it off the players)
 		if m.mind and BossMind then
 			BossMind.noteDealt(m.mind, r, amount, os.clock())
 		end
-		r.dealt = (r.dealt or 0) + amount
+		r.dealt = (r.dealt or 0) + math.max(0, had) -- (what it really took off it)
 	end
 	local function draw(r: any, ab: any, at: Vector3, to: Vector3, targets: { Vector3 }?, extra: any?)
 		if not ab then
@@ -341,11 +359,29 @@ function Allies.install(L: any): any
 	end
 
 	-- ── who to fight: smart targeting by class ──
-	local function pickTarget(r: any, pos: Vector3, scan: number, weak: any?, now: number): any
+	local function pickTarget(r: any, pos: Vector3, scan: number, weak: any?, now: number, st: any?): any
 		local class = classOf(r)
 		local best, bestScore = nil, math.huge
 		local list = monstersNear(r, pos, scan)
+		if st then
+			-- (your fight, not one two halls away)
+			local here = {}
+			for _, m in list do
+				local off = (m.model.PrimaryPart :: BasePart).Position - st.at
+				if Vector3.new(off.X, 0, off.Z).Magnitude < 58 and math.abs(off.Y) < 18 then
+					table.insert(here, m)
+				end
+			end
+			list = here
+			if class == "tanker" then
+				local big = mind.biggest(st, r)
+				if big then
+					return big
+				end
+			end
+		end
 		local onlyBoss = true
+		local cls_ = Allies.CLASS[class]
 		for _, m in list do
 			if not m.boss then
 				onlyBoss = false
@@ -379,6 +415,26 @@ function Allies.install(L: any): any
 				score = d - (if onWeak then 20 else 0)
 			end
 			if Npcs.nav then score+=Npcs.nav.bias(r,m,class,hp,now) end
+			-- (one each while there are enough to go round; and what somebody has just thrown up or
+			-- stopped is worth jumping on)
+			if not m.boss and #list >= 3 then
+				local on = 0
+				for ally, untilAt in m.engaged or {} do
+					if ally ~= r and untilAt > now and not ally.knocked then
+						on += 1
+					end
+				end
+				score += if on >= 2 then 70 elseif on == 1 then 16 else 0
+			end
+			-- (the Tanker has the boss: the others see to what it called up, near you first)
+			if m.boss and #list >= 3 and class ~= "tanker" and mind.tank(st) then
+				score += if class == "fighter" then 24 else 40
+			elseif st and #list >= 3 and class == "healer" then
+				score += Vector3.new(mp.X - st.at.X, 0, mp.Z - st.at.Z).Magnitude * 0.8
+			end
+			if not (cls_.ranged or class == "tanker") and d < 34 and ((m.airUntil or 0) > now or (m.stunUntil or 0) > now) then
+				score -= 24
+			end
             if score < bestScore then
 				best, bestScore = m, score
 			end
@@ -402,6 +458,9 @@ function Allies.install(L: any): any
 		local ok, away = pcall(Dg.dangerAt, r.dungeon, pos)
 		return if ok then away else nil
 	end
+
+	talk = Talk.install({ dangerAt = dangerAt, heldBy = mind.heldBy, pose = mind.pose })
+	Allies.talk = talk
 
 	-- ── revives: a Hunter down in this Gate, or a party member knocked down ──
 	local function downedNear(r: any, pos: Vector3): any
@@ -456,6 +515,32 @@ function Allies.install(L: any): any
 	end
 
 	-- ── one ally's turn ──
+	local V3 = Vector3.new
+	-- (a blow goes where they look)
+	local function turnTo(r: any, at: Vector3)
+		local root = rootOf(r)
+		if root then
+			local here = root.Position
+			local look = V3(at.X, here.Y, at.Z)
+			if (look - here).Magnitude > 0.5 and flat(root.CFrame.LookVector):Dot(flat(look - here)) < 0.97 then
+				root.CFrame = CFrame.lookAt(here, look)
+			end
+		end
+	end
+	-- who goes to somebody down: a healer if one stands, else the nearest, and only that one
+	local function goes(r: any, at: Vector3): boolean
+		local best, bs = nil, math.huge
+		for _, o in Npcs.responders do
+			local orr = rootOf(o)
+			if o.kind == "hunter" and o.fighter and orr and o.dungeon == r.dungeon and alive(o) and not o.knocked then
+				local d = (orr.Position - at).Magnitude - (if o.class == "healer" then 200 else 0) - (if o.reviving then 20 else 0)
+				if d < bs then
+					best, bs = o, d
+				end
+			end
+		end
+		return best == r
+	end
 	function Allies.step(r: any, now: number)
 		if not alive(r) or r.knocked then
 			if r.knocked and now - r.knocked > Allies.KNOCK_FOR and r.hum.Health > 0 then
@@ -476,43 +561,54 @@ function Allies.install(L: any): any
 		r.ultAt = r.ultAt or (now + Allies.ULT_EVERY * (0.4 + math.random() * 0.4))
 		local upT, upSub = upOf(r)
 		local moves = upMovesFor(class, math.clamp(r.rank or 1, 1, 6), upSub, upT)
+		local st = mind.of(r, now)
+		talk.natureOf(r)
+		r.beside = if st then st.n else 1
+		mind.feel(r, pos, now)
 		-- 1. out of marked ground first
-		local away = dangerAt(r, pos)
-		if away then
-			r.hum:MoveTo(pos + away * 14)
+		if mind.evade(r, pos, now, dangerAt) then
 			return
 		end
-		-- 2. a friend down: go and help them up (a healer first; anyone, if no healer stands)
+		-- 2. a friend down: somebody goes and helps them up, the others keep what did it busy
 		local down = downedNear(r, pos)
-		if down then
-			local healerUp = false
-			for _, o in Npcs.responders do
-				if o ~= r and o.class == "healer" and o.dungeon == r.dungeon and alive(o) and not o.knocked then
-					healerUp = true
+		if down and goes(r, down.at) then
+			local d = (down.at - pos).Magnitude
+			if d > 6 then
+				if st and not mind.see(pos, down.at) and mind.follow(st, r, pos, now) then
+					return
 				end
-			end
-			if class == "healer" or not healerUp then
-				local d = (down.at - pos).Magnitude
-				if d > 6 then
-					r.hum:MoveTo(down.at)
+				mind.go(r, down.at, 30, now)
+				r.reviving = nil
+			else
+				local need = if class == "healer" then Allies.REVIVE_TIME.healer else Allies.REVIVE_TIME.other
+				if down.player and L.liftTime then
+					need *= L.liftTime(down.player)
+				end
+				if not r.reviving or r.reviving.key ~= (down.player or down.ally) then
+					r.reviving = { key = down.player or down.ally, at = now }
+					r.hum:MoveTo(pos)
+					turnTo(r, down.at)
+					r.model:SetAttribute("DoingAt", workspace:GetServerTimeNow())
+					r.model:SetAttribute("Doing", "help")
+					r.doing, r.doingUntil = "help", now + need + 0.4
+					pcall(fx, "allyRevive", { at = v3t(pos), to = v3t(down.at), time = need })
+				elseif now - r.reviving.at >= need then
 					r.reviving = nil
-				else
-					local need = if class == "healer" then Allies.REVIVE_TIME.healer else Allies.REVIVE_TIME.other
-					if down.player and L.liftTime then
-						need *= L.liftTime(down.player)
-					end
-					if not r.reviving or r.reviving.key ~= (down.player or down.ally) then
-						r.reviving = { key = down.player or down.ally, at = now }
-						pcall(fx, "allyRevive", { at = v3t(pos), to = v3t(down.at), time = need })
-					elseif now - r.reviving.at >= need then
-						r.reviving = nil
-						doRevive(r, down)
-					end
+					mind.stop(r)
+					doRevive(r, down)
 				end
-				return
 			end
+			return
 		end
 		r.reviving = nil
+		-- left behind: back to whoever leads before anything else
+		if st and mind.tooFar(st, r, pos, now) then
+			if Npcs.nav then
+				Npcs.nav.claim(r, nil, now)
+			end
+			mind.follow(st, r, pos, now)
+			return
+		end
 		-- the friends near, and the worst off of them
 		local near = friends(r, pos, 44)
 		local weak, weakShare = nil, 1
@@ -525,19 +621,23 @@ function Allies.install(L: any): any
 		-- (smarter) a hurt ally that isn't a healer steps back toward a healer or the lead and
 		-- catches its breath, once a fight; a Tanker taunts at once when a friend is nearly down
 		local mine = r.hum.Health / math.max(1, r.hum.MaxHealth)
-		if class ~= "healer" and mine < Allies.LOW and not r.winded then
+		if class ~= "healer" and mine < (if r.temper == "careful" then 0.5 else Allies.LOW) and not r.winded then
 			r.winded = now
 			r.hum.Health = math.min(r.hum.MaxHealth, r.hum.Health + r.hum.MaxHealth * Allies.SECOND_WIND)
-			local back = r.follow
+			local back = if st then st.at else r.follow
 			for _, f in near do
-				if f.ally and f.ally.class == "healer" then
+				if f.ally and f.ally ~= r and f.ally.class == "healer" then
 					back = f.root.Position
 				end
 			end
 			if back then
-				r.hum:MoveTo(back)
+				mind.go(r, back, 28, now)
+				r.backUntil = now + 1.2
 			end
 			pcall(fx, "allyWind", { at = v3t(pos), name = r.ally and r.ally.name })
+			return
+		end
+		if now < (r.backUntil or 0) then
 			return
 		end
 		if class == "tanker" and weak and weakShare < Allies.LOW and now - (r.rescueAt or -1e9) >= Allies.RESCUE_EVERY then
@@ -548,11 +648,13 @@ function Allies.install(L: any): any
 				provoked[m] = { responder = r, untilT = now + 5 }
 			end
 			if (wp - pos).Magnitude > 10 then
-				r.hum:MoveTo(wp)
+				mind.go(r, wp, 28, now)
 			end
 		end
-		-- 3. a healer heals first
-		if class == "healer" and now >= r.skillAt then
+		-- 3. a healer heals first (somebody under half can't wait for it: it comes two seconds sooner, and
+		-- the next one that much later)
+		if class == "healer" and (now >= r.skillAt or (weak and weakShare < 0.5 and now >= r.skillAt - 2)) then
+			local early = math.max(0, r.skillAt - now)
 			local hurtN = 0
 			for _, f in near do
 				if share(f) < 0.8 then
@@ -561,7 +663,7 @@ function Allies.install(L: any): any
 			end
 			local amount = Allies.HEAL[math.clamp(r.rank or 1, 1, 6)]
 			if hurtN >= 2 then
-				r.skillAt = now + cls.skillCd * 1.6
+				r.skillAt = now + cls.skillCd * 1.6 + early
 				local spots = {}
 				for _, f in friends(r, pos, 28) do
 					if f.kind == "player" then
@@ -574,67 +676,79 @@ function Allies.install(L: any): any
 				draw(r, moves.T or moves.R, pos, pos, spots, { healed = nil, allies = nil })
 				return
 			elseif weak and weakShare < 0.85 then
-				r.skillAt = now + cls.skillCd
+				r.skillAt = now + cls.skillCd + early
 				if weak.kind == "player" then
 					healPlayer({ hum = weak.hum }, amount)
 				else
 					weak.hum.Health = math.min(weak.hum.MaxHealth, weak.hum.Health + weak.hum.MaxHealth * amount)
 				end
+				turnTo(r, weak.root.Position)
 				draw(r, moves.Q or moves.T, pos, weak.root.Position, { weak.root.Position })
 				return
 			end
 		end
 		-- 4. a target
-		local scan = if r.dungeon then 80 else 160
-		local target = pickTarget(r, pos, scan, weak, now)
+		local scan = if r.dungeon then 70 else 160
+		local target = pickTarget(r, pos, scan, weak, now, st)
         if Npcs.nav then Npcs.nav.claim(r,target,now) end
 		if not target then
 			-- (the fight is over: the next one has its own second wind)
 			if r.winded and now - r.winded > 20 then
 				r.winded = nil
 			end
-			-- nothing to fight: a healer stays by the worst off, the rest follow the lead
-			if class == "healer" and weak and weakShare < 1 then
+			mind.eyes(r, nil)
+			-- nothing to fight: with whoever leads, and what people do when they wait
+			if st then
+				local room = st.inst.rooms and st.inst.rooms[st.inst.at]
+				if room and room.state ~= "active" and mind.wayOn(st, r, pos, now) then
+					return
+				end
+				if mind.follow(st, r, pos, now) then
+					r.rest = nil
+				elseif st.still and now - st.still > Mind.STILL then
+					mind.rest(st, r, pos, now, room ~= nil and room.state == "active")
+				end
+			elseif class == "healer" and weak and weak.hum ~= r.hum and weakShare < 1 and (weak.root.Position - pos).Magnitude > 9 then
 				r.hum:MoveTo(weak.root.Position + flat(pos - weak.root.Position) * 6)
 			elseif r.follow then
 				r.hum:MoveTo(r.follow)
 			end
 			return
 		end
+		r.rest = nil
+		mind.stop(r)
 		local tp = (target.model.PrimaryPart :: BasePart).Position
+		r.used = true
+		mind.arms(r, true, now)
+		mind.eyes(r, tp)
 		if Npcs.nav then
             local hidden,point=Npcs.nav.pursue(r,target,pos,tp,now)
             r.blocked=if hidden then target else nil
             if hidden then
-                r.hum:MoveTo(point or Npcs.nav.rally(r,pos,now))
+				if point then
+					mind.go(r, point, Mind.PACE[class], now)
+				elseif st then
+					mind.follow(st, r, pos, now)
+				else
+					r.hum:MoveTo(Npcs.nav.rally(r, pos, now))
+				end
                 return
             end
         end
         local dist = (tp - pos).Magnitude
 		local reach = cls.reach + (target.def.size or 1) * 2
-		-- move: melee closes in; ranged keeps its distance (and steps back from what closes in)
-		if cls.ranged then
-			local closest = math.huge
-			for _, m in monstersNear(r, pos, 12) do
-				closest = math.min(closest, ((m.model.PrimaryPart :: BasePart).Position - pos).Magnitude)
+		-- a Tanker takes the biggest one, and takes it back when it looks away
+		if class == "tanker" and dist < 26 and now >= (r.holdAt or 0) and mind.heldBy(target, now) ~= r then
+			local pv = provoked[target]
+			if not (pv and pv.player and pv.untilT > now) then
+				r.holdAt = now + 4
+				provoked[target] = { responder = r, untilT = now + 5.5 }
+				r.holds = (r.holds or 0) + 1
+				mind.pose(r, "taunt")
 			end
-			if closest < 10 then
-				r.hum:MoveTo(pos - flat(tp - pos) * 10)
-			elseif dist > reach * 0.9 then
-				r.hum:MoveTo(tp - flat(tp - pos) * reach * 0.7)
-			elseif class == "healer" and weak and (weak.root.Position - pos).Magnitude > 22 then
-				r.hum:MoveTo(weak.root.Position)
-			end
-		elseif class == "tanker" and weak and weak.kind ~= "ally" and dist > 6 then
-			-- (stand between the worst off and what's coming)
-			r.hum:MoveTo(tp + flat(weak.root.Position - tp) * 4)
-		elseif class == "assassin" and dist > 3 and not target.boss then
-			-- (smarter) round to its back, where the blows land harder
-			local back = tp - flat(target.model.PrimaryPart.CFrame.LookVector) * 3
-			r.hum:MoveTo(if dist > reach * 2 then tp else back)
-		elseif dist > reach * 0.8 then
-			r.hum:MoveTo(tp)
 		end
+		-- where to stand: AllyMind
+		mind.stand(st, r, class, target, tp, pos, reach, weak, now)
 		local b = base(r)
 		-- 5. the ultimate: its class's own big move, every so often, when it's worth it
 		if now >= r.ultAt and dist <= math.max(reach, 30) then
@@ -663,8 +777,18 @@ function Allies.install(L: any): any
 				-- wait with nothing worth it: use it anyway, on a crowd of two)
 				worth = (ok and yes) or (now - r.ultAt > 25 and #crowd >= 2)
 			end
+			-- (yours lands first, and never two of theirs on top of each other)
+			local after = now - ((st and st.leadUlt) or -99)
+			worth = worth or (after < 7 and class ~= "healer" and (target.boss or #crowd >= 2))
+			if worth and st and (now - (st.ultAt or -99) < 3.2 or now - (st.leadUlt or -99) < 2.2) then
+				worth = false
+			end
 			if worth then
 				r.ults = (r.ults or 0) + 1
+				if st then
+					st.ultAt = now
+				end
+				turnTo(r, tp)
 
                 r.ultAt = now + Allies.ULT_EVERY
 				local spots = {}
@@ -695,7 +819,7 @@ function Allies.install(L: any): any
 		end
 		-- 6. the class's skill
 		if now >= r.skillAt and dist <= reach + 4 then
-
+			turnTo(r, tp)
 			r.skillAt = now + cls.skillCd
 			local spots = {}
 			if class == "tanker" then
@@ -782,9 +906,22 @@ function Allies.install(L: any): any
 		end
 		-- 7. its blow
 		if dist <= reach + 1 and now >= r.cool then
+			turnTo(r, tp)
             r.model:SetAttribute("ActionPose","strike") r.model:SetAttribute("ActionAt",workspace:GetServerTimeNow())
 			r.cool = now + cls.cd * ((r.arch and r.arch.cd) or 1)
 			local amount = b
+			if class == "assassin" then
+				-- (three cuts and gone for a moment; the first one after it is worth the ones it missed)
+				r.strung = (r.strung or 0) + 1
+				if r.back then
+					r.back = nil
+					amount *= 2.3
+				end
+				if r.strung >= 3 and st then
+					r.strung, r.back = 0, true
+					r.fadeUntil = now + 0.95
+				end
+			end
 			if class == "assassin" then
 				local behind = flat(target.model.PrimaryPart.CFrame.LookVector):Dot(flat(pos - tp)) < -0.3
 				amount *= if behind then 1.4 else 1

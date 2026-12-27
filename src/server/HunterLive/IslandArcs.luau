@@ -35,7 +35,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local IslandArcs = {}
 
 -- where each island stands when it stands (never both at once)
-IslandArcs.SITE = { saltwind = Vector3.new(-4300, 0, 2400), jeju = Vector3.new(-4300, 0, 4900) }
+IslandArcs.SITE = { saltwind = Vector3.new(-4800, 0, 2560), jeju = Vector3.new(-4300, 0, 4900) }
 -- (where the open water has to stop, short of the mainland and the rail cities: Island.east, .north)
 
 function IslandArcs.install(L: any, tools: any): any
@@ -97,9 +97,20 @@ function IslandArcs.install(L: any, tools: any): any
 		local half = moduleOf(id).half
 		HALF[id] = Vector3.new(half[1] + 260, 0, half[2] + 260)
 	end
+	-- (the island whose arc it is comes first, and its waters reach further out: its boats sail in from
+	-- the south, over what is the other island's while that one stands)
+	local FAIRWAY = 320
+	local function within(pos: Vector3, id: string, more: number): boolean
+		local at = IslandArcs.SITE[id]
+		return math.abs(pos.X - at.X) < HALF[id].X and pos.Z - at.Z > -HALF[id].Z and pos.Z - at.Z < HALF[id].Z + more and pos.Y > -300
+	end
 	function R.on(pos: Vector3): string?
-		for id, at in IslandArcs.SITE do
-			if math.abs(pos.X - at.X) < HALF[id].X and math.abs(pos.Z - at.Z) < HALF[id].Z and pos.Y > -300 then
+		local live = R.run and R.run.arc
+		if live and within(pos, live, FAIRWAY) then
+			return live
+		end
+		for id in IslandArcs.SITE do
+			if id ~= live and within(pos, id, 0) then
 				return id
 			end
 		end
@@ -365,7 +376,9 @@ function IslandArcs.install(L: any, tools: any): any
 			end
 		end
 	end
-	local ALWAYS = { Land = true, Cliffs = true, Paths = true, Sea = true, Horizon = true, Reef = true, Peak = true, Crater = true }
+	-- (what is there for whoever is on the island, however far off: its outline and its sea. The paths,
+	-- the shallows and everything that stands on the ground come and go with streaming)
+	local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true }
 	local function raise(run: any)
 		if run.raising then
 			return

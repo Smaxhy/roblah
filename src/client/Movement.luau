@@ -537,7 +537,7 @@ function Movement.start(opts: any?)
         local function is(id: string, default: string): boolean
 			return name == (if Binds then Binds.keyName(id) else default)
 		end
-		if is("fly", "V") or key == Enum.KeyCode.DPadLeft then
+		if is("fly", "V") or (key == Enum.KeyCode.DPadLeft and not (require(script.Parent:WaitForChild("CombatInput")) :: any).picks()) then
 			toggleFly()
 		elseif is("form", "Z") then
 			task.spawn(goForm)

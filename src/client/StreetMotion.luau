@@ -1,5 +1,8 @@
 -- Distance-budgeted R6 poses for live civilians and both sides of a Hunter battle.
+-- (what they do when they neither walk nor swing: client/NpcPoses)
 local A=CFrame.Angles
+local Poses=require(script.Parent:WaitForChild("NpcPoses"))
+local B={}
 local records=setmetatable({},{__mode="k"})
 local function rig(model)
     local torso=model:FindFirstChild("Torso")
@@ -20,14 +23,14 @@ local function set(r,name,cf)
 end
 return function(model,eye,dt,t)
     local root=model.PrimaryPart
-    if not root or (root.Position-eye).Magnitude>225 then return end
+    if not root or (root.CFrame.Position-eye).Magnitude>225 then return end
     local r=records[model]
     if not r or not r.root.Parent or not r.Neck.Parent then
         r=rig(model)
         records[model]=r
         if not r then return end
     end
-    local at=root.Position
+    local at=root.CFrame.Position
     r.time+=dt
     if (at-eye).Magnitude>100 and r.time<.05 then return end
     dt=math.min(.14,r.time) r.time=0
@@ -42,8 +45,9 @@ return function(model,eye,dt,t)
     local wave=math.sin(r.phase)*k
     local stride=wave*(.58+.31*run)
     local breathe=math.sin(t*2.6+at.X*.02)*.034
-    local age=workspace:GetServerTimeNow()-(model:GetAttribute("ActionAt") or -10)
+    local clock=workspace:GetServerTimeNow()
     local action=model:GetAttribute("ActionPose")
+    local age=if Poses.mine(action) then 9 else clock-(model:GetAttribute("ActionAt") or -10)
     local class=model:GetAttribute("Class")
     local down=model:GetAttribute("Down") or (r.hum and r.hum.Health<=0)
     local duration=if action=="ultimate" then 1.12 elseif action=="strike" then .54 else .8
@@ -101,11 +105,18 @@ return function(model,eye,dt,t)
             return
         end
     end
-    set(r,"Right Hip",CFrame.new(0,math.max(0,lift),0)*A(if jump then .74 else stride,0,.04+strafe))
-    set(r,"Left Hip",CFrame.new(0,math.max(0,-lift),0)*A(if jump then -.4 else -stride,0,-.04-strafe))
     local swing=stride*.83*(1-power)
-    set(r,"Right Shoulder",A(right+.12-swing+breathe,turn*.55,spread+run*.18))
-    set(r,"Left Shoulder",A(left+swing-breathe,0,-spread-run*.18))
-    set(r,"Neck",A(lean*.6+breathe,-wave*.1-yaw*.47,0))
-    set(r,"RootJoint",CFrame.new(0,math.abs(wave)*.13-.14*hit,0)*A(-lean,wave*.14+yaw,-wave*.048-r.side*k*.11))
+    B.RL=CFrame.new(0,math.max(0,lift),0)*A(if jump then .74 else stride,0,.04+strafe)
+    B.LL=CFrame.new(0,math.max(0,-lift),0)*A(if jump then -.4 else -stride,0,-.04-strafe)
+    B.R=A(right+.12-swing+breathe,turn*.55,spread+run*.18)
+    B.L=A(left+swing-breathe,0,-spread-run*.18)
+    B.H=A(lean*.6+breathe,-wave*.1-yaw*.47,0)
+    B.T=CFrame.new(0,math.abs(wave)*.13-.14*hit,0)*A(-lean,wave*.14+yaw,-wave*.048-r.side*k*.11)
+    if (at-eye).Magnitude<130 then Poses.over(r,model,B,dt,clock,r.speed) end
+    set(r,"Right Hip",B.RL)
+    set(r,"Left Hip",B.LL)
+    set(r,"Right Shoulder",B.R)
+    set(r,"Left Shoulder",B.L)
+    set(r,"Neck",B.H)
+    set(r,"RootJoint",B.T)
 end

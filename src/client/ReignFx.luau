@@ -58,7 +58,12 @@ local function gone(key: string, fade: number?)
 	for _, p in h.parts do
 		if p.Parent then
 			K.tween(p, fade or 0.3, { Transparency = 1 })
-			K.debris(p, (fade or 0.3) + 0.1)
+			-- (a bank of smoke stops being fed, and what is in the air thins out by itself)
+			local fog = p:FindFirstChild("Fog")
+			if fog then
+				(fog :: any).Enabled = false
+			end
+			K.debris(p, if fog then 2.8 else (fade or 0.3) + 0.1)
 		end
 	end
 end

@@ -648,8 +648,19 @@ function HunterLive.start(opts: any?)
 				h:setAgain(d.slot, d.left or 0, d.word, d.hold == true)
 			end
 			return
+		elseif kind == "againShow" then
+			-- (what has gathered in it meanwhile: a gauge, dots, another word)
+			local h = HunterLive.hud
+			if h and h.showAgain then
+				h:showAgain(d.slot, d)
+			end
+			return
 		elseif kind == "playMove" then
 			(require(script.Parent.PlayFx) :: any).move(d)
+			return
+		elseif kind == "power" then
+			-- (a Gate's powers: client/PowerFx)
+			(require(script.Parent.PowerFx) :: any).play(d)
 			return
 		end
 		if kind == "ability" then
@@ -1041,6 +1052,10 @@ function HunterLive.start(opts: any?)
    if d.walk ~= nil and HunterLive.setWalking then
 			HunterLive.setWalking(d.walk == true)
 		end
+		-- the powers of this Gate: what you have, and the three to pick from
+		if type(d.power) == "table" and HunterLive.powers then
+			step("powers", HunterLive.powers.set, HunterLive.powers, d.power)
+		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
 		if HunterLive.onBar then
 			step("skill bar", HunterLive.onBar, d)
@@ -1371,11 +1386,33 @@ function HunterLive.start(opts: any?)
 		end,
 	})
 	HunterLive.hud = hud
+	-- A GATE'S POWERS (Hunter/GatePowers): the three cards, and what you have (UI/PowerPick)
+	HunterLive.powers = (require(script.Parent.UI:WaitForChild("PowerPick")) :: any).new(combatGui, {
+		ask = function(i: number)
+			return call("hwPower", { pick = i })
+		end,
+	})
 	local function relayout()
 		local ok, size = pcall(function()
 			return combatGui.AbsoluteSize
 		end)
-		hud:layout(if ok and typeof(size) == "Vector2" and size.X > 50 then size else nil, CombatInput.kind())
+		local screen = if ok and typeof(size) == "Vector2" and size.X > 50 then size else nil
+		hud:layout(screen, CombatInput.kind())
+		HunterLive.powers:layout(screen, CombatInput.kind())
+	end
+	-- (every frame: small while something swings at you, gone in a scene, under a Gate's results and
+	-- while you're down)
+	function HunterLive.stepPowers(dt: number)
+		local ch = player.Character
+		HunterLive.powers:step(dt, {
+			fight = ch ~= nil and (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow(),
+			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
+			count = function(id: string): number?
+				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
+			end,
+		})
+		local PowerFx = require(script.Parent.PowerFx) :: any
+		PowerFx.step()
 	end
 	pcall(function()
 		combatGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
@@ -2701,6 +2738,15 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	-- (what else goes on in a hall: server/HunterLive/DungeonTurns) { what, at, radius, color }
+	-- (the one thing a layout is remembered by: client/DungeonShow)
+	function COMBAT_FX.show(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, DungeonShow = pcall(require, script.Parent:WaitForChild("DungeonShow"))
+			if ok then
+				DungeonShow.play(d, { root = fxRoot })
+			end
+		end
+	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then
 			return
@@ -3615,6 +3661,7 @@ function HunterLive.start(opts: any?)
    end
    CombatInput.step(dt)
    hud:step(dt)
+			HunterLive.stepPowers(dt)
 			CombatWorld.step(dt)
 			faceTarget(dt)
 		end
@@ -3883,6 +3930,13 @@ function HunterLive.start(opts: any?)
 		promptOpen = function()
 			return promptOnE()
 		end,
+		-- (a Gate's three cards: 1, 2, 3, or a controller's cross. UI/PowerPick)
+		picking = function(): boolean
+			return HunterLive.powers:asking() == true
+		end,
+		onPick = function(i: number): boolean
+			return HunterLive.powers:key(i)
+		end,
 		stringOpen = function() -- (in the middle of a string: client/PlayerAnim keeps it)
 			local ok, open = pcall(function()
 				local str = (require(script.Parent.PlayerAnim) :: any).stringState()
@@ -4112,13 +4166,14 @@ function HunterLive.start(opts: any?)
     } elseif res.city=="Saltwind Island" then {
         {"Camp","The camp","The town square above the pier. The doctor and the squads are here."},
         {"Glass Gate","The Glass Gate","The mouth of the nest, under the mountain. Shut until enough tasks are done."},
-        {"Jungle brood","The jungle brood","East, in the clearing under the giants."},
-        {"Ravine","The ravine brood","North from the beach along the ravine floor. A back way into the nest."},
-        {"Cliff hive","The cliff hive","The high west ridge, past the salt pans."},
-        {"Salt pans","Eggs in the salt pans","Over either rope bridge, on the mesa."},
-        {"Gull Hill","The radio mast","The hill at the south end of the mesa."},
-        {"Drowned cove","The Marigold","The north shore. Cover her crew."},
-        {"Peak","The rim","All the way round and up. The old watch left something there."}
+        {"Glasswood","The Glasswood","East: the forest the swarm turned to glass. A brood sits in the middle of it."},
+        {"Lighthouse","The lighthouse cape","South-east, along the chalk cliffs. The keeper's house is by the light."},
+        {"Salt flats","The salt flats","West, over the rope bridge: eggs between the pans."},
+        {"Gull Hill","The radio mast","The hill at the west end of the flats."},
+        {"The Marigold","The Marigold","Aground on the sand bar south of the drowned town. Cover her crew."},
+        {"Gorge","The gorge","North from the drowned town, along the stream, to the foot of the cliffs."},
+        {"Hive cliffs","The hive cliffs","North-west. One ledge goes up the face, over a rope bridge."},
+        {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -4171,7 +4226,7 @@ function HunterLive.start(opts: any?)
         return if r and r.places then r else nil
     end,function(res)
     places=res.places
-    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Salt pans","Gull Hill","Jungle brood","Ravine","Cliff hive","Drowned cove","Fallen crown","Lighthouse","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
