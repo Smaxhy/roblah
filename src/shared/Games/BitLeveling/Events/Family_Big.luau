@@ -45,7 +45,7 @@ return {
 		{ "Stand still", "You'd been first through a Gate. You were hosed down in the yard like a dog, and rolled in a towel, and given soup. You stood where you were told.", { bond = 5, home = 3, body = 3, mem = "You stood still for the hose." } },
 		{ "Hug {fy} anyway", "'Not in my good COAT,' said {fy}, and hugged back. That coat's never been the same. {fy} won't have it cleaned.", { bond = 10, sanity = 4, mem = "You ruined the good coat. They won't have it cleaned." } },
 	}),
-	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" } }, "bus", "The Last Bus", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
+	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" } }, "bus", "Two Missed Stops", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
 		{ "Tell him all of it", "He missed two stops. There was nobody else on, so nobody minded. At the end he got up and shook your hand, and then he had to sit down.", { charisma = 2, sanity = 5 } },
 		{ "'Long day.'", "He turned the heating up and the radio down. He drove the last bit very smoothly, for a bus.", { willpower = 2, sanity = 2 } },
 		{ "Get off early, and walk", "You walked the whole way, down the middle of the road. You weren't even tired. It was yours, all of it, and nobody asked.", { strength = 2, vitality = 2 } },

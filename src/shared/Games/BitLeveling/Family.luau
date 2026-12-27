@@ -47,7 +47,6 @@ F.VOICE = { bond = 90, home = 60, heal = 0.45, mana = 0.25 }
 F.REST = 0.5 -- (a good home: Health and Mana come back this much faster between Gates)
 F.MEAL = { guardPts = 0.04, heal = 0.05 }
 F.ALONE = { after = 2, dmg = 0.06, time = 1 } -- (years of it before it counts)
-F.COOL = { after = 3, year = 3, floor = 30 } -- (three years without seeing somebody who lives elsewhere: a bit less close every year)
 F.GEAR = "gw_raid_vest"
 F.GAP = { child = 3, teen = 3, grown = 5 } -- (years between two ordinary cards)
 F.DAYS = { "licence", "gate", "rank", "crown", "home", "loss" }
@@ -120,6 +119,26 @@ function F.install(pack: any): any
 		end
 		return nil
 	end
+	-- Gran or Grandpa: what the name says; else how they look; else it's dealt (and they look like it)
+	local function gran(life: any, r: any): string
+		local fy = type(r.fy) == "table" and r.fy or nil
+		if fy and fy.g then
+			return if fy.g == "f" then "Gran" else "Grandpa"
+		end
+		local all = pack.names or {}
+		local here = type(all.byCountry) == "table" and life.bornCountry and all.byCountry[life.bornCountry] or all
+		local f = type(here.f) == "table" and table.find(here.f, r.first) ~= nil
+		local m = type(here.m) == "table" and table.find(here.m, r.first) ~= nil
+		local body = type(r.look) == "table" and r.look.body
+		local she = if f ~= m then f elseif body == "feminine" then true elseif body == "masculine" then false else hash(tostring(r.first)) % 2 == 0
+		if fy then
+			fy.g = if she then "f" else "m"
+			if type(r.look) == "table" then
+				r.look.body = if she then "feminine" else "masculine"
+			end
+		end
+		return if she then "Gran" else "Grandpa"
+	end
 	-- what you call them
 	function api.call(life: any, r: any): string
 		if r.kind == "mother" then
@@ -127,7 +146,7 @@ function F.install(pack: any): any
 		elseif r.kind == "father" then
 			return "Dad"
 		elseif r.kind == "grandparent" then
-			local word = if type(r.look) == "table" and r.look.body == "masculine" then "Grandpa" elseif type(r.look) == "table" and r.look.body == "feminine" then "Gran" elseif hash(tostring(r.first)) % 2 == 0 then "Gran" else "Grandpa"
+			local word = gran(life, r)
 			for _, o in life.relations or {} do
 				if o ~= r and o.kind == "grandparent" then
 					return word .. " " .. r.first
@@ -870,21 +889,29 @@ function F.install(pack: any): any
 			end
 		end
 		gear(sim, life, report, f)
-		-- (their help comes and goes with how things are at home: said once, when it turns)
-		if f.was and f.was ~= mood and life.age >= 14 then
-			if mood == "cold" then
-				push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
-			elseif mood == "close" and f.was ~= "alone" then
-				push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
-			end
+		-- (their help comes and goes with how things are at home: said when it turns, and never on top of a loss.
+		-- What years without a visit do to a bond is Bonds.wear)
+		local loss = false
+		for _, r in life.relations or {} do
+			loss = loss or (not r.alive and type(r.fy) == "table" and (r.fy.gone or -9) >= life.age - 1)
 		end
-		f.was = mood
+		if f.was ~= mood then
+			if f.was and life.age >= 14 and not loss then
+				if mood == "cold" then
+					push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
+				elseif f.was == "cold" and mood ~= "alone" then
+					push(sim, life, report, "Somebody from home rang on Sunday. It was about nothing at all. It's not cold there any more.", "good")
+				elseif mood == "close" and not f.seen.close then
+					push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
+				end
+			end
+			f.seen.close = f.seen.close or mood == "close" or nil
+			f.was = mood
+		end
 		for _, r in api.all(life) do
 			local fy = r.fy
 			if D.seenLately(life, r) or under(life, r) or fy.at == nil then
 				fy.at = life.age
-			elseif life.age - fy.at >= F.COOL.after and (r.bond or 0) > F.COOL.floor then
-				r.bond = math.max(F.COOL.floor, r.bond - F.COOL.year)
 			end
 			-- a wish: it came true, or it doesn't fit any more
 			local w = D.WISH[fy.w or ""]

@@ -595,7 +595,7 @@ function B.install(pack: any): any
 					rel.bnAt = life.age
 				end
 				-- (at home, or in your team: you see them every day)
-				local daily = party[rel.id] or (KIN[rel.kind] and life.age < 18) or rel.married
+				local daily = party[rel.id] or (KIN[rel.kind] and life.age < 18) or rel.married or (type(rel.fy) == "table" and rel.fy.live)
 				local floor = if KIN[rel.kind] then B.FLOOR.kin else B.FLOOR.other
 				if not daily and life.age >= 18 and life.age - (rel.bnAt or life.age) > B.REST and bond > floor then
 					local was = B.stepOf(bond)
