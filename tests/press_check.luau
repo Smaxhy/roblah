@@ -987,12 +987,18 @@ if #pages > 0 then
 	end
 	for _, res1 in if okRead then res.results else {} do
 		local x = byName[res1.state]
-		local bad = {}
+		local bad, off = {}, {}
 		for _, i in res1.issues do
 			local mine = x == nil or x.at == nil or string.find(i.path, x.at, 1, true) ~= nil
 			-- (under a window's shade is out of reach on purpose; the way home never is, but for a full page)
 			-- (the arrow at the end of a row of tabs brings the ones under it into view)
 			if string.find(i.other.path, "%.More%a+$") then
+				continue
+			end
+			if i.kind == "off" then
+				if mine then
+					off[string.format("%s '%s'", i.path, i.text)] = true
+				end
 				continue
 			end
 			if (mine and not (i.shade and x and x.at == nil)) or string.find(i.path, "Corner_life", 1, true) then
@@ -1007,6 +1013,16 @@ if #pages > 0 then
 		check(#lines == 0, (if x then x.title else res1.state) .. ": every button can be reached", #lines)
 		for i = 1, math.min(6, #lines) do
 			print("          covered " .. lines[i])
+		end
+		-- (the weapon strings stood half off a phone's left edge, their X in reach)
+		local cut = {}
+		for line in off do
+			table.insert(cut, line)
+		end
+		table.sort(cut)
+		check(#cut == 0, (if x then x.title else res1.state) .. ": no word is cut by the screen's edge", #cut)
+		for i = 1, math.min(6, #cut) do
+			print("          cut " .. cut[i])
 		end
 	end
 end
