@@ -534,6 +534,7 @@ function Watch.gate(R: any, o: any): any
 				local h = R.hits[i]
 				if h.kind == "player" then
 					M.blows += 1
+					M.weight = (M.weight or 0) + (h.dmg or 0)
 					local k = 0
 					for j = i, math.max(1, i - 30), -1 do
 						local q = R.hits[j]
@@ -563,7 +564,7 @@ function Watch.gate(R: any, o: any): any
 				end
 				if s.fell and now - s.fell < 4 then
 					for _, q in foes do
-						if not q.boss and q.scatterUntil and not (s.ran and s.ran[q]) then
+						if not q.boss and (q.shakenUntil or q.scatterUntil) and not (s.ran and s.ran[q]) then
 							s.ran = s.ran or {}
 							s.ran[q] = true
 							M.ranAfter += 1
@@ -660,6 +661,14 @@ function Watch.gate(R: any, o: any): any
 	n.m_03_aware_after_s = if (M.awareN or 0) > 0 then M.awareSum / M.awareN else 0
 	n.m_04_unaware_s_each = M.unaware / math.max(1, M.wakeN)
 	n.m_05_blows_on_you_per_min = 60 * M.blows / math.max(1, spent)
+	n.m_05b_their_damage_on_you_per_min = 60 * (M.weight or 0) / math.max(1, spent)
+	n.m_05c_kills = M.wakeN - (function()
+		local left = 0
+		for m in seenM do
+			left += if m.hum.Health > 0 and m.model.Parent then 1 else 0
+		end
+		return left
+	end)()
 	n.m_06_most_in_1s = M.burstMost
 	n.m_07_more_than_3_pct = pct(M.burst, M.blows)
 	n.m_08_from_behind_pct = pct(M.behindN, M.blows)
@@ -672,6 +681,15 @@ function Watch.gate(R: any, o: any): any
 	n.m_15_idle_nothing_pct = pct(M.idle, M.idleT)
 	n.m_16_leaders_fell = M.leaders
 	n.m_17_ran_after = M.ranAfter
+	local Pack = MonsterAI.Pack
+	if Pack then
+		local c = {}
+		for k, v in Pack.count do
+			table.insert(c, k .. " " .. v)
+		end
+		table.sort(c)
+		n.m_19_pack = table.concat(c, ", ")
+	end
 	local acts = {}
 	for k, v in M.acts do
 		table.insert(acts, string.format("%s %.0fs", k, v))
@@ -879,6 +897,32 @@ function Watch.city(R: any, o: any): any
 			table.insert(stops, list[math.ceil(#list / 2)])
 		end
 	end
+	-- (for a film: somebody who stands about where the next Gate opens, in the busiest place there is)
+	local filmSite = nil
+	if o.film then
+		local most = -1
+		for _, q in Map.sites do
+			local n = 0
+			for _, w in Map.waypoints do
+				local d = flat(q.pos - w).Magnitude
+				if d < 75 and Map.lineOpen(w, q.pos, 1) then
+					n += if d > 18 and d < 50 then 3 else 1
+				end
+			end
+			if n > most then
+				filmSite, most = q, n
+			end
+		end
+		local best, bw = filmSite.pos, math.huge
+		for _, w in Map.waypoints do
+			local d = math.abs(flat(w - filmSite.pos).Magnitude - 38)
+			if d < bw and Map.lineOpen(w, filmSite.pos, 1) then
+				best, bw = w, d
+			end
+		end
+		print(string.format("film at %.0f, %.0f: %d points of the streets about it", filmSite.pos.X, filmSite.pos.Z, most))
+		stops = { best }
+	end
 	local people = {}
 	local T = { t = 0, near = 0, walking = 0, doing = 0, stood = 0, wall = 0, stack = 0, frozen = 0, passes = 0, looked = 0, back = 0, legs = 0, rain = 0, rainOut = 0, night = 0, nightN = 0, day = 0, dayN = 0, states = {}, lines = 0, twice = 0, said = {} }
 	local dt = 0.5
@@ -889,17 +933,18 @@ function Watch.city(R: any, o: any): any
 	local heard = ear(R)
 	local words: { string } = {}
 	local at, at2 = stops[1], nil
+	root.CFrame = CF.new(at + V3.new(0, 3, 0))
 	local seconds = o.seconds or 600
 	local real0 = os.clock()
 	while spent < seconds do
 		local now = env.now()
 		local share = spent / seconds
 		-- (a whole day in that time, whatever it is)
-		local hour = (8 + share * 24) % 24
+		local hour = if filmSite then 12.5 else (8 + share * 24) % 24
 		if spent % 5 < dt then
 			City.setClock(hour)
 		end
-		local wet = share > 0.3 and share < 0.42
+		local wet = share > 0.3 and share < 0.42 and not filmSite
 		local want = if wet then "rain" else "clear"
 		if City.weather ~= want then
 			City.setWeather(want)
@@ -910,7 +955,7 @@ function Watch.city(R: any, o: any): any
 			root.CFrame = CF.new(at + V3.new(0, 3, 0))
 		end
 		-- (they walk from corner to corner for twenty seconds, then stand for fifteen)
-		if spent % 35 < 20 then
+		if spent % 35 < 20 and not filmSite then
 			local here = root.CFrame.Position
 			if not at2 or flat(at2 - here).Magnitude < 2 then
 				local near = {}
@@ -930,13 +975,17 @@ function Watch.city(R: any, o: any): any
 			end
 		end
 		-- a Gate in the street, at a fifth and at three quarters of it
-		if (not gate and share > 0.2) or (gate and gate.n == 1 and share > 0.72) then
+		if (not gate and share > (if filmSite then 0.7 else 0.2)) or (gate and gate.n == 1 and share > 0.72 and not filmSite) then
 			local site, bd = nil, math.huge
 			for _, q in Map.sites do
 				local d = flat(q.pos - root.CFrame.Position).Magnitude
 				if d > 24 and d < bd then
 					site, bd = q, d
 				end
+			end
+			if filmSite then
+				site, bd = filmSite, flat(filmSite.pos - root.CFrame.Position).Magnitude
+				root.CFrame = CF.lookAt(root.CFrame.Position, V3.new(filmSite.pos.X, root.CFrame.Position.Y, filmSite.pos.Z))
 			end
 			if site then
 				gate = { n = (gate and gate.n or 0) + 1, at = now, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd, close = gate and gate.close or 0, ran = gate and gate.ran or {} }
@@ -954,6 +1003,9 @@ function Watch.city(R: any, o: any): any
 			end
 		end
 		R.tick(dt, true)
+		if spent % 1 < dt and S.HunterLive.gates and S.HunterLive.gates.step then
+			S.HunterLive.gates.step() -- (GateAccess's own clock, once a second: the guilds' people at their doors)
+		end
 		spent += dt
 		now = env.now()
 		local here = root.CFrame.Position

@@ -98,7 +98,7 @@ function NpcRig.new(o: any?): any
 		Npcs.stepMonsters = function(onHit: any)
 			local t = clock()
 			local r = real(function(m: any, kind: string, victim: any, ...)
-				table.insert(R.hits, { t = env.now(), m = m, kind = kind, victim = victim })
+				table.insert(R.hits, { t = env.now(), m = m, kind = kind, victim = victim, dmg = (m.def.dmg or 0) * (tonumber((...)) or 1) })
 				return onHit(m, kind, victim, ...)
 			end)
 			R.spent.monsters = (R.spent.monsters or 0) + clock() - t
