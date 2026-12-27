@@ -499,7 +499,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local clear = parts[1].Transparency
 		T.stand(d, "wave", parts, life + 0.05, function(h, _dt, t)
 			local r, high = f(t)
-			local cam = workspace.CurrentCamera
+			local cam = (game:GetService("Workspace") :: any).CurrentCamera
 			local eye = if cam then cam.CFrame.Position else g + UP * 200
 			high = max(0.1, high)
 			local long = max(2.4, 2 * pi * r / n * 1.25)
