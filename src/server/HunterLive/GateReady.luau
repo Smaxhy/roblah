@@ -93,12 +93,13 @@ function GateReady.waiting(inst: any, room: any, now: number): boolean
 	if now - room.modelsFrom < most then
 		room.modelsNeed = room.modelsNeed or GateReady.kindsOf(inst, room)
 		for player, st in inst.players do
-			-- (only for what their device was told to make: who it never heard of, it can't answer for)
-			local asked = if st == "in" then player:GetAttribute("GateKinds") else nil
-			if type(asked) == "string" then
-				local mine = has[player]
+			-- (only for a device that says what it has, and only for what it was told to make: who it
+			-- never heard of, it can't answer for)
+			local mine = has[player]
+			local asked = if st == "in" and mine then player:GetAttribute("GateKinds") else nil
+			if mine and type(asked) == "string" then
 				for _, id in room.modelsNeed do
-					if not (mine and mine[id]) and string.find("," .. asked .. ",", "," .. id .. ",", 1, true) then
+					if not mine[id] and string.find("," .. asked .. ",", "," .. id .. ",", 1, true) then
 						missing = true
 						break
 					end

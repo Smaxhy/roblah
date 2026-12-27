@@ -274,10 +274,16 @@ do
 	GateReady.told(player, {})
 	player:SetAttribute("GateKinds", kindsIn(inst))
 	local t = waited(inst, 1, 60)
-	check(math.abs(t - GateReady.HOLD) < 0.1, string.format("a device that never says a word: %.1f s, then the fight starts", t), t)
+	check(math.abs(t - GateReady.HOLD) < 0.1, string.format("a device that gets none of them made: %.1f s, then the fight starts", t), t)
 	local b = waited(inst, 3, 60)
 	check(math.abs(b - GateReady.BOSS) < 0.1, string.format("and %.1f s at its boss's door", b), b)
 	check(waited(inst, 1, 60) < 0.1, "a hall that has begun is never held again")
+	local quiet: any = { UserId = 2, GetAttribute = function()
+		return kindsIn(inst)
+	end }
+	local alone = gate(5)
+	alone.players = { [quiet] = "in" }
+	check(waited(alone, 1, 60) < 0.1, "a device that never says a word isn't waited for")
 	player:SetAttribute("GateKinds", "nobody")
 	check(waited(gate(4), 1, 60) < 0.1, "and nobody waits for a model a device was never asked for")
 	GateReady.told(player, "goblin")
