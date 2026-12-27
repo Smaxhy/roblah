@@ -26,7 +26,7 @@ local function wrap(real)
 			if EVENTS[k] then
 				return signalStub
 			end
-			if k == "GetPropertyChangedSignal" then
+			if k == "GetPropertyChangedSignal" or k == "GetAttributeChangedSignal" then
 				return function()
 					return signalStub
 				end

@@ -72,7 +72,7 @@ local new = Kit.new
 
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
-local MANA = Theme.tint.blue
+local MANA = Theme.tint.mana
 local Z = 80
 local SEP = "  ·  "
 local TONE = { good = C.good, danger = C.crimsonHi, muted = C.faint, voice = C.accentHi }

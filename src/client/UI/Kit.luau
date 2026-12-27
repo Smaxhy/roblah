@@ -389,7 +389,7 @@ end
 -- (A UIGradient multiplies, so it can only darken: surfaces that want depth start a little
 -- lighter than the flat color they replace.)
 local DEPTH_PANEL = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 152, 162)) -- art: shading, multiplied with the colour under it
-local DEPTH_FLAT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 233, 238)) -- art: shading, multiplied with the colour under it
+local DEPTH_FLAT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 206, 226)) -- art: shading, multiplied with the colour under it
 local DEPTH_SOFT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(204, 204, 210)) -- art: shading, multiplied with the colour under it
 local PANEL_TOP = Color3.fromRGB(21, 24, 30) -- art: shading, multiplied with the colour under it
 
@@ -504,7 +504,7 @@ function Kit.panel(props, children, bracketColor: Color3?)
 	end
 	local frame = new("Frame", defaults, children)
 	if Theme.flags.graphite then
-		-- one graphite pane and one thin silver keyline
+		-- one navy pane, a little lighter at its top, and one thin light-blue keyline
 		Kit.corner(Theme.sizes.corner).Parent = frame
 		if lit then
 			Kit.stroke(C.strokeHi, 1, Kit.KEYLINE).Parent = frame
@@ -730,7 +730,7 @@ function Kit.button(opts)
 			local c = if btn:GetAttribute("Off") then btn.BackgroundColor3:Lerp(C.panel, 0.62) else btn.BackgroundColor3
 			for _, f in face:GetChildren() do
 				if f:GetAttribute("Face") then
-					f.BackgroundColor3 = c
+					(f :: any).BackgroundColor3 = c
 				end
 			end
 		end
@@ -2525,7 +2525,9 @@ function Kit.foot(page: any, color: Color3?, tall: number?): Frame?
 			fade:Destroy()
 		end)
 	end)
-	task.defer(more)
+	task.defer(function()
+		pcall(more) -- (a page drawn again in the same frame is gone by now)
+	end)
 	return fade
 end
 

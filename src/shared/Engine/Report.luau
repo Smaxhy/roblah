@@ -90,6 +90,12 @@ function Report.stakesOf(self: any, result: any, gain: any, loss: any, life: any
 			table.insert(list, i + (if weight then 1 else 0), chip)
 		end
 	end
+	-- (pack.family) what it does to the one it's about, in words
+	if type(r.fam) == "table" and self.pack.family then
+		for i, chip in self.pack.family.chips(life, r.fam) do
+			table.insert(list, i + (if weight then 1 else 0), chip)
+		end
+	end
 	if r.die then
 		table.insert(list, { key = "die", min = 0, max = 0 })
 	end

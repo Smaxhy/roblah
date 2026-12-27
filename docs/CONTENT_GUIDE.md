@@ -876,7 +876,11 @@ as the first.
 **A card that matters.** `special = "story" | "turn" | "family" | "loss" | "wonder" | "crown"`
 makes it another kind of card, lit from its edges: a beat of the main story, a choice that stays
 made, a day your family will talk of, a loss, something rare and good, a rank or a Monarch. Keep
-it for those: if every card glows, none does (about one card in twelve in a life).
+it for those: if every card glows, none does (about one card in twelve in a life). The cards that
+were there before the word are listed in `Games/BitLeveling/Matters.luau` (ids and patterns, a kind
+each; a card's own `special` wins), and a `rare = true` card is a `wonder` by itself. How it is drawn:
+`client/UI/SpecialCard.luau` (docs/GUI.md). `tests/special_lives_check [lives]` counts them in lived
+lives; `tests/special_card_check` looks at the card.
 
 **Ways in.** `City/Entrances.luau`: an expedition with an entrance gets a one-time card that
 finds it (`title`, `text`, `weight`, `when`, `go`, `later`, `leave` and their logs). A result

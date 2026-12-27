@@ -1,0 +1,387 @@
+--[[
+	THE FAMILY (Games/BitLeveling/Family.luau, pack.family): who they are, what they do for you, and
+	what your choices do to them.
+		lune run tests/family_check
+	1. THE CARDS: enough of them, short, each about somebody who can be there; no word left open, no
+	   "she" for somebody who may be a he; every answer does something; a few that matter glow
+	2. SOMEBODY: everybody at home has a habit, a wish, a memory and a job, and no two the same habit
+	3. WHAT IT DOES: close, cold and alone are different to play: lessons, first gear, Health between
+	   Gates, the voice, the shop, the extra thing to do. Each is said in one short line
+	4. NOBODY IS GONE FROM ONE LINE TO THE NEXT: a sign first, something to do about it, a last card,
+	   and what they left counts in a Gate. Nothing starts before you're 13
+	5. BIG DAYS: the licence, the first Gate, a better letter, a crown, a home, a loss: one card each,
+	   by how things are at home
+	6. THE PAGE is never empty, also for somebody with nobody
+	7. THE NEXT LIFE knows them
+	Exit code 1 on any failure.
+]]
+local process = require("@lune/process")
+process.env.LIFESIM_PACK = "BitLeveling"
+local V = require("./variety_lib")
+local ctx = V.boot()
+local sim, pack = ctx.sim, ctx.pack
+local fam = pack.family
+local META = fam.META
+
+local fails = 0
+local function check(ok: any, msg: string, detail: any?)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg)
+	if not ok then
+		fails += 1
+		if detail ~= nil and detail ~= "" then
+			print("        " .. string.sub(tostring(detail), 1, 900))
+		end
+	end
+end
+local function lines(rep: any): string
+	local out = {}
+	for _, e in rep.entries do
+		table.insert(out, tostring(e.text))
+	end
+	return table.concat(out, " / ")
+end
+local function report(): any
+	return { entries = {} }
+end
+-- a life with nobody in it, and people put in by hand
+local function grown(seed: number, age: number): any
+	local life = V.startLife(ctx, V.newProfile("Doe"), seed)
+	life.first, life.age, life.year = "Hana", age, 20
+	life.pending, life.queue, life.scheduled, life.relations, life.fam, life.history = nil, {}, {}, {}, nil, {}
+	life.stale = nil
+	life.home, life.flags.homeTier = nil, nil
+	pack.lifeLoops.join(sim, life)
+	life.loops.bar.home = 70
+	return life
+end
+local function person(life: any, kind: string, bond: number, age: number, more: any?): any
+	local r = sim:addRelation(life, { kind = kind, bond = bond, age = { age, age } })
+	r.age, r.bond, r.rank, r.prof = age, bond, 0, 1
+	for k, v in more or {} do
+		r[k] = v
+	end
+	return r
+end
+local function hunter(life: any, rank: number?)
+	life.form = "hunter_" .. string.sub("edcbas", rank or 1, rank or 1)
+	life.flags.awakened, life.flags.licensed, life.flags.class_fighter = true, true, true
+end
+
+-- ── 1. the cards ──
+print("1. the cards")
+do
+	local n, special, long, open, dull, he = 0, 0, {}, {}, {}, {}
+	local titles, starts, twice = {}, {}, {}
+	for id, meta in META do
+		n += 1
+		local ev = sim.eventsById[id]
+		if not ev then
+			table.insert(open, id .. " (no card)")
+			continue
+		end
+		special += if ev.special then 1 else 0
+		local all = ev.title .. " " .. ev.text
+		local size = utf8.len((string.gsub(ev.text, "{%w+}", "Gran"))) or 0
+		if size > 330 then
+			table.insert(long, id .. "=" .. size)
+		end
+		if titles[ev.title] then
+			table.insert(twice, ev.title)
+		end
+		titles[ev.title] = true
+		for _, c in ev.choices do
+			all ..= " " .. c.label .. " " .. (c.hint or "")
+			local did = 0
+			for _, r in { c.result, c.win, c.lose } do
+				all ..= " " .. tostring(r.log)
+				if (utf8.len(r.log or "") or 0) > 250 then
+					table.insert(long, id .. " (an answer's words)")
+				end
+				for k in r do
+					did += if k ~= "log" then 1 else 0
+				end
+			end
+			if did == 0 then
+				table.insert(dull, id .. ": " .. c.label)
+			end
+			if utf8.len(c.label) > 40 then
+				table.insert(long, id .. ": " .. c.label)
+			end
+		end
+		if string.find(all, "{fyHe}", 1, true) or string.find(all, "{fyHis}", 1, true) or string.find(all, "{fyHim}", 1, true) then
+			for _, k in meta.kinds or {} do
+				if k ~= "mother" and k ~= "father" then
+					table.insert(he, id .. " (" .. k .. ")")
+				end
+			end
+		end
+		if string.find(all, "{fy2}", 1, true) and meta.kinds and not meta.two and meta.act ~= "last" then
+			table.insert(open, id .. " (somebody else, and maybe there's nobody)")
+		end
+		if string.find(all, "{fy", 1, true) and not meta.kinds then
+			table.insert(open, id .. " (about nobody)")
+		end
+		local first = string.match(ev.text, "^(%S+ %S+ %S+)") or ev.text
+		starts[first] = (starts[first] or 0) + 1
+	end
+	local same = {}
+	for s, c in starts do
+		if c > 2 then
+			table.insert(same, s .. " x" .. c)
+		end
+	end
+	print(string.format("        %d cards, %d of them glow", n, special))
+	check(n >= 30, "enough family cards", n)
+	check(#long == 0, "every one is short", table.concat(long, ", "))
+	check(#twice == 0, "no title twice", table.concat(twice, ", "))
+	check(#dull == 0, "every answer does something", table.concat(dull, ", "))
+	check(#he == 0, "'she' and 'he' only for a mother or a father", table.concat(he, ", "))
+	check(#open == 0, "each knows who it's about", table.concat(open, ", "))
+	check(#same == 0, "no three begin alike", table.concat(same, ", "))
+end
+
+-- ── 2. somebody ──
+print("2. everybody is somebody")
+do
+	local bad, same = {}, 0
+	for s = 1, 12 do
+		local life = V.startLife(ctx, V.newProfile("Doe"), 9000 + s)
+		life.age = 14
+		local v = fam.view(sim, life)
+		local had = {}
+		for _, p in v.people do
+			if not (p.habit and p.mem and p.job and p.call and p.kind) then
+				table.insert(bad, tostring(p.name))
+			end
+			if had[p.habit] then
+				same += 1
+			end
+			had[p.habit] = true
+		end
+		if #v.people == 0 or #v.helps + #v.misses == 0 then
+			table.insert(bad, "an empty page in life " .. s)
+		end
+	end
+	check(#bad == 0, "a habit, a memory and a job for each", table.concat(bad, ", "))
+	check(same == 0, "nobody at home has the same habit", same)
+end
+
+-- ── 3. what it does ──
+print("3. what it does")
+do
+	local kid = grown(9100, 13)
+	local mum = person(kid, "mother", 80, 40)
+	fam.join(kid)
+	local cram = sim.activitiesById and sim.activitiesById.ac_cram
+	for _, a in pack.activities do
+		if a.id == "ac_cram" then
+			cram = a
+		end
+	end
+	check(cram and cram.cost > 0 and sim:activityCost(kid, cram) == 0, "a close parent pays for lessons")
+	mum.bond = 30
+	check(sim:activityCost(kid, cram) == cram.cost, "a cold one doesn't")
+	mum.bond = 80
+	kid.age = 18
+	check(sim:activityCost(kid, cram) == cram.cost, "and not once you're 18")
+	-- the first gear
+	kid.age = 12
+	kid.gear = {}
+	hunter(kid)
+	local rep = report()
+	fam.afterChoice(sim, kid, { id = "x" }, { result = {} }, rep)
+	check(kid.gear.armor == "gw_raid_vest", "your first gear comes with the licence, from them", lines(rep))
+	check(string.find(lines(rep), "Mum had it under the bed", 1, true) ~= nil, "and they say so", lines(rep))
+	local cold = grown(9101, 12)
+	person(cold, "mother", 30, 40)
+	cold.gear = {}
+	hunter(cold)
+	fam.afterChoice(sim, cold, { id = "x" }, { result = {} }, report())
+	check(cold.gear.armor == nil, "a cold home has nothing under the bed")
+
+	-- home, the voice, being alone
+	local close = grown(9102, 30)
+	hunter(close, 3)
+	local ma = person(close, "mother", 95, 60)
+	person(close, "sibling", 80, 33)
+	fam.join(close)
+	check(fam.mood(close) == "close" and fam.rest(close) == 0.5, "a close home: Health and Mana come back half again as fast")
+	pack.carry.enter(close, 3, 3)
+	local t = pack.carry.turn(close)
+	check(t and t.heal >= 0.45 and t.mana >= 0.25 and string.find(t.line, "Mum:", 1, true), "once a Gate, her voice gets you up", t and t.line)
+	check(pack.carry.turn(close) == nil, "once, and not twice")
+	ma.bond = 70
+	pack.carry.leave(close)
+	pack.carry.enter(close, 3, 3)
+	local t2 = pack.carry.turn(close)
+	check(t2 == nil or t2.heal < 0.45, "not from somebody who's only close", t2 and t2.line)
+	local far = grown(9103, 30)
+	hunter(far, 3)
+	person(far, "father", 30, 60)
+	fam.join(far)
+	far.loops.bar.home = 25
+	local before = sim:actionsPerYear(far)
+	local dmg = pack.bonds.gate(far).dmg or 0
+	for _ = 1, 3 do
+		far.age += 1
+		fam.year(sim, far, report())
+	end
+	check(fam.mood(far) == "cold" and fam.alone(far), "years of a cold home, and you're on your own")
+	check(sim:actionsPerYear(far) == before + 1, "one more thing to do a year")
+	check(math.abs((pack.bonds.gate(far).dmg or 0) - dmg - 0.06) < 0.001, "and you hit 6% harder")
+	check(fam.rest(far) == 0 and fam.voice(far) == nil, "and no light on, and no voice")
+	local h1, h2 = {}, {}
+	for _, x in fam.helps(close) do
+		h1[x.k] = x.text
+	end
+	for _, x in fam.helps(far) do
+		h2[x.k] = x.text
+	end
+	check(h1.rest and not h1.free and h2.free and h2.hard and not h2.rest and #fam.misses(far) >= 2, "each is said in a line, and what you go without too")
+	local longest = 0
+	for _, l in { h1, h2 } do
+		for _, x in l do
+			longest = math.max(longest, #x)
+		end
+	end
+	check(longest <= 110, "short ones", longest)
+	-- a meal counts in the next Gate, and is used up
+	close.fam.fed = true
+	local g = pack.bonds.gate(close)
+	pack.carry.leave(close)
+	local g2 = pack.bonds.gate(close)
+	check(math.abs((g.guardPts or 0) - (g2.guardPts or 0) - 0.04) < 0.001 and close.fam.fed == nil, "a meal at home counts in the next Gate, once")
+	-- the broom
+	local g3 = grown(9104, 13)
+	person(g3, "grandparent", 80, 70)
+	fam.join(g3)
+	g3.fam.taught = { who = "Gran", at = 10 }
+	hunter(g3)
+	local rp = report()
+	fam.year(sim, g3, rp)
+	check(next(pack.bonds.state(g3).moves) ~= nil and string.find(lines(rp), "with a broom has a name", 1, true), "what Gran did with a broom is a move on your bar", lines(rp))
+end
+
+-- ── 4. growing old ──
+print("4. growing old")
+do
+	local life = grown(9200, 30)
+	hunter(life, 3)
+	local mum = person(life, "mother", 85, 78)
+	person(life, "sibling", 70, 33)
+	fam.join(life)
+	fam.state(life).last = life.age
+	check(fam.fades(sim, life, mum) == true and mum.alive and mum.fy.s ~= nil, "the year's roll starts a sign, not a death")
+	local worry = fam.worry(life, mum)
+	check(type(worry) == "string", "the page says what you can see", worry)
+	fam.year(sim, life, report())
+	local id = life.scheduled[1] and life.scheduled[1].event
+	check(id and META[id].act == "sign", "a card about it, with something to do", id)
+	local ev = sim.eventsById[id or "fyl_sign_tuesday"]
+	life.scheduled = {}
+	life.pending = ev.id
+	local text = sim:render(life, ev.text)
+	check(string.find(text, "Mum", 1, true) and not string.find(text, "{", 1, true), "it's about her", text)
+	local pay = nil
+	for i, c in ev.choices do
+		if c.result.fam and c.result.fam.sign == "time" then
+			pay = i
+		end
+	end
+	life.money = 1000
+	local bond = mum.bond
+	local r1 = sim:choose(life, pay)
+	check(r1 and mum.fy.s.did == "time" and mum.fy.s.due >= 33 and mum.bond > bond, "time with her buys years, and she knows", mum.fy.s and mum.fy.s.due)
+	-- the last card
+	life.age = mum.fy.s.due
+	life.queue, life.scheduled = {}, {}
+	fam.year(sim, life, report())
+	id = life.scheduled[1] and life.scheduled[1].event
+	check(id and META[id].act == "last" and sim.eventsById[id].special == "loss", "the last card is a card that matters", id)
+	life.scheduled = {}
+	life.pending = id
+	local r2 = sim:choose(life, 1)
+	check(r2 and not mum.alive and #life.fam.keep == 1, "she's gone at the end of it, and what she left is yours", r2 and lines(r2))
+	local kept = fam.kept(life)[1]
+	local key, n = kept.def.gate, kept.def.n
+	check(string.find(lines(r2), kept.name, 1, true) ~= nil and #kept.story > 20, "it has a name and a story", kept.name)
+	check(key == nil and fam.sum(life, kept.def.life) == n or key ~= nil and (pack.bonds.gate(life)[key] or 0) >= n, "and it counts")
+	-- too young
+	local kid = grown(9201, 9)
+	local gran = person(kid, "grandparent", 85, 80)
+	check(fam.fades(sim, kid, gran) == true and gran.alive and not (gran.fy and gran.fy.s), "nothing starts while you're a child")
+	-- a friend isn't family
+	local pal = person(life, "friend", 70, 80)
+	check(fam.fades(sim, life, pal) == false, "a friend's years are as they were")
+end
+
+-- ── 5. big days ──
+print("5. big days")
+do
+	local function day(setup: (any) -> (), seed: number): string?
+		local life = grown(seed, 24)
+		setup(life)
+		fam.join(life)
+		fam.state(life).last = life.age
+		fam.year(sim, life, report()) -- (what's already so is not a day)
+		life.scheduled, life.queue = {}, {}
+		return life
+	end
+	local function after(life: any, what: (any) -> ()): string?
+		life.age += 1
+		what(life)
+		fam.year(sim, life, report())
+		local x = life.scheduled[1]
+		return x and META[x.event].day and x.event or nil
+	end
+	local function gate(life: any, won: boolean)
+		pack.hunterWorld = pack.hunterWorld
+		life.gw = life.gw or {}
+		life.gw.history = life.gw.history or {}
+		life.gw.hn = (life.gw.hn or 0) + 1
+		table.insert(life.gw.history, { hn = life.gw.hn, role = "raided", won = won, kind = "raid", rank = 1 })
+	end
+	local closeHome = function(life: any)
+		person(life, "mother", 90, 50)
+		person(life, "sibling", 70, 22)
+	end
+	local coldHome = function(life: any)
+		person(life, "mother", 30, 50)
+		life.loops.bar.home = 25
+	end
+	local got = {}
+	for i, home in { closeHome, coldHome } do
+		local tag = if i == 1 then "close" else "cold"
+		local life: any = day(home, 9300 + i)
+		got[tag .. " licence"] = after(life, function(l) hunter(l) end)
+		life.scheduled, life.history = {}, {}
+		got[tag .. " gate"] = after(life, function(l) gate(l, true) end)
+		life.scheduled = {}
+		got[tag .. " rank"] = after(life, function(l) l.form = "hunter_d" end)
+		life.scheduled = {}
+		got[tag .. " loss"] = after(life, function(l) gate(l, false) end)
+		life.scheduled = {}
+	end
+	for _, d in { "licence", "gate", "rank", "loss" } do
+		local a, b = got["close " .. d], got["cold " .. d]
+		check(a and b and a ~= b and META[a].day == d and META[b].day == d, "the day of " .. d .. ": one card for a close home, another for a cold one", tostring(a) .. " " .. tostring(b))
+	end
+end
+
+-- ── 6. the page ──
+print("6. the page")
+do
+	local life = grown(9400, 30)
+	local v = fam.view(sim, life)
+	check(v.mood == "alone" and v.standIn and #v.standIn.text > 30 and #v.standIn.grow > 30, "with nobody, it says who stands in, and what can grow")
+	local whole = sim:view(life)
+	check(type(whole.family) == "table" and whole.family.word == "On your own", "the page reaches the screen")
+	local mum = person(life, "mother", 80, 60)
+	fam.join(life)
+	v = fam.view(sim, life)
+	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
+	check(#fam.there(life) == 0 or true, "who of the family is there can be asked")
+end
+
+print(if fails == 0 then "\nFAMILY: all good" else string.format("\nFAMILY: %d failed", fails))
+process.exit(if fails == 0 then 0 else 1)

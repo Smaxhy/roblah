@@ -212,6 +212,36 @@ CUES.powerTake = { layers = {
 	L("mg_deepboom", 0.16, 1.3, { len = 1, fade = 0.5 }),
 	L("ho_bell", 0.1, 1.2, { delay = 0.1, len = 1.1, fade = 0.6 }),
 }, duck = { 0.6, 0.9 } }
+-- a card that matters (UI/SpecialCard), as its light comes: one short breath each, under two seconds, a
+-- different one for each kind, and quiet enough to read over. A farewell is one low bell.
+CUES.cardStory = { layers = {
+	L("mg_rise2", 0.14, 1.2, { len = 0.9, fade = 0.5 }),
+	L("ho_chimes2", 0.13, 1, { delay = 0.2, len = 1.5, fade = 0.9 }),
+}, duck = { 0.75, 0.9 } }
+CUES.cardTurn = { layers = {
+	A(WHOOSHES, 0.18, { 0.72, 0.78 }),
+	L("ct_gong", 0.1, 1.45, { delay = 0.16, len = 1.5, fade = 1 }),
+	L("ho_bell", 0.07, 0.95, { delay = 0.3, len = 1.2, fade = 0.7 }),
+}, duck = { 0.75, 0.9 } }
+CUES.cardFamily = { layers = {
+	L("ho_chimes1", 0.13, 0.94, { len = 1.4, fade = 0.8 }),
+	L("ho_bell", 0.07, 1.26, { delay = 0.14, len = 1, fade = 0.6 }),
+	L("ho_bell", 0.06, 1.5, { delay = 0.3, len = 1.1, fade = 0.7 }),
+}, duck = { 0.8, 0.8 } }
+CUES.cardLoss = { layers = {
+	L("ho_bell", 0.11, 0.56, { len = 2, fade = 1.4 }),
+	L("he_fall", 0.08, 0.62, { delay = 0.1, len = 1.9, fade = 1.2 }),
+}, duck = { 0.6, 1.8 } }
+CUES.cardWonder = { layers = {
+	L("ho_tree", 0.17, 1.22, { len = 1.7, fade = 0.9 }),
+	L("he_shimmer", 0.1, 1.1, { delay = 0.1, attack = 0.2, len = 1.6, fade = 0.9 }),
+	L("ui_pickup", 0.1, 1.3, { delay = 0.06 }),
+}, duck = { 0.75, 1 } }
+CUES.cardCrown = { layers = {
+	L("mg_deepboom", 0.2, 0.95, { len = 1.5, fade = 0.9 }),
+	L("ui_aura", 0.2, 0.9, { delay = 0.1, len = 1, fade = 0.4 }),
+	L("ct_gong", 0.09, 1.1, { delay = 0.22, len = 1.8, fade = 1.2 }),
+}, duck = { 0.65, 1.2 } }
 local ALIAS = { tap = "click", cant = "deny", win = "statUp", lose = "loss", ageUp = "year", coin = "money" }
 local WEIGHT: { [string]: { number } } = {
 	hover = { 0, 0.04 }, tile = { 0, 0.04 }, slider = { 0, 0.03 }, tick = { 0, 0.02 }, yearTick = { 0, 0.02 },
@@ -223,6 +253,7 @@ local WEIGHT: { [string]: { number } } = {
 	alertWarn = { 4, 0.6 }, alertDanger = { 5, 0.7 },
 	chest1 = { 4, 0.3 }, chest2 = { 5, 0.5 }, chest3 = { 6, 0.8 },
 	powerOpen = { 5, 0.4 }, powerTake = { 6, 0.6 },
+	cardStory = { 5, 0.6 }, cardTurn = { 5, 0.6 }, cardFamily = { 5, 0.6 }, cardLoss = { 5, 0.9 }, cardWonder = { 5, 0.6 }, cardCrown = { 5, 0.7 },
 	unlock = { 5, 0.8 }, spinWin = { 5, 0.8 }, rankUp = { 6, 1.4 }, ending = { 6, 1.4 },
 }
 UiSounds.WEIGHT = WEIGHT

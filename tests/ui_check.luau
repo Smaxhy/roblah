@@ -8,7 +8,7 @@
 	guide, a prompt, a celebration, the death scene and the record), and checks each one:
 
 	  - it opened without a UI error
-	  - BitLeveling is in the Hunter style (Theme.style "hunter": navy panels, mana-blue accent,
+	  - BitLeveling is in the Hunter style (Theme.style "hunter": navy panels, one blue accent,
 	    Gotham display type), and its pieces are there: Gate badges with the reading's rank on
 	    incident cards, warning tape on breaks and Red Gates, ALLY on the party in a boss fight,
 	    the boss's segmented Health bar and telegraph, the life's FATE (name, rarity, canon or
@@ -845,17 +845,22 @@ local function lookChecks(h)
 	local Kit = h.ui("Kit")
 	if HUNTER then
 		check(Theme.style == "hunter", "BitLeveling wears the Hunter style")
-		-- (docs/GUI.md: graphite, silver keylines, and one accent, your class's)
-		check(Theme.flags.graphite and Theme.flags.darkCards and not Theme.flags.glow, "graphite panels and dark cards, no glow")
-		local p = Theme.colors.panel
-		check(math.max(p.R, p.G, p.B) - math.min(p.R, p.G, p.B) < 0.04 and p.B < 0.2, "a panel is graphite, not navy")
-		local was = Theme.classId
-		Theme.setClass("mage")
-		check(Theme.colors.accent == Theme.classes.mage.color, "a Mage's interface wears the Mage's colour")
-		Theme.setClass(nil)
-		local a = Theme.colors.accent
-		check(math.max(a.R, a.G, a.B) - math.min(a.R, a.G, a.B) < 0.12 and a.G > 0.7, "with no class the accent is silver")
+		-- (docs/GUI.md: navy, light-blue keylines, and one accent, blue for everybody. The owner:
+		-- "make the main gui color blue")
+		check(Theme.flags.graphite and Theme.flags.darkCards and not Theme.flags.glow, "plain keylined panels and dark cards, no glow")
+		local function blue(c: any): boolean
+			return c.B > c.G and c.G > c.R and c.B - c.R > 0.1
+		end
+		for _, key in { "panel", "panelHi", "stroke", "strokeHi", "accent", "accentLo" } do
+			check(blue(Theme.colors[key]), key .. " is blue")
+		end
+		local was, accent = Theme.classId, Theme.colors.accent
+		for id in Theme.classes do
+			Theme.setClass(id)
+			check(Theme.colors.accent == accent and Theme.classId == id, "the interface stays blue for the " .. id)
+		end
 		Theme.setClass(was)
+		check(Theme.tint.mana ~= Theme.colors.accent and Theme.tint.mana.G > accent.G + 0.2, "mana is not the buttons' blue")
 		check(Theme.rankColor("S") ~= Theme.rankColor("A") and Theme.rankColor("E") ~= Theme.rankColor("D"), "every rank has its own color")
 		-- (one family of corners, and the main button filled with the accent)
 		check(Theme.sizes.corner >= 2, "cards have a corner (sharp in the system-window look)")
