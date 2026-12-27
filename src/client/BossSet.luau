@@ -1013,7 +1013,10 @@ function Stage:statue(at: Vector3, color: Color3, material: any): any
 		local same = #own == #mine
 		for i, d in mine do
 			if d:IsA("BasePart") then
-				if same and own[i]:IsA("BasePart") and own[i].LocalTransparencyModifier > 0.9 then
+				local okL, hidden = pcall(function()
+					return same and own[i].LocalTransparencyModifier > 0.9
+				end)
+				if okL and hidden then
 					d.Transparency = 1 -- (hidden on this screen under its mesh, client/KitDresser: here too)
 				end
 				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
