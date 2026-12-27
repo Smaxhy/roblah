@@ -66,6 +66,14 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 		end
 	end
 	check(roles == 0 and burnt[1] and burnt[1]:FindFirstChild("Column") ~= nil, "each has a model of its own, and the burnt ground still smokes")
+	-- (the smoke in the air is the client's: it has to know where)
+	local columns = 0
+	for _, g in (a.wreck and a.wreck.groups) or {} do
+		for _, p in g.parts do
+			columns += if p:FindFirstChild("Column") then 1 else 0
+		end
+	end
+	check(columns == 1 and d:GetAttribute("StreetsAt") == a.at, "a tall column stands over the wreckage, and every screen is told where the smoke is")
 	check(Map.shutterCount() > 0, "the shops round it are shut: " .. Map.shutterCount())
 	check(#a.patrol >= 2 and #a.patrol <= 4, #a.patrol .. " of a guild's people walk there")
 	local one = a.patrol[1]
@@ -150,7 +158,7 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 			clear()
 		end
 		t.wait(6)
-		check(O.level("harbor") == 0 and #parts("Barrier") == 0 and d:GetAttribute("Streets") == 0, "five cleared, and the barriers are gone")
+		check(O.level("harbor") == 0 and #parts("Barrier") == 0 and d:GetAttribute("Streets") == 0 and d:GetAttribute("StreetsAt") == nil, "five cleared, and the barriers and the smoke are gone")
 		local crew, less, all = 0, false, w and w.parts or 0
 		for _ = 1, 60 do
 			t.wait(5)

@@ -24,8 +24,9 @@
 		O.gateEnd(inst, outcome)     a walked Gate ended (init's hooks)
 		O.step(now)                  once a second
 		CityOrder.home(place) -> id  where in this city a life's Gate was
-	Clients read it from ReplicatedStorage.BitLevelingCity.Districts.<id>: Streets (0, 1, 2) and
-	StreetsLine, the words under its name when you walk in (client/CityHud). No window, nothing to press.
+	Clients read it from ReplicatedStorage.BitLevelingCity.Districts.<id>: Streets (0, 1, 2), StreetsLine,
+	the words under its name when you walk in (client/CityHud), and StreetsAt, the place: in chaos there
+	is smoke in the air round it (client/WorldLight). No window, nothing to press.
 ]]
 local CityOrder = {
 	BREAK = { 36, 40, 46, 52, 68, 84 }, -- how much a break shakes its street, by rank (uneasy from 25, chaos from 60)
@@ -43,6 +44,7 @@ local CityOrder = {
 	FAR = 700, -- nobody this near, and it's put away again
 	UNSEEN = 240, -- somebody of a patrol, or a citizen who makes room for them, only comes and goes this far from everybody
 	REACH = 95, -- how far from the place a patrol walks
+	CROWD = 8, -- with this many players round it already, two of a guild are enough (and a phone draws less)
 	LINES = {
 		"Uneasy since {gate} broke. Every Gate cleared here helps.",
 		"In chaos since {gate} broke. Every Gate cleared here helps.",
@@ -191,6 +193,22 @@ function CityOrder.install(L: any): any
 			piece(a, "traffic_cone", { Name = "Cone", Size = Vector3.new(1.1, 1.7, 1.1), CFrame = face * CFrame.new(i * 6.7, 0.85, 0), Color = ORANGE, Material = Enum.Material.SmoothPlastic })
 		end
 	end
+	-- smoke off burnt ground: a thin column beside the kerb, a big one off the wreckage that's seen over the
+	-- roofs from streets away; slow and grey, gone at the top
+	local function column(mark: BasePart, big: boolean)
+		pcall(function()
+			local e = Instance.new("ParticleEmitter")
+			e.Name = "Column"
+			e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			e.Rate, e.Lifetime, e.Speed = if big then 5 else 4, if big then NumberRange.new(10, 14) else NumberRange.new(7, 10), if big then NumberRange.new(8, 11) else NumberRange.new(6, 9)
+			e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Right, Vector2.new(7, 7) -- (the mark lies on its side: right is up)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, if big then 5 else 2.5), NumberSequenceKeypoint.new(1, if big then 27 else 15) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.12, if big then 0.5 else 0.62), NumberSequenceKeypoint.new(1, 1) })
+			e.Color = ColorSequence.new(Color3.fromRGB(74, 74, 80))
+			e.RotSpeed, e.Rotation = NumberRange.new(-12, 12), NumberRange.new(0, 360)
+			e.Parent = mark
+		end)
+	end
 	local function burnt(a: any, k: any)
 		local d = rng:NextNumber(6.5, 8.5)
 		local mark = piece(a, "scorch_mark", { Name = "Scorch", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, d, d * 0.85), CFrame = CFrame.new(k.at + k.road * 2.4 + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(90)), Color = Color3.fromRGB(28, 24, 22), Material = Enum.Material.Slate, Transparency = 0.1 })
@@ -198,19 +216,7 @@ function CityOrder.install(L: any): any
 			local s = Vector3.new(rng:NextNumber(1.2, 2.2), rng:NextNumber(0.7, 1.3), rng:NextNumber(1.1, 2))
 			piece(a, "rubble_chunk", { Name = "Rubble", Size = s, CFrame = CFrame.new(k.at + k.along * ((i - 2) * 2.4) + k.road * rng:NextNumber(0, 1.6) + Vector3.new(0, s.Y * 0.35, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi), rng:NextNumber(-0.4, 0.4)), Color = Color3.fromRGB(96, 94, 90), Material = Enum.Material.Slate, CastShadow = true })
 		end
-		pcall(function()
-			-- (a column you see over the roofs: thin, slow and grey, gone at the top)
-			local e = Instance.new("ParticleEmitter")
-			e.Name = "Column"
-			e.Texture = "rbxasset://textures/particles/smoke_main.dds"
-			e.Rate, e.Lifetime, e.Speed = 4, NumberRange.new(7, 10), NumberRange.new(6, 9)
-			e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Right, Vector2.new(7, 7) -- (the mark lies on its side: right is up)
-			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 15) })
-			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.62), NumberSequenceKeypoint.new(1, 1) })
-			e.Color = ColorSequence.new(Color3.fromRGB(74, 74, 80))
-			e.RotSpeed, e.Rotation = NumberRange.new(-12, 12), NumberRange.new(0, 360)
-			e.Parent = mark
-		end)
+		column(mark, false)
 	end
 
 	-- ── the patrol: two or four of one guild's own people ──
@@ -310,6 +316,12 @@ function CityOrder.install(L: any): any
 		a.wreck = E.wreck({ id = "streets:" .. a.id, ground = a.at, pos = a.at })
 		if a.wreck then
 			Npcs.addDanger("streets:" .. a.id, a.at, CityOrder.RING)
+			for _, g in a.wreck.groups do
+				if g.kind == "scorch" and g.parts[1] then
+					column(g.parts[1], true)
+					break
+				end
+			end
 		end
 	end
 	local function dress(a: any)
@@ -372,6 +384,7 @@ function CityOrder.install(L: any): any
 			if d then
 				local lines = CityOrder.LINES
 				d:SetAttribute("StreetsLine", if a.level == 0 then nil elseif a.why then (string.gsub(lines[a.level], "{gate}", a.why)) else lines.plain[a.level])
+				d:SetAttribute("StreetsAt", if a.level == 0 then nil else a.at)
 				d:SetAttribute("Streets", a.level)
 			end
 		end)
@@ -500,6 +513,14 @@ function CityOrder.install(L: any): any
 		end
 	end
 
+	local function wanted(a: any, list: { Vector3 }): number
+		local here = 0
+		for _, at in list do
+			here += if flat(at, a.at) < 150 then 1 else 0
+		end
+		return math.min(CityOrder.LOOK[a.level].patrol, if here >= CityOrder.CROWD then 2 else 99)
+	end
+
 	local last, nextLives = nil, 0
 	local shut: { [any]: boolean } = {}
 	function O.step(now: number)
@@ -529,7 +550,7 @@ function CityOrder.install(L: any): any
 						table.remove(a.patrol, i)
 					end
 				end
-				if not came and #a.patrol < CityOrder.LOOK[a.level].patrol then
+				if not came and #a.patrol < wanted(a, list) then
 					came = patrol(a, list)
 				end
 			elseif a.made and (a.level == 0 or d > CityOrder.FAR) then

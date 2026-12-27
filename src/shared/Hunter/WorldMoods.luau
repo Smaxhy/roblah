@@ -8,6 +8,7 @@
 		WorldMoods.place(id, lean)                         give a place (an island, a far city) its own light
 		WorldMoods.stage(id, stage, change)                and a stage of an event there: "storm", "siege"...
 		WorldMoods.outdoor(where, hour, weather, stage?) -> mood   where: "city", "jeju", "saltwind", or a rail city's id
+		WorldMoods.smoke(mood, k) -> mood                  a street in chaos, k 0..1 (server/HunterLive/CityOrder)
 		WorldMoods.interior(kind?) -> mood                 homes, halls, the sparring hall
 		WorldMoods.dungeon(theme, accent?) -> mood         accent: the place's own lamp colour
 		WorldMoods.floorLight(mood, albedo, lamps) -> number   how bright a floor comes out (0..1, on the screen)
@@ -188,6 +189,24 @@ function WorldMoods.outdoor(where: string?, hour: number, weather: string?, stag
 		m.exposure += w.exposure
 	end
 	m.fogStart, m.fogEnd = 400, 3200
+	return m
+end
+
+-- smoke over the roofs, at any hour: the air closer and greyer, the colours a little tired. The ground
+-- keeps its light.
+function WorldMoods.smoke(m: any, k: number): any
+	if k <= 0 then
+		return m
+	end
+	local c = m.air.color
+	local y = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	m.air.color = c:Lerp(Color3.new(y * 0.9, y * 0.86, y * 0.82), 0.8 * k)
+	-- (a thick morning fog is as close as the air may get)
+	m.air.density = math.max(m.air.density, math.min(0.54, m.air.density + 0.06 * k))
+	m.air.haze += 1.4 * k
+	m.air.glare *= 1 - 0.7 * k
+	m.grade.saturation -= 0.09 * k
+	m.brightness *= 1 - 0.12 * k
 	return m
 end
 
