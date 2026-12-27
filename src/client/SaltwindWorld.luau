@@ -11,6 +11,8 @@
 		                           d.crack = { x, y, z }     glass gives way
 		                           d.gate = { x, y, z }      the sea gate runs down its chain
 		                           d.surge = { left, rise }  the sea is coming back: you hear it first
+		                           d.wings = { warn, at }    she is about to beat her wings: the shelters light up
+		                           d.gust = { x, z, safe }   the wind is here: (x, z) is the way it goes
 	It starts with the first of these, costs nothing off the island, and stops when the island is gone.
 	Rain and light are this client's own; no part of it lies in anybody's way.
 ]]
@@ -83,6 +85,16 @@ function World.stop()
 	end
 	for _, c in was.carried do
 		c.over = true
+	end
+	if was.push then
+		pcall(function()
+			was.push.lv:Destroy()
+		end)
+	end
+	for _, m in was.lee and was.lee.marks or {} do
+		if m.Parent then
+			m.Transparency = 0.86
+		end
 	end
 	pcall(function()
 		was.folder:Destroy()
@@ -271,6 +283,164 @@ local function stepBell(t: number)
 	end
 end
 
+-- ── the wind out of the mountain ──
+-- she is about to beat her wings: a hum that climbs, and what shelters lights up with a word over it
+local function shelters(d: any)
+	local model = g.root and g.root:FindFirstChild("Wings")
+	local root = me()
+	local warn = math.clamp(tonumber(d.warn) or 2.6, 0.5, 6)
+	g.lee = { t0 = os.clock(), warn = warn, marks = {}, signs = {} }
+	local Theme = nil
+	pcall(function()
+		Theme = require((script.Parent :: any).UI.Theme)
+	end)
+	for _, m in model and model:GetChildren() or {} do
+		if m.Name == "LeeMark" then
+			table.insert(g.lee.marks, m)
+			if root and (m.CFrame.Position - root.CFrame.Position).Magnitude < 130 then
+				local bb = Instance.new("BillboardGui")
+				bb.Name, bb.Size, bb.AlwaysOnTop, bb.LightInfluence, bb.MaxDistance = "LeeSign", UDim2.fromOffset(120, 40), true, 0, 140
+				bb.StudsOffsetWorldSpace = V(0, 7, 0)
+				bb.Adornee = m
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency, l.Size, l.Text = 1, UDim2.fromScale(1, 1), "GET BEHIND"
+				if Theme then
+					l.TextColor3, l.FontFace, l.TextSize = Theme.colors.text, Theme.fonts.display or Theme.fonts.uiMedium, Theme.type.title
+				end
+				l.TextStrokeTransparency = 0.35
+				l.Parent = bb
+				bb.Parent = g.folder
+				table.insert(g.lee.signs, bb)
+			end
+		end
+	end
+	for k = 0, 3 do
+		task.delay(k * warn / 4, function()
+			sound("insect.buzz", nil, { volume = 0.5 + 0.25 * k, pitch = 0.42 + 0.14 * k })
+		end)
+	end
+	sound("earth.rumble", nil, { volume = 0.5, pitch = 0.7 })
+end
+local function endLee()
+	local L = g and g.lee
+	if not L then
+		return
+	end
+	g.lee = nil
+	for _, m in L.marks do
+		if m.Parent then
+			m.Transparency = 0.86
+		end
+	end
+	for _, s in L.signs do
+		s:Destroy()
+	end
+end
+local function stepLee()
+	local L = g.lee
+	if not L then
+		return
+	end
+	local k = (os.clock() - L.t0) / L.warn
+	if k > 1.6 then
+		endLee()
+		return
+	end
+	-- (faster and faster until it comes)
+	local beat = 0.5 + 0.5 * math.sin(k * k * 26)
+	for _, m in L.marks do
+		if m.Parent then
+			m.Transparency = 0.62 - 0.4 * beat * math.min(1, k + 0.3)
+		end
+	end
+	for _, s in L.signs do
+		s.StudsOffsetWorldSpace = V(0, 7 + 0.6 * math.sin(k * 14), 0)
+	end
+end
+-- it comes: streaks of it past your eye, grit and splinters of glass in it; whoever stands in the open goes with it
+local function gust(d: any)
+	local dir = V(tonumber(d.x) or 0, 0, tonumber(d.z) or 1)
+	dir = if dir.Magnitude > 0.05 then dir.Unit else V(0, 0, 1)
+	local root = me()
+	local cam = Workspace.CurrentCamera
+	local eye = if root then root.CFrame.Position else (cam and cam.CFrame.Position or V(0, 0, 0))
+	local side = V(-dir.Z, 0, dir.X)
+	local Pieces = client("FxPieces")
+	pcall(function()
+		local P = Pieces.look({ at = eye, dir = dir, hue = rgb(150, 226, 220), tier = 3, floor = eye.Y - 3, me = true }) -- art: wind that carries glass
+		for i = 1, if P.low then 16 else 44 do
+			local a, b, c = (i * 0.618) % 1, (i * 0.414) % 1, (i * 0.732) % 1
+			local from = eye + side * (a - 0.5) * 40 + V(0, b * 15 - 3, 0) - dir * (18 + 14 * c)
+			local to = from + dir * (24 + 22 * a) + V(0, 1.4 * math.sin(i), 0)
+			Pieces.line(P, from, to, 0.06, 0.16 + 0.12 * b, 0.26, { t0 = i / 44 * 1.1, color = if i % 6 == 0 then rgb(255, 206, 130) else P.hot, bright = 2.4, fold = true, soft = true }) -- art: grit that catches the lamps
+		end
+		Pieces.dust(P, eye - V(0, 2.6, 0) - dir * 8, 9, { n = if P.low then 4 else 10 })
+	end)
+	sound("amb.wind", nil, { volume = if d.safe then 0.7 else 1.1, pitch = 1.25 })
+	sound("cine.whomp", nil, { volume = if d.safe then 0.4 else 0.8, pitch = 0.75 })
+	local Fx = client("CombatFx")
+	if Fx and Fx.shake then
+		pcall(Fx.shake, if d.safe then 0.16 else 0.42)
+	end
+	if d.safe or not root then
+		return
+	end
+	-- (up the stair with you: a shove, a hop, a stumble. The steering stays yours)
+	local ch = root.Parent
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 or root.Anchored then
+		return
+	end
+	pcall(function()
+		local old = root:FindFirstChild("Gust")
+		if old then
+			old:Destroy()
+		end
+		local at = root:FindFirstChild("GustAttachment")
+		if not at then
+			at = Instance.new("Attachment")
+			at.Name, at.Parent = "GustAttachment", root
+		end
+		pcall(function()
+			at.Position = require(game:GetService("ReplicatedStorage").LifeSim.Hunter.Steady).push(root)
+		end)
+		local lv = Instance.new("LinearVelocity")
+		lv.Name, lv.Attachment0, lv.RelativeTo = "Gust", at, Enum.ActuatorRelativeTo.World
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+		lv.PrimaryTangentAxis, lv.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
+		lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * 62
+		lv.MaxForce = 1e6
+		lv.Parent = root
+		game:GetService("Debris"):AddItem(lv, 0.55)
+		g.push = { lv = lv, dir = dir, untilT = os.clock() + 0.55 }
+	end)
+	pcall(function()
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = V(v.X, 26, v.Z)
+	end)
+	local Anim = client("PlayerAnim")
+	if Anim and Anim.knockback then
+		pcall(Anim.knockback, ch, 1.3)
+	end
+end
+local function stepPush()
+	local p = g.push
+	if not p then
+		return
+	end
+	local k = (p.untilT - os.clock()) / 0.55
+	if k <= 0 or not p.lv.Parent then
+		g.push = nil
+		pcall(function()
+			p.lv:Destroy()
+		end)
+		return
+	end
+	pcall(function()
+		p.lv.PlaneVelocity = Vector2.new(p.dir.X, p.dir.Z) * (18 + 44 * k)
+	end)
+end
+
 -- ── somebody on somebody's back ──
 local function stepCarried()
 	for i = #g.carried, 1, -1 do
@@ -304,6 +474,8 @@ local function step()
 		return
 	end
 	stepCarried()
+	stepLee()
+	stepPush()
 	if not g.here then
 		setRain(false)
 		return
@@ -389,6 +561,13 @@ function World.fx(d: any)
 		task.delay(1.7, function()
 			sound("cine.whomp", at, { volume = 0.8, pitch = 0.7 })
 		end)
+	end
+	if type(d.wings) == "table" then
+		endLee()
+		shelters(d.wings)
+	end
+	if type(d.gust) == "table" then
+		gust(d.gust)
 	end
 	if type(d.surge) == "table" then
 		local bay = g.origin + V(-470, -8, 700)

@@ -3,6 +3,7 @@
 
 		SaltwindFilm.crossing(P, S, d, api)     act one: the island comes out of the haze, the swarm over it
 		SaltwindFilm.tide(P, S, d, api)         act two: the sea leaves the bay, and shows what lies under it
+		SaltwindFilm.wings(P, S, d, api)        act three: the gate bursts, and her wings open over the crater
 	Each writes the plan for client/Cinematics (shots, cues, P.tick) and returns true; false when it can't be
 	staged here (then the act's name alone is shown). Never more than eight seconds. Everything in it is this
 	client's own and stands ready before the first frame: a copy of the boat that can roll, doubles of the
@@ -963,6 +964,276 @@ function Film.tide(P: any, S: any, d: any, api: any): boolean
 			end
 		end
 		return { sat = 0.06 - 0.16 * k, con = 0.03 + 0.1 * k, bri = bri, tint = rgb(255, 246, 230):Lerp(rgb(226, 240, 248), k) } -- art: the evening going out of it
+	end
+	P.handBack = { keep = true }
+	return true
+end
+
+-- ── ACT THREE: THE WINGS ────────────────────────────────────────────────────────────────
+-- one of her wings, as big as a hillside: panes of glass between lit veins. at: where it leaves her back; s: which
+-- side (1 or -1); open(t): how it stands: how far it is spread (0..1), how high it is lifted (radians)
+local VIOLET = rgb(186, 150, 232) -- art: what the last light does in the glass
+local function wing(K: any, at: CFrame, s: number, long: number, wide: number, open: (number) -> (number, number, number))
+	local pieces = {}
+	local function chord(u: number): number
+		return wide * (0.24 + 0.76 * sin(pi * min(1, u ^ 1.25 * 0.93 + 0.05)) ^ 0.8)
+	end
+	local function lead(u: number): number
+		return wide * 0.3 * sin(pi * u * 0.8)
+	end
+	local function add(size: Vector3, x: number, y: number, roll: number, color: Color3, mat: any, clear: number, z: number?)
+		table.insert(pieces, { p = K.egg(size, F(at.Position - UP * 600), color, mat, clear), x = x, y = y, roll = roll, z = z or 0 })
+	end
+	local COLS, ROWS = K.many(7, 5), K.many(3, 2)
+	for i = 1, COLS do
+		local u = (i - 0.5) / COLS
+		local c = chord(u)
+		for j = 1, ROWS do
+			local v = (j - 0.5) / ROWS
+			local tone = GLASS:Lerp(VIOLET, clamp01(u * 0.9 - 0.15 + 0.2 * hash(i, j + 160))):Lerp(AMBER, 0.55 * clamp01(0.35 - u) * 2.4)
+			add(V(long / COLS * 1.3, c / ROWS * 1.28, 1.6), u * long, lead(u) - c * v, 0.1 * (hash(i, 170 + j) - 0.5) + 0.16 * (v - 0.5), tone:Lerp(WHITE, 0.12 * hash(i, 180 + j)), M.Glass, 0.24 + 0.14 * hash(i, 190 + j), 0.5 * (j - 2))
+		end
+	end
+	-- the veins: one thick one along the front, two thin ones behind it, and the ribs between them
+	for r = 0, ROWS do
+		local n = if r == 0 then K.many(12, 7) else K.many(9, 5)
+		for i = 1, n do
+			local u0, u1 = (i - 1) / n, i / n
+			local v = r / ROWS
+			local a = V(u0 * long, lead(u0) - chord(u0) * v, 0)
+			local b = V(u1 * long, lead(u1) - chord(u1) * v, 0)
+			local d = b - a
+			local thick = if r == 0 then 9 - 5.4 * u0 else 3.4 - 1.6 * u0
+			add(V(d.Magnitude * 1.16, thick, thick * 0.9), (a.X + b.X) / 2, (a.Y + b.Y) / 2, atan2(d.Y, d.X), AMBER:Lerp(rgb(255, 214, 140), 0.4 + 0.5 * u0), if r == 0 and i <= 2 then M.SmoothPlastic else M.Neon, 0) -- art: lit veins
+		end
+	end
+	for i = 1, COLS - 1 do
+		local u = i / COLS
+		local c = chord(u)
+		add(V(2.2, c * 0.98, 2.2), u * long, lead(u) - c / 2, 0.12, rgb(255, 206, 130), M.Neon, 0.1) -- art: lit veins
+	end
+	K.every(function(t: number)
+		local spread, lift, turn = open(t)
+		local root = at * A(0, -s * turn, 0) * A(0, 0, s * lift)
+		for _, q in pieces do
+			-- (folded, the panes lie over each other near her back)
+			q.p.CFrame = root * F(s * q.x * (0.18 + 0.82 * spread), q.y * (0.35 + 0.65 * spread), q.z + (1 - spread) * q.x * 0.06) * A(0, 0, s * q.roll)
+		end
+	end)
+end
+-- the wind of it, as it passes: long thin streaks along `dir`
+local function streaks(K: any, at: Vector3, dir: Vector3, box: Vector3, n: number, from: number, to: number, speed: number)
+	local side = V(-dir.Z, 0, dir.X)
+	for i = 1, n do
+		local s = K.egg(V(0.12 + 0.12 * hash(i, 201), 0.12 + 0.1 * hash(i, 202), 7 + 9 * hash(i, 203)), F(at - UP * 400), if i % 5 == 0 then rgb(255, 214, 150) else rgb(222, 244, 240), M.Neon, 1) -- art: grit in the wind
+		local t0 = from + (to - from) * hash(i, 204)
+		local off = side * (hash(i, 205) - 0.5) * box.X + UP * hash(i, 206) * box.Y
+		local life = box.Z / speed
+		K.over(t0, t0 + life, function(k)
+			local p = at + off + dir * ((k - 0.5) * box.Z) + UP * 0.6 * sin(k * 5 + i)
+			s.CFrame = CFrame.lookAt(p, p + dir)
+			s.Transparency = 0.25 + 0.75 * math.abs(k * 2 - 1) ^ 2
+		end)
+	end
+end
+
+Film.WINGS = 7.5
+function Film.wings(P: any, S: any, d: any, api: any): boolean
+	local K = stage(P, S, api, GLASS)
+	local origin = v3(d.origin)
+	local face, peak = island("saltwind", "GlassGate"), island("saltwind", "Peak")
+	if not (K and origin and face and peak and #face:GetDescendants() > 40) then
+		return false
+	end
+	local function on(x: number, y: number, z: number): Vector3
+		return origin + V(x, y, z)
+	end
+	-- (the mouth of the nest: where its arch stands)
+	local arch = face:FindFirstChild("GateRib", true)
+	local gz = if arch then arch.CFrame.Position.Z - origin.Z else -243
+	local GATE = on(138, 58, gz)
+	K.look(on(138, 58, gz + 40), origin.Y + 58)
+	local others = hideReal(K, S, on(138, 60, gz + 44), 130)
+	-- who stands before it: you in the middle, whoever is with you beside you, else two of the relief
+	local me = K.double(S.char, F(on(137, 61, gz + 33)))
+	if not me then
+		return false
+	end
+	me:snap("ease")
+	local crew = { me }
+	for i, q in { { 145.5, 38, 0.14 }, { 128.5, 37, -0.16 }, { 152.5, 44, 0.2 } } do
+		if i > (if K.low then 1 else 3) then
+			break
+		end
+		local at = F(on(q[1], 61, gz + q[2])) * A(0, q[3], 0)
+		local a = if others[i] then K.double(others[i], at) else (if i == 1 then K.hunter("Relief Hunter", "vanguard", "sunforged_greatsword", at) elseif i == 2 then K.hunter("Relief Hunter", "ranger", "sunfire_longbow", at) else nil)
+		if a then
+			a:snap("ease")
+			table.insert(crew, a)
+		end
+	end
+	-- the light: the storm is through, the sun goes down under it
+	local Moods = shared("Hunter", "WorldMoods")
+	local dusk = Moods and Moods.outdoor("saltwind", 18.2, "clear", "wings")
+	if dusk then
+		K.mood(dusk)
+	end
+
+	-- ── the gate: green glass grown over the mouth like organ pipes, lit from inside. It bursts ──
+	local BREAK = 0.75
+	local skin = {}
+	for i = -4, 4 do
+		local tall = 5 + 22 * math.sqrt(max(0, 1 - (i / 4.7) ^ 2))
+		for j = 0, 1 do
+			local h = tall * (1 - 0.3 * j * hash(i + 5, 210))
+			table.insert(skin, {
+				p = K.egg(V(4.6 - j, h * 1.15, 3.4), F(GATE), GLASS:Lerp(if j == 0 then rgb(60, 150, 150) else rgb(190, 255, 236), 0.4), M.Glass, 0.22 + 0.2 * j), -- art: the gate's glass
+				at = V(i * 3.7 + j * 1.8, h * 0.46, 3 + j * 1.4), lean = 0.07 * (hash(i + 5, 211) - 0.5),
+			})
+		end
+	end
+	local glow = K.light(GATE + V(0, 10, -4), rgb(255, 190, 96), 1.4, 44) -- art: the lamps inside
+	K.every(function(t: number)
+		if glow then
+			glow.Brightness = 1.2 + 0.5 * sin(t * 17) * clamp01(t / BREAK) + (if t > BREAK then 2.6 * clamp01(1 - (t - BREAK) / 1.2) else 0)
+		end
+	end)
+	K.over(0, BREAK, function(k)
+		for i, q in skin do
+			q.p.CFrame = F(GATE + q.at + V(0.3 * k * k * sin(k * 90 + i * 2), 0, k * k * 2)) * A(0.08 * k * k, 0, q.lean)
+		end
+	end)
+	K.over(BREAK, BREAK + 0.05, function()
+		for _, q in skin do
+			q.p.Transparency = 1
+		end
+	end)
+	for i = 1, K.many(56, 20) do
+		local a, r = hash(i, 221) * 6.28, 13 * hash(i, 222) ^ 0.5
+		local from = GATE + V(cos(a) * r * 1.1, 11 + sin(a) * r * 0.8, 5)
+		local v = V(cos(a) * (6 + 10 * hash(i, 223)), 5 + 11 * hash(i, 224) + sin(a) * 5, 26 + 40 * hash(i, 225))
+		local size = 0.5 + 1.9 * hash(i, 226) ^ 2
+		local q = K.part(V(size * 0.35, size * 1.3, size), F(from - UP * 300), GLASS:Lerp(WHITE, 0.4 * hash(i, 227)), M.Glass, 1, if i % 2 == 0 then "WedgePart" else "CornerWedgePart")
+		local spin = V(hash(i, 228) * 9, hash(i, 229) * 11, hash(i, 230) * 7)
+		K.over(BREAK, BREAK + 1.7, function(k)
+			local g = k * 1.7
+			local p = from + v * (g * 0.86) - UP * 15 * g * g
+			if p.Y < origin.Y + 58.2 then
+				p = V(p.X, origin.Y + 58.2, p.Z)
+			end
+			q.CFrame = F(p) * A(spin.X * g, spin.Y * g, spin.Z * g)
+			q.Transparency = 0.12 + 0.88 * clamp01((k - 0.7) / 0.3)
+		end)
+	end
+	streaks(K, on(138, 58, gz + 40), V(0, 0, 1), V(54, 15, 70), K.many(40, 14), BREAK, 1.9, 74)
+
+	-- ── over the crater: her wings. First the front pair stands up out of it, folded; then all four fall open ──
+	local HEART = F(on(160, 326, -548))
+	local UPAT, OPENAT, BEAT = 2.0, 2.75, 5.95
+	local function pair(rise: number, high: number, low_: number, swing: number, late: number)
+		return function(t: number): (number, number, number)
+			local o = clamp01((t - OPENAT - late) / 1.35)
+			-- (past where they rest, and back)
+			local e = 1 - (1 - o) ^ 3 * cos(o * 5)
+			local beat = if t > BEAT then sin(clamp01((t - BEAT) / 0.85) * pi * 2) * clamp01(1 - (t - BEAT - 0.5)) else 0.05 * sin(t * 2.2 + late * 9)
+			return clamp01(e), lerp(high, low_, e) - swing * beat, 0.35 - 0.2 * e
+		end
+	end
+	for s = -1, 1, 2 do
+		wing(K, HEART * F(s * 14, 10, 0), s, 330, 128, pair(0, 1.4, 0.44, 0.42, 0))
+		if not K.low then
+			wing(K, HEART * F(s * 16, -22, 8), s, 246, 98, pair(0, 1.16, -0.1, 0.34, 0.16))
+		end
+	end
+	-- (they come up out of the crater before they open)
+	local mist = {}
+	for i = 1, K.many(22, 8) do
+		local a = hash(i, 241) * 6.28
+		mist[i] = { p = K.egg(V(60 + 50 * hash(i, 242), 16 + 16 * hash(i, 243), 50 + 40 * hash(i, 244)), F(HEART.Position - UP * 300), rgb(232, 176, 128):Lerp(rgb(150, 130, 160), hash(i, 245)), M.SmoothPlastic, 1), a = a, r = 60 + 50 * hash(i, 246) } -- art: smoke lit from inside the crater
+	end
+	K.every(function(t: number)
+		local up = clamp01((t - UPAT) / 1.2)
+		local gone = if t > BEAT + 0.12 then smooth(clamp01((t - BEAT - 0.12) / 0.8)) else 0
+		for i, m in mist do
+			local r = m.r * (0.7 + 0.5 * up) + 330 * gone
+			m.p.CFrame = F(HEART.Position + V(cos(m.a + t * 0.12) * r, -26 + 22 * up + 12 * sin(t + i) - 90 * gone, sin(m.a + t * 0.12) * r * 0.8)) * A(0, -m.a, 0)
+			m.p.Transparency = 1 - 0.5 * up * (1 - gone * 0.9)
+		end
+	end)
+	swarm(K, HEART.Position + UP * 40, K.many(54, 20), function(t: number)
+		return 0.62 + 0.5 * smooth(clamp01((t - OPENAT) / 1.6)) + (if t > BEAT then 0.5 * smooth(clamp01((t - BEAT) / 1)) else 0)
+	end)
+	if not K.low then
+		local lit = K.light(HEART.Position + UP * 10, rgb(255, 196, 110), 0, 60) -- art: the crater, lit from inside
+		K.every(function(t: number)
+			if lit then
+				lit.Brightness = 4 * clamp01((t - UPAT) / 0.6)
+			end
+		end)
+	end
+
+	-- 1. behind the crew: the glass over the mouth shivers, and bursts out at them
+	P:shot(2.05, api.MOVES.dolly(on(134.4, 62.4, gz + 46), on(131.8, 63.4, gz + 55), on(138.6, 65, gz), on(138, 68, gz)), { ease = "out", fov = { 54, 64 }, roll = { 0, -2 }, collide = false })
+	P:at(0.02, function()
+		api.sound("frost.cracks", GATE, { volume = 0.9, pitch = 0.8 })
+		api.sound("earth.rumble", GATE, { volume = 0.8 })
+	end)
+	P:at(BREAK - 0.04, function()
+		me:pose("brace", 9)
+		me:mood("resolute")
+		for i = 2, #crew do
+			crew[i]:pose(if i == 2 then "shield" else "brace", 10)
+			crew[i]:mood("shout")
+		end
+		api.sound("frost.shatter", GATE, { volume = 1 })
+		api.sound("cine.boom", GATE, { volume = 0.9 })
+		api.call("CombatFx", "shake", 0.6)
+	end)
+	-- 2. they look up: out of the crater, against the last light, and open
+	P:shot(3.05, api.MOVES.dolly(on(104, 64, -120), on(78, 84, -84), on(158, 292, -548), on(160, 340, -548)), { ease = "inOut", fov = { 56, 68 }, roll = { 2, -1 }, collide = false })
+	P:at(UPAT + 0.05, function()
+		api.sound("amb.wind", on(138, 80, -160), { volume = 0.8 })
+		api.sound("insect.buzz", nil, { volume = 0.7, pitch = 0.4 })
+		for _, a in crew do
+			a:pose("ease", 4)
+			a:look(on(160, 300, -548))
+			a:mood("surprised")
+		end
+	end)
+	P:at(OPENAT, function()
+		api.sound("cine.gong", nil, { volume = 0.9, pitch = 0.7 })
+		api.sound("cine.shimmer", nil, { volume = 0.8, pitch = 0.8 })
+		api.call("CombatFx", "shake", 0.25)
+	end)
+	P:at(OPENAT + 0.35, function()
+		api.card(P.words)
+	end)
+	-- 3. their faces in the light of it; and she beats them, once
+	P:shot(1.35, api.MOVES.dolly(on(134.4, 62.2, gz + 21.5), on(135.6, 62.8, gz + 23.4), on(138.6, 62.9, gz + 37), on(138.4, 63.1, gz + 37)), { ease = "smooth", fov = { 50, 44 }, roll = { -2, 2 }, collide = false })
+	streaks(K, on(138, 58, gz + 34), V(0, 0, 1), V(30, 11, 46), K.many(46, 16), BEAT, 6.5, 80)
+	-- (the light of them on the faces)
+	local shine = K.light(on(136, 70, gz + 22), GLASS, 0, 34)
+	K.every(function(t: number)
+		if shine then
+			shine.Brightness = 2.2 * clamp01((t - OPENAT) / 0.8) * (0.8 + 0.2 * sin(t * 5)) * (if t > BEAT then 1.4 else 1)
+		end
+	end)
+	P:at(BEAT - 0.03, function()
+		me:pose("brace", 12)
+		me:mood("fierce")
+		for i = 2, #crew do
+			crew[i]:pose(if i == 3 then "flinch" else "shield", 12)
+			crew[i]:mood("afraid")
+		end
+		api.sound("cine.whomp", nil, { volume = 1, pitch = 0.6 })
+		api.sound("amb.wind", nil, { volume = 1.2, pitch = 1.3 })
+		api.call("CombatFx", "shake", 0.7)
+	end)
+	-- 4. from far out over the wood: what they are about to walk into
+	P:shot(1.05, api.MOVES.dolly(on(470, 120, 60), on(500, 138, 96), on(160, 268, -500), on(154, 262, -480)), { ease = "out", fov = { 52, 56 }, roll = { 1, 0 }, collide = false })
+	P.grade = function(t: number)
+		local hit = if t >= BREAK and t < BREAK + 0.2 then 0.2 * (1 - (t - BREAK) / 0.2) else 0
+		return { sat = 0.08, con = 0.08, bri = hit, tint = rgb(255, 244, 236) } -- art: the last light
 	end
 	P.handBack = { keep = true }
 	return true

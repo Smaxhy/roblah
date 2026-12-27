@@ -135,10 +135,46 @@ Story.ARC = {
 			birk = { who = { { "birk", { 78, 574 }, { 60, 600 }, "I wasn't sick once. ...Twice. Don't tell my mum." } }, more = { { 83, 570 } } },
 		},
 
+		-- ── ACT THREE: THE WINGS ── the gate breaks at dusk, and she opens her wings over the crater (film). From then
+		-- on she beats them, every quarter of a minute: the wind goes up the whole stair, and whoever isn't behind the
+		-- wax is blown back. It hurts nobody; and the swarm has to hold on too, so the blow after the wind is the good
+		-- one. At the bottom hangs Miss Maud, in the glass: break her out, or go on without a sound
+		wings = {
+			first = 11, every = 17, warn = 2.6, blow = 1.4, -- seconds
+			-- the stair from the hall up to the gate: the way the wind goes
+			way = { { 188, 10, -668 }, { 196, 10, -740 }, { 150, 10, -796 }, { 74, 12, -786 }, { -2, 18, -726 }, { -2, 26, -654 }, { 4, 34, -552 }, { 20, 42, -480 }, { 80, 50, -400 }, { 90, 50, -368 }, { 138, 58, -256 }, { 138, 58, -150 } },
+			wide = 62, from = -236, -- (how far beside it you are still in the wind; in under the mountain)
+			-- the shelters: wax that ran down and set. `lee`: how near behind one is safe
+			lee = 8.5,
+			covers = { { 116, -270 }, { 150, -290 }, { 62, -384 }, { 106, -398 }, { 44, -418 }, { 80, -434 }, { 30, -544 }, { -22, -568 }, { -18, -604 } },
+			cling = 3.2, open = 1.3, -- (the swarm holds on for this long after it, and takes this much more)
+			say = "She beats her wings! Get behind the wax.", good = "Good. Stay behind the wax.",
+			maud = {
+				at = { 30, -600 }, look = { 0, -578 }, see = 52,
+				-- (what she says when she sees somebody, by what became of her class)
+				safe = { "There you are. ...Is Min with you?", "All thirty? Then I can stand in here as long as it takes." },
+				lost = { "They carried my class past here. I heard Min counting.", "She got to thirty. Then it was quiet." },
+				open = { "I kept count of the wingbeats. It's something to do, in here." },
+			},
+			choice = {
+				seconds = 24, near = 190,
+				ask = "Miss Maud is in the glass. Break her out, or go on without a sound?",
+				-- (the first is what a draw means)
+				{ id = "free", name = "BREAK HER OUT", board = "BREAK HER OUT\nEverything down here wakes up. She comes with you.", at = { 19, -608 }, look = { 0, -580 }, color = { 255, 196, 104 }, verb = "Break her out",
+					said = "Right. Nobody runs, nobody shouts. ...Oh. Now they've heard us.", after = "I'm coming down with you. Don't argue. I'm a teacher." },
+				{ id = "go", name = "GO ON QUIETLY", board = "GO ON QUIETLY\nThe queen sleeps: the first blow is yours. Miss Maud stays.", at = { -12, -622 }, look = { 4, -580 }, color = { 129, 233, 225 }, verb = "Go on quietly",
+					said = "Go on, then. Quickly, and quietly. Mind the step." },
+				none = "You don't have to say it. Go. Quickly.",
+			},
+			pack = 4, per = 0.9, most = 75, -- (what wakes: this many, and this many more for each Hunter; seconds at most)
+			quiet = 0.06, -- (of the queen's Health: she was still asleep)
+		},
+
 		-- ── THE FILMS ── one an act. seconds: how long it holds everybody (FILM_MOST at most)
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "SALTWIND ISLAND", sub = "The crossing" },
 			tide = { seconds = 8, kicker = "ACT TWO", title = "THE TIDE", sub = "The sea has left the bay" },
+			wings = { seconds = 8, kicker = "ACT THREE", title = "THE WINGS", sub = "She opens them over the crater" },
 		},
 
 		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (the fourth is
