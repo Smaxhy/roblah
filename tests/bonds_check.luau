@@ -288,6 +288,17 @@ local function driver()
 		check(bonds.gate(b).hp == nil and y.other.bond >= 65, "given away: somebody else grows closer", y.other.bond)
 		local c, z = lose(3)
 		check(bonds.gate(c).hp == nil and z.other.bond == 50, "left with them: neither, and you're at peace")
+		-- a card about them that was still in line doesn't come after they've died
+		local d = grown(32)
+		local gone = person(d, { bnG = "cook", bond = 80, first = "Mina", last = "Oh", metAt = 12 })
+		bonds.state(d).now = gone.id
+		d.scheduled, d.queue = { { event = "bn_cover", age = d.age + 2 }, { event = "ws_isle_1", age = d.age + 1 } }, { "bn_cover" }
+		sim:relationDied(d, gone, {})
+		local left = {}
+		for _, s in d.scheduled do
+			table.insert(left, s.event)
+		end
+		check(#d.queue == 0 and not table.find(left, "bn_cover") and table.find(left, "ws_isle_1"), "nobody who has died comes and says it was them", table.concat(left, ", "))
 		-- and the next life
 		local data = S.Profile and S.Profile.template and {} or {}
 		local ok, err = pcall(function()

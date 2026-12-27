@@ -726,6 +726,17 @@ function B.install(pack: any): any
 
 	-- somebody died (Sim:relationDied): a Bound one leaves you something, and it's a card
 	function api.died(_sim: any, life: any, rel: any)
+		-- (a card about them that was still in line: they can't stand there and say it was them)
+		if type(life.bn) == "table" and life.bn.now == rel.id then
+			for _, list in { life.scheduled, life.queue } do
+				for i = #list, 1, -1 do
+					local id = if type(list[i]) == "table" then list[i].event else list[i]
+					if type(id) == "string" and string.sub(id, 1, 3) == "bn_" and id ~= "bn_lost" then
+						table.remove(list, i)
+					end
+				end
+			end
+		end
 		if rel.userId ~= nil or not life.alive or life.age < 13 or B.stepOf(rel.bond) < 5 or (rel.age or 0) < ADULT then
 			return
 		end

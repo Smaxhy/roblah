@@ -2287,6 +2287,14 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 			preset, overrides = nil, guilds.people.uniform(g, rel.class, part)
 		end
 	end
+	-- (your own people go grey: Games/BitLeveling/Family)
+	local grey = def == nil and sim.pack.family and sim.pack.family.grey(rel)
+	if grey then
+		for k, v in overrides or {} do
+			grey[k] = v
+		end
+		overrides = grey
+	end
 	return {
 		preset = preset,
 		overrides = overrides,

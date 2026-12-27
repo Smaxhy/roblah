@@ -807,6 +807,10 @@ function Sim:randomName(life, who: string?)
 				taken[r.first or ""] = true
 			end
 		end
+		-- (nor with somebody this life has yet to meet: Games/BitLeveling/Variety deals them at birth)
+		for _, p in (type(life.vary) == "table" and life.vary.people) or {} do
+			taken[p.first or ""] = true
+		end
 		local at = table.find(firsts, first) or 1
 		for i = 0, #firsts - 1 do
 			local name = firsts[(at - 1 + i) % #firsts + 1]
@@ -1095,6 +1099,9 @@ function Sim:addRelation(life, spec)
 			local taken = first == life.first
 			for _, r in life.relations do
 				taken = taken or r.first == first
+			end
+			for _, p in (type(life.vary) == "table" and life.vary.people) or {} do
+				taken = taken or p.first == first
 			end
 			if not taken then
 				break

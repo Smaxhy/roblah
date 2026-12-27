@@ -339,6 +339,10 @@ function Wardrobe.dress(id: any, opts: any?, base: any?): (any, string)
 	if taken then
 		taken[sig] = true
 	end
+	-- (laid over the rest, as in Looks.forPerson: the grey hair of somebody at home who is old)
+	for k, v in (type(opts.overrides) == "table" and opts.overrides) or {} do
+		look[k] = v
+	end
 	return look, sig
 end
 

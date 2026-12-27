@@ -768,6 +768,21 @@ do
 		had[text] = true
 	end
 	check(#doubled == 0 and bare == 0, "fifteen years under one roof, fifteen things to say about them", table.concat(doubled, " / ") .. " " .. bare)
+	-- nobody new at home has the name of somebody this life has yet to meet
+	local shared, asked = {}, 0
+	for seed = 1, 25 do
+		local l = V.startLife(ctx, V.newProfile("Doe"), 9700 + seed)
+		for _ = 1, 3 do
+			local r = sim:addRelation(l, { kind = "grandparent", bond = 60, age = { 60, 60 } })
+			for role, p in (l.vary and l.vary.people) or {} do
+				asked += 1
+				if p.first == r.first then
+					table.insert(shared, r.first .. " (" .. role .. ")")
+				end
+			end
+		end
+	end
+	check(#shared == 0 and asked > 100, "nobody at home shares a name with your teacher or your rival", table.concat(shared, ", ") .. " of " .. asked)
 	-- what they're called: the name says it, and the picture says the same
 	local names = pack.names.byCountry and pack.names.byCountry[life.bornCountry or ""] or pack.names
 	local odd = {}
@@ -805,6 +820,19 @@ do
 	local card = sim:view(life).pending
 	check(card and card.with and card.with.name == "Mum" and card.with.appearance ~= nil and card.thread.label == "Mum", "a card about her reaches the screen with her on it")
 	life.pending = nil
+	-- they go grey, on every screen, and stay who they are
+	local Looks = require("./loader").require(ctx.root.Hunter.Looks)
+	local function hairAt(years: number): (string, any)
+		mum.age = years
+		local p = sim:sceneView(life, { id = "x", title = "", scene = { other = { relId = mum.id } } }).other.appearance.person
+		local look = Looks.forPerson(p.person, p.preset, p)
+		return tostring(look.hairDye), look.hair
+	end
+	local young, cut = hairAt(40)
+	local mid, cut2 = hairAt(60)
+	local old, cut3 = hairAt(80)
+	check(young ~= mid and (mid == "smoke" or mid == "silver") and old == "white" and cut == cut2 and cut == cut3, "the years show in their hair: " .. young .. ", " .. mid .. ", " .. old)
+	mum.age = 60
 	local told = nil
 	for _, b in pack.guide.basics do
 		told = if b.title == "Your family" then b.text else told

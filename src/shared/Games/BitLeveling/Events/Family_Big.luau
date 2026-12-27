@@ -10,7 +10,7 @@ local GROWN = { "mother", "father", "parent", "guardian", "grandparent", "partne
 
 return {
 	-- ── the night before Rank Day ──
-	card("fyb_lunches", { day = "eve", kinds = PARENTS, bond = { 40, 100 } }, "home", "Two Lunches", "It's the night before Rank Day. {fy} is making two lunches. 'This one's for if you get a good letter,' says {fy}. 'This one's for if you don't.' You look in both boxes. It's the same lunch.", {
+	card("fyb_lunches", { day = "eve", kinds = PARENTS, bond = { 40, 100 }, w = 5 }, "home", "Two Lunches", "It's the night before Rank Day. {fy} is making two lunches. 'This one's for if you get a good letter,' says {fy}. 'This one's for if you don't.' You look in both boxes. It's the same lunch.", {
 		{ "Take the good-letter lunch", "You ate it in the queue. Egg, rice, one plum. You'd have known it anywhere.", { willpower = 2, bond = 4, mem = "You took the good-letter lunch, very calmly." } },
 		{ "Take the other one", "'Just in case,' you said. {fy} laughed till a lid came off. You weren't half as scared after that.", { sanity = 4, bond = 6, mem = "You took the other lunch, and made them laugh." } },
 		{ "'Now make one for you.'", "There were three boxes in the end. {fy} ate standing up, at six, by the window, with the light off.", { charisma = 2, bond = 9, mem = "You asked where their lunch was." } },
@@ -20,7 +20,7 @@ return {
 		{ "'What if it's a bad letter?'", "'Then you'll have a bad letter,' said {fy}, 'and good shoes.' {fy} held one up to the lamp. There was a small, worried face in it. It was yours, and it had to laugh.", { sanity = 5, bond = 5, mem = "You saw your own face in a shoe, and laughed." } },
 		{ "Put {fy}'s next to them", "{fy} looked at the four shoes in a row. 'Nobody'll be looking at mine,' said {fy}. {fy} did them, though. You both squeaked all the way there.", { bond = 9, home = 2, mem = "You put their shoes next to yours." } },
 	}),
-	card("fyb_bowl", { day = "eve", kinds = { "sibling" }, their = { 6, 22 }, bond = { 30, 100 }, two = true }, "home", "The Goldfish Is In The Jug", "Rank Day's tomorrow. {fy} has turned the goldfish bowl upside down on the table, with a torch in it. The goldfish is in the jug. 'Put your hand on it,' says {fy}. 'Then you'll have done it once.'", {
+	card("fyb_bowl", { day = "eve", kinds = { "sibling" }, their = { 6, 22 }, bond = { 30, 100 }, two = true, w = 7 }, "home", "The Goldfish Is In The Jug", "Rank Day's tomorrow. {fy} has turned the goldfish bowl upside down on the table, with a torch in it. The goldfish is in the jug. 'Put your hand on it,' says {fy}. 'Then you'll have done it once.'", {
 		{ "Put your hand on it", "{fy} pulled the torch out, looked at it, and shouted, 'S!' The goldfish jumped. Whatever they say tomorrow, somebody has shouted that about you.", { bond = 8, sanity = 3, mem = "You were an S-rank once, in the kitchen." } },
 		{ "'You first.'", "{fy} got a C, and was very happy with it. Then you had to do {fy2}, and the goldfish. The goldfish got an A. 'It's the jug,' said {fy}.", { charisma = 1, bond = 6, home = 2, mem = "You gave them a C with a torch." } },
 		{ "Shut your eyes and practise walking up", "You did it nine times, from the door to the table. The tenth time {fy} said, 'You can stop. That's what it looks like when you're not scared.'", { willpower = 3, bond = 4, mem = "You walked up to the goldfish bowl ten times." } },

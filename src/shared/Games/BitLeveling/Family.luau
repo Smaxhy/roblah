@@ -1103,6 +1103,16 @@ function F.install(pack: any): any
 		local meta = K.META[life.pending or ""]
 		return meta and byId(life, state(life).cards[meta.id]) or nil
 	end
+	-- their hair, as the years go by: grey from somewhere in their fifties, then silver, then white. The
+	-- same on every screen (Engine/Party.lookOf). Hunters and shopkeepers alike, but only your own
+	function api.grey(r: any): any?
+		if not isKin(r) then
+			return nil
+		end
+		local years = (r.age or 0) - (50 + hash(tostring(r.first) .. ":grey:" .. tostring(r.id)) % 9)
+		local dye = if years < 0 then nil elseif years < 8 then "smoke" elseif years < 15 then "silver" else "white"
+		return if dye then { hairDye = dye, hairTint = "none" } else nil
+	end
 	-- who the card is about, by what you call them: its band says so (Engine/Sim.threadOf)
 	function api.named(life: any, id: string): string?
 		local r = K.META[id] and byId(life, state(life).cards[id])
