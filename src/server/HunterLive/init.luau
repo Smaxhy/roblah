@@ -2461,8 +2461,12 @@ function HunterLive.install(S)
 		return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
 	end
 	local function monsterPos(m: any): Vector3?
+		-- (one that's down, or whose body is already cleared away, is nowhere: a blow still on its way finds nobody)
+		if m.removed or not (m.hum and m.hum.Health > 0) then
+			return nil
+		end
 		local mr = m.model and m.model.PrimaryPart
-		return if mr and m.hum.Health > 0 then mr.Position else nil
+		return if mr then mr.Position else nil
 	end
 	-- monsters within a radius of a point (flat distance, with some height for flyers)
 	-- everything a blow or a skill can land on: the monsters, and (in a duel) the Hunter across

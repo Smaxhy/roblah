@@ -1971,7 +1971,7 @@ function Kit.hero(o: any): Frame
 	-- (dark on the side the words are on, then down into the panel)
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = hero }, {
 		new("UICorner", { CornerRadius = Theme.round(r) }),
-		new("UIGradient", { Transparency = if o.even then NumberSequence.new(o.even) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.42, 0.24), NumberSequenceKeypoint.new(1, o.clear or 0.72) }) }),
+		new("UIGradient", { Transparency = if o.even then NumberSequence.new(o.even) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.06), NumberSequenceKeypoint.new(0.62, 0.2), NumberSequenceKeypoint.new(1, o.clear or 0.72) }) }),
 	})
 	new("Frame", { Name = "Sink", BackgroundColor3 = C.panel, BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.4, 0), Size = UDim2.new(1, 0, 0.6, 1), ZIndex = z + 1, Parent = hero }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 0) }) }),

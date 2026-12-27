@@ -3843,7 +3843,8 @@ function App.start()
 				f.window = top and top.name
 				local l = state.life
 				f.life = if l and l.alive then { age = l.age, licensed = l.hw ~= nil and l.hw.licensed == true and l.hw.rank ~= nil } else nil
-				f.busy = f.busy or (not city and (currentScreen ~= "hud" or not hud.root.Visible or state.cinema or state.applying or state.busy or closeEvent ~= nil or (side.drawer and side.drawer.isOpen) == true))
+				-- (the tour points at one thing at a time: no tip beside it)
+				f.busy = f.busy or tutorialGui:FindFirstChild("Tutorial") ~= nil or (not city and (currentScreen ~= "hud" or not hud.root.Visible or state.cinema or state.applying or state.busy or closeEvent ~= nil or (side.drawer and side.drawer.isOpen) == true))
 				return f
 			end,
 		})
