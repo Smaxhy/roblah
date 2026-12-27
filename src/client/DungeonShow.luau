@@ -330,11 +330,11 @@ function CUE.star(d: any, H: any)
 	local secs, up = d.secs or 2.4, d.up or 40
 	local top = at + V3(0, up, 0)
 	local f = folder(H, "star")
-	local core = part(f, "Star", V3(3.2, 9, 3.2), CFrame.new(0, -500, 0), rgb(214, 240, 255), M.Neon, 0.05)
+	local core = part(f, "Star", V3(3.2, 9, 3.2), CFrame.new(0, -500, 0), rgb(214, 240, 255), M.Neon, 0.05, Enum.PartType.CornerWedge) -- (till its mesh lies over it, and where none can: points, not bricks)
 	f.PrimaryPart = core
 	dress(core, "crystal_shard")
 	for k = 1, 4 do
-		local s = part(f, "StarSide", V3(1.8, 5.4, 1.8), core.CFrame * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 1.2, 0), rgb(132, 190, 255), M.Neon, 0.1)
+		local s = part(f, "StarSide", V3(1.8, 5.4, 1.8), core.CFrame * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 1.2, 0), rgb(132, 190, 255), M.Neon, 0.1, Enum.PartType.CornerWedge)
 		dress(s, "crystal_shard")
 	end
 	local lamp = light(core, rgb(150, 205, 255), 50, 0)
