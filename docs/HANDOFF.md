@@ -1936,15 +1936,27 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   stories'), rides and mounts in `mk_fam_rides`. A piece with `phase=2` shows from a boss's second half on.
 - **Look at it**: `python mk_view.py goblin out.png`; every kind on one sheet: `python mk_all.py out.jpg`.
 - **Pack it**: `python mk_kinds.py pack` (only what changed is done again; `MK_CACHE` is where it remembers).
-- **In the game** `Hunter/MonsterKit` builds the joints and about twenty plain blocks shaped like it on the server;
-  each client puts the meshes over them when it first sees that kind, 3 milliseconds a frame, the nearest first.
-  Far off, on Low, and where a place may not build meshes, the blocks stay: always whole, never bare.
+- **In the game** `Hunter/MonsterKit` builds the joints and about twenty plain blocks on the server. No player ever
+  sees those blocks: as soon as one comes, the client lays Roblox's own shapes over its joints (below), the nearest
+  monster first, a few a frame. The meshes take their place in one frame when they are made (3 milliseconds a frame).
   The joints are the same Motor6Ds as ever, so `client/MonsterAnim`, `MonsterMoves` and `ColossusAnim` move them.
+- **Without meshes** (the place may not build them, they are late, one kind fails, far off, on Low):
+  `Hunter/MonsterSolids` lays balls, rods, wedges and blocks fitted to the real model, in its colours. The lists are
+  in `Hunter/MonsterSolidPack` (generated, one page is read when a kind on it is first met). Each design has one
+  list, what counts most first: near all of it (a kind about 45 shapes, a boss up to 150), from afar its first part
+  with few balls, on a weak device all of it with few balls (`WAYS`). A place that refuses meshes says so once.
+- **Fit them again** after a design changes: `python mk_solids.py fit fitted.pkl [ids]` (keeps what it has done, one
+  core, about two seconds a design), `python mk_solids.py write fitted.pkl` (the pack), `python mk_solids.py sheet
+  out.png ids` (mesh, near, first part, from afar, side by side: look at it). The fitter is `fit_solids.py` and
+  `fit_solids.c`; `mk_solids.settle` then closes gaps in legs, gives a bare joint a shape and puts eyes on the skin.
 - **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
   is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
   Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
 - **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
-  half that shows), `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.
+  half that shows), `monster_solids_check` (every one of them without meshes: enough shapes, no big plain box, its
+  mesh's outline and colours, every limb; `-- --table` for the numbers, `-- only=goblin,slime`), `monster_wear_check`
+  (what a player sees frame by frame: meshes refused, late, failing, walking away, a second half, a death),
+  `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.
 
 ## 25. How a weapon is held
 
