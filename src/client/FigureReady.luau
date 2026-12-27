@@ -60,11 +60,13 @@ function FigureReady.count(model: Instance, dressed: boolean?): (number, number)
 	local coming = Lib and Lib.coming
 	-- (nobody is building any: a weapon stays the parts it is)
 	local arms = Kit and Kit.arms and Kit.arms() and state ~= "idle" and state ~= "failed" and state ~= "none"
-	-- (no mesh is ever made here: it's whole once its clothes stand there in Roblox's own parts,
-	-- Hunter/GarbWedges)
+	-- (no mesh is ever made here, or there's no room for all of its: it's whole once its clothes stand
+	-- there in Roblox's own parts, Hunter/GarbWedges)
+	local fig = Garb and Garb.figs and Garb.figs[model]
 	if Garb and Garb.failed == true then
-		local fig = Garb.figs and Garb.figs[model]
 		garbOff = model:FindFirstChild("GarbWedges") ~= nil or fig ~= nil and fig.shown ~= nil
+	elseif fig and fig.spent then
+		garbOff = model:FindFirstChild("GarbWedges") ~= nil
 	end
 	local done, total = 0, 0
 	-- (further off, or on a small device, the clothes are one simple mesh a limb: that's whole too)

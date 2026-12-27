@@ -298,6 +298,7 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 		end
 	end
 	local errors = {}
+	local half, halfMost, halfWho = {}, 0, 0
 	for f = 1, o.frames or 900 do
 		local go = waiting
 		waiting = {}
@@ -316,6 +317,21 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 			torn[i] = if fig and fig.want == 0 and fig.shown == 2 then (torn[i] or 0) + 1 / 60 else 0
 			tornMost = math.max(tornMost, torn[i])
 			nearby += if fig and fig.want == 0 then 1 else 0
+			-- (somebody with only some of their clothes: neither the simple shape nor nearly all of the fine one)
+			if fig and not fig.far and not fig.box then
+				local laid, all = 0, 0
+				for p in fig.parts do
+					if p.Parent then
+						all += 1
+						local mesh = fig.laid[p]
+						laid += if mesh and mesh.Parent and mesh.LocalTransparencyModifier < 1 then 1 else 0
+					end
+				end
+				half[i] = if laid < all * 11 / 12 then (half[i] or 0) + 1 / 60 else 0
+			else
+				half[i] = 0
+			end
+			if half[i] > halfMost then halfMost, halfWho = half[i], i end
 			local s, ways, block, parts = sight(m)
 			if ways > 1 then double = double or string.format("person %d in two shapes at once at %.2f s", i, clock) end
 			if block then blocks += 1 end
@@ -336,6 +352,9 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 	end
 	check((worst.limb or 0) <= 0.4 and (worst.head or 0) <= 1.2 and #errors == 0, string.format("%s: a limb was gone %.2f s at most, hair or face %.2f s (%d of %d meshes made, %d stand-ins at once)", name, worst.limb or 0, worst.head or 0, C.stats().built, asked, stood)
 		.. (if (worst.limb or 0) > 0.4 then "; " .. who.limb else "") .. (if (worst.head or 0) > 1.2 then "; " .. who.head else "") .. (if #errors > 0 then "; " .. errors[1] else ""))
+	if o.half ~= false then
+		check(halfMost <= 0.5, string.format("%s: nobody stands there with only some of their clothes (%.2f s at most, person %d)", name, halfMost, halfWho))
+	end
 	check(not double, name .. ": nobody is ever in two shapes at once" .. (if double then ": " .. double else ""))
 	if o.boxless ~= false then
 		check(blocks == 0 and mostParts <= 450 and boxes > 0, string.format("%s: nobody is ever a box (%d looks at one); %d looks at somebody in Roblox's own parts, %d of them at most", name, blocks, boxes, mostParts))
