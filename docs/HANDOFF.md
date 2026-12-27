@@ -1261,6 +1261,24 @@ you alone, losing never ends the life), the city's breaks are told to you by nam
 into a Gate with you: your own party comes, and Hunters of your own guild. A crew walking together is told
 so. Group Gates were already one server state with everyone's own drops (`Dungeon.claimDrop`).
 
+**Two friends, one evening** (for the owner: [`FRIENDS.md`](FRIENDS.md)). `tests/two_friends_check pc|phone [DIR]`
+plays it with the real client, title to three Gates in a row; with DIR it draws each moment and writes down every word
+they got. Where each part lives:
+- **Finding each other**: `server/HunterLive/WithFriends` (`F.way`, `F.near`, `frGo`, `frJoin`), the title's "Kai is
+  here", the section Here now in `client/UI/FriendsPlay`. A card a person waits for has `asks = true` in
+  `client/Notices`: it goes before news.
+- **A Gate goes on without its leader**: `server/HunterLive/GatePass`. The next one standing leads (`inst.host`), and
+  whoever is out is settled at once and once (`inst.settled`). A Gate's end leaves settled ones alone.
+  `tests/gate_leader_check`.
+- **GO BACK TO**: `server/HunterLive/GateSeats`. The ticket (`life.gateSeat`) is used once: for going back in, or for
+  the XP of the halls that were cleared. `Data.lastWith` is the friend they were with last. Both have a cleaning
+  function (`GateSeats.clean`, `WithFriends.clean`). `tests/gate_back_check`.
+- **Down**: the team rows of a Gate's view carry `at` and `left` for whoever is down (`client/FriendMarks` downs draws
+  the red mark); fx `helping` tells the fallen that somebody holds the prompt.
+- **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
+  on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't
+  (`Dungeon.takeHoard`).
+
 **16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
 `games/BitLeveling.project.json` (`Players.$properties.MaxPlayers = 16`, checked by
 `project_check`), and `server/init.luau` onPlayerAdded turns away a 17th ("City full (16)").
@@ -2106,10 +2124,6 @@ None of this is in the game yet. Each branch holds all there is of it.
   harder than before. Next: wake quicker, run in after waking, hang back less, fewer blows; then the leader's mark
   and its fall, the double first blow on a sleeping monster, `tests/pack_check`. Measure with
   `lune run tests/pack_lab halls [ranks] [team] [Gates]`.
-- **claude/wip-r-friends**: a Gate goes on when its leader walks out, falls or drops out
-  (`server/HunterLive/GatePass`). Compiles, no Gate test has run, and it changes how every fight ends
-  (`Engine/Battle.finish`). Next: `tests/gate_leader_check`, then coming back after a dropped connection, GO BACK
-  TO (name) on the title.
 - **claude/wip-r-magic**: ten of the 47 plain attacking spells are in the game (`PlaysMagic3`); this branch adds
   their played scenes to `tests/magic_play_check`. 37 are left. Planned: pitfall (mire, gravity_well, tremor), stormeye
   (rod_clear_light, inferno, arrow_storm), bundle (bolas_tangle), catcher (hurl_away, gust_burst), overhead

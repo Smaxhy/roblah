@@ -3,7 +3,8 @@
 Alone, you play on a public server with other people. With friends, you get a server of your own.
 Rankings, guild results, the auction and big news are the same on both.
 
-**It only works in the published game.** In Studio the game tells you so, and you can keep playing.
+**A server of your own only works in the published game.** In Studio the game tells you so, and you can keep
+playing.
 
 ## Turn on
 
@@ -42,8 +43,27 @@ and your money.
 5. **Your life is safe.** Leave the game, wait a minute, and join again.
    *One life, with the right age and money. Nothing is gone and nothing is there twice.*
 
+## Together in the city and in a Gate
+
+This part works on every server. In Studio you can try it with two test players (the **Test** tab, a local server
+with 2 players): there the two count as friends. Only leaving and coming back needs the published game.
+
+| What happens | What you see |
+|---|---|
+| A friend is on your server | The title says **Kai is here** under WITH FRIENDS. Press it, then **GO**: you stand next to them, or in their Gate. On one server friends are one party by themselves, with a gold name over each. |
+| One of you walks up to a Gate | The other gets one line with **JOIN**, and goes in with them. |
+| A friend falls | A red mark for everybody in there: **HELP KAI**, with the seconds left. Hold the prompt where they fell. They see how far away you are, and that you are helping. |
+| The leader leaves, falls for good or loses the connection | The Gate goes on: "Mina leads now." Everybody keeps their own pay, XP and finds. |
+| Your connection drops in a Gate | You never die from it. The first button on the title is **GO BACK TO KAI**: back in next to them, with the Health and potions you had, for as long as somebody still stands in that Gate. Is it over by then? One line says how it ended, and you get the XP for the halls that were cleared. |
+| The Gate is won | **NEXT GATE WITH KAI** is the first button on the results. Each presses once, and you are both in the next one. Still reading when the other goes? The button says **JOIN KAI**. |
+
+**A quick test for two (published game, 10 minutes).** Go into a Gate together. In the second hall the one who went
+in first closes the game: the other fights on. Join again: the title says GO BACK TO. Press it, finish the Gate, and
+both press NEXT GATE.
+
 ## If something goes wrong
 
+- **GO BACK TO isn't there:** that Gate is over. What you picked up in it is in your life already.
 - **"STILL HERE"** came up: Roblox didn't open the server. Your life is fine. Press PLAY TOGETHER again.
 - **Your friend isn't in the list:** they must be in the game right now, and be your Roblox friend. It can
   take a minute. **Ask a Roblox friend** sends a Roblox invite instead.

@@ -127,7 +127,11 @@ function WithFriends.install(L: any): any
 
 	-- ── who is a friend (Roblox is asked once for each two, in the background) ──
 	local known: { [string]: { yes: boolean?, at: number, busy: boolean? } } = {}
+	-- (Studio's own test players, numbered -1 and -2, are nobody's friends on Roblox: there they are each other's)
 	local function friends(a: any, b: any): boolean
+		if a.UserId < 0 and b.UserId < 0 then
+			return true
+		end
 		local lo, hi = math.min(a.UserId, b.UserId), math.max(a.UserId, b.UserId)
 		local k = lo .. "/" .. hi
 		local r = known[k]
