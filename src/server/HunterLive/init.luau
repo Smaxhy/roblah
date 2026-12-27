@@ -5229,6 +5229,13 @@ function HunterLive.install(S)
 			end
 			return
 		end
+		if action == "nextGate" then
+			-- (NEXT GATE on the results plate; stay: not after all; join: it said JOIN MINA)
+			if D and D.goOn then
+				D.goOn(player, type(data) == "table" and data.stay == true, type(data) == "table" and data.join == true)
+			end
+			return
+		end
 		if action == "leaveDuel" then
 			-- (walking out of the hall before it's done is yielding)
 			if Ar then
@@ -5534,6 +5541,9 @@ function HunterLive.install(S)
 		-- (strings) a shot fired point blank strikes what stands in front, not what it is aimed at
 		local close = move.near == true
 		local hbReach = move.reach or (WeaponGrips.hitbox(gripFamily, heavy) + (move.more or 0))
+		if heavy and not plunge and move.hit > 0.12 then
+			Npcs.MonsterAI.brace(Npcs.monsters, root.Position, root.CFrame.LookVector, if ranged and not close then 50 else hbReach + 5, now + move.hit, now)
+		end
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
 		local en = enchantsOf(life)
 		if move.light and not move.flail and not plunge and en.momentum > 0 then
@@ -5679,7 +5689,9 @@ function HunterLive.install(S)
 						local guarding = (m.guardUp or 0) > at
 						local smash = move.does == "break" or move.path == "CH" or counter
 						local turned = guarding and not smash
-						if guarding and smash then
+						-- (one of a hall's shield-bearers: half from the front; a heavy blow knocks the shield aside)
+						local shield = not guarding and Npcs.MonsterAI.wall(m, root.Position, heavy or smash, at) or nil
+						if (guarding and smash) or shield == "down" then
 							m.guardUp = 0
 							m.model:SetAttribute("Guarding", nil)
 							fx("guardSmash", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z }, id = m.hitId or 0, player = player.UserId })
@@ -5696,9 +5708,9 @@ function HunterLive.install(S)
 							end
 							again = math.max(again, times)
 						end
-						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1) * (if turned then (if heavy then 0.6 else 0.25) else 1), life, crit, nil, element, edge)
+						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1) * (if turned then (if heavy then 0.6 else 0.25) elseif shield == 0.5 then 0.5 else 1), life, crit, nil, element, edge)
 						m.armorOpen = nil
-						if turned and landed then
+						if (turned or shield == 0.5) and landed then
 							fx("guarded", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z }, id = m.hitId or 0, player = player.UserId, from = { root.Position.X, root.Position.Y, root.Position.Z } })
 						end
 						if landed then
@@ -5725,6 +5737,9 @@ function HunterLive.install(S)
 						end
                         if landed and not first then
 							first = { m = m, hp = hpBefore }
+						end
+						if landed then
+							Npcs.MonsterAI.round(m, root.Position, at)
 						end
 						if landed and last then
 							infuse(m, base * mult)

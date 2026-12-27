@@ -2066,6 +2066,70 @@ DRAW.packfell = function(d)
 		W.play("bell.ring", at, { volume = 0.4, pitch = 0.72, delay = 0.38 })
 	end)
 end
+-- THE WAYS THEY FIGHT (server/HunterLive/PackWays). One that missed: stars go round over its head for as long as
+-- it is open; one that ran into the wall; the horn, and the horn stopped; a swarm that hums
+local function packSound(id: string, at: Vector3, o: any)
+	pcall(function()
+		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play(id, at, o)
+	end)
+end
+DRAW.packweak = function(d)
+	local at, s = v3(d.at), math.clamp(d.size or 1, 0.6, 2.4)
+	local gold = Color3.fromRGB(255, 220, 110) -- art: stars about a dizzy head
+	local n, r = 4, 0.9 + s * 0.55
+	local list = {}
+	for k = 1, n do
+		list[k] = fxPart(Vector3.one * (0.2 + s * 0.1), CFrame.new(at), gold, Enum.Material.Neon, Enum.PartType.Ball, 0.1)
+	end
+	local life = d.t or 1.2
+	effect(life, list, function(a, ps)
+		local t = a * life
+		for k, p in ps do
+			local w = t * 6.5 + k / n * math.pi * 2
+			p.CFrame = CFrame.new(at + Vector3.new(math.cos(w) * r, 0.18 * math.sin(w * 2 + k), math.sin(w) * r))
+			p.Transparency = 0.1 + 0.9 * math.max(0, (a - 0.8) / 0.2)
+		end
+	end)
+end
+DRAW.packstuck = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at), 9, Color3.fromRGB(170, 160, 146), 1) -- art: chips of the wall
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), Color3.fromRGB(190, 180, 160), 6, { dust = true }) -- art: dust
+	end
+	packSound("earth.crack", at, { volume = 0.7, pitch = 1.1 })
+	packSound("blunt.hit", at, { volume = 0.8, pitch = 0.7 })
+end
+DRAW.packhum = function(d)
+	local at = v3(d.at)
+	packSound("insect.buzz", at, { volume = 0.8, pitch = 1.15 })
+	packSound("wind.suck", at, { volume = 0.35, pitch = 1.3, delay = 0.3 })
+end
+DRAW.packhorn = function(d)
+	local at, F = v3(d.at), cfx()
+	local c = Color3.fromRGB(255, 180, 90) -- art: the call of a war horn
+	packSound("aquatic.whale", at, { volume = 1, pitch = 1.35 })
+	local done_ = 0
+	effect(d.t or 1.9, {}, function(a)
+		local k = math.floor(a * 4)
+		if k >= done_ and F then
+			done_ = k + 1
+			pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, 16, {})
+			pcall(F.emitAt, "ring", CFrame.new(at + Vector3.new(0, 1.6, 0)), 1, c, 1.2)
+		end
+	end)
+end
+DRAW.packhornbroke = function(d)
+	local at, F = v3(d.at), cfx()
+	local c = Color3.fromRGB(255, 200, 120) -- art: the horn's brass
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at + Vector3.new(0, 1.6, 0)), 9, c, 1)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("CombatWorld") :: any) :: any).word(at + Vector3.new(0, 3.5, 0), "HORN STOPPED", c)
+	end)
+	packSound("metal.clang", at, { volume = 0.6, pitch = 1.2 })
+end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)
 	local at, r = v3(d.at), d.r or 30

@@ -824,6 +824,22 @@ function FriendServers.install(S: any, opts: any?): any
 			return m and m.s or nil
 		end
 		local got = {}
+		-- (a friend on this very server: where they are, and whether one press takes you there)
+		local Mates = S.HunterLive and S.HunterLive.friends
+		local function around(q: Player, e: any): any
+			if Mates and Mates.way then
+				local ok, words, go = pcall(function()
+					if Mates.may(p, q) then
+						return Mates.way(p, q)
+					end
+					return nil
+				end)
+				if ok and words then
+					e.note, e.go = words, go or nil
+				end
+			end
+			return e
+		end
 		if type(ids) == "table" then
 			for _, id in ids do
 				id = tonumber(id)
@@ -832,18 +848,19 @@ function FriendServers.install(S: any, opts: any?): any
 					local q = here(id)
 					local v = if q then nil else F.lookup(id)
 					local sameOwn = v ~= nil and v.own ~= nil
-					table.insert(out.friends, {
+					local e = {
 						userId = id, name = if q then q.DisplayName else v and v.name or nil, here = q ~= nil,
 						own = sameOwn or nil, known = v ~= nil or q ~= nil,
 						note = if q then "In this server" elseif sameOwn then "In their own server" elseif v and v.city then "In " .. tostring(v.city) .. ", another server" else "Another server",
 						state = inGroup(id),
-					})
+					}
+					table.insert(out.friends, if q then around(q, e) else e)
 				end
 			end
 		end
 		for _, q in Players:GetPlayers() do
 			if q ~= p and not got[q.UserId] and S.sessions[q] then
-				table.insert(out.players, { userId = q.UserId, name = q.DisplayName, state = inGroup(q.UserId) })
+				table.insert(out.players, around(q, { userId = q.UserId, name = q.DisplayName, state = inGroup(q.UserId) }))
 			end
 		end
 		return out

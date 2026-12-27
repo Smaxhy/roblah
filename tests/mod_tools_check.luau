@@ -282,7 +282,10 @@ if only ~= "presets" then
 				check(inst.boss.enchanted == true, "and it is an enchanted one")
 				h.wait(4)
 				yes({ op = "bossPhase", phase = 2 }, "phase 2")
-				h.wait(1.5)
+				-- (a boss that is still walking in, in its own scene, changes when that is over)
+				h.waitFor(function()
+					return inst.boss and inst.boss.phase >= 2
+				end, 12, "the boss never changed")
 				check(inst.boss and inst.boss.phase >= 2, "the boss is in it", inst.boss and inst.boss.phase)
 				yes({ op = "gateEnd", how = "won" }, "won")
 				h.wait(1)
