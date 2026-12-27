@@ -41,13 +41,13 @@ local function face(k: number, away: number?): (Vector3, Vector3)
 end
 
 -- ── the people behind the ropes ─────────────────────────────────────────────
--- x, z, how tall, whose clothes, what they do; on = whose shoulders it sits on
+-- x, z, how tall, whose clothes, what they do; on = it sits on the shoulders of the one before it
 local CROWD = {
 	{ x = -119.4, z = 8.4, base = "assoc_officer", act = "salute", uniform = true },
 	{ x = -112.4, z = -8.6, base = "hanbok_day", act = "clap" },
 	{ x = -109.2, z = 8.6, base = "office", act = "wave" },
 	{ x = -105, z = -8.4, base = "streetwear", act = "lift" },
-	{ x = -105.5, z = -8.4, tall = 0.6, base = "student", act = "rider", on = 4 },
+	{ x = -105.5, z = -8.4, tall = 0.6, base = "student", act = "rider", on = "lift" },
 	{ x = -98.2, z = 8.5, base = "shopkeeper", act = "cheer" },
 	{ x = -94.6, z = -8.7, base = "winter", act = "clap" },
 	{ x = -101.6, z = 8.2, tall = 0.62, base = "runner", act = "hop" },
@@ -62,6 +62,9 @@ local CROWD = {
 	{ x = -73.6, z = 8.6, base = "office", act = "wave" },
 	{ x = -70.6, z = -8.4, tall = 0.66, base = "winter", act = "hop" },
 }
+-- (the first of them stand behind you under the tower, where the shot of your face looks)
+table.insert(CROWD, 3, { x = -131.6, z = -8.2, base = "hanbok_day", act = "wave", back = true })
+table.insert(CROWD, 4, { x = -136.4, z = 7.6, base = "salaryman", act = "clap", back = true })
 Morning.CROWD = CROWD
 
 function Morning.people(add: any, pref: string?, lite: boolean?)
@@ -85,13 +88,13 @@ local function crowd(X: any, at: any, up: number?)
 		if not p then
 			continue
 		end
-		local yaw = (if q.z > 0 then 0 else 180) + (if q.z > 0 then 14 else -14)
+		local yaw = if q.z > 0 then (if q.back then -34 else 14) else (if q.back then 214 else 166)
 		local o = i * 1.7
 		local base = F(q.x, D, q.z) * ry(yaw)
 		local stand = { root = { 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 8, 7, 0 }, la = { 12, 6, 0 }, legs = { -8 + i % 3 * 6, 5, 9 - i % 3 * 6, 6 } }
 		if q.on then
 			-- (up on somebody's shoulders, its legs down in front)
-			local low = CROWD[q.on]
+			local low = CROWD[i - 1]
 			base = F(low.x + 0.1, D + 3.02, low.z + (if low.z > 0 then 0.5 else -0.5)) * ry(yaw)
 			stand = { root = { 4, 0, 0, 0 }, neck = { -4, 0, 0 }, ra = { 60, -10, 0 }, la = { 150, 14, 0 }, rl = { 84, 13 }, ll = { 84, 13 }, plant = 0 }
 		end
@@ -155,7 +158,7 @@ function Morning.add(Film: any, K: any)
 
 	-- 6 THE PROMISE: the rain is stopping. He goes down on one knee, a hand on its head, and says it;
 	-- and when he has gone, there is the child's face, and what has changed in it
-	local KNEEL = { root = { 12, -4, 0 }, neck = { 8, 4, 0 }, ra = { 40, 10, 0 }, la = { 26, 16, 0 }, legs = { 84, 9, -66, 8 } }
+	local KNEEL = { root = { 13, -24, 0 }, neck = { 6, 20, 0 }, ra = { 40, 10, 0 }, la = { 34, 16, 0 }, legs = { -64, 8, 84, 10 } }
 	SHOTS.promise = {
 		d = 4.4,
 		near = "the Tank's shoulder",
@@ -182,29 +185,34 @@ function Morning.add(Film: any, K: any)
 			end)
 			c:key(0.62, 0.95, { root = { 9, -2, 2 }, neck = { -6, 0, -3 } }, "over")
 			c:key(1.5, 2.2, { root = { -2, 0, 0 }, neck = { -12, 0, 0 }, ra = { 40, -30, 0 }, la = { 44, -36, 0 } })
-			-- (he goes by it, and it looks after him; then out, to where all that was)
-			c:look(2.56, 2.86, function(): Vector3
+			-- (he gets up and goes, and it looks after him; then out, to where all that was)
+			c:look(2.3, 2.6, function(): Vector3
 				return t:point("head")
 			end)
 			c:look(3.3, 3.75, X.w(20, 62, -8))
-			c:key(3.3, 3.9, { root = { -5, 0, 0 }, neck = { -4, 0, 0 }, ra = { 20, -6, 0 }, la = { 52, -40, 0 }, legs = { -4, 4, 6, 4 } }, "over")
+			c:key(3.3, 3.9, { root = { -5, 0, 0 }, neck = { -4, 0, 0 }, ra = { 12, 5, 0 }, la = { 8, 6, 0 }, legs = { -4, 4, 6, 4 } }, "over")
 			c:feel(0, "afraid")
 			c:feel(1.35, "curious")
 			c:feel(3.45, "resolute")
-			t:cut({ at = F(-118.6, D, -1.2) * ry(94), pose = X.stance("shield"), alive = 0.9, lift = 0.8 })
+			-- (his hands are free)
+			t.stowed = true
+			t.a:sheathe(true)
+			t:cut({ at = F(-119.9, D, -2.5) * ry(92), pose = { root = { 2, 0, 0 }, ra = { 14, 10, 0 }, la = { 18, 10, 0 }, legs = { -10, 8, 12, 8 } }, alive = 0.9, lift = 0.8 })
 			t:key(-0.24, 0.46, KNEEL, "over")
-			t:reach("R", 0.46, 0.8, crown, 1.9, 2.2)
+			t:reach("R", 0.46, 0.8, crown, 1.84, 2.1)
 			t:look(-1, 0, function(): Vector3
 				return c:point("head")
 			end)
-			t:key(1.0, 1.12, { neck = { 20, 4, 0 } }):key(1.12, 1.3, { neck = { 6, 4, 6 } })
-			t:key(2, 2.5, { root = { 4, 0, 0 }, neck = { 0, 0, 0 }, ra = { 8, 12, 0 }, la = { 30, -10, 0 }, legs = { 8, 6, -8, 7 } }, "io")
-			t:go(2.4, 3.5, F(-133, D, 3.4) * ry(100), "io", { gait = 0.9 })
-			t:look(2.5, 2.8, nil)
+			t:key(1.0, 1.12, { neck = { 18, 20, 0 } }):key(1.12, 1.3, { neck = { 4, 20, 6 } })
+			-- (up, round, and out past the lens to the river: he has work to do)
+			t:key(1.94, 2.36, { root = { 6, 10, 0 }, neck = { 0, 0, 0 }, ra = { 10, 14, 0 }, la = { 22, 12, 0 }, legs = { 10, 7, -12, 8 } }, "io")
+			t:go(2.2, 3.36, F(-107, D, -7.4) * ry(-84), "io", { gait = 0.95 })
+			t:look(2.16, 2.4, X.w(-100, 48, -8))
 			t:feel(0, "calm")
 			t:feel(1.1, "smile")
+			t:feel(2.2, "resolute")
 			-- (the others, further back, are looking at the river)
-			for _, q in { { "lyra", -129.6, -6.4, -70, "focus" }, { "sable", -135, 1.6, -104, "twohand" }, { "ione", -138, -2.4, -84, "staff" } } do
+			for _, q in { { "lyra", -128.8, -7.6, -76, "focus" }, { "sable", -131.8, 0.6, -98, "twohand" }, { "ione", -134.6, -3.2, -84, "staff" } } do
 				local p = X.p[q[1]]
 				if p then
 					p:cut({ at = F(q[2], D, q[3]) * ry(q[4]), pose = X.stance(q[5]), alive = 1.1, lift = 0.8 })
@@ -213,15 +221,14 @@ function Morning.add(Film: any, K: any)
 					end else X.w(0, 70, -60))
 				end
 			end
-			X.key.set(X.w(-116.4, 50.5, 2.4), 1.7, WARM, 16)
-			X.rim.set(X.w(-127, 50, -7), 3, BLUE, 16)
-			X.glow.set(X.w(-129, 48, -5), 1.6, rgb(150, 255, 210), 13)
+			X.key.set(X.w(-116.4, 50.6, -5.4), 1.5, WARM, 16)
+			X.rim.set(X.w(-125.6, 50.2, 0.4), 1.5, BLUE, 9)
 		end,
 		cam = rail({
-			{ 0, V(-113.2, 49.4, -5.8), V(-121.6, 47.2, -1.5), 47, 0 },
-			{ 1.1, V(-114.6, 49.1, -5.5), V(-122.2, 46.9, -1.7), 43, 0 },
-			{ 2.3, V(-117, 48.2, -4.3), V(-122.8, 46.8, -1.9), 40, 0 },
-			{ 3.2, (face(0.62)), (select(2, face(0.62))), 40, 0 },
+			{ 0, V(-113, 49.6, 3.4), V(-121.4, 47.1, -2.1), 47, 0 },
+			{ 1.1, V(-114.2, 49.2, 3), V(-122, 46.9, -2), 43, 0 },
+			{ 2.2, V(-115.6, 48.8, 2.4), V(-122.6, 46.8, -1.9), 41, 0 },
+			{ 3.24, (face(0.62)), (select(2, face(0.62))), 40, 0 },
 			{ 4.4, (face(0.62, 0.95)), (select(2, face(0.62))), 40, 0 },
 		}),
 		each = function(X, s, _dt)
@@ -235,7 +242,7 @@ function Morning.add(Film: any, K: any)
 			end
 			X.gust = V(5, 0, -3)
 			local near = ease("io", (s - 2.6) / 0.8)
-			X.key.set(X.w(-116.4, 50.5, 2.4):Lerp(X.w(-119, 48.4, 0.6), near), mix(1.7, 1.2, near), WARM, 16)
+			X.key.set(X.w(-116.4, 50.6, -5.4):Lerp(X.w(-119, 48.4, 0.4), near), mix(1.5, 1.1, near), WARM, 16)
 		end,
 		cues = {
 			{ 0, function(X)
@@ -288,9 +295,9 @@ function Morning.add(Film: any, K: any)
 			y:go(1.04, 2.5, F(-111, D, -0.6) * ry(-90), "io", { gait = 1.05 })
 			y:feel(0, "calm")
 			y:feel(0.7, "resolute")
-			X.key.set(X.w(-117, 51, 1.4), 1.9, SUN, 18)
-			X.rim.set(X.w(-127.6, 51, -5), 1.6, BLUE, 14)
-			X.fire.set(X.w(-126, 52, 3), 1.8, SUN, 14)
+			X.key.set(X.w(-116, 51.5, 2.6), 0.9, SUN, 18)
+			X.rim.set(X.w(-127.6, 51, -5), 1.2, BLUE, 12)
+			X.fire.set(X.w(-126.4, 52, 3.4), 1.1, SUN, 12)
 		end,
 		cam = rail({
 			{ 0, (face(1)), (select(2, face(1))), 40, 0 },
@@ -299,6 +306,9 @@ function Morning.add(Film: any, K: any)
 		}),
 		cues = {
 			{ 0, function(X)
+				if not X.night then
+					X.leap(0.6) -- (the short way in: the same place in the song)
+				end
 				X.level(1, 0.5)
 				X.ui("slam", 0.35)
 				X.snd(function(W)
@@ -347,10 +357,10 @@ function Morning.add(Film: any, K: any)
 			X.key.set(X.w(-108, 56, 8), 1.2, SUN, 26)
 		end,
 		cam = rail({
-			{ 0, V(-126.6, 46.6, 3), V(-104, 50, -0.6), 58, -2 },
-			{ 1, V(-124.6, 49.6, 3.4), V(-84, 55, -0.4), 60, -1 },
-			{ 2.2, V(-117.6, 59.4, 4.4), V(-40, 61, 0), 61, 0 },
-			{ 3.1, V(-113.6, 62.6, 4.6), V(-24, 60, 0), 61, 0 },
+			{ 0, V(-126.8, 46.6, 3), V(-104, 50, -0.6), 58, -2 },
+			{ 1, V(-125.8, 49.2, 3.3), V(-84, 53.4, -0.4), 60, -1 },
+			{ 2.2, V(-121.6, 55.8, 4), V(-60, 52.6, 0), 61, 0 },
+			{ 3.1, V(-118.4, 58, 4.2), V(-60, 52, 0), 61, 0 },
 		}, { go = true }),
 		each = function(X, s, _dt)
 			local open = ease("out", (s - 1.3) / 0.8)

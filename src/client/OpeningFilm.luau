@@ -179,7 +179,6 @@ OpeningFilm.POSE = POSE
 -- ── the shots ───────────────────────────────────────────────────────────────
 local SHOTS: { [string]: any } = {}
 OpeningFilm.SHOTS = SHOTS
-local DECK = Set.ROAD
 
 -- a place on the west road as it hangs, `up` over it, facing `yaw`
 local function on(X: any, x: number, z: number, yaw: number?, up: number?): any
@@ -492,6 +491,7 @@ SHOTS.comes = {
 			end)
 		end },
 		{ 3.5, function(X)
+			X.level(0, 0.3) -- (its roar, and nothing else)
 			X:jolt(1.2, 0.8)
 			X.snd(function(W)
 				return W.boss("roar", X.w(-10, 50, -32), { voice = "cinderjaw", rank = 6, volume = 1.3 })
@@ -670,7 +670,9 @@ SHOTS.drop = {
 			end)
 		end },
 		{ 0.44, function(X)
-			X.level(1.15, 0.2)
+			-- (the choir comes in as they let go)
+			X.leap(0, "choir")
+			X.level(1.15, 0.25)
 			X.snd(function(W)
 				return W.play("heavy.whoosh", nil, { volume = 0.7, pitch = 0.75 })
 			end)
@@ -795,22 +797,23 @@ function OpeningFilm.new(o: any): any
 		return { root = st.root, neck = st.neck, ra = st.ra, la = st.la, legs = { st.rl[1], st.rl[2], st.ll[1], st.ll[2] }, plant = 1, aim = { 0, 0, 0 } }
 	end
 	-- (the giants first: the others look at them, and hold on to what they shake)
-	self.order = {}
-	for id, a in o.cast do
-		local p = if a.person then Acting.person(a, base, wind) else Acting.giant(a, base)
-		self.p[id] = p
-		table.insert(self.order, if a.person then #self.order + 1 else 1, p)
-	end
-	self.motes = {}
-	for _, a in o.cast do
-		if a.person then
-			for _, d in a.model:GetDescendants() do
+	self.order, self.motes = {}, {}
+	self.join = function()
+		for id, a in self.cast do
+			if self.p[id] then
+				continue
+			end
+			local p = if a.person then Acting.person(a, base, wind) else Acting.giant(a, base)
+			self.p[id] = p
+			table.insert(self.order, if a.person then #self.order + 1 else 1, p)
+			for _, d in if a.person then a.model:GetDescendants() else {} do
 				if d:IsA("ParticleEmitter") and d.Parent and d.Parent:IsA("Attachment") and d.Rate > 0 then
 					table.insert(self.motes, { pe = d, rate = d.Rate })
 				end
 			end
 		end
 	end
+	self.join()
 	self.falls = {}
 	self:pieces()
 	return self
@@ -1064,13 +1067,21 @@ function Film:leaf(x: number, y: number, z: number): Vector3
 	return (self.set.base * self.set:hang(self.set.angle) * F(x, y, z)).Position
 end
 -- who is in this one; the rest wait in the wings
+local function whole(model: Model): boolean
+	local ok, yes = pcall(function()
+		return (require(script.Parent:FindFirstChild("FigureReady") :: any) :: any).ready(model)
+	end)
+	return not ok or yes == true
+end
 function Film:only(ids: { string })
 	local yes = {}
 	for _, id in ids do
 		yes[id] = true
 	end
 	for id, p in self.p do
-		if yes[id] then
+		-- (one of the crowd who isn't dressed yet isn't missed)
+		if yes[id] and (p.ready or string.sub(id, 1, 5) ~= "crowd" or whole(p.a.model)) then
+			p.ready = true
 			p:show()
 		else
 			p:hide()
@@ -1180,6 +1191,13 @@ function Film:cut()
 	self.now += 1
 	local s = self.plan.shots[self.now]
 	self.shot, self.at, self.id = SHOTS[s.id], s, s.id
+	self.join() -- (who has come since: the crowd is still arriving while the film plays)
+	for _, p in self.order do
+		if p.stowed then
+			p.stowed = nil
+			p.a:sheathe(false)
+		end
+	end
 	self.cueAt, self.s = 1, s.from
 	self.said, self.washed = false, false
 	self.say(nil)
@@ -1235,7 +1253,7 @@ function Film:step(real: number): (CFrame, number, string, boolean)
 	local dt = math.min(real, 0.1) * self.slow
 	self.t += dt
 	self.time += dt
-	while self.now < #self.plan.shots and self.t >= self.plan.shots[self.now + 1].at do
+	while self.now < #self.plan.shots and self.t >= self.plan.shots[self.now + 1].at - 1e-4 do
 		self:cut()
 	end
 	local s = self.t - self.at.at + self.at.from

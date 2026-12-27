@@ -427,7 +427,7 @@ function OpeningSet:river(f: Instance)
 		end
 	end
 	-- the swell: long round backs just out of it, always on their way
-	local n = if self.lite then 34 else 78
+	local n = if self.lite then 20 else 78
 	for i = 1, n do
 		local z = 26 + (i / n) ^ 1.2 * 300
 		local x = self.rng:NextNumber(-230, 230)
@@ -590,7 +590,7 @@ end
 
 -- ── far off: a city that is only its lights, and the hills it stands between ─
 function OpeningSet:city(f: Instance)
-	local n = if self.lite then 74 else 170
+	local n = if self.lite then 46 else 170
 	local colors = { rgb(255, 206, 140), rgb(255, 224, 178), rgb(176, 206, 255), rgb(255, 178, 110), rgb(140, 200, 255) }
 	for i = 1, n do
 		-- (both ends of the bridge and the bank behind the Gate; high ones in clusters: towers)
@@ -715,11 +715,15 @@ function OpeningSet:nightFolder()
 	end
 	self:rubble(f, east, EAST + 1, 74, -14, 14, 16)
 	self:car(f, east(56, -6) * A(0, rad(90 + 14), 0), rgb(46, 66, 120), "car_suv", {})
-	self:car(f, east(84, 7) * A(0, rad(90 - 20), 0), rgb(232, 180, 40), "car_sedan", { hazard = true })
-	self:car(f, east(108, -4) * A(0, rad(90 + 6), 0), rgb(226, 228, 232), "car_van", {})
+	if not self.lite then
+		self:car(f, east(84, 7) * A(0, rad(90 - 20), 0), rgb(232, 180, 40), "car_sedan", { hazard = true })
+		self:car(f, east(108, -4) * A(0, rad(90 + 6), 0), rgb(226, 228, 232), "car_van", {})
+	end
 	self:car(f, F(-112, D, 6.4) * A(0, rad(-90 - 9), 0), rgb(60, 66, 78), "car_suv", {})
 	self:car(f, F(-138, D, -6) * A(0, rad(-90 + 5), 0), rgb(236, 238, 242), "car_sedan", { hazard = true })
-	self:car(f, F(-170, D, 5) * A(0, rad(-90), 0), rgb(120, 34, 40), "car_hatch", {})
+	if not self.lite then
+		self:car(f, F(-170, D, 5) * A(0, rad(-90), 0), rgb(120, 34, 40), "car_hatch", {})
+	end
 
 	-- the cable on the near side has parted; both ends swing. The far one still holds
 	self:cables(f, -TX, -52, 17.4, true)
@@ -1240,16 +1244,17 @@ function OpeningSet.build(parent: Instance, o: any?): any
 	local ok, err = pcall(function()
 		local b = self.both
 		-- (what stands through both: the towers, the road beyond the break, the water, the hills)
+		-- (on a small device in longer pieces, and plain sooner: where nobody goes near)
 		local x = -FAR
 		while x < HINGE - 1 do
-			local to = math.min(HINGE, x + 25)
-			self:stretch(b, F(0, D, 0), x, to, if x > -190 then 2 elseif x > -260 and not self.lite then 1 else 0)
+			local to = if self.lite and x < -190 then x + 50 else math.min(HINGE, x + 25)
+			self:stretch(b, F(0, D, 0), x, to, if x > (if self.lite then -140 else -190) then 2 elseif x > (if self.lite then -190 else -260) then 1 else 0)
 			x = to
 		end
 		x = 66
 		while x < FAR - 1 do
-			local to = math.min(FAR, x + 26.4)
-			self:stretch(b, F(0, D, 0), x, to, if x < 140 and not self.lite then 2 elseif x < 220 then 1 else 0)
+			local to = math.min(FAR, x + (if self.lite and x > 110 then 52.8 else 26.4))
+			self:stretch(b, F(0, D, 0), x, to, if x < 140 and not self.lite then 2 elseif x < (if self.lite then 110 else 220) then 1 else 0)
 			x = to
 		end
 		self:tower(b, -TX)

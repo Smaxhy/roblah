@@ -276,7 +276,7 @@ local function skill(X: any, o: any, fn: any)
 end
 
 function Fight.add(Film: any, K: any)
-	local SHOTS, rail, on = Film.SHOTS, K.rail, K.on
+	local SHOTS, rail = Film.SHOTS, K.rail
 	-- one of the game's own blows, wound up ("from") or struck ("to")
 	local function swing(family: string, n: number, phase: string, over: any?): any
 		return function()
@@ -506,6 +506,14 @@ function Fight.add(Film: any, K: any)
 		return line
 	end
 	local OFF, FACE = 0.64, 1.06
+	local climbLens = rail({
+		{ 0, V(-39, 37.4, 9), V(-23, 35, -2), 50, -7 },
+		{ 0.3, V(-31, 41.6, 12.6), V(-10, 43, -1), 40, -6 },
+		{ 0.62, V(-28, 48.6, 12.4), V(-1, 54, -1), 35, -2 },
+		{ 0.92, V(-36.4, 52.8, 8.6), V(-21, 53.6, -11), 58, 4 },
+		{ 1.1, V(-41.6, 52.4, 5.4), V(-29.6, 50.6, -16), 58, 6 },
+		{ 1.4, V(-43, 52, 4.6), V(-29.4, 50, -17), 55, 7 },
+	}, { go = true, on = true })
 	SHOTS.climb = {
 		d = 1.4,
 		near = "the arm",
@@ -562,15 +570,17 @@ function Fight.add(Film: any, K: any)
 			g:key(FACE + 0.11, FACE + 0.18, { Head = rx(20) * ry(-10) * rz(10), Torso = rx(-2) }, "out")
 			X.key.set(X.w(-14, 52, 16), 3, PALE, 36)
 			X.rim.set(X.w(-4, 60, -26), 7, BLUE, 44)
+			if X.set.search then
+				X.set.search.dim(0.25) -- (its light would lie over her)
+			end
 		end,
-		cam = rail({
-			{ 0, V(-39, 37.4, 9), V(-23, 35, -2), 60, -7 },
-			{ 0.3, V(-29.6, 42.6, 12.6), V(-10, 43, -1), 58, -6 },
-			{ 0.62, V(-26, 49.6, 12.4), V(-1, 54, -1), 58, -2 },
-			{ 0.92, V(-36, 53, 8.6), V(-20, 53.6, -10), 60, 4 },
-			{ 1.1, V(-41.6, 52.4, 5.4), V(-29.6, 50.6, -16), 58, 6 },
-			{ 1.4, V(-43, 52, 4.6), V(-29.4, 50, -17), 55, 7 },
-		}, { go = true, on = true }),
+		-- (a long lens on her while she runs, thrown open as she comes off the shoulder at its face)
+		cam = function(X, s)
+			local eye, to, fov, lean = climbLens(X, s)
+			local on = 1 - ease("io", (s - OFF + 0.04) / 0.26)
+			local her = X.set.base:PointToObjectSpace(X.p.vesper:point("chest")) + V(-1.4, 0.6, 0)
+			return eye, to:Lerp(her, on), fov, lean
+		end,
 		each = function(X, s, _dt)
 			burn(X, s, 0.5 + 0.5 * ease("io", (s - 0.3) / 0.4))
 			-- (blades of light behind her as she goes)
@@ -719,7 +729,8 @@ function Fight.add(Film: any, K: any)
 			local at0 = chest - d * mix(5.4, 4.6, ease("io", s / LET)) + side * 2.5 + V(0, 2.5, 0)
 			local to0 = chest + d * 22 + V(0, 1.2, 0)
 			-- and then on the arrow's tail; not into its eye with it: we stop, and see it go in
-			local p = flight(X, math.min(s, IN - 0.075))
+			local A = IN - 0.17
+			local p = flight(X, if s < A then s else A + 0.095 * (1 - math.exp(-(s - A) / 0.095)))
 			local back = ease("out", (s - IN) / 0.24) * 5
 			local at1 = p - d * (3.3 + back) - V(0, 0.5, 0) + side * 0.8
 			local to1 = eye - V(0, 0.4, 0)
@@ -903,7 +914,7 @@ function Fight.add(Film: any, K: any)
 				for _, e in X.set.gateLights do
 					X.fx.tween(e.l, 0.5, { Brightness = 0 })
 				end
-				X.level(0.7, 0.8)
+				X.level(0, 0.9)
 				X.snd(function(W)
 					return W.gate("close", X.w(4, 60, -78), { rank = 6, near = 120, far = 600, volume = 1.3 })
 				end)

@@ -30,6 +30,7 @@
 		                            title's own logo starts in the same spot, so nothing cuts)
 		    opts.prep               OpeningCutscene.prepare(pref, who?), begun under the loading screen.
 		                            Without it the film gets ready itself, behind its black
+		    opts.from               a shot to begin with (the tests, a look at one)
 		    If somebody in it isn't whole in time, the short cut plays; if you aren't, none does
 		OpeningCutscene.plan(pref) -> { shots, length }        pure (tests, the picture strip)
 ]]
@@ -396,18 +397,19 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			tween(music, t, { Volume = musicFull * k })
 		end
 	end
-	-- the track's biggest part begins `ahead` seconds from now (moved while it is silent: the drop is
-	-- the blow, the choir is you, grown)
-	local riseAt = 0
-	local function leap(ahead: number)
-		if music and riseAt > ahead then
-			(music :: Sound).TimePosition = riseAt - ahead
+	-- the track's biggest part begins `ahead` seconds from now (its choir, with "choir"): moved while
+	-- it is silent. The choir is the six of them letting go; the top is you, grown
+	local riseAt, choirAt = 0, 0
+	local function leap(ahead: number, part: string?)
+		local at = if part == "choir" then choirAt else riseAt
+		if music and at > ahead then
+			(music :: Sound).TimePosition = at - ahead
 		end
 	end
 	pcall(function()
 		local shared = ReplicatedStorage:WaitForChild("LifeSim", 5) :: any
 		local m = (require(shared:WaitForChild("Config", 5)) :: any).music
-		riseAt = tonumber(m and m.openingRise) or 0
+		riseAt, choirAt = tonumber(m and m.openingRise) or 0, tonumber(m and m.openingChoir) or 0
 		local list = m and m.enabled ~= false and m.moods and m.moods[(m.places and m.places.opening) or "hero"]
 		local mine = player:GetAttribute("IntroMusic")
 		musicFull = (m and m.volume or 0.35) * (if type(mine) == "number" then mine else 0.6) * 1.4
@@ -567,7 +569,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 				(music :: any):Play()
 			end)
 		end
-		film:start()
+		film:start(o.from)
 		show(0)
 		-- (its light and its first picture settle)
 		local until_ = os.clock() + 0.3

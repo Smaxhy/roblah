@@ -19,7 +19,7 @@ for _, a in process.args do
 end
 local OUT, PREF, DEVICE = args[1], args[2] or "full", args[3] or "pc"
 fs.writeDir(OUT)
-Dump.meshes = OUT .. "/mesh"
+Dump.meshes = if process.env.PLAIN then nil else OUT .. "/mesh" -- (PLAIN=1: the giant as it is where no mesh may be built)
 local env = Stage.new({ device = if DEVICE == "low" then "pc" else DEVICE, loud = true })
 Dump.kit(env)
 env.load("UI", "Theme").apply({ style = "hunter" })

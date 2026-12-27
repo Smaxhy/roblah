@@ -179,7 +179,7 @@ guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale
 raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
 kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
 birthplace_check  creator_spins_check  family_names_check  houses_check  surnames_check
-health_check  sprint_check  cutscene_check  player_look_check  opening_check
+health_check  sprint_check  cutscene_check  opening_scene_check  player_look_check  opening_check
 npc_ai_check  guild_war_check  coop_check
 ```
 
@@ -638,8 +638,8 @@ into people in the cutscenes. What changed, and what only Studio can confirm:
 - **Minigames**: FightView's moments step every rendered frame (RenderStepped) instead of
   `task.wait(1/30)`; the walked boss moments tell the HUD at most every 0.12 s and take 12 taps a
   second from a client. Not felt on a real device yet.
-- **Cars and people**: no car drives in the opening, and `tests/cutscene_check` looks at every frame
-  of it (nobody in anybody, the camera in nothing, nothing moving on the road). The live city's cars wait for civilians on a crossing
+- **Cars and people**: `tests/cutscene_check` looks at every frame of the opening (nobody in anybody,
+  the camera in nothing). The live city's cars wait for civilians on a crossing
   (`CityLife.walkers`), but a civilian doesn't wait for a car already crossing; a cinematic's
   runners stop short of a car (`Cinematics.runners`). With many civilians a busy crossing may hold
   its cars longer.
@@ -1160,16 +1160,25 @@ title and the way into the creator. `BITLEVELING.md` ("The opening") says what e
 - `client/UI/LoadingScreen` shows first: a Gate turning on a night street, the logo, a bar with
   what's loading, a tip; START NOW after 5 s. It starts the opening's track, which the opening and
   the title carry on.
-- `client/OpeningCutscene` on `client/Actors` (people and beasts a scene can pose, walk and look with)
-  and `client/StageFx` (a scene's few effects). It hands straight over to the title: no curtain.
+- The opening film: `client/OpeningCutscene` gets it ready and plays it (black, words, SKIP, sound, the
+  name), `client/OpeningFilm` is what happens (each shot a table in `SHOTS`: who is there, their keys on
+  the shot's own seconds, cues, the lens on its rail; the fight in `OpeningFight`, the promise and the
+  morning in `OpeningMorning`), `client/OpeningSet` is the bridge (built 9,000 studs out, night and
+  dawn, half the parts on a small device), `client/FilmActing` moves everybody on top of
+  `client/Actors` and `client/StageFx`. To change a shot: edit it, then
+  `lune run tools/front/opening -- <dir> full pc <shot>@<seconds>...` and
+  `tools/front/film.py <dir> <out.png>` draw a strip of it in seconds; `tests/opening_scene_check`
+  measures it. It hands straight over to the title: no curtain.
 - `client/UI/TitleMenu` over `client/TitleStage` (your character and family in the skyline city).
 - `client/Cinematics`: every walked scene; the table is in `BITLEVELING.md`.
 - `client/UI/Cutscene`: the life's own turning points; a tap puts every line up, the next ends it.
-- Checks: `tests/cutscene_check`, `title_check`, `cinematics_check`. Pictures with the game's own
+- Checks: `tests/cutscene_check`, `opening_scene_check`, `title_check`, `cinematics_check`. Pictures with the game's own
   meshes: `lune run tools/front/opening -- <dir>`, `tools/front/title`, `tools/front/cine`, then
   `tools/blender/front_shots.py <out> <frames...>`.
 
 Only Studio can confirm:
+- The opening's light in Roblox's own renderer (the low sun and its shafts, the rain, the glow of the
+  Gate), and its music: the choir (`openingChoir`) as the six let go, the top (`openingRise`) on you.
 - How long the loading screen stays on a real device (the kit's tier 2), and that START NOW
   and the hand-over to the opening are smooth (no frame of the empty place between them).
 - The early music: one track from the loading screen through the opening, with no restart.
