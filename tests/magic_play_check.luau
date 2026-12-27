@@ -152,7 +152,11 @@ local function play(s: any): any
 		own[i] = V3.new(3000 + s.foes[i][1], 4, 3000 + s.foes[i][2])
 		stood[i] = if m.model.PrimaryPart then m.model.PrimaryPart.Position.Y else 4
 	end
-	out.top = {} -- (and how far up each has been)
+	out.top, out.low, out.up = {}, {}, {} -- (how far up each has been, how far down, and where it is at the end)
+	local hips: { number } = {} -- (a foe that sinks into the floor stands lower: its body stays where it is)
+	for i, m in foes do
+		hips[i] = m.hum.HipHeight or 0
+	end
 	local beats, track = {}, {}
 	local at = #env.serverLog.all + 1
 	local stamped = at
@@ -234,14 +238,16 @@ local function play(s: any): any
 			local pp = m.model and m.model.PrimaryPart
 			if pp then
 				own[j] = pp.Position
-				out.top[j] = math.max(out.top[j] or 0, own[j].Y - stood[j])
+				out.up[j] = own[j].Y - stood[j] + (m.hum.HipHeight or 0) - hips[j]
+				out.top[j] = math.max(out.top[j] or 0, out.up[j])
+				out.low[j] = math.min(out.low[j] or 0, out.up[j])
 			end
 		end
 		if FILE then
 			local cf = ch.PrimaryPart.CFrame
 			local list = {}
 			for j, m in foes do
-				list[j] = if m.hum.Health > 0 then { own[j].X - 3000, own[j].Z - 3000, own[j].Y - stood[j] } else false
+				list[j] = if m.hum.Health > 0 then { own[j].X - 3000, own[j].Z - 3000, out.up[j] } else false
 			end
 			local fp = friend and friend.model.PrimaryPart and friend.model.PrimaryPart.Position
 			table.insert(track, { t = t, me = { cf.Position.X - 3000, cf.Position.Z - 3000, cf.LookVector.X, cf.LookVector.Z, cf.Position.Y - 4 }, foes = list, friend = if fp then { fp.X - 3000, fp.Z - 3000 } else false })

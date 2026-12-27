@@ -8,6 +8,9 @@
 		burnin     the longer your aim stays on one, the hotter
 		weather    a cloud: it strikes where you strike; or it sticks to one, and spreads
 		scissor    two blades of light that close
+		pitfall    the floor under them: mud that sets, weight that turns over, cracks that open
+		catcher    what is shot at you stops, or turns round
+		overhead   it hangs there until you say so: weights, a great stone, an arrow in the sky
 
 	WHAT IS LIFTED (lift, below): only small ones leave the floor. A big one keeps its feet and pays for it
 	another way: the same blow, and it is open for a while. S is server/HunterLive/PlaysBlades' own set.
@@ -485,5 +488,459 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				c.say("meet", { at = pos, dir = look, range = ab.range, targets = T.spotsOf(cut), radius = 5 })
 			end)
 		end)
+	end
+
+	-- ══ pitfall: the floor under them ════════════════════════════════════════
+	-- a small foe stands so many studs deep in the floor (0: on it again). It goes on standing: it is its legs
+	-- that are gone, not the floor (m.baseHip: MonsterAI's dive does the same)
+	local function sink(m: any, depth: number)
+		if not small(m) then
+			return
+		end
+		pcall(function()
+			local whole = m.wholeHip or m.hum.HipHeight
+			if depth <= 0 then
+				m.hum.HipHeight, m.wholeHip = whole, nil
+			else
+				m.wholeHip = whole
+				m.hum.HipHeight = math.max(math.min(whole, 0.2), whole - depth)
+			end
+		end)
+	end
+	M.sink = sink
+	function R.pitfall(c, ab, form)
+		-- a stamp: cracks to all who are near, off their feet; then it opens under those who lie there
+		if form == "crack" then
+			local here = c.root.Position
+			local list = H.monstersIn(here, ab.radius)
+			table.sort(list, function(a, b)
+				return level(H.monsterPos(a) or here, here) < level(H.monsterPos(b) or here, here)
+			end)
+			local down: { any } = {}
+			for i = 1, math.min(8, #list) do
+				down[i] = list[i]
+			end
+			c.say("stamp", { at = here, dir = c.look, radius = ab.radius, targets = T.spotsOf(down), left = ab.duration })
+			for _, m in down do
+				local mp = H.monsterPos(m)
+				c.after(0.06 + (if mp then level(mp, here) else 0) * 0.013, function()
+					c.hit(m, 0.5, here)
+					if small(m) then
+						H.stun(m, 1.5)
+						S.limp(m, if mp then flat(mp - here) else c.look, 1.5)
+					else
+						open(m, 1.12, 3)
+					end
+				end)
+			end
+			local over = false
+			local function gape(share: number)
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				local at = {}
+				for _, m in down do
+					local mp = m.hum.Health > 0 and H.monsterPos(m)
+					if mp then
+						table.insert(at, mp)
+						c.hit(m, share, mp)
+						sink(m, 3)
+						c.after(0.55, function()
+							sink(m, 0)
+							throwUp({ m }, mp)
+						end)
+					end
+				end
+				if #at > 0 then
+					c.say("gape", { at = here, targets = spots(at), radius = 3.4, k = share })
+				else
+					c.say("gone", { at = here })
+				end
+			end
+			c.again(ab.duration, "OPEN IT", function()
+				gape(0.65)
+			end)
+			c.after(ab.duration + 0.05, function()
+				gape(0.35)
+			end)
+			return
+		end
+		local mud = form == "mire"
+		local at = c.smartAim(ab.range, ab.radius)
+		local full, k, over = 2.2, 0, false
+		local deep: { [any]: number } = {} -- how long each has been in it
+		c.say(if mud then "mud" else "heavy", { at = at, radius = ab.radius, left = ab.duration, time = full })
+		c.after(0.12, function()
+			c.all(H.monstersIn(at, ab.radius), 0.12, at)
+		end)
+		local function out()
+			for m in deep do
+				sink(m, 0)
+			end
+		end
+		-- it sets, and breaks / it turns over / nobody said anything
+		local function close(pressed: boolean)
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local list = H.monstersIn(at, ab.radius + 1)
+			local worth: { [any]: number } = {}
+			for _, m in list do
+				worth[m] = math.min(1, (deep[m] or 0) / full)
+			end
+			if mud then
+				c.say("set", { at = at, radius = ab.radius, targets = T.spotsOf(list), k = if pressed then 1 else 0 })
+				for _, m in list do
+					H.stun(m, if pressed then 0.6 else 0.3)
+				end
+				c.after(0.42, function()
+					out()
+					for _, m in list do
+						c.hit(m, if pressed then 0.25 + 0.55 * worth[m] else 0.35, at)
+					end
+					throwUp(list, at)
+					c.say("burst", { at = at, radius = ab.radius, targets = T.spotsOf(list), k = if pressed then 1 else 0 })
+				end)
+				return
+			end
+			out()
+			if not pressed then
+				c.all(list, 0.35, at)
+				c.say("slam", { at = at, radius = ab.radius, k = 0, targets = T.spotsOf(list) })
+				return
+			end
+			-- (up: you too, if you stand in it)
+			local L = lift(c, list, 10, 0.4, 0.4)
+			c.all(list, 0.2, at)
+			if level(c.root.Position, at) < ab.radius then
+				H.tell(c.player, { fx = "playMove", kind = "spring", up = 70 })
+			end
+			c.say("flip", { at = at, radius = ab.radius, targets = T.spotsOf(list) })
+			c.after(0.5, function()
+				L.fall(0.14)
+			end)
+			c.after(0.64, function()
+				for _, m in list do
+					c.hit(m, 0.15 + 0.45 * worth[m], at)
+				end
+				c.say("slam", { at = at, radius = ab.radius, k = 1, targets = T.spotsOf(list) })
+			end)
+		end
+		c.run(ab.duration, 0.25, function()
+			if over then
+				return false
+			end
+			k += 1
+			local here: { [any]: boolean } = {}
+			for _, m in H.monstersIn(at, ab.radius) do
+				here[m] = true
+				deep[m] = math.min(full, (deep[m] or 0) + 0.25)
+				local u = deep[m] / full
+				H.slow(m, if mud then 0.75 - 0.55 * u else 0.25, 0.4)
+				sink(m, if mud then 1.7 * u else 0.5 * u)
+				if k % 2 == 0 then
+					c.hit(m, 0.05, nil, true)
+				end
+			end
+			for m in deep do
+				if not here[m] then
+					sink(m, 0)
+					deep[m] = nil
+				end
+			end
+			return true
+		end, function(ok: boolean)
+			if ok and not over then
+				close(false)
+			elseif not ok then
+				out()
+			end
+		end)
+		c.again(ab.duration - 0.1, if mud then "SET" else "TURN OVER", function()
+			close(true)
+		end)
+	end
+
+	-- ══ catcher: what is sent at you ═════════════════════════════════════════
+	function R.catcher(c, ab, form)
+		local here = c.root.Position
+		local hand = form == "hand"
+		local near = H.monstersIn(here, ab.radius)
+		c.say("blast", { at = here, dir = c.look, radius = ab.radius, left = ab.duration, targets = T.spotsOf(near) })
+		c.all(near, if hand then 0.6 else 0.55, here)
+		for _, m in near do
+			H.push(m, here, { knock = if hand then 62 else 48 })
+		end
+		local n, over = 0, false
+		local function far(m: any): Vector3?
+			local mp = m and H.monsterPos(m)
+			return if mp and level(mp, c.root.Position) > 9 then mp else nil
+		end
+		if not hand then
+			-- (three shots turned round, and whoever comes close is blown off again, twice at most)
+			local off: { [any]: number } = {}
+			c.onStruck(ab.duration, function(m: any, amount: number): number
+				local from = far(m)
+				if over or not from or n >= 3 then
+					return amount
+				end
+				n += 1
+				local d = level(from, c.root.Position)
+				c.say("turn", { at = c.root.Position, to = from, dir = flat(from - c.root.Position), time = 0.2 + d / 160 })
+				c.after(0.2 + d / 160, function()
+					c.hit(m, 0.15, c.root.Position)
+				end)
+				return 0
+			end)
+			c.run(ab.duration, 0.3, function()
+				local me = c.root.Position
+				local blown = {}
+				for _, m in H.monstersIn(me, 6) do
+					if (off[m] or 0) < 2 and small(m) then
+						off[m] = (off[m] or 0) + 1
+						c.hit(m, 0.08, me, true)
+						H.push(m, me, { knock = 40 })
+						table.insert(blown, m)
+					end
+				end
+				if #blown > 0 then
+					c.say("off", { at = me, targets = T.spotsOf(blown), dir = c.look })
+				end
+				return true
+			end, function(ok: boolean)
+				over = true
+				if ok then
+					local me = c.root.Position
+					local list = H.monstersIn(me, ab.radius)
+					c.all(list, 0.35, me)
+					for _, m in list do
+						H.push(m, me, { knock = 48 })
+					end
+					c.say("blow", { at = me, dir = T.facing(c), radius = ab.radius })
+				end
+			end)
+			return
+		end
+		c.msg.steer = ab.duration + 0.2
+		c.onStruck(ab.duration, function(m: any, amount: number): number
+			local from = far(m)
+			if over or not from then
+				return if over then amount else amount * 0.7 -- (up close your hand only takes the edge off it)
+			end
+			if n >= 4 then
+				return amount
+			end
+			n += 1
+			c.show({ pips = n, of = 4 })
+			c.say("catch", { at = c.root.Position, to = from, k = n })
+			return 0
+		end)
+		local function throw(aim: any)
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local me = c.root.Position
+			local m = T.picked(c, aim, ab.range)
+			local at = m and H.monsterPos(m) or M.aimed(c, aim, ab.range)
+			local time = 0.1 + level(at, me) / 150
+			c.say("throw", { at = me, to = at, dir = flat(at - me), k = n, time = time })
+			c.after(time, function()
+				local list = H.monstersIn(at, 5.5)
+				c.all(list, 0.35 + 0.1 * n, at)
+				c.say("smash", { at = at, radius = 5.5, k = n, dir = flat(at - me) })
+			end)
+		end
+		c.again(ab.duration, "THROW", function(aim)
+			throw(aim)
+		end)
+		c.after(ab.duration, function()
+			throw(M.streamed(c) or c.aim)
+		end)
+	end
+
+	-- ══ overhead: it hangs there ═════════════════════════════════════════════
+	function R.overhead(c, ab, form)
+		-- one weight, another on it, and another
+		local function weight()
+			local m = T.picked(c, c.aim, ab.range)
+			local at = m and H.monsterPos(m) or M.aimed(c, c.aim, ab.range)
+			local SHARE = { 0.3, 0.35, 0.5 }
+			local n, last = 0, 0
+			local function drop(pressed: boolean)
+				if n >= 3 then
+					return
+				end
+				n += 1
+				last = os.clock()
+				local k = n
+				at = m and m.hum.Health > 0 and H.monsterPos(m) or at
+				c.show({ pips = k, of = 3 })
+				local r = ab.radius * (0.7 + 0.15 * k)
+				c.say("drop", { at = at, k = k, radius = r, time = 0.2, left = 1.6 })
+				c.after(0.2, function()
+					for _, o in H.monstersIn(at, r) do
+						local s = SHARE[k] * (if pressed or k == 1 then 1 else 0.55)
+						c.hit(o, if o == m then s else s * 0.6, at)
+						H.slow(o, 0.8 - 0.25 * k, 1.1)
+						if small(o) then
+							sink(o, 0.5 * k)
+						end
+						if k == 3 then
+							if small(o) then
+								H.stun(o, 0.8)
+							else
+								open(o, 1.12, 3)
+							end
+						end
+					end
+					c.say(if k == 3 then "crash" else "land", { at = at, k = k, radius = r })
+				end)
+				if k == 3 then
+					c.stopWaiting()
+				end
+			end
+			drop(true)
+			c.again(ab.duration, "HEAVIER", function()
+				if os.clock() - last > 0.22 then
+					drop(true)
+				end
+				return n < 3
+			end)
+			-- (left alone the next one falls by itself, and lighter)
+			c.run(ab.duration + 1.4, 0.1, function()
+				if n < 3 and os.clock() - last > 0.95 then
+					drop(false)
+				end
+				return n < 3 or os.clock() - last < 0.7
+			end, function()
+				for _, o in H.monstersIn(at, ab.radius + 4) do
+					if o.wholeHip then
+						sink(o, 0)
+					end
+				end
+				c.say("gone", { at = at })
+			end)
+		end
+		-- a great stone before you: it stops what comes from there, until it is fired
+		local function stone()
+			local took, over = 0, false
+			c.msg.steer = ab.duration + 0.2
+			c.say("raise", { at = c.root.Position, dir = c.look, left = ab.duration + 0.2, radius = 3.4 })
+			c.onStruck(ab.duration, function(m: any, amount: number): number
+				local mp = m and H.monsterPos(m)
+				if over or not mp or took >= 4 or flat(mp - c.root.Position):Dot(T.facing(c)) < 0.2 then
+					return amount
+				end
+				took += 1
+				c.show({ pips = took, of = 4 })
+				c.say("took", { at = c.root.Position, to = mp, k = took })
+				return amount * 0.15
+			end)
+			local function fire(aim: any)
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				local me = c.root.Position
+				local look = T.toward(c, aim)
+				local goal = M.aimed(c, aim, ab.range)
+				local len = math.max(8, math.min(level(goal, me), H.clearDistance(me, look, ab.range)))
+				-- (through what is small. The first big one stops it)
+				local way = {}
+				for _, m in H.along(me, look, len + 2, ab.width) do
+					local mp = H.monsterPos(m)
+					if mp then
+						local d = (mp - me):Dot(look)
+						if not small(m) and d > 0 then
+							len = math.min(len, d)
+						end
+						table.insert(way, { m = m, d = d })
+					end
+				end
+				local SPEED = 95
+				c.say("fire", { at = me, to = me + look * len, dir = look, time = len / SPEED, k = took })
+				for _, w in way do
+					if w.d <= len + 1 then
+						c.after(math.max(0.03, w.d / SPEED), function()
+							c.hit(w.m, 0.5, me)
+							H.push(w.m, me, { knock = 34 })
+						end)
+					end
+				end
+				c.after(len / SPEED + 0.03, function()
+					local at = me + look * len
+					local list = H.monstersIn(at, ab.radius)
+					c.all(list, 0.5 + 0.05 * took, at)
+					throwUp(list, at)
+					c.say("burst", { at = at, dir = look, radius = ab.radius, k = 1 })
+				end)
+			end
+			c.again(ab.duration, "FIRE", function(aim)
+				fire(aim)
+			end)
+			c.after(ab.duration, function()
+				fire(M.streamed(c) or c.aim)
+			end)
+		end
+		-- an arrow that stays up there, until you hit somebody
+		local function arrow()
+			local t0, over = os.clock(), false
+			local first = M.aimed(c, c.aim, ab.range)
+			local over_ = c.root.Position:Lerp(first, 0.6)
+			c.say("up", { at = c.root.Position, to = over_, dir = c.look, left = ab.duration + 0.6, time = 2.5 })
+			local function call(at: Vector3)
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				local k = math.clamp((os.clock() - t0) / 2.5, 0, 1)
+				local time = 0.38
+				c.say("fall", { at = at, to = over_, radius = ab.radius, time = time, k = k })
+				c.after(time, function()
+					local list = H.monstersIn(at, ab.radius)
+					for _, m in list do
+						local mp = H.monsterPos(m)
+						local mid = mp and level(mp, at) < 3 + (m.def.size or 1)
+						c.hit(m, if mid then 0.75 + 0.4 * k else 0.5 + 0.25 * k, at)
+					end
+					throwUp(list, at)
+					c.say("crash", { at = at, radius = ab.radius, k = 0.5 + 0.5 * k })
+				end)
+			end
+			c.onBlow(ab.duration, function(m: any)
+				if over then
+					return false
+				end
+				local mp = H.monsterPos(m)
+				if mp and os.clock() - t0 > 0.5 then
+					call(mp)
+					return false
+				end
+				return true
+			end)
+			c.again(ab.duration, "CALL IT", function(aim)
+				local m = T.picked(c, aim, ab.range)
+				call(m and H.monsterPos(m) or M.aimed(c, aim, ab.range))
+			end)
+			c.after(ab.duration + 0.05, function()
+				local m = T.nearest(first, 14)
+				call(m and H.monsterPos(m) or first)
+			end)
+		end
+		if form == "weight" then
+			weight()
+		elseif form == "stone" then
+			stone()
+		else
+			arrow()
+		end
 	end
 end

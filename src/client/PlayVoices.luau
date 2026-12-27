@@ -140,6 +140,20 @@ Voices.VOICES = {
 		puff = { { "magic.poof", 0.5 } }, cling = { { "@impact", 0.16, 0.9 } },
 	},
 	scissor = { close = { { "ab.whoosh.big", 0.5, 1.2 } }, meet = { { "metal.clang", 0.5, 1.2 }, { "@explosion", 0.6, 1, 0.02 } } },
+	pitfall = {
+		mud = { { "earth.rumble", 0.5, 0.9 }, { "ab.debris", LIGHT, 0.8 } }, set = { { "earth.crack", 0.6, 0.9 } }, burst = { { "@explosion", 0.8 }, { "ab.debris", 0.4, 1, 0.04 } },
+		heavy = { { "void.suck", 0.55, 0.8 } }, flip = { { "ab.launch", 0.55, 0.9 }, { "air.pound", LIGHT, 1.2 } }, slam = { { "ab.slam", 0.8 }, { "#boom", 0.4, 1, 0.03 } },
+		stamp = { { "ab.slam", 0.6, 1.1 }, { "earth.crack", 0.5, 1, 0.05 } }, gape = { { "earth.crack", 0.6, 0.8 }, { "ab.debris", 0.5, 0.9, 0.1 } },
+	},
+	catcher = {
+		blast = { { "@nova", 0.6 }, { "wind.burst", LIGHT } }, catch = { { "shield.hit", 0.5, 1.2 } }, throw = { { "@projectile", 0.6 }, { "thrown.whoosh", LIGHT } }, smash = { { "@explosion", 0.8 }, { "ab.debris", LIGHT, 1, 0.04 } },
+		turn = { { "ab.whoosh", 0.5, 1.3 } }, off = { { "air.pound", 0.4, 1.2 } }, blow = { { "wind.burst", 0.6 }, { "@nova", 0.4, 1, 0.03 } },
+	},
+	overhead = {
+		drop = { { "ab.whoosh.big", 0.4, 0.8 } }, land = { { "metal.clang", 0.5, 0.8 }, { "#boom", 0.3, 1, 0.02 } }, crash = { { "ab.slam", 0.85 }, { "@explosion", 0.4, 1, 0.03 } },
+		raise = { { "earth.rumble", 0.55 } }, took = { { "shield.hit", 0.5, 0.8 } }, fire = { { "ab.launch", 0.6, 0.8 }, { "earth.scrape", LIGHT } }, burst = { { "@explosion", 0.9 }, { "ab.debris", 0.5, 1, 0.04 } },
+		up = { { "bow.release", 0.6 }, { "@projectile", LIGHT } }, fall = { { "ab.whoosh.big", 0.55, 0.7 } },
+	},
 } :: { [string]: { [string]: { any } } }
 
 -- the beats where it lands: heard there, and as heavy as the move is
