@@ -53,6 +53,20 @@
 local K = {}
 K.META = {} :: { [string]: any }
 
+-- WHO STANDS NEXT TO YOU in the card's picture: whoever it's about, where the words put them in the
+-- same place as you (true), or {fy2} (2). Not somebody on the phone, behind a door or in a bed.
+K.HERE = {} :: { [string]: any }
+for id in string.gmatch([[
+	fy_bag fy_boxes fy_halfway fy_budgie fy_jam_jars fy_enough fy_mr_bae fy_sofa fy_roof fy_hot_lunch fy_camera
+	fyb_licence fyb_blink fyb_plates fyb_gate fyb_shoes fyb_mat fyb_rank fyb_paper fyb_home fyb_crown
+	fyb_lunches fyb_polish fyb_bowl fy_broom fy_pigeons fy_washing fy_shop_sign fy_cold_flat fy_tin fy_sea fy_claw
+	fyl_sign_tuesday fyl_sign_names fyl_sign_stairs fyl_sign_cup fyl_last_game fyl_last_word
+	fy_elbows fy_good_shelf fy_jar_lid fy_fourth_cup fy_ladle fy_stopwatch fy_told_wrong fy_attic
+]], "%S+") do
+	K.HERE[id] = true
+end
+K.HERE.fyl_sign_door = 2
+
 local FAM = {
 	bond = 1, all = 1, other = 1, mem = 1, wish = 1, job = 1, away = 1, live = 1, sent = 1, sign = 1, dies = 1, keep = 1, pass = 1, wakes = 1, join = 1,
 	taught = 1, meal = 1, vow = 1, take = 1, up = 1,

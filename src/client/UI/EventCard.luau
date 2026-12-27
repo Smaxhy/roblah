@@ -1212,7 +1212,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
             if tide then bellReef(banner,pending.id) return end
 			-- (a picture you look round in holds still: UI/PlayedLook)
 			local still = pending.play ~= nil and pending.play.kind == "look"
-			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text }, still = still, empty = still })
+			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text }, still = still, empty = still, with = pending.with })
 			-- a little life in it (a flickering sign, rain, a passing train), unless effects are off
 			if drawn and Kit.effects and art.animate then
 				art.animate(drawn)

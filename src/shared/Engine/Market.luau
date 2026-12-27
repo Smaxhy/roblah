@@ -306,17 +306,19 @@ function Market.householdYear(self: any, life: any, report: any)
 		return
 	end
 	local cfg = self.pack.stats.sanity
+	-- (a pack can tell it in its own words: BitLeveling's Family)
+	local fam = self.pack.family
 	if partner.bond >= 50 then
 		local before = life.sanity
 		life.sanity = math.clamp(life.sanity + 2, cfg.min, cfg.max)
 		if life.sanity ~= before then
-			self:push(life, report, { kind = "log", text = "Another year under one roof with " .. partner.first .. ".", deltas = { sanity = life.sanity - before } })
+			self:push(life, report, { kind = "log", text = if fam then fam.yearWith(life, partner) else "Another year under one roof with " .. partner.first .. ".", deltas = { sanity = life.sanity - before } })
 		end
 	elseif partner.bond < 25 then
 		local before = life.sanity
 		life.sanity = math.clamp(life.sanity - 2, cfg.min, cfg.max)
 		if life.sanity ~= before then
-			self:push(life, report, { kind = "log", text = "You and " .. partner.first .. " barely speak at home anymore.", deltas = { sanity = life.sanity - before } })
+			self:push(life, report, { kind = "log", text = if fam then fam.yearWith(life, partner, true) else "You and " .. partner.first .. " barely speak at home anymore.", deltas = { sanity = life.sanity - before } })
 		end
 	end
 end

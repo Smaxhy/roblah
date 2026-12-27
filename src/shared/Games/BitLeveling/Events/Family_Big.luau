@@ -9,6 +9,22 @@ local PARENTS = { "mother", "father", "parent", "guardian" }
 local GROWN = { "mother", "father", "parent", "guardian", "grandparent", "partner" }
 
 return {
+	-- ── the night before Rank Day ──
+	card("fyb_lunches", { day = "eve", kinds = PARENTS, bond = { 40, 100 } }, "home", "Two Lunches", "It's the night before Rank Day. {fy} is making two lunches. 'This one's for if you get a good letter,' says {fy}. 'This one's for if you don't.' You look in both boxes. It's the same lunch.", {
+		{ "Take the good-letter lunch", "You ate it in the queue. Egg, rice, one plum. You'd have known it anywhere.", { willpower = 2, bond = 4, mem = "You took the good-letter lunch, very calmly." } },
+		{ "Take the other one", "'Just in case,' you said. {fy} laughed till a lid came off. You weren't half as scared after that.", { sanity = 4, bond = 6, mem = "You took the other lunch, and made them laugh." } },
+		{ "'Now make one for you.'", "There were three boxes in the end. {fy} ate standing up, at six, by the window, with the light off.", { charisma = 2, bond = 9, mem = "You asked where their lunch was." } },
+	}),
+	card("fyb_polish", { day = "eve", kinds = { "mother", "father", "parent", "guardian", "grandparent" }, bond = { 30, 100 } }, "home", "The Man Next To The Orb", "Rank Day's tomorrow. It's nearly midnight, and there's a light on in the kitchen. {fy} is polishing your shoes. 'It's an orb,' you say. 'It doesn't look at your shoes.' 'No,' says {fy}, and breathes on the left one. 'But the man next to it does.'", {
+		{ "Sit down and do the other one", "Yours came out nearly as well. In the morning you couldn't tell which was which. {fy} could.", { bond = 7, willpower = 1, mem = "You polished one shoe each, at midnight." } },
+		{ "'What if it's a bad letter?'", "'Then you'll have a bad letter,' said {fy}, 'and good shoes.' {fy} held one up to the lamp. There was a small, worried face in it. It was yours, and it had to laugh.", { sanity = 5, bond = 5, mem = "You saw your own face in a shoe, and laughed." } },
+		{ "Put {fy}'s next to them", "{fy} looked at the four shoes in a row. 'Nobody'll be looking at mine,' said {fy}. {fy} did them, though. You both squeaked all the way there.", { bond = 9, home = 2, mem = "You put their shoes next to yours." } },
+	}),
+	card("fyb_bowl", { day = "eve", kinds = { "sibling" }, their = { 6, 22 }, bond = { 30, 100 }, two = true }, "home", "The Goldfish Is In The Jug", "Rank Day's tomorrow. {fy} has turned the goldfish bowl upside down on the table, with a torch in it. The goldfish is in the jug. 'Put your hand on it,' says {fy}. 'Then you'll have done it once.'", {
+		{ "Put your hand on it", "{fy} pulled the torch out, looked at it, and shouted, 'S!' The goldfish jumped. Whatever they say tomorrow, somebody has shouted that about you.", { bond = 8, sanity = 3, mem = "You were an S-rank once, in the kitchen." } },
+		{ "'You first.'", "{fy} got a C, and was very happy with it. Then you had to do {fy2}, and the goldfish. The goldfish got an A. 'It's the jug,' said {fy}.", { charisma = 1, bond = 6, home = 2, mem = "You gave them a C with a torch." } },
+		{ "Shut your eyes and practise walking up", "You did it nine times, from the door to the table. The tenth time {fy} said, 'You can stop. That's what it looks like when you're not scared.'", { willpower = 3, bond = 4, mem = "You walked up to the goldfish bowl ten times." } },
+	}),
 	-- ── the licence ──
 	card("fyb_licence", { day = "licence", kinds = GROWN, mood = { "close", "fine" }, two = true, special = "family" }, "hunter_office", "Behind The Yellow Line", "One more form to sign at the licence office. Nobody without a card is allowed past the yellow line. Your whole family is standing on it. {fy} has brought a flask, a folding chair, and the man from downstairs. 'We're not here,' {fy} calls out.", {
 		{ "Wave", "They all waved. So did the man from downstairs, and three people who'd come about parking.", { bond = 5, all = 2, sanity = 3, mem = "You waved, in front of everybody." } },
@@ -45,7 +61,7 @@ return {
 		{ "Stand still", "You'd been first through a Gate. You were hosed down in the yard like a dog, and rolled in a towel, and given soup. You stood where you were told.", { bond = 5, home = 3, body = 3, mem = "You stood still for the hose." } },
 		{ "Hug {fy} anyway", "'Not in my good COAT,' said {fy}, and hugged back. That coat's never been the same. {fy} won't have it cleaned.", { bond = 10, sanity = 4, mem = "You ruined the good coat. They won't have it cleaned." } },
 	}),
-	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" } }, "bus", "The Last Bus", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
+	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" } }, "bus", "Two Missed Stops", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
 		{ "Tell him all of it", "He missed two stops. There was nobody else on, so nobody minded. At the end he got up and shook your hand, and then he had to sit down.", { charisma = 2, sanity = 5 } },
 		{ "'Long day.'", "He turned the heating up and the radio down. He drove the last bit very smoothly, for a bus.", { willpower = 2, sanity = 2 } },
 		{ "Get off early, and walk", "You walked the whole way, down the middle of the road. You weren't even tired. It was yours, all of it, and nobody asked.", { strength = 2, vitality = 2 } },

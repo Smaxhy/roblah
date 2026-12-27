@@ -47,7 +47,6 @@ F.VOICE = { bond = 90, home = 60, heal = 0.45, mana = 0.25 }
 F.REST = 0.5 -- (a good home: Health and Mana come back this much faster between Gates)
 F.MEAL = { guardPts = 0.04, heal = 0.05 }
 F.ALONE = { after = 2, dmg = 0.06, time = 1 } -- (years of it before it counts)
-F.COOL = { after = 3, year = 3, floor = 30 } -- (three years without seeing somebody who lives elsewhere: a bit less close every year)
 F.GEAR = "gw_raid_vest"
 F.GAP = { child = 3, teen = 3, grown = 5 } -- (years between two ordinary cards)
 F.DAYS = { "licence", "gate", "rank", "crown", "home", "loss" }
@@ -70,7 +69,7 @@ local function starts(s: any, p: string): boolean
 end
 
 function F.install(pack: any): any
-	local api: any = { KIN = F.KIN, DATA = D, META = K.META, VOICE = F.VOICE, REST = F.REST }
+	local api: any = { KIN = F.KIN, DATA = D, META = K.META, HERE = K.HERE, VOICE = F.VOICE, REST = F.REST }
 	pack.family = api
 	pack.relationKinds.guardian = pack.relationKinds.guardian or { name = "As good as family", family = true }
 
@@ -120,6 +119,26 @@ function F.install(pack: any): any
 		end
 		return nil
 	end
+	-- Gran or Grandpa: what the name says; else how they look; else it's dealt (and they look like it)
+	local function gran(life: any, r: any): string
+		local fy = type(r.fy) == "table" and r.fy or nil
+		if fy and fy.g then
+			return if fy.g == "f" then "Gran" else "Grandpa"
+		end
+		local all = pack.names or {}
+		local here = type(all.byCountry) == "table" and life.bornCountry and all.byCountry[life.bornCountry] or all
+		local f = type(here.f) == "table" and table.find(here.f, r.first) ~= nil
+		local m = type(here.m) == "table" and table.find(here.m, r.first) ~= nil
+		local body = type(r.look) == "table" and r.look.body
+		local she = if f ~= m then f elseif body == "feminine" then true elseif body == "masculine" then false else hash(tostring(r.first)) % 2 == 0
+		if fy then
+			fy.g = if she then "f" else "m"
+			if type(r.look) == "table" then
+				r.look.body = if she then "feminine" else "masculine"
+			end
+		end
+		return if she then "Gran" else "Grandpa"
+	end
 	-- what you call them
 	function api.call(life: any, r: any): string
 		if r.kind == "mother" then
@@ -127,7 +146,7 @@ function F.install(pack: any): any
 		elseif r.kind == "father" then
 			return "Dad"
 		elseif r.kind == "grandparent" then
-			local word = if type(r.look) == "table" and r.look.body == "masculine" then "Grandpa" elseif type(r.look) == "table" and r.look.body == "feminine" then "Gran" elseif hash(tostring(r.first)) % 2 == 0 then "Gran" else "Grandpa"
+			local word = gran(life, r)
 			for _, o in life.relations or {} do
 				if o ~= r and o.kind == "grandparent" then
 					return word .. " " .. r.first
@@ -430,6 +449,12 @@ function F.install(pack: any): any
 			end
 		end
 		return out
+	end
+
+	-- a year under one roof with one of them, in a line (Engine/Market.householdYear)
+	function api.yearWith(life: any, r: any, cold: boolean?): string
+		local list = if cold then D.UNDER_COLD else D.UNDER
+		return (string.gsub(list[(hash(tostring(life.id) .. tostring(r.id)) + (life.age or 0)) % #list + 1], "{n}", tostring(r.first)))
 	end
 
 	-- ── what's wrong ── the first thing that is, in words, and what would help
@@ -735,10 +760,11 @@ function F.install(pack: any): any
 		r.fy = if type(r.fy) == "table" then r.fy else {}
 		r.fy.gone = life.age
 		local f = state(life)
-		-- a year on there's one card about it, not two. A Hunter: the box from the Association, and
-		-- somebody very close who had a last card: both are WorldStory's (ws_fam_mourn). Anybody who
+		-- a year on there's one card about it, not two. A Hunter: the box from the Association, and the
+		-- first one very close who had a last card: both are WorldStory's (ws_fam_mourn). Anybody who
 		-- went without one: what was in their pockets (Events/Family_Last)
-		local theirs = if f.said_ then (r.bond or 0) >= 75 else (r.rank or 0) > 0
+		local theirs = if f.said_ then (r.bond or 0) >= 75 and not f.mourned else (r.rank or 0) > 0
+		f.mourned = f.mourned or (f.said_ and theirs) or nil
 		if not theirs then
 			local ws = life.ws
 			if type(ws) == "table" and type(ws.mourned) == "table" then
@@ -792,6 +818,10 @@ function F.install(pack: any): any
 		local rank = pack.hunterWorld and D.rankOf(life) or 0
 		local now: string? = nil
 		-- (the biggest of a year's days is the one that gets a card)
+		if life.age == 11 and not s.eve and api.gates(life) then
+			s.eve = life.age
+			now = "eve"
+		end
 		if life.flags.licensed and not s.licence then
 			s.licence = life.age
 			now = "licence"
@@ -870,21 +900,29 @@ function F.install(pack: any): any
 			end
 		end
 		gear(sim, life, report, f)
-		-- (their help comes and goes with how things are at home: said once, when it turns)
-		if f.was and f.was ~= mood and life.age >= 14 then
-			if mood == "cold" then
-				push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
-			elseif mood == "close" and f.was ~= "alone" then
-				push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
-			end
+		-- (their help comes and goes with how things are at home: said when it turns, and never on top of a loss.
+		-- What years without a visit do to a bond is Bonds.wear)
+		local loss = false
+		for _, r in life.relations or {} do
+			loss = loss or (not r.alive and type(r.fy) == "table" and (r.fy.gone or -9) >= life.age - 1)
 		end
-		f.was = mood
+		if f.was ~= mood then
+			if f.was and life.age >= 14 and not loss then
+				if mood == "cold" then
+					push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
+				elseif f.was == "cold" and mood ~= "alone" then
+					push(sim, life, report, "Somebody from home rang on Sunday. It was about nothing at all. It's not cold there any more.", "good")
+				elseif mood == "close" and life.age >= 18 and not f.seen.close then
+					f.seen.close = true
+					push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
+				end
+			end
+			f.was = mood
+		end
 		for _, r in api.all(life) do
 			local fy = r.fy
 			if D.seenLately(life, r) or under(life, r) or fy.at == nil then
 				fy.at = life.age
-			elseif life.age - fy.at >= F.COOL.after and (r.bond or 0) > F.COOL.floor then
-				r.bond = math.max(F.COOL.floor, r.bond - F.COOL.year)
 			end
 			-- a wish: it came true, or it doesn't fit any more
 			local w = D.WISH[fy.w or ""]
@@ -1064,6 +1102,25 @@ function F.install(pack: any): any
 	function api.about(life: any): any?
 		local meta = K.META[life.pending or ""]
 		return meta and byId(life, state(life).cards[meta.id]) or nil
+	end
+	-- who the card is about, by what you call them: its band says so (Engine/Sim.threadOf)
+	function api.named(life: any, id: string): string?
+		local r = K.META[id] and byId(life, state(life).cards[id])
+		return if r then call(life, r) else nil
+	end
+	-- whoever stands next to you in its picture (FamilyKit.HERE; client/UI/Stage)
+	function api.beside(sim: any, life: any, id: string): any?
+		local here = K.HERE[id]
+		local r = here and byId(life, state(life).cards[id])
+		if r and here == 2 then
+			r = other(life, r)
+		end
+		if not r or not r.alive then
+			return nil
+		end
+		local seen = sim:sceneView(life, { id = "beside", title = "", scene = { other = { relId = r.id } } })
+		local who = seen and seen.other
+		return if who and who.appearance then { name = call(life, r), appearance = who.appearance } else nil
 	end
 	local function cardOf(life: any, event: any): any?
 		local meta = event and K.META[event.id]

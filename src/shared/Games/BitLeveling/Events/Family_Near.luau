@@ -13,7 +13,7 @@ local function raids(life: any): number
 end
 
 return {
-	card("fy_elbows", { kinds = GROWN, their = { 14, 92 }, age = { 16, 65 }, near = true, flags = { "licensed" }, w = 8, want = function(life)
+	card("fy_elbows", { kinds = GROWN, their = { 14, 92 }, age = { 16, 65 }, near = true, flags = { "licensed" }, w = 6, want = function(life)
 		return raids(life) >= 3
 	end }, "home", "Too Many Elbows", "Something has followed you home from the Gate. It's in the kitchen. It's about as big as a cat, it's wet, and it has too many elbows. {fy} has given it a saucer of milk and a cushion. 'It was at the door,' says {fy}. 'It looked as if it was with you.'", {
 		{ "Carry it back to the Gate", "It held on to your collar the whole way. At the tape it looked at you, with all of them, and went in. In the morning there was a very small fish on your mat.", { luck = 3, bond = 3, mem = "You carried it all the way back." } },
@@ -41,7 +41,7 @@ return {
 		{ "Let {fy} ask the questions", "{fy} asked what his boy had liked. It was trains. They talked about trains till the last bus went, and by then you knew every one of the names.", { bond = 9, charisma = 1, intelligence = 1, mem = "You let them ask about the trains." } },
 		{ "Stay out in the hall", "{fy} never said a word about it. The fourth cup stood there till morning. It was still full.", { bond = -6, sanity = -4, willpower = 1, time = 1, mem = "You stood in the hall till they'd gone." } },
 	}),
-	card("fy_ladle", { kinds = OLD, their = { 28, 92 }, age = { 16, 65 }, near = true, two = true, flags = { "licensed" }, mood = { "fine", "close" }, w = 8, play = { kind = "clock", seconds = 10, late = 2, line = "Somebody is going to have to say something." } }, "home", "In The Middle Of The Soup", "The siren goes in the middle of the soup. Nobody looks at you. They're all being very careful not to look at you. {fy} is holding the ladle perfectly still. {fy2} is reading the salt.", {
+	card("fy_ladle", { kinds = OLD, their = { 28, 92 }, age = { 16, 65 }, near = true, two = true, flags = { "licensed" }, mood = { "fine", "close" }, w = 6, play = { kind = "clock", seconds = 10, late = 2, line = "Somebody is going to have to say something." } }, "home", "In The Middle Of The Soup", "The siren goes in the middle of the soup. Nobody looks at you. They're all being very careful not to look at you. {fy} is holding the ladle perfectly still. {fy2} is reading the salt.", {
 		{ "Get your coat", "{fy} already had it, and there was bread in the pocket. When you came back they were still at the table, and the soup was still hot. That isn't possible.", { name = 4, work = 3, home = -2, bond = 3, mem = "You got up in the middle of the soup, and came back for the rest." } },
 		{ "Finish the bowl first", "It took six minutes. You'd never noticed how good it was. The other team held the door for you, and two of them have burnt hands.", { home = 6, all = 3, name = -5, mem = "You finished your soup first." } },
 		{ "Take the whole pot with you", "One tape, eleven Hunters, one pot. They ask after it now, before they ask after you. {fy} has bought a bigger one.", { charisma = 2, name = 3, bond = 5, mem = "You took the soup to the Gate." } },
@@ -68,7 +68,7 @@ return {
 		{ "You can't say anything", "The pencil had touched the paper. 'I was in the TOILET,' said {fy}, from the doorway. You've never been so pleased with a word in your life.", { bond = 4, sanity = 1, mem = "They were in the toilet. You cried a bit." } },
 	}),
 	-- something of theirs, in there with you
-	card("fy_in_the_pocket", { age = { 14, 70 }, flags = { "licensed" }, w = 6, want = function(life)
+	card("fy_in_the_pocket", { age = { 14, 70 }, flags = { "licensed" }, w = 4, want = function(life)
 		return #(life.fam and life.fam.keep or {}) >= 1 and raids(life) >= 1
 	end }, "gate_cave", "No Business In Here", "It's the first time you've had {famKept} with you in a Gate. It was {famFrom}'s. It has no business in here. Something comes round the corner, all teeth, and you find that you've got one hand on it, to see if it's all right.", {
 		{ "Fight with that elbow in", "You came out with a cut lip and two broken straps. It didn't have a mark on it. You've kept that elbow in ever since. It turns out that's how you're meant to do it.", { vitality = 2, agility = 1 } },

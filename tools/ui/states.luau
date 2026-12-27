@@ -243,6 +243,58 @@ function States.touch(h, b: any, kind: string, x: number?, y: number?)
 		h.service("UserInputService")[kind]:Fire(input)
 	end
 end
+-- the people at home are as old as they'd be (a picture sets your age, not theirs)
+function States.kinAges(life: any)
+	for i, r in life.relations do
+		local from = ({ mother = 23, father = 25, parent = 24, guardian = 28, grandparent = 49 })[r.kind]
+		if from and ((r.age or 0) < life.age + from - 4 or (r.age or 0) > life.age + from + 14) then
+			r.age = life.age + from + i % 5
+		end
+	end
+end
+-- (Games/BitLeveling/Family) one of the family's own cards, about somebody of this kind who is close
+function States.kinCard(h, id: string, kind: string, age: number, presses: { string }?, more: ((any, any) -> ())?)
+	States.play(h, id, age, presses, function(life)
+		-- (whatever the card does to them is undone after the picture: States.kinOff)
+		local function copy(v: any): any
+			if type(v) ~= "table" then
+				return v
+			end
+			local out = {}
+			for k, x in v do
+				out[k] = copy(x)
+			end
+			return out
+		end
+		States.kin = { relations = copy(life.relations), fam = copy(life.fam or {}), conditions = copy(life.conditions), sanity = life.sanity }
+		States.kinAges(life)
+		local sim = h.S.sim
+		local fam = sim.pack.family
+		local who = nil
+		for _, r in life.relations do
+			who = if r.kind == kind and r.alive then r else who
+		end
+		who = who or sim:addRelation(life, { kind = kind, bond = 88, age = { age + 30, age + 30 } })
+		who.bond = 88
+		fam.join(life)
+		life.fam.cards[id], life.fam.now = who.id, id
+		if more then
+			more(life, who)
+		end
+	end)
+end
+function States.kinOff(h)
+	States.playOff(h)
+	local life = h.serverLife()
+	if life and States.kin then
+		for k, v in States.kin do
+			life[k] = v
+		end
+		States.kin = nil
+		h.pushLife()
+		h.wait(0.3)
+	end
+end
 -- (it's answered, and nothing it would have led to comes)
 function States.playOff(h)
 	h.clearPending()
@@ -3316,6 +3368,9 @@ local STATES = {
 		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
 		run = function(h)
 			h.closeSheets()
+			States.kinAges(h.serverLife())
+			h.pushLife()
+			h.wait(0.3)
 			local life = h.ctx.state.life
 			local v = life and life.family
 			h.assert(v ~= nil, "the life has a family view")
@@ -3348,6 +3403,71 @@ local STATES = {
 		end,
 		after = function(h)
 			h.closeSheets()
+		end,
+	},
+	{
+		name = "family-card",
+		note = "One of the family's own cards on a big day (Events/Family_Big): the licence photo, and it glows.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fyb_blink", "mother", 13)
+		end,
+	},
+	{
+		name = "family-talk",
+		note = "A family card you play: talking through the bathroom door with whoever has locked your licence in.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fy_door", "mother", 14)
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "family-last",
+		note = "A farewell (Events/Family_Last): a talk on a card that matters, by the hospital window.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fyl_last_window", "mother", 34, nil, function(life, who)
+				who.age, who.fy.s = 71, { k = "cough", at = 30, did = "time", due = 34 }
+			end)
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "family-next",
+		note = "The next life: somebody at home tells the story of the one before you, a little wrong.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fy_told_wrong", "mother", 12, nil, function(life)
+				life.fam.before = { first = "Hana", last = life.last, rank = 4, n = 41, did = "went into 41 Gates and came out of 41", call = "Gran", k = "flask", raised = true }
+			end)
+		end,
+	},
+	{
+		name = "family-page-heir",
+		note = "The family page in the next life: who was before you, and what they left.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			local life = h.serverLife()
+			h.S.sim.pack.family.join(life)
+			life.fam.before = { first = "Hana", last = life.last, rank = 4, n = 41, did = "went into 41 Gates and came out of 41", call = "Gran", k = "flask", raised = true }
+			life.fam.keep = { { k = "flask", who = "Gran", first = "Hana", at = 0 } }
+			h.pushLife()
+			h.wait(0.4)
+			h.actions.openFamilyPage()
+			h.wait(0.8)
+			h.quiet()
+		end,
+		after = function(h)
+			h.closeSheets()
+			local life = h.serverLife()
+			life.fam.before, life.fam.keep = nil, {}
+			h.pushLife()
 		end,
 	},
 	{

@@ -32,6 +32,35 @@ D.HABITS = {
 	{ k = "buses", does = "gives every bus a name", after = "The number nine goes past. Its name is Gerald. Nobody else knows that now.", who = "young" },
 }
 
+-- a year under one roof with somebody ({n}): one a year, the next one next year, so none comes
+-- round again for as long as there are lines (Family.yearWith; Engine/Market.householdYear)
+D.UNDER = {
+	"{n} has moved the cups. You've both been opening the wrong cupboard since March.",
+	"You and {n} had one row this year. It was about a spoon. It lasted nine days.",
+	"{n} knows which stair you skip. You know what {n} hums.",
+	"There's a shelf at home that's been going up since spring. You and {n} have stopped seeing it.",
+	"You and {n} bought a lamp. Nobody likes it. It's staying.",
+	"{n} told everybody who came the story about the ladder. It gets higher every time.",
+	"The kettle broke. You and {n} talked about the new one for three weeks. It's a kettle.",
+	"You and {n} each thought that it was the other one's turn. The plant didn't make it.",
+	"{n} has started using your words. You've started finding {n}'s socks in your boots.",
+	"Nothing much happened at home this year. You and {n} agreed that it was a good one.",
+	"{n} put a note in your coat in January. You found it in June. It said: 'Bread.'",
+	"You and {n} painted a wall. It was going to be four walls.",
+	"{n} sat up for you six times this year, and said every time that it was the book.",
+	"You and {n} own nine blankets. There's always one missing, and it's always on {n}.",
+	"{n} counted. You said 'five minutes' four hundred times this year.",
+	"{n} keeps your side of the table clear. There's a lot on the other side.",
+	"You and {n} learned one card game this year. {n} says you haven't.",
+	"The neighbours asked if you and {n} could laugh a bit more quietly.",
+}
+D.UNDER_COLD = {
+	"You and {n} barely speak at home any more.",
+	"{n} eats at six. You eat at eight. It's the same table.",
+	"You and {n} leave each other notes. They're about the bins.",
+	"There was a light under {n}'s door. You stood outside it for a bit, and went to bed.",
+}
+
 -- what they remember you for, till you do something (mem on a card, a talk, a visit)
 D.MEMORY = {
 	mother = { "You were born in a taxi. The driver sends a card.", "You came two weeks early and looked cross about it.", "You bit the doctor. She tells everybody." },
