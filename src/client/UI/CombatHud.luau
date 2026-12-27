@@ -2397,8 +2397,12 @@ function CombatHud:summary(d: any)
 		local left = tonumber(d.loan.left) or 0
 		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 5, ZIndex = 21, Parent = f })
 	end
+	-- (the powers this Gate gave you, each its mark and its name)
+	if d.kind ~= "duel" and self.gatePowers then
+		self:powersLine(f, self.gatePowers, 7)
+	end
 	local two = d.kind ~= "duel" and not d.early
-	local go = Kit.button({ name = "Continue", style = "primary", text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.new(1, 0, 0, 44), order = 6, zIndex = 21, parent = f })
+	local go = Kit.button({ name = "Continue", style = "primary", text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.new(1, 0, 0, 44), order = 8, zIndex = 21, parent = f })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
 		local now = self.s.dungeon
@@ -2411,7 +2415,7 @@ function CombatHud:summary(d: any)
 	end)
 	-- (and the same way home as the corner's MY LIFE)
 	if two then
-		local ways = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 6, ZIndex = 21, Parent = f })
+		local ways = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 8, ZIndex = 21, Parent = f })
 		go.Size = UDim2.new(0.5, -4, 1, 0)
 		go.Parent = ways
 		Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = ways, onClick = function()
@@ -2426,6 +2430,40 @@ function CombatHud:summary(d: any)
 		self:act("continue")
 	end })
 	self:paintFound()
+end
+-- THE POWERS OF THIS GATE (Hunter/GatePowers, UI/PowerPick): the last ones you had are kept for the
+-- results plate, because the server takes them back as the Gate ends. A new Gate asks first, with
+-- nothing had yet: that is when the old ones go.
+function CombatHud:powers(view: any)
+	if type(view) ~= "table" then
+		return
+	end
+	if type(view.have) == "table" and #view.have > 0 then
+		self.gatePowers = view.have
+	elseif view.open then
+		self.gatePowers = nil
+	end
+end
+function CombatHud:powersLine(plate_: Instance, have: { any }, order: number)
+	local P = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.GatePowers) :: any
+	local Pick = require(script.Parent.PowerPick) :: any
+	local box = new("Frame", { Name = "Powers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 21, Parent = plate_ }, { Kit.list(5) })
+	label({ Name = "Head", Text = "Your powers in this Gate", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
+	local row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, ZIndex = 21, Parent = box }, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	for i, h in have do
+		local p = P.byId[h.id]
+		if p then
+			local color = Pick.colorOf(p)
+			local tag = new("Frame", { Name = "Power_" .. h.id, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, ZIndex = 21, Parent = row }, { Kit.corner(5) })
+			local icon = MoveIcon.make(p.mark, 16, color:Lerp(WHITE, 0.4))
+			icon.Position = UDim2.fromOffset(7, 5)
+			icon.Parent = tag
+			Kit.raise(icon, 22)
+			Kit.padding(0, 9, 0, 0).Parent = label({ Name = "Word", Text = p.name, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, ZIndex = 22, Parent = tag })
+		end
+	end
 end
 function CombatHud:closeSummary()
 	self.s.summary = nil

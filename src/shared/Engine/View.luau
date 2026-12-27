@@ -325,7 +325,8 @@ function View.view(self: any, life: any): any
 	for _, a in life.ambitions or {} do
 		local def = self:ambitionDef(a.id)
 		if def then
-			table.insert(v.ambitions, { id = a.id, name = def.name, desc = def.desc, progress = self:ambitionProgress(life, def) })
+			local progress, have, need, of = self:ambitionProgress(life, def)
+			table.insert(v.ambitions, { id = a.id, name = def.name, desc = def.desc, progress = progress, have = have, need = need, of = of })
 		end
 	end
 	local wear = pack.wearables

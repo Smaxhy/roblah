@@ -637,6 +637,8 @@ local function stepHud(hud: any, frames: number)
 	end
 end
 -- the group view on the HUD: the tracker (carried, the fork), the team, the party list
+-- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
+local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
 local function groupDungeon(hud: any, over: any)
 	local team = {}
 	for _, t in GROUP_TEAM do
@@ -1917,7 +1919,11 @@ local STATES = {
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
-			combat(h, "won")
+			local hud = combat(h, "won")
+			hud:powers(GATE_POWERS)
+			if hud.s.summary then
+				hud:summary(hud.s.summary)
+			end
 		end,
 	},
 	{
@@ -2051,6 +2057,7 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			local hud = combat(h, "raid")
+			hud:powers(GATE_POWERS)
 			groupDungeon(hud, { state = "won", results = GROUP_RESULTS, summary = { kills = 52, seconds = 538, dealt = 61240, taken = 5210 }, objective = "The Gate is cleared. Take what's here, and leave by the way you came in.", room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
 			stepHud(hud, 30)
 		end,
@@ -2089,6 +2096,7 @@ local STATES = {
 			six[4].state = "gone" -- (Bae Tae-oh: carried, and left the game)
 			table.insert(six, { name = "MoonlitWanderer_2026", userId = 9005, rank = 5, kills = 21, dealt = 30410, taken = 3120, money = 31, chests = 4, crystals = 3, weapons = 1, potions = 0, xp = 420, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } })
 			table.insert(six, { name = "Quietstep_Archivist", userId = 9006, rank = 2, kills = 2, dealt = 1180, taken = 960, money = 0, chests = 1, crystals = 0, weapons = 0, potions = 3, xp = 40, downs = 2, revives = 0, state = "down", carried = 25 })
+			hud:powers(GATE_POWERS)
 			groupDungeon(hud, { state = "won", results = six, summary = { kills = 67, seconds = 611, dealt = 87090, taken = 9990 }, objective = "The Gate is cleared. Take what's here, and leave by the way you came in.", room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
 			stepHud(hud, 30)
 			h.assert(h.findText("MoonlitWanderer_2026") ~= nil and h.findText("Quietstep_Archivist") ~= nil, "the six's results didn't show")
