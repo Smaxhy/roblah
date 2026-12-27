@@ -139,14 +139,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for row = 0, 1 do
 				for i = -2, 2 do
 					local x = side * i * w * 0.46
-					local tall = (6.6 - math.abs(i) * 1.1) * (1 - row * 0.3)
-					local from = a + x + dir * (row * -2.4) - UP * tall
-					local p = T.made(I, V(2.6, tall, 1.2), stood(from, tall, dir * 0.2), time + 0.4, if d.form == "lash" then "double" else "petal")
-					K.tween(p, 0.12, { CFrame = stood(from + UP * tall, tall, dir * 0.3) }, Enum.EasingStyle.Quad)
-					K.tween(p, time - 0.12, { CFrame = stood(b + x + dir * (row * -2.4 - 2), tall, dir * 0.9) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.12)
+					local tall = (8.4 - math.abs(i) * 1.3) * (1 - row * 0.32)
+					local from = a + x + dir * (row * 2.6) - UP * tall
+					local p = T.made(I, V(3, tall, 1.1), stood(from, tall, dir * 0.1), time + 0.4, if d.form == "lash" then "double" else "petal")
+					K.tween(p, 0.14, { CFrame = stood(from + UP * tall, tall, dir * 0.15) }, Enum.EasingStyle.Quad)
+					K.tween(p, time - 0.14, { CFrame = stood(b + x + dir * (row * 2.6 - 3), tall, dir * 0.5) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.14)
 					K.tween(p, 0.2, { Transparency = 1 }, nil, nil, time)
 				end
 			end
+			-- (foam along its top)
+			X.tail(P, function(t)
+				local u = min(1, t / time)
+				return a:Lerp(b, u * u) + side * sin(t * 30) * w * 0.8 + V(0, 7.2, 0)
+			end, time, { w = 0.7, lag = 0.12, color = I.pal.glow })
 			for k = -1, 1, 2 do
 				X.tail(P, function(t)
 					local u = min(1, t / time)
@@ -182,7 +187,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local g, r = floorOf(I, I.at), I.radius
 			for i = 1, K.Q(9) do
 				local at = g + round(i * 2.4) * r * math.sqrt(i / 9) * 0.9
-				X.line(P, at + UP * 26, at, 0.1, 0.9, 0.3, { t0 = i * 0.02, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
+				X.line(P, at + UP * 13, at, 0.05, 0.45, 0.3, { t0 = i * 0.02, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow, bright = 2.5 })
 			end
 			X.later(0.12, function()
 				X.ring(P, g, r)
@@ -278,7 +283,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			T.drop(d.n, "rings", 0.05)
 			for i = 1, K.Q(if d.form == "all" then 16 else 8) do
 				local at = g + round(i * 2.4) * r * math.sqrt(i / 16) * 0.95
-				X.line(P, at + UP * 17, at, 0.15, if d.good then 1 else 0.6, 0.24, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
+				X.line(P, at + UP * 13, at, 0.08, if d.good then 0.6 else 0.4, 0.24, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow, bright = 3 })
 			end
 			if d.form == "wind" then
 				-- (a wheel of wind comes down with you)
@@ -488,12 +493,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	}
 
 	-- ══ weather ══════════════════════════════════════════════════════════════
-	-- hosts of smoke that hang where they are put: a cloud
+	-- a cloud: soft lumps of it (one body each, so it is there whatever the smoke does), and smoke about them
 	local function puffs(I: any, n: number, size: number, color: Color3, life: number, o: any): { BasePart }
 		local parts = {}
 		for i = 1, n do
-			local p = K.part({ Name = "Cloud", Shape = Enum.PartType.Ball, Size = V(o.wide or size, o.flat or size * 0.5, o.wide or size), CFrame = F(I.at), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1 }, life + 1)
-			X.fog(K.lookOf(I), p, if i % 3 == 0 then color:Lerp(I.pal.core, o.tint or 0.3) else color, size, { thick = o.thick or 0.75, rate = o.rate or 7 })
+			local wide = (o.wide or size) * (0.8 + (i * 0.37) % 0.4)
+			local c = if i % 3 == 0 then color:Lerp(I.pal.core, o.tint or 0.3) else color:Lerp(BLACK, (i % 2) * 0.12)
+			local p = T.solid({ Name = "Cloud", Gem = "boulder", Size = V(wide, (o.flat or size * 0.5) * (0.8 + (i * 0.61) % 0.4), wide * 0.9), CFrame = F(I.at), Color = c, Material = if o.dark then Enum.Material.Slate else Enum.Material.SmoothPlastic, Transparency = o.tr or 0 }, life)
+			X.fog(K.lookOf(I), p, c, size, { thick = o.thick or 0.75, rate = o.rate or 7 })
+			p.Transparency = o.tr or 0 -- (fog hides what it hangs on: this one is the cloud's own body)
 			parts[i] = p
 		end
 		return parts
@@ -503,16 +511,17 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		gather = function(d, I)
 			local P = K.lookOf(I)
 			local g, r, left = floorOf(I, I.at), I.radius, d.left or 6
-			local high = 17
+			local high = 18
 			local dark = I.pal.dark:Lerp(Color3.fromRGB(44, 46, 60), 0.6) -- art: a storm cloud is nearly black
-			local n = K.Q(9)
-			local parts = puffs(I, n, 10, dark, left, { thick = 0.9, tint = 0.18, wide = r * 0.7, flat = 3, rate = 8 })
-			local seat = {}
+			local n = K.Q(16)
+			local parts = puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.12, wide = r * 0.46, flat = r * 0.34, rate = 6, dark = true })
+			local seat, lean = {}, {}
 			for i = 1, n do
-				seat[i] = round(i * 2.4) * r * 0.85 * math.sqrt((i - 0.5) / n)
+				local far = math.sqrt((i - 0.5) / n)
+				seat[i] = round(i * 2.4) * r * 0.86 * far + UP * (1 - far) * 2.6
+				lean[i] = A(0, i * 1.7, 0)
 			end
-			local lamp = orb(I, 2.6, left, I.pal.core)
-			lamp.Transparency = 1
+			local lamp = K.part({ Name = "Lamp", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = F(g + UP * high), Color = I.pal.glow, Material = NEON, Transparency = 1 }, left + 1)
 			K.light(lamp, I.pal.glow, r * 2.6, 0)
 			table.insert(parts, lamp)
 			local h
@@ -521,13 +530,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i, p in s.parts do
 					if i <= n then
 						-- (it comes together from outside, and turns slowly)
-						local at = CFrame.Angles(0, t * 0.12, 0) * (seat[i] * (2 - come))
-						p.CFrame = F(g + at + UP * (high + (i % 3) * 1.6))
+						local at = CFrame.Angles(0, t * 0.12, 0) * (seat[i] * V(2 - come, 1, 2 - come))
+						p.CFrame = F(g + at + UP * (high + sin(t * 1.3 + i) * 0.4)) * lean[i]
+						-- (it is lit from inside when it strikes)
+						p.Color = s.skin[i]:Lerp(I.pal.glow, min(0.6, s.glow * 0.4))
 					end
 				end
 				s.glow = max(0, s.glow - dt * 5)
-				lamp.CFrame = F(g + s.lit + UP * (high - 0.5))
-				lamp.Transparency = 1 - s.glow * 0.5
+				lamp.CFrame = F(g + s.lit + UP * (high - 3))
 				local lit_ = lamp:FindFirstChildOfClass("PointLight")
 				if lit_ then
 					lit_.Brightness = s.glow * 5
@@ -547,7 +557,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					X.line(P, a + UP * high, a, 0.05, 0.12, 0.3, { grow = true, fold = true, tr = 0.35, color = I.pal.glow, color1 = I.pal.core })
 				end
 			end)
-			h.glow, h.lit, h.next, h.rain, h.high = 0, Vector3.zero, 0.5, 0.3, high
+			h.glow, h.lit, h.next, h.rain, h.high, h.skin = 0, Vector3.zero, 0.5, 0.3, high, {}
+			for i = 1, n do
+				h.skin[i] = parts[i].Color
+			end
 			T.stand(d, "edge", T.edge(I, I.at, r, left), left)
 			X.dust(P, g, r * 0.6, { n = 6, inward = true })
 			K.sound("cast", I.at, 0.55, 0.6)
@@ -556,10 +569,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local h = T.held(d, "cloud")
 			local g = floorOf(I, I.at)
-			local top = g + UP * 17 + round(rnd() * 6) * 2.5
+			local top = g + UP * 16 + round(rnd() * 6) * 2.5
 			if h then
 				h.glow = 1.4
-				h.lit = V(I.at.X - h.parts[1].CFrame.Position.X, 0, I.at.Z - h.parts[1].CFrame.Position.Z) * 0
 			end
 			X.bolt(P, top, g, { w = 1.3, life = 0.28 })
 			X.bolt(P, top + round(rnd() * 6) * 2, g + round(rnd() * 6) * 1.5, { w = 0.5, life = 0.22, t0 = 0.05 })
@@ -591,23 +603,23 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local h = T.held(d, key)
 				if not h then
 					local from = if i == 1 then at else I.targets[1] or at
-					local parts = puffs(I, 3, 5.6, green, 7, { thick = 0.72, tint = 0.5, wide = 3.4, flat = 3, rate = 9 })
+					local parts = puffs(I, 5, 5, green, 7, { thick = 0.72, tint = 0.5, wide = 2.8, flat = 2.2, rate = 6, tr = 0.42 })
 					local eyes = {}
 					for j = 1, 4 do
-						local p = T.made(I, V(0.7, 1.5, 0.7), F(from), 7, "fang")
+						local p = T.made(I, V(0.6, 1.2, 0.6), F(from), 7, "fang")
 						eyes[j] = p
 						table.insert(parts, p)
 					end
 					h = T.stand(d, key, parts, d.left or 1.2, function(s, dt, t)
 						local goal = s.put()
 						s.at = s.at:Lerp(goal, min(1, dt * 6))
-						for j = 1, 3 do
-							s.parts[j].CFrame = F(s.at + round(t * 1.1 + j * 2.1) * 1.5 + UP * (1.2 + j * 0.8))
+						for j = 1, 5 do
+							s.parts[j].CFrame = F(s.at + round(t * 1.1 + j * 1.26) * 2.1 + UP * (-3.1 + (j * 1.7) % 3.6 + sin(t * 2 + j) * 0.3)) * A(0, j + t, 0)
 						end
 						-- (it has teeth: they turn round whoever is in it, points down)
 						for j, p in eyes do
 							local a = t * 2.2 + j / 4 * 2 * pi
-							p.CFrame = F(s.at + round(a) * 2.6 + UP * (2.6 + sin(t * 3 + j) * 0.5)) * A(pi, -a, 0)
+							p.CFrame = F(s.at + round(a) * 2.9 + UP * (0.2 + sin(t * 3 + j) * 0.5)) * A(pi, -a, 0)
 						end
 						s.next = (s.next or 0.2) - dt
 						if s.next <= 0 then
