@@ -44,7 +44,9 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 	-- (the title's card: two cut corners, one line of your colour down its side, its light from the right)
 	Kit.plate(strip, { color = C.panelHi, tint = C.accent, accent = C.accent, cut = 12 })
 	local tile = new("Frame", { Name = "Sign", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(32, 32), Parent = strip })
-	local sign = Emblem.make("tab.goals", 24, C.accentHi)
+	-- (the goal's own colour, the same as its tab's: Theme.part)
+	local gold = Theme.part("goals") or C.accent
+	local sign = Emblem.life("tab.goals", 24)
 	sign.AnchorPoint, sign.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	sign.Parent = tile
 	Kit.raise(sign, 3)
@@ -56,7 +58,7 @@ function NextGoal.build(hud: any, ctx: any, root: Instance): TextButton
 		Text = "NEXT GOAL",
 		FontFace = F.display,
 		TextSize = 12,
-		TextColor3 = C.accent,
+		TextColor3 = gold,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = strip,
 	})

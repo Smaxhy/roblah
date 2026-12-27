@@ -530,6 +530,18 @@ local function actIcon(act): string
 	return "tab.do"
 end
 
+-- its colour: the stat it raises most (the same as that stat's bar on the left), or its sign's own, or
+-- its group's
+local function actTint(act): Color3?
+	local best, key = 0, nil
+	for _, g in act.gains or {} do
+		if g.key and (g.max or 0) > best and Theme.part(g.key) then
+			best, key = g.max, g.key
+		end
+	end
+	return Theme.part(key) or Theme.part(act.icon) or Theme.part(act.category)
+end
+
 -- the first sentence of a description: the card's one line (the rest is a hover away)
 local function firstLine(desc: string?): (string, boolean)
 	local s = desc or ""
@@ -542,7 +554,7 @@ end
 DoTab.firstLine = firstLine
 
 -- the group heading: its icon, its name, and how many you can still do
-local function groupHead(parent: Instance, order: number, icon: string, name: string, can: number, total: number)
+local function groupHead(parent: Instance, order: number, icon: string, name: string, can: number, total: number, tint: Color3?)
 	local row = new("Frame", {
 		Name = "Group",
 		BackgroundTransparency = 1,
@@ -566,7 +578,7 @@ local function groupHead(parent: Instance, order: number, icon: string, name: st
 		Text = string.upper(name),
 		FontFace = F.display,
 		TextSize = if Theme.flags.graphite then 12 else 14,
-		TextColor3 = if Theme.flags.graphite then C.sub else C.accentHi,
+		TextColor3 = if Theme.flags.graphite then C.sub:Lerp(tint or C.sub, 0.6) else C.accentHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
 		Parent = row,
@@ -607,7 +619,7 @@ end
 	          [3 MILLION WON] [+3 STR] [NEW]     <- chips wrap onto a second row if they must
 
 	opts = { id, name, line, tipBody, icon, chips = { { text, color } }, odds, enabled, done,
-	failed, reason, accent, onClick }
+	failed, reason, accent, tint, onClick }   (tint: its icon's colour; without one, Theme.part's)
 ]]
 local function card(parent: Instance, order: number, opts)
 	local SP = Theme.space
@@ -646,7 +658,7 @@ local function card(parent: Instance, order: number, opts)
 		ZIndex = 2,
 		Parent = btn,
 	}, { Kit.corner(5) })
-	local icon = Emblem.make(opts.icon or "tab.do", if flat then 24 else 22, C.accentHi)
+	local icon = Emblem.life(opts.icon or "tab.do", if flat then 24 else 22, opts.tint)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = 3
@@ -801,6 +813,7 @@ local function actCard(ctx, parent: Instance, order: number, act, run: (any) -> 
 		line = line,
 		tipBody = if more then act.desc else nil,
 		icon = actIcon(act),
+		tint = actTint(act),
 		chips = chips,
 		odds = if act.clash then (act.clash.bestOdds or act.clash.odds) else nil,
 		enabled = act.enabled,
@@ -889,7 +902,7 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> ())
 		local base = 200 + idx * 10
 		local name = (type(cats[cat]) == "string" and cats[cat]) or (type(cats[cat]) == "table" and cats[cat].name) or (string.upper(string.sub(cat, 1, 1)) .. string.sub(cat, 2))
 		if headings then
-			groupHead(content, base, icon or "tab.do", name, can, #entries)
+			groupHead(content, base, icon or "tab.do", name, can, #entries, Theme.part(cat))
 		end
 		local body = new("Frame", {
 			Name = "Group_" .. cat,

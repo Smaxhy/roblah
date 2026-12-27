@@ -28,9 +28,11 @@ STEP 3: IF YOU CAN'T TURN THE SWITCH ON
      without the switch.
 
 HOW TO TEST IT, FROM START TO END (about 30 minutes)
-  1. Press Play. The opening film runs, then the title. Press PLAY, make a character, BE BORN.
+  1. Press Play. The opening film runs, then the title. Press PLAY, make a character
+     and pick your class on the Class page. BE BORN.
   2. Press +1 YEAR and answer the cards until you are 12. That is Rank Day: walk up and lay your
-     hand on the orb. Then press GET MY LICENCE.
+     hand on the orb. You wake up as the class you picked, with one move; the others open as you
+     level up. Then press GET MY LICENCE.
   3. Press ENTER CITY. Walk into a Gate of your rank, clear it, and look at what you got.
      MY LIFE brings you back to your life at any time.
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the

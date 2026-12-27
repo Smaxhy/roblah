@@ -594,6 +594,18 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		for _, e in bag do
 			counts[kindOf(e)] += 1
 		end
+		-- (what was picked last may be gone since: worn, sold at the Auction House, the last of its kind.
+		-- Then the page shows the whole bag and its first piece, never an empty half)
+		if at.filter ~= "all" and (counts[at.filter] or 0) == 0 then
+			at.filter = "all"
+		end
+		local still = false
+		for _, e in bag do
+			still = still or (e.id == at.item and (at.filter == "all" or kindOf(e) == at.filter))
+		end
+		if not still then
+			at.item = nil
+		end
 		local filters = { { "all", "All" } }
 		for _, f in { { "weapon", "Weapons" }, { "gear", "Armor" }, { "wear", "Worn pieces" } } do
 			if counts[f[1]] > 0 then

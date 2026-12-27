@@ -162,7 +162,7 @@ function FamilyPage.fill(ctx: any, content: Instance, life: any, act: any)
 
 	-- WHAT IT DOES FOR YOU
 	if #(v.helps or {}) + #(v.misses or {}) + #(v.nexts or {}) > 0 then
-		Kit.section(content, if v.mood == "alone" or v.mood == "cold" then "What it's like" else "What home does for you", at())
+		Kit.section(content, if v.mood == "alone" or v.mood == "cold" then "What it's like" else "What home does for you", at(), nil, "home")
 		local g = panel(content, "Does", at())
 		for i, h in v.helps or {} do
 			line(g, ICON[h.k] or "act.star", h.text, i, C.good)
@@ -178,7 +178,7 @@ function FamilyPage.fill(ctx: any, content: Instance, life: any, act: any)
 	-- WHO STANDS IN, for somebody with nobody
 	local s = v.standIn
 	if s then
-		Kit.section(content, "Who stands in", at())
+		Kit.section(content, "Who stands in", at(), nil, "family")
 		local g = panel(content, "StandIn", at())
 		Kit.text({ Name = "Who", Text = Format.escape(s.who), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = g })
 		Kit.text({ Name = "Text", Text = Format.escape(s.text), FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = g })
@@ -192,7 +192,7 @@ function FamilyPage.fill(ctx: any, content: Instance, life: any, act: any)
 		table.insert(if p.alive then living else gone, p)
 	end
 	if #living > 0 then
-		Kit.section(content, "Who they are", at(), if wide then "Tap a face to see everything about them" else nil)
+		Kit.section(content, "Who they are", at(), if wide then "Tap a face to see everything about them" else nil, "family")
 		local cols = new("Frame", { Name = "People", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at(), ZIndex = 3, Parent = content }, { Kit.list(if wide then 12 else 10, if wide then Enum.FillDirection.Horizontal else nil) })
 		local columns, tall = {}, { 0, 0 }
 		for i = 1, if wide then 2 else 1 do
@@ -208,7 +208,7 @@ function FamilyPage.fill(ctx: any, content: Instance, life: any, act: any)
 
 	-- WHAT THEY LEFT, and the ones who are gone
 	if #(v.keep or {}) > 0 then
-		Kit.section(content, "What they left you", at())
+		Kit.section(content, "What they left you", at(), nil, "goals")
 		local g = panel(content, "Kept", at())
 		for i, k in v.keep do
 			local f = new("Frame", { Name = "Keep" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = 4, Parent = g }, { Kit.list(2) })
@@ -218,7 +218,7 @@ function FamilyPage.fill(ctx: any, content: Instance, life: any, act: any)
 		end
 	end
 	if v.before then
-		Kit.section(content, "Before you", at())
+		Kit.section(content, "Before you", at(), nil, "past")
 		local g = panel(content, "Before", at())
 		Kit.text({ Name = "Name", Text = "<b>" .. Format.escape(v.before.name) .. "</b>  " .. Format.color(Format.escape(v.before.call), C.faint), FontFace = F.ui, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = g })
 		Kit.text({ Name = "Text", Text = Format.escape(v.before.text), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = g })

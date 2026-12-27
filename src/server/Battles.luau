@@ -269,7 +269,7 @@ function Battles.install(S)
 			else
 				res.battle = viewFor(player.UserId, player.UserId)
 			end
-			if session.gatePartyMode or (life.battle and life.battle.dream) then
+			if session.gatePartyMode then
                 if life.battle then life.battle.inviteOnly=true end
             else
                 task.defer(invite, player, life)
@@ -297,6 +297,11 @@ function Battles.install(S)
         if invited and (not life.flags.licensed or life.age<12 or not session.openingFinished) then
             return {ok=false,error="A Hunter licence is required."}
         end
+		-- (BitLeveling) nobody walks into a Gate before Rank Day and a licence, a friend's Gate neither
+		local closed = if sim.pack.hunterWorld then S.Engine.HunterWorld.cityClosed(sim, life) else nil
+		if closed then
+			return { ok = false, error = closed }
+		end
         if not invited and hostRecord and hostRecord.battle and hostRecord.battle.inviteOnly then
             return {ok=false,error="This raid requires a current invitation."}
         end

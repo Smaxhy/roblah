@@ -1330,7 +1330,11 @@ local function auraOn(model: Model, parts: any, look: any, rank: number?)
 	light.Brightness = 0.7
 	light.Parent = torso
 	model:SetAttribute("Aura", a)
+	model:SetAttribute("AuraRank", rank)
 end
+-- (what the rank and the aura hang on the torso: redress changes them together)
+local GLOWS = { "RankAuraAttachment", "RankWispsAttachment", "RankSparksAttachment", "RankLight", "AuraAttachment", "AuraLight" }
+local GLOW_SAYS = { "PresenceRank", "PresenceColor", "Aura", "AuraRank" }
 
 -- the head's size against the classic one's (1.25 across, as its head mesh draws it)
 local function headScale(head: BasePart): number
@@ -1582,10 +1586,11 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	return model
 end
 
---[[ NEW CLOTHES ON A BODY THAT GOES ON LIVING (a crown put on or off mid-walk, in a Gate): the figure is
-	built again as it should look, and only what differs changes hands, limb by limb. The body, its
-	joints, its health, its weapon and everything hung on it stay. What comes off goes a moment after
-	what goes on, so nobody is ever seen undressed. -> how many pieces went on, came off ]]
+--[[ NEW CLOTHES ON A BODY THAT GOES ON LIVING (an armor, boots or a jewel put on or off, a crown, a rank,
+	mid-walk or in a Gate): the figure is built again as it should look, and only what differs changes
+	hands, limb by limb. The body, its joints, its health, its weapon and everything hung on it stay.
+	What comes off goes a moment after what goes on, so nobody is ever seen undressed.
+	-> how many pieces went on, came off ]]
 function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	local o = table.clone(opts or {})
 	o.weapon, o.name = false, model.Name
@@ -1604,7 +1609,8 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	local had: { [string]: { BasePart } } = {}
 	local off = {}
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p:GetAttribute("GarbMesh") then
+		-- (what is on its way off since a moment ago is as good as gone: put on again, it's a new piece)
+		if p:IsA("BasePart") and p:GetAttribute("GarbMesh") and not p:GetAttribute("GarbLeaving") then
 			local limb = limbOf(p)
 			if limb then
 				local k = keyOf(p, limb)
@@ -1645,7 +1651,7 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	-- (what the limbs show with no mesh, and what the outfit says of itself)
 	for _, name in LIMBS do
 		local a, b = new:FindFirstChild(name) :: BasePart?, model:FindFirstChild(name) :: BasePart?
-		if a and b and name ~= "Head" then
+		if a and b and b.Color ~= a.Color then
 			b.Color = a.Color
 		end
 	end
@@ -1655,8 +1661,39 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 		c1:Destroy()
 		c0.Parent = model
 	end
-	for _, name in { "CrownSet", "WornArmor", "HairStyle" } do
-		model:SetAttribute(name, new:GetAttribute(name))
+	-- (what the rank gives off: its motes, its wisps and its light)
+	local t0, t1 = new:FindFirstChild("Torso"), model:FindFirstChild("Torso")
+	local glows = false
+	for _, name in GLOW_SAYS do
+		glows = glows or new:GetAttribute(name) ~= model:GetAttribute(name)
+	end
+	if glows and t0 and t1 then
+		for _, name in GLOWS do
+			local old, now = t1:FindFirstChild(name), t0:FindFirstChild(name)
+			if old then
+				old:Destroy()
+			end
+			if now then
+				now.Parent = t1
+			end
+		end
+	end
+	local h0, h1 = new:FindFirstChild("Head"), model:FindFirstChild("Head")
+	local e0, e1 = h0 and h0:FindFirstChild("EyeLight") :: any, h1 and h1:FindFirstChild("EyeLight") :: any
+	if h1 and ((e0 == nil) ~= (e1 == nil) or e0 and e0.Color ~= e1.Color) then
+		if e1 then
+			e1:Destroy()
+		end
+		if e0 then
+			e0.Parent = h1
+		end
+	end
+	for _, list in { { "CrownSet", "WornArmor", "HairStyle", "Accessories", "FaceDrawn", "FaceLook", "Build" }, GLOW_SAYS } do
+		for _, name in list do
+			if model:GetAttribute(name) ~= new:GetAttribute(name) then
+				model:SetAttribute(name, new:GetAttribute(name))
+			end
+		end
 	end
 	local gone = 0
 	for p in off do

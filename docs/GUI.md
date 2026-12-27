@@ -12,7 +12,8 @@ tab was called PEOPLE on the bar and BONDS in the panel; skills in a fight were 
 ## The look in one line
 
 Navy panels, thin light-blue keylines, **one accent: blue**, on every screen and for every class (the
-owner, December 27: "make the main gui color blue"). Everything else is a quieter blue-grey.
+owner, December 27: "make the main gui color blue"). Everything else is a quieter blue-grey; the life's
+own pages have a little colour on their small marks (below).
 
 ## Colour
 
@@ -37,6 +38,28 @@ The look is on from the first picture: `Theme.luau` puts it on as it loads, befo
 which game this is.
 
 Never by colour alone: a rank has its letter, a class its icon, a warning its icon and word.
+
+**A little colour in a life** (the owner, December 27: "try a little more color variation in the bitlife
+section too, not too much, just a little"). On the life's own pages each stat and each part of a life has
+one quiet colour of its own. `Theme.part(id)` has it, for a stat ("strength"), a part ("home", "work",
+"friends") or a drawn icon ("act.house"); a thing without one stays silver.
+
+| Colour | What it is about |
+|---|---|
+| orange | Strength, training, what you do this year |
+| red | Vitality, health, the body, danger |
+| teal | Agility, people, friends |
+| violet | Intelligence, school, what is in your head |
+| rose | Charisma, hobbies |
+| green | Luck, home, family |
+| gold | work, money, goals |
+| blue | being a Hunter, your story |
+
+It goes on **small marks only**: an icon (`Emblem.life`), a stat's thin bar, a dot in the report, the word
+over a group (`Kit.section(..., part)`), the line under a tab, the dots left this year. A card in DO has the
+colour of the stat it raises most, so it matches that stat's bar on the left. The age over each year has a
+breath of `Theme.lifeLight`: childhood warm, the working years cooler. Panels, buttons and sentences never
+take it, and neither do the city, a fight, a shop or the title.
 
 **What a colour means** (`Theme.tint`, the same on every screen): red danger or loss, gold won and
 rare, green a gain, blue links and the rare, violet the strange, orange effort, teal the city. `Theme.dim` is the
