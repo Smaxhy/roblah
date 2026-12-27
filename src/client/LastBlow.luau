@@ -211,6 +211,9 @@ S.ranger = function(K)
 		K.fx("gather", from, LET - 0.1, { R = 3.4 })
 	end)
 	local wood = C:block(V(0.24, 0.24, 6), F(from), rgb(58, 42, 34), M.Wood, nil, 1)
+	if wood then
+		wood.Name = "Shaft"
+	end
 	local tip1 = C:block(V(0.2, 0.55, 1.9), F(from), rgb(226, 234, 240), M.Metal, "WedgePart", 1)
 	local tip2 = C:block(V(0.2, 0.55, 1.9), F(from), rgb(226, 234, 240), M.Metal, "WedgePart", 1)
 	local vane1 = C:block(V(0.1, 0.8, 1.7), F(from), K.P.hue, M.SmoothPlastic, "WedgePart", 1)

@@ -161,7 +161,8 @@ end
 -- windows, and a flag's trim, are lit panes and stay so)
 do
 	local fs = require("@lune/fs")
-	local PANES = { Trim = true, Bulb = true, ReliefBoat = true, ["Paper lantern"] = true }
+	-- (SplitSite: a force field, on the same line as its lit core)
+	local PANES = { Trim = true, Bulb = true, ReliefBoat = true, ["Paper lantern"] = true, SplitSite = true }
 	local unknown = {}
 	local function known(name: string): boolean
 		return Glow.KIND[name] ~= nil or Glow.KIND[(string.gsub(name, "%d+$", ""))] ~= nil or PANES[name] == true
