@@ -124,7 +124,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 					local here = V(c.root.Position.X, pos0.Y, c.root.Position.Z)
 					local want = H.aimPoint(aim, here, T.toward(c, aim), ab.range)
 					local off = V(want.X - here.X, 0, want.Z - here.Z)
-					local far = if byItself or off.Magnitude < 1 then 0 else S.way(here, off.Unit, math.min(off.Magnitude, ab.range))
+					local far = if byItself or off.Magnitude < 1 then 0 else S.way(here, off.Unit, math.min(off.Magnitude, ab.range), m)
 					local dest = here + (if far > 0 then off.Unit * far else Vector3.zero)
 					H.tell(c.player, { fx = "playMove", kind = "stop" })
 					c.say("dive", { at = c.root.Position, to = V(dest.X, c.floorY, dest.Z), time = 0.17 })
@@ -159,8 +159,16 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 		c.after(UP * 2, function()
 			local now = H.monsterPos(m) or mp
 			local far = 3.2 + m.def.size * 2
-			local free = S.way(V(now.X, pos0.Y, now.Z), dir, far)
-			local dest = V(now.X, pos0.Y, now.Z) + dir * free
+			local under = V(now.X, pos0.Y, now.Z)
+			-- (a wall right behind it, or the end of the floor: down at its side, and if there is none, before it)
+			for _, a in { 0, 1, -1, 1.7, -1.7, math.pi } do
+				local way = turn(dir, a)
+				if a == math.pi or S.way(under, way, far, m) >= far * 0.9 then
+					dir = way
+					break
+				end
+			end
+			local dest = under + dir * far
 			c.ch:PivotTo(CFrame.lookAt(dest, dest - dir))
 			-- (it stands as it stood: its back to you)
 			local t0 = os.clock()
