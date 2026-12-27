@@ -4,7 +4,7 @@ ride are drawn with where a place may not build meshes, while their meshes are s
 (src/shared/Hunter/MonsterSolidPack, read by Hunter/MonsterSolids). No upload and no permission: balls, rods,
 wedges, corner wedges and blocks, fitted to the real mesh in its own colours, each on the joint it moves with.
     python mk_solids.py fit fitted.pkl [ids]        goes on where it was; what changed is done again
-    python mk_solids.py write fitted.pkl            the pack, of all that is fitted so far
+    python mk_solids.py write fitted.pkl            the pack: what is fitted in there; the rest stays as it is
     python mk_solids.py sheet out.png ids           mesh | near | its first shapes | from afar | the server's blocks
     ids: all | kinds | bosses | rank:E,D | a family | a,b,c          (left out: all, the most met first)
 Needs numpy, Pillow and bpy (tools/blender/run.sh makes such a Python), and cc for fit_solids.c.
@@ -381,6 +381,30 @@ def settle(e, m=None):
     return dict(e, rows=L, first=n)
 
 
+# (here a leg or a chain holds a bell, not the barrel that thin legs far apart come out as: so much of its width)
+SLIM = {"ws_breaker": 0.3}
+# (a robe hides its legs, but its feet show under the hem)
+TOES = {"dragonkin_flamecaller": ("ShinR", "ShinL")}
+
+
+def toes(i, e, m=None):
+    """a flat ball for each foot of such a one, and another for the claws on it: what no shape covers yet"""
+    m = m or model(i)
+    f, L, n = flesh(m), [dict(q) for q in e["rows"]], e["first"]
+    free = ~np.any([within(z, f["at"]) for z in FS.flat(L)], axis=0)
+    for name in TOES[i]:
+        foot = free & np.isin(f["group"], [k for k, (j, _, _) in enumerate(f["gs"]) if m.order[j] == name])
+        for k, paint in enumerate(np.argsort(-np.bincount(f["paint"][foot]))[:2]):
+            on = foot & (f["paint"] == paint)
+            if on.sum() < 6:
+                continue
+            lo, hi = np.percentile(f["at"][on], 4, 0), np.percentile(f["at"][on], 96, 0)
+            q = dyed(m, f, on, dict(L[0], shape="Ball", c=(lo + hi) / 2, R=np.eye(3), z=(hi - lo) * (1.12, 1.25, 1.1)))
+            L.insert(n if k == 0 else len(L), q)
+            n += 1 if k == 0 else 0
+    return dict(e, rows=L, first=n)
+
+
 def settled(i, e, m=None):
     """the same, from the cache if it was done before"""
     import hashlib
@@ -388,7 +412,12 @@ def settled(i, e, m=None):
 
     h = hashlib.sha1(pickle.dumps([[(q["shape"], np.round(q["c"], 4).tolist(), np.round(q["z"], 4).tolist(), q["group"], q["slot"], q["keep"]) for q in e["rows"]], e["first"], e["groups"]]))
     h.update("".join(inspect.getsource(x) for x in (settle, bridge, within, flesh, dyed, rod, limb, rim, touching)).encode())
-    return P.kept("t", h.hexdigest(), lambda: settle(e, m or model(i)))
+    out = P.kept("t", h.hexdigest(), lambda: settle(e, m or model(i)))
+    if i in SLIM:
+        # (the rods settle put between: they are of no worth of their own)
+        rods = lambda q: q["shape"] == "Cylinder" and q["worth"] == 0.0 and not q["keep"] and q["z"][0] > 1.2 * q["z"][1]  # noqa: E731
+        out = dict(out, rows=[dict(q, z=np.asarray(q["z"], float) * (1, SLIM[i], SLIM[i])) if rods(q) else q for q in out["rows"]])
+    return toes(i, out, m) if i in TOES else out
 
 
 def fit(dst, ids):
@@ -418,25 +447,36 @@ def write(src):
     import pack_kit as pk
 
     have = pickle.load(open(src, "rb"))
+    # (what isn't fitted in here stays as the pack has it)
+    kept = {}
+    for f in sorted(os.listdir(DEST)) if os.path.isdir(DEST) else ():
+        if f.startswith("S"):
+            for row in open(os.path.join(DEST, f)).read().split("\n"):
+                i = row.split(" = {")[0].strip()
+                if row.startswith("\t") and i in mk.DESIGNS and i not in have:
+                    kept[i] = row
     pages, rows, size, index = [], [], 0, []
     count = total = 0
-    for i in order(have):
-        e = settled(i, have[i])
-        if not e["rows"]:
-            continue
-        inks = sorted({ink(q) for q in e["rows"]})
-        L = [dict(q, paint=inks.index(ink(q))) for q in e["rows"]]
-        raw = FS.encode(L, inks)
-        z = pk.deflate(raw)
-        js = " ".join(j + (":%d:%d" % (r, p) if r or p else "") for j, r, p in e["groups"])
-        row = "\t%s = { %d, %d, %s, %d, \"%s\", \"%s\" }," % (i, len(z), len(raw), pk.lua_str(pk.text85(z)), len(FS.flat(L[: e["first"]])), " ".join(inks), js)
+    for i in order({**kept, **have}):
+        if i in kept:
+            row = kept[i]
+        else:
+            e = settled(i, have[i])
+            if not e["rows"]:
+                continue
+            inks = sorted({ink(q) for q in e["rows"]})
+            L = [dict(q, paint=inks.index(ink(q))) for q in e["rows"]]
+            raw = FS.encode(L, inks)
+            z = pk.deflate(raw)
+            js = " ".join(j + (":%d:%d" % (r, p) if r or p else "") for j, r, p in e["groups"])
+            row = "\t%s = { %d, %d, %s, %d, \"%s\", \"%s\" }," % (i, len(z), len(raw), pk.lua_str(pk.text85(z)), len(FS.flat(L[: e["first"]])), " ".join(inks), js)
+            count += len(FS.flat(L))
         if size + len(row) > PAGE:
             pages.append(rows)
             rows, size = [], 0
         rows.append(row)
         size += len(row) + 1
         index.append("%s = %d" % (i, len(pages) + 1))
-        count += len(FS.flat(L))
     pages.append(rows)
     os.makedirs(DEST, exist_ok=True)
     head = "-- MADE BY tools/blender/mk_solids.py, never by hand: monsters as Roblox's own shapes (Hunter/MonsterSolids).\n"
@@ -447,7 +487,7 @@ def write(src):
     s = head + "return {\n\tformat = 1,\n\tpage = {\n" + "\n".join("\t\t" + ", ".join(index[k:k + 8]) + "," for k in range(0, len(index), 8)) + "\n\t},\n}\n"
     open(os.path.join(DEST, "init.luau"), "w").write(s)
     total += len(s)
-    print("%d designs, %d shapes (%.0f each), %d pages, %.0f KB" % (len(index), count, count / max(1, len(index)), len(pages), total / 1e3))
+    print("%d designs (%d kept as they were), %d shapes (%.0f each new one), %d pages, %.0f KB" % (len(index), len(kept), count, count / max(1, len(index) - len(kept)), len(pages), total / 1e3))
 
 
 # ── pictures ─────────────────────────────────────────────────────────────────
