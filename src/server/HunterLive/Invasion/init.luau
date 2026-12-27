@@ -469,7 +469,7 @@ function Invasion.install(L: any): any
 		folder.Parent = L.world or workspace
 		ev.folder = ev.bag:add(folder)
 		-- THE ONE WARNING (the city's own voice: once, only to whom it fits, never over a fight)
-		ev.startText = string.format("%s The sky is breaking open over %s. In one minute %s, %s, comes down.", lord.says.warning, place.label, lord.name, lord.title)
+		ev.startText = string.format("The sky is breaking open over %s. In one minute %s, %s, comes down.", place.label, lord.name, lord.title)
 		ev.tone = "danger"
 		I.go(ev, opts.phase or "warning")
 	end
@@ -616,6 +616,33 @@ function Invasion.install(L: any): any
 			return false
 		end
 		E.finish(ev, outcome or "over", "The sky is closed again.")
+		return true
+	end
+
+	-- WHOEVER GOES DOWN IN IT: the medics carry them out, and a few seconds later they stand at the edge of the
+	-- fight again, whole. It is a hard fight that comes to everybody's own street, so it is never the end of a
+	-- life. Each fall takes a little longer than the one before (Config.down).
+	-- back(where): the game puts them there. True when this is ours to see to (server/HunterLive/init, Died)
+	function I.down(player: any, model: any, back: (CFrame) -> ()): boolean
+		local ev = I.ev
+		local okA, at = pcall(function()
+			return model:GetPivot().Position
+		end)
+		if not ev or ev.state ~= "running" or not okA or Kit.flat(at, ev.home) > Config.reach then
+			return false
+		end
+		ev.falls = ev.falls or {}
+		local n = (ev.falls[player] or 0) + 1
+		ev.falls[player] = n
+		local wait = math.min(Config.down.most, Config.down.first + Config.down.more * (n - 1))
+		I.tell({ down = { seconds = wait, n = n } }, { player })
+		task.delay(wait, function()
+			local out = Vector3.new(at.X - ev.home.X, 0, at.Z - ev.home.Z)
+			local a = if out.Magnitude > 1 then math.atan2(out.Z, out.X) else rng:NextNumber(0, math.pi * 2)
+			local okS, spot = pcall(Map.standSpot, ev.home, Config.down.edge, a, 4)
+			local p = (if okS and typeof(spot) == "Vector3" then spot else ev.home) + Vector3.new(0, 4, 0)
+			back(CFrame.lookAt(p, Vector3.new(ev.home.X, p.Y, ev.home.Z)))
+		end)
 		return true
 	end
 

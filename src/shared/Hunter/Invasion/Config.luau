@@ -72,6 +72,11 @@ Config.monarch = {
 	near = 22, -- it walks to somebody further off than this
 }
 
+-- ── WHOEVER GOES DOWN ──
+-- the medics have you for `first` seconds, for `more` longer each time after that, never over `most`; then you
+-- stand at the edge again, so far from the middle. It is never the end of a life
+Config.down = { first = 4, more = 3, most = 13, edge = 92 }
+
 -- ── WHAT A BLOW ON IT FEELS LIKE (client/Invasion/Impact) ──
 Config.feel = {
 	stop = { 0.03, 0.09 }, -- the tiny freeze: a light blow, a huge one (seconds)

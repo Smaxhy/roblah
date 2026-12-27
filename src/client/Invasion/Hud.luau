@@ -243,7 +243,8 @@ function Hud.new(env: any): any
 			name(L .. " IS COMING", if d.label then "OVER " .. string.upper(d.label) else T2)
 			paint(lord.color:Lerp(BLACK, 0.25), lord.color)
 			if fresh then
-				it:title("MONARCH INVASION", "THE SKY IS BREAKING", lord.says.warning, 6.5)
+				-- (what this is called stands in the sky over it: not said twice)
+				it:title(nil, "THE SKY IS BREAKING", lord.says.warning, 6.5)
 			end
 		elseif d.name == "waves" then
 			G.wave = nil
@@ -349,6 +350,10 @@ function Hud.new(env: any): any
 		G.cueName.Text, G.cueTip.Text = "OUT OF BREATH", "Your turn: everything you do hits a third harder."
 		G.cueName.TextColor3, G.cueLine.BackgroundColor3 = T.blue, T.blue
 		kit.sound(nil, "ab.ui.ready", nil, 0.7, 1)
+	end
+	-- you went down: who has you, and for how long
+	function it.on_down(_self: any, d: any)
+		it:title(nil, "YOU WENT DOWN", string.format("The medics have you. Back in the fight in %d seconds.", math.ceil(d.seconds or 4)), d.seconds or 4, T.blood:Lerp(WHITE, 0.3))
 	end
 	function it.on_safe(_self: any, s: any)
 		shelters = { at = s.at, untilT = env.now() + s.seconds, r = s.radius }

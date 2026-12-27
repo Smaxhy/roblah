@@ -1910,6 +1910,8 @@ function HunterLive.install(S)
                 S.pushTo(player,{toast="You went down on the island. The medics brought you back to the city."})
                 return
             end
+            -- (in a Monarch Invasion they do the same, a few seconds later, at the edge of the fight)
+            if S.HunterLive.monarch and S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end) then return end
             local report = sim.newReport()
             local hurt = lastHurt[player]
             lastHurt[player] = nil
