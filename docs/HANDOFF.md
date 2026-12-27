@@ -2202,8 +2202,6 @@ None of this is in the game yet. Each branch holds all there is of it.
 - **claude/wip-r-life**: the 56 plain healing, song, holy, summoning and craft moves. Only words, numbers and the
   design of all of them (`shared/Hunter/PlaysMagic4`, loaded by nothing); then 21 doubles of the fighters,
   assassins and tanks.
-- **claude/wip-r-saltwind**: Saltwind in four acts. The whole plan is in `docs/SALTWIND_ACTS.md` there; written so
-  far are its people and the boat ride's words (`IslandStory`) and a first draft of act one on the server
-  (`HunterLive/IslandActs`, never run, loaded by nothing). Next: hook act one into `IslandOps`, `IslandArcs` and
-  `IslandHard`, then the films (`client/SaltwindFilm`), acts two to four, `tests/island_acts_check`; then Jeju.
+- **claude/wip-r-saltwind**: done and merged: Saltwind in four acts (section 17). Jeju is next, the same way: an entry in
+  `IslandStory.ARC.jeju`, and what its acts do that Saltwind's don't.
 - Last of all: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.

@@ -64,7 +64,7 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	print("1. the rows")
 	do
 		local rows = {}
-		for _, a in S.handlers.adminState(hana.p, hana.session, {}).admin.actions or {} do
+		for _, a in S.handlers.adminState(hana.p, hana.session, {}).admin.catalog.menu.actions do
 			rows[a.id] = a
 		end
 		check(rows.newIsle and #rows.newIsle.chips == 4 and rows.newIsle.g == "new", "four acts in the page New")

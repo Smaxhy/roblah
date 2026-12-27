@@ -10,7 +10,7 @@
 	  7. who helps in the queen's fight: every one of them is seen, and gone after it
 	  8. the ride: the water runs by, whoever is in it drifts without a step, a ring draws them in; it stops
 	     by itself when the boat has gone or you have; black for the step ashore, and it goes
-		lune run tests/saltwind_film_check [film]
+		lune run tests/saltwind_film_check [film | few | helps | ride]
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -187,7 +187,9 @@ end
 
 local only = process.args[1]
 -- (the later films stand in the island itself: the pieces of it a client has where it watches from)
-local NEAR = { tide = { Tide = true, Drowned = true, Town = true, Banks = true }, wings = { GlassGate = true, Peak = true, Crater = true }, home = { Harbour = true, Peak = true }, away = { Harbour = true, Land = true } }
+local NEAR: { [string]: any } = { tide = { Tide = true, Drowned = true, Town = true, Banks = true }, wings = { GlassGate = true, Peak = true, Crater = true }, home = { Harbour = true, Peak = true }, away = { Harbour = true, Land = true } }
+NEAR.few = { Harbour = true, Peak = true, Land = true }
+NEAR.helps = { Nest = true }
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
 	Loader.require(server.HunterLive.SaltwindIsland).build(B, function() end)
@@ -291,14 +293,11 @@ for name, F in T.films do
 end
 
 -- the end with hardly anybody left: the same films, a lamp where somebody should be
-if not only or only == "home" or only == "away" then
+if not only or only == "few" then
 	print("hardly anybody")
 	local all = lived
 	lived = { who = { "corin", "ros" }, more = 0, light = false, bell = false, n = 0 }
 	for _, name in { "home", "away" } do
-		if only and only ~= name then
-			continue
-		end
 		Cine.forget()
 		stand(where[name])
 		table.clear(made)
@@ -309,7 +308,7 @@ if not only or only == "home" or only == "away" then
 			env.step(1 / 30)
 			t += 1 / 30
 		end
-		check(ok and t > 5 and people >= 4 and people <= 8, name .. ": it plays with the few there are", why or string.format("%d people, %.1f s", people, t))
+		check(ok and t > 5 and people >= 4 and people <= 8, name .. ": it plays with the few there are", string.format("%s, %d people, %.1f s", tostring(why), people, t))
 		env.run(3)
 		check(given() == nil and parts(env.workspace) <= before + 2, "  and gives all back", given() or parts(env.workspace) - before)
 	end
