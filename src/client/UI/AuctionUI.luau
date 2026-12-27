@@ -55,6 +55,7 @@ local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Pieces = require(script.Parent:WaitForChild("MarketPieces"))
+local PutOn = require(script.Parent:WaitForChild("PutOn")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -288,6 +289,18 @@ local function wearWords(w: any?): (string?, string?, string?)
 		end
 	end)
 	return stats, synergy, archName
+end
+-- what you just got, as it lies in your bag now (nil: it went on by itself, or waits in the locker)
+local function inBag(market: any, gear: any): any?
+	local mine = market and market.sellables
+	for _, list in { mine and mine.weapons or {}, mine and mine.accessories or {} } do
+		for _, w in list do
+			if w.gear == gear and not w.equipped then
+				return w
+			end
+		end
+	end
+	return nil
 end
 -- the weapon in your hand, from what you could sell (the compare's other side)
 local function equippedOf(market: any): any?
@@ -800,7 +813,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					if v.city then "The price is all you pay." else string.format("No fee for you: the price is all you pay. The house's %s comes out of the seller's side, and they're paid on their server, or when they next play.", pct(market and market.fee)),
 				},
 			},
-			lines = { if v.kind == "accessory" then "It's yours at once, in your wardrobe (the gear page puts it on)." else "It's yours at once, in your stash (or as soon as you have room for it)." },
+			lines = { if (v.kind == "weapon" or v.kind == "accessory") and not (type(v.fit) == "table" and v.fit.no) then "It's yours at once, and you can put it on right here." else "It's yours at once, in your bag (or as soon as you have room for it)." },
 			button = "BUY FOR " .. string.upper(cash(price)),
 			enabled = after >= 0,
 			onConfirm = function()
@@ -857,14 +870,17 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- (near black: the moment is the item, and the shop's words don't show through it)
 		local scrim = new("TextButton", { Name = "Bought", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.06, Size = UDim2.fromScale(1, 1), ZIndex = Z + 20, Parent = frame }, { Kit.corner(12) })
 		local color = colorOf(v)
+		-- (a phone on its side: all of it smaller, so the button under it stays on the screen)
+		local tall = Kit.sizeOf(frame).Y
+		local low = tall > 0 and tall < 470
 		-- a soft round light behind it: discs over each other, so it is brightest at the item and gone at
 		-- its rim (one disc with a gradient was a half moon: a gradient runs across, not outward)
-		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = if narrow then UDim2.fromOffset(350, 350) else UDim2.fromOffset(440, 440), BackgroundTransparency = 1, ZIndex = Z + 21, Parent = scrim })
+		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = if low then UDim2.fromOffset(280, 280) elseif narrow then UDim2.fromOffset(350, 350) else UDim2.fromOffset(440, 440), BackgroundTransparency = 1, ZIndex = Z + 21, Parent = scrim })
 		for i = 1, 16 do
 			new("Frame", { Name = "Light", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52 + i * 0.03, 0.52 + i * 0.03), BackgroundColor3 = color, BackgroundTransparency = 0.965, BorderSizePixel = 0, ZIndex = Z + 21, Parent = rays }, { Kit.round() })
 		end
-		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 34, ZIndex = Z + 23, Parent = scrim })
-		local holder = new("Frame", { Name = "Flying", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(200, 200), BackgroundTransparency = 1, ZIndex = Z + 22, Parent = scrim })
+		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, if low then -114 else -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 34, ZIndex = Z + 23, Parent = scrim })
+		local holder = new("Frame", { Name = "Flying", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = if low then UDim2.fromOffset(132, 132) else UDim2.fromOffset(200, 200), BackgroundTransparency = 1, ZIndex = Z + 22, Parent = scrim })
 		ItemPreview.item(holder, previewItem(v), { size = UDim2.fromScale(1, 1), zIndex = Z + 22, corner = 14, speed = 1.6 })
 		local wearing = v.kind == "accessory"
 		local nameLine = v.name or v.label or "?"
@@ -873,12 +889,16 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			nameLine ..= string.format('\n<font size="13" color="#9aa6c0">%s-grade %s %s</font>', v.grade or "?", string.lower(rarityName(v.rarity)), string.lower(slotName(v)))
 		end
 		-- (a long name, an enchanted weapon's, wraps under the model rather than running off a phone)
-		local name = new("TextLabel", { Name = "ItemName", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 112), Size = UDim2.new(0.9, 0, 0, if wearing then 40 else 22), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, RichText = true, Text = nameLine, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), FontFace = F.uiBold, TextSize = 17, ZIndex = Z + 23, Parent = scrim })
-		-- the stash it goes into (a wearable: the wardrobe)
+		local name = new("TextLabel", { Name = "ItemName", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, if low then 72 else 112), Size = UDim2.new(0.9, 0, 0, if wearing then 40 else 22), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, RichText = true, Text = nameLine, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), FontFace = F.uiBold, TextSize = 17, ZIndex = Z + 23, Parent = scrim })
+		-- (it is in your bag, and it's for you: EQUIP, right here. The moment waits for the press)
+		local bag = inBag(market, v.gear)
+		local offer = bag ~= nil and PutOn.go ~= nil and not (type(bag.fit) == "table" and bag.fit.no)
+		-- the stash it goes into (a wearable: the wardrobe; with nothing in your hand, your hand)
+		local held = bag == nil and v.kind == "weapon" and (equippedOf(market) or {} :: any).gear == v.gear
 		local stash = new("Frame", { Name = "Stash", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if wearing then 140 else 110, 46), BackgroundColor3 = C.panelHi, ZIndex = Z + 21, Parent = scrim }, {
 			Kit.corner(10),
 			Kit.stroke(GOLD, 1.5, 0.2),
-			new("TextLabel", { Name = "StashWord", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if wearing then "WARDROBE" else "STASH", TextColor3 = GOLD, FontFace = F.display, TextSize = 17, ZIndex = Z + 22 }),
+			new("TextLabel", { Name = "StashWord", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if wearing then "WARDROBE" elseif held then "YOUR HAND" else "STASH", TextColor3 = GOLD, FontFace = F.display, TextSize = 17, ZIndex = Z + 22 }),
 		})
 		Motion.pop(holder, 0.4)
 		Motion.sound("confirm")
@@ -894,9 +914,49 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		end
 		Kit.tapOut(scrim, finish)
-		task.delay(1.3, function()
-			if done or not scrim.Parent then
+		local on = false
+		local words2: any, put: any = nil, nil
+		if offer then
+			local fit, fitColor, up = Pieces.fit(if v.fit then v else bag)
+			if fit and not low then
+				words2 = new("TextLabel", { Name = "Fit", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 160), Size = UDim2.new(0.9, 0, 0, 18), BackgroundTransparency = 1, Text = fit, TextColor3 = fitColor, FontFace = F.uiBold, TextSize = 14, ZIndex = Z + 23, Parent = scrim })
+			end
+			put = PutOn.button({
+				it = { id = v.gear, wear = wearing or nil }, better = up ~= false, anchor = Vector2.new(0.5, 0), position = UDim2.new(0.5, 0, 0.42, if low then 122 else 186),
+				size = UDim2.fromOffset(210, if low then 42 else 48), zIndex = Z + 24,
+				pressed = function()
+					on = true
+				end,
+				after = function(ok: boolean)
+					on = ok
+					if not scrim.Parent then
+						return
+					end
+					if ok then
+						-- (the page under it knows it is on you now)
+						Motion.bump(holder)
+						stash.Visible = false
+						if words2 then
+							words2.Visible = false
+						end
+						task.delay(0.9, finish)
+						act("mkOpen", table.clone(q), true)
+					else
+						task.delay(2.5, finish)
+					end
+				end,
+			})
+			put.Parent = scrim
+		end
+		task.delay(if offer then 6 else 1.3, function()
+			if done or on or not scrim.Parent then
 				return
+			end
+			if put then
+				put.Visible = false
+			end
+			if words2 then
+				words2.Visible = false
 			end
 			-- into the stash: it shrinks and flies to the corner, and the stash answers
 			Motion.tween(holder, 0.55, { Position = UDim2.new(1, if wearing then -94 else -79, 1, -47), Size = UDim2.fromOffset(34, 34) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -907,7 +967,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					Motion.bump(stash)
 					local w = stash:FindFirstChild("StashWord") :: TextLabel?
 					if w then
-						w.Text = if wearing then "IN YOUR WARDROBE" else "IN YOUR STASH"
+						w.Text = if wearing then "IN YOUR WARDROBE" elseif held then "IN YOUR HAND" else "IN YOUR STASH"
 						w.TextSize = 12
 					end
 				end
