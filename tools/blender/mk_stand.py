@@ -107,6 +107,19 @@ def share(v, w, q):
     return float(v[o][min(len(o) - 1, int(np.searchsorted(c, q * c[-1])))])
 
 
+def cross(a, b):
+    """(np.cross, which takes five times as long over a handful)"""
+    return np.stack([a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 2] * b[..., 0] - a[..., 0] * b[..., 2], a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]], -1)
+
+
+def corners(g):
+    """a gear's faces, those with as many corners together: (faces, corners, 3)"""
+    V, by = np.asarray(g.v, float), {}
+    for f in g.f:
+        by.setdefault(len(f), []).append(f)
+    return [V[np.array(F)] for F in by.values()]
+
+
 def skin(m, want, even=False):
     """(middles, areas) of the faces `want(joint, gear)` picks, whole and unhurt (even: strewn over
     each face to its corners, as tests/boss_stand strews them)"""
@@ -114,26 +127,28 @@ def skin(m, want, even=False):
     for j, g, r, p, e in m.pieces:
         if p not in (0, 10) or r > 3 or not g.f or not want(j, e):
             continue
-        V = np.asarray(g.v, float)
-        for f in g.f:
-            q = V[list(f)]
-            n = sum((np.cross(q[k] - q[0], q[k + 1] - q[0]) for k in range(1, len(f) - 1)), np.zeros(3))
-            a = np.linalg.norm(n) / 2
-            c = q.mean(0)
-            if even:
-                for k in range(1, len(q) - 1):
-                    T = q[[0, k, k + 1]]
-                    c, w = T.mean(0), np.linalg.norm(np.cross(T[1] - T[0], T[2] - T[0])) / 24
-                    for t in (0.27, 0.42, 0.58, 0.73):
-                        for v in T:
-                            P.append(c + (v - c) * t)
-                            A_.append(w)
+        for Q in corners(g):
+            n = Q.shape[1]
+            if n < 3:
                 continue
+            E = Q[:, 1:] - Q[:, :1]
+            N = cross(E[:, :-1], E[:, 1:])
+            if even:
+                T = np.stack([np.repeat(Q[:, :1], n - 2, 1), Q[:, 1:-1], Q[:, 2:]], 2)
+                c = T.mean(2, keepdims=True)
+                w = np.repeat(np.linalg.norm(N, axis=-1).reshape(-1) / 24, 3)
+                for t in (0.27, 0.42, 0.58, 0.73):
+                    P.append((c + (T - c) * t).reshape(-1, 3))
+                    A_.append(w)
+                continue
+            a = np.linalg.norm(N.sum(1), axis=-1) / 2
+            c = Q.mean(1)
             # (a big face counts at its corners too)
-            for x, w in [(c, 0.5)] + [((v + c) / 2, 0.5 / len(q)) for v in q]:
-                P.append(x)
-                A_.append(a * w)
-    return np.array(P), np.array(A_)
+            P += [c, ((Q + c[:, None]) / 2).reshape(-1, 3)]
+            A_ += [a * 0.5, np.repeat(a * 0.5 / n, n)]
+    if not P:
+        return np.array([]), np.array([])
+    return np.concatenate(P), np.concatenate(A_)
 
 
 def rods(m, far=0.7):
@@ -150,10 +165,9 @@ def rods(m, far=0.7):
         V, S = [], {}
         for J, g, r, p, e in m.pieces:
             if J == pa and r == 0 and p in (0, 10) and g.f:
-                q = np.asarray(g.v, float)
-                V.append(q)
-                V.append(np.array([q[list(f)].mean(0) for f in g.f]))
-                V.append(np.concatenate([(q[list(f)] + np.roll(q[list(f)], 1, 0)) / 2 for f in g.f]))
+                V.append(np.asarray(g.v, float))
+                for q in corners(g):
+                    V += [q.mean(1), ((q + np.roll(q, 1, 1)) / 2).reshape(-1, 3)]
                 for s in g.s:
                     S[s] = S.get(s, 0) + 1
         if not V:

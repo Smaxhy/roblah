@@ -6,7 +6,8 @@ import mk_bodies as B
 import mk_gear as X
 import mk_heads as H
 import mk_wear as W
-from mk_fam_folk2 import EXTRA, OVER, enlist, extra, reptile  # noqa: F401
+from mk_fam_folk2 import EXTRA, OVER, enlist, extra, folk, reptile  # noqa: F401
+from mk_kinds import design
 import mk_core as K
 
 D = OVER
@@ -327,7 +328,7 @@ def _(m, k, b):
 
 
 # ── elves ────────────────────────────────────────────────────────────────────
-o("ice_elf_scout", dict(leg=2.35, hunch=14), cloth=(150, 176, 206), cloth2=(206, 224, 240))
+o("ice_elf_scout", dict(leg=1.95, hunch=30, th=1.70), cloth=(150, 176, 206), cloth2=(206, 224, 240), fur=(240, 244, 250))
 o("ice_elf_hunter", dict(tw=1.6, armw=0.48), dict(hairStyle="topknot"))
 o("ice_elf_archer", dict(leg=2.65), cloth=(92, 128, 178), cloth2=(150, 190, 226))
 o("ice_elf_warchief", dict(tw=1.95, armw=0.60, leg=2.6, th=2.15))
@@ -356,9 +357,32 @@ o("dark_elf_inquisitor", dict(tw=1.9, armw=0.58, leg=2.65), dict(helm="none"))
 o("ashcaller", dict(leg=2.7), dict(circlet=False))
 
 
-@extra("ice_elf_scout")
-def _(m, k, b):
+def sickle(k=1.0, slot="ice"):
+    """a hook of ice on a short grip, its point ahead of the fist"""
+    o_ = [(0.40, -0.02), (0.60, 0.10), (0.98, 0.46), (1.16, 0.92), (1.06, 1.42), (0.86, 0.98), (0.64, 0.60), (0.38, 0.28)]
+    return X.shaft(-0.42, 0.55, 0.065, "wood", wrap="leather") + X._yz(slot, [(y * k, z * k) for y, z in o_], 0.05, 0.06)
+
+
+@design("ice_elf_scout")
+def _(k):
+    """a white hare's skin for a cowl, its ears up over the drift, and two hooks of ice; low, ready to spring"""
+    m = folk(k, b=dict(k["b"], hood=False, weapon="none", twin=False, goggles=True), weapon=False)
+    if k.get("boss"):
+        return m
+    F = m.F
     W.wrap(m, "cloth", "cloth2")
+    h, r = F["headc"], F["headr"]
+    m.add("Head", blob("fur", h + A((0, 0.20 * r, 0.20 * r)), (1.08 * r, 1.04 * r, 1.00 * r), seg=(5, 9), k=2.5, flat=-0.25, box=0.6), gear=True)
+    q = H.ear("fur", "skin2", h + A((0.36 * r, 0.95 * r, 0.20 * r)), h + A((0.95 * r, 3.35 * r, 0.95 * r)), 0.72 * r)
+    m.add("Head", q + q.mirror(), gear=True)
+    W.collar(m, "fur", 11, 0.50, 0.40)
+    n = F["spine"](1.0)
+    for i in (0, 1):  # (the ends of its scarf, always behind it)
+        m.add(F["chestJ"], tuft("cloth", n + A((0.14 * (1 - 2 * i), -0.02, 0.22)), (0.30 * (1 - 2 * i), 0.10 - 0.25 * i, 1), 1.9 - 0.35 * i, 0.32, 0.30, thick=0.12), gear=True)
+    a = F["arm"] / 2.2
+    W.hold(m, sickle(1.05 * a), tilt=30)
+    W.hold(m, sickle(1.05 * a), tilt=18, side="L")
+    return m
 
 
 @extra("ice_elf_hunter")
@@ -972,6 +996,27 @@ def _(m, k, b):
     W.helm(m, "spiked", "metal", "trim", 0.98)
     m.add("Torso", plate("leather", [(-0.7, 0.2), (0.7, 0.2), (0.62, -1.2), (-0.62, -1.2)], W.front(m, 0.12, 0, 0.12), (-1, 0, 0), UP, 0.04, 0.04, edge="belt", edge_w=0.08), gear=True)
     W.bracers(m, "metal", "trim", k=0.85)
+
+
+@design("minotaur_champion")
+def _(k):
+    """the one who holds the ring: horns that come at you, a maul for a gatepost, its colours on a pole"""
+    if k.get("boss"):  # (the bosses that are made on its body dress it themselves)
+        return folk(k)
+    m = folk(k, over=dict(hunch=15, th=2.75), headfn=lambda m, b, k: H.bull(m, horns=1.45, style="fore", mane="hair"), weapon=False)
+    F = m.F
+    q = F["arm"] / 2.2
+    g = X.hammer(2.75 * q, 1.25 * q, 0.86 * q, 0.86 * q, "metal", down=1.35 * q, r=0.10, spike_=True)
+    W.hold(m, g, tilt=36)
+    # spiked like the ring's own fence
+    for s in (1, -1):
+        for i in range(3):
+            b = F["sh"] * A((s, 1, 1)) + A((s * (0.05 + 0.34 * i), 0.62 - 0.12 * i, 0.05))
+            m.add("ArmR" if s > 0 else "ArmL", horn("horn", [b, b + A((s * (0.16 + 0.10 * i), 0.55, 0)), b + A((s * (0.20 + 0.28 * i), 1.15 - 0.18 * i, -0.10))], 0.19, n=6, mid=1), gear=True)
+    g = X.banner(F["th"] * 2.15, F["tw"] * 0.50, F["th"] * 1.05, "plume", "wood", top="skull")
+    W.onback(m, g, 0.45, 0.16, -0.75)
+    W.trophies(m, 3)
+    return m
 
 
 enlist()

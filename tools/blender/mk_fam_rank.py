@@ -504,3 +504,191 @@ def _(m):
         e = A((0, (l2[1] + h2[1]) / 2, h2[2] - 0.3))
         ds = [unit(A((sn(a), cs(a) * 0.5 + 0.2, 1.2))) for a in (0, 70, -70)]
         m.add("Tail2", join([gem("ice" if i else "rune", e + d * 0.8, 0.26, 1.5 if i else 2.0, 0.14, n=5, low=0.3, R=basis(d), box=0.3) for i, d in enumerate(ds)]), gear=True)
+
+
+# ── five that are met at four or five ranks, from the lowest of them up ─────────────────────
+import mk_fam_boss1  # noqa: E402,F401
+import mk_fam_boss7  # noqa: E402,F401
+import mk_fam_minotaurs  # noqa: E402,F401
+from mk_fam_boss8 import anchor  # noqa: E402
+
+
+def feathers(slots, n, L, w, a0, step, z=0.0):
+    """half a pair of spread wings, flat to the front, from its root at the middle of the world"""
+    g = G()
+    for i in range(n):
+        a = a0 + step * i
+        d, u = A((sn(a), cs(a), 0)), A((cs(a), -sn(a), 0))
+        q = L * (1 - 0.09 * i)
+        g = g + plate(slots[i % len(slots)], [(-0.4 * w, 0.12 * L), (0.4 * w, 0.12 * L), (w / 2, 0.82 * q), (0, q), (-w / 2, 0.82 * q)], (0, 0, z + 0.025 * i), u, d, 0.03, 0.03, box=0.5 if i % 2 == 0 else 0.2)
+    return g
+
+
+@grows("tb_tomb")
+def _(m):  # met at D, C, B, A and S
+    F = m.F
+    with at_rank(m, C):  # (the seal of the vault: a scarab on its chest, wings out to the arms)
+        g = both(feathers(("gold", "lapis"), 4, 1.45, 0.34, 58, 17)) + blob("lapis", (0, 0.05, -0.10), (0.30, 0.42, 0.18), seg=(5, 8), box=0.4) + blob("gold", (0, 0.46, -0.10), (0.18, 0.15, 0.14), seg=(4, 7), box=0) + ring("gold", (0, 0.84, -0.08), 0.24, 0.06, n=10, axis=(0, 0, 1), box=0.3)
+        m.add("Torso", g.move((0, 3.30, -0.78)), gear=True)
+    with at_rank(m, B):  # (its own coffin, the lid in two, open behind it)
+        for s in (1, -1):
+            half = [(0, -1.75), (0.66, -1.62), (0.92, 0.55), (0.74, 1.20), (0.52, 1.38), (0.56, 1.95), (0.30, 2.42), (0, 2.5)]
+            g = plate("gold", [(s * x, y) for x, y in (half if s > 0 else half[::-1])], (0, 0, 0), (1, 0, 0), (0, 1, 0), 0.10, 0.06, edge="lapis", edge_w=0.12, box=1.0)
+            for i in range(4):
+                g = g + block("lapis" if i % 2 else "red", (s * 0.38, -1.25 + 0.5 * i, -0.11), (0.60, 0.16, 0.06), 0.02, box=0.2 if i % 2 else 0)
+            m.add("Torso", g.turn(euler(y=s * 34, z=-s * 20)).move((s * 0.85, 3.75, 0.95)), gear=True)
+    with at_rank(m, A_):  # (two of its dogs, one on each shoulder)
+        s_ = A(F["sh"])
+        c = s_ + A((0.28, 0.72, -0.10))
+        g = limb("dark", [c + A((0, -0.35, 0.25)), c + A((0, 0.05, 0.05)), c + A((0, 0.12, -0.35))], [0.26, 0.30, 0.22], n=7, sq=0.2, box=1.0)
+        g = g + limb("dark", [c + A((0, 0.08, -0.30)), c + A((0, -0.06, -0.98))], [0.17, 0.08], n=6, sq=0.3, box=0.8) + limb("gold", [c + A((0, -0.26, 0.20)), c + A((0, -0.14, -0.12))], 0.31, n=7, box=0.2)
+        for e in (1, -1):
+            b = c + A((e * 0.15, 0.26, 0.02))
+            g = g + spike("dark", b, b + A((e * 0.12, 0.95, 0.10)), 0.15, n=4, flat=0.6, box=0.5) + spike("gold", b + A((0, 0.06, -0.07)), b + A((e * 0.10, 0.72, 0.0)), 0.08, n=3, flat=0.5, box=0) + blob("glow", c + A((e * 0.17, 0.12, -0.44)), 0.07, seg=(3, 5), box=0)
+        m.pair("Arm", g, gear=True)
+    with at_rank(m, S):  # (the sun that is below, risen behind it)
+        c = A((0, 4.55, 1.45))
+        g = ring("gold", c, 2.55, 0.13, n=20, axis=(0, 0, 1), box=0.8) + ring("sun", c, 2.05, 0.06, n=20, axis=(0, 0, 1), box=0.3)
+        for i in range(16):
+            a = 22.5 * i
+            d = A((sn(a), cs(a), 0))
+            L = 1.45 if i % 2 == 0 else 0.85
+            g = g + spike("gold" if i % 2 == 0 else "sun", c + d * 2.5, c + d * (2.5 + L), 0.24, n=4, flat=0.5, box=0.4)
+        m.add("Torso", g, gear=True)
+        c, r, J = hr_(m)
+        g = horn("gold", [c + A((0.16, 0.55, -0.80)), c + A((0.24, 0.95, -1.25)), c + A((0.26, 1.45, -1.15)), c + A((0.24, 1.70, -1.40))], 0.12, 0.08, n=5, mid=1, box=0.3) + blob("lapis", c + A((0.25, 1.38, -1.12)), (0.20, 0.26, 0.07), seg=(4, 6), box=0.3)
+        m.add(J, both(g), gear=True)
+
+
+@grows("tb_drowned")
+def _(m):  # met at C, B, A and S
+    with at_rank(m, B):  # (her anchors, let go)
+        for s in (1, -1):
+            p = A((s * 1.72, 6.35, 0.30))
+            g = limb("wood2", [p + A((-s * 0.95, 0.02, 0)), p + A((s * 0.12, 0.12, 0))], 0.12, n=5, box=0.5) + join([ring("iron", p - A((0, 0.08 + 0.24 * i, 0)), 0.15, 0.05, n=6, axis=(1, 0, 0) if i % 2 else (0, 0, 1), m=4, box=0.2 if i == 1 else 0) for i in range(4)])
+            m.add("Body", g + anchor(2.2, "iron", 0.85).turn(euler(y=s * 24) @ euler(z=180)).move(p - A((0, 1.32, 0))), gear=True)
+    with at_rank(m, A_):  # (two more masts, from two more ships)
+        for s in (1, -1):
+            a, b = A((s * 0.75, 6.6, 0.75)), A((s * 2.75, 10.1, 1.15))
+            d = unit(b - a)
+            u = unit(A((d[1], -d[0], 0)))
+            g = limb("wood2", [a, lerp(a, b, 0.5), b], [0.15, 0.13, 0.08], n=6, box=1.0)
+            for q, w in ((0.92, 0.95), (0.42, 1.25)):
+                y = lerp(a, b, q)
+                g = g + limb("wood", [y - u * w, y + u * w], 0.07, n=5, box=0.4)
+            hi_, lo_ = lerp(a, b, 0.90), lerp(a, b, 0.44)
+            L = float(np.linalg.norm(hi_ - lo_))
+            g = g + plate("sail", [(-1.05, 0.05), (-0.62, 0.42), (-0.30, 0.12), (0.12, 0.55), (0.55, 0.10), (1.12, 0.22), (0.86, L), (-0.86, L)], lo_ + A((0, 0, -0.1)), u, d, 0.03, 0.02, bend=8, box=0.8)
+            m.add("Body", g, gear=True)
+    with at_rank(m, S):  # (the wheel, as large as the ship was: it steers the flood)
+        c = A((0, 5.35, 1.75))
+        g = ring("wood", c, 2.55, 0.20, n=18, axis=(0, 0, 1), box=0.9) + ring("trim", c, 2.18, 0.07, n=18, axis=(0, 0, 1), box=0.2) + lathe("trim", [(-0.2, 0.42), (0.2, 0.42)], n=10, R=rotm("x", -90), at=c, box=0.6)
+        for i in range(8):
+            a = 45 * i + 22.5
+            d = A((sn(a), cs(a), 0))
+            g = g + limb("wood", [c + d * 0.3, c + d * 2.5], 0.11, n=5, box=0.6) + limb("wood2", [c + d * 2.6, c + d * 3.05, c + d * 3.45], [0.10, 0.17, 0.10], n=6, box=0.6)
+        m.add("Body", g, gear=True)
+        for s in (1, -1):
+            m.add("Body", X.lantern(A((s * 1.15, 7.35, -1.05)), 1.35), gear=True)
+
+
+@grows("tb_coral")
+def _(m):  # met at E, D, C and B
+    F = m.F
+    s_ = A(F["sh"])
+    with at_rank(m, D):  # (a conch on each shoulder)
+        P = [s_ + A(p) for p in ((-0.10, 0.05, 0.02), (0.30, 0.42, 0.02), (0.78, 0.86, 0.05), (1.28, 1.42, 0.10))]
+        g = horn("shellw", P, 0.46, 0.03, n=8, rings=0.18, mid=2, box=0.9) + ring("coral", P[0] + A((0.05, 0.04, 0)), 0.42, 0.09, n=9, axis=(0.4, 0.5, 0), box=0.1)
+        for i in range(4):
+            q = lerp(P[0], P[3], 0.12 + 0.2 * i)
+            g = g + spike("coral", q + A((0, 0.1, 0)), q + A((-0.10, 0.62 - 0.10 * i, -0.05)), 0.11, n=4, box=0.2)
+        m.pair("Arm", g, gear=True)
+    with at_rank(m, C):  # (the reef grows up through her crown)
+        c, r, J = hr_(m)
+
+        def branch(p, d, L, w, k):
+            e = p + unit(d) * L
+            g = limb("coral", [p, lerp(p, e, 0.5) + A((0.04, 0, 0)), e], [w, w * 0.8, w * 0.6], n=5, box=0.6)
+            if k == 0:
+                return g + blob("pearl", e, w * 1.3, seg=(3, 6), box=0)
+            for t in (-32, 26):
+                a = math.radians(t)
+                g = g + branch(e, A((d[0] * math.cos(a) - d[1] * math.sin(a), d[0] * math.sin(a) + d[1] * math.cos(a), d[2] + 0.12)), L * 0.72, w * 0.72, k - 1)
+            return g
+
+        m.add(J, both(branch(c + A((0.22, 0.30, 0.05)), A((0.62, 1.0, 0.10)), 0.85, 0.12, 2)), gear=True)
+    with at_rank(m, B):  # (an urchin's spines, the length of a man, behind the fan)
+        o = A((0, 5.15, 0.80))
+        g = G()
+        for i in range(15):
+            a = -105 + 15 * i
+            d = unit(A((sn(a), cs(a), 0.16)))
+            g = g + spike("fin" if i % 2 else "cloth2", o + d * 1.2, o + d * (4.7 if i % 2 else 3.9), 0.13, n=4, box=0.6) + (blob("pearl", o + d * 3.45, 0.17, seg=(3, 6), box=0) if i % 2 == 0 else G())
+        m.add("Torso", g, gear=True)
+        g = limb("pearl", [(0, -2.4, 0), (0, 2.2, 0)], 0.075, n=6, box=0.6)
+        for x in (-0.42, 0, 0.42):
+            g = g + horn("coral", [(x * 0.4, 2.0, 0), (x, 2.45, 0), (x * 1.05, 3.35 + (0.4 if x == 0 else 0), 0)], 0.13, 0.02, n=5, mid=1, box=0.4)
+        m.add("ForeR", g.turn(euler(x=-10, z=-4)).move(A(F["hand"]) + A((0.12, -0.35, -0.35))), gear=True)
+
+
+@grows("tb_thornmaze")
+def _(m):  # met at E, D, C and B
+    with at_rank(m, D):  # (brambles that have grown round it)
+        for c, R_, ax in (((0, 5.05, 0.05), 2.05, (0.28, 1, 0.10)), ((0, 3.55, 0.0), 1.95, (-0.22, 1, -0.16))):
+            c, ax = A(c), unit(A(ax))
+            u = unit(np.cross(ax, A((0, 0, 1))))
+            v = np.cross(ax, u)
+            g = ring("bark", c, R_, 0.12, n=14, axis=ax, m=4, box=0.5)
+            for i in range(12):
+                a = 30 * i
+                d = u * sn(a) + v * cs(a)
+                g = g + spike("thorn", c + d * R_, c + d * (R_ + (0.62 if i % 2 else 0.42)) + A((0, 0.18, 0)), 0.11, n=4, box=0.15)
+            m.add("Torso", g, gear=True)
+    with at_rank(m, C):  # (and a fork of thorn in place of each hand)
+        w = A(m.F["wr"])
+        g = blob("bark", w + A((0, -0.15, -0.05)), (0.36, 0.34, 0.36), seg=(4, 7), jag=0.1, box=0.6)
+        for x, L in ((-0.34, 2.0), (0.04, 2.5), (0.42, 2.0)):
+            b = w + A((x * 0.5, -0.30, -0.12))
+            g = g + horn("thorn", [b, b + A((x * 0.9, -0.38 * L, -0.30 * L)), b + A((x * 1.1, -0.52 * L, -0.80 * L)), b + A((x * 0.9, -0.42 * L, -1.15 * L))], 0.17, 0.02, n=5, mid=1, box=0.5)
+        m.pair("Fore", g, gear=True)
+    with at_rank(m, B):  # (the gate of the maze itself, over its head)
+        P = [A((-0.75, 2.4, 0.85)), A((-2.1, 2.45, 1.30))] + [A((sn(a) * 3.15, 4.9 + cs(a) * 4.35, 1.45)) for a in (-105, -75, -45, -15, 15, 45, 75, 105)] + [A((2.1, 2.45, 1.30)), A((0.75, 2.4, 0.85))]
+        g = limb("bark", P, [0.20, 0.30, 0.30, 0.27, 0.24, 0.21, 0.21, 0.24, 0.27, 0.30, 0.30, 0.20], n=6, sq=0, box=1.0)
+        for i in range(17):
+            a = -104 + 13 * i
+            p = A((sn(a) * 3.15, 4.9 + cs(a) * 4.35, 1.40))
+            d = A((sn(a), cs(a), -0.25))
+            if i % 4 == 2:
+                g = g + rose("rosec", p + d * 0.30, 0.52, A((sn(a) * 0.3, cs(a) * 0.3, -1)))
+            else:
+                g = g + tuft("leaf" if i % 2 else "leaf2", p, d + A((0.35 * (-1) ** i, 0, 0)), 0.95, 0.62, 0.1, thick=0.3)
+        m.add("Torso", g, gear=True)
+
+
+@grows("tb_colosseum")
+def _(m):  # met at C, B, A and S
+    F = m.F
+    with at_rank(m, B):  # (the spears the ring sent him, kept)
+        o = A((0, 3.55, 1.05))
+        for a in (-52, -27, 0, 27, 52):
+            d = unit(A((sn(a), cs(a), 0.10)))
+            e = o + d * (4.6 - 0.3 * abs(a) / 52)
+            m.add("Chest", limb("wood", [o - d * 0.5, e], 0.07, n=5, box=0.8) + gem("steel", e + d * 0.32, 0.17, 0.85, 0.08, n=4, R=rotm("z", -a), box=0.6), gear=True)
+    with at_rank(m, A_):  # (a gladiator's comb, and iron on the other shoulder as well)
+        c, r, J = hr_(m)
+        for i in range(7):
+            u = i / 6
+            a = -42 + 150 * u
+            p = c + A((0, cs(a) * r * 0.95, sn(a) * r * 1.0 + 0.05))
+            m.add(J, tuft("cloth", p, A((0, cs(a) + 0.25, sn(a) + 0.35)), 1.55 - 0.7 * abs(u - 0.4), 0.52, 0.05, thick=0.35, up=(1, 0, 0)), gear=True)
+        s_ = A(F["sh"]) * A((-1, 1, 1))
+        for q in range(2):
+            k_ = 0.98 - 0.18 * q
+            c = s_ + A((-0.10 - 0.12 * q, 0.28 - 0.36 * q, 0))
+            m.add("ArmL", blob("metal", c, (0.84 * k_, 0.46 * k_, 0.90 * k_), seg=(4, 9), k=2.5, flat=-0.25, R=euler(z=24 + 8 * q), box=0.7 - 0.3 * q), gear=True)
+        for i in range(2):
+            b = s_ + A((-0.10 - 0.36 * i, 0.66 - 0.18 * i, 0))
+            m.add("ArmL", horn("horn", [b, b + A((-0.22, 0.45, 0)), b + A((-0.30 - 0.2 * i, 1.05 - 0.15 * i, -0.12))], 0.17, n=5, mid=1), gear=True)
+    with at_rank(m, S):  # (crowned by the crowd: the sun behind him, a lion's skin round his neck)
+        disc(m, "trim", 2.45, 0.95, 1.75, 14, 1.7, 0.16)
+        neckruff(m, ("leaf", "hair"), 10, 1.9, 0.95, back=1.3, r=1.35, lean=0.95, a0=48)

@@ -834,6 +834,17 @@ def _(k):
 @design("ws_breaker")
 def _(k):
     m = body(k, bronze=(196, 158, 86), hat=(52, 60, 40), band_=(160, 210, 90), glow=(220, 255, 170), cloth=(70, 84, 50), cloth2=(48, 58, 38), trim=(214, 190, 110), bone=(240, 234, 206))
+    # (it rears: a third of it stands up off the floor, as a snake does, the better to be heard)
+    front, back = float(A(m.F["headc"])[2]), 2.1
+    def up(p):
+        u = min(1.0, max(0.0, (back - p[2]) / (back - front)))
+        return A((p[0], p[1] + 3.0 * u * u * (3 - 2 * u), p[2] + 0.9 * u * u))
+    remap(m, lambda n, g: K.G([tuple(up(v)) for v in g.v], g.f, g.s, g.t, [(up(b[0]),) + tuple(b[1:]) for b in g.boxes]))
+    for n in m.order:
+        m.joints[n]["at"] = up(m.joints[n]["at"])
+    for n, v in list(m.F.items()):
+        if n in ("headc", "crown", "face", "muzzle", "head"):
+            m.F[n] = up(v)
     c, r, J = hr_(m)
     # it ate the bells and wears them; a top hat it found on the way; manners, of a kind
     for i, S_ in enumerate([j for j in m.order if j.startswith("Seg")]):
