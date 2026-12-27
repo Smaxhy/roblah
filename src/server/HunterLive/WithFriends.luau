@@ -24,6 +24,7 @@
 		F.backTo(player, session) -> { id, name, line, gate? }?      what their title's first button says
 		F.way(player, other) -> words, go?     where that friend is, and whether one press (frGo) takes you there
 		F.near(player) -> { name }             the friends a press takes you to: the title's WITH FRIENDS says so
+		F.goal(player) -> string                       the evening's goal in one sentence, while it is to be had
 		F.evening(player, inst) -> { n, of, pay }?     a Gate won with a friend beside them: the how manieth of this
 		                                   evening's three, and whether it pays (ClearHaul won, once a Gate)
 		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }, and
@@ -186,6 +187,14 @@ function WithFriends.install(L: any): any
 	end
 
 	-- ── three Gates in one evening ──
+	-- (the goal, in one sentence, as friends come together; had already: what else a party is good to know)
+	function F.goal(p: any): string
+		local session = S.sessions[p]
+		local e = session and session.profile and session.profile.Data and session.profile.Data.evening
+		local paid = type(e) == "table" and tonumber(e.paid) or nil
+		return if paid and os.time() - paid < Grade.TOGETHER.again then " In a Gate everyone gets their own drops."
+			else string.format(" Win %d Gates together tonight for extra crystals.", Grade.TOGETHER.gates)
+	end
 	function F.evening(p: any, inst: any): any
 		local session = S.sessions[p]
 		local data = session and session.profile and session.profile.Data
@@ -238,9 +247,9 @@ function WithFriends.install(L: any): any
 				end
 				C.gather(if crew then crew.leader else q.UserId, { q.UserId, p.UserId }, p.UserId)
 				if crewOf(p) then
-					-- (and what that means. server/Together has the same news for a party made by asking)
-					say(p, "You and " .. nameOf(q) .. " are one party. In a Gate everyone gets their own drops.")
-					say(q, nameOf(p) .. " is in your party. In a Gate everyone gets their own drops.")
+					-- (and what the evening is for. server/Together has such a line for a party made by asking)
+					say(p, "You and " .. nameOf(q) .. " are one party." .. F.goal(p))
+					say(q, nameOf(p) .. " is in your party." .. F.goal(q))
 					F.toldOf[p], F.toldOf[q] = true, true
 					break
 				end
