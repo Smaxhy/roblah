@@ -214,7 +214,9 @@ Rig.run(h, function()
 		for _, a in { "Status", "Charging", "Holding", "Aiming" } do
 			no(ch:GetAttribute(a) ~= nil and ch:GetAttribute(a) ~= false and ch:GetAttribute(a) ~= "", a .. " " .. tostring(ch:GetAttribute(a)))
 		end
-		no(math.abs(hum.WalkSpeed - was.speed) > 0.05, string.format("walks at %.1f, not %.1f", hum.WalkSpeed, was.speed))
+		-- (what they found in there may have gone on their body, and heavy armor is slower: the pace that is right now)
+		local due = S.HunterLive.power.pace(S.sessions[me], h.serverLife())
+		no(math.abs(hum.WalkSpeed - due) > 0.05, string.format("walks at %.1f, not %.1f (%.1f before)", hum.WalkSpeed, due, was.speed))
 		no(root.Anchored, "anchored")
 		no(root:FindFirstChild("Dodge"), "a dash's pull is still on")
 		no(Dash.active(), "a dash")

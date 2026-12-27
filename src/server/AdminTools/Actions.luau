@@ -122,6 +122,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newStreets", g = "new", n = "The streets around you", s = "What missed Gates do to them.", w = "chaos skipped gate smoke patrol consequences new", me = true, p = { op = "streets" }, shut = true, city = true, chips = {
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
+		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
 		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })
 		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
 	end

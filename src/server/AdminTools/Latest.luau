@@ -7,6 +7,7 @@
 	street   somebody in the walked city has a story for you, a "!" over them   (HunterLive/LifePeople)
 	power    you are asked which power to keep                                  (HunterLive/KeepPower)
 	streets  how the part of the city you stand in is: chaos, uneasy, calm      (HunterLive/CityOrder, Fallout)
+	leave    a Gate beside you that nobody goes to if you press LEAVE IT          (HunterLive/CityOrder)
 	dailySeven   day seven of the daily reward, the next time they join         (server/init dailyCheck)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
@@ -134,6 +135,33 @@ function Latest.new(env: any): any
 			env.pushLife(who.target, who.session, nil, nil)
 		end
 		return nil, (district.name or "This part of the city") .. (if to == 0 then " is calm again." elseif to >= 90 then " is in chaos. Look around you." else " is uneasy.")
+	end
+
+	-- (its card's LEAVE IT: the city would roll whether somebody else goes, here nobody does)
+	function ops.leave(who: any): (string?, string?)
+		local HL, root = live(who)
+		local D = HL and HL.dungeons
+		if not HL or not HL.order then
+			return OUT
+		elseif D and D.of(who.target) then
+			return "Not inside a Gate."
+		end
+		local site, best = nil, math.huge
+		for _, sd in HL.sites or {} do
+			local d, taken = (sd.pos - root.Position).Magnitude, false
+			for _, other in HL.incidents or {} do
+				taken = taken or other.site == sd
+			end
+			if not taken and d > 30 and d < best then
+				site, best = sd, d
+			end
+		end
+		local inc = site and HL.spawn({ site = site, kind = "gate", rank = math.clamp((env.rankOf(who.data.life) or 1) - 1, 1, 4) })
+		if not inc then
+			return "No free spot for a Gate here."
+		end
+		inc.nobody = true
+		return nil, string.format("A Gate opens at %s. Walk up to it and press LEAVE IT: it breaks in about a minute.", tostring(inc.label))
 	end
 
 	function ops.dailySeven(who: any): (string?, string?)

@@ -507,6 +507,7 @@ Who always goes loses nobody to a Gate they were asked about, and their city sta
 - **Streets given up** (`D.DIFF.give`, `win`): after four breaks in one district on Easy, three on Normal and Crisis, two on Extreme. One, two, two and three Gates cleared there open them again. Each Gate cleared before that takes one break back.
 - **Fair**: nothing is held against anybody for a Gate more than a rank over theirs, one they never answered, or one before they were sixteen. Two cards that bring something back are two years apart at least; only the day a fence goes up doesn't wait for that.
 - **In the walked city** (`server/HunterLive/CityOrder.luau`): a break shakes its part of the city by 36 (E) to 84 (S), a cleared Gate takes 9 to 32 back, and by itself a street goes from chaos to calm in about twelve minutes. Streets that are given up in a life don't.
+- **A Gate in the walked city that you leave to others** (LEAVE IT on its card, `CityOrder.leave`): the same chances as in the life. When nobody goes it holds another 42 to 70 seconds, and one of rank C or more spreads 35% of the time. Somebody you know near it dies 18% of the time at most (30% in the life, where there's a call first), never a child, never while you mourn, and never when Hunters held the street. Closing the card is no answer and costs nothing.
 
 ## Old saves
 

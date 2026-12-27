@@ -26,6 +26,10 @@
 		O.broke(inc), O.over(inc, outcome, who), O.hold(at)    Events: a break began, how it ended, and
 		                             whether the repair crew has to wait
 		O.gateEnd(inst, outcome)     a walked Gate ended (init's hooks)
+		O.stake(life, inc)           a live Gate's card: who lives there, and whether somebody else would go
+		O.leave(player, inc)         they left it to others: by the odds the card told them somebody goes, or
+		                             nobody does and it breaks. Whoever left it hears how it ended (O.gone,
+		                             from init's endIncident), and it stays in their life like one they let go there
 		O.step(now)                  once a second
 		CityOrder.home(place) -> id  where in this city a life's Gate was
 	Clients read it from ReplicatedStorage.BitLevelingCity.Districts.<id>: Streets (0, 1, 2), StreetsLine,
@@ -44,6 +48,13 @@ local CityOrder = {
 	-- streets that are given up: at least this much of it (no more pieces than in chaos: a phone draws them
 	-- too), and this few people at the most
 	GIVEN = { posts = 8, shops = 300, patrol = 2, people = 0.22 },
+	-- a Gate you leave to others: how full each part of the city is (how many live there, and how many it
+	-- costs), how long one nobody goes to still holds, how often a big one spreads, and how long before the
+	-- end the one you know near it rings
+	POP = { downtown = 0.95, market = 0.85, southbank = 0.7, newtown = 0.65, hillside = 0.6, harbor = 0.42, river = 0.4, park = 0.35 },
+	HOLDS = { 42, 70 },
+	SPREAD = 0.35,
+	RINGS = 26,
 	WRECKS = 2, -- streets with wreckage at once, a break's own among them
 	RING = 30, -- studs round the wreckage that nobody walks into
 	SHUT = 42, -- a road this near it is shut to cars (its pieces lie that far out, and a car is wide)
@@ -448,7 +459,125 @@ function CityOrder.install(L: any): any
 		return if Fallout then Fallout.gateName(Fallout.short(label)) else "a Gate"
 	end
 	-- (Events) a Gate broke in the street; and how that ended: held by the Hunters who were there, or not
+	-- ── left to others ──
+	local W = Fallout and Fallout.D and Fallout.D.LIVE
+	local function words(line: string, t: any): string
+		return (string.gsub(line, "{(%w+)}", function(k: string): string
+			return if t[k] ~= nil then tostring(t[k]) else "{" .. k .. "}"
+		end))
+	end
+	local function about(inc: any, near: any): any
+		local id = areaAt(inc.ground or inc.pos)
+		return { n = inc.id and -inc.id, place = inc.label, rank = math.clamp(inc.readRank or inc.rank or 1, 1, 6), pop = CityOrder.POP[id or ""] or 0.45, owner = inc.owner, near = near }
+	end
+	-- somebody is on the way in, or in there already
+	local function going(inc: any): boolean
+		if inc.raidSent or inc.inside then
+			return true
+		end
+		for _, inst in (S.HunterLive and S.HunterLive.dungeons and S.HunterLive.dungeons.instances) or {} do
+			if inst.gateKey ~= nil and inst.gateKey == inc.key and not inst.done then
+				return true
+			end
+		end
+		return false
+	end
+	local function hear(player: any, inc: any, n: any)
+		pcall(S.pushTo, player, { notice = { key = "left:" .. tostring(inc.id), level = "important", title = n.title, text = n.text, tone = n.tone } })
+	end
+	local function whoLeft(inc: any, fn: (any, any, any) -> ())
+		for uid, x in inc.left or {} do
+			for player, session in S.sessions do
+				local life = player.UserId == uid and L.lifeOf(session)
+				if life and life.alive and life.id == x.life then
+					fn(player, life, x)
+				end
+			end
+		end
+	end
+	function O.stake(life: any, inc: any): any
+		if not W or inc.closing or inc.broken then
+			return nil
+		end
+		local s = Fallout.liveStake(sim, life, (function()
+			local o = about(inc)
+			o.inside = going(inc)
+			return o
+		end)())
+		return { line = s.line, near = s.nearLine, skip = s.skip, leave = s.fair and not inc.posted or nil }
+	end
+	function O.leave(player: any, inc: any): (boolean, string?)
+		local life = S.sessions[player] and L.lifeOf(S.sessions[player])
+		if not W or not life or not life.alive or not inc or inc.closing or inc.broken or inc.posted then
+			return false, nil
+		end
+		local o = about(inc)
+		local s = Fallout.liveStake(sim, life, o)
+		if not s.fair then
+			return false, nil
+		end
+		inc.left = inc.left or {}
+		if inc.left[player.UserId] == nil then
+			inc.left[player.UserId] = { life = life.id, near = s.near or false }
+			-- (nobody else goes: it holds for a while, and then it's in the street. A team that's on its way,
+			-- somebody who is in there, a Gate with a story of its own: nothing changes)
+			if inc.at and inc.at.raid and not inc.broke and (inc.kind == nil or inc.kind == "gate") and not going(inc) and (inc.nobody or rng:NextNumber() > s.odds) then
+				local dead = Fallout.D.DEAD[o.rank]
+				inc.broke = true
+				inc.outcome = if o.rank >= 3 and rng:NextNumber() < CityOrder.SPREAD then "break_spread" else "break_contained"
+				inc.casualties = math.floor(rng:NextNumber(dead[1], dead[2]) * o.pop + rng:NextNumber())
+				inc.at.raid = nil
+				inc.at.breakAt = os.clock() - inc.t0 + rng:NextNumber(CityOrder.HOLDS[1], CityOrder.HOLDS[2])
+			end
+			return true, Fallout.liveLeave(life)
+		end
+		return true, W.press[1]
+	end
+	-- they went in after all
+	function O.went(player: any, inc: any)
+		if inc and inc.left then
+			inc.left[player.UserId] = nil
+		end
+	end
+	-- (init's endIncident) it's over: whoever left it hears how
+	function O.gone(inc: any)
+		if not W or not inc.left then
+			return
+		end
+		whoLeft(inc, function(player, life, x)
+			local o = about(inc, x.near)
+			o.broke, o.held = inc.breakOut == true, inc.heldBy ~= nil
+			o.dead = if inc.breakOut then tonumber(inc.casualties) else nil
+			o.lost = inc.outcome == "red_lost" or inc.outcome == "double_lost"
+			o.by = inc.ownerName or inc.ownerShort
+			local n = Fallout.liveLeft(sim, life, o)
+			if n then
+				hear(player, inc, n)
+			end
+		end)
+		inc.left = nil
+	end
+	-- (once a second) the one you know near it rings, while there's still time
+	local function ring()
+		for _, inc in L.incidents or {} do
+			if inc.left and inc.at and inc.at.breakAt and not inc.broken and inc.at.breakAt - (os.clock() - inc.t0) < CityOrder.RINGS then
+				whoLeft(inc, function(player, _life, x)
+					if x.near and not x.rang then
+						x.rang = true
+						local t = { W = string.upper(x.near.who), f = x.near.name }
+						hear(player, inc, { title = words(W.titles.call, t), text = words(W.call, t), tone = "warning" })
+					end
+				end)
+			end
+		end
+	end
+
 	function O.broke(inc: any)
+		if inc.left then
+			whoLeft(inc, function(player)
+				hear(player, inc, { title = W.titles.now, text = W.now, tone = "danger" })
+			end)
+		end
 		local id = areaAt(inc.ground or inc.pos)
 		if id then
 			O.shake(id, CityOrder.BREAK[math.clamp(inc.rank or 1, 1, 6)], gateOf(inc.label), inc.ground or inc.pos)
@@ -460,10 +589,16 @@ function CityOrder.install(L: any): any
 			return
 		end
 		O.shake(id, -CityOrder.BREAK[math.clamp(inc.rank or 1, 1, 6)] * CityOrder.HELD)
+		inc.heldBy = who
 		for _, p in who or {} do
 			local life = S.sessions[p] and L.lifeOf(S.sessions[p])
 			if life and Fallout then
-				Fallout.live(sim, life, { place = inc.label, rank = inc.rank, broke = true })
+				local n = Fallout.live(sim, life, { place = inc.label, rank = inc.rank, broke = true })
+				if inc.left and inc.left[p.UserId] then
+					-- (they left it, and stood in the street all the same)
+					inc.left[p.UserId] = nil
+					hear(p, inc, { title = W.titles.back, text = words(W.back, { n = if n == 1 then "One person is" else tostring(n) .. " people are" }), tone = "good" })
+				end
 			end
 		end
 	end
@@ -560,6 +695,9 @@ function CityOrder.install(L: any): any
 		if now >= nextLives then
 			nextLives = now + 3
 			lives()
+		end
+		if W then
+			ring()
 		end
 		local list = people()
 		local came = false

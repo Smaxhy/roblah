@@ -756,7 +756,7 @@ function F.install(pack: any): any
 		local th = about(life, slot, o.k)
 		local pop = math.max(0.12, s.pop or 0.5) * (if s.urban then 1 else 0.4)
 		local ease = (if soft then 0.5 else 1) * (if o.warned then 0.6 else 1)
-		th.dead = count(d, D.DEAD[th.rank], pop * h.dead * ease)
+		th.dead = o.dead or count(d, D.DEAD[th.rank], pop * h.dead * ease)
 		th.hurt = math.max(1, count(d, D.HURT[th.rank], pop * (if o.warned then 0.7 else 1)))
 		th.who = stranger(life, d, s.country)
 		th.soft = soft or nil
@@ -801,7 +801,11 @@ function F.install(pack: any): any
 			say(sim, life, o.report, fill(Rng.pick(d, D.MISSED), { W = capital(th.near.who), f = th.near.name }))
 		end
 		local id = api.dayAfter(life, th)
-		if id then
+		if id and o.later then
+			-- (you're out in the city: it's the next thing your life tells you)
+			st.by[id] = th.n
+			table.insert(life.scheduled, { event = id, age = life.age + 1 })
+		elseif id then
 			front(life, id, th)
 		else
 			say(sim, life, o.report, fill(D.BROKE_PLAIN, { Gate = capital(F.gateName(th.place)), nth = nth(th.day), toll = api.toll(th) }), "bad")
@@ -966,6 +970,71 @@ function F.install(pack: any): any
 			end
 		end
 		return n
+	end
+
+	-- A GATE IN THE WALKED CITY THAT YOU LEAVE TO OTHERS (server/HunterLive/CityOrder; the button is on the
+	-- Gate's own card, client/UI/EnterGate). What the card says first:
+	-- o = { n, place, rank, pop, owner?, inside? }
+	--   -> { line, near (who of yours), nearLine, skip (does somebody else go?), odds (0 to 1), fair }
+	local function liveInc(life: any, o: any): any
+		local r = math.clamp(math.floor(tonumber(o.rank) or 1), 1, 6)
+		return { n = o.n, key = "live" .. tostring(o.n), placeName = o.place, urban = true, pop = o.pop or 0.5, rank = r, readRank = r, district = life.district, owner = o.owner, near = o.near }
+	end
+	function api.liveStake(sim: any, life: any, o: any): any
+		local inc = liveInc(life, o)
+		local n = people(inc)
+		local near = api.near(sim, life, inc)
+		return {
+			line = fill(if n >= 1000 then D.STAKE.many elseif n > 0 then D.STAKE.some else D.STAKE.none, { n = comma(n) }),
+			near = near, nearLine = near and api.nearLine(near) or nil,
+			skip = if o.inside then D.LIVE.inside else api.skip(sim, life, inc),
+			odds = api.others(sim, life, inc, nil), fair = api.fair(sim, life, inc),
+		}
+	end
+	function api.liveLeave(life: any): string
+		local st = state(life)
+		st.streak = (st.streak or 0) + 1
+		return D.LIVE.press[if st.streak >= 3 then 2 else 1]
+	end
+	-- and how it ended. o = the same, and { near, broke?, held? (Hunters held the street), dead?, by? (who
+	-- went), lost? (they never came out) } -> { title, text, tone, th }, or nil
+	function api.liveLeft(sim: any, life: any, o: any): any
+		if not life.alive or life.flags.world_rewritten then
+			return nil
+		end
+		local s = liveInc(life, o)
+		local d = dice(life, "leftlive" .. tostring(o.n))
+		local gate = capital(F.gateName(F.short(o.place)))
+		local slot = { src = s, inc = {} }
+		if not o.broke then
+			local cost, roll = D.COST[s.rank], Rng.next(d)
+			local how = if o.lost or roll < cost[1] * hard(life).dead then "died" elseif roll < cost[1] + cost[2] then "hurt" else nil
+			local th = about(life, slot, "others")
+			th.who, th.cost, th.team, th.day, th.from = stranger(life, d, nil), how, o.by or "a team off the roster", 1, "let"
+			HW.addNews(life, "local", fill(D.NEWS.shut, { Gate = gate }), "good", { n = s.n })
+			byline(life, s, "others", th)
+			if how or Rng.chance(d, 0.3) then
+				add(life, th)
+			end
+			local words = { Gate = gate, who = th.who.f .. " " .. th.who.l, Team = capital(th.team) }
+			local line = if o.lost then D.LIVE.never elseif how == "died" then D.LIVE.died elseif how == "hurt" then D.LIVE.hurt else Rng.pick(d, D.LIVE.shut)
+			return { title = D.LIVE.titles.others, text = fill(line, words), tone = if how == "died" then "danger" elseif how == "hurt" then "warning" else "good", th = th }
+		end
+		-- (its card said who of yours is near. In the life somebody rings before it can cost you them; here
+		-- they ring too, but there's less time: so it's rarer)
+		local rel, fate = o.near and relOf(life, o.near.id), nil
+		if rel and rel.alive then
+			local bad = Rng.next(d)
+			local die = if o.near.minor or o.held or api.share(life) or api.mourning(life) then 0 else 0.18 * hard(life).close
+			fate = if bad < die then "dead" elseif bad < die + 0.42 then (if o.near.minor then "shaken" elseif o.near.how == "hunter" then "alone" else "hurt") else "missed"
+		end
+		local th = broke(sim, life, slot, { k = "let", did = "live", dead = o.dead, warned = o.held, fate = fate, later = true })
+		local text = fill(D.LIVE.broke, { Gate = gate, toll = api.toll(th) })
+		local after = th.near and D.LIVE.near[th.near.fate]
+		if after then
+			text ..= " " .. fill(after, { W = capital(th.near.who), f = th.near.name })
+		end
+		return { title = D.LIVE.titles.broke, text = text, tone = "danger", th = th }
 	end
 
 	-- (HunterWorld.afterChoice, before the record is written) what your answer does to the Gate

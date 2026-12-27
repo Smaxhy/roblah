@@ -9,10 +9,13 @@
 
 	GO IN and WAIT FOR A FRIEND stay at the foot; the rest scrolls on a small screen.
 
-	gate  = { rank, danger, place, under = { stat, have, usual }?, holder = { name, short, color, logo, mine }?, fee?, keep? }
+	gate  = { rank, danger, place, under = { stat, have, usual }?, holder = { name, short, color, logo, mine }?, fee?, keep?,
+	          stake = { line, near?, skip?, leave? }? }
 	bring = { max, guild, now = { key }, list = { { key, name, rank, class, role } } } or nil
 
-	The Gate and its danger; the guild that holds it, by its crest, its fee and what you keep; and
+	The Gate and its danger; WHO LIVES HERE: how many people, who of yours is near it, and whether
+	somebody else would go. LEAVE IT leaves it to them, and what comes of it is in your life
+	(server/HunterLive/CityOrder.leave); closing the card is no answer. Then the guild that holds it, by its crest, its fee and what you keep; and
 	BRING: who of your own guild comes along. Nobody until you press a name; the server keeps the
 	choice for the next Gate (Games/BitLeveling/GuildPeople.setBring).
 ]]
@@ -58,6 +61,21 @@ function EnterGate.build(list: any, gate: any, bring: any, onBring: (({ string }
 	local u = gate.under
 	if u then
 		Kit.text({ Name = "Under", Text = string.format("Too strong for you yet: %s %d, most here have %d.", u.stat, u.have, u.usual), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.red, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = z, Parent = list })
+	end
+	-- who lives there, who of yours is near it, and what's likely if you don't go
+	local s = gate.stake
+	if s and s.line then
+		local p = plate(list, 2, z)
+		p.Name = "Stake"
+		Kit.list(4).Parent = p
+		Kit.text({ Name = "Head", Text = "WHO LIVES HERE", FontFace = F.display, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = z + 1, Parent = p })
+		Kit.text({ Name = "People", Text = tostring(s.line), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = z + 1, Parent = p })
+		if s.near then
+			Kit.text({ Name = "Near", Text = tostring(s.near), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.gold or C.text, LayoutOrder = 3, ZIndex = z + 1, Parent = p })
+		end
+		if s.skip then
+			Kit.text({ Name = "Skip", Text = "If you don't go: " .. string.lower(string.sub(tostring(s.skip), 1, 1)) .. string.sub(tostring(s.skip), 2), FontFace = F.ui, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 4, ZIndex = z + 1, Parent = p })
+		end
 	end
 	-- who holds it, and what that costs
 	local h = gate.holder
@@ -194,7 +212,8 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 		old:Destroy()
 	end
 	local C = Theme.colors
-	local w = Kit.window({ parent = gui, name = "RaidOptions", title = "Enter the Gate", size = Vector2.new(480, if d.bring then 560 elseif d.alone then 380 else 480), zIndex = 90 })
+	local stake = d.gate and d.gate.stake
+	local w = Kit.window({ parent = gui, name = "RaidOptions", title = "Enter the Gate", size = Vector2.new(480, (if d.bring then 560 elseif d.alone then 380 else 480) + (if stake then 90 else 0)), zIndex = 90 })
 	local list = w.body
 	shown = list
 	local bring: { string }? = nil
@@ -221,10 +240,24 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 		Kit.text({ Name = "Text", Text = lends, FontFace = Theme.fonts.ui, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = p.ZIndex + 1, Parent = p })
 	end
 	local foot = w.foot(72)
-	local solo = Kit.button({ text = "GO IN", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 1, zIndex = foot.ZIndex + 1, parent = foot, onClick = function()
+	-- (left to others: beside GO IN, and quieter)
+	local leave = stake ~= nil and stake.leave == true
+	local solo = Kit.button({ text = "GO IN", style = "primary", size = if leave then UDim2.new(0.62, -4, 0, 48) else UDim2.new(1, 0, 0, 48), order = 2, zIndex = foot.ZIndex + 1, parent = foot, onClick = function()
 		choose("solo")
 	end })
 	solo.Name = "GoIn"
+	if leave then
+		local b = Kit.button({ text = "LEAVE IT", style = "secondary", size = UDim2.new(0.38, -4, 0, 48), order = 1, zIndex = foot.ZIndex + 1, parent = foot, onClick = function()
+			w.close()
+			local r = call("gateLeave", {})
+			if r and r.ok then
+				say(r.line or "You left it to others.")
+			else
+				say((r and r.error) or "Try again in a moment.", true)
+			end
+		end })
+		b.Name = "LeaveIt"
+	end
 	if not d.alone then
 		-- (somebody else is here: a friend, a guildmate)
 		Kit.section(list, "OR WITH SOMEBODY HERE", 20)
