@@ -61,6 +61,37 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		X.air(LOOSE[I.el or ""] or "mote", g, r, K.Q(n), I.pal.core)
 	end
 	M.loose = loose
+	-- ice and crystal: solid, faceted, in a colour of its own (a plain solid of light would be a glow)
+	local function facet(I: any, size: Vector3, cf: CFrame, life: number, gem: string, tone: Color3): BasePart
+		return T.solid({ Name = "Facet", Gem = gem, Size = size, CFrame = cf, Color = tone, Material = Enum.Material.Ice }, life)
+	end
+	M.facet = facet
+	-- a leaf of the element that keeps its colour (the usual one has a white heart: many together are only white)
+	local function leaf(I: any, size: Vector3, cf: CFrame, life: number): BasePart
+		local c = I.pal.core
+		return T.solid({ Name = "Leaf", Gem = "petal", Pal = { core = c:Lerp(I.pal.dark, 0.25), glow = c, dark = I.pal.dark }, Size = size, CFrame = cf, Color = c }, life)
+	end
+	M.leaf = leaf
+	-- how much bigger than life something has to be, that a whole street is to see (1 to about 2.6)
+	local function broad(I: any): number
+		return clamp((I.radius or 14) / 14, 1, 2.6)
+	end
+	M.broad = broad
+	-- round whoever does it: everything goes outward, and the middle, where they stand, stays open
+	local function outward(I: any, at: Vector3, r: number, n: number)
+		local P = K.lookOf(I)
+		local g = I.ground(at)
+		X.ring(P, g, r, { color = I.pal.core:Lerp(I.pal.dark, 0.35) })
+		X.dust(P, g, r, { n = 8 })
+		-- (long strokes at every height, that run outward and are gone; no white in them, so you see who stands there)
+		for i = 1, n * 2 do
+			local a = (i + rnd() * 0.5) / n * pi
+			local way, side = round(a), round(a + pi / 2)
+			local h = 0.4 + (i % 4) * 1.25
+			X.line(P, g + way * 3.8 + UP * h, g + round(a + 0.22) * r + UP * h * 0.7, 1.1, 0.12, 0.36, { t0 = (i % 3) * 0.03, grow = true, fold = true, bend = side * -1.6, color = I.pal.core:Lerp(I.pal.dark, 0.25), color1 = I.pal.dark, bright = 1 })
+		end
+	end
+	M.outward = outward
 
 	-- ══ current: a stream ════════════════════════════════════════════════════
 	ON.current = {
@@ -604,7 +635,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local h = T.held(d, key)
 				if not h then
 					local from = if i == 1 then at else I.targets[1] or at
-					local parts = puffs(I, 5, 5, green, 7, { thick = 0.72, tint = 0.5, wide = 2.8, flat = 2.2, rate = 6, tr = 0.42 })
+					local parts = puffs(I, 5, 5, green, 7, { thick = 0.72, tint = 0.5, wide = 2.8, flat = 2.2, rate = 6, tr = 0.5 })
 					local eyes = {}
 					for j = 1, 4 do
 						local p = T.made(I, V(0.6, 1.2, 0.6), F(from), 7, "fang")
@@ -928,18 +959,25 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		blast = function(d, I)
 			local P = K.lookOf(I)
 			local g, left = I.ground(I.at), d.left or 2.6
-			T.land(I, I.at, I.radius, 0.7)
-			X.ring(P, g, I.radius * 1.15)
+			if d.form == "gust" then
+				outward(I, I.at, I.radius * 1.1, K.Q(12))
+				K.landSound(I, I.at, 0.6)
+			else
+				T.land(I, I.at, I.radius, 0.7)
+				X.ring(P, g, I.radius * 1.15)
+			end
 			local n = K.Q(9)
 			for i = 1, n do
 				local way = round(i / n * 2 * pi)
-				X.line(P, g + way * 2.5 + UP * 2.4, g + way * I.radius * 1.05 + UP * 1.6, 0.5, 0.1, 0.32, { grow = true, fold = true, bend = UP * 1.4, color = I.pal.core, color1 = I.pal.glow, bright = 2.2 })
+				if d.form ~= "gust" then
+					X.line(P, g + way * 2.5 + UP * 2.4, g + way * I.radius * 1.05 + UP * 1.6, 0.5, 0.1, 0.32, { grow = true, fold = true, bend = UP * 1.4, color = I.pal.core, color1 = I.pal.glow, bright = 2.2 })
+				end
 			end
 			if d.form == "gust" then
 				-- (six blades of wind go round you, outside your arm's reach)
 				local parts = {}
 				for i = 1, 6 do
-					parts[i] = T.made(I, V(1.3, 4.4, 0.45), F(I.at), left, "petal")
+					parts[i] = leaf(I, V(1.3, 4.4, 0.45), F(I.at), left)
 				end
 				T.stand(d, "wheel", parts, left, function(s, dt, t)
 					local me = I.caster()
@@ -955,7 +993,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 						local a0 = rnd() * 6
 						X.tail(P, function(u)
 							return I.caster() + round(a0 + u * 9) * 5.4 + UP * (rnd() * 0.1 - 1.4 + (a0 % 3))
-						end, 0.4, { w = 0.35, lag = 0.2 })
+						end, 0.4, { w = 0.35, lag = 0.2, color = I.pal.core, color1 = I.pal.core, bright = 1.6 })
 					end
 				end)
 				T.stand(d, "edge", T.edge(I, I.at, 6, left), left, function(s, _dt, _t)
@@ -1094,15 +1132,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			T.drop(d.n, "wheel", 0.12)
 			T.drop(d.n, "edge", 0.1)
-			local g = I.ground(I.at)
-			T.land(I, I.at, I.radius, 0.8)
-			for i = 1, K.Q(6) do
+			outward(I, I.at, I.radius * 1.2, K.Q(16))
+			-- (what went round you lets go: six long blades of it, all outward)
+			for i = 1, 6 do
 				local way = round(i / 6 * 2 * pi)
-				local p = T.made(I, V(1.6, 5, 0.5), look(I.at + way * 4, T.turn(way, 0.9)) * LAY, 0.5, "petal")
-				K.tween(p, 0.26, { CFrame = look(I.at + way * I.radius, way) * LAY }, Enum.EasingStyle.Quad)
-				K.tween(p, 0.2, { Transparency = 1 }, nil, nil, 0.2)
+				X.airBlade(P, I.at + way * 4.4, I.at + way * I.radius * 1.1, 4, { time = 0.2 })
 			end
-			X.ring(P, g, I.radius * 1.2)
+			X.ring(P, I.ground(I.at), I.radius * 0.6, { t0 = 0.08, color = I.pal.core })
+			K.landSound(I, I.at, 0.6)
 		end,
 	}
 	BODY.catcher = { blast = self_(3.4, 0.8), throw = hand(1) }
@@ -1382,19 +1419,20 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		hang = function(d, I)
 			local P = K.lookOf(I)
 			local g, left, full = floorOf(I, I.at), d.left or 4, d.time or 3
-			local high = 21
 			local n = K.Q(16)
+			local most = clamp(I.radius * 0.42, 6, 15) -- (how big it gets)
+			local high = 12.5 + most * 0.5
 			local parts = {}
 			local rock = T.solid({ Name = "Rock", Gem = "boulder", Pal = I.pal, Size = V(3, 3, 3), CFrame = F(g + UP * high), Color = Color3.fromRGB(58, 40, 36), Material = Enum.Material.Slate }, left + 1.5) -- art: burnt stone
 			K.light(rock, I.pal.glow, 34, 2.2)
 			for i = 1, n do
-				parts[i] = T.made(I, V(1, 1, 1), F(g + UP * 90), left + 1, "petal")
+				parts[i] = T.made(I, V(3, 6, 1), F(g + UP * 90), left + 1, "petal")
 			end
 			local lumps = 5
 			for i = 1, lumps do
 				parts[n + i] = stone(I, V(1, 1, 1), F(g + UP * 90), left + 1.5, if i % 2 == 0 then "slabA" else "slabB")
 			end
-			local hole, lay = pool(I, 6, 1, Color3.fromRGB(38, 10, 14), left + 1) -- art: the night behind the tear
+			local hole, lay = pool(I, 6, 1, Color3.fromRGB(74, 14, 14), left + 1) -- art: another sky, dark red, behind the tear
 			local spot, put = rim(16, 0.3, I.pal.core, left + 1, 0.05)
 			for _, p in hole do
 				table.insert(parts, p)
@@ -1408,25 +1446,25 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local u = min(1, t / full)
 				local open = out(min(1, t / 0.45))
 				local R = I.radius
-				local top = at + UP * (high + 6)
+				local top = at + UP * (high + most * 0.62)
+				local w = most * (0.72 + 0.1 * sin(t * 2)) * open
 				-- (the edge of the tear burns, and turns)
 				for i = 1, n do
 					local a = i / n * 2 * pi + t * 0.7
-					local w = R * (0.62 + 0.1 * u) * open
-					local L = (3.4 + (i % 3) * 1.3 + sin(t * 9 + i * 2) * 0.8) * open
+					local L = (0.5 + (i % 3) * 0.16 + sin(t * 9 + i * 2) * 0.07) * most * open
 					local foot = top + round(a) * w
-					local way = (round(a + 0.9) * 0.9 + UP * 0.45).Unit
-					span(s.parts[i], foot - way * L * 0.3, foot + way * L * 0.7, 1.7 * open, 0.5)
+					local way = (round(a + 0.7) * 0.9 + UP * 0.6).Unit
+					span(s.parts[i], foot - way * L * 0.25, foot + way * L * 0.75, L * 0.42, 0.6)
 				end
-				lay(top, R * 0.62 * open)
-				local big = (3 + 7.5 * u) * (1 + sin(t * 7) * 0.012)
+				lay(top, w)
+				local big = most * (0.28 + 0.72 * u) * (1 + sin(t * 7) * 0.012)
 				s.big = big
-				s.sky = top - UP * (1.6 + big * 0.55)
+				s.sky = top - UP * (0.6 + big * 0.5)
 				rock.Size = V(big, big * 0.94, big * 1.04)
 				rock.CFrame = F(s.sky) * A(t * 0.5, t * 0.8, 0.3)
 				for i = 1, lumps do
 					local a = t * (1.1 + i * 0.13) + i * 1.26
-					local q = 0.7 + (i % 3) * 0.35
+					local q = (0.7 + (i % 3) * 0.35) * most * 0.12
 					s.parts[n + i].Size = V(q, q * 1.5, q * 0.7)
 					s.parts[n + i].CFrame = F(s.sky + round(a) * (big * 0.72) + UP * sin(a * 1.7) * big * 0.25) * A(t * 2, i, t)
 				end
@@ -1495,16 +1533,34 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		walls = function(d, I)
 			local P = K.lookOf(I)
 			local g, r, left, shut = floorOf(I, I.at), I.radius, d.left or 3.6, d.time or 1.6
-			local n = 10
+			local n = 16
 			local parts = {}
 			for i = 1, n do
-				parts[i] = T.made(I, V(1, 1, 1), F(g - UP * 14), left + 0.3, if i % 2 == 0 then "slabA" else "slabB")
-				parts[n + i] = T.made(I, V(1, 1, 1), F(g - UP * 14), left + 0.3, "spire")
+				parts[i] = facet(I, V(4, 6, 1.5), F(g - UP * 14), left + 0.3, if i % 2 == 0 then "slabA" else "slabB", I.pal.core:Lerp(WHITE, (i % 3) * 0.16))
+				parts[n + i] = facet(I, V(1.3, 4, 1.1), F(g - UP * 14), left + 0.3, "spire", I.pal.core:Lerp(I.pal.dark, 0.3))
 			end
-			local m = K.Q(8)
-			local floor_, lay = pool(I, m, r, I.pal.core:Lerp(WHITE, 0.6), left + 0.3)
-			for _, p in floor_ do
-				table.insert(parts, p)
+			-- (and under it a flower of frost, six arms and their branches, as wide as the ring was)
+			local arms = {}
+			for i = 1, 6 do
+				for j = 0, 4 do
+					local p = T.bar(g, g + UP, if j == 0 then 0.42 else 0.26, if j == 0 then I.pal.glow else I.pal.core:Lerp(WHITE, 0.35), left + 0.3, NEON, 0.05)
+					table.insert(arms, { p, i, j })
+					table.insert(parts, p)
+				end
+			end
+			local function lay(at: Vector3, k: number)
+				for _, x in arms do
+					local a = x[2] / 6 * 2 * pi + 0.26
+					local way = round(a)
+					local up = UP * 0.1
+					if x[3] == 0 then
+						T.layBar(x[1], at + up, at + way * r * 0.96 * k + up)
+					else
+						local out_ = (if x[3] <= 2 then 0.45 else 0.72) * r * k
+						local side = if x[3] % 2 == 0 then 0.75 else -0.75
+						T.layBar(x[1], at + way * out_ + up, at + way * out_ + round(a + side) * r * (if x[3] <= 2 then 0.3 else 0.2) * k + up)
+					end
+				end
 			end
 			local h
 			h = T.stand(d, "walls", parts, left, function(s, dt, t)
@@ -1516,8 +1572,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					local rise = out(clamp((t - (i % 3) * 0.05) / 0.22, 0, 1))
 					local way = round(i / n * 2 * pi)
 					local tall = 5.6 + (i % 3) * 0.9 + 3 * u
-					local wide = max(2.8, 2 * pi * now / n * 1.12)
-					s.parts[i].Size = V(wide, tall, 1.3)
+					-- (never a flat sheet: as thick as a third of its width)
+					local wide = clamp(2 * pi * now / n * 1.12, 2.4, 4.2)
+					s.parts[i].Size = V(wide, tall, max(1.3, wide * 0.37))
 					s.parts[i].CFrame = upright(g + way * now - UP * (tall * (1 - rise) + 0.3), -way, tall, 0.05 + 0.3 * u, (i % 2) * 0.12)
 					-- (a splinter before each gap)
 					local w2 = round((i + 0.5) / n * 2 * pi)
@@ -1559,7 +1616,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local way = round(i * 2.4)
 				local tall = 1.7 + rnd() * 2.6
 				local at = g + way * from + UP * (0.8 + rnd() * 6)
-				local p = T.made(I, V(tall * 0.42, tall, tall * 0.3), F(at) * A(rnd() * 3, rnd() * 3, 0), 0.95, if i % 3 == 0 then "icicle" else "slabA")
+				local p = facet(I, V(tall * 0.42, tall, tall * 0.3), F(at) * A(rnd() * 3, rnd() * 3, 0), 0.95, if i % 3 == 0 then "icicle" else "slabA", I.pal.core:Lerp(WHITE, rnd() * 0.45))
 				local far = (3 + rnd() * 5) * (0.5 + 0.7 * k)
 				K.tween(p, 0.26, { CFrame = F(at + way * far + UP * (1.5 + rnd() * 3)) * A(i, i * 2, 0) }, Enum.EasingStyle.Quad)
 				K.tween(p, 0.38, { CFrame = F(g + way * (from + far * 1.9) - UP * 1.4) * A(i * 2, i * 3, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.26)
@@ -1573,13 +1630,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local g, r, left = floorOf(I, I.at), I.radius, d.left or 4
 			local n = K.Q(18)
 			local parts = {}
-			local skin = T.solid({ Name = "Skin", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = F(g), Color = I.pal.core, Material = Enum.Material.Glass, Transparency = 0.8 }, left + 0.2)
 			for i = 1, n do
 				parts[i] = T.made(I, V(1, 1, 1), F(g - UP * 30), left + 0.2, if i % 3 == 0 then "petal" else "double")
 			end
 			local shade, lay = pool(I, 5, r * 0.8, I.pal.dark:Lerp(BLACK, 0.2), left + 0.2)
 			local bars, put = rim(14, 0.24, I.pal.glow, left + 0.2, 0.15)
-			for _, list in { { skin }, shade, bars } do
+			for _, list in { shade, bars } do
 				for _, p in list do
 					table.insert(parts, p)
 				end
@@ -1590,8 +1646,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local open = out(min(1, t / 0.45))
 				local R = r * open * (1 + sin(t * 5) * 0.025)
 				local mid = at + UP * (R * 0.82 + 0.4 + sin(t * 1.7) * 0.25)
-				s.mid = mid
-				skin.Size, skin.CFrame = V(R * 2, R * 2, R * 2), F(mid)
+				s.mid, s.R = mid, R
 				-- (streams that run round it, each on a ring of its own)
 				for i = 1, n do
 					local ring = i % 4
@@ -1612,6 +1667,16 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 			end)
 			M.begin(h, g)
+			h.mid, h.R = g + UP * r, r * 0.3
+			-- (its skin is bands of water that run round it, each its own way: you see who is in it)
+			for i = 1, K.Q(12) do
+				local q = A(i * 0.9, i * 1.7, 0)
+				local sp = (2.6 + (i % 3) * 0.5) * (if i % 2 == 0 then 1 else -1)
+				X.tail(P, function(t)
+					local a = i * 1.3 + t * sp
+					return h.mid + q * V(cos(a) * h.R, 0, sin(a) * h.R)
+				end, left - 0.05, { w = 1.5, lag = 0.62, tr = 0.12, color = if i % 3 == 0 then I.pal.glow else I.pal.core, color1 = I.pal.core, bright = 1.6 })
+			end
 			crown(I, g, r * 0.8, 4.5, K.Q(9), "double")
 			K.sound("cast", I.at, 0.5, 0.9)
 		end,
@@ -1629,7 +1694,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local n = 7
 			local parts = {}
 			for i = 1, n + most do
-				parts[i] = T.made(I, V(1, 1, 1), F(g - UP * 30), left + 0.2, if i <= n then "cluster" else "spire")
+				parts[i] = facet(I, V(1.7, 5, 1.6), F(g - UP * 30), left + 0.2, if i <= n then "cluster" else "spire", if i <= n then I.pal.core:Lerp(I.pal.dark, 0.3) else I.pal.core:Lerp(WHITE, 0.1 + (i % 3) * 0.14))
 			end
 			local heart = orb(I, 1, left + 0.2, I.pal.glow)
 			K.light(heart, I.pal.glow, 16, 0.8)
@@ -1646,16 +1711,16 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i = 1, n do
 					local up = out(clamp((t - i * 0.03) / 0.2, 0, 1))
 					local way = round(i / n * 2 * pi)
-					local tall = 2.8 + (i % 3) * 0.8
-					s.parts[i].Size = V(tall * 0.5, tall, tall * 0.45)
-					s.parts[i].CFrame = upright(foot + way * 2.1 - UP * (tall * (1 - up) + 0.3), -way, tall, 0.28, i)
+					local tall = 3.2 + (i % 3) * 0.9
+					s.parts[i].Size = V(tall * 0.55, tall, tall * 0.5)
+					s.parts[i].CFrame = upright(foot + way * 2.2 - UP * (tall * (1 - up) + 0.3), -way, tall, 0.28, i)
 				end
 				for i = 1, most do
 					local born = s.born[i]
 					local up = if born then out(min(1, (t - born) / 0.16)) else 0
 					local way = round((i * 2 % most) / most * 2 * pi + 0.3)
-					local tall = 5 + i * 0.75
-					s.parts[n + i].Size = V(1.7, tall, 1.6)
+					local tall = 5.6 + i * 0.8
+					s.parts[n + i].Size = V(2.1, tall, 1.9)
 					s.parts[n + i].CFrame = if up <= 0 then F(g - UP * 30) else upright(foot + way * 1.75 - UP * (tall * (1 - up) + 0.3), -way, tall, 0.2, i)
 				end
 				local b = 0.7 + s.n * 0.32 + s.flash * 1.4 + sin(t * 8) * 0.08
@@ -1687,10 +1752,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				T.drop(d.n, "crystal", 0.05)
 				for i = 1, K.Q(14) do
 					local way = round(i / K.Q(14) * 2 * pi + 0.2)
-					X.missile(P, g + UP * 2.4, g + way * r * (0.75 + rnd() * 0.25) + UP * 0.4, 0.16 + rnd() * 0.08, "shard", { size = 0.9 + 0.7 * k })
+					X.missile(P, g + UP * 2.4, g + way * r * (0.75 + rnd() * 0.25) + UP * 0.4, 0.16 + rnd() * 0.08, "line", { size = 0.6 + 0.4 * k })
 				end
 				T.land(I, I.at, r, 0.7 + k * 0.6)
-				X.spikes(P, g, r * 0.85, "crystal", { life = 1.2 })
+				-- (it is in pieces: each kept a blow, and carries it off)
+				for i = 1, K.Q(16) do
+					local way = round(i * 2.4)
+					local tall = 1.8 + rnd() * 2.4
+					local at = g + way * 1.6 + UP * (1 + rnd() * 5)
+					local p = facet(I, V(tall * 0.42, tall, tall * 0.38), F(at) * A(rnd() * 3, rnd() * 3, 0), 0.9, "spire", I.pal.core:Lerp(WHITE, rnd() * 0.4))
+					K.tween(p, 0.24, { CFrame = F(at + way * r * (0.35 + rnd() * 0.3) + UP * (1 + rnd() * 3)) * A(i, i * 2, 0) }, Enum.EasingStyle.Quad)
+					K.tween(p, 0.36, { CFrame = F(g + way * r * (0.8 + rnd() * 0.4) - UP * 1.4) * A(i * 2, i * 3, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.24)
+				end
 				K.debrisAt(I, g, 6)
 				return
 			end
@@ -1713,6 +1786,38 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	BODY.cell = { walls = hand(1), ball = hand(0.9), grow = hand(0.9) }
 
 	-- ══ stormeye: calm where you stand ═══════════════════════════════════════
+	-- an arrow you can see from the end of the street: a steel shaft, its head alight, two feathers.
+	-- put(cf): its middle, nose along Y
+	local function dart(I: any, size: number, life: number): ({ BasePart }, (CFrame) -> ())
+		local L = 4.6 * size
+		local parts = {
+			T.made(I, V(0.3 * size, L, 0.3 * size), F(I.at + UP * 70), life, "double"),
+			T.solid({ Name = "Head", Gem = "double", Size = V(0.55 * size, 1.4 * size, 0.55 * size), CFrame = F(I.at + UP * 70), Color = I.pal.core:Lerp(WHITE, 0.35), Material = Enum.Material.Metal }, life),
+			T.solid({ Name = "Feather", Gem = "petal", Size = V(min(1.15, 0.9 * size), 1.5 * size, 0.3), CFrame = F(I.at + UP * 70), Color = I.pal.core, Material = Enum.Material.Metal }, life),
+		}
+		return parts, function(cf: CFrame)
+			parts[1].CFrame = cf
+			parts[2].CFrame = cf * F(0, L * 0.5, 0)
+			parts[3].CFrame = cf * F(0, -L * 0.42, 0)
+		end
+	end
+	M.dart = dart
+	-- out of the sky into the floor, and it stands there for a while
+	local function falls(I: any, foot: Vector3, t0: number, stay: number, size: number)
+		local lean = V(-I.dir.X, 0, -I.dir.Z) * 0.3 + round(rnd() * 6) * 0.12
+		local up = (UP + lean).Unit
+		local L = 4.6 * size
+		local cf = look(foot + up * L * 0.42, -up) * LAY
+		local parts, put = dart(I, size, t0 + stay + 0.7)
+		put(cf + up * 40)
+		local goal = { cf, cf * F(0, L * 0.5, 0), cf * F(0, -L * 0.42, 0) }
+		for i, p in parts do
+			K.tween(p, 0.15, { CFrame = goal[i] }, Enum.EasingStyle.Linear, nil, t0)
+			K.tween(p, 0.35, { Transparency = 1 }, nil, nil, t0 + 0.2 + stay)
+		end
+		X.line(K.lookOf(I), foot + up * 32, foot, 0.08, 0.5, 0.25, { t0 = t0, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
+	end
+	M.falls = falls
 	ON.stormeye = {
 		-- a flower of light on the floor, open: its middle mends, its petals burn
 		rise = function(d, I)
@@ -1788,10 +1893,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		ring = function(d, I)
 			local P = K.lookOf(I)
 			local r, left, full = I.radius, d.left or 4, d.time or 3
-			local n = K.Q(22)
+			local n = K.Q(33)
+			local big = broad(I)
 			local parts = {}
 			for i = 1, n do
-				parts[i] = T.made(I, V(1, 1, 1), F(I.at - UP * 40), left + 0.2, if i % 3 == 0 then "double" else "petal")
+				parts[i] = T.made(I, V(3, 6, 2), F(I.at - UP * 40), left + 0.2, if i % 3 == 0 then "double" else "petal")
 			end
 			local calm, put = rim(14, 0.2, WHITE, left + 0.2, 0.15)
 			local edge, put2 = rim(20, 0.3, I.pal.glow, left + 0.2, 0.05)
@@ -1809,13 +1915,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local open = out(min(1, t / 0.3))
 				for i = 1, n do
 					local row = i % 3
-					local far = now * (1 - row * 0.16)
-					local a = i / n * 2 * pi * 3 + s.turn * (1 - row * 0.12)
-					local tall = (4.2 + 3.4 * u - row * 0.9 + sin(t * 13 + i * 1.9) * 1.1) * open
+					local far = now * (1 - row * 0.13)
+					local a = i / n * 2 * pi + s.turn * (1 - row * 0.12)
+					local tall = (4.6 + 3 * u - row * 0.9 + sin(t * 13 + i * 1.9) * 1.1) * open * big
 					local foot = g + round(a) * far
 					-- (blown back by its own speed, and a little outward)
 					local way = (UP + round(a - pi / 2) * 0.8 + round(a) * 0.22).Unit
-					span(s.parts[i], foot - way * 0.5, foot + way * tall, tall * 0.4, tall * 0.24)
+					span(s.parts[i], foot - way * 0.5, foot + way * tall, tall * 0.5, tall * 0.26)
 				end
 				put(g + UP * 0.12, 4.2 + sin(t * 3) * 0.1, -t * 0.5)
 				put2(g + UP * 0.12, now, s.turn * 0.6)
@@ -1824,7 +1930,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					s.next = 0.05
 					local a = rnd() * 6.3
 					local at = g + round(a) * now * (0.75 + rnd() * 0.3)
-					X.line(P, at, at + UP * (6 + rnd() * 6) + round(a + 1.6) * 3, 0.36, 0.04, 0.42, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bright = 3 })
+					X.line(P, at, at + UP * (6 + rnd() * 6) * big + round(a + 1.6) * 3, 0.36, 0.04, 0.42, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bright = 3 })
 				end
 			end)
 			h.turn = 0
@@ -1832,8 +1938,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for j = 1, 4 do
 				X.tail(P, function(t)
 					local now = r * (0.4 + 0.6 * min(1, t / full))
-					return I.ground(I.caster()) + round(j * 1.57 + t * 3.4) * now * (1 + j * 0.03) + UP * (1.5 + j * 1.9)
-				end, left - 0.1, { w = 1.5, lag = 0.4, color = I.pal.glow, color1 = I.pal.core })
+					return I.ground(I.caster()) + round(j * 1.57 + t * 3.4) * now * (1 + j * 0.03) + UP * (1.5 + j * 1.9) * big
+				end, left - 0.1, { w = 1.7, lag = 0.4, color = I.pal.glow, color1 = I.pal.core })
 			end
 			X.ring(P, I.ground(I.at), r * 0.5)
 			K.sound("cast", I.at, 0.6, 0.8)
@@ -1847,7 +1953,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local n = K.Q(20)
 			for i = 1, n do
 				local way = round(i / n * 2 * pi)
-				local tall = 6 + rnd() * 4
+				local tall = (6 + rnd() * 4) * broad(I) * 0.9
 				local p = T.made(I, V(tall * 0.5, tall, tall * 0.3), upright(g + way * 5, way, tall, 0.2), 0.8, "petal")
 				K.tween(p, 0.3, { CFrame = upright(g + way * r * 0.95, way, tall, 0.75) }, Enum.EasingStyle.Quad)
 				K.tween(p, 0.25, { CFrame = upright(g + way * r * 1.08 - UP * tall * 0.8, way, tall, 1.1), Transparency = 1 }, nil, nil, 0.3)
@@ -1860,11 +1966,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		storm = function(d, I)
 			local P = K.lookOf(I)
 			local r, left = I.radius, d.left or 6
-			local n = K.Q(18)
-			local parts = {}
+			local n = K.Q(20)
+			local big = broad(I)
+			local parts, puts = {}, {}
 			for i = 1, n do
-				parts[i] = T.made(I, V(0.42, 4.6, 0.42), F(I.at + UP * 60), left + 0.3, "double")
-				parts[n + i] = T.made(I, V(0.9, 1.4, 0.26), F(I.at + UP * 60), left + 0.3, "petal")
+				local list, put_ = dart(I, 0.7 + big * 0.42, left + 0.3)
+				puts[i] = put_
+				for _, p in list do
+					table.insert(parts, p)
+				end
 			end
 			local calm, put = rim(14, 0.22, I.pal.glow, left + 0.3, 0.1)
 			local edge, put2 = rim(20, 0.26, I.pal.core, left + 0.3, 0.1)
@@ -1879,12 +1989,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i = 1, n do
 					local row = i % 3
 					local a = i / n * 2 * pi + t * (1.9 - row * 0.3)
-					local far = r * (0.95 - row * 0.2) * (0.3 + 0.7 * open)
-					local at = g + round(a) * far + UP * (15 + row * 2.4 + sin(t * 2 + i) * 0.7) * open
+					local far = r * (0.72 - row * 0.16) * (0.3 + 0.7 * open)
+					local at = g + round(a) * far + UP * (12 + row * 2.6 + sin(t * 2 + i) * 0.7) * open
 					-- (each flies the way it goes, nose a little down)
-					local cf = look(at, round(a + pi / 2) - UP * 0.22) * LAY
-					s.parts[i].CFrame = cf
-					s.parts[n + i].CFrame = cf * F(0, -2.1, 0)
+					puts[i](look(at, round(a + pi / 2) - UP * 0.16) * LAY)
 				end
 				put(g + UP * 0.12, 4.4, -t * 0.5)
 				put2(g + UP * 0.12, r * open, t * 0.3)
@@ -1896,6 +2004,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					X.line(P, at + UP * 16 + I.right * 2, at, 0.05, 0.3, 0.2, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
 				end
 			end)
+			-- (and the wind they make up there: that is the storm)
+			for j = 1, 7 do
+				X.tail(P, function(t)
+					return I.ground(I.caster()) + round(j * 2.4 + t * 2.3) * r * (0.34 + j * 0.06) + UP * (10.5 + j * 1.1)
+				end, left - 0.1, { w = 0.4, lag = 0.5, tr = 0.15, color = I.pal.core, color1 = I.pal.core, bright = 2 })
+			end
 			X.ring(P, I.ground(I.at), r)
 			K.sound("cast", I.at, 0.6, 1)
 		end,
@@ -1903,13 +2017,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local g, r = floorOf(I, I.at), I.radius
 			for i, at in I.targets do
 				if i <= 4 then
-					M.arrow(I, I.ground(at) + round(i * 2) * 0.8, (i - 1) * 0.03, 0.5)
+					falls(I, I.ground(at) + round(i * 2) * 0.8, (i - 1) * 0.03, 0.5, 1.3)
 					nip(I, at, 0.8)
 				end
 			end
 			for i = 1, K.Q(5) do
 				local at = g + round(rnd() * 6.3) * (5.6 + (r - 6) * math.sqrt(rnd()))
-				M.arrow(I, at, 0.03 + i * 0.05, 0.7)
+				falls(I, at, 0.03 + i * 0.05, 0.7, 1.3)
 			end
 			K.landSound(I, I.at, 0.25)
 		end,
@@ -1921,7 +2035,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local n = K.Q(if last then 30 else 20)
 			for i = 1, n do
 				local far = 5.4 + (r - 5.4) * math.sqrt((i - 0.5) / n)
-				M.arrow(I, g + round(i * 2.4) * far, (i % 5) * 0.02, if last then 1.6 else 0.9)
+				falls(I, g + round(i * 2.4) * far, (i % 5) * 0.02, if last then 1.6 else 0.9, 1.2 + rnd() * 0.6)
 			end
 			T.land(I, I.at, r, if last then 1.3 else 0.8)
 			X.ring(P, g, r)

@@ -257,4 +257,91 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		shots = { 1.2, 3.18, 3.36 }, words = { "Your arrow stays up in the sky, and grows.", "Hit somebody: it comes down on them.", "The longer it was up there, the harder." },
 		eye = { 24, 15, 14 }, look = { 0, 10, -17 },
 	})
+	add({
+		play = "overhead", form = "rock", name = "Meteor", class = "mage", el = "fire", tier = 5, slot = "G", foes = { { 0, -22 }, { 6, -26 }, { -9, -18 } }, aim = { 0, -22 }, press = { 3.1 }, seconds = 8, still = 9,
+		what = "grown, then let fall",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "grown big it is worth all of it" }, { r.share[3] > 0.5, "wide enough for all of them" } }
+		end,
+		shots = { 0.7, 3.4, 3.72 }, words = { "A burning rock hangs in the sky, over where you aim.", "It grows. Press: down it comes.", "The floor burns after it." },
+		eye = { 34, 17, 20 }, look = { 0, 11, -18 },
+	})
+	add({
+		play = "overhead", form = "rock", name = "Meteor", class = "mage", el = "fire", tier = 5, slot = "G", foes = { { -14, -20 }, { 16, -30 } }, aim = { 16, -30 }, press = { 0.5 }, seconds = 8, still = 9,
+		what = "far too soon",
+		want = function(r)
+			return { { r.share[2] > 0.35 and r.share[2] < 0.8, "small still, it does little" }, { r.share[1] < 0.3, "and is not wide" } }
+		end,
+	})
+
+	-- ══ cell ══
+	add({
+		play = "cell", form = "ice", name = "Frozen Prison", class = "mage", el = "frost", tier = 4, slot = "R", foes = { { 0, -18 }, { 7, -20 }, { -6, -14 }, { 2, -25 } }, aim = { 0, -18 }, press = { 2.3 }, seconds = 6,
+		what = "shut, then shattered",
+		want = function(r)
+			return { { math.abs(r.at[2].X - 3000) < 4, "they are pushed together", r.at[2].X - 3000 }, { r.share[1] > 0.9 and r.share[1] < 1.35, "shut, it is worth all of it" }, { r.share[2] > 0.9, "for each of them" } }
+		end,
+		shots = { 0.45, 1.75, 2.42 }, words = { "Walls of ice stand up round them.", "They walk inward, and push them together.", "Press: it shatters." },
+		eye = { 19, 16, 3 }, look = { 0, 3, -17 },
+	})
+	add({
+		play = "cell", form = "ice", name = "Frozen Prison", class = "mage", el = "frost", tier = 4, slot = "R", foes = { { 0, -18 } }, aim = { 0, -18 }, press = { 0.3 }, seconds = 5,
+		what = "broken before it is shut",
+		want = function(r)
+			return { { r.share[1] > 0.3 and r.share[1] < 0.75, "too soon it does little" } }
+		end,
+	})
+	add({
+		play = "cell", form = "water", name = "Water Prison", class = "mage", el = "water", tier = 3, slot = "R", foes = { { 0, -14 }, { 3, -17 }, { 14, -24 } }, press = { 2.6 }, seconds = 6,
+		aim = function(t)
+			return if t < 0.6 then { 0, -15 } else { 13, -23 }
+		end,
+		what = "carried off, and burst",
+		want = function(r)
+			return { { r.top[1] > 1.5, "they float in it", r.top[1] }, { r.at[1].X - 3000 > 7, "and go where you aim", r.at[1].X - 3000 }, { r.share[1] > 0.6 and r.share[1] < 1.35, "it hurts all the while" }, { r.share[3] > 0.45, "whoever it comes upon is in it too" }, { math.abs(r.up[1]) < 0.6, "and they are down again", r.up[1] } }
+		end,
+		shots = { 0.6, 2, 2.72 }, words = { "A ball of water swallows them.", "It floats where you aim, with them in it.", "Press: it bursts." },
+		eye = { 23, 14, 6 }, look = { 7, 3, -18 },
+	})
+	add({
+		play = "cell", form = "crystal", name = "Crystal Prison", class = "mage", el = "mana", tier = 4, foes = { { 0, -14 }, { 5, -17 }, { -5, -12 } }, aim = { 0, -14 }, hit = 0.45, seconds = 6, still = 9,
+		what = "fed with five blows",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "full, it is worth all of it" }, { r.share[2] > 0.6 and r.share[2] < 0.95, "and it goes to all around" } }
+		end,
+		shots = { 0.35, 1.5, 2.55 }, words = { "Crystal grows over one foe.", "Every blow you land on it grows one more.", "Full, it bursts with all of them." },
+		eye = { 13, 10, 0 }, look = { 0, 3, -14 },
+	})
+
+	-- ══ stormeye ══
+	add({
+		play = "stormeye", form = "calm", name = "Clear Light", class = "healer", el = "holy", tier = 3, foes = { { 0, -11 }, { 10, 4 }, { -3, -4 } }, friend = { 3, 3 }, aim = { 0, -11 }, seconds = 7, still = 0.4,
+		what = "with a friend beside you",
+		want = function(r)
+			return { { r.friend and r.friend > 0.1, "your friend mends", r.friend }, { r.me and r.me > 0.1, "you mend", r.me }, { r.share[1] > 0.5 and r.share[1] < 1.35, "whoever stands in the petals burns" } }
+		end,
+		shots = { 0.35, 1.6, 3.4 }, words = { "A flower of light opens round you.", "In its middle all of you mend.", "Its petals burn foes, and throw them out." },
+		eye = { 17, 15, 17 }, look = { 0, 1, -1 },
+	})
+	add({
+		play = "stormeye", form = "fire", name = "Inferno", class = "mage", el = "fire", tier = 6, slot = "G", foes = { { 0, -8 }, { 10, 3 }, { -14, -8 } }, aim = { 0, -10 }, press = { 3.1 }, seconds = 7, still = 9,
+		what = "wide, then blown out",
+		want = function(r)
+			return { { r.share[1] > 0.9 and r.share[1] < 1.35, "near you it is worth all of it" }, { r.share[3] > 0.6, "and wide enough by then for one far off" } }
+		end,
+		shots = { 0.7, 2.9, 3.3 }, words = { "Fire goes round you. Where you stand it is calm.", "Wider and wider.", "Press: all of it goes out at once." },
+		eye = { 26, 20, 28 }, look = { 0, 3, -3 },
+	})
+	add({
+		play = "stormeye", form = "arrows", name = "Arrow Storm", class = "ranger", el = "physical", tier = 5, slot = "G", foes = { { 0, -12 }, { 11, 4 }, { 0, -30 } }, aim = { 0, -12 }, seconds = 8, still = 9,
+		walk = function(t)
+			return { 0, -math.clamp(t - 1, 0, 4) * 4 }
+		end,
+		what = "walking with it",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "all round you they are hit" }, { r.share[3] > 0.3, "and where you walk it goes too" } }
+		end,
+		shots = { 0.8, 2.12, 6.12 }, words = { "Arrows go round over your head.", "They come down all round you, never on you.", "Walk: it walks with you. Every fourth time all fall." },
+		eye = { 26, 19, 24 }, look = { 0, 6, -6 },
+	})
 end

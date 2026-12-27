@@ -931,7 +931,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			if w[1] == "boulder" then
 				cf = F(g + V(0, s.Y * 0.3, 0)) * A(rnd() * 0.5, a * 3, rnd() * 0.5)
 			end
-			local p = T.made(I, V(s.X * 0.2, s.Y * 0.2, s.Z * 0.2), cf * F(0, -s.Y * 0.5, 0), max(0.3, h.last - h.t), w[1])
+			-- (made as big as it will be, then small: made small it would be taken for a splinter, and grow into a block)
+			local p = T.made(I, s, cf * F(0, -s.Y * 0.5, 0), max(0.3, h.last - h.t), w[1])
+			p.Size = s * 0.2
 			K.tween(p, 0.35, { Size = s, CFrame = cf }, Enum.EasingStyle.Back, nil, i * 0.012)
 			table.insert(h.parts, p)
 			if w[1] == "boulder" then

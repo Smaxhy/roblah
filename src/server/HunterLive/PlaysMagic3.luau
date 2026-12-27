@@ -1249,7 +1249,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.run(ab.duration + 0.05, ab.tick, function()
 				local healed = {}
 				for _, f in friends(c, at, inner + 1, true) do
-					M.mend(c, f, (ab.heal or 0) / ticks)
+					M.mend(c, f, ab.heal or 0) -- (what it says is what each beat of it mends: Hunter/Abilities, `hot`)
 					table.insert(healed, T.v3t(f.root.Position))
 					-- (clean of whatever burns or slows them, the first time)
 					if not washed[f.key or f.root] then

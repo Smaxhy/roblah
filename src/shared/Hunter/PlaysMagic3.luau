@@ -101,7 +101,7 @@ PLAYS.stormeye = {
 	name = "The calm in the middle", like = "storm", dmg = 1.15, timing = "lasts", ask = "eye",
 	def = { tick = 0.5 },
 	forms = {
-		calm = { like = "field", ask = "eye calm", def = { radius = 14, duration = 5, mercy = true, heals = true, healMul = 1, hot = true }, words = "A ring of light round you: friends inside mend and are washed clean, foes at its edge burn and are thrown out." },
+		calm = { like = "field", ask = "eye calm", def = { radius = 14, duration = 5, mercy = true, heals = true, healMul = 0.8, hot = true }, words = "A ring of light round you: friends inside mend and are washed clean, foes at its edge burn and are thrown out." },
 		fire = { timing = "again", ask = "eye fire", def = { radius = 13, duration = 4 }, words = "Fire turns round you, wider and wider; where you stand it is calm. Press to blow it all out at once." },
 		arrows = { ask = "eye walk", def = { radius = 14, duration = 6 }, words = "Arrows rain all round you for six seconds, never where you stand. Walk, and the storm walks with you." },
 	},
