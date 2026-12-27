@@ -163,6 +163,21 @@ local function designOf(model: Model): any?
 	local ok, d = pcall(Kit.design, id)
 	return if ok then d else nil
 end
+-- (what it does when it isn't striking: asleep, eating, on guard, round you, out of heart. client/PackMoves.
+-- One whose body it can't move goes on as it always did)
+local Packs: any = nil
+local function packs(): any
+	if Packs == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("PackMoves") :: any)
+		end)
+		Packs = if ok and mod then mod else false
+		if Packs then
+			Packs.anim = MonsterAnim
+		end
+	end
+	return Packs
+end
 -- ── ITS FEET STAY ON THE FLOOR. A stride that straightens a bent knee, or a crouch of the body its legs
 -- hang from, puts a foot through the ground: a stud or three on a boss. Each leg is followed down to
 -- where it touches the floor (the design's Sole points), and the body is carried up by as much as the
@@ -1344,6 +1359,14 @@ local function animate(r: any, dt: number, t: number)
 			stJoints, stBody, stStill = a, b, c or 0
 		end
 	end
+	-- (and how a pack behaves: never over a scene, a throw, or a chest that lies in wait)
+	if not (stJoints or stBody or flung or r.disguised or r.packOff) and r.aloftK < 0.02 and packs() then
+		local ok, err = pcall(Packs.pose, r, t, pose, layer)
+		if not ok then
+			r.packOff = true
+			warn("[MonsterAnim] no pack moves on " .. tostring(r.model:GetAttribute("Kind")) .. ": " .. tostring(err))
+		end
+	end
 
 	-- ── set the joints ──
 	for name, jt in j do
@@ -2023,6 +2046,90 @@ DRAW.mendBroken = function(d)
 		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play("frost.shatter", at, { volume = 0.8, pitch = 1.3 })
 	end)
 end
+-- the one with the crown is down (server/HunterLive/PackMind): the world holds its breath, a ring goes out
+-- from where it fell, and those round it shrink
+DRAW.packfell = function(d)
+	local at, F = v3(d.at), cfx()
+	local c = Color3.fromRGB(255, 200, 92) -- art: the crown's gold
+	if F then
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, 13, { dust = true })
+		pcall(F.puff, "shards", CFrame.new(at + Vector3.new(0, 1.5, 0)), 10, c, 1)
+		pcall(F.emitAt, "ring", CFrame.new(at), 1, c, 1.7)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("CombatWorld") :: any) :: any).word(at + Vector3.new(0, 3.5, 0), "LEADER DOWN", c)
+	end)
+	pcall(function()
+		local W = require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any
+		W.breath(0.4)
+		W.play("cine.impact", at, { volume = 0.55, pitch = 0.8 })
+		W.play("bell.ring", at, { volume = 0.4, pitch = 0.72, delay = 0.38 })
+	end)
+end
+-- THE WAYS THEY FIGHT (server/HunterLive/PackWays). One that missed: stars go round over its head for as long as
+-- it is open; one that ran into the wall; the horn, and the horn stopped; a swarm that hums
+local function packSound(id: string, at: Vector3, o: any)
+	pcall(function()
+		(require(script.Parent:FindFirstChild("WorldSfx") :: any) :: any).play(id, at, o)
+	end)
+end
+DRAW.packweak = function(d)
+	local at, s = v3(d.at), math.clamp(d.size or 1, 0.6, 2.4)
+	local gold = Color3.fromRGB(255, 220, 110) -- art: stars about a dizzy head
+	local n, r = 4, 0.9 + s * 0.55
+	local list = {}
+	for k = 1, n do
+		list[k] = fxPart(Vector3.one * (0.2 + s * 0.1), CFrame.new(at), gold, Enum.Material.Neon, Enum.PartType.Ball, 0.1)
+	end
+	local life = d.t or 1.2
+	effect(life, list, function(a, ps)
+		local t = a * life
+		for k, p in ps do
+			local w = t * 6.5 + k / n * math.pi * 2
+			p.CFrame = CFrame.new(at + Vector3.new(math.cos(w) * r, 0.18 * math.sin(w * 2 + k), math.sin(w) * r))
+			p.Transparency = 0.1 + 0.9 * math.max(0, (a - 0.8) / 0.2)
+		end
+	end)
+end
+DRAW.packstuck = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at), 9, Color3.fromRGB(170, 160, 146), 1) -- art: chips of the wall
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), Color3.fromRGB(190, 180, 160), 6, { dust = true }) -- art: dust
+	end
+	packSound("earth.crack", at, { volume = 0.7, pitch = 1.1 })
+	packSound("blunt.hit", at, { volume = 0.8, pitch = 0.7 })
+end
+DRAW.packhum = function(d)
+	local at = v3(d.at)
+	packSound("insect.buzz", at, { volume = 0.8, pitch = 1.15 })
+	packSound("wind.suck", at, { volume = 0.35, pitch = 1.3, delay = 0.3 })
+end
+DRAW.packhorn = function(d)
+	local at, F = v3(d.at), cfx()
+	local c = Color3.fromRGB(255, 180, 90) -- art: the call of a war horn
+	packSound("aquatic.whale", at, { volume = 1, pitch = 1.35 })
+	local done_ = 0
+	effect(d.t or 1.9, {}, function(a)
+		local k = math.floor(a * 4)
+		if k >= done_ and F then
+			done_ = k + 1
+			pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, 16, {})
+			pcall(F.emitAt, "ring", CFrame.new(at + Vector3.new(0, 1.6, 0)), 1, c, 1.2)
+		end
+	end)
+end
+DRAW.packhornbroke = function(d)
+	local at, F = v3(d.at), cfx()
+	local c = Color3.fromRGB(255, 200, 120) -- art: the horn's brass
+	if F then
+		pcall(F.puff, "shards", CFrame.new(at + Vector3.new(0, 1.6, 0)), 9, c, 1)
+	end
+	pcall(function()
+		(require(script.Parent:FindFirstChild("CombatWorld") :: any) :: any).word(at + Vector3.new(0, 3.5, 0), "HORN STOPPED", c)
+	end)
+	packSound("metal.clang", at, { volume = 0.6, pitch = 1.2 })
+end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)
 	local at, r = v3(d.at), d.r or 30
@@ -2286,6 +2393,7 @@ function MonsterAnim.start(folderName: string?)
     if MonsterAnim.running then return end
     MonsterAnim.running=true
     local retry=setmetatable({},{__mode="k"})
+	local HUSH = { sleep = true, heap = true, sit = true, eat = true, scrap = true, guard = true, still = true, walk = true, shout = true, start = true }
 	local folder: Instance? = nil
 	local function find()
 		local world = Workspace:FindFirstChild(folderName or "BitLevelingLive")
@@ -2368,8 +2476,15 @@ function MonsterAnim.start(folderName: string?)
 					end
 					r = ok and first or false
 					tracked[model] = r
-					-- a monster that comes into view: most of them let you know
+					-- a monster that comes into view: most of them let you know (in a moment: what it is up to is known by then)
 					if r and math.random() < 0.6 then
+						r.greets = t + 0.5
+					end
+				end
+				if r and r.greets and t >= r.greets then
+					r.greets = nil
+					-- (one that sleeps, eats or keeps watch hasn't seen you, and has nothing to say)
+					if not HUSH[model:GetAttribute("PackAct") or ""] and not model:GetAttribute("Asleep") and not model:GetAttribute("Disguised") then
 						voice(model, "aggro")
 					end
 				end

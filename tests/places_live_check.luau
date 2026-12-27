@@ -337,15 +337,18 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	check(res and res.ok and #res.assets.my.trophies >= 1 and #res.assets.my.weapons >= 1, "a trophy beside it", res and res.error)
 	api.enter(hana.p)
 	room = api.inside[hana.p].room
-	local pieces, blades = 0, 0
+	-- (the weapon itself is drawn by whoever looks at it, client/WeaponRacks: tests/weapon_racks_check)
+	local pieces, blade = 0, false
 	for _, d in room.live:GetDescendants() do
 		if d.Name == "SetPiece" then
 			pieces += 1
-		elseif d:GetAttribute("WeaponPiece") then
-			blades += 1
+		elseif d:GetAttribute("Hang") == "w_crystal_longsword_2" then
+			blade = d:HasTag("WeaponRack")
 		end
 	end
-	check(pieces == 2 and blades > 0, "both stand there, the real weapon among them", pieces .. " / " .. blades)
+	check(pieces == 2 and blade, "both stand there, the real weapon among them", pieces .. " / " .. tostring(blade))
+	local rack = room.plan.rackPart
+	check(rack and string.find(rack:GetAttribute("Hang") or "", "w_crystal_longsword_2", 1, true) == 1, "and what you own hangs on the rack at home", rack and rack:GetAttribute("Hang"))
 	for _ = 1, 3 do
 		hana.call("plRoom", {})
 	end

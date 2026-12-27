@@ -66,6 +66,9 @@ Moves.WANT = {
 	["locks/hands"] = { crowd = 0.4, min = 2, moves = true }, longshot = { long = true }, paint = { crowd = 0.3 }, ["paint/wall"] = { crowd = 0.2, wall = true },
 	["bond/give"] = { low = 0.5, any = true }, ["bond/step"] = { low = 0.8, any = true }, ["bond/share"] = { never = true }, ["bond/fetch"] = { never = true },
 	garden = { big = 0.3, crowd = 0.2 }, ["garden/light"] = { near = true, low = 0.6 },
+	-- (these take hold of what they hit: never of the one you are busy with)
+	["dome/keepout"] = { held = 0.7, low = 0.5, moves = true }, maypole = { near = true, crowd = 0.3, moves = true }, ["weakspot/eye"] = { big = 0.4, moves = true },
+	ringed = { near = true, crowd = 0.3, moves = true },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },

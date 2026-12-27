@@ -70,6 +70,21 @@ return {
 		{ "Make him the guard", "He guarded it all summer. He guarded it in the rain. He's grown up, and he guards a bank.", { intelligence = 1, relationBond = { kind = "friend", amount = 3 }, home = -1 } },
 		{ "It's a secret den", "It stayed secret. There were two of you in it. It was a bit quiet.", { willpower = 1, relationBond = { kind = "friend", amount = 5 }, charisma = -1 } },
 	}),
+	f("llf_bike", { age = { 7, 11 } }, "One Bike", "street", "There's one bike. It used to be {llPal}'s cousin's. It's got a bell, and no brakes. There's two of you, and there's the hill.", {
+		{ "Both get on", "You rang the bell all the way down. You stopped in a hedge. It took an hour to find the other shoe.", { luck = 1, relationBond = { kind = "friend", amount = 6 }, home = -2 } },
+		{ "One rides, one runs", "You took turns. By the end of the summer you could both run nearly as fast as a bike.", { agility = 2, work = -2 } },
+		{ "Mend the brakes first", "It took till tea, a ball of string and a man from the garage. It's the only bike in the street that stops.", { intelligence = 1, relationBond = { kind = "friend", amount = 3 }, time = -1 } },
+	}),
+	f("llf_swap", { age = { 7, 11 } }, "The Shiny One", "school", "{llPal} has got the only sticker you still need. It's the shiny one, and {llPal} knows it. 'You can have it,' says {llPal}, 'for your lunch. All week.'", {
+		{ "'Done.'", "You were very hungry, and your page was full. On Thursday {llPal} couldn't stand it any more, and gave you half.", { luck = 2, relationBond = { kind = "friend", amount = 5 }, body = -3 } },
+		{ "'One lunch. And a go of my torch.'", "It took all of break. You shook hands on it, like two old men.", { charisma = 1, intelligence = 1, work = -2 } },
+		{ "Leave a gap on the page", "There's still a gap. You drew one in, in the end. Yours is better, {llPal} says.", { willpower = 1, relationBond = { kind = "friend", amount = 2 } } },
+	}),
+	f("llf_wall", { age = { 6, 10 } }, "The New Kid On The Wall", "school", "There's a new kid sitting on the wall at break, with a new coat and a new bag. He's been reading the back of a juice carton for ten minutes. The others have saved you a place in the game.", {
+		{ "Go and sit on the wall", "It was in two languages, and he read you both. He's very funny. He's funny in both.", { addRelation = { kind = "friend", bond = 48 }, work = -2 } },
+		{ "Shout for him to come over", "He was terrible at it. He laughed so much that he had to sit down. He had a place, though, and he kept it.", { charisma = 2, home = -1 } },
+		{ "Play. There's only ten minutes.", "You won. When you looked round again, there was only the carton.", { agility = 1, relationBond = { kind = "friend", amount = 4 }, charisma = -1 } },
+	}),
 	f("llf_moved", { age = { 9, 14 } }, "The Lorry", "street", "{llPal}'s whole flat is going into a lorry. They're moving to the coast. It's three hours. It might as well be the moon. {llPal} is holding a fish tank, and trying to say something, and so are you.", {
 		{ "Swap one thing each", "You've got their good marble. They've got your hat. You both know to the day how long it's been.", { relationBond = { kind = "friend", amount = 12 }, luck = -1 } },
 		{ "Promise to write every week", "It was every week, and then every month. Then it was birthdays. But it was every birthday.", { relationBond = { kind = "friend", amount = 8 }, work = -2 } },

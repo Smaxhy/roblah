@@ -10,7 +10,9 @@
 		scissor    two blades of light that close
 		pitfall    the floor under them: mud that sets, weight that turns over, cracks that open
 		catcher    what is shot at you stops, or turns round
-		overhead   it hangs there until you say so: weights, a great stone, an arrow in the sky
+		overhead   it hangs there until you say so: weights, a great stone, an arrow in the sky, a burning rock
+		cell       shut in: ice that closes, a ball of water you carry off, crystal that keeps your blows
+		stormeye   calm where you stand, and all round it light, fire or arrows
 
 	WHAT IS LIFTED (lift, below): only small ones leave the floor. A big one keeps its feet and pays for it
 	another way: the same blow, and it is open for a while. S is server/HunterLive/PlaysBlades' own set.
@@ -943,12 +945,420 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				call(m and H.monsterPos(m) or first)
 			end)
 		end
+		-- a burning rock: it hangs, it grows, it goes where you aim, and it falls when you say so
+		local function rock()
+			local at = M.aimed(c, c.aim, ab.range)
+			local t0, over, k = os.clock(), false, 0
+			local full = 3
+			c.msg.steer = ab.duration + 0.2
+			c.say("hang", { at = at, dir = c.look, radius = ab.radius, left = ab.duration + 0.3, time = full })
+			local function fall()
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				local u = math.clamp((os.clock() - t0) / full, 0.1, 1)
+				local r = ab.radius * (0.6 + 0.4 * u)
+				c.say("fall", { at = at, radius = r, time = 0.5, k = u })
+				c.after(0.5, function()
+					local list = H.monstersIn(at, r)
+					for _, m in list do
+						local mp = H.monsterPos(m)
+						c.hit(m, if mp and level(mp, at) < r * 0.5 + (m.def.size or 1) then 0.38 + 0.54 * u else 0.24 + 0.36 * u, at)
+						if small(m) then
+							H.stun(m, 0.9)
+						end
+					end
+					throwUp(list, at)
+					c.say("crash", { at = at, radius = r, k = u })
+					-- (and it goes on burning where it lies)
+					local n = 0
+					c.run(2, 0.6, function()
+						n += 1
+						c.all(H.monstersIn(at, r * 0.6), 0.04, at, true)
+						return n < 3
+					end)
+				end)
+			end
+			c.run(ab.duration, 0.2, function()
+				if over then
+					return false
+				end
+				k += 1
+				local off = M.aimNow(c, ab.range) - at
+				local far = V(off.X, 0, off.Z).Magnitude
+				if far > 0.5 then
+					local dir = flat(off)
+					at += dir * math.min(far, 3.4)
+					c.say("go", { to = at })
+				end
+				if k % 3 == 0 then
+					c.all(H.monstersIn(at, ab.radius * 0.5), 0.02, at, true) -- (it is hot under it)
+				end
+				return true
+			end, function(ok: boolean)
+				if ok then
+					fall()
+				end
+			end)
+			c.again(ab.duration - 0.05, "LET IT FALL", function()
+				fall()
+			end)
+		end
 		if form == "weight" then
 			weight()
 		elseif form == "stone" then
 			stone()
+		elseif form == "rock" then
+			rock()
 		else
 			arrow()
 		end
+	end
+
+	-- ══ cell: shut in ════════════════════════════════════════════════════════
+	function R.cell(c, ab, form)
+		local t0, over = os.clock(), false
+		-- crystal over one of them: it keeps what you deal to it
+		local function crystal()
+			local m = T.picked(c, c.aim, ab.range)
+			local at = m and H.monsterPos(m) or M.aimed(c, c.aim, ab.range)
+			local n, full = 0, 5
+			c.say("grow", { at = at, radius = 3, left = ab.duration + 0.3, of = full })
+			if m then
+				c.hit(m, 0.25, at)
+				H.stun(m, if small(m) then ab.duration else 0.6)
+				if not small(m) then
+					H.slow(m, 0.5, ab.duration)
+				end
+			end
+			local function burst()
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				at = m and H.monsterPos(m) or at
+				local list = H.monstersIn(at, ab.radius)
+				for _, o in list do
+					c.hit(o, (if o == m then 0.5 else 0.35) + 0.08 * n, at)
+					if o ~= m then
+						H.push(o, at, { knock = 30 })
+					end
+				end
+				c.say("burst", { at = at, radius = ab.radius, k = n / full })
+			end
+			c.onBlow(ab.duration, function(o: any)
+				if over then
+					return false
+				end
+				if not c.mine and o == m and n < full then
+					n += 1
+					c.show({ pips = n, of = full })
+					c.say("feed", { at = H.monsterPos(m) or at, k = n })
+					if n >= full then
+						c.after(0.12, burst)
+					end
+				end
+				return true
+			end)
+			c.again(ab.duration, "BREAK", function()
+				burst()
+			end)
+			c.run(ab.duration + 0.05, 0.15, function()
+				-- (dead in it: what it kept is for the others, now)
+				return not over and (not m or m.hum.Health > 0)
+			end, function(ok: boolean)
+				if ok then
+					burst()
+				end
+			end)
+		end
+		-- walls of ice that walk inward
+		local function ice()
+			local at = c.smartAim(ab.range, ab.radius)
+			local shut, k = 1.6, 0
+			c.say("walls", { at = at, radius = ab.radius, left = ab.duration + 0.2, time = shut })
+			local function near_(): (number, number)
+				local u = math.clamp((os.clock() - t0) / shut, 0, 1)
+				return ab.radius * (1 - 0.66 * u), u
+			end
+			c.after(0.1, function()
+				c.all(H.monstersIn(at, ab.radius), 0.12, at)
+			end)
+			local function shatter(pressed: boolean)
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				local r, u = near_()
+				local list = H.monstersIn(at, r + 2)
+				c.all(list, if pressed then 0.3 + 0.5 * u else 0.45, at)
+				for _, m in list do
+					H.push(m, at, { knock = 34 })
+					if u >= 1 and not small(m) then
+						open(m, 1.12, 3)
+					end
+				end
+				c.say("snap", { at = at, radius = math.max(6, r + 3), k = if pressed then u else 0.4, targets = T.spotsOf(list) })
+			end
+			c.run(ab.duration, 0.1, function()
+				if over then
+					return false
+				end
+				k += 1
+				local r, u = near_()
+				for _, m in H.monstersIn(at, ab.radius + 0.5) do
+					local mp = H.monsterPos(m)
+					if not mp then
+						continue
+					end
+					local d = level(mp, at)
+					if d > r - 1.6 and small(m) then
+						T.put(m, at + flat(mp - at) * math.max(0, r - 1.8))
+					end
+					H.slow(m, 0.35, 0.3)
+					if u >= 1 and small(m) then
+						H.stun(m, 0.3)
+					end
+					if k % 5 == 0 then
+						c.hit(m, 0.05, nil, true)
+					end
+				end
+				return true
+			end, function(ok: boolean)
+				if ok then
+					shatter(false)
+				end
+			end)
+			c.again(ab.duration - 0.05, "SHATTER", function()
+				shatter(true)
+			end)
+		end
+		-- a ball of water: whoever it swallows floats along in it, where you aim
+		local function water()
+			local at = c.smartAim(ab.range, ab.radius)
+			local held: { [any]: any } = {}
+			local k = 0
+			c.msg.steer = ab.duration + 0.2
+			c.say("ball", { at = at, radius = ab.radius, left = ab.duration + 0.3 })
+			c.after(0.1, function()
+				c.all(H.monstersIn(at, ab.radius), 0.15, at)
+			end)
+			local function let()
+				for m, h in held do
+					local mp = H.monsterPos(m)
+					if mp then
+						S.move(m, V(mp.X, h.y, mp.Z))
+					end
+				end
+				table.clear(held)
+			end
+			local function burst()
+				if over then
+					return
+				end
+				over = true
+				c.stopWaiting()
+				local list = H.monstersIn(at, ab.radius + 2)
+				let()
+				c.all(list, 0.5, at)
+				throwUp(list, at)
+				c.say("burst", { at = at, radius = ab.radius + 2, k = 1 })
+			end
+			c.run(ab.duration, 0.1, function()
+				if over then
+					return false
+				end
+				k += 1
+				local off = M.aimNow(c, ab.range) - at
+				local far = V(off.X, 0, off.Z).Magnitude
+				if far > 0.4 then
+					local dir = flat(off)
+					at += dir * math.min(far, 1.7, H.clearDistance(at, dir, 1.7))
+				end
+				local n = 0
+				for _, m in H.monstersIn(at, ab.radius) do
+					local mp = H.monsterPos(m)
+					if not mp then
+						continue
+					end
+					if small(m) and not held[m] and n < 6 then
+						local o = V(mp.X - at.X, 0, mp.Z - at.Z)
+						held[m] = { y = mp.Y, off = if o.Magnitude > ab.radius * 0.55 then o.Unit * ab.radius * 0.55 else o, up = 0, k = n }
+						S.limp(m, V(1, 0, 0), ab.duration)
+					elseif not small(m) then
+						H.slow(m, 0.5, 0.3)
+					end
+					n += 1
+					if k % 5 == 0 then
+						c.hit(m, 0.06, nil, true)
+					end
+				end
+				for m, h in held do
+					if m.hum.Health <= 0 then
+						held[m] = nil
+						continue
+					end
+					h.up = math.min(2.6, h.up + 0.4)
+					H.stun(m, 0.3)
+					S.move(m, V(at.X + h.off.X, h.y + h.up + math.sin(os.clock() * 3 + h.k) * 0.4, at.Z + h.off.Z))
+				end
+				if k % 2 == 0 then
+					c.say("go", { to = at })
+				end
+				return true
+			end, function(ok: boolean)
+				if ok then
+					burst()
+				else
+					let()
+				end
+			end)
+			c.again(ab.duration - 0.05, "BURST", function()
+				burst()
+			end)
+		end
+		if form == "crystal" then
+			crystal()
+		elseif form == "ice" then
+			ice()
+		else
+			water()
+		end
+	end
+
+	-- ══ stormeye: calm where you stand ═══════════════════════════════════════
+	-- (nothing small stays in the middle with you: it is blown out into the storm)
+	local function clear(m: any, at: Vector3, r: number)
+		local mp = small(m) and H.monsterPos(m)
+		if mp and level(mp, at) < r then
+			T.put(m, at + (if level(mp, at) > 0.3 then flat(mp - at) else V(0, 0, -1)) * (r + 1.5))
+		end
+	end
+	function R.stormeye(c, ab, form)
+		if form == "calm" then
+			-- a ring of light where you stand: mend inside, burn at its edge
+			local at = c.root.Position
+			local inner = ab.radius * 0.62
+			local ticks = math.max(1, math.floor(ab.duration / ab.tick))
+			c.say("rise", { at = at, radius = ab.radius, left = ab.duration + 0.2, range = inner })
+			local washed: { [any]: boolean } = {}
+			c.run(ab.duration + 0.05, ab.tick, function()
+				local healed = {}
+				for _, f in friends(c, at, inner + 1, true) do
+					M.mend(c, f, ab.heal or 0) -- (what it says is what each beat of it mends: Hunter/Abilities, `hot`)
+					table.insert(healed, T.v3t(f.root.Position))
+					-- (clean of whatever burns or slows them, the first time)
+					if not washed[f.key or f.root] then
+						washed[f.key or f.root] = true
+						if f.p then
+							H.steady(f.p)
+						else
+							M.cover(f, 0.8, 2)
+						end
+					end
+				end
+				local burnt = {}
+				for _, m in H.monstersIn(at, ab.radius) do
+					local mp = H.monsterPos(m)
+					c.hit(m, 1 / ticks, at, true)
+					if mp then
+						if level(mp, at) < inner then
+							clear(m, at, math.min(inner, level(mp, at) + 2))
+						else
+							H.push(m, at, { knock = 26 })
+						end
+					end
+					table.insert(burnt, m)
+				end
+				if #healed + #burnt > 0 then
+					c.say("shine", { at = at, targets = T.spotsOf(burnt), healed = healed, radius = ab.radius })
+				end
+				return true
+			end, function()
+				c.say("gone", { at = at })
+			end)
+			return
+		end
+		if form == "arrows" then
+			-- a storm of arrows that walks with you
+			local ticks, k = math.max(1, math.floor(ab.duration / ab.tick)), 0
+			c.say("storm", { at = c.root.Position, radius = ab.radius, left = ab.duration + 0.2 })
+			c.run(ab.duration + 0.05, ab.tick, function()
+				k += 1
+				local me = c.root.Position
+				local list = H.monstersIn(me, ab.radius)
+				local hard = k % 4 == 0 -- (every two seconds all of them at once)
+				local got = {}
+				for i, m in list do
+					clear(m, me, 4.5)
+					if i <= 24 then
+						c.hit(m, (if hard then 1.9 else 0.7) / ticks, me, not hard)
+						H.slow(m, 0.75, 0.6)
+						table.insert(got, m)
+					end
+				end
+				if hard then
+					throwUp(got, me)
+					c.say("volley", { at = me, radius = ab.radius, targets = T.spotsOf(got), k = k / 4 })
+				else
+					c.say("rain", { at = me, radius = ab.radius, targets = T.spotsOf(got) })
+				end
+				return true
+			end, function()
+				c.say("gone", { at = c.root.Position })
+			end)
+			return
+		end
+		-- fire all round you, wider and wider, until you blow it out
+		local t0, over, k = os.clock(), false, 0
+		local full = 3
+		local function wide(): (number, number)
+			local u = math.clamp((os.clock() - t0) / full, 0, 1)
+			return ab.radius * (0.4 + 0.6 * u), u
+		end
+		c.say("ring", { at = c.root.Position, radius = ab.radius, left = ab.duration + 0.2, time = full })
+		c.all(H.monstersIn(c.root.Position, ab.radius * 0.4), 0.15, c.root.Position)
+		local function blast(pressed: boolean)
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local me = c.root.Position
+			local r, u = wide()
+			r = math.max(r + 4, ab.radius * 0.7)
+			local list = H.monstersIn(me, r)
+			c.all(list, if pressed then 0.3 + 0.45 * u else 0.5, me)
+			for _, m in list do
+				H.push(m, me, { knock = 55 })
+			end
+			c.say("blast", { at = me, radius = r, k = if pressed then u else 0.6 })
+		end
+		c.run(ab.duration, 0.25, function()
+			if over then
+				return false
+			end
+			k += 1
+			local me = c.root.Position
+			local r = wide()
+			for _, m in H.monstersIn(me, r) do
+				clear(m, me, 5)
+				if k % 2 == 0 then
+					c.hit(m, 0.05, me, true)
+				end
+			end
+			return true
+		end, function(ok: boolean)
+			if ok then
+				blast(false)
+			end
+		end)
+		c.again(ab.duration - 0.05, "BLOW IT OUT", function()
+			blast(true)
+		end)
 	end
 end

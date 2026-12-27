@@ -73,7 +73,7 @@ PLAYS.harvest = {
 	},
 }
 
-return {
+local PACK = {
 	plays = PLAYS,
 	short = {
 		["poise.wrap"] = "Stand still: each turn mends more. Walk and it tears.",
@@ -97,3 +97,21 @@ return {
 		radiant_burst = "harvest burst",
 	} :: { [string]: string },
 }
+-- (the rest of what mends, sings, calls and guards, a file for every few plays)
+for _, name in { "PlaysBloom", "PlaysSongs" } do
+	local more = require(script.Parent:WaitForChild(name)) :: any
+	for _, part in { "plays", "short", "carry", "moves" } do
+		for key, v in more[part] or {} do
+			assert((PACK :: any)[part][key] == nil, name .. ": " .. part .. " " .. key .. " is there already")
+			;(PACK :: any)[part][key] = v
+		end
+	end
+	-- (one more way to play what another file has: "pace.round")
+	for key, form in more.forms or {} do
+		local play, name_ = string.match(key, "^([%w_]+)%.([%w_]+)$")
+		assert(play and PACK.plays[play] and PACK.plays[play].forms[name_] == nil, name .. ": " .. key)
+		PACK.plays[play].forms[name_] = form
+	end
+end
+
+return PACK

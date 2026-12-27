@@ -335,7 +335,13 @@ function Dump.frame(env: any): any
 		end
 	end
 	local sun = L:GetSunDirection()
-	out.mood = { clock = L.ClockTime, brightness = L.Brightness, ambient = { L.Ambient.R, L.Ambient.G, L.Ambient.B }, outdoor = { L.OutdoorAmbient.R, L.OutdoorAmbient.G, L.OutdoorAmbient.B }, exposure = L.ExposureCompensation, air = air, grade = grade, sun = { sun.X, sun.Y, sun.Z } }
+	-- (the sky's own clouds: client/WorldLight writes them; tools/front/film.py draws a closed sky from them)
+	local clouds = nil
+	pcall(function()
+		local c = env.workspace:FindFirstChildOfClass("Terrain"):FindFirstChildOfClass("Clouds")
+		clouds = c and { cover = c.Cover, color = { c.Color.R, c.Color.G, c.Color.B } } or nil
+	end)
+	out.mood = { clouds = clouds, clock = L.ClockTime, brightness = L.Brightness, ambient = { L.Ambient.R, L.Ambient.G, L.Ambient.B }, outdoor = { L.OutdoorAmbient.R, L.OutdoorAmbient.G, L.OutdoorAmbient.B }, exposure = L.ExposureCompensation, air = air, grade = grade, sun = { sun.X, sun.Y, sun.Z } }
 	return out
 end
 

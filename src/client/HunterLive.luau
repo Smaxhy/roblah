@@ -162,6 +162,7 @@ function HunterLive.start(opts: any?)
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
 	-- (the forges of the streets and of your home: their look is drawn here, near and far)
 	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
+	task.defer(function() require(script.Parent:WaitForChild("WeaponRacks")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
 	-- (a guild's logo and name over its members' heads)
 	task.defer(function() require(script.Parent:WaitForChild("GuildTags")).start() end)
@@ -2505,6 +2506,15 @@ function HunterLive.start(opts: any?)
 			hud:say(d)
 		end
 	end
+	-- an island's story: the sea round the relief boat, a ring thrown, black for the step ashore
+	function COMBAT_FX.isle(d: any)
+		local ok, Ride = pcall(function()
+			return require(script.Parent:FindFirstChild("SaltwindRide") :: any)
+		end)
+		if ok then
+			Ride.fx(d)
+		end
+	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
 		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.
@@ -2661,6 +2671,12 @@ function HunterLive.start(opts: any?)
             CombatFx.shockRing(v3(d.at),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
         end
     end
+	-- the moments with a sound of their own (client/HitSfx)
+	local function hitMoment(name: string, at: Vector3, own: boolean)
+		pcall(function()
+			(require(script.Parent.HitSfx) :: any).moment(name, at, own)
+		end)
+	end
 	-- how hard a blow landed: on a monster { at, amount, kind = "monster", crit }, on a player
 	-- { at, amount, kind = "player", player, saved }
 	function COMBAT_FX.dmg(d: any)
@@ -2681,13 +2697,13 @@ function HunterLive.start(opts: any?)
 			end
 		end
 		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind, status = d.status, element = d.element, mine = if d.by then d.by == player.UserId else nil })
+		-- (it slept, or had its nose in its food: server/HunterLive/PackMind. Once for a whole sweep of yours)
+		if d.caught and d.by == player.UserId and os.clock() - (HunterLive.surprised or -9) > 0.4 then
+			HunterLive.surprised = os.clock()
+			CombatWorld.word(v3(d.at) + Vector3.new(0, 1.2, 0), "SURPRISE x2", K.gold)
+			hitMoment("perfect", v3(d.at), true)
+		end
 		abilitySfx("dmg", d) -- (sfx) a move's blow on one more foe
-	end
-	-- the moments with a sound of their own (client/HitSfx)
-	local function hitMoment(name: string, at: Vector3, own: boolean)
-		pcall(function()
-			(require(script.Parent.HitSfx) :: any).moment(name, at, own)
-		end)
 	end
 	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
 	function COMBAT_FX.swing(d: any)
@@ -3432,6 +3448,9 @@ function HunterLive.start(opts: any?)
 			local bossName = m:GetAttribute("BossName")
 			local eliteName = m:GetAttribute("EliteName")
 			local name = if isBoss and type(bossName) == "string" then bossName elseif type(eliteName) == "string" then eliteName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
+			if m:GetAttribute("PackLead") and not isBoss then
+				name = "Leader: " .. name -- (the one with the crown: client/PackMoves)
+			end
 			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
 		else
 			hud:setTarget(nil)

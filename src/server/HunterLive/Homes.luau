@@ -172,7 +172,7 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 				HomeThings.ride(q, o.ride)
 			end
 		else
-			local host = HomeThings.put(t.kind, q, P, { k = t.k, h = t.h, low = t.low, crest = o.crest, logo = o.logo })
+			local host = HomeThings.put(t.kind, q, P, { k = t.k, h = t.h, low = t.low, crest = o.crest, logo = o.logo, arms = o.arms, grade = 1 + k })
 			if t.kind == "tapestry" and o.logo then
 				-- (a guild leader's or a member's house: their guild's logo on its banners)
 				for _, d: any in m:GetChildren() do
@@ -188,7 +188,7 @@ function Homes.build(parent: Instance, tier: number, at: Vector3, rooms: number?
 				prompt(host, pr[1], pr[2], pr[3])
 			end
 			if t.kind == "gearrack" then
-				got.rack = cf.Position - at
+				got.rack, got.rackPart = cf.Position - at, host
 			elseif t.kind == "bed" and not got.bed then
 				got.bed = cf.Position - at
 			elseif t.kind == "daybook" then

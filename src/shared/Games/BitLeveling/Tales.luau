@@ -53,6 +53,7 @@ Tales.LIST = {
 	{ id = "lights", first = "tl_lights_1", slots = { "child", "child2" } },
 	{ id = "soup", first = "tl_soup_1", slots = { "child", "child2" } },
 	{ id = "dog", first = "tl_dog_1", slots = { "child", "child2" } },
+	{ id = "bus", first = "tl_bus_1", slots = { "child", "child2" } },
 	{ id = "exam", first = "tl_exam_1", slots = { "school", "school2" } },
 	{ id = "drill", first = "tl_drill_1", slots = { "school", "school2" } },
 	{ id = "sign", first = "tl_sign_1", slots = { "school", "school2" } },

@@ -38,6 +38,7 @@ local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 local PlaceLook = require(Hunter:WaitForChild("PlaceLook")) :: any
 local PlaceInside = require(Hunter:WaitForChild("PlaceInside")) :: any
 local HomeLook = require(Hunter:WaitForChild("HomeLook")) :: any
+local WeaponStand = require(Hunter:WaitForChild("WeaponStand")) :: any
 
 local PlaceRooms = {}
 
@@ -241,49 +242,18 @@ function PlaceRooms.install(L: any): any
 		end
 		return if ok then rig else nil
 	end
-	-- the real weapon, as parts, upright on the rack
-	local function onRack(gear: string): any
-		return function(model: Model, cf: CFrame)
-			local Weapons = require(Hunter:WaitForChild("Weapons")) :: any
-			local WeaponModels = require(Hunter:WaitForChild("WeaponModels")) :: any
-			local base, stars, shiny = Weapons.parse(gear)
-			if not base then
-				return
-			end
-			local arms = Instance.new("Model")
-			for _, side in { "Right", "Left" } do
-				local a = Instance.new("Part")
-				a.Name, a.Anchored, a.Size = side .. " Arm", true, V(1, 2, 1)
-				a.CFrame = CFrame.new(if side == "Right" then 1.5 else -1.5, 0, 0)
-				a.Parent = arms
-			end
-			local pieces = WeaponModels.attach(arms, base, stars, shiny)
-			local lo, hi = V(math.huge, math.huge, math.huge), V(-math.huge, -math.huge, -math.huge)
-			for _, p in pieces do
-				local at = p.CFrame.Position
-				local r = p.Size.Magnitude / 4
-				lo, hi = lo:Min(at - V(r, r, r)), hi:Max(at + V(r, r, r))
-			end
-			local size, mid = hi - lo, (hi + lo) / 2
-			-- (its longest way up)
-			local turn = CFrame.new()
-			if size.Z >= size.X and size.Z >= size.Y then
-				turn = CFrame.Angles(math.pi / 2, 0, 0)
-			elseif size.X >= size.Y then
-				turn = CFrame.Angles(0, 0, math.pi / 2)
-			end
-			for _, p in pieces do
-				for _, d in p:GetDescendants() do
-					if d:IsA("WeldConstraint") or d:IsA("Trail") then
-						d:Destroy()
-					end
-				end
-				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
-				p.CFrame = cf * turn * (CFrame.new(-mid) * p.CFrame)
-				p.Parent = model
-			end
-			arms:Destroy()
+	-- your own best weapons, for the rack at home
+	local function armsOf(life: any): { string }
+		local ids = {}
+		if life.gear and type(life.gear.weapon) == "string" then
+			table.insert(ids, life.gear.weapon)
 		end
+		for _, id in life.stash or {} do
+			if type(id) == "string" and string.sub(id, 1, 2) == "w_" then
+				table.insert(ids, id)
+			end
+		end
+		return WeaponStand.best(ids, 6)
 	end
 	local function monsterName(kind: string): string
 		local ok, name = pcall(function()
@@ -396,6 +366,15 @@ function PlaceRooms.install(L: any): any
 			return
 		end
 		local decor = Property.showing(life, room.id)
+		-- (the rack: what you own now, the best of it first)
+		if room.plan.rackPart then
+			local arms = armsOf(life)
+			local mark = table.concat(arms, "|")
+			if room.arms ~= mark then
+				room.arms = mark
+				WeaponStand.change(room.plan.rackPart, arms)
+			end
+		end
 		local loops = S.sim and S.sim.pack.lifeLoops
 		local kin = if room.id == "home" then Property.atHome(life, #room.plan.family, loops) else {}
 		local owes = room.id == "home" and type(life.loops) == "table" and (tonumber(life.loops.debt) or 0) > 0
@@ -483,7 +462,6 @@ function PlaceRooms.install(L: any): any
 				local head = string.sub(item, 1, 2)
 				PlaceInside.standing(live, cf, item, {
 					name = if head == "t_" then monsterName(string.sub(item, 3)) else nil,
-					weapon = if head == "w_" then onRack(item) else nil,
 				})
 			end
 		end
@@ -580,6 +558,7 @@ function PlaceRooms.install(L: any): any
 			local model, plan = Homes.build(folder, tier, at, h.rooms, {
 				ride = life.gear and life.gear.ride, crest = crestOf(owner), owner = nameOf(owner),
 				finish = Property.finishOf(life), look = Property.lookOf(life), logo = owner:GetAttribute("GuildLogo"),
+				arms = armsOf(life),
 			})
 			room.model, room.plan, room.rooms, room.made = model, plan, h.rooms, madeOf(owner, life)
 			for k, host in plan.steps do
