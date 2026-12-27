@@ -2058,3 +2058,18 @@ the orb on its steps, a ring over it, pillars that take a light each rank, the e
   built (3D effects off, no look known), or anything in it fails, the older flat scene plays instead.
 - Checks: `tests/rank_scene_check pc 1/2`, `pc 2/2`, `phone`. Pictures: `lune run tools/front/rank.luau OUT
   aw_rankday_S "0.8,3,8,11.6" pc`, then `node tools/gui_render/shoot.js --dump OUT --png OUT/png`.
+
+## 28. Stories you play
+
+A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`; drawn by
+`client/UI/PlayedCard`, `PlayedLook`, `PlayedHands`), and a card that matters is lit
+(`client/UI/SpecialCard`, `Games/BitLeveling/Matters.luau`). How to write one: docs/CONTENT_GUIDE.md.
+
+- Twenty tales use them: `Games/BitLeveling/Events/Tale_*.luau`. `Tales.luau` deals seventeen of them over a
+  life and keeps moments apart; three start with somebody in the walked city (`StreetTales.luau`,
+  `server/HunterLive/LifePeople`, `client/StreetMark`).
+- The server says how it went: the screen sends which one was pressed, or for the hands the presses
+  themselves, which are played over again.
+- `play.soft` (an old card that is only sometimes played) works, and no card has it yet.
+- Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
+  `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.

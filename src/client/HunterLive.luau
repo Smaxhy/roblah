@@ -3536,6 +3536,10 @@ function HunterLive.start(opts: any?)
 			end)
 		end
 		table.clear(keptOrder)
+		local cards = HunterLive.cardOrder and playerGui:FindFirstChild("LifeSimModal")
+		if cards then
+			cards.DisplayOrder, HunterLive.cardOrder = HunterLive.cardOrder, nil
+		end
 	end
 	-- A STORY THAT STARTED IN THE STREET (server/HunterLive/LifePeople): its card comes up over the walk
 	-- (client/App), on the layer cards have at home, lit again for as long as it's there; and what came of
@@ -3546,11 +3550,10 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		if on then
-			keptOrder[g] = keptOrder[g] or g.DisplayOrder
+			HunterLive.cardOrder = HunterLive.cardOrder or g.DisplayOrder
 			g.DisplayOrder = 43
 		end
-		g.Enabled = on
-		Layers.refresh()
+		g.Enabled = on -- (UI/Layers counts what's on a layer that's lit: the card has the screen, then the city again)
 	end
 	function HunterLive.told(title: string, text: string)
 		(require(script.Parent.UI:WaitForChild("TalkBox")) :: any).tell(gui, title, text)

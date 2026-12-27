@@ -1221,6 +1221,11 @@ do
 			local up, order = lifeCard.Enabled, lifeCard.DisplayOrder
 			HL.cardLayer(false)
 			check(not before and up and order > 41 and order < lifeParty.DisplayOrder and not lifeCard.Enabled, "a card from the street comes up over the walk HUD, under the stations and the alerts, and goes with the answer", tostring(before) .. " " .. tostring(up) .. " " .. tostring(order) .. " " .. tostring(lifeCard.Enabled))
+			local TalkBox = Loader.require(client.UI.TalkBox)
+			HL.told("Open Since Tuesday", "'There you are,' said somebody.")
+			local words = playerGui:FindFirstChild("Words", true)
+			check(TalkBox.isOpen() and words ~= nil and string.find(words.Text, "There you are", 1, true) ~= nil, "and what came of it is said in the city's own window", words and words.Text)
+			TalkBox.close()
 		end
 		-- low Health says plainly that you can die out here; a fall shows YOU DIED over the city
 		do

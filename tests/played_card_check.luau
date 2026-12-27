@@ -443,9 +443,11 @@ local function play()
 	h.pushLife()
 	h.wait(3)
 	check(not card() and #h.street.layer == lit, "street: an everyday card waits till you're home")
+	-- (home: the city gives the life its screens back, HunterLive.showLife)
 	h.require(h.clientRoot.HunterLive).walking = false
-	h.actions.showDecision(true)
-	h.wait(1.2)
+	h.realPlayerGui:FindFirstChild("LifeSimModal").Enabled = true
+	h.pushLife()
+	h.wait(1.6)
 	check(card() ~= nil, "street: and there it is")
 	States.streetOff(h)
 

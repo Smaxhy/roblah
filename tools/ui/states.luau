@@ -1816,6 +1816,7 @@ local STATES = {
 		run = function(h)
 			States.play(h, "tl_exam_2", 16, { "It's mine, sir." })
 			h.wait(1.6)
+			h.quiet(20)
 		end,
 	},
 	{
@@ -1859,6 +1860,7 @@ local STATES = {
 			States.spot(h, "The drawer")
 			States.spot(h, "The wall")
 			h.wait(1.6)
+			h.quiet(20)
 		end,
 	},
 	{
@@ -1893,6 +1895,7 @@ local STATES = {
 		after = States.playOff,
 		run = function(h)
 			States.play(h, "tl_drill_2", 16)
+			h.quiet(20)
 		end,
 	},
 	{
@@ -1959,6 +1962,7 @@ local STATES = {
 		after = States.playOff,
 		run = function(h)
 			States.play(h, "tl_drill_1", 16)
+			h.quiet(20)
 		end,
 	},
 	{
