@@ -77,7 +77,11 @@ local function play(pref, onFrame, limit, opts)
 		local gui = env.playerGui:FindFirstChild("OpeningCutsceneGui")
 		local cap = gui and gui:FindFirstChild("Caption")
 		if cap and cap.Text ~= "" then
-			r.words[cap.Text] = true
+			if began then
+				r.words[cap.Text] = true
+			else
+				r.waiting = cap.Text -- (said over the dark while it's set up: not one of the film's lines)
+			end
 		end
 		local w = gui and gui:FindFirstChild("Word", true)
 		if w then
@@ -126,6 +130,7 @@ for _, pref in { "full", "short" } do
 	local plan = Opening.plan(pref)
 	local touching, inside, close = {}, {}, {}
 	local frames, solid = 0, {}
+	local eyeWas = Vector3.zero
 	local r = play(pref, function(t)
 		frames += 1
 		local up = {}
@@ -153,8 +158,8 @@ for _, pref in { "full", "short" } do
 				close[a.model.Name] = string.format("%.1f s", t)
 			end
 		end
-		-- (what stands near the lens: looked for twice a second, measured every frame)
-		if frames % 10 == 1 then
+		-- (what stands near the lens: looked for twice a second and at every cut, measured every frame)
+		if frames % 10 == 1 or (eye - eyeWas).Magnitude > 6 then
 			solid = {}
 			local root = env.workspace:FindFirstChild("OpeningCutscene")
 			local set = root and root:FindFirstChild("OpeningSet")
@@ -164,10 +169,13 @@ for _, pref in { "full", "short" } do
 				end
 			end
 		end
+		eyeWas = eye
 		for _, p in solid do
-			local l = p.CFrame:PointToObjectSpace(eye)
-			local s = p.Size / 2
-			if math.abs(l.X) < s.X + 0.15 and math.abs(l.Y) < s.Y + 0.15 and math.abs(l.Z) < s.Z + 0.15 then
+			-- (the night is taken away as the morning comes)
+			local there, l, s = pcall(function()
+				return p.CFrame:PointToObjectSpace(eye), p.Size / 2
+			end)
+			if there and math.abs(l.X) < s.X + 0.15 and math.abs(l.Y) < s.Y + 0.15 and math.abs(l.Z) < s.Z + 0.15 then
 				inside[p.Name] = string.format("%.1f s", t)
 			end
 		end
@@ -318,7 +326,13 @@ do
 		for _, a in prep.all do
 			if not a.hidden and a.model.Parent then -- (the beast, once it's shattered, is gone)
 				seen += 1
-				local d, t = Ready.count(a.model)
+				-- (clothes and a body are a person's; a monster has its model, or it isn't whole)
+				local d, t = 1, 1
+				if a.person then
+					d, t = Ready.count(a.model)
+				elseif not a:whole() then
+					d = 0
+				end
 				if d < t then
 					unready += 1
 				end

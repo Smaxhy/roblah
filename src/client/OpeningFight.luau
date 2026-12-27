@@ -766,7 +766,7 @@ function Fight.add(Film: any, K: any)
 				local at = Fight.eye(X, 1)
 				X.fx:flash(at, rgb(255, 214, 130), 12, 0.24)
 				X.fx:sparks(at, rgb(255, 180, 80), 22, 34, 0.5, V(-0.7, 0.1, 0.6))
-				X:stones(X.set.base:PointToObjectSpace(at), 6, 14, V(-0.7, 0.3, 0.6))
+				X:stones(X.set.base:PointToObjectSpace(at), 7, 14, V(-0.4, 0.8, -0.2), 0.42)
 				X.snd(function(W)
 					return W.play("arrow.hit", at, { volume = 1.4, pitch = 0.8 })
 				end)
@@ -826,8 +826,8 @@ function Fight.add(Film: any, K: any)
 			{ 0, V(-51.6, 36.6, -9.4), V(-34, 42.4, -8), 70, 6 },
 			{ 0.36, V(-51.2, 36.5, -9), V(-34, 38.4, -7), 64, 3 },
 			{ 0.62, V(-51.6, 36.6, -7), V(-32, 40, -10), 62, 0 },
-			{ 1.3, V(-48.8, 35, 0.8), V(-24, 52, -36), 60, -2 },
-			{ 2.1, V(-48.4, 34.8, 2.2), V(-26, 52, -36), 56, -1 },
+			{ 1.3, V(-48.8, 35.8, 0.8), V(-24, 52, -36), 60, -2 },
+			{ 2.1, V(-48.4, 35.8, 2.2), V(-26, 52, -36), 56, -1 },
 		}),
 		each = function(X, s, _dt)
 			local g = X.p.giant

@@ -463,12 +463,14 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			pcall(prep.destroy) -- (its set gives the sky and the light back)
 		end
 		if was then
+			-- (each by itself: whoever it looked at may be gone, and the rest comes back all the same)
+			for k, v in { CameraType = was.type, FieldOfView = was.fov, CFrame = was.cf } do
+				pcall(function()
+					(camera :: any)[k] = v
+				end)
+			end
 			pcall(function()
-				camera.CameraType, camera.CameraSubject = was.type, was.subject
-				camera.FieldOfView = was.fov
-			end)
-			pcall(function()
-				camera.CFrame = was.cf
+				camera.CameraSubject = was.subject
 			end)
 		end
 		if Skyline and Skyline.film then
@@ -483,7 +485,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		if mine then
 			prep = OpeningCutscene.prepare(pref, o.you)
 		end
-		local by0, told = os.clock() + (if mine then 14 else 1.5), os.clock() + 0.8
+		local by0, told = os.clock() + (if mine then 12 else 1.5), os.clock() + 0.8
 		while live and not skipped and not prep.whole(pref) and not prep.broken and os.clock() < by0 do
 			if cancelled and cancelled() then
 				skipped = true

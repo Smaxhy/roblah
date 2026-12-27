@@ -158,7 +158,7 @@ function Morning.add(Film: any, K: any)
 
 	-- 6 THE PROMISE: the rain is stopping. He goes down on one knee, a hand on its head, and says it;
 	-- and when he has gone, there is the child's face, and what has changed in it
-	local KNEEL = { root = { 13, -24, 0 }, neck = { 6, 20, 0 }, ra = { 40, 10, 0 }, la = { 34, 16, 0 }, legs = { -64, 8, 84, 10 } }
+	local KNEEL = { root = { 13, -24, 0 }, neck = { 6, 20, 0 }, ra = { 40, 10, 0 }, la = { -30, 18, 0 }, legs = { -64, 8, 84, 10 } }
 	SHOTS.promise = {
 		d = 4.4,
 		near = "the Tank, going out past us",
@@ -197,7 +197,7 @@ function Morning.add(Film: any, K: any)
 			-- (his hands are free)
 			t.stowed = true
 			t.a:sheathe(true)
-			t:cut({ at = F(-119.9, D, -2.5) * ry(92), pose = { root = { 2, 0, 0 }, ra = { 14, 10, 0 }, la = { 18, 10, 0 }, legs = { -10, 8, 12, 8 } }, alive = 0.9, lift = 0.8 })
+			t:cut({ at = F(-121.3, D, -1.2) * ry(94), pose = { root = { 2, 0, 0 }, ra = { 14, 10, 0 }, la = { 18, 10, 0 }, legs = { -10, 8, 12, 8 } }, alive = 0.9, lift = 0.8 })
 			t:key(-0.24, 0.46, KNEEL, "over")
 			t:reach("R", 0.46, 0.8, crown, 1.84, 2.1)
 			t:look(-1, 0, function(): Vector3
@@ -221,15 +221,15 @@ function Morning.add(Film: any, K: any)
 					end else X.w(0, 70, -60))
 				end
 			end
-			X.key.set(X.w(-117.4, 51, 4.4), 1.5, WARM, 16)
+			X.key.set(X.w(-120.6, 51, 5), 1.7, WARM, 16)
 			X.rim.set(X.w(-125.6, 50.2, 0.4), 1.5, BLUE, 9)
 		end,
 		cam = rail({
 			-- (from the side: his hand comes down on its head. Then round to its face as he goes)
-			{ 0, V(-116.4, 48.8, 6.6), V(-120.9, 46.9, -2.2), 44, 0 },
-			{ 1.1, V(-117.2, 48.2, 5.7), V(-121.3, 46.8, -2.1), 39, 0 },
-			{ 2.1, V(-118, 47.8, 4.6), V(-121.8, 46.8, -2), 39, 0 },
-			{ 2.75, V(-119.3, 47.3, 0.9), V(-122.6, 46.75, -1.9), 40, 0 },
+			{ 0, V(-119.6, 48.4, 7.6), V(-121.1, 47, -2.2), 44, 0 },
+			{ 1.1, V(-120.2, 47.9, 6.5), V(-121.5, 46.9, -2.1), 40, 0 },
+			{ 2.1, V(-120.4, 47.6, 5.2), V(-121.9, 46.85, -2), 40, 0 },
+			{ 2.75, V(-119.6, 47.3, 1), V(-122.6, 46.75, -1.9), 40, 0 },
 			{ 3.24, (face(0.62)), (select(2, face(0.62))), 40, 0 },
 			{ 4.4, (face(0.62, 0.95)), (select(2, face(0.62))), 40, 0 },
 		}),
@@ -244,7 +244,7 @@ function Morning.add(Film: any, K: any)
 			end
 			X.gust = V(5, 0, -3)
 			local near = ease("io", (s - 2.6) / 0.8)
-			X.key.set(X.w(-117.4, 51, 4.4):Lerp(X.w(-119, 48.4, 0.4), near), mix(1.5, 1.1, near), WARM, 16)
+			X.key.set(X.w(-120.6, 51, 5):Lerp(X.w(-119, 48.4, 0.4), near), mix(1.5, 1.1, near), WARM, 16)
 		end,
 		cues = {
 			{ 0, function(X)

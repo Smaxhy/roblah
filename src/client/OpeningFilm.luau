@@ -128,7 +128,8 @@ local WARM, FIRE = rgb(255, 196, 128), rgb(255, 122, 38)
 -- ── the lens on its rail ────────────────────────────────────────────────────
 -- marks: { t, eye, to, fov, lean? }; go = already moving at the cut, on = still moving at the end;
 -- leaf = the eye is given in the hanging road's own space (along it from the hinge, up from it), and
--- goes where the road goes
+-- goes where the road goes; low = how close it may come to the road (it sinks as it lands, and stops
+-- there, softly)
 local function rail(marks: { any }, o: any?): (any, number) -> (Vector3, Vector3, number, number)
 	local q = o or {}
 	local n = #marks
@@ -155,6 +156,13 @@ local function rail(marks: { any }, o: any?): (any, number) -> (Vector3, Vector3
 		local eye = at(2)
 		if q.leaf then
 			eye = (X.set:hang(X.set.angle) * F(eye)).Position
+		end
+		if q.low then
+			local soft = 0.7
+			local over = eye.Y - (X.set:deckAt(eye.X, eye.Z).Position.Y + q.low)
+			if over < soft then
+				eye += V(0, (if over > -soft then (over + soft) ^ 2 / (4 * soft) else 0) - over, 0)
+			end
 		end
 		return eye, at(3), at(4), at(5)
 	end
@@ -519,11 +527,11 @@ local HELD = function(at: number): (CFrame, (number) -> number)
 end
 -- who; z: where on the rail; when each is off, and down; where (x, at = z, up = over the road)
 local JUMPS = {
-	{ id = "lyra", z = -8.3, off = 0.7, down = 2.98, x = -56.6, at = -13, up = 0.55, yaw = FACE - 40, dive = 14, roll = 0, family = "focus", rise = 3.5,
+	{ id = "lyra", z = -8.8, off = 0.7, down = 2.98, x = -56.6, at = -13, up = 0.55, yaw = FACE - 40, dive = 14, roll = 0, family = "focus", rise = 3.5,
 		wait = { root = { 4, -10, 4 }, neck = { 12, -14, 0 }, ra = { 44, 6, 0 }, la = { 20, 26, 0 }, legs = { 8, 6, -10, 7 } },
 		fall = { root = { -8, 0, 0 }, neck = { 14, 0, 0 }, ra = { 96, 30, 0 }, la = { 60, 60, 0 }, rl = { 20, 5 }, ll = { -26, 7 } },
 		land = { root = { 26, 0, 0 }, neck = { 0, 0, 0 }, ra = { 70, 20, 0 }, la = { 20, 34, 0 }, legs = { 54, 8, -50, 9 } } },
-	{ id = "sable", z = -5, off = 0.52, down = 2.58, x = -55.4, at = -6.4, up = 0, yaw = FACE, dive = 74, roll = 0, family = "twohand", rise = 3.35,
+	{ id = "sable", z = -4.8, off = 0.52, down = 2.58, x = -55.4, at = -6.4, up = 0, yaw = FACE, dive = 74, roll = 0, family = "twohand", rise = 3.35,
 		wait = { root = { 10, 12, 0 }, neck = { 12, -12, 0 }, ra = { 26, 22, 0 }, la = { 14, 30, 0 }, legs = { -14, 9, 18, 10 } },
 		fall = { root = { 0, 0, 0 }, neck = { -26, 0, 0 }, ra = { -34, 24, 0 }, la = { -30, 26, 0 }, rl = { -10, 5 }, ll = { -22, 6 } },
 		land = { root = { 30, -26, 0 }, neck = { 0, 22, 0 }, ra = { 20, 40, 0 }, la = { 62, 10, 0 }, legs = { 64, 12, -54, 12 } } },
@@ -635,7 +643,7 @@ SHOTS.drop = {
 		{ 2.36, V(-53, 79, 16), V(-51.4, 36, -4.5), 62, -3 },
 		{ 2.98, V(-63.6, 42.6, 6), V(-42, 43, -7), 60, 1 },
 		{ 4.4, V(-62.8, 41.8, 5.2), V(-37, 45.4, -10.6), 56, 2 },
-	}),
+	}, { low = 1 }),
 	each = function(X, s, dt)
 		X.set.heli:place(heliAt(s), dt)
 		X:chop(dt, if s < 1.2 then 0.5 else 0)
@@ -1094,7 +1102,8 @@ function Film:jolt(k: number, die: number?)
 	end
 end
 -- stones thrown from a place in the set, falling as stones do
-function Film:stones(at: Vector3, n: number, speed: number, dir: Vector3)
+-- (size: chips of what's hit, not lumps of the road, where the lens is right there)
+function Film:stones(at: Vector3, n: number, speed: number, dir: Vector3, size: number?)
 	local r = self.rng
 	for _ = 1, if self.lite then math.ceil(n * 0.5) else n do
 		self.airAt = self.airAt % #self.air + 1
@@ -1105,7 +1114,7 @@ function Film:stones(at: Vector3, n: number, speed: number, dir: Vector3)
 		e.v = d * speed * r:NextNumber(0.5, 1.2)
 		e.spin = V(r:NextNumber(-7, 7), r:NextNumber(-7, 7), r:NextNumber(-7, 7))
 		local s = r:NextNumber(0.6, 1.3) * clamp(speed / 14, 0.6, 1.5)
-		e.p.Size = e.size * s
+		e.p.Size = e.size * s * (size or 1)
 	end
 end
 function Film:dust(at: Vector3, size: number)
