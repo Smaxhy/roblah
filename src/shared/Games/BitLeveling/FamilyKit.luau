@@ -18,6 +18,8 @@
 			          flags, notFlags, sent = n (years you sent money), w = weight (3 is ordinary),
 			          want = function(life, rel, api) }
 			          special = "family" | "loss" | "turn"  (docs/CONTENT_GUIDE "A card that matters")
+			          play = { ... }          a card you play (Engine/Scenes): who = { fam = true } is
+			                                  the person it's about
 			choices = { { label, log, { effects }, requires?, hint? }, ... }
 	WORDS IN THE TEXT: {fy} what you call them (Mum, Dad, Gran, else their name), {fyName} their first
 	name, {fyHabit} what they always do ("waters the plastic plant"), {fyJob}, {fy2} somebody else at
@@ -98,7 +100,7 @@ function K.card(id: string, who: any, art: string?, title: string, text: string,
 		end
 		table.insert(list, out)
 	end
-	return { id = id, title = title, text = text, weight = 0, once = true, art = art, tags = { "people" }, special = who.special, choices = list }
+	return { id = id, title = title, text = text, weight = 0, once = true, art = art, tags = { "people" }, special = who.special, play = who.play, choices = list }
 end
 
 return K

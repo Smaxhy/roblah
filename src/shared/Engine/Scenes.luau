@@ -23,6 +23,7 @@
 		        after somebody else, `missed` when you never get there
 
 	WHO     { role = "pal" | "rival" | "mentor" | "kin" } (this life's own people), { rel = "mother" },
+	        { fam = true } on a family card (Family.luau: whoever it's about),
 	        { name = "Mrs. Oh", age = 71, look = {} } or { cast = "id" }. {who} in the words is their name.
 
 	WHAT THE SCREEN SENDS is only ever "I pressed that one", as the choice's number:
@@ -115,12 +116,14 @@ function Scenes.who(sim: any, life: any, who: any): any
 		end
 	elseif who.rel then
 		rel = sim:firstRelation(life, who.rel)
+	elseif who.fam and sim.pack.family then
+		rel = sim.pack.family.about(life) -- (whoever this family card is about, by what you call them)
 	end
 	if rel then
 		-- (sceneView knows how somebody you know is drawn)
 		local seen = sim:sceneView(life, { id = "play", title = "", scene = { other = { relId = rel.id } } })
 		local other = seen and seen.other or {}
-		return { name = rel.first, appearance = other.appearance, rel = rel }
+		return { name = if who.fam then sim.pack.family.call(life, rel) else rel.first, title = if who.title then sim:render(life, who.title) else nil, appearance = other.appearance, rel = rel }
 	elseif who.cast then
 		local sp = sim:speaker(life, who.cast)
 		return { name = sp.name, title = sp.title, appearance = if sp.look then { look = sp.look, age = who.age or 34, form = "human" } else nil, creature = sp.creature }
@@ -536,7 +539,7 @@ function Scenes.check(where: string, e: any, it: any)
 			it.err(w, "who.role is pal, rival, mentor or kin")
 		elseif who.rel and not it.pack.relationKinds[who.rel] then
 			it.err(w, "who.rel '" .. tostring(who.rel) .. "' isn't a relation kind")
-		elseif not (who.role or who.rel or who.name or who.cast) then
+		elseif not (who.role or who.rel or who.name or who.cast or who.fam) then
 			it.err(w, "who has no name")
 		end
 	end
