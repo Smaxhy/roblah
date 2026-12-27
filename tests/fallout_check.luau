@@ -674,10 +674,15 @@ do
 	check(F.ending(new) == nil, "and the end of a life says nothing about Gates nobody was asked about")
 	-- a break you let go: the page, the prices and the last line all know it
 	local l = grown(303, 30)
+	-- (a life that has lived a year: its page comes with home, work, money and body)
+	pack.lifeLoops.year(sim, l, nil)
+	l.queue, l.pending, l.scheduled = {}, nil, {}
 	local price0, why0 = pack.ways.off(l, "gear")
 	local shown0 = sim:view(l).loops
 	gate(l, "hw_raid_B", { outcome = "break_spread", casualties = 40 })
 	press(l, "Leave")
+	-- (from a quiet street: how hard a break shakes it is the Gate's own dice)
+	F.state(l).streets[l.district] = nil
 	F.shake(sim, l, l.district, 30, F.state(l).list[1].place, nil, false)
 	local v = F.view(l)
 	local price1, why1 = pack.ways.off(l, "gear")
