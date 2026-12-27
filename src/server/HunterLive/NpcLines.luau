@@ -236,7 +236,7 @@ Lines.street = {
 	-- what each part of the city talks about
 	place = {
 		downtown = { "The lift's broken. Forty floors.", "That screen never sleeps.", "A meeting about meetings.", "You can see three Gates from my desk. Could, I mean.", "I eat lunch by the fountain. It drowns out the phones." },
-		guild = { "They're hiring at the tall one.", "My cousin polishes their armour.", "Don't look at the crest too long. They come over and talk.", "Everyone here walks like they own a sword.", "New banners. Somebody made a good week." },
+		guild = { "They're hiring at the tall one.", "My cousin polishes their armor.", "Don't look at the crest too long. They come over and talk.", "Everyone here walks like they own a sword.", "New banners. Somebody made a good week." },
 		hillside = { "My neighbour sings. Badly.", "The stairs keep me young.", "Best view in the city and no lift.", "The cat's on the roof again.", "You can hear the whole city from up here." },
 		market = { "Never pay the first price.", "Third stall. Trust me.", "They moved the spice man again.", "Two for one, today only. Every day.", "I came for onions. I have a lamp now." },
 		harbor = { "Crane three's stuck again.", "The night shift pays double. The night shift is cold.", "That box has been here since spring.", "You smell the sea first, then the diesel." },

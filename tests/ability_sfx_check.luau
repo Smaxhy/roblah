@@ -734,9 +734,9 @@ settle()
 -- a move's blows landing on more foes (fx "dmg"): a lighter hit on each, a few at most
 local nova = nil
 for _, ab in Abilities.list do
-	if ab.shape == "nova" and ab.element == "frost" and ab.tier <= 3 then
+	-- (a burst round you, of frost where there still is one: more and more of them are a play of their own)
+	if ab.shape == "nova" and ab.tier <= 3 and (nova == nil or (ab.element == "frost" and nova.element ~= "frost")) then
 		nova = ab
-		break
 	end
 end
 AbilitySfx.play({ ability = nova.id, element = "frost", tier = nova.tier, slot = nova.slot, player = 101, at = at(0, 0) })

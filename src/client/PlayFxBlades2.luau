@@ -34,6 +34,36 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 		end
 	end
 	Z.bars, Z.layRing, Z.round, Z.GOLD = bars, layRing, round, GOLD
+	-- a low wall of air runs out over the floor: plates side by side, leaning the way they go, a lit line
+	-- along their tops
+	local function airWall(d: any, I: any, key: string, at: Vector3, from: number, to: number, time: number, tall: number)
+		local L = P(I)
+		local n = if L.low then 10 else 18
+		local parts = {}
+		for i = 1, n do
+			table.insert(parts, K.part({ Name = "Shard", Shape = Enum.PartType.Wedge, Size = V(1, 0.1, 0.4), CFrame = F(at), Color = if i % 2 == 0 then I.pal.glow else I.pal.glow:Lerp(I.pal.core, 0.45), Material = Enum.Material.SmoothPlastic, Transparency = 1 }, time + 0.5))
+		end
+		for _, p in bars(I, n, 0.34, I.pal.core, time + 0.5, 0.1) do
+			table.insert(parts, p)
+		end
+		T.stand(d, key, parts, time + 0.24, function(h, _dt, t)
+			local k = clamp(t / time, 0, 1)
+			local r = from + (to - from) * out(k)
+			local gone = into(clamp((t - time * 0.75) / (time * 0.25 + 0.2), 0, 1))
+			local up = tall * min(1, 0.35 + t / 0.07) * (1 - 0.35 * k) * (1 - gone)
+			local wide = 2 * pi * r / n * 0.94
+			for i = 1, n do
+				local w = round(i / n * 2 * pi)
+				local p = h.parts[i]
+				p.Size = V(wide, max(0.05, up), max(0.05, up * 0.42))
+				p.CFrame = CFrame.lookAt(at + w * r, at + w * (r + 9)) * A(-0.2, 0, 0) * F(0, up * 0.5, 0)
+				p.Transparency = 0.3 + 0.6 * gone
+				local a, b = at + round((i - 0.47) / n * 2 * pi) * (r + 0.1) + UP * up * 0.98, at + round((i + 0.47) / n * 2 * pi) * (r + 0.1) + UP * up * 0.98
+				T.layBar(h.parts[n + i], a, b)
+			end
+		end)
+	end
+	Z.airWall = airWall
 	-- something heavy comes down on the floor
 	local function thud(I: any, at: Vector3, r: number, weight: number)
 		blow(I, at, weight, { R = r * 0.7 })
@@ -182,10 +212,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			local L = P(I)
 			T.drop(d.n, "spot", 0.12)
 			G.act(d, I, "slam", 0.5, 0.17, 0)
-			X.line(L, I.at + UP * 4, I.to, 0.5, 3, 0.34, { grow = true })
+			-- (a comet's tail, not a pillar: you are what comes down)
+			X.line(L, I.at + UP * 2, I.to, 0.15, 1.5, 0.3, { grow = true })
 			for i = 0, 3 do
-				local w = round(i / 4 * 2 * pi) * 2
-				X.line(L, I.at + w + UP * 5, I.to + w * 0.5, 0.05, 0.9, 0.3, { grow = true })
+				local w = round(i / 4 * 2 * pi) * 1.8
+				X.line(L, I.at + w + UP * 3, I.to + w * 0.5, 0.05, 0.4, 0.26, { grow = true })
 			end
 			G.sound("ab.aerial", I.at, 0.9, 0.8)
 		end,
@@ -334,7 +365,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			end
 			-- (a thread of light from each to you: that is the way it will come)
 			local first = #all
-			for _, p in bars(I, n, 0.16, I.pal.glow, life, 0.45) do
+			for _, p in bars(I, n, 0.36, I.pal.glow, life, 0.2) do
+				table.insert(all, p)
+			end
+			-- (and a lit edge along it, so it shows on a pale floor as well)
+			for _, p in bars(I, n, 0.14, I.pal.core, life, 0) do
 				table.insert(all, p)
 			end
 			local h = T.stand(d, "blades", all, life, function(h_, _dt, t)
@@ -360,7 +395,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 						local tip = (-UP + x.way * 0.28 + side(x.way) * shiver).Unit
 						G.set(x.s, lie(g - tip * size * 0.78, tip, side(x.way)), size)
 					end
-					T.layBar(h_.parts[first + i], here + UP * 0.08, (if u < 1 then here:Lerp(g, u) else g) + UP * 0.08)
+					local tip = if u < 1 then here:Lerp(g, u) else g
+					local off = side(x.way) * 0.2
+					T.layBar(h_.parts[first + i], here + UP * 0.08, tip + UP * 0.08)
+					T.layBar(h_.parts[first + n + i], here + off + UP * 0.13, tip + off + UP * 0.13)
 				end
 			end)
 			h.set = set
@@ -562,15 +600,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			T.stand(d, "thing", s.parts, life, function(h_, _dt, t)
 				local u = out(t / 0.18)
 				local gone = if h_.fall then into((t - h_.fall) / 0.4) else 0
-				local swing = 0
+				local swing, shiver = 0, 0
 				if h_.hit then
 					local v = t - h_.hit
-					swing = sin(v * 13) * 0.3 * math.exp(-v * 3)
+					swing = sin(v * 10 + 0.35) * (if bell then 0.5 else 0.3) * math.exp(-v * 1.7)
+					shiver = sin(v * 70) * 0.07 * math.exp(-v * 5)
 				end
 				if bell then
-					-- (it hangs a hand over the floor and swings from its top)
+					-- (it hangs a hand over the floor and swings from its top, away from the blow)
 					local top = g + UP * (size * 1.12 * u - gone * size)
-					G.set(s, CFrame.lookAt(top, top + I.dir) * A(swing, 0, 0) * F(0, -size, 0), size)
+					local way = h_.way or I.dir
+					local face = CFrame.lookAt(top, top + I.dir)
+					local axis = UP:Cross(way)
+					G.set(s, CFrame.new(top) * CFrame.fromAxisAngle(if axis.Magnitude > 0.1 then axis.Unit else side(I.dir), -swing) * face.Rotation * F(0, -size, 0), size * (1 + shiver))
 				else
 					G.set(s, F(g - UP * (size * (1 - u) + gone * size)) * A(swing * 0.3, 0.3, 0), size * (1 - (h_.lost or 0) * 0.16))
 				end
@@ -612,19 +654,27 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 		ring = function(d, I)
 			local L = P(I)
 			local h = T.held(d, "thing")
+			local g = I.ground(I.at)
+			local me = I.caster()
 			if h then
 				h.hit = h.t
+				h.way = Z.flatWay(me, g)
 			end
-			local c = I.ground(I.at) + UP * 4
+			local c = g + UP * 4
 			local r = I.radius
-			-- (three rings of sound, one inside the other)
-			for i = 0, 2 do
-				for j = 1, 12 do
-					local a, b = j / 12 * 2 * pi, (j + 0.7) / 12 * 2 * pi
-					X.line(L, c + round(a) * 2.4 - UP * i * 1.3, c + round(b) * 2.4 - UP * i * 1.3, 0.6 - i * 0.12, 0.2, 0.42, { t0 = i * 0.07, move = round((a + b) / 2) * (r - 2.4) })
-				end
+			airWall(d, I, "air" .. (d.k or 1), g, 2.6, r, 0.42, 3.2)
+			-- (its own shape jumps off it twice, wider and thinner)
+			for i = 0, 1 do
+				local s = G.make(I, "bell", 0.5)
+				T.stand(d, "echo" .. (d.k or 1) .. "_" .. i, s.parts, 0.36, function(_h, _dt, t)
+					local k = clamp((t - i * 0.07) / 0.28, 0, 1)
+					G.set(s, CFrame.lookAt(g + UP * 0.9, g + UP * 0.9 + I.dir), 7.5 * (1.04 + 0.42 * out(k)))
+					for _, p in s.parts do
+						p.Transparency = if t < i * 0.07 then 1 else 0.62 + 0.38 * k
+					end
+				end)
 			end
-			K.ring(I.ground(I.at), 2, r, I.pal.glow, 0.45, 12, 0.5)
+			K.ring(g, 2, r, I.pal.glow, 0.45, 12, 0.5)
 			X.sparks(L, c, 4, { n = 8 })
 			G.sound("bell.ring", c, 1, 0.7 + 0.12 * (d.k or 1))
 			G.sound("metal.clang", c, 0.5, 0.6)
