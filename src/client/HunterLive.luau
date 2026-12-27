@@ -283,7 +283,8 @@ function HunterLive.start(opts: any?)
 		HunterLive.friendMarks.start({
 			event = Event, call = call, toast = toast,
 			walking = function() return HunterLive.walking == true end,
-			busy = function() return Cinematics.active() == true end,
+			-- (nor behind a Gate's results)
+			busy = function() return Cinematics.active() == true or (HunterLive.hud ~= nil and HunterLive.hud.summaryFrame ~= nil) end,
 			gate = function() local ch = player.Character return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil end,
 			-- (the results are up, and their NEXT GATE says JOIN KAI already: no card over it)
 			plate = function() local h = HunterLive.hud return h ~= nil and h.nextGate ~= nil and h.s.summary ~= nil end,
@@ -3109,6 +3110,10 @@ function HunterLive.start(opts: any?)
 		if d.at and near(d.at) then
 			sound("city.crystal", v3(d.at), 0.7, if d.what == "chest" then 0.9 else 1.1)
 		end
+	end
+	-- a friend beside you found something good: { name, item = { id, name, rank } }
+	function COMBAT_FX.mateGot(d: any)
+		hud:mateGot(d)
 	end
 	-- you're carried through this Gate: { line, gap, share }
 	function COMBAT_FX.carried(d: any)

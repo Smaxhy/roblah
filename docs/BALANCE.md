@@ -112,6 +112,8 @@ Nothing in a Gate, in the streets or in an arc gets Health or damage because the
 
 Nobody's coming, falling or leaving changes what stands in a room already. Somebody on a harder difficulty who comes in while the boss is up joins the Gate as it is, with its loot.
 
+**With friends, once an evening:** the third Gate you win with a friend beside you pays its crystals one more time (`ClearGrade.TOGETHER`: 3 Gates, no more than 3 hours apart, again after 16 hours). The bonuses for the grade, the streak and the first Gate of a rank are not in that sum. A Hunter who is carried gets it by their own share.
+
 A class trial and a Gate above S are written once and are the same for everyone (`Scaling.setFor`). `lune run tests/scale_fixed_check` walks a badly dressed Hunter and a perfect build 54 times as strong into the same Gate, on the live server.
 
 **A class trial** is won about every other time by an earned build (three quarters of everything: a good S weapon forged halfway, a full kit) in skilled hands, at the difficulty it opens on: the S+ trial on Medium, the two after it on Hard. The S+ trial on Hard is harder again. A usual Hunter's build almost never gets through, and somebody who only mashes never. `tests/class_trial_odds` plays them; its `fit` finds a trial's Health and blows.

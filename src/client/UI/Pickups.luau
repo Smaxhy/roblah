@@ -6,6 +6,7 @@
 
 		local picks = Pickups.new(hudRoot, { wide, touch, w })
 		picks:add({ money, crystals, potions, list })     server/HunterLive/ClearHaul.tick (fx "got")
+		picks:mate({ name, item })                        "Kai: Galley Cleaver", what a friend found (fx "mateGot")
 		picks:step(dt, partyFrame)                        every frame
 		picks:clear()
 		Pickups.total(parent, wide) -> frame              Pickups.paint(frame, { money, crystals, items }?)
@@ -47,9 +48,9 @@ function Pickups.new(parent: any, o: any): any
 	return self
 end
 local function paint(line: any)
-	line.count.Text = "+" .. (if line.kind == "money" then Format.moneyShort(line.n) else tostring(line.n))
+	line.count.Text = if line.mate then "" else "+" .. (if line.kind == "money" then Format.moneyShort(line.n) else tostring(line.n))
 end
-function Pickups:one(key: string, kind: string, word: string, n: number, color: Color3, it: any?)
+function Pickups:one(key: string, kind: string, word: string, n: number, color: Color3, it: any?, mate: boolean?)
 	if n <= 0 then
 		return
 	end
@@ -75,8 +76,8 @@ function Pickups:one(key: string, kind: string, word: string, n: number, color: 
 	if not drawn then
 		mark(face, kind, 9, color)
 	end
-	local line: any = { key = key, kind = kind, n = n, age = 0, frame = f }
-	line.name = label({ Name = "Name", Text = word, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -72, 1, 0), TextColor3 = color:Lerp(T.white, 0.35), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = true, TextSize = 12, Parent = f })
+	local line: any = { key = key, kind = kind, n = n, age = 0, frame = f, mate = mate }
+	line.name = label({ Name = "Name", Text = word, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, if mate then -34 else -72, 1, 0), TextColor3 = color:Lerp(T.white, 0.35), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = true, TextSize = 12, Parent = f })
 	line.count = label({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 0), Size = UDim2.new(0, 44, 1, 0), FontFace = F.title, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	paint(line)
 	table.insert(self.lines, line)
@@ -88,6 +89,13 @@ function Pickups:add(d: any)
 	for _, it in d.list or {} do
 		local r = tonumber(it.rank)
 		self:one(tostring(it.id or it.name), "thing", tostring(it.name), tonumber(it.n) or 1, if r then Theme.rankColors[math.clamp(math.floor(r), 1, 6)] else C.text, it)
+	end
+end
+-- (theirs, not yours: their name before it, no "+1", and it never adds to your own line)
+function Pickups:mate(d: any)
+	local it = type(d) == "table" and d.item
+	if type(it) == "table" and it.name then
+		self:one("mate|" .. tostring(d.name) .. "|" .. tostring(it.id), "thing", tostring(d.name) .. ": " .. tostring(it.name), 1, Theme.rankColors[math.clamp(math.floor(tonumber(it.rank) or 1), 1, 6)], it, true)
 	end
 end
 function Pickups:step(dt: number, party: any?)

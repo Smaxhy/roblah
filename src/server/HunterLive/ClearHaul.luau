@@ -11,8 +11,9 @@
 		Haul.now(inst, player) -> what they have more than they came in with, counted now:
 		    { money, crystals, xpFrom, xpTo, items = { gearId }, list = { { id?, kind, name, rank?, n } } }
 		    (on the plate and on the card outside each thing also says better, on and wear: Opened.mark)
-		Haul.tick(inst, player, potions) -> what came since the last tick, for one small line each
-		Haul.said(inst, player, potions) -> the same, but it was named already (a chest's pop-up): the sum only
+		Haul.tick(inst, player, potions) -> what came since the last tick, for one small line each; and its list
+		Haul.said(inst, player, potions) -> the same, but it was named already (a chest's pop-up): the sum only;
+		                                 and the list all the same (the others hear of the best of it)
 		Haul.out(inst, player, how) -> the card they get outside, however they left
 	Nothing of it is kept from the first look: a chest opened after the boss counts like any other.
 
@@ -141,7 +142,7 @@ return function(L: any)
 		inst.told[player] = now
 		return c
 	end
-	function Haul.tick(inst: any, player: any, potions: number?): any
+	function Haul.tick(inst: any, player: any, potions: number?): (any, any)
 		local all, now = Haul.now(inst, player)
 		if not all then
 			return nil
@@ -158,18 +159,19 @@ return function(L: any)
 		return {
 			money = math.max(0, d.money), crystals = math.max(0, d.crystals), potions = drunk, list = d.list,
 			total = { money = all.money, crystals = all.crystals, items = #all.items },
-		}
+		}, d.list
 	end
 	-- what is in the bag now has been said (a chest's pop-up named it): no line for it, only the sum so far
-	function Haul.said(inst: any, player: any, potions: number?): any
+	function Haul.said(inst: any, player: any, potions: number?): (any, any)
 		local all, now = Haul.now(inst, player)
 		if not all then
 			return nil
 		end
 		inst.told = inst.told or {}
+		local list = over(inst.told[player] or inst.had[player], now).list
 		now.potions = potions
 		inst.told[player] = now
-		return { money = 0, crystals = 0, potions = 0, list = {}, total = { money = all.money, crystals = all.crystals, items = #all.items } }
+		return { money = 0, crystals = 0, potions = 0, list = {}, total = { money = all.money, crystals = all.crystals, items = #all.items } }, list
 	end
 	-- how: "cleared", "out" (walked out), "lost" (fell, and lived), "shut" (the Gate let everyone go)
 	function Haul.out(inst: any, player: any, how: string): any

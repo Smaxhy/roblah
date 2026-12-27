@@ -1308,6 +1308,10 @@ they got. Where each part lives:
 - **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
   on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't
   (`Dungeon.takeHoard`).
+- **What the other found, and thanks**: fx `mateGot` (one line at the side, `client/UI/Pickups` mate, for named things
+  only), `best` in a results row (`G.bestOf`), SAY THANKS (`D.thank`, once a Gate).
+- **Three Gates in one evening**: `WithFriends` `F.evening`, asked once per person and won Gate by `ClearHaul.won`; kept
+  as `Data.evening` (cleaned in `WithFriends.clean`), its numbers in `shared/Hunter/ClearGrade` `TOGETHER`.
 
 **16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
 `games/BitLeveling.project.json` (`Players.$properties.MaxPlayers = 16`, checked by

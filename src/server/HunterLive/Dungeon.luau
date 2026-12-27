@@ -4042,10 +4042,19 @@ function Dungeon.install(L: any)
 			return nil
 		end
 		local w = L.walking[player]
-		local ok, news = pcall(if said then L.haul.said else L.haul.tick, inst, player, w and w.potions)
+		local ok, news, list = pcall(if said then L.haul.said else L.haul.tick, inst, player, w and w.potions)
 		if ok and news then
 			news.fx = "got"
 			L.event:FireClient(player, news)
+			-- (with friends: the best thing of it, by its name, on the others' side too. Never money or stones)
+			local top = G.isGroup(inst) and list and list[1]
+			if top and top.kind == "item" then
+				for _, p in standing(inst) do
+					if p ~= player then
+						L.event:FireClient(p, { fx = "mateGot", name = G.nameOf(player), item = { kind = "item", id = top.id, name = top.name, rank = top.rank } })
+					end
+				end
+			end
 		elseif not ok then
 			warn("[Dungeon] the haul: " .. tostring(news))
 		end
@@ -6767,6 +6776,7 @@ function Dungeon.install(L: any)
 		end)
 		return if ok2 and type(n2) == "string" then n2 else "A Hunter"
 	end
+	G.nameOf = nameOf
 	local function rootPos(player: any): Vector3?
 		local ch = player and player.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?

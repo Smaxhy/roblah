@@ -14,6 +14,7 @@
 			              in %), bonus? = { money, carried, xp }, me?, best? = { name, rank },
 			              thanks? (they said it, to all) } }
 		GroupResults.sorted(results) -> list         the order they're shown in (most damage first)
+		GroupResults.key(results) -> string          what the rows say: another one, and they are drawn again
 
 	A wide screen has a column each; a phone two lines a Hunter. client/UI/CombatHud's summary
 	uses it when two or more Hunters went in.
@@ -82,6 +83,15 @@ function GroupResults.sorted(results: { any }): { any }
 		return tostring(a.name) < tostring(b.name)
 	end)
 	return list
+end
+
+function GroupResults.key(results: any): string
+	local out = {}
+	for _, r in if type(results) == "table" then results else {} do
+		local best = type(r.best) == "table" and r.best.name or ""
+		table.insert(out, table.concat({ tostring(r.userId), tostring(r.state), tostring(r.thanks), tostring(r.chests), tostring(r.crystals), tostring(r.weapons), tostring(r.xp), tostring(best) }, ","))
+	end
+	return table.concat(out, "|")
 end
 
 -- what they found, in a few words

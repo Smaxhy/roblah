@@ -409,9 +409,18 @@ Rig.run(h, function()
 
 		print("7. what they find")
 		mark = #h.pushes
-		local chest = D.spawnChest(inst, room.layout.center + Vector3.new(6, 0, 0), room.layout.floorY, false)
+		-- (an enchanted one: there is a weapon in it for sure)
+		local chest = D.spawnChest(inst, room.layout.center + Vector3.new(6, 0, 0), room.layout.floorY, false, "enchanted")
 		D.openChest(chest, kai)
 		h.wait(0.8)
+		local mateGot = nil
+		for i = mark + 1, #h.pushes do
+			local e = h.pushes[i]
+			if e.player == me and type(e.payload) == "table" and e.payload.fx == "mateGot" then
+				mateGot = e.payload
+			end
+		end
+		check(mateGot and mateGot.item and mateGot.item.name and onScreen("Kai: " .. mateGot.item.name), "she sees at once what he found: " .. tostring(mateGot and mateGot.item and mateGot.item.name))
 		look("14-kai-opens-a-chest")
 		told(me, "MINA")
 		told(kai, "KAI")
@@ -460,11 +469,18 @@ Rig.run(h, function()
 		-- (a small thank-you, both ways)
 		check(press("SAY THANKS"), "she says thanks")
 		h.wait(0.4)
-		check(onScreen("THANKED"), "once")
+		check(onScreen("THANKED") and inst.thanks ~= nil and inst.thanks[me] == true, "once, and the server has it")
 		D.thank(kai)
 		D.thank(kai)
 		h.wait(0.4)
-		check(onScreen("SAYS THANKS"), "and his thanks stand by his name")
+		check(onScreen("SAYS THANKS") and onScreen("THANKED"), "and his thanks stand by his name")
+		-- (he opens the boss's hoard with her results up: his row says what was in it)
+		D.takeHoard(kai)
+		h.wait(1.2)
+		D.tell(inst)
+		h.wait(0.3)
+		best = D.group.bestOf(inst, kai)
+		check(best and onScreen(best.name), "his best find is said anew when he opens the hoard: " .. tostring(best and best.name))
 		look("15b-thanks")
 
 		print("9. again, with one press each")

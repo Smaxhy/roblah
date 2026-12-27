@@ -209,6 +209,7 @@ function WithFriends.install(L: any): any
 	end
 
 	-- ── one party at once ──
+	F.toldOf = setmetatable({}, { __mode = "k" }) :: any -- (who has read that they are one party with a friend)
 	local function say(p: any, text: string)
 		S.pushTo(p, { notice = { key = "friendparty", level = "say", tone = "good", icon = "tab.crew", text = text } })
 	end
@@ -237,8 +238,10 @@ function WithFriends.install(L: any): any
 				end
 				C.gather(if crew then crew.leader else q.UserId, { q.UserId, p.UserId }, p.UserId)
 				if crewOf(p) then
-					say(p, "You and " .. nameOf(q) .. " are one party.")
-					say(q, nameOf(p) .. " is in your party.")
+					-- (and what that means. server/Together has the same news for a party made by asking)
+					say(p, "You and " .. nameOf(q) .. " are one party. In a Gate everyone gets their own drops.")
+					say(q, nameOf(p) .. " is in your party. In a Gate everyone gets their own drops.")
+					F.toldOf[p], F.toldOf[q] = true, true
 					break
 				end
 			end
