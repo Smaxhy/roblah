@@ -323,11 +323,18 @@ each(function(name, K, n)
 	local rootC = b.root.CFrame
 	local lowest = b.root.CFrame.Position.Y
 	b:strike(V(0, 0, -11))
-	local hit = 0
-	for _ = 1, 12 do
+	local hit, off = 0, 0
+	for i = 1, 12 do
 		wait_(1 / 20)
 		lowest = math.min(lowest, b.root.CFrame.Position.Y)
-		hit = math.max(hit, apart(calm, posed(b), rootC, rootC)) -- (where it stood: its whole body may spring)
+		local now = posed(b)
+		hit = math.max(hit, apart(calm, now, rootC, rootC)) -- (where it stood: its whole body may spring)
+		if K.hit == "rear" and i > 4 and i < 9 then
+			off = math.max(off, (span(now)).Y)
+		end
+	end
+	if off > 0.35 + 0.03 * b.high then
+		table.insert(still, string.format("%s: it rears %.2f studs over the floor, not on its hind legs", label, off))
 	end
 	if hit < 0.16 * b.high then
 		table.insert(still, string.format("%s: a strike moves its body by %.2f studs only", label, hit))

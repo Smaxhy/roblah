@@ -115,8 +115,9 @@ local function part(name: string, own: boolean?): any
 	return m or nil
 end
 
-local boxes: { [string]: { Vector3 } } = {}
-local function boxOf(d: any): (Vector3, Vector3)
+-- its box, and how far behind its middle its hind feet stand
+local boxes: { [string]: { any } } = {}
+local function boxOf(d: any): (Vector3, Vector3, number)
 	local b = boxes[d.id]
 	if not b then
 		local lo, hi = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
@@ -125,10 +126,16 @@ local function boxOf(d: any): (Vector3, Vector3)
 				lo, hi = lo:Min(m.at - m.size / 2), hi:Max(m.at + m.size / 2)
 			end
 		end
-		b = { lo, hi }
+		local heel = 0
+		for _, m in d.meshes do
+			if m.phase ~= 2 and m.at.Y - m.size.Y / 2 < 0.06 * hi.Y and m.at.Y < 0.35 * hi.Y then
+				heel = max(heel, m.at.Z)
+			end
+		end
+		b = { lo, hi, heel }
 		boxes[d.id] = b
 	end
-	return b[1], b[2]
+	return b[1], b[2], b[3]
 end
 
 -- ── its colours ──────────────────────────────────────────────────────────────
@@ -263,7 +270,7 @@ function CalledBodies.new(name: string?, o: any): any?
 	end
 	-- (each of a pack a little bigger or smaller)
 	local size = ({ 1, 0.92, 1.06, 0.97, 1.03 })[(n - 1) % 5 + 1]
-	local lo, hi = boxOf(d)
+	local lo, hi, heel = boxOf(d)
 	local tall = K.tall or 0
 	if (o.pack or 1) > 3 then
 		tall = min(tall, if o.pack == 4 then CalledBodies.MOST_OF_FOUR else CalledBodies.MOST_IN_ROW)
@@ -297,7 +304,7 @@ function CalledBodies.new(name: string?, o: any): any?
 		kind = kind, K = K, id = id, model = model, root = root, rig = rig, d = d, s = s, way = way,
 		count = #list, laid = 0, parts = {}, clear = {},
 		ink = inks(list, set, o.pal, K.own or 0.3, ({ 0, 0.09, -0.07, 0.05, -0.04 })[(n - 1) % 5 + 1], K.lit or 0),
-		base = CFrame.new(0, d.rootY * s, d.rootZ * s), high = hi.Y * s, long = (hi.Z - lo.Z) * s,
+		base = CFrame.new(0, d.rootY * s, d.rootZ * s), high = hi.Y * s, long = (hi.Z - lo.Z) * s, heel = heel * s,
 		at = at, from = at, goal = at, u = 1, T = 0.5, told = nil, t = 0, seed = n * 1.7,
 		yaw = yaw, want = yaw, fly = K.fly or 0, hits = 0, life = o.life or 20, pal = o.pal, n = n,
 	}, Body)
@@ -433,7 +440,7 @@ function Body:put()
 				tip += 0.3 * k * (1 - 2 * u)
 			else
 				-- (its hind feet stay where they are)
-				pivot = 0.33 * self.long
+				pivot = self.heel
 				tip += if u < 0.55 then 0.62 * sin(u / 0.55 * pi * 0.5) else 0.62 * max(0, 1 - ((u - 0.55) / 0.2) ^ 2) - (if u > 0.75 then 0.06 * sin((u - 0.75) / 0.25 * pi) else 0)
 				on += min(far, 0.22 * self.long) * sin(clamp((u - 0.3) / 0.7, 0, 1) * pi)
 			end
