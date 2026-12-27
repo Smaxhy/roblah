@@ -3706,6 +3706,20 @@ function HunterLive.start(opts: any?)
 	-- (the LOW HEALTH warning: under this share, once per dip, at most every 20 seconds)
 	local LOW_HP = 0.3
 	local lowWarned, lowWarnAt = false, -100
+	-- (your own heart when you're nearly down, and quiet again once you stand or leave the walk)
+	local heartOn = false
+	function HunterLive.heart(ratio: number)
+		if ratio >= LOW_HP and not heartOn then
+			return
+		end
+		local okHeart, H = pcall(function()
+			return require(script.Parent:WaitForChild("HitSfx")) :: any
+		end)
+		if okHeart then
+			pcall(H.near, ratio, 0.1)
+			heartOn = ratio > 0 and ratio < LOW_HP or (require(script.Parent.WorldSfx) :: any).dullness > 0
+		end
+	end
 	-- (one tick of the walk's HUD; a tick that breaks is reported once and the next one runs:
 	-- the HUD never freezes for the rest of the session)
 	local hudBroke = false
@@ -3724,6 +3738,7 @@ function HunterLive.start(opts: any?)
 				if hum and hrp then
 					-- (low Health: say plainly that you can die out here, and what to do; once per dip)
 					local ratio = hum.Health / math.max(1, hum.MaxHealth)
+					HunterLive.heart(ratio)
 					if ratio > 0 and ratio < LOW_HP then
 						if not lowWarned and os.clock() - lowWarnAt > 20 then
 							lowWarned, lowWarnAt = true, os.clock()
