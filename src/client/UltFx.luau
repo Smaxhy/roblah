@@ -2895,6 +2895,79 @@ BEAT["stormeye.blast"] = function(I, _d, R)
 	I.beaten = true
 	burst(I, feet(I, I.at), R, { self = true })
 end
+-- (client/PlayFxMagic3's Levitate All: the ground lets go. The stones that come off it are drawn there; here is
+-- the light they come out of, as high as they will hang, and the whole of it coming down again)
+BEAT["upturn.rise"] = function(I, d, R, _W, left)
+	due(I)
+	local at = feet(I, I.at)
+	if I.small then
+		Big.wait_(I, at, R, left)
+		return
+	end
+	local P = look(I)
+	local T, top = clamp(left, 0.8, 6), clamp(tonumber(d.time) or 0.95, 0.4, 2)
+	local S = scene(P, T + 0.2, 0.85)
+	sector(S, I)
+	S.arc, S.way = nil, round
+	tell("land", I, at, R)
+	local high = clamp(R * 0.6, 14, 26)
+	local open = { { 0, 0 }, { min(0.4, 0.2 / T), 0.95 }, { 1 - min(0.3, 0.2 / T), 0.85 }, { 1, 0 } }
+	cracks(S, at, R * 0.95, 9, 0, T, 0.9)
+	hoop(S, { at = at + UP * 0.15, r = R * 0.985, w = clamp(R * 0.02, 0.4, 0.8), n = 6, span = 0.9, spin = 0.2, life = T, a = open, c0 = P.hue, c1 = P.hot, le = 0.3, b = 1.9 })
+	-- (rings that climb off its edge, one over another: that high they all go)
+	for i = 1, num(S, 3, 2) do
+		local t0, to = (i - 1) * top * 0.22, high * i / 3
+		hoop(S, { at = function(_, t)
+			return at + UP * (0.3 + to * out3(t / (top * 1.1)) + sin(S.t * 1.7 + i) * 0.3)
+		end, r = R * (0.98 - i * 0.05), w = 0.5, n = 6, least = 3, thin = true, span = 0.7, spin = if i % 2 == 0 then -0.5 else 0.5, t0 = t0, life = T - t0, a = open, c0 = P.hot, c1 = P.hue, le = 0.35, b = 2 })
+	end
+	-- (light stands up out of the cracks, more and more of it, till they hang still)
+	local n = num(S, 13, 6)
+	for i = 1, n do
+		local t0 = i / n * top * 0.8
+		local foot = at + round(i * 2.4 + S.num) * R * 0.92 * sqrt((i - 0.4) / n)
+		line(S, { t0 = t0, life = T - t0, soft = true, le = 0.4, b = 2.4, c0 = P.hue, c1 = P.hot, a = { { 0, 0 }, { 0.15, 0.95 }, { 0.8, 0.85 }, { 1, 0 } }, f = function(_, t)
+			local g = out3(t / 0.5)
+			local w = 1 + 0.18 * sin(S.t * 5 + i * 2)
+			return foot - UP * 2, foot + UP * high * (0.7 + (i % 3) * 0.3) * g, clamp(R * 0.17, 3, 6.5) * w, clamp(R * 0.05, 0.9, 2.2) * w
+		end })
+	end
+	-- (and what they are pushed up against: a dark lid that draws together over them)
+	hoop(S, { at = at + UP * (high + 4), r = function(_, t)
+		return R * (0.95 - 0.4 * out3(t / top))
+	end, w = clamp(R * 0.34, 5, 14), n = 6, least = 4, soft = true, span = 1.2, spin = 0.5, t0 = top * 0.2, life = T - top * 0.2, a = { { 0, 0 }, { 0.3, 0.8 }, { 0.85, 0.85 }, { 1, 0 } }, c0 = P.deep, c1 = P.dark, le = 0, b = 1 })
+	Fx.light(at + UP * 5, P.hot, 3, 10, min(50, R * 1.4), T)
+	kick(P, at, 0.6)
+end
+BEAT["upturn.down"] = function(I, _d, R)
+	if I.small then
+		return
+	end
+	local at = feet(I, I.at)
+	local P = look(I)
+	local S = scene(P, 0.6, 0.6)
+	S.arc, S.way = nil, round
+	local high = clamp(R * 0.6, 14, 26)
+	for k = 0, 1 do
+		hoop(S, { at = function(_, t)
+			local q = clamp(t / 0.17, 0, 1)
+			return at + UP * (0.3 + (high + 4) * (1 - q * q))
+		end, r = R * (0.95 - k * 0.4), w = 1.1 - k * 0.3, n = 6, least = 4, span = 1.02, life = 0.4, a = { { 0, 0.6 }, { 0.4, 1 }, { 1, 0 } }, c0 = P.hot, c1 = P.hue, le = 0.4, b = 2.4 })
+	end
+	local n = num(S, 14, 6)
+	for i = 1, n do
+		local foot = at + round(i * 2.4) * R * 0.95 * sqrt((i - 0.4) / n)
+		line(S, { t0 = i / n * 0.05, life = 0.4, soft = true, le = 0.4, b = 2.2, c0 = P.hot, c1 = P.hue, a = { { 0, 0.9 }, { 0.5, 0.9 }, { 1, 0 } }, f = function(_, t)
+			local q = clamp(t / 0.16, 0, 1)
+			local head = foot + UP * high * (1 - q * q)
+			return head, foot + UP * high * (1.1 - q * 0.4), 1.7, 0.2
+		end })
+	end
+end
+BEAT["upturn.land"] = function(I, d, R)
+	I.beaten = true
+	burst(I, feet(I, I.at), R * (if d.good then 1 else 0.82), {})
+end
 -- (client/PlayFxMagic6's, the great ones: a book, a bell, a black point, stars. The thing itself is drawn there)
 BEAT["encore.open"] = function(I, _d, R, _W, left)
 	due(I)

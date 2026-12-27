@@ -832,15 +832,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, 5 do
 				parts[2 + i] = T.made(I, V(1.1, 4.4, 0.9), F(FAR), left + 0.4, "fang")
 			end
-			local top, putTop = rim(8, 0.36, P.accent, left + 0.4, 0)
+			local top, putTop = rim(8, 0.36, P.hot, left + 0.4, 0)
 			local foot, putFoot = rim(10, 0.34, P.hue, left + 0.4, 0)
 			join(parts, top)
 			join(parts, foot)
 			T.stand(d, "pillar" .. k, parts, left, function(s, dt, t)
 				local up = tall * out(min(1, t / 0.2))
 				local jag = round(t * 31) * 0.22
-				T.layBar(parts[1], g, g + UP * up + jag)
-				T.layBar(parts[2], g + jag, g + UP * up)
+				T.layBar(parts[1], g - UP * up * 0.1, g + UP * up * 1.22 + jag)
+				T.layBar(parts[2], g + jag, g + UP * up * 1.22)
 				for i = 1, 5 do
 					local w = round(i * 1.257 + k)
 					local high = 4.2 * out(min(1, t / 0.15))
@@ -875,11 +875,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			for i, p in feet do
 				if i <= 6 then
-					local a = I.ground(p) + UP * tall
-					rib(a, key, 2.4, 0.7, P.hot)
+					local a = I.ground(p) + UP * tall * 0.86
+					rib(a, key, 3.4, 0.7, P.hot)
 					local b = feet[i % n + 1]
 					if n > 2 and b then
-						rib(a, I.ground(b) + UP * tall, 3.4, 0.45, P.hue)
+						rib(a, I.ground(b) + UP * tall * 0.86, 3.4, 0.45, P.hue)
 					end
 				end
 			end
@@ -964,19 +964,21 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local far, W, left, cross, whole = d.range or 60, min(d.width or 30, 40), d.left or 4.6, d.time or 1.9, d.k or 4.2
 			local g0 = I.ground(I.at)
 			local g1 = I.ground(I.to) + dir * 10
-			local size = 15
+			local size = 21
 			local parts = {}
-			local sun = orb(I, size, left + 0.8, P.hue)
-			K.light(sun, P.hue, 60, 3)
-			parts[1] = sun
-			local heart = orb(I, size * 0.62, left + 0.8, P.hot)
-			parts[2] = heart
+			-- (its face: bands of light one over another, red at its foot and white at its top, in a ring of its own)
+			local bands = {}
+			for i = 1, 11 do
+				bands[i] = T.bar(FAR, FAR + UP, 2, P.hue:Lerp(P.hot, ((i - 1) / 10) ^ 0.7), left + 0.8, NEON, 0)
+				parts[i] = bands[i]
+			end
+			K.light(bands[6], P.hue, 60, 3)
 			local flames = {}
-			for i = 1, 16 do
+			for i = 1, 26 do
 				flames[i] = T.made(I, V(3, 9, 2), F(FAR), left + 0.8, "petal")
 				table.insert(parts, flames[i])
 			end
-			local ringA, putA = hoopOf(18, 0.5, P.hot, left + 0.8, 0)
+			local ringA, putA = hoopOf(26, 0.38, P.hot, left + 0.8, 0)
 			join(parts, ringA)
 			-- (its light on the ground: a line of fire that comes toward you, and rays behind it)
 			local front, rays = {}, {}
@@ -992,18 +994,24 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local k = min(1, t / whole)
 				s.flare = max(0, s.flare - dt * 1.4)
 				-- (it climbs fast at first, like the real one seen from a plane, and slower the higher)
-				local at = g1 + UP * (-size * 0.45 + (size * 0.5 + 21) * (1 - (1 - k) ^ 1.6))
-				local big = size * (1 + s.flare * 0.5) * (0.85 + 0.15 * sin(t * 6) * 0.2 + 0.15 * k)
-				sun.Size, sun.CFrame = V(big, big, big), F(at)
-				heart.Size, heart.CFrame = V(big, big, big) * 0.62, F(at - dir * big * 0.24)
+				local at = g1 + UP * (-size * 0.4 + (size * 0.4 + 19) * (1 - (1 - k) ^ 1.6))
+				local big = size * (1 + s.flare * 0.45) * (0.85 + 0.03 * sin(t * 6) + 0.15 * k)
 				local cf = look(at, -dir)
-				for i, p in flames do
-					local a = i / 16 * 2 * pi + t * 0.35
-					local L = size * (0.42 + 0.14 * sin(t * 7 + i * 1.9) + (i % 2) * 0.16 + s.flare * 0.5)
-					p.Size = V(L * 0.42, L, L * 0.26)
-					p.CFrame = cf * A(0, 0, a) * F(0, big * 0.5 + L * 0.36, 0.5)
+				for i, p in bands do
+					local y = ((i - 0.5) / 11 * 2 - 1) * big * 0.5
+					local c = math.sqrt(max(0.01, big * big * 0.25 - y * y)) * 1.12
+					local w = big / 11 * 1.3
+					p.Size = V(w, w, 1)
+					T.layBar(p, (cf * F(-c, y, 0)).Position, (cf * F(c, y, 0)).Position)
 				end
-				putA(cf, big * 0.5 + 0.9, -t * 0.4)
+				for i, p in flames do
+					local a = i / 26 * 2 * pi + t * 0.35
+					-- (no two tongues of it alike: a rim of one length is a flower)
+					local L = size * (0.24 + 0.12 * sin(t * 7 + i * 1.9) + ((i * 7) % 5) * 0.09 + s.flare * 0.6)
+					p.Size = V(1.6 + L * 0.2, L, 1 + L * 0.1)
+					p.CFrame = cf * A(0, 0, a + 0.12 * sin(t * 3 + i * 2)) * F(0, big * 0.47 + L * 0.42, 0.8)
+				end
+				putA(cf, big * 0.5 + 0.5, -t * 0.4)
 				local go = min(1, t / cross)
 				local line_ = g1:Lerp(g0 - dir * 3, go)
 				for i, p in rays do
@@ -1200,21 +1208,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		dark = function(d, I)
 			local P = K.lookOf(I)
 			local g, r, left = floorOf(I, I.at), I.radius, d.left or 5.6
-			local high = 21
-			local dark = P.deep:Lerp(Color3.fromRGB(30, 31, 44), 0.7) -- art: a sky about to break
-			local n = K.Q(17)
-			local parts = M.puffs(I, n, 11, dark, left, { thick = 0.95, tint = 0.08, wide = r * 0.52, flat = r * 0.3, rate = 6, dark = true })
+			local high = 25
+			local dark = P.deep:Lerp(Color3.fromRGB(40, 42, 54), 0.9) -- art: a sky about to break
+			local pale = dark:Lerp(Color3.fromRGB(126, 132, 156), 0.42) -- art: the edge of a storm cloud
+			local n = K.Q(24)
+			local parts = M.puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.08, wide = r * 0.4, flat = r * 0.2, rate = 5, dark = true })
 			local seat, skin = {}, {}
 			for i = 1, n do
 				local far = math.sqrt((i - 0.5) / n)
-				seat[i] = round(i * 2.4) * r * 0.95 * far + UP * (1 - far) * 3.4
-				skin[i] = parts[i].Color
-			end
-			-- (veins of light under it: the more it is loaded, the more of them, and the brighter)
-			local veins = {}
-			for i = 1, 14 do
-				veins[i] = T.bar(FAR, FAR + UP, 0.5, if i % 3 == 0 then P.accent else P.hot, left, NEON, 0)
-				table.insert(parts, veins[i])
+				-- (the pale ones hang lowest: its underside is torn, not one sheet)
+				local low = i % 3
+				seat[i] = round(i * 2.4) * r * 0.98 * far + UP * ((1 - far) * 4 - (if low == 0 then 2.2 else 0))
+				skin[i] = if low == 0 then pale:Lerp(dark, (i % 2) * 0.35) else dark:Lerp(BLACK, (i % 4) * 0.13)
 			end
 			local lamp = K.part({ Name = "Lamp", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = F(g + UP * (high - 4)), Color = P.hot, Material = NEON, Transparency = 1 }, left + 1)
 			K.light(lamp, P.hot, r * 2.6, 0)
@@ -1227,18 +1232,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i = 1, n do
 					local at = CFrame.Angles(0, t * 0.16, 0) * (seat[i] * V(2.2 - 1.2 * come, 1, 2.2 - 1.2 * come))
 					parts[i].CFrame = F(g + at + UP * (high + sin(t * 1.3 + i) * 0.5)) * A(0, i * 1.7, 0)
-					parts[i].Color = skin[i]:Lerp(P.hue, min(0.7, s.glow * 0.5 + s.k * 0.28))
-				end
-				for i, p in veins do
-					if i / 14 <= s.k + 0.08 then
-						if (s.t0[i] or 0) <= t then
-							s.t0[i] = t + 0.12 + rnd() * 0.3
-							local a = g + round(i * 2.4 + rnd()) * r * 0.8 * math.sqrt(i / 14) + UP * (high - 3 - rnd())
-							T.layBar(p, a, a + round(rnd() * 6.3) * (3 + rnd() * 5) - UP * rnd() * 1.5)
-						end
-					else
-						T.layBar(p, FAR, FAR + UP)
-					end
+					parts[i].Color = skin[i]:Lerp(P.hue, min(0.6, s.glow * 0.45 + s.k * 0.14))
 				end
 				local lit_ = lamp:FindFirstChildOfClass("PointLight")
 				if lit_ then
@@ -1246,13 +1240,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next -= dt
 				if s.next <= 0 then
-					s.next = 0.34 - 0.24 * s.k + rnd() * 0.2
-					local a = g + round(rnd() * 6.3) * r * 0.7 * rnd() + UP * (high - 1)
-					X.bolt(P, a, a + round(rnd() * 6.3) * (5 + rnd() * 6) - UP * rnd() * 2, { w = 0.5 + s.k * 0.4, life = 0.16 })
+					-- (the more it is loaded, the more of this, and the lower it hangs)
+					s.next = 0.3 - 0.23 * s.k + rnd() * 0.12
+					local a = g + round(rnd() * 6.3) * r * 0.85 * math.sqrt(rnd()) + UP * (high - 2.6 - rnd() * 1.4)
+					X.bolt(P, a, a + round(rnd() * 6.3) * (6 + rnd() * 8) - UP * rnd() * (1 + s.k * 3), { w = 0.45 + s.k * 0.5, life = 0.18 })
 					s.glow = max(s.glow, 0.5)
 				end
 			end)
-			h.k, h.goal, h.glow, h.next, h.t0 = 0, 0, 0, 0.4, {}
+			h.k, h.goal, h.glow, h.next = 0, 0, 0, 0.4
 			T.stand(d, "edge", T.edge(I, I.at, r, left), left)
 			X.dim(P, 0.45, 1.4)
 			X.dust(P, g, r * 0.7, { n = 7, inward = true })
@@ -1324,39 +1319,65 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local W, L, time = d.width or 30, d.range or 70, d.time or 2.6
 			local left = d.left or time + 0.3
 			local g0 = I.ground(I.at)
-			local tall = 13
-			local grey = P.deep:Lerp(P.hue, 0.5)
+			local tall = 15
+			-- (blades of wind side by side: the front row leans over forward, like a wave about to break; the one
+			-- behind it stands)
 			local n = K.Q(13)
-			local parts = M.puffs(I, n, 7, grey, left + 0.3, { thick = 0.75, rate = 7, tint = 0.3, tr = 0.55 })
-			local many = #parts
+			local parts = {}
+			local inner = { core = P.hue:Lerp(P.deep, 0.45), glow = P.hue:Lerp(P.deep, 0.1), dark = P.deep }
+			for i = 1, n * 2 do
+				parts[i] = T.solid({ Name = "Blade", Gem = "petal", Pal = inner, Size = V(5, tall, 1.6), CFrame = F(FAR), Color = inner.core, Transparency = 0.2 }, left + 0.3)
+			end
+			local loads = {}
+			for i = 1, 9 do
+				local s = 0.9 + (i * 0.37) % 0.9
+				loads[i] = M.stone(I, V(s, s * 1.3, s * 0.6), F(FAR), left + 0.3, if i % 2 == 0 then "slabA" else "slabB")
+				table.insert(parts, loads[i])
+			end
+			-- (its ends lag behind: it bows forward)
+			local function front(t: number, x: number): Vector3
+				return g0 + dir * (min(1, t / time) * L - x * x * 8) + side * x * W
+			end
 			local h
-			h = T.stand(d, "wall", parts, left, function(s, _dt, t)
-				local go = min(1, t / time)
+			h = T.stand(d, "wall", parts, left, function(s, dt, t)
 				local come = out(min(1, t / 0.35))
-				s.front = go * L
-				for i = 1, many do
-					local x = (i - (many + 1) / 2) / ((many - 1) / 2)
-					-- (its ends lag behind: a wall that bows forward)
-					local at = g0 + dir * (s.front - x * x * 7) + side * x * W
-					local high = tall * (0.75 + 0.2 * sin(t * 4 + i * 1.3)) * come
-					local wide = W * 2 / many * 1.7
-					parts[i].Size = V(wide, high, 6)
-					parts[i].CFrame = look(at + UP * high * 0.42, dir) * A(-0.25 * sin(t * 3 + i), 0, 0)
+				local wide = W * 2 / n * 1.55
+				for i = 1, n do
+					local x = (i - (n + 1) / 2) / ((n - 1) / 2)
+					local at = front(t, x)
+					local h1 = tall * (0.82 + 0.18 * sin(t * 7 + i * 2.1)) * come
+					parts[i].Size = V(wide, h1, wide * 0.3)
+					parts[i].CFrame = M.stood(at, h1, dir * (0.5 + 0.12 * sin(t * 5 + i)) + side * 0.16 * sin(t * 3 + i * 2))
+					local h2 = tall * (0.62 + 0.16 * sin(t * 6 + i * 1.7)) * come
+					parts[n + i].Size = V(wide, h2, wide * 0.3)
+					parts[n + i].CFrame = M.stood(at - dir * 3 + side * wide * 0.3, h2, dir * -0.12)
+				end
+				for i, p in loads do
+					local x = ((i * 0.37) % 1) * 1.8 - 0.9
+					local a = i * 2 - t * (5 + i % 3)
+					p.CFrame = F(front(t, x) + dir * (2 + cos(a) * 3) + UP * (6 + sin(a) * 4.4)) * A(t * 5 + i, i, t * 4)
+				end
+				s.next -= dt
+				if s.next <= 0 then
+					s.next = 0.06
+					local x = rnd() * 2 - 1
+					local at = front(t, x) + UP * (0.3 + rnd() * 1.6)
+					X.line(P, at, at - dir * (9 + rnd() * 9), 0.7, 0.08, 0.34, { fold = true, color = P.hot, color1 = P.hue, bright = 1.6 })
+					s.n += 1
+					if s.n % 3 == 0 then
+						X.dust(P, I.ground(at), 5, { n = 3 })
+					end
 				end
 			end)
-			h.front = 0
-			-- (bands of light that run along its face, from end to end and back, and roll over its top)
-			for i = 1, 12 do
-				local a0, y0 = i * 1.9, 1 + (i % 6) * 2.1
-				local reach = W * (0.5 + (i % 3) * 0.24)
+			h.next, h.n = 0.1, 0
+			-- (and rolling along it: up its back, over its top, down its face)
+			for i = 1, 20 do
+				local x, r, a0, fast = (i - 10.5) / 10, tall * (0.36 + (i % 3) * 0.07), i * 2.4, 8 + (i % 4) * 0.8
 				X.tail(P, function(t)
-					local x = sin(a0 + t * (2.6 + (i % 4) * 0.5))
-					local front = min(1, t / time) * L
-					local curl = t * 7 + i
-					return g0 + dir * (front - (x * reach / W) ^ 2 * 7 + 2 + cos(curl) * 1.4) + side * x * reach + UP * (y0 + sin(curl) * 1.3)
-				end, left - 0.2, { w = 1 + (i % 3) * 0.4, lag = 0.3, color = P.hot, color1 = P.hue, bright = 1.6 })
+					local a = a0 - t * fast
+					return front(t, x) + side * sin(t * 2 + i) * 2 + dir * (1 + cos(a) * r * 0.75) + UP * (r + 0.8 + sin(a) * r)
+				end, left - 0.2, { w = 1 + (i % 3) * 0.35, lag = 0.27, color = P.hot, color1 = P.hue, bright = 1.7 })
 			end
-			X.wave(P, g0, dir, L, W * 0.9, { speed = L / time })
 			X.dust(P, g0, W * 0.5, { n = 12 })
 			K.landSound(I, I.at, 0.7)
 		end,

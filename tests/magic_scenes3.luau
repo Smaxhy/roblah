@@ -640,7 +640,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 			return { { r.share[1] > 1.1 and r.share[1] < 1.36, "loaded it is worth all of it" }, { r.share[4] > 0.8, "and it falls on all of them" } }
 		end,
 		shots = { 0.9, 3.72, 4.62 }, words = { "The clouds go black.", "Every blow loads them, and calls one bolt.", "Press: all of its lightning at once." },
-		eye = { 29, 17, 4 }, look = { 0, 10, -25 },
+		eye = { 4, 7, 15 }, look = { 0, 8, -24 },
 	})
 	add({
 		play = "gale", form = "wall", name = "Endless Gale", class = "ranger", el = "wind", tier = 5, slot = "G", foes = { { 0, -12 }, { 16, -20 }, { -18, -16 }, { 6, -30 } }, aim = { 0, -60 }, seconds = 7,
@@ -651,7 +651,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		want = function(r)
 			return { { r.at[1].Z - 3000 < -45, "they are swept to the far end", r.at[1].Z - 3000 }, { r.share[1] > 0.8 and r.share[1] < 1.35, "it hurts all the way" }, { r.share[2] > 0.8 and r.share[3] > 0.8, "as wide as a street" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
 		end,
-		shots = { 0.7, 1.6, 3.06 }, words = { "A wall of wind comes from behind you.", "It sweeps them off. You run in it.", "At the far end it breaks." },
-		eye = { 36, 20, 16 }, look = { 0, 4, -26 },
+		shots = { 0.75, 1.7, 3.6 }, words = { "A wall of wind comes from behind you.", "It sweeps them off. You run in it.", "At the far end it breaks." },
+		eye = { 44, 22, 14 }, look = { 0, 4, -40 },
 	})
 end

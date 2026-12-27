@@ -411,7 +411,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			-- (louder: what a toll in time does more than one left alone)
 			good += 1
 			local list = H.monstersIn(at, ab.radius)
-			c.all(list, if i == all then 0.22 else 0.15, at)
+			c.all(list, if i == all then 0.2 else 0.15, at)
 			for _, m in list do
 				if small(m) then
 					H.stun(m, 0.55)
