@@ -417,8 +417,9 @@ do
 		local calls0, bites0 = packs(own.used), packs(own.bit)
 		for _ = 1, 160 do
 			caller.model:PivotTo(roblox.CFrame.new(field + V3.new(4, 3, -6)))
-			-- (four that can't fall, of kinds drawn by lot: giants had it down before its turn to call came, and
-			-- the check failed one time in three. It asks whether it calls, not whether it lives)
+			-- (four that can't fall, of kinds drawn by lot: giants could have it down before it called. This asks
+			-- whether it calls, not whether it lives. That it seldom called in a crowd at all was the game's own
+			-- fault: AllyMoves' `fits` puts its pack first now)
 			caller.hum.Health = caller.hum.MaxHealth
 			env.tick(0.25)
 			if packs(own.used) > calls0 and packs(own.bit) >= bites0 + 3 then

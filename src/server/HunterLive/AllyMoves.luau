@@ -611,6 +611,9 @@ function Moves.install(L: any): any
 		if r.lastSlot == ab.slot then
 			s -= 0.8
 		end
+		if r.summoner and ab.play == "pack" then
+			s += 1.6 -- (what it leads is what it is: in a crowd every other move went first, and some never called at all)
+		end
 		return s
 	end
 	-- the moves without a play of their own: a dash through them, a ring, a line, a place that burns

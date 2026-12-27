@@ -188,7 +188,8 @@ function Pack.meet(m: any, now: number)
 	-- (the ones who come later come running; the ones who hunt you through a whole forest are awake; what a
 	-- hall's own rule holds still is that rule's: a sleeper, a statue)
 	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 or (m.def.aggro or 90) > 200 or (m.inertUntil or 0) > now + 60 or m.leaveBe then
-		if ordinary(m) and (m.wave or 0) > 1 and not m.leaveBe then
+		-- (out of a breaking Gate they come at a run too: two sides and turns cost them time that nobody should wait for)
+		if ordinary(m) and ((m.wave or 0) > 1 or g.street) and not m.leaveBe then
 			Pack.rush(m, now)
 		end
 		return
@@ -512,7 +513,8 @@ function Pack.tick(g: any, now: number, ctx: any)
 	end
 	-- (one in six or so turns and runs, at least one of four: it comes back. The dead and the slow never run, and
 	-- are over it sooner: nothing holds those up for long)
-	local run = if #near >= 4 then math.max(1, math.floor(#near * Pack.BOLT + ctx.rand())) else 0
+	-- (in the street nobody runs: there is no wall to stop it, and you would have to go and look for it)
+	local run = if #near >= 4 and not g.street then math.max(1, math.floor(#near * Pack.BOLT + ctx.rand())) else 0
 	local skip = math.floor(ctx.rand() * math.max(1, #near))
 	for i, m in near do
 		local stolid = Pack.habitOf(m) == "march"
@@ -659,7 +661,8 @@ function Pack.lost(m: any, here: Vector3, pos: Vector3?, now: number): Vector3?
 		end
 		return to
 	end
-	return if away.Magnitude > 0 and pos and flat(here - pos).Magnitude < 16 then Pack.inside(m, here + away * 7, 3) else nil
+	-- (in the street there is no wall behind it: it stands there and shakes, or you would run after every one of them)
+	return if away.Magnitude > 0 and pos and not m.formation.street and flat(here - pos).Magnitude < 16 then Pack.inside(m, here + away * 7, 3) else nil
 end
 
 -- ══ TURNS ══ lanes: the hall's table for one Hunter (MonsterAI's approach keeps its places in it too)
@@ -892,7 +895,7 @@ function Pack.sweep(m: any, goal: Vector3, away: Vector3, dist: number): Vector3
 		return goal
 	end
 	local w = Vector3.new(-away.Z, 0, away.X)
-	return Pack.inside(m, goal + w * side * math.min(12, (dist - 11) * 0.42), 4)
+	return Pack.inside(m, goal + w * side * math.min(if m.formation.street then 6 else 12, (dist - 11) * 0.42), 4)
 end
 -- it got one in
 function Pack.got(m: any, tgt: any, now: number, ctx: any)

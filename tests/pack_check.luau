@@ -370,24 +370,46 @@ AI.dulled = nil
 do
 	D.salt = 77
 	local inst = R.enter({ rank = 3, class = "fighter", kind = "gate" })
-	local B = { asleep = 0, crown = 0, t = 0 }
+	local B = { asleep = 0, crown = 0, t = 0, helpers = {}, n = 0, own = 0, turn = 0, over = 0, called = false }
 	R.walk(inst, {
-		seconds = 150, dt = 0.125, keep = 0.5, keepTo = 1, boss = true,
+		seconds = 170, dt = 0.125, keep = 0.5, keepTo = 1, boss = true,
 		onStep = function(_: number, dt: number, room: any)
 			if room.kind == "boss" and room.state == "active" and inst.boss then
 				B.t += dt
+				local g = room.formation
 				for _, m in room.monsters do
 					B.asleep += if m.unaware == true then 1 else 0
-					B.crown += if m.boss and m.model:GetAttribute("PackLead") then 1 else 0
+					B.crown += if m.model:GetAttribute("PackLead") then 1 else 0
+					if not m.boss and D.hpOf(m) > 0 and not B.helpers[m] then
+						B.helpers[m] = true
+						B.n += 1
+						B.own += if m.formation == g then 1 else 0
+					end
 				end
-				return if B.t > 6 then "stop" else nil
+				-- (a new phase: its helpers come)
+				if B.t > 4 and not B.called then
+					B.called = true
+					inst.boss.m.hum.Health = inst.boss.m.hum.MaxHealth * 0.6
+				end
+				local T = g and g[R.player] and g[R.player].turns
+				if T then
+					local k = 0
+					for o in T.on do
+						k += 1
+						B.turn += if B.helpers[o] then 1 else 0
+					end
+					B.over = math.max(B.over, k - math.max(table.unpack(AI.Pack.ON)))
+				end
+				return if B.t > 6 and B.turn > 0 or B.t > 24 then "stop" else nil
 			end
 			return nil
 		end,
 	})
 	check(B.t > 3, "a boss's hall", B.t)
 	check(B.asleep == 0, "nobody sleeps beside a boss", B.asleep)
-	check(B.crown == 0, "a boss needs no crown", B.crown)
+	check(B.crown == 0, "and nobody there needs a crown", B.crown)
+	check(B.n > 0 and B.own == B.n, "those who come to its side are one pack", B.own .. " of " .. B.n)
+	check(B.turn > 0 and B.over <= 0, "and strike in turns, so that you can read the boss", B.turn)
 	D.leave(R.player)
 end
 local _ = V3, S, flat
