@@ -1,0 +1,631 @@
+--[[
+	THE TORN SKY (the Monarch Invasion, client): the crack that opens over the place, its flicker, the great
+	letters under it, the Gates that hang in the air, and what drops out of them.
+
+	THE CRACK is a jagged gash of light round a dark nothing, 430 studs long. It hangs behind the place as
+	YOU see it, low enough to be on your screen without looking up, and drifts round as you walk, like the
+	moon does. Now and then it glitches: slices of it jump aside, its colours come apart, and so do the letters.
+	THE LETTERS stand in the sky as a sign half a screen wide: MONARCH INVASION and the time left; then
+	the wave and how many are left; then nothing, while it fights; at the end how it went.
+	THE GATES are the game's own (client/GateVfx) in the colours of whoever is coming.
+
+		it:mouth() -> Vector3       where the crack is, for you (the Monarch falls out of it: Body)
+		it:tearOpen(k)              how wide it stands (1: as in a wave)
+	Your own pictures: Hunter/Invasion/Hooks.sky (crack, glitch, letters).
+]]
+local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+
+local Sky = {}
+Sky.BEYOND = 330 -- how far behind the place it hangs
+Sky.UP = 205 -- how high
+Sky.LONG, Sky.WIDE = 430, 50
+Sky.LETTERS_UP = 142
+
+-- what the crack stands open at in each part
+local OPEN = { warning = 0.5, waves = 0.8, hush = 0.55, arrival = 1.35, stage1 = 0.8, scene = 0.9, stage2 = 1.15, ending = 0.9 }
+-- how often it glitches: seconds between two
+local FLICKER = { warning = { 0.5, 1.7 }, waves = { 2.4, 6 }, hush = { 0.2, 0.5 }, arrival = { 0.12, 0.4 }, stage1 = { 3, 8 }, scene = { 2, 5 }, stage2 = { 0.8, 2.6 }, ending = { 0.4, 1.2 } }
+local NOISE = { "/", "#", "X", "=", "<", ">", "|", "+", "%", "7", "V", "Z" }
+
+-- the light over the city while it is here, one for each of the four and one for each second form
+local MOODS = {
+	corrow = { { hour = 17.9, air = { density = 0.3, haze = 1.8, color = Color3.fromRGB(222, 178, 112), glare = 0.2 }, grade = { tint = Color3.fromRGB(255, 244, 224), contrast = 0.08 } }, { hour = 0.4, exposure = 0.4, air = { density = 0.3, haze = 1.5, color = Color3.fromRGB(176, 132, 72) }, grade = { tint = Color3.fromRGB(255, 242, 222), contrast = 0.1 } } }, -- art: his gold
+	isaura = { { hour = 16.9, air = { density = 0.36, haze = 1.9, color = Color3.fromRGB(150, 186, 224) }, grade = { tint = Color3.fromRGB(232, 244, 255), saturation = -0.04, contrast = 0.06 } }, { hour = 0.6, exposure = 0.42, air = { density = 0.34, haze = 1.6, color = Color3.fromRGB(96, 134, 190) }, grade = { tint = Color3.fromRGB(230, 242, 255), contrast = 0.1 } } }, -- art: her glass
+	marrowen = { { hour = 18.3, air = { density = 0.3, haze = 1.9, color = Color3.fromRGB(214, 104, 92), glare = 0.24 }, grade = { tint = Color3.fromRGB(255, 232, 226), contrast = 0.09 } }, { hour = 0.4, exposure = 0.38, air = { density = 0.3, haze = 1.6, color = Color3.fromRGB(176, 62, 66) }, grade = { tint = Color3.fromRGB(255, 228, 222), contrast = 0.1 } } }, -- art: her red
+	saverne = { { hour = 16.4, air = { density = 0.38, haze = 2.1, color = Color3.fromRGB(110, 172, 172) }, grade = { tint = Color3.fromRGB(228, 255, 250), contrast = 0.06 } }, { hour = 0.6, exposure = 0.42, air = { density = 0.36, haze = 1.8, color = Color3.fromRGB(54, 118, 128) }, grade = { tint = Color3.fromRGB(224, 252, 248), contrast = 0.1 } } }, -- art: his deep water
+}
+
+local function clock(s: number): string
+	local t = math.max(0, math.ceil(s))
+	return string.format("%d:%02d", math.floor(t / 60), t % 60)
+end
+
+function Sky.new(env: any): any
+	local kit, TEX = env.kit, env.kit.TEX
+	local it: any = {}
+	local S: any = nil
+	local gates: { any } = {}
+	pcall(function()
+		local Moods = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods") :: any) :: any
+		for id, two in MOODS do
+			Moods.stage("city", "monarch_" .. id, two[1])
+			Moods.stage("city", "monarch2_" .. id, two[2])
+		end
+	end)
+
+	-- ════════════════════════════ THE CRACK ════════════════════════════
+	-- which way it hangs: behind the place, from where you stand
+	local function away(): Vector3
+		local root = kit.me()
+		local from = if root then root.CFrame.Position else kit.eye()
+		local d = V(S.at.X - from.X, 0, S.at.Z - from.Z)
+		return if d.Magnitude > 24 then d.Unit else S.dir or V(0, 0, -1)
+	end
+	local function place()
+		-- (its own right is along it; it looks back at you)
+		local at = S.at + S.dir * Sky.BEYOND
+		S.mouth = V(at.X, S.floor + Sky.UP, at.Z)
+		local yaw = math.atan2(S.dir.X, S.dir.Z)
+		local j = S.jolt or Vector3.zero
+		S.hold.CFrame = F(S.mouth + j) * A(0, yaw, 0)
+		S.box.CFrame = S.hold.CFrame
+		local sign = S.at + S.dir * (Sky.BEYOND - 30)
+		S.sign.CFrame = F(sign.X, S.floor + Sky.LETTERS_UP, sign.Z) * A(0, yaw, 0) * A(math.rad(-9), 0, 0)
+	end
+	-- every line of it, for how wide it stands now
+	local function shape()
+		local k = S.open
+		local reach = 0.2 + 0.8 * math.min(1, k)
+		for _, l in S.lines do
+			local i = l.i
+			local p, q = S.nodes[i], S.nodes[i + 1]
+			local o = l.shift or Vector3.zero
+			l.a.Position = V(p.X * reach, p.Y * (0.5 + 0.5 * k), p.Z) + o
+			l.b.Position = V(q.X * reach, q.Y * (0.5 + 0.5 * k), q.Z) + o
+			local w0, w1 = S.wide[i] * k, S.wide[i + 1] * k
+			l.beam.Width0, l.beam.Width1 = if w0 < 0.3 and l.add < 6 then 0 else w0 * l.times + l.add * math.min(1, k * 1.6), if w1 < 0.3 and l.add < 6 then 0 else w1 * l.times + l.add * math.min(1, k * 1.6)
+		end
+	end
+	local function build(d: any)
+		local lord = d.lordRow
+		local low = kit.low()
+		S = { id = d.id, lord = lord, at = env.v3(d.at), floor = d.floor or d.at[2], lines = {}, shards = {}, open = 0, want = 0, glitchAt = 0, dir = nil, born = env.now() }
+		S.dir = away()
+		S.hold, S.box, S.sign = kit.hold(S.at, "Crack"), kit.hold(S.at, "Fall"), kit.hold(S.at, "Letters")
+		S.box.Size = V(Sky.LONG * 0.7, 8, 26)
+		local n = if low then 7 else 12
+		S.nodes, S.wide = {}, {}
+		for i = 1, n + 1 do
+			local f = (i - 1) / n
+			local zig = (if i % 2 == 0 then 1 else -1) * (7 + 15 * kit.noise(i, d.id))
+			S.nodes[i] = V((f - 0.5) * Sky.LONG + (kit.noise(i, 2) - 0.5) * 18, zig, (kit.noise(i, 5) - 0.5) * 18)
+			S.wide[i] = Sky.WIDE * math.sin(math.pi * f) ^ 0.85 * (0.62 + 0.7 * kit.noise(i, 9))
+		end
+		local void = Color3.fromRGB(7, 5, 13):Lerp(lord.deep, 0.16) -- art: the nothing behind the sky
+		local function layer(name: string, times: number, add: number, o: any)
+			for i = 1, n do
+				local a = if type(o.alpha) == "table" then o.alpha else { { 0, o.alpha }, { 1, o.alpha } }
+				local beam = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = name, color = o.color, alpha = a, glow = o.glow, tex = o.tex, z = o.z, bright = o.bright, w = 0 })
+				table.insert(S.lines, { beam = beam, a = beam.Attachment0, b = beam.Attachment1, i = i, times = times, add = add, name = name })
+			end
+		end
+		if not low then
+			layer("Halo", 2.6, 46, { color = lord.color, alpha = 0.62, tex = TEX.glow, z = -14, bright = 1.4 })
+		end
+		layer("Edge", 1, 9, { color = lord.color, alpha = 0.12, z = -8, bright = 2 })
+		layer("Rim", 1, 4.5, { color = lord.glow, alpha = 0, z = -4, bright = 3 })
+		layer("Void", 1, 0, { color = void, alpha = 0, glow = 0, z = 0, bright = 1 })
+		if not low then
+			layer("Vein", 0.05, 0.9, { color = lord.glow, alpha = 0.1, z = 5, bright = 3 })
+		end
+		local own = kit.id("sky", "crack")
+		if own then
+			-- (your own picture of it, across the whole gash)
+			S.own = kit.beam(S.hold, V(-Sky.LONG / 2, 0, 0), V(Sky.LONG / 2, 0, 0), { name = "Own", color = WHITE, tex = own, w = 170, z = 8, glow = 0.6 })
+		end
+		-- slices of the sky that show for an instant
+		S.slices = {}
+		for i = 1, if low then 3 else 7 do
+			S.slices[i] = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Slice", color = if i % 2 == 0 then lord.color else WHITE, alpha = 0.25, z = 12, w = 2, tex = kit.id("sky", "glitch") })
+			S.slices[i].Enabled = false
+		end
+		-- pieces of it that hang in the air round it
+		for i = 1, if low then 3 else 11 do
+			local at = S.nodes[(i * 5) % n + 1] + V((kit.noise(i, 21) - 0.5) * 60, (if i % 2 == 0 then 1 else -1) * (30 + 34 * kit.noise(i, 22)), -14 - 20 * kit.noise(i, 23))
+			local size = V(2 + 5 * kit.noise(i, 24), 9 + 17 * kit.noise(i, 25), 1.2)
+			local p = kit.piece({ name = "SkyShard", size = size, cf = S.hold.CFrame, color = lord.deep:Lerp(lord.color, 0.25 + 0.4 * kit.noise(i, 26)), material = Enum.Material.Glass, alpha = 0.12, corner = i % 3 == 0 })
+			table.insert(S.shards, { part = p, at = at, turn = 6 * kit.noise(i, 27), speed = 0.1 + 0.3 * kit.noise(i, 28) })
+		end
+		-- light and dark drifting out of it
+		S.motes = kit.emit(S.box, { name = "Motes", tex = TEX.star, color = lord.glow, color1 = lord.color, size = { { 0, 0 }, { 0.2, 3.4 }, { 1, 0 } }, alpha = { { 0, 0.1 }, { 1, 0.5 } }, life = { 5, 9 }, speed = { 4, 14 }, dir = Enum.NormalId.Bottom, spread = 24, rate = 14, accel = V(0, -2.5, 0), bright = 2 })
+		if not low then
+			S.cloud = kit.emit(S.box, { name = "Cloud", tex = TEX.smoke, color = lord.deep:Lerp(lord.color, 0.35), color1 = lord.deep, size = { { 0, 34 }, { 1, 84 } }, alpha = { { 0, 1 }, { 0.25, 0.72 }, { 1, 1 } }, life = { 7, 11 }, speed = { 2, 7 }, spread = 180, rate = 3.2, glow = 0.35, spin = 12, z = -20 })
+		end
+		-- the shaft of light from it to the place: so anybody anywhere sees where to go
+		S.shaft = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Shaft", color = lord.color, alpha = { { 0, 0.55 }, { 0.7, 0.8 }, { 1, 1 } }, tex = TEX.glow, w0 = 46, w1 = 84, bright = 1.5 })
+		S.line = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Line", color = lord.glow, alpha = { { 0, 0.2 }, { 1, 0.75 } }, w0 = 2.4, w1 = 5, bright = 2.4 })
+		it.letters()
+		place()
+		shape()
+	end
+
+	-- ════════════════════════════ THE LETTERS ════════════════════════════
+	-- a sign of 1200 by 330 on a pane that isn't there. Each line is drawn as slices one over the other, so
+	-- a glitch can push them apart; under them its colour, twice, a little off
+	local CW, CH = 1200, 330
+	local function text(parent: any, props: any): any
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.BorderSizePixel = 0
+		l.TextXAlignment, l.TextYAlignment = Enum.TextXAlignment.Center, Enum.TextYAlignment.Center
+		for k, v in props do
+			(l :: any)[k] = v
+		end
+		l.Parent = parent
+		return l
+	end
+	function it.letters()
+		local theme = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Theme")) :: any
+		local g = Instance.new("SurfaceGui")
+		g.Name = "MonarchLetters"
+		g.Face = Enum.NormalId.Front
+		g.LightInfluence = 0
+		g.AlwaysOnTop = false
+		g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		g.CanvasSize = Vector2.new(CW, CH)
+		g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		pcall(function()
+			g.Brightness = 2.4
+			g.MaxDistance = 6000
+		end)
+		g.Parent = S.sign
+		local lord = S.lord
+		S.gui, S.rows = g, {}
+		local own = kit.id("sky", "letters")
+		if own then
+			local pic = Instance.new("ImageLabel")
+			pic.Image, pic.BackgroundTransparency = own, 1
+			pic.Size = UDim2.fromScale(1, 0.72)
+			pic.ScaleType = Enum.ScaleType.Fit
+			pic.Parent = g
+			S.pic = pic
+		end
+		local function row(name: string, y: number, h: number, face: any, size: number, color: Color3)
+			local box = Instance.new("Frame")
+			box.Name, box.BackgroundTransparency = name, 1
+			box.Position, box.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(CW, h)
+			box.Parent = g
+			local r: any = { box = box, slices = {}, ghosts = {}, text = "", shown = "", h = h, wipe = nil }
+			for i, c in { lord.color, lord.deep:Lerp(BLACK, 0.3) } do
+				r.ghosts[i] = text(box, { Name = "Ghost" .. i, Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(if i == 1 then 5 else -3, if i == 1 then 4 else 8), FontFace = face, TextSize = size, TextColor3 = c, TextTransparency = if i == 1 then 0.25 else 0.1, ZIndex = 3 - i, Text = "" })
+			end
+			local n = if kit.low() then 1 else 4
+			for i = 1, n do
+				local clip = Instance.new("Frame")
+				clip.Name, clip.BackgroundTransparency, clip.ClipsDescendants = "Slice" .. i, 1, true
+				clip.Position, clip.Size = UDim2.new(0, 0, (i - 1) / n, 0), UDim2.new(1, 0, 1 / n, 1)
+				clip.ZIndex = 4
+				clip.Parent = box
+				local l = text(clip, { Name = "Text", Size = UDim2.new(1, 0, n, 0), Position = UDim2.fromScale(0, -(i - 1)), FontFace = face, TextSize = size, TextColor3 = color, ZIndex = 4, Text = "" })
+				r.slices[i] = { clip = clip, label = l }
+			end
+			S.rows[name] = r
+			return r
+		end
+		row("Who", 0, 56, theme.fonts.displayMed, 48, lord.glow)
+		row("Main", 50, 150, theme.fonts.display, 120, WHITE)
+		row("Time", 196, 130, theme.fonts.display, 120, lord.glow)
+		if own then
+			S.rows.Main.box.Visible, S.rows.Who.box.Visible = false, false
+		end
+	end
+	local function paint(r: any)
+		for _, s in r.slices do
+			s.label.Text = r.shown
+		end
+		for _, g in r.ghosts do
+			g.Text = r.shown
+		end
+	end
+	-- new words come in as noise and settle, letter by letter
+	local function say(name: string, words: string, at_once: boolean?)
+		local r = S and S.rows and S.rows[name]
+		if not r or r.text == words then
+			return
+		end
+		r.text = words
+		if at_once or words == "" then
+			r.wipe, r.shown = nil, words
+			paint(r)
+		else
+			r.wipe = 0
+		end
+	end
+	local function settle(dt: number)
+		for i, r in S.rows do
+			if r.wipe then
+				r.wipe += dt * 26
+				local n = #r.text
+				local done = math.floor(r.wipe)
+				if done >= n + 5 then
+					r.wipe, r.shown = nil, r.text
+				else
+					local out = {}
+					for k = 1, n do
+						local c = string.sub(r.text, k, k)
+						if k <= done - 4 or c == " " then
+							out[k] = c
+						elseif k <= done then
+							out[k] = NOISE[math.random(1, #NOISE)]
+						else
+							out[k] = ""
+						end
+					end
+					r.shown = table.concat(out)
+				end
+				paint(r)
+			end
+		end
+	end
+	-- half a screen wide on a computer, whole on a phone held upright
+	local function fit()
+		local cam = workspace.CurrentCamera
+		local wide = 330
+		if cam then
+			local v = cam.ViewportSize
+			local far = Sky.BEYOND + 60
+			local root = kit.me()
+			if root then
+				far = (V(S.sign.CFrame.Position.X, 0, S.sign.CFrame.Position.Z) - V(root.CFrame.Position.X, 0, root.CFrame.Position.Z)).Magnitude
+			end
+			local half = math.tan(math.rad(math.clamp(cam.FieldOfView, 40, 90)) / 2) * math.max(0.3, v.X / math.max(1, v.Y))
+			wide = math.clamp(far * half * 2 * 0.62, 120, 620)
+		end
+		if math.abs((S.signW or 0) - wide) > 6 then
+			S.signW = wide
+			S.sign.Size = V(wide, wide * CH / CW, 0.2)
+		end
+	end
+
+	-- ════════════════════════════ THE GATES ════════════════════════════
+	-- a crooked line of light between two places, for an instant
+	local function zap(a: Vector3, b: Vector3, color: Color3, wide: number, life: number)
+		local hold = kit.hold(a, "Zap")
+		local n, d = 5, b - a
+		local last = Vector3.zero
+		local side = d:Cross(V(0.3, 1, 0.2))
+		side = if side.Magnitude > 1e-3 then side.Unit else V(1, 0, 0)
+		local beams = {}
+		for i = 1, n do
+			local to = d * (i / n) + (if i < n then side * (math.random() - 0.5) * d.Magnitude * 0.16 + V(0, (math.random() - 0.5) * d.Magnitude * 0.09, 0) else Vector3.zero)
+			beams[i] = kit.beam(hold, last, to, { name = "Zap", color = color, w0 = wide, w1 = wide * 0.7, bright = 4 })
+			last = to
+		end
+		kit.run(function(age)
+			for _, b2 in beams do
+				b2.Transparency = NumberSequence.new(math.clamp(age / life, 0, 1))
+			end
+			if age >= life then
+				hold:Destroy()
+				return true
+			end
+			return nil
+		end, "zap")
+	end
+	it.zap = zap
+	local function look(lord: any): any
+		return { rim = lord.glow, swirl = lord.color, inner = lord.glow, glow = lord.color }
+	end
+	local function openGates(d: any, slow: boolean)
+		if #gates > 0 or not d.gates then
+			return
+		end
+		local GateVfx = kit.mod("GateVfx")
+		if not GateVfx then
+			return
+		end
+		for i, t in d.gates do
+			local at = env.v3(t)
+			local down = V(S.at.X, S.floor + 10, S.at.Z)
+			local g: any = { at = at, i = i }
+			gates[i] = g
+			kit.later(if slow then (i - 1) * 0.28 else 0, function()
+				local gate = GateVfx.new(kit.root(), CFrame.lookAt(at, down), 17, { look = look(S.lord), rank = d.rank, thick = 1.7 })
+				g.gate = gate
+				gate:open(if slow then 1.1 else 0.4)
+				if slow then
+					zap(S.mouth, at, S.lord.glow, 3.4, 0.4)
+					kit.fx("flash", at, S.lord.glow, 6)
+					kit.sound("gate", "gate.open", at, 1, 0.8 + 0.08 * i)
+				end
+			end)
+		end
+	end
+	local function shutGates()
+		for _, g in gates do
+			if g.gate then
+				pcall(g.gate.close, g.gate, 1.1)
+			end
+		end
+		table.clear(gates)
+	end
+
+	-- ONE OF THEM COMES DOWN: its Gate flares, a streak with it, its shadow and a ring closing under it, dust
+	function it.on_drop(_self: any, d: any)
+		if not S then
+			return
+		end
+		local from, to = env.v3(d.from), env.v3(d.at)
+		local long = math.clamp(d.lands - env.now(), 0.1, 3)
+		local lord, big = S.lord, d.big == true
+		for _, g in gates do
+			if g.gate and (g.at - from).Magnitude < 4 then
+				pcall(g.gate.surge, g.gate, if big then 1.4 else 0.7)
+			end
+		end
+		local hold = kit.hold(from, "Drop")
+		local wide = if big then 7 else 2.6
+		kit.beam(hold, Vector3.zero, V(0, 34, 0), { name = "Tail", color = lord.glow, color1 = lord.color, tex = TEX.glow, alpha = { { 0, 0.05 }, { 1, 1 } }, w0 = wide, w1 = wide * 0.4, bright = 2.4 })
+		kit.beam(hold, Vector3.zero, V(0, 20, 0), { name = "Core", color = WHITE, alpha = { { 0, 0.2 }, { 1, 1 } }, w0 = wide * 0.24, w1 = 0, bright = 4 })
+		if not kit.low() then
+			kit.emit(hold, { tex = TEX.fire, color = lord.glow, color1 = lord.color, size = { { 0, wide * 0.7 }, { 1, 0 } }, alpha = { { 0, 0.2 }, { 1, 1 } }, life = { 0.3, 0.6 }, speed = { 0, 3 }, spread = 180, rate = if big then 60 else 26 })
+		end
+		-- where it will land
+		local mark = kit.hold(to + V(0, 0.25, 0), "Mark")
+		local r = if big then 13 else 5
+		local ring = kit.ring(mark, { color = lord.color, w = if big then 1.1 else 0.5, bright = 2.6, n = 8 })
+		kit.beam(mark, V(-r, 0, 0), V(r, 0, 0), { name = "Shade", color = BLACK, glow = 0, face = false, tex = TEX.glow, w = r * 2, alpha = 0.55 })
+		kit.run(function(age)
+			local k = math.clamp(age / long, 0, 1)
+			hold.CFrame = F(from:Lerp(to, k * k))
+			local rr = r * (2.1 - 1.1 * k)
+			ring.set(rr, 0.35 * (1 - k))
+			if k >= 1 then
+				hold:Destroy()
+				mark:Destroy()
+				it.landing(to, big)
+				return true
+			end
+			return nil
+		end, "drop")
+	end
+	function it.landing(at: Vector3, big: boolean)
+		local lord = S and S.lord
+		if not lord then
+			return
+		end
+		kit.fx("shockRing", at + V(0, 0.4, 0), lord.color, if big then 26 else 10, { dur = 0.45, width = if big then 1.6 else 0.7 })
+		kit.fx("dust", at, if big then 3.4 else 1.5, if big then 12 else 5)
+		if big then
+			kit.fx("debris", at + V(0, 1, 0), 9, Color3.fromRGB(96, 98, 104), 15, 1.6) -- art: broken street
+			kit.fx("shakeAt", at, 0.5, 170)
+			kit.fx("decal", at + V(0, 0.1, 0), "earth", 9, 9)
+			kit.fx("light", at + V(0, 4, 0), lord.color, 6, 14, 34, 0.4)
+			kit.sound("drop", "boss.crash", at, 0.9, 1)
+		else
+			kit.fx("shakeAt", at, 0.14, 60)
+			kit.sound(nil, "air.pound", at, 0.5, 1.1)
+		end
+	end
+
+	-- ════════════════════════════ WHAT IS ON ════════════════════════════
+	function it.state(_self: any, d: any, was: any, late: any)
+		if not S or S.id ~= d.id then
+			it:clear()
+			build(d)
+			if not late then
+				kit.sound("warning", "thunder", nil, 0.9, 0.75)
+				kit.sound(nil, "glassbreak.wav", nil, 0.5, 0.5)
+				kit.fx("shake", 0.45)
+			end
+			S.hum = kit.hum("tear", "gate.redDrone", nil, 0.28, 0.6)
+			S.open = if late then OPEN[d.name] or 0.8 else 0
+		end
+		S.name, S.ends = d.name, d.ends
+		S.want = OPEN[d.name] or 0.8
+		local L = string.upper(S.lord.name .. ", " .. S.lord.title)
+		if d.name == "warning" then
+			say("Who", L)
+			say("Main", "MONARCH INVASION")
+			S.count = true
+		elseif d.name == "waves" then
+			S.count = false
+			openGates(d, not late)
+			say("Who", L)
+			say("Main", string.format("WAVE %d", d.wave or 1))
+			say("Time", string.format("%d LEFT", d.left or 0))
+		else
+			S.count = false
+			shutGates()
+			say("Who", "")
+			say("Time", "")
+			if d.name == "hush" then
+				say("Main", "LOOK UP")
+			elseif d.name == "ending" then
+				say("Main", if d.outcome == "won" then "MONARCH DEFEATED" else "IT WILL BE BACK")
+				S.want = 0
+				S.shutting = true
+			else
+				say("Main", "")
+			end
+		end
+		_ = was
+	end
+	function it.on_left(_self: any, left: number, d: any)
+		if S and S.name == "waves" then
+			say("Main", string.format("WAVE %d", d.wave or 1))
+			say("Time", string.format("%d LEFT", left), true)
+			S.kick = 1
+		end
+	end
+
+	function it.mouth(_self: any): Vector3
+		return if S and S.mouth then S.mouth else V(0, Sky.UP, 0)
+	end
+	function it.tearOpen(_self: any, k: number)
+		if S then
+			S.want = k
+		end
+	end
+
+	-- a glitch: a few frames in which nothing of it is where it was
+	local function glitch(on: boolean)
+		S.glitching = on
+		if on then
+			S.jolt = V((math.random() - 0.5) * 9, (math.random() - 0.5) * 7, 0)
+			local cut = math.random(1, #S.nodes - 1)
+			local by = V((math.random() - 0.5) * 34, (math.random() - 0.5) * 30, 0)
+			for _, l in S.lines do
+				l.shift = if math.abs(l.i - cut) <= 1 then by elseif l.name == "Edge" then V(0, (math.random() - 0.5) * 16, 0) else nil
+				if l.name == "Rim" then
+					l.beam.Color = ColorSequence.new(if math.random() < 0.4 then S.lord.color else WHITE)
+				end
+			end
+			for _, s in S.slices do
+				local x, y, long = (math.random() - 0.5) * Sky.LONG * 0.9, (math.random() - 0.5) * 120, 24 + math.random() * 120
+				s.Attachment0.Position, s.Attachment1.Position = V(x - long / 2, y, -8), V(x + long / 2, y, -8)
+				local w = 0.8 + math.random() * 6
+				s.Width0, s.Width1 = w, w
+				s.Enabled = math.random() < 0.7
+			end
+			for _, r in S.rows do
+				for _, s in r.slices do
+					s.label.Position = UDim2.new(0, math.random(-34, 34), s.label.Position.Y.Scale, 0)
+				end
+				for i, g in r.ghosts do
+					g.Position = UDim2.fromOffset(math.random(-22, 22), if i == 1 then math.random(-8, 8) else 8)
+				end
+			end
+		else
+			S.jolt = nil
+			for _, l in S.lines do
+				l.shift = nil
+				if l.name == "Rim" then
+					l.beam.Color = ColorSequence.new(S.lord.glow)
+				end
+			end
+			for _, s in S.slices do
+				s.Enabled = false
+			end
+			for _, r in S.rows do
+				for _, s in r.slices do
+					s.label.Position = UDim2.new(0, 0, s.label.Position.Y.Scale, 0)
+				end
+				r.ghosts[1].Position, r.ghosts[2].Position = UDim2.fromOffset(5, 4), UDim2.fromOffset(-3, 8)
+			end
+		end
+		S.redraw = true
+	end
+	it.glitch = function(_self: any, seconds: number)
+		if S then
+			glitch(true)
+			S.glitchEnds = os.clock() + seconds
+		end
+	end
+
+	function it.step(_self: any, dt: number)
+		if not S then
+			return
+		end
+		local now = os.clock()
+		-- it stays behind the place as you walk round it
+		local want = away()
+		S.dir = (S.dir:Lerp(want, math.min(1, dt * 0.5)))
+		S.dir = V(S.dir.X, 0, S.dir.Z)
+		S.dir = if S.dir.Magnitude > 1e-3 then S.dir.Unit else want
+		if not S.fitAt or now >= S.fitAt then
+			S.fitAt = now + 0.5
+			fit()
+		end
+		-- how wide it stands: it breathes, and never moves evenly
+		local before = S.open
+		S.open += (S.want - S.open) * math.min(1, dt * (if S.shutting then 1.1 elseif S.want > S.open then 1.6 else 0.9))
+		local breathe = S.open * (1 + math.sin(now * 1.7) * 0.03)
+		if S.redraw or math.abs(S.open - before) > 1e-4 or now >= (S.shapeAt or 0) then
+			S.shapeAt = now + (if kit.low() then 0.12 else 0.05)
+			S.redraw = false
+			local keep = S.open
+			S.open = breathe
+			shape()
+			S.open = keep
+		end
+		-- glitches
+		if S.glitching and now >= (S.glitchEnds or 0) then
+			glitch(false)
+			local f = FLICKER[S.name] or FLICKER.waves
+			S.glitchAt = now + f[1] + math.random() * (f[2] - f[1])
+		elseif not S.glitching and now >= S.glitchAt then
+			glitch(true)
+			S.glitchEnds = now + 0.06 + math.random() * 0.12
+			if S.name == "warning" and math.random() < 0.35 then
+				local a = S.at + V((math.random() - 0.5) * 150, S.floor - S.at.Y + env.cfg.gateHeight, (math.random() - 0.5) * 150)
+				zap(S.mouth, a, S.lord.glow, 2.6, 0.3)
+				kit.sound(nil, "volt.crack", nil, 0.28, 0.7)
+			end
+		end
+		place()
+		for _, s in S.shards do
+			s.part.CFrame = S.hold.CFrame * F(s.at + V(0, math.sin(now * s.speed * 3 + s.turn) * 4, 0)) * A(now * s.speed, s.turn + now * s.speed * 0.6, s.turn)
+			s.part.Transparency = 1 - math.min(0.88, S.open * 1.6)
+		end
+		-- the shaft: from the crack to the street
+		local on = S.name == "warning" or S.name == "hush"
+		S.shaftK = (S.shaftK or 0) + ((if on then 1 else 0) - (S.shaftK or 0)) * math.min(1, dt * 2)
+		local k = S.shaftK * (0.85 + 0.15 * math.sin(now * 5))
+		S.shaft.Enabled, S.line.Enabled = k > 0.02, k > 0.02
+		if k > 0.02 then
+			local foot = S.hold.CFrame:PointToObjectSpace(V(S.at.X, S.floor, S.at.Z))
+			for _, b in { S.shaft, S.line } do
+				b.Attachment1.Position = foot
+			end
+			S.shaft.Width0, S.shaft.Width1 = 46 * k, 84 * k
+			S.line.Width0, S.line.Width1 = 2.4 * k, 5 * k
+		end
+		if S.motes then
+			S.motes.Enabled = S.open > 0.2
+			if S.cloud then
+				S.cloud.Enabled = S.open > 0.2
+			end
+		end
+		-- the letters
+		settle(dt)
+		if S.count then
+			say("Time", clock(S.ends - env.now()), true)
+		end
+		if S.kick then
+			S.kick = math.max(0, S.kick - dt * 3)
+			local r = S.rows.Time
+			r.box.Position = UDim2.fromOffset(0, 196 - 14 * S.kick)
+			if S.kick <= 0 then
+				S.kick = nil
+			end
+		end
+	end
+
+	function it.clear(_self: any)
+		for _, g in gates do
+			if g.gate then
+				pcall(function()
+					g.gate:destroy()
+				end)
+			end
+		end
+		table.clear(gates)
+		if S then
+			if S.hum then
+				S.hum(0.6)
+			end
+			for _, h in { S.hold, S.box, S.sign } do
+				h:Destroy()
+			end
+			for _, s in S.shards do
+				s.part:Destroy()
+			end
+		end
+		S = nil
+	end
+	return it
+end
+
+return Sky

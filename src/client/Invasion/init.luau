@@ -3,14 +3,16 @@
 	`monarch`, on Remotes.HunterLive: see server/HunterLive/Invasion); this hands each word to the part that
 	draws it, and takes every part down when it is over, when you leave the city, or when one of them breaks.
 
-		SkyTear    the crack in the sky, its flicker, the great letters, the Gates up there, the beam
-		Hud        the countdown, how many are left, the wide bar, the plate at the end
-		Body       the Monarch as it lands, fights and falls; its light; what each attack looks like
+		SkyTear    the crack in the sky, its flicker, the great letters, the Gates up there, what drops out
+		Hud        the band across the top: the countdown, how many are left, its Health; what it is doing
+		Body       the Monarch as it lands, fights and falls (Poses: its joints); the light it stands in
+		Blows      what each attack throws at the street; the blue circles
 		Impact     what your blow on it feels like
 		Duel       the scene everybody sees at once
-		RuinView   the towers as they come down, their dust and smoke
+		RuinView   the towers as they come down, their dust and smoke, and as they come back
+		Plate      what you did and what you got, at the end
 
-		Invasion.on(gui, fxRoot, call, toast, sound, message)     every message (client/HunterLive)
+		Invasion.take(gui, fxRoot, call, toast, sound, message) -> boolean     every message (client/HunterLive)
 		Invasion.clear()                                          everything down, now
 		Invasion.state() -> state?                                what is on (for others to ask)
 	Your own functions, pictures, sounds and animations: Hunter/Invasion/Hooks.
@@ -19,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Invasion = {}
-local PARTS = { "SkyTear", "Hud", "Body", "Impact", "RuinView", "Duel" }
+local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "Duel", "Plate" }
 local parts: { any } = {}
 local now: any = nil -- what is on: the last whole state
 local env: any = nil
@@ -81,6 +83,7 @@ local function start(gui: any, fxRoot: any, call: any, toast: any, sound: any)
 		end
 	end
 	loop = RunService.Heartbeat:Connect(function(dt)
+		safely("Kit", env.kit.step, env.kit, dt)
 		for _, p in parts do
 			if p.it.step then
 				safely(p.name, p.it.step, p.it, dt)
@@ -120,6 +123,15 @@ function Invasion.on(gui: any, fxRoot: any, call: any, toast: any, sound: any, d
 			end
 		end
 	end
+end
+
+-- (one line in client/HunterLive hands every message on: true when it was for us)
+function Invasion.take(gui: any, fxRoot: any, call: any, toast: any, sound: any, d: any): boolean
+	if type(d) ~= "table" or d.monarch == nil then
+		return false
+	end
+	Invasion.on(gui, fxRoot, call, toast, sound, d.monarch)
+	return true
 end
 
 function Invasion.state(): any

@@ -382,7 +382,8 @@ end
 local function setEvents(list: { any })
 	local live, marks = {}, {}
 	for _, v in list do
-		if type(v) == "table" and type(v.id) == "number" then
+		-- (the Monarch Invasion has the whole top of the screen to itself: client/Invasion)
+		if type(v) == "table" and type(v.id) == "number" and v.kind ~= "monarch" then
 			live[v.id] = true
 			bannerFor(v)
 			local c = card(v)

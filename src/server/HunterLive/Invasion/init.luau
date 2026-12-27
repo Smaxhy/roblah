@@ -391,6 +391,7 @@ function Invasion.install(L: any): any
 		ev.lord, ev.home, ev.label, ev.at, ev.floorY = lord, place.pos, place.label, place.pos, place.pos.Y
 		ev.title, ev.sub = "MONARCH INVASION", string.format("%s, at %s", lord.title, place.label)
 		ev.noStartCine = true
+		ev.quiet = true -- (its own screen warns, once: client/Invasion/Hud. The news still has the line)
 		ev.times = opts.times
 		ev.incident = ev.incident or E.ownIncident()
 		ev.tally = Tally.new(I, ev)

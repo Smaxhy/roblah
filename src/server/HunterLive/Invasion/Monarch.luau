@@ -491,7 +491,6 @@ function Monarch.install(I: any): any
 		end
 		-- (what it left on people goes too: the scene is nobody's fall)
 		for _, id in ev.floorMarks or {} do
-			I.near(ev)
 			for _, p in I.near(ev) do
 				E.send(p, { fx = "telegraphEnd", id = id, hit = false })
 			end
@@ -550,8 +549,9 @@ function Monarch.install(I: any): any
 						if took > 0 then
 							struck = true
 							A.struck[p] = true
-							if ev.stage >= 2 and M.status then
-								pcall(M.status, p, ev.lord.status, took)
+							local St = S.HunterLive and S.HunterLive.status
+							if ev.stage >= 2 and St and St.apply then
+								pcall(St.apply, p, ev.lord.status, took)
 							end
 							local from = if shape == "line" then r.Position - (o.dir or Vector3.zAxis) * 6 else ground
 							I.tell({ thrown = { from = Kit.v3t(from), power = 28 + 60 * share } }, { p })
@@ -621,9 +621,20 @@ function Monarch.install(I: any): any
 		local quick = if C.second then 0.92 else 1
 		local strikes = {}
 		local at0 = 0
+		-- (what falls out of the sky, or stands up out of the street, has to be on its way before it lands:
+		-- a mark with a `look` is told to the screens as it is made)
+		local coming: any = {}
 		function C.mark(shape: string, at: Vector3, o: any, after: number, share: number, group: string?)
 			table.insert(strikes, math.floor((at0 + after * quick) * 100) / 100)
 			mark(ev, A, shape, at, o, after * quick, share, group)
+			if o.look then
+				local row = { look = o.look, shape = shape, at = { at.X, ev.floorY, at.Z }, dir = if o.dir then { o.dir.X, 0, o.dir.Z } else nil, radius = o.radius, length = o.length, width = o.width, lands = I.serverNow() + after * quick, move = key }
+				if coming then
+					table.insert(coming, row)
+				else
+					I.tell({ soon = { row } }, I.near(ev))
+				end
+			end
 		end
 		function C.later(t: number, fn: () -> ())
 			if t <= 0 then
@@ -660,6 +671,10 @@ function Monarch.install(I: any): any
 			ev.hum:MoveTo(ev.root.Position)
 		end)
 		local long = f(C) * quick
+		if #coming > 0 then
+			I.tell({ soon = coming }, I.near(ev))
+		end
+		coming = nil
 		table.sort(strikes)
 		A.ends = now + long
 		ev.known += 1
@@ -763,9 +778,28 @@ function Monarch.install(I: any): any
 		end
 	end
 
-	-- somebody struck it: a hard answer now and then, so it feels the crowd
-	function M.felt(ev: any, amount: number, _player: any)
-		ev.felt = (ev.felt or 0) + amount
+	-- somebody struck it: that Hunter's own screen is told how much of it that was, so the blow feels as heavy
+	-- as it is (client/Invasion/Impact). Many small ones in one moment are told as one
+	function M.felt(ev: any, amount: number, player: any)
+		if not player or amount <= 0 or not ev.hum then
+			return
+		end
+		ev.blows = ev.blows or {}
+		local sum = ev.blows[player]
+		if sum then
+			sum.n += amount
+			return
+		end
+		ev.blows[player] = { n = amount }
+		task.delay(0.05, function()
+			local b = ev.blows and ev.blows[player]
+			if b then
+				ev.blows[player] = nil
+				if player.Parent and ev.hum then
+					I.tell({ blow = { n = math.floor(b.n), share = b.n / math.max(1, ev.hum.MaxHealth) } }, { player })
+				end
+			end
+		end)
 	end
 
 	-- ── THE END ──
@@ -809,7 +843,6 @@ function Monarch.install(I: any): any
 			end)
 		end
 	end
-	M.status = S.HunterLive and S.HunterLive.status and S.HunterLive.status.apply
 	return M
 end
 
